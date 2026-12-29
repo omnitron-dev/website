@@ -9,11 +9,22 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.42](https://github.com/omnitron-dev/omni/tree/v0.4.42).
+[Omnitron 0.4.43](https://github.com/omnitron-dev/omni/tree/v0.4.43).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.43/CHANGELOG.md).
 
-## What shipped in 0.4.42 {#where-to-find-release-notes}
+## What shipped in 0.4.43 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Harden Docker JSON-RPC health checks and probe credentials | [`IServiceHealthCheck.jsonrpc`](../omnitron/infrastructure.md#health-checks-per-service) adds opt-in `boundedProbe`, `requireResult`, `probeNetrcFile` and `probeNetrcAuth` (`'basic' \| 'digest'`), paired with [`omnitron secret sync-probe-netrc`](../omnitron/cli.md#secrets-encrypted-at-rest). [`IStackInfraStatus`](../omnitron/infrastructure.md#container-state) reports `startedAt` and `healthCheck` (`{ completedAt, exitCode }`) filtered to the current container incarnation. |
+| Bound release gates, parallelize SDK retention and trace registry baselines | [`omnitron.release.gateTimeoutMinutes`](../omnitron/releases.md#qualify-a-separate-working-copy) sets per-gate deadlines (`1..1440` min, default `120` min) pinned to Git and rechecked before every gate. SDK retention copies and hashes in parallel with 2-second progress output, [`sdk status --stack`](../omnitron/cli.md#development-sdk) verifies chains of accepted `local-sync` updates (`registrySdk`), and [backend handoffs](../omnitron/backend-handoff.md#replace-the-backend) verify both candidate and rollback artifacts plus guardian `prepareBinding` checkpoints. |
+| Compose Lumen MCP tools and cancel stale highlighting/scans | [`registerLumenMcp`](../lumen/overview.md#local-mcp-access) attaches Lumen's tools and resources to an application-owned `McpServer` with per-tool 128-element limits and atomic conflict rollback. [`highlightCode`](../lumen/authoring.md#programmatic-ast-and-ui) accepts `{ signal }`, `CodeBlock` aborts superseded highlights and collapses unstyled tails, `DocumentCode` refreshes incrementally, and [`LiveEditService.getLiveReviewOverview`](../titan/modules/lumen.mdx#durable-live-editing) aborts cancelled SQL scans at page boundaries. |
+| Tighten Titan cache, health, database, scheduler and event guarantees | [`HealthService`](../titan/modules/health.mdx#ttl-caching) coalesces concurrent cached checks per generation and contains abandoned DB/Redis driver probes. [`withTransactionRetry`](../titan/modules/database.mdx#transaction-context) fences nested/foreign transactions and restricts PostgreSQL finalization retries to direct `40001`/`40P01`. [`titan-scheduler`](../titan/modules/scheduler.mdx#ischedulermoduleoptions) adds `context.preventRetry()`, `observerTimeout` and `maxPendingObservers`. [`MultiTierCache`](../titan/modules/cache.mdx#multi-tier-api--imultitiercachet-extends-icachet) adds `getL2TagStats()`, L1-only overflow writes at 50,000 tag pairs, `IL2CacheAdapter.expiresAt`, serialized write-back with absolute deadlines and decorator fencing. [`titan-events`](../titan/modules/events.mdx#acknowledged-delivery) snapshots acknowledged listeners after `before` interceptors and verifies matching `@omnitron-dev/eventemitter` versions. |
+| Isolate sensitive browser reads and harden Netron transports | [`useSensitiveQuery`](../frontend/netron/react.md#usesensitivequery) (and `useNetronSensitiveQuery` in `@omnitron-dev/prism/netron`) clears private data synchronously on `pagehide`, hidden tab or optional window blur and stays out of SSR dehydration. Default [`RetryManager`](../frontend/netron/errors.md#retry-classification) now requires `idempotent: true` for HTTP `429`, HTTP auth-retry requires `preRpc401` or `idempotent: true`, [`parseRetryAfterMs` / `retryDelayFloorMs`](../reference/protocol.md#omnitron-devnetron-protocol) enforce `Retry-After` floors, and [`@omnitron-dev/netron-browser/client/{backend,multi-backend}`](../frontend/netron/multi-backend.md#backend-pool-no-react) lazy-load only the configured transport. |
+| Slim Prism route bundles and improve accessibility | Prism adds nine targeted subpaths including fixed-LTR [`@omnitron-dev/prism/core/ltr`](../frontend/prism/theme.md#fixed-ltr-provider), server-neutral [`/update-monitor`](../frontend/prism/components.md#update-notices) and [`/utils/format-crypto`](../frontend/prism/components.md#additional-exported-components), [`/components/markdown-view`](../frontend/prism/components.md#contentrenderer), [`/components/tiptap-renderer`](../frontend/prism/components.md#editor--tiptaprenderer), [`/components/editor/plain`](../frontend/prism/components.md#editor--tiptaprenderer) and [`/components/emoji`](../frontend/prism/components.md#content); adds [`ComparisonScale`](../frontend/prism/components.md#table) and [`iconFocusRingProps`](../frontend/prism/theme.md#mixins); and lazy-loads MapLibre, PMTiles and `DateRangePicker` fields on demand. |
+
+## What shipped in 0.4.42 {#release-0-4-42}
 
 - Lumen applies server-rendered styles before shared components initialize their caches. Interactive examples still load on demand.
 - Netron React and Prism can share concurrent reads within an explicit access scope. Titan reports admission counters and observes retry windows.
@@ -99,7 +110,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.42/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.43/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

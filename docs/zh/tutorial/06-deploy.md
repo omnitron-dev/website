@@ -6,7 +6,7 @@ title: "6. 部署"
 description: "打包教程 API 与门户应用，执行数据库迁移，并通过单一 HTTPS 源站对外提供服务。"
 locale: "zh"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "7aeae3294305b529"
+canonicalSha256: "e593f012636d343d"
 ---
 
 # 第 6 步 — 部署 {#step-6-deploy}
@@ -18,7 +18,7 @@ canonicalSha256: "7aeae3294305b529"
 沿用[第 1 步](./01-scaffold.md#create-the-monorepo)中的包管理器。在 `pnpm-workspace.yaml` 中设置 `injectWorkspacePackages: true`。将迁移 CLI 安装为 API 的运行时依赖，使其能够进入部署目录。
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.42
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.43
 pnpm install
 ```
 

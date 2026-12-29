@@ -31,7 +31,9 @@ const result2 = await withTimeout(
 `TimeoutOptions` is `{ timeout: number; errorMessage?: string }`
 (see `utils/resilience.ts`). On timeout, `withTimeout` rejects with
 an `Error` whose `name` is `'TimeoutError'` (use `isTimeoutError(e)`
-to check).
+to check). Its internal deadline timer is cleared immediately as soon as the
+input promise resolves or rejects, so fast calls do not leave pending timers
+alive.
 
 The underlying operation is **not** automatically cancelled — see
 "Cancellation" below.

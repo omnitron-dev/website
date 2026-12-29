@@ -49,7 +49,7 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 | `refetchOnMount` | `true` | Refetch when a component mounts subscribing to this key |
 | `refetchOnWindowFocus` | `true` | Refetch when tab regains focus |
 | `refetchOnReconnect` | `true` | Refetch when WS / network reconnects |
-| `refetchInterval` | `false` | Periodic refetch in ms (skips in-flight keys and invalid/`> 2_147_483_647` ms values) |
+| `refetchInterval` | `false` | Periodic refetch in ms (shares one timer per `(cache, delay, queryKey)` across observers; skips in-flight/queued/backoff ticks and invalid/`> 2_147_483_647` ms values) |
 | `refetchIntervalInBackground` | `false` | Continue interval polling while the tab is hidden (`document.hidden`) |
 | `enabled` | `true` | Skip the query when `false` |
 | `placeholderData` | — | Initial value before first fetch |
@@ -166,6 +166,12 @@ cache scope explicitly without dropping transport connections:
   token) to `<MultiBackendProvider cacheScope={scopeRevision}>`.
 - Include the active workspace or tenant in the query key and disable
   `keepPreviousData` when crossing authorization boundaries.
+- Use [`useSensitiveQuery`](./react.md#usesensitivequery) for views that must
+  withdraw synchronously on `pagehide`, hidden tab, or window blur. Sensitive
+  variants live in private cache namespaces isolated from ordinary `useQuery`
+  entries (and excluded from `dehydrate()`), expire immediately when the last
+  observer unmounts, and are still revoked by public `remove(queryKey)`,
+  `invalidate(queryKey)`, `cancelAll`, and 401/403 access refusals.
 
 ### Bounded shared reads and cancellation {#bounded-shared-reads-and-cancellation}
 
@@ -339,8 +345,20 @@ Tags are arbitrary strings — typical patterns:
 - `feature:<flag>` — invalidate when a flag flips
 
 A single cache entry can carry multiple tags; invalidating any
-one drops the entry. `cache.invalidate()` also accepts a key
-`RegExp` or a `'prefix*'` string for pattern-based invalidation.
+one drops the entry and detaches any matching in-flight pending reads.
+`cache.invalidate()` also accepts a key `RegExp` or a `'prefix*'` string for
+pattern-based invalidation.
+
+`HttpCacheManager` also exposes a `scope` object rotated on `clear()` (revoking
+in-flight fills and resetting deduplication scope), `getShared(key, fetcher, options, onEntry?, signal?)`
+to coalesce concurrent misses that share matching cache policy and sorted tags,
+and combined `maxEntries` + `maxSizeBytes` write-order eviction (oversized
+entries bypass storage and clear any older value at that key without evicting
+unrelated entries). In `QueryBuilder`, `.dedupe(intentId)` scopes in-flight
+deduplication to `(transport, cacheManager.scope, service, method, intent, optimistic)`
+(an optimistic write deduplicates only with an explicit `.dedupe(intentId)`),
+`.optimistic()` and `.background()` cannot be combined, and `.invalidateOn(tags)`
+invalidates tags once on success within the originating `cacheManager.scope`.
 
 ## Prefetching {#prefetching}
 

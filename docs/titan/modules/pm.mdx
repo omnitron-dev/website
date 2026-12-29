@@ -337,7 +337,11 @@ flowchart TB
 The **liveness sweep** is defense-in-depth: even if a process exits
 without firing its exit signal, the sweep detects the dead PID
 (every `livenessSweepIntervalMs`, default 30 s) and tells the
-supervisor to restart per policy.
+supervisor to restart per policy. `ProcessHealthChecker` isolates each
+monitoring generation with its own `AbortController` and serializes the initial
+probe alongside periodic interval ticks, so `stopMonitoring()` or `destroy()`
+aborts pending probes and backoff delays immediately and retired checks cannot
+record health or failures into a stopped or replacement monitor.
 
 ## Tokens {#tokens}
 

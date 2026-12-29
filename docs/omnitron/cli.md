@@ -106,7 +106,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Remote** | `remote add`, `remote remove`, `remote list`, `remote status`, `remote restart` |
 | **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, `fleet publish-assets`, `fleet recover`, `fleet upgrade`, `fleet rollout`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
 | **Cluster** | `cluster status`, `cluster step-down` |
-| **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete`, `secret generate`, `secret copy`, `secret rotate-rpcauth` |
+| **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete`, `secret generate`, `secret copy`, `secret rotate-rpcauth`, `secret sync-probe-netrc` |
 | **Deployment** | `deploy [project]`, `deploy build` |
 | **Infrastructure & ingress** | `infra up`, `infra down`, `infra status` (`ps`), `infra logs`, `infra psql`, `infra redis-cli`, `infra migrate`, `infra reset`, `infra inspect`, `infra ingress`, `host-config`, `retained-bindings` |
 | **Pipelines** | `pipeline check`, `pipeline list`, `pipeline show`, `pipeline save`, `pipeline prepare`, `pipeline start`, `pipeline resume`, `pipeline reconcile`, `pipeline run`, `pipeline status`, `pipeline cancel`, `pipeline physical-restore`, `pipeline qualify-recovery` |
@@ -338,6 +338,11 @@ verification. On `apply`, worse health is refused before admission or process
 changes; the reviewed plan is not replaced with a weaker baseline. Improvement
 alone preserves the digest. Other changes, including application generation,
 configuration, roles and infrastructure, still require the existing checks.
+Cold-start infrastructure previews validate retained project-checkout gateway
+generations and label refusals with typed `issue` codes
+(`inspection-unavailable`, `ownership-unverified`, `unhealthy`,
+`peer-unverified`, `peer-unhealthy`), so an unhealthy or unverified peer service
+is reported distinctly from the gateway itself.
 This does not make a worker rotation compatible with an earlier plan. See
 [implementation and activation boundaries](./backend-handoff.md#choose-the-update-mechanism).
 
@@ -616,6 +621,19 @@ inputs, native Node producer and output digests. It reports a current build only
 when they match the saved build checkpoint. Changed sources or dependencies, an
 incomplete build or an older checkpoint require `sdk dev` to rebuild; inspection
 never installs, builds or restarts applications.
+
+For a stack running a confirmed registry SDK installation, `sdk status --stack`
+also verifies new application generations produced by a chain of accepted
+`local-sync` runtime updates (using the read-only `registrySdk` baseline
+attached by `runtime update prepare` when a linked `registeredPath` resolves to
+its physical `root` and serving generations, owner ID, retained stop ID and
+inventory match across prepare, admit, restore and accept). `registrySdk` is
+baseline evidence for `sdk status --stack` only — it never mutates installation
+receipts or authorizes SDK selection, recovery, reconciliation or migration, and
+cannot be issued by an aborted plan, rollback, plain stop/start,
+`preservationRenewal` or changed checkout. During SDK retention, progress lines
+report completed regular files, symbolic links and logical MiB at most once
+every 2 seconds (and once at `verify`).
 
 SDK watching uses Xec Loader for filesystem observation. From Omnitron 0.4.9, the watched directories and shared files follow the Turbo task graph; Turbo inputs decide whether a change requires a build. Declare build inputs in Turbo, including generators and shared configuration. Unsupported or unbounded watch roots produce an explicit error. Atomic saves are detected, changes are coalesced, and edits made during a build are processed afterward. Generated output and installed dependencies do not trigger a rebuild loop. Cancellation closes the watchers and waits for the active build to settle.
 See [local SDK development and registry deployments](./releases.md#local-sdk-development-and-registry-deployments).
@@ -1130,6 +1148,17 @@ daemon config.
 | `omnitron secret get <key>` | Read a decrypted secret |
 | `omnitron secret list` | List all keys (values hidden) |
 | `omnitron secret delete <key>` | Delete a secret |
+| `omnitron secret sync-probe-netrc <name> --key <key>` | Atomically materialize or rotate `$OMNITRON_HOME/probe-netrc/<name>/health.netrc` (`0600` inside `0700`) from one vault JSON secret `{ "user", "password" }` for [bounded JSON-RPC health checks](./infrastructure.md#bounded-jsonrpc-probes) |
+
+`secret sync-probe-netrc` connects to the selected active local controller,
+performs one vault read, validates `<name>` (`^[a-z0-9][a-z0-9_-]{0,62}$`) and
+printable ASCII credential tokens (rejecting `"`, `#`, `\`, and `:` in `user`),
+serializes concurrent writers via a `0700` `.{name}.pending` staging directory,
+`fsync`s the file and parent directory, and atomically renames `health.netrc`
+into place. It refuses symlinks, hardlinks, unmanaged files, wrong modes/UIDs or
+size > 4096 bytes; an interrupted writer leaves `.{name}.pending` blocking new
+syncs until the operator verifies exit and clears staging. Mount the parent
+directory read-only into the container rather than binding the file directly.
 
 The daemon stores an encrypted envelope in its SQLite state store; the former
 `~/.omnitron/secrets.enc` is a legacy migration source. A running daemon owns

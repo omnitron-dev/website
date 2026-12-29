@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "id/titan/resilience/circuit-breaker"
 slug: "/id/docs/titan/resilience/circuit-breaker"
 title: "Pemutus Sirkuit"
-description: "Hentikan pemanggilan dependensi yang gagal. Biarkan pulih. Lanjutkan secara bertahap."
+description: "Hentikan pemanggilan dependensi yang gagal. Biarkan pulih sejenak. Lanjutkan secara bertahap."
 locale: "id"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # Pemutus Sirkuit {#circuit-breaker}
 
-`CircuitBreaker` adalah sebuah kelas dari `@omnitron-dev/titan/utils`. Tidak
-ada dekorator `@CircuitBreaker` — buat instans kelasnya dan gunakan
-`.execute()` untuk membungkus pekerjaan yang ingin Anda lindungi.
+`CircuitBreaker` adalah kelas dari `@omnitron-dev/titan/utils`. Tidak
+ada dekorator `@CircuitBreaker` — buat instans kelas ini dan gunakan
+`.execute()` di sekitar proses yang ingin Anda lindungi.
 
 ## Status {#states}
 
@@ -25,11 +25,11 @@ enum CircuitState {
 }
 ```
 
-| Status       | Perilaku                                                               |
-| ------------ | ---------------------------------------------------------------------- |
-| **Closed**   | Pemanggilan diteruskan. Kegagalan dihitung menuju ambang batas.        |
-| **Open**     | Pemanggilan langsung gagal. Tidak ada permintaan ke backend.           |
-| **HalfOpen** | Satu pemanggilan uji coba diteruskan. Berhasil → Closed. Gagal → Open. |
+| Status       | Perilaku                                                        |
+| ------------ | --------------------------------------------------------------- |
+| **Closed**   | Pemanggilan diteruskan. Kegagalan dihitung menuju ambang batas. |
+| **Open**     | Pemanggilan langsung gagal. Tidak ada permintaan ke backend.    |
+| **HalfOpen** | Satu panggilan uji diteruskan. Sukses → Closed. Gagal → Open.   |
 
 Transisi:
 
@@ -62,21 +62,21 @@ try {
 ```
 
 Bentuk lengkap `CircuitBreakerConfig` berada di
-`utils/resilience.ts`. Pengaturan umum (rujuk kode sumber untuk
-daftar kanoniknya):
+`utils/resilience.ts`. Opsi yang umum digunakan (lihat kode sumber untuk
+daftar kanonisnya):
 
-- `failureThreshold` — jumlah kegagalan sebelum sirkuit terbuka (default `5`).
+- `failureThreshold` — jumlah kegagalan sebelum sirkuit terbuka (bawaan `5`).
 - `resetTimeout` — waktu dalam ms pada status `Open` sebelum beralih ke `HalfOpen`
-  (default `30000`).
-- `successThreshold` — jumlah uji coba yang berhasil pada status `HalfOpen` sebelum
-  kembali ke `Closed` (default `1`).
-- `volumeThreshold` — jumlah minimum pemanggilan sebelum ambang batas
-  kegagalan berlaku (default `10`; mencegah sirkuit terbuka hanya karena satu
-  sampel buruk).
-- `failureRateThreshold` — membuka sirkuit ketika *rasio* kegagalan (0–100)
-  pada sliding window melebihi nilai ini, alih-alih jumlah absolut.
-- `requestTimeout` — batas waktu opsional per pemanggilan (ms) yang diterapkan di dalam
-  `execute()`.
+  (bawaan `30000`).
+- `successThreshold` — jumlah panggilan uji yang berhasil pada status `HalfOpen`
+  sebelum kembali ke `Closed` (bawaan `1`).
+- `volumeThreshold` — jumlah panggilan minimum sebelum ambang batas
+  kegagalan mulai berlaku (bawaan `10`; mencegah pemutusan hanya karena
+  satu sampel yang buruk).
+- `failureRateThreshold` — membuka sirkuit saat *rasio* kegagalan (0–100)
+  dalam jendela geser melebihi nilai ini, alih-alih menggunakan jumlah absolut.
+- `requestTimeout` — batas waktu opsional per panggilan (ms) yang diterapkan
+  di dalam `execute()` (timer batas waktunya langsung dibersihkan saat resolve atau reject).
 
 ## Status per instans {#per-instance-state}
 
@@ -108,8 +108,8 @@ PayPal tetap tersedia.
 
 `CircuitBreaker` mewarisi `EventEmitter`. Event yang dipancarkan adalah
 `stateChange`, `success`, `failure`, `rejected`, dan `reset` — tidak
-ada event `open` / `close` / `halfOpen` yang terpisah. Pantau
-`stateChange` dan tangani berdasarkan status barunya:
+ada event terpisah untuk `open` / `close` / `halfOpen`. Pantau
+`stateChange` dan lakukan percabangan berdasarkan status baru:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -128,10 +128,10 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Untuk pengendalian imperatif tanpa `execute()`, pemutus sirkuit juga menyediakan
+Untuk pengendalian imperatif tanpa `execute()`, breaker juga menyediakan
 `isOpen()`, `recordSuccess()`, dan `recordFailure()`.
 
-## Mengombinasikan dengan retry {#composing-with-retry}
+## Menggabungkan dengan retry {#composing-with-retry}
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -143,20 +143,20 @@ await breaker.execute(() =>
 );
 ```
 
-Pemutus sirkuit di luar, retry di dalam. Ketika sirkuit terbuka, retry
-tidak berjalan — pemutus sirkuit langsung menolak sebelum `retry()` dipanggil.
+Breaker di luar, retry di dalam. Saat sirkuit terbuka, retry tidak
+dijalankan — breaker langsung menolak sebelum `retry()` dipanggil.
 
 ## Anti-pola {#anti-patterns}
 
-- **Ambang batas terlalu rendah.** Pemutus sirkuit yang terbuka pada kegagalan pertama
-  akan terus-menerus berubah status (flapping). Pasangkan `failureThreshold` dengan `volumeThreshold`
-  (atau hitungan per jendela waktu).
-- **`timeout` terlalu singkat.** Dependensi belum sempat pulih;
-  uji coba gagal; sirkuit terbuka kembali. Pemulihan nyata membutuhkan waktu beberapa detik
-  hingga beberapa menit.
-- **Pemutus sirkuit yang sama untuk dependensi yang tidak saling terkait.** Kegagalan pada satu
-  layanan akan membuka sirkuit untuk layanan lainnya. Gunakan satu pemutus sirkuit per
-  dependensi.
-- **Tidak ada fallback.** Setiap pemutus sirkuit harus memiliki rencana "apa yang kita lakukan ketika
-  sirkuit terbuka". Nilai dari cache? Nilai default? Mengembalikan error ke
-  pengguna? Tentukan secara eksplisit.
+- **Ambang batas terlalu rendah.** Breaker yang langsung terbuka pada kegagalan
+  pertama akan terus membuka-tutup tanpa henti. Pasangkan `failureThreshold`
+  dengan `volumeThreshold` (atau hitungan per jendela waktu).
+- **`timeout` terlalu singkat.** Dependensi belum sempat pulih; panggilan
+  uji gagal; sirkuit terbuka kembali. Pemulihan yang sesungguhnya memakan
+  waktu beberapa detik hingga menit.
+- **Breaker yang sama untuk dependensi yang tidak berkaitan.** Kegagalan pada
+  satu layanan akan membuka sirkuit untuk layanan lain. Gunakan satu breaker
+  untuk setiap dependensi.
+- **Tidak ada fallback.** Setiap breaker harus memiliki rencana "apa yang
+  dilakukan saat sirkuit terbuka". Nilai cache? Nilai bawaan? Pesan error ke
+  pengguna? Putuskan secara eksplisit.

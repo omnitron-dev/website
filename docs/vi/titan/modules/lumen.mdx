@@ -2,37 +2,30 @@
 sidebar_position: 10
 id: "vi/titan/modules/lumen"
 slug: "/vi/docs/titan/modules/lumen"
-title: "Module titan-lumen"
-description: "Các dịch vụ tài liệu công bố qua Netron, ánh xạ quyền truy cập, chỉnh sửa bền vững có kiểm tra phiên bản và tích hợp HTTP MCP cho ứng dụng Titan."
+title: "Mô-đun titan-lumen"
+description: "Các dịch vụ tài liệu qua Netron, ánh xạ quyền truy cập, chỉnh sửa bền vững có kiểm tra phiên bản và tích hợp HTTP MCP cho ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "cc08fb3320049fd8"
+canonicalSha256: "2b18b8ddaaf71c58"
 ---
 
-# titan-lumen {#titan-lumen}
+# Mô-đun titan-lumen {#titan-lumen}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` lưu trữ và vận hành các dịch vụ tài liệu Lumen bên
-trong một ứng dụng Titan. Module này cung cấp khả năng đọc và tìm kiếm tài liệu
-được ánh xạ quyền theo người gọi, các contract ký hiệu TypeScript, trích xuất đồ
-thị định lý, thực thi QuickJS playground được cấp phép rõ ràng, chỉnh sửa trực
-tiếp bền vững trên cơ sở dữ liệu có kiểm tra phiên bản và một bộ chuyển đổi
-HTTP MCP dựa trên Netron.
+`@omnitron-dev/titan-lumen` cung cấp các dịch vụ tài liệu Lumen bên trong một ứng dụng Titan. Mô-đun này hỗ trợ đọc và tìm kiếm tài liệu theo quyền của người gọi, hợp đồng ký hiệu TypeScript, trích xuất đồ thị định lý, thực thi QuickJS playground khi được cấp quyền tường minh, chỉnh sửa trực tiếp có kiểm tra phiên bản được lưu trữ bền vững trong cơ sở dữ liệu và bộ chuyển đổi HTTP MCP dựa trên Netron.
 
 ## Cài đặt {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.42
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.43
 ```
 
-Peer dependency: `@omnitron-dev/titan`. Thêm `@omnitron-dev/titan-database` (với
-PostgreSQL hoặc SQLite lưu trữ trên tệp) khi bật `liveEdit` bền vững.
+Phụ thuộc ngang hàng (peer dependency): `@omnitron-dev/titan`. Thêm `@omnitron-dev/titan-database` (cùng PostgreSQL hoặc SQLite lưu trữ trên tệp) khi bật tính năng `liveEdit` bền vững.
 
-## Đăng ký module {#registering-the-module}
+## Đăng ký mô-đun {#registering-the-module}
 
-Đăng ký `LumenModule` bằng `forRoot` hoặc `forRootAsync`, sau đó công bố
-`LumenService` đã phân giải trên Netron peer của ứng dụng:
+Đăng ký `LumenModule` bằng `forRoot` hoặc `forRootAsync`, sau đó công khai `LumenService` đã được phân giải trên Netron peer của ứng dụng:
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -55,67 +48,50 @@ if (peer) {
 }
 ```
 
-Ứng dụng chủ quản lý các HTTP/WebSocket listener và nhà cung cấp xác thực của
-riêng mình. `LumenService` đọc vai trò và danh tính người gọi từ ngữ cảnh lời
-gọi Netron đang hoạt động (`getCurrentInvocationContext`); các lượt đọc trực tiếp
-trong tiến trình bên ngoài một lời gọi đã được chấp nhận sẽ chạy dưới danh nghĩa
-ẩn danh. Một kho tài liệu rỗng trả về kết quả rỗng; một thư mục được cấu hình
-nhưng bị thiếu sẽ báo lỗi rõ ràng.
+Ứng dụng chủ tự quản lý các trình lắng nghe HTTP/WebSocket và nhà cung cấp xác thực của mình. `LumenService` đọc vai trò và danh tính người gọi từ ngữ cảnh gọi Netron đang hoạt động (`getCurrentInvocationContext`); các lượt đọc trực tiếp trong tiến trình bên ngoài một lời gọi đã được chấp nhận sẽ chạy với tư cách ẩn danh. Kho tài liệu rỗng sẽ trả về kết quả rỗng; thư mục được cấu hình nhưng không tồn tại sẽ báo lỗi tường minh.
 
-## Tùy chọn {#options}
+## Tùy chọn cấu hình {#options}
 
-`LumenModuleOptions` cấu hình thư mục gốc của kho tài liệu, chính sách truy
-cập, thực thi playground và chỉnh sửa bền vững tùy chọn:
+`LumenModuleOptions` cấu hình thư mục gốc của kho tài liệu, chính sách truy cập, thực thi playground và chỉnh sửa bền vững tùy chọn:
 
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | Thư mục gốc chứa các tệp kho tài liệu `.md`, `.mdx` và `.pdx` |
-| `sourceDir` | — | Thư mục gốc mã nguồn TypeScript tùy chọn được quét bởi `getSymbolContract` |
-| `sourceAccess` | `'internal'` | Mức truy cập tối thiểu bắt buộc cho `getSymbolContract`; quy tắc cấp tệp chỉ có thể siết chặt hơn |
-| `knowledgeBaseAccess` | — | Ngưỡng truy cập tối thiểu tùy chọn được áp dụng khi truy vấn một `KnowledgeBase` đính kèm |
-| `corpusLimits` | — | Giới hạn `{ maxEntries?, maxBytes?, maxDepth? }` cho các lần quét toàn bộ kho tài liệu; vượt quá giới hạn sẽ báo lỗi thay vì trả về đầu ra không đầy đủ |
-| `knowledgeBase` / `kbEnabled` | — | Thực thể `@omnitron-dev/kb` tùy chọn được tích hợp vào `search` |
+| `sourceDir` | — | Thư mục mã nguồn TypeScript tùy chọn được quét bởi `getSymbolContract` |
+| `sourceAccess` | `'internal'` | Mức truy cập tối thiểu yêu cầu cho `getSymbolContract`; các quy tắc cấp tệp chỉ có thể siết chặt hơn |
+| `knowledgeBaseAccess` | — | Ngưỡng truy cập tối thiểu tùy chọn áp dụng khi truy vấn một `KnowledgeBase` được gắn kèm |
+| `corpusLimits` | — | Giới hạn `{ maxEntries?, maxBytes?, maxDepth? }` cho các lần quét toàn bộ kho tài liệu; vượt quá giới hạn sẽ báo lỗi thay vì trả về kết quả một phần |
+| `knowledgeBase` / `kbEnabled` | — | Thể hiện `@omnitron-dev/kb` tùy chọn được tích hợp vào `search` |
 | `enablePlayground` | `false` | Bật `executePlayground` bên trong một worker thread có giới hạn chạy QuickJS WASM |
 | `accessFilter` | — | `DocumentAccessOptions` được truyền cho `AccessFilterService` |
 | `liveEdit` | — | Bật `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
-| `global` | `false` | Đăng ký các export của module ở phạm vi toàn cục |
+| `global` | `false` | Đăng ký các thành phần xuất của mô-đun ở phạm vi toàn cục |
 
-## Giao diện Netron RPC (`Lumen`) {#netron-rpc-surface}
+## Bề mặt Netron RPC (`Lumen`) {#netron-rpc-surface}
 
-`LumenService` đăng ký dưới tên dịch vụ Netron `Lumen` và công bố **38** phương
-thức RPC `@Public` triển khai `LumenServiceContract`:
+`LumenService` đăng ký dưới tên dịch vụ Netron `Lumen` và công khai **38** phương thức RPC `@Public` triển khai `LumenServiceContract`:
 
 | Nhóm | Phương thức | Phân quyền |
 | --- | --- | --- |
-| **Đọc, tìm kiếm & contract** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Người gọi được chấp nhận (cho phép ẩn danh; `getSymbolContract` thực thi `sourceAccess`) |
+| **Đọc, tìm kiếm & hợp đồng** | `search`, `getDocument`, `getPublishedDocument`, `getSymbolContract`, `getTheoremGraph` | Người gọi đã được chấp nhận (cho phép ẩn danh; `getSymbolContract` áp đặt `sourceAccess`) |
 | **Playground** | `executePlayground` | `lumen.playground.execute` + `enablePlayground: true` |
-| **Chỉnh sửa trực tiếp & hiện diện vùng chọn** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
+| **Chỉnh sửa trực tiếp & trạng thái vùng chọn** | `getEditableDocument`, `saveLiveEdit`, `readLiveEdits`, `subscribeLiveEdits` (WS), `updateLiveSelection` (WS), `unsubscribeLiveEdits` (WS) | `lumen.documents.write` |
 | **Lịch sử phiên bản** | `listLiveRevisions`, `getLiveRevision`, `restoreLiveRevision` | `lumen.documents.write` |
 | **Thảo luận & nhắc tên** | `listLiveDiscussions`, `getLiveDiscussion`, `writeLiveDiscussion`, `listLiveMentionTargets` | `lumen.documents.write` |
 | **Đề xuất chỉnh sửa** | `listLiveSuggestions`, `writeLiveSuggestion` | `lumen.documents.write` |
-| **Quy trình rà soát, tuyến & phân tích** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
+| **Quy trình duyệt, tuyến duyệt & phân tích** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
 | **Thông báo & hộp thư cá nhân** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` hỗ trợ `'append'`, `'replace'`, `'line-range'` và `'range'`
-(`LiveRangeEdit` với offset UTF-16 nửa mở bắt đầu từ 0 `from`/`to` và một
-`operationId` đảm bảo tính idempotent), trả về các trang con trỏ có thể tiếp
-tục thông qua `readLiveEdits`. Các vai trò hoặc tham số bổ sung do người gọi tự
-cung cấp không bao giờ cấp quyền `lumen.documents.write` hay
-`lumen.playground.execute`; danh tính chỉ đến từ ngữ cảnh lời gọi đã được chấp
-nhận của Netron.
+`saveLiveEdit` hỗ trợ `'append'`, `'replace'`, `'line-range'` và `'range'` (`LiveRangeEdit` với các vị trí lệch UTF-16 nửa mở bắt đầu từ 0 `from`/`to` và `operationId` đảm bảo lũy đẳng), trả về các trang con trỏ có thể tiếp tục thông qua `readLiveEdits`. Vai trò do người gọi tự truyền lên hoặc các tham số bổ sung không bao giờ cấp quyền `lumen.documents.write` hay `lumen.playground.execute`; danh tính chỉ đến từ ngữ cảnh gọi đã được chấp nhận của Netron.
 
 ## Chỉnh sửa trực tiếp bền vững và quy trình cộng tác {#durable-live-editing}
 
-Khi không có `liveEdit`, `LumenService` phục vụ các tệp chỉ đọc từ `docsDir` và
-từ chối ghi. Để lưu trữ bền vững các chỉnh sửa, thảo luận, đề xuất, quy trình
-rà soát và trạng thái hộp thư cá nhân qua các lần khởi động lại:
+Khi không có `liveEdit`, `LumenService` phục vụ các tệp chỉ đọc từ `docsDir` và từ chối mọi thao tác ghi. Để lưu trữ bền vững các bản chỉnh sửa, thảo luận, đề xuất, quy trình duyệt và trạng thái hộp thư cá nhân qua các lần khởi động lại:
 
 1. Cấu hình `TitanDatabaseModule` với PostgreSQL hoặc SQLite lưu trữ trên tệp.
-2. Áp dụng các schema migration được export theo đúng thứ tự thông qua quy trình
-   migration của ứng dụng (`LiveEditService` không bao giờ chạy DDL tại thời
-   điểm chạy):
-   - Biên soạn & cộng tác cốt lõi: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
-   - Quy trình rà soát, tuyến, lời nhắc & hộp thư: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
+2. Áp dụng các bản di trú lược đồ được xuất sẵn theo đúng thứ tự thông qua quy trình di trú của ứng dụng (`LiveEditService` không bao giờ chạy DDL tại thời điểm chạy):
+   - Biên tập & cộng tác cốt lõi: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
+   - Quy trình duyệt, tuyến duyệt, lời nhắc & hộp thư: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
 3. Truyền `liveEdit` vào `LumenModule.forRoot`:
 
 ```typescript
@@ -132,33 +108,16 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` phải là một định danh ổn định (1–128 ký tự khớp với
-`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) được dùng chung bởi mọi thực thể phục vụ
-cùng một kho tài liệu. Cơ sở dữ liệu không khả dụng hoặc thiếu bảng migration
-sẽ báo lỗi rõ ràng thay vì quay về dùng các tệp cũ trên đĩa.
+`corpusId` phải là một định danh ổn định (1–128 ký tự khớp với `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) được dùng chung bởi mọi thực thể phục vụ cùng kho tài liệu. Cơ sở dữ liệu không khả dụng hoặc thiếu bảng di trú sẽ báo lỗi tường minh thay vì quay về dùng các tệp cũ trên đĩa.
 
-Đối với các triển khai đa thực thể, đồng bộ hóa các chỉnh sửa trực tiếp, hiện
-diện vùng chọn và cập nhật tổng quan rà soát giữa các thực thể Netron bằng
-`createRedisLiveEditBus` (và quy ước đặt tên kênh từ `liveEditChannels`). Client
-lắng nghe trên các Netron push task `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` và
-`LIVE_REVIEW_OVERVIEW_TASK`. Khi `titan-scheduler` được đăng ký, `LumenModule`
-tự động phân giải `ReminderScheduler` tùy chọn để lập lịch bền vững các lời
-nhắc rà soát theo từng người rà soát và leo thang giai đoạn.
+Đối với triển khai đa thực thể, hãy đồng bộ hóa các chỉnh sửa trực tiếp, trạng thái vùng chọn và cập nhật tổng quan duyệt giữa các thực thể Netron bằng `createRedisLiveEditBus` (và quy ước đặt tên kênh từ `liveEditChannels`). Client lắng nghe các tác vụ đẩy của Netron là `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` và `LIVE_REVIEW_OVERVIEW_TASK`. `LiveEditService.getLiveReviewOverview` chấp nhận tùy chọn `readSignal?: AbortSignal` được kết hợp với tín hiệu tắt dịch vụ: khi client hủy đăng ký, ngắt kết nối, mất quyền duyệt hoặc máy chủ dừng lại, quá trình quét sẽ hủy sạch sẽ tại ranh giới trang SQL và hàng dữ liệu mà không phát ra báo cáo một phần hay kích hoạt `onVisible`/`onDeadline`, cho phép một lượt đăng ký mới tái sử dụng cùng ID khung nhìn trong khi câu lệnh SQL đang chạy đơn lẻ hoàn tất.
+Khi `titan-scheduler` được đăng ký, `LumenModule` tự động phân giải `ReminderScheduler` tùy chọn để lên lịch các lời nhắc duyệt bền vững theo từng người duyệt và các bước leo thang giai đoạn.
 
-Truyền `content` gốc do `getEditableDocument` trả về vào
-[`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)
-của Prism (`initialSource`), sau đó gửi `snapshot.getSource()` (hoặc các bản
-vá theo dải thông qua `createNetronResearchTransport`) tới `saveLiveEdit` kèm theo
-`baseRevision` chính xác và SHA-256 `baseHash`. Việc không khớp sẽ trả về
-`{ success: false, conflict: true }` thay vì ghi đè lên các chỉnh sửa mới hơn.
-Markdown đã được ánh xạ từ `getDocument` chỉ dùng để đọc hoặc xuất, không bao
-giờ dùng để ghi đè tài liệu nguồn.
+Truyền `content` gốc do `getEditableDocument` trả về vào [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md) của Prism (`initialSource`), sau đó gửi `snapshot.getSource()` (hoặc các bản vá theo phạm vi qua `createNetronResearchTransport`) tới `saveLiveEdit` kèm `baseRevision` chính xác và mã băm SHA-256 `baseHash`. Việc không khớp sẽ trả về `{ success: false, conflict: true }` thay vì ghi đè lên các chỉnh sửa mới hơn. Markdown đã được ánh xạ từ `getDocument` chỉ dùng để đọc hoặc xuất, tuyệt đối không dùng để ghi đè tài liệu nguồn.
 
 ## Bộ chuyển đổi HTTP MCP {#http-mcp-adapter}
 
-`LumenMcpAdapter` công bố `search_corpus` và `get_document` qua Streamable HTTP
-MCP (chỉ `POST`) bằng cách chuyển tiếp trực tiếp mọi yêu cầu vào trình xử lý
-Netron HTTP gốc của ứng dụng chủ (`rpcPath`, mặc định `'/netron/invoke'`):
+`LumenMcpAdapter` công khai `search_corpus` và `get_document` qua Streamable HTTP MCP (chỉ `POST`) bằng cách chuyển tiếp trực tiếp mọi yêu cầu vào trình xử lý HTTP Netron gốc của máy chủ (`rpcPath`, mặc định `'/netron/invoke'`):
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -174,31 +133,26 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-Bộ chuyển đổi không tạo HTTP listener thứ hai hoặc stack xác thực riêng biệt:
-các header ủy quyền đầu vào đi qua `http.handleRequest`, do đó cơ chế tiếp nhận
-của Netron và `AccessFilterService` thực thi cùng một chính sách như các lời
-gọi RPC trực tiếp. Theo mặc định, `allowedHostnames` và
-`allowedOriginHostnames` giới hạn các yêu cầu chỉ tới `localhost`, `127.0.0.1`
-và `[::1]`.
+Bộ chuyển đổi không tạo trình lắng nghe HTTP thứ hai hay ngăn xếp xác thực riêng: các header xác thực đến được chuyển thẳng qua `http.handleRequest`, vì vậy cơ chế chấp nhận của Netron và `AccessFilterService` áp đặt cùng một chính sách như các lời gọi RPC trực tiếp. Theo mặc định, `allowedHostnames` và `allowedOriginHostnames` giới hạn yêu cầu chỉ từ `localhost`, `127.0.0.1` và `[::1]`.
 
-## DI token và export {#di-tokens}
+## DI token và các thành phần xuất {#di-tokens}
 
-| Export | Loại | Mục đích |
+| Thành phần xuất | Loại | Mục đích |
 | --- | --- | --- |
-| `LUMEN_OPTIONS_TOKEN` | DI token | `LumenModuleOptions` đã phân giải |
-| `LumenService` | Service | Triển khai Netron `@Service({ name: 'Lumen' })` |
-| `AccessFilterService` | Service | Ánh xạ quyền truy cập tài liệu và phân mục |
-| `LiveEditService` | Service | Lưu trữ bền vững trên cơ sở dữ liệu có kiểm tra phiên bản cho các chỉnh sửa |
-| `lumenAuthoringMigration` … `lumenRebalanceMigration` | Migration (14) | Các contract schema cơ sở dữ liệu dạng bổ sung (`lumen_001`–`lumen_014`) |
-| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Hằng số | Tên push task Netron WebSocket cho chỉnh sửa trực tiếp, cập nhật hộp thư và tổng quan rà soát |
-| `createRedisLiveEditBus`, `liveEditChannels` | Hàm | Cầu nối Redis pub/sub đa thực thể cho vùng chọn và sự kiện biên soạn trực tiếp |
-| `ReminderScheduler` | Kiểu | Cổng lập lịch tùy chọn được kết nối tự động từ `SCHEDULER_SERVICE` |
+| `LUMEN_OPTIONS_TOKEN` | DI token | `LumenModuleOptions` đã được phân giải |
+| `LumenService` | Dịch vụ | Triển khai Netron `@Service({ name: 'Lumen' })` |
+| `AccessFilterService` | Dịch vụ | Ánh xạ quyền truy cập tài liệu và phân mục |
+| `LiveEditService` | Dịch vụ | Lưu trữ bền vững trong cơ sở dữ liệu có kiểm tra phiên bản cho các chỉnh sửa |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | Bản di trú (14) | Hợp đồng lược đồ cơ sở dữ liệu bổ sung (`lumen_001`–`lumen_014`) |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Hằng số | Tên tác vụ đẩy WebSocket của Netron cho chỉnh sửa trực tiếp, cập nhật hộp thư và tổng quan duyệt |
+| `createRedisLiveEditBus`, `liveEditChannels` | Hàm | Cầu nối Redis pub/sub đa thực thể cho vùng chọn và sự kiện biên tập trực tiếp |
+| `ReminderScheduler` | Kiểu | Cổng bộ lập lịch tùy chọn được kết nối tự động từ `SCHEDULER_SERVICE` |
 | `LumenMcpAdapter` | Lớp | Bộ chuyển đổi Streamable HTTP MCP ủy quyền cho Netron HTTP |
 | `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Hằng số | Đường dẫn mặc định và giới hạn kích thước byte |
 
 ## Xem thêm {#see-also}
 
-- [Tổng quan về Lumen](../../lumen/overview.md) — build tĩnh, CLI và MCP cục bộ
-- [Kiến trúc Lumen](../../lumen/architecture.md) — phân tích cú pháp, ánh xạ quyền và cổng kiểm chứng
+- [Tổng quan Lumen](../../lumen/overview.md) — bản dựng tĩnh, CLI và MCP cục bộ
+- [Kiến trúc Lumen](../../lumen/architecture.md) — phân tích cú pháp, ánh xạ và cổng kiểm chứng
 - [Không gian làm việc nghiên cứu](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor` và `KnowledgeGraph`
-- [Tham chiếu token & RPC](./tokens-reference.mdx) — Các DI token và dịch vụ Titan được công bố qua mạng
+- [Tham chiếu token & RPC](./tokens-reference.mdx) — các DI token và dịch vụ Titan được công khai qua mạng

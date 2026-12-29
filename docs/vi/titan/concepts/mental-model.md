@@ -6,7 +6,7 @@ title: "Mô hình tư duy"
 description: "Cách tư duy về một ứng dụng Titan đang chạy."
 locale: "vi"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "98a1714eb0fb7fa5"
+canonicalSha256: "84801fe5682c1f12"
 ---
 
 # Mô hình tư duy {#mental-model}
@@ -93,7 +93,7 @@ Framework đảm bảo:
 - Lỗi xảy ra trong `onInit` sẽ hủy bỏ toàn bộ quá trình khởi động; các provider đã được khởi tạo một phần sẽ được gọi `onStop` trong quá trình dọn dẹp.
 - Lỗi xảy ra trong `onStop` không làm gián đoạn quá trình tắt ứng dụng; lỗi đó được ghi log, và `onStop` của provider tiếp theo vẫn chạy.
 
-Đây là cùng một sự đảm bảo mà các DI framework hiện đại (Spring, Guice, Dagger) cung cấp. Phần triển khai trạng thái vòng đời có sẵn trong [kho mã nguồn](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan/src/application/_internal/lifecycle-state.ts). Tệp mã nguồn đó không phải là một đường dẫn import được hỗ trợ của gói; hãy sử dụng các [API ứng dụng và vòng đời](../../reference/api-index.mdx) công khai.
+Đây là cùng một sự đảm bảo mà các DI framework hiện đại (Spring, Guice, Dagger) cung cấp. Phần triển khai trạng thái vòng đời có sẵn trong [kho mã nguồn](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan/src/application/_internal/lifecycle-state.ts). Tệp mã nguồn đó không phải là một đường dẫn import được hỗ trợ của gói; hãy sử dụng các [API ứng dụng và vòng đời](../../reference/api-index.mdx) công khai.
 
 ## Ba điều cần nắm vững {#three-things-to-internalise}
 

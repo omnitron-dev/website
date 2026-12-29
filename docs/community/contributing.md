@@ -301,7 +301,7 @@ The producer builds and freezes its runtime once. Xec packs each public package
 once, adds its exact source provenance, validates it and retains the resulting
 immutable batch before consumer acceptance. Consumer checks read those same
 archive bytes; they never pack a replacement. This contract requires published
-Xec Ops. For Omnitron 0.4.42, the workspace and CLI pin compatible Xec
+Xec Ops. For Omnitron 0.4.43, the workspace and CLI pin compatible Xec
 packages in `^0.13.10`. Keep the checked-in lockfile.
 
 If acceptance fails, repeat `--prepare` from the same clean commit and inputs.

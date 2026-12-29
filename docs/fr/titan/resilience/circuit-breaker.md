@@ -6,14 +6,14 @@ title: "Disjoncteur"
 description: "Cessez d'appeler une dépendance défaillante. Laissez-la récupérer. Reprenez progressivement."
 locale: "fr"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # Disjoncteur {#circuit-breaker}
 
-`CircuitBreaker` est une classe de `@omnitron-dev/titan/utils`. Il n'existe
-pas de décorateur `@CircuitBreaker` — instanciez la classe et utilisez
-`.execute()` autour du traitement que vous souhaitez protéger.
+`CircuitBreaker` est une classe issue de `@omnitron-dev/titan/utils`. Il
+n'existe pas de décorateur `@CircuitBreaker` — instanciez la classe et
+utilisez `.execute()` autour du traitement que vous souhaitez protéger.
 
 ## États {#states}
 
@@ -25,11 +25,11 @@ enum CircuitState {
 }
 ```
 
-| État         | Comportement                                                     |
-| ------------ | ---------------------------------------------------------------- |
-| **Closed**   | Les appels passent. Les échecs sont comptabilisés vers le seuil. |
-| **Open**     | Les appels échouent immédiatement. Aucun appel au backend.       |
-| **HalfOpen** | Un appel de sonde passe. Succès → Closed. Échec → Open.          |
+| État         | Comportement                                                              |
+| ------------ | ------------------------------------------------------------------------- |
+| **Closed**   | Les appels passent. Les échecs sont comptabilisés dans le seuil.          |
+| **Open**     | Les appels échouent immédiatement. Aucun appel au backend n'est effectué. |
+| **HalfOpen** | Un appel de sonde est envoyé. Succès → Closed. Échec → Open.              |
 
 Transitions :
 
@@ -61,9 +61,9 @@ try {
 }
 ```
 
-La structure complète de `CircuitBreakerConfig` se trouve dans
-`utils/resilience.ts`. Options courantes (consultez le code source pour la
-liste canonique) :
+La définition complète de `CircuitBreakerConfig` se trouve dans
+`utils/resilience.ts`. Paramètres courants (consultez le code source pour
+la liste canonique) :
 
 - `failureThreshold` — nombre d'échecs avant l'ouverture (`5` par défaut).
 - `resetTimeout` — durée en ms à l'état `Open` avant de passer à `HalfOpen`
@@ -71,12 +71,14 @@ liste canonique) :
 - `successThreshold` — nombre de sondes réussies à l'état `HalfOpen` avant
   de revenir à `Closed` (`1` par défaut).
 - `volumeThreshold` — nombre minimal d'appels avant que le seuil d'échecs
-  ne prenne effet (`10` par défaut ; évite un déclenchement sur un seul
-  échantillon défectueux).
-- `failureRateThreshold` — ouvre le circuit lorsque le *taux* d'échecs (0–100)
-  sur la fenêtre glissante dépasse cette valeur, plutôt qu'un nombre absolu.
-- `requestTimeout` — délai maximal optionnel par appel (en ms) appliqué dans
-  `execute()`.
+  ne s'applique (`10` par défaut ; évite de déclencher le disjoncteur sur un
+  seul échantillon défaillant).
+- `failureRateThreshold` — ouvre le circuit lorsque le *taux* d'échec
+  (0–100) sur la fenêtre glissante dépasse cette valeur, au lieu d'un
+  décompte absolu.
+- `requestTimeout` — délai d'expiration optionnel par appel (en ms) appliqué
+  dans `execute()` (son temporisateur d'échéance est annulé immédiatement lors
+  de la résolution ou du rejet).
 
 ## État par instance {#per-instance-state}
 
@@ -107,9 +109,9 @@ PayPal reste disponible.
 ## Observabilité {#observability}
 
 `CircuitBreaker` étend `EventEmitter`. Les événements émis sont
-`stateChange`, `success`, `failure`, `rejected` et `reset` — il n'y a
-pas d'événements distincts `open` / `close` / `halfOpen`. Écoutez
-`stateChange` et réagissez selon le nouvel état :
+`stateChange`, `success`, `failure`, `rejected` et `reset` — il n'existe pas
+d'événements distincts `open` / `close` / `halfOpen`. Écoutez `stateChange`
+et réagissez en fonction du nouvel état :
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -131,7 +133,7 @@ breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failure
 Pour un contrôle impératif sans `execute()`, le disjoncteur expose également
 `isOpen()`, `recordSuccess()` et `recordFailure()`.
 
-## Composition avec retry {#composing-with-retry}
+## Composition avec les tentatives de réessai {#composing-with-retry}
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -143,21 +145,21 @@ await breaker.execute(() =>
 );
 ```
 
-Le disjoncteur à l'extérieur, les nouvelles tentatives à l'intérieur. Lorsque
-le circuit est ouvert, aucune nouvelle tentative n'est effectuée — le
-disjoncteur rejette l'appel avant même que `retry()` ne soit appelé.
+Le disjoncteur à l'extérieur, les réessais à l'intérieur. Lorsque le circuit
+est ouvert, les réessais ne s'exécutent pas — le disjoncteur rejette l'appel
+avant même que `retry()` ne soit invoqué.
 
 ## Anti-patrons {#anti-patterns}
 
 - **Seuil trop bas.** Un disjoncteur qui s'ouvre dès le premier échec
   oscille constamment. Associez `failureThreshold` à `volumeThreshold`
-  (ou à des comptages par fenêtre).
-- **`timeout` trop court.** La dépendance n'a pas encore récupéré ; la
-  sonde échoue ; le circuit se rouvre. Une véritable récupération prend
-  de quelques secondes à plusieurs minutes.
-- **Un même disjoncteur pour des dépendances sans lien.** Un échec dans un
-  service ouvre le circuit pour un autre. Utilisez un disjoncteur par
+  (ou à des compteurs par fenêtre).
+- **`timeout` trop court.** La dépendance n'a pas encore récupéré ; la sonde
+  échoue ; le circuit se rouvre. Une véritable reprise prend de quelques
+  secondes à plusieurs minutes.
+- **Même disjoncteur pour des dépendances sans lien.** Une défaillance dans
+  un service ouvre le circuit pour un autre. Utilisez un disjoncteur par
   dépendance.
-- **Aucun mécanisme de repli.** Chaque disjoncteur doit prévoir un plan
-  « que faire lorsque le circuit est ouvert ». Valeur en cache ? Valeur par
-  défaut ? Erreur renvoyée à l'utilisateur ? Décidez-le explicitement.
+- **Absence de solution de repli.** Chaque disjoncteur doit prévoir un plan
+  pour gérer l'état ouvert. Valeur en cache ? Valeur par défaut ? Erreur
+  renvoyée à l'utilisateur ? Décidez-le explicitement.

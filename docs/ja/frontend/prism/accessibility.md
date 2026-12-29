@@ -2,15 +2,15 @@
 id: "ja/frontend/prism/accessibility"
 slug: "/ja/docs/frontend/prism/accessibility"
 title: "アクセシビリティ"
-description: "Prism を使用した色覚シミュレーション、キーボード操作、およびアクセシブルな画面構成について説明します。"
+description: "Prism を用いた色覚シミュレーション、キーボード操作、およびアクセシブルな画面構成について説明します。"
 locale: "ja"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "1aff8a8989a7b0ee"
+canonicalSha256: "aebb3284f0d9240b"
 ---
 
 # アクセシビリティ {#accessibility}
 
-Prism の accessibility サブパスでは、**色覚シミュレーション（vision simulation）** ツールとして `VisionModeProvider`、`useVisionMode`、`getVisionModeStyles`、`VISION_MODE_OPTIONS` をエクスポートしています。一般的な ARIA、スキップリンク、フォーカス、およびキーボード操作のヘルパーは `@omnitron-dev/prism/core` にあります（`SkipLink`、`srOnly`、`focusVisibleStyles`、`announceToScreenReader`、`ARIA_LABELS`、`generateAriaId`、`combineAriaDescribedBy`、`getAriaExpanded`、`handleListKeyDown`、`useOverlayFocusReturn`）。また、コンポーネントのアクセシビリティは、アプリケーション側で指定するラベル、セマンティクス、およびフォーカスの挙動にも依存します。
+Prism のアクセシビリティサブパスは、**色覚シミュレーション**ツール（`VisionModeProvider`、`useVisionMode`、`getVisionModeStyles`、`VISION_MODE_OPTIONS`）をエクスポートしています。一般的な ARIA、スキップリンク、フォーカス、およびキーボード操作のヘルパーは `@omnitron-dev/prism/core` に配置されています（`SkipLink`、`srOnly`、`focusVisibleStyles`、`announceToScreenReader`、`ARIA_LABELS`、`generateAriaId`、`combineAriaDescribedBy`、`getAriaExpanded`、`handleListKeyDown`、`useOverlayFocusReturn`）。コンポーネントのアクセシビリティは、アプリケーション側から提供されるラベル、セマンティクス、およびフォーカス挙動にも依存します。
 
 ## 色覚シミュレーション {#simulate-colour-perception}
 
@@ -44,39 +44,40 @@ export function Preview() {
 }
 ```
 
-利用可能なモードは `normal`、`protanopia`、`deuteranopia`、`tritanopia`、`achromatopsia` です。このフックは `toggle`、`reset`、`isFiltered` も公開します。プロバイダーは SVG フィルターをインストールし、選択したモードをグローバルに適用します。開発環境やプレビュー画面で、視認できるリセットコントロールと組み合わせて使用してください。
+モードには `normal`、`protanopia`、`deuteranopia`、`tritanopia`、`achromatopsia` があります。このフックは `toggle`、`reset`、`isFiltered` も公開しています。プロバイダーは SVG フィルターをインストールし、選択されたモードをグローバルに適用します。開発環境やプレビュー画面で、視認しやすいリセットコントロールと併せて使用してください。
 
 | プロバイダーオプション | 意味 |
 | --- | --- |
-| `defaultMode` | 永続化された設定が優先されない場合の初期モード |
-| `storageKey` | 永続化キー。デフォルトは `prism-vision-mode` |
-| `disablePersistence` | 保存された設定の読み書きを行わずに開始する |
-| `attributeName` | フィルターに使用する属性。デフォルトは `data-vision` |
+| `defaultMode` | 保存済みの設定が優先されない場合の初期モード |
+| `storageKey` | 永続化キー（デフォルトは `prism-vision-mode`） |
+| `disablePersistence` | 保存された設定の読み書きを行わずに開始します |
+| `attributeName` | フィルターに使用する属性（デフォルトは `data-vision`） |
 
-シミュレーションは、色に依存した識別箇所を発見するのに役立ちます。ただし、コントラスト比の測定や規格適合性の証明を行うものではなく、キーボード操作や支援技術を用いたテストの代替にはなりません。
+シミュレーションは、色に依存した区別を特定するのに役立ちます。ただし、コントラストの測定や適合性の証明を行うものではなく、キーボードや支援技術を用いたテストの代替にもなりません。
 
 ## アクセシブルな画面の構成 {#compose-accessible-screens}
 
-| 対象 | アプリケーション側の責務 |
+| サーフェス | アプリケーションの責務 |
 | --- | --- |
-| アイコンのみのアクション | `aria-label` などの明確なアクセシブルネームを提供する |
-| 入力フィールド | ラベルと説明を関連付け、バリデーションエラーをフィールドに紐付ける |
-| ダイアログとドロワー | 初期フォーカス、Escape キーの挙動、およびフォーカスの復元を確認する |
-| テーブル | 見出しを保持し、ソート状態を公開して行アクションにラベルを付ける |
-| 非同期の結果表示 | 読み込み中・空・失敗の各状態を提供し、意味のある変化を通知する |
-| ステータスカラー | 色に加えてテキストやアイコンの形状を含める |
-| モーション | 視差効果を減らす（reduced-motion）設定を尊重する |
+| アイコンのみのアクション | `aria-label` などの明確なアクセシブルネームを指定します。コンパクトな円形アイコンのフォーカスリングには [`iconFocusRingProps`](./theme.md#mixins) を使用します |
+| 入力フィールド | ラベルと説明を関連付け、バリデーションエラーをフィールドに接続します |
+| ダイアログおよびドロワー | 初期フォーカス、Escape キーの挙動、およびフォーカスの復元を確認します |
+| テーブルと比較表示 | 見出しを維持し、ソート状態を公開します。`AdminDataTable` のチェックボックスは `selectionLabels` でローカライズし、共通範囲の数値比較には [`ComparisonScale`](./components.md#table) を使用します |
+| インタラクティブなターゲットと無効化されたコントロール | パンくずリストのリンクは `24 × 24` px のターゲットサイズを確保します。利用できない `Editor` ツールバーのアクションは実際に無効化され、Tab 順序からスキップされます。装飾的な [`MapMarker`](./maps.md#mapmarker) ラベルには `interactive={false}` を設定して `inert` を適用します |
+| 非同期結果 | ローディング、空状態、および失敗状態を提供し、意味のある変化を通知します |
+| ステータスカラー | 色だけでなく、テキストやアイコンの形状も併せて含めます |
+| モーション | 視覚効果の軽減（reduced-motion）設定を尊重します |
 
-基盤となるコントロールのセマンティクスを起点にしてください。ボタンをクリック可能な `div` に置き換えることは避けてください。カスタムレンダラーやスロットを使用すると、デフォルトのコンポーネントが提供するセマンティクスが失われる場合があるため、最終的な構成をテストしてください。
+まずは基盤となるコントロールのセマンティクスから始めましょう。ボタンをクリック可能な `div` で置き換えることは避けてください。カスタムレンダラーやスロットは、デフォルトのコンポーネントが提供するセマンティクスを取り除いてしまう可能性があるため、最終的な構成をテストしてください。
 
 ## メニューとポップオーバー {#menus-and-popovers}
 
-`createPrismTheme` または `PrismProvider` の配下では、メニュー、Select ドロップダウン、ポップオーバーは `open` が `false` になるとポインター入力を解放します。終了アニメーションが DOM 上で継続している間も、隣接するコントロールへの次のクリックは即座に機能します。開いているオーバーレイは、MUI のクリックアウェイ（領域外クリックによる閉じる動作）、キーボードナビゲーション、およびフォーカス復元を維持します。ダイアログ内のメニューを閉じても、親ダイアログのモーダル状態は維持されます。
+`createPrismTheme` または `PrismProvider` の配下では、メニュー、Select ドロップダウン、およびポップオーバーは `open` が `false` になるとポインター入力を解放します。終了アニメーションは DOM 上で完了まで再生される場合がありますが、隣接するコントロールへの次のクリックは即座に機能します。開いているオーバーレイは、MUI のクリックアウェイ挙動、キーボードナビゲーション、およびフォーカス復元を維持します。ダイアログ内のメニューを閉じても、親ダイアログはモーダル状態のまま維持されます。
 
-トリガーはマウントしたままにし、アクセシブルネームを付与してください。標準の Escape キーおよびフォーカス復元の挙動を使用してください。アニメーションの都合でこれらを無効にすると、キーボードユーザーが操作不能になるおそれがあります。操作上、視覚的に即座に消える必要がある場合、`@omnitron-dev/prism/ui` からエクスポートされる MUI の `Menu` は、通常の公開 API を通じて `transitionDuration={{ exit: 0 }}` を受け付けます。
+トリガーはマウントしたままにし、アクセシブルネームを付与してください。ネイティブの Escape キーおよびフォーカス復元機能を使用してください。アニメーションを補うためにこれらを無効にすると、キーボードユーザーが操作不能になる可能性があります。インタラクションで即座の視覚的削除が必要な場合、`@omnitron-dev/prism/ui` からエクスポートされている MUI `Menu` は、通常の公開 API を通じて `transitionDuration={{ exit: 0 }}` を受け付けます。
 
-選択直後の最初のクリック、即時の再オープン、Escape キーに続く Tab キー操作、およびダイアログ内のメニューをテストしてください。アニメーション終了までブロックされたクリックをリトライするテストでは、最初のクリックが失われる問題を見逃す可能性があります。
+選択直後の最初のクリック、即時の再オープン、Escape に続く Tab 操作、およびダイアログ内のメニューをテストしてください。アニメーションが終わるまでブロックされたクリックをリトライするテストでは、最初のクリックが失われる問題を見逃す可能性があります。
 
 ## 検証ループ {#verification-loop}
 
-Tab、Shift+Tab、Enter、Space、Escape キーのみを使用して代表的な画面を操作してください。両方のテーマでフォーカス表示が視認できることを確認し、続いてズームや狭いビューポートでのテストを行います。テストアプリケーション向けにリポジトリの `pnpm -F @omnitron-dev/prism test:a11y` スイートを実行し、独自の画面に対するチェックも追加してください。コンポーネントレベルの例については、[React テスト](../../testing/react.md)を参照してください。
+Tab、Shift+Tab、Enter、Space、Escape のみを使用して代表的な画面を操作してください。両方のテーマでフォーカスの視認性を確認し、その後ズームおよび狭いビューポートでのテストを行います。テストアプリケーション向けにリポジトリの `pnpm -F @omnitron-dev/prism test:a11y` スイートを実行し、独自の画面に対するチェックも追加してください。コンポーネントレベルの例については、[React テスト](../../testing/react.md) を参照してください。

@@ -205,7 +205,24 @@ restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/prism/src/core/provider.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/prism/src/core/provider-root.tsx)
+
+### Fixed-LTR provider without RTL bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
+
+Left-to-right applications that do not need runtime RTL flipping can import
+`PrismProvider`, `PrismThemeScript`, `PrismThemeScriptContext`,
+`createPrismSsrThemeScope`, `PrismContext` and `usePrismContext` from
+`@omnitron-dev/prism/core/ltr` instead of `@omnitron-dev/prism/core`. The LTR
+entry shares the same Emotion cache, palettes, baseline and localization without
+importing `stylis-plugin-rtl`:
+
+- `features.rtl` is forced to `false` and `theme.direction` stays `'ltr'`.
+- `defaultSettings.direction` is ignored and `setDirection()` becomes a no-op,
+  leaving any previously persisted RTL preference in storage untouched rather
+  than overwriting it.
+- Import `@omnitron-dev/prism/core/ltr` consistently across server and client
+  entries; importing the full `@omnitron-dev/prism/core` entry anywhere in the
+  same bundle brings `stylis-plugin-rtl` back in.
 
 ### Flash-of-wrong-theme prevention (SSR) {#flash-of-wrong-theme-prevention-ssr}
 
@@ -315,6 +332,38 @@ Built-in mixins (keys on the `mixins` object):
 (Standalone scrollbar/ellipsis helpers are also exported by name:
 `customScrollbarMixin`, `hideScrollbarMixin`, `textEllipsisMixin`,
 `multiLineEllipsisMixin`, `glassMixin`, `focusRingMixin`.)
+
+For compact icon-bearing controls where a circular keyboard focus outline should
+frame the inner icon rather than a wide hit target, spread
+`iconFocusRingProps(options?: IconFocusRingOptions)` from
+`@omnitron-dev/prism/theme` (or the package root) onto the focusable button or
+link and mark the square icon wrapper with `data-prism-focus-icon` (or a custom
+`iconSelector`):
+
+```tsx
+import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import { iconFocusRingProps, type IconFocusRingOptions } from '@omnitron-dev/prism/theme';
+
+const ringOptions: IconFocusRingOptions = { offset: 2 };
+
+export function CompactIconAction({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <ButtonBase aria-label={label} onClick={onClick} {...iconFocusRingProps(ringOptions)}>
+      <Box component="span" data-prism-focus-icon sx={{ display: 'inline-flex' }}>
+        ★
+      </Box>
+    </ButtonBase>
+  );
+}
+```
+
+`iconFocusRingProps` returns `{ sx, onPointerDownCapture, onKeyDownCapture, onBlurCapture }`.
+It shifts the `:focus-visible` / `.Mui-focusVisible` circular outline onto the
+matching descendant icon via `&:has(...)`, adapts to `Highlight` under
+`forced-colors: active`, suppresses the ring when a pointer clicks an already
+keyboard-focused control, and falls back gracefully when `:has()` or the icon
+selector is absent.
 
 ## Components theme overrides {#components-theme-overrides}
 

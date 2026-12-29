@@ -5,7 +5,7 @@ title: "Migrations de base de données"
 description: "Définissez, inspectez et exécutez des migrations de base de données via l'API et la CLI partagées d'Omnitron."
 locale: "fr"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # Migrations de base de données {#database-migrations}
@@ -351,7 +351,7 @@ Le même point d'entrée `@omnitron-dev/omnitron/recovery-review` exporte égale
 - `reviewEsbuildInputs(request)` valide les entrées de profil esbuild épinglées (`EsbuildProfile`, `EsbuildPins`) sur l'ensemble des artefacts de version.
 - `verifyRecoveryTranscript(input)` vérifie une transcription de reprise enregistrée par rapport aux résultats de qualification attendus (`RecoveryQualificationExpected`).
 
-Un examen réussi des sources laisse encore en suspens la question de la compatibilité des données. Exécutez le Pipeline de qualification de reprise dans un environnement QA isolé, exercez les nouvelles écritures et vérifiez la version de retour par rapport à ces lignes. Conservez l'identifiant de l'exécution réussie et le commit de sonde. Consultez les [exigences relatives aux preuves de version](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
+Un examen réussi des sources laisse encore en suspens la question de la compatibilité des données. Exécutez le Pipeline de qualification de reprise dans un environnement QA isolé, exercez les nouvelles écritures et vérifiez la version de retour par rapport à ces lignes. Conservez l'identifiant de l'exécution réussie et le commit de sonde. Consultez les [exigences relatives aux preuves de version](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrations PostgreSQL additives examinées et propriétaire de données {#reviewed-additive-postgres-migrations}
 
@@ -390,7 +390,7 @@ Les vérifications ordinaires de déploiement `preserve` et `seamless` rejettent
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Exécuter les transitions de migration préservée examinées et calculer les condensats de révision SHA-256 canoniques |
 | `reviewRegistryCliRelease` | Vérifier les programmes de migration historiques publiés par le registre par rapport aux sources, au SDK et aux épinglages du fichier de verrouillage (`RegistryCliReleaseRequest`) |
 
-Consultez le [contrat du propriétaire de données installé](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md) pour connaître les modes de défaillance, les règles de réconciliation et les limites de reprise.
+Consultez le [contrat du propriétaire de données installé](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md) pour connaître les modes de défaillance, les règles de réconciliation et les limites de reprise.
 
 ## Utilisation programmatique et limites de responsabilité {#programmatic-use-and-responsibility-boundaries}
 

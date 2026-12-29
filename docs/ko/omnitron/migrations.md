@@ -5,7 +5,7 @@ title: "데이터베이스 마이그레이션"
 description: "공유 Omnitron API와 CLI를 통해 데이터베이스 마이그레이션을 정의, 검사 및 실행합니다."
 locale: "ko"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # 데이터베이스 마이그레이션 {#database-migrations}
@@ -213,7 +213,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)`는 릴리스 아티팩트 전반에서 고정된 esbuild 프로파일 입력(`EsbuildProfile`, `EsbuildPins`)을 검증합니다.
 - `verifyRecoveryTranscript(input)`는 기록된 복구 트랜스크립트를 예상 검증 결과(`RecoveryQualificationExpected`)와 대조하여 검증합니다.
 
-소스 검토가 성공하더라도 데이터 호환성 문제는 여전히 남습니다. 격리된 QA 환경에서 복구 검증 Pipeline을 실행하고, 새 쓰기 작업을 수행한 뒤, 해당 행들에 대해 복구 릴리스를 점검하세요. 성공한 실행 ID와 프로브 커밋을 보관하세요. 자세한 내용은 [릴리스 증거 요구 사항](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline)을 참고하세요.
+소스 검토가 성공하더라도 데이터 호환성 문제는 여전히 남습니다. 격리된 QA 환경에서 복구 검증 Pipeline을 실행하고, 새 쓰기 작업을 수행한 뒤, 해당 행들에 대해 복구 릴리스를 점검하세요. 성공한 실행 ID와 프로브 커밋을 보관하세요. 자세한 내용은 [릴리스 증거 요구 사항](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline)을 참고하세요.
 
 ## 검토된 추가형 PostgreSQL 마이그레이션 및 데이터 소유자 {#reviewed-additive-postgres-migrations}
 
@@ -252,7 +252,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | 검토된 보존 마이그레이션 전환을 실행하고 정규(canonical) SHA-256 검토 다이제스트를 계산합니다. |
 | `reviewRegistryCliRelease` | 소스, SDK 및 락파일 고정값(`RegistryCliReleaseRequest`)을 기준으로 레지스트리에서 발행된 과거 마이그레이션 프로그램을 검증합니다. |
 
-실패 모드, 조정 규칙 및 복구 경계에 대해서는 [설치된 데이터 소유자 계약](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)을 참고하세요.
+실패 모드, 조정 규칙 및 복구 경계에 대해서는 [설치된 데이터 소유자 계약](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md)을 참고하세요.
 
 ## 프로그래밍 방식 사용 및 책임 경계 {#programmatic-use-and-responsibility-boundaries}
 

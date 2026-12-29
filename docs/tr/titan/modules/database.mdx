@@ -1,23 +1,18 @@
 ---
 id: "tr/titan/modules/database"
 slug: "/tr/docs/titan/modules/database"
-title: "Titan Veritabanı (titan-database)"
+title: "Titan Veritabanı"
 description: "Bir Titan uygulamasında veritabanı erişimini, migrasyonları ve transaction sınırlarını yapılandırın."
 locale: "tr"
 canonicalId: "titan/modules/database"
-canonicalSha256: "f749c25fe7490a23"
+canonicalSha256: "0b6103a48c893674"
 ---
 
-# Titan Veritabanı (`titan-database`) {#titan-database}
+# Titan Veritabanı {#titan-database}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-database</span>
 
-Decorator tabanlı repository yapılandırması, bildirimsel (declarative) migrasyonlar,
-satır düzeyinde güvenlik (row-level security), eklenti sistemi (soft-delete /
-timestamps / audit), çoklu lehçe desteği (Postgres / MySQL / SQLite) ve iç içe
-çağrıların parametre geçirmeye gerek kalmadan etkin transaction'a katılmasını
-sağlayan `AsyncLocalStorage` tabanlı transaction bağlamı sunan Kysely tabanlı
-tipli sorgu oluşturucu.
+Decorator tabanlı repository yapılandırması, bildirimsel (declarative) migrasyonlar, satır düzeyi güvenlik (row-level security), eklenti sistemi (soft-delete / timestamps / audit), çoklu diyalekt desteği (Postgres / MySQL / SQLite) ve iç içe çağrıların parametre aktarımına gerek kalmadan etkin transaction'a katılmasını sağlayan `AsyncLocalStorage` tabanlı transaction bağlamı sunan Kysely tabanlı tipli sorgu oluşturucu.
 
 ```bash
 pnpm add @omnitron-dev/titan-database
@@ -25,7 +20,7 @@ pnpm add @omnitron-dev/titan-database
 
 ## Hızlı Başlangıç {#quickstart}
 
-### Tekli bağlantı {#single-connection}
+### Tekil bağlantı {#single-connection}
 
 ```typescript
 import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
@@ -48,10 +43,7 @@ class AppModule {}
 
 ### SQLite {#sqlite}
 
-SQLite lehçesini kullanırken isteğe bağlı `better-sqlite3` eş bağımlılığını (peer
-dependency) kurun. `DatabaseModule`, SQLite'ı ilk bağlantıda açar. Özel bir
-yerel günlük (journal) için `@omnitron-dev/titan-database/sqlite` giriş noktası
-aynı doğrulanmış sürücüyü doğrudan dışa aktarır.
+SQLite diyalektini kullanırken isteğe bağlı `better-sqlite3` peer bağımlılığını kurun. `DatabaseModule`, SQLite'ı ilk bağlantıda açar. Özel bir yerel günlük (journal) için `@omnitron-dev/titan-database/sqlite` giriş noktası aynı doğrulanmış sürücüyü doğrudan dışa aktarır.
 
 ```ts
 import { openSqliteDatabase } from '@omnitron-dev/titan-database/sqlite';
@@ -65,18 +57,9 @@ try {
 }
 ```
 
-Dosya destekli bir Kysely günlüğü için `WorkerSqliteDialect` sınıfını
-`@omnitron-dev/titan-database/sqlite-worker` üzerinden içe aktarın. Veritabanı
-dosya adını lehçeye geçin ve kapanışta Kysely örneği üzerinde `destroy()` çağırın.
-Worker, bağlantının sahipliğini alır ve yerel okuma, yazma ile kilit beklemelerini
-çağıranın olay döngüsü (event loop) dışında gerçekleştirir. Transaction'lar bu
-bağlantı üzerinde yine sıralı (serialized) şekilde yürütülür. Yerel bir
-veritabanına senkron erişim için yukarıdaki doğrudan sürücüyü kullanın.
+Dosya tabanlı bir Kysely günlüğü için `@omnitron-dev/titan-database/sqlite-worker` içinden `WorkerSqliteDialect`'i içe aktarın. Veritabanı dosya adını diyalekte iletin ve kapanışta Kysely örneği üzerinde `destroy()` metodunu çağırın. Worker bağlantının sahipliğini alır ve native okuma, yazma ile kilit beklemelerini çağıranın event loop'u dışında gerçekleştirir. Transaction'lar bu bağlantı üzerinde yine sıralı (serialized) şekilde yürütülür. Yerel bir veritabanına senkron erişim için yukarıdaki doğrudan sürücüyü kullanın.
 
-Yerel (native) bağlayıcı Node-API 10 gerektirir. Omnitron, kalıcı durumu ve
-günlükleri için bu yeteneğe ihtiyaç duyar. Uyumsuz bir Node çalışma zamanında
-SQLite'ı açmak, bağlayıcı yüklenmeden önce bir JavaScript hatası fırlatır.
-PostgreSQL ve MySQL kullanıcıları kendi sürücülerini bağımsız olarak kullanabilir.
+Native bağlama (binding) Node-API 10 gerektirir. Omnitron, kalıcı durumu (durable state) ve logları için bu yeteneğe ihtiyaç duyar. Uyumsuz bir Node çalışma zamanında SQLite'ı açmak, bağlama yüklenmeden önce bir JavaScript hatası fırlatır. PostgreSQL ve MySQL kullanıcıları kendi sürücülerini bağımsız olarak kullanabilir.
 
 ### Birden fazla adlandırılmış bağlantı {#multiple-named-connections}
 
@@ -102,10 +85,7 @@ TitanDatabaseModule.forRoot({
 class UsersModule {}
 ```
 
-`forFeature`, repository sınıflarını kaydeder, bunları repository başına
-belirlenen token'lar altında container'a bağlar ve decorator tabanlı
-eklentilerin (soft-delete, timestamps, audit) açılışta doğru şekilde
-bağlanmasını sağlar.
+`forFeature` repository sınıflarını kaydeder, bunları repository başına token'lar altında container'a bağlar ve decorator tabanlı eklentilerin (soft-delete, timestamps, audit) başlangıçta doğru şekilde bağlanmasını sağlar.
 
 ### Asenkron yapılandırma {#async-configuration}
 
@@ -123,27 +103,15 @@ TitanDatabaseModule.forRootAsync({
 })
 ```
 
-## Salt okunur bileşen şema hazırlığı {#read-only-component-schema-readiness}
+## Salt okunur bileşen şeması hazırlığı {#read-only-component-schema-readiness}
 
-Bir bileşenin trafik kabul etmeden önce kullandığı PostgreSQL şemasını
-doğrulaması gerektiğinde `@omnitron-dev/titan-database/readiness` modülünü
-kullanın. Bu isteğe bağlı giriş noktası `requirePostgresSchema`,
-`SchemaReadinessError`, `requiredColumn`, `nullableColumn` ve bunların sözleşme
-tiplerini dışa aktarır. Mevcut bir bağlantı havuzunu (pool) ödünç alır, katalog
-kontrollerini **salt okunur, repeatable-read bir transaction** içinde
-gerçekleştirir ve ardından bağlantısını serbest bırakır. Bu modülü içe aktarmak
-yeni bir havuz oluşturmaz, PostgreSQL sürücüsü yüklemez, DI container kurmaz
-veya migrasyon çalıştırmaz.
+Bir bileşenin trafik kabul etmeden önce tükettiği PostgreSQL şemasını doğrulaması gerektiğinde `@omnitron-dev/titan-database/readiness` giriş noktasını kullanın. Bu isteğe bağlı giriş noktası `requirePostgresSchema`, `SchemaReadinessError`, `requiredColumn`, `nullableColumn` ve bunların sözleşme tiplerini dışa aktarır. Mevcut bir bağlantı havuzundan (pool) ödünç bağlantı alır, katalog kontrollerini **salt okunur, repeatable-read bir transaction** içinde gerçekleştirir ve ardından bağlantıyı serbest bırakır. Bu modülü içe aktarmak bir havuz oluşturmaz, PostgreSQL sürücüsü yüklemez, DI container kurmaz veya migrasyon çalıştırmaz.
 
-Omnitron uygulamaları birebir aynı API'yi `@omnitron-dev/omnitron/readiness`
-üzerinden içe aktarabilir; Kysera'ya bağımlılık eklemeleri veya Titan iç
-bileşenlerine erişmeleri gerekmez. Uygulamanızın kullandığı katmana ait genel
-giriş noktasını seçin.
+Omnitron uygulamaları aynı API'yi `@omnitron-dev/omnitron/readiness` üzerinden içe aktarabilir; Kysera'ya bağımlı olmalarına veya Titan iç yapılarına erişmelerine gerek yoktur. Uygulamanızın kullandığı katmana uygun genel (public) giriş noktasını seçin.
 
-### Bu bileşenin gereksinimlerini bildirme {#declare-what-this-component-requires}
+### Bu bileşenin gereksinimlerini tanımlama {#declare-what-this-component-requires}
 
-Sürücünün ve havuzun sahibi uygulamanın kendisidir. Bu örnekte `pg`
-kullanılmaktadır; halihazırda bir uygulama bağımlılığı değilse bu sürücüyü kurun.
+Sürücü ve bağlantı havuzu uygulamanın sorumluluğundadır. Bu örnek `pg` kullanır; halihazırda uygulama bağımlılığı değilse bu sürücüyü kurun.
 
 ```typescript
 import { Pool } from 'pg';
@@ -190,90 +158,39 @@ export async function openWorkerPool(connectionString: string): Promise<Pool> {
 }
 ```
 
-Bunu bileşenin normal başlangıcı sırasında,
-[yığın sahipli migrasyon aşamasından](../../omnitron/migrations.md#stack-owned-migrations)
-sonra ve isteklere yanıt vermeden veya iş tüketmeye başlamadan önce çağırın.
-Döndürülen havuzu kullanmaya devam edin; kapanışta havuzu uygulama kapatır.
-Denetleyicinin kendisi ödünç alınan havuzu açık bırakır. Paylaşılan bir migrasyon
-kaydının bileşene özgü ayrı bir kopyasını başlatmaktan kaçının: daha sonra gelen
-ilgisiz bir migrasyon, uyumlu daha eski bir worker'ı şema yazıcısı olmaya
-zorlamamalıdır.
+Bunu bileşenin normal başlangıcı sırasında, [yığın sahipliğindeki migrasyon aşamasından](../../omnitron/migrations.md#stack-owned-migrations) sonra ve isteklere yanıt vermeden veya iş tüketmeden önce çağırın. Döndürülen havuzu kullanmaya devam edin; uygulama kapanışta havuzu kendisi kapatır. Kontrol mekanizması ödünç aldığı havuzu açık bırakır. Paylaşılan bir migrasyon kayıt defterinin (migration registry) bileşene ait ayrı bir kopyasını başlatmaktan kaçının: sonradan eklenen ilgisiz bir migrasyon, daha eski ve uyumlu bir worker'ı şema yazıcısına dönüşmeye zorlamamalıdır.
 
 ### Uyumluluk sözleşmesi {#compatibility-contract}
 
-`PostgresSchemaRequirement` bir bileşeni, isteğe bağlı bir şemayı ve ihtiyaç
-duyduğu tablolar ile yordamları (routine) adlandırır. `schema` belirtilmezse,
-ödünç alınan bağlantı üzerindeki PostgreSQL `current_schema()` fonksiyonu ad
-alanını (namespace) seçer. Tüm geçmiş veritabanı anlık görüntüsü yerine yalnızca
-gerekli alt kümeyi bildirin.
+`PostgresSchemaRequirement` bir bileşeni, isteğe bağlı bir şemayı ve ihtiyaç duyulan tablolar ile yordamları (routines) adlandırır. `schema` belirtilmediğinde, ödünç alınan bağlantıdaki PostgreSQL `current_schema()` fonksiyonu ad alanını (namespace) seçer. Tüm geçmiş veritabanı anlık görüntüsü yerine yalnızca gerekli alt kümeyi bildirin.
 
-| Sözleşme | Kontrol edilenler |
+| Sözleşme | Ne kontrol edilir |
 | --- | --- |
-| `PostgresTableRequirement.columns` | Gerekli fiziksel tablo ve birebir bildirilen sütun yapıları; view'lar ve yabancı tablolar (foreign tables) bunu karşılamaz |
-| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL katalog tip adı ve birebir null atanabilirlik (nullability) durumu; yardımcı fonksiyonlar nullability bayrağını ayarlar |
-| `typeSchema` | Tip ad alanı; varsayılan olarak `pg_catalog` kullanılır ve bir enum veya domain içeren bir şemayı adlandırabilir |
-| `formattedType` | İsteğe bağlı birebir `format_type` yazımı; örneğin `numeric(12,2)` veya `character varying(80)` |
-| `default` / `defaultExpression` | Varsayılan bir değerin varlığı veya anlamı önem taşıdığında birebir `pg_get_expr` gösterimi |
-| `generated` | `false` yazılabilir bir sütun gerektirir; bir string ise birebir üretilen (generated) ifadeyi gerektirir |
-| `insert: true` | Açıkça bir ifade gerekmedikçe bildirilen sütunlar yazılabilir olmalıdır; fazladan null olamayan (non-null) sütunlar bir varsayılan değer, identity veya üretilen değer sağlamalıdır |
-| `unique` | Geçerli bir benzersiz indeks (unique index) tarafından anında zorlanan sıralı tam tablo benzersiz anahtar sütunları; primary/unique kısıtlamaları ve bağımsız indeksler bu kontrolü paylaşır |
-| `foreignKeys` | Sıralı yerel/referans alınan sütunlar, kontrol edilen şemadaki referans alınan tablo ve birebir delete/update eylemleri; varsayılanlar `no action` değeridir |
+| `PostgresTableRequirement.columns` | Gerekli fiziksel tablo ve birebir tanımlanmış sütun yapıları; view'lar ve foreign tablolar bu koşulu sağlamaz |
+| `PostgresColumnRequirement.type` / `nullable` | PostgreSQL katalog tipi adı ve birebir null olabilirlik (nullability); yardımcı fonksiyonlar nullability bayrağını ayarlar |
+| `typeSchema` | Tip ad alanı; varsayılan olarak `pg_catalog` kullanılır ve bir enum veya domain içeren şemayı adlandırabilir |
+| `formattedType` | `numeric(12,2)` veya `character varying(80)` gibi isteğe bağlı birebir `format_type` yazımı |
+| `default` / `defaultExpression` | Varsayılan değerin varlığı veya anlamı önemli olduğunda birebir `pg_get_expr` temsili |
+| `generated` | `false` yazılabilir bir sütun gerektirir; bir metin (string) değeri ise birebir generated ifadesini gerektirir |
+| `insert: true` | Açıkça bir ifade gerekmedikçe tanımlanan sütunlar yazılabilir olmalıdır; ek null olamayan (non-null) sütunlar bir varsayılan değer, identity veya generated değer sağlamalıdır |
+| `unique` | Geçerli bir unique indeks tarafından anında (immediate) zorlanan sıralı tüm tablo benzersiz anahtar sütunları; primary/unique kısıtlamaları ve bağımsız indeksler bu kontrolü paylaşır |
+| `foreignKeys` | Sıralı yerel/referans verilen sütunlar, kontrol edilen şemadaki referans verilen tablo ve birebir silme/güncelleme eylemleri; varsayılan değer `no action`'dır |
 
-Uyumlu fazladan tablolara ve null atanabilir/varsayılan değerli sütunlara izin
-verilir. Salt okunur bir projeksiyon `generated` ayrımını atlayabilir; ekleme
-(insert) sözleşmeleri varsayılan olarak üretilmemiş (non-generated) bildirilen
-sütunları esas alır.
+Uyumlu ek tablolara ve null olabilir/varsayılan değerli sütunlara izin verilir. Salt okunur bir projeksiyonda `generated` ayrımı atlanabilir; ekleme (insert) sözleşmeleri varsayılan olarak generated olmayan tanımlı sütunları bekler.
 
-Bağımsız bir `CREATE UNIQUE INDEX`, bir primary/unique kısıtlamasıyla aynı
-anahtarı zorlayabilir ve bir foreign key'i destekleyebilir. Hazırlık denetimi
-(readiness), bu zorlayıcı indeksi PostgreSQL kataloğunda inceler: indeks
-benzersiz (unique), geçerli (valid), hazır (ready), canlı (live) ve anlık
-(immediate) olmalı; ayrıca herhangi bir koşul (predicate) veya ifade (expression)
-içermemelidir. `INCLUDE` sütunları ek veri (payload) taşır ve sıralı anahtarın
-dışında tutulur. Kısmi (partial), geçersiz, tamamlanmamış, silinmekte olan
-(dropping) veya ertelenebilir (deferrable) indeksler `unique` koşulunu
-karşılamaz. Foreign key'ler bağımsız olarak kontrol edilir. Bu durum, mevcut
-geçerli bir indeksi kısıtlamaya dönüştürmek için migrasyonları değiştirmeyi
-gerektirmez. Bkz.
-[PostgreSQL indeks meta verileri](https://www.postgresql.org/docs/current/catalog-pg-index.html).
+Bağımsız bir `CREATE UNIQUE INDEX`, primary/unique kısıtlamasıyla aynı anahtarı zorunlu kılabilir ve bir foreign key'i destekleyebilir. Hazırlık kontrolü, PostgreSQL kataloğunda bu zorlayıcı indeksi inceler: indeks unique, valid, ready, live ve immediate olmalı; koşul (predicate) veya ifade (expression) içermemelidir. `INCLUDE` sütunları ek veri (payload) taşır ve sıralı anahtarın dışında tutulur. Kısmi, geçersiz, tamamlanmamış, silinmekte olan veya ertelenebilir (deferrable) indeksler `unique` koşulunu sağlamaz. Foreign key'ler bağımsız olarak kontrol edilir. Bu durum, mevcut geçerli bir indeksi kısıtlamaya dönüştürmek için migrasyonları değiştirmeyi gerektirmez. Bkz. [PostgreSQL indeks meta verileri](https://www.postgresql.org/docs/current/catalog-pg-index.html).
 
-Bu kontroller keyfi check kısıtlamalarını, indeks performansını, sorgu
-izinlerini, satır düzeyinde politikaları veya olası her PostgreSQL değişmezini
-(invariant) kanıtlamaz.
+Bu kontroller rastgele check kısıtlamalarını, indeks performansını, sorgu izinlerini, satır düzeyi politikaları (row-level policies) veya olası her PostgreSQL değişmezini (invariant) doğrulamaz.
 
 ### Yordamlar ve tetikleyiciler {#routines-and-triggers}
 
-`routines`, her sıradan skaler fonksiyonu birebir sıralı `argumentTypes`
-listesine (varsayılan olarak argümansız), `pg_proc.prosrc` SHA-256 özetine,
-dile (`sql` veya `plpgsql`), değişkenliğe (`i`, `s` veya `v`) ve çağıran
-güvenliğine (invoker security) bağlar. Değişken sayıda argüman alan (variadic),
-varsayılan argümanlı ve küme döndüren (set-returning) fonksiyonlar bu sözleşmeyi
-karşılayamaz. İlgisiz bir aşırı yükleme (overload) geçerli sayılmaz. İsteğe
-bağlı `returnType`, `format_type` biçimini kullanır: örneğin bir sütunun
-katalog `type` değeri `int8` iken burada `bigint` kullanılır.
+`routines`, her sıradan skaler fonksiyonu birebir sıralı `argumentTypes` listesine (varsayılan olarak argümansız), `pg_proc.prosrc` SHA-256 özetine, dile (`sql` veya `plpgsql`), değişkenliğe (`i`, `s` veya `v`) ve invoker güvenliğine bağlar. Değişken sayıda argüman alan (variadic), varsayılan argümanlı ve küme döndüren (set-returning) fonksiyonlar bu sözleşmeyi karşılayamaz. İlgisiz bir aşırı yükleme (overload) geçerli sayılmaz. İsteğe bağlı `returnType` alanı `format_type` kullanır: örneğin bir sütunun katalog `type` değeri `int8` iken burada `bigint` kullanılır.
 
-Tablo `triggers` tanımı; fonksiyon adını, incelenmiş gövde özetini (hash) ve
-PostgreSQL `tgtype` bit maskesini bağlar. Tetikleyici (trigger) normal yürütme
-için etkinleştirilmiş olmalı, `WHEN` veya sütun filtresi olmadan uygulanmalı,
-tetikleyici argümanı almamalı ve kontrol edilen şemada `trigger` döndüren
-invoker güvenliğine sahip bir PL/pgSQL fonksiyonunu çağırmalıdır. `immutable`
-kısayolu satır düzeyindeki `BEFORE UPDATE OR DELETE` tetikleyici yapısını
-(`type: 27`) bildirir; gerçek reddetme davranışını incelenmiş fonksiyon gövdesi
-belirler.
+Tablo `triggers` tanımı; fonksiyon adını, incelenmiş gövde özetini (hash) ve PostgreSQL `tgtype` bit maskesini bağlar. Tetikleyici olağan yürütme için etkinleştirilmiş olmalı, `WHEN` koşulu veya sütun filtresi olmadan uygulanmalı, tetikleyici argümanı almamalı ve kontrol edilen şemada `trigger` döndüren invoker güvenlikli bir PL/pgSQL fonksiyonunu çağırmalıdır. `immutable` kısaltması satır düzeyinde `BEFORE UPDATE OR DELETE` tetikleyici yapısını (`type: 27`) bildirir; gerçek reddetme davranışını incelenmiş fonksiyon gövdesi belirler.
 
-`bodySha256` değerini incelenmiş migrasyon kaynağının sağladığı birebir fonksiyon
-gövdesinden türetin. Beklenen özeti kontrol edilen canlı fonksiyondan türetmeyin:
-bu durum, sözleşmenin tespit etmeyi amaçladığı sapmayı (drift) kabul etmek
-anlamına gelir. Denetleyici yalnızca özellikleri ve baytları karşılaştırır; keyfi
-SQL semantiğini analiz etmez.
+`bodySha256` değerini incelenmiş migrasyon kaynağının sağladığı birebir fonksiyon gövdesinden türetin. Beklenen özeti kontrol edilen canlı fonksiyondan türetmeyin: bu, sözleşmenin tespit etmeyi amaçladığı şema kaymasını (drift) kabul etmek anlamına gelir. Kontrol mekanizması özellikleri ve baytları karşılaştırır; rastgele SQL semantiğini analiz etmez.
 
-Yordamlar ve tetikleyici fonksiyonları için `configuration`, varsayılan olarak
-boş olan birebir `pg_proc.proconfig` ayarları kümesidir. `schemaSearchPath: true`
-buna ek olarak PostgreSQL tanımlayıcı tırnaklama kurallarını kullanarak
-`pg_catalog, <checked schema>, pg_temp` ayarını gerektirir. Diğer kasıtlı
-ayarların da yine bildirilmesi gerekir. Bu, çağıranın değiştirilebilir arama
-yoluna (search path) güvenmeden ad çözümlemesini bileşenin ad alanına bağlar;
-genel bir SQL güvenlik kanıtı değildir.
+Yordamlar ve tetikleyici fonksiyonlar için `configuration`, varsayılan olarak boş olan `pg_proc.proconfig` ayarlarının birebir kümesidir. `schemaSearchPath: true` ek olarak PostgreSQL tanımlayıcı tırnaklama kurallarıyla `pg_catalog, <checked schema>, pg_temp` değerini gerektirir. Diğer kasıtlı ayarlar yine ayrıca bildirilmelidir. Bu, çağıranın değiştirilebilir arama yoluna (search path) güvenmeden ad çözümlemesini bileşenin ad alanına bağlar; genel bir SQL güvenliği kanıtı değildir.
 
 ### Zaman sınırları ve hata raporlama {#deadlines-and-failure-reporting}
 
@@ -281,28 +198,18 @@ genel bir SQL güvenlik kanıtı değildir.
 
 | Seçenek | Varsayılan | Sınır |
 | --- | --- | --- |
-| `statementTimeoutMs` | 10,000 ms | Her PostgreSQL ifadesi (statement) |
-| `lockTimeoutMs` | 1,000 ms | Her PostgreSQL kilit beklemesi |
+| `statementTimeoutMs` | 10.000 ms | Her PostgreSQL ifadesi |
+| `lockTimeoutMs` | 1.000 ms | Her PostgreSQL kilit beklemesi |
 
-Her ikisi de PostgreSQL'in desteklediği aralıkta pozitif tam sayı milisaniye
-değerleri kabul eder. Ayarlar transaction'a yereldir ve sonrasında eski haline
-getirilir. Bunlar toplam işlem süresi sınırı **değildir**. `pg` sürücüsündeki
-`connectionTimeoutMillis` gibi sonlu bir havuz alma zaman aşımını ayrı olarak
-ayarlayın; bağlantı alımını havuz sahibi kontrol eder.
+Her ikisi de PostgreSQL'in desteklediği aralıkta pozitif tam sayı milisaniye değerleri kabul eder. Bu ayarlar transaction'a özeldir (transaction-local) ve sonrasında eski haline döndürülür. Toplam işlem zaman sınırı **değildir**. `pg` paketindeki `connectionTimeoutMillis` gibi sonlu bir havuz bağlantı edinme zaman aşımını ayrı olarak ayarlayın; bağlantı edinme sürecini havuz sahibi kontrol eder.
 
-Bir şema uyumsuzluğu, kararlı `code: 'database_schema_incompatible'` kodu,
-bileşen adı ve tekil `violations` listesiyle `SchemaReadinessError` fırlatır.
-Kimlik doğrulama, bağlantı ve PostgreSQL zaman aşımı hataları kendi hata
-türlerini korur. Bu gerçek hatayı uygulamanın normal sağlık/tanılama yoluyla
-raporlayın; erişilemeyen bir veritabanını “şema uyumlu” olarak yorumlamayın.
-Denetim hiçbir DDL uygulamaz, migrasyon günlüğüne yazmaz ve şemayı asla
-otomatik olarak onarmaz.
+Bir şema uyumsuzluğu, kararlı `code: 'database_schema_incompatible'` kodu, bileşen adı ve tekil `violations` listesi ile birlikte `SchemaReadinessError` fırlatır. Kimlik doğrulama, bağlantı ve PostgreSQL zaman aşımı hataları kendi hata türlerini korur. Gerçek hatayı uygulamanın normal sağlık/tanılama (health/diagnostic) yolu üzerinden raporlayın; erişilemeyen bir veritabanını “şema uyumlu” olarak yorumlamayın. Bu kontrol hiçbir DDL uygulamaz, migrasyon günlüğü yazmaz ve şemayı asla otomatik olarak onarmaz.
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
 | Seçenek        | Tip                                                                  |
 | -------------- | -------------------------------------------------------------------- |
-| `connection`   | `DatabaseConnection` — tekli bağlantı                                |
+| `connection`   | `DatabaseConnection` — tekil bağlantı                                |
 | `connections`  | `Record<string, DatabaseConnection>` — birden fazla adlandırılmış bağlantı |
 | `kysera`       | `{ core?, repository?, plugins? }` — Kysera entegrasyon yapılandırması |
 | `plugins`      | `PluginsConfiguration` — genel soft-delete / timestamps / audit      |
@@ -319,7 +226,7 @@ otomatik olarak onarmaz.
 | `plugins?`        | `string[]` — eklenti adları                                       |
 | `migrationsPath?` | `string`                                                          |
 | `seedsPath?`      | `string`                                                          |
-| `coerceBigint?`   | `boolean` — güvenli ise PG `BIGINT` değerini JS `number` olarak ayrıştırır (PG için varsayılan `true`) |
+| `coerceBigint?`   | `boolean` — güvenliyse PG `BIGINT` değerini JS `number` olarak ayrıştır (PG için varsayılan `true`) |
 
 ## Repository deseni — `TransactionAwareRepository<DB, Table>` {#repository-pattern--transactionawarerepositorydb-table}
 
@@ -347,30 +254,30 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 
 ### Devralınan metotlar {#inherited-methods}
 
-| Metot                                           | Amaç                                                              |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| `findById(id)`                                  | Birincil anahtara göre getir (yoksa `null`)                       |
-| `findByIds(ids[])`                              | Birincil anahtara göre çoklu getir                                |
-| `create(data)` / `createMany(data[])`           | Tekli / çoklu ekle (eklenen satırları döndürür)                   |
-| `update(id, data)`                              | Kimliğe göre güncelle (satırı veya `null` döndürür)               |
-| `delete(id)`                                    | Kimliğe göre kalıcı sil (`boolean` döndürür)                      |
-| `softDelete(id)` / `restore(id)`                | Geçici sil (soft-delete) / geri yükle (`@SoftDelete` gerektirir)  |
-| `list(options?)`                                | Offset sayfalı liste → `OffsetPaginatedResult`                    |
-| `findWhere(where, options?)`                    | Dinamik `WHERE` (`@kysera/repository` operatörleri aracılığıyla)  |
-| `findOneWhere(where)` / `countWhere(where)`     | `WHERE` ile tek eşleşme / sayı                                    |
-| `updateWhere(where, data)` / `deleteWhere(where)` | `WHERE` ile toplu güncelleme / silme (sayı döndürür)            |
-| `exists(id)` / `count()`                        | Varlık kontrolü / satır sayısı                                    |
-| `upsert(data, options)` / `upsertMany(data[], options)` | Ekle veya güncelle (upsert)                               |
+| Metot                                           | Amaç                                          |
+| ----------------------------------------------- | --------------------------------------------- |
+| `findById(id)`                                  | Birincil anahtara göre getir (yoksa `null`)   |
+| `findByIds(ids[])`                              | Birincil anahtara göre birden fazla getir     |
+| `create(data)` / `createMany(data[])`           | Tek / çoklu ekleme (eklenen satırları döndürür) |
+| `update(id, data)`                              | `id` ile güncelle (satırı veya `null` döndürür) |
+| `delete(id)`                                    | `id` ile kalıcı olarak sil (`boolean` döndürür) |
+| `softDelete(id)` / `restore(id)`                | Geçici silme / geri yükleme (`@SoftDelete` gerektirir) |
+| `list(options?)`                                | Ofset sayfalı liste → `OffsetPaginatedResult` |
+| `findWhere(where, options?)`                    | Dinamik `WHERE` (`@kysera/repository` operatörleri üzerinden) |
+| `findOneWhere(where)` / `countWhere(where)`     | `WHERE` ile tek eşleşme / sayı                |
+| `updateWhere(where, data)` / `deleteWhere(where)` | `WHERE` ile toplu güncelleme / silme (sayıyı döndürür) |
+| `exists(id)` / `count()`                        | Varlık kontrolü / satır sayısı                |
+| `upsert(data, options)` / `upsertMany(data[], options)` | Ekle veya güncelle                    |
 
 ### Korumalı erişimciler {#protected-accessors}
 
-| Üye                            | Amaç                                                    |
-| ------------------------------ | ------------------------------------------------------- |
-| `executor`                     | Geçerli yürütücü (executor) — transaction duyarlı       |
-| `inTransaction`                | Bir transaction bağlamı içinde çalışıyorsa `true`       |
-| `transaction`                  | Varsa geçerli `Transaction<DB>`                         |
-| `hasSoftDelete`                | Eklenti bayrağı (`@SoftDelete` tarafından ayarlanır)    |
-| `softDeleteColumn`             | Sütun adı (varsayılan `'deletedAt'`)                    |
+| Üye                            | Amaç                                                   |
+| ------------------------------ | ------------------------------------------------------ |
+| `executor`                     | Geçerli yürütücü — transaction duyarlı                 |
+| `inTransaction`                | Bir transaction bağlamı içinde çalışıyorsa `true`      |
+| `transaction`                  | Varsa geçerli `Transaction<DB>`                        |
+| `hasSoftDelete`                | Eklenti bayrağı (`@SoftDelete` tarafından ayarlanır)   |
+| `softDeleteColumn`             | Sütun adı (varsayılan `'deletedAt'`)                   |
 
 ## `DatabaseManager` {#databasemanager}
 
@@ -398,22 +305,22 @@ class ReportsService {
 }
 ```
 
-| Metot                                           | Amaç                                                                       |
-| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| Metot                                           | Amaç                                                 |
+| ----------------------------------------------- | ---------------------------------------------------- |
 | `getConnection(name?)`                          | `async` — adlandırılmış veya varsayılan eklenti duyarlı `Kysely<unknown>` |
-| `getExecutor(name?, plugins?)`                  | `async` — eklenti duyarlı Kysera yürütücüsü                                |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | Ham sürücü havuzu / havuz istatistikleri                                   |
-| `isConnected(name?)` / `getConnectionNames()`   | Bağlantı durumu / kayıtlı adlar                                            |
-| `close(name?)` / `closeAll()`                   | Tekil / tüm bağlantıların asenkron temizliği (kapanışta)                   |
+| `getExecutor(name?, plugins?)`                  | `async` — eklenti duyarlı Kysera yürütücüsü          |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | Ham sürücü havuzu / havuz istatistikleri             |
+| `isConnected(name?)` / `getConnectionNames()`   | Bağlantı durumu / kayıtlı adlar                      |
+| `close(name?)` / `closeAll()`                   | Tek / tüm bağlantıların asenkron temizlenmesi (kapanışta) |
 
-Transaction'lar yönetici üzerindeki bir metot üzerinden **değil**, (aşağıdaki)
-bağımsız `runInTransaction(conn, fn, options?)` yardımcısı aracılığıyla
-çalıştırılır — ona `getConnection()` üzerinden aldığınız bir bağlantıyı iletin.
+Transaction'lar yönetici üzerindeki bir metot aracılığıyla **değil**, aşağıdaki
+bağımsız `runInTransaction(conn, fn, options?)` yardımcısı üzerinden çalıştırılır —
+ona `getConnection()` çağrısından alınan bir bağlantı geçin.
 
 ## Transaction bağlamı {#transaction-context}
 
 Modül, istek başına etkin transaction'ı izlemek için `AsyncLocalStorage`
-kullanır. `runInTransaction` içindeki repository çağrıları bu transaction'ı
+kullanır. `runInTransaction` içindeki repository çağrıları transaction'ı
 otomatik olarak kullanır; ek bir bağlantı yönlendirmesi gerekmez.
 
 ```typescript
@@ -432,13 +339,14 @@ await runInTransaction(db, async () => {
 
 ### Yardımcılar {#helpers}
 
-| Fonksiyon                                 | Amaç                                                         |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `runInTransaction(db, fn, options?)`      | Yeni bir transaction aç ve `fn` fonksiyonunu içinde çalıştır |
-| `getExecutor(db)`                         | Geçerli transaction'ı veya temel bağlantıyı döndür           |
-| `getCurrentTransaction()`                 | Geçerli transaction veya `undefined`                         |
-| `isInTransactionContext()`                | Boolean kontrolü                                             |
-| `getTransactionContext()`                 | Tam bağlam: derinlik, başlangıç zamanı, ad, bağlantı adı     |
+| Fonksiyon                                 | Amaç                                                    |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `runInTransaction(db, fn, options?)`      | Yeni bir transaction açar ve `fn` işlevini bunun içinde çalıştırır (isteğe bağlı `retry` politikası Titan'ın yeniden deneme sınırı ile korunur) |
+| `withTransactionRetry(fn, options?)`      | İç içe / yabancı transaction'ları sınırlandırırken `@kysera/infra`'nın transaction yeniden denemesine devreden Titan yeniden deneme sınırı sarmalayıcısı |
+| `getExecutor(db)`                         | Geçerli transaction'ı ya da temel bağlantıyı döndürür (etkin deneme dışında yabancı bir kök bağlantıyı çözerse kapsayan yeniden denemeyi engeller) |
+| `getCurrentTransaction(db?)`              | Geçerli transaction veya `undefined` (etkin deneme dışında devralınan bir transaction almak kapsayan yeniden denemeyi engeller) |
+| `isInTransactionContext(db?)`             | Bir tanıtıcı almadan veya kapsayan yeniden denemeleri engellemeden güvenli boole kontrolü |
+| `getTransactionContext()`                 | Tam bağlam: derinlik, başlangıç zamanı, ad, bağlantı adı |
 
 ## Dekoratörler {#decorators}
 
@@ -451,11 +359,11 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 
 | Dekoratör                              | Etki                                                       |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | Bir sınıfı repository olarak işaretle; yapılandırma: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (RLS ayrıca `@Policy` ile yapılandırılır) |
-| `@SoftDelete({ column?, includeDeleted?, tables? })` | Geçici silme (soft-delete) davranışı — sütun varsayılan olarak `'deletedAt'` değerini alır |
+| `@Repository(table \| config)`         | Bir sınıfı repository olarak işaretler; yapılandırma: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (RLS, `@Policy` üzerinden ayrı yapılandırılır) |
+| `@SoftDelete({ column?, includeDeleted?, tables? })` | Geçici silme davranışı — sütun varsayılan olarak `'deletedAt'` değerini alır |
 | `@Timestamps({ createdAt?, updatedAt? })` | Otomatik yönetilen zaman damgası sütunları              |
-| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Satır düzeyinde denetim (audit) günlüğü |
-| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Bir sınıfı migration olarak işaretle |
+| `@Audit({ table?, captureOldValues?, captureNewValues? })` | Satır düzeyinde denetim günlüğü          |
+| `@Migration({ version, description?, dependencies?, connection?, transactional?, timeout? })` | Bir sınıfı migration olarak işaretler |
 
 ### Satır düzeyinde güvenlik {#row-level-security}
 
@@ -463,13 +371,13 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 import { Policy, Allow, Deny, Filter, BypassRLS } from '@omnitron-dev/titan-database';
 ```
 
-| Dekoratör                                                            | Etki                                                 |
-| -------------------------------------------------------------------- | ---------------------------------------------------- |
-| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | Sınıf düzeyinde RLS yapılandırması                   |
-| `@Allow({ operations: [...], priority?, name? })`                    | Listelenen işlemler için izin kuralı                 |
+| Dekoratör                                                            | Etki                                            |
+| -------------------------------------------------------------------- | ----------------------------------------------- |
+| `@Policy({ table?, skipFor?, defaultPolicy? })`                      | Sınıf düzeyinde RLS yapılandırması              |
+| `@Allow({ operations: [...], priority?, name? })`                    | Listelenen işlemler için izin kuralı            |
 | `@Deny({ operations: [...], priority?, name? })`                     | Reddetme kuralı (izin kuralından önce değerlendirilir) |
-| `@Filter({ operations?, name? })`                                    | Metot bir WHERE koşulu (predicate) döndürür          |
-| `@BypassRLS()`                                                       | RLS'yi atla (yönetici / sistem bağlamı gerektirir)   |
+| `@Filter({ operations?, name? })`                                    | Metot bir WHERE koşulu yüklemi döndürür         |
+| `@BypassRLS()`                                                       | RLS'yi atla (yönetici / sistem bağlamı gerektirir) |
 
 Örnek:
 
@@ -493,9 +401,9 @@ class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
 
 | Dekoratör                                | Etki                                    |
 | ---------------------------------------- | --------------------------------------- |
-| `@InjectConnection(name?)`               | Adlandırılmış bir bağlantıyı enjekte et |
-| `@InjectDatabaseManager()`               | `DatabaseManager` örneğini enjekte et   |
-| `@InjectRepository(RepoClass)`           | Bir repository örneğini enjekte et      |
+| `@InjectConnection(name?)`               | Adlandırılmış bir bağlantıyı enjekte eder |
+| `@InjectDatabaseManager()`               | `DatabaseManager` örneğini enjekte eder |
+| `@InjectRepository(RepoClass)`           | Bir repository örneğini enjekte eder    |
 
 ## Migrasyonlar {#migrations}
 
@@ -518,37 +426,38 @@ export class CreateUsersTable {
 }
 ```
 
-`@Migration` sınıf meta verisini kaydeder. Modül, DI başlangıcında
-migrasyonları otomatik olarak keşfetmez veya çalıştırmaz; `migrationsPath`
-bunları zamanlamaz. Açık bir kayıt defteri ve dağıtım komutu seçin.
-Omnitron uygulamaları [`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md)
-kullanır; bağımsız Titan uygulamaları ise `@omnitron-dev/titan-database/migration`
-kullanır.
+`@Migration` sınıf meta verisini kaydeder. Modül, DI başlangıcında migrasyonları
+otomatik olarak keşfetmez veya çalıştırmaz; `migrationsPath` bunları zamanlamaz.
+Açık bir kayıt defteri ve dağıtım komutu seçin. Omnitron uygulamaları
+[`@omnitron-dev/omnitron/migration`](../../omnitron/migrations.md) kullanır;
+bağımsız Titan uygulamaları ise `@omnitron-dev/titan-database/migration` kullanır.
 
-### Tek bir yürütme motoru {#one-execution-engine}
+### Tek çalıştırma motoru {#one-execution-engine}
 
-Kysera yürütmeyi, bağlantı sabitlemeyi (connection pinning), kilitlemeyi, geçmişi
-ve sağlama toplamlarını (checksums) yönetir. Titan'ın dar kapsamlı migrasyon
-giriş noktası bu motoru yeniden dışa aktarır ve sürücü bağdaştırıcıları ekler.
-İkinci bir işlem (transaction) veya günlük (journal) uygulaması yoktur.
+Kysera; çalıştırma, bağlantı sabitleme (connection pinning), kilitleme, geçmiş
+ve sağlama toplamlarının (checksum) yönetimini üstlenir. Titan'ın dar kapsamlı
+migrasyon giriş noktası bu motoru yeniden dışa aktarır ve sürücü bağdaştırıcıları
+ekler. İkinci bir işlem (transaction) veya günlük (journal) uygulaması yoktur.
 
-`createHardenedRunner`, orijinal Titan günlüğünü (`migrations` artı
-`migration_checksums`), danışma kilidini (advisory lock) ve işlev kaynağı
-sağlama toplamı (function-source checksum) biçimini korur. Varsayılan olarak
-migrasyon başına işlemler kullanır ve kilit çekişmesinde gecikmeden hata verir;
-beklemek için `lockTimeoutMs` değerini ayarlayın. Tüm kayıt defterinde bütünlüğü
-denetlerken kapsayıcı bir migrasyon ön ekini uygulamak için `runner.upTo(target)`
-çağrısı yapın. Gövde, günlük ve sağlama toplamı birlikte işlenir (commit). Eski
-sağlama toplamları, uyumluluk ilkesi kapsamında yazma işlemlerinde geriye dönük
-doldurulur; salt okunur inceleme, eksik sağlama toplamlarını doğrulanmamış
-olarak raporlar. Açık bir `checksum`, işlev kaynağı özetlemeyi geçersiz kılar.
+`createHardenedRunner`, özgün Titan günlüğünü (`migrations` artı
+`migration_checksums`), danışma kilidini (advisory lock) ve fonksiyon kaynağı
+sağlama toplamı biçimini korur. Varsayılan olarak migrasyon başına işlem
+kullanır ve kilit çekişmesinde hemen hata verir; beklemek için
+`lockTimeoutMs` ayarlayın. Tüm kayıt defteri genelinde bütünlüğü denetlemeye
+devam ederken kapsayıcı bir migrasyon önekini uygulamak için
+`runner.upTo(target)` çağrısı yapın. Gövde, günlük ve sağlama toplamı birlikte
+işlenir (commit). Uyumluluk politikası kapsamında yazma işlemlerinde eski
+sağlama toplamları geriye dönük doldurulur; salt okunur inceleme ise eksik
+sağlama toplamlarını doğrulanmamış olarak raporlar. Açıkça verilen bir
+`checksum`, fonksiyon kaynağı özetlemesini geçersiz kılar.
 
-### Migrasyonlardan sonra veya migrasyonlar arasında çevrimiçi PostgreSQL işleri {#online-migration-hooks}
+### Migrasyonlar sonrası veya arasındaki çevrimiçi PostgreSQL işleri {#online-migration-hooks}
 
-`runMigrationCli`, tek bir oturum danışma kilidi (`context.advisoryLockKey`)
-tutulurken migrasyon işlemi dışında yürütülmesi gereken `CREATE INDEX CONCURRENTLY`
-gibi PostgreSQL işleri için `afterMigration` (`MigrationCliHook`) ve
-`afterMigrationPrefix` (`MigrationCliPrefix`) kancalarını kabul eder:
+`runMigrationCli`, bir oturum danışma kilidini (`context.advisoryLockKey`)
+elinde tutarken migrasyon işlemi dışında çalıştırılması gereken
+`CREATE INDEX CONCURRENTLY` gibi PostgreSQL işleri için `afterMigration`
+(`MigrationCliHook`) ve `afterMigrationPrefix` (`MigrationCliPrefix`)
+seçeneklerini kabul eder:
 
 ```typescript
 import {
@@ -586,37 +495,37 @@ export async function runMigrations() {
 }
 ```
 
-- `up` ve boş olmayan `redo` üzerinde `afterMigrationPrefix`, `through`
-  noktasına kadar olan eksik migrasyonları işler (commit), kancasını bunların
-  işlemleri dışında aynı oturum kilidi altında çalıştırır, kilidi ve
-  değişmemiş geçmişi yeniden doğrular, ardından `afterMigration` çağrılmadan
-  önce kalan migrasyonları uygular.
-- `status` ve `verify` üzerinde `afterMigration`, tek bir repeatable-read,
+- `up` ve boş olmayan `redo` işlemlerinde `afterMigrationPrefix`, `through`
+  noktasına kadar eksik migrasyonları işler, kancasını aynı oturum kilidi
+  altında bu işlemlerin dışında çalıştırır, kilidi ve geçmişin değişmediğini
+  yeniden doğrular, ardından `afterMigration` çağrılmadan önce kalan
+  migrasyonları uygular.
+- `status` ve `verify` işlemlerinde `afterMigration`, tek bir repeatable-read,
   salt okunur işlem içinde çalışır; `afterMigrationPrefix`, `down`, başarısız
-  migrasyonlar ve boş `redo` hiçbir zaman değiştirici kancaları çağırmaz ve
+  migrasyonlar ve boş `redo` hiçbir zaman değiştiren kancaları çağırmaz ve
   kancalar yapılandırıldığında `reset` reddedilir.
-- Ödünç alınan `context.client` ve `context.db`, işlemleri, akışı (streaming)
-  ve dönüş sonrası sorguları reddeder; bir kanca hatası 1 koduyla çıkış yaparken
-  işlenmiş migrasyonlar, eşgüçlü (idempotent) inceleme ve yeniden deneme için
-  uygulanmış olarak kalır.
+- Ödünç alınan `context.client` ve `context.db`; işlemleri, akışı ve dönüş
+  sonrası sorguları reddeder; bir kanca hatası 1 çıkış koduyla sonlanır,
+  işlenmiş migrasyonlar ise idempotent inceleme ve yeniden deneme için
+  uygulanmış halde kalır.
 
-Yeni uygulamalar için Omnitron'un `createMigrationRunner` işlevi, açık
-varsayılanlar ve yürütme sırasıyla birlikte satır içi bir sağlama toplamı
-günlüğü kullanır. `defineSqlMigration` SQL içeriklerini özetler;
-`transactionMode: 'batch'`, lehçenin desteklediği yerlerde tüm işlemi atomik
-hale getirir. Motoru benimserken mevcut geçmişi ve kilit kimliklerini koruyun.
-Bkz. [garantiler ve migrasyon örnekleri](../../omnitron/migrations.md).
+Yeni uygulamalar için Omnitron'un `createMigrationRunner` işlevi açık
+varsayılanlar ve çalıştırma sırasını içeren satır içi bir sağlama toplamı
+günlüğü kullanır. `defineSqlMigration` SQL içeriklerinin özetini alır;
+`transactionMode: 'batch'`, lehçenin desteklediği durumlarda tüm operasyonu
+atomik hale getirir. Motoru benimserken mevcut geçmişi ve kilit kimliklerini
+koruyun. Bkz. [garantiler ve migrasyon örnekleri](../../omnitron/migrations.md).
 
 ### Odaklı alt yol giriş noktaları {#focused-subpath-entry-points}
 
-Bir paketin tam Titan DI modülünü çekmeden yalnızca migrasyonlara, eklentilere,
-lehçe yardımcılarına veya RLS araçlarına ihtiyaç duyması durumunda özel alt yolu
-içe aktarın:
+Bir paket tam Titan DI modülünü içeri çekmeden yalnızca migrasyonlara,
+eklentilere, lehçe yardımcılarına veya RLS araçlarına ihtiyaç duyduğunda,
+ilgili alt yolu içe aktarın:
 
 | Giriş noktası | Temel dışa aktarımlar |
 | --- | --- |
 | `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `resilientPgClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
-| `@omnitron-dev/titan-database/transaction` | `withPostgresClientTransaction` (`isolationLevel` ve `finish: 'commit' \| 'release-locks'` içeren ayrı PostgreSQL oturumu), `AutoTransactional`, `runWithTransaction`, `runInTransaction`, `getExecutor`, `getCurrentTransaction` |
+| `@omnitron-dev/titan-database/transaction` | `withPostgresClientTransaction` (`isolationLevel` ve `finish: 'commit' \| 'release-locks'` ile ayrı PostgreSQL oturumu), `AutoTransactional`, `runWithTransaction`, `runInTransaction`, `getExecutor`, `getCurrentTransaction` |
 | `@omnitron-dev/titan-database/repository` | `TransactionAwareRepository`, `BaseRepository`, `ContextAwareRepository` |
 | `@omnitron-dev/titan-database/kysera` | Yeniden dışa aktarılan `@kysera/*` core/repository/infra hata sınıfları (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect`, sayfalama ve `WHERE` yardımcıları |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
@@ -626,45 +535,76 @@ içe aktarın:
 | `@omnitron-dev/titan-database/coordination` | `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1` |
 | `@omnitron-dev/titan-database/sqlite` & `/sqlite-worker` | `openSqliteDatabase`, `WorkerSqliteDialect` |
 
-PostgreSQL UUIDv7 birincil anahtarları için `@omnitron-dev/titan-database`
-ayrıca migrasyon tanımları için `createUuidV7Function`, `dropUuidV7Function`
-ve `UUID_V7_DEFAULT` öğelerini dışa aktarır.
+PostgreSQL UUIDv7 birincil anahtarları için `@omnitron-dev/titan-database`,
+migrasyon tanımları amacıyla `createUuidV7Function`, `dropUuidV7Function` ve
+`UUID_V7_DEFAULT` öğelerini de dışa aktarır.
 
 ### İşlem bağlamı {#transaction-context-1}
 
-`runInTransaction` ve `getExecutor`, yalnızca istenen veritabanına ait işlemi
-iletir. İç içe geçmiş işler Kysera DAL kayıt noktalarını (savepoints) kullanır;
-ikinci bir veritabanı bağımsız bir işlem alır. Tüm işlem yeniden denemeleri
-Kysera Infra kullanır ve isteğe bağlıdır (opt-in). Başarısız bir geri alma
-(rollback) her iki nedeni de korur. Veritabanları arası çalışmalar dağıtılmış
-bir işlem değildir: çağıranların telafi (compensation) mantığını açıkça
-tasarlaması gerekir.
+`runInTransaction` ve `getExecutor` yalnızca istenen veritabanına ait işlemi
+aktarır. Aynı veritabanı üzerindeki iç içe `runInTransaction` çalışması Kysera
+DAL kayıt noktalarını (savepoint) kullanır ve dış katmanın yeniden deneme
+uygunluğunu korur; ikinci bir veritabanı ise bağımsız bir işlem alır. Tam
+işlem yeniden denemeleri (`runInTransaction(..., { retry })` ve Titan'ın
+`withTransactionRetry` sarmalayıcısı) isteğe bağlıdır ve açık bir yeniden
+deneme sınırı uygular:
+
+- **Bağımsız işlemler dış katmanın yeniden oynatılmasını engeller:** Kapsayıcı
+  ve yeniden deneyen bir işlem içinde bağımsız bir Titan işlemi başlatmak
+  (başka bir veritabanında `runInTransaction`, `withTransactionRetry`,
+  `@AutoTransactional` veya `withPostgresClientTransaction`), özel bir
+  `shouldRetry` fonksiyonu `true` döndürse bile otomatik dış katman yeniden
+  oynatmasını (replay) engeller. `withPostgresClientTransaction(..., { finish: 'release-locks' })`
+  (veya başarısız bir `pool.connect()` / hata durumunda onaylanan `ROLLBACK`)
+  geri alma onaylandıktan sonra engelini kaldırır.
+- **Yabancı tanıtıcılar dış katmanın yeniden oynatılmasını engeller:**
+  Etkin denemenin tam olarak kendi `trx` nesnesi dışındaki bir işlemle
+  `runWithTransaction(trx, ...)` çağırmak ya da `getCurrentTransaction()` /
+  `getCurrentTransaction(db)` (devralınan işlem) veya `getExecutor(db)` (mevcut
+  deneme dışındaki kök bağlantı) üzerinden yabancı bir yürütücü almak — salt
+  okunur sorgular için bile — dış katman yeniden oynatmasını engeller. Sınıra
+  dokunmadan yalnızca varlık kontrolü yapmanız gerektiğinde
+  `isInTransactionContext(db)` kullanın.
+- **PostgreSQL geri çağırma sonrası sonlandırma:** Bir PostgreSQL Kysely
+  işleminde geri çağırma normal şekilde döndükten sonra, sonlandırma hataları
+  yalnızca doğrudan bir `pg.DatabaseError` olup SQLSTATE `40001` (serileştirme
+  hatası) veya `40P01` (kilitlenme algılandı) koduna sahipse yeniden denenir;
+  günlükleme/serbest bırakma kancası hataları veya sarmalanmış hatalar hiçbir
+  zaman yeniden oynatmayı tetiklemez.
+- **Kapsam sınırları:** Sınır, paylaşılan bir sembol aracılığıyla farklı paket
+  kopyaları arasında aktarılır; ancak önceden yakalanmış tanıtıcıları,
+  `getTransactionContext()` çağrılarını, ham sürücü/Kysera çağrılarını veya
+  dış yan etkileri izleyemez.
+
+Başarısız bir geri alma (rollback) her iki nedeni de korur. Veritabanları
+arası çalışma dağıtık bir işlem değildir: çağıranların telafi mantığını
+açıkça tasarlaması gerekir.
 
 ## `@kysera/*` üzerinden gelenler {#what-comes-through-from-kysera}
 
 Bu paket `@kysera` ailesinden yaklaşık altmış sembolü yeniden dışa aktarır;
 böylece bunlar `@omnitron-dev/titan-database` üzerinden içe aktarılabilir ve
 okuyucunun ikinci bir paketin dahil olduğunu tahmin etmesine gerek kalmaz.
-Bunlar burada açıklanmak yerine kaynaklarına göre listelenmiştir — kendi
-belgeleri yetkindir ve bunları buraya kopyalamak zamanla güncelliğini yitirmesine
-yol açar.
+Ayrıntılı açıklama yerine kaynaklarına göre burada listelenmişlerdir — kendi
+dokümantasyonları yetkili kaynaktır ve içeriği buraya kopyalamak zamanla
+eskimesine yol açar.
 
-| Kaynak                | İçerik                                                               |
+| Kaynak | İçerik |
 | --------------------- | -------------------------------------------------------------------- |
-| `@kysera/core`        | hata eşleme (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), sayfalama (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
-| `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (ayrıca `BaseRepository` olarak da dışa aktarılır) ve `WHERE` operatörü yardımcıları |
-| `@kysera/infra`       | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
-| `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
-| `@kysera/dialects`    | `getAdapter`, `createDialectAdapter` ve lehçe başına bağdaştırıcılar |
-| eklentiler            | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |
-| `kysely`              | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (türler) |
+| `@kysera/core` | hata eşleme (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), sayfalama (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
+| `@kysera/repository` | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (`BaseRepository` olarak da dışa aktarılır) ve `WHERE`-operatörü yardımcıları |
+| `@kysera/infra` | `withRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` (not: `withTransactionRetry`, `@kysera/infra`'ya devreden Titan'ın yeniden deneme sınırı sarmalayıcısıdır) |
+| `@kysera/rls` | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin` |
+| `@kysera/dialects` | `getAdapter`, `createDialectAdapter` ve lehçe bazlı bağdaştırıcılar |
+| eklentiler | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin` |
+| `kysely` | `Kysely`, `Transaction`, `Selectable`, `Insertable`, `Updateable` (türler) |
 
-kysera'nın hata sınıflarından üçü geçiş sırasında yeniden adlandırılır:
-`DatabaseError`, `NotFoundError` ve `BadRequestError` sırasıyla
+Kysera'nın hata sınıflarından üçü aktarılırken yeniden adlandırılır:
+`DatabaseError`, `NotFoundError` ve `BadRequestError`, sırasıyla
 `KyseraDatabaseError`, `KyseraNotFoundError` ve `KyseraBadRequestError` olarak
-dışa aktarılır. Ön eksiz adlar bu paketten HİÇBİR ŞEKİLDE dışa aktarılmaz —
-burada `NotFoundError` almaya çalışırsanız, içe aktarma yalnızca doğru gibi
-görünen bir şeye çözümlenmek yerine başarısız olur ki amaçlanan sonuç da budur:
+dışa aktarılır. Ön ek almamış adlar bu paketten HİÇ dışa aktarılmaz — burada
+`NotFoundError`'a erişmeye çalışırsanız yalnızca doğru görünen bir şeye
+çözümlenmek yerine içe aktarma başarısız olur, ki amaçlanan sonuç da budur:
 bu adlar uygulamanızın kendi hata hiyerarşisine veya Titan'a aittir ve bir
 veritabanı sürücüsünün bunlara karşılık gelen sürümü farklı bir türdür.
 
@@ -680,35 +620,33 @@ flowchart LR
   SQL --> Done[Return inserted row]
 ```
 
-Silme işlemleri için önce geçici silme (soft-delete) araya girer: DELETE
-yerine `deleted_at` alanını ayarlayan bir UPDATE yayınlar; denetim (audit)
-eklentisi ise önceki/sonraki durumu yakalar.
+Silme işlemlerinde önce soft-delete devreye girer: DELETE yerine `deleted_at`
+alanını ayarlayan bir UPDATE gönderir; denetim eklentisi ise öncesi ve
+sonrasını yakalar.
 
-## Belirteçler {#tokens}
+## Token'lar {#tokens}
 
-| Belirteç                               | Amaç                                                   |
+| Token                                  | Amaç                                                   |
 | -------------------------------------- | ------------------------------------------------------ |
 | `DATABASE_MANAGER`                     | `DatabaseManager`                                      |
 | `DATABASE_MODULE_OPTIONS`              | Çözümlenmiş seçenekler paketi                          |
 | `DATABASE_CONNECTION`                  | Varsayılan `Kysely<unknown>`                           |
 | `DATABASE_HEALTH_INDICATOR`            | `titan-health` için sağlık göstergesi                  |
-| `getDatabaseConnectionToken(name?)`    | Adlandırılmış bir bağlantı için belirteç               |
-| `getRepositoryToken(RepoClass)`        | Belirli bir depo (repository) örneği için belirteç     |
+| `getDatabaseConnectionToken(name?)`    | Adlandırılmış bir bağlantı için token                  |
+| `getRepositoryToken(RepoClass)`        | Belirli bir depo (repository) örneği için token        |
 
 ## Yaşam döngüsü {#lifecycle}
 
-`TitanDatabaseModule` şunları uygular:
+`TitanDatabaseModule` şunu uygular:
 
-- `async onStop(app)` — tüm bağlantıları serbest bırakmak için `manager.closeAll()`.
-  Dosya izleyicileriyle (file watchers) geliştirme sırasında kritik öneme
-  sahiptir — bu olmadan hızlı yeniden başlatmalar PG bağlantı yuvalarını tüketir.
+- `async onStop(app)` — tüm bağlantıları serbest bırakmak için
+  `manager.closeAll()`. Dosya izleyicileriyle geliştirme sırasında kritik
+  öneme sahiptir — bu olmadan hızlı yeniden başlatmalar PG bağlantı
+  yuvalarını tüketir.
 
 ## Kendi kysera eklentilerinizi ekleme {#adding-your-own-kysera-plugins}
 
-Eklentiler `kysera.plugins` aracılığıyla BAĞLANTIYA eklenir. Yürütücü (executor)
-oluşturulduğunda uygulanırlar; böylece o bağlantıdaki her sorgu — el yazısı
-Kysely sorguları dahil — bunların içinden geçer ve temel depo (base repository)
-sınıfını kullanmayan uygulamalar da bu sayede kapsanmış olur:
+Eklentiler `kysera.plugins` aracılığıyla BAĞLANTI üzerine eklenir. Yürütücü (executor) oluşturulurken uygulanırlar; böylece elle yazılmış Kysely sorguları da dahil olmak üzere o bağlantıdaki her sorgu bu eklentilerden geçer — temel repository sınıfını kullanmayan uygulamalar da bu şekilde kapsanmış olur:
 
 ```typescript
 TitanDatabaseModule.forRootAsync({
@@ -721,52 +659,29 @@ TitanDatabaseModule.forRootAsync({
 });
 ```
 
-`kysera.plugins` ve yerleşik `plugins` bloğu alternatif değildir, BİRLEŞTİRİLİR —
-birini yapılandırmak diğerini sessizce devre dışı bırakmaz.
+`kysera.plugins` ile yerleşik `plugins` bloğu birbirinin alternatifi DEĞİLDİR, BİRLEŞTİRİLİR — birini yapılandırmak diğerini sessizce devre dışı bırakmaz.
 
 :::warning{title="Kaldırıldı: registerTablePlugins"}
-Eskiden burada tam da yukarıdaki durum için önerilen tablo başına bir kayıt
-defteri belgelenmişti. Bunun üzerinden kaydedilen eklentiler her zaman
-atlanıyordu: `DATABASE_CONNECTION` zaten bir kysera yürütücüsüne çözümlenir
-ve okuyucu, halihazırda eklenti farkındalığına sahip bir bağlantıyı sarmalamayı
-haklı olarak reddeder — dolayısıyla kayıt defterinin kendi okuyucusu yapısı
-gereği erişilemez durumdaydı. Düzeltilmek yerine kaldırıldı, çünkü çalışan yol
-`kysera.plugins` yoludur. Bu sayfanın daha eski bir kopyasını takip ediyorsanız,
-eklenti listesini yukarıdaki gibi modül seçeneklerine taşıyın.
+Burada eskiden tam da yukarıdaki senaryo için önerilen, tablo bazlı bir kayıt defteri (registry) belgelenmişti. Bunun üzerinden kaydedilen eklentiler her zaman atlanıyordu: `DATABASE_CONNECTION` zaten bir kysera yürütücüsüne çözümlenir ve okuyucu (reader), halihazırda eklenti farkındalığına sahip bir bağlantıyı sarmalamayı haklı olarak reddeder — dolayısıyla kayıt defterinin kendi okuyucusu tasarım gereği erişilemez durumdaydı. Düzeltilmek yerine kaldırıldı; çünkü çalışan yol `kysera.plugins` yoludur. Bu sayfanın eski bir kopyasını takip ediyorsanız, eklenti listesini yukarıdaki gibi modül seçeneklerinin içine taşıyın.
 :::
 
-## Anti-desenler {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Manuel işlem (transaction) aktarımı.** Her katman boyunca parametre olarak
-  `tx` geçirmeyin. `runInTransaction` kullanın; depo (repository) çağrıları
-  işlemi asenkron bağlamdan alır.
-- **Geçici silme (soft-delete) tablolarında çıplak DELETE.** Deponun `delete()`
-  yöntemini kullanın — eklenti bunu `deleted_at` alanını ayarlayan bir
-  UPDATE'e dönüştürür.
-- **`migrationsPath` belirtmeyi unutmak.** Bu olmadan migrasyon çalıştırıcısının
-  keşfedeceği hiçbir şey olmaz.
-- **`@BypassRLS` dekoratörünü gelişigüzel kullanmak.** Sistem akışları için
-  vardır (cron tabanlı temizlikler, yönetici betikleri) — her kullanım
-  durumunun yazılı bir gerekçesi olmalıdır.
-- **Çok farklı iş yükleri arasında tek bir bağlantıyı paylaşmak.** Tek bir
-  havuzdaki OLTP ve analitik trafiği birbirini aç bırakır. Birden fazla
-  adlandırılmış bağlantı kullanın.
+- **Manuel transaction taşıma.** `tx` parametresini her katmandan geçirmeyin. `runInTransaction` kullanın; repository çağrıları transaction'ı asenkron bağlamdan otomatik olarak alır.
+- **Soft-delete tablolarında doğrudan DELETE kullanma.** Repository'nin `delete()` metodunu kullanın — eklenti bunu `deleted_at` alanını ayarlayan bir UPDATE sorgusuna dönüştürür.
+- **`migrationsPath` ayarını unutma.** Bu ayar olmadan migration çalıştırıcısının keşfedebileceği bir şey kalmaz.
+- **`@BypassRLS` dekoratörünü gelişigüzel kullanma.** Sistem akışları (cron tabanlı temizlikler, yönetici betikleri) için vardır — her kullanımın yazılı bir gerekçesi olmalıdır.
+- **Çok farklı iş yükleri arasında tek bir bağlantıyı paylaşma.** Aynı havuzdaki OLTP ve analitik trafiği birbirinin kaynağını tüketir. Birden fazla adlandırılmış bağlantı kullanın.
 
 ## Modüller arası bağımlılıklar {#inter-module-dependencies}
 
-- [`@kysera/*`](https://github.com/kysera) kullanır — core / repository
-  / rls / soft-delete / timestamps / audit / executor / infra /
-  migrations.
-- Kullandığınız sürücülere eş bağımlılıklar (peer deps): `pg`, `mysql2`, `better-sqlite3`.
-- İsteğe bağlı sağlık göstergesi [`titan-health`](./health.mdx) ile entegre olur.
+- [`@kysera/*`](https://github.com/kysera) kullanır — core / repository / rls / soft-delete / timestamps / audit / executor / infra / migrations.
+- Kullandığınız sürücüler için peer bağımlılıkları: `pg`, `mysql2`, `better-sqlite3`.
+- İsteğe bağlı sağlık göstergesi [`titan-health`](./health.mdx) ile entegre çalışır.
 
-## PostgreSQL koordinasyon kiralamaları {#postgresql-coordination-leases}
+## PostgreSQL koordinasyon lease'leri {#postgresql-coordination-leases}
 
-İsteğe bağlı `@omnitron-dev/titan-database/coordination` giriş noktası
-`PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`,
-`LeaseGrant` ve `LeaseStore` bileşenlerini dışa aktarır. Titan DI, Redis veya
-bir seçim servisi başlatmadan Kysely'yi içe aktarır. Şemasını uygulamanızın sahip
-olduğu migration cephesi üzerinden uygulayın; bir store oluşturmak şemayı asla değiştirmez.
+İsteğe bağlı `@omnitron-dev/titan-database/coordination` giriş noktası `PostgresLeaseStore`, `LeaseLostError`, `POSTGRES_LEASE_SCHEMA_V1`, `LeaseIdentity`, `LeaseGrant` ve `LeaseStore` bileşenlerini dışa aktarır. Titan DI, Redis veya bir lider seçim servisi başlatmadan Kysely'yi içe aktarır. Şemasını uygulamanızın sahip olduğu migration cephesi (facade) üzerinden uygulayın; bir store örneği oluşturmak asla şemayı değiştirmez.
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -800,20 +715,9 @@ async function claimJob(db: Kysely<BillingDatabase>, instanceId: string, jobId: 
 }
 ```
 
-Bir denetleyici yaşam döngüsü boyunca tek bir enkarnasyon kullanın. Aynı kimlikle bir
-edinim işlemini tekrarlamak, epoch geçerli olduğu sürece kaybolan bir yanıtı uzlaştırır.
-`renew`, süre dolduktan veya değiştirildikten sonra `null` döndürür; asla yeni bir epoch
-vermez. `read`, yalnızca süresi dolmamış bir veritabanı gözlemini raporlar. Serbest
-bırakma işlemi satırı ve epoch'u korur.
+Bir denetleyici (controller) ömrü boyunca tek bir incarnation kullanın. Aynı kimlikle edinimi (acquisition) tekrarlamak, epoch geçerli olduğu sürece kaybolan bir yanıtı mutabık kılar. `renew`, süre dolduktan veya sahiplik devralındıktan sonra `null` döndürür; asla yeni bir epoch vermez. `read` yalnızca süresi dolmamış bir veritabanı gözlemini raporlar. Serbest bırakma (release) işlemi satırı ve epoch değerini korur.
 
-Tüm adayların aynı yazılabilir PostgreSQL otoritesine ihtiyacı vardır; yük devretme
-işlemi kesinleştirilmiş epoch'ları korumalıdır. Mutasyonlar eşzamanlı kesinleştirme ister.
-Kilit beklemeleri iki saniye ve SQL ifadeleri beş saniye ile sınırlandırılmıştır; havuz
-üzerinde de sonlu bir bağlantı edinme zaman aşımı yapılandırın. Çitlenmiş geri çağrılar
-sınırlandırılmış olmalı ve veritabanı işlerini sağlanan işlem üzerinden gerçekleştirmelidir.
-Harici G/Ç, bir SQL işlemi tarafından geri alınmaz veya çitlenmez: alıcısının epoch
-farkında bir kabul sözleşmesine ihtiyacı vardır. Sahipliği sıfırlamak için asla lease
-satırlarını silmeyin.
+Tüm adayların aynı yazılabilir PostgreSQL otoritesine erişmesi gerekir; yük devretme (failover) mekanizması onaylanmış (committed) epoch değerlerini korumalıdır. Değişiklik işlemleri senkron commit ister. Kilit beklemeleri iki saniyeyle, SQL ifadeleri ise beş saniyeyle sınırlandırılmıştır; havuz üzerinde de sonlu bir bağlantı edinme zaman aşımı yapılandırın. Fenced geri çağırmalar sınırlı süreli olmalı ve veritabanı işlemlerini sağlanan transaction üzerinden gerçekleştirmelidir. Harici G/Ç (I/O) işlemleri bir SQL transaction'ı tarafından geri alınmaz veya korunmaz (fenced): alıcısının epoch farkındalığına sahip bir kabul sözleşmesine ihtiyacı vardır. Sahipliği sıfırlamak için asla lease satırlarını silmeyin.
 
 ## Ayrıca bakınız {#see-also}
 

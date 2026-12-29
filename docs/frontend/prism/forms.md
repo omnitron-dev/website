@@ -183,9 +183,9 @@ The full namespace (`packages/prism/src/components/field/index.ts`):
 | `Field.MultiCheckbox` | checkbox group | |
 | `Field.MultiSwitch` | switch group | |
 | `Field.Code` | OTP / PIN input | `length`, `type` |
-| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL |
-| `Field.UploadBox` | compact upload box | |
-| `Field.UploadAvatar` | circular avatar upload | |
+| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL; manages one object URL per live `File` (revoking on replacement/removal/unmount) and discards obsolete async drops after form/field/value/disabled changes |
+| `Field.UploadBox` | compact upload box | Shares the same object-URL lifecycle and obsolete-drop protection |
+| `Field.UploadAvatar` | circular avatar upload | Shares the same object-URL lifecycle and obsolete-drop protection |
 | `Field.Phone` | international phone | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | country selector | |
 | `Field.Editor` | rich text editor | textarea fallback or custom |

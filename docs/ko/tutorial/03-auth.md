@@ -6,7 +6,7 @@ title: "3. 인증"
 description: "수명이 짧은 액세스 토큰을 발급하고, 데이터베이스 세션에 바인딩하며, Netron 호출에 역할을 적용합니다."
 locale: "ko"
 canonicalId: "tutorial/auth"
-canonicalSha256: "05bdd792bc0665ff"
+canonicalSha256: "46e00183ec4d6435"
 ---
 
 # 3단계 — 로그인 및 요청 권한 부여 {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "05bdd792bc0665ff"
 워크스페이스 루트에서 API 애플리케이션에 검증기, 비밀번호 해셔, 토큰 발급기를 설치합니다.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.42 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.43 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

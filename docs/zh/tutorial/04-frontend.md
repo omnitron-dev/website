@@ -6,7 +6,7 @@ title: "4. 前端"
 description: "使用 Vite + React + Prism + netron-react 实现端到端类型。"
 locale: "zh"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "aaef39bce0571220"
+canonicalSha256: "2855a054543e942d"
 ---
 
 # 第 4 步 — 前端 {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — 添加依赖：
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.42 @omnitron-dev/netron-react@0.4.42 @omnitron-dev/prism@0.4.42 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 

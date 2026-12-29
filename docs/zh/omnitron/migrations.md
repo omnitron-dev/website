@@ -5,7 +5,7 @@ title: "数据库迁移"
 description: "通过共享的 Omnitron API 和 CLI 定义、检查并执行数据库迁移。"
 locale: "zh"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # 数据库迁移 {#database-migrations}
@@ -213,7 +213,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` 跨发布产物校验已固定的 esbuild 配置输入（`EsbuildProfile`、`EsbuildPins`）。
 - `verifyRecoveryTranscript(input)` 根据预期的资格验证结果（`RecoveryQualificationExpected`）验证已记录的恢复记录。
 
-即使源码审查通过，数据兼容性问题依然存在。请在隔离的 QA 环境中运行恢复资格验证流水线（Pipeline），执行新的写入操作，并使用回退版本检查这些写入行。请保留成功的运行 ID 与探测提交（probe commit）。请参阅[发布证据要求](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline)。
+即使源码审查通过，数据兼容性问题依然存在。请在隔离的 QA 环境中运行恢复资格验证流水线（Pipeline），执行新的写入操作，并使用回退版本检查这些写入行。请保留成功的运行 ID 与探测提交（probe commit）。请参阅[发布证据要求](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline)。
 
 ## 经审查的增量 PostgreSQL 迁移与数据所有者 {#reviewed-additive-postgres-migrations}
 
@@ -252,7 +252,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | 执行经审查的保留式迁移转换并计算规范的 SHA-256 审查摘要 |
 | `reviewRegistryCliRelease` | 根据源码、SDK 与锁文件固定信息（`RegistryCliReleaseRequest`）验证由注册表签发的历史迁移程序 |
 
-有关故障模式、协调规则和恢复边界，请参阅[已安装的数据所有者契约](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)。
+有关故障模式、协调规则和恢复边界，请参阅[已安装的数据所有者契约](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md)。
 
 ## 编程式使用与职责边界 {#programmatic-use-and-responsibility-boundaries}
 

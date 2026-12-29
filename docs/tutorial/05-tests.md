@@ -16,7 +16,7 @@ By the end: the app has tests at every level of the
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.42 @omnitron-dev/netron-browser@0.4.42
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.43 @omnitron-dev/netron-browser@0.4.43
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

@@ -333,7 +333,7 @@ A successful source review still leaves a data compatibility question.
 Run the recovery qualification Pipeline in isolated QA, exercise the new
 writes and check the return release against those rows. Keep the successful
 run ID and probe commit. See the
-[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
+[release evidence requirements](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Reviewed additive PostgreSQL migrations and data owner {#reviewed-additive-postgres-migrations}
 
@@ -396,7 +396,7 @@ a private `0600` Unix socket under `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Execute reviewed preserved-migration transitions and compute canonical SHA-256 review digests |
 | `reviewRegistryCliRelease` | Verify historical registry-issued migration programs against source, SDK and lockfile pins (`RegistryCliReleaseRequest`) |
 
-See the [installed data owner contract](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)
+See the [installed data owner contract](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md)
 for failure modes, reconciliation rules and recovery boundaries.
 
 ## Programmatic use and responsibility boundaries {#programmatic-use-and-responsibility-boundaries}

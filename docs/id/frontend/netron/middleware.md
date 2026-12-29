@@ -2,22 +2,22 @@
 sidebar_position: 5
 id: "id/frontend/netron/middleware"
 slug: "/id/docs/frontend/netron/middleware"
-title: "Sistem Middleware"
-description: "Pipeline middleware tiga tahap, middleware bawaan, dan middleware kustom."
+title: "Perantara (Middleware)"
+description: "Pipeline middleware tiga tahap, bawaan, dan middleware kustom."
 locale: "id"
 canonicalId: "frontend/netron/middleware"
-canonicalSha256: "d075576522ac8521"
+canonicalSha256: "dac719923927a666"
 ---
 
-# Sistem Middleware {#middleware}
+# Middleware {#middleware}
 
 Pipeline middleware berjalan di sekitar setiap pemanggilan RPC —
 autentikasi, logging, pengukuran waktu, transformasi error, CSRF, dan hook kustom.
-Terdapat tiga tahap, dengan prioritas di dalam masing-masing tahap.
+Tiga tahap, dengan prioritas di dalam masing-masing tahap.
 
-Middleware di `@omnitron-dev/netron-browser` adalah **fungsi factory
-yang mengembalikan `MiddlewareFunction`** — tidak ada kelas
-middleware. Anda mendaftarkannya pada `HttpClient` atau
+Middleware di `@omnitron-dev/netron-browser` adalah **fungsi
+factory yang mengembalikan `MiddlewareFunction`** — tidak ada
+class middleware. Anda mendaftarkannya pada `HttpClient` atau
 `WebSocketClient` (bukan pada `NetronClient` — lihat
 [Mendaftarkan middleware](#registering-middleware)).
 
@@ -34,29 +34,33 @@ flowchart LR
 ```
 
 | Tahap | Konstanta | Waktu Eksekusi | Penggunaan umum |
-| ----- | -------- | ---- | ------------ |
-| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Sebelum pemanggilan transport | Menyisipkan header autentikasi, menyisipkan token CSRF, memulai pengukuran waktu |
+| ----- | --------- | -------------- | --------------- |
+| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Sebelum pemanggilan transport | Melampirkan header auth, melampirkan token CSRF, memulai pengukuran waktu |
 | `post-response` | `MiddlewareStage.POST_RESPONSE` | Setelah pemanggilan transport berhasil | Mencatat/mengukur respons, membaca header respons |
-| `error` | `MiddlewareStage.ERROR` | Setelah transport melempar error | Refresh token dan coba ulang (autentikasi), mengubah format error |
+| `error` | `MiddlewareStage.ERROR` | Setelah transport melempar error | Refresh-token-dan-coba-lagi (auth), mentransformasi error |
 
-Di dalam satu tahap, nilai `priority` yang lebih rendah berjalan lebih dulu (bawaan `100`). `HttpClient` dan
+Di dalam suatu tahap, nilai `priority` yang lebih rendah dijalankan terlebih dahulu (default `100`). `HttpClient` dan
 `WebSocketClient` mengeksekusi `PRE_REQUEST`, pemanggilan transport, `POST_RESPONSE`,
-dan `ERROR` sebagai pass pipeline yang **terpisah** — middleware `PRE_REQUEST` tidak
-membungkus permintaan jaringan di dalam `try { await next(); } catch`, dan pada tahap
-`ERROR`, `ctx.error` sudah terisi sementara `next()` tidak melempar error
+dan `ERROR` sebagai **lintasan pipeline yang terpisah** — middleware `PRE_REQUEST` tidak
+membungkus permintaan jaringan dalam `try { await next(); } catch`, dan pada
+tahap `ERROR`, `ctx.error` sudah terisi sementara `next()` tidak melempar error
 (pengecualian yang dilempar di dalam middleware `ERROR` ditangkap oleh `HttpClient` untuk
-mempertahankan error transport aslinya). Pada transport HTTP, middleware tahap `ERROR`
-yang memberi sinyal coba ulang autentikasi memicu tepat **satu** pengiriman ulang
-permintaan ketika sesi `auth:revision` belum berubah (lihat
+mempertahankan error transport asli). Pada transport HTTP, middleware tahap `ERROR` yang memberi sinyal percobaan ulang auth
+memicu paling banyak **satu** pengiriman ulang permintaan ketika sesi `auth:revision`
+tidak berubah **dan** server mengembalikan amplop Titan 401 pra-RPC yang eksplisit
+(tanpa `id`, `success`, atau `data`) atau pemanggilan tersebut ditandai
+`idempotent: true`. Respons HTTP 401 kosong atau kegagalan RPC memerlukan
+`idempotent: true`, dan error yang dilempar di dalam middleware `POST_RESPONSE` tidak akan pernah
+memutar ulang RPC yang berhasil (lihat
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
-> Coba ulang (retry), caching, dan circuit-breaking **bukan** middleware di
+> Retry, caching, dan circuit-breaking **bukan** middleware di
 > paket ini — lihat [Bukan middleware](#not-middleware).
 
 ## Bentuk middleware {#middleware-shape}
 
 Middleware adalah fungsi biasa: `(ctx, next) => …`. Panggil
-`await next()` untuk menjalankan sisa rantai middleware.
+`await next()` untuk menjalankan sisa rantai.
 
 ```typescript
 import type {
@@ -75,7 +79,7 @@ const myMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-Konteks (`ClientMiddlewareContext`):
+Konteksnya (`ClientMiddlewareContext`):
 
 ```typescript
 interface ClientMiddlewareContext {
@@ -110,7 +114,7 @@ interface ClientMiddlewareContext {
 }
 ```
 
-Konfigurasi per-middleware yang diteruskan ke `client.use(mw, config?, stage?)` bertipe
+Konfigurasi per middleware yang diteruskan ke `client.use(mw, config?, stage?)` adalah
 `Partial<MiddlewareConfig>` (setiap field termasuk `name` bersifat opsional):
 
 ```typescript
@@ -127,8 +131,8 @@ interface MiddlewareConfig {
 ## Mendaftarkan middleware {#registering-middleware}
 
 `client.use(middleware, config?, stage?)` mendaftarkan middleware
-dan mengembalikan `this` (dapat dirangkai / chainable). Tersedia pada `HttpClient` dan
-`WebSocketClient`. Nilai bawaan `stage` adalah
+dan mengembalikan `this` (dapat dirangkai/chainable). Tersedia di `HttpClient` dan
+`WebSocketClient`. Nilai default `stage` adalah
 `MiddlewareStage.PRE_REQUEST`.
 
 ```typescript
@@ -149,9 +153,9 @@ client
   .use(createLoggingMiddleware({ logRequestPayload: true }));
 ```
 
-Atau bangun pipeline sejak awal dan teruskan ke dalamnya. Opsi `middleware`
-berupa **satu** `IMiddlewareManager` (instance `MiddlewarePipeline`) —
-**bukan array**:
+Atau bangun pipeline di awal dan teruskan. Opsi `middleware`
+adalah **satu** instance `IMiddlewareManager` (sebuah instance
+`MiddlewarePipeline`) — **bukan array**:
 
 ```typescript
 import {
@@ -179,16 +183,16 @@ opsi pipeline `middleware` di atas).
 ## Middleware bawaan {#built-in-middleware}
 
 Sebagian besar factory dapat diimpor dari root paket
-(`@omnitron-dev/netron-browser`). Dua helper **error** autentikasi
-hanya berada di subpath `/middleware` — keduanya ditandai langsung pada bagian masing-masing.
+(`@omnitron-dev/netron-browser`). Dua helper **error** auth
+hanya tersedia di subpath `/middleware` — hal tersebut dicatat secara langsung pada bagiannya.
 
 ### `createAuthMiddleware` {#createauthmiddleware}
 
-Menyisipkan token autentikasi ke permintaan keluar pada tahap **pre-request**.
-`tokenProvider` wajib diisi; semua opsi lainnya bersifat opsional.
-Strategi `transport` (bearer / cookie / hybrid) dapat disediakan
-untuk mode cookie T#176; jika diabaikan, transport bearer disintesis
-dari opsi lama `headerName` / `tokenPrefix`.
+Melampirkan token auth ke permintaan keluar pada tahap
+**pre-request**. `tokenProvider` wajib diisi; selebihnya bersifat opsional.
+Strategi `transport` (bearer / cookie / hybrid) dapat diberikan
+untuk mode cookie T#176; jika dihilangkan, transport bearer akan
+disintesis dari opsi lama `headerName` / `tokenPrefix`.
 
 ```typescript
 import {
@@ -206,14 +210,14 @@ client.use(createAuthMiddleware({
 }));
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
 | `tokenProvider` | — | **Wajib.** `{ getToken(): string \| null \| Promise<string \| null>; getTokenType?(): string }` |
 | `transport` | bearer (disintesis) | Strategi `IClientTokenTransport`; cookie/hybrid menyetel `credentials: 'include'` |
-| `headerName` | `'Authorization'` | Khusus bearer lama; diabaikan jika `transport` diberikan |
-| `tokenPrefix` | `'Bearer '` | Khusus bearer lama; diabaikan jika `transport` diberikan |
-| `skipServices` | `[]` | Daftar nama layanan untuk dilewati |
-| `skipMethods` | `[]` | Pasangan `service.method` untuk dilewati |
+| `headerName` | `'Authorization'` | Khusus bearer lama; diabaikan saat `transport` diberikan |
+| `tokenPrefix` | `'Bearer '` | Khusus bearer lama; diabaikan saat `transport` diberikan |
+| `skipServices` | `[]` | Nama layanan yang dilewati |
+| `skipMethods` | `[]` | Pasangan `service.method` yang dilewati |
 
 Helper penyedia token:
 
@@ -225,15 +229,18 @@ Helper penyedia token:
 ### `createAuthErrorMiddleware` {#createautherrormiddleware}
 
 > Impor dari **subpath `/middleware`** —
-> `@omnitron-dev/netron-browser/middleware`. Kedua helper ini tidak
-> diekspor ulang dari root paket.
+> `@omnitron-dev/netron-browser/middleware`. Kedua helper ini
+> tidak diekspor ulang dari root paket.
 
-Middleware tahap **error** yang menangani kegagalan autentikasi: pada status 401
-middleware memverifikasi bahwa `auth:revision` masih cocok dengan `authClient.getSessionRevision()`
-baik sebelum maupun sesudah `refreshToken()` (sehingga 401 kedaluwarsa dari sesi sebelumnya
-tidak pernah menghapus atau mencoba ulang ke sesi yang lebih baru) dan memberi sinyal coba ulang (transport
-HTTP mengirim ulang satu kali); status 403 dan 429 diteruskan melalui callback (menggunakan
-jendela `retryAfterMs` / `Retry-After` yang diparsing pada 429/503). Daftarkan pada tahap
+Middleware tahap **error** yang menangani kegagalan auth: pada status 401,
+ia memverifikasi bahwa `auth:revision` masih cocok dengan `authClient.getSessionRevision()`
+baik sebelum maupun sesudah `refreshToken()` (sehingga 401 usang dari sesi sebelumnya
+tidak pernah menghapus atau mencoba ulang ke sesi yang lebih baru) lalu memberi sinyal coba lagi. Transport HTTP
+mengirim ulang satu kali hanya jika kegagalannya berupa amplop Titan 401 pra-RPC yang eksplisit
+atau pemanggilan menyertakan `idempotent: true` (respons HTTP 401 kosong
+dan error RPC memerlukan `idempotent: true`, dan kegagalan `POST_RESPONSE` tidak pernah
+memutar ulang pemanggilan yang sudah berkomitmen). Status 403 dan 429 diteruskan melalui callback (menggunakan
+jendela `retryAfterMs` / `Retry-After` yang di-parse pada 429/503). Daftarkan pada tahap
 `ERROR`.
 
 ```typescript
@@ -258,17 +265,17 @@ client.use(
 );
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
 | `authClient` | — | **Wajib.** `AuthenticationClient` yang digunakan untuk refresh |
-| `onSessionExpired` | — | Dipanggil pada 401 ketika refresh gagal |
+| `onSessionExpired` | — | Dipanggil pada 401 saat refresh gagal |
 | `onAccessDenied` | — | Dipanggil pada 403 dengan `{ service, method, userId?, requiredPermissions?, details? }` |
-| `onRateLimited` | — | Dipanggil pada 429 dengan `retryAfter` (detik) |
-| `maxRetries` | `1` | Jumlah maksimum percobaan refresh-dan-coba-ulang |
-| `retryStatusCodes` | `[401]` | Kode status yang memicu refresh+coba-ulang |
-| `emitEvents` | `true` | Memancarkan event pada klien autentikasi |
+| `onRateLimited` | — | Dipanggil pada 429 dengan `retryAfter` detik |
+| `maxRetries` | `1` | Maksimum percobaan refresh-dan-coba-lagi |
+| `retryStatusCodes` | `[401]` | Kode yang memicu refresh+coba lagi |
+| `emitEvents` | `true` | Memancarkan event pada klien auth |
 
-Tersedia juga bentuk singkatnya:
+Tersedia juga versi ringkas (shorthand):
 
 ```typescript
 import { createSimpleAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
@@ -283,16 +290,17 @@ client.use(
 ```
 
 Subpath `/middleware` juga mengekspor helper klasifikasi
-`errorStatus(error)`, `isAuthError(error)`, dan `isRateLimitError(error)`
+`errorStatus(error)` (yang memeriksa `TitanError.responseStatus` sebelum `httpStatus`
+yang dipetakan), `isAuthError(error)` dan `isRateLimitError(error)`
 (`errorStatus` dan `isAuthError` juga diekspor ulang dari
-`@omnitron-dev/prism/netron`), ditambah konstanta nama event `AuthErrorEvents`
+`@omnitron-dev/prism/netron`), serta konstanta nama event `AuthErrorEvents`
 yang dipancarkan saat `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Mencatat metadata permintaan, respons, atau error bergantung pada tahap tempat middleware ini
+Mencatat metadata permintaan, respons, atau error bergantung pada tahap tempatnya
 didaftarkan. Karena `PRE_REQUEST`, pengiriman transport, `POST_RESPONSE`, dan
-`ERROR` berjalan sebagai pass pipeline yang terpisah, mendaftarkannya di `PRE_REQUEST` akan mencatat
+`ERROR` berjalan sebagai lintasan pipeline yang terpisah, mendaftarkannya di `PRE_REQUEST` akan mencatat log
 sebelum transmisi (dan tidak mencakup latensi transport); daftarkan handler
 terpisah atau teruskan ke `POST_RESPONSE` / `ERROR` sesuai kebutuhan.
 
@@ -309,25 +317,25 @@ client.use(createLoggingMiddleware({
 }));
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
 | `logger` | `new ConsoleLogger()` | `Logger` apa pun (`debug`/`info`/`warn`/`error`) |
 | `requestLogLevel` | `'info'` | `LogLevel` |
 | `responseLogLevel` | `'info'` | `LogLevel` |
 | `errorLogLevel` | `'error'` | `LogLevel` |
-| `logRequestPayload` | `false` | Sertakan `ctx.args` — hindari di lingkungan produksi |
+| `logRequestPayload` | `false` | Sertakan `ctx.args` — hindari di produksi |
 | `logResponsePayload` | `false` | Sertakan `ctx.response.data` |
-| `skipServices` / `skipMethods` | `[]` | Daftar yang dilewati |
+| `skipServices` / `skipMethods` | `[]` | Daftar lewati |
 
-Turut diekspor: interface `Logger`, kelas `ConsoleLogger`, dan
+Turut diekspor: antarmuka `Logger`, class `ConsoleLogger`, dan
 tipe `LogLevel`.
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-Mengukur eksekusi tahap middleware melalui `performance` API, mencatat ke
+Mengukur eksekusi tahap middleware melalui API `performance`, mencatat ke
 collector, dan dapat menandai durasi yang lambat. Karena eksekusi transport berjalan di antara
-pass `PRE_REQUEST` dan `POST_RESPONSE` dan bukan di dalam `next()` milik `PRE_REQUEST`,
-gunakan `ctx.timing.start` di handler `POST_RESPONSE` saat mengukur
+lintasan `PRE_REQUEST` dan `POST_RESPONSE` alih-alih di dalam `next()` milik `PRE_REQUEST`,
+gunakan `ctx.timing.start` di dalam handler `POST_RESPONSE` saat mengukur
 latensi transport end-to-end.
 
 ```typescript
@@ -349,18 +357,18 @@ collector.getAverageDuration('users', 'findById');
 collector.getSlowestCalls(10);
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
-| `collector` | — | `MetricsCollector`; tersedia `InMemoryMetricsCollector` |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
+| `collector` | — | `MetricsCollector`; `InMemoryMetricsCollector` tersedia |
 | `onMeasure` | — | `(metrics: PerformanceMetrics) => void` per pemanggilan |
-| `slowThreshold` | — | Ambang batas (ms) untuk callback pemanggilan lambat |
-| `onSlowRequest` | console.warn | Dipanggil ketika `duration > slowThreshold` |
-| `skipServices` / `skipMethods` | `[]` | Daftar yang dilewati |
+| `slowThreshold` | — | Ambang batas ms untuk callback pemanggilan lambat |
+| `onSlowRequest` | console.warn | Dipanggil saat `duration > slowThreshold` |
+| `skipServices` / `skipMethods` | `[]` | Daftar lewati |
 
 Turut diekspor: tipe `MetricsCollector` / `PerformanceMetrics` dan
 `InMemoryMetricsCollector` (root paket). Untuk mengamati entri
 `performance.measure` yang dipancarkan, tersedia juga `createPerformanceObserver(cb)`,
-yang hanya diekspor dari subpath `/middleware`
+yang diekspor hanya dari subpath `/middleware`
 (`@omnitron-dev/netron-browser/middleware`), bukan dari root paket.
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
@@ -368,7 +376,7 @@ yang hanya diekspor dari subpath `/middleware`
 Helper tahap **error** yang menormalisasi error menjadi bentuk
 `NormalizedError` yang konsisten dan (secara opsional) memetakan kode ke pesan yang ramah pengguna.
 Daftarkan pada `MiddlewareStage.ERROR` (perhatikan bahwa `HttpClient` dan
-`WebSocketClient` menjalankan `ERROR` sebagai pass terpisah dengan `ctx.error` yang sudah terisi
+`WebSocketClient` menjalankan `ERROR` sebagai lintasan terpisah dengan `ctx.error` yang sudah disetel
 alih-alih melempar dari `next()`, jadi periksa `ctx.error` secara langsung saat
 menulis middleware tahap error kustom):
 
@@ -390,14 +398,14 @@ client.use(
 );
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
 | `transformer` | `defaultErrorTransformer` | `(error, { service, method, transport }) => NormalizedError \| Error` |
 | `onError` | — | Dipanggil dengan error yang telah dinormalisasi |
 | `includeStack` | `true` | Sertakan `error.stack` |
 | `includeContext` | `true` | Sertakan `service` / `method` |
 | `errorMessages` | `{}` | Peta kode error → pesan |
-| `skipServices` / `skipMethods` | `[]` | Daftar yang dilewati |
+| `skipServices` / `skipMethods` | `[]` | Daftar lewati |
 
 Turut diekspor: `defaultErrorTransformer`, `CommonErrorMessages`,
 serta guard `isRetryableError`, `isClientError`, dan
@@ -405,9 +413,9 @@ serta guard `isRetryableError`, `isClientError`, dan
 
 ### `createCsrfMiddleware` {#createcsrfmiddleware}
 
-Middleware pre-request untuk autentikasi mode cookie (T#176). Membaca
+Middleware pra-permintaan untuk auth mode cookie (T#176). Membaca
 cookie CSRF dan menyalinnya ke header `X-CSRF-Token`
-(double-submit). Tidak melakukan apa pun (no-op) di luar browser atau sebelum cookie
+(double-submit). Tidak melakukan apa-apa (no-op) di luar browser atau sebelum cookie
 disetel.
 
 ```typescript
@@ -420,19 +428,19 @@ client.use(createCsrfMiddleware({
 }));
 ```
 
-| Opsi | Bawaan | Catatan |
-| ------ | ------- | ----- |
+| Opsi | Default | Catatan |
+| ---- | ------- | ------- |
 | `cookieName` | `'omni_csrf'` | Cookie CSRF yang dibaca |
-| `headerName` | `'X-CSRF-Token'` | Header tempat menyalinnya |
+| `headerName` | `'X-CSRF-Token'` | Header untuk menyalinnya |
 | `skipMethods` | `[]` | Pasangan `service.method` yang dikecualikan oleh server |
 
-Daftarkan middleware ini bersama `createAuthMiddleware` saat menggunakan
+Daftarkan ini bersama `createAuthMiddleware` saat menggunakan
 transport token cookie; mode bearer tidak memerlukannya.
 
 ## Middleware kustom {#custom-middleware}
 
 Fungsi `(ctx, next)` apa pun dapat digunakan. Baca/tulis `ctx.request.headers`
-sebelum `next()`; periksa `ctx.response` / `ctx.error` setelahnya.
+sebelum `next()`; periksa `ctx.response` / `ctx.error` sesudahnya.
 
 ```typescript
 import type { MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -449,7 +457,7 @@ client.use(tenantMiddleware, { name: 'tenant', priority: 50 });
 
 ### Pola yang berguna {#useful-patterns}
 
-**Lewati transport saat terjadi cache hit** (setel `skipRemaining` dan
+**Lewati transport saat cache hit** (setel `skipRemaining` dan
 isi `ctx.response`):
 
 ```typescript
@@ -488,7 +496,7 @@ client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.
 ```
 
 **Batasi ke layanan/metode tertentu** melalui konfigurasi (`methods` mencocokkan
-nama metode tunggal `ctx.method`, bukan `service.method`):
+nama metode murni `ctx.method`, bukan `service.method`):
 
 ```typescript
 client.use(myMiddleware, {
@@ -499,37 +507,37 @@ client.use(myMiddleware, {
 
 ## Aturan pengurutan {#ordering-rules}
 
-Di dalam satu tahap, nilai `priority` yang lebih rendah berjalan lebih dulu (bawaan `100`).
-Middleware dengan cakupan layanan dan metode digabungkan dengan middleware global
-dan seluruh himpunan tersebut diurutkan ulang berdasarkan prioritas. Urutan yang umum
-digunakan:
+Di dalam suatu tahap, nilai `priority` yang lebih rendah dijalankan terlebih dahulu (default `100`).
+Middleware dengan cakupan layanan dan metode digabungkan dengan middleware
+global, lalu seluruh set diurutkan ulang berdasarkan prioritas. Urutan yang
+umum digunakan:
 
 | Tahap | Prioritas | Middleware | Alasan |
-| ----- | -------- | ---------- | --- |
-| pre-request | 10 | Auth | Menyisipkan token sebelum transport |
-| pre-request | 20 | CSRF | Menyisipkan header CSRF (mode cookie) |
-| pre-request | 30 | Timing (start) | Membungkus awal pemanggilan |
-| pre-request | 50 | Tenant / context | Atribut permintaan lainnya |
+| ----- | --------- | ---------- | ------ |
+| pre-request | 10 | Auth | Melampirkan token sebelum transport |
+| pre-request | 20 | CSRF | Melampirkan header CSRF (mode cookie) |
+| pre-request | 30 | Timing (mulai) | Mengukur batas pemanggilan |
+| pre-request | 50 | Tenant / konteks | Atribut permintaan lainnya |
 | post-response | 30 | Logging | Log akhir |
-| post-response | 50 | Timing (record) | Mencatat latensi |
-| error | 10 | Penangan error autentikasi | Refresh + coba ulang pada 401 |
+| post-response | 50 | Timing (catat) | Mencatat latensi |
+| error | 10 | Penangan error auth | Refresh + coba lagi pada 401 |
 | error | 100 | Transformasi error | Menormalisasi error yang dilempar |
-| error | 200 | Sentry | Melaporkan, lalu melempar ulang |
+| error | 200 | Sentry | Laporkan, lalu lempar ulang |
 
 ## Bukan middleware {#not-middleware}
 
 Beberapa kapabilitas yang *terlihat* seperti middleware dikonfigurasi
-di bagian lain dalam paket ini — jangan mencari factory middleware
-untuk kapabilitas tersebut.
+di tempat lain dalam paket ini — jangan mencari factory middleware
+untuk fitur-fitur tersebut.
 
 ### Retry — opsi `HttpClient` {#retry--an-httpclient-option}
 
-Percobaan ulang permintaan (request retry) **bukanlah** middleware. Ini adalah opsi
-bawaan `HttpClient`: atur `retry: true` dan `maxRetries`, lalu tandai setiap
-pemanggilan yang dapat dicoba ulang dengan `{ idempotent: true }` (`HttpClient` tidak pernah mencoba ulang
-pemanggilan non-idempoten secara otomatis). Backoff bersifat eksponensial
-(`2^n × 1000ms`), menghormati header HTTP `429` / `503` `Retry-After` (`retryAfterMs`),
-dan hanya berlaku untuk **transpor HTTP saja**.
+Retry permintaan **bukan** middleware. Ini adalah opsi bawaan
+`HttpClient`: atur `retry: true` dan `maxRetries`, lalu tandai setiap
+pemanggilan yang dapat di-retry dengan `{ idempotent: true }` (`HttpClient` tidak pernah
+melakukan retry otomatis pada pemanggilan non-idempoten). Backoff bersifat eksponensial
+(`2^n × 1000ms`), mematuhi HTTP `429` / `503` `Retry-After` (`retryAfterMs`),
+dan berlaku **hanya untuk transport HTTP**.
 
 ```typescript
 const client = new HttpClient({
@@ -546,41 +554,41 @@ Lihat [Klien browser](./browser.md) untuk opsi klien selengkapnya.
 
 ### Circuit-breaking & caching — antarmuka HTTP fluent {#circuit-breaking--caching--the-fluent-http-interface}
 
-Circuit-breaking dan caching respons berada di **antarmuka
-HTTP fluent tingkat lanjut** (`HttpRemotePeer` / `FluentInterface`,
-permukaan yang sama dengan `@omnitron-dev/netron-http-core`), bukan di dalam
+Circuit-breaking dan caching respons berada di **antarmuka HTTP fluent
+tingkat lanjut** (`HttpRemotePeer` / `FluentInterface`,
+permukaan yang sama dengan `@omnitron-dev/netron-http-core`), bukan di
 pipeline middleware:
 
 - **Caching** — `HttpCacheManager`, `CacheOptions` (serta
-  builder fluent per pemanggilan `.cache({ ... })`).
+  fluent builder per-pemanggilan `.cache({ ... })`).
 - **Circuit breaking** — `CircuitBreakerOptions`.
-- **Fluent retry** — `RetryOptions` dengan field `attempts`
-  (misalnya `.retry({ attempts: 3 })`). Perhatikan bahwa field `attempts` ini adalah
-  opsi retry *fluent* — tidak terkait dengan
+- **Retry fluent** — `RetryOptions` dengan field `attempts`
+  (misalnya `.retry({ attempts: 3 })`). Perhatikan bahwa field `attempts` ini
+  adalah opsi retry *fluent* — tidak terkait dengan
   opsi `retry`/`maxRetries` pada `HttpClient` di atas, dan tidak ada
   middleware retry.
 
-Semuanya diekspor dari root paket untuk penggunaan tingkat lanjut
+Semua ini diekspor dari root paket untuk penggunaan tingkat lanjut
 (`HttpCacheManager`, `RetryManager`, `FluentInterface`,
-`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Kapabilitas ini
+`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Semuanya
 didokumentasikan bersama antarmuka fluent, bukan di sini.
 
 ## Praktik terbaik {#best-practices}
 
-- **Selalu gunakan `await next()`.** Pola fire-and-forget merusak urutan eksekusi dan
+- **Selalu gunakan `await next()`.** Fire-and-forget merusak urutan eksekusi dan
   menghilangkan respons/error.
 - **Inisialisasi `ctx.request.headers` sebelum menulis.** Keduanya bisa bernilai
   `undefined` (`ctx.request ??= {}; ctx.request.headers ??= {}`).
 - **Lempar ulang error di middleware error** kecuali Anda benar-benar memulihkannya —
   menelan error akan menyembunyikan kegagalan.
 - **Beri nama middleware Anda.** `config.name` muncul di
-  metrik per middleware milik pipeline (`getMetrics()`).
-- **Jangan mencatat payload di lingkungan produksi.** Biarkan `logRequestPayload`
-  nonaktif, atau gunakan `skipServices` / `skipMethods` untuk pemanggilan sensitif.
+  metrik per-middleware milik pipeline (`getMetrics()`).
+- **Jangan mencatat payload di produksi.** Pastikan `logRequestPayload` tetap
+  nonaktif, atau gunakan `skipServices` / `skipMethods` untuk pemanggilan yang sensitif.
 
 ## Lihat juga {#see-also}
 
 - [Klien browser](./browser.md) — opsi `HttpClient` termasuk `retry` / `maxRetries`
-- [Autentikasi](./auth.md) — `AuthenticationClient`, transpor token, mode cookie
-- [Penanganan error](./errors.md) — jenis dan kode error
-- [Transpor](./transports.md) — apa yang dibungkus oleh middleware
+- [Autentikasi](./auth.md) — `AuthenticationClient`, transport token, mode cookie
+- [Penanganan error](./errors.md) — tipe dan kode error
+- [Transport](./transports.md) — apa yang dibungkus oleh middleware

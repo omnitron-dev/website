@@ -5,7 +5,7 @@ title: "Przestrzeń robocza SSH"
 description: "Wiele kart SSH przez Xec, z przypiętymi kluczami hostów, autoryzacją na żywo oraz ograniczonymi sesjami współdzielonymi z CLI."
 locale: "pl"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "4391ff912bf6ab06"
+canonicalSha256: "b8b51bb734dc0e6f"
 ---
 
 # Przestrzeń robocza SSH {#ssh-workspace}
@@ -16,7 +16,7 @@ Usługa działa na węźle master z uwierzytelnianiem i audytem opartym na Postg
 
 ## Granica integracji {#integration-boundary}
 
-Opublikowane CLI Omnitron używa `SSHClient` z Xec z pakietu `@xec-sh/ssh`. [Omnitron 0.4.42](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/package.json) deklaruje `^0.13.10` zarówno dla pakietu SSH, jak i podstawowego pakietu Xec. Dokument poświęcony [liście kontrolnej wydania](./release-readiness.md) wyjaśnia, jak zakwalifikować aktualizację środowiska uruchomieniowego przed jego aktywacją na kontrolerze.
+Opublikowane CLI Omnitron używa `SSHClient` z Xec z pakietu `@xec-sh/ssh`. [Omnitron 0.4.43](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/package.json) deklaruje `^0.13.10` zarówno dla pakietu SSH, jak i podstawowego pakietu Xec. Dokument poświęcony [liście kontrolnej wydania](./release-readiness.md) wyjaśnia, jak zakwalifikować aktualizację środowiska uruchomieniowego przed jego aktywacją na kontrolerze.
 
 Sterownik terminala korzysta z API sondowania klucza hosta, `connect` oraz `requestShell` współdzielonego klienta. Jego referencja połączenia udostępnia zdarzenia cyklu życia; surowa obsługa transportu pozostaje prywatna. Kontrakty kanału SSH i SFTP należą do `@xec-sh/ssh`. Omnitron zarządza autoryzacją sesji, wyborem celu, rozmiarem PTY, sekwencjonowaniem danych wejściowych oraz retencją danych wyjściowych. Nie dodaje drugiego klienta protokołu ani nie duplikuje uwierzytelniania i cyklu życia żądań z Xec.
 

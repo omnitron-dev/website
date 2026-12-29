@@ -1,20 +1,20 @@
 ---
 id: "id/titan/modules/health"
 slug: "/id/docs/titan/modules/health"
-title: "Modul titan-health"
-description: "Ekspos liveness dan readiness serta interpretasikan hasil dari indikator kesehatan yang dikonfigurasi."
+title: "Kesehatan titan-health"
+description: "Ekspos status liveness dan readiness serta interpretasikan hasil indikator kesehatan yang dikonfigurasi."
 locale: "id"
 canonicalId: "titan/modules/health"
-canonicalSha256: "631fb696437d0195"
+canonicalSha256: "00c5279f94cc72a3"
 ---
 
 # titan-health {#titan-health}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-health</span>
 
-Sistem pemeriksaan kesehatan terpusat dengan indikator bawaan (memori,
-event loop, disk, basis data, Redis), probe bergaya Kubernetes (live,
-ready, full), caching TTL, eksekusi yang dilindungi timeout, dan endpoint
+Sistem pemeriksaan kesehatan (*health-check*) terpusat dengan indikator bawaan
+(memori, event loop, disk, basis data, Redis), probe bergaya Kubernetes (live,
+ready, full), caching TTL, eksekusi dengan penjagaan timeout, serta endpoint
 RPC Netron untuk inspeksi jarak jauh.
 
 ```bash
@@ -23,15 +23,15 @@ pnpm add @omnitron-dev/titan-health
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- **Probe liveness / readiness Kubernetes.** Bedakan antara "proses
-  masih hidup", "siap menerima lalu lintas", dan "setiap dependensi
-  aktif".
-- **Dasbor operator.** Satu endpoint mengembalikan status per indikator
-  yang dapat dirender oleh konsol web / CLI.
-- **Keputusan readiness.** Lakukan polling `isReady()` atau `check()` dan biarkan host atau
-  orkestrator Anda bertindak berdasarkan hasilnya. Tidak ada event `health:changed`.
+- **Probe liveness / readiness Kubernetes.** Membedakan antara "proses masih
+  hidup", "siap menerima lalu lintas", dan "semua dependensi aktif".
+- **Dasbor operator.** Satu endpoint mengembalikan status per indikator yang
+  dapat ditampilkan oleh konsol web / CLI.
+- **Keputusan readiness.** Lakukan polling pada `isReady()` atau `check()` dan
+  biarkan host atau orkestrator Anda bertindak berdasarkan hasilnya. Tidak ada
+  event `health:changed`.
 
-## Mulai cepat {#quickstart}
+## Panduan Cepat {#quickstart}
 
 ```typescript
 import { TitanHealthModule } from '@omnitron-dev/titan-health';
@@ -60,8 +60,9 @@ class AppModule {}
 ```
 
 Konfigurasi asinkron melalui `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })`
-(perhatikan bahwa `enableRpcService` dievaluasi saat registrasi modul sebelum `useFactory`
-dijalankan; `HealthModule` juga diekspor sebagai alias untuk `TitanHealthModule`).
+(perhatikan bahwa `enableRpcService` dievaluasi saat registrasi modul sebelum
+`useFactory` dijalankan; `HealthModule` juga diekspor sebagai alias untuk
+`TitanHealthModule`).
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
@@ -78,7 +79,7 @@ dijalankan; `HealthModule` juga diekspor sebagai alias untuk `TitanHealthModule`
 | `enableCaching`              | `boolean`                                                                             | `false`       |
 | `cacheTtl`                   | `number` (ms)                                                                         | `1_000`       |
 | `enableRpcService`           | `boolean` — ekspos RPC Netron                                                         | `true`        |
-| `detailRpcRoles` | Peran tidak kosong untuk panggilan Netron terperinci, dideklarasikan saat registrasi modul | tidak diatur |
+| `detailRpcRoles` | Role tidak kosong untuk pemanggilan Netron terperinci, dideklarasikan saat registrasi modul | tidak diatur |
 | `version`                    | `string`                                                                              | —             |
 | `isGlobal`                   | `boolean`                                                                             | `false`       |
 | `indicators`                 | `Array<new (...args) => IHealthIndicator>` — kelas indikator kustom                   | —             |
@@ -106,15 +107,15 @@ class AdminService {
 
 ### Kesehatan agregat {#aggregate-health}
 
-| Metode                          | Nilai Kembali                                    | Kasus Penggunaan                        |
-| ------------------------------- | ------------------------------------------------ | --------------------------------------- |
-| `check()`                       | `Promise<HealthCheckResult>` (laporan lengkap)   | JSON lengkap `/healthz`                 |
-| `isHealthy()`                   | `Promise<boolean>`                               | Pemeriksaan umum                        |
-| `isAlive()`                     | `Promise<boolean>`                               | Probe **liveness** Kubernetes           |
-| `isReady()`                     | `Promise<boolean>`                               | Probe **readiness** Kubernetes          |
-| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Inspeksi per indikator                  |
-| `getUptime()`                   | `number` (ms)                                    | Metrik operasional                      |
-| `invalidateCache()`             | `void`                                           | Paksa pemeriksaan ulang (lewati cache TTL) |
+| Metode                          | Mengembalikan                                    | Kasus penggunaan                              |
+| ------------------------------- | ------------------------------------------------ | --------------------------------------------- |
+| `check()`                       | `Promise<HealthCheckResult>` (laporan lengkap)   | JSON lengkap `/healthz`                       |
+| `isHealthy()`                   | `Promise<boolean>`                               | Pemeriksaan umum                              |
+| `isAlive()`                     | `Promise<boolean>`                               | Probe **liveness** Kubernetes                 |
+| `isReady()`                     | `Promise<boolean>`                               | Probe **readiness** Kubernetes                |
+| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | Inspeksi per indikator                        |
+| `getUptime()`                   | `number` (ms)                                    | Metrik operasional                            |
+| `invalidateCache()`             | `void`                                           | Paksa pemeriksaan ulang (lewati cache TTL)    |
 
 ### Registri indikator {#indicator-registry}
 
@@ -123,25 +124,38 @@ class AdminService {
 | `registerIndicator(indicator)`        | Tambahkan indikator saat runtime                 |
 | `unregisterIndicator(name)`           | Hapus                                            |
 | `getIndicators()`                     | Semua nama yang terdaftar                        |
-| `getIndicator(name)`                  | Pencarian berdasarkan nama                       |
-| `hasIndicator(name)`                  | Pemeriksaan keberadaan                           |
+| `getIndicator(name)`                  | Cari berdasarkan nama                            |
+| `hasIndicator(name)`                  | Cek keberadaan                                   |
 | `getIndicatorCount()`                 | Jumlah                                           |
 | `clearIndicators()`                   | Hapus semua                                      |
 
 ## Indikator bawaan {#built-in-indicators}
 
-| Kelas                          | Yang Diperiksa                                                  |
+| Kelas                          | Yang diperiksa                                                  |
 | ------------------------------ | --------------------------------------------------------------- |
-| `MemoryHealthIndicator`        | Penggunaan heap vs `heapDegradedThreshold` / `heapUnhealthyThreshold` |
+| `MemoryHealthIndicator`        | Penggunaan heap terhadap `heapDegradedThreshold` / `heapUnhealthyThreshold` |
 | `EventLoopHealthIndicator`     | Lag event loop (ms)                                             |
 | `DiskHealthIndicator`          | Ruang disk kosong                                               |
-| `DatabaseHealthIndicator`      | Konektivitas basis data melalui bentuk `execute`/`raw`/`query`  |
-| `RedisHealthIndicator`         | Konektivitas Redis melalui `.ping()`                            |
-| `CompositeHealthIndicator`     | Gabungkan beberapa indikator dengan aturan status terburuk menang |
+| `DatabaseHealthIndicator`      | Konektivitas basis data melalui `execute`/`raw`/`query`; `check(signal?)` mematuhi timeout indikator dan pembatalan `HealthService`, mengisolasi probe aktif yang terbengkalai per klien |
+| `RedisHealthIndicator`         | Konektivitas Redis melalui `.ping()` (dan opsional `INFO memory`); `check(signal?)` mematuhi timeout indikator dan pembatalan `HealthService`, melacak `PING` dan `INFO` secara terpisah |
+| `CompositeHealthIndicator`     | Menggabungkan beberapa indikator dengan aturan status terburuk yang menang |
+
+Ketika probe driver basis data atau Redis mengalami timeout atau dibatalkan saat
+promise driver yang mendasarinya belum selesai (*settled*),
+`DatabaseHealthIndicator` dan `RedisHealthIndicator` mengisolasi panggilan yang
+terbengkalai tersebut per instance klien: pemeriksaan berikutnya pada indikator
+dan klien tersebut langsung gagal (*fail fast*) dengan `status: 'unhealthy'`
+(`'A previous health check is still pending'`) alih-alih menumpuk kueri
+duplikat. Beralih ke klien pengganti akan segera memulihkan status, dan
+`RedisHealthIndicator` melacak `INFO memory` secara terpisah dari `PING`
+sehingga `INFO` yang macet tidak pernah menghalangi ping liveness. Driver yang
+macet secara permanen tetap memerlukan timeout di tingkat driver atau
+penggantian klien.
 
 ## Indikator kustom {#custom-indicators}
 
-Untuk pemeriksaan dengan dependensi, buat indikator dan daftarkan instansnya:
+Untuk pemeriksaan dengan dependensi, buat instance indikator dan daftarkan
+instance tersebut:
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -165,10 +179,11 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` dan `forFeature([...])` memanggil konstruktor indikator
-tanpa argumen; keduanya tidak menyelesaikan dependensi konstruktor melalui DI. Gunakan
-opsi tersebut hanya untuk indikator tanpa argumen. Indikator yang diekspor oleh paket
-lain, seperti notifikasi, juga harus didaftarkan secara eksplisit.
+`forRoot({ indicators: [...] })` dan `forFeature([...])` memanggil konstruktor
+indikator tanpa argumen; keduanya tidak menyelesaikan dependensi konstruktor
+melalui DI. Gunakan opsi tersebut hanya untuk indikator tanpa argumen. Indikator
+yang diekspor oleh paket lain, seperti notifikasi, juga harus didaftarkan
+secara eksplisit.
 
 ## Aturan agregasi {#aggregation-rule}
 
@@ -186,10 +201,10 @@ flowchart LR
 ```
 
 - Semua `healthy` → `healthy`
-- Ada `degraded`, tidak ada `unhealthy` → `degraded`
-- Ada `unhealthy` → `unhealthy`
+- Ada yang `degraded`, tidak ada yang `unhealthy` → `degraded`
+- Ada yang `unhealthy` → `unhealthy`
 
-## Probe Kubernetes — penyambungan umum {#kubernetes-probes--typical-wiring}
+## Probe Kubernetes — konfigurasi umum {#kubernetes-probes--typical-wiring}
 
 ```yaml
 livenessProbe:
@@ -203,15 +218,15 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-Aplikasi harus menyediakan rute HTTP ini; modul tidak membuka server HTTP apa pun.
-`/healthz` → `isAlive()`; `/readyz` → `isReady()`. Laporan JSON
-terperinci biasanya disajikan di bawah `/healthz/full` atau melalui endpoint RPC
+Aplikasi harus menyediakan rute HTTP ini; modul tidak membuka server HTTP apa
+pun. `/healthz` → `isAlive()`; `/readyz` → `isReady()`. Laporan JSON
+terperinci biasanya disajikan di `/healthz/full` atau melalui endpoint RPC
 Netron.
 
 ## `HealthRpcService` {#healthrpcservice}
 
-Saat `enableRpcService: true` (default), layanan Netron didaftarkan
-secara otomatis:
+Ketika `enableRpcService: true` (default), layanan Netron didaftarkan secara
+otomatis:
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -221,13 +236,31 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-Berikan `detailRpcRoles: ['viewer', 'operator', 'admin']` ke `forRoot` atau kembalikan dari factory `forRootAsync` untuk melindungi `check`, `checkIndicator`, `listIndicators`, `uptime`, dan `isHealthy`. Dengan kebijakan ini, probe anonim `live` dan `ready` hanya berisi status dan timestamp. Setiap registrasi modul memiliki kebijakannya sendiri. Jika opsi ini dihilangkan, modul tetap mempertahankan diagnostik publik yang ada. Omnitron menetapkan peran baca control-plane secara eksplisit, termasuk identitas layanan yang terautentikasi.
+Berikan `detailRpcRoles: ['viewer', 'operator', 'admin']` ke `forRoot` atau
+kembalikan dari factory `forRootAsync` untuk melindungi `check`,
+`checkIndicator`, `listIndicators`, `uptime`, dan `isHealthy`. Dengan kebijakan
+ini, probe anonim `live` dan `ready` hanya berisi status dan timestamp. Setiap
+registrasi modul memiliki kebijakannya sendiri. Jika opsi ini diabaikan, modul
+mempertahankan diagnostik publik yang ada. Omnitron menetapkan role baca
+control-plane secara eksplisit, termasuk identitas layanan yang terautentikasi.
 
 ## Caching TTL {#ttl-caching}
 
-Atur `enableCaching: true` + `cacheTtl: 1000` untuk menggunakan kembali hasil yang telah selesai selama satu
-detik. Panggilan bersamaan sebelum hasil pertama selesai akan masing-masing menjalankan pemeriksaan; tidak
-ada penggabungan single-flight. `invalidateCache()` menghapus hasil yang telah selesai.
+Atur `enableCaching: true` dengan `cacheTtl > 0` (misalnya `1000` ms) untuk
+menggunakan kembali laporan yang telah selesai selama masa TTL tersebut
+**dan** menggabungkan (*coalesce*) pembacaan bersamaan yang sedang berjalan
+dalam generasi cache yang aktif:
+
+- Pemanggilan `check()` secara bersamaan berbagi satu laporan kesehatan yang
+  tertunda alih-alih memicu eksekusi indikator duplikat.
+- `checkOne(name)` berbagi pemeriksaan indikator yang sedang berjalan dengan
+  `check()` tanpa menunggu indikator lain yang tidak terkait (dan tanpa
+  mengisi cache laporan lengkap).
+- `invalidateCache()`, `registerIndicator()`, `unregisterIndicator()`, dan
+  `clearIndicators()` langsung memutus generasi cache saat ini: pemanggil yang
+  sudah menunggu tetap diselesaikan dengan promise aslinya, sementara
+  pemanggil baru memulai pemeriksaan baru yang hasilnya tidak dapat ditimpa
+  oleh balasan usang.
 
 ## Token {#tokens}
 
@@ -245,23 +278,24 @@ ada penggabungan single-flight. `invalidateCache()` menghapus hasil yang telah s
 ## Siklus hidup {#lifecycle}
 
 Modul mengelola penyiapan indikator secara langsung; `HealthService` sendiri
-tidak terikat ketat pada siklus hidup. Layanan RPC didaftarkan sebagai bagian
-dari eksposur standar Netron.
+tidak terikat secara ketat pada siklus hidup (*lifecycle*). Layanan RPC
+mendaftar sebagai bagian dari eksposur Netron standar.
 
 ## Anti-pola {#anti-patterns}
 
-- **Probe yang berat.** Indikator berjalan secara berkala (setiap beberapa detik).
-  Pastikan tetap ringan seperti ping sederhana (`SELECT 1`, `PING`, `process.memoryUsage`).
+- **Probe yang berat.** Indikator dijalankan secara berkala (setiap beberapa
+  detik). Gunakan ping ringan (`SELECT 1`, `PING`, `process.memoryUsage`).
 - **Memperlakukan setiap dependensi sebagai kritis.** Cache yang lambat tidak
-  menghalangi pembacaan. Gunakan `degraded` untuk gangguan non-fatal.
-- **Tanpa `timeout`.** Indikator yang macet memblokir seluruh probe.
+  memblokir pembacaan. Gunakan `degraded` untuk gangguan non-fatal.
+- **Tanpa `timeout`.** Indikator yang macet akan memblokir seluruh probe.
   Konfigurasikan `timeout` ≤ periode probe.
-- **Menggabungkan liveness dan readiness.** Boot yang lambat → liveness gagal
-  → pod dimulai ulang sebelum pemanasan selesai. Selalu pisahkan keduanya.
+- **Menyatukan liveness dan readiness.** Booting yang lambat → liveness gagal
+  → pod dimulai ulang sebelum proses pemanasan selesai. Selalu pisahkan
+  keduanya.
 
 ## Lihat juga {#see-also}
 
 - [Aplikasi / Kesehatan](../application/health.md) — panduan konseptual
 - [`titan-database`](./database.mdx) — menyediakan `DatabaseHealthIndicator`
-- [`titan-redis`](./redis.mdx) — `RedisHealthIndicator` miliknya
-  digantikan oleh versi modul ini ketika keduanya dimuat
+- [`titan-redis`](./redis.mdx) — `RedisHealthIndicator` miliknya digantikan oleh
+  versi modul ini ketika keduanya dimuat

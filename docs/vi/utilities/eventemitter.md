@@ -2,11 +2,11 @@
 sidebar_position: 4
 id: "vi/utilities/eventemitter"
 slug: "/vi/docs/utilities/eventemitter"
-title: "Bộ phát sự kiện (eventemitter)"
-description: "Bộ phát sự kiện bất đồng bộ với các mẫu thực thi song song, tuần tự và gộp chuỗi (parallel/serial/reduce)."
+title: "Bộ phát sự kiện"
+description: "Bộ phát sự kiện bất đồng bộ hỗ trợ các mẫu phát song song, tuần tự và tích lũy (reduce)."
 locale: "vi"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fd6ee606235d437f"
+canonicalSha256: "fffd34ced15dffa7"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,18 +15,27 @@ canonicalSha256: "fd6ee606235d437f"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Một bộ phát sự kiện ưu tiên bất đồng bộ (tự triển khai tùy chỉnh — không phụ thuộc vào `eventemitter3`), hoạt động trên Node, Bun và trình duyệt. Thư viện bổ sung các mẫu phát sự kiện song song/tuần tự/reduce trên nền bộ phát đồng bộ tiêu chuẩn, cùng với lớp con `EnhancedEventEmitter` hỗ trợ ký tự đại diện (wildcard), lịch sử, chỉ số đo lường và lập lịch.
+Đây là một bộ phát sự kiện ưu tiên bất đồng bộ (triển khai tùy chỉnh — không
+phụ thuộc vào `eventemitter3`) hoạt động trên Node, Bun và trình duyệt. Gói này
+bổ sung các mẫu phát sự kiện song song/tuần tự/tích lũy (parallel/serial/reduce)
+trên nền một bộ phát đồng bộ tiêu chuẩn, cùng lớp con `EnhancedEventEmitter` hỗ
+trợ ký tự đại diện (wildcard), lịch sử, chỉ số đo lường và lập lịch.
 
-Đã được xác minh dựa trên `packages/eventemitter/src/`.
+Đã được kiểm chứng dựa trên `packages/eventemitter/src/`.
 
-## Tại sao không dùng bộ phát đồng bộ thuần túy? {#why-not-just-a-plain-sync-emitter}
+## Tại sao không dùng một bộ phát đồng bộ thông thường? {#why-not-just-a-plain-sync-emitter}
 
-`EventEmitter` tích hợp sẵn của Node gọi các handler **một cách đồng bộ** theo thứ tự đăng ký. Cách hoạt động này không phù hợp cho hai trường hợp phổ biến:
+`EventEmitter` tích hợp sẵn của Node gọi các handler **một cách đồng bộ** theo
+thứ tự đăng ký. Điều này không phù hợp cho hai trường hợp phổ biến sau:
 
-1. **Các handler bất đồng bộ cần chạy song song** — phương thức emit đồng bộ không chờ; các Promise bị bỏ qua khi đi qua `.emit()`.
-2. **Các handler bất đồng bộ tạo ra một kết quả dẫn xuất** — không có cơ chế tích hợp sẵn để gộp (reduce).
+1. **Các handler bất đồng bộ cần chạy song song** — lệnh phát đồng bộ không
+   `await`; các promise bị trôi qua `.emit()`.
+2. **Các handler bất đồng bộ tạo ra một kết quả dẫn xuất** — không có cơ chế
+   tích hợp sẵn để thực hiện reduce.
 
-Gói thư viện này giải quyết cả hai vấn đề đó. Bề mặt API chuẩn `on` / `once` / `emit` / `off` vẫn được giữ nguyên; các phương thức bất đồng bộ `emit*` được bổ sung thêm.
+Gói này giải quyết cả hai vấn đề. Giao diện `on` / `once` / `emit` / `off` tiêu
+chuẩn vẫn được giữ nguyên; các phương thức bất đồng bộ `emit*` được bổ sung
+thêm.
 
 ## Bắt đầu nhanh {#quick-start}
 
@@ -42,17 +51,20 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> Lớp cơ sở `EventEmitter` **không** sử dụng kiểu generic theo bảng ánh xạ sự kiện và dùng kiểu dữ liệu lỏng lẻo `(event, ...args)`. Để có sự kiện được định kiểu an toàn theo bảng ánh xạ (`emitTyped`), ký tự đại diện, lịch sử và chỉ số đo lường, hãy sử dụng `EnhancedEventEmitter<TEventMap>` (bên dưới).
+> `EventEmitter` cơ sở **không** sử dụng generic theo một event map và dùng
+> kiểu lỏng `(event, ...args)`. Để có các sự kiện được ánh xạ an toàn kiểu
+> (`emitTyped`), ký tự đại diện, lịch sử và chỉ số đo lường, hãy sử dụng
+> `EnhancedEventEmitter<TEventMap>` (bên dưới).
 
 ## Bốn mẫu phát sự kiện {#four-emission-patterns}
 
 | Phương thức | Hành vi | Trường hợp sử dụng |
-| ------ | --------- | -------- |
-| `emit(event, ...args)` | Đồng bộ, trả về `boolean` | Gửi và bỏ qua (fire-and-forget), các handler đồng bộ |
-| `emitParallel(event, ...args)` | Chờ tất cả các handler chạy đồng thời; trả về một mảng kết quả | Các tác vụ phụ độc lập (email + log + phân tích) |
-| `emitSerial(event, ...args)` | Chờ từng handler một theo thứ tự đăng ký; trả về một mảng kết quả | Các pipeline nhạy cảm với thứ tự thực thi |
-| `emitReduce(event, ...args)` | Xâu chuỗi các handler; mỗi handler nhận giá trị trả về của handler trước đó | Xây dựng dần kết quả thông qua chuỗi middleware |
-| `emitReduceRight(event, ...args)` | Tương tự `emitReduce` nhưng theo thứ tự đảo ngược | Các pipeline kết hợp từ phải sang trái |
+| ----------- | ------- | ------------------ |
+| `emit(event, ...args)` | Đồng bộ, trả về `boolean` | Fire-and-forget, các handler đồng bộ |
+| `emitParallel(event, ...args)` | Chờ tất cả handler hoàn thành đồng thời; resolve thành mảng kết quả | Các tác vụ phụ độc lập (email + log + analytics) |
+| `emitSerial(event, ...args)` | Chờ từng handler một theo thứ tự đăng ký; resolve thành mảng kết quả | Các pipeline nhạy cảm về thứ tự |
+| `emitReduce(event, ...args)` | Nối chuỗi các handler; mỗi handler nhận giá trị trả về của handler trước đó | Xây dựng dần kết quả qua middleware |
+| `emitReduceRight(event, ...args)` | Tương tự `emitReduce` nhưng theo thứ tự ngược lại | Các pipeline kết hợp phải |
 
 ### `emitParallel` {#emitparallel}
 
@@ -89,7 +101,9 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-Giá trị khởi tạo (seed) là (các) đối số bạn truyền vào sau tên sự kiện; mỗi handler nhận **giá trị trả về** của handler trước đó làm đối số của mình. Hoạt động theo phong cách middleware.
+Giá trị khởi tạo (seed) là (các) đối số bạn truyền sau tên sự kiện; mỗi handler
+nhận **giá trị trả về** của handler trước đó làm đối số của mình, theo phong
+cách middleware.
 
 ## Kiểm soát đồng thời {#concurrency-control}
 
@@ -105,7 +119,8 @@ for (const img of images) {
 }
 ```
 
-Hữu ích để tránh tình trạng quá tải đồng loạt các handler cùng truy cập vào tài nguyên có giới hạn (kết nối cơ sở dữ liệu, API bên thứ ba, tác vụ tiêu tốn CPU).
+Hữu ích để tránh tình trạng quá tải đồng loạt ở các handler truy cập tài nguyên
+giới hạn (kết nối cơ sở dữ liệu, API bên thứ ba, tác vụ nặng về CPU).
 
 ## Quản lý đăng ký lắng nghe {#subscription-management}
 
@@ -118,9 +133,10 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` trả về một hàm `() => void` — gọn gàng hơn `.off()` khi dọn dẹp trong `useEffect` của React.
+`subscribe()` trả về một hàm `() => void` — gọn gàng hơn `.off()` khi dọn dẹp
+trong `useEffect` của React.
 
-## Đăng ký bằng ký tự đại diện {#wildcard-subscriptions}
+## Đăng ký với ký tự đại diện {#wildcard-subscriptions}
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -141,13 +157,33 @@ await bus.emitEnhanced('user.deleted', user);    // matches
 await bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter<TEventMap>` (một lớp con của `EventEmitter`) bổ sung khả năng xử lý ký tự đại diện + không gian tên, bảng ánh xạ định kiểu (`onTyped`, `emitTyped`), các handler nâng cao (`onEnhanced`, `subscribeEnhanced`), gửi sự kiện có xác nhận (`emitAcknowledged`), gom nhóm theo lô (`subscribeBatch`), bộ chặn (`addInterceptor`), `throttle`/`debounce`, `dispose()`, cùng với lịch sử, chỉ số đo lường và lập lịch. Hàm khởi tạo của nó nhận `{ wildcard?, delimiter?, concurrency? }` — ký tự đại diện được bật theo mặc định trừ khi đặt `wildcard: false`. Sử dụng `**` để khớp xuyên qua nhiều cấp dấu phân cách.
+`EnhancedEventEmitter<TEventMap>` (một lớp con của `EventEmitter`) bổ sung khả
+năng xử lý ký tự đại diện + không gian tên (namespace), bản đồ sự kiện có kiểu
+(`onTyped`, `emitTyped`), các handler nâng cao (`onEnhanced`,
+`subscribeEnhanced`), truyền phát có xác nhận (`emitAcknowledged`, chấp nhận
+`DeliverySubscriptions` tĩnh hoặc hàm cung cấp lười `() => DeliverySubscriptions`
+được đánh giá một lần sau khi các interceptor `before` hoàn tất, và gắn kết giao
+thức truyền phát của nó với lớp sở hữu thông qua
+`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), gom lô
+(`subscribeBatch`), interceptor (`addInterceptor`), `throttle`/`debounce`,
+`dispose()`, cùng với lịch sử, chỉ số đo lường và lập lịch. Constructor của nó
+nhận `{ wildcard?, delimiter?, concurrency? }` — ký tự đại diện được bật mặc
+định trừ khi đặt `wildcard: false`. Dùng `**` để khớp xuyên qua nhiều cấp dấu
+phân cách.
 
-> **Quan trọng:** Khi gọi `.emit(event, ...args)` thông thường trên `EnhancedEventEmitter`, phương thức này chỉ kiểm tra throttle/debounce và ủy quyền trực tiếp cho `super.emit()` — nó **không bao giờ** điều phối đến các listener dùng ký tự đại diện, không đính kèm `metadata`, và không ghi nhận lịch sử/chỉ số đo lường. Hãy sử dụng `emitEnhanced()`, `emitTyped()`, hoặc `emitAcknowledged()` cho các tính năng đó. Cũng cần lưu ý rằng `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` nhận chữ ký đối số khác với phương thức cơ sở `EventEmitter.emitReduce(event, ...args)`.
+> **Quan trọng:** Việc gọi `.emit(event, ...args)` thông thường trên
+> `EnhancedEventEmitter` chỉ kiểm tra throttle/debounce và ủy quyền trực tiếp
+> cho `super.emit()` — nó **không bao giờ** điều phối các listener dùng ký tự
+> đại diện, đính kèm `metadata`, hay ghi lại lịch sử/chỉ số đo lường. Hãy sử
+> dụng `emitEnhanced()`, `emitTyped()`, hoặc `emitAcknowledged()` cho các tính
+> năng đó. Ngoài ra, lưu ý rằng
+> `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` nhận
+> chữ ký đối số khác với `EventEmitter.emitReduce(event, ...args)` của lớp cơ sở.
 
 ## Lịch sử {#history}
 
-Lịch sử được tích hợp sẵn trong `EnhancedEventEmitter` — chỉ cần bật lên, sau đó truy vấn hoặc phát lại:
+Lịch sử được tích hợp sẵn trong `EnhancedEventEmitter` — hãy bật lên, sau đó
+truy vấn hoặc phát lại:
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -162,11 +198,14 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Mặc định được lưu trữ bởi `MemoryEventStorage` (một bộ đệm giới hạn dung lượng); bạn có thể truyền vào một `storage` tùy chỉnh triển khai giao diện `EventStorage`. Các lớp `EventHistory` / `MemoryEventStorage` cũng được export nếu bạn muốn tự kết nối thủ công.
+Mặc định được lưu trữ bởi `MemoryEventStorage` (một bộ đệm giới hạn kích
+thước); bạn có thể truyền vào một `storage` tùy chỉnh triển khai giao diện
+`EventStorage`. Các lớp `EventHistory` / `MemoryEventStorage` cũng được export
+nếu bạn muốn tự kết nối thủ công.
 
 ## Chỉ số đo lường {#metrics}
 
-Các chỉ số đo lường cũng được tích hợp sẵn trong `EnhancedEventEmitter`:
+Chỉ số đo lường cũng được tích hợp sẵn vào `EnhancedEventEmitter`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -187,11 +226,12 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-Bao gồm số lượt theo từng sự kiện, số lượng lỗi và độ trễ. Lớp thu thập nền tảng được export với tên `MetricsCollector`.
+Thống kê số lượng theo từng sự kiện, số lượng lỗi và độ trễ. Lớp thu thập nền
+tảng được export dưới tên `MetricsCollector`.
 
-## Phát sự kiện theo lịch {#scheduled-emissions}
+## Phát sự kiện theo lịch trình {#scheduled-emissions}
 
-Tính năng lập lịch được tích hợp sẵn trong `EnhancedEventEmitter` thông qua `schedule()`:
+Tính năng lập lịch được tích hợp vào `EnhancedEventEmitter` thông qua `schedule()`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -206,39 +246,45 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` hỗ trợ `{ delay?, at?, cron?, retry? }`. Tất cả các lượt phát sự kiện đã lên lịch chỉ tồn tại trong bộ nhớ và sẽ bị mất khi tiến trình khởi động lại (một trường tùy chọn `persistent` chỉ tồn tại trên interface TypeScript và **chưa được triển khai**). Lớp độc lập `EventScheduler` — gồm `schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — cũng được export.
+`ScheduleOptions` hỗ trợ `{ delay?, at?, cron?, retry? }`. Mọi lượt phát theo
+lịch trình chỉ tồn tại trong bộ nhớ và sẽ mất khi tiến trình khởi động lại
+(trường tùy chọn `persistent` chỉ tồn tại trên interface TypeScript và **không
+được triển khai**). Lớp độc lập `EventScheduler` — gồm
+`schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — cũng
+được export.
 
-## Nơi sử dụng trong hệ thống {#where-its-used-in-the-stack}
+## Nơi gói được sử dụng trong stack {#where-its-used-in-the-stack}
 
 | Mô-đun | Mục đích sử dụng |
-| ------ | -------- |
+| ------ | ---------------- |
 | `titan-events` | Nền tảng của `EventsService` / `EventBusService` |
 | `titan-telemetry-relay` | Bus nội bộ cho các bản ghi telemetry (lớp con của EventEmitter) |
 | Daemon Omnitron | Truyền tín hiệu giữa các hệ thống con |
 | `titan-pm` | Các sự kiện vòng đời tiến trình (`process:crash`, `pool:scaled`, …) |
-| `titan-discovery` | Các sự kiện đăng ký node |
+| `titan-discovery` | Các sự kiện sổ đăng ký node |
 
-## Khi nào dùng gói này thay vì `titan-events` {#when-to-use-this-vs-titan-events}
+## Khi nào dùng gói này so với `titan-events` {#when-to-use-this-vs-titan-events}
 
 | Nếu bạn… | Hãy dùng |
-| ------- | --- |
-| Cần một bộ phát sự kiện trong cùng tiến trình cho một lớp / mô-đun đơn lẻ | Trực tiếp gói thư viện này |
-| Cần một mô-đun tích hợp Titan với DI, kiểm tra schema, lưu trữ bền vững | [`titan-events`](../titan/modules/events.mdx) |
-| Cần các sự kiện liên tiến trình với cơ chế đảm bảo gửi ít nhất một lần | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| -------- | -------- |
+| Cần một bộ phát trong cùng tiến trình cho một lớp / mô-đun đơn lẻ | Trực tiếp gói này |
+| Cần một mô-đun tích hợp Titan có DI, xác thực schema và lưu trữ bền vững | [`titan-events`](../titan/modules/events.mdx) |
+| Cần các sự kiện liên tiến trình với đảm bảo gửi ít nhất một lần | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-Gói thư viện này là **thành phần nguyên thủy (primitive)**; `titan-events` là lớp tích hợp framework bao bọc xung quanh nó.
+Gói này là **thành phần nguyên thủy (primitive)**; `titan-events` là lớp tích
+hợp framework xoay quanh nó.
 
 ## Hiệu năng {#performance}
 
 | Thao tác | Thời gian |
-| -- | ---- |
-| Một lần `emit()` đồng bộ đơn lẻ | < 1 μs (tra cứu listener dựa trên Map) |
-| `emitParallel` với N handler bất đồng bộ | bị chi phối bởi handler chậm nhất |
-| `emitSerial` với N handler bất đồng bộ | tổng thời gian của tất cả handler + chi phí phụ trội của Promise |
-| Khớp ký tự đại diện | O(handlers) cho mỗi lần phát (duyệt tuyến tính) |
+| -------- | --------- |
+| Một lệnh `emit()` đồng bộ đơn lẻ | < 1 μs (tra cứu listener dựa trên Map) |
+| `emitParallel` với N handler bất đồng bộ | Phụ thuộc vào handler chậm nhất |
+| `emitSerial` với N handler bất đồng bộ | Tổng thời gian của tất cả handler + chi phí phụ trợ Promise |
+| Khớp ký tự đại diện | O(handlers) cho mỗi lần phát (quét tuyến tính) |
 | Đăng ký / hủy đăng ký | O(1) |
 
 ## Xem thêm {#see-also}
 
-- [titan-events](../titan/modules/events.mdx) — Mô-đun Titan được xây dựng trên nền thư viện này
-- [common](./common.md) — Tiện ích đồng hành (`pLimit` cung cấp cơ chế giới hạn đồng thời)
+- [titan-events](../titan/modules/events.mdx) — Mô-đun Titan được xây dựng trên gói này
+- [common](./common.md) — Tiện ích đồng hành (`pLimit` cung cấp bộ giới hạn đồng thời)

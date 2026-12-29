@@ -22,8 +22,8 @@ contract or diagnosing compatibility.
 | `Definition`, `Reference` | Service definitions and remote references |
 | `ServiceContract`, `ServiceMetadata`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Shared service-description types |
 | `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Packet construction, operation codes and stream kinds |
-| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError` | Error taxonomy and HTTP error response decoding shared by both ends |
-| `TitanError`, `AggregateError`, `ErrorPool` | Structured failures |
+| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs` | Error taxonomy, HTTP error response decoding and `Retry-After` delay helpers shared by both ends |
+| `TitanError`, `AggregateError`, `ErrorPool` | Structured failures (`TitanError.responseStatus` retains the raw HTTP transport status separately from mapped `httpStatus`, excluded from RPC wire envelopes) |
 | `createError`, `ensureError`, `isErrorCode` | Error construction and narrowing |
 | `isClientError`, `isServerError`, `isRetryableError`, `getErrorCategory`, `toHttpStatus` | Classification for callers and transports |
 | `getErrorName`, `getDefaultMessage` | Stable names and fallback descriptions |
@@ -65,9 +65,9 @@ must agree on any protocol extension.
 
 | Export | Responsibility |
 | --- | --- |
-| `HttpCacheManager` | Shared HTTP cache mechanics |
-| `RetryManager` | Retries and circuit-breaker behaviour |
-| `QueryBuilder` | Query configuration |
+| `HttpCacheManager` | Shared HTTP cache mechanics: generation `scope` rotated on `clear()`, `getShared()` policy-matched single-flight coalescing with a `canContinue` liveness guard, `captureEntry()`, write-order `maxEntries` + `maxSizeBytes` eviction (bypassing single oversized entries), and in-flight invalidation detachment |
+| `RetryManager` | Retries and rolling-window circuit breaker: requires `idempotent: true` for HTTP `429` as well as `408`, `5xx`, resets and timeouts (honouring `retryDelayFloorMs` up to `maxDelay` and `2_147_483_647` ms), validates timer bounds with `RangeError`, isolates observer exceptions, and fences half-open probes |
+| `QueryBuilder` | Fluent query configuration: snapshots options and clones `methodInput` for retries or `.background(interval)` refreshes, rejects `.optimistic()` + `.background()`, scopes `.dedupe(intentId)` to transport/cache-scope/service/method/intent/optimistic (never deduplicating optimistic writes by cache key alone), and applies `.invalidateOn(tags)` on success |
 | `ConfigurableProxy` | Fluent request configuration around an executor |
 | `IHttpRequestExecutor` | Adapter contract for executing a configured request |
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Request types shared by adapters |

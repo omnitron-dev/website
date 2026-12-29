@@ -156,7 +156,11 @@ await bus.emitEnhanced('order.placed', order);   // doesn't match
 `EnhancedEventEmitter<TEventMap>` (a subclass of `EventEmitter`) adds wildcard
 + namespace handling, typed maps (`onTyped`, `emitTyped`), enhanced handlers
 (`onEnhanced`, `subscribeEnhanced`), acknowledged delivery
-(`emitAcknowledged`), batching (`subscribeBatch`), interceptors
+(`emitAcknowledged`, accepting either static `DeliverySubscriptions` or a lazy
+`() => DeliverySubscriptions` supplier evaluated once after `before`
+interceptors complete, and binding its delivery protocol to the owning class via
+`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), batching
+(`subscribeBatch`), interceptors
 (`addInterceptor`), `throttle`/`debounce`, `dispose()`, plus history, metrics,
 and scheduling. Its constructor takes `{ wildcard?, delimiter?, concurrency? }`
 — wildcards are enabled unless `wildcard: false`. Use `**` to match across

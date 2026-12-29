@@ -2,29 +2,32 @@
 sidebar_position: 2
 id: "id/titan/netron/transports"
 slug: "/id/docs/titan/netron/transports"
-title: "Transpor"
-description: "HTTP, WebSocket, TCP, Unix — cara memilih dan cara mengonfigurasi."
+title: "Transport"
+description: "HTTP, WebSocket, TCP, Unix — cara memilih dan cara mengonfigurasinya."
 locale: "id"
 canonicalId: "titan/netron/transports"
-canonicalSha256: "7517a70b16ea8eb6"
+canonicalSha256: "3bfd744d8d648b5a"
 ---
 
-# Transpor {#transports}
+# Transport {#transports}
 
-Transpor adalah protokol komunikasi tingkat jaringan (*wire protocol*) yang digunakan Netron. Empat transpor sudah tersedia secara bawaan; masing-masing bersifat opsional (*opt-in*). Kelas `@Service` yang sama dapat dijangkau melalui transpor mana pun yang Anda ikat, dengan konvensi pemanggilan dan tumpukan middleware yang sama.
+Transport adalah protokol jaringan (wire protocol) yang digunakan Netron.
+Tersedia empat transport bawaan; masing-masing bersifat opsional (opt-in).
+Kelas `@Service` yang sama dapat dijangkau melalui transport mana pun yang Anda
+bind, dengan konvensi pemanggilan dan stack middleware yang sama.
 
-## Empat transpor {#the-four-transports}
+## Keempat transport {#the-four-transports}
 
-| Transpor   | Paling cocok untuk                                      | Latensi  | Throughput    | Streaming |
-| ---------- | ------------------------------------------------------- | -------- | ------------- | --------- |
-| HTTP       | Browser, integrasi REST, lingkungan reverse proxy       | Sedang   | Rendah–sedang | Tidak     |
-| WebSocket  | Langganan browser, sesi klien persisten                 | Rendah   | Tinggi        | Ya        |
-| TCP        | Layanan ke layanan di dalam klaster                     | Terendah | Tertinggi     | Ya        |
-| Unix       | Sidecar, CLI ↔ daemon, IPC lokal dengan overhead rendah | Terendah | Tertinggi     | Ya        |
+| Transport  | Paling cocok untuk                                   | Latensi       | Throughput    | Streaming |
+| ---------- | ---------------------------------------------------- | ------------- | ------------- | --------- |
+| HTTP       | Browser, integrasi REST, lingkungan reverse-proxy    | Sedang        | Rendah–sedang | Tidak     |
+| WebSocket  | Langganan browser, sesi klien persisten              | Rendah        | Tinggi        | Ya        |
+| TCP        | Layanan-ke-layanan di dalam klaster                  | Paling rendah | Paling tinggi | Ya        |
+| Unix       | Sidecar, CLI ↔ daemon, IPC lokal ber-overhead rendah | Paling rendah | Paling tinggi | Ya        |
 
-## Mengonfigurasi transpor {#configuring-transports}
+## Mengonfigurasi transport {#configuring-transports}
 
-Daftarkan transpor pada instans `Netron` aplikasi **sebelum
+Daftarkan transport pada instance `Netron` aplikasi **sebelum
 startup**. `registerTransportServer` menyimpan konfigurasi server;
 `app.start()` memulai listener yang terdaftar:
 
@@ -45,11 +48,11 @@ netron.registerTransportServer('unix',      { name: 'sock', options: { path: '/t
 await app.start();
 ```
 
-`registerTransportServer(name, { name, options })` menerima kunci transpor,
+`registerTransportServer(name, { name, options })` menerima kunci transport,
 label server, dan objek `options` (`{ host?, port?, path?, … }`).
-Hanya transpor yang Anda jalankan yang akan diikat. Layanan yang dipublikasikan
-tanpa pembatasan dapat dijangkau melalui setiap transpor yang terikat. Batasi
-permukaan jarak jauhnya (*remote surface*) pada deklarasi layanan atau anggota:
+Hanya transport yang Anda mulai yang akan di-bind. Layanan terpublikasi yang tidak dibatasi
+dapat dijangkau melalui setiap transport yang di-bind. Batasi permukaan jarak jauhnya pada
+deklarasi layanan atau anggota:
 
 ```typescript
 @Service({ name: 'orders', transports: [new HttpTransport()] })
@@ -59,73 +62,73 @@ class OrdersService {
 }
 ```
 
-Permukaan efektifnya adalah irisan dari pembatasan layanan dan anggota.
-Tidak menyertakan `transports` berarti tidak ada pembatasan; `[]` menolak semua
-transpor jarak jauh. `ws` dinormalisasi menjadi `websocket`. Transpor kustom
-menggunakan `name` dari implementasinya, bukan label listener. Deklarasi yang
-tidak valid akan gagal saat publikasi. Pembatasan tidak memulai listener ataupun
-menggantikan autentikasi dan izin.
+Permukaan efektif adalah irisan dari pembatasan layanan dan anggota.
+Menghilangkan `transports` tidak menambahkan pembatasan; `[]` menolak semua transport jarak jauh.
+`ws` dinormalisasi menjadi `websocket`. Transport kustom menggunakan `name`
+implementasinya, bukan label listener. Deklarasi yang tidak valid gagal saat publikasi.
+Pembatasan tidak memulai listener atau menggantikan autentikasi dan izin.
 
-Server menentukan transpor ingress. Header permintaan atau argumen RPC tidak
-dapat memilih identitas transpor lain. Panggilan dan batch HTTP, panggilan
-metode persisten, serta operasi properti semuanya menerapkan batas yang sama.
-Penemuan layanan (*discovery*), OpenAPI, dan antarmuka layanan bersarang yang
-dikembalikan akan menampilkan permukaan yang sesuai; memanggil nama layanan atau
-ID definisi yang diketahui tidak dapat melewatinya. Panggilan dalam proses
-(*in-process*) yang tepercaya tetap menjadi operasi lokal.
+Server menentukan transport masuk. Header permintaan atau argumen RPC
+tidak dapat memilih identitas transport lain. Pemanggilan dan batch HTTP, pemanggilan
+metode persisten, dan operasi properti semuanya menegakkan batas yang sama. Penemuan (discovery),
+OpenAPI, dan antarmuka layanan bersarang yang dikembalikan menampilkan permukaan yang sesuai;
+memanggil nama layanan atau ID definisi yang diketahui tidak memintasnya. Pemanggilan tepercaya
+di dalam proses tetap menjadi operasi lokal.
 
-Jika penemuan antarmuka ditolak oleh pembatasan transpor, klien menerima
-respons layanan tidak ditemukan (*service-not-found*) yang sama seperti untuk
-layanan yang tidak dikenal. Server mencatat peringatan berisi layanan yang
-diminta, ID peer, dan transpor ingress yang sebenarnya, sehingga operator dapat
-membedakan rute yang ditolak dari publikasi yang tidak ada tanpa mengungkapkan
-layanan privat kepada pemanggil.
+Jika penemuan antarmuka ditolak oleh pembatasan transport, klien menerima
+respons layanan tidak ditemukan yang sama seperti untuk layanan yang tidak dikenal. Server mencatat
+peringatan beserta layanan yang diminta, ID peer, dan transport masuk yang sebenarnya, sehingga
+operator dapat membedakan rute yang ditolak dari publikasi yang hilang tanpa
+mengungkap layanan privat kepada pemanggil.
 
-Definisi yang diteruskan membawa pembatasan transpor opsional. Gateway tidak
-dapat memperluasnya; definisi dari penerbit (*publisher*) versi lama tanpa kolom
-ini tetap tidak dibatasi oleh transpor. Penerusan jarak jauh juga memerlukan
-[ACL gateway](./authentication.md#forwarding-through-a-gateway) secara eksplisit.
+Definisi yang diteruskan membawa pembatasan transport opsional. Gateway tidak dapat
+memperlebarnya; definisi dari penerbit lama tanpa field ini tetap tidak
+dibatasi oleh transport. Penerusan jarak jauh juga memerlukan
+[ACL gateway](./authentication.md#forwarding-through-a-gateway) yang eksplisit.
 
-## Kapan memilih masing-masing {#when-to-choose-what}
+## Kapan memilih yang mana {#when-to-choose-what}
 
 ### HTTP {#http}
 
 Pilih HTTP ketika:
 
-- Browser memanggil layanan Anda secara langsung. (Gunakan WebSocket hanya jika
-  Anda memerlukan streaming atau sesi berumur panjang.)
-- Terdapat reverse proxy di antara klien dan server (NGINX, Cloud Load
-  Balancer, K8s Ingress). HTTP/1.1 dapat melewati komponen tersebut tanpa
-  konfigurasi khusus.
-- Anda menginginkan endpoint yang mudah di-debug dengan curl.
+- Browser memanggil layanan Anda secara langsung. (Gunakan WebSocket hanya jika Anda
+  membutuhkan streaming atau sesi berumur panjang.)
+- Reverse proxy berada di antara klien dan server (NGINX, Cloud Load
+  Balancer, K8s Ingress). HTTP/1.1 melintasi semuanya tanpa konfigurasi
+  khusus.
+- Anda menginginkan endpoint yang dapat di-debug dengan curl.
 
-Biaya: overhead framing HTTP per panggilan (~50–200 µs). Tidak signifikan untuk
-lalu lintas yang dipicu manusia; signifikan untuk jalur panas (*hot path*)
-antarlayanan.
+Biaya: overhead framing HTTP per pemanggilan (~50–200 µs). Dapat diabaikan untuk
+lalu lintas yang digerakkan manusia; signifikan untuk jalur panas layanan-ke-layanan. Pada Node.js,
+`HttpNativeServer` menulis balasan HTTP `200` `application/json` `/netron/invoke`
+berukuran kecil (`<= 4096` karakter, tanpa `content-encoding`) secara langsung ke
+`ServerResponse` dengan pengurasan backpressure alih-alih membungkusnya dalam Web
+`ReadableStream`.
 
 ### WebSocket {#websocket}
 
 Pilih WebSocket ketika:
 
-- Anda memerlukan server-push (langganan, event berumur panjang).
-- Anda memerlukan sesi persisten (pengaturan autentikasi sekali per koneksi,
-  digunakan kembali di banyak panggilan).
-- Anda menginginkan overhead per panggilan yang rendah dari browser.
+- Anda membutuhkan server-push (langganan, event berumur panjang).
+- Anda membutuhkan sesi persisten (pengaturan autentikasi sekali per koneksi,
+  digunakan kembali di banyak pemanggilan).
+- Anda menginginkan overhead per pemanggilan yang rendah dari browser.
 
-Biaya: status koneksi pada server. WebSocket bersifat stateful; batas koneksi
+Biaya: status koneksi di server. WebSocket bersifat stateful; batas koneksi
 per pod berlaku.
 
 ### TCP {#tcp}
 
 Pilih TCP ketika:
 
-- Komunikasi server ke server di dalam klaster, di balik jaringan privat.
-- Anda memerlukan latensi serendah mungkin.
-- Anda tidak memerlukan reverse proxy (TCP tidak dapat melewati sebagian besar
-  proxy yang hanya mendukung HTTP).
+- Server-ke-server di dalam klaster, di balik jaringan privat.
+- Anda membutuhkan latensi serendah mungkin.
+- Anda tidak membutuhkan reverse proxy (TCP tidak melintasi sebagian besar
+  proxy khusus HTTP).
 
-Biaya: satu koneksi TCP persisten per pasangan peer. Panggilan RPC
-dimultiplekskan pada koneksi tersebut; pool koneksi tambahan tidak diperlukan.
+Biaya: satu koneksi TCP persisten per pasangan peer. Pemanggilan RPC di-multiplex pada
+koneksi tersebut; pool koneksi tambahan tidak diperlukan.
 
 ### Soket Unix {#unix-sockets}
 
@@ -134,28 +137,28 @@ Pilih Unix ketika:
 - Dua proses pada host yang sama perlu berkomunikasi (pola sidecar,
   CLI ↔ daemon).
 - Anda menginginkan kontrol akses tingkat OS melalui izin sistem berkas.
-- Anda menginginkan tanpa overhead TCP/TLS sama sekali.
+- Anda menginginkan nol overhead TCP/TLS.
 
-Batasan: hanya pada host yang sama. Omnitron CLI menggunakan soket Unix untuk
+Keterbatasan: hanya pada host yang sama. CLI Omnitron menggunakan soket Unix untuk
 berkomunikasi dengan supervisor lokal.
 
-## Opsi transpor — umum {#transport-options--common}
+## Opsi transport — umum {#transport-options--common}
 
-Semua transpor mewarisi basis `TransportOptions` bersama
-(`netron/transport/types.ts`). Kolom yang paling sering digunakan:
+Semua transport memperluas basis `TransportOptions` bersama
+(`netron/transport/types.ts`). Field yang paling sering digunakan:
 
-| Opsi                | Bawaan                 | Efek                                            |
+| Opsi                | Default                | Efek                                            |
 | ------------------- | ---------------------- | ----------------------------------------------- |
-| `port` / `path`     | —                      | Tempat untuk mendengarkan (diatur melalui `options` server) |
-| `host`              | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Antarmuka yang akan diikat    |
-| `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Batas keras pada paket masuk, diperiksa sebelum dekode |
-| `connectTimeout`    | `10_000`               | Batas waktu pembentukan transpor dan sapaan peer, pada klien dan server |
-| `requestTimeout`    | `5_000`                | Batas waktu per permintaan                      |
-| `streamTimeout`     | `30_000`               | Batas waktu stream menganggur (*idle*)          |
+| `port` / `path`     | —                      | Lokasi untuk mendengarkan (diatur melalui `options` server) |
+| `host`              | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Antarmuka yang akan di-bind |
+| `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Batas keras paket masuk, diperiksa sebelum decode |
+| `connectTimeout`    | `10_000`               | Batas waktu pembentukan transport dan sapaan peer, di klien dan server |
+| `requestTimeout`    | `5_000`                | Timeout per permintaan                          |
+| `streamTimeout`     | `30_000`               | Timeout stream menganggur                       |
 | `keepAlive`         | `{ enabled?, interval?, timeout? }` | Objek konfigurasi keepalive        |
 | `compression`       | `false`                | Aktifkan kompresi pesan                         |
 
-Opsi khusus transpor ditambahkan di atasnya:
+Opsi khusus transport ditambahkan di atasnya:
 
 - **WebSocket** — `maxPayload`, `perMessageDeflate`, `handshakeTimeout`,
   `protocols`, `pathPrefix`.
@@ -165,12 +168,12 @@ Opsi khusus transpor ditambahkan di atasnya:
   `pathPrefix`.
 
 **Tidak ada** opsi terpadu `maxPayloadBytes` / `keepAliveMs` /
-`connectionTimeoutMs` — nama-nama tersebut tidak ada; gunakan nama opsi yang
-sebenarnya di atas.
+`connectionTimeoutMs` — nama-nama tersebut tidak ada; gunakan nama asli
+di atas.
 
 ## Berbagi anggaran permintaan di HTTP dan WebSocket {#share-a-request-budget-across-http-and-websocket}
 
-Buat satu pembatas (*limiter*) per proses dan teruskan objek yang sama ke listener yang melayani klien yang sama. Satu kunci klien memiliki satu jendela tetap (*fixed window*) di kedua transpor. Pembatas ini juga memiliki satu jendela tetap untuk semua klien. Setiap jendela dimulai pada permintaan pertama yang diterima dan diatur ulang setelah `windowMs`.
+Buat satu limiter per proses dan teruskan objek yang sama ke listener yang melayani klien yang sama. Sebuah kunci klien memiliki satu jendela tetap di kedua transport. Limiter juga memiliki jendela tetap untuk semua klien. Setiap jendela dimulai pada permintaan pertamanya yang diterima dan direset setelah `windowMs`.
 
 ```typescript
 import { TransportRequestLimiter } from '@omnitron-dev/titan/netron';
@@ -186,21 +189,20 @@ netron.registerTransportServer('websocket', {
 });
 ```
 
-HTTP mencadangkan satu unit sebelum membaca body. Satu batch berisi N panggilan memerlukan N−1 unit tambahan sebelum handler pertama berjalan. Jika batch melebihi sisa kuota, permintaan ingress tetap dihitung dan tidak ada handler yang dijalankan. Membuka WebSocket serta memulai panggilan atau tugas masing-masing mengonsumsi satu unit. Respons terhadap permintaan yang sudah berjalan (*in flight*) tetap dapat diselesaikan ketika jendela penuh.
+HTTP mencadangkan satu unit sebelum membaca body. Batch berisi N pemanggilan memerlukan N−1 unit lagi sebelum handler pertama berjalan. Jika batch melebihi sisa kuota, permintaan masuk tetap dihitung dan tidak ada handler yang berjalan. Membuka WebSocket serta memulai pemanggilan atau tugas masing-masing mengonsumsi satu unit. Respons atas permintaan yang sudah berjalan dapat selesai ketika jendela penuh.
 
-Kunci bawaannya adalah alamat soket jarak jauh. Aktifkan `trustProxy` hanya pada listener yang dapat dijangkau secara eksklusif melalui proxy tepercaya yang menimpa header penerusan pada permintaan biasa maupun upgrade. Permintaan atau upgrade HTTP yang kehabisan kuota akan menerima `429` dan `Retry-After` dalam detik (yang diurai oleh `HttpClient` menjadi `retryAfterMs` tanpa melakukan pengiriman ulang kedua). Ketika jendela per klien dan jendela global habis secara bersamaan, pembatas menghitung penolakan satu kali di bawah `clientRefusals` tanpa mengurangi kedua anggaran, melaporkan `limit: maxRequests`, dan menghitung `resetAt = Math.max(client.resetAt, global.resetAt)` sehingga `retryAfter` mencakup kedua jendela.
+Kunci default-nya adalah alamat soket jarak jauh. Aktifkan `trustProxy` hanya pada listener yang dapat dijangkau secara eksklusif melalui proxy tepercaya yang menimpa header penerusan pada permintaan biasa dan upgrade. Permintaan atau upgrade HTTP yang kehabisan kuota menerima `429` dan `Retry-After` dalam detik (yang di-parse oleh `HttpClient` menjadi `retryAfterMs` tanpa mengeluarkan pengiriman kedua; kebijakan default `RetryManager` bersama memerlukan `idempotent: true` sebelum mencoba ulang HTTP `429` secara otomatis, karena handler dapat mengembalikan `429` setelah melakukan commit penulisan). Ketika jendela per klien dan jendela global habis secara bersamaan, limiter menghitung penolakan sekali di bawah `clientRefusals` tanpa membelanjakan salah satu anggaran, melaporkan `limit: maxRequests`, dan menghitung `resetAt = Math.max(client.resetAt, global.resetAt)` sehingga `retryAfter` mencakup kedua jendela.
 
-Panggil `requestLimiter.getStats()` untuk memeriksa total penerimaan langsung di bawah `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (menghitung unit biaya yang diterima/dikembalikan dan penolakan sejak dibuat atau sejak `destroy()` terakhir, yang mengatur ulang keempat penghitung menjadi `0`). Pada WebSocket yang sudah terhubung, pemanggil menerima error batas laju (*rate-limit*) Netron. Stream yang tidak dapat mengirimkan frame berikutnya, atau peer yang terus mengirim sementara penolakannya masih tertunda, akan ditutup dengan kode WebSocket 1013. Tangani penutupan tersebut dengan jeda koneksi ulang berbatas (*bounded reconnect backoff*). Kunci yang ada di `whitelist` opsional akan melewati kedua batas maksimum tersebut. Proses daemon yang terpisah memelihara jendela secara independen. Otorisasi metode tetap berlaku setelah penerimaan transpor.
+Panggil `requestLimiter.getStats()` untuk memeriksa total penerimaan langsung di bawah `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (menghitung unit biaya yang diterima/dikembalikan dan penolakan sejak pembuatan atau `destroy()` terakhir, yang mereset keempat penghitung ke `0`). Pada WebSocket yang sudah terhubung, pemanggil menerima error pembatasan laju (rate-limit) Netron. Stream yang tidak dapat mengirimkan frame berikutnya, atau peer yang terus mengirim saat penolakannya masih tertunda, akan ditutup dengan kode WebSocket 1013. Tangani penutupan tersebut dengan backoff koneksi ulang yang dibatasi. Kunci pada `whitelist` opsional melewati kedua batas atas tersebut. Proses daemon terpisah mempertahankan jendela yang independen. Otorisasi metode tetap berlaku setelah penerimaan transport.
 
 ## Batas koneksi dan siklus hidup {#connection-limits-and-lifecycle}
 
-`Netron` menerapkan `maxTotalConnections` (bawaan **100**) dan
-`maxConnectionsPerPeer` (bawaan **10**) melalui satu pengelola koneksi. Sapaan
-masuk yang tertunda turut memakan kapasitas. Handle peer HTTP keluar juga
-dihitung; permintaan HTTP masuk menggunakan batas middleware transpornya.
-Konfigurasikan batas berdasarkan konkurensi puncak yang terukur sebelum
-memperbarui build lama yang sebelumnya hanya mengeluarkan peringatan untuk
-pengaturan ini.
+`Netron` menegakkan `maxTotalConnections` (default **100**) dan
+`maxConnectionsPerPeer` (default **10**) melalui satu manajer koneksi. Sapaan
+masuk yang tertunda menempati kapasitas. Handle peer HTTP keluar juga dihitung;
+permintaan HTTP masuk menggunakan batas middleware transport-nya. Konfigurasikan batas
+dari konkurensi puncak yang terukur sebelum melakukan upgrade dari build lama yang mana
+pengaturan ini hanya mengeluarkan peringatan.
 
 ```typescript
 const netron = new Netron(logger, {
@@ -209,82 +211,75 @@ const netron = new Netron(logger, {
 });
 ```
 
-`netron.connectionManager.getStats()` melaporkan koneksi aktual, jumlah per
-peer, dan total byte transpor. Slot dilepaskan saat pemutusan koneksi,
-handshake yang ditolak, dan shutdown, termasuk klien yang tidak pernah memulai
-server pendengar.
+`netron.connectionManager.getStats()` melaporkan koneksi aktual, jumlah per peer,
+dan total byte transport. Slot dilepaskan saat pemutusan koneksi, handshake yang ditolak,
+dan shutdown, termasuk klien yang tidak pernah memulai server pendengar.
 
-ID peer adalah identitas perutean (*routing identity*), **bukan autentikasi**.
-Sapaan masuk tidak dapat menggantikan identitas yang sudah terhubung. Gunakan
-instans `Netron` terpisah untuk setiap prinsipal terautentikasi yang berjalan
-bersamaan; putuskan koneksi lama sebelum menggunakan kembali identitasnya pada
-server yang sama. ID dibatasi hingga 256 karakter tanpa spasi putih atau
-karakter kontrol. Sapaan harus muat dalam 4096 byte dan selesai dalam
+ID peer adalah identitas perutean, **bukan autentikasi**. Sapaan masuk tidak dapat
+menggantikan identitas yang sudah terhubung. Gunakan instance `Netron` terpisah untuk setiap
+prinsipal terautentikasi yang bersamaan; putuskan koneksi lama sebelum menggunakan kembali
+identitasnya pada server yang sama. ID dibatasi hingga 256 karakter tanpa
+spasi putih/karakter kontrol. Sapaan harus muat dalam 4096 byte dan selesai dalam
 `connectTimeout`.
 
-Netron mengelola koneksi ulang (*reconnect*) bersama dengan handshake peer.
-Koneksi ulang transpor mentah dinonaktifkan untuk soket yang dimilikinya, guna
-mencegah loop pemulihan yang saling bersaing. Menghentikan Netron membatalkan
-handshake dan koneksi ulang yang tertunda; hasil yang terlambat akan ditutup.
+Netron memiliki kendali atas koneksi ulang bersama dengan handshake peer. Koneksi ulang transport mentah
+dinonaktifkan untuk soket yang dimilikinya, mencegah loop pemulihan yang saling bersaing. Menghentikan
+Netron membatalkan handshake dan koneksi ulang yang tertunda; hasil yang terlambat akan ditutup.
 
-Startup hanya berhasil jika setiap transpor server yang dikonfigurasi tersedia
-dan telah dimulai. Jika ada listener yang gagal, Netron menunggu factory
-lainnya selesai, lalu menutup semua listener dan koneksi yang telah dibuat
-melalui jalur pembersihan yang sama dengan `stop()`. Factory yang terlambat
-tidak dapat meninggalkan soket di balik startup yang gagal. Kesiapan WebSocket
-menunggu listener native, termasuk resolusi host dan server HTTP eksternal.
-Error pengikatan (*bind error*) menolak startup alih-alih mengembalikan adaptor
-yang siap. Port `0`, dalam opsi atau alamat `ws://host:0`, meminta port kosong
-dari OS; port ini tidak pernah memilih port bawaan protokol. Pemanggilan
-`stop()` secara bersamaan bergabung ke siklus hidup tersebut; `start()` atau
-`connect()` baru ditolak selama pembersihan berjalan. Konfigurasi tetap
-tersedia untuk percobaan ulang.
+Startup hanya berhasil jika setiap transport server yang dikonfigurasi tersedia dan telah
+dimulai. Jika ada listener yang gagal, Netron menunggu factory lain selesai,
+lalu menutup semua listener dan koneksi yang telah dibuat melalui jalur pembersihan yang sama
+seperti `stop()`. Factory yang terlambat tidak dapat meninggalkan soket di balik startup yang gagal.
+Kesiapan WebSocket menunggu listener native, termasuk resolusi host dan
+server HTTP eksternal. Error bind menolak startup alih-alih mengembalikan adaptor yang
+siap. Port `0`, dalam opsi atau alamat `ws://host:0`, meminta OS memberikan port
+bebas; ia tidak pernah memilih port default protokol.
+`stop()` bersamaan bergabung dengan siklus hidup tersebut; `start()` atau `connect()` baru ditolak
+saat pembersihan sedang berjalan. Konfigurasi tetap tersedia untuk percobaan ulang.
 
-Kegagalan penutupan akan dilaporkan alih-alih dianggap sebagai penghentian yang
-bersih. Sumber daya lainnya tetap dilepaskan; listener yang gagal tetap
-terdaftar agar `stop()` dapat mencoba ulang. `start()` tidak dapat mengklaim
-kesiapan atas listener yang tersisa akibat pembersihan yang tidak tuntas.
-Periksa error startup awal serta error pembersihan apa pun sebelum mencoba
-ulang.
+Kegagalan penutupan dilaporkan alih-alih diperlakukan sebagai penghentian yang bersih. Sumber daya lain
+tetap dilepaskan; listener yang gagal tetap terdaftar agar `stop()` dapat mencoba ulang.
+`start()` tidak dapat mengklaim kesiapan atas listener yang tertinggal oleh pembersihan yang tidak lengkap.
+Periksa error startup asli dan setiap error pembersihan sebelum mencoba ulang.
 
-Koneksi RPC persisten tetap disewakan (*leased*) hingga terputus. Opsi ukuran
-pool, pembersihan menganggur, dan heartbeat pool berlaku untuk koneksi cadangan
-tak tersewa yang dikelola langsung melalui `connectionManager`; opsi tersebut
-tidak membuat soket RPC tambahan maupun mengeluarkan peer persisten yang sedang
-menganggur. Keepalive transpor yang mengelola keaktifannya (*liveness*).
+Koneksi RPC persisten tetap disewa hingga terputus. Ukuran pool, pembersihan menganggur,
+dan opsi heartbeat pool berlaku untuk koneksi cadangan yang tidak disewa yang dikelola langsung
+melalui `connectionManager`; opsi tersebut tidak membuat soket RPC tambahan maupun mengeluarkan
+peer persisten yang sedang menganggur. Keepalive transport menjaga keaktifannya.
 
 ## TLS {#tls}
 
-Transpor Netron saat ini belum menyediakan opsi TLS/`tls` bawaan. Akhiri TLS
-(*TLS termination*) di load balancer, ingress, atau reverse proxy di depan
-proses — HTTP dan WebSocket dapat melewatinya dengan mulus. Untuk TCP
-antar-host, jalankan melalui jaringan privat atau tunnel.
+Transport Netron saat ini belum menyediakan opsi TLS/`tls`
+bawaan. Hentikan (terminate) TLS di load balancer, ingress, atau reverse proxy
+di depan proses — HTTP dan WebSocket melintasinya dengan lancar.
+Untuk TCP antar-host, jalankan melalui jaringan privat atau tunnel.
 
-Soket Unix tidak memerlukan enkripsi transpor; kontrol aksesnya menggunakan
+Soket Unix tidak memerlukan enkripsi transport; kontrol aksesnya adalah
 izin sistem berkas.
 
-## Layanan yang sama, banyak transpor — apa yang berubah? {#same-service-multiple-transports--what-changes}
+## Layanan yang sama, beberapa transport — apa yang berubah? {#same-service-multiple-transports--what-changes}
 
-Tidak ada yang berubah di kode layanan. Logika pengiriman (*dispatch*), tumpukan
-middleware, dan pemetaan error semuanya sama. Transpor tidak terlihat oleh isi
-metode.
+Tidak ada yang berubah di kode layanan. Logika dispatch sama, tumpukan
+middleware sama, pemetaan error juga sama. Transport tidak terlihat oleh isi
+method.
 
 Beberapa perbedaan di sisi klien:
 
 - **Browser** hanya dapat menggunakan HTTP dan WebSocket.
-- **Metode streaming** (yang mengembalikan `AsyncIterable<T>`) memerlukan WS,
-  TCP, atau Unix — HTTP tidak dapat melakukan streaming.
-- **Status koneksi WS** bertahan di seluruh panggilan. Kredensial awal
-  divalidasi ulang sebelum setiap pemanggilan; pencabutan dan perubahan peran
-  tidak dibekukan pada saat koneksi dibuat. HTTP mengautentikasi per
-  permintaan.
+- **Method streaming** (yang mengembalikan `AsyncIterable<T>`) memerlukan WS, TCP,
+  atau Unix — HTTP tidak dapat melakukan streaming.
+- **State koneksi WS** bertahan di seluruh pemanggilan. Kredensial awal
+  divalidasi ulang sebelum setiap pemanggilan; pencabutan akses dan perubahan
+  peran tidak dibekukan pada saat koneksi dibuat. HTTP melakukan autentikasi
+  per permintaan.
 
 ## Registri transport {#the-transport-registry}
 
-Transport bersifat pluggable. **Setiap instance `Netron` memiliki registrinya sendiri**
-(`new TransportRegistry()` di dalam constructor), yang secara otomatis mendaftarkan
-`tcp`, `ws`/`websocket`, dan `unix`. Tambahkan transport Anda sendiri dengan
-mengimplementasikan antarmuka transport dan mendaftarkannya **pada instance**:
+Transport bersifat pluggable. **Setiap instance `Netron` memiliki registrinya
+sendiri** (`new TransportRegistry()` di konstruktor), yang secara otomatis
+mendaftarkan `tcp`, `ws`/`websocket`, dan `unix`. Tambahkan transport Anda
+sendiri dengan mengimplementasikan antarmuka transport dan mendaftarkannya
+**pada instance**:
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -319,12 +314,12 @@ netron.registerTransport('quic', () => new QuicTransport());
 netron.registerTransportServer('quic', { name: 'quic', options: { port: 4433 } });
 ```
 
-`registerTransportServer` melemparkan `NotFound` kecuali namanya telah
-didaftarkan terlebih dahulu, sehingga kedua pemanggilan tersebut harus berurutan.
+`registerTransportServer` melempar `NotFound` kecuali namanya telah didaftarkan
+terlebih dahulu, sehingga kedua pemanggilan tersebut harus berurutan.
 
 Daftarkan transport kustom pada setiap instance Netron yang melayaninya. Instance tersebut memiliki registri transportnya sendiri.
 
-## Ketersediaan transport lintas-runtime {#cross-runtime-transport-availability}
+## Ketersediaan transport lintas runtime {#cross-runtime-transport-availability}
 
 | Runtime | HTTP | WebSocket | TCP | Unix |
 | ------- | ---- | --------- | --- | ---- |
@@ -333,9 +328,9 @@ Daftarkan transport kustom pada setiap instance Netron yang melayaninya. Instanc
 | Deno    | ✓    | ✓         | ✓   | ✓    |
 | Browser | ✓    | ✓         | —   | —    |
 
-Instance `Netron` yang baru sudah memiliki `tcp`, `ws`/`websocket`, dan `unix`.
-**HTTP tidak pernah didaftarkan secara otomatis** — daftarkan pada instance sebelum
-memulai server HTTP:
+Instance `Netron` yang baru dibuat sudah memiliki `tcp`, `ws`/`websocket`, dan `unix`.
+**HTTP tidak pernah didaftarkan secara otomatis** — daftarkan pada instance
+sebelum menjalankan server HTTP:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -346,33 +341,35 @@ netron.registerTransportServer('http', { name: 'http', options: { port: 8081 } }
 
 Untuk browser, gunakan [klien browser Netron](../../frontend/netron/browser.md).
 
-## Kegagalan dan batas waktu HTTP {#http-failures-and-deadlines}
+## Kegagalan HTTP dan tenggat waktu {#http-failures-and-deadlines}
 
-Titan dan klien browser melakukan dekode error HTTP melalui kontrak
-`netron-protocol` yang sama. Kode numerik, string desimal, dan kode simbolik bersama
-mempertahankan kategorinya pada jalur peer, koneksi langsung, dan petunjuk per-request.
-Simbol aplikasi yang tidak dikenal tetap berada di `details.errorCode`, dengan status
-kegagalan HTTP sebagai kategorinya. Header request, korelasi, dan trace tetap
-dipertahankan setelah dekode. Penolakan 401/403 tidak boleh berubah menjadi error
-internal atau gangguan yang dapat dicoba ulang.
+Titan dan klien browser mendekode error HTTP melalui kontrak
+`netron-protocol` yang sama. Kode numerik, string desimal, dan kode simbolik
+bersama mempertahankan kategorinya pada jalur peer, koneksi langsung, dan
+petunjuk per permintaan. Simbol aplikasi yang tidak dikenal tetap berada di
+`details.errorCode`, dengan status kegagalan HTTP sebagai kategorinya. Header
+permintaan, korelasi, dan trace tetap terjaga setelah pendekodean.
+Penolakan 401/403 tidak boleh berubah menjadi error internal atau gangguan yang
+dapat dicoba ulang.
 
-Batas waktu request mencakup header respons sekaligus konsumsi body. Setiap
-request konkuren memiliki pengontrol pembatalannya sendiri; menutup koneksi akan
-membatalkan setiap request yang masih tertunda. Request valid yang dikirim melalui
-`connection.send()` meneruskan kegagalan transport dan penolakan jarak jauh ke
-pemanggilnya. Timeout berarti konfirmasi tidak diterima, bukan berarti mutasi jarak
-jauh telah dibatalkan.
+Tenggat waktu permintaan mencakup header respons maupun pembacaan body. Setiap
+permintaan konkuren memiliki pengontrol pembatalannya sendiri; menutup koneksi
+akan membatalkan setiap permintaan yang tertunda. Permintaan valid yang dikirim
+melalui `connection.send()` meneruskan kegagalan transport dan penolakan jarak
+jauh ke pemanggilnya. Timeout berarti konfirmasi tidak diterima, bukan berarti
+mutasi jarak jauh telah dibatalkan.
 
-## Anti-pattern {#anti-patterns}
+## Anti-pola {#anti-patterns}
 
-- **Melakukan binding keempat transport secara default.** Setiap transport yang terbuka
-  adalah sebuah port dan permukaan serangan. Lakukan binding hanya pada yang diperlukan.
-- **HTTP untuk hot path antar-layanan.** Biaya framing per-panggilan mendominasi.
-  Gunakan TCP atau WS di dalam klaster.
+- **Melakukan binding keempat transport secara default.** Setiap transport yang
+  terbuka adalah port sekaligus permukaan serangan. Lakukan binding hanya untuk
+  yang diperlukan.
+- **HTTP untuk hot path antar-layanan.** Biaya framing per pemanggilan menjadi
+  dominan. Gunakan TCP atau WS di dalam klaster.
 - **WebSocket untuk klien berumur pendek.** Klien berumur pendek yang terhubung,
-  melakukan satu panggilan, lalu memutus koneksi harus membayar biaya penyiapan
+  melakukan satu pemanggilan, lalu terputus harus membayar biaya pembuatan
   koneksi berulang kali. HTTP lebih sederhana.
-- **Membiarkan batas atas paket pada nilai default 16 MiB.** Sesuaikan ukuran
-  `maxPacketSize` (dan `maxRequestSize` pada HTTP) menjadi sebatas yang benar-benar
-  dibutuhkan oleh kontrak Anda — hal ini melindungi dari amplifikasi memori yang tidak
-  disengaja pada transport peer yang tidak tepercaya.
+- **Membiarkan batas paket pada nilai default 16 MiB.** Sesuaikan ukuran
+  `maxPacketSize` (dan `maxRequestSize` milik HTTP) agar sesuai dengan kebutuhan
+  kontrak Anda — ini melindungi dari amplifikasi memori yang tidak disengaja
+  pada transport dengan peer yang tidak tepercaya.

@@ -6,7 +6,7 @@ title: "클러스터 + 플릿"
 description: "멀티 노드 Omnitron — 리더 선출, 상태 복제, 플릿 운영."
 locale: "ko"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "77271699e9f22892"
+canonicalSha256: "01d2bcdb77833b3d"
 ---
 
 # 클러스터 + 플릿 {#cluster-fleet}
@@ -372,7 +372,7 @@ SQLite 증거는 Titan과 Kysera가 지원하는 공개 Omnitron 마이그레이
 
 수신 대상 측에서는 `omnitron service system-delivery`가 파일을 수신하기 전에 등록된 엔드포인트, 계정 및 물리 인스턴스를 확인합니다. `omnitron service system-transition`은 리뷰된 systemd 페어 전환을 감독합니다. 호스트 측 조정(reconciliation)은 중단된 작업을 검사할 수 있습니다. 외부 교체 이후의 포워드 부트(forward boot)에는 별도의 `review-forward` 다이제스트가 필요합니다. `omnitron service system-transition-worker`는 전환 메커니즘에 의해 실행되는 숨겨진 워커입니다. 수동으로 호출하지 마세요.
 
-검증 입력값, 승인 조건 및 복구 절차는 [0.4.42 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)를 참고하세요.
+검증 입력값, 승인 조건 및 복구 절차는 [0.4.43 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md)를 참고하세요.
 
 ## 멀티 리전 패턴 {#multi-region-patterns}
 

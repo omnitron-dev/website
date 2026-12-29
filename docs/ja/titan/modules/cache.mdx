@@ -1,30 +1,30 @@
 ---
 id: "ja/titan/modules/cache"
 slug: "/ja/docs/titan/modules/cache"
-title: "Titan キャッシュ（titan-cache）"
-description: "Titan でキャッシュストアを選択し、キーの有効期限、エビクション、および無効化を確認します。"
+title: "titan-cache キャッシュ"
+description: "Titan でキャッシュストアを選択し、キーの有効期限、エビクション、無効化を検査します。"
 locale: "ja"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "891cd944a08864c7"
+canonicalSha256: "3134aaea7387d19f"
 ---
 
 # titan-cache {#titan-cache}
 
-<span class="module-badge">official · @omnitron-dev/titan-cache</span>
+<span class="module-badge">公式 · @omnitron-dev/titan-cache</span>
 
-LRU/LFU インメモリキャッシュ、および呼び出し元が提供する L2 アダプターを備えたマルチティアキャッシュ、TTL、タグ、オプションの圧縮、パーティションビューを提供します。シングル フライト（single-flight）ヘルパーは単一プロセス内の同時実行処理を統合しますが、分散冪等性やトランザクション境界ではありません。
+LRU/LFU インメモリキャッシュおよび、呼び出し元が提供する L2 アダプター、TTL、タグ、オプションの圧縮、パーティションビューを備えたマルチティアキャッシュです。single-flight ヘルパーは単一プロセス内の並行処理を統合しますが、分散冪等性やトランザクション境界ではありません。
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
 ```
 
-## 必要な場面 {#when-you-need-it}
+## 必要になる場面 {#when-you-need-it}
 
-- 上限付きのプロセス単位の LRU または LFU で、コストの高い読み取りをキャッシュする。
-- 明示的に設定された L2 アダプターを通じて保存された値を共有する。
-- `createCacheGetOrSet` またはマルチティアキャッシュの `getOrSet` を使用して、重複する同時読み取りを削減する。この調整はインスタンス内にローカルであり、ポッド間をまたぐものではありません。
+- プロセス単位の境界付き LRU または LFU でコストの高い読み取りをキャッシュする場合。
+- 明示的に構成された L2 アダプターを通じて保存済みの値を共有する場合。
+- `createCacheGetOrSet` またはマルチティアキャッシュの `getOrSet` を使用して、重複する並行読み取りを削減する場合。この調整はインスタンスローカルであり、Pod 間にまたがるものではありません。
 
-ワークロードに対してヒット率とデータベース負荷を計測してください。このモジュールが固定の高速化を保証するわけではありません。キャッシュミス、エビクション、バックエンドの障害は通常発生し得るケースです。
+ワークロードに応じてヒット率とデータベース負荷を計測してください。本モジュールは固定の高速化を保証するものではありません。キャッシュミス、エビクション、バックエンド障害は通常の動作ケースとして発生します。
 
 ## クイックスタート {#quickstart}
 
@@ -46,7 +46,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 class AppModule {}
 ```
 
-### L2 アダプターを使ったマルチティアキャッシュ {#multi-tier-l1-in-memory--l2-redis}
+### L2 アダプター付きマルチティアキャッシュ {#multi-tier-l1-in-memory--l2-redis}
 
 ```typescript
 import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
@@ -62,9 +62,9 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-選択したバックエンドをラップして L2 コントラクト（`get`、`set`、`mget`、`mset`、`delete`、`exists`、`keys`、`ttl`、`flush` など）を実装してください。生の Redis 接続はそのコントラクトを満たしません。L2 クライアントがない場合、マルチティアコンストラクターはインメモリ L2 を使用します。ブロードキャスト無効化には、さらにアダプターのオプショナルな `publishInvalidation` および `subscribeInvalidation` メソッドが必要です。
+選択したバックエンドの周囲に L2 コントラクト（`get`、`set`、`mget`、`mset(entries, ttlSeconds?, deadlineMs?)`、`delete`、`exists`、`keys`、`ttl`、オプションの `expiresAt(key, expected?)`、`flush` など）を実装してください。生の Redis 接続はそのコントラクトではありません。L2 クライアントが指定されない場合、マルチティアコンストラクターはインメモリ L2（`MemoryL2Adapter`）を使用します。これは `expiresAt` を実装し、オーバーライドされていない `mset` バッチを 1 ターン内で同期的にコミットします。ブロードキャスト無効化には、さらにアダプターのオプションの `publishInvalidation` および `subscribeInvalidation` メソッドが必要です。
 
-読み取りは L1 から L2 へフォールスルーし、L1 へバックフィルされる場合があります。モジュールによって作成されたキャッシュは両方のティアにライトスルーします。これはトランザクション的なポッド間の一貫性ではなく、L2 の障害はキャッシュミスとして扱われるか、変更操作によって無視される場合があります。
+読み取りは L1 から L2 へフォールスルーし、L1 へのバックフィルが行われる場合があります。モジュールが作成したキャッシュは両方のティアにライトスルーします。これはトランザクション的な Pod 間コヒーレンスではありません。L2 の障害はキャッシュミスとして扱われるか、変更操作によって無視されることがあります。
 
 ### 非同期設定 {#async-configuration}
 
@@ -81,26 +81,26 @@ TitanCacheModule.forRootAsync({
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| オプション              | 型                                                                          | デフォルト    |
-| ----------------------- | --------------------------------------------------------------------------- | ------------- |
-| `multiTier`             | `boolean`                                                                   | `false`       |
-| `l1`                    | `{ maxSize, ttl }`                                                          | —             |
-| `l2`                    | `{ client, ttl, prefix }`                                                   | —             |
-| `defaultTtl`            | `number`（秒）                                                              | `300`         |
-| `maxSize`               | `number`                                                                    | `1_000`       |
-| `evictionPolicy`        | `'lru' \| 'lfu'` が実装済み。その他の宣言された値は LRU を選択します        | `'lru'`       |
-| `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number`（ミリ秒）                                                          | —             |
-| `partitions`            | `ICachePartition[]`                                                         | —             |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — 宣言されたオプション。自動では実行されません    | —             |
-| `useWeakRef`            | `boolean`                                                                   | `false`       |
-| `compressionThreshold`  | `number`（バイト）                                                          | `1_024`       |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`。宣言されている `lz4` は現在 deflate を使用します | `'none'`      |
-| `ttlCleanupInterval`    | `number`（ミリ秒 — ホイールタイマーのバケットサイズ）                       | —             |
-| `wheelTimerBuckets`     | `number`                                                                    | —             |
-| `staleWhileRevalidate`  | `number` — 宣言されていますが消費されません                               | —             |
-| `backgroundRefresh`     | `boolean` — 宣言されていますが消費されません                              | —             |
-| `isGlobal`              | `boolean`                                                                   | `false`       |
+| オプション              | 型                                                                                        | デフォルト |
+| ----------------------- | ----------------------------------------------------------------------------------------- | ---------- |
+| `multiTier`             | `boolean`                                                                                 | `false`    |
+| `l1`                    | `{ maxSize, ttl }`                                                                        | —          |
+| `l2`                    | `{ client, ttl, prefix }`                                                                 | —          |
+| `defaultTtl`            | `number`（秒）                                                                            | `300`      |
+| `maxSize`               | `number`（`> 0` が必須。それ以外の場合 `LRUCache` / `LFUCache` は `RangeError` をスローします） | `1_000`    |
+| `evictionPolicy`        | `'lru' \| 'lfu'` が実装済み。宣言されているその他の値は LRU を選択します                    | `'lru'`    |
+| `enableStats`           | `boolean`                                                                                 | `true`     |
+| `statsInterval`         | `number`（ms）                                                                            | —          |
+| `partitions`            | `ICachePartition[]`                                                                       | —          |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — 宣言されているオプション。自動的には実行されません              | —          |
+| `useWeakRef`            | `boolean`                                                                                 | `false`    |
+| `compressionThreshold`  | `number`（バイト）                                                                        | `1_024`    |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`。宣言されている `lz4` は現在 deflate を使用します | `'none'`   |
+| `ttlCleanupInterval`    | `number`（ms — ホイールタイマーのバケットサイズ）                                         | —          |
+| `wheelTimerBuckets`     | `number`                                                                                  | —          |
+| `staleWhileRevalidate`  | `number` — 宣言されていますが消費されません                                               | —          |
+| `backgroundRefresh`     | `boolean` — 宣言されていますが消費されません                                              | —          |
+| `isGlobal`              | `boolean`                                                                                 | `false`    |
 
 ## `CacheService` {#cacheservice}
 
@@ -115,18 +115,18 @@ class UsersService {
 }
 ```
 
-| メソッド                                                | 用途                                               |
-| ------------------------------------------------------- | -------------------------------------------------- |
-| `getCache<T>(name?)`                                    | 名前でキャッシュを取得します（デフォルト: `'default'`） |
-| `createCache<T>(name, options?)`                        | 新しい名前付きキャッシュを作成します               |
-| `getOrCreateCache<T>(name, options?)`                   | アトミックな取得または作成を行います               |
-| `listCaches()`                                          | すべてのキャッシュ名を取得します                   |
-| `deleteCache(name)`                                     | キャッシュを削除します                             |
-| `getGlobalStats()`                                      | すべてのキャッシュを横断した集計統計を取得します   |
-| `on(event, listener)` / `off(event, listener)`          | 購読 / 購読解除を行います                          |
-| `dispose()`                                             | すべてのキャッシュを非同期でクリーンアップします   |
+| メソッド                                                | 目的                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| `getCache<T>(name?)`                                    | 名前でキャッシュを取得します（デフォルト: `'default'`）   |
+| `createCache<T>(name, options?)`                        | 新しい名前付きキャッシュを作成します                      |
+| `getOrCreateCache<T>(name, options?)`                   | アトミックな get-or-create                                |
+| `listCaches()`                                          | すべてのキャッシュ名                                      |
+| `deleteCache(name)`                                     | キャッシュを削除します                                    |
+| `getGlobalStats()`                                      | すべてのキャッシュにわたる集計統計                        |
+| `on(event, listener)` / `off(event, listener)`          | 購読 / 購読解除                                           |
+| `dispose()`                                             | すべてのキャッシュの非同期クリーンアップ                  |
 
-## `ICache<T>` — キャッシュ単位のサーフェス {#icachet--the-per-cache-surface}
+## `ICache<T>` — キャッシュ単位のインターフェース {#icachet--the-per-cache-surface}
 
 ```typescript
 import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
@@ -136,28 +136,28 @@ const getUser = createCacheGetOrSet(users); // create once; reuse its single-fli
 const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
 ```
 
-| メソッド                                            | 用途                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------ |
-| `get(key, options?)`                                | 読み取りを行います。ミス時は `undefined` を返します                |
-| `set(key, value, options?)`                         | オプションの TTL / タグ / 圧縮付きで書き込みを行います             |
-| `has(key)`                                          | 存在確認を行います — **下記の TOCTOU の注意点を参照してください**  |
-| `getOrSet(key, factory, options?)`                  | `ICache` ではオプショナルです。`MultiTierCache` によって実装されており、LRU/LFU では実装されていません |
-| `delete(key)`                                       | キーを削除します                                                   |
-| `clear(pattern?)`                                   | すべて、または文字列 / RegExp パターンに一致するものを削除します   |
-| `invalidateByTags(tags[])`                          | これらのいずれかのタグが付いたすべてのエントリを削除します         |
-| `getMany(keys[])` / `setMany(map, options?)`        | バッチ読み取り / 書き込みを行います                                |
-| `getStats()` / `resetStats()`                       | キャッシュごとの統計を取得・リセットします                         |
-| `getEntry(key)`                                     | 値とメタデータ（created、hits、tags）を読み取ります                |
-| `keys(pattern?)` / `size()`                         | 列挙 / カウントします                                              |
-| `warm(strategies?)`                                 | 設定されたウォーミング戦略からプリロードします                     |
-| `partition(name)`                                   | パーティションビュー（分離されたキー名前空間）を取得します         |
-| `dispose()`                                         | キャッシュ単位の非同期クリーンアップを行います                     |
+| メソッド                                            | 目的                                                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `get(key, options?)`                                | 読み取り。ミス時は `undefined` を返します                                                                                          |
+| `set(key, value, options?)`                         | オプションの TTL / タグ / 圧縮付きで書き込みます                                                                                   |
+| `has(key)`                                          | 存在チェック — **下記の TOCTOU に関する注意を参照してください**                                                                    |
+| `getOrSet(key, factory, options?)`                  | `ICache` 上ではオプション。`MultiTierCache` には実装されていますが、LRU/LFU には実装されていません                                |
+| `delete(key)`                                       | キーを削除します                                                                                                                   |
+| `clear(pattern?)`                                   | すべて削除、または文字列 / RegExp パターンで削除します（状態を持つ `/g` および `/y` RegExp はキーごとに `lastIndex = 0` でクローンされます） |
+| `invalidateByTags(tags[])`                          | 指定したタグのいずれかが付与されたすべてのエントリを削除します                                                                     |
+| `getMany(keys[])` / `setMany(map, options?)`        | バッチ読み取り / 書き込み                                                                                                          |
+| `getStats()` / `resetStats()`                       | キャッシュ単位の統計                                                                                                               |
+| `getEntry(key)`                                     | 値とメタデータ（created、hits、tags）を読み取ります                                                                                |
+| `keys(pattern?)` / `size()`                         | 列挙 / カウント                                                                                                                    |
+| `warm(strategies?)`                                 | 設定されたウォーミング戦略からプリロードします                                                                                     |
+| `partition(name)`                                   | パーティションビュー（分離されたキー名前空間）を取得します                                                                         |
+| `dispose()`                                         | キャッシュ単位の非同期クリーンアップ                                                                                               |
 
-### `has()` に関する TOCTOU の注意点 {#toctou-note-on-has}
+### `has()` に関する TOCTOU の注意 {#toctou-note-on-has}
 
-`has` と `get` の間にキーが期限切れになったりエビクションされたりする可能性があります。`get` で読み取って `undefined` を処理するか、ローカルのシングル フライト用に `createCacheGetOrSet(cache)` ラッパーを再利用してください。`ICache.getOrSet` はオプショナルであり、シングルティアの `CacheService` が返す LRU/LFU インスタンスはこれを実装していません。どのキャッシュメソッドも、プロセスをまたいで副作用が厳密に 1 回だけ実行されることを保証するものではありません。
+`has` と `get` の間にキーが期限切れになったりエビクションされたりする可能性があります。`get` で読み取って `undefined` を処理するか、ローカルの single-flight 用に `createCacheGetOrSet(cache)` ラッパーを再利用してください。`ICache.getOrSet` はオプションであり、シングルティアの `CacheService` が返す LRU/LFU インスタンスはこれを実装していません。プロセスをまたいで副作用が厳密に 1 回だけ実行されることを保証するキャッシュメソッドはありません。
 
-## マルチティア API — `ICache<T>` を拡張する `IMultiTierCache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+## マルチティア API — `IMultiTierCache<T>`（`ICache<T>` を拡張） {#multi-tier-api--imultitiercachet-extends-icachet}
 
 ```mermaid
 flowchart LR
@@ -169,15 +169,39 @@ flowchart LR
   L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
 ```
 
-マルチティアキャッシュの追加メソッドは次のとおりです:
+マルチティアキャッシュの追加メソッド:
 
-| メソッド                     | 効果                                             |
-| ---------------------------- | ------------------------------------------------ |
-| `getL1()` / `getL2()`        | 高度な操作のために各ティアのキャッシュにアクセスします |
-| `promote(key)`               | エントリを強制的に L1 に昇格させます（エビクション後のプリロード） |
-| `demote(key)`                | エントリを強制的に L1 から除外します（L2 のみに保持） |
-| `sync()`                     | ライトバックバッファーを L2 にフラッシュします   |
-| `getTierStats(tier)`         | ティアごとの統計 — ヒット率のチューニングに役立ちます |
+| メソッド                     | 効果                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getL1()` / `getL2()`        | 高度な操作のために各ティアのキャッシュへアクセスします                                                                                                                  |
+| `promote(key)`               | エントリを L1 に強制昇格させます（エビクション後のプリロード。L1 TTL の上限を `min(l1Ttl, l2Deadline)` に設定し、並行するローカル変更またはブロードキャスト無効化時に保留中の L1 書き込みを取り消します） |
+| `demote(key)`                | エントリを L1 から強制降格させます（L2 のみに保持します。`trackL2Tags` 下でタグを予約できない場合は `false` を返します）                                                 |
+| `sync()`                     | ライトバックバッファを L2 にフラッシュします（ステージング中の書き込みを待機し、一度に 1 バッチずつ直列化し、`onWriteBackFlush` から再帰的に呼び出された場合は即座にスローします） |
+| `getTierStats(tier)`         | ティア別の統計 — ヒット率のチューニングに有用です                                                                                                                       |
+| `getL2TagStats()`            | `trackL2Tags` 台帳の `{ pairs, reserved, limit, l1OnlyWrites }` を報告します                                                                                            |
+
+**整合性、昇格、およびライトバックの保証:**
+
+- **昇格フェンシングと `expiresAt`:** オプションの `IL2CacheAdapter.expiresAt(key, expected?)`
+  を実装するアダプターは、単一および `getMany` 昇格に対してオブジェクトの同一性と正確なミリ秒単位の有効期限を検証します。`expiresAt`
+  がない場合、単一昇格は `ttl(key)` を参照し（`0` / 欠落 / エラー時は昇格をスキップ）、`getMany`
+  は `N` 回の追加ラウンドトリップを避けるため L1 への自動昇格をスキップします。
+- **後続書き込みによる上書きと single-flight:** `MultiTierCache.getOrSet`
+  は呼び出し元ごとに L1 を確認し、L2 ミスを統合して、並行する変更や無効化後の遅延フィルを抑制します。後から受理された
+  `set`/`setMany`/`delete`/`clear`/`invalidateByTags`
+  は、保留中の未送信書き込みを上書きします（L1 圧縮が制御を譲っている間も含みます）。`CacheAdapter`
+  は基盤となる `ICache` ごとにインフライトマップを共有するため、`set`、`del`、および
+  `invalidatePattern` は古いロードを切り離します。
+- **直列化されたライトバックと絶対期限:** ライトバックモードでは、`sync()` と `dispose()`
+  が一度に 1 バッチずつフラッシュを直列化します（ビジー状態の間は定期ティックをスキップし、`onWriteBackFlush`
+  内での再帰的な `sync()`/`dispose()` は即座にスローします）。有限の TTL はローカル書き込み時点から開始され（`deadline = Date.now() + ttl * 1000`）、バッファリング中やリトライ中にリセットされることはありません。バッチは期限ごとにグループ化され、`l2Adapter.mset`
+  に `(entries, remainingSeconds, deadlineMs)` を渡します。期限切れのエントリは無期限の TTL
+  を書き込む代わりに既存の L2 値を削除し、読み取り時には期限切れのバッファ済みキーが古い L2 データを露出させないように隠蔽します。
+- **シングルティアの堅牢化（`LRUCache` / `LFUCache`）:** TTL 付きエントリを TTL
+  なしで上書きするとホイールタイマーがキャンセルされ、`resetStats()` は `memoryUsage` を保持し、`getEntry()`
+  は非同期展開の前にメタデータをスナップショットします。また、`LFUCache` は `minFrequency > frequencyMap.size`
+  の場合でも確実にエビクションを実行し、`useWeakRef: true` の `LRUCache` は書き込みごとに
+  `FinalizationRegistry` トークンをスコープ化するため、置換されたエントリの GC によって新しい値がエビクションされることはありません。
 
 ## デコレーター {#decorators}
 
@@ -193,51 +217,53 @@ async findById(@CacheKey() id: string): Promise<User> {
 }
 ```
 
-| フィールド     | 型                                                    |
-| -------------- | ----------------------------------------------------- |
-| `cacheName?`   | `string` — 使用するキャッシュ                         |
-| `keyPrefix?`   | `string`                                              |
-| `keyGenerator?`| `(...args) => string`                                 |
-| `ttl?`         | `number`（秒）                                        |
-| `tags?`        | `string[] \| ((...args) => string[])`                 |
-| `condition?`   | `(...args) => boolean` — `false` の場合はキャッシュをスキップします |
-| `unless?`      | `(result) => boolean` — 特定の結果をキャッシュしません |
-| `compress?`    | `boolean` — サイズに関係なく圧縮を強制します          |
+| フィールド     | 型                                                              |
+| -------------- | --------------------------------------------------------------- |
+| `cacheName?`   | `string` — 使用するキャッシュ                                   |
+| `keyPrefix?`   | `string`                                                        |
+| `keyGenerator?`| `(...args) => string`                                           |
+| `ttl?`         | `number`（秒）                                                  |
+| `tags?`        | `string[] \| ((...args) => string[])`                           |
+| `condition?`   | `(...args) => boolean` — `false` の場合にキャッシュをスキップ   |
+| `unless?`      | `(result) => boolean` — 特定の結果をキャッシュしない            |
+| `compress?`    | `boolean` — サイズに関わらず圧縮を強制                          |
 
-### `@CacheInvalidate(options)` — 変更時のキャッシュ破棄 {#cacheinvalidateoptions--bust-on-mutation}
+### `@CacheInvalidate(options)` — 変更時の無効化 {#cacheinvalidateoptions--bust-on-mutation}
 
 ```typescript
 @CacheInvalidate({ cacheName: 'users', tags: ['users'] })
 async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
-| フィールド          | 型                                                         |
-| ------------------- | ---------------------------------------------------------- |
-| `cacheName?`        | `string`                                                   |
-| `keyPattern?`       | `string` — `{0}`、`{1}` プレースホルダー置換をサポートします |
-| `tags?`             | `string[] \| ((...args) => string[])`                      |
-| `allEntries?`       | `boolean` — キャッシュ全体をクリアします                   |
-| `beforeInvocation?` | `boolean` — メソッド実行前に無効化します（デフォルト: 実行後） |
-| `keyGenerator?`     | `(...args) => string[]`                                    |
+| フィールド          | 型                                                                   |
+| ------------------- | -------------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                             |
+| `keyPattern?`       | `string` — `{0}`、`{1}` プレースホルダー置換をサポート               |
+| `tags?`             | `string[] \| ((...args) => string[])`                                |
+| `allEntries?`       | `boolean` — キャッシュ全体をクリア                                   |
+| `beforeInvocation?` | `boolean` — メソッド実行前に無効化（デフォルト: 実行後）             |
+| `keyGenerator?`     | `(...args) => string[]`                                              |
 
 ### `@CachePut(options)` — ライトスルーキャッシュ {#cacheputoptions--write-through-cache}
 
-`@Cacheable` のオプションを拡張します。最初にメソッドを実行し、返された値をキャッシュに書き込みます。メソッド自体が正規のソースである場合に使用します。
+`@Cacheable` のオプションを拡張し、先にメソッドを実行して、返された値をキャッシュに書き込みます。メソッド自体が正規のソースである場合に使用します。
+
+`@Cacheable` は、`(backingCache, method, key)` ごとに並行するキャッシュミスを結合します（DI コンテナー間で分離されます）。`@CachePut` および `@CacheInvalidate` は、同じキャッシュを共有する**すべて**のデコレートされたメソッド間で保留中のロードを切り離し、すでにディスパッチされたキャッシュ書き込みのみを待機します（ローダーは待機しません）。空でないタグの無効化は、動的タグ関数を使用する保留中のロードを保守的に切り離します。
 
 ### `@CacheKey()` — パラメーターマーカー {#cachekey--parameter-marker}
 
-**いずれかの**パラメーターに `@CacheKey()` が付いている場合、マークされたパラメーターのみが自動生成されるキーに寄与します。キーに含めたくない補助的な引数（logger、span など）をメソッドが持つ場合に便利です。
+**いずれかの**パラメーターに `@CacheKey()` が付いている場合、マークされたパラメーターのみが自動生成キーに寄与します。メソッドにキーに含めたくない補助的な引数（ロガー、スパンなど）がある場合に便利です。
 
 ### プロパティインジェクションヘルパー {#property-injection-helpers}
 
-| デコレーター               | 効果                                                                  |
-| -------------------------- | --------------------------------------------------------------------- |
+| デコレーター               | 効果                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
 | `@InjectCacheService()`    | プロパティデコレーター — デコレーター検出用のキャッシュサービスとしてプロパティをマークします |
-| `@InjectCacheLogger()`     | プロパティデコレーター — エラー報告用のロガーとしてプロパティをマークします |
+| `@InjectCacheLogger()`     | プロパティデコレーター — エラー報告用のロガーとしてプロパティをマークします               |
 
 ## タグベースの無効化 {#tags-based-invalidation}
 
-タグは「ユーザー `u_42` に関連するすべてのデータを破棄する」ための適切なプリミティブです:
+タグは、「ユーザー `u_42` に関連するすべてを削除する」といった用途に適したプリミティブです。
 
 ```typescript
 @Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
@@ -247,11 +273,12 @@ async findById(id: string) { /* … */ }
 async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
-`invalidateByTags(['user:u_42'])` は一致するローカルエントリを削除します。L2 の削除には `trackL2Tags` を有効にしてください。タグインデックスはそのキャッシュインスタンスによって書き込まれたキーのみを認識します。他のプロセスの L1 を無効化するには、さらに `broadcastInvalidations` を有効にし、アダプターの pub/sub メソッドを提供してください。タグはグローバルな L2 インデックスとして永続化されないため、エラーや切断が発生すると、TTL が切れるまで古いコピーが残る場合があります。
+`invalidateByTags(['user:u_42'])` は一致するローカルエントリを削除します。L2 削除を行う場合は `trackL2Tags` を有効にしてください。タグインデックスはそのキャッシュインスタンスによって書き込まれたキーのみを認識し、有効＋予約済みの `(tag, key)` ペアの上限を `50,000` に強制します（`getL2TagStats()` で監視できます）。容量到達時に有効なタグバケットを削除するのではなく、収まらない書き込みは以前の L2 値を削除し（`delete` が `false` を返した場合は `exists` で不在を確認）、**L1 のみ**に書き込んで `l1OnlyWrites` をインクリメントします（競合する書き込みやライトバックが保留中である場合、L2 削除を確認できない場合、または L2 が利用できない場合は L1 を公開する前に失敗します。明示的な `skipL2` では `l1OnlyWrites` はインクリメントされません）。
+他プロセスの L1 無効化も行う場合は、さらに `broadcastInvalidations` を有効にし、アダプターの pub/sub メソッドを提供してください。タグはグローバルな L2 インデックスとして永続化されないため、エラーや切断が発生すると TTL が切れるまで古いコピーが残る場合があります。
 
 ## 圧縮 {#compression}
 
-圧縮は、`compressionAlgorithm` および `compressionThreshold` を指定してキャッシュごとに設定します。LRU/LFU は JSON としてシリアライズし、十分にサイズが小さくなる場合にのみ圧縮済みバイトを保持します。用途に応じて `gzip`、`deflate`、または `brotli` を使用してください。
+圧縮はキャッシュごとに `compressionAlgorithm` と `compressionThreshold` で選択します。LRU/LFU は JSON としてシリアライズし、十分に小さくなった場合のみ圧縮済みバイト列を保持します。必要に応じて `gzip`、`deflate`、または `brotli` を使用してください。
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -259,7 +286,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
 ```
 
-型定義では `lz4` を受け付けますが、現在の実装では deflate でエンコードし inflate でデコードするため、LZ4 データは生成されません。デコレーターの `compress` オプションは転送されますが、LRU/LFU による書き込み単位の上書きとしては尊重されません。
+型定義では `lz4` を受け入れますが、現在の実装は deflate でエンコードし、inflate でデコードします。LZ4 データは生成しません。デコレーターの `compress` オプションは転送されますが、LRU/LFU によって書き込みごとのオーバーライドとして適用されることはありません。
 
 ## ウォーミング {#warming}
 
@@ -273,11 +300,11 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-モジュールの `warmingStrategies` オプションは、起動処理や cron 実行には接続されていません。引数なしで `warm()` を呼び出しても何も実行されません。タイミング制御にはスケジューラーまたはアプリケーションフックを使用してください。マルチティアの `warm` は L1 のみにデータを投入します。
+モジュールの `warmingStrategies` オプションは起動時や cron 実行には接続されていません。引数なしの `warm()` は何もしません。タイミング制御にはスケジューラーまたはアプリケーションフックを使用してください。マルチティアの `warm` は L1 のみにデータを投入します。
 
 ## パーティション {#partitions}
 
-パーティションビューは通常のキー操作にプレフィックスを付与します。認可境界や完全なテナント分離境界ではないため、タグによる無効化、統計情報、およびウォーミングは親と共有されます。マルチティアの `partition()` は L1 ビューのみを返します。
+パーティションビューは通常のキー操作にプレフィックスを付けます。これらは認可境界や完全なテナント分離境界ではありません。タグの無効化、統計情報、ウォーミングは親と共有されます。マルチティアの `partition()` は L1 ビューのみを返します。
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -292,49 +319,49 @@ const stats = users.getStats();
 // { hits, misses, hitRate, size, bytes, evictions, ... }
 ```
 
-キャッシュ単位およびグローバルで取得できます。ウォームアップやデプロイの後には `resetStats()` でリセットしてください。
+キャッシュごと、およびグローバルに取得できます。ウォームアップ後やデプロイ後に `resetStats()` でリセットしてください。
 
 ## ヘルスインジケーター、並行性、およびアダプター {#health-indicators-and-adapters}
 
-`@omnitron-dev/titan-cache` は、ヘルスプローブ、スタンピード抑制、カスタム L2 バックエンド、およびシリアライゼーション用の本番向けヘルパーもエクスポートしています。
+`@omnitron-dev/titan-cache` は、ヘルスプローブ、スタンピード抑制、カスタム L2 バックエンド、およびシリアライズ用の本番向けヘルパーもエクスポートしています。
 
 | エクスポート | 役割 |
 | --- | --- |
 | `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | ヒット率、サイズ、および L2 の可用性を報告する `titan-health` インジケーターを構築します |
-| `Singleflight` / `AsyncMutex` | キーごとの並行キャッシュミスローダーを重複排除し、クリティカルセクションを直列化します |
-| `MemoryL2Adapter` / `LFUCache` | インプロセス L2 アダプター（マルチティアテストで有用）および LFU エビクション戦略 |
+| `Singleflight` / `AsyncMutex` | キーごとに並行するキャッシュミスローダーを重複排除し、クリティカルセクションをシリアライズします |
+| `MemoryL2Adapter` / `LFUCache` | インプロセス L2 アダプター（マルチティアテストに有用）および LFU エビクション戦略 |
 | `createMessagePackSerializer` | L2 ストレージ向けのコンパクトな MessagePack シリアライザー |
-| `WheelTimer` / `HierarchicalWheelTimer` | 低オーバーヘッドの TTL 有効期限ホイール |
+| `WheelTimer` / `HierarchicalWheelTimer` | 低オーバーヘッドな TTL 有効期限ホイール |
 
 ## アンチパターン {#anti-patterns}
 
-- **すべてをキャッシュすること。** コールドパスではメリットがないにもかかわらず、無効化の対象範囲を広げてしまいます。ホットであることが計測されたデータのみをキャッシュしてください。
-- **`has + get` パターン。** すべてのキャッシュがそのメソッドを備えていると前提するのではなく、`get` のミスをハンドリングするか、共有の `createCacheGetOrSet` ラッパーを使用してください。
-- **`tags` を省略して `clear()` に頼ること。** `clear()` は無差別な一掃です。実際に削除したい対象だけを指定するにはタグを使用してください。
-- **`Singleton` キャッシュに `Request` スコープのキーを入れること。** ユーザーごとのデータには、プロセス単位のキーではなくユーザー単位のキー（`user:${id}`）が必要です。
-- **`defaultTtl` を設定し忘れること。** 上限のないエントリは、エビクションポリシーが発動するまで増え続けます。データの揮発性に応じた適切な TTL を必ず設定してください。
+- **すべてをキャッシュすること。** コールドパスではメリットがないにもかかわらず無効化の対象面を増やしてしまいます。ホットであると計測されたものだけをキャッシュしてください。
+- **`has + get` パターン。** すべてのキャッシュがそのメソッドを持つと想定するのではなく、`get` からのミスを処理するか、共有の `createCacheGetOrSet` ラッパーを使用してください。
+- **`tags` を省いて `clear()` に頼ること。** `clear()` は絨毯爆撃のようなものです。タグを使えば実際に削除したい対象だけを狙えます。
+- **`Singleton` キャッシュに `Request` スコープのキーを入れること。** ユーザーごとのデータには、プロセスごとのキーではなくユーザーごとのキー（`user:${id}`）が必要です。
+- **`defaultTtl` を忘れること。** 上限のないエントリはエビクションポリシーが発動するまで増え続けます。データの揮発性に応じた適切な TTL を常に設定してください。
 
 ## トークン {#tokens}
 
-| トークン | 用途 |
-| --- | --- |
-| `CACHE_SERVICE_TOKEN` | `ICacheService` を解決します |
-| `CACHE_DEFAULT_TOKEN` | デフォルトの `ICache` インスタンスを直接解決します |
-| `CACHE_OPTIONS_TOKEN` | 解決済みのオプションバンドル |
-| `getCacheToken(name)` | 名前付きキャッシュ用のトークン（高度なインジェクション向け） |
+| トークン                       | 用途                                                 |
+| ------------------------------ | ---------------------------------------------------- |
+| `CACHE_SERVICE_TOKEN`          | `ICacheService` を解決します                         |
+| `CACHE_DEFAULT_TOKEN`          | デフォルトの `ICache` インスタンスを直接解決します   |
+| `CACHE_OPTIONS_TOKEN`          | 解決済みオプションバンドル                           |
+| `getCacheToken(name)`          | 名前付きキャッシュのトークン（高度なインジェクション用） |
 
 ## ライフサイクル {#lifecycle}
 
-`CacheService` は明示的な `OnInit` / `OnDestroy` を実装していません。クリーンアップは非同期の `dispose()` を通じて実行され、コンテナのティアダウン時にフレームワークがこれを呼び出します。キャッシュを動的に作成した場合は、完了後に `deleteCache(name)` を呼び出してください。
+`CacheService` は明示的な `OnInit` / `OnDestroy` を実装していません。クリーンアップは非同期の `dispose()` を通じて実行され、コンテナーのティアダウン時にフレームワークがこれを呼び出します。動的にキャッシュを作成した場合は、完了時に `deleteCache(name)` を呼び出してください。
 
 ## モジュール間の依存関係 {#inter-module-dependencies}
 
-- キャッシュのライフサイクルイベントには `@omnitron-dev/eventemitter` を使用します。
-- オプションの L2 では通常、[`titan-redis`](./redis.mdx) 上に構築されたアダプターを使用します。キャッシュモジュール自体は Redis にハード依存していません。
-- Node の組み込み `zlib` またはプラガブルなアダプターで圧縮を行います。
+- キャッシュライフサイクルイベントに `@omnitron-dev/eventemitter` を使用します。
+- オプションの L2 は通常 [`titan-redis`](./redis.mdx) 上に構築されたアダプターを使用しますが、キャッシュモジュール自体は Redis にハード依存していません。
+- Node の `zlib`（組み込み）またはプラガブルアダプターで圧縮します。
 
 ## 関連項目 {#see-also}
 
-- [`titan-redis`](./redis.mdx) — 典型的な L2 バックエンド
-- [`titan-lock`](./lock.mdx) — `getOrSet` 外でのサンダリングハード書き込みを防止します
+- [`titan-redis`](./redis.mdx) — 一般的な L2 バックエンド
+- [`titan-lock`](./lock.mdx) — `getOrSet` 外部でのサンダリングハード書き込みを防止
 - [ベストプラクティス / パフォーマンス](../best-practices/performance.md)

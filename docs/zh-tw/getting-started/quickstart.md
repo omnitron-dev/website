@@ -6,7 +6,7 @@ title: "快速入門"
 description: "編譯 Titan 服務、繫結 HTTP 傳輸層，並從具型別的用戶端進行呼叫。"
 locale: "zh-tw"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "2ddf881942ec0c82"
+canonicalSha256: "fb2e704519e495ce"
 ---
 
 # 您的第一個服務 {#your-first-service}
@@ -20,7 +20,7 @@ canonicalSha256: "2ddf881942ec0c82"
 ## 呼叫內部運作 {#inside-the-call}
 
 用戶端會向 `/netron/invoke` 發送 `POST` 請求。下方兩個呼叫皆送達
-同一台伺服器。切換版本即可比較來自 SDK 0.4.42 的已記錄回應。
+同一台伺服器。切換版本即可比較來自 SDK 0.4.43 的已記錄回應。
 此頁面不會向您的本機發送任何請求。
 
 <RequestTrace hydrate="visible" locale="zh-tw" />
@@ -37,7 +37,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.42 @omnitron-dev/netron-browser@0.4.42
+npm install --save-exact @omnitron-dev/titan@0.4.43 @omnitron-dev/netron-browser@0.4.43
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

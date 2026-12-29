@@ -6,7 +6,7 @@ title: "クラスターとフリート"
 description: "マルチノードのOmnitron — リーダー選出、状態レプリケーション、フリート操作。"
 locale: "ja"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "77271699e9f22892"
+canonicalSha256: "01d2bcdb77833b3d"
 ---
 
 # クラスターとフリート {#cluster-fleet}
@@ -385,7 +385,7 @@ SQLite 証拠は、Titan と Kysera によって支えられるパブリック�
 非公開のワーカーです。手動で呼び出さないでください。
 
 適格性確認の入力、受け入れ条件、およびリカバリ手順については、
-[0.4.42 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)を参照してください。
+[0.4.43 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md)を参照してください。
 
 ## マルチリージョンパターン {#multi-region-patterns}
 

@@ -92,6 +92,7 @@ initializing HTTP. See [transport selection](./transports.md#react-transport-sel
 | Hook | Form | Purpose |
 | ---- | ---- | ------- |
 | `useQuery` | standalone or proxy | Cached data fetching from a service method |
+| `useSensitiveQuery` | standalone | Visit-scoped private read that withdraws on `pagehide`/hidden/blur, excludes SSR/dehydration, and deduplicates restoration |
 | `useMutation` | standalone or proxy | Mutating call with invalidation + optimistic updates |
 | `useInfiniteQuery` | standalone | Paginated / cursor-based queries |
 | `useQueries` | standalone | Parallel queries — many at once, optional `combine` |
@@ -215,10 +216,13 @@ Retrying stops immediately on non-retryable errors (`retryable === false`,
 including `QueryCapacityError`), abort/cancellation errors, auth failures, or
 non-retryable HTTP statuses (other than `ErrorCode.TOO_EARLY` and retryable
 codes). When a server returns a retry window (`retryAfterMs` or
-`details.retryAfter`), the retry delay honors the larger of the backoff delay
-and the server window, and rejects immediately if the required wait exceeds
-`maxDelay` or the timer limit (`2_147_483_647` ms). Interval polling skips keys
-that are already fetching and pauses in hidden tabs unless
+`details.retryAfter`), `fetchWithRetry` uses `retryDelayFloorMs(err)` from
+`@omnitron-dev/netron-protocol` to honor the larger of the backoff delay and
+the server window, and rejects immediately if the required wait exceeds
+`maxDelay` or the timer limit (`2_147_483_647` ms). Interval polling shares one
+`setInterval` per `(cache, delay, queryKey)` across mounted observers, skips
+ticks while `fetchStatus === 'fetching'` (including queued reads and retry
+backoff waits), and pauses in hidden tabs unless
 `refetchIntervalInBackground: true` is set.
 
 ### Cache key {#cache-key}
@@ -255,6 +259,65 @@ Supported on `useQuery`, `useInfiniteQuery` and per-query in
 `useQueries`. Disable `keepPreviousData` when crossing account or permission
 boundaries so a previous principal's snapshot is not displayed while loading an
 unauthorized view (see [Caching — account and permission boundaries](./caching.md#account-and-permission-boundaries)).
+
+## `useSensitiveQuery` — visit-scoped private reads {#usesensitivequery}
+
+Use `useSensitiveQuery<TData, TError>(options: SensitiveQueryOptions<TData, TError>)`
+(exported from `@omnitron-dev/netron-react` and `@omnitron-dev/netron-react/hooks`,
+and re-exported as `useNetronSensitiveQuery` from `@omnitron-dev/prism/netron`)
+when displaying credentials, recovery codes, wallet balances or other sensitive
+records that must not linger in memory across hidden tabs, navigation or
+access changes:
+
+```tsx
+import {
+  useSensitiveQuery,
+  useNetronClient,
+  type SensitiveQueryOptions,
+} from '@omnitron-dev/netron-react';
+
+function RecoveryCodes({ visitId, sessionActive }: { visitId: string; sessionActive: () => boolean }) {
+  const client = useNetronClient();
+  const options: SensitiveQueryOptions<string[]> = {
+    queryKey: ['account', 'recovery-codes'],
+    queryFn: ({ signal }) => client.invoke('account', 'listRecoveryCodes', [], { signal }),
+    visitKey: visitId,           // isolates this visit from earlier pending reads
+    isSessionActive: sessionActive,
+    clearOnWindowBlur: true,     // also withdraw on blur / missing document.hasFocus()
+  };
+  const { data, isLoading, refetch } = useSensitiveQuery(options);
+
+  if (isLoading) return <Skeleton />;
+  return <CodesList codes={data ?? []} onRefresh={() => void refetch()} />;
+}
+```
+
+`SensitiveQueryOptions` accepts `'queryKey' | 'queryFn' | 'enabled' | 'staleTime' | 'select' | 'onSuccess' | 'onError' | 'onSettled'`
+plus `isSessionActive?: () => boolean`, `clearOnWindowBlur?: boolean` (default
+`false`), and `visitKey?: string | number`. Automatic retries (`retry: false`),
+polling, `placeholderData`, `initialData`, `keepPreviousData`,
+`refetchOnWindowFocus` and `refetchOnReconnect` are deliberately omitted:
+
+- **SSR & visibility barriers:** Returns idle during SSR, while disabled, or
+  while hidden/blurred (automatically excluded from `QueryCache.dehydrate()`).
+  On `pagehide`, hidden `visibilitychange`, or `blur` (when
+  `clearOnWindowBlur: true`, including missed-blur enforcement via
+  `document.hasFocus()`), it withdraws synchronously via `flushSync`, deletes
+  its private cache entries and aborts pending reads. A `pagehide` barrier
+  persists across observer unmounts and new visits until `pageshow` arrives.
+- **Visit & cache isolation:** Stores entries in private cache namespaces keyed
+  by policy, generation and `visitKey`, isolated from ordinary `useQuery`
+  entries with the same public `queryKey`, never seeded on mount from a
+  departing reader. Public `remove`, `invalidate`, `cancelAll` and 401/403
+  revocations still reach every active sensitive variant matching that public
+  `queryKey`.
+- **Deduplicated restoration & `refetch()`:** Returning via `pageshow` / visible
+  / focus triggers one shared fresh read per cache, policy, visit and key
+  regardless of `staleTime`. Calling `refetch()` withdraws the current private
+  result synchronously across sharing observers and aborts any prior read before
+  re-fetching (a failed refresh clears `data` to `undefined`). On last unmount,
+  completed results expire immediately while in-flight reads retain one
+  microtask for React StrictMode reconnection.
 
 ## `useMutation` — for writes {#usemutation--for-writes}
 
@@ -853,8 +916,8 @@ The package exposes exactly these entry points:
 
 | Subpath | Contents |
 | ------- | -------- |
-| `@omnitron-dev/netron-react` | Root — client, provider, all hooks, cache classes (`QueryCapacityError`, `QueryLimits`), multi-backend, context hooks |
-| `@omnitron-dev/netron-react/hooks` | The hooks in isolation (`useQuery`, `useMutation`, …) |
+| `@omnitron-dev/netron-react` | Root — client, provider, all hooks (`useSensitiveQuery`, `SensitiveQueryOptions`), cache classes (`QueryCapacityError`, `QueryLimits`), multi-backend, context hooks |
+| `@omnitron-dev/netron-react/hooks` | The hooks in isolation (`useQuery`, `useSensitiveQuery`, `useMutation`, …) |
 | `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, key utilities |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, guards (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
 | `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (placeholder) + logging helpers |

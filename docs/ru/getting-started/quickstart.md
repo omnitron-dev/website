@@ -6,7 +6,7 @@ title: "Быстрый старт"
 description: "Скомпилируйте сервис Titan, подключите HTTP-транспорт и вызовите его из типизированного клиента."
 locale: "ru"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "2ddf881942ec0c82"
+canonicalSha256: "fb2e704519e495ce"
 ---
 
 # Ваш первый сервис {#your-first-service}
@@ -21,7 +21,7 @@ canonicalSha256: "2ddf881942ec0c82"
 
 Клиент отправляет `POST`-запрос на `/netron/invoke`. Оба вызова ниже поступили
 на один и тот же сервер. Переключайте версии, чтобы сравнить записанные ответы от SDK
-0.4.42. Эта страница не отправляет никаких запросов на вашу машину.
+0.4.43. Эта страница не отправляет никаких запросов на вашу машину.
 
 <RequestTrace hydrate="visible" locale="ru" />
 
@@ -38,7 +38,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.42 @omnitron-dev/netron-browser@0.4.42
+npm install --save-exact @omnitron-dev/titan@0.4.43 @omnitron-dev/netron-browser@0.4.43
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

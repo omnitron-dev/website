@@ -5,7 +5,7 @@ title: "Lumen mimarisi"
 description: "Bir belgeyi ayrıştırma, erişim projeksiyonu, statik işleme, yerel arama ve tarayıcı etkinleştirme aşamaları boyunca takip edin."
 locale: "tr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "9532576dbf4c1d31"
+canonicalSha256: "01b731f28150644a"
 ---
 
 # Lumen mimarisi {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid de ayrı bir tarayıcı iş yüküdür: gerçek motoru, etkinleştirmede
 ### Büyük bir derlemi işleme {#rendering-a-large-corpus}
 
 Lumen 0.4.13 sürümünden itibaren işleyici varsayılan olarak aynı anda dört belge işler. Farklı bir pozitif tam sayı seçmek için `lumen.config.ts` dosyasında `renderConcurrency` ayarını yapın. Bir sayfanın 30 saniyelik zaman aşımı süresi, işlemesi başladığında başlar. Bir sayfa başarısız olursa Lumen etkin işlemeleri iptal eder ve önceki yayınlanmış nesli korur. Daha sonraki bir sayfa önce tamamlansa bile rotalar ve bildirim (manifest) girdileri derlem sırasını izler. Paralel bir derleme sırasında askıya alınmış React önizlemelerinin yüklemeyi tamamlayabilmesi için işleyici sayfalar arasında yürütmeyi devreder. Tek bir değişmez Prism kimliği kullanan statik derlemeler için `externalSsrStyles: true`, `cacheSsrThemes: true` (`@omnitron-dev/prism/core` içindeki `createPrismSsrThemeScope()` tarafından desteklenir), `singleClientStylesheet: true` ve `compactCodeLines: true` ayarları sayfalar genelindeki ortak CSS ve satır sarmalayıcılarını tekilleştirir. `externalSsrStyles: true` etkin olduğunda istemci derlemesi, sunucu tarafından işlenen stillerin paylaşılan istemci önbellekleri başlatılmadan önce benimsenmesi için SSR stil devri önyüklemesini ve statik içe aktarımlarını başlangıç parçasında (`$initial`) bir arada tutar; tembel etkileşimli örnekler ise isteğe bağlı olarak bölünmeye devam eder. Programatik tüketiciler derlem yüklemeyi, denetimleri ve işlemeyi `withLumenProject(root, async ({ config, build }) => { ... })` içine sarar.
-[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
+[Statik işleyici](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Biçimler ve çalışma zamanı giriş noktaları {#formats-and-runtime-entry-points}
 

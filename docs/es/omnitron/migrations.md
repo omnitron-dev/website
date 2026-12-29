@@ -5,7 +5,7 @@ title: "Migraciones de bases de datos"
 description: "Define, inspecciona y ejecuta migraciones de bases de datos a través de la API compartida y la CLI de Omnitron."
 locale: "es"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # Migraciones de bases de datos {#database-migrations}
@@ -372,7 +372,7 @@ Una revisión exitosa del código fuente aún deja pendiente la compatibilidad d
 Ejecuta el Pipeline de calificación de recuperación en un entorno QA aislado, ejercita las nuevas
 escrituras y comprueba la versión de retorno frente a esas filas. Conserva el ID de ejecución
 exitoso y el commit de prueba. Consulta los
-[requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisitos de evidencia de versión](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migraciones aditivas de PostgreSQL revisadas y propietario de datos {#reviewed-additive-postgres-migrations}
 
@@ -435,7 +435,7 @@ un socket Unix privado `0600` en `$OMNITRON_HOME/migration-owner/owner.sock`):
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Ejecuta transiciones revisadas de migración preservada y calcula resúmenes SHA-256 canónicos de revisión |
 | `reviewRegistryCliRelease` | Verifica programas históricos de migración emitidos por el registro frente a las fijaciones de código fuente, SDK y archivo de bloqueo (`RegistryCliReleaseRequest`) |
 
-Consulta el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)
+Consulta el [contrato del propietario de datos instalado](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md)
 para conocer los modos de fallo, las reglas de conciliación y los límites de recuperación.
 
 ## Uso programático y límites de responsabilidad {#programmatic-use-and-responsibility-boundaries}

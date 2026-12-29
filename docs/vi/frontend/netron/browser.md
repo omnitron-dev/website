@@ -2,29 +2,35 @@
 sidebar_position: 3
 id: "vi/frontend/netron/browser"
 slug: "/vi/docs/frontend/netron/browser"
-title: "Client trình duyệt netron-browser"
-description: "Client Netron RPC tối ưu cho trình duyệt — hỗ trợ HTTP / WebSocket / đa backend."
+title: "Trình khách netron-browser"
+description: "Trình khách Netron RPC được tối ưu cho trình duyệt — hỗ trợ HTTP / WebSocket / đa backend."
 locale: "vi"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "160e9def2ac419a2"
+canonicalSha256: "dd62e7df2871113a"
 ---
 
-# Thư viện netron-browser {#netron-browser}
+# Trình khách netron-browser {#netron-browser}
 
-`@omnitron-dev/netron-browser` là **client RPC trên trình duyệt không phụ thuộc framework** cho các dịch vụ Titan. Gói này cung cấp cơ chế truyền tải kép (HTTP + WebSocket), các service proxy an toàn kiểu dữ liệu (type-safe), pipeline middleware (auth / logging / timing / error-transform / CSRF), giao diện HTTP dạng fluent tùy chọn cho caching / retry / circuit breaking, `AuthenticationClient` hỗ trợ đồng bộ đa tab, và pool đa backend khi bạn giao tiếp với nhiều hơn một máy chủ Netron.
+`@omnitron-dev/netron-browser` là **trình khách RPC trên trình duyệt
+không phụ thuộc framework** dành cho các dịch vụ Titan. Nó hỗ trợ truyền tải kép
+(HTTP + WebSocket), proxy dịch vụ an toàn kiểu (type-safe), pipeline
+middleware (xác thực / ghi log / đo thời gian / chuyển đổi lỗi / CSRF),
+giao diện HTTP fluent tùy chọn để lưu đệm (caching) / thử lại (retry) / ngắt mạch (circuit breaking),
+`AuthenticationClient` có đồng bộ giữa các tab, và nhóm đa backend (multi-backend pool)
+khi bạn giao tiếp với nhiều hơn một máy chủ Netron.
 
 > **Hoạt động với mọi frontend.** Vanilla JS, Vue, Svelte, Solid,
-> Angular, Lit, React, Web Workers, Electron renderer —
-> bất kỳ nơi nào bạn có thể `import` một ES module. Không ràng buộc với React.
+> Angular, Lit, React, Web Workers, các trình kết xuất Electron —
+> bất cứ nơi nào bạn có thể `import` một ES module. Không ràng buộc với React.
 > Để xem các hook / provider / tích hợp cache dành riêng cho React, hãy xem
 > [netron-react](./react.md) — một lớp **tùy chọn** nằm trên
 > gói này.
 >
 > **Phía máy chủ** nằm bên trong Titan tại
 > `@omnitron-dev/titan/netron` (với cả bốn giao thức truyền tải). Hãy kết hợp
-> client này với máy chủ đó.
+> trình khách này với máy chủ đó.
 
-Đã đối chiếu với `packages/netron-browser/src/`.
+Đã được kiểm chứng đối chiếu với `packages/netron-browser/src/`.
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -61,9 +67,9 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> Cơ chế caching, retry nâng cao và circuit breaking **không** nằm trong
-> pipeline gọi hàm (invocation pipeline) — chúng nằm trong [giao diện HTTP
-> dạng fluent](#fluent-http-interface--caching-retry-circuit-breaking) tùy chọn
+> Tính năng lưu đệm, thử lại nâng cao và ngắt mạch **không** nằm trong
+> pipeline thực thi lời gọi — chúng nằm trong [giao diện HTTP
+> fluent](#fluent-http-interface--caching-retry-circuit-breaking) tùy chọn
 > được truy cập thông qua `peer.queryFluentInterface(...)`.
 
 ## Bắt đầu nhanh {#quick-start}
@@ -100,7 +106,7 @@ try {
 }
 ```
 
-## Tùy chọn client {#client-options}
+## Tùy chọn trình khách {#client-options}
 
 ```typescript
 interface NetronClientOptions {
@@ -122,9 +128,10 @@ interface NetronClientOptions {
 }
 ```
 
-## Giao thức truyền tải (Transports) {#transports}
+## Giao thức truyền tải {#transports}
 
-`createClient` mặc định chọn HTTP. Chọn `'websocket'` cho listener Netron nhị phân. Trong cả hai trường hợp, hãy cung cấp một base URL tuyệt đối.
+`createClient` mặc định chọn HTTP. Chọn `'websocket'` cho trình lắng nghe
+Netron nhị phân. Trong cả hai trường hợp, hãy cung cấp một URL cơ sở (base URL) tuyệt đối.
 
 ```typescript
 const client = createClient({
@@ -137,16 +144,26 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-HTTP client trực tiếp chỉ thử lại (retry) khi gặp lỗi mạng nếu client bật chế độ retry và lệnh gọi đó khai báo `idempotent: true`. Việc hủy bỏ (cancellation) và hết hạn thời gian chờ (deadline expiry) sẽ kết thúc lời gọi. Khi máy chủ phản hồi bằng HTTP `429` hoặc `503`, `HttpClient` sẽ phân tích header `Retry-After` dạng số hoặc ngày chuẩn RFC-UTC và gắn `retryAfterMs?: number` vào `RefusalError` được ném ra. Cả `HttpClient` và `WebSocketClient` đều ghi nhận phiên bản phiên (session revision) hiện tại của `AuthenticationClient` trước bước `PRE_REQUEST` và hủy bỏ với `DOMException('Session changed', 'AbortError')` nếu phiên bị thay đổi trước khi truyền dữ liệu. Khi WebSocket kết nối lại, một kết nối mới sẽ được mở; các lời gọi vẫn đang chờ trên socket đã đóng sẽ bị từ chối (reject).
+Trình khách HTTP trực tiếp chỉ thử lại khi gặp lỗi mạng nếu trình khách bật
+tính năng thử lại và lời gọi đó khai báo `idempotent: true`. Việc hủy bỏ và hết hạn
+thời gian chờ (deadline) sẽ kết thúc lời gọi. Khi máy chủ phản hồi với HTTP `429` hoặc `503`,
+`HttpClient` phân tích header `Retry-After` dạng số hoặc ngày theo chuẩn RFC-UTC và đính kèm
+`retryAfterMs?: number` vào `RefusalError` được ném ra. Cả `HttpClient` và
+`WebSocketClient` đều ghi nhận phiên bản phiên (session revision) hiện tại của `AuthenticationClient`
+trước `PRE_REQUEST` và hủy bỏ với `DOMException('Session changed', 'AbortError')`
+nếu phiên thay đổi trước khi truyền đi. Khi WebSocket kết nối lại, nó mở một kết nối
+mới; các lời gọi vẫn đang chờ trên socket đã đóng sẽ bị từ chối (reject).
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-Xem [Giao thức truyền tải](./transports.md) để biết định dạng truyền tải (wire format), quá trình bắt tay (handshake), các sự kiện kết nối lại và chính sách retry. Để xem cơ chế caching và khử trùng lặp (deduplication) cho từng lần đọc, hãy xem [giao diện HTTP dạng fluent](#fluent-http-interface--caching-retry-circuit-breaking).
+Xem [Truyền tải (Transports)](./transports.md) để biết định dạng truyền (wire format), bắt tay (handshake),
+các sự kiện kết nối lại và chính sách thử lại. Để lưu đệm và khử trùng lặp theo từng lượt đọc, hãy xem
+[giao diện HTTP fluent](#fluent-http-interface--caching-retry-circuit-breaking).
 
-## Service proxy — RPC có kiểu dữ liệu {#service-proxies--typed-rpc}
+## Proxy dịch vụ — RPC định kiểu {#service-proxies--typed-rpc}
 
 ```typescript
 interface UserService {
@@ -166,9 +183,14 @@ for await (const evt of users.subscribe({ tier: 'pro' })) {
 }
 ```
 
-Proxy này là một `Proxy` giúp phân giải mọi truy cập thuộc tính thành một lời gọi RPC tới dịch vụ được chỉ định tên. Không cần sinh mã tự động (code generation) — tệp `.d.ts` dùng chung của bạn là đủ.
+Proxy này là một `Proxy` phân giải mọi thao tác truy cập thuộc tính thành một
+lời gọi RPC tới dịch vụ được chỉ định. Không cần sinh mã tự động —
+tệp `.d.ts` dùng chung của bạn là đủ.
 
-Để tránh lặp lại tên dịch vụ dạng chuỗi và generic giữa máy chủ và client, hãy truyền một `ServiceDescriptor.of<T>(name, version?)` dùng chung từ `@omnitron-dev/netron-protocol` trực tiếp vào `client.service(desc)` hoặc `client.invoke(desc, method, args)`:
+Để tránh lặp lại tên dịch vụ dạng chuỗi và generic ở cả máy chủ và trình khách,
+hãy truyền trực tiếp một `ServiceDescriptor.of<T>(name, version?)` dùng chung từ
+`@omnitron-dev/netron-protocol` vào `client.service(desc)` hoặc
+`client.invoke(desc, method, args)`:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -187,18 +209,19 @@ export async function readCatalogItem(url: string, id: string) {
 }
 ```
 
-### Bộ mô tả dịch vụ (Service descriptor) {#service-descriptor}
+### Bộ mô tả dịch vụ {#service-descriptor}
 
 ```typescript
 const desc = await client.getServiceDescriptor('users');
 // desc.methods, desc.subscriptions, desc.types, ...
 ```
 
-Hữu ích khi xây dựng các UI tổng quát cần kiểm tra cấu trúc dịch vụ tại thời điểm chạy (runtime).
+Hữu ích để xây dựng các giao diện người dùng tổng quát có khả năng kiểm tra thông tin một dịch vụ
+tại thời điểm chạy.
 
 ## Pipeline middleware {#middleware-pipeline}
 
-Middleware chạy bao quanh mọi lời gọi. Gồm ba giai đoạn:
+Middleware chạy bao quanh mỗi lời gọi. Có ba giai đoạn:
 
 ```mermaid
 flowchart LR
@@ -210,27 +233,28 @@ flowchart LR
   Err --> Out
 ```
 
-Mỗi middleware có một giá trị `priority` — giá trị nhỏ hơn sẽ chạy trước trong cùng giai đoạn.
+Mỗi middleware có một giá trị `priority` — giá trị nhỏ hơn sẽ chạy trước trong cùng
+giai đoạn.
 
 ### Middleware tích hợp sẵn {#built-in-middleware}
 
-Tất cả middleware tích hợp sẵn đều là các **hàm khởi tạo (factory function)** (`create*`):
+Tất cả các middleware tích hợp sẵn đều là **hàm khởi tạo (factory function)** (`create*`):
 
 | Middleware | Giai đoạn | Mục đích |
 | ---------- | --------- | -------- |
 | `createAuthMiddleware` | pre | Đính kèm `Authorization: Bearer ...` từ một token provider |
-| `createLoggingMiddleware` | pre + post + error | Ghi log có cấu trúc cho request/response |
-| `createTimingMiddleware` | pre + post | Đo lường thời gian thực thi cho từng lời gọi |
-| `createErrorTransformMiddleware` | error | Chuẩn hóa các lỗi truyền tải về một cấu trúc thống nhất |
-| `createCsrfMiddleware` | pre | Đính kèm header double-submit CSRF (chế độ cookie) |
+| `createLoggingMiddleware` | pre + post + error | Ghi log yêu cầu/phản hồi có cấu trúc |
+| `createTimingMiddleware` | pre + post | Thu thập số liệu thời lượng cho từng lời gọi |
+| `createErrorTransformMiddleware` | error | Chuẩn hóa các lỗi truyền tải về một định dạng nhất quán |
+| `createCsrfMiddleware` | pre | Đính kèm header gửi kép CSRF (chế độ cookie) |
 
-> **Không** có middleware cho retry, cache, hay circuit-breaker.
-> Retry là một tùy chọn của `HttpClient`; caching và circuit breaking
+> **Không có** middleware thử lại, lưu đệm hay ngắt mạch.
+> Thử lại là một tùy chọn của `HttpClient`; lưu đệm và ngắt mạch
 > nằm trong [giao diện HTTP
-> dạng fluent](#fluent-http-interface--caching-retry-circuit-breaking).
+> fluent](#fluent-http-interface--caching-retry-circuit-breaking).
 > Xem [Middleware → Không phải middleware](./middleware.md#not-middleware).
 
-> `createClient(...)` trả về `NetronClient`, vốn **không** cung cấp phương thức `.use()`.
+> `createClient(...)` trả về `NetronClient`, đối tượng này **không** cung cấp `.use()`.
 > Hãy đăng ký middleware trực tiếp trên `HttpClient` hoặc `WebSocketClient`.
 
 ```typescript
@@ -247,7 +271,8 @@ http.use(createLoggingMiddleware({ logRequestPayload: false }));
 
 ### Middleware tùy chỉnh {#custom-middleware}
 
-Một middleware là một hàm thuần `(ctx, next) => Promise<void>`; đăng ký bằng `http.use(fn, config?, stage?)` (hoặc `ws.use(...)`):
+Một middleware là một hàm thuần túy `(ctx, next) => Promise<void>`;
+đăng ký nó bằng `http.use(fn, config?, stage?)` (hoặc `ws.use(...)`):
 
 ```typescript
 import {
@@ -270,11 +295,16 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-Xem [Middleware](./middleware.md) để biết cấu trúc đầy đủ của context, các giai đoạn và quy tắc đăng ký.
+Xem [Middleware](./middleware.md) để biết cấu trúc đầy đủ của context,
+các giai đoạn và quy tắc đăng ký.
 
-## Giao diện HTTP dạng fluent — caching, retry, circuit breaking {#fluent-http-interface--caching-retry-circuit-breaking}
+## Giao diện HTTP fluent — lưu đệm, thử lại, ngắt mạch {#fluent-http-interface--caching-retry-circuit-breaking}
 
-Đối với các lời gọi qua giao thức HTTP, bạn có thể tùy chọn sử dụng **giao diện dạng fluent** để bổ sung cơ chế caching theo từng lời gọi, retry, khử trùng lặp, timeout và nhiều tính năng khác — mà không làm thay đổi pipeline middleware. Giao diện này được truy cập thông qua `queryFluentInterface<T>(...)` của HTTP peer (chỉ dành cho giao thức HTTP; không khả dụng trên WebSocket):
+Đối với các lời gọi qua giao thức HTTP, bạn có thể tùy chọn sử dụng **giao diện fluent**
+để bổ sung tính năng lưu đệm, thử lại, khử trùng lặp, giới hạn thời gian chờ theo từng lời gọi và
+nhiều tính năng khác — mà không cần can thiệp vào pipeline middleware. Nó được truy cập
+thông qua `queryFluentInterface<T>(...)` của HTTP peer (chỉ hỗ trợ HTTP
+transport; không khả dụng trên WebSocket):
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -290,16 +320,21 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Mỗi phương thức có thể nối chuỗi (`.cache()`, `.retry()`, `.timeout()`, `.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …) đều trả về một proxy có thể cấu hình; hãy truy cập phương thức thông qua `.api` (hoặc gọi trực tiếp trên proxy) để thực thi. Cấu hình chỉ áp dụng cho duy nhất lời gọi đó.
+Mỗi phương thức nối chuỗi (`.cache()`, `.retry()`, `.timeout()`,
+`.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …)
+trả về một proxy có thể cấu hình; truy cập phương thức thông qua `.api`
+(hoặc gọi trực tiếp trên proxy) để thực thi. Cấu hình chỉ áp dụng
+cho một lời gọi đó.
 
-> Các thành phần cơ bản của fluent (`FluentInterface`, `HttpCacheManager`,
+> Các thành phần cơ bản của giao diện fluent (`FluentInterface`, `HttpCacheManager`,
 > `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
-> `CacheOptions`, `RetryOptions`) được re-export từ gốc gói
+> `CacheOptions`, `RetryOptions`) được tái xuất (re-export) từ thư mục gốc của gói
 > và dùng chung với `@omnitron-dev/netron-http-core`.
 
-### Cơ chế cache (Caching) {#caching}
+### Lưu đệm (Caching) {#caching}
 
-Cơ chế caching được cung cấp bởi `HttpCacheManager` của giao diện fluent, không phải bởi middleware. Cấu hình cho từng lời gọi bằng `.cache(...)`:
+Tính năng lưu đệm được cung cấp bởi `HttpCacheManager` của giao diện fluent,
+không phải bởi middleware. Cấu hình theo từng lời gọi bằng `.cache(...)`:
 
 ```typescript
 // CacheOptions:
@@ -317,7 +352,10 @@ users.invalidate('user:u_42*');
 users.clearCache();
 ```
 
-Có thể gắn một `HttpCacheManager` dùng chung vào peer để mọi giao diện fluent mà nó tạo ra đều sử dụng cùng một cache và số liệu thống kê — đồng thời cho phép bạn vô hiệu hóa (invalidate) cache theo **tag** (dạng mảng của `invalidate()` khớp theo tag, không phải key):
+Bạn có thể gắn một `HttpCacheManager` dùng chung vào peer để mọi
+giao diện fluent mà nó tạo ra đều dùng chung một bộ đệm + số liệu thống kê — và nhờ đó
+bạn có thể vô hiệu hóa (invalidate) theo **thẻ (tag)** (dạng mảng của `invalidate()`
+sẽ khớp theo thẻ, không phải theo khóa):
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -331,14 +369,24 @@ cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 
 > **Lưu ý:** Các tùy chọn `http.caching` / `http.cacheTTL` của `createClient`
 > hiện không có tác dụng — `HttpClient` cơ bản không thực hiện
-> cache. Hãy sử dụng giao diện fluent (hoặc query cache của netron-react —
-> xem [Caching](./caching.md)) để cache phản hồi.
+> lưu đệm. Hãy sử dụng giao diện fluent (hoặc bộ đệm truy vấn của netron-react —
+> xem [Bộ nhớ đệm (Caching)](./caching.md)) để lưu đệm phản hồi.
 
-`LRUCache` (từ `@omnitron-dev/netron-browser/utils`) là một tiện ích cache giới hạn dung lượng dùng cho mục đích chung — không phải middleware cache request.
+`LRUCache` (từ `@omnitron-dev/netron-browser/utils`) là một
+tiện ích lưu đệm giới hạn kích thước dùng chung — không phải là một middleware
+lưu đệm yêu cầu.
 
-### Thử lại (Retry) & ngắt mạch (Circuit breaking) {#retry--circuit-breaking}
+### Thử lại & ngắt mạch {#retry--circuit-breaking}
 
-Phương thức `.retry(...)` của giao diện fluent nhận vào một `RetryOptions`:
+Phương thức fluent `.retry(...)` nhận một `RetryOptions` (`shouldRetry` mặc định
+yêu cầu `idempotent: true` đối với HTTP `429` cũng như `408`, `5xx`, lỗi ngắt kết nối (reset), và
+hết thời gian chờ; chỉ các lỗi trước khi thiết lập kết nối như `ECONNREFUSED`/`ENOTFOUND` mới thử lại
+mà không cần `idempotent: true`, và `TitanError.responseStatus` được ưu tiên hơn
+các mã lỗi đã giải mã). `RetryManager` tuân thủ khoảng thời gian `retryAfterMs` /
+`details.retryAfter` từ máy chủ (thất bại ngay lập tức nếu thời gian chờ yêu cầu vượt quá
+`maxDelay` hoặc `2_147_483_647` ms), sử dụng cửa sổ trượt theo dấu thời gian (rolling timestamp window) với một
+lượt thăm dò bán mở (half-open probe) duy nhất cho cơ chế ngắt mạch, và cô lập các ngoại lệ từ observer
+để lỗi từ trình lắng nghe (listener) không bao giờ phát lại một lời gọi đã được xác nhận:
 
 ```typescript
 // RetryOptions:
@@ -356,7 +404,8 @@ const user = await users
   .api.findById('u_42');
 ```
 
-Cơ chế circuit breaking được cấu hình trên một `RetryManager` thông qua `CircuitBreakerOptions` và được gắn vào peer:
+Cơ chế ngắt mạch được cấu hình trên một `RetryManager` thông qua
+`CircuitBreakerOptions` và gắn vào peer:
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -374,11 +423,19 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-Khi bộ ngắt mạch (breaker) ở trạng thái mở, các lời gọi sẽ thất bại nhanh (fail fast) với một `TitanError` (`code: ErrorCode.SERVICE_UNAVAILABLE`, thông điệp `"Circuit breaker is open"`) cho đến khi hết thời gian chờ (cooldown); sau khi hết cooldown, một yêu cầu thăm dò (probe) sẽ chạy và nếu thành công thì bộ ngắt mạch sẽ đóng lại. Không có lớp `CircuitOpenError` — hãy kiểm tra `e.code === ErrorCode.SERVICE_UNAVAILABLE`.
+Khi bộ ngắt mạch đang mở (open), các lời gọi sẽ thất bại nhanh (fail fast) với một `TitanError`
+(`code: ErrorCode.SERVICE_UNAVAILABLE`, thông báo
+`"Circuit breaker is open"`) cho đến khi hết thời gian chờ phục hồi (cooldown); sau
+thời gian cooldown, một lượt thăm dò sẽ chạy và nếu thành công sẽ đóng bộ ngắt mạch lại. Không có
+lớp `CircuitOpenError` — hãy kiểm tra `e.code ===
+ErrorCode.SERVICE_UNAVAILABLE`.
 
-## Xác thực (Authentication) {#authentication}
+## Xác thực {#authentication}
 
-Lớp thực tế là **`AuthenticationClient`** (từ `@omnitron-dev/netron-browser`) — không có `AuthManager`. Hãy khởi tạo một thực thể, gắn vào transport client, sau đó điều khiển bằng `setAuth()` / `clearAuth()` / `logout()`:
+Lớp thực tế là **`AuthenticationClient`** (từ
+`@omnitron-dev/netron-browser`) — không có lớp `AuthManager`.
+Hãy khởi tạo một đối tượng, gắn nó vào trình khách truyền tải, sau đó điều khiển nó
+bằng `setAuth()` / `clearAuth()` / `logout()`:
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -404,18 +461,32 @@ auth.clearAuth();      // local-only clear (no server call)
 
 Các tính năng của `AuthenticationClient`:
 
-- **Lưu trữ token (Token storage)** — `LocalTokenStorage` / `SessionTokenStorage` / `MemoryTokenStorage` (mặc định) / `NoopTokenStorage` (chế độ cookie).
-- **Tự động làm mới & cô lập phiên (Auto-refresh & session isolation)** — lên lịch làm mới trước khi hết hạn qua `refreshConfig`; `refreshToken()` gộp chung các lời gọi trên cùng một refresh token và hủy bỏ các lần làm mới cũ hơn khi phiên thay đổi (`getSessionRevision()`).
-- **Theo dõi phạm vi (Scope watching)** — `watchAuthScope(auth, onChange)` thông báo cho các thành phần sở hữu cache khi danh tính hiệu lực hoặc các quyền cấp (grants) thay đổi, đồng thời bỏ qua các lần làm mới định kỳ có cùng phạm vi.
-- **Đồng bộ đa tab (Cross-tab sync)** — đăng nhập / đăng xuất ở một tab sẽ lan truyền tới tất cả các tab đang mở (thông qua sự kiện `storage`).
-- **Hết thời gian không hoạt động (Inactivity timeout)** — tự động gọi `clearAuth()` sau N ms không có hoạt động (`inactivityConfig`).
-- **Sự kiện (Events)** — `auth.on('authenticated' | 'token-refreshed' | 'unauthenticated' | 'error' | 'inactivity', cb)`.
+- **Lưu trữ token** — `LocalTokenStorage` / `SessionTokenStorage`
+  / `MemoryTokenStorage` (mặc định) / `NoopTokenStorage` (chế độ
+  cookie).
+- **Tự động làm mới & cô lập phiên** — lên lịch làm mới trước khi hết hạn thông qua
+  `refreshConfig`; `refreshToken()` gộp các lời gọi theo từng refresh token và hủy bỏ
+  các lượt làm mới đã bị thay thế khi phiên thay đổi (`getSessionRevision()`).
+- **Theo dõi phạm vi (Scope watching)** — `watchAuthScope(auth, onChange)` thông báo cho các chủ sở hữu bộ đệm
+  khi danh tính hoặc quyền hạn hiệu lực thay đổi trong khi bỏ qua các lượt làm mới định kỳ có cùng phạm vi.
+- **Đồng bộ giữa các tab** — đăng nhập / đăng xuất ở một tab sẽ lan truyền
+  tới tất cả các tab đang mở (thông qua sự kiện `storage`).
+- **Hết thời gian không hoạt động** — tự động gọi `clearAuth()` sau N ms không có
+  hoạt động (`inactivityConfig`).
+- **Sự kiện** — `auth.on('authenticated' | 'token-refreshed' |
+  'unauthenticated' | 'error' | 'inactivity', cb)`.
 
-Đọc token hiện tại bằng `auth.getToken()` (đồng bộ, `string | undefined`) và kiểm tra trạng thái bằng `auth.isAuthenticated()`. Để xem tài liệu tham chiếu đầy đủ — các backend lưu trữ, cơ chế truyền token, chế độ cookie — hãy xem [Xác thực](./auth.md).
+Đọc token hiện tại bằng `auth.getToken()` (đồng bộ, trả về
+`string | undefined`) và kiểm tra trạng thái bằng
+`auth.isAuthenticated()`. Để xem tài liệu tham khảo đầy đủ — các backend lưu trữ,
+cơ chế truyền tải token, chế độ cookie — hãy xem
+[Xác thực (Auth)](./auth.md).
 
-## Client đa backend {#multi-backend-client}
+## Trình khách đa backend {#multi-backend-client}
 
-Khi ứng dụng giao tiếp với nhiều máy chủ Netron — ví dụ: một máy chủ cho định danh (identity), một cho phương tiện (media), một cho phân tích (analytics) — hãy bọc mỗi máy chủ trong một `BackendClient` và gộp chúng vào pool:
+Khi ứng dụng giao tiếp với nhiều máy chủ Netron — ví dụ: một máy chủ cho
+danh tính, một cho media, một cho phân tích dữ liệu — hãy bọc mỗi máy chủ trong một
+`BackendClient` và gom chúng vào một pool:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -444,17 +515,30 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-Một mẫu chuỗi (string pattern) sẽ khớp theo tiền tố (prefix), không phải dạng glob; dùng `RegExp` nếu cần khớp phức tạp hơn. Một lời gọi không khớp với quy tắc nào sẽ được chuyển tới `defaultBackend` thay vì ném lỗi. `MultiBackendClient` và `BackendPool` cũng cung cấp `getQueryScopeRevision()` và `onQueryScopeChange(listener)` — chúng tự động theo dõi các thực thể `AuthenticationClient` đã cấu hình thông qua `watchAuthScope` và tăng giá trị revision khi các backend được cập nhật hoặc gỡ bỏ.
+Một mẫu dạng chuỗi (string pattern) khớp theo tiền tố, không phải dạng glob; một `RegExp`
+sẽ đáp ứng các trường hợp phức tạp hơn. Một lời gọi không khớp với quy tắc nào sẽ đi tới
+`defaultBackend` thay vì ném lỗi. `MultiBackendClient` và `BackendPool`
+cũng cung cấp `getQueryScopeRevision()` và `onQueryScopeChange(listener)` — chúng
+tự động theo dõi các thể hiện `AuthenticationClient` đã cấu hình thông qua
+`watchAuthScope` và tăng số phiên bản khi các backend được cập nhật hoặc
+gỡ bỏ.
 
 ### Kiểm tra sức khỏe (Health checks) {#health-checks}
 
-`enableHealthChecks` (mặc định tắt) và `healthCheckInterval` (30 giây) giúp pool định kỳ thăm dò các backend của nó. Hệ thống sẽ không định tuyến lại khỏi một backend đang không khỏe mạnh — không có bảng chuyển đổi dự phòng (failover map) và không có chính sách `onUnhealthy`; một lời gọi tới backend đang gặp sự cố sẽ thất bại như mọi lời gọi thông thường khác.
+`enableHealthChecks` (mặc định tắt) và `healthCheckInterval`
+(30s) giúp pool thăm dò trạng thái các backend của nó. Không có cơ chế tự định tuyến tránh
+backend không khỏe mạnh — không có bản đồ chuyển đổi dự phòng (failover map) và không có
+chính sách `onUnhealthy`; một lời gọi tới backend đang ngừng hoạt động sẽ thất bại như
+mọi lời gọi khác.
 
-→ Xem [Đa backend](./multi-backend.md) để biết về định tuyến, xác thực theo từng backend và React provider.
+→ Xem [Đa backend (Multi-backend)](./multi-backend.md) để biết về định tuyến, xác thực theo từng
+backend và React provider.
 
-## Xử lý lỗi (Errors) {#errors}
+## Lỗi {#errors}
 
-Các lớp con của `TitanError` từ phía máy chủ sẽ giữ nguyên đúng lớp đó khi đến client — định dạng truyền tải bảo toàn tên constructor và `code`:
+Các lớp con `TitanError` phía máy chủ khi truyền tới trình khách sẽ giữ nguyên lớp đó —
+định dạng truyền (wire format) bảo toàn tên hàm khởi tạo (constructor name) và
+`code`:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -473,68 +557,93 @@ try {
 }
 ```
 
-→ Xem [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) để biết tài liệu tham chiếu đầy đủ về các mã lỗi.
+→ Xem [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx)
+để biết tài liệu tham khảo đầy đủ về mã lỗi.
 
-## Các subpath {#subpaths}
+## Đường dẫn con (Subpaths) {#subpaths}
 
-| Subpath | Nội dung |
-| ------- | -------- |
-| `@omnitron-dev/netron-browser` | Tất cả thành phần, bao gồm `AuthenticationClient` cùng các helper lưu trữ token + truyền tải |
+| Đường dẫn con | Nội dung |
+| ------------- | -------- |
+| `@omnitron-dev/netron-browser` | Mọi thứ, bao gồm `AuthenticationClient` và các hàm hỗ trợ lưu trữ + truyền tải token |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | Chỉ `HttpClient` |
 | `@omnitron-dev/netron-browser/client/websocket` | Chỉ `WebSocketClient` |
+| `@omnitron-dev/netron-browser/client/backend` | Chỉ `BackendClient` (chỉ tải động giao thức truyền tải đã cấu hình trong lần `connect()`/`invoke()` đầu tiên) |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (chỉ tải các giao thức truyền tải cần thiết khi có yêu cầu) |
 | `@omnitron-dev/netron-browser/middleware` | Tất cả middleware tích hợp sẵn |
-| `@omnitron-dev/netron-browser/packet` | Các helper định dạng truyền tải (ít khi dùng trực tiếp) |
+| `@omnitron-dev/netron-browser/packet` | Các hàm hỗ trợ định dạng truyền (hiếm khi sử dụng trực tiếp) |
 | `@omnitron-dev/netron-browser/errors` | Bản sao hệ thống phân cấp `TitanError` |
 | `@omnitron-dev/netron-browser/utils` | Phân tích URL, chuẩn hóa header, `LRUCache` |
-| `@omnitron-dev/netron-browser/types` | Tất cả kiểu dữ liệu công khai |
+| `@omnitron-dev/netron-browser/types` | Tất cả các kiểu (type) công khai |
 
-Không có các subpath `/core`, `/core-tasks`, `/transport` hay `/routing` — những dòng mô tả đó trước đây đề cập đến một cấu trúc mà gói này không có, và mọi câu lệnh import theo các đường dẫn đó sẽ không thể phân giải. Những thành phần được nhắc đến thực chất nằm ở gốc gói hoặc dưới `/client`. Tương tự, `AuthenticationClient` nằm ở gốc gói chứ không phải dưới subpath `/auth`.
+Không có đường dẫn con `/core`, `/core-tasks`, `/transport` hay `/routing` — những
+dòng đó trước đây mô tả một bố cục mà gói này không có, và việc import theo bất kỳ
+đường dẫn nào trong số đó sẽ không thể phân giải được. Những thành phần được nhắc đến đều nằm ở gốc hoặc dưới `/client`.
+Tương tự, `AuthenticationClient` nằm ở gốc, không nằm dưới đường dẫn con `/auth`.
 
 ## Đặc tính hiệu năng {#performance-characteristics}
 
 | Thao tác | Chi phí |
-| -------- | ------- |
-| HTTP RPC qua mạng LAN | 0.5–2 ms |
-| WebSocket RPC sau khi đã kết nối | 0.1–0.5 ms |
-| Kết nối lại WS từ trạng thái nguội (cold) | 100 ms – 1 s (tùy thuộc vào backoff) |
+| --------- | ---- |
+| HTTP RPC qua LAN | 0.5–2 ms |
+| WebSocket RPC sau khi kết nối | 0.1–0.5 ms |
+| Kết nối lại WS từ trạng thái nguội | 100 ms – 1 s (tùy thuộc vào backoff) |
 | Lời gọi được cache (trúng LRU) | ~0.01 ms (không qua mạng) |
-| Chi phí middleware trên mỗi lời gọi | ~0.05 ms cho mỗi middleware đã đăng ký |
-| Truy cập qua Proxy | ~0.01 ms cho mỗi lần đọc thuộc tính |
+| Chi phí phụ của middleware trên mỗi lời gọi | ~0.05 ms cho mỗi middleware đã đăng ký |
+| Truy cập proxy | ~0.01 ms cho mỗi lần đọc thuộc tính |
 
-Kích thước bundle: ~20–30 kB (gzip) cho import từ gốc gói. Các import theo subpath có thể chỉ đóng gói đúng giao thức truyền tải bạn sử dụng (chỉ HTTP: ~12 kB).
+Kích thước bundle: ~20–30 kB (gzipped) cho root import. Các subpath import
+có thể chỉ đóng gói đúng transport bạn sử dụng (chỉ HTTP: ~12 kB).
 
 ## Ví dụ {#examples}
 
-Gói này cung cấp sẵn các ví dụ có thể chạy được tại `packages/netron-browser/examples/` bao gồm:
+Gói thư viện đi kèm các ví dụ có thể chạy trực tiếp tại
+`packages/netron-browser/examples/`, bao gồm:
 
-- Cách sử dụng HTTP cơ bản
-- Đăng ký nhận dữ liệu qua WebSocket (WebSocket subscriptions)
-- Luồng xác thực (Authentication flow)
-- Định tuyến đa backend (Multi-backend routing)
+- Sử dụng HTTP cơ bản
+- Đăng ký lắng nghe qua WebSocket
+- Luồng xác thực
+- Định tuyến đa backend
 - Middleware tùy chỉnh
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Sử dụng service proxy thay vì gọi `invoke` trực tiếp.** Kiểu dữ liệu được truyền xuyên suốt; việc tái cấu trúc mã nguồn vẫn đảm bảo an toàn.
-- **Mỗi backend một client.** Đừng khởi tạo lại sau mỗi lần render — hãy xem client như một singleton tồn tại lâu dài.
-- **Kết nối `AuthenticationClient` một lần duy nhất.** Đồng bộ hóa giữa các tab yêu cầu một thực thể duy nhất để chia sẻ trạng thái thông qua sự kiện `storage`.
-- **Chỉ lưu bộ nhớ đệm (cache) cho các thao tác đọc idempotent, không cache thao tác ghi.** Các mutation nên vô hiệu hóa cache theo tag thay vì lưu cache.
-- **Kiểm tra circuit breaker trước khi thử lại.** Một `RetryManager` được cấu hình với `circuitBreaker` sẽ kiểm tra trạng thái ngắt mạch trước mỗi lần thử, nhờ đó khi mạch đã ngắt, vòng lặp thử lại sẽ không tiếp tục gửi yêu cầu dồn dập vào một backend đã ngừng hoạt động.
-- **Thiết lập `timeout` tường minh.** Mặc định của fetch trên trình duyệt gần như không có giới hạn thời gian; hãy trả về `TimeoutError` để mang lại trải nghiệm người dùng rõ ràng ở phía client.
-- **Giới hạn số lần kết nối lại.** `maxReconnectAttempts` ngăn các tab cố gắng kết nối vô thời hạn sau khi hệ thống gặp sự cố ngừng hoạt động vĩnh viễn.
+- **Dùng service proxy, không dùng `invoke` thô.** Kiểu dữ liệu được truyền xuyên suốt;
+  việc refactor vẫn đảm bảo an toàn.
+- **Mỗi backend một client.** Đừng khởi tạo lại ở mỗi lần render —
+  hãy coi client là một singleton có vòng đời dài.
+- **Gắn `AuthenticationClient` một lần.** Đồng bộ giữa các tab đòi hỏi một
+  instance duy nhất để chia sẻ trạng thái qua sự kiện `storage`.
+- **Cache các thao tác đọc idempotent, không cache thao tác ghi.** Các mutation nên
+  làm mất hiệu lực cache theo tag, không nên cache.
+- **Đặt circuit breaker trước retry.** Một `RetryManager` được cấu hình
+  với `circuitBreaker` sẽ kiểm tra breaker trước mỗi lần thử,
+  vì vậy khi breaker ngắt, vòng lặp retry sẽ không dồn tải liên tục vào một
+  backend đã ngừng hoạt động.
+- **Thiết lập `timeout`** một cách tường minh. Giá trị mặc định của fetch trên trình duyệt
+  về cơ bản là không giới hạn thời gian; hãy trả ra `TimeoutError` để mang lại trải nghiệm
+  UX gọn gàng ở phía client.
+- **Giới hạn số lần kết nối lại.** `maxReconnectAttempts` ngăn các tab
+  cố gắng kết nối mãi mãi sau một sự cố ngưng hoạt động vĩnh viễn.
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Các mẫu cần tránh {#anti-patterns}
 
-- **Lưu token đồng thời trong cookie và localStorage.** Hãy chỉ chọn một. Ngữ cảnh cross-site hoạt động tốt hơn với cookie HttpOnly; ứng dụng same-site phù hợp hơn với localStorage + `AuthenticationClient`.
-- **Tạo client mới cho mỗi lần gọi.** Điều này làm mất tác dụng của cache, phá vỡ cơ chế kết nối lại WebSocket và gây lãng phí kết nối.
-- **Bắt lỗi `Error` một cách chung chung.** Bạn sẽ mất thuộc tính `code` có kiểu rõ ràng; hãy luôn kiểm tra bằng `instanceof TitanError`.
-- **Chồng chéo tùy chọn `retry` của `HttpClient` với phương thức nối chuỗi `.retry(...)`.** Việc thử lại hai tầng sẽ khuếch đại tải khi xảy ra lỗi; chỉ nên chọn một tầng.
-- **`maxReconnectAttempts: Infinity`.** Khi máy chủ thực sự ngừng hoạt động, mọi tab sẽ giữ kết nối mở mãi mãi.
+- **Lưu token đồng thời trong cookie và localStorage.** Hãy chọn một. Ngữ cảnh
+  cross-site hoạt động tốt hơn với HttpOnly cookie; các ứng dụng same-site
+  hoạt động tốt hơn với localStorage + `AuthenticationClient`.
+- **Tạo client mới cho mỗi lời gọi.** Làm vô hiệu hóa cơ chế caching, phá vỡ kết nối lại WS,
+  và lãng phí kết nối.
+- **Bắt `Error` một cách chung chung.** Làm mất trường `code` đã được định kiểu;
+  luôn kiểm tra `instanceof TitanError`.
+- **Chồng tùy chọn `retry` của `HttpClient` với cú pháp chuỗi
+  `.retry(...)`.** Retry hai lần sẽ khuếch đại tải khi có lỗi; chỉ chọn một
+  tầng.
+- **`maxReconnectAttempts: Infinity`.** Một máy chủ thực sự ngừng hoạt động
+  sẽ bị mở kết nối từ mọi tab mãi mãi.
 
 ## Xem thêm {#see-also}
 
 - [netron-react](./react.md) — Các React hook được xây dựng trên client này
 - [Titan / Netron](../../titan/netron.md) — phía máy chủ
-- [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) — các lỗi định kiểu sẵn
-- [Prism](../prism/index.md) — Các thành phần UI kết hợp cùng client này
+- [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) — các lỗi đã được định kiểu
+- [Prism](../prism/index.md) — các thành phần UI kết hợp cùng client này

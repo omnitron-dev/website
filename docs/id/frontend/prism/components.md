@@ -6,17 +6,17 @@ title: "Katalog komponen"
 description: "Referensi per komponen untuk widget di Prism."
 locale: "id"
 canonicalId: "frontend/prism/components"
-canonicalSha256: "f4023e5e312fb93b"
+canonicalSha256: "7872f54437ee52d5"
 ---
 
 # Katalog komponen {#components-catalog}
 
-Pilih tugas, coba contohnya, lalu buka **Source code** untuk memeriksa kode TypeScript-nya.
-Referensi ini tetap tersedia meskipun JavaScript dinonaktifkan.
+Pilih tugas, coba contohnya, lalu buka **Source code** untuk memeriksa TypeScript-nya.
+Referensi ini tetap tersedia saat JavaScript dinonaktifkan.
 
 | Tugas | Buka |
 | --- | --- |
-| Menjelaskan error atau menampilkan progres | [Status dan umpan balik](#status--feedback) |
+| Menjelaskan galat atau menampilkan progres | [Status & umpan balik](#status--feedback) |
 | Menawarkan muat ulang tanpa kehilangan draf | [Pemberitahuan pembaruan](#update-notices) |
 | Menyajikan rekaman data | [Tampilan data](#data-display) |
 | Berpindah antar layar | [Navigasi](#navigation) |
@@ -25,7 +25,7 @@ Referensi ini tetap tersedia meskipun JavaScript dinonaktifkan.
 | Menyusun ruang kerja dokumen | [Tata letak dokumen](#doclayout) atau [ruang kerja riset](./research.md) |
 
 Gunakan [blok](./blocks.md) untuk bagian layar yang lengkap.
-Periksa [impor](#per-component-subpaths) dan [perilaku keyboard](#accessibility--across-the-catalog)
+Periksa [impor](#per-component-subpaths) dan [perilaku papan ketik](#accessibility--across-the-catalog)
 sebelum mengintegrasikan komponen.
 
 ## Status & umpan balik {#status--feedback}
@@ -33,7 +33,7 @@ sebelum mengintegrasikan komponen.
 ### `<Alert>` / `<FormAlert>` {#alert--formalert}
 
 Contoh ini dimulai dalam keadaan valid. Pilih **Show validation error** untuk memeriksa
-`FormAlert`; pesan tersebut merupakan bagian dari contoh ini.
+`FormAlert`; pesannya merupakan bagian dari contoh ini.
 
 <PrismExample example="alert" hydrate="visible" locale="id" />
 
@@ -55,12 +55,12 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 | `title` | `ReactNode` | — | Baris pembuka tebal |
 | `onClose` | `() => void` | — | Merender tombol tutup |
 | `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Bobot visual |
-| `icon` | `ReactNode \| false` | (diturunkan) | Penimpaan (atau `false` untuk menyembunyikan) |
+| `icon` | `ReactNode \| false` | (turunan) | Timpa bawaan (atau `false` untuk menyembunyikan) |
 | `closable` | `boolean` | `false` | Menampilkan tombol tutup |
 
-**`<FormAlert>`** adalah komponen kanonis untuk error formulir **inline** —
-toast/snackbar dicadangkan untuk kejadian latar belakang sementara.
-Komponen ini menggunakan `severity="error"` secara default; teruskan pesan sebagai
+**`<FormAlert>`** adalah permukaan kanonik untuk galat formulir **sebaris** (*inline*)
+— toast/snackbar dikhususkan untuk peristiwa latar belakang yang sementara.
+Nilai bawaannya adalah `severity="error"`; teruskan pesan sebagai
 **children** (tidak ada prop `error`). Pasangkan dengan
 `react-hook-form`:
 
@@ -77,9 +77,9 @@ const { formState, register } = useForm();
 
 ### Pemberitahuan pembaruan {#update-notices}
 
-Pastikan editor tetap terpasang saat build baru tiba. Buat satu monitor per
-aplikasi dan render pemberitahuannya di atas router. Pembaca status merupakan milik
-aplikasi Anda. Pada contoh ini server menerbitkan `{ "version": "…" }`
+Pertahankan editor tetap terpasang (*mounted*) saat build baru tiba. Buat satu monitor per
+aplikasi dan render pemberitahuannya di atas router. Pembacanya (*reader*) adalah milik
+aplikasi Anda. Dalam contoh ini server memublikasikan `{ "version": "…" }`
 di `/build.json` dan HTML berisi `<meta name="build">` yang cocok.
 
 ```tsx
@@ -113,32 +113,38 @@ export function BuildBanner() {
 ```
 
 Pembaca di atas hanya membandingkan ID build. Untuk pemeliharaan, gunakan endpoint
-status tepercaya yang secara eksplisit mengotorisasi atau mengakhiri penahanan. Tentukan cara
-menampilkan setiap state sebelum mengaktifkan respons pemblokiran.
+status tepercaya yang secara eksplisit mengotorisasi atau mengakhiri penahanan (*hold*). Tentukan cara
+menampilkan setiap status sebelum mengaktifkan respons pemblokiran.
 
 | Snapshot | Yang dilihat pengguna | Kapan berubah |
 | --- | --- | --- |
-| `current` | Tidak ada pemberitahuan | Juga merupakan snapshot awal server, sebelum pembacaan pertama. |
+| `current` | Tidak ada pemberitahuan | Juga merupakan snapshot server awal, sebelum pembacaan pertama. |
 | `scheduled` | Pengumuman non-pemblokiran | `checkAt` opsional dalam milidetik epoch meminta pembacaan ulang. Mencapainya tidak dapat memulai penahanan. |
-| `holding` | Modal dengan `title` wajib | Status terverifikasi atau `updates.hold(data)` setelah penolakan pemeliharaan terautentikasi. |
-| `unconfirmed` | Pemberitahuan pemblokiran tetap terbuka | Pembacaan gagal atau konektivitas terputus saat sedang menahan. Tawarkan `updates.refresh()`. |
-| `available` / `load-error` | Pemberitahuan non-pemblokiran dengan aksi yang Anda sediakan | Build berbeda atau error preload Vite. Error resource saja tidak dapat membuktikan adanya pembaruan. |
+| `holding` | Modal dengan `title` yang wajib diisi | Status terverifikasi atau `updates.hold(data)` setelah penolakan pemeliharaan terautentikasi. |
+| `unconfirmed` | Pemberitahuan pemblokiran tetap terbuka | Pembacaan gagal atau konektivitas terputus saat menahan. Tawarkan `updates.refresh()`. |
+| `available` / `load-error` | Pemberitahuan non-pemblokiran dengan tindakan yang Anda sediakan | Build berbeda atau galat pramuat Vite. Galat sumber daya saja tidak dapat membuktikan adanya pembaruan. |
 
 `useUpdateMonitor` memulai dan melepas observer bersama komponennya.
-Interval default-nya adalah 60 detik pada kondisi normal dan 5 detik saat diblokir.
-Pembacaan mengalami timeout setelah 5 detik. Tab yang tersembunyi atau offline menghentikan polling dan
-memeriksa lagi saat kembali aktif. Pembacaan yang gagal saja tidak dapat menghapus penahanan. Pertahankan
-formulir tetap terpasang di balik modal. Tombol Escape dan klik backdrop tidak dapat menutupnya.
+Interval default-nya adalah 60 detik dalam kondisi normal dan 5 detik saat terblokir.
+Pembacaan mengalami batas waktu (*timeout*) setelah 5 detik. Tab yang tersembunyi atau luring berhenti melakukan polling dan
+memeriksa lagi saat kembali. Pembacaan yang gagal saja tidak dapat menghapus penahanan. Pertahankan
+formulir tetap terpasang di balik modal. Tombol Escape dan klik pada latar belakang tidak dapat menutupnya.
 Monitor tidak pernah memuat ulang tab atau mencoba ulang operasi pengguna.
-Lihat cara [Console menangani rute yang gagal](../../omnitron/console.md#publishing-console-updates).
+Untuk menginisialisasi monitor di modul bootstrap awal atau kode yang netral terhadap server
+tanpa menarik React atau MUI, impor `createUpdateMonitor` (serta tipe-tipenya
+`UpdateMonitor`, `UpdateMonitorOptions`, `UpdateObservation`, `UpdateSnapshot`)
+dari `@omnitron-dev/prism/update-monitor` — modul ini mengekspor factory yang persis sama
+dengan `@omnitron-dev/prism/components/alert` sekaligus menjaga `useUpdateMonitor` dan
+`UpdateNotice` tetap berada di dalam entri UI.
+Lihat bagaimana [Console menangani rute yang gagal](../../omnitron/console.md#publishing-console-updates).
 
 ### `<NotificationCenter>` {#notification-center}
 
 `@omnitron-dev/prism/components/alert` juga mengekspor `<NotificationCenter>`, dialog
-notifikasi yang dapat diakses dengan keyboard yang digunakan oleh Console dan ruang kerja
+notifikasi yang dapat diakses dengan papan ketik yang digunakan oleh Console dan ruang kerja
 riset kolaboratif. Membuka dialog tidak pernah menandai item sebagai sudah dibaca secara otomatis;
 host menyediakan `items: NotificationCenterItem[]` yang telah diotorisasi dan dipaginasi,
-`unreadCount`, state filter `unreadOnly`, callback `onOpenItem`, `onMarkRead`, serta
+`unreadCount`, status filter `unreadOnly`, serta callback `onOpenItem`, `onMarkRead`, dan
 `onMarkAllRead` opsional.
 
 ```tsx
@@ -207,7 +213,7 @@ export function CopyPanel({ text }: { text: string }) {
 | `position` | `{ vertical, horizontal }` (MUI `SnackbarOrigin`) | — |
 | `key` | `string \| number` | — |
 
-`useSnackbar()` juga mengekspos pintasan `success` / `error` / `warning` /
+`useSnackbar()` juga menyediakan pintasan `success` / `error` / `warning` /
 `info` / `close`. Konfigurasikan `defaultDuration`, `defaultPosition`,
 `maxSnackbars`, dan `sx` pada `<SnackbarProvider>`.
 
@@ -242,10 +248,10 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 }
 ```
 
-`onConfirm` dapat bersifat async — teruskan `loading` untuk menampilkan spinner
-selama prosesnya selesai. Preset `<DeleteDialog>` juga ikut diekspor.
+`onConfirm` dapat bersifat asinkron — teruskan `loading` untuk menampilkan spinner
+selama prosesnya berlangsung. Preset `<DeleteDialog>` juga diekspor.
 
-Untuk tinjauan operasional yang panjang ketika judul dan tombol keputusan harus tetap
+Untuk tinjauan operasional yang panjang di mana judul dan tombol keputusan harus tetap
 terlihat saat menggulir bukti, `@omnitron-dev/prism/components/confirm-dialog`
 juga mengekspor `<ReviewDialog>`:
 
@@ -271,7 +277,7 @@ export function StopReview({ open, onClose, onConfirm }: {
 }
 ```
 
-Abaikan `onClose` ketika tinjauan tidak dapat ditutup dengan aman; fokus kembali ke
+Hilangkan `onClose` saat tinjauan tidak dapat ditutup dengan aman; fokus kembali ke
 pemicu setelah keluar melalui `useOverlayFocusReturn`.
 
 ### `<Tooltip>` {#tooltip}
@@ -288,14 +294,14 @@ import { Tooltip } from '@omnitron-dev/prism';
 </Tooltip>
 ```
 
-Tooltip MUI standar dengan integrasi tema Prism. Bungkus
-satu elemen anak saja (bukan fragment).
+Tooltip standar MUI dengan integrasi tema Prism. Bungkus satu
+elemen anak tunggal (bukan fragment).
 
 ### `<LoadingScreen>` {#loadingscreen}
 
 <PrismExample example="loading-screen" hydrate="visible" locale="id" />
 
-Bilah pemuatan layar penuh — penggunaan umumnya adalah fallback Suspense:
+Bilah pemuatan setinggi viewport penuh — penggunaan umumnya adalah sebagai fallback Suspense:
 
 ```tsx
 import { LoadingScreen } from '@omnitron-dev/prism';
@@ -307,8 +313,8 @@ import { LoadingScreen } from '@omnitron-dev/prism';
 
 Teruskan `portal` untuk merender melalui portal, atau timpa
 indikator progres melalui `slots.progress` / `slotProps.progress`.
-`SplashScreen` (layar penuh bermerek) dan `Spinner` (inline) juga
-turut diekspor.
+`SplashScreen` (layar penuh bermerek) dan `Spinner` (sebaris) juga
+diekspor.
 
 ### `<Skeleton>` {#skeleton}
 
@@ -323,7 +329,7 @@ import { Skeleton, CardSkeleton, TableSkeleton }
 {isLoading ? <Skeleton variant="rectangular" height={200} /> : <Chart type="line" series={series} />}
 ```
 
-`<Skeleton>` membungkus Skeleton milik MUI (`variant`: `text` /
+`<Skeleton>` membungkus Skeleton dari MUI (`variant`: `text` /
 `circular` / `rectangular`). Untuk placeholder komposit, gunakan
 ekspor khusus `<CardSkeleton>` dan `<TableSkeleton>`.
 
@@ -331,7 +337,7 @@ ekspor khusus `<CardSkeleton>` dan `<TableSkeleton>`.
 
 <PrismExample example="empty-content" hydrate="visible" locale="id" />
 
-Kartu empty-state yang ramah. Gunakan pada setiap daftar yang mungkin kosong.
+Kartu status kosong yang ramah. Gunakan pada setiap daftar yang mungkin kosong.
 
 ```tsx
 import { EmptyContent } from '@omnitron-dev/prism';
@@ -348,9 +354,9 @@ import { EmptyContent } from '@omnitron-dev/prism';
 )}
 ```
 
-`illustration` dan `icon` sama-sama menerima `ReactNode` (tidak ada
+`illustration` dan `icon` keduanya menerima `ReactNode` (tidak ada
 ilustrasi bernama bawaan). `icon` dirender di dalam
-pembungkus bulat berwarna; `illustration` dirender apa adanya.
+pembungkus melingkar berwarna; `illustration` dirender apa adanya.
 `SearchEmptyContent` dan `LoadingEmptyContent` adalah varian
 preset.
 
@@ -374,15 +380,15 @@ import { ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Menangkap error render sinkron. Tidak menangkap error async / event-handler —
-error tersebut diteruskan ke global window error handler.
-Abaikan `fallback` untuk menggunakan layar error bawaan (dengan detail
+Menangkap galat render sinkron. Tidak menangkap galat asinkron / event
+handler — galat tersebut masuk melalui penangan galat window global.
+Hilangkan `fallback` untuk menggunakan layar galat bawaan (dengan detail
 stack mode pengembangan).
 
-Tempatkan route boundary di sekitar outlet dan pertahankan editor persisten
-di luarnya. Jika nilai `resetKeys` baru menyebabkan kegagalan, boundary akan
+Tempatkan batas rute di sekitar outlet dan pertahankan editor persisten
+di luarnya. Jika nilai `resetKeys` baru menyebabkan kegagalan, batas tersebut
 menampilkan fallback satu kali. Perubahan berikutnya pada key akan mereset
-fallback yang sudah terlihat. Hal ini mencegah percobaan ulang rute yang gagal selama
+fallback yang sudah terlihat. Ini mencegah percobaan ulang rute yang gagal selama
 pembaruan yang sama.
 
 ### `<LinearProgress>` / `<CircularProgress>` / `<ProgressBar>` / `<CountdownRing>` {#linearprogress--circularprogress--progressbar--countdownring}
@@ -401,15 +407,15 @@ import { LinearProgress, CircularProgress, ProgressBar, CountdownRing }
 </>
 ```
 
-Varian linear dan sirkular; mode determinate dan indeterminate.
-(Tidak ada satu ekspor `<Progress>` tunggal — pilih komponen
+Varian linear dan melingkar; mode determinate dan indeterminate.
+(Tidak ada ekspor `<Progress>` tunggal — pilih komponen
 spesifiknya.)
 
-`CountdownRing` menghitung mundur menuju sebuah **tenggat waktu** (`Date` atau string
+`CountdownRing` menghitung mundur menuju **tenggat waktu** (`Date` atau string
 ISO), bukan untuk durasi: komponen ini bertahan melewati remount dan
-tab latar belakang, yang keduanya sering salah ditangani oleh timer durasi.
-`totalMs` hanyalah penyebut untuk fraksi terisi — abaikan
-jika ingin cincin dimulai dalam keadaan penuh. Komponen ini beralih ke `warningColor` di bawah
+tab di latar belakang, dua kondisi yang sering membuat timer durasi keliru.
+`totalMs` hanyalah penyebut untuk fraksi yang terisi — hilangkan
+prop ini dan cincin akan dimulai dalam keadaan penuh. Warnanya beralih ke `warningColor` di bawah
 `warningThresholdMs` dan ke `expiredColor` setelah melewati tenggat waktu.
 
 ## Tampilan data {#data-display}
@@ -439,17 +445,17 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 ```
 
 `StatCard` menerima `label` dan `value` (keduanya wajib), ditambah
-`change` (persentase, dirender dengan arah), `icon`,
+`change` (persentase, dirender dengan arah perubahan), `icon`,
 `color`, `subtitle`, dan `loading`. Komponen ini memperluas
-`Omit<CardProps, 'children'>`, sehingga `title` adalah prop yang valid —
-diwarisi dari `Card` — tetapi prop tersebut merupakan *header kartu*, bukan
+`Omit<CardProps, 'children'>`, sehingga `title` merupakan prop yang valid —
+diwarisi dari `Card` — tetapi prop tersebut adalah *header kartu*, bukan
 statistiknya. Tile yang diberi `title` dan `total` akan merender header dengan
-statistik kosong di bawahnya, itulah sebabnya pasangan yang salah tidak terlihat
-rusak sekilas. Pada kontainer sempit, `StatCard` menggunakan container query
-inline (`containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`
-saat `icon` diberikan): kolom teks membungkus baris dengan rapi (`minWidth: 0`,
+statistik kosong di bawahnya, itulah sebabnya pasangan prop yang salah tidak langsung terlihat
+rusak sekilas. Pada container yang sempit, `StatCard` menggunakan inline
+container query (`containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`
+saat `icon` disediakan): kolom teks membungkus baris dengan rapi (`minWidth: 0`,
 `overflowWrap: 'anywhere'`), skeleton pemuatan dibatasi pada `maxWidth: '100%'`, dan
-pembungkus `icon` dekoratif (`aria-hidden="true"`) disembunyikan secara otomatis di bawah
+pembungkus `icon` dekoratif (`aria-hidden="true"`) otomatis disembunyikan di bawah
 `10rem`.
 
 | Prop | Tipe | Default | Catatan |
@@ -459,10 +465,10 @@ pembungkus `icon` dekoratif (`aria-hidden="true"`) disembunyikan secara otomatis
 | `subheader` | `ReactNode` | — | Subjudul header kartu |
 | `headerAction` | `ReactNode` | — | Slot header kanan atas |
 | `actions` | `ReactNode` | — | Baris aksi footer |
-| `disablePadding` | `boolean` | `false` | Hapus padding konten |
+| `disablePadding` | `boolean` | `false` | Hilangkan padding konten |
 
-Card memperluas `Card` milik MUI, sehingga prop MUI (`onClick`, `elevation`,
-`sx`, …) diteruskan langsung. `CardSection` dan `StatCard` juga
+`Card` memperluas `Card` dari MUI, sehingga prop MUI (`onClick`, `elevation`,
+`sx`, …) diteruskan secara langsung. `CardSection` dan `StatCard` juga
 diekspor. Kartu biasanya disusun di dalam `<Grid>` — `<Card>`
 sendiri tidak menangani tata letak.
 
@@ -487,20 +493,20 @@ import { Avatar, CustomAvatarGroup } from '@omnitron-dev/prism';
 | `name` | `string` | — | Digunakan untuk inisial + teks alt |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | |
 | `online` / `offline` | `boolean` | — | Titik indikator status |
-| `badge` | `ReactNode` | — | Badge sudut (mis. jumlah) |
+| `badge` | `ReactNode` | — | Lencana sudut (misalnya jumlah) |
 | `badgeColor` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'error' \| 'info'` | — | |
 | `shape` | `'circular' \| 'rounded' \| 'square'` | `'circular'` | |
 
 Fallback bersifat **deterministik** — nama yang sama selalu menghasilkan
-warna + inisial yang sama, sehingga pengguna dapat diidentifikasi secara visual
-bahkan tanpa foto.
+warna + inisial yang sama, sehingga pengguna tetap dapat dikenali secara visual
+meskipun tanpa foto.
 
 ### `<Badge>` {#badge}
 
 <PrismExample example="badge" hydrate="visible" locale="id" />
 
-`<Badge>` membungkus MUI Badge (gunakan `badgeContent` / `variant="dot"`).
-Untuk overlay hitungan, helper `<CountBadge>` (dengan `count` /
+`<Badge>` membungkus Badge MUI (gunakan `badgeContent` / `variant="dot"`).
+Untuk overlay jumlah, helper `<CountBadge>` (dengan `count` /
 `max`) lebih ergonomis; `<StatusDot>` merender titik status
 mandiri:
 
@@ -530,13 +536,13 @@ import { Badge, CountBadge, StatusDot }
 
 <PrismExample example="table" hydrate="visible" locale="id" />
 
-Tabel tingkat rendah. Untuk sebagian besar tabel aplikasi, lebih disarankan menggunakan
+Tabel tingkat rendah. Untuk sebagian besar tabel aplikasi, sebaiknya gunakan
 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table) atau
 `<AdminDataTable>` (diekspor ulang dari `components/admin-filters`)
 yang menambahkan pemfilteran, pengurutan, paginasi, dan aksi baris.
 
-`<Table>` digerakkan oleh konfigurasi — teruskan `columns` + `data` (bukan
-komposisi `<TableRow>` / `<TableCell>` bergaya MUI):
+`<Table>` bersifat berbasis konfigurasi — teruskan `columns` + `data` (bukan
+komposisi bergaya MUI dengan `<TableRow>` / `<TableCell>`):
 
 ```tsx
 import { Table } from '@omnitron-dev/prism';
@@ -556,18 +562,18 @@ declare const users: UserRow[];
 />
 ```
 
-Mulai Prism 0.4.13, atur `rowHeader: true` pada kolom yang mengidentifikasi setiap rekaman. Sel-selnya menjadi header baris asli, sehingga pembaca layar dapat mengidentifikasi rekaman saat membaca pengukuran di kolom lain.
+Mulai Prism 0.4.13, atur `rowHeader: true` pada kolom yang mengidentifikasi setiap rekaman. Sel-selnya menjadi header baris asli, sehingga pembaca layar dapat mengidentifikasi rekaman saat membaca nilai pengukuran di kolom lain.
 Komponen ini juga mendukung prop `selectable`, `sortable`, `paginated`,
 dan `loading` (lihat `TableProps`). Baik `Table` maupun `AdminDataTable` menggunakan
-`TableViewport` yang terbatas dan dapat difokuskan dengan keyboard beserta `scrollLabel` yang dapat dilokalkan.
-Paginasi tetap berada di luar area gulir dan menyesuaikan lebar kontainer;
-`maxHeight` membatasi baris. Sel header sticky menggunakan permukaan tema yang buram (opaque).
-Baris dengan `onRowClick` menerima Enter dan Space saat baris itu sendiri difokuskan;
-event keyboard dari kontrol bersarang mempertahankan perilaku aslinya.
+`TableViewport` yang memiliki batas dan dapat difokuskan lewat keyboard dengan `scrollLabel` yang dapat dilokalkan.
+Paginasi tetap berada di luar area gulir dan menyesuaikan lebar container;
+`maxHeight` membatasi baris yang tampil. Sel header yang menempel menggunakan permukaan tema yang buram.
+Baris dengan `onRowClick` menerima Enter dan Spasi ketika baris itu sendiri sedang fokus;
+event keyboard dari kontrol bersarang tetap mempertahankan perilaku aslinya.
 
 Gunakan `TableColumn.minWidth` atau `sx` milik tabel agar kolom mudah dibaca.
 `AdminDataTable` menerima `minWidth` untuk tabel dan `ColumnDef.minWidth` untuk
-masing-masing kolom. Untuk tabel MUI yang dikomposisikan, gunakan kembali viewport yang sama secara langsung:
+masing-masing kolom. Untuk tabel MUI yang dikomposisi secara manual, gunakan kembali viewport yang sama secara langsung:
 
 ```tsx
 import { TableViewport } from '@omnitron-dev/prism/components/table';
@@ -578,8 +584,46 @@ import MuiTable from '@mui/material/Table';
 </TableViewport>
 ```
 
-Biarkan paginasi berada di luar `TableViewport`. Komponen tersebut menyediakan area gulir, bukan data
+Pertahankan paginasi di luar `TableViewport`. Komponen ini menyediakan area gulir, bukan data
 baris, pengurutan, atau implementasi paginasi kedua.
+
+Untuk perbandingan numerik dengan rentang bersama di mana pengguna pembaca layar dan pembaca
+visual membutuhkan nilai pasti di samping penanda visual, `@omnitron-dev/prism/components/table`
+(juga diekspor ulang dari `@omnitron-dev/prism/components` dan root) mengekspor
+`ComparisonScale` (bersama `ComparisonScaleProps` dan `ComparisonScaleRow`):
+
+```tsx
+import {
+  ComparisonScale,
+  type ComparisonScaleProps,
+  type ComparisonScaleRow,
+} from '@omnitron-dev/prism/components/table';
+
+const rows: readonly ComparisonScaleRow[] = [
+  { id: 'p50', label: 'Median', value: 42, shape: 'circle' },
+  { id: 'p95', label: 'p95', value: 118, shape: 'diamond' },
+  { id: 'p99', label: 'p99', value: null, shape: 'triangle' },
+];
+
+const scaleProps: ComparisonScaleProps = {
+  caption: 'Request latency by percentile',
+  min: 0,
+  max: 150,
+  unit: 'ms',
+  rows,
+  formatValue: (v) => `${v} ms`,
+  missingLabel: 'N/A',
+};
+
+<ComparisonScale {...scaleProps} />;
+```
+
+`ComparisonScale` merender elemen `<table>` asli dengan header baris, trek dot-plot
+SVG dekoratif (`aria-hidden="true"`), dan nilai `<bdi>`. Setiap baris menggunakan
+salah satu dari empat bentuk penanda yang berbeda (`'circle' | 'square' | 'diamond' | 'triangle'`);
+`0` dirender di awal rentang, `null` merender `missingLabel` (default
+`'—'`) tanpa penanda, dan batas yang tidak valid, ID duplikat, bentuk yang tidak didukung, atau
+nilai di luar rentang akan melempar `RangeError`.
 
 ### `<Chart>` {#chart}
 
@@ -602,21 +646,25 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 }
 ```
 
-`useChart` menggabungkan penimpaan Anda ke dalam default bertema Prism
-(warna, garis kisi, tooltip, font). Selalu gunakan `useChart`
-alih-alih meneruskan opsi ApexCharts mentah — ini menjaga konsistensi
-tema.
+`useChart` menggabungkan override Anda ke dalam default bertema Prism
+(warna, garis kisi, tooltip, font). Selalu gunakan hook ini
+daripada meneruskan opsi ApexCharts mentah — agar tema tetap
+konsisten.
 
-Titik masuk mandiri `components/chart` menjaga grafik tetap terpisah dari barrel
-komponen utama aplikasi. Pustaka plotting dimuat secara lazy. Tinggi numerik mencadangkan
-ruang plot selama pemuatan; pembungkus dapat menyusut di dalam ruang kerja flex/grid.
-Tooltip dan legenda mewarisi tema aktif, termasuk prefiks variabel CSS
+Entri mandiri `components/chart` menjaga agar grafik tetap berada di luar barrel
+komponen utama aplikasi. Pustaka plotting dimuat secara lazy. Tinggi numerik memesan
+ruang plot selama pemuatan; pembungkus dapat menyusut di dalam workspace flex/grid.
+Tooltip dan legenda mewarisi tema aktif, termasuk awalan variabel CSS
 kustom. `prefers-reduced-motion` menonaktifkan animasi meskipun pemanggil mengaktifkannya.
 
-Untuk deret waktu operasional, gunakan garis lurus, satuan eksplisit, dan label waktu
-lokal/UTC. `{ x, y: null }` merepresentasikan sampel yang hilang; jangan menggantinya dengan nol atau menghubungkan
-celah yang panjang. Sediakan nama yang aksesibel (`role="img"`, `aria-label`) dan alternatif
-tabular saat nilai pasti menjadi penting. Kontrol pemilihan harus berupa tombol biasa
+Untuk deret waktu operasional, gunakan garis lurus, satuan yang eksplisit, dan label waktu
+lokal/UTC. `ChartSeries` menerima `Array<number | null>`, `number[][]`,
+`Array<{ x: string | number; y: number | null }>`, dan
+`Array<{ x: string | number; y: [number, number] | null }>` (untuk interval `rangeBar` dan
+`rangeArea`, sementara `number[]` tingkat atas tetap numerik untuk grafik pie/donut).
+Gunakan `null` (`y: null`) untuk sampel yang hilang; jangan menggantinya dengan nol atau menghubungkan
+celah yang panjang. Sediakan nama yang aksesibel (`role="img"`, `aria-label`) serta alternatif
+tabel ketika nilai pasti diperlukan. Kontrol seleksi sebaiknya berupa tombol biasa
 yang dapat dioperasikan dengan keyboard di luar gambar. `ChartLegends` membungkus label yang panjang.
 
 Nilai `type` yang didukung: `line`, `area`, `bar`, `pie`, `donut`,
@@ -655,7 +703,7 @@ import { Carousel } from '@omnitron-dev/prism';
 
 <PrismExample example="lightbox" deferred="true" hydrate="visible" locale="id" />
 
-Kendalikan state buka/indeks dengan `useLightbox`, lalu sebarkan
+Kendalikan state buka/indeks dengan `useLightbox`, lalu spread
 `getLightboxProps()` ke `<Lightbox>` (yang menerima array
 `slides`). Tidak ada prop `controller`:
 
@@ -683,7 +731,7 @@ penghitung, serta tombol unduh/bagikan opsional.
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="id" />
 
-Pilih titik pada lapisan GeoJSON lokal, geser peta, atau hapus pilihan. Contoh ini berjalan dengan map worker bawaan paket dan datanya sendiri.
+Pilih titik pada lapisan GeoJSON lokal, geser peta, atau bersihkan pilihan. Contoh ini berjalan menggunakan worker peta bawaan paket dan datanya sendiri.
 
 ### `<Image>` {#image}
 
@@ -701,11 +749,14 @@ import { Image } from '@omnitron-dev/prism';
 />
 ```
 
-Menambahkan: kontainer rasio aspek melalui `ratio` (tanpa pergeseran tata letak),
-fallback saat terjadi galat (URL `fallbackSrc` atau `fallback` ReactNode),
+Menambahkan: container rasio aspek melalui `ratio` (tanpa pergeseran tata letak),
+fallback saat terjadi error (URL `fallbackSrc` atau ReactNode `fallback`),
 lazy-load secara default (nonaktifkan dengan `disableLazy`), dan
 `placeholder` pemuatan opsional. (`ratio` adalah nama prop-nya — bukan
-`aspectRatio`.)
+`aspectRatio`.) Pembaruan sumber (`src`, `srcSet`, `sizes`, `crossOrigin`,
+`referrerPolicy`) memajukan generasi render internal yang memasang ulang elemen
+`<img>` di bawahnya secara sinkron dan mengabaikan callback `onLoad`/`onError` usang
+dari permintaan yang telah tergantikan, sehingga menghindari kilatan piksel usang pada transisi cepat `A → B → A`.
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -725,9 +776,9 @@ import { TagCloud } from '@omnitron-dev/prism';
 />
 ```
 
-Setiap tag berbentuk `{ id, name, slug, postCount, … }`; cloud menskalakan
-ukuran tag secara proporsional terhadap `postCount`. `variant="list"` akan merender
-daftar berperingkat sebagai gantinya. `onTagClick` menerima objek tag lengkap.
+Setiap tag berbentuk `{ id, name, slug, postCount, … }`; tag cloud mengatur
+ukuran tag secara proporsional terhadap `postCount`. `variant="list"` merender
+daftar berperingkat sebagai gantinya. `onTagClick` menerima objek tag secara lengkap.
 
 ## Navigasi {#navigation}
 
@@ -750,22 +801,25 @@ import { Breadcrumbs } from '@omnitron-dev/prism';
 
 | Prop | Tipe | Default | Catatan |
 | ---- | ---- | ------- | ------- |
-| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Jejak breadcrumb |
+| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Jejak tautan breadcrumb |
 | `heading` | `string` | — | Judul halaman di atas breadcrumb |
-| `activeLast` | `boolean` | `false` | Menjaga item terakhir tetap dapat diklik |
+| `activeLast` | `boolean` | `false` | Pertahankan item breadcrumb terakhir tetap dapat diklik |
 | `backHref` | `string` | — | Menampilkan panah kembali sebelum judul |
 | `action` | `ReactNode` | — | Slot aksi di sisi kanan |
-| `linkComponent` | `ElementType` | — | `Link` router untuk navigasi sisi klien |
+| `linkComponent` | `ElementType` | — | Komponen `Link` router untuk navigasi sisi klien |
 
-Berikan `linkComponent` (misalnya `Link` dari react-router) agar tautan breadcrumb tetap berjalan di sisi klien. Berikan tujuan yang sebenarnya untuk item induk dan biarkan halaman saat ini tanpa `href`. Halaman saat ini diumumkan dengan `aria-current="page"`. Situs ini menyertakan koreksi Prism yang menjaga kedua level tetap terbaca pada tema aktif sebelum hidrasi.
+Berikan `linkComponent` (misalnya `Link` dari react-router) untuk menjaga
+tautan breadcrumb tetap berjalan di sisi klien. Berikan tujuan yang sebenarnya pada item leluhur dan biarkan halaman saat ini tanpa `href`. Halaman saat ini diumumkan dengan `aria-current="page"`. Tautan kembali, breadcrumb, dan tautan luapan yang diciutkan menerapkan ukuran target interaktif minimal `24 × 24` px. Situs ini menyertakan koreksi Prism yang menjaga kedua level tetap terbaca pada tema aktif sebelum hidrasi.
 
 ### `<Menu>` {#menu}
 
 <PrismExample example="menu" hydrate="visible" locale="id" />
 
-Menu dropdown. Berpasangan dengan `<IconButton>` atau pemicu lainnya:
+Menu dropdown. Dipasangkan dengan `<IconButton>` atau pemicu lainnya:
 
-`<Menu>` digerakkan oleh konfigurasi — teruskan `items` (berupa `MenuItemDef[]`), dan kendalikan status buka/anchor menggunakan hook `useMenu`. Tidak ada komponen anak `<MenuItem>` / `<MenuDivider>`:
+`<Menu>` digerakkan oleh konfigurasi — kirimkan `items` (berupa `MenuItemDef[]`), dan
+kendalikan status terbuka/jangkar menggunakan hook `useMenu`. Tidak ada
+komponen anak `<MenuItem>` / `<MenuDivider>`:
 
 ```tsx
 import { Menu, useMenu } from '@omnitron-dev/prism';
@@ -796,7 +850,10 @@ Varian `<ContextMenu>` juga diekspor untuk menu klik kanan.
 
 <PrismExample example="mega-menu" hydrate="visible" locale="id" />
 
-Dropdown multi-kolom untuk situs dengan navigasi yang dalam. Komponen ini digerakkan oleh konfigurasi — teruskan array `data` (tidak ada komponen anak `<MegaMenuColumn>`). Gunakan `MegaMenu` (otomatis), atau varian eksplisit `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
+Dropdown multi-kolom untuk situs dengan navigasi mendalam. Komponen ini
+digerakkan oleh konfigurasi — kirimkan array `data` (tidak ada komponen anak
+`<MegaMenuColumn>`). Gunakan `MegaMenu` (otomatis), atau varian eksplisit
+`MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
 
 ```tsx
 import { MegaMenu } from '@omnitron-dev/prism';
@@ -825,7 +882,10 @@ import { MegaMenu } from '@omnitron-dev/prism';
 
 <PrismExample example="nav-card" hydrate="visible" locale="id" />
 
-Kartu ringkas untuk hub navigasi. `<NavCard>` bernavigasi melalui `to` + `linkComponent` (bukan `href`); `icon` bertipe `ReactNode`. `<NavCardGrid>` membungkus baris secara otomatis berdasarkan `minTileWidth` (bukan jumlah `columns` tetap):
+Kartu ringkas untuk pusat navigasi. `<NavCard>` menavigasi melalui
+`to` + `linkComponent` (bukan `href`); `icon` bertipe `ReactNode`.
+`<NavCardGrid>` membungkus baris secara otomatis berdasarkan `minTileWidth` (bukan jumlah
+`columns` tetap):
 
 ```tsx
 import { Link as RouterLink } from 'react-router-dom';
@@ -841,9 +901,12 @@ import { Link as RouterLink } from 'react-router-dom';
 
 <PrismExample example="nav-section" hydrate="visible" locale="id" />
 
-Penyusun navigasi sidebar. `<DashboardLayout>` menggunakan komponen ini secara internal; Anda juga dapat menggunakannya secara mandiri:
+Penyusun navigasi bilah sisi. `<DashboardLayout>` menggunakan komponen ini
+secara internal; Anda dapat menggunakannya secara mandiri:
 
-Digerakkan oleh prop `data` — berupa array bagian, masing-masing dengan `subheader` opsional dan array `items` (status aktif diturunkan secara otomatis dari router):
+Digerakkan oleh prop `data` — sebuah array bagian, masing-masing dengan
+`subheader` opsional dan array `items` (status aktif
+diturunkan dari router secara otomatis):
 
 ```tsx
 <NavSection
@@ -867,13 +930,16 @@ Digerakkan oleh prop `data` — berupa array bagian, masing-masing dengan `subhe
 />
 ```
 
-`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini` adalah varian tata letak eksplisit.
+`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini`
+adalah varian tata letak eksplisitnya.
 
 ### `<NavigationProgress>` {#navigationprogress}
 
 <PrismExample example="navigation-progress" deferred="true" hydrate="visible" locale="id" />
 
-Bilah pemuatan di bagian atas halaman — ditampilkan selama transisi rute. Berikan `pathname` saat ini (dan secara opsional `search`) dari router; bilah ini akan selesai ketika nilai tersebut berubah:
+Bilah pemuatan di bagian atas halaman — muncul selama transisi rute. Berikan
+`pathname` saat ini (dan secara opsional `search`) dari
+router; bilah akan selesai saat nilai tersebut berubah:
 
 ```tsx
 import { NavigationProgress } from '@omnitron-dev/prism';
@@ -884,13 +950,14 @@ const { pathname, search } = useLocation();
 <NavigationProgress pathname={pathname} search={search} />
 ```
 
-`delay` (default 100ms) mencegah kedipan pada transisi yang cepat.
+`delay` (default 100ms) mencegah kedipan pada transisi cepat.
 
 ### `<Stepper>` {#stepper}
 
 <PrismExample example="stepper" hydrate="visible" locale="id" />
 
-`<Stepper>` digerakkan oleh konfigurasi — teruskan array `steps` (tidak ada komponen `<Step>` terpisah):
+`<Stepper>` digerakkan oleh konfigurasi — kirimkan array `steps` (tidak ada
+komponen `<Step>` terpisah):
 
 ```tsx
 import { Stepper } from '@omnitron-dev/prism';
@@ -908,13 +975,18 @@ const [activeStep, setActiveStep] = useState(0);
 />
 ```
 
-Horizontal secara default; teruskan `orientation="vertical"` untuk stepper samping. `StepperActions` + `useStepper` menangani penghubungan aksi lanjut/kembali/atur ulang.
+Secara default berbentuk horizontal; kirimkan `orientation="vertical"` untuk
+stepper samping. `StepperActions` + `useStepper` menangani penghubungan next/back/reset.
 
 ### `<Tabs>` / `<TabPanel>` {#tabs--tabpanel}
 
 <PrismExample example="tabs" hydrate="visible" locale="id" />
 
-Tidak ada komponen `<Tab>` terpisah. Anda dapat meneruskan array `tabs` berisi `{ value, label, content }`, atau menyusun anak `<TabPanel>` — `<Tabs>` membangun deretan tab dari `value` / `label` setiap panel dan merender panel yang aktif. `onChange` menerima nilai baru secara langsung.
+Tidak ada komponen `<Tab>` terpisah. Anda dapat mengirimkan array `tabs`
+berisi `{ value, label, content }`, atau menyusun anak `<TabPanel>`
+— `<Tabs>` membangun strip tab dari `value` / `label` setiap panel
+dan merender panel yang aktif. `onChange`
+menerima nilai baru secara langsung.
 
 ```tsx
 import { Tabs, TabPanel } from '@omnitron-dev/prism';
@@ -936,11 +1008,25 @@ const composedTabs = <Tabs defaultValue="overview">
 </Tabs>
 ```
 
-Hook `useTabs` mengelola status nilai aktif untuk Anda ketika Anda membutuhkannya di luar komponen.
+Hook `useTabs` mengelola status nilai aktif untuk Anda saat
+dibutuhkan di luar komponen.
 
-Tab tidak terkontrol memilih item yang diaktifkan. Jika setiap item dinonaktifkan, tidak ada panel yang aktif. Untuk pratinjau hanya-baca atau tampilan yang menunggu hidrasi, simpan pilihan dalam status terkontrol `value` dan `onChange`. Konten yang dipilih tetap dapat dibaca sementara `disabled` mencegah input; mengaktifkan tab kemudian mempertahankan pilihan tersebut.
+Tab tidak terkontrol memilih item yang diaktifkan. Jika semua item dinonaktifkan, tidak ada
+panel yang aktif. Untuk pratinjau baca-saja atau tampilan yang menunggu hidrasi, simpan
+pilihan dalam state terkontrol `value` dan `onChange`. Konten yang dipilih tetap
+dapat dibaca saat `disabled` mencegah input; mengaktifkan tab kemudian mempertahankan
+pilihan tersebut.
 
-Untuk tab yang dapat ditutup secara individual, atur `closable: true` pada setiap item dan berikan `onClose(value)`. Ikon tutup merupakan bagian dari tab tersebut, dan tombol **Delete** meminta penutupan saat tab memiliki fokus. Mengklik tombol tutup tidak akan memilih tab yang tidak aktif. `closeDisabled` menangguhkan penutupan sambil tetap membiarkan pemilihan tersedia; `closeLabel` menyediakan nama aksesibel yang dilokalkan. Opsi yang sama berlaku pada anak `TabPanel`. Penutupan bersifat permintaan: pemanggil bertanggung jawab atas konfirmasi dan penghapusan, serta pemilihan dalam mode terkontrol. Fokus berpindah ke tab berikutnya yang tersedia setelah penghapusan, atau ke tab sebelumnya saat menutup tab terakhir. Ketika semua tab dihapus, pemanggil sebaiknya memfokuskan kontrol pembuatannya atau tindakan logis berikutnya. Tab default tetap tidak dapat ditutup.
+Untuk tab yang dapat ditutup secara individual, atur `closable: true` pada setiap item dan berikan
+`onClose(value)`. Ikon tutup adalah bagian dari tab tersebut, dan tombol **Delete** meminta
+penutupan saat tab memiliki fokus. Mengklik tombol tutup tidak memilih tab yang tidak aktif.
+`closeDisabled` menangguhkan penutupan sambil tetap membiarkan pemilihan tersedia;
+`closeLabel` menyediakan nama aksesibel yang terlokalisasi. Opsi yang sama berfungsi pada
+anak `TabPanel`. Penutupan adalah sebuah permintaan: pemanggil memegang kendali atas konfirmasi dan
+penghapusan, serta pemilihan dalam mode terkontrol. Fokus berpindah ke tab berikutnya yang tersedia
+setelah penghapusan, atau tab sebelumnya saat menutup tab terakhir. Saat semua tab
+dihapus, pemanggil harus mengarahkan fokus ke kontrol pembuatan tab atau aksi logis
+berikutnya. Tab default tetap tidak dapat ditutup.
 
 ```tsx
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
@@ -965,7 +1051,10 @@ import { Tabs } from '@omnitron-dev/prism/components/tabs';
 
 <PrismExample example="scroll-spy" hydrate="visible" locale="id" />
 
-Bungkus konten dengan `<ScrollSpyProvider>`, tandai setiap area yang dilacak dengan `<ScrollSpySection id="…">`, dan baca bagian yang sedang terlihat dari hook `useScrollSpy()` (`activeId`) untuk menggerakkan navigasi Anda sendiri. Tidak ada widget navigasi serbaguna `<ScrollSpy items={…}>`:
+Bungkus konten di dalam `<ScrollSpyProvider>`, tandai setiap area yang dilacak
+dengan `<ScrollSpySection id="…">`, dan baca bagian yang sedang terlihat di layar
+dari hook `useScrollSpy()` (`activeId`) untuk menggerakkan navigasi Anda
+sendiri. Tidak ada widget navigasi serba ada `<ScrollSpy items={…}>`:
 
 ```tsx
 import { ScrollSpyProvider, ScrollSpySection, useScrollSpy }
@@ -992,13 +1081,15 @@ function Toc() {
 </ScrollSpyProvider>
 ```
 
-Melacak bagian mana yang sedang terlihat melalui `activeId`. Digunakan oleh halaman dokumentasi.
+Melacak bagian mana yang sedang terlihat melalui `activeId`. Digunakan oleh halaman
+dokumentasi.
 
 ### `<ScrollToTop>` {#scrolltotop}
 
 <PrismExample example="scroll-to-top" deferred="true" hydrate="visible" locale="id" />
 
-Menggulir jendela kembali ke atas setiap kali rute berubah — teruskan `pathname` saat ini dari router:
+Menggulir jendela kembali ke atas setiap kali rute berubah —
+kirimkan `pathname` saat ini dari router:
 
 ```tsx
 import { ScrollToTop } from '@omnitron-dev/prism';
@@ -1007,7 +1098,8 @@ import { useLocation } from 'react-router-dom';
 <ScrollToTop pathname={useLocation().pathname} />
 ```
 
-(Ini mengatur ulang posisi gulir saat navigasi — bukan tombol mengambang "gulir ke atas". Untuk keperluan tersebut, lihat hook `useBackToTop`.)
+(Ini mereset guliran saat navigasi — ini bukan tombol mengambang
+"gulir ke atas". Untuk itu, lihat hook `useBackToTop`.)
 
 ### `<Scrollbar>` {#scrollbar}
 
@@ -1021,9 +1113,14 @@ import { Scrollbar } from '@omnitron-dev/prism';
 </Scrollbar>
 ```
 
-Penataan gaya lintas browser untuk pengguliran native. Pada pointer presisi, thumb bersifat transparan saat diam dan muncul saat kursor diarahkan ke kontainer atau saat fokus keyboard berada di dalamnya. Visibilitas tidak mengubah ukuran scrollport. Input sentuh dan mode forced-colors menjaga kontrol native tetap mudah ditemukan.
+Penataan gaya lintas browser untuk pengguliran asli. Pada pointer presisi, thumb
+bersifat transparan saat diam dan muncul saat pointer diarahkan ke wadah atau fokus keyboard berada di dalamnya.
+Visibilitasnya tidak mengubah ukuran scrollport. Input sentuh dan mode forced-colors
+menjaga kontrol asli tetap mudah ditemukan.
 
-`autoHide` bernilai `true` secara default; atur `autoHide={false}` untuk thumb yang selalu terlihat. `hideScrollbar` tetap menyembunyikan bilah secara eksplisit sambil mempertahankan pengguliran. Baseline CSS bersama memberikan perilaku yang sama untuk area overflow bersarang.
+`autoHide` bernilai default `true`; atur `autoHide={false}` untuk thumb yang persisten.
+`hideScrollbar` tetap menyembunyikan bilah secara eksplisit sambil mempertahankan kemampuan pengguliran.
+Dasar CSS bersama memberikan perilaku yang sama pada area luapan bersarang.
 
 ## Input & formulir {#input--form}
 
@@ -1031,10 +1128,7 @@ Penataan gaya lintas browser untuk pengguliran native. Pada pointer presisi, thu
 
 <PrismExample example="field" hydrate="visible" locale="id" />
 
-`Field` adalah sebuah **namespace** dari input yang terintegrasi dengan react-hook-form —
-Anda menggunakan `<Field.Text>`, `<Field.Select>`, `<Field.Number>`, dan lainnya,
-bukan satu elemen `<Field>` polimorfik. Setiap field membaca dari
-`FormProvider` react-hook-form di sekitarnya berdasarkan `name`:
+`Field` adalah sebuah **namespace** dari input yang terintegrasi dengan react-hook-form — Anda menggunakan `<Field.Text>`, `<Field.Select>`, `<Field.Number>`, dan sebagainya, bukan satu elemen `<Field>` polimorfik. Setiap field membaca dari `FormProvider` react-hook-form di sekitarnya berdasarkan `name`:
 
 ```tsx
 import { Field } from '@omnitron-dev/prism';
@@ -1053,14 +1147,14 @@ const methods = useForm();
 </FormProvider>
 ```
 
-Anggota yang tersedia meliputi `Field.Text`, `Field.Select`,
+Anggota yang tersedia mencakup `Field.Text`, `Field.Select`,
 `Field.Checkbox`, `Field.Switch`, `Field.Number`, `Field.Radio`,
 `Field.Autocomplete`, `Field.MultiSelect`, `Field.Rating`,
 `Field.Slider`, `Field.DatePicker`, `Field.TimePicker`,
 `Field.DateTimePicker`, `Field.Code`, `Field.Upload`,
-`Field.Phone`, `Field.CountrySelect`, `Field.Editor`, dan masih banyak lagi.
+`Field.Phone`, `Field.CountrySelect`, `Field.Editor`, dan lainnya.
 
-Setiap field teks memperluas properti `TextField` milik MUI ditambah:
+Setiap field teks memperluas prop `TextField` dari MUI ditambah:
 
 | Prop | Tipe | Catatan |
 | ---- | ---- | ------- |
@@ -1068,17 +1162,13 @@ Setiap field teks memperluas properti `TextField` milik MUI ditambah:
 | `rules` | `RegisterOptions` | Aturan validasi react-hook-form per field |
 | `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | Diwarisi dari `TextField` MUI |
 
-Saat Anda membungkus formulir dalam [`<SchemaProvider>`](./forms.md), pesan skema
-Zod mengalir ke dalam field (mendukung i18n); `rules`
-menimpa konfigurasi per field.
+Saat Anda membungkus formulir dalam [`<SchemaProvider>`](./forms.md), pesan skema Zod mengalir ke dalam field (mendukung i18n); `rules` menimpa aturan per field.
 
 ### `<Label>` {#label}
 
 <PrismExample example="label" hydrate="visible" locale="id" />
 
-Chip status/kategori berukuran kecil (bukan `<label>` formulir HTML). Gunakan
-`color` + `variant` untuk pil status; `StatusLabel` dan
-`BooleanLabel` tersedia sebagai preset:
+Chip status/kategori berukuran kecil (bukan `<label>` formulir HTML). Gunakan `color` + `variant` untuk pil status; `StatusLabel` dan `BooleanLabel` adalah preset:
 
 ```tsx
 import { Label, StatusLabel, BooleanLabel }
@@ -1089,26 +1179,15 @@ import { Label, StatusLabel, BooleanLabel }
 <BooleanLabel value={isEnabled} />
 ```
 
-Titik masuk terisolasinya adalah `@omnitron-dev/prism/components/label`. Variannya adalah
-`soft` (bawaan), `filled`, `outlined`, dan `inverted`. Label soft berwarna
-mengukur kontras terhadap isian tembus pandangnya yang dikompositkan di atas permukaan
-paper tema, alih-alih warna paper saja. Label tersebut memilih nada warna dengan
-rasio kontras minimal 4,5:1 untuk teks kecil, menggunakan skala tonal Prism yang diperluas bila
-diperlukan. Hal ini juga menangani preset dengan peran tonal mode gelap yang terbalik. Label
-inverted menggunakan permukaan putihnya untuk perbandingan.
+Entry point terisolasinya adalah `@omnitron-dev/prism/components/label`. Varian yang tersedia adalah `soft` (default), `filled`, `outlined`, dan `inverted`. Label `soft` berwarna mengukur kontras terhadap isian tembus pandangnya yang dikomposisikan di atas permukaan paper tema, bukan terhadap warna paper saja. Label tersebut memilih tone dengan kontras minimal 4.5:1 untuk teks kecil, menggunakan skala tonal yang diperluas dari Prism bila diperlukan. Hal ini juga menangani preset dengan peran tonal mode gelap yang terbalik. Label `inverted` menggunakan permukaan putihnya untuk perbandingan tersebut.
 
-Warna tetap terikat pada variabel CSS tema dan prefiks kustom. Palet MUI biasa
-tanpa nada warna yang sesuai, atau warna merek yang hanya dapat diselesaikan oleh
-browser, akan kembali ke teks semantik. `sx` dapat menimpa tampilan;
-saat mengubah warna permukaan atau teks, periksa kontras yang dihasilkan. Pertahankan status
-tertulis di samping warna dan gunakan ukuran teks yang terbaca di dalam visualisasi
-berskala.
+Warna tetap terikat pada variabel CSS tema dan prefiks kustom. Palet MUI biasa tanpa tone yang sesuai, atau warna merek yang hanya dapat di-resolve oleh browser, akan fallback ke teks semantik. `sx` dapat menimpa tampilan; saat mengubah warna permukaan atau teks, periksa kontras yang dihasilkan. Pertahankan status tertulis di samping warna dan gunakan ukuran teks yang mudah dibaca di dalam visualisasi yang diskalakan.
 
 ### `<SearchInput>` {#searchinput}
 
 <PrismExample example="search" hydrate="visible" locale="id" />
 
-Input pencarian dengan debounce beserta tombol hapus:
+Input pencarian dengan debounce dan tombol hapus:
 
 ```tsx
 import { SearchInput } from '@omnitron-dev/prism/components/search-input';
@@ -1122,19 +1201,13 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 />
 ```
 
-Ketika `debounce > 0`, `onChange` dipicu sekian milidetik setelah
-pengguna berhenti mengetik (menerima string mentah) — menghemat Anda dari
-menghubungkan `useDebounce` di setiap lokasi pemanggilan. Tombol hapus sudah
-tersedia secara bawaan. `aria-label` menamai input secara terpisah dari placeholder-nya;
-`clearTooltip` menamai tombol hapus.
+Ketika `debounce > 0`, `onChange` dipicu sekian milidetik setelah pengguna berhenti mengetik (menerima string mentah) — menghemat Anda dari keharusan menghubungkan `useDebounce` di setiap titik pemanggilan. Tombol hapus sudah tersedia secara bawaan. `aria-label` menamai input secara independen dari placeholder-nya; `clearTooltip` menamai tombol hapus.
 
 ### `<DateRangePicker>` {#daterangepicker}
 
 <PrismExample example="date-range" hydrate="visible" locale="id" />
 
-`<DateRangePicker>` adalah dialog yang digerakkan oleh hook
-`useDateRangePicker` — sebarkan nilai kembalian hook tersebut ke dalamnya
-(tanggal berupa nilai Day.js):
+`<DateRangePicker>` adalah dialog yang digerakkan oleh hook `useDateRangePicker` — sebarkan (spread) nilai kembalian hook tersebut ke dalamnya (tanggal berupa nilai Day.js):
 
 ```tsx
 import { DateRangePicker, useDateRangePicker }
@@ -1151,16 +1224,13 @@ function Filter() {
 }
 ```
 
-`variant` berupa `'input'` (bawaan) atau `'calendar'`; berikan
-`translations` untuk melokalkan dialog. Sebuah `<DateRangeInput>` (formulir
-sebaris dua field) juga diekspor.
+`variant` berupa `'input'` (default) atau `'calendar'`; berikan `translations` untuk melokalkan dialog (termasuk `loading`, `loadError`, dan `retry` untuk bundel `@mui/x-date-pickers` on-demand yang dimuat saat dialog pertama kali dibuka — Escape dan Cancel tetap aktif selama pemuatan, Apply menunggu hingga field dimuat dan divalidasi, dan kegagalan pemuatan menampilkan banner `role="alert"` dengan kontrol Retry). `<DateRangeInput>` (formulir inline dua field yang membuka dialog saat menekan Enter atau Space dan menyinkronkan pembaruan `startDate`/`endDate` eksternal bahkan saat sedang memuat) juga diekspor.
 
 ### `<DurationPicker>` {#durationpicker}
 
 <PrismExample example="duration" hydrate="visible" locale="id" />
 
-Untuk input "berapa lama" (TTL, batas waktu). Nilainya berupa durasi
-**dalam detik** (`null` = permanen/tak terbatas):
+Untuk input "berapa lama" (TTL, timeout). Nilainya adalah durasi **dalam detik** (`null` = permanen/tidak terbatas):
 
 ```tsx
 <DurationPicker
@@ -1169,17 +1239,13 @@ Untuk input "berapa lama" (TTL, batas waktu). Nilainya berupa durasi
 />
 ```
 
-`onChange` menerima `number | null` (detik). Berikan `labels`
-untuk melokalkan string satuan.
+`onChange` menerima `number | null` (detik). Berikan `labels` untuk melokalkan string unit.
 
 ### `<CountrySelect>` {#countryselect}
 
 <PrismExample example="country" hydrate="visible" locale="id" />
 
-Dropdown negara ISO 3166 dengan bendera + pencarian. Komponen ini
-**bebas aset** — konsumen menyediakan daftar `options` (dan
-secara opsional resolver `getFlagSrc`); Prism tidak membundel data
-negara apa pun:
+Dropdown negara ISO 3166 dengan bendera + pencarian. Komponen ini **bebas aset** — konsumen menyediakan daftar `options` (dan secara opsional resolver `getFlagSrc`); Prism tidak menyertakan data negara apa pun dalam bundelnya:
 
 ```tsx
 <CountrySelect
@@ -1196,10 +1262,7 @@ Nilai / perubahan berupa kode ISO 3166-1 alpha-2 huruf kecil.
 
 <PrismExample example="editor" deferred="true" hydrate="visible" locale="id" />
 
-Editor rich-text berbasis TipTap dan perender baca-saja. Properti
-`toolbar` menerima **preset** (`'full' | 'standard' |
-'compact' | 'minimal' | 'chat' | 'inline'`) atau konfigurasi eksplisit
-`{ items: [...] }` — bukan array mentah:
+Editor rich-text berbasis TipTap dan perender hanya-baca. Prop `toolbar` menerima **preset** (`'full' | 'standard' | 'compact' | 'minimal' | 'chat' | 'inline'`) atau konfigurasi eksplisit `{ items: [...] }` — bukan array polos:
 
 ```tsx
 import { Editor } from '@omnitron-dev/prism/components/editor';
@@ -1218,17 +1281,20 @@ import { TipTapRenderer } from '@omnitron-dev/prism';
 <TipTapRenderer content={post.content} />
 ```
 
-Perubahan dikirimkan secara sinkron pada transaksi editor; lakukan debounce untuk persistensi atau pratinjau yang mahal di sisi host, bukan pada draf otoritatif.
+Perubahan dikirimkan secara sinkron pada transaksi editor; lakukan debounce pada persistensi atau pratinjau yang mahal di host, bukan pada draf otoritatif. Item toolbar yang dinonaktifkan meneruskan `disabled` secara langsung ke `ButtonBase` sehingga perintah yang tidak tersedia dilewati dalam navigasi Tab dan tidak dapat diaktifkan; `useToolbarState` mengevaluasi `canUndo` dan `canRedo` secara independen sehingga stack undo yang kosong tidak pernah menonaktifkan redo.
 
-Format penyimpanannya adalah dokumen JSON TipTap — portabel antara
-mode edit/tampilan, dapat diindeks untuk pencarian teks penuh, dan lebih aman daripada HTML mentah.
-(Ekspor perendernya adalah `TipTapRenderer` — perhatikan huruf kapital T.)
+Untuk bundel yang lebih kecil saat suatu rute tidak memerlukan penyorotan sintaksis atau pengeditan:
+
+- Impor `Editor` dari `@omnitron-dev/prism/components/editor/plain` untuk preset toolbar yang sama dan blok kode biasa yang dapat diedit (mempertahankan atribut bahasa blok kode) tanpa memaketkan tata bahasa lowlight atau pemilih bahasa.
+- Impor `TipTapRenderer` dan `registerTipTapNode` dari `@omnitron-dev/prism/components/tiptap-renderer` untuk tampilan hanya-baca tanpa menarik dependensi editor.
+
+Format penyimpanannya adalah dokumen JSON TipTap — portabel antara mode edit/lihat, dapat diindeks untuk pencarian teks penuh, dan lebih aman daripada HTML mentah. (Ekspor perendernya adalah `TipTapRenderer` — perhatikan huruf kapital T.)
 
 ### `<ContentRenderer>` {#contentrenderer}
 
 <PrismExample example="content" hydrate="visible" locale="id" />
 
-Gunakan titik masuk khusus untuk menampilkan dokumen TipTap yang tersimpan, Markdown, atau HTML. Impor stylesheet satu kali di titik masuk aplikasi jika konten menyertakan kode yang disorot. Perender memilih format berdasarkan konten yang diterimanya.
+Gunakan entry point khusus untuk menampilkan dokumen TipTap, Markdown, atau HTML yang tersimpan. Impor stylesheet sekali di entry aplikasi jika konten menyertakan kode yang disorot. Perender memilih format dari konten yang diterimanya.
 
 ```tsx
 import { ContentRenderer } from '@omnitron-dev/prism/components/content-renderer';
@@ -1237,17 +1303,15 @@ import '@omnitron-dev/prism/components/content-renderer/styles.css';
 <ContentRenderer content={post.body} />
 ```
 
-Properti: `content`, `compact`, `className`, `sx`,
-`markdownComponents`, dan `routerLinkComponent` (berikan komponen
-`Link` yang sadar-router agar tautan internal tetap berada di sisi klien).
+Prop: `content`, `compact`, `className`, `sx`, `markdownComponents`, dan `routerLinkComponent` (berikan `Link` yang memahami router agar tautan internal tetap berjalan di sisi klien).
+
+Saat merender Markdown dan HTML yang telah disanitasi tanpa tata bahasa penyorotan sintaksis, impor `MarkdownView` (dengan `MarkdownProps`) dari `@omnitron-dev/prism/components/markdown-view` — ini menjalankan `rehypeRaw` → `rehypeSanitize` → `rehypePlugins` kustom dan mendukung `embeddedMedia="text"` sambil mengecualikan `rehype-highlight` (`Markdown` di `content-renderer` membungkus `MarkdownView` dengan penyorotan sintaksis).
 
 ### `<CommandPalette>` {#commandpalette}
 
 <PrismExample example="commands" hydrate="visible" locale="id" />
 
-Palet perintah bergaya `Cmd+K`. Komponen ini mengelola status terbuka secara mandiri melalui
-`triggerKey` (bawaan `'k'` + tombol meta platform) — cukup berikan
-`actions`:
+Palet perintah bergaya `Cmd+K`. Komponen ini mengelola status terbuka secara mandiri melalui `triggerKey` (default `'k'` + tombol meta platform) — cukup berikan `actions`:
 
 ```tsx
 import { CommandPalette }
@@ -1268,20 +1332,13 @@ function App() {
 }
 ```
 
-Setiap aksi berbentuk `{ id, title, subtitle?, group?, keywords?, icon?,
-shortcut?, onSelect }`. Pencocokan fuzzy dilakukan berdasarkan judul + kata kunci; tombol
-panah + Enter; Esc untuk menutup. Berikan `open` / `onOpenChange` untuk
-mode terkontrol.
+Setiap aksi berupa `{ id, title, subtitle?, group?, keywords?, icon?, shortcut?, onSelect }`. Pencocokan fuzzy berdasarkan title + keywords; tombol panah + Enter; Esc untuk menutup. Berikan `open` / `onOpenChange` untuk mode terkontrol.
 
 ### `<FilterToolbar>` {#filtertoolbar}
 
 <PrismExample example="filters" hydrate="visible" locale="id" />
 
-Bilah alat filter di atas tabel admin — tipe filter `search`, `select`,
-`multi-select`, `date-range`, `boolean`, `number-range`.
-Status terpusat: deklarasikan `filters` (sebuah
-`FilterConfig[]`), simpan satu objek `values`, dan perbarui melalui
-satu `onChange`:
+Toolbar filter di atas tabel admin — tipe filter `search`, `select`, `multi-select`, `date-range`, `boolean`, `number-range`. Status dipusatkan: deklarasikan `filters` (`FilterConfig[]`), simpan satu objek `values`, dan perbarui melalui satu `onChange`:
 
 ```tsx
 import { FilterToolbar } from '@omnitron-dev/prism';
@@ -1303,21 +1360,9 @@ const [values, setValues] = useState({});
 />
 ```
 
-Setiap filter berbentuk `{ key, type, label, options?, … }`. Modul ini
-juga mengekspor `AdminDataTable`, `StatusChip`, dan `AmountCell` untuk
-permukaan tabel admin. (Tidak ada ekspor `<AdminFilters>` dan tidak ada
-fitur simpan-sebagai-tampilan bawaan.) Kontrol membungkus sesuai lebar yang tersedia. Filter `search`
-melebar untuk memanfaatkan ruang sisa; kontrol pilihan dan rentang menyusut sebelum
-meluap. Gunakan satu field pencarian dengan debounce per bilah alat.
+Setiap filter berupa `{ key, type, label, options?, … }`. Modul ini juga mengekspor `AdminDataTable`, `StatusChip`, dan `AmountCell` untuk permukaan tabel admin (atau impor `AdminDataTable` saja dari `@omnitron-dev/prism/components/admin-filters/admin-data-table` dan `StatusChip` saja dari `@omnitron-dev/prism/components/admin-filters/status-chip` untuk menjaga agar seluruh toolbar filter dan barrel ikon tidak masuk ke chunk rute). Berikan `selectionLabels` (`selectAllOnPage`, `selectRow`, `selectedCount`) pada `AdminDataTable` untuk melokalkan kotak centang pemilihan baris dan pengumuman pemilihan. (Tidak ada ekspor `<AdminFilters>` dan tidak ada fitur simpan-sebagai-tampilan bawaan.) Kontrol membungkus (wrap) di dalam lebar yang tersedia. Filter `search` membesar untuk memanfaatkan ruang kosong; kontrol select dan rentang menyusut sebelum dapat meluap. Gunakan satu field pencarian dengan debounce per toolbar.
 
-Rentang tanggal menyimpan `<key>From` dan `<key>To`; rentang numerik menyimpan `<key>Min` dan
-`<key>Max`. Memperbarui rentang tanggal memancarkan kedua ujungnya dalam satu `onChange`, sambil mempertahankan
-nilai filter lainnya. Berikan `dateRangeTranslations` dan
-`dateRangePickerTranslations` pada `<FilterToolbar>` untuk melokalkan input `date-range`
-dan popover kalender; `placeholder` per filter pada entri `date-range`
-menimpa placeholder rentang tanggal bersama. Rentang parsial, termasuk
-angka nol, dihitung sebagai aktif dan dapat direset. `onReset` memungkinkan host memulihkan
-nilai bawaannya sendiri.
+Rentang tanggal menyimpan `<key>From` dan `<key>To`; rentang numerik menyimpan `<key>Min` dan `<key>Max`. Memperbarui rentang tanggal memancarkan kedua ujungnya dalam satu `onChange`, sambil mempertahankan nilai filter lainnya. Berikan `dateRangeTranslations` dan `dateRangePickerTranslations` pada `<FilterToolbar>` untuk melokalkan input `date-range` dan popover kalender; `placeholder` per filter pada entri `date-range` menimpa placeholder rentang tanggal bersama. Rentang parsial, termasuk angka nol, dihitung sebagai aktif dan dapat direset. `onReset` memungkinkan host memulihkan nilai default-nya sendiri.
 
 ## Tata letak & utilitas {#layout--utility}
 
@@ -1345,10 +1390,10 @@ const [open, setOpen] = useState(false);
 </Drawer>
 ```
 
-Gunakan `width` untuk jangkar kiri/kanan dan `height` untuk atas/bawah
-(tidak ada properti preset `size`). Varian melalui properti `variant`:
-- `temporary` (bawaan) — melapisi konten, menutup saat backdrop diklik
-- `persistent` — menggeser konten
+Gunakan `width` untuk posisi jangkar kiri/kanan dan `height` untuk atas/bawah
+(tidak ada prop `size` bawaan). Varian melalui prop `variant`:
+- `temporary` (default) — melapisi konten, menutup saat latar belakang (backdrop) diklik
+- `persistent` — mendorong konten
 - `permanent` — selalu terlihat
 
 ### `<PageContent>` {#pagecontent}
@@ -1356,10 +1401,10 @@ Gunakan `width` untuk jangkar kiri/kanan dan `height` untuk atas/bawah
 <PrismExample example="page-content" hydrate="visible" locale="id" />
 
 Pembungkus konten tumpukan vertikal (`gap` bagian yang konsisten,
-`fill` opsional). Komponen ini **tidak** merender header judul/breadcrumb
-— susun `<Breadcrumbs>` + heading di atasnya, atau gunakan sebuah
-tata letak. Untuk breadcrumb gunakan komponen `<Breadcrumbs>` yang berdiri sendiri
-(di atas):
+`fill` opsional). Komponen ini **tidak** merender header
+judul/breadcrumb — susun `<Breadcrumbs>` + heading di atasnya, atau gunakan
+tata letak. Untuk breadcrumb, gunakan komponen `<Breadcrumbs>`
+mandiri (di atas):
 
 ```tsx
 <PageContent gap={3}>
@@ -1372,10 +1417,10 @@ tata letak. Untuk breadcrumb gunakan komponen `<Breadcrumbs>` yang berdiri sendi
 
 <PrismExample example="doc-layout" hydrate="visible" locale="id" />
 
-Gunakan `DocSidebar` untuk halaman dan `DocSectionNav` untuk heading di dalam halaman
-saat ini. Berikan setiap halaman ID yang stabil dan `href` agar dapat dibuka di tab lain.
-Berikan ID halaman saat ini sebagai `activeId`. Untuk bab yang hanya mengelompokkan topik,
-sediakan `children`-nya dan abaikan `href`.
+Gunakan `DocSidebar` untuk halaman dan `DocSectionNav` untuk heading di dalam
+halaman saat ini. Berikan setiap halaman ID yang stabil dan `href` agar dapat
+dibuka di tab lain. Teruskan ID halaman saat ini sebagai `activeId`. Untuk bab
+yang hanya mengelompokkan topik, berikan `children`-nya dan hilangkan `href`.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1391,10 +1436,10 @@ import { DocLayout, DocSidebar, DocSectionNav }
 
 #### Pulihkan halaman saat ini sebelum aktivasi {#sidebar-position}
 
-Dengan tata letak Lumen statis, `DocSidebar` mendaftarkan penginisialisasi untuk
-halaman saat ini secara otomatis. Indeks kustom dapat menggunakan perilaku yang sama.
-Tempatkan akarnya **di dalam** `nav` atau `aside` yang dapat digulir. Gunakan judul yang stabil
-dan ID item pertama di server maupun klien.
+Dengan tata letak Lumen statis, `DocSidebar` mendaftarkan penginisialisasi
+untuk halaman saat ini secara otomatis. Indeks kustom dapat menggunakan perilaku
+yang sama. Tempatkan root-nya **di dalam** `nav` atau `aside` yang dapat digulir.
+Gunakan judul yang stabil dan ID item pertama di server dan klien.
 
 ```tsx
 import { useRef } from 'react';
@@ -1425,18 +1470,18 @@ export function HandbookIndex({ activeId }: { activeId: string }) {
 }
 ```
 
-Lumen mengumpulkan satu penginisialisasi per dokumen. Penginisialisasi ini menghormati fokus keyboard,
-target fragmen di dalam bilah sisi, serta pengguliran manual pembaca.
-Hook server mengembalikan objek kosong tanpa perender pengumpul atau saat
-dinonaktifkan. Saat skrip dinonaktifkan, tautan saat ini tetap ditandai dan dapat digunakan.
+Lumen mengumpulkan satu penginisialisasi per dokumen. Ini menghormati fokus
+keyboard, target fragmen di dalam bilah sisi, dan guliran manual pembaca.
+Hook server mengembalikan objek kosong tanpa renderer pengumpul atau saat
+dinonaktifkan. Dengan skrip dinonaktifkan, tautan saat ini tetap ditandai dan dapat digunakan.
 
 ### `<Accordion>` {#accordion}
 
 <PrismExample example="accordion" hydrate="visible" locale="id" />
 
-`<Accordion>` digerakkan oleh konfigurasi — berikan array `items` (tidak ada
-anak `<Accordion.Item>`). Terbuka satu per satu secara bawaan; berikan
-`multiple` untuk mengizinkan beberapa panel terbuka sekaligus:
+`<Accordion>` berbasis konfigurasi — teruskan array `items` (tidak ada
+child `<Accordion.Item>`). Secara default hanya satu panel terbuka; teruskan
+`multiple` untuk mengizinkan beberapa panel terbuka:
 
 ```tsx
 import { Accordion } from '@omnitron-dev/prism';
@@ -1458,8 +1503,8 @@ Pembungkus praktis `<SimpleAccordion>` juga diekspor.
 <PrismExample example="motion" deferred="true" hydrate="visible" locale="id" />
 
 Modul `animate` mengekspor `AnimateBorder` — sebuah `Box` dengan
-bingkai gradien beranimasi — dan `MotionLazy`, sebuah provider yang
-memuat fitur framer-motion secara malas (tidak ada pembungkus masuk generik
+batas gradien beranimasi — dan `MotionLazy`, sebuah provider yang
+memuat fitur framer-motion secara lazy (tidak ada pembungkus masuk generik
 `<Animate type="fade-up">`):
 
 ```tsx
@@ -1482,8 +1527,8 @@ import { AnimateBorder, MotionLazy }
 <PrismExample example="svg" hydrate="visible" locale="id" />
 
 Menyisipkan SVG secara inline dan menerapkan warna melalui CSS mask (menggunakan
-`currentColor` secara bawaan — berikan warna CSS apa pun, misalnya token tema
-melalui `sx`):
+`currentColor` secara default — teruskan warna CSS apa pun, misalnya token
+tema melalui `sx`):
 
 ```tsx
 <SvgColor src="/icons/star.svg" sx={{ color: 'primary.main' }} size={20} />
@@ -1497,8 +1542,8 @@ Memungkinkan Anda mewarnai ikon tanpa mengekspor salinan per warna.
 
 Laci pengaturan dalam aplikasi (mode tema, tata letak, preset warna).
 Bungkus aplikasi dalam `<SettingsProvider>`, pasang `<SettingsDrawer>`
-satu kali, lalu buka melalui hook `useSettingsDrawer` — tidak ada
-komponen `<Settings>` tunggal dengan properti `open`/`onClose`:
+sekali, dan buka melalui hook `useSettingsDrawer` — tidak ada
+komponen `<Settings>` tunggal dengan prop `open`/`onClose`:
 
 ```tsx
 import { SettingsProvider, SettingsDrawer, useSettingsDrawer }
@@ -1515,16 +1560,16 @@ function Header() {
 </SettingsProvider>
 ```
 
-Status didukung oleh penyimpanan pengaturan Prism (`useSettingsStore`
-dari `@omnitron-dev/prism/state`) — disimpan ke localStorage.
+State didukung oleh store pengaturan Prism (`useSettingsStore`
+dari `@omnitron-dev/prism/state`) — disimpan secara persisten ke localStorage.
 
-### Catatan perubahan — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
+### Log perubahan — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
 <PrismExample example="changelog" hydrate="visible" locale="id" />
 
-Merender feed perubahan (tidak ada komponen `<Changelog>`
-tunggal — susun `<ChangelogTimeline>` dari
-anak `<ChangelogEntry>`):
+Merender umpan perubahan (tidak ada komponen `<Changelog>`
+tunggal — susun `<ChangelogTimeline>` dari child
+`<ChangelogEntry>`):
 
 ```tsx
 import { ChangelogTimeline, ChangelogEntry }
@@ -1544,25 +1589,25 @@ import { ChangelogTimeline, ChangelogEntry }
 
 Setiap komponen interaktif:
 
-- **Manajemen fokus** — `useFocusTrap` di dalam modal/drawer,
+- **Manajemen fokus** — `useFocusTrap` di modal/laci,
   `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) saat ditutup.
 - **Navigasi keyboard** — fitur lengkap untuk menu, tab,
-  stepper, palet perintah, dan lightbox.
+  stepper, command palette, lightbox.
 - **Peran ARIA** — atribut `role` / `aria-*` yang tepat.
 - **Teks pembaca layar** — helper gaya `srOnly`, `SkipLink`, dan
-  `announceToScreenReader` (`@omnitron-dev/prism/core`) untuk tombol khusus ikon
-  dan indikator berstatus.
-- **Pengurangan gerak** — animasi menghormati `prefers-reduced-motion`.
+  `announceToScreenReader` (`@omnitron-dev/prism/core`) untuk tombol khusus
+  ikon dan indikator stateful.
+- **Gerakan yang dikurangi** — animasi menghormati `prefers-reduced-motion`.
 
-Tombol / input / pilihan mewarisi fondasi aksesibilitas MUI v9,
-yang memenuhi standar WCAG 2.1 AA secara langsung.
+Tombol / input / select mewarisi fondasi aksesibilitas MUI v9,
+yang sudah mematuhi WCAG 2.1 AA secara bawaan.
 
 ## Ref (React 19) {#refs-react-19}
 
-Setiap komponen Prism mengekspos elemen DOM dasarnya melalui
-properti `ref` standar. React 19 merutekan `ref` melalui properti
-secara langsung — **tidak ada pembungkus `forwardRef`** yang perlu dilapis,
-dan lokasi pemanggilan konsumen juga tidak memerlukan `React.forwardRef`.
+Setiap komponen prism mengekspos elemen DOM dasarnya melalui
+prop `ref` standar. React 19 merutekan `ref` melalui props
+secara langsung — **tidak ada pembungkus `forwardRef`** untuk dilalui,
+dan situs pemanggil konsumen juga tidak memerlukan `React.forwardRef`.
 
 ```tsx
 import { useRef, useEffect } from 'react';
@@ -1579,20 +1624,19 @@ function ScrollIntoViewExample() {
 }
 ```
 
-Komponen yang mengekspos handle imperatif melampirkan tipe handle tersebut
-melalui field `ref?: Ref<HandleType>` pada antarmuka propertinya
-— ergonomi pemanggilan yang identik, tanpa seremoni `useImperativeHandle`
+Komponen yang mengekspos handle imperatif melampirkan tipe
+handle melalui field `ref?: Ref<HandleType>` pada antarmuka props-nya
+— ergonomi situs pemanggil yang identik, tanpa seremoni `useImperativeHandle`
 di sisi konsumen.
 
 ## Prop slot MUI v9 {#mui-v9-slot-props}
 
 Untuk komponen yang memiliki slot (`<TextField>`, `<Select>`,
-`<Autocomplete>`, …), Prism mengekspor ulang API `slotProps` dari MUI v9.
+`<Autocomplete>`, …), prism mengekspor ulang API `slotProps` milik MUI v9.
 Bentuk lama `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}`
-masih berfungsi untuk kompatibilitas ke belakang, tetapi memunculkan
-peringatan penghentian (*deprecation warning*) di mode pengembangan MUI v9 —
-migrasikan ke `slotProps={{ input: { … } }}` dan seterusnya saat Anda
-menyentuh setiap komponen pemakai (*consumer*).
+masih berfungsi untuk kompatibilitas mundur tetapi memancarkan peringatan penghentian
+dalam mode dev MUI v9 — migrasikan ke `slotProps={{ input: { … } }}`
+dan seterusnya saat Anda menyentuh setiap konsumen.
 
 ```tsx
 // ❌ Legacy (deprecated in MUI v9)
@@ -1617,61 +1661,61 @@ Migrasi yang sama berlaku untuk Tabs (`TabIndicatorProps` →
 
 ## Impor komponen {#per-component-subpaths}
 
-Gunakan barrel komponen untuk kontrol di bawah ini. [Indeks paket](../../reference/api-index.mdx) mencantumkan titik masuk (*entry point*) khusus untuk fitur yang lebih besar, seperti peta dan editor riset.
+Gunakan barrel komponen untuk kontrol di bawah ini. [Indeks paket](../../reference/api-index.mdx) mencantumkan titik masuk khusus untuk fitur yang lebih besar, seperti peta dan editor riset.
 
 ```tsx
 import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
 ```
 
-## Yang juga diekspor {#also-exported}
+## Juga diekspor {#also-exported}
 
-Komponen-komponen berikut diekspor dari `@omnitron-dev/prism/components` dan belum
-memiliki entri di sini. Dicantumkan dengan *signature* aslinya alih-alih contoh
-yang dibuat-buat — yang sebelumnya terlewat hanyalah daftar keberadaannya.
+Komponen-komponen ini diekspor dari `@omnitron-dev/prism/components` dan belum memiliki
+entri di sini. Dicantumkan dengan signature aslinya alih-alih contoh yang dibuat-buat — yang
+sebelumnya hilang hanyalah fakta bahwa komponen-komponen ini ada.
 
 ### Daftar dan tata letak {#lists-and-layout}
 
-| Komponen | Signature | Penjelasan |
+| Komponen | Signature | Keterangan |
 | -------- | --------- | ---------- |
-| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight? }` | Daftar berjendela (*windowed list*) di atas `@tanstack/react-virtual`. Mengukur baris saat *mount*, sehingga **tinggi variabel tetap berfungsi** dan sebuah baris dapat melebar tanpa merusak guliran. `getKey` harus stabil — kunci inilah yang bertahan saat pengurutan ulang. Tetapkan `maxHeight` ketika induknya tidak dibatasi tingginya, misalnya di dalam Dialog |
-| `CardGrid` | `{ children, columns = 2, gap, sx }` | Membungkus setiap anak langsung ke dalam sel grid |
-| `ContentRoot` | `div` bergaya | Wadah tipografi tempat perender konten melukis kontennya |
+| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight?, onEndReached?, loadMoreThreshold? }` | Daftar berjendela (windowed list) di atas `@tanstack/react-virtual`. Mengukur baris saat di-mount, sehingga **tinggi variabel tetap berfungsi** dan sebuah baris dapat melebar tanpa merusak guliran. Jaga `getKey` tetap stabil dan teruskan array `items` baru saat pengurutan ulang agar pengukuran baris yang di-cache bertahan melewati guliran dan render induk yang tidak terkait. Tetapkan `maxHeight` ketika induk tidak dibatasi tingginya, misalnya di dalam Dialog (menerapkan `contain: 'content'` alih-alih `'strict'` agar viewport tinggi otomatis tetap terlihat). `onEndReached` mengukur jarak gulir sebenarnya terhadap `loadMoreThreshold` dan dipicu sekali per kunjungan ambang batas (dan lagi ketika bagian ekor yang ditambahkan tetap berada dalam jangkauan) |
+| `CardGrid` | `{ children, columns = 2, gap, sx }` | Membungkus setiap child langsung ke dalam sel grid |
+| `ContentRoot` | styled `div` | Kontainer tipografis tempat perender konten melakukan pengecatan (render) |
 | `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | [Navigasi dokumen](#doclayout) dengan rel ringkas opsional |
 
 ### Konten {#content}
 
-| Komponen | Signature | Penjelasan |
+| Komponen | Signature | Keterangan |
 | -------- | --------- | ---------- |
-| `Markdown` | `{ children, className, … }` | Perender Markdown yang digunakan oleh halaman konten |
-| `Emoji` | `{ native, set = 'twitter', size, alt }` | Satu emoji dari sebuah set, tanpa memuat dataset pemilih emoji (*picker*) |
-| `FlagIcon` | `{ code, … }` | Bendera negara, sebagaimana digunakan oleh `Field.CountrySelect` |
-| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` yang kembali ke ikon cadangan (*fallback*) saat sumber gagal dimuat |
+| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, … }` | `Markdown` (di `content-renderer`) menambahkan penyorotan sintaksis; `MarkdownView` (`@omnitron-dev/prism/components/markdown-view`) merender Markdown + HTML yang disanitasi tanpa tata bahasa penyorotan |
+| `Emoji` | `{ native, set = 'twitter', size, alt }` | Satu emoji dari sebuah set tanpa memuat dataset pemilih (subjalur mandiri `@omnitron-dev/prism/components/emoji`; status kegagalan SVG Twemoji tetap terisolasi per glif `native`) |
+| `FlagIcon` | `{ code, … }` | Bendera negara, seperti yang digunakan oleh `Field.CountrySelect` |
+| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` yang beralih ke ikon cadangan saat sumber gagal dimuat |
 
 ### Umpan balik dan overlay {#feedback-and-overlays}
 
-| Komponen | Signature | Penjelasan |
+| Komponen | Signature | Keterangan |
 | -------- | --------- | ---------- |
-| `InlineAlert` | `{ severity = 'info', message, icon }` | Peringatan di dalam alur konten, bukan di tepi halaman. Untuk kesalahan formulir, lihat kebijakan di [Formulir](./forms.md) |
-| `SimpleSnackbar` | `{ … }` | Snackbar tanpa *provider* — untuk permukaan yang tidak memiliki `<PrismProvider>` di atasnya |
-| `CustomPopover` | `{ … }` | Popover yang menjadi target `usePopover()` |
-| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Avatar yang saling tumpang tindih dengan penghitung luapan |
+| `InlineAlert` | `{ severity = 'info', message, icon }` | Peringatan di dalam alur konten alih-alih di tepi halaman. Untuk kesalahan formulir, lihat kebijakan di [Formulir](./forms.md) |
+| `SimpleSnackbar` | `{ … }` | Snackbar tanpa provider — untuk permukaan yang tidak memiliki `<PrismProvider>` di atasnya |
+| `CustomPopover` | `{ … }` | Popover yang menjadi tujuan pembuatan `usePopover()` |
+| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Avatar yang tumpang tindih dengan hitungan luapan |
 
 ### Grafik {#charts}
 
-| Komponen | Signature | Penjelasan |
+| Komponen | Signature | Keterangan |
 | -------- | --------- | ---------- |
-| `ChartLegends` | `{ … }` | Baris legenda, dapat digunakan terpisah dari grafik |
-| `ChartLoading` | `{ sx, className, type }` | Kerangka pemuatan (*skeleton*) berbentuk grafik |
+| `ChartLegends` | `{ … }` | Baris legenda, dapat digunakan secara terpisah dari grafik |
+| `ChartLoading` | `{ sx, className, type }` | Kerangka (skeleton) berbentuk grafik |
 
 ### Internal navigasi {#navigation-internals}
 
 `NavSection`, `NavSectionVertical`, `NavSectionHorizontal`, dan `NavSectionMini`
-adalah API navigasi dan telah didokumentasikan di atas. Bagian-bagian penyusunnya
+adalah API navigasi dan didokumentasikan di atas. Bagian-bagian penyusunnya
 — `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`,
 `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` —
 diekspor agar proyek dapat membangun bentuk navigasi yang tidak dicakup oleh
-keempat preset tersebut. Gunakan komponen-komponen ini hanya dalam kondisi
-tersebut; keempat preset tersebut sudah membawa perilaku aksesibilitas bawaan.
+keempat preset tersebut. Gunakan bagian-bagian ini hanya dalam kondisi tersebut;
+preset sudah membawa perilaku aksesibilitasnya.
 
 ### Di tempat lain {#elsewhere}
 
@@ -1682,7 +1726,7 @@ sendiri: [Peta](./maps.md). Input `Field.*` ada di [Formulir](./forms.md).
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="id" />
 
-`@omnitron-dev/prism/components/research` menambahkan jalur Markdown yang mempertahankan sumber → dokumen bertipe → React. Impor `@omnitron-dev/prism/components/research/styles.css` satu kali. Modul ini mendukung GFM, jangkar judul (*heading anchor*) Unicode yang stabil, admonisi, tab, KaTeX, dan diagram Mermaid yang ketat. `parseResearchMarkdown(source, documentId)` mengembalikan pohon dokumen, kerangka judul (*heading outline*), dan diagnostik; atribut simpul mempertahankan posisi sumber.
+`@omnitron-dev/prism/components/research` menambahkan jalur Markdown → dokumen bertipe → React yang mempertahankan sumber asli. Impor `@omnitron-dev/prism/components/research/styles.css` sekali saja. Jalur ini mendukung GFM, jangkar heading Unicode yang stabil, admonisi, tab, KaTeX, serta diagram Mermaid yang ketat. `parseResearchMarkdown(source, documentId)` mengembalikan pohon dokumen, kerangka heading, dan diagnostik; atribut simpul mempertahankan posisi sumber.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -1697,16 +1741,15 @@ const widgets = {
 <ResearchDocument source={markdown} documentId="paper-overview" widgets={widgets} contents />;
 ```
 
-Gunakan `$...$` / `$$...$$` untuk matematika, blok pagar `mermaid` untuk diagram, dan blok pagar `prism` yang berisi `{"type":"quantity","version":1,"props":{"value":3}}` untuk widget terdaftar. `:::note`, `:::warning`, dan `:::tabs` dengan `:::tab{label="..."}` bersarang menggunakan sintaks direktif. Widget kustom adalah komponen React biasa milik host dengan validasi prop berversi secara eksplisit. Sumber tidak dapat mengimpor JavaScript, mendaftarkan komponen, atau memberikan akses. Registri dimiliki oleh masing-masing dokumen, bukan *state* global di tingkat proses. `TipTapRenderer` juga mengekspos `nodeRenderers` dan `inheritRegisteredNodes`; registrasi global yang ada tetap didukung secara bawaan, sedangkan `ResearchDocument` menonaktifkan pewarisan.
+Gunakan `$...$` / `$$...$$` untuk matematika, blok kode berpagar `mermaid` untuk diagram, dan blok kode berpagar `prism` yang berisi `{"type":"quantity","version":1,"props":{"value":3}}` untuk widget terdaftar. `:::note`, `:::warning`, dan `:::tabs` dengan `:::tab{label="..."}` bersarang menggunakan sintaks direktif. Widget kustom adalah komponen React biasa milik host dengan validasi prop berversi secara eksplisit. Sumber tidak dapat mengimpor JavaScript, mendaftarkan komponen, atau memberikan akses. Registri dimiliki oleh masing-masing dokumen, bukan state di tingkat proses. `TipTapRenderer` juga mengekspos `nodeRenderers` dan `inheritRegisteredNodes`; pendaftaran global yang ada tetap didukung secara default, sedangkan `ResearchDocument` menonaktifkan pewarisan tersebut.
 
-HTML mentah dan konstruksi yang tidak didukung tetap bersifat inert disertai diagnostik sumber. Mesin diagram yang tidak didukung mempertahankan sumbernya; Pintora tidak ditafsirkan sebagai Mermaid. TeX berjalan dengan `trust` dinonaktifkan serta batas ekspansi dan ukuran. Sumber Mermaid tidak dapat mengubah konfigurasi perender; SVG yang dirender disanitasi dan ditampilkan sebagai gambar SVG terisolasi, mempertahankan gaya tata letak tanpa menyisipkan CSS yang dikendalikan dokumen ke dalam halaman. Elemen aktif dan tautan dihapus; batas gambar browser menonaktifkan skrip dan sumber daya eksternal. Perubahan tema diserialisasi. Diagram dipusatkan hingga lebar alaminya dan menyusut hingga 75% pada layar sempit sebelum dapat digulir secara horizontal; perender kustom dapat menggunakan ulang `diagramMediaStyle(viewBox, fit)` dan `useDiagramFontRevision(fontFamily)` dari `@omnitron-dev/prism/components/doc-layout`. Teruskan `sourceProfile="docusaurus"` saat merender konten yang menggunakan jangkar judul `{#id}` eksplisit dan tautan fragmen ber-namespace. Untuk merender pesan tidak tepercaya atau privat, `Markdown` dari `@omnitron-dev/prism/components/content-renderer` mendukung `embeddedMedia="text"` untuk menampilkan deskripsi gambar sambil tetap menjaga tautan biasa dapat diklik. Batas sumber/AST/blok/sisi membatasi input yang diterima, **bukan waktu eksekusi**: Mermaid berjalan di *main thread* browser. Widget milik host harus secara independen mematuhi kebijakan aksesibilitas, sumber daya, jaringan, dan izin milik host. Perender ini menyediakan presentasi, bukan pemeriksaan pembuktian atau semantik pembuktian spesifik domain. Host memiliki identitas revisi yang tidak dapat diubah, verifikasi digest, otorisasi, dan publikasi. Blok yang tidak dikenal atau gagal akan mempertahankan sumber alih-alih menyamar sebagai verifikasi yang berhasil.
+HTML mentah dan konstruksi yang tidak didukung tetap bersifat inert disertai diagnostik sumber. Mesin diagram yang tidak didukung tetap mempertahankan sumbernya; Pintora tidak ditafsirkan sebagai Mermaid. TeX dijalankan dengan mode trust dinonaktifkan serta batas ekspansi/ukuran. Sumber Mermaid tidak dapat mengubah konfigurasi renderer; SVG yang dirender disanitasi dan ditampilkan sebagai gambar SVG terisolasi, mempertahankan gaya tata letak tanpa menyisipkan CSS yang dikendalikan dokumen ke dalam halaman. Elemen aktif dan tautan dihapus; batas gambar browser menonaktifkan skrip dan sumber daya eksternal. Perubahan tema diserialisasi. Diagram diposisikan rata tengah hingga lebar alaminya dan menyusut menjadi 75% pada layar sempit sebelum menggulir secara horizontal; renderer kustom dapat menggunakan kembali `diagramMediaStyle(viewBox, fit)` dan `useDiagramFontRevision(fontFamily)` dari `@omnitron-dev/prism/components/doc-layout`. Berikan `sourceProfile="docusaurus"` saat merender konten yang menggunakan jangkar heading eksplisit `{#id}`, tautan fragmen bernamespace, dan callout bergaya Docusaurus (`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, callout bersarang dengan titik dua tambahan, pembuka harfiah tanpa pasangan, blok kode berpagar utuh di dalam kode/matematika/HTML mentah, serta callout tepat setelah komentar HTML lengkap atau `<div>` berpasangan sederhana). Untuk merender pesan yang tidak tepercaya atau privat, `Markdown` dari `@omnitron-dev/prism/components/content-renderer` dan `MarkdownView` dari `@omnitron-dev/prism/components/markdown-view` mendukung `embeddedMedia="text"` untuk menampilkan deskripsi gambar sambil menjaga tautan biasa tetap dapat diklik. Batas sumber/AST/blok/tepi membatasi input yang diterima, **bukan waktu eksekusi**: Mermaid berjalan di utas utama browser. Widget milik host harus secara independen mematuhi kebijakan aksesibilitas, sumber daya, jaringan, dan izin milik host. Renderer ini menyediakan lapisan presentasi, bukan pemeriksaan bukti atau semantik pembuktian spesifik domain. Host memegang kepemilikan atas identitas revisi yang tidak dapat diubah, verifikasi digest, otorisasi, dan publikasi. Blok yang tidak dikenal atau gagal akan mempertahankan sumber aslinya daripada menyamar seolah-olah verifikasi berhasil.
 
 ### `<ResearchEditor>` {#researcheditor}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="id" />
 
-Editor ilmiah berorientasi blok yang menggunakan Tiptap/ProseMirror dengan kontrak
-Markdown, matematika, diagram, dan widget yang sama seperti `ResearchDocument`.
+Editor ilmiah berorientasi blok yang menggunakan Tiptap/ProseMirror serta kontrak Markdown, matematika, diagram, dan widget yang sama dengan `ResearchDocument`.
 
 ```tsx
 import { useRef, useState } from 'react';
@@ -1729,70 +1772,32 @@ function PaperEditor({ edition, source, save }) {
 }
 ```
 
-`initialSource` sengaja bersifat awal (*initial*), bukan string terkontrol pada
-setiap ketukan tombol. Ganti `key` React saat memuat edisi lain atau saat
-merekonsiliasi konflik secara eksplisit. `onChange` menerima `ResearchSnapshot`
-yang sinkron dan tidak dapat diubah (`format`, `blocks`, `getSource()`); operasi
-penyimpanan tidak menunggu pembaruan yang di-*debounce*. Simpan Markdown yang
-dikembalikan, bukan JSON internal ProseMirror. Host memiliki revisi, otorisasi,
-permintaan penyimpanan, konflik, dan kolaborasi.
+`initialSource` memang sengaja bersifat inisial, bukan string terkontrol pada setiap ketukan tombol. Ganti `key` React saat memuat edisi lain atau saat merekonsiliasi konflik secara eksplisit. `onChange` menerima `ResearchSnapshot` sinkron yang tidak dapat diubah (`format`, `blocks`, `getSource()`); operasi simpan tidak menunggu pembaruan yang di-debounce. Simpan Markdown yang dikembalikan, bukan JSON ProseMirror internal. Host bertanggung jawab atas revisi, otorisasi, permintaan simpan, konflik, dan kolaborasi.
 
 | Prop | Tujuan |
-| ---- | ------ |
-| `initialSource` | Markdown awal. Sumber asli dipertahankan untuk blok yang tidak diubah. |
-| `onChange` | Snapshot transaksi; simpan snapshot terbaru di dalam `ref` untuk menghindari render ulang seluruh aplikasi. |
+| ---- | ------- |
+| `initialSource` | Markdown awal. Sumber asli dipertahankan untuk blok yang tidak berubah. |
+| `onChange` | Snapshot transaksi; simpan snapshot terbaru di dalam ref untuk menghindari render ulang seluruh aplikasi. |
 | `ref` | `getSnapshot()` dan `focus()`. |
-| `readOnly` | Mengunci kontrol maupun permukaan yang dapat diedit. |
-| `maxSourceLength` | Batas panjang sumber dalam unit kode UTF-16, dibatasi oleh batas global pengurai riset. |
+| `readOnly` | Mengunci baik kontrol maupun permukaan yang dapat diedit. |
+| `maxSourceLength` | Batas panjang sumber dalam unit kode UTF-16, dibatasi oleh batas global parser riset. |
 | `labels`, `previewLabels` | Kontrol editor dan label pratinjau ilmiah bersama. |
-| `widgets` | Registri `ResearchWidgets` yang eksplisit dan tercakup (*scoped*). |
+| `widgets` | Registri `ResearchWidgets` eksplisit dan terlingkup. |
 | `insertions` | Resep blok `{ id, label, source, keywords? }` tambahan yang disediakan oleh host. |
-| `blockControls` | Menampilkan satu *gutter* blok kontekstual (bawaan `true`). Perintah keyboard tetap tersedia saat disembunyikan. |
-| `className`, `sx` | Penyesuaian presentasi yang kompatibel dengan tema. |
+| `blockControls` | Menampilkan satu gutter blok kontekstual (default `true`). Perintah keyboard tetap tersedia saat disembunyikan. |
+| `className`, `sx` | Kustomisasi presentasi yang kompatibel dengan tema. |
 
-Ketik `/` di paragraf kosong untuk membuka palet penyisipan. Judul, daftar,
-daftar tugas, kode, persamaan sebaris (*inline*), dan tabel GFM biasa memiliki
-struktur yang dapat diedit. Persamaan blok, diagram, widget terdaftar, dan
-sintaks yang tidak didukung mempertahankan sumber sebagai blok atomik dengan
-pratinjau ilmiah dan dialog sumber. *Gutter* kontekstual menawarkan penyisipan dan
-menu blok pada blok yang diarahkan kursor atau dipilih. Seret pegangan (*grip*)
-untuk mengurutkan ulang; gunakan menu pada perangkat sentuh. Ctrl/Command +
-Alt + Up/Down memindahkan blok saat ini tanpa penunjuk (*pointer*). Ketiga jalur
-tersebut berbagi transaksi ProseMirror berbasis identitas, menolak identitas yang
-usang, dan mempertahankan kursor di dalam paragraf yang dipindahkan. Setiap
-operasi blok diskret merupakan satu langkah *undo* independen, terpisah dari
-pengetikan yang berdekatan. Label `blockMenu` dan `dragBlock` dapat dilokalisasi.
-Hanya satu *gutter* yang dipasang (*mount*) untuk dokumen; konten ilmiah tidak
-disalin ke pohon DOM kedua yang dapat diedit. Pengeditan seluruh dokumen dan
-sumber blok adalah operasi eksplisit. Beralih ke `readOnly` akan menutup dialog
-pengeditan yang terbuka dan mengunci perintah transaksi. Rentang tabel (*table
-span*) yang tidak didukung dan operasi yang melebihi anggaran ditolak, bukan
-diratakan atau dipotong secara diam-diam.
+Ketik `/` di paragraf kosong untuk membuka palet penyisipan. Heading, daftar, daftar tugas, kode, persamaan sebaris, dan tabel GFM polos memiliki struktur yang dapat diedit. Persamaan blok, diagram, widget terdaftar, dan sintaks yang tidak didukung mempertahankan sumbernya sebagai blok atomik dengan pratinjau ilmiah dan dialog sumber. Gutter kontekstual menawarkan penyisipan dan menu blok pada blok yang disorot atau dipilih. Seret pegangan untuk menyusun ulang; gunakan menu pada perangkat sentuh. Ctrl/Command + Alt + Up/Down memindahkan blok saat ini tanpa pointer. Ketiga jalur tersebut berbagi transaksi ProseMirror berbasis identitas, menolak identitas usang, dan mempertahankan kursor di dalam paragraf yang dipindahkan. Setiap operasi blok diskret adalah langkah undo independen yang dipisahkan dari pengetikan di sekitarnya. Label `blockMenu` dan `dragBlock` dapat dilokalkan. Hanya satu gutter yang dipasang untuk dokumen tersebut; konten ilmiah tidak disalin ke pohon DOM kedua yang dapat diedit. Pengeditan seluruh dokumen dan sumber blok merupakan operasi eksplisit. Beralih ke `readOnly` menutup dialog pengeditan yang terbuka dan mengunci perintah transaksi. Rentang tabel yang tidak didukung dan operasi yang melebihi anggaran ditolak, bukan diratakan atau dipotong secara diam-diam; jika filter ProseMirror menolak transaksi edit dokumen, sumber blok, atau tautan, editor memunculkan `source_rejected` dan tetap membuka dialog dengan input pengguna tetap utuh.
 
-Blok yang tidak tersentuh mempertahankan akhiran baris dan sintaks aslinya.
-Blok yang didukung dan telah diedit diserialisasi dengan *escaping* Markdown.
-Ini **bukan** klaim pelestarian byte secara persis setelah setiap pengeditan:
-transfer papan klip (*clipboard*) HTML dapat mengkanonikalisasi Markdown biasa.
-Atom rumus, sumber ilmiah buram (*opaque*), dan pemformatan yang didukung tetap
-dipertahankan. Tautan bergaya referensi, tabel sejajar (*aligned tables*), dan
-konstruksi yang tidak dikenal tetap menjadi blok sumber alih-alih didekati secara
-destruktif. ID blok sesi bukan merupakan ID publikasi atau sitasi yang stabil;
-simpan identitas edisi yang tidak dapat diubah dan penentu lokasi sumber
-(*source locator*) di dalam model aplikasi.
+Blok yang tidak tersentuh mempertahankan akhiran baris dan sintaks asli. Blok yang didukung dan telah diedit diserialisasi dengan escaping Markdown. Ini **bukan** jaminan pelestarian byte persis setelah setiap pengeditan: transfer clipboard HTML dapat mengkanonikalisasi Markdown biasa. Atom rumus, sumber ilmiah buram, dan pemformatan yang didukung tetap dipertahankan. Tautan bergaya referensi, tabel sejajar, dan konstruksi yang tidak dikenal tetap menjadi blok sumber daripada diperkirakan secara destruktif. ID blok sesi bukanlah ID publikasi atau sitasi yang stabil; simpan identitas edisi yang tidak dapat diubah dan penentu lokasi sumber di dalam model aplikasi.
 
-Pratinjau ilmiah diaktifkan di dekat *viewport*. React tidak merender ulang
-dokumen induk untuk setiap transaksi; serialisasi blok yang tidak berubah
-di-*cache* berdasarkan simpul ProseMirror yang tidak dapat diubah. Serialisasi
-dan validasi struktur tetap memiliki biaya yang sebanding dengan ukuran dokumen,
-dan tampilan simpul React memiliki biayanya sendiri. Ukur latensi input browser
-secara terpisah dari penguraian (*parsing*) atau serialisasi; tidak ada jaminan
-pengeditan waktu konstan maupun ukuran dokumen yang tidak terbatas.
+Pratinjau ilmiah diaktifkan di dekat viewport. React tidak merender ulang dokumen induk untuk setiap transaksi; serialisasi blok yang tidak berubah di-cache oleh simpul ProseMirror yang tidak dapat diubah. Serialisasi dan validasi struktural tetap memiliki biaya yang sebanding dengan ukuran dokumen, dan node view React juga memiliki biaya tersendiri. Ukur latensi input browser secara terpisah dari penguraian atau serialisasi; tidak ada jaminan pengeditan waktu konstan maupun ukuran dokumen tanpa batas.
 
 ### `<KnowledgeGraph>` {#knowledgegraph}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="id" />
 
-Permukaan React Flow yang dapat dikonfigurasi untuk relasi pengetahuan bertipe. Model datanya independen dari koordinat node React Flow. Sebuah relasi adalah node kelas satu dengan kemunculan input dan output yang berurutan dan bernama; relasi tidak diratakan menjadi edge berpasangan yang tidak saling terkait.
+Permukaan React Flow yang dapat dikonfigurasi untuk relasi pengetahuan bertipe. Model datanya independen dari koordinat simpul React Flow. Sebuah relasi merupakan simpul kelas satu dengan kemunculan input dan output yang terurut dan bernama; relasi tersebut tidak diratakan menjadi tepi berpasangan yang tidak saling terkait.
 
 ```tsx
 import { KnowledgeGraph } from '@omnitron-dev/prism/components/knowledge-graph';
@@ -1815,53 +1820,59 @@ const knowledge = {
   renderDetails={selection => <ObjectDetails selection={selection} />} />;
 ```
 
-Komponen ini tidak mensertifikasi relasi tersebut. Host menentukan apakah relasi itu merepresentasikan sitasi, hipotesis, derivasi, atau relasi lainnya. Partisipan yang berulang dalam peran berbeda tetap dipertahankan, dan siklus diperbolehkan. Validasi input menolak identitas duplikat dan referensi menggantung. ID entitas dan ID relasi memiliki namespace yang independen.
+Komponen ini tidak mensertifikasi relasi tersebut. Host menentukan apakah relasi itu merepresentasikan sitasi, hipotesis, derivasi, atau relasi lainnya. Partisipan yang berulang dalam peran yang berbeda tetap dipertahankan, dan siklus diperbolehkan. Validasi input menolak identitas duplikat dan referensi menggantung. ID entitas dan ID relasi memiliki namespace yang independen.
 
 | Prop | Tujuan |
 | ---- | ------- |
 | `data` | `KnowledgeGraphData` dengan entitas dan relasi. |
-| `visibleBudget` | Jumlah maksimum node entitas + relasi yang terlihat; default 300. |
+| `visibleBudget` | Jumlah maksimum simpul entitas + relasi yang terlihat; default 300. |
 | `labels` | Kontrol, instruksi, dan diagnostik yang dilokalkan. |
-| `onSelect` | Pemilihan entitas atau relasi, termasuk mengosongkan pilihan. |
-| `layout` | Koordinat yang disediakan host untuk `KnowledgeProjection`. |
-| `onLayoutChange` | Koordinat visual setelah diseret; bukan mutasi graf semantik. |
+| `onSelect` | Pemilihan entitas atau relasi, termasuk pembersihan pilihan. |
+| `layout` | Koordinat yang disediakan host untuk sebuah `KnowledgeProjection`. |
+| `onLayoutChange` | Koordinat visual setelah penyeretan; bukan mutasi graf semantik. |
 | `renderDetails` | Inspektor host untuk objek yang dipilih. |
 | `height` | Tinggi peta, default 560px. |
-| `edgeLabelGap` | Jarak ruang kanvas minimum antara label peran yang diukur dan node; default 8. |
-| `edgeLabelMaxWidth` | Lebar label maksimum sebelum pembungkusan baris, dalam satuan kanvas; default 240. |
+| `edgeLabelGap` | Jarak minimum ruang kanvas antara label peran terukur dan simpul; default 8. |
+| `edgeLabelMaxWidth` | Lebar maksimum label sebelum dibungkus barisnya, dalam satuan kanvas; default 240. |
 | `className`, `sx` | Penataan gaya dan integrasi tema. |
 
-Indeks yang dapat dicari dan peta berbagi pilihan yang sama. Kontrol perluas membuka ruang kerja layar penuh yang aksesibel, yang dialognya mengambil nama aksesibel dari judul graf yang terlihat (`aria-labelledby`) sambil mempertahankan pilihan dan tata letak; Escape atau Ciutkan menutup dialog dan mengembalikan fokus papan ketik ke tombol perluas (`labels.title`, `labels.expand`, dan `labels.collapse` melokalkan kontrol ini). Kontrol indeks yang aksesibel lewat papan ketik dan tampilan daftar menyediakan alternatif untuk navigasi spasial. Lingkungan terbatas menerima sebuah relasi hanya bersama seluruh titik ujungnya. UI melaporkan relasi yang dihilangkan secara eksplisit. Graf besar dimulai dengan indeks tempat pengguna memilih lingkungan; ketiadaan edge pada tampilan tersebut tidak berarti ketiadaan relasi. Berikan hanya data yang berwenang: anggaran presentasi ini bukanlah kontrol akses, batas penyimpanan, atau pengganti paginasi sisi server. Grid default adalah tata letak awal yang deterministik, bukan urutan kausal. Gunakan `entityNodeId` dan `relationNodeId` saat menyediakan koordinat.
+Indeks yang dapat dicari dan peta berbagi pilihan yang sama. Kontrol perluas membuka ruang kerja layar penuh yang aksesibel, di mana dialognya mengambil nama aksesibel dari judul graf yang terlihat (`aria-labelledby`) sambil mempertahankan pilihan dan tata letak; Escape atau Ciutkan menutup dialog dan mengembalikan fokus keyboard ke tombol perluas (`labels.title`, `labels.expand`, dan `labels.collapse` melokalkan kontrol ini). Kontrol indeks yang dapat diakses keyboard dan tampilan daftar menyediakan alternatif selain navigasi spasial. Lingkungan bertetangga yang terbatas hanya menerima sebuah relasi bersama seluruh titik akhirnya. UI melaporkan relasi yang dihilangkan secara eksplisit. Graf berukuran besar dimulai dari indeks tempat pengguna memilih lingkungan bertetangga; tepi yang tidak tampak pada tampilan tersebut tidak berarti tidak ada hubungan. Berikan hanya data yang terotorisasi: anggaran presentasi ini bukan kontrol akses, batas penyimpanan, atau pengganti paginasi sisi server. Kisi default adalah tata letak awal yang deterministik, bukan pengurutan kausal. Gunakan `entityNodeId` dan `relationNodeId` saat menyediakan koordinat.
 
-Label peran berbagi satu lapisan penempatan yang terukur. Setiap kemunculan yang berurutan mempertahankan teks lengkap dan identitasnya, termasuk partisipan yang berulang. Prism mengukur kotak label yang dirender, membungkus peran yang panjang, dan menempatkan kotak agar bebas dari label dan node lain. Label yang digeser memiliki garis penunjuk bertitik ke titik tengah jalurnya sendiri. Penempatan bersifat deterministik untuk geometri yang diukur; hal ini tidak menegaskan tata letak yang minimal secara global ataupun mengkodekan prioritas semantik melalui posisi.
+Label peran berbagi satu lapisan penempatan terukur. Setiap kemunculan terurut mempertahankan teks lengkap dan identitasnya, termasuk partisipan yang berulang. Prism mengukur kotak label yang dirender, membungkus peran yang panjang, dan menempatkan kotak agar bebas dari label maupun simpul lain. Label yang bergeser memiliki garis penunjuk bertitik ke titik tengah jalurnya sendiri. Penempatan ini bersifat deterministik untuk geometri yang diukur; hal ini tidak menjamin tata letak minimal secara global atau menyandikan prioritas semantik melalui posisi.
 
-Komponen menghitung ulang penempatan saat jalur, teks, font, atau dimensi node berubah. Geser dan zoom mentransformasi geometri dunia yang sama. Kontrol sesuaikan tampilan menyertakan label di luar batas node; pengeditan berikutnya mempertahankan viewport pengguna. Semua edge yang diterima tetap terpasang sehingga pemangkasan viewport tidak dapat membuang peran secara diam-diam atau mengubah penempatannya. `visibleBudget` tetap membatasi proyeksi insidensi yang diterima. Pilih sebuah garis untuk memeriksa relasinya dan daftar port berurutan yang lengkap; indeks yang dapat dicari tetap menjadi alternatif papan ketik. Gunakan `useKnowledgeNavigation` dari `@omnitron-dev/prism/components/knowledge-graph` untuk mengelola navigasi lingkungan bersarang (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) sambil mempertahankan fokus.
+Komponen menghitung ulang penempatan ketika jalur, teks, font, atau dimensi simpul berubah. Geser dan perbesaran mentransformasikan geometri dunia yang sama. Kontrol pas menyertakan label di luar batas simpul; pengeditan berikutnya mempertahankan viewport pengguna. Semua tepi yang diterima tetap terpasang sehingga pemangkasan viewport tidak dapat membuang peran secara diam-diam atau mengubah penempatannya. `visibleBudget` tetap membatasi proyeksi insidensi yang diterima. Pilih sebuah garis untuk memeriksa relasinya beserta daftar port terurut yang lengkap; indeks yang dapat dicari tetap menjadi alternatif keyboard. Gunakan `useKnowledgeNavigation` dari `@omnitron-dev/prism/components/knowledge-graph` untuk mengelola navigasi lingkungan bertetangga bersarang (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) sambil mempertahankan fokus.
 
 ### Pilihan mesin dan cakupan {#engine-choices-and-scope}
 
-Editor ilmiah memperluas tumpukan Tiptap/ProseMirror yang sudah ada, menghindari model dokumen kedua yang tidak kompatibel. BlockNote menyediakan pengalaman blok siap pakai di atas ProseMirror; Lexical menyediakan status editor dan sistem plugin lain; Slate/Plate, Milkdown, Editor.js, dan Quill menawarkan kontrak integrasi yang berbeda. Tidak ada yang otomatis lebih cepat untuk beban kerja ini. Jalur yang dipilih menjaga desain MUI milik host di Prism, pelestarian Markdown, dan perenderan ilmiah tetap berada di bawah satu kontrak. [Panduan performa](https://tiptap.dev/docs/guides/performance) Tiptap menjadi acuan bagi langganan transaksi dan perenderan React yang terisolasi.
+Editor ilmiah memperluas tumpukan Tiptap/ProseMirror yang sudah ada, sehingga menghindari model dokumen kedua yang tidak kompatibel. BlockNote menyediakan pengalaman blok siap pakai di atas ProseMirror; Lexical menyediakan sistem state dan plugin editor lain; Slate/Plate, Milkdown, Editor.js, dan Quill menawarkan kontrak integrasi yang berbeda. Tidak ada yang secara otomatis lebih cepat untuk beban kerja ini. Jalur yang dipilih menjaga desain MUI milik host Prism, pelestarian Markdown, dan rendering ilmiah dalam satu kontrak. [Panduan performa](https://tiptap.dev/docs/guides/performance) Tiptap menjadi acuan bagi langganan transaksi dan rendering React yang terisolasi.
 
-React Flow digunakan untuk diagram relasi interaktif yang dapat diperiksa. [Panduan performa](https://reactflow.dev/learn/advanced-use/performance) miliknya menjadi acuan bagi komponen node yang stabil, proyeksi termemoisasi, dan tampilan terbatas. Perender Canvas atau WebGL seperti Cytoscape atau Sigma tetap menjadi pilihan tingkat host yang mungkin untuk ikhtisar agregat setelah mengukur skala aktual. Komponen saat ini bukanlah kanvas sejuta node tanpa batas atau mesin penalaran semantik. Kedua komponen mendukung label, data, kebijakan, dan registri ekstensi milik aplikasi; keduanya tidak memerlukan backend domain tertentu.
+React Flow digunakan untuk diagram relasi interaktif yang dapat diinspeksi. [Panduan performanya](https://reactflow.dev/learn/advanced-use/performance) menjadi dasar bagi komponen node yang stabil, proyeksi yang dimemoisasi, dan tampilan yang dibatasi. Renderer Canvas atau WebGL seperti Cytoscape atau Sigma tetap menjadi pilihan tingkat host yang memungkinkan untuk ikhtisar agregat setelah mengukur skala aktual. Komponen saat ini bukanlah kanvas sejuta node tanpa batas maupun mesin penalaran semantik. Kedua komponen mendukung label, data, kebijakan, dan registri ekstensi milik aplikasi; keduanya tidak memerlukan backend domain tertentu.
 
-Editor riset Prism merupakan antarmuka yang diimplementasikan secara independen di atas inti terbuka Tiptap/ProseMirror. Ini tidak menyertakan templat Notion Tiptap berbayar. Gaya interaksi blok bukanlah format penyimpanan atau model pembuktian. Kolaborasi waktu nyata, identitas blok yang tahan lama, draf luring, perintah semantik khusus domain, dan pemeriksaan bukti memerlukan protokol host eksplisit dan tidak tersirat oleh kontrol blok. Rangkaian penerimaan peramban mencakup penyeretan aktual, pergerakan papan ketik, tata letak gelap sempit, aksesibilitas, dan snapshot sumber berseri yang persis. Sampel pengetikan 2000-blok terpisah mencatat waktu dari beforeinput hingga animation-frame; ini adalah pengukuran diagnostik lokal, bukan INP lapangan atau klaim editor tercepat.
+Editor riset Prism adalah antarmuka yang diimplementasikan secara independen di atas inti terbuka Tiptap/ProseMirror. Antarmuka ini tidak menyertakan templat Tiptap Notion berbayar. Gaya interaksi blok bukanlah format penyimpanan atau model pembuktian. Kolaborasi waktu nyata, identitas blok yang persisten, draf luring, perintah semantik khusus domain, dan pemeriksaan pembuktian memerlukan protokol host eksplisit dan tidak disiratkan oleh kontrol blok. Rangkaian pengujian penerimaan peramban mencakup penyeretan aktual, pergerakan papan ketik, tata letak gelap yang sempit, aksesibilitas, dan snapshot sumber terserialisasi yang persis. Sampel pengetikan 2000 blok terpisah mencatat waktu beforeinput-to-animation-frame; ini adalah pengukuran diagnostik lokal, bukan INP lapangan atau klaim editor tercepat.
 
 ### Komponen tambahan yang diekspor {#additional-exported-components}
 
 | Komponen / helper | Titik masuk | Tujuan |
 | --- | --- | --- |
-| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Pemilih emoji yang dapat dicari (dataset ~80 kB gz; impor melalui subjalurnya agar tetap tercakup per rute) |
-| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Bilah paginasi kursor-buram yang aksesibel (`first`, `previous`, `next`, `pending`, `labels`, `status`) dengan pelestarian fokus |
-| `<Rail>` | `@omnitron-dev/prism/components` | Rel item horizontal dengan scroll-snap CSS beserta `itemWidth` responsif dan panah gulir yang peka terhadap hover |
-| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip status hitung mundur yang peka lokal dan bertransisi melintasi `later` → `soon` → `urgent` → `overdue` dengan tooltip `<time>` |
-| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Slot penempatan `tile`/`banner`/`compact` yang dapat diciutkan dengan status pemuatan yang mempertahankan tata letak |
-| `useAccordion` | `@omnitron-dev/prism/components` | Helper status akordeon terkontrol/tak terkontrol |
-| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Pemicu batas kesalahan imperatif dan helper penguraian stack-frame |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Pemilih emoji yang dapat dicari (dataset ~80 kB gz; impor melalui subpath-nya agar tetap tercakup pada rute tertentu) |
+| `<Emoji>` | `@omnitron-dev/prism/components/emoji` | Renderer glif emoji tunggal tanpa katalog pencarian pemilih |
+| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | Renderer Markdown + HTML yang telah disanitasi tanpa tata bahasa penyorotan sintaks |
+| `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | Tampilan TipTap terstruktur hanya-baca tanpa dependensi editor |
+| `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | Tabel perbandingan numerik rentang bersama yang aksesibel dengan bentuk SVG yang berbeda-beda |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Bilah paginasi kursor buram yang aksesibel (`first`, `previous`, `next`, `pending`, `labels`, `status`) dengan pemeliharaan fokus |
+| `formatCoinAmount` / `formatDecimalString` / `toScaledInteger` / `fromScaledInteger` | `@omnitron-dev/prism/utils/format-crypto` | Helper pemformatan desimal eksak dan jumlah koin yang netral terhadap server (`COIN_DISPLAY_DECIMALS`, `COIN_WIRE_DECIMALS`, `getCoinDecimals`, `getCoinWireDecimals`, `sumDecimalStrings`, `subtractDecimalStrings`, `formatCoinAmountList`) |
+| `createUpdateMonitor` | `@omnitron-dev/prism/update-monitor` | Pabrik pemantau pembaruan yang netral terhadap server tanpa React atau MUI |
+| `<Rail>` | `@omnitron-dev/prism/components` | Rel item horizontal dengan scroll-snap CSS, `itemWidth` responsif, dan panah gulir yang peka terhadap hover |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip status hitung mundur yang peka terhadap lokal dengan transisi `later` → `soon` → `urgent` → `overdue` beserta tooltip `<time>` |
+| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Slot penempatan `tile`/`banner`/`compact` yang dapat dilipat dengan status pemuatan yang menjaga tata letak |
+| `useAccordion` | `@omnitron-dev/prism/components` | Helper state akordeon terkontrol/tidak terkontrol |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Pemicu boundary imperatif dan helper penguraian stack frame |
 | `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Plugin spoiler Markdown dan helper konversi HTML↔Markdown |
 | `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Primitif dan ekstensi bilah alat TipTap yang dapat dikustomisasi |
 
 ## Impor komponen opt-in {#opt-in-component-imports}
 
-Console mengimpor komponennya melalui titik masuk paket khusus. Setiap entri memiliki baik JavaScript maupun deklarasi dalam build yang diterbitkan, sehingga aplikasi dapat menggunakan navigasi, umpan balik, dan tabel data tanpa memuat peta atau editor teks kaya.
+Console mengimpor komponennya melalui titik masuk paket khusus. Setiap titik masuk memiliki JavaScript maupun deklarasi tipe dalam build yang dipublikasikan, sehingga aplikasi dapat menggunakan navigasi, umpan balik, dan tabel data tanpa memuat peta atau editor teks kaya.
 
 ```tsx
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
@@ -1870,11 +1881,11 @@ import { LoadingScreen } from '@omnitron-dev/prism/components/loading-screen';
 import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 ```
 
-Grup komponen berikut dapat diimpor secara independen:
+Kelompok komponen berikut dapat diimpor secara independen:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs` (ditambah subjalur stylesheet `*/styles.css` khusus untuk `chart`, `content-renderer`, `knowledge-graph`, `map`, `research`, dan `research-editor`).
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (ditambah subpath stylesheet `*/styles.css` khusus untuk `content-renderer`, `knowledge-graph`, `map`, `research`, dan `research-editor`).
 
-Gunakan `@omnitron-dev/prism/core` untuk `PrismProvider` dan hook intinya, `@omnitron-dev/prism/ui` untuk primitif MUI v9 yang ringan serta `PrismDatePicker`, `@omnitron-dev/prism/layouts` untuk komposisi tata letak, `@omnitron-dev/prism/state` untuk store, dan `@omnitron-dev/prism/netron` untuk RPC serta guard autentikasi. Barrel root tetap kompatibel, tetapi impor opt-in memberi konsumen kendali yang lebih ketat terhadap graf dependensinya.
+Gunakan `@omnitron-dev/prism/core` (atau `@omnitron-dev/prism/core/ltr` untuk aplikasi LTR tetap tanpa `stylis-plugin-rtl`) untuk `PrismProvider` dan hook intinya, `@omnitron-dev/prism/ui` untuk primitif MUI v9 yang ringan dan `PrismDatePicker`, `@omnitron-dev/prism/layouts` untuk komposisi tata letak, `@omnitron-dev/prism/state` untuk store, `@omnitron-dev/prism/netron` untuk RPC dan guard autentikasi, serta `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http` yang netral terhadap server saat menghindari dependensi UI klien. Barrel root tetap kompatibel, tetapi impor opt-in memberi konsumen kontrol yang lebih ketat atas graf dependensinya.
 
 ## Lihat juga {#see-also}
 

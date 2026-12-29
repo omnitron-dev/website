@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.42 Console](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp).
+This guide follows the [0.4.43 Console](https://github.com/omnitron-dev/omni/tree/v0.4.43/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 

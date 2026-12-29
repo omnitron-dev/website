@@ -6,7 +6,7 @@ title: "Yapılandırma Anlık Yenileme"
 description: "Uygulamayı yeniden başlatmadan yapılandırmayı değiştirin — ne zaman, nasıl ve dikkat edilmesi gerekenler."
 locale: "tr"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "3d55795078fd0cd0"
+canonicalSha256: "0144213644872a7e"
 ---
 
 # Yapılandırma Anlık Yenileme {#configuration-hot-reload}
@@ -29,7 +29,7 @@ biçimini bilmekte fayda vardır:
   karşılaştırması (diffing) yapılmaz.
 
 Bu sayfanın geri kalanı,
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.42/packages/titan/src/modules/config)
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config)
 dizinindeki kaynak kod referanslarıyla birlikte bunların her birini ayrıntılı
 olarak ele alır.
 

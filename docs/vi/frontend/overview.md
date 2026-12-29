@@ -2,33 +2,33 @@
 sidebar_position: 1
 id: "vi/frontend/overview"
 slug: "/vi/docs/frontend/overview"
-title: "Tổng quan về frontend"
-description: "Ba gói bao quát toàn bộ phía trình duyệt trong một ứng dụng Titan."
+title: "Tổng quan về Frontend"
+description: "Ba package bao phủ toàn bộ phía trình duyệt trong một ứng dụng Titan."
 locale: "vi"
 canonicalId: "frontend/overview"
-canonicalSha256: "f49bd8d3d3386e72"
+canonicalSha256: "a3b250199e984b5c"
 ---
 
-# Tổng quan về frontend {#frontend-overview}
+# Tổng quan về Frontend {#frontend-overview}
 
-> Netron **phía máy chủ** nằm ngay bên trong Titan
-> (`@omnitron-dev/titan/netron`, bao gồm cả bốn
-> transport). Phần này trình bày **phía trình duyệt**.
+> Netron **phía server** nằm ngay bên trong Titan
+> (`@omnitron-dev/titan/netron`, bao gồm cả bốn tầng
+> truyền tải). Phần này đề cập đến **phía trình duyệt**.
 
-Các gói phía trình duyệt:
+Các package phía trình duyệt:
 
-| Gói | Vai trò | Framework | Kích thước |
-| --- | ------- | --------- | ---------- |
-| [`@omnitron-dev/netron-browser`](./netron/browser.md) | Transport RPC (HTTP + WebSocket), middleware, xác thực, pool đa backend | **Độc lập framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
-| [`@omnitron-dev/netron-react`](./netron/react.md) | React hooks, cache query/mutation, auth guard, devtools | **Chỉ dành cho React** — lớp tùy chọn phía trên netron-browser | ~15 kB gz |
-| [`@omnitron-dev/prism`](./prism/index.md) | Hệ thống thiết kế: thành phần MUI v9, block, layout, form, hook | **Chỉ dành cho React** (MUI v9 là React) — tùy chọn | Phụ thuộc vào các thành phần và peer được chọn; các module không dùng sẽ bị loại bỏ |
+| Package | Vai trò | Framework | Kích thước |
+| ------- | ------- | --------- | ---------- |
+| [`@omnitron-dev/netron-browser`](./netron/browser.md) | Tầng truyền tải RPC (HTTP + WebSocket), middleware, xác thực, pool đa backend | **Không phụ thuộc framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
+| [`@omnitron-dev/netron-react`](./netron/react.md) | React hooks, cache query/mutation, guard xác thực, devtools | **Chỉ dành cho React** — lớp tùy chọn phía trên netron-browser | ~15 kB gz |
+| [`@omnitron-dev/prism`](./prism/index.md) | Design system: các component MUI v9, block, layout, form, hook | **Chỉ dành cho React** (MUI v9 là React) — tùy chọn | Phụ thuộc vào các component và peer được chọn; các module không dùng sẽ bị loại bỏ |
 
 `netron-browser` hoạt động ở mọi nơi. **Chỉ** thêm `netron-react` + `prism`
-cho các ứng dụng React. Với Vue / Svelte / Solid / Angular / Lit,
-hãy dùng trực tiếp `netron-browser` và bọc các lời gọi trong cơ chế
-reactive gốc của framework bạn.
+cho các ứng dụng React. Đối với Vue / Svelte / Solid / Angular / Lit,
+hãy dùng trực tiếp `netron-browser` và bọc các lời gọi bằng các
+primitive phản ứng của framework bạn.
 
-## Cách chúng kết hợp {#how-they-compose}
+## Cách chúng kết hợp với nhau {#how-they-compose}
 
 ```mermaid
 flowchart LR
@@ -69,12 +69,12 @@ function UsersPage() {
 }
 ```
 
-Ba gói, một màn hình, không cần codegen.
+Ba package, một màn hình, không cần codegen.
 
 ## Kiểu dữ liệu end-to-end {#end-to-end-types}
 
-Không có tệp schema, không có bước codegen, không cần đồng bộ thủ công. Trình biên dịch
-TypeScript chính là nguồn chân lý duy nhất:
+Không có file schema, không có bước codegen, không cần đồng bộ thủ công.
+Trình biên dịch TypeScript là nguồn chân lý duy nhất:
 
 ```typescript
 // Shared package — the contract:
@@ -88,10 +88,10 @@ const { data } = users.findById.useQuery([id]);
 //      ^? User | null | undefined
 ```
 
-Một thay đổi chữ ký phương thức trên máy chủ sẽ làm lỗi build ở
-mọi nơi gọi trong cùng một lượt chạy `tsc`.
+Một thay đổi chữ ký phương thức trên server sẽ làm lỗi build ở mọi
+nơi gọi trong cùng một lượt chạy `tsc`.
 
-## Kết nối ứng dụng từ đầu {#wiring-an-app-from-scratch}
+## Khởi tạo ứng dụng từ đầu {#wiring-an-app-from-scratch}
 
 ```tsx
 import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
@@ -120,14 +120,14 @@ function App() {
 }
 ```
 
-Router render trang được chọn bên trong các provider mạng, xác thực và giao diện. `useService` gọi các dịch vụ được phát hành bởi backend đang kết nối. API xác thực gồm `login` / `logout`
+Router render trang được chọn bên trong các provider về mạng, xác thực và theme. `useService` gọi các service được backend đã kết nối công bố. API xác thực là `login` / `logout`
 (từ `useAuth()`) cùng các route guard `<AuthGuard>` / `<GuestGuard>` /
 `<RoleGuard>` / `<PermissionGuard>` — xem
-[netron-react / Xác thực](./netron/auth.md) để biết toàn bộ bề mặt API.
+[netron-react / Xác thực](./netron/auth.md) để biết đầy đủ bề mặt API.
 
-## Hỗ trợ đa backend mặc định {#multi-backend-out-of-the-box}
+## Đa backend tích hợp sẵn {#multi-backend-out-of-the-box}
 
-Cần giao tiếp với nhiều máy chủ Netron? Hãy thay `NetronProvider` bằng
+Giao tiếp với nhiều server Netron? Hãy thay `NetronProvider` bằng
 `MultiBackendProvider`:
 
 ```tsx
@@ -166,52 +166,52 @@ const users = useBackendService<UserService>('auth', 'users');
 
 | Bạn muốn… | Hãy dùng |
 | --------- | -------- |
-| Giao diện, màu sắc, kiểu chữ | `@omnitron-dev/prism/theme` |
+| Theme, màu sắc, kiểu chữ | `@omnitron-dev/prism/theme` |
 | Khung dashboard / xác thực / data-grid | `@omnitron-dev/prism/blocks` |
-| Bố cục sidebar + topbar | `@omnitron-dev/prism/layouts` |
-| Card / Table / Drawer / Trường biểu mẫu | `@omnitron-dev/prism` hoặc `@omnitron-dev/prism/components` |
-| Biểu mẫu nhận biết schema | `@omnitron-dev/prism/forms` |
+| Layout sidebar + topbar | `@omnitron-dev/prism/layouts` |
+| Card / Table / Drawer / Trường form | `@omnitron-dev/prism` hoặc `@omnitron-dev/prism/components` |
+| Form nhận biết schema | `@omnitron-dev/prism/forms` |
 | Trạng thái UI được lưu bền vững (mở sidebar, chế độ tối) | `@omnitron-dev/prism/state` |
-| React hooks thuần (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
+| Các React hook thuần (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
 | Gọi RPC an toàn kiểu bên trong component | `useService` từ `@omnitron-dev/netron-react` |
-| Dữ liệu trực tiếp qua WebSocket | `useSubscription` từ `@omnitron-dev/netron-react` |
-| Luồng đăng nhập + route guard | `@omnitron-dev/netron-react/auth` + `<AuthGuard>` |
+| Dữ liệu thời gian thực qua WebSocket | `useSubscription` từ `@omnitron-dev/netron-react` |
+| Luồng đăng nhập + các route guard | `@omnitron-dev/netron-react/auth` + `<AuthGuard>` |
 | Thiết lập đa backend | `MultiBackendProvider` từ `@omnitron-dev/netron-react` |
 | RPC client thuần (không dùng React) | `createClient` từ `@omnitron-dev/netron-browser` |
 | Đồng bộ xác thực giữa các tab | `AuthenticationClient` từ `@omnitron-dev/netron-browser` |
-| Cache, retry, circuit breaker | `@omnitron-dev/netron-browser/middleware` |
+| Cache, retry, circuit breaker | `@omnitron-dev/netron-browser` (giao diện HTTP dạng fluent) / `@omnitron-dev/netron-http-core` |
 
-## Chiến lược đóng gói bundle {#bundle-strategy}
+## Chiến lược bundle {#bundle-strategy}
 
 | Giai đoạn | Mục tiêu bundle |
 | --------- | --------------- |
 | Lần vẽ đầu tiên (màn hình xác thực) | Tải màn hình xác thực và các provider của nó |
-| Khung đã xác thực | Bổ sung bố cục dashboard và thanh điều hướng dùng chung sau khi xác thực |
-| Trang theo từng route | Tải lười bằng `React.lazy()` và đo lường các route chunk được tạo ra |
-| Biểu đồ / trình soạn thảo / bản đồ | Tải các engine và stylesheet cùng với các route sử dụng chúng |
+| Khung ứng dụng đã xác thực | Bổ sung layout dashboard và thanh điều hướng dùng chung sau khi xác thực |
+| Từng trang theo route | Lazy-load bằng `React.lazy()` và đo lường các route chunk được tạo ra |
+| Biểu đồ / trình soạn thảo / bản đồ | Tải engine và style cùng với các route có sử dụng chúng |
 
-Các import có tên từ root và `@omnitron-dev/prism/components` sẽ loại bỏ các
-module không sử dụng. Các subpath công khai như `components/card`, `components/chart`,
-`components/map`, `components/editor` và `components/emoji-picker` cũng
-được cung cấp để kết hợp tường minh và tải lười. Chỉ các export được khai báo mới
-là công khai; không có ánh xạ wildcard từ mọi thư mục mã nguồn.
+Các lệnh named import từ root và `@omnitron-dev/prism/components` sẽ loại bỏ các
+module không được sử dụng. Các subpath công khai như `components/card`, `components/chart`,
+`components/map`, `components/editor` và `components/emoji-picker` cũng có sẵn
+để ghép nối tường minh và lazy loading. Chỉ các export đã khai báo mới là
+công khai; không có ánh xạ wildcard từ mọi thư mục nguồn.
 
-Import CSS entry được tài liệu hóa của từng component khi cần thiết. CSS vẫn được giữ lại trong
-đầu ra production. Kiểm tra package archive xác nhận rằng một component tiêu thụ `Card`
-đơn giản không giữ lại các engine tùy chọn và các phụ thuộc calendar, map cùng
-stylesheet được chọn vẫn được giữ nguyên. Điều này không đưa ra cam kết về kích thước trên toàn ứng dụng:
-hãy đo lường các request ban đầu, route chunk và các peer dependency dùng chung trong bản
+Hãy import entry CSS được ghi trong tài liệu của từng component khi cần. CSS vẫn được giữ lại
+trong output production. Bước kiểm tra package archive xác minh rằng một nơi tiêu thụ `Card`
+đơn giản không giữ lại các engine tùy chọn và các dependency về lịch, bản đồ và
+stylesheet đã chọn vẫn được giữ lại. Nó không đưa ra cam kết về kích thước cho toàn bộ ứng dụng:
+hãy đo lường các request ban đầu, các route chunk và các peer dependency dùng chung trong bản
 build production thực tế.
 
 ## Tham chiếu production {#production-reference}
 
 Omnitron Console (`apps/omnitron/webapp/`) được xây dựng hoàn toàn
-từ ba gói này. ~20 trang, đa backend, RBAC đầy đủ,
+từ ba package này. ~20 trang, đa backend, RBAC đầy đủ,
 subscription thời gian thực, devtools — xem
 [Console](../omnitron/console.md) để biết sơ đồ route.
 
 ## Đọc tiếp {#read-on}
 
-- [Prism](./prism/index.md) — tìm hiểu sâu về hệ thống thiết kế
+- [Prism](./prism/index.md) — tìm hiểu sâu về design system
 - [netron-browser](./netron/browser.md) — transport client
-- [netron-react](./netron/react.md) — React hooks
+- [netron-react](./netron/react.md) — các React hook

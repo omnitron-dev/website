@@ -48,10 +48,20 @@ for the complete reference.
 
 ## HTTP error contract {#http-error-contract}
 
-Node and browser HTTP clients share the decoder in `netron-protocol`. Peer,
+Node and browser HTTP clients share the decoder in `netron-protocol`
+(`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Peer,
 connection and per-request-hint paths preserve numeric codes, decimal code strings
 and shared symbolic codes such as `FORBIDDEN`. Application-specific symbols stay
 in `details.errorCode`; their numeric category comes from the HTTP status.
+`TitanError.responseStatus` records the actual HTTP transport status separately
+from the mapped `httpStatus` (it is omitted from RPC wire envelopes so a
+rate-limit code inside an HTTP 503 payload cannot masquerade as a pre-execution
+429 refusal). On HTTP `429` and `503` responses, `decodeHttpError` parses
+`Retry-After` via `parseRetryAfterMs` and merges the longer window into
+`details.retryAfter`; `retryDelayFloorMs(error)` computes the combined millisecond
+floor (returning `Infinity` on malformed or negative values so retry callers never
+schedule an immediate timer), and `TitanError.getRetryStrategy()` refuses delays
+above `2_147_483_647` ms.
 Malformed codes fall back to a failure category, never `NaN` or a success status.
 `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` and `X-Span-Id` remain available on
 the error for diagnostics, including authentication and rate-limit failures.
@@ -184,13 +194,17 @@ re-executed:
 | Failure | Retried by default? | Why |
 | ------- | :-----------------: | --- |
 | Connection refused / DNS / unreachable | ✓ | Request provably never reached the server |
-| `429 TOO_MANY_REQUESTS` | ✓ | Server rejected without processing; honours `Retry-After` |
+| `429 TOO_MANY_REQUESTS` | only if `idempotent` | A handler or post-invocation hook can return `429` after committing a write; honours `Retry-After` (`retryDelayFloorMs`) |
 | Connection reset / timeout | only if `idempotent` | Ambiguous — may have been processed |
 | `5xx` (server) / `408` | only if `idempotent` | Ambiguous |
 | `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | only if `idempotent` | Ambiguous |
 | Other `4xx` (`400`/`403`/`404`/`409`/`422`) | ✗ | Deterministic client error — won't change |
 | `TypeError` / `ReferenceError` | ✗ | Programming bug |
 | `401 UNAUTHORIZED` | special | An auth-error middleware refreshes the token and re-invokes once (separate from retry) |
+
+Transport `responseStatus` (when present) takes precedence over decoded error
+codes when classifying retries, and any `Retry-After` delay exceeding `maxDelay`
+or `2_147_483_647` ms rejects immediately rather than waiting indefinitely.
 
 A custom `shouldRetry` overrides the gate entirely — you own the
 decision (signature `(error, attempt) => boolean | Promise<boolean>`):
@@ -398,8 +412,8 @@ they're not bugs.
   `RetryManager` with `circuitBreaker` so retries don't amplify
   failure load on a sick backend.
 - **Mark idempotent calls `idempotent: true`.** The default
-  fluent retry only retries ambiguous failures (5xx / reset /
-  timeout) for idempotent calls — mutations stay safe.
+  fluent retry only retries ambiguous failures (`429`, `5xx`, `408`,
+  reset, timeout) for idempotent calls — mutations stay safe.
 - **Honour `Retry-After`** on `TOO_MANY_REQUESTS` — the fluent
   `RetryManager` reads it automatically; do it manually if you
   write your own retry loop.

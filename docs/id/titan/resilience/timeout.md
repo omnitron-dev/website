@@ -2,16 +2,18 @@
 sidebar_position: 4
 id: "id/titan/resilience/timeout"
 slug: "/id/docs/titan/resilience/timeout"
-title: "Batas Waktu (Timeout)"
-description: "Panggilan terbatas — setiap dependensi eksternal memerlukan tenggat waktu."
+title: "Batas Waktu"
+description: "Panggilan yang terukur — setiap dependensi eksternal memerlukan tenggat waktu."
 locale: "id"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "d797467ef22d7695"
+canonicalSha256: "e4ed363ab17f2ab5"
 ---
 
 # Batas Waktu {#timeout}
 
-Setiap panggilan ke dependensi eksternal harus memiliki batas waktu (*timeout*). Panggilan tanpa batas waktu dapat menggantung selamanya, menahan slot permintaan, koneksi, dan *worker thread*.
+Setiap panggilan ke dependensi eksternal harus memiliki batas waktu. Panggilan
+tanpa batas waktu dapat menggantung selamanya, menahan slot permintaan, koneksi,
+dan worker thread.
 
 ## `withTimeout()` — fungsi {#withtimeout--the-function}
 
@@ -29,13 +31,19 @@ const result2 = await withTimeout(
 );
 ```
 
-`TimeoutOptions` adalah `{ timeout: number; errorMessage?: string }` (lihat `utils/resilience.ts`). Saat melewati batas waktu, `withTimeout` melakukan *reject* dengan `Error` yang `name`-nya adalah `'TimeoutError'` (gunakan `isTimeoutError(e)` untuk memeriksa).
+`TimeoutOptions` berbentuk `{ timeout: number; errorMessage?: string }`
+(lihat `utils/resilience.ts`). Saat batas waktu habis, `withTimeout` melakukan
+reject dengan `Error` yang memiliki `name` bernilai `'TimeoutError'` (gunakan
+`isTimeoutError(e)` untuk memeriksanya). Timer batas waktu internalnya langsung
+dibersihkan segera setelah promise input melakukan resolve atau reject, sehingga
+panggilan yang cepat tidak meninggalkan timer aktif yang tertunda.
 
-Operasi yang mendasarinya **tidak** dibatalkan secara otomatis — lihat bagian "Pembatalan" di bawah.
+Operasi di baliknya **tidak** dibatalkan secara otomatis — lihat
+bagian "Pembatalan" di bawah.
 
 ## `@Timeout` — dekorator {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` mengekspor *interceptor* metode `Timeout`:
+`@omnitron-dev/titan/decorators` mengekspor interceptor metode `Timeout`:
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -46,11 +54,14 @@ async fetchUpstream() {
 }
 ```
 
-Membungkus isi metode dalam sebuah batas waktu. Seperti `withTimeout`, dekorator ini tidak membatalkan operasi yang mendasarinya.
+Membungkus isi metode dalam batas waktu. Seperti `withTimeout`, tidak
+membatalkan operasi di baliknya.
 
 ## Pembatalan {#cancellation}
 
-Batas waktu yang tidak membatalkan operasi yang mendasarinya hanya *mengabaikan* hasilnya — operasi tersebut tetap berjalan dan menahan sumber daya. Untuk pembatalan kooperatif, teruskan `AbortSignal`:
+Batas waktu yang tidak membatalkan operasi di baliknya hanya
+*mengabaikan* hasilnya — operasi tersebut tetap berjalan dan terus menahan
+sumber daya. Untuk pembatalan secara kooperatif, kirimkan `AbortSignal`:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -69,29 +80,36 @@ try {
 }
 ```
 
-Untuk pustaka tanpa dukungan pembatalan (*abort*), operasi akan berjalan hingga selesai di latar belakang. Metode Anda tetap mengembalikan galat batas waktu.
+Untuk pustaka yang tidak mendukung abort, operasi akan tetap berjalan
+hingga selesai di latar belakang. Metode Anda tetap mengembalikan error
+batas waktu.
 
 ## Memilih batas waktu {#choosing-a-timeout}
 
-Batas waktu harus lebih lama daripada latensi wajar terburuk yang Anda perkirakan, ditambah margin:
+Batas waktu harus lebih lama daripada latensi terburuk yang masih wajar
+Anda harapkan, ditambah margin:
 
-| Operasi                                    | Rentang wajar     |
-| ------------------------------------------ | ----------------- |
-| Pencarian cache                            | 100 ms            |
-| RPC dalam klaster                          | 1–5 detik         |
-| API HTTP eksternal                         | 5–30 detik        |
-| Upstream yang berjalan lama                | 60 detik+         |
+| Operasi                    | Rentang yang wajar |
+| -------------------------- | ------------------ |
+| Pencarian cache            | 100 ms             |
+| RPC dalam kluster          | 1–5 detik          |
+| API HTTP eksternal         | 5–30 detik         |
+| Upstream berdurasi panjang | 60 detik+          |
 
-Terlalu singkat → batas waktu palsu pada jalur lambat yang sah.
-Terlalu lama → kehabisan sumber daya ketika dependensi menggantung.
+Terlalu singkat → timeout palsu pada jalur lambat yang sebenarnya wajar.
+Terlalu lama → kehabisan sumber daya saat dependensi mengalami hang.
 
-Ukur terlebih dahulu; pilih batas waktu pada p99.9 × 2.
+Lakukan pengukuran terlebih dahulu; pilih batas waktu pada p99.9 × 2.
 
 ## Batas waktu berjenjang {#cascading-timeouts}
 
-Batas waktu pada suatu rantai panggilan (layanan Anda → A → B → C) adalah nilai *minimum* di sepanjang rantai tersebut. Jika C di bagian dalam memiliki batas waktu 30 detik dan layanan Anda memiliki batas waktu 10 detik, pengguna melihat 10 detik dan Anda mendapati C masih berjalan di latar belakang.
+Batas waktu pada sebuah rantai panggilan (layanan Anda → A → B → C) adalah nilai
+*minimum* di sepanjang rantai tersebut. Jika C di bagian dalam memiliki batas waktu
+30 detik dan layanan Anda memiliki batas waktu 10 detik, pengguna akan melihat
+10 detik sementara C masih terus berjalan di latar belakang.
 
-Polanya: teruskan tenggat waktu ke bawah. Buat batas waktu di bagian dalam lebih pendek daripada di bagian luar, dengan margin tertentu.
+Polanya: teruskan tenggat waktu ke hilir. Buat batas waktu di bagian dalam
+lebih singkat daripada di bagian luar, dengan selisih margin tertentu.
 
 ## Mendeteksi batas waktu {#detecting-timeouts}
 
@@ -107,9 +125,16 @@ catch (e) {
 
 ## Anti-pola {#anti-patterns}
 
-- **Tidak ada batas waktu pada panggilan keluar.** Bug produksi paling umum dalam sistem terdistribusi.
-- **Batas waktu yang sama di mana-mana.** Batas waktu 30 detik pada pencarian cache tidak masuk akal; batas waktu 5 detik pada unggahan panjang akan bermasalah. Sesuaikan dengan operasinya.
-- **Ada batas waktu tetapi tanpa pembatalan.** Kerangka kerja mengembalikan respons; operasi tetap berjalan. Sumber daya menumpuk. Gunakan sinyal pembatalan (*abort signal*).
-- **Menangkap `TimeoutError` dan melanjutkan.** Operasi yang melewati batas waktu mungkin masih selesai di latar belakang. Menangkapnya dapat menghasilkan efek samping ganda ketika kedua jalur berjalan.
+- **Tidak ada batas waktu pada panggilan keluar.** Bug produksi yang paling
+  umum dalam sistem terdistribusi.
+- **Batas waktu yang sama di semua tempat.** Batas waktu 30 detik untuk pencarian
+  cache tidak ada gunanya; batas waktu 5 detik untuk unggahan berukuran besar akan
+  gagal. Sesuaikan dengan jenis operasinya.
+- **Ada batas waktu tetapi tanpa pembatalan.** Framework langsung kembali;
+  operasi tetap berjalan. Sumber daya terus menumpuk. Gunakan abort
+  signal.
+- **Menangkap `TimeoutError` lalu melanjutkan.** Operasi yang melewati batas
+  waktu mungkin masih selesai di latar belakang. Menangkap error ini dapat
+  menimbulkan efek samping ganda ketika kedua jalur berjalan.
 
-→ Kembali ke [Ringkasan Ketahanan](./overview.md).
+→ Kembali ke [Ikhtisar Ketahanan](./overview.md).

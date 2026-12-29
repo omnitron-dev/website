@@ -97,7 +97,11 @@ Choose HTTP when:
 - You want curl-debuggable endpoints.
 
 Cost: per-call HTTP framing overhead (~50–200 µs). Negligible for
-human-driven traffic; significant for service-to-service hot paths.
+human-driven traffic; significant for service-to-service hot paths. On Node.js,
+`HttpNativeServer` writes small HTTP `200` `application/json` `/netron/invoke`
+replies (`<= 4096` characters, without `content-encoding`) directly to
+`ServerResponse` with backpressure draining instead of wrapping them in a Web
+`ReadableStream`.
 
 ### WebSocket {#websocket}
 
@@ -184,7 +188,7 @@ netron.registerTransportServer('websocket', {
 
 HTTP reserves one unit before reading the body. A batch of N calls requires another N−1 units before the first handler runs. If the batch exceeds the remaining allowance, the ingress request still counts and no handler runs. Opening a WebSocket and initiating a call or task each consume one unit. Responses to requests already in flight can complete when the window is full.
 
-The default key is the remote socket address. Enable `trustProxy` only on a listener reachable exclusively through a trusted proxy that overwrites the forwarding headers on ordinary requests and upgrades. An exhausted HTTP request or upgrade receives `429` and `Retry-After` in seconds (which `HttpClient` parses into `retryAfterMs` without issuing a second dispatch). When both the per-client window and the global window are exhausted simultaneously, the limiter counts the rejection once under `clientRefusals` without spending either budget, reports `limit: maxRequests`, and computes `resetAt = Math.max(client.resetAt, global.resetAt)` so `retryAfter` covers both windows.
+The default key is the remote socket address. Enable `trustProxy` only on a listener reachable exclusively through a trusted proxy that overwrites the forwarding headers on ordinary requests and upgrades. An exhausted HTTP request or upgrade receives `429` and `Retry-After` in seconds (which `HttpClient` parses into `retryAfterMs` without issuing a second dispatch; the shared `RetryManager` default policy requires `idempotent: true` before automatically retrying HTTP `429`, because a handler can return `429` after committing a write). When both the per-client window and the global window are exhausted simultaneously, the limiter counts the rejection once under `clientRefusals` without spending either budget, reports `limit: maxRequests`, and computes `resetAt = Math.max(client.resetAt, global.resetAt)` so `retryAfter` covers both windows.
 
 Call `requestLimiter.getStats()` to inspect live admission totals under `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (counting cost units admitted/refunded and refusals since creation or the last `destroy()`, which resets all four counters to `0`). On an established WebSocket the caller receives a Netron rate-limit error. A stream that cannot deliver its next frame, or a peer that keeps sending while its refusal is still pending, closes with WebSocket code 1013. Handle that close with bounded reconnect backoff. A key on the optional `whitelist` bypasses both ceilings. Separate daemon processes maintain independent windows. Method authorization still applies after transport admission.
 

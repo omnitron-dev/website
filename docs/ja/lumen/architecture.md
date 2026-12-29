@@ -5,7 +5,7 @@ title: "Lumen のアーキテクチャ"
 description: "構文解析、アクセス制御プロジェクション、静的レンダリング、ローカル検索、ブラウザーでのアクティベーションまで、ドキュメントの処理過程を追います。"
 locale: "ja"
 canonicalId: "lumen/architecture"
-canonicalSha256: "9532576dbf4c1d31"
+canonicalSha256: "01b731f28150644a"
 ---
 
 # Lumen のアーキテクチャ {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid もまた独立したブラウザー上のワークロードであり、
 ### 大規模コーパスのレンダリング {#rendering-a-large-corpus}
 
 Lumen 0.4.13 以降、レンダラーはデフォルトで 4 つのドキュメントを同時に処理します。別の正の整数を指定するには、`lumen.config.ts` で `renderConcurrency` を設定します。各ページの 30 秒のタイムアウトは、そのレンダリングが開始された時点で計測が始まります。あるページが失敗すると、Lumen は実行中のレンダリングをキャンセルし、前回公開された世代を保持します。ある後ろのページが先に完了した場合でも、ルートとマニフェストのエントリはコーパスの順序に従います。レンダラーはページ間で処理を譲り（yield）、並列ビルド中にサスペンドされた React プレビューが読み込みを完了できるようにします。単一の不変な Prism アイデンティティを使用する静的ビルドでは、`externalSsrStyles: true`、`cacheSsrThemes: true`（`@omnitron-dev/prism/core` の `createPrismSsrThemeScope()` が基盤）、`singleClientStylesheet: true`、および `compactCodeLines: true` を設定することで、ページ間で共通の CSS や行ラッパーの重複を排除できます。`externalSsrStyles: true` が有効な場合、クライアントビルドは SSR スタイル引き継ぎのブートストラップとその静的インポートを初期チャンク（`$initial`）にまとめ、共有クライアントキャッシュが初期化される前にサーバーレンダリング済みスタイルが適用されるようにしつつ、遅延ロードされるインタラクティブなサンプルは引き続きオンデマンドで分割します。プログラムから利用する場合は、`withLumenProject(root, async ({ config, build }) => { ... })` でコーパスの読み込み、チェック、レンダリングをラップします。
-[静的レンダラー](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
+[静的レンダラー](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## フォーマットとランタイムエントリーポイント {#formats-and-runtime-entry-points}
 

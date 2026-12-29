@@ -6,7 +6,7 @@ title: "Uwierzytelnianie i RBAC"
 description: "Uwierzytelnianie, sesje, JWT, role RBAC, propagacja kontekstu RLS."
 locale: "pl"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "1f84eb822b5eb50e"
+canonicalSha256: "55869078d3b0793c"
 ---
 
 # Uwierzytelnianie i RBAC {#auth-rbac}
@@ -508,7 +508,7 @@ ani lokalne gniazdo Unix nie mogą potwierdzić tej tożsamości.
    `status`, `receipt` i `fence` (`cancel` zamyka jedynie nieodebrane operacje;
    ponowienie próby nie pozwala na ponowne wydanie uprawnienia na podstawie samego identyfikatora operacji).
 
-[Integracja z aplikacją](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół konfiguracji i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Integracja z aplikacją](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokół konfiguracji i odzyskiwania](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Uwierzytelnianie w WebSockets {#auth-in-websockets}
 

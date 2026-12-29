@@ -116,6 +116,8 @@ see [Distributed coordination](#distributed-coordination) below.
 | `maxConcurrent`     | `number`                                                                      | —             |
 | `queueSize`         | `number`                                                                      | —             |
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
+| `observerTimeout`   | `number` (ms) — shared per-phase deadline for job listeners and `onSuccess`/`onError` (`1..2_147_483_647`, throws `BadRequest` otherwise) | `5_000` |
+| `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; inspect via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
 | `debug`             | `boolean`                                                                     | —             |
 | `shutdownTimeout`   | `number` (ms) — grace window                                                  | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | —             |
@@ -128,7 +130,12 @@ Queued jobs and pending retries settle without starting a new handler.
 Handlers that need to unwind receive the remainder of `shutdownTimeout`.
 Choose zero for immediate return. A handler that ignores cancellation may
 still be executing when that deadline expires. Both `maxConcurrent` and
-`queueSize` bound admission; a full queue rejects new work.
+`queueSize` bound admission; a full queue rejects new work. When a handler times
+out or is cancelled, its `signal` aborts (carrying the timeout error as
+`signal.reason` on timeout), automatic retries are skipped because a side effect
+may already have committed, and the handler retains its `maxConcurrent` (and
+`preventOverlap`) slot until it actually settles. Ordinary handler errors still
+follow `retry`.
 
 ## Decorators {#decorators}
 
@@ -187,6 +194,13 @@ any `@Injectable()` class.
 | `persist?`        | `boolean` — save to persistence provider                              |
 | `metadata?`       | `Record<string, any>`                                                 |
 | `preventOverlap?` | `boolean` — reject concurrent executions of the same job              |
+
+Inside a job handler, call `context.preventRetry?.()` once an irreversible side
+effect begins to synchronously and irreversibly disable automatic retries for
+the current execution (without re-evaluating `retryIf`; the next trigger starts
+with a fresh policy). `preventRetry` is defined non-enumerably on the handler's
+attempt context only, so object spreads, `structuredClone` and observer
+snapshots omit it.
 
 ### A job that fails to register stops the boot {#a-job-that-fails-to-register-stops-the-boot}
 
@@ -252,7 +266,7 @@ class JobsService {
 | `addInterval(name, ms, handler, options?)`                   | Register + schedule an interval job              |
 | `addTimeout(name, ms, handler, options?)`                    | Register + schedule a one-shot timeout job       |
 | `triggerJob(name)`                                           | Run a job immediately (bypasses distributed lock)|
-| `stopJob(name)` / `startJob(name)`                           | Stop (pause) / re-schedule a job by name         |
+| `stopJob(name)` / `startJob(name)`                           | Stop (pause) / re-schedule a job by name (`stopJob` and `deleteJob` retire queued fires and pending retries without killing already-running handlers or letting retired entries overwrite replacement job stats) |
 | `deleteJob(name)`                                            | Stop + remove a job (and its persisted record)   |
 | `getJob(name)`                                               | Look up a single job by name                     |
 | `getAllJobs()`                                               | All registered jobs                              |
@@ -327,7 +341,13 @@ advisory label describing the kind of backing store; the actual
 coordination is done by the `lockProvider` instance you supply. The
 scheduler holds each per-fire lock for its full `lockTTL` and does not
 release it early (so a clock-skewed-late node can't re-run the same
-fire).
+fire). After `acquireLock`, the scheduler re-checks that the schedule is still
+owned before running (keeping the lock TTL intact on a late win so another node
+cannot immediately replay the fire). With `preventOverlap: true`, each timer
+keeps at most one pending lock acquisition and skips concurrent ticks while
+waiting or executing; a skipped one-shot timeout transitions to `CANCELLED`
+rather than `COMPLETED`, and a failed `persistence.saveExecutionResult` logs a
+warning without turning one execution into a second failure.
 
 ### B) Per-job `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
@@ -360,6 +380,23 @@ SchedulerModule.forRoot({ listeners: [auditListener] });
 
 Use for unified observability (metrics, alerting, audit trails)
 without coupling each job's body to telemetry concerns.
+
+Observer execution is isolated from job outcomes and bounded per lifecycle phase:
+
+- Each phase (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` +
+  `onError`, `onJobRetry`, `onJobCancelled`) shares one `observerTimeout`
+  deadline (default `5_000` ms) across configured `IJobListener`s and job
+  callbacks; the handler's own `timeout` begins **after** `onJobStart`.
+- Unresolved async observer callbacks (including timed-out or cancelled ones)
+  count against `maxPendingObservers` (default `100`, readable via
+  `SchedulerExecutor.getPendingObserverCount()`). Reaching the timeout or
+  capacity skips remaining callbacks in that phase and emits `scheduler:error`
+  with `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (`onError`
+  callback throws continue to emit `{ scope: 'onError-handler', ... }`).
+- Direct `executor.on()` subscribers run synchronously; rejected promises are
+  caught and reported on `scheduler:error` (`scope: 'job-observer'`) without
+  affecting job status or retries (and without recursing on `scheduler:error`
+  listener errors).
 
 ## Status / priority enums {#status--priority-enums}
 

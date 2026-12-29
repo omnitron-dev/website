@@ -20,7 +20,10 @@ pnpm add @omnitron-dev/prism
 
 For React Server Components, put providers and interactive Prism components at
 the client boundary. The published UI entry points declare `"use client"`.
-Import `@omnitron-dev/prism/http` directly for server-side HTTP calls.
+Server-neutral entry points without `"use client"` (and with no React or MUI
+runtime dependency) include `@omnitron-dev/prism/http`,
+`@omnitron-dev/prism/update-monitor`, and
+`@omnitron-dev/prism/utils/format-crypto`.
 
 :::tip{title="React 19 + MUI v9 idioms"}
 Prism uses the latest patterns from both upstreams:
@@ -92,36 +95,46 @@ them.
 Import documented `styles.css` entries explicitly for components that need CSS;
 these styles remain side-effectful and survive production optimization, while
 published `.d.ts` declarations strip internal side-effect CSS imports and
-retain Zustand's Immer store type augmentation. Calendar
-locale registration stays with its component. CI builds consumers from the real
-package archive and verifies both unused dependency removal and preservation of
-calendar, map and stylesheet dependencies. Run `pnpm check:packages` after the
-workspace build to repeat this check. Measure final application chunks separately:
-the size depends on selected components, peers and route boundaries.
+retain Zustand's Immer store type augmentation. Calendar locale registration stays with its component. CI builds consumers from
+the real package archive and verifies both unused dependency removal and
+preservation of calendar, map and stylesheet dependencies. Run
+`pnpm check:packages` after the workspace build (or `pnpm -F @omnitron-dev/prism run test:dist`
+to inspect built entry points, static imports and byte budgets directly).
+Measure final application chunks separately: the size depends on selected
+components, peers and route boundaries.
 
 
 | Subpath | What it exports |
 | ------- | --------------- |
 | `@omnitron-dev/prism` | Named imports across the public API; unused modules are discarded |
 | `@omnitron-dev/prism/ui` | Curated MUI v9 primitives, `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
-| `@omnitron-dev/prism/theme` | `createPrismTheme()`, palette, typography, shadows, presets, color utilities |
+| `@omnitron-dev/prism/theme` | `createPrismTheme()`, palette, typography, shadows, presets, color utilities, `iconFocusRingProps` |
 | `@omnitron-dev/prism/identity` | Shared Omnitron brand theme overrides (`omnitronTheme`), tokens and `<OmnitronMark>` / `<OmnitronBrand>` / `<OmnitronSplash>` |
 | `@omnitron-dev/prism/icons` | `PrismIconProvider`, `ThemeModeIcon`, `createPrismIcon`, `DuotoneIcon` and 45+ semantic icons |
 | `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
+| `@omnitron-dev/prism/core/ltr` | Fixed-LTR `<PrismProvider>`, `<PrismThemeScript>`, `createPrismSsrThemeScope` and `usePrismContext` without bundling `stylis-plugin-rtl` |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
 | `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext` |
-| `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 30 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and side-effectful `styles.css` subpaths for `chart`, `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
+| `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 37 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and 5 side-effectful `styles.css` subpaths for `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
 | `@omnitron-dev/prism/components/card` | `Card`, `CardSection`, `StatCard` |
-| `@omnitron-dev/prism/components/table` | `Table`, `useTable`, `CursorPagination` |
-| `@omnitron-dev/prism/components/map` | MapLibre map, markers, layers (`MapSource`, `MapLayer`, `MapPopup`, `useMap`) and place search |
-| `@omnitron-dev/prism/components/editor` | `<Editor>` alone, as its own chunk |
+| `@omnitron-dev/prism/components/table` | `Table`, `useTable`, `CursorPagination`, `ComparisonScale`, `TableViewport` |
+| `@omnitron-dev/prism/components/map` | MapLibre map (lazy-loaded with PMTiles on mount), markers, layers (`MapSource`, `MapLayer`, `MapPopup`, `useMap`) and place search |
+| `@omnitron-dev/prism/components/editor` | `<Editor>` with syntax-highlighted code blocks, as its own chunk |
+| `@omnitron-dev/prism/components/editor/plain` | `<Editor>` with plain editable code blocks — omits lowlight grammars and language picker |
+| `@omnitron-dev/prism/components/tiptap-renderer` | Read-only `<TipTapRenderer>` and `registerTipTapNode` without editor dependencies |
+| `@omnitron-dev/prism/components/markdown-view` | `<MarkdownView>` sanitized Markdown + HTML renderer without syntax-highlighting grammars |
+| `@omnitron-dev/prism/components/emoji` | `<Emoji>` glyph renderer without the emoji-picker search catalogue |
 | `@omnitron-dev/prism/components/emoji-picker` | `<EmojiPicker>` alone — the dataset is ~80 kB gz |
+| `@omnitron-dev/prism/components/admin-filters/admin-data-table` | `<AdminDataTable>` without the full filter toolbar or icon barrel |
+| `@omnitron-dev/prism/components/admin-filters/status-chip` | `<StatusChip>` standalone status pill |
+| `@omnitron-dev/prism/update-monitor` | Server-neutral `createUpdateMonitor` (no `"use client"`, no React or MUI) |
+| `@omnitron-dev/prism/utils/format-crypto` | Server-neutral decimal and coin-amount formatting utilities (`formatCoinAmount`, `formatDecimalString`, `toScaledInteger`, `fromScaledInteger`, …) |
 | `@omnitron-dev/prism/forms` | Schema-aware form helpers (`schemaUtils`, `testSchema`) |
 | `@omnitron-dev/prism/hooks` | All 55 React hooks |
 | `@omnitron-dev/prism/state` | Zustand-based store factory (`createPrismStore`, `createPersistedStore`, `createSelectors`) |
 | `@omnitron-dev/prism/accessibility` | Vision simulation provider and controls |
-| `@omnitron-dev/prism/netron` | Unified Netron RPC, bounded-read types (`QueryCapacityError`, `QueryLimits`), auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
-| `@omnitron-dev/prism/http` | HTTP fetcher helpers (`createHttpClient`, `HttpClient`) |
+| `@omnitron-dev/prism/netron` | Unified Netron RPC, bounded-read types (`QueryCapacityError`, `QueryLimits`), `useNetronSensitiveQuery` / `SensitiveQueryOptions`, auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
+| `@omnitron-dev/prism/http` | Server-neutral HTTP fetcher helpers (`createHttpClient`, `HttpClient`) |
 | `@omnitron-dev/prism/cli` | CLI helpers (used by `prism` bin) |
 
 Tree-shaking works on every subpath — import the smallest scope
@@ -293,7 +306,8 @@ and authorization UI components (`ConnectionAware`, `RequireConnection`,
 `CookieClientTokenTransport`, `HybridClientTokenTransport`, `SessionTokenStorage`,
 `NoopTokenStorage`), auth error middleware (`createAuthErrorMiddleware`,
 `createSimpleAuthErrorMiddleware`, `isAuthError`, `errorStatus`,
-`createCsrfMiddleware`), and all `@omnitron-dev/netron-react` hooks — see
+`createCsrfMiddleware`), `useNetronSensitiveQuery` (with `SensitiveQueryOptions`),
+and all `@omnitron-dev/netron-react` hooks — see
 [netron/react](../netron/react.md) for the full hook reference.
 
 ## CLI — `prism` binary {#cli--prism-binary}

@@ -133,9 +133,19 @@ class AdminService {
 | `MemoryHealthIndicator`        | Heap usage vs `heapDegradedThreshold` / `heapUnhealthyThreshold` |
 | `EventLoopHealthIndicator`     | Event loop lag (ms)                                             |
 | `DiskHealthIndicator`          | Free disk space                                                 |
-| `DatabaseHealthIndicator`      | Database connectivity via `execute`/`raw`/`query` shape         |
-| `RedisHealthIndicator`         | Redis connectivity via `.ping()`                                |
+| `DatabaseHealthIndicator`      | Database connectivity via `execute`/`raw`/`query`; `check(signal?)` honors indicator timeout and `HealthService` abort, containing abandoned in-flight probes per client |
+| `RedisHealthIndicator`         | Redis connectivity via `.ping()` (and optional `INFO memory`); `check(signal?)` honors indicator timeout and `HealthService` abort, tracking `PING` and `INFO` separately |
 | `CompositeHealthIndicator`     | Combine multiple indicators with worst-status wins              |
+
+When a database or Redis driver probe times out or is aborted while the
+underlying driver promise has not yet settled, `DatabaseHealthIndicator` and
+`RedisHealthIndicator` contain the abandoned call per client instance:
+subsequent checks on that indicator and client fail fast with
+`status: 'unhealthy'` (`'A previous health check is still pending'`) instead of
+piling up duplicate queries. Switching to a replacement client recovers
+immediately, and `RedisHealthIndicator` tracks `INFO memory` independently from
+`PING` so a stalled `INFO` never suppresses liveness pings. A permanently stuck
+driver still requires driver-level timeouts or replacing the client.
 
 ## Custom indicators {#custom-indicators}
 
@@ -223,9 +233,19 @@ Pass `detailRpcRoles: ['viewer', 'operator', 'admin']` to `forRoot` or return it
 
 ## TTL caching {#ttl-caching}
 
-Set `enableCaching: true` + `cacheTtl: 1000` to reuse a completed result for one
-second. Concurrent calls before the first result completes each run checks; there
-is no single-flight coalescing. `invalidateCache()` drops the completed result.
+Set `enableCaching: true` with `cacheTtl > 0` (e.g. `1000` ms) to reuse a
+completed report for that TTL **and** coalesce concurrent in-flight reads within
+the active cache generation:
+
+- Concurrent `check()` calls share one pending health report instead of fanning
+  out duplicate indicator runs.
+- `checkOne(name)` shares an in-flight indicator check with `check()` without
+  waiting for unrelated indicators (and without populating the full-report
+  cache).
+- `invalidateCache()`, `registerIndicator()`, `unregisterIndicator()` and
+  `clearIndicators()` detach the current cache generation immediately:
+  already-awaiting callers settle with their original promise while new callers
+  start a fresh check whose result cannot be overwritten by stale replies.
 
 ## Tokens {#tokens}
 

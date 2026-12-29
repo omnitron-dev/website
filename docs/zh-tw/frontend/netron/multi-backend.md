@@ -2,23 +2,26 @@
 sidebar_position: 8
 id: "zh-tw/frontend/netron/multi-backend"
 slug: "/zh-tw/docs/frontend/netron/multi-backend"
-title: "多後端"
-description: "單一前端連接多個 Netron 伺服器 — 路由、Hook 與元件。"
+title: "多重後端"
+description: "單一前端對應多個 Netron 伺服器 — 路由、Hook 與元件。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/multi-backend"
-canonicalSha256: "d56c856310254e5c"
+canonicalSha256: "654edd3a933c7fb5"
 ---
 
-# 多後端 {#multi-backend}
+# 多重後端 {#multi-backend}
 
-當應用程式需要與多個 Netron 後端通訊時（這在扇出架構中相當常見），請為所有後端建立一個用戶端並交給 `MultiBackendProvider`。
+當應用程式需要與多個 Netron 後端通訊時（這在扇出（fan-out）架構中相當常見），請為所有後端建立一個用戶端，並將它傳遞給 `MultiBackendProvider`。
 
-從這個用戶端的設計形態可以推導出兩項特點，在看範例前值得先了解。各個後端位於**同一個 `baseUrl` 下，透過路徑區隔** — 例如閘道器底下的 `/auth`、`/media`、`/streams`，而不是每個主機名稱各自對應一個用戶端。此外，Provider 本身並不負責建立用戶端，而是接收由你建立的用戶端；這也是為什麼同一個用戶端可以在 React 之外的環境（例如 Worker、SSR 流程或測試）中直接使用，無需第二份設定。
+從這個用戶端的結構可以看出兩件在看範例之前值得先了解的事。各後端位於**同一個 `baseUrl` 底下，並透過路徑區分**——例如在閘道器之下設有 `/auth`、`/media`、`/streams`，而不是為每個主機名稱各建立一個用戶端。此外，Provider 並不負責建立用戶端，而是接收由你建立好的實例；正因如此，同一個用戶端也能在 React 之外的環境（如 Worker、SSR 階段或測試）中使用，無須第二套設定。
 
 ## 設定 {#setup}
 
 ```tsx
-import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
+import {
+  createMultiBackendClient,
+  type MultiBackendClientEvent,
+} from '@omnitron-dev/netron-browser/client/multi-backend';
 import { MultiBackendProvider, useBackendService }
   from '@omnitron-dev/netron-react';
 
@@ -55,11 +58,11 @@ function App({ workspaceRevision }: { workspaceRevision: string }) {
 }
 ```
 
-字串模式是依**前綴**比對，而非 glob — 請參閱[路由模式](#routing-patterns)。沒有符合任何模式的呼叫會送往 `defaultBackend`，而不會擲出錯誤。
+字串模式是依**前綴**比對，而非 glob 模式——請參閱[路由模式](#routing-patterns)。未比對到任何規則的呼叫會導向 `defaultBackend`，不會拋出錯誤。
 
 ## 預設後端 {#default-backend}
 
-`defaultBackend` 是所有未匹配路由的請求最終導向的目的地，實務上是必填的 — 若未指定，系統會使用設定中的第一個後端，這會使後備行為取決於鍵值順序。
+`defaultBackend` 是所有未經路由之呼叫的最終去處，在實務上是必要設定——若未指定，系統會使用設定中的第一個後端，這會使後備目標取決於鍵值順序。
 
 ```tsx
 const client = createMultiBackendClient({
@@ -73,9 +76,9 @@ const client = createMultiBackendClient({
 });
 ```
 
-所有未匹配的呼叫都會路由到 `defaultBackend`。當大部分服務位於單一後端，僅有少數服務被拆分出去時，這項設定相當實用。
+任何未比對到的請求都會路由至 `defaultBackend`。當大多數服務集中於單一後端、僅有少數服務被拆分出去時，這項設定非常實用。
 
-## 個別後端的服務 Hook {#per-backend-service-hooks}
+## 各後端的服務 Hook {#per-backend-service-hooks}
 
 ```tsx
 import { useBackendService } from '@omnitron-dev/netron-react';
@@ -93,11 +96,11 @@ function MediaPreview({ id }: { id: string }) {
 }
 ```
 
-`useBackendService(backend, service)` 會明確指定目標後端，並繞過路由器的模式比對。當對 `useBackend` 或 `useBackendService` 傳入 `autoConnect: true` 時，若該後端已記錄連線被拒錯誤（`backendState?.error`），自動連線就會停止，以避免無限重連迴圈；在連線被拒後，請明確呼叫 `connect()` 來重試。
+`useBackendService(backend, service)` 會明確指定目標後端，並繞過路由器的模式比對。當對 `useBackend` 或 `useBackendService` 傳入 `autoConnect: true` 時，若該後端已記錄過連線拒絕錯誤（`backendState?.error`），自動連線便會停止，以防止陷入無限重連迴圈；若要在遭到拒絕後重試，請明確呼叫 `connect()`。
 
-## 路由式 `useService` {#routed-useservice}
+## 經路由的 `useService` {#routed-useservice}
 
-使用路由形式時，路由器會根據服務名稱解析出對應的後端：
+使用經路由的形式時，路由器會根據服務名稱自動解析對應的後端：
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -109,19 +112,19 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-建議採用基於路由器的寫法 — 元件不需要知道服務位於哪個後端，路由設定本身就是介面契約。
+建議使用基於路由器的寫法——元件無須知道服務位於哪一個後端，路由設定本身就是介面契約。
 
-## 個別後端 Hook {#per-backend-hooks}
+## 各後端專用 Hook {#per-backend-hooks}
 
 | Hook | 用途 |
 | ---- | ---- |
 | `useBackend(name)` | 依名稱取得具型別的後端用戶端 |
-| `useBackendConnectionState(name)` | 單一後端的連線狀態 |
+| `useBackendConnectionState(name)` | 取得個別後端的連線狀態 |
 | `useBackendService(backend, service)` | 從指定後端取得具型別的服務 |
-| `useBackendQuery(backend, query)` | 針對指定後端執行查詢 |
-| `useBackendMutation(backend, mutation)` | 針對指定後端執行異動 |
-| `useAllBackendsConnected()` | 僅當所有後端皆已連線時為 true |
-| `useAnyBackendConnected()` | 僅當至少有一個後端已連線時為 true |
+| `useBackendQuery(backend, query)` | 對指定後端執行查詢 |
+| `useBackendMutation(backend, mutation)` | 對指定後端執行變更操作（mutation） |
+| `useAllBackendsConnected()` | 若且唯若所有後端皆已連線時為 true |
+| `useAnyBackendConnected()` | 若且唯若至少有一個後端已連線時為 true |
 | `useMultiBackendContext()` | 完整的 Context 值（進階用途） |
 | `useMultiBackendConnectionState()` | 所有後端的連線狀態 |
 
@@ -154,11 +157,11 @@ function Operations() {
 }
 ```
 
-使用 `RequireAllBackends` 或 `RequireAnyBackend` 來檢查 Provider 中的所有後端。若只需檢查特定後端子集，請將 `backends` 和 `requireAll` 傳給 `MultiBackendConnectionAware`。當你提供未連線時的後備元件時，其子元件會在所選條件滿足後立即渲染。
+使用 `RequireAllBackends` 或 `RequireAnyBackend` 來檢查 Provider 中的所有後端。若只想針對特定名稱的子集，可將 `backends` 與 `requireAll` 傳遞給 `MultiBackendConnectionAware`。當你提供了未連線時的後備內容（fallback）時，其子元件會在所選條件滿足後立即進行渲染。
 
-## 個別後端驗證 {#per-backend-auth}
+## 各後端驗證 {#per-backend-auth}
 
-後端的 `auth` 選項可接收你已建立的 `AuthenticationClient`，或傳入 `AuthOptions` 讓用戶端自行建立一個：
+後端的 `auth` 可接收你已建立好的 `AuthenticationClient`，或傳入 `AuthOptions` 讓用戶端代為建立：
 
 ```tsx
 import { AuthenticationClient, createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -175,29 +178,29 @@ const client = createMultiBackendClient({
 });
 ```
 
-省略 `auth` 即代表該後端不進行驗證；並不存在 `auth: false` 的寫法。
+省略 `auth` 即代表該後端不進行驗證；系統中沒有 `auth: false` 這種寫法。
 
-僅當多個後端接受相同的憑證時，才在它們之間共用同一個 `AuthenticationClient`。不同身分請指派各自獨立的用戶端。範例中是將權杖保存於記憶體內；若應用程式需要瀏覽器持久化儲存，請明確使用 `LocalTokenStorage` 配接器。
+僅當多個後端接受相同的憑證時，才在它們之間共用同一個 `AuthenticationClient`；若對應不同的身分識別，請分別指派獨立的用戶端。範例中是將權杖（token）保存在記憶體中；若應用程式需要瀏覽器持久化儲存，請明確使用 `LocalTokenStorage` 配接器（adapter）。
 
 ## 健康檢查 {#health-checks}
 
-用戶端底層的 `BackendPool` 可以對其後端進行輪詢：`enableHealthChecks`（預設關閉）與 `healthCheckInterval`（30 秒）。這項功能提供的是**可觀測性，而非切換機制**。
+`BackendPool`（位於用戶端底層的模組）支援輪詢其管理的後端：提供 `enableHealthChecks`（預設為關閉）與 `healthCheckInterval`（30 秒）。這項功能提供的是**可觀測性，而非自動切換**。
 
-程式庫內部沒有任何地方會讀取此檢查產生的旗標：`invoke(backend, service, method)` 是直接從呼叫端接收後端名稱，因此健康檢查結果不會影響任何路由決策。唯一的使用者是公開的 `getHealthyBackends()` / `getUnhealthyBackends()` 方法 — 適合用於顯示狀態指示器，也是你自行實作容錯移轉（failover）的依據。
+函式庫內部不會讀取該檢查結果旗標：`invoke(backend, service, method)` 直接採用呼叫端傳入的後端名稱，因此健康檢查結果不會改變任何路由決策。僅有公開的 `getHealthyBackends()` / `getUnhealthyBackends()` 會取用此狀態——適合用來製作狀態指示器，或是作為自行實作容錯移轉（failover）的依據。
 
-因此，這裡沒有 `failover` 對應表、沒有 `onUnhealthy` 策略，也沒有請求佇列。呼叫已離線的後端會如同其他一般呼叫一樣失敗。
+因此系統中沒有 `failover` 對應表、沒有 `onUnhealthy` 原則，也沒有請求佇列。呼叫已離線的後端時，會像其他一般呼叫一樣直接失敗。
 
-:::note{title="相同選項在伺服器端有不同的意義"}
-`@omnitron-dev/titan` 的多後端確實會依據健康狀態進行路由 — 它會跳過標記為不健康的後端，並具備斷路器（circuit breaker）機制。同一份 monorepo 中的兩個套件使用了相同的選項名稱，但在瀏覽器端它不會做任何路由決策。
+:::note{title="相同選項在伺服器端有不同的含義"}
+`@omnitron-dev/titan` 的多重後端確實會根據健康狀態進行路由——它會略過被標記為不健康的後端，並內建斷路器（circuit breaker）。同一個選項名稱，在同一個 monorepo 中的兩個套件卻有不同行為，而在瀏覽器端這個選項並不會做出任何路由決策。
 :::
 
 ## 共用快取 {#shared-cache}
 
-Provider 的查詢引擎擁有一份由所有後端共用的單一 `QueryCache`，並受 `cacheOptions`（`MultiBackendQueryEngineConfig`，擴充自 `QueryLimits`，其中 `maxConcurrent` 預設為 `16`，`maxQueued` 預設為 `256`）限制。快取鍵會用來區分資料項目 — 當相同的服務名稱存在於多個後端時，請將後端名稱編碼進鍵值中（例如 `['auth', 'users', 'getUser', 'u_42']`）。
+Provider 的查詢引擎擁有一個由所有後端共用的單一 `QueryCache`，並受 `cacheOptions`（`MultiBackendQueryEngineConfig`，擴充自 `QueryLimits`，其中 `maxConcurrent` 預設為 `16`、`maxQueued` 預設為 `256`）的限制約束。快取鍵值負責區分項目——當相同的服務名稱存在於多個後端時，請將後端名稱編碼進鍵值中（例如 `['auth', 'users', 'getUser', 'u_42']`）。
 
-`MultiBackendProvider` 會訂閱 `client.onQueryScopeChange`（監看已設定的 `AuthenticationClient` 執行個體與後端設定變更），同時也接受明確的 `cacheScope?: string | number` prop 來處理應用程式層級的邊界（例如租戶、組織或權限修訂版 — 切勿傳入權杖）。當驗證範圍或 `cacheScope` 任一者變更時，Provider 會建立全新的 `MultiBackendQueryEngine`，而不會中斷或重新開啟傳輸連線（`pendingConnections` 與傳輸擁有權仍嚴格繫結於 `client`）。
+`MultiBackendProvider` 會訂閱 `client.onQueryScopeChange`（監看已設定的 `AuthenticationClient` 實例與後端設定變更），同時也接受明確的 `cacheScope?: string | number` prop 以標示應用程式層級的邊界（例如租戶、組織或權限版本——切勿傳入權杖）。當驗證範圍或 `cacheScope` 任一者發生變更時，Provider 會建立全新的 `MultiBackendQueryEngine`，而不會中斷或重新開啟傳輸層連線（`pendingConnections` 與傳輸層所有權仍嚴格綁定於 `client`）。
 
-跨後端快取失效 — 橋接後的用戶端會在共用快取上進行失效操作：
+跨後端快取失效（invalidation）——經橋接的用戶端會在共用快取上進行失效操作：
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -212,9 +215,9 @@ function CacheManager() {
 }
 ```
 
-## 後端集區（無 React） {#backend-pool-no-react}
+## 後端集區（無須 React） {#backend-pool-no-react}
 
-適用於原生 JS / Web Worker / SSR 環境：
+適用於純 JS / Web Worker / SSR 環境：
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -248,25 +251,25 @@ const users = client.service<UserService>('users');
 const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
-若要依名稱而非透過路由存取特定後端，`client.backend('media')` 會傳回其 `BackendClient`。底層的 `BackendPool` 僅作為登錄表（registry）使用：提供 `get(name)`、`connect(name)`、`connectAll()`，自身不包含任何路由邏輯。
+若要依名稱而非透過路由取得後端，可呼叫 `client.backend('media')` 來傳回其 `BackendClient`。從 `@omnitron-dev/netron-browser/client/multi-backend` 匯入 `createMultiBackendClient` / `MultiBackendClient`（或從 `@omnitron-dev/netron-browser/client/backend` 匯入 `BackendClient`）會延遲載入傳輸層，因此只有在第一次呼叫 `connect()` / `invoke()` 時，才會動態匯入所設定的 HTTP 或 WebSocket 用戶端模組；這不僅能共用並行初始化流程，若 `disconnect()` 或 `destroy()` 率先執行，也會終止待處理的匯入（拋出 `DOMException('Backend disconnected', 'AbortError')`）。建構函式的識別性（identity）在根路徑、`/client`、`/client/backend` 與 `/client/multi-backend` 之間皆保持一致。位於底層的 `BackendPool` 僅作為註冊表使用，提供 `get(name)`、`connect(name)`、`connectAll()`，本身不包含路由邏輯。
 
-`MultiBackendProvider` 接收的是同一個用戶端 — 路由邏輯位於用戶端內部，Provider 僅負責加上 React 訂閱的銜接層。這樣的職責分離正是上述用戶端無需修改即可在 Worker 或 SSR 流程中運作的原因。
+`MultiBackendProvider` 接收的正是這同一個用戶端——路由邏輯存在於用戶端中，而 Provider 僅負責加上 React 的訂閱黏合層。這種分離設計正是上述用戶端能原封不動地在 Worker 或 SSR 階段運作的原因。
 
 ## 路由模式 {#routing-patterns}
 
-非 glob 語法。字串模式採用**前綴**比對（或完全相符）；若需要更具表達力的規則，請使用 `RegExp`。系統會依陣列順序測試各模式，並以第一個符合的規則為準 — 長度不影響優先順序。
+這並非 glob。字串模式是依**前綴**（或精確字串）進行比對；任何需要更高表達能力的需求，請使用 `RegExp`。模式會依陣列順序逐一嘗試，並由第一個比對成功者勝出——字串長度不具任何影響。
 
-| 模式 | 符合 | 不符合 |
-| ---- | ---- | ------ |
+| 模式 | 符合項目 | 不符合項目 |
+| ------- | ------- | -------------- |
 | `'users'` | `users`、`users.admin`、`usersLegacy` | `adminUsers` |
 | `/^admin\./` | `admin.settings`、`admin.audit` | `superadmin.x` |
-| `'OmnitronDaemon'` | 該確切名稱，以及任何以此開頭的名稱 | — |
+| `'OmnitronDaemon'` | 完全相符該名稱，以及任何以其開頭的名稱 | — |
 
-在這裡，`'users.*'`、`'*.public'` 與 `'**'` 都只是普通字串：`*` 不具備任何特殊含義，因此 `'users.*'` 只會比對字面上以 `users.*…` 命名的服務。若要設定「其他所有項目」，請設定 `defaultBackend` — 那才是後備選項，會在沒有明確對應且沒有任何模式符合時套用。
+在這裡，`'users.*'`、`'*.public'` 與 `'**'` 都只是普通字串：`*` 沒有任何特殊含義，因此 `'users.*'` 只會比對字面上確實以 `users.*…` 命名的服務。若要處理「其他所有情況」，請設定 `defaultBackend`——這就是後備機制，當沒有明確對應且無任何模式比對成功時就會套用。
 
-解析順序：`routing.services`（精確比對，直接勝出）→ `routing.patterns`（依序比對）→ `defaultBackend`。
+解析順序：`routing.services`（精確比對，直接勝出） → `routing.patterns`（依序比對） → `defaultBackend`。
 
-這裡不支援函式形式：`routing` 接收 `services` 與 `patterns`，而 `RegExp` 模式則是用來處理前綴比對無法表達情境的逃生出口。
+這裡不提供函式形式：`routing` 只接受 `services` 與 `patterns`，而 `RegExp` 模式則是當前綴比對無法滿足需求時的逃生出口（escape hatch）。
 
 ```typescript
 routing: {
@@ -280,7 +283,7 @@ defaultBackend: 'default',
 
 ## Prism 整合 {#prism-integration}
 
-`@omnitron-dev/prism/netron` 直接從 `@omnitron-dev/netron-react` 重新匯出 `MultiBackendProvider`（連同 `createMultiBackendClient`、`QueryCapacityError`、`QueryLimits` 與 Netron Hook），作為與 Prism 的 UI 及驗證守衛元件並列的單一匯入介面：
+`@omnitron-dev/prism/netron` 直接從 `@omnitron-dev/netron-react` 重新匯出了 `MultiBackendProvider`（連同 `createMultiBackendClient`、`useNetronSensitiveQuery`、`SensitiveQueryOptions`、`QueryCapacityError`、`QueryLimits` 與各項 Netron Hook），作為與 Prism 的 UI 及驗證守衛元件並列的單一匯入介面：
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -300,27 +303,27 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-這是一個直通式重新匯出，其行為與 `@omnitron-dev/netron-react` 的 `MultiBackendProvider` 完全相同 — 請另外掛載 `<PrismProvider>` 以取得 Prism 的主題與設定。
+這是一個直通式（pass-through）的重新匯出，行為與 `@omnitron-dev/netron-react` 的 `MultiBackendProvider` 完全相同——若要使用 Prism 的佈景主題與設定，請另外掛載 `<PrismProvider>`。
 
 ## 最佳實踐 {#best-practices}
 
-- **每個應用程式只使用一個 `MultiBackendProvider`**，並掛載於根節點。
-- **路由設定即為介面契約。** 元件不應該知道請求打向哪一個後端。
-- **依據邏輯職責劃分後端邊界。** 不要任意拆分；僅當擴展性、擁有權或生命週期確實不同時才進行拆分。
-- **共用 `AuthenticationClient`** — 在扇出架構中跨後端共用驗證用戶端。
-- **使用 `RequireBackendConnection`** 保護需要特定後端運作的路由 — 快速失敗（fail-fast）的使用者體驗優於令人困惑的載入狀態。
-- **在可採取應對措施的地方處理後端離線狀況。** 用戶端不會自動將請求重新路由至其他健康後端，因此必須在特定後端中斷時仍能運作的元件，需要自行實作後備處理。
+- **每個應用程式只使用一個 `MultiBackendProvider`**，並掛載於根元件。
+- **路由設定即為契約。** 元件不應知悉自己正在存取哪一個後端。
+- **依邏輯職責劃分後端邊界。** 切勿任意拆分；僅當擴展需求、擁有權或生命週期確實不同時才進行拆分。
+- 在扇出架構中，各後端**共用同一個 `AuthenticationClient`**。
+- 對於需要特定後端處於連線狀態才能進入的路由，**使用 `RequireBackendConnection`**——快速失敗的使用者體驗遠勝過令人困惑的載入狀態。
+- **在能夠採取行動的地方處理後端離線狀況。** 用戶端不會自動將請求重新路由至健康的後端，因此必須在後端斷線時仍能維持運作的元件，需自行提供後備方案。
 
 ## 反模式 {#anti-patterns}
 
-- **為每個路由建立 `MultiBackendProvider`。** 這會失去連線共用與快取共享，且每次路由切換都會重新連線。
-- **在扇出架構中為每個後端建立獨立的 `AuthenticationClient`。** 這會導致產生多個執行個體、權杖不一致，以及登出狀態無法同步傳播。
-- **撰寫全匹配（catch-all）模式。** 這裡沒有可用的 glob 語法，且 `defaultBackend` 本身就已經是後備機制。
-- **在元件中寫死後端名稱。** 請使用（路由式的）`useService`，讓元件與傳輸層保持解耦。
+- **為每個路由掛載各自的 `MultiBackendProvider`。** 這會喪失連線共用與快取能力，且每次切換路由都會重新連線。
+- 在扇出架構中**為每個後端建立獨立的 `AuthenticationClient`**。這會產生多個實例、導致權杖不一致，且登出操作無法同步傳遞。
+- **撰寫包羅萬象（catch-all）的模式。** 這裡沒有可供撰寫萬用規則的 glob 語法，且 `defaultBackend` 本身就已是後備機制。
+- **在元件中寫死後端名稱。** 請改用 `useService`（經路由版本），讓元件與底層傳輸設定保持解耦。
 
 ## 延伸閱讀 {#see-also}
 
-- [netron-react](./react.md) — 單一後端的對應功能
+- [netron-react](./react.md) — 單一後端對應項目
 - [驗證管理員](./auth.md) — 跨後端共用驗證
 - [快取](./caching.md) — 跨後端共用快取
-- [傳輸層](./transports.md) — 個別後端的傳輸設定
+- [傳輸層](./transports.md) — 各後端傳輸層設定

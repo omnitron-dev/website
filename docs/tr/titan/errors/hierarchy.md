@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "tr/titan/errors/hierarchy"
 slug: "/tr/docs/titan/errors/hierarchy"
 title: "Hata Hiyerarşisi"
-description: "Çatının dışa aktardığı sınıflar ve bunların ne olduğunu sınıflandıran kodlar."
+description: "Çerçevenin dışa aktardığı sınıflar — ve bunların ne olduğunu sınıflandıran kodlar."
 locale: "tr"
 canonicalId: "titan/errors/hierarchy"
-canonicalSha256: "f50ef04bfcdaf503"
+canonicalSha256: "45ec27625108d0eb"
 ---
 
 # Hata Hiyerarşisi {#error-hierarchy}
 
-Titan, **sınıflar** (`instanceof` ile kontrol edebileceğiniz JavaScript türleri) ile **kodlar** (alttaki hatayı sınıflandıran `ErrorCode` enum değerleri) arasında ayrım yapar. Hataların çoğu belirli bir `ErrorCode` değerine sahip `TitanError` örnekleridir; birkaçının ise kendine özgü alt sınıfları vardır.
+Titan, **sınıflar** (`instanceof` ile denetleyebileceğiniz JavaScript türleri) ile **kodlar** (alttaki hatayı sınıflandıran `ErrorCode` enum değerleri) arasında ayrım yapar. Çoğu hata belirli bir `ErrorCode` değerine sahip bir `TitanError` örneğidir; birkaçının ise kendine özgü alt sınıfları vardır.
 
 ## Sınıf hiyerarşisi {#class-hierarchy}
 
@@ -29,6 +29,7 @@ classDiagram
     +code: ErrorCode | number
     +category: ErrorCategory
     +httpStatus: number
+    +responseStatus?: number
     +details: object
     +context?: ErrorContext
     +correlationId?: string
@@ -44,7 +45,9 @@ classDiagram
 
 Sınıf ağacının tamamı budur.
 
-"Bulunamadı" (404), "çakışma" (409), "doğrulama" (422) gibi hatalar ayrı sınıflar **değildir** — bunlar `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR` kodlarına sahip `TitanError` örnekleridir. Bunları fırlatmak için `Errors` ad alanını; istemci tarafında ayırt etmek için ise `e.code === ErrorCode.X` ifadesini kullanın.
+"bulunamadı" (404), "çakışma" (409), "doğrulama" (422) gibi hatalar ayrı sınıflar **değildir** — bunlar `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR` değerlerine sahip birer `TitanError` örneğidir. Bunları fırlatmak için `Errors` ad alanını kullanın; istemci tarafında ayrım yapmak için ise `e.code === ErrorCode.X` ifadesini kullanın.
+
+Bir HTTP yanıtından çözümlendiğinde `TitanError.responseStatus`, eşlenen `httpStatus` değerinden bağımsız olarak gerçek HTTP aktarım durumunu kaydeder (bir gövde kodunun aktarım durumunu taklit edememesi amacıyla RPC iletim zarflarına dahil edilmez ve `TitanError.isRetryable()` tarafından denetlenir).
 
 ## Dar alt sınıflar — sınıf kimliğinin önemli olduğu durumlar {#the-narrow-subclasses--when-class-identity-matters}
 
@@ -52,7 +55,7 @@ Sınıf ağacının tamamı budur.
 
 ### `AuthError` (401) {#autherror-401}
 
-Kimlik doğrulama hatası. Kimlik doğrulamaya özgü bağlam taşır (sağlayıcı, neden, istemcinin yeniden nasıl kimlik doğrulayacağına dair ipuçları).
+Kimlik doğrulama hatası. Kimlik doğrulamaya özgü bağlamı (sağlayıcı, neden, istemcinin yeniden nasıl kimlik doğrulaması yapacağına dair ipuçları) taşır.
 
 ```typescript
 import { AuthError } from '@omnitron-dev/titan/errors';
@@ -66,11 +69,11 @@ throw AuthError.bearerTokenRequired('api');
 throw AuthError.invalidToken('signature mismatch');
 ```
 
-Kimlik doğrulamaya özgü bir işleme (ör. giriş sayfasına yönlendirme) istediğinizde `instanceof AuthError` ile yakalayın. Üçüncü `options` argümanı, `WWW-Authenticate` başlığı için `{ authType, realm }` bilgisini taşır.
+Kimlik doğrulamaya özgü bir işlem yapmak istediğinizde (ör. giriş sayfasına yönlendirme) `instanceof AuthError` ile yakalayın. Üçüncü `options` argümanı, `WWW-Authenticate` başlığı için `{ authType, realm }` alanlarını taşır.
 
 ### `PermissionError` (403) {#permissionerror-403}
 
-Yetkilendirme hatası — çağıran taraf bilinmektedir ancak doğru kapsama veya role sahip değildir. Tanılama için eksik olan yetki bilgisini taşır.
+Yetkilendirme hatası — çağıran taraf bilinmektedir ancak doğru kapsama veya role sahip değildir. Tanılama için eksik olan yetkinliği taşır.
 
 ```typescript
 import { PermissionError } from '@omnitron-dev/titan/errors';
@@ -87,7 +90,7 @@ throw PermissionError.insufficientPermissions('users:write', ['users:read']);
 
 ### `RateLimitError` (429) {#ratelimiterror-429}
 
-Hız sınırlama. Yeniden deneme süresi (retry-after) ipucunu taşır:
+Hız sınırlama (throttling). Yeniden deneme süresi (retry-after) ipucunu taşır:
 
 ```typescript
 import { RateLimitError } from '@omnitron-dev/titan/errors';
@@ -100,11 +103,11 @@ import { Errors } from '@omnitron-dev/titan/errors';
 throw Errors.tooManyRequests(60);
 ```
 
-`options`, `{ limit, remaining, resetTime, retryAfter }` alanlarını kabul eder; `getRateLimitHeaders()` eşleşen `X-RateLimit-*` / `Retry-After` yanıt başlıklarını oluşturur.
+`options` parametresi `{ limit, remaining, resetTime, retryAfter }` alanlarını kabul eder; `getRateLimitHeaders()` ise buna karşılık gelen `X-RateLimit-*` / `Retry-After` yanıt başlıklarını üretir. HTTP `429` ve `503` yanıtlarında `parseHttpError` / `decodeHttpError`, `Retry-After` başlığı ile `details.retryAfter` değerlerinden daha uzun olanını korur; `TitanError.getRetryStrategy()` bu alt sınırı dikkate alır ve gereken gecikme geçersizse veya `2_147_483_647` ms değerini aşıyorsa `shouldRetry: false` döndürür.
 
 ### `AggregateError` {#aggregateerror}
 
-Birden fazla hatanın tek bir hata içinde toplanmış halidir. Toplu bir işlem kısmen başarısız olduğunda kullanışlıdır:
+Tek bir hata altında toplanmış birden fazla hata. Bir toplu işlem kısmen başarısız olduğunda kullanışlıdır:
 
 ```typescript
 import { AggregateError, toTitanError, type TitanError } from '@omnitron-dev/titan/errors';
@@ -125,11 +128,11 @@ if (errors.length > 0) {
 }
 ```
 
-Toplanan hatalar `.errors` üzerinde, tek satırlık özet ise `.summary` üzerinde sunulur. `TitanError.aggregate(errors, opts?)` eşdeğer bir statik kısayoldur.
+Toplanan hatalar `.errors` üzerinde, tek satırlık özet ise `.summary` üzerinde sunulur. `TitanError.aggregate(errors, opts?)` buna eşdeğer statik bir kısayoldur.
 
 ### `DomainError` {#domainerror}
 
-Projeye özgü hata sınıfları için temel sınıf. Tipli bir kod ad alanı bildirmek için `defineDomainCodes` yardımcısını kullanın, ardından buradan hatalar oluşturun:
+Projeye özgü hata sınıfları için temel sınıf. Tür güvenli bir kod ad alanı tanımlamak için `defineDomainCodes` yardımcısını kullanın, ardından buradan hatalar oluşturun:
 
 ```typescript
 import { defineDomainCodes, DomainError } from '@omnitron-dev/titan/errors';
@@ -151,13 +154,13 @@ throw new DomainError({
 });
 ```
 
-Çatı daha zengin tipleme için `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError`, `getDomainCode` yardımcılarını sağlar — güncel imzalar için kaynak koda bakın.
+Çerçeve, daha zengin tür tanımları için `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError`, `getDomainCode` yardımcılarını sağlar — güncel imzalar için kaynak koda bakın.
 
-## `ErrorCode` yapısının geniş kullanımı {#the-wide-use-of-errorcode}
+## `ErrorCode` yapısının kapsamlı kullanımı {#the-wide-use-of-errorcode}
 
-Yukarıdaki sınıf ağacında yer *almayan* her şey için uygun `ErrorCode` değerini kullanın:
+Yukarıdaki sınıf ağacında *yer almayan* her şey için uygun `ErrorCode` değerini kullanın:
 
-| Durum  | Kod                        | Fırlatma yöntemi                   |
+| Durum | Kod                        | Fırlatma yöntemi                   |
 | ------ | -------------------------- | ---------------------------------- |
 | 400    | `BAD_REQUEST`              | `Errors.badRequest(...)`           |
 | 401    | `UNAUTHORIZED`             | `Errors.unauthorized(...)` veya `new AuthError(...)` |
@@ -166,14 +169,14 @@ Yukarıdaki sınıf ağacında yer *almayan* her şey için uygun `ErrorCode` de
 | 409    | `CONFLICT`                 | `Errors.conflict(...)` / `Errors.alreadyExists(...)` |
 | 422    | `VALIDATION_ERROR`         | `Errors.validation(fields, opts?)` |
 | 429    | `TOO_MANY_REQUESTS`        | `Errors.tooManyRequests(retryAfter?)` veya `new RateLimitError(...)` |
-| 500    | `INTERNAL_ERROR`           | `Errors.internal(...)` (nadiren; çatı genellikle sarmalar) |
+| 500    | `INTERNAL_ERROR`           | `Errors.internal(...)` (nadir; çerçeve genellikle sarmalar) |
 | 503    | `SERVICE_UNAVAILABLE`      | `Errors.unavailable(...)`          |
 
-`NetronErrors` ad alanı aktarım katmanına özgü hataları kapsar: `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Bunlar uygun kodla birlikte eşleşen `NetronError` alt sınıfını (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) üretir.
+`NetronErrors` ad alanı aktarıma özgü hataları kapsar: `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Bunlar uygun koda sahip eşleşen `NetronError` alt sınıfını (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) üretir.
 
-## İstemci tarafında hata ayrımı {#discrimination-on-the-client}
+## İstemci tarafında ayrım yapma {#discrimination-on-the-client}
 
-İki yol vardır, ikisi de desteklenir:
+İki yöntem vardır ve her ikisi de desteklenir:
 
 ```typescript
 import { TitanError, ErrorCode, AuthError, PermissionError, RateLimitError }
@@ -199,4 +202,4 @@ catch (e) {
 }
 ```
 
-Bir alt sınıfınız olduğunda sınıf tabanlı yönlendirmeyi kullanın. `TitanError` çeşitlerinin geri kalan büyük bölümü için ise kod tabanlı yönlendirmeyi kullanın.
+Bir alt sınıfınız olduğunda sınıf tabanlı ayrımı kullanın. `TitanError` türevlerinin geniş yelpazesi için ise kod tabanlı ayrımı kullanın.

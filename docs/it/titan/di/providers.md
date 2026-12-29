@@ -3,16 +3,16 @@ sidebar_position: 2
 id: "it/titan/di/providers"
 slug: "/it/docs/titan/di/providers"
 title: "Provider"
-description: "I tipi di provider supportati da Nexus e gli helper che li costruiscono."
+description: "I tipi di provider riconosciuti da Nexus e gli helper che li costruiscono."
 locale: "it"
 canonicalId: "titan/di/providers"
-canonicalSha256: "f5ed3b8f9485830b"
+canonicalSha256: "cd0f1b834e9ff4b2"
 ---
 
 # Provider {#providers}
 
 Un provider indica al container *come* produrre un valore per un token.
-Nexus espone quattro forme principali più varianti async / condizionali / multi — e le funzioni helper che le producono.
+Nexus espone quattro forme principali più varianti asincrone / condizionali / multi — e le funzioni helper che le producono.
 
 ```typescript
 import {
@@ -31,7 +31,7 @@ import {
 
 ## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
 
-L'opzione predefinita. Il container invoca `new` sulla classe, risolvendo prima le dipendenze del suo costruttore.
+Il comportamento predefinito. Il container invoca `new` sulla classe, risolvendo prima le dipendenze del suo costruttore.
 
 ```typescript
 container.register(LOGGER, {
@@ -42,22 +42,23 @@ container.register(LOGGER, {
 });
 ```
 
-Un `ClassProvider` accetta anche `condition` (un predicato di contesto) e
-`fallback` (un provider da usare quando la condizione non è soddisfatta). `async` e
+Un `ClassProvider` accetta anche `condition` (un predicato sul contesto) e
+`fallback` (un provider da usare quando la condizione fallisce). `async` e
 `timeout`/`retry` appartengono a `FactoryProvider`, non a `ClassProvider`.
 
 In Titan, questo è ciò in cui si trasforma `@Module({ providers: [ConsoleLogger] })`.
-La forma con la sola classe è un'abbreviazione:
+La forma con la sola classe è una scorciatoia:
 
 ```typescript
 @Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
 ```
 
-Quando usarlo: quando il valore è una classe sotto il tuo controllo e il container può istanziarla.
+Quando usarlo: quando il valore è una classe sotto il tuo controllo e il
+container può istanziarla.
 
 ## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
 
-Un valore preesistente. Il container restituisce sempre lo stesso valore.
+Un valore già costruito. Il container restituisce ogni volta lo stesso valore.
 
 ```typescript
 container.register(API_KEY, { useValue: 'sk_live_…' });
@@ -65,14 +66,14 @@ container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
 ```
 
 Oppure tramite helper — nota che gli helper accettano il token e restituiscono una
-tupla `[token, provider]` pronta per essere passata con spread a `register`:
+tupla `[token, provider]` pronta per essere passata tramite spread a `register`:
 
 ```typescript
 const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
 container.register(token, provider);
 ```
 
-Quando usarlo: quando il valore è costituito da dati, un oggetto esterno o una costante.
+Quando usarlo: quando il valore è un dato, un oggetto esterno o una costante.
 
 ## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
 
@@ -110,13 +111,31 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
-Quando usarlo: quando il valore richiede un'inizializzazione asincrona, una logica di costruzione
-complessa o una decisione a runtime.
+Quando si usa `resolveAsync` (o `resolveManyAsync`), un `FactoryProvider` può anche
+dichiarare `timeout` (ms) e `retry`:
+
+- Un `timeout` positivo limita la durata di ogni tentativo della factory — incluse le normali funzioni
+  che restituiscono una Promise anche senza `async: true` (imposta `async: true` sulle
+  factory asincrone wrappate per evitare chiamate sincrone accidentali a `resolve()`).
+- Le dipendenze iniettate vengono risolte prima che parta il timer di scadenza: il tentativo 1
+  riutilizza tali dipendenze risolte senza risolvere due volte i transient, mentre
+  i tentativi successivi risolvono nuove dipendenze transient. L'inizializzazione viene eseguita
+  solo dopo il successo della factory e i timer di scadenza vengono cancellati immediatamente
+  al completamento.
+- Lo scadere del timeout **non** annulla il corpo di una factory già in esecuzione — abilita
+  `retry` solo su factory sicure in caso di esecuzione sovrapposta.
+- `clearCache()` isola le risoluzioni asincrone obsolete in modo che le factory in corso non possano
+  ripopolare le cache svuotate, preservando al contempo il tracciamento del disposal;
+  `destroyInstances()` e `dispose()` rigettano le creazioni tardive in corso con
+  `ContainerDisposedError` ed eseguono il dispose delle risorse tardive non reclamate.
+
+Quando usarlo: quando il valore richiede un'inizializzazione asincrona, una logica di
+costruzione complessa o una decisione a runtime.
 
 ## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
 
-Crea un alias da un token a un altro. Risolvendo l'alias si ottiene ciò a cui
-risolve l'altro token.
+Crea un alias da un token a un altro. Risolvere l'alias restituisce qualunque
+valore a cui si risolva l'altro token.
 
 ```typescript
 container.register(LOGGER, {
@@ -136,8 +155,8 @@ migrazione graduale tra due interfacce.
 ## 5. MultiProvider — `multi: true` (o `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
 Più provider vengono registrati sullo stesso multi-token. Usa `resolveAll`
-(oppure `@InjectAll` da `@omnitron-dev/titan/decorators` in un costruttore) per
-risolverli tutti come array (`container.resolve(VALIDATORS)` restituisce solo
+(o `@InjectAll` da `@omnitron-dev/titan/decorators` in un costruttore) per
+risolverli tutti come un array (`container.resolve(VALIDATORS)` restituisce solo
 il **primo** provider registrato e lancia `DependencyNotFoundError` se non ne è
 registrato nessuno):
 
@@ -152,7 +171,7 @@ container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true })
 const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Consulta [Multi-injection](./multi-injection.md) per il pattern completo.
+Consulta [Multi-iniezione](./multi-injection.md) per il pattern completo.
 
 ## Provider condizionali — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
 
@@ -178,14 +197,16 @@ provider — vedi `types.ts`.)
 
 ## Riepilogo delle opzioni dei provider {#provider-options-summary}
 
-| Opzione      | Predefinito          | Effetto                                                      |
-| ------------ | -------------------- | ------------------------------------------------------------ |
-| `scope`      | `Scope.Singleton`    | Ciclo di vita — vedi [Scope](./scopes.md)                    |
+| Opzione      | Predefinito          | Effetto                                                     |
+| ------------ | -------------------- | ----------------------------------------------------------- |
+| `scope`      | `Scope.Singleton`    | Ciclo di vita — vedi [Scope](./scopes.md)                   |
 | `inject`     | `[]`                 | Token per gli argomenti di `useFactory` o i parametri del costruttore |
-| `multi`      | `false`              | Multi-injection — più provider per token                     |
-| `async`      | `false`              | Solo `FactoryProvider` — il provider produce una Promise     |
-| `condition`  | —                    | Predicato di contesto; ripiega su `fallback` quando è false  |
-| `fallback`   | —                    | Provider usato quando `condition` restituisce false          |
+| `multi`      | `false`              | Multi-iniezione — più provider per token                    |
+| `async`      | `false`              | Solo `FactoryProvider` — il provider produce una Promise (blocca `resolve()` sincrono) |
+| `timeout`    | —                    | Solo `FactoryProvider` — scadenza per tentativo in ms con `resolveAsync` (limita anche le factory Promise non `async`) |
+| `retry`      | —                    | Solo `FactoryProvider` — politica di retry per factory async sicure alla sovrapposizione con `resolveAsync` |
+| `condition`  | —                    | Predicato sul contesto; ripiega su `fallback` quando è false |
+| `fallback`   | —                    | Provider usato quando `condition` restituisce false         |
 
 ## Predicati dei provider {#provider-predicates}
 
@@ -193,9 +214,9 @@ Predicati helper per l'introspezione:
 
 | Funzione                       | Cosa verifica                               |
 | ------------------------------ | ------------------------------------------- |
-| `isConstructor(value)`         | Il valore è il costruttore di una classe?   |
+| `isConstructor(value)`         | Il valore è un costruttore di classe?       |
 | `isAsyncProvider(provider)`    | Il provider produce una Promise?            |
-| `isMultiProvider(provider)`    | È registrato come `multi: true`?            |
+| `isMultiProvider(provider)`    | È registrato con `multi: true`?             |
 | `hasScope(provider, scope)`    | `provider` dichiara lo `Scope` specificato (`provider.scope === scope`)? |
 
 ## Scegliere tra i tipi di provider {#choosing-between-provider-types}
@@ -203,10 +224,10 @@ Predicati helper per l'introspezione:
 | Se hai …                                                     | Usa                              |
 | ------------------------------------------------------------ | -------------------------------- |
 | Una classe che puoi istanziare direttamente con `new`        | `useClass`                       |
-| Un oggetto preesistente, un letterale o una costante         | `useValue`                       |
+| Un oggetto già costruito, un valore letterale o una costante | `useValue`                       |
 | Una funzione che produce il valore (sincrona o asincrona)    | `useFactory`                     |
 | Un token che deve rispecchiarne un altro                     | `useToken`                       |
-| Più contributi indipendenti verso un singolo consumer        | `multi: true`                    |
+| Più contributi indipendenti verso un unico consumer          | `multi: true`                    |
 | Selezione condizionale basata su contesto / configurazione   | `createConditionalProvider`      |
 
 ## Anti-pattern {#anti-patterns}
@@ -214,8 +235,8 @@ Predicati helper per l'introspezione:
 - **`useFactory` per costruzioni banali.** Se la factory è semplicemente
   `() => new MyClass()`, usa `useClass`.
 - **`useValue` per stato condiviso mutabile.** Un provider `useValue`
-  restituisce sempre lo *stesso riferimento*. Se i consumer lo mutano,
+  restituisce ogni volta lo *stesso riferimento*. Se i consumer lo mutano,
   lo stato diventa globale. Incapsula lo stato mutabile in una classe.
-- **Provider asincroni nei percorsi critici.** La risoluzione asincrona attende una
-  Promise a ogni chiamata (per scope). Preferisci un'inizializzazione asincrona anticipata negli
-  hook del ciclo di vita `onStart`.
+- **Provider async nei percorsi critici (hot path).** La risoluzione asincrona
+  attende una Promise a ogni chiamata (per scope). Preferisci un setup asincrono
+  anticipato negli hook di ciclo di vita `onStart`.

@@ -6,7 +6,7 @@ title: "デーモン"
 description: "常駐スーパーバイザー — そのライフサイクル、状態、および RPC サーフェス。"
 locale: "ja"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "ab14056d2b8b2099"
+canonicalSha256: "1a378c6ff4b6e53f"
 ---
 
 # デーモン {#daemon}
@@ -170,7 +170,7 @@ Console ゲートウェイは、HTTP および WebSocket 上で `X-Forwarded-For
 
 ## RPC サーフェス — `OmnitronDaemon` サービス {#rpc-surface--omnitrondaemon-service}
 
-デーモンは Netron バスに `@Service({ name: 'OmnitronDaemon' })` を登録します。[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts) で確認できます。
+デーモンは Netron バスに `@Service({ name: 'OmnitronDaemon' })` を登録します。[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts) で確認できます。
 
 デーモンはリクエストごとに以下のロールを確認します。
 

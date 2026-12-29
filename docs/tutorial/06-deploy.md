@@ -18,7 +18,7 @@ migration CLI as a runtime dependency of the API so it reaches the
 deployment directory.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.42
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.43
 pnpm install
 ```
 

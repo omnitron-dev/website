@@ -1,18 +1,18 @@
 ---
 id: "ko/titan/modules/health"
 slug: "/ko/docs/titan/modules/health"
-title: "titan-health 상태 점검"
-description: "라이브니스(liveness)와 레디니스(readiness) 프로브를 제공하고 구성된 상태 지표의 결과를 해석합니다."
+title: "titan-health 모듈"
+description: "라이브니스(liveness)와 레디니스(readiness) 프로브를 노출하고, 구성된 헬스 인디케이터의 결과를 해석합니다."
 locale: "ko"
 canonicalId: "titan/modules/health"
-canonicalSha256: "631fb696437d0195"
+canonicalSha256: "00c5279f94cc72a3"
 ---
 
-# titan-health 상태 점검 {#titan-health}
+# titan-health {#titan-health}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-health</span>
 
-내장 지표(메모리, 이벤트 루프, 디스크, 데이터베이스, Redis), Kubernetes 스타일 프로브(live, ready, full), TTL 캐싱, 타임아웃 보호 실행, 원격 검사용 Netron RPC 엔드포인트를 갖춘 중앙 집중식 상태 점검 시스템입니다.
+내장 인디케이터(메모리, 이벤트 루프, 디스크, 데이터베이스, Redis), Kubernetes 스타일 프로브(live, ready, full), TTL 캐싱, 타임아웃 보호 실행, 그리고 원격 점검을 위한 Netron RPC 엔드포인트를 갖춘 중앙 집중식 헬스 체크 시스템입니다.
 
 ```bash
 pnpm add @omnitron-dev/titan-health
@@ -20,9 +20,9 @@ pnpm add @omnitron-dev/titan-health
 
 ## 필요한 경우 {#when-you-need-it}
 
-- **Kubernetes 라이브니스 / 레디니스 프로브.** "프로세스가 살아 있음", "트래픽을 수락할 준비가 됨", "모든 의존성이 정상 작동 중임"을 구분합니다.
-- **운영자 대시보드.** 단일 엔드포인트가 웹 콘솔 / CLI에서 렌더링할 수 있는 지표별 상태를 반환합니다.
-- **레디니스 결정.** `isReady()` 또는 `check()`를 폴링하고 호스트나 오케스트레이터가 결과에 따라 동작하도록 합니다. `health:changed` 이벤트는 제공되지 않습니다.
+- **Kubernetes 라이브니스 / 레디니스(liveness / readiness) 프로브.** "프로세스가 살아 있음", "트래픽을 수락할 준비가 됨", "모든 의존성이 정상 작동 중임"을 구분합니다.
+- **운영자 대시보드.** 단일 엔드포인트에서 웹 콘솔이나 CLI가 렌더링할 수 있는 인디케이터별 상태를 반환합니다.
+- **준비 상태(readiness) 판단.** `isReady()` 또는 `check()`를 폴링하고 호스트나 오케스트레이터가 결과에 따라 동작하도록 합니다. `health:changed` 이벤트는 제공되지 않습니다.
 
 ## 빠른 시작 {#quickstart}
 
@@ -52,32 +52,32 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })`를 통한 비동기 구성을 지원합니다(`enableRpcService`는 `useFactory`가 실행되기 전 모듈 등록 시점에 평가되며, `HealthModule`은 `TitanHealthModule`의 별칭으로도 내보내집니다).
+`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })`를 통해 비동기 구성을 지원합니다(`enableRpcService`는 `useFactory`가 실행되기 전 모듈 등록 시점에 평가되며, `HealthModule`도 `TitanHealthModule`의 별칭으로 내보내집니다).
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
-| 옵션 | 타입 | 기본값 |
-| --- | --- | --- |
-| `enableMemoryIndicator` | `boolean` | `true` |
-| `enableEventLoopIndicator` | `boolean` | `true` |
-| `enableDiskIndicator` | `boolean` | `false` |
-| `enableDatabaseIndicator` | `boolean` | `false` |
-| `databaseConnection` | `{ execute?, raw?, query? }` | — |
-| `enableRedisIndicator` | `boolean` | `false` |
-| `redisClient` | `{ ping(), info?, status?, isReady? }` | — |
-| `timeout` | `number` (ms) | `5_000` |
-| `enableCaching` | `boolean` | `false` |
-| `cacheTtl` | `number` (ms) | `1_000` |
-| `enableRpcService` | `boolean` — Netron RPC 노출 여부 | `true` |
-| `detailRpcRoles` | 모듈 등록 시 선언되는 상세 Netron 호출용 비어 있지 않은 역할 목록 | 설정 안 됨 |
-| `version` | `string` | — |
-| `isGlobal` | `boolean` | `false` |
-| `indicators` | `Array<new (...args) => IHealthIndicator>` — 사용자 정의 지표 클래스 | — |
-| `memoryThresholds` | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (0..1 비율) | — |
-| `eventLoopThresholds` | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms) | — |
-| `diskThresholds` | `DiskThresholds` | — |
-| `databaseOptions` | `DatabaseIndicatorOptions` | — |
-| `redisOptions` | `RedisIndicatorOptions` | — |
+| 옵션                         | 타입                                                                                  | 기본값        |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| `enableMemoryIndicator`      | `boolean`                                                                             | `true`        |
+| `enableEventLoopIndicator`   | `boolean`                                                                             | `true`        |
+| `enableDiskIndicator`        | `boolean`                                                                             | `false`       |
+| `enableDatabaseIndicator`    | `boolean`                                                                             | `false`       |
+| `databaseConnection`         | `{ execute?, raw?, query? }`                                                          | —             |
+| `enableRedisIndicator`       | `boolean`                                                                             | `false`       |
+| `redisClient`                | `{ ping(), info?, status?, isReady? }`                                                | —             |
+| `timeout`                    | `number` (ms)                                                                         | `5_000`       |
+| `enableCaching`              | `boolean`                                                                             | `false`       |
+| `cacheTtl`                   | `number` (ms)                                                                         | `1_000`       |
+| `enableRpcService`           | `boolean` — Netron RPC 노출 여부                                                      | `true`        |
+| `detailRpcRoles`             | 모듈 등록 시 선언하는, 상세 Netron 호출을 위한 비어 있지 않은 역할 목록              | 설정 안 됨    |
+| `version`                    | `string`                                                                              | —             |
+| `isGlobal`                   | `boolean`                                                                             | `false`       |
+| `indicators`                 | `Array<new (...args) => IHealthIndicator>` — 커스텀 인디케이터 클래스 목록          | —             |
+| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (0..1 비율)                       | —             |
+| `eventLoopThresholds`        | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms)                                | —             |
+| `diskThresholds`             | `DiskThresholds`                                                                      | —             |
+| `databaseOptions`            | `DatabaseIndicatorOptions`                                                            | —             |
+| `redisOptions`               | `RedisIndicatorOptions`                                                               | —             |
 
 ## `HealthService` — API {#healthservice--the-api}
 
@@ -95,44 +95,46 @@ class AdminService {
 }
 ```
 
-### 통합 상태 점검 {#aggregate-health}
+### 통합 헬스 체크 {#aggregate-health}
 
-| 메서드 | 반환값 | 사용 사례 |
-| --- | --- | --- |
-| `check()` | `Promise<HealthCheckResult>` (전체 보고서) | `/healthz` 전체 JSON |
-| `isHealthy()` | `Promise<boolean>` | 일반 점검 |
-| `isAlive()` | `Promise<boolean>` | Kubernetes **라이브니스(liveness)** 프로브 |
-| `isReady()` | `Promise<boolean>` | Kubernetes **레디니스(readiness)** 프로브 |
-| `checkOne(name)` | `Promise<HealthIndicatorResult>` | 지표별 개별 검사 |
-| `getUptime()` | `number` (ms) | 운영 메트릭 |
-| `invalidateCache()` | `void` | 강제 재점검(TTL 캐시 건너뛰기) |
+| 메서드                          | 반환값                                           | 사용 사례                               |
+| ------------------------------- | ------------------------------------------------ | --------------------------------------- |
+| `check()`                       | `Promise<HealthCheckResult>` (전체 리포트)       | `/healthz` 전체 JSON                    |
+| `isHealthy()`                   | `Promise<boolean>`                               | 일반 상태 확인                          |
+| `isAlive()`                     | `Promise<boolean>`                               | Kubernetes **라이브니스(liveness)** 프로브 |
+| `isReady()`                     | `Promise<boolean>`                               | Kubernetes **레디니스(readiness)** 프로브 |
+| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | 인디케이터별 개별 점검                  |
+| `getUptime()`                   | `number` (ms)                                    | 운영 메트릭                             |
+| `invalidateCache()`             | `void`                                           | 강제 재점검(TTL 캐시 건너뛰기)          |
 
-### 지표 레지스트리 {#indicator-registry}
+### 인디케이터 레지스트리 {#indicator-registry}
 
-| 메서드 | 목적 |
-| --- | --- |
-| `registerIndicator(indicator)` | 런타임에 지표 추가 |
-| `unregisterIndicator(name)` | 제거 |
-| `getIndicators()` | 등록된 모든 이름 조회 |
-| `getIndicator(name)` | 이름으로 조회 |
-| `hasIndicator(name)` | 존재 여부 확인 |
-| `getIndicatorCount()` | 개수 조회 |
-| `clearIndicators()` | 모두 제거 |
+| 메서드                                | 용도                                             |
+| ------------------------------------- | ------------------------------------------------ |
+| `registerIndicator(indicator)`        | 런타임에 인디케이터 추가                         |
+| `unregisterIndicator(name)`           | 제거                                             |
+| `getIndicators()`                     | 등록된 모든 이름 조회                            |
+| `getIndicator(name)`                  | 이름으로 조회                                    |
+| `hasIndicator(name)`                  | 존재 여부 확인                                   |
+| `getIndicatorCount()`                 | 개수 조회                                        |
+| `clearIndicators()`                   | 모두 제거                                        |
 
-## 내장 지표 {#built-in-indicators}
+## 내장 인디케이터 {#built-in-indicators}
 
-| 클래스 | 점검 대상 |
-| --- | --- |
-| `MemoryHealthIndicator` | `heapDegradedThreshold` / `heapUnhealthyThreshold` 대비 힙 사용량 |
-| `EventLoopHealthIndicator` | 이벤트 루프 지연 시간(ms) |
-| `DiskHealthIndicator` | 디스크 여유 공간 |
-| `DatabaseHealthIndicator` | `execute`/`raw`/`query` 형태를 통한 데이터베이스 연결 상태 |
-| `RedisHealthIndicator` | `.ping()`을 통한 Redis 연결 상태 |
-| `CompositeHealthIndicator` | 최악 상태 우선(worst-status wins) 방식으로 여러 지표 결합 |
+| 클래스                         | 점검 대상                                                       |
+| ------------------------------ | --------------------------------------------------------------- |
+| `MemoryHealthIndicator`        | `heapDegradedThreshold` / `heapUnhealthyThreshold` 대비 힙 사용량 |
+| `EventLoopHealthIndicator`     | 이벤트 루프 지연 시간(ms)                                       |
+| `DiskHealthIndicator`          | 여유 디스크 공간                                                |
+| `DatabaseHealthIndicator`      | `execute`/`raw`/`query`를 통한 데이터베이스 연결 상태. `check(signal?)`은 인디케이터 타임아웃과 `HealthService` 중단을 준수하며, 클라이언트별로 중단된 진행 중 프로브를 격리합니다 |
+| `RedisHealthIndicator`         | `.ping()`(및 선택적 `INFO memory`)을 통한 Redis 연결 상태. `check(signal?)`은 인디케이터 타임아웃과 `HealthService` 중단을 준수하며, `PING`과 `INFO`를 별도로 추적합니다 |
+| `CompositeHealthIndicator`     | 최악 상태 우선(worst-status wins) 규칙으로 여러 인디케이터 결합 |
 
-## 사용자 정의 지표 {#custom-indicators}
+기본 드라이버 Promise가 아직 완료되지 않은 상태에서 데이터베이스 또는 Redis 드라이버 프로브가 타임아웃되거나 중단되면, `DatabaseHealthIndicator`와 `RedisHealthIndicator`는 해당 클라이언트 인스턴스별로 중단된 호출을 격리합니다. 이후 해당 인디케이터와 클라이언트에 대한 후속 점검은 중복 쿼리를 누적하지 않고 `status: 'unhealthy'`(`'A previous health check is still pending'`)로 즉시 실패(fail fast)합니다. 대체 클라이언트로 전환하면 즉시 복구되며, `RedisHealthIndicator`는 `INFO memory`를 `PING`과 독립적으로 추적하므로 `INFO`가 지연되더라도 라이브니스 핑이 억제되지 않습니다. 드라이버가 영구적으로 멈춘 경우에는 여전히 드라이버 수준의 타임아웃 설정이나 클라이언트 교체가 필요합니다.
 
-의존성이 있는 점검의 경우 지표를 생성하고 인스턴스를 등록합니다:
+## 커스텀 인디케이터 {#custom-indicators}
+
+의존성이 있는 점검의 경우, 인디케이터를 직접 생성하여 인스턴스를 등록합니다.
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -156,7 +158,7 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })`와 `forFeature([...])`는 인자 없이 지표 생성자를 호출하며 DI를 통해 생성자 의존성을 해결하지 않습니다. 이 옵션들은 인자가 없는 지표에만 사용해야 합니다. notifications 등 다른 패키지에서 내보낸 지표도 명시적으로 등록해야 합니다.
+`forRoot({ indicators: [...] })`와 `forFeature([...])`는 인자 없이 인디케이터 생성자를 호출하며, DI를 통해 생성자 의존성을 해결하지 않습니다. 이러한 옵션은 인자가 없는 인디케이터에만 사용하세요. 알림(notifications) 등 다른 패키지에서 내보낸 인디케이터도 명시적으로 등록해야 합니다.
 
 ## 집계 규칙 {#aggregation-rule}
 
@@ -174,10 +176,10 @@ flowchart LR
 ```
 
 - 모두 `healthy` → `healthy`
-- 하나라도 `degraded`이고 `unhealthy`가 없음 → `degraded`
-- 하나라도 `unhealthy` → `unhealthy`
+- `degraded`가 하나 이상 있고 `unhealthy`가 없음 → `degraded`
+- `unhealthy`가 하나 이상 있음 → `unhealthy`
 
-## Kubernetes 프로브 — 일반적인 구성 {#kubernetes-probes--typical-wiring}
+## Kubernetes 프로브 — 일반적인 연결 방식 {#kubernetes-probes--typical-wiring}
 
 ```yaml
 livenessProbe:
@@ -191,12 +193,11 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-애플리케이션이 이러한 HTTP 라우트를 직접 제공해야 하며, 모듈 자체는 HTTP 서버를 열지 않습니다.
-`/healthz` → `isAlive()`, `/readyz` → `isReady()`. 상세 JSON 보고서는 일반적으로 `/healthz/full` 경로 또는 Netron RPC 엔드포인트를 통해 제공됩니다.
+애플리케이션에서 이러한 HTTP 라우트를 직접 제공해야 하며, 이 모듈 자체는 HTTP 서버를 열지 않습니다. `/healthz` → `isAlive()`, `/readyz` → `isReady()`에 연결합니다. 상세 JSON 리포트는 일반적으로 `/healthz/full` 경로 또는 Netron RPC 엔드포인트를 통해 제공합니다.
 
 ## `HealthRpcService` {#healthrpcservice}
 
-`enableRpcService: true`(기본값)인 경우 Netron 서비스가 자동으로 등록됩니다:
+`enableRpcService: true`(기본값)인 경우 Netron 서비스가 자동으로 등록됩니다.
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -206,38 +207,42 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-`forRoot`에 `detailRpcRoles: ['viewer', 'operator', 'admin']`을 전달하거나 `forRootAsync` 팩토리에서 반환하여 `check`, `checkIndicator`, `listIndicators`, `uptime`, `isHealthy`를 보호할 수 있습니다. 이 정책이 적용되면 익명의 `live` 및 `ready` 프로브에는 상태와 타임스탬프만 포함됩니다. 각 모듈 등록은 고유한 정책을 가집니다. 이 옵션을 생략하면 모듈은 기존의 공개 진단 동작을 유지합니다. Omnitron은 인증된 서비스 ID를 포함하여 컨트롤 플레인 읽기 역할을 명시적으로 설정합니다.
+`check`, `checkIndicator`, `listIndicators`, `uptime`, `isHealthy`를 보호하려면 `forRoot`에 `detailRpcRoles: ['viewer', 'operator', 'admin']`를 전달하거나 `forRootAsync` 팩토리에서 해당 옵션을 반환하세요. 이 정책을 적용하면 익명 `live` 및 `ready` 프로브에는 상태(status)와 타임스탬프만 포함됩니다. 각 모듈 등록은 자체 정책을 가집니다. 이 옵션을 생략하면 모듈은 기존의 공개 진단 동작을 유지합니다. Omnitron은 인증된 서비스 ID를 포함해 컨트롤 플레인 읽기 역할을 명시적으로 설정합니다.
 
 ## TTL 캐싱 {#ttl-caching}
 
-`enableCaching: true`와 `cacheTtl: 1000`을 설정하면 완료된 결과를 1초 동안 재사용합니다. 첫 번째 결과가 완료되기 전에 들어온 동시 호출은 각각 점검을 실행하며, 단일 실행 병합(single-flight coalescing)은 수행되지 않습니다. `invalidateCache()`를 호출하면 완료된 캐시 결과가 삭제됩니다.
+`enableCaching: true`와 `cacheTtl > 0`(예: `1000` ms)을 설정하면 해당 TTL 동안 완료된 리포트를 재사용하고, **동시에** 활성 캐시 세대(generation) 내에서 동시 실행 중인 읽기 요청을 하나로 병합합니다.
+
+- 동시 `check()` 호출은 중복 인디케이터 실행을 분산(fan-out)하지 않고 대기 중인 단일 헬스 리포트를 공유합니다.
+- `checkOne(name)`은 관련 없는 다른 인디케이터를 기다리지 않고(그리고 전체 리포트 캐시를 채우지 않고) `check()`와 진행 중인 인디케이터 점검을 공유합니다.
+- `invalidateCache()`, `registerIndicator()`, `unregisterIndicator()`, `clearIndicators()`는 현재 캐시 세대를 즉시 분리합니다. 이미 대기 중인 호출자는 원래의 Promise로 완료되며, 새로운 호출자는 오래된 응답에 의해 덮어쓰일 수 없는 새로운 점검을 시작합니다.
 
 ## 토큰 {#tokens}
 
-| 토큰 |
-| --- |
-| `HEALTH_SERVICE_TOKEN` |
-| `HEALTH_MODULE_OPTIONS_TOKEN` |
-| `HEALTH_RPC_SERVICE_TOKEN` |
-| `MEMORY_HEALTH_INDICATOR_TOKEN` |
-| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN` |
-| `DISK_HEALTH_INDICATOR_TOKEN` |
-| `DATABASE_HEALTH_INDICATOR_TOKEN` |
-| `REDIS_HEALTH_INDICATOR_TOKEN` |
+| 토큰                                    |
+| --------------------------------------- |
+| `HEALTH_SERVICE_TOKEN`                  |
+| `HEALTH_MODULE_OPTIONS_TOKEN`           |
+| `HEALTH_RPC_SERVICE_TOKEN`              |
+| `MEMORY_HEALTH_INDICATOR_TOKEN`         |
+| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN`     |
+| `DISK_HEALTH_INDICATOR_TOKEN`           |
+| `DATABASE_HEALTH_INDICATOR_TOKEN`       |
+| `REDIS_HEALTH_INDICATOR_TOKEN`          |
 
-## 생명주기 {#lifecycle}
+## 수명 주기 {#lifecycle}
 
-모듈이 지표 설정을 직접 관리하며, `HealthService` 자체는 생명주기에 엄격하게 종속되지 않습니다. RPC 서비스는 표준 Netron 노출 과정의 일부로 등록됩니다.
+모듈이 인디케이터 설정을 직접 관리하며, `HealthService` 자체는 수명 주기에 엄격히 종속되지 않습니다. RPC 서비스는 표준 Netron 노출 과정의 일부로 등록됩니다.
 
 ## 안티패턴 {#anti-patterns}
 
-- **무거운 프로브.** 지표는 자주(몇 초마다) 실행됩니다. `SELECT 1`, `PING`, `process.memoryUsage`와 같이 비용이 적은 핑 수준으로 유지해야 합니다.
-- **모든 의존성을 치명적인 것으로 취급하기.** 캐시가 느려져도 읽기 작업이 차단되지는 않습니다. 치명적이지 않은 일시적 문제에는 `degraded`를 사용합니다.
-- **`timeout` 미설정.** 응답하지 않는 지표는 전체 프로브를 차단합니다. 프로브 주기 이하의 `timeout`을 구성해야 합니다.
-- **라이브니스와 레디니스 통합.** 느린 부팅 → 라이브니스 실패 → 워밍업 완료 전 파드 재시작으로 이어집니다. 항상 두 가지를 분리해야 합니다.
+- **무거운 프로브.** 인디케이터는 매우 자주(몇 초마다) 실행됩니다. 가벼운 핑(`SELECT 1`, `PING`, `process.memoryUsage`) 수준으로 유지하세요.
+- **모든 의존성을 치명적(critical)으로 취급하기.** 캐시가 느려졌다고 해서 읽기 작업까지 차단되지는 않습니다. 치명적이지 않은 일시적 장애에는 `degraded`를 사용하세요.
+- **`timeout` 미설정.** 응답 없이 멈춘 인디케이터는 전체 프로브를 차단합니다. `timeout`을 프로브 주기 이하(≤)로 구성하세요.
+- **라이브니스와 레디니스 혼용.** 부팅이 느릴 때 라이브니스가 실패하면 워밍업이 완료되기 전에 Pod가 재시작됩니다. 항상 두 프로브를 분리하세요.
 
 ## 참고 문서 {#see-also}
 
-- [애플리케이션 / 상태 점검](../application/health.md) — 개념 가이드
+- [애플리케이션 / 헬스](../application/health.md) — 개념 가이드
 - [`titan-database`](./database.mdx) — `DatabaseHealthIndicator` 제공
-- [`titan-redis`](./redis.mdx) — 두 모듈이 모두 로드되면 이 모듈의 `RedisHealthIndicator`가 우선 적용됨
+- [`titan-redis`](./redis.mdx) — 두 모듈이 모두 로드될 때 해당 모듈의 `RedisHealthIndicator`는 이 모듈의 버전으로 대체됩니다

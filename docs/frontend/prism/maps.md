@@ -29,8 +29,12 @@ of three sources, in order of precedence:
 
 A missing style displays a localizable alert. A progress indicator tracks loading, and a warning reports source errors.
 
-The map entry registers `pmtiles://` before creating a map. Reference your own
-HTTP-served PMTiles archive from a vector or raster source in the style.
+Importing `@omnitron-dev/prism/components/map` does not pull `maplibre-gl` or
+`pmtiles` at import time. Mounting a configured `<Map>` dynamically loads
+`maplibre-gl` and `pmtiles` once and registers `pmtiles://` before reading its
+style. Reference your own HTTP-served PMTiles archive from a vector or raster
+source in the style. If you supply a custom `mapLib` prop, register any needed
+protocols on that engine before mounting.
 
 ## `<Map>` {#map}
 
@@ -62,6 +66,7 @@ A pin at a coordinate, themed by default and replaceable wholesale.
 | `children` | `ReactNode` | Custom DOM instead of the default pin |
 | `popup` | `ReactNode` | Popup body, opened on click |
 | `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Default `bottom`, so the pin tip sits on the coordinate |
+| `interactive` | `boolean` | Default `true`. Set `false` for decorative labels: applies `pointer-events: none` and `inert` on the MapLibre marker host so clicks pass through, removes the subtree from tab order and the accessibility tree, closes any open popup and disables `onClick` |
 | `onClick` | `() => void` | Click-through handler |
 
 <PrismExample example="map-marker" deferred="true" hydrate="visible" />
@@ -139,8 +144,17 @@ current results. Provider ranking is preserved; invalid coordinates are rejected
 
 Every result has `id`, `label` and `point: { lng, lat }`. Generic result types
 preserve provider metadata. `labels`, `minLength`, `limit`, `debounceMs` and
-`disabled` configure the control. Failure, empty result and loading are distinct.
-The host should propagate aborts to its transport when supported.
+`disabled` configure the control. Pass `searchKey` to scope pending searches
+across provider or context changes (changing `searchKey` cancels in-flight
+requests and clears suggestions while keeping the draft text; a new `search`
+function reference alone does not cancel or restart debounce). Use `inputValue`
+and `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) for a
+controlled draft, and `onClearSelection(place)` to observe explicit clears
+(Clear button or Escape with the list closed — never on draft edits, list close
+or `searchKey` changes). Autocomplete pauses during IME composition and stops on
+blur, clearing pending suggestions so stale responses cannot reappear even when
+returning to the same provider and query text. Failure, empty result and loading
+are distinct. The host should propagate aborts to its transport when supported.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" />
 

@@ -3,19 +3,19 @@ sidebar_position: 9
 id: "tr/frontend/netron/errors"
 slug: "/tr/docs/frontend/netron/errors"
 title: "Hata yönetimi"
-description: "Hat üzerinden tipli hatalar, yeniden deneme sınıflandırması ve kurtarma desenleri."
+description: "Ağ üzerinden aktarılan tipli hatalar, yeniden deneme sınıflandırması ve kurtarma örüntüleri."
 locale: "tr"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "ebaf3bbaf26bf607"
+canonicalSha256: "29a9f9e65955be99"
 ---
 
 # Hata yönetimi {#error-handling}
 
-Uzak hatalar `TitanError` ve kararlı bir sayısal `code` kullanır. İkili (binary) RPC kayıtlı bir constructor'ı geri yükleyebilir; HTTP istemcileri ise sunucu tarafındaki özgün alt sınıfı garanti etmez. Bir constructor adına veya mesaja göre değil, `code` değerine göre dallanın.
+Uzak hatalar `TitanError` ve kararlı bir sayısal `code` kullanır. İkili RPC kayıtlı bir kurucuyu (constructor) geri yükleyebilir; HTTP istemcileri ise orijinal sunucu tarafı alt sınıfını garanti etmez. Bir kurucu adına veya mesajına göre değil, `code` değerine göre dallanın.
 
 ## TitanError {#titanerror}
 
-`TitanError` ve `ErrorCode` paket kökünden değil, `/errors` alt yolundan gelir. Paket kökü taşıma katmanı hatalarını (`NetronError`, `ConnectionError`, `TimeoutError`, …) — yani istemcinin kendisi tarafından fırlatılanları — dışa aktarırken, `/errors` ise `ErrorCode`, `Errors` fabrikası ve `toTitanError` dahil sunucunun gönderdiklerini taşır.
+`TitanError` ve `ErrorCode`, paket kökünden değil `/errors` alt yolundan gelir. Kök modül aktarım katmanı hatalarını (`NetronError`, `ConnectionError`, `TimeoutError`, …) — yani istemcinin kendisi tarafından fırlatılanları — dışa aktarırken, `/errors` alt yolu `ErrorCode`, `Errors` fabrikası ve `toTitanError` dahil olmak üzere sunucunun gönderdiklerini taşır.
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -38,28 +38,52 @@ try {
 }
 ```
 
-Tam `ErrorCode` enum'u HTTP durum kodlarını yansıtır — eksiksiz referans için [Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx) sayfasına bakın.
+Tam `ErrorCode` enum'u HTTP durum kodlarını yansıtır — eksiksiz referans için bkz.
+[Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx).
 
 ## HTTP hata sözleşmesi {#http-error-contract}
 
-Node ve tarayıcı HTTP istemcileri `netron-protocol` içindeki çözücüyü paylaşır. Eş (peer), bağlantı ve istek başına ipucu yolları sayısal kodları, ondalık kod dizelerini ve `FORBIDDEN` gibi paylaşılan sembolik kodları korur. Uygulamaya özgü semboller `details.errorCode` içinde kalır; sayısal kategorileri HTTP durumundan gelir. Hatalı biçimlendirilmiş kodlar bir başarısızlık kategorisine düşer, asla `NaN` veya başarı durumu olmaz. `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` ve `X-Span-Id`, kimlik doğrulama ve hız sınırı hataları dahil olmak üzere tanılama için hata üzerinde kullanılabilir kalır.
+Node ve tarayıcı HTTP istemcileri `netron-protocol` içindeki çözücüyü
+(`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`) paylaşır. Eş (peer),
+bağlantı ve istek bazlı ipucu yolları sayısal kodları, ondalık kod dizelerini
+ve `FORBIDDEN` gibi ortak sembolik kodları korur. Uygulamaya özgü semboller
+`details.errorCode` içinde kalır; sayısal kategorileri ise HTTP durumundan gelir.
+`TitanError.responseStatus`, gerçek HTTP aktarım durumunu eşlenen `httpStatus` değerinden
+ayrı olarak kaydeder (HTTP 503 yükü içindeki bir hız sınırı kodunun yürütme öncesi
+429 reddi gibi görünmesini önlemek için RPC aktarım zarflarından çıkarılır). HTTP `429` ve `503` yanıtlarında `decodeHttpError`,
+`Retry-After` başlığını `parseRetryAfterMs` ile ayrıştırır ve daha uzun pencereyi
+`details.retryAfter` içine birleştirir; `retryDelayFloorMs(error)` birleşik milisaniye
+tabanını hesaplar (yeniden deneme çağıranlarının asla anlık zamanlayıcı planlamaması için
+hatalı biçimlendirilmiş veya negatif değerlerde `Infinity` döndürür) ve `TitanError.getRetryStrategy()`
+`2_147_483_647` ms üzerindeki gecikmeleri reddeder.
+Hatalı biçimlendirilmiş kodlar asla `NaN` veya başarı durumuna değil, bir hata kategorisine geri döner.
+`X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` ve `X-Span-Id`, kimlik doğrulama ve hız sınırı hataları dahil olmak üzere tanılama için hata nesnesi üzerinde erişilebilir kalır.
 
-İzin reddi 403 olarak kalır; yetki servisi kesintisi ise 503 olarak kalır. Bu ayrım hem operatöre gösterilen mesajı hem de bir ajanın verebileceği kararı belirler. Reddedilen bir mutasyonu tekrarlamayın veya zaman aşımını iptal kanıtı olarak yorumlamayın. İstek son süresi yalnızca başlıkların alınmasını değil, gövdenin okunmasını da kapsar; süresi dolan bir istek aynı bağlantı üzerindeki başka bir isteği iptal etmez.
+Bir izin reddi 403 olarak kalır; bir yetki kesintisi 503 olarak kalır. Bu ayrım
+hem operatöre gösterilen mesajı hem de bir ajanın verebileceği kararı belirler.
+Reddedilen bir mutasyonu tekrarlamayın veya bir zaman aşımını iptal kanıtı olarak yorumlamayın.
+İstek son tarihi yalnızca başlıkları almayı değil gövdeyi okumayı da kapsar;
+süresi dolan bir istek aynı bağlantıdaki başka bir isteği iptal etmez.
 
-## Taşıma katmanı hataları {#transport-level-errors}
+## Aktarım katmanı hataları {#transport-level-errors}
 
 Sunucunun `TitanError` sisteminden gelmeyen hatalar:
 
 | Sınıf | Ne zaman | Kurtarılabilir mi? |
-| ----- | ---- | :----------: |
-| `NetworkError` | DNS hatası, bağlantı reddedildi, tarayıcı çevrimdışı | ✓ (çoğunlukla) |
+| ----- | -------- | :----------------: |
+| `NetworkError` | DNS hatası, bağlantı reddi, tarayıcı çevrimdışı | ✓ (genellikle) |
 | `TimeoutError` | İstek `timeout` süresini aştı | ⚠ (bazen) |
 | `ConnectionError` | WS yükseltmesi başarısız; HTTP sertifikası geçersiz | ✗ |
-| `TransportError` | Genel taşıma katmanı hatası | ⚠ |
+| `TransportError` | Genel aktarım katmanı hatası | ⚠ |
 
-Bunlar, diğer Netron hata sınıflarıyla (`NetronError`, `ProtocolError`, `ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`, `SerializationError`) birlikte paket kökünden dışa aktarılır.
+Bunlar, diğer Netron hata sınıflarıyla (`NetronError`, `ProtocolError`,
+`ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`,
+`SerializationError`) birlikte paket kökünden dışa aktarılır.
 
-> `CircuitOpenError` adında bir sınıf **yoktur**. Akıcı HTTP arayüzünün devre kesicisi açık olduğunda, `code: ErrorCode.SERVICE_UNAVAILABLE` (mesaj `"Circuit breaker is open"`) değerine sahip bir `TitanError` fırlatır — bir sınıfı değil, kodu kontrol edin.
+> `CircuitOpenError` diye bir sınıf **yoktur**. Akıcı HTTP
+> arayüzünün devre kesicisi açık olduğunda `code: ErrorCode.SERVICE_UNAVAILABLE`
+> (mesaj `"Circuit breaker is open"`) içeren bir `TitanError` fırlatır —
+> sınıfı değil kodu kontrol edin.
 
 ```typescript
 import { NetworkError, TimeoutError, ConnectionError }
@@ -116,7 +140,8 @@ const invite = users.invite.useMutation({
 
 ## Sunucu tarafı doğrulama hataları {#server-side-validation-errors}
 
-Sunucunun `@Validate({ input: schema })` dekoratörü reddettiğinde, hata alan düzeyinde ayrıntılar taşır:
+Sunucunun `@Validate({ input: schema })` dekoratörü reddettiğinde, hata
+alan düzeyinde ayrıntılar taşır:
 
 ```typescript
 {
@@ -145,24 +170,33 @@ catch (e) {
 }
 ```
 
-Hata, tıpkı istemci tarafı hataları gibi eşleşen `<Field>` altında görünür — özel bir UI yolu yoktur.
+Hata, tıpkı istemci tarafı hatalar gibi eşleşen `<Field>` altında görünür — özel bir UI yolu gerekmez.
 
 ## Yeniden deneme sınıflandırması {#retry-classification}
 
-Akıcı HTTP arayüzünün yeniden deneme mekanizması (`.retry({ ... })` aracılığıyla `RetryOptions`), hataları isteğin sunucuya kesinlikle hiç ulaşmadığı durumlar ile işlenmiş olabileceği *belirsiz* durumlar arasında sınıflandıran varsayılan bir `shouldRetry` ile gelir. Belirsiz hatalar **yalnızca çağrıyı `idempotent: true` olarak işaretlediğinizde** yeniden denenir, böylece bir mutasyon hiçbir zaman sessizce yeniden çalıştırılmaz:
+Akıcı HTTP arayüzünün yeniden deneme mekanizması (`.retry({ ... })` üzerinden `RetryOptions`),
+hataları isteğin sunucuya hiç ulaşmadığının kanıtlanabilir olması ile işlenmiş olabileceği
+*belirsiz* bir hata arasında sınıflandıran varsayılan bir `shouldRetry` ile gelir.
+Belirsiz hatalar **yalnızca çağrıyı `idempotent: true` olarak işaretlediğinizde** yeniden denenir;
+böylece bir mutasyon asla sessizce yeniden yürütülmez:
 
 | Hata | Varsayılan olarak yeniden denenir mi? | Neden |
-| ------- | :-----------------: | --- |
-| Bağlantı reddedildi / DNS / ulaşılamıyor | ✓ | İstek kesinlikle sunucuya hiç ulaşmadı |
-| `429 TOO_MANY_REQUESTS` | ✓ | Sunucu işlemeden reddetti; `Retry-After` değerine uyar |
+| ---- | :-----------------------------------: | ----- |
+| Bağlantı reddi / DNS / erişilemez | ✓ | İstek kanıtlanabilir biçimde sunucuya hiç ulaşmadı |
+| `429 TOO_MANY_REQUESTS` | yalnızca `idempotent` ise | Bir işleyici veya çağrı sonrası kanca yazma işlemini onayladıktan sonra `429` döndürebilir; `Retry-After` (`retryDelayFloorMs`) değerine uyar |
 | Bağlantı sıfırlama / zaman aşımı | yalnızca `idempotent` ise | Belirsiz — işlenmiş olabilir |
 | `5xx` (sunucu) / `408` | yalnızca `idempotent` ise | Belirsiz |
 | `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | yalnızca `idempotent` ise | Belirsiz |
 | Diğer `4xx` (`400`/`403`/`404`/`409`/`422`) | ✗ | Deterministik istemci hatası — değişmeyecektir |
 | `TypeError` / `ReferenceError` | ✗ | Programlama hatası |
-| `401 UNAUTHORIZED` | özel | Bir kimlik doğrulama hatası ara katmanı (middleware) token'ı yeniler ve bir kez yeniden çağırır (yeniden denemeden ayrıdır) |
+| `401 UNAUTHORIZED` | özel | Bir kimlik doğrulama hatası ara katmanı belirteci yeniler ve bir kez yeniden çağırır (yeniden denemeden ayrıdır) |
 
-Özel bir `shouldRetry` işlevi kapıyı tamamen geçersiz kılar — karar size aittir (imza `(error, attempt) => boolean | Promise<boolean>`):
+Aktarım `responseStatus` değeri (mevcut olduğunda), yeniden denemeleri sınıflandırırken
+çözümlenen hata kodlarına göre önceliklidir ve `maxDelay` veya `2_147_483_647` ms değerini aşan
+herhangi bir `Retry-After` gecikmesi süresiz beklemek yerine hemen reddedilir.
+
+Özel bir `shouldRetry` geçidi tamamen geçersiz kılar — karar tamamen size aittir
+(imza `(error, attempt) => boolean | Promise<boolean>`):
 
 ```typescript
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
@@ -183,7 +217,8 @@ await users
 
 ## Devre kesici entegrasyonu {#circuit-breaker-integration}
 
-Devre kesici bir ara katman (middleware) **değildir** — `CircuitBreakerOptions` ile yapılandırılmış bir `RetryManager` (akıcı HTTP arayüzü) üzerinde yaşar:
+Devre kesici bir ara katman (middleware) **değildir** — `CircuitBreakerOptions` ile
+yapılandırılmış bir `RetryManager` (akıcı HTTP arayüzü) üzerinde yaşar:
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -202,13 +237,22 @@ const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 await users.retry({ attempts: 3 }).api.findById(id);
 ```
 
-Kesici **her denemeden önce** kontrol edilir: açık olduğu sürece çağrılar hızlıca başarısız olur — `RetryManager`, isteği denemeden `code: ErrorCode.SERVICE_UNAVAILABLE` (mesaj `"Circuit breaker is open"`) değerine sahip bir `TitanError` fırlatır. `cooldownTime` sonrasında tek bir yoklama isteği çalıştırılır; başarı kesiciyi kapatır. `CircuitOpenError` adında bir sınıf yoktur — koda göre eşleştirin.
+Kesici **her denemeden önce** kontrol edilir: açık olduğu sürece
+çağrılar hızlı başarısız olur — `RetryManager`, isteği denemeden
+`code: ErrorCode.SERVICE_UNAVAILABLE` (mesaj `"Circuit breaker is open"`)
+ile bir `TitanError` fırlatır. `cooldownTime` sonrasında tek bir yoklama çalışır;
+başarı kesiciyi kapatır. `CircuitOpenError` diye bir sınıf yoktur — koda göre eşleştirin.
 
-## Hata UI desenleri {#error-ui-patterns}
+## Hata UI örüntüleri {#error-ui-patterns}
 
 ### Satır içi form hataları (mutasyonlar) {#inline-form-errors-mutations}
 
-`FormAlert` mesajı **children** olarak alır — `error` prop'u yoktur. Bu ayrım göründüğünden daha önemlidir: bileşen DOM'dan kaldırılmak (unmount) yerine boş children ile render edilir (böylece koşullu bir alan düzen kaymasına neden olmaz) ve kendisini `role="alert"`, `aria-live="assertive"` ve `aria-atomic="true"` ile duyurur. Dolayısıyla hata nesnesini var olmayan bir prop'a geçirmek, ekran okuyucunun boş olarak duyurduğu bir uyarı üretir — hatanın olması gereken yerde sessizlik oluşur.
+`FormAlert` mesajı **children** olarak alır — bir `error` prop'u yoktur.
+Bu ayrım göründüğünden daha önemlidir: bileşen bağlantısını kesmek (unmount) yerine
+boş children ile render olur (böylece koşullu bir yuva düzen kaymasına yol açmaz) ve
+kendisini `role="alert"`, `aria-live="assertive"` ve `aria-atomic="true"` ile duyurur.
+Bu nedenle hata nesnesini var olmayan bir prop'a geçirmek, ekran okuyucunun boş olarak
+duyurduğu bir uyarı üretir — hatanın olması gereken yerde sessizlik oluşur.
 
 ```tsx
 <form>
@@ -222,7 +266,7 @@ Kesici **her denemeden önce** kontrol edilir: açık olduğu sürece çağrıla
 </form>
 ```
 
-### Sayfa düzeyinde hata (sorgu başarısızlığı) {#page-level-error-query-failure}
+### Sayfa düzeyinde hata (sorgu hatası) {#page-level-error-query-failure}
 
 ```tsx
 if (error instanceof TitanError && error.code === ErrorCode.NOT_FOUND) {
@@ -244,7 +288,7 @@ if (error) {
 }
 ```
 
-### Toast (arka plan hatası) {#toast-background-failure}
+### Bildirim / Toast (arka plan hatası) {#toast-background-failure}
 
 ```tsx
 const save = useMutation({
@@ -254,7 +298,8 @@ const save = useMutation({
 });
 ```
 
-**Arka plan olayları** (otomatik kaydetme başarısız oldu, webhook hata verdi) için toast'lar; birincil içerik için sayfa düzeyinde kartlar; form gönderimleri için satır içi uyarılar kullanın.
+**Arka plan olayları** (otomatik kaydetme başarısız oldu, webhook hata verdi) için toast'ları;
+birincil içerik için sayfa düzeyinde kartları; form gönderimleri için satır içi uyarıları kullanın.
 
 ## Hata sınırları {#error-boundaries}
 
@@ -278,7 +323,8 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Sınır yalnızca **render sırasındaki** hataları yakalar — asenkron hatalar standart `useQuery` `error` akışından geçer.
+Sınır yalnızca **render zamanı** hatalarını yakalar — asenkron hatalar
+standart `useQuery` `error` akışından geçer.
 
 ## Genel hata yönetimi {#global-error-handling}
 
@@ -293,7 +339,7 @@ client.on('error', (error, ctx) => {
 });
 ```
 
-İdareli kullanın — çoğu hata bağlamın daha zengin olduğu çağrı noktasında ele alınmalıdır.
+Ölçülü kullanın — çoğu hata bağlamın daha zengin olduğu çağrı noktasında ele alınmalıdır.
 
 ## Sentry'ye raporlama {#reporting-to-sentry}
 
@@ -317,29 +363,47 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-Gürültüyü filtreleyin — `NOT_FOUND` veya `UNAUTHORIZED` hatalarını raporlamayın, bunlar yazılım hatası değildir.
+Gürültüyü filtreleyin — `NOT_FOUND` veya `UNAUTHORIZED` hatalarını raporlamayın,
+bunlar yazılım hatası değildir.
 
-## Anti-desenler {#anti-patterns}
+## Karşıt örüntüler {#anti-patterns}
 
-- **Genel olarak `Error` yakalamak.** Tipli kimliği kaybeder; her zaman `instanceof TitanError` kontrolü yapın.
-- **Her hatayı "Bir şeyler ters gitti" ile eşlemek.** Kullanıcılar eyleme geçirilebilir bilgi alamaz; `code` değerini kontrol edin ve buna göre yönlendirin.
-- **`4xx` durumlarında yeniden deneme yapmak.** İşe yaramaz; kullanıcının tüm sabrını tüketir.
-- **İstemci tarafında tüm `TitanError` ayrıntılarını loglamak.** Sunucu ayrıntıları hassas olabilir; `code` + `message` loglayın.
-- **Özel hata sınıflarını kaydetmeden fırlatmak.** İletim biçimi (wire-format) yalnızca alıcının bildiği sınıfları korur; uygulamaya özgü hatalar için `TitanError` sınıfını genişletin ve her iki tarafın da aynı tanımı içe aktardığından emin olun.
-- **`useQuery` için hata UI'ı olmaması.** Arka uç hatasında kullanıcılar sonsuz bir yükleme göstergesi görür; her zaman `isError` durumunu ele alın.
+- **`Error`'ı genel olarak yakalamak.** Tipli kimliği kaybeder;
+  her zaman `instanceof TitanError` kontrolü yapın.
+- **Her hatayı "Something went wrong" mesajına eşlemek.** Kullanıcılar
+  eyleme geçirilebilir bilgi alamaz; `code` değerini kontrol edin ve buna göre yönlendirin.
+- **`4xx` üzerinde yeniden deneme yapmak.** İşe yaramaz; kullanıcının tüm
+  sabrını tüketir.
+- **İstemci tarafında tam `TitanError` ayrıntılarını günlüğe kaydetmek.** Sunucu
+  ayrıntıları hassas olabilir; `code` + `message` kaydedin.
+- **Kayıt etmeden özel hata sınıfları fırlatmak.**
+  Aktarım biçimi yalnızca alıcının bildiği sınıfları korur;
+  uygulamaya özgü hatalar için `TitanError`'ı genişletin ve her iki
+  tarafın da aynı tanımı içe aktardığından emin olun.
+- **`useQuery` için hata UI'ı olmaması.** Kullanıcılar arka uç hatasında
+  sonsuz bir yükleme göstergesi görür; her zaman `isError` durumunu ele alın.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **`message` üzerine değil, `code` üzerine dallanın.** Mesajlar insanlar tarafından okunabilir niteliktedir; kodlar kararlıdır.
-- **Alan düzeyindeki hataları alanların yanında gösterin**; form düzeyindeki hataları formun üstünde; geçici/arka plan hatalarını toast içinde gösterin.
-- **Genel raporlama için `sentryMiddleware`'i bir kez bağlayın**; çağrı noktalarının UI'ı yönetmesine izin verin.
-- **Yeniden denemeyi devre kesici ile eşleştirin.** Yeniden denemelerin sorunlu bir arka uç üzerindeki hata yükünü artırmaması için `RetryManager`'ı `circuitBreaker` ile yapılandırın.
-- **Idempotent çağrıları `idempotent: true` olarak işaretleyin.** Varsayılan akıcı yeniden deneme mekanizması belirsiz hataları (5xx / sıfırlama / zaman aşımı) yalnızca idempotent çağrılar için yeniden dener — mutasyonlar güvende kalır.
-- **`TOO_MANY_REQUESTS` üzerinde `Retry-After` başlığına uyun** — akıcı `RetryManager` bunu otomatik olarak okur; kendi yeniden deneme döngünüzü yazarsanız bunu manuel olarak yapın.
+- **`message` üzerinde değil `code` üzerinde dallanın.** Mesajlar
+  insanlar tarafından okunabilir; kodlar ise kararlıdır.
+- **Alan düzeyindeki hataları alanların yanında**, form düzeyindeki
+  hataları formun üzerinde, geçici/arka plan hatalarını toast'larda gösterin.
+- **Genel raporlama için `sentryMiddleware`'i bir kez bağlayın**;
+  UI'ı çağrı noktalarının yönetmesine izin verin.
+- **Yeniden denemeyi devre kesici ile eşleştirin.** Yeniden denemelerin
+  sorunlu bir arka uçtaki hata yükünü artırmaması için `RetryManager`'ı
+  `circuitBreaker` ile yapılandırın.
+- **İdempotent çağrıları `idempotent: true` olarak işaretleyin.** Varsayılan
+  akıcı yeniden deneme, belirsiz hataları (`429`, `5xx`, `408`, sıfırlama,
+  zaman aşımı) yalnızca idempotent çağrılar için yeniden dener — mutasyonlar güvende kalır.
+- **`TOO_MANY_REQUESTS` üzerinde `Retry-After` başlığına uyun** — akıcı
+  `RetryManager` bunu otomatik olarak okur; kendi yeniden deneme döngünüzü
+  yazıyorsanız bunu manuel olarak yapın.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
-- [Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx) — tam sunucu tarafı hata referansı
+- [Titan / Hata kataloğu](../../titan/modules/errors-catalog.mdx) — eksiksiz sunucu tarafı hata referansı
 - [Tarayıcı istemcisi / Akıcı HTTP arayüzü](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — akıcı yeniden deneme ve devre kesme
-- [Ara katman / Ara katman olmayanlar](./middleware.md#not-middleware) — yeniden deneme/önbellek/devre kesmenin neden ara katman olmadığı
-- [Kimlik doğrulama / 401 yönetimi](./auth.md#auto-refresh-flow)
+- [Ara katman / Ara katman değil](./middleware.md#not-middleware) — yeniden deneme/önbellek/devre kesmenin neden ara katman olmadığı
+- [Kimlik doğrulama / 401 işleme](./auth.md#auto-refresh-flow)

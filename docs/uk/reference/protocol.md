@@ -1,34 +1,34 @@
 ---
 id: "uk/reference/protocol"
 slug: "/uk/docs/reference/protocol"
-title: "Протокол та HTTP-примітиви"
-description: "Спільні мережеві контракти та HTTP-механізми, які використовують сервер і браузерні клієнти."
+title: "Протокол і HTTP-примітиви"
+description: "Спільні мережеві контракти та HTTP-механізми, що використовуються сервером і браузерними клієнтами."
 locale: "uk"
 canonicalId: "reference/protocol"
-canonicalSha256: "7cc203fda4d30f8c"
+canonicalSha256: "037e958a378e5b0c"
 ---
 
-# Протокол та HTTP-примітиви {#protocol-and-http-primitives}
+# Протокол і HTTP-примітиви {#protocol-and-http-primitives}
 
 Два пакети містять визначення, спільні для Titan і браузерного клієнта.
 Більшість застосунків використовують високорівневі API
 [сервера](../titan/netron.md) та [клієнта](../frontend/netron/browser.md).
-Ці пакети важливі під час створення адаптера, аналізу мережевого контракту
-або діагностики сумісності.
+Ці пакети стають важливими під час створення адаптера, інспектування мережевого
+контракту або діагностики сумісності.
 
 ## `@omnitron-dev/netron-protocol` {#omnitron-devnetron-protocol}
 
-| Сімейство експортів | Призначення |
+| Група експортів | Призначення |
 | --- | --- |
-| `ServiceDescriptor`, `isServiceDescriptor`, `InterfaceOf`, `ServiceMethodName`, `ServiceArguments`, `ServiceResult` | Типізовані контракти сервісів з єдиним джерелом істини, спільні для `@Service(...)`, `netron-browser` та `netron-react` |
+| `ServiceDescriptor`, `isServiceDescriptor`, `InterfaceOf`, `ServiceMethodName`, `ServiceArguments`, `ServiceResult` | Єдине джерело істини для типізованих сервісних контрактів, спільних для `@Service(...)`, `netron-browser` і `netron-react` |
 | `Uid`, `uuid`, `MAX_UID_VALUE` | Генерація ідентифікаторів та їхній мережевий ліміт |
-| `Definition`, `Reference` | Визначення сервісів та віддалені посилання |
+| `Definition`, `Reference` | Визначення сервісів і віддалені посилання |
 | `ServiceContract`, `ServiceMetadata`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Спільні типи опису сервісів |
-| `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Конструювання пакетів, коди операцій і типи потоків |
-| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError` | Таксономія помилок і декодування HTTP-відповідей із помилками, спільні для обох сторін |
-| `TitanError`, `AggregateError`, `ErrorPool` | Структуровані збої |
+| `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Формування пакетів, коди операцій і типи потоків |
+| `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs` | Таксономія помилок, декодування HTTP-відповідей із помилками та допоміжні функції затримки `Retry-After`, спільні для обох сторін |
+| `TitanError`, `AggregateError`, `ErrorPool` | Структуровані збої (`TitanError.responseStatus` зберігає необроблений статус HTTP-транспорту окремо від зіставленого `httpStatus` і виключається з мережевих конвертів RPC) |
 | `createError`, `ensureError`, `isErrorCode` | Створення та звуження типів помилок |
-| `isClientError`, `isServerError`, `isRetryableError`, `getErrorCategory`, `toHttpStatus` | Класифікація для сторін виклику та транспортів |
+| `isClientError`, `isServerError`, `isRetryableError`, `getErrorCategory`, `toHttpStatus` | Класифікація помилок для викликачів і транспортів |
 | `getErrorName`, `getDefaultMessage` | Стабільні назви та резервні описи |
 
 ```typescript
@@ -55,29 +55,29 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 ```
 
 Пакет не має залежностей часу виконання. Це більше, ніж набір числових
-констант: визначення сервісів, структури пакетів та ієрархія помилок також
-є спільними. Перевірте [індекс API](./api-index.mdx), щоб дізнатися точні
-експорти в поточному дереві вихідного коду.
+констант: визначення сервісів, структури пакетів та ієрархія помилок
+також є спільними. Точний перелік експортів у поточному дереві
+вихідного коду дивіться в [індексі API](./api-index.mdx).
 
-Сумісний пакет не забезпечує автентифікацію і не валідує корисне
+Сумісний пакет не встановлює автентифікацію й не валідує
 бізнес-навантаження. Залишайте ці задачі на їхніх задокументованих межах.
-Не надавайте приватних значень наявним кодам операцій; обидві сторони мають
-узгоджувати будь-яке розширення протоколу.
+Не надавайте приватних значень наявним кодам операцій; будь-яке
+розширення протоколу має бути узгоджене обома сторонами.
 
 ## `@omnitron-dev/netron-http-core` {#omnitron-devnetron-http-core}
 
 | Експорт | Відповідальність |
 | --- | --- |
-| `HttpCacheManager` | Спільна механіка HTTP-кешування |
-| `RetryManager` | Повторні спроби та поведінка circuit-breaker |
-| `QueryBuilder` | Конфігурація запитів |
-| `ConfigurableProxy` | Fluent-конфігурація запиту навколо виконавця |
+| `HttpCacheManager` | Спільні механізми HTTP-кешу: `scope` покоління, що оновлюється під час `clear()`, об'єднання одночасних запитів (single-flight coalescing) у `getShared()` за збігом політики із захистом живості `canContinue`, `captureEntry()`, витіснення за порядком запису `maxEntries` + `maxSizeBytes` (із пропуском окремих надвеликих записів) та від'єднання незавершених запитів під час інвалідації |
+| `RetryManager` | Повторні спроби та автоматичний вимикач із ковзним вікном: вимагає `idempotent: true` для HTTP `429`, а також для `408`, `5xx`, скидань і тайм-аутів (дотримуючись `retryDelayFloorMs` до `maxDelay` та `2_147_483_647` мс), перевіряє межі таймера з `RangeError`, ізолює винятки спостерігачів і обмежує напіввідкриті зондувальні запити |
+| `QueryBuilder` | Плавна конфігурація запитів: знімає зліпок параметрів і клонує `methodInput` для повторних спроб або фонового оновлення `.background(interval)`, відхиляє поєднання `.optimistic()` + `.background()`, обмежує `.dedupe(intentId)` областю transport/cache-scope/service/method/intent/optimistic (ніколи не дедуплікуючи оптимістичні записи лише за ключем кешу) та застосовує `.invalidateOn(tags)` у разі успіху |
+| `ConfigurableProxy` | Плавна конфігурація запиту навколо виконавця |
 | `IHttpRequestExecutor` | Контракт адаптера для виконання налаштованого запиту |
 | `HttpRequestContext`, `HttpRequestHints`, `HttpRequestMessage` | Типи запитів, спільні для адаптерів |
-| `HttpCoreLogger` | Мінімальний контракт логування |
+| `HttpCoreLogger` | Мінімальний контракт журналювання |
 
 Супутні типи включають `CacheOptions`, `CacheStats`, `RetryOptions`,
-`RetryStats`, `CircuitBreakerOptions` та `QueryOptions`.
+`RetryStats`, `CircuitBreakerOptions` і `QueryOptions`.
 Ця точка входу не експортує `RequestBatcher`.
 
 Надавайте перевагу [HTTP-інтерфейсу браузерного клієнта](../frontend/netron/browser.md),
@@ -85,10 +85,10 @@ export const decoded = decodeHttpError(404, { code: 404, message: 'Not found' })
 кешу, скасування та вивільнення ресурсів. Повторюйте запит із побічними
 ефектами лише тоді, коли це дозволяє контракт ідемпотентності операції.
 
-## Оновлюйте сервер і клієнт усвідомлено {#upgrade-server-and-client-deliberately}
+## Оновлюйте сервер і клієнт зважено {#upgrade-server-and-client-deliberately}
 
 Фіксуйте залежності застосунку та зберігайте lockfile. Виконуйте компіляцію
-з урахуванням цільового контракту, після чого перевіряйте реальний виклик
-та повний цикл обробки помилки. Уже розгорнуті клієнти не отримують новий
-контракт після перебудови сервера. Дивіться [сумісність](./compatibility.md)
-та [серіалізацію](../titan/netron/serialization.md).
+відносно цільового контракту, а потім перевіряйте реальний виклик і повний цикл
+проходження помилки. Уже розгорнуті клієнти не отримують новий контракт після
+перезбірки сервера. Дивіться [сумісність](./compatibility.md) і
+[серіалізацію](../titan/netron/serialization.md).

@@ -6,7 +6,7 @@ title: "1. Initialisation"
 description: "Dossier vide → monorepo fonctionnel → application Titan « hello world »."
 locale: "fr"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "0f91701d8d2287e5"
+canonicalSha256: "cbdb379171ae39a4"
 ---
 
 # Étape 1 — Initialisation {#step-1-scaffold}
@@ -105,7 +105,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.42"
+    "@omnitron-dev/titan": "0.4.43"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -184,7 +184,7 @@ La commande de développement compile les décorateurs avec leurs métadonnées 
 Dans un autre terminal, depuis la racine de l'espace de travail :
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.42
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

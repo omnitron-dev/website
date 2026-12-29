@@ -6,7 +6,7 @@ title: "Arka Plan Servisi (Daemon)"
 description: "Uzun süre çalışan denetleyici — yaşam döngüsü, durum yönetimi ve RPC yüzeyi."
 locale: "tr"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "ab14056d2b8b2099"
+canonicalSha256: "1a378c6ff4b6e53f"
 ---
 
 # Arka Plan Servisi {#daemon}
@@ -264,7 +264,7 @@ sistemi erişim sınırı vardır. [Netron istek bütçeleri](../titan/netron/tr
 
 ## RPC yüzeyi — `OmnitronDaemon` servisi {#rpc-surface--omnitrondaemon-service}
 
-Daemon, Netron veri yolu üzerine `@Service({ name: 'OmnitronDaemon' })` kaydını yapar. [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts) dosyasından doğrulanmıştır.
+Daemon, Netron veri yolu üzerine `@Service({ name: 'OmnitronDaemon' })` kaydını yapar. [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts) dosyasından doğrulanmıştır.
 
 Daemon, her istek için şu rolleri denetler.
 

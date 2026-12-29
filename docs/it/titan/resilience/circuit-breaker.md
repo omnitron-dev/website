@@ -2,18 +2,16 @@
 sidebar_position: 3
 id: "it/titan/resilience/circuit-breaker"
 slug: "/it/docs/titan/resilience/circuit-breaker"
-title: "Interruttore di circuito"
-description: "Interrompi le chiamate verso una dipendenza in errore. Lasciala raffreddare. Riprendi gradualmente."
+title: "Interruttore di circuito (Circuit Breaker)"
+description: "Interrompi le chiamate a una dipendenza in errore. Lasciale tempo di recuperare. Riprendi gradualmente."
 locale: "it"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
-# Interruttore di circuito {#circuit-breaker}
+# Interruttore di circuito (Circuit Breaker) {#circuit-breaker}
 
-`CircuitBreaker` è una classe di `@omnitron-dev/titan/utils`. Non
-esiste alcun decoratore `@CircuitBreaker`: istanzia la classe e usa
-`.execute()` attorno al lavoro che desideri proteggere.
+`CircuitBreaker` è una classe di `@omnitron-dev/titan/utils`. Non esiste un decoratore `@CircuitBreaker`: istanzia la classe e usa `.execute()` attorno al lavoro che vuoi proteggere.
 
 ## Stati {#states}
 
@@ -25,11 +23,11 @@ enum CircuitState {
 }
 ```
 
-| Stato        | Comportamento                                                       |
-| ------------ | --------------------------------------------------------------- |
-| **Closed**   | Le chiamate passano normalmente. I fallimenti contribuiscono alla soglia. |
+| Stato        | Comportamento                                                        |
+| ------------ | -------------------------------------------------------------------- |
+| **Closed**   | Le chiamate passano. I fallimenti vengono conteggiati per la soglia. |
 | **Open**     | Le chiamate falliscono immediatamente. Nessuna richiesta al backend. |
-| **HalfOpen** | Passa una chiamata di sonda. Successo → Closed. Fallimento → Open. |
+| **HalfOpen** | Passa una chiamata di sonda. Successo → Closed. Fallimento → Open.   |
 
 Transizioni:
 
@@ -61,27 +59,18 @@ try {
 }
 ```
 
-La struttura completa di `CircuitBreakerConfig` si trova in
-`utils/resilience.ts`. Opzioni comuni (consulta il sorgente per l'elenco
-canonico):
+La struttura completa di `CircuitBreakerConfig` si trova in `utils/resilience.ts`. Opzioni principali (consulta il sorgente per l'elenco canonico):
 
 - `failureThreshold` — numero di fallimenti prima dell'apertura (predefinito `5`).
-- `resetTimeout` — millisecondi in stato `Open` prima di passare a `HalfOpen`
-  (predefinito `30000`).
-- `successThreshold` — chiamate di sonda riuscite in `HalfOpen` prima di
-  tornare a `Closed` (predefinito `1`).
-- `volumeThreshold` — numero minimo di chiamate prima che la soglia di
-  fallimento abbia effetto (predefinito `10`; evita l'apertura su un singolo
-  campione negativo).
-- `failureRateThreshold` — apre il circuito quando il *tasso* di fallimento (0–100)
-  nella finestra mobile supera questo valore, anziché usare un conteggio assoluto.
-- `requestTimeout` — timeout opzionale per singola chiamata (ms) applicato
-  all'interno di `execute()`.
+- `resetTimeout` — millisecondi in stato `Open` prima di passare a `HalfOpen` (predefinito `30000`).
+- `successThreshold` — chiamate di sonda riuscite in stato `HalfOpen` prima di tornare a `Closed` (predefinito `1`).
+- `volumeThreshold` — numero minimo di chiamate prima che la soglia di fallimento abbia effetto (predefinito `10`; evita l'attivazione su un singolo campione negativo).
+- `failureRateThreshold` — apre il circuito quando la *percentuale* di fallimenti (0–100) nella finestra mobile supera questo valore, anziché usare un conteggio assoluto.
+- `requestTimeout` — timeout opzionale per singola chiamata (ms) applicato all'interno di `execute()` (il relativo timer di scadenza viene cancellato immediatamente alla risoluzione o al rigetto).
 
 ## Stato per istanza {#per-instance-state}
 
-Ogni istanza di `CircuitBreaker` mantiene il proprio stato. Usa un'istanza
-per ciascuna dipendenza che vuoi proteggere:
+Ogni istanza di `CircuitBreaker` mantiene il proprio stato. Usa un'istanza per ciascuna dipendenza che vuoi proteggere:
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -101,15 +90,11 @@ class PaymentsService {
 }
 ```
 
-Un fallimento in `chargeStripe` apre *solo* il circuito di Stripe;
-PayPal rimane disponibile.
+Un fallimento in `chargeStripe` apre *solo* il circuito di Stripe; PayPal rimane disponibile.
 
 ## Osservabilità {#observability}
 
-`CircuitBreaker` estende `EventEmitter`. Gli eventi emessi sono
-`stateChange`, `success`, `failure`, `rejected` e `reset` — non esistono
-eventi separati `open` / `close` / `halfOpen`. Osserva `stateChange` e
-diramati in base al nuovo stato:
+`CircuitBreaker` estende `EventEmitter`. Gli eventi emessi sono `stateChange`, `success`, `failure`, `rejected` e `reset` — non esistono eventi separati `open` / `close` / `halfOpen`. Osserva `stateChange` e gestisci il flusso in base al nuovo stato:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -128,10 +113,9 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Per il controllo imperativo senza `execute()`, il circuit breaker espone anche
-`isOpen()`, `recordSuccess()` e `recordFailure()`.
+Per un controllo imperativo senza `execute()`, il breaker espone anche `isOpen()`, `recordSuccess()` e `recordFailure()`.
 
-## Composizione con i nuovi tentativi {#composing-with-retry}
+## Composizione con retry {#composing-with-retry}
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -143,21 +127,11 @@ await breaker.execute(() =>
 );
 ```
 
-Circuit breaker all'esterno, retry all'interno. Quando il circuito è aperto,
-i nuovi tentativi non vengono eseguiti — il circuit breaker rifiuta prima che
-`retry()` venga invocata.
+Il breaker all'esterno, il retry all'interno. Quando il circuito è aperto, i tentativi di retry non vengono eseguiti: il breaker rifiuta prima che `retry()` venga chiamato.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Soglia troppo bassa.** Un circuit breaker che si apre al primo fallimento
-  oscilla continuamente. Abbina `failureThreshold` a `volumeThreshold`
-  (o a conteggi per finestra temporale).
-- **`timeout` troppo breve.** La dipendenza non si è ancora ripresa, la
-  sonda fallisce e il circuito si riapre. Un ripristino reale richiede da
-  secondi a minuti.
-- **Stesso circuit breaker per dipendenze non correlate.** Un fallimento in
-  un servizio apre il circuito per un altro. Usa un circuit breaker per
-  ciascuna dipendenza.
-- **Nessun fallback.** Ogni circuit breaker dovrebbe avere un piano per
-  gestire l'apertura del circuito: valore in cache? Valore predefinito?
-  Errore all'utente? Decidilo esplicitamente.
+- **Soglia troppo bassa.** Un breaker che si apre al primo fallimento oscilla continuamente tra gli stati. Abbina `failureThreshold` a `volumeThreshold` (oppure usa conteggi per finestra temporale).
+- **`timeout` troppo breve.** La dipendenza non si è ancora ripresa; la sonda fallisce; il circuito si riapre. Un ripristino reale richiede da secondi a minuti.
+- **Stesso breaker per dipendenze non correlate.** Un fallimento in un servizio apre il circuito per un altro. Usa un breaker per dipendenza.
+- **Nessun fallback.** Ogni breaker dovrebbe avere un piano per gestire lo stato aperto ("cosa facciamo quando il circuito è aperto?"). Valore in cache? Valore predefinito? Errore verso l'utente? Decidilo in modo esplicito.

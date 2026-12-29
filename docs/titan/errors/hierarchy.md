@@ -30,6 +30,7 @@ classDiagram
     +code: ErrorCode | number
     +category: ErrorCategory
     +httpStatus: number
+    +responseStatus?: number
     +details: object
     +context?: ErrorContext
     +correlationId?: string
@@ -50,6 +51,11 @@ are **not** separate classes — they are instances of `TitanError`
 with `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`,
 `ErrorCode.VALIDATION_ERROR`. Use the `Errors` namespace to throw
 them; use `e.code === ErrorCode.X` to discriminate on the client.
+
+When decoded from an HTTP response, `TitanError.responseStatus` records the
+actual HTTP transport status independently of the mapped `httpStatus` (it is
+excluded from RPC wire envelopes so a body code cannot forge a transport status
+and is checked by `TitanError.isRetryable()`).
 
 ## The narrow subclasses — when class identity matters {#the-narrow-subclasses--when-class-identity-matters}
 
@@ -112,7 +118,11 @@ throw Errors.tooManyRequests(60);
 
 `options` accepts `{ limit, remaining, resetTime, retryAfter }`;
 `getRateLimitHeaders()` renders the matching `X-RateLimit-*` /
-`Retry-After` response headers.
+`Retry-After` response headers. On HTTP `429` and `503` responses,
+`parseHttpError` / `decodeHttpError` preserve the longer of the `Retry-After`
+header and `details.retryAfter`, and `TitanError.getRetryStrategy()` honors
+that floor while returning `shouldRetry: false` if the required delay is
+invalid or exceeds `2_147_483_647` ms.
 
 ### `AggregateError` {#aggregateerror}
 

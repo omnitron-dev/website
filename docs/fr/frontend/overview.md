@@ -3,25 +3,25 @@ sidebar_position: 1
 id: "fr/frontend/overview"
 slug: "/fr/docs/frontend/overview"
 title: "Vue d'ensemble du frontend"
-description: "Trois paquets qui couvrent tout le côté navigateur dans une application Titan."
+description: "Trois paquets qui couvrent tout ce qui se passe côté navigateur dans une application Titan."
 locale: "fr"
 canonicalId: "frontend/overview"
-canonicalSha256: "f49bd8d3d3386e72"
+canonicalSha256: "a3b250199e984b5c"
 ---
 
 # Vue d'ensemble du frontend {#frontend-overview}
 
-> La partie **côté serveur** de Netron réside dans Titan lui-même
-> (`@omnitron-dev/titan/netron`, y compris les quatre
+> Le Netron **côté serveur** réside au sein même de Titan
+> (`@omnitron-dev/titan/netron`, incluant l'ensemble des quatre
 > transports). Cette section couvre le **côté navigateur**.
 
 Paquets côté navigateur :
 
 | Paquet | Rôle | Framework | Taille |
-| ------ | ---- | --------- | ------ |
+| ------- | ---- | --------- | ---- |
 | [`@omnitron-dev/netron-browser`](./netron/browser.md) | Transport RPC (HTTP + WebSocket), middleware, authentification, pool multi-backend | **Indépendant du framework** — JS natif, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 ko gz |
-| [`@omnitron-dev/netron-react`](./netron/react.md) | Hooks React, cache de requêtes/mutations, gardes d'authentification, outils de développement | **React uniquement** — couche optionnelle au-dessus de netron-browser | ~15 ko gz |
-| [`@omnitron-dev/prism`](./prism/index.md) | Système de design : composants MUI v9, blocs, mises en page, formulaires, hooks | **React uniquement** (MUI v9 est pour React) — optionnel | Dépend des composants et dépendances paires sélectionnés ; les modules inutilisés sont éliminés |
+| [`@omnitron-dev/netron-react`](./netron/react.md) | Hooks React, cache de requêtes/mutations, gardes d'authentification, devtools | **React uniquement** — couche optionnelle au-dessus de netron-browser | ~15 ko gz |
+| [`@omnitron-dev/prism`](./prism/index.md) | Système de design : composants MUI v9, blocs, mises en page, formulaires, hooks | **React uniquement** (MUI v9 est basé sur React) — optionnel | Dépend des composants sélectionnés et des dépendances paires ; les modules inutilisés sont écartés |
 
 `netron-browser` fonctionne partout. N'ajoutez `netron-react` + `prism`
 **que** pour les applications React. Pour Vue / Svelte / Solid / Angular / Lit,
@@ -41,7 +41,7 @@ flowchart LR
   Comp --> Hook --> Client --> Wire --> Server
 ```
 
-Un écran typique :
+Un écran type :
 
 ```tsx
 import { DataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -69,12 +69,12 @@ function UsersPage() {
 }
 ```
 
-Trois paquets, un écran, aucune génération de code.
+Trois paquets, un écran, sans génération de code.
 
-## Types de bout en bout {#end-to-end-types}
+## Typage de bout en bout {#end-to-end-types}
 
-Il n'y a ni fichier de schéma, ni étape de génération de code, ni synchronisation manuelle. Le
-compilateur TypeScript est la source de vérité :
+Il n'y a aucun fichier de schéma, aucune étape de génération de code, aucune synchronisation manuelle. Le
+compilateur TypeScript constitue la source de vérité :
 
 ```typescript
 // Shared package — the contract:
@@ -88,10 +88,10 @@ const { data } = users.findById.useQuery([id]);
 //      ^? User | null | undefined
 ```
 
-Une modification de signature de méthode côté serveur fait échouer la compilation sur
+Une modification de signature de méthode côté serveur fait échouer le build sur
 chaque appelant lors de la même passe `tsc`.
 
-## Câbler une application à partir de zéro {#wiring-an-app-from-scratch}
+## Assembler une application de zéro {#wiring-an-app-from-scratch}
 
 ```tsx
 import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
@@ -120,7 +120,7 @@ function App() {
 }
 ```
 
-Le routeur affiche la page sélectionnée à l'intérieur des fournisseurs de réseau, d'authentification et de thème. `useService` appelle les services publiés par le backend connecté. L'API d'authentification est `login` / `logout`
+Le routeur restitue la page sélectionnée à l'intérieur des fournisseurs réseau, d'authentification et de thème. `useService` appelle les services publiés par le backend connecté. L'API d'authentification repose sur `login` / `logout`
 (depuis `useAuth()`) avec les gardes de route `<AuthGuard>` / `<GuestGuard>` /
 `<RoleGuard>` / `<PermissionGuard>` — consultez
 [netron-react / Authentification](./netron/auth.md) pour la surface complète.
@@ -162,44 +162,44 @@ const users = useBackendService<UserService>('auth', 'users');
 
 → [netron-react / Multi-backend](./netron/react.md#multi-backend-support).
 
-## Où se trouve chaque élément {#what-lives-where}
+## Où trouver chaque fonctionnalité {#what-lives-where}
 
 | Vous souhaitez… | Utilisez |
-| --------------- | -------- |
+| --------- | --------- |
 | Thème, couleurs, typographie | `@omnitron-dev/prism/theme` |
-| Structure de tableau de bord / authentification / grille de données | `@omnitron-dev/prism/blocks` |
+| Tableau de bord / authentification / squelette de grille de données | `@omnitron-dev/prism/blocks` |
 | Mise en page barre latérale + barre supérieure | `@omnitron-dev/prism/layouts` |
 | Card / Table / Drawer / Champ de formulaire | `@omnitron-dev/prism` ou `@omnitron-dev/prism/components` |
 | Formulaires pilotés par schéma | `@omnitron-dev/prism/forms` |
-| État d'interface persistant (barre latérale ouverte, mode sombre) | `@omnitron-dev/prism/state` |
-| Hooks React simples (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
+| État d'interface persisté (barre latérale ouverte, mode sombre) | `@omnitron-dev/prism/state` |
+| Hooks React autonomes (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
 | Appel RPC typé dans un composant | `useService` depuis `@omnitron-dev/netron-react` |
-| Données en direct via WebSocket | `useSubscription` depuis `@omnitron-dev/netron-react` |
+| Données en temps réel via WebSocket | `useSubscription` depuis `@omnitron-dev/netron-react` |
 | Flux de connexion + gardes de route | `@omnitron-dev/netron-react/auth` + `<AuthGuard>` |
 | Configuration multi-backend | `MultiBackendProvider` depuis `@omnitron-dev/netron-react` |
 | Client RPC brut (sans React) | `createClient` depuis `@omnitron-dev/netron-browser` |
 | Synchronisation d'authentification inter-onglets | `AuthenticationClient` depuis `@omnitron-dev/netron-browser` |
-| Cache, nouvelle tentative, disjoncteur | `@omnitron-dev/netron-browser/middleware` |
+| Cache, nouvelle tentative, disjoncteur | `@omnitron-dev/netron-browser` (interface HTTP fluide) / `@omnitron-dev/netron-http-core` |
 
 ## Stratégie de bundle {#bundle-strategy}
 
 | Étape | Objectif de bundle |
-| ----- | ------------------ |
+| ----- | ----------- |
 | Premier affichage (écran d'authentification) | Charger l'écran d'authentification et ses fournisseurs |
-| Coque authentifiée | Ajouter la mise en page du tableau de bord et la navigation partagée après authentification |
-| Page par route | Charger à la demande avec `React.lazy()` et mesurer les chunks de route émis |
+| Squelette authentifié | Ajouter la mise en page du tableau de bord et la navigation partagée après l'authentification |
+| Page par route | Charger paresseusement avec `React.lazy()` et mesurer les chunks de route émis |
 | Graphiques / éditeur / cartes | Charger les moteurs et les styles avec les routes qui les utilisent |
 
-Les imports nommés depuis la racine et `@omnitron-dev/prism/components` éliminent les modules
+Les imports nommés depuis la racine et `@omnitron-dev/prism/components` écartent les modules
 inutilisés. Des sous-chemins publics tels que `components/card`, `components/chart`,
 `components/map`, `components/editor` et `components/emoji-picker` sont également
 disponibles pour une composition explicite et un chargement paresseux. Seuls les exports déclarés sont
 publics ; il n'existe pas de mappage générique depuis chaque répertoire source.
 
-Importez le point d'entrée CSS documenté de chaque composant lorsque cela est requis. Le CSS reste dans la
-sortie de production. La vérification de l'archive du paquet s'assure qu'un simple consommateur de `Card`
-ne conserve pas de moteurs optionnels et que les dépendances sélectionnées de calendrier, de carte et de
-feuille de style restent présentes. Elle ne garantit pas une taille maximale à l'échelle de l'application :
+Importez l'entrée CSS documentée de chaque composant lorsque cela est requis. Le CSS reste dans la
+sortie de production. La vérification de l'archive du paquet garantit qu'un simple consommateur de `Card`
+ne retient pas de moteurs optionnels et que les dépendances sélectionnées de calendrier, carte et
+feuille de style restent incluses. Elle ne fixe pas de promesse de taille à l'échelle de l'application :
 mesurez les requêtes initiales, les chunks de route et les dépendances paires partagées dans le build
 de production réel.
 
@@ -207,7 +207,7 @@ de production réel.
 
 La Console Omnitron (`apps/omnitron/webapp/`) est entièrement construite
 à partir de ces trois paquets. Environ 20 pages, multi-backend, RBAC complet,
-abonnements en temps réel, outils de développement — consultez
+abonnements en temps réel, devtools — consultez
 [Console](../omnitron/console.md) pour la carte des routes.
 
 ## Pour aller plus loin {#read-on}

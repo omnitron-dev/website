@@ -2,17 +2,17 @@
 id: "tr/titan/modules/health"
 slug: "/tr/docs/titan/modules/health"
 title: "titan-health Modülü"
-description: "Canlılık ve hazırlık durumlarını dışa aktarın ve yapılandırılmış sağlık göstergelerinin sonuçlarını yorumlayın."
+description: "Canlılık (liveness) ve hazırlık (readiness) durumlarını dışa aktarın ve yapılandırılmış sağlık göstergelerinin sonuçlarını yorumlayın."
 locale: "tr"
 canonicalId: "titan/modules/health"
-canonicalSha256: "631fb696437d0195"
+canonicalSha256: "00c5279f94cc72a3"
 ---
 
 # titan-health {#titan-health}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-health</span>
 
-Yerleşik göstergeler (bellek, olay döngüsü, disk, veritabanı, Redis), Kubernetes tarzı yoklamalar (live, ready, full), TTL önbellekleme, zaman aşımı korumalı yürütme ve uzaktan inceleme için bir Netron RPC uç noktası içeren merkezi sağlık kontrolü sistemi.
+Yerleşik göstergeler (bellek, olay döngüsü, disk, veritabanı, Redis), Kubernetes tarzı yoklamalar (live, ready, full), TTL önbellekleme, zaman aşımı korumalı yürütme ve uzaktan inceleme için bir Netron RPC uç noktası sunan merkezi sağlık kontrolü sistemi.
 
 ```bash
 pnpm add @omnitron-dev/titan-health
@@ -20,9 +20,9 @@ pnpm add @omnitron-dev/titan-health
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- **Kubernetes canlılık / hazırlık yoklamaları.** "İşlemin ayakta olması", "trafik kabul etmeye hazır olması" ve "tüm bağımlılıkların çalışıyor olması" durumlarını birbirinden ayırın.
+- **Kubernetes canlılık (liveness) / hazırlık (readiness) yoklamaları.** "Süreç ayakta" durumu ile "trafik kabul etmeye hazır" ve "tüm bağımlılıklar çalışıyor" durumlarını birbirinden ayırın.
 - **Operatör panoları.** Tek bir uç nokta, web konsolunun / CLI'ın görüntüleyebileceği gösterge bazlı durum bilgisini döndürür.
-- **Hazırlık kararları.** `isReady()` veya `check()` yöntemini yoklayın ve barındırıcınızın ya da orkestratörünüzün sonuca göre aksiyon almasını sağlayın. `health:changed` olayı yoktur.
+- **Hazırlık kararları.** `isReady()` veya `check()` yöntemlerini periyodik olarak sorgulayın ve barındırıcınızın ya da orkestratörünüzün sonuca göre aksiyon almasını sağlayın. `health:changed` olayı bulunmaz.
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -52,7 +52,7 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` aracılığıyla asenkron yapılandırma yapılır (`enableRpcService` seçeneğinin `useFactory` çalışmadan önce modül kaydı sırasında değerlendirildiğini unutmayın; `HealthModule` ayrıca `TitanHealthModule` için bir takma ad olarak dışa aktarılır).
+`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` üzerinden asenkron yapılandırma desteklenir (`enableRpcService` seçeneğinin `useFactory` çalışmadan önce modül kaydı sırasında değerlendirildiğini unutmayın; ayrıca `HealthModule`, `TitanHealthModule` için bir takma ad olarak dışa aktarılır).
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
@@ -69,7 +69,7 @@ class AppModule {}
 | `enableCaching`              | `boolean`                                                                             | `false`       |
 | `cacheTtl`                   | `number` (ms)                                                                         | `1_000`       |
 | `enableRpcService`           | `boolean` — Netron RPC'yi dışa aktar                                                  | `true`        |
-| `detailRpcRoles` | Modül kaydında bildirilen, ayrıntılı Netron çağrıları için boş olmayan roller | ayarlanmamış |
+| `detailRpcRoles` | Modül kaydı sırasında bildirilen, ayrıntılı Netron çağrıları için boş olmayan roller | ayarlanmamış |
 | `version`                    | `string`                                                                              | —             |
 | `isGlobal`                   | `boolean`                                                                             | `false`       |
 | `indicators`                 | `Array<new (...args) => IHealthIndicator>` — özel gösterge sınıfları                  | —             |
@@ -95,7 +95,7 @@ class AdminService {
 }
 ```
 
-### Toplu sağlık durumu {#aggregate-health}
+### Toplam sağlık durumu {#aggregate-health}
 
 | Yöntem                          | Dönüş Değeri                                     | Kullanım Senaryosu                      |
 | ------------------------------- | ------------------------------------------------ | --------------------------------------- |
@@ -111,28 +111,40 @@ class AdminService {
 
 | Yöntem                                | Amaç                                             |
 | ------------------------------------- | ------------------------------------------------ |
-| `registerIndicator(indicator)`        | Çalışma zamanında bir gösterge ekle              |
+| `registerIndicator(indicator)`        | Çalışma zamanında gösterge ekle                  |
 | `unregisterIndicator(name)`           | Kaldır                                           |
 | `getIndicators()`                     | Kayıtlı tüm adlar                                |
-| `getIndicator(name)`                  | Ada göre ara                                     |
+| `getIndicator(name)`                  | Ada göre arama                                   |
 | `hasIndicator(name)`                  | Varlık kontrolü                                  |
-| `getIndicatorCount()`                 | Sayı                                             |
+| `getIndicatorCount()`                 | Sayım                                            |
 | `clearIndicators()`                   | Tümünü kaldır                                    |
 
 ## Yerleşik göstergeler {#built-in-indicators}
 
-| Sınıf                          | Neyi kontrol eder                                               |
+| Sınıf                          | Ne kontrol eder                                                 |
 | ------------------------------ | --------------------------------------------------------------- |
-| `MemoryHealthIndicator`        | `heapDegradedThreshold` / `heapUnhealthyThreshold` eşiklerine göre heap kullanımı |
+| `MemoryHealthIndicator`        | `heapDegradedThreshold` / `heapUnhealthyThreshold` değerlerine karşı heap kullanımı |
 | `EventLoopHealthIndicator`     | Olay döngüsü gecikmesi (ms)                                     |
 | `DiskHealthIndicator`          | Boş disk alanı                                                  |
-| `DatabaseHealthIndicator`      | `execute`/`raw`/`query` arayüzü üzerinden veritabanı bağlantısı |
-| `RedisHealthIndicator`         | `.ping()` üzerinden Redis bağlantısı                            |
-| `CompositeHealthIndicator`     | Birden fazla göstergeyi en kötü durum kazanır kuralıyla birleştirir |
+| `DatabaseHealthIndicator`      | `execute`/`raw`/`query` üzerinden veritabanı bağlantısı; `check(signal?)`, gösterge zaman aşımına ve `HealthService` iptaline uyar ve terk edilmiş devam eden yoklamaları istemci başına sınırlandırır |
+| `RedisHealthIndicator`         | `.ping()` (ve isteğe bağlı `INFO memory`) üzerinden Redis bağlantısı; `check(signal?)`, gösterge zaman aşımına ve `HealthService` iptaline uyar ve `PING` ile `INFO` işlemlerini ayrı takip eder |
+| `CompositeHealthIndicator`     | En kötü durum kazanır kuralıyla birden fazla göstergeyi birleştirir |
+
+Bir veritabanı veya Redis sürücü yoklaması zaman aşımına uğradığında ya da
+alttaki sürücü promise'i henüz sonuçlanmamışken iptal edildiğinde,
+`DatabaseHealthIndicator` ve `RedisHealthIndicator` terk edilen çağrıyı istemci
+örneği başına izole eder: aynı gösterge ve istemci üzerindeki sonraki kontroller,
+yinelenen sorguların birikmesine yol açmak yerine hızla `status: 'unhealthy'`
+(`'A previous health check is still pending'`) sonucuyla başarısız olur. Yedek bir
+istemciye geçildiğinde sistem hemen toparlanır ve `RedisHealthIndicator`, takılı
+kalan bir `INFO` çağrısının canlılık ping'lerini asla bastırmaması için
+`INFO memory` komutunu `PING` komutundan bağımsız olarak izler. Kalıcı olarak
+kilitlenmiş bir sürücü için hâlâ sürücü düzeyinde zaman aşımları veya istemcinin
+değiştirilmesi gerekir.
 
 ## Özel göstergeler {#custom-indicators}
 
-Bağımlılıkları olan bir kontrol için bir gösterge oluşturun ve örneği kaydedin:
+Bağımlılıkları olan bir kontrol için göstergeyi oluşturun ve örneği kaydedin:
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -156,9 +168,12 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` ve `forFeature([...])` gösterge yapıcılarını argümansız çağırır; yapıcı bağımlılıklarını DI üzerinden çözümlemezler. Bu seçenekleri yalnızca argümansız göstergeler için kullanın. Bildirimler gibi diğer paketler tarafından dışa aktarılan göstergelerin de açıkça kaydedilmesi gerekir.
+`forRoot({ indicators: [...] })` ve `forFeature([...])` gösterge yapıcılarını
+argümansız çağırır; yapıcı bağımlılıklarını DI üzerinden çözümlemez. Bu
+seçenekleri yalnızca argümansız göstergeler için kullanın. Bildirimler gibi
+diğer paketler tarafından dışa aktarılan göstergeler de açıkça kaydedilmelidir.
 
-## Toplulaştırma kuralı {#aggregation-rule}
+## Birleştirme kuralı {#aggregation-rule}
 
 ```mermaid
 flowchart LR
@@ -174,7 +189,7 @@ flowchart LR
 ```
 
 - Tümü `healthy` → `healthy`
-- Herhangi biri `degraded`, hiçbiri `unhealthy` değil → `degraded`
+- Herhangi biri `degraded`, hiç `unhealthy` yok → `degraded`
 - Herhangi biri `unhealthy` → `unhealthy`
 
 ## Kubernetes yoklamaları — tipik bağlantı {#kubernetes-probes--typical-wiring}
@@ -191,11 +206,14 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-Uygulama bu HTTP rotalarını sağlamalıdır; modül kendi başına bir HTTP sunucusu açmaz. `/healthz` → `isAlive()`; `/readyz` → `isReady()`. Ayrıntılı JSON raporu genellikle `/healthz/full` altında veya Netron RPC uç noktası üzerinden sunulur.
+Uygulama bu HTTP rotalarını sağlamalıdır; modül kendi başına bir HTTP sunucusu açmaz.
+`/healthz` → `isAlive()`; `/readyz` → `isReady()`. Ayrıntılı JSON raporu
+genellikle `/healthz/full` altında veya Netron RPC uç noktası üzerinden sunulur.
 
 ## `HealthRpcService` {#healthrpcservice}
 
-`enableRpcService: true` olduğunda (varsayılan), bir Netron servisi otomatik olarak kaydedilir:
+`enableRpcService: true` (varsayılan) olduğunda bir Netron hizmeti otomatik olarak
+kaydedilir:
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -205,11 +223,22 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-`check`, `checkIndicator`, `listIndicators`, `uptime` ve `isHealthy` uç noktalarını korumak için `forRoot` içine `detailRpcRoles: ['viewer', 'operator', 'admin']` geçirin veya `forRootAsync` fabrikasından döndürün. Bu ilkeyle anonim `live` ve `ready` yoklamaları yalnızca durum ve zaman damgası içerir. Her modül kaydının kendi ilkesi vardır. Seçenek belirtilmediğinde modül mevcut herkese açık tanılama davranışını korur. Omnitron, kimliği doğrulanmış servis kimliği dahil olmak üzere kontrol düzlemi okuma rollerini açıkça ayarlar.
+`check`, `checkIndicator`, `listIndicators`, `uptime` ve `isHealthy` yöntemlerini korumak için `forRoot` içine `detailRpcRoles: ['viewer', 'operator', 'admin']` geçirin veya bunu `forRootAsync` fabrika fonksiyonundan döndürün. Bu ilke ile anonim `live` ve `ready` yoklamaları yalnızca durum ve zaman damgası içerir. Her modül kaydının kendi ilkesi vardır. Seçenek belirtilmediğinde modül mevcut herkese açık tanılamalarını korur. Omnitron, kimliği doğrulanmış hizmet kimliği de dahil olmak üzere kontrol düzlemi okuma rollerini açıkça ayarlar.
 
 ## TTL önbellekleme {#ttl-caching}
 
-Tamamlanmış bir sonucu bir saniye boyunca yeniden kullanmak için `enableCaching: true` + `cacheTtl: 1000` ayarlayın. İlk sonuç tamamlanmadan önce gelen eşzamanlı çağrıların her biri kontrolleri ayrı ayrı çalıştırır; single-flight birleştirme yoktur. `invalidateCache()` tamamlanmış sonucu temizler.
+Tamamlanmış bir raporu belirtilen TTL süresi boyunca yeniden kullanmak **ve**
+etkin önbellek kuşağı içindeki eşzamanlı devam eden okumaları birleştirmek için
+`cacheTtl > 0` (ör. `1000` ms) ile `enableCaching: true` ayarını yapın:
+
+- Eşzamanlı `check()` çağrıları, yinelenen gösterge çalıştırmaları başlatmak yerine
+  bekleyen tek bir sağlık raporunu paylaşır.
+- `checkOne(name)`, ilgisiz göstergeleri beklemeden (ve tam rapor önbelleğini
+  doldurmadan) devam eden bir gösterge kontrolünü `check()` ile paylaşır.
+- `invalidateCache()`, `registerIndicator()`, `unregisterIndicator()` ve
+  `clearIndicators()` mevcut önbellek kuşağını hemen ayırır: halihazırda
+  bekleyen çağırıcılar özgün promise'leri ile sonuçlanırken yeni çağırıcılar
+  sonucu eski yanıtlar tarafından üzerine yazılamayacak taze bir kontrol başlatır.
 
 ## Belirteçler {#tokens}
 
@@ -226,17 +255,24 @@ Tamamlanmış bir sonucu bir saniye boyunca yeniden kullanmak için `enableCachi
 
 ## Yaşam döngüsü {#lifecycle}
 
-Modül, gösterge kurulumunu doğrudan yönetir; `HealthService`'in kendisi katı bir şekilde yaşam döngüsüne bağlı değildir. RPC servisi standart Netron dışa aktarımının bir parçası olarak kaydedilir.
+Modül gösterge kurulumunu doğrudan yönetir; `HealthService`'in kendisi yaşam
+döngüsüne sıkı sıkıya bağlı değildir. RPC hizmeti standart Netron dışa aktarma
+sürecinin bir parçası olarak kaydedilir.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Kaçınılması gereken pratikler {#anti-patterns}
 
-- **Ağır yoklamalar.** Göstergeler sık çalışır (birkaç saniyede bir). Bunları hafif ping kontrolleriyle sınırlı tutun (`SELECT 1`, `PING`, `process.memoryUsage`).
-- **Her bağımlılığı kritik kabul etmek.** Önbelleğin yavaş olması okuma işlemlerini engellemez. Ölümcül olmayan aksaklıklar için `degraded` durumunu kullanın.
-- **`timeout` tanımlamamak.** Askıda kalan bir gösterge tüm yoklamayı tıkar. Yoklama periyodundan ≤ olacak şekilde bir `timeout` yapılandırın.
-- **Canlılık ve hazırlığı birleştirmek.** Yavaş açılış → canlılık başarısız olur → pod ısınma tamamlanmadan yeniden başlar. İkisini her zaman ayrı tutun.
+- **Ağır yoklamalar.** Göstergeler sık sık çalışır (birkaç saniyede bir).
+  Bunları hafif ping'lerle sınırlı tutun (`SELECT 1`, `PING`, `process.memoryUsage`).
+- **Her bağımlılığı kritik olarak ele almak.** Bir önbelleğin yavaş olması
+  okumaları engellemez. Ölümcül olmayan aksaklıklar için `degraded` kullanın.
+- **`timeout` olmaması.** Takılan bir gösterge tüm yoklamayı engeller.
+  Yoklama periyodundan küçük veya eşit (`≤`) bir `timeout` yapılandırın.
+- **Canlılık ve hazırlığı birleştirmek.** Yavaş açılış → canlılık başarısız olur
+  → ısınma tamamlanmadan pod yeniden başlatılır. Bu ikisini her zaman ayırın.
 
 ## Ayrıca bakınız {#see-also}
 
 - [Uygulama / Sağlık](../application/health.md) — kavramsal kılavuz
-- [`titan-database`](./database.mdx) — `DatabaseHealthIndicator` göstergesini sağlar
-- [`titan-redis`](./redis.mdx) — her ikisi de yüklendiğinde kendi `RedisHealthIndicator` bileşeni bu modülün sürümüyle geçersiz kılınır
+- [`titan-database`](./database.mdx) — `DatabaseHealthIndicator` sağlar
+- [`titan-redis`](./redis.mdx) — her iki modül de yüklendiğinde kendi
+  `RedisHealthIndicator` sürümü bu modülün sürümüyle geçersiz kılınır

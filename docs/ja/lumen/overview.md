@@ -2,45 +2,45 @@
 id: "ja/lumen/overview"
 slug: "/ja/docs/lumen/overview"
 title: "Lumen 概要"
-description: "Lumen を使用して静的ドキュメントサイトを構築し、公開に必要なパッケージを選択します。"
+description: "Lumen を使用して静的ドキュメントサイトを構築し、公開物に必要なパッケージを選択します。"
 locale: "ja"
 canonicalId: "lumen/overview"
-canonicalSha256: "d65402ba680f1221"
+canonicalSha256: "ed3d95d6f8827c51"
 ---
 
 # Lumen {#lumen}
 
-Lumen は、Omnitron のドキュメントコンパイラおよび公開システムです。Markdown および PDX ドキュメントのコーパスを、静的 HTML、ローカル検索インデックス、Markdown ミラー、およびエージェントが読み取り可能なエクスポートに変換します。型付けされたドキュメントツリーとコーパスグラフにより、これらの出力がルート、見出し、参照、およびアクセスメタデータと結び付けられます。
+Lumen は、Omnitron のドキュメントコンパイラおよび公開システムです。Markdown および PDX ドキュメントのコーパスを、静的 HTML、ローカル検索インデックス、Markdown ミラー、およびエージェントが読み取り可能なエクスポートに変換します。型付きドキュメントツリーとコーパスグラフにより、これらの出力がルート、見出し、参照、およびアクセスメタデータと関連付けられます。
 
-製品ドキュメントサイト、エンジニアリングナレッジベース、あるいは読みやすいページと構造化された再利用の双方を必要とする技術出版物にご利用いただけます。React アイランドにより、有用な箇所に対話的なサンプルを追加できます。このウェブサイトも Prism コンポーネントを用いてこの方式を採用しており、通常のドキュメントは対話型コントロールの読み込み前でも閲覧可能です。
+製品ドキュメントサイト、エンジニアリングナレッジベース、あるいは読みやすいページと構造化された再利用の両方を必要とする技術出版物などに活用できます。React アイランドにより、有用な箇所へインタラクティブなサンプルを追加できます。このウェブサイトでも Prism コンポーネントを用いてこの仕組みを採用しており、通常のドキュメントはインタラクティブなコントロールが読み込まれる前からそのまま読むことができます。
 
 ## 解決したい疑問から始める {#start-with-the-question-you-need-to-answer}
 
-| 疑問 | 次の参照先 |
+| 疑問 | 次に読むページ |
 | --- | --- |
-| ソースファイルからブラウザまでの間で何が行われますか？ | [アーキテクチャ](./architecture.md)では、解析、チェック、プロジェクション、レンダリング、およびアクティベーションの流れを解説します |
-| どの部分がすぐに使えて、どの部分にアプリケーション側の実装が必要ですか？ | [ユースケース](./use-cases.md)では、静的公開と認証済みサービスを切り分けて説明します |
-| 他のドキュメントツールと比べてどうですか？ | [技術比較](./comparison.md)では、レンダリング、オーサリング、検索、および運用コストを比較検討します |
-| 実際に何を操作できますか？ | [ショーケース](./showcase.md)には動作するサンプルが掲載されており、それぞれの実行境界を説明しています |
-| ページはどのように記述しますか？ | [オーサリング](./authoring.md)では、ディレクティブ、型付きサンプル、数式、およびプレイグラウンドを扱います |
+| ソースファイルからブラウザ表示までの間に何が行われますか？ | [アーキテクチャ](./architecture.md) で、パース、検証、射影、レンダリング、アクティベーションの流れを解説しています |
+| どの機能がそのまま使えて、どこにアプリケーション側の実装が必要ですか？ | [ユースケース](./use-cases.md) で、静的公開と認証付きサービスの違いを整理しています |
+| 他のドキュメントツールと比較してどう異なりますか？ | [技術比較](./comparison.md) で、レンダリング、オーサリング、検索、運用コストを検証しています |
+| 実際に操作できる機能にはどのようなものがありますか？ | [ショーケース](./showcase.md) に動作するサンプルと実行境界の説明を掲載しています |
+| ページはどのように記述しますか？ | [オーサリング](./authoring.md) で、ディレクティブ、型付きサンプル、数式、プレイグラウンドを解説しています |
 
 ## 境界を選択する {#choose-the-boundary}
 
 | パッケージ | 責務 |
 | --- | --- |
-| `@omnitron-dev/lumen-ast` | Markdown/PDX の解析、型付きノード、HTML/Markdown/Typst 変換、ハイライト表示、数式およびダイアグラムのサポート |
+| `@omnitron-dev/lumen-ast` | Markdown/PDX パース、型付きノード、HTML/Markdown/Typst 変換、シンタックスハイライト、数式およびダイアグラムのサポート |
 | `@omnitron-dev/lumen` | コーパスグラフ、検証ゲート、静的生成、および CLI |
-| `@omnitron-dev/lumen-ui` | ドキュメントレイアウト、ローカル検索 UI、および選択的にアクティベートされるアイランド用の共有 React コンテキスト |
-| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Titan アプリケーションにおける Netron 公開のドキュメントサービス、アクセスプロジェクション、リビジョン対応編集、および HTTP MCP アダプター |
-| `@omnitron-dev/lumen-migrate` | Docusaurus コンテンツの変換およびルート/アンカーの比較 |
+| `@omnitron-dev/lumen-ui` | ドキュメントレイアウト、ローカル検索 UI、および選択的にアクティベートされるアイランド向けの共有 React コンテキスト |
+| [`@omnitron-dev/titan-lumen`](../titan/modules/lumen.mdx) | Titan アプリケーション内で Netron 経由で公開されるドキュメントサービス、アクセス射影、リビジョン対応編集、および HTTP MCP アダプター |
+| `@omnitron-dev/lumen-migrate` | Docusaurus コンテンツの変換およびルート・アンカーの比較 |
 
-Prism は React コンポーネントシステム、デザイントークン、およびリサーチ/ドキュメント用コントロールを提供し、Lumen はドキュメントと公開のライフサイクルを提供します。両者の役割は相補的です。
+Prism は React コンポーネントシステム、デザイントークン、およびリサーチ・ドキュメント用コントロールを提供し、Lumen はドキュメントと公開のライフサイクルを提供します。両者の役割は相互補完的です。
 
-静的ビルドには Titan サーバーは不要です。アプリケーションで認証済みドキュメントサービスが必要な場合にのみ、Titan-Lumen を追加してください。公開用の静的成果物はそのファイルを受け取った誰もが閲覧できるため、権限が必要なビルドには対応するホスティング境界が必要です。
+静的ビルドには Titan サーバーは不要です。アプリケーションで認証付きのドキュメントサービスが必要になった場合のみ Titan-Lumen を追加してください。公開された静的アーティファクトはそのファイルを受け取った誰もが読み取れるため、特権付きビルドにはそれに応じたホスティング境界が必要です。
 
 ## ドキュメントサイトを構築する {#build-a-document-site}
 
-1 つのドキュメントと 1 つの設定ファイルから始めましょう。ソースディレクトリによってドキュメントのルートが決まります。デフォルトのルート規則では、`docs/intro.md` は `/docs/intro` になります。
+1 つのドキュメントと 1 つの設定ファイルから始めましょう。ソースディレクトリによってドキュメントのルートが決まります。デフォルトのルートルールでは、`docs/intro.md` は `/docs/intro` になります。
 
 :::filetree{title="エンジニアリングマニュアル"}
 - `docs/` — 公開ドキュメントソース
@@ -48,7 +48,7 @@ Prism は React コンポーネントシステム、デザイントークン、�
 - `lumen.config.ts` — ビルド設定
 :::
 
-入力ディレクトリと出力ディレクトリを明示的に設定します（`defineLumenConfig` のデフォルト値は、`outDir` が `'dist'`、`url` が `'http://localhost:3000'`、`baseUrl` が `'/'`、`trailingSlash` が `false`、`theme.defaultMode` が `'dark'` です）：
+入力ディレクトリと出力ディレクトリを明示的に設定します（`defineLumenConfig` のデフォルト値は、`outDir` が `'dist'`、`url` が `'http://localhost:3000'`、`baseUrl` が `'/'`、`trailingSlash` が `false`、`theme.defaultMode` が `'dark'` です）。
 
 ```typescript
 import { defineLumenConfig } from '@omnitron-dev/lumen';
@@ -72,17 +72,17 @@ lumen types --outDir <dir> [--root <dir>]   # emits lumen-corpus.d.ts (LumenDocu
 lumen mcp   --stdio [--root <dir>]
 ```
 
-主な `lumen.config.ts` オプション（`LumenUserConfigSchema`）：`title`、`tagline`、`url`、`baseUrl`、`trailingSlash`、`srcDir`、`outDir`、`pagesDir`、`publicDir`、`clientEntry`、`documentIndex`、`islands`、`examples`（`sources`、`language`、`labels`）、`stylesheets`、`sidebars`（`collapsed`/`href` を含む `doc`/`link`/`category`）、`katexMacros`、`locales`、`defaultLocale`、`theme`（`defaultMode`、`layout`）、`gates`、`renderConcurrency`、`externalSsrStyles`、`singleClientStylesheet`、`compactCodeLines`、`cacheSsrThemes`、および `pdf: { paperSections }`。
+主な `lumen.config.ts` オプション（`LumenUserConfigSchema`）：`title`、`tagline`、`url`、`baseUrl`、`trailingSlash`、`srcDir`、`outDir`、`pagesDir`、`publicDir`、`clientEntry`、`documentIndex`、`islands`、`examples`（`sources`、`language`、`labels`）、`stylesheets`、`sidebars`（`collapsed`/`href` を持つ `doc`/`link`/`category`）、`katexMacros`、`locales`、`defaultLocale`、`theme`（`defaultMode`、`layout`）、`gates`、`renderConcurrency`、`externalSsrStyles`、`singleClientStylesheet`、`compactCodeLines`、`cacheSsrThemes`、および `pdf: { paperSections }`。
 
-`build` は出力を公開する前に、無効なルートや壊れた内部リンクを拒否します。`serve` は既存のビルドをプレビューするものであり、バックエンドの起動やサイトのデプロイは行いません。`dev` は監視対象のコンテンツを再ビルドし、ローカルプレビューをリロードします。ビルド設定を変更した後は再起動してください。
+`build` は、出力を公開する前に無効なルートや壊れた内部リンクを拒否します。`serve` は既存のビルドをプレビューするものであり、バックエンドを起動したりサイトをデプロイしたりはしません。`dev` は監視対象のコンテンツを再ビルドし、ローカルプレビューをリロードします。ビルド設定を変更した後は再起動してください。
 
-## コーパスを読み取り、再利用する {#read-and-reuse-the-corpus}
+## コーパスを読み取り再利用する {#read-and-reuse-the-corpus}
 
-すべての公開ドキュメントには Markdown ミラーが用意されています。[このページの Markdown 版](/ja/docs/lumen/overview.md)、[エージェントインデックス](https://omnitron.dev/llms.txt)、および[完全な公開コーパス](https://omnitron.dev/llms-full.txt)は、サイトと同じ公開プロジェクションから生成されます。
+すべての公開ドキュメントには Markdown ミラーが存在します。[このページの Markdown 版](/ja/docs/lumen/overview.md)、[エージェント向けインデックス](https://omnitron.dev/llms.txt)、および[完全な公開コーパス](https://omnitron.dev/llms-full.txt)は、サイトと同じ公開射影から生成されています。
 
-HTML ページの隣に Markdown ミラーを開き、見出しを比較してみてください。エージェントインデックスは個々のドキュメントへリンクしており、完全なコーパスは単一のダウンロードを必要とするクライアント向けにそれらを結合しています。
+HTML ページと並べて Markdown ミラーを開き、見出しを比較してみてください。エージェント向けインデックスは個々のドキュメントにリンクしており、完全な公開コーパスは単一のダウンロードを必要とするクライアント向けにそれらを結合したものです。
 
-デフォルトの静的対象者は匿名ユーザーです。制限付きのドキュメントやセクションは、HTML、検索、またはエージェント用エクスポートが生成される前にプロジェクションによって除外されます。公開コンテンツやクライアントプロパティにシークレットを含めないでください。
+静的ビルドのデフォルトの閲覧対象（audience）は匿名（anonymous）です。制限付きドキュメントおよびセクションは、HTML、検索インデックス、またはエージェント向けエクスポートが生成される前に射影によって除外されます。公開コンテンツやクライアント props にシークレット情報を含めないでください。
 
 ## ローカル MCP アクセス {#local-mcp-access}
 
@@ -90,19 +90,34 @@ HTML ページの隣に Markdown ミラーを開き、見出しを比較して�
 lumen mcp --stdio --root .
 ```
 
-公式 MCP SDK は `search_corpus`、`get_document`、および `lumen_inspect_ast` を提供します。リソースパスはコーパス相対であり、たとえば `lumen://corpus/docs/intro.md` のようになります。ローカルエンドポイントは匿名プロジェクションのみを公開するため、制限付きのドキュメントおよびセクションは検索、リソース、および AST 出力から除外されます。また、起動時にコーパスが欠落している場合や無効な場合は拒否します。
+公式 MCP SDK が `search_corpus`、`get_document`、および `lumen_inspect_ast` を提供します。リソースパスはコーパス相対（例：`lumen://corpus/docs/intro.md`）です。ローカルエンドポイントは匿名射影のみを公開するため、制限付きドキュメントやセクションは検索結果、リソース、AST 出力には含まれません。存在しないコーパスや無効なコーパスは起動時に拒否されます。
 
-起動元のプロセスがこのローカルの信頼境界を所有します。呼び出し元から渡されたロールによってアクセス権が付与されることはありません。Netron 経由で認証済みのライブ呼び出しを行う場合は、Titan-Lumen のアダプターを使用してください。両アダプターは、分離された Node 専用の `@omnitron-dev/lumen-ast/mcp` エントリーポイント（`createLumenMcpServer`、`MCP_RESOURCE_URI_PREFIX`、`LumenMcpCorpus`、`LumenMcpSearchResult`）を共有しており、AST のルートおよびブラウザ用エントリーはサーバー SDK をインポートしません。診断出力は stderr に送られ、トランスポートは改行が到着する前であっても 1 MiB のバッファ上限を超える入力を閉じます。
+プロセスを起動する側がこのローカル信頼境界を管理します。呼び出し元が指定したロールによってアクセスが付与されることはありません。Netron 経由の認証付きライブ呼び出しには Titan-Lumen のアダプターを使用してください。両アダプターは分離された Node 専用の `@omnitron-dev/lumen-ast/mcp` エントリポイント（`createLumenMcpServer`、`registerLumenMcp`、`MCP_RESOURCE_URI_PREFIX`、`LumenMcpCorpus`、`LumenMcpSearchResult`）を共有しており、AST ルートおよびブラウザ用エントリはサーバー SDK をインポートしません。診断出力は stderr に送られ、トランスポートは改行が到着する前であっても 1 MiB のバッファ上限を超える入力を検知すると接続を閉じます。
 
-## プログラムによるコーパスおよびビルド API {#programmatic-corpus-and-build-api}
+`createLumenMcpServer(corpus, identity)` は、サーバー全体に `maxToolInputElements: 128` の制限を持つスタンドアロンの `McpServer` を構築します。アプリケーションがすでに独自のツール、リソース、およびホスト側 `maxToolInputElements` を備えた `McpServer` を所有している場合は、`server.connect(transport)` の**前**に `registerLumenMcp(server, corpus)` を呼び出してください（接続後に呼び出すと例外がスローされます）。
 
-Lumen を直接組み込むサイトやツールでは、コーパスグラフ、検証ゲート、静的ビルダー、および CLI ランナーをプログラムから呼び出すことができます：
+```typescript
+import { registerLumenMcp, type LumenMcpCorpus } from '@omnitron-dev/lumen-ast/mcp';
 
-| エントリーポイント | 主なエクスポート |
+export function attachCorpusTools(
+  server: Parameters<typeof registerLumenMcp>[0],
+  corpus: LumenMcpCorpus,
+) {
+  return registerLumenMcp(server, corpus);
+}
+```
+
+各 Lumen ツール（`search_corpus`、`get_document`、`lumen_inspect_ast`）は、厳格な Zod バリデーションの前に独自の再帰的 128 要素引数上限を適用しつつ、`tools/list` の正確な JSON Schema を保持します（ホスト側の `maxToolInputElements` がそれより低い場合はそちらが先に適用されます。トランスポートのバイト数制限は別途設定されます）。`registerLumenMcp` は、ツール名 `search_corpus`、`get_document`、`lumen_inspect_ast`、リソーステンプレート `'corpus'`、および URI プレフィックス `lumen://corpus/` を予約します。名前の競合が発生した場合（同じサーバーに 2 つ目のコーパスを登録しようとした場合を含む）、その呼び出し中に追加されたすべてのエントリをロールバックし、既存のサーバー機能およびハンドラーを変更せずに残します。ホストアプリケーションは引き続き、認証、トランスポートのセットアップ、シャットダウン、およびサーバーごとに 1 つの認可済みコーパス射影を提供する責務を負います。
+
+## プログラマティックなコーパス・ビルド API {#programmatic-corpus-and-build-api}
+
+Lumen を直接組み込むサイトやツールは、コーパスグラフ、検証ゲート、静的ビルダー、および CLI ランナーをプログラムから呼び出すことができます。
+
+| エントリポイント | 主なエクスポート |
 | --- | --- |
 | `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `AssetManifestSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
-| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
+| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 
 ```typescript
 import {
@@ -145,9 +160,9 @@ export async function verifyPublicCorpus(graph: CorpusGraph, config: LumenConfig
 }
 ```
 
-### 数学的出版物と証明の代替案 {#mathematical-publications}
+### 数学論文と代替証明 {#mathematical-publications}
 
-`CorpusGraph` は、複数の版やロケールにまたがって公開された数学的主張（`CorpusMathClaim`、`CorpusMathProof`、`CorpusMathPublication`、`CorpusMathOccurrence`、`CorpusMathSupport`）を追跡し、ソースドキュメントが置換または削除されるたびにサポートを再計算できます：
+`CorpusGraph` は、複数の版（edition）やロケールにわたって公開された数学的主張（`CorpusMathClaim`、`CorpusMathProof`、`CorpusMathPublication`、`CorpusMathOccurrence`、`CorpusMathSupport`）を追跡し、ソースドキュメントが置換または削除されたときに裏付け（support）を再計算できます。
 
 ```typescript
 import { CorpusGraph, type CorpusMathClaim, type CorpusDocument } from '@omnitron-dev/lumen';
@@ -183,13 +198,13 @@ export function indexChapter(source: CorpusDocument) {
 }
 ```
 
-制限付きの対象者に対して `getMathSupport` を確認する前に `projectCorpus(graph, { roles })` をクエリし、除外されたソースが証明のサポートを提供できないようにしてください。複数の版が同じアンカーを共有している場合は、`resolveMathRef(anchor, docId)` を使用してください。
+制限された閲覧対象に対して `getMathSupport` を確認する前に `projectCorpus(graph, { roles })` をクエリし、除外されたソースが証明の裏付けを提供できないようにしてください。複数の版で同じアンカーを共有している場合は `resolveMathRef(anchor, docId)` を使用します。
 
 ## 現在の境界 {#current-boundaries}
 
-CLI には、動作する静的生成、コーパスチェック、公開エクスポート、ローカル MCP、PDF エクスポート、および生成される識別子型が備わっています。より高度なサービスは個別の統合となり、Titan-Lumen はアプリケーション内で設定する必要があり、エディターコンポーネント単体では永続化サービスは作成されません。
+CLI には、動作する静的生成、コーパスチェック、公開エクスポート、ローカル MCP、PDF エクスポート、および生成された識別子型が備わっています。より高度なサービスは個別の統合として提供されます。Titan-Lumen はアプリケーション内で設定する必要があり、エディターコンポーネント単体では永続化サービスは作成されません。
 
-ロケールメタデータ、翻訳の鮮度チェック、およびロケールごとの Pagefind インデックス作成は組み込まれていますが（ICU 日本語セグメンテーションが存在する場合のロケール別タイトルインデックスおよび検証済み日本語セグメンテーションテーブルを含む）、翻訳オーサリングワークフロー、ロケールスイッチャーの UI クローム、およびドキュメントのバージョニングはサイトレベルの統合のままです。多言語検索は明示的に検証してください。同様に、コードフェンスはテスト済みのプログラムではありません。`codeExamplesGate` は空のトップレベルサンプルをチェックするものであり、Twoslash は明示的にマークされたフェンスのみを解析します。[検証の境界](./architecture.md#what-checks-prove)をご参照ください。
+ロケールメタデータ、翻訳の鮮度（staleness）チェック、およびロケールごとの Pagefind インデックス作成が組み込まれています（ICU 日本語セグメンテーションが利用可能な場合のロケールごとのタイトルインデックスおよび検証済み日本語セグメンテーションテーブルを含みます）。一方で、翻訳作成ワークフロー、ロケール切り替え UI、およびドキュメントのバージョニングは引き続きサイトレベルの統合領域です。多言語検索の動作は明示的に検証してください。同様に、コードフェンスはテスト済みのプログラムではありません。`codeExamplesGate` は空のトップレベルサンプルをチェックし、Twoslash は明示的にマークされたフェンスのみを解析します。[検証の境界](./architecture.md#what-checks-prove)も参照してください。
 
 ## 関連項目 {#continue}
 
@@ -199,4 +214,4 @@ CLI には、動作する静的生成、コーパスチェック、公開エク�
 - [動作するショーケース](./showcase.md)
 - [オーサリングリファレンス](./authoring.md)
 - [このサイトのビルド](./this-site.md)
-- [正確な公開パッケージエクスポート](../reference/api-index.mdx)
+- [公開パッケージの正確なエクスポート一覧](../reference/api-index.mdx)

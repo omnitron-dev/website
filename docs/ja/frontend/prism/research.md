@@ -2,33 +2,33 @@
 sidebar_position: 12
 id: "ja/frontend/prism/research"
 slug: "/ja/docs/frontend/prism/research"
-title: "研究ワークスペース"
-description: "共有 MUI テーマを用いた科学文書、ブロック編集、型付きナレッジグラフです。"
+title: "リサーチワークスペース"
+description: "共有の MUI テーマを備えた科学文書、ブロック編集、および型付きナレッジグラフです。"
 locale: "ja"
 canonicalId: "frontend/prism/research"
-canonicalSha256: "c8ee27a7ccd5e363"
+canonicalSha256: "863dc2edd69d375b"
 ---
 
-# 研究ワークスペース {#research-workspaces}
+# リサーチワークスペース {#research-workspaces}
 
-Prism は研究アプリケーション向けに独立して組み合わせ可能なコンポーネントを提供します：
+Prism は、研究・科学技術向けアプリケーション向けに独立して組み合わせ可能なコンポーネントを提供します。
 
 | コンポーネント | インポート | 責務 |
 | --- | --- | --- |
-| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Markdown、数式、図、インデックス付き複数ページ記事、ページ分割比較、および正確なソースマップ付き引用（`createResearchArticle`、`createResearchQuoteMapper`）をレンダリングします |
-| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Netron によるリアルタイム共同編集（`ResearchCollaboration`、`createNetronResearchTransport`）、永続的なオフライン下書き（`openResearchDraft`、`listResearchDrafts`）、リビジョン履歴、アンカー付きディスカッション、提案機能を備え、科学ブロック、表、およびビジュアル LaTeX 数式を編集します |
-| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | 条件付き多段階レビュールート（`createResearchRoute`、`researchRouteError`）の設計、レビュー分析とトレンドの確認（`exportReviewOverview`、`researchReviewMetrics`）、および個人用受信トレイ通知の管理を行います |
-| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | フォーカスを保持するナビゲーションと上限付きポートを用いて、エンティティ、型付きリレーション、およびネストされた近傍を検査します |
+| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Markdown、数式、ダイアグラム、インデックス付き複数ページ記事、ページ分割された比較ビュー、および正確なソースマップ付き引用（`createResearchArticle`、`createResearchQuoteMapper`）のレンダリング |
+| `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | ライブな Netron コラボレーション（`ResearchCollaboration`、`createNetronResearchTransport`）、永続的なオフライン下書き（`openResearchDraft`、`listResearchDrafts`）、リビジョン履歴、アンカー付きディスカッション、および提案機能を備えた科学ブロック、テーブル、ビジュアル LaTeX 数式の編集 |
+| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | 条件付きマルチステージ・レビュールートの設計（`createResearchRoute`、`researchRouteError`）、レビュー分析とトレンドの確認（`exportReviewOverview`、`researchReviewMetrics`）、および個人用受信トレイ通知の管理 |
+| `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | フォーカスを保持したナビゲーションと境界付きポートを用いた、エンティティ、型付きリレーション、およびネストされた近傍の検査 |
 
-各コンポーネントに対応する `styles.css` サブパスをインポートしてください。アプリケーションの Prism テーマ配下でこれらをレンダリングします。ボタン、検索フィールド、挿入ダイアログ、およびブロックメニューは MUI を使用しているため、アプリケーションのコンポーネントオーバーライドやロケール設定もワークスペース内に適用されます。
+各コンポーネントに対応する `styles.css` サブパスをインポートしてください。これらはアプリケーションの Prism テーマ配下でレンダリングします。ボタン、検索フィールド、挿入ダイアログ、ブロックメニューには MUI が使用されているため、アプリケーションのコンポーネントオーバーライドやロケール設定がワークスペース内にも適用されます。
 
-`parseResearchMarkdown` は、数式レンダラーを読み込むことなくインライン数式とブロック数式を認識します。明示的な `{#id}` 見出しアンカーと名前空間付き `#fragment` リンクを宣言するドキュメントをレンダリングする場合は、`ResearchDocument` または `parseResearchMarkdown` に `sourceProfile="docusaurus"` を渡してください（デフォルトの `'research'` プロファイルは見出しを文字どおりに扱います）。リーダーとエディターは Prism が宣言する KaTeX 依存関係を通じてレンダリングを行い、Markdown トークナイザーは Prism に同梱されています。利用者が別のレンダラーバージョンを上書きする必要はありません。図は元の幅まで中央揃えになり、狭い画面では水平スクロールする前に 75% まで縮小します。カスタムレンダラーでも `@omnitron-dev/prism/components/doc-layout` の `diagramMediaStyle(viewBox, fit)` と `useDiagramFontRevision(fontFamily)` を通じて同じサイジングを共有できます。
+`parseResearchMarkdown` は、数式レンダラーを読み込むことなくインライン数式とブロック数式を認識します。明示的な `{#id}` 見出しアンカー、名前空間付きの `#fragment` リンク、および Docusaurus スタイルのコールアウト（`:::tip[Title]`、`:::tip "Title"`、`:::tip{title="Title"}`、外側のペアに追加のコロンを用いたネストされたコールアウト、フラット化前に適用される深度制限付きのリテラルな未対称開始記号、コード／数式／生 HTML 内の維持されたフェンス、および完全な HTML コメントまたは単純な対になった `<div>` の直後のコールアウト。複雑な HTML ブロックには空行が必要であり、デフォルトの `'research'` プロファイルでは見出しをリテラルとして扱います）を宣言するドキュメントをレンダリングする場合は、`ResearchDocument` または `parseResearchMarkdown` に `sourceProfile="docusaurus"` を渡してください。リーダーとエディターは Prism が宣言している KaTeX 依存関係を通じてレンダリングされ、Markdown トークナイザーは Prism に同梱されています。コンシューマーが別のレンダラーバージョンをオーバーライドする必要はありません。ダイアグラムは本来の幅まで中央に配置され、狭い画面では水平スクロールする前に 75% まで縮小されます。カスタムレンダラーでも、`@omnitron-dev/prism/components/doc-layout` の `diagramMediaStyle(viewBox, fit)` と `useDiagramFontRevision(fontFamily)` を通じて同じサイズ調整を共有できます。
 
 ## 単一のビジュアルシステム {#one-visual-system}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="ja" />
 
-色は `theme.palette` から、エディターとグラフの角丸半径は `theme.shape.borderRadius` から取得されます。グローバルな `button` や `input` の CSS を追加するのではなく、[Prism テーマ](./theme.md)を通じてこれらを上書きしてください。科学コンポーネントでは、継承可能な 2 つの CSS 変数も公開しています：
+カラーは `theme.palette` から、エディターとグラフの角丸半径は `theme.shape.borderRadius` から取得されます。グローバルな `button` や `input` の CSS を追加するのではなく、[Prism テーマ](./theme.md)を通じてこれらをオーバーライドしてください。科学向けコンポーネントは、継承可能な 2 つの CSS 変数も公開しています。
 
 ```css
 .research-workspace {
@@ -37,29 +37,29 @@ Prism は研究アプリケーション向けに独立して組み合わせ可�
 }
 ```
 
-1 つ目は構造上の境界を制御します。2 つ目はキーボードフォーカスとエディターの挿入インジケーターを制御します。選択時はレイアウトを動かすことなく色のみが変化します。React Flow のノード、コントロール、エッジ、および検索可能なインデックスも同じパレットを継承します。ネイティブのキャンバスコントロールはグラフにスコープされたままとなります。
+1 つ目は構造的な境界線を制御します。2 つ目はキーボードフォーカスとエディターの挿入インジケーターを制御します。選択状態はレイアウトを動かすことなく色を変更します。React Flow のノード、コントロール、エッジ、および検索可能なインデックスも同じパレットを継承します。ネイティブのキャンバスコントロールはグラフのスコープ内に留まります。
 
-`className` と `sx` によりインスタンスごとの構成が可能です。グラフおよびエディターのラベルは設定可能であり、`labels` オブジェクトを渡してコントロールをローカライズできます。グラフの `renderDetails` スロットには、Prism をアプリケーションのバックエンドに結合することなく、アプリケーション固有のリビジョン情報や検証情報を含めることができます。
+`className` と `sx` によりインスタンス単位の合成が可能です。グラフおよびエディターのラベルは設定可能であり、コントロールをローカライズするには `labels` オブジェクトを渡します。グラフの `renderDetails` スロットには、Prism をアプリケーションのバックエンドに結合させることなく、アプリケーション固有のリビジョン情報や検証情報を含めることができます。
 
-## ドキュメントとナレッジのセマンティクスを分離する {#keep-document-and-knowledge-semantics-separate}
+## ドキュメントとナレッジのセマンティクスを分離して維持する {#keep-document-and-knowledge-semantics-separate}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="ja" />
 
-`ResearchEditor` は `initialSource` を受け取ります。`onChange` コールバックは `ResearchSnapshot` を渡し、`getSource()` を呼び出すことで正確な現在のソースを取得できます。命令型 API の `ResearchEditorHandle.getSnapshot()` も、最後に配信されたトランザクションを含めて同じ状態を読み取ります。別のエディションを読み込む際は React のキーを置き換えるか、置き換える前に既存の下書きを明示的に調整してください。`readOnly` は contenteditable サーフェス自体の編集を無効にします。
+`ResearchEditor` は `initialSource` を受け取ります。その `onChange` コールバックは `ResearchSnapshot` を返します。現在の正確なソースを取得するには `getSource()` を呼び出してください。命令型の `ResearchEditorHandle.getSnapshot()` も、最後に配信されたトランザクションを含む同じ状態を読み取ります。ProseMirror フィルターがドキュメント、ブロックソース、またはリンク編集トランザクションを拒否した場合、エディターは `source_rejected` を発生させ、ユーザーの入力を保持したまま編集ダイアログを開いた状態に保ちます。異なるエディションを読み込む場合は React のキーを置き換えるか、置き換える前に既存の下書きを明示的に調整してください。`readOnly` は contenteditable サーフェス自体の編集を無効にします。
 
-登録された科学ウィジェットは明示的な type/version エントリを使用します。ドキュメントが新しい実行可能ウィジェットを認可することはできません。サポートされていないソースブロックは保持されたままになり、ホストのウィジェットレジストリを変更しても下書きは破棄されません。
+登録済みの科学ウィジェットは、明示的な型／バージョンエントリを使用します。ドキュメント側から新しい実行可能ウィジェットを認可することはできません。サポートされていないソースブロックはそのまま保持され、ホストのウィジェットレジストリを変更しても下書きは破棄されません。
 
-`KnowledgeGraph` は、安定したエンティティ ID とリレーション ID を持つ `KnowledgeGraphData` を受け取ります。リレーションには順序付けられた入力ポートと出力ポートがあり、任意のペアごとのエッジに平坦化されることはありません。このコンポーネントは投影前に参照を検証し、`visibleBudget` で表示される近傍を制限します。省略されたリレーションは明示的にカウントされます。ドラッグ操作は `onLayoutChange` を通じて視覚的な座標を変更しますが、ナレッジリレーション自体は変更しません。
+`KnowledgeGraph` は、安定したエンティティ ID とリレーション ID を持つ `KnowledgeGraphData` を受け取ります。リレーションには順序付きの入力／出力ポートがあり、任意のペア単位のエッジにフラット化されることはありません。このコンポーネントは投影前に参照を検証し、`visibleBudget` によって表示される近傍を制限します。省略されたリレーションは明示的にカウントされます。ドラッグ操作は `onLayoutChange` を通じて視覚的な座標を変更するだけであり、ナレッジリレーション自体は変更しません。
 
-エッジのロールはまとめて計測・配置され、ノード境界も回避しつつ互いに重ならないラベルボックスが使用されます。点線の引き出し線により移動されたラベルとの関連付けが維持され、重複するロールが統合されることはありません。間隔と折り返しは `edgeLabelGap` および `edgeLabelMaxWidth` で設定します。全体表示（Fit-to-view）にはラベルの範囲も含まれます。線をクリックするとリレーションが選択され、ドラッグ操作は引き続き座標のみを変更します。グラフを展開すると全画面ダイアログが開き、そのアクセシブルな名前は表示中のグラフタイトル（`labels.title`）から取得されます。Escape キーを押すか折りたたむと、キーボードフォーカスはインラインの展開ボタン（`labels.expand` / `labels.collapse`）に戻ります。
+エッジのロールはまとめて計測・配置され、ノードの境界も避けつつ重ならないラベルボックスが生成されます。点線の引き出し線（リーダー）は移動されたラベルとの関連付けを維持し、重複するロールが統合されることはありません。`edgeLabelGap` と `edgeLabelMaxWidth` で間隔と折り返しを設定します。全体表示（Fit-to-view）にはラベルの範囲も含まれます。線をクリックするとリレーションが選択され、ドラッグは引き続き座標のみを変更します。グラフを展開すると全画面ダイアログが開き、そのアクセシブル名は表示されているグラフタイトル（`labels.title`）から取得されます。Escape キーを押すか折りたたむ（Collapse）と、インラインの展開ボタン（`labels.expand` / `labels.collapse`）にキーボードフォーカスが戻ります。
 
-ホストが永続化、権限、リビジョン選択、および証明チェックを所有します。視覚的な選択やレンダリングされた数式は証明証明書ではありません。検証済みステータスや診断情報は、`renderDetails` および通常の Prism コンポーネントを通じてホストから提供してください。
+永続化、権限管理、リビジョン選択、および証明チェックはホスト側が所有します。視覚的な選択状態やレンダリングされた数式は証明証書ではありません。検証済みのステータスや診断情報は、`renderDetails` および通常の Prism コンポーネントを通じてホストから提供してください。
 
 ## インプレースでの数式編集 {#equations-in-place}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="ja" />
 
-インライン数式およびディスプレイ数式はドキュメント内で直接開きます。数式をクリックするか、矢印キーで隣接するインライン数式に入ります。`Ctrl/Command + Shift + M` でインライン数式を挿入します。`Escape` または `Enter` でドキュメントに戻り、`Shift + Enter` は MathLive 用にそのまま利用できます。境界での矢印キー操作により数式の外へ移動します。到達可能なテキストの隣接地を持たないディスプレイ数式は、終了時に編集可能な段落を 1 つ作成します。LaTeX ソースフィールドからの編集を含め、数式の編集はドキュメントの元に戻す／やり直し履歴に組み込まれます。
+インライン数式とディスプレイ数式はドキュメント内で直接開きます。数式をクリックするか、隣接するインライン数式に矢印キーで入ります。`Ctrl/Command + Shift + M` でインライン数式を挿入します。`Escape` または `Enter` でドキュメントに戻ります。`Shift + Enter` は引き続き MathLive 側で利用できます。境界での矢印キーは数式の外へ移動します。到達可能なテキストの隣接要素がないディスプレイ数式では、抜ける際に編集可能な段落が 1 つ作成されます。数式の編集は、LaTeX ソースフィールドからの編集を含め、ドキュメントの元に戻す／やり直し（undo/redo）履歴に組み込まれます。
 
 ```tsx
 <ResearchEditor
@@ -74,32 +74,59 @@ Prism は研究アプリケーション向けに独立して組み合わせ可�
 />
 ```
 
-`math.labels` はホスト側のコントロールをローカライズし、`math.locale` は MathLive のロケールを選択します。MathLive はドキュメント全体で共通のロケールと仮想キーボードを使用します。同一ページ上のエディターはアプリケーションのロケールを共有する必要があります。ホストは `math.options` を通じてマクロ、インラインショートカット、およびキーバインディングを設定できます。これらは初期の信頼済み設定であり、置き換えるには入力コンポーネントを再マウントしてください。インポートされたドキュメントテキストから実行可能な設定が供給されることはありません。
+`math.labels` はホストコントロールをローカライズし、`math.locale` は MathLive のロケールを選択します。MathLive はドキュメント全体で共通のロケールと仮想キーボードを使用します。1 つのページ上にある複数のエディターは、アプリケーションのロケールを共有する必要があります。ホストは `math.options` を通じてマクロ、インラインショートカット、およびキーバインドを設定できます。これらは初期の信頼された設定であるため、置き換える場合は入力コンポーネントを再マウントしてください。インポートされたドキュメントのテキストが実行可能な設定を提供することはありません。
 
-`MathInput` は単独でも使用できます。制御された `value` と `onChange` を指定してください。`false` を返すと編集が同期的に拒否されます。`onExit` はフォーカスをホストに戻し、`onHistory` は元に戻す／やり直しをホストのトランザクション履歴に委譲します。`readOnly`、ラベル、および値はリアクティブなまま維持されます。下書きの保存と競合の解決はホストが所有します。
+`MathInput` は単独でも使用できます。制御された `value` と `onChange` を指定してください。`false` を返すと編集が同期的に拒否されます。`onExit` はフォーカスをホストに戻し、`onHistory` は undo/redo をホストのトランザクション履歴に委譲します。`readOnly`、ラベル、および値はリアクティブなまま維持されます。下書きの保存と競合解決はホスト側が所有します。
 
-ビジュアルエンジンには [MathLive](https://mathlive.io/mathfield/guides/integration/) を採用しており、初回編集時に読み込まれます。フォントはローカルにバンドルされており、コンポーネントが CDN アセット、音声ファイル、または計算エンジンを読み込むことはありません。MUI コントロールとキーボードの色は Prism テーマを継承します。サニタイザーは、アクティブなマークアップや外部リソースへの参照を除去しつつ、数式レイアウト、編集可能な入力シンク、およびローカル SVG アイコンを保持します。ビジュアルエンジンの読み込みに失敗した場合でも、LaTeX ソースフィールドは引き続き使用できます。
+ビジュアルエンジンには [MathLive](https://mathlive.io/mathfield/guides/integration/) が使用されており、初回編集時に読み込まれます。フォントはローカルにバンドルされており、このコンポーネントが CDN アセット、音声ファイル、または計算エンジンを読み込むことはありません。MUI コントロールとキーボードのカラーは Prism テーマを継承します。サニタイザーは、アクティブなマークアップや外部リソースへの参照を除去しつつ、数式レイアウト、編集可能な入力シンク、およびローカルの SVG アイコンを保持します。ビジュアルの読み込みに失敗した場合でも、LaTeX ソースフィールドは引き続き使用できます。
 
-手を加えていないブロックは、改行コードを含めて元のソースをそのまま保持します。編集されたブロックは Markdown/LaTeX としてシリアライズされ、隣接する未編集ブロックはバイト単位で同一のまま残ります。サポートされていない数式メタデータは、ソースを保持するブロックエディター内に留まります。空のビジュアルスロットは明示的に `\placeholder{}` として保存されます。構文エラーは元のソースとともに表示されたままになります。入力上限およびドキュメント上限を超えた場合は、切り詰められた式を保存するのではなく、変更をアトミックに拒否します。
+未編集のブロックは、改行コードを含め正確なソースを保持します。編集されたブロックは Markdown/LaTeX としてシリアライズされ、隣接する未編集のブロックはバイト単位で同一のまま維持されます。サポートされていない数式メタデータは、ソース保持型のブロックエディター内に留まります。空のビジュアルスロットは `\placeholder{}` として明示的に保存されます。構文エラーはソースとともに表示されたままになります。入力およびドキュメントの制限を超えた場合、切り詰められた式を保存するのではなく、変更をアトミックに拒否します。
 
-これは記法編集機能です。数学的な同値性を確立したり、証明を検証したり、証明書を付与したりするものではありません。それらの操作はホストの検証サービスが担います。長さ制限は、任意の LaTeX や信頼されたユーザー定義マクロに対する実行時間の上限を保証するものではありません。
+これはあくまで記法編集の機能です。数学的同値性の確立、証明の検証、または証明書の付与を行うものではなく、それらの操作はホストの検証サービスに属します。長さの制限は、任意の LaTeX や信頼されたユーザー定義マクロに対する実行時間の上限を保証するものではありません。
 
-### ナレッジグラフの観測バッジ {#observation-badges-in-knowledge-graphs}
+### ナレッジグラフにおける観測バッジ {#observation-badges-in-knowledge-graphs}
 
-`KnowledgeEntity` と `KnowledgeRelation` はオプションの `badges: readonly KnowledgeBadge[]` を受け取ります。各バッジには `label` とオプションの MUI `tone`（`default`、`info`、`success`、`warning`、`error`）があります。キャンバスとインデックスは同じ折り返し可能な MUI チップをレンダリングし、バッジのテキストはインデックス検索の対象になります。観測を更新しても、オブジェクトの同一性、選択状態、および接続構造（incidence structure）は保持されます。
+`KnowledgeEntity` および `KnowledgeRelation` は、オプションの `badges: readonly KnowledgeBadge[]` を受け取ります。各バッジには `label` とオプションの MUI `tone`（`default`、`info`、`success`、`warning`、`error`）があります。キャンバスとインデックスは同じ折り返し可能な MUI チップをレンダリングし、バッジのテキストもインデックス検索の対象になります。観測を更新しても、オブジェクトの同一性、選択状態、および接続構造（incidence structure）は保持されます。
 
-バッジはホストから提供される観測情報です。Prism は色、リレーション、またはレイアウトの成功から証明の妥当性や依存関係の最新性を推論することはありません。たとえば `Judgment verified` と `Review dependencies` のように独立した次元を分離して保ち、インスペクター内でも正確な観測 ID を維持してください。
+バッジはホストから提供される観測情報です。Prism は色、リレーション、またはレイアウトの成功から証明の妥当性や依存関係の最新性を推論することはありません。たとえば `Judgment verified` と `Review dependencies` のように独立した次元は分離したまま維持し、インスペクター内でも正確な観測の同一性を保持してください。
 
-ネストされた近傍（`KnowledgeLocation`、`KnowledgeNeighborhoodRequest`、`KnowledgeViewport`）を移動する際は、`@omnitron-dev/prism/components/knowledge-graph` の `useKnowledgeNavigation` を使用して、グラフ遷移全体でフォーカスと反復ポートの境界が予測可能に保たれるようにしてください。同じサブパスは、React の外部で上限付きビューの検証と投影を行うためのグラフモデルユーティリティ `validateKnowledgeGraph`、`projectKnowledgeGraph`、`incidenceGraph`、および `defaultKnowledgeGraphLabels` もエクスポートしています。
+ネストされた近傍を移動する際（`KnowledgeLocation`、`KnowledgeNeighborhoodRequest`、`KnowledgeViewport`）は、`@omnitron-dev/prism/components/knowledge-graph` の `useKnowledgeNavigation` を使用して、グラフの遷移全体でフォーカスと重複ポートの境界が予測可能に保たれるようにしてください。同じサブパスからは、React 外部で境界付きビューを検証・投影するためのグラフモデルユーティリティ `validateKnowledgeGraph`、`projectKnowledgeGraph`、`incidenceGraph`、および `defaultKnowledgeGraphLabels` もエクスポートされています。
 
-## 共同編集、下書き、およびレビューワークフロー {#collaborative-editing-and-reviews}
+## 共同編集、下書き、レビューワークフロー {#collaborative-editing-and-reviews}
 
-[`@omnitron-dev/titan-lumen`](../../titan/modules/lumen.mdx) と組み合わせることで、`@omnitron-dev/prism/components/research-editor` はエンドツーエンドの共同編集および公開レビューのためのプリミティブを提供します：
+[`@omnitron-dev/titan-lumen`](../../titan/modules/lumen.mdx) と組み合わせることで、
+`@omnitron-dev/prism/components/research-editor` はエンドツーエンドの
+共同編集および公開レビュー用プリミティブを提供します。
 
-- **ライブ共同編集とオフライン下書き:** `CollaborativeResearchEditor` は `ResearchEditor` を `ResearchCollaboration` および `createNetronResearchTransport` でラップし、範囲編集、ピア選択（`ResearchPeerSelection`）、リビジョン履歴（`ResearchHistoryTransport`）、およびリージョンレベルの競合解決（`ResearchMergePlan`）をストリーミングします。同時に、`openResearchDraft` と `listResearchDrafts` を介して永続的なオフライン下書きを保存します（同時実行セッションや失効セッションでは `ResearchDraftConflictError` または `ResearchDraftRevokedError` が発生します）。
-- **大規模な記事、表、およびビジュアル数式:** `createResearchArticle` / `createResearchArticleAsync` は大規模な科学原稿をソース位置情報付きのページ（`ResearchArticle`、`ResearchComparison`、`createResearchQuoteMapper`、`researchArticleLimits`、`researchLimits`）にインデックス化します。一方で `ResearchEditor` は、記事ページをまたいだ編集、TipTap での表の再構成、および再インデックスをまたいだ数式下書きの保持をサポートします。
-- **ディスカッション、提案、およびワークフロー:** `ResearchDiscussions`、`ResearchSuggestions`、`ResearchWorkflow`、および `ResearchNotifications` は、アンカー付きパッセージスレッド、`@` メンション、変更提案、および多段階承認ステータスを Titan-Lumen RPC トランスポートに接続します。
-- **レビュールート、分析、および受信トレイ:** `ResearchRouteBuilder` は条件付きのネストされた承認ルートとレビュアーステージを編集します（`createResearchRoute`、`researchRouteError`）。`ResearchReviewDashboard` と `ResearchReviewInsights` はライブレビューウィンドウのフィルタリング、トレンドバーから一致するドキュメントへの移動、および認可された CSV/JSON レポートのエクスポート（`exportReviewOverview`、`researchReviewMetrics`）を行います。`ResearchNotificationCenter` と `ResearchInbox` は個人の受信トレイ項目を表示し、Netron 経由で既読レシートを同期します。
+- **リアルタイム共同編集とオフライン下書き:** `CollaborativeResearchEditor` は
+  `ResearchEditor` を `ResearchCollaboration` および
+  `createNetronResearchTransport` でラップし、範囲編集のストリーミング、ピアの選択状態
+  （`ResearchPeerSelection`）、リビジョン履歴（`ResearchHistoryTransport`）、
+  領域レベルの競合解決（`ResearchMergePlan`）を提供するとともに、`openResearchDraft`
+  および `listResearchDrafts` を通じて永続的なオフライン下書きを保存します
+  （同時セッションや取り消されたセッションでは `ResearchDraftConflictError` または
+  `ResearchDraftRevokedError` を送出します）。
+- **大規模な論文、表、ビジュアル数式:** `createResearchArticle` /
+  `createResearchArticleAsync` は、大規模な科学論文原稿をソース位置付きのページへと
+  インデックス化します（`ResearchArticle`、`ResearchComparison`、
+  `createResearchQuoteMapper`、`researchArticleLimits`、`researchLimits`。
+  `createResearchArticleAsync` に `signal` が渡された場合、最初の同期パースの前に
+  マイクロタスクへ制御を譲ることで同一ターン内の後続編集によって不要となった処理をスキップし、
+  中断時にはタイマーを即座にクリアします）。一方、`ResearchEditor` は論文ページを
+  またいだ編集、TipTap での表の再構成、再インデックス化をまたいだ数式下書きの保持を
+  サポートします。
+- **ディスカッション、変更提案、ワークフロー:** `ResearchDiscussions`、
+  `ResearchSuggestions`、`ResearchWorkflow`、`ResearchNotifications` は、
+  特定の箇所にアンカーされたスレッド、`@` メンション、変更提案、および多段階の
+  承認ステータスを Titan-Lumen の RPC トランスポートに接続します。
+- **レビュールート、分析、受信トレイ:** `ResearchRouteBuilder` は条件付きの
+  ネストされた承認ルートとレビュアーステージを編集します（`createResearchRoute`、
+  `researchRouteError`）。`ResearchReviewDashboard` と `ResearchReviewInsights`
+  はリアルタイムのレビュー期間をフィルタリングし（アクセスあたりの同時ページ読み込みを
+  最大 2 件に制限し、後続のリフレッシュを統合します）、トレンドバーから該当ドキュメントへ
+  遷移して、認可された CSV/JSON レポートをエクスポートします（`exportReviewOverview`、
+  `researchReviewMetrics`）。`ResearchNotificationCenter` と `ResearchInbox`
+  は個人の受信トレイ項目を表示し、Netron 経由で既読通知を同期します。
 
 ```tsx
 import {

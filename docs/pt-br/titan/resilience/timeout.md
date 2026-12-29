@@ -2,16 +2,18 @@
 sidebar_position: 4
 id: "pt-br/titan/resilience/timeout"
 slug: "/pt-br/docs/titan/resilience/timeout"
-title: "Tempo limite"
-description: "Chamadas limitadas — toda dependência externa precisa de um prazo."
+title: "Tempo limite (Timeout)"
+description: "Chamadas com limite de tempo — toda dependência externa precisa de um prazo."
 locale: "pt-br"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "d797467ef22d7695"
+canonicalSha256: "e4ed363ab17f2ab5"
 ---
 
-# Tempo limite {#timeout}
+# Tempo limite (Timeout) {#timeout}
 
-Toda chamada a uma dependência externa deve ter um tempo limite (timeout). Uma chamada sem ele pode ficar travada para sempre, prendendo um slot de requisição, uma conexão ou uma thread de worker.
+Toda chamada a uma dependência externa deve ter um tempo limite. Uma chamada
+sem ele pode ficar travada para sempre, prendendo um slot de requisição, uma conexão
+ou uma thread de worker.
 
 ## `withTimeout()` — a função {#withtimeout--the-function}
 
@@ -29,11 +31,17 @@ const result2 = await withTimeout(
 );
 ```
 
-`TimeoutOptions` é `{ timeout: number; errorMessage?: string }` (veja `utils/resilience.ts`). Ao exceder o tempo limite, `withTimeout` rejeita com um `Error` cujo `name` é `'TimeoutError'` (use `isTimeoutError(e)` para verificar).
+`TimeoutOptions` é `{ timeout: number; errorMessage?: string }`
+(veja `utils/resilience.ts`). Ao atingir o tempo limite, `withTimeout` rejeita com
+um `Error` cujo `name` é `'TimeoutError'` (use `isTimeoutError(e)`
+para verificar). Seu temporizador interno de prazo é limpo imediatamente assim que a
+promise de entrada resolve ou rejeita, portanto chamadas rápidas não deixam temporizadores pendentes
+ativos.
 
-A operação subjacente **não** é cancelada automaticamente — veja "Cancelamento" abaixo.
+A operação subjacente **não** é cancelada automaticamente — veja
+"Cancelamento" abaixo.
 
-## `@Timeout` — o decorator {#timeout--the-decorator}
+## `@Timeout` — o decorador {#timeout--the-decorator}
 
 `@omnitron-dev/titan/decorators` exporta um interceptador de método `Timeout`:
 
@@ -46,11 +54,14 @@ async fetchUpstream() {
 }
 ```
 
-Envolve o corpo do método em um timeout. Assim como `withTimeout`, não cancela a operação subjacente.
+Envolve o corpo do método em um tempo limite. Assim como `withTimeout`, não
+cancela a operação subjacente.
 
 ## Cancelamento {#cancellation}
 
-Um timeout que não cancela a operação subjacente apenas *ignora* o resultado — a operação continua em execução, retendo recursos. Para cancelamento cooperativo, passe um `AbortSignal`:
+Um tempo limite que não cancela a operação subjacente apenas
+*ignora* o resultado — a operação continua rodando, mantendo
+recursos ocupados. Para cancelamento cooperativo, passe um `AbortSignal`:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -69,29 +80,36 @@ try {
 }
 ```
 
-Para bibliotecas sem suporte a aborto, a operação executa até concluir em segundo plano. Seu método retorna o erro de timeout de qualquer maneira.
+Para bibliotecas sem suporte a aborto, a operação executa até
+a conclusão em segundo plano. Seu método retorna o erro de tempo limite
+de qualquer forma.
 
-## Escolhendo um timeout {#choosing-a-timeout}
+## Escolhendo um tempo limite {#choosing-a-timeout}
 
-Um timeout deve ser maior que a pior latência legítima esperada, mais uma margem:
+Um tempo limite deve ser maior do que a pior latência legítima que você
+espera, mais uma margem:
 
 | Operação                                   | Faixa razoável    |
 | ------------------------------------------ | ----------------- |
-| Consulta em cache                          | 100 ms            |
+| Consulta de cache                          | 100 ms            |
 | RPC no cluster                             | 1–5 s             |
 | API HTTP externa                           | 5–30 s            |
 | Upstream de longa duração                  | 60 s+             |
 
-Curto demais → timeouts espúrios em caminhos legítimos mais lentos.
-Longo demais → esgotamento de recursos quando a dependência trava.
+Curto demais → timeouts espúrios em caminhos lentos legítimos.
+Longo demais → exaustão de recursos quando a dependência trava.
 
-Meça primeiro; escolha um timeout em p99.9 × 2.
+Meça primeiro; escolha um tempo limite em p99.9 × 2.
 
 ## Timeouts em cascata {#cascading-timeouts}
 
-O timeout em uma cadeia (seu serviço → A → B → C) é o *mínimo* ao longo da cadeia. Se o serviço interno C tem um timeout de 30 s e o seu serviço tem um timeout de 10 s, o usuário vê 10 s e você vê C ainda executando em segundo plano.
+Um tempo limite em uma cadeia (seu serviço → A → B → C) é o *mínimo*
+ao longo da cadeia. Se o C interno tem um tempo limite de 30 s e o seu serviço
+tem um tempo limite de 10 s, o usuário vê 10 s e você vê C ainda rodando
+em segundo plano.
 
-Padrão: propague os prazos (deadlines) para baixo. Torne os timeouts internos mais curtos que os externos, com alguma margem.
+Padrão: passe prazos adiante. Torne os tempos limite internos menores do que
+os externos, com alguma margem.
 
 ## Detectando timeouts {#detecting-timeouts}
 
@@ -107,9 +125,16 @@ catch (e) {
 
 ## Antipadrões {#anti-patterns}
 
-- **Sem timeout em chamadas de saída.** O bug de produção mais comum em sistemas distribuídos.
-- **O mesmo timeout em todos os lugares.** Um timeout de 30 s em uma consulta de cache não faz sentido; um timeout de 5 s em um upload longo quebra a operação. Ajuste conforme a operação.
-- **Timeout sem cancelamento.** O framework retorna; a operação continua rodando. Os recursos se acumulam. Use abort signals.
-- **Capturar `TimeoutError` e continuar.** Uma operação que excedeu o tempo limite ainda pode ser concluída em segundo plano. Capturar o erro pode produzir efeitos colaterais duplicados quando ambos os caminhos executam.
+- **Sem tempo limite em chamadas de saída.** O bug de produção mais comum
+  em sistemas distribuídos.
+- **Mesmo tempo limite em todo lugar.** Um tempo limite de 30 s em uma consulta de cache não faz
+  sentido; um tempo limite de 5 s em um upload longo quebra a operação. Ajuste à
+  operação.
+- **Tempo limite sem cancelamento.** O framework retorna; a
+  operação continua rodando. Recursos se acumulam. Use sinais de
+  aborto.
+- **Capturar `TimeoutError` e continuar.** Uma operação que atingiu o tempo limite
+  ainda pode ser concluída em segundo plano. Capturá-lo pode produzir
+  efeitos colaterais duplicados quando ambos os caminhos executam.
 
-→ Voltar para [Visão geral de resiliência](./overview.md).
+→ Voltar para a [Visão Geral de Resiliência](./overview.md).

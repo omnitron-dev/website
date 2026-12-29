@@ -6,7 +6,7 @@ title: "웹 콘솔"
 description: "올바른 애플리케이션을 찾고, 준비 상태(readiness)와 메트릭을 함께 읽으며, Console 화면을 읽기 전용 CLI 확인과 비교해 보세요."
 locale: "ko"
 canonicalId: "omnitron/console"
-canonicalSha256: "38d4c9b0e8505df7"
+canonicalSha256: "30df480cb253939a"
 ---
 
 # 웹 콘솔 {#web-console}
@@ -20,7 +20,7 @@ Console이 실행 중이라면 해당 리포트에 표시된 URL을 열어 로�
 `omnitron webapp open`을 사용하면 중지된 상태에서도 임시 Console을 시작할 수 있습니다.
 읽기 전용으로 확인하려면 status 명령을 사용하세요.
 
-이 가이드는 [0.4.42 Console](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp)을 기준으로 작성되었습니다.
+이 가이드는 [0.4.43 Console](https://github.com/omnitron-dev/omni/tree/v0.4.43/apps/omnitron/webapp)을 기준으로 작성되었습니다.
 CLI와 동일한 Netron RPC 서비스를 사용하며, 선택한 워크스페이스와 권한에 따라
 사용할 수 있는 데이터와 작업이 결정됩니다.
 

@@ -413,10 +413,11 @@ await runInTransaction(db, async () => {
 
 | Function                                  | Purpose                                                 |
 | ----------------------------------------- | ------------------------------------------------------- |
-| `runInTransaction(db, fn, options?)`      | Open a new transaction and run `fn` inside it           |
-| `getExecutor(db)`                         | Return either current transaction or the base connection |
-| `getCurrentTransaction()`                 | Current transaction or `undefined`                      |
-| `isInTransactionContext()`                | Boolean check                                           |
+| `runInTransaction(db, fn, options?)`      | Open a new transaction and run `fn` inside it (optional `retry` policy fenced by Titan's retry boundary) |
+| `withTransactionRetry(fn, options?)`      | Titan's retry-boundary wrapper delegating to `@kysera/infra`'s transaction retry while fencing nested/foreign transactions |
+| `getExecutor(db)`                         | Return either current transaction or the base connection (blocks enclosing retry if it resolves a foreign root connection outside the active attempt) |
+| `getCurrentTransaction(db?)`              | Current transaction or `undefined` (obtaining an inherited transaction outside the active attempt blocks enclosing retry) |
+| `isInTransactionContext(db?)`             | Safe boolean check without obtaining a handle or blocking enclosing retries |
 | `getTransactionContext()`                 | Full context: depth, started-at, name, connection name  |
 
 ## Decorators {#decorators}
@@ -605,9 +606,36 @@ definitions.
 ### Transaction context {#transaction-context-1}
 
 `runInTransaction` and `getExecutor` propagate only the transaction belonging to
-the requested database. Nested work uses Kysera DAL savepoints; a second database
-gets an independent transaction. Whole-transaction retries use Kysera Infra and
-are opt-in. A failed rollback preserves both causes. Cross-database work is not
+the requested database. Nested `runInTransaction` work on the same database uses
+Kysera DAL savepoints and preserves outer retry eligibility; a second database
+gets an independent transaction. Whole-transaction retries
+(`runInTransaction(..., { retry })` and Titan's `withTransactionRetry` wrapper)
+are opt-in and enforce an explicit retry boundary:
+
+- **Independent transactions block outer replay:** starting an independent Titan
+  transaction (`runInTransaction` on another database, `withTransactionRetry`,
+  `@AutoTransactional`, or `withPostgresClientTransaction`) inside an enclosing
+  retrying transaction blocks automatic outer replay even if a custom
+  `shouldRetry` returns `true`. `withPostgresClientTransaction(..., { finish: 'release-locks' })`
+  (or a failed `pool.connect()` / confirmed `ROLLBACK` on error) lifts its
+  barrier once rollback is confirmed.
+- **Foreign handles block outer replay:** calling `runWithTransaction(trx, ...)`
+  with a transaction other than the active attempt's exact `trx`, or retrieving
+  a foreign executor via `getCurrentTransaction()` / `getCurrentTransaction(db)`
+  (inherited transaction) or `getExecutor(db)` (root connection outside the
+  current attempt) blocks outer replay — even for read-only queries. Use
+  `isInTransactionContext(db)` when you only need a presence check without
+  touching the boundary.
+- **PostgreSQL post-callback finalization:** after the callback returns normally
+  on a PostgreSQL Kysely transaction, finalization errors only retry when the
+  error is a direct `pg.DatabaseError` with SQLSTATE `40001` (serialization
+  failure) or `40P01` (deadlock detected); logging/release hook errors or
+  wrapped errors never trigger replay.
+- **Scope limits:** the boundary propagates across distinct package copies via a
+  shared symbol, but cannot track pre-captured handles, `getTransactionContext()`,
+  raw driver/Kysera calls or external side effects.
+
+A failed rollback preserves both causes. Cross-database work is not
 a distributed transaction: callers must design compensation explicitly.
 
 ## What comes through from `@kysera/*` {#what-comes-through-from-kysera}
@@ -622,7 +650,7 @@ it here would rot.
 | --------------------- | -------------------------------------------------------------------- |
 | `@kysera/core`        | error mapping (`parseDatabaseError`, `ErrorCodes`, `UniqueConstraintError`, `ForeignKeyError`, `NotNullError`), pagination (`paginate`, `paginateCursor`, `applyOffset`, `applyDateRange`, `executeCount`) |
 | `@kysera/repository`  | `upsert`, `upsertMany`, `atomicStatusTransition`, `ContextAwareRepository` (also exported as `BaseRepository`), and the `WHERE`-operator helpers |
-| `@kysera/infra`       | `withRetry`, `withTransactionRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` |
+| `@kysera/infra`       | `withRetry`, `CircuitBreaker`, `isTransientError`, `isSerializationError`, `HealthMonitor`, `checkDatabaseHealth` (note: `withTransactionRetry` is Titan's retry-boundary wrapper delegating to `@kysera/infra`) |
 | `@kysera/rls`         | `defineRLSSchema`, `allow`, `deny`, `filter`, `rlsPlugin`             |
 | `@kysera/dialects`    | `getAdapter`, `createDialectAdapter`, and the per-dialect adapters    |
 | plugins               | `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`                 |

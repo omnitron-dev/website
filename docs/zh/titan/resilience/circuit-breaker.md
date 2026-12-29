@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "zh/titan/resilience/circuit-breaker"
 slug: "/zh/docs/titan/resilience/circuit-breaker"
 title: "熔断器"
-description: "停止调用发生故障的依赖服务，让其冷却恢复，并逐步恢复请求。"
+description: "停止调用正在发生故障的依赖项，让其冷却，然后逐步恢复。"
 locale: "zh"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # 熔断器 {#circuit-breaker}
 
-`CircuitBreaker` 是来自 `@omnitron-dev/titan/utils` 的一个类。框架不提供 `@CircuitBreaker` 装饰器——请直接实例化该类，并使用 `.execute()` 包裹需要保护的操作。
+`CircuitBreaker` 是来自 `@omnitron-dev/titan/utils` 的类。这里没有 `@CircuitBreaker` 装饰器——请实例化该类，并使用 `.execute()` 包裹需要保护的操作。
 
 ## 状态 {#states}
 
@@ -23,11 +23,11 @@ enum CircuitState {
 }
 ```
 
-| 状态         | 行为                                           |
-| ------------ | ---------------------------------------------- |
-| **Closed**   | 请求正常通过。失败次数会计入阈值统计。         |
-| **Open**     | 请求立即失败，不会触达后端。                   |
-| **HalfOpen** | 放行一次探测请求。成功 → Closed；失败 → Open。 |
+| 状态         | 行为                                                           |
+| ------------ | -------------------------------------------------------------- |
+| **Closed**   | 调用正常通过，失败次数计入阈值。                               |
+| **Open**     | 调用立即失败，不会请求后端。                                   |
+| **HalfOpen** | 允许一次探测调用通过。成功 → Closed；失败 → Open。             |
 
 状态转换：
 
@@ -59,18 +59,18 @@ try {
 }
 ```
 
-完整的 `CircuitBreakerConfig` 类型定义位于 `utils/resilience.ts`。常用配置项如下（完整列表请查阅源码）：
+完整的 `CircuitBreakerConfig` 结构定义位于 `utils/resilience.ts`。常用配置项如下（规范列表请查阅源码）：
 
-- `failureThreshold` — 触发熔断前的失败次数（默认为 `5`）。
-- `resetTimeout` — 在 `Open` 状态下等待多久后转为 `HalfOpen`，单位为毫秒（默认为 `30000`）。
-- `successThreshold` — 在 `HalfOpen` 状态下需要连续成功的探测次数，达到后恢复为 `Closed`（默认为 `1`）。
-- `volumeThreshold` — 失败阈值生效前的最小调用次数（默认为 `10`；避免因单个异常样本误触发熔断）。
-- `failureRateThreshold` — 当滑动窗口内的失败*比率*（0–100）超过此值时触发熔断，而非依据绝对失败次数。
-- `requestTimeout` — 可选的单次调用超时时间（毫秒），在 `execute()` 内部生效。
+- `failureThreshold` — 触发熔断器打开前的失败次数（默认 `5`）。
+- `resetTimeout` — 处于 `Open` 状态后转换为 `HalfOpen` 状态前等待的毫秒数（默认 `30000`）。
+- `successThreshold` — 在 `HalfOpen` 状态下恢复为 `Closed` 状态前需要成功的探测次数（默认 `1`）。
+- `volumeThreshold` — 失败阈值生效前的最小调用次数（默认 `10`；避免因单个异常样本而误触发）。
+- `failureRateThreshold` — 当滑动窗口内的失败*率*（0–100）超过该值时触发打开，而非依据绝对失败次数。
+- `requestTimeout` — 在 `execute()` 内部应用的可选单次调用超时时间（毫秒）（其截止计时器会在 resolve 或 reject 时立即清除）。
 
-## 实例级独立状态 {#per-instance-state}
+## 按实例隔离的状态 {#per-instance-state}
 
-每个 `CircuitBreaker` 实例都维护各自独立的状态。请为每个需要保护的依赖分别创建一个实例：
+每个 `CircuitBreaker` 实例都维护各自独立的状态。请为每个需要保护的依赖项分别创建一个实例：
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -90,11 +90,11 @@ class PaymentsService {
 }
 ```
 
-`chargeStripe` 中的失败*只会*打开 Stripe 的熔断器；PayPal 仍可正常使用。
+`chargeStripe` 发生故障时，*只会*打开 Stripe 的熔断器；PayPal 仍保持可用。
 
 ## 可观测性 {#observability}
 
-`CircuitBreaker` 继承自 `EventEmitter`。它触发的事件包括 `stateChange`、`success`、`failure`、`rejected` 和 `reset`——没有单独的 `open` / `close` / `halfOpen` 事件。请监听 `stateChange` 并根据新状态进行分支处理：
+`CircuitBreaker` 继承自 `EventEmitter`。它会触发 `stateChange`、`success`、`failure`、`rejected` 和 `reset` 事件——没有单独的 `open` / `close` / `halfOpen` 事件。请监听 `stateChange` 并根据新状态进行分支处理：
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -113,7 +113,7 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-如果需要在不使用 `execute()` 的情况下进行命令式控制，熔断器还暴露了 `isOpen()`、`recordSuccess()` 和 `recordFailure()` 方法。
+如需在不使用 `execute()` 的情况下进行命令式状态控制，熔断器还提供了 `isOpen()`、`recordSuccess()` 和 `recordFailure()` 方法。
 
 ## 与重试组合使用 {#composing-with-retry}
 
@@ -127,11 +127,11 @@ await breaker.execute(() =>
 );
 ```
 
-熔断器在外层，重试在内层。当熔断器处于打开状态时，不会执行重试——熔断器会在调用 `retry()` 之前直接拒绝请求。
+熔断器在外层，重试在内层。当熔断器处于打开状态时，重试不会执行——熔断器会在调用 `retry()` 之前直接拒绝请求。
 
 ## 反模式 {#anti-patterns}
 
-- **阈值过低。** 首次失败就触发熔断会导致熔断器频繁抖动开关。请将 `failureThreshold` 与 `volumeThreshold`（或按时间窗口统计的次数）配合使用。
-- **`timeout` 过短。** 依赖尚未恢复，探测请求便失败，导致熔断器重新打开。真实的恢复过程通常需要数秒到数分钟。
-- **多个不相关的依赖共用同一个熔断器。** 一个服务的故障会导致另一个服务的熔断器一并打开。请为每个依赖使用独立的熔断器。
-- **缺少降级策略。** 每个熔断器都应明确“熔断打开时该如何处理”的方案：返回缓存值？使用默认值？还是向用户报错？请显式做出决策。
+- **阈值过低。** 首次失败就打开的熔断器会频繁震荡切换。请将 `failureThreshold` 与 `volumeThreshold`（或时间窗口计数）配合使用。
+- **`timeout` 过短。** 依赖项尚未恢复时探测就会失败，导致熔断器重新打开。真正的恢复通常需要数秒到数分钟。
+- **多个不相关依赖共用同一个熔断器。** 一个服务的故障会导致另一个服务的熔断器打开。请为每个依赖项单独使用一个熔断器。
+- **没有降级方案。** 每个熔断器都应制定“熔断器打开时如何处理”的预案：返回缓存值？使用默认值？还是向用户报错？请明确做出决策。

@@ -6,12 +6,12 @@ title: "Hiérarchie des erreurs"
 description: "Les classes exportées par le framework — et les codes qui classifient leur nature."
 locale: "fr"
 canonicalId: "titan/errors/hierarchy"
-canonicalSha256: "f50ef04bfcdaf503"
+canonicalSha256: "45ec27625108d0eb"
 ---
 
 # Hiérarchie des erreurs {#error-hierarchy}
 
-Titan fait la distinction entre les **classes** (les types JavaScript que vous pouvez tester avec `instanceof`) et les **codes** (les valeurs de l'énumération `ErrorCode` qui classifient l'erreur sous-jacente). La plupart des erreurs sont des instances de `TitanError` dotées d'un `ErrorCode` spécifique ; quelques-unes disposent de sous-classes dédiées.
+Titan fait la distinction entre les **classes** (les types JavaScript utilisables avec `instanceof`) et les **codes** (les valeurs de l'énumération `ErrorCode` qui classifient l'erreur sous-jacente). La plupart des erreurs sont des instances de `TitanError` dotées d'un `ErrorCode` spécifique ; quelques-unes disposent de sous-classes dédiées.
 
 ## Hiérarchie des classes {#class-hierarchy}
 
@@ -29,6 +29,7 @@ classDiagram
     +code: ErrorCode | number
     +category: ErrorCategory
     +httpStatus: number
+    +responseStatus?: number
     +details: object
     +context?: ErrorContext
     +correlationId?: string
@@ -42,9 +43,11 @@ classDiagram
   class DomainError { +domainCode }
 ```
 
-Voici l'arborescence complète des classes.
+Voilà l'arborescence complète des classes.
 
-Les erreurs telles que « not found » (404), « conflict » (409) ou « validation » (422) ne sont **pas** des classes distinctes — ce sont des instances de `TitanError` avec `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR`. Utilisez l'espace de noms `Errors` pour les lever ; utilisez `e.code === ErrorCode.X` pour les discriminer côté client.
+Les erreurs telles que « not found » (404), « conflict » (409) ou « validation » (422) ne sont **pas** des classes distinctes — ce sont des instances de `TitanError` avec `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR`. Utilisez l'espace de noms `Errors` pour les lever ; utilisez `e.code === ErrorCode.X` pour les distinguer côté client.
+
+Lorsqu'elle est décodée depuis une réponse HTTP, la propriété `TitanError.responseStatus` enregistre le statut de transport HTTP réel indépendamment du `httpStatus` mappé (elle est exclue des enveloppes réseau RPC afin qu'un code présent dans le corps ne puisse pas falsifier un statut de transport, et elle est vérifiée par `TitanError.isRetryable()`).
 
 ## Les sous-classes spécialisées — quand l'identité de classe compte {#the-narrow-subclasses--when-class-identity-matters}
 
@@ -52,7 +55,7 @@ Trois sous-classes sont dédiées car elles nécessitent des champs supplémenta
 
 ### `AuthError` (401) {#autherror-401}
 
-Échec d'authentification. Transporte un contexte propre à l'authentification (fournisseur, motif, indications pour le client sur la façon de se réauthentifier).
+Échec d'authentification. Transporte un contexte spécifique à l'authentification (fournisseur, motif, indications pour le client sur la manière de se réauthentifier).
 
 ```typescript
 import { AuthError } from '@omnitron-dev/titan/errors';
@@ -66,11 +69,11 @@ throw AuthError.bearerTokenRequired('api');
 throw AuthError.invalidToken('signature mismatch');
 ```
 
-Interceptez-la via `instanceof AuthError` lorsque vous souhaitez un traitement spécifique à l'authentification (par exemple, une redirection vers la page de connexion). Le troisième argument `options` transporte `{ authType, realm }` pour l'en-tête `WWW-Authenticate`.
+Interceptez avec `instanceof AuthError` lorsque vous souhaitez un traitement spécifique à l'authentification (par ex. rediriger vers la page de connexion). Le troisième argument `options` transporte `{ authType, realm }` pour l'en-tête `WWW-Authenticate`.
 
 ### `PermissionError` (403) {#permissionerror-403}
 
-Échec d'autorisation — l'appelant est connu, mais il lui manque la portée (scope) ou le rôle approprié. Transporte la capacité manquante à des fins de diagnostic.
+Échec d'autorisation — l'appelant est connu mais ne dispose pas du scope ou du rôle approprié. Transporte la capacité manquante à des fins de diagnostic.
 
 ```typescript
 import { PermissionError } from '@omnitron-dev/titan/errors';
@@ -87,7 +90,7 @@ throw PermissionError.insufficientPermissions('users:write', ['users:read']);
 
 ### `RateLimitError` (429) {#ratelimiterror-429}
 
-Limitation de débit. Transporte l'indication du délai avant nouvel essai :
+Limitation de débit. Transporte l'indication de délai avant nouvelle tentative :
 
 ```typescript
 import { RateLimitError } from '@omnitron-dev/titan/errors';
@@ -100,11 +103,11 @@ import { Errors } from '@omnitron-dev/titan/errors';
 throw Errors.tooManyRequests(60);
 ```
 
-`options` accepte `{ limit, remaining, resetTime, retryAfter }` ; `getRateLimitHeaders()` génère les en-têtes de réponse `X-RateLimit-*` / `Retry-After` correspondants.
+`options` accepte `{ limit, remaining, resetTime, retryAfter }` ; `getRateLimitHeaders()` génère les en-têtes de réponse `X-RateLimit-*` / `Retry-After` correspondants. Sur les réponses HTTP `429` et `503`, `parseHttpError` / `decodeHttpError` conservent la plus grande valeur entre l'en-tête `Retry-After` et `details.retryAfter`, et `TitanError.getRetryStrategy()` respecte ce plancher tout en retournant `shouldRetry: false` si le délai requis est invalide ou dépasse `2_147_483_647` ms.
 
 ### `AggregateError` {#aggregateerror}
 
-Plusieurs erreurs regroupées en une seule. Utile lorsqu'une opération par lot échoue partiellement :
+Plusieurs erreurs regroupées en une seule. Utile lorsqu'une opération par lots échoue partiellement :
 
 ```typescript
 import { AggregateError, toTitanError, type TitanError } from '@omnitron-dev/titan/errors';
@@ -125,11 +128,11 @@ if (errors.length > 0) {
 }
 ```
 
-Les erreurs regroupées sont exposées sur `.errors`, accompagnées d'un résumé sur une ligne via `.summary`. `TitanError.aggregate(errors, opts?)` est un raccourci statique équivalent.
+Les erreurs regroupées sont exposées sur `.errors`, ainsi qu'un résumé d'une ligne sur `.summary`. `TitanError.aggregate(errors, opts?)` est un raccourci statique équivalent.
 
 ### `DomainError` {#domainerror}
 
-Classe de base pour les classes d'erreurs propres au projet. Utilisez l'assistant `defineDomainCodes` pour déclarer un espace de noms de codes typé, puis créez des erreurs à partir de celui-ci :
+Classe de base pour les classes d'erreurs spécifiques à un projet. Utilisez l'assistant `defineDomainCodes` pour déclarer un espace de noms de codes typé, puis créez des erreurs à partir de celui-ci :
 
 ```typescript
 import { defineDomainCodes, DomainError } from '@omnitron-dev/titan/errors';
@@ -151,25 +154,25 @@ throw new DomainError({
 });
 ```
 
-Le framework fournit les assistants `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError` et `getDomainCode` pour un typage plus riche — consultez le code source pour connaître les signatures actuelles.
+Le framework fournit les assistants `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError` et `getDomainCode` pour un typage plus riche — consultez les sources pour connaître les signatures actuelles.
 
-## L'usage étendu de `ErrorCode` {#the-wide-use-of-errorcode}
+## L'utilisation étendue d'`ErrorCode` {#the-wide-use-of-errorcode}
 
-Pour tout ce qui ne figure *pas* dans l'arborescence de classes ci-dessus, utilisez le `ErrorCode` approprié :
+Pour tout ce qui ne figure *pas* dans l'arborescence de classes ci-dessus, utilisez l'`ErrorCode` approprié :
 
-| Statut | Code                       | Lever via                          |
-| ------ | -------------------------- | ---------------------------------- |
-| 400    | `BAD_REQUEST`              | `Errors.badRequest(...)`           |
-| 401    | `UNAUTHORIZED`             | `Errors.unauthorized(...)` ou `new AuthError(...)` |
-| 403    | `FORBIDDEN`                | `Errors.forbidden(...)` ou `new PermissionError(...)` |
-| 404    | `NOT_FOUND`                | `Errors.notFound(resource, id?)`   |
-| 409    | `CONFLICT`                 | `Errors.conflict(...)` / `Errors.alreadyExists(...)` |
-| 422    | `VALIDATION_ERROR`         | `Errors.validation(fields, opts?)` |
-| 429    | `TOO_MANY_REQUESTS`        | `Errors.tooManyRequests(retryAfter?)` ou `new RateLimitError(...)` |
-| 500    | `INTERNAL_ERROR`           | `Errors.internal(...)` (rare ; le framework encapsule généralement) |
-| 503    | `SERVICE_UNAVAILABLE`      | `Errors.unavailable(...)`          |
+| Statut | Code                       | Lever via                                                               |
+| ------ | -------------------------- | ----------------------------------------------------------------------- |
+| 400    | `BAD_REQUEST`              | `Errors.badRequest(...)`                                                |
+| 401    | `UNAUTHORIZED`             | `Errors.unauthorized(...)` ou `new AuthError(...)`                      |
+| 403    | `FORBIDDEN`                | `Errors.forbidden(...)` ou `new PermissionError(...)`                   |
+| 404    | `NOT_FOUND`                | `Errors.notFound(resource, id?)`                                        |
+| 409    | `CONFLICT`                 | `Errors.conflict(...)` / `Errors.alreadyExists(...)`                    |
+| 422    | `VALIDATION_ERROR`         | `Errors.validation(fields, opts?)`                                      |
+| 429    | `TOO_MANY_REQUESTS`        | `Errors.tooManyRequests(retryAfter?)` ou `new RateLimitError(...)`      |
+| 500    | `INTERNAL_ERROR`           | `Errors.internal(...)` (rare ; le framework encapsule généralement)     |
+| 503    | `SERVICE_UNAVAILABLE`      | `Errors.unavailable(...)`                                               |
 
-L'espace de noms `NetronErrors` couvre les échecs spécifiques au transport : `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Ils produisent la sous-classe `NetronError` correspondante (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) avec le code approprié.
+L'espace de noms `NetronErrors` couvre les défaillances spécifiques au transport : `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Ils produisent la sous-classe `NetronError` correspondante (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) avec le code approprié.
 
 ## Discrimination côté client {#discrimination-on-the-client}
 
@@ -199,4 +202,4 @@ catch (e) {
 }
 ```
 
-Utilisez la répartition basée sur la classe lorsque vous disposez d'une sous-classe. Utilisez la répartition basée sur le code pour la longue traîne des variantes de `TitanError`.
+Utilisez l'aiguillage par classe lorsque vous disposez d'une sous-classe. Utilisez l'aiguillage par code pour la longue traîne des variantes de `TitanError`.

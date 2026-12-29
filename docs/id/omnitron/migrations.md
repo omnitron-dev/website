@@ -5,7 +5,7 @@ title: "Migrasi database"
 description: "Definisikan, periksa, dan jalankan migrasi database melalui API dan CLI Omnitron bersama."
 locale: "id"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # Migrasi database {#database-migrations}
@@ -338,7 +338,7 @@ Titik masuk `@omnitron-dev/omnitron/recovery-review` yang sama juga mengekspor p
 - `reviewEsbuildInputs(request)` memvalidasi input profil esbuild yang disematkan (`EsbuildProfile`, `EsbuildPins`) di seluruh artefak rilis.
 - `verifyRecoveryTranscript(input)` memverifikasi transkrip pemulihan yang tercatat terhadap hasil kualifikasi yang diharapkan (`RecoveryQualificationExpected`).
 
-Peninjauan sumber yang berhasil masih menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di QA yang terisolasi, uji penulisan baru tersebut, dan periksa rilis kembali terhadap baris-baris data tersebut. Simpan ID eksekusi yang berhasil dan commit probe. Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
+Peninjauan sumber yang berhasil masih menyisakan pertanyaan kompatibilitas data. Jalankan Pipeline kualifikasi pemulihan di QA yang terisolasi, uji penulisan baru tersebut, dan periksa rilis kembali terhadap baris-baris data tersebut. Simpan ID eksekusi yang berhasil dan commit probe. Lihat [persyaratan bukti rilis](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrasi PostgreSQL aditif yang ditinjau dan pemilik data {#reviewed-additive-postgres-migrations}
 
@@ -377,7 +377,7 @@ Pemeriksaan deployment `preserve` dan `seamless` biasa menolak penambahan pada r
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Mengeksekusi transisi migrasi terawat yang ditinjau dan menghitung digest tinjauan SHA-256 kanonis |
 | `reviewRegistryCliRelease` | Memverifikasi program migrasi historis yang diterbitkan oleh registri terhadap sumber, SDK, dan pin lockfile (`RegistryCliReleaseRequest`) |
 
-Lihat [kontrak pemilik data terpasang](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md) untuk mode kegagalan, aturan rekonsiliasi, dan batas pemulihan.
+Lihat [kontrak pemilik data terpasang](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md) untuk mode kegagalan, aturan rekonsiliasi, dan batas pemulihan.
 
 ## Penggunaan terprogram dan batas tanggung jawab {#programmatic-use-and-responsibility-boundaries}
 

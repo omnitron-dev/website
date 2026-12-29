@@ -3,10 +3,10 @@ sidebar_position: 4
 id: "ja/utilities/eventemitter"
 slug: "/ja/docs/utilities/eventemitter"
 title: "イベントエミッター"
-description: "並列・直列・リデュースパターンを備えた非同期イベントエミッター。"
+description: "並列・直列・Reduce パターンを備えた非同期イベントエミッターです。"
 locale: "ja"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fd6ee606235d437f"
+canonicalSha256: "fffd34ced15dffa7"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,18 +15,18 @@ canonicalSha256: "fd6ee606235d437f"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Node、Bun、およびブラウザーで動作する非同期ファーストのイベントエミッターです（`eventemitter3` に依存しない独自実装）。標準の同期エミッターに並列（parallel）、直列（serial）、リデュース（reduce）の発行パターンを追加し、さらにワイルドカード、履歴、メトリクス、スケジューリングを備えた `EnhancedEventEmitter` サブクラスを提供します。
+Node、Bun、およびブラウザで動作する非同期ファーストのイベントエミッター（`eventemitter3` に依存しない独自実装）です。標準的な同期エミッターに加えて並列・直列・Reduce の各発行パターンを提供するほか、ワイルドカード、履歴、メトリクス、スケジューリングを備えた `EnhancedEventEmitter` サブクラスも用意されています。
 
 `packages/eventemitter/src/` に基づいて検証済みです。
 
-## なぜ単なる同期エミッターでは不十分なのか {#why-not-just-a-plain-sync-emitter}
+## 通常の同期エミッターでは不十分な理由 {#why-not-just-a-plain-sync-emitter}
 
-Node 組み込みの `EventEmitter` は、登録順にハンドラーを**同期的**に呼び出します。これでは、よくある次の2つのケースに対応できません。
+Node 組み込みの `EventEmitter` は、登録順にハンドラーを**同期的に**呼び出します。これは、よくある次の 2 つのケースには適していません。
 
-1. **並列実行が必要な非同期ハンドラー** — 同期的な emit では待機（await）が行われず、Promise が `.emit()` をすり抜けてしまいます。
-2. **派生結果を生成する非同期ハンドラー** — 結果をリデュース（集約）する組み込みの仕組みがありません。
+1. **並列実行する必要がある非同期ハンドラー** — 同期的な発行では待機が行われず、Promise が `.emit()` を素通りしてしまいます。
+2. **派生結果を生成する非同期ハンドラー** — 結果を順番に畳み込む（reduce する）ための組み込み手段がありません。
 
-本パッケージはこれら両方の課題を解決します。標準の `on` / `once` / `emit` / `off` API サーフェスはそのまま維持され、非同期の `emit*` メソッドが追加されています。
+本パッケージはこれら両方の課題を解決します。標準的な `on` / `once` / `emit` / `off` の API サーフェスを維持したまま、非同期の `emit*` メソッドが追加されています。
 
 ## クイックスタート {#quick-start}
 
@@ -42,17 +42,17 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> 基底の `EventEmitter` はイベントマップに対するジェネリック型では**なく**、緩やかな `(event, ...args)` の型付けを使用します。型安全なマップ済みイベント（`emitTyped`）、ワイルドカード、履歴、およびメトリクスを利用する場合は、後述の `EnhancedEventEmitter<TEventMap>` を使用してください。
+> 基底の `EventEmitter` はイベントマップに対するジェネリック型では**なく**、緩やかな `(event, ...args)` の型付けを使用します。型安全なマップされたイベント（`emitTyped`）、ワイルドカード、履歴、メトリクスを利用する場合は、`EnhancedEventEmitter<TEventMap>`（後述）を使用してください。
 
 ## 4つの発行パターン {#four-emission-patterns}
 
 | メソッド | 動作 | ユースケース |
-| ------ | ---- | ------------ |
-| `emit(event, ...args)` | 同期的、`boolean` を返す | ファイア・アンド・フォーゲット、同期ハンドラー |
-| `emitParallel(event, ...args)` | すべてのハンドラーを同時に待機し、結果の配列に解決される | 独立した副作用（メール送信 + ログ記録 + アナリティクス） |
-| `emitSerial(event, ...args)` | 登録順にハンドラーを1つずつ待機し、結果の配列に解決される | 順序が重要なパイプライン |
-| `emitReduce(event, ...args)` | ハンドラーを連鎖させ、各ハンドラーが前の戻り値を受け取る | ミドルウェアを通じて結果を構築する処理 |
-| `emitReduceRight(event, ...args)` | `emitReduce` と同様だが逆順で実行される | 右結合のパイプライン |
+| -------- | ---- | ------------ |
+| `emit(event, ...args)` | 同期的に実行し、`boolean` を返します | ファイア・アンド・フォーゲット、同期ハンドラー |
+| `emitParallel(event, ...args)` | すべてのハンドラーを同時に待機し、結果の配列に解決します | 独立した副作用（メール送信 + ログ記録 + 分析） |
+| `emitSerial(event, ...args)` | 登録順にハンドラーを 1 つずつ待機し、結果の配列に解決します | 順序に依存するパイプライン |
+| `emitReduce(event, ...args)` | ハンドラーを連鎖させ、各ハンドラーが前のハンドラーの戻り値を受け取ります | ミドルウェアを通じた結果の構築 |
+| `emitReduceRight(event, ...args)` | `emitReduce` と同様ですが逆順で実行します | 右結合のパイプライン |
 
 ### `emitParallel` {#emitparallel}
 
@@ -89,9 +89,9 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-イベント名の後に渡す引数が初期値（シード）となり、各ハンドラーは前のハンドラーの**戻り値**を引数として受け取ります（ミドルウェア形式）。
+イベント名の後に渡す引数が初期値（シード）となり、各ハンドラーは前のハンドラーの**戻り値**を引数として受け取ります。ミドルウェア風のパターンです。
 
-## 同時実行数の制御 {#concurrency-control}
+## 同時実行制御 {#concurrency-control}
 
 ```typescript
 const bus = new EventEmitter(3);     // or: bus.setConcurrency(3)
@@ -105,7 +105,7 @@ for (const img of images) {
 }
 ```
 
-限られたリソース（データベース接続、サードパーティ API、CPU バウンドな処理など）にアクセスするハンドラーが殺到するのを防ぐのに役立ちます。
+限られたリソース（データベース接続、サードパーティ API、CPU バウンドな処理など）にアクセスするハンドラーが一斉に殺到するのを防ぐのに役立ちます。
 
 ## サブスクリプション管理 {#subscription-management}
 
@@ -118,7 +118,7 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` は `() => void` を返すため、React の `useEffect` クリーンアップ処理において `.off()` よりも簡潔に記述できます。
+`subscribe()` は `() => void` を返すため、React の `useEffect` のクリーンアップでは `.off()` よりも簡潔に記述できます。
 
 ## ワイルドカードサブスクリプション {#wildcard-subscriptions}
 
@@ -141,9 +141,9 @@ await bus.emitEnhanced('user.deleted', user);    // matches
 await bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter<TEventMap>`（`EventEmitter` のサブクラス）は、ワイルドカードと名前空間のハンドリング、型付きマップ（`onTyped`、`emitTyped`）、拡張ハンドラー（`onEnhanced`、`subscribeEnhanced`）、確認応答付き配信（`emitAcknowledged`）、バッチ処理（`subscribeBatch`）、インターセプター（`addInterceptor`）、`throttle` / `debounce`、`dispose()`、さらに履歴、メトリクス、スケジューリング機能を追加します。コンストラクターは `{ wildcard?, delimiter?, concurrency? }` を受け取り、`wildcard: false` を指定しない限りワイルドカードが有効になります。区切り文字の階層をまたいで一致させるには `**` を使用します。
+`EnhancedEventEmitter<TEventMap>`（`EventEmitter` のサブクラス）は、ワイルドカードと名前空間の処理、型付きマップ（`onTyped`、`emitTyped`）、拡張ハンドラー（`onEnhanced`、`subscribeEnhanced`）、確認応答付き配信（`emitAcknowledged`：静的な `DeliverySubscriptions` または `before` インターセプターの完了後に 1 回だけ評価される遅延 `() => DeliverySubscriptions` サプライヤーのいずれかを受け取り、`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')` を介して配信プロトコルを所有クラスにバインドします）、バッチ処理（`subscribeBatch`）、インターセプター（`addInterceptor`）、`throttle`/`debounce`、`dispose()` に加えて、履歴、メトリクス、スケジューリングの機能を追加します。コンストラクターは `{ wildcard?, delimiter?, concurrency? }` を受け取り、`wildcard: false` を指定しない限りワイルドカードが有効になります。区切り文字の階層をまたいで一致させるには `**` を使用します。
 
-> **重要:** `EnhancedEventEmitter` で通常の `.emit(event, ...args)` を呼び出した場合、throttle/debounce のチェックのみを行って直接 `super.emit()` に委譲されます。ワイルドカードリスナーのディスパッチ、`metadata` の付与、履歴・メトリクスの記録は**一切行われません**。これらの機能を利用するには `emitEnhanced()`、`emitTyped()`、または `emitAcknowledged()` を使用してください。また、`EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` は、基底の `EventEmitter.emitReduce(event, ...args)` とは引数のシグネチャが異なる点にもご注意ください。
+> **重要:** `EnhancedEventEmitter` 上で通常の `.emit(event, ...args)` を呼び出すと、throttle/debounce のチェックのみを行って直接 `super.emit()` に委譲されます。そのため、ワイルドカードリスナーのディスパッチ、`metadata` の付与、履歴・メトリクスの記録は**一切**行われません。これらの機能を使用する場合は、`emitEnhanced()`、`emitTyped()`、または `emitAcknowledged()` を使用してください。また、`EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` は基底クラスの `EventEmitter.emitReduce(event, ...args)` とは引数シグネチャが異なる点にもご注意ください。
 
 ## 履歴 {#history}
 
@@ -162,7 +162,7 @@ await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-デフォルトでは `MemoryEventStorage`（境界付きバッファー）によって管理されます。`EventStorage` インターフェースを実装したカスタムの `storage` を渡すことも可能です。履歴機能を手動で組み込みたい場合は、エクスポートされている `EventHistory` / `MemoryEventStorage` クラスも利用できます。
+デフォルトでは `MemoryEventStorage`（上限付きバッファー）が使用されますが、`EventStorage` インターフェースを実装したカスタムの `storage` を渡すこともできます。手動で履歴機能を組み込みたい場合は、`EventHistory` / `MemoryEventStorage` クラスもエクスポートされています。
 
 ## メトリクス {#metrics}
 
@@ -187,9 +187,9 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-イベントごとの実行回数、エラー回数、レイテンシを計測します。基盤となるコレクタークラスは `MetricsCollector` としてエクスポートされています。
+イベントごとの発行回数、エラー回数、レイテンシを記録します。基盤となるコレクタークラスは `MetricsCollector` としてエクスポートされています。
 
-## スケジュール実行 {#scheduled-emissions}
+## スケジュールされた発行 {#scheduled-emissions}
 
 スケジューリング機能は `schedule()` を通じて `EnhancedEventEmitter` に組み込まれています。
 
@@ -206,37 +206,37 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` は `{ delay?, at?, cron?, retry? }` をサポートしています。スケジュールされたすべての発行はメモリ上のみに保持されるため、プロセスの再起動時に失われます（TypeScript インターフェース上にはオプションの `persistent` フィールドが存在しますが、**未実装**です）。スタンドアロンの `EventScheduler` クラス（`schedule(event, data, options, emitFn)`、`cancel(id)`、`cancelAll()`）もエクスポートされています。
+`ScheduleOptions` は `{ delay?, at?, cron?, retry? }` をサポートします。スケジュールされたすべての発行はメモリ上のみに保持され、プロセスの再起動時に失われます（オプションの `persistent` フィールドは TypeScript インターフェース上にのみ存在し、**実装されていません**）。スタンドアロンの `EventScheduler` クラス（`schedule(event, data, options, emitFn)`、`cancel(id)`、`cancelAll()`）もエクスポートされています。
 
 ## スタック内での利用箇所 {#where-its-used-in-the-stack}
 
 | モジュール | 用途 |
 | ---------- | ---- |
 | `titan-events` | `EventsService` / `EventBusService` の基盤 |
-| `titan-telemetry-relay` | テレメトリーエントリ用の内部バス（EventEmitter のサブクラス） |
+| `titan-telemetry-relay` | テレメトリエントリ用の内部バス（EventEmitter のサブクラス） |
 | Omnitron デーモン | サブシステム間のシグナリング |
 | `titan-pm` | プロセスライフサイクルイベント（`process:crash`、`pool:scaled` など） |
 | `titan-discovery` | ノードレジストリイベント |
 
 ## 本パッケージと `titan-events` の使い分け {#when-to-use-this-vs-titan-events}
 
-| 要件 | 使用するパッケージ |
-| ---- | ------------------ |
-| 単一のクラス／モジュール内でプロセス内エミッターが必要 | 本パッケージを直接使用 |
-| DI、スキーマ検証、永続化を備えた Titan 統合モジュールが必要 | [`titan-events`](../titan/modules/events.mdx) |
-| 少なくとも1回の配信（at-least-once delivery）を伴うプロセス間イベントが必要 | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| 用途・要件 | 使用するもの |
+| ---------- | ------------ |
+| 単一のクラスやモジュール内でプロセス内エミッターが必要な場合 | 本パッケージを直接使用 |
+| DI、スキーマ検証、永続化を備えた Titan 統合モジュールが必要な場合 | [`titan-events`](../titan/modules/events.mdx) |
+| At-least-once（少なくとも 1 回）配信を保証するプロセス間イベントが必要な場合 | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-本パッケージは**プリミティブ**であり、`titan-events` はそれをラップするフレームワーク統合モジュールです。
+本パッケージが**プリミティブ**であり、`titan-events` はそれを囲むフレームワーク統合レイヤーです。
 
 ## パフォーマンス {#performance}
 
 | 操作 | 時間 |
 | ---- | ---- |
-| 単一の同期 `emit()` | < 1 μs（Map ベースのリスナールックアップ） |
-| N 個の非同期ハンドラーに対する `emitParallel` | 最も遅いハンドラーの処理時間に依存 |
-| N 個の非同期ハンドラーに対する `emitSerial` | 全ハンドラーの処理時間の合計 + Promise のオーバーヘッド |
-| ワイルドカード一致 | 発行ごとに O(ハンドラー数)（線形探索） |
-| サブスクライブ／アンサブスクライブ | O(1) |
+| 単一の同期 `emit()` | < 1 μs（Map ベースのリスナー検索） |
+| N 個の非同期ハンドラーによる `emitParallel` | 最も遅いハンドラーの処理時間に依存 |
+| N 個の非同期ハンドラーによる `emitSerial` | すべてのハンドラーの合計時間 + Promise のオーバーヘッド |
+| ワイルドカード一致 | 発行ごとに O(handlers)（線形スキャン） |
+| サブスクライブ / アンサブスクライブ | O(1) |
 
 ## 関連項目 {#see-also}
 

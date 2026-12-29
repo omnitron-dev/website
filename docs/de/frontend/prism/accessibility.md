@@ -2,22 +2,22 @@
 id: "de/frontend/prism/accessibility"
 slug: "/de/docs/frontend/prism/accessibility"
 title: "Barrierefreiheit"
-description: "Simulation von Sehbeeinträchtigungen, Tastaturinteraktion und barrierefreie Komposition mit Prism."
+description: "Simulation der Farbwahrnehmung, Tastaturinteraktion und barrierefreie Komposition mit Prism."
 locale: "de"
 canonicalId: "frontend/prism/accessibility"
-canonicalSha256: "1aff8a8989a7b0ee"
+canonicalSha256: "aebb3284f0d9240b"
 ---
 
 # Barrierefreiheit {#accessibility}
 
-Der Accessibility-Subpath von Prism exportiert Werkzeuge zur **Simulation von Sehbeeinträchtigungen**:
+Der Accessibility-Subpath von Prism exportiert Werkzeuge zur **Simulation der Farbwahrnehmung**:
 `VisionModeProvider`, `useVisionMode`, `getVisionModeStyles` und
-`VISION_MODE_OPTIONS`. Allgemeine Hilfsfunktionen für ARIA, Skip-Links, Fokus und Tastatur
-liegen auf `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
+`VISION_MODE_OPTIONS`. Allgemeine Helfer für ARIA, Skip-Links, Fokus und Tastatur
+befinden sich in `@omnitron-dev/prism/core` (`SkipLink`, `srOnly`, `focusVisibleStyles`,
 `announceToScreenReader`, `ARIA_LABELS`, `generateAriaId`,
 `combineAriaDescribedBy`, `getAriaExpanded`, `handleListKeyDown` und
-`useOverlayFocusReturn`). Die Barrierefreiheit von Komponenten hängt zudem von den
-Bezeichnungen, der Semantik und dem Fokusverhalten ab, die von der Anwendung bereitgestellt werden.
+`useOverlayFocusReturn`). Die Barrierefreiheit einer Komponente hängt außerdem von den
+Beschriftungen, der Semantik und dem Fokusverhalten ab, die von der Anwendung bereitgestellt werden.
 
 ## Farbwahrnehmung simulieren {#simulate-colour-perception}
 
@@ -54,56 +54,58 @@ export function Preview() {
 Die Modi sind `normal`, `protanopia`, `deuteranopia`, `tritanopia` und
 `achromatopsia`. Der Hook stellt außerdem `toggle`, `reset` und `isFiltered` bereit.
 Der Provider installiert SVG-Filter und wendet den ausgewählten Modus global an.
-Verwenden Sie ihn in einer Entwicklungs- oder Vorschauoberfläche mit einer sichtbaren Schaltfläche zum Zurücksetzen.
+Verwenden Sie ihn auf einer Entwicklungs- oder Vorschauoberfläche mit einer sichtbaren Zurücksetzen-Schaltfläche.
 
 | Provider-Option | Bedeutung |
 | --- | --- |
-| `defaultMode` | Anfangsmodus, sofern keine gespeicherte Einstellung Vorrang hat |
-| `storageKey` | Persistenzschlüssel; standardmäßig `prism-vision-mode` |
-| `disablePersistence` | Startet, ohne die gespeicherte Einstellung zu lesen oder zu schreiben |
-| `attributeName` | Für den Filter verwendetes Attribut; standardmäßig `data-vision` |
+| `defaultMode` | Initialer Modus, wenn keine gespeicherte Einstellung Vorrang hat |
+| `storageKey` | Persistenzschlüssel; Standardwert ist `prism-vision-mode` |
+| `disablePersistence` | Startet ohne Lesen oder Schreiben der gespeicherten Einstellung |
+| `attributeName` | Für den Filter verwendetes Attribut; Standardwert ist `data-vision` |
 
-Die Simulation hilft dabei, farbabhängige Unterscheidungen zu erkennen. Sie misst keine
-Kontraste, weist keine Konformität nach und ersetzt keine Tests mit der Tastatur und assistiven Technologien.
+Die Simulation hilft dabei, farbabhängige Unterscheidungen zu erkennen. Sie misst weder
+den Kontrast, noch weist sie Konformität nach oder ersetzt Tests mit Tastatur und assistiven Technologien.
 
-## Barrierefreie Ansichten zusammensetzen {#compose-accessible-screens}
+## Barrierefreie Ansichten komponieren {#compose-accessible-screens}
 
 | Bereich | Verantwortung der Anwendung |
 | --- | --- |
-| Reine Icon-Aktionen | Eindeutige barrierefreie Bezeichnung bereitstellen, z. B. über `aria-label` |
-| Eingabefelder | Labels und Beschreibungen verknüpfen; Validierungsfehler mit dem Feld verbinden |
-| Dialoge und Drawer | Initialen Fokus, Escape-Verhalten und Wiederherstellung des Fokus prüfen |
-| Tabellen | Überschriften beibehalten; Sortierstatus offenlegen und Zeilenaktionen beschriften |
-| Asynchrone Ergebnisse | Lade-, Leer- und Fehlerzustände bereitstellen; relevante Änderungen ansagen |
-| Statusfarben | Zusätzlich zur Farbe auch Text oder eine Icon-Form einbinden |
-| Bewegung | Einstellungen für reduzierte Bewegung respektieren |
+| Reine Icon-Aktionen | Vergeben Sie einen klaren barrierefreien Namen wie `aria-label`; nutzen Sie [`iconFocusRingProps`](./theme.md#mixins) für kompakte kreisförmige Fokusringe um Icons |
+| Eingabefelder | Verknüpfen Sie Labels und Beschreibungen; binden Sie Validierungsfehler an das Feld |
+| Dialoge und Drawers | Prüfen Sie den initialen Fokus, das Escape-Verhalten und die Wiederherstellung des Fokus |
+| Tabellen & Vergleiche | Erhalten Sie Überschriften; legen Sie den Sortierstatus offen, lokalisieren Sie Kontrollkästchen von `AdminDataTable` mit `selectionLabels` und verwenden Sie [`ComparisonScale`](./components.md#table) für numerische Vergleiche mit gemeinsamem Wertebereich |
+| Interaktive Ziele & deaktivierte Steuerelemente | Breadcrumb-Links erzwingen `24 × 24` px große Klickziele; nicht verfügbare `Editor`-Toolbar-Aktionen sind tatsächlich deaktiviert und werden in der Tab-Reihenfolge übersprungen; setzen Sie `interactive={false}` bei dekorativen [`MapMarker`](./maps.md#mapmarker)-Labels, um `inert` anzuwenden |
+| Asynchrone Ergebnisse | Stellen Sie Lade-, Leer- und Fehlerzustände bereit; kündigen Sie relevante Änderungen an |
+| Statusfarben | Ergänzen Sie Farben immer durch Text oder eine Icon-Form |
+| Bewegung | Respektieren Sie Präferenzen für reduzierte Bewegung |
 
-Beginnen Sie mit der Semantik des zugrunde liegenden Steuerelements. Vermeiden Sie es,
-einen Button durch ein klickbares `div` zu ersetzen. Benutzerdefinierte Renderer und Slots können
-Semantik entfernen, die eine Standardkomponente mitbringt; testen Sie daher die endgültige Komposition.
+Beginnen Sie mit der Semantik des zugrunde liegenden Steuerelements. Vermeiden Sie es, einen
+Button durch ein anklickbares `div` zu ersetzen. Benutzerdefinierte Renderer und Slots können
+die Semantik entfernen, die eine Standardkomponente mitbringt – testen Sie daher die endgültige Komposition.
 
-## Menüs und Popovers {#menus-and-popovers}
+## Menüs und Popover {#menus-and-popovers}
 
 Unter `createPrismTheme` oder `PrismProvider` geben Menüs, Select-Dropdowns und
-Popovers die Pointer-Eingabe frei, sobald `open` auf `false` wechselt. Ihre Exit-Animation
+Popover die Zeigereingabe frei, sobald `open` auf `false` wechselt. Ihre Exit-Animation
 kann im DOM noch zu Ende laufen, aber der nächste Klick auf ein benachbartes Steuerelement
-funktioniert sofort. Geöffnete Overlays behalten das Click-Away-Verhalten, die Tastaturnavigation
-und die Fokus-Wiederherstellung von MUI bei. Wird ein Menü innerhalb eines Dialogs geschlossen,
-bleibt der übergeordnete Dialog modal.
+funktioniert sofort. Geöffnete Overlays behalten das Click-away-Verhalten, die Tastaturnavigation
+und die Fokuswiederherstellung von MUI bei. Das Schließen eines Menüs innerhalb eines Dialogs
+belässt den übergeordneten Dialog modal.
 
-Lassen Sie den Auslöser eingehängt und geben Sie ihm einen barrierefreien Namen. Nutzen Sie das native
-Escape- und Fokus-Wiederherstellungsverhalten; es zu deaktivieren, um eine Animation auszugleichen,
-kann Tastaturnutzende blockieren. Wo eine Interaktion eine sofortige visuelle Entfernung erfordert, akzeptiert das über `@omnitron-dev/prism/ui` exportierte MUI-`Menu` die Option
-`transitionDuration={{ exit: 0 }}` über seine reguläre öffentliche API.
+Halten Sie den Trigger eingehängt und geben Sie ihm einen barrierefreien Namen. Nutzen Sie das native
+Escape- und Fokuswiederherstellungsverhalten; es zu deaktivieren, um eine Animation auszugleichen,
+kann Tastaturnutzer aussperren. Wo eine Interaktion ein sofortiges visuelles Entfernen erfordert,
+akzeptiert das aus `@omnitron-dev/prism/ui` exportierte MUI-`Menu` über seine reguläre öffentliche API
+`transitionDuration={{ exit: 0 }}`.
 
-Testen Sie den ersten Klick nach einer Auswahl, das sofortige erneute Öffnen, Escape gefolgt
+Testen Sie den ersten Klick nach der Auswahl, das sofortige erneute Öffnen, Escape gefolgt
 von Tab sowie Menüs innerhalb von Dialogen. Ein Test, der einen blockierten Klick so lange wiederholt,
-bis eine Animation endet, kann einen verlorenen ersten Klick verdecken.
+bis eine Animation endet, kann einen verlorenen ersten Klick verbergen.
 
 ## Überprüfungsschleife {#verification-loop}
 
-Navigieren Sie durch eine repräsentative Ansicht ausschließlich mit Tab, Shift+Tab, Enter, Leertaste
+Navigieren Sie eine repräsentative Ansicht ausschließlich mit Tab, Shift+Tab, Enter, Space
 und Escape. Prüfen Sie den sichtbaren Fokus in beiden Themes und testen Sie anschließend Zoom sowie einen schmalen
 Viewport. Führen Sie die Suite `pnpm -F @omnitron-dev/prism test:a11y` des Repositorys
-für dessen Testanwendung aus und ergänzen Sie Prüfungen für Ihre eigenen Ansichten.
+für dessen Testanwendung aus und fügen Sie Prüfungen für Ihre eigenen Ansichten hinzu.
 Lesen Sie [React-Tests](../../testing/react.md) für Beispiele auf Komponentenebene.

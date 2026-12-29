@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "pt-br/titan/resilience/circuit-breaker"
 slug: "/pt-br/docs/titan/resilience/circuit-breaker"
 title: "Disjuntor (Circuit Breaker)"
-description: "Pare de chamar uma dependência com falha. Deixe-a esfriar. Retome gradualmente."
+description: "Pare de chamar uma dependência com falha. Deixe-a se recuperar. Retome gradualmente."
 locale: "pt-br"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # Disjuntor (Circuit Breaker) {#circuit-breaker}
 
-`CircuitBreaker` é uma classe de `@omnitron-dev/titan/utils`. Não há um
-decorator `@CircuitBreaker` — instancie a classe e use `.execute()` em
-torno do trabalho que você deseja proteger.
+`CircuitBreaker` é uma classe de `@omnitron-dev/titan/utils`. Não há
+um decorador `@CircuitBreaker` — instancie a classe e use
+`.execute()` envolvendo o trabalho que você deseja proteger.
 
 ## Estados {#states}
 
@@ -28,8 +28,8 @@ enum CircuitState {
 | Estado       | Comportamento                                                             |
 | ------------ | ------------------------------------------------------------------------- |
 | **Closed**   | As chamadas passam normalmente. As falhas contam para o limite.           |
-| **Open**     | As chamadas falham imediatamente. Nenhuma requisição chega ao backend.    |
-| **HalfOpen** | Uma chamada de sondagem passa. Sucesso → Closed. Falha → Open.            |
+| **Open**     | As chamadas falham imediatamente. Nenhuma requisição chega ao backend.     |
+| **HalfOpen** | Uma chamada de teste passa. Sucesso → Closed. Falha → Open.               |
 
 Transições:
 
@@ -61,27 +61,27 @@ try {
 }
 ```
 
-A estrutura completa de `CircuitBreakerConfig` fica em
+A definição completa de `CircuitBreakerConfig` está em
 `utils/resilience.ts`. Opções comuns (consulte o código-fonte para a
 lista canônica):
 
 - `failureThreshold` — falhas antes de abrir (padrão `5`).
-- `resetTimeout` — ms em `Open` antes de fazer a transição para
-  `HalfOpen` (padrão `30000`).
-- `successThreshold` — sondagens bem-sucedidas em `HalfOpen` antes de
+- `resetTimeout` — ms em `Open` antes de transicionar para `HalfOpen`
+  (padrão `30000`).
+- `successThreshold` — testes bem-sucedidos em `HalfOpen` antes de
   retornar para `Closed` (padrão `1`).
 - `volumeThreshold` — número mínimo de chamadas antes que o limite de
   falhas entre em vigor (padrão `10`; evita disparar com uma única
   amostra ruim).
-- `failureRateThreshold` — abre quando a *taxa* de falhas (0–100) na
-  janela deslizante exceder este valor, em vez de uma contagem absoluta.
-- `requestTimeout` — timeout opcional por chamada (ms) aplicado dentro
-  de `execute()`.
+- `failureRateThreshold` — abre quando a *taxa* de falhas (0–100)
+  na janela deslizante excede esse valor, em vez de uma contagem absoluta.
+- `requestTimeout` — tempo limite opcional por chamada (ms) aplicado dentro de
+  `execute()` (seu temporizador de prazo é limpo imediatamente ao resolver ou rejeitar).
 
 ## Estado por instância {#per-instance-state}
 
-Cada instância de `CircuitBreaker` tem seu próprio estado. Use uma
-instância por dependência que você deseja proteger:
+Cada instância de `CircuitBreaker` tem seu próprio estado. Use uma instância
+por dependência que você deseja proteger:
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -101,15 +101,15 @@ class PaymentsService {
 }
 ```
 
-Uma falha em `chargeStripe` abre *apenas* o circuito do Stripe; o PayPal
-continua disponível.
+Uma falha em `chargeStripe` abre *apenas* o circuito do Stripe;
+o PayPal continua disponível.
 
 ## Observabilidade {#observability}
 
 `CircuitBreaker` estende `EventEmitter`. Os eventos emitidos são
-`stateChange`, `success`, `failure`, `rejected` e `reset` — não existem
-eventos separados `open` / `close` / `halfOpen`. Observe `stateChange`
-e faça o desvio com base no novo estado:
+`stateChange`, `success`, `failure`, `rejected` e `reset` — não há
+eventos separados `open` / `close` / `halfOpen`. Observe
+`stateChange` e faça a ramificação com base no novo estado:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -131,7 +131,7 @@ breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failure
 Para controle imperativo sem `execute()`, o disjuntor também expõe
 `isOpen()`, `recordSuccess()` e `recordFailure()`.
 
-## Composição com retentativa {#composing-with-retry}
+## Composição com retry {#composing-with-retry}
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -143,21 +143,20 @@ await breaker.execute(() =>
 );
 ```
 
-Disjuntor por fora, retentativa por dentro. Quando o circuito está
-aberto, as retentativas não são executadas — o disjuntor rejeita antes
-que `retry()` seja chamado.
+Disjuntor por fora, retry por dentro. Quando o circuito está aberto, as
+tentativas não são executadas — o disjuntor rejeita antes que `retry()` seja chamado.
 
 ## Antipadrões {#anti-patterns}
 
 - **Limite muito baixo.** Um disjuntor que abre na primeira falha
-  oscila constantemente. Combine `failureThreshold` com
-  `volumeThreshold` (ou contagens por janela).
-- **`timeout` muito curto.** A dependência não se recuperou; a sondagem
-  falha; o circuito reabre. A recuperação real leva de segundos a
-  minutos.
-- **Mesmo disjuntor para dependências não relacionadas.** Uma falha em
-  um serviço abre o circuito para outro. Use um disjuntor por
+  oscila constantemente. Combine `failureThreshold` com `volumeThreshold`
+  (ou contagens por janela).
+- **`timeout` muito curto.** A dependência não se recuperou; o
+  teste falha; o circuito abre novamente. A recuperação real leva de
+  segundos a minutos.
+- **Mesmo disjuntor para dependências não relacionadas.** Uma falha em um
+  serviço abre o circuito para outro. Use um disjuntor por
   dependência.
-- **Sem fallback.** Todo disjuntor deve ter um plano de "o que fazemos
-  quando o circuito está aberto". Valor em cache? Padrão? Erro para o
+- **Sem fallback.** Todo disjuntor deve ter um plano para "o que fazemos quando
+  o circuito está aberto". Valor em cache? Padrão? Erro para o
   usuário? Decida explicitamente.

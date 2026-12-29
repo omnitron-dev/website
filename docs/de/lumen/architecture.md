@@ -5,7 +5,7 @@ title: "Lumen-Architektur"
 description: "Verfolgen Sie ein Dokument durch Parsing, Zugriffsprojektion, statisches Rendering, lokale Suche und Browser-Aktivierung."
 locale: "de"
 canonicalId: "lumen/architecture"
-canonicalSha256: "9532576dbf4c1d31"
+canonicalSha256: "01b731f28150644a"
 ---
 
 # Lumen-Architektur {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid ist ebenfalls eine eigenständige Browser-Workload: Seine eigentliche En
 ### Einen großen Korpus rendern {#rendering-a-large-corpus}
 
 Ab Lumen 0.4.13 verarbeitet der Renderer standardmäßig vier Dokumente gleichzeitig. Setzen Sie `renderConcurrency` in `lumen.config.ts`, um eine andere positive Ganzzahl zu wählen. Die 30-Sekunden-Frist einer Seite beginnt, sobald ihr Rendering startet. Schlägt eine Seite fehl, bricht Lumen die aktiven Render-Vorgänge ab und behält die vorherige publizierte Generation bei. Routen und Manifest-Einträge folgen der Korpus-Reihenfolge, selbst wenn eine spätere Seite zuerst fertig wird. Der Renderer gibt zwischen den Seiten die Kontrolle ab, damit pausierte React-Vorschauen während eines parallelen Builds fertig laden können. Für statische Builds mit einer einzigen unveränderlichen Prism-Identität deduplizieren `externalSsrStyles: true`, `cacheSsrThemes: true` (gestützt durch `createPrismSsrThemeScope()` aus `@omnitron-dev/prism/core`), `singleClientStylesheet: true` und `compactCodeLines: true` gemeinsame CSS-Regeln und Zeilen-Wrapper über Seiten hinweg. Wenn `externalSsrStyles: true` aktiv ist, hält der Client-Build den SSR-Style-Handoff-Bootstrap und seine statischen Importe zusammen im initialen Chunk (`$initial`), sodass servergerenderte Styles übernommen werden, bevor gemeinsame Client-Caches initialisiert werden, während träge geladene interaktive Beispiele weiterhin bei Bedarf aufgeteilt werden. Programmatische Konsumenten umschließen Korpus-Laden, Prüfungen und Rendering mit `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Statischer Renderer](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
+[Statischer Renderer](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formate und Runtime-Einstiegspunkte {#formats-and-runtime-entry-points}
 

@@ -6,7 +6,7 @@ title: "Küme + Filo"
 description: "Çok düğümlü Omnitron — lider seçimi, durum çoğaltma, filo operasyonları."
 locale: "tr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "77271699e9f22892"
+canonicalSha256: "01d2bcdb77833b3d"
 ---
 
 # Küme + filo {#cluster-fleet}
@@ -596,7 +596,7 @@ geçiş mekanizması tarafından başlatılan gizli bir çalışan sürecidir. M
 olarak çağırmayın.
 
 Doğrulama girdileri, kabul koşulları ve kurtarma prosedürleri için
-[0.4.42 sunucu yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md)
+[0.4.43 sunucu yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md)
 bakın.
 
 ## Çok bölgeli desenler {#multi-region-patterns}

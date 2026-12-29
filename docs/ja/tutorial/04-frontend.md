@@ -6,7 +6,7 @@ title: "4. フロントエンド"
 description: "Vite + React + Prism + netron-react を用いたエンドツーエンドの型連携を構築します。"
 locale: "ja"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "aaef39bce0571220"
+canonicalSha256: "2855a054543e942d"
 ---
 
 # ステップ 4 — フロントエンド {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — 依存関係を追加します：
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.42 @omnitron-dev/netron-react@0.4.42 @omnitron-dev/prism@0.4.42 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 

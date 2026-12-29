@@ -6,7 +6,7 @@ title: "2. Usługa z bazą danych"
 description: "Zastąp usługę powitalną prawdziwą usługą opartą na Postgresie."
 locale: "pl"
 canonicalId: "tutorial/service"
-canonicalSha256: "85115429bea1fbfb"
+canonicalSha256: "7bf37db43fd20d17"
 ---
 
 # Krok 2 — Prawdziwa usługa {#step-2-a-real-service}
@@ -18,7 +18,7 @@ Na koniec: usługa `UsersService` z metodami `findById` / `create` /
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.43 @omnitron-dev/cuid@0.4.43 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

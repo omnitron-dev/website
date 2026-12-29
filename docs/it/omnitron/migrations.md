@@ -5,7 +5,7 @@ title: "Migrazioni del database"
 description: "Definisci, ispeziona ed esegui le migrazioni del database tramite l'API condivisa e la CLI di Omnitron."
 locale: "it"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "41c9c274754ecbd0"
+canonicalSha256: "0d8607349b9e8d99"
 ---
 
 # Migrazioni del database {#database-migrations}
@@ -319,7 +319,7 @@ Lo stesso entry point `@omnitron-dev/omnitron/recovery-review` esporta anche gli
   rispetto ai risultati di qualificazione attesi (`RecoveryQualificationExpected`).
 
 Una revisione riuscita dei sorgenti lascia comunque aperta la questione della compatibilità dei dati. Esegui la Pipeline di qualificazione del ripristino in un ambiente QA isolato, esercita le nuove scritture e verifica la release di ritorno rispetto a quelle righe. Conserva l'ID dell'esecuzione riuscita e il commit di probe. Consulta i
-[requisiti delle evidenze di release](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/README.md#check-three-issued-releases-offline).
+[requisiti delle evidenze di release](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Migrazioni PostgreSQL additive revisionate e data owner {#reviewed-additive-postgres-migrations}
 
@@ -374,7 +374,7 @@ un socket Unix privato `0600` sotto `$OMNITRON_HOME/migration-owner/owner.sock`)
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Esegue transizioni revisionate di migrazione preservata e calcola digest canonici di revisione SHA-256 |
 | `reviewRegistryCliRelease` | Verifica i programmi di migrazione storici emessi dal registry rispetto ai pin di sorgenti, SDK e lockfile (`RegistryCliReleaseRequest`) |
 
-Consulta il [contratto del data owner installato](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/PRESERVED-MIGRATIONS.md)
+Consulta il [contratto del data owner installato](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md)
 per le modalità di guasto, le regole di riconciliazione e i confini di ripristino.
 
 ## Utilizzo programmatico e confini di responsabilità {#programmatic-use-and-responsibility-boundaries}

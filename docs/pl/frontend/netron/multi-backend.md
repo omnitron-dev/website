@@ -3,31 +3,34 @@ sidebar_position: 8
 id: "pl/frontend/netron/multi-backend"
 slug: "/pl/docs/frontend/netron/multi-backend"
 title: "Wiele backendów"
-description: "Jeden frontend, wiele serwerów Netron — routing, hooki, komponenty."
+description: "Jeden frontend, wiele serwerów Netron — routing, hooki i komponenty."
 locale: "pl"
 canonicalId: "frontend/netron/multi-backend"
-canonicalSha256: "d56c856310254e5c"
+canonicalSha256: "654edd3a933c7fb5"
 ---
 
 # Wiele backendów {#multi-backend}
 
 Gdy aplikacja komunikuje się z kilkoma backendami Netron — co jest typowe w
-architekturze typu fan-out — utwórz wspólnego klienta dla nich wszystkich i
-przekaż go do `MultiBackendProvider`.
+architekturze fan-out — utwórz jednego klienta dla wszystkich z nich i przekaż
+go do `MultiBackendProvider`.
 
-Z konstrukcji tego klienta wynikają dwie kwestie, o których warto wiedzieć przed
-przejściem do przykładów. Backendy działają pod **jednym adresem `baseUrl` i są
-rozdzielane ścieżkami** — jak brama API udostępniająca `/auth`, `/media` i
-`/streams`, a nie osobny klient dla każdego hosta. Ponadto provider nie tworzy
-klienta samodzielnie, lecz przyjmuje utworzoną wcześniej instancję. Dzięki temu
-tego samego klienta wykorzystasz także poza środowiskiem React (w wątku Web
-Worker, podczas renderowania SSR czy w testach) bez potrzeby tworzenia drugiej
+Z konstrukcji tego klienta wynikają dwie rzeczy, które warto poznać przed
+przejściem do przykładów. Backendy działają pod **jednym adresem `baseUrl`
+i są rozdzielone ścieżkami** — jest to bramka (gateway) udostępniająca
+`/auth`, `/media`, `/streams`, a nie osobny klient dla każdej nazwy hosta.
+Ponadto provider nie tworzy klienta samodzielnie — otrzymuje gotową instancję,
+dlatego ten sam obiekt działa też bez Reacta (np. w Web Workerze, podczas
+przejścia SSR lub w testach), bez konieczności utrzymywania drugiej
 konfiguracji.
 
 ## Konfiguracja {#setup}
 
 ```tsx
-import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
+import {
+  createMultiBackendClient,
+  type MultiBackendClientEvent,
+} from '@omnitron-dev/netron-browser/client/multi-backend';
 import { MultiBackendProvider, useBackendService }
   from '@omnitron-dev/netron-react';
 
@@ -64,15 +67,15 @@ function App({ workspaceRevision }: { workspaceRevision: string }) {
 }
 ```
 
-Wzorzec tekstowy dopasowuje nazwy po **prefiksie**, a nie jak glob — zobacz
-sekcję [Wzorce routingu](#routing-patterns). Wywołanie, które nie pasuje do
-żadnego wzorca, trafia do `defaultBackend` i nie zgłasza błędu.
+Wzorzec w postaci ciągu znaków dopasowuje się po **prefiksie**, a nie jako
+glob — zobacz [Wzorce routingu](#routing-patterns). Wywołanie niepasujące do
+żadnego wzorca trafia do `defaultBackend` i nie zgłasza wyjątku.
 
 ## Domyślny backend {#default-backend}
 
-`defaultBackend` to miejsce docelowe dla wszystkiego, co nie zostało jawnie
-przekierowane, i w praktyce jest wymagane — bez niego używany jest pierwszy
-backend z konfiguracji, co uzależnia mechanizm fallback od kolejności kluczy.
+`defaultBackend` to miejsce docelowe dla każdego niezamapowanego wywołania
+i w praktyce jest wymagane — bez niego zostanie użyty pierwszy backend z
+konfiguracji, przez co zachowanie awaryjne zależy od kolejności kluczy.
 
 ```tsx
 const client = createMultiBackendClient({
@@ -87,10 +90,10 @@ const client = createMultiBackendClient({
 ```
 
 Wszystko, co nie zostanie dopasowane, trafia do `defaultBackend`. Jest to
-przydatne, gdy większość serwisów działa na jednym backendzie, a tylko kilka
-zostało wydzielonych.
+przydatne, gdy większość usług działa na jednym backendzie, a tylko kilka
+zostało wydzielonych osobno.
 
-## Hooki serwisów dla konkretnego backendu {#per-backend-service-hooks}
+## Hooki usług dla konkretnego backendu {#per-backend-service-hooks}
 
 ```tsx
 import { useBackendService } from '@omnitron-dev/netron-react';
@@ -108,17 +111,17 @@ function MediaPreview({ id }: { id: string }) {
 }
 ```
 
-`useBackendService(backend, service)` jawnie wskazuje docelowy backend,
-pomijając dopasowywanie wzorców przez router. Gdy do `useBackend` lub
-`useBackendService` przekażesz `autoConnect: true`, automatyczne łączenie
-zatrzyma się, jeśli ten backend odnotował już błąd odrzucenia połączenia
-(`backendState?.error`), co zapobiega nieskończonym pętlom ponawiania; aby
-spróbować ponownie po odrzuceniu, wywołaj jawnie `connect()`.
+`useBackendService(backend, service)` wskazuje backend bezpośrednio, z
+pominięciem dopasowywania wzorców przez router. Gdy do `useBackend` lub
+`useBackendService` przekazano `autoConnect: true`, automatyczne łączenie
+zostaje zatrzymane, jeśli dany backend zarejestrował już błąd odrzucenia
+połączenia (`backendState?.error`), co zapobiega nieskończonym pętlom
+ponawiania; aby ponowić próbę po odrzuceniu, wywołaj jawnie `connect()`.
 
-## `useService` z routingiem {#routed-useservice}
+## Hook `useService` z routingiem {#routed-useservice}
 
-Gdy korzystasz z wariantu z routingiem, router sam wyznacza backend na podstawie
-nazwy serwisu:
+Gdy korzystasz z wariantu z routingiem, router sam wybiera backend na
+podstawie nazwy usługi:
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -130,25 +133,25 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-Zalecamy korzystanie z wariantu opartego na routerze — komponenty nie muszą
-wiedzieć, na którym backendzie działa dany serwis; kontraktem jest konfiguracja
+Forma oparta na routerze jest zalecana — komponenty nie muszą wiedzieć, na
+którym backendzie znajduje się dana usługa; kontraktem jest konfiguracja
 routingu.
 
-## Hooki dla poszczególnych backendów {#per-backend-hooks}
+## Hooki per backend {#per-backend-hooks}
 
 | Hook | Przeznaczenie |
 | ---- | ------------- |
 | `useBackend(name)` | Pobranie otypowanego klienta backendu po nazwie |
 | `useBackendConnectionState(name)` | Stan połączenia konkretnego backendu |
-| `useBackendService(backend, service)` | Otypowany serwis z konkretnego backendu |
+| `useBackendService(backend, service)` | Otypowana usługa z konkretnego backendu |
 | `useBackendQuery(backend, query)` | Zapytanie kierowane do konkretnego backendu |
 | `useBackendMutation(backend, mutation)` | Mutacja kierowana do konkretnego backendu |
-| `useAllBackendsConnected()` | Prawda wtedy i tylko wtedy, gdy wszystkie backendy są połączone |
-| `useAnyBackendConnected()` | Prawda wtedy i tylko wtedy, gdy co najmniej jeden backend jest połączony |
-| `useMultiBackendContext()` | Pełna wartość kontekstu (zaawansowane) |
+| `useAllBackendsConnected()` | Zwraca `true` wtedy i tylko wtedy, gdy wszystkie backendy są połączone |
+| `useAnyBackendConnected()` | Zwraca `true` wtedy i tylko wtedy, gdy co najmniej jeden backend jest połączony |
+| `useMultiBackendContext()` | Pełna wartość kontekstu (zaawansowane użycie) |
 | `useMultiBackendConnectionState()` | Stany połączeń wszystkich backendów |
 
-## Renderowanie świadome stanu połączenia {#connection-aware-rendering}
+## Renderowanie zależne od stanu połączenia {#connection-aware-rendering}
 
 ```tsx
 import {
@@ -177,12 +180,12 @@ function Operations() {
 }
 ```
 
-Użyj `RequireAllBackends` lub `RequireAnyBackend`, aby sprawdzić wszystkie backendy w providerze. Dla wybranego podzbioru przekaż `backends` oraz `requireAll` do `MultiBackendConnectionAware`. Gdy podasz komponent fallback dla stanu rozłączenia, elementy potomne wyrenderują się dopiero po spełnieniu wybranego warunku.
+Użyj `RequireAllBackends` lub `RequireAnyBackend`, aby sprawdzić każdy backend w providerze. Dla wybranego podzbioru przekaż `backends` i `requireAll` do `MultiBackendConnectionAware`. Po dostarczeniu komponentu zastępczego dla stanu rozłączenia (fallback), elementy potomne wyrenderują się, gdy wybrany warunek zostanie spełniony.
 
-## Uwierzytelnianie dla poszczególnych backendów {#per-backend-auth}
+## Uwierzytelnianie per backend {#per-backend-auth}
 
-Pole `auth` backendu przyjmuje utworzoną już instancję `AuthenticationClient`
-lub obiekt `AuthOptions`, na podstawie którego klient sam ją zbuduje:
+Pole `auth` backendu przyjmuje gotową instancję `AuthenticationClient` albo
+obiekt `AuthOptions`, na podstawie którego klient sam ją zbuduje:
 
 ```tsx
 import { AuthenticationClient, createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -199,57 +202,59 @@ const client = createMultiBackendClient({
 });
 ```
 
-Pominięcie pola `auth` oznacza, że backend działa bez uwierzytelniania — nie ma
-opcji `auth: false`.
+Pominięcie pola `auth` oznacza backend bez uwierzytelniania — nie istnieje
+opcja `auth: false`.
 
-Współdziel instancję `AuthenticationClient` między backendami wyłącznie wtedy, gdy akceptują one te same poświadczenia. Do osobnych tożsamości przypisuj osobne instancje klientów. W przykładzie token jest przechowywany w pamięci. Jeśli aplikacja wymaga trwałości w przeglądarce, użyj jawnie adaptera `LocalTokenStorage`.
+Współdziel jedną instancję `AuthenticationClient` między backendami wyłącznie wtedy, gdy akceptują one te same poświadczenia. Do odrębnych tożsamości przypisuj osobne klienty. Powyższy przykład przechowuje token w pamięci. Gdy aplikacja wymaga trwałości danych w przeglądarce, użyj jawnie adaptera `LocalTokenStorage`.
 
-## Kontrola kondycji (health checks) {#health-checks}
+## Kontrole kondycji (health checks) {#health-checks}
 
-`BackendPool` — warstwa pod spodem klienta — może odpytywać swoje backendy za
-pomocą opcji `enableHealthChecks` (domyślnie wyłączona) oraz
-`healthCheckInterval` (30s). Daje to **obserwowalność, a nie przełączanie**.
+`BackendPool` — warstwa działająca pod klientem — może okresowo odpytywać
+swoje backendy: odpowiadają za to opcje `enableHealthChecks` (domyślnie
+wyłączona) oraz `healthCheckInterval` (30 s). Daje to **obserwowalność,
+a nie automatyczne przełączanie**.
 
-Nic wewnątrz biblioteki nie odczytuje wynikowej flagi:
+Żaden mechanizm wewnątrz biblioteki nie odczytuje wynikowej flagi:
 `invoke(backend, service, method)` przyjmuje nazwę backendu od wywołującego,
-więc wynik kontroli kondycji nie zmienia żadnej decyzji routingowej. Jedynymi
-odbiorcami są publiczne metody `getHealthyBackends()` /
-`getUnhealthyBackends()` — przydatne do wskaźnika statusu oraz jako podstawa do
-własnej implementacji mechanizmu failover.
+więc wynik kontroli kondycji nie ma na co wpłynąć przy wyborze trasy.
+Jedynymi odbiorcami są publiczne metody `getHealthyBackends()` /
+`getUnhealthyBackends()` — przydatne do wyświetlania wskaźnika statusu oraz
+jako punkt wyjścia do własnej logiki failover.
 
 Nie ma więc mapy `failover`, polityki `onUnhealthy` ani kolejki żądań.
-Wywołanie niedostępnego backendu kończy się błędem tak samo jak każde inne
-wywołanie.
+Wywołanie skierowane do niedostępnego backendu kończy się błędem jak każde
+inne wywołanie.
 
 :::note{title="Ta sama opcja oznacza coś innego po stronie serwera"}
-Mechanizm multi-backend w `@omnitron-dev/titan` kieruje ruch na podstawie
-kondycji — pomija backendy oznaczone jako niesprawne i ma wyłącznik automatyczny
-(circuit breaker). Jedna nazwa opcji, dwa pakiety w tym samym monorepo, przy
-czym w wersji przeglądarkowej o niczym nie decyduje.
+Mechanizm multi-backend w `@omnitron-dev/titan` faktycznie trasuje na
+podstawie stanu zdrowia — pomija backendy oznaczone jako niezdrowe i posiada
+wyłącznik obwodu (circuit breaker). Jedna nazwa opcji, dwa pakiety w tym
+samym monorepo, przy czym wariant przeglądarkowy niczego na jej podstawie nie
+decyduje.
 :::
 
-## Wspólna pamięć podręczna {#shared-cache}
+## Współdzielony cache {#shared-cache}
 
-Silnik zapytań providera zarządza jedną instancją `QueryCache` współdzieloną
-między wszystkimi backendami, ograniczoną przez `cacheOptions`
-(`MultiBackendQueryEngineConfig`, rozszerzający `QueryLimits` o domyślne wartości
-`maxConcurrent` równe `16` i `maxQueued` równe `256`). Klucze pamięci podręcznej
+Silnik zapytań providera posiada pojedynczą instancję `QueryCache`
+współdzieloną między wszystkimi backendami, ograniczoną przez `cacheOptions`
+(`MultiBackendQueryEngineConfig`, rozszerzający `QueryLimits` o domyślne
+`maxConcurrent` równe `16` i `maxQueued` równe `256`). Klucze cache
 rozróżniają wpisy — zakoduj nazwę backendu w kluczu (np.
-`['auth', 'users', 'getUser', 'u_42']`), gdy ta sama nazwa serwisu występuje na
+`['auth', 'users', 'getUser', 'u_42']`), gdy ta sama nazwa usługi występuje na
 więcej niż jednym backendzie.
 
 `MultiBackendProvider` subskrybuje `client.onQueryScopeChange` (obserwując
 skonfigurowane instancje `AuthenticationClient` oraz zmiany konfiguracji
-backendów), a także akceptuje jawny prop `cacheScope?: string | number` dla
+backendów), a także przyjmuje jawny prop `cacheScope?: string | number` dla
 granic na poziomie aplikacji (takich jak tenant, organizacja czy rewizja
-uprawnień — nigdy nie przekazuj tokenów). Gdy zmieni się zakres
-uwierzytelniania lub `cacheScope`, provider buduje nowy
-`MultiBackendQueryEngine` bez rozłączania ani ponownego otwierania połączeń
-transportowych (`pendingConnections` i własność transportu pozostają ściśle
-powiązane z `client`).
+uprawnień — nigdy nie przekazuj tu tokenów). Gdy zmieni się zakres
+uwierzytelniania lub `cacheScope`, provider buduje świeży
+`MultiBackendQueryEngine` bez rozłączania i ponownego otwierania połączeń
+transportowych (`pendingConnections` oraz własność transportu pozostają
+ściśle powiązane z `client`).
 
-Unieważnianie między backendami — zmostkowany klient unieważnia wpisy we
-wspólnej pamięci podręcznej:
+Inwalidacja między backendami — zmostkowany klient wykonuje inwalidację na
+współdzielonym cache:
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -266,7 +271,7 @@ function CacheManager() {
 
 ## Pula backendów (bez Reacta) {#backend-pool-no-react}
 
-Dla czystego JS / wątków Web Worker / SSR:
+Dla czystego JS / Web Workerów / SSR:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -301,38 +306,49 @@ const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
 Aby odwołać się do backendu po nazwie zamiast przez routing,
-`client.backend('media')` zwraca jego `BackendClient`. `BackendPool` — warstwa
-znajdująca się pod spodem — pełni wyłącznie rolę rejestru: `get(name)`,
-`connect(name)`, `connectAll()`, bez własnego routingu.
+`client.backend('media')` zwraca jego `BackendClient`. Zaimportowanie
+`createMultiBackendClient` / `MultiBackendClient` z
+`@omnitron-dev/netron-browser/client/multi-backend` (lub `BackendClient` z
+`@omnitron-dev/netron-browser/client/backend`) odracza ładowanie transportu,
+dzięki czemu dopiero przy pierwszym `connect()` / `invoke()` dynamicznie
+importowany jest wyłącznie skonfigurowany moduł klienta HTTP lub WebSocket —
+ze współdzieleniem równoległej inicjalizacji oraz wycofywaniem oczekujących
+importów (`DOMException('Backend disconnected', 'AbortError')`), jeśli
+wcześniej zostanie wywołane `disconnect()` lub `destroy()`. Tożsamość
+konstruktorów jest zachowana między punktem głównym a `/client`,
+`/client/backend` i `/client/multi-backend`. `BackendPool` — warstwa poniżej —
+pełni wyłącznie rolę rejestru: udostępnia `get(name)`, `connect(name)`,
+`connectAll()`, bez własnego routingu.
 
 `MultiBackendProvider` przyjmuje tego samego klienta — routing znajduje się
-w kliencie, a provider dodaje warstwę subskrypcji Reacta. Dzięki temu rozdziałowi
-powyższy klient działa bez zmian w Web Workerze lub podczas renderowania SSR.
+po stronie klienta, a provider dodaje warstwę subskrypcji dla Reacta. To
+rozdzielenie sprawia, że powyższy klient działa bez zmian w Web Workerze lub
+podczas renderowania SSR.
 
 ## Wzorce routingu {#routing-patterns}
 
-To nie glob. Wzorzec tekstowy dopasowuje nazwy po **prefiksie** (lub dokładnie);
-wszystko bardziej złożone wymaga `RegExp`. Wzorce są sprawdzane w kolejności
-występowania w tablicy i wygrywa pierwsze dopasowanie — długość nie ma
-znaczenia.
+To nie jest glob. Wzorzec w postaci ciągu znaków dopasowuje po **prefiksie**
+(albo dokładnie); do bardziej złożonych reguł służy `RegExp`. Wzorce są
+sprawdzane w kolejności tablicy i wygrywa pierwsze dopasowanie — długość
+wzorca nie ma znaczenia.
 
-| Wzorzec | Pasuje | Nie pasuje |
-| ------- | ------ | ---------- |
+| Wzorzec | Pasuje do | Nie pasuje do |
+| ------- | --------- | ------------- |
 | `'users'` | `users`, `users.admin`, `usersLegacy` | `adminUsers` |
 | `/^admin\./` | `admin.settings`, `admin.audit` | `superadmin.x` |
-| `'OmnitronDaemon'` | dokładnie ta nazwa oraz wszystko, co się od niej zaczyna | — |
+| `'OmnitronDaemon'` | dokładnie ta nazwa oraz każda nazwa zaczynająca się od niej | — |
 
-`'users.*'`, `'*.public'` i `'**'` są tutaj zwykłymi napisami: `*` nie ma
-specjalnego znaczenia, więc `'users.*'` pasuje wyłącznie do serwisu o
-dosłownej nazwie `users.*…`. Dla „wszystkiego innego” ustaw `defaultBackend` —
-to jest fallback i ma zastosowanie zawsze wtedy, gdy nie zadziałało żadne jawne
-mapowanie ani żaden wzorzec.
+Zapisy `'users.*'`, `'*.public'` i `'**'` są tutaj zwykłymi ciągami znaków:
+znak `*` nie ma specjalnego znaczenia, więc `'users.*'` dopasuje wyłącznie
+usługę o dosłownej nazwie `users.*…`. Dla obsługi „całej reszty” ustaw
+`defaultBackend` — jest to opcja zapasowa, która ma zastosowanie zawsze
+wtedy, gdy nie zadziała żadne jawne mapowanie ani żaden wzorzec.
 
-Kolejność rozwiązywania: `routing.services` (dokładne dopasowanie, wygrywa od
-razu) → `routing.patterns` (po kolei) → `defaultBackend`.
+Kolejność rozwiązywania: `routing.services` (dopasowanie dokładne, wygrywa
+bezwarunkowo) → `routing.patterns` (po kolei) → `defaultBackend`.
 
-Nie ma postaci funkcyjnej: `routing` przyjmuje `services` i `patterns`, a
-wzorzec `RegExp` stanowi wyjście awaryjne dla przypadków, których nie da się
+Nie ma wariantu funkcyjnego: `routing` przyjmuje `services` oraz `patterns`,
+a wzorzec `RegExp` stanowi wyjście awaryjne dla wszystkiego, czego nie da się
 wyrazić prefiksem.
 
 ```typescript
@@ -349,8 +365,9 @@ defaultBackend: 'default',
 
 `@omnitron-dev/prism/netron` reeksportuje `MultiBackendProvider` bezpośrednio z
 `@omnitron-dev/netron-react` (wraz z `createMultiBackendClient`,
-`QueryCapacityError`, `QueryLimits` oraz hookami Netron) jako jeden punkt
-importu obok komponentów UI i strażników uwierzytelniania Prism:
+`useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`,
+`QueryLimits` oraz hookami Netron) jako jedną wspólną powierzchnię importów
+obok komponentów UI i strażników uwierzytelniania z Prism:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -370,44 +387,44 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-Jest to bezpośredni reeksport o zachowaniu identycznym z `MultiBackendProvider`
-z `@omnitron-dev/netron-react` — zamontuj `<PrismProvider>` osobno, aby uzyskać
-motywy i ustawienia Prism.
+Jest to przezroczysty reeksport o zachowaniu identycznym z
+`MultiBackendProvider` z `@omnitron-dev/netron-react` — zamontuj
+`<PrismProvider>` osobno, aby skonfigurować motywy i ustawienia Prism.
 
 ## Dobre praktyki {#best-practices}
 
-- **Jeden `MultiBackendProvider` na aplikację**, zamontowany w korzeniu drzewa.
-- **Konfiguracja routingu jest kontraktem.** Komponenty nie powinny wiedzieć, do
-  którego backendu trafiają.
-- **Dopasuj granice backendów do obszarów logicznych.** Nie dziel ich
-  arbitralnie; rozdzielaj je wtedy, gdy skalowanie, własność lub cykl życia
-  rzeczywiście się różnią.
+- **Jeden `MultiBackendProvider` na aplikację**, zamontowany w korzeniu
+  drzewa komponentów.
+- **Konfiguracja routingu jest kontraktem.** Komponenty nie powinny wiedzieć,
+  do którego backendu trafiają.
+- **Dopasuj granice backendów do domen logicznych.** Nie dziel arbitralnie;
+  rozdzielaj wtedy, gdy skalowanie, odpowiedzialność lub cykl życia
+  faktycznie się różnią.
 - **Współdzielony `AuthenticationClient`** między backendami w architekturach
-  typu fan-out.
+  fan-out.
 - **`RequireBackendConnection`** dla tras wymagających działania konkretnego
-  backendu — szybkie zgłoszenie błędu (fail-fast) jest lepsze niż zagadkowy
-  stan ładowania.
+  backendu — szybka informacja o błędzie (fail-fast UX) jest lepsza niż
+  tajemniczy stan ładowania.
 - **Obsługuj niedostępność backendu tam, gdzie możesz na nią zareagować.**
-  Klient nie przekierowuje ruchu z niesprawnego backendu, więc komponent, który
-  musi przetrwać jego awarię, potrzebuje własnego rozwiązania awaryjnego.
+  Klient nie przekierowuje ruchu z dala od niezdrowego backendu, więc
+  komponent, który musi przetrwać jego awarię, potrzebuje własnego
+  rozwiązania zapasowego.
 
 ## Antywzorce {#anti-patterns}
 
-- **Osobny `MultiBackendProvider` dla każdej trasy.** Prowadzi do utraty
-  współdzielenia połączeń i pamięci podręcznej oraz wymusza ponowne łączenie przy
-  każdej zmianie trasy.
-- **Osobny `AuthenticationClient` dla każdego backendu** w architekturze typu
-  fan-out. Skutkuje wieloma instancjami, niezgodnymi tokenami i brakiem
-  propagacji wylogowania.
-- **Wzorzec przechwytujący wszystko (catch-all).** Nie ma składni glob, w
-  której można by go zapisać, a funkcję fallback pełni już `defaultBackend`.
-- **Wpisywanie nazw backendów na sztywno w komponentach.** Korzystaj z
+- **`MultiBackendProvider` per trasa.** Powoduje utratę współdzielenia
+  połączeń i cache; wymusza ponowne łączenie przy każdej zmianie trasy.
+- **Osobny `AuthenticationClient` na każdy backend** w architekturze fan-out.
+  Wiele instancji, rozbieżne tokeny, brak propagacji wylogowania.
+- **Wzorzec catch-all.** Nie istnieje tu składnia glob, by taki zapisać,
+  a rolę mechanizmu zapasowego pełni już `defaultBackend`.
+- **Wpisywanie nazw backendów na sztywno w komponentach.** Używaj
   `useService` (z routingiem), aby komponenty pozostały niezależne od
   transportu.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
 - [netron-react](./react.md) — odpowiedniki dla pojedynczego backendu
 - [Menedżer uwierzytelniania](./auth.md) — współdzielone uwierzytelnianie między backendami
-- [Pamięć podręczna](./caching.md) — wspólna pamięć podręczna między backendami
-- [Transporty](./transports.md) — konfiguracja transportu dla każdego backendu
+- [Buforowanie](./caching.md) — współdzielony cache między backendami
+- [Transporty](./transports.md) — konfiguracja transportu per backend

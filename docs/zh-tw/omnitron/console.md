@@ -6,7 +6,7 @@ title: "網頁主控台"
 description: "尋找正確的應用程式、同時判讀就緒狀態與指標，並將主控台檢視與唯讀 CLI 檢查進行比較。"
 locale: "zh-tw"
 canonicalId: "omnitron/console"
-canonicalSha256: "38d4c9b0e8505df7"
+canonicalSha256: "30df480cb253939a"
 ---
 
 # 網頁主控台 {#web-console}
@@ -20,7 +20,7 @@ canonicalSha256: "38d4c9b0e8505df7"
 也可以使用捷徑指令 `omnitron webapp open` 啟動臨時主控台。
 若要進行唯讀檢查，請使用 status 指令。
 
-本指南依據 [0.4.42 版主控台](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp) 編寫。
+本指南依據 [0.4.43 版主控台](https://github.com/omnitron-dev/omni/tree/v0.4.43/apps/omnitron/webapp) 編寫。
 它使用與 CLI 相同的 Netron RPC 服務。您所選取的工作區
 與權限決定了哪些資料與操作可供使用。
 

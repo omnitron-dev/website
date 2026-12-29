@@ -3,15 +3,17 @@ sidebar_position: 3
 id: "de/titan/resilience/circuit-breaker"
 slug: "/de/docs/titan/resilience/circuit-breaker"
 title: "Schutzschalter (Circuit Breaker)"
-description: "Beenden Sie Aufrufe an fehlerhafte Abhängigkeiten. Lassen Sie sie abkühlen. Nehmen Sie den Betrieb schrittweise wieder auf."
+description: "Fehlerhafte Abhängigkeiten nicht weiter aufrufen. Abkühlen lassen. Schrittweise wieder aufnehmen."
 locale: "de"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # Schutzschalter (Circuit Breaker) {#circuit-breaker}
 
-`CircuitBreaker` ist eine Klasse aus `@omnitron-dev/titan/utils`. Es gibt keinen `@CircuitBreaker`-Decorator — instanziieren Sie die Klasse und verwenden Sie `.execute()` rund um die Arbeit, die Sie schützen möchten.
+`CircuitBreaker` ist eine Klasse aus `@omnitron-dev/titan/utils`. Es gibt
+keinen `@CircuitBreaker`-Decorator – instanziieren Sie die Klasse und
+umschließen Sie die zu schützende Arbeit mit `.execute()`.
 
 ## Zustände {#states}
 
@@ -23,11 +25,11 @@ enum CircuitState {
 }
 ```
 
-| Zustand      | Verhalten                                                                      |
-| ------------ | ------------------------------------------------------------------------------ |
-| **Closed**   | Aufrufe werden durchgeleitet. Fehler zählen zum Schwellenwert.                |
-| **Open**     | Aufrufe schlagen sofort fehl. Kein Zugriff auf das Backend.                    |
-| **HalfOpen** | Ein Testaufruf wird durchgeleitet. Erfolg → Closed. Fehler → Open.             |
+| Zustand      | Verhalten                                                                   |
+| ------------ | --------------------------------------------------------------------------- |
+| **Closed**   | Aufrufe werden durchgeleitet. Fehler zählen gegen den Schwellenwert.        |
+| **Open**     | Aufrufe schlagen sofort fehl. Kein Zugriff auf das Backend.                 |
+| **HalfOpen** | Ein Testaufruf wird durchgelassen. Erfolg → Closed. Fehler → Open.          |
 
 Übergänge:
 
@@ -59,18 +61,29 @@ try {
 }
 ```
 
-Die vollständige Struktur von `CircuitBreakerConfig` befindet sich in `utils/resilience.ts`. Häufig verwendete Parameter (die kanonische Liste finden Sie im Quellcode):
+Die vollständige Struktur von `CircuitBreakerConfig` befindet sich in
+`utils/resilience.ts`. Gängige Parameter (die kanonische Liste finden
+Sie im Quellcode):
 
-- `failureThreshold` — Anzahl der Fehler vor dem Öffnen (Standard: `5`).
-- `resetTimeout` — Zeit in ms im Zustand `Open`, bevor in `HalfOpen` gewechselt wird (Standard: `30000`).
-- `successThreshold` — erfolgreiche Testaufrufe in `HalfOpen`, bevor in `Closed` zurückgekehrt wird (Standard: `1`).
-- `volumeThreshold` — Mindestanzahl an Aufrufen, bevor der Fehlerschwellenwert greift (Standard: `10`; verhindert ein Auslösen bei einem einzelnen Ausreißer).
-- `failureRateThreshold` — öffnet, wenn die *Fehlerrate* (0–100) über das gleitende Zeitfenster diesen Wert überschreitet, anstelle einer absoluten Anzahl.
-- `requestTimeout` — optionales Timeout pro Aufruf (ms), das innerhalb von `execute()` angewendet wird.
+- `failureThreshold` — Fehler vor dem Öffnen (Standard `5`).
+- `resetTimeout` — Millisekunden im Zustand `Open` vor dem Übergang zu `HalfOpen`
+  (Standard `30000`).
+- `successThreshold` — erfolgreiche Testaufrufe in `HalfOpen`, bevor der
+  Zustand zu `Closed` zurückkehrt (Standard `1`).
+- `volumeThreshold` — Mindestanzahl an Aufrufen, bevor der Fehlerschwellenwert
+  greift (Standard `10`; verhindert ein Auslösen durch einen einzelnen
+  Ausreißer).
+- `failureRateThreshold` — öffnet, wenn die *Fehlerrate* (0–100)
+  über das gleitende Zeitfenster diesen Wert überschreitet, anstatt eine
+  absolute Anzahl zu verwenden.
+- `requestTimeout` — optionaler Timeout pro Aufruf (ms) innerhalb von
+  `execute()` (der zugehörige Deadline-Timer wird beim Auflösen oder
+  Ablehnen sofort gelöscht).
 
 ## Zustand pro Instanz {#per-instance-state}
 
-Jede `CircuitBreaker`-Instanz verfügt über ihren eigenen Zustand. Verwenden Sie eine Instanz pro Abhängigkeit, die Sie schützen möchten:
+Jede `CircuitBreaker`-Instanz besitzt ihren eigenen Zustand. Verwenden Sie
+eine Instanz pro Abhängigkeit, die Sie schützen möchten:
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -90,11 +103,15 @@ class PaymentsService {
 }
 ```
 
-Ein Fehler in `chargeStripe` öffnet *nur* den Stripe-Circuit; PayPal bleibt weiterhin verfügbar.
+Ein Fehler in `chargeStripe` öffnet *nur* den Stripe-Circuit;
+PayPal bleibt weiterhin verfügbar.
 
 ## Observability {#observability}
 
-`CircuitBreaker` erweitert `EventEmitter`. Die ausgelösten Events sind `stateChange`, `success`, `failure`, `rejected` und `reset` — es gibt keine separaten `open`- / `close`- / `halfOpen`-Events. Überwachen Sie `stateChange` und verzweigen Sie anhand des neuen Zustands:
+`CircuitBreaker` erbt von `EventEmitter`. Die ausgelösten Events sind
+`stateChange`, `success`, `failure`, `rejected` und `reset` – es gibt
+keine separaten `open`- / `close`- / `halfOpen`-Events. Überwachen Sie
+`stateChange` und verzweigen Sie anhand des neuen Zustands:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -113,7 +130,8 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Für eine imperative Steuerung ohne `execute()` stellt der Breaker außerdem `isOpen()`, `recordSuccess()` und `recordFailure()` bereit.
+Für eine imperative Steuerung ohne `execute()` stellt der Schutzschalter
+außerdem `isOpen()`, `recordSuccess()` und `recordFailure()` bereit.
 
 ## Kombination mit Retry {#composing-with-retry}
 
@@ -127,11 +145,20 @@ await breaker.execute(() =>
 );
 ```
 
-Der Breaker liegt außen, der Retry innen. Wenn der Circuit geöffnet ist, werden keine Retries ausgeführt — der Breaker lehnt den Aufruf ab, bevor `retry()` überhaupt aufgerufen wird.
+Breaker außen, Retry innen. Wenn der Schaltkreis offen ist, werden keine
+Retries ausgeführt – der Schutzschalter lehnt ab, bevor `retry()` aufgerufen wird.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Zu niedriger Schwellenwert.** Ein Breaker, der bereits beim ersten Fehler öffnet, wechselt ständig hin und her. Kombinieren Sie `failureThreshold` mit `volumeThreshold` (oder Zählern pro Zeitfenster).
-- **Zu kurzes `timeout`.** Die Abhängigkeit hat sich noch nicht erholt; der Testaufruf schlägt fehl; der Circuit öffnet erneut. Eine echte Erholung dauert Sekunden bis Minuten.
-- **Derselbe Breaker für unabhängige Abhängigkeiten.** Ein Fehler in einem Dienst öffnet den Circuit für einen anderen. Verwenden Sie einen Breaker pro Abhängigkeit.
-- **Kein Fallback.** Jeder Breaker sollte einen Plan dafür haben, was bei geöffnetem Circuit geschieht. Gecachter Wert? Standardwert? Fehlermeldung an den Benutzer? Entscheiden Sie dies explizit.
+- **Schwellenwert zu niedrig.** Ein Schutzschalter, der beim ersten Fehler
+  öffnet, wechselt ständig hin und her. Kombinieren Sie `failureThreshold`
+  mit `volumeThreshold` (oder Werten pro Zeitfenster).
+- **`timeout` zu kurz.** Die Abhängigkeit hat sich noch nicht erholt; der
+  Testaufruf schlägt fehl; der Schaltkreis öffnet sich erneut. Eine echte
+  Erholung dauert Sekunden bis Minuten.
+- **Derselbe Schutzschalter für unabhängige Abhängigkeiten.** Ein Fehler in
+  einem Dienst öffnet den Schaltkreis für einen anderen. Verwenden Sie einen
+  Schutzschalter pro Abhängigkeit.
+- **Kein Fallback.** Jeder Schutzschalter sollte einen Plan für den Fall
+  „Was tun, wenn der Schaltkreis offen ist?“ haben. Gecachter Wert?
+  Standardwert? Fehlermeldung an den Benutzer? Entscheiden Sie dies explizit.

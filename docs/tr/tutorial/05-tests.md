@@ -6,7 +6,7 @@ title: "5. Testler"
 description: "Oluşturduğunuz yığın için birim / modül / entegrasyon / uçtan uca (E2E) test kapsamı."
 locale: "tr"
 canonicalId: "tutorial/tests"
-canonicalSha256: "963b51246eac7d43"
+canonicalSha256: "86aab82720599688"
 ---
 
 # Adım 5 — Testler {#step-5-tests}
@@ -18,7 +18,7 @@ Bu adımın sonunda uygulama, [test piramidinin](../testing/index.md) her seviye
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.42 @omnitron-dev/netron-browser@0.4.42
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.43 @omnitron-dev/netron-browser@0.4.43
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

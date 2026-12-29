@@ -3,16 +3,15 @@ sidebar_position: 3
 id: "ja/titan/resilience/circuit-breaker"
 slug: "/ja/docs/titan/resilience/circuit-breaker"
 title: "サーキットブレーカー"
-description: "障害が発生している依存先の呼び出しを停止し、クールダウンさせた後に段階的に再開します。"
+description: "障害が発生している依存先の呼び出しを停止し、クールダウンさせたうえで段階的に再開します。"
 locale: "ja"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # サーキットブレーカー {#circuit-breaker}
 
-`CircuitBreaker` は `@omnitron-dev/titan/utils` が提供するクラスです。
-`@CircuitBreaker` デコレーターは存在しません — クラスをインスタンス化し、保護したい処理の周囲で `.execute()` を使用してください。
+`CircuitBreaker` は `@omnitron-dev/titan/utils` が提供するクラスです。`@CircuitBreaker` デコレーターは存在しないため、このクラスをインスタンス化し、保護したい処理を `.execute()` で囲んで使用します。
 
 ## 状態 {#states}
 
@@ -24,11 +23,11 @@ enum CircuitState {
 }
 ```
 
-| 状態         | 動作                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| **Closed**   | 呼び出しはそのまま通過します。失敗はしきい値に向けてカウントされます。                   |
-| **Open**     | 呼び出しは即座に失敗します。バックエンドにはアクセスしません。                           |
-| **HalfOpen** | プローブ用の呼び出しが 1 回だけ通過します。成功すると Closed、失敗すると Open に遷移します。 |
+| 状態         | 動作                                                                         |
+| ------------ | ---------------------------------------------------------------------------- |
+| **Closed**   | 呼び出しがそのまま通過します。失敗はしきい値に向けてカウントされます。       |
+| **Open**     | 呼び出しは即座に失敗します。バックエンドへのアクセスは発生しません。         |
+| **HalfOpen** | プローブ呼び出しを 1 回だけ通します。成功すると Closed、失敗すると Open に遷移します。 |
 
 状態遷移：
 
@@ -60,19 +59,18 @@ try {
 }
 ```
 
-`CircuitBreakerConfig` の完全な型定義は `utils/resilience.ts` にあります。
-主な設定項目は以下のとおりです（正規の一覧はソースコードを参照してください）。
+`CircuitBreakerConfig` の完全な型定義は `utils/resilience.ts` にあります。よく使われる設定項目は次のとおりです（正式な一覧はソースコードを参照してください）。
 
-- `failureThreshold` — Open に遷移するまでの失敗回数（デフォルト: `5`）。
-- `resetTimeout` — `Open` 状態から `HalfOpen` に遷移するまでの待機時間（ミリ秒、デフォルト: `30000`）。
-- `successThreshold` — `HalfOpen` 状態から `Closed` に戻るまでに必要なプローブの成功回数（デフォルト: `1`）。
-- `volumeThreshold` — 失敗しきい値が有効になるまでの最小呼び出し回数（デフォルト: `10`。単一の異常サンプルで即座にトリップするのを防ぎます）。
-- `failureRateThreshold` — 絶対回数ではなく、スライディングウィンドウ内の失敗*率*（0〜100）がこの値を超えたときに Open にします。
-- `requestTimeout` — `execute()` 内で適用される呼び出しごとのオプションのタイムアウト（ミリ秒）。
+- `failureThreshold` — Open 状態へ遷移するまでの失敗回数（デフォルトは `5`）。
+- `resetTimeout` — `Open` 状態から `HalfOpen` 状態へ遷移するまでの待機時間（ms、デフォルトは `30000`）。
+- `successThreshold` — `HalfOpen` 状態から `Closed` 状態へ戻るために必要なプローブの成功回数（デフォルトは `1`）。
+- `volumeThreshold` — 失敗しきい値の判定が有効になる最小呼び出し回数（デフォルトは `10`。少数の失敗サンプルで誤って作動するのを防ぎます）。
+- `failureRateThreshold` — 絶対数ではなく、スライディングウィンドウ内の失敗*率*（0〜100）がこの値を超えたときに Open へ遷移します。
+- `requestTimeout` — `execute()` 内で適用される呼び出しごとのオプションのタイムアウト（ms）。この期限タイマーは、処理が resolve または reject されると即座にクリアされます。
 
-## インスタンスごとの状態管理 {#per-instance-state}
+## インスタンスごとの状態 {#per-instance-state}
 
-各 `CircuitBreaker` インスタンスは独自の状態を保持します。保護したい依存先ごとに 1 つのインスタンスを使用してください。
+各 `CircuitBreaker` インスタンスは独自の状態を持ちます。保護したい依存先ごとに 1 つのインスタンスを使用してください。
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -92,12 +90,11 @@ class PaymentsService {
 }
 ```
 
-`chargeStripe` での失敗は Stripe 側のサーキット*のみ*を Open にし、PayPal は引き続き利用可能なまま維持されます。
+`chargeStripe` で障害が発生しても、Stripe 用のサーキット*のみ*が Open になり、PayPal は引き続き利用できます。
 
 ## オブザーバビリティ {#observability}
 
-`CircuitBreaker` は `EventEmitter` を継承しています。発行されるイベントは `stateChange`、`success`、`failure`、`rejected`、および `reset` です — 独立した `open` / `close` / `halfOpen` イベントはありません。
-`stateChange` を監視し、新しい状態に応じて分岐してください。
+`CircuitBreaker` は `EventEmitter` を継承しています。発行されるイベントは `stateChange`、`success`、`failure`、`rejected`、`reset` であり、個別の `open` / `close` / `halfOpen` イベントはありません。`stateChange` を監視し、新しい状態に応じて分岐してください。
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -116,7 +113,7 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-`execute()` を使わずに命令的なゲーティングを行うために、ブレーカーは `isOpen()`、`recordSuccess()`、`recordFailure()` も公開しています。
+`execute()` を使わずに命令的にゲート制御を行いたい場合のために、ブレーカーには `isOpen()`、`recordSuccess()`、`recordFailure()` も用意されています。
 
 ## リトライとの組み合わせ {#composing-with-retry}
 
@@ -130,11 +127,11 @@ await breaker.execute(() =>
 );
 ```
 
-外側をブレーカー、内側をリトライにします。サーキットが Open のときは、`retry()` が呼ばれる前にブレーカーが拒否するため、リトライは実行されません。
+外側にブレーカー、内側にリトライを配置します。サーキットが Open のときはリトライは実行されず、`retry()` が呼ばれる前にブレーカーが処理を拒否します。
 
 ## アンチパターン {#anti-patterns}
 
-- **しきい値が低すぎる。** 最初の失敗で Open になるブレーカーは頻繁にフラッピング（開閉の繰り返し）を起こします。`failureThreshold` は `volumeThreshold`（またはウィンドウ単位のカウント）と組み合わせて使用してください。
-- **`timeout` が短すぎる。** 依存先がまだ回復していないのにプローブが失敗し、サーキットが再び Open になってしまいます。実際の回復には数秒から数分かかります。
-- **無関係な依存先で同じブレーカーを共有する。** あるサービスの障害によって別のサービスのサーキットまで Open になってしまいます。依存先ごとに 1 つのブレーカーを使用してください。
-- **フォールバックがない。** すべてのブレーカーには「サーキットが Open のときにどうするか」の計画が必要です。キャッシュされた値を返すのか、デフォルト値を使うのか、ユーザーにエラーを返すのかを明示的に決めておきましょう。
+- **しきい値が低すぎる** — 最初の失敗で即座に Open になるブレーカーは頻繁にバタつきます。`failureThreshold` は `volumeThreshold`（またはウィンドウ単位のカウント）と組み合わせて使用してください。
+- **`timeout` が短すぎる** — 依存先がまだ回復していないうちにプローブが失敗し、サーキットが再び Open になってしまいます。実際の復旧には数秒から数分かかります。
+- **無関係な依存先で同じブレーカーを共有する** — あるサービスの障害によって別のサービスのサーキットまで Open になってしまいます。依存先ごとに 1 つのブレーカーを使用してください。
+- **フォールバックがない** — すべてのブレーカーには「サーキットが Open のときにどうするか」の計画が必要です。キャッシュ値を返すのか、デフォルト値を使うのか、ユーザーにエラーを返すのかを明示的に決めておいてください。

@@ -6,7 +6,7 @@ title: "Przeładowanie konfiguracji na gorąco"
 description: "Zmiana konfiguracji bez restartu — kiedy warto, jak to działa i na co uważać."
 locale: "pl"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "3d55795078fd0cd0"
+canonicalSha256: "0144213644872a7e"
 ---
 
 # Przeładowanie konfiguracji na gorąco {#configuration-hot-reload}
@@ -30,7 +30,7 @@ zaczniesz na nim budować:
 
 W dalszej części tej strony omawiamy szczegółowo każdy z tych aspektów,
 wraz z odniesieniami do kodu źródłowego w
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.42/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config).
 
 ## Kiedy przeładowanie na gorąco jest właściwym narzędziem {#when-hot-reload-is-the-right-tool}
 

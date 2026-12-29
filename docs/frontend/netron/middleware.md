@@ -42,9 +42,13 @@ and `ERROR` as **separate** pipeline passes — a `PRE_REQUEST` middleware does
 not wrap the network request in `try { await next(); } catch`, and in the
 `ERROR` stage `ctx.error` is already populated while `next()` does not throw
 (exceptions thrown inside `ERROR` middleware are caught by `HttpClient` to
-preserve the original transport error). On the HTTP transport, an `ERROR`-stage
-middleware that signals an auth retry triggers exactly **one** re-send of the
-request when the `auth:revision` session has not changed (see
+preserve the original transport error). On the HTTP transport, an `ERROR`-stage middleware that signals an auth retry
+triggers at most **one** re-send of the request when the `auth:revision` session
+has not changed **and** either the server returned an explicit pre-RPC Titan
+401 envelope (without `id`, `success` or `data`) or the call was marked
+`idempotent: true`. An empty HTTP 401 or an RPC failure requires
+`idempotent: true`, and an error thrown in `POST_RESPONSE` middleware never
+replays a successful RPC (see
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
 > Retry, caching, and circuit-breaking are **not** middleware in
@@ -228,8 +232,11 @@ Token-provider helpers:
 An **error**-stage middleware that handles auth failures: on 401
 it verifies that `auth:revision` still matches `authClient.getSessionRevision()`
 both before and after `refreshToken()` (so a stale 401 from an earlier session
-never clears or retries into a newer session) and signals a retry (the HTTP
-transport re-sends once); 403 and 429 surface through callbacks (using the
+never clears or retries into a newer session) and signals a retry. The HTTP
+transport re-sends once only when the failure was an explicit pre-RPC Titan 401
+envelope or the invocation carries `idempotent: true` (empty HTTP 401 responses
+and RPC errors require `idempotent: true`, and `POST_RESPONSE` failures never
+replay a committed call). 403 and 429 surface through callbacks (using the
 parsed `retryAfterMs` / `Retry-After` window on 429/503). Register it on the
 `ERROR` stage.
 
@@ -280,7 +287,8 @@ client.use(
 ```
 
 The `/middleware` subpath also exports the classification helpers
-`errorStatus(error)`, `isAuthError(error)` and `isRateLimitError(error)`
+`errorStatus(error)` (which inspects `TitanError.responseStatus` before mapped
+`httpStatus`), `isAuthError(error)` and `isRateLimitError(error)`
 (`errorStatus` and `isAuthError` are also re-exported from
 `@omnitron-dev/prism/netron`), plus the `AuthErrorEvents` event-name constants
 emitted when `emitEvents: true`.

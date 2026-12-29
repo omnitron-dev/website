@@ -6,7 +6,7 @@ title: "Referensi token & RPC"
 description: "Semua token injeksi dan layanan RPC yang diekspos di setiap modul."
 locale: "id"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "6579ad86c739b8a4"
+canonicalSha256: "be8c10fd38d42ea2"
 ---
 
 # Referensi token & RPC {#tokens-rpc-reference}
@@ -334,7 +334,7 @@ secara eksternal, atau letakkan di belakang middleware khusus autentikasi).
 
 ## Metode RPC Health {#health-rpc-surface--health100}
 
-Kueri `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
+Kueri `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

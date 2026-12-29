@@ -6,7 +6,7 @@ title: "Paket kayıt defteri"
 description: "Yayınlanmış paketleri belirteç olmadan kurun, paket kaynağını doğrulayın ve yönlendirme veya bütünlük hatalarını giderin."
 locale: "tr"
 canonicalId: "getting-started/package-registry"
-canonicalSha256: "bdefba4ef8a497cf"
+canonicalSha256: "aafaac4d580e0424"
 ---
 
 # Omnitron kayıt defterine bağlanın {#connect-to-the-omnitron-registry}
@@ -25,10 +25,10 @@ canonicalSha256: "bdefba4ef8a497cf"
 Herhangi bir proje ayarını değiştirmeden önce, [hızlı başlangıçta](./quickstart.md) kullanılan tam Titan sürümünü denetleyin.
 
 ```bash
-npm view @omnitron-dev/titan@0.4.42 version --registry=https://registry.omnitron.dev/
+npm view @omnitron-dev/titan@0.4.43 version --registry=https://registry.omnitron.dev/
 ```
 
-Çıktı olarak `0.4.42` bekleyin. Bu komut, belirli bir paket için yayınlanmış üst verileri denetler. Kayıt defterinin kök dizini veya tek başına bir ping, o sürümün kullanılabilir olduğunu doğrulayamaz.
+Çıktı olarak `0.4.43` bekleyin. Bu komut, belirli bir paket için yayınlanmış üst verileri denetler. Kayıt defterinin kök dizini veya tek başına bir ping, o sürümün kullanılabilir olduğunu doğrulayamaz.
 
 ## 2. Proje kayıt defterini ayarlayın {#project}
 

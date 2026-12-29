@@ -6,7 +6,7 @@ title: "Tải lại cấu hình nóng (Hot Reload)"
 description: "Thay đổi cấu hình mà không cần khởi động lại — khi nào nên dùng, cách sử dụng và những điểm cần lưu ý."
 locale: "vi"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "3d55795078fd0cd0"
+canonicalSha256: "0144213644872a7e"
 ---
 
 # Tải lại cấu hình nóng (Hot Reload) {#configuration-hot-reload}
@@ -19,7 +19,7 @@ Mô hình này được thiết kế đơn giản có chủ đích, và bạn n�
 - Trình theo dõi sử dụng `fs.watch` của Node; **không có** tùy chọn polling hay debounce.
 - Một thay đổi trên tệp sẽ tải lại, xác thực lại **toàn bộ** cấu hình và phát ra **một** sự kiện duy nhất — không có cơ chế so sánh diff theo từng khóa lá (leaf key).
 
-Phần còn lại của trang này sẽ đi sâu vào từng điểm trên, kèm theo tham chiếu mã nguồn tại [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.42/packages/titan/src/modules/config).
+Phần còn lại của trang này sẽ đi sâu vào từng điểm trên, kèm theo tham chiếu mã nguồn tại [`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config).
 
 ## Khi nào hot reload là công cụ phù hợp {#when-hot-reload-is-the-right-tool}
 

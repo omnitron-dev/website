@@ -50,9 +50,14 @@ const result = await client.invoke('Catalog', 'list', [], {
 ```
 
 `signal` is local control state, never part of the wire payload. Cancellation
-rejects with `signal.reason`. The deadline covers transport attempts, backoff,
-response-body decoding and response middleware. A response whose headers arrive
-before the deadline can still time out while its body is being read.
+rejects with `signal.reason`. The invocation deadline starts **before
+`PRE_REQUEST` middleware** (middleware may tighten `ctx.request.timeout` but
+cannot restart or extend the clock) and covers `PRE_REQUEST`, WebSocket
+discovery, transport attempts, backoff, response-body decoding and
+`POST_RESPONSE` middleware. A response whose headers arrive before the deadline
+can still time out while its body is being read. Calling `disconnect()` on
+`HttpClient` or closing/disconnecting `WebSocketClient` aborts all active and
+queued invocations so they never resume over a replacement connection.
 Cancellation and deadline expiry do not trigger network retry or auth refresh.
 Aborting the caller does not roll back an operation already accepted by the server.
 
@@ -122,6 +127,16 @@ Service discovery resolves a service's wire definition ID on the connected
 server. It is opt-in. Only enable it for a trusted endpoint. Alternatively,
 supply a known `serviceDefinitions` map. Register a named server-initiated task
 with `socket.onTask(name, handler)` when the service contract requires it.
+`discoverServices()` coalesces concurrent lookups with automatic `invoke()`
+discovery, while `clearDiscoveredDefinitions()` and reconnects retire pending
+lookups (late replies reject with `ConnectionError`). If an invocation hits a
+stale definition error, `WebSocketClient` clears the cached `defId` and
+auto-rediscovers + retries in the same call **only when `options.idempotent === true`**;
+non-idempotent calls invalidate the cached definition and rethrow.
+
+`isConnected()` becomes `true` and `'connect'` emits only after the Netron
+handshake completes. Socket listeners are bound strictly to the current socket
+instance so callbacks or task replies from a retired/closed socket are ignored.
 
 ### Reconnect behaviour {#reconnect-behaviour}
 

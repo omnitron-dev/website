@@ -2,18 +2,18 @@
 sidebar_position: 2
 id: "vi/titan/errors/hierarchy"
 slug: "/vi/docs/titan/errors/hierarchy"
-title: "Phân cấp lỗi"
-description: "Các lớp mà framework xuất ra — và các mã dùng để phân loại bản chất của chúng."
+title: "Hệ thống phân cấp lỗi"
+description: "Các lớp mà framework export — và các mã dùng để phân loại bản chất của chúng."
 locale: "vi"
 canonicalId: "titan/errors/hierarchy"
-canonicalSha256: "f50ef04bfcdaf503"
+canonicalSha256: "45ec27625108d0eb"
 ---
 
-# Phân cấp lỗi {#error-hierarchy}
+# Hệ thống phân cấp lỗi {#error-hierarchy}
 
-Titan phân biệt giữa **các lớp** (những kiểu JavaScript mà bạn có thể kiểm tra bằng `instanceof`) và **các mã** (những giá trị enum `ErrorCode` dùng để phân loại lỗi nền). Hầu hết các lỗi đều là thực thể của `TitanError` kèm theo một `ErrorCode` cụ thể; một số ít có lớp con riêng.
+Titan phân biệt giữa **lớp (class)** (các kiểu JavaScript mà bạn có thể kiểm tra bằng `instanceof`) và **mã lỗi (code)** (các giá trị enum `ErrorCode` dùng để phân loại lỗi nền tảng). Hầu hết các lỗi đều là thực thể của `TitanError` đi kèm một `ErrorCode` cụ thể; một số ít có lớp con riêng biệt.
 
-## Phân cấp lớp {#class-hierarchy}
+## Hệ thống phân cấp lớp {#class-hierarchy}
 
 ```mermaid
 classDiagram
@@ -29,6 +29,7 @@ classDiagram
     +code: ErrorCode | number
     +category: ErrorCategory
     +httpStatus: number
+    +responseStatus?: number
     +details: object
     +context?: ErrorContext
     +correlationId?: string
@@ -42,17 +43,19 @@ classDiagram
   class DomainError { +domainCode }
 ```
 
-Đó là toàn bộ cây lớp hoàn chỉnh.
+Đó là toàn bộ cây phân cấp lớp.
 
-Các lỗi như "not found" (404), "conflict" (409), "validation" (422) **không** phải là các lớp riêng biệt — chúng là các thực thể của `TitanError` với `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR`. Hãy dùng namespace `Errors` để ném chúng; dùng `e.code === ErrorCode.X` để phân biệt ở phía client.
+Các lỗi như "not found" (404), "conflict" (409), "validation" (422) **không phải** là các lớp riêng biệt — chúng là thực thể của `TitanError` với `code: ErrorCode.NOT_FOUND`, `ErrorCode.CONFLICT`, `ErrorCode.VALIDATION_ERROR`. Hãy dùng namespace `Errors` để ném (throw) chúng; dùng `e.code === ErrorCode.X` để phân biệt ở phía client.
 
-## Các lớp con chuyên biệt — khi định danh lớp đóng vai trò quan trọng {#the-narrow-subclasses--when-class-identity-matters}
+Khi được giải mã từ một HTTP response, `TitanError.responseStatus` ghi nhận mã trạng thái truyền tải HTTP thực tế một cách độc lập với `httpStatus` được ánh xạ (thuộc tính này bị loại khỏi RPC wire envelope để mã trong phần thân không thể giả mạo trạng thái truyền tải, và được kiểm tra bởi `TitanError.isRetryable()`).
 
-Ba lớp con được tách riêng vì chúng cần thêm các trường dữ liệu ngoài những gì `TitanError` mang theo:
+## Các lớp con chuyên biệt — khi danh tính lớp quan trọng {#the-narrow-subclasses--when-class-identity-matters}
+
+Ba lớp con được thiết kế riêng vì chúng cần thêm các trường bổ sung ngoài những gì `TitanError` mang theo:
 
 ### `AuthError` (401) {#autherror-401}
 
-Lỗi xác thực. Mang theo ngữ cảnh đặc thù cho việc xác thực (nhà cung cấp, lý do, gợi ý cho client về cách xác thực lại).
+Lỗi xác thực (authentication). Mang theo ngữ cảnh đặc thù cho việc xác thực (provider, lý do, gợi ý cho client về cách xác thực lại).
 
 ```typescript
 import { AuthError } from '@omnitron-dev/titan/errors';
@@ -66,11 +69,11 @@ throw AuthError.bearerTokenRequired('api');
 throw AuthError.invalidToken('signature mismatch');
 ```
 
-Hãy bắt bằng `instanceof AuthError` khi bạn muốn xử lý riêng cho xác thực (ví dụ: chuyển hướng đến trang đăng nhập). Tham số `options` thứ ba mang `{ authType, realm }` cho header `WWW-Authenticate`.
+Bắt lỗi bằng `instanceof AuthError` khi bạn muốn xử lý riêng cho xác thực (ví dụ: chuyển hướng đến trang đăng nhập). Tham số thứ ba `options` mang theo `{ authType, realm }` cho header `WWW-Authenticate`.
 
 ### `PermissionError` (403) {#permissionerror-403}
 
-Lỗi phân quyền — bên gọi đã được xác định danh tính nhưng thiếu phạm vi hoặc vai trò phù hợp. Mang theo quyền hạn còn thiếu để phục vụ chẩn đoán.
+Lỗi phân quyền (authorisation) — bên gọi đã được nhận diện nhưng thiếu scope hoặc vai trò phù hợp. Mang theo capability còn thiếu để phục vụ chẩn đoán.
 
 ```typescript
 import { PermissionError } from '@omnitron-dev/titan/errors';
@@ -100,11 +103,11 @@ import { Errors } from '@omnitron-dev/titan/errors';
 throw Errors.tooManyRequests(60);
 ```
 
-`options` nhận `{ limit, remaining, resetTime, retryAfter }`; `getRateLimitHeaders()` xuất ra các header phản hồi `X-RateLimit-*` / `Retry-After` tương ứng.
+`options` chấp nhận `{ limit, remaining, resetTime, retryAfter }`; `getRateLimitHeaders()` tạo ra các response header `X-RateLimit-*` / `Retry-After` tương ứng. Trên các phản hồi HTTP `429` và `503`, `parseHttpError` / `decodeHttpError` giữ lại giá trị lớn hơn giữa header `Retry-After` và `details.retryAfter`, còn `TitanError.getRetryStrategy()` tuân thủ ngưỡng tối thiểu đó đồng thời trả về `shouldRetry: false` nếu độ trễ yêu cầu không hợp lệ hoặc vượt quá `2_147_483_647` ms.
 
 ### `AggregateError` {#aggregateerror}
 
-Nhiều lỗi được gom vào một lỗi duy nhất. Hữu ích khi một thao tác hàng loạt bị lỗi một phần:
+Nhiều lỗi được gom thành một lỗi duy nhất. Hữu ích khi một thao tác hàng loạt (batch operation) bị lỗi một phần:
 
 ```typescript
 import { AggregateError, toTitanError, type TitanError } from '@omnitron-dev/titan/errors';
@@ -125,7 +128,7 @@ if (errors.length > 0) {
 }
 ```
 
-Các lỗi được gom lại được truy cập qua `.errors`, cùng với một bản tóm tắt một dòng qua `.summary`. `TitanError.aggregate(errors, opts?)` là phương thức tĩnh viết tắt tương đương.
+Các lỗi được gom lại sẽ được truy cập qua `.errors`, cùng với một bản tóm tắt một dòng qua `.summary`. `TitanError.aggregate(errors, opts?)` là phương thức tĩnh viết tắt tương đương.
 
 ### `DomainError` {#domainerror}
 
@@ -151,25 +154,25 @@ throw new DomainError({
 });
 ```
 
-Framework cung cấp các hàm hỗ trợ `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError`, `getDomainCode` để định kiểu chặt chẽ hơn — xem mã nguồn để biết chữ ký hàm hiện tại.
+Framework cung cấp các hàm hỗ trợ `createDomainErrorFactory`, `createSimpleDomainFactory`, `isDomainCode`, `isDomainError`, `getDomainCode` để hỗ trợ kiểu dữ liệu phong phú hơn — hãy xem mã nguồn để biết chữ ký hàm hiện tại.
 
 ## Phạm vi sử dụng rộng rãi của `ErrorCode` {#the-wide-use-of-errorcode}
 
 Đối với mọi trường hợp *không* nằm trong cây lớp ở trên, hãy dùng `ErrorCode` phù hợp:
 
-| Trạng thái | Mã lỗi                     | Ném qua                            |
-| ---------- | -------------------------- | ---------------------------------- |
-| 400        | `BAD_REQUEST`              | `Errors.badRequest(...)`           |
-| 401        | `UNAUTHORIZED`             | `Errors.unauthorized(...)` hoặc `new AuthError(...)` |
-| 403        | `FORBIDDEN`                | `Errors.forbidden(...)` hoặc `new PermissionError(...)` |
-| 404        | `NOT_FOUND`                | `Errors.notFound(resource, id?)`   |
-| 409        | `CONFLICT`                 | `Errors.conflict(...)` / `Errors.alreadyExists(...)` |
-| 422        | `VALIDATION_ERROR`         | `Errors.validation(fields, opts?)` |
-| 429        | `TOO_MANY_REQUESTS`        | `Errors.tooManyRequests(retryAfter?)` hoặc `new RateLimitError(...)` |
-| 500        | `INTERNAL_ERROR`           | `Errors.internal(...)` (hiếm gặp; framework thường tự bọc lại) |
-| 503        | `SERVICE_UNAVAILABLE`      | `Errors.unavailable(...)`          |
+| Mã trạng thái | Mã lỗi                     | Ném lỗi qua                        |
+| ------------- | -------------------------- | ---------------------------------- |
+| 400           | `BAD_REQUEST`              | `Errors.badRequest(...)`           |
+| 401           | `UNAUTHORIZED`             | `Errors.unauthorized(...)` hoặc `new AuthError(...)` |
+| 403           | `FORBIDDEN`                | `Errors.forbidden(...)` hoặc `new PermissionError(...)` |
+| 404           | `NOT_FOUND`                | `Errors.notFound(resource, id?)`   |
+| 409           | `CONFLICT`                 | `Errors.conflict(...)` / `Errors.alreadyExists(...)` |
+| 422           | `VALIDATION_ERROR`         | `Errors.validation(fields, opts?)` |
+| 429           | `TOO_MANY_REQUESTS`        | `Errors.tooManyRequests(retryAfter?)` hoặc `new RateLimitError(...)` |
+| 500           | `INTERNAL_ERROR`           | `Errors.internal(...)` (hiếm dùng; framework thường tự bọc) |
+| 503           | `SERVICE_UNAVAILABLE`      | `Errors.unavailable(...)`          |
 
-Namespace `NetronErrors` bao phủ các lỗi đặc thù của tầng truyền tải: `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Chúng tạo ra lớp con `NetronError` tương ứng (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) kèm theo mã lỗi phù hợp.
+Namespace `NetronErrors` bao phủ các lỗi đặc thù về truyền tải (transport): `serviceNotFound`, `methodNotFound`, `connectionFailed`, `connectionTimeout`, `connectionClosed`, `transportLost`, `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`, `serializeEncode`/`serializeDecode`. Chúng tạo ra lớp con `NetronError` tương ứng (`ServiceNotFoundError`, `TransportError`, `RpcError`, …) với mã lỗi phù hợp.
 
 ## Phân biệt lỗi ở phía client {#discrimination-on-the-client}
 
@@ -199,4 +202,4 @@ catch (e) {
 }
 ```
 
-Hãy dùng cơ chế phân nhánh dựa trên lớp khi bạn có một lớp con riêng. Dùng cơ chế phân nhánh dựa trên mã lỗi cho phần lớn các biến thể còn lại của `TitanError`.
+Hãy dùng phân nhánh dựa trên lớp (class-based dispatch) khi bạn có một lớp con chuyên biệt. Dùng phân nhánh dựa trên mã lỗi (code-based dispatch) cho phần lớn các biến thể `TitanError` còn lại.

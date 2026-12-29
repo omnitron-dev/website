@@ -146,9 +146,9 @@ import source from './counter.tsx?raw';
 
 Source uses a native disclosure and remains readable before hydration. Reset remounts the preview while keeping the source open; a client render error stays in the preview so Source and Reset remain available. The copy control preserves the original text, comments and newlines. The [Prism catalog](../frontend/prism/components.md) uses this same frame.
 
-`CodeBlock` adds light and dark syntax colors when its source becomes visible. It uses the browser-safe `@omnitron-dev/lumen-ast/highlight` entry, which exports `highlightCode` and literal token types and loads the requested language grammar on demand. The TypeScript compiler and Twoslash stay outside the client bundle. Unknown languages remain plain text; a failed grammar download shows a status beside the complete source.
+`CodeBlock` adds light and dark syntax colors when its source becomes visible. It uses the browser-safe `@omnitron-dev/lumen-ast/highlight` entry, which exports `highlightCode(code, language?, { signal? })` and literal token types and loads the requested language grammar on demand. Passing an `AbortSignal` shares the grammar download across callers while skipping tokenization when navigation or prop changes supersede the block (`CodeBlock` passes an effect-scoped signal automatically). The TypeScript compiler and Twoslash stay outside the client bundle. Unknown languages remain plain text; a failed grammar download shows a status beside the complete source.
 
-From 0.4.12, syntax colors are independent of machine load. Tokenization uses a deterministic input budget: up to 2,500 lines (the first 400 for larger blocks), 2,048 characters per line, and 131,072 characters in total. It stops before the first line that exceeds the budget and keeps that line and all following source as plain text. Copying always retains the full original source and line endings.
+From 0.4.12, syntax colors are independent of machine load. Tokenization uses a deterministic input budget: up to 2,500 lines (the first 400 for larger blocks), 2,048 characters per line, and 131,072 characters in total. It stops before the first line that exceeds the budget and keeps that line and all following source as a single plain text node preserving exact UTF-16 code units and `\n`/`\r\n`/`\r` line endings. Copying always retains the full original source and line endings. `LumenShell`'s copy-control controller (`DocumentCode`) tracks host ownership incrementally in a `WeakMap` (unrelated DOM removals do not rescan code blocks), hides copy controls inside `contenteditable="true"` regions and restores them when editable mode ends, and updates copy targets cleanly when a `<pre>` is replaced or moved into `.lumen-doc`.
 
 Code blocks also support magic line comments (`parseCodeDirectives` in
 `@omnitron-dev/lumen-ast`): `[!code highlight]`, `[!code ++]` (diff added),
@@ -287,7 +287,7 @@ CRLF/surrogate pair.
 | `@omnitron-dev/lumen-ast/typst` | `compileTypst`, `PdfOptions` |
 | `@omnitron-dev/lumen-ast/islands` | `serializeIslandProps`, `parseIslandProps`, `parseHydrationTrigger`, `MAX_ISLAND_PROPS_BYTES`, `HydrationTrigger` |
 | `@omnitron-dev/lumen-ast/diagrams` | `validateDiagramSource`, `renderDiagramHtml`, `renderDiagramSvg`, `DIAGRAM_LIMITS` |
-| `@omnitron-dev/lumen-ast/highlight` | `highlightCode`, `tokenizeCode`, `getCodeTokenizer`, `resolveHighlightLanguage` |
+| `@omnitron-dev/lumen-ast/highlight` | `highlightCode(code, language?, { signal? })`, `tokenizeCode`, `getCodeTokenizer`, `resolveHighlightLanguage` |
 | `@omnitron-dev/lumen-ui/blocks` | `ComponentExample`, `CodeBlock`, `ArticleCover`, `ArticleFeed`, `BacklinksSection`, `HoverReferenceCard`, `MathTheoremBlock`, `PageAgentActions`, `orderArticles` |
 | `@omnitron-dev/lumen-ui/runtime` | `LumenShell`, `LumenContext`, `useLumen`, `useLumenLocale`, `PortalIslandHost`, `PortalIslandManager`, `setupTrigger`, `setupLoadTrigger`, `setupIdleTrigger`, `setupVisibleTrigger`, `setupInteractionTrigger` |
 

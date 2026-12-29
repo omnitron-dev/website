@@ -23,7 +23,10 @@ SSR pass, a test) without a second configuration.
 ## Setup {#setup}
 
 ```tsx
-import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
+import {
+  createMultiBackendClient,
+  type MultiBackendClientEvent,
+} from '@omnitron-dev/netron-browser/client/multi-backend';
 import { MultiBackendProvider, useBackendService }
   from '@omnitron-dev/netron-react';
 
@@ -295,9 +298,16 @@ const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
 To reach a backend by name rather than by routing, `client.backend('media')`
-returns its `BackendClient`. `BackendPool` — the layer underneath — is the
-registry alone: `get(name)`, `connect(name)`, `connectAll()`, with no routing
-of its own.
+returns its `BackendClient`. Importing `createMultiBackendClient` /
+`MultiBackendClient` from `@omnitron-dev/netron-browser/client/multi-backend`
+(or `BackendClient` from `@omnitron-dev/netron-browser/client/backend`) defers
+transport loading so only the configured HTTP or WebSocket client module is
+dynamically imported on first `connect()` / `invoke()`, sharing concurrent
+initialization and retiring pending imports (`DOMException('Backend disconnected', 'AbortError')`)
+if `disconnect()` or `destroy()` runs first. Constructor identity is preserved
+across root, `/client`, `/client/backend`, and `/client/multi-backend`.
+`BackendPool` — the layer underneath — is the registry alone: `get(name)`,
+`connect(name)`, `connectAll()`, with no routing of its own.
 
 `MultiBackendProvider` takes this same client — the routing
 lives in the client, the provider adds the React subscription
@@ -343,8 +353,9 @@ defaultBackend: 'default',
 
 `@omnitron-dev/prism/netron` re-exports `MultiBackendProvider` directly from
 `@omnitron-dev/netron-react` (together with `createMultiBackendClient`,
-`QueryCapacityError`, `QueryLimits` and the Netron hooks) as a single import
-surface alongside Prism's UI and auth-guard components:
+`useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`,
+`QueryLimits` and the Netron hooks) as a single import surface alongside
+Prism's UI and auth-guard components:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }

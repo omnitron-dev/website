@@ -3,17 +3,17 @@ sidebar_position: 4
 id: "pl/titan/resilience/timeout"
 slug: "/pl/docs/titan/resilience/timeout"
 title: "Limit czasu"
-description: "Wywołania z ograniczeniem czasowym — każda zewnętrzna zależność wymaga terminu wykonania."
+description: "Ograniczone czasowo wywołania — każda zewnętrzna zależność wymaga limitu czasu."
 locale: "pl"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "d797467ef22d7695"
+canonicalSha256: "e4ed363ab17f2ab5"
 ---
 
 # Limit czasu {#timeout}
 
-Każde wywołanie zewnętrznej zależności powinno mieć określony limit czasu (timeout).
-Wywołanie bez niego może zawiesić się na stałe, blokując slot żądania, połączenie
-lub wątek roboczy.
+Każde wywołanie zewnętrznej zależności powinno mieć określony limit czasu.
+Wywołanie bez niego może zawisnąć na zawsze, blokując slot żądania,
+połączenie lub wątek roboczy.
 
 ## `withTimeout()` — funkcja {#withtimeout--the-function}
 
@@ -32,16 +32,18 @@ const result2 = await withTimeout(
 ```
 
 `TimeoutOptions` ma postać `{ timeout: number; errorMessage?: string }`
-(zob. `utils/resilience.ts`). Po przekroczeniu limitu czasu `withTimeout` odrzuca obietnicę
-z obiektem `Error`, którego `name` wynosi `'TimeoutError'` (użyj `isTimeoutError(e)`,
-aby to sprawdzić).
+(zobacz `utils/resilience.ts`). Po przekroczeniu limitu czasu `withTimeout`
+odrzuca obietnicę z obiektem `Error`, którego `name` ma wartość `'TimeoutError'`
+(do sprawdzenia użyj `isTimeoutError(e)`). Wewnętrzny timer jest czyszczony
+natychmiast po rozwiązaniu lub odrzuceniu wejściowej obietnicy, dzięki czemu
+szybkie wywołania nie pozostawiają aktywnych timerów.
 
-Operacja bazowa **nie** jest automatycznie anulowana — zobacz
+Właściwa operacja **nie** jest automatycznie anulowana — zobacz
 sekcję „Anulowanie” poniżej.
 
 ## `@Timeout` — dekorator {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators` eksportuje interceptor metod `Timeout`:
+`@omnitron-dev/titan/decorators` eksportuje interceptor metody `Timeout`:
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -53,13 +55,13 @@ async fetchUpstream() {
 ```
 
 Opakowuje ciało metody w limit czasu. Podobnie jak `withTimeout`, nie
-anuluje operacji bazowej.
+anuluje samej operacji.
 
 ## Anulowanie {#cancellation}
 
-Limit czasu, który nie anuluje operacji bazowej, jedynie
-*ignoruje* wynik — operacja nadal działa w tle, zajmując
-zasoby. Aby umożliwić kooperatywne anulowanie, przekaż `AbortSignal`:
+Limit czasu, który nie anuluje wykonywanej operacji, jedynie *ignoruje*
+jej wynik — operacja nadal działa i zajmuje zasoby. Aby umożliwić
+kooperatywne anulowanie, przekaż `AbortSignal`:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -78,37 +80,37 @@ try {
 }
 ```
 
-W przypadku bibliotek bez obsługi przerywania operacja wykonuje się
-w tle aż do zakończenia. Twoja metoda i tak zwraca błąd przekroczenia limitu czasu.
+W przypadku bibliotek bez obsługi przerywania operacja wykonuje się w tle
+aż do zakończenia. Twoja metoda i tak zwraca błąd przekroczenia czasu.
 
 ## Dobór limitu czasu {#choosing-a-timeout}
 
-Limit czasu powinien być dłuższy niż najgorsze oczekiwane prawidłowe opóźnienie
-powiększone o margines:
+Limit czasu powinien być dłuższy niż najgorsze akceptowalne opóźnienie,
+jakiego się spodziewasz, powiększone o zapas:
 
-| Operacja                                   | Rozsądny zakres   |
-| ------------------------------------------ | ----------------- |
-| Odczyt z pamięci podręcznej (cache)        | 100 ms            |
-| RPC wewnątrz klastra                       | 1–5 s             |
-| Zewnętrzne HTTP API                        | 5–30 s            |
-| Długotrwałe zadanie upstream               | 60 s+             |
+| Operacja                       | Rozsądny zakres   |
+| ------------------------------ | ----------------- |
+| Odczyt z pamięci podręcznej    | 100 ms            |
+| RPC wewnątrz klastra           | 1–5 s             |
+| Zewnętrzne HTTP API            | 5–30 s            |
+| Długotrwałe wywołanie upstream | 60 s+             |
 
-Zbyt krótki → fałszywe przekroczenia limitu czasu na prawidłowych, wolniejszych ścieżkach.
+Zbyt krótki → fałszywe błędy przekroczenia czasu na poprawnych, wolniejszych ścieżkach.
 Zbyt długi → wyczerpanie zasobów, gdy zależność się zawiesi.
 
-Najpierw zmierz; wybierz limit czasu na poziomie p99.9 × 2.
+Najpierw zmierz; ustaw limit czasu na poziomie p99.9 × 2.
 
 ## Kaskadowe limity czasu {#cascading-timeouts}
 
-Limit czasu dla łańcucha wywołań (Twoja usługa → A → B → C) to *minimum*
-wzdłuż całego łańcucha. Jeśli wewnętrzna usługa C ma limit 30 s, a Twoja usługa
-ma limit 10 s, użytkownik widzi błąd po 10 s, a C nadal działa
-w tle.
+Limit czasu w łańcuchu wywołań (Twoja usługa → A → B → C) to *minimum*
+wzdłuż całego łańcucha. Jeśli wewnętrzna usługa C ma limit 30 s, a Twoja
+usługa ma limit 10 s, użytkownik zobaczy błąd po 10 s, podczas gdy C
+nadal będzie działać w tle.
 
-Wzorzec: przekazuj terminy wykonania w dół łańcucha. Ustawiaj wewnętrzne limity czasu
-krótsze niż zewnętrzne, zachowując pewien margines.
+Wzorzec: przekazuj terminy wykonania w dół łańcucha. Ustawiaj wewnętrzne
+limity czasu jako krótsze niż zewnętrzne, zachowując pewien margines.
 
-## Wykrywanie przekroczeń limitu czasu {#detecting-timeouts}
+## Wykrywanie przekroczeń czasu {#detecting-timeouts}
 
 ```typescript
 import { isTimeoutError } from '@omnitron-dev/titan/utils';
@@ -122,16 +124,16 @@ catch (e) {
 
 ## Antywzorce {#anti-patterns}
 
-- **Brak limitu czasu na wywołaniach wychodzących.** Najczęstszy błąd produkcyjny
-  w systemach rozproszonych.
-- **Ten sam limit czasu wszędzie.** Limit 30 s dla odczytu z cache jest
-  bezcelowy; limit 5 s dla długiego przesyłania plików jest błędny. Dopasuj go
-  do operacji.
-- **Limit czasu bez anulowania.** Framework zwraca sterowanie, a operacja
-  działa dalej. Zasoby się kumulują. Używaj sygnałów przerywania
-  (abort signals).
-- **Przechwytywanie `TimeoutError` i kontynuowanie pracy.** Operacja, której limit czasu minął,
-  może nadal zakończyć się w tle. Przechwycenie błędu może powodować
-  zduplikowane efekty uboczne, gdy wykonają się obie ścieżki.
+- **Brak limitu czasu dla wywołań wychodzących.** Najczęstszy błąd
+  produkcyjny w systemach rozproszonych.
+- **Ten sam limit czasu wszędzie.** Limit 30 s przy odczycie z pamięci
+  podręcznej nie ma sensu; limit 5 s przy długim przesyłaniu danych jest
+  błędny. Dopasuj limit do operacji.
+- **Limit czasu bez anulowania.** Framework zwraca błąd, a operacja nadal
+  działa. Zasoby się kumulują. Używaj sygnałów abort.
+- **Przechwytywanie `TimeoutError` i kontynuowanie pracy.** Operacja,
+  która przekroczyła czas, nadal może zakończyć się w tle. Przechwycenie
+  błędu może doprowadzić do zduplikowanych efektów ubocznych, gdy zadziałają
+  obie ścieżki.
 
-→ Powrót do [Przegląd odporności](./overview.md).
+→ Powrót do [Przeglądu odporności](./overview.md).

@@ -6,7 +6,7 @@ title: "4. Antarmuka Frontend"
 description: "Vite + React + Prism + netron-react dengan tipe end-to-end."
 locale: "id"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "aaef39bce0571220"
+canonicalSha256: "2855a054543e942d"
 ---
 
 # Langkah 4 — Antarmuka Frontend {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — tambahkan dependensi berikut:
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.42 @omnitron-dev/netron-react@0.4.42 @omnitron-dev/prism@0.4.42 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
 cd ../..
 ```
 

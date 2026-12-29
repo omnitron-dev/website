@@ -19,7 +19,7 @@ Netron-backed HTTP MCP adapter.
 ## Installation {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.42
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.43
 ```
 
 Peer dependency: `@omnitron-dev/titan`. Add `@omnitron-dev/titan-database` (with
@@ -134,6 +134,12 @@ For multi-instance deployments, synchronize live edits, selection presence and
 review-overview updates across Netron instances with `createRedisLiveEditBus`
 (and channel naming from `liveEditChannels`). Clients listen on Netron push
 tasks `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK` and `LIVE_REVIEW_OVERVIEW_TASK`.
+`LiveEditService.getLiveReviewOverview` accepts an optional `readSignal?: AbortSignal`
+combined with the service shutdown signal: when a client unsubscribes,
+disconnects, loses review access or the server stops, scanning aborts cleanly at
+SQL page and row boundaries without emitting partial reports or firing
+`onVisible`/`onDeadline`, allowing a fresh subscription to reuse the same view
+ID while the single in-flight SQL statement settles.
 When `titan-scheduler` is registered, `LumenModule` automatically resolves the
 optional `ReminderScheduler` to schedule durable per-reviewer review reminders
 and stage escalations.

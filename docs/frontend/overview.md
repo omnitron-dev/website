@@ -176,7 +176,7 @@ const users = useBackendService<UserService>('auth', 'users');
 | Multi-backend setup | `MultiBackendProvider` from `@omnitron-dev/netron-react` |
 | Raw RPC client (no React) | `createClient` from `@omnitron-dev/netron-browser` |
 | Cross-tab auth sync | `AuthenticationClient` from `@omnitron-dev/netron-browser` |
-| Cache, retry, circuit breaker | `@omnitron-dev/netron-browser/middleware` |
+| Cache, retry, circuit breaker | `@omnitron-dev/netron-browser` (fluent HTTP interface) / `@omnitron-dev/netron-http-core` |
 
 ## Bundle strategy {#bundle-strategy}
 

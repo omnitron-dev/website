@@ -73,7 +73,7 @@ canonical list):
 - `failureRateThreshold` — open when the failure *rate* (0–100)
   over the sliding window exceeds this, instead of an absolute count.
 - `requestTimeout` — optional per-call timeout (ms) applied inside
-  `execute()`.
+  `execute()` (its deadline timer is cleared immediately on resolve or reject).
 
 ## Per-instance state {#per-instance-state}
 

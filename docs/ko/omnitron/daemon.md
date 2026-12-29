@@ -6,7 +6,7 @@ title: "데몬"
 description: "장기 실행 슈퍼바이저의 수명 주기, 상태 및 RPC 인터페이스입니다."
 locale: "ko"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "ab14056d2b8b2099"
+canonicalSha256: "1a378c6ff4b6e53f"
 ---
 
 # 데몬 {#daemon}
@@ -170,7 +170,7 @@ Console 게이트웨이는 HTTP와 WebSocket에서 `X-Forwarded-For`와 `X-Real-
 
 ## RPC 인터페이스 — `OmnitronDaemon` 서비스 {#rpc-surface--omnitrondaemon-service}
 
-데몬은 Netron 버스에 `@Service({ name: 'OmnitronDaemon' })`를 등록합니다. [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts)에서 확인할 수 있습니다.
+데몬은 Netron 버스에 `@Service({ name: 'OmnitronDaemon' })`를 등록합니다. [`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts)에서 확인할 수 있습니다.
 
 데몬은 각 요청에 대해 다음 역할을 확인합니다.
 

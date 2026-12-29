@@ -375,7 +375,15 @@ middleware.
 
 ### Retry & circuit breaking {#retry--circuit-breaking}
 
-The fluent `.retry(...)` takes a `RetryOptions`:
+The fluent `.retry(...)` takes a `RetryOptions` (default `shouldRetry`
+requires `idempotent: true` for HTTP `429` as well as `408`, `5xx`, resets, and
+timeouts; only pre-connection failures like `ECONNREFUSED`/`ENOTFOUND` retry
+without `idempotent: true`, and `TitanError.responseStatus` takes precedence
+over decoded codes). `RetryManager` honors server `retryAfterMs` /
+`details.retryAfter` windows (failing immediately if the required wait exceeds
+`maxDelay` or `2_147_483_647` ms), uses a rolling timestamp window with a
+single half-open probe for circuit breaking, and isolates observer exceptions
+so listener errors never replay a committed call:
 
 ```typescript
 // RetryOptions:
@@ -558,6 +566,8 @@ for the full code reference.
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` alone |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` alone |
+| `@omnitron-dev/netron-browser/client/backend` | `BackendClient` alone (loads only the configured transport dynamically on first `connect()`/`invoke()`) |
+| `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (loads only needed transports on demand) |
 | `@omnitron-dev/netron-browser/middleware` | All built-in middleware |
 | `@omnitron-dev/netron-browser/packet` | Wire-format helpers (rarely used directly) |
 | `@omnitron-dev/netron-browser/errors` | `TitanError` hierarchy mirror |

@@ -246,7 +246,13 @@ omnitron backend upgrade /absolute/releases/omnitron-next/packages/0/dist --chec
 omnitron backend upgrade /absolute/releases/omnitron-next/packages/0/dist
 ```
 
-`--check` validates both candidate and rollback artifacts without draining requests. Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
+`--check` validates both candidate and rollback artifacts without draining requests.
+Whenever preserved infrastructure is present (including retained project-checkout
+gateway generations), replacement verifies **both** candidate and rollback
+adoption before delegating to an existing guardian and again against the frozen
+checkpoint before retirement, distinguishing container vs. peer refusals via
+typed issue codes (`inspection-unavailable`, `ownership-unverified`, `unhealthy`,
+`peer-unverified`, `peer-unhealthy`). Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
 
 The replacement proceeds through these boundaries:
 
@@ -560,7 +566,10 @@ locally owned backup attempts that the transition may cancel. Preparation and
 `--check` only inspect these operations. Restores, unknown outcomes and operations
 without confirmed local ownership remain blockers.
 
-Apply passes the reviewed references to the ordinary backend handoff. An attempt
+Apply passes the reviewed references to the ordinary backend handoff. Before
+preparing, and again against the frozen checkpoint before retiring the old
+guardian, the transition revalidates the selected backend artifact and adoption
+contract. An attempt
 that already finished is observed without replay; a new or changed active attempt
 requires a new plan. After draining the approved backups, the backend obtains its
 strict checkpoint and records an activation intent. Only then does Omnitron stop
@@ -569,9 +578,12 @@ start the new guardian. The existing backend release is restored with a fresh
 controller epoch. The owner and application processes remain in their separate
 job. CLI and Console requests pause while backend control is restored.
 
-If the preparation reply is lost, the plan remains `preparing`. Continuing the
-same plan must observe its original controller ticket; it never repeats an
-unacknowledged preparation or infers success from a missing reply.
+If the preparation reply is lost, the plan remains `preparing` with a persisted
+SHA-256 `prepareBinding` pinning plan ID, runtime hash, PID, selection revision,
+controller grant and configuration digests (cleared on abort). Continuing the
+same plan must observe its original controller ticket and matching binding; it
+never repeats an unacknowledged preparation or infers success from a missing
+reply.
 
 A pool can recycle a worker while a plan awaits review. If the read-only check
 refuses a changed inventory before retirement, prepare a fresh plan and review its

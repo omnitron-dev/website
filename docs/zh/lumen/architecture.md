@@ -5,7 +5,7 @@ title: "Lumen 架构"
 description: "追踪文档经过解析、访问投影、静态渲染、本地搜索与浏览器激活的完整流程。"
 locale: "zh"
 canonicalId: "lumen/architecture"
-canonicalSha256: "9532576dbf4c1d31"
+canonicalSha256: "01b731f28150644a"
 ---
 
 # Lumen 架构 {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid 也是一项独立的浏览器端负载：其真实引擎会在激活后
 ### 渲染大型语料库 {#rendering-a-large-corpus}
 
 自 Lumen 0.4.13 起，渲染器默认每次同时处理四篇文档。可在 `lumen.config.ts` 中设置 `renderConcurrency` 来指定其他正整数。每个页面的 30 秒超时计时从其开始渲染时起算。如果某个页面失败，Lumen 会取消当前正在进行的渲染，并保留上一次已发布的版本。即使靠后的页面先完成渲染，路由和清单条目仍按语料库顺序排列。渲染器会在页面之间让出控制权，以便在并行构建期间让处于挂起状态的 React 预览完成加载。对于使用单一不可变 Prism 标识的静态构建，`externalSsrStyles: true`、`cacheSsrThemes: true`（由 `@omnitron-dev/prism/core` 中的 `createPrismSsrThemeScope()` 提供支持）、`singleClientStylesheet: true` 与 `compactCodeLines: true` 能够跨页面对公共 CSS 和代码行包裹元素进行去重。当启用 `externalSsrStyles: true` 时，客户端构建会将 SSR 样式交接引导逻辑及其静态导入保留在初始块（`$initial`）中，从而确保在共享客户端缓存初始化之前先采纳服务端渲染的样式，同时懒加载的交互示例继续按需拆分。编程式调用方可将语料库加载、检查与渲染包裹在 `withLumenProject(root, async ({ config, build }) => { ... })` 中。
-[静态渲染器](https://github.com/omnitron-dev/omni/blob/v0.4.42/packages/lumen/src/ssg/ssg-engine.ts)
+[静态渲染器](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 格式与运行时入口点 {#formats-and-runtime-entry-points}
 

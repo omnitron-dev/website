@@ -68,10 +68,11 @@ testing.
 
 | Surface | Application responsibility |
 | --- | --- |
-| Icon-only actions | Supply a clear accessible name such as `aria-label` |
+| Icon-only actions | Supply a clear accessible name such as `aria-label`; use [`iconFocusRingProps`](./theme.md#mixins) for compact circular icon focus rings |
 | Inputs | Associate labels and descriptions; connect validation errors to the field |
 | Dialogs and drawers | Verify initial focus, Escape behaviour and focus restoration |
-| Tables | Preserve headings; expose sort state and label row actions |
+| Tables & comparisons | Preserve headings; expose sort state, localize `AdminDataTable` checkboxes with `selectionLabels`, and use [`ComparisonScale`](./components.md#table) for shared-range numeric comparisons |
+| Interactive targets & disabled controls | Breadcrumb links enforce `24 × 24` px targets; unavailable `Editor` toolbar actions are truly disabled and skipped in Tab order; set `interactive={false}` on decorative [`MapMarker`](./maps.md#mapmarker) labels to apply `inert` |
 | Async results | Provide loading, empty and failure states; announce meaningful changes |
 | Status colours | Include text or an icon shape in addition to colour |
 | Motion | Respect reduced-motion preferences |

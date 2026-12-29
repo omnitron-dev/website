@@ -52,12 +52,18 @@ Inventory measures the selected files. Retention copies them and checks the
 copies. Verification rechecks the original files and saves the recovery proof.
 The reported MiB count covers dependencies and generated outputs.
 
-File reads, input checks and independent copies run with bounded concurrency.
-The proof records content, modes and symbolic links in deterministic order.
-If copying fails, all active writers finish before the private staging directory
-is removed. Recovery refuses foreign
-edits or an interrupted write whose ownership cannot be established. Stop source
-consumers before recovery; a timeout is not proof that an old writer has stopped.
+File reads, input checks, receipt hashing, archive verification and independent
+copies run with bounded concurrency (parallel sibling tree copies across shared
+lanes, cancellable worker-thread hashing for nontrivial trees, and a shared file
+descriptor budget during installed framework archive verification). Progress
+lines report completed regular files, symbolic links and logical MiB at most
+once every 2 seconds during `retain` and once at `verify` (covering logical
+bytes including discarded cache candidates and cloned files, not physical disk
+usage). The proof records content, modes and symbolic links in deterministic
+order. If copying fails, all active writers finish before the private staging
+directory is removed. Recovery refuses foreign edits or an interrupted write
+whose ownership cannot be established. Stop source consumers before recovery; a
+timeout is not proof that an old writer has stopped.
 
 For an intentionally stopped working-tree stack, first confirm that its last
 stop retained infrastructure. Obtain a fresh start review on that stopped
@@ -76,7 +82,11 @@ a single reviewed start.
 
 `omnitron --json sdk status` reports the active origin and verified import count.
 Add `--stack dev` to check existing receipts against the owner's current
-generations.
+generations, including chains of accepted `local-sync` runtime updates verified
+through the read-only `registrySdk` baseline recorded during reviewed local
+runtime preparation (which resolves a linked `registeredPath` boundary to its
+physical `root` and never mutates installation receipts or authorizes SDK
+selection/recovery).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -206,7 +216,14 @@ OMNITRON_HOME=/work/qualification-instance omnitron release build example \
 
 Register the directory containing `omnitron.config.ts`, which can be nested in a
 monorepo. Declare gates through `omnitron.release.gates` in the workspace's
-`package.json` or its existing `scripts/gates.mjs`, never both. With neither,
+`package.json` or its existing `scripts/gates.mjs` (which must be a regular Git
+blob in the pinned commit), never both. Optional
+`omnitron.release.gateTimeoutMinutes` maps declared `omnitron.release.gates`
+names to whole-minute deadlines (`1..1440`, default `120` minutes, recorded in
+each `GateOutcome.timeoutMs`). The builder verifies `package.json` gate names,
+timeouts and script bodies — and `scripts/gates.mjs` presence/type — against the
+pinned Git commit after installation and before **every** gate script so
+lifecycle hooks cannot alter gate policy post-checkout. With neither,
 the manifest records `not-run`; an artifact is not evidence that tests passed.
 `OMNITRON_HOME` isolates controller state, not test databases, application ports
 or external services. Configure those separately for the project's checks.
@@ -911,10 +928,15 @@ stack that requires those gates.
 
 To run the workspace's existing checks as release gates, declare their script
 names in the workspace `package.json`. For example, set
-`"omnitron": {"release": {"gates": ["typecheck", "test"]}}` when both scripts
-exist. Each runs through `pnpm run` in order. A failed or interrupted script
+`"omnitron": {"release": {"gates": ["typecheck", "test"], "gateTimeoutMinutes": {"test": 45}}}`
+when both scripts exist. Each runs through `pnpm run` in order with a per-gate
+deadline (`1..1440` whole minutes; unlisted gates default to `120` minutes and
+each `GateOutcome` records `timeoutMs`). Unknown gate names or out-of-range
+timeouts fail both preview and build, and the builder re-verifies the Git-pinned
+gate policy and script bodies before every gate. A failed or interrupted script
 leaves each later gate marked `not-run`. Use one gate definition per workspace.
-A project that supplies both this list and `scripts/gates.mjs` fails validation.
+A project that supplies both this list (or `gateTimeoutMinutes`) and
+`scripts/gates.mjs` fails validation.
 
 Read the gate results and artifact list before deployment. The manifest
 describes what was built; the daemon's audit trail describes which release
@@ -1425,7 +1447,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

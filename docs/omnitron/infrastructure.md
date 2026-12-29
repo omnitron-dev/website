@@ -607,6 +607,13 @@ interface InfrastructureState {
 Health is a current Docker probe only while the container is `running`. A stopped,
 paused or restarting container reports its lifecycle status and `health: none`;
 Docker's saved probe from its previous run is not reused as a current verdict.
+`startedAt` and `healthCheck` (`{ completedAt, exitCode }`) are populated on
+`IStackInfraStatus['services'][name]` only when the container is `running`,
+`exitCode` is a safe integer, and nanosecond-precision comparison confirms
+`completedAt >= startedAt` — probes from an earlier container incarnation are
+dropped even within the same millisecond. `healthCheck` is diagnostic metadata
+for the last completed native probe (distinct from aggregate `health`, and it
+can repeat across polls while no newer probe has completed).
 Exit failures, OOM kills and their reasons remain available in `error`. The same
 reading feeds CLI, Console and topology.
 
@@ -776,7 +783,16 @@ interface IServiceHealthCheck {
   timeout?:     string;   // default '10s'
   retries?:     number;   // default 5
   startPeriod?: string;   // grace before first check; default '30s'
-  jsonrpc?: { port: string; method: string; path?: string; auth?: {...} };
+  jsonrpc?: {
+    port: string;
+    method: string;
+    path?: string;
+    auth?: { user: string; password: string };
+    boundedProbe?: boolean;          // opt-in: exec curl budgeted inside Docker timeout
+    requireResult?: boolean;         // requires boundedProbe + curl 8.4+ + jq
+    probeNetrcFile?: string;         // absolute container path to read-only localhost netrc
+    probeNetrcAuth?: 'basic' | 'digest';
+  };
 }
 ```
 
@@ -786,9 +802,40 @@ interface IServiceHealthCheck {
 { "healthCheck": { "type": "http", "target": "/healthz", "timeout": "10s" } }
 ```
 
-Four probe types — `http`, `tcp`, `command`, and `jsonrpc` (the
-last for blockchain daemons). The infrastructure gate uses these
-to decide when to release the start gate for dependent apps.
+Four probe types — `http`, `tcp`, `command`, and `jsonrpc` (for JSON-RPC 2.0
+daemons and RPC nodes). The infrastructure gate uses these to decide when to
+release the start gate for dependent apps.
+
+### Bounded JSON-RPC probes and private probe accounts {#bounded-jsonrpc-probes}
+
+JSON-RPC health checks keep their existing `CMD-SHELL` command and
+`containerSpecHash` unless you opt into `boundedProbe: true` (an explicit
+`docker.healthCheck` always takes precedence). Toggling `boundedProbe` changes
+the immutable Docker health check and requires reviewed container replacement in
+both directions (`--infrastructure preserve` refuses spec mismatches):
+
+- **Budgeted timeouts & safe `curl` flags:** Requires outer Docker `timeout >= 2ms`
+  (default `'10s'`). Omnitron budgets total transfer time at 80% of the Docker
+  timeout and connect timeout at half of that up to `2s` (min `1ms`; e.g., `10s`
+  → `2s` connect, `8s` `--max-time`) and runs `curl -q -sf --globoff --noproxy '*'`
+  (disabling `.curlrc`, proxies and URL globbing). Without `requireResult`, it
+  replaces the outer shell with `exec curl ... --output /dev/null`.
+- **Strict JSON-RPC 2.0 validation (`requireResult: true`):** Requires
+  `boundedProbe: true`, `curl` 8.4+ and `jq` inside the container. Caps response
+  size at `--max-filesize 65536` (64 KiB) and verifies curl exit `0`, HTTP `200`,
+  and a single JSON-RPC 2.0 object (`jsonrpc == "2.0"`, `id == "health"`, no
+  `error` field, `has("result")`, `.result != null` — `false` and `0` are valid —
+  and finite numbers). Missing `jq` fails the probe; body and parse errors are
+  discarded so probe output cannot leak.
+- **Vault-provisioned probe credentials (`probeNetrcFile` / `probeNetrcAuth`):**
+  Provision or rotate credentials with
+  [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest),
+  which writes `$OMNITRON_HOME/probe-netrc/<name>/health.netrc` (`0600` in a
+  `0700` directory). Mount the **parent directory** read-only (`readonly: true`,
+  never a direct file bind, which pins the old inode across atomic rotations) in
+  `docker.volumes`, then set `probeNetrcFile: "<mountTarget>/health.netrc"`,
+  `probeNetrcAuth: "basic" | "digest"`, `boundedProbe: true`, and omit inline
+  `auth`. Cookie-authenticated daemons require a custom `command` or `docker.healthCheck`.
 
 ## API gateway integration {#api-gateway-integration}
 
@@ -862,7 +909,7 @@ origin, supply a `takeover` descriptor (`containerId`, `containerName`,
 `expectedLabels`, and pinned leaf DER `certificateSha256` probe) on the first
 `validate`/`apply`; `stack start --infrastructure preserve --dry-run` tracks
 the verified predecessor under `retainedIngress`. See
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-INGRESS.md).
 
 ## Retained infrastructure bindings {#retained-infrastructure-bindings}
 

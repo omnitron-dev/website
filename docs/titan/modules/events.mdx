@@ -131,13 +131,18 @@ boundary; event delivery does not roll back committed domain effects.
 ### When can the producer acknowledge an event? {#acknowledged-delivery}
 
 Starting with 0.4.38, use `emitAcknowledged` when processing an outbox row
-requires a local consumer to finish. It waits for matching immediate handlers
-one at a time, highest priority first. Matching wildcard subscriptions and
-discovered decorators participate.
+requires a local consumer to finish. It snapshots matching immediate handlers
+**after** async `before` interceptors complete (so listener replacements inside
+a `before` hook apply to that delivery, while changes during listener execution
+apply next time) and awaits them one at a time, highest priority first. Matching
+wildcard subscriptions and discovered decorators participate.
 
 The following example runs entirely in one process. Install matching versions
-of `@omnitron-dev/titan-events` and `@omnitron-dev/eventemitter`. In a Titan
-application, use the injected `EventsService` from the quickstart.
+of `@omnitron-dev/titan-events` and `@omnitron-dev/eventemitter` together:
+`EventsService` and `EventDiscoveryService` validate the owning emitter's
+acknowledgement protocol (`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`)
+and throw a `TypeError` on mismatched versions or wrappers that break it. In a
+Titan application, use the injected `EventsService` from the quickstart.
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -342,7 +347,7 @@ end-to-end emit guarantee.
 | `EventsService`               | `EVENTS_SERVICE_TOKEN`               | Main API (above)                       |
 | `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Inter-module bus                       |
 | `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Query + replay history                 |
-| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling              |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling (`cancelJob` and `dispose` cancel all pending retry timers per job; `schedule()` after `dispose()` and `executeJobNow()` on `cancelled`/`running` jobs throw `BadRequest`; cancelling from inside a listener stops further retries) |
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema validation                      |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Raw underlying emitter                 |
 | `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Metadata propagation                   |

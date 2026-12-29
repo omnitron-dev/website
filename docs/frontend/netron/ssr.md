@@ -149,10 +149,11 @@ Only include data the requesting user may receive in the page.
 ## Excluding queries from dehydration {#excluding-queries-from-dehydration}
 
 `dehydrate()` takes no arguments — it automatically dehydrates
-only **successful** queries. Errored / in-flight queries are
-skipped so the client retries fresh, and mutation state is
-request-local. To keep sensitive entries out of the snapshot,
-remove them from the cache before dehydrating:
+only **successful** regular queries. Errored / in-flight queries and all
+[`useSensitiveQuery`](./react.md#usesensitivequery) entries (which return idle
+during SSR and live in private cache namespaces) are automatically excluded,
+and mutation state is request-local. To keep additional ordinary cache entries
+out of the snapshot, remove them before dehydrating:
 
 ```typescript
 // Drop sensitive queries before serialising:

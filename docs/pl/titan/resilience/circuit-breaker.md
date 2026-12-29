@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "pl/titan/resilience/circuit-breaker"
 slug: "/pl/docs/titan/resilience/circuit-breaker"
 title: "Wyłącznik obwodu"
-description: "Przestań wywoływać zawodną zależność. Pozwól jej ochłonąć. Wznawiaj ruch stopniowo."
+description: "Przestań wywoływać zawodzącą zależność. Pozwól jej ostygnąć. Wznawiaj stopniowo."
 locale: "pl"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "eb843eba3538cef6"
+canonicalSha256: "5b1a070f508ceb0b"
 ---
 
 # Wyłącznik obwodu {#circuit-breaker}
 
-`CircuitBreaker` to klasa z pakietu `@omnitron-dev/titan/utils`. Nie ma
-dekoratora `@CircuitBreaker` — utwórz instancję klasy i użyj metody
-`.execute()` wokół operacji, którą chcesz zabezpieczyć.
+`CircuitBreaker` to klasa z `@omnitron-dev/titan/utils`. Nie ma
+dekoratora `@CircuitBreaker` — utwórz instancję klasy i użyj
+`.execute()` wokół kodu, który chcesz chronić.
 
 ## Stany {#states}
 
@@ -27,11 +27,11 @@ enum CircuitState {
 
 | Stan         | Zachowanie                                                                |
 | ------------ | ------------------------------------------------------------------------- |
-| **Closed**   | Wywołania przechodzą normalnie. Błędy zliczają się do progu.              |
-| **Open**     | Wywołania kończą się natychmiastowym błędem. Brak zapytań do backendu.    |
-| **HalfOpen** | Przepuszczane jest jedno wywołanie próbne. Sukces → Closed. Błąd → Open. |
+| **Closed**   | Wywołania przechodzą. Błędy zliczają się do progu.                        |
+| **Open**     | Wywołania kończą się błędem natychmiast. Brak zapytań do backendu.        |
+| **HalfOpen** | Przechodzi jedno wywołanie próbne. Sukces → Closed. Błąd → Open.          |
 
-Przejścia między stanami:
+Przejścia:
 
 ```mermaid
 stateDiagram-v2
@@ -61,26 +61,27 @@ try {
 }
 ```
 
-Pełna definicja `CircuitBreakerConfig` znajduje się w pliku
-`utils/resilience.ts`. Najczęstsze opcje konfiguracyjne (kanoniczną
-listę znajdziesz w kodzie źródłowym):
+Pełna definicja `CircuitBreakerConfig` znajduje się w
+`utils/resilience.ts`. Typowe opcje konfiguracyjne (kanoniczną listę
+znajdziesz w kodzie źródłowym):
 
 - `failureThreshold` — liczba błędów przed otwarciem obwodu (domyślnie `5`).
 - `resetTimeout` — czas w ms w stanie `Open` przed przejściem do `HalfOpen`
   (domyślnie `30000`).
-- `successThreshold` — liczba udanych prób w stanie `HalfOpen` przed
-  powrotem do stanu `Closed` (domyślnie `1`).
-- `volumeThreshold` — minimalna liczba wywołań, zanim próg błędów
-  zacznie obowiązywać (domyślnie `10`; zapobiega zadziałaniu na podstawie
-  pojedynczej nieudanej próbki).
-- `failureRateThreshold` — otwiera obwód, gdy *odsetek* błędów (0–100)
-  w oknie przesuwnym przekroczy tę wartość, zamiast używać bezwzględnej liczby.
-- `requestTimeout` — opcjonalny limit czasu na wywołanie (ms) stosowany
-  wewnątrz `execute()`.
+- `successThreshold` — liczba udanych prób w `HalfOpen` przed powrotem
+  do `Closed` (domyślnie `1`).
+- `volumeThreshold` — minimalna liczba wywołań, zanim próg błędów zacznie
+  obowiązywać (domyślnie `10`; zapobiega zadziałaniu na pojedynczej błędnej
+  próbce).
+- `failureRateThreshold` — otwarcie obwodu, gdy *odsetek* błędów (0–100)
+  w oknie przesuwnym przekroczy tę wartość, zamiast bezwzględnej liczby błędów.
+- `requestTimeout` — opcjonalny limit czasu na pojedyncze wywołanie (ms)
+  stosowany wewnątrz `execute()` (timer jest czyszczony natychmiast po
+  rozwiązaniu lub odrzuceniu obietnicy).
 
 ## Stan na instancję {#per-instance-state}
 
-Każda instancja `CircuitBreaker` ma własny stan. Używaj jednej instancji
+Każda instancja `CircuitBreaker` ma własny stan. Użyj jednej instancji
 dla każdej zależności, którą chcesz chronić:
 
 ```typescript
@@ -101,15 +102,15 @@ class PaymentsService {
 }
 ```
 
-Awaria w `chargeStripe` otwiera *wyłącznie* obwód Stripe;
+Błąd w `chargeStripe` otwiera *wyłącznie* obwód Stripe;
 PayPal pozostaje dostępny.
 
 ## Obserwowalność {#observability}
 
-`CircuitBreaker` dziedziczy po `EventEmitter`. Emitowane zdarzenia to
+`CircuitBreaker` rozszerza `EventEmitter`. Emitowane zdarzenia to
 `stateChange`, `success`, `failure`, `rejected` oraz `reset` — nie ma
-osobnych zdarzeń `open` / `close` / `halfOpen`. Obserwuj
-`stateChange` i rozgałęziaj logikę na podstawie nowego stanu:
+osobnych zdarzeń `open` / `close` / `halfOpen`. Nasłuchuj `stateChange`
+i reaguj na nowy stan:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -128,8 +129,8 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Do imperatywnego bramkowania bez `execute()` wyłącznik udostępnia również
-metody `isOpen()`, `recordSuccess()` i `recordFailure()`.
+Do imperatywnej kontroli bez `execute()` wyłącznik udostępnia także
+`isOpen()`, `recordSuccess()` i `recordFailure()`.
 
 ## Łączenie z ponawianiem {#composing-with-retry}
 
@@ -143,21 +144,20 @@ await breaker.execute(() =>
 );
 ```
 
-Wyłącznik na zewnątrz, ponawianie wewnątrz. Gdy obwód jest otwarty,
-ponowienia nie są uruchamiane — wyłącznik odrzuca wywołanie jeszcze przed
+Wyłącznik na zewnątrz, ponawianie w środku. Gdy obwód jest otwarty,
+ponowienia nie są uruchamiane — wyłącznik odrzuca wywołanie przed
 wywołaniem `retry()`.
 
 ## Antywzorce {#anti-patterns}
 
-- **Zbyt niski próg.** Wyłącznik otwierający się przy pierwszym błędzie
-  nieustannie przełącza się między stanami. Łącz `failureThreshold` z
-  `volumeThreshold` (lub zliczaniem w oknie czasowym).
-- **Zbyt krótki `timeout`.** Zależność nie zdążyła się podnieść;
-  próba kończy się niepowodzeniem; obwód otwiera się ponownie. Realny
-  powrót do sprawności zajmuje od sekund do minut.
-- **Ten sam wyłącznik dla niepowiązanych zależności.** Awaria w jednej
-  usłudze otwiera obwód dla innej. Używaj osobnego wyłącznika dla każdej
-  zależności.
-- **Brak planu awaryjnego (fallback).** Każdy wyłącznik powinien mieć
-  plan na sytuację, gdy obwód jest otwarty. Wartość z pamięci podręcznej?
-  Wartość domyślna? Błąd dla użytkownika? Podejmij tę decyzję jawnie.
+- **Zbyt niski próg.** Wyłącznik, który otwiera się przy pierwszym błędzie,
+  nieustannie przełącza stan. Łącz `failureThreshold` z `volumeThreshold`
+  (lub ze zliczaniem w oknie czasowym).
+- **Zbyt krótki `timeout`.** Zależność jeszcze nie wróciła do sprawności;
+  próba kończy się błędem; obwód otwiera się ponownie. Rzeczywiste
+  odzyskiwanie sprawności trwa od sekund do minut.
+- **Ten sam wyłącznik dla niepowiązanych zależności.** Błąd w jednej usłudze
+  otwiera obwód dla innej. Używaj osobnego wyłącznika dla każdej zależności.
+- **Brak strategii awaryjnej (fallback).** Każdy wyłącznik powinien mieć plan
+  na sytuację „co robimy, gdy obwód jest otwarty”. Wartość z pamięci podręcznej?
+  Wartość domyślna? Błąd dla użytkownika? Zdecyduj świadomie.

@@ -6,7 +6,7 @@ title: "守护进程"
 description: "长期运行的监控进程——其生命周期、状态及 RPC 接口。"
 locale: "zh"
 canonicalId: "omnitron/daemon"
-canonicalSha256: "ab14056d2b8b2099"
+canonicalSha256: "1a378c6ff4b6e53f"
 ---
 
 # 守护进程 {#daemon}
@@ -171,7 +171,7 @@ Console 网关会覆写 HTTP 和 WebSocket 上的 `X-Forwarded-For` 和 `X-Real-
 ## RPC 接口面 — `OmnitronDaemon` 服务 {#rpc-surface--omnitrondaemon-service}
 
 守护进程在 Netron 总线上注册 `@Service({ name: 'OmnitronDaemon' })`。内容已对照
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.42/apps/omnitron/src/daemon/daemon.rpc-service.ts) 核实。
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts) 核实。
 
 守护进程会针对每个请求检查以下角色权限。
 

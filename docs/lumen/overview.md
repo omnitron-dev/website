@@ -89,7 +89,7 @@ Open the Markdown mirror beside the HTML page and compare the headings. The agen
 
 The default static audience is anonymous. Restricted documents and sections are projected out before HTML, search or agent exports are produced. Do not put secrets in public content or client props.
 
-## Local MCP access
+## Local MCP access {#local-mcp-access}
 
 ```bash
 lumen mcp --stdio --root .
@@ -104,10 +104,40 @@ resources and AST output. It rejects missing or invalid corpora at startup.
 The spawning process owns this local trust boundary. Caller-supplied roles do
 not grant access. Use Titan-Lumen's adapter for authenticated live calls through
 Netron. Both adapters share the isolated Node-only `@omnitron-dev/lumen-ast/mcp`
-entry point (`createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`,
-`LumenMcpSearchResult`); the AST root and browser entry do not import the server
-SDK. Diagnostics go to stderr, and the transport closes an input exceeding its
-1 MiB buffer limit even before a newline arrives.
+entry point (`createLumenMcpServer`, `registerLumenMcp`,
+`MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult`); the AST
+root and browser entry do not import the server SDK. Diagnostics go to stderr,
+and the transport closes an input exceeding its 1 MiB buffer limit even before
+a newline arrives.
+
+`createLumenMcpServer(corpus, identity)` constructs a standalone `McpServer`
+with a server-wide `maxToolInputElements: 128` limit. When an application
+already owns an `McpServer` (with its own tools, resources and host
+`maxToolInputElements`), call `registerLumenMcp(server, corpus)` **before**
+`server.connect(transport)` (calling it after connect throws):
+
+```typescript
+import { registerLumenMcp, type LumenMcpCorpus } from '@omnitron-dev/lumen-ast/mcp';
+
+export function attachCorpusTools(
+  server: Parameters<typeof registerLumenMcp>[0],
+  corpus: LumenMcpCorpus,
+) {
+  return registerLumenMcp(server, corpus);
+}
+```
+
+Each Lumen tool (`search_corpus`, `get_document`, `lumen_inspect_ast`) enforces
+its own recursive 128-element argument cap before strict Zod validation while
+preserving the exact `tools/list` JSON Schema (a lower host
+`maxToolInputElements` still applies first; transport byte limits are configured
+separately). `registerLumenMcp` reserves tool names `search_corpus`,
+`get_document` and `lumen_inspect_ast`, resource template `'corpus'`, and the
+`lumen://corpus/` URI prefix. On any name conflict (including registering a
+second corpus on the same server), it rolls back every entry added during that
+call and leaves prior server capabilities and handlers untouched. The host
+application remains responsible for authentication, transport setup, shutdown
+and supplying one authorized corpus projection per server.
 
 ## Programmatic corpus and build API {#programmatic-corpus-and-build-api}
 
@@ -118,7 +148,7 @@ verification gates, static builder and CLI runner programmatically:
 | --- | --- |
 | `@omnitron-dev/lumen` | `defineLumenConfig`, `withLumenProject`, `buildStaticSite`, `buildHtmlPage`, `renderDocumentHtml`, `extractCriticalEmotionCss`, `carryPreviousBuildForward`, `computeContentHash`, `computeSriHash`, `AssetManifestSchema`, `BASE_LUMEN_THEME_CSS`, `CorpusGraph`, `projectCorpus`, `projectCorpusDocument`, `defineCorpusGate`, `runCorpusGates`, `linksGate`, `anchorsGate`, `codeExamplesGate`, `codeDefaultsGate`, `mathKernelGate`, `undocumentedExportsGate`, `generateLlmsTxt`, `generateLlmsFullTxt`, `generateRouteMirrors`, `buildSearchIndex`, `generateAssetManifest`, `runLumenMcpServer` |
 | `@omnitron-dev/lumen/cli` | `runLumenCli`, `loadCorpusFromDirectory` |
-| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
+| `@omnitron-dev/lumen-ast/mcp` | `createLumenMcpServer`, `registerLumenMcp`, `MCP_RESOURCE_URI_PREFIX`, `LumenMcpCorpus`, `LumenMcpSearchResult` |
 
 ```typescript
 import {

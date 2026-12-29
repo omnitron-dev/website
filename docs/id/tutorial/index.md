@@ -6,12 +6,12 @@ title: "Ringkasan"
 description: "Tutorial 6 langkah — dari folder kosong hingga aplikasi yang ter-deploy."
 locale: "id"
 canonicalId: "tutorial/index"
-canonicalSha256: "ecb33579c0d8c688"
+canonicalSha256: "fc2c1c2be4d8b97a"
 ---
 
 # Tutorial — dari nol hingga ter-deploy {#tutorial-from-zero-to-deployed}
 
-Bangun di atas [panggilan HTTP pertama](../getting-started/quickstart.md#inside-the-call). Setiap langkah menambahkan satu lapisan dan menyertakan pemeriksaan sebelum Anda melanjutkan. Gunakan rilis SDK Omnitron yang sama di seluruh workspace. Contoh-contoh ini menargetkan versi 0.4.42.
+Bangun di atas [panggilan HTTP pertama](../getting-started/quickstart.md#inside-the-call). Setiap langkah menambahkan satu lapisan dan menyertakan pemeriksaan sebelum Anda melanjutkan. Gunakan rilis SDK Omnitron yang sama di seluruh workspace. Contoh-contoh ini menargetkan versi 0.4.43.
 
 Di akhir tutorial, Anda akan memiliki:
 - Backend Titan dengan autentikasi + basis data.

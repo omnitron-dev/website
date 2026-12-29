@@ -6,7 +6,7 @@ title: "6. Развёртывание"
 description: "Упакуйте учебный API и портал, примените миграции базы данных и обслуживайте оба приложения через единый HTTPS-источник."
 locale: "ru"
 canonicalId: "tutorial/deploy"
-canonicalSha256: "7aeae3294305b529"
+canonicalSha256: "e593f012636d343d"
 ---
 
 # Шаг 6 — Развёртывание {#step-6-deploy}
@@ -18,7 +18,7 @@ canonicalSha256: "7aeae3294305b529"
 Используйте тот же пакетный менеджер, что и на [шаге 1](./01-scaffold.md#create-the-monorepo). Задайте `injectWorkspacePackages: true` в файле `pnpm-workspace.yaml`. Установите CLI для миграций как зависимость времени выполнения (runtime dependency) для API, чтобы он попал в каталог развёртывания.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.42
+pnpm --dir apps/api add --save-exact @omnitron-dev/omnitron@0.4.43
 pnpm install
 ```
 

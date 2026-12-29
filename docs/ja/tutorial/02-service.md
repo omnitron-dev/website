@@ -6,7 +6,7 @@ title: "2. データベースを備えたサービス"
 description: "hello サービスを Postgres をバックエンドとする本格的なサービスに置き換えます。"
 locale: "ja"
 canonicalId: "tutorial/service"
-canonicalSha256: "85115429bea1fbfb"
+canonicalSha256: "7bf37db43fd20d17"
 ---
 
 # ステップ 2 — 本格的なサービス {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "85115429bea1fbfb"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.43 @omnitron-dev/cuid@0.4.43 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

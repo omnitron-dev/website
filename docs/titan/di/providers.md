@@ -110,6 +110,24 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
+When using `resolveAsync` (or `resolveManyAsync`), a `FactoryProvider` can also
+declare `timeout` (ms) and `retry`:
+
+- A positive `timeout` bounds each factory attempt — including plain functions
+  that return a Promise even without `async: true` (set `async: true` on
+  wrapped async factories to prevent accidental synchronous `resolve()`).
+- Injected dependencies resolve before the deadline timer starts: attempt 1
+  reuses those resolved dependencies without double-resolving transients, while
+  subsequent retries resolve fresh transient dependencies. Initialization runs
+  only after the factory succeeds, and deadline timers are cleared immediately
+  upon settlement.
+- Timing out does **not** cancel an already-running factory body — enable
+  `retry` only on factories safe to overlap.
+- `clearCache()` fences stale async resolutions so in-flight factories cannot
+  repopulate cleared caches while preserving disposal tracking;
+  `destroyInstances()` and `dispose()` reject late in-flight creations with
+  `ContainerDisposedError` and dispose late unclaimed resources.
+
 Use when: the value requires async setup, complex construction
 logic, or a runtime decision.
 
@@ -183,7 +201,9 @@ provider shape — see `types.ts`.)
 | `scope`      | `Scope.Singleton`    | Lifetime — see [Scopes](./scopes.md)                        |
 | `inject`     | `[]`                 | Tokens for `useFactory` arguments or constructor params     |
 | `multi`      | `false`              | Multi-injection — multiple providers per token              |
-| `async`      | `false`              | `FactoryProvider` only — provider produces a Promise        |
+| `async`      | `false`              | `FactoryProvider` only — provider produces a Promise (blocks sync `resolve()`) |
+| `timeout`    | —                    | `FactoryProvider` only — per-attempt deadline in ms under `resolveAsync` (also bounds non-`async` Promise factories) |
+| `retry`      | —                    | `FactoryProvider` only — retry policy for overlap-safe async factories under `resolveAsync` |
 | `condition`  | —                    | Context predicate; falls back to `fallback` when false      |
 | `fallback`   | —                    | Provider used when `condition` returns false                |
 

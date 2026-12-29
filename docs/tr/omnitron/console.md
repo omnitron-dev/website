@@ -6,7 +6,7 @@ title: "Web konsolu"
 description: "Doğru uygulamayı bulun, hazırlık durumunu ve metrikleri birlikte okuyun ve bir Console görünümünü salt okunur CLI denetimiyle karşılaştırın."
 locale: "tr"
 canonicalId: "omnitron/console"
-canonicalSha256: "38d4c9b0e8505df7"
+canonicalSha256: "30df480cb253939a"
 ---
 
 # Web konsolu {#web-console}
@@ -20,7 +20,7 @@ Console çalışıyorken rapordaki URL'yi açın ve oturum açın. `omnitron web
 kısayolu da Console durdurulmuşsa geçici bir Console başlatabilir.
 Salt okunur bir denetim için status komutunu kullanın.
 
-Bu kılavuz [0.4.42 Console](https://github.com/omnitron-dev/omni/tree/v0.4.42/apps/omnitron/webapp) sürümünü temel alır.
+Bu kılavuz [0.4.43 Console](https://github.com/omnitron-dev/omni/tree/v0.4.43/apps/omnitron/webapp) sürümünü temel alır.
 CLI ile aynı Netron RPC servislerini kullanır. Hangi verilerin ve eylemlerin
 kullanılabilir olduğunu seçili çalışma alanı ve izinleriniz belirler.
 

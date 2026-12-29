@@ -6,7 +6,7 @@ title: "Mitwirken"
 description: "Richten Sie das Quellcode- oder Dokumentations-Repository ein und verifizieren Sie eine gezielte Änderung."
 locale: "de"
 canonicalId: "community/contributing"
-canonicalSha256: "a826583711d6ed51"
+canonicalSha256: "7caf111c4e182054"
 ---
 
 # Mitwirken {#contributing}
@@ -305,7 +305,7 @@ Der Producer erstellt seine Runtime einmalig und friert sie ein. Xec packt jedes
 öffentliche Paket einmal, fügt dessen exakte Quellcode-Provenance hinzu, validiert es und
 bewahrt den entstandenen unveränderlichen Batch vor der Consumer-Abnahme auf. Die
 Consumer-Prüfungen lesen exakt dieselben Archiv-Bytes; sie packen niemals einen Ersatz.
-Dieser Vertrag setzt veröffentlichte Xec Ops voraus. Für Omnitron 0.4.42 fixieren der
+Dieser Vertrag setzt veröffentlichte Xec Ops voraus. Für Omnitron 0.4.43 fixieren der
 Workspace und die CLI kompatible Xec-Pakete in `^0.13.10`. Behalten Sie das eingecheckte
 Lockfile bei.
 

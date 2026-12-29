@@ -6,7 +6,7 @@ title: "FAQ + Dépannage"
 description: "Questions fréquentes et points de blocage courants sur l'ensemble de la pile."
 locale: "fr"
 canonicalId: "troubleshooting"
-canonicalSha256: "e10f8617cef223ef"
+canonicalSha256: "97f870854e32ff81"
 ---
 
 # FAQ + Dépannage {#faq-troubleshooting}
@@ -51,7 +51,7 @@ Le démon Omnitron s'exécute sur Node.js. Certains paquets de bibliothèques te
 
 ### Comment fonctionnent les tarifs et les licences ? {#how-does-pricing--licensing-work}
 
-Le dépôt public Omnitron est sous licence MIT. Sa licence définit les conditions d'utilisation et de distribution du code. L'hébergement, les noms de domaine et tous les services externes que vous activez constituent des coûts distincts. [Licence](https://github.com/omnitron-dev/omni/blob/v0.4.42/LICENSE)
+Le dépôt public Omnitron est sous licence MIT. Sa licence définit les conditions d'utilisation et de distribution du code. L'hébergement, les noms de domaine et tous les services externes que vous activez constituent des coûts distincts. [Licence](https://github.com/omnitron-dev/omni/blob/v0.4.43/LICENSE)
 
 ### Quand NE faut-il PAS utiliser cette pile ? {#when-should-i-not-use-this-stack}
 

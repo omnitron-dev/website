@@ -65,11 +65,13 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-Implement the L2 contract (`get`, `set`, `mget`, `mset`, `delete`, `exists`,
-`keys`, `ttl`, `flush`, etc.) around the chosen backend. A raw Redis connection
+Implement the L2 contract (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`,
+`keys`, `ttl`, optional `expiresAt(key, expected?)`, `flush`, etc.) around the chosen backend. A raw Redis connection
 is not that contract. Without an L2 client the multi-tier constructor uses an
-in-memory L2. Broadcast invalidation additionally needs the adapter's optional
-`publishInvalidation` and `subscribeInvalidation` methods.
+in-memory L2 (`MemoryL2Adapter`, which implements `expiresAt` and commits
+unoverridden `mset` batches synchronously in one turn). Broadcast invalidation
+additionally needs the adapter's optional `publishInvalidation` and
+`subscribeInvalidation` methods.
 
 Reads fall through L1 to L2 and may backfill L1; module-created caches write
 through both tiers. This is not transactional cross-pod coherence: L2 failures
@@ -96,7 +98,7 @@ TitanCacheModule.forRootAsync({
 | `l1`                    | `{ maxSize, ttl }`                                                          | —             |
 | `l2`                    | `{ client, ttl, prefix }`                                                   | —             |
 | `defaultTtl`            | `number` (seconds)                                                          | `300`         |
-| `maxSize`               | `number`                                                                    | `1_000`       |
+| `maxSize`               | `number` (must be `> 0`; `LRUCache`/`LFUCache` throw `RangeError` otherwise) | `1_000`       |
 | `evictionPolicy`        | `'lru' \| 'lfu'` implemented; other declared values select LRU                             | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
 | `statsInterval`         | `number` (ms)                                                               | —             |
@@ -153,7 +155,7 @@ const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 }
 | `has(key)`                                          | Existence check — **see TOCTOU note below**                   |
 | `getOrSet(key, factory, options?)`                  | Optional on `ICache`; implemented by `MultiTierCache`, not LRU/LFU         |
 | `delete(key)`                                       | Remove a key                                                  |
-| `clear(pattern?)`                                   | Drop all or by string / RegExp pattern                        |
+| `clear(pattern?)`                                   | Drop all or by string / RegExp pattern (clones stateful `/g` and `/y` RegExps with `lastIndex = 0` per key) |
 | `invalidateByTags(tags[])`                          | Drop every entry tagged with any of these                     |
 | `getMany(keys[])` / `setMany(map, options?)`        | Batch read / write                                            |
 | `getStats()` / `resetStats()`                       | Per-cache stats                                               |
@@ -188,10 +190,39 @@ Additional methods on a multi-tier cache:
 | Method                       | Effect                                       |
 | ---------------------------- | -------------------------------------------- |
 | `getL1()` / `getL2()`        | Access per-tier cache for advanced ops       |
-| `promote(key)`               | Force entry into L1 (preload after eviction) |
-| `demote(key)`                | Force entry out of L1 (keep in L2 only)      |
-| `sync()`                     | Flush the write-back buffer to L2     |
+| `promote(key)`               | Force entry into L1 (preload after eviction; caps L1 TTL at `min(l1Ttl, l2Deadline)` and revokes pending L1 writes on concurrent local mutation or broadcast invalidation) |
+| `demote(key)`                | Force entry out of L1 (keep in L2 only; returns `false` if tags cannot be reserved under `trackL2Tags`) |
+| `sync()`                     | Flush the write-back buffer to L2 (waits for staging writes, serializes one batch at a time, and throws immediately if called recursively from `onWriteBackFlush`) |
 | `getTierStats(tier)`         | Stats per tier — useful for hit-ratio tuning |
+| `getL2TagStats()`            | Report `{ pairs, reserved, limit, l1OnlyWrites }` for the `trackL2Tags` ledger |
+
+**Consistency, promotion & write-back guarantees:**
+
+- **Promotion fencing & `expiresAt`:** Adapters implementing optional
+  `IL2CacheAdapter.expiresAt(key, expected?)` verify object identity and exact
+  millisecond expiry for single and `getMany` promotions. Without `expiresAt`,
+  single promotions consult `ttl(key)` (skipping promotion on `0`/missing/error)
+  and `getMany` skips automatic L1 promotion to avoid `N` extra round trips.
+- **Superseding writes & single-flight:** `MultiTierCache.getOrSet` checks L1
+  per caller, coalesces L2 misses and suppresses late fills after concurrent
+  mutations or invalidations; later admitted `set`/`setMany`/`delete`/`clear`/
+  `invalidateByTags` supersede pending unsent writes (even while L1 compression
+  yields). `CacheAdapter` shares inflight maps per underlying `ICache` so `set`,
+  `del` and `invalidatePattern` detach stale loads.
+- **Serialized write-back & absolute deadlines:** In write-back mode, `sync()`
+  and `dispose()` serialize flushes one batch at a time (periodic ticks skip
+  while busy; recursive `sync()`/`dispose()` inside `onWriteBackFlush` throws
+  immediately). Finite TTLs start at the local write (`deadline = Date.now() + ttl * 1000`)
+  and never reset while buffered or retried: batches group by deadline and pass
+  `(entries, remainingSeconds, deadlineMs)` to `l2Adapter.mset`, expired entries
+  delete any prior L2 value instead of writing an immortal TTL, and reads hide
+  expired buffered keys from uncovering stale L2 data.
+- **Single-tier hardening (`LRUCache` / `LFUCache`):** Overwriting a TTL entry
+  with no TTL cancels its wheel timer, `resetStats()` preserves `memoryUsage`,
+  `getEntry()` snapshots metadata before async decompression, `LFUCache` evicts
+  reliably even when `minFrequency > frequencyMap.size`, and `LRUCache` with
+  `useWeakRef: true` scopes `FinalizationRegistry` tokens per write so GC of a
+  replaced entry cannot evict a newer value.
 
 ## Decorators {#decorators}
 
@@ -240,6 +271,12 @@ Extends `@Cacheable` options; runs the method first and writes the
 returned value into the cache. Used when the method itself is the
 canonical source.
 
+`@Cacheable` coalesces concurrent misses per `(backingCache, method, key)`
+(isolated across DI containers). `@CachePut` and `@CacheInvalidate` detach
+pending loads across **all** decorated methods sharing the same cache and await
+only already-dispatched cache writes (never loaders); nonempty tag invalidation
+conservatively detaches pending loads that use dynamic tag functions.
+
 ### `@CacheKey()` — parameter marker {#cachekey--parameter-marker}
 
 When **any** parameter is marked `@CacheKey()`, only marked parameters
@@ -266,7 +303,14 @@ async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
 `invalidateByTags(['user:u_42'])` removes matching local entries. For L2 deletion,
-enable `trackL2Tags`; the tag index only knows keys written by that cache instance.
+enable `trackL2Tags`; the tag index only knows keys written by that cache instance
+and enforces a hard cap of `50,000` live + reserved `(tag, key)` pairs (monitor
+via `getL2TagStats()`). Rather than dropping live tag buckets at capacity, a
+write that cannot fit deletes its prior L2 value (confirming absence via `exists`
+when `delete` returns `false`), writes **L1-only**, and increments `l1OnlyWrites`
+(failing before publishing L1 if a conflicting write/write-back is pending, L2
+removal cannot be confirmed, or L2 is unavailable; explicit `skipL2` does not
+increment `l1OnlyWrites`).
 For other processes' L1 invalidation, also enable `broadcastInvalidations` and
 provide the adapter's pub/sub methods. Tags are not persisted as a global L2
 index, and errors/disconnections can leave stale copies until their TTL expires.

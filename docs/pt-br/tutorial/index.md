@@ -6,14 +6,14 @@ title: "Visão geral"
 description: "Um tutorial em 6 etapas — de uma pasta vazia até a aplicação implantada."
 locale: "pt-br"
 canonicalId: "tutorial/index"
-canonicalSha256: "ecb33579c0d8c688"
+canonicalSha256: "fc2c1c2be4d8b97a"
 ---
 
 # Tutorial — do zero à implantação {#tutorial-from-zero-to-deployed}
 
 Construa sobre a [primeira chamada HTTP](../getting-started/quickstart.md#inside-the-call).
 Cada etapa adiciona uma camada e inclui uma verificação antes de você avançar. Use a
-mesma versão do SDK do Omnitron em todo o workspace. Estes exemplos têm como alvo a versão 0.4.42.
+mesma versão do SDK do Omnitron em todo o workspace. Estes exemplos têm como alvo a versão 0.4.43.
 
 Ao final, você terá:
 - Um backend Titan com autenticação + banco de dados.

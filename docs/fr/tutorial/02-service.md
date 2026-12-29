@@ -6,7 +6,7 @@ title: "2. Service avec base de données"
 description: "Remplacez le service de bienvenue par un véritable service adossé à Postgres."
 locale: "fr"
 canonicalId: "tutorial/service"
-canonicalSha256: "85115429bea1fbfb"
+canonicalSha256: "7bf37db43fd20d17"
 ---
 
 # Étape 2 — Un véritable service {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "85115429bea1fbfb"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.42 @omnitron-dev/cuid@0.4.42 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.43 @omnitron-dev/cuid@0.4.43 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

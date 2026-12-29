@@ -25,8 +25,13 @@ apply inside the workspace too.
 `parseResearchMarkdown` recognizes inline and block equations without loading an
 equation renderer. Pass `sourceProfile="docusaurus"` to `ResearchDocument` or
 `parseResearchMarkdown` when rendering documents that declare explicit `{#id}`
-heading anchors and namespaced `#fragment` links (the default `'research'`
-profile treats headings literally). The reader and editor render through Prism's declared KaTeX
+heading anchors, namespaced `#fragment` links, and Docusaurus-style callouts
+(`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, nested callouts via
+extra colons on the outer pair, literal unmatched openers with depth limits
+applied before flattening, intact fences inside code/math/raw HTML, and callouts
+immediately after a complete HTML comment or simple paired `<div>`; complex HTML
+blocks require a blank line; the default `'research'` profile treats headings
+literally). The reader and editor render through Prism's declared KaTeX
 dependency; the Markdown tokenizer ships with Prism. Consumers do not need to
 override a second renderer version. Diagrams center up to their natural width
 and shrink to 75% on narrow screens before scrolling horizontally; custom
@@ -66,7 +71,10 @@ information without coupling Prism to that application's backend.
 `ResearchEditor` accepts `initialSource`. Its `onChange` callback delivers a
 `ResearchSnapshot`; call `getSource()` to obtain the exact current source.
 The imperative `ResearchEditorHandle.getSnapshot()` reads the same state,
-including the last delivered transaction. Replace the React key when loading
+including the last delivered transaction. If a ProseMirror filter rejects a
+document, block-source or link edit transaction, the editor raises
+`source_rejected` and keeps the editing dialog open with the user's input
+intact. Replace the React key when loading
 a different edition, or explicitly reconcile an existing draft before replacing
 it. `readOnly` disables editing on the contenteditable surface itself.
 
@@ -189,9 +197,12 @@ collaborative editing and publication review primitives:
 - **Large articles, tables & visual math:** `createResearchArticle` /
   `createResearchArticleAsync` index large scientific manuscripts into
   source-positioned pages (`ResearchArticle`, `ResearchComparison`,
-  `createResearchQuoteMapper`, `researchArticleLimits`, `researchLimits`),
-  while `ResearchEditor` supports editing across article pages, restructuring
-  tables in TipTap and retaining equation drafts across reindexing.
+  `createResearchQuoteMapper`, `researchArticleLimits`, `researchLimits`; when a
+  `signal` is supplied to `createResearchArticleAsync`, it yields a microtask
+  before the first synchronous parse so superseded same-turn edits skip work and
+  clears its timer immediately on abort), while `ResearchEditor` supports editing
+  across article pages, restructuring tables in TipTap and retaining equation
+  drafts across reindexing.
 - **Discussions, suggestions & workflows:** `ResearchDiscussions`,
   `ResearchSuggestions`, `ResearchWorkflow` and `ResearchNotifications` connect
   anchored passage threads, `@`-mentions, proposed changes and multi-stage
@@ -199,8 +210,9 @@ collaborative editing and publication review primitives:
 - **Review routes, analytics & inbox:** `ResearchRouteBuilder` edits conditional
   nested approval routes and reviewer stages (`createResearchRoute`,
   `researchRouteError`); `ResearchReviewDashboard` and `ResearchReviewInsights`
-  filter live review windows, navigate from trend bars to matching documents and
-  export authorized CSV/JSON reports (`exportReviewOverview`,
+  filter live review windows (bounding concurrent page loads to at most 2 per
+  visit and coalescing trailing refreshes), navigate from trend bars to matching
+  documents and export authorized CSV/JSON reports (`exportReviewOverview`,
   `researchReviewMetrics`); `ResearchNotificationCenter` and `ResearchInbox`
   display personal inbox items and synchronize read receipts over Netron.
 

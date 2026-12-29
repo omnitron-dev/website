@@ -3,37 +3,29 @@ sidebar_position: 10
 id: "id/titan/modules/lumen"
 slug: "/id/docs/titan/modules/lumen"
 title: "Modul titan-lumen"
-description: "Layanan dokumen yang diekspos Netron, proyeksi akses, penyuntingan dengan pemeriksaan revisi yang persisten, dan integrasi HTTP MCP untuk aplikasi Titan."
+description: "Layanan dokumen yang diekspos melalui Netron, proyeksi akses, penyuntingan tahan lama dengan pemeriksaan revisi, serta integrasi HTTP MCP untuk aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/lumen"
-canonicalSha256: "cc08fb3320049fd8"
+canonicalSha256: "2b18b8ddaaf71c58"
 ---
 
-# titan-lumen {#titan-lumen}
+# Modul titan-lumen {#titan-lumen}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-lumen</span>
 
-`@omnitron-dev/titan-lumen` menyelenggarakan layanan dokumen Lumen di dalam
-aplikasi Titan. Modul ini menyediakan pembacaan dan pencarian dokumen yang
-diproyeksikan sesuai pemanggil, kontrak simbol TypeScript, ekstraksi graf
-teorema, eksekusi playground QuickJS yang diotorisasi secara eksplisit,
-penyuntingan langsung dengan pemeriksaan revisi berbasis database, serta adaptor
-HTTP MCP berbasis Netron.
+`@omnitron-dev/titan-lumen` menghosting layanan dokumen Lumen di dalam aplikasi Titan. Modul ini menyediakan pembacaan dan pencarian dokumen yang diproyeksikan per pemanggil, kontrak simbol TypeScript, ekstraksi graf teorema, eksekusi playground QuickJS yang diotorisasi secara eksplisit, penyuntingan langsung berbasis basis data dengan pemeriksaan revisi, serta adaptor HTTP MCP yang didukung oleh Netron.
 
 ## Instalasi {#installation}
 
 ```bash
-pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.42
+pnpm add --save-exact @omnitron-dev/titan-lumen@0.4.43
 ```
 
-Dependensi peer: `@omnitron-dev/titan`. Tambahkan
-`@omnitron-dev/titan-database` (dengan PostgreSQL atau SQLite berbasis berkas)
-saat mengaktifkan `liveEdit` persisten.
+Dependensi sejawat (*peer dependency*): `@omnitron-dev/titan`. Tambahkan `@omnitron-dev/titan-database` (dengan PostgreSQL atau SQLite berbasis berkas) saat mengaktifkan `liveEdit` yang tahan lama.
 
 ## Mendaftarkan modul {#registering-the-module}
 
-Daftarkan `LumenModule` dengan `forRoot` atau `forRootAsync`, lalu ekspos
-`LumenService` yang telah di-resolve pada peer Netron aplikasi Anda:
+Daftarkan `LumenModule` menggunakan `forRoot` atau `forRootAsync`, lalu ekspos `LumenService` yang telah di-resolve pada peer Netron aplikasi Anda:
 
 ```typescript
 import { Application, Module } from '@omnitron-dev/titan';
@@ -56,35 +48,28 @@ if (peer) {
 }
 ```
 
-Aplikasi host memiliki listener HTTP/WebSocket dan penyedia autentikasinya
-sendiri. `LumenService` membaca peran dan identitas pemanggil dari konteks
-pemanggilan Netron yang aktif (`getCurrentInvocationContext`); pembacaan
-langsung dalam proses di luar pemanggilan yang diterima berjalan sebagai anonim.
-Korpus yang kosong mengembalikan hasil kosong; direktori yang dikonfigurasi
-tetapi tidak ditemukan akan gagal secara eksplisit.
+Aplikasi host memiliki listener HTTP/WebSocket dan penyedia autentikasinya sendiri. `LumenService` membaca peran dan identitas pemanggil dari konteks pemanggilan Netron yang aktif (`getCurrentInvocationContext`); pembacaan langsung di dalam proses di luar pemanggilan yang diterima berjalan sebagai anonim. Korpus yang kosong mengembalikan hasil kosong; direktori yang dikonfigurasi tetapi tidak ditemukan akan gagal secara eksplisit.
 
 ## Opsi {#options}
 
-`LumenModuleOptions` mengonfigurasi root korpus, kebijakan akses, eksekusi
-playground, dan penyuntingan persisten opsional:
+`LumenModuleOptions` mengonfigurasi root korpus, kebijakan akses, eksekusi playground, dan penyuntingan tahan lama opsional:
 
 | Opsi | Default | Efek |
 | --- | --- | --- |
 | `docsDir` | `'docs'` (`DEFAULT_DOCS_DIR`) | Direktori root untuk berkas korpus `.md`, `.mdx`, dan `.pdx` |
 | `sourceDir` | — | Root sumber TypeScript opsional yang dipindai oleh `getSymbolContract` |
 | `sourceAccess` | `'internal'` | Tingkat akses minimum yang diperlukan untuk `getSymbolContract`; aturan tingkat berkas hanya dapat memperketatnya |
-| `knowledgeBaseAccess` | — | Batas bawah akses opsional yang diterapkan saat melakukan kueri pada `KnowledgeBase` terpasang |
-| `corpusLimits` | — | Batasan `{ maxEntries?, maxBytes?, maxDepth? }` pada pemindaian korpus lengkap; melampaui batas akan gagal alih-alih mengembalikan keluaran parsial |
-| `knowledgeBase` / `kbEnabled` | — | Instans `@omnitron-dev/kb` opsional yang diintegrasikan ke dalam `search` |
-| `enablePlayground` | `false` | Mengaktifkan `executePlayground` di dalam thread worker terbatas yang menjalankan QuickJS WASM |
+| `knowledgeBaseAccess` | — | Batas bawah akses opsional yang diterapkan saat melakukan kueri ke `KnowledgeBase` yang terpasang |
+| `corpusLimits` | — | Batas `{ maxEntries?, maxBytes?, maxDepth? }` pada pemindaian korpus penuh; melampaui batas akan menyebabkan kegagalan alih-alih mengembalikan keluaran parsial |
+| `knowledgeBase` / `kbEnabled` | — | Instans `@omnitron-dev/kb` opsional yang terintegrasi ke dalam `search` |
+| `enablePlayground` | `false` | Mengaktifkan `executePlayground` di dalam worker thread terbatas yang menjalankan QuickJS WASM |
 | `accessFilter` | — | `DocumentAccessOptions` yang diteruskan ke `AccessFilterService` |
 | `liveEdit` | — | Mengaktifkan `LiveEditService` (`{ corpusId, connectionName?, maxPatchBytes?, maxDocumentBytes? }`) |
 | `global` | `false` | Mendaftarkan ekspor modul secara global |
 
 ## Permukaan RPC Netron (`Lumen`) {#netron-rpc-surface}
 
-`LumenService` mendaftar dengan nama layanan Netron `Lumen` dan mengekspos
-**38** metode RPC `@Public` yang mengimplementasikan `LumenServiceContract`:
+`LumenService` terdaftar di bawah nama layanan Netron `Lumen` dan mengekspos **38** metode RPC `@Public` yang mengimplementasikan `LumenServiceContract`:
 
 | Grup | Metode | Otorisasi |
 | --- | --- | --- |
@@ -97,25 +82,15 @@ playground, dan penyuntingan persisten opsional:
 | **Alur kerja tinjauan, rute & analitik** | `getLiveWorkflow`, `listLiveWorkflow`, `writeLiveWorkflow`, `createLiveReviewTemplate`, `listLiveReviewers`, `suggestLiveReviewers`, `getLiveReviewOverview`, `subscribeLiveReviewOverview` (WS), `unsubscribeLiveReviewOverview` (WS), `getLiveReviewAnalytics` | `lumen.documents.write` |
 | **Notifikasi & kotak masuk pribadi** | `listLiveNotifications`, `markLiveNotificationRead`, `listLiveInbox`, `markLiveInboxRead`, `markLiveInboxReadThrough`, `subscribeLiveInbox` (WS), `unsubscribeLiveInbox` (WS) | `lumen.documents.write` |
 
-`saveLiveEdit` mendukung `'append'`, `'replace'`, `'line-range'`, dan `'range'`
-(`LiveRangeEdit` dengan offset UTF-16 setengah-terbuka berbasis nol `from`/`to`
-serta `operationId` yang idempoten), dan mengembalikan halaman kursor yang dapat
-dilanjutkan melalui `readLiveEdits`. Peran atau argumen tambahan yang diberikan
-oleh pemanggil tidak pernah memberikan izin `lumen.documents.write` atau
-`lumen.playground.execute`; identitas berasal sepenuhnya dari konteks
-pemanggilan Netron yang diterima.
+`saveLiveEdit` mendukung `'append'`, `'replace'`, `'line-range'`, dan `'range'` (`LiveRangeEdit` dengan offset UTF-16 `from`/`to` setengah terbuka berbasis nol dan `operationId` yang idempoten), serta mengembalikan halaman kursor yang dapat dilanjutkan melalui `readLiveEdits`. Peran yang diberikan oleh pemanggil atau argumen tambahan tidak pernah memberikan izin `lumen.documents.write` atau `lumen.playground.execute`; identitas semata-mata berasal dari konteks pemanggilan Netron yang diterima.
 
-## Penyuntingan langsung persisten dan alur kerja kolaboratif {#durable-live-editing}
+## Penyuntingan langsung tahan lama dan alur kerja kolaboratif {#durable-live-editing}
 
-Tanpa `liveEdit`, `LumenService` menyajikan berkas hanya-baca dari `docsDir` dan
-menolak penulisan. Untuk menyimpan suntingan, diskusi, saran, alur kerja
-tinjauan, dan status kotak masuk pribadi secara persisten lintas restart:
+Tanpa `liveEdit`, `LumenService` menyajikan berkas baca-saja dari `docsDir` dan menolak penulisan. Untuk menyimpan suntingan, diskusi, saran, alur kerja tinjauan, dan status kotak masuk pribadi secara tahan lama di seluruh proses restart:
 
 1. Konfigurasikan `TitanDatabaseModule` dengan PostgreSQL atau SQLite berbasis berkas.
-2. Terapkan migrasi skema yang diekspor secara berurutan melalui alur kerja
-   migrasi aplikasi Anda (`LiveEditService` tidak pernah menjalankan DDL pada
-   waktu proses):
-   - Penulisan inti & kolaborasi: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
+2. Terapkan migrasi skema yang diekspor secara berurutan melalui alur kerja migrasi aplikasi Anda (`LiveEditService` tidak pernah menjalankan DDL saat runtime):
+   - Penulisan & kolaborasi inti: `lumenAuthoringMigration` (`lumen_001_durable_authoring`), `lumenCollaborationMigration` (`lumen_002_collaboration`), `lumenRevisionHistoryMigration` (`lumen_003_revision_history`), `lumenDiscussionMigration` (`lumen_004_discussions`), `lumenSuggestionMigration` (`lumen_005_suggestions`), `lumenNotificationMigration` (`lumen_006_notifications`).
    - Alur kerja tinjauan, rute, pengingat & kotak masuk: `lumenWorkflowMigration` (`lumen_007_workflow`), `lumenInboxMigration` (`lumen_008_inbox`), `lumenStageMigration` (`lumen_009_stages`), `lumenReminderMigration` (`lumen_010_reminders`), `lumenEscalationMigration` (`lumen_011_escalations`), `lumenRouteMigration` (`lumen_012_review_routes`), `lumenReviewerLoadMigration` (`lumen_013_reviewer_load`), `lumenRebalanceMigration` (`lumen_014_review_rebalance`).
 3. Teruskan `liveEdit` ke `LumenModule.forRoot`:
 
@@ -133,35 +108,16 @@ const docs = LumenModule.forRoot({
 });
 ```
 
-`corpusId` harus berupa pengidentifikasi yang stabil (1–128 karakter yang
-cocok dengan `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) yang digunakan bersama oleh
-setiap instans yang melayani korpus yang sama. Database yang tidak tersedia atau
-tabel migrasi yang hilang akan gagal secara eksplisit alih-alih kembali ke
-berkas disk yang kedaluwarsa.
+`corpusId` harus berupa pengidentifikasi yang stabil (1–128 karakter yang cocok dengan `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) yang digunakan bersama oleh setiap instans yang melayani korpus yang sama. Basis data yang tidak tersedia atau tabel migrasi yang hilang akan gagal secara eksplisit alih-alih kembali menggunakan berkas disk yang usang.
 
-Untuk deployment multi-instans, sinkronkan penyuntingan langsung, kehadiran
-seleksi, dan pembaruan ringkasan tinjauan di seluruh instans Netron dengan
-`createRedisLiveEditBus` (dan penamaan saluran dari `liveEditChannels`). Klien
-mendengarkan tugas push Netron `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, dan
-`LIVE_REVIEW_OVERVIEW_TASK`. Saat `titan-scheduler` didaftarkan, `LumenModule`
-secara otomatis me-resolve `ReminderScheduler` opsional untuk menjadwalkan
-pengingat tinjauan per peninjau dan eskalasi tahap secara persisten.
+Untuk deployment multi-instans, sinkronkan suntingan langsung, kehadiran seleksi, dan pembaruan ringkasan tinjauan di seluruh instans Netron menggunakan `createRedisLiveEditBus` (dan penamaan saluran dari `liveEditChannels`). Klien mendengarkan tugas push Netron `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, dan `LIVE_REVIEW_OVERVIEW_TASK`. `LiveEditService.getLiveReviewOverview` menerima `readSignal?: AbortSignal` opsional yang digabungkan dengan sinyal penghentian layanan: ketika klien berhenti berlangganan, terputus, kehilangan akses tinjauan, atau server berhenti, pemindaian dibatalkan secara bersih pada batas halaman dan baris SQL tanpa memancarkan laporan parsial atau memicu `onVisible`/`onDeadline`, sehingga langganan baru dapat menggunakan kembali ID tampilan yang sama sementara satu pernyataan SQL yang sedang berjalan diselesaikan.
+Ketika `titan-scheduler` terdaftar, `LumenModule` secara otomatis me-resolve `ReminderScheduler` opsional untuk menjadwalkan pengingat tinjauan per peninjau yang tahan lama dan eskalasi tahap.
 
-Teruskan `content` asli yang dikembalikan oleh `getEditableDocument` ke
-[`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md)
-milik Prism (`initialSource`), lalu kirim `snapshot.getSource()` (atau patch
-rentang melalui `createNetronResearchTransport`) ke `saveLiveEdit` dengan
-`baseRevision` yang tepat dan `baseHash` SHA-256. Ketidakcocokan mengembalikan
-`{ success: false, conflict: true }` alih-alih menimpa suntingan yang lebih
-baru. Markdown hasil proyeksi dari `getDocument` hanya untuk pembacaan atau
-ekspor, jangan pernah digunakan untuk menimpa dokumen sumber.
+Teruskan `content` asli yang dikembalikan oleh `getEditableDocument` ke [`ResearchEditor` / `CollaborativeResearchEditor`](../../frontend/prism/research.md) milik Prism (`initialSource`), lalu kirimkan `snapshot.getSource()` (atau patch rentang melalui `createNetronResearchTransport`) ke `saveLiveEdit` dengan `baseRevision` yang tepat dan `baseHash` SHA-256. Ketidakcocokan akan mengembalikan `{ success: false, conflict: true }` alih-alih menimpa suntingan yang lebih baru. Markdown hasil proyeksi dari `getDocument` hanya untuk pembacaan atau ekspor, jangan pernah digunakan untuk menimpa dokumen sumber.
 
 ## Adaptor HTTP MCP {#http-mcp-adapter}
 
-`LumenMcpAdapter` mengekspos `search_corpus` dan `get_document` melalui
-Streamable HTTP MCP (khusus `POST`) dengan meneruskan setiap permintaan secara
-langsung ke handler HTTP Netron bawaan milik host (`rpcPath`, default
-`'/netron/invoke'`):
+`LumenMcpAdapter` mengekspos `search_corpus` dan `get_document` melalui Streamable HTTP MCP (hanya `POST`) dengan meneruskan setiap permintaan secara langsung ke penangan HTTP Netron asli milik host (`rpcPath`, default `'/netron/invoke'`):
 
 ```typescript
 import { LumenMcpAdapter } from '@omnitron-dev/titan-lumen';
@@ -177,12 +133,7 @@ function createMcpAdapter(http: HttpNativeServer) {
 }
 ```
 
-Adaptor ini tidak membuat listener HTTP kedua atau tumpukan autentikasi terpisah:
-header otorisasi yang masuk diteruskan melalui `http.handleRequest`, sehingga
-admisi Netron dan `AccessFilterService` menegakkan kebijakan yang sama seperti
-panggilan RPC langsung. Secara default, `allowedHostnames` dan
-`allowedOriginHostnames` membatasi permintaan hanya ke `localhost`,
-`127.0.0.1`, dan `[::1]`.
+Adaptor ini tidak membuat listener HTTP kedua atau tumpukan autentikasi terpisah: header otorisasi yang masuk diteruskan melalui `http.handleRequest`, sehingga admisi Netron dan `AccessFilterService` menegakkan kebijakan yang sama seperti pemanggilan RPC langsung. Secara default, `allowedHostnames` dan `allowedOriginHostnames` membatasi permintaan hanya ke `localhost`, `127.0.0.1`, dan `[::1]`.
 
 ## Token DI dan ekspor {#di-tokens}
 
@@ -191,12 +142,12 @@ panggilan RPC langsung. Secara default, `allowedHostnames` dan
 | `LUMEN_OPTIONS_TOKEN` | Token DI | `LumenModuleOptions` yang telah di-resolve |
 | `LumenService` | Layanan | Implementasi Netron `@Service({ name: 'Lumen' })` |
 | `AccessFilterService` | Layanan | Proyeksi akses dokumen dan bagian |
-| `LiveEditService` | Layanan | Persistensi database dengan pemeriksaan revisi untuk suntingan |
-| `lumenAuthoringMigration` … `lumenRebalanceMigration` | Migrasi (14) | Kontrak skema database aditif (`lumen_001`–`lumen_014`) |
-| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Konstanta | Nama tugas push WebSocket Netron untuk penyuntingan langsung, pembaruan kotak masuk, dan ringkasan tinjauan |
+| `LiveEditService` | Layanan | Persistensi basis data dengan pemeriksaan revisi untuk suntingan |
+| `lumenAuthoringMigration` … `lumenRebalanceMigration` | Migrasi (14) | Kontrak skema basis data aditif (`lumen_001`–`lumen_014`) |
+| `LIVE_EDIT_TASK`, `LIVE_INBOX_TASK`, `LIVE_REVIEW_OVERVIEW_TASK` | Konstanta | Nama tugas push WebSocket Netron untuk suntingan langsung, pembaruan kotak masuk, dan ringkasan tinjauan |
 | `createRedisLiveEditBus`, `liveEditChannels` | Fungsi | Jembatan pub/sub Redis multi-instans untuk seleksi dan peristiwa penulisan langsung |
 | `ReminderScheduler` | Tipe | Port penjadwal opsional yang dihubungkan secara otomatis dari `SCHEDULER_SERVICE` |
-| `LumenMcpAdapter` | Kelas | Adaptor Streamable HTTP MCP yang mendelegasikan ke HTTP Netron |
+| `LumenMcpAdapter` | Kelas | Adaptor HTTP MCP Streamable yang mendelegasikan ke Netron HTTP |
 | `DEFAULT_DOCS_DIR`, `DEFAULT_MAX_PATCH_BYTES`, `DEFAULT_MAX_DOCUMENT_BYTES` | Konstanta | Jalur default dan batas atas byte |
 
 ## Lihat juga {#see-also}
@@ -204,4 +155,4 @@ panggilan RPC langsung. Secara default, `allowedHostnames` dan
 - [Ringkasan Lumen](../../lumen/overview.md) — build statis, CLI, dan MCP lokal
 - [Arsitektur Lumen](../../lumen/architecture.md) — penguraian, proyeksi, dan gerbang verifikasi
 - [Ruang kerja riset](../../frontend/prism/research.md) — `ResearchDocument`, `ResearchEditor`, dan `KnowledgeGraph`
-- [Referensi token & RPC](./tokens-reference.mdx) — token DI dan layanan Titan yang diekspos di jalur jaringan (*wire*)
+- [Referensi token & RPC](./tokens-reference.mdx) — token DI dan layanan Titan yang diekspos di jalur jaringan
