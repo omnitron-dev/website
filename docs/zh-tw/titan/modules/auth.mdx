@@ -5,7 +5,7 @@ title: "titan-auth 身分驗證"
 description: "設定 JWT 驗證並將已驗證的身分連接至 Titan 服務呼叫。"
 locale: "zh-tw"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "91ad8ba0109d4f2b"
+canonicalSha256: "bafc9a40f46876a5"
 ---
 
 # titan-auth 身分驗證 {#titan-auth}
@@ -70,7 +70,7 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | 跨 `RecoveryDomain` 值（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` 等）進行網域隔離的 Ed25519 簽章與驗證 |
 | `parseRecoveryReceipt(value, intent)` | 根據原始 `RecoveryIntent` 驗證持久化的 `'applied' \| 'fenced'` `RecoveryReceipt` |
 
-請將憑證更新、工作階段撤銷與最終回執保留在所有應用程式複本共用的單一資料庫交易中。當回覆遺失時，可使用原始操作來查詢回執。Netron 會在稽核軌跡中省略復原酬載（payload）。面向瀏覽器的處理常式可使用 `@omnitron-dev/titan/netron/auth` 的 `readRequestOrigin` 來檢查實際的請求來源。[擁有者工作流程](../../omnitron/auth-rbac.md#installation-owner-recovery) · [協定與驗收條件](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+請將憑證更新、工作階段撤銷與最終回執保留在所有應用程式複本共用的單一資料庫交易中。當回覆遺失時，可使用原始操作來查詢回執。Netron 會在稽核軌跡中省略復原酬載（payload）。面向瀏覽器的處理常式可使用 `@omnitron-dev/titan/netron/auth` 的 `readRequestOrigin` 來檢查實際的請求來源。[擁有者工作流程](../../omnitron/auth-rbac.md#installation-owner-recovery) · [協定與驗收條件](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## 伺服器對伺服器 HTTP 讀取 {#server-to-server-http-reads}
 

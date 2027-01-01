@@ -6,7 +6,7 @@ title: "Küme + Filo"
 description: "Çok düğümlü Omnitron — lider seçimi, durum çoğaltma, filo operasyonları."
 locale: "tr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Küme + filo {#cluster-fleet}
@@ -416,9 +416,9 @@ uğramış bir işlemi inceleyebilir. Harici değişim sonrasında ileri yönlü
 başlatılan gizli bir çalışan süreçtir. Bunu el ile çağırmayın.
 
 Yeterlilik girdileri, kabul koşulları, replika kapasite politikaları ve
-kurtarma prosedürleri için [0.4.45 ana makine yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[dağıtım kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) ve
-[küme kapasitesi kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+kurtarma prosedürleri için [0.4.46 ana makine yükseltme kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[dağıtım kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) ve
+[küme kapasitesi kılavuzuna](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
 bakın.
 
 ### Küme kapasitesi ve aşamalı kabul {#cluster-capacity-and-rolling-admission}

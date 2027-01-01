@@ -6,7 +6,7 @@ title: "Kimlik doğrulama istemcisi"
 description: "AuthenticationClient — token depolama, otomatik yenileme, sekmeler arası senkronizasyon, hareketsizlik zaman aşımı."
 locale: "tr"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "d1d4e9953aa810c5"
+canonicalSha256: "39df1be61120f185"
 ---
 
 # Kimlik doğrulama istemcisi {#auth-client}
@@ -123,7 +123,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Çerez modunda yenileme ve çıkış uyarısı"}
-`v0.4.45` sürümünde `AuthenticationClient`'ın yerleşik `refreshConfig` ve `logoutConfig` `fetch()` çağrıları `transport`'un `credentials: 'include'` ayarını **iletmez** ve istemci tarafında tutulan bir `refreshToken` bulunmadığında (ki `NoopTokenStorage` ile her zaman böyledir) `refreshToken()` doğrudan `{ success: false, error: 'No refresh token available' }` döndürür. HttpOnly çerez modunda, yenileme ve çıkış işlemlerini açık bir `fetch(..., { credentials: 'include' })` veya RPC çağrısı üzerinden gerçekleştirip ardından `auth.setAuth(result)` / `auth.clearAuth()` çağırın.
+`v0.4.46` sürümünde `AuthenticationClient`'ın yerleşik `refreshConfig` ve `logoutConfig` `fetch()` çağrıları `transport`'un `credentials: 'include'` ayarını **iletmez** ve istemci tarafında tutulan bir `refreshToken` bulunmadığında (ki `NoopTokenStorage` ile her zaman böyledir) `refreshToken()` doğrudan `{ success: false, error: 'No refresh token available' }` döndürür. HttpOnly çerez modunda, yenileme ve çıkış işlemlerini açık bir `fetch(..., { credentials: 'include' })` veya RPC çağrısı üzerinden gerçekleştirip ardından `auth.setAuth(result)` / `auth.clearAuth()` çağırın.
 :::
 
 ## Token + sonuç yapıları {#token--result-shapes}

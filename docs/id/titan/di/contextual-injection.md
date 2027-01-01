@@ -6,7 +6,7 @@ title: "Injeksi Kontekstual"
 description: "Melakukan resolve provider yang berbeda berdasarkan konteks runtime — pengguna saat ini, environment, feature flag, tenant."
 locale: "id"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "686bf7490f8d97fa"
+canonicalSha256: "1eb87760ba324f01"
 ---
 
 # Injeksi Kontekstual {#contextual-injection}
@@ -17,7 +17,7 @@ saat ini, tenant aktif, environment, atau feature flag. Dependensi yang
 sama, implementasi berbeda, dipilih per request atau per scope.
 
 Seluruh subsistem ini berada di
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/nexus/context.ts).
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/nexus/context.ts).
 Subsistem ini memiliki empat komponen utama:
 
 - **`ContextProvider`** — wadah key/value untuk nilai konteks

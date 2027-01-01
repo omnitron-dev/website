@@ -6,26 +6,26 @@ title: "Catalogo dei componenti"
 description: "Riferimento per singolo componente dei widget in Prism."
 locale: "it"
 canonicalId: "frontend/prism/components"
-canonicalSha256: "c3d61a3f242be50a"
+canonicalSha256: "3abe5bbd711c4523"
 ---
 
 # Catalogo dei componenti {#components-catalog}
 
 Scegli un'attività, prova l'esempio e apri **Source code** per ispezionare il TypeScript.
-La documentazione di riferimento rimane disponibile anche con JavaScript disabilitato.
+Il riferimento resta disponibile anche con JavaScript disabilitato.
 
 | Attività | Vai a |
 | --- | --- |
-| Spiegare un errore o mostrare l'avanzamento | [Stato e feedback](#status--feedback) |
+| Spiegare un errore o mostrare un avanzamento | [Stato e feedback](#status--feedback) |
 | Offrire un ricaricamento senza perdere una bozza | [Avvisi di aggiornamento](#update-notices) |
-| Presentare record | [Visualizzazione dei dati](#data-display) |
+| Presentare record | [Visualizzazione dati](#data-display) |
 | Spostarsi tra le schermate | [Navigazione](#navigation) |
-| Raccogliere input | [Moduli](#input--form) |
-| Organizzare una pagina | [Utility di layout](#layout--utility) o [layout di pagina](./layouts.md) |
-| Assemblare uno spazio di lavoro per documenti | [Layout di documento](#doclayout) o [spazi di lavoro di ricerca](./research.md) |
+| Raccogliere input | [Form](#input--form) |
+| Organizzare una pagina | [Utilità di layout](#layout--utility) o [layout di pagina](./layouts.md) |
+| Assemblare un'area di lavoro per documenti | [Layout del documento](#doclayout) o [aree di lavoro di ricerca](./research.md) |
 
 Usa i [blocchi](./blocks.md) per sezioni complete di schermata.
-Verifica le [importazioni](#per-component-subpaths) e il [comportamento da tastiera](#accessibility--across-the-catalog)
+Controlla gli [import](#per-component-subpaths) e il [comportamento da tastiera](#accessibility--across-the-catalog)
 prima di integrare un componente.
 
 ## Stato e feedback {#status--feedback}
@@ -55,13 +55,13 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 | `title` | `ReactNode` | — | Riga iniziale in grassetto |
 | `onClose` | `() => void` | — | Mostra il pulsante di chiusura |
 | `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | Peso visivo |
-| `icon` | `ReactNode \| false` | (derivato) | Sostituisce l'icona (o `false` per nasconderla) |
+| `icon` | `ReactNode \| false` | (derivato) | Sostituzione (o `false` per nascondere) |
 | `closable` | `boolean` | `false` | Mostra il pulsante di chiusura |
 
-**`<FormAlert>`** è la superficie canonica per gli errori **inline** nei
-moduli — toast e snackbar sono riservati agli eventi transitori in
-background. Il valore predefinito è `severity="error"`; passa il messaggio
-come **children** (non esiste una prop `error`). Abbinalo a
+**`<FormAlert>`** è la superficie canonica per gli errori **inline** dei
+form — toast/snackbar sono riservati agli eventi transitori in
+background. Il valore predefinito è `severity="error"`; passa il messaggio come
+**children** (non esiste una prop `error`). Abbinalo a
 `react-hook-form`:
 
 ```tsx
@@ -78,9 +78,9 @@ const { formState, register } = useForm();
 ### Avvisi di aggiornamento {#update-notices}
 
 Mantieni montato l'editor quando arriva una nuova build. Crea un monitor per
-applicazione e renderizza il relativo avviso sopra il router. Il reader appartiene
-alla tua applicazione. In questo esempio il server pubblica `{ "version": "…" }`
-su `/build.json` e l'HTML contiene un tag `<meta name="build">` corrispondente.
+applicazione e renderizza il relativo avviso sopra il router. Il reader appartiene alla
+tua applicazione. In questo esempio il server pubblica `{ "version": "…" }`
+su `/build.json` e l'HTML contiene un `<meta name="build">` corrispondente.
 
 ```tsx
 import {
@@ -112,39 +112,39 @@ export function BuildBanner() {
 }
 ```
 
-Il reader mostrato sopra confronta solo gli ID di build. Per la manutenzione, usa un
-endpoint di stato attendibile che autorizzi o termini esplicitamente il blocco (`hold`).
-Decidi come visualizzare ciascuno stato prima di abilitare una risposta bloccante.
+Il reader qui sopra confronta solo gli ID di build. Per la manutenzione, usa un endpoint
+di stato attendibile che autorizzi o termini esplicitamente il blocco. Decidi come
+mostrare ciascuno stato prima di abilitare una risposta bloccante.
 
 | Snapshot | Cosa vede l'utente | Quando cambia |
 | --- | --- | --- |
-| `current` | Nessun avviso | È anche lo snapshot iniziale lato server, prima della prima lettura. |
-| `scheduled` | Un annuncio non bloccante | Un `checkAt` opzionale in millisecondi epoch richiede un'altra lettura. Il suo raggiungimento non può avviare un blocco. |
-| `holding` | Una finestra modale con un `title` obbligatorio | Uno stato verificato o `updates.hold(data)` dopo un rifiuto per manutenzione autenticato. |
-| `unconfirmed` | L'avviso bloccante resta aperto | Una lettura è fallita o la connettività si è interrotta durante il blocco. Offri `updates.refresh()`. |
-| `available` / `load-error` | Un avviso non bloccante con l'azione fornita da te | Una build diversa o un errore di preload di Vite. Un errore di risorsa da solo non può dimostrare la presenza di un aggiornamento. |
+| `current` | Nessun avviso | Anche lo snapshot iniziale del server, prima della prima lettura. |
+| `scheduled` | Un annuncio non bloccante | Il campo opzionale `checkAt` in millisecondi epoch richiede un'altra lettura. Raggiungerlo non può avviare un blocco. |
+| `holding` | Una modale con `title` obbligatorio | Uno stato verificato o `updates.hold(data)` dopo un rifiuto autenticato per manutenzione. |
+| `unconfirmed` | L'avviso bloccante resta aperto | Una lettura è fallita o si è persa la connettività durante il blocco. Offri `updates.refresh()`. |
+| `available` / `load-error` | Un avviso non bloccante con l'azione fornita da te | Una build diversa o un errore di preload di Vite. Un errore di risorsa da solo non può dimostrare un aggiornamento. |
 
 `useUpdateMonitor` avvia e rilascia l'observer insieme al proprio componente.
-Gli intervalli predefiniti sono 60 secondi in condizioni normali e 5 secondi mentre è attivo il blocco.
+Gli intervalli predefiniti sono 60 secondi normalmente e 5 secondi durante il blocco.
 Le letture vanno in timeout dopo 5 secondi. Le schede nascoste o offline interrompono il polling e
-controllano nuovamente al ritorno. Una lettura fallita da sola non può rimuovere un blocco. Mantieni il
-modulo montato dietro la modale. Il tasto Esc e i clic sul backdrop non possono
-chiuderla. Il monitor non ricarica mai la scheda né ritenta un'operazione dell'utente.
+ricontrollano al ritorno. Una lettura fallita da sola non può rimuovere un blocco. Mantieni il
+form montato dietro la modale. I tasti Escape e i clic sul backdrop non possono chiuderla.
+Il monitor non ricarica mai la scheda né ritenta un'operazione dell'utente.
 Per inizializzare il monitor in un modulo di bootstrap iniziale o in codice indipendente dal server
 senza importare React o MUI, importa `createUpdateMonitor` (e i relativi tipi
 `UpdateMonitor`, `UpdateMonitorOptions`, `UpdateObservation`, `UpdateSnapshot`)
 da `@omnitron-dev/prism/update-monitor` — esporta esattamente la stessa factory
-di `@omnitron-dev/prism/components/alert`, mantenendo invece `useUpdateMonitor` e
-`UpdateNotice` nell'entry point UI.
-Scopri come [Console gestisce una route non riuscita](../../omnitron/console.md#publishing-console-updates).
+di `@omnitron-dev/prism/components/alert`, mantenendo `useUpdateMonitor` e
+`UpdateNotice` nell'entry point dell'interfaccia utente.
+Scopri come [Console gestisce una route fallita](../../omnitron/console.md#publishing-console-updates).
 
 ### `<NotificationCenter>` {#notification-center}
 
 `@omnitron-dev/prism/components/alert` esporta anche `<NotificationCenter>`, una
-finestra di dialogo per le notifiche accessibile da tastiera, usata da Console e dagli
-spazi di lavoro di ricerca collaborativi. L'apertura della finestra non segna mai automaticamente gli elementi come letti;
-l'host fornisce gli elementi autorizzati e paginati `items: NotificationCenterItem[]`,
-`unreadCount`, lo stato del filtro `unreadOnly` e le callback `onOpenItem`, `onMarkRead` e
+finestra di dialogo per le notifiche accessibile da tastiera, usata da Console e dalle aree di lavoro
+di ricerca collaborativa. L'apertura della finestra di dialogo non contrassegna mai automaticamente gli elementi come letti;
+l'host fornisce `items: NotificationCenterItem[]` autorizzati e impaginati,
+`unreadCount`, lo stato del filtro `unreadOnly`, le callback `onOpenItem`, `onMarkRead` e
 l'opzionale `onMarkAllRead`.
 
 ```tsx
@@ -175,7 +175,7 @@ export function InboxDialog({ open, onClose, items }: {
 <PrismExample example="snackbar" hydrate="visible" locale="it" />
 
 Notifiche globali transitorie. `<PrismProvider>` **non** monta automaticamente un
-host per le snackbar — avvolgi l'app con `<SnackbarProvider>` (da
+host per snackbar — avvolgi la tua app con `<SnackbarProvider>` (da
 `@omnitron-dev/prism/components/snackbar` o `@omnitron-dev/prism`) prima di
 chiamare `useSnackbar()`:
 
@@ -210,7 +210,7 @@ export function CopyPanel({ text }: { text: string }) {
 | `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` |
 | `duration` | `number` (ms) | — |
 | `action` | `ReactNode` | — |
-| `position` | `{ vertical, horizontal }` (MUI `SnackbarOrigin`) | — |
+| `position` | `{ vertical, horizontal }` (`SnackbarOrigin` di MUI) | — |
 | `key` | `string \| number` | — |
 
 `useSnackbar()` espone anche le scorciatoie `success` / `error` / `warning` /
@@ -252,13 +252,13 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 mentre viene risolta. È esportato anche il preset `<DeleteDialog>`. Passa
 `mobileSheet` (predefinito `false`) su `<ConfirmDialog>` o `<DeleteDialog>` — oppure
 applica l'helper `mobileDialogSheetSx` esportato da
-`@omnitron-dev/prism/components/confirm-dialog` a una `<Dialog scroll="paper" sx={mobileDialogSheetSx}>` MUI personalizzata — per renderizzare un bottom sheet
-sotto `sm` (fino a `90dvh`, compatibile con safe-area ed `env(keyboard-inset-height)`,
-con contenuto scorrevole e azioni con a capo automatico) lasciando invariati desktop, `fullScreen`
+`@omnitron-dev/prism/components/confirm-dialog` a un `<Dialog scroll="paper" sx={mobileDialogSheetSx}>` MUI personalizzato — per renderizzare un bottom sheet
+sotto `sm` (fino a `90dvh`, consapevole di safe-area e `env(keyboard-inset-height)`,
+con contenuto scorrevole e azioni che vanno a capo) lasciando invariati desktop, `fullScreen`
 e `scroll="body"`.
 
 Per revisioni operative lunghe in cui titolo e pulsanti decisionali devono rimanere
-visibili mentre si scorrono le evidenze, `@omnitron-dev/prism/components/confirm-dialog`
+visibili durante lo scorrimento delle evidenze, `@omnitron-dev/prism/components/confirm-dialog`
 esporta anche `<ReviewDialog>`:
 
 ```tsx
@@ -283,7 +283,7 @@ export function StopReview({ open, onClose, onConfirm }: {
 }
 ```
 
-Ometti `onClose` quando una revisione non può essere chiusa in sicurezza; il focus torna al
+Ometti `onClose` mentre una revisione non può essere chiusa in sicurezza; il focus torna al
 trigger dopo la chiusura tramite `useOverlayFocusReturn`.
 
 ### `<Tooltip>` {#tooltip}
@@ -300,14 +300,14 @@ import { Tooltip } from '@omnitron-dev/prism';
 </Tooltip>
 ```
 
-Tooltip MUI standard integrato con il tema Prism. Deve racchiudere un
-singolo elemento figlio (non un frammento).
+Tooltip MUI standard integrato con il tema di Prism. Avvolgi un
+singolo elemento figlio (non un fragment).
 
 ### `<LoadingScreen>` {#loadingscreen}
 
 <PrismExample example="loading-screen" hydrate="visible" locale="it" />
 
-Barra di caricamento a tutto viewport — l'uso tipico è come fallback di Suspense:
+Barra di caricamento a intero viewport — l'uso tipico è come fallback di Suspense:
 
 ```tsx
 import { LoadingScreen } from '@omnitron-dev/prism';
@@ -317,9 +317,9 @@ import { LoadingScreen } from '@omnitron-dev/prism';
 </Suspense>
 ```
 
-Passa `portal` per renderizzare tramite un portal, oppure personalizza l'indicatore
-di avanzamento tramite `slots.progress` / `slotProps.progress`.
-Sono esportati anche `SplashScreen` (schermata iniziale con branding) e `Spinner` (inline).
+Passa `portal` per renderizzare tramite un portal, oppure sovrascrivi l'indicatore di
+avanzamento tramite `slots.progress` / `slotProps.progress`.
+Sono esportati anche `SplashScreen` (a schermo intero con branding) e `Spinner` (inline).
 
 ### `<Skeleton>` {#skeleton}
 
@@ -335,14 +335,14 @@ import { Skeleton, CardSkeleton, TableSkeleton }
 ```
 
 `<Skeleton>` avvolge lo Skeleton di MUI (`variant`: `text` /
-`circular` / `rectangular`). Per segnaposto composti usa gli
-export dedicati `<CardSkeleton>` e `<TableSkeleton>`.
+`circular` / `rectangular`). Per i segnaposto compositi usa i componenti dedicati
+esportati `<CardSkeleton>` e `<TableSkeleton>`.
 
 ### `<EmptyContent>` {#emptycontent}
 
 <PrismExample example="empty-content" hydrate="visible" locale="it" />
 
-Scheda intuitiva per stato vuoto. Usala su ogni elenco che può risultare vuoto.
+Scheda amichevole per stato vuoto. Usala su ogni elenco che può risultare vuoto.
 
 ```tsx
 import { EmptyContent } from '@omnitron-dev/prism';
@@ -359,8 +359,8 @@ import { EmptyContent } from '@omnitron-dev/prism';
 )}
 ```
 
-`illustration` e `icon` accettano entrambi un `ReactNode` (non esistono
-illustrazioni predefinite con nome). `icon` viene renderizzata dentro un
+Sia `illustration` sia `icon` accettano un `ReactNode` (non ci sono
+illustrazioni predefinite con nome). `icon` viene renderizzata all'interno di un
 contenitore circolare colorato; `illustration` viene renderizzata così com'è.
 `SearchEmptyContent` e `LoadingEmptyContent` sono varianti
 preimpostate.
@@ -385,14 +385,14 @@ import { ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Intercetta gli errori sincroni di rendering. Non intercetta gli errori asincroni o dei
-gestori di eventi — quelli passano attraverso i gestori globali degli errori di `window`.
+Intercetta gli errori di rendering sincroni. Non intercetta gli errori asincroni o dei gestori
+di eventi — questi passano attraverso i gestori di errore globali di `window`.
 Ometti `fallback` per usare la schermata di errore integrata (con i dettagli dello
-stack in modalità dev).
+stack in modalità sviluppo).
 
-Posiziona un error boundary di route attorno all'outlet e mantieni gli editor persistenti
-al di fuori di esso. Se un nuovo valore di `resetKeys` causa il fallimento, il boundary
-mostra il fallback una sola volta. Una modifica successiva delle chiavi reimposta un
+Posiziona un boundary di route attorno all'outlet e mantieni gli editor persistenti
+al di fuori di esso. Se un nuovo valore di `resetKeys` causa l'errore, il boundary
+mostra il fallback una sola volta. Una successiva modifica delle chiavi reimposta un
 fallback già visibile. Questo impedisce di ritentare la route fallita durante
 lo stesso aggiornamento.
 
@@ -413,17 +413,17 @@ import { LinearProgress, CircularProgress, ProgressBar, CountdownRing }
 ```
 
 Varianti lineari e circolari; modalità determinate e indeterminate.
-(Non esiste un unico export `<Progress>` — scegli il
+(Non esiste un singolo export `<Progress>` — scegli il
 componente specifico.)
 
-`CountdownRing` esegue il conto alla rovescia verso una **scadenza** (`Date` o stringa
+`CountdownRing` effettua il conto alla rovescia verso una **scadenza** (`Date` o stringa
 ISO), non per una durata: sopravvive a un remount e a una
-scheda messa in background, situazioni in cui un timer basato sulla durata sbaglia.
+scheda in background, situazioni in cui un timer basato sulla durata sbaglia.
 `totalMs` è solo il denominatore per la frazione riempita — omettilo
-e l'anello partirà pieno. Passa a `warningColor` sotto
-`warningThresholdMs` e a `expiredColor` superata la scadenza.
+e l'anello parte pieno. Passa a `warningColor` sotto
+`warningThresholdMs` e a `expiredColor` oltre la scadenza.
 
-## Visualizzazione dei dati {#data-display}
+## Visualizzazione dati {#data-display}
 
 ### `<Card>` {#card}
 
@@ -450,31 +450,31 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 ```
 
 `StatCard` accetta `label` e `value` (entrambi obbligatori), oltre a
-`change` (una percentuale, renderizzata con l'indicazione della direzione), `icon`,
+`change` (una percentuale, renderizzata con la direzione), `icon`,
 `color`, `subtitle` e `loading`. Estende
 `Omit<CardProps, 'children'>`, quindi `title` è una prop valida —
-ereditata da `Card` — ma rappresenta l'*intestazione della card*, non la
+ereditata da `Card` — ma rappresenta l'*intestazione della scheda*, non la
 statistica. Un riquadro a cui vengono passati `title` e `total` renderizza un'intestazione con una
-statistica vuota sottostante, motivo per cui la coppia errata non appare
-rotta a prima vista. Su contenitori stretti, `StatCard` utilizza una
-container query inline (`containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`
-quando viene fornita `icon`): la colonna del testo va a capo in modo pulito (`minWidth: 0`,
-`overflowWrap: 'anywhere'`), gli skeleton di caricamento si limitano a `maxWidth: '100%'` e
-il wrapper decorativo `icon` (`aria-hidden="true"`) si nasconde automaticamente sotto
+statistica vuota sotto, motivo per cui la coppia errata non appare
+rotta a prima vista. Sui contenitori stretti, `StatCard` usa una container query
+inline (`containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`
+quando viene fornita `icon`): la colonna di testo va a capo in modo pulito (`minWidth: 0`,
+`overflowWrap: 'anywhere'`), gli skeleton di caricamento si limitano a `maxWidth: '100%'`, e
+il contenitore decorativo di `icon` (`aria-hidden="true"`) si nasconde automaticamente sotto
 `10rem`.
 
 | Prop | Tipo | Predefinito | Note |
 | ---- | ---- | ----------- | ---- |
 | `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | Peso visivo |
-| `title` | `ReactNode` | — | Titolo dell'intestazione della card |
-| `subheader` | `ReactNode` | — | Sottotitolo dell'intestazione della card |
-| `headerAction` | `ReactNode` | — | Slot in alto a destra nell'intestazione |
+| `title` | `ReactNode` | — | Titolo dell'intestazione della scheda |
+| `subheader` | `ReactNode` | — | Sottotitolo dell'intestazione della scheda |
+| `headerAction` | `ReactNode` | — | Slot dell'intestazione in alto a destra |
 | `actions` | `ReactNode` | — | Riga delle azioni nel piè di pagina |
 | `disablePadding` | `boolean` | `false` | Rimuove il padding del contenuto |
 
-Card estende `Card` di MUI, quindi le prop di MUI (`onClick`, `elevation`,
-`sx`, …) vengono inoltrate. Sono esportati anche `CardSection` e `StatCard`.
-Le card vengono tipicamente disposte in una `<Grid>` — `<Card>`
+`Card` estende `Card` di MUI, quindi le prop di MUI (`onClick`, `elevation`,
+`sx`, …) vengono passate attraverso il componente. Sono esportati anche `CardSection` e `StatCard`.
+Le schede vengono tipicamente disposte in una `<Grid>` — `<Card>`
 di per sé non gestisce il layout.
 
 ### `<Avatar>` {#avatar}
@@ -494,26 +494,26 @@ import { Avatar, CustomAvatarGroup } from '@omnitron-dev/prism';
 
 | Prop | Tipo | Predefinito | Note |
 | ---- | ---- | ----------- | ---- |
-| `src` | `string` | — | URL dell'immagine; fallback alle iniziali |
-| `name` | `string` | — | Usato per iniziali + testo alternativo |
+| `src` | `string` | — | URL dell'immagine; fallback sulle iniziali |
+| `name` | `string` | — | Usato per iniziali e testo alt |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | |
 | `online` / `offline` | `boolean` | — | Pallino indicatore di stato |
-| `badge` | `ReactNode` | — | Badge d'angolo (es. conteggio) |
+| `badge` | `ReactNode` | — | Badge d'angolo (ad es. conteggio) |
 | `badgeColor` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'error' \| 'info'` | — | |
 | `shape` | `'circular' \| 'rounded' \| 'square'` | `'circular'` | |
 
 Il fallback è **deterministico** — lo stesso nome produce sempre
-lo stesso colore e le stesse iniziali, così gli utenti risultano visivamente identificabili
+lo stesso colore + iniziali, così gli utenti sono visivamente identificabili
 anche senza foto.
 
 ### `<Badge>` {#badge}
 
 <PrismExample example="badge" hydrate="visible" locale="it" />
 
-`<Badge>` incapsula il Badge di MUI (usare `badgeContent` / `variant="dot"`).
-Per una sovrapposizione con conteggio, l'helper `<CountBadge>` (con `count` /
-`max`) è più ergonomico; `<StatusDot>` renderizza un pallino di stato
-autonomo:
+`<Badge>` avvolge il Badge di MUI (usa `badgeContent` / `variant="dot"`).
+Per un overlay numerico, l'helper `<CountBadge>` (con `count` /
+`max`) è più ergonomico; `<StatusDot>` renderizza un pallino
+di stato autonomo:
 
 ```tsx
 import { Badge, CountBadge, StatusDot }
@@ -541,12 +541,12 @@ import { Badge, CountBadge, StatusDot }
 
 <PrismExample example="table" hydrate="visible" locale="it" />
 
-La tabella di basso livello. Per la maggior parte delle tabelle applicative, preferire
+La tabella di basso livello. Per la maggior parte delle tabelle applicative, preferisci
 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table) o
 `<AdminDataTable>` (riesportato da `components/admin-filters`),
-che aggiungono filtraggio, ordinamento, paginazione e azioni di riga.
+che aggiungono filtraggio, ordinamento, paginazione e azioni sulle righe.
 
-`<Table>` è guidato dalla configurazione — passare `columns` + `data` (non è
+`<Table>` è basato su configurazione — passa `columns` + `data` (non è
 una composizione in stile MUI di `<TableRow>` / `<TableCell>`):
 
 ```tsx
@@ -567,22 +567,22 @@ declare const users: UserRow[];
 />
 ```
 
-Da Prism 0.4.13, impostare `rowHeader: true` sulla colonna che identifica ciascun record. Le relative celle diventano intestazioni di riga native, in modo che uno screen reader possa identificare il record mentre legge una misurazione in un'altra colonna.
+A partire da Prism 0.4.13, imposta `rowHeader: true` sulla colonna che identifica ciascun record. Le sue celle diventano intestazioni di riga native, così che uno screen reader possa identificare il record mentre legge una misurazione in un'altra colonna.
 Il componente supporta anche le prop `selectable`, `sortable`, `paginated`,
-`rowGroup` (`{ key, label, header, collapsed? }` — che renderizza un
-`<tbody>` etichettato per gruppo nella pagina corrente, con righe `data-group-header`
-non selezionabili saltate dalla navigazione con i tasti freccia di `TableViewport` ed escluse dai
-conteggi della paginazione pur preservando gli indici originali di pagina nelle callback di riga)
-e `loading` (vedere `TableProps`). Sia `Table` sia `AdminDataTable` utilizzano un
+`rowGroup` (`{ key, label, header, collapsed? }` — che renderizza un `<tbody>`
+etichettato per gruppo nella pagina corrente con righe `data-group-header` non selezionabili,
+saltate dalla navigazione tramite tasti freccia di `TableViewport` ed escluse dai
+conteggi della paginazione pur preservando gli indici di pagina originali nei callback di riga)
+e `loading` (vedi `TableProps`). Sia `Table` che `AdminDataTable` usano un
 `TableViewport` delimitato e focalizzabile da tastiera con una `scrollLabel` localizzabile.
-La paginazione rimane all'esterno dell'area di scorrimento e si adatta alla larghezza del contenitore;
-`maxHeight` limita le righe. Le celle d'intestazione sticky utilizzano una superficie opaca del tema.
+La paginazione rimane esterna all'area di scorrimento e si adatta alla larghezza del contenitore;
+`maxHeight` limita le righe. Le celle d'intestazione fisse utilizzano una superficie opaca del tema.
 Le righe con `onRowClick` accettano Invio e Spazio quando la riga stessa ha il focus;
-gli eventi da tastiera provenienti dai controlli annidati mantengono il comportamento originale.
+gli eventi da tastiera provenienti da controlli annidati mantengono il loro comportamento originale.
 
-Usare `TableColumn.minWidth` oppure la prop `sx` della tabella per ottenere colonne leggibili.
-`AdminDataTable` accetta `minWidth` per la tabella e `ColumnDef.minWidth` per
-le singole colonne. Per una tabella MUI composta, riutilizzare direttamente lo stesso viewport:
+Usa `TableColumn.minWidth` o `sx` della tabella per mantenere leggibili le colonne.
+`AdminDataTable` accetta `minWidth` per la tabella e `ColumnDef.minWidth` per le
+singole colonne. Per una tabella MUI composta, riutilizza direttamente lo stesso viewport:
 
 ```tsx
 import { TableViewport } from '@omnitron-dev/prism/components/table';
@@ -593,11 +593,11 @@ import MuiTable from '@mui/material/Table';
 </TableViewport>
 ```
 
-Mantenere la paginazione all'esterno di `TableViewport`. Fornisce l'area di scorrimento, non i dati
+Mantieni la paginazione esterna a `TableViewport`. Esso fornisce l'area di scorrimento, non i dati
 delle righe, l'ordinamento o una seconda implementazione della paginazione.
 
-Per confronti numerici su intervallo condiviso in cui utenti di screen reader e lettori
-vedenti necessitano dei valori esatti accanto ai marcatori visivi, `@omnitron-dev/prism/components/table`
+Per confronti numerici su intervalli condivisi in cui gli utenti di screen reader e i lettori
+vedenti necessitano di valori esatti accanto a marcatori visivi, `@omnitron-dev/prism/components/table`
 (riesportato anche da `@omnitron-dev/prism/components` e dalla radice) esporta
 `ComparisonScale` (con `ComparisonScaleProps` e `ComparisonScaleRow`):
 
@@ -628,17 +628,114 @@ const scaleProps: ComparisonScaleProps = {
 ```
 
 `ComparisonScale` renderizza una `<table>` nativa con intestazioni di riga, una traccia
-dot-plot SVG decorativa (`aria-hidden="true"`) e valori `<bdi>`. Ogni riga utilizza
+decorativa SVG a punti (`aria-hidden="true"`) e valori `<bdi>`. Ogni riga utilizza
 una di quattro forme di marcatore distinte (`'circle' | 'square' | 'diamond' | 'triangle'`);
 `0` viene renderizzato all'inizio dell'intervallo, `null` renderizza `missingLabel` (predefinito
 `'—'`) senza marcatore, mentre limiti non validi, ID duplicati, forme non supportate o
-valori fuori intervallo sollevano `RangeError`.
+valori fuori intervallo lanciano `RangeError`.
+
+### `<AdminDataTable>` {#admindatatable}
+
+`@omnitron-dev/prism/components/admin-filters/admin-data-table` (riesportato anche
+da `@omnitron-dev/prism/components/admin-filters`,
+`@omnitron-dev/prism/components` e `@omnitron-dev/prism`) fornisce una
+tabella amministrativa paginata lato server, ordinabile e selezionabile, costruita su
+`TableViewport` con separazione esplicita dello stato di lettura, in modo che righe obsolete e totali
+prematuri non trapelino mai tra cambi di query o di autorizzazione.
+
+| Stato | Prop | Comportamento renderizzato |
+| --- | --- | --- |
+| Prima lettura o cambio di ambito | `loading={true}` (ha la precedenza su `refreshing`) | Imposta `aria-busy="true"` sulla tabella, renderizza un'etichetta con `role="status"` (`loadingLabel`, predefinito `'Loading data…'`) all'esterno della tabella occupata, mostra righe skeleton con `aria-hidden` e nasconde le righe precedenti, `loadError`, `renderExpanded`, `bulkActions` e `TablePagination` (sopprimendo i totali prematuri `0–0 of 0`). |
+| Aggiornamento della stessa pagina autorizzata | `refreshing={true}` con `data` confermati (`loading={false}`) | Imposta `aria-busy="true"`, annuncia `refreshingLabel` (predefinito `'Refreshing data…'`) all'esterno della tabella, mantiene visibili in sola lettura le righe e l'intervallo correnti, disabilita ordinamento, selezione, navigazione da tastiera di `TableViewport` e paginazione, nasconde `bulkActions` e `loadError` parziali, imposta `inert` su `<tbody>` e blocca puntatore, clic, change, submit e attivazione da tastiera dai **React portal** all'interno di celle o righe espanse (lasciando attivi `Tab` ed `Escape` per lo spostamento del focus e la chiusura). |
+| Aggiornamento senza righe utilizzabili | `refreshing={true}` con `data={[]}` | Renderizza solo lo stato `refreshingLabel` e gli skeleton con `aria-hidden`; nasconde `emptyMessage`, `loadError`, paginazione e `Previous page`. |
+| Query vuota confermata | `data={[]}`, `total={0}`, `!loading && !refreshing`, nessun `loadError` | Renderizza `<EmptyIcon />` ed `emptyMessage` (`role="status"`), senza intervallo di paginazione e con intestazioni di ordinamento semplici non interattive. |
+| Pagina successiva vuota | `data={[]}`, `total > 0`, `!loading && !refreshing`, nessun `loadError` | Annuncia `paginationLabels.emptyPage` (predefinito `'No rows on this page'`) e renderizza un pulsante focalizzabile `Previous page` (`paginationLabels.previousPage`) quando `page > 0`, senza un intervallo fuorviante. |
+| Lettura fallita | `loadError` non vuoto, `!loading && !refreshing` | Con `data={[]}`: visualizza `loadErrorLabels.empty` (`'Could not load this data'`) + dettaglio dell'errore, sopprime `emptyMessage` e paginazione e mantiene abilitato `Previous page` quando `page > 0`. Con `data.length > 0`: renderizza un banner di avviso (`loadErrorLabels.partial`, `'Some of this data could not be loaded'`) sopra le righe esistenti. |
+
+`AdminDataTable` non mantiene alcuna cache interna delle pagine precedenti. Attiva
+`refreshing` **solo** quando utente autenticato, permessi, workspace,
+filtri, ordinamento e pagina sono invariati. Ogni volta che uno qualsiasi di questi cambia, svuota
+`data`, `total`, `selectedKeys`, menu di riga aperti e `loadError` precedenti, imposta
+`loading={true}` e scarta le risposte tardive provenienti da richieste superate.
+
+```tsx
+import { useState } from 'react';
+import {
+  AdminDataTable,
+  type ColumnDef,
+} from '@omnitron-dev/prism/components/admin-filters/admin-data-table';
+
+interface OrderRow {
+  id: string;
+  number: string;
+  status: string;
+}
+
+const columns: ColumnDef<OrderRow>[] = [
+  { key: 'number', header: 'Order', sortable: true, render: (row) => row.number },
+  { key: 'status', header: 'Status', render: (row) => row.status },
+];
+
+export function OrdersTable({
+  rows,
+  total,
+  page,
+  isScopeChange,
+  isSameQueryRefresh,
+  loadError,
+  onPageChange,
+}: {
+  rows: OrderRow[];
+  total: number;
+  page: number;
+  isScopeChange: boolean;
+  isSameQueryRefresh: boolean;
+  loadError: string | null;
+  onPageChange: (nextPage: number) => void;
+}) {
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+
+  const handlePageChange = (nextPage: number) => {
+    setSelectedKeys(new Set());
+    onPageChange(nextPage);
+  };
+
+  return (
+    <AdminDataTable<OrderRow>
+      columns={columns}
+      data={rows}
+      total={total}
+      page={page}
+      pageSize={25}
+      onPageChange={handlePageChange}
+      rowKey={(row) => row.id}
+      loading={isScopeChange}
+      refreshing={isSameQueryRefresh}
+      loadingLabel="Loading orders…"
+      refreshingLabel="Refreshing orders…"
+      emptyMessage="No orders found"
+      loadError={loadError}
+      loadErrorLabels={{
+        empty: 'Could not load orders',
+        partial: 'Some orders could not be loaded',
+      }}
+      paginationLabels={{
+        emptyPage: 'No orders on this page',
+        previousPage: 'Previous page',
+      }}
+      selectable
+      selectedKeys={selectedKeys}
+      onSelectionChange={setSelectedKeys}
+    />
+  );
+}
+```
 
 ### `<Chart>` {#chart}
 
 <PrismExample example="chart" deferred="true" hydrate="visible" locale="it" />
 
-Wrapper di ApexCharts con impostazioni predefinite consapevoli del tema.
+Wrapper ApexCharts con impostazioni predefinite sensibili al tema.
 
 ```tsx
 import { Chart, useChart } from '@omnitron-dev/prism/components/chart';
@@ -655,37 +752,37 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 }
 ```
 
-`useChart` unisce le personalizzazioni ai valori predefiniti del tema Prism
-(colori, griglie, tooltip, font). Passare sempre da questo hook
-invece di fornire opzioni ApexCharts grezze — mantiene coerente il
-theming.
+`useChart` unisce le tue personalizzazioni alle impostazioni predefinite del tema Prism
+(colori, griglie, tooltip, font). Passa sempre attraverso di esso
+anziché fornire opzioni ApexCharts grezze — mantiene coerente
+la gestione del tema.
 
-L'entry autonoma `components/chart` mantiene i grafici fuori dal barrel principale dei componenti
-dell'applicazione. La libreria di plotting viene caricata in modo lazy. Le altezze numeriche riservano
-lo spazio del grafico durante il caricamento; il wrapper può restringersi all'interno di workspace flex/grid.
+L'entry point autonomo `components/chart` mantiene i grafici fuori dal barrel
+principale dei componenti di un'applicazione. La libreria di plotting viene caricata in modo lazy. Le altezze numeriche riservano lo
+spazio del grafico durante il caricamento; il wrapper può ridursi all'interno di workspace flex/grid.
 Tooltip e legende ereditano il tema attivo, inclusi i prefissi personalizzati delle variabili CSS.
-`prefers-reduced-motion` disabilita le animazioni anche se abilitate dal chiamante.
+`prefers-reduced-motion` disabilita le animazioni anche se il chiamante le abilita.
 
-Per serie temporali operative, usare linee rette, unità esplicite ed etichette temporali locali/UTC.
+Per le serie temporali operative, usa linee spezzate dritte, unità esplicite ed etichette orarie locali/UTC.
 `ChartSeries` accetta `Array<number | null>`, `number[][]`,
 `Array<{ x: string | number; y: number | null }>` e
-`Array<{ x: string | number; y: [number, number] | null }>` (per intervalli `rangeBar` e
+`Array<{ x: string | number; y: [number, number] | null }>` (per gli intervalli di `rangeBar` e
 `rangeArea`, mentre `number[]` di primo livello rimane numerico per i grafici a torta/ciambella).
-Usare `null` (`y: null`) per i campioni mancanti; non sostituire con zero né collegare
-lunghi intervalli vuoti. Fornire un nome accessibile (`role="img"`, `aria-label`) e un'alternativa
-tabellare quando contano i valori esatti. I controlli di selezione dovrebbero essere normali
+Usa `null` (`y: null`) per i campioni mancanti; non sostituire con zero e non collegare
+interruzioni lunghe. Fornisci un nome accessibile (`role="img"`, `aria-label`) e un'alternativa
+tabellare quando i valori esatti sono importanti. I controlli di selezione dovrebbero essere normali
 pulsanti azionabili da tastiera esterni all'immagine. `ChartLegends` manda a capo le etichette lunghe.
 
 Valori `type` supportati: `line`, `area`, `bar`, `pie`, `donut`,
 `radialBar`, `scatter`, `bubble`, `heatmap`, `candlestick`,
 `boxPlot`, `radar`, `polarArea`, `rangeBar`, `rangeArea`,
-`treemap`. (Non esiste il tipo `column` — usare `bar`.)
+`treemap`. (Non esiste il tipo `column` — usa `bar`.)
 
 ### `<Carousel>` {#carousel}
 
 <PrismExample example="carousel" deferred="true" hydrate="visible" locale="it" />
 
-Le slide vengono passate come **children** (non come prop array `slides`):
+Le slide vengono passate come **children** (non tramite una prop array `slides`):
 
 ```tsx
 import { Carousel } from '@omnitron-dev/prism';
@@ -712,7 +809,7 @@ import { Carousel } from '@omnitron-dev/prism';
 
 <PrismExample example="lightbox" deferred="true" hydrate="visible" locale="it" />
 
-Gestire lo stato di apertura/indice con `useLightbox`, quindi espandere
+Gestisci lo stato open/index con `useLightbox`, quindi espandi
 `getLightboxProps()` su `<Lightbox>` (che accetta un array `slides`).
 Non esiste una prop `controller`:
 
@@ -733,14 +830,14 @@ function Gallery({ images }: { images: string[] }) {
 }
 ```
 
-Navigazione da tastiera (frecce, Esc), controlli dello zoom, miniature,
-contatore e pulsanti opzionali di download/condivisione.
+Navigazione da tastiera (frecce, Esc), controlli di zoom, miniature,
+contatore, pulsanti opzionali per download/condivisione.
 
 ### Selettore di punti sulla mappa {#map-point-picker}
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="it" />
 
-Selezionare un punto sul layer GeoJSON locale, spostare la mappa o cancellare la selezione. L'esempio viene eseguito con il map worker incluso nel pacchetto e i relativi dati.
+Scegli un punto sul layer GeoJSON locale, sposta la mappa o annulla la selezione. L'esempio viene eseguito con il worker della mappa incluso nel pacchetto e i propri dati.
 
 ### `<Image>` {#image}
 
@@ -759,17 +856,17 @@ import { Image } from '@omnitron-dev/prism';
 ```
 
 Aggiunge: contenitore con rapporto d'aspetto tramite `ratio` (nessun layout shift),
-fallback in caso di errore (URL `fallbackSrc` oppure un `ReactNode` `fallback`),
+fallback in caso di errore (`fallbackSrc` URL o un `ReactNode` `fallback`),
 `overlay` (`ReactNode | ((loaded: boolean) => ReactNode)`, renderizzato anche quando
 viene mostrato `fallback` o quando `src`/`srcSet` sono vuoti),
-caricamento lazy per impostazione predefinita (disabilitabile con `disableLazy`) e un
+caricamento lazy predefinito (disabilitabile con `disableLazy`) e un
 `placeholder` di caricamento opzionale. (`ratio` è il nome della prop — non
 `aspectRatio`.) Gli aggiornamenti della sorgente (`src`, `srcSet`, `sizes`, `crossOrigin`,
 `referrerPolicy`) fanno avanzare una generazione di rendering interna che rimonta in modo sincrono
-l'elemento `<img>` sottostante e ignora le callback `onLoad`/`onError` obsolete
+l'`<img>` sottostante e ignora i callback `onLoad`/`onError` obsoleti
 di richieste superate, evitando sfarfallii di pixel obsoleti durante transizioni rapide `A → B → A`.
 
-Per superfici interattive di caricamento o modifica di avatar o banner, importare `<ImageAction>`
+Per superfici interattive di caricamento/modifica di avatar o banner, importa `<ImageAction>`
 (insieme a `Image` e `ImageWithDefault`) da
 `@omnitron-dev/prism/components/image`:
 
@@ -785,10 +882,10 @@ import { ImageAction } from '@omnitron-dev/prism/components/image';
 />
 ```
 
-`ImageAction` incapsula `<Image>` in un unico `ButtonBase` accessibile con un'icona
-`CameraIcon` centrata (`dimEmpty`, `open`, `dragging`, `disabled`, `fallback`,
-`aria-controls`/`aria-describedby`/`aria-haspopup`); mantenere qualsiasi azione di rimozione come
-pulsante fratello anziché annidare elementi interattivi al suo interno.
+`ImageAction` racchiude `<Image>` in un unico `ButtonBase` accessibile con un
+`CameraIcon` centrato (`dimEmpty`, `open`, `dragging`, `disabled`, `fallback`,
+`aria-controls`/`aria-describedby`/`aria-haspopup`); mantieni eventuali azioni di rimozione come
+pulsanti fratelli invece di annidare elementi interattivi al suo interno.
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -808,9 +905,9 @@ import { TagCloud } from '@omnitron-dev/prism';
 />
 ```
 
-Ogni tag ha la forma `{ id, name, slug, postCount, … }`; il cloud dimensiona
-i tag in modo proporzionale a `postCount`. `variant="list"` renderizza invece una
-lista ordinata. `onTagClick` riceve l'oggetto tag completo.
+Ogni tag è `{ id, name, slug, postCount, … }`; la nuvola dimensiona i
+tag in modo proporzionale a `postCount`. `variant="list"` renderizza invece un
+elenco ordinato per rango. `onTagClick` riceve l'oggetto tag completo.
 
 ## Navigazione {#navigation}
 
@@ -832,23 +929,26 @@ import { Breadcrumbs } from '@omnitron-dev/prism';
 ```
 
 | Prop | Tipo | Predefinito | Note |
-| ---- | ---- | ------- | ----- |
-| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Il percorso di navigazione |
+| ---- | ---- | ----------- | ---- |
+| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | Il percorso dei breadcrumb |
 | `heading` | `string` | — | Intestazione della pagina sopra i breadcrumb |
-| `activeLast` | `boolean` | `false` | Mantiene cliccabile l'ultimo elemento |
+| `activeLast` | `boolean` | `false` | Mantiene cliccabile l'ultimo breadcrumb |
 | `backHref` | `string` | — | Mostra una freccia indietro prima dell'intestazione |
 | `action` | `ReactNode` | — | Slot per azioni sul lato destro |
 | `linkComponent` | `ElementType` | — | Componente `Link` del router per la navigazione client-side |
 
-Passa `linkComponent` (ad es. `Link` di react-router) per mantenere i collegamenti dei breadcrumb lato client. Assegna destinazioni reali agli elementi antenati e lascia la pagina corrente priva di `href`. La pagina corrente viene annunciata con `aria-current="page"`. I link Indietro, dei breadcrumb e di overflow compresso garantiscono una dimensione minima dell'area interattiva di `24 × 24` px. Questo sito include la correzione di Prism che mantiene leggibili entrambi i livelli nel tema attivo prima dell'idratazione.
+Passa `linkComponent` (ad es. `Link` di react-router) per mantenere
+i collegamenti dei breadcrumb sul lato client. Assegna destinazioni reali agli elementi predecessori e lascia la pagina corrente senza `href`. La pagina corrente viene annunciata con `aria-current="page"`. I link indietro, breadcrumb e di overflow compressi applicano una dimensione minima del target interattivo di `24 × 24` px. Questo sito include la correzione di Prism che mantiene leggibili entrambi i livelli nel tema attivo prima dell'idratazione.
 
 ### `<Menu>` {#menu}
 
 <PrismExample example="menu" hydrate="visible" locale="it" />
 
-Menu a discesa. Si abbina a `<IconButton>` o a qualsiasi elemento trigger:
+Menu a discesa. Si abbina a `<IconButton>` o a qualsiasi trigger:
 
-`<Menu>` è guidato dalla configurazione: passa `items` (un `MenuItemDef[]`) e gestisci lo stato di apertura e ancoraggio con l'hook `useMenu`. Non esistono componenti figli `<MenuItem>` / `<MenuDivider>`:
+`<Menu>` è basato su configurazione — passa `items` (un array `MenuItemDef[]`) e
+gestisci lo stato di apertura e ancoraggio con l'hook `useMenu`. Non esistono
+componenti figli `<MenuItem>` / `<MenuDivider>`:
 
 ```tsx
 import { Menu, useMenu } from '@omnitron-dev/prism';
@@ -873,13 +973,16 @@ function UserMenu() {
 ```
 
 Struttura dell'elemento: `{ key, label, icon?, onClick?, danger?, shortcut?, type? }`.
-È inoltre esportata una variante `<ContextMenu>` per i menu contestuali con tasto destro.
+È inoltre esportata una variante `<ContextMenu>` per i menu contestuali al clic destro.
 
 ### `<MegaMenu>` {#megamenu}
 
 <PrismExample example="mega-menu" hydrate="visible" locale="it" />
 
-Menu a discesa multi-colonna per siti con navigazione profonda. È guidato dalla configurazione: passa un array `data` (non esiste alcun componente figlio `<MegaMenuColumn>`). Usa `MegaMenu` (automatico) oppure le varianti esplicite `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
+Menu a discesa multicolonna per siti con navigazione profonda. È
+basato su configurazione — passa un array `data` (non esiste un componente figlio `<MegaMenuColumn>`).
+Usa `MegaMenu` (automatico), oppure le varianti esplicite
+`MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile`:
 
 ```tsx
 import { MegaMenu } from '@omnitron-dev/prism';
@@ -908,7 +1011,10 @@ import { MegaMenu } from '@omnitron-dev/prism';
 
 <PrismExample example="nav-card" hydrate="visible" locale="it" />
 
-Card compatte per hub di navigazione. `<NavCard>` naviga tramite `to` + `linkComponent` (non `href`); `icon` è un `ReactNode`. `<NavCardGrid>` va a capo automaticamente in base a `minTileWidth` (non a un numero fisso di `columns`):
+Card compatte per hub di navigazione. `<NavCard>` naviga tramite
+`to` + `linkComponent` (non `href`); `icon` è un `ReactNode`.
+`<NavCardGrid>` va a capo automaticamente in base a `minTileWidth` (non a un
+numero fisso `columns`):
 
 ```tsx
 import { Link as RouterLink } from 'react-router-dom';
@@ -924,9 +1030,12 @@ import { Link as RouterLink } from 'react-router-dom';
 
 <PrismExample example="nav-section" hydrate="visible" locale="it" />
 
-Costruttore di navigazione per barra laterale. `<DashboardLayout>` lo utilizza internamente; puoi usarlo anche in modo autonomo:
+Costruttore di navigazione per barra laterale. `<DashboardLayout>` lo utilizza
+internamente; puoi usarlo anche in modo autonomo:
 
-Guidato da una prop `data`: un array di sezioni, ciascuna con un `subheader` opzionale e un array `items` (lo stato attivo viene ricavato automaticamente dal router):
+Guidato da una prop `data` — un array di sezioni, ciascuna con un
+`subheader` opzionale e un array `items` (lo stato attivo viene
+ricavato automaticamente dal router):
 
 ```tsx
 <NavSection
@@ -950,13 +1059,16 @@ Guidato da una prop `data`: un array di sezioni, ciascuna con un `subheader` opz
 />
 ```
 
-`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini` sono le varianti di layout esplicite.
+`NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini`
+sono le varianti esplicite di layout.
 
 ### `<NavigationProgress>` {#navigationprogress}
 
 <PrismExample example="navigation-progress" deferred="true" hydrate="visible" locale="it" />
 
-Barra di caricamento in cima alla pagina: viene mostrata durante le transizioni di rotta. Forniscile il `pathname` corrente (e facoltativamente `search`) dal router; si completa quando questi valori cambiano:
+Barra di caricamento in cima alla pagina — viene mostrata durante le transizioni di rotta. Forniscile
+il `pathname` corrente (e facoltativamente `search`) dal
+router; si completa quando questi valori cambiano:
 
 ```tsx
 import { NavigationProgress } from '@omnitron-dev/prism';
@@ -967,13 +1079,14 @@ const { pathname, search } = useLocation();
 <NavigationProgress pathname={pathname} search={search} />
 ```
 
-`delay` (predefinito 100ms) evita sfarfallii durante le transizioni rapide.
+`delay` (predefinito 100ms) evita lampeggiamenti nelle transizioni rapide.
 
 ### `<Stepper>` {#stepper}
 
 <PrismExample example="stepper" hydrate="visible" locale="it" />
 
-`<Stepper>` è guidato dalla configurazione: passa un array `steps` (non esiste un componente `<Step>` separato):
+`<Stepper>` è basato su configurazione — passa un array `steps` (non esiste un
+componente `<Step>` separato):
 
 ```tsx
 import { Stepper } from '@omnitron-dev/prism';
@@ -991,13 +1104,19 @@ const [activeStep, setActiveStep] = useState(0);
 />
 ```
 
-Orizzontale per impostazione predefinita; passa `orientation="vertical"` per uno stepper laterale. `StepperActions` + `useStepper` gestiscono il collegamento di avanzamento, ritorno e reset.
+Orizzontale per impostazione predefinita; passa `orientation="vertical"` per uno stepper
+laterale. `StepperActions` + `useStepper` gestiscono il collegamento di
+avanti/indietro/ripristina.
 
 ### `<Tabs>` / `<TabPanel>` {#tabs--tabpanel}
 
 <PrismExample example="tabs" hydrate="visible" locale="it" />
 
-Non esiste un componente `<Tab>` separato. Passa un array `tabs` di `{ value, label, content }`, oppure componi dei figli `<TabPanel>`: `<Tabs>` costruisce la barra delle schede a partire da `value` / `label` di ciascun pannello e renderizza quello attivo. `onChange` riceve direttamente il nuovo valore.
+Non esiste un componente `<Tab>` separato. Passa un array `tabs`
+di `{ value, label, content }`, oppure componi componenti figli `<TabPanel>`
+— `<Tabs>` costruisce la barra delle schede dal
+`value` / `label` di ciascun pannello e renderizza quello attivo. `onChange`
+riceve direttamente il nuovo valore.
 
 ```tsx
 import { Tabs, TabPanel } from '@omnitron-dev/prism';
@@ -1019,11 +1138,31 @@ const composedTabs = <Tabs defaultValue="overview">
 </Tabs>
 ```
 
-L'hook `useTabs` gestisce lo stato del valore attivo quando ti serve al di fuori del componente.
+L'hook `useTabs` gestisce lo stato del valore attivo quando ti
+serve al di fuori del componente.
 
-Le schede non controllate selezionano un elemento abilitato. Se ogni elemento è disabilitato, non è presente alcun pannello attivo. Le schede controllate il cui `value` è mancante o disabilitato lasciano inattivi anche tutti i pannelli inline. Per un'anteprima in sola lettura o una vista in attesa di idratazione, mantieni la selezione nello stato controllato `value` e `onChange` rendendo il contenuto iniziale fuori dalla barra delle schede disabilitata (o tramite un `panelId` esterno); riabilitando le schede quella selezione viene attivata. Passa `panelId` su un `TabItem` per collegare una scheda a un pannello esterno quando `content` è omesso, e imposta `compactBelow` (`Breakpoint | number`) per misurare lo slot flex della barra delle schede (esclusa `action`) tramite `ResizeObserver` e passare a un `NativeSelect` sotto la soglia, trasferendo il focus in modo pulito al cambio di modalità, preservando la selezione senza attivare `onChange` e impostando il ruolo dei pannelli su `role="region"` (le schede chiudibili restano schede a qualsiasi larghezza).
+Le schede non controllate selezionano un elemento abilitato. Se tutti gli elementi sono disabilitati, non c'è
+nessun pannello attivo. Anche le schede controllate il cui `value` è mancante o disabilitato lasciano inattivi tutti
+i pannelli inline. Per un'anteprima di sola lettura o una vista in attesa di idratazione,
+mantieni la selezione nello stato controllato di `value` e `onChange` mentre renderizzi
+il contenuto iniziale al di fuori della barra delle schede disabilitata (oppure tramite un `panelId` esterno);
+abilitando le schede, tale selezione verrà attivata. Passa `panelId` su un `TabItem` per collegare una scheda a un pannello esterno quando
+`content` viene omesso, e imposta `compactBelow` (`Breakpoint | number`) per misurare
+lo slot flex della barra delle schede (escludendo `action`) tramite `ResizeObserver` e passare
+a un `NativeSelect` sotto la soglia — trasferendo il focus in modo pulito al cambio di modalità,
+preservando la selezione senza attivare `onChange` e commutando i ruoli dei pannelli
+a `role="region"` (le schede chiudibili rimangono schede a tutte le larghezze).
 
-Per schede chiudibili singolarmente, imposta `closable: true` su ciascun elemento e fornisci `onClose(value)`. L'icona di chiusura fa parte della scheda stessa e **Canc** richiede la chiusura quando la scheda ha il focus. Il clic su chiudi non seleziona una scheda inattiva. `closeDisabled` sospende la chiusura lasciando disponibile la selezione; `closeLabel` fornisce un nome accessibile localizzato. Le stesse opzioni funzionano sui figli `TabPanel`. La chiusura è una richiesta: il chiamante gestisce la conferma e la rimozione, oltre alla selezione in modalità controllata. Il focus si sposta sulla scheda disponibile successiva dopo la rimozione, oppure sulla scheda precedente quando si chiude l'ultima. Quando tutte le schede vengono rimosse, il chiamante dovrebbe spostare il focus sul controllo di creazione o su un'altra azione logica successiva. Per impostazione predefinita le schede non sono chiudibili.
+Per schede chiudibili singolarmente, imposta `closable: true` su ciascun elemento e fornisci
+`onClose(value)`. L'icona di chiusura fa parte di quella scheda e **Delete** richiede
+la chiusura quando la scheda ha il focus. Il clic su chiudi non seleziona una scheda inattiva.
+`closeDisabled` sospende la chiusura lasciando disponibile la selezione;
+`closeLabel` fornisce un nome accessibile localizzato. Le stesse opzioni funzionano sui
+componenti figli `TabPanel`. La chiusura è una richiesta: il chiamante è responsabile della conferma e della
+rimozione, oltre che della selezione in modalità controllata. Il focus si sposta sulla scheda disponibile
+successiva dopo la rimozione, oppure sulla scheda precedente quando si chiude l'ultima. Quando tutte le schede
+vengono rimosse, il chiamante deve spostare il focus sul proprio controllo di creazione o su un'altra azione
+logica successiva. Le schede predefinite rimangono non chiudibili.
 
 ```tsx
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
@@ -1048,7 +1187,10 @@ import { Tabs } from '@omnitron-dev/prism/components/tabs';
 
 <PrismExample example="scroll-spy" hydrate="visible" locale="it" />
 
-Avvolgi il contenuto in `<ScrollSpyProvider>`, contrassegna ogni area tracciata con `<ScrollSpySection id="…">` e leggi la sezione visibile dall'hook `useScrollSpy()` (`activeId`) per pilotare la tua navigazione. Non esiste un widget di navigazione tutto-in-uno `<ScrollSpy items={…}>`:
+Avvolgi il contenuto in `<ScrollSpyProvider>`, contrassegna ogni area tracciata
+con `<ScrollSpySection id="…">` e leggi la sezione visibile
+dall'hook `useScrollSpy()` (`activeId`) per pilotare la tua
+navigazione personalizzata. Non esiste un widget di navigazione tutto-in-uno `<ScrollSpy items={…}>`:
 
 ```tsx
 import { ScrollSpyProvider, ScrollSpySection, useScrollSpy }
@@ -1075,13 +1217,15 @@ function Toc() {
 </ScrollSpyProvider>
 ```
 
-Traccia quale sezione è visibile tramite `activeId`. Utilizzato dalle pagine di documentazione.
+Traccia quale sezione è visibile tramite `activeId`. Utilizzato dalle pagine
+di documentazione.
 
 ### `<ScrollToTop>` {#scrolltotop}
 
 <PrismExample example="scroll-to-top" deferred="true" hydrate="visible" locale="it" />
 
-Riporta la finestra in cima ogni volta che cambia la rotta: passa il `pathname` corrente dal router:
+Riporta la finestra all'inizio ogni volta che la rotta cambia —
+passa il `pathname` corrente dal router:
 
 ```tsx
 import { ScrollToTop } from '@omnitron-dev/prism';
@@ -1090,7 +1234,8 @@ import { useLocation } from 'react-router-dom';
 <ScrollToTop pathname={useLocation().pathname} />
 ```
 
-(Questo reimposta lo scorrimento alla navigazione — non è un pulsante flottante "torna su". Per quello, consulta l'hook `useBackToTop`.)
+(Questo reimposta lo scorrimento alla navigazione — non è un pulsante flottante
+«torna su». Per quello, consulta l'hook `useBackToTop`.)
 
 ### `<Scrollbar>` {#scrollbar}
 
@@ -1104,18 +1249,23 @@ import { Scrollbar } from '@omnitron-dev/prism';
 </Scrollbar>
 ```
 
-Stilizzazione cross-browser dello scorrimento nativo. Con un puntatore di precisione, il cursore è trasparente quando inattivo e compare al passaggio del mouse sul contenitore o quando il focus da tastiera è al suo interno. La visibilità non modifica le dimensioni dello scrollport. L'input touch e la modalità forced-colors mantengono visibili i controlli nativi.
+Stilizzazione cross-browser dello scorrimento nativo. Con un puntatore di precisione, il cursore della barra è
+trasparente quando inattivo e appare al passaggio del mouse sul contenitore o quando riceve il focus da tastiera all'interno.
+La visibilità non modifica le dimensioni dello scrollport. L'input touch e la modalità forced-colors
+mantengono individuabili i controlli nativi.
 
-`autoHide` è `true` per impostazione predefinita; imposta `autoHide={false}` per avere un cursore persistente. `hideScrollbar` nasconde comunque esplicitamente la barra mantenendo lo scorrimento. La baseline CSS condivisa conferisce lo stesso comportamento alle regioni di overflow annidate.
+`autoHide` ha valore predefinito `true`; imposta `autoHide={false}` per un cursore persistente.
+`hideScrollbar` nasconde comunque esplicitamente la barra preservando lo scorrimento.
+La baseline CSS condivisa conferisce alle aree di overflow annidate lo stesso comportamento.
 
-## Input e form {#input--form}
+## Input e moduli {#input--form}
 
 ### `Field` (namespace: `Field.Text`, `Field.Select`, …) {#field}
 
 <PrismExample example="field" hydrate="visible" locale="it" />
 
-`Field` è un **namespace** di input integrati con react-hook-form —
-si utilizzano `<Field.Text>`, `<Field.Select>`, `<Field.Number>`, ecc.,
+`Field` è un **namespace** di input integrati con react-hook-form:
+si usano `<Field.Text>`, `<Field.Select>`, `<Field.Number>` e così via,
 non un singolo elemento polimorfico `<Field>`. Ogni campo legge dal
 `FormProvider` di react-hook-form circostante tramite `name`:
 
@@ -1141,25 +1291,25 @@ I membri disponibili includono `Field.Text`, `Field.Select`,
 `Field.Autocomplete`, `Field.MultiSelect`, `Field.Rating`,
 `Field.Slider`, `Field.DatePicker`, `Field.TimePicker`,
 `Field.DateTimePicker`, `Field.Code`, `Field.Upload`,
-`Field.Phone`, `Field.CountrySelect`, `Field.Editor` e altri ancora.
+`Field.Phone`, `Field.CountrySelect`, `Field.Editor` e altri.
 
-Ogni campo di testo estende le prop di `TextField` di MUI, con l'aggiunta di:
+Ogni campo di testo estende le prop di `TextField` di MUI con l'aggiunta di:
 
 | Prop | Tipo | Note |
-| ---- | ---- | ----- |
-| `name` | `string` | Mappa al campo di react-hook-form (obbligatoria) |
-| `rules` | `RegisterOptions` | Regole di validazione di react-hook-form per singolo campo |
-| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | Ereditate da `TextField` di MUI |
+| ---- | ---- | ---- |
+| `name` | `string` | Corrisponde al campo react-hook-form (obbligatorio) |
+| `rules` | `RegisterOptions` | Regole di validazione react-hook-form per singolo campo |
+| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | Ereditati da `TextField` di MUI |
 
-Quando si racchiude il form in [`<SchemaProvider>`](./forms.md), i messaggi
-dello schema Zod vengono propagati nei campi (con supporto i18n); `rules`
-consente di sovrascriverli per singolo campo.
+Quando racchiudi il modulo in [`<SchemaProvider>`](./forms.md), i messaggi
+dello schema Zod confluiscono nei campi (con supporto i18n); `rules`
+li sovrascrive per singolo campo.
 
 ### `<Label>` {#label}
 
 <PrismExample example="label" hydrate="visible" locale="it" />
 
-Un piccolo chip di stato/categoria (non una `<label>` HTML per form). Usa
+Un piccolo chip di stato o categoria (non un `<label>` di modulo HTML). Usa
 `color` + `variant` per le pill di stato; `StatusLabel` e
 `BooleanLabel` sono preset pronti all'uso:
 
@@ -1173,27 +1323,25 @@ import { Label, StatusLabel, BooleanLabel }
 ```
 
 L'entry point isolato è `@omnitron-dev/prism/components/label`. Le varianti sono
-`soft` (predefinita), `filled`, `outlined` e `inverted`. Le label `soft` colorate
-misurano il contrasto rispetto al loro riempimento traslucido composto sopra la
-superficie `paper` del tema, anziché rispetto al solo colore `paper`. Selezionano
-una tonalità con un contrasto minimo di 4.5:1 per il testo piccolo, utilizzando
-la scala tonale estesa di Prism quando necessario. Questo gestisce anche i preset
-con ruoli tonali invertiti in dark mode. Le label `inverted` utilizzano la loro
-superficie bianca per il confronto.
+`soft` (predefinita), `filled`, `outlined` e `inverted`. Le label soft colorate
+calcolano il contrasto rispetto al loro riempimento traslucido composto sopra la superficie
+paper del tema, anziché rispetto al solo colore paper. Selezionano una tonalità con
+almeno 4.5:1 di contrasto per il testo piccolo, utilizzando la scala tonale estesa di Prism quando
+necessario. Questo gestisce anche i preset con ruoli tonali invertiti in modalità scura. Le label
+inverted utilizzano la propria superficie bianca per il confronto.
 
-I colori restano associati alle variabili CSS del tema e al prefisso personalizzato.
-Le palette MUI standard prive di una tonalità adeguata, o i colori di brand che
-possono essere risolti solo dal browser, ricadono sul testo semantico. `sx` può
-sovrascrivere la presentazione; quando modifichi il colore della superficie o del
-testo, verifica il contrasto risultante. Mantieni sempre un'indicazione testuale
-dello stato accanto al colore e usa dimensioni del testo leggibili all'interno di
+I colori restano vincolati alle variabili CSS del tema e al prefisso personalizzato. Le palette MUI
+semplici prive di una tonalità adatta, oppure i colori di brand risolvibili solo dal
+browser, ripiegano sul testo semantico. `sx` può sovrascrivere la presentazione;
+quando si modifica il colore della superficie o del testo, verificare il contrasto risultante. Mantieni sempre
+uno stato testuale accanto al colore e usa dimensioni del testo leggibili all'interno di
 visualizzazioni in scala.
 
 ### `<SearchInput>` {#searchinput}
 
 <PrismExample example="search" hydrate="visible" locale="it" />
 
-Campo di ricerca con debounce e pulsante di cancellazione:
+Input di ricerca con debounce e pulsante di cancellazione:
 
 ```tsx
 import { SearchInput } from '@omnitron-dev/prism/components/search-input';
@@ -1207,19 +1355,19 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 />
 ```
 
-Quando `debounce > 0`, `onChange` viene invocato dopo il corrispondente
-numero di millisecondi da quando l'utente smette di digitare (riceve la stringa grezza) —
-evitando di dover collegare `useDebounce` in ogni punto di chiamata. È integrato un
-pulsante di cancellazione. `aria-label` assegna un nome accessibile all'input
-indipendentemente dal placeholder; `clearTooltip` assegna il nome al pulsante di cancellazione.
+Quando `debounce > 0`, `onChange` viene invocato dopo quel numero di ms da quando
+l'utente smette di digitare (riceve la stringa grezza), evitando di dover
+collegare `useDebounce` in ogni punto di utilizzo. Un pulsante di cancellazione è
+integrato. `aria-label` identifica l'input indipendentemente dal suo placeholder;
+`clearTooltip` definisce l'etichetta del pulsante di cancellazione.
 
 ### `<DateRangePicker>` {#daterangepicker}
 
 <PrismExample example="date-range" hydrate="visible" locale="it" />
 
 `<DateRangePicker>` è una finestra di dialogo controllata dall'hook
-`useDateRangePicker` — passa tramite spread il valore restituito dall'hook al
-componente (le date sono valori Day.js):
+`useDateRangePicker`: applica lo spread del valore restituito dall'hook sul componente
+(le date sono valori Day.js):
 
 ```tsx
 import { DateRangePicker, useDateRangePicker }
@@ -1238,20 +1386,19 @@ function Filter() {
 
 `variant` è `'input'` (predefinito) oppure `'calendar'`; passa
 `translations` per localizzare la finestra di dialogo (inclusi `loading`, `loadError` e
-`retry` per il bundle `@mui/x-date-pickers` caricato on-demand alla prima
-apertura della finestra — Escape e Annulla restano abilitati durante il caricamento,
-Applica attende il caricamento e la validazione dei campi, e un eventuale errore di
-caricamento mostra un banner con `role="alert"` e un controllo Riprova). Viene esportato
-anche `<DateRangeInput>` (il form inline a due campi, che apre la finestra di dialogo
-con Invio o Spazio e sincronizza gli aggiornamenti esterni di `startDate`/`endDate`
-anche durante il caricamento).
+`retry` per il bundle `@mui/x-date-pickers` caricato su richiesta quando la
+finestra di dialogo viene aperta per la prima volta: Escape e Annulla restano abilitati durante il caricamento, Applica attende
+finché i campi non sono caricati e validati, e un errore di caricamento mostra un banner `role="alert"`
+con un controllo Riprova). Viene esportato anche `<DateRangeInput>` (il modulo inline
+a due campi, che apre la finestra di dialogo con Invio o Spazio e sincronizza gli aggiornamenti esterni
+di `startDate`/`endDate` anche durante il caricamento).
 
 ### `<DurationPicker>` {#durationpicker}
 
 <PrismExample example="duration" hydrate="visible" locale="it" />
 
-Per input di durata (TTL, timeout). Il valore è una durata
-**in secondi** (`null` = permanente/indefinita):
+Per input relativi alla durata (TTL, timeout). Il valore è una durata
+**in secondi** (`null` = permanente/indefinito):
 
 ```tsx
 <DurationPicker
@@ -1260,17 +1407,17 @@ Per input di durata (TTL, timeout). Il valore è una durata
 />
 ```
 
-`onChange` riceve un valore `number | null` (secondi). Passa `labels`
-per localizzare le stringhe delle unità.
+`onChange` riceve un `number | null` (secondi). Passa `labels`
+per localizzare le stringhe delle unità di misura.
 
 ### `<CountrySelect>` {#countryselect}
 
 <PrismExample example="country" hydrate="visible" locale="it" />
 
-Menu a discesa per la selezione dei paesi ISO 3166 con bandiere e ricerca. È
-**privo di asset inclusi** — il consumer fornisce l'elenco `options` (e
-facoltativamente un resolver `getFlagSrc`); Prism non include alcun dato
-sui paesi nel bundle:
+Menu a discesa dei paesi ISO 3166 con bandiere e ricerca. È
+**privo di asset** — il consumer fornisce l'elenco `options` (e
+opzionalmente un resolver `getFlagSrc`); Prism non include nel bundle alcun
+dato sui paesi:
 
 ```tsx
 <CountrySelect
@@ -1281,16 +1428,16 @@ sui paesi nel bundle:
 />
 ```
 
-Il valore e l'evento di modifica utilizzano il codice ISO 3166-1 alpha-2 in minuscolo.
+Valore e modifica sono il codice ISO 3166-1 alpha-2 in minuscolo.
 
 ### `<Editor>` + `<TipTapRenderer>` {#editor--tiptaprenderer}
 
 <PrismExample example="editor" deferred="true" hydrate="visible" locale="it" />
 
-Editor rich-text basato su TipTap e renderer in sola lettura. La prop
-`toolbar` accetta un **preset** (`'full' | 'standard' |
-'compact' | 'minimal' | 'chat' | 'inline'`) oppure una configurazione
-esplicita `{ items: [...] }` — non un semplice array:
+Editor rich-text basato su TipTap e renderer di sola lettura. La
+prop `toolbar` accetta un **preset** (`'full' | 'standard' |
+'compact' | 'minimal' | 'chat' | 'inline'`) o una configurazione esplicita
+`{ items: [...] }`, non un semplice array:
 
 ```tsx
 import { Editor } from '@omnitron-dev/prism/components/editor';
@@ -1309,31 +1456,31 @@ import { TipTapRenderer } from '@omnitron-dev/prism';
 <TipTapRenderer content={post.content} />
 ```
 
-Le modifiche vengono emesse in modo sincrono alla transazione dell'editor; applica il debounce a operazioni costose di persistenza o anteprima nell'host, non sulla bozza autorevole.
-Gli elementi disabilitati della toolbar inoltrano `disabled` direttamente a `ButtonBase`
-in modo che i comandi non disponibili vengano saltati nella navigazione tramite Tab e non possano attivarsi;
-`useToolbarState` valuta `canUndo` e `canRedo` in modo indipendente, così uno stack
-di annullamento vuoto non disabilita mai la ripetizione (`redo`).
+Le modifiche vengono consegnate in modo sincrono alla transazione dell'editor; applica il debounce a salvataggi o anteprime costose nell'host, non alla bozza autorevole.
+Gli elementi disabilitati della toolbar inoltrano `disabled` direttamente a `ButtonBase`, così
+i comandi non disponibili vengono saltati nella navigazione con Tab e non possono essere attivati;
+`useToolbarState` valuta `canUndo` e `canRedo` in modo indipendente, affinché uno stack
+di annullamento vuoto non disabiliti mai il ripristino (redo).
 
-Per ottenere bundle più piccoli quando una route non necessita di syntax highlighting o modifica:
+Per bundle più piccoli quando una rotta non necessita di evidenziazione della sintassi o modifica:
 
 - Importa `Editor` da `@omnitron-dev/prism/components/editor/plain` per avere gli
-  stessi preset della toolbar e blocchi di codice modificabili semplici (preservando
-  l'attributo del linguaggio del blocco di codice) senza includere nel bundle le
-  grammatiche lowlight o il selettore del linguaggio.
+  stessi preset della toolbar e blocchi di codice modificabili semplici (preservando l'attributo
+  della lingua del blocco di codice) senza includere nel bundle le grammatiche lowlight o il selettore
+  della lingua.
 - Importa `TipTapRenderer` e `registerTipTapNode` da
   `@omnitron-dev/prism/components/tiptap-renderer` per la visualizzazione in sola lettura
-  senza importare le dipendenze dell'editor.
+  senza trascinare le dipendenze dell'editor.
 
-Il formato di archiviazione è il documento JSON di TipTap — portabile tra
-modifica e visualizzazione, indicizzabile per la ricerca full-text e più sicuro dell'HTML grezzo.
-(Il renderer esportato è `TipTapRenderer` — nota la T maiuscola.)
+Il formato di archiviazione è il documento JSON di TipTap: portabile tra
+modifica e visualizzazione, indicizzabile per la ricerca full-text, più sicuro dell'HTML grezzo.
+(L'export del renderer è `TipTapRenderer` — nota la T maiuscola.)
 
 ### `<ContentRenderer>` {#contentrenderer}
 
 <PrismExample example="content" hydrate="visible" locale="it" />
 
-Usa l'entry point dedicato per visualizzare documenti TipTap salvati, Markdown o HTML. Importa il foglio di stile una sola volta nell'entry point dell'applicazione se il contenuto include codice con evidenziazione della sintassi. Il renderer seleziona automaticamente il formato in base al contenuto ricevuto.
+Usa l'entry point dedicato per visualizzare documenti TipTap salvati, Markdown o HTML. Importa il foglio di stile una sola volta nell'entry point dell'applicazione se il contenuto include codice evidenziato. Il renderer seleziona il formato in base al contenuto ricevuto.
 
 ```tsx
 import { ContentRenderer } from '@omnitron-dev/prism/components/content-renderer';
@@ -1344,25 +1491,25 @@ import '@omnitron-dev/prism/components/content-renderer/styles.css';
 
 Prop: `content`, `compact`, `className`, `sx`,
 `markdownComponents` e `routerLinkComponent` (passa un
-`Link` integrato con il router per mantenere la navigazione client-side sui collegamenti interni).
+`Link` consapevole del router per mantenere i collegamenti interni lato client).
 
-Quando esegui il rendering di Markdown e HTML sanitizzato senza grammatiche per il syntax highlighting,
+Quando renderizzi Markdown e HTML sanificato senza grammatiche di evidenziazione della sintassi,
 importa `MarkdownView` (con `MarkdownProps`) da
-`@omnitron-dev/prism/components/markdown-view` — esegue la pipeline `rehypeRaw` →
+`@omnitron-dev/prism/components/markdown-view` — esegue `rehypeRaw` →
 `rehypeSanitize` → `rehypePlugins` personalizzati e supporta `embeddedMedia="text"`
-e l'opzione `math` (caricando KaTeX in lazy loading insieme a
+e l'opzionale `math` (caricando in modo lazy KaTeX insieme a
 `@omnitron-dev/prism/components/research/styles.css` per `$...$`, `$$...$$`,
-`\(...\)`, `\[...\]` e i blocchi delimitati `math`/`latex`/`tex`, proteggendo al contempo
-valori di valuta come `\$5` e copiando TeX pulito negli appunti),
+`\(...\)`, `\[...\]` e blocchi delimitati `math`/`latex`/`tex`, proteggendo al contempo
+valori monetari come `\$5` e copiando TeX pulito negli appunti),
 omettendo `rehype-highlight` (`Markdown` in `content-renderer` avvolge
-`MarkdownView` aggiungendo il syntax highlighting e condivide la stessa prop `math`).
+`MarkdownView` con l'evidenziazione della sintassi e condivide la stessa prop `math`).
 
 ### `<CommandPalette>` {#commandpalette}
 
 <PrismExample example="commands" hydrate="visible" locale="it" />
 
-Command palette in stile `Cmd+K`. Gestisce autonomamente lo stato di apertura tramite
-`triggerKey` (predefinito `'k'` + il tasto meta della piattaforma) — è sufficiente passare
+Palette dei comandi in stile `Cmd+K`. Gestisce autonomamente lo stato di apertura tramite
+`triggerKey` (predefinito `'k'` + il tasto meta della piattaforma): passa semplicemente
 `actions`:
 
 ```tsx
@@ -1384,19 +1531,18 @@ function App() {
 }
 ```
 
-Ogni azione ha la forma `{ id, title, subtitle?, group?, keywords?, icon?,
-shortcut?, onSelect }`. Esegue il fuzzy matching su titolo + parole chiave; i tasti
-freccia + Invio selezionano; Esc chiude. Passa `open` / `onOpenChange` per la
+Ogni azione è `{ id, title, subtitle?, group?, keywords?, icon?,
+shortcut?, onSelect }`. Esegue la ricerca fuzzy su titolo + parole chiave; i tasti
+freccia + Invio navigano e selezionano; Esc chiude. Passa `open` / `onOpenChange` per la
 modalità controllata.
 
 ### `<FilterToolbar>` {#filtertoolbar}
 
 <PrismExample example="filters" hydrate="visible" locale="it" />
 
-Barra degli strumenti dei filtri sopra le tabelle di amministrazione — con tipi di filtro `search`, `select`,
-`multi-select`, `date-range`, `boolean` e `number-range`.
-Lo stato è centralizzato: dichiara `filters` (un array
-`FilterConfig[]`), mantieni un unico oggetto `values` e aggiorna tutto tramite
+Toolbar dei filtri sopra le tabelle di amministrazione — tipi di filtro `search`, `select`,
+`multi-select`, `date-range`, `boolean`, `number-range`. Lo stato è centralizzato: dichiara `filters` (un
+`FilterConfig[]`), mantieni un singolo oggetto `values` e aggiorna tramite
 un solo `onChange`:
 
 ```tsx
@@ -1419,26 +1565,26 @@ const [values, setValues] = useState({});
 />
 ```
 
-Ogni filtro ha la forma `{ key, type, label, options?, … }`. Il modulo
-esporta inoltre `AdminDataTable`, `StatusChip` e `AmountCell` per le
-interfacce tabellari di amministrazione (oppure importa solo `AdminDataTable` da
+Ogni filtro è `{ key, type, label, options?, … }`. Il modulo
+esporta anche `AdminDataTable`, `StatusChip` e `AmountCell` per le
+superfici delle tabelle di amministrazione (oppure importa solo `AdminDataTable` da
 `@omnitron-dev/prism/components/admin-filters/admin-data-table` e solo `StatusChip`
 da `@omnitron-dev/prism/components/admin-filters/status-chip` per escludere
-l'intera barra dei filtri e il barrel delle icone dal chunk di una route). Passa
+l'intera toolbar dei filtri e il barrel delle icone da un chunk di rotta). Passa
 `selectionLabels` (`selectAllOnPage`, `selectRow`, `selectedCount`) su
 `AdminDataTable` per localizzare le caselle di selezione delle righe e gli annunci di selezione.
-(Non esiste un export `<AdminFilters>` né una funzionalità
-integrata di salvataggio della vista.) I controlli vanno a capo all'interno della larghezza disponibile. Un filtro `search`
-si espande per occupare lo spazio residuo; i controlli select e range si riducono prima che
-possano causare overflow. Usa un solo campo di ricerca con debounce per ogni barra degli strumenti.
+(Non esiste alcun export `<AdminFilters>` e non è presente alcuna funzione
+integrata di salvataggio come vista.) I controlli vanno a capo entro la larghezza disponibile. Un filtro `search`
+si espande per occupare lo spazio libero; i controlli select e intervallo si restringono prima di poter
+debordare. Usa un solo campo di ricerca con debounce per toolbar.
 
 Gli intervalli di date memorizzano `<key>From` e `<key>To`; gli intervalli numerici memorizzano `<key>Min` e
 `<key>Max`. L'aggiornamento di un intervallo di date emette entrambi gli estremi in un unico `onChange`, preservando
 gli altri valori dei filtri. Passa `dateRangeTranslations` e
 `dateRangePickerTranslations` su `<FilterToolbar>` per localizzare gli input `date-range`
-e i popover del calendario; un `placeholder` definito sul singolo filtro `date-range`
+e i popover del calendario; un `placeholder` per singolo filtro su una voce `date-range`
 sovrascrive il placeholder condiviso dell'intervallo di date. Un intervallo parziale, incluso
-lo zero numerico, viene considerato attivo e può essere ripristinato. `onReset` consente all'host di ripristinare
+lo zero numerico, conta come attivo e può essere azzerato. `onReset` consente all'host di ripristinare
 i propri valori predefiniti.
 
 ## Layout e utilità {#layout--utility}
@@ -1447,7 +1593,7 @@ i propri valori predefiniti.
 
 <PrismExample example="drawer" hydrate="visible" locale="it" />
 
-Pannello laterale — sinistra, destra, in alto, in basso:
+Pannello laterale — sinistra, destra, alto, basso:
 
 ```tsx
 import { Drawer } from '@omnitron-dev/prism';
@@ -1467,16 +1613,21 @@ const [open, setOpen] = useState(false);
 </Drawer>
 ```
 
-Usa `width` per gli ancoraggi a sinistra/destra e `height` per quelli in alto/in basso (non esiste una prop `size` predefinita). Varianti tramite la prop `variant`:
-- `temporary` (predefinita) — si sovrappone al contenuto, si chiude al clic sul backdrop
-- `persistent` — sposta il contenuto
+Usa `width` per gli ancoraggi a sinistra/destra e `height` per alto/basso
+(non esiste una prop preimpostata `size`). Varianti tramite la prop `variant`:
+- `temporary` (predefinita) — in sovrimpressione, si chiude al clic sul backdrop
+- `persistent` — spinge il contenuto
 - `permanent` — sempre visibile
 
 ### `<PageContent>` {#pagecontent}
 
 <PrismExample example="page-content" hydrate="visible" locale="it" />
 
-Un wrapper per contenuti disposti in pila verticale (`gap` coerente tra le sezioni, `fill` opzionale). **Non** renderizza un'intestazione con titolo o breadcrumb — componi `<Breadcrumbs>` + un'intestazione sopra di esso, oppure usa un layout. Per i breadcrumb usa il componente autonomo `<Breadcrumbs>` (sopra):
+Un wrapper di contenuto a stack verticale (`gap` di sezione coerente,
+`fill` opzionale). **Non** renderizza un'intestazione con titolo/breadcrumb
+— componi `<Breadcrumbs>` + un'intestazione sopra di esso, oppure usa un
+layout. Per i breadcrumb usa il componente autonomo `<Breadcrumbs>`
+(sopra):
 
 ```tsx
 <PageContent gap={3}>
@@ -1489,7 +1640,10 @@ Un wrapper per contenuti disposti in pila verticale (`gap` coerente tra le sezio
 
 <PrismExample example="doc-layout" hydrate="visible" locale="it" />
 
-Usa `DocSidebar` per le pagine e `DocSectionNav` per le intestazioni all'interno della pagina corrente. Assegna a ogni pagina un ID stabile e un `href` in modo che possa essere aperta in un'altra scheda. Passa l'ID della pagina corrente come `activeId`. Per un capitolo che raggruppa soltanto argomenti, fornisci i suoi `children` e ometti `href`.
+Usa `DocSidebar` per le pagine e `DocSectionNav` per le intestazioni all'interno della pagina
+corrente. Assegna a ogni pagina un ID stabile e un `href` in modo che possa aprirsi in un'altra scheda.
+Passa l'ID della pagina corrente come `activeId`. Per un capitolo che raggruppa solo argomenti,
+fornisci i suoi `children` e ometti `href`.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1503,9 +1657,12 @@ import { DocLayout, DocSidebar, DocSectionNav }
 </DocLayout>
 ```
 
-#### Ripristina la pagina corrente prima dell'attivazione {#sidebar-position}
+#### Ripristinare la pagina corrente prima dell'attivazione {#sidebar-position}
 
-Con un layout Lumen statico, `DocSidebar` registra automaticamente l'inizializzatore per la pagina corrente. Un indice personalizzato può utilizzare lo stesso comportamento. Posiziona la sua radice **all'interno** di un elemento `nav` o `aside` scorrevole. Usa un titolo stabile e un ID del primo elemento coerenti tra server e client.
+Con un layout Lumen statico, `DocSidebar` registra automaticamente l'inizializzatore per
+la pagina corrente. Un indice personalizzato può utilizzare lo stesso comportamento.
+Posiziona la sua radice **all'interno** di un elemento `nav` o `aside` scorrevole. Usa un titolo
+stabile e un ID del primo elemento coerenti su server e client.
 
 ```tsx
 import { useRef } from 'react';
@@ -1536,13 +1693,18 @@ export function HandbookIndex({ activeId }: { activeId: string }) {
 }
 ```
 
-Lumen raccoglie un inizializzatore per documento. Rispetta il focus da tastiera, i target di frammento nella barra laterale e lo scorrimento manuale del lettore. L'hook lato server restituisce un oggetto vuoto senza un renderer di raccolta o quando è disabilitato. Con gli script disabilitati, il collegamento corrente rimane contrassegnato e utilizzabile.
+Lumen raccoglie un inizializzatore per documento. Rispetta il focus da tastiera,
+i target di frammento nella barra laterale e lo scorrimento manuale del lettore. L'hook
+server restituisce un oggetto vuoto senza un renderer che raccoglie o quando è
+disabilitato. Con gli script disabilitati, il collegamento corrente rimane contrassegnato e utilizzabile.
 
 ### `<Accordion>` {#accordion}
 
 <PrismExample example="accordion" hydrate="visible" locale="it" />
 
-`<Accordion>` è guidato dalla configurazione — passa un array `items` (non esiste un figlio `<Accordion.Item>`). Per impostazione predefinita consente un solo pannello aperto alla volta; passa `multiple` per consentire l'apertura di più pannelli:
+`<Accordion>` è guidato dalla configurazione — passa un array `items` (non
+esiste un figlio `<Accordion.Item>`). Apertura singola per impostazione predefinita; passa
+`multiple` per consentire l'apertura di più pannelli contemporaneamente:
 
 ```tsx
 import { Accordion } from '@omnitron-dev/prism';
@@ -1556,13 +1718,19 @@ import { Accordion } from '@omnitron-dev/prism';
 />
 ```
 
-Struttura dell'elemento: `{ id, title, subtitle?, content, icon?, disabled? }`. È inoltre esportato un wrapper di utilità `<SimpleAccordion>`, che assegna attributi `id` e `aria-controls` deterministici basati su `useId()` su `AccordionSummary`, mantenendo intatto qualsiasi `id` esterno per il deep-linking tra SSR e hydration.
+Struttura dell'elemento: `{ id, title, subtitle?, content, icon?, disabled? }`.
+Viene esportato anche il wrapper di utilità `<SimpleAccordion>`; assegna
+`id` deterministici basati su `useId()` e `aria-controls` su `AccordionSummary`
+mantenendo intatto qualsiasi `id` esterno di deep-link tra SSR e idratazione.
 
 ### `<AnimateBorder>` / `<MotionLazy>` {#animateborder--motionlazy}
 
 <PrismExample example="motion" deferred="true" hydrate="visible" locale="it" />
 
-Il modulo `animate` esporta `AnimateBorder` — un `Box` con un bordo sfumato animato — e `MotionLazy`, un provider che carica in modo lazy le funzionalità di framer-motion (non esiste un wrapper generico di ingresso `<Animate type="fade-up">`):
+Il modulo `animate` esporta `AnimateBorder` — un `Box` con un
+bordo sfumato animato — e `MotionLazy`, un provider che
+carica in modalità lazy le funzionalità di framer-motion (non esiste un wrapper
+di ingresso generico `<Animate type="fade-up">`):
 
 ```tsx
 import { AnimateBorder, MotionLazy }
@@ -1583,19 +1751,24 @@ import { AnimateBorder, MotionLazy }
 
 <PrismExample example="svg" hydrate="visible" locale="it" />
 
-Incorpora un SVG inline e applica un colore tramite maschera CSS (usa `currentColor` per impostazione predefinita — passa qualsiasi colore CSS, ad es. un token del tema tramite `sx`):
+Inserisce un SVG inline e applica un colore tramite maschera CSS (usa
+`currentColor` per impostazione predefinita — passa qualsiasi colore CSS, ad es. un token
+del tema tramite `sx`):
 
 ```tsx
 <SvgColor src="/icons/star.svg" sx={{ color: 'primary.main' }} size={20} />
 ```
 
-Ti permette di colorare le icone senza dover esportare copie per ciascun colore.
+Permette di colorare le icone senza esportare copie per ogni colore.
 
 ### Pannello delle impostazioni — `<SettingsProvider>` / `<SettingsDrawer>` {#settings-drawer--settingsprovider--settingsdrawer}
 
 <PrismExample example="settings" deferred="true" hydrate="visible" locale="it" />
 
-Pannello delle impostazioni in-app (modalità del tema, layout, preset di colore). Avvolgi l'app in `<SettingsProvider>`, monta `<SettingsDrawer>` una sola volta e aprilo tramite l'hook `useSettingsDrawer` — non esiste un singolo componente `<Settings>` con prop `open`/`onClose`:
+Pannello delle impostazioni in-app (modalità tema, layout, preset di colore).
+Avvolgi l'app in `<SettingsProvider>`, monta `<SettingsDrawer>`
+una sola volta e aprilo tramite l'hook `useSettingsDrawer` — non esiste un
+singolo componente `<Settings>` con prop `open`/`onClose`:
 
 ```tsx
 import { SettingsProvider, SettingsDrawer, useSettingsDrawer }
@@ -1612,13 +1785,19 @@ function Header() {
 </SettingsProvider>
 ```
 
-Lo stato è gestito dallo store delle impostazioni di Prism (`useSettingsStore` da `@omnitron-dev/prism/state`) — persistito in localStorage. Passa `labels` su `<SettingsDrawer>` (`title`, `reset`, `resetSettings`, `closeSettings`, `close`, `mode`, `colorMode`, `light`, `dark`, `system`) per localizzare l'intestazione del pannello (collegata a `aria-labelledby` del componente paper), i controlli del pannello e i nomi delle modalità del tema.
+Lo stato è gestito dallo store delle impostazioni di Prism (`useSettingsStore`
+da `@omnitron-dev/prism/state`) — persistito in localStorage. Passa `labels`
+su `<SettingsDrawer>` (`title`, `reset`, `resetSettings`, `closeSettings`,
+`close`, `mode`, `colorMode`, `light`, `dark`, `system`) per localizzare l'intestazione
+del drawer (collegata a `aria-labelledby` del paper), i controlli del pannello e i nomi delle modalità tema.
 
 ### Changelog — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
 <PrismExample example="changelog" hydrate="visible" locale="it" />
 
-Renderizza un feed di modifiche (non esiste un singolo componente `<Changelog>` — componi un `<ChangelogTimeline>` con figli `<ChangelogEntry>`):
+Renderizza un feed di modifiche (non esiste un singolo componente `<Changelog>`
+— componi una `<ChangelogTimeline>` con figli
+`<ChangelogEntry>`):
 
 ```tsx
 import { ChangelogTimeline, ChangelogEntry }
@@ -1638,17 +1817,25 @@ import { ChangelogTimeline, ChangelogEntry }
 
 Ogni componente interattivo:
 
-- **Gestione del focus** — `useFocusTrap` in modali e drawer, `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) alla chiusura.
-- **Navigazione da tastiera** — supporto completo per menu, schede, stepper, command palette, lightbox.
+- **Gestione del focus** — `useFocusTrap` nei modali/drawer,
+  `useOverlayFocusReturn` (`@omnitron-dev/prism/core`) alla chiusura.
+- **Navigazione da tastiera** — supporto completo per menu, schede,
+  stepper, command palette e lightbox.
 - **Ruoli ARIA** — attributi `role` / `aria-*` corretti.
-- **Testo per screen reader** — helper di stile `srOnly`, `SkipLink` e `announceToScreenReader` (`@omnitron-dev/prism/core`) per pulsanti con sola icona e indicatori di stato.
+- **Testo per screen reader** — helper di stile `srOnly`, `SkipLink` e
+  `announceToScreenReader` (`@omnitron-dev/prism/core`) per pulsanti con sola
+  icona e indicatori con stato.
 - **Movimento ridotto** — le animazioni rispettano `prefers-reduced-motion`.
 
-Pulsanti / input / select ereditano la base di accessibilità di MUI v9, conforme a WCAG 2.1 AA in modo predefinito.
+Pulsanti / input / select ereditano le basi di accessibilità di MUI v9,
+conformi a WCAG 2.1 AA fin da subito.
 
 ## Ref (React 19) {#refs-react-19}
 
-Ogni componente Prism espone il proprio elemento DOM sottostante tramite la prop standard `ref`. React 19 instrada `ref` direttamente attraverso le prop — non c'è **alcun wrapper `forwardRef`** da attraversare, e nemmeno i siti chiamanti dei consumer hanno bisogno di `React.forwardRef`.
+Ogni componente Prism espone il proprio elemento DOM sottostante tramite
+la prop standard `ref`. React 19 inoltra `ref` direttamente attraverso le
+prop — **non c'è alcun wrapper `forwardRef`** da attraversare,
+e nemmeno i siti di chiamata dei consumer necessitano di `React.forwardRef`.
 
 ```tsx
 import { useRef, useEffect } from 'react';
@@ -1665,11 +1852,19 @@ function ScrollIntoViewExample() {
 }
 ```
 
-I componenti che espongono un handle imperativo associano il tipo dell'handle tramite un campo `ref?: Ref<HandleType>` nella propria interfaccia delle prop — stessa ergonomia lato chiamante, senza alcuna cerimonia `useImperativeHandle` lato consumer.
+I componenti che espongono un handle imperativo allegano il tipo
+dell'handle tramite un campo `ref?: Ref<HandleType>` nella propria interfaccia di prop
+— ergonomia identica sul sito di chiamata, nessuna cerimonia `useImperativeHandle`
+lato consumer.
 
 ## Slot prop di MUI v9 {#mui-v9-slot-props}
 
-Per i componenti dotati di slot (`<TextField>`, `<Select>`, `<Autocomplete>`, …), Prism riesporta l'API `slotProps` di MUI v9. Le forme legacy `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}` continuano a funzionare per retrocompatibilità, ma emettono un avviso di deprecazione in modalità sviluppo di MUI v9 — migra a `slotProps={{ input: { … } }}` ecc. man mano che intervieni su ciascun consumer.
+Per i componenti dotati di slot (`<TextField>`, `<Select>`,
+`<Autocomplete>`, …), Prism riesporta l'API `slotProps` di MUI v9.
+Le forme legacy `InputProps={…}` / `InputLabelProps={…}` / `MenuProps={…}`
+continuano a funzionare per retrocompatibilità, ma emettono un avviso di deprecazione
+in modalità dev di MUI v9 — migra a `slotProps={{ input: { … } }}`
+ecc. man mano che intervieni su ciascun consumer.
 
 ```tsx
 // ❌ Legacy (deprecated in MUI v9)
@@ -1687,11 +1882,14 @@ Per i componenti dotati di slot (`<TextField>`, `<Select>`, `<Autocomplete>`, �
 />
 ```
 
-La stessa migrazione si applica a Tabs (`TabIndicatorProps` → `slotProps.indicator`), Modal/Drawer/Popover (`BackdropProps` → `slotProps.backdrop`) e Autocomplete (`componentsProps` → `slotProps`).
+La stessa migrazione si applica a Tabs (`TabIndicatorProps` →
+`slotProps.indicator`), Modal/Drawer/Popover
+(`BackdropProps` → `slotProps.backdrop`) e Autocomplete
+(`componentsProps` → `slotProps`).
 
-## Importazione dei componenti {#per-component-subpaths}
+## Import dei componenti {#per-component-subpaths}
 
-Usa il barrel dei componenti per i controlli elencati di seguito. L'[indice dei pacchetti](../../reference/api-index.mdx) elenca gli entry point dedicati per funzionalità più ampie, come la mappa e l'editor di ricerca.
+Usa il barrel dei componenti per i controlli elencati sotto. L'[indice dei pacchetti](../../reference/api-index.mdx) elenca i punti di ingresso dedicati per le funzionalità più estese, come la mappa e l'editor di ricerca.
 
 ```tsx
 import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
@@ -1699,33 +1897,35 @@ import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
 
 ## Altri elementi esportati {#also-exported}
 
-Questi componenti sono esportati da `@omnitron-dev/prism/components` e non avevano una voce dedicata qui. Sono elencati con le loro firme reali anziché con esempi inventati — ciò che mancava era sapere che esistono.
+Questi elementi sono esportati da `@omnitron-dev/prism/components` e non avevano una voce
+dedicata qui. Sono elencati con le loro firme reali anziché esempi inventati — ciò che
+mancava era la segnalazione della loro esistenza.
 
 ### Liste e layout {#lists-and-layout}
 
 | Componente | Firma | Cos'è |
 | ---------- | ----- | ----- |
-| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight?, onEndReached?, loadMoreThreshold? }` | Lista virtualizzata basata su `@tanstack/react-virtual`. Misura le righe al momento del mount, quindi **supporta altezze variabili** e una riga può espandersi senza compromettere lo scorrimento. Mantieni `getKey` stabile e passa un nuovo array `items` in caso di riordinamento affinché le misurazioni memorizzate nella cache sopravvivano agli scorrimenti e ai render non correlati del componente padre. Imposta `maxHeight` quando l'elemento padre non ha un'altezza vincolata, ad es. all'interno di un Dialog (applica `contain: 'content'` anziché `'strict'` in modo che le viewport con altezza automatica rimangano visibili). `onEndReached` misura la distanza reale di scorrimento rispetto a `loadMoreThreshold` e si attiva una volta per ogni superamento della soglia (e di nuovo quando una coda accodata rimane entro l'intervallo) |
+| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight?, onEndReached?, loadMoreThreshold? }` | Lista virtualizzata basata su `@tanstack/react-virtual`. Misura le righe man mano che vengono montate, quindi **le altezze variabili funzionano** e una riga può espandersi senza compromettere lo scorrimento. Mantieni stabile `getKey` e passa un nuovo array `items` al riordino affinché le misurazioni memorizzate nella cache sopravvivano agli scorrimenti e ai render non correlati del genitore. Imposta `maxHeight` quando il genitore non ha altezza vincolata, ad es. all'interno di un Dialog (applica `contain: 'content'` anziché `'strict'` così i viewport con altezza automatica restano visibili). `onEndReached` misura la distanza reale di scorrimento rispetto a `loadMoreThreshold` e viene attivato una volta per ogni raggiungimento della soglia (e di nuovo quando una coda aggiunta rimane entro l'intervallo) |
 | `CardGrid` | `{ children, columns = 2, gap, sx }` | Avvolge ogni figlio diretto in una cella della griglia |
 | `ContentRoot` | `div` stilizzato | Il contenitore tipografico in cui il renderer dei contenuti effettua il rendering |
-| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | [Navigazione del documento](#doclayout) con una barra laterale compatta opzionale |
+| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | [Navigazione della documentazione](#doclayout) con rail compatto opzionale |
 
 ### Contenuto {#content}
 
 | Componente | Firma | Cos'è |
 | ---------- | ----- | ----- |
 | `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown` (in `content-renderer`) aggiunge l'evidenziazione della sintassi; `MarkdownView` (`@omnitron-dev/prism/components/markdown-view`) renderizza Markdown + HTML sanitizzati senza grammatiche di evidenziazione; entrambi accettano `math` per il caricamento lazy di KaTeX |
-| `Emoji` | `{ native, set = 'twitter', size, alt }` | Una singola emoji da un set senza caricare il dataset del picker (sottopercorso autonomo `@omnitron-dev/prism/components/emoji`; lo stato di errore SVG di Twemoji rimane isolato per ciascun glifo `native`) |
-| `FlagIcon` | `{ code, … }` | Bandiera di un paese, come utilizzata da `Field.CountrySelect` |
-| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` che ripiega su un'icona quando il caricamento della sorgente fallisce |
+| `Emoji` | `{ native, set = 'twitter', size, alt }` | Una singola emoji da un set senza caricare il dataset del selettore (subpath autonomo `@omnitron-dev/prism/components/emoji`; lo stato di errore SVG di Twemoji rimane isolato per ogni glifo `native`) |
+| `FlagIcon` | `{ code, … }` | Bandiera nazionale, utilizzata da `Field.CountrySelect` |
+| `ImageWithDefault` | `(props: ImageProps)` | `<Image>` che ripiega su un'icona quando la sorgente fallisce |
 
 ### Feedback e overlay {#feedback-and-overlays}
 
 | Componente | Firma | Cos'è |
 | ---------- | ----- | ----- |
-| `InlineAlert` | `{ severity = 'info', message, icon }` | Avviso inserito nel flusso anziché ai margini della pagina. Per gli errori dei moduli consulta la policy in [Moduli](./forms.md) |
-| `SimpleSnackbar` | `{ … }` | Snackbar senza provider — per una superficie priva di `<PrismProvider>` al di sopra |
-| `CustomPopover` | `{ … }` | Il popover per cui è stato progettato `usePopover()` |
+| `InlineAlert` | `{ severity = 'info', message, icon }` | Avviso all'interno del flusso anziché sul bordo della pagina. Per gli errori dei form consulta le regole in [Form](./forms.md) |
+| `SimpleSnackbar` | `{ … }` | Snackbar senza provider — per una superficie priva di un `<PrismProvider>` sopra di essa |
+| `CustomPopover` | `{ … }` | Il popover per cui è progettato `usePopover()` |
 | `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | Avatar sovrapposti con contatore di eccedenza |
 
 ### Grafici {#charts}
@@ -1737,17 +1937,24 @@ Questi componenti sono esportati da `@omnitron-dev/prism/components` e non aveva
 
 ### Componenti interni di navigazione {#navigation-internals}
 
-`NavSection`, `NavSectionVertical`, `NavSectionHorizontal` e `NavSectionMini` costituiscono l'API di navigazione e sono documentati sopra. Le parti da cui sono assemblati — `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`, `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` — sono esportate affinché un progetto possa costruire una struttura di navigazione non coperta dai quattro preset. Ricorri a essi solo in quel caso; i preset integrano già il comportamento di accessibilità.
+`NavSection`, `NavSectionVertical`, `NavSectionHorizontal` e `NavSectionMini`
+costituiscono l'API di navigazione e sono documentati sopra. Le parti da cui sono assemblati
+— `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`,
+`NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader` — vengono
+esportate affinché un progetto possa costruire una struttura di navigazione che i quattro preset non
+coprono. Ricorri ad esse solo in quel caso; i preset integrano già il comportamento di
+accessibilità.
 
 ### Altrove {#elsewhere}
 
-`Map`, `MapMarker`, `MapPointPicker` e `MapCoverageLayer` hanno una pagina dedicata: [Mappe](./maps.md). Gli input `Field.*` si trovano in [Moduli](./forms.md).
+`Map`, `MapMarker`, `MapPointPicker` e `MapCoverageLayer` hanno una pagina
+dedicata: [Mappe](./maps.md). Gli input `Field.*` si trovano in [Form](./forms.md).
 
 ## Documenti di ricerca {#research-documents}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="it" />
 
-`@omnitron-dev/prism/components/research` aggiunge un percorso Markdown → documento tipizzato → React che preserva il sorgente (ed esporta `ResearchDiagram` standalone con supporto a `embeddedMedia?: 'inline' | 'text'` per ammettere diagrammi di flusso rigorosamente solo testuali prima di caricare Mermaid, mantenendo i motori non-Mermaid come blocchi sorgente). Importa `@omnitron-dev/prism/components/research/styles.css` una volta sola. Supporta GFM, ancore Unicode stabili per i titoli, riquadri di avviso, schede, KaTeX e diagrammi Mermaid in modalità strict. `parseResearchMarkdown(source, documentId)` restituisce l'albero del documento, la struttura dei titoli e la diagnostica; gli attributi dei nodi conservano le posizioni nel sorgente.
+`@omnitron-dev/prism/components/research` aggiunge una pipeline Markdown con conservazione del sorgente → documento tipizzato → React (ed esporta il componente standalone `ResearchDiagram` che supporta `embeddedMedia?: 'inline' | 'text'` per ammettere diagrammi di flusso strettamente testuali prima di caricare Mermaid, mantenendo al contempo i motori non-Mermaid come blocchi sorgente). Importa `@omnitron-dev/prism/components/research/styles.css` una sola volta. Supporta GFM, ancore di intestazione Unicode stabili, admonition, schede, KaTeX e diagrammi Mermaid rigorosi. `parseResearchMarkdown(source, documentId)` restituisce l'albero del documento, la struttura delle intestazioni e la diagnostica; gli attributi dei nodi conservano le posizioni nel sorgente.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -1762,15 +1969,15 @@ const widgets = {
 <ResearchDocument source={markdown} documentId="paper-overview" widgets={widgets} contents />;
 ```
 
-Usa `$...$` / `$$...$$` per la matematica, un blocco delimitato `mermaid` per i diagrammi e un blocco delimitato `prism` contenente `{"type":"quantity","version":1,"props":{"value":3}}` per un widget registrato. `:::note`, `:::warning` e `:::tabs` con `:::tab{label="..."}` annidati usano la sintassi delle direttive. I widget personalizzati sono normali componenti React gestiti dall'host con validazione esplicita e versionata delle prop. Il sorgente non può importare JavaScript, registrare componenti o concedere accessi. I registri appartengono a ciascun documento, non allo stato globale del processo. `TipTapRenderer` espone anche `nodeRenderers` e `inheritRegisteredNodes`; le registrazioni globali esistenti restano supportate per impostazione predefinita, mentre `ResearchDocument` disabilita l'ereditarietà.
+Usa `$...$` / `$$...$$` per le formule matematiche, un blocco `mermaid` per i diagrammi e un blocco `prism` contenente `{"type":"quantity","version":1,"props":{"value":3}}` per un widget registrato. `:::note`, `:::warning` e `:::tabs` con `:::tab{label="..."}` annidati usano la sintassi delle direttive. I widget personalizzati sono normali componenti React gestiti dall'host con validazione esplicita e versionata delle prop. Il sorgente non può importare JavaScript, registrare componenti né concedere accessi. I registri appartengono a ciascun documento, non allo stato globale del processo. `TipTapRenderer` espone inoltre `nodeRenderers` e `inheritRegisteredNodes`; le registrazioni globali esistenti restano supportate per impostazione predefinita, mentre `ResearchDocument` disabilita l'ereditarietà.
 
-L'HTML grezzo e i costrutti non supportati rimangono inerti con relativa diagnostica sul sorgente. I motori di diagrammi non supportati mantengono il proprio sorgente; Pintora non viene interpretato come Mermaid. TeX viene eseguito con la modalità trust disabilitata e con limiti di espansione e dimensione. Il sorgente Mermaid non può modificare la configurazione del renderer; l'SVG renderizzato viene sanificato e visualizzato come immagine SVG isolata, preservando gli stili di layout senza inserire nella pagina CSS controllato dal documento. Gli elementi attivi e i collegamenti vengono rimossi; il confine dell'immagine imposto dal browser disabilita gli script e le risorse esterne. I cambi di tema vengono serializzati. I diagrammi vengono centrati fino alla loro larghezza naturale e ridotti al 75% sugli schermi stretti prima di scorrere orizzontalmente; i renderer personalizzati possono riutilizzare `diagramMediaStyle(viewBox, fit)` e `useDiagramFontRevision(fontFamily)` da `@omnitron-dev/prism/components/doc-layout`. Passa `sourceProfile="docusaurus"` quando renderizzi contenuti che utilizzano ancore esplicite nei titoli `{#id}`, link a frammenti con namespace e callout in stile Docusaurus (`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, callout annidati con due punti aggiuntivi, delimitatori di apertura spaiati letterali, blocchi delimitati intatti all'interno di codice/matematica/HTML grezzo e callout immediatamente successivi a un commento HTML completo o a una semplice coppia `<div>`). Per il rendering di messaggi non attendibili o privati, `Markdown` da `@omnitron-dev/prism/components/content-renderer` e `MarkdownView` da `@omnitron-dev/prism/components/markdown-view` supportano `embeddedMedia="text"` per visualizzare le descrizioni delle immagini mantenendo cliccabili i collegamenti ordinari. I limiti su sorgente, AST, blocchi e archi delimitano l'input accettato, **non il tempo di esecuzione**: Mermaid viene eseguito sul thread principale del browser. I widget gestiti dall'host devono rispettare autonomamente le policy di accessibilità, risorse, rete e permessi dell'host. Questo renderer fornisce la presentazione, non la verifica formale né la semantica di dimostrazione specifica del dominio. L'host è responsabile dell'identità immutabile della revisione, della verifica del digest, dell'autorizzazione e della pubblicazione. I blocchi sconosciuti o in errore preservano il sorgente anziché mascherarsi da verifiche riuscite.
+L'HTML grezzo e i costrutti non supportati restano inerti con diagnostica sul sorgente. I motori di diagrammi non supportati conservano il proprio sorgente; Pintora non viene interpretato come Mermaid. TeX viene eseguito con `trust` disabilitato e limiti su espansione e dimensioni. Il sorgente Mermaid non può modificare la configurazione del renderer; l'SVG renderizzato viene sanificato e visualizzato come immagine SVG isolata, preservando gli stili di layout senza inserire CSS controllato dal documento nella pagina. Gli elementi attivi e i link vengono rimossi; il confine dell'immagine nel browser disabilita gli script e le risorse esterne. I cambi di tema sono serializzati. I diagrammi vengono centrati fino alla loro larghezza naturale e si riducono fino al 75% sugli schermi stretti prima di attivare lo scorrimento orizzontale; i renderer personalizzati possono riutilizzare `diagramMediaStyle(viewBox, fit)` e `useDiagramFontRevision(fontFamily)` da `@omnitron-dev/prism/components/doc-layout`. Passa `sourceProfile="docusaurus"` quando renderizzi contenuti che utilizzano ancore di intestazione esplicite `{#id}`, link a frammenti con namespace e callout in stile Docusaurus (`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, callout annidati con due punti aggiuntivi, delimitatori di apertura non chiusi letterali, blocchi di codice integri all'interno di codice/matematica/HTML grezzo e callout immediatamente dopo un commento HTML completo o una semplice coppia `<div>`). Per il rendering di messaggi non attendibili o privati, `Markdown` da `@omnitron-dev/prism/components/content-renderer` e `MarkdownView` da `@omnitron-dev/prism/components/markdown-view` supportano `embeddedMedia="text"` per mostrare le descrizioni delle immagini mantenendo cliccabili i link ordinari. I limiti su sorgente, AST, blocchi e archi delimitano l'input accettato, **non il tempo di esecuzione**: Mermaid viene eseguito sul thread principale del browser. I widget gestiti dall'host devono rispettare autonomamente le policy di accessibilità, risorse, rete e permessi dell'host. Questo renderer fornisce la presentazione, non la verifica formale né la semantica di prova specifica del dominio. L'host detiene l'identità immutabile della revisione, la verifica del digest, l'autorizzazione e la pubblicazione. I blocchi sconosciuti o non validi conservano il sorgente anziché presentarsi come verificati con successo.
 
 ### `<ResearchEditor>` {#researcheditor}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="it" />
 
-Un editor scientifico orientato ai blocchi che utilizza Tiptap/ProseMirror e lo stesso contratto per Markdown, matematica, diagrammi e widget di `ResearchDocument`.
+Un editor scientifico orientato ai blocchi che utilizza Tiptap/ProseMirror e lo stesso contratto per Markdown, formule matematiche, diagrammi e widget di `ResearchDocument`.
 
 ```tsx
 import { useRef, useState } from 'react';
@@ -1793,32 +2000,32 @@ function PaperEditor({ edition, source, save }) {
 }
 ```
 
-`initialSource` è intenzionalmente iniziale, non una stringa controllata a ogni pressione di tasto. Sostituisci la `key` di React quando carichi un'altra edizione o riconcili esplicitamente un conflitto. `onChange` riceve uno `ResearchSnapshot` sincrono e immutabile (`format`, `blocks`, `getSource()`); un'operazione di salvataggio non attende un aggiornamento con debounce. Persisti il Markdown restituito, non il JSON interno di ProseMirror. L'host è responsabile di revisioni, autorizzazione, richieste di salvataggio, conflitti e collaborazione.
+`initialSource` è intenzionalmente iniziale, non una stringa controllata ad ogni pressione di tasto. Sostituisci la `key` di React quando carichi un'altra edizione o riconcili esplicitamente un conflitto. `onChange` riceve uno `ResearchSnapshot` immutabile e sincrono (`format`, `blocks`, `getSource()`); un'operazione di salvataggio non attende un aggiornamento con debounce. Persisti il Markdown restituito, non il JSON interno di ProseMirror. L'host gestisce revisioni, autorizzazioni, richieste di salvataggio, conflitti e collaborazione.
 
 | Prop | Scopo |
 | ---- | ----- |
-| `initialSource` | Markdown iniziale. Il sorgente originale viene mantenuto per i blocchi non modificati. |
-| `onChange` | Snapshot della transazione; conserva lo snapshot più recente in un ref per evitare il rerendering dell'intera applicazione. |
+| `initialSource` | Markdown iniziale. Il sorgente originale viene conservato per i blocchi non modificati. |
+| `onChange` | Snapshot della transazione; conserva l'ultimo snapshot in un ref per evitare di ri-renderizzare l'intera applicazione. |
 | `ref` | `getSnapshot()` e `focus()`. |
 | `readOnly` | Blocca sia i controlli sia la superficie modificabile. |
 | `maxSourceLength` | Limite di lunghezza del sorgente in unità di codice UTF-16, delimitato dal limite globale del parser di ricerca. |
-| `labels`, `previewLabels` | Controlli dell'editor ed etichette condivise dell'anteprima scientifica. |
-| `widgets` | Registro `ResearchWidgets` esplicito e con ambito delimitato. |
+| `labels`, `previewLabels` | Controlli dell'editor ed etichette condivise per l'anteprima scientifica. |
+| `widgets` | Registro `ResearchWidgets` esplicito e con ambito definito. |
 | `insertions` | Ricette di blocchi aggiuntive `{ id, label, source, keywords? }` fornite dall'host. |
-| `blockControls` | Mostra un gutter contestuale per i blocchi (predefinito `true`). I comandi da tastiera restano disponibili quando è nascosto. |
+| `blockControls` | Mostra una barra laterale contestuale per i blocchi (predefinito `true`). I comandi da tastiera restano disponibili quando è nascosta. |
 | `className`, `sx` | Personalizzazione della presentazione compatibile con il tema. |
 
-Digita `/` in un paragrafo vuoto per aprire la tavolozza di inserimento. Titoli, elenchi, elenchi di attività, codice, equazioni in linea e tabelle GFM semplici hanno una struttura modificabile. Equazioni a blocco, diagrammi, widget registrati e sintassi non supportata preservano il sorgente come blocchi atomici con un'anteprima scientifica e una finestra di dialogo per il sorgente. Il gutter contestuale offre l'inserimento e un menu del blocco in corrispondenza del blocco puntato o selezionato. Trascina la maniglia per riordinare; usa il menu sui dispositivi touch. Ctrl/Command + Alt + Su/Giù sposta il blocco corrente senza puntatore. Tutti e tre i percorsi condividono transazioni ProseMirror basate sull'identità, rifiutano identità obsolete e preservano il cursore all'interno di un paragrafo spostato. Ciascuna operazione discreta sul blocco costituisce un passaggio di annullamento indipendente, separato dalla digitazione adiacente. Le etichette `blockMenu` e `dragBlock` sono localizzabili. Per il documento viene montato un solo gutter; il contenuto scientifico non viene copiato in un secondo albero DOM modificabile. Le modifiche all'intero documento e al sorgente del blocco sono operazioni esplicite. Il passaggio a `readOnly` chiude le finestre di dialogo di modifica aperte e blocca i comandi di transazione. Gli span di tabella non supportati e le operazioni oltre il budget vengono rifiutati, non appiattiti o troncati silenziosamente; se un filtro ProseMirror rifiuta una transazione di modifica del documento, del sorgente del blocco o di un collegamento, l'editor genera `source_rejected` e mantiene aperta la finestra di dialogo con l'input dell'utente intatto.
+Digita `/` in un paragrafo vuoto per aprire la palette di inserimento. Intestazioni, elenchi, elenchi di attività, codice, equazioni inline e tabelle GFM semplici hanno una struttura modificabile. Equazioni a blocco, diagrammi, widget registrati e sintassi non supportata conservano il sorgente come blocchi atomici con un'anteprima scientifica e una finestra di dialogo per il sorgente. La barra laterale contestuale offre l'inserimento e un menu del blocco in corrispondenza del blocco puntato o selezionato. Trascina la maniglia per riordinare; usa il menu sui dispositivi touch. Ctrl/Command + Alt + Su/Giù sposta il blocco corrente senza puntatore. Tutti e tre i percorsi condividono transazioni ProseMirror basate sull'identità, rifiutano identità obsolete e preservano il cursore all'interno di un paragrafo spostato. Ogni operazione discreta sul blocco è un passo di annullamento indipendente, separato dalla digitazione adiacente. Le etichette `blockMenu` e `dragBlock` sono localizzabili. Per l'intero documento viene montata una sola barra laterale; il contenuto scientifico non viene copiato in un secondo albero DOM modificabile. Le modifiche all'intero documento e al sorgente del singolo blocco sono operazioni esplicite. Il passaggio a `readOnly` chiude le finestre di dialogo di modifica aperte e blocca i comandi di transazione. Gli span di tabella non supportati e le operazioni oltre il budget vengono rifiutati, non appiattiti o troncati silenziosamente; se un filtro ProseMirror rifiuta una transazione di modifica del documento, del sorgente del blocco o di un link, l'editor solleva `source_rejected` e mantiene aperta la finestra di dialogo con l'input dell'utente intatto.
 
-I blocchi non toccati preservano i caratteri di fine riga e la sintassi originali. I blocchi supportati modificati vengono serializzati con l'escaping Markdown. Questa **non** è una garanzia di conservazione esatta dei byte dopo ogni modifica: il trasferimento HTML tramite appunti può canonicalizzare il Markdown ordinario. Gli atomi delle formule, il sorgente scientifico opaco e la formattazione supportata vengono mantenuti. I collegamenti in stile riferimento, le tabelle allineate e i costrutti sconosciuti rimangono blocchi sorgente invece di essere approssimati in modo distruttivo. Gli ID dei blocchi di sessione non sono ID stabili di pubblicazione o citazione; mantieni l'identità immutabile dell'edizione e i localizzatori del sorgente nel modello dell'applicazione.
+I blocchi non toccati conservano le interruzioni di riga e la sintassi originali. I blocchi supportati modificati vengono serializzati con l'escaping Markdown. Questa **non** è una garanzia di conservazione esatta al byte dopo ogni modifica: il trasferimento HTML tramite appunti può canonicalizzare il Markdown ordinario. Gli atomi delle formule, il sorgente scientifico opaco e la formattazione supportata vengono preservati. I link in stile riferimento, le tabelle allineate e i costrutti sconosciuti restano blocchi sorgente anziché essere approssimati in modo distruttivo. Gli ID di blocco della sessione non sono ID stabili di pubblicazione o citazione; mantieni l'identità immutabile dell'edizione e i locator del sorgente nel modello dell'applicazione.
 
-Le anteprime scientifiche vengono attivate in prossimità del viewport. React non esegue il rerendering del documento padre a ogni transazione; la serializzazione dei blocchi non modificati viene memorizzata nella cache per nodo ProseMirror immutabile. La serializzazione e la validazione strutturale hanno comunque costi proporzionali al documento, e le node view di React comportano un costo. Misura la latenza di input del browser separatamente dal parsing o dalla serializzazione; non viene fornita alcuna garanzia di modifica a tempo costante o di dimensioni arbitrarie del documento.
+Le anteprime scientifiche vengono attivate in prossimità della viewport. React non ri-renderizza il documento padre ad ogni transazione; la serializzazione dei blocchi non modificati è memorizzata nella cache per nodo ProseMirror immutabile. La serializzazione e la validazione strutturale hanno comunque costi proporzionali al documento e le node view di React hanno un costo. Misura la latenza di input del browser separatamente dal parsing o dalla serializzazione; non viene fornita alcuna garanzia di modifica in tempo costante né per documenti di dimensioni arbitrarie.
 
 ### `<KnowledgeGraph>` {#knowledgegraph}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="it" />
 
-Una superficie React Flow configurabile per relazioni di conoscenza tipizzate. Il modello dei dati è indipendente dalle coordinate dei nodi React Flow. Una relazione è un nodo di prima classe con occorrenze di input e output ordinate e denominate; non viene appiattita in archi a coppie scollegati.
+Una superficie React Flow configurabile per relazioni di conoscenza tipizzate. Il modello dei dati è indipendente dalle coordinate dei nodi di React Flow. Una relazione è un nodo di prima classe con occorrenze di input e output ordinate e nominate; non viene appiattita in archi a coppie non correlati.
 
 ```tsx
 import { KnowledgeGraph } from '@omnitron-dev/prism/components/knowledge-graph';
@@ -1841,95 +2048,93 @@ const knowledge = {
   renderDetails={selection => <ObjectDetails selection={selection} />} />;
 ```
 
-Il componente non certifica la relazione. L'host stabilisce se rappresenta una citazione, un'ipotesi, una derivazione o un'altra relazione. I partecipanti ripetuti in ruoli diversi vengono preservati e i cicli sono consentiti. La validazione dell'input rifiuta identità duplicate e riferimenti pendenti. Gli ID di entità e relazioni hanno namespace indipendenti.
+Il componente non certifica la relazione. L'host stabilisce se rappresenta una citazione, un'ipotesi, una derivazione o un'altra relazione. I partecipanti ripetuti in ruoli diversi vengono preservati e i cicli sono consentiti. La validazione dell'input rifiuta identità duplicate e riferimenti pendenti. Gli ID delle entità e delle relazioni hanno namespace indipendenti.
 
 | Prop | Scopo |
 | ---- | ----- |
 | `data` | `KnowledgeGraphData` con entità e relazioni. |
 | `visibleBudget` | Numero massimo di nodi entità + relazione visibili; predefinito 300. |
 | `labels` | Controlli, istruzioni e diagnostica localizzati. |
-| `onSelect` | Selezione di entità o relazione, inclusa la deselezione. |
+| `onSelect` | Selezione di un'entità o relazione, inclusa la cancellazione della selezione. |
 | `layout` | Coordinate fornite dall'host per una `KnowledgeProjection`. |
 | `onLayoutChange` | Coordinate visive dopo un trascinamento; non è una mutazione semantica del grafo. |
 | `renderDetails` | Ispettore dell'host per l'oggetto selezionato. |
 | `height` | Altezza della mappa, predefinita 560px. |
 | `edgeLabelGap` | Spazio minimo nello spazio del canvas tra le etichette di ruolo misurate e i nodi; predefinito 8. |
-| `edgeLabelMaxWidth` | Larghezza massima dell'etichetta prima dell'a capo, in unità del canvas; predefinito 240. |
+| `edgeLabelMaxWidth` | Larghezza massima dell'etichetta prima di andare a capo, in unità del canvas; predefinito 240. |
 | `className`, `sx` | Stile e integrazione con il tema. |
 
-L'indice ricercabile e la mappa condividono la selezione. Il controllo di espansione apre un'area di lavoro accessibile a schermo intero la cui finestra di dialogo prende il nome accessibile dal titolo visibile del grafo (`aria-labelledby`), mantenendo selezione e layout; Escape o Comprimi chiude la finestra di dialogo e ripristina il focus da tastiera sul pulsante di espansione (`labels.title`, `labels.expand` e `labels.collapse` localizzano questi controlli). I controlli dell'indice accessibili da tastiera e una vista a elenco forniscono alternative alla navigazione spaziale. Un intorno delimitato ammette una relazione solo insieme a tutti i suoi endpoint. La UI segnala esplicitamente le relazioni omesse. Un grafo di grandi dimensioni parte con un indice dal quale l'utente sceglie un intorno; un arco assente in quella vista non significa che la relazione sia assente. Passa solo dati autorizzati: questo budget di presentazione non è un controllo degli accessi, un limite di archiviazione né un sostituto della paginazione lato server. La griglia predefinita è un layout iniziale deterministico, non un ordinamento causale. Usa `entityNodeId` e `relationNodeId` quando fornisci le coordinate.
+L'indice ricercabile e la mappa condividono la selezione. Il controllo di espansione apre un'area di lavoro accessibile a schermo intero la cui finestra di dialogo assume il nome accessibile dal titolo visibile del grafo (`aria-labelledby`), mantenendo selezione e layout; Escape o Comprimi chiude la finestra di dialogo e ripristina il focus da tastiera sul pulsante di espansione (`labels.title`, `labels.expand` e `labels.collapse` localizzano questi controlli). Controlli dell'indice accessibili da tastiera e una vista a elenco offrono alternative alla navigazione spaziale. Un intorno delimitato ammette una relazione solo insieme a tutti i suoi estremi. L'interfaccia segnala esplicitamente le relazioni omesse. Un grafo di grandi dimensioni si apre con un indice da cui l'utente sceglie un intorno; un arco assente in quella vista non indica l'assenza della relazione. Passa solo dati autorizzati: questo budget di presentazione non è un controllo degli accessi, un limite di archiviazione né un sostituto della paginazione lato server. La griglia predefinita è un layout iniziale deterministico, non un ordinamento causale. Usa `entityNodeId` e `relationNodeId` quando fornisci le coordinate.
 
-Le etichette di ruolo condividono un unico livello di posizionamento misurato. Ogni occorrenza ordinata mantiene il proprio testo completo e la propria identità, inclusi i partecipanti ripetuti. Prism misura il riquadro dell'etichetta renderizzata, manda a capo i ruoli lunghi e posiziona i riquadri lontano da altre etichette e nodi. Le etichette spostate hanno una linea guida tratteggiata verso il punto medio del proprio percorso. Il posizionamento è deterministico per la geometria misurata; non garantisce un layout globalmente minimo né codifica una priorità semantica attraverso la posizione.
+Le etichette dei ruoli condividono un unico livello di posizionamento misurato. Ogni occorrenza ordinata conserva il proprio testo completo e la propria identità, inclusi i partecipanti ripetuti. Prism misura il riquadro renderizzato dell'etichetta, manda a capo i ruoli lunghi e posiziona i riquadri lontano da altre etichette e nodi. Le etichette spostate hanno una linea guida tratteggiata verso il punto medio del proprio percorso. Il posizionamento è deterministico rispetto alla geometria misurata; non afferma un layout globalmente minimale né codifica la priorità semantica attraverso la posizione.
 
-Il componente ricalcola il posizionamento quando cambiano percorsi, testo, font o dimensioni dei nodi. Pan e zoom trasformano la stessa geometria del mondo. Il controllo di adattamento include le etichette al di fuori dei limiti dei nodi; le modifiche successive preservano il viewport dell'utente. Tutti gli archi ammessi rimangono montati in modo che il viewport culling non possa scartare silenziosamente i ruoli o modificarne il posizionamento. `visibleBudget` continua a limitare la proiezione di incidenza ammessa. Seleziona una linea per ispezionarne la relazione e l'elenco completo e ordinato delle porte; l'indice ricercabile resta un'alternativa da tastiera. Usa `useKnowledgeNavigation` da `@omnitron-dev/prism/components/knowledge-graph` per gestire la navigazione annidata degli intorni (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) preservando il focus.
+Il componente ricalcola il posizionamento quando cambiano percorsi, testo, font o dimensioni dei nodi. Pan e zoom trasformano la stessa geometria del mondo. Il controllo di adattamento alla vista include le etichette esterne ai limiti del nodo; le modifiche successive preservano la viewport dell'utente. Tutti gli archi ammessi restano montati affinché il viewport culling non possa scartare silenziosamente i ruoli o alterarne il posizionamento. `visibleBudget` continua a limitare la proiezione di incidenza ammessa. Seleziona una linea per ispezionarne la relazione e l'elenco completo e ordinato delle porte; l'indice ricercabile resta un'alternativa da tastiera. Usa `useKnowledgeNavigation` da `@omnitron-dev/prism/components/knowledge-graph` per gestire la navigazione annidata degli intorni (`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`) preservando il focus.
 
 ### Scelte del motore e ambito {#engine-choices-and-scope}
 
-L'editor scientifico estende lo stack Tiptap/ProseMirror esistente, evitando un
-secondo modello di documento incompatibile. BlockNote fornisce un'esperienza a
-blocchi pronta all'uso su ProseMirror; Lexical offre un altro sistema di stato e
-plugin dell'editor; Slate/Plate, Milkdown, Editor.js e Quill propongono
+L'editor scientifico estende lo stack Tiptap/ProseMirror esistente, evitando
+un secondo modello di documento incompatibile. BlockNote fornisce un'esperienza
+a blocchi pronta all'uso su ProseMirror; Lexical fornisce un altro sistema di
+stato dell'editor e di plugin; Slate/Plate, Milkdown, Editor.js e Quill offrono
 contratti di integrazione differenti. Nessuno è automaticamente più veloce per
-questo carico di lavoro. Il percorso scelto mantiene sotto un unico contratto il
-design MUI di proprietà dell'host di Prism, la conservazione di Markdown e il
+questo carico di lavoro. La strada scelta mantiene sotto un unico contratto il
+design MUI controllato dall'host di Prism, la conservazione del Markdown e il
 rendering scientifico. Le
 [linee guida sulle prestazioni](https://tiptap.dev/docs/guides/performance) di
-Tiptap hanno orientato le sottoscrizioni alle transazioni e il rendering React
-isolato.
+Tiptap hanno orientato le sottoscrizioni alle transazioni e il rendering React isolato.
 
-React Flow viene utilizzato per i diagrammi relazionali interattivi
-ispezionabili. Le sue
-[linee guida sulle prestazioni](https://reactflow.dev/learn/advanced-use/performance)
-guidano l'uso di componenti nodo stabili, proiezioni memoizzate e viste
-delimitate. I renderer Canvas o WebGL come Cytoscape o Sigma restano scelte
-possibili a livello di host per panoramiche aggregate dopo aver misurato la
-scala reale. Il componente attuale non è un canvas illimitato da milioni di nodi
-né un motore di ragionamento semantico. Entrambi i componenti supportano
-etichette, dati, policy e registri di estensioni di proprietà dell'applicazione;
-nessuno dei due richiede un particolare backend di dominio.
+React Flow viene utilizzato per i diagrammi relazionali interattivi ispezionabili.
+Le sue [linee guida sulle prestazioni](https://reactflow.dev/learn/advanced-use/performance)
+orientano i componenti nodo stabili, le proiezioni memoizzate e le viste
+delimitate. Renderer Canvas o WebGL come Cytoscape o Sigma restano possibili
+scelte a livello di host per panoramiche aggregate dopo aver misurato la scala
+effettiva. Il componente attuale non è un canvas illimitato da milioni di nodi
+né un motore di ragionamento semantico. Entrambi i componenti supportano etichette,
+dati, policy e registri di estensione gestiti dall'applicazione; nessuno dei due
+richiede un particolare backend di dominio.
 
-L'editor di ricerca Prism è un'interfaccia implementata in modo indipendente sul
-core open Tiptap/ProseMirror. Non include il template Notion a pagamento di
-Tiptap. Lo stile di interazione a blocchi non è un formato di archiviazione né un
-modello di dimostrazione. La collaborazione in tempo reale, le identità
-durevoli dei blocchi, le bozze offline, i comandi semantici specifici del
-dominio e la verifica delle dimostrazioni richiedono protocolli host espliciti e
-non sono implicati dai controlli a blocchi. La suite di accettazione su browser
-copre il trascinamento reale, lo spostamento da tastiera, i layout scuri
-stretti, l'accessibilità e gli snapshot esatti del sorgente serializzato. Un
-campione separato di digitazione da 2000 blocchi registra i tempi da beforeinput
-ad animation frame; si tratta di misurazioni diagnostiche locali, non di INP sul
-campo né di un'affermazione sul primato di velocità dell'editor.
+L'editor di ricerca di Prism è un'interfaccia implementata in modo indipendente
+sul core open source di Tiptap/ProseMirror. Non include il template Notion a
+pagamento di Tiptap. Lo stile di interazione a blocchi non è un formato di
+archiviazione né un modello di dimostrazione. La collaborazione in tempo reale,
+le identità durevoli dei blocchi, le bozze offline, i comandi semantici specifici
+del dominio e la verifica delle dimostrazioni richiedono protocolli host espliciti
+e non sono implicati dai controlli a blocchi. La suite di accettazione browser
+copre il trascinamento reale, lo spostamento da tastiera, i layout scuri e
+stretti, l'accessibilità e gli snapshot esatti dei sorgenti serializzati. Un
+campione separato di digitazione su 2000 blocchi registra i tempi
+beforeinput-to-animation-frame; si tratta di misurazioni diagnostiche locali, non
+di valori INP sul campo o di una rivendicazione di essere l'editor più veloce.
 
-### Componenti aggiuntivi esportati {#additional-exported-components}
+### Componenti esportati aggiuntivi {#additional-exported-components}
 
-| Componente / helper | Punto di ingresso | Scopo |
+| Componente / helper | Entry point | Scopo |
 | --- | --- | --- |
-| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Selettore di emoji con ricerca (dataset di ~80 kB gz; importare tramite il proprio subpath per mantenerlo limitato alla route) |
-| `<Emoji>` | `@omnitron-dev/prism/components/emoji` | Renderer di un singolo glifo emoji senza il catalogo di ricerca del selettore |
-| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | Renderer Markdown + HTML sanitizzato senza grammatiche di evidenziazione della sintassi (supporta `math` per KaTeX lazy) |
-| `<ImageAction>` / `<Image>` / `<ImageWithDefault>` | `@omnitron-dev/prism/components/image` | Immagini con proporzioni definite e pulsanti di azione accessibili per avatar/banner (`CameraIcon`, `dimEmpty`, `dragging`) |
-| `FieldUpload` / `FieldUploadBox` / `FieldUploadAvatar` | `@omnitron-dev/prism/components/field/upload` | Campi modulo isolati per il caricamento di file senza selettori data/ora o bundle dell'editor |
-| `mobileDialogSheetSx` | `@omnitron-dev/prism/components/confirm-dialog` | Stili riutilizzabili per bottom sheet mobile sotto `sm` per `<Dialog scroll="paper">` |
-| `multilineChipSx` | `@omnitron-dev/prism/ui` | Helper di stile opt-in per chip per mandare a capo etichette lunghe senza spazi mantenendo icone/controlli di eliminazione non compressi |
-| `<ResearchDiagram>` | `@omnitron-dev/prism/components/research` | Blocco diagramma Mermaid autonomo con allowlist per diagrammi di flusso testuali `embeddedMedia="text"` |
-| `placeMapLabels` / `placeMapLabelsOnMap` | `@omnitron-dev/prism/components/map` | Layout di etichette mappa ordinate per priorità e non sovrapposte attorno ai controlli MapLibre |
-| `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | Visualizzazione TipTap strutturata in sola lettura senza dipendenze dell'editor |
-| `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | Tabella accessibile di confronto numerico su scala condivisa con forme SVG distinte |
-| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Barra di paginazione accessibile con cursore opaco (`first`, `previous`, `next`, `pending`, `labels`, `status`) con preservazione del focus |
-| `formatCoinAmount` / `formatDecimalString` / `toScaledInteger` / `fromScaledInteger` | `@omnitron-dev/prism/utils/format-crypto` | Helper neutrali rispetto al server per la formattazione esatta di decimali e importi di valuta (`COIN_DISPLAY_DECIMALS`, `COIN_WIRE_DECIMALS`, `getCoinDecimals`, `getCoinWireDecimals`, `sumDecimalStrings`, `subtractDecimalStrings`, `formatCoinAmountList`) |
-| `createUpdateMonitor` | `@omnitron-dev/prism/update-monitor` | Factory per monitor di aggiornamento neutrale rispetto al server senza React o MUI |
-| `<Rail>` | `@omnitron-dev/prism/components` | Barra orizzontale di elementi con scroll-snap CSS, `itemWidth` responsive e frecce di scorrimento sensibili all'hover |
-| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip di stato conto alla rovescia sensibile alla locale con transizione tra `later` → `soon` → `urgent` → `overdue` e tooltip `<time>` |
-| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Slot di posizionamento richiudibile `tile`/`banner`/`compact` con stato di caricamento che preserva il layout |
-| `useAccordion` | `@omnitron-dev/prism/components` | Helper di stato per accordion controllato/non controllato |
-| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Trigger imperativo di error boundary e helper per il parsing degli stack frame |
-| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Plugin Markdown per spoiler e helper di conversione HTML↔Markdown |
-| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Primitive ed estensioni personalizzabili per la toolbar di TipTap |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Selettore di emoji ricercabile (dataset di ~80 kB gz; importare tramite il suo sottopercorso per mantenerlo limitato alla rotta) |
+| `<Emoji>` | `@omnitron-dev/prism/components/emoji` | Renderer di singoli glifi emoji senza il catalogo di ricerca del selettore |
+| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | Renderer Markdown + HTML sanitizzato senza grammatiche per l'evidenziazione della sintassi (supporta `math` per il caricamento lazy di KaTeX) |
+| `<ImageAction>` / `<Image>` / `<ImageWithDefault>` | `@omnitron-dev/prism/components/image` | Immagini con rapporto d'aspetto e pulsanti di azione accessibili per avatar/banner (`CameraIcon`, `dimEmpty`, `dragging`) |
+| `FieldUpload` / `FieldUploadBox` / `FieldUploadAvatar` | `@omnitron-dev/prism/components/field/upload` | Campi modulo isolati per il caricamento di file senza selettori di data/ora o bundle dell'editor |
+| `mobileDialogSheetSx` | `@omnitron-dev/prism/components/confirm-dialog` | Stili riutilizzabili per bottom-sheet mobile sotto `sm` per `<Dialog scroll="paper">` |
+| `multilineChipSx` | `@omnitron-dev/prism/ui` | Helper di stile opt-in per chip che manda a capo etichette lunghe senza spazi mantenendo non compressi icone e controlli di eliminazione |
+| `<ResearchDiagram>` | `@omnitron-dev/prism/components/research` | Blocco diagramma Mermaid standalone con allowlist per diagrammi di flusso testuali `embeddedMedia="text"` |
+| `placeMapLabels` / `placeMapLabelsOnMap` | `@omnitron-dev/prism/components/map` | Layout delle etichette della mappa ordinato per priorità e senza sovrapposizioni intorno ai controlli MapLibre |
+| `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | Visualizzazione strutturata TipTap in sola lettura senza dipendenze dall'editor |
+| `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | Tabella accessibile di confronto numerico su intervallo condiviso con forme SVG distinte |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Barra di paginazione accessibile basata su cursore opaco (`first`, `previous`, `next`, `pending`, `labels`, `status`) con preservazione del focus |
+| `formatCoinAmount` / `formatDecimalString` / `toScaledInteger` / `fromScaledInteger` | `@omnitron-dev/prism/utils/format-crypto` | Helper server-neutral per la formattazione esatta di decimali e importi in criptovaluta (`COIN_DISPLAY_DECIMALS`, `COIN_WIRE_DECIMALS`, `getCoinDecimals`, `getCoinWireDecimals`, `sumDecimalStrings`, `subtractDecimalStrings`, `formatCoinAmountList`) |
+| `createUpdateMonitor` | `@omnitron-dev/prism/update-monitor` | Factory server-neutral per il monitoraggio degli aggiornamenti senza React né MUI |
+| `<Rail>` | `@omnitron-dev/prism/components` | Barra orizzontale di elementi con scroll-snap CSS, `itemWidth` responsivo e frecce di scorrimento sensibili all'hover |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | Chip di stato con conto alla rovescia sensibile alla locale che transita attraverso `later` → `soon` → `urgent` → `overdue` con un tooltip `<time>` |
+| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | Slot di posizionamento comprimibile `tile`/`banner`/`compact` con stato di caricamento che preserva il layout |
+| `useAccordion` | `@omnitron-dev/prism/components` | Helper per lo stato controllato/non controllato di accordion |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | Trigger imperativo per error boundary e helper di parsing degli stack frame |
+| `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Plugin Markdown per gli spoiler e helper di conversione HTML↔Markdown |
+| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | Primitive ed estensioni personalizzabili per la barra degli strumenti di TipTap |
 
 ## Importazioni opt-in dei componenti {#opt-in-component-imports}
 
-La Console importa i suoi componenti attraverso punti di ingresso dedicati del pacchetto. Ogni punto di ingresso dispone sia di JavaScript sia delle dichiarazioni nella build pubblicata, in modo che le applicazioni possano utilizzare navigazione, feedback e tabelle dati senza caricare mappe o editor rich-text.
+Console importa i propri componenti attraverso entry point dedicati del pacchetto. Ogni entry dispone sia del codice JavaScript che delle dichiarazioni di tipo nella build pubblicata, consentendo alle applicazioni di utilizzare navigazione, feedback e tabelle dati senza caricare mappe o editor rich-text.
 
 ```tsx
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
@@ -1940,13 +2145,13 @@ import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 
 I seguenti gruppi di componenti sono importabili in modo indipendente:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/field/upload`, `@omnitron-dev/prism/components/image`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (oltre ai subpath di fogli di stile dedicati `*/styles.css` per `content-renderer`, `knowledge-graph`, `map`, `research` e `research-editor`).
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/field/upload`, `@omnitron-dev/prism/components/image`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (più i sottopercorsi dedicati dei fogli di stile `*/styles.css` per `content-renderer`, `knowledge-graph`, `map`, `research` e `research-editor`).
 
-Usa `@omnitron-dev/prism/core` (o `@omnitron-dev/prism/core/ltr` per app con LTR fisso senza `stylis-plugin-rtl`) per `PrismProvider` e i suoi hook principali, `@omnitron-dev/prism/ui` per le primitive leggere MUI v9 e `PrismDatePicker`, `@omnitron-dev/prism/layouts` per la composizione dei layout, `@omnitron-dev/prism/state` per gli store, `@omnitron-dev/prism/netron` per RPC e guardie di autenticazione, e i moduli neutrali rispetto al server `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http` quando si vogliono evitare dipendenze dalla UI client. Il barrel radice rimane compatibile, ma le importazioni opt-in offrono al consumer un controllo più stretto sul proprio grafo delle dipendenze.
+Usa `@omnitron-dev/prism/core` (o `@omnitron-dev/prism/core/ltr` per le app con direzione fissa LTR senza `stylis-plugin-rtl`) per `PrismProvider` e i suoi hook principali, `@omnitron-dev/prism/ui` per le primitive leggere di MUI v9 e `PrismDatePicker`, `@omnitron-dev/prism/layouts` per la composizione del layout, `@omnitron-dev/prism/state` per gli store, `@omnitron-dev/prism/netron` per RPC e auth guard, e i pacchetti server-neutral `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http` quando si vogliono evitare dipendenze dalla UI client. Il barrel radice rimane compatibile, ma le importazioni opt-in offrono al consumer un controllo più stretto sul proprio grafo delle dipendenze.
 
 ## Vedi anche {#see-also}
 
-- [Blocchi](./blocks.md) — compositi a pagina intera costruiti dai componenti
+- [Blocchi](./blocks.md) — componenti compositi a pagina intera costruiti a partire dai componenti
 - [Layout](./layouts.md) — componenti shell
 - [Moduli](./forms.md) — `<Field>` + moduli guidati da schema
 - [Catalogo degli hook](./hooks-catalog.md) — tutti i 55 hook React

@@ -6,7 +6,7 @@ title: "Layanan"
 description: "@Service, @Public, deskriptor layanan, dan peer."
 locale: "id"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # Layanan {#services}
@@ -215,7 +215,7 @@ subkelas mewarisi serta dapat menimpa metadata field tanpa memutasi kelas
 induknya. Task wire inti Netron (`CORE_TASK_*`) didaftarkan dengan nama wire
 eksplisit (`TaskManager.addTask(fn, wireName)`), sehingga minifikasi tidak pernah merusak perutean.
 
-`@Auth(...)` adalah **dekorator tingkat metode saja** di `v0.4.45` — dekorator ini tidak
+`@Auth(...)` adalah **dekorator tingkat metode saja** di `v0.4.46` — dekorator ini tidak
 dapat dikompilasi pada deklarasi kelas, dan otorizer metode Netron tidak pernah membaca
 metadata `@Auth` tingkat kelas (maupun `AuthConfig.inherit` / `override`). Deklarasikan
 `@Auth(...)` (atau `@Public({ auth: ... })`) pada setiap metode `@Public()` yang diekspos:

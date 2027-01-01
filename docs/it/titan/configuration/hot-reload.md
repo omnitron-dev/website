@@ -6,7 +6,7 @@ title: "Hot reload della configurazione"
 description: "Modificare la configurazione senza riavviare: quando farlo, come funziona e le insidie da evitare."
 locale: "it"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "0a1bbe0116359ef5"
+canonicalSha256: "4860c704aec8f7c2"
 ---
 
 # Hot reload della configurazione {#configuration-hot-reload}
@@ -20,7 +20,7 @@ Il modello è volutamente semplice ed è utile conoscerne la struttura prima di 
 - La modifica di un file ricarica e rivalida l'**intera** configurazione ed emette **un solo** evento — non viene effettuato alcun diff per singola chiave foglia.
 
 Il resto di questa pagina approfondisce ciascuno di questi aspetti, con riferimenti al codice sorgente in
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.45/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config).
 
 ## Quando l'hot reload è lo strumento giusto {#when-hot-reload-is-the-right-tool}
 

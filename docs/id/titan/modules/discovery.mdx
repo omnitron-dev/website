@@ -5,7 +5,7 @@ title: "Penemuan Layanan titan-discovery"
 description: "Daftarkan instans layanan dan temukan endpoint yang tersedia melalui registri berbasis Redis."
 locale: "id"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "82548e6a23af31ff"
+canonicalSha256: "d275040b8c7360c8"
 ---
 
 # titan-discovery {#titan-discovery}
@@ -330,7 +330,7 @@ await app.expose(usersService);
 Integrasi ini juga mendaftarkan ulang layanan yang sudah ada saat dirinya sendiri
 memulai (`registerExisting: true`, default), dan mengekspos `setEnabled()`,
 `isEnabled()`, `isActive()`, serta `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata`
-dideklarasikan tetapi ditandai `NOT IMPLEMENTED` di `v0.4.45`.)
+dideklarasikan tetapi ditandai `NOT IMPLEMENTED` di `v0.4.46`.)
 
 ## Mode klien {#client-mode}
 

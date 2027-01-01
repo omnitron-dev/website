@@ -6,14 +6,14 @@ title: "情境注入"
 description: "依據執行時期情境解析不同的提供者 — 目前使用者、環境、功能旗標、租戶。"
 locale: "zh-tw"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "686bf7490f8d97fa"
+canonicalSha256: "1eb87760ba324f01"
 ---
 
 # 情境注入 {#contextual-injection}
 
 情境注入能讓單一 Token 依據執行時期情境——例如目前的使用者、啟用中的租戶、環境或功能旗標——解析為**不同的提供者**。相同的相依性，依照每個請求或每個生命週期範圍選擇不同的實作。
 
-整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/nexus/context.ts)，包含四個核心組成部分：
+整個子系統位於 [`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/nexus/context.ts)，包含四個核心組成部分：
 
 - **`ContextProvider`** — 用於存放情境值的鍵/值容器（`get`/`set`/`has`/…），並支援父層鏈結繼承。
 - **`ContextManager`** — 擁有目前啟用的 `ContextProvider`（透過 `AsyncLocalStorage` 針對每個非同步流程進行隔離）以及解析策略的註冊表。

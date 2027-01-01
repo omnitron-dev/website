@@ -6,7 +6,7 @@ title: "2. 带数据库的服务"
 description: "将问候服务替换为基于 Postgres 的真实服务。"
 locale: "zh"
 canonicalId: "tutorial/service"
-canonicalSha256: "2276361b43ecf705"
+canonicalSha256: "c07464c8dc15f4cb"
 ---
 
 # 第 2 步 — 编写真实服务 {#step-2-a-real-service}
@@ -17,7 +17,7 @@ canonicalSha256: "2276361b43ecf705"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.45 @omnitron-dev/cuid@0.4.45 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4.46 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

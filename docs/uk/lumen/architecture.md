@@ -5,7 +5,7 @@ title: "Архітектура Lumen"
 description: "Простежте шлях документа крізь парсинг, проєкцію доступу, статичний рендеринг, локальний пошук та активацію у браузері."
 locale: "uk"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Архітектура Lumen {#lumen-architecture}
@@ -115,7 +115,7 @@ CSS і обгортки рядків між сторінками. Коли ув�
 застосовувалися до ініціалізації спільних клієнтських кешів, тоді як ліниві інтерактивні приклади
 й надалі розбиваються на вимогу. Програмні споживачі обгортають завантаження корпусу,
 перевірки та рендеринг у `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Статичний рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Статичний рендерер](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Формати та точки входу часу виконання {#formats-and-runtime-entry-points}
 

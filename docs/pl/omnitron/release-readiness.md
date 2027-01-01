@@ -5,7 +5,7 @@ title: "Gotowość do wydania"
 description: "Uporządkowany plan wdrożenia i akceptacji dla płaszczyzny sterowania, warstwy wykonawczej, bezpieczeństwa, Console oraz integracji pakietów."
 locale: "pl"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Gotowość do wydania {#release-readiness}
@@ -196,7 +196,7 @@ Ten plan określa kolejność dostarczania oraz bramki akceptacyjne, a nie konku
 
 ## Aktualne dowody implementacji {#current-implementation-evidence}
 
-CI porównuje artefakty wydania z dwóch niezależnych pobrań repozytorium (checkoutów). Omnitron 0.4.45
+CI porównuje artefakty wydania z dwóch niezależnych pobrań repozytorium (checkoutów). Omnitron 0.4.46
 korzysta z opublikowanych kontraktów Xec `^0.13.11` do trwałej inspekcji i kończenia
 zasobów wykonawczych, wytwarzania zachowywanych wydań oraz osobnego API `@xec-sh/ssh`
 (przy czym `scripts/ci/workspace-build.mjs` weryfikuje grafy zadań Turbo oraz skróty wejściowe,

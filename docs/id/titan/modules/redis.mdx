@@ -5,7 +5,7 @@ title: "Modul titan-redis"
 description: "Konfigurasikan koneksi Redis dan kelola siklus hidupnya di dalam aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # Modul titan-redis {#titan-redis}
@@ -161,7 +161,7 @@ token klien bernama tertentu dengan `TitanRedisModule.forFeature(['cache', 'queu
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions` tetapi ditandai `NOT IMPLEMENTED` di `v0.4.45`.)
+(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions` tetapi ditandai `NOT IMPLEMENTED` di `v0.4.46`.)
 
 Penerusan opsi mengabaikan field yang tidak ada (kompatibel dengan `exactOptionalPropertyTypes`)
 sehingga opsi yang diabaikan tidak pernah menimpa `commonOptions` atau bawaan driver, sementara

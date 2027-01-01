@@ -6,7 +6,7 @@ title: "Tata Letak"
 description: "DashboardLayout + tiga tata letak autentikasi + primitif tata letak inti."
 locale: "id"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "a5981d95f8a67612"
+canonicalSha256: "81d8c74ae0a92b2c"
 ---
 
 # Tata Letak {#layouts}
@@ -268,7 +268,7 @@ Sidebar dan navigasi atas menyorot bagian untuk pathname saat ini. Sejak Prism 0
 - **`LayoutNavSection.collapsible: true`** melipat bagian multi-item yang tidak aktif yang mendeklarasikan `subheader` di `Sidenav` dan `MobileSidenav` (berbagi status terbuka di `LayoutContext`); bagian aktif, bagian item tunggal, dan rel ringkas khusus ikon tetap diperluas.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, dan `external` adalah
-field metadata tingkat tipe pada `LayoutNavItem` di `v0.4.45`: renderer item
+field metadata tingkat tipe pada `LayoutNavItem` di `v0.4.46`: renderer item
 bawaan `Sidenav`, `MobileSidenav`, dan `Topnav` me-render item datar dan
 **tidak** memperluas `children`, mengevaluasi `allowedRoles`/`allowedPermissions`, atau
 me-render atribut `badge`/`external` secara otomatis. Filter `navData` terlebih dahulu
@@ -285,7 +285,7 @@ saat Anda memerlukan grup bersarang yang dapat diperluas.
 - **Varian sidenav** — `initialConfig.sidenavVariant` adalah `'default'`,
   `'mini'`, atau `'stacked'`; lebar berasal dari `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). Pada `v0.4.45`, `'stacked'` hanya menyesuaikan lebar drawer
+  `stackedCollapsed: 72`). Pada `v0.4.46`, `'stacked'` hanya menyesuaikan lebar drawer
   (tidak me-render rel sekunder dua kolom).
 - **Responsif** — pada/di atas `layoutQuery`, `Sidenav` desktop ditampilkan
   dan konten utama digeser sebesar lebar drawer; di bawahnya,

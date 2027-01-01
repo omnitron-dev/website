@@ -6,7 +6,7 @@ title: "コンテキストインジェクション"
 description: "現在のユーザー、環境、フィーチャーフラグ、テナントなどの実行時コンテキストに基づいて、異なるプロバイダーを解決します。"
 locale: "ja"
 canonicalId: "titan/di/contextual-injection"
-canonicalSha256: "686bf7490f8d97fa"
+canonicalSha256: "1eb87760ba324f01"
 ---
 
 # コンテキストインジェクション {#contextual-injection}
@@ -14,7 +14,7 @@ canonicalSha256: "686bf7490f8d97fa"
 コンテキストインジェクション（Contextual injection）を使用すると、単一のトークンを実行時コンテキスト（現在のユーザー、アクティブなテナント、環境、フィーチャーフラグなど）に応じて**異なるプロバイダー**に解決できます。同じ依存関係に対して、リクエストごとまたはスコープごとに異なる実装を選択できます。
 
 このサブシステム全体は
-[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/nexus/context.ts)
+[`packages/titan/src/nexus/context.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/nexus/context.ts)
 にあり、次の4つの主要コンポーネントで構成されています。
 
 - **`ContextProvider`** — コンテキスト値（`get`/`set`/`has`/…）を保持するキー/バリューバッグで、親チェーンによる継承をサポートします。

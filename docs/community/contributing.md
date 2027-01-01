@@ -306,7 +306,7 @@ once, adds its exact source provenance, validates it (including self-contained
 source maps inside the packed archives) and retains the resulting
 immutable batch before consumer acceptance. Consumer checks read those same
 archive bytes; they never pack a replacement. This contract requires published
-Xec Ops. For Omnitron 0.4.45, the workspace and CLI pin compatible Xec
+Xec Ops. For Omnitron 0.4.46, the workspace and CLI pin compatible Xec
 packages in `^0.13.11`. Keep the checked-in lockfile.
 
 If acceptance fails, repeat `--prepare` from the same clean commit and inputs.
@@ -524,7 +524,9 @@ and `--installed --review <sha256>` to retire unreferenced installed runtimes un
 `$OMNITRON_HOME/runtime/releases/` while protecting the 5 newest versions, recently
 touched trees, and active/rollback/Docker references), `revalidate` (run
 `stack revalidate --checkout-restart` via a sealed `--reader-commit` CLI), `reattest`
-(confirm one local project's preserve launch), and
+(confirm one local project's preserve launch; both `reattest` and `local-auto`
+accept full SHA-1 or SHA-256 consumer commits matching the repo object format
+while `--reader-commit` and framework commits remain 40-char SHA-1), and
 `local-sync --reserve-console` / `--discard-console` to manage Console container
 reservations. Clean local commits reuse a verified frozen `node_modules` tree under
 `.runtime-build.lock`, while build space checks sample free space every 2 seconds

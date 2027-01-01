@@ -6,7 +6,7 @@ title: "5. テスト"
 description: "構築したスタックに対するユニット / モジュール / 統合 / E2E テストのカバレッジ。"
 locale: "ja"
 canonicalId: "tutorial/tests"
-canonicalSha256: "fb44771bb12b45f6"
+canonicalSha256: "93214b02e84bab11"
 ---
 
 # ステップ 5 — テスト {#step-5-tests}
@@ -18,7 +18,7 @@ canonicalSha256: "fb44771bb12b45f6"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.45 @omnitron-dev/netron-browser@0.4.45
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.46 @omnitron-dev/netron-browser@0.4.46
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

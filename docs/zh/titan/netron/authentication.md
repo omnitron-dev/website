@@ -6,7 +6,7 @@ title: "身份认证"
 description: "AuthenticationManager、AuthorizationManager、BuiltInPolicies 与 AuthConfig。"
 locale: "zh"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "85a28f3d0fd66101"
+canonicalSha256: "fc3e0c30af8d6401"
 ---
 
 # 身份认证 {#authentication}
@@ -91,8 +91,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
 }
 ```
 
@@ -142,7 +142,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -212,7 +212,7 @@ class Orders {
 
 ## 服务级 ACL 与方法级 `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` 在 `v0.4.45` 中仅支持方法级"}
+:::warning{title="`@Auth` 在 `v0.4.46` 中仅支持方法级"}
 请**不要**将 `@Auth(...)` 放置在 `@Service` 类声明上：`@Auth` 的类型定义是方法装饰器，且 Netron 的授权器仅检查方法级的 `METHOD_AUTH` 元数据（不会读取类级的 `@Auth` 或 `AuthConfig.inherit` / `override`）。
 :::
 

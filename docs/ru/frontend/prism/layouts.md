@@ -6,7 +6,7 @@ title: "Макеты"
 description: "DashboardLayout, три макета аутентификации и базовые примитивы макетов."
 locale: "ru"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "a5981d95f8a67612"
+canonicalSha256: "81d8c74ae0a92b2c"
 ---
 
 # Макеты {#layouts}
@@ -222,12 +222,12 @@ interface LayoutNavItem {
 - **`current`** (`'page' | 'location' | false`) позволяет выбору, определённому маршрутизатором, переопределять встроенное сопоставление путей (и задавать `aria-current`) согласованно в `Sidenav`, `MobileSidenav` и `Topnav`.
 - **`LayoutNavSection.collapsible: true`** сворачивает неактивные секции с несколькими элементами, у которых объявлен `subheader`, в `Sidenav` и `MobileSidenav` (разделяя состояние раскрытия в `LayoutContext`); активная секция, секции с одним элементом и компактная панель с одними иконками остаются развёрнутыми.
 
-Поля `children`, `allowedRoles`, `allowedPermissions`, `badge` и `external` в `v0.4.45` являются полями метаданных уровня типов в `LayoutNavItem`: встроенные рендереры элементов `Sidenav`, `MobileSidenav` и `Topnav` отображают плоский список элементов и **не** разворачивают `children`, не проверяют `allowedRoles`/`allowedPermissions` и не отображают атрибуты `badge`/`external` автоматически. Предварительно отфильтруйте `navData` по ролям и разрешениям пользователя перед передачей в `DashboardLayout` либо создайте собственный `Sidenav` с помощью `renderNavItem` и `useNavActive(pathname).isNestedActive`, если вам нужны вложенные раскрывающиеся группы.
+Поля `children`, `allowedRoles`, `allowedPermissions`, `badge` и `external` в `v0.4.46` являются полями метаданных уровня типов в `LayoutNavItem`: встроенные рендереры элементов `Sidenav`, `MobileSidenav` и `Topnav` отображают плоский список элементов и **не** разворачивают `children`, не проверяют `allowedRoles`/`allowedPermissions` и не отображают атрибуты `badge`/`external` автоматически. Предварительно отфильтруйте `navData` по ролям и разрешениям пользователя перед передачей в `DashboardLayout` либо создайте собственный `Sidenav` с помощью `renderNavItem` и `useNavActive(pathname).isNestedActive`, если вам нужны вложенные раскрывающиеся группы.
 
 ### Поведение {#behaviour}
 
 - **Тип навигации** — `initialConfig.navigationMenuType` выбирает `'sidenav'` (по умолчанию), `'topnav'` или `'combo'` (оба варианта). Режимы `sidenav` и `combo` отображают `Sidenav` + `MobileSidenav`; режимы `topnav` и `combo` отображают панель `Topnav`.
-- **Варианты боковой панели** — `initialConfig.sidenavVariant` принимает значения `'default'`, `'mini'` или `'stacked'`; значения ширины берутся из `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). В `v0.4.45` режим `'stacked'` изменяет только ширину выдвижной панели (он не отображает двухколоночную вторичную панель).
+- **Варианты боковой панели** — `initialConfig.sidenavVariant` принимает значения `'default'`, `'mini'` или `'stacked'`; значения ширины берутся из `DRAWER_WIDTHS` (`full: 280`, `mini: 73`, `stackedExpanded: 300`, `stackedCollapsed: 72`). В `v0.4.46` режим `'stacked'` изменяет только ширину выдвижной панели (он не отображает двухколоночную вторичную панель).
 - **Адаптивность** — начиная с контрольной точки `layoutQuery` и выше отображается десктопный `Sidenav`, а основное содержимое смещается на ширину панели; ниже этой точки боковая панель превращается в выдвижную панель `MobileSidenav`, переключаемую встроенной кнопкой меню в заголовке. `MobileSidenav` вычисляет контрольные точки через `useTheme()` (работая как с пользовательской темой, так и с темой MUI по умолчанию), закрывается с `transitionDuration: 0` (мгновенно снимая модальную ловушку фокуса и блокировку прокрутки `body`), когда область просмотра расширяется до `layoutQuery` или активна настройка `prefers-reduced-motion`, и закрывается обычным образом при смене маршрута на мобильном устройстве.
 - **Сохранение свёрнутого состояния** — переключение свёрнутости сохраняется в хранилище настроек под ключом `persistKey` (и восстанавливается при монтировании). Без `persistKey` состояние свёрнутости хранится только в памяти.
 - **Доступность** — отображает `SkipLink` к `#main-content`, ориентир `role="main"` и ARIA-метки для заголовка и навигации.

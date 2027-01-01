@@ -5,7 +5,7 @@ title: "CLI для компонентів"
 description: "Ініціалізуйте, перевіряйте, копіюйте та супроводжуйте компоненти Prism за допомогою вбудованого CLI."
 locale: "uk"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "f87c940d097a6c8f"
+canonicalSha256: "b369b4af994aba3e"
 ---
 
 # CLI для компонентів {#component-cli}
@@ -61,7 +61,7 @@ pnpm exec prism doctor
   `.prism-backup/`; передавання `--overwrite` пропускає створення цієї резервної копії.
 - **`remove`** безумовно видаляє каталог цільового елемента — навіть без
   `--force` або `--yes` вона **не** запитує підтвердження й не перевіряє наявність локальних змін у
-  `v0.4.45`.
+  `v0.4.46`.
 
 ## Програмне використання {#programmatic-use}
 

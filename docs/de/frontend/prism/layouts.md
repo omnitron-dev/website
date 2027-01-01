@@ -6,7 +6,7 @@ title: "Seitenlayouts"
 description: "DashboardLayout, die drei Auth-Layouts und die zentralen Layout-Primitiven."
 locale: "de"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "a5981d95f8a67612"
+canonicalSha256: "81d8c74ae0a92b2c"
 ---
 
 # Seitenlayouts {#layouts}
@@ -237,7 +237,7 @@ Die Seitenleiste und die obere Navigation heben den Abschnitt für den aktuellen
 - **`LayoutNavSection.collapsible: true`** klappt inaktive Abschnitte mit mehreren Einträgen, die einen `subheader` deklarieren, in `Sidenav` und `MobileSidenav` ein (der Öffnungszustand wird im `LayoutContext` geteilt); der aktive Abschnitt, Abschnitte mit nur einem Eintrag und die kompakte Icon-only-Leiste bleiben ausgeklappt.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge` und `external` sind in
-`v0.4.45` reine Metadatenfelder auf Typebene für `LayoutNavItem`: Die integrierten
+`v0.4.46` reine Metadatenfelder auf Typebene für `LayoutNavItem`: Die integrierten
 Item-Renderer von `Sidenav`, `MobileSidenav` und `Topnav` rendern flache Einträge und
 klappen `children` **nicht** aus, werten `allowedRoles`/`allowedPermissions` nicht aus
 und rendern `badge`/`external`-Attribute nicht automatisch. Filtern Sie `navData` vorab
@@ -255,7 +255,7 @@ benötigen.
 - **Sidenav-Varianten** — `initialConfig.sidenavVariant` ist `'default'`,
   `'mini'` oder `'stacked'`; die Breiten stammen aus `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). In `v0.4.45` passt `'stacked'` nur die Drawer-Breite an
+  `stackedCollapsed: 72`). In `v0.4.46` passt `'stacked'` nur die Drawer-Breite an
   (es wird keine zweispaltige sekundäre Leiste gerendert).
 - **Responsives Verhalten** — Ab `layoutQuery` wird die Desktop-`Sidenav`
   angezeigt und der Hauptinhalt um die Drawer-Breite versetzt; darunter wird die

@@ -5,7 +5,7 @@ title: "titan-lock 分散式鎖"
 description: "取得、續期與釋放由 Redis 支援的鎖，並處理擁有權遺失的情況。"
 locale: "zh-tw"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "160c998f6ef91bf0"
+canonicalSha256: "adb69dc464913286"
 ---
 
 # titan-lock {#titan-lock}
@@ -143,7 +143,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-請注意，儘管選項名稱為 `exponentialBackoff`，`v0.4.45` 在重試之間實際計算的是線性延遲 `retryDelay * (attempt + 1)`，且 `IDistributedLockService.withLock` 僅宣告了單一的 `Promise<T>` 簽章（若需依賴 `Promise<T | undefined>` 多載，請使用 `DistributedLockService`）。
+請注意，儘管選項名稱為 `exponentialBackoff`，`v0.4.46` 在重試之間實際計算的是線性延遲 `retryDelay * (attempt + 1)`，且 `IDistributedLockService.withLock` 僅宣告了單一的 `Promise<T>` 簽章（若需依賴 `Promise<T | undefined>` 多載，請使用 `DistributedLockService`）。
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

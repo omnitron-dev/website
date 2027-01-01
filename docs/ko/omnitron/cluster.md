@@ -6,7 +6,7 @@ title: "클러스터 + 플릿"
 description: "다중 노드 Omnitron — 리더 선출, 상태 복제, 플릿 운영."
 locale: "ko"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # 클러스터 + 플릿 {#cluster-fleet}
@@ -456,9 +456,9 @@ Linux systemd(리터럴 `systemd-run` 인수를 사용하는 systemd 249 포함)
 전환 메커니즘에 의해 실행되는 숨겨진 워커입니다. 수동으로 호출하지 마십시오.
 
 검증 입력, 승인 조건, 레플리카 용량 정책 및 복구 절차는
-[0.4.45 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[배포 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) 및
-[클러스터 용량 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)를
+[0.4.46 호스트 업그레이드 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[배포 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) 및
+[클러스터 용량 가이드](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)를
 참조하십시오.
 
 ### 클러스터 용량 및 롤링 승인 {#cluster-capacity-and-rolling-admission}

@@ -5,7 +5,7 @@ title: "Migracje baz danych"
 description: "Definiowanie, inspekcja i wykonywanie migracji baz danych za pomocą wspólnego API i CLI platformy Omnitron."
 locale: "pl"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "02297672ca98cecb"
+canonicalSha256: "13cea7bfdb82a90d"
 ---
 
 # Migracje baz danych {#database-migrations}
@@ -386,7 +386,7 @@ Pozytywny przegląd źródeł wciąż pozostawia otwartą kwestię zgodności da
 Uruchom Pipeline kwalifikacji odzyskiwania w odizolowanym środowisku QA,
 przetestuj nowe zapisy i sprawdź wydanie powrotne na tych wierszach. Zachowaj
 identyfikator udanego uruchomienia i commit sondy. Zobacz
-[wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/README.md#check-three-issued-releases-offline).
+[wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Przejrzane addytywne migracje PostgreSQL i właściciel danych {#reviewed-additive-postgres-migrations}
 
@@ -454,7 +454,7 @@ danych PostgreSQL po stronie hosta, używane przez dołączone hosty docelowe
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Wykonywanie przejrzanych przejść zachowanych migracji i obliczanie kanonicznych skrótów przeglądowych SHA-256 |
 | `reviewRegistryCliRelease` | Weryfikacja historycznych programów migracyjnych opublikowanych w rejestrze względem przypięć źródeł, SDK i pliku blokady (`RegistryCliReleaseRequest`) |
 
-Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/PRESERVED-MIGRATIONS.md),
+Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md),
 aby zapoznać się z trybami awarii, regułami uzgadniania i granicami odzyskiwania.
 
 ## Użycie programistyczne i granice odpowiedzialności {#programmatic-use-and-responsibility-boundaries}

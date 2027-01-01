@@ -285,6 +285,19 @@ Package root exports also include `MemoryMetricsStorage(capacity = 10_000)`,
 `MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`,
 `prepareMetricSample(sample)`, and `DAEMON_APP_LABEL`.
 
+`SqlMetricsStorage` (`PostgresMetricsStorage` and `SQLiteMetricsStorage`) also
+exposes two protected extension hooks for subclasses that keep live values in
+memory alongside sampled archives: `liveObservations?(): Iterable<MetricSample>`
+and `acceptsSnapshotMetric(_name: string): boolean` (defaults to `true`). During
+`getLatest(apps, opts)`, the adapter pins the snapshot end time `now` upfront,
+synchronously captures live observations in `[from, now]` accepted by
+`acceptsSnapshotMetric`, merges SQL rows for `[from, now]` via
+`retainSnapshotSample` (strictly newer timestamps win; equal timestamps keep
+the live reading), and ensures exporter series excluded by
+`acceptsSnapshotMetric` cannot refresh process liveness. Omnitron's
+`ControllerMetricsStorage` builds on these hooks to enforce host reserve
+pressure and bound concurrent Prometheus scrapes.
+
 ### Apply the schema once {#apply-the-schema-once}
 
 Titan owns the immutable `METRICS_POSTGRES_SCHEMA_V1`, `METRICS_POSTGRES_SCHEMA_V2`
@@ -346,9 +359,26 @@ An in-memory SQLite database is reported as volatile. Database commit does not c
 `record`, `recordBatch` and `recordTyped` are synchronous collection calls, **not
 commit acknowledgements**. The service assigns IDs before queuing. `flush()` awaits
 all samples accepted before the call, including an in-flight writer; `stop()` stops
-collection and awaits the final flush. A failed write keeps its batch for retry.
-Until commit, this queue is volatile. Use the awaited API when the caller needs a
-persistence result.
+collection and awaits the final flush. A failed write keeps its batch at the head
+of the queue with identical sample IDs and activates bounded retry backoff:
+subsequent `autoFlush()` calls pause instead of hammering storage on every new
+sample — deferring to the active `flushInterval` timer when `start()` is
+running, or admitting at most one threshold retry per `flushInterval` (default
+`5_000` ms) when unstarted — until a write succeeds. Explicit `flush()`,
+`recordDurable()` and `stop()` execute immediately without waiting for the
+backoff window. Until commit, this queue is volatile. Use the awaited API when
+the caller needs a persistence result.
+
+Custom storage adapters may implement optional
+`IMetricsStorage.archiveObservation?(sample: MetricSample, hasRoom: boolean): boolean`
+to keep repetitive untyped local observations live without archiving every tick.
+Returning `false` omits the sample from the write buffer and increments
+`MetricsStorageStatus.sampledOut` (omitted from status while `0`, separate from
+`droppedSamples`). When the buffer is full (`hasRoom === false`), the service
+still calls `archiveObservation` so the adapter can refresh its live value
+without advancing its archive cursor; returning `true` then counts as
+`droppedSamples`. `recordTyped()`, caller-supplied `sample.id`, and
+`recordDurable()` always bypass `archiveObservation`.
 
 The queue defaults to 50,000 samples and 16 MiB of serialized UTF-8 data, including
 writes in flight (`storage.maxBufferSize`, `storage.maxBufferBytes`). Before
@@ -368,10 +398,12 @@ Explicit writes, flush and cleanup still reject. Counters describe this process;
 the database history survives its replacement.
 
 Status includes pending sample/byte counts, capacity, oldest enqueue time, last
-completed write, failed writes, known losses, write/retention/callback errors and
-storage durability. Omnitron exposes the same interpretation in `omnitron metrics
---json`, daemon health and the Console Metrics page. A disconnected status poll
-must not leave a green persistence claim on screen.
+completed write, failed writes, known losses (`droppedSamples`), intentionally
+omitted periodic observations (`sampledOut`, when non-zero),
+write/retention/callback errors and storage durability. Omnitron exposes the
+same interpretation in `omnitron metrics --json`, daemon health and the Console
+Metrics page. A disconnected status poll must not leave a green persistence
+claim on screen.
 
 `sync.onFlush` is a post-write notification, not a transactional outbox. Its failure
 is reported separately and never retries an already committed storage write. Use
@@ -441,7 +473,7 @@ Use valid metric names and bounded labels; the serializer does not rename them.
 ## RPC surface — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
 Expose `MetricsRpcService` explicitly on Netron when needed. The standalone service is defined in
-[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts).
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-metrics/src/rpc-service.ts).
 
 | Method                         | Returns                       | Auth                |
 | ------------------------------ | ----------------------------- | ------------------- |
@@ -483,8 +515,10 @@ flowchart LR
 
 Key invariants:
 
-- **One bounded queue.** Failed batches retain their identities until retry;
-  overflow is reported as loss.
+- **One bounded queue.** Failed batches retain their identities until retry and
+  back off automatic threshold flushes to `flushInterval`; intentional archive
+  sampling is reported in `sampledOut`, while overflow loss is reported in
+  `droppedSamples`.
 - **One awaited flush.** Concurrent callers wait for writes they depend on;
   a busy writer is never treated as a completed flush.
 - **Retention runs periodically.** `cleanupInterval` defaults to `3_600_000` ms

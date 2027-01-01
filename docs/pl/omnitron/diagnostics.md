@@ -2,17 +2,25 @@
 id: "pl/omnitron/diagnostics"
 slug: "/pl/docs/omnitron/diagnostics"
 title: "Diagnostyka operacyjna"
-description: "Interpretuj wyniki diagnostyczne, śledź ich dowody i weryfikuj odzyskanie sprawności w CLI lub Console."
+description: "Interpretuj wyniki diagnostyki, śledź dowody i weryfikuj przywrócenie sprawności w CLI lub Konsoli."
 locale: "pl"
 canonicalId: "omnitron/diagnostics"
-canonicalSha256: "761f281fdd0d671c"
+canonicalSha256: "2a04a832d9f9ddf6"
 ---
 
 # Diagnostyka operacyjna {#operational-diagnostics}
 
-Diagnostyka musi określać, co zawiodło, co zostało zaobserwowane oraz co może przywrócić działanie usługi. Omnitron stosuje ten sam kontrakt wyniku diagnostycznego w poleceniach, kondycji środowiska uruchomieniowego oraz adapterach powiadomień. Przechwycenie zdarzenia nie oznacza odzyskania sprawności, a przyjęcie komunikatu przez brokera nie oznacza, że osoba go otrzymała.
+Wynik diagnostyczny musi określać, co zawiodło, co zaobserwowano oraz co może
+przywrócić działanie usługi. Omnitron stosuje ten sam kontrakt wyniku w poleceniach,
+stanie zdrowia środowiska uruchomieniowego oraz adapterach powiadomień. Przechwycenie
+zdarzenia nie oznacza odzyskania sprawności, a przyjęcie komunikatu przez brokera
+nie oznacza, że odbiorca otrzymał wiadomość.
 
-`doctor` sprawdza kompletny wewnętrzny schemat bazy danych, w tym tabelę `metrics_samples` z Titan. Standardowy test typów weryfikuje, czy lista wymaganych tabel obejmuje zarówno dziedziczone tabele modułów, jak i własne tabele Omnitron. Brakująca tabela metryk jest problemem bazy danych, a nie prawidłowym pustym wykresem.
+`doctor` sprawdza kompletny wewnętrzny schemat bazy danych, w tym tabelę
+`metrics_samples` należącą do Titan. Standardowy test kontroli typów weryfikuje,
+czy lista wymaganych tabel obejmuje zarówno odziedziczone tabele modułów, jak i
+własne tabele Omnitron. Brakująca tabela metryk jest problemem bazy danych, a nie
+prawidłowym, pustym wykresem.
 
 ## Badanie awarii {#investigate-a-failure}
 
@@ -26,50 +34,93 @@ omnitron inspect project/stack/application
 omnitron migrate status --daemon
 ```
 
-`doctor --volumes-only` na żądanie sprawdza zamontowane wolumeny hosta (grupując je według odcisku gniazda, urządzenia oraz identyfikatora systemu plików i oznaczając `capacityVaries`, `infra.minio-capacity`, `infra.storage-reserve`, `infra.volume-capacity` oraz `infra.health-probe`), natomiast `--compare-volumes <file>` porównuje zapisany zrzut wolumenów (`infra.volume-comparison`).
+`doctor --volumes-only` sprawdza na żądanie zamontowane wolumeny hosta (grupując
+według odcisku gniazda, urządzenia oraz identyfikatora systemu plików i oznaczając
+`capacityVaries`, `infra.minio-capacity`, `infra.storage-reserve`,
+`infra.volume-capacity` oraz `infra.health-probe`), natomiast
+`--compare-volumes <file>` porównuje zapisany zrzut wolumenów
+(`infra.volume-comparison`).
 
-Diagnostyka węzłów w Console pokazuje te same wskaźniki kondycji co CLI. Wskaźnik `runtime-diagnostics` zachowuje nierozwiązane błędy środowiska uruchomieniowego. Rozwiń **Evidence and recovery**, aby zobaczyć przyczyny, liczbę wystąpień i kolejne kroki; link do logów zachowuje wybrany węzeł. Przełączenie węzłów natychmiast czyści odczyty poprzedniego węzła. Okno dialogowe wyświetla stan ładowania do momentu odpowiedzi wybranego węzła, a starsze żądanie nie może nadpisać nowszego sprawdzenia.
+Diagnostyka węzła w Konsoli prezentuje te same wskaźniki stanu zdrowia co CLI.
+Wskaźnik `runtime-diagnostics` zachowuje nierozwiązane błędy środowiska
+uruchomieniowego. Rozwiń **Dowody i odzyskiwanie**, aby zobaczyć przyczyny, liczbę
+wystąpień i kolejne kroki; odnośnik do logów zachowuje wybrany węzeł. Przełączenie
+węzła natychmiast czyści odczyty poprzedniego węzła. Okno dialogowe wyświetla stan
+ładowania, dopóki wybrany węzeł nie odpowie, a starsze żądanie nie może nadpisać
+nowszego sprawdzenia.
 
-| Granica awarii | Dowody i reakcja |
+| Granica błędu | Dowody i reakcja |
 | --- | --- |
 | Proces aplikacji | Titan klasyfikuje błędy operacyjne i steruje zamykaniem; Omnitron nadzoruje stan procesu i przechwytuje logi |
-| Proces demona | Nieobsłużone odrzucenia obietnic, nieprzechwycone wyjątki i błędy uruchomienia tworzą ustrukturyzowaną, zanonimizowaną diagnostykę |
-| Zadania cykliczne | Czyszczenie sesji, metryki, ewaluacja alertów, sygnał życia floty, rotacja logów i replikacja zachowują stan awarii do czasu udanego wykonania |
-| Zależności startowe | Nieudane migracje, brak rejestracji w harmonogramie, telemetria, ślady oraz wybór lidera pozostają widoczne w kondycji |
-| Baza danych | Odrzucenia zapytań, zagnieżdżone przyczyny, kody sterownika, błędy transakcji/wycofania oraz integralność migracji pozostają rozróżnialne |
-| Obserwatory zdarzeń | Asynchroniczne błędy zwykłych i wieloznacznych obserwatorów docierają do wywołującego; błędy obserwatora cyklu życia powiadomień obniżają kondycję bez ponownego wysyłania dostarczonych wiadomości |
-| Dostarczanie alertów | Istniejąca kolejka wychodząca alertów zachowuje oczekujące przejścia i rejestruje błędy dostarczania, w tym brak konsumentów |
-| Transport powiadomień | Adapter diagnostyczny rozróżnia komunikaty zakolejkowane, duplikaty, niedostępnego konsumenta oraz nieudaną publikację |
+| Proces demona | Nieobsłużone odrzucenia obietnic, nieprzechwycone wyjątki i błędy uruchamiania generują ustrukturyzowaną, zredagowaną diagnostykę |
+| Zadania zaplanowane | Czyszczenie sesji, metryki, ewaluacja alertów, sygnał pulsu floty, rotacja logów i replikacja zachowują stan błędu do czasu pomyślnego wykonania |
+| Zależności startowe | Nieudane migracje, brak rejestracji w harmonogramie, telemetria, ślady oraz wybór lidera pozostają widoczne w stanie zdrowia |
+| Baza danych | Odrzucenia zapytań, zagnieżdżone przyczyny, kody sterownika, błędy transakcji/wycofania i spójność migracji pozostają rozróżnialne |
+| Obserwatory zdarzeń | Asynchroniczne błędy zwykłe i wieloznaczne docierają do wywołującego; błędy obserwatorów cyklu życia powiadomień obniżają stan zdrowia bez ponownego wysyłania dostarczonych wiadomości |
+| Dostarczanie alertów | Istniejąca skrzynka wychodząca alertów zachowuje oczekujące przejścia stanów i rejestruje błędy dostarczenia, w tym brak konsumentów |
+| Transport powiadomień | Adapter diagnostyczny rozróżnia wiadomości zakolejkowane, duplikaty, niedostępnego konsumenta oraz nieudaną publikację |
 
-Kondycja środowiska uruchomieniowego jest ograniczoną projekcją tego procesu demona, a nie drugim trwałym magazynem zdarzeń. Przechowuje maksymalnie 100 aktywnych kodów diagnostycznych i zlicza ich powtórzenia. Trwałym zapisem jest log demona. Usunięte z bufora rekordy są zgłaszane jako utrata pokrycia projekcji; restart czyści stan lokalny procesu, a nie log. Nieobsłużone awarie nie są automatycznie uznawane za naprawione. Zadania okresowe czyszczą własny wynik diagnostyczny dopiero po kolejnym udanym wykonaniu.
+Stan zdrowia środowiska uruchomieniowego jest ograniczoną projekcją tego procesu
+demona, a nie drugim trwałym magazynem zdarzeń. Przechowuje maksymalnie 100
+aktywnych kodów diagnostycznych i zlicza powtórzenia. Trwałym zapisem jest log
+demona. Usunięte wpisy są raportowane jako utracone pokrycie projekcji; restart
+czyści stan lokalny procesu, a nie log. Nieobsłużone awarie nie są automatycznie
+oznaczane jako naprawione. Zadania okresowe czyszczą własny wynik dopiero po
+kolejnym pomyślnym wykonaniu.
 
-Awaryjna granica stderr korzysta z natywnych zapisów synchronicznych. Pełny dysk, zamknięty potok lub niezapisywalny deskryptor nie może wyemitować nieobsłużonego błędu strumienia i zakończyć działania procesu nadrzędnego w trakcie raportowania innej awarii. Nieudane zapisy zachowują swoją liczbę, ostatni błąd i znacznik czasu w kondycji `runtime-diagnostics`, nawet po rozwiązaniu pierwotnego problemu. Rekordy te pozostają w ograniczonej pamięci; niedostępna pamięć masowa oznacza, że nie są trwale zapisywane. Kolejna udana próba zapisu wyjścia czyści bieżący błąd wyjścia, natomiast licznik niepowodzeń pozostaje. Kondycja ujścia logów Titan oraz trwały dziennik logów raportują własne asynchroniczne błędy i potwierdzenia zapisu; przyjęcie wywołania logowania nie dowodzi trwałości zapisu.
+Awaryjna granica stderr wykorzystuje natywne zapisy synchroniczne. Pełny dysk,
+zamknięty potok lub niezapisywalny deskryptor nie mogą wyemitować nieobsłużonego
+błędu strumienia i zakończyć procesu nadrzędnego podczas raportowania innej awarii.
+Nieudane zapisy zachowują licznik, ostatni błąd i znacznik czasu w stanie zdrowia
+`runtime-diagnostics`, nawet po rozwiązaniu pierwotnego problemu. Wpisy te
+pozostają w ograniczonej pamięci; niedostępna pamięć masowa oznacza, że nie są one
+trwale zapisane. Kolejna udana próba zapisu wyjścia czyści bieżący błąd wyjścia,
+podczas gdy licznik błędów pozostaje. Stan zdrowia ujścia loggera Titan oraz
+trwały dziennik logów raportują własne błędy asynchroniczne i potwierdzenia zapisu;
+przyjęcie wywołania logowania nie stanowi dowodu trwałego zapisu.
 
-Monitor procesu obserwuje wyjątki bez zastępowania polityki zamykania Titan. Wyjątek krytyczny nie staje się bezpieczny przez samo jego zalogowanie. Prawidłowy status nie dowodzi również poprawności aplikacji: należy rejestrować domenowe sprawdzenia kondycji i monitorować ich pokrycie. Starsze demony bez wskaźnika środowiska uruchomieniowego pojawiają się w `doctor` jako niesprawdzone pokrycie.
+Monitor procesów obserwuje wyjątki bez zastępowania polityki zamykania Titan.
+Zalogowanie wyjątku krytycznego nie czyni go bezpiecznym. Również prawidłowy stan
+zdrowia nie dowodzi poprawności działania aplikacji: rejestruj domenowe kontrole
+stanu zdrowia i monitoruj ich pokrycie. Starsze demony pozbawione wskaźnika
+środowiska uruchomieniowego pojawiają się w poleceniu `doctor` jako
+niezweryfikowane pokrycie.
 
 ## Działający host z uszkodzonym dyskiem {#host-storage-health}
 
 *Dostępne od wersji Omnitron 0.4.15.*
 
-Serwer może nadal odpowiadać na żądania po utracie jednej strony dwudyskowego lustra. Pozostały dysk obsługuje odczyty i zapisy, ale kolejna awaria może wyłączyć całą macierz. Wykres wolnego miejsca ani pomyślne sprawdzenie kondycji aplikacji nie powiedzą, ile kopii danych pozostało.
+Serwer może nadal odpowiadać na żądania po utracie jednej ze stron dwudyskowego lustra. Pozostały dysk obsługuje odczyty i zapisy, jednak kolejna awaria może odłączyć całą macierz. Wykres wolnego miejsca lub pomyślna kontrola stanu zdrowia aplikacji nie poinformują Cię, ile kopii danych pozostało.
 
-Każdy demon Linux odczytuje własny inwentarz pamięci masowej jądra w interwale monitorowania. Wbudowana reguła **Linux storage degraded** otwiera krytyczny alert przy pierwszym potwierdzonym błędzie. W przypadku lustra RAID1 te trzy obserwacje mogą pojawić się w ramach tego samego incydentu.
+Każdy demon Linux odczytuje własny inwentarz pamięci masowej jądra zgodnie z interwałem monitorowania. Wbudowana reguła **Zdegradowana pamięć masowa Linux** otwiera alert krytyczny przy pierwszym potwierdzonym uszkodzeniu. W przypadku macierzy lustrzanej RAID1 w tym samym incydencie mogą pojawić się następujące trzy obserwacje.
 
 | Obserwacja jądra | Interpretacja operatora |
 | --- | --- |
-| `md0` raportuje `degraded=1` oraz jeden z dwóch elementów w synchronizacji | Lustro utraciło nadmiarowość. |
+| `md0` raportuje `degraded=1` oraz jeden z dwóch elementów zsynchronizowany | Lustro utraciło redundancję. |
 | `nvme1` raportuje `state=dead` | Linux nie może już używać tego kontrolera. |
-| `nvme1n1` raportuje `sectors=0` | Przestrzeń nazw nie udostępnia obecnie użytecznej pojemności. |
+| `nvme1n1` raportuje `sectors=0` | Przestrzeń nazw nie udostępnia obecnie żadnej pojemności użytkowej. |
 
-Otwórz **Alerts**, aby zidentyfikować raportujący węzeł. Przy dostępie do odczytu systemu **Inspect storage** przenosi bezpośrednio do karty **Storage** tego hosta. Użyj `omnitron --json system --node <node-id>`, aby uzyskać te same dane przez uwierzytelnioną sieć mesh. Błąd jądra wskazuje dotknięte urządzenia. Technik sprzętowy może użyć tych obserwacji do odróżnienia uszkodzonego dysku od problemów ze slotem, kontrolerem lub zasilaczem.
+Otwórz **Alerty**, aby zidentyfikować raportujący węzeł. Mając uprawnienia do odczytu systemu, przycisk **Sprawdź pamięć masową** przeniesie Cię bezpośrednio do zakładki **Pamięć masowa** tego hosta. Użyj `omnitron --json system --node <node-id>`, aby pobrać te same dane przez uwierzytelnioną sieć mesh. Błąd jądra wskazuje dotknięte urządzenia. Technik sprzętowy może wykorzystać te obserwacje do odróżnienia uszkodzonego dysku od problemów z gniazdem, kontrolerem lub zasilaniem.
 
-Powtarzające się próbki aktualizują ten sam incydent. Odłączony węzeł, nieczytelne urządzenie lub nadal odbudowujące się lustro nie mogą potwierdzić odzyskania sprawności. Gdy demon zaobserwuje przywrócenie dotkniętych urządzeń lub powiązanych z nimi luster, rejestruje przejście do stanu rozwiązanego. Demon źródłowy dostarcza krytyczne przejścia przez skonfigurowane ujście alertów. Kontroler pokazuje incydent po zsynchronizowaniu węzła. Najpierw zaktualizuj kontroler, a następnie monitorowane węzły. Starsze demony mogą raportować wolne miejsce bez raportowania kondycji sprzętu.
+Powtarzające się próbki aktualizują ten sam incydent. Odłączony węzeł, nieczytelne urządzenie lub nadal odbudowujące się lustro nie mogą potwierdzić odzyskania sprawności. Gdy demon zaobserwuje przywrócenie sprawności dotkniętych urządzeń lub powiązanych z nimi luster, rejestruje przejście w stan rozwiązany. Demon źródłowy dostarcza krytyczne przejścia stanów przez skonfigurowane ujście alertów. Kontroler wyświetla incydent po zsynchronizowaniu węzła. Najpierw zaktualizuj kontroler, a następnie monitorowane węzły. Starsze demony mogą raportować wolne miejsce bez raportowania stanu sprzętu.
 
-## Proces, kondycja i wymagania wstępne uruchomienia {#process-health-and-start-prerequisites}
+## Proces, stan zdrowia i wymagania uruchomienia {#process-health-and-start-prerequisites}
 
-`stack list`, `stack status` oraz Console pokazują cykl życia procesu oddzielnie od kondycji aplikacji. **Running** oznacza, że oczekiwane procesy zostały zaobserwowane jako działające; nie dowodzi to, że ich sprawdzenia domenowe zakończyły się pomyślnie. **Healthy**, **Health warning**, **Unhealthy** i **Health unknown** opisują te sprawdzenia. Celowo zatrzymana aplikacja ma kondycję **Not running**, a nie wymyślony błąd sondy.
+`stack list`, `stack status` oraz Konsola wyświetlają cykl życia procesu oddzielnie
+od stanu zdrowia aplikacji. **Działa** oznacza, że oczekiwane procesy zaobserwowano
+w stanie online; nie dowodzi to jednak, że ich kontrole domenowe zakończyły się
+powodzeniem. **Zdrowy**, **Ostrzeżenie o stanie zdrowia**, **Niezdrowy** oraz
+**Stan zdrowia nieznany** opisują wyniki tych kontroli. Celowo zatrzymana aplikacja
+ma stan zdrowia **Nie działa**, a nie sztucznie wygenerowany błąd sondy.
 
-Szczegóły stosu zachowują informację o aplikacji, fizycznym węźle oraz nieudanych lub ostrzegawczych sprawdzeniach. Zdrowa replika nie może ukryć niezaobserwowanej repliki na innym węźle. Brakujące pomiary i nieudane odczyty właściciela lub węzła pozostają nieznane. Współbieżne lokalne procesy odczytujące stos współdzielą jedną obserwację właściciela, a proces zastąpiony podczas tego odczytu nie może odziedziczyć kondycji poprzedniego procesu. CLI i Console używają tego samego odczytu za pośrednictwem `stackHealthReading` i `healthLabel` z `@omnitron-dev/omnitron/stack-reading`.
+Szczegóły stosu zachowują informacje o aplikacji, fizycznym węźle oraz kontrolach
+zakończonych błędem lub ostrzeżeniem. Zdrowa replika nie może ukryć niezaobserwowanej
+repliki na innym węźle. Brakujące pomiary oraz nieudane odczyty właściciela lub
+węzła pozostają nieznane. Współbieżne lokalne procesy odczytujące stan stosu
+współdzielą jedną obserwację właściciela, a proces zastąpiony w trakcie tego odczytu
+nie może odziedziczyć stanu zdrowia poprzedniego procesu. CLI i Konsola używają
+tego samego odczytu za pośrednictwem funkcji `stackHealthReading` oraz `healthLabel`
+z `@omnitron-dev/omnitron/stack-reading`.
 
 ```typescript
 import { stackHealthReading, healthLabel } from '@omnitron-dev/omnitron/stack-reading';
@@ -82,61 +133,45 @@ export function formatStackHealth(observation?: StackHealthInput) {
 }
 ```
 
-**Start prerequisites** (`stack diagnose`) to osobne sprawdzenie wstępne tylko do odczytu: wyjaśnia, czego wymagałoby lub co zmieniłoby uruchomienie. Nie uruchamia ono aplikacji i nie może ustalić kondycji przyszłego uruchomienia.
+**Wymagania uruchomienia** (`stack diagnose`) to osobna weryfikacja wstępna
+w trybie tylko do odczytu: wyjaśnia, czego uruchomienie będzie wymagać lub co
+zmieni. Nie uruchamia aplikacji i nie może przesądzać o stanie zdrowia przyszłego
+uruchomienia.
 
 ## Własność infrastruktury stosu {#stack-infrastructure-ownership}
 
-`omnitron stack diagnose <project> <stack>` oraz diagnostyka stosu w Console sprawdzają uprawnienia do aprowizacji przed sprawdzeniem wywnioskowanych usług. W przypadku własności infrastruktury `controller` i `external`, sekcja **Infrastructure ownership** wyjaśnia, kto odpowiada za aprowizację i migracje, a **Application connections** pozostaje w stanie **unknown** do momentu faktycznego sprawdzenia osiągalności punktu końcowego, poświadczeń i schematu. Węzeł nie tworzy zastępczych baz danych ani kontenerów, aby ten odczyt stał się zielony. Sprzeczne deklaracje infrastruktury lub brak powiązania źródła kontrolera blokują diagnostykę z podaniem przyczyny konfiguracyjnej. Zobacz [własność infrastruktury](./infrastructure.md#infrastructure-ownership).
+`omnitron stack diagnose <project> <stack>` oraz diagnostyka stosu w Konsoli
+sprawdzają uprawnienia do aprowizacji przed weryfikacją wywnioskowanych usług.
+W przypadku własności infrastruktury typu `controller` oraz `external` sekcja
+**Własność infrastruktury** wyjaśnia, kto odpowiada za aprowizację/migracje, a
+**Połączenia aplikacji** pozostają w stanie **nieznany** do momentu faktycznego
+sprawdzenia osiągalności punktów końcowych, poświadczeń oraz schematu. Węzeł nie
+tworzy zastępczych baz danych ani kontenerów, aby ten odczyt stał się zielony.
+Sprzeczne deklaracje infrastruktury lub brakujące powiązanie źródłowe kontrolera
+blokują diagnostykę z podaniem przyczyny konfiguracyjnej. Zobacz
+[własność infrastruktury](./infrastructure.md#infrastructure-ownership).
 
 ## Połączenie RPC i replikacja {#rpc-connection-and-replication}
 
-Uruchom `omnitron node check <id>` lub otwórz **Węzły → Diagnostyka**. Oba widoki
-korzystają z tego samego odczytu połączenia. Działająca aplikacja, maszyna osiągalna
-przez SSH oraz działająca uwierzytelniona sesja RPC to odrębne obserwacje.
+Uruchom `omnitron node check <id>` lub otwórz **Węzły → Diagnostyka**. Obie opcje korzystają z tego samego odczytu połączenia. Działająca aplikacja, maszyna osiągalna przez SSH oraz sprawna, uwierzytelniona sesja RPC to odrębne obserwacje.
 
-Widoki stosów i wydań raportują stan **Inwentarz zaobserwowany** lub **Inwentarz niedostępny**.
-Ten drugi oznacza, że kontroler nie mógł odczytać własności aplikacji; nie dowodzi to,
-że host lub transport jest offline. Topologia zachowuje taki węzeł jako **nieznany**,
-a `stack status` raportuje jego inwentarz jako **niezaobserwowany**. Użyj diagnostyki
-węzła, aby odróżnić awarię połączenia od niedostępnego właściciela procesu; replikacja
-może pozostawać aktywna, gdy inwentarz aplikacji jest niedostępny.
+Widoki stosów i wydań raportują **Inwentarz zaobserwowany** lub **Inwentarz niedostępny**. Ten drugi stan oznacza, że kontroler nie mógł odczytać własności aplikacji; nie dowodzi to, że host lub warstwa transportowa są offline. Topologia zachowuje taki węzeł jako **nieznany**, a `stack status` raportuje jego inwentarz jako **niezaobserwowany**. Użyj diagnostyki węzła, aby odróżnić awarię połączenia od niedostępnego właściciela procesu; replikacja może pozostawać aktywna nawet wtedy, gdy inwentarz aplikacji jest niedostępny.
 
 | Obserwacja | Znaczenie i kolejny krok |
 | --- | --- |
-| Połączono bezpośrednio / przez SSH | Niedawny heartbeat RPC i zweryfikowane poświadczenie usługi; sprawdź replikację osobno |
-| Otwieranie / uwierzytelnianie | Trwa nawiązywanie połączenia |
-| Rozłączono / ponawianie próby | Odczytaj błąd transportu, błąd czyszczenia, czas kolejnej próby i numer próby |
-| Nieaktualny heartbeat | Bieżąca osiągalność jest nieznana; stary udany ping nie oznacza bieżącej kondycji |
+| Połączono bezpośrednio / przez SSH | Świeży sygnał heartbeat RPC i zweryfikowane poświadczenie usługi; replikację sprawdź osobno |
+| Otwieranie / uwierzytelnianie | Nawiązywanie połączenia jest w toku |
+| Rozłączono / ponawianie próby | Odczytaj błąd transportu, błąd czyszczenia, czas kolejnej próby oraz numer próby |
+| Nieaktualny heartbeat | Bieżąca osiągalność jest nieznana; dawny udany ping nie świadczy o bieżącym stanie |
 | Nadrabianie zaległości | Dostarczanie jest aktywne, ale najstarszy oczekujący wpis ma co najmniej 60 sekund |
 | Dostarczanie aktywne, wiek niedostępny | Starszy węzeł raportuje potwierdzenia, ale nie potrafi wykazać wieku kolejki; zaktualizuj go, aby zweryfikować opóźnienie |
-| Replikacja opóźniona | Wpisy czekają w kolejce, a przez 60 sekund nie nadeszło żadne potwierdzenie |
-| Błąd replikacji | Sprawdź zgłoszony błąd odczytu, przetwarzania lub potwierdzenia; zakolejkowane wpisy pozostają oczekujące |
-| Replikacja nieznana | Brak niedawnego uwierzytelnionego połączenia lub świeżego odczytu replikacji |
+| Replikacja opóźniona | Wpisy oczekują, a przez 60 sekund nie dotarło żadne potwierdzenie |
+| Błąd replikacji | Sprawdź zgłoszony błąd odczytu, pozyskiwania lub potwierdzania; zakolejkowane wpisy pozostają oczekujące |
+| Stan replikacji nieznany | Brak niedawnego uwierzytelnionego połączenia lub świeżego odczytu replikacji |
 
-Węzeł główny (master) standardowo pobiera dane co 15 sekund. **Zsynchronizowany** oznacza
-pustą kolejkę. **Nadąża** wymaga zarówno niedawnego potwierdzenia, jak i najstarszego
-oczekującego wpisu poniżej 60 sekund. Samo świeże potwierdzenie nie może tego dowieść:
-duża, stara zaległość może nadal nadrabiać. Starsze węzły bez dowodu wieku kolejki
-pokazują stan **dostarczanie aktywne, wiek kolejki niedostępny** zamiast zielonego
-stanu synchronizacji. Szczegóły diagnostyczne obejmują `oldestPendingAgeMs`, lokalny
-dla węzła `lastSyncAgeMs` (aby uniknąć rozbieżności zegarów) oraz `deliveryRatePerSecond`
-w kroczącym 60-sekundowym oknie, z uwzględnieniem czasu bezczynności. Wliczane są
-tylko nowo potwierdzone wiersze; zduplikowane potwierdzenia nie odświeżają postępu.
-Błędy odczytu bazy danych propagują się jako stan niedostępny, nigdy jako pusta kolejka.
-Starsze pole `connected` węzła podrzędnego (slave) reprezentuje jego opcjonalny kanał
-push i nie stanowi dowodu na temat replikacji sterowanej przez mastera. Nieudane żądanie
-statusu jest wyświetlane jako **niedostępne** wraz z przyczyną.
+Węzeł główny (master) domyślnie pobiera dane co 15 sekund. **Zsynchronizowano** oznacza pustą kolejkę. **Nadąża** wymaga zarówno niedawnego potwierdzenia, jak i najstarszego oczekującego wpisu młodszego niż 60 sekund. Samo świeże potwierdzenie nie wystarczy, aby to wykazać: duża, stara zaległość może nadal być nadrabiana. Starsze węzły bez informacji o wieku kolejki pokazują stan **dostarczanie aktywne, wiek kolejki niedostępny**, zamiast zielonego stanu synchronizacji. Szczegóły diagnostyczne obejmują `oldestPendingAgeMs`, lokalne dla węzła `lastSyncAgeMs` (aby uniknąć rozbieżności zegarów) oraz `deliveryRatePerSecond` w kroczącym oknie 60-sekundowym, z uwzględnieniem czasu bezczynności. Liczą się wyłącznie nowo potwierdzone wiersze; zduplikowane potwierdzenia nie odświeżają postępu. Błędy odczytu bazy danych propagują jako stan niedostępny, nigdy jako pusta kolejka. Starsze pole `connected` węzła podrzędnego (slave) reprezentuje jego opcjonalny kanał push i nie stanowi dowodu na działanie replikacji sterowanej przez węzeł główny. Nieudane żądanie statusu jest wyświetlane jako **niedostępne**, wraz z podaniem przyczyny.
 
-Opcjonalny przekaźnik telemetrii ma własną jawną obserwację, interpretowaną identycznie
-przez CLI i Console za pomocą `relayReading(data)` z `@omnitron-dev/omnitron/relay-reading`.
-Kontroler korzystający z lokalnego agregatora bazy danych raportuje **lokalna baza danych**
-bez wymagania zdalnego transportu. Zatrzymany przekaźnik, brakujący cel, błąd transportu
-lub odrzucone wpisy pozostają widoczne. Workery raportują **nie dotyczy**, ponieważ ich
-logi i metryki używają trwałego bufora wyjściowego replikacji; sprawdź dowody jego
-potwierdzeń powyżej. Jest to jawna odpowiedź węzła, nigdy wniosek wyciągany z braku
-błędu usługi. Starsze węzły bez tego kontraktu, nieudane uwierzytelnienie oraz nieudane
-odczyty pozostają jako **niedostępne** z podaną przyczyną, bez fabrykowania liczników
-zerowej utraty danych.
+Opcjonalny przekaźnik telemetrii ma własną, jawną obserwację, interpretowaną identycznie przez CLI i Konsolę za pomocą funkcji `relayReading(data)` z `@omnitron-dev/omnitron/relay-reading`. Kontroler korzystający z lokalnego agregatora bazy danych raportuje **lokalna baza danych**, nie wymagając zdalnego transportu. Zatrzymany przekaźnik, brakujący cel, awaria transportu lub odrzucone wpisy pozostają widoczne. Workery raportują **nie dotyczy**, ponieważ ich logi i metryki korzystają z trwałej skrzynki nadawczej replikacji (outbox); sprawdź powyższe potwierdzenia dla tej skrzynki. Jest to jawna odpowiedź węzła, nigdy domniemanie na podstawie braku błędu usługi. Starsze węzły bez tego kontraktu, nieudane uwierzytelnienie oraz nieudane odczyty pozostają w stanie **niedostępny** wraz z podaniem przyczyny, bez fabrykowania liczników zerowej utraty danych.
 
 ```typescript
 import { relayReading } from '@omnitron-dev/omnitron/relay-reading';
@@ -149,28 +184,13 @@ export function summarizeRelay(stats: NodeRelayStats) {
 }
 ```
 
-Zdarzenia rozłączenia Netron oraz błędy heartbeatów wyzwalają ponowne połączenie
-z narastającym opóźnieniem od 5 sekund do 2 minut. Czyszczenie peera i tunelu SSH
-działa niezależnie i ma łączny pięciosekundowy limit czasu, dzięki czemu zawieszone
-zamykanie nie może zablokować ponownych prób. Zastępcze połączenie uwierzytelnia się
-ponownie. `authenticated` staje się prawdą dopiero po zaakceptowaniu poświadczenia
-usługi przez tego peera i resetuje się po rozłączeniu. Odpowiedzi od starego peera
-nie mogą nadpisać jego stanu ani potwierdzić nowej pracy. Operacje RPC nie są ponawiane
-niejawnie; ponawianie dotyczy wyłącznie jawnie oznaczonych jako ponawialne,
-idempotentnych operacji.
+Zdarzenia rozłączenia Netron oraz awarie heartbeat wyzwalają ponowne łączenie z wykładniczym opóźnieniem (backoff) od 5 sekund do 2 minut. Czyszczenie połączenia peer oraz tunelu SSH działa niezależnie i ma łączny limit czasu 5 sekund, dzięki czemu zawieszone zamknięcie nie zablokuje kolejnych prób. Zastępcze połączenie uwierzytelnia się ponownie. Wartość `authenticated` staje się prawdziwa dopiero po zaakceptowaniu poświadczenia usługi przez ten węzeł peer i resetuje się przy rozłączeniu. Odpowiedzi od starego węzła peer nie mogą nadpisać jego stanu ani potwierdzić nowej pracy. Operacje RPC nie są ponawiane niejawnie; ponawianie dotyczy wyłącznie operacji idempotentnych, jawnie oznaczonych jako nadające się do powtórzenia.
 
-`OmnitronNodes.getMeshStatus()` zawiera pola `lastHeartbeat`, `lastError`,
-`reconnectAt`, `reconnectAttempt`, `cleanupError`, `syncStatus`, `syncStatusAt`,
-`lastSyncStatusError`, `lastPullError` oraz `lastPullAt`. Te znaczniki czasu opisują
-obserwacje, a nie gwarancje między odpytywaniami. Console odświeża otwarte okno
-diagnostyczne co pięć sekund i wstrzymuje żądania, gdy jest ono ukryte lub zajęte.
+`OmnitronNodes.getMeshStatus()` zawiera pola `lastHeartbeat`, `lastError`, `reconnectAt`, `reconnectAttempt`, `cleanupError`, `syncStatus`, `syncStatusAt`, `lastSyncStatusError`, `lastPullError` oraz `lastPullAt`. Te znaczniki czasu opisują zaobserwowane stany, a nie gwarancje między odpytywaniami. Konsola odświeża otwarte okno diagnostyczne co pięć sekund i wstrzymuje żądania, gdy jest ono ukryte lub zajęte.
 
-## Klasyczne usługi i ukończona praca {#classic-services-and-completed-work}
+## Usługi klasyczne i ukończona praca {#classic-services-and-completed-work}
 
-Aplikacje uruchamiane przez `script` deklarują `readiness` w swoim wpisie ekosystemu.
-Bez tego pozostają w stanie `degraded` z kodem `readiness_not_configured`: samo
-`online` nie potwierdza gotowości. Natywne aplikacje typu bootstrap używają
-`hooks.onHealthCheck`; opcjonalne sondy HTTP mogą uzupełniać ten werdykt.
+Aplikacje uruchamiane przez `script` deklarują `readiness` w swoim wpisie ekosystemu. Bez tej deklaracji pozostają w stanie `degraded` z kodem `readiness_not_configured`: samo `online` nie oznacza gotowości. Natywne aplikacje bootstrapowe używają `hooks.onHealthCheck`; opcjonalne sondy HTTP mogą uzupełniać ten werdykt.
 
 ```typescript
 {
@@ -188,12 +208,7 @@ Bez tego pozostają w stanie `degraded` z kodem `readiness_not_configured`: samo
 }
 ```
 
-Sonda HTTP wymaga oczekiwanego statusu (domyślnie 200), odrzuca przekierowania
-i opcjonalnie dopasowuje dokładne pola JSON najwyższego poziomu. Sprawdza to
-zadeklarowany kontrakt, a nie wszystkie operacje biznesowe. Dla frontendu użyj `/`
-bez `expect`; dla usługi użyj pól domenowych. Odpowiedzi są ograniczone do 64 KiB;
-diagnostyka nigdy nie zawiera treści odpowiedzi ani ciągów zapytania z adresu URL.
-Poświadczenia w adresie URL są odrzucane.
+Sonda HTTP wymaga oczekiwanego statusu (domyślnie 200), odrzuca przekierowania oraz opcjonalnie dopasowuje dokładne pola JSON najwyższego poziomu. Sprawdza to zadeklarowany kontrakt, a nie wszystkie operacje biznesowe. Dla frontendu użyj `/` bez `expect`; dla usługi użyj pól domenowych. Rozmiar odpowiedzi jest ograniczony do 64 KiB; diagnostyka nigdy nie zawiera treści odpowiedzi ani parametrów zapytania URL. Poświadczenia w URL są odrzucane.
 
 Dla klasycznego workera działającego w tle zadeklaruj jedną sondę `heartbeat`:
 
@@ -204,7 +219,7 @@ readiness: {
 }
 ```
 
-Raportuj **po faktycznie ukończonej pracy**, a nie na podstawie timera niezależnego od tej pracy:
+Raportuj **po faktycznym ukończeniu pracy**, a nie według timera niezależnego od tej pracy:
 
 ```typescript
 import { writeHealthHeartbeat } from '@omnitron-dev/omnitron/health';
@@ -215,42 +230,21 @@ await writeHealthHeartbeat({
 });
 ```
 
-Awarie powinny publikować stan `unhealthy` z nazwanymi testami, które zawiodły,
-oraz wskazówką naprawczą. Początkowy raport `degraded` może wyjaśniać, że pierwszy
-cykl jest nadal w toku. Oczekuj na każdy zapis; helper atomowo podmienia plik w trybie
-0600. Poza supervisorem, gdy ścieżka raportu nie jest skonfigurowana, wywołanie nie
-wykonuje żadnej operacji. Nie ma automatycznego pozytywnego sygnału heartbeat. Ustaw
-limit świeżości tak, aby obejmował rzeczywistą pracę oraz jej normalny przedział
-bezczynności; brakujący, nieaktualny, uszkodzony lub pochodzący z przyszłości raport
-powoduje niepowodzenie testu gotowości.
+Awarie powinny publikować stan `unhealthy` wraz z nazwanymi nieudanymi kontrolami i wskazówką naprawy. Początkowy raport `degraded` może wyjaśniać, że pierwszy cykl wciąż oczekuje. Poczekaj na zakończenie każdego zapisu; funkcja pomocnicza atomowo podmienia plik o uprawnieniach 0600. Poza supervisorem, gdy nie skonfigurowano ścieżki raportu, operacja nie wykonuje żadnego działania. Nie ma automatycznego zdrowego sygnału heartbeat. Ustaw limit świeżości tak, aby obejmował rzeczywistą pracę oraz jej normalny przedział bezczynności; brakujący, nieaktualny, uszkodzony lub pochodzący z przyszłości raport powoduje niespełnienie warunku gotowości.
 
-Omnitron przekazuje `OMNITRON_HEALTH_FILE` (rozwiązywane względem `cwd` aplikacji)
-oraz świeże `OMNITRON_RUN_ID` do każdego klasycznego uruchomienia. Wrappery muszą
-dziedziczyć te zmienne. Raport z wcześniejszego uruchomienia jest odrzucany. Inne
-języki mogą atomowo publikować ten sam kontrakt JSON w kodowaniu UTF-8:
+Omnitron przekazuje do każdego klasycznego uruchomienia zmienne `OMNITRON_HEALTH_FILE` (rozwiązywaną względem `cwd` aplikacji) oraz świeży `OMNITRON_RUN_ID`. Wrappery muszą dziedziczyć te zmienne. Raport z wcześniejszego uruchomienia jest odrzucany. Inne języki mogą atomowo publikować ten sam kontrakt JSON zakodowany w UTF-8:
 
 ```json
 {"schemaVersion":1,"timestamp":1793320000000,"runId":"supervisor-provided-id","status":"healthy","checks":[{"name":"delivery","status":"pass","message":"Batch committed."}]}
 ```
 
-`timestamp` to czas Uniksowy w milisekundach w momencie zakończenia; użyj rzeczywistego
-czasu, a nie wartości z tego przykładu. Raporty akceptują 1–32 nazwane testy i maksymalnie
-64 KiB. Dowiązania symboliczne oraz pliki specjalne są odrzucane. Ogólnej awarii nie
-można ukryć za pomocą przechodzących testów. Workery typu bootstrap używają hooka
-kondycji Titan zamiast plików heartbeat.
+`timestamp` to czas uniksowy w milisekundach w chwili zakończenia; użyj rzeczywistego czasu, a nie tego przykładu. Raporty akceptują od 1 do 32 nazwanych kontroli i maksymalnie 64 KiB. Dowiązania symboliczne oraz pliki specjalne są odrzucane. Ogólnej awarii nie można ukryć za pomocą zaliczonych kontroli. Workery bootstrapowe zamiast plików heartbeat używają hooka zdrowia Titan.
 
-Pomiary są wyzwalane na żądanie przez czytniki kondycji. Współbieżne odczyty
-współdzielą sondę; wyniki są buforowane przez `intervalMs` (domyślnie 5 sekund). Zmiana
-konfiguracji lub uruchomienia unieważnia tę pamięć podręczną. Przejścia stanów generują
-zdarzenia `application.readiness.changed` w logach demona. Polecenie CLI `health`,
-zadeklarowane sondy `health-check` oraz Console korzystają z tych samych pomiarów.
-Po dodaniu deklaracji heartbeat zrestartuj dany worker, aby otrzymał zmienne kanału.
+Pomiary są wyzwalane na żądanie przez czytniki stanu zdrowia. Równoległe odczyty współdzielą jedną sondę; wyniki są buforowane przez `intervalMs` (domyślnie 5 sekund). Zmiana konfiguracji lub uruchomienia unieważnia tę pamięć podręczną. Przejścia stanów generują zdarzenia `application.readiness.changed` w logach demona. Polecenie CLI `health`, zadeklarowane sondy `health-check` oraz Konsola korzystają z tych samych pomiarów. Po dodaniu deklaracji heartbeat zrestartuj powiązanego workera, aby otrzymał zmienne kanału.
 
-### Niemodyfikowalne wydania {#immutable-releases}
+### Niezmienne wydania {#immutable-releases}
 
-Operator może dodać sprawdzanie gotowości HTTP bez edytowania zainstalowanego wydania.
-W pliku `~/.omnitron/config.json` węzła klucz `applicationReadiness` mapuje dokładne
-kwalifikowane nazwy aplikacji na ten sam kontrakt sondy. Na przykład:
+Operator może dodać gotowość HTTP bez edytowania zainstalowanego wydania. W pliku `~/.omnitron/config.json` węzła pole `applicationReadiness` mapuje dokładne kwalifikowane nazwy aplikacji na ten sam kontrakt sondy. Na przykład:
 
 ```json
 {
@@ -262,41 +256,19 @@ kwalifikowane nazwy aplikacji na ten sam kontrakt sondy. Na przykład:
 }
 ```
 
-Scal to pole z istniejącą konfiguracją demona; nie zastępuj innych ustawień.
-Kontrolowany restart demona aktywuje tę zmianę. Symbole wieloznaczne oraz wstrzykiwanie
-heartbeat są odrzucane. Jest to rozwiązanie awaryjne, gdy aplikacja nie posiada
-deklaracji gotowości; deklaracja należąca do aplikacji ma pierwszeństwo. Natywna kondycja
-domenowa jest zawsze zachowana. Nowe wydanie aplikacji powinno deklarować własny
-kontrakt, co pozwoli usunąć to zastępcze ustawienie operatora podczas standardowego wdrożenia.
+Scal to pole z istniejącą konfiguracją demona; nie zastępuj pozostałych ustawień. Kontrolowany restart demona aktywuje tę zmianę. Symbole wieloznaczne oraz wstrzykiwanie heartbeat są odrzucane. Jest to rozwiązanie rezerwowe, gdy aplikacja nie ma deklaracji gotowości; deklaracja należąca do aplikacji ma pierwszeństwo. Natywny stan zdrowia domeny jest zawsze zachowywany. Nowe wydanie aplikacji powinno deklarować własny kontrakt, co pozwoli usunąć tę konfigurację rezerwową operatora podczas normalnego wdrożenia.
 
 ## Stan kontenerów i intencja stosu {#container-state-and-stack-intent}
 
-Wskaźnik Dockera odczytuje stan Dockera oraz lokalny rejestr stosów. Kontenery
-włączonego lub uruchomionego stosu lokalnego są wymagane: brakujące lub zatrzymane
-kontenery powodują negatywny wynik kondycji. Testy kondycji w stanie unhealthy/starting
-pozostają widoczne. Czysto zatrzymany kontener znanego wyłączonego stosu lokalnego jest
-raportowany jako celowo nieaktywny; jego stary, nieudany wynik healthcheck nie jest
-traktowany jako bieżąca awaria. Mechanizm ten nigdy nie uruchamia, nie usuwa ani nie
-odtwarza kontenerów. Zatrzymany kontener pominięty w **bieżącym inwentarzu uzgadniacza**
-swojego aktywnego stosu jest raportowany jako wycofany. Sama zgodność nazwy stosu
-nie dowodzi wycofania. Wycofany kontener, który wciąż działa, pozostaje ostrzeżeniem,
-a brakujące wymagane kontenery nadal powodują błąd.
+Wskaźnik Dockera odczytuje stan z Dockera oraz lokalnego rejestru stosów. Kontenery włączonego lub uruchomionego lokalnego stosu są wymagane: brakujące lub zatrzymane kontenery powodują negatywną ocenę zdrowia. Kontrole zdrowia w stanie niezdrowym lub uruchamiania pozostają widoczne. Czysto zatrzymany kontener znanego wyłączonego lokalnego stosu jest raportowany jako celowo nieaktywny; jego stary, nieudany wynik healthchecka nie jest traktowany jako bieżąca awaria. Mechanizm ten nigdy nie uruchamia, nie usuwa ani nie odtwarza kontenerów. Zatrzymany kontener pominięty w **bieżącym inwentarzu uzgadniacza** swojego aktywnego stosu jest raportowany jako wycofany. Sama zgodna nazwa stosu nie dowodzi wycofania. Wycofany kontener, który wciąż działa, pozostaje ostrzeżeniem, a brakujące wymagane kontenery nadal powodują błąd.
 
-Nieznana własność stanowi ostrzeżenie, a nie dowód na to, że kontener jest zbędny.
-Niezaładowana konfiguracja, niezarejestrowane stosy oraz nieudane odczyty stanu
-docelowego pozostają jawne. Przed zmianą intencji sprawdź konfigurację projektu,
-rozruch stosu oraz logi kontenerów. Niedostępność Dockera powoduje błąd wskaźnika nawet
-wtedy, gdy buforowany stan uzgadniacza deklarował gotowość. Wszystkie jednoczesne
-przyczyny awarii są zachowywane.
+Nieznana własność stanowi ostrzeżenie, a nie dowód, że kontener jest zbędny. Niezaładowana konfiguracja, niezarejestrowane stosy oraz nieudane odczyty stanu pożądanego pozostają jawne. Przed zmianą intencji sprawdź konfigurację projektu, uruchamianie stosu oraz logi kontenerów. Niedostępność Dockera powoduje błąd wskaźnika nawet wtedy, gdy buforowany stan uzgadniacza deklarował gotowość. Wszystkie jednoczesne przyczyny awarii są zachowywane.
 
 ## Gotowość domenowa {#domain-readiness}
 
-Stan procesu i gotowość odpowiadają na różne pytania. `online` oznacza, że nadzorowany
-proces działa. Worker z działającą pętlą zdarzeń może nadal nie być w stanie zatwierdzać
-danych ani ukończyć swojej operacji biznesowej.
+Stan procesu i gotowość odpowiadają na różne pytania. `online` oznacza, że nadzorowany proces jest uruchomiony. Worker ze sprawną pętlą zdarzeń nadal może nie być w stanie zatwierdzać danych ani ukończyć swojej operacji biznesowej.
 
-Zaimplementuj `hooks.onHealthCheck(app)` w funkcji bootstrap i zwróć publiczny
-kontrakt `AppHealthAnswer`:
+Zaimplementuj `hooks.onHealthCheck(app)` w bootstrapie i zwróć publiczny kontrakt `AppHealthAnswer`:
 
 ```typescript
 import type { AppHealthAnswer } from '@omnitron-dev/omnitron';
@@ -311,36 +283,17 @@ const report: AppHealthAnswer = {
 };
 ```
 
-Nazwij uszkodzoną zależność lub strumień. Dołącz stabilny kod błędu, zaobserwowany stan,
-wpływ na usługę oraz kolejny przydatny krok weryfikacji. Zwróć te informacje w
-`checks[].message`; prywatny obiekt `details` nie jest przekazywany jako testy
-diagnostyczne. Demon dodaje prefiks z nazwami aplikacji/procesu i przekazuje te same
-komunikaty do `omnitron health <app>` oraz widoku kondycji aplikacji w Console.
+Nazwij wadliwą zależność lub strumień. Dołącz stabilny kod błędu, zaobserwowany warunek, wpływ na usługę oraz kolejną przydatną weryfikację. Zwróć te informacje w `checks[].message`; prywatny obiekt `details` nie jest przekazywany jako kontrole diagnostyczne. Demon poprzedza je prefiksem z nazwą aplikacji lub procesu i przekazuje te same komunikaty do `omnitron health <app>` oraz widoku stanu zdrowia aplikacji w Konsoli.
 
-- Testuj pomyślnie wykonaną pracę oraz świeżość danych, a nie samą łączność. Redis może
-  odpowiadać na `PING`, jednocześnie odrzucając zapisy z powodu OOM; kolektor może
-  odbierać zdarzenia, nie zatwierdzając żadnego z nich.
-- Uwzględnij każdy wymagany strumień. Brakujące wyniki, nieaktualne cykle oraz
-  nieczytelne odpowiedzi nie mogą stawać się zdrowe poprzez pustą listę lub domyślny status.
-- Zachowaj werdykt awarii workera podczas adaptacji starszego formatu kondycji. Nie
-  podnoś jego statusu tylko dlatego, że adapter nie potrafi zidentyfikować przyczyny.
-- Loguj przejścia awarii i odzyskiwania sprawności za pomocą strukturalnego loggera Titan.
-  Dołącz identyfikację zasobu oraz dowody, pomijaj niezmienione zdrowe odpytania i unikaj
-  sekretów oraz surowych ładunków żądań.
-- Przywracaj stan zdrowia dopiero po pomyślnym wykonaniu wymaganej pracy. Ponowne
-  połączenie źródła może pozostawić okno danych niekompletne przez kilka minut; zachowaj
-  to wyjaśnienie do czasu, aż okno będzie nadawać się do użytku. Nie usuwaj dowodów
-  awarii ani nie fabrykuj brakujących danych.
+- Badaj pomyślnie wykonaną pracę i świeżość danych, a nie samą łączność. Redis może odpowiadać na `PING`, jednocześnie odrzucając zapisy z powodu błędu OOM; kolektor może odbierać zdarzenia, nie zatwierdzając żadnego z nich.
+- Uwzględnij każdy wymagany strumień. Brakujące wyniki, nieaktualne cykle oraz nieczytelne odpowiedzi nie mogą zostać uznane za zdrowe przez pustą listę lub domyślny status.
+- Zachowaj werdykt awarii workera podczas adaptacji starszego formatu raportowania zdrowia. Nie podnoś jego statusu tylko dlatego, że adapter nie potrafi zidentyfikować przyczyny.
+- Loguj przejścia między awarią a powrotem do sprawności za pomocą strukturalnego loggera Titan. Dołączaj identyfikator zasobu i dowody, pomijaj niezmienione pozytywne odpytania oraz unikaj sekretów i surowych ładunków żądań.
+- Przywracaj stan zdrowy dopiero po pomyślnym wykonaniu wymaganej pracy. Ponowne połączenie źródła może pozostawić okno danych niekompletne przez kilka minut; zachowaj to wyjaśnienie do czasu, aż okno będzie nadawać się do użycia. Nie usuwaj dowodów awarii ani nie zmyślaj brakujących danych.
 
-Aby połączyć już ukończone testy domenowe w jeden wynik `AppHealthAnswer` bez
-powtarzania sondowania (z zachowaniem tolerowanych niekrytycznych awarii), użyj
-`aggregateAppHealth(checks, { running, nonCritical })` eksportowanego z
-`@omnitron-dev/omnitron/health`.
+Aby zagregować już ukończone kontrole domenowe w jeden obiekt `AppHealthAnswer` bez powtarzania sond (przy zachowaniu tolerowanych błędów niekrytycznych), użyj funkcji `aggregateAppHealth(checks, { running, nonCritical })` eksportowanej z `@omnitron-dev/omnitron/health`.
 
-Aby zweryfikować wymagane tabele, kolumny i klucze obce PostgreSQL podczas uruchamiania
-bez wciągania środowiska wykonawczego demona Omnitron, zaimportuj samodzielny moduł
-sprawdzania schematu z `@omnitron-dev/omnitron/readiness` (reeksportowany z
-`@omnitron-dev/titan-database/readiness`):
+Aby zweryfikować wymagane tabele, kolumny i klucze obce PostgreSQL podczas uruchamiania bez wciągania środowiska uruchomieniowego demona Omnitron, zaimportuj samodzielny moduł sprawdzania schematu z `@omnitron-dev/omnitron/readiness` (reeksportowany z `@omnitron-dev/titan-database/readiness`):
 
 ```typescript
 import {
@@ -375,36 +328,33 @@ export async function assertSchema(pool: Pool) {
 }
 ```
 
-W przypadku zarejestrowanych eksperymentów umieszczaj adaptery diagnostyczne poza
-niemodyfikowalnymi artefaktami workerów. Zweryfikuj przypięte artefakty przed i po
-aktywacji i zrestartuj wyłącznie dotkniętego workera. Odzyskiwanie operacyjne nie może
-po cichu tworzyć nowej implementacji pod istniejącą tożsamością eksperymentu.
+W przypadku zarejestrowanych eksperymentów umieszczaj adaptery diagnostyczne poza niezmiennymi artefaktami workera. Zweryfikuj przypięte artefakty przed aktywacją i po niej, a także restartuj wyłącznie dotkniętego workera. Odzyskiwanie operacyjne nie może po cichu tworzyć nowej implementacji pod istniejącą tożsamością eksperymentu.
 
-## Nadzorowanie konserwacji tym samym kontraktem kondycji {#supervise-maintenance-with-the-same-health-contract}
+## Nadzoruj konserwację za pomocą tego samego kontraktu kondycji {#supervise-maintenance-with-the-same-health-contract}
 
-Zadeklaruj konserwację infrastruktury jako aplikację ekosystemu, gdy wymaga ona niezależnego cyklu życia. Użyj komponentu Titan Scheduler do obsługi interwałów, zapobiegania nakładaniu się wykonań oraz zamykania. Zwracaj nazwane sprawdzenia przez `onHealthCheck`, dzięki czemu CLI i Console raportują tę samą politykę, ostatnią ukończoną próbę, pojemność zależności oraz akcję naprawczą. Samo tyknięcie harmonogramu nie jest dowodem na to, że operacja się powiodła.
+Zadeklaruj konserwację infrastruktury jako aplikację ekosystemową, gdy wymaga ona niezależnego cyklu życia. Użyj Titan Scheduler do obsługi interwałów, zapobiegania nakładaniu się wykonań oraz zamykania. Zwracaj nazwane sprawdzenia przez `onHealthCheck`, aby CLI i Console raportowały tę samą politykę, ostatnią ukończoną próbę, pojemność zależności oraz akcję naprawczą. Sam impuls harmonogramu nie jest dowodem na to, że jego operacja zakończyła się powodzeniem.
 
-W przypadku trwałego potoku strumieniowego bezpieczna polityka czyszczenia wymaga zarówno granicy wieku, jak i potwierdzenia przez każdą grupę konsumentów. Sprawdzaj pozycje grup i oczekujące wpisy atomowo wraz z usuwaniem; granica obliczona podczas poprzedniej obserwacji może być już nieaktualna. Odmów czyszczenia, gdy brakuje wymaganego konsumenta dziennika. Ogranicz zakres pracy na cykl i ponawiaj, przeliczając granicę na nowo po utraconej odpowiedzi. Domyślnie ustawiaj komponent konserwacyjny wielokrotnego użytku w tryb obserwacji; aktywne usuwanie uczyń jawną polityką wdrożeniową.
+W przypadku trwałego potoku strumieniowego bezpieczna polityka czyszczenia wymaga zarówno granicy wieku, jak i potwierdzenia przez każdą grupę konsumentów. Sprawdzaj pozycje grup i oczekujące wpisy atomowo wraz z usuwaniem; granica obliczona na podstawie wcześniejszej obserwacji może być już nieaktualna. Odmów czyszczenia, gdy brakuje wymaganego konsumenta dziennika. Ograniczaj ilość pracy na cykl i ponawiaj próbę poprzez ponowne obliczenie granicy po utraconej odpowiedzi. Domyślnie ustawiaj komponent konserwacyjny wielokrotnego użytku w tryb obserwacji; aktywne usuwanie uczyń jawną polityką wdrożenia.
 
-Odzyskiwanie pojemności musi pozostać możliwe wtedy, gdy zwykłe zapisy są odrzucane. Na przykład przycinanie strumienia w locie dołączone do `XADD` nie może zwolnić pamięci, gdy Redis odrzuca cały zapis z błędem OOM. Przetestuj niezależne czyszczenie w warunkach tej rzeczywistej awarii, a także przy oczekujących wpisach, nieprzeczytanej kolejce zaległości, wielu konsumentach oraz tworzeniu konsumenta między obserwacją a wykonaniem. Wskaźnik pojemności musi odczytywać budżet zapisu i zachowywać stan awarii do czasu wznowienia użytecznej pracy.
+Odzyskiwanie pojemności musi pozostać możliwe wtedy, gdy zwykłe zapisy są odrzucane. Na przykład przycinanie strumienia w locie dołączone do `XADD` nie może zwolnić pamięci, gdy Redis odrzuca cały zapis błędem OOM. Przetestuj niezależne czyszczenie w warunkach tej rzeczywistej awarii, a także przy oczekujących wpisach, nieprzeczytanych zaległościach, wielu konsumentach oraz tworzeniu konsumenta między obserwacją a wykonaniem. Wskaźnik pojemności musi odczytywać budżet zapisu i zachowywać stan awarii do momentu wznowienia użytecznej pracy.
 
-Loguj przejścia stanów oraz zwięzłe podsumowania wykonanej pracy, a nie każde udane odpytanie. Prezentuj tryb wyłącznie obserwacji i zablokowane czyszczenie jako zdegradowaną gotowość wraz z powodem zatrzymania danych. Oddziel konserwację od niezmiennych artefaktów aplikacji, gdy zmiana polityki operacyjnej nie może zmieniać zarejestrowanej implementacji eksperymentu. Udokumentuj również własne limity retencji producenta; strażnik konserwacji nie może obiecywać silniejszych gwarancji niż cały potok.
+Loguj przejścia stanów i ograniczone podsumowania wykonanej pracy, a nie każde udane odpytanie. Pokazuj tryb wyłącznie obserwacji oraz zablokowane czyszczenie jako zdegradowaną gotowość wraz z powodem zachowania danych. Oddzielaj konserwację od niemutowalnych artefaktów aplikacji, gdy zmiana polityki operacyjnej nie może zmieniać zarejestrowanej implementacji eksperymentu. Udokumentuj również własne limity retencji producenta; strażnik konserwacji nie może dawać silniejszych gwarancji niż cały potok.
 
 ## Jeden kontrakt niezależny od transportu {#one-transport-independent-contract}
 
-Importuj z `@omnitron-dev/omnitron/diagnostics` lub z `@omnitron-dev/titan/diagnostics` w samodzielnej aplikacji Titan.
+Importuj z `@omnitron-dev/omnitron/diagnostics` albo z `@omnitron-dev/titan/diagnostics` w samodzielnej aplikacji Titan.
 
 - `DiagnosticFinding`: stabilne `id`, poziom ważności, tytuł, dowody oraz opcjonalne działanie naprawcze.
-- `DiagnosticEvent`: znalezisko wraz z `eventId`, znacznikiem czasu, źródłem, stanem zgłoszenia/rozwiązania oraz opcjonalnymi identyfikatorami korelacji i zasobu.
-- `DiagnosticSink.deliver(event)`: zwraca potwierdzenie zakolejkowania lub duplikatu albo odrzuca.
-- `describeError`: ograniczone pod względem długości i bezpieczne wobec cykli formatowanie zagnieżdżonych przyczyn, w tym `AggregateError` i kodów sterowników baz danych. `describeError(error, 0, sensitiveValues)` dodatkowo maskuje przekazane wartości poświadczeń przed przycięciem komunikatów lub zagnieżdżonych przyczyn; użyj tej funkcji, gdy błąd podprocesu może zawierać poświadczenia jako argumenty pozycyjne.
-- `sanitizeDiagnostic`: waliduje kontrakt, filtruje pola według listy dozwolonych, maskuje typowe formy poświadczeń oraz ogranicza rozmiar tekstu i dowodów przed dostarczeniem.
+- `DiagnosticEvent`: znalezisko wraz z `eventId`, znacznikiem czasu, źródłem, stanem zgłoszenia/rozwiązania oraz opcjonalnymi identyfikatorami korelacji lub zasobu.
+- `DiagnosticSink.deliver(event)`: zwraca potwierdzenie zakolejkowania lub duplikatu albo odrzuca wywołanie.
+- `describeError`: ograniczone pod względem długości i odporne na cykle formatowanie zagnieżdżonych przyczyn, w tym `AggregateError` i kodów sterowników baz danych. `describeError(error, 0, sensitiveValues)` redaguje ponadto przekazane wartości poświadczeń przed obcięciem komunikatów lub zagnieżdżonych przyczyn; użyj tej funkcji, gdy błąd podprocesu może zawierać poświadczenia jako argumenty pozycyjne.
+- `sanitizeDiagnostic`: weryfikuje kontrakt, przepuszcza pola na podstawie listy dozwolonych pól, redaguje typowe formy poświadczeń oraz ogranicza długość tekstu i dowodów przed dostarczeniem.
 
-Wysyłaj wyłącznie fakty operacyjne. Maskowanie poświadczeń jest warstwą obronną, a nie przyzwoleniem na dołączanie treści żądań, danych osobowych, literałów SQL czy dowolnych metadanych. Surowe stosy wywołań, nagłówki i obiekty ładunku nie są przekazywane przez adapter.
+Wysyłaj wyłącznie fakty operacyjne. Redagowanie poświadczeń jest mechanizmem obronnym, a nie przyzwoleniem na dołączanie treści żądań, danych osobowych, literałów SQL czy dowolnych metadanych. Surowe stosy wywołań, nagłówki i obiekty ładunku nie są przekazywane przez adapter.
 
 ## Opcjonalny adapter powiadomień Titan {#optional-titan-notification-adapter}
 
-Integracje specyficzne dla komunikatorów są celowo odseparowane. Uniwersalny mostek korzysta ze skonfigurowanego transportu `titan-notifications`, jego kolejki, polityki ponowień oraz DLQ. Nie tworzy żadnego konkurencyjnego silnika dostarczania i niczego nie wysyła, dopóki nie zostanie jawnie podłączony i wywołany.
+Integracje specyficzne dla komunikatorów są celowo rozdzielone. Uniwersalny mostek korzysta ze skonfigurowanego transportu `titan-notifications`, jego kolejki, polityki ponowień oraz kolejki DLQ. Nie tworzy konkurencyjnego silnika dostarczania i niczego nie wysyła, dopóki nie zostanie jawnie podpięty i wywołany.
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -420,15 +370,15 @@ const diagnosticsModule = DiagnosticNotificationsModule.forRoot({
 // DIAGNOSTIC_NOTIFICATION_SINK where diagnostics are published.
 ```
 
-Zarejestruj konsumenta przed publikacją. Komunikaty używają typu `operational.diagnostic` oraz metadanych `schemaVersion: 1`. Domyślnym kanałem jest `diagnostics.operational`; zdarzenia krytyczne i błędów zgłaszają zapotrzebowanie na priorytet pilny lub wysoki. Deduplikacja wykorzystuje tożsamość zdarzenia oraz przejście stanu w 24-godzinnym oknie transportu. Ponownie używaj tej samej tożsamości przy kolejnych próbach. Dostarczenie poza tym oknem może skutkować duplikatem, a odbiorcy muszą pozostać idempotentni. Potwierdzenie zakolejkowania poświadcza wyłącznie przyjęcie przez brokera. O dalszym dostarczeniu decydują potwierdzenie konsumenta, ponowienia i obsługa DLQ; nie deklaruje się gwarancji dostarczenia dokładnie raz (exactly-once) end-to-end.
+Zarejestruj konsumenta przed publikacją. Komunikaty używają typu `operational.diagnostic` oraz metadanych `schemaVersion: 1`. Domyślnym kanałem jest `diagnostics.operational`; zdarzenia krytyczne i błędów żądają priorytetu pilnego lub wysokiego. Deduplikacja wykorzystuje tożsamość zdarzenia i przejście stanu w 24-godzinnym oknie transportowym. Używaj tej samej tożsamości przy kolejnych próbach. Dostarczenie poza tym oknem może skutkować duplikatem, a odbiorcy muszą pozostać idempotentni. Potwierdzenie zakolejkowania potwierdza przyjęcie wyłącznie przez brokera. Potwierdzenie konsumenta, ponowienia i obsługa DLQ decydują o dalszym dostarczeniu; nie deklaruje się gwarancji dokładnie jednokrotnego dostarczenia end-to-end.
 
-`DiagnosticDeliveryError` oznacza brak konsumenta lub niepotwierdzoną publikację. Awaria jednego strumienia odrzuca cały fan-out, nawet jeśli inne strumienie go zaakceptowały. Ponawiaj z tą samą tożsamością zdarzenia: potwierdzone strumienie zdeduplikują ponowienie, podczas gdy strumienie z awarią mogą je przyjąć. Awarie Redis i nieprawidłowe potwierdzenia nigdy nie są traktowane jako duplikaty. Przyczyny transportowe są zachowywane z maskowaniem poświadczeń, włącznie z sytuacją, gdy obserwator błędów zawiedzie równocześnie z publikacją. Pozwala to istniejącemu trwałemu producentowi utrzymać swój oczekujący rekord do momentu, aż wszystkie pasujące strumienie potwierdzą zdarzenie.
+`DiagnosticDeliveryError` oznacza brak konsumenta lub niepotwierdzoną publikację. Awaria pojedynczego strumienia odrzuca cały fan-out, nawet jeśli inne strumienie go zaakceptowały. Ponów próbę z tą samą tożsamością zdarzenia: potwierdzone strumienie zdeduplikują ponowienie, podczas gdy strumienie, które zawiodły, będą mogły je przyjąć. Awarie Redis i nieprawidłowe potwierdzenia nigdy nie są traktowane jako duplikaty. Przyczyny po stronie transportu są zachowywane z zredagowanymi poświadczeniami, włącznie z sytuacją, gdy obserwator błędów zawiedzie równolegle z publikacją. Pozwala to istniejącemu trwałemu producentowi zachować oczekujący rekord, dopóki wszystkie pasujące strumienie nie potwierdzą zdarzenia.
 
-Jawne klucze deduplikacji zachowują znaki interpunkcyjne poprzez kodowanie procentowe. Podczas aktualizacji klucze wcześniej modyfikowane przez zastępowanie podkreśleniem rozpoczynają nowe okno deduplikacji brokera. Idempotentność konsumenta musi obejmować ponowienia przekraczające tę granicę wdrożenia.
+Jawne klucze deduplikacji zachowują znaki interpunkcyjne poprzez kodowanie procentowe. Podczas aktualizacji klucze wcześniej zmieniane przez podstawianie podkreślnikiem rozpoczynają nowe okno deduplikacji brokera. Idempotentność konsumenta musi obejmować ponowienia przekraczające tę granicę wdrożenia.
 
-## Podłączanie istniejącego outboxa alertów Omnitron {#connect-the-existing-omnitron-alert-outbox}
+## Podłącz istniejącą skrzynkę nadawczą alertów Omnitron {#connect-the-existing-omnitron-alert-outbox}
 
-`createAlertDiagnosticHandler(sink)` konwertuje ładunek `monitoring.alertSink` na wspólny kontrakt. Wywołaj ją z udostępnionej metody skonfigurowanej jako docelowy odbiornik alertów. Zachowuje ona stabilne tożsamości pomiędzy ponowieniami oraz generuje odrębne tożsamości zdarzeń dla aktywacji i rozwiązania.
+`createAlertDiagnosticHandler(sink)` konwertuje ładunek `monitoring.alertSink` na wspólny kontrakt. Wywołaj ją z udostępnionej metody skonfigurowanej jako ujście alertów. Zachowuje ona stabilne tożsamości między ponowieniami i tworzy osobne tożsamości zdarzeń dla aktywacji oraz rozwiązania alertu.
 
 ```typescript
 import { createAlertDiagnosticHandler } from '@omnitron-dev/omnitron/diagnostics';
@@ -440,17 +390,19 @@ const handleAlert = createAlertDiagnosticHandler(
 // Your exposed alert method returns handleAlert(payload).
 ```
 
-Outbox alertów dostarcza obecnie krytyczne przejścia stanów alertów do skonfigurowanych odbiorników. Ten adapter nie przekazuje automatycznie wszystkich linii logów ani znalezisk z czasu wykonania. Jego znacznik czasu rejestruje moment odbioru w adapterze; oryginalna tożsamość alertu pozostaje dostępna na potrzeby korelacji. Trasowanie do komunikatorów, poświadczenia, polityka odbiorców i eskalacja należą do obowiązków konsumenta i należy je dodać osobno.
+Skrzynka nadawcza alertów dostarcza obecnie przejścia alertów krytycznych do skonfigurowanych ujść. Ten adapter nie przekazuje automatycznie wszystkich wierszy logów ani znalezisk z czasu wykonania. Jego znacznik czasu rejestruje odbiór w adapterze; oryginalna tożsamość alertu pozostaje dostępna do korelacji. Routing komunikatorów, poświadczenia, polityka odbiorców i eskalacja należą do obowiązków konsumenta, które należy dodać osobno.
 
 ## Lista kontrolna wstrzykiwania awarii {#failure-injection-checklist}
 
-Przetestuj odmowę dostępu, nieosiągalną bazę danych, błąd wycofywania transakcji, brakującego konsumenta alertów, odrzuconą obsługę zdarzenia oraz odzyskiwanie sprawności po każdej przejściowej awarii. Sprawdź pierwotną przyczynę, stan kondycji i kod wyjścia, a następnie upewnij się, że ponowienia nie powtarzają zatwierdzonych efektów. [Gwarancje migracji](migrations.md) opisują granice transakcji oraz sum kontrolnych stosowane przez wszystkie warstwy frameworka.
+Przetestuj odmowę dostępu, nieosiągalną bazę danych, błąd wycofania transakcji, brakującego konsumenta alertów, odrzuconą procedurę obsługi zdarzeń oraz odzyskiwanie po każdej przejściowej awarii. Sprawdź pierwotną przyczynę, stan kondycji i kod wyjścia, a następnie upewnij się, że ponowienia nie powtarzają zatwierdzonych efektów. [Gwarancje migracji](migrations.md) opisują granice transakcji i sum kontrolnych używane przez wszystkie warstwy frameworka.
 
 
-## Wyczerpanie miejsca na dysku i własność wykonania {#storage-exhaustion-and-execution-ownership}
+## Wyczerpanie pamięci masowej i własność wykonania {#storage-exhaustion-and-execution-ownership}
 
-Nieudany zapis stanu w tle jest natychmiast odnotowywany i zachowywany przez rezydującego właściciela wykonania. Nie staje się on nieobsłużonym odrzuceniem obietnicy. Migawki właściciela raportują oczekujące zapisy, liczbę nieudanych zapisów oraz bieżący błąd utrwalania; `execution.state-persistence` udostępnia to samo znalezisko w stanie kondycji CLI i Console. Późniejsza udana **pełna** migawka lub wyczyszczenie mogą przywrócić trwałość bieżącego stanu. Do tego czasu opróżnianie stanu właściciela kończy się odrzuceniem, a czystego zamknięcia nie można poświadczyć.
+Nieudany zapis stanu w tle jest natychmiast obserwowany i zachowywany przez rezydującego właściciela. Nie staje się nieobsłużonym odrzuceniem obietnicy. Migawki właściciela raportują oczekujące zapisy, liczbę nieudanych zapisów oraz bieżący błąd utrwalania; `execution.state-persistence` udostępnia to samo znalezisko w statusie kondycji w CLI i Console. Późniejsza udana **pełna** migawka lub wyczyszczenie mogą przywrócić trwałość bieżącego stanu. Do tego czasu opróżnianie stanu właściciela jest odrzucane, a czystego zamknięcia nie można poświadczyć.
 
-Wskaźnik kondycji `log-sinks` raportuje awarie docelowych ujść backendu oraz luki bajtowe. `execution.log-sinks` raportuje równoważne dowody z rezydującego właściciela. Zdrowe dzienniki nadal odbierają rekordy, gdy inne miejsce docelowe jest zapełnione. Późniejsze udane zapisy nie wymazują wcześniejszych niepotwierdzonych lub utraconych bajtów, a treść błędów niestandardowych transportów jest wykluczana z odpowiedzi kondycji. Sprawdź pojemność ujść oraz zachowane dzienniki przed sformułowaniem twierdzenia o kompletności historycznej.
+Wskaźnik kondycji `log-sinks` raportuje awarie docelowych ujść backendu oraz luki w bajtach. `execution.log-sinks` raportuje równoważne dowody dla rezydującego właściciela. Sprawne dzienniki nadal otrzymują rekordy, gdy inne miejsce docelowe jest pełne. Późniejsze udane zapisy nie wymazują wcześniejszych niepotwierdzonych ani utraconych bajtów, a niestandardowa treść błędu transportu jest wykluczona z odpowiedzi kondycji. Sprawdź pojemność ujść i zachowane dzienniki przed sformułowaniem twierdzenia o kompletności danych historycznych.
 
-Sam zerowy kod wyjścia backendu nie dowodzi celowego zamknięcia platformy. Gdy właściciel zniknie, nadzorca wymaga potwierdzenia `clean:true` zgodnego z zaobserwowanym PID właściciela i bieżącym uruchomieniem hosta, zanim zakończy pracę ze statusem zatrzymanym. Nieczyste, brakujące lub nieaktualne potwierdzenie utrzymuje strażnika zablokowanego z powodem uzgadniania; nigdy nie uruchamia on kolejnego właściciela ponad ocalałymi procesami aplikacji. Jeśli nie można zapisać własnego pliku stanu nadzorcy, jego prywatny status przechowuje ten błąd utrwalania w pamięci.
+Sam zerowy kod wyjścia backendu nie dowodzi zamierzonego zamknięcia platformy. Gdy właściciela już nie ma, nadzorca wymaga potwierdzenia `clean:true` pasującego do zaobserwowanego PID właściciela oraz bieżącego rozruchu hosta, zanim zakończy działanie ze statusem zatrzymanym. Brudne, brakujące lub nieaktualne potwierdzenie utrzymuje guardiana w stanie zablokowanym z powodem uzgodnienia; nigdy nie uruchamia on kolejnego właściciela ponad działającymi procesami aplikacji. Jeśli nie można zapisać własnego pliku stanu nadzorcy, jego prywatny status zachowuje ten błąd utrwalania w pamięci.
+
+Na zarządzanych węzłach głównych z wirtualnymi `storageRoots` komponent `ControllerMetricsStorage` chroni rezerwy hosta, odraczając zapisy metryk PostgreSQL poniżej progu rezerwy `1/16` (przy zachowaniu aktywnego czyszczenia retencji) oraz ograniczając częstotliwość powtarzających się okresowych pomiarów (`sampledOut` vs `droppedSamples`; zobacz [ochronę rezerwy hosta wirtualnego](./observability.md#virtual-host-reserve-protection)). Zaufane harmonogramy wsadowe oparte na [`openStorageJournal`](./infrastructure.md#trusted-storage-jobs) zgłaszają `StorageJournalFullError` (`reason: 'limit' | 'storage'`) po osiągnięciu limitu przestrzeni lub slotów dziennika i uzgadniają przerwane zgłoszenia za pomocą `reconcile(id)` bez wydawania nowych rezerwacji.

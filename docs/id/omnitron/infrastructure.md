@@ -3,10 +3,10 @@ sidebar_position: 8
 id: "id/omnitron/infrastructure"
 slug: "/id/docs/omnitron/infrastructure"
 title: "Infrastruktur"
-description: "Penyediaan deklaratif untuk Postgres / Redis / S3 / kontainer kustom."
+description: "Penyediaan deklaratif Postgres / Redis / S3 / kontainer kustom."
 locale: "id"
 canonicalId: "omnitron/infrastructure"
-canonicalSha256: "e0cf3009a85e6383"
+canonicalSha256: "91d608ed3c01e882"
 ---
 
 # Infrastruktur {#infrastructure}
@@ -14,12 +14,12 @@ canonicalSha256: "e0cf3009a85e6383"
 Omnitron memperlakukan infrastruktur sebagai **dependensi deklaratif dari
 aplikasi Anda**. Sebuah aplikasi mendeklarasikan apa yang dibutuhkannya (basis data Postgres,
 instans Redis, daemon blockchain kustom, apa saja). Stack
-pemilik menyediakan layanan yang belum ada, menyelesaikan parameter koneksi, dan
-menyuntikkannya saat aplikasi dimulai. Alokasi node atau stack yang dikelola secara eksternal menggunakan
+pemilik menyediakan layanan yang belum ada, me-resolve parameter koneksi, dan
+menginjeksikannya saat aplikasi dimulai. Alokasi node atau stack yang dikelola secara eksternal menggunakan
 pengaturan koneksi eksplisit tanpa menyediakan salinan lain dari layanan tersebut.
 
 Gunakan [ruang kerja topologi](./topology.md) untuk memeriksa penempatan dan binding.
-Perbaikan lintas-node, penempatan sadar sumber daya, dan pemulihan data mengikuti
+Perbaikan lintas-node, penempatan sadar-sumber-daya, dan pemulihan data mengikuti
 [desain control-plane](./resilient-control-plane.md); menyediakan kontainer saja
 tidak mengimplementasikan jaminan tersebut.
 
@@ -32,40 +32,39 @@ Diverifikasi terhadap `apps/omnitron/src/infrastructure/`:
 - `stack-infra-manager.ts` — siklus hidup per stack
 - `server-registry.ts` — registri koneksi bare-metal
 - `config-normalizer.ts` — validasi skema
-- `host-ingress.service.ts` — siklus hidup ingress host bersama
-- `host-ingress-config.ts` — konfigurasi gateway host
-- `infrastructure-gate.ts` — penghalang kesiapan (menahan start aplikasi hingga dependensi sehat)
-- `phantom-endpoint-janitor.ts` — membersihkan resolusi mati
+- `host-ingress.service.ts` — Siklus hidup ingress host bersama
+- `host-ingress-config.ts` — Konfigurasi gateway host
+- `infrastructure-gate.ts` — penghalang kesiapan (memblokir startup aplikasi sampai dependensi sehat)
+- `phantom-endpoint-janitor.ts` — Membersihkan resolusi yang mati
 - `presets/` — preset bawaan (postgres, redis, minio, openresty, tor)
-- `runtime/` — kontrak runtime penyedia
+- `runtime/` — Kontrak runtime penyedia
 - `types.ts` — tipe publik
 :::
 
 ## Dua lapisan deklarasi {#two-layers-of-declaration}
 
 | Lapisan | Apa yang Anda deklarasikan | Di mana |
-| ------- | -------------------------- | ------- |
+| ----- | ---------------- | ----- |
 | **Ekosistem** | Layanan apa yang ada untuk seluruh proyek | `omnitron.config.ts` → `infrastructure: { ... }` |
 | **Aplikasi** | Apa yang dibutuhkan aplikasi spesifik ini | `config/default.json` → `omnitron: { ... }` |
 
 Lapisan ekosistem menyatakan "kami menjalankan Postgres di port 5432 dengan basis data
-ini"; lapisan aplikasi menyatakan "saya membutuhkan akses ke basis data `main`
-dengan variabel env ini". Resolver menghubungkan keduanya
-bersama-sama.
+berikut"; lapisan aplikasi menyatakan "saya butuh akses ke basis data `main`
+dengan variabel env ini". Resolver menghubungkan keduanya.
 
 ## Kepemilikan infrastruktur {#infrastructure-ownership}
 
-Penemuan dependensi menjawab apa yang dibutuhkan oleh sebuah aplikasi. Hal tersebut tidak memberikan izin
-kepada setiap node untuk menyediakan dependensi tersebut atau menjalankan migrasinya. `infrastructureOwnership`
-milik sebuah stack mendeklarasikan tanggung jawab tersebut:
+Penemuan dependensi menjawab apa yang dibutuhkan aplikasi. Hal ini tidak memberikan izin kepada setiap
+node untuk menyediakan dependensi tersebut atau menjalankan migrasinya. Properti `infrastructureOwnership`
+milik stack mendeklarasikan tanggung jawab tersebut:
 
-| Mode | Tanggung jawab |
+| Mode | Tanggung Jawab |
 | --- | --- |
-| `stack` (bawaan) | Stack menggabungkan kebutuhan yang ditemukan dengan deklarasi infrastruktur, menyediakan layanan, dan memiliki migrasinya |
-| `controller` | Alokasi node lokal yang dihasilkan menjalankan aplikasi menggunakan pengaturan koneksi yang dipasok controller; `managedOrigin`-nya mengidentifikasi proyek/stack sumber |
-| `external` | Stack menjalankan aplikasi terhadap layanan yang sudah ada yang dikonfigurasi secara eksplisit; operator eksternal memiliki tanggung jawab penyediaan dan migrasi |
+| `stack` (default) | Stack menggabungkan persyaratan yang ditemukan dengan deklarasi infrastruktur, menyediakan layanan, dan memiliki migrasinya |
+| `controller` | Alokasi node lokal yang dihasilkan memulai aplikasi menggunakan pengaturan koneksi yang disediakan controller; `managedOrigin`-nya mengidentifikasi proyek/stack sumber |
+| `external` | Stack memulai aplikasi terhadap layanan yang sudah ada yang dikonfigurasi secara eksplisit; operator eksternal memiliki penyediaan dan migrasi |
 
-Alokasi yang dihasilkan menyertakan kedua bidang tersebut secara bersamaan:
+Alokasi yang dihasilkan menyertakan kedua field secara bersamaan:
 
 ```typescript
 stacks: {
@@ -79,80 +78,80 @@ stacks: {
 ```
 
 Controller tetap bertanggung jawab atas infrastruktur stack sumber. Memulai ulang
-alokasi node-nya tidak boleh menafsirkan ulang kebutuhan aplikasi sebagai kontainer
-`sample/deployed` baru, mengganti endpoint basis data/Redis bawaan, atau menjalankan ulang
-migrasi. Alokasi yang dihasilkan mempertahankan konfigurasi aplikasi yang telah diselesaikan
-serta binding sumber eksplisitnya. Hal ini mengatur tahap penyediaan dan migrasi
-Omnitron; hook startup milik aplikasi tetap mengikuti konfigurasi
-aplikasi itu sendiri dan harus mematuhi kebijakan kepemilikan yang sama.
+alokasi node-nya tidak boleh menafsirkan ulang persyaratan aplikasi sebagai kontainer
+`sample/deployed` baru, mengganti endpoint basis data/Redis default, atau menjalankan ulang
+migrasi. Alokasi yang dihasilkan mempertahankan konfigurasi aplikasi yang telah di-resolve
+dan binding sumber eksplisitnya. Hal ini mengatur tahap penyediaan dan migrasi
+Omnitron; hook startup milik aplikasi tetap mengikuti konfigurasi aplikasi itu
+sendiri dan harus mematuhi kebijakan kepemilikan yang sama.
 
 Mode non-pemilik hanya berlaku untuk alokasi aplikasi lokal, bukan stack
-remote/klaster milik controller. Mode ini menolak deklarasi infrastruktur tingkat stack dan
+remote/cluster milik controller. Mode ini menolak deklarasi infrastruktur tingkat stack dan
 `serviceOverrides`, serta mengabaikan default ekosistem milik stack lain;
-berikan koneksi aplikasi secara eksplisit. Stack pemilik tetap
-dapat menggunakan override eksternal per layanan ketika hanya sebagian dependensi
-yang bersifat eksternal. Diagnostik kepemilikan membedakan kasus-kasus ini dari daemon
+berikan koneksi aplikasi secara eksplisit. Stack pemilik
+masih dapat menggunakan override eksternal per-layanan ketika hanya sebagian dependensi
+yang bersifat eksternal. Diagnostik kepemilikan membedakan kasus ini dari daemon
 Docker yang tidak tersedia. Kesiapan eksternal tetap berstatus **unknown** hingga keterjangkauan endpoint,
-kredensial, dan skema diverifikasi oleh pemeriksaan yang sesuai; melewatkan penyediaan
+kredensial, dan skema diverifikasi oleh pemeriksaan yang sesuai; melewati penyediaan
 bukanlah bukti bahwa suatu basis data telah siap.
 
-Pembaruan kepemilikan dapat melepaskan monitor dalam-proses yang sudah usang ketika sebuah stack menjadi
-non-pemilik. Pembaruan ini tidak menghentikan atau menghapus kontainer, mengubah volume, atau menjalankan migrasi.
-Alokasi lama dengan `managedOrigin` tetapi tanpa mode kepemilikan eksplisit akan gagal
-secara tertutup hingga dimigrasikan. Konfigurasi tergenerasi lama yang tidak terikat tidak dapat diidentifikasi
-dari namanya; konfigurasi tersebut membutuhkan binding sumber yang diaudit dan runtime yang kompatibel. Generator baru
-tidak memperbaiki node yang sedang berjalan secara retroaktif.
+Pembaruan kepemilikan dapat melepaskan monitor dalam proses yang usang ketika suatu stack menjadi
+non-pemilik. Hal ini tidak menghentikan atau menghapus kontainer, mengubah volume, atau menjalankan migrasi.
+Alokasi lama dengan `managedOrigin` tanpa mode kepemilikan eksplisit akan gagal
+secara tertutup (*fail closed*) hingga dimigrasikan. Konfigurasi yang dihasilkan tanpa binding dari versi lama tidak dapat diidentifikasi
+dari namanya; konfigurasi tersebut memerlukan binding sumber yang diaudit dan runtime yang kompatibel. Generator
+baru tidak memperbaiki node yang sedang berjalan secara retroaktif.
 
 Penghentian pemeliharaan dengan `--keep-infrastructure` juga mempertahankan kebijakan
-preservasi yang tahan lama. Start preservasi yang ditinjau akan memeriksa ulang sumber daya
-asli yang ada tanpa menyediakan ulang atau menjalankan ulang penyiapan dan migrasi. Start biasa
-dan autostart tidak dapat melewati kebijakan tersebut. Ikuti [tinjauan start preservasi](./cli.md#restart-with-preserved-infrastructure)
+pelestarian yang tahan lama. Mulai pelestarian yang ditinjau akan memeriksa ulang sumber daya asli
+yang ada tanpa menyediakan atau menjalankan ulang penyiapan dan migrasi. Mulai biasa
+dan mulai otomatis tidak dapat melewati kebijakan tersebut. Ikuti [tinjauan mulai pelestarian](./cli.md#restart-with-preserved-infrastructure)
 saat melanjutkan rilis yang dipertahankan; pilih rekonsiliasi yang ditinjau secara terpisah
 hanya jika perubahan tersebut memang dimaksudkan.
 
 ## Kesiapan mencakup penyiapan layanan yang diperlukan {#readiness-includes-required-service-setup}
 
 Kontainer yang berjalan, pemeriksaan kesehatan asli yang berhasil, dan penyiapan layanan yang selesai
-adalah tiga fakta yang terpisah. Omnitron mempertahankan ketiganya. Preset dengan `postProvision` harus
+adalah tiga fakta terpisah. Omnitron menyimpan ketiganya. Preset dengan `postProvision` harus
 selesai dengan sukses sebelum infrastruktur menjadi siap. Pembuatan basis data PostgreSQL
 dan ekstensi yang diperlukan, serta pembuatan bucket MinIO dengan akses anonim
 dinonaktifkan, merupakan penyiapan yang wajib. Keberhasilan parsial tidak mengizinkan stack melaporkan
-status siap; diagnostik akan mengidentifikasi deklarasi yang gagal.
+status siap; diagnostik mengidentifikasi deklarasi yang gagal.
 
 Gunakan `omnitron infra status --stack <project>/<stack>` atau `omnitron stack status
-<project> <stack>` untuk melihat status dan alasan penyiapan. Console menampilkan bukti yang sama
-di Containers dan infrastruktur stack. Kolom kesehatan Docker tetap berupa hasil probe
-asli; kolom tersebut dapat menunjukkan `healthy` di samping penyiapan yang gagal. `pending` berarti penyiapan
+<project> <stack>` untuk melihat status penyiapan dan alasannya. Console menampilkan bukti yang sama
+di Kontainer dan infrastruktur stack. Kolom kesehatan Docker tetap merupakan hasil pemeriksaan
+asli; kolom tersebut dapat bertuliskan `healthy` di sebelah penyiapan yang gagal. `pending` berarti penyiapan
 belum selesai, `ready` mengonfirmasi penyelesaian untuk generasi kontainer yang diamati,
-dan `failed` menyertakan alasannya. Pengamatan penyiapan yang tidak ada berarti **belum terverifikasi**;
-daemon lama atau daftar native-only tidak dapat membuktikan bahwa penyiapan berhasil. Saat
-daemon lokal tidak tersedia, `infra status` tanpa cakupan melabeli data native-only.
+dan `failed` menyertakan alasannya. Pengamatan penyiapan yang tidak ada berstatus **tidak terverifikasi**;
+daemon yang lebih lama atau daftar khusus-asli tidak dapat membuktikan penyiapan berhasil. Ketika
+daemon lokal tidak tersedia, `infra status` tanpa cakupan menandai data khusus-asli.
 
 Tanpa `--stack`, inventaris mencakup mesin ini. Dengan `--stack example/dev`,
-controller menyelesaikan proyek dan stack publik, lalu memilih kontainer lokal
-berdasarkan label kepemilikan yang terdaftar. Untuk stack remote atau klaster, jawabannya
-berasal dari node-node miliknya. Node yang melaporkan nol layanan diidentifikasi secara terpisah
+controller me-resolve proyek dan stack publik, lalu memilih kontainer lokal
+berdasarkan label kepemilikan yang terdaftar. Untuk stack remote atau cluster, jawabannya
+berasal dari node-nodenya. Node yang melaporkan nol layanan diidentifikasi secara terpisah
 dari node yang tidak melaporkan inventarisnya. Cakupan per-node yang tidak lengkap mengembalikan
 kode keluar bukan nol dan mempertahankan baris dari node yang merespons. Jika controller
-tidak dapat menyelesaikan stack yang diminta, perintah akan melaporkan kegagalan.
+tidak dapat me-resolve stack yang diminta, perintah akan melaporkan kegagalan.
 
 Penyiapan yang gagal dicoba ulang dengan backoff terbatas selama kesehatan asli mengizinkannya. Hal ini
-tidak memulai ulang kontainer yang seharusnya sehat. Identitas kontainer baru, waktu restart,
-atau perubahan deklarasi penyiapan membatalkan konfirmasi sebelumnya. Serah terima backend
-mempertahankan pengamatan; polling asli tidak dapat menghapus penyiapan yang gagal.
-Backend yang lebih lama tidak memberlakukan diagnostik penyiapan baru ini setelah rollback.
+tidak memulai ulang kontainer yang sehat. Identitas kontainer baru, waktu
+mulai ulang, atau deklarasi penyiapan yang berubah membatalkan konfirmasi sebelumnya. Serah terima
+backend mempertahankan pengamatan; polling asli tidak dapat menghapus penyiapan yang gagal. Backend
+yang lebih lama tidak memberlakukan diagnostik penyiapan baru ini setelah rollback.
 
-Hook preset kustom harus bersifat idempoten dan melempar galat pada setiap kegagalan langkah yang diwajibkan.
+Hook preset kustom harus idempoten dan melempar galat (*throw*) pada kegagalan langkah wajib apa pun.
 Ekstensi PostgreSQL harus tersedia di image yang dipilih. Percobaan ulang penyiapan MinIO memulihkan
-`anonymous=none` bahkan untuk bucket yang dibuat oleh konfigurasi lama. Galat penyiapan
+`anonymous=none` bahkan untuk bucket yang dibuat oleh konfigurasi lama. Kesalahan penyiapan
 menggunakan diagnostik Titan dan menyensor kredensial layanan yang diketahui sebelum membatasi teks.
-Hasil kesiapan infrastruktur tidak membuktikan migrasi skema aplikasi,
-layanan eksternal, atau kesehatan aplikasi ujung-ke-ujung; semua itu memiliki pemeriksaan terpisah.
+Hasil kesiapan infrastruktur tidak menjamin migrasi skema aplikasi,
+layanan eksternal, atau kesehatan aplikasi ujung-ke-ujung; hal-hal tersebut memiliki pemeriksaan terpisah.
 
 Pemeriksaan regresi asli `node test/runtime/preset-readiness.mjs dist` (dari
-`apps/omnitron` setelah membangun) memerlukan image preset PostgreSQL dan MinIO yang tersimpan di cache.
+`apps/omnitron` setelah build) memerlukan image preset PostgreSQL dan MinIO yang tersimpan di cache.
 Pemeriksaan ini hanya membuat kontainer privat tanpa jaringan atau port yang dipublikasikan, dengan
-CPU/memori terbatas dan data berbasis memori, serta menghapus kontainer yang sama persis tersebut setelahnya.
+CPU/memori terbatas dan data berbasis memori, serta menghapus kontainer tersebut setelahnya.
 
 ## Lapisan ekosistem — `InfrastructureConfig` {#ecosystem-layer--infrastructureconfig}
 
@@ -173,23 +172,23 @@ export default defineEcosystem({
 
 Dua bentuk yang didukung per entri:
 
-- **Preset shorthand** — `{ preset: 'postgres', config?: {...} }`.
+- **Singkatan preset** — `{ preset: 'postgres', config?: {...} }`.
   Registri preset mengembangkannya menjadi `IServiceRequirement` lengkap.
-- **Full requirement** — objek `IServiceRequirement` langsung untuk
+- **Persyaratan lengkap** — objek `IServiceRequirement` langsung untuk
   layanan kustom.
 
 ### Preset bawaan {#built-in-presets}
 
-| Preset | Tipe | Port bawaan | Catatan |
-| ------ | ---- | ----------- | ------- |
-| `postgres` | database | `5432` | Ekstensi, basis data, dan versi dapat dikonfigurasi |
+| Preset | Tipe | Port default | Catatan |
+| ------ | ---- | ------------- | ----- |
+| `postgres` | basis data | `5432` | Ekstensi, basis data, versi dapat dikonfigurasi |
 | `redis` | cache | `6379` | Kebijakan maxmemory dapat dikonfigurasi |
-| `minio` | storage | `9000` (API), `9001` (console) | Bucket, kuota, publik/privat |
-| `openresty` | gateway | `8080` | Memasang `configDir`, Lua yang dapat dimuat ulang secara langsung |
+| `minio` | penyimpanan | `9000` (API), `9001` (konsol) | Bucket, kuota, publik/privat |
+| `openresty` | gateway | `8080` | Memasang `configDir`, Lua dapat dimuat ulang secara langsung |
 | `tor` | daemon | dapat dikonfigurasi | Dukungan layanan tersembunyi |
 
 Preset memiliki versi: menaikkan versi omnitron dapat mengubah
-nilai bawaan preset, tetapi setiap proyek menyematkan konfigurasi ekosistemnya sendiri.
+default preset, tetapi setiap proyek menyematkan konfigurasi ekosistemnya sendiri.
 
 ### Bentuk lama {#legacy-shape}
 
@@ -204,12 +203,12 @@ infrastructure: {
 }
 ```
 
-Masih berfungsi untuk kompatibilitas mundur, tetapi peta `services: { ... }`
-yang terpadu adalah bentuk kanonik untuk ke depannya.
+Masih berfungsi untuk kompatibilitas mundur, tetapi peta
+`services: { ... }` terpadu adalah bentuk kanonis untuk ke depannya.
 
 ## Lapisan aplikasi — `OmnitronAppConfig` {#app-layer--omnitronappconfig}
 
-Di `config/default.json` setiap aplikasi:
+Di `config/default.json` masing-masing aplikasi:
 
 ```json
 {
@@ -233,20 +232,20 @@ Di `config/default.json` setiap aplikasi:
 }
 ```
 
-Resolver menggabungkan ini dengan deklarasi tingkat ekosistem
+Resolver menggabungkannya dengan deklarasi tingkat ekosistem
 dan menghasilkan injeksi env per aplikasi.
 
-### Boolean singkat {#shorthand-booleans}
+### Boolean singkatan {#shorthand-booleans}
 
 | Deklarasi | Efek |
-| --------- | ---- |
-| `"database": true` | Otomatis membuat satu basis data untuk aplikasi ini di Postgres bersama; menyuntikkan `DATABASE_URL` |
+| ----------- | ------ |
+| `"database": true` | Membuat satu basis data secara otomatis untuk aplikasi ini di Postgres bersama; menginjeksikan `DATABASE_URL` |
 | `"database": { "dialect": "mysql" }` | Petunjuk dialek (arsitektur preset mendukung alternatif; saat ini hanya `postgres` yang tersedia sebagai bawaan) |
-| `"redis": true` | Otomatis menetapkan indeks DB Redis di kontainer Redis bersama; menyuntikkan `REDIS_URL` |
-| `"s3": true` | Bucket bawaan di MinIO bersama (dibangun dari Dockerfile MinIO bawaan kecuali disematkan melalui `image` / `docker.image`) |
+| `"redis": true` | Menetapkan indeks DB Redis secara otomatis di kontainer Redis bersama; menginjeksikan `REDIS_URL` |
+| `"s3": true` | Bucket default pada MinIO bersama (dibangun dari Dockerfile MinIO bawaan kecuali disematkan melalui `image` / `docker.image`) |
 | `"s3": { "bucket": "X", "quota": "10gb" }` | Bucket bernama dengan kuota |
 
-`database.dedicated` dan `redis.dedicated` ada pada antarmuka TypeScript untuk kompatibilitas masa depan tetapi **tidak dibaca** oleh resolver — setiap aplikasi dalam satu stack berbagi satu kontainer PostgreSQL (basis data terpisah) dan satu kontainer Redis (indeks DB terpisah). Gunakan stack terpisah atau host `serviceOverrides.external` eksplisit ketika suatu aplikasi memerlukan server yang terisolasi.
+`database.dedicated` dan `redis.dedicated` ada di antarmuka TypeScript untuk kompatibilitas masa depan tetapi **tidak dibaca** oleh resolver — setiap aplikasi dalam sebuah stack berbagi satu kontainer PostgreSQL (basis data terpisah) dan satu kontainer Redis (indeks DB terpisah). Gunakan stack terpisah atau host `serviceOverrides.external` eksplisit ketika aplikasi memerlukan server yang terisolasi.
 
 ### Infrastruktur kustom {#custom-infrastructure}
 
@@ -288,14 +287,14 @@ interface IServiceRequirement {
 }
 ```
 
-### Templat variabel env {#env-variable-templating}
+### Pembuatan templat variabel env {#env-variable-templating}
 
 Nilai `env` mendukung tiga placeholder templat:
 
-| Templat | Diselesaikan menjadi |
-| ------- | -------------------- |
-| `${host}` | Nama host / IP yang diselesaikan penyedia |
-| `${port:<name>}` | Port yang diselesaikan untuk port bernama tersebut |
+| Templat | Menghasilkan |
+| -------- | ----------- |
+| `${host}` | Nama host / IP yang di-resolve penyedia |
+| `${port:<name>}` | Port yang di-resolve untuk port bernama tersebut |
 | `${secret:<name>}` | Nilai rahasia yang didekripsi saat runtime |
 
 Contoh:
@@ -321,7 +320,7 @@ Aplikasi menerima nilai literal `SEARCH_URL=http://localhost:9200` dan
 
 ### Mode jaringan {#network-modes}
 
-`networkMode` memungkinkan satu deklarasi melakukan penyediaan secara berbeda per
+`networkMode` memungkinkan satu deklarasi menyediakan secara berbeda per
 lingkungan:
 
 ```json
@@ -342,7 +341,7 @@ lingkungan:
 ```
 
 Atur `networkMode` di tingkat stack atau melalui variabel env;
-resolver akan memilih varian yang sesuai.
+resolver memilih varian yang cocok.
 
 ## Alur penyediaan {#provisioning-flow}
 
@@ -373,9 +372,9 @@ sequenceDiagram
   App->>App: receives env, connects to infrastructure
 ```
 
-**Infrastructure gate** (`infrastructure-gate.ts`) menahan start aplikasi
-hingga setiap layanan `critical: true` dalam kondisi sehat. Layanan non-kritis
-bersifat best-effort.
+**Gerbang infrastruktur** (`infrastructure-gate.ts`) memblokir startup
+aplikasi hingga setiap layanan dengan `critical: true` sehat. Layanan non-kritis
+bersifat upaya terbaik (*best-effort*).
 
 ## Override tingkat stack {#stack-level-overrides}
 
@@ -400,13 +399,13 @@ stacks: {
 
 Bentuk `IServiceOverride`:
 
-- `external: { host, ports }` — menonaktifkan penyediaan, mengarahkan ke
+- `external: { host, ports }` — menonaktifkan penyediaan, mengarah ke
   server yang sudah ada.
 - `docker: { ... }` — menimpa konfigurasi Docker.
 - `bareMetal: { ... }` — menimpa konfigurasi bare-metal.
 - `disabled: true` — melewati layanan ini sepenuhnya untuk stack ini.
 
-Override juga dapat dicakup per aplikasi menggunakan kunci `<appName>/<serviceName>`:
+Override juga dapat dicakupkan ke aplikasi menggunakan kunci `<appName>/<serviceName>`:
 
 ```typescript
 serviceOverrides: {
@@ -415,19 +414,19 @@ serviceOverrides: {
 }
 ```
 
-## Provider Docker {#docker-provider}
+## Penyedia Docker {#docker-provider}
 
-Docker adalah default untuk stack `dev` / `test`. Provider ini:
+Docker adalah bawaan untuk stack `dev` / `test`. Penyedia ini:
 
-1. Melakukan pull image (jika belum tersedia secara lokal).
-2. Membuat container network jika belum ada.
-3. Menjalankan container dengan port / volume / env yang dideklarasikan.
-4. Melakukan polling healthcheck Docker hingga sehat (atau `startupTimeout`).
+1. Menarik image (jika belum tersedia secara lokal).
+2. Membuat jaringan kontainer jika belum ada.
+3. Memulai kontainer dengan port / volume / env yang dideklarasikan.
+4. Melakukan polling pemeriksaan kesehatan Docker hingga sehat (atau `startupTimeout`).
 5. Melaporkan `ContainerState` ke resolver.
 
-Siklus hidup container direkonsiliasi — provider secara berkala
-memverifikasi bahwa layanan yang dideklarasikan cocok dengan container yang sedang berjalan. Container
-yang mengalami drift akan di-restart; container yang orphaned akan dihapus.
+Siklus hidup kontainer direkonsiliasi — penyedia secara berkala
+memverifikasi bahwa layanan yang dideklarasikan sesuai dengan kontainer yang berjalan. Kontainer yang menyimpang
+dimulai ulang; kontainer yatim (orphaned) dihapus.
 
 ### `IDockerServiceConfig` {#idockerserviceconfig}
 
@@ -454,12 +453,12 @@ interface IDockerServiceConfig {
 ```
 
 Perhatikan bahwa `volumes` adalah sebuah **map** (`name → path | spec`), bukan array,
-dan env container adalah `environment` (bukan `env`). Tidak ada
+dan env kontainer adalah `environment` (bukan `env`). Tidak ada
 field `privileged` / `capabilities`.
 
-### Batas resource container {#container-resource-limits}
+### Batas sumber daya kontainer {#container-resource-limits}
 
-`docker.resources` berlaku untuk container layanan dan aplikasi Docker melalui
+`docker.resources` berlaku untuk kontainer layanan dan aplikasi Docker melalui
 alokator yang sama:
 
 ```typescript
@@ -471,26 +470,26 @@ resources: {
 }
 ```
 
-Ukuran memori menggunakan unit biner Docker. Limit atau reservasi RAM positif
-minimal harus 6 MiB; reservasi tidak boleh melebihi hard limit yang tidak nol.
-Reservasi adalah target lunak (soft target), bukan batas keras (hard cap). Memori atau CPU bernilai nol akan menghapus
-limit tersebut; nilai ini tidak mengonfigurasi swap. Nilai CPU harus berhingga (finite), non-negatif, dan
-dapat direpresentasikan secara tepat dalam nano CPU. Ukuran shared-memory bernilai nol memilih default
-Docker. `docker.shmSize` tingkat atas, jika ada, menimpa
+Ukuran memori menggunakan unit biner Docker. Batas atau reservasi RAM bernilai positif
+harus minimal 6 MiB; reservasi tidak dapat melebihi batas keras (hard limit) yang bukan nol.
+Reservasi adalah target lunak, bukan batas keras. Nilai memori atau CPU nol menghapus
+batas tersebut; hal ini tidak mengonfigurasi swap. Nilai CPU harus berhingga (finite), non-negatif, dan
+dapat direpresentasikan secara tepat dalam nano CPU. Ukuran memori bersama (shared-memory) nol memilih
+nilai bawaan Docker. `docker.shmSize` tingkat atas, jika ada, menimpa
 `docker.resources.shmSize`.
 
-Validasi dijalankan sebelum membuat network, volume, atau container. Setelah pembuatan,
-Omnitron memeriksa `HostConfig` Docker yang sebenarnya, termasuk penimpaan kuota CPU (CPU-quota override);
-label desired-spec saja bukanlah bukti bahwa limit tersebut diterapkan. Pengamatan
-yang sama ikut serta dalam rekonsiliasi infrastruktur dan adopsi handoff.
+Validasi dijalankan sebelum membuat jaringan, volume, atau kontainer. Setelah pembuatan,
+Omnitron memeriksa `HostConfig` Docker yang sebenarnya, termasuk penimpaan kuota CPU;
+label spesifikasi yang diinginkan saja bukan bukti bahwa batas tersebut diterapkan. Pengamatan
+yang sama berpartisipasi dalam rekonsiliasi infrastruktur dan adopsi handoff.
 
-**Deployment yang sudah ada:** versi sebelumnya dapat menyimpan deklarasi resource
-tanpa meneruskannya ke Docker. Rekonsiliasi kini melaporkan container tersebut sebagai
-memerlukan pembuatan ulang (recreation), termasuk layanan stateful. Periksa plan, named
-volume, pin image, dan limit aktual sebelum jendela pemeliharaan (maintenance window). Handoff backend
+**Deployment yang sudah ada:** versi sebelumnya dapat menyimpan deklarasi sumber daya
+tanpa meneruskannya ke Docker. Rekonsiliasi kini melaporkan kontainer tersebut sebagai
+memerlukan pembuatan ulang, termasuk layanan stateful. Periksa rencana, volume
+bernama (named volumes), pin image, dan batas aktual sebelum jendela pemeliharaan. Handoff backend
 harus menolak infrastruktur yang tidak cocok alih-alih menerimanya secara diam-diam;
-ID container pengganti diharapkan muncul ketika pembuatan ulang diperlukan. Named volume
-yang ada digunakan kembali, tetapi penggantian container akan menghentikan layanan sementara.
+ID kontainer pengganti diharapkan muncul saat pembuatan ulang diperlukan. Volume bernama
+yang ada digunakan kembali, tetapi penggantian kontainer mengganggu layanan.
 
 ### `IVolumeMount` {#ivolumemount}
 
@@ -502,13 +501,13 @@ interface IVolumeMount {
 }
 ```
 
-Named volume dibuat sesuai permintaan (on demand) dan bertahan melewati restart
-container. Bind mount membaca dari path host secara verbatim.
+Volume bernama dibuat sesuai permintaan dan tetap bertahan melewati restart
+kontainer. Bind mount membaca dari jalur host secara langsung.
 
-## Provider bare-metal {#bare-metal-provider}
+## Penyedia bare-metal {#bare-metal-provider}
 
 Untuk stack `prod` (atau di mana pun Anda tidak menginginkan Docker), deklarasikan
-petunjuk provisi bare-metal. Ini memberi tahu Omnitron cara
+petunjuk provisi bare-metal. Petunjuk ini memberi tahu Omnitron cara
 menginstal / menemukan / memvalidasi layanan pada host target:
 
 ```typescript
@@ -528,9 +527,9 @@ menginstal / menemukan / memvalidasi layanan pada host target:
 }
 ```
 
-Untuk host eksternal yang tidak Anda kelola, pilihlah `serviceOverride`
+Untuk host eksternal yang tidak Anda kelola, pilih `serviceOverride`
 stack dengan `external: { host, ports }` (lihat di bawah) —
-itu menonaktifkan provisi dan hanya menghubungkan koneksinya.
+hal tersebut menonaktifkan provisi dan hanya menghubungkan koneksi.
 
 ### `IBareMetalServiceConfig` {#ibaremetalserviceconfig}
 
@@ -555,12 +554,13 @@ interface IBareMetalServiceConfig {
 }
 ```
 
-Tidak ada lapisan service-discovery di sini (tidak ada provider `consul` / `k8s`) — konfigurasi bare-metal mendeskripsikan instalasi + tata letak pada disk.
+Tidak ada lapisan penemuan layanan (service-discovery) di sini (tidak ada penyedia `consul` / `k8s`) —
+konfigurasi bare-metal menjelaskan instalasi + tata letak pada disk.
 Endpoint eksternal aktif dihubungkan melalui `serviceOverrides.external`.
 
 ### Melacak paket host {#tracking-host-packages}
 
-Deklarasikan dependensi host di bawah varian bare-metal yang menggunakannya. Misalnya, layanan yang menggunakan proxy Tor sistem dapat melacak rilis stabil untuk distribusi host tersebut.
+Deklarasikan dependensi host di bawah varian bare-metal yang menggunakannya. Misalnya, layanan yang menggunakan proxy Tor sistem dapat melacak rilis stabil untuk distribusi host.
 
 ```json
 {
@@ -571,15 +571,15 @@ Deklarasikan dependensi host di bawah varian bare-metal yang menggunakannya. Mis
 }
 ```
 
-Repositori HTTPS opsional memilih kanal biner `<VERSION_CODENAME>/main`-nya. Konfigurasikan di node dengan kunci `Signed-By` yang dibatasi cakupannya (scoped). Tanpa repositori, kebijakan APT host akan memilih kandidatnya. Dependensi systemd seperti `Requires=tor@default.service` mengatur urutan layanan dan tidak membawa batasan versi paket.
+Repositori HTTPS opsional memilih saluran biner `<VERSION_CODENAME>/main`. Konfigurasikan di node dengan kunci `Signed-By` yang tercakup (scoped). Tanpa repositori, kebijakan APT host akan memilih kandidatnya. Dependensi systemd seperti `Requires=tor@default.service` mengurutkan layanan dan tidak membawa batasan versi paket.
 
-`omnitron infra inspect <project>/<stack>` membaca indeks lokal dan melaporkan versi terpasang dan versi kandidat, penahanan paket (package hold), serta ketidakcocokan sumber. Administrator dapat membaca bukti yang sama di **Stacks → Diagnose → Inspect hosts** pada Console. Provisi stack menyegarkan daftar paket dalam direktori status APT privat `0700` tanpa hak akses istimewa (unprivileged) sebelum menentukan versi. Pratinjau mencantumkan dependensi transitif baru apa pun. Provisi memeriksa kembali pilihan tersebut dan menolak penghapusan, penurunan versi (downgrade), perubahan pada paket terpasang lainnya, atau kumpulan dependensi yang berubah. Skrip pengelola paket (package maintainer script) dapat me-restart layanan, jadi tinjau upgrade langsung dalam jendela pemeliharaan. Pemeriksaan paket berjalan saat inspeksi dan provisi. Konfigurasikan pemeliharaan patch terjadwal pada host ketika Anda memerlukan pembaruan di antara deployment.
+`omnitron infra inspect <project>/<stack>` membaca indeks lokal serta melaporkan versi terinstal dan kandidat, penahanan paket (package holds), dan ketidakcocokan sumber. Administrator dapat membaca bukti yang sama di **Stacks → Diagnose → Inspect hosts** pada Console. Provisi stack menyegarkan daftar paket dalam direktori status APT `0700` privat tanpa hak istimewa sebelum menyelesaikan versi. Pratinjau mencantumkan dependensi transitif baru. Provisi memeriksa pilihan tersebut lagi dan menolak penghapusan, penurunan versi (downgrade), perubahan pada paket terinstal lain, atau set dependensi yang berubah. Skrip pengelola paket dapat memulai ulang layanan, jadi tinjau pemutakhiran langsung (live upgrade) dalam jendela pemeliharaan. Pemeriksaan paket berjalan saat inspeksi dan provisi. Konfigurasikan pemeliharaan patch terjadwal pada host ketika Anda memerlukan pembaruan di antara deployment.
 
-Untuk layanan bare-metal yang dikirimkan sebagai arsip terverifikasi alih-alih paket distribusi, deklarasikan `binaryRelease` (`name`, `version`, `executables`, dan `archives[arch]` per arsitektur dengan `url`, `sha256`, serta `directory` opsional). Provisi memverifikasi digest arsip dan mengekstrak executable di bawah `/opt/omnitron/binaries/<name>/<version>` menggunakan verifikator Python 3.9+ milik host.
+Untuk layanan bare-metal yang dikirimkan sebagai arsip terverifikasi alih-alih paket distribusi, deklarasikan `binaryRelease` (`name`, `version`, `executables`, dan `archives[arch]` per arsitektur dengan `url`, `sha256`, serta `directory` opsional). Provisi memverifikasi digest arsip dan mengekstrak file eksekusi di bawah `/opt/omnitron/binaries/<name>/<version>` menggunakan pemverifikasi Python 3.9+ pada host.
 
-Preset Docker `tor` memiliki siklus hidup paket yang terpisah. Entrypoint Alpine 3.24-nya menentukan Tor dari cabang stabil saat startup, termasuk ketika container sudah memiliki paket yang terpasang. Proses yang sedang berjalan mempertahankan binernya saat ini hingga di-restart. Periksa proxy sistem dan onion gateway secara independen.
+Preset Docker `tor` memiliki siklus hidup paket yang terpisah. Entrypoint Alpine 3.24-nya menyelesaikan Tor dari cabang stabil saat startup, termasuk ketika kontainer sudah memiliki paket yang terinstal. Proses yang sedang berjalan mempertahankan biner mereka saat ini hingga dimulai ulang. Periksa proxy sistem dan gateway onion secara independen.
 
-## Status container {#container-state}
+## Status kontainer {#container-state}
 
 Layanan RPC `OmnitronInfra` mengekspos:
 
@@ -611,29 +611,28 @@ interface InfrastructureState {
 }
 ```
 
-`omnitron infra status` / `omnitron infra ps` mencetak informasi ini.
+`omnitron infra status` / `omnitron infra ps` mencetak ini.
 
-Kesehatan adalah probe Docker saat ini hanya selama container berstatus `running`. Container yang dihentikan (stopped),
-dijeda (paused), atau sedang restart melaporkan status siklus hidupnya dan `health: none`;
-probe tersimpan milik Docker dari proses sebelumnya tidak digunakan ulang sebagai putusan saat ini.
+Kesehatan (health) adalah probe Docker terkini hanya selama kontainer berstatus `running`. Kontainer yang berhenti,
+dijeda, atau sedang dimulai ulang melaporkan status siklus hidupnya dan `health: none`;
+probe tersimpan Docker dari proses sebelumnya tidak digunakan ulang sebagai putusan saat ini.
 `startedAt` dan `healthCheck` (`{ completedAt, exitCode }`) diisi pada
-`IStackInfraStatus['services'][name]` hanya ketika container berstatus `running`,
-`exitCode` adalah safe integer, dan perbandingan presisi nanodetik memastikan
-`completedAt >= startedAt` — probe dari inkarnasi container sebelumnya
-dibuang bahkan dalam milidetik yang sama. `healthCheck` adalah metadata diagnostik
-untuk probe native terakhir yang selesai (berbeda dari `health` agregat, dan nilainya
-dapat berulang di seluruh polling selama belum ada probe baru yang selesai). Admisi preservasi
-dan `doctor` (`infra.health-probe`) memberlakukan probe native yang segar (fresh):
-string agregat `healthy` milik Docker tidak lagi cukup jika probe terakhir yang selesai
-untuk `(containerId, startedAt)` saat ini tidak ada, basi/kedaluwarsa (lebih lama dari
-60 detik secara default atau `interval + timeout`), atau gagal (`exitCode !== 0` atau
-`failingStreak > 0`); preflight preservasi memblokir dengan `probe-unverified`.
-Kegagalan exit, OOM kill, dan alasannya tetap tersedia di `error`. Pembacaan yang sama
-memasok data ke CLI, Console (**Not ready**), dan topologi.
+`IStackInfraStatus['services'][name]` hanya ketika kontainer berstatus `running`,
+`exitCode` adalah bilangan bulat yang aman (safe integer), dan perbandingan berpresisi nanodetik mengonfirmasi
+`completedAt >= startedAt` — probe dari inkarnasi kontainer sebelumnya
+dibuang meskipun berada dalam milidetik yang sama. `healthCheck` adalah metadata diagnostik
+untuk probe native terakhir yang selesai (berbeda dari agregat `health`, dan dapat
+berulang di seluruh polling selama belum ada probe yang lebih baru yang selesai). Admisi preservasi
+dan `doctor` (`infra.health-probe`) mewajibkan probe native yang baru:
+string agregat `healthy` dari Docker tidak lagi mencukupi jika probe terakhir yang selesai
+untuk `(containerId, startedAt)` saat ini tidak ada, kedaluwarsa (lebih lama dari 60 detik secara bawaan atau `interval + timeout`),
+atau gagal (`exitCode !== 0` atau `failingStreak > 0`); preflight preservasi memblokir dengan `probe-unverified`.
+Kegagalan keluar (exit failures), OOM kill, dan alasannya tetap tersedia di `error`. Pembacaan yang sama
+mengalir ke CLI, Console (**Not ready**), dan topologi.
 
-Setelah restart daemon Docker lokal, container `always`/`unless-stopped` yang dipertahankan
-dan keluar dengan kode `255` akan dipulihkan secara otomatis ketika sibling-nya di-restart
-dalam waktu dua menit, dan gateway checkout yang dimuat ulang memverifikasi tree yang di-mount
+Setelah daemon Docker lokal dimulai ulang, kontainer `always`/`unless-stopped` yang dipertahankan
+yang keluar dengan kode `255` dipulihkan secara otomatis ketika sibling dimulai ulang
+dalam dua menit, dan gateway checkout yang dimuat ulang memverifikasi pohon (tree) yang ter-mount
 serta byte Lua-nya terhadap worker pengganti (gunakan `omnitron stack revalidate --checkout-restart`
 atau `xec update revalidate` untuk menjembatani backend yang lebih lama).
 
@@ -668,105 +667,115 @@ flowchart LR
 Rekonsiler berjalan setiap 30 detik, serta sesuai permintaan (`omnitron infra up` /
 `infra down`).
 
-### Menerapkan deklarasi yang diubah {#applying-changed-declarations}
+### Menerapkan deklarasi yang berubah {#applying-changed-declarations}
 
-Setelah membaca ulang konfigurasi proyek, memulai stack yang dihentikan atau gagal
-akan me-resolve deklarasi infrastruktur saat ini lagi. Manajer lokal dan
-node penerima menerapkan rencana ini melalui jalur provisi yang sama. Observer yang
-sudah ada digunakan kembali; deklarasi pertamanya bukan merupakan cache permanen. Memulai
-stack yang sudah berjalan tetap bersifat idempoten dan tidak men-deploy perubahan konfigurasi.
+Setelah membaca ulang konfigurasi proyek, memulai stack yang berhenti atau gagal akan
+me-resolve deklarasi infrastruktur saat ini lagi. Manajer lokal dan node penerima
+menerapkan rencana ini melalui jalur provisi yang sama. Observer yang sudah ada
+digunakan kembali; deklarasi pertamanya bukanlah cache permanen. Memulai stack yang
+sudah berjalan tetap bersifat idempoten dan tidak men-deploy perubahan konfigurasi.
 
-Perubahan image, environment, mount, perintah, atau pemeriksaan kesehatan native melalui
-proses rekonsiliasi spesifikasi normal. Hanya kontainer yang terdampak yang dibuat ulang;
-layanan yang tidak berubah tetap mempertahankan identitas native-nya. Named volume tetap berada di tempatnya.
-Mengubah penyiapan database atau bucket membatalkan hasil kesiapan sebelumnya meskipun
-spesifikasi kontainer tidak berubah, dan penyiapan yang diperlukan harus berhasil kembali.
-Penggantian kontainer dapat mengganggu layanan yang terdampak: rencanakan gangguan tersebut
-dan verifikasi kompatibilitas data/skema sebelum menerapkan deklarasi yang diubah.
+Image, environment, mount, perintah, atau pemeriksaan kesehatan native yang berubah
+akan melalui rekonsiliasi spesifikasi normal. Hanya kontainer yang terdampak yang
+dibuat ulang; layanan yang tidak berubah mempertahankan identitas native-nya. Volume
+bernama tetap berada di tempatnya. Mengubah penyiapan database atau bucket akan
+membatalkan hasil kesiapan sebelumnya meskipun spesifikasi kontainer tidak berubah,
+dan penyiapan yang diperlukan harus berhasil kembali. Penggantian kontainer dapat
+mengganggu layanan yang terdampak: rencanakan gangguan tersebut dan verifikasi
+kompatibilitas data/skema sebelum menerapkan deklarasi yang berubah.
 
-Kandidat lengkap di-resolve sebelum menggantikan definisi sebelumnya.
-Pemindaian kesehatan sebelumnya, rekonsiliasi native, dan pembersihan endpoint diselesaikan terlebih dahulu.
-Provisi, penghentian, penyegaran kepemilikan, atau serah terima backend yang berjalan bersamaan tidak dapat secara diam-diam
-mengakui operasi yang bertentangan untuk stack yang sama. Percobaan ulang yang gagal mempertahankan
-observer dan status yang diinginkan yang telah diterima untuk keperluan diagnosis dan percobaan ulang. Resolusi yang tidak valid
-membiarkan definisi sebelumnya tetap utuh.
+Kandidat yang lengkap di-resolve sebelum menggantikan definisi sebelumnya. Penyapuan
+kesehatan, rekonsiliasi native, dan pembersihan endpoint sebelumnya diselesaikan
+terlebih dahulu. Provisi konkuren, penghentian, penyegaran kepemilikan, atau serah
+terima backend tidak dapat secara diam-diam mengakui operasi yang bertentangan untuk
+stack yang sama. Percobaan ulang yang gagal mempertahankan observer dan status yang
+diinginkan yang telah diterima untuk keperluan diagnosis dan percobaan ulang. Resolusi
+yang tidak valid membiarkan definisi sebelumnya tetap utuh.
 
-Menghapus deklarasi akan melepaskan observer-nya; hal ini **tidak** menghapus kontainer
-tersebut atau datanya. Penghapusan eksplisit tetap memerlukan jalur penghentian yang ditinjau
-secara normal untuk sumber daya yang dimiliki oleh stack. Penyegaran kepemilikan khusus pemantauan juga
-tetap terpisah: hal ini tidak dapat mengubah spesifikasi kontainer yang dipertahankan.
+Menghapus deklarasi akan melepaskan observer-nya; tindakan ini **tidak** menghapus
+kontainer tersebut maupun datanya. Penghapusan eksplisit tetap memerlukan jalur
+penghentian yang ditinjau seperti biasa untuk sumber daya yang dimiliki oleh stack
+tersebut. Penyegaran kepemilikan khusus pemantauan juga tetap terpisah: hal ini tidak
+dapat mengubah spesifikasi kontainer yang dipertahankan.
 
 Jalankan `node test/runtime/stack-infrastructure-reconfiguration.mjs dist receipt.json`
-dari `apps/omnitron` setelah proses build untuk menguji konfigurasi ulang native, percobaan ulang
-idempoten, serta penghentian/memulai yang ditinjau dengan sentinel volume yang dipertahankan. Fixture ini menggunakan
-dua kontainer terisolasi dari `alpine:3.24` yang di-cache, tidak memublikasikan port apa pun, dan hanya menghapus
-kontainer miliknya sendiri serta volume sementara setelah verifikasi.
+dari `apps/omnitron` setelah melakukan build untuk menguji rekonfigurasi native,
+percobaan ulang idempoten, dan mulai/henti yang ditinjau dengan sentinel volume yang
+dipertahankan. Fixture ini menggunakan dua kontainer terisolasi dari `alpine:3.24` yang
+di-cache, tidak memublikasikan port apa pun, dan hanya menghapus kontainer miliknya
+sendiri serta volume sementara setelah verifikasi.
 
-### Kontainer yang Anda hentikan muncul kembali {#a-container-you-stopped-comes-back}
+### Kontainer yang Anda hentikan kembali berjalan {#a-container-you-stopped-comes-back}
 
-Ini adalah cabang perilaku yang paling sering ditemui operator pertama kali dan mudah disalahartikan
-sebagai hal lain. **Layanan yang dideklarasikan namun tidak berjalan akan dimulai ulang
-dalam satu tick** — hingga 30 detik setelah Anda menghentikannya, `docker stop`
-tampak seperti dibatalkan. Daemon mencatat log `Service not running — auto-restarting`.
+Ini adalah cabang yang paling sering ditemui operator pertama kali dan mudah
+disalahartikan sebagai hal lain. **Layanan yang dideklarasikan tetapi tidak berjalan
+akan dimulai kembali dalam satu tick** — hingga 30 detik setelah Anda menghentikannya,
+`docker stop` tampak seperti dibatalkan. Daemon mencatat `Service not running — auto-restarting`.
 
-Hal ini perlu Anda ketahui sebelum mencoba mereproduksi gangguan pada
-infrastruktur: `docker stop sample-dev-redis` hanya bertahan hingga tick
-rekonsiliasi berikutnya, alih-alih membuat layanan tetap mati. `RestartCount` milik kontainer sendiri
-tetap `0` — Docker tidak melakukannya — sementara `StartedAt` berubah, yang merupakan cara Anda
-membedakannya dari kebijakan restart Docker. Untuk menjaga layanan tetap mati, hentikan
-melalui `omnitron infra down` (yang merupakan intensi yang dideklarasikan, bukan penyimpangan yang
-diperbaiki oleh rekonsiler), atau jalankan kontainer sementara yang tidak dikelola oleh daemon.
+Hal ini penting untuk diketahui sebelum Anda mencoba mereproduksi gangguan terhadap
+infrastruktur: `docker stop sample-dev-redis` hanya bertahan hingga tick rekonsiliasi
+berikutnya, bukan menahan layanan tetap mati. `RestartCount` milik kontainer itu
+sendiri tetap `0` — bukan Docker yang melakukannya — sementara `StartedAt` bergeser,
+dan itulah cara Anda membedakannya dari kebijakan restart Docker. Untuk menahan layanan
+tetap mati, hentikan melalui `omnitron infra down` (yang merupakan niat yang
+dideklarasikan, bukan penyimpangan yang diperbaiki rekonsiler), atau jalankan
+kontainer sementara yang tidak dikelola oleh daemon.
 
-### Saat daemon berhenti mencoba {#when-it-stops-trying}
+### Kapan rekonsiler berhenti mencoba {#when-it-stops-trying}
 
-Mulai ulang yang gagal akan memasuki exponential backoff: 30 detik, berlipat ganda hingga batas maksimum
-15 menit. Pemulihan kontainer yang berjalan dalam kondisi **unhealthy** menggunakan penundaan yang sama
-dan menghitung setiap upaya pembuatan ulang, termasuk pembuatan yang berhasil tetapi kontainer
-barunya belum menjadi sehat. Status `starting`, status kesehatan yang tidak diketahui, dan panggilan
-pembuatan yang berhasil belum membuktikan pemulihan. Kontainer yang berjalan dan teramati berstatus `healthy`
-(atau tidak mendeklarasikan probe native), tanpa penyiapan wajib yang gagal, akan menghapus penundaan tersebut.
-Backoff tetap terlihat di log diagnostik daemon.
+Restart yang gagal memasuki backoff eksponensial: 30 detik, berlipat ganda hingga
+batas maksimum 15 menit. Pemulihan kontainer yang berjalan tetapi **unhealthy**
+menggunakan jeda yang sama dan menghitung setiap upaya pembuatan ulang, termasuk
+pembuatan yang berhasil tetapi kontainer barunya belum menjadi healthy. Status
+`starting`, kesehatan yang tidak diketahui, dan pemanggilan create yang berhasil tidak
+menetapkan pemulihan. Kontainer yang berjalan dan teramati sebagai `healthy` (atau
+tidak mendeklarasikan probe native), tanpa penyiapan wajib yang gagal, akan menghapus
+jeda tersebut. Backoff tetap terlihat di log diagnostik daemon.
 
-Pemulihan kondisi unhealthy memerlukan semua hal berikut:
+Pemulihan unhealthy memerlukan semua hal berikut:
 
-- Probe Docker berbeda yang telah selesai dan gagal untuk ID kontainer lengkap dan
-  `StartedAt` yang sama; membaca ulang satu hasil yang di-cache tidak dihitung sebagai kegagalan lain.
-- Setidaknya 60 detik sejak pengamatan valid pertama atas inkarnasi unhealthy
-  tersebut, dengan kegagalan baru pada atau setelah batas waktu tersebut.
-- Probe terakhir tidak lebih lama dari 60 detik, tidak bertanggal di masa depan atau sebelum
-  waktu mulai kontainer saat ini. Bukti native yang hilang atau tidak valid membiarkan
-  kontainer tetap di tempatnya dan mencatat alasan pemulihan sedang menunggu.
-- Penundaan percobaan ulang yang telah kedaluwarsa dan inspeksi native terbaru sesaat sebelum
-  penghapusan. Kontainer yang telah pulih, dimulai ulang, atau diganti akan membatalkan keputusan tersebut.
+- Probe Docker yang selesai dan gagal yang berbeda untuk ID kontainer lengkap dan
+  `StartedAt` yang sama; membaca ulang satu hasil yang di-cache tidak dihitung sebagai
+  kegagalan lain.
+- Setidaknya 60 detik sejak pengamatan valid pertama atas inkarnasi unhealthy tersebut,
+  dengan kegagalan baru pada atau setelah tenggat waktu tersebut.
+- Probe terakhir tidak lebih lama dari 60 detik, tidak bertanggal di masa depan atau
+  sebelum kontainer saat ini dimulai. Bukti native yang hilang atau tidak valid
+  membiarkan kontainer tetap di tempatnya dan mencatat alasan pemulihan menunggu.
+- Jeda percobaan ulang yang telah kedaluwarsa dan inspeksi native baru sesaat sebelum
+  penghapusan. Kontainer yang telah pulih, di-restart, atau diganti akan membatalkan
+  keputusan tersebut.
 
-Status `restarting` milik Docker sendiri diserahkan ke kebijakan restart native-nya. Pemulihan
-kesehatan otomatis dan provisi normal menggunakan kunci mutasi per-kontainer yang sama,
-dan keduanya selesai sebelum kepemilikan pemantauan diserahterimakan. Hanya ID native
-yang persis sama dengan label alokasi Omnitron yang cocok yang dapat dihapus. Output perintah
-probe dikecualikan dari `healthCheck`; metadata hanya berisi waktu penyelesaian
-dan kode keluar, sehingga output perintah tidak dapat bocor melalui bidang diagnostik ini.
+Status `restarting` milik Docker sendiri diserahkan kepada kebijakan restart
+native-nya. Pemulihan kesehatan otomatis dan provisi biasa menggunakan kunci mutasi
+per kontainer yang sama, dan keduanya diselesaikan sebelum kepemilikan pemantauan
+diserahterimakan. Hanya ID native yang tepat dengan label alokasi Omnitron yang cocok
+yang dapat dihapus. Output perintah probe dikecualikan dari `healthCheck`; metadata
+hanya berisi waktu selesai dan kode keluar, sehingga output perintah tidak dapat bocor
+melalui bidang diagnostik ini.
 
-Serah terima backend mempertahankan bukti kegagalan native dan penundaan percobaan ulang. Mengimpor
-snapshot yang lebih lama akan memulai jendela konfirmasi baru: jumlah polling historis tidak dapat
-membuktikan kegagalan yang berbeda. Rollback ke backend versi lebih lama akan mengembalikan kebijakan
-pemulihan versi tersebut; itu tidak mempertahankan jaminan keamanan yang lebih baru.
+Serah terima backend mempertahankan bukti kegagalan native dan jeda percobaan ulang.
+Mengimpor snapshot yang lebih lama akan memulai jendela konfirmasi baru: jumlah polling
+historis tidak dapat membuktikan kegagalan yang terpisah. Rollback ke backend yang
+lebih lama mengembalikan kebijakan pemulihan versi tersebut; hal itu tidak
+mempertahankan jaminan keamanan yang lebih baru.
 
-Untuk memverifikasi stempel waktu probe Docker yang sebenarnya dan masa tenggang yang berlalu, jalankan
-`node test/runtime/native-health-recovery.mjs dist` dari `apps/omnitron` setelah
-proses build. Pengujian ini menggunakan image `alpine:3.24` yang di-cache dalam satu kontainer sekali pakai dengan
-0,25 CPU, memori 32 MiB, tanpa jaringan, port, atau volume. Pengujian mengamati kegagalan
-dan pemulihan aktual selama minimal 60 detik, lalu hanya menghapus kontainernya sendiri.
+Untuk memverifikasi stempel waktu probe Docker yang sebenarnya dan masa tenggang yang
+telah berlalu, jalankan `node test/runtime/native-health-recovery.mjs dist` dari
+`apps/omnitron` setelah melakukan build. Pengujian ini menggunakan image `alpine:3.24`
+yang di-cache dalam satu kontainer sekali pakai dengan 0.25 CPU, memori 32 MiB, tanpa
+jaringan, port, atau volume. Pengujian ini mengamati kegagalan dan pemulihan aktual
+setidaknya selama 60 detik, lalu hanya menghapus kontainernya sendiri.
 
-## Pembersih endpoint phantom {#phantom-endpoint-janitor}
+## Pembersih endpoint hantu {#phantom-endpoint-janitor}
 
-Aplikasi yang crash atau dihapus meninggalkan injeksi env yang usang
-di penyimpanan state. Pembersih phantom menyapu sisa-sisa ini:
+Aplikasi yang mengalami crash atau dihapus meninggalkan injeksi env usang di state
+store. Pembersih hantu menyapu hal ini:
 
-- Endpoint yang hanya dirujuk oleh aplikasi yang sudah dihapus → ditandai sebagai phantom.
-- Endpoint phantom yang lebih tua dari jendela retensi dihapus
-  dari penyimpanan state.
-- Kontainer Docker yang mendasarinya tidak dihapus kecuali diminta secara
-  eksplisit (operator mungkin ingin tetap menyimpan datanya).
+- Endpoint yang hanya dirujuk oleh aplikasi yang dihapus → ditandai sebagai phantom.
+- Endpoint phantom yang lebih lama dari jendela retensi dihapus dari state store.
+- Kontainer Docker yang mendasarinya tidak dihapus kecuali diminta secara eksplisit
+  (operator mungkin ingin tetap menyimpan datanya).
 
 ## Secret dalam infrastruktur {#secrets-in-infrastructure}
 
@@ -785,15 +794,14 @@ Dideklarasikan melalui `secrets` per layanan:
 }
 ```
 
-String sebelum `:` adalah nama logis yang digunakan dalam template;
-`{ secret: 'X' }` merujuk pada kunci di penyimpanan secret terenkripsi
-milik daemon (`omnitron secret set X ...`). Secret di-resolve
-**pada saat injeksi** — tidak pernah ditulis ke disk.
+String sebelum `:` adalah nama logis yang digunakan dalam template; `{ secret: 'X' }`
+merujuk pada key di penyimpanan secret terenkripsi milik daemon (`omnitron secret set X ...`).
+Secret di-resolve **pada waktu injeksi** — tidak pernah ditulis ke disk.
 
 ## Pemeriksaan kesehatan per layanan {#health-checks-per-service}
 
-Pemeriksaan kesehatan adalah satu pasangan `{ type, target }` yang terdiskriminasi,
-bukan sekumpulan blok probe bersarang:
+Pemeriksaan kesehatan adalah satu pasangan `{ type, target }` terdiskriminasi
+tunggal, bukan sekumpulan blok probe bersarang:
 
 ```typescript
 interface IServiceHealthCheck {
@@ -823,45 +831,48 @@ interface IServiceHealthCheck {
 ```
 
 Empat tipe probe — `http`, `tcp`, `command`, dan `jsonrpc` (untuk daemon JSON-RPC 2.0
-dan node RPC). Gerbang infrastruktur menggunakan tipe-tipe ini untuk memutuskan kapan
-harus membuka gerbang mulai bagi aplikasi yang bergantung padanya.
+dan node RPC). Gerbang infrastruktur menggunakan ini untuk memutuskan kapan harus
+membuka gerbang mulai bagi aplikasi yang bergantung padanya.
 
 ### Probe JSON-RPC terbatas dan akun probe privat {#bounded-jsonrpc-probes}
 
-Pemeriksaan kesehatan JSON-RPC mempertahankan perintah `CMD-SHELL` dan
-`containerSpecHash` yang ada kecuali Anda mengaktifkan `boundedProbe: true` (`docker.healthCheck`
-eksplisit selalu diprioritaskan). Mengubah nilai `boundedProbe` akan mengubah
-pemeriksaan kesehatan Docker yang bersifat imutabel dan memerlukan penggantian kontainer yang ditinjau di
-kedua arah (`--infrastructure preserve` menolak ketidakcocokan spesifikasi):
+Pemeriksaan kesehatan JSON-RPC tetap menggunakan perintah `CMD-SHELL` dan
+`containerSpecHash` yang ada kecuali Anda memilih untuk mengaktifkan
+`boundedProbe: true` (`docker.healthCheck` eksplisit selalu diprioritaskan). Mengubah
+status `boundedProbe` akan mengubah pemeriksaan kesehatan Docker yang bersifat imutabel
+dan memerlukan penggantian kontainer yang ditinjau di kedua arah
+(`--infrastructure preserve` menolak ketidakcocokan spesifikasi):
 
-- **Batas waktu teranggarkan & flag `curl` yang aman:** Memerlukan `timeout >= 2ms` Docker luar
-  (default `'10s'`). Omnitron menganggarkan total waktu transfer sebesar 80% dari batas waktu
-  Docker dan batas waktu koneksi sebesar setengahnya hingga `2s` (min `1ms`; misalnya, `10s`
-  → `2s` koneksi, `8s` `--max-time`) serta menjalankan `curl -q -sf --globoff --noproxy '*'`
-  (menonaktifkan `.curlrc`, proxy, dan URL globbing). Tanpa `requireResult`, ia
-  mengganti shell luar dengan `exec curl ... --output /dev/null`.
+- **Batas waktu teranggarkan & flag `curl` yang aman:** Memerlukan `timeout` Docker
+  luar `>= 2ms` (default `'10s'`). Omnitron menganggarkan total waktu transfer sebesar
+  80% dari timeout Docker dan timeout koneksi sebesar setengahnya hingga maksimal `2s`
+  (min `1ms`; misalnya, `10s` → `2s` connect, `8s` `--max-time`) serta menjalankan
+  `curl -q -sf --globoff --noproxy '*'` (menonaktifkan `.curlrc`, proxy, dan globbing
+  URL). Tanpa `requireResult`, ini menggantikan shell luar dengan
+  `exec curl ... --output /dev/null`.
 - **Validasi JSON-RPC 2.0 ketat (`requireResult: true`):** Memerlukan
-  `boundedProbe: true`, `curl` 8.4+, dan `jq` di dalam kontainer. Membatasi ukuran respons
-  pada `--max-filesize 65536` (64 KiB) dan memverifikasi kode keluar curl `0`, HTTP `200`,
-  serta satu objek JSON-RPC 2.0 (`jsonrpc == "2.0"`, `id == "health"`, tanpa
-  field `error`, `has("result")`, `.result != null` — `false` dan `0` valid —
-  serta angka berhingga). Ketiadaan `jq` membuat probe gagal; body dan error penguraian
-  dibuang agar output probe tidak dapat bocor.
-- **Kredensial probe yang disediakan vault (`probeNetrcFile` / `probeNetrcAuth`):**
-  Sediakan atau rotasi kredensial dengan
+  `boundedProbe: true`, `curl` 8.4+ dan `jq` di dalam kontainer. Membatasi ukuran
+  respons pada `--max-filesize 65536` (64 KiB) dan memverifikasi kode keluar curl `0`,
+  HTTP `200`, serta satu objek JSON-RPC 2.0 (`jsonrpc == "2.0"`, `id == "health"`, tanpa
+  bidang `error`, `has("result")`, `.result != null` — `false` dan `0` adalah valid —
+  dan angka berhingga). Ketiadaan `jq` membuat probe gagal; body dan error parsing
+  dibuang sehingga output probe tidak dapat bocor.
+- **Kredensial probe yang diprovisi vault (`probeNetrcFile` / `probeNetrcAuth`):**
+  Provisikan atau rotasikan kredensial dengan
   [`omnitron secret sync-probe-netrc <name> --key <key>`](./cli.md#secrets-encrypted-at-rest),
-  yang menulis `$OMNITRON_HOME/probe-netrc/<name>/health.netrc` (`0600` di dalam
-  direktori `0700`). Mount **direktori induknya** secara read-only (`readonly: true`,
-  jangan pernah melakukan bind file secara langsung yang mengunci inode lama selama rotasi atomik) di
-  `docker.volumes`, lalu atur `probeNetrcFile: "<mountTarget>/health.netrc"`,
-  `probeNetrcAuth: "basic" | "digest"`, `boundedProbe: true`, dan hilangkan `auth` inline.
-  Daemon yang diautentikasi dengan cookie memerlukan `command` atau `docker.healthCheck` kustom.
+  yang menulis `$OMNITRON_HOME/probe-netrc/<name>/health.netrc` (`0600` dalam direktori
+  `0700`). Mount **direktori induknya** secara read-only (`readonly: true`, jangan
+  pernah melakukan bind file secara langsung, yang mengunci inode lama di sepanjang
+  rotasi atomik) di `docker.volumes`, lalu atur
+  `probeNetrcFile: "<mountTarget>/health.netrc"`, `probeNetrcAuth: "basic" | "digest"`,
+  `boundedProbe: true`, dan hilangkan `auth` inline. Daemon yang diautentikasi cookie
+  memerlukan `command` kustom atau `docker.healthCheck`.
 
 ## Integrasi API gateway {#api-gateway-integration}
 
-Saat `gateway` dikonfigurasi (preset atau kustom), Omnitron
-mewujudkan konfigurasi OpenResty dari `configDir` Anda ditambah
-peta upstream yang dibuat secara otomatis. `gateway-generator.ts` melakukan hal ini.
+Ketika `gateway` dikonfigurasi (preset atau kustom), Omnitron mematerialisasikan
+konfigurasi OpenResty dari `configDir` Anda ditambah peta upstream yang dibuat secara
+otomatis. `gateway-generator.ts` melakukan hal ini.
 
 ```mermaid
 flowchart LR
@@ -874,126 +885,145 @@ flowchart LR
   Gateway --> Browser
 ```
 
-Artinya, proses aplikasi Anda dapat berpindah port dan konfigurasi nginx yang
-ditulis oleh operator tidak berubah — peta upstream yang dihasilkan selalu
-mengarah ke lokasi saat ini. Atur `GATEWAY_UPSTREAM_TRANSPORT=unix`
-saat merutekan ke Unix domain socket lokal; Omnitron hanya membuka aturan
-firewall TCP host bersyarat ketika upstream TCP memerlukannya.
+Ini berarti proses aplikasi Anda dapat berpindah port dan konfigurasi nginx yang
+ditulis operator tidak berubah — peta upstream yang dihasilkan selalu menunjuk ke
+lokasi saat ini. Atur `GATEWAY_UPSTREAM_TRANSPORT=unix` saat merutekan ke soket domain
+Unix lokal; Omnitron hanya membuka aturan firewall TCP host kondisional ketika upstream
+TCP memerlukannya.
 
 ## Ingress publik milik host {#host-owned-public-ingress}
 
-Untuk host Linux produksi multi-tenant, `OmnitronInfra` memiliki satu kontainer
-OpenResty publik secara independen dari stack aplikasi dan restart daemon.
-Kontainer ini membawa label `omnitron.host-ingress.*` khusus dan secara sengaja
-menghilangkan `omnitron.managed`, label proyek, dan label stack sehingga teardown
-stack maupun `infra down` biasa tidak pernah memilihnya. State dan snapshot
-sertifikat privat yang bersifat immutable berada di `~/.omnitron/host-ingress`
-(cadangkan dengan izin akses yang ketat); publikasi menggunakan `--pull never`
-terhadap image yang dipin dengan digest `@sha256:...`, lock `flock` Linux, dan
-batas kontainer yang terukur (`1` worker, `1` CPU, `256 MiB` RAM, `64` PID,
-`64 MiB` tmpfs).
+Untuk host Linux produksi multi-penyewa, `OmnitronInfra` memiliki satu kontainer OpenResty publik secara independen dari stack aplikasi dan restart daemon. Kontainer ini membawa label `omnitron.host-ingress.*` khusus dan secara sengaja menghilangkan label `omnitron.managed`, proyek, dan stack agar pembongkaran stack maupun `infra down` biasa tidak pernah memilihnya. State dan snapshot sertifikat privat yang tidak dapat diubah disimpan di `~/.omnitron/host-ingress` (cadangkan dengan izin akses yang ketat); publikasi menggunakan `--pull never` terhadap image yang disematkan melalui digest `@sha256:...`, kunci `flock` Linux, serta batas kontainer yang terukur (`1` worker, `1` CPU, `256 MiB` RAM, `64` PID, `64 MiB` tmpfs).
 
-Konfigurasikan host satu kali (pengaturan bersifat immutable setelah konfigurasi;
-listener kontrol hanya melakukan bind ke `127.0.0.1`):
+Konfigurasikan host satu kali (pengaturan bersifat tidak dapat diubah setelah konfigurasi; listener kontrol hanya mengikat ke `127.0.0.1`):
 
 ```bash
 omnitron --json infra ingress configure host.json
 ```
 
-`host.json` menentukan `image` (`openresty/openresty@sha256:...`), `httpPort`,
-`httpsPort`, `controlPort`, `certificateRoot`, dan `proxyPolicy`
-(`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }`
-atau `{ "mode": "direct", "trustedCidrs": [] }`). Host HTTP yang tidak dikenal
-dan TLS SNI yang tidak dikenal akan ditolak.
+`host.json` menentukan `image` (`openresty/openresty@sha256:...`), `httpPort`, `httpsPort`, `controlPort`, `certificateRoot`, dan `proxyPolicy` (`{ "mode": "cloudflare-only", "trustedCidrs": [...], "allowLoopbackProbes": false }` atau `{ "mode": "direct", "trustedCidrs": [] }`). Host HTTP yang tidak dikenal dan TLS SNI yang tidak dikenal akan ditolak.
 
-Aplikasi memublikasikan rute melalui generasi compare-and-swap yang dikunci oleh
-tuple pemilik lengkap `(project, stack, app)` (`expectedGeneration: null` hanya pada
-publikasi pertama; upstream dibatasi ke literal `127.0.0.1` atau `::1`;
-`maxBodyBytes` memiliki nilai bawaan `16 MiB` dengan batas `1–128 MiB`):
+Aplikasi menerbitkan rute melalui generasi compare-and-swap yang dikunci berdasarkan tuple pemilik `(project, stack, app)` lengkap (`expectedGeneration: null` hanya pada publikasi pertama; upstream dibatasi hanya pada literal `127.0.0.1` atau `::1`; `maxBodyBytes` bernilai bawaan `16 MiB` dengan batas `1–128 MiB`):
 
 | Perintah | Efek |
 | ------- | ------ |
 | `omnitron --json infra ingress status` | Status baca-saja: `generation`, `observedGeneration`, `applications`, `ownerRevisions`, `recoveryPending` |
 | `omnitron --json infra ingress check <manifest>` | Pemeriksaan admisi baca-saja (kepemilikan, port yang dicadangkan, skema, kecocokan SAN/kunci sertifikat; melaporkan `nativeConfigValidated: false`) |
-| `omnitron --json infra ingress validate <manifest>` | Staging immutable + `nginx -t` nyata tanpa mengubah `current` (`nativeConfigValidated: true`, mengembalikan `ownerRevision`) |
-| `omnitron --json infra ingress apply <manifest>` | Publikasi symlink atomik + pengakuan generasi loopback (mendukung `preparedOwnerRevision` dan `takeover` legacy awal) |
-| `omnitron --json infra ingress remove <manifest>` | Menghapus satu pemilik `(project, stack, app)` sambil menjaga tenant lain tetap utuh |
-| `omnitron --json infra ingress restore <manifest>` | Mengembalikan satu pemilik ke `fromGeneration` yang dijaga oleh `expectedGeneration` + `expectedOwnerRevision` tanpa memengaruhi tenant lain |
-| `omnitron --json infra ingress rollback-takeover <manifest>` | Mengembalikan serah terima origin legacy sequence-1 awal sebelum tenant kedua bergabung |
-| `omnitron --json infra ingress recover` | Menyelesaikan atau mengembalikan jurnal publikasi atau takeover yang terputus setelah crash |
+| `omnitron --json infra ingress validate <manifest>` | Penyiapan tidak dapat diubah + `nginx -t` nyata tanpa memodifikasi `current` (`nativeConfigValidated: true`, mengembalikan `ownerRevision`) |
+| `omnitron --json infra ingress apply <manifest>` | Publikasi symlink atomik + konfirmasi generasi loopback (mendukung `preparedOwnerRevision` dan `takeover` awal dari versi lama) |
+| `omnitron --json infra ingress remove <manifest>` | Menghapus satu pemilik `(project, stack, app)` sambil mempertahankan penyewa lain tetap utuh |
+| `omnitron --json infra ingress restore <manifest>` | Mengembalikan satu pemilik ke `fromGeneration` yang dijaga oleh `expectedGeneration` + `expectedOwnerRevision` tanpa memengaruhi penyewa lain |
+| `omnitron --json infra ingress rollback-takeover <manifest>` | Mengembalikan serah terima origin lama urutan-1 awal sebelum penyewa kedua bergabung |
+| `omnitron --json infra ingress recover` | Menyelesaikan atau mengembalikan publikasi yang terinterupsi atau jurnal takeover setelah terjadi crash |
 
-Untuk menempatkan satu tenant ke mode pemeliharaan selama deployment tanpa
-mengganggu tenant lain, pertahankan domain, TLS, dan `reservedPorts` miliknya
-lalu ganti lokasinya dengan `[{ "path": "/", "deny": 503 }]` (menyajikan `503`,
-`Retry-After: 60`, `Cache-Control: no-store`). Untuk migrasi awal dari origin
-host-network milik aplikasi, berikan deskriptor `takeover` (`containerId`,
-`containerName`, `expectedLabels`, dan probe DER leaf `certificateSha256` yang
-dipin) pada `validate`/`apply` pertama; `stack start --infrastructure preserve --dry-run`
-melacak pendahulu yang terverifikasi di bawah `retainedIngress`. Perintah
-`stack stop` penuh kini dapat menyelesaikan penghapusan proyek asli setelah
-rutenya ditarik, memverifikasi generasi penyajian berikutnya, proxy host aktif,
-dan identitas pendahulu yang dipensiunkan sambil memblokir pembuatan ulang
-otomatis selama penghentian yang belum selesai. Lihat
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-INGRESS.md).
+Untuk menempatkan satu penyewa ke dalam mode pemeliharaan selama deployment tanpa mengganggu penyewa lain, pertahankan domain, TLS, dan `reservedPorts`-nya lalu ganti lokasinya dengan `[{ "path": "/", "deny": 503 }]` (melayani `503`, `Retry-After: 60`, `Cache-Control: no-store`). Untuk migrasi awal dari origin jaringan host milik aplikasi, sertakan deskriptor `takeover` (`containerId`, `containerName`, `expectedLabels`, dan probe `certificateSha256` DER leaf yang disematkan) pada `validate`/`apply` pertama; `stack start --infrastructure preserve --dry-run` melacak pendahulu yang terverifikasi di bawah `retainedIngress`. Perintah `stack stop` penuh kini dapat menyelesaikan penghapusan proyek asal setelah rutenya ditarik, memverifikasi generasi penayangan yang lebih baru, proxy host yang aktif, dan identitas pendahulu yang dipensiunkan sambil memblokir pembuatan ulang otomatis selama penghentian yang belum selesai. Lihat [HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-INGRESS.md).
 
 ## Root penyimpanan dan reservasi batch {#storage-roots-and-batch-reservations}
 
-Pekerjaan berdurasi panjang yang memperbesar volume lokal atau penyimpanan objek
-MinIO dapat mengoordinasikan kapasitas melalui reservasi SQLite milik
-controller alih-alih saling berebut ruang disk kosong. Simpan identitas
-filesystem lokal instans (`device` + `inode`) untuk image VM, penyimpanan
-pendukung, dan direktori scratch dengan
-`omnitron storage roots [--vm <path>] [--backing <path>] [--scratch <path>] [--native] (--check | --review <digest>)`
-(nilai awal dapat di-seed melalui `OMNITRON_STORAGE_VM_ROOT`,
-`OMNITRON_STORAGE_BACKING_ROOT`, dan `OMNITRON_STORAGE_SCRATCH_ROOT`, disimpan
-secara persisten di bawah `SavedDaemonConfig.storageRoots` dan tidak pernah
-diekspos di pengaturan daemon RPC).
+Pekerjaan berdurasi panjang yang memperbesar volume lokal atau penyimpanan objek MinIO dapat mengoordinasikan kapasitas melalui reservasi SQLite milik controller alih-alih berebut ruang disk kosong. Simpan identitas sistem berkas lokal instans (`device` + `inode`) untuk image VM, penyimpanan pendukung, dan direktori scratch dengan `omnitron storage roots [--vm <path>] [--backing <path>] [--scratch <path>] [--native] (--check | --review <digest>)` (nilai awal dapat diisi melalui `OMNITRON_STORAGE_VM_ROOT`, `OMNITRON_STORAGE_BACKING_ROOT`, dan `OMNITRON_STORAGE_SCRATCH_ROOT`, disimpan secara persisten di bawah `SavedDaemonConfig.storageRoots` dan tidak pernah diekspos dalam pengaturan daemon RPC). Pada daemon master terkelola dengan root penyimpanan virtual yang terkonfigurasi, root yang sama ini juga mengaktifkan [perlindungan cadangan metrik controller](./observability.md#metric-persistence-and-confirmation).
 
-Dua subpath publik mengekspos helper admisi dan anggaran bersama:
+Dua subjalur publik mengekspos helper admisi dan anggaran bersama:
 
-- **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`) — mencadangkan
-  pertumbuhan puncak di seluruh perangkat bersama, batas per-mount, serta root
-  VM/backing/scratch (memperhitungkan pertumbuhan `2x` pada `minio-data`),
-  mengirimkan setiap batch berdasarkan observasi baru
-  (`OmnitronInfra.observeStorage`, `reserveStorage`, `submitStorage`,
-  `settleStorage`), dan mempertahankan tiket yang belum selesai di seluruh
-  restart controller. Setelah balasan hilang, lakukan rekonsiliasi melalui
-  `OmnitronInfra.storageStatus` sebelum menyelesaikan atau mengirim ulang.
-- **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
-  `minioHeadroom`, `storageMargin`) — menghitung cadangan per-filesystem
-  (1/64 kapasitas yang dibatasi hingga 1–8 GiB) dan headroom penulisan MinIO
-  (batas bawah 1% ditambah 1 GiB untuk bagian berukuran tidak diketahui atau
-  `2x` untuk bagian berukuran diketahui). Console **Containers → Check space**
-  dan `omnitron doctor --volumes-only` membaca margin yang sama ini.
+- **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`, `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`) — mencadangkan pertumbuhan puncak di seluruh perangkat bersama, batas per-mount, dan root VM/backing/scratch (memperhitungkan pertumbuhan `2x` pada `minio-data`), mengirimkan setiap batch berdasarkan observasi baru (`OmnitronInfra.observeStorage`, `reserveStorage`, `submitStorage`, `settleStorage`), dan mempertahankan tiket yang belum diselesaikan di seluruh restart controller. Teruskan `observedSettlement: true` pada `StorageBatch` untuk mewajibkan kesetaraan tiket yang tepat pada `submitStorage`/`settleStorage` dan observasi pasca-tulis yang baru (`settleStorage({ ticket, outcome, snapshot })`) yang cocok dengan pemilik dan topologi saat ini sebelum melepaskan kapasitas (jika controller lama menghilangkan `observedSettlement: true` pada lease yang dikembalikan, `runStorageBatch` membatalkan reservasi yang belum dikirim dan mengembalikan `{ state: 'reconcile', batch }` alih-alih kembali ke penulisan tanpa perlindungan). Setelah balasan hilang, lakukan rekonsiliasi melalui `OmnitronInfra.storageStatus` sebelum menyelesaikan atau mengirim ulang.
+- **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`, `minioHeadroom`, `storageMargin`) — menghitung cadangan per sistem berkas (1/64 kapasitas yang dibatasi pada 1–8 GiB) dan ruang ekstra penulisan MinIO (batas bawah 1% ditambah 1 GiB untuk bagian berukuran tidak diketahui atau `2x` untuk bagian berukuran diketahui). Console **Containers → Check space** dan `omnitron doctor --volumes-only` membaca margin yang sama ini.
 
-## Binding infrastruktur yang dipertahankan {#retained-infrastructure-bindings}
+### Pekerjaan penyimpanan tepercaya dan jurnal lokal terbatas {#trusted-storage-jobs}
 
-Saat memigrasikan stack dari infrastruktur milik host legacy (`postgres`,
-`minio`, `nominatim`), `OmnitronRetainedBindings` (`omnitron retained-bindings`)
-berjalan melalui soket Unix lokal sebagai protokol kustodian eksplisit
-menggunakan penyegelan bilateral Ed25519 + X25519 ECDH-ES/A256GCM:
+Untuk penjadwal tepercaya yang harus bertahan dari crash worker tanpa mengeksekusi ganda atau melepaskan kapasitas yang dicadangkan sebelum waktunya, pasangkan `openStorageJournal` dengan `bindStorageJob` (lihat [storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/docs/storage-jobs.md)):
+
+- **Penetapan kebijakan (`StorageJobPolicy`)**: menetapkan `project`, `stack`, `job`, `expectedOwner`, hingga `32` tujuan `(service, role)` unik (`role` dalam `'postgres-data' | 'postgres-wal' | 'minio-data'`, `containerId` 64-heksadesimal, `startedAt`, `mount` absolut, `maxBytes` positif), dan `maxScratchBytes` opsional. Setiap penyematan `'postgres-data'` memerlukan penyematan `'postgres-wal'` yang cocok untuk `service` yang sama (dan sebaliknya).
+- **Invarian runtime dan sistem berkas (`openStorageJournal`)**: memuat `node:sqlite` secara malas dan memerlukan **POSIX + `node:sqlite` dengan `enableDefensive` dan `StatementSync.prototype.iterate`** (baseline teruji: **Node.js 24.13.0**). Jalur jurnal harus berupa jalur kanonis bebas symlink di dalam direktori `0700` yang dimiliki oleh `process.getuid()`, dengan berkas tautan tunggal `0600` (`umask 077` disarankan) dan `integrityKey` 32-byte stabil yang disimpan di luar SQLite (dinolkan saat `close()`). Teruskan `create: true` **satu kali** selama provisi dan hilangkan pada start biasa. Semua metadata dan catatan per-slot diberi padding dengan lebar tetap dan disegel dengan HMAC-SHA256 sehingga pembaruan terminal tidak pernah memperbesar basis data saat kapasitas penuh dan tidak ada ID bisnis, pemilik, mount, atau hash dalam teks biasa yang muncul di disk.
+- **Kapasitas terbatas (`StorageJournalFullError`)**: `maxEntries` bernilai bawaan `1024` ID sepanjang masa pakai (termasuk entri yang telah diselesaikan dan dikembalikan). `store.capacity()` melaporkan `{ limit, used, remaining, maxDatabaseBytes, settlementReserveBytes, quotaBytes }` — pada `maxEntries = 1024`, `maxDatabaseBytes` adalah `8.25 MiB` (`(maxEntries + 32) * 8192`), `settlementReserveBytes` adalah `17.5 MiB` (`2 * maxDatabaseBytes + 1 MiB`), dan `quotaBytes` adalah `25.75 MiB`. Menghabiskan anggaran ID atau kuota sistem berkas akan memunculkan `StorageJournalFullError` (`code: 'STORAGE_JOURNAL_FULL'`, `reason: 'limit' | 'storage'`).
+- **Eksekusi versus pemulihan**: panggil `store.approve(approval)` hanya untuk operasi berwenang yang belum pernah terlihat sebelumnya, simpan `StorageJobKey` yang dikembalikan secara persisten, lalu jalankan `jobs.run(key.id)`. `run(id)` menggunakan `observedSettlement: true`, memverifikasi pemilik dan tanda terima saat ini sebelum menggunakan satu-satunya klaim penyelesaian yang tahan lama (mempertahankan kelayakan penyelesaian jika akses kedaluwarsa selama pembacaan tanda terima akhir), dan mengembalikan `{ state: 'reconcile', batch }` pada hasil apa pun yang tidak pasti. Setelah restart, buka kembali jurnal tanpa `create: true`, verifikasi `store.matchesApproval(reconstructed, savedKey)`, lalu panggil `jobs.reconcile(savedKey.id)` — `reconcile` tidak pernah mencadangkan, mengirim, atau mengeksekusi pekerjaan baru dan tidak pernah memanggil `approve()`.
+
+```ts
+import { createHash } from 'node:crypto';
+import {
+  bindStorageJob,
+  openStorageJournal,
+  StorageJournalFullError,
+  type StorageApproval,
+  type StorageJobKey,
+  type StorageJobPolicy,
+  type StorageJobReceipt,
+} from '@omnitron-dev/omnitron/storage-batch';
+import type { IOmnitronInfraService } from '@omnitron-dev/omnitron/dto/services';
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+export async function runApprovedStorageJob(
+  infra: IOmnitronInfraService,
+  policy: StorageJobPolicy,
+  integrityKey: Uint8Array,
+  executeOnce: (key: Readonly<StorageJobKey>, expiresAt: string) => Promise<void>,
+  readReceipt: (key: Readonly<StorageJobKey>) => Promise<StorageJobReceipt | undefined>,
+) {
+  const store = openStorageJournal({
+    file: '/var/lib/scheduler/storage-journal.sqlite',
+    integrityKey,
+    policy,
+    maxEntries: 1024,
+    execute: executeOnce,
+    readReceipt,
+  });
+
+  try {
+    const jobs = bindStorageJob(infra, policy, store.journal);
+    const approval: StorageApproval = {
+      id: 'page-0042',
+      revision: 0,
+      subjectHash: sha256('svc:catalog-sync'),
+      sourceHash: sha256('snapshot-2027-01-01'),
+      cursorHash: sha256('cursor-0041'),
+      intentHash: sha256('sync-pages:42'),
+      scratchBytes: 16 * 1024 * 1024,
+      volumes: policy.destinations.map(({ maxBytes, ...pin }) => ({
+        ...pin,
+        bytes: Math.min(maxBytes, 64 * 1024 * 1024),
+      })),
+    };
+
+    const key = store.approve(approval);
+    const result = await jobs.run(key.id);
+    return result.state === 'reconcile'
+      ? await jobs.reconcile(key.id)
+      : result;
+  } catch (error) {
+    if (error instanceof StorageJournalFullError) {
+      throw new Error(`Storage journal full (${error.reason})`, { cause: error });
+    }
+    throw error;
+  } finally {
+    store.close();
+  }
+}
+```
+
+## Ikatan infrastruktur yang dipertahankan {#retained-infrastructure-bindings}
+
+Saat memigrasikan stack keluar dari infrastruktur lama milik host (`postgres`, `minio`, `nominatim`), `OmnitronRetainedBindings` (`omnitron retained-bindings`) berjalan melalui soket Unix lokal sebagai protokol kustodian eksplisit menggunakan penyegelan bilateral Ed25519 + X25519 ECDH-ES/A256GCM:
 
 | Perintah | Efek |
 | ------- | ------ |
 | `omnitron retained-bindings identity` | Mencetak identitas kunci publik kustodian untuk penyegelan bilateral |
-| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | Menyetujui tiket binding legacy yang telah ditinjau terhadap digest deklarasi persisnya |
-| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | Menyegel atau menerapkan kapsul binding yang disetujui ke file output baru |
-| `omnitron retained-bindings revoke <id> --expect <sha>` | Mencabut tiket binding yang sebelumnya disetujui |
+| `omnitron retained-bindings approve <ticket> --expect <sha> --declaration <file> [--comparison <file>] [--options <file>]` | Menyetujui tiket ikatan lama yang telah ditinjau terhadap digest deklarasi yang tepat |
+| `omnitron retained-bindings apply <id> --expect <sha> (--source-approval <file> \| --capsule <file>) --out <new-file>` | Menyegel atau menerapkan kapsul ikatan yang disetujui ke berkas keluaran baru |
+| `omnitron retained-bindings revoke <id> --expect <sha>` | Mencabut tiket ikatan yang sebelumnya disetujui |
 
-## Antarmuka CLI {#cli-surface}
+## Permukaan CLI {#cli-surface}
 
 | Perintah | Efek |
 | ------- | ------ |
-| `omnitron infra up` | Menyediakan semua infrastruktur |
-| `omnitron infra down` | Menghentikan dan menghapus kontainer mandiri yang dimiliki berdasarkan ID Docker yang teramati. Volumenya tetap dipertahankan. Flag `--volumes` legacy mengembalikan error. |
-| `omnitron infra status [--stack <project>/<stack>]` (`ps`) | Inventaris host lokal atau kontainer dan penyiapan yang teramati dari stack yang dipilih |
-| `omnitron infra logs [service] [-f] [-n N]` | Memantau log kontainer secara langsung |
-| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Membuka shell PostgreSQL milik stack lokal atau menjalankan SQL satu kali. Perintah ini mengembalikan status exit klien. |
-| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Membuka shell Redis milik stack lokal atau mengeksekusi perintah Redis di database yang dipilih. |
-| `omnitron infra migrate [app] [--dry-run]` | Menyelesaikan dan menjalankan skrip migrasi paket workspace sesuai urutan dependensi. Gunakan `--dry-run` untuk memeriksa paket. |
+| `omnitron infra up` | Menyediakan seluruh infrastruktur |
+| `omnitron infra down` | Menghentikan dan menghapus kontainer mandiri yang dimiliki berdasarkan ID Docker yang teramati. Volume kontainer tersebut tetap dipertahankan. Flag `--volumes` yang lama mengembalikan error. |
+| `omnitron infra status [--stack <project>/<stack>]` (`ps`) | Inventaris host lokal atau kontainer dan penyiapan yang teramati pada stack yang dipilih |
+| `omnitron infra logs [service] [-f] [-n N]` | Memantau log kontainer |
+| `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Membuka shell PostgreSQL milik stack lokal atau menjalankan SQL satu kali. Perintah ini mengembalikan status keluar klien. |
+| `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Membuka shell Redis milik stack lokal atau mengeksekusi perintah Redis pada basis data yang dipilih. |
+| `omnitron infra migrate [app] [--dry-run]` | Menyelesaikan dan menjalankan skrip migrasi paket ruang kerja dalam urutan dependensi. Gunakan `--dry-run` untuk memeriksa paket. |
 | `omnitron infra reset --yes` | Membuat ulang kontainer mandiri yang dimiliki dan menggunakan kembali volume yang sudah ada. |
 
-Ketika beberapa stack memiliki layanan yang sama pada satu host, pilih stack pemilik secara eksplisit. CLI mencocokkan label proyek dan stack lalu membuka kontainer yang diperiksa berdasarkan ID. Database aplikasi bercakupan yang tidak ditemukan akan mengakhiri perintah dengan error. Untuk stack jarak jauh, buka terminal di nodenya dan jalankan perintah tersebut di sana.
+Ketika beberapa stack memiliki layanan yang sama pada satu host, pilih stack pemiliknya secara eksplisit. CLI mencocokkan label proyek dan stack serta membuka kontainer yang diperiksa berdasarkan ID. Basis data aplikasi terlingkup yang hilang akan mengakhiri perintah dengan error. Untuk stack jarak jauh, buka terminal di node-nya dan jalankan perintah di sana.
 
 ```bash
 omnitron infra psql payments --stack sample/dev -c 'SELECT current_database()'
@@ -1004,48 +1034,40 @@ omnitron infra redis-cli --stack sample/dev --db 3 XLEN orders
 
 ## Mode kegagalan {#failure-modes}
 
-| Gejala | Penyebab | Perbaikan |
-| ------- | ----- | --- |
-| Aplikasi macet di "waiting for infrastructure" | Layanan kritis tidak sehat atau mengalami timeout | `omnitron infra status` untuk memeriksa; naikkan `startupTimeout` |
-| `omnitron infra up` melaporkan bentrokan port | Dua stack bersaing memperebutkan port yang sama | Gunakan `portOffsets` di pengaturan stack |
-| Reconciler terus membuat ulang kontainer | Image berubah tetapi cache usang | `docker pull` atau `omnitron infra reset` |
-| Variabel env hantu di aplikasi | Deklarasi layanan lama tidak dibersihkan | Phantom janitor menangani secara otomatis; jalankan ulang setelah jendela retensi |
-| Health check lolos tetapi aplikasi tidak dapat terhubung | Firewall jaringan / ketidakcocokan jaringan Docker | Verifikasi kontainer berada di jaringan yang tepat; periksa `omnitron infra logs <service>` |
+| Gejala | Penyebab | Solusi |
+| ------ | -------- | ------ |
+| Aplikasi terjebak di "waiting for infrastructure" | Layanan kritis tidak sehat atau mengalami timeout | Jalankan `omnitron infra status` untuk memeriksa; naikkan `startupTimeout` |
+| `omnitron infra up` melaporkan tabrakan port | Dua stack berebut port yang sama | Gunakan `portOffsets` di pengaturan stack |
+| Reconciler terus membuat ulang container | Image berubah tetapi cache usang | Jalankan `docker pull` atau `omnitron infra reset` |
+| Variabel env phantom di aplikasi | Deklarasi layanan lama tidak dibersihkan | Phantom janitor menanganinya secara otomatis; jalankan ulang setelah jendela retensi |
+| Health check lolos tetapi aplikasi tidak bisa terhubung | Firewall jaringan / ketidakcocokan jaringan Docker | Pastikan container berada di jaringan yang tepat; periksa `omnitron infra logs <service>` |
 
 ## Anti-pola {#anti-patterns}
 
-- **Menulis `DATABASE_URL` secara hardcode di kode aplikasi.** Tujuan utama
-  subsistem ini adalah menyuntikkannya. Baca `process.env.DATABASE_URL`.
-- **Melewatkan `critical: true` pada layanan esensial.** Tanpanya, aplikasi
-  berjalan sebelum database siap dan langsung crash keras. Nilai bawaannya
-  adalah `true`; biarkan demikian.
-- **Berbagi satu instans `redis` antara dev dan staging tanpa offset DB.**
-  Keyspace akan bertabrakan. Gunakan `portOffsets` dan `redisDbOffset`.
-- **Menggunakan reset kontainer untuk mengosongkan database.** Reset mempertahankan volume bernama. Gunakan prosedur pemeliharaan yang telah ditinjau milik database tersebut untuk mengubah isinya.
-- **Menyematkan rahasia di template env sebagai literal.** Gunakan template
-  `${secret:X}`; daemon mendekripsinya pada saat injeksi.
-- **Melewati resolver untuk menulis Docker compose secara manual.**
-  Penyimpangan dari `omnitron.config.ts` menyebabkan reconciler bekerja berulang kali tanpa henti.
+- **Melakukan hardcode `DATABASE_URL` di kode aplikasi.** Tujuan utama subsistem ini adalah menyuntikkannya. Baca dari `process.env.DATABASE_URL`.
+- **Melewatkan `critical: true` pada layanan esensial.** Tanpanya, aplikasi berjalan sebelum database siap dan langsung crash. Nilai bawaannya adalah `true`; biarkan tetap demikian.
+- **Berbagi satu instance `redis` antara dev dan staging tanpa offset DB.** Keyspace akan bertabrakan. Gunakan `portOffsets` dan `redisDbOffset`.
+- **Menggunakan reset container untuk mengosongkan database.** Reset tetap mempertahankan named volume. Gunakan prosedur pemeliharaan database itu sendiri yang telah ditinjau untuk mengubah isinya.
+- **Menyematkan secret di template env sebagai literal.** Gunakan template `${secret:X}`; daemon akan mendekripsinya saat penyuntikan.
+- **Melewati resolver untuk menulis Docker compose secara manual.** Penyimpangan dari `omnitron.config.ts` menyebabkan reconciler mengalami thrashing.
 
-## Kesiapan sebelum provisi {#readiness-before-provisioning}
+## Kesiapan sebelum provisioning {#readiness-before-provisioning}
 
-Gunakan `omnitron stack diagnose <project> <stack>` atau **Stacks → Diagnose**
-sebelum memulai suatu lingkungan. Ini adalah observasi, bukan eksekusi dry-run
-dari hook aplikasi. Perintah ini menyelesaikan rencana infrastruktur lokal
-menggunakan resolver yang sama seperti provisi, tanpa mencadangkan port atau
-mendaftarkan pemilik baru.
+Gunakan `omnitron stack diagnose <project> <stack>` atau **Stacks → Diagnose** sebelum
+memulai sebuah environment. Langkah ini merupakan observasi, bukan eksekusi dry-run
+dari hook aplikasi. Perintah ini meresolusi rencana infrastruktur lokal menggunakan
+resolver yang sama seperti saat provisioning, tanpa memesan port atau mendaftarkan pemilik baru.
 
-Persyaratan database dan bucket yang disimpulkan secara otomatis tetap bertahan
-meski ada penimpaan port atau kredensial eksplisit. Deklarasi yang saling
-bertentangan untuk kontainer yang sama akan menolak rencana alih-alih memilih
-spesifikasi aplikasi pertama secara diam-diam. Preset layanan yang tidak valid
-akan menggagalkan resolusi alih-alih beralih ke rencana legacy yang berbeda.
-Lihat [laporan kesiapan Console](./console.md#stacks) untuk cakupannya dan
-[kode exit CLI](./cli.md#stack-management) untuk otomatisasi.
+Kebutuhan database dan bucket yang disimpulkan secara otomatis tetap bertahan terhadap
+override port atau kredensial secara eksplisit. Deklarasi yang saling bertentangan untuk
+container yang sama akan menolak rencana tersebut alih-alih memilih spesifikasi aplikasi
+pertama secara diam-diam. Preset layanan yang tidak valid akan menggagalkan resolusi
+alih-alih kembali ke rencana lama yang berbeda. Lihat [laporan kesiapan Console](./console.md#stacks)
+untuk cakupan dan [kode keluar CLI](./cli.md#stack-management) untuk otomatisasi.
 
 ## Lihat juga {#see-also}
 
 - [Konfigurasi](./configuration.md) — tempat `infrastructure: { ... }` berada
 - [CLI](./cli.md#infrastructure) — `omnitron infra ...`
 - [Referensi layanan](./services-reference.md) — metode `OmnitronInfra`
-- [Arsitektur](./architecture.md#infrastructure-subsystem) — tempat bagian ini berperan
+- [Arsitektur](./architecture.md#infrastructure-subsystem) — tempat subsistem ini berada

@@ -6,7 +6,7 @@ title: "版面配置"
 description: "DashboardLayout、三種驗證版面配置，以及核心版面配置基礎元件。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "a5981d95f8a67612"
+canonicalSha256: "81d8c74ae0a92b2c"
 ---
 
 # 版面配置 {#layouts}
@@ -229,7 +229,7 @@ interface LayoutNavItem {
 - **`current`**（`'page' | 'location' | false`）可讓路由器解析的選取狀態覆寫內建的路徑比對（並設定 `aria-current`），且在 `Sidenav`、`MobileSidenav` 與 `Topnav` 中維持一致的行為。
 - **`LayoutNavSection.collapsible: true`** 會在 `Sidenav` 與 `MobileSidenav` 中摺疊未啟用且宣告了 `subheader` 的多項目區段（在 `LayoutContext` 中共用展開狀態）；啟用中的區段、單一項目區段以及精簡版純圖示導覽欄則會維持展開。
 
-在 `v0.4.45` 中，`children`、`allowedRoles`、`allowedPermissions`、`badge` 與 `external` 是 `LayoutNavItem` 上的型別層級中繼資料欄位：內建的
+在 `v0.4.46` 中，`children`、`allowedRoles`、`allowedPermissions`、`badge` 與 `external` 是 `LayoutNavItem` 上的型別層級中繼資料欄位：內建的
 `Sidenav`、`MobileSidenav` 與 `Topnav` 項目渲染器僅會渲染扁平項目，而**不會**自動展開 `children`、評估 `allowedRoles`/`allowedPermissions`，或渲染 `badge`/`external` 屬性。請在傳入 `DashboardLayout` 之前先依使用者的角色/權限預先篩選 `navData`，或者在需要可展開的巢狀群組時，使用 `renderNavItem` 與 `useNavActive(pathname).isNestedActive` 自行建置自訂的 `Sidenav`。
 
 ### 行為 {#behaviour}
@@ -240,7 +240,7 @@ interface LayoutNavItem {
 - **側邊導覽列變體** — `initialConfig.sidenavVariant` 可為 `'default'`、
   `'mini'` 或 `'stacked'`；寬度來自 `DRAWER_WIDTHS`
   （`full: 280`、`mini: 73`、`stackedExpanded: 300`、
-  `stackedCollapsed: 72`）。在 `v0.4.45` 中，`'stacked'` 僅會調整抽屜寬度（不會渲染雙欄的次要導覽欄）。
+  `stackedCollapsed: 72`）。在 `v0.4.46` 中，`'stacked'` 僅會調整抽屜寬度（不會渲染雙欄的次要導覽欄）。
 - **響應式設計** — 達到或高於 `layoutQuery` 時會顯示桌面版 `Sidenav`，
   並依抽屜寬度偏移主要內容；低於該斷點時，側邊欄會變成由自動注入的頁首選單按鈕所切換的 `MobileSidenav` 抽屜。`MobileSidenav` 會透過
   `useTheme()` 解析斷點（同時相容於自訂佈景主題或預設 MUI 佈景主題），在視埠放寬至 `layoutQuery` 或啟用 `prefers-reduced-motion` 時以 `transitionDuration: 0` 關閉（立即釋放其模態焦點陷阱與 body 捲動鎖定），並在行動裝置路由變更時正常關閉。

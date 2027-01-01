@@ -5,7 +5,7 @@ title: "Moduł titan-redis"
 description: "Konfiguruj połączenia Redis i zarządzaj ich cyklem życia w aplikacji Titan."
 locale: "pl"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # titan-redis {#titan-redis}
@@ -161,7 +161,7 @@ wybrane tokeny nazwanych klientów za pomocą `TitanRedisModule.forFeature(['cac
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` jest zadeklarowane w `IRedisClientOptions`, ale oznaczone jako `NOT IMPLEMENTED` w `v0.4.45`.)
+(`protocol?: 2 | 3` jest zadeklarowane w `IRedisClientOptions`, ale oznaczone jako `NOT IMPLEMENTED` w `v0.4.46`.)
 
 Przekazywanie opcji pomija brakujące pola (zgodność z `exactOptionalPropertyTypes`),
 dzięki czemu pominięte opcje nigdy nie nadpisują `commonOptions` ani wartości domyślnych sterownika,

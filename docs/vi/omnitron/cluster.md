@@ -6,7 +6,7 @@ title: "Cluster và Fleet"
 description: "Omnitron đa node — bầu chọn leader, nhân bản trạng thái và vận hành fleet."
 locale: "vi"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Cluster và fleet {#cluster-fleet}
@@ -453,7 +453,7 @@ Một máy chủ Linux đã đăng ký có thể nhận operator đủ điều k
 
 Trên máy nhận, `omnitron service system-delivery` kiểm tra endpoint, tài khoản và thực thể vật lý đã đăng ký trước khi nhận tệp. `omnitron service system-preview` đọc cả hai bản xem trước runtime được lưu giữ dưới tài khoản dịch vụ, và `omnitron service system-transition` (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`) giám sát quá trình chuyển đổi cặp systemd đã được đánh giá. Quá trình đối soát phía máy chủ có thể kiểm tra một thao tác bị gián đoạn. Khởi động tiến (forward boot) sau khi thay thế từ bên ngoài yêu cầu một digest `review-forward` riêng biệt. `omnitron service system-transition-worker` là một worker ẩn được khởi chạy bởi cơ chế chuyển đổi. Không gọi lệnh này thủ công.
 
-Xem [hướng dẫn nâng cấp máy chủ 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md), [hướng dẫn triển khai](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) và [hướng dẫn dung lượng cluster](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md) để biết các đầu vào kiểm định, điều kiện tiếp nhận, chính sách dung lượng replica và quy trình khôi phục.
+Xem [hướng dẫn nâng cấp máy chủ 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md), [hướng dẫn triển khai](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) và [hướng dẫn dung lượng cluster](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md) để biết các đầu vào kiểm định, điều kiện tiếp nhận, chính sách dung lượng replica và quy trình khôi phục.
 
 ### Dung lượng cluster và tiếp nhận cuốn chiếu {#cluster-capacity-and-rolling-admission}
 

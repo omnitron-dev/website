@@ -6,7 +6,7 @@ title: "心智模型"
 description: "如何理解正在运行的 Titan 应用。"
 locale: "zh"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "eeaef8d13cebe5ae"
+canonicalSha256: "54145ccc5e8ee099"
 ---
 
 # 心智模型 {#mental-model}
@@ -93,7 +93,7 @@ Topological order for onStop (reverse):
 - `onInit` 期间的失败会中止整个启动流程；已部分完成初始化的提供者会在清理阶段依次调用其 `onStop`。
 - `onStop` 期间的失败不会中止关闭流程；系统会记录该错误日志，然后继续执行下一个提供者的 `onStop`。
 
-这与现代 DI 框架（Spring、Guice、Dagger）提供的保障一致。生命周期状态的实现可在[源码仓库](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/application/_internal/lifecycle-state.ts)中查看。该源文件并非受支持的包导入路径；请使用公开的[应用与生命周期 API](../../reference/api-index.mdx)。
+这与现代 DI 框架（Spring、Guice、Dagger）提供的保障一致。生命周期状态的实现可在[源码仓库](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts)中查看。该源文件并非受支持的包导入路径；请使用公开的[应用与生命周期 API](../../reference/api-index.mdx)。
 
 ## 需要牢记的三件事 {#three-things-to-internalise}
 

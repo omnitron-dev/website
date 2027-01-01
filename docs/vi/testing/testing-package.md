@@ -6,7 +6,7 @@ title: "Gói @omnitron-dev/testing"
 description: "Các tiện ích kiểm thử đa runtime — hàm hỗ trợ bất đồng bộ, adapter cho từng runtime và các kiểu mock."
 locale: "vi"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # Gói @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ mock module vẫn mang tính đặc thù cho Node/Vitest.)
 
 **Lưu ý về fake timers:** `fakeTimers` hoạt động trên Node/Vitest và Deno
 (`FakeTime`), nhưng trên **Bun**, `fakeTimers` ủy quyền sang `timerUtils` và hoạt động như
-một no-op âm thầm trong `v0.4.45` (hãy kiểm tra `supportsFakeTimers()` /
+một no-op âm thầm trong `v0.4.46` (hãy kiểm tra `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Các export từ gốc runtime cũng bao gồm `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -242,7 +242,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Luôn truyền chuỗi, RegExp hoặc constructor lỗi kỳ vọng làm đối số thứ hai
-(việc bỏ qua `expectedError` gặp một lỗi ở phiên bản `v0.4.45` khiến lỗi assertion của một promise đã resolve
+(việc bỏ qua `expectedError` gặp một lỗi ở phiên bản `v0.4.46` khiến lỗi assertion của một promise đã resolve
 bị bắt lại và nuốt mất).
 
 ## Các hàm hỗ trợ tổng quát — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -312,8 +312,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` và `restore()`.
 
-:::warning{title="`TestModule.createApplication()` trong `v0.4.45`"}
-`createApplication()` **không** khởi chạy ứng dụng, và trong `v0.4.45` nó
+:::warning{title="`TestModule.createApplication()` trong `v0.4.46`"}
+`createApplication()` **không** khởi chạy ứng dụng, và trong `v0.4.46` nó
 cố gắng gán lại thuộc tính `container` vốn chỉ có getter của `Application` (ném ra
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 trong ESM strict mode). Hãy dành `createTestModule` cho các bài kiểm thử cấp container thông qua
@@ -348,7 +348,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Lưu ý hai điểm cần cẩn trọng ở `v0.4.45` đối với `TestApplication`: `bootstrap()` truyền
+Lưu ý hai điểm cần cẩn trọng ở `v0.4.46` đối với `TestApplication`: `bootstrap()` truyền
 `gracefulShutdown: false` (mà `Application` bỏ qua để ưu tiên
 `disableGracefulShutdown` / `processHandlers`), và `override()` chạm vào một
 map `container.bindings` không tồn tại (`TypeError`); thay vào đó hãy truyền các ghi đè thông qua

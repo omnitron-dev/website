@@ -5,7 +5,7 @@ title: "Release-Bereitschaft"
 description: "Strukturierter Implementierungs- und Abnahmeplan für Control Plane, Ausführung, Sicherheit, Console und Paketintegrationen."
 locale: "de"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Release-Bereitschaft {#release-readiness}
@@ -165,7 +165,7 @@ Die detaillierte Architektur verbleibt in [Resiliente Control Plane](./resilient
 
 ## Aktuelle Implementierungsnachweise {#current-implementation-evidence}
 
-Die CI vergleicht Release-Artefakte aus zwei unabhängigen Checkouts. Omnitron 0.4.45 verwendet die veröffentlichten Xec-`^0.13.11`-Verträge für die Inspektion und Beendigung dauerhafter Ausführungsressourcen, die Erstellung aufbewahrter Releases und die separate `@xec-sh/ssh`-API (wobei `scripts/ci/workspace-build.mjs` Turbo-Task-Graphen und Input-Hashes überprüft und Xec eigenständige Source Maps innerhalb gepackter Release-Archive validiert). Das eingecheckte Lockfile protokolliert aufgelöste Versionen und Integrität. Die Release-Vorbereitung prüft vor dem Ändern von Versionen oder dem Build sowohl Deklarationen als auch installierte Versionen. Die Qualifizierung prüft die tatsächlichen Archive und den installierten Abhängigkeitsgraphen; ein Beleg eines früheren Releases qualifiziert keinen geänderten Kandidaten. Der npm-Auslieferungspfad lautet:
+Die CI vergleicht Release-Artefakte aus zwei unabhängigen Checkouts. Omnitron 0.4.46 verwendet die veröffentlichten Xec-`^0.13.11`-Verträge für die Inspektion und Beendigung dauerhafter Ausführungsressourcen, die Erstellung aufbewahrter Releases und die separate `@xec-sh/ssh`-API (wobei `scripts/ci/workspace-build.mjs` Turbo-Task-Graphen und Input-Hashes überprüft und Xec eigenständige Source Maps innerhalb gepackter Release-Archive validiert). Das eingecheckte Lockfile protokolliert aufgelöste Versionen und Integrität. Die Release-Vorbereitung prüft vor dem Ändern von Versionen oder dem Build sowohl Deklarationen als auch installierte Versionen. Die Qualifizierung prüft die tatsächlichen Archive und den installierten Abhängigkeitsgraphen; ein Beleg eines früheren Releases qualifiziert keinen geänderten Kandidaten. Der npm-Auslieferungspfad lautet:
 
 1. Veröffentlichen und verifizieren Sie die Xec-Pakete, die diese Verträge bereitstellen.
 2. Generieren Sie das echte Registry-Lockfile und verifizieren Sie eine eingefrorene Omnitron-Installation.

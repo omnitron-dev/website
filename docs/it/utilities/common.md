@@ -6,7 +6,7 @@ title: "Utilità comuni"
 description: "Predicati di tipo, helper per promise, strumenti per oggetti, strutture dati."
 locale: "it"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Verificata rispetto a `packages/common/src/`.
 
 Oltre 50 helper predicato a runtime che restituiscono `boolean` (nota: solo `isBigInt`,
 `isAsyncGenerator` e `Array.isArray` dichiarano il type-guard narrowing TypeScript `is X`
-in `v0.4.45`; i restanti predicati restituiscono un semplice `boolean`):
+in `v0.4.46`; i restanti predicati restituiscono un semplice `boolean`):
 
 ```typescript
 import {

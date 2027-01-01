@@ -643,9 +643,9 @@ Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.45 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) and
-[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+See the [0.4.46 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) and
+[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
 for qualification inputs, admission conditions, replica capacity policies and recovery procedures.
 
 ### Cluster capacity and rolling admission {#cluster-capacity-and-rolling-admission}

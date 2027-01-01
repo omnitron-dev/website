@@ -5,7 +5,7 @@ title: "データベースマイグレーション"
 description: "共有の Omnitron API と CLI を通じて、データベースマイグレーションを定義、検査、および実行します。"
 locale: "ja"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "02297672ca98cecb"
+canonicalSha256: "13cea7bfdb82a90d"
 ---
 
 # データベースマイグレーション {#database-migrations}
@@ -220,7 +220,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 - `reviewEsbuildInputs(request)` は、リリースアーティファクト全体で固定された esbuild プロファイル入力（`EsbuildProfile`、`EsbuildPins`）を検証します。
 - `verifyRecoveryTranscript(input)` は、記録されたリカバリートランスクリプトを、期待される検証結果（`RecoveryQualificationExpected`）と照合して検証します。
 
-ソースのレビューが成功しても、データの互換性に関する検証は残ります。隔離された QA 環境でリカバリー検証（qualification）の Pipeline を実行し、新しい書き込みを実際に試したうえで、それらの行に対してリターンリリースが正しく動作することを確認してください。成功した実行 ID とプローブコミットは保存しておいてください。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
+ソースのレビューが成功しても、データの互換性に関する検証は残ります。隔離された QA 環境でリカバリー検証（qualification）の Pipeline を実行し、新しい書き込みを実際に試したうえで、それらの行に対してリターンリリースが正しく動作することを確認してください。成功した実行 ID とプローブコミットは保存しておいてください。詳細は[リリース証跡の要件](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline)を参照してください。
 
 ## レビュー済みの追加的 PostgreSQL マイグレーションとデータオーナー {#reviewed-additive-postgres-migrations}
 
@@ -259,7 +259,7 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | レビュー済みの保持マイグレーション遷移を実行し、正規化された SHA-256 レビューダイジェストを計算します |
 | `reviewRegistryCliRelease` | レジストリ発行の過去のマイグレーションプログラムを、ソース、SDK、およびロックファイルの固定情報（`RegistryCliReleaseRequest`）と照合して検証します |
 
-障害モード、整合性調整ルール、およびリカバリー境界については、[インストール済みデータオーナーのコントラクト](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/PRESERVED-MIGRATIONS.md)を参照してください。
+障害モード、整合性調整ルール、およびリカバリー境界については、[インストール済みデータオーナーのコントラクト](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md)を参照してください。
 
 ## プログラムからの利用と責務の境界 {#programmatic-use-and-responsibility-boundaries}
 

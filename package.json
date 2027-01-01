@@ -16,10 +16,10 @@
     "test:browser": "playwright test --workers=1"
   },
   "dependencies": {
-    "@omnitron-dev/lumen": "0.4.45",
-    "@omnitron-dev/lumen-ast": "0.4.45",
-    "@omnitron-dev/lumen-ui": "0.4.45",
-    "@omnitron-dev/prism": "0.4.45",
+    "@omnitron-dev/lumen": "0.4.46",
+    "@omnitron-dev/lumen-ast": "0.4.46",
+    "@omnitron-dev/lumen-ui": "0.4.46",
+    "@omnitron-dev/prism": "0.4.46",
     "apexcharts": "8.10.2",
     "maplibre-gl": "6.23.1",
     "react": "19.3.1",

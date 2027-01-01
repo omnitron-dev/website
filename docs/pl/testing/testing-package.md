@@ -6,7 +6,7 @@ title: "Pakiet @omnitron-dev/testing"
 description: "Wielośrodowiskowe narzędzia testowe — helpery asynchroniczne, adaptery środowisk uruchomieniowych i typowane mocki."
 locale: "pl"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # Pakiet @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 Ta sama ścieżka kodu testowego działa bez zmian w Node (przez Vitest), Bun (przez `bun:test`) i Deno (przez `Deno.test`) dla `describe`, `it`, `test`, `expect`, czterech hooków oraz podstawowego mockowania `vi` (`fn`, `spyOn`, `isMockFunction` i metod timerów) — co jest wymuszane przez test powierzchni adaptera pakietu we wszystkich trzech środowiskach. (Zaawansowane API dostępne wyłącznie w Vitest, takie jak mockowanie modułów, pozostają specyficzne dla Node/Vitest.)
 
-**Zastrzeżenie dotyczące fałszywych timerów:** `fakeTimers` działa w Node/Vitest i Deno (`FakeTime`), ale w **Bun** `fakeTimers` deleguje do `timerUtils` i w wersji `v0.4.45` działa jako cichy no-op (sprawdź `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Główne eksporty środowiska uruchomieniowego obejmują także `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers` oraz bezpośrednie podścieżki adapterów `./runtime/vitest`, `./runtime/node`, `./runtime/bun` i `./runtime/deno`.
+**Zastrzeżenie dotyczące fałszywych timerów:** `fakeTimers` działa w Node/Vitest i Deno (`FakeTime`), ale w **Bun** `fakeTimers` deleguje do `timerUtils` i w wersji `v0.4.46` działa jako cichy no-op (sprawdź `supportsFakeTimers()` / `skipIfNoFakeTimers()`). Główne eksporty środowiska uruchomieniowego obejmują także `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers` oraz bezpośrednie podścieżki adapterów `./runtime/vitest`, `./runtime/node`, `./runtime/bun` i `./runtime/deno`.
 
 ## Typowana funkcja mockująca {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Zawsze przekazuj oczekiwany ciąg znaków, wyrażenie `RegExp` lub konstruktor błędu jako drugi argument (pominięcie `expectedError` w wersji `v0.4.45` wiąże się z błędem, w którym błąd asercji dla spełnionej obietnicy jest przechwytywany i połykany).
+Zawsze przekazuj oczekiwany ciąg znaków, wyrażenie `RegExp` lub konstruktor błędu jako drugi argument (pominięcie `expectedError` w wersji `v0.4.46` wiąże się z błędem, w którym błąd asercji dla spełnionej obietnicy jest przechwytywany i połykany).
 
 ## Ogólne helpery — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -259,8 +259,8 @@ describe('users service', () => {
 
 `TestModule` udostępnia także metody `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()` i `restore()`.
 
-:::warning{title="`TestModule.createApplication()` w `v0.4.45`"}
-`createApplication()` **nie** uruchamia aplikacji, a w wersji `v0.4.45` próbuje przypisać wartość do właściwości `container` obiektu `Application`, która posiada tylko getter (rzucając `TypeError: Cannot set property container of #<Application> which has only a getter` w trybie ścisłym ESM). Zarezerwuj `createTestModule` do testów na poziomie kontenera przez `mod.getContainer()`, a gdy test wymaga pełnego cyklu życia `Application`, użyj `Application.create({ modules, providers, disableGracefulShutdown: true })`.
+:::warning{title="`TestModule.createApplication()` w `v0.4.46`"}
+`createApplication()` **nie** uruchamia aplikacji, a w wersji `v0.4.46` próbuje przypisać wartość do właściwości `container` obiektu `Application`, która posiada tylko getter (rzucając `TypeError: Cannot set property container of #<Application> which has only a getter` w trybie ścisłym ESM). Zarezerwuj `createTestModule` do testów na poziomie kontenera przez `mod.getContainer()`, a gdy test wymaga pełnego cyklu życia `Application`, użyj `Application.create({ modules, providers, disableGracefulShutdown: true })`.
 :::
 
 `testModule()` zapewnia to samo z użyciem płynnego buildera (`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`):
@@ -287,7 +287,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Zwróć uwagę na dwa zastrzeżenia w wersji `v0.4.45` dotyczące `TestApplication`: `bootstrap()` przekazuje `gracefulShutdown: false` (co `Application` ignoruje na rzecz `disableGracefulShutdown` / `processHandlers`), a `override()` odwołuje się do nieistniejącej mapy `container.bindings` (`TypeError`); zamiast tego przekazuj nadpisania przez `Application.create({ modules, providers })`.
+Zwróć uwagę na dwa zastrzeżenia w wersji `v0.4.46` dotyczące `TestApplication`: `bootstrap()` przekazuje `gracefulShutdown: false` (co `Application` ignoruje na rzecz `disableGracefulShutdown` / `processHandlers`), a `override()` odwołuje się do nieistniejącej mapy `container.bindings` (`TypeError`); zamiast tego przekazuj nadpisania przez `Application.create({ modules, providers })`.
 
 ### Fikstury {#fixtures}
 

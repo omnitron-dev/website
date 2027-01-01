@@ -6,7 +6,7 @@ title: "Tiện ích chung (common)"
 description: "Các hàm kiểm tra kiểu, hàm trợ giúp promise, công cụ xử lý object và cấu trúc dữ liệu."
 locale: "vi"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ Một thư viện tiện ích TypeScript tập trung. Bao gồm các hàm kiểm
 
 ## Các hàm kiểm tra kiểu {#type-predicates}
 
-Hơn 50 hàm trợ giúp kiểm tra kiểu tại runtime trả về `boolean` (lưu ý: chỉ `isBigInt`, `isAsyncGenerator`, và `Array.isArray` khai báo thu hẹp kiểu `is X` của TypeScript trong `v0.4.45`; các hàm kiểm tra còn lại trả về `boolean` thuần túy):
+Hơn 50 hàm trợ giúp kiểm tra kiểu tại runtime trả về `boolean` (lưu ý: chỉ `isBigInt`, `isAsyncGenerator`, và `Array.isArray` khai báo thu hẹp kiểu `is X` của TypeScript trong `v0.4.46`; các hàm kiểm tra còn lại trả về `boolean` thuần túy):
 
 ```typescript
 import {

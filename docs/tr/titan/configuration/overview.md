@@ -6,7 +6,7 @@ title: "Yapılandırma"
 description: "Titan uygulamaları için katmanlı, doğrulanabilir ve çalışma anında yeniden yüklenebilir yapılandırma."
 locale: "tr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # Yapılandırma {#configuration}
@@ -97,10 +97,10 @@ ham bir yapılandırma nesnesi değil, **`ConfigService` örneğini** enjekte ed
 (Not: `@omnitron-dev/titan/decorators`, Nexus'un dahili yapılandırma deposu
 tarafından desteklenen ayrı bir `@InjectConfig(path)` dekoratörü dışa aktarır.)
 
-:::warning{title="`v0.4.45` sürümünde yalnızca meta veri sağlayan yapılandırma dekoratörleri"}
+:::warning{title="`v0.4.46` sürümünde yalnızca meta veri sağlayan yapılandırma dekoratörleri"}
 `@omnitron-dev/titan/module/config` içindeki `@Config`, `@ConfigSchema`,
 `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider`
-(bir metot dekoratörü) `v0.4.45` sürümünde yalnızca meta veri ekleyen
+(bir metot dekoratörü) `v0.4.46` sürümünde yalnızca meta veri ekleyen
 taslaklardır ve `ConfigModule`, `ConfigService` veya Nexus DI ile bağlantılı
 **değildir** (`@Config`, hiçbir şey tarafından atanmayan `this.__configService`
 alanını okuduğundan her zaman `undefined` döner). `ConfigService`'i her zaman

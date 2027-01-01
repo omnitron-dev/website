@@ -6,7 +6,7 @@ title: "Tema"
 description: "Paleta, tipografía, sombras, modo oscuro y preajustes."
 locale: "es"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Tema {#theme}
@@ -221,7 +221,7 @@ Recargar la página también descarta el borrador.
 Para guardar una preferencia remota, espera a que el servidor acepte el
 borrador y luego aplica los valores confirmados con
 `useSettingsStore.getState().updateSettings(values)`. Si falla el guardado,
-mantén el borrador disponible para reintentarlo. [Implementación del proveedor](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+mantén el borrador disponible para reintentarlo. [Implementación del proveedor](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### Proveedor LTR fijo sin paquete RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

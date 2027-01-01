@@ -5,7 +5,7 @@ title: "Модуль titan-redis"
 description: "Настройка подключений к Redis и управление их жизненным циклом в приложении Titan."
 locale: "ru"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # Модуль titan-redis {#titan-redis}
@@ -161,7 +161,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(Свойство `protocol?: 2 | 3` объявлено в `IRedisClientOptions`, но помечено как `NOT IMPLEMENTED` в `v0.4.45`.)
+(Свойство `protocol?: 2 | 3` объявлено в `IRedisClientOptions`, но помечено как `NOT IMPLEMENTED` в `v0.4.46`.)
 
 При передаче параметров отсутствующие поля опускаются (совместимо с `exactOptionalPropertyTypes`),
 поэтому неуказанные параметры никогда не перезаписывают `commonOptions` или значения драйвера по умолчанию, в то время как

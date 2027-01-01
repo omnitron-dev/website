@@ -5,7 +5,7 @@ title: "Architecture de Lumen"
 description: "Suivez un document à travers l'analyse syntaxique, la projection d'accès, le rendu statique, la recherche locale et l'activation dans le navigateur."
 locale: "fr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Architecture de Lumen {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid représente également une charge de travail distincte dans le navigateu
 ### Rendu d'un grand corpus {#rendering-a-large-corpus}
 
 À partir de Lumen 0.4.13, le moteur de rendu traite par défaut quatre documents à la fois. Définissez `renderConcurrency` dans `lumen.config.ts` pour choisir un autre entier positif. Le délai limite de 30 secondes d'une page démarre au début de son rendu. Si une page échoue, Lumen annule les rendus actifs et conserve la génération publiée précédente. Les routes et les entrées du manifeste suivent l'ordre du corpus même lorsqu'une page ultérieure se termine en premier. Le moteur de rendu marque une pause entre les pages afin que les aperçus React suspendus puissent terminer leur chargement pendant un build parallèle. Pour les builds statiques utilisant une seule identité Prism immuable, `externalSsrStyles: true`, `cacheSsrThemes: true` (appuyé sur `createPrismSsrThemeScope()` de `@omnitron-dev/prism/core`), `singleClientStylesheet: true` et `compactCodeLines: true` dédupliquent le CSS commun et les enveloppes de lignes entre les pages. Lorsque `externalSsrStyles: true` est actif, le build client conserve l'amorçage de transfert de styles SSR et ses imports statiques ensemble dans le bloc initial (`$initial`) afin que les styles rendus côté serveur soient adoptés avant l'initialisation des caches clients partagés, tandis que les exemples interactifs paresseux continuent d'être découpés à la demande. Les consommateurs programmatiques encapsulent le chargement du corpus, les vérifications et le rendu dans `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Moteur de rendu statique](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Moteur de rendu statique](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats et points d’entrée d’exécution {#formats-and-runtime-entry-points}
 

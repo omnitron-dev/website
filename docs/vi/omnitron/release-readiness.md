@@ -5,7 +5,7 @@ title: "Mức độ sẵn sàng phát hành"
 description: "Kế hoạch triển khai và nghiệm thu theo trình tự cho control plane, thực thi, bảo mật, Console và các tích hợp gói."
 locale: "vi"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Mức độ sẵn sàng phát hành {#release-readiness}
@@ -171,7 +171,7 @@ Kế hoạch này cung cấp thứ tự bàn giao và các cổng nghiệm thu, 
 
 ## Bằng chứng triển khai hiện tại {#current-implementation-evidence}
 
-CI so sánh các artifact phát hành từ hai bản checkout độc lập. Omnitron 0.4.45
+CI so sánh các artifact phát hành từ hai bản checkout độc lập. Omnitron 0.4.46
 sử dụng các hợp đồng Xec `^0.13.11` đã xuất bản cho việc kiểm tra và kết thúc
 tài nguyên thực thi bền vững, tạo bản phát hành được lưu giữ, và API `@xec-sh/ssh` riêng biệt
 (với `scripts/ci/workspace-build.mjs` xác minh đồ thị tác vụ Turbo và các giá trị băm đầu vào,

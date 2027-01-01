@@ -1,33 +1,45 @@
 ---
 id: "vi/titan/modules/metrics"
 slug: "/vi/docs/titan/modules/metrics"
-title: "Số liệu Titan (titan-metrics)"
-description: "Ghi nhận bộ đếm, đồng hồ đo và biểu đồ tần suất trong Titan, truy vấn chuỗi thời gian và chọn backend lưu trữ."
+title: "Mô-đun titan-metrics"
+description: "Ghi nhận counter, gauge và histogram của Titan, truy vấn chuỗi thời gian và chọn backend lưu trữ."
 locale: "vi"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "37e00a43576abc4f"
+canonicalSha256: "e72f8c5b14549af8"
 ---
 
-# Số liệu Titan (titan-metrics) {#titan-metrics}
+# Mô-đun titan-metrics {#titan-metrics}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-metrics</span>
 
-Các bộ đếm (counter), đồng hồ đo (gauge) và biểu đồ tần suất (histogram) gốc của Titan, hàng đợi mẫu, truy vấn chuỗi thời gian cùng bộ nhớ / PostgreSQL / SQLite để lưu trữ. Gói này cũng cung cấp trình thu thập tiến trình cục bộ và tính năng xuất văn bản cho các hệ thống Prometheus hiện có. Nó không cài đặt máy chủ giám sát, tuyến HTTP hay cơ chế đo đạc RPC tự động.
+Các counter, gauge và histogram nguyên bản cho Titan, hàng đợi mẫu (sample queue),
+truy vấn chuỗi thời gian (time-series) và lưu trữ trên bộ nhớ / PostgreSQL / SQLite. Gói này cũng cung cấp
+bộ thu thập tiến trình cục bộ và trình xuất định dạng văn bản cho các hệ thống Prometheus hiện có.
+Nó không cài đặt máy chủ giám sát, route HTTP hay tự động gắn đo lường RPC.
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-Luồng đọc thông thường là `MetricsService.querySeries()` hoặc `getSnapshot()` trên tầng lưu trữ đã cấu hình. `getPrometheusText()` tuần tự hóa registry trong bộ nhớ tách biệt; đây là một tính năng xuất tùy chọn, không phải backend lưu trữ. Không có phụ thuộc vào `prom-client`. Các bộ điều hợp SQL nhận một kết nối Kysely do bên gọi sở hữu; bản thân loại lưu trữ không tự tạo cơ sở dữ liệu.
+Luồng đọc thông thường là `MetricsService.querySeries()` hoặc `getSnapshot()`
+trên bộ lưu trữ đã cấu hình. `getPrometheusText()` tuần tự hóa registry trong bộ nhớ riêng biệt;
+đây là một tùy chọn xuất dữ liệu, không phải backend lưu trữ.
+Gói không phụ thuộc vào `prom-client`. Các SQL adapter nhận một kết nối Kysely
+do bên gọi sở hữu; chỉ riêng loại lưu trữ không tự tạo cơ sở dữ liệu.
 
 ## Khi nào bạn cần dùng {#when-you-need-it}
 
-- **Bảng điều khiển (Dashboards).** Bộ đếm cho thông lượng, biểu đồ tần suất cho độ trễ, đồng hồ đo cho mức sử dụng tài nguyên.
-- **Truy vấn chuỗi thời gian ngay trong ứng dụng của bạn.** Lưu bền vững xuống SQLite hoặc Postgres và truy vấn trực tiếp mà không cần thiết lập Prometheus.
-- **Xuất dữ liệu cho Prometheus.** Tạo định dạng văn bản `/metrics` tiêu chuẩn từ registry.
-- **Bảng điều khiển vận hành không cần hệ thống quan sát (observability stack) bên ngoài.** Tầng lưu trữ bền vững của Titan và facade `OmnitronMetrics` cho phép CLI và ứng dụng web đọc trực tiếp lịch sử cũng như xác nhận từ cơ sở dữ liệu.
+- **Bảng điều khiển (Dashboard).** Dùng counter cho thông lượng, histogram cho độ trễ,
+  và gauge cho mức sử dụng tài nguyên.
+- **Truy vấn chuỗi thời gian ngay trong ứng dụng.** Lưu bền vững vào SQLite hoặc
+  Postgres và truy vấn trực tiếp mà không cần thiết lập Prometheus.
+- **Xuất dữ liệu Prometheus.** Tạo định dạng văn bản `/metrics`
+  tiêu chuẩn từ registry.
+- **Bảng điều khiển vận hành không cần hệ thống observability bên ngoài.** Bộ lưu trữ
+  Titan bền vững và facade `OmnitronMetrics` cho phép
+  CLI và ứng dụng web đọc trực tiếp lịch sử và xác nhận từ cơ sở dữ liệu.
 
-## Bắt đầu nhanh {#quickstart}
+## Khởi động nhanh {#quickstart}
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -53,19 +65,24 @@ class AppModule {}
 
 Cấu hình bất đồng bộ qua `forRootAsync({ useFactory, inject?, storage?, isGlobal? })`.
 
-`collection.process` ghi nhận CPU, RSS, heap, bộ nhớ ngoài và thời gian hoạt động (uptime). Nó không đo GC, bộ mô tả tệp (file descriptor), độ trễ vòng lặp sự kiện (event-loop lag) hay tải hệ điều hành. `collection.system` chỉ đọc số liệu tiến trình con khi một trình điều phối (orchestrator) được truyền vào hàm khởi tạo `MetricsService`; factory của mô-đun không cung cấp đối tượng này. `collection.rpc` và `collection.custom` là các tùy chọn được khai báo nhưng không có trình tiêu thụ ở thời gian chạy. Việc thiết lập chúng không bật đo đạc Netron hay vô hiệu hóa các lệnh ghi nhận tường minh.
+`collection.process` ghi nhận CPU, RSS, heap, bộ nhớ ngoài (external memory) và thời gian hoạt động (uptime). Nó
+không đo GC, file descriptor, độ trễ event-loop hay tải hệ điều hành. `collection.system`
+chỉ đọc các chỉ số tiến trình con khi một orchestrator được truyền vào hàm khởi tạo `MetricsService`;
+module factory không cung cấp thành phần này. `collection.rpc` và
+`collection.custom` là các tùy chọn được khai báo nhưng chưa có consumer lúc chạy. Việc thiết lập
+chúng không gắn đo lường cho Netron cũng như không vô hiệu hóa các lệnh ghi nhận tường minh.
 
 ## `IMetricsModuleOptions` {#imetricsmoduleoptions}
 
 | Tùy chọn            | Kiểu                                                                          | Mặc định                 |
 | ------------------- | ----------------------------------------------------------------------------- | ------------------------ |
-| `appName`           | `string` — bắt buộc; gắn nhãn cho các mẫu tiến trình tự động                  | —                        |
-| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                  | đã bật, 5s, bật tất cả   |
-| `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`, `200`, `5_000` |
+| `appName`           | `string` — bắt buộc; gắn nhãn cho các mẫu tiến trình tự động                                | —                        |
+| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                  | bật, 5s, bật tất cả      |
+| `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }`   | `'memory'`, `200`, `5_000` |
 | `retention`         | `{ maxAge?, cleanupInterval? }`                                              | `'7d'`, `1h`             |
-| `maxSeries`         | `number` — số nguyên an toàn dương giới hạn chuỗi trực tiếp trong registry (loại bỏ theo LRU dựa trên lần ghi gần nhất) | `10_000` |
+| `maxSeries`         | `number` — số nguyên an toàn dương giới hạn số chuỗi đang hoạt động trong registry (loại bỏ theo LRU gần nhất khi ghi) | `10_000` |
 | `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                           | —                        |
-| `onError`           | `(error, operation) => void` cho lỗi ghi/dọn dẹp/đồng bộ chạy nền            | —                        |
+| `onError` | `(error, operation) => void` cho các lỗi ghi/dọn dẹp/đồng bộ chạy nền | — |
 | `isGlobal`          | `boolean`                                                                     | `false`                  |
 
 ## `MetricsService` — API {#metricsservice--the-api}
@@ -100,37 +117,52 @@ class UsersService {
 | ----------------------------------------------------------------- | ------------------------------------------------ |
 | `record(sample)`                                                  | Ghi nhận một mẫu đã tạo đầy đủ                   |
 | `recordBatch(samples[])`                                          | Đưa nhiều mẫu vào hàng đợi cùng lúc              |
-| `recordDurable(samples[])`                                        | Đợi biên nhận xác nhận ghi bền vững              |
-| `recordTyped(type, name, labels, value)`                          | **Khuyên dùng** — giữ registry + lưu trữ luôn đồng bộ |
-| `getRegistry()`                                                   | Truy cập trực tiếp registry trong bộ nhớ (các lần ghi sẽ bỏ qua lịch sử) |
+| `recordDurable(samples[])`                                        | Chờ biên nhận xác nhận ghi bền vững              |
+| `recordTyped(type, name, labels, value)`                          | **Khuyên dùng** — giữ registry và lưu trữ đồng bộ |
+| `getRegistry()`                                                   | Truy cập trực tiếp vào registry trong bộ nhớ (lệnh ghi bỏ qua lịch sử) |
 
-Phương thức `recordTyped()` là điểm vào chuẩn mực — nó vừa cập nhật registry vừa đưa vào hàng đợi lịch sử cùng lúc. Hàng đợi mang tính tạm thời cho đến khi lệnh ghi được commit; hãy dùng `recordDurable` để đợi ranh giới xác nhận đó. Hàm `record` ở mức thấp hơn dùng cho trường hợp bạn đã dựng sẵn đối tượng mẫu. Các bản ghi tùy chỉnh phải tự cung cấp nhãn `app`: `appName` không được `record`, `recordBatch` hay `recordTyped` tự động gắn thêm (khi `labels.app` bị thiếu hoặc rỗng, `prepareMetricSample()` sẽ chuẩn hóa nó thành `DAEMON_APP_LABEL = '__daemon__'`).
-Hãy gọi `flush()` trước khi truy vấn phần lịch sử vừa mới đưa vào hàng đợi. Các bản ghi bộ đếm lưu giá trị quan sát được truyền vào trong lịch sử trong khi registry tích lũy các phần tăng thêm; các bucket SQL giữ lại giá trị cuối cùng cho những tên kết thúc bằng `_total` hoặc `_count`. Đừng diễn giải phần lịch sử đó như một bộ đếm tích lũy hay tốc độ (rate) nếu chưa định nghĩa quy ước ghi nhận cho ứng dụng của bạn.
+Phương thức `recordTyped()` là điểm vào chuẩn mực — nó
+đồng thời cập nhật registry và đưa vào hàng đợi lịch sử. Hàng đợi này
+mang tính tạm thời cho đến khi thao tác ghi được commit; hãy dùng `recordDurable` để chờ qua ranh giới đó. Phương thức cấp thấp hơn `record` dành cho trường hợp bạn đã
+dựng sẵn đối tượng mẫu. Các lệnh ghi nhận tùy chỉnh phải tự cung cấp nhãn `app`:
+`appName` không được tự động thêm bởi `record`, `recordBatch` hay `recordTyped`
+(khi `labels.app` bị thiếu hoặc rỗng, `prepareMetricSample()` sẽ chuẩn hóa nó
+thành `DAEMON_APP_LABEL = '__daemon__'`).
+Hãy gọi `flush()` trước khi truy vấn lịch sử vừa mới đưa vào hàng đợi. Các lệnh ghi nhận counter lưu
+giá trị quan sát được truyền vào vào lịch sử, trong khi registry tích lũy các giá trị tăng thêm;
+các bucket SQL giữ lại giá trị cuối cùng cho những tên kết thúc bằng `_total` hoặc `_count`. Đừng
+diễn giải phần lịch sử đó như một counter tích lũy hoặc một tốc độ (rate) nếu chưa xác định
+quy ước ghi nhận cho ứng dụng của bạn.
 
 ### API truy vấn {#query-api}
 
 | Phương thức                                                       | Mục đích                                         |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
-| `getSnapshot()`                                                   | Ảnh chụp nhanh theo thời điểm cho từng ứng dụng (đã lọc ứng dụng ma) |
-| `querySeries(filter)`                                             | Truy vấn chuỗi thời gian có gom nhóm theo khoảng (bucketing) |
+| `getSnapshot()`                                                   | Ảnh chụp nhanh tại một thời điểm theo từng app (đã lọc ghost app) |
+| `querySeries(filter)`                                             | Truy vấn chuỗi thời gian có gom nhóm theo bucket |
 | `getPrometheusText()`                                             | Định dạng xuất chuẩn Prometheus                  |
-| `evictApp(app)`                                                   | Xóa toàn bộ số liệu của một thẻ ứng dụng cụ thể  |
+| `evictApp(app)`                                                   | Xóa toàn bộ chỉ số của một thẻ app nhất định     |
 
 ### Vòng đời {#lifecycle}
 
 | Phương thức                                                       | Mục đích                                         |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
-| `start()`                                                         | Bắt đầu thu thập định kỳ + xả bộ đệm + dọn dẹp   |
-| `stop()`                                                          | Xả hết bộ đệm, dừng thu thập                     |
-| `flush()`                                                         | Đợi các mẫu đã tiếp nhận; giữ lại các lô thất bại để thử lại |
+| `start()`                                                         | Bắt đầu thu thập định kỳ + đẩy dữ liệu + dọn dẹp |
+| `stop()`                                                          | Xả sạch bộ đệm, dừng thu thập                    |
+| `flush()`                                                         | Chờ các mẫu đã tiếp nhận; giữ lại các batch lỗi để thử lại |
 | `getStorageStatus()`                                              | Kiểm tra hàng đợi, bằng chứng commit và lỗi      |
-| `cleanup()`                                                       | Áp dụng chính sách lưu giữ                       |
+| `cleanup()`                                                       | Áp dụng chính sách lưu giữ (retention)           |
 
-## Tại sao `recordTyped` lại quan trọng (T#74) {#why-recordtyped-matters-t74}
+## Vì sao `recordTyped` quan trọng (T#74) {#why-recordtyped-matters-t74}
 
-`recordTyped(type, name, labels, value)` chọn thao tác registry một cách tường minh và đưa giá trị quan sát được truyền vào vào hàng đợi lịch sử. `record(sample)` sử dụng định nghĩa số liệu đã có, mặc định coi các tên chưa biết là đồng hồ đo (gauge). Các lệnh ghi trực tiếp vào `getRegistry()` và decorator `@Metrics` chỉ cập nhật registry.
+`recordTyped(type, name, labels, value)` chọn thao tác registry một cách tường minh
+và đưa quan sát được truyền vào vào hàng đợi lịch sử. `record(sample)` sử dụng định nghĩa
+chỉ số có sẵn, mặc định coi các tên chưa biết là gauge. Các lệnh ghi trực tiếp qua `getRegistry()`
+và decorator `@Metrics` chỉ cập nhật registry.
 
-Những luồng này có phạm vi hiển thị khác nhau: một giá trị xuất hiện trong bản xuất văn bản không nhất thiết phải tồn tại trong `querySeries()`. Registry mang tính cục bộ theo tiến trình và không được dựng lại từ lịch sử SQL khi khởi động lại. Hãy sử dụng các lệnh ghi tường minh và một lần flush khi kiểm thử cả hai luồng.
+Các luồng này có phạm vi hiển thị khác nhau: một giá trị xuất hiện trong bản xuất văn bản không nhất thiết
+phải tồn tại trong `querySeries()`. Registry chỉ tồn tại cục bộ theo tiến trình và không được dựng lại từ lịch sử SQL
+khi khởi động lại. Hãy dùng các lệnh ghi nhận tường minh kèm `flush` khi kiểm thử cả hai luồng.
 
 ## `MetricsQueryFilter` — cấu trúc của truy vấn chuỗi thời gian {#metricsqueryfilter--the-shape-of-time-series-queries}
 
@@ -169,9 +201,10 @@ const series = await metrics.querySeries({
 });
 ```
 
-`limit` giới hạn số điểm trên mỗi chuỗi; không có con trỏ (cursor) hay hợp đồng phân trang ổn định nào. Hãy thu hẹp khoảng thời gian cho truy vấn khác thay vì giả định có offset.
+`limit` giới hạn số điểm trên mỗi chuỗi; không có hợp đồng con trỏ (cursor) hay phân trang ổn định nào.
+Hãy thu hẹp khoảng thời gian cho truy vấn tiếp theo thay vì giả định sử dụng offset.
 
-## `MetricsSnapshot` — những gì `getSnapshot()` trả về {#metricssnapshot--what-getsnapshot-returns}
+## `MetricsSnapshot` — dữ liệu `getSnapshot()` trả về {#metricssnapshot--what-getsnapshot-returns}
 
 ```typescript
 interface MetricsSnapshot {
@@ -194,57 +227,50 @@ interface MetricsSnapshot {
 }
 ```
 
-Các ảnh chụp nhanh diễn giải các họ số liệu đã biết như `cpu_percent`, `memory_bytes`, `rpc_requests_total`, `app_instances` và `app_status`. Chúng không phải là bản tóm tắt cho các số liệu tùy chỉnh bất kỳ. Daemon Omnitron cung cấp trạng thái ứng dụng và các quan sát toàn cụm (fleet); một mô-đun chạy độc lập sẽ không tự phát hiện các ứng dụng từ xa. Khi thu thập số liệu tiến trình con thông qua một trình điều phối, `MetricsCollector` tổng hợp các dòng worker theo từng ứng dụng trên mỗi lượt thăm dò (`labels: { app, source: 'child' }`, bỏ qua `pid`): nó phát ra `app_instances`, tính tổng `cpu`, `memory`, `requests` và `errors` (sử dụng `MetricsRegistry.setCounter` cho các tổng RPC tuyệt đối được thăm dò), lấy giá trị nhỏ nhất của `uptime`, chỉ đặt `app_status = 1` khi mọi worker đều báo cáo `'online'`, ngăn các phần chênh lệch RPC theo phương thức (`labels.method`) ghi đè lên tổng cấp ứng dụng, loại bỏ các lượt thăm dò `getMetrics()` bị cũ do chồng chéo, và vô hiệu hóa các lượt thăm dò đang chạy khi gọi `stop()`. Các bảng điều khiển lọc số liệu tiến trình con theo `pid` nên chuyển sang dùng nhãn `app` và `source`.
+Ảnh chụp nhanh diễn giải các họ chỉ số đã biết như `cpu_percent`, `memory_bytes`,
+`rpc_requests_total`, `app_instances` và `app_status`. Chúng không phải là bản tóm tắt của các chỉ số tùy chỉnh
+bất kỳ. Daemon Omnitron cung cấp trạng thái ứng dụng và các quan sát trên toàn hệ thống (fleet);
+một mô-đun chạy độc lập sẽ không tự khám phá các ứng dụng từ xa. Khi thu thập chỉ số
+tiến trình con thông qua một orchestrator, `MetricsCollector` tổng hợp các dòng worker
+theo từng ứng dụng trong mỗi lần lấy mẫu (`labels: { app, source: 'child' }`, lược bỏ `pid`):
+nó phát ra `app_instances`, tính tổng `cpu`, `memory`, `requests` và `errors` (sử dụng
+`MetricsRegistry.setCounter` cho tổng số RPC tuyệt đối được thăm dò), lấy giá trị
+`uptime` nhỏ nhất, chỉ đặt `app_status = 1` khi tất cả worker báo cáo `'online'`, ngăn
+các delta RPC theo từng phương thức (`labels.method`) ghi đè lên tổng mức ứng dụng,
+loại bỏ các lần thăm dò `getMetrics()` bị chồng chéo và quá hạn, đồng thời vô hiệu hóa các lần thăm dò đang chạy dở
+khi gọi `stop()`. Các bảng điều khiển lọc chỉ số tiến trình con theo `pid` nên chuyển sang dùng nhãn `app`
+và `source`.
 
-### Lọc ứng dụng ma {#ghost-app-filtering}
+### Lọc ứng dụng ma (ghost-app) {#ghost-app-filtering}
 
-Một đặc tính tinh tế nhưng quan trọng: `getSnapshot()` lọc bỏ các ứng dụng có mẫu `app_status` mới nhất cũ hơn `max(3 × collection.interval, 30_000)` ms. Nếu không có bộ lọc này, bộ đệm vòng (ring buffer) sẽ tiếp tục hiển thị các ứng dụng mà trình điều phối không còn báo cáo nữa (đã đổi tên, đã xóa, tải lại trong chế độ dev, v.v.) ở trạng thái "offline" — làm phình to `totals.apps` với các ứng dụng ma.
+Một đặc tính tinh tế nhưng quan trọng: `getSnapshot()` lọc bỏ các ứng dụng
+có mẫu `app_status` mới nhất cũ hơn
+`max(3 × collection.interval, 30_000)` ms. Nếu không có bộ lọc này,
+ring buffer sẽ tiếp tục hiển thị các ứng dụng mà orchestrator không còn
+báo cáo (đã đổi tên, bị xóa, tải lại ở chế độ dev, v.v.) ở trạng thái "offline" —
+làm phình `totals.apps` với các bóng ma (ghost).
 
-Hệ số quá hạn được cố định ở mức 3× (giá trị nhỏ nhất có thể vượt qua dao động flush bình thường). Bạn có thể ghi đè mức sàn này bằng cách cấu hình `collection.interval` dài hơn.
+Hệ số quá hạn được cố định ở mức 3× (giá trị nhỏ nhất đủ
+vượt qua dao động flush thông thường). Bạn có thể ghi đè mức sàn này bằng cách cấu hình
+`collection.interval` dài hơn.
 
 ## Lưu trữ và ranh giới commit {#storage-and-commit-boundaries}
 
-| Backend | Thiết lập | Dữ liệu còn lại sau khi khởi động lại |
+| Backend | Thiết lập | Dữ liệu được giữ lại sau khi khởi động lại |
 | --- | --- | --- |
-| `memory` | Mặc định; không phụ thuộc SQL runtime | Không có; một ring buffer giới hạn phục vụ các giá trị đo gần đây |
-| `sqlite` | Một kết nối Kysely thuộc sở hữu của caller; WAL + FULL/EXTRA, hoặc rollback journal + EXTRA | Các hàng đã commit trong tệp cơ sở dữ liệu |
-| `postgres` | Một kết nối Kysely thuộc sở hữu của caller và một schema migration đã đăng ký | Các hàng đã commit trong bảng logged |
+| `memory` | Mặc định; không phụ thuộc runtime SQL | Không có; một bộ đệm vòng giới hạn phục vụ các giá trị đọc gần đây |
+| `sqlite` | Kết nối Kysely thuộc quyền quản lý của bên gọi; WAL + FULL/EXTRA, hoặc rollback journal + EXTRA | Các hàng đã commit trong tệp cơ sở dữ liệu |
+| `postgres` | Kết nối Kysely thuộc quyền quản lý của bên gọi và một schema migration đã đăng ký | Các hàng đã commit trong bảng có ghi log |
 
-Omnitron chọn PostgreSQL trên các master và SQLite trên các slave daemon đã cập nhật. Cấu hình
-`monitoring.metrics.historyMaxAge` của nó cung cấp thời lượng lưu giữ (mặc định
-`7d`); các ứng dụng Titan độc lập sử dụng trực tiếp `retention.maxAge`.
-Các ứng dụng Titan độc lập chủ động bật tính năng này bằng cách đăng ký `METRICS_STORAGE_TOKEN`
-với adapter tương ứng. Việc chọn loại lưu trữ không tự tạo kết nối cơ sở dữ liệu.
-`forRootAsync` chấp nhận provider `storage: { useFactory, inject }`;
-nó sẽ từ chối cấu hình lưu trữ bền vững nếu thiếu provider này thay vì âm thầm dùng memory.
-Kysely là một optional peer dependency; hãy cài đặt driver cho cơ sở dữ liệu bạn chọn.
+Omnitron chọn PostgreSQL trên các master và SQLite trên các slave daemon đã cập nhật. Cấu hình `monitoring.metrics.historyMaxAge` của nó cung cấp thời hạn lưu giữ (mặc định `7d`); các ứng dụng Titan độc lập sử dụng trực tiếp `retention.maxAge`. Các ứng dụng Titan độc lập tham gia bằng cách đăng ký `METRICS_STORAGE_TOKEN` với adapter phù hợp. Việc chọn loại lưu trữ không tự tạo kết nối cơ sở dữ liệu. `forRootAsync` chấp nhận provider `storage: { useFactory, inject }`; nó sẽ từ chối cấu hình lưu trữ bền vững nếu thiếu provider này thay vì âm thầm dùng bộ nhớ. Kysely là một peer dependency tùy chọn; hãy cài đặt driver cho cơ sở dữ liệu bạn chọn.
 
-`PostgresMetricsStorage.write(samples)` và `SQLiteMetricsStorage.write(samples)`
-resolve sau khi transaction commit thành công. Chúng không có hàng đợi nội bộ hay bộ định thời flush.
-Lỗi sẽ reject lời gọi. Tất cả các chunk INSERT và callback outbox tùy chọn `afterWrite(trx, samples)`
-đều dùng chung transaction đó. Callback này chỉ nhận các mẫu mới được chèn,
-vì vậy việc thử lại với cùng các ID không thể ghi thêm vào outbox hai lần. `writeInTransaction`
-tham gia vào một transaction do caller sở hữu (và `PostgresMetricsStorage.withReceiptTransaction`
-chạy một callback trong transaction cùng với các biên nhận metric); chỉ commit ở lớp ngoài cùng
-mới xác nhận việc lưu trữ bền vững. Hãy khởi tạo SQLite adapter (`initialize()`) trước khi
-tham gia một transaction khác, và gọi `dispose()` khi dọn dẹp nếu bạn tự quản lý trực tiếp
-một SQL adapter. `SqlMetricsStorageOptions` chấp nhận `batchSize` (mặc định
-`500`, tối đa `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`,
-`statementTimeoutMs` (mặc định `10_000` ms, tối đa `60_000` ms), và `afterWrite`.
-Các export từ root của gói cũng bao gồm `MemoryMetricsStorage(capacity = 10_000)`,
-`MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`,
-`prepareMetricSample(sample)`, và `DAEMON_APP_LABEL`.
+`PostgresMetricsStorage.write(samples)` và `SQLiteMetricsStorage.write(samples)` hoàn tất (resolve) sau khi transaction commit. Chúng không có hàng đợi nội bộ hay bộ định thời flush. Lỗi sẽ làm reject lời gọi. Tất cả các phần INSERT và callback outbox tùy chọn `afterWrite(trx, samples)` đều dùng chung transaction đó. Callback nhận các sample mới được chèn, vì vậy việc thử lại với cùng các ID không thể ghi thêm vào outbox hai lần. `writeInTransaction` tham gia vào một transaction do bên gọi sở hữu (và `PostgresMetricsStorage.withReceiptTransaction` chạy một callback có tính chất transaction song song với các biên nhận metric); chỉ khi transaction bên ngoài commit mới xác nhận lưu trữ bền vững. Hãy khởi tạo SQLite adapter (`initialize()`) trước khi tham gia một transaction khác, và gọi `dispose()` khi dọn dẹp nếu quản lý trực tiếp một SQL adapter. `SqlMetricsStorageOptions` chấp nhận `batchSize` (mặc định `500`, tối đa `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`, `statementTimeoutMs` (mặc định `10_000` ms, tối đa `60_000` ms), và `afterWrite`. Các export ở cấp gốc của package cũng bao gồm `MemoryMetricsStorage(capacity = 10_000)`, `MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`, `prepareMetricSample(sample)`, và `DAEMON_APP_LABEL`.
+
+`SqlMetricsStorage` (`PostgresMetricsStorage` và `SQLiteMetricsStorage`) cũng cung cấp hai hook mở rộng protected cho các lớp con giữ giá trị trực tiếp trong bộ nhớ song song với dữ liệu lưu trữ đã lấy mẫu: `liveObservations?(): Iterable<MetricSample>` và `acceptsSnapshotMetric(_name: string): boolean` (mặc định là `true`). Trong quá trình gọi `getLatest(apps, opts)`, adapter chốt trước thời điểm kết thúc snapshot `now`, thu thập đồng bộ các quan sát trực tiếp trong khoảng `[from, now]` được `acceptsSnapshotMetric` chấp nhận, hợp nhất các hàng SQL cho `[from, now]` thông qua `retainSnapshotSample` (timestamp mới hơn hẳn sẽ thắng; timestamp bằng nhau giữ giá trị đọc trực tiếp), và đảm bảo các chuỗi của exporter bị loại trừ bởi `acceptsSnapshotMetric` không thể làm mới trạng thái còn sống (liveness) của tiến trình. `ControllerMetricsStorage` của Omnitron xây dựng dựa trên các hook này để áp đặt giới hạn áp lực dự phòng của máy chủ và giới hạn các lượt scrape Prometheus đồng thời.
 
 ### Áp dụng schema một lần {#apply-the-schema-once}
 
-Titan sở hữu các DDL bất biến `METRICS_POSTGRES_SCHEMA_V1`, `METRICS_POSTGRES_SCHEMA_V2`
-và `METRICS_SQLITE_SCHEMA_V1`. Đối với các schema PostgreSQL **mới**, hãy ưu tiên
-`METRICS_POSTGRES_SCHEMA_V2`, vì nó thay thế chỉ mục rộng hơn `(name, app, series, timestamp DESC)`
-bằng chỉ mục hẹp hơn `metrics_samples_name_app_time` trên
-`(name, app, timestamp DESC)`; giữ nguyên các migration V1 hiện có gắn với
-`METRICS_POSTGRES_SCHEMA_V1` (việc thay thế chỉ mục trực tuyến trên cơ sở dữ liệu hiện có
-là một bước bảo trì riêng cần được rà soát). Các thay đổi schema PostgreSQL chạy thông qua
-framework migration của ứng dụng, không chạy tùy tiện từ một thao tác ghi:
+Titan sở hữu các DDL bất biến `METRICS_POSTGRES_SCHEMA_V1`, `METRICS_POSTGRES_SCHEMA_V2` và `METRICS_SQLITE_SCHEMA_V1`. Đối với các schema PostgreSQL **mới**, nên ưu tiên `METRICS_POSTGRES_SCHEMA_V2`, giúp thay thế index rộng hơn `(name, app, series, timestamp DESC)` bằng index hẹp hơn `metrics_samples_name_app_time` trên `(name, app, timestamp DESC)`; hãy giữ các migration V1 hiện có gắn với `METRICS_POSTGRES_SCHEMA_V1` (việc thay thế index trực tuyến trên cơ sở dữ liệu đang chạy là một bước bảo trì riêng cần được rà soát). Các thay đổi schema PostgreSQL chạy thông qua framework migration của ứng dụng, không chạy tùy tiện từ một thao tác ghi:
 
 ```typescript
 import { METRICS_POSTGRES_SCHEMA_V2 } from '@omnitron-dev/titan-metrics';
@@ -257,14 +283,9 @@ export const migration = defineSqlMigration(
 );
 ```
 
-Omnitron đăng ký bước này là `015_persistent_metrics` thông qua API migration công khai
-của mình. Nhà phát triển ứng dụng sử dụng Omnitron không cần import Kysera trực tiếp.
-Các bảng `metrics_raw` hiện có không bị tiếp quản hay xóa: hợp đồng mới sử dụng
-`metrics_samples`, epoch milliseconds, ID mẫu ổn định và định danh chuỗi được đánh chỉ mục.
-Quá trình khởi tạo SQLite tạo bảng đó một cách idempotent; hãy dùng `initializeSchema: false`
-khi các migration của bạn tự quản lý việc tạo bảng. Các lỗi thiết lập được truyền ra ngoài và vẫn có thể thử lại.
+Omnitron đăng ký migration này dưới tên `015_persistent_metrics` thông qua API migration công khai của mình. Nhà phát triển ứng dụng sử dụng Omnitron không cần import Kysera trực tiếp. Các bảng `metrics_raw` hiện có không bị kế thừa hay xóa bỏ: hợp đồng mới sử dụng `metrics_samples`, mili-giây epoch, các sample ID ổn định và định danh chuỗi đã được đánh index. Quá trình khởi tạo SQLite tạo bảng đó một cách lũy đẳng (idempotent); hãy dùng `initializeSchema: false` khi các migration của bạn phụ trách việc tạo bảng. Lỗi thiết lập sẽ được lan truyền ra ngoài và vẫn có thể thử lại.
 
-### Chờ một lần ghi bền vững {#await-a-durable-write}
+### Đợi thao tác ghi bền vững {#await-a-durable-write}
 
 ```typescript
 import { MetricsService, PostgresMetricsStorage } from '@omnitron-dev/titan-metrics';
@@ -281,66 +302,25 @@ const receipt = await metrics.recordDurable([{
 // receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
 ```
 
-Một ID định danh cho một mẫu bất biến duy nhất. Việc dùng lại cùng ID đó với dữ liệu khác sẽ từ chối
-thao tác ghi. `recordDurable` từ chối bộ nhớ (memory) hoặc cấu hình không khai báo độ bền vững. PostgreSQL yêu cầu
-`fsync=on`, `full_page_writes=on` và một bảng logged; các thao tác ghi đặt `synchronous_commit=on`
-cục bộ trong phạm vi transaction. SQLite yêu cầu WAL với `synchronous=FULL` hoặc `EXTRA`,
-hoặc một disk rollback journal với `synchronous=EXTRA`. Chế độ journal OFF/MEMORY bị
-từ chối. Adapter kiểm tra các thiết lập này trước khi khởi tạo và bên trong mỗi
-transaction ghi; nó không bao giờ thay đổi các PRAGMA của caller. Điều này tuân theo
-[ma trận độ bền vững của SQLite](https://sqlite.org/pragma.html#pragma_synchronous).
-Cơ sở dữ liệu SQLite trong bộ nhớ được báo cáo là không bền vững (volatile). Việc commit cơ sở dữ liệu không chứng nhận sự tồn tại của bản sao lưu hay tính khả dụng của các replica.
+Một ID định danh duy nhất một sample bất biến. Việc tái sử dụng ID đó với dữ liệu khác sẽ làm thao tác ghi bị từ chối. `recordDurable` từ chối bộ nhớ hoặc mức độ bền vững chưa được khai báo. PostgreSQL yêu cầu `fsync=on`, `full_page_writes=on` và một bảng có ghi log; các thao tác ghi sẽ thiết lập `synchronous_commit=on` cục bộ trong transaction. SQLite yêu cầu chế độ WAL với `synchronous=FULL` hoặc `EXTRA`, hoặc disk rollback journal với `synchronous=EXTRA`. Chế độ journal OFF/MEMORY bị từ chối. Adapter xác minh các thiết lập trước khi khởi tạo và bên trong mỗi transaction ghi; nó không bao giờ tự thay đổi các PRAGMA của bên gọi. Điều này tuân theo [ma trận độ bền của SQLite](https://sqlite.org/pragma.html#pragma_synchronous). Cơ sở dữ liệu SQLite trong bộ nhớ (in-memory) được báo cáo là không bền vững (volatile). Việc commit cơ sở dữ liệu không đảm bảo tính sẵn có của bản sao lưu hay các replica.
 
 ### Thu thập qua bộ đệm và chẩn đoán {#buffered-collection-and-diagnostics}
 
-`record`, `recordBatch` và `recordTyped` là các lời gọi thu thập đồng bộ, **không phải
-xác nhận commit**. Service gán ID trước khi đưa vào hàng đợi. `flush()` chờ
-tất cả các mẫu được chấp nhận trước thời điểm gọi, bao gồm cả tác vụ ghi đang thực thi; `stop()` dừng
-việc thu thập và chờ lần flush cuối cùng. Một lần ghi thất bại sẽ giữ lại batch của nó để thử lại.
-Cho đến khi commit, hàng đợi này vẫn là bộ nhớ tạm (volatile). Hãy dùng API bất đồng bộ có await khi caller cần
-kết quả lưu trữ bền vững.
+`record`, `recordBatch` và `recordTyped` là các lời gọi thu thập đồng bộ, **không phải xác nhận đã commit**. Service sẽ gán ID trước khi đưa vào hàng đợi. `flush()` đợi tất cả các sample đã được chấp nhận trước thời điểm gọi, bao gồm cả tác vụ ghi đang thực thi; `stop()` dừng việc thu thập và đợi lượt flush cuối cùng. Một thao tác ghi thất bại sẽ giữ nguyên lô dữ liệu đó ở đầu hàng đợi với các sample ID giống hệt nhau và kích hoạt cơ chế backoff thử lại có giới hạn: các lời gọi `autoFlush()` tiếp theo sẽ tạm dừng thay vì dồn dập gọi lưu trữ mỗi khi có sample mới — nhường lại cho bộ định thời `flushInterval` đang chạy khi `start()` hoạt động, hoặc chỉ cho phép tối đa một lần thử lại theo ngưỡng mỗi `flushInterval` (mặc định `5_000` ms) khi chưa khởi động — cho đến khi một thao tác ghi thành công. Các lệnh gọi tường minh `flush()`, `recordDurable()` và `stop()` thực thi ngay lập tức mà không cần đợi hết khoảng thời gian backoff. Cho đến khi commit, hàng đợi này có thể bị mất dữ liệu khi tắt tiến trình. Hãy dùng API bất đồng bộ có await khi bên gọi cần kết quả lưu trữ.
 
-Hàng đợi mặc định chứa tối đa 50.000 mẫu và 16 MiB dữ liệu UTF-8 đã serialize, bao gồm cả
-các thao tác ghi đang thực thi (`storage.maxBufferSize`, `storage.maxBufferBytes`). Trước khi
-đưa vào bộ đệm, `prepareMetricSample()` kiểm tra tập nhãn cuối cùng đã chuẩn hóa
-(tối đa **64 khóa** và **8.192 byte UTF-8** JSON đã serialize bao gồm
-`app` đã chuẩn hóa, với khóa `<= 256` ký tự và giá trị chuỗi `<= 4.096` ký tự):
-các mẫu qua bộ đệm vượt quá kích thước sẽ làm tăng `droppedSamples` mà không chặn các lần ghi
-sau, trong khi các lời gọi SQL trực tiếp hoặc `recordDurable()` sẽ bị từ chối. Khi tiếp nhận
-dữ liệu từ replica có ghi nhận nguồn (`writeInTransaction(trx, samples, sender)`), một `sender`
-đáng tin cậy (`<= 128` ký tự không rỗng khớp với `labels.node`) được cấp thêm một khóa nhãn
-và loại trừ `node` khỏi hạn mức 8.192 byte của nguồn trong khi vẫn lưu trữ và
-băm toàn bộ tập nhãn. Tràn hàng đợi
-sẽ từ chối lưu trữ bền vững các mẫu mới và tăng `droppedSamples`; điều này không thể
-bị nhầm lẫn là một lần ghi đã commit. Các lỗi chạy nền được bắt lại, hiển thị qua
-`getStorageStatus()` và gửi tới callback tùy chọn `onError(error, operation)`.
-Các lệnh ghi tường minh, flush và dọn dẹp vẫn reject khi có lỗi. Các bộ đếm mô tả tiến trình hiện tại;
-lịch sử cơ sở dữ liệu vẫn tồn tại sau khi tiến trình được thay thế.
+Các storage adapter tùy chỉnh có thể triển khai phương thức tùy chọn `IMetricsStorage.archiveObservation?(sample: MetricSample, hasRoom: boolean): boolean` để giữ các quan sát cục bộ không định kiểu lặp đi lặp lại ở trạng thái trực tiếp mà không cần lưu trữ mọi tick. Việc trả về `false` sẽ loại sample khỏi bộ đệm ghi và tăng `MetricsStorageStatus.sampledOut` (được ẩn khỏi status khi bằng `0`, tách biệt với `droppedSamples`). Khi bộ đệm đầy (`hasRoom === false`), service vẫn gọi `archiveObservation` để adapter có thể làm mới giá trị trực tiếp mà không đẩy con trỏ lưu trữ tiến lên; trả về `true` khi đó sẽ được tính vào `droppedSamples`. `recordTyped()`, `sample.id` do bên gọi cung cấp, và `recordDurable()` luôn bỏ qua `archiveObservation`.
 
-Trạng thái bao gồm số lượng mẫu/byte đang chờ, sức chứa, thời điểm đưa vào hàng đợi cũ nhất, lần ghi
-hoàn tất gần nhất, các lần ghi thất bại, tổn thất đã biết, các lỗi ghi/lưu giữ/callback và
-độ bền vững của lưu trữ. Omnitron hiển thị cùng diễn giải này trong `omnitron metrics
---json`, kiểm tra sức khỏe daemon và trang Console Metrics. Một lần poll trạng thái bị mất kết nối
-tuyệt đối không được để lại trạng thái xác nhận lưu trữ màu xanh trên màn hình.
+Hàng đợi mặc định chứa tối đa 50.000 sample và 16 MiB dữ liệu UTF-8 đã tuần tự hóa, bao gồm cả các thao tác ghi đang thực thi (`storage.maxBufferSize`, `storage.maxBufferBytes`). Trước khi đưa vào bộ đệm, `prepareMetricSample()` xác thực tập label cuối cùng đã chuẩn hóa (tối đa **64 khóa** và **8.192 byte UTF-8** JSON đã tuần tự hóa bao gồm cả `app` đã chuẩn hóa, với khóa `<= 256` ký tự và giá trị chuỗi `<= 4.096` ký tự): các sample đưa vào bộ đệm vượt quá kích thước sẽ làm tăng `droppedSamples` mà không chặn các lần ghi sau, trong khi các lời gọi SQL trực tiếp hoặc `recordDurable()` sẽ bị từ chối. Khi tiếp nhận dữ liệu replica có gán nguồn (`writeInTransaction(trx, samples, sender)`), một `sender` đáng tin cậy (`<= 128` ký tự không rỗng khớp với `labels.node`) được phép thêm một khóa label và không tính `node` vào hạn mức nguồn 8.192 byte trong khi vẫn lưu trữ và băm toàn bộ tập label. Tình trạng tràn bộ đệm sẽ từ chối lưu trữ các sample mới và tăng `droppedSamples`; không thể nhầm lẫn tình trạng này với một thao tác ghi đã commit. Các lỗi chạy nền được bắt lại, hiển thị qua `getStorageStatus()` và gửi đến callback tùy chọn `onError(error, operation)`. Các lệnh ghi tường minh, flush và dọn dẹp vẫn bị reject khi lỗi. Các bộ đếm phản ánh tiến trình hiện tại; lịch sử trong cơ sở dữ liệu vẫn tồn tại khi tiến trình được thay thế.
 
-`sync.onFlush` là một thông báo sau khi ghi, không phải outbox nằm trong transaction. Lỗi của nó
-được báo cáo riêng và không bao giờ thử lại một thao tác ghi lưu trữ đã commit. Hãy dùng
-`afterWrite` cùng transaction được cung cấp để đưa vào hàng đợi một cách đáng tin cậy.
+Trạng thái bao gồm số lượng sample/byte đang chờ, dung lượng, thời gian đưa vào hàng đợi cũ nhất, lần ghi hoàn tất gần nhất, số lần ghi thất bại, tổn thất đã biết (`droppedSamples`), các quan sát định kỳ được chủ động bỏ qua (`sampledOut`, khi khác 0), các lỗi ghi/lưu giữ/callback và độ bền của bộ lưu trữ. Omnitron cung cấp cùng cách diễn giải này trong `omnitron metrics --json`, trạng thái sức khỏe daemon và trang Console Metrics. Một lần thăm dò trạng thái bị mất kết nối không được phép để lại chỉ báo lưu trữ màu xanh trên màn hình.
+
+`sync.onFlush` là thông báo sau khi ghi, không phải là một transactional outbox. Lỗi của nó được báo cáo riêng và không bao giờ thử lại một thao tác ghi lưu trữ đã commit. Hãy sử dụng `afterWrite` cùng với transaction được cung cấp để đưa vào hàng đợi một cách đáng tin cậy.
 
 ### Truy vấn lịch sử có giới hạn {#bounded-history-queries}
 
-Tên, app và các nhãn được lọc trong SQL trước khi áp dụng giới hạn trên từng chuỗi (series). Nhãn node vẫn là
-các chuỗi riêng biệt. `limit` nằm trong khoảng 1–2000 điểm trên mỗi chuỗi (mặc định 120); các SQL adapter
-mặc định lấy 24 giờ gần nhất khi bỏ trống `from`. Các khoảng thời gian (time bucket) tính trung bình đối với gauge
-và giữ giá trị cuối cùng cho `*_total`/`*_count`. Giới hạn bao phủ toàn bộ cửa sổ thời gian được yêu cầu,
-không chỉ các hàng đầu tiên. Giới hạn được áp dụng cho các điểm mới nhất.
+Tên metric, app và label được lọc trong SQL trước khi áp dụng giới hạn theo từng chuỗi. Các label node vẫn giữ thành các chuỗi riêng biệt. `limit` nằm trong khoảng 1–2000 điểm cho mỗi chuỗi (mặc định 120); các SQL adapter mặc định lấy 24 giờ gần nhất khi bỏ qua `from`. Các khung thời gian (time bucket) tính trung bình các gauge và giữ lại giá trị `*_total`/`*_count` cuối cùng. Các giới hạn bao phủ toàn bộ cửa sổ thời gian được yêu cầu, không chỉ các hàng đầu tiên. Giới hạn áp dụng cho các điểm mới nhất.
 
-Kết quả được giới hạn mặc định ở 100.000 điểm và 1.024 chuỗi. Các tùy chọn adapter
-`maxQueryPoints` và `maxQuerySeries` có thể hạ thấp các hạn mức này; giới hạn chuỗi có thể
-được nâng lên tới 4.096. Các truy vấn PostgreSQL mặc định có statement timeout là 10 giây.
-Nếu vượt quá hạn mức, truy vấn sẽ bị từ chối kèm hướng dẫn thu hẹp phạm vi truy vấn; nó không
-âm thầm cắt bớt lịch sử. Các nhãn được trả về một lần cho mỗi chuỗi. Các mẫu cho phép tối đa
-64 nhãn chuỗi và 8 KiB nhãn đã serialize. Hãy giữ độ phân mảnh (cardinality) ở mức thấp.
+Kết quả mặc định được giới hạn ở mức tối đa 100.000 điểm và 1.024 chuỗi. Các tùy chọn adapter `maxQueryPoints` và `maxQuerySeries` có thể hạ thấp các hạn mức này; giới hạn số chuỗi có thể tăng lên tối đa 4.096. Các truy vấn PostgreSQL có thời gian chờ câu lệnh (statement timeout) mặc định là 10 giây. Nếu vượt quá hạn mức, truy vấn sẽ bị từ chối kèm hướng dẫn thu hẹp phạm vi; hệ thống không âm thầm cắt bớt lịch sử. Các label được trả về một lần cho mỗi chuỗi. Mỗi sample cho phép tối đa 64 label chuỗi và 8 KiB label đã tuần tự hóa. Hãy giữ cardinality ở mức thấp.
 
 ## Decorator `@Metrics` {#metrics-decorator}
 
@@ -356,22 +336,15 @@ async process(order: Order) { /* … */ }
 async processNamed(order: Order) { /* … */ }
 ```
 
-Decorator nhận một chuỗi tùy chọn duy nhất `metricName` — giá trị
-được dùng làm nhãn `method` (mặc định là `ClassName.methodName`). Nó
-tự động gắn đo lường cho phương thức được bọc, ghi nhận ba registry metric
-trên mỗi lần gọi:
+Decorator nhận một chuỗi `metricName` tùy chọn duy nhất — đây là giá trị được dùng làm label `method` (mặc định là `ClassName.methodName`). Nó tự động đo lường (auto-instrument) phương thức được bọc, ghi lại ba metric vào registry trên mỗi lần gọi:
 
-| Registry metric | Loại | Các nhãn |
+| Metric trong registry | Loại | Labels |
 | --- | --- | --- |
 | `rpc_requests_total` | counter | `method`, `status` |
 | `rpc_request_duration_seconds` | histogram | `method` |
 | `rpc_errors_total` | counter | `method`, `error` |
 
-> **Yêu cầu kết nối (wiring).** Decorator đọc `MetricsService` của nó từ một
-> `WeakMap` được lập khóa theo instance — hãy gọi `attachMetricsService(instance,
-> service)` trong quá trình kết nối DI, nếu không decorator sẽ âm thầm không ghi nhận gì.
-> Nó chỉ ghi vào registry (xuất Prometheus); các metric này
-> không được đẩy vào bộ đệm lưu trữ.
+> **Yêu cầu kết nối (wiring).** Decorator đọc `MetricsService` của nó từ một `WeakMap` lấy instance làm khóa — hãy gọi `attachMetricsService(instance, service)` trong quá trình kết nối DI, nếu không decorator sẽ âm thầm không ghi lại gì cả. Nó chỉ ghi vào registry (Prometheus exposition); các metric này không được đẩy vào bộ đệm lưu trữ.
 
 ## Xuất dữ liệu Prometheus {#prometheus-exposition}
 
@@ -383,39 +356,36 @@ const text = await this.metrics.getPrometheusText();
 // ...
 ```
 
-Nếu một hệ thống giám sát hiện có cần định dạng này, hãy phục vụ nó thông qua một
-HTTP route thuộc sở hữu của ứng dụng với chính sách truy cập bắt buộc. Module Titan
-không mở endpoint `/metrics`. Omnitron daemon có MetricsServer tùy chọn riêng.
-Hãy sử dụng tên metric hợp lệ và các nhãn có giới hạn; bộ serialize không tự đổi tên chúng.
+Nếu một hệ thống giám sát hiện có cần định dạng này, hãy phục vụ nó thông qua một HTTP route thuộc quyền quản lý của ứng dụng với chính sách truy cập cần thiết. Module Titan không tự mở endpoint `/metrics`. Daemon Omnitron có MetricsServer tùy chọn riêng. Hãy sử dụng tên metric hợp lệ và các label có giới hạn; trình tuần tự hóa sẽ không tự động đổi tên chúng.
 
 ## Bề mặt RPC — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-Công khai `MetricsRpcService` một cách tường minh trên Netron khi cần. Service độc lập được định nghĩa tại
-[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts).
+Khi cần, hãy chủ động expose `MetricsRpcService` trên Netron. Service độc lập này được định nghĩa tại
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-metrics/src/rpc-service.ts).
 
-| Phương thức | Giá trị trả về | Xác thực / Phân quyền |
-| --- | --- | --- |
-| `getSnapshot()` | `MetricsSnapshot` | `allowAnonymous` |
-| `querySeries(filter)` | `MetricsTimeSeries[]` | `allowAnonymous` |
-| `getPrometheusText()` | `string` | `allowAnonymous` |
-| `getStorageStatus()` | `MetricsStorageStatus` | `@Public({ auth: true })` |
-| `flush()` | `{ flushed: true }` | `roles: ['admin', 'operator', 'service_role']` |
-| `cleanup()` | `{ cleaned: true }` | `roles: ['admin']` |
-| `evictApp({ app })` | `{ evicted: true }` | `roles: ['admin']` |
+| Phương thức                    | Giá trị trả về                | Xác thực            |
+| ------------------------------ | ----------------------------- | ------------------- |
+| `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`    |
+| `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`    |
+| `getPrometheusText()`          | `string`                      | `allowAnonymous`    |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | `@Public({ auth: true })` |
+| `flush()`                      | `{ flushed: true }`           | `roles: ['admin', 'operator', 'service_role']` |
+| `cleanup()`                    | `{ cleaned: true }`           | `roles: ['admin']`  |
+| `evictApp({ app })`            | `{ evicted: true }`           | `roles: ['admin']`  |
 
-Titan RPC service độc lập giữ lại các phương thức ẩn danh cho snapshot/history/scrape
-đối với các tích hợp hiện có, đồng thời yêu cầu truy cập đã xác thực cho
-`getStorageStatus`, `['admin', 'operator', 'service_role']` cho `flush`, và
-`['admin']` cho `cleanup` và `evictApp`. Facade của Omnitron bổ sung thêm
-yêu cầu các vai trò viewer, operator, admin hoặc control-plane cho các thao tác đọc. Endpoint Prometheus
-HTTP chuyên biệt tuân theo chính sách xác thực được cấu hình riêng của nó.
+Service RPC Titan độc lập vẫn giữ các phương thức lấy snapshot, lịch sử và scrape
+ẩn danh cho các tích hợp hiện có, đồng thời yêu cầu truy cập đã xác thực đối với
+`getStorageStatus`, vai trò `['admin', 'operator', 'service_role']` đối với `flush`, và
+`['admin']` đối với `cleanup` và `evictApp`. Ngoài ra, facade của Omnitron yêu cầu
+các vai trò viewer, operator, admin hoặc control-plane cho các thao tác đọc. Endpoint HTTP
+Prometheus chuyên dụng tuân theo chính sách xác thực riêng đã được cấu hình.
 
 ```typescript
 const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
 const snap = await metricsClient.getSnapshot();
 ```
 
-## Pipeline khi chạy (runtime) {#pipeline-at-runtime}
+## Pipeline tại thời điểm chạy {#pipeline-at-runtime}
 
 ```mermaid
 flowchart LR
@@ -433,44 +403,57 @@ flowchart LR
 
 Các bất biến chính:
 
-- **Một hàng đợi có giới hạn.** Các batch thất bại giữ nguyên danh tính của chúng cho đến khi thử lại;
-  tình trạng tràn hàng đợi được báo cáo là mất dữ liệu.
-- **Một lần flush được chờ.** Các caller đồng thời chờ các lần ghi mà chúng phụ thuộc vào;
-  một tác vụ ghi đang bận không bao giờ bị coi là một lần flush đã hoàn tất.
-- **Lưu giữ chạy định kỳ.** `cleanupInterval` mặc định là `3_600_000` ms
-  (`1h`) và áp dụng `maxAgeMs` cho backend lưu trữ (các SQL adapter sử dụng một
+- **Một hàng đợi có giới hạn.** Các batch thất bại vẫn giữ nguyên danh tính của chúng cho đến khi thử lại và
+  lùi các lần flush theo ngưỡng tự động về `flushInterval`; việc lấy mẫu lưu trữ
+  có chủ đích được báo cáo trong `sampledOut`, trong khi mất mát do tràn hàng đợi được báo cáo trong
+  `droppedSamples`.
+- **Một lần flush được await.** Các caller đồng thời sẽ chờ các thao tác ghi mà chúng phụ thuộc vào;
+  một writer đang bận không bao giờ bị coi là đã flush xong.
+- **Chính sách lưu giữ chạy định kỳ.** `cleanupInterval` mặc định là `3_600_000` ms
+  (`1h`) và áp dụng `maxAgeMs` cho backend lưu trữ (các bộ điều hợp SQL sử dụng
   bộ định thời lưu giữ thích ứng thay vì một khoảng thời gian cố định).
 
-## Tinh chỉnh lưu giữ dữ liệu {#retention-tuning}
+## Tinh chỉnh thời gian lưu giữ {#retention-tuning}
 
-Thời gian lưu giữ mặc định là 7 ngày với lượt quét dọn hàng giờ. Các giá trị thời lượng phải
-dương và dùng `s`, `m`, `h` hoặc `d`. Quá trình dọn dẹp SQL chạy theo các chunk có giới hạn,
-nhường tài nguyên giữa các batch và dừng một lượt quét sau khi hết hạn mức thời gian để lượt
-tiếp theo tiếp tục: PostgreSQL xóa tối đa **`1,000` hàng mỗi transaction**
-(tối đa 32 batch mỗi lượt với ngân sách 10 giây và tự động giảm một nửa kích thước thích ứng khi gặp
+Thời gian lưu giữ mặc định là 7 ngày với lượt quét dọn hàng giờ. Giá trị thời lượng phải
+dương và sử dụng đơn vị `s`, `m`, `h` hoặc `d`. Quá trình dọn dẹp SQL chạy theo các chunk có giới hạn,
+nhường tài nguyên giữa các batch và dừng một lượt chạy khi hết ngân sách thời gian để lượt
+quét tiếp theo chạy tiếp: PostgreSQL xóa tối đa **`1,000` hàng mỗi transaction**
+(tối đa 32 batch mỗi lượt với ngân sách 10 giây và giảm một nửa thích ứng khi gặp
 statement timeout `57014`), trong khi SQLite bắt đầu ở **64 hàng** mỗi câu lệnh
-và tự điều chỉnh thích ứng trong khoảng `1` đến `256` hàng. Khi một lượt quét PostgreSQL bị hoãn với
-`deferred: 'slow-write'` trước khi commit trang đầu tiên trong lúc có tác vụ ghi
-đang hoạt động, bộ định thời thử lại sẽ kiểm tra trạng thái tác vụ ghi cục bộ/hàng đợi mỗi 1 giây
-(mà không gửi SQL) cho đến hạn thử lại ban đầu và bắt đầu sớm ngay khi
-hệ thống rảnh, tận dụng các khoảng trống giữa các lần commit của replica. Các lỗi vẫn hiển thị trong chẩn đoán
-lưu trữ.
+và tự điều chỉnh trong khoảng từ `1` đến `256` hàng. Khi một lượt chạy PostgreSQL bị hoãn với
+`deferred: 'slow-write'` trước khi commit trang đầu tiên trong lúc có một writer đang
+hoạt động, bộ định thời thử lại sẽ kiểm tra trạng thái writer/backlog cục bộ mỗi 1 giây
+(không gửi câu lệnh SQL) cho đến hạn thử lại ban đầu và bắt đầu sớm ngay khi hệ thống yên tĩnh,
+tận dụng các khoảng nghỉ giữa các lần commit trên replica. Các lỗi vẫn hiển thị trong
+chẩn đoán lưu trữ.
 
-Hãy ước tính dung lượng từ mức tăng trưởng thực tế đo được của hàng/chỉ mục/WAL. Ở tốc độ 1.000 mẫu/giây, một ngày
-là 86,4 triệu mẫu và bảy ngày là 604,8 triệu; đây là lượng lưu trữ đáng kể.
-Hãy giảm tần suất thu thập, độ phân mảnh nhãn hoặc thời gian lưu giữ để phù hợp với tải công việc.
-Chính sách xóa hàng giờ không phải là phân vùng (partitioning) hay giảm mẫu (downsampling). Thời hạn lưu giữ của replication outbox
-là độc lập: việc tỉa bớt lịch sử biểu đồ không thể xóa các gói gửi đang chờ xử lý.
+Hãy ước tính dung lượng từ mức tăng trưởng hàng/chỉ mục/WAL đo được. Ở mức 1.000 mẫu/giây, một ngày
+tạo ra 86,4 triệu mẫu và bảy ngày là 604,8 triệu mẫu; đây là lượng lưu trữ rất lớn.
+Hãy giảm tần suất thu thập, số lượng nhãn phân biệt (cardinality) hoặc thời gian lưu giữ để phù hợp với khối lượng công việc.
+Chính sách xóa hàng giờ không phải là phân vùng (partitioning) hay giảm mẫu (downsampling). Thời gian lưu giữ
+outbox sao chép (replication outbox) là độc lập: việc cắt tỉa lịch sử biểu đồ không thể xóa các lượt gửi đang chờ xử lý.
 
-## Kiểm soát kích thước & cardinality {#sizing--cardinality-control}
+## Định cỡ & kiểm soát cardinality {#sizing--cardinality-control}
 
-Mỗi tập label riêng biệt sẽ tạo ra trạng thái trong registry và dữ liệu chuỗi thời gian (time-series). Hãy loại bỏ các định danh request, người dùng và tài liệu khỏi label; thay vào đó, hãy sử dụng các danh mục hữu hạn như route hoặc status. Việc thêm label có thể làm số lượng series tăng theo cấp số nhân. `MetricsRegistry` đang chạy mặc định giới hạn `maxSeries = 10_000` series hoạt động trên tất cả các family (một slot cho mỗi series, bao gồm cả histogram cùng toàn bộ các bucket của nó) và sẽ loại bỏ (evict) series ít được ghi gần đây nhất khi đầy; thao tác đọc và scrape không làm thay đổi thứ tự gần đây này, còn các schema được khai báo tường minh bằng `define()` vẫn tồn tại qua các family rỗng và qua `reset()` (chỉ bị xóa bởi `clear()`). Bạn có thể kiểm tra mức sử dụng hiện tại bằng `getRegistry().getSeriesStatus(): MetricsSeriesStatus` (`{ activeSeries, maxSeries, families, evictedSeries }`).
+Mỗi tập hợp nhãn phân biệt sẽ tạo ra trạng thái trong registry và dữ liệu chuỗi thời gian (time-series). Hãy loại bỏ
+các định danh request, người dùng và tài liệu khỏi nhãn; thay vào đó hãy dùng các danh mục có giới hạn như route
+hoặc status. Việc thêm nhãn có thể nhân lên số lượng chuỗi. `MetricsRegistry` đang chạy
+mặc định ở mức `maxSeries = 10_000` chuỗi hoạt động trên tất cả các họ (một slot cho mỗi
+chuỗi, bao gồm cả histogram với toàn bộ các bucket của nó) và loại bỏ chuỗi được ghi ít
+gần đây nhất khi đầy; thao tác đọc và scrape không làm thay đổi thứ tự gần đây, và
+các schema `define()` tường minh vẫn tồn tại qua các họ trống và `reset()` (chỉ bị xóa
+bởi `clear()`). Kiểm tra mức sử dụng hiện tại bằng
+`getRegistry().getSeriesStatus(): MetricsSeriesStatus`
+(`{ activeSeries, maxSeries, families, evictedSeries }`).
 
-Hàng đợi lưu trữ (storage queue) mặc định chứa tối đa 50.000 mẫu (sample) và 16 MiB. Các giới hạn và bộ đếm mất mát của hàng đợi được cung cấp thông qua `getStorageStatus()`. Hãy tinh chỉnh riêng `maxSeries` và ngân sách hàng đợi lưu trữ cho phù hợp với khối lượng công việc của bạn.
+Hàng đợi lưu trữ mặc định chứa 50.000 mẫu và 16 MiB. Các giới hạn và bộ đếm mất mát
+của nó có sẵn thông qua `getStorageStatus()`. Hãy tinh chỉnh `maxSeries` và
+ngân sách hàng đợi lưu trữ một cách độc lập cho khối lượng công việc của bạn.
 
-## Các token {#tokens}
+## Các Token {#tokens}
 
-| Token                       | Loại                          |
+| Token                       | Kiểu                          |
 | --------------------------- | ----------------------------- |
 | `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
 | `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
@@ -479,39 +462,55 @@ Hàng đợi lưu trữ (storage queue) mặc định chứa tối đa 50.000 m�
 ## Vòng đời {#lifecycle-1}
 
 Module factory gọi `MetricsService.start()` khi DI khởi tạo service:
-- Khởi chạy process collector và mọi tích hợp orchestrator được cung cấp tường minh theo chu kỳ `collection.interval` (mặc định 5 giây).
-- Lên lịch flush theo chu kỳ `storage.flushInterval` (mặc định 5 giây).
-- Lên lịch dọn dẹp theo chính sách lưu giữ (retention cleanup) (chu kỳ cố định `retention.cleanupInterval`, mặc định 1 giờ, đối với bộ nhớ trong RAM; các bộ hẹn giờ `scheduleRetention` thích ứng đối với các SQL adapter).
+- Khởi động bộ thu thập tiến trình (process collector) và bất kỳ tích hợp orchestrator nào được cung cấp tường minh
+  theo chu kỳ `collection.interval` (mặc định 5 giây).
+- Lên lịch flush theo `storage.flushInterval` (mặc định 5 giây).
+- Lên lịch dọn dẹp theo chính sách lưu giữ (`retention.cleanupInterval` cố định, mặc định 1 giờ,
+  đối với lưu trữ bộ nhớ; các bộ định thời `scheduleRetention` thích ứng đối với các bộ điều hợp SQL).
 
-`stop()` thực hiện quy trình ngược lại theo thứ tự:
-- Dừng collector.
-- Xóa các bộ hẹn giờ flush + cleanup.
-- Xả sạch (drain) bộ đệm của collector.
-- Gọi `flush()` lần cuối cùng và chờ các thao tác ghi `recordDurable` đang hoạt động hoàn tất.
+`stop()` thực hiện ngược lại theo thứ tự:
+- Dừng bộ thu thập.
+- Xóa các bộ định thời flush và dọn dẹp.
+- Rút cạn bộ đệm của bộ thu thập.
+- Gọi `flush()` một lần cuối cùng và await các thao tác ghi `recordDurable` đang hoạt động.
 
-Titan DI gọi `onDestroy()` khi hủy service, chờ `stop()` hoàn tất trước khi các dependency lưu trữ của nó bị hủy. Khi tự khởi tạo `MetricsService` thủ công, hãy gọi `stop()` trước khi đóng kết nối cơ sở dữ liệu của bạn. Một lần flush thất bại sẽ reject và vẫn hiển thị trong thông tin chẩn đoán; việc buộc chấm dứt tiến trình sẽ không thể lưu bền vững bộ đệm trong bộ nhớ chưa được commit.
+Titan DI gọi `onDestroy()` khi hủy service, await `stop()` trước khi
+các phụ thuộc lưu trữ của nó bị hủy. Khi tự khởi tạo `MetricsService`,
+hãy gọi `stop()` trước khi đóng kết nối cơ sở dữ liệu của bạn. Một lần flush thất bại sẽ reject và
+vẫn hiển thị trong phần chẩn đoán; việc chấm dứt tiến trình cưỡng bức không thể lưu bền vững
+bộ đệm trong bộ nhớ chưa được commit.
 
-Cả hai bộ hẹn giờ đều gọi `unref()` để không giữ cho event loop tiếp tục chạy một cách không cần thiết.
+Cả hai bộ định thời đều gọi `unref()` để chúng không giữ event loop tiếp tục chạy.
 
 ## Các anti-pattern {#anti-patterns}
 
-- **Label theo từng người dùng.** Tạo một label cho mỗi `userId` sẽ sinh ra một chuỗi thời gian mới cho từng người dùng, làm bùng nổ cardinality. Hãy giữ các label có cardinality thấp (`tier`, `region`, `status`).
-- **Counter bị giảm giá trị.** Counter chỉ tăng đơn điệu. Hãy dùng gauge cho các giá trị có thể tăng *và* giảm.
-- **Histogram có quá nhiều bucket.** Mỗi bucket là một chuỗi thời gian riêng biệt. Từ năm đến mười bucket cho mỗi histogram thường là mức hợp lý.
-- **Thiếu label tùy chỉnh.** Hãy thiết lập `appName` bắt buộc cho collector, và tự truyền `labels.app` cho các bản ghi tùy chỉnh cần truy vấn theo ứng dụng.
-- **Nhầm lẫn giữa thu thập và commit.** Cả `record` và `recordTyped` đều đưa dữ liệu lịch sử vào hàng đợi. Hãy dùng `recordDurable` khi bên gọi cần xác nhận đã ghi vào cơ sở dữ liệu.
-- **Tắt cơ chế retention.** Để các mẫu tích tụ vô thời hạn sẽ làm đầy ổ đĩa trên Postgres / SQLite. Giá trị mặc định `'7d'` là hợp lý.
-- **Cho phép RPC ẩn danh đối với `cleanup` / `flush` / `evictApp`.** Các phương thức này làm thay đổi trạng thái. Cấu hình mặc định yêu cầu xác thực — đừng nới lỏng quy định này trên môi trường production.
+- **Nhãn theo từng người dùng.** Một nhãn cho mỗi `userId` sẽ tạo ra một chuỗi thời gian mới
+  cho mỗi người dùng, làm bùng nổ cardinality. Hãy giữ các nhãn có cardinality
+  thấp (`tier`, `region`, `status`).
+- **Counter bị giảm giá trị.** Counter chỉ tăng
+  đơn điệu. Hãy dùng gauge cho các giá trị có thể tăng *và* giảm.
+- **Histogram có quá nhiều bucket.** Mỗi bucket là một
+  chuỗi thời gian riêng biệt. Năm đến mười bucket cho mỗi histogram thường là hợp lý.
+- **Thiếu nhãn tùy chỉnh.** Hãy thiết lập `appName` bắt buộc của bộ thu thập, và tự cung cấp
+  `labels.app` cho các bản ghi tùy chỉnh cần truy vấn theo ứng dụng.
+- **Nhầm lẫn giữa thu thập và commit.** Cả `record` và `recordTyped` đều đưa
+  lịch sử vào hàng đợi. Hãy dùng `recordDurable` khi caller cần xác nhận từ cơ sở dữ liệu.
+- **Tắt chính sách lưu giữ.** Để các mẫu tích tụ
+  vô thời hạn sẽ làm đầy ổ đĩa trên Postgres / SQLite. Giá trị mặc định `'7d'`
+  là hợp lý.
+- **Cho phép RPC ẩn danh đối với `cleanup` / `flush` / `evictApp`.** Các phương thức này
+  làm thay đổi trạng thái. Giá trị mặc định yêu cầu xác thực — đừng nới lỏng quy tắc này trên
+  môi trường production.
 
 ## Xem thêm {#see-also}
 
 - [Thực hành tốt nhất / Khả năng quan sát](../best-practices/observability.md)
   — log, metric và trace phối hợp cùng nhau
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — gửi metric ra khỏi
-  host qua cơ chế store-and-forward
-- [`titan-health`](./health.mdx) — đăng ký health indicator hiển thị
-  trạng thái kết nối của `MetricsService`
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — gửi metric
+  ra ngoài host thông qua cơ chế lưu trữ và chuyển tiếp (store-and-forward)
+- [`titan-health`](./health.mdx) — đăng ký chỉ báo sức khỏe
+  hiển thị khả năng kết nối của `MetricsService`
 - [Tham chiếu Token & RPC](./tokens-reference.mdx) — danh mục đầy đủ các
   token
 - [Di chuyển / Từ prom-client](../migrations/from-prom-client.md) —
-  lộ trình di chuyển từng bước chuẩn xác
+  lộ trình chuyển đổi chính xác

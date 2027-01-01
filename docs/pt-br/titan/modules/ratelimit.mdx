@@ -5,7 +5,7 @@ title: "titan-ratelimit — Limitação de taxa"
 description: "Escolha uma política de limitação de taxa e armazenamento, inspecione decisões e trate limites esgotados."
 locale: "pt-br"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "d6c4017c89e09e18"
+canonicalSha256: "918e16950ed69386"
 ---
 
 # titan-ratelimit — Limitação de taxa {#titan-ratelimit}
@@ -282,7 +282,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` suporta `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited` e `getTier`. Observe que, na versão `v0.4.45`,
+`onRateLimited` e `getTier`. Observe que, na versão `v0.4.46`,
 `skipSuccessfulRequests`, `skipFailedRequests` e `globalMaxRequests` nas
 opções do middleware HTTP são declarados, mas não implementados (no-ops).
 

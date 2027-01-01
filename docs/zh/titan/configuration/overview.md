@@ -6,7 +6,7 @@ title: "配置"
 description: "面向 Titan 应用的分层、可校验且支持热重载的配置系统。"
 locale: "zh"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # 配置 {#configuration}
@@ -82,8 +82,8 @@ class UsersService {
 
 来自 `@omnitron-dev/titan/module/config` 的 `@InjectConfig()` 是 `@Inject(CONFIG_SERVICE_TOKEN)` 的参数装饰器简写——它注入的是 **`ConfigService` 实例**，而非原始配置对象。（注意：`@omnitron-dev/titan/decorators` 导出了另一个 `@InjectConfig(path)` 装饰器，底层基于 Nexus 的内部配置存储。）
 
-:::warning{title="`v0.4.45` 中仅含元数据的配置装饰器"}
-在 `v0.4.45` 中，来自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（方法装饰器）仅为元数据占位符，**并未**接入 `ConfigModule`、`ConfigService` 或 Nexus 依赖注入（`@Config` 会读取 `this.__configService`，但没有任何逻辑对其赋值，因此始终求值为 `undefined`）。请始终通过 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，并通过 `config.onChange(...)` 订阅配置变更。
+:::warning{title="`v0.4.46` 中仅含元数据的配置装饰器"}
+在 `v0.4.46` 中，来自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（方法装饰器）仅为元数据占位符，**并未**接入 `ConfigModule`、`ConfigService` 或 Nexus 依赖注入（`@Config` 会读取 `this.__configService`，但没有任何逻辑对其赋值，因此始终求值为 `undefined`）。请始终通过 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，并通过 `config.onChange(...)` 订阅配置变更。
 :::
 
 ## 为什么要在启动时校验 {#why-validate-at-boot}

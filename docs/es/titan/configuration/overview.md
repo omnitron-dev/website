@@ -6,7 +6,7 @@ title: "Configuración"
 description: "Configuración por capas, validada y recargable en caliente para aplicaciones Titan."
 locale: "es"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # Configuración {#configuration}
@@ -82,8 +82,8 @@ class UsersService {
 
 `@InjectConfig()` de `@omnitron-dev/titan/module/config` es un decorador de parámetro abreviado para `@Inject(CONFIG_SERVICE_TOKEN)` — inyecta la **instancia de `ConfigService`**, no un objeto de configuración sin procesar. (Nota: `@omnitron-dev/titan/decorators` exporta un decorador `@InjectConfig(path)` distinto, respaldado por el almacén de configuración interno de Nexus).
 
-:::warning{title="Decoradores de configuración solo de metadatos en `v0.4.45`"}
-`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` y `@ConfigProvider` (un decorador de método) de `@omnitron-dev/titan/module/config` son stubs solo de metadatos en `v0.4.45` y **no** están conectados a `ConfigModule`, `ConfigService` ni a la inyección de dependencias de Nexus (`@Config` lee `this.__configService`, que nada establece, por lo que siempre evalúa a `undefined`). Inyecta siempre `ConfigService` mediante `@Inject(CONFIG_SERVICE_TOKEN)` (o `@InjectConfig()`) y suscríbete a los cambios con `config.onChange(...)`.
+:::warning{title="Decoradores de configuración solo de metadatos en `v0.4.46`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` y `@ConfigProvider` (un decorador de método) de `@omnitron-dev/titan/module/config` son stubs solo de metadatos en `v0.4.46` y **no** están conectados a `ConfigModule`, `ConfigService` ni a la inyección de dependencias de Nexus (`@Config` lee `this.__configService`, que nada establece, por lo que siempre evalúa a `undefined`). Inyecta siempre `ConfigService` mediante `@Inject(CONFIG_SERVICE_TOKEN)` (o `@InjectConfig()`) y suscríbete a los cambios con `config.onChange(...)`.
 :::
 
 ## Por qué validar al arrancar {#why-validate-at-boot}

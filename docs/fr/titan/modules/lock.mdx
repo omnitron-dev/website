@@ -5,7 +5,7 @@ title: "Module titan-lock"
 description: "Acquérez, renouvelez et libérez un verrou stocké dans Redis et gérez la perte de propriété."
 locale: "fr"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "160c998f6ef91bf0"
+canonicalSha256: "adb69dc464913286"
 ---
 
 # titan-lock {#titan-lock}
@@ -143,7 +143,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Notez que malgré le nom de l'option `exponentialBackoff`, la version `v0.4.45` calcule un délai linéaire `retryDelay * (attempt + 1)` entre les tentatives, et `IDistributedLockService.withLock` ne déclare que l'unique signature `Promise<T>` (utilisez `DistributedLockService` lorsque vous vous appuyez sur la surcharge `Promise<T | undefined>`).
+Notez que malgré le nom de l'option `exponentialBackoff`, la version `v0.4.46` calcule un délai linéaire `retryDelay * (attempt + 1)` entre les tentatives, et `IDistributedLockService.withLock` ne déclare que l'unique signature `Promise<T>` (utilisez `DistributedLockService` lorsque vous vous appuyez sur la surcharge `Promise<T | undefined>`).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

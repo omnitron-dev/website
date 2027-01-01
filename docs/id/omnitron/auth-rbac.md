@@ -6,7 +6,7 @@ title: "Autentikasi & RBAC"
 description: "Autentikasi, sesi, JWT, peran RBAC, propagasi konteks RLS."
 locale: "id"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "a1beb6a17d7a74a9"
+canonicalSha256: "a7c03224e10ead38"
 ---
 
 # Autentikasi & RBAC {#auth-rbac}
@@ -456,7 +456,7 @@ Saat ini Console belum memiliki alur pendaftaran atau verifikasi MFA. Field `tot
 4. **Claim & apply:** pemilik memasukkan kata sandi baru pada origin aplikasi; aplikasi memanggil `claim` untuk memperoleh grant yang dipisahkan berdasarkan domain dan menjalankan `ApplicationOwnerRecovery@1.replaceOwnPassword`, memperbarui pemverifikasi kata sandi, memajukan epoch pencabutan sesi, dan menulis tanda terima bertanda tangan dalam satu transaksi.
 5. **Acknowledge / reconcile:** aplikasi mengirimkan tanda terima bertanda tangan ke `OmnitronOwnerRecovery.acknowledge`. Jika balasan hilang setelah `claim`, `OmnitronOwnerRecovery.status` dan `cancel` mengembalikan otorisasi `receipt-query` / `fence` bertanda tangan yang dieksekusi aplikasi terhadap layanan `ApplicationOwnerRecovery@1` miliknya sendiri (`cancel` hanya menutup operasi yang belum diklaim; percobaan ulang tidak dapat menerbitkan ulang otoritas hanya dari ID operasi).
 
-[Integrasi aplikasi](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokol commissioning dan pemulihan](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Integrasi aplikasi](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protokol commissioning dan pemulihan](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Autentikasi di WebSocket {#auth-in-websockets}
 

@@ -6,7 +6,7 @@ title: "Klaster + Armada"
 description: "Omnitron multi-node — pemilihan leader, replikasi state, operasi armada."
 locale: "id"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Klaster + armada {#cluster-fleet}
@@ -501,9 +501,9 @@ Boot maju setelah penggantian eksternal memerlukan digest `review-forward` yang
 terpisah. `omnitron service system-transition-worker` adalah worker tersembunyi
 yang diluncurkan oleh mekanisme transisi. Jangan menjalankannya secara manual.
 
-Lihat [panduan peningkatan host 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[panduan deployment](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) dan
-[panduan kapasitas klaster](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+Lihat [panduan peningkatan host 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[panduan deployment](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) dan
+[panduan kapasitas klaster](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
 untuk masukan kualifikasi, kondisi admisi, kebijakan kapasitas replika, dan prosedur pemulihan.
 
 ### Kapasitas klaster dan admisi bergulir {#cluster-capacity-and-rolling-admission}

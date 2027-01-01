@@ -6,7 +6,7 @@ title: "クラスター + フリート"
 description: "マルチノード構成の Omnitron — リーダー選出、状態レプリケーション、フリート操作。"
 locale: "ja"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # クラスター + フリート {#cluster-fleet}
@@ -394,7 +394,7 @@ Linux systemd 上の 3 つのロールすべてに対する無人直接コール
 
 受信者側では、`omnitron service system-delivery` がファイルを受信する前に、登録済みのエンドポイント、アカウント、および物理インスタンスを確認します。`omnitron service system-preview` はサービスアカウント配下の保持された両方のランタイムプレビューを読み取り、`omnitron service system-transition`（`prepare`、`apply`、`recover`、`observe-prepare`、`observe`）はレビュー済みの systemd ペアトランジションを監督します。ホスト側のリコンシリエーションにより、中断された操作を検査できます。外部置換後のフォワードブートには、別途 `review-forward` ダイジェストが必要です。`omnitron service system-transition-worker` はトランジション機構によって起動される非表示のワーカーです。手動で呼び出さないでください。
 
-適格性確認の入力、受け入れ条件、レプリカキャパシティポリシー、およびリカバリ手順については、[0.4.45 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md)、[デプロイガイド](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md)、および[クラスターキャパシティガイド](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)を参照してください。
+適格性確認の入力、受け入れ条件、レプリカキャパシティポリシー、およびリカバリ手順については、[0.4.46 ホストアップグレードガイド](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md)、[デプロイガイド](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md)、および[クラスターキャパシティガイド](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)を参照してください。
 
 ### クラスターキャパシティとローリングアドミッション {#cluster-capacity-and-rolling-admission}
 

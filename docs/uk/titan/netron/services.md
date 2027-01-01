@@ -6,7 +6,7 @@ title: "Сервіси"
 description: "@Service, @Public, дескриптори сервісів і піри."
 locale: "uk"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # Сервіси {#services}
@@ -166,7 +166,7 @@ class OrdersService {
 
 `@Service` виявляє поля екземпляра з `@Public()` із метаданих прототипу (`netron:public-fields`) без створення екземпляра класу під час імпорту, а підкласи успадковують і можуть перевизначати метадані полів без мутації батьківського класу. Базові мережеві задачі Netron (`CORE_TASK_*`) реєструються з явними мережевими іменами (`TaskManager.addTask(fn, wireName)`), тому мініфікація ніколи не порушує маршрутизацію.
 
-`@Auth(...)` у версії `v0.4.45` є **лише декоратором рівня методу** — він не компілюється на оголошенні класу, а авторизатор методів Netron ніколи не зчитує метадані `@Auth` рівня класу (або `AuthConfig.inherit` / `override`). Оголошуйте `@Auth(...)` (або `@Public({ auth: ... })`) для кожного відкритого методу з `@Public()`:
+`@Auth(...)` у версії `v0.4.46` є **лише декоратором рівня методу** — він не компілюється на оголошенні класу, а авторизатор методів Netron ніколи не зчитує метадані `@Auth` рівня класу (або `AuthConfig.inherit` / `override`). Оголошуйте `@Auth(...)` (або `@Public({ auth: ... })`) для кожного відкритого методу з `@Public()`:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

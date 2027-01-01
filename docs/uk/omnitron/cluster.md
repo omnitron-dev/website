@@ -6,7 +6,7 @@ title: "Кластер + флот"
 description: "Багатовузловий Omnitron — вибір лідера, реплікація стану, операції з флотом."
 locale: "uk"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Кластер + флот {#cluster-fleet}
@@ -512,9 +512,9 @@ systemd. Узгодження на боці хоста може перевіри
 `omnitron service system-transition-worker` — це прихований воркер,
 який запускається механізмом переходу. Не викликайте його вручну.
 
-Див. [посібник з оновлення хостів для 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[посібник із розгортання](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) та
-[посібник із ємності кластера](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md),
+Див. [посібник з оновлення хостів для 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[посібник із розгортання](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) та
+[посібник із ємності кластера](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md),
 щоб дізнатися про вхідні дані кваліфікації, умови допуску, політики ємності реплік і процедури відновлення.
 
 ### Ємність кластера та послідовний допуск {#cluster-capacity-and-rolling-admission}

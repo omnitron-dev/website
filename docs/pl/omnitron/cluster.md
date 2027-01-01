@@ -6,7 +6,7 @@ title: "Klaster i flota"
 description: "Omnitron wielowęzłowy — wybór lidera, replikacja stanu i operacje na flocie."
 locale: "pl"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Klaster i flota {#cluster-fleet}
@@ -580,9 +580,9 @@ skrótu `review-forward`. `omnitron service system-transition-worker` to ukryty
 proces roboczy uruchamiany przez mechanizm przejścia. Nie należy go wywoływać
 ręcznie.
 
-Zobacz [przewodnik aktualizacji hostów 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-[przewodnik wdrażania](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md)
-oraz [przewodnik pojemności klastra](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md),
+Zobacz [przewodnik aktualizacji hostów 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+[przewodnik wdrażania](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md)
+oraz [przewodnik pojemności klastra](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md),
 aby poznać dane kwalifikacyjne, warunki dopuszczenia, polityki pojemności replik
 oraz procedury odzyskiwania.
 

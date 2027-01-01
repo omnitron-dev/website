@@ -6,7 +6,7 @@ title: "Ortak Yardımcılar (common)"
 description: "Tür belirteçleri, promise yardımcıları, nesne araçları ve veri yapıları."
 locale: "tr"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -39,7 +39,7 @@ Bun ve Deno ortamlarında çalışır.
 
 ## Tür belirteçleri {#type-predicates}
 
-`boolean` döndüren 50'den fazla çalışma zamanı belirteç yardımcısı (not: `v0.4.45` sürümünde yalnızca `isBigInt`,
+`boolean` döndüren 50'den fazla çalışma zamanı belirteç yardımcısı (not: `v0.4.46` sürümünde yalnızca `isBigInt`,
 `isAsyncGenerator` ve `Array.isArray` TypeScript `is X` type-guard
 daraltması bildirir; diğer belirteçler düz `boolean` döndürür):
 

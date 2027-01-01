@@ -6,7 +6,7 @@ title: "Kimlik Doğrulama ve RBAC"
 description: "Kimlik doğrulama, oturumlar, JWT, RBAC rolleri ve RLS bağlamı yayılımı."
 locale: "tr"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "a1beb6a17d7a74a9"
+canonicalSha256: "a7c03224e10ead38"
 ---
 
 # Kimlik Doğrulama ve RBAC {#auth-rbac}
@@ -369,7 +369,7 @@ Console'da şu anda MFA kaydı veya doğrulama akışı yoktur. Saklanan `totpEn
 4. **Talep etme ve uygulama (Claim & apply):** Sahip, uygulama kaynağında yeni parolayı girer; uygulama, etki alanından ayrılmış bir izin almak için `claim` çağrısı yapar ve `ApplicationOwnerRecovery@1.replaceOwnPassword` yöntemini çalıştırarak tek bir işlemde parola doğrulayıcısını günceller, oturum iptal dönemini (epoch) ilerletir ve imzalı bir alındı yazar.
 5. **Alındı bildirme / uzlaştırma (Acknowledge / reconcile):** Uygulama, imzalı alındıyı `OmnitronOwnerRecovery.acknowledge` yöntemine iletir. `claim` sonrasında bir yanıt kaybolursa, `OmnitronOwnerRecovery.status` ve `cancel`, uygulamanın kendi `ApplicationOwnerRecovery@1` servisine karşı yürüteceği imzalı `receipt-query` / `fence` yetkilendirmelerini döndürür (`cancel` yalnızca talep edilmemiş işlemleri kapatır; yeniden deneme tek başına bir işlem kimliğinden yetkiyi yeniden düzenleyemez).
 
-[Uygulama entegrasyonu](../titan/modules/auth.mdx#owner-recovery-protocol) · [Devreye alma ve kurtarma protokolü](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Uygulama entegrasyonu](../titan/modules/auth.mdx#owner-recovery-protocol) · [Devreye alma ve kurtarma protokolü](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## WebSocket'lerde kimlik doğrulama {#auth-in-websockets}
 

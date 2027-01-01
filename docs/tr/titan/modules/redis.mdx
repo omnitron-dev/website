@@ -5,7 +5,7 @@ title: "titan-redis Modülü"
 description: "Bir Titan uygulaması içinde Redis bağlantılarını yapılandırın ve yaşam döngülerini yönetin."
 locale: "tr"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # titan-redis Modülü {#titan-redis}
@@ -155,7 +155,7 @@ RedisModule.forRootAsync({
 | `sentinelName` | `string` | — |
 | `tls` | `IRedisTlsOptions` | — |
 
-(`protocol?: 2 | 3` seçeneği `IRedisClientOptions` üzerinde tanımlıdır ancak `v0.4.45` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
+(`protocol?: 2 | 3` seçeneği `IRedisClientOptions` üzerinde tanımlıdır ancak `v0.4.46` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
 
 Seçenek iletimi mevcut olmayan alanları atlar (`exactOptionalPropertyTypes` ile uyumludur); böylece belirtilmeyen seçenekler hiçbir zaman `commonOptions` veya sürücü varsayılanlarının üzerine yazmaz. Buna karşılık açıkça belirtilen `false`, `0` veya `null` ayarları (örneğin `maxRetriesPerRequest: null`) olduğu gibi korunur ve Cluster düğüm varsayılanları `redisOptions` altına yönlendirilir.
 

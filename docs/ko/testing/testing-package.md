@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing 패키지"
 description: "크로스 런타임 테스팅 유틸리티 — 비동기 헬퍼, 런타임 어댑터, 목(mock) 타입."
 locale: "ko"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing 패키지 {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 동일한 테스트 코드 경로가 `describe`, `it`, `test`, `expect`, 네 가지 훅(hook), 그리고 핵심 `vi` 모킹(`fn`, `spyOn`, `isMockFunction` 및 타이머 메서드)에 대해 Node(Vitest 사용), Bun(`bun:test` 사용), Deno(`Deno.test` 사용)에서 변경 없이 실행됩니다. 이는 세 런타임 모두에 걸친 패키지의 어댑터 표면 테스트(adapter surface test)로 보장됩니다. (모듈 모킹과 같은 고급 Vitest 전용 API는 Node/Vitest 전용으로 유지됩니다.)
 
-**가짜 타이머(Fake timers) 주의사항:** `fakeTimers`는 Node/Vitest 및 Deno(`FakeTime`)에서 동작하지만, **Bun**에서는 `fakeTimers`가 `timerUtils`에 위임되며 `v0.4.45`에서 아무 동작도 하지 않는 no-op으로 처리됩니다(`supportsFakeTimers()` / `skipIfNoFakeTimers()`로 확인하세요). 루트 런타임 내보내기(export)에는 `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers`와 직접 어댑터 하위 경로인 `./runtime/vitest`, `./runtime/node`, `./runtime/bun`, `./runtime/deno`도 포함됩니다.
+**가짜 타이머(Fake timers) 주의사항:** `fakeTimers`는 Node/Vitest 및 Deno(`FakeTime`)에서 동작하지만, **Bun**에서는 `fakeTimers`가 `timerUtils`에 위임되며 `v0.4.46`에서 아무 동작도 하지 않는 no-op으로 처리됩니다(`supportsFakeTimers()` / `skipIfNoFakeTimers()`로 확인하세요). 루트 런타임 내보내기(export)에는 `isNode`, `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`, `clearAllTimers`와 직접 어댑터 하위 경로인 `./runtime/vitest`, `./runtime/node`, `./runtime/bun`, `./runtime/deno`도 포함됩니다.
 
 ## 타입이 지정된 목(mock) 함수 {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-두 번째 인자로 기대하는 문자열, 정규표현식(RegExp), 또는 오류 생성자를 항상 전달하세요(`expectedError`를 생략하면 resolve된 프로미스의 단언 오류가 포착되어 삼켜지는 `v0.4.45` 버그가 있습니다).
+두 번째 인자로 기대하는 문자열, 정규표현식(RegExp), 또는 오류 생성자를 항상 전달하세요(`expectedError`를 생략하면 resolve된 프로미스의 단언 오류가 포착되어 삼켜지는 `v0.4.46` 버그가 있습니다).
 
 ## 범용 헬퍼 — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -259,8 +259,8 @@ describe('users service', () => {
 
 `TestModule`은 `mock()`, `stub()`, `override(token).useValue / useClass / useFactory`, `spy()`, `get()`, `resetMocks()`, `clearMocks()`, 그리고 `restore()`도 제공합니다.
 
-:::warning{title="`v0.4.45`에서의 `TestModule.createApplication()`"}
-`createApplication()`은 애플리케이션을 시작하지 **않으며**, `v0.4.45`에서는 `Application`의 게터 전용 `container` 속성에 값을 다시 할당하려고 시도합니다(ESM strict 모드에서 `TypeError: Cannot set property container of #<Application> which has only a getter`를 발생시킵니다). `createTestModule`은 `mod.getContainer()`를 통한 컨테이너 수준 테스트용으로만 사용하고, 테스트에 전체 `Application` 생명주기가 필요한 경우 `Application.create({ modules, providers, disableGracefulShutdown: true })`를 사용하세요.
+:::warning{title="`v0.4.46`에서의 `TestModule.createApplication()`"}
+`createApplication()`은 애플리케이션을 시작하지 **않으며**, `v0.4.46`에서는 `Application`의 게터 전용 `container` 속성에 값을 다시 할당하려고 시도합니다(ESM strict 모드에서 `TypeError: Cannot set property container of #<Application> which has only a getter`를 발생시킵니다). `createTestModule`은 `mod.getContainer()`를 통한 컨테이너 수준 테스트용으로만 사용하고, 테스트에 전체 `Application` 생명주기가 필요한 경우 `Application.create({ modules, providers, disableGracefulShutdown: true })`를 사용하세요.
 :::
 
 `testModule()`은 플루언트 빌더(`withModule`, `withProvider`, `withMock`, `withConfig`, `withAutoMock`)를 사용하는 동일한 기능입니다:
@@ -287,7 +287,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication`에는 두 가지 `v0.4.45` 주의사항이 있습니다. `bootstrap()`은 `gracefulShutdown: false`를 전달하지만(`Application`은 이를 무시하고 `disableGracefulShutdown` / `processHandlers`를 사용함), `override()`는 존재하지 않는 `container.bindings` 맵에 접근합니다(`TypeError`). 대신 `Application.create({ modules, providers })`를 통해 오버라이드를 전달하세요.
+`TestApplication`에는 두 가지 `v0.4.46` 주의사항이 있습니다. `bootstrap()`은 `gracefulShutdown: false`를 전달하지만(`Application`은 이를 무시하고 `disableGracefulShutdown` / `processHandlers`를 사용함), `override()`는 존재하지 않는 `container.bindings` 맵에 접근합니다(`TypeError`). 대신 `Application.create({ modules, providers })`를 통해 오버라이드를 전달하세요.
 
 ### 픽스처 {#fixtures}
 

@@ -6,7 +6,7 @@ title: "Конфігурація"
 description: "Багатошарова, валідована конфігурація з гарячим перезавантаженням для застосунків Titan."
 locale: "uk"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # Конфігурація {#configuration}
@@ -82,8 +82,8 @@ class UsersService {
 
 `@InjectConfig()` з `@omnitron-dev/titan/module/config` — це скорочений декоратор параметра для `@Inject(CONFIG_SERVICE_TOKEN)`: він впроваджує **екземпляр `ConfigService`**, а не сирий об'єкт конфігурації. (Примітка: `@omnitron-dev/titan/decorators` експортує окремий декоратор `@InjectConfig(path)`, що спирається на внутрішнє сховище конфігурації Nexus.)
 
-:::warning{title="Декоратори конфігурації лише з метаданими у `v0.4.45`"}
-`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` та `@ConfigProvider` (декоратор методу) з `@omnitron-dev/titan/module/config` у версії `v0.4.45` є заглушками, що зберігають лише метадані, і **не** підключені до `ConfigModule`, `ConfigService` або Nexus DI (`@Config` зчитує `this.__configService`, яке ніщо не встановлює, тому воно завжди повертає `undefined`). Завжди впроваджуйте `ConfigService` через `@Inject(CONFIG_SERVICE_TOKEN)` (або `@InjectConfig()`) та підписуйтеся на зміни за допомогою `config.onChange(...)`.
+:::warning{title="Декоратори конфігурації лише з метаданими у `v0.4.46`"}
+`@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` та `@ConfigProvider` (декоратор методу) з `@omnitron-dev/titan/module/config` у версії `v0.4.46` є заглушками, що зберігають лише метадані, і **не** підключені до `ConfigModule`, `ConfigService` або Nexus DI (`@Config` зчитує `this.__configService`, яке ніщо не встановлює, тому воно завжди повертає `undefined`). Завжди впроваджуйте `ConfigService` через `@Inject(CONFIG_SERVICE_TOKEN)` (або `@InjectConfig()`) та підписуйтеся на зміни за допомогою `config.onChange(...)`.
 :::
 
 ## Навіщо валідувати під час запуску {#why-validate-at-boot}

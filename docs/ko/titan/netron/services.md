@@ -6,7 +6,7 @@ title: "서비스"
 description: "@Service, @Public, 서비스 디스크립터 및 피어에 대한 안내입니다."
 locale: "ko"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # 서비스 {#services}
@@ -212,7 +212,7 @@ class OrdersService {
 명시적인 와이어 이름(`TaskManager.addTask(fn, wireName)`)으로 등록되므로
 코드 축소(minification)로 인해 라우팅이 깨지지 않습니다.
 
-`v0.4.45`에서 `@Auth(...)`는 **메서드 수준 전용 데코레이터**입니다.
+`v0.4.46`에서 `@Auth(...)`는 **메서드 수준 전용 데코레이터**입니다.
 클래스 선언에는 컴파일되지 않으며, Netron의 메서드 권한 부여기는 클래스 수준의
 `@Auth` 메타데이터(또는 `AuthConfig.inherit` / `override`)를 읽지 않습니다.
 노출되는 각 `@Public()` 메서드에 `@Auth(...)`(또는 `@Public({ auth: ... })`)를 선언하세요:

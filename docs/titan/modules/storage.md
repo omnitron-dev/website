@@ -8,9 +8,11 @@ description: Local and S3 object storage behind one streaming adapter contract.
 # titan-storage
 
 `@omnitron-dev/titan-storage` provides `StorageAdapter`, `LocalAdapter`,
-`S3Adapter`, `StorageModule` and the `STORAGE_ADAPTER` injection token.
-It owns object bytes and adapter lifecycle. Account records, authorization,
-tenants, quotas, sharing links and application metadata remain application code.
+`S3Adapter`, `S3Destination`, `S3PutOutcomeUnknownError`,
+`S3PutAcknowledgementError`, `StorageModule` and the `STORAGE_ADAPTER` injection
+token. It owns object bytes and adapter lifecycle. Account records,
+authorization, tenants, quotas, sharing links and application metadata remain
+application code.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -61,9 +63,72 @@ An unused local adapter therefore leaves the filesystem untouched when another
 provider serves the application. Failed initialization reaches every waiting
 caller and can be retried after the storage problem is repaired.
 
-S3 initialization creates its client; teardown destroys it. Lifecycle ownership
-belongs to Titan when the adapter is registered as a module provider. A caller
-constructing an adapter directly must invoke its lifecycle itself.
+S3 initialization creates two SDK clients sharing one HTTP socket pool — the
+standard retrying client and a dedicated single-attempt client for
+`singleAttempt: true` writes — and logs no bucket or endpoint values.
+`toJSON()` returns `{ backend: 's3' }` so serializing the adapter cannot leak
+configuration, credentials or clients. `onDestroy()` destroys both clients and
+clears the active destination. Lifecycle ownership belongs to Titan when the
+adapter is registered as a module provider. A caller constructing an adapter
+directly must invoke its lifecycle itself.
+
+### Pinning an S3 destination {#pinning-an-s3-destination}
+
+When storage operations must target one reviewed bucket and endpoint — never an
+ambient AWS endpoint or a modified runtime configuration — pin an `S3Destination`
+(`endpoint`, `bucket`, `region`, `forcePathStyle`) loaded from an independent
+trusted plan:
+
+- `S3Adapter.createVerified(config, logger, expected)` initializes a fresh
+  adapter and verifies its active route without making network calls, destroying
+  the adapter if verification fails (the caller still owns `onDestroy()`).
+- On a DI-injected adapter, narrow `storage instanceof S3Adapter` and call
+  `storage.assertDestination(expected)` after initialization.
+- `endpoint` must be an explicit, credential-free HTTP or HTTPS origin (no
+  userinfo, path prefix, query string or fragment); `bucket`, `region` (default
+  `'us-east-1'`) and `forcePathStyle` (default `true`) must match exactly.
+- Once pinned, middleware verifies both current configuration and the resolved
+  HTTP request (`protocol`, `hostname`, `port` and bucket path prefix) before
+  every SDK dispatch — **including retries**, `getSignedUrl()` and
+  `getStorageInfo()` (even before returning cached usage).
+- Any destination mismatch, invalid route or configuration drift throws the
+  sanitized error `S3 destination is unavailable or has changed` without leaking
+  credentials, URLs or bucket names. A pinned adapter rejects re-initialization
+  (`onInit()` throws even after `onDestroy()`); construct a new `S3Adapter`
+  after changing settings or rotating credentials.
+
+Pinning verifies the resolved request route against your expected plan; it
+cannot identify what sits behind a DNS name or proxy, cancel an already
+dispatched request or prove caller authorization.
+
+```ts
+import {
+  S3Adapter,
+  type S3Destination,
+} from '@omnitron-dev/titan-storage';
+import type { ConfigService } from '@omnitron-dev/titan/module/config';
+import type { ILoggerModule } from '@omnitron-dev/titan/module/logger';
+
+const expected: S3Destination = {
+  endpoint: 'https://s3.internal.example:9000',
+  bucket: 'approved-artifacts',
+  region: 'us-east-1',
+  forcePathStyle: true,
+};
+
+export async function withPinnedStorage<T>(
+  config: ConfigService,
+  logger: ILoggerModule,
+  work: (storage: S3Adapter) => Promise<T>,
+): Promise<T> {
+  const storage = await S3Adapter.createVerified(config, logger, expected);
+  try {
+    return await work(storage);
+  } finally {
+    storage.onDestroy();
+  }
+}
+```
 
 Both `LocalAdapter.exists()` and `S3Adapter.exists()` return `false` **only**
 for a missing object (`ENOENT` locally; HTTP 404 `NotFound` or `NoSuchKey` on
@@ -94,7 +159,7 @@ an optional result field.
 
 | Option contract | Fields |
 | --- | --- |
-| `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
+| `PutOptions` | `contentType`, `singleAttempt?: boolean`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
 | `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince`, `signal?: AbortSignal` |
 | `HeadOptions` | `signal?: AbortSignal` |
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
@@ -108,18 +173,94 @@ stream (including byte-range reads).
 `S3Adapter` caches `getStorageInfo()` results for `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
 coalesces concurrent cold bucket scans across callers (populating the cache only
 on complete traversal, returning shallow copies, and aborting active scans on
-`onDestroy()` or re-init), batches `deleteMany` calls in chunks of `1_000` keys
-(`S3_DELETE_BATCH`), rejects missing, blank, cyclic or non-advancing S3
+`onDestroy()` or re-init), rejects missing, blank, cyclic or non-advancing S3
 pagination tokens on `list()`, `listParts()` and `getStorageInfo()`, and
 returns `contentType: ''` on `list()` entries (use `head()` for stored content
 type). Inspect S3 read transport counters and HTTP agent socket queues via
 `S3Adapter.getReadMetrics(): S3ReadMetrics` (exposing numeric `S3ReadCounters`
 for `GET`/`HEAD`/`LIST` plus `pool: { active, idle, queued }`, excluding
 `ListParts` and cancelled waiters, with no keys, buckets, endpoints or headers). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
-`checksumSHA256` / `contentLength`; `get()` throws `new Error('Not Modified')`
+`checksumSHA256`, `contentLength` and `singleAttempt`; `get()` throws `new Error('Not Modified')`
 on conditional mismatch; `list()` defaults `maxKeys` to `1000` (throwing
 `RangeError` on invalid values); `uploadPart()` validates `partNumber` in `1..10000`; and `getSignedUrl()`
 returns a placeholder local `file` URI carrying `?expires=<ms>`.
+
+### Single-attempt S3 uploads {#single-attempt-s3-uploads}
+
+Pass `singleAttempt: true` in `PutOptions` when an upload belongs to a
+capacity-controlled or idempotency-tracked job and the S3 SDK must not retry
+`PutObject` automatically. The adapter sends that request through its isolated
+client (`maxAttempts: 1`, `followRegionRedirects: false`) without affecting
+ordinary PUTs, reads, copies, multipart uploads or concurrent callers.
+
+- **Pre-dispatch or explicit rejections** propagate unchanged: validation,
+  signing or pinned-destination failures before wire dispatch, HTTP `3xx`
+  (including `301`/`307` without following redirects), explicit `4xx` except
+  `408`, HTTP `507` and `XMinioStorageFull`.
+- **Ambiguous post-dispatch failures** (dropped connections, `408`, `5xx` other
+  than `507`/`XMinioStorageFull`) throw `S3PutOutcomeUnknownError`
+  (`code: 'S3_PUT_OUTCOME_UNKNOWN'`, `cause` preserved; `error.key` returns the
+  object key while keeping it out of `error.message` and JSON serialization).
+- **Missing or blank ETag** on a `singleAttempt: true` success throws
+  `S3PutAcknowledgementError` (`code: 'S3_PUT_ACKNOWLEDGEMENT_MISSING'`, not an
+  `S3PutOutcomeUnknownError`). Ordinary PUTs keep their existing `{ etag }`
+  return behavior.
+
+Record the unique object key, operation ID and expected digest before dispatch,
+reconcile uncertain outcomes with `head(key)` and `get(key)` on the same
+adapter, and rely on durable application evidence rather than treating an upload
+error or subsequent read as proof of application commit. `singleAttempt` bounds
+SDK retries only — it does not prevent caller replays or proxy retries.
+
+```ts
+import {
+  S3PutAcknowledgementError,
+  S3PutOutcomeUnknownError,
+  type StorageAdapter,
+} from '@omnitron-dev/titan-storage';
+
+export async function uploadOnce(
+  storage: StorageAdapter,
+  key: string,
+  bytes: Buffer,
+  operationId: string,
+) {
+  try {
+    const receipt = await storage.put(key, bytes, {
+      contentType: 'application/octet-stream',
+      metadata: { operation: operationId },
+      singleAttempt: true,
+    });
+    return { outcome: 'acknowledged', receipt } as const;
+  } catch (error) {
+    if (error instanceof S3PutAcknowledgementError) {
+      return { outcome: 'missing-receipt', key, operationId } as const;
+    }
+    if (error instanceof S3PutOutcomeUnknownError) {
+      return { outcome: 'unknown', key: error.key, operationId } as const;
+    }
+    throw error;
+  }
+}
+```
+
+### Bulk deletion receipts {#bulk-deletion-receipts}
+
+`S3Adapter.deleteMany(keys)` snapshots and deduplicates `keys` upfront (mutating
+the input array after calling has no effect; exact literal key spelling is
+preserved) and validates that every entry is a non-empty string before sending
+any batch (`Invalid S3 deletion key`). Keys are sent in `1_000`-key batches
+(`S3_DELETE_BATCH`, `Quiet: false`) and every requested key in each batch must
+appear **exactly once** across `Deleted` and `Errors` with matching spelling:
+
+- Missing keys reject with `Incomplete S3 deletion result`.
+- Blank, duplicated, contradictory (in both `Deleted` and `Errors`) or unrelated
+  keys reject with `Unexpected or repeated S3 deletion result`.
+- Per-key errors fall back to `Message || Code || 'Deletion failed'`.
+
+A rejection stops immediately before any later batch is sent. Earlier batches
+may already have removed objects, so callers must reconcile earlier keys on
+rejection and still inspect `errors` whenever the promise resolves.
 
 ### Streaming read/write and signed URLs {#streaming-and-signed-urls}
 

@@ -60,7 +60,7 @@ Commit or otherwise preserve local modifications before running `update` or
   `.prism-backup/` first; passing `--overwrite` skips creating that backup.
 - **`remove`** deletes the target item directory unconditionally — even without
   `--force` or `--yes`, it does **not** prompt or check for local edits in
-  `v0.4.45`.
+  `v0.4.46`.
 
 ## Programmatic use {#programmatic-use}
 

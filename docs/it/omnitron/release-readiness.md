@@ -5,7 +5,7 @@ title: "Idoneità al rilascio"
 description: "Piano ordinato di implementazione e accettazione per control plane, esecuzione, sicurezza, Console e integrazioni dei pacchetti."
 locale: "it"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Idoneità al rilascio {#release-readiness}
@@ -218,7 +218,7 @@ Questo piano fornisce l'ordine di rilascio e i gate di accettazione, non un'arch
 
 ## Evidenze di implementazione attuali {#current-implementation-evidence}
 
-La CI confronta gli artefatti di release da due checkout indipendenti. Omnitron 0.4.45
+La CI confronta gli artefatti di release da due checkout indipendenti. Omnitron 0.4.46
 utilizza i contratti Xec `^0.13.11` pubblicati per l'ispezione e la terminazione durevoli
 delle risorse di esecuzione, la produzione di release conservate e l'API separata `@xec-sh/ssh`
 (con `scripts/ci/workspace-build.mjs` che verifica i grafi dei task Turbo e gli hash di input

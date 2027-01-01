@@ -5,7 +5,7 @@ title: "Préparation à la publication"
 description: "Plan ordonné d'implémentation et d'acceptation pour le plan de contrôle, l'exécution, la sécurité, Console et les intégrations de paquets."
 locale: "fr"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Préparation à la publication {#release-readiness}
@@ -219,7 +219,7 @@ Ce plan fournit l'ordre de livraison et les jalons d'acceptation, et non une arc
 ## Preuves d'implémentation actuelles {#current-implementation-evidence}
 
 La CI compare les artefacts de version à partir de deux extractions indépendantes.
-Omnitron 0.4.45 utilise les contrats publiés de Xec `^0.13.11` pour l'inspection et
+Omnitron 0.4.46 utilise les contrats publiés de Xec `^0.13.11` pour l'inspection et
 la terminaison durables des ressources d'exécution, la production de versions conservées
 et l'API distincte `@xec-sh/ssh` (`scripts/ci/workspace-build.mjs` vérifiant les graphes
 de tâches Turbo et les condensats d'entrée, et Xec validant les source maps autonomes

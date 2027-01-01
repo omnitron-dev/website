@@ -6,7 +6,7 @@ title: "4. Фронтенд"
 description: "Vite + React + Prism + netron-react со сквозной типизацией."
 locale: "ru"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cfe3cb18bdacab66"
+canonicalSha256: "cf02c02436e75801"
 ---
 
 # Шаг 4 — Фронтенд {#step-4-frontend}
@@ -25,7 +25,7 @@ pnpm install
 `apps/web/package.json` — добавьте зависимости (учтите, что `@omnitron-dev/prism` требует React 19 в качестве peer-зависимости):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.45 @omnitron-dev/netron-react@0.4.45 @omnitron-dev/prism@0.4.45 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
 cd ../..
 ```
 

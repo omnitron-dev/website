@@ -6,7 +6,7 @@ title: "Rechargement à chaud de la configuration"
 description: "Modifier la configuration sans redémarrer — quand, comment et les pièges à éviter."
 locale: "fr"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "0a1bbe0116359ef5"
+canonicalSha256: "4860c704aec8f7c2"
 ---
 
 # Rechargement à chaud de la configuration {#configuration-hot-reload}
@@ -20,7 +20,7 @@ Le modèle est volontairement simple, et il est utile d'en connaître le fonctio
 - Une modification de fichier recharge et revalide l'**ensemble** de la configuration et émet **un seul** événement — il n'y a pas de comparaison clé par clé.
 
 Le reste de cette page détaille chacun de ces points, avec des références au code source dans
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.45/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config).
 
 ## Quand utiliser le rechargement à chaud {#when-hot-reload-is-the-right-tool}
 

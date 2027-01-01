@@ -99,10 +99,26 @@ To confirm one fresh `preserve` launch (or a change limited to declared
 other stacks, run
 `omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check | --review <digest>]`
 (or `pnpm exec xec update reattest <project-dir> --stack <name> --revision <sha>`).
+Consumer repository revisions in `sdk reattest` and SDK transitions accept full
+lowercase Git object IDs in either **SHA-1 (40 hex)** or **SHA-256 (64 hex)**
+matching `--show-object-format=storage` — abbreviated hashes and tags are
+rejected, both checkouts in a transition or static review must use the same
+consumer object format, and framework/runtime revisions (`--omni-commit`,
+`--reader-commit`, `framework`) remain 40-character SHA-1.
 When inspecting peer local projects that pin a different pnpm during
 `sdk registry --prepare/--check/--review`, set `OMNITRON_SDK_INSPECTION_PNPM` to
-an absolute pnpm executable path. See
-[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/SDK-REATTEST.md).
+an absolute pnpm executable path. On a **first** scoped registry transition
+(`omnitron sdk registry --previous-registry-artifacts --stack <name>` with
+`--prepare` or `--prepared --start-stopped` and no prior SDK launch receipt),
+the planner can retain one exact committed `@omnitron-dev/prism@<semver>` patch
+under `patches/<name>.patch` (regular Git blob `<= 1 MiB`, referenced by
+`pnpm-workspace.yaml` and pinned by SHA-256 in the lockfile) for rollback after
+strict in-memory verification of exact LF text replacements across up to 16
+`dist/**/*.js` / `dist/**/*.d.ts` files (`<= 8 MiB` total); the verified patch
+appears under `plan.before.rollbackPatch` (covered by the review digest), while
+the candidate release must move to a different `@omnitron-dev/prism` version and
+framework commit with **no** `@omnitron-dev/*` patches. See
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -1124,7 +1140,7 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt (Omnitron 0.4.45 pins Xec `0.13.11` and Kysera
+and the preparation receipt (Omnitron 0.4.46 pins Xec `0.13.11` and Kysera
 `0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
@@ -1166,6 +1182,26 @@ layouts escaping the isolated build directory. Tooling must also check that the
 installed links and package manifests exist. Published dependencies need no
 sibling-checkout layout. Do not replace this validation with an allowed count of
 links: adding a framework module does not change whether a layout is reproducible.
+
+When verifying a patched predecessor lockfile during a first scoped registry
+transition, `@omnitron-dev/omnitron/source-layout` also exports
+`previousPrismLayout(lockfile, selector, digest)` (requiring an exact
+`'@omnitron-dev/prism@<semver>'` selector and 64-hex SHA-256 digest matching the
+lockfile's `patchedDependencies` and every Prism snapshot's `patch_hash`).
+`readReleaseGraph` and `readFrameworkLayout` continue to reject all local
+`@omnitron-dev/*` patches on candidate releases.
+
+```typescript
+import { previousPrismLayout } from '@omnitron-dev/omnitron/source-layout';
+
+export function verifyPatchedPredecessor(
+  lockfileText: string,
+  selector: string,
+  patchSha256: string,
+) {
+  return previousPrismLayout(lockfileText, selector, patchSha256);
+}
+```
 
 ## Verify the deployed system {#verify-the-deployed-system}
 
@@ -1490,7 +1526,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

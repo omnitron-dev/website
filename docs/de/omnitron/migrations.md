@@ -5,7 +5,7 @@ title: "Datenbankmigrationen"
 description: "Datenbankmigrationen über die gemeinsame Omnitron-API und -CLI definieren, inspizieren und ausführen."
 locale: "de"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "02297672ca98cecb"
+canonicalSha256: "13cea7bfdb82a90d"
 ---
 
 # Datenbankmigrationen {#database-migrations}
@@ -220,7 +220,7 @@ Derselbe Einstiegspunkt `@omnitron-dev/omnitron/recovery-review` exportiert auch
 - `reviewEsbuildInputs(request)` validiert gepinnte esbuild-Profil-Eingaben (`EsbuildProfile`, `EsbuildPins`) über Release-Artefakte hinweg.
 - `verifyRecoveryTranscript(input)` verifiziert ein aufgezeichnetes Recovery-Transkript gegen die erwarteten Qualifizierungsergebnisse (`RecoveryQualificationExpected`).
 
-Eine erfolgreiche Quellcode-Prüfung lässt dennoch die Frage nach der Datenkompatibilität offen. Führen Sie die Recovery-Qualifizierungs-Pipeline in einer isolierten QA-Umgebung aus, führen Sie die neuen Schreibvorgänge durch und prüfen Sie das Rückkehr-Release anhand dieser Zeilen. Bewahren Sie die erfolgreiche Run-ID und den Probe-Commit auf. Siehe die [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/README.md#check-three-issued-releases-offline).
+Eine erfolgreiche Quellcode-Prüfung lässt dennoch die Frage nach der Datenkompatibilität offen. Führen Sie die Recovery-Qualifizierungs-Pipeline in einer isolierten QA-Umgebung aus, führen Sie die neuen Schreibvorgänge durch und prüfen Sie das Rückkehr-Release anhand dieser Zeilen. Bewahren Sie die erfolgreiche Run-ID und den Probe-Commit auf. Siehe die [Anforderungen an Release-Nachweise](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Geprüfte additive PostgreSQL-Migrationen und Data-Owner {#reviewed-additive-postgres-migrations}
 
@@ -259,7 +259,7 @@ Reguläre `preserve`- und `seamless`-Deployment-Prüfungen lehnen Ergänzungen a
 | `createPreservedMigrationRunner` / `migrationReviewDigest` | Führt geprüfte Preserved-Migration-Übergänge aus und berechnet kanonische SHA-256-Prüf-Digests |
 | `reviewRegistryCliRelease` | Verifiziert historische, über die Registry herausgegebene Migrationsprogramme gegen Quellcode-, SDK- und Lockfile-Pins (`RegistryCliReleaseRequest`) |
 
-Siehe den [Vertrag für installierte Data-Owner](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/PRESERVED-MIGRATIONS.md) für Fehlermodi, Abgleichregeln und Recovery-Grenzen.
+Siehe den [Vertrag für installierte Data-Owner](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/PRESERVED-MIGRATIONS.md) für Fehlermodi, Abgleichregeln und Recovery-Grenzen.
 
 ## Programmatische Nutzung und Zuständigkeitsgrenzen {#programmatic-use-and-responsibility-boundaries}
 

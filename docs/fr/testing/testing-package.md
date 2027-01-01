@@ -6,7 +6,7 @@ title: "Package @omnitron-dev/testing"
 description: "Utilitaires de test multi-environnements — helpers asynchrones, adaptateurs d'exécution, types de mocks."
 locale: "fr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ le mocking de modules restent spécifiques à Node/Vitest.)
 
 **Avertissement concernant les faux timers :** `fakeTimers` fonctionne sur Node/Vitest et Deno
 (`FakeTime`), mais sur **Bun**, `fakeTimers` délègue à `timerUtils` et se comporte comme
-une opération sans effet silencieuse dans la version `v0.4.45` (vérifiez avec `supportsFakeTimers()` /
+une opération sans effet silencieuse dans la version `v0.4.46` (vérifiez avec `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Les exports racine liés à l'environnement incluent également `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -242,7 +242,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Passez toujours une chaîne attendue, une RegExp ou un constructeur d'erreur en second
-argument (l'omission de `expectedError` souffre d'un bogue en `v0.4.45` où l'erreur d'assertion
+argument (l'omission de `expectedError` souffre d'un bogue en `v0.4.46` où l'erreur d'assertion
 d'une promesse résolue est interceptée et ignorée).
 
 ## Utilitaires génériques — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -312,8 +312,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` et `restore()`.
 
-:::warning{title="`TestModule.createApplication()` dans `v0.4.45`"}
-`createApplication()` ne démarre **pas** l'application et, en `v0.4.45`, il
+:::warning{title="`TestModule.createApplication()` dans `v0.4.46`"}
+`createApplication()` ne démarre **pas** l'application et, en `v0.4.46`, il
 tente de réassigner la propriété en lecture seule (getter uniquement) `container` de `Application` (ce qui lève
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 en mode strict ESM). Réservez `createTestModule` aux tests au niveau du conteneur via
@@ -348,7 +348,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Notez deux limitations en `v0.4.45` concernant `TestApplication` : `bootstrap()` passe
+Notez deux limitations en `v0.4.46` concernant `TestApplication` : `bootstrap()` passe
 `gracefulShutdown: false` (que `Application` ignore au profit de
 `disableGracefulShutdown` / `processHandlers`), et `override()` accède à une map
 `container.bindings` inexistante (`TypeError`) ; passez plutôt les surcharges via

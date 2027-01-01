@@ -6,7 +6,7 @@ title: "Общие утилиты"
 description: "Предикаты типов, вспомогательные функции для промисов, инструменты работы с объектами, структуры данных."
 locale: "ru"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ pnpm add @omnitron-dev/common
 
 Более 50 вспомогательных предикатов времени выполнения, возвращающих `boolean` (обратите внимание:
 только `isBigInt`, `isAsyncGenerator` и `Array.isArray` объявляют сужение типа `is X` в TypeScript
-в версии `v0.4.45`; остальные предикаты возвращают обычный `boolean`):
+в версии `v0.4.46`; остальные предикаты возвращают обычный `boolean`):
 
 ```typescript
 import {

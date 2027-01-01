@@ -5,7 +5,7 @@ title: "릴리스 준비 상태"
 description: "컨트롤 플레인, 실행, 보안, Console 및 패키지 통합을 위한 순차적 구현 및 인수 계획입니다."
 locale: "ko"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # 릴리스 준비 상태 {#release-readiness}
@@ -179,7 +179,7 @@ Console은 Omnitron, 도메인별 동작은 애플리케이션 저장소가 담�
 
 ## 현재 구현 증적 {#current-implementation-evidence}
 
-CI는 두 개의 독립적인 체크아웃에서 생성된 릴리스 아티팩트를 비교합니다. Omnitron 0.4.45는
+CI는 두 개의 독립적인 체크아웃에서 생성된 릴리스 아티팩트를 비교합니다. Omnitron 0.4.46는
 지속성 있는 실행 리소스 검사 및 종료, 보존된 릴리스 생성, 그리고 별도의 `@xec-sh/ssh` API를 위해
 배포된 Xec `^0.13.11` 계약을 사용합니다(`scripts/ci/workspace-build.mjs`는 Turbo 작업 그래프와
 입력 해시를 검증하고, Xec는 패키징된 릴리스 아카이브 내부의 자체 포함 소스 맵을 검증합니다).

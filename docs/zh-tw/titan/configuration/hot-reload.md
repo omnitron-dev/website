@@ -6,7 +6,7 @@ title: "設定熱重載"
 description: "無須重新啟動即可變更設定 — 適用時機、使用方式與常見陷阱。"
 locale: "zh-tw"
 canonicalId: "titan/configuration/hot-reload"
-canonicalSha256: "0a1bbe0116359ef5"
+canonicalSha256: "4860c704aec8f7c2"
 ---
 
 # 設定熱重載 {#configuration-hot-reload}
@@ -20,7 +20,7 @@ canonicalSha256: "0a1bbe0116359ef5"
 - 檔案變更會重新載入並重新驗證**整份**設定，並觸發**單一**事件 — 不會針對個別葉節點鍵值（leaf key）進行差異比對。
 
 本頁其餘部分將逐一詳細說明這些機制，並附上
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.45/packages/titan/src/modules/config) 中的原始碼參考。
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.46/packages/titan/src/modules/config) 中的原始碼參考。
 
 ## 何時適合使用熱重載 {#when-hot-reload-is-the-right-tool}
 

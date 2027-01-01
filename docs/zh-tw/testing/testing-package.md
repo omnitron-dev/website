@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing 測試套件"
 description: "跨執行時期測試公用程式 — 非同步輔助函式、執行時期配接器與模擬型別。"
 locale: "zh-tw"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing 測試套件 {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 針對 `describe`、`it`、`test`、`expect`、四個生命週期掛鉤（hook），以及核心 `vi` 模擬功能（`fn`、`spyOn`、`isMockFunction` 與計時器方法），同一條測試程式碼路徑無需修改即可在 Node（透過 Vitest）、Bun（透過 `bun:test`）與 Deno（透過 `Deno.test`）上執行——這由本套件橫跨三種執行時期的配接器介面測試（adapter surface test）強制保證。（進階的 Vitest 限定 API，例如模組模擬，則仍為 Node/Vitest 專用。）
 
-**模擬計時器注意事項：**`fakeTimers` 可在 Node/Vitest 與 Deno（`FakeTime`）上正常運作，但在 **Bun** 上，`fakeTimers` 會委派給 `timerUtils`，並在 `v0.4.45` 中靜默地作為無操作（no-op）執行（請檢查 `supportsFakeTimers()` / `skipIfNoFakeTimers()`）。根執行時期匯出項目亦包含 `isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`，以及直接配接器子路徑 `./runtime/vitest`、`./runtime/node`、`./runtime/bun` 與 `./runtime/deno`。
+**模擬計時器注意事項：**`fakeTimers` 可在 Node/Vitest 與 Deno（`FakeTime`）上正常運作，但在 **Bun** 上，`fakeTimers` 會委派給 `timerUtils`，並在 `v0.4.46` 中靜默地作為無操作（no-op）執行（請檢查 `supportsFakeTimers()` / `skipIfNoFakeTimers()`）。根執行時期匯出項目亦包含 `isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`，以及直接配接器子路徑 `./runtime/vitest`、`./runtime/node`、`./runtime/bun` 與 `./runtime/deno`。
 
 ## 具型別的模擬函式 {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-請務必將預期的字串、RegExp 或錯誤建構函式作為第二個引數傳入（在 `v0.4.45` 中有個臭蟲：若省略 `expectedError`，已解析 Promise 所觸發的斷言錯誤會被捕捉並靜默吞掉）。
+請務必將預期的字串、RegExp 或錯誤建構函式作為第二個引數傳入（在 `v0.4.46` 中有個臭蟲：若省略 `expectedError`，已解析 Promise 所觸發的斷言錯誤會被捕捉並靜默吞掉）。
 
 ## 通用輔助函式 — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -259,8 +259,8 @@ describe('users service', () => {
 
 `TestModule` 亦公開了 `mock()`、`stub()`、`override(token).useValue / useClass / useFactory`、`spy()`、`get()`、`resetMocks()`、`clearMocks()` 與 `restore()`。
 
-:::warning{title="`v0.4.45` 中的 `TestModule.createApplication()`"}
-`createApplication()` **不會**啟動應用程式，且在 `v0.4.45` 中會嘗試重新指派 `Application` 僅具 getter 的 `container` 屬性（在 ESM 嚴格模式下會拋出 `TypeError: Cannot set property container of #<Application> which has only a getter`）。請將 `createTestModule` 保留給透過 `mod.getContainer()` 進行的容器層級測試；當測試需要完整的 `Application` 生命週期時，請改用 `Application.create({ modules, providers, disableGracefulShutdown: true })`。
+:::warning{title="`v0.4.46` 中的 `TestModule.createApplication()`"}
+`createApplication()` **不會**啟動應用程式，且在 `v0.4.46` 中會嘗試重新指派 `Application` 僅具 getter 的 `container` 屬性（在 ESM 嚴格模式下會拋出 `TypeError: Cannot set property container of #<Application> which has only a getter`）。請將 `createTestModule` 保留給透過 `mod.getContainer()` 進行的容器層級測試；當測試需要完整的 `Application` 生命週期時，請改用 `Application.create({ modules, providers, disableGracefulShutdown: true })`。
 :::
 
 `testModule()` 提供相同功能，並採用流暢建置器（fluent builder）介面（`withModule`、`withProvider`、`withMock`、`withConfig`、`withAutoMock`）：
@@ -287,7 +287,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-請注意 `TestApplication` 在 `v0.4.45` 中的兩個限制：`bootstrap()` 會傳入 `gracefulShutdown: false`（`Application` 會忽略此設定，而改採 `disableGracefulShutdown` / `processHandlers`），且 `override()` 會存取不存在的 `container.bindings` 映射表（引發 `TypeError`）；請改由 `Application.create({ modules, providers })` 傳入覆寫項目。
+請注意 `TestApplication` 在 `v0.4.46` 中的兩個限制：`bootstrap()` 會傳入 `gracefulShutdown: false`（`Application` 會忽略此設定，而改採 `disableGracefulShutdown` / `processHandlers`），且 `override()` 會存取不存在的 `container.bindings` 映射表（引發 `TypeError`）；請改由 `Application.create({ modules, providers })` 傳入覆寫項目。
 
 ### 測試夾具（Fixtures） {#fixtures}
 

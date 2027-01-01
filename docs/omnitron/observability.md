@@ -213,12 +213,44 @@ through `metricsStorageReading(status, now?)` from
 `@omnitron-dev/omnitron/metrics-storage-reading`, returning `{ severity, summary, detail }`.
 It distinguishes persistent, volatile and unknown
 storage, queued samples/bytes, completed writes, errors, retention failures (including
-deferred PostgreSQL vacuum/WAL/time-budget passes) and
-known losses. Collection/write counters describe the current MetricsService instance, including
+deferred PostgreSQL vacuum/WAL/time-budget passes), intentional archive
+sampling (`sampledOut` appends `"<N> periodic readings kept live only by archive policy"` to `detail` without raising a warning in `issues`) and
+known losses (`droppedSamples`). Collection/write counters describe the current MetricsService instance, including
 confirmed retries. Imported history and incoming replication commits have their own
 evidence; replication
 receipt counters retain their tracking epoch on disk. A successful RPC call or
 an empty queue is not substituted for database confirmation.
+
+#### Virtual-host reserve protection and adaptive archive cadence {#virtual-host-reserve-protection}
+
+On a managed master daemon with virtual `storageRoots` configured (see
+[Storage roots and batch reservations](./infrastructure.md#storage-roots-and-batch-reservations)),
+the DI container wires `ControllerMetricsStorage` instead of plain
+`PostgresMetricsStorage`:
+
+- **Pre-write host reserve guard**: before opening a PostgreSQL metrics write or
+  receipt transaction, the controller rechecks both `vm` and `backing` storage
+  roots (requiring unchanged policy digest and fresh observations `< 30_000 ms`),
+  subtracts unsettled batch storage reservations (`reservedHostBytes`), and
+  requires remaining headroom above **`1/16` of each volume's reserve** on both
+  volumes. If either volume falls below that watermark or its reading is missing
+  or expired, the write is deferred without opening a PostgreSQL transaction;
+  automatic threshold flushes back off to the scheduled `flushInterval` while
+  retention sweeps (`cleanup`) continue running. Buffer overflow increments
+  `droppedSamples`.
+- **Adaptive archive cadence with hysteresis**: starts conservatively in
+  pressure mode (`60_000 ms` archive cadence for repeated daemon, app, state and
+  Prometheus scrape gauges), switches to full frequency (`0 ms` for
+  daemon/app/state gauges, `5_000 ms` for Prometheus scrape gauges) once
+  minimum headroom across `vm` and `backing` reaches **`3×` reserve**, and
+  returns to pressure mode below **`2×` reserve**.
+- **Always-archived signals and live freshness**: state changes (`app_status`,
+  `app_restarts`, `app_instances`, request/error counters), uptime resets,
+  samples with caller IDs, `recordTyped` and `recordDurable` always bypass
+  sampling. Omitted periodic observations increment `sampledOut` (never
+  `droppedSamples`) while still refreshing the in-memory live cache (capped at
+  `10_000` entries, cleared on `evictApp`) so `getLatest()` and `getSnapshot()`
+  stay current even when the write buffer is full.
 
 Migration `015_persistent_metrics` creates Titan's `metrics_samples` table and
 indexes through Omnitron's existing Kysera-backed migration lifecycle. For a
@@ -254,7 +286,9 @@ in-daemon bridge that:
   events, infra reconciler outcomes) to storage on the same
   cadence as app-side metrics.
 - Generates daemon-level `omnitron_*` series alongside per-app
-  series.
+  series, publishing per-app Prometheus scrape gauges in one timestamped
+  `recordBatch()` call inside `refreshAppGauges()` so live gauges stay current
+  while archive writes stay bounded by storage policy.
 
 ### Application metrics and worker replication {#application-metrics-and-worker-replication}
 
@@ -278,7 +312,14 @@ standalone HTTP server *alongside* the RPC surface, so an
 existing Prometheus can scrape the daemon directly:
 
 - `GET /metrics` → text/plain Prometheus exposition
-  (`metrics.getPrometheusText()`, after refreshing per-app gauges).
+  (`metrics.getPrometheusText()`, after refreshing per-app gauges in a single
+  batch). Under `ControllerMetricsStorage`, concurrent `/metrics` scrapes keep
+  live exposition fresh while bounding archive persistence of `omnitron_app_*`
+  gauges to at most once every `5 s` with ample headroom or `60 s` under disk
+  pressure (recording status transitions, restart changes and uptime resets
+  immediately). Those exporter series are also excluded from
+  `acceptsSnapshotMetric`, so scraping `/metrics` cannot fabricate or refresh
+  process liveness in `getLatest()` / `getSnapshot()`.
 - `GET /healthz` (and `/health`) → `ok` for liveness probes.
 - Anything else → 404; non-GET → 405.
 

@@ -6,7 +6,7 @@ title: "Referencja tokenów i RPC"
 description: "Wszystkie tokeny wstrzykiwania zależności oraz udostępniane usługi RPC we wszystkich modułach."
 locale: "pl"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "3eb31c134415148a"
+canonicalSha256: "bfa59ea2cb93b2d9"
 ---
 
 # Referencja tokenów i RPC {#tokens-rpc-reference}
@@ -338,7 +338,7 @@ na zewnątrz lub poprzedź go middlewarem wymagającym wyłącznie uwierzytelnie
 
 ## Metody RPC modułu Health {#health-rpc-surface--health100}
 
-Odpytuj `Health@1.0.0`, aby uzyskać pełny raport, status liveness lub readiness. [Implementacja usługi](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-health/src/health.rpc-service.ts) deklaruje, które metody akceptują wywołania anonimowe.
+Odpytuj `Health@1.0.0`, aby uzyskać pełny raport, status liveness lub readiness. [Implementacja usługi](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts) deklaruje, które metody akceptują wywołania anonimowe.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

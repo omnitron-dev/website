@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing パッケージ"
 description: "クロスランタイム対応のテストユーティリティ — 非同期ヘルパー、ランタイムアダプター、モック型を提供します。"
 locale: "ja"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -47,7 +47,7 @@ adapter.expect(actual).toBe(expected);
 
 `describe`、`it`、`test`、`expect`、4つのフック、およびコアの `vi` モック機能（`fn`、`spyOn`、`isMockFunction`、タイマーメソッド）について、同一のテストコードパスが Node（Vitest 経由）、Bun（`bun:test` 経由）、Deno（`Deno.test` 経由）で変更なしに動作します。これは3つのランタイムすべてにわたるパッケージのアダプターサーフェステストによって保証されています。（モジュールモックなど、Vitest 専用の高度な API は引き続き Node/Vitest 固有です。）
 
-**フェイクタイマーに関する注意点:** `fakeTimers` は Node/Vitest および Deno（`FakeTime`）では動作しますが、**Bun** では `fakeTimers` が `timerUtils` に委譲され、`v0.4.45` ではサイレントな no-op として動作します（`supportsFakeTimers()` / `skipIfNoFakeTimers()` で確認してください）。ルートのランタイムエクスポートには、`isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`、および直接のアダプターサブパスである `./runtime/vitest`、`./runtime/node`、`./runtime/bun`、`./runtime/deno` も含まれます。
+**フェイクタイマーに関する注意点:** `fakeTimers` は Node/Vitest および Deno（`FakeTime`）では動作しますが、**Bun** では `fakeTimers` が `timerUtils` に委譲され、`v0.4.46` ではサイレントな no-op として動作します（`supportsFakeTimers()` / `skipIfNoFakeTimers()` で確認してください）。ルートのランタイムエクスポートには、`isNode`、`isBun`、`isDeno`、`isVitest`、`normalizeGlobalChecks`、`expectAsync`、`sleep`、`timerUtils`、`setupFakeTimers`、`teardownFakeTimers`、`advanceTimersByTime`、`clearAllTimers`、および直接のアダプターサブパスである `./runtime/vitest`、`./runtime/node`、`./runtime/bun`、`./runtime/deno` も含まれます。
 
 ## 型付きモック関数 {#typed-mock-function}
 
@@ -196,7 +196,7 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-第2引数には、期待される文字列、RegExp、またはエラーコンストラクタを必ず渡してください（`expectedError` を省略すると、`v0.4.45` のバグにより、解決された Promise のアサーションエラーが捕捉されて握りつぶされてしまいます）。
+第2引数には、期待される文字列、RegExp、またはエラーコンストラクタを必ず渡してください（`expectedError` を省略すると、`v0.4.46` のバグにより、解決された Promise のアサーションエラーが捕捉されて握りつぶされてしまいます）。
 
 ## 汎用ヘルパー — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
@@ -259,8 +259,8 @@ describe('users service', () => {
 
 `TestModule` は `mock()`、`stub()`、`override(token).useValue / useClass / useFactory`、`spy()`、`get()`、`resetMocks()`、`clearMocks()`、および `restore()` も公開しています。
 
-:::warning{title="`v0.4.45` における `TestModule.createApplication()`"}
-`createApplication()` はアプリケーションを**起動しません**。また、`v0.4.45` では `Application` のゲッター専用プロパティである `container` を再代入しようとします（ESM strict モードで `TypeError: Cannot set property container of #<Application> which has only a getter` がスローされます）。`createTestModule` は `mod.getContainer()` を介したコンテナレベルのテスト専用とし、テストで完全な `Application` ライフサイクルが必要な場合は `Application.create({ modules, providers, disableGracefulShutdown: true })` を使用してください。
+:::warning{title="`v0.4.46` における `TestModule.createApplication()`"}
+`createApplication()` はアプリケーションを**起動しません**。また、`v0.4.46` では `Application` のゲッター専用プロパティである `container` を再代入しようとします（ESM strict モードで `TypeError: Cannot set property container of #<Application> which has only a getter` がスローされます）。`createTestModule` は `mod.getContainer()` を介したコンテナレベルのテスト専用とし、テストで完全な `Application` ライフサイクルが必要な場合は `Application.create({ modules, providers, disableGracefulShutdown: true })` を使用してください。
 :::
 
 `testModule()` は流暢なビルダー（`withModule`、`withProvider`、`withMock`、`withConfig`、`withAutoMock`）を備えた同等の機能です：
@@ -287,7 +287,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication` には `v0.4.45` における2つの注意点があります。`bootstrap()` は `gracefulShutdown: false` を渡しますが（`Application` はこれを無視し、`disableGracefulShutdown` / `processHandlers` を優先します）、`override()` は存在しない `container.bindings` マップにアクセスします（`TypeError`）。代わりに、`Application.create({ modules, providers })` 経由でオーバーライドを渡してください。
+`TestApplication` には `v0.4.46` における2つの注意点があります。`bootstrap()` は `gracefulShutdown: false` を渡しますが（`Application` はこれを無視し、`disableGracefulShutdown` / `processHandlers` を優先します）、`override()` は存在しない `container.bindings` マップにアクセスします（`TypeError`）。代わりに、`Application.create({ modules, providers })` 経由でオーバーライドを渡してください。
 
 ### フィクスチャ {#fixtures}
 

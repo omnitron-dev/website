@@ -6,7 +6,7 @@ title: "Chủ đề"
 description: "Bảng màu, kiểu chữ, đổ bóng, chế độ tối và các preset."
 locale: "vi"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Chủ đề {#theme}
@@ -212,7 +212,7 @@ khôi phục giao diện đã lưu. Tải lại trang cũng sẽ hủy bản nh�
 
 Để lưu tùy chọn từ xa, hãy đợi máy chủ chấp nhận bản nháp, sau đó
 áp dụng các giá trị đã xác nhận bằng `useSettingsStore.getState().updateSettings(values)`.
-Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Mã nguồn triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+Nếu lưu thất bại, hãy giữ lại bản nháp để thử lại. [Mã nguồn triển khai Provider](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### Provider cố định LTR không kèm gói RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

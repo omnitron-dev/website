@@ -6,7 +6,7 @@ title: "Автентифікація"
 description: "Менеджери AuthenticationManager, AuthorizationManager, бібліотека BuiltInPolicies та AuthConfig."
 locale: "uk"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "85a28f3d0fd66101"
+canonicalSha256: "fc3e0c30af8d6401"
 ---
 
 # Автентифікація {#authentication}
@@ -122,8 +122,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
 }
 ```
 
@@ -174,7 +174,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -253,7 +253,7 @@ class Orders {
 
 ## ACL на рівні сервісу проти `@Auth` на рівні методу {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` підтримується лише на рівні методу у `v0.4.45`"}
+:::warning{title="`@Auth` підтримується лише на рівні методу у `v0.4.46`"}
 Не розміщуйте `@Auth(...)` на оголошенні класу `@Service`: `@Auth`
 типізовано як декоратор методу, і авторизатор Netron перевіряє лише
 метадані `METHOD_AUTH` на рівні методу (він ніколи не читає `@Auth` на рівні класу чи

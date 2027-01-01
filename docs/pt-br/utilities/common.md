@@ -6,7 +6,7 @@ title: "Utilitários comuns"
 description: "Predicados de tipo, auxiliares de promise, ferramentas para objetos e estruturas de dados."
 locale: "pt-br"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -41,7 +41,7 @@ Verificado em `packages/common/src/`.
 
 Mais de 50 auxiliares de predicado em tempo de execução que retornam `boolean`
 (nota: apenas `isBigInt`, `isAsyncGenerator` e `Array.isArray` declaram
-estreitamento por type-guard `is X` do TypeScript na `v0.4.45`; os demais
+estreitamento por type-guard `is X` do TypeScript na `v0.4.46`; os demais
 predicados retornam `boolean` simples):
 
 ```typescript

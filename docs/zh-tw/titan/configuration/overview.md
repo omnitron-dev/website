@@ -6,7 +6,7 @@ title: "設定"
 description: "為 Titan 應用程式提供分層、經過驗證且支援熱重載的設定系統。"
 locale: "zh-tw"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # 設定 {#configuration}
@@ -82,8 +82,8 @@ class UsersService {
 
 來自 `@omnitron-dev/titan/module/config` 的 `@InjectConfig()` 是 `@Inject(CONFIG_SERVICE_TOKEN)` 的參數裝飾器簡寫——它會注入 **`ConfigService` 執行個體**，而非原始設定物件。（注意：`@omnitron-dev/titan/decorators` 另外匯出了一個 `@InjectConfig(path)` 裝飾器，其底層由 Nexus 的內部設定儲存區支援。）
 
-:::warning{title="在 `v0.4.45` 中僅含中繼資料的設定裝飾器"}
-來自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（方法裝飾器），在 `v0.4.45` 中皆為僅含中繼資料的虛設（stub）實作，**並未**連接至 `ConfigModule`、`ConfigService` 或 Nexus 相依性注入（`@Config` 會讀取 `this.__configService`，但沒有任何機制會設定該屬性，因此它永遠會求值為 `undefined`）。請務必透過 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，並使用 `config.onChange(...)` 訂閱變更。
+:::warning{title="在 `v0.4.46` 中僅含中繼資料的設定裝飾器"}
+來自 `@omnitron-dev/titan/module/config` 的 `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 與 `@ConfigProvider`（方法裝飾器），在 `v0.4.46` 中皆為僅含中繼資料的虛設（stub）實作，**並未**連接至 `ConfigModule`、`ConfigService` 或 Nexus 相依性注入（`@Config` 會讀取 `this.__configService`，但沒有任何機制會設定該屬性，因此它永遠會求值為 `undefined`）。請務必透過 `@Inject(CONFIG_SERVICE_TOKEN)`（或 `@InjectConfig()`）注入 `ConfigService`，並使用 `config.onChange(...)` 訂閱變更。
 :::
 
 ## 為何要在啟動時驗證 {#why-validate-at-boot}

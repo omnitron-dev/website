@@ -6,7 +6,7 @@ title: "Bố cục"
 description: "DashboardLayout + ba bố cục xác thực + các thành phần bố cục cốt lõi."
 locale: "vi"
 canonicalId: "frontend/prism/layouts"
-canonicalSha256: "a5981d95f8a67612"
+canonicalSha256: "81d8c74ae0a92b2c"
 ---
 
 # Bố cục {#layouts}
@@ -231,7 +231,7 @@ Thanh điều hướng bên và thanh điều hướng trên sẽ làm nổi b�
 - **`LayoutNavSection.collapsible: true`** thu gọn các phân mục nhiều mục không hoạt động có khai báo `subheader` trong `Sidenav` và `MobileSidenav` (chia sẻ trạng thái mở trong `LayoutContext`); phân mục đang hoạt động, các phân mục chỉ có một mục và thanh chỉ hiển thị biểu tượng thu gọn vẫn giữ nguyên trạng thái mở rộng.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, và `external` là
-các trường siêu dữ liệu ở mức kiểu (type-level) trên `LayoutNavItem` trong `v0.4.45`: các trình kết xuất mục tích hợp sẵn của
+các trường siêu dữ liệu ở mức kiểu (type-level) trên `LayoutNavItem` trong `v0.4.46`: các trình kết xuất mục tích hợp sẵn của
 `Sidenav`, `MobileSidenav`, và `Topnav` chỉ kết xuất các mục phẳng và
 **không** tự động mở rộng `children`, đánh giá `allowedRoles`/`allowedPermissions`, hay
 kết xuất các thuộc tính `badge`/`external`. Hãy lọc trước `navData` theo
@@ -248,7 +248,7 @@ khi bạn cần các nhóm lồng nhau có thể mở rộng.
 - **Biến thể sidenav** — `initialConfig.sidenavVariant` là `'default'`,
   `'mini'`, hoặc `'stacked'`; chiều rộng lấy từ `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). Trong `v0.4.45`, `'stacked'` chỉ điều chỉnh chiều rộng ngăn kéo
+  `stackedCollapsed: 72`). Trong `v0.4.46`, `'stacked'` chỉ điều chỉnh chiều rộng ngăn kéo
   (không kết xuất thanh phụ hai cột).
 - **Đáp ứng (Responsive)** — tại/trên ngưỡng `layoutQuery`, `Sidenav` trên desktop hiển thị
   và nội dung chính được đẩy lệch một khoảng bằng chiều rộng ngăn kéo; bên dưới ngưỡng đó, thanh bên trở thành ngăn kéo `MobileSidenav` được bật/tắt bởi nút menu được chèn vào thanh tiêu đề. `MobileSidenav` phân giải các breakpoint thông qua `useTheme()` (hoạt động với cả theme tùy chỉnh hoặc theme MUI mặc định), đóng với `transitionDuration: 0` (ngay lập tức giải phóng bẫy tiêu điểm modal và khóa cuộn thân trang) khi viewport mở rộng tới `layoutQuery` hoặc khi `prefers-reduced-motion` đang bật, và đóng bình thường khi thay đổi route trên di động.

@@ -5,7 +5,7 @@ title: "Bileşen CLI"
 description: "Birlikte gelen CLI ile Prism bileşenlerini başlatın, inceleyin, kopyalayın ve bakımını yapın."
 locale: "tr"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "f87c940d097a6c8f"
+canonicalSha256: "b369b4af994aba3e"
 ---
 
 # Bileşen CLI {#component-cli}
@@ -45,7 +45,7 @@ Kilit dosyanızda kurulu olan sürümdeki tam seçenekler için `pnpm exec prism
 - **`add`** projenizde başlangıç bileşen/blok dosyaları oluşturur ve `-o, --overwrite` verilmedikçe mevcut bir dizinin üzerine yazmayı reddeder. `-i, --install` veya `-y, --yes` seçeneklerinden birinin verilmesi, seçilen öğelerin npm bağımlılıklarını otomatik olarak kurar — paket ve kilit dosyası farkını oluşturulan kaynak kodla birlikte inceleyin.
 - **`diff`** `prism.lock.json` içindeki kayıtlı sürümleri ve her öğe dizinindeki eksik veya fazla dosyaları kontrol eder (satır satır yama farkı değildir).
 - **`update`** kilit dosyası sürümü CLI kayıt defterinden farklı olan öğeleri yeniden oluşturur. `--overwrite` olmadan mevcut dosyalar önce `.prism-backup/` dizinine kopyalanır; `--overwrite` verilmesi bu yedeğin oluşturulmasını atlar.
-- **`remove`** hedef öğe dizinini koşulsuz olarak siler — `--force` veya `--yes` olmadan bile `v0.4.45` sürümünde onay istemez veya yerel düzenlemeleri kontrol **etmez**.
+- **`remove`** hedef öğe dizinini koşulsuz olarak siler — `--force` veya `--yes` olmadan bile `v0.4.46` sürümünde onay istemez veya yerel düzenlemeleri kontrol **etmez**.
 
 ## Programatik kullanım {#programmatic-use}
 

@@ -6,7 +6,7 @@ title: "Basis Pengetahuan"
 description: "Kerangka kerja basis pengetahuan — inteligensi kode + pencarian semantik."
 locale: "id"
 canonicalId: "utilities/kb"
-canonicalSha256: "4c1e780f4ca9c7db"
+canonicalSha256: "0312be93dffa262a"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 `defineKnowledge` mengisi nilai bawaan yang masuk akal (`symbols: true`, satu
 set dekorator standar, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` ada pada tipe konfigurasi, tetapi tidak
-dibaca oleh proses penemuan maupun pengindeksan pada `v0.4.45`.) Penemuan menelusuri workspace untuk
+dibaca oleh proses penemuan maupun pengindeksan pada `v0.4.46`.) Penemuan menelusuri workspace untuk
 setiap `kb/kb.config.ts` dan pengindeks menggabungkan hasilnya ke dalam penyimpanan
 terpusat.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Catatan: `--watch` diterima oleh penguraian opsi CLI dan `IKbModuleConfig.watchMode`
-ada pada tipe tersebut, tetapi mode pantau belum diimplementasikan pada `v0.4.45` — `omnitron kb index`
+ada pada tipe tersebut, tetapi mode pantau belum diimplementasikan pada `v0.4.46` — `omnitron kb index`
 menjalankan satu kali pengindeksan ulang lalu keluar.)*
 
 → Halaman [Omnitron MCP](../omnitron/mcp.md) membahas integrasi agen
@@ -160,7 +160,7 @@ await kb.close();
 `KnowledgeBaseConfig` juga menerima `builtinSpecs` dan `usePrebuilt`. Perlu dicatat bahwa
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, dan `IKbModuleConfig.additionalSpecs` dideklarasikan
-pada tipe, tetapi ditandai `NOT IMPLEMENTED` pada `v0.4.45`. Ekspor root juga
+pada tipe, tetapi ditandai `NOT IMPLEMENTED` pada `v0.4.46`. Ekspor root juga
 mencakup `SpecsManager` dan `SpecsParser`.
 
 Bentuk nilai kembalian mencerminkan respons alat MCP — lihat
@@ -234,7 +234,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` pada `v0.4.45`"}
+:::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` pada `v0.4.46`"}
 `@omnitron-dev/kb/titan` juga mengekspor `KnowledgeBaseModule.forRoot(...)`, yang
 mengembalikan nama `module` bertipe string dan objek penyedia bergaya NestJS `{ provide, useValue }`
 alih-alih modul kelas dengan penyedia tuple Nexus. `ModuleRegistry` milik

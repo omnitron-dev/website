@@ -313,7 +313,7 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Restore an owner or reverse a takeover using the expected generation |
 | `recoverHostIngress` | Recover an interrupted ingress publication |
 | `observeStorage` / `storageActivity` | Read local storage margins, mount limits and active/paused storage batch reservations (`CONTROL_PLANE_READ_ROLES`) |
-| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`) |
+| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`); supports `observedSettlement: true` on `StorageBatch`/`StorageReservation` and fresh post-write settlement via `settleStorage({ ticket, outcome, snapshot? })` |
 
 Viewers can read inventory and logs. Starting, stopping and removing containers
 requires an operator or administrator. Connection details, provisioning, host

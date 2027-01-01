@@ -6,7 +6,7 @@ title: "Gestion de la configuration"
 description: "Configuration en couches, validée et rechargeable à chaud pour les applications Titan."
 locale: "fr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # Gestion de la configuration {#configuration}
@@ -97,10 +97,10 @@ et non un objet de configuration brut. (Remarque :
 `@omnitron-dev/titan/decorators` exporte un décorateur `@InjectConfig(path)` distinct
 adossé au store de configuration interne de Nexus.)
 
-:::warning{title="Décorateurs de configuration uniquement basés sur les métadonnées dans `v0.4.45`"}
+:::warning{title="Décorateurs de configuration uniquement basés sur les métadonnées dans `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` et `@ConfigProvider` (un décorateur de méthode) issus de
-`@omnitron-dev/titan/module/config` sont des stubs uniquement basés sur les métadonnées dans `v0.4.45` et
+`@omnitron-dev/titan/module/config` sont des stubs uniquement basés sur les métadonnées dans `v0.4.46` et
 ne sont **pas** reliés à `ConfigModule`, `ConfigService` ou à l'injection de dépendances Nexus (`@Config`
 lit `this.__configService`, que rien ne définit, il s'évalue donc toujours à
 `undefined`). Injectez toujours `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`

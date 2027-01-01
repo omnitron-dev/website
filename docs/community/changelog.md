@@ -9,11 +9,21 @@ description: What shipped in Omnitron, where to find the matching source and how
 # Release notes
 
 The [API index](../reference/api-index.mdx) covers the 35 packages in
-[Omnitron 0.4.45](https://github.com/omnitron-dev/omni/tree/v0.4.45).
+[Omnitron 0.4.46](https://github.com/omnitron-dev/omni/tree/v0.4.46).
 This page highlights changes that affect setup, application code and operations.
-For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.45/CHANGELOG.md).
+For every release, see the [full changelog](https://github.com/omnitron-dev/omni/blob/v0.4.46/CHANGELOG.md).
 
-## What shipped in 0.4.45 {#where-to-find-release-notes}
+## What shipped in 0.4.46 {#where-to-find-release-notes}
+
+| Area | What to check |
+| --- | --- |
+| Persist bounded storage approvals and reconcile interrupted jobs | [`openStorageJournal` and `bindStorageJob`](../omnitron/infrastructure.md#trusted-storage-jobs) on `@omnitron-dev/omnitron/storage-batch` let trusted schedulers persist HMAC-sealed bounded approvals (default `1024` entries, `25.75 MiB` quota, `StorageJournalFullError`), reserve shared capacity with `observedSettlement: true` and fresh post-write settlement (`settleStorage({ ticket, outcome, snapshot })`), verify the current owner before settlement, preserve settlement eligibility if access expires on the final receipt read, and recover interrupted work by business ID (`reconcile`). Requires a private `0700` POSIX directory and `node:sqlite` defensive mode (tested baseline: Node.js `24.13.0`, [compatibility](../reference/compatibility.md)). |
+| Protect virtual-host reserves during metrics ingestion and bound Prometheus scrapes | [`ControllerMetricsStorage`](../omnitron/observability.md#virtual-host-reserve-protection) checks `vm` and `backing` storage roots and subtracts unsettled reservations before opening a PostgreSQL metrics write transaction (preserving an extra `1/16` reserve while retention keeps running), adapts archive cadence with `3×`/`2×` hysteresis (`60 s` under pressure, `5 s` for concurrent `/metrics` scrapes with ample headroom), reports `sampledOut` cleanly in [`metricsStorageReading`](../omnitron/observability.md#metric-persistence-and-confirmation) without warning, and excludes exporter scrape gauges from `getLatest()` / `getSnapshot()`. [`@omnitron-dev/titan-metrics`](../titan/modules/metrics.mdx#buffered-collection-and-diagnostics) adds `IMetricsStorage.archiveObservation?`, `MetricsStorageStatus.sampledOut?`, bounded auto-flush retry backoff to `flushInterval`, and `SqlMetricsStorage.liveObservations()` / `acceptsSnapshotMetric()`. |
+| Pin S3 destinations and enforce unambiguous write/delete receipts in `titan-storage` | [`@omnitron-dev/titan-storage`](../titan/modules/storage.md#pinning-an-s3-destination) adds `S3Destination`, `S3Adapter.createVerified` and `assertDestination` to pin bucket, explicit HTTP/HTTPS origin, region and addressing mode before every request and retry; adds [`PutOptions.singleAttempt`](../titan/modules/storage.md#single-attempt-s3-uploads) (`S3PutOutcomeUnknownError` on ambiguous post-dispatch failures, `S3PutAcknowledgementError` on missing/blank ETag); and enforces strict 1-to-1 per-batch key accounting in [`S3Adapter.deleteMany`](../titan/modules/storage.md#bulk-deletion-receipts). |
+| Separate initial reads, refreshes and empty pages in Prism `AdminDataTable` | [`<AdminDataTable>`](../frontend/prism/components.md#admindatatable) adds opt-in `refreshing`, `loadingLabel`, `refreshingLabel`, `paginationLabels.emptyPage` and `paginationLabels.previousPage`: keeps pending pages neutral by suppressing premature totals, holds confirmed rows read-only with `inert` plus capture-phase portal blocking during refresh (preserving `Tab`/`Escape`), requires callers to clear rows and switch to `loading` on query or scope changes, and keeps backward `Previous page` navigation on empty later pages. |
+| Verify SHA-1/SHA-256 consumer commits and retain a first-transition Prism rollback patch | [SDK transitions and `sdk reattest`](../omnitron/releases.md#local-sdk-development-and-registry-deployments) verify full consumer Git object IDs in both SHA-1 (40 hex) and SHA-256 (64 hex) while keeping framework commits SHA-1; a first scoped registry transition with no prior SDK receipt can retain one exact committed `@omnitron-dev/prism` patch for rollback (`plan.before.rollbackPatch` and [`previousPrismLayout`](../omnitron/releases.md#validate-linked-source-checkouts) on `@omnitron-dev/omnitron/source-layout`), and integrity-only lockfile package entries are modeled explicitly. |
+
+## What shipped in 0.4.45 {#release-0-4-45}
 
 | Area | What to check |
 | --- | --- |
@@ -124,7 +134,7 @@ For every release, see the [full changelog](https://github.com/omnitron-dev/omni
 | Find out why a node raised a storage alert | Inspect the reporting Linux node’s RAID and NVMe observations in Console. [Host storage health](../omnitron/diagnostics.md#host-storage-health) |
 | Build a documentation site | Lumen yields between pages during parallel rendering and can serve a published generation without loading its renderer. [Rendering a large corpus](../lumen/architecture.md#rendering-a-large-corpus) |
 
-The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.45/CHANGELOG.md).
+The release also covers controller updates, release retention, Netron React and Prism. For the complete list and earlier releases, read the [repository changelog](https://github.com/omnitron-dev/omni/blob/v0.4.46/CHANGELOG.md).
 
 ## Match an installation to its source {#versioning-policy}
 

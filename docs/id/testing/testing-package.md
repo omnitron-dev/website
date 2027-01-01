@@ -6,7 +6,7 @@ title: "Paket @omnitron-dev/testing"
 description: "Utilitas pengujian lintas-runtime — helper asinkron, adaptor runtime, tipe mock."
 locale: "id"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ mocking modul tetap spesifik untuk Node/Vitest.)
 
 **Catatan penting fake timer:** `fakeTimers` berfungsi di Node/Vitest dan Deno
 (`FakeTime`), tetapi di **Bun** `fakeTimers` mendelegasikan ke `timerUtils` dan bertindak sebagai
-no-op senyap pada `v0.4.45` (periksa `supportsFakeTimers()` /
+no-op senyap pada `v0.4.46` (periksa `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Ekspor runtime root juga mencakup `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -242,7 +242,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Selalu teruskan string yang diharapkan, RegExp, atau konstruktor error sebagai argumen
-kedua (menghilangkan `expectedError` memiliki bug di `v0.4.45` di mana error asersi
+kedua (menghilangkan `expectedError` memiliki bug di `v0.4.46` di mana error asersi
 dari promise yang ter-resolve tertangkap dan ditelan).
 
 ## Helper umum — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -312,8 +312,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, dan `restore()`.
 
-:::warning{title="`TestModule.createApplication()` pada `v0.4.45`"}
-`createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.45` fungsi ini
+:::warning{title="`TestModule.createApplication()` pada `v0.4.46`"}
+`createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.46` fungsi ini
 mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter (melempar
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 dalam mode ketat ESM). Gunakan `createTestModule` khusus untuk pengujian tingkat container melalui
@@ -348,7 +348,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Perhatikan dua catatan penting `v0.4.45` pada `TestApplication`: `bootstrap()` meneruskan
+Perhatikan dua catatan penting `v0.4.46` pada `TestApplication`: `bootstrap()` meneruskan
 `gracefulShutdown: false` (yang diabaikan `Application` dan digantikan oleh
 `disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh
 map `container.bindings` yang tidak ada (`TypeError`); teruskan override melalui

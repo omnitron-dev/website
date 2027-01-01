@@ -6,12 +6,12 @@ title: "概览"
 description: "6 步教程 — 从空文件夹到已部署的应用。"
 locale: "zh"
 canonicalId: "tutorial/index"
-canonicalSha256: "b5ce82eed75c60aa"
+canonicalSha256: "8aca571c2fc56f12"
 ---
 
 # 教程 — 从零到部署 {#tutorial-from-zero-to-deployed}
 
-在[首次 HTTP 调用](../getting-started/quickstart.md#inside-the-call)的基础上继续构建。每一步都会增加一个新层级，并在进入下一步之前提供验证检查。整个工作区请使用相同的 Omnitron SDK 发行版本。本教程示例基于 0.4.45 版本。
+在[首次 HTTP 调用](../getting-started/quickstart.md#inside-the-call)的基础上继续构建。每一步都会增加一个新层级，并在进入下一步之前提供验证检查。整个工作区请使用相同的 Omnitron SDK 发行版本。本教程示例基于 0.4.46 版本。
 
 完成全部步骤后，你将拥有：
 - 一个带有认证与数据库的 Titan 后端。

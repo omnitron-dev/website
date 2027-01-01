@@ -6,7 +6,7 @@ title: "集群与机群"
 description: "多节点 Omnitron —— 主节点选举、状态复制与机群操作。"
 locale: "zh"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # 集群 + 机群 {#cluster-fleet}
@@ -388,7 +388,7 @@ SQLite 证据存储使用由 Titan 和 Kysera 支持的公开 Omnitron 迁移运
 
 在接收端，执行文件接收前，`omnitron service system-delivery` 会先核验已登记的端点、账号以及物理实例。`omnitron service system-preview` 会在服务账号下读取两份保留的运行时预览，而 `omnitron service system-transition`（`prepare`、`apply`、`recover`、`observe-prepare`、`observe`）则负责监管经过评审的 systemd 双实例（pair）转换。主机侧协调（reconciliation）可以检查被中断的操作。在外部替换之后进行前向引导需要单独的 `review-forward` 摘要。`omnitron service system-transition-worker` 是由转换机制启动的隐藏工作进程，请勿手动调用。
 
-有关准入输入、准入条件、副本容量策略以及恢复步骤，请参阅 [0.4.45 主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md)、[部署指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md)以及[集群容量指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)。
+有关准入输入、准入条件、副本容量策略以及恢复步骤，请参阅 [0.4.46 主机升级指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md)、[部署指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md)以及[集群容量指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)。
 
 ### 集群容量与滚动准入 {#cluster-capacity-and-rolling-admission}
 

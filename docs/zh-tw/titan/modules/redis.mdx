@@ -5,7 +5,7 @@ title: "titan-redis 模組"
 description: "在 Titan 應用程式中設定 Redis 連線並管理其生命週期。"
 locale: "zh-tw"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # titan-redis {#titan-redis}
@@ -155,7 +155,7 @@ RedisModule.forRootAsync({
 | `sentinelName` | `string` | — |
 | `tls` | `IRedisTlsOptions` | — |
 
-（`protocol?: 2 | 3` 雖已宣告於 `IRedisClientOptions` 上，但在 `v0.4.45` 中標記為 `NOT IMPLEMENTED`。）
+（`protocol?: 2 | 3` 雖已宣告於 `IRedisClientOptions` 上，但在 `v0.4.46` 中標記為 `NOT IMPLEMENTED`。）
 
 選項轉發會省略未提供的欄位（相容於 `exactOptionalPropertyTypes`），因此未提供的選項絕對不會覆蓋 `commonOptions` 或驅動程式預設值；而明確設定的 `false`、`0` 或 `null`（例如 `maxRetriesPerRequest: null`）則會原封不動保留，且叢集節點預設值會路由至 `redisOptions` 底下。
 

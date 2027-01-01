@@ -5,7 +5,7 @@ title: "Architettura di Lumen"
 description: "Segui un documento attraverso parsing, proiezione degli accessi, rendering statico, ricerca locale e attivazione nel browser."
 locale: "it"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Architettura di Lumen {#lumen-architecture}
@@ -114,7 +114,7 @@ la build client mantiene insieme nel chunk iniziale (`$initial`) il bootstrap pe
 così gli stili renderizzati dal server vengono adottati prima che le cache client condivise si inizializzino,
 mentre gli esempi interattivi lazy continuano a essere suddivisi su richiesta. I consumatori programmatici racchiudono caricamento del corpus,
 controlli e rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderer statico](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderer statico](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formati ed entry point di runtime {#formats-and-runtime-entry-points}
 

@@ -6,7 +6,7 @@ title: "공통 유틸리티"
 description: "타입 술어, 프로미스 헬퍼, 객체 도구 및 자료 구조를 제공합니다."
 locale: "ko"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ pnpm add @omnitron-dev/common
 
 ## 타입 술어 {#type-predicates}
 
-`boolean`을 반환하는 50개 이상의 런타임 술어 헬퍼입니다(참고: `v0.4.45`에서는 `isBigInt`, `isAsyncGenerator`, `Array.isArray`만 TypeScript의 `is X` 타입 가드 좁히기를 선언하며, 나머지 술어는 일반 `boolean`을 반환합니다):
+`boolean`을 반환하는 50개 이상의 런타임 술어 헬퍼입니다(참고: `v0.4.46`에서는 `isBigInt`, `isAsyncGenerator`, `Array.isArray`만 TypeScript의 `is X` 타입 가드 좁히기를 선언하며, 나머지 술어는 일반 `boolean`을 반환합니다):
 
 ```typescript
 import {

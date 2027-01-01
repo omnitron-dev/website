@@ -6,7 +6,7 @@ title: "테마"
 description: "팔레트, 타이포그래피, 그림자, 다크 모드, 프리셋."
 locale: "ko"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # 테마 {#theme}
@@ -208,7 +208,7 @@ export function App() {
 
 원격 환경설정을 저장하려면 서버가 초안을 수락할 때까지 기다린 다음,
 `useSettingsStore.getState().updateSettings(values)`로 확정된 값을 적용하세요.
-저장에 실패하면 재시도할 수 있도록 초안을 유지하세요. [프로바이더 구현](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+저장에 실패하면 재시도할 수 있도록 초안을 유지하세요. [프로바이더 구현](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### RTL 번들이 없는 고정 LTR 프로바이더 (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

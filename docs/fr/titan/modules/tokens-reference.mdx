@@ -6,7 +6,7 @@ title: "Référence des jetons et RPC"
 description: "Tous les jetons d'injection et services RPC exposés par chaque module."
 locale: "fr"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "3eb31c134415148a"
+canonicalSha256: "bfa59ea2cb93b2d9"
 ---
 
 # Référence des jetons et RPC {#tokens-rpc-reference}
@@ -331,7 +331,7 @@ contrôlez l'exposition au niveau de la couche transport : n'exposez pas le port
 
 ## Méthodes RPC de santé {#health-rpc-surface--health100}
 
-Interrogez `Health@1.0.0` pour obtenir un rapport complet, l'état d'activité (liveness) ou de disponibilité (readiness). L'[implémentation du service](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-health/src/health.rpc-service.ts) déclare quelles méthodes acceptent les appels anonymes.
+Interrogez `Health@1.0.0` pour obtenir un rapport complet, l'état d'activité (liveness) ou de disponibilité (readiness). L'[implémentation du service](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts) déclare quelles méthodes acceptent les appels anonymes.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');

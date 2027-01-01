@@ -94,10 +94,10 @@ decorator shorthand for `@Inject(CONFIG_SERVICE_TOKEN)` — it injects the
 `@omnitron-dev/titan/decorators` exports a separate `@InjectConfig(path)`
 decorator backed by Nexus's internal config store.)
 
-:::warning{title="Metadata-only config decorators in `v0.4.45`"}
+:::warning{title="Metadata-only config decorators in `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults`, and `@ConfigProvider` (a method decorator) from
-`@omnitron-dev/titan/module/config` are metadata-only stubs in `v0.4.45` and
+`@omnitron-dev/titan/module/config` are metadata-only stubs in `v0.4.46` and
 are **not** wired into `ConfigModule`, `ConfigService`, or Nexus DI (`@Config`
 reads `this.__configService`, which nothing sets, so it always evaluates to
 `undefined`). Always inject `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`

@@ -6,7 +6,7 @@ title: "叢集 + 機群"
 description: "多節點 Omnitron — 領導者選舉、狀態複寫與機群操作。"
 locale: "zh-tw"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # 叢集 + 機群 {#cluster-fleet}
@@ -386,7 +386,7 @@ SQLite 證據使用公開的 Omnitron 遷移執行器，其底層由 Titan 與 K
 
 在接收對象主機上，`omnitron service system-delivery` 會在接收檔案前檢查已註冊的端點、帳號與實體執行個體。`omnitron service system-preview` 會在服務帳號下讀取兩份保留的執行時期預覽，而 `omnitron service system-transition`（`prepare`、`apply`、`recover`、`observe-prepare`、`observe`）則會監督已審查的 systemd 成對轉換作業。主機端的協調機制可檢查中斷的操作。外部替換後的前進啟動（forward boot）需要額外的 `review-forward` 摘要。`omnitron service system-transition-worker` 是由轉換機制啟動的隱藏背景工作者，請勿手動呼叫。
 
-關於驗證輸入條件、准入條件、副本容量原則與復原程序，請參閱 [0.4.45 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md)、[部署指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) 與[叢集容量指南](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)。
+關於驗證輸入條件、准入條件、副本容量原則與復原程序，請參閱 [0.4.46 主機升級指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md)、[部署指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) 與[叢集容量指南](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)。
 
 ### 叢集容量與滾動准入 {#cluster-capacity-and-rolling-admission}
 

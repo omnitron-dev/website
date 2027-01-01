@@ -184,6 +184,9 @@ durably readable certificate identifying the running backend and owner.
 `pnpm --filter @omnitron-dev/omnitron test:private-storage` checks cross-process
 writer exclusion, repeated readers, committed visibility and file permissions
 against the compiled runtime; the CI build runs it before accepting changes.
+Trusted batch schedulers using [`openStorageJournal`](./infrastructure.md#trusted-storage-jobs)
+apply the same `0700`/`0600` single-link invariants plus SQLite defensive mode
+(`enableDefensive`).
 
 ## Daemon scheduler — `daemon-scheduler.ts` {#daemon-scheduler--daemon-schedulerts}
 
@@ -192,7 +195,7 @@ and tied to the daemon's lifecycle. `registerDaemonJobs()` wires:
 
 | Job                  | Cadence                                      | Notes                                        |
 | -------------------- | -------------------------------------------- | -------------------------------------------- |
-| `metrics-collection` | `monitoring.metrics.interval` (default 5 s)  | Polls app state, records via `titan-metrics` |
+| `metrics-collection` | `monitoring.metrics.interval` (default 5 s)  | Polls app state, records via `titan-metrics` (on managed masters with virtual `storageRoots`, gated by [`ControllerMetricsStorage`](./observability.md#virtual-host-reserve-protection)) |
 | `log-rotation`       | 60 s                                         | `LogManager.checkRotation`                   |
 | `session-cleanup`    | 5 min                                        | Master only (requires the auth service / PG) |
 | `alert-evaluation`   | `monitoring.healthCheck.interval` (default 15 s) | Master and slave (runs immediately at admission, then on `healthCheckInterval`) |
@@ -246,7 +249,7 @@ The Console gateway overwrites `X-Forwarded-For` and `X-Real-IP` on HTTP and Web
 
 The daemon registers `@Service({ name: 'OmnitronDaemon' })` on
 the Netron bus. Verified from
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 The daemon checks these roles for each request.
 

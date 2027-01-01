@@ -6,7 +6,7 @@ title: "Das Paket @omnitron-dev/testing"
 description: "Laufzeitübergreifende Test-Hilfsprogramme — asynchrone Helfer, Runtime-Adapter, Mock-Typen."
 locale: "de"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ Vitest-spezifische APIs wie Modul-Mocking bleiben Node/Vitest-spezifisch.)
 
 **Hinweis zu Fake-Timern:** `fakeTimers` funktioniert unter Node/Vitest und Deno
 (`FakeTime`), delegiert unter **Bun** jedoch an `timerUtils` und verhält sich in
-`v0.4.45` wie ein stilles No-op (prüfen Sie `supportsFakeTimers()` /
+`v0.4.46` wie ein stilles No-op (prüfen Sie `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Die Root-Runtime-Exporte umfassen außerdem `isNode`,
 `isBun`, `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -247,7 +247,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Übergeben Sie als zweites Argument immer einen erwarteten String, ein RegExp
-oder einen Error-Konstruktor (das Weglassen von `expectedError` hat in `v0.4.45`
+oder einen Error-Konstruktor (das Weglassen von `expectedError` hat in `v0.4.46`
 einen Bug, bei dem der Assertion-Fehler eines aufgelösten Promises abgefangen
 und verschluckt wird).
 
@@ -318,8 +318,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` und `restore()` bereit.
 
-:::warning{title="`TestModule.createApplication()` in `v0.4.45`"}
-`createApplication()` startet die Anwendung **nicht** und versucht in `v0.4.45`,
+:::warning{title="`TestModule.createApplication()` in `v0.4.46`"}
+`createApplication()` startet die Anwendung **nicht** und versucht in `v0.4.46`,
 die Nur-Getter-Eigenschaft `container` von `Application` neu zuzuweisen (was im
 ESM-Strict-Mode `TypeError: Cannot set property container of #<Application> which has only a getter`
 wirft). Reservieren Sie `createTestModule` für Tests auf Container-Ebene über
@@ -355,7 +355,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Beachten Sie zwei Einschränkungen von `TestApplication` in `v0.4.45`:
+Beachten Sie zwei Einschränkungen von `TestApplication` in `v0.4.46`:
 `bootstrap()` übergibt `gracefulShutdown: false` (was `Application` zugunsten von
 `disableGracefulShutdown` / `processHandlers` ignoriert), und `override()` greift
 auf eine nicht existierende Map `container.bindings` zu (`TypeError`); übergeben

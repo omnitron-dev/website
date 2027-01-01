@@ -5,7 +5,7 @@ title: "Arquitetura do Lumen"
 description: "Acompanhe um documento desde a análise sintática até a projeção de acesso, renderização estática, busca local e ativação no navegador."
 locale: "pt-br"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Arquitetura do Lumen {#lumen-architecture}
@@ -115,7 +115,7 @@ juntos no chunk inicial (`$initial`), para que estilos renderizados no servidor 
 adotados antes da inicialização dos caches compartilhados no cliente, enquanto exemplos interativos
 preguiçosos continuam sendo divididos sob demanda. Consumidores programáticos envolvem o carregamento do corpus,
 verificações e renderização em `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderizador estático](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formatos e pontos de entrada de execução {#formats-and-runtime-entry-points}
 

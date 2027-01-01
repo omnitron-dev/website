@@ -6,7 +6,7 @@ title: "Cấu hình"
 description: "Cấu hình phân lớp, có kiểm tra hợp lệ và hỗ trợ hot-reload cho các ứng dụng Titan."
 locale: "vi"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # Cấu hình {#configuration}
@@ -97,10 +97,10 @@ decorator viết gọn cho `@Inject(CONFIG_SERVICE_TOKEN)` — nó inject
 `@omnitron-dev/titan/decorators` export một decorator `@InjectConfig(path)`
 riêng biệt, hoạt động dựa trên kho cấu hình nội bộ của Nexus.)
 
-:::warning{title="Các decorator cấu hình chỉ chứa metadata trong `v0.4.45`"}
+:::warning{title="Các decorator cấu hình chỉ chứa metadata trong `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` và `@ConfigProvider` (một method decorator) từ
-`@omnitron-dev/titan/module/config` chỉ là các stub chứa metadata trong `v0.4.45` và
+`@omnitron-dev/titan/module/config` chỉ là các stub chứa metadata trong `v0.4.46` và
 **không** được kết nối vào `ConfigModule`, `ConfigService` hay Nexus DI (`@Config`
 đọc `this.__configService`, nhưng không có thành phần nào gán giá trị này, nên nó luôn trả về
 `undefined`). Luôn inject `ConfigService` thông qua `@Inject(CONFIG_SERVICE_TOKEN)`

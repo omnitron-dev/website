@@ -5,7 +5,7 @@ title: "titan-lock — Dağıtık Kilit"
 description: "Redis tabanlı bir kilidi edinin, yenileyin, serbest bırakın ve sahiplik kaybını yönetin."
 locale: "tr"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "160c998f6ef91bf0"
+canonicalSha256: "adb69dc464913286"
 ---
 
 # titan-lock {#titan-lock}
@@ -161,7 +161,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-`exponentialBackoff` seçenek adına rağmen, `v0.4.45` sürümünün denemeler
+`exponentialBackoff` seçenek adına rağmen, `v0.4.46` sürümünün denemeler
 arasında doğrusal bir gecikme (`retryDelay * (attempt + 1)`) hesapladığını ve
 `IDistributedLockService.withLock` metodunun yalnızca tekil `Promise<T>`
 imzasını bildirdiğini unutmayın (`Promise<T | undefined>` aşırı yüklemesine

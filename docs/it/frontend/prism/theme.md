@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palette, tipografia, ombre, modalità scura, preset."
 locale: "it"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Tema {#theme}
@@ -219,7 +219,7 @@ salvato. Anche ricaricare la pagina scarta la bozza.
 Per salvare una preferenza remota, attendete che il server accetti la bozza, quindi
 applicate i valori confermati con `useSettingsStore.getState().updateSettings(values)`.
 Se il salvataggio fallisce, mantenete la bozza disponibile per riprovare.
-[Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+[Implementazione del provider](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### Provider LTR fisso senza bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

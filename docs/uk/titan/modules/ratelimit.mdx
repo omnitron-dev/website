@@ -5,7 +5,7 @@ title: "titan-ratelimit — обмеження частоти запитів"
 description: "Оберіть політику та сховище для обмеження частоти запитів, перевіряйте рішення та обробляйте вичерпані ліміти."
 locale: "uk"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "d6c4017c89e09e18"
+canonicalSha256: "918e16950ed69386"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -277,7 +277,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` підтримує `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited` та `getTier`. Зауважте, що у `v0.4.45` параметри
+`onRateLimited` та `getTier`. Зауважте, що у `v0.4.46` параметри
 `skipSuccessfulRequests`, `skipFailedRequests` та `globalMaxRequests` у налаштуваннях
 HTTP middleware оголошені, але не реалізовані (порожні операції).
 

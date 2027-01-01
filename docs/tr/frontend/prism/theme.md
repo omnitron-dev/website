@@ -6,7 +6,7 @@ title: "Tema"
 description: "Palet, tipografi, gölgeler, koyu mod ve hazır temalar."
 locale: "tr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Tema {#theme}
@@ -155,7 +155,7 @@ export function App() {
 
 `PrismProvider`, kullanıcının **Save** (Kaydet) seçeneğini seçmeden önce renk, kontrast, ön ayar veya yazı tipi boyutu değişikliğini görmek istediği formlar için bir `appearance` prop'u kabul eder. Taslağı formda tutun. Yalnızca önizlenen alanları geçin ve açık veya koyu modu önizlerken `mode` prop'unu ayrı olarak geçin. **Cancel** (İptal) taslağı temizler ve kayıtlı görünümü geri yükler. Sayfayı yenilemek de taslağı siler.
 
-Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin, ardından onaylanan değerleri `useSettingsStore.getState().updateSettings(values)` ile uygulayın. Kaydetme başarısız olursa, yeniden denemek için taslağı kullanılabilir tutun. [Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+Uzak bir tercihi kaydetmek için sunucunun taslağı kabul etmesini bekleyin, ardından onaylanan değerleri `useSettingsStore.getState().updateSettings(values)` ile uygulayın. Kaydetme başarısız olursa, yeniden denemek için taslağı kullanılabilir tutun. [Sağlayıcı uygulaması](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### RTL paketi olmadan sabit LTR sağlayıcısı (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

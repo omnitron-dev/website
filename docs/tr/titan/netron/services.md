@@ -6,7 +6,7 @@ title: "Servisler"
 description: "@Service, @Public, servis tanımlayıcıları ve peer'lar."
 locale: "tr"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # Servisler {#services}
@@ -166,7 +166,7 @@ Bu kasıtlıdır. İlgisiz metotları tek bir serviste toplamak ağ sözleşmesi
 
 `@Service`, `@Public()` örnek alanlarını içe aktarma zamanında sınıfı örneklemeden prototip üst verisinden (`netron:public-fields`) keşfeder ve alt sınıflar üst sınıflarını değiştirmeden alan üst verilerini devralabilir ve geçersiz kılabilir. Çekirdek Netron ağ görevleri (`CORE_TASK_*`), küçültmenin (minification) yönlendirmeyi asla bozmaması için açık ağ adlarıyla (`TaskManager.addTask(fn, wireName)`) kaydedilir.
 
-`@Auth(...)`, `v0.4.45` sürümünde **yalnızca metot düzeyinde bir dekoratördür** — bir sınıf bildirimi üzerinde derlenmez ve Netron'un metot yetkilendiricisi sınıf düzeyindeki `@Auth` üst verilerini (veya `AuthConfig.inherit` / `override` ayarlarını) hiçbir zaman okumaz. Dışa açılan her `@Public()` metodu üzerinde `@Auth(...)` (veya `@Public({ auth: ... })`) bildirin:
+`@Auth(...)`, `v0.4.46` sürümünde **yalnızca metot düzeyinde bir dekoratördür** — bir sınıf bildirimi üzerinde derlenmez ve Netron'un metot yetkilendiricisi sınıf düzeyindeki `@Auth` üst verilerini (veya `AuthConfig.inherit` / `override` ayarlarını) hiçbir zaman okumaz. Dışa açılan her `@Public()` metodu üzerinde `@Auth(...)` (veya `@Public({ auth: ... })`) bildirin:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

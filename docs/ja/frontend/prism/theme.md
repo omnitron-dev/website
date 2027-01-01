@@ -6,7 +6,7 @@ title: "テーマ"
 description: "パレット、タイポグラフィ、シャドウ、ダークモード、プリセット。"
 locale: "ja"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # テーマ {#theme}
@@ -155,7 +155,7 @@ export function App() {
 
 `PrismProvider` は、ユーザーが **Save** を選択する前にカラー、コントラスト、プリセット、またはフォントサイズの変更を確認したいフォーム向けに `appearance` prop を受け取ります。ドラフトはフォーム内に保持してください。プレビュー中のフィールドのみを渡し、ライトまたはダークをプレビューする場合は `mode` を別途渡します。**Cancel** を押すとドラフトがクリアされ、保存済みの外観が復元されます。ページをリロードした場合もドラフトは破棄されます。
 
-リモート設定を保存するには、サーバーがドラフトを受け入れるのを待ってから、`useSettingsStore.getState().updateSettings(values)` で確定した値を適用します。保存に失敗した場合は、再試行できるようドラフトを保持してください。[プロバイダー実装](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+リモート設定を保存するには、サーバーがドラフトを受け入れるのを待ってから、`useSettingsStore.getState().updateSettings(values)` で確定した値を適用します。保存に失敗した場合は、再試行できるようドラフトを保持してください。[プロバイダー実装](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### RTL バンドルなしの固定 LTR プロバイダー（`@omnitron-dev/prism/core/ltr`） {#fixed-ltr-provider}
 

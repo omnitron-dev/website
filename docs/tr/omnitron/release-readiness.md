@@ -5,7 +5,7 @@ title: "Sürüm hazırlığı"
 description: "Kontrol düzlemi, yürütme, güvenlik, Console ve paket entegrasyonları için sıralı uygulama ve kabul planı."
 locale: "tr"
 canonicalId: "omnitron/release-readiness"
-canonicalSha256: "7fcdda1449a41a0d"
+canonicalSha256: "6595ba32a8c892a9"
 ---
 
 # Sürüm hazırlığı {#release-readiness}
@@ -211,7 +211,7 @@ Ayrıntılı mimari [Dayanıklı kontrol düzlemi](./resilient-control-plane.md)
 
 ## Mevcut uygulama kanıtları {#current-implementation-evidence}
 
-CI, iki bağımsız checkout'tan gelen sürüm yapıtlarını karşılaştırır. Omnitron 0.4.45; kalıcı yürütme kaynağı inceleme ve sonlandırma, saklanan sürüm üretimi ve ayrı `@xec-sh/ssh` API'si için yayınlanmış Xec `^0.13.11` sözleşmelerini kullanır (`scripts/ci/workspace-build.mjs` Turbo görev grafiklerini ve girdi hash'lerini doğrularken, Xec paketlenmiş sürüm arşivlerinin içindeki kendi kendine yeten source map'leri doğrular). Commit edilmiş kilit dosyası (lockfile), çözümlenmiş sürümleri ve bütünlüğü kaydeder. Sürüm hazırlığı, sürümleri değiştirmeden veya derleme yapmadan önce hem bildirimleri hem de kurulu sürümleri kontrol eder. Kalifikasyon, gerçek arşivleri ve kurulu bağımlılık grafiğini denetler; önceki bir sürümün alındısı değiştirilmiş bir adayı kalifiye etmez. npm teslimat yolu şu şekildedir:
+CI, iki bağımsız checkout'tan gelen sürüm yapıtlarını karşılaştırır. Omnitron 0.4.46; kalıcı yürütme kaynağı inceleme ve sonlandırma, saklanan sürüm üretimi ve ayrı `@xec-sh/ssh` API'si için yayınlanmış Xec `^0.13.11` sözleşmelerini kullanır (`scripts/ci/workspace-build.mjs` Turbo görev grafiklerini ve girdi hash'lerini doğrularken, Xec paketlenmiş sürüm arşivlerinin içindeki kendi kendine yeten source map'leri doğrular). Commit edilmiş kilit dosyası (lockfile), çözümlenmiş sürümleri ve bütünlüğü kaydeder. Sürüm hazırlığı, sürümleri değiştirmeden veya derleme yapmadan önce hem bildirimleri hem de kurulu sürümleri kontrol eder. Kalifikasyon, gerçek arşivleri ve kurulu bağımlılık grafiğini denetler; önceki bir sürümün alındısı değiştirilmiş bir adayı kalifiye etmez. npm teslimat yolu şu şekildedir:
 
 1. Bu sözleşmeleri sağlayan Xec paketlerini yayınlayın ve doğrulayın.
 2. Gerçek kayıt defteri kilit dosyasını oluşturun ve dondurulmuş (frozen) bir Omnitron kurulumunu doğrulayın.

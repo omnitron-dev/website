@@ -633,6 +633,103 @@ one of four distinct marker shapes (`'circle' | 'square' | 'diamond' | 'triangle
 `'—'`) with no marker, and invalid bounds, duplicate IDs, unsupported shapes or
 out-of-range values throw `RangeError`.
 
+### `<AdminDataTable>` {#admindatatable}
+
+`@omnitron-dev/prism/components/admin-filters/admin-data-table` (also
+re-exported from `@omnitron-dev/prism/components/admin-filters`,
+`@omnitron-dev/prism/components` and `@omnitron-dev/prism`) provides a
+server-paginated, sortable, selectable administrative table built on
+`TableViewport` with explicit read-state separation so stale rows and premature
+totals never leak across query or authorization changes.
+
+| State | Props | Rendered behavior |
+| --- | --- | --- |
+| First read or scope change | `loading={true}` (takes precedence over `refreshing`) | Sets `aria-busy="true"` on the table, renders a `role="status"` label (`loadingLabel`, default `'Loading data…'`) outside the busy table, shows `aria-hidden` skeleton rows, and hides previous rows, `loadError`, `renderExpanded`, `bulkActions` and `TablePagination` (suppressing premature `0–0 of 0` totals). |
+| Same authorized page refreshing | `refreshing={true}` with confirmed `data` (`loading={false}`) | Sets `aria-busy="true"`, announces `refreshingLabel` (default `'Refreshing data…'`) outside the table, keeps current rows and range visible read-only, disables sorting, selection, `TableViewport` keyboard navigation and pagination, hides `bulkActions` and partial `loadError`, sets `inert` on `<tbody>`, and blocks pointer, click, change, submit and keyboard activation from **React portals** inside cells or expanded rows (leaving `Tab` and `Escape` active for focus movement and dismissal). |
+| Refresh with no usable rows | `refreshing={true}` with `data={[]}` | Renders `refreshingLabel` status and `aria-hidden` skeletons only; hides `emptyMessage`, `loadError`, pagination and `Previous page`. |
+| Confirmed empty query | `data={[]}`, `total={0}`, `!loading && !refreshing`, no `loadError` | Renders `<EmptyIcon />` and `emptyMessage` (`role="status"`), with no pagination range and non-interactive plain sort headers. |
+| Empty later page | `data={[]}`, `total > 0`, `!loading && !refreshing`, no `loadError` | Announces `paginationLabels.emptyPage` (default `'No rows on this page'`) and renders a focusable `Previous page` button (`paginationLabels.previousPage`) when `page > 0` without a misleading range. |
+| Read failed | Non-empty `loadError`, `!loading && !refreshing` | With `data={[]}`: displays `loadErrorLabels.empty` (`'Could not load this data'`) + error detail, suppresses `emptyMessage` and pagination, and keeps `Previous page` enabled when `page > 0`. With `data.length > 0`: renders a warning banner (`loadErrorLabels.partial`, `'Some of this data could not be loaded'`) above existing rows. |
+
+`AdminDataTable` holds no internal cache of previous pages. Opt into
+`refreshing` **only** when the authenticated user, permissions, workspace,
+filters, sort and page are unchanged. Whenever any of those change, clear
+previous `data`, `total`, `selectedKeys`, open row menus and `loadError`, set
+`loading={true}`, and discard late replies from superseded requests.
+
+```tsx
+import { useState } from 'react';
+import {
+  AdminDataTable,
+  type ColumnDef,
+} from '@omnitron-dev/prism/components/admin-filters/admin-data-table';
+
+interface OrderRow {
+  id: string;
+  number: string;
+  status: string;
+}
+
+const columns: ColumnDef<OrderRow>[] = [
+  { key: 'number', header: 'Order', sortable: true, render: (row) => row.number },
+  { key: 'status', header: 'Status', render: (row) => row.status },
+];
+
+export function OrdersTable({
+  rows,
+  total,
+  page,
+  isScopeChange,
+  isSameQueryRefresh,
+  loadError,
+  onPageChange,
+}: {
+  rows: OrderRow[];
+  total: number;
+  page: number;
+  isScopeChange: boolean;
+  isSameQueryRefresh: boolean;
+  loadError: string | null;
+  onPageChange: (nextPage: number) => void;
+}) {
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+
+  const handlePageChange = (nextPage: number) => {
+    setSelectedKeys(new Set());
+    onPageChange(nextPage);
+  };
+
+  return (
+    <AdminDataTable<OrderRow>
+      columns={columns}
+      data={rows}
+      total={total}
+      page={page}
+      pageSize={25}
+      onPageChange={handlePageChange}
+      rowKey={(row) => row.id}
+      loading={isScopeChange}
+      refreshing={isSameQueryRefresh}
+      loadingLabel="Loading orders…"
+      refreshingLabel="Refreshing orders…"
+      emptyMessage="No orders found"
+      loadError={loadError}
+      loadErrorLabels={{
+        empty: 'Could not load orders',
+        partial: 'Some orders could not be loaded',
+      }}
+      paginationLabels={{
+        emptyPage: 'No orders on this page',
+        previousPage: 'Previous page',
+      }}
+      selectable
+      selectedKeys={selectedKeys}
+      onSelectionChange={setSelectedKeys}
+    />
+  );
+}
+```
+
 ### `<Chart>` {#chart}
 
 <PrismExample example="chart" deferred="true" hydrate="visible" />

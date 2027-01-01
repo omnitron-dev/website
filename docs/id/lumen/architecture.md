@@ -5,7 +5,7 @@ title: "Arsitektur Lumen"
 description: "Ikuti alur dokumen melalui penguraian, proyeksi akses, rendering statis, pencarian lokal, dan aktivasi browser."
 locale: "id"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Arsitektur Lumen {#lumen-architecture}
@@ -115,7 +115,7 @@ bersama-sama dalam chunk awal (`$initial`) sehingga gaya yang dirender server
 diadopsi sebelum cache klien bersama diinisialisasi, sementara contoh interaktif lazy
 terus dipecah sesuai permintaan. Konsumen terprogram membungkus pemuatan korpus,
 pemeriksaan, dan rendering dalam `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Renderer statis](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Format dan titik masuk runtime {#formats-and-runtime-entry-points}
 

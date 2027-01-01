@@ -6,7 +6,7 @@ title: "Xác thực"
 description: "Tham chiếu AuthenticationManager, AuthorizationManager, BuiltInPolicies và AuthConfig."
 locale: "vi"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "85a28f3d0fd66101"
+canonicalSha256: "fc3e0c30af8d6401"
 ---
 
 # Xác thực {#authentication}
@@ -121,8 +121,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
 }
 ```
 
@@ -173,7 +173,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -253,7 +253,7 @@ Bên cạnh engine chính sách, `@omnitron-dev/titan/netron/auth` và
 
 ## ACL cấp dịch vụ so với `@Auth` cấp phương thức {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` chỉ áp dụng ở cấp phương thức trong `v0.4.45`"}
+:::warning{title="`@Auth` chỉ áp dụng ở cấp phương thức trong `v0.4.46`"}
 **Không** đặt `@Auth(...)` trên khai báo lớp `@Service`: `@Auth` được
 định kiểu là một decorator cho phương thức, và bộ phân quyền của Netron chỉ kiểm tra siêu dữ liệu
 `METHOD_AUTH` ở cấp phương thức (nó không bao giờ đọc `@Auth` ở cấp lớp hay

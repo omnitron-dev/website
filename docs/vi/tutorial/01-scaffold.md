@@ -6,7 +6,7 @@ title: "1. Khởi tạo khung dự án"
 description: "Thư mục trống → monorepo hoàn chỉnh → ứng dụng Titan \"hello world\"."
 locale: "vi"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "59f37abbccc23efa"
+canonicalSha256: "46d1173c3387be0b"
 ---
 
 # Bước 1 — Khởi tạo khung dự án {#step-1-scaffold}
@@ -110,7 +110,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.45"
+    "@omnitron-dev/titan": "0.4.46"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -191,7 +191,7 @@ khởi động Node. Ở một terminal thứ hai, chạy `pnpm -F api exec tsc6
 Ở một terminal khác, từ thư mục gốc của workspace:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.45
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.46
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

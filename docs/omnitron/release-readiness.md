@@ -196,7 +196,7 @@ This plan supplies delivery order and acceptance gates, not a competing architec
 
 ## Current implementation evidence {#current-implementation-evidence}
 
-CI compares release artifacts from two independent checkouts. Omnitron 0.4.45
+CI compares release artifacts from two independent checkouts. Omnitron 0.4.46
 uses the published Xec `^0.13.11` contracts for durable execution-resource inspection
 and termination, retained release production, and the separate `@xec-sh/ssh` API
 (with `scripts/ci/workspace-build.mjs` verifying Turbo task graphs and input hashes

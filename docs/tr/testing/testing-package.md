@@ -6,7 +6,7 @@ title: "@omnitron-dev/testing Paketi"
 description: "Çapraz çalışma zamanı test yardımcıları — asenkron yardımcılar, çalışma zamanı bağdaştırıcıları ve mock türleri."
 locale: "tr"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -58,7 +58,7 @@ gelişmiş yalnızca Vitest API'leri Node/Vitest'e özgü kalır.)
 
 **Sahte zamanlayıcı uyarısı:** `fakeTimers`, Node/Vitest ve Deno (`FakeTime`)
 üzerinde çalışır; ancak **Bun** üzerinde `fakeTimers` çağrıları
-`timerUtils`'e yönlendirilir ve `v0.4.45` sürümünde sessiz bir no-op olarak
+`timerUtils`'e yönlendirilir ve `v0.4.46` sürümünde sessiz bir no-op olarak
 davranır (`supportsFakeTimers()` / `skipIfNoFakeTimers()` ile kontrol edin).
 Kök çalışma zamanı dışa aktarımları ayrıca `isNode`, `isBun`, `isDeno`,
 `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, `timerUtils`,
@@ -249,7 +249,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 
 İkinci argüman olarak her zaman beklenen bir metin, RegExp veya hata yapıcısı
 geçirin (`expectedError` parametresinin atlanması, çözümlenmiş bir promise'in
-doğrulama hatasının yakalanıp yutulmasına yol açan bir `v0.4.45` hatasına
+doğrulama hatasının yakalanıp yutulmasına yol açan bir `v0.4.46` hatasına
 sahiptir).
 
 ## Genel yardımcılar — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -319,8 +319,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` ve `restore()` metotlarını da sunar.
 
-:::warning{title="`v0.4.45` sürümünde `TestModule.createApplication()`"}
-`createApplication()` uygulamayı başlat**maz** ve `v0.4.45` sürümünde
+:::warning{title="`v0.4.46` sürümünde `TestModule.createApplication()`"}
+`createApplication()` uygulamayı başlat**maz** ve `v0.4.46` sürümünde
 `Application`'ın yalnızca getter olan `container` özelliğine yeniden atama
 yapmaya çalışır (ESM katı modunda `TypeError: Cannot set property container of #<Application> which has only a getter`
 hatası fırlatır). `createTestModule` işlevini `mod.getContainer()` üzerinden
@@ -358,7 +358,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-`TestApplication` ile ilgili iki `v0.4.45` uyarısına dikkat edin:
+`TestApplication` ile ilgili iki `v0.4.46` uyarısına dikkat edin:
 `bootstrap()`, `gracefulShutdown: false` değerini geçirir (`Application` bunu
 `disableGracefulShutdown` / `processHandlers` lehine yok sayar) ve
 `override()`, var olmayan bir `container.bindings` eşlemesine dokunur

@@ -6,7 +6,7 @@ title: "Пакет @omnitron-dev/testing"
 description: "Утиліти тестування для різних середовищ виконання — асинхронні помічники, адаптери середовищ виконання, типи моків."
 locale: "uk"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ adapter.expect(actual).toBe(expected);
 
 **Застереження щодо фіктивних таймерів:** `fakeTimers` працює в Node/Vitest та Deno
 (`FakeTime`), але в **Bun** `fakeTimers` делегує виклики до `timerUtils` і діє як
-тиха заглушка (no-op) у `v0.4.45` (перевіряйте за допомогою `supportsFakeTimers()` /
+тиха заглушка (no-op) у `v0.4.46` (перевіряйте за допомогою `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Кореневі експорти середовища виконання також включають `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -242,7 +242,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Завжди передавайте очікуваний рядок, RegExp або конструктор помилки другим
-аргументом (пропуск `expectedError` має баг у `v0.4.45`, через який помилка перевірки
+аргументом (пропуск `expectedError` має баг у `v0.4.46`, через який помилка перевірки
 успішно вирішеного промісу перехоплюється та приглушується).
 
 ## Загальні помічники — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -312,8 +312,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` та `restore()`.
 
-:::warning{title="`TestModule.createApplication()` у `v0.4.45`"}
-`createApplication()` **не** запускає застосунок, і у `v0.4.45` цей метод
+:::warning{title="`TestModule.createApplication()` у `v0.4.46`"}
+`createApplication()` **не** запускає застосунок, і у `v0.4.46` цей метод
 намагається перепризначити властивість `container` об'єкта `Application`, яка має лише гетер (викидаючи
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 у строгому режимі ESM). Використовуйте `createTestModule` лише для тестів на рівні контейнера через
@@ -348,7 +348,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Зверніть увагу на два застереження у `v0.4.45` щодо `TestApplication`: `bootstrap()` передає
+Зверніть увагу на два застереження у `v0.4.46` щодо `TestApplication`: `bootstrap()` передає
 `gracefulShutdown: false` (що `Application` ігнорує на користь
 `disableGracefulShutdown` / `processHandlers`), а `override()` звертається до
 неіснуючої мапи `container.bindings` (`TypeError`); натомість передавайте перевизначення через

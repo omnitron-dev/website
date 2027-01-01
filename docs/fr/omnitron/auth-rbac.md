@@ -6,7 +6,7 @@ title: "Authentification et RBAC"
 description: "Authentification, sessions, JWT, rôles RBAC, propagation du contexte RLS."
 locale: "fr"
 canonicalId: "omnitron/auth-rbac"
-canonicalSha256: "a1beb6a17d7a74a9"
+canonicalSha256: "a7c03224e10ead38"
 ---
 
 # Authentification et RBAC {#auth-rbac}
@@ -454,7 +454,7 @@ Console ne dispose actuellement d'aucun flux d'enrôlement ou de vérification M
 4. **Réclamation et application :** le propriétaire saisit le nouveau mot de passe sur l'origine de l'application ; l'application appelle `claim` pour obtenir une autorisation cloisonnée par domaine et exécute `ApplicationOwnerRecovery@1.replaceOwnPassword`, mettant à jour le vérificateur de mot de passe, faisant avancer l'époque de révocation des sessions et écrivant un reçu signé en une seule transaction.
 5. **Acquittement / réconciliation :** l'application remet le reçu signé à `OmnitronOwnerRecovery.acknowledge`. En cas de perte de réponse après `claim`, `OmnitronOwnerRecovery.status` et `cancel` renvoient des autorisations signées `receipt-query` / `fence` que l'application exécute auprès de son propre service `ApplicationOwnerRecovery@1` (`cancel` ne ferme que les opérations non réclamées ; une nouvelle tentative ne peut pas réémettre d'autorité à partir du seul identifiant d'opération).
 
-[Intégration applicative](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocole de mise en service et de récupération](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+[Intégration applicative](../titan/modules/auth.mdx#owner-recovery-protocol) · [Protocole de mise en service et de récupération](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Authentification dans les WebSockets {#auth-in-websockets}
 

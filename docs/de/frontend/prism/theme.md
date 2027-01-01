@@ -6,7 +6,7 @@ title: "Design-Theme"
 description: "Farbpalette, Typografie, Schatten, Dark Mode und Presets."
 locale: "de"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Design-Theme {#theme}
@@ -210,7 +210,7 @@ stellt das gespeicherte Erscheinungsbild wieder her. Ein Neuladen der Seite verw
 
 Um eine Remote-Präferenz zu speichern, warten Sie, bis der Server den Entwurf akzeptiert, und wenden Sie dann
 die bestätigten Werte mit `useSettingsStore.getState().updateSettings(values)` an.
-Falls das Speichern fehlschlägt, halten Sie den Entwurf für einen erneuten Versuch bereit. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+Falls das Speichern fehlschlägt, halten Sie den Entwurf für einen erneuten Versuch bereit. [Provider-Implementierung](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### Fester LTR-Provider ohne RTL-Bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

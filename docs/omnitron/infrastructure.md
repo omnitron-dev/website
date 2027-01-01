@@ -932,7 +932,7 @@ finish removing the original project after its routes have been withdrawn,
 verifying the later serving generation, active host proxy and retired
 predecessor identity while blocking automatic recreation during an incomplete
 stop. See
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-INGRESS.md).
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-INGRESS.md).
 
 ## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
 
@@ -944,21 +944,138 @@ for VM images, backing storage and scratch directories with
 (initial values may be seeded via `OMNITRON_STORAGE_VM_ROOT`,
 `OMNITRON_STORAGE_BACKING_ROOT` and `OMNITRON_STORAGE_SCRATCH_ROOT`, persisted
 under `SavedDaemonConfig.storageRoots` and never exposed in RPC daemon settings).
+On a managed master daemon with virtual storage roots configured, these same
+roots also activate [controller metrics reserve protection](./observability.md#metric-persistence-and-confirmation).
 
 Two public subpaths expose the shared admission and budget helpers:
 
-- **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`) — reserves peak
-  growth across shared devices, per-mount limits and VM/backing/scratch roots
-  (accounting for `2x` growth on `minio-data`), submits each batch against a
-  fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
+- **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`,
+  `bindStorageJob`, `openStorageJournal`, `StorageJournalFullError`) — reserves
+  peak growth across shared devices, per-mount limits and VM/backing/scratch
+  roots (accounting for `2x` growth on `minio-data`), submits each batch against
+  a fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
   `submitStorage`, `settleStorage`), and keeps outstanding tickets across
-  controller restarts. After a lost reply, reconcile via
-  `OmnitronInfra.storageStatus` before settling or submitting again.
+  controller restarts. Pass `observedSettlement: true` on `StorageBatch` to
+  require exact ticket equality on `submitStorage`/`settleStorage` and a fresh
+  post-write observation (`settleStorage({ ticket, outcome, snapshot })`)
+  matching the current owner and topology before releasing capacity (if a legacy
+  controller omits `observedSettlement: true` on the returned lease,
+  `runStorageBatch` cancels the unsubmitted reservation and returns
+  `{ state: 'reconcile', batch }` instead of falling back to an unprotected
+  write). After a lost reply, reconcile via `OmnitronInfra.storageStatus` before
+  settling or submitting again.
 - **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
   `minioHeadroom`, `storageMargin`) — computes the per-filesystem reserve
   (1/64 capacity clamped to 1–8 GiB) and MinIO write headroom (1% floor plus
   1 GiB for unknown-size parts or `2x` for known-size parts). Console **Containers →
   Check space** and `omnitron doctor --volumes-only` read these same margins.
+
+### Trusted storage jobs and bounded local journal {#trusted-storage-jobs}
+
+For trusted schedulers that must survive worker crashes without double-executing
+or releasing reserved capacity prematurely, pair `openStorageJournal` with
+`bindStorageJob` (see
+[storage-jobs.md](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/docs/storage-jobs.md)):
+
+- **Policy pinning (`StorageJobPolicy`)**: pins `project`, `stack`, `job`,
+  `expectedOwner`, up to `32` unique `(service, role)` destinations (`role` in
+  `'postgres-data' | 'postgres-wal' | 'minio-data'`, 64-hex `containerId`,
+  `startedAt`, absolute `mount`, positive `maxBytes`), and optional
+  `maxScratchBytes`. Any `'postgres-data'` pin requires a matching
+  `'postgres-wal'` pin for the same `service` (and vice versa).
+- **Runtime and filesystem invariants (`openStorageJournal`)**: loads
+  `node:sqlite` lazily and requires **POSIX + `node:sqlite` with
+  `enableDefensive` and `StatementSync.prototype.iterate`** (tested baseline:
+  **Node.js 24.13.0**). The journal path must be a symlink-free canonical path
+  inside a `0700` directory owned by `process.getuid()`, with a `0600`
+  single-link file (`umask 077` recommended) and a stable 32-byte
+  `integrityKey` stored outside SQLite (zeroed on `close()`). Pass
+  `create: true` **once** during provisioning and omit it on ordinary starts.
+  All metadata and per-slot records are fixed-width padded and HMAC-SHA256
+  sealed so terminal updates never grow the database at capacity and no
+  plaintext business IDs, owners, mounts or hashes appear on disk.
+- **Bounded capacity (`StorageJournalFullError`)**: `maxEntries` defaults to
+  `1024` lifetime IDs (including settled and rolled-back entries).
+  `store.capacity()` reports `{ limit, used, remaining, maxDatabaseBytes,
+  settlementReserveBytes, quotaBytes }` — at `maxEntries = 1024`,
+  `maxDatabaseBytes` is `8.25 MiB` (`(maxEntries + 32) * 8192`),
+  `settlementReserveBytes` is `17.5 MiB` (`2 * maxDatabaseBytes + 1 MiB`), and
+  `quotaBytes` is `25.75 MiB`. Exhausting the ID budget or filesystem quota
+  throws `StorageJournalFullError` (`code: 'STORAGE_JOURNAL_FULL'`,
+  `reason: 'limit' | 'storage'`).
+- **Execution versus recovery**: call `store.approve(approval)` only for a
+  previously unseen authorized operation, persist the returned `StorageJobKey`,
+  and run `jobs.run(key.id)`. `run(id)` uses `observedSettlement: true`,
+  verifies the current owner and receipt before consuming the single durable
+  settlement claim (preserving settlement eligibility if access expires during
+  the final receipt read), and returns `{ state: 'reconcile', batch }` on any
+  uncertain outcome. After a restart, reopen the journal without `create: true`,
+  verify `store.matchesApproval(reconstructed, savedKey)`, and call
+  `jobs.reconcile(savedKey.id)` — `reconcile` never reserves, submits or
+  executes new work and never calls `approve()`.
+
+```ts
+import { createHash } from 'node:crypto';
+import {
+  bindStorageJob,
+  openStorageJournal,
+  StorageJournalFullError,
+  type StorageApproval,
+  type StorageJobKey,
+  type StorageJobPolicy,
+  type StorageJobReceipt,
+} from '@omnitron-dev/omnitron/storage-batch';
+import type { IOmnitronInfraService } from '@omnitron-dev/omnitron/dto/services';
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
+
+export async function runApprovedStorageJob(
+  infra: IOmnitronInfraService,
+  policy: StorageJobPolicy,
+  integrityKey: Uint8Array,
+  executeOnce: (key: Readonly<StorageJobKey>, expiresAt: string) => Promise<void>,
+  readReceipt: (key: Readonly<StorageJobKey>) => Promise<StorageJobReceipt | undefined>,
+) {
+  const store = openStorageJournal({
+    file: '/var/lib/scheduler/storage-journal.sqlite',
+    integrityKey,
+    policy,
+    maxEntries: 1024,
+    execute: executeOnce,
+    readReceipt,
+  });
+
+  try {
+    const jobs = bindStorageJob(infra, policy, store.journal);
+    const approval: StorageApproval = {
+      id: 'page-0042',
+      revision: 0,
+      subjectHash: sha256('svc:catalog-sync'),
+      sourceHash: sha256('snapshot-2027-01-01'),
+      cursorHash: sha256('cursor-0041'),
+      intentHash: sha256('sync-pages:42'),
+      scratchBytes: 16 * 1024 * 1024,
+      volumes: policy.destinations.map(({ maxBytes, ...pin }) => ({
+        ...pin,
+        bytes: Math.min(maxBytes, 64 * 1024 * 1024),
+      })),
+    };
+
+    const key = store.approve(approval);
+    const result = await jobs.run(key.id);
+    return result.state === 'reconcile'
+      ? await jobs.reconcile(key.id)
+      : result;
+  } catch (error) {
+    if (error instanceof StorageJournalFullError) {
+      throw new Error(`Storage journal full (${error.reason})`, { cause: error });
+    }
+    throw error;
+  } finally {
+    store.close();
+  }
+}
+```
 
 ## Retained infrastructure bindings {#retained-infrastructure-bindings}
 

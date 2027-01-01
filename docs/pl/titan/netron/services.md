@@ -6,7 +6,7 @@ title: "Usługi"
 description: "@Service, @Public, deskryptory usług oraz peery."
 locale: "pl"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # Usługi {#services}
@@ -166,7 +166,7 @@ Jest to celowe założenie. Wrzucanie niepowiązanych metod do jednej usługi ob
 
 `@Service` wykrywa pola instancji oznaczone `@Public()` na podstawie metadanych prototypu (`netron:public-fields`) bez tworzenia instancji klasy w momencie importu, a podklasy dziedziczą i mogą nadpisywać metadane pól bez mutowania klasy nadrzędnej. Rdzeniowe zadania sieciowe Netron (`CORE_TASK_*`) są rejestrowane z jawnymi nazwami sieciowymi (`TaskManager.addTask(fn, wireName)`), dzięki czemu minifikacja nigdy nie psuje routingu.
 
-`@Auth(...)` jest w wersji `v0.4.45` **wyłącznie dekoratorem na poziomie metody** — nie kompiluje się na deklaracji klasy, a mechanizm autoryzacji metod Netron nigdy nie odczytuje metadanych `@Auth` z poziomu klasy (ani `AuthConfig.inherit` / `override`). Deklaruj `@Auth(...)` (lub `@Public({ auth: ... })`) na każdej udostępnianej metodzie `@Public()`:
+`@Auth(...)` jest w wersji `v0.4.46` **wyłącznie dekoratorem na poziomie metody** — nie kompiluje się na deklaracji klasy, a mechanizm autoryzacji metod Netron nigdy nie odczytuje metadanych `@Auth` z poziomu klasy (ani `AuthConfig.inherit` / `override`). Deklaruj `@Auth(...)` (lub `@Public({ auth: ... })`) na każdej udostępnianej metodzie `@Public()`:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

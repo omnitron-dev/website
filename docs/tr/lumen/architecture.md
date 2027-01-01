@@ -5,7 +5,7 @@ title: "Lumen mimarisi"
 description: "Bir belgenin ayrıştırma, erişim projeksiyonu, statik oluşturma, yerel arama ve tarayıcı etkinleştirme süreçlerinden nasıl geçtiğini izleyin."
 locale: "tr"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Lumen mimarisi {#lumen-architecture}
@@ -117,7 +117,7 @@ aktarımlarını ilk parçada (`$initial`) bir arada tutar; tembel yüklenen etk
 örnekler ise isteğe bağlı olarak bölünmeye devam eder. Programatik tüketiciler
 derlem yükleme, denetim ve oluşturma adımlarını
 `withLumenProject(root, async ({ config, build }) => { ... })` içinde sarmalar.
-[Statik oluşturucu](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[Statik oluşturucu](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Biçimler ve çalışma zamanı giriş noktaları {#formats-and-runtime-entry-points}
 

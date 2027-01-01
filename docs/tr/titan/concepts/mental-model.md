@@ -6,7 +6,7 @@ title: "Zihinsel Model"
 description: "Çalışan bir Titan uygulamasını nasıl kavramalısınız."
 locale: "tr"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "eeaef8d13cebe5ae"
+canonicalSha256: "54145ccc5e8ee099"
 ---
 
 # Zihinsel Model {#mental-model}
@@ -93,7 +93,7 @@ Topological order for onStop (reverse):
 - `onInit` sırasındaki bir hata tüm başlatmayı iptal eder; kısmen başlatılmış sağlayıcıların `onStop` metotları temizlik aşamasında çağrılır.
 - `onStop` sırasındaki bir hata kapatmayı iptal etmez; hata günlüğe kaydedilir ve bir sonraki sağlayıcının `onStop` metodu çalıştırılır.
 
-Bu, modern DI çatılarının (Spring, Guice, Dagger) sunduğu garantinin aynısıdır. Yaşam döngüsü durumu uygulaması [kaynak deposunda](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/application/_internal/lifecycle-state.ts) bulunabilir. Bu kaynak dosya desteklenen bir paket içe aktarımı değildir; herkese açık [uygulama ve yaşam döngüsü API'lerini](../../reference/api-index.mdx) kullanın.
+Bu, modern DI çatılarının (Spring, Guice, Dagger) sunduğu garantinin aynısıdır. Yaşam döngüsü durumu uygulaması [kaynak deposunda](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts) bulunabilir. Bu kaynak dosya desteklenen bir paket içe aktarımı değildir; herkese açık [uygulama ve yaşam döngüsü API'lerini](../../reference/api-index.mdx) kullanın.
 
 ## İçselleştirmeniz gereken üç temel ilke {#three-things-to-internalise}
 

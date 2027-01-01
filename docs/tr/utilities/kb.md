@@ -6,7 +6,7 @@ title: "Bilgi Tabanı (kb)"
 description: "Bilgi tabanı çatısı — kod zekâsı + anlamsal arama."
 locale: "tr"
 canonicalId: "utilities/kb"
-canonicalSha256: "4c1e780f4ca9c7db"
+canonicalSha256: "0312be93dffa262a"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -94,7 +94,7 @@ export default defineKnowledge({
 
 `defineKnowledge` makul varsayılanları doldurur (`symbols: true`,
 standart bir dekoratör kümesi, `entryPoints: ['src/index.ts']`,
-`specs: './specs'`). (`relationships` yapılandırma tipinde mevcuttur ancak `v0.4.45`
+`specs: './specs'`). (`relationships` yapılandırma tipinde mevcuttur ancak `v0.4.46`
 sürümünde keşif veya indeksleme tarafından okunmaz.) Keşif mekanizması çalışma
 alanındaki her `kb/kb.config.ts` dosyasını tarar ve indeksleyici sonuçları
 merkezi depoda birleştirir.
@@ -117,7 +117,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Not: `--watch` CLI seçenek ayrıştırması tarafından kabul edilir ve `IKbModuleConfig.watchMode`
-tipte mevcuttur, ancak izleme modu `v0.4.45` sürümünde henüz uygulanmamıştır — `omnitron kb index`
+tipte mevcuttur, ancak izleme modu `v0.4.46` sürümünde henüz uygulanmamıştır — `omnitron kb index`
 tek seferlik yeniden indeksleme çalıştırır ve sonlanır.)*
 
 → Ajan entegrasyonunun tamamı için [Omnitron MCP sayfasına](../omnitron/mcp.md) bakın.
@@ -157,7 +157,7 @@ await kb.close();
 `KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de kabul eder.
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının
-tiplerde tanımlı olduğunu ancak `v0.4.45` sürümünde `NOT IMPLEMENTED` olarak işaretlendiğini unutmayın.
+tiplerde tanımlı olduğunu ancak `v0.4.46` sürümünde `NOT IMPLEMENTED` olarak işaretlendiğini unutmayın.
 Kök dışa aktarımlar ayrıca `SpecsManager` ve `SpecsParser` bileşenlerini de içerir.
 
 Dönüş biçimleri MCP araç yanıtlarıyla birebir örtüşür — bkz.
@@ -231,7 +231,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.45` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
+:::note{title="`v0.4.46` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
 `@omnitron-dev/kb/titan` ayrıca `KnowledgeBaseModule.forRoot(...)` metodunu da dışa aktarır;
 bu metot, Nexus demet (tuple) sağlayıcıları olan bir sınıf modülü yerine string bir `module` adı
 ve NestJS tarzı `{ provide, useValue }` sağlayıcı nesneleri döndürür. Titan'ın

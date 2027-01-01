@@ -60,7 +60,7 @@ export default {
     "./hooks": "frontend/netron/react.md",
     "./auth": "frontend/netron/auth.md",
     "./cache": "frontend/netron/caching.md",
-    "./devtools": "frontend/netron/testing.md",
+    "./devtools": "frontend/netron/react.md",
     "./test": "frontend/netron/testing.md"
   },
   "@omnitron-dev/prism": {
@@ -174,7 +174,7 @@ export default {
     ".": "titan/modules/auth.mdx",
     "./preset/shared-session": "titan/modules/shared-session.md",
     "./preset/session-authority": "titan/modules/shared-session.md",
-    "./preset/service-token": "titan/modules/shared-session.md",
+    "./preset/service-token": "titan/modules/auth.mdx",
     "./access": "auth/access-policy.md"
   },
   "@omnitron-dev/titan-cache": {
@@ -257,8 +257,8 @@ export default {
     "./runtime-artifact": "omnitron/cli.md",
     "./runtime": "omnitron/releases.md",
     "./runtime/identity": "omnitron/releases.md",
-    "./runtime-space": "omnitron/releases.md",
-    "./storage-batch": "omnitron/observability.md",
+    "./runtime-space": "omnitron/infrastructure.md",
+    "./storage-batch": "omnitron/infrastructure.md",
     "./node-check": "omnitron/cli.md",
     "./audit-outcome": "omnitron/observability.md",
     "./metrics-storage-reading": "omnitron/observability.md",

@@ -6,7 +6,7 @@ title: "Cluster und Fleet"
 description: "Multi-Node-Omnitron — Leader-Wahl, Zustandsreplikation und Fleet-Operationen."
 locale: "de"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Cluster und Fleet {#cluster-fleet}
@@ -473,7 +473,7 @@ Für den unbeaufsichtigten direkten Kalt-Austausch A→C aller drei Rollen unter
 
 Auf dem Empfänger prüft `omnitron service system-delivery` den registrierten Endpunkt, das Konto und die physische Instanz, bevor Dateien empfangen werden. `omnitron service system-preview` liest beide aufbewahrten Runtime-Vorschauen unter dem Dienstkonto, und `omnitron service system-transition` (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`) überwacht einen geprüften systemd-Paarübergang. Der hostseitige Abgleich (Reconciliation) kann einen unterbrochenen Vorgang untersuchen. Ein Vorwärts-Boot nach einem externen Austausch erfordert einen separaten `review-forward`-Digest. `omnitron service system-transition-worker` ist ein versteckter Worker, der von der Übergangsmechanik gestartet wird. Rufen Sie ihn nicht manuell auf.
 
-Siehe den [Host-Upgrade-Leitfaden für 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md), den [Deployment-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) und den [Cluster-Kapazitätsleitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md) für Qualifikationseingaben, Zulassungsbedingungen, Replikat-Kapazitätsrichtlinien und Wiederherstellungsverfahren.
+Siehe den [Host-Upgrade-Leitfaden für 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md), den [Deployment-Leitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) und den [Cluster-Kapazitätsleitfaden](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md) für Qualifikationseingaben, Zulassungsbedingungen, Replikat-Kapazitätsrichtlinien und Wiederherstellungsverfahren.
 
 ### Cluster-Kapazität und rollierende Zulassung {#cluster-capacity-and-rolling-admission}
 

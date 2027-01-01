@@ -6,7 +6,7 @@ title: "설정"
 description: "Titan 앱을 위한 계층화되고 검증 가능하며 핫 리로드가 지원되는 설정입니다."
 locale: "ko"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "7df5436bad0c4410"
+canonicalSha256: "958386782e4de57f"
 ---
 
 # 설정 {#configuration}
@@ -99,10 +99,10 @@ class UsersService {
 `@omnitron-dev/titan/decorators`는 Nexus의 내부 설정 저장소를 기반으로 하는
 별도의 `@InjectConfig(path)` 데코레이터를 내보냅니다.)
 
-:::warning{title="`v0.4.45`의 메타데이터 전용 설정 데코레이터"}
+:::warning{title="`v0.4.46`의 메타데이터 전용 설정 데코레이터"}
 `@omnitron-dev/titan/module/config`의 `@Config`, `@ConfigSchema`,
 `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, 그리고 (메서드
-데코레이터인) `@ConfigProvider`는 `v0.4.45`에서 메타데이터 전용 스텁이며
+데코레이터인) `@ConfigProvider`는 `v0.4.46`에서 메타데이터 전용 스텁이며
 `ConfigModule`, `ConfigService` 또는 Nexus DI에 연결되어 있지 **않습니다**
 (`@Config`는 아무것도 설정하지 않는 `this.__configService`를 읽으므로 항상
 `undefined`로 평가됩니다). 항상 `@Inject(CONFIG_SERVICE_TOKEN)`(또는

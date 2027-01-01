@@ -6,7 +6,7 @@ title: "Authentification"
 description: "Référence pour AuthenticationManager, AuthorizationManager, BuiltInPolicies et AuthConfig."
 locale: "fr"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "85a28f3d0fd66101"
+canonicalSha256: "fc3e0c30af8d6401"
 ---
 
 # Authentification {#authentication}
@@ -122,8 +122,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.46
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.46
 }
 ```
 
@@ -174,7 +174,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.46: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -254,7 +254,7 @@ complémentaires :
 
 ## ACL au niveau du service et `@Auth` au niveau de la méthode {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` s'applique uniquement au niveau de la méthode dans `v0.4.45`"}
+:::warning{title="`@Auth` s'applique uniquement au niveau de la méthode dans `v0.4.46`"}
 Ne placez **pas** `@Auth(...)` sur une déclaration de classe `@Service` : `@Auth` est
 typé comme un décorateur de méthode, et l'autorisateur de Netron n'inspecte que les
 métadonnées `METHOD_AUTH` au niveau de la méthode (il ne lit jamais `@Auth` au niveau de la classe ni

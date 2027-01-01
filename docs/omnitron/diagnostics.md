@@ -567,3 +567,13 @@ missing or stale receipt keeps the guardian blocked with a reconciliation reason
 it never launches another owner over surviving application processes. If the
 supervisor's own state file cannot be written, its private status retains that
 persistence failure in memory.
+
+On managed masters with virtual `storageRoots`, `ControllerMetricsStorage`
+protects host reserves by deferring PostgreSQL metrics writes below the `1/16`
+reserve watermark (while keeping retention sweeps active) and throttling
+repeated periodic gauges (`sampledOut` vs `droppedSamples`; see
+[virtual-host reserve protection](./observability.md#virtual-host-reserve-protection)).
+Trusted batch schedulers backed by [`openStorageJournal`](./infrastructure.md#trusted-storage-jobs)
+raise `StorageJournalFullError` (`reason: 'limit' | 'storage'`) when the journal
+quota or slot limit is reached and reconcile interrupted submissions via
+`reconcile(id)` without issuing new reservations.

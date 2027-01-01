@@ -1,5 +1,5 @@
 {
-  "revision": "eb4eaaffe57579d39a86e6f250062ac1b66fade1",
+  "revision": "fac87371a5c61acdfb988e57bff6caeceb7f7548",
   "packages": [
     "@omnitron-dev/access",
     "@omnitron-dev/common",
@@ -244,7 +244,7 @@
     },
     {
       "path": "@omnitron-dev/netron-react/devtools",
-      "guide": "/docs/frontend/netron/testing"
+      "guide": "/docs/frontend/netron/react"
     },
     {
       "path": "@omnitron-dev/netron-react/hooks",
@@ -344,7 +344,7 @@
     },
     {
       "path": "@omnitron-dev/omnitron/runtime-space",
-      "guide": "/docs/omnitron/releases"
+      "guide": "/docs/omnitron/infrastructure"
     },
     {
       "path": "@omnitron-dev/omnitron/runtime/identity",
@@ -360,7 +360,7 @@
     },
     {
       "path": "@omnitron-dev/omnitron/storage-batch",
-      "guide": "/docs/omnitron/observability"
+      "guide": "/docs/omnitron/infrastructure"
     },
     {
       "path": "@omnitron-dev/omnitron/studio/mcp",
@@ -694,7 +694,7 @@
     },
     {
       "path": "@omnitron-dev/titan-auth/preset/service-token",
-      "guide": "/docs/titan/modules/shared-session"
+      "guide": "/docs/titan/modules/auth"
     },
     {
       "path": "@omnitron-dev/titan-auth/preset/session-authority",
@@ -15106,7 +15106,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -15190,7 +15190,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -15354,7 +15354,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -15366,7 +15366,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -15378,7 +15378,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -15638,7 +15638,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -16182,7 +16182,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -16194,7 +16194,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/netron-react/devtools",
-          "guide": "/docs/frontend/netron/testing"
+          "guide": "/docs/frontend/netron/react"
         }
       ]
     },
@@ -17663,6 +17663,18 @@
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "bindStorageJob",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L137",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -19474,7 +19486,7 @@
       "name": "FrameworkLayout",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/release/layout.ts#L185",
+      "source": "apps/omnitron/src/release/layout.ts#L214",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/source-layout",
@@ -22186,7 +22198,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-space",
-          "guide": "/docs/omnitron/releases"
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -22487,6 +22499,18 @@
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "openStorageJournal",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L138",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -22834,7 +22858,7 @@
       "name": "planBuildRoot",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/layout.ts#L226",
+      "source": "apps/omnitron/src/release/layout.ts#L255",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/source-layout",
@@ -23215,6 +23239,18 @@
       ]
     },
     {
+      "name": "previousPrismLayout",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "function",
+      "source": "apps/omnitron/src/release/layout.ts#L152",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/source-layout",
+          "guide": "/docs/omnitron/releases"
+        }
+      ]
+    },
+    {
       "name": "ProcessInfoDto",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
@@ -23506,7 +23542,7 @@
       "name": "readFrameworkLayout",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/layout.ts#L190",
+      "source": "apps/omnitron/src/release/layout.ts#L219",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/source-layout",
@@ -23542,7 +23578,7 @@
       "name": "readLinkLayout",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/layout.ts#L179",
+      "source": "apps/omnitron/src/release/layout.ts#L208",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/source-layout",
@@ -24178,7 +24214,7 @@
       "name": "resolveCheckouts",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/release/layout.ts#L268",
+      "source": "apps/omnitron/src/release/layout.ts#L297",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/source-layout",
@@ -24346,11 +24382,11 @@
       "name": "runStorageBatch",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L11",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L34",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
-          "guide": "/docs/omnitron/observability"
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -24438,7 +24474,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-space",
-          "guide": "/docs/omnitron/releases"
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -25166,11 +25202,23 @@
       "name": "StorageActivity",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L68",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L71",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "StorageApproval",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L16",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -25190,11 +25238,11 @@
       "name": "StorageBatchResult",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/storage-batch.ts#L6",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L13",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/storage-batch",
-          "guide": "/docs/omnitron/observability"
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -25202,11 +25250,107 @@
       "name": "StorageDecision",
       "package": "@omnitron-dev/omnitron",
       "kind": "type",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L63",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L66",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
           "guide": "/docs/omnitron/services-reference"
+        }
+      ]
+    },
+    {
+      "name": "StorageJobEntry",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L97",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJobJournal",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L107",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJobKey",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L91",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJobPolicy",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L84",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJobReceipt",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-batch.ts#L103",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJournalCapacity",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L50",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJournalFullError",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "class",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L41",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
+      "name": "StorageJournalOptions",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L29",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -25218,7 +25362,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/runtime-space",
-          "guide": "/docs/omnitron/releases"
+          "guide": "/docs/omnitron/infrastructure"
         }
       ]
     },
@@ -25226,7 +25370,7 @@
       "name": "StoragePressure",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L56",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L59",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25238,7 +25382,7 @@
       "name": "StorageReservation",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L51",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L53",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25250,7 +25394,7 @@
       "name": "StorageScope",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L46",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L48",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25262,7 +25406,7 @@
       "name": "StorageSnapshot",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L83",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L86",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25274,7 +25418,7 @@
       "name": "StorageStatus",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L76",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L79",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -25286,7 +25430,7 @@
       "name": "StorageTicket",
       "package": "@omnitron-dev/omnitron",
       "kind": "interface",
-      "source": "apps/omnitron/src/shared/dto/storage.ts#L47",
+      "source": "apps/omnitron/src/shared/dto/storage.ts#L49",
       "imports": [
         {
           "path": "@omnitron-dev/omnitron/dto/services",
@@ -26263,6 +26407,18 @@
       ]
     },
     {
+      "name": "TrustedJournal",
+      "package": "@omnitron-dev/omnitron",
+      "kind": "interface",
+      "source": "apps/omnitron/src/shared/storage-journal.ts#L58",
+      "imports": [
+        {
+          "path": "@omnitron-dev/omnitron/storage-batch",
+          "guide": "/docs/omnitron/infrastructure"
+        }
+      ]
+    },
+    {
       "name": "unnamedStacks",
       "package": "@omnitron-dev/omnitron",
       "kind": "function",
@@ -26686,7 +26842,7 @@
       "name": "AdminDataTable",
       "package": "@omnitron-dev/prism",
       "kind": "function",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L281",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L296",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -26710,7 +26866,7 @@
       "name": "AdminDataTableProps",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L55",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L56",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -29838,7 +29994,7 @@
       "name": "ColumnDef",
       "package": "@omnitron-dev/prism",
       "kind": "interface",
-      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L38",
+      "source": "packages/prism/src/components/admin-filters/admin-data-table.tsx#L39",
       "imports": [
         {
           "path": "@omnitron-dev/prism",
@@ -67578,7 +67734,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/titan-auth/preset/service-token",
-          "guide": "/docs/titan/modules/shared-session"
+          "guide": "/docs/titan/modules/auth"
         }
       ]
     },
@@ -68022,7 +68178,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/titan-auth/preset/service-token",
-          "guide": "/docs/titan/modules/shared-session"
+          "guide": "/docs/titan/modules/auth"
         }
       ]
     },
@@ -68478,7 +68634,7 @@
       "imports": [
         {
           "path": "@omnitron-dev/titan-auth/preset/service-token",
-          "guide": "/docs/titan/modules/shared-session"
+          "guide": "/docs/titan/modules/auth"
         }
       ]
     },
@@ -78910,7 +79066,7 @@
       "name": "IMetricsRegistry",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L291",
+      "source": "packages/titan-metrics/src/types.ts#L297",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -78942,7 +79098,7 @@
       "name": "IMetricsService",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L227",
+      "source": "packages/titan-metrics/src/types.ts#L233",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79214,7 +79370,7 @@
       "name": "MetricsSeriesStatus",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L281",
+      "source": "packages/titan-metrics/src/types.ts#L287",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79258,7 +79414,7 @@
       "name": "MetricsStorageCapabilities",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L301",
+      "source": "packages/titan-metrics/src/types.ts#L307",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79274,7 +79430,7 @@
       "name": "MetricsStorageStatus",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L313",
+      "source": "packages/titan-metrics/src/types.ts#L319",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79306,7 +79462,7 @@
       "name": "MetricsWriteReceipt",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "interface",
-      "source": "packages/titan-metrics/src/types.ts#L306",
+      "source": "packages/titan-metrics/src/types.ts#L312",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79350,7 +79506,7 @@
       "name": "PostgresMetricsStorage",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "class",
-      "source": "packages/titan-metrics/src/sql-storage.ts#L542",
+      "source": "packages/titan-metrics/src/sql-storage.ts#L562",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -79374,7 +79530,7 @@
       "name": "SQLiteMetricsStorage",
       "package": "@omnitron-dev/titan-metrics",
       "kind": "class",
-      "source": "packages/titan-metrics/src/sql-storage.ts#L556",
+      "source": "packages/titan-metrics/src/sql-storage.ts#L576",
       "imports": [
         {
           "path": "@omnitron-dev/titan-metrics",
@@ -84634,7 +84790,7 @@
       "name": "CompletedPart",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L80",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L82",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84646,7 +84802,7 @@
       "name": "CopyOptions",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L60",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L62",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84658,7 +84814,7 @@
       "name": "GetOptions",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L22",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L24",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84670,7 +84826,7 @@
       "name": "GetResult",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L35",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L37",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84682,7 +84838,7 @@
       "name": "HeadOptions",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L30",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L32",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84694,7 +84850,7 @@
       "name": "ListOptions",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L46",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L48",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84706,7 +84862,7 @@
       "name": "ListResult",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L53",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L55",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84730,7 +84886,7 @@
       "name": "MultipartUploadInit",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L67",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L69",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84754,7 +84910,43 @@
       "name": "S3Adapter",
       "package": "@omnitron-dev/titan-storage",
       "kind": "class",
-      "source": "packages/titan-storage/src/s3.adapter.ts#L75",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L137",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-storage",
+          "guide": "/docs/titan/modules/storage"
+        }
+      ]
+    },
+    {
+      "name": "S3Destination",
+      "package": "@omnitron-dev/titan-storage",
+      "kind": "interface",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L57",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-storage",
+          "guide": "/docs/titan/modules/storage"
+        }
+      ]
+    },
+    {
+      "name": "S3PutAcknowledgementError",
+      "package": "@omnitron-dev/titan-storage",
+      "kind": "class",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L130",
+      "imports": [
+        {
+          "path": "@omnitron-dev/titan-storage",
+          "guide": "/docs/titan/modules/storage"
+        }
+      ]
+    },
+    {
+      "name": "S3PutOutcomeUnknownError",
+      "package": "@omnitron-dev/titan-storage",
+      "kind": "class",
+      "source": "packages/titan-storage/src/s3.adapter.ts#L115",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84802,7 +84994,7 @@
       "name": "StorageAdapter",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L96",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L98",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84814,7 +85006,7 @@
       "name": "StorageInfo",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L91",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L93",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84850,7 +85042,7 @@
       "name": "UploadedPart",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L86",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L88",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",
@@ -84862,7 +85054,7 @@
       "name": "UploadPart",
       "package": "@omnitron-dev/titan-storage",
       "kind": "interface",
-      "source": "packages/titan-storage/src/adapter.interface.ts#L73",
+      "source": "packages/titan-storage/src/adapter.interface.ts#L75",
       "imports": [
         {
           "path": "@omnitron-dev/titan-storage",

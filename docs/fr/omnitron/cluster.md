@@ -6,7 +6,7 @@ title: "Cluster + Flotte"
 description: "Omnitron multi-nœud — élection du leader, réplication d'état et opérations sur la flotte."
 locale: "fr"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Cluster + flotte {#cluster-fleet}
@@ -504,9 +504,9 @@ Le démarrage vers l'avant après un remplacement externe nécessite une emprein
 distincte. `omnitron service system-transition-worker` est un worker caché
 lancé par le mécanisme de transition. Ne l'invoquez pas manuellement.
 
-Consultez le [guide de mise à niveau d'hôte 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-le [guide de déploiement](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) et
-le [guide de capacité de cluster](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+Consultez le [guide de mise à niveau d'hôte 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+le [guide de déploiement](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) et
+le [guide de capacité de cluster](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
 pour les entrées de qualification, les conditions d'admission, les politiques de capacité de réplicas et les procédures de récupération.
 
 ### Capacité du cluster et admission progressive {#cluster-capacity-and-rolling-admission}

@@ -6,7 +6,7 @@ title: "Ментальная модель"
 description: "Как представлять себе работающее приложение Titan."
 locale: "ru"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "eeaef8d13cebe5ae"
+canonicalSha256: "54145ccc5e8ee099"
 ---
 
 # Ментальная модель {#mental-model}
@@ -93,7 +93,7 @@ Topological order for onStop (reverse):
 - Сбой во время `onInit` прерывает весь запуск; для частично инициализированных провайдеров при очистке вызывается `onStop`.
 - Сбой во время `onStop` не прерывает остановку: ошибка логируется, и выполняется `onStop` следующего провайдера.
 
-Это та же гарантия, которую предоставляют современные DI-фреймворки (Spring, Guice, Dagger). Реализация состояния жизненного цикла доступна в [исходном репозитории](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/application/_internal/lifecycle-state.ts). Этот исходный файл не является поддерживаемым импортом пакета; используйте публичные [API приложения и жизненного цикла](../../reference/api-index.mdx).
+Это та же гарантия, которую предоставляют современные DI-фреймворки (Spring, Guice, Dagger). Реализация состояния жизненного цикла доступна в [исходном репозитории](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts). Этот исходный файл не является поддерживаемым импортом пакета; используйте публичные [API приложения и жизненного цикла](../../reference/api-index.mdx).
 
 ## Три принципа, которые важно усвоить {#three-things-to-internalise}
 

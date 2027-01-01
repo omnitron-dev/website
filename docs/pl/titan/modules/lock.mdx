@@ -5,7 +5,7 @@ title: "titan-lock — blokady rozproszone"
 description: "Pozyskiwanie, odnawianie i zwalnianie blokady opartej na Redisie oraz obsługa utraty własności."
 locale: "pl"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "160c998f6ef91bf0"
+canonicalSha256: "adb69dc464913286"
 ---
 
 # titan-lock {#titan-lock}
@@ -143,7 +143,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Zwróć uwagę, że mimo nazwy opcji `exponentialBackoff`, wersja `v0.4.45` oblicza liniowe opóźnienie `retryDelay * (attempt + 1)` między próbami, a `IDistributedLockService.withLock` deklaruje wyłącznie pojedynczą sygnaturę `Promise<T>` (użyj `DistributedLockService`, gdy polegasz na przeciążeniu `Promise<T | undefined>`).
+Zwróć uwagę, że mimo nazwy opcji `exponentialBackoff`, wersja `v0.4.46` oblicza liniowe opóźnienie `retryDelay * (attempt + 1)` między próbami, a `IDistributedLockService.withLock` deklaruje wyłącznie pojedynczą sygnaturę `Promise<T>` (użyj `DistributedLockService`, gdy polegasz na przeciążeniu `Promise<T | undefined>`).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

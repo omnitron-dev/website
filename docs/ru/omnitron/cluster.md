@@ -6,7 +6,7 @@ title: "Кластер и флот"
 description: "Многоузловой Omnitron — выбор лидера, репликация состояния, операции с флотом."
 locale: "ru"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Кластер и флот {#cluster-fleet}
@@ -574,7 +574,7 @@ export function summarizeNodeSync(mesh: IMeshNodeStatus) {
 
 На получателе `omnitron service system-delivery` проверяет зарегистрированную конечную точку, учётную запись и физический экземпляр перед приёмом файлов. `omnitron service system-preview` читает оба сохранённых предпросмотра среды выполнения от имени сервисной учётной записи, а `omnitron service system-transition` (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`) контролирует проверенный парный переход systemd. Сверка на стороне хоста позволяет проинспектировать прерванную операцию. Прямой запуск после внешней замены требует отдельного дайджеста `review-forward`. `omnitron service system-transition-worker` — это скрытый воркер, запускаемый механизмом переходов. Не вызывайте его вручную.
 
-Обратитесь к [руководству по обновлению хостов 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md), [руководству по развёртыванию](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) и [руководству по ёмкости кластера](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md) за входными данными квалификации, условиями допуска, политиками ёмкости реплик и процедурами восстановления.
+Обратитесь к [руководству по обновлению хостов 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md), [руководству по развёртыванию](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) и [руководству по ёмкости кластера](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md) за входными данными квалификации, условиями допуска, политиками ёмкости реплик и процедурами восстановления.
 
 ### Ёмкость кластера и последовательный допуск {#cluster-capacity-and-rolling-admission}
 

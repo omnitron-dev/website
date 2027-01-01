@@ -341,7 +341,7 @@ monitoring: {
 | `healthCheck.interval`    | How often probes run (default 15 s)             |
 | `healthCheck.timeout`     | Per-probe deadline (default 5 s)                |
 | `metrics.interval`        | Sample cadence (default 5 s)                    |
-| `metrics.historyMaxAge`   | Persistent history duration (`7d` by default); Titan validates the duration |
+| `metrics.historyMaxAge`   | Persistent history duration (`7d` by default); Titan validates the duration. On managed masters with virtual `storageRoots`, `ControllerMetricsStorage` protects host reserves and adapts archive cadence ([observability](./observability.md#virtual-host-reserve-protection)) |
 | `metrics.retention`       | Legacy numeric setting; does not control the persistent store |
 | `alertSink`               | Optional Netron delivery target `{ app, service, method, host? }` for daemon alerts |
 
@@ -698,8 +698,10 @@ Three additional instance-level settings are stored in `SavedDaemonConfig`
 (S3-compatible artifact store `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`),
 and `storageRoots?: StorageRootPolicy` (instance-local filesystem identities saved by
 `omnitron storage roots`, initially seedable via `OMNITRON_STORAGE_VM_ROOT`,
-`OMNITRON_STORAGE_BACKING_ROOT` and `OMNITRON_STORAGE_SCRATCH_ROOT`, and never merged
-into RPC-visible daemon settings).
+`OMNITRON_STORAGE_BACKING_ROOT` and `OMNITRON_STORAGE_SCRATCH_ROOT`, never merged
+into RPC-visible daemon settings, and also activating
+[`ControllerMetricsStorage`](./observability.md#virtual-host-reserve-protection) on
+managed masters when configured in virtual mode).
 
 ### Database backup policy {#database-backup-policy}
 

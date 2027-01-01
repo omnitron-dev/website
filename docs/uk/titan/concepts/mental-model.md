@@ -6,7 +6,7 @@ title: "Ментальна модель"
 description: "Як мислити про запущений застосунок Titan."
 locale: "uk"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "eeaef8d13cebe5ae"
+canonicalSha256: "54145ccc5e8ee099"
 ---
 
 # Ментальна модель {#mental-model}
@@ -120,7 +120,7 @@ Topological order for onStop (reverse):
 
 Це та сама гарантія, яку надають сучасні DI-фреймворки (Spring, Guice, Dagger).
 Реалізація стану життєвого циклу доступна в
-[репозиторії вихідного коду](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/application/_internal/lifecycle-state.ts).
+[репозиторії вихідного коду](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan/src/application/_internal/lifecycle-state.ts).
 Цей вихідний файл не є підтримуваним імпортом пакета; використовуйте публічні
 [API застосунку та життєвого циклу](../../reference/api-index.mdx).
 

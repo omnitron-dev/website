@@ -6,7 +6,7 @@ title: "Les services"
 description: "@Service, @Public, descripteurs de service et pairs."
 locale: "fr"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # Les services {#services}
@@ -166,7 +166,7 @@ C'est intentionnel. Regrouper des méthodes sans lien entre elles dans un même 
 
 `@Service` découvre les champs d'instance `@Public()` à partir des métadonnées de prototype (`netron:public-fields`) sans instancier la classe au moment de l'importation, et les sous-classes héritent des métadonnées de champ et peuvent les surcharger sans muter leur classe parente. Les tâches réseau principales de Netron (`CORE_TASK_*`) sont enregistrées avec des noms réseau explicites (`TaskManager.addTask(fn, wireName)`), de sorte que la minification ne casse jamais le routage.
 
-`@Auth(...)` est **uniquement un décorateur au niveau de la méthode** dans la `v0.4.45` — il ne compile pas sur une déclaration de classe, et l'autorisateur de méthodes de Netron ne lit jamais les métadonnées `@Auth` au niveau de la classe (ni `AuthConfig.inherit` / `override`). Déclarez `@Auth(...)` (ou `@Public({ auth: ... })`) sur chaque méthode `@Public()` exposée :
+`@Auth(...)` est **uniquement un décorateur au niveau de la méthode** dans la `v0.4.46` — il ne compile pas sur une déclaration de classe, et l'autorisateur de méthodes de Netron ne lit jamais les métadonnées `@Auth` au niveau de la classe (ni `AuthConfig.inherit` / `override`). Déclarez `@Auth(...)` (ou `@Public({ auth: ... })`) sur chaque méthode `@Public()` exposée :
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

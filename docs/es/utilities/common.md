@@ -6,7 +6,7 @@ title: "común"
 description: "Predicados de tipo, funciones auxiliares de promesas, herramientas de objetos y estructuras de datos."
 locale: "es"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ Verificado contra `packages/common/src/`.
 
 ## Predicados de tipo {#type-predicates}
 
-Más de 50 funciones auxiliares de predicado en tiempo de ejecución que devuelven `boolean` (nota: solo `isBigInt`, `isAsyncGenerator` y `Array.isArray` declaran reducción de guardia de tipos `is X` de TypeScript en `v0.4.45`; los predicados restantes devuelven `boolean` simple):
+Más de 50 funciones auxiliares de predicado en tiempo de ejecución que devuelven `boolean` (nota: solo `isBigInt`, `isAsyncGenerator` y `Array.isArray` declaran reducción de guardia de tipos `is X` de TypeScript en `v0.4.46`; los predicados restantes devuelven `boolean` simple):
 
 ```typescript
 import {

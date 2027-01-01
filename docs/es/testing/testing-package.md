@@ -6,7 +6,7 @@ title: "Paquete @omnitron-dev/testing"
 description: "Utilidades de prueba multi-entorno: asistentes asíncronos, adaptadores de entorno de ejecución y tipos de mocks."
 locale: "es"
 canonicalId: "testing/testing-package"
-canonicalSha256: "679bcfcc3f9f0159"
+canonicalSha256: "bec71e7a633bdbea"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -57,7 +57,7 @@ mocking de módulos, siguen siendo específicas de Node/Vitest.)
 
 **Advertencia sobre temporizadores simulados:** `fakeTimers` funciona en Node/Vitest y Deno
 (`FakeTime`), pero en **Bun**, `fakeTimers` delega en `timerUtils` y actúa como
-una operación nula silenciosa en `v0.4.45` (comprueba `supportsFakeTimers()` /
+una operación nula silenciosa en `v0.4.46` (comprueba `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Las exportaciones raíz del entorno de ejecución también incluyen `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -241,7 +241,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Pasa siempre una cadena esperada, una expresión regular (RegExp) o un constructor de error como segundo
-argumento (omitir `expectedError` tiene un error en `v0.4.45` por el cual el error de aserción
+argumento (omitir `expectedError` tiene un error en `v0.4.46` por el cual el error de aserción
 de una promesa resuelta se captura y se silencia).
 
 ## Asistentes genéricos — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -311,8 +311,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()` y `restore()`.
 
-:::warning{title="`TestModule.createApplication()` en `v0.4.45`"}
-`createApplication()` **no** inicia la aplicación y, en `v0.4.45`,
+:::warning{title="`TestModule.createApplication()` en `v0.4.46`"}
+`createApplication()` **no** inicia la aplicación y, en `v0.4.46`,
 intenta reasignar la propiedad `container` de solo getter de `Application` (lanzando
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 en modo estricto de ESM). Reserva `createTestModule` para pruebas a nivel de contenedor mediante
@@ -347,7 +347,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Ten en cuenta dos advertencias de `v0.4.45` en `TestApplication`: `bootstrap()` pasa
+Ten en cuenta dos advertencias de `v0.4.46` en `TestApplication`: `bootstrap()` pasa
 `gracefulShutdown: false` (que `Application` ignora en favor de
 `disableGracefulShutdown` / `processHandlers`), y `override()` accede a un
 mapa `container.bindings` inexistente (`TypeError`); en su lugar, pasa las sobrescrituras mediante

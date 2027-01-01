@@ -619,11 +619,11 @@ in-progress launch before retrying.
 | `omnitron sdk dev [checkout]` | Select a local SDK and watch it; `--stack <name>` enables refresh of watched local applications; `--reuse-only <digest>` reuses a verified build without rebuilding |
 | `omnitron sdk dev [checkout] --stack <name> --start-stopped --review <digest>` | Build the SDK, start a stopped local working tree on reviewed infrastructure and continue watching. Add `--no-watch` for a single run. |
 | `omnitron sdk status [--stack <name>] [--explain]` | Verify imports and show the active source. For a stack, compare its SDK outputs and current owner generations with the recorded refresh receipts. `--explain` runs an offline diagnostic of local registry metadata, checkout revision/tree, lockfile/inputs, resolved SDK versions and `previous.identity` (`device-changed-without-uuid`; new macOS receipts bind APFS volume UUID + inode) without contacting the owner (`admission: "not-checked"`). Supports global `--json`. |
-| `omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check] [--review <digest>]` | Confirm one fresh `preserve` launch (or a change restricted to declared `staticCheckoutFiles`) on an unchanged accepted registry SDK without touching other stacks. |
+| `omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check] [--review <digest>]` | Confirm one fresh `preserve` launch (or a change restricted to declared `staticCheckoutFiles`) on an unchanged accepted registry SDK without touching other stacks. Accepts full lowercase SHA-1 (40 hex) or SHA-256 (64 hex) consumer commit IDs matching the repository object format. |
 | `omnitron sdk prepare [checkout] --check` | Find out whether the next development selection needs a recovery snapshot. Omit `--check` to retain it while consumers are serving. |
 | `omnitron sdk reconcile --stack <name> --check` | Inspect a recorded SDK launch against the owner. Omit `--check` to confirm an acknowledged launch. |
 | `omnitron sdk adopt --stack <name> --check` | With consumers stopped, review current files. `--review <digest>` accepts the reviewed state and keeps the earlier uncertain attempt in history. |
-| `omnitron sdk registry [--prepare <candidate> \| --prepared <token>] [--check] [--review <digest>] [--previous <checkout>] [--registry-artifacts <dir>] [--previous-registry-artifacts <dir>] [--start-stopped]` | Restore or prepare a reviewed frozen registry SDK transition with explicit rollback artifacts (set `OMNITRON_SDK_INSPECTION_PNPM` to an absolute pnpm binary when inspecting a peer local project pinning a different pnpm) |
+| `omnitron sdk registry [--prepare <candidate> \| --prepared <token>] [--check] [--review <digest>] [--previous <checkout>] [--registry-artifacts <dir>] [--previous-registry-artifacts <dir>] [--start-stopped]` | Restore or prepare a reviewed frozen registry SDK transition with explicit rollback artifacts (verifying full SHA-1/SHA-256 consumer object IDs; on a first transition with no prior SDK receipt, can retain one exact committed `@omnitron-dev/prism` patch for rollback under `plan.before.rollbackPatch`; set `OMNITRON_SDK_INSPECTION_PNPM` to an absolute pnpm binary when inspecting a peer local project pinning a different pnpm) |
 | `omnitron sdk vendored` | Restore the committed SDK archives and verify their lockfile integrity, installed files and transitive packages |
 | `omnitron sdk recover [--stack <name>]` | Restore retained SDK bytes and dependency bindings without rebuilding or installing |
 
@@ -1108,8 +1108,10 @@ omnitron storage roots --vm /var/lib/vm --backing /mnt/backing --scratch /mnt/sc
 omnitron storage roots --vm /var/lib/vm --backing /mnt/backing --scratch /mnt/scratch --review <digest>
 ```
 
-Add `--native` to target the native local host directly. See
-[Storage roots and batch reservations](./infrastructure.md#storage-roots-and-batch-reservations).
+Add `--native` to target the native local host directly. On a managed master
+daemon with virtual roots configured, these roots also activate
+[controller metrics reserve protection](./observability.md#virtual-host-reserve-protection).
+See [Storage roots and batch reservations](./infrastructure.md#storage-roots-and-batch-reservations).
 
 ### `omnitron inspect <app>` {#omnitron-inspect-app}
 

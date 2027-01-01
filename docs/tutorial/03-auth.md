@@ -15,7 +15,7 @@ A user signs in once and presents a bearer token on subsequent requests. Postgre
 From the workspace root, install the verifier, the password hasher and the token issuer in the API application.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.45 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.46 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

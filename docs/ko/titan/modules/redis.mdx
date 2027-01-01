@@ -5,7 +5,7 @@ title: "titan-redis 모듈"
 description: "Titan 애플리케이션 내에서 Redis 연결을 설정하고 수명 주기를 관리합니다."
 locale: "ko"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "5afb3e734c6267c6"
+canonicalSha256: "3804f3e3df70b890"
 ---
 
 # titan-redis 모듈 {#titan-redis}
@@ -155,7 +155,7 @@ RedisModule.forRootAsync({
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3`는 `IRedisClientOptions`에 선언되어 있지만 `v0.4.45` 기준으로 `NOT IMPLEMENTED`로 표시되어 있습니다.)
+(`protocol?: 2 | 3`는 `IRedisClientOptions`에 선언되어 있지만 `v0.4.46` 기준으로 `NOT IMPLEMENTED`로 표시되어 있습니다.)
 
 옵션 전달 시 생략된 필드는 제외되므로(`exactOptionalPropertyTypes`와 호환) 지정하지 않은 옵션이 `commonOptions`나 드라이버 기본값을 덮어쓰지 않습니다. 반면 명시적으로 지정한 `false`, `0`, `null` 설정(예: `maxRetriesPerRequest: null`)은 그대로 유지되며, Cluster 노드의 기본값은 `redisOptions` 하위로 라우팅됩니다.
 

@@ -6,7 +6,7 @@ title: "3. Autenticación"
 description: "Emite un token de acceso de corta duración, vincúlalo a una sesión de base de datos y aplica roles en las llamadas de Netron."
 locale: "es"
 canonicalId: "tutorial/auth"
-canonicalSha256: "e833ad5663bd326f"
+canonicalSha256: "2be793c87fc9f57d"
 ---
 
 # Paso 3 — Iniciar sesión y autorizar solicitudes {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Un usuario inicia sesión una vez y presenta un token bearer en las solicitudes 
 Desde la raíz del espacio de trabajo, instala el verificador, el generador de hashes de contraseñas y el emisor de tokens en la aplicación de la API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.45 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.46 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

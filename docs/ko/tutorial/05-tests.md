@@ -6,7 +6,7 @@ title: "5. 테스트"
 description: "구축한 스택을 위한 단위 / 모듈 / 통합 / E2E 테스트 커버리지입니다."
 locale: "ko"
 canonicalId: "tutorial/tests"
-canonicalSha256: "fb44771bb12b45f6"
+canonicalSha256: "93214b02e84bab11"
 ---
 
 # 5단계 — 테스트 {#step-5-tests}
@@ -18,7 +18,7 @@ canonicalSha256: "fb44771bb12b45f6"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.45 @omnitron-dev/netron-browser@0.4.45
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.46 @omnitron-dev/netron-browser@0.4.46
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom

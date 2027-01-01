@@ -94,7 +94,7 @@ export default defineKnowledge({
 `defineKnowledge` fills in sensible defaults (`symbols: true`, a
 standard decorator set, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` is present on the config type but is not
-read by discovery or indexing in `v0.4.45`.) Discovery walks the workspace for
+read by discovery or indexing in `v0.4.46`.) Discovery walks the workspace for
 every `kb/kb.config.ts` and the indexer merges the results into the central
 store.
 
@@ -116,7 +116,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Note: `--watch` is accepted by CLI option parsing and `IKbModuleConfig.watchMode`
-exists on the type, but watch mode is not implemented in `v0.4.45` — `omnitron kb index`
+exists on the type, but watch mode is not implemented in `v0.4.46` — `omnitron kb index`
 runs a single reindex and exits.)*
 
 → [Omnitron MCP page](../omnitron/mcp.md) covers the agent
@@ -157,7 +157,7 @@ await kb.close();
 `KnowledgeBaseConfig` also accepts `builtinSpecs` and `usePrebuilt`. Note that
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, and `IKbModuleConfig.additionalSpecs` are declared
-on the types but marked `NOT IMPLEMENTED` in `v0.4.45`. Root exports also
+on the types but marked `NOT IMPLEMENTED` in `v0.4.46`. Root exports also
 include `SpecsManager` and `SpecsParser`.
 
 The return shapes mirror the MCP tool responses — see
@@ -231,7 +231,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`KnowledgeBaseModule.forRoot` compatibility in `v0.4.45`"}
+:::note{title="`KnowledgeBaseModule.forRoot` compatibility in `v0.4.46`"}
 `@omnitron-dev/kb/titan` also exports `KnowledgeBaseModule.forRoot(...)`, which
 returns a string `module` name and NestJS-style `{ provide, useValue }`
 provider objects rather than a class module with Nexus tuple providers. Titan's

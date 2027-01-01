@@ -6,7 +6,7 @@ title: "Thème"
 description: "Palette, typographie, ombres, mode sombre, préréglages."
 locale: "fr"
 canonicalId: "frontend/prism/theme"
-canonicalSha256: "26e2118fa2f44d9c"
+canonicalSha256: "e1d59eadaaad33a4"
 ---
 
 # Thème {#theme}
@@ -226,7 +226,7 @@ Pour enregistrer une préférence distante, attendez que le serveur accepte le
 brouillon, puis appliquez les valeurs confirmées avec
 `useSettingsStore.getState().updateSettings(values)`. Si l’enregistrement échoue,
 conservez le brouillon disponible pour une nouvelle tentative.
-[Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
+[Implémentation du fournisseur](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/prism/src/core/provider-root.tsx)
 
 ### Fournisseur LTR fixe sans bundle RTL (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 

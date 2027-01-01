@@ -1,31 +1,31 @@
 ---
 id: "ja/titan/modules/metrics"
 slug: "/ja/docs/titan/modules/metrics"
-title: "Titan メトリクス（titan-metrics）"
+title: "Titan メトリクス"
 description: "Titan のカウンター、ゲージ、ヒストグラムの記録、時系列データのクエリ、およびストレージバックエンドの選択を行います。"
 locale: "ja"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "37e00a43576abc4f"
+canonicalSha256: "e72f8c5b14549af8"
 ---
 
-# Titan メトリクス（titan-metrics） {#titan-metrics}
+# Titan メトリクス {#titan-metrics}
 
-<span class="module-badge">公式 · @omnitron-dev/titan-metrics</span>
+<span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-Titan ネイティブのカウンター、ゲージ、ヒストグラム、サンプルキュー、時系列クエリ、およびメモリ / PostgreSQL / SQLite ストレージを提供します。このパッケージには、既存の Prometheus デプロイメント向けのローカルプロセスコレクターとテキストエクスポート機能も含まれています。監視サーバー、HTTP ルート、自動 RPC 計装はインストールしません。
+Titan ネイティブのカウンター、ゲージ、ヒストグラム、サンプルキュー、時系列クエリ、およびメモリ / PostgreSQL / SQLite ストレージを提供します。また、ローカルプロセスコレクターおよび既存の Prometheus デプロイ向けのテキストエクスポート機能も備えています。なお、モニタリングサーバー、HTTP ルート、または自動 RPC 計装はインストールされません。
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-通常の読み取りパスは、設定されたストレージに対する `MetricsService.querySeries()` または `getSnapshot()` です。`getPrometheusText()` は別のインメモリレジストリをシリアライズするものであり、任意の機能としてのエクスポートであってストレージバックエンドではありません。`prom-client` への依存はありません。SQL アダプターは呼び出し元が所有する Kysely 接続を受け取ります。ストレージタイプを指定しただけではデータベースは作成されません。
+通常の読み取りパスは、設定されたストレージに対する `MetricsService.querySeries()` または `getSnapshot()` です。`getPrometheusText()` は独立したインメモリレジストリをシリアライズするものであり、ストレージバックエンドではなくオプションのエクスポート機能です。`prom-client` への依存関係はありません。SQL アダプターは呼び出し元が所有する Kysely 接続を受け取ります。ストレージタイプを指定しただけではデータベースは作成されません。
 
-## 必要となる場面 {#when-you-need-it}
+## 利用シーン {#when-you-need-it}
 
 - **ダッシュボード。** スループットにはカウンター、レイテンシにはヒストグラム、リソース使用量にはゲージを使用します。
-- **アプリ内での時系列クエリ。** SQLite または Postgres に永続化し、Prometheus を構築することなく直接クエリを実行できます。
+- **アプリ内での時系列クエリ。** Prometheus を構築せずに SQLite または Postgres に永続化し、直接クエリを実行します。
 - **Prometheus エクスポジション。** レジストリから標準の `/metrics` テキスト形式を生成します。
-- **外部の可観測性スタックを用いないオペレーターコンソール。** 永続的な Titan ストレージと `OmnitronMetrics` ファサードにより、CLI と Web アプリから履歴やデータベースの確定状態を直接読み取れます。
+- **外部の可観測性スタック不要の運用コンソール。** 永続化された Titan ストレージと `OmnitronMetrics` ファサードにより、CLI や Web アプリから履歴とデータベースの確認情報を直接読み取ることができます。
 
 ## クイックスタート {#quickstart}
 
@@ -51,22 +51,22 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 class AppModule {}
 ```
 
-非同期設定には `forRootAsync({ useFactory, inject?, storage?, isGlobal? })` を使用します。
+非同期設定は `forRootAsync({ useFactory, inject?, storage?, isGlobal? })` で行います。
 
-`collection.process` は CPU、RSS、ヒープ、外部メモリ、および稼働時間（uptime）を記録します。GC、ファイルディスクリプタ、イベントループ遅延、OS 負荷は計測しません。`collection.system` は、`MetricsService` コンストラクタにオーケストレーターが渡された場合にのみ子メトリクスを読み取ります。モジュールファクトリーはオーケストレーターを提供しません。`collection.rpc` と `collection.custom` は宣言されたオプションですが、ランタイムのコンシューマーはありません。これらを設定しても、Netron の計装が行われたり、明示的な記録が無効化されたりすることはありません。
+`collection.process` は CPU、RSS、ヒープ、外部メモリ、および稼働時間（uptime）を記録します。GC、ファイル記述子、イベントループ遅延、OS 負荷は計測しません。`collection.system` は、`MetricsService` コンストラクターにオーケストレーターが渡された場合にのみ子メトリクスを読み取ります。モジュールファクトリはオーケストレーターを提供しません。`collection.rpc` および `collection.custom` は宣言されたオプションですが、ランタイムのコンシューマーはありません。これらを設定しても Netron の計装や明示的な記録の無効化は行われません。
 
 ## `IMetricsModuleOptions` {#imetricsmoduleoptions}
 
-| オプション          | 型                                                                                                        | デフォルト                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `appName`           | `string` — 必須。自動プロセスサンプルにラベルを付与します                                                 | —                          |
-| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                                               | 有効、5 秒、すべてオン     |
+| オプション          | 型                                                                            | デフォルト値             |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| `appName`           | `string` — 必須。自動プロセスサンプルにラベル付けします                       | —                        |
+| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                  | 有効、5 秒、すべてオン   |
 | `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`、`200`、`5_000` |
-| `retention`         | `{ maxAge?, cleanupInterval? }`                                                                           | `'7d'`、`1h`               |
-| `maxSeries`         | `number` — ライブレジストリ系列を制限する正の安全整数（書き込み最近性に基づく LRU エビクション）          | `10_000`                   |
-| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                                                        | —                          |
-| `onError`           | バックグラウンドの書き込み / クリーンアップ / 同期の失敗時に呼ばれる `(error, operation) => void`         | —                          |
-| `isGlobal`          | `boolean`                                                                                                 | `false`                    |
+| `retention`         | `{ maxAge?, cleanupInterval? }`                                              | `'7d'`、`1h`             |
+| `maxSeries`         | `number` — ライブレジストリのシリーズ数を制限する正の安全整数（書き込み直近順の LRU エビクション） | `10_000` |
+| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                           | —                        |
+| `onError`           | バックグラウンドの書き込み / クリーンアップ / 同期の失敗時に呼ばれる `(error, operation) => void` | — |
+| `isGlobal`          | `boolean`                                                                     | `false`                  |
 
 ## `MetricsService` — API {#metricsservice--the-api}
 
@@ -96,43 +96,43 @@ class UsersService {
 
 ### 記録 API {#recording-api}
 
-| メソッド                                   | 目的                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------ |
-| `record(sample)`                           | 完全な形式のサンプルを記録します                                               |
-| `recordBatch(samples[])`                   | 多数のサンプルをまとめてキューに入れます                                       |
-| `recordDurable(samples[])`                 | 永続コミットレシートを待機します                                               |
-| `recordTyped(type, name, labels, value)`   | **推奨** — レジストリとストレージの同期を保ちます                              |
-| `getRegistry()`                            | インメモリレジストリへ直接アクセスします（書き込みは履歴をバイパスします）     |
+| メソッド                                                          | 目的                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `record(sample)`                                                  | 完全に構成されたサンプルを記録します             |
+| `recordBatch(samples[])`                                          | 多数のサンプルをまとめてキューに入れます         |
+| `recordDurable(samples[])`                                        | 永続コミットのレシートを待機します               |
+| `recordTyped(type, name, labels, value)`                          | **推奨** — レジストリとストレージの同期を保ちます |
+| `getRegistry()`                                                   | インメモリレジストリへの直接アクセス（書き込みは履歴をバイパスします） |
 
-`recordTyped()` メソッドが正規のエントリーポイントです — レジストリを更新し、同時に履歴をキューに追加します。キューは書き込みがコミットされるまで揮発性です。そのコミット境界を待機するには `recordDurable` を使用してください。より低レベルな `record` は、すでにサンプルオブジェクトを構築済みの場合向けです。カスタムの記録では独自の `app` ラベルを指定する必要があります。`appName` は `record`、`recordBatch`、`recordTyped` によって自動付与されません（`labels.app` が欠落しているか空の場合、`prepareMetricSample()` は `DAEMON_APP_LABEL = '__daemon__'` に正規化します）。
-新しくキューに入れた履歴をクエリする前に `flush()` を呼び出してください。カウンターの記録は、レジストリが増分を蓄積する一方で、指定された観測値を履歴に保存します。SQL バケットは `_total` または `_count` で終わる名前に対して最後の値を保持します。アプリケーション固有の記録規約を定義せずに、その履歴を累積カウンターやレートとして解釈しないでください。
+`recordTyped()` メソッドが正規のエントリーポイントです。これはレジストリを更新すると同時に、履歴用のキューにも追加します。キューは書き込みがコミットされるまで揮発性であるため、その境界を待機するには `recordDurable` を使用してください。低レベルの `record` は、すでにサンプルオブジェクトを構築済みの場合に使用します。カスタム記録では独自の `app` ラベルを指定する必要があります。`record`、`recordBatch`、`recordTyped` では `appName` は付与されません（`labels.app` が欠落しているか空の場合、`prepareMetricSample()` は `DAEMON_APP_LABEL = '__daemon__'` に正規化します）。
+新しくキューに入れられた履歴をクエリする前には `flush()` を呼び出してください。カウンターの記録では、渡された観測値が履歴に保存される一方、レジストリ側では増分が累積されます。SQL バケットは `_total` または `_count` で終わる名前の最後の値を保持します。アプリケーションの記録規約を定義しないまま、その履歴を累積カウンターやレートとして解釈しないでください。
 
 ### クエリ API {#query-api}
 
-| メソッド                | 目的                                                           |
-| ----------------------- | -------------------------------------------------------------- |
-| `getSnapshot()`         | アプリごとの特定時点のスナップショット（ゴーストフィルタ済み） |
-| `querySeries(filter)`   | バケット化を伴う時系列クエリを実行します                       |
-| `getPrometheusText()`   | 標準の Prometheus エクスポジション形式を出力します             |
-| `evictApp(app)`         | 指定された app タグのすべてのメトリクスを破棄します            |
+| メソッド                                                          | 目的                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `getSnapshot()`                                                   | 特定時点のアプリごとのスナップショット（ゴースト除外済み） |
+| `querySeries(filter)`                                             | バケット化を伴う時系列データのクエリ             |
+| `getPrometheusText()`                                             | 標準の Prometheus エクスポジション形式           |
+| `evictApp(app)`                                                   | 指定したアプリタグのすべてのメトリクスを削除します |
 
 ### ライフサイクル {#lifecycle}
 
-| メソッド               | 目的                                                               |
-| ---------------------- | ------------------------------------------------------------------ |
-| `start()`              | 定期的な収集、フラッシュ、およびクリーンアップを開始します         |
-| `stop()`               | バッファを排出し、収集を停止します                                 |
-| `flush()`              | 受け付けたサンプルを待機し、失敗したバッチを再試行用に保持します   |
-| `getStorageStatus()`   | キュー、コミット証跡、およびエラーを検査します                     |
-| `cleanup()`            | 保持ポリシー（リテンションポリシー）を適用します                   |
+| メソッド                                                          | 目的                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `start()`                                                         | 定期的な収集 + フラッシュ + クリーンアップを開始します |
+| `stop()`                                                          | バッファーをドレインし、収集を停止します         |
+| `flush()`                                                         | 受け入れられたサンプルの書き込み完了を待機します。失敗したバッチは再試行用に保持されます |
+| `getStorageStatus()`                                              | キュー、コミット証跡、およびエラーを検査します   |
+| `cleanup()`                                                       | 保持ポリシーを適用します                         |
 
-## `recordTyped` が重要である理由（T#74） {#why-recordtyped-matters-t74}
+## なぜ `recordTyped` が重要なのか（T#74） {#why-recordtyped-matters-t74}
 
-`recordTyped(type, name, labels, value)` はレジストリ操作を明示的に選択し、指定された観測値を履歴用にキューへ入れます。`record(sample)` は既存のメトリクス定義を使用し、未知の名前はデフォルトでゲージとして扱います。`getRegistry()` への直接書き込みと `@Metrics` デコレーターは、レジストリのみを更新します。
+`recordTyped(type, name, labels, value)` はレジストリ操作を明示的に選択し、渡された観測値を履歴用のキューに入れます。`record(sample)` は既存のメトリクス定義を使用し、未知の名前についてはデフォルトでゲージとして扱います。`getRegistry()` による直接書き込みや `@Metrics` デコレーターは、レジストリのみを更新します。
 
-これらのパスは可視性が異なります。テキストエクスポートに存在する値であっても、`querySeries()` に存在するとは限りません。レジストリはプロセスローカルであり、再起動時に SQL 履歴から再構築されることはありません。両方のパスをテストする場合は、明示的な記録とフラッシュを使用してください。
+これらのパスでは可視性が異なります。テキストエクスポートに存在する値が、`querySeries()` にも存在するとは限りません。レジストリはプロセスローカルであり、再起動時に SQL 履歴から再構築されることはありません。両方のパスをテストする際は、明示的な記録とフラッシュを行ってください。
 
-## `MetricsQueryFilter` — 時系列クエリの形式 {#metricsqueryfilter--the-shape-of-time-series-queries}
+## `MetricsQueryFilter` — 時系列クエリの形状 {#metricsqueryfilter--the-shape-of-time-series-queries}
 
 ```typescript
 interface MetricsQueryFilter {
@@ -146,7 +146,7 @@ interface MetricsQueryFilter {
 }
 ```
 
-戻り値は `MetricsTimeSeries[]` です：
+戻り値は `MetricsTimeSeries[]` です:
 
 ```typescript
 interface MetricsTimeSeries {
@@ -157,7 +157,7 @@ interface MetricsTimeSeries {
 }
 ```
 
-典型的なダッシュボードクエリの例：
+典型的なダッシュボードクエリの例:
 
 ```typescript
 const series = await metrics.querySeries({
@@ -169,7 +169,7 @@ const series = await metrics.querySeries({
 });
 ```
 
-`limit` は系列ごとのポイント数を制限します。カーソルや安定したページネーションの契約はありません。オフセットを前提とするのではなく、時間範囲を狭めて別のクエリを実行してください。
+`limit` はシリーズあたりのポイント数を制限します。カーソルや安定したページネーションの規約はありません。オフセットを前提とするのではなく、次のクエリでは時間範囲を狭めて指定してください。
 
 ## `MetricsSnapshot` — `getSnapshot()` の戻り値 {#metricssnapshot--what-getsnapshot-returns}
 
@@ -194,29 +194,31 @@ interface MetricsSnapshot {
 }
 ```
 
-スナップショットは `cpu_percent`、`memory_bytes`、`rpc_requests_total`、`app_instances`、`app_status` といった既知のファミリーを解釈します。任意のカスタムメトリクスのサマリーではありません。Omnitron デーモンがアプリケーションのステータスとフリート観測値を提供します。スタンドアロンモジュールがリモートアプリケーションを検出することはありません。オーケストレーター経由で子プロセスメトリクスを収集する場合、`MetricsCollector` はポーリングごとにアプリケーション単位でワーカー行を集約します（`labels: { app, source: 'child' }` とし、`pid` は省略します）。具体的には、`app_instances` を出力し、`cpu`、`memory`、`requests`、`errors` を合算し（ポーリングされた絶対 RPC 合計値には `MetricsRegistry.setCounter` を使用）、`uptime` の最小値を取り、すべてのワーカーが `'online'` を報告した場合にのみ `app_status = 1` を設定し、メソッドごとの RPC 差分（`labels.method`）がアプリレベルの合計を上書きするのを防ぎ、重複した古い `getMetrics()` ポーリングを破棄し、`stop()` 時に進行中のポーリングを無効化します。`pid` で子メトリクスをフィルタリングするダッシュボードは、代わりに `app` ラベルと `source` ラベルを使用する必要があります。
+スナップショットは `cpu_percent`、`memory_bytes`、`rpc_requests_total`、`app_instances`、`app_status` などの既知のファミリーを解釈します。任意のカスタムメトリクスのサマリーではありません。Omnitron デーモンはアプリケーションステータスとフリートの観測値を提供します。スタンドアロンモジュールはリモートアプリケーションを検出しません。オーケストレーター経由で子プロセスメトリクスを収集する際、`MetricsCollector` はポーリングごとにアプリケーション単位でワーカー行を集約します（`labels: { app, source: 'child' }` とし、`pid` は省略します）。具体的には、`app_instances` を発行し、`cpu`、`memory`、`requests`、`errors` を合算し（ポーリングされた絶対 RPC 合計には `MetricsRegistry.setCounter` を使用）、`uptime` の最小値を取り、すべてのワーカーが `'online'` を報告した場合のみ `app_status = 1` を設定し、メソッドごとの RPC デルタ（`labels.method`）がアプリレベルの合計を上書きするのを防ぎ、重複した古い `getMetrics()` ポーリングを破棄し、`stop()` 時に進行中のポーリングを無効化します。子メトリクスを `pid` でフィルタリングするダッシュボードは、代わりに `app` および `source` ラベルを使用してください。
 
 ### ゴーストアプリのフィルタリング {#ghost-app-filtering}
 
-繊細ながら重要な仕様として、`getSnapshot()` は最新の `app_status` サンプルが `max(3 × collection.interval, 30_000)` ms より古いアプリを除外します。このフィルターがないと、オーケストレーターがもはや報告しなくなったアプリ（リネーム、削除、dev モードのリロードなど）をリングバッファが「offline」として表示し続け、ゴーストによって `totals.apps` が水増しされてしまいます。
+微妙ながら重要な特性として、`getSnapshot()` は最新の `app_status` サンプルが `max(3 × collection.interval, 30_000)` ミリ秒より古いアプリを除外します。このフィルターがないと、リングバッファーはオーケストレーターがすでに報告していないアプリ（名前変更、削除、開発モードでのリロードなど）を「offline」として表示し続け、ゴーストによって `totals.apps` が膨らんでしまいます。
 
-古さ（staleness）の倍率は 3× に固定されています（通常のフラッシュのジッターに耐えられる最小値です）。下限値を変更したい場合は、より長い `collection.interval` を設定してください。
+鮮度切れの倍率は 3×（通常のフラッシュジッターに耐えられる最小値）に固定されています。下限値を上書きするには、より長い `collection.interval` を設定してください。
 
 ## ストレージとコミット境界 {#storage-and-commit-boundaries}
 
 | バックエンド | セットアップ | 再起動後に保持されるデータ |
 | --- | --- | --- |
-| `memory` | デフォルト。SQL ランタイム依存なし | なし。有限リングバッファが直近の計測値を提供 |
+| `memory` | デフォルト。SQL ランタイム依存なし | なし。有界リングバッファが直近の計測値を提供します |
 | `sqlite` | 呼び出し元が所有する Kysely 接続。WAL + FULL/EXTRA、またはロールバックジャーナル + EXTRA | データベースファイル内のコミット済み行 |
-| `postgres` | 呼び出し元が所有する Kysely 接続および登録済みスキーママイグレーション | logged テーブル内のコミット済み行 |
+| `postgres` | 呼び出し元が所有する Kysely 接続および登録済みのスキーママイグレーション | ログ記録されたテーブル内のコミット済み行 |
 
-Omnitron はマスター上で PostgreSQL を選択し、更新されたスレーブデーモン上では SQLite を選択します。保持期間は `monitoring.metrics.historyMaxAge` 設定（デフォルト `7d`）で指定され、スタンドアロンの Titan アプリケーションでは `retention.maxAge` を直接使用します。スタンドアロンの Titan アプリケーションでオプトインするには、適切なアダプターを指定して `METRICS_STORAGE_TOKEN` を登録します。ストレージ種別を選択するだけではデータベース接続は作成されません。`forRootAsync` は `storage: { useFactory, inject }` プロバイダーを受け取りますが、永続化設定に対してプロバイダーが指定されていない場合は、暗黙的にメモリへフォールバックせずエラーとして拒否します。Kysely はオプショナルのピア依存関係であるため、選択したデータベース用のドライバーをインストールしてください。
+Omnitron はマスターでは PostgreSQL を、更新されたスレーブデーモンでは SQLite を選択します。保持期間は `monitoring.metrics.historyMaxAge` 設定（デフォルト `7d`）によって指定され、スタンドアロンの Titan アプリケーションでは `retention.maxAge` を直接使用します。スタンドアロンの Titan アプリケーションは、適切なアダプターで `METRICS_STORAGE_TOKEN` を登録することでオプトインします。ストレージタイプを選択しても、データベース接続は自動作成されません。`forRootAsync` は `storage: { useFactory, inject }` プロバイダーを受け付けます。このプロバイダーがない永続化設定は、暗黙的にメモリへフォールバックするのではなく拒否されます。Kysely はオプションのピア依存関係（peer dependency）であるため、選択したデータベース用のドライバーをインストールしてください。
 
-`PostgresMetricsStorage.write(samples)` および `SQLiteMetricsStorage.write(samples)` は、トランザクションのコミット後に解決されます。内部キューやフラッシュタイマーは持たず、エラーが発生した場合は呼び出しが拒否されます。すべての INSERT チャンクと、オプショナルの `afterWrite(trx, samples)` アウトボックスコールバックは同一のトランザクションを共有します。このコールバックには新規に挿入されたサンプルのみが渡されるため、同じ ID でリトライしてもアウトボックスへ二重に追記されることはありません。`writeInTransaction` は呼び出し元が所有するトランザクションに参加し（また `PostgresMetricsStorage.withReceiptTransaction` はメトリクスレシートと並行してトランザクションコールバックを実行します）、外側のトランザクションがコミットされて初めて永続化が確定します。SQLite アダプターは別のトランザクションへ参加する前に初期化（`initialize()`）し、SQL アダプターを直接管理している場合は終了時に `dispose()` を呼び出してください。`SqlMetricsStorageOptions` では `batchSize`（デフォルト `500`、最大 `4_000`）、`initializeSchema`、`maxQueryPoints`、`maxQuerySeries`、`statementTimeoutMs`（デフォルト `10_000` ms、最大 `60_000` ms）、および `afterWrite` を指定できます。パッケージルートからは `MemoryMetricsStorage(capacity = 10_000)`、`MetricsRegistry`、`MetricsCollector`、`parseMaxAge(age)`、`prepareMetricSample(sample)`、`DAEMON_APP_LABEL` もエクスポートされています。
+`PostgresMetricsStorage.write(samples)` および `SQLiteMetricsStorage.write(samples)` は、トランザクションのコミット後に解決されます。内部キューやフラッシュタイマーは持たず、エラーが発生した場合は呼び出しが拒否（reject）されます。すべての INSERT チャンクとオプションの `afterWrite(trx, samples)` アウトボックスコールバックは、同一のトランザクションを共有します。このコールバックは新しく挿入されたサンプルのみを受け取るため、同じ ID でのリトライによってアウトボックスに二重追記されることはありません。`writeInTransaction` は呼び出し元が所有するトランザクションに参加します（また `PostgresMetricsStorage.withReceiptTransaction` はメトリクスレシートと並行してトランザクションコールバックを実行します）。この場合、外側のコミットのみが永続化を確定します。SQLite アダプターで別のトランザクションに参加する前に `initialize()` で初期化を行い、SQL アダプターを直接管理している場合は終了時に `dispose()` を呼び出してください。`SqlMetricsStorageOptions` は `batchSize`（デフォルト `500`、最大 `4_000`）、`initializeSchema`、`maxQueryPoints`、`maxQuerySeries`、`statementTimeoutMs`（デフォルト `10_000` ms、最大 `60_000` ms）、および `afterWrite` を受け付けます。パッケージのルートエクスポートには、`MemoryMetricsStorage(capacity = 10_000)`、`MetricsRegistry`、`MetricsCollector`、`parseMaxAge(age)`、`prepareMetricSample(sample)`、`DAEMON_APP_LABEL` も含まれています。
+
+`SqlMetricsStorage`（`PostgresMetricsStorage` および `SQLiteMetricsStorage`）は、サンプリングされたアーカイブと並行してライブ値をメモリに保持するサブクラス向けに、2 つの protected 拡張フックも公開しています。`liveObservations?(): Iterable<MetricSample>` と `acceptsSnapshotMetric(_name: string): boolean`（デフォルトは `true`）です。`getLatest(apps, opts)` の実行中、アダプターは最初にスナップショット終了時刻 `now` を固定し、`acceptsSnapshotMetric` によって受け入れられた `[from, now]` 範囲内のライブ観測値を同期的に取得します。続いて、`retainSnapshotSample` を介して `[from, now]` の SQL 行をマージし（厳密に新しいタイムスタンプが優先され、同じタイムスタンプの場合はライブ計測値が保持されます）、`acceptsSnapshotMetric` で除外されたエクスポーター系列がプロセスの生存状態（liveness）を更新できないようにします。Omnitron の `ControllerMetricsStorage` はこれらのフックを基盤として、ホストのリザーブ負荷の適用や同時 Prometheus スクレイプ数の制限を行っています。
 
 ### スキーマを一度だけ適用する {#apply-the-schema-once}
 
-Titan はイミュータブルな `METRICS_POSTGRES_SCHEMA_V1`、`METRICS_POSTGRES_SCHEMA_V2`、および `METRICS_SQLITE_SCHEMA_V1` の DDL を提供しています。**新規の** PostgreSQL スキーマには、より広い `(name, app, series, timestamp DESC)` インデックスを `(name, app, timestamp DESC)` 上の狭い `metrics_samples_name_app_time` インデックスへ置き換えた `METRICS_POSTGRES_SCHEMA_V2` の使用を推奨します。既存の V1 マイグレーションは `METRICS_POSTGRES_SCHEMA_V1` に固定したままにしてください（既存データベースでのオンラインインデックス置換は、別途レビューされたメンテナンス手順として実施します）。PostgreSQL のスキーマ変更は書き込み時に随時行うのではなく、アプリケーションのマイグレーションフレームワークを通じて実行します。
+Titan は不変の DDL である `METRICS_POSTGRES_SCHEMA_V1`、`METRICS_POSTGRES_SCHEMA_V2`、および `METRICS_SQLITE_SCHEMA_V1` を所有しています。**新規の** PostgreSQL スキーマには `METRICS_POSTGRES_SCHEMA_V2` の使用を推奨します。これは、より幅広な `(name, app, series, timestamp DESC)` インデックスを `(name, app, timestamp DESC)` 上のより狭い `metrics_samples_name_app_time` インデックスに置き換えます。既存の V1 マイグレーションは `METRICS_POSTGRES_SCHEMA_V1` に固定したままにしてください（既存データベース上でのオンラインインデックス置換は、別途レビューされたメンテナンス手順として実施します）。PostgreSQL のスキーマ変更は、書き込み処理から便宜的に実行するのではなく、アプリケーションのマイグレーションフレームワークを通じて実行します。
 
 ```typescript
 import { METRICS_POSTGRES_SCHEMA_V2 } from '@omnitron-dev/titan-metrics';
@@ -229,7 +231,7 @@ export const migration = defineSqlMigration(
 );
 ```
 
-Omnitron はこれを公開マイグレーション API 経由で `015_persistent_metrics` として登録します。Omnitron を使用するアプリケーション開発者が Kysera を直接インポートする必要はありません。既存の `metrics_raw` テーブルは引き継がれず、削除もされません。新しいコントラクトでは `metrics_samples`、エポックミリ秒、安定したサンプル ID、およびインデックス付きのシリーズ識別子を使用します。SQLite の初期化ではこのテーブルをべき等に作成します。マイグレーション側でテーブル作成を管理する場合は `initializeSchema: false` を指定してください。セットアップ時のエラーはそのまま伝播され、リトライ可能な状態が維持されます。
+Omnitron は、公開マイグレーション API を通じてこれを `015_persistent_metrics` として登録します。Omnitron を使用するアプリケーション開発者が Kysera を直接インポートする必要はありません。既存の `metrics_raw` テーブルがそのまま取り込まれたり削除されたりすることはありません。新しいコントラクトでは `metrics_samples`、エポックミリ秒、安定したサンプル ID、およびインデックス化された系列識別子が使用されます。SQLite の初期化ではこのテーブルがべき等に作成されます。マイグレーション側でテーブル作成を管理する場合は `initializeSchema: false` を指定してください。セットアップエラーはそのまま伝播し、リトライ可能な状態を保ちます。
 
 ### 永続的な書き込みを待機する {#await-a-durable-write}
 
@@ -248,23 +250,25 @@ const receipt = await metrics.recordDurable([{
 // receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
 ```
 
-ID は 1 つのイミュータブルなサンプルを識別します。異なるデータで同じ ID を再利用すると、書き込みは拒否されます。`recordDurable` はメモリストレージや耐久性が宣言されていない構成を拒否します。PostgreSQL では `fsync=on`、`full_page_writes=on`、および logged テーブルが必要であり、書き込み時にはトランザクションローカルの `synchronous_commit=on` が設定されます。SQLite では、`synchronous=FULL` または `EXTRA` の WAL モード、あるいは `synchronous=EXTRA` のディスクロールバックジャーナルが必要です。OFF/MEMORY ジャーナリングは拒否されます。アダプターは初期化前およびすべての書き込みトランザクション内で設定を検証しますが、呼び出し元の PRAGMA を変更することはありません。これは [SQLite の耐久性マトリックス](https://sqlite.org/pragma.html#pragma_synchronous) に準拠しています。インメモリの SQLite データベースは揮発性として報告されます。データベースのコミットは、バックアップやレプリカの可用性を保証するものではありません。
+1 つの ID は 1 つの不変サンプルを識別します。異なるデータで同じ ID を再利用すると書き込みが拒否されます。`recordDurable` は、メモリバックエンドや永続性が宣言されていない構成を拒否します。PostgreSQL では `fsync=on`、`full_page_writes=on`、およびログ記録されるテーブル（logged table）が必要であり、書き込み時にはトランザクションローカルで `synchronous_commit=on` が設定されます。SQLite では、`synchronous=FULL` または `EXTRA` の WAL モード、あるいは `synchronous=EXTRA` のディスクロールバックジャーナルが必要です。OFF/MEMORY ジャーナリングは拒否されます。アダプターは初期化前およびすべての書き込みトランザクション内で設定を検証し、呼び出し元の PRAGMA を変更することは決してありません。これは [SQLite の永続性マトリックス](https://sqlite.org/pragma.html#pragma_synchronous) に準拠しています。インメモリの SQLite データベースは揮発性（volatile）として報告されます。なお、データベースのコミットはバックアップやレプリカの可用性を保証するものではありません。
 
 ### バッファリング収集と診断 {#buffered-collection-and-diagnostics}
 
-`record`、`recordBatch`、`recordTyped` は同期的な収集呼び出しであり、**コミット完了の確認応答ではありません**。サービスはキュー投入前に ID を割り当てます。`flush()` は、実行中のライターを含め、呼び出し前に受け付けられたすべてのサンプルの完了を待機します。`stop()` は収集を停止し、最終フラッシュの完了を待機します。書き込みに失敗したバッチはリトライのために保持されます。コミットが完了するまで、このキューは揮発性です。呼び出し元が永続化の結果を必要とする場合は、待機可能な（awaited）API を使用してください。
+`record`、`recordBatch`、および `recordTyped` は同期的な収集呼び出しであり、**コミットの確認応答ではありません**。サービスはキューに入れる前に ID を割り当てます。`flush()` は、進行中のライターを含め、呼び出し前に受け入れられたすべてのサンプルを待機します。`stop()` は収集を停止し、最終フラッシュを待機します。書き込みに失敗したバッチは同じサンプル ID のままキューの先頭に保持され、有界のリトライバックオフが有効になります。書き込みが成功するまで、後続の `autoFlush()` 呼び出しは新しいサンプルごとにストレージへ負荷をかける代わりに一時停止します（`start()` が実行中の場合はアクティブな `flushInterval` タイマーに委ね、未開始の場合は `flushInterval`（デフォルト `5_000` ms）あたり最大 1 回のしきい値リトライを許可します）。明示的な `flush()`、`recordDurable()`、および `stop()` はバックオフウィンドウを待たずに即座に実行されます。コミットされるまで、このキューは揮発性です。呼び出し元が永続化の結果を必要とする場合は、await 可能な API を使用してください。
 
-キューの上限はデフォルトで 50,000 サンプルおよびシリアライズ済み UTF-8 データ 16 MiB です（実行中の書き込みを含む、`storage.maxBufferSize` および `storage.maxBufferBytes` で設定可能）。バッファリング前に `prepareMetricSample()` が正規化後の最終ラベルセットを検証します（正規化済み `app` を含め最大 **64 キー**・シリアライズ済み JSON で **8,192 UTF-8 バイト**、キー長は `<= 256` 文字、文字列値長は `<= 4,096` 文字）。サイズ超過のバッファリング対象サンプルは後続の書き込みをブロックすることなく `droppedSamples` を増加させますが、直接 SQL 呼び出しや `recordDurable()` は拒否（reject）されます。属性付きレプリカ取り込み（`writeInTransaction(trx, samples, sender)`）では、`labels.node` と一致する信頼された `sender`（`<= 128` 文字の非空白文字列）に対してラベルキーを 1 つ追加で許可し、8,192 バイトの送信元バジェットから `node` を除外しつつ、完全なラベルセットを保存およびハッシュ化します。オーバーフローが発生すると新しいサンプルの永続化を拒否して `droppedSamples` を増加させるため、コミット済み書き込みと誤認されることはありません。バックグラウンドのエラーは捕捉され、`getStorageStatus()` で公開されるとともに、オプショナルの `onError(error, operation)` コールバックへ通知されます。明示的な書き込み、フラッシュ、およびクリーンアップは引き続き拒否（reject）されます。各種カウンターはこのプロセス単位の状態を示しており、データベースの履歴はプロセスの置き換え後も保持されます。
+カスタムストレージアダプターは、すべてのティックをアーカイブすることなく反復的な型なしローカル観測値をライブ状態に保つために、オプションの `IMetricsStorage.archiveObservation?(sample: MetricSample, hasRoom: boolean): boolean` を実装できます。`false` を返すと、そのサンプルは書き込みバッファから除外され、`MetricsStorageStatus.sampledOut` がインクリメントされます（`0` の間はステータスから省略され、`droppedSamples` とは区別されます）。バッファがいっぱいの場合（`hasRoom === false`）、サービスは引き続き `archiveObservation` を呼び出すため、アダプターはアーカイブカーソルを進めずにライブ値を更新できます。この場合に `true` を返すと `droppedSamples` としてカウントされます。`recordTyped()`、呼び出し元が指定した `sample.id`、および `recordDurable()` は常に `archiveObservation` をバイパスします。
 
-ステータスには、保留中のサンプル数・バイト数、容量、最古のエンキュー時刻、最終完了書き込み時刻、失敗した書き込み数、既知の欠損数、書き込み・リテンション・コールバックエラー、およびストレージ耐久性が含まれます。Omnitron は同じ内容を `omnitron metrics --json`、デーモンヘルス、および Console の Metrics ページで公開します。ステータス取得のポーリングが切断されている状態で、画面上に緑色の永続化正常表示が残らないようにする必要があります。
+キューのデフォルト上限は、進行中の書き込みを含め 50,000 サンプルおよびシリアライズ済み UTF-8 データ 16 MiB です（`storage.maxBufferSize`、`storage.maxBufferBytes`）。バッファリングの前に、`prepareMetricSample()` が正規化後の最終ラベルセット（正規化された `app` を含めて最大 **64 キー**、シリアライズ済み JSON で **8,192 UTF-8 バイト**、キーは `<= 256` 文字、文字列値は `<= 4,096` 文字）を検証します。サイズ超過のバッファリング対象サンプルは、後続の書き込みをブロックせずに `droppedSamples` をインクリメントしますが、直接の SQL 呼び出しや `recordDurable()` 呼び出しでは拒否されます。帰属付きレプリカ取り込み（`writeInTransaction(trx, samples, sender)`）では、信頼された `sender`（`labels.node` と一致する `<= 128` 文字の非空白文字列）に対してラベルキーが 1 つ追加で許可され、完全なラベルセットを保存・ハッシュ化しつつ `node` を 8,192 バイトのソース予算から除外します。オーバーフロー時は新しいサンプルの永続化が拒否されて `droppedSamples` がインクリメントされるため、コミット済みの書き込みと誤認されることはありません。バックグラウンドエラーは捕捉されて `getStorageStatus()` によって公開され、オプションの `onError(error, operation)` コールバックにも送信されます。明示的な書き込み、フラッシュ、およびクリーンアップでは引き続きエラーが拒否されます。各カウンターはこのプロセスに対するものであり、データベースの履歴はプロセスの置き換え後も維持されます。
 
-`sync.onFlush` は書き込み後通知であり、トランザクショナルアウトボックスではありません。その失敗は個別に報告され、すでにコミット済みのストレージ書き込みを再試行することはありません。確実なエンキューには、提供されたトランザクションを使用する `afterWrite` を利用してください。
+ステータスには、保留中のサンプル数/バイト数、容量、最も古いエンキュー時刻、最後に完了した書き込み、失敗した書き込み、既知の損失（`droppedSamples`）、意図的に省略された定期観測値（0 以外の場合の `sampledOut`）、書き込み・保持・コールバックのエラー、およびストレージの永続性が含まれます。Omnitron は、`omnitron metrics --json`、デーモンヘルス、および Console の Metrics ページで同じ解釈を公開します。ステータスのポーリングが切断された場合、画面上に正常な永続化を示す緑色の表示を残してはなりません。
 
-### 上限付きの履歴クエリ {#bounded-history-queries}
+`sync.onFlush` は書き込み後の通知であり、トランザクショナルアウトボックスではありません。その失敗は個別に報告され、すでにコミットされたストレージ書き込みがリトライされることはありません。信頼性の高いエンキューには、提供されたトランザクションとともに `afterWrite` を使用してください。
 
-メトリクス名、アプリ、ラベルによるフィルタリングはシリーズごとの上限適用前に SQL 内で実行されます。`node` ラベルが異なるものは別シリーズとして扱われます。`limit` はシリーズあたり 1〜2000 ポイント（デフォルト 120）で、SQL アダプターでは `from` を省略するとデフォルトで直近 24 時間が対象になります。時間バケットはゲージ値を平均化し、`*_total`/`*_count` は最後の値を保持します。上限計算は最初の数行だけではなく、要求された時間ウィンドウ全体を対象とし、`limit` は最新のポイントに対して適用されます。
+### 有界履歴クエリ {#bounded-history-queries}
 
-結果はデフォルトで最大 100,000 ポイント・1,024 シリーズに制限されます。アダプターオプション `maxQueryPoints` および `maxQuerySeries` でこれらより低い上限を設定でき、シリーズ上限は最大 4,096 まで引き上げ可能です。PostgreSQL クエリにはデフォルトで 10 秒のステートメントタイムアウトが設定されています。バジェットを超過した場合は履歴を暗黙的に切り捨てるのではなく、クエリを絞り込むよう指示するエラーで拒否されます。ラベルはシリーズごとに 1 回返されます。サンプルには最大 64 個の文字列ラベルおよびシリアライズ後 8 KiB まで設定可能ですが、カーディナリティは低く保つようにしてください。
+名前、アプリ、およびラベルは、系列ごとの上限が適用される前に SQL でフィルタリングされます。ノードラベルは個別の系列として扱われます。`limit` は系列あたり 1〜2000 ポイント（デフォルト 120）です。SQL アダプターは、`from` が省略された場合、デフォルトで直近 24 時間を対象とします。時間バケットはゲージを平均化し、`*_total`/`*_count` の最後の値を保持します。上限は最初の数行だけではなく、リクエストされたウィンドウ全体を対象とします。件数制限は最新のポイントに対して適用されます。
+
+結果はデフォルトで 100,000 ポイントおよび 1,024 系列までに制限されています。アダプターオプションの `maxQueryPoints` と `maxQuerySeries` でこれらの上限を引き下げることができます。系列の上限は 4,096 まで引き上げ可能です。PostgreSQL クエリにはデフォルトで 10 秒のステートメントタイムアウトが設定されています。予算を超過した場合、履歴を暗黙的に切り捨てるのではなく、クエリを絞り込むよう指示してエラーを返します。ラベルは系列ごとに 1 回だけ返されます。サンプルでは最大 64 個の文字列ラベルと 8 KiB のシリアライズ済みラベルが許可されます。カーディナリティは低く保つようにしてください。
 
 ## `@Metrics` デコレーター {#metrics-decorator}
 
@@ -280,15 +284,15 @@ async process(order: Order) { /* … */ }
 async processNamed(order: Order) { /* … */ }
 ```
 
-このデコレーターはオプショナルの単一文字列引数 `metricName` を受け取り、`method` ラベルの値として使用します（デフォルトは `ClassName.methodName`）。ラップされたメソッドを自動的に計装し、呼び出しごとに次の 3 つのレジストリメトリクスを記録します。
+このデコレーターは、オプションの `metricName` 文字列を 1 つ受け取ります。この値は `method` ラベルとして使用されます（デフォルトは `ClassName.methodName`）。ラップされたメソッドを自動的に計測し、呼び出しごとに 3 つのレジストリメトリクスを記録します。
 
 | レジストリメトリクス | 種別 | ラベル |
-| --- | --- | --- |
-| `rpc_requests_total` | counter | `method`, `status` |
-| `rpc_request_duration_seconds` | histogram | `method` |
-| `rpc_errors_total` | counter | `method`, `error` |
+| -------------------------------- | --------- | ------------------ |
+| `rpc_requests_total`             | counter   | `method`, `status` |
+| `rpc_request_duration_seconds`   | histogram | `method`           |
+| `rpc_errors_total`               | counter   | `method`, `error`  |
 
-> **接続設定が必要です。** このデコレーターは、インスタンスをキーとした `WeakMap` から `MetricsService` を読み取ります。DI ワイヤリング時に `attachMetricsService(instance, service)` を呼び出さない場合、デコレーターは何も記録せず静かに無視します。また、記録先はレジストリ（Prometheus エクスポジション用）のみであり、これらのメトリクスはストレージバッファへは送信されません。
+> **ワイヤリングが必要です。** このデコレーターは、インスタンスをキーとする `WeakMap` から `MetricsService` を読み取ります。DI のワイヤリング中に `attachMetricsService(instance, service)` を呼び出してください。そうしないと、デコレーターは何も記録せず黙って処理を続けます。また、書き込み先はレジストリのみ（Prometheus エクスポジション用）であり、これらのメトリクスはストレージバッファにはプッシュされません。
 
 ## Prometheus エクスポジション {#prometheus-exposition}
 
@@ -300,23 +304,24 @@ const text = await this.metrics.getPrometheusText();
 // ...
 ```
 
-既存の監視システムでこの形式が必要な場合は、適切なアクセスポリシーを設定したアプリケーション独自の HTTP ルート経由で提供してください。Titan モジュール自体は `/metrics` を公開しません。Omnitron デーモンには独自のオプショナルな MetricsServer があります。有効なメトリクス名と上限内のラベルを使用してください。シリアライザーがこれらを自動的にリネームすることはありません。
+既存の監視システムでこの形式が必要な場合は、必要なアクセスポリシーを設定したアプリケーション所有の HTTP ルート経由で提供してください。Titan モジュールが `/metrics` を開くことはありません。Omnitron デーモンには独自のオプションである MetricsServer があります。有効なメトリクス名と有界なラベルを使用してください。シリアライザーが名前を自動で変更することはありません。
 
 ## RPC サーフェス — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-必要に応じて Netron 上で `MetricsRpcService` を明示的に公開します。スタンドアロンサービスは [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts) で定義されています。
+必要な場合は、Netron 上で `MetricsRpcService` を明示的に公開します。スタンドアロンサービスは
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-metrics/src/rpc-service.ts) で定義されています。
 
-| メソッド | 戻り値 | 認証 |
-| --- | --- | --- |
-| `getSnapshot()` | `MetricsSnapshot` | `allowAnonymous` |
-| `querySeries(filter)` | `MetricsTimeSeries[]` | `allowAnonymous` |
-| `getPrometheusText()` | `string` | `allowAnonymous` |
-| `getStorageStatus()` | `MetricsStorageStatus` | `@Public({ auth: true })` |
-| `flush()` | `{ flushed: true }` | `roles: ['admin', 'operator', 'service_role']` |
-| `cleanup()` | `{ cleaned: true }` | `roles: ['admin']` |
-| `evictApp({ app })` | `{ evicted: true }` | `roles: ['admin']` |
+| メソッド                       | 戻り値                        | 認証                |
+| ------------------------------ | ----------------------------- | ------------------- |
+| `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`    |
+| `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`    |
+| `getPrometheusText()`          | `string`                      | `allowAnonymous`    |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | `@Public({ auth: true })` |
+| `flush()`                      | `{ flushed: true }`           | `roles: ['admin', 'operator', 'service_role']` |
+| `cleanup()`                    | `{ cleaned: true }`           | `roles: ['admin']`  |
+| `evictApp({ app })`            | `{ evicted: true }`           | `roles: ['admin']`  |
 
-スタンドアロンの Titan RPC サービスは、既存統合向けにスナップショット・履歴・スクレイプの各メソッドで匿名アクセスを維持しつつ、`getStorageStatus` には認証済みアクセス、`flush` には `['admin', 'operator', 'service_role']`、`cleanup` および `evictApp` には `['admin']` を要求します。Omnitron ファサードではさらに、読み取り操作に対して viewer、operator、admin、または control-plane ロールを要求します。専用の Prometheus HTTP エンドポイントは、それぞれに設定された認証ポリシーに従います。
+スタンドアロンの Titan RPC サービスは、既存の統合向けに匿名のスナップショット／履歴／スクレイプ用メソッドを維持しつつ、`getStorageStatus` には認証済みアクセスを、`flush` には `['admin', 'operator', 'service_role']` を、`cleanup` および `evictApp` には `['admin']` を要求します。さらに Omnitron ファサードでは、読み取りに対して viewer、operator、admin、または control-plane ロールが必要です。専用の Prometheus HTTP エンドポイントは、独自に設定された認証ポリシーに従います。
 
 ```typescript
 const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
@@ -339,23 +344,23 @@ flowchart LR
   Storage -- ghost-filter --> Snap[MetricsSnapshot]
 ```
 
-主な不変条件は次のとおりです。
+主要な不変条件は次のとおりです。
 
-- **単一の有界キュー。** 失敗したバッチはリトライまで自身の識別子を保持し、オーバーフローは欠損として報告されます。
-- **単一の待機可能なフラッシュ。** 並行する呼び出し元は自身が依存する書き込みの完了を待機し、ビジー状態のライターを完了済みフラッシュとして扱うことはありません。
-- **定期的なリテンション実行。** `cleanupInterval` のデフォルトは `3_600_000` ms（`1h`）であり、ストレージバックエンドに `maxAgeMs` を適用します（SQL アダプターは固定間隔ではなく適応型のリテンションタイマーを使用します）。
+- **1 つの有界キュー。** 失敗したバッチはリトライまで ID を保持し、自動しきい値フラッシュを `flushInterval` までバックオフします。意図的なアーカイブサンプリングは `sampledOut` に報告され、オーバーフローによる損失は `droppedSamples` に報告されます。
+- **1 つの待機可能なフラッシュ。** 並行する呼び出し元は依存する書き込みの完了を待機します。ビジー状態のライターが完了済みフラッシュとして扱われることはありません。
+- **保持処理（リテンション）は定期的に実行されます。** `cleanupInterval` のデフォルトは `3_600_000` ミリ秒（`1h`）で、ストレージバックエンドに `maxAgeMs` を適用します（SQL アダプターは固定間隔ではなく適応型リテンションタイマーを使用します）。
 
 ## リテンションのチューニング {#retention-tuning}
 
-デフォルトのリテンション期間は 7 日間で、1 時間ごとにスイープが実行されます。期間値は正の値とし、`s`、`m`、`h`、または `d` を使用して指定する必要があります。SQL クリーンアップは有界チャンク単位で実行され、バッチ間で処理を譲りつつタイムバジェットに達した時点でその回の処理を終了し、次回のスイープで続きを再開します。PostgreSQL は **1 トランザクションあたり最大 `1,000` 行** を削除し（1 回あたり最大 32 バッチ、タイムバジェット 10 秒、ステートメントタイムアウト `57014` 発生時はバッチサイズを適応的に半減）、SQLite は 1 ステートメントあたり **64 行** から開始して `1`〜`256` 行の範囲で適応的に調整します。ライターがアクティブな状態で最初のページをコミットする前に PostgreSQL の処理が `deferred: 'slow-write'` として延期された場合、リトライタイマーは元のリトライ期限まで 1 秒ごとにローカルのライターおよびバックログの状態を確認し（SQL は送信しません）、静かになり次第予定より早く処理を開始することでレプリカコミット間のアイドルギャップを捉えます。エラーは引き続きストレージ診断情報に表示されます。
+デフォルトの保持期間は 7 日間で、1 時間ごとにクリーンアップが実行されます。期間の値には正の数を指定し、単位として `s`、`m`、`h`、または `d` を使用する必要があります。SQL のクリーンアップは有界チャンク単位で実行され、バッチ間で処理を譲りながら時間バジェットに達した時点でパスを停止し、次のスイープで再開します。PostgreSQL は**1 トランザクションあたり最大 `1,000` 行**を削除し（1 パスあたり最大 32 バッチ、バジェット 10 秒、ステートメントタイムアウト `57014` 発生時は適応的に半減）、一方 SQLite は 1 ステートメントあたり **64 行**から開始して `1`〜`256` 行の範囲で適応的に調整します。ライターがアクティブな状態で最初のページをコミットする前に PostgreSQL のパスが `deferred: 'slow-write'` で延期された場合、リトライタイマーは元のリトライ期限まで 1 秒ごとにローカルのライター／バックログの状態を確認し（SQL は送信しません）、静かになり次第早めに開始して、レプリカコミット間のアイドルギャップを捉えます。エラーはストレージ診断情報に引き続き表示されます。
 
-実測した行・インデックス・WAL の増加量から容量を見積もってください。1,000 サンプル/秒の場合、1 日で 8,640 万サンプル、7 日間で 6 億 480 万サンプルとなり、かなりのストレージ容量を必要とします。ワークロードに合わせて収集頻度、ラベルのカーディナリティ、またはリテンション期間を調整してください。1 時間ごとの削除ポリシーはパーティショニングやダウンサンプリングの代替ではありません。レプリケーションアウトボックスのリテンションはこれとは独立しており、チャート履歴を剪定しても保留中の配信データが削除されることはありません。
+容量は実測の行／インデックス／WAL の増加量から見積もってください。1,000 samples/s の場合、1 日で 8,640 万サンプル、7 日間で 6 億 480 万サンプルとなり、かなりのストレージ容量になります。ワークロードに合わせて収集頻度、ラベルのカーディナリティ、または保持期間を削減してください。1 時間ごとの削除ポリシーはパーティショニングやダウンサンプリングではありません。レプリケーションアウトボックスの保持期間は独立しており、チャート履歴の削除によって保留中の配信が削除されることはありません。
 
-## サイズ設計とカーディナリティ制御 {#sizing--cardinality-control}
+## サイジングとカーディナリティ制御 {#sizing--cardinality-control}
 
-各ラベルセットの組み合わせごとにレジストリの状態と時系列データが作成されます。リクエスト、ユーザー、ドキュメントの識別子はラベルに含めず、ルートやステータスといった値域が限定されたカテゴリを使用してください。ラベルを追加すると系列数が乗算的に増加する可能性があります。ライブの `MetricsRegistry` はデフォルトで全ファミリー合計 `maxSeries = 10_000` のアクティブ系列を保持し（すべてのバケットを含むヒストグラムも 1 系列につき 1 スロットとしてカウントされます）、上限に達すると最も長く書き込みが行われていない系列から順にエビクトします。読み取りやスクレイプでは直近使用順序は更新されず、明示的な `define()` スキーマは空のファミリーや `reset()` 後も維持されます（`clear()` によってのみ削除されます）。現在の使用状況は `getRegistry().getSeriesStatus(): MetricsSeriesStatus`（`{ activeSeries, maxSeries, families, evictedSeries }`）で確認できます。
+個別のラベルセットごとに、レジストリの状態と時系列データが作成されます。リクエスト ID、ユーザー ID、ドキュメント ID などの識別子はラベルに含めず、`route` や `status` のような有界のカテゴリを使用してください。ラベルを追加すると、系列数が乗算的に増加する可能性があります。ライブの `MetricsRegistry` は、デフォルトで全ファミリー合計 `maxSeries = 10_000` のアクティブ系列を上限とし（すべてのバケットを含むヒストグラムも 1 系列あたり 1 スロットとしてカウントされます）、満杯になると最も長い間書き込みが行われていない系列を退避（evict）します。読み取りやスクレイプは最新使用時刻を変更せず、明示的な `define()` スキーマは空のファミリーや `reset()` を跨いでも保持されます（`clear()` でのみ削除されます）。現在の使用状況は `getRegistry().getSeriesStatus(): MetricsSeriesStatus`（`{ activeSeries, maxSeries, families, evictedSeries }`）で確認できます。
 
-ストレージキューのデフォルト上限は 50,000 サンプルおよび 16 MiB です。上限値とドロップ数カウンターは `getStorageStatus()` から取得できます。ワークロードに応じて、`maxSeries` とストレージキューの予算を個別に調整してください。
+ストレージキューのデフォルト上限は 50,000 サンプルおよび 16 MiB です。その制限値と損失カウンターは `getStorageStatus()` から取得できます。ワークロードに応じて、`maxSeries` とストレージキューのバジェットをそれぞれ独立して調整してください。
 
 ## トークン {#tokens}
 
@@ -367,35 +372,35 @@ flowchart LR
 
 ## ライフサイクル {#lifecycle-1}
 
-DI がサービスを生成する際、モジュールファクトリは `MetricsService.start()` を呼び出します：
-- `collection.interval`（デフォルト 5 秒）ごとに、プロセスコレクターおよび明示的に指定されたオーケストレーター連携を開始します。
-- `storage.flushInterval`（デフォルト 5 秒）ごとにフラッシュをスケジュールします。
-- リテンションクリーンアップをスケジュールします（メモリストレージの場合は固定の `retention.cleanupInterval`（デフォルト 1 時間）、SQL アダプターの場合は適応的な `scheduleRetention` タイマー）。
+モジュールファクトリーは、DI がサービスを作成する際に `MetricsService.start()` を呼び出します。
+- `collection.interval`（デフォルト 5 秒）で、プロセスコレクターおよび明示的に指定された任意のオーケストレーター統合を開始します。
+- `storage.flushInterval`（デフォルト 5 秒）でフラッシュをスケジュールします。
+- リテンションのクリーンアップをスケジュールします（メモリストレージでは固定の `retention.cleanupInterval`、デフォルト 1 時間。SQL アダプターでは適応型の `scheduleRetention` タイマー）。
 
-`stop()` はこれとは逆の順序で処理を行います：
+`stop()` は逆の順序で以下を実行します。
 - コレクターを停止します。
-- フラッシュおよびクリーンアップタイマーをクリアします。
-- コレクターバッファーをドレインします。
-- 最後にもう一度 `flush()` を呼び出し、実行中の `recordDurable` 書き込みの完了を待機します。
+- フラッシュおよびクリーンアップのタイマーをクリアします。
+- コレクターのバッファをドレインします。
+- 最後にもう一度 `flush()` を呼び出し、進行中の `recordDurable` 書き込みの完了を待機します。
 
-Titan DI はサービスを破棄する際に `onDestroy()` を呼び出し、ストレージ依存関係が破棄される前に `stop()` の完了を待機します。`MetricsService` を手動で構築する場合は、データベース接続を閉じる前に `stop()` を呼び出してください。フラッシュが失敗すると処理は reject され、診断情報にエラーが残ります。なお、プロセスを強制終了した場合、コミットされていないインメモリバッファーを永続化することはできません。
+Titan DI はサービスを破棄する際に `onDestroy()` を呼び出し、ストレージの依存関係が破棄される前に `stop()` の完了を待機します。`MetricsService` を手動で構築する場合は、データベース接続を閉じる前に `stop()` を呼び出してください。フラッシュが失敗すると Promise は reject され、診断情報に表示され続けます。プロセスを強制終了した場合、未コミットのインメモリバッファは永続化できません。
 
-どちらのタイマーも `unref()` を呼び出しているため、イベントループを生存させ続けることはありません。
+どちらのタイマーも `unref()` を呼び出すため、イベントループを生かしたまま維持することはありません。
 
 ## アンチパターン {#anti-patterns}
 
-- **ユーザーごとのラベル。** `userId` ごとにラベルを付けるとユーザー数分の新しい時系列が生成され、カーディナリティが爆発的に増加します。ラベルは低カーディナリティなもの（`tier`、`region`、`status`）に抑えてください。
-- **減少するカウンター。** カウンターは単調増加します。増加*および*減少する値にはゲージを使用してください。
-- **バケット数が多すぎるヒストグラム。** 各バケットはそれぞれ独立した時系列になります。通常、ヒストグラムあたり 5〜10 バケットが適切です。
-- **カスタムラベルの指定漏れ。** 必須のコレクター設定である `appName` を設定し、アプリ別にクエリ可能にする必要があるカスタム記録には `labels.app` を自身で指定してください。
-- **収集とコミットの混同。** `record` と `recordTyped` はどちらも履歴をキューに追加します。呼び出し元でデータベースへの書き込み確認が必要な場合は `recordDurable` を使用してください。
-- **リテンションの無効化。** サンプルを無期限に蓄積したままにすると、Postgres や SQLite のディスク容量が枯渇します。デフォルトの `'7d'` が妥当な設定です。
-- **匿名での RPC `cleanup` / `flush` / `evictApp`。** これらは状態を変更する操作です。デフォルトでは認証が必要になっているため、本番環境ではこの制限を緩和しないでください。
+- **ユーザーごとのラベル。** `userId` ごとにラベルを付けるとユーザーごとに新しい時系列が作成され、カーディナリティが爆発的に増大します。ラベルは低カーディナリティ（`tier`、`region`、`status`）に保ってください。
+- **デクリメントするカウンター。** カウンターは単調増加します。増加*および*減少する値にはゲージを使用してください。
+- **バケットが多すぎるヒストグラム。** 各バケットはそれぞれ独立した時系列になります。通常はヒストグラムあたり 5〜10 個のバケットが適切です。
+- **カスタムラベルの欠落。** 必須のコレクター `appName` を設定し、アプリごとにクエリ可能にする必要があるカスタム記録には、ご自身で `labels.app` を指定してください。
+- **収集とコミットの混同。** `record` と `recordTyped` はどちらも履歴をキューに入れます。呼び出し元がデータベースへの確定を必要とする場合は `recordDurable` を使用してください。
+- **リテンションの無効化。** サンプルを無期限に蓄積させると、Postgres や SQLite のディスクがいっぱいになります。デフォルトの `'7d'` が妥当な設定です。
+- **匿名 RPC での `cleanup` / `flush` / `evictApp`。** これらは状態を変更します。デフォルトでは認証が必須になっているため、本番環境でこれを緩和しないでください。
 
 ## 関連項目 {#see-also}
 
 - [ベストプラクティス / オブザーバビリティ](../best-practices/observability.md) — ログ、メトリクス、トレースの連携
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — ストアアンドフォワード方式でホスト外へメトリクスを送信
-- [`titan-health`](./health.mdx) — `MetricsService` の接続状態を公開するヘルスインジケーターを登録
-- [トークン & RPC リファレンス](./tokens-reference.mdx) — トークンの完全な一覧
-- [マイグレーション / prom-client からの移行](../migrations/from-prom-client.md) — 最小限の変更で行う移行パス
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — ストアアンドフォワード方式でメトリクスをホスト外へ送信
+- [`titan-health`](./health.mdx) — `MetricsService` の接続性を公開するヘルスインジケーターを登録
+- [トークンと RPC リファレンス](./tokens-reference.mdx) — トークンの完全な一覧
+- [マイグレーション / prom-client からの移行](../migrations/from-prom-client.md) — 的確な移行パス

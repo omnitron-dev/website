@@ -5,7 +5,7 @@ title: "Lumen 架構"
 description: "追蹤文件從解析、存取投影、靜態轉譯、本機搜尋到瀏覽器啟用的完整流程。"
 locale: "zh-tw"
 canonicalId: "lumen/architecture"
-canonicalSha256: "f583b16e9454cdaf"
+canonicalSha256: "8529106a099775e4"
 ---
 
 # Lumen 架構 {#lumen-architecture}
@@ -100,7 +100,7 @@ Mermaid 同樣是獨立的瀏覽器工作負載：其實際引擎會在啟用後
 ### 轉譯大型語料庫 {#rendering-a-large-corpus}
 
 從 Lumen 0.4.13 開始，轉譯器預設每次同時處理四份文件。在 `lumen.config.ts` 中設定 `renderConcurrency` 即可選擇其他正整數。每個頁面的 30 秒期限會在其開始轉譯時起算。若某個頁面失敗，Lumen 會取消進行中的轉譯作業，並保留先前已發佈的世代。即使較後的頁面先完成轉譯，路由與清單項目仍會依循語料庫的順序。轉譯器會在頁面之間讓出執行權，使暫停的 React 預覽能在平行建置期間完成載入。對於使用單一不可變 Prism 識別的靜態建置，`externalSsrStyles: true`、`cacheSsrThemes: true`（由 `@omnitron-dev/prism/core` 提供的 `createPrismSsrThemeScope()` 支援）、`singleClientStylesheet: true` 與 `compactCodeLines: true` 會在各頁面間去除重複的共用 CSS 與行包裝元素。當 `externalSsrStyles: true` 啟用時，用戶端建置會將 SSR 樣式交接啟動程式及其靜態匯入保留在初始區塊（`$initial`）中，使伺服器轉譯的樣式在共用用戶端快取初始化之前即被採用，而延遲載入的互動式範例仍繼續依需求進行程式碼分割。以程式呼叫的使用者可將語料庫載入、檢查與轉譯包裝在 `withLumenProject(root, async ({ config, build }) => { ... })` 中。
-[靜態轉譯器](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
+[靜態轉譯器](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## 格式與執行時期進入點 {#formats-and-runtime-entry-points}
 

@@ -6,7 +6,7 @@ title: "服务"
 description: "@Service、@Public、服务描述符与对等节点。"
 locale: "zh"
 canonicalId: "titan/netron/services"
-canonicalSha256: "bf43f26276eca9bc"
+canonicalSha256: "28f576d92a033162"
 ---
 
 # 服务 {#services}
@@ -166,7 +166,7 @@ class OrdersService {
 
 `@Service` 会从原型元数据（`netron:public-fields`）中发现 `@Public()` 实例字段，而无需在模块导入时实例化该类；同时子类可以继承并覆写字段元数据，且不会修改父类。核心 Netron 传输任务（`CORE_TASK_*`）使用显式传输名称注册（`TaskManager.addTask(fn, wireName)`），因此代码压缩（minification）绝不会破坏路由。
 
-在 `v0.4.45` 中，`@Auth(...)` **仅作为方法级装饰器**——将其用于类声明上无法通过编译，且 Netron 的方法授权器也不会读取类级别的 `@Auth` 元数据（或 `AuthConfig.inherit` / `override`）。请在每个暴露的 `@Public()` 方法上声明 `@Auth(...)`（或 `@Public({ auth: ... })`）：
+在 `v0.4.46` 中，`@Auth(...)` **仅作为方法级装饰器**——将其用于类声明上无法通过编译，且 Netron 的方法授权器也不会读取类级别的 `@Auth` 元数据（或 `AuthConfig.inherit` / `override`）。请在每个暴露的 `@Public()` 方法上声明 `@Auth(...)`（或 `@Public({ auth: ... })`）：
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';

@@ -6,7 +6,7 @@ title: "common 通用工具库"
 description: "类型谓词、Promise 辅助函数、对象工具与数据结构。"
 locale: "zh"
 canonicalId: "utilities/common"
-canonicalSha256: "eb8905af6dc7fc37"
+canonicalSha256: "4cda46cd771f263d"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -36,7 +36,7 @@ pnpm add @omnitron-dev/common
 
 ## 类型谓词 {#type-predicates}
 
-50 多个返回 `boolean` 的运行时谓词辅助函数（注意：在 `v0.4.45` 中，仅 `isBigInt`、`isAsyncGenerator` 和 `Array.isArray` 声明了 TypeScript 的 `is X` 类型守卫收窄；其余谓词返回普通 `boolean`）：
+50 多个返回 `boolean` 的运行时谓词辅助函数（注意：在 `v0.4.46` 中，仅 `isBigInt`、`isAsyncGenerator` 和 `Array.isArray` 声明了 TypeScript 的 `is X` 类型守卫收窄；其余谓词返回普通 `boolean`）：
 
 ```typescript
 import {

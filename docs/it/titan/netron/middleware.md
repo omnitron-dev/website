@@ -6,7 +6,7 @@ title: "Middleware RPC"
 description: "Wrapping per singola chiamata per aspetti trasversali."
 locale: "it"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "a079a8ed4c3b3a72"
+canonicalSha256: "86e93258517c74f9"
 ---
 
 # Middleware RPC {#rpc-middleware}
@@ -157,7 +157,7 @@ I decoratori di metodo (`@Auth`, `@RateLimit`, `@Cache`) provenienti da
 - **`@Auth` (e `@Public({ auth })`)** VENGONO applicati automaticamente dal
   middleware di autenticazione HTTP di Netron e dal percorso di dispatch inline su WebSocket / TCP / Unix.
 - **`@RateLimit` e `@Cache` da `@omnitron-dev/titan/decorators`** si limitano ad
-  allegare metadati nella `v0.4.45` — il dispatcher di Netron **non**
+  allegare metadati nella `v0.4.46` — il dispatcher di Netron **non**
   li applica automaticamente. Per il rate limiting per singolo metodo, usa `@RateLimit`
   da [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) oppure
   `BuiltInPolicies.rateLimit` all'interno di `@Auth({ policies })`; per i budget di richieste

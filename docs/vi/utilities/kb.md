@@ -6,7 +6,7 @@ title: "Cơ sở tri thức (KB)"
 description: "Framework cơ sở tri thức — phân tích mã nguồn và tìm kiếm ngữ nghĩa."
 locale: "vi"
 canonicalId: "utilities/kb"
-canonicalSha256: "4c1e780f4ca9c7db"
+canonicalSha256: "0312be93dffa262a"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 `defineKnowledge` tự động điền các giá trị mặc định hợp lý (`symbols: true`, một
 tập hợp decorator tiêu chuẩn, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` có mặt trên kiểu cấu hình nhưng không được
-cơ chế phát hiện hay lập chỉ mục đọc trong `v0.4.45`.) Quá trình phát hiện (discovery) sẽ duyệt toàn bộ workspace để tìm
+cơ chế phát hiện hay lập chỉ mục đọc trong `v0.4.46`.) Quá trình phát hiện (discovery) sẽ duyệt toàn bộ workspace để tìm
 mọi tệp `kb/kb.config.ts` và trình lập chỉ mục (indexer) sẽ hợp nhất kết quả vào kho lưu trữ
 trung tâm.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Lưu ý: `--watch` được trình phân tích tùy chọn CLI chấp nhận và `IKbModuleConfig.watchMode`
-tồn tại trong định nghĩa kiểu, nhưng chế độ watch chưa được triển khai trong `v0.4.45` — `omnitron kb index`
+tồn tại trong định nghĩa kiểu, nhưng chế độ watch chưa được triển khai trong `v0.4.46` — `omnitron kb index`
 chỉ chạy lập chỉ mục lại một lần rồi thoát.)*
 
 → [Trang Omnitron MCP](../omnitron/mcp.md) trình bày đầy đủ về phần tích hợp
@@ -160,7 +160,7 @@ await kb.close();
 `KnowledgeBaseConfig` cũng chấp nhận `builtinSpecs` và `usePrebuilt`. Lưu ý rằng
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` và `IKbModuleConfig.additionalSpecs` được khai báo
-trên các kiểu nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.45`. Các export ở root cũng
+trên các kiểu nhưng được đánh dấu là `NOT IMPLEMENTED` trong `v0.4.46`. Các export ở root cũng
 bao gồm `SpecsManager` và `SpecsParser`.
 
 Cấu trúc dữ liệu trả về phản ánh tương tự phản hồi của các công cụ MCP — xem
@@ -234,7 +234,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.45`"}
+:::note{title="Khả năng tương thích của `KnowledgeBaseModule.forRoot` trong `v0.4.46`"}
 `@omnitron-dev/kb/titan` cũng export `KnowledgeBaseModule.forRoot(...)`, hàm này
 trả về tên `module` dạng chuỗi và các đối tượng provider kiểu NestJS `{ provide, useValue }`
 thay vì một class module với các provider dạng tuple của Nexus. `ModuleRegistry` của Titan

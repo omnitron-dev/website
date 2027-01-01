@@ -6,7 +6,7 @@ title: "Cluster e flotta"
 description: "Omnitron multi-nodo — elezione del leader, replica dello stato, operazioni sulla flotta."
 locale: "it"
 canonicalId: "omnitron/cluster"
-canonicalSha256: "7015b3c2646ca7d8"
+canonicalSha256: "f98991fae5b2aa71"
 ---
 
 # Cluster + flotta {#cluster-fleet}
@@ -578,9 +578,9 @@ esterna richiede un digest `review-forward` separato.
 `omnitron service system-transition-worker` è un worker nascosto avviato dal
 meccanismo di transizione. Non invocarlo manualmente.
 
-Consulta la [guida all'aggiornamento degli host 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
-la [guida al deployment](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) e la
-[guida alla capacità del cluster](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+Consulta la [guida all'aggiornamento degli host 0.4.46](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/HOST-UPGRADES.md),
+la [guida al deployment](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/DEPLOYMENT.md) e la
+[guida alla capacità del cluster](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/CLUSTER-CAPACITY.md)
 per gli input di qualificazione, le condizioni di ammissione, le policy di
 capacità delle repliche e le procedure di ripristino.
 
