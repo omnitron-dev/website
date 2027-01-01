@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "vi/titan/validation/contracts"
 slug: "/vi/docs/titan/validation/contracts"
 title: "Hợp đồng"
-description: "Hợp đồng phương thức — gắn kết schema đầu vào và đầu ra thành một khai báo duy nhất."
+description: "Hợp đồng phương thức — ràng buộc schema đầu vào và đầu ra trong một khai báo duy nhất."
 locale: "vi"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "44707a55327c4f7c"
+canonicalSha256: "effc5e2ffd288602"
 ---
 
 # Hợp đồng {#contracts}
 
-Một `Contract` đóng gói các schema đầu vào/đầu ra cho từng phương thức (cùng với metadata tùy chọn) của toàn bộ một dịch vụ. `@Contract` áp dụng hợp đồng đó lên **class** của dịch vụ, ánh xạ tên từng phương thức tới `{ input, output, … }` tương ứng.
+Một `Contract` gom các schema đầu vào/đầu ra theo từng phương thức (cùng với metadata tùy chọn) cho toàn bộ một service. `@Contract` áp dụng hợp đồng này cho **class** của service, ánh xạ từng tên phương thức tới `{ input, output, … }` tương ứng của nó.
 
 ## Cấu trúc cơ bản {#basic-shape}
 
@@ -40,26 +40,25 @@ class UsersService {
 }
 ```
 
-Mỗi `MethodContract` có thể khai báo `input`, `output`, `errors` (kiểu `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), và phần mở rộng `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Những gì diễn ra khi hợp đồng được áp dụng — `ValidationMiddleware` sẽ bọc từng phương thức mà hợp đồng của nó có khai báo `input` hoặc `output` (`src/validation/validation-middleware.ts`):
+Mỗi `MethodContract` có thể khai báo `input`, `output`, `errors` (một `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`), và phần mở rộng `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). Điều gì xảy ra khi hợp đồng được áp dụng — `ValidationMiddleware` sẽ bọc từng phương thức có hợp đồng khai báo `input` hoặc `output` (`src/validation/validation-middleware.ts`):
 
-1. **Xác thực đầu vào.** Tham số đầu tiên được phân tích cú pháp theo `input` của phương thức trước khi thân phương thức chạy. Nếu thất bại sẽ ném ra `ValidationError` (mã trạng thái 422).
-2. **Xác thực đầu ra.** Giá trị trả về được phân tích cú pháp theo `output` sau khi thân phương thức chạy xong. Nếu thất bại sẽ ném ra cùng một `ValidationError` — quá trình xác thực đầu ra đi qua đúng luồng `validateAsync` giống hệt đầu vào. Đối với phương thức `stream`, từng phần tử được yield sẽ được xác thực theo `output`.
-3. **Công bố metadata.** Decorator lưu hợp đồng vào reflection metadata (`validation:contract`) và hợp nhất nó vào metadata `netron:service` của dịch vụ, giúp các client (và Omnitron console) có thể tự động tra cứu (introspect) được.
+1. **Xác thực đầu vào.** Đối số đầu tiên được parse theo `input` của phương thức trước khi phần thân phương thức chạy. Nếu thất bại sẽ ném ra `ValidationError` (status 422).
+2. **Xác thực đầu ra.** Giá trị trả về được parse theo `output` sau khi phần thân phương thức chạy. Nếu thất bại sẽ ném ra chính `ValidationError` đó — quá trình xác thực đầu ra chạy qua cùng đường dẫn `validateAsync` giống như đầu vào. Đối với phương thức `stream`, mỗi phần tử được yield đều được xác thực theo `output`.
+3. **Phơi bày metadata.** Decorator lưu hợp đồng vào reflection metadata (`validation:contract`) và hợp nhất nó vào metadata `netron:service` của service, nhờ đó các client (và Omnitron console) có thể truy vấn cấu trúc của nó.
 
 ## Tại sao dùng hợp đồng thay vì chỉ dùng schema {#why-contracts-not-just-schemas}
 
-Decorator `@Validate(mc)` ở cấp phương thức xác thực tại chỗ cho một phương thức. `@Contract` ở cấp class bổ sung thêm:
+Decorator cấp phương thức `@Validate(mc)` xác thực từng phương thức ngay tại chỗ. Decorator cấp class `@Contract` bổ sung thêm:
 
-- **Một đối tượng hợp đồng duy nhất cho toàn bộ dịch vụ.** Định nghĩa `input`/`output` của mọi phương thức trong một ánh xạ duy nhất, import và tái sử dụng lại nó ở phía client.
-- **Xác thực đầu ra tại ranh giới dịch vụ.** Phát hiện các lỗi kiểu "tôi đã trả về `undefined` trong khi cam kết trả về một `User`" trước khi giá trị rời khỏi dịch vụ. (Chạy giống nhau ở cả môi trường dev và prod — xem bên dưới.)
-- **Tự động tra cứu định dạng truyền tải.** Vì hợp đồng được lưu trong metadata của dịch vụ, Omnitron console có thể hiển thị nó cho bất kỳ dịch vụ nào đã đăng ký.
-- **Quản lý phiên bản.** Một hợp đồng mang theo metadata bao gồm `version`, song song với phiên bản của dịch vụ.
-- **Schema lỗi theo từng mã trạng thái.** Trường `errors` của `MethodContract` gắn một Zod schema với từng mã trạng thái HTTP mà phương thức có thể trả về.
+- **Một đối tượng hợp đồng duy nhất cho toàn bộ service.** Định nghĩa `input`/`output` của mọi phương thức trong một bản đồ duy nhất, import và tái sử dụng nó ở phía client.
+- **Xác thực đầu ra tại ranh giới.** Bắt các lỗi kiểu "tôi trả về `undefined` khi đã cam kết trả về `User`" trước khi giá trị rời khỏi service. (Chạy ở cả dev và prod — xem bên dưới.)
+- **Truy vấn định dạng truyền tải.** Vì hợp đồng được lưu trong metadata của service, Omnitron console có thể hiển thị nó cho bất kỳ service nào đã đăng ký.
+- **Quản lý phiên bản.** Hợp đồng mang theo metadata bao gồm `version`, song hành cùng phiên bản của service.
+- **Schema lỗi theo từng mã trạng thái.** Trường `errors` của `MethodContract` gắn một Zod schema cho từng HTTP status mà phương thức có thể trả về.
 
 ## Quản lý phiên bản {#versioning}
 
-Thuộc tính `version` của hợp đồng nằm trong metadata của nó, độc lập với phiên bản của dịch vụ:
+Trường `version` của hợp đồng nằm trong metadata của nó, độc lập với phiên bản của service:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -73,7 +72,36 @@ const UsersContractV2 = contract(
 );
 ```
 
-## Các mẫu hợp đồng định nghĩa sẵn {#predefined-contract-templates}
+## Tính tương thích khi triển khai phản hồi (`checkResponseCompatibility`) {#response-rollout-compatibility}
+
+Trước khi triển khai hoặc hoàn tác một thay đổi schema phản hồi giữa các reader và provider được triển khai độc lập, hãy kiểm tra thứ tự triển khai bằng `checkResponseCompatibility({ current, next })` từ `@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`, `ResponseCompatibility`):
+
+```typescript
+import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
+
+const CurrentUser = z.object({ id: z.string(), name: z.string() });
+const NextUser = z.object({ id: z.string(), name: z.string(), tier: z.string().optional() });
+
+export async function verifyUserRollout() {
+  const result = await checkResponseCompatibility({
+    current: {
+      accepts: (value) => CurrentUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada' }],
+    },
+    next: {
+      accepts: (value) => NextUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada', tier: 'pro' }],
+    },
+  });
+  // result.rollout / result.rollback: 'either' | 'readers-first' | 'providers-first' | 'blocked'
+  // result.currentReaderRejectsNext / result.nextReaderRejectsCurrent
+  return result;
+}
+```
+
+Mỗi mẫu dữ liệu được sao chép qua `structuredClone` trước khi xác thực để các schema không thể làm biến đổi fixture; một schema từ chối chính các mẫu của phiên bản mình sẽ ném lỗi ngay lập tức. Hãy sử dụng `result.rollout` và `result.rollback` trong các cổng phát hành để xác nhận liệu reader hay provider phải triển khai trước, hoặc liệu một thay đổi có bị `blocked` và đòi hỏi quá trình mở rộng nhiều bước hay không.
+
+## Các mẫu hợp đồng dựng sẵn {#predefined-contract-templates}
 
 Namespace `Contracts` cung cấp sẵn các cấu trúc thông dụng:
 
@@ -93,12 +121,11 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Để tạo một hợp đồng tùy biến hoàn toàn, còn có `contractBuilder()` theo phong cách fluent:
-`contractBuilder().method(name, mc).withMetadata({ … }).build()`.
+Đối với một hợp đồng tùy biến hoàn toàn, còn có fluent builder `contractBuilder()`: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
 ## Schema lỗi theo từng mã trạng thái {#per-status-error-schemas}
 
-Một `MethodContract` có thể khai báo payload lỗi cho từng mã trạng thái (trường `errors` có kiểu `Record<number, ZodSchema>` — mã trạng thái HTTP → schema payload):
+Một `MethodContract` có thể khai báo payload lỗi cho từng mã trạng thái (trường `errors` là `Record<number, ZodSchema>` — HTTP status → schema payload):
 
 ```typescript
 const UsersContract = contract({
@@ -112,7 +139,7 @@ const UsersContract = contract({
 });
 ```
 
-Các schema này là *hợp đồng định kiểu cho những lỗi bạn phát ra*, không phải một interceptor tự động. Hãy ném lỗi đã được xác thực theo hợp đồng bằng `ContractError.create(contract, method, status, payload)` — phương thức này tra cứu schema cho cặp phương thức+trạng thái đó và phân tích `payload` theo schema, nhờ vậy một payload lỗi sai định dạng sẽ thất bại ngay tại nguồn phát sinh:
+Các schema này là *hợp đồng định kiểu cho những lỗi bạn phát ra*, không phải một interceptor tự động. Hãy ném lỗi đã được xác thực theo hợp đồng bằng `ContractError.create(contract, method, status, payload)` — phương thức này tra cứu schema cho cặp method+status đó và parse `payload` theo schema tương ứng, nhờ vậy một payload lỗi sai định dạng sẽ thất bại sớm ngay tại nguồn:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -129,26 +156,26 @@ async create(input: CreateUser) {
 }
 ```
 
-Kiểu tĩnh của `payload` được suy luận từ hợp đồng thông qua `ContractTypes.Errors`, nên một mã trạng thái chưa được liệt kê hoặc một payload không khớp schema sẽ báo lỗi ngay ở thời điểm biên dịch.
+Kiểu tĩnh của `payload` được suy luận từ hợp đồng thông qua `ContractTypes.Errors`, vì vậy một mã trạng thái không nằm trong danh sách hoặc một payload không khớp schema sẽ gây lỗi ngay tại thời điểm biên dịch.
 
-## Khi nào dùng `@Validate` và `@Contract` {#when-to-use-validate-vs-contract}
+## Khi nào dùng `@Validate` và khi nào dùng `@Contract` {#when-to-use-validate-vs-contract}
 
-Cả hai decorator đều mang **cùng một cấu trúc `MethodContract`** — `@Validate` nhận một `MethodContract` và `@Contract` nhận một ánh xạ gồm nhiều `MethodContract`. Vì vậy sự lựa chọn không nằm ở *tính năng xác thực nào* bạn nhận được (cả hai đều hỗ trợ `input`, `output`, `errors`, `stream`, `options`); mà nằm ở *nơi đặt schema* và việc bạn có muốn một đối tượng hợp đồng duy nhất được đặt tên, quản lý phiên bản và có thể tra cứu hay không.
+Cả hai decorator đều mang **cùng một cấu trúc `MethodContract`** — `@Validate` nhận một `MethodContract` còn `@Contract` nhận một map gồm các `MethodContract`. Do đó lựa chọn không nằm ở *những tính năng xác thực nào* bạn nhận được (cả hai đều hỗ trợ `input`, `output`, `errors`, `stream`, `options`); mà nằm ở *nơi đặt schema* và việc bạn có muốn một đối tượng hợp đồng duy nhất có tên, có phiên bản và có thể introspect hay không.
 
-| Dùng `@Validate(mc)` (phương thức) khi …            | Dùng `@Contract(c)` (lớp) khi …                       |
-| --------------------------------------------------- | ----------------------------------------------------- |
-| Bạn muốn chú thích trực tiếp cho một phương thức    | Bạn muốn một hợp đồng bao phủ nhiều phương thức       |
-| Schema chỉ dùng cục bộ cho phương thức đó           | Bạn muốn một đối tượng hợp đồng duy nhất để tái sử dụng |
-| Bạn không cần hợp đồng có tên hoặc phiên bản        | Hợp đồng đã ổn định và đáng để quản lý phiên bản      |
-| Bề mặt hợp đồng nhỏ hoặc mang tính tùy biến nhanh   | Client hoặc console cần tự động tra cứu toàn bộ API   |
+| Dùng `@Validate(mc)` (phương thức) khi …             | Dùng `@Contract(c)` (class) khi …               |
+| --------------------------------------------------- | ----------------------------------------------- |
+| Bạn muốn chú thích một phương thức ngay tại chỗ     | Bạn muốn một hợp đồng bao phủ nhiều phương thức |
+| Schema chỉ dùng cục bộ cho phương thức đó           | Bạn muốn một đối tượng hợp đồng duy nhất có thể tái sử dụng |
+| Bạn không cần hợp đồng có tên/phiên bản             | Hợp đồng ổn định và đáng để quản lý phiên bản   |
+| Phạm vi hợp đồng nhỏ / mang tính ad hoc             | Client/console cần introspect toàn bộ API       |
 
-`@Validate` là method decorator cho từng phương thức; `@Contract` là class decorator cho toàn bộ dịch vụ. Khi cả hai cùng hiện diện, `@Validate` ở cấp phương thức sẽ được ưu tiên cho phương thức đó (middleware kiểm tra `validation:method` trước hợp đồng của class). Các bí danh tiện lợi `@ValidateInput(schema)` và `@ValidateOutput(schema)` bọc lại `@Validate` cho các trường hợp chỉ xác thực đầu vào / chỉ xác thực đầu ra.
+`@Validate` là method decorator cho từng phương thức; `@Contract` là class decorator cho toàn bộ service. Khi cả hai cùng xuất hiện, `@Validate` ở cấp phương thức sẽ được ưu tiên cho phương thức đó (middleware kiểm tra `validation:method` trước hợp đồng của class). Các alias tiện lợi `@ValidateInput(schema)` và `@ValidateOutput(schema)` bọc `@Validate` cho các trường hợp chỉ xác thực đầu vào / chỉ xác thực đầu ra.
 
 ## Xác thực đầu ra {#output-validation}
 
-Khi một `MethodContract` khai báo `output`, giá trị trả về sẽ được xác thực (giống nhau ở cả dev và prod). Chi phí này nhỏ nhưng khác không (~1µs cho mỗi đối tượng). Không có trường bật/tắt theo môi trường tích hợp sẵn trên hợp đồng; hãy tự kiểm soát điều đó (ví dụ bỏ qua `output` ngoài môi trường dev, hoặc thông qua `options`) nếu kết quả đo hiệu năng (profiling) cho thấy điều đó quan trọng. Xác thực đầu ra giúp bắt được các lỗi mà nếu không có nó sẽ lọt ra ngoài dưới dạng phản hồi không tương thích với định dạng truyền tải.
+Khi một `MethodContract` khai báo `output`, giá trị trả về sẽ được xác thực (ở cả dev và prod). Chi phí này nhỏ nhưng khác không (~1µs cho mỗi đối tượng). Không có trường bật/tắt theo môi trường tích hợp sẵn trên hợp đồng; hãy tự kiểm soát nếu kết quả profiling cho thấy điều đó quan trọng (ví dụ: lược bỏ `output` ngoài môi trường dev, hoặc thông qua `options`). Xác thực đầu ra giúp bắt những lỗi vốn có thể bị phát hành thành các phản hồi không tương thích trên đường truyền.
 
-## Các mẫu thiết kế cần tránh {#anti-patterns}
+## Các mẫu cần tránh {#anti-patterns}
 
-- **Khai báo schema trực tiếp (inline) ở mọi phương thức.** Hãy định nghĩa schema một lần (trong tệp `schemas.ts`) rồi import vào. Schema inline dễ dẫn đến sự sai lệch giữa server và client.
-- **Xác thực đầu ra của mọi phương thức.** Chỉ nên dành schema đầu ra cho các phương thức `@Public`. Các phương thức nội bộ đã được kiểm tra kiểu bởi TypeScript; việc xác thực tại runtime ở đó chỉ gây thêm chi phí mà không mang lại lợi ích.
+- **Viết schema inline ở mọi phương thức.** Hãy định nghĩa schema một lần (trong tệp `schemas.ts`) rồi import vào. Schema inline dẫn đến sự lệch pha giữa server và client.
+- **Xác thực đầu ra của mọi phương thức.** Hãy dành output schema cho các phương thức `@Public`. Các phương thức nội bộ đã được kiểm kiểu bởi TypeScript; việc xác thực tại runtime ở đó chỉ tạo thêm chi phí mà không mang lại lợi ích.

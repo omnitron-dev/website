@@ -3,19 +3,26 @@ sidebar_position: 9
 id: "vi/frontend/netron/errors"
 slug: "/vi/docs/frontend/netron/errors"
 title: "Xử lý lỗi"
-description: "Lỗi định kiểu qua mạng, phân loại thử lại và các mẫu khôi phục."
+description: "Các lỗi định kiểu qua mạng, phân loại thử lại và các mẫu khôi phục."
 locale: "vi"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "29a9f9e65955be99"
+canonicalSha256: "7a62a57e6b259680"
 ---
 
 # Xử lý lỗi {#error-handling}
 
-Các lỗi từ xa sử dụng `TitanError` và một `code` số ổn định. RPC nhị phân có thể khôi phục một constructor đã đăng ký; các HTTP client không cam kết giữ nguyên lớp con gốc phía máy chủ. Hãy rẽ nhánh theo `code`, không phải theo tên constructor hay thông báo lỗi.
+Lỗi từ xa sử dụng `TitanError` và một `code` dạng số ổn định. RPC nhị phân có thể
+khôi phục constructor đã đăng ký; các HTTP client không đảm bảo giữ nguyên
+lớp con gốc phía máy chủ. Hãy rẽ nhánh dựa trên `code`, không dựa vào tên constructor hoặc message.
 
 ## TitanError {#titanerror}
 
-`TitanError` và `ErrorCode` được xuất từ subpath `/errors`, không phải từ gốc của gói. Gốc của gói xuất các lỗi ở tầng truyền tải (`NetronError`, `ConnectionError`, `TimeoutError`, …) — những lỗi do chính client ném ra — trong khi `/errors` mang theo những gì máy chủ gửi về, bao gồm `ErrorCode`, factory `Errors` và `toTitanError`.
+`TitanError` và `ErrorCode` được import từ subpath `/errors`, không phải
+package root. Package root xuất ra các lỗi tầng truyền tải
+(`NetronError`, `ConnectionError`, `TimeoutError`, …) — những lỗi do
+chính client ném ra — trong khi `/errors` mang theo những gì
+máy chủ trả về, bao gồm `ErrorCode`, factory `Errors` và
+`toTitanError`.
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -38,32 +45,60 @@ try {
 }
 ```
 
-Enum `ErrorCode` đầy đủ phản ánh các mã trạng thái HTTP — xem [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) để biết tài liệu tham khảo đầy đủ.
+Enum `ErrorCode` đầy đủ phản ánh các mã trạng thái HTTP — xem
+[Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx)
+để tra cứu tài liệu tham chiếu đầy đủ.
 
-## Hợp đồng lỗi HTTP {#http-error-contract}
+## Giao ước lỗi HTTP {#http-error-contract}
 
-Các HTTP client trên Node và trình duyệt dùng chung bộ giải mã trong `netron-protocol` (`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Các đường dẫn peer, kết nối và gợi ý theo từng yêu cầu bảo toàn mã số, chuỗi mã thập phân và các mã ký hiệu dùng chung như `FORBIDDEN`. Các ký hiệu đặc thù của ứng dụng nằm lại trong `details.errorCode`; danh mục số của chúng đến từ trạng thái HTTP. `TitanError.responseStatus` ghi lại trạng thái truyền tải HTTP thực tế tách biệt với `httpStatus` được ánh xạ (nó bị lược bỏ khỏi RPC wire envelope để một mã giới hạn tốc độ bên trong payload HTTP 503 không thể giả mạo thành một từ chối 429 trước khi thực thi). Với các phản hồi HTTP `429` và `503`, `decodeHttpError` phân tích `Retry-After` thông qua `parseRetryAfterMs` và hợp nhất khoảng thời gian dài hơn vào `details.retryAfter`; `retryDelayFloorMs(error)` tính toán ngưỡng tối thiểu kết hợp theo mili-giây (trả về `Infinity` đối với giá trị sai định dạng hoặc âm để bên gọi thử lại không bao giờ lên lịch một bộ đếm thời gian tức thì), và `TitanError.getRetryStrategy()` từ chối các độ trễ vượt quá `2_147_483_647` ms.
-Các mã sai định dạng quay về một danh mục thất bại, không bao giờ thành `NaN` hoặc trạng thái thành công.
-`X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` và `X-Span-Id` vẫn sẵn có trên đối tượng lỗi để phục vụ chẩn đoán, bao gồm cả lỗi xác thực và lỗi giới hạn tốc độ.
+Các HTTP client trên Node và trình duyệt dùng chung bộ giải mã trong `netron-protocol`
+(`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Các đường dẫn peer,
+connection và per-request-hint giữ nguyên mã số, chuỗi mã thập phân
+và các mã ký hiệu dùng chung như `FORBIDDEN`. Các ký hiệu đặc thù của ứng dụng nằm
+trong `details.errorCode`; danh mục số của chúng đến từ HTTP status.
+`TitanError.responseStatus` ghi lại mã trạng thái truyền tải HTTP thực tế tách biệt
+với `httpStatus` đã ánh xạ (nó được lược bỏ khỏi RPC wire envelope để một
+mã giới hạn tốc độ bên trong payload HTTP 503 không thể giả mạo thành một phản hồi từ chối
+429 trước khi thực thi). Với các phản hồi HTTP `429` và `503`, `decodeHttpError` phân tích
+`Retry-After` thông qua `parseRetryAfterMs` và hợp nhất khoảng thời gian dài hơn vào
+`details.retryAfter`; `retryDelayFloorMs(error)` tính toán ngưỡng tối thiểu kết hợp theo mili-giây
+(trả về `Infinity` nếu giá trị sai định dạng hoặc âm để bên gọi retry không bao giờ
+lên lịch timer ngay lập tức), và `TitanError.getRetryStrategy()` từ chối các độ trễ
+vượt quá `2_147_483_647` ms. `HttpClient` cũng xuất ra `HttpRefusalError` (từ
+`@omnitron-dev/netron-browser` và `/client`), chấp nhận các từ chối gateway HTTP
+`429`/`503` không tương quan (`{ success: false, error }` không có
+`id`/`data`/`result`) kèm tùy chọn `retryAfterMs` trong khi từ chối nghiêm ngặt
+các RPC envelope hỗn hợp bằng `InvalidResponseError`.
+Các mã sai định dạng sẽ lùi về một danh mục thất bại, không bao giờ là `NaN` hay trạng thái thành công.
+`X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` và `X-Span-Id` vẫn sẵn có trên
+lỗi để phục vụ chẩn đoán, bao gồm cả lỗi xác thực và lỗi giới hạn tốc độ.
 
-Một từ chối quyền truy cập vẫn là 403; một sự cố ngừng hoạt động của authority vẫn là 503. Sự phân biệt này chi phối cả thông báo hiển thị cho người vận hành lẫn quyết định mà một tác nhân có thể đưa ra.
-Không lặp lại một mutation đã bị từ chối hoặc diễn giải lỗi quá thời gian chờ như bằng chứng của việc hủy bỏ.
-Thời hạn yêu cầu bao gồm cả việc đọc phần thân phản hồi, không chỉ việc nhận phần tiêu đề; một yêu cầu hết hạn không hủy bỏ một yêu cầu khác trên cùng kết nối.
+Từ chối quyền truy cập vẫn là 403; sự cố mất khả năng đáp ứng của authority vẫn là 503. Sự phân biệt này
+chi phối cả thông báo hiển thị cho người vận hành lẫn quyết định mà một agent có thể đưa ra.
+Không lặp lại một mutation đã bị từ chối hoặc diễn giải lỗi hết thời gian chờ (timeout) là bằng chứng đã hủy.
+Thời hạn yêu cầu bao gồm cả việc đọc body, không chỉ nhận header;
+một yêu cầu hết hạn không làm hủy một yêu cầu khác trên cùng kết nối.
 
 ## Lỗi tầng truyền tải {#transport-level-errors}
 
 Các lỗi không xuất phát từ hệ thống `TitanError` của máy chủ:
 
 | Lớp | Khi nào | Có thể khôi phục? |
-| --- | ------- | :---------------: |
-| `NetworkError` | Lỗi DNS, kết nối bị từ chối, trình duyệt ngoại tuyến | ✓ (thường có) |
+| --- | ------- | :----------------: |
+| `NetworkError` | Lỗi DNS, từ chối kết nối, trình duyệt ngoại tuyến | ✓ (thường là có) |
 | `TimeoutError` | Yêu cầu vượt quá `timeout` | ⚠ (đôi khi) |
 | `ConnectionError` | Nâng cấp WS thất bại; chứng chỉ HTTP không hợp lệ | ✗ |
 | `TransportError` | Lỗi tầng truyền tải chung | ⚠ |
 
-Các lớp này được xuất từ gốc của gói cùng với các lớp lỗi Netron khác (`NetronError`, `ProtocolError`, `ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`, `SerializationError`).
+Các lỗi này được xuất từ package root cùng với các lớp lỗi
+Netron khác (`NetronError`, `ProtocolError`,
+`ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`,
+`SerializationError`).
 
-> **Không** có lớp `CircuitOpenError`. Khi circuit breaker của giao diện HTTP dạng fluent đang mở, nó ném ra một `TitanError` với `code: ErrorCode.SERVICE_UNAVAILABLE` (thông báo `"Circuit breaker is open"`) — hãy kiểm tra `code`, không phải lớp.
+> **Không** có lớp `CircuitOpenError`. Khi circuit breaker của giao diện
+> HTTP dạng fluent đang mở, nó ném ra một `TitanError`
+> với `code: ErrorCode.SERVICE_UNAVAILABLE` (message
+> `"Circuit breaker is open"`) — hãy kiểm tra `code`, không phải lớp lỗi.
 
 ```typescript
 import { NetworkError, TimeoutError, ConnectionError }
@@ -120,7 +155,8 @@ const invite = users.invite.useMutation({
 
 ## Lỗi xác thực phía máy chủ {#server-side-validation-errors}
 
-Khi `@Validate({ input: schema })` của máy chủ từ chối, lỗi mang theo chi tiết ở cấp độ trường:
+Khi `@Validate({ input: schema })` phía máy chủ từ chối, lỗi sẽ
+mang thông tin chi tiết ở cấp độ trường:
 
 ```typescript
 {
@@ -135,7 +171,7 @@ Khi `@Validate({ input: schema })` của máy chủ từ chối, lỗi mang theo
 }
 ```
 
-Ánh xạ chúng lên các trường biểu mẫu:
+Ánh xạ chúng lên các trường của biểu mẫu:
 
 ```tsx
 catch (e) {
@@ -149,26 +185,36 @@ catch (e) {
 }
 ```
 
-Lỗi xuất hiện bên dưới `<Field>` tương ứng giống hệt như lỗi phía client — không cần luồng UI đặc biệt nào.
+Lỗi xuất hiện bên dưới `<Field>` tương ứng giống hệt như
+lỗi phía client — không cần luồng UI đặc biệt nào.
 
 ## Phân loại thử lại {#retry-classification}
 
-Cơ chế thử lại của giao diện HTTP dạng fluent (`RetryOptions`, thông qua `.retry({ ... })`) đi kèm hàm `shouldRetry` mặc định giúp phân loại lỗi theo việc yêu cầu có chắc chắn chưa từng chạm tới máy chủ hay là một lỗi *mơ hồ* khi yêu cầu có thể đã được xử lý. Các lỗi mơ hồ **chỉ** được thử lại **khi bạn đánh dấu lệnh gọi là `idempotent: true`**, nhờ đó một mutation không bao giờ bị thực thi lại một cách âm thầm:
+Cơ chế thử lại của giao diện HTTP dạng fluent (`RetryOptions`, thông qua
+`.retry({ ... })`) đi kèm một `shouldRetry` mặc định giúp phân loại
+lỗi theo việc yêu cầu chắc chắn chưa bao giờ đến được
+máy chủ hay là một lỗi *mơ hồ* mà yêu cầu có thể đã được
+xử lý. Các lỗi mơ hồ **chỉ được thử lại khi bạn đánh dấu
+lời gọi là `idempotent: true`**, nhờ đó một mutation không bao giờ bị
+thực thi lại một cách âm thầm:
 
 | Lỗi | Thử lại mặc định? | Lý do |
 | --- | :---------------: | ----- |
-| Kết nối bị từ chối / DNS / không thể kết nối | ✓ | Yêu cầu chắc chắn chưa từng chạm tới máy chủ |
-| `429 TOO_MANY_REQUESTS` | chỉ khi `idempotent` | Một handler hoặc post-invocation hook có thể trả về `429` sau khi đã commit thao tác ghi; tuân thủ `Retry-After` (`retryDelayFloorMs`) |
+| Từ chối kết nối / DNS / không thể truy cập | ✓ | Yêu cầu chắc chắn chưa bao giờ đến được máy chủ |
+| `429 TOO_MANY_REQUESTS` | chỉ khi `idempotent` | Một handler hoặc hook hậu gọi hàm có thể trả về `429` sau khi đã commit ghi; tuân thủ `Retry-After` (`retryDelayFloorMs`) |
 | Đặt lại kết nối / hết thời gian chờ | chỉ khi `idempotent` | Mơ hồ — có thể đã được xử lý |
 | `5xx` (máy chủ) / `408` | chỉ khi `idempotent` | Mơ hồ |
 | `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | chỉ khi `idempotent` | Mơ hồ |
-| Các `4xx` khác (`400`/`403`/`404`/`409`/`422`) | ✗ | Lỗi client mang tính tất định — sẽ không thay đổi |
+| Các `4xx` khác (`400`/`403`/`404`/`409`/`422`) | ✗ | Lỗi client tất định — sẽ không thay đổi |
 | `TypeError` / `ReferenceError` | ✗ | Lỗi lập trình |
-| `401 UNAUTHORIZED` | đặc biệt | Một middleware lỗi xác thực sẽ làm mới token và gọi lại một lần (tách biệt với thử lại) |
+| `401 UNAUTHORIZED` | đặc biệt | Một middleware xử lý lỗi xác thực làm mới token và gọi lại một lần (tách biệt với retry) |
 
-`responseStatus` ở tầng truyền tải (khi có mặt) được ưu tiên hơn các mã lỗi đã giải mã khi phân loại thử lại, và bất kỳ độ trễ `Retry-After` nào vượt quá `maxDelay` hoặc `2_147_483_647` ms sẽ từ chối ngay lập tức thay vì chờ đợi vô thời hạn.
+`responseStatus` ở tầng truyền tải (khi có) được ưu tiên hơn mã lỗi đã giải mã
+khi phân loại thử lại, và bất kỳ độ trễ `Retry-After` nào vượt quá `maxDelay`
+hoặc `2_147_483_647` ms đều từ chối ngay lập tức thay vì chờ vô thời hạn.
 
-Một hàm `shouldRetry` tùy chỉnh sẽ ghi đè hoàn toàn cơ chế cổng kiểm tra — bạn tự nắm quyền quyết định (chữ ký `(error, attempt) => boolean | Promise<boolean>`):
+Một `shouldRetry` tùy chỉnh sẽ ghi đè hoàn toàn cổng kiểm soát — bạn tự làm chủ
+quyết định (chữ ký `(error, attempt) => boolean | Promise<boolean>`):
 
 ```typescript
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
@@ -189,7 +235,9 @@ await users
 
 ## Tích hợp circuit breaker {#circuit-breaker-integration}
 
-Circuit breaker **không** phải là một middleware — nó nằm trên một `RetryManager` (giao diện HTTP dạng fluent) được cấu hình với `CircuitBreakerOptions`:
+Circuit breaker **không** phải là một middleware — nó nằm trên một
+`RetryManager` (giao diện HTTP dạng fluent) được cấu hình với
+`CircuitBreakerOptions`:
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -208,13 +256,25 @@ const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 await users.retry({ attempts: 3 }).api.findById(id);
 ```
 
-Breaker được kiểm tra **trước mỗi lần thử**: khi nó đang mở, các lệnh gọi thất bại nhanh — `RetryManager` ném ra một `TitanError` với `code: ErrorCode.SERVICE_UNAVAILABLE` (thông báo `"Circuit breaker is open"`) mà không gửi yêu cầu. Sau `cooldownTime`, một lượt thăm dò sẽ chạy; nếu thành công thì đóng breaker. Không có lớp `CircuitOpenError` — hãy đối chiếu theo `code`.
+Breaker được kiểm tra **trước mỗi lần thử**: khi nó đang mở,
+các lời gọi thất bại nhanh — `RetryManager` ném ra một `TitanError` với
+`code: ErrorCode.SERVICE_UNAVAILABLE` (message `"Circuit breaker
+is open"`) mà không thực hiện yêu cầu. Sau `cooldownTime`
+một lượt thăm dò sẽ chạy; nếu thành công sẽ đóng breaker. Không có
+lớp `CircuitOpenError` — hãy khớp theo `code`.
 
-## Các mẫu UI hiển thị lỗi {#error-ui-patterns}
+## Các mẫu giao diện lỗi {#error-ui-patterns}
 
-### Lỗi biểu mẫu nội tuyến (mutation) {#inline-form-errors-mutations}
+### Lỗi biểu mẫu nội tuyến (mutations) {#inline-form-errors-mutations}
 
-`FormAlert` nhận thông báo dưới dạng **children** — không có prop `error`. Sự khác biệt này quan trọng hơn vẻ ngoài của nó: thành phần vẫn render với children rỗng thay vì hủy gắn kết (nên một vị trí có điều kiện không gây dịch chuyển bố cục), và nó tự thông báo với `role="alert"`, `aria-live="assertive"` cùng `aria-atomic="true"`. Do đó, việc truyền đối tượng lỗi vào một prop không tồn tại sẽ tạo ra một cảnh báo mà trình đọc màn hình đọc là rỗng — hoàn toàn im lặng ở nơi lẽ ra phải báo lỗi.
+`FormAlert` nhận thông báo qua **children** — không có
+prop `error`. Sự khác biệt này quan trọng hơn vẻ ngoài: thành phần
+render với children rỗng thay vì unmount (nhờ vậy
+một slot có điều kiện không gây ra giật bố cục), và nó tự thông báo
+với `role="alert"`, `aria-live="assertive"` và
+`aria-atomic="true"`. Do đó, việc truyền đối tượng lỗi vào một prop
+không tồn tại sẽ tạo ra một cảnh báo mà trình đọc màn hình
+thông báo là trống — im lặng ở đúng nơi lẽ ra phải báo lỗi.
 
 ```tsx
 <form>
@@ -250,7 +310,7 @@ if (error) {
 }
 ```
 
-### Toast (lỗi chạy nền) {#toast-background-failure}
+### Toast (lỗi nền) {#toast-background-failure}
 
 ```tsx
 const save = useMutation({
@@ -260,11 +320,13 @@ const save = useMutation({
 });
 ```
 
-Dùng toast cho **các sự kiện chạy nền** (tự động lưu thất bại, webhook gặp lỗi); thẻ cấp trang cho nội dung chính; cảnh báo nội tuyến cho việc gửi biểu mẫu.
+Dùng toast cho **các sự kiện nền** (tự động lưu thất bại, webhook
+bị lỗi); thẻ cấp trang cho nội dung chính; cảnh báo nội tuyến
+cho việc gửi biểu mẫu.
 
 ## Error boundary {#error-boundaries}
 
-Đối với các lỗi render đồng bộ (hiếm gặp khi tìm nạp dữ liệu đúng cách):
+Đối với lỗi render đồng bộ (hiếm gặp khi nạp dữ liệu đúng cách):
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -284,7 +346,8 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-Boundary chỉ bắt các lỗi **tại thời điểm render** — các lỗi bất đồng bộ đi qua luồng `error` tiêu chuẩn của `useQuery`.
+Boundary chỉ bắt các lỗi **lúc render** — lỗi bất đồng bộ
+đi qua luồng `error` tiêu chuẩn của `useQuery`.
 
 ## Xử lý lỗi toàn cục {#global-error-handling}
 
@@ -299,9 +362,10 @@ client.on('error', (error, ctx) => {
 });
 ```
 
-Hãy dùng một cách tiết chế — hầu hết các lỗi nên được xử lý tại điểm gọi nơi ngữ cảnh đầy đủ hơn.
+Hãy dùng hạn chế — hầu hết lỗi nên được xử lý tại nơi gọi
+nơi có ngữ cảnh đầy đủ hơn.
 
-## Báo cáo tới Sentry {#reporting-to-sentry}
+## Báo cáo lên Sentry {#reporting-to-sentry}
 
 ```typescript
 import {
@@ -323,29 +387,47 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-Lọc bỏ nhiễu — không báo cáo `NOT_FOUND` hay `UNAUTHORIZED`, chúng không phải lỗi phần mềm.
+Lọc bỏ nhiễu — không báo cáo `NOT_FOUND` hoặc `UNAUTHORIZED`,
+chúng không phải là lỗi phần mềm.
 
-## Các mẫu cần tránh {#anti-patterns}
+## Phản mẫu (Anti-patterns) {#anti-patterns}
 
-- **Bắt `Error` một cách chung chung.** Làm mất danh tính kiểu lỗi; luôn kiểm tra `instanceof TitanError`.
-- **Ánh xạ mọi lỗi thành "Something went wrong".** Người dùng không nhận được thông tin hữu ích để hành động; hãy kiểm tra `code` và điều hướng tương ứng.
-- **Thử lại với `4xx`.** Không giúp ích gì; chỉ làm cạn kiệt sự kiên nhẫn của người dùng.
-- **Ghi log đầy đủ `details` của `TitanError` ở phía client.** Chi tiết từ máy chủ có thể chứa thông tin nhạy cảm; hãy ghi log `code` + `message`.
-- **Ném các lớp lỗi tùy chỉnh mà không đăng ký chúng.** Định dạng truyền trên dây chỉ bảo toàn các lớp mà bên nhận biết đến; đối với lỗi đặc thù ứng dụng, hãy kế thừa `TitanError` và đảm bảo cả hai phía nhập cùng một định nghĩa.
-- **Không có UI báo lỗi cho `useQuery`.** Người dùng sẽ thấy vòng xoay tải vô hạn khi backend gặp sự cố; luôn xử lý `isError`.
+- **Bắt `Error` một cách chung chung.** Làm mất danh tính định kiểu;
+  luôn kiểm tra `instanceof TitanError`.
+- **Ánh xạ mọi lỗi thành "Something went wrong".** Người dùng không nhận được
+  thông tin để hành động; hãy kiểm tra `code` và điều hướng tương ứng.
+- **Thử lại trên `4xx`.** Sẽ chẳng ích gì; chỉ làm người dùng
+  cạn kiệt kiên nhẫn.
+- **Ghi log toàn bộ `details` của `TitanError` ở phía client.** Chi tiết từ
+  máy chủ có thể nhạy cảm; chỉ ghi log `code` + `message`.
+- **Ném lớp lỗi tùy chỉnh mà không đăng ký chúng.**
+  Định dạng truyền qua mạng chỉ giữ lại các lớp mà bên nhận biết đến;
+  với lỗi đặc thù của ứng dụng, hãy kế thừa `TitanError` và đảm bảo cả hai
+  phía cùng import chung một định nghĩa.
+- **Không có UI lỗi cho `useQuery`.** Người dùng thấy vòng xoay vô tận
+  khi backend gặp sự cố; luôn xử lý `isError`.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Rẽ nhánh theo `code`, không phải `message`.** Thông báo dùng để con người đọc; mã lỗi mới ổn định.
-- **Hiển thị lỗi cấp trường ngay cạnh trường nhập**; lỗi cấp biểu mẫu ở phía trên biểu mẫu; lỗi thoáng qua/chạy nền trong toast.
-- **Kết nối `sentryMiddleware` một lần** cho việc báo cáo toàn cục; để các điểm gọi tự xử lý UI.
-- **Kết hợp thử lại với circuit breaker.** Cấu hình `RetryManager` với `circuitBreaker` để các lần thử lại không khuếch đại tải lỗi lên một backend đang gặp sự cố.
-- **Đánh dấu các lệnh gọi idempotent là `idempotent: true`.** Cơ chế thử lại fluent mặc định chỉ thử lại các lỗi mơ hồ (`429`, `5xx`, `408`, đặt lại kết nối, hết thời gian chờ) cho các lệnh gọi idempotent — giúp mutation luôn an toàn.
-- **Tuân thủ `Retry-After`** đối với `TOO_MANY_REQUESTS` — `RetryManager` của giao diện fluent tự động đọc giá trị này; hãy tự xử lý thủ công nếu bạn viết vòng lặp thử lại riêng.
+- **Rẽ nhánh trên `code`, không phải `message`.** Message dành cho
+  con người đọc; `code` mới ổn định.
+- **Hiển thị lỗi cấp trường cạnh các trường**; lỗi cấp biểu mẫu
+  phía trên biểu mẫu; lỗi tạm thời/nền trong toast.
+- **Gắn `sentryMiddleware` một lần** cho báo cáo toàn cục; để
+  nơi gọi tự xử lý giao diện.
+- **Kết hợp retry với circuit breaker.** Cấu hình
+  `RetryManager` với `circuitBreaker` để việc thử lại không khuếch đại
+  tải lỗi lên một backend đang gặp sự cố.
+- **Đánh dấu các lời gọi lũy đẳng bằng `idempotent: true`.** Cơ chế retry mặc định
+  chỉ thử lại các lỗi mơ hồ (`429`, `5xx`, `408`,
+  reset, timeout) cho các lời gọi lũy đẳng — các mutation vẫn an toàn.
+- **Tuân thủ `Retry-After`** trên `TOO_MANY_REQUESTS` — `RetryManager`
+  dạng fluent tự động đọc nó; hãy tự thực hiện thủ công nếu bạn
+  viết vòng lặp thử lại riêng.
 
 ## Xem thêm {#see-also}
 
-- [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) — tài liệu tham khảo lỗi phía máy chủ đầy đủ
-- [Client trình duyệt / Giao diện HTTP fluent](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — thử lại dạng fluent & ngắt mạch (circuit breaking)
-- [Middleware / Không phải middleware](./middleware.md#not-middleware) — lý do thử lại/bộ nhớ đệm/ngắt mạch không phải là middleware
+- [Titan / Danh mục lỗi](../../titan/modules/errors-catalog.mdx) — tài liệu tham chiếu lỗi phía máy chủ đầy đủ
+- [Trình khách trình duyệt / Giao diện HTTP dạng fluent](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — retry & circuit breaking dạng fluent
+- [Middleware / Không phải middleware](./middleware.md#not-middleware) — lý do retry/cache/circuit-breaking không phải là middleware
 - [Xác thực / Xử lý 401](./auth.md#auto-refresh-flow)

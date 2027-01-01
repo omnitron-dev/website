@@ -78,6 +78,7 @@ them does not instrument Netron or disable explicit recordings.
 | `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                  | enabled, 5s, all on      |
 | `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }`   | `'memory'`, `200`, `5_000` |
 | `retention`         | `{ maxAge?, cleanupInterval? }`                                              | `'7d'`, `1h`             |
+| `maxSeries`         | `number` — positive safe integer bounding live registry series (write-recency LRU eviction) | `10_000` |
 | `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                           | —                        |
 | `onError` | `(error, operation) => void` for background write/cleanup/sync failures | — |
 | `isGlobal`          | `boolean`                                                                     | `false`                  |
@@ -225,9 +226,18 @@ interface MetricsSnapshot {
 ```
 
 Snapshots interpret known families such as `cpu_percent`, `memory_bytes`,
-`rpc_requests_total` and `app_status`. They are not a summary of arbitrary custom
+`rpc_requests_total`, `app_instances` and `app_status`. They are not a summary of arbitrary custom
 metrics. The Omnitron daemon supplies application status and fleet observations;
-a standalone module does not discover remote applications.
+a standalone module does not discover remote applications. When collecting child
+process metrics through an orchestrator, `MetricsCollector` aggregates worker
+rows per application per poll (`labels: { app, source: 'child' }`, omitting `pid`):
+it emits `app_instances`, sums `cpu`, `memory`, `requests` and `errors` (using
+`MetricsRegistry.setCounter` for polled absolute RPC totals), takes minimum
+`uptime`, sets `app_status = 1` only when all workers report `'online'`, prevents
+per-method RPC deltas (`labels.method`) from overwriting app-level totals,
+discards stale overlapping `getMetrics()` polls, and invalidates in-flight polls
+on `stop()`. Dashboards filtering child metrics by `pid` should use the `app`
+and `source` labels instead.
 
 ### Ghost-app filtering {#ghost-app-filtering}
 
@@ -277,17 +287,22 @@ Package root exports also include `MemoryMetricsStorage(capacity = 10_000)`,
 
 ### Apply the schema once {#apply-the-schema-once}
 
-Titan owns the immutable `METRICS_POSTGRES_SCHEMA_V1` and `METRICS_SQLITE_SCHEMA_V1`
-DDL. PostgreSQL schema changes run through the application's migration framework,
-not opportunistically from a write:
+Titan owns the immutable `METRICS_POSTGRES_SCHEMA_V1`, `METRICS_POSTGRES_SCHEMA_V2`
+and `METRICS_SQLITE_SCHEMA_V1` DDL. For **new** PostgreSQL schemas, prefer
+`METRICS_POSTGRES_SCHEMA_V2`, which replaces the wider `(name, app, series, timestamp DESC)`
+index with a narrower `metrics_samples_name_app_time` index on
+`(name, app, timestamp DESC)`; keep existing V1 migrations pinned to
+`METRICS_POSTGRES_SCHEMA_V1` (online index replacement on an existing database is
+a separate reviewed maintenance step). PostgreSQL schema changes run through the
+application's migration framework, not opportunistically from a write:
 
 ```typescript
-import { METRICS_POSTGRES_SCHEMA_V1 } from '@omnitron-dev/titan-metrics';
+import { METRICS_POSTGRES_SCHEMA_V2 } from '@omnitron-dev/titan-metrics';
 import { defineSqlMigration } from '@omnitron-dev/titan-database/migration';
 
 export const migration = defineSqlMigration(
   '001_metrics',
-  METRICS_POSTGRES_SCHEMA_V1.join(';\n'),
+  METRICS_POSTGRES_SCHEMA_V2.join(';\n'),
   'DROP TABLE metrics_samples',
 );
 ```
@@ -336,7 +351,16 @@ Until commit, this queue is volatile. Use the awaited API when the caller needs 
 persistence result.
 
 The queue defaults to 50,000 samples and 16 MiB of serialized UTF-8 data, including
-writes in flight (`storage.maxBufferSize`, `storage.maxBufferBytes`). Overflow
+writes in flight (`storage.maxBufferSize`, `storage.maxBufferBytes`). Before
+buffering, `prepareMetricSample()` validates the final normalized label set
+(at most **64 keys** and **8,192 UTF-8 bytes** of serialized JSON including
+normalized `app`, with keys `<= 256` chars and string values `<= 4,096` chars):
+oversized buffered samples increment `droppedSamples` without blocking later
+writes, while direct SQL or `recordDurable()` calls reject. On attributed
+replica ingestion (`writeInTransaction(trx, samples, sender)`), a trusted
+`sender` (`<= 128` non-blank chars matching `labels.node`) gets one extra label
+key and excludes `node` from the 8,192-byte source budget while storing and
+hashing the complete label set. Overflow
 rejects new samples from persistence and increments `droppedSamples`; it cannot be
 mistaken for a committed write. Background errors are caught, exposed by
 `getStorageStatus()` and sent to the optional `onError(error, operation)` callback.
@@ -417,22 +441,23 @@ Use valid metric names and bounded labels; the serializer does not rename them.
 ## RPC surface — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
 Expose `MetricsRpcService` explicitly on Netron when needed. The standalone service is defined in
-[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-metrics/src/rpc-service.ts).
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts).
 
 | Method                         | Returns                       | Auth                |
 | ------------------------------ | ----------------------------- | ------------------- |
 | `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`    |
 | `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`    |
 | `getPrometheusText()`          | `string`                      | `allowAnonymous`    |
-| `getStorageStatus()`           | `MetricsStorageStatus`        | requires auth       |
-| `cleanup()`                    | `{ cleaned: true }`           | requires auth       |
-| `flush()`                      | `{ flushed: true }`           | requires auth       |
-| `evictApp({ app })`            | `{ evicted: true }`           | requires auth       |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | `@Public({ auth: true })` |
+| `flush()`                      | `{ flushed: true }`           | `roles: ['admin', 'operator', 'service_role']` |
+| `cleanup()`                    | `{ cleaned: true }`           | `roles: ['admin']`  |
+| `evictApp({ app })`            | `{ evicted: true }`           | `roles: ['admin']`  |
 
-The standalone Titan RPC service retains its anonymous snapshot/history/scrape
-methods for existing integrations. The Omnitron facade requires viewer, operator,
-admin or control-plane roles for reads, operator/control-plane authority for flush,
-and administrator authority for cleanup and eviction. The dedicated Prometheus
+The standalone Titan RPC service retains anonymous snapshot/history/scrape
+methods for existing integrations while requiring authenticated access for
+`getStorageStatus`, `['admin', 'operator', 'service_role']` for `flush`, and
+`['admin']` for `cleanup` and `evictApp`. The Omnitron facade additionally
+requires viewer, operator, admin or control-plane roles for reads. The dedicated Prometheus
 HTTP endpoint follows its own configured authentication policy.
 
 ```typescript
@@ -474,7 +499,11 @@ yielding between batches and stopping a pass after its time budget so the next
 sweep resumes: PostgreSQL deletes at most **`1,000` rows per transaction**
 (up to 32 batches per pass with a 10-second budget and adaptive halving on
 statement timeout `57014`), while SQLite starts at **64 rows** per statement
-and adapts between `1` and `256` rows. Errors remain visible in storage
+and adapts between `1` and `256` rows. When a PostgreSQL pass is deferred with
+`deferred: 'slow-write'` before committing its first page while a writer is
+active, the retry timer checks local writer/backlog status every 1 second
+(without sending SQL) until the original retry deadline and starts early once
+quiet, catching idle gaps between replica commits. Errors remain visible in storage
 diagnostics.
 
 Estimate capacity from measured row/index/WAL growth. At 1,000 samples/s, one day
@@ -487,13 +516,18 @@ retention is independent: pruning chart history cannot delete pending deliveries
 
 Each distinct label set creates registry state and time-series data. Keep request,
 user and document identifiers out of labels; use bounded categories such as route
-or status. Adding labels can multiply series count. There is no universal safe
-series count: measure registry memory, queued bytes and database growth for the
-workload. `getRegistry()` does not expose a public size statistic.
+or status. Adding labels can multiply series count. The live `MetricsRegistry`
+defaults to `maxSeries = 10_000` active series across all families (one slot per
+series, including histograms with all their buckets) and evicts the least
+recently written series when full; reads and scrapes do not alter recency, and
+explicit `define()` schemas survive empty families and `reset()` (dropped only
+by `clear()`). Inspect current usage with
+`getRegistry().getSeriesStatus(): MetricsSeriesStatus`
+(`{ activeSeries, maxSeries, families, evictedSeries }`).
 
 The storage queue defaults to 50,000 samples and 16 MiB. Its limits and loss
-counters are available through `getStorageStatus()`. Those queue limits do not
-bound the separate registry's cardinality.
+counters are available through `getStorageStatus()`. Tune `maxSeries` and
+storage queue budgets independently for your workload.
 
 ## Tokens {#tokens}
 

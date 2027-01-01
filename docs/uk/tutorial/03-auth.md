@@ -6,7 +6,7 @@ title: "3. Автентифікація"
 description: "Видача короткоживучого токена доступу, прив’язка його до сесії в базі даних та перевірка ролей під час викликів Netron."
 locale: "uk"
 canonicalId: "tutorial/auth"
-canonicalSha256: "46e00183ec4d6435"
+canonicalSha256: "e833ad5663bd326f"
 ---
 
 # Крок 3 — Вхід і авторизація запитів {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ canonicalSha256: "46e00183ec4d6435"
 Із кореня робочого простору встановіть верифікатор, гешувальник паролів і генератор токенів у застосунок API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.43 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.45 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

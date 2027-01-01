@@ -590,7 +590,15 @@ interface ContainerState {
   containerId?: string;
   ports?:      Record<string, number>;
   health?:     'healthy' | 'unhealthy' | 'starting' | 'none';
-  healthCheck?: { completedAt: string; exitCode: number };
+  healthCheckDeclared?: boolean;
+  healthCheck?: {
+    completedAt:    string;
+    exitCode:       number;
+    startedAt?:     string;
+    failingStreak?: number;
+    retries?:       number;
+    maxAgeMs?:      number;
+  };
   startedAt?:  string;
   error?:      string;
 }
@@ -613,9 +621,20 @@ Docker's saved probe from its previous run is not reused as a current verdict.
 `completedAt >= startedAt` — probes from an earlier container incarnation are
 dropped even within the same millisecond. `healthCheck` is diagnostic metadata
 for the last completed native probe (distinct from aggregate `health`, and it
-can repeat across polls while no newer probe has completed).
+can repeat across polls while no newer probe has completed). Preservation
+admission and `doctor` (`infra.health-probe`) enforce fresh native probes:
+Docker's aggregate `healthy` string no longer suffices if the latest completed
+probe for the current `(containerId, startedAt)` is missing, stale (older than
+60 seconds by default or `interval + timeout`) or failed (`exitCode !== 0` or
+`failingStreak > 0`); preservation preflight blocks with `probe-unverified`.
 Exit failures, OOM kills and their reasons remain available in `error`. The same
-reading feeds CLI, Console and topology.
+reading feeds CLI, Console (**Not ready**) and topology.
+
+After a local Docker daemon restart, retained `always`/`unless-stopped` containers
+that exited with code `255` are recovered automatically when a sibling restarted
+within two minutes, and a reloaded checkout gateway verifies its mounted trees
+and Lua bytes against replacement workers (use `omnitron stack revalidate --checkout-restart`
+or `xec update revalidate` to bridge older backends).
 
 ## Reconcile loop {#reconcile-loop}
 
@@ -908,8 +927,38 @@ locations with `[{ "path": "/", "deny": 503 }]` (serves `503`, `Retry-After: 60`
 origin, supply a `takeover` descriptor (`containerId`, `containerName`,
 `expectedLabels`, and pinned leaf DER `certificateSha256` probe) on the first
 `validate`/`apply`; `stack start --infrastructure preserve --dry-run` tracks
-the verified predecessor under `retainedIngress`. See
-[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-INGRESS.md).
+the verified predecessor under `retainedIngress`. A full `stack stop` can now
+finish removing the original project after its routes have been withdrawn,
+verifying the later serving generation, active host proxy and retired
+predecessor identity while blocking automatic recreation during an incomplete
+stop. See
+[HOST-INGRESS.md](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-INGRESS.md).
+
+## Storage roots and batch reservations {#storage-roots-and-batch-reservations}
+
+Long-running jobs that grow local volumes or MinIO object storage can coordinate
+capacity through controller-owned SQLite reservations instead of racing for free
+disk space. Save the instance-local filesystem identities (`device` + `inode`)
+for VM images, backing storage and scratch directories with
+`omnitron storage roots [--vm <path>] [--backing <path>] [--scratch <path>] [--native] (--check | --review <digest>)`
+(initial values may be seeded via `OMNITRON_STORAGE_VM_ROOT`,
+`OMNITRON_STORAGE_BACKING_ROOT` and `OMNITRON_STORAGE_SCRATCH_ROOT`, persisted
+under `SavedDaemonConfig.storageRoots` and never exposed in RPC daemon settings).
+
+Two public subpaths expose the shared admission and budget helpers:
+
+- **`@omnitron-dev/omnitron/storage-batch`** (`runStorageBatch`) — reserves peak
+  growth across shared devices, per-mount limits and VM/backing/scratch roots
+  (accounting for `2x` growth on `minio-data`), submits each batch against a
+  fresh observation (`OmnitronInfra.observeStorage`, `reserveStorage`,
+  `submitStorage`, `settleStorage`), and keeps outstanding tickets across
+  controller restarts. After a lost reply, reconcile via
+  `OmnitronInfra.storageStatus` before settling or submitting again.
+- **`@omnitron-dev/omnitron/runtime-space`** (`runtimeReserveBytes`,
+  `minioHeadroom`, `storageMargin`) — computes the per-filesystem reserve
+  (1/64 capacity clamped to 1–8 GiB) and MinIO write headroom (1% floor plus
+  1 GiB for unknown-size parts or `2x` for known-size parts). Console **Containers →
+  Check space** and `omnitron doctor --volumes-only` read these same margins.
 
 ## Retained infrastructure bindings {#retained-infrastructure-bindings}
 

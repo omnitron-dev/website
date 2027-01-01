@@ -3,30 +3,26 @@ sidebar_position: 5
 id: "ru/testing/react"
 slug: "/ru/docs/testing/react"
 title: "Тестирование React"
-description: "Тестирование React-компонентов, вызывающих Netron — паттерны TestNetronProvider."
+description: "Тестирование React-компонентов, вызывающих Netron — паттерны использования TestNetronProvider."
 locale: "ru"
 canonicalId: "testing/react"
-canonicalSha256: "9749a60b5c8a57f2"
+canonicalSha256: "a4ff8bd964eb8404"
 ---
 
 # Тестирование React {#react-testing}
 
-Компонентам, построенным на базе `netron-react`, нужны RPC-моки; компонентам Prism
-нужен `<PrismProvider>`. На этой странице рассмотрены оба случая и паттерны,
-которые хорошо масштабируются.
+Компонентам, построенным на `netron-react`, требуются RPC-моки, а компонентам Prism необходим `<PrismProvider>`. На этой странице рассмотрены оба случая с масштабируемыми паттернами.
 
-## TestNetronProvider + мультибэкенд {#testnetronprovider--multi-backend}
+## TestNetronProvider и мультибэкенд {#testnetronprovider--multi-backend}
 
 | Провайдер | Когда использовать |
-| -------- | ---- |
+| --------- | ------------------ |
 | **`TestNetronProvider`** (из `@omnitron-dev/netron-react/test`) | Тесты с одним бэкендом |
 | **`MultiBackendProvider`** (из `@omnitron-dev/netron-react`, с переданным мок-клиентом) | Тесты с несколькими бэкендами |
 
-`TestNetronProvider` создаёт замену для `NetronReactClient`
-(через `createTestClient`), которая перехватывает RPC-вызовы и возвращает
-заготовленные данные из `mocks`.
+`TestNetronProvider` создаёт замену `NetronReactClient` (через `createTestClient`), которая перехватывает RPC-вызовы и возвращает заготовленные данные из своих `mocks`.
 
-## Мок для одного бэкенда {#single-backend-mock}
+## Мок одного бэкенда {#single-backend-mock}
 
 ```tsx
 import { describe, it, expect } from 'vitest';
@@ -53,25 +49,25 @@ describe('UserCard', () => {
 });
 ```
 
-Две составляющие:
+Две основные составляющие:
 
 - **`testConfig.mocks`** — массив записей `MockResponse`
   (`{ service, method, response?, error?, delay? }`). Метод `invoke`
   тестового клиента сопоставляет вызов по `service.method` и возвращает
   заготовленный `response` (или выбрасывает `error`).
 - **`<TestNetronProvider testConfig={{ mocks }}>`** — оборачивает ваш
-  компонент в `NetronProvider` на базе тестового клиента. (Передавайте стабильный
-  экземпляр `client` из `createTestClient()` при повторных рендерах в рамках теста;
-  если не указывать `client`, при каждом рендере будет создаваться новый клиент и сбрасываться
-  состояние кеша.)
+  компонент в `NetronProvider` на базе тестового клиента. (Передавайте
+  стабильный экземпляр `client` из `createTestClient()`, если в тесте
+  выполняется повторный рендеринг; если не передавать `client`, при каждом
+  рендеринге будет создаваться новый клиент и состояние кэша будет сбрасываться.)
 
-Чтобы ветвить логику по аргументам вызова, создайте объект сервиса с помощью
-**`createMockService<T>(implementations)`** (асинхронные методы, любое
-подмножество интерфейса) и направляйте вызовы в него из переопределённого `client.invoke`
-(`NetronReactClient` маршрутизирует каждый вызов `useService` через `client.invoke` и
-не предоставляет свойство `.service`).
+Чтобы ветвить логику в зависимости от аргументов вызова, создайте объект
+сервиса с помощью **`createMockService<T>(implementations)`** (асинхронные
+методы, любое подмножество интерфейса) и перенаправляйте вызовы к нему из
+переопределённого `client.invoke` (`NetronReactClient` маршрутизирует каждый
+вызов `useService` через `client.invoke` и не предоставляет свойство `.service`).
 
-## Мок для нескольких бэкендов {#multi-backend-mock}
+## Мок нескольких бэкендов {#multi-backend-mock}
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -84,13 +80,13 @@ render(
 ```
 
 Использует продакшен-компонент `<MultiBackendProvider>` напрямую — передайте
-мок-клиент для нескольких бэкендов, удовлетворяющий тому же контракту
+ему мок мультибэкенд-клиента, который удовлетворяет тому же контракту
 маршрутизации.
 
 ## С компонентами Prism {#with-prism-components}
 
-Компонентам Prism требуется `<PrismProvider>` для темы и контейнера
-уведомлений (snackbar). Оберните тесты один раз на границе тестового окружения:
+Компонентам Prism нужен `<PrismProvider>` для темы и контейнера уведомлений
+(snackbar). Оберните тестируемое дерево один раз на границе теста:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -121,8 +117,8 @@ render(
 );
 ```
 
-Для тестов, использующих блоки (`<DataGridBlock>`, `<AuthBlock>`, …),
-эта обёртка обязательна.
+Для тестов, использующих блоки (`<DataGridBlock>`, `<AuthBlock>`, …), эта
+обёртка обязательна.
 
 ## Состояния загрузки и ошибок {#loading--error-states}
 
@@ -194,17 +190,20 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` предоставляет `isLoading` во время выполнения запроса (не
+`useMutation` предоставляет `isLoading` во время выполнения запроса (а не
 `isPending`), а также `isSuccess` / `isError` / `data`.
 
 ## Подписки {#subscriptions}
 
-`useSubscription({ event, ... })` подписывается на именованные WebSocket-события через
-`client.subscribe(event, handler)` (а не через асинхронный итератор на методе сервиса)
-и регистрирует слушатель только после того, как `connection.isConnected` станет `true`
-(`TestNetronProvider` задаёт `autoConnect: false`). Чтобы протестировать компонент
-с подпиской, замокайте `client.subscribe` на подключённом тестовом клиенте и отправляйте
-тестовые события внутри `act(...)`:
+`useSubscription({ event, ... })` подписывается на именованные события
+WebSocket через `client.subscribe(event, handler, observer?)` (а не на
+асинхронный итератор метода сервиса) и регистрирует слушатель только после
+того, как `connection.isConnected` становится `true` (`TestNetronProvider`
+устанавливает `autoConnect: false`). Поскольку `useSubscription` публикует
+полезную нагрузку только после подтверждения сервером, мок `client.subscribe`
+должен принимать необязательный 3-й аргумент `observer` и вызывать
+`observer?.onStatus?.({ status: 'accepted', generation: 1 })` перед отправкой
+событий внутри `act(...)`:
 
 ```tsx
 import { createTestClient } from '@omnitron-dev/netron-react/test';
@@ -221,8 +220,9 @@ it('updates on subscription events', async () => {
     isDisconnected: false,
     reconnectAttempts: 0,
   });
-  vi.spyOn(client, 'subscribe').mockImplementation((event, handler) => {
+  vi.spyOn(client, 'subscribe').mockImplementation((event, handler, observer) => {
     handlers.set(event, handler);
+    observer?.onStatus?.({ status: 'accepted', generation: 1 });
     return () => { handlers.delete(event); };
   });
 
@@ -233,20 +233,19 @@ it('updates on subscription events', async () => {
   );
 
   act(() => {
-    handlers.get('orders.updated')?.({ type: 'created', orderId: '1' });
-    handlers.get('orders.updated')?.({ type: 'updated', orderId: '1', status: 'paid' });
+    handlers.get('orders.updated')?.([{ type: 'created', orderId: '1' }]);
+    handlers.get('orders.updated')?.([{ type: 'updated', orderId: '1', status: 'paid' }]);
   });
 
   await screen.findByText('1: paid');
 });
 ```
 
-## Suspense + граница ошибок {#suspense--error-boundary}
+## Suspense и error boundary {#suspense--error-boundary}
 
-Suspense включается опцией `suspense: true` в `useQuery` (отдельного
-хука `useSuspenseQuery` нет) — она передаёт выполняющийся запрос
-ближайшему `<Suspense>` и отправляет ошибки в
-ближайшую границу ошибок (error boundary):
+Suspense включается опцией `suspense: true` в `useQuery` (отдельного хука
+`useSuspenseQuery` нет) — он передаёт незавершённый запрос ближайшему
+`<Suspense>` и пробрасывает ошибки в ближайший предохранитель (error boundary):
 
 ```tsx
 it('catches render error via boundary', async () => {
@@ -269,10 +268,10 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Тесты с Suspense + границей ошибок проверяют путь «плавной деградации» (graceful degradation),
-который необходим в продакшене.
+Тесты с Suspense и error boundary проверяют сценарий плавной деградации,
+необходимый в продакшене.
 
-## Управление кешем {#cache-control}
+## Управление кэшем {#cache-control}
 
 ```tsx
 import { createTestClient } from '@omnitron-dev/netron-react/test';
@@ -290,8 +289,8 @@ render(
 );
 ```
 
-При `defaults.staleTime: 0` каждое монтирование выполняет повторный запрос — это удобно
-для проверки «запрос выполнен N раз» без сюрпризов от кеширования.
+При `defaults.staleTime: 0` каждое монтирование заново запрашивает данные —
+это удобно для проверок вида «запрошено N раз» без сюрпризов со стороны кэша.
 
 ## Дополнительные экспорты `@omnitron-dev/netron-react/test` {#additional-test-exports}
 
@@ -299,13 +298,13 @@ render(
 `/test` экспортирует:
 
 - `createWrapper(client?, testConfig?)` — возвращает обёртку `renderHook` вокруг `TestNetronProvider`.
-- `createQueryKey(...parts)` — возвращает `['test', ...parts]` для изолированных ключей в тестах (добавляет `'test'` в начало, поэтому не совпадает с ключами кеша `useService` вида `[serviceName, methodName, ...args]`).
+- `createQueryKey(...parts)` — возвращает `['test', ...parts]` для изолированных тестовых ключей (добавляет префикс `'test'`, поэтому не пересекается с ключами кэша `useService` формата `[serviceName, methodName, ...args]`).
 - `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — проверки состояния результата запроса.
-- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — лёгкие вспомогательные функции для работы с таймерами (примечание: `waitForQuery` представляет собой фиксированную задержку, а не цикл опроса, а `advanceTimersAndFlush` / `nextTick` ожидают `setTimeout(resolve, 0)`, поэтому при активном `vi.useFakeTimers()` предпочтительнее использовать `waitFor` из Testing Library и `vi.advanceTimersByTimeAsync(ms)` из Vitest).
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — лёгкие вспомогательные функции для таймеров (обратите внимание: `waitForQuery` представляет собой фиксированную задержку, а не цикл опроса, а `advanceTimersAndFlush` / `nextTick` ожидают `setTimeout(resolve, 0)`, поэтому при активном `vi.useFakeTimers()` предпочтительнее использовать `waitFor` из Testing Library и `vi.advanceTimersByTimeAsync(ms)` из Vitest).
 
 ## Паттерн тестирования форм {#form-testing-pattern}
 
-Для форм, построенных с помощью `<Field>` + `SchemaProvider`:
+Для форм, построенных с `<Field>` + `SchemaProvider`:
 
 ```tsx
 import { userEvent } from '@testing-library/user-event';
@@ -336,7 +335,7 @@ it('submits on Enter', async () => {
 ```
 
 `@testing-library/user-event` имитирует реальный ввод с клавиатуры и мыши —
-это гораздо надёжнее, чем `fireEvent`.
+это намного надёжнее, чем `fireEvent`.
 
 ## Тестирование маршрутизации {#routing-tests}
 
@@ -356,12 +355,12 @@ render(
 );
 ```
 
-`MemoryRouter` позволяет задать начальный URL и проверять историю
-переходов без реального браузера.
+`MemoryRouter` позволяет задать начальный URL и проверять историю переходов
+без настоящего браузера.
 
-## E2E-тестирование с Playwright {#e2e-with-playwright}
+## Сквозное тестирование (E2E) с Playwright {#e2e-with-playwright}
 
-Для тестов, выполняемых в браузере:
+Для браузерных тестов:
 
 ```typescript
 // e2e/sign-in.spec.ts
@@ -384,34 +383,33 @@ test('signs in', async ({ page }) => {
 
 ## Лучшие практики {#best-practices}
 
-- **Оборачивайте один раз на верхнем уровне.** Создайте компонент `TestProviders`
-  со всеми вашими провайдерами (Prism + моки Netron + Router) и
+- **Оборачивайте один раз на верхнем уровне.** Создайте компонент
+  `TestProviders` со всеми вашими провайдерами (Prism + моки Netron + Router) и
   переиспользуйте его.
-- **Делайте проверки через DOM**, а не через внутреннее состояние моков, где это возможно.
-  `screen.getByText(...)` лучше `expect(mock).toHaveBeenCalled()`,
-  когда доступны оба варианта.
-- **`userEvent`, а не `fireEvent`.** Реалистичная симуляция ввода
-  помогает находить больше ошибок.
-- **`findBy` для асинхронных проверок**, `getBy` для синхронных. Не используйте `getBy`
-  до того, как завершится асинхронный эффект.
-- **Один тест — одно поведение.** Если в тесте есть два `expect`,
-  проверяющих два разных сценария, разделите его.
+- **Проверяйте через DOM**, а не через внутреннее состояние моков, где это
+  возможно. `screen.getByText(...)` лучше, чем `expect(mock).toHaveBeenCalled()`,
+  если доступны оба варианта.
+- **`userEvent`, а не `fireEvent`.** Реалистичная симуляция ввода выявляет
+  больше ошибок.
+- **`findBy` для асинхронных проверок**, `getBy` для синхронных. Не
+  используйте `getBy` до завершения асинхронного эффекта.
+- **Один тест — одно поведение.** Если в тесте есть два `expect`, проверяющих
+  два разных намерения, разделите его.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Прямое мокирование `useService`.** Используйте `TestNetronProvider` —
-  он сохраняет полный контракт хука (состояния загрузки, ошибки, повторный запрос
-  и т. д.).
-- **Игнорирование предупреждений `act()`.** Они означают, что батчинг React
-  сработал не так, как вы ожидали; исправьте тест.
+- **Прямое мокирование `useService`.** Используйте `TestNetronProvider` — он
+  сохраняет полный контракт хука (загрузка, ошибка, повторный запрос и т. д.).
+- **Игнорирование предупреждений `act()`.** Они означают, что пакетирование
+  обновлений React повело себя неожиданно; исправьте тест.
 - **Настоящий `fetch` в модульных тестах.** Используйте `TestNetronProvider`.
-- **Общее состояние моков между тестами.** Вызывайте `mockClear()` в `beforeEach`
-  или пересоздавайте моки заново.
+- **Общее состояние моков между тестами.** Вызывайте `mockClear()` в
+  `beforeEach` или создавайте моки заново.
 
 ## Смотрите также {#see-also}
 
 - [Обзор тестирования](./index.md)
-- [Пакет тестирования](./testing-package.md)
+- [Пакет для тестирования](./testing-package.md)
 - [Паттерны интеграции](./integration.md)
 - [Тестирование Netron React](../frontend/netron/testing.md) — API `TestNetronProvider`
 - [Обзор Prism](../frontend/prism/index.md) — подключение `<PrismProvider>`

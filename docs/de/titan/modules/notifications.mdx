@@ -1,33 +1,48 @@
 ---
 id: "de/titan/modules/notifications"
 slug: "/de/docs/titan/modules/notifications"
-title: "Titan-Benachrichtigungen"
-description: "Benachrichtigungskanäle auswählen, Nachrichten versenden und das Zustellungsergebnis prüfen."
+title: "titan-notifications – Benachrichtigungen"
+description: "Benachrichtigungskanäle auswählen, Nachrichten versenden und Zustellungsergebnisse prüfen."
 locale: "de"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3802b78377a434c8"
+canonicalSha256: "3748e8ae0ca385bb"
 ---
 
-# Titan-Benachrichtigungen {#titan-notifications}
+# titan-notifications {#titan-notifications}
 
-<span class="module-badge">official · @omnitron-dev/titan-notifications</span>
+<span class="module-badge">offiziell · @omnitron-dev/titan-notifications</span>
 
-Multi-Channel-Benachrichtigungszustellung (In-App, Webhook sowie erweiterbare Abstraktionen für E-Mail / SMS / Push) mit einer Template-Engine, Redis-gestütztem Rate-Limiting, benutzerspezifischen Präferenzen, Kanal-Routing, zeitgesteuertem Versand und Broadcast-Versand sowie einem separaten **Worker-Modus** zum Konsumieren von `NotificationEvent`-Datensätzen aus Rotif. `NotificationsService.send` veröffentlicht und kann im Aufrufer über lokale Kanäle zustellen; es wird nicht automatisch an diesen Worker delegiert.
+Multi-Channel-Benachrichtigungszustellung (In-App, Webhook sowie erweiterbare
+E-Mail- / SMS- / Push-Abstraktionen) mit einer Template-Engine, Redis-gestütztem
+Rate-Limiting, benutzerspezifischen Präferenzen, Kanal-Routing, zeitgesteuertem
+Versand und Broadcast-Versand sowie einem separaten **Worker-Modus** zum Verarbeiten
+von `NotificationEvent`-Einträgen aus Rotif. `NotificationsService.send` veröffentlicht
+Nachrichten und kann sie über lokale Kanäle direkt im Aufrufer zustellen; der Versand
+wird nicht automatisch an diesen Worker delegiert.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-Für SMTP-E-Mails verwenden Sie [titan-mailer](./mailer.mdx): einen konkreten Nodemailer-Kanal, striktes TLS, typisierte Templates, begrenzte Pools und einen dauerhaften Outbox-Worker über den Redis-Transport dieses Moduls. Änderungen am Geschäftsstatus und eingereihte E-Mails werden gemeinsam committet; lediglich opake Zustellungs-IDs laufen über Redis. Die Annahme durch den SMTP-Server ist keine Garantie für Exactly-Once-Zustellung oder die Ankunft im Posteingang.
+Verwenden Sie für SMTP-E-Mails [titan-mailer](./mailer.mdx): einen konkreten
+Nodemailer-Kanal, striktes TLS, typisierte Templates, begrenzte Pools und einen
+persistenten Outbox-Worker über den Redis-Transport dieses Moduls. Änderungen am
+Geschäftsstatus und eingereihte E-Mails werden gemeinsam festgeschrieben (committed);
+über Redis werden lediglich opake Zustellungs-IDs übertragen. Die Annahme durch den
+SMTP-Server ist keine Garantie für eine Exactly-once-Zustellung oder den Eingang im
+Postfach.
 
-## Wann Sie es benötigen {#when-you-need-it}
+## Wann Sie dieses Modul benötigen {#when-you-need-it}
 
-- **Multi-Channel-Zustellung.** Dieselbe Payload, unterschiedliche Kanäle pro Benutzer (E-Mail + Push für einige, nur In-App für andere).
-- **Template-basierte Nachrichten.** Einmal rendern, über beliebige Kanäle versenden.
-- **Präferenzbewusster Workflow.** Benutzer können sich von bestimmten Kanälen abmelden; Rate-Limits verhindern Spam.
-- **Trennung von Producer und Worker.** Der API-Pod veröffentlicht, der Worker-Pod konsumiert und stellt zu — `forRoot` und `forWorker` decken beide Seiten ab.
+- **Multi-Channel-Zustellung.** Dieselbe Payload, unterschiedliche Kanäle pro
+  Benutzer (E-Mail + Push für einige, nur In-App für andere).
+- **Template-basierte Nachrichten.** Einmal rendern, über jeden beliebigen Kanal versenden.
+- **Präferenzgesteuerter Workflow.** Benutzer können sich von bestimmten
+  Kanälen abmelden; Rate-Limits verhindern Spam.
+- **Trennung von Producer und Worker.** Der API-Pod veröffentlicht, der Worker-Pod
+  konsumiert und stellt zu – `forRoot` und `forWorker` decken beide Seiten ab.
 
-## Schnellstart — Producer (die Anwendung, die Benachrichtigungen ausgibt) {#quickstart--producer-the-app-that-emits-notifications}
+## Schnellstart – Producer (die Anwendung, die Benachrichtigungen auslöst) {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -51,7 +66,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## Schnellstart — Worker (der Pod, der konsumiert und zustellt) {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## Schnellstart – Worker (der Pod, der konsumiert und zustellt) {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,9 +89,30 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` registriert lediglich Provider. Der Host muss `NotificationWorkerService` auflösen, `await worker.start(rawRedis, options?)` aufrufen und `await worker.stop()` abwarten, bevor diese vom Aufrufer verwaltete Verbindung geschlossen wird. `stop()` wartet bis zu zehn Sekunden auf die Consume-Schleife; ein länger laufender Anwendungsvorgang kann nach dieser Wartezeit noch aktiv sein. Verwenden Sie für die blockierenden Lesevorgänge einen dedizierten Client. Der Worker konsumiert das von `NotificationPublisher` verwendete `NotificationEvent`-Schema (Standard-Stream-Muster `notify.*`), löst Empfänger auf, persistiert Datensätze und ruft den Echtzeit-Signaler der Anwendung auf. Er konsumiert `NotificationsService.send`-Envelopes nicht als generischer E-Mail-/SMS-/Push-Dispatcher.
+`forWorker` registriert lediglich Provider. Der Host muss
+`NotificationWorkerService` auflösen und `await worker.start(rawRedis, options?)`
+aufrufen; `NotificationWorkerService` implementiert den `onDestroy()`-Hook von
+Titan (der an `stop()` delegiert), und Hosts, die einen vom Aufrufer verwalteten
+Redis-Client direkt schließen, sollten zuvor ebenfalls `await worker.stop()`
+ausführen, bevor diese Verbindung geschlossen wird. `stop()` blockiert nachfolgende
+`start()`-Aufrufe sofort, lässt den Startvorgang, serialisierte
+`PeriodicProbe`-Autoclaim-/Janitor-Durchläufe sowie die Consume-Schleife auslaufen
+und **schlägt mit einer Rejection fehl**, wenn das Auslaufen (Draining) länger als
+zehn Sekunden dauert, während `start()` blockiert bleibt, bis ausstehende
+Redis-Aufrufe abgeschlossen sind (verspätete `XREADGROUP`- / `XAUTOCLAIM`-Ergebnisse
+nach dem Stopp verbleiben zur Wiederherstellung als ausstehend im Stream). Verwenden
+Sie einen dedizierten Client für die blockierenden Lesevorgänge. Der Worker konsumiert
+das von `NotificationPublisher` verwendete `NotificationEvent`-Schema
+(Standard-Stream-Muster `notify.*`), löst Empfänger auf, persistiert Einträge und
+ruft den Echtzeit-Signaler der Anwendung auf. Er konsumiert
+`NotificationsService.send`-Envelopes nicht als generischer E-Mail-/SMS-/Push-Dispatcher.
 
-Der Worker erstellt eine Redis-Consumer-Group, registriert sein Muster jedoch nicht in der Active-Pattern-Registry von Rotif. `NotificationPublisher.publish` ignoriert das zugrunde liegende Ergebnis ohne passendes Muster. Auf einer sauberen Redis-Instanz stellt diese Kombination daher kein vollständiges Producer-zu-Worker-Zustellungs-Setup dar. Validieren Sie Routing und persistierte Ausgaben explizit; der bloße Import beider APIs reicht nicht aus.
+Der Worker erstellt eine Redis-Consumer-Group, registriert sein Muster jedoch nicht
+in der Active-Pattern-Registry von Rotif. `NotificationPublisher.publish` ignoriert
+das zugrunde liegende Ergebnis ohne passendes Muster. Auf einer leeren Redis-Instanz
+stellt diese Kombination daher noch kein vollständiges Producer-zu-Worker-Zustellungs-Setup
+dar. Validieren Sie das Routing und die persistierte Ausgabe explizit; das bloße
+Importieren beider APIs reicht nicht aus.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
@@ -88,9 +124,9 @@ Der Worker erstellt eine Redis-Consumer-Group, registriert sein Muster jedoch ni
 | `preferenceStore`         | `IPreferenceStore`                                                                    |
 | `channelRouter`           | `IChannelRouter`                                                                      |
 | `defaultChannels`         | `string[]` — Fallback-Kanalliste, die verwendet wird, wenn `options.channels` in `send()` weggelassen wird |
-| `deliveryScope`           | `string` (Standard `'default'`) — trennt Warteschlangen für zeitgesteuerte Zustellungen und Abbruch-Lookups über Namespaces |
+| `deliveryScope`           | `string` (Standard `'default'`) — trennt Warteschlangen für zeitgesteuerte Zustellungen und Abbruch-Abfragen über Namespaces |
 | `channels`                | `NotificationChannel[]`                                                               |
-| `enableInApp`             | `boolean` (Standard `true`; benötigt Redis)                                           |
+| `enableInApp`             | `boolean` (Standard `true`; erfordert Redis)                                          |
 | `enableWebhook`           | `boolean` (Standard `true`)                                                           |
 | `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
 | `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
@@ -101,7 +137,7 @@ Der Worker erstellt eine Redis-Consumer-Group, registriert sein Muster jedoch ni
 
 Außerdem: `forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`.
 
-## `NotificationsService` — die Producer-API {#notificationsservice--the-producer-api}
+## `NotificationsService` – die Producer-API {#notificationsservice--the-producer-api}
 
 ```typescript
 import { NotificationsService, NOTIFICATIONS_SERVICE }
@@ -129,21 +165,28 @@ class NotifyService {
 | `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
 | `cancel(notificationId)`                                                 | `Promise<boolean>`         |
 | `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Transport-Middleware und Readiness-Hilfsmethoden (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Hilfsmethoden für das In-App-Postfach (sowie Hilfsmethoden zur DLQ-Inspektion und -Wiedergabe) |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Transport-Middleware & Bereitschafts-Hilfsfunktionen (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | In-App-Posteingangs-Hilfsfunktionen (sowie DLQ-Inspektions-/Replay-Hilfsfunktionen) |
 
-`NotificationPayload` erfordert `type`, `title` und `message`. Ein `template`-Feld gibt es darauf nicht — siehe unten. `SendOptions` unterstützt zudem `fallbackChannels`; `SendResult` meldet den `status` pro Zustellung sowie etwaige `accountingErrors`.
+`NotificationPayload` erfordert `type`, `title` und `message`. Es gibt
+darauf kein `template`-Feld – siehe unten. `SendOptions` unterstützt außerdem
+`fallbackChannels`; `SendResult` meldet den `status` pro Zustellung sowie etwaige
+`accountingErrors`.
 
-Der `dispatch()`-Ablauf des Services:
-1. Prüft Benutzerpräferenzen und `globalMute`.
-2. Wählt Kanäle aus `options.channels ?? moduleOptions.defaultChannels` aus (geroutet über `IChannelRouter`, sofern registriert; die Injektion ist `@Optional()`).
+Der `dispatch()`-Ablauf des Service:
+1. Prüft Benutzereinstellungen und `globalMute`.
+2. Wählt Kanäle aus `options.channels ?? moduleOptions.defaultChannels` aus
+   (wird über `IChannelRouter` geleitet, sofern einer registriert ist; die Injection ist
+   `@Optional()`).
 3. Filtert Kanäle heraus, von denen sich der Empfänger über `IPreferenceStore` abgemeldet hat.
-4. Prüft Rate-Limits pro Kanal und Empfänger und erfasst den Versand.
+4. Prüft Rate-Limits pro Kanal und Empfänger und protokolliert den Versand.
 5. Übergibt an die registrierten Kanalimplementierungen und den Transport.
 
-### Templates sind opt-in und aufrufergesteuert {#templates-are-opt-in-and-caller-driven}
+### Templates sind Opt-in und werden vom Aufrufer gesteuert {#templates-are-opt-in-and-caller-driven}
 
-`send()` rendert keine Templates. `TemplateEngine` ist ein separater Service, der unter `NOTIFICATIONS_TEMPLATE_ENGINE` exportiert wird; nichts innerhalb des Pakets ruft ihn auf. Sie wenden ihn selbst an und geben das Ergebnis weiter:
+`send()` rendert keine Templates. `TemplateEngine` ist ein separater
+Service, der unter `NOTIFICATIONS_TEMPLATE_ENGINE` exportiert wird; nichts innerhalb
+des Pakets ruft ihn auf. Sie wenden ihn selbst an und geben das Ergebnis weiter:
 
 ```typescript
 import {
@@ -171,9 +214,12 @@ class NotifyService {
 }
 ```
 
-`applyToPayload` legt die gerenderten Felder `title`/`message` über die Payload und speichert das vollständige Render-Ergebnis unter `data._rendered`. Der `templates`-Block in den Moduloptionen konfiguriert diese Engine (Caching, TTL) — er aktiviert kein Rendering innerhalb von `send()`.
+`applyToPayload` legt die gerenderten Felder `title`/`message` über die
+Payload und speichert das vollständige Render-Ergebnis unter `data._rendered`. Der
+Block `templates` in den Moduloptionen konfiguriert diese Engine
+(Caching, TTL) – er aktiviert kein automatisches Rendering innerhalb von `send()`.
 
-### `NotificationRecipient.id` ist das einzige Pflichtfeld und hat eine tragende Rolle {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id` ist das einzige Pflichtfeld und tragend für die Verarbeitung {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +229,66 @@ interface NotificationRecipient {
 }
 ```
 
-Jeder der oben genannten Schritte verwendet `id` als Schlüssel: der Rate-Limit-Bucket (`checkLimit(recipient.id, …)`), das Nachschlagen der Präferenzen, der Echtzeit-Kanal, an den die Zustellung veröffentlicht wird (`notifications.{type}.{recipient.id}`), sowie die eigene `canDeliver`-Prüfung des In-App-Kanals, die buchstäblich `!!recipient.id` lautet.
+Jeder der oben genannten Schritte verwendet `id` als Schlüssel: der Rate-Limit-Bucket
+(`checkLimit(recipient.id, …)`), die Präferenzabfrage, der Echtzeitkanal,
+auf dem die Zustellung veröffentlicht wird
+(`notifications.{type}.{recipient.id}`), sowie die eigene `canDeliver`-Prüfung
+des In-App-Kanals, die buchstäblich `!!recipient.id` ist.
 
-Dadurch fällt ein falsch benannter Schlüssel — etwa `userId` — stillschweigend durch, statt einen Fehler auszulösen: Der Versand wird erfolgreich aufgelöst, die In-App-Zustellung wird wegen fehlgeschlagenem `canDeliver` übersprungen und alles Weitere wird an `notifications.welcome.undefined` veröffentlicht, wo kein Abonnent zuhört. Es wird keine Exception geworfen. Nur TypeScript fängt dies ab, erweitern Sie dieses Argument also nicht auf `any`.
+Dadurch wirkt sich ein falsch geschriebener Schlüssel – etwa `userId` – still statt laut aus:
+Der Versand wird erfolgreich aufgelöst, die In-App-Zustellung wird wegen fehlgeschlagener
+`canDeliver`-Prüfung übersprungen, und alles andere wird auf
+`notifications.welcome.undefined` veröffentlicht, wo kein Subscriber zuhört.
+Es wird keine Exception geworfen. TypeScript ist das Einzige, was diesen Fehler
+abfängt; erweitern Sie dieses Argument daher niemals auf `any`.
 
 ## Kanäle {#channels}
 
 Sofort einsatzbereite Implementierungen + erweiterbare Basisklassen:
 
-| Kanal-Klasse                 | Zweck                                              |
+| Kanalklasse                 | Zweck                                              |
 | ---------------------------- | -------------------------------------------------- |
-| `InAppChannel`               | In-App-Postfach; Redis-gestützte Liste pro Benutzer |
+| `InAppChannel`               | In-App-Posteingang; Redis-gestützte Liste pro Benutzer |
 | `WebhookChannel`             | HMAC-signierter HTTP-POST (`validateSSL: false` wirft einen Fehler; Wiederholungsversuche nur bei HTTP `425`/`429`; 5xx/408/Netzwerkfehler setzen `unconfirmed: true`; Signaturen mit `verifyWebhookSignature(body, sig, secret, alg?)` verifizieren) |
-| `AbstractEmailChannel`       | Basisklasse — ableiten und `sendEmail()` implementieren |
-| `AbstractSMSChannel`         | Basisklasse — ableiten und `sendSMS()` implementieren |
-| `AbstractPushChannel`        | Basisklasse — ableiten und `sendPush()` implementieren |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test-Doubles      |
+| `AbstractEmailChannel`       | Basisklasse – erweitern und `sendEmail()` implementieren |
+| `AbstractSMSChannel`         | Basisklasse – erweitern und `sendSMS()` implementieren |
+| `AbstractPushChannel`        | Basisklasse – erweitern und `sendPush()` implementieren |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test-Doubles |
 
-Benutzerdefinierte Kanäle, die `NotificationChannel` direkt implementieren, stellen `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)` und `send(recipient, content)` bereit (sowie optional `initialize()` und `shutdown()`). Die Root-Exporte des Pakets umfassen außerdem `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn` und `generateUuid`.
+Benutzerdefinierte Kanäle, die `NotificationChannel` direkt implementieren, setzen
+`isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`,
+`formatContent(notification)` und `send(recipient, content)` um (sowie optional
+`initialize()` und `shutdown()`). Die Root-Exporte des Pakets umfassen außerdem
+`RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`,
+`ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`,
+`NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`,
+`NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`,
+`RetryStrategies`, `createRetryDelayFn` und `generateUuid`.
 
 ## Templates {#templates}
 
-`TemplateEngine` ist ein separater Service. Aktivieren Sie ihn über `templates`, registrieren oder rendern Sie anschließend ein Template und erstellen Sie die erforderliche Payload `{ type, title, message }`, bevor Sie `send` aufrufen. Siehe das [explizite Template-Beispiel](#templates-are-opt-in-and-caller-driven). Auf `NotificationPayload` gibt es kein `template`-Feld und kein implizites Rendering innerhalb von `send`. Empfängerobjekte erfordern `id`, nicht `userId`.
+`TemplateEngine` ist ein separater Service. Aktivieren Sie ihn mit `templates`, registrieren
+oder rendern Sie anschließend ein Template und erstellen Sie die erforderliche Payload
+`{ type, title, message }`, bevor Sie `send` aufrufen. Siehe das [explizite Template-Beispiel](#templates-are-opt-in-and-caller-driven).
+Es gibt kein `template`-Feld auf `NotificationPayload` und kein implizites Rendering
+innerhalb von `send`. Empfängerobjekte erfordern `id`, nicht `userId`.
 
-`schedule(recipient, payload, scheduledAt, options?)` delegiert an `transport.scheduledDelivery.schedule(deliveryScope, ...)`, wenn der konfigurierte Transport zeitgesteuerte Zustellungen unterstützt; sind lokale Kanäle auf einem Transport konfiguriert, der keine zeitgesteuerte Zustellung unterstützt, gibt die Methode `status: 'failed'` (`'Transport does not support scheduling registered channels'`) zurück, anstatt lokale Kanäle sofort auszulösen. `cancel(notificationId)` delegiert an `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
+`schedule(recipient, payload, scheduledAt, options?)` delegiert an
+`transport.scheduledDelivery.schedule(deliveryScope, ...)`, wenn der konfigurierte
+Transport zeitgesteuerte Zustellungen unterstützt; sind lokale Kanäle auf einem
+Transport konfiguriert, der keine zeitgesteuerte Zustellung unterstützt, wird
+`status: 'failed'` (`'Transport does not support scheduling registered channels'`)
+zurückgegeben, statt lokale Kanäle sofort auszuführen. `cancel(notificationId)`
+delegiert an `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
 
 ## Rate-Limiting und Präferenzen {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` setzt Limits pro Minute / pro Stunde / pro Tag global oder pro Kanal durch; `RedisPreferenceStore` verfolgt das Opt-in/Opt-out pro Benutzer und Kanal. Die Einbindung erfolgt automatisch, wenn `redis:` gesetzt ist — oder wenn `options.redis` weggelassen wird und die Anwendung `TitanRedisModule` registriert, wobei in diesem Fall `RotifTransport`, `InAppChannel`, `RedisRateLimiter` und `RedisPreferenceStore` automatisch den verwalteten `titan-redis`-Client wiederverwenden.
+`RedisRateLimiter` erzwingt Limits pro Minute / pro Stunde / pro Tag
+global oder pro Kanal; `RedisPreferenceStore` verwaltet das Opt-in/Opt-out
+pro Benutzer und Kanal. Die Anbindung erfolgt automatisch, wenn `redis:` gesetzt ist – oder
+wenn `options.redis` weggelassen wird und die Anwendung `TitanRedisModule` registriert, in
+welchem Fall `RotifTransport`, `InAppChannel`, `RedisRateLimiter` und
+`RedisPreferenceStore` automatisch den verwalteten `titan-redis`-Client wiederverwenden.
 
 ```typescript
 rateLimiterConfig: {
@@ -238,9 +316,14 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-Hierbei handelt es sich um getrennte Nachrichtenverträge. Der Event-Worker rendert keine Templates, führt keine Kanalzustellung aus und übernimmt nicht automatisch die Präferenzen und Rate-Limits von `NotificationsService`. Wie oben erwähnt, überlässt sein Start zudem die Musterregistrierung dem Host. Verwenden Sie einen verifizierten Anwendungs-Consumer oder den [Outbox-Worker des Mailers](./mailer.mdx), wenn eine externe Zustellung außerhalb der Request-Verarbeitung laufen muss.
+Dies sind getrennte Nachrichtenverträge (Message Contracts). Der Event-Worker rendert
+keine Templates, führt keine Kanalzustellung aus und übernimmt nicht automatisch die
+Präferenzen und Rate-Limits von `NotificationsService`. Sein Start überlässt zudem,
+wie oben erwähnt, die Musterregistrierung dem Host. Verwenden Sie einen verifizierten
+Anwendungs-Consumer oder den [Outbox-Worker des Mailers](./mailer.mdx), wenn die
+externe Zustellung außerhalb der Request-Verarbeitung laufen muss.
 
-## `@OnNotification`-Decorator {#onnotification-decorator}
+## `@OnNotification`-Dekorator {#onnotification-decorator}
 
 ```typescript
 import { OnNotification, NotificationsModule, type MessagingTransport }
@@ -260,33 +343,41 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Der Decorator speichert Metadaten; der Host muss Handler registrieren und deregistrieren. Seine Muster sind Transportkanäle. Die Namen in `NOTIFICATIONS_EVENTS` sind Lifecycle-Topics auf `titan-events` und werden nicht automatisch erneut an Rotif veröffentlicht. Abonnieren Sie diesen Event-Bus für Lifecycle-Beobachtungen. Optionen wie `exactlyOnce` beziehen sich auf die Deduplizierungsrichtlinie des Transports, nicht auf externe Exactly-Once-Seiteneffekte.
+Der Dekorator speichert Metadaten; der Host muss Handler registrieren und abmelden.
+Seine Muster sind Transportkanäle. `NOTIFICATIONS_EVENTS`-Namen sind
+Lebenszyklus-Themen auf `titan-events` und werden nicht automatisch erneut an
+Rotif veröffentlicht. Abonnieren Sie diesen Event-Bus für Lebenszyklus-Beobachtungen.
+Optionen wie `exactlyOnce` beziehen sich auf die Deduplizierungsrichtlinie des
+Transports, nicht auf Exactly-Once-Ausführung externer Nebeneffekte.
 
 ## Health-Indikator {#health-indicator}
 
 Das Modul stellt `NotificationsHealthIndicator` unter `NOTIFICATIONS_HEALTH` bereit.
-Lösen Sie diese Instanz auf und registrieren Sie sie explizit über `HealthService.registerIndicator`.
-Das Laden beider Module verbindet deren Health-Registries nicht automatisch.
+Lösen Sie diese Instanz auf und registrieren Sie sie explizit mit
+`HealthService.registerIndicator`. Das Laden der beiden Module verbindet deren
+Health-Registries nicht automatisch.
 
-Observer-Fehler erscheinen ebenfalls im Health-Bericht. Auf asynchrone Lebenszyklus-Listener
-wird gewartet; Fehler werden protokolliert und beibehalten, bis dasselbe Ereignis erfolgreich verarbeitet wird.
-Ein Observer-Fehler sendet eine Benachrichtigung, die ihren Transport bereits erreicht hat,
-nicht erneut. Ohne ein Events-Modul ist die Lebenszyklus-Emission deaktiviert und wird
-in den Health-Details entsprechend gemeldet.
+Observer-Fehler erscheinen ebenfalls im Health-Bericht. Auf asynchrone
+Lebenszyklus-Listener wird gewartet; Fehler werden protokolliert und beibehalten,
+bis dasselbe Ereignis erfolgreich ist. Ein Observer-Fehler sendet eine
+Benachrichtigung, die ihren Transport bereits erreicht hat, nicht erneut. Ohne ein
+Events-Modul ist die Lebenszyklus-Emission deaktiviert und wird in den
+Health-Details entsprechend gemeldet.
 
-## Betriebsdiagnose {#operational-diagnostics}
+## Operative Diagnostik {#operational-diagnostics}
 
 `@omnitron-dev/titan-notifications/diagnostics` stellt
-`DiagnosticNotificationSink` und `DiagnosticNotificationsModule` bereit. Sie nutzen die
-Queue-, Deduplizierungs-, Retry- und DLQ-Mechanismen des konfigurierten Transports. Ein fehlender
-Consumer lehnt die Zustellung ab; die Annahme durch den Broker ist keine Empfangsbestätigung durch den Empfänger.
-Siehe [Vertrag, Modul-Verdrahtung und Outbox-Bridge](../../omnitron/diagnostics.md).
+`DiagnosticNotificationSink` und `DiagnosticNotificationsModule` bereit. Sie
+verwenden die Queue-, Deduplizierungs-, Retry- und DLQ-Mechanismen des
+konfigurierten Transports. Ein fehlender Consumer lehnt die Zustellung ab; die
+Annahme durch den Broker entspricht keiner Empfangsbestätigung durch den
+Empfänger. Siehe [Vertrag, Modulverdrahtung und Outbox-Bridge](../../omnitron/diagnostics.md).
 
 ## Direkte Rotif-Stream-API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-Services, die direktes Redis-Streams-Fan-out, Dead-Letter-Queue-Verwaltung
-oder benutzerdefinierte Retry-Middleware ohne den vollständigen `NotificationsModule`-DI-Wrapper benötigen,
-können die Rotif-Transport-Primitive aus
+Services, die direktes Redis-Streams-Fan-out, Dead-Letter-Queue-Management oder
+benutzerdefinierte Retry-Middleware ohne den vollständigen `NotificationsModule`-DI-Wrapper
+benötigen, können die Rotif-Transport-Primitive aus
 `@omnitron-dev/titan-notifications/rotif` importieren:
 
 | Export | Rolle |
@@ -295,7 +386,7 @@ können die Rotif-Transport-Primitive aus
 | `DLQManager` | Inspektion, Replay und Bereinigung der Dead-Letter-Queue (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
 | `MiddlewareManager` | Geordnete Nachrichten-Middleware-Pipeline (`Middleware`, `MiddlewareContext`) |
 | `createRetryDelayFn` / `RetryStrategies` | Konfigurierbare Backoff-Verzögerungsfunktionen (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | Allokationsarmes Parsing von Redis-Stream-Feld-Arrays und Object-Pooling (`ParsedFields`) |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Speicherarmes Parsing von Redis-Stream-Feld-Arrays und Object-Pooling (`ParsedFields`) |
 | `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Zwischengespeichertes Glob-Pattern-Matching und Hilfsfunktionen für begrenzte Batch-Nebenläufigkeit |
 
 ```typescript
@@ -339,34 +430,39 @@ await processWithConcurrency(
 
 ## Lebenszyklus {#lifecycle}
 
-Transport- und Channel-Factories initialisieren Abhängigkeiten. `NotificationsService.onStart()`
-wartet auf die Transportbereitschaft und startet den Consumer für geplante Zustellungen, sofern
-unterstützt; `onStop()` meldet diesen geplanten Consumer ab (`unsubscribe(true)`).
-`onDestroy()` fährt die Channels herunter und zerstört den Transport. Die Anwendung
-muss vor diesem Zeitpunkt neue Sendevorgänge stoppen und laufende Operationen abwarten.
+Transport- und Kanal-Factories initialisieren Abhängigkeiten.
+`NotificationsService.onStart()` wartet auf die Transportbereitschaft und startet
+den Consumer für geplante Zustellungen, sofern unterstützt; `onStop()` meldet
+diesen Consumer für geplante Zustellungen ab (`unsubscribe(true)`).
+`onDestroy()` fährt die Kanäle herunter und zerstört den Transport. Die
+Anwendung muss vor diesem Zeitpunkt neue Sendevorgänge stoppen und laufende
+Operationen abwarten.
 
-`NotificationWorkerService` verfügt über explizite `start(rawRedis, options?)`- und `stop()`-Methoden;
-`forWorker` ruft diese nicht auf. Seine Retry-Richtlinie bestätigt
-Poison-Messages schließlich nach `maxDeliveries`; dieser Worker-Pfad ist nicht identisch mit dem
-konfigurierbaren DLQ-Pfad des Transports.
+`NotificationWorkerService` verfügt über explizite `start(rawRedis, options?)`-
+und `stop()`-Methoden (`forWorker` ruft `start()` nicht auf; beim Herunterfahren
+des Titan-Containers wird `onDestroy()` aufgerufen, was an `stop()` delegiert).
+Seine Retry-Richtlinie bestätigt Poison-Messages schließlich nach `maxDeliveries`;
+dieser Worker-Pfad entspricht nicht dem konfigurierbaren DLQ-Pfad des Transports.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Annehmen, dass `send` nur in die Queue einreiht.** Registrierte Channels können direkt im Aufrufer ausgeführt werden.
-  Verwenden Sie einen expliziten Consumer bzw. eine Outbox für langsame Zustellung; für SMTP siehe `titan-mailer`.
-- **Präferenzen überspringen.** Das Senden an Nutzer, die sich abgemeldet haben, stellt in vielen
-  Rechtsordnungen ein Compliance-Risiko dar. Binden Sie immer einen
-  `preferenceStore` ein.
-- **Templates pro Nutzer.** Templates sind Inhalte; nutzerspezifische Daten gehören
-  in die `data`-Payload. Rendern Sie sie mit der Engine vor, nicht im Code.
-- **Keine Rate-Limits.** Ohne Limits kann eine außer Kontrolle geratene Schleife innerhalb von Minuten jeden
-  Nutzer in Ihrer Datenbank mit Nachrichten überfluten.
+- **Annehmen, dass `send` nur in die Queue einreiht.** Registrierte Kanäle können
+  direkt im Aufrufer ausgeführt werden. Verwenden Sie für langsame Zustellungen
+  einen expliziten Consumer bzw. eine Outbox; für SMTP siehe `titan-mailer`.
+- **Präferenzen überspringen.** Das Senden an Benutzer, die sich abgemeldet
+  haben, stellt in vielen Rechtsräumen ein Compliance-Risiko dar. Binden Sie
+  immer `preferenceStore` ein.
+- **Templates pro Benutzer.** Templates sind Inhalte; benutzerspezifische Daten
+  gehören in die `data`-Payload. Rendern Sie mit der Engine vor, nicht im Code.
+- **Keine Rate-Limits.** Ohne Limits kann eine außer Kontrolle geratene
+  Schleife innerhalb von Minuten jeden Benutzer in Ihrer Datenbank mit
+  Nachrichten überfluten.
 
 ## Siehe auch {#see-also}
 
-- [`titan-events`](./events.mdx) — In-Process-Events; dieses Modul
-  verbindet sie mit der Multi-Channel-Zustellung
-- [`titan-redis`](./redis.mdx) — stützt Rate-Limiter, Preference-Store
-  und Rotif
-- [`titan-ratelimit`](./ratelimit.mdx) — austauschbarer Rate-Limiter
-  für die Producer-Seite
+- [`titan-events`](./events.mdx) — In-Process-Events; dieses Modul verbindet sie
+  mit der Multi-Channel-Zustellung
+- [`titan-redis`](./redis.mdx) — unterstützt Rate-Limiter, Preference-Store und
+  Rotif
+- [`titan-ratelimit`](./ratelimit.mdx) — austauschbarer Rate-Limiter für die
+  Producer-Seite

@@ -6,7 +6,7 @@ title: "Auth-Client"
 description: "AuthenticationClient — Token-Speicherung, automatische Aktualisierung, Cross-Tab-Synchronisierung und Inaktivitäts-Timeout."
 locale: "de"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "1c0630992bb156ca"
+canonicalSha256: "d1d4e9953aa810c5"
 ---
 
 # Auth-Client {#auth-client}
@@ -143,7 +143,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="Einschränkung bei Aktualisierung und Abmeldung im Cookie-Modus"}
-In `v0.4.43` leiten die integrierten `fetch()`-Aufrufe von `AuthenticationClient` für
+In `v0.4.45` leiten die integrierten `fetch()`-Aufrufe von `AuthenticationClient` für
 `refreshConfig` und `logoutConfig` das `credentials: 'include'` von `transport`
 **nicht** weiter, und `refreshToken()` gibt sofort `{ success: false, error: 'No refresh token available' }`
 zurück, wenn clientseitig kein `refreshToken` vorliegt (was bei

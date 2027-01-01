@@ -5,7 +5,7 @@ title: "Komponenten-CLI"
 description: "Prism-Komponenten mit der mitgelieferten CLI initialisieren, untersuchen, kopieren und pflegen."
 locale: "de"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "8eefa4c909790b01"
+canonicalSha256: "f87c940d097a6c8f"
 ---
 
 # Komponenten-CLI {#component-cli}
@@ -61,7 +61,7 @@ Committen oder sichern Sie lokale Änderungen auf andere Weise, bevor Sie `updat
   abweicht. Ohne `--overwrite` werden vorhandene Dateien zunächst nach `.prism-backup/` kopiert;
   die Übergabe von `--overwrite` überspringt die Erstellung dieses Backups.
 - **`remove`** löscht das Zielverzeichnis des Elements bedingungslos – selbst ohne
-  `--force` oder `--yes` erfolgt in `v0.4.43` **keine** Rückfrage und keine Prüfung auf lokale Änderungen.
+  `--force` oder `--yes` erfolgt in `v0.4.45` **keine** Rückfrage und keine Prüfung auf lokale Änderungen.
 
 ## Programmatische Verwendung {#programmatic-use}
 

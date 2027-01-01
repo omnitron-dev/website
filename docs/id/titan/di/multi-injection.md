@@ -3,17 +3,17 @@ sidebar_position: 5
 id: "id/titan/di/multi-injection"
 slug: "/id/docs/titan/di/multi-injection"
 title: "Multi-injeksi"
-description: "Satu token, banyak provider — pola kanonis untuk plugin, validator, dan rantai middleware."
+description: "Satu token, banyak provider — pola kanonik untuk plugin, validator, dan rantai middleware."
 locale: "id"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "073a9fcea4bd091b"
+canonicalSha256: "eae7cd9002252d86"
 ---
 
 # Multi-injeksi {#multi-injection}
 
-Multi-injeksi adalah satu token dengan banyak provider. Me-resolve token
-tersebut akan mengembalikan array yang berisi semuanya. Pola ini menjadi fondasi
-bagi setiap pola plugin atau registri di Titan.
+Multi-injeksi adalah satu token dengan banyak provider. Me-resolve token tersebut
+akan mengembalikan array yang berisi semuanya. Ini adalah fondasi bagi setiap pola
+plugin atau registri di Titan.
 
 ## Pola dasar {#the-basic-pattern}
 
@@ -53,7 +53,7 @@ class PasswordValidator implements IValidator {
 class ValidationModule {}
 ```
 
-(`useExisting` juga diterima saat runtime melalui `defineExisting` / `@Module`,
+(`useExisting` juga diterima pada runtime melalui `defineExisting` / `@Module`,
 sedangkan `ProviderWithToken` mengetikkan properti alias sebagai `useToken`.)
 
 Konsumen menginjeksi array tersebut dengan `@InjectAll` (atau `@InjectMany`) dari
@@ -76,28 +76,32 @@ class SignupService {
 ```
 
 Array tersebut berisi setiap provider yang terdaftar pada `VALIDATORS`,
-sesuai urutan pendaftarannya. Validator baru di modul baru dapat langsung
-masuk tanpa mengubah konsumen.
+sesuai urutan pendaftarannya. Pendaftaran multi-provider non-transien
+menerima kunci cache `Symbol` privat sehingga beberapa provider pada token yang sama
+(atau di seluruh container leluhur) tidak pernah bertabrakan di `instances` atau
+`scopedInstances`; `resolveAll` dan `resolveMany` memberikan kepemilikan kepada child container
+atas resource scoped/request yang diwariskan sambil mempertahankan singleton pada
+container yang mendaftarkan. Validator baru di modul baru
+langsung masuk tanpa mengubah konsumen.
 
 > **Gunakan `@InjectAll` / `resolveAll` — bukan `@Inject` / `resolve`:**
 > `@InjectAll(token)` dan `@InjectMany(token)` diekspor dari
 > `@omnitron-dev/titan/decorators` (bukan dari root `@omnitron-dev/titan`).
-> Secara terprogram, panggil `container.resolveAll(VALIDATORS)` —
-> `container.resolve(VALIDATORS)` biasa **hanya** me-resolve provider yang
-> pertama kali terdaftar. Saat mendaftarkan secara terprogram pada token non-multi,
-> berikan `{ multi: true }` sebagai argumen ketiga ke `container.register(token, provider, { multi: true })`
+> Secara terprogram, panggil `container.resolveAll(VALIDATORS)` — `container.resolve(VALIDATORS)`
+> biasa **hanya** me-resolve provider pertama yang terdaftar. Saat mendaftarkan secara terprogram pada token non-multi, teruskan
+> `{ multi: true }` sebagai argumen ketiga ke `container.register(token, provider, { multi: true })`
 > (atau buat token dengan `createMultiToken<T>(name)`).
 
-## Mengapa ini penting {#why-this-matters}
+## Mengapa hal ini penting {#why-this-matters}
 
-Alternatifnya — registri yang dikelola sendiri oleh konsumen — mengikat erat
-konsumen dan kontributor. Menambahkan validator baru berarti harus mengedit konsumen.
+Alternatifnya — registri yang dikelola oleh konsumen — mengikat erat konsumen
+dan kontributor. Menambahkan validator baru berarti harus mengedit konsumen.
 Dengan multi-injeksi, konsumen bergantung pada sebuah token; kontributor
-juga bergantung pada token tersebut. Keduanya tidak pernah bertemu secara langsung.
+bergantung pada token tersebut. Keduanya tidak pernah bertemu langsung.
 
 Ini adalah inti dari setiap titik ekstensibilitas di Titan:
 
-- **Indikator kesehatan** — modul berkontribusi, aggregator
+- **Indikator kesehatan** — modul berkontribusi, agregator
   mengonsumsi.
 - **Middleware DI** — modul berkontribusi, container mengonsumsi.
 - **Middleware Netron RPC** — modul berkontribusi, Netron mengonsumsi.
@@ -110,8 +114,8 @@ Semuanya menggunakan multi-injeksi di balik layar.
 ## Multi-token lintas modul {#cross-module-multi-tokens}
 
 Multi-token dapat dikomposisikan lintas modul. Jika modul A mendaftarkan dua
-provider dan modul B mendaftarkan satu provider, konsumen yang mengimpor keduanya
-akan mendapatkan ketiganya:
+provider dan modul B mendaftarkan satu, konsumen yang mengimpor keduanya
+mendapatkan ketiganya:
 
 ```typescript
 @Module({
@@ -140,17 +144,17 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-Akumulasi ini merupakan komposisi runtime dari `imports`. Hapus
-`ExtraValidatorsModule` dari root, maka `SignupService` hanya akan melihat
-validator inti — tanpa perlu perubahan kode lainnya.
+Akumulasi tersebut adalah komposisi runtime dari `imports`. Hapus
+`ExtraValidatorsModule` dari root, maka `SignupService` hanya melihat
+validator inti — tidak ada perubahan kode lain yang diperlukan.
 
 ## Urutan {#order}
 
-Provider didaftarkan sesuai urutan ditemukannya modul, yang mengikuti
-graf `imports`. Di dalam sebuah modul, pendaftaran mengikuti urutan di
-`providers`. Hasilnya bersifat deterministik tetapi terikat pada urutan impor,
-jadi jika urutan itu penting (misalnya pada rantai middleware),
-buatlah urutan tersebut eksplisit:
+Provider terdaftar sesuai urutan modulnya ditemukan, yang
+mengikuti graf `imports`. Di dalam sebuah modul, pendaftaran mengikuti
+urutan di dalam `providers`. Hasilnya deterministik tetapi terikat pada
+urutan impor, jadi jika urutan menjadi penting (misalnya rantai middleware),
+buatlah secara eksplisit:
 
 ```typescript
 interface IMiddleware {
@@ -170,8 +174,8 @@ class OrdersService {
 
 Ketika tidak ada provider yang terdaftar pada `VALIDATORS`, `container.resolveAll(VALIDATORS)`
 mengembalikan array kosong `[]` (sedangkan `container.resolve(VALIDATORS)` melempar
-`DependencyNotFoundError`). Selalu gunakan `resolveAll` / `@InjectAll` agar
-kasus tanpa kontributor berjalan dengan mulus:
+`DependencyNotFoundError`). Selalu gunakan `resolveAll` / `@InjectAll` agar kasus
+tanpa kontributor berjalan dengan mulus:
 
 ```typescript
 const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
@@ -180,17 +184,17 @@ for (const v of validators) v.validate(input);         // loop is a no-op
 
 ## Mencampur multi dan tunggal {#mixing-multi-and-single}
 
-Mendaftarkan provider dengan `multi: true` pada token yang sudah memiliki pendaftaran
-tunggal akan mengonversi pendaftaran token tersebut menjadi daftar multi-provider
-yang berisi provider awal dan provider baru (tidak melempar error).
+Mendaftarkan provider `multi: true` terhadap token yang sudah memiliki pendaftaran
+tunggal akan mengubah pendaftaran token tersebut menjadi daftar multi-provider
+yang berisi provider asli dan provider baru (tidak melempar error).
 Mendaftarkan provider tunggal *kedua* tanpa `multi: true` (dan tanpa
-`{ override: true }`) akan melempar `DuplicateRegistrationError`. Jaga setiap token
-agar konsisten tunggal atau multi (`createMultiToken<T>`) untuk menghindari ambiguitas.
+`{ override: true }`) akan melempar `DuplicateRegistrationError`. Pertahankan setiap token
+secara konsisten sebagai tunggal atau multi (`createMultiToken<T>`) untuk menghindari ambiguitas.
 
 ## Contoh nyata — indikator kesehatan {#a-real-example--health-indicators}
 
 Modul ekosistem `titan-health` menggunakan multi-injeksi sehingga modul
-mana pun dapat menyumbangkan indikator tanpa mengubah konsumen:
+mana pun dapat berkontribusi menyediakan indikator tanpa mengubah konsumen:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
@@ -213,24 +217,23 @@ class StripeHealth implements IHealthIndicator {
 class PaymentsModule {}
 ```
 
-Menambahkan `PaymentsModule` ke modul root akan menambahkan indikator ke
-aggregator kesehatan. Menghapus modul tersebut akan menghapus indikatornya.
+Menambahkan `PaymentsModule` ke root module akan menambahkan indikator tersebut ke
+agregator kesehatan. Menghapus modul akan menghapus indikatornya.
 Tidak ada perubahan kode lainnya.
 
-Nama token dan bentuk tepatnya dimiliki oleh `titan-health`; pola
-yang ditunjukkan di atas adalah resep umum multi-injeksi.
+Nama dan bentuk token yang persis dimiliki oleh `titan-health`;
+pola yang ditunjukkan di atas adalah resep multi-injeksi secara umum.
 
 ## Anti-pola {#anti-patterns}
 
 - **Melupakan `multi: true`.** Tanpa `multi: true` (atau `createMultiToken`
   dengan `{ multi: true }` eksplisit pada `container.register`), pendaftaran
   kedua akan melempar `DuplicateRegistrationError` kecuali `{ override: true }`
-  diberikan.
-- **Menggunakan `@Inject` / `container.resolve` pada multi-token.** Keduanya hanya
-  mengembalikan provider pertama (dan `resolve` melempar error saat kosong); selalu
-  gunakan `@InjectAll` (dari `@omnitron-dev/titan/decorators`) dan `container.resolveAll`.
-- **Perilaku yang bergantung pada urutan tanpa pengurutan eksplisit.** `resolveAll`
-  mengembalikan array baru pada setiap pemanggilan, yang diurutkan berdasarkan pendaftaran.
-  Jika konsumen Anda mengasumsikan urutan tertentu, sertakan urutan tersebut di dalam
-  provider itu sendiri (field `priority`, langkah pengurutan) — jangan bergantung pada
-  kebetulan urutan impor.
+  diteruskan.
+- **Menggunakan `@Inject` / `container.resolve` pada multi-token.** Keduanya hanya mengembalikan
+  provider pertama (dan `resolve` melempar error ketika kosong); selalu gunakan
+  `@InjectAll` (dari `@omnitron-dev/titan/decorators`) dan `container.resolveAll`.
+- **Perilaku yang bergantung pada urutan tanpa pengurutan eksplisit.** `resolveAll` mengembalikan
+  array baru pada setiap pemanggilan, diurutkan berdasarkan pendaftaran. Jika konsumen Anda mengasumsikan
+  urutan tertentu, sematkan urutan tersebut di dalam provider itu sendiri (field `priority`,
+  langkah pengurutan) — jangan bergantung pada kebetulan urutan impor.

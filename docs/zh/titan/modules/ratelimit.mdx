@@ -1,18 +1,18 @@
 ---
 id: "zh/titan/modules/ratelimit"
 slug: "/zh/docs/titan/modules/ratelimit"
-title: "titan-ratelimit 速率限制"
-description: "选择限流策略与存储后端，检查限流决策并处理配额耗尽的情况。"
+title: "titan-ratelimit 限流模块"
+description: "选择限流策略与存储后端，检查判定结果并处理配额耗尽情况。"
 locale: "zh"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "535f17549eeb49c5"
+canonicalSha256: "d6c4017c89e09e18"
 ---
 
-# titan-ratelimit 速率限制 {#titan-ratelimit}
+# titan-ratelimit 限流模块 {#titan-ratelimit}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-ratelimit</span>
 
-统一的速率限制模块，提供三种算法（滑动窗口、固定窗口、令牌桶）、可插拔存储（内存或 Redis）、分级配额方案、可选的请求排队机制（用于公平处理超额请求）、方法级 `@RateLimit` / `@Throttle` 装饰器，以及按等级拆分的统计信息追踪。
+提供统一的限流能力，支持三种算法（滑动窗口、固定窗口、令牌桶）、可插拔存储后端（内存或 Redis）、分级配额方案、用于公平处理超额请求的可选排队机制、方法级 `@RateLimit` / `@Throttle` 装饰器，以及按层级拆分的统计指标追踪。
 
 ```bash
 pnpm add @omnitron-dev/titan-ratelimit
@@ -20,11 +20,11 @@ pnpm add @omnitron-dev/titan-ratelimit
 
 ## 算法 {#algorithms}
 
-| 策略                | 行为特征                                                   | 适用场景                           |
-| ------------------- | ---------------------------------------------------------- | ---------------------------------- |
-| `'sliding-window'`  | 连续滚动窗口；限流平滑                                     | API 按用户 / IP 限流               |
-| `'fixed-window'`    | 在窗口边界硬重置；实现更简单、开销更低                     | 按小时配额、计费统计               |
-| `'token-bucket'`    | 令牌按固定速率补充；允许不超过桶大小的突发流量             | 平滑补充下的突发工作负载           |
+| 策略                | 行为特性                                                                   | 适用场景                          |
+| ------------------- | -------------------------------------------------------------------------- | --------------------------------- |
+| `'sliding-window'`  | 连续滚动的时间窗口；限流曲线平滑                                           | 按用户或 IP 进行 API 限流         |
+| `'fixed-window'`    | 在窗口边界处硬重置；实现更简单、开销更低                                   | 按小时配额控制、用量统计          |
+| `'token-bucket'`    | 令牌按固定速率补充；允许突发流量，上限为桶容量                             | 伴有平滑补充的突发型工作负载      |
 
 ### 公平性对比 {#fairness-comparison}
 
@@ -41,13 +41,13 @@ flowchart LR
   end
 ```
 
-- **固定窗口（Fixed window）**实现开销最低（仅需一个计数器和一个 TTL），但允许在窗口边界处出现 2 倍突发流量——前一个窗口的最后一秒有 100 次请求，下一个窗口的第一秒又有 100 次请求，在 2 秒内就会呈现 200 次请求。
-- **滑动窗口（Sliding window）**最为公平，代价是每次检查需要执行一次有序集合操作。
-- **令牌桶（Token bucket）**允许客户端在超过稳态速率的情况下突发请求，上限为桶大小——最适合“平时请求较少、偶尔出现尖峰”的工作负载。
+- **固定窗口（Fixed window）** 实现成本最低（仅需一个计数器和一个 TTL），但在窗口边界处允许 2 倍突发流量——前一个窗口的最后一秒有 100 个请求，下一个窗口的第一秒又有 100 个请求，相当于在 2 秒内通过了 200 个请求。
+- **滑动窗口（Sliding window）** 最为公平，代价是每次检查需要执行一次有序集合操作。
+- **令牌桶（Token bucket）** 允许客户端以高于稳态速率的速度突发请求，上限为桶容量——最适合“平时较安静、偶尔有峰值”的工作负载。
 
 ## 快速开始 {#quickstart}
 
-### 内存存储（单 Pod） {#in-memory-single-pod}
+### 内存模式（单 Pod） {#in-memory-single-pod}
 
 ```typescript
 import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
@@ -66,7 +66,7 @@ import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
 class AppModule {}
 ```
 
-### Redis 存储（多 Pod） {#redis-backed-multi-pod}
+### Redis 模式（多 Pod） {#redis-backed-multi-pod}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -93,22 +93,22 @@ TitanRateLimitModule.forRoot({
 
 ## `IRateLimitModuleOptions` {#iratelimitmoduleoptions}
 
-| 选项                | 类型                                                                                   | 默认值             |
-| ------------------- | -------------------------------------------------------------------------------------- | ------------------ |
-| `enabled`           | `boolean`                                                                              | `true`             |
-| `strategy`          | `'sliding-window' \| 'fixed-window' \| 'token-bucket'`                                 | `'sliding-window'` |
-| `keyPrefix`         | `string`                                                                               | `'ratelimit'`      |
-| `defaultLimit`      | `number`                                                                               | `100`              |
-| `defaultWindowMs`   | `number`（毫秒）                                                                       | `60_000`           |
-| `burstLimit`        | `number`（`0` 表示禁用突发）                                                           | `0`                |
-| `tokenRefillRate`   | `number`（令牌数 / 窗口）                                                              | `100`              |
-| `queueEnabled`      | `boolean`                                                                              | `false`            |
-| `maxQueueSize`      | `number`                                                                               | `1_000`            |
-| `queueTimeoutMs`    | `number`（毫秒——队列中的最长等待时间）                                                 | `5_000`            |
-| `storageType`       | `'memory' \| 'redis'`                                                                  | `'memory'`         |
-| `tiers`             | `Record<string, IRateLimitTier> \| (() => Record<string, IRateLimitTier> \| undefined)` | —                  |
-| `defaultTier`       | `IRateLimitTier`                                                                       | —                  |
-| `isGlobal`          | `boolean`                                                                              | `false`            |
+| 选项                | 类型                                                              | 默认值                |
+| ------------------- | ----------------------------------------------------------------- | --------------------- |
+| `enabled`           | `boolean`                                                         | `true`                |
+| `strategy`          | `'sliding-window' \| 'fixed-window' \| 'token-bucket'`            | `'sliding-window'`    |
+| `keyPrefix`         | `string`                                                          | `'ratelimit'`         |
+| `defaultLimit`      | `number`                                                          | `100`                 |
+| `defaultWindowMs`   | `number`（毫秒）                                                  | `60_000`              |
+| `burstLimit`        | `number`（0 表示禁用突发）                                        | `0`                   |
+| `tokenRefillRate`   | `number`（令牌数 / 窗口）                                         | `100`                 |
+| `queueEnabled`      | `boolean`                                                         | `false`               |
+| `maxQueueSize`      | `number`                                                          | `1_000`               |
+| `queueTimeoutMs`    | `number`（毫秒——队列中最大等待时间）                              | `5_000`               |
+| `storageType`       | `'memory' \| 'redis'`                                             | `'memory'`            |
+| `tiers`             | `Record<string, IRateLimitTier> \| (() => Record<string, IRateLimitTier> \| undefined)` | — |
+| `defaultTier`       | `IRateLimitTier`                                                  | —                     |
+| `isGlobal`          | `boolean`                                                         | `false`               |
 
 ## `IRateLimitTier` {#iratelimittier}
 
@@ -122,9 +122,9 @@ interface IRateLimitTier {
 }
 ```
 
-单次检查的有效上限为 `tier.limit + (tier.burst ?? options.burstLimit)`。
+单次检查的有效限额为 `tier.limit + (tier.burst ?? options.burstLimit)`。
 
-## `RateLimitService` —— API {#ratelimitservice--the-api}
+## `RateLimitService` —— API 参考 {#ratelimitservice--the-api}
 
 ```typescript
 import { RATE_LIMIT_SERVICE_TOKEN, type IRateLimitService }
@@ -145,20 +145,20 @@ class ChargesService {
 }
 ```
 
-| 方法                       | 返回值                                                        |
-| -------------------------- | ------------------------------------------------------------- |
-| `check(options)`           | `Promise<IRateLimitResult>` —— 完整选项                       |
-| `consume(key, options?)`   | `Promise<IRateLimitResult>` —— 便捷方法：consume = true       |
-| `enforce(key, options?)`   | `Promise<void>` —— 被拒绝时抛出 `RateLimitExceededError`      |
-| `getStatus(key, options?)` | `Promise<IRateLimitResult>` —— 只读检查（consume = false）    |
-| `reset(key, tier?)`        | `Promise<void>`                                               |
-| `getStats()`               | `IRateLimitStats` —— 全局及按等级拆分的统计信息               |
+| 方法                                                              | 返回值                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `check(options)`                                                  | `Promise<IRateLimitResult>` —— 完整配置项检查    |
+| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` —— 便捷方法：consume = true |
+| `enforce(key, options?)`                                          | `Promise<void>` —— 被拒绝时抛出 `RateLimitExceededError` |
+| `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` —— 只读检查（consume = false） |
+| `reset(key, tier?)`                                               | `Promise<void>`                                  |
+| `getStats()`                                                      | `IRateLimitStats` —— 全局统计 + 按层级拆分统计   |
 
-区别如下：
-- `check()` / `consume()` 返回一个 `IRateLimitResult`；你可以检查 `result.allowed`。`IRateLimitCheckOptions` 还接受 `scope?: 'global'` 和 `signal?: AbortSignal`（用于取消队列中的等待）。
-- `enforce()` 在被拒绝时会抛出 `RateLimitExceededError`（继承自 `TitanError`，错误码为 `ErrorCode.TOO_MANY_REQUESTS`，携带 `.result`、`.details` 和服务端 `.key`）——可通过 `error.result` 查看 `retryAfter`、`remaining`、`limit` 等信息。
+各方法之间的区别：
+- `check()` / `consume()` 返回 `IRateLimitResult`，您需要自行检查 `result.allowed`。`IRateLimitCheckOptions` 还支持 `scope?: 'global'` 与 `signal?: AbortSignal`（用于取消队列中的等待）。
+- `enforce()` 在请求被拒绝时会抛出 `RateLimitExceededError`（继承自 `TitanError`，带有 `ErrorCode.TOO_MANY_REQUESTS`，并携带 `.result`、`.details` 以及服务端 `.key`）——可通过检查 `error.result` 获取 `retryAfter`、`remaining`、`limit` 等信息。
 
-如果你希望在触发限流时返回自定义响应格式，优先使用 `consume()`；如果你只需要一行代码“直接拦截”，优先使用 `enforce()`。
+当您希望使用自定义响应结构处理限流场景时，优先使用 `consume()`；当您只需要一行代码实现“直接拦截”时，优先使用 `enforce()`。
 
 ## `IRateLimitResult` {#iratelimitresult}
 
@@ -174,7 +174,7 @@ interface IRateLimitResult {
 }
 ```
 
-可通过标准限流响应头暴露给 HTTP 客户端：
+作为标准限流响应头返回给 HTTP 客户端：
 
 ```typescript
 const result = await rate.consume(key);
@@ -199,15 +199,15 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async createUser(input: CreateInput) { /* … */ }
 ```
 
-**使该装饰器生效的前提条件。** 该装饰器按 `this.__rateLimitService__ ?? <the module's own instance>` 解析其服务实例，因此只需导入 `TitanRateLimitModule` 即可——模块会在初始化时为装饰器发布自身实例，并在销毁时撤回。如果按该精确字段名注入了服务实例，则仍以注入的实例为准，这也是设置类级覆盖或测试替身的方式。
+**使该装饰器真正生效的前提条件。** 装饰器会通过 `this.__rateLimitService__ ?? <模块自身实例>` 解析服务，因此只要导入了 `TitanRateLimitModule` 即可——模块会在初始化时向装饰器发布自身实例，并在销毁时撤回。如果类实例上以该精确字段名注入了服务，则注入的服务仍具有更高优先级，这也是安装类级别覆盖实现或测试替身（test double）的方式。
 
-如果两者皆无——模块未导入或已销毁——装饰器将**放行请求**。在此之前它会先记录一条警告，但仅当实例恰好带有 `logger` 或 `loggerModule` 时才会记录；因此在没有日志器的类上，限流会静默失效。本说明正是为了防止“声明了限流却毫无作用”的故障：在依赖 `@RateLimit` 之前，请务必确认已导入该模块。
+如果两者都不存在——模块未导入或已销毁——装饰器将**放行请求**。它会先尝试记录一条警告日志，但仅当实例恰好带有 `logger` 或 `loggerModule` 时才会输出；因此对于没有日志成员的类，限流将被静默跳过。这条提示正是为了防止出现“声明了限流却毫无效果”的故障：在依赖 `@RateLimit` 之前，请务必确认已导入对应模块。
 
-本仓库中有两个名为 `RateLimit` 的不同装饰器。此处来自 `@omnitron-dev/titan-ratelimit` 的装饰器会包装方法并执行限流，接收 `windowMs`（以及 `keyGenerator`、`includeMethodName` 和 `skipOnError`；可使用 `getRateLimitMetadata`、`hasRateLimit` 和 `getAllRateLimits` 检查装饰器元数据）。而从 `@omnitron-dev/titan` 导出的同名装饰器仅用于记录元数据，接收 `window`。导入路径是二者的根本区别，参数字段名则是直观的辨别标志。
+本仓库中存在两个名为 `RateLimit` 的不同装饰器。此处来自 `@omnitron-dev/titan-ratelimit` 的装饰器会包裹目标方法并强制执行限流，接收 `windowMs`（以及 `keyGenerator`、`includeMethodName` 和 `skipOnError`；可通过 `getRateLimitMetadata`、`hasRateLimit` 和 `getAllRateLimits` 检查装饰器元数据）。而从 `@omnitron-dev/titan` 导出的同名装饰器仅用于记录元数据，接收的是 `window`。两者的区别完全在于导入路径，字段名则是直观的区分标识。
 
 ### 调用方身份绑定 —— `setRateLimitIdentityResolver` {#caller-identity-wiring}
 
-默认情况下，未指定自定义 `keyGenerator` 的 `@RateLimit` 会根据 `String(args[0])` 生成限流桶键。如果 `args[0]` 是对象（`"[object Object]"`）、`undefined` 或客户端可控的轮换 ID，所有调用方要么会共享同一个限流桶，要么会完全绕过限流。可在应用启动时使用 `@omnitron-dev/titan/netron` 中的 `getCurrentInvocationContext()` 注册一个环境身份解析器：
+默认情况下，未指定自定义 `keyGenerator` 的 `@RateLimit` 会从 `String(args[0])` 派生限流桶键。如果 `args[0]` 是对象（结果为 `"[object Object]"`）、`undefined`，或客户端可控的轮换 ID，所有调用方要么会共享同一个桶，要么会完全绕过限流。可在应用引导阶段使用 `@omnitron-dev/titan/netron` 提供的 `getCurrentInvocationContext()` 注册环境身份解析器（ambient identity resolver）：
 
 ```typescript
 import { setRateLimitIdentityResolver } from '@omnitron-dev/titan-ratelimit';
@@ -219,11 +219,11 @@ setRateLimitIdentityResolver(() => {
 });
 ```
 
-可使用 `getRateLimitIdentityResolver`、`setAmbientRateLimitService` 和 `getAmbientRateLimitService` 检查或覆盖环境服务与解析器。
+可通过 `getRateLimitIdentityResolver`、`setAmbientRateLimitService` 和 `getAmbientRateLimitService` 检查或覆盖环境服务与解析器。
 
 ### Netron HTTP 中间件与算法 {#netron-http-middleware}
 
-若要在传输边界应用限流（并自动填充 `X-RateLimit-*` / `Retry-After` 响应头以及可通过 `getRateLimitFromContext(ctx)` 读取的上下文元数据），请挂载 `createRateLimitMiddleware`（使用 `RATE_LIMIT_MIDDLEWARE_CONFIG` 进行配置）：
+若要在传输边界应用限流（并自动填充 `X-RateLimit-*` / `Retry-After` 响应头以及可通过 `getRateLimitFromContext(ctx)` 读取的上下文元数据），可接入 `createRateLimitMiddleware`（通过 `RATE_LIMIT_MIDDLEWARE_CONFIG` 进行配置）：
 
 ```typescript
 import {
@@ -236,9 +236,9 @@ import {
 const algo = createAlgorithm('sliding-window');
 ```
 
-`createRateLimitMiddleware` 支持 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 和 `getTier`。请注意，在 `v0.4.43` 中，HTTP 中间件选项上的 `skipSuccessfulRequests`、`skipFailedRequests` 和 `globalMaxRequests` 仅作声明而尚未实现（空操作）。
+`createRateLimitMiddleware` 支持 `globalLimit`、`whitelist`（CIDR/glob）、`onRateLimited` 和 `getTier`。请注意，在 `v0.4.45` 中，HTTP 中间件选项上的 `skipSuccessfulRequests`、`skipFailedRequests` 和 `globalMaxRequests` 虽然已有声明但尚未实现（为空操作）。
 
-### `@Throttle(rps, options?)` —— 快捷装饰器 {#throttlerps--convenience}
+### `@Throttle(rps, options?)` —— 便捷装饰器 {#throttlerps--convenience}
 
 ```typescript
 import { Throttle } from '@omnitron-dev/titan-ratelimit';
@@ -252,14 +252,14 @@ async search(q: string) { /* … */ }
 
 ## 存储后端 {#storage-backends}
 
-| 后端       | 类名                     | 适用场景                                      |
-| ---------- | ------------------------ | --------------------------------------------- |
-| `'memory'` | `MemoryRateLimitStorage` | 单 Pod 部署；延迟更低；重启后计数丢失         |
-| `'redis'`  | `RedisRateLimitStorage`  | 多 Pod 部署；重启后持久化；支持集群模式       |
+| 后端          | 类                             | 适用场景                                                |
+| ------------- | ------------------------------ | ------------------------------------------------------- |
+| `'memory'`    | `MemoryRateLimitStorage`       | 单 Pod；延迟更低；重启后计数丢失                        |
+| `'redis'`     | `RedisRateLimitStorage`        | 多 Pod；重启后持久化保留；支持集群模式                  |
 
 ### `IRateLimitStorage` 接口 {#iratelimitstorage-interface}
 
-自定义后端需实现以下接口：
+自定义存储后端需实现：
 
 ```typescript
 interface IRateLimitStorage {
@@ -285,7 +285,12 @@ interface IRateLimitStorage {
     score: number,
     member: string,
     ttl?: number,
-  ): Promise<{ allowed: boolean; count: number }>;
+  ): Promise<ISlidingWindowResult>; // { allowed: boolean; count: number; oldest?: number | null }
+  peekSlidingWindow?(
+    key: string,
+    limit: number,
+    windowStart: number,
+  ): Promise<ISlidingWindowResult>;
   checkAndConsumeTokenBucket(
     key: string,
     capacity: number,
@@ -298,7 +303,7 @@ interface IRateLimitStorage {
 }
 ```
 
-Redis 后端对全部三种算法均使用原子 `EVAL` Lua 脚本——滑动窗口使用有序集合，固定窗口使用计数器，令牌桶使用 Redis HASH（`HMGET` / `HSET` / `PEXPIRE`）存储小数令牌余额——每次检查仅需一次往返。
+Redis 后端对所有三种算法均采用原子 `EVAL` Lua 脚本——滑动窗口使用有序集合（在一次原子快照中返回 `{ allowed, count, oldest }`，并实现非消耗式的 `peekSlidingWindow`，确保状态查询绝不消耗请求配额或延长 TTL，避免并发重置导致 `Retry-After`/`resetAt` 出现偏差）；固定窗口使用计数器；令牌桶则使用 Redis HASH（`HMGET` / `HSET` / `PEXPIRE`）存储小数形式的令牌余额——每次检查仅需单次网络往返。`MemoryRateLimitStorage` 和 `RedisRateLimitStorage` 均在 `key` 维度下隔离令牌桶状态，因此 `TokenBucketAlgorithm.reset()` 只会清除指定主体的状态。
 
 ## 分级配额方案 {#tiered-plans}
 
@@ -313,14 +318,14 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-每次调用时通过 `consume()` / `enforce()` 的 `tier` 选项选择对应等级：
+可在每次调用 `consume()` / `enforce()` 时通过 `tier` 选项选择层级：
 
 ```typescript
 const tier = user.plan ?? 'free';
 await rate.enforce(`api:${user.id}`, { tier });
 ```
 
-当指定了等级时，返回结果会包含等级名称，且 `getStats()` 会暴露按等级拆分的检查数 / 放行数 / 拒绝数：
+当指定了层级时，返回结果中会包含层级名称，且 `getStats()` 会公开按层级拆分的检查次数、放行次数与拒绝次数统计：
 
 ```typescript
 const stats = rate.getStats();
@@ -329,7 +334,7 @@ const stats = rate.getStats();
 
 ## 请求排队 {#queueing}
 
-当 `queueEnabled: true` 时，超额请求会在队列中**等待**而不是立即被拒绝——适用于优先保证请求不被拒绝、可接受一定延迟波动的场景。
+当 `queueEnabled: true` 时，超出限额的请求会在队列中**等待**而非被立即拒绝——适用于“宁可接受延迟波动也不愿直接拒绝请求”的场景。
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -339,29 +344,29 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-排队语义：
+排队语义如下：
 
-- **超出 `maxQueueSize`** → `check()` / `consume()` 立即返回 `{ allowed: false, ... }`（而 `enforce()` 和 `@RateLimit` 会抛出 `RateLimitExceededError`）。
-- **超过 `queueTimeoutMs`** → 等待中的请求在 `check()` / `consume()` 中以 `{ allowed: false, retryAfter, ... }` 结束，或在 `enforce()` / `@RateLimit` 中抛出 `RateLimitExceededError`。
-- **等级优先级** —— 当等级配置了 `priority` 时，队列中优先级更高的等级会被优先处理。
+- **超过 `maxQueueSize`** → `check()` / `consume()` 立即返回 `{ allowed: false, ... }`（而 `enforce()` 和 `@RateLimit` 会抛出 `RateLimitExceededError`）。
+- **超过 `queueTimeoutMs`** → 等待中的请求结束等待，`check()` / `consume()` 返回 `{ allowed: false, retryAfter, ... }`，而 `enforce()` / `@RateLimit` 抛出 `RateLimitExceededError`。
+- **层级优先级** —— 当分级配额指定了 `priority` 时，高优先级的层级会在队列中被优先处理。
 
-> **切勿在未认证端点上启用排队。** 它会将直接拒绝转化为系统工作负载——攻击者可以占满队列并饿死合法请求。请仅在信任边界内部（认证之后）使用排队。
+> **切勿在未认证的端点上启用排队机制。** 这会将直接拒绝转化为后台待处理工作——攻击者可以通过打满队列来耗尽资源，使正常请求陷入饥饿。请仅在信任边界内部（鉴权之后）使用排队功能。
 
-## 各算法的分布式协调 {#per-algorithm-distributed-coordination}
+## 各算法的分布式协调机制 {#per-algorithm-distributed-coordination}
 
-当 `storageType: 'redis'` 且处于多 Pod 部署时，每种算法会使用略有不同的 Redis 原语组合：
+当 `storageType: 'redis'` 且处于多 Pod 环境时，每种算法使用略有不同的 Redis 原语组合：
 
-| 策略               | Redis 原语                                | 原子性                         |
-| ------------------ | ----------------------------------------- | ------------------------------ |
-| `'fixed-window'`   | `INCR` + `EXPIRE`（或单个 Lua 脚本）      | 单键原子性                     |
-| `'sliding-window'` | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`     | 通过 Lua 脚本保证原子性        |
-| `'token-bucket'`   | Redis HASH（`HMGET` + `HSET` + `PEXPIRE`）| 通过 `EVAL` Lua 脚本保证原子性 |
+| 策略                | Redis 原语                              | 原子性保障                           |
+| ------------------- | --------------------------------------- | ------------------------------------ |
+| `'fixed-window'`    | `INCR` + `EXPIRE`（或单个 Lua 脚本）    | 单键级别原子性                       |
+| `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`   | 通过 Lua 脚本保证原子性              |
+| `'token-bucket'`    | Redis HASH（`HMGET` + `HSET` + `PEXPIRE`） | 通过 `EVAL` Lua 脚本保证原子性     |
 
-所有 Lua 脚本都只操作单个键，因此在集群模式下，单次检查不会遇到哈希槽问题。不同键（不同用户）之间没有跨键协调——这正符合限流的设计预期。
+所有 Lua 脚本都只操作单个键，因此在集群模式下，单次检查不会遇到哈希槽（hash slot）跨槽问题。跨键之间（不同用户之间）不存在跨键协调——这正是限流场景所期望的行为。
 
-## 实用方案 {#recipes}
+## 常见方案 {#recipes}
 
-### 按 IP 限流（位于受信任代理之后） {#per-ip-throttle-behind-trusted-proxy}
+### 按 IP 限流（位于受信任代理后） {#per-ip-throttle-behind-trusted-proxy}
 
 ```typescript
 @Public()
@@ -373,9 +378,11 @@ async search(q: string) {
 }
 ```
 
-> 仅在已知的受信任代理链之后才信任客户端 IP。否则攻击者可以伪造 `X-Forwarded-For` 并绕过按 IP 的限流。
+> 仅在已知受信任代理链之后才信任客户端 IP。
+> 否则攻击者可伪造 `X-Forwarded-For` 请求头从而绕过
+> 按 IP 的限流限制。
 
-### 按用户与等级限流 {#per-user-tier-aware}
+### 按用户、分等级限流 {#per-user-tier-aware}
 
 ```typescript
 @Public({ auth: true })
@@ -394,7 +401,7 @@ async getReport() {
 }
 ```
 
-### 按 API 密钥限流（支持突发流量） {#per-api-key-burst-tolerant}
+### 按 API Key 限流（容忍突发流量） {#per-api-key-burst-tolerant}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -408,7 +415,8 @@ TitanRateLimitModule.forRoot({
 await this.rate.enforce(`api-key:${apiKey}`);
 ```
 
-最高 150 次的突发流量可以成功放行；若持续速率高于每分钟 100 次，令牌补充速度将低于消耗速度，随后开始拒绝请求。
+最高 150 的突发请求均可成功；若持续速率超过每分钟 100 次，
+令牌补充速度将低于消耗速度，随后开始拒绝请求。
 
 ### 按端点组合键限流 {#per-endpoint-compound-key}
 
@@ -423,37 +431,47 @@ async resetPassword(input: { currentPassword: string; newPassword: string }) {
 
 ## 性能说明 {#performance-notes}
 
-| 成本维度 | 内存后端 | Redis 后端 |
-| -------- | -------- | ---------- |
-| 单次检查延迟 | 亚微秒级（sub-μs） | 单次 RTT（局域网约 0.5–2 ms） |
-| 单次检查 Redis 操作数 | 0 | 1 次 Lua 脚本（原子操作） |
-| 每个活跃键的内存占用 | O(window-buckets) | Redis 上为 O(window-buckets) |
-| 滑动窗口存储成本 | O(N) 个时间戳 | O(N) 个有序集合条目 |
-| 固定窗口存储成本 | O(1) | O(1) — 单个计数器 |
-| 令牌桶存储成本 | O(1) | O(1) — 计数器 + 时间戳 |
+| 开销维度 | 内存后端 | Redis 后端 |
+| --- | --- | --- |
+| 单次检查延迟 | 亚微秒级 | 单次 RTT（局域网约 0.5–2 ms） |
+| 单次检查 Redis 操作数 | 0 | 1 次 Lua 脚本调用（原子操作） |
+| 每个活跃键的内存占用 | O(window-buckets) | Redis 侧为 O(window-buckets) |
+| 滑动窗口存储开销 | O(N) 个时间戳 | O(N) 个有序集合（Sorted Set）条目 |
+| 固定窗口存储开销 | O(1) | O(1) —— 单个计数器 |
+| 令牌桶存储开销 | O(1) | O(1) —— 计数器 + 时间戳 |
 
-对于大多数工作负载：
+针对大多数工作负载：
 - **单 Pod 高 RPS、对公平性要求宽松：** 内存后端 + 固定窗口。
-- **多 Pod、平滑公平限流：** Redis + 滑动窗口。
-- **多 Pod、突发流量：** Redis + 令牌桶。
+- **多 Pod 部署、需要平滑且公平的限流：** Redis + 滑动窗口。
+- **多 Pod 部署、存在突发流量：** Redis + 令牌桶。
 
-## Token 列表 {#tokens}
+## Token 与常量 {#tokens}
 
 | Token / 常量 | 类型 / 值 |
-| ------------ | --------- |
+| --- | --- |
 | `RATE_LIMIT_SERVICE_TOKEN` | `IRateLimitService` |
 | `RATE_LIMIT_OPTIONS_TOKEN` | `IRateLimitModuleOptions` |
 | `RATE_LIMIT_STORAGE_TOKEN` | `IRateLimitStorage` |
 | `DEFAULT_RATE_LIMIT_PREFIX` | `'ratelimit'` |
-| `DEFAULT_RATE_LIMIT_OPTIONS` | 默认模块选项对象 |
+| `DEFAULT_RATE_LIMIT_OPTIONS` | 默认模块配置对象 |
 
 ## 生命周期 {#lifecycle}
 
-内存存储拥有一个清理定时器。`RateLimitService.destroy()` 会调用其存储实例的 `destroy()`；请在宿主关闭时显式调用该方法。该服务的 Titan `onDestroy()` 会调用 `stopWaiting()`（拒绝所有排队等待者，并将服务标记为已停止，使后续 `check()` 调用以 `'Rate limiter destroyed'` 拒绝）、销毁队列并清除环境装饰器引用，但仍不会调用 `storage.destroy()`。Redis 存储借用外部传入的客户端，不会主动关闭它。
+内存存储内部持有清理定时器。`RateLimitService.destroy()` 会调用其
+存储实例的 `destroy()`；宿主关闭时请显式调用该方法。该服务的
+Titan `onDestroy()` 会调用 `stopWaiting()`（拒绝排队中的等待请求并将
+服务标记为已停止，使后续 `check()` 调用以 `'Rate limiter destroyed'`
+拒绝），同时销毁队列并清除环境装饰器引用，但仍不会调用 `storage.destroy()`。
+Redis 存储只是借用外部传入的客户端，不会主动关闭该客户端。
 
-`forRootAsync` 将默认 Redis 客户端 Token 注入为**可选**（`{ token: getRedisClientToken(), optional: true }`），因此仅使用内存的配置无需注册 `TitanRedisModule` 即可运行。如果在未注册 Redis 客户端的情况下选择 `storageType: 'redis'`，模块会在初始化阶段快速失败（`Error('Redis rate limiting requires a registered Titan Redis client')`），而不会静默回退到内存后端。
+`forRootAsync` 会将默认 Redis 客户端 Token 作为**可选依赖**注入
+（`{ token: getRedisClientToken(), optional: true }`），因此仅使用内存存储的
+配置无需注册 `TitanRedisModule` 即可正常运行。如果在未注册 Redis 客户端的
+情况下选择 `storageType: 'redis'`，系统会在模块初始化时快速失败
+（抛出 `Error('Redis rate limiting requires a registered Titan Redis client')`），
+而不会静默回退到内存存储。
 
-## 算法选择——如何取舍 {#algorithm-selection--what-to-pick}
+## 算法选择指南 {#algorithm-selection--what-to-pick}
 
 ```mermaid
 flowchart LR
@@ -464,13 +482,19 @@ flowchart LR
   Smooth -- hard --> Fw[fixed-window]
 ```
 
-- **令牌桶（Token bucket）** — 适用于突发流量场景，允许达到 `burstLimit` 上限的流量峰值，并以 `tokenRefillRate` 的速率补充令牌。
-- **滑动窗口（Sliding window）** — 适用于平滑、公平的限流场景，不希望用户“攒额”后集中消耗。
-- **固定窗口（Fixed window）** — 适用于计费/配额类统计场景（例如“每小时 100 次请求”，整点硬重置）。
+- **令牌桶（Token bucket）** —— 适用于存在突发流量的场景，允许达到 `burstLimit`
+  的峰值突发请求，并以 `tokenRefillRate` 的速率补充令牌。
+- **滑动窗口（Sliding window）** —— 适用于平滑、公平的限流场景，避免用户
+  “积攒”配额。
+- **固定窗口（Fixed window）** —— 适用于计费或配额统计类场景（例如“每小时
+  100 次请求”，整点硬重置）。
 
 ## 与 `titan-notifications` 集成 {#integration-with-titan-notifications}
 
-`titan-notifications` 自带基于相同原语构建的按通道限流器（`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`）。如果您已经配置了 `titan-ratelimit`，并希望通知模块复用同一个限流器，可覆盖通知模块的对应 Token：
+`titan-notifications` 自带基于相同原语构建的按通道限流器
+（`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`）。
+如果您已经配置了 `titan-ratelimit` 并希望通知模块复用同一个
+限流器，可以覆盖通知模块的 Token：
 
 ```typescript
 NotificationsModule.forRoot({
@@ -478,22 +502,33 @@ NotificationsModule.forRoot({
 })
 ```
 
-默认行为是使用相互独立、各自维护计数器的按通道限流——这对大多数场景已足够。
+默认行为是各通道使用各自独立的计数器进行限流——
+这在大多数场景下已经足够。
 
 ## 反模式 {#anti-patterns}
 
-- **在无鉴权上下文的方法上使用 `@RateLimit`。** 如果没有按用户区分的键，所有调用方将共享同一个桶。请使用包含用户或 IP 的键模板。
-- **过小的窗口 + 过高的限额。** 1 秒窗口配合 1_000 的限额几乎等同于“不限流”。请选择符合实际业务负载的时间窗口（对于人工触发的流量，通常按分钟或按小时计算）。
-- **仅为简单的单 Pod 限流而使用 Redis 存储。** 每次 `consume` 都会发起一次 Redis 调用。对于单 Pod 级别限流，使用 `'memory'` 即可。
-- **在未配置受信任代理链的情况下信任 `req.ip`。** 伪造请求头会绕过按 IP 的限流。请在网关层配置受信任代理列表，并传递经过验证的 IP。
-- **在未鉴权路径上启用 `queueEnabled: true`。** 队列打满会成为 DoS 放大器——直接拒绝几乎没有开销，而队列槽位会持续消耗内存并引发超时。
-- **客户端忽略 `retryAfter`。** 立即重试的客户端会再次立即被拒绝。请务必遵守 `retryAfter` 值（或 HTTP `Retry-After` 响应头）。
-- **在 `keyPrefix` 中存放 PII 或无界值。** 键前缀在进程生命周期内应保持固定常量，切勿使用按用户变化的数据将其模板化。
+- **在没有认证上下文的方法上使用 `@RateLimit`。** 如果没有按用户区分的键，
+  所有调用方会共享同一个桶。请使用包含用户或 IP 的键模板。
+- **极小窗口搭配过高上限。** 将 1 秒窗口的上限设为 1_000
+  基本等同于“不限流”。请选择与业务负载相匹配的窗口大小
+  （例如面向人工操作的流量按分钟或按小时限流）。
+- **在简单的单 Pod 限流场景下使用 Redis 存储。** 每次 `consume` 都会触发
+  一次 Redis 调用。若只需单 Pod 限流，使用 `'memory'` 即可。
+- **在没有受信任代理链的情况下信任 `req.ip`。** 伪造的请求头会绕过
+  按 IP 的限流。请在网关处配置受信任代理列表，并传递经过验证的 IP。
+- **在未认证路径上启用 `queueEnabled: true`。** 队列打满会成为 DoS 放大器——
+  直接拒绝几乎没有开销，而排队槽位会消耗内存并引发超时。
+- **客户端忽略 `retryAfter`。** 立即重试的客户端会立刻再次被拒绝。
+  请始终遵循 `retryAfter` 值（或 HTTP `Retry-After` 响应头）。
+- **在 `keyPrefix` 中存储 PII（个人身份信息）或无界值。** 键前缀在每个进程中
+  应为常量，切勿用按用户变化的数据将其模板化。
 
 ## 另请参阅 {#see-also}
 
-- [弹性容错 / 概览](../resilience/overview.md) — 在调用方配合重试与退避策略使用
-- [`titan-redis`](./redis.mdx) — 为 Redis 存储后端提供底层支持
-- [`titan-notifications`](./notifications.mdx) — 内置基于本模块原语实现的通道级限流器
-- [Token 与 RPC 参考](./tokens-reference.mdx#titan-ratelimit) — Token 清单
-- [模块地图](./module-map.mdx#where-redis-sits) — 推荐的 Redis 数据库划分方案
+- [弹性容错 / 概览](../resilience/overview.md) —— 在调用方配合
+  重试与退避策略使用
+- [`titan-redis`](./redis.mdx) —— 为 Redis 存储后端提供底层支持
+- [`titan-notifications`](./notifications.mdx) —— 内置基于本模块原语实现的
+  通道级限流器
+- [Token 与 RPC 参考](./tokens-reference.mdx#titan-ratelimit) —— Token 完整清单
+- [模块地图](./module-map.mdx#where-redis-sits) —— 推荐的 Redis DB 划分方式

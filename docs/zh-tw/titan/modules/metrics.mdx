@@ -1,31 +1,31 @@
 ---
 id: "zh-tw/titan/modules/metrics"
 slug: "/zh-tw/docs/titan/modules/metrics"
-title: "Titan 指標（titan-metrics）"
-description: "記錄 Titan 計數器、量測計與直方圖，查詢時間序列並選擇儲存後端。"
+title: "Titan 指標 (titan-metrics)"
+description: "記錄 Titan 計數器、量表與直方圖，查詢時間序列並選擇儲存後端。"
 locale: "zh-tw"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "120efa5b9cd8463d"
+canonicalSha256: "37e00a43576abc4f"
 ---
 
-# Titan 指標（titan-metrics） {#titan-metrics}
+# Titan 指標 (titan-metrics) {#titan-metrics}
 
 <span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-Titan 原生計數器、量測計與直方圖、樣本佇列、時間序列查詢，以及記憶體 / PostgreSQL / SQLite 儲存支援。此套件亦提供本機處理程序收集器，以及用於現有 Prometheus 部署環境的文字匯出格式。它不會安裝監控伺服器、HTTP 路由或自動 RPC 檢測。
+Titan 原生的計數器、量表與直方圖、樣本佇列、時間序列查詢，以及記憶體 / PostgreSQL / SQLite 儲存體。此套件亦提供本機程序收集器，並可匯出供現有 Prometheus 部署使用的文字格式。它不會安裝監控伺服器、HTTP 路由或自動 RPC 檢測。
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-一般讀取路徑是針對已設定的儲存後端呼叫 `MetricsService.querySeries()` 或 `getSnapshot()`。`getPrometheusText()` 會序列化獨立的記憶體內登錄檔；它只是選用的匯出功能，而非儲存後端。本套件沒有 `prom-client` 相依套件。SQL 配接器採用由呼叫端擁有的 Kysely 連線；僅指定儲存類型並不會建立資料庫。
+一般讀取路徑是針對已設定的儲存體呼叫 `MetricsService.querySeries()` 或 `getSnapshot()`。`getPrometheusText()` 會序列化獨立的記憶體內登錄檔；它是選用的匯出功能，而非儲存後端。本套件沒有 `prom-client` 相依性。SQL 配接器採用呼叫端所擁有的 Kysely 連線；僅指定儲存類型並不會建立資料庫。
 
-## 適用情境 {#when-you-need-it}
+## 適用時機 {#when-you-need-it}
 
-- **儀表板。** 以計數器追蹤吞吐量、以直方圖追蹤延遲，並以量測計追蹤資源使用量。
-- **應用程式內的時間序列查詢。** 持久化至 SQLite 或 Postgres 並直接查詢，無需另外建置 Prometheus。
-- **Prometheus 匯出格式。** 從登錄檔產生標準的 `/metrics` 文字格式。
-- **無需外部可觀測性堆疊的操作員主控台。** 持久化的 Titan 儲存與 `OmnitronMetrics` 外觀介面讓 CLI 與網頁應用程式能夠直接讀取歷史紀錄與資料庫確認資訊。
+- **儀表板。** 以計數器追蹤輸送量、以直方圖測量延遲、以量表監控資源使用量。
+- **在應用程式內查詢時間序列。** 將資料持久化至 SQLite 或 Postgres 並直接查詢，無需架設 Prometheus。
+- **Prometheus 公開格式。** 從登錄檔產生標準的 `/metrics` 文字格式。
+- **無需外部可觀測性堆疊的操作人員主控台。** 持久化的 Titan 儲存體與 `OmnitronMetrics` 外觀類別可讓 CLI 與 Web 應用程式直接讀取歷史紀錄及資料庫確認資訊。
 
 ## 快速入門 {#quickstart}
 
@@ -51,20 +51,21 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 class AppModule {}
 ```
 
-透過 `forRootAsync({ useFactory, inject?, storage?, isGlobal? })` 進行非同步設定。
+可透過 `forRootAsync({ useFactory, inject?, storage?, isGlobal? })` 進行非同步設定。
 
-`collection.process` 會記錄 CPU、RSS、堆積（heap）、外部記憶體與運行時間。它不會測量 GC、檔案描述子、事件迴圈延遲或作業系統負載。只有在將協調器（orchestrator）傳入 `MetricsService` 建構函式時，`collection.system` 才會讀取子程序指標；模組工廠本身不會提供協調器。`collection.rpc` 與 `collection.custom` 為已宣告的選項，但目前沒有執行時期的取用者。設定它們不會為 Netron 加上檢測，也不會停用明確的記錄呼叫。
+`collection.process` 會記錄 CPU、RSS、堆積記憶體、外部記憶體與運作時間，但不會測量 GC、檔案描述元、事件迴圈延遲或作業系統負載。只有在將編排器傳入 `MetricsService` 建構函式時，`collection.system` 才會讀取子程序指標；模組工廠本身不會提供編排器。`collection.rpc` 與 `collection.custom` 是已宣告但沒有執行時期取用者的選項；設定它們不會對 Netron 進行檢測，也不會停用明確的記錄呼叫。
 
 ## `IMetricsModuleOptions` {#imetricsmoduleoptions}
 
-| 選項 | 型別 | 預設值 |
-| ------------------- | ----------------------------------------------------------------------------- | ------------------------ |
-| `appName` | `string` — 必填；用於標記自動產生的處理程序樣本 | — |
-| `collection` | `{ enabled?, interval?, process?, system?, rpc?, custom? }` | 啟用、5 秒、全部開啟 |
+| 選項 | 類型 | 預設值 |
+| --- | --- | --- |
+| `appName` | `string` — 必填；用於標記自動收集的程序樣本 | — |
+| `collection` | `{ enabled?, interval?, process?, system?, rpc?, custom? }` | 已啟用、5 秒、全部開啟 |
 | `storage` | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`、`200`、`5_000` |
 | `retention` | `{ maxAge?, cleanupInterval? }` | `'7d'`、`1h` |
+| `maxSeries` | `number` — 正的安全整數，用於限制即時登錄檔序列數量（依寫入最近使用度進行 LRU 逐出） | `10_000` |
 | `sync` | `{ enabled?, onFlush?: (batch) => Promise<void> }` | — |
-| `onError` | `(error, operation) => void`，用於背景寫入／清理／同步失敗時的處理 | — |
+| `onError` | `(error, operation) => void`，用於處理背景寫入／清理／同步失敗 | — |
 | `isGlobal` | `boolean` | `false` |
 
 ## `MetricsService` — API 介面 {#metricsservice--the-api}
@@ -96,40 +97,40 @@ class UsersService {
 ### 記錄 API {#recording-api}
 
 | 方法 | 用途 |
-| ----------------------------------------------------------------- | ------------------------------------------------ |
-| `record(sample)` | 記錄已完整組裝的樣本 |
-| `recordBatch(samples[])` | 一次將多個樣本加入佇列 |
+| --- | --- |
+| `record(sample)` | 記錄格式完整的樣本 |
+| `recordBatch(samples[])` | 一次將多個樣本排入佇列 |
 | `recordDurable(samples[])` | 等待持久化寫入確認回執 |
-| `recordTyped(type, name, labels, value)` | **建議使用** — 讓登錄檔與儲存保持同步 |
-| `getRegistry()` | 直接存取記憶體內登錄檔（寫入會繞過歷史紀錄） |
+| `recordTyped(type, name, labels, value)` | **建議使用** — 使登錄檔與儲存體保持同步 |
+| `getRegistry()` | 直接存取記憶體內登錄檔（寫入會略過歷史紀錄） |
 
-`recordTyped()` 方法是標準進入點 — 它會同時更新登錄檔並將歷史紀錄排入佇列。在寫入正式提交前，佇列內容皆屬暫存性質；若需等待該持久化邊界，請使用 `recordDurable`。較底層的 `record` 適用於您已自行建構樣本物件的情況。自訂記錄必須自行提供 `app` 標籤：`record`、`recordBatch` 或 `recordTyped` 不會自動附加 `appName`（當 `labels.app` 缺失或為空值時，`prepareMetricSample()` 會將其正規化為 `DAEMON_APP_LABEL = '__daemon__'`）。
-查詢剛排入佇列的歷史紀錄前，請先呼叫 `flush()`。計數器記錄會在歷史紀錄中儲存傳入的觀測值，同時在登錄檔中累加增量；對於名稱以 `_total` 或 `_count` 結尾的指標，SQL 時段（bucket）會保留最後一筆數值。在為您的應用程式定義好記錄慣例之前，請勿將該歷史紀錄直接解讀為累計計數器或速率。
+`recordTyped()` 方法是標準的進入點——它會同時更新登錄檔並將歷史紀錄排入佇列。在寫入正式提交之前，佇列內容皆為揮發性；請使用 `recordDurable` 來等待該提交邊界完成。較底層的 `record` 則適用於您已建立好樣本物件的情況。自訂記錄必須自行提供 `app` 標籤：`record`、`recordBatch` 或 `recordTyped` 不會自動附加 `appName`（當 `labels.app` 缺失或為空時，`prepareMetricSample()` 會將其正規化為 `DAEMON_APP_LABEL = '__daemon__'`）。
+在查詢剛排入佇列的歷史紀錄前，請先呼叫 `flush()`。計數器記錄會在歷史紀錄中儲存所提供的觀測值，同時登錄檔會累計遞增值；對於名稱結尾為 `_total` 或 `_count` 的項目，SQL 時間區段會保留最後一個值。在為您的應用程式定義明確的記錄慣例之前，請勿將該歷史紀錄解讀為累計計數器或速率。
 
 ### 查詢 API {#query-api}
 
 | 方法 | 用途 |
-| ----------------------------------------------------------------- | ------------------------------------------------ |
-| `getSnapshot()` | 依應用程式劃分的時間點快照（已過濾幽靈應用程式） |
-| `querySeries(filter)` | 搭配分桶（bucketing）查詢時間序列 |
-| `getPrometheusText()` | 標準 Prometheus 匯出格式 |
+| --- | --- |
+| `getSnapshot()` | 每個應用程式的即時快照（已過濾幽靈應用程式） |
+| `querySeries(filter)` | 搭配時間區段分桶查詢時間序列 |
+| `getPrometheusText()` | 標準 Prometheus 公開格式 |
 | `evictApp(app)` | 捨棄指定應用程式標籤的所有指標 |
 
 ### 生命週期 {#lifecycle}
 
 | 方法 | 用途 |
-| ----------------------------------------------------------------- | ------------------------------------------------ |
-| `start()` | 啟動週期性收集、排清（flushing）與清理 |
-| `stop()` | 排空緩衝區並停止收集 |
-| `flush()` | 等待已受理的樣本完成寫入；保留失敗的批次以便重試 |
-| `getStorageStatus()` | 檢視佇列狀態、提交證明與錯誤 |
+| --- | --- |
+| `start()` | 啟動週期性收集、排清與清理作業 |
+| `stop()` | 清空緩衝區並停止收集 |
+| `flush()` | 等待已接受的樣本寫入完成；保留失敗的批次以便重試 |
+| `getStorageStatus()` | 檢查佇列、寫入提交證據與錯誤 |
 | `cleanup()` | 套用保留原則 |
 
-## 為何 `recordTyped` 至關重要（T#74） {#why-recordtyped-matters-t74}
+## 為何 `recordTyped` 很重要 (T#74) {#why-recordtyped-matters-t74}
 
-`recordTyped(type, name, labels, value)` 會明確選擇登錄檔操作，並將傳入的觀測值排入歷史紀錄佇列。`record(sample)` 則會使用既有的指標定義，並將未知的名稱預設為量測計。直接對 `getRegistry()` 進行寫入與使用 `@Metrics` 裝飾器時，只會更新登錄檔。
+`recordTyped(type, name, labels, value)` 會明確選取登錄檔操作，並將所提供的觀測值排入歷史紀錄佇列。`record(sample)` 會使用現有的指標定義，並將未知的名稱預設為量表（gauge）。直接呼叫 `getRegistry()` 進行寫入與使用 `@Metrics` 裝飾器只會更新登錄檔。
 
-這些路徑具有不同的可見性：文字匯出中存在的值，不一定會存在於 `querySeries()` 中。登錄檔僅限於本機處理程序內，重新啟動時不會從 SQL 歷史紀錄重建。在測試這兩條路徑時，請使用明確的記錄呼叫並執行一次排清。
+這些路徑的可見性並不相同：出現在文字匯出中的值未必存在於 `querySeries()` 中。登錄檔僅存在於本機程序內，重新啟動時不會從 SQL 歷史紀錄重建。同時測試這兩條路徑時，請使用明確的記錄呼叫並執行排清（flush）。
 
 ## `MetricsQueryFilter` — 時間序列查詢的結構 {#metricsqueryfilter--the-shape-of-time-series-queries}
 
@@ -145,7 +146,7 @@ interface MetricsQueryFilter {
 }
 ```
 
-回傳 `MetricsTimeSeries[]`：
+傳回 `MetricsTimeSeries[]`：
 
 ```typescript
 interface MetricsTimeSeries {
@@ -156,7 +157,7 @@ interface MetricsTimeSeries {
 }
 ```
 
-典型的儀表板查詢範例：
+常見的儀表板查詢範例：
 
 ```typescript
 const series = await metrics.querySeries({
@@ -168,9 +169,9 @@ const series = await metrics.querySeries({
 });
 ```
 
-`limit` 會限制每個序列回傳的資料點數量；目前沒有游標（cursor）或穩定的分頁契約。請縮小時間範圍以進行下一次查詢，而非假設支援偏移量（offset）。
+`limit` 會限制每個序列的資料點數量；此處沒有游標或穩定的分頁合約。若需另行查詢，請縮小時間範圍，而不要假設支援偏移量（offset）。
 
-## `MetricsSnapshot` — `getSnapshot()` 的回傳內容 {#metricssnapshot--what-getsnapshot-returns}
+## `MetricsSnapshot` — `getSnapshot()` 的傳回內容 {#metricssnapshot--what-getsnapshot-returns}
 
 ```typescript
 interface MetricsSnapshot {
@@ -193,44 +194,44 @@ interface MetricsSnapshot {
 }
 ```
 
-快照會解讀已知的指標家族，例如 `cpu_percent`、`memory_bytes`、`rpc_requests_total` 與 `app_status`。它們並非任意自訂指標的摘要。Omnitron 守護行程（daemon）會提供應用程式狀態與機群觀測資料；獨立執行的模組不會探索遠端應用程式。
+快照會解讀已知的指標家族，例如 `cpu_percent`、`memory_bytes`、`rpc_requests_total`、`app_instances` 與 `app_status`，並非任意自訂指標的摘要。Omnitron 守護程式會提供應用程式狀態與機群觀測資料；獨立模組不會探索遠端應用程式。透過編排器收集子程序指標時，`MetricsCollector` 會在每次輪詢時依應用程式彙總工作者資料列（`labels: { app, source: 'child' }`，省略 `pid`）：它會發出 `app_instances`，加總 `cpu`、`memory`、`requests` 與 `errors`（針對輪詢得到的絕對 RPC 總計使用 `MetricsRegistry.setCounter`），取最小 `uptime`，僅在所有工作者都回報 `'online'` 時將 `app_status` 設為 `1`，防止依方法細分的 RPC 增量（`labels.method`）覆寫應用程式層級的總計，捨棄過時且重疊的 `getMetrics()` 輪詢，並在 `stop()` 時使進行中的輪詢失效。若儀表板需篩選子程序指標，應改用 `app` 與 `source` 標籤，而非 `pid`。
 
 ### 幽靈應用程式過濾 {#ghost-app-filtering}
 
-一個細微但重要的特性：`getSnapshot()` 會過濾掉其最新一筆 `app_status` 樣本超過 `max(3 × collection.interval, 30_000)` 毫秒的應用程式。若沒有此過濾機制，環形緩衝區會將協調器不再回報的應用程式（例如已重新命名、已移除、開發模式重新載入等）持續顯示為「離線」— 進而讓 `totals.apps` 充斥著幽靈應用程式而虛增。
+一個細微但重要的特性：`getSnapshot()` 會過濾掉最新 `app_status` 樣本早於 `max(3 × collection.interval, 30_000)` 毫秒的應用程式。若沒有此過濾器，環形緩衝區會持續將編排器已不再回報的應用程式（例如已重新命名、移除或開發模式重新載入等）顯示為「offline」——導致幽靈項目灌水 `totals.apps`。
 
-陳舊度倍數固定為 3×（這是能夠承受正常排清抖動的最小值）。您可以透過設定較長的 `collection.interval` 來覆寫此下限值。
+過時倍數固定為 3×（能承受正常排清抖動的最小值）。您可透過設定較長的 `collection.interval` 來覆寫此下限。
 
 ## 儲存與提交邊界 {#storage-and-commit-boundaries}
 
-| 後端 | 設定 | 重新啟動後保留的資料 |
+| 後端 | 設定 | 重啟後保留的內容 |
 | --- | --- | --- |
-| `memory` | 預設值；無 SQL 執行時期相依套件 | 無；由有限環形緩衝區提供近期讀數 |
+| `memory` | 預設值；無需 SQL 執行時期相依套件 | 無；以有界環形緩衝區提供近期讀數 |
 | `sqlite` | 由呼叫端擁有的 Kysely 連線；WAL + FULL/EXTRA，或 rollback journal + EXTRA | 資料庫檔案中已提交的資料列 |
-| `postgres` | 由呼叫端擁有的 Kysely 連線與已註冊的結構描述遷移 | 已記錄資料表（logged table）中已提交的資料列 |
+| `postgres` | 由呼叫端擁有的 Kysely 連線與已註冊的結構描述遷移（schema migration） | 已記錄資料表（logged table）中已提交的資料列 |
 
-Omnitron 會在主節點上選擇 PostgreSQL，並在已更新的從屬守護程式上選擇 SQLite。其 `monitoring.metrics.historyMaxAge` 設定會提供保留期限（預設為 `7d`）；獨立的 Titan 應用程式則直接使用 `retention.maxAge`。獨立的 Titan 應用程式可透過註冊 `METRICS_STORAGE_TOKEN` 與對應的配接器來啟用。選擇儲存類型並不會建立資料庫連線。`forRootAsync` 接受 `storage: { useFactory, inject }` 提供者；若設定為持久儲存卻未提供該提供者，它會拒絕啟動，而非靜默改用記憶體模式。Kysely 是選用的對等相依套件；請為所選資料庫安裝對應的驅動程式。
+Omnitron 會在主節點（master）上選擇 PostgreSQL，並在更新後的從屬背景程式（slave daemon）上選擇 SQLite。其 `monitoring.metrics.historyMaxAge` 設定會提供保留期間（預設為 `7d`）；獨立的 Titan 應用程式則直接使用 `retention.maxAge`。獨立的 Titan 應用程式可透過以適當的配接器註冊 `METRICS_STORAGE_TOKEN` 來啟用持久化儲存。僅選擇儲存類型並不會建立資料庫連線。`forRootAsync` 接受 `storage: { useFactory, inject }` 提供者；若未提供該提供者，它會拒絕持久化設定，而不是靜默地改用記憶體儲存。Kysely 是選用的對等相依套件（peer dependency）；請為您所選的資料庫安裝對應的驅動程式。
 
-`PostgresMetricsStorage.write(samples)` 與 `SQLiteMetricsStorage.write(samples)` 會在交易提交後解析完成。它們沒有內部佇列或排清計時器。發生錯誤時會拒絕該呼叫。所有 INSERT 區塊與選用的 `afterWrite(trx, samples)` 寄件箱（outbox）回呼共用同一個交易。該回呼只會收到新插入的樣本，因此使用相同 ID 重試時不會重複附加到寄件箱。`writeInTransaction` 會加入呼叫端擁有的交易（而 `PostgresMetricsStorage.withReceiptTransaction` 則會與指標收據一起執行交易式回呼）；只有外層提交才會確認持久化。在加入其他交易之前，請先初始化 SQLite 配接器（`initialize()`），並在直接管理 SQL 配接器時於拆卸期間呼叫 `dispose()`。`SqlMetricsStorageOptions` 接受 `batchSize`（預設 `500`，上限 `4_000`）、`initializeSchema`、`maxQueryPoints`、`maxQuerySeries`、`statementTimeoutMs`（預設 `10_000` 毫秒，上限 `60_000` 毫秒）及 `afterWrite`。套件根匯出亦包含 `MemoryMetricsStorage(capacity = 10_000)`、`MetricsRegistry`、`MetricsCollector`、`parseMaxAge(age)`、`prepareMetricSample(sample)` 與 `DAEMON_APP_LABEL`。
+`PostgresMetricsStorage.write(samples)` 與 `SQLiteMetricsStorage.write(samples)` 會在交易提交後完成（resolve）。它們沒有內部佇列或排清計時器，發生錯誤時會直接拒絕（reject）該呼叫。所有的 INSERT 區塊與選用的 `afterWrite(trx, samples)` 寄件匣（outbox）回呼皆共用同一筆交易。該回呼只會收到新插入的樣本，因此使用相同 ID 重試時不會將寄件匣重複附加兩次。`writeInTransaction` 會加入由呼叫端擁有的交易（而 `PostgresMetricsStorage.withReceiptTransaction` 會與指標收據一同執行交易性回呼）；只有外層交易提交時才會確認持久化。加入其他交易前請先初始化 SQLite 配接器（`initialize()`），且直接管理 SQL 配接器時請於卸載階段呼叫 `dispose()`。`SqlMetricsStorageOptions` 接受 `batchSize`（預設 `500`，上限 `4_000`）、`initializeSchema`、`maxQueryPoints`、`maxQuerySeries`、`statementTimeoutMs`（預設 `10_000` ms，上限 `60_000` ms）與 `afterWrite`。套件根匯出亦包含 `MemoryMetricsStorage(capacity = 10_000)`、`MetricsRegistry`、`MetricsCollector`、`parseMaxAge(age)`、`prepareMetricSample(sample)` 與 `DAEMON_APP_LABEL`。
 
-### 套用一次結構描述 {#apply-the-schema-once}
+### 單次套用結構描述 {#apply-the-schema-once}
 
-Titan 擁有不可變的 `METRICS_POSTGRES_SCHEMA_V1` 與 `METRICS_SQLITE_SCHEMA_V1` DDL。PostgreSQL 的結構描述變更會透過應用程式的遷移框架執行，而不是在寫入時隨機執行：
+Titan 擁有不可變的 `METRICS_POSTGRES_SCHEMA_V1`、`METRICS_POSTGRES_SCHEMA_V2` 與 `METRICS_SQLITE_SCHEMA_V1` DDL。對於**新的** PostgreSQL 結構描述，建議優先使用 `METRICS_POSTGRES_SCHEMA_V2`，它將較寬的 `(name, app, series, timestamp DESC)` 索引替換為位於 `(name, app, timestamp DESC)` 上較窄的 `metrics_samples_name_app_time` 索引；既有的 V1 遷移請維持鎖定於 `METRICS_POSTGRES_SCHEMA_V1`（在既有資料庫上進行線上索引替換屬於另一項需經審查的維護步驟）。PostgreSQL 結構描述變更須透過應用程式的遷移框架執行，而非在寫入時隨機執行：
 
 ```typescript
-import { METRICS_POSTGRES_SCHEMA_V1 } from '@omnitron-dev/titan-metrics';
+import { METRICS_POSTGRES_SCHEMA_V2 } from '@omnitron-dev/titan-metrics';
 import { defineSqlMigration } from '@omnitron-dev/titan-database/migration';
 
 export const migration = defineSqlMigration(
   '001_metrics',
-  METRICS_POSTGRES_SCHEMA_V1.join(';\n'),
+  METRICS_POSTGRES_SCHEMA_V2.join(';\n'),
   'DROP TABLE metrics_samples',
 );
 ```
 
-Omnitron 會透過其公開遷移 API 將此註冊為 `015_persistent_metrics`。使用 Omnitron 的應用程式開發人員不需要直接匯入 Kysera。既有的 `metrics_raw` 資料表不會被沿用或清除：新合約使用 `metrics_samples`、紀元毫秒時間戳記、穩定的樣本 ID 與建立索引的序列識別。SQLite 初始化會以等冪方式建立該資料表；當由您的遷移負責建立時，請設定 `initializeSchema: false`。設定錯誤會向上傳遞並保持可重試狀態。
+Omnitron 會透過其公開遷移 API 將此註冊為 `015_persistent_metrics`。使用 Omnitron 的應用程式開發人員無須直接匯入 Kysera。既有的 `metrics_raw` 資料表不會被沿用或清除：新合約使用 `metrics_samples`、epoch 毫秒時間戳記、穩定的樣本 ID 與建立索引的序列識別（series identity）。SQLite 初始化會以冪等（idempotent）方式建立該資料表；若由您的遷移負責建立該表，請設定 `initializeSchema: false`。設定錯誤會向上傳播且仍可重試。
 
-### 等待持久寫入 {#await-a-durable-write}
+### 等待耐久寫入 {#await-a-durable-write}
 
 ```typescript
 import { MetricsService, PostgresMetricsStorage } from '@omnitron-dev/titan-metrics';
@@ -247,23 +248,23 @@ const receipt = await metrics.recordDurable([{
 // receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
 ```
 
-一個 ID 識別一個不可變樣本。以不同資料重複使用相同 ID 會拒絕寫入。`recordDurable` 會拒絕記憶體模式或未宣告持久性的設定。PostgreSQL 需要 `fsync=on`、`full_page_writes=on` 與已記錄資料表；寫入會設定交易層級的 `synchronous_commit=on`。SQLite 需要搭配 `synchronous=FULL` 或 `EXTRA` 的 WAL，或是搭配 `synchronous=EXTRA` 的磁碟 rollback journal。OFF/MEMORY 日誌模式會遭到拒絕。配接器會在初始化前及每次寫入交易內部驗證這些設定；它絕不會修改呼叫端的 PRAGMA。這遵循 [SQLite 的持久性矩陣](https://sqlite.org/pragma.html#pragma_synchronous)。記憶體中的 SQLite 資料庫會被回報為揮發性（volatile）。資料庫提交並不保證備份或複本的可用性。
+一個 ID 唯一識別一筆不可變的樣本。若以不同資料重複使用相同 ID，寫入將會被拒絕。`recordDurable` 會拒絕記憶體儲存或未宣告耐久性的儲存後端。PostgreSQL 要求啟用 `fsync=on`、`full_page_writes=on` 並使用已記錄資料表（logged table）；寫入時會設定交易層級的 `synchronous_commit=on`。SQLite 要求使用搭配 `synchronous=FULL` 或 `EXTRA` 的 WAL，或是搭配 `synchronous=EXTRA` 的磁碟 rollback journal；OFF/MEMORY 日誌模式將被拒絕。配接器會在初始化前以及每筆寫入交易內部驗證這些設定，且永遠不會修改呼叫端的 PRAGMA。這遵循 [SQLite 的耐久性矩陣](https://sqlite.org/pragma.html#pragma_synchronous)。記憶體內（in-memory）SQLite 資料庫會被回報為易失性（volatile）。資料庫提交並不保證已完成備份或複本的可用性。
 
 ### 緩衝收集與診斷 {#buffered-collection-and-diagnostics}
 
-`record`、`recordBatch` 與 `recordTyped` 皆為同步收集呼叫，**並非提交確認**。服務會在排入佇列前指派 ID。`flush()` 會等待呼叫前所有已接受的樣本完成，包含正在執行中的寫入器；`stop()` 會停止收集並等待最後一次排清完成。失敗的寫入會保留其批次以供重試。在提交之前，此佇列皆屬揮發性。當呼叫端需要持久化結果時，請使用 awaited API。
+`record`、`recordBatch` 與 `recordTyped` 皆為同步收集呼叫，**並非提交確認**。服務會在排入佇列前指派 ID。`flush()` 會等待呼叫前所有已接受的樣本完成寫入（包含正在執行中的寫入器）；`stop()` 會停止收集並等待最後一次排清完成。寫入失敗時會保留該批次以供重試。在交易提交之前，此佇列皆屬易失性。當呼叫端需要確認持久化結果時，請使用需等待（awaited）的 API。
 
-佇列預設上限為 50,000 個樣本與 16 MiB 的序列化 UTF-8 資料，包含正在寫入中的資料（`storage.maxBufferSize`、`storage.maxBufferBytes`）。溢位會拒絕新樣本進入持久化並遞增 `droppedSamples`；這絕不會被誤認為已提交的寫入。背景錯誤會被攔截，透過 `getStorageStatus()` 公開，並傳送至選用的 `onError(error, operation)` 回呼。明確呼叫寫入、排清與清理時仍會拒絕並拋出錯誤。計數器僅描述目前程序；資料庫歷史紀錄會在程序替換後持續保留。
+佇列預設上限為 50,000 筆樣本與 16 MiB 的序列化 UTF-8 資料，包含正在寫入中的資料（`storage.maxBufferSize`、`storage.maxBufferBytes`）。在進入緩衝區前，`prepareMetricSample()` 會驗證最終正規化後的標籤集（包含正規化 `app` 在內最多 **64 個鍵**與 **8,192 位元組 UTF-8** 的序列化 JSON，其中鍵長 `<= 256` 個字元且字串值 `<= 4,096` 個字元）：超限的緩衝樣本會遞增 `droppedSamples` 而不會阻塞後續寫入，而直接的 SQL 呼叫或 `recordDurable()` 則會直接拒絕。在具歸屬來源的複本寫入（`writeInTransaction(trx, samples, sender)`）中，受信任的 `sender`（`<= 128` 個非空白字元且符合 `labels.node`）可獲得額外一個標籤鍵，並在儲存與雜湊完整標籤集的同時將 `node` 排除在 8,192 位元組的來源配額外。佇列溢位時會拒絕新樣本進行持久化並遞增 `droppedSamples`；這不會被誤判為已提交的寫入。背景錯誤會被擷取、透過 `getStorageStatus()` 公開，並傳送至選用的 `onError(error, operation)` 回呼。明確呼叫的寫入、排清與清理仍會直接拒絕。計數器描述目前處理程序的狀態；即使處理程序被替換，資料庫中的歷史資料仍會留存。
 
-狀態包含待處理樣本數／位元組數、容量、最舊入隊時間、最後一次完成寫入、失敗寫入次數、已知遺失數、寫入／保留／回呼錯誤及儲存持久性。Omnitron 會在 `omnitron metrics --json`、守護程式健康狀態與 Console 的 Metrics 頁面中公開相同的詮釋結果。斷線的狀態輪詢不得在畫面上留下綠色的持久化狀態宣告。
+狀態資訊包含待處理樣本數／位元組數、容量、最早入列時間、上次完成寫入時間、寫入失敗次數、已知遺失數、寫入／保留／回呼錯誤以及儲存耐久性。Omnitron 會在 `omnitron metrics --json`、背景程式健康檢查與 Console Metrics 頁面中提供相同的解讀。當狀態輪詢斷線時，畫面上不得繼續顯示代表持久化正常的綠色狀態。
 
-`sync.onFlush` 是寫入後通知，而非交易式寄件箱。其失敗會單獨回報，絕不會重試已提交的儲存寫入。若要可靠地排入佇列，請搭配提供的交易使用 `afterWrite`。
+`sync.onFlush` 是寫入後的通知機制，並非交易性寄件匣（transactional outbox）。其失敗會被單獨回報，且絕不會重試已經提交的儲存寫入。若需可靠的入列機制，請搭配所提供的交易使用 `afterWrite`。
 
-### 有限歷史紀錄查詢 {#bounded-history-queries}
+### 有界歷史查詢 {#bounded-history-queries}
 
-名稱、應用程式與標籤會在套用每個序列的限制之前先於 SQL 中過濾。節點標籤仍會維持為獨立序列。`limit` 為每個序列 1–2000 個資料點（預設 120）；省略 `from` 時，SQL 配接器預設查詢過去 24 小時。時間區段會對 gauge 取平均值，並保留最後一筆 `*_total`/`*_count` 值。邊界涵蓋整個請求的時間視窗，而非僅限最前面的資料列。限制會套用至最新的資料點。
+名稱、應用程式與標籤會在套用每個序列的筆數限制之前先於 SQL 中進行篩選。節點（node）標籤會維持為獨立的序列。`limit` 為每個序列 1–2000 個資料點（預設 120）；當省略 `from` 時，SQL 配接器預設查詢過去 24 小時。時間區段（time bucket）會對量規（gauge）取平均值，並保留最後一個 `*_total`／`*_count` 值。邊界限制涵蓋整個請求的時間視窗，而不僅是最初幾列，且筆數限制會套用至最新的資料點。
 
-結果預設上限為 100,000 個資料點與 1,024 個序列。配接器選項 `maxQueryPoints` 與 `maxQuerySeries` 可調降這些預算；序列上限最高可調升至 4,096。PostgreSQL 查詢預設具有 10 秒的陳述式逾時。超出預算時會拒絕查詢並指示縮小查詢範圍，而不會靜默截斷歷史紀錄。標籤會針對每個序列回傳一次。樣本最多允許 64 個字串標籤與 8 KiB 的序列化標籤資料。請維持低基數（cardinality）。
+查詢結果預設上限為 100,000 個資料點與 1,024 個序列。配接器選項 `maxQueryPoints` 與 `maxQuerySeries` 可調低這些配額；序列上限最高可調升至 4,096。PostgreSQL 查詢預設具有 10 秒的陳述式逾時。超過配額時會拒絕查詢並提示縮小查詢範圍，而不會靜默截斷歷史資料。標籤會針對每個序列回傳一次。樣本最多允許 64 個字串標籤與 8 KiB 的序列化標籤資料，請保持較低的基數（cardinality）。
 
 ## `@Metrics` 裝飾器 {#metrics-decorator}
 
@@ -279,15 +280,15 @@ async process(order: Order) { /* … */ }
 async processNamed(order: Order) { /* … */ }
 ```
 
-此裝飾器接受單一選用的 `metricName` 字串——用作 `method` 標籤的值（預設為 `ClassName.methodName`）。它會自動為受包裝的方法加上儀表化追蹤，在每次呼叫時記錄三項登錄檔指標：
+此裝飾器接受單一選用的 `metricName` 字串，該值會作為 `method` 標籤使用（預設為 `ClassName.methodName`）。它會自動為所包裝的方法植入監測工具，並在每次呼叫時記錄三項註冊表指標：
 
-| 登錄檔指標 | 類型 | 標籤 |
-| -------------------------------- | --------- | ------------------ |
-| `rpc_requests_total`             | counter   | `method`, `status` |
-| `rpc_request_duration_seconds`   | histogram | `method`           |
-| `rpc_errors_total`               | counter   | `method`, `error`  |
+| 註冊表指標 | 類型 | 標籤 |
+| --- | --- | --- |
+| `rpc_requests_total` | 計數器（counter） | `method`, `status` |
+| `rpc_request_duration_seconds` | 直方圖（histogram） | `method` |
+| `rpc_errors_total` | 計數器（counter） | `method`, `error` |
 
-> **需要接線（Wiring）。** 裝飾器會從以執行個體為鍵的 `WeakMap` 讀取其 `MetricsService` —— 請在 DI 接線期間呼叫 `attachMetricsService(instance, service)`，否則裝飾器將靜默不記錄任何資料。它只會寫入登錄檔（用於 Prometheus 匯出）；這些指標不會被推送至儲存緩衝區。
+> **需要進行接線（Wiring）。** 此裝飾器會從以實例為鍵的 `WeakMap` 中讀取其 `MetricsService` — 請在相依性注入（DI）接線期間呼叫 `attachMetricsService(instance, service)`，否則裝飾器將靜默地不記錄任何資料。它只會寫入註冊表（用於 Prometheus 匯出）；這些指標不會被推送至儲存緩衝區。
 
 ## Prometheus 匯出 {#prometheus-exposition}
 
@@ -299,30 +300,30 @@ const text = await this.metrics.getPrometheusText();
 // ...
 ```
 
-若既有的監控系統需要此格式，請透過應用程式自行擁有的 HTTP 路由並搭配所需的存取原則來提供服務。Titan 模組不會開啟 `/metrics`。Omnitron 守護程式有其專屬的選用 MetricsServer。請使用有效的指標名稱與有界標籤；序列化器不會重新命名它們。
+若既有的監控系統需要此格式，請透過由應用程式擁有的 HTTP 路由並搭配所需的存取原則來提供該端點。Titan 模組本身不會開啟 `/metrics`。Omnitron 背景程式擁有其選用的 MetricsServer。請使用有效的指標名稱與有界標籤；序列化器不會重新命名它們。
 
 ## RPC 介面 — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-需要時可於 Netron 上明確公開 `MetricsRpcService`。獨立服務定義於 [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-metrics/src/rpc-service.ts)。
+需要時可在 Netron 上明確公開 `MetricsRpcService`。該獨立服務定義於 [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts)。
 
-| 方法 | 回傳值 | 驗證 |
+| 方法                           | 回傳值                        | 驗證                |
 | ------------------------------ | ----------------------------- | ------------------- |
 | `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`    |
 | `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`    |
 | `getPrometheusText()`          | `string`                      | `allowAnonymous`    |
-| `getStorageStatus()`           | `MetricsStorageStatus`        | 需要驗證 |
-| `cleanup()`                    | `{ cleaned: true }`           | 需要驗證 |
-| `flush()`                      | `{ flushed: true }`           | 需要驗證 |
-| `evictApp({ app })`            | `{ evicted: true }`           | 需要驗證 |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | `@Public({ auth: true })` |
+| `flush()`                      | `{ flushed: true }`           | `roles: ['admin', 'operator', 'service_role']` |
+| `cleanup()`                    | `{ cleaned: true }`           | `roles: ['admin']`  |
+| `evictApp({ app })`            | `{ evicted: true }`           | `roles: ['admin']`  |
 
-獨立的 Titan RPC 服務會為既有整合保留其匿名快照／歷史紀錄／抓取（scrape）方法。Omnitron 外觀（facade）則要求讀取操作具備 viewer、operator、admin 或 control-plane 角色，flush 操作具備 operator/control-plane 權限，而 cleanup 與驅逐（eviction）操作則要求 administrator 權限。專用的 Prometheus HTTP 端點遵循其自行設定的驗證原則。
+獨立的 Titan RPC 服務為既有整合保留了匿名的快照／歷史／擷取（scrape）方法，同時要求 `getStorageStatus` 需經過驗證存取、`flush` 需具備 `['admin', 'operator', 'service_role']` 角色，而 `cleanup` 與 `evictApp` 需具備 `['admin']` 角色。Omnitron 外觀介面（facade）另外要求讀取操作需具備檢視者（viewer）、操作員（operator）、管理員（admin）或控制平面（control-plane）角色。專用的 Prometheus HTTP 端點則遵循其自身設定的驗證原則。
 
 ```typescript
 const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
 const snap = await metricsClient.getSnapshot();
 ```
 
-## 執行時期管線 {#pipeline-at-runtime}
+## 執行時期的管線 {#pipeline-at-runtime}
 
 ```mermaid
 flowchart LR
@@ -338,27 +339,27 @@ flowchart LR
   Storage -- ghost-filter --> Snap[MetricsSnapshot]
 ```
 
-關鍵不變量：
+核心不變量：
 
-- **單一有界佇列。** 失敗的批次會保留其識別直到重試；溢位會被回報為遺失。
-- **單一等待排清。** 並行呼叫端會等待其所依賴的寫入完成；忙碌中的寫入器絕不會被視為已完成排清。
-- **保留清理會定期執行。** `cleanupInterval` 預設為 `3_600_000` 毫秒（`1h`），並對儲存後端套用 `maxAgeMs`（SQL 配接器採用自適應保留計時器，而非固定間隔）。
+- **單一有界佇列。** 失敗的批次在重試前會保留其識別；溢位會回報為資料遺失。
+- **單一需等待的排清。** 並行呼叫端會等待其相依的寫入完成；忙碌中的寫入器絕不會被視為已完成排清。
+- **定期執行資料保留清理。** `cleanupInterval` 預設為 `3_600_000` ms（`1h`），並對儲存後端套用 `maxAgeMs`（SQL 配接器採用自適應保留計時器，而非固定間隔）。
 
-## 保留調校 {#retention-tuning}
+## 資料保留微調 {#retention-tuning}
 
-預設保留期限為 7 天，並每小時進行一次掃描清理。持續時間值必須為正數，且使用 `s`、`m`、`h` 或 `d`。SQL 清理會以有限區塊執行，在批次之間讓出執行權，並在達到時間預算後結束當次掃描，以便下次掃描接續進行：PostgreSQL 每個交易最多刪除 **`1,000` 筆資料列**（每次掃描最多 32 個批次，具備 10 秒預算，並在發生陳述式逾時 `57014` 時進行自適應減半），而 SQLite 則從每個陳述式 **64 筆資料列**開始，並在 `1` 至 `256` 筆資料列之間自適應調整。錯誤仍會在儲存診斷資訊中維持可見。
+預設資料保留期間為 7 天，並每小時進行一次掃描清理。期間值必須為正數，且使用 `s`、`m`、`h` 或 `d` 單位。SQL 清理會以有界區塊分批執行，在批次之間讓出資源，並在達到時間配額後停止該輪掃描，以利下一輪掃描接續處理：PostgreSQL **每筆交易最多刪除 `1,000` 列**（每輪最多 32 個批次、10 秒配額，並在遭遇陳述式逾時 `57014` 時自適應減半），而 SQLite 每個陳述式起始為 **64 列**，並在 `1` 至 `256` 列之間自適應調整。當寫入器處於作用中狀態，導致 PostgreSQL 清理輪次在提交其第一頁前被標記為 `deferred: 'slow-write'` 而延後時，重試計時器會每秒檢查一次本地寫入器／待寫佇列狀態（不傳送 SQL）直至原訂重試期限，一旦進入靜止狀態便提前啟動，以利用複本提交之間的閒置空檔。所有錯誤皆會在儲存診斷資訊中維持可見。
 
-請依據實測的資料列／索引／WAL 成長量估算容量。在每秒 1,000 個樣本的速率下，一天為 8,640 萬個樣本，七天為 6.048 億個樣本；這會消耗相當可觀的儲存空間。請降低收集頻率、標籤基數或保留時間以符合工作負載。每小時刪除原則並不等同於分割區（partitioning）或降採樣（downsampling）。複寫寄件箱的保留是獨立的：修剪圖表歷史紀錄不會刪除待傳送項目。
+請根據實測的資料列／索引／WAL 成長量來估算容量。以每秒 1,000 筆樣本計算，一天為 8,640 萬筆樣本，七天則為 6.048 億筆；這是相當可觀的儲存空間。請依工作負載調整收集頻率、標籤基數或保留期間。每小時執行的刪除原則並不等同於分割（partitioning）或降採樣（downsampling）。複寫寄件匣（replication outbox）的保留機制是獨立的：修剪圖表歷史資料並不會刪除待傳送的項目。
 
-## 容量估算與基數控制 {#sizing--cardinality-control}
+## 容量規劃與基數控制 {#sizing--cardinality-control}
 
-每個相異的標籤集合都會建立登錄檔狀態與時間序列資料。請勿將請求、使用者或文件識別碼放入標籤中；請改用路由或狀態等有界分類。新增標籤可能會使序列數量呈倍數成長。不存在通用的安全序列數量上限：請針對實際工作負載量測登錄檔記憶體、佇列位元組數與資料庫成長量。`getRegistry()` 不會公開尺寸統計資訊。
+每個不同的標籤集合都會建立註冊表狀態與時間序列資料。請避免將請求、使用者與文件識別碼放入標籤中；請改用路由或狀態等有界類別。新增標籤可能會讓序列數量成倍增加。執行中的 `MetricsRegistry` 預設在所有系列（family）中最多保留 `maxSeries = 10_000` 條活躍序列（每條序列佔用一個插槽，包含直方圖及其所有區間），並在容量已滿時驅逐最久未寫入的序列；讀取與抓取操作不會改變最近使用順序，且透過 `define()` 明確定義的結構描述（schema）在系列為空或呼叫 `reset()` 後仍會保留（僅在呼叫 `clear()` 時才會移除）。您可以使用 `getRegistry().getSeriesStatus(): MetricsSeriesStatus`（`{ activeSeries, maxSeries, families, evictedSeries }`）檢查目前的使用情況。
 
-儲存佇列預設為 50,000 個樣本與 16 MiB。其上限與遺失計數器可透過 `getStorageStatus()` 取得。這些佇列限制並不會約束獨立登錄檔的基數。
+儲存佇列預設上限為 50,000 筆取樣與 16 MiB。您可以透過 `getStorageStatus()` 取得其限制與遺失計數器。請依據您的工作負載獨立調整 `maxSeries` 與儲存佇列預算。
 
-## 權杖 {#tokens}
+## Token {#tokens}
 
-| 權杖 | 類型 |
+| Token                       | 型別                          |
 | --------------------------- | ----------------------------- |
 | `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
 | `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
@@ -367,34 +368,36 @@ flowchart LR
 ## 生命週期 {#lifecycle-1}
 
 當 DI 建立服務時，模組工廠會呼叫 `MetricsService.start()`：
-- 依 `collection.interval`（預設 5 秒）啟動處理程序收集器，以及任何明確提供的編排器整合。
-- 依 `storage.flushInterval`（預設 5 秒）排程排清（flush）。
-- 排程保留清理（記憶體儲存空間使用固定的 `retention.cleanupInterval`，預設為 1 小時；SQL 轉接器則使用自適應 `scheduleRetention` 計時器）。
+- 依照 `collection.interval`（預設 5 秒）啟動處理程序收集器，以及任何明確提供的編排器整合。
+- 依照 `storage.flushInterval`（預設 5 秒）排程刷新（flush）。
+- 排程保留期清理作業（記憶體儲存採用固定的 `retention.cleanupInterval`，預設 1 小時；SQL 介面卡則採用自適應 `scheduleRetention` 計時器）。
 
-`stop()` 會依相反順序執行：
+`stop()` 會依相反順序執行以下操作：
 - 停止收集器。
-- 清除排清與清理計時器。
-- 排空收集器緩衝區。
-- 最後呼叫一次 `flush()`，並等待執行中的 `recordDurable` 寫入完成。
+- 清除刷新與清理計時器。
+- 清空收集器緩衝區。
+- 最後一次呼叫 `flush()`，並等待執行中的 `recordDurable` 寫入完成。
 
-Titan DI 會在處置該服務時呼叫 `onDestroy()`，並等待 `stop()` 完成後才處置其儲存相依項目。自行建構 `MetricsService` 時，請在關閉資料庫連線前先呼叫 `stop()`。失敗的排清會被拒絕並持續顯示在診斷資訊中；強制終止處理程序將無法持久化尚未提交的記憶體緩衝區資料。
+Titan DI 在處置該服務時會呼叫 `onDestroy()`，並在其儲存相依項目被處置前等待 `stop()` 完成。如果您自行建構 `MetricsService`，請務必在關閉資料庫連線前呼叫 `stop()`。失敗的刷新會被拒絕並持續顯示於診斷資訊中；強制終止處理程序將無法持久化尚未提交的記憶體緩衝區內容。
 
-兩個計時器皆會呼叫 `unref()`，因此不會鎖住事件迴圈使其無法結束。
+兩個計時器皆會呼叫 `unref()`，因此不會使事件迴圈（event loop）保持存活狀態。
 
 ## 反模式 {#anti-patterns}
 
-- **依使用者設定標籤。** 為每個 `userId` 建立標籤會為每位使用者產生新的時間序列，導致基數（cardinality）暴增。請保持低基數標籤（`tier`、`region`、`status`）。
-- **會遞減的計數器。** 計數器（counter）應為單調遞增。對於會上升*且*會下降的數值，請改用計量器（gauge）。
-- **分組過多的直方圖。** 每個分組（bucket）都是一個獨立的時間序列。每個直方圖通常設定五到十個分組最為恰當。
-- **遺漏自訂標籤。** 請設定必要的收集器 `appName`，並在需要依應用程式查詢的自訂記錄中自行提供 `labels.app`。
-- **混淆收集與提交。** `record` 與 `recordTyped` 都會將歷史資料排入佇列。當呼叫端需要資料庫確認時，請使用 `recordDurable`。
-- **停用保留機制。** 讓取樣資料無限期累積會耗盡 Postgres / SQLite 的磁碟空間。預設的 `'7d'` 是相當合理的設定。
-- **匿名 RPC `cleanup` / `flush` / `evictApp`。** 這些操作會變更狀態。預設值需要驗證身分——請勿在正式環境中放寬此限制。
+- **針對每個使用者建立標籤。** 為每個 `userId` 建立標籤會替每位使用者產生一條新的時間序列，導致基數暴增。請將標籤維持在低基數範圍（`tier`、`region`、`status`）。
+- **會遞減的計數器。** 計數器（counter）應單調遞增。對於會上升*與*下降的值，請改用計量器（gauge）。
+- **區間（bucket）過多的直方圖。** 每個區間都是一條獨立的時間序列。每個直方圖設定五到十個區間通常最為合適。
+- **遺漏自訂標籤。** 請設定必填的收集器 `appName`，並在必須可依應用程式查詢的自訂記錄中自行提供 `labels.app`。
+- **混淆收集與提交。** `record` 與 `recordTyped` 都會將歷史紀錄排入佇列。當呼叫端需要資料庫確認時，請使用 `recordDurable`。
+- **停用保留期（retention）。** 讓取樣無限累積會填滿 Postgres / SQLite 的磁碟空間。預設值 `'7d'` 是合理的設定。
+- **匿名的 RPC `cleanup` / `flush` / `evictApp`。** 這些操作會變更狀態。預設設定要求驗證——請勿在正式環境中放寬此限制。
 
 ## 延伸閱讀 {#see-also}
 
-- [最佳實踐 / 可觀測性](../best-practices/observability.md) — 日誌、指標與追蹤如何協同運作
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — 透過儲存並轉發（store-and-forward）機制將指標傳送至主機外
-- [`titan-health`](./health.mdx) — 註冊可呈現 `MetricsService` 連線狀態的健康指標
-- [Tokens 與 RPC 參考手冊](./tokens-reference.mdx) — 完整 Token 清單
-- [遷移指南 / 從 prom-client 遷移](../migrations/from-prom-client.md) — 精準遷移路徑
+- [最佳實踐 / 可觀測性](../best-practices/observability.md)
+  —— 結合運作的日誌、指標與追蹤
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) —— 透過儲存轉發（store-and-forward）將指標傳送至主機外
+- [`titan-health`](./health.mdx) —— 註冊可呈現 `MetricsService` 連線狀態的健康指標
+- [Token 與 RPC 參考](./tokens-reference.mdx) —— 完整的 Token 清單
+- [遷移指南 / 從 prom-client 遷移](../migrations/from-prom-client.md) ——
+  精準的遷移路徑

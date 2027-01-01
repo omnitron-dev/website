@@ -252,7 +252,11 @@ gateway generations), replacement verifies **both** candidate and rollback
 adoption before delegating to an existing guardian and again against the frozen
 checkpoint before retirement, distinguishing container vs. peer refusals via
 typed issue codes (`inspection-unavailable`, `ownership-unverified`, `unhealthy`,
-`peer-unverified`, `peer-unhealthy`). Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
+`probe-unverified`, `peer-unverified`, `peer-unhealthy`). `omnitron backend select <sha256> --check`
+additionally reports `directPairRestartProtocol: 1` when direct cold A→C replacement
+is supported and `infrastructure.ownerActions` (`redeliver` / `inspect-receipt`) for
+user-service controller-managed apps that need a fresh delivery or receipt inspection
+before an owner switch. Activation repeats validation before retirement. Changed database migration files are refused by default. A compatible master schema expansion requires the separate, exact plan described below. A replacement also inspects the existing migration journal through Omnitron’s shared Kysera runner before opening public ingress. Pending, changed or unapproved unknown migrations refuse readiness; this check never creates history or applies migrations. Legacy records without checksums remain explicitly unverified by `omnitron migrate verify --daemon`. Applying a migration separately does not bypass the artifact compatibility check.
 
 The replacement proceeds through these boundaries:
 
@@ -324,12 +328,17 @@ Additional targeted recovery and upgrade controls:
   `omnitron backend guardian prepare <runtime> --recovery-checkpoint <file>`,
   or execute an upgrade bound to a saved check file with
   `omnitron backend upgrade <dist> --from-check <file>`.
-- **Progress reporting & automated local sync:** set
+- **Progress reporting, revalidation & automated local sync:** set
   `OMNITRON_UPDATE_PROGRESS=1` to stream newline-delimited progress events on
   stderr during `omnitron --json runtime update`. For an unchanged local
   development scope, use `pnpm exec xec update local-auto --status` and
-  `pnpm exec xec update local-auto --commit <SHA> [--dry-run]` (or
-  `pnpm exec xec host-update` for host upgrades).
+  `pnpm exec xec update local-auto --commit <SHA> [--dry-run]` (waits up to 60s
+  on each side for transient `pending` recovery certificates with
+  `code: 'execution-busy'` during shutdown/startup),
+  `pnpm exec xec update revalidate <project> <stack> --reader-commit <sha>`
+  (`stack revalidate --checkout-restart`) when bridging a prior local backend
+  that predates checkout gateway restart recovery, or
+  `pnpm exec xec update deploy` / `pnpm exec xec host-update --direct` for host upgrades.
 - **Studio and Flows rollback compatibility:** before rolling a controller back
   to an older sealed release, check `shared/controller-journal-formats.json`
   (`studioProviders: 1`) and drain or fence active Studio team turns, concurrent

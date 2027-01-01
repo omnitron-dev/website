@@ -195,6 +195,15 @@ while every worker is busy, unhealthy or retiring, and resume when capacity or
 health recovers. Normal recycling can change worker PIDs without restarting the
 application or replacing its topology endpoint.
 
+Pool heartbeats (`IProcessPoolOptions.heartbeat`: `enabled`, `interval` default
+`10_000` ms, `timeout` default `5_000` ms, `maxMissed` default `3`) track missed
+heartbeats independently of `healthCheck.unhealthyThreshold` and health backoff:
+any health RPC reply (even `'unhealthy'`) resets the missed-heartbeat streak,
+while RPC unreachability or heartbeat timeout increments it. Concurrent
+`ServiceProxy.__getHealth()` calls share one in-flight RPC without caching
+settled results. Backoff calculations (`computeBackoff`, `BackoffConfig`,
+`BackoffType`) are shared directly with `@omnitron-dev/titan/utils`.
+
 ### Supervisors {#supervisors}
 
 ```typescript
@@ -218,7 +227,7 @@ await supervisor.start();
 
 Import `SupervisionStrategy` from `@omnitron-dev/titan-pm`. Both noncritical initial startup failures and failures during a crash restart consume the same configured retry budget and backoff. `maxRestarts: 0` disables automatic retries. A required critical child still fails initial supervisor startup immediately; after the supervisor is running, its recovery follows policy.
 
-Recovery is serialized per supervisor. `ONE_FOR_ONE` preserves unaffected siblings; `ONE_FOR_ALL` and `REST_FOR_ONE` retain declaration order, including children whose previous start failed. `stop()` cancels waiting retries and joins any spawn already in progress before stopping its result. No delayed restart may resurrect a stopped supervisor.
+Recovery is serialized per supervisor. `ONE_FOR_ONE` preserves unaffected siblings; `ONE_FOR_ALL` and `REST_FOR_ONE` retain declaration order, including children whose previous start failed. `stop()` cancels waiting retries and joins any spawn already in progress before stopping its result. No delayed restart may resurrect a stopped supervisor. When a failed child or worker thread cannot confirm exit during startup, `ProcessManager` retains its handle for retryable `kill()` outside discovery (ignoring late `'ready'` messages), while `ProcessSupervisor` tracks unconfirmed failed startups and confirms their exit before touching healthy siblings during replacement, escalation or stop, coordinates group replacements with concurrent `restartChild()`/`stop()`, and rejects `start()` while stopping or partially started.
 
 Use `child:start-failed` for the original cause, `child:restart` for attempts, and `child:started` for readiness. `child:recovery-stopped` means policy declined further attempts or failed itself; critical exhaustion emits `escalate`. Explicit `restartChild(name)` can retry a failed declaration. Omnitron preserves the last failure until the whole application is online and reports when the policy stops recovery.
 

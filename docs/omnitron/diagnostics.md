@@ -22,10 +22,17 @@ A missing metrics table is a database finding, not a healthy empty chart.
 ```bash
 omnitron --json health
 omnitron --json doctor
+omnitron --json doctor --volumes-only
+omnitron --json doctor --compare-volumes baseline-volumes.json
 omnitron logs omnitron -n 100
 omnitron inspect project/stack/application
 omnitron migrate status --daemon
 ```
+
+`doctor --volumes-only` inspects mounted host volumes on demand (grouping by socket
+fingerprint, device and filesystem ID, flagging `capacityVaries`, `infra.minio-capacity`,
+`infra.storage-reserve`, `infra.volume-capacity` and `infra.health-probe`), while
+`--compare-volumes <file>` diffs a saved volume snapshot (`infra.volume-comparison`).
 
 The Console's node diagnostics show the same health indicators as the CLI. The
 `runtime-diagnostics` indicator retains unresolved runtime failures. Expand
@@ -361,6 +368,11 @@ messages to `omnitron health <app>` and the Console's application health view.
 - Restore health only after the required work succeeds. Reconnecting a source
   may leave a data window incomplete for several minutes; retain that explanation
   until the window is usable. Do not erase failure evidence or invent missing data.
+
+To roll up already-completed domain checks into a single `AppHealthAnswer` without
+repeating probes (while preserving tolerated non-critical failures), use
+`aggregateAppHealth(checks, { running, nonCritical })` exported from
+`@omnitron-dev/omnitron/health`.
 
 To verify required PostgreSQL tables, columns and foreign keys during startup
 without pulling in the Omnitron daemon runtime, import the standalone schema

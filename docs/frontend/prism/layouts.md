@@ -232,6 +232,7 @@ type LayoutNavData = LayoutNavSection[];
 interface LayoutNavSection {
   id: string;
   subheader?: string;       // group heading
+  collapsible?: boolean;    // fold inactive multi-item sections with subheader in Sidenav/MobileSidenav
   items: LayoutNavItem[];
 }
 ```
@@ -252,6 +253,7 @@ interface LayoutNavItem {
   allowedRoles?: string[];          // visibility filter (roles)
   allowedPermissions?: string[];    // visibility filter (permissions)
   deepMatch?: boolean;              // active on child routes (default: true)
+  current?: 'page' | 'location' | false; // explicit router-resolved aria-current override
   badge?: string | number;          // count / "new" indicator
   selectionPrefix?: string | string[]; // keep active across disjoint URL spaces
 }
@@ -262,9 +264,11 @@ The sidebar and top navigation highlight the section for the current pathname. F
 - **Exact match** compares the path segments after removing the query, fragment and trailing slash.
 - **`deepMatch`** also matches child paths by default. Use `deepMatch: false` on a workspace overview so that opening a child section moves the highlight there.
 - **`selectionPrefix`** adds a literal prefix for an alternate URL. An entry at `/communities` can use `selectionPrefix: '/c/'` to stay active on `/c/opensource`. The final slash distinguishes this prefix from `/calendar`.
+- **`current`** (`'page' | 'location' | false`) lets router-resolved selection override built-in path matching (and set `aria-current`) consistently across `Sidenav`, `MobileSidenav` and `Topnav`.
+- **`LayoutNavSection.collapsible: true`** folds inactive multi-item sections that declare a `subheader` in `Sidenav` and `MobileSidenav` (sharing open state in `LayoutContext`); the active section, single-item sections and the compact icon-only rail stay expanded.
 
 `children`, `allowedRoles`, `allowedPermissions`, `badge`, and `external` are
-type-level metadata fields on `LayoutNavItem` in `v0.4.43`: the built-in
+type-level metadata fields on `LayoutNavItem` in `v0.4.45`: the built-in
 `Sidenav`, `MobileSidenav`, and `Topnav` item renderers render flat items and
 do **not** expand `children`, evaluate `allowedRoles`/`allowedPermissions`, or
 render `badge`/`external` attributes automatically. Pre-filter `navData` by
@@ -281,7 +285,7 @@ when you need nested expandable groups.
 - **Sidenav variants** — `initialConfig.sidenavVariant` is `'default'`,
   `'mini'`, or `'stacked'`; widths come from `DRAWER_WIDTHS`
   (`full: 280`, `mini: 73`, `stackedExpanded: 300`,
-  `stackedCollapsed: 72`). In `v0.4.43`, `'stacked'` adjusts drawer width only
+  `stackedCollapsed: 72`). In `v0.4.45`, `'stacked'` adjusts drawer width only
   (it does not render a two-column secondary rail).
 - **Responsive** — at/above `layoutQuery` the desktop `Sidenav` shows
   and the main content is offset by the drawer width; below it, the

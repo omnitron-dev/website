@@ -3,29 +3,29 @@ sidebar_position: 4
 id: "ja/frontend/netron/react"
 slug: "/ja/docs/frontend/netron/react"
 title: "netron-react バインディング"
-description: "Netron RPC 向けの本番運用グレード React バインディング — 型安全なフック、マルチバックエンド、認証機能。"
+description: "Netron RPC 向けの本番対応 React バインディング — 型安全なフック、マルチバックエンド、認証機能を提供します。"
 locale: "ja"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "3cd6cc73797288ad"
+canonicalSha256: "93eed083fb133c35"
 ---
 
-# netron-react {#netron-react}
+# netron-react バインディング {#netron-react}
 
-`@omnitron-dev/netron-react` は、[netron-browser](./browser.md) の上に構築された **オプションの React レイヤー** です。React 18+ / 19 向けのバインディングとして、クエリ・ミューテーション・サブスクリプション・無限クエリ用の型安全なフック、クエリおよびミューテーションキャッシュ、マルチバックエンドサポート、ルートガードを備えた認証システム、そして開発ツール用のスキャフォールディングを提供します。
+`@omnitron-dev/netron-react` は、[netron-browser](./browser.md) の上に構築された**オプションの React レイヤー**です。React 18 以降および 19 向けのバインディングを提供し、クエリ・ミューテーション・サブスクリプション・無限クエリ用の型安全なフック、クエリとミューテーションのキャッシュ、マルチバックエンド対応、ルートガードを備えた認証システム、そして DevTools 用のスキャフォールディングを備えています。
 
-> **フロントエンドで React を使用する場合のみインストールしてください。** Vue / Svelte / Solid / Angular / Lit / バニラ JS の場合は、[`netron-browser`](./browser.md) を直接使用し、各フレームワークのリアクティビティプリミティブで呼び出しをラップしてください。
+> **フロントエンドで React を使用している場合のみインストールしてください。** Vue / Svelte / Solid / Angular / Lit / バニラ JS の場合は、[`netron-browser`](./browser.md) を直接使用し、お使いのフレームワークのリアクティビティプリミティブで呼び出しをラップしてください。
 >
-> **`@omnitron-dev/titan/netron` のサーバーサイド Netron と混同しないでください** — あちらは Titan フレームワークの一部です。このパッケージは `netron-browser` を通じてサーバーと通信します。
+> `@omnitron-dev/titan/netron` にある**サーバーサイドの Netron と混同しないでください**。そちらは Titan フレームワークの一部です。このパッケージは `netron-browser` を介してサーバーを利用します。
 
-React Server Component アプリケーションでは、プロバイダーをレンダリングするクライアントコンポーネント内で Netron クライアントを作成してください。公開パッケージのルート、フック、認証、および React テストのエントリポイントはクライアントディレクティブを保持しています。サーバーサイドコードは `@omnitron-dev/netron-react/cache` を直接インポートでき、CommonJS コンシューマーは ESM コンシューマーと同じ `@omnitron-dev/netron-protocol` のエクスポート（`TitanError`、`ErrorCode`、`isRetryableError`）を解決します。
+React Server Components（RSC）アプリケーションでは、プロバイダーをレンダリングするクライアントコンポーネント内で Netron クライアントを作成してください。公開パッケージのルート、フック、認証、および React テスト用のエントリーポイントでは、クライアントディレクティブが保持されています。サーバーサイドのコードからは `@omnitron-dev/netron-react/cache` を直接インポートでき、CommonJS の利用者も ESM の利用者と同じ `@omnitron-dev/netron-protocol` のエクスポート（`TitanError`、`ErrorCode`、`isRetryableError`）を解決できます。
 
-`packages/netron-react/src/` に対して検証済みです（3 つすべてのクエリフック間でデータレイヤーのパリティが確保されており、外部のデータフェッチライブラリへの依存はありません）。
+`packages/netron-react/src/` に対して検証済みです（3 つのクエリフックすべてでデータレイヤーの機能が統一されており、外部のデータフェッチライブラリへの依存はありません）。
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` はピア依存関係（peer dependency）です — 両方インストールしてください。
+`netron-browser` はピア依存関係（peer dependency）であるため、両方をインストールしてください。
 
 ## プロバイダー {#provider}
 
@@ -60,37 +60,37 @@ function App() {
 }
 ```
 
-`new NetronReactClient(config)` と `createNetronClient(config)` ファクトリは同じ React クライアントを返します。Netron WebSocket リスナーを持つエンドポイントには `'websocket'` を使用してください。React 専用のデフォルト値 `'auto'` はサーバー上で HTTP を初期化します。ブラウザでは HTTP を初期化する前に WebSocket ハンドシェイクを完了する必要があります。[トランスポート選択](./transports.md#react-transport-selection)を参照してください。
+`new NetronReactClient(config)` とファクトリ関数 `createNetronClient(config)` は同じ React クライアントを返します。Netron WebSocket リスナーを備えたエンドポイントには `'websocket'` を指定してください。React 専用のデフォルト値 `'auto'` はサーバー側では HTTP を初期化します。ブラウザ環境では、HTTP を初期化する前に WebSocket ハンドシェイクを完了する必要があります。詳細は[トランスポートの選択](./transports.md#react-transport-selection)を参照してください。
 
-> 設定フィールド名は厳密です。`gcTime` ではなく `cacheTime` であり、`retry` はプレーンな数値 **または** `RetryConfig` オブジェクト（`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`）を受け取ります — `maxAttempts` というフィールドはありません。`defaults` は `{ queryOptions: … }` ではなくフラットなオブジェクトです。
+> 設定フィールド名は厳密に指定する必要があります。`gcTime` ではなく `cacheTime` であり、`retry` は単なる数値**または** `RetryConfig` オブジェクト（`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`）を受け取ります（`maxAttempts` は存在しません）。また、`defaults` は `{ queryOptions: … }` のようなネスト形式ではなくフラットなオブジェクトです。
 
-## フックの概要 {#hooks-at-a-glance}
+## フック一覧 {#hooks-at-a-glance}
 
-| フック | 形式 | 目的 |
+| フック | 形式 | 用途 |
 | ---- | ---- | ------- |
-| `useQuery` | スタンドアロンまたはプロキシ | サービスメソッドからのキャッシュ済みデータ取得 |
-| `useSensitiveQuery` | スタンドアロン | `pagehide` / 非表示 / ブラー時に取り下げられ、SSR / デハイドレーションから除外され、復元を重複排除する閲覧単位のプライベート読み取り |
-| `useMutation` | スタンドアロンまたはプロキシ | キャッシュ無効化 + 楽観的更新を伴う変更呼び出し |
-| `useInfiniteQuery` | スタンドアロン | ページネーション / カーソルベースのクエリ |
-| `useQueries` | スタンドアロン | 並列クエリ — 複数を同時に実行、オプションで `combine` を指定可能 |
-| `useSubscription` | スタンドアロン | React のステートと同期するライブイベントサブスクリプション |
+| `useQuery` | スタンドアロンまたはプロキシ | サービスメソッドからのキャッシュ付きデータ取得 |
+| `useSensitiveQuery` | スタンドアロン | `pagehide`/hidden/blur 時に破棄され、SSR/デハイドレーションを除外し、復帰時の再取得を重複排除するビジットスコープのプライベート読み取り |
+| `useMutation` | スタンドアロンまたはプロキシ | キャッシュ無効化と楽観的更新を伴う変更呼び出し |
+| `useInfiniteQuery` | スタンドアロン | ページネーション／カーソルベースのクエリ |
+| `useQueries` | スタンドアロン | 複数の並列クエリの同時実行（任意の `combine` 指定可） |
+| `useSubscription` | スタンドアロン | React state に同期されるライブイベントのサブスクリプション |
 | `useService` | — | メソッドごとの `.call` / `.useQuery` / `.useMutation` を持つ型付きサービスプロキシ |
-| `createServiceHook` | — | サービス名でカリー化された `useService` |
+| `createServiceHook` | — | サービス名をカリー化した `useService` |
 
-さらにコンテキストフックがあります：
+さらにコンテキスト用フックも用意されています:
 
-| フック | 目的 |
+| フック | 用途 |
 | ---- | ------- |
 | `useNetronClient` / `useNetronClientSafe` | コンテキストから生のクライアントへアクセス |
 | `useNetronConnection` | リアクティブな接続状態 |
-| `useDefaults` | プロバイダーレベルのデフォルト値を読み取り |
+| `useDefaults` | プロバイダーレベルのデフォルト設定の読み取り |
 | `useHydration` | SSR ハイドレーション状態 |
 
-> **プロキシ形式 vs. スタンドアロン形式。** `useService` プロキシはメソッドごとに `.call`、`.useQuery`、`.useMutation` を公開します。`useInfiniteQuery`、`useQueries`、`useSubscription` は **スタンドアロンフック** です — プロキシ上のメソッドではありません。直接呼び出し、`queryKey` / `queryFn`（または `event`）を自身で構築してください。
+> **プロキシ形式とスタンドアロン形式の違い:** `useService` プロキシは、メソッドごとに `.call`、`.useQuery`、`.useMutation` を公開します。一方、`useInfiniteQuery`、`useQueries`、`useSubscription` は**スタンドアロンフック**であり、プロキシ上のメソッドではありません。直接呼び出し、`queryKey` / `queryFn`（または `event`）を自身で構築して指定してください。
 
-## `useQuery` — 基本のデータ取得フック {#usequery--the-workhorse}
+## `useQuery` — 中核となるフック {#usequery--the-workhorse}
 
-型付きプロキシ経由（推奨 — 位置引数の配列を渡し、プロキシが `queryKey` / `queryFn` を自動供給するためオプションではこれらを省略します）：
+型付きプロキシ経由の呼び出し（推奨 — 位置引数の配列を渡し、プロキシが `queryKey`/`queryFn` を自動供給するためオプションでは省略します）:
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -110,7 +110,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-スタンドアロン形式 — `queryKey` と `queryFn` を自身で指定します：
+スタンドアロン形式 — `queryKey` と `queryFn` を自身で指定します:
 
 ```tsx
 import { useQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -122,27 +122,37 @@ const { data } = useQuery<User>({
 });
 ```
 
-戻り値（`QueryResult<T>`）：
+戻り値（`QueryResult<T>`）の内容:
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
-  data:           TData | undefined;
-  error:          TError | null;
-  status:         'idle' | 'loading' | 'success' | 'error';
-  isLoading:      boolean;
-  isError:        boolean;
-  isSuccess:      boolean;
-  isIdle:         boolean;
-  isFetching:     boolean;   // true also when refetching cached data
-  isRefetching:   boolean;   // fetching while not in the initial load
-  isStale:        boolean;
-  isPreviousData: boolean;   // true while keepPreviousData carries a prior key over
-  dataUpdatedAt:  number;
-  errorUpdatedAt: number;
-  refetch:        () => Promise<QueryResult<TData, TError>>;
-  remove:         () => void; // drop this query from the cache
+  data:             TData | undefined;
+  error:            TError | null;
+  status:           'idle' | 'loading' | 'success' | 'error';
+  isLoading:        boolean;
+  isError:          boolean;
+  isSuccess:        boolean;
+  isIdle:           boolean;
+  isFetching:       boolean;   // true also when refetching cached data
+  isRefetching:     boolean;   // fetching while not in the initial load
+  isStale:          boolean;
+  isPreviousData:   boolean;   // true while keepPreviousData carries a prior key over
+  lastReadRevision: number;    // monotonic revision advancing once per accepted cache read
+  isReadConfirmed:  boolean;   // true only when displayed value comes from an accepted read for this key
+  dataUpdatedAt:    number;
+  errorUpdatedAt:   number;
+  refetch:          () => Promise<QueryResult<TData, TError>>;
+  remove:           () => void; // drop this query from the cache
 }
 ```
+
+### 受理された読み取りの監視（`QueryRead`） {#observing-an-accepted-read}
+
+`useQuery`、`useQueries`、`useInfiniteQuery`、および `useSensitiveQuery` は `QueryRead`（`{ lastReadRevision, isReadConfirmed }`）を拡張します:
+
+- `lastReadRevision` は `0` から始まり、すべてのオブザーバーを横断して受理されたキャッシュ読み取りごとに 1 回ずつ単調増加します（ペイロードやタイムスタンプが同一であっても増加します）。
+- `isReadConfirmed` は、表示中の値が現在のキーに対して受理された読み取りに由来する場合にのみ `true` になります。バックグラウンド更新中は最初の失敗が発生するまで `true` を維持しますが、リトライのバックオフ（`onBackoff`）、ローカルキャッシュへの書き込み（`set`/`update`）、`invalidate`、エラー、選択（`select`）エラー、`initialData`/`placeholderData`/`keepPreviousData` の使用、ハイドレートされた SSR スナップショット、または無効化済みの無限クエリへのページ追加時には即座にクリアされます。
+- **パッシブな無効化オブザーバー（`QueryObserverOptions`）:** `useQuery` と `useQueries` では、RPC 処理を発行せずに共有キーを監視するため、`queryFn` **なし**の `{ queryKey, enabled: false }` が許可されています（`queryFn` なしで `refetch()` を呼ぶと、現在コミットされているスナップショットが返されます）。
 
 ### クエリオプション {#query-options}
 
@@ -169,7 +179,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-`RetryConfig`（`retry` がオブジェクトの場合）：
+`RetryConfig`（`retry` にオブジェクトを指定する場合）:
 
 ```typescript
 interface RetryConfig {
@@ -181,15 +191,15 @@ interface RetryConfig {
 }
 ```
 
-リトライ回数のデフォルトは 3 回で、上限は `MAX_RETRIES = 10` にハードキャップされています。リトライ不可のエラー（`QueryCapacityError` を含む `retryable === false`）、アボート / キャンセルエラー、認証エラー、またはリトライ不可の HTTP ステータス（`ErrorCode.TOO_EARLY` およびリトライ可能コードを除く）が発生した場合、リトライは直ちに停止します。サーバーがリトライ待機時間（`retryAfterMs` または `details.retryAfter`）を返した場合、`fetchWithRetry` は `@omnitron-dev/netron-protocol` の `retryDelayFloorMs(err)` を使用して、バックオフ遅延とサーバー指定待機時間の大きい方を採用し、必要な待機時間が `maxDelay` またはタイマー上限（`2_147_483_647` ms）を超える場合は直ちに拒否します。インターバルポーリングはマウントされたオブザーバー間で `(cache, delay, queryKey)` ごとに 1 つの `setInterval` を共有し、`fetchStatus === 'fetching'` の間（キューに入れられた読み取りやリトライのバックオフ待機を含む）はティックをスキップし、`refetchIntervalInBackground: true` が設定されていない限り非表示タブでは一時停止します。
+リトライ回数はデフォルトで 3 回、上限は `MAX_RETRIES = 10` に固定されています。リトライ不可能なエラー（`QueryCapacityError` を含む `retryable === false`）、中断／キャンセルエラー、認証失敗、またはリトライ対象外の HTTP ステータス（`ErrorCode.TOO_EARLY` およびリトライ可能コード以外）が発生した場合は即座にリトライを停止します。サーバーがリトライ待機時間（`retryAfterMs` または `details.retryAfter`）を返した場合、`fetchWithRetry` は `@omnitron-dev/netron-protocol` の `retryDelayFloorMs(err)` を使用してバックオフ遅延とサーバー指定時間のどちらか大きい方を採用し、必要な待機時間が `maxDelay` またはタイマー上限（`2_147_483_647` ms）を超える場合は即座に reject します。インターバルポーリングではマウント中のオブザーバー間で `(cache, delay, queryKey)` ごとに 1 つの `setInterval` を共有し、`fetchStatus === 'fetching'` の間（キュー待ちの読み取りやリトライのバックオフ待機中を含む）はティックをスキップします。また、`refetchIntervalInBackground: true` が設定されていない限り、非表示のタブでは一時停止します。
 
 ### キャッシュキー {#cache-key}
 
-プロキシ形式ではキーは `[service, method, ...args]` になります。同じクエリを呼び出す 2 つのコンポーネントはデータを共有し、1 回のキャッシュ無効化で両方が更新されます。スタンドアロン形式では `queryKey` を直接指定します。
+プロキシ形式では、キーは `[service, method, ...args]` となります。同じクエリを呼び出す 2 つのコンポーネントはデータを共有し、1 回の無効化（invalidation）で両方が更新されます。スタンドアロン形式では、`queryKey` を直接指定します。
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-`queryKey` が変更されたとき（ページング、フィルタリング、選択の切り替え）、新しいキーの読み込み中にローディング状態へ空白化するのではなく、前のキーのデータを表示し続けます。引き継がれたレンダリングには `isPreviousData: true` のフラグが付きます：
+`queryKey` が変更された際（ページング、フィルタリング、選択切り替えなど）、ローディング状態に切り替えて画面を空にするのではなく、新しいキーの読み込み中も前のキーのデータを表示し続けます。引き継がれたレンダリングには `isPreviousData: true` フラグが付与されます:
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -206,11 +216,11 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-新しいキーが解決されると `isPreviousData` は `false` に戻ります。`useQuery`、`useInfiniteQuery`、および `useQueries` のクエリ単位でサポートされています。アカウントや権限の境界をまたぐ場合は、未承認のビューを読み込んでいる間に前のプリンシパルのスナップショットが表示されないよう `keepPreviousData` を無効にしてください（[キャッシュ — アカウントと権限の境界](./caching.md#account-and-permission-boundaries)を参照）。
+新しいキーが解決されると `isPreviousData` は `false` に戻り、`previousDataRef` が `{ key, data, dataUpdatedAt }` をひとまとめに紐づけることで、キーのエラー、クライアント変更、またはキャッシュ削除時に古いデータが即座に取り消されます。`useQuery`、`useInfiniteQuery`、および `useQueries` の個別クエリでサポートされています。アカウントや権限の境界をまたぐ場合は、認可されていないビューの読み込み中に以前のプリンシパルのスナップショットが表示されないよう、`keepPreviousData` を無効にしてください（[キャッシュ — アカウントと権限の境界](./caching.md#account-and-permission-boundaries)を参照）。
 
-## `useSensitiveQuery` — 閲覧単位の機密読み取り {#usesensitivequery}
+## `useSensitiveQuery` — ビジットスコープのプライベート読み取り {#usesensitivequery}
 
-認証情報、リカバリーコード、ウォレット残高、その他非表示タブ・ナビゲーション・アクセス変更をまたいでメモリに残してはならない機密レコードを表示する場合は、`useSensitiveQuery<TData, TError>(options: SensitiveQueryOptions<TData, TError>)`（`@omnitron-dev/netron-react` および `@omnitron-dev/netron-react/hooks` からエクスポートされ、`@omnitron-dev/prism/netron` から `useNetronSensitiveQuery` として再エクスポート）を使用してください：
+認証情報、リカバリーコード、ウォレット残高など、タブの非表示化、ページ遷移、アクセス権の変更をまたいでメモリ上に残してはならない機密レコードを表示する場合は、`useSensitiveQuery<TData, TError>(options: SensitiveQueryOptions<TData, TError>)`（`@omnitron-dev/netron-react` および `@omnitron-dev/netron-react/hooks` からエクスポートされ、`@omnitron-dev/prism/netron` からは `useNetronSensitiveQuery` として再エクスポート）を使用してください:
 
 ```tsx
 import {
@@ -235,15 +245,15 @@ function RecoveryCodes({ visitId, sessionActive }: { visitId: string; sessionAct
 }
 ```
 
-`SensitiveQueryOptions` は `'queryKey' | 'queryFn' | 'enabled' | 'staleTime' | 'select' | 'onSuccess' | 'onError' | 'onSettled'` に加えて、`isSessionActive?: () => boolean`、`clearOnWindowBlur?: boolean`（デフォルト `false`）、および `visitKey?: string | number` を受け取ります。自動リトライ（`retry: false`）、ポーリング、`placeholderData`、`initialData`、`keepPreviousData`、`refetchOnWindowFocus`、および `refetchOnReconnect` は意図的に除外されています：
+`SensitiveQueryOptions` は `'queryKey' | 'queryFn' | 'enabled' | 'staleTime' | 'select' | 'onSuccess' | 'onError' | 'onSettled'` に加えて、`isSessionActive?: () => boolean`、`clearOnWindowBlur?: boolean`（デフォルト `false`）、および `visitKey?: string | number` を受け取ります。自動リトライ（`retry: false`）、ポーリング、`placeholderData`、`initialData`、`keepPreviousData`、`refetchOnWindowFocus`、および `refetchOnReconnect` は意図的に除外されています:
 
-- **SSR および可視性バリア:** SSR 中、無効時、または非表示 / ブラー中はアイドル状態を返します（`QueryCache.dehydrate()` から自動的に除外されます）。`pagehide`、非表示の `visibilitychange`、または `blur`（`clearOnWindowBlur: true` の場合。`document.hasFocus()` によるブラー取りこぼし対策を含む）が発生すると、`flushSync` 経由で同期的にデータを取り下げ、プライベートキャッシュエントリを削除して保留中の読み取りをアボートします。`pagehide` バリアはオブザーバーのアンマウントや新しい閲覧をまたいで `pageshow` が到着するまで持続します。
-- **閲覧単位およびキャッシュの分離:** ポリシー、ジェネレーション、および `visitKey` をキーとしたプライベートキャッシュ名前空間にエントリを保存し、同じパブリック `queryKey` を持つ通常の `useQuery` エントリから分離されます。また、マウント時に離脱中のリーダーからデータが引き継がれることはありません。パブリックの `remove`、`invalidate`、`cancelAll`、および 401/403 による失効は、そのパブリック `queryKey` に一致するすべてのアクティブな機密バリアントにも適用されます。
-- **重複排除された復元と `refetch()`:** `pageshow` / 可視化 / フォーカスによって戻ると、`staleTime` に関わらず、キャッシュ、ポリシー、閲覧、およびキーごとに 1 回の共有された新しい読み取りがトリガーされます。`refetch()` を呼び出すと、共有しているオブザーバー全体で現在のプライベート結果が同期的に取り下げられ、再フェッチ前に以前の読み取りがアボートされます（リフレッシュに失敗すると `data` は `undefined` にクリアされます）。最後のアンマウント時には、完了済みの結果は直ちに期限切れになり、実行中の読み取りは React StrictMode の再接続のために 1 マイクロタスクだけ保持されます。
+- **SSR と可視性バリア:** SSR 中、無効化時、または非表示／フォーカス喪失（blurred）時にはアイドル状態を返します（`QueryCache.dehydrate()` からも自動的に除外されます）。`pagehide`、非表示への `visibilitychange`、または `blur`（`clearOnWindowBlur: true` の場合、`document.hasFocus()` による取りこぼし防止を含む）が発生すると、`flushSync` を介して同期的にデータを取り下げ、プライベートキャッシュエントリを削除して保留中の読み取りを中断します。`pagehide` バリアは `pageshow` が到着するまで、オブザーバーのアンマウントや新しいビジットをまたいで持続します。
+- **ビジットとキャッシュの分離:** エントリはポリシー、世代（generation）、および `visitKey` をキーとするプライベートキャッシュ名前空間に保存され、同じパブリック `queryKey` を持つ通常の `useQuery` エントリとは分離されます。マウント時に離脱中のリーダーからシードされることもありません。一方で、パブリックな `remove`、`invalidate`、`cancelAll`、および 401/403 による失効処理は、そのパブリック `queryKey` に一致するすべてのアクティブな機密バリアントに適用されます。
+- **重複排除された復元と `refetch()`:** `pageshow` / visible / focus によって復帰すると、`staleTime` に関係なくキャッシュ・ポリシー・ビジット・キーの組み合わせごとに 1 回だけ共有の最新読み取りがトリガーされます。`refetch()` を呼び出すと、共有しているすべてのオブザーバー間で現在のプライベート結果が同期的に取り下げられ、再取得の前に以前の読み取りが中断されます（再取得に失敗した場合、`data` は `undefined` にクリアされます）。最後のアンマウント時には完了済みの結果は即座に失効し、実行中の読み取りのみ React StrictMode の再接続に備えて 1 マイクロタスク分保持されます。
 
-## `useMutation` — 書き込み操作 {#usemutation--for-writes}
+## `useMutation` — 書き込み用フック {#usemutation--for-writes}
 
-プロキシ経由（`mutationFn` は自動的に供給され、`mutate` の引数がメソッドの引数になります）：
+プロキシ経由の呼び出し（`mutationFn` は自動的に供給され、`mutate` の引数はそのままメソッドの引数になります）:
 
 ```tsx
 function InviteForm() {
@@ -265,24 +275,24 @@ function InviteForm() {
 }
 ```
 
-`MutationResult` のフィールド：
+`MutationResult` のフィールド:
 
-| フィールド | 目的 |
+| フィールド | 用途 |
 | ----- | ------- |
-| `mutate(variables)` | Fire-and-forget 型のミューテーション実行 |
-| `mutateAsync(variables)` | 結果の `Promise` を返す |
-| `isLoading` | 現在実行中（`isPending` **ではない**） |
+| `mutate(variables)` | 結果を受け取らない（fire-and-forget）ミューテーション実行 |
+| `mutateAsync(variables)` | 結果の `Promise` を返すミューテーション実行 |
+| `isLoading` | 現在実行中かどうか（`isPending` では**ありません**） |
 | `isIdle` / `isSuccess` / `isError` | ステータスフラグ |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
-| `data` / `error` / `variables` | 結果、エラー、最後の変数 |
+| `data` / `error` / `variables` | 結果、エラー、最後の引数変数 |
 | `context` | `onMutate` から返された値 |
-| `reset()` | ステータスをアイドル状態にリセット |
+| `reset()` | ステータスをアイドル状態へリセット |
 
-オプション：`mutationFn`（スタンドアロンのみ）、`mutationKey`、`onMutate`、`onSuccess(data, variables, context)`、`onError(error, variables, context)`、`onSettled(data, error, variables, context)`、`retry`、`retryDelay`、および `invalidateQueries: QueryKey[]`（成功時に無効化されます）。
+オプション: `mutationFn`（スタンドアロン形式のみ）、`mutationKey`、`onMutate`、`onSuccess(data, variables, context)`、`onError(error, variables, context)`、`onSettled(data, error, variables, context)`、`retry`、`retryDelay`、および `invalidateQueries: QueryKey[]`（成功時に無効化されます）。
 
 ### 楽観的更新 {#optimistic-updates}
 
-直接の読み書き（`get` / `set`）を行うには `client.getQueryCache()` を通じてキャッシュにアクセスし、クライアント自体は `*Queries` ヘルパー（`cancelQueries`、`invalidateQueries`）を公開しています：
+キャッシュの直接の読み書き（`get` / `set`）は `client.getQueryCache()` を介して行い、クライアント自体は `*Queries` ヘルパー（`cancelQueries`、`invalidateQueries`）を公開しています:
 
 ```tsx
 const client = useNetronClient();
@@ -307,33 +317,37 @@ const updateProfile = users.updateProfile.useMutation({
 
 ## `useSubscription` — リアルタイムデータ {#usesubscription--live-data}
 
-`useSubscription` は **スタンドアロンのイベントベース** フックです（サービスプロキシ上のメソッドではありません）。WebSocket 経由で配信される名前付きサーバーイベントを購読します：
+`useSubscription` は**スタンドアロンのイベントベース**フックです（サービスプロキシ上のメソッドではありません）。初回接続および再接続時にネイティブの Netron ワイヤータスク（`CORE_TASK_SUBSCRIBE`、`CORE_TASK_UNSUBSCRIBE`、受信側の `CORE_TASK_EMIT`）を使用し、`<NetronProvider>`（`backend` は省略）と `<MultiBackendProvider>`（WebSocket バックエンド名を指定して `backend` を渡す）の両方で動作し、サーバーの `emit` 引数をタプルとして配信します:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
 
 function LiveOrders() {
-  const { data, history, isConnected, isSubscribed, error } =
-    useSubscription<Order>({
+  const { data, history, isConnected, isSubscribed, status, generation, gap, error } =
+    useSubscription<[Order]>({
       event:  'orders.updated',
-      filter: (o) => o.tier === 'pro',
-      onData: (o) => console.log('new order', o.id),
+      // Under MultiBackendProvider, select the WebSocket backend: backend: 'streams',
+      filter: ([o]) => o.tier === 'pro',
+      onData: ([o]) => console.log('new order', o.id),
+      onGap:  (reason) => console.warn('reconcile missed events:', reason), // 'disconnect' | 'buffer' | 'unconfirmed'
     });
 
   return (
     <div>
-      <Status connected={isConnected} />
-      <OrderStream items={history} latest={data} />
+      <Status connected={isConnected} status={status} generation={generation} gap={gap} />
+      <OrderStream items={history} latest={data?.[0]} />
     </div>
   );
 }
 ```
 
-`SubscriptionResult`：`data`（最新アイテム）、`history`（受信したアイテム、上限 100 件）、`isConnected`、`isSubscribed`、`error`、`unsubscribe()`、`resubscribe()`、`clearHistory()`。オプション：`event`（必須）、`filter`、`transform`、`buffer`（`{ size, timeout, strategy }`）、`enabled`、`onData`、`onError`、`onConnect`、`onDisconnect`。React サブスクリプションマネージャーは WebSocket の再接続後にイベントを再登録します。取りこぼしたイベントはサービスのカーソルまたは新しいスナップショットから復旧してください。
+`SubscriptionResult` のプロパティ: `data`（最新アイテム）、`history`（受信アイテム一覧、上限 100 件）、`isConnected`、`isSubscribed`、`status`（`SubscriptionStatus`: `'idle' | 'disconnected' | 'pending' | 'accepted' | 'refused' | 'unconfirmed'`）、`generation`（接続ごとの単調増加カウンター）、`gap`（欠損イベントカウンター）、`error`、`unsubscribe()`、`resubscribe()`、`clearHistory()`。オプション: `event`（必須）、`backend`（`MultiBackendProvider` 配下では必須、`NetronProvider` 配下では指定不可）、`filter`、`transform`、`buffer`（`{ size, timeout, strategy }`）、`enabled`、`onData`、`onGap(reason: SubscriptionGap)`、`onError`、`onConnect`、`onDisconnect`。
+
+`isSubscribed` と `onConnect` は、**サーバーから `accepted` 応答（`null`/`undefined` または `{ success: true }`）を受信した後にのみ**発火します。リモートから拒否応答が返された場合は `status: 'refused'` が設定され、トランスポート／タイムアウトエラーや無効なペイロードの場合は `'unconfirmed'` が設定されます。`resubscribe()` を呼び出すと拒否または未確認のサブスクリプションをオンデマンドで再試行し、サブスクライブ解除を行うとバッファリング中のフック更新がキャンセルされます。フォールバックの HTTP ポーリングを停止する前に、現在のバックエンド、イベント、アクセススコープ、`generation`、および `gap` に対する正規の読み取り（authoritative read）を完了させてください。
 
 ## `useInfiniteQuery` — ページネーション {#useinfinitequery--pagination}
 
-スタンドアロンフックです。`queryKey`、型付き `pageParam` を受け取る `queryFn`、`getNextPageParam`、および `initialPageParam` を指定します：
+スタンドアロンのフックです。`queryKey`、型付きの `pageParam` を受け取る `queryFn`、`getNextPageParam`、および `initialPageParam` を指定します。
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -367,13 +381,13 @@ return (
 );
 ```
 
-`InfiniteQueryResult`：`data`（`{ pages, pageParams }`）、`fetchNextPage()` / `fetchPreviousPage()`、`hasNextPage` / `hasPreviousPage`、`isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`、`status`、`isLoading` / `isError` / `isSuccess`、`isPreviousData`、`refetch()`。オプションでは `getPreviousPageParam`、`staleTime`、`cacheTime`、`enabled`、`retry`、`onSuccess(data)` / `onError` に加えて、`suspense`、`useErrorBoundary`、`keepPreviousData`（`useQuery` と同じセマンティクス）も受け付けます。
+`InfiniteQueryResult`: `data`（`{ pages, pageParams }`）、`fetchNextPage()` / `fetchPreviousPage()`、`hasNextPage` / `hasPreviousPage`、`isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`、`status`、`isLoading` / `isError` / `isSuccess`、`isPreviousData`、`lastReadRevision`、`isReadConfirmed`、`refetch()` を返します。オプションでは `getPreviousPageParam`、`staleTime`、`cacheTime`、`enabled`、`retry`、`onSuccess(data)` / `onError` に加え、`suspense`、`useErrorBoundary`、`keepPreviousData`（`useQuery` と同じセマンティクス）も受け付けます。
 
-> 無限クエリ用の型（`InfiniteQueryOptions`、`InfiniteQueryResult`、`InfiniteData`、`InfiniteQueryFunctionContext`）はパッケージルートからエクスポートされています。
+> 無限クエリ関連の型（`InfiniteQueryOptions`、`InfiniteQueryResult`、`InfiniteData`、`InfiniteQueryFunctionContext`）はパッケージルートからエクスポートされています。
 
 ## `useQueries` — 並列読み取り {#usequeries--parallel-reads}
 
-スタンドアロンフックです。各エントリは（`{ service, method, args }` の形式ではなく）**完全なクエリ設定**（`queryKey` + `queryFn`、および任意のクエリ単位オプション）です。オプションの `combine` で結果をカスタム値に集約できます：
+スタンドアロンのフックです。各エントリは `{ service, method, args }` の形式ではなく、**完全なクエリ設定**（`queryKey` + `queryFn`、およびクエリごとの任意のオプション）です。オプションの `combine` を指定すると、結果をカスタム値に集約できます。
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -390,7 +404,7 @@ const results = useQueries({
 const users = results.map(r => r.data).filter(Boolean);
 ```
 
-`combine` を使用する場合：
+`combine` を使用する場合:
 
 ```tsx
 const { users, posts } = useQueries({
@@ -402,11 +416,11 @@ const { users, posts } = useQueries({
 });
 ```
 
-各エントリは `QueryObserverResult<T>`（`isPreviousData` を含む `QueryResult` と同じ形状）であり、すべてのクエリが並列で発行されます。`suspense`、`useErrorBoundary`、および `keepPreviousData` は **クエリ単位で** 尊重されます。
+各エントリは `QueryObserverResult<T>`（`isPreviousData`、`lastReadRevision`、`isReadConfirmed` を含む `QueryResult` と同じ構造であり、`queryFn` なしのパッシブな `{ queryKey, enabled: false }` エントリも受け付けます）となり、すべてのクエリが並列に実行されます。`suspense`、`useErrorBoundary`、`keepPreviousData` は**クエリごと**に適用されます。
 
 ## Suspense とエラーバウンダリ {#suspense--error-boundaries}
 
-`useSuspenseQuery` フックは **ありません**。Suspense は既存のフックの **オプション** です — `suspense: true` を設定すると、データ解決まで最も近い `<Suspense>` バウンダリがフォールバックを表示するように、実行中のフェッチをスローします：
+`useSuspenseQuery` フックは**存在しません**。Suspense は既存フックの**オプション**として提供されており、`suspense: true` を指定すると、データが解決されるまで最も近い `<Suspense>` バウンダリがフォールバックを表示するように、実行中のフェッチをスローします。
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -421,7 +435,7 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary` はクエリエラーを `error` として返す代わりに、最も近い React エラーバウンダリへ再スローします。選択的にエスカレーションするための真偽値または述語関数 `(error) => boolean` を受け取ります：
+`useErrorBoundary` は、クエリエラーを `error` として返す代わりに、最も近い React エラーバウンダリへ再スローします。ブール値、または選択的にエスカレーションするための述語関数 `(error) => boolean` を指定できます。
 
 ```tsx
 import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
@@ -433,11 +447,11 @@ useQuery({
 });
 ```
 
-`suspense` と `useErrorBoundary` はどちらも `useQuery`、`useInfiniteQuery`、および `useQueries` のクエリ単位でサポートされています。（`suspense` が有効な場合、クエリエラーは自動的にエラーバウンダリへエスカレーションされます。）
+`suspense` と `useErrorBoundary` はどちらも `useQuery`、`useInfiniteQuery`、および `useQueries` のクエリ単位でサポートされています（`suspense` が有効な場合、クエリエラーは自動的にエラーバウンダリへエスカレーションされます）。
 
 ## `useService` — 型付きプロキシ {#useservice--typed-proxy}
 
-推奨されるエントリーポイントです。すべてのメソッドで `.call`、`.useQuery`、`.useMutation` を公開するプロキシを返します。
+推奨されるエントリポイントです。すべてのメソッドが `.call`、`.useQuery`、`.useMutation` を公開するプロキシを返します。
 
 ```tsx
 const users = useService<UserService>('users');
@@ -447,7 +461,7 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-型はインポートしたインターフェースからそのまま流れ込むため、スキーマの同期やコード生成、型の乖離は発生しません。（`useInfiniteQuery`、`useQueries`、`useSubscription` はスタンドアロンで提供されています — それぞれのセクションを参照してください。）
+型はインポートしたインターフェースから直接伝播するため、スキーマ同期やコード生成は不要で、型のズレも起きません（`useInfiniteQuery`、`useQueries`、`useSubscription` はスタンドアロンです。それぞれのセクションを参照してください）。
 
 ### カスタムサービスフック {#custom-service-hook}
 
@@ -462,11 +476,11 @@ function Component() {
 }
 ```
 
-`createServiceHook(name, defaultOptions?)` はサービス名でカリー化された `useService` であり、多くのコンポーネントが同じサービスにアクセスする場合に便利です。
+`createServiceHook(name, defaultOptions?)` は `useService` をサービス名でカリー化したものであり、多くのコンポーネントが同じサービスにアクセスする場合に便利です。
 
 ## 認証 {#authentication}
 
-`@omnitron-dev/netron-react/auth` は認証コンテキストとルートガードを提供します。`config` ブロックと、実際のサインイン（例: Netron の認証コアタスクの実行）を行い `AuthResult` を返す `onLogin` ハンドラーでプロバイダーを設定します。
+`@omnitron-dev/netron-react/auth` は認証コンテキストとルートガードを提供します。`config` ブロックと、実際のサインインを実行して `AuthResult` を返す `onLogin` ハンドラー（例: Netron の認証コアタスクを実行するなど）を指定してプロバイダーを設定します。
 
 ```tsx
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
@@ -507,7 +521,7 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` は `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }` を返します。（`useUser`、`useIsAuthenticated`、`useAuthRequired` は便利なセレクターです。）`AuthProvider` は `AuthenticationClient` からの `cross-tab-sync` イベントをリッスンし、`AuthContext.roles` / `permissions` から `user.roles` および `user.permissions` を直接抽出します。
+`useAuth()` は `{ isAuthenticated, user, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }` を返します（`useUser`、`useIsAuthenticated`、`useAuthRequired` は便利なセレクターです）。`AuthProvider` は `AuthenticationClient` からの `cross-tab-sync` イベントをリッスンし、`AuthContext.roles` / `permissions` から `user.roles` と `user.permissions` を直接抽出します。
 
 ### ガード {#guards}
 
@@ -538,9 +552,9 @@ function UserMenu() {
 
 エクスポートされているガード: `AuthGuard`、`GuestGuard`、`RoleGuard`、`PermissionGuard`、`Show`、`Hide`。
 
-## マルチバックエンドのサポート {#multi-backend-support}
+## マルチバックエンドサポート {#multi-backend-support}
 
-アプリケーションが複数の Netron サーバー（例: ID 管理用、メディア用、アナリティクス用など）と通信する場合は、（**netron-browser** の）`createMultiBackendClient` と `MultiBackendProvider` を組み合わせて使用します。
+アプリが複数の Netron サーバー（例: 認証用、メディア用、分析用など）と通信する場合は、`createMultiBackendClient`（**netron-browser** から提供）と `MultiBackendProvider` を併用します。
 
 ```tsx
 import { createMultiBackendClient }
@@ -581,23 +595,23 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` では `defaultBackend` や `shared` ブロック（すべてのバックエンドに適用されるタイムアウト / ヘッダー / 認証設定）も指定できます。`routing` は `patterns` と明示的な `services` マップをサポートしています。
+`MultiBackendClientOptions` では、`defaultBackend` や `shared` ブロック（すべてのバックエンドに適用されるタイムアウト / ヘッダー / 認証）も指定できます。`routing` は `patterns` と明示的な `services` マップをサポートします。
 
 ### バックエンド対応フック {#backend-aware-hooks}
 
 | フック | 用途 |
-| ------ | ---- |
-| `useBackend(name)` | 名前で型付きバックエンドクライアントを取得します |
-| `useBackendConnectionState(name)` | バックエンドごとの接続状態を取得します |
-| `useBackendService(backend, service)` | 指定したバックエンドから型付きサービスを取得します |
-| `useBackendQuery(backend, query)` | 指定したバックエンドに対してクエリを実行します |
-| `useBackendMutation(backend, mutation)` | 指定したバックエンドに対してミューテーションを実行します |
-| `useAllBackendsConnected()` | すべてのバックエンドが接続されている場合に true を返します |
-| `useAnyBackendConnected()` | 少なくとも 1 つのバックエンドが接続されている場合に true を返します |
+| ---- | ------- |
+| `useBackend(name)` | 名前で型付きバックエンドクライアントを取得 |
+| `useBackendConnectionState(name)` | バックエンドごとの接続状態 |
+| `useBackendService(backend, service)` | 特定のバックエンドから型付きサービスを取得 |
+| `useBackendQuery(backend, query)` | 特定のバックエンドに対するクエリを実行 |
+| `useBackendMutation(backend, mutation)` | 特定のバックエンドに対するミューテーションを実行 |
+| `useAllBackendsConnected()` | すべてのバックエンドが接続されている場合にのみ true |
+| `useAnyBackendConnected()` | 少なくとも 1 つのバックエンドが接続されている場合に true |
 
 ### バックエンド対応コンポーネント {#backend-aware-components}
 
-単一の名前付きバックエンド、必須バックエンドのグループ、およびフェイルオーバーペアを使用した動作例については、[接続状態に応じたレンダリング](./multi-backend.md#connection-aware-rendering)を参照してください。
+単一の名前付きバックエンド、必須バックエンドのグループ、およびフェイルオーバーペアを使用した動作例については、[接続状態に応じたレンダリング](./multi-backend.md#connection-aware-rendering) を参照してください。
 
 ## 接続状態に応じたレンダリング（単一バックエンド） {#connection-aware-rendering-single-backend}
 
@@ -618,7 +632,7 @@ function Dashboard() {
 
 ## キャッシュ管理 {#cache-management}
 
-**クライアント**は広範なキャッシュ操作を提供し、（`client.getQueryCache()` 経由で取得する）`QueryCache` はキーごとの読み書き操作を提供します。
+**クライアント**は広範囲なキャッシュ操作を公開し、`QueryCache`（`client.getQueryCache()` 経由）はキー単位の読み取り・書き込みを公開します。
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -642,33 +656,33 @@ function AdminControls() {
 }
 ```
 
-クライアントのメソッド:
+クライアントメソッド:
 
 | メソッド | 効果 |
-| -------- | ---- |
-| `invalidateQueries(filters?)` | 一致するクエリを stale としてマークし、サブスクライブ中のコンポーネントで再フェッチを行います |
-| `removeQueries(filters?)` | 一致するクエリをキャッシュから削除します |
-| `cancelQueries(filters?)` | 実行中の一致するクエリを中断します |
-| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | レンダリングせずにキャッシュをウォームアップします（実行中のクエリとは重複排除され、読み取りキューが満杯の場合はスキップされます） |
-| `resetQueryScope()` / `getQueryScopeRevision()` | クエリとミューテーションのキャッシュをクリアしてスコープリビジョンをインクリメントし、`<NetronProvider>` が再接続せずにオブザーバーを再マウントできるようにします |
-| `clear()` | すべてのキャッシュを破棄します |
-| `getQueryCache()` / `getMutationCache()` | 基盤となるキャッシュを取得します（`getQueryCache().getReadStats()` は集計された読み取りアドミッションカウンターを返します） |
-| `getQueryState(queryKey)` | クエリの完全な状態を読み取ります |
-| `dehydrate()` / `hydrate(state)` | SSR 用です（下記参照） |
+| ------ | ------ |
+| `invalidateQueries(filters?)` | 一致するクエリを stale とマークし、購読中のコンポーネントが再フェッチ |
+| `removeQueries(filters?)` | 一致するクエリをキャッシュから削除 |
+| `cancelQueries(filters?)` | 一致する実行中のクエリを中止 |
+| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | レンダリングせずにキャッシュをウォームアップ（実行中のクエリとは重複排除し、読み取りキューが満杯の場合はスキップ） |
+| `resetQueryScope()` / `getQueryScopeRevision()` | クエリとミューテーションのキャッシュをクリアし、スコープリビジョンをインクリメントして、再接続せずに `<NetronProvider>` がオブザーバーを再マウントするようにする |
+| `clear()` | すべてを削除 |
+| `getQueryCache()` / `getMutationCache()` | 基盤となるキャッシュ（`getQueryCache().getReadStats()` は集計された読み取りアドミッションカウンターを返す） |
+| `getQueryState(queryKey)` | クエリの完全な状態を読み取る |
+| `dehydrate()` / `hydrate(state)` | SSR 用（下記参照） |
 
-`QueryCache` のメソッド（`onMutate` 内での直接の読み書き用）:
+`QueryCache` メソッド（`onMutate` 内での直接の読み書き用）:
 
 | メソッド | 効果 |
-| -------- | ---- |
-| `get(queryKey)` | サブスクライブせずにキャッシュ済みデータを読み取ります |
-| `set(queryKey, data, staleTime?)` | キャッシュに書き込みます |
-| `invalidate(queryKey)` | 指定した 1 つのキーを stale としてマークします |
-| `remove(queryKey)` | 指定した 1 つのキーを削除します |
-| `findAll(filters?)` | 一致するクエリを一覧取得します |
-| `cancelAll(filters?)` | 一致する実行中のクエリを中断します |
-| `subscribe(queryKey, observer, cacheTime?)` | 低レベルの変更サブスクリプションを登録します |
+| ------ | ------ |
+| `get(queryKey)` | 購読せずにキャッシュ済みデータを読み取る |
+| `set(queryKey, data, staleTime?)` | キャッシュに書き込む |
+| `invalidate(queryKey)` | 1 つのキーを stale とマーク |
+| `remove(queryKey)` | 1 つのキーを削除 |
+| `findAll(filters?)` | 一致するクエリを一覧取得 |
+| `cancelAll(filters?)` | 一致する実行中のクエリを中止 |
+| `subscribe(queryKey, observer, cacheTime?)` | 低レベルの変更購読 |
 
-フィルターは生のキー配列**ではなく**、`QueryFilters` オブジェクト（`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`）です。デフォルトではキーの部分一致が使用されます。
+フィルターは単なるキー配列では**なく**、`QueryFilters` オブジェクト（`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`）です。デフォルトではキーの部分一致が適用されます。
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -688,11 +702,11 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-SSR モードを有効にするには、クライアント設定で `ssr: { enabled: true, dehydrateTimeout? }` を指定します。初回レンダリング時のハイドレーション不一致を回避する必要があるコンポーネント向けに、`useHydration()` がハイドレーションフラグを公開しています。また、`<NetronProvider>` は初回レンダリングからエフェクト実行までの間に発生するクエリスコープの変更に対して `dehydratedState` のハイドレーションを保護するため、認証やスコープのリセット後に古い SSR データが適用されることはありません。
+SSR モードを有効にするには、クライアント設定で `ssr: { enabled: true, dehydrateTimeout? }` を指定します。`useHydration()` は、初回レンダリング時にハイドレーションの不一致を避ける必要があるコンポーネント向けにハイドレーションフラグを公開します。また、`<NetronProvider>` は初回レンダリングからエフェクト実行までの間に発生するクエリスコープの変更に対して `dehydratedState` のハイドレーションを保護し、認証やスコープのリセット後に古い SSR データが適用されないようにします。
 
 ## 状態管理 {#state-management}
 
-`netron-react` には汎用的な状態管理ライブラリは**含まれていません**。（以前存在した非公開の `state/` アトムモジュールは削除されており、`@omnitron-dev/netron-react/state` サブパスは存在しません。）ローカルの UI 状態には React 標準のプリミティブを使用し、アプリケーションレベルのストアには `@omnitron-dev/prism/state` が提供する Prism の `createPrismStore` / `createPersistedStore`（バージョン認識永続化対応）の使用を推奨します。サーバー状態は別のストアではなく、クエリキャッシュで管理してください。
+`netron-react` には汎用的な状態管理ライブラリは**同梱されていません**（以前の非公開 `state/` atom モジュールは削除されており、`@omnitron-dev/netron-react/state` サブパスは存在しません）。ローカルな UI 状態には React 標準のプリミティブを使用し、アプリレベルのストアには `@omnitron-dev/prism/state` の Prism が提供する `createPrismStore` / `createPersistedStore`（バージョン対応の永続化）を推奨します。サーバー状態は別個のストアではなく、クエリキャッシュに保持すべきです。
 
 ## Devtools {#devtools}
 
@@ -700,11 +714,11 @@ SSR モードを有効にするには、クライアント設定で `ssr: { enab
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **スキャフォールド済みですが、まだレンダリングされません。** `NetronDevtools` は現在 `null` をレンダリングするプレースホルダーです（パネルの完全な実装は保留中です）。`/devtools` サブパスからはロギングヘルパー（`setLogger`、`getLogger`、`setLogLevel`、`log`）や `DevToolsConfig` 型もエクスポートされています。現時点では視覚的な Devtools パネルには依存しないでください。
+> **スキャフォールド済みですが、まだレンダリングされません。** `NetronDevtools` は現在 `null` を返すプレースホルダーです（完全なパネルの実装は保留中です）。`/devtools` サブパスでは、ロギングヘルパー（`setLogger`、`getLogger`、`setLogLevel`、`log`）と `DevToolsConfig` 型もエクスポートされています。まだ視覚的な開発者ツールパネルには依存しないでください。
 
 ## テスト {#testing}
 
-`@omnitron-dev/netron-react/test` はインメモリのテストプロバイダーとモックヘルパーを提供します（実際の WebSocket や fetch は使用しません）。
+`@omnitron-dev/netron-react/test` には、インメモリのテスト用プロバイダーとモックヘルパー（実際の WebSocket / fetch を使用しない）が同梱されています。
 
 ```tsx
 import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
@@ -727,55 +741,55 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-`TestNetronProvider` は（そこからクライアントを構築する）`testConfig`、または `createTestClient` で独自に構築した `client` を受け取ります — `services` プロパティはありません。モックは `service.method` のペアで照合され、**静的な** `response` またはスローされた `error` で応答します。`delay` はモックごとに指定でき、`defaultDelay` がフォールバックになります。呼び出しごとの関数形式はないため、引数に応じて応答を変える必要があるモックは、ここではなく手動で構築したクライアントに実装してください。
+`TestNetronProvider` は `testConfig`（内部でクライアントを構築します）、または `createTestClient` で独自に作成した `client` を受け取ります（`services` prop はありません）。モックは `service.method` のペアで照合され、**静的な** `response` またはスローされた `error` で応答します。`delay` はモック単位で指定でき、`defaultDelay` がフォールバックとなります。呼び出しごとの関数形式はないため、引数に応じて応答を変える必要があるモックは、ここではなく自作のクライアントに記述してください。
 
-`createMockService<T>(implementations)` は別のツールであり、**1 つ**の引数（動的な実装も可能なメソッド実装のオブジェクト）を受け取ります。サービスインスタンスが期待される箇所に注入するためのプレーンなスタブオブジェクトを返し、プロバイダーには何も登録しません。
+`createMockService<T>(implementations)` はこれとは別のツールであり、メソッド実装のオブジェクト（動的でも可）を**1 つ**だけ引数に取ります。サービスインスタンスが期待される箇所に注入できるプレーンなスタブオブジェクトを返し、プロバイダーへの登録は行いません。
 
-フックのテストには、`createWrapper(client?, testConfig?)` が同じプロバイダーでラップされた `renderHook` ラッパーを返します。
+フックのテスト用には、`createWrapper(client?, testConfig?)` が同じプロバイダーでラップする `renderHook` 用ラッパーを返します。
 
-その他にも、`createTestClient`、クエリヘルパー `waitForQuery` / `createQueryKey`、アサーションヘルパー `expectLoading` / `expectSuccess` / `expectError`、タイマーユーティリティ `advanceTimersAndFlush` / `nextTick` がエクスポートされています。
+その他にも、`createTestClient`、クエリヘルパーの `waitForQuery` / `createQueryKey`、アサーションヘルパーの `expectLoading` / `expectSuccess` / `expectError`、タイマーユーティリティの `advanceTimersAndFlush` / `nextTick` がエクスポートされています。
 
 ## サブパス {#subpaths}
 
-このパッケージでは、以下のエントリーポイントが公開されています。
+このパッケージは、次のエントリポイントのみを公開しています:
 
 | サブパス | 内容 |
-| -------- | ---- |
-| `@omnitron-dev/netron-react` | ルート — クライアント、プロバイダー、すべてのフック（`useSensitiveQuery`、`SensitiveQueryOptions`）、キャッシュクラス（`QueryCapacityError`、`QueryLimits`）、マルチバックエンド、コンテキストフック |
+| ------- | -------- |
+| `@omnitron-dev/netron-react` | ルート — クライアント、プロバイダー、すべてのフック（`useSensitiveQuery`、`SensitiveQueryOptions`）、`QueryRead`、`QueryObserverOptions`、`SubscriptionStatus`、`SubscriptionGap`、`SubscriptionObserver`、`SubscriptionReading`、キャッシュクラス（`QueryCapacityError`、`QueryLimits`）、マルチバックエンド、コンテキストフック |
 | `@omnitron-dev/netron-react/hooks` | 個別のフック（`useQuery`、`useSensitiveQuery`、`useMutation` など） |
 | `@omnitron-dev/netron-react/cache` | `QueryCache`、`MutationCache`、`SubscriptionManager`、`QueryCapacityError`、`QueryLimits`、キーユーティリティ |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`、`useAuth`、ガード（`AuthGuard`、`GuestGuard`、`RoleGuard`、`PermissionGuard`、`Show`、`Hide`） |
-| `@omnitron-dev/netron-react/devtools` | `NetronDevtools`（プレースホルダー）+ ロギングヘルパー |
+| `@omnitron-dev/netron-react/devtools` | `NetronDevtools`（プレースホルダー） + ロギングヘルパー |
 | `@omnitron-dev/netron-react/test` | `TestNetronProvider`、`createMockService`、テストユーティリティ |
 
-`NetronReactClient`、`MultiBackendProvider`、マルチバックエンド用フック、および `useService` はすべて**ルート**エントリーから提供されており、`/core`、`/service`、`/multi-backend`、`/state` のようなサブパスはありません。
+`NetronReactClient`、`MultiBackendProvider`、マルチバックエンドフック、および `useService` はすべて**ルート**エントリに含まれており、`/core`、`/service`、`/multi-backend`、`/state` のようなサブパスはありません。
 
 ## ベストプラクティス {#best-practices}
 
-- **生の `useQuery` よりも `useService` を優先する:** インターフェースから型が引き継がれるため、リファクタリングを安全に行えます。
-- **バックエンドごとに 1 つのクライアントを使用する:** 長寿命のシングルトンとして扱ってください。レンダリングのたびに再作成すると、キャッシュと接続が破棄されます。
-- **妥当な範囲で最も広いフィルターで無効化する:** 複数のビューに影響するミューテーションでは、共有される最も広いプレフィックスで `invalidateQueries({ queryKey })` を実行してください。
-- **`select` を使ってスライスを抽出する:** `data` の一部のみが変更された場合の再レンダリングを削減できます。
-- **ページングやフィルタリングには `keepPreviousData` を使用する:** キーが切り替わる際に UI が一瞬空になるのを防ぎます。
-- **楽観的更新を活用する:** 高速なフィードバックを提供し、`onError` でロールバックし、`onSettled` で無効化を行います。
-- **条件付きクエリには `enabled: false` を使用する:** コンポーネントからの早期リターンよりも優れています（キャッシュとフックの呼び出し順序が保持されます）。
+- **生の `useQuery` よりも `useService` を優先する。** インターフェースから型が伝播するため、リファクタリングが安全になります。
+- **バックエンドごとに 1 つのクライアントを使用する。** 長寿命のシングルトンとして扱ってください。レンダリングごとに再作成するとキャッシュと接続が破棄されます。
+- **妥当な範囲で最も広いフィルターで無効化する。** 複数のビューに影響するミューテーションでは、共有される最も広いプレフィックスで `invalidateQueries({ queryKey })` を呼び出してください。
+- **`select` を使用してスライスを抽出する。** `data` の一部のみが変更された際の再レンダリングを削減します。
+- **ページングやフィルタリングには `keepPreviousData` を使用する。** キーの切り替え時に UI が一瞬空になるちらつきを防ぎます。
+- **楽観的更新**で高速なフィードバックを実現し、`onError` でロールバック、`onSettled` で無効化を行います。
+- **条件付きクエリには `enabled: false` を使用する。** コンポーネントからの早期リターンよりも優れています（キャッシュとフックの順序を保持します）。
 
 ## アンチパターン {#anti-patterns}
 
-- **ループや条件分岐の中で `useQuery` を呼び出す:** React フックのルールに違反します。動的なセットには `useQueries` を使用してください。
-- **クエリ結果をコンポーネントの state に保存する:** キャッシュ共有のメリットが失われます。代わりにキャッシュから直接読み取ってください。
-- **`useSuspenseQuery` フックを探して使おうとする:** そのようなフックは存在しません。`useQuery` に `suspense: true` を渡してください。
-- **`invalidateQueries` に生のキー配列を渡す:** 引数には `{ queryKey: [...] }` のような `QueryFilters` オブジェクトを受け取ります。
-- **プロバイダーのリトライの上にカスタムリトライを重ねる:** リトライが二重になり、障害時の負荷を増幅させます。
-- **ルートごとに `<MultiBackendProvider>` をマウントする:** アプリケーションレベルの状態であるため、ルート（root）に 1 回だけマウントしてください。
-- **サーバーがイベントを発行しているのに `useSubscription` の代わりにポーリングを使用する:** サブスクリプションの方が低コストで応答性も高くなります。
+- **ループや条件分岐の中で `useQuery` を呼び出すこと。** React フックのルールに違反します。動的なセットには `useQueries` を使用してください。
+- **クエリ結果をコンポーネントの state に保存すること。** キャッシュ共有の意味がなくなります。代わりにキャッシュから直接読み取ってください。
+- **`useSuspenseQuery` フックを探して使おうとすること。** そのようなフックは存在しません。`useQuery` に `suspense: true` を渡してください。
+- **`invalidateQueries` に単なるキー配列を渡すこと。** 引数には `QueryFilters` オブジェクト（`{ queryKey: [...] }`）を指定する必要があります。
+- **プロバイダーのリトライに加えて独自のリトライを重ねること。** リトライが二重になり、障害時の負荷を増大させます。
+- **ルートごとに `<MultiBackendProvider>` をマウントすること。** アプリレベルの状態であるため、ルート（最上位）に 1 回だけマウントしてください。
+- **サーバーがイベントを送信しているのに `useSubscription` の代わりにポーリングを使うこと。** サブスクリプションのほうが低コストで応答性にも優れています。
 
 ## 関連項目 {#see-also}
 
-- [netron-browser](./browser.md) — 基盤となるトランスポート層
-- [キャッシング](./caching.md) — キャッシュの内部構造と無効化
+- [netron-browser](./browser.md) — 基盤となるトランスポート
+- [キャッシュ](./caching.md) — キャッシュの内部構造と無効化
 - [SSR](./ssr.md) — サーバーレンダリングとハイドレーション
 - [テスト](./testing.md) — テストプロバイダーとモック
 - [マルチバックエンド](./multi-backend.md) — マルチサーバールーティング
 - [Prism](../prism/index.md) — これらのフックと組み合わせて使用する UI コンポーネント
-- [フロントエンド概要](../overview.md) — 3 つのパッケージの全体像
+- [フロントエンド概要](../overview.md) — 3 パッケージの全体像

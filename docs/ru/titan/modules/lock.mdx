@@ -5,7 +5,7 @@ title: "Модуль titan-lock"
 description: "Захват, продление и снятие распределённых блокировок на базе Redis, а также обработка потери владения."
 locale: "ru"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "fde1881094d31aa8"
+canonicalSha256: "160c998f6ef91bf0"
 ---
 
 # titan-lock {#titan-lock}
@@ -156,7 +156,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Обратите внимание: несмотря на название параметра `exponentialBackoff`, в версии `v0.4.43`
+Обратите внимание: несмотря на название параметра `exponentialBackoff`, в версии `v0.4.45`
 между попытками вычисляется линейная задержка `retryDelay * (attempt + 1)`, а
 `IDistributedLockService.withLock` объявляет только одну сигнатуру `Promise<T>`
 (используйте `DistributedLockService`, если полагаетесь на перегрузку

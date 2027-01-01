@@ -95,6 +95,43 @@ const UsersContractV2 = contract(
 );
 ```
 
+## Response rollout compatibility (`checkResponseCompatibility`) {#response-rollout-compatibility}
+
+Before rolling out or rolling back a response schema change across independently
+deployed readers and providers, check rollout ordering with
+`checkResponseCompatibility({ current, next })` from
+`@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`,
+`ResponseCompatibility`):
+
+```typescript
+import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
+
+const CurrentUser = z.object({ id: z.string(), name: z.string() });
+const NextUser = z.object({ id: z.string(), name: z.string(), tier: z.string().optional() });
+
+export async function verifyUserRollout() {
+  const result = await checkResponseCompatibility({
+    current: {
+      accepts: (value) => CurrentUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada' }],
+    },
+    next: {
+      accepts: (value) => NextUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada', tier: 'pro' }],
+    },
+  });
+  // result.rollout / result.rollback: 'either' | 'readers-first' | 'providers-first' | 'blocked'
+  // result.currentReaderRejectsNext / result.nextReaderRejectsCurrent
+  return result;
+}
+```
+
+Each sample is cloned via `structuredClone` before validation so schemas cannot
+mutate fixtures; a schema that rejects its own version's samples throws an error
+immediately. Use `result.rollout` and `result.rollback` in release gates to
+confirm whether readers or providers must deploy first, or whether a change is
+`blocked` and requires a multi-step expansion.
+
 ## Predefined contract templates {#predefined-contract-templates}
 
 The `Contracts` namespace ships ready-made shapes:

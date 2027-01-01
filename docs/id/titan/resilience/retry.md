@@ -6,16 +6,16 @@ title: "Percobaan Ulang"
 description: "Fungsi retry(), dekorator @Retry, dan helper backoff."
 locale: "id"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
 # Percobaan Ulang {#retry}
 
-Tiga antarmuka percobaan ulang, dari yang paling sederhana hingga paling fleksibel.
+Tiga antarmuka percobaan ulang, dari yang paling sederhana hingga yang paling fleksibel.
 
 ## Dekorator `@Retry` (paling sederhana) {#the-retry-decorator-simplest}
 
-Percobaan ulang dengan jeda tetap pada sebuah metode. Secara bawaan melakukan tiga percobaan, dengan jeda 1000 ms di antara setiap percobaan.
+Percobaan ulang dengan jeda tetap pada sebuah metode. Secara bawaan dilakukan tiga kali percobaan dengan jeda 1000 ms di antaranya.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -26,12 +26,12 @@ async fetchUpstream() {
 }
 ```
 
-| Opsi       | Bawaan | Efek                                       |
-| ---------- | ------ | ------------------------------------------ |
+| Opsi       | Bawaan | Efek                                         |
+| ---------- | ------ | -------------------------------------------- |
 | `attempts` | `3`    | Total percobaan (termasuk percobaan pertama) |
-| `delay`    | `1000` | ms di antara percobaan                     |
+| `delay`    | `1000` | Jeda dalam ms antar percobaan                |
 
-`@Retry` mencoba ulang pada **setiap** error yang dilempar dengan jeda tetap. Untuk exponential backoff berbasis dekorator dan penyaringan error, gunakan `@Retryable` dari subpath `@omnitron-dev/titan/decorators` yang sama:
+`@Retry` mencoba ulang pada **semua** error yang dilemparkan dengan jeda tetap. Untuk exponential backoff dan penyaringan error berbasis dekorator, gunakan `@Retryable` dari subpath `@omnitron-dev/titan/decorators` yang sama:
 
 ```typescript
 import { Retryable } from '@omnitron-dev/titan/decorators';
@@ -49,7 +49,7 @@ async fetchUpstream() {
 }
 ```
 
-Saat Anda membutuhkan kontrol per panggilan, komposisi dengan circuit breaker, atau callback percobaan ulang, bungkus pekerjaan Anda dengan fungsi `retry()` yang dijelaskan di bawah ini.
+Saat Anda membutuhkan kontrol per panggilan, komposisi dengan circuit breaker, atau callback percobaan ulang, bungkus pekerjaan dengan fungsi `retry()` yang dijelaskan di bawah ini.
 
 ## Fungsi `retry()` (fleksibel) {#the-retry-function-flexible}
 
@@ -74,21 +74,22 @@ await retry(
 );
 ```
 
-Bentuk sebenarnya dari `RetryOptions` berada di `utils/resilience.ts`. Opsi umum yang sering digunakan (perhatikan nama field yang persis):
+Bentuk asli `RetryOptions` berada di `utils/resilience.ts`. Opsi pengaturan umum (perhatikan nama field yang persis):
 
-- `maxRetries` — jumlah maksimum percobaan ulang (di luar percobaan pertama). Bawaan `3`.
+- `maxRetries` — jumlah maksimum percobaan ulang (selain percobaan pertama). Bawaan `3`.
 - `initialDelay` / `maxDelay` — batas jeda (ms). Bawaan `100` / `30_000`.
 - `backoffMultiplier` — pengali untuk exponential backoff. Bawaan `2`.
 - `jitterFactor` — varians acak `0..1` yang diterapkan pada jeda. Bawaan `0.1`
-  (sehingga `BackoffStrategy.Exponential` sudah menerapkan jitter ±10% kecuali Anda mengatur `jitterFactor: 0`).
+  (sehingga `BackoffStrategy.Exponential` sudah menerapkan jitter ±10% kecuali Anda mengatur
+  `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Bawaan `.Exponential`.
 - `shouldRetry(error, attempt)` — predikat pengklasifikasi; bawaannya mencoba ulang semua error.
-- `onRetry(error, attempt, delay)` — callback pada setiap percobaan.
+- `onRetry(error, attempt, delay)` — callback per percobaan.
 
 ## Helper `computeBackoff` {#the-computebackoff-helper}
 
-Untuk loop percobaan ulang kustom di mana `retry()` tidak sesuai:
+Untuk loop percobaan ulang kustom ketika `retry()` tidak sesuai:
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -115,9 +116,16 @@ while (true) {
 `IBackoffOptions` juga menerima `jitterMode` (`'additive' | 'centered'`),
 `minMs`, dan `random` (untuk pengujian deterministik).
 
+`computeBackoff` juga menyediakan overload kedua terpadu yang dibagikan dengan
+`@omnitron-dev/titan-pm`: `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(`attempt` berbasis 1, mengembalikan milidetik bulat; `BackoffConfig` menerima
+`type: 'fixed' | 'linear' | 'exponential'` [bawaan `'exponential'`],
+`initial` [bawaan `300` ms], `max` [bawaan `30_000` ms], `factor` [bawaan `2`
+untuk exponential, `1` untuk linear], dan `jitter` simetris [bawaan `0`]).
+
 ## Registri strategi percobaan ulang {#retry-strategies-registry}
 
-`utils/retry.ts` mengekspos sekumpulan factory strategi bernama:
+`utils/retry.ts` mengekspos serangkaian factory strategi bernama:
 
 ```typescript
 import {
@@ -132,22 +140,26 @@ const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
 `RetryStrategies` menyediakan metode factory bernama (`aggressive`, `conservative`,
-`immediate`, `linear`, `fibonacci`, `none`, `exponential`) yang mengembalikan objek
-`RetryStrategyConfig` — teruskan konfigurasi yang dikembalikan ke
+`immediate`, `linear`, `fibonacci`, `none`, `exponential`) yang mengembalikan
+objek `RetryStrategyConfig` — teruskan konfigurasi yang dikembalikan ke
 `createRetryDelayFn()` atau `calculateStrategyDelay()`.
 
-## Kapan TIDAK melakukan percobaan ulang {#when-not-to-retry}
+## Kapan TIDAK mencoba ulang {#when-not-to-retry}
 
-- **Kegagalan validasi.** Kegagalan ini akan tetap gagal saat dicoba ulang.
-- **Kegagalan autentikasi/otorisasi (401, 403).** Statusnya tidak akan berubah dengan percobaan ulang.
-- **Operasi yang tidak aman terhadap idempotensi.** Permintaan POST yang membuat sumber daya tidak boleh dicoba ulang kecuali Anda memiliki kunci idempotensi.
+- **Kegagalan validasi.** Operasi akan tetap gagal saat dicoba ulang.
+- **Kegagalan autentikasi/otorisasi (401, 403).** Hasilnya tidak akan berubah dengan percobaan ulang.
+- **Operasi yang tidak aman terhadap idempotensi.** POST yang membuat resource
+  sebaiknya tidak dicoba ulang kecuali Anda memiliki idempotency key.
 
-Secara bawaan, `retry()` menetapkan `shouldRetry = () => true`, sehingga fungsi ini mencoba ulang **setiap** error yang dilempar kecuali Anda meneruskan predikat. Selalu teruskan
-`shouldRetry: isOperationalError` (dari `@omnitron-dev/titan/utils`) untuk langsung berhenti pada kegagalan validasi dan autentikasi, serta bungkus operasi tulis yang sensitif terhadap idempotensi dengan kunci idempotensi yang dihormati oleh backend Anda.
+Secara bawaan, `retry()` mengatur `shouldRetry = () => true`, sehingga akan mencoba ulang **setiap**
+error yang dilemparkan kecuali Anda memberikan predikat. Selalu teruskan
+`shouldRetry: isOperationalError` (dari `@omnitron-dev/titan/utils`) untuk langsung berhenti
+pada kegagalan validasi dan autentikasi, serta bungkus operasi tulis yang sensitif terhadap idempotensi
+dengan idempotency key yang dipatuhi oleh backend Anda.
 
 ## Komposisi dengan circuit breaker {#compose-with-a-circuit-breaker}
 
-Percobaan ulang tanpa circuit breaker dapat membombardir backend yang sedang gagal:
+Percobaan ulang tanpa circuit breaker dapat membombardir backend yang sedang bermasalah:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -159,12 +171,17 @@ await breaker.execute(() =>
 );
 ```
 
-Saat sirkuit terbuka, percobaan ulang langsung gagal dengan cepat (fail fast) — permintaan tidak pernah memanggil backend, sehingga tidak terjadi penumpukan eksponensial.
+Saat circuit berada dalam kondisi terbuka, percobaan ulang akan gagal cepat — tidak pernah memanggil
+backend, sehingga tidak terjadi penumpukan eksponensial.
 
 ## Anti-pola {#anti-patterns}
 
 - **Percobaan ulang tanpa batas.** Selalu batasi dengan `maxRetries`.
-- **Mencoba ulang pada setiap error.** Selalu berikan predikat `shouldRetry`
-  (`isOperationalError` adalah pilihan yang direkomendasikan, karena bawaannya mencoba ulang semua error).
-- **Tanpa backoff.** Percobaan ulang seketika menyebabkan thundering herd. Gunakan salah satu strategi bernama yang tersedia.
-- **Tanpa jitter.** Percobaan ulang yang tersinkronisasi dari banyak klien menciptakan lonjakan beban. Tetapkan `jitterFactor` bukan nol (misalnya `0.3`), atau gunakan `BackoffStrategy.ExponentialWithJitter`.
+- **Mencoba ulang semua error.** Selalu berikan predikat `shouldRetry`
+  (`isOperationalError` adalah pilihan yang direkomendasikan, karena bawaan internalnya
+  mencoba ulang semua error).
+- **Tanpa backoff.** Percobaan ulang seketika menyebabkan thundering herd. Gunakan salah satu
+  strategi bernama yang tersedia.
+- **Tanpa jitter.** Percobaan ulang yang tersinkronisasi dari banyak klien menimbulkan
+  lonjakan beban. Atur `jitterFactor` bukan nol (misalnya `0.3`), atau gunakan
+  `BackoffStrategy.ExponentialWithJitter`.

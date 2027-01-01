@@ -16,7 +16,7 @@ By the end: the app has tests at every level of the
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.43 @omnitron-dev/netron-browser@0.4.43
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.45 @omnitron-dev/netron-browser@0.4.45
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom
@@ -351,7 +351,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.16.1' }
+        with: { version: '12.31.0' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile

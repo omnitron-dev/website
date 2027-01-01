@@ -6,7 +6,7 @@ title: "빠른 시작"
 description: "Titan 서비스를 컴파일하고 HTTP 트랜스포트를 바인딩한 뒤 타입이 지정된 클라이언트에서 호출합니다."
 locale: "ko"
 canonicalId: "getting-started/quickstart"
-canonicalSha256: "fb2e704519e495ce"
+canonicalSha256: "11873d76f9ed55b0"
 ---
 
 # 첫 번째 서비스 {#your-first-service}
@@ -20,7 +20,7 @@ canonicalSha256: "fb2e704519e495ce"
 ## 호출 내부 동작 {#inside-the-call}
 
 클라이언트는 `/netron/invoke`로 `POST` 요청을 보냅니다. 아래의 두 호출은 모두 동일한 서버에 도달했습니다.
-SDK 0.4.43에서 기록된 응답을 비교하려면 버전을 전환해 보세요. 이 페이지는 사용자의 머신으로 어떠한 요청도 보내지 않습니다.
+SDK 0.4.45에서 기록된 응답을 비교하려면 버전을 전환해 보세요. 이 페이지는 사용자의 머신으로 어떠한 요청도 보내지 않습니다.
 
 <RequestTrace hydrate="visible" locale="ko" />
 
@@ -36,7 +36,7 @@ cd signal-service
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @omnitron-dev/titan@0.4.43 @omnitron-dev/netron-browser@0.4.43
+npm install --save-exact @omnitron-dev/titan@0.4.45 @omnitron-dev/netron-browser@0.4.45
 npm install -D --save-exact @typescript/typescript6@6.0.2 @types/node@26.6.6
 mkdir src
 ```

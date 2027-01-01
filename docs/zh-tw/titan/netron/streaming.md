@@ -3,17 +3,17 @@ sidebar_position: 5
 id: "zh-tw/titan/netron/streaming"
 slug: "/zh-tw/docs/titan/netron/streaming"
 title: "串流"
-description: "AsyncIterable 方法、伺服器推送與背壓機制。"
+description: "AsyncIterable 方法、伺服器推送與背壓。"
 locale: "zh-tw"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "e12365cb4b66336b"
+canonicalSha256: "bf6f932dfffa92aa"
 ---
 
 # 串流 {#streaming}
 
-Netron 支援伺服器端串流方法。在伺服器端，您可以撰寫 `async *` 產生器（或直接回傳 `NetronReadableStream`）。當方法回傳非同步產生器且呼叫端為遠端時，服務 stub 會將該產生器包裝在 `NetronWritableStream` 中並進行導管傳輸（`stream.pipeFrom(generator)`），透過網路線回傳一個 `StreamReference`（即 `ServiceStub.call` 的 `isAsyncGenerator` 分支）。接收端（peer）則會將另一半重建為 `NetronReadableStream`（位於 `RemotePeer.handlePacket` 中的 `TYPE_STREAM`）。
+Netron 支援伺服器串流方法。在伺服器端，您可以撰寫 `async *` 產生器（或直接回傳 `NetronReadableStream`）。當方法回傳非同步產生器且呼叫端位於遠端時，服務 stub 會將產生器包裝在 `NetronWritableStream` 中並導向串流（`stream.pipeFrom(generator)`），透過網路回傳 `StreamReference`（即 `ServiceStub.call` 的 `isAsyncGenerator` 分支）。接收端的對等節點會將另一半重建為 `NetronReadableStream`（即 `RemotePeer.handlePacket` 中的 `TYPE_STREAM`）。
 
-串流原語建構於 **`readable-stream` 套件**（使用者空間的 Node.js 串流實作）之上，而非 WHATWG Web Streams API 或原生的非同步可迭代物件：`NetronReadableStream extends Readable` 與 `NetronWritableStream extends Writable` 皆以 `objectMode` 運作（位於 `netron/streams/readable-stream.ts`、`netron/streams/writable-stream.ts`；`@omnitron-dev/titan/netron` 亦匯出了 `isNetronStream(value)` 型別守衛）。由於接收到的串流是一個 `Readable`，您可以使用串流事件（`.on('data')` / `.on('end')`）或 `for await` 來消費它——`Readable` 本身即為非同步可迭代物件。為求簡潔，以下範例皆使用 `for await`。
+串流基礎元件是建構在 **`readable-stream` 套件**（使用者空間的 Node.js 串流實作）之上，而非 WHATWG Web Streams API，也不是原生非同步可疊代物件：`NetronReadableStream extends Readable` 與 `NetronWritableStream extends Writable`，兩者皆處於 `objectMode`（`netron/streams/readable-stream.ts`、`netron/streams/writable-stream.ts`；`@omnitron-dev/titan/netron` 亦匯出 `isNetronStream(value)` 型別守衛）。由於接收到的串流是一個 `Readable`，您可以透過串流事件（`.on('data')` / `.on('end')`）或使用 `for await` 來取用——`Readable` 本身就是非同步可疊代的。以下範例為求簡潔皆使用 `for await`。
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
   end
 ```
 
-串流功能需要透過 WebSocket、TCP 或 Unix 傳輸層。HTTP 傳輸層不會開啟串流通道，而是會在發送回應前**將 `async *` 產生器的產出收集成一個陣列**（位於 `netron/transport/http/server.ts` 的 `collectAsyncGeneratorValues`）。收集數量受 `maxAsyncGeneratorItems`（伺服器選項，預設為 `10000`，即常數 `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`）限制。當產生器超出該上限時，伺服器會（從同一方法中）擲出錯誤碼為 `PAYLOAD_TOO_LARGE` 的 `TitanError`；其他（非 `TitanError`）的迭代失敗則會回傳目前已收集到的部分結果，而不會讓整個請求失敗。因此透過 HTTP 取得的是一個有上限的批次結果，而非即時串流——若需真正的串流請使用 WS、TCP 或 Unix，否則請改用分頁機制。
+串流需要 WebSocket、TCP 或 Unix 傳輸層。HTTP 傳輸層不會開啟串流通道——相反地，它會在傳送回應前**將 `async *` 產生器收集成陣列**（即 `netron/transport/http/server.ts` 中的 `collectAsyncGeneratorValues`）。收集數量受限於 `maxAsyncGeneratorItems`（伺服器選項，預設為 `10000`，常數為 `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`）。當產生器超出該上限時，伺服器會從同一方法擲出代碼為 `PAYLOAD_TOO_LARGE` 的 `TitanError`；其他（非 `TitanError`）疊代失敗則會回傳目前已收集的部分結果，而非讓整個請求失敗。因此透過 HTTP 取得的是有上限的批次資料，而非即時串流——若需真正的串流請使用 WS/TCP/Unix，或改採分頁機制。
 
 ## 定義串流方法 {#defining-a-streaming-method}
 
@@ -54,9 +54,9 @@ class OrdersService {
 }
 ```
 
-該方法是一個非同步產生器（`async *`）。每次 `yield` 都會成為一個發送給用戶端的值。
+該方法是一個非同步產生器（`async *`）。每次 `yield` 都會成為傳送給用戶端的值。
 
-## 消費串流 {#consuming-a-stream}
+## 取用串流 {#consuming-a-stream}
 
 ```typescript
 const orders = await client.queryInterface<OrdersService>('orders@1.0.0');
@@ -66,15 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-只要伺服器端持續產出（`yield`），`for await` 迴圈就會持續執行。當伺服器端的產生器結束回傳時，迴圈便會終止；若伺服器端擲出錯誤，迴圈也會跟著擲出該錯誤。
+只要伺服器持續 `yield`，`for await` 迴圈就會繼續執行。當伺服器的產生器回傳時，迴圈結束。如果伺服器擲出錯誤，迴圈也會擲出錯誤。
 
 ## 背壓 {#backpressure}
 
-背壓（backpressure）是真實存在的。生產者會被包裝在 `NetronWritableStream` 中，使用標準的 `write()` → `await once('drain')` 迴圈；由於 `sendPacket` 也會為串流封包等待 socket 發送回呼（已於 T#43 修復），生產者能切實感受到 socket 壅塞，而 `async *` 產生器也會有效地暫停在 `yield` 處。
+背壓是真實存在的。生產端會被包裝在 `NetronWritableStream` 中，使用標準的 `write()` → `await once('drain')` 迴圈；由於 `sendPacket` 針對串流封包也會等待 socket 傳送回呼（已於 T#43 修復），生產端會確實感受到 socket 壅塞，而 `async *` 產生器會在 `yield` 處實際暫停。
 
-不過系統中*確實*存在有上限的緩衝區：可讀端維護了一個重新排序緩衝區（`MAX_BUFFER_SIZE`，10,000 個區塊），若發生溢位將會以背壓錯誤**銷毀該串流**，且每個連線端點（peer）皆有串流數量上限。因此溢位屬於受控處理的失敗模式，而非不可能發生。
+不過系統中確實*存在*有限緩衝區：可讀端的重排與已暫停讀取器佇列**同時**受到 `10,000` 個封包（`MAX_BUFFER_SIZE`）與 `16 MiB`（`DEFAULT_MAX_PACKET_SIZE`）的上限限制，若超出任一上限便會以背壓錯誤**銷毀串流**，並在讀取需求恢復時於 `_read()` 中恢復排空。重複或重傳的封包會被忽略且不會重設期限，而無效索引、非最終的 null 酬載或不一致的終止狀態都會被拒絕。即使對於 `isLive: true` 串流，`streamTimeout` 仍會針對遺失影格的間隙強制執行（連續的即時串流仍可無限期閒置，且後續封包無法延長較早遺失影格的期限）。如果仍有遺失或未送達的影格，`close()` 與 `forceClose()` 會以 `streamClosed` 錯誤銷毀串流；當資料區塊在 RPC 結果之前抵達時，`StreamReference.to` 會重複使用現有的積極接收器（eager receiver）。此外還有每個對等節點的串流數量上限，因此溢位是一種受控處理的失敗模式，而非不可能發生。
 
-這代表速度較慢的用戶端會拖慢速度較快的生產者。若您需要在生產者端進行排空處理（例如生產者是一個可能會溢位的佇列），請實作明確的捨棄或中斷連線邏輯：
+這代表慢速的用戶端可能會拖慢快速的生產端。若您需要在生產端進行排空處理（例如生產端是一個可能會溢位的佇列），請實作明確的捨棄或中斷連線邏輯：
 
 ```typescript
 @Public()
@@ -89,15 +89,15 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-## 取消 {#cancellation}
+## 取消機制 {#cancellation}
 
-取消動作**在網路傳輸層上是單向的**，而且方向性至關重要。
+在網路傳輸上，取消是**單向的**，而且方向性十分重要。
 
-**生產者 → 消費者**方向的機制已經串接完成。當伺服器端的 `NetronWritableStream` 結束（`end()`）時，會發送串流結束（EOS）的最終區塊；當它被 `destroy()` 時，則會發送明確的 `TYPE_STREAM_CLOSE` 封包（`NetronWritableStream.finalizing`），而消費者的可讀端會作出反應並強制關閉（`RemotePeer.handlePacket` 中的 `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`）。兩者互斥——正常結束使用 EOS 區塊，銷毀則使用關閉封包（`writable-stream.ts` 中的 `finalizing` 守衛會防止同時送出兩者）。
+**生產端 → 消費端**方向是有線路連接的。`NetronReadableStreamOptions` 與 `NetronWritableStreamOptions` 皆接受可選的 `signal?: AbortSignal`（若已中止則擲出錯誤）。當伺服器的 `NetronWritableStream` 完成（`end()`）時，會傳送串流結束（EOS）的最終資料區塊；當它被 `destroy()` 或中止時，會傳送明確的 `TYPE_STREAM_CLOSE` 封包（`NetronWritableStream.finalizing`），且 `pipeFrom` 會立即取消被阻塞的 `iterator.next()` 與 `'drain'` 等待——呼叫 `source.destroy()` 或 `iterator.return()` 而不會因卡住的來源而阻塞拆解——同時消費端的可讀串流會強制關閉（`RemotePeer.handlePacket` 中的 `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`）。兩者互斥——正常結束使用 EOS 資料區塊，銷毀則使用關閉封包（`writable-stream.ts` 中的 `finalizing` 防護機制可防止同時發出兩者）。
 
-**消費者 → 生產者**方向則*尚未*串接。接收到的串流是一個 `NetronReadableStream`，其 `destroy()`（`NetronReadableStream.destroy`）只會在本地端拆解資源——**不會**傳送任何封包回生產者端。目前沒有任何程式碼路徑能讓損毀或已銷毀的可讀端通知上游的可寫端。因此，用戶端單純以 `break` 跳出 `for await` 迴圈**不會**通知伺服器：產生器會持續被拉取資料，直到下一次 `sendStreamChunk` 寫入失效的 socket 而失敗（或連線中斷）時，`pipeFrom` 才會捕捉到錯誤並銷毀可寫端。請勿依賴用戶端的 `break` 來觸發即時的伺服器端資源清理——請將此清理視為由寫入失敗所驅動的最終（eventual）行為，而非立即執行。
+**消費端 → 生產端**方向則*沒有*線路連接。接收到的串流是 `NetronReadableStream`，其 `destroy()`（`NetronReadableStream.destroy`）只會在本機拆解——它**不會**傳送任何封包回生產端。沒有任何程式碼路徑能讓損壞或已銷毀的可讀串流通知上游的可寫串流。因此，用戶端乾淨地以 `break` 跳出 `for await` 迴圈並**不會**通知伺服器：產生器會持續被拉取，直到下一次 `sendStreamChunk` 對已斷開的 socket 寫入失敗（或連線中斷），此時 `pipeFrom` 會攔截錯誤並銷毀可寫串流。請勿依賴用戶端 `break` 來觸發即時的伺服器端拆解——應將拆解視為由寫入失敗驅動的最終結果，而非立即發生。
 
-由於當寫入端失敗（或連線中斷）時，產生器*確實*會執行展開清理（unwind），因此請務必在 `finally` 區塊中釋放資源：
+由於當寫入端失敗（或連線中斷）時產生器*確實*會結束展開，請務必在 `finally` 區塊中釋放資源：
 
 ```typescript
 @Public()
@@ -113,13 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-若需要具確定性的取消行為，請在服務上提供明確的「取消訂閱（unsubscribe）」／「停止（stop）」方法給用戶端呼叫，而不要依賴迭代器的拆解機制。
+若需要可預期的確定性取消，請在服務上為用戶端提供明確的「取消訂閱」或「停止」方法，而非依賴疊代器的拆解機制。
 
 ## 重新連線 {#reconnection}
 
-WebSocket 會自動重新連線（可透過用戶端進行設定）。重新連線時，**串流不會自動恢復**——用戶端必須重新訂閱。這是刻意如此設計的：伺服器端無法得知用戶端在斷線期間遺漏了哪些資料。
+WebSocket 會自動重新連線（可透過用戶端進行設定）。重新連線時，**串流不會自動恢復**——用戶端必須重新訂閱。這是刻意設計的行為：伺服器無法得知用戶端遺漏了哪些資料。
 
-若需要可恢復的串流，您的服務合約應接受一個檢查點（checkpoint）參數：
+若要實作可恢復的串流，您的服務介面合約應該接受檢查點（checkpoint）：
 
 ```typescript
 @Public()
@@ -134,7 +134,7 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-用戶端傳入最後接收到的 ID 即可恢復串流：
+用戶端傳入最後看到的 ID 即可恢復串流：
 
 ```typescript
 let lastSeen: string | undefined;
@@ -153,23 +153,23 @@ while (true) {
 
 ## 雙向串流 {#bidirectional-streaming}
 
-系統沒有提供單一方法的*雙工（duplex）*語法糖——單一方法不會直接回傳雙向通道。不過全雙工所需的原語都已具備：`NetronWritableStream` 負責**用戶端 → 伺服器**的串流傳輸，且串流（可讀或可寫皆可）能夠**作為方法參數傳遞**——Netron 會將其序列化為串流參考，並在遠端重建為即時串流。
+Netron 沒有單一方法的*全雙工（duplex）*語法糖——單一方法不會直接回傳雙向通道。但實現全雙工的基礎元件是存在的：`NetronWritableStream` 可進行**用戶端→伺服器**的串流，且串流（可讀或可寫）可以**作為方法參數傳遞**——Netron 會將其序列化為串流參照，並在遠端重建為即時串流。
 
-因此，對於全雙工協定（例如協作編輯、多人遊戲），您可以組合單向串流來實現：回傳一個伺服器 → 用戶端的串流，並／或傳入一個用戶端 → 伺服器的串流作為參數。
+因此，針對全雙工協定（例如協作編輯、多人遊戲），您可以組合單向串流：回傳一個伺服器→用戶端串流，並/或將一個用戶端→伺服器串流作為參數傳入。
 
 ## 效能 {#performance}
 
 每個串流皆具備：
 
-- 一條持續連線（WS / TCP / Unix）。
+- 持久連線（WS / TCP / Unix）。
 - 每個串流專屬的訊息關聯 ID。
-- 兩端各自的非同步迭代器。
+- 兩端各自的非同步疊代器。
 
-每次 `yield` 的開銷與單次（unary）呼叫相同——即 msgpack 編碼加上寫入。整體吞吐量受限於所使用的傳輸層。
+每次 `yield` 的成本與單次呼叫相同——即 msgpack 編碼加上寫入。傳輸量則受限於底層傳輸協定。
 
 ## 反模式 {#anti-patterns}
 
-- **回傳極小數值的串流。** 每次 `yield` 只傳送單一字串相當浪費效能——每則訊息的協定開銷會大於實際承載資料。請盡可能將資料批次封裝成陣列。
-- **未使用 `finally` 釋放資源。** 每個串流在取消時都必須清理資源。若遺漏此步驟，資源洩漏會在多次重新連線後不斷累積惡化。
-- **使用無上限的緩衝區。** 切勿在沒有背壓機制的情況下緩衝資料。請直接從來源迭代器進行 `yield`，讓傳輸層自行施加背壓。
-- **在輪詢（polling）即可勝任的場景使用串流。** 每 30 秒才 `yield` 一次的串流本質上只是多了狀態管理的輪詢。此時應改用定時呼叫的單次方法。
+- **回傳微不足道的零碎值串流。** 每次 `yield` 只傳送單一字串的串流非常浪費——每則訊息的額外開銷會超過實際酬載。應盡可能將資料批次打包成陣列。
+- **未使用 `finally` 釋放資源。** 每個串流在取消時都必須清理資源。遺漏清理會導致記憶體洩漏，並在反覆重連後不斷累積。
+- **無上限的緩衝區。** 切勿在沒有背壓控制的情況下緩衝資料值。請直接從來源疊代器 `yield`，讓傳輸層自行套用背壓。
+- **在適合輪詢的情境硬要使用串流。** 每 30 秒才 `yield` 一次的串流本質上就是帶有更多狀態的輪詢。這種情況應改用定時呼叫的單次方法。

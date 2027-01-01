@@ -3,17 +3,17 @@ sidebar_position: 6
 id: "tr/frontend/prism/hooks-catalog"
 slug: "/tr/docs/frontend/prism/hooks-catalog"
 title: "Hook kataloğu"
-description: "@omnitron-dev/prism/hooks paketinden dışa aktarılan 55 React hook'u."
+description: "@omnitron-dev/prism/hooks tarafından dışa aktarılan 55 React hook'u."
 locale: "tr"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "7c7b746d24ff859a"
+canonicalSha256: "69121b4e447611d9"
 ---
 
 # Hook kataloğu {#hooks-catalog}
 
-`@omnitron-dev/prism/hooks`, bileşenler tarafından dahili olarak kullanılan
-ve kendi kodunuzda da yararlanabilmeniz için dışa açılan hook'ları sunar.
-Gereken her yerde `useIsomorphicLayoutEffect` aracılığıyla tümü SSR uyumludur.
+`@omnitron-dev/prism/hooks`, bileşenler tarafından dahili olarak kullanılan ve
+kendi kodunuzda da yararlanmanız için sunulan hook'ları içerir. Gereken yerlerde
+`useIsomorphicLayoutEffect` aracılığıyla tümü SSR güvenlidir.
 
 ```tsx
 import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hooks';
@@ -23,7 +23,7 @@ import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hoo
 
 ### `useArray<T>` {#usearrayt}
 
-Manuel setState gerektirmeyen reaktif dizi işlemleri:
+Manuel setState kullanmadan reaktif dizi işlemleri:
 
 ```tsx
 const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
@@ -34,33 +34,33 @@ const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
 <Button onClick={clear}>Clear</Button>
 ```
 
-Mevcut dizi `value` alanındadır (`items` değil). Döndürdüğü üyeler:
+Geçerli dizi `value` özelliğindedir (`items` değildir). Döndürdüğü değerler:
 
 | Üye | Etki |
-| --- | ---- |
-| `value` | Mevcut dizi |
+| ------ | ------ |
+| `value` | Geçerli dizi |
 | `setValue(items)` | Tüm diziyi değiştir |
 | `push(item)` | Sona ekle |
 | `pushMany(items)` | Birden fazla öğe ekle |
-| `remove(itemOrPredicate)` | Eşleşen ilk değeri veya koşulu kaldır |
-| `removeAt(index)` | Belirtilen indisteki öğeyi kaldır |
+| `remove(itemOrPredicate)` | Eşleşen ilk değeri veya koşul (predicate) sonucunu kaldır |
+| `removeAt(index)` | Belirtilen dizindeki öğeyi kaldır |
 | `removeWhere(pred)` | Koşula uyan tüm öğeleri kaldır |
-| `updateAt(index, item)` | Belirtilen indisteki öğeyi değiştir |
-| `updateAtPartial(index, partial)` | Belirtilen indisteki öğeye kısmi güncelleme birleştir |
+| `updateAt(index, item)` | Belirtilen dizindeki öğeyi değiştir |
+| `updateAtPartial(index, partial)` | Belirtilen dizindeki öğeye kısmi güncelleme birleştir |
 | `updateWhere(pred, update)` | Koşula uyan tüm öğeleri güncelle |
-| `insertAt(index, item)` | Belirtilen indise ekle |
-| `move(from, to)` | Yeniden sırala |
-| `swap(a, b)` | İki indisin yerini değiştir |
+| `insertAt(index, item)` | Belirtilen dizine ekle |
+| `move(from, to)` | Sırasını değiştir |
+| `swap(a, b)` | İki dizindeki öğeyi takas et |
 | `clear()` | `[]` olarak sıfırla |
 | `reset()` | Başlangıç değerine sıfırla |
 | `reverse()` / `sort(cmp?)` | Yerinde yeniden sırala |
 
-Ayrıca veriyi değiştirmeyen yardımcılar (`filter`, `find`, `findIndex`, `includes`)
-ve hesaplanan okumalar (`length`, `isEmpty`, `first`, `last`) sunar.
+Ayrıca veriyi değiştirmeyen yardımcı metotlar (`filter`, `find`, `findIndex`, `includes`) ve
+hesaplanan okuma özellikleri (`length`, `isEmpty`, `first`, `last`) sunar.
 
 ### `useAsync<T>` {#useasynct}
 
-Yaşam döngüsü açısından güvenli asenkron durum yönetimi — veri çekme sırasında unmount edilme durumunu yönetir.
+Yaşam döngüsü açısından güvenli asenkron durum — veri çekme sırasında bileşenin DOM'dan kaldırılması (unmount) durumunu yönetir.
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -75,16 +75,16 @@ if (error)          return <ErrorCard error={error} />;
 return <UserCard user={data!} />;
 ```
 
-`{ data, loading, error, execute, reset, setData, setError }` döndürür.
-Seçenekler: `{ initialData, immediate, onSuccess, onError }`. İşlem
-sonuçlanmadan önce unmount gerçekleşirse durum hiçbir zaman güncellenmez
-(bellek sızıntısı uyarısı oluşmaz). Veri takibi olmayan fire-and-forget
-bir varyant için `useAsyncFn` (`{ execute, loading, error }`) hook'una bakın.
+`{ data, loading, error, execute, reset, setData, setError }` nesnesini döndürür.
+Seçenekler: `{ initialData, immediate, onSuccess, onError }`. Çözümlenmeden önce
+unmount gerçekleşirse durum hiçbir zaman güncellenmez (bellek sızıntısı uyarısı oluşmaz).
+Veri takibi yapmayan "tetikle ve unut" (fire-and-forget) çeşidi için `useAsyncFn`
+(`{ execute, loading, error }`) hook'una bakın.
 
 ### `useUpdateEffect` {#useupdateeffect}
 
-İlk render'ı atlayan `useEffect` — "ilk mount'ta değil, prop değişiminde
-tepki ver" senaryoları için kullanışlıdır:
+İlk render'ı atlayan `useEffect` — "ilk mount sırasında değil, yalnızca
+prop değişikliğine tepki ver" senaryoları için kullanışlıdır:
 
 ```tsx
 useUpdateEffect(() => {
@@ -94,8 +94,8 @@ useUpdateEffect(() => {
 
 ### `useSessionStorage<T>` / `useCookies` {#usesessionstoraget--usecookies}
 
-Reaktif depolama yansıtıcıları. İkisi de bir `[value, setValue]` tuple'ı yerine
-nesne döndürür:
+Reaktif depolama yansımaları. Her ikisi de bir `[value, setValue]` demeti (tuple)
+değil, bir nesne döndürür:
 
 ```tsx
 const { state: draft, setState: setDraft, remove } =
@@ -109,18 +109,17 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 ```
 
 `useSessionStorage`, `{ state, setState, remove, hasValue }` döndürür ve
-sekme oturumu içindeki sayfa yenilemelerinde kalıcıdır. `useCookies(key, initialState,
-options)` ise `{ state, setState, setField, resetState }` döndürür — bir liste
-yerine tek bir çerez anahtarını yönetir. Bu hook'lar, nesne yerine
-`[value, setValue, removeValue]` tuple'ı döndüren `useLocalStorage`
-(`@omnitron-dev/prism/hooks` tarafından yeniden dışa aktarılır) ile eşleşir.
+sekme oturumu içindeki sayfa yenilemelerinde veriyi korur. `useCookies(key, initialState,
+options)`, `{ state, setState, setField, resetState }` döndürür — bir liste yerine
+tek bir çerez (cookie) anahtarını yönetir. Nesne yerine `[value, setValue, removeValue]`
+demeti döndüren `useLocalStorage` (`@omnitron-dev/prism/hooks` üzerinden yeniden
+dışa aktarılır) ile birlikte kullanılır.
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
 Paylaşılabilir demo/önizleme bağlantıları için **tema yapılandırmasını**
 (preset / mode / primary / direction / density / contrast) URL sorgu
-parametreleriyle senkronize eder. Genel amaçlı, şema güdümlü bir
-query-state hook'u değildir.
+parametreleriyle senkronize eder. Genel amaçlı, şema odaklı bir sorgu durumu hook'u değildir.
 
 ```tsx
 const {
@@ -139,15 +138,14 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-Tarayıcının Geri ve İleri tuşları `configFromUrl` değerini günceller. Bir ayar
-panelinde yapılan düzenlemeleri yansıtmak için `{ syncToUrl: true, values: currentSettings }`
-geçin. Gelen bir paylaşılmış bağlantı mount sırasında öncelik kazanır. Değişiklikler
-diğer sorgu parametrelerini, URL fragment'ını ve router'ın history durumunu korur.
+Tarayıcının Geri ve İleri düğmeleri `configFromUrl` değerini günceller. Bir ayar
+panelinde yapılan düzenlemeleri yansıtmak için `{ syncToUrl: true, values: currentSettings }` geçin.
+Gelen paylaşılmış bağlantı mount sırasında önceliklidir. Yapılan değişiklikler diğer
+sorgu parametrelerini, URL parçasını (fragment) ve yönlendiricinin geçmiş durumunu korur.
 
 Tanınan parametreler: `preset`, `mode`, `primary` (hex), `dir`, `density`,
-`contrast` (`paramNames` seçeneğiyle yeniden adlandırılabilir). Rastgele tipli
-sorgu durumları için `URLSearchParams` değerini kendiniz ayrıştırın veya
-bir router loader kullanın.
+`contrast` (`paramNames` seçeneğiyle yeniden adlandırılabilir). İsteğe bağlı tiplenmiş
+sorgu durumları için `URLSearchParams`'ı kendiniz ayrıştırın veya bir yönlendirici yükleyicisi (router loader) kullanın.
 
 ## Zamanlayıcılar ve yaşam döngüsü {#timers--lifecycle}
 
@@ -162,21 +160,21 @@ const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
 `useCountdownDate(date, placeholder?)` bir `Date` örneği alır (varsayılan
-`placeholder: '- -'`), her saniye güncellenir ve iki basamaklı string'ler döndürür.
-`useCountdownSeconds(n)` ise manuel başlatılan bir geri sayımdır (OTP yeniden
-gönderme zamanlayıcıları için idealdir) — siz `start()` çağırana kadar `n` değerinde kalır.
+`placeholder: '- -'`), her saniye güncellenir ve iki basamaklı metinler döndürür.
+`useCountdownSeconds(n)` ise manuel olarak başlatılan bir geri sayımdır (OTP
+yeniden gönderim zamanlayıcıları için idealdir) — siz `start()` çağrısı yapana kadar `n` değerinde bekler.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Hızlı değişen bir değeri `ms` başına en fazla bir güncellemeyle sınırlar (isteğe bağlı
-3. argüman `{ leading?: boolean; trailing?: boolean }`, ikisi de varsayılan olarak `true`):
+Hızlı değişen bir değeri `ms` başına en fazla bir güncellemeyle sınırlandırır
+(isteğe bağlı 3. argüman `{ leading?: boolean; trailing?: boolean }`; her ikisi de varsayılan olarak `true`):
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
 Debounce'tan farklıdır — throttle başlangıç kenarını (leading edge) yayar,
-ardından pencere başına en fazla bir değer yayar.
+ardından zaman penceresi başına en fazla bir değer yayar.
 
 ### `useOnlineStatus` {#useonlinestatus}
 
@@ -187,13 +185,14 @@ const { isOnline, isOffline, lastChanged } = useOnlineStatus();
 if (isOffline) return <OfflineBanner />;
 ```
 
-`online` + `offline` olaylarını dinler (`useSyncExternalStore` aracılığıyla SSR uyumludur).
+`online` + `offline` olaylarını dinler (`useSyncExternalStore` aracılığıyla
+SSR güvenlidir).
 
 ## Yerleşim ve boyutlandırma {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-Sınırlayıcı dikdörtgen (bounding rect) + kaydırma boyutları. Ref'i hook sağlar:
+Sınırlayıcı dikdörtgen (bounding rect) + kaydırma boyutları. Ref'i hook'un kendisi sağlar:
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -201,9 +200,9 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Değerler varsayılan olarak `0` olur (asla null olmaz) ve resize / scroll
-olaylarında güncellenir. Ayrıca isteğe bağlı `(inputRef?, eventType?)`
-argümanlarını kabul eder ve `scrollWidth`, `scrollHeight` ile `update` döndürür.
+Değerler varsayılan olarak `0`'dır (hiçbir zaman null olmaz) ve yeniden boyutlandırma / kaydırma sırasında güncellenir.
+Ayrıca isteğe bağlı `(inputRef?, eventType?)` argümanlarını kabul eder ve `scrollWidth`,
+`scrollHeight` ile `update` döndürür.
 
 ### `useWindowSize` {#usewindowsize}
 
@@ -211,9 +210,12 @@ argümanlarını kabul eder ve `scrollWidth`, `scrollHeight` ile `update` dönd�
 const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-Gereksiz render yoğunluğunu önlemek için dahili olarak debounce uygulanır
-(varsayılan `100` ms); isteğe bağlı `{ breakpoints?, debounce?, initialWidth?, initialHeight? }`
-kabul eder ve MUI ile uyumlu breakpoint boolean'larını dışa açar.
+Tutarlı SSR/hydration anlık görüntüleri için `useSyncExternalStore` ile desteklenir
+(varsayılan `initialWidth` `1200`, varsayılan `initialHeight` `800`); gereksiz render yükünü
+önlemek için dahili olarak debounce uygulanır (varsayılan `100` ms). İsteğe bağlı
+`{ breakpoints?, debounce?, initialWidth?, initialHeight? }` seçeneğini kabul eder ve
+MUI uyumlu kırılım noktası (breakpoint) boolean'larını sunar (`isTablet: 600–899px`, `isDesktop: >= 900px`,
+`isLargeDesktop: >= 1200px`).
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
 
@@ -224,18 +226,17 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 <TopBar elevation={offsetTop ? 4 : 0} />
 ```
 
-`useScrollPosition`, kaydırma konumunu `x` / `y` (`scrollX` / `scrollY` değil)
-olarak ve buna ek olarak yön + kenar bayraklarını döndürür. `useScrollOffsetTop(defaultValue)`
-ise `{ offsetTop, elementRef }` döndürür — sabit bir piksel değeri yerine bir
-öğenin ofsetini izlemek için `elementRef` referansını bağlayın.
+`useScrollPosition`, kaydırma konumu `x` / `y` değerlerinin (`scrollX` / `scrollY` değil)
+yanı sıra yön ve kenar bayraklarını döndürür. `useScrollOffsetTop(defaultValue)` ise
+`{ offsetTop, elementRef }` döndürür — sabit bir piksel değeri yerine bir öğenin
+kaydırma mesafesini (offset) izlemek için `elementRef`'i bağlayın.
 
 ### `useBackToTop` {#usebacktotop}
 
-Görünürlük durumunu + başa dönme işleyicisini (`{ isVisible, onBackToTop,
-setIsVisible, value, type }`) döndürür. Eşik değeri konumsal bir argümandır —
-`'NN%'` formatında bir string (kaydırma yüzdesi) veya piksel cinsinden bir sayı
-(en alttan uzaklık); varsayılan `'90%'` olup isteğe bağlı 2. argüman `debounce`
-(varsayılan `false`) alır:
+Görünürlük durumunu ve başa kaydırma işleyicisini (`{ isVisible, onBackToTop,
+setIsVisible, value, type }`) döndürür. Eşik değeri konumsal bir argümandır — bir `'NN%'`
+metni (kaydırma ilerlemesi) veya piksel cinsinden bir sayı (alttan uzaklık); varsayılan
+`'90%'` olup isteğe bağlı 2. argüman olarak `debounce` (varsayılan `false`) alır:
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -254,7 +255,7 @@ const { dimensions, loading, error, retry } = useImageDimensions(src);
 
 ### `useIntersectionObserver` {#useintersectionobserver}
 
-Hook, bağlanacak `ref` geri çağrısını döndürür (parametre olarak ref almaz):
+Bu hook, öğeye bağlanacak `ref` geri çağırımını (callback) döndürür (parametre olarak ref almaz):
 
 ```tsx
 const { ref, isIntersecting } = useIntersectionObserver({
@@ -266,12 +267,12 @@ const { ref, isIntersecting } = useIntersectionObserver({
 <div ref={ref}>{isIntersecting && <Image src={src} />}</div>
 ```
 
-`{ ref, entry, isIntersecting, disconnect }` döndürür. Lazy-loading
+`{ ref, entry, isIntersecting, disconnect }` döndürür. Tembel yükleme (lazy-loading)
 kalıpları için temel oluşturur.
 
 ### `useInfiniteScroll` {#useinfinitescroll}
 
-Sayfa çekme fonksiyonu alır (`hasMore`/`onLoadMore` yapılandırması değil) ve
+Bir sayfa getirme fonksiyonu alır (`hasMore`/`onLoadMore` yapılandırması değil) ve
 sayfalama durumunu kendisi yönetir:
 
 ```tsx
@@ -290,16 +291,16 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 </>
 ```
 
-Fetch fonksiyonu `{ items, pageInfo: { hasNextPage, endCursor } }` döndürür;
-hook sayfaları `items` içine düzleştirir (ayrıca `pages`, `error`, `isLoading`,
-`isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`, `appendItems`,
-`removeItem` ve `updateItem` değerlerini de döndürür) ve `sentinelRef` kesiştiğinde
-otomatik olarak yükleme yapar. Ölçülü kullanın — çoğu uygulama için sayfalama,
+Getirme fonksiyonu `{ items, pageInfo: { hasNextPage, endCursor } }` döndürür;
+hook sayfaları `items` içinde düzleştirir (ayrıca `pages`, `error`,
+`isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`,
+`appendItems`, `removeItem` ve `updateItem` değerlerini de döndürür) ve `sentinelRef`
+kesiştiğinde otomatik yükleme yapar. Ölçülü kullanın — çoğu uygulama için klasik sayfalama (pagination),
 sonsuz kaydırmadan daha kullanıcı dostudur.
 
 ### `useFocusTrap` {#usefocustrap}
 
-Hook `{ ref, focusFirst, focusLast }` döndürür — `ref` alanını destructure edin.
+Hook `{ ref, focusFirst, focusLast }` döndürür — `ref`'i ayrıştırarak (destructure) alın.
 Etkinleştirme seçeneği `enabled` şeklindedir (`active` değil):
 
 ```tsx
@@ -312,14 +313,14 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 </div>
 ```
 
-Tab gezintisini kapsayıcı içine hapseder (seçenekler: `enabled`, `autoFocus`,
-`restoreFocus`, `focusableSelector`). Modal / drawer / dialog bileşenleri
-bunu dahili olarak kullanır.
+Tab gezinmesini kapsayıcı içinde hapseder (seçenekler: `enabled`,
+`autoFocus`, `restoreFocus`, `focusableSelector`). Modal, drawer ve
+dialog bileşenleri bunu dahili olarak kullanır.
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
-Kısayol, `'cmd+k'` gibi bir string veya dizi değil, `{ key, ctrl?, shift?, alt?, meta? }`
-biçiminde bir tanımlayıcı nesnedir (her çağrı için bir adet):
+Kısayol, bir `'cmd+k'` metni veya dizi değil, bir tanımlayıcı nesne `{ key, ctrl?, shift?, alt?, meta? }`
+(çağrı başına bir tane) şeklindedir:
 
 ```tsx
 useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
@@ -330,18 +331,17 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` hem Ctrl hem de Cmd tuşlarıyla eşleşir. Odak bir input / textarea /
-contenteditable içindeyken kısayolu bastırmak için `ignoreInputs: true` ayarlayın
-(varsayılan olarak kapalıdır); `enabled` ise dinleyiciyi tamamen açıp kapatır.
+`ctrl: true`, Ctrl veya Cmd tuşlarıyla eşleşir. Odak bir input / textarea / contenteditable
+öğesindeyken kısayolu bastırmak için `ignoreInputs: true` ayarlayın
+(varsayılan olarak kapalıdır); `enabled` dinleyiciyi tamamen açıp kapatır.
 
 ## Etkileşim {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-Tek tıklamayı çift tıklamadan ayırt eder (yerleşik gecikme sayesinde tek
-tıklamalar yalnızca çift tıklama penceresi geçtikten sonra tetiklenir).
-Seçenekler `click`, `doubleClick`, `timeout` şeklindedir; hook tek bir
-click işleyicisi döndürür:
+Tek tıklamayı çift tıklamadan ayırt eder (tek tıklamaların yalnızca çift tıklama
+penceresi geçtikten sonra tetiklenmesi için yerleşik gecikmeye sahiptir). Seçenekler `click`,
+`doubleClick` ve `timeout` şeklindedir; hook tek bir tıklama işleyicisi döndürür:
 
 ```tsx
 const handleClick = useDoubleClick({
@@ -355,8 +355,8 @@ const handleClick = useDoubleClick({
 
 ### `useLazyQuery` {#uselazyquery}
 
-Bir sorguyu mount sırasında değil, ihtiyaç anında tetikler. Bir sorgu fonksiyonu
-geçin; çalıştırmak için `query(variables)` çağrısını yapın:
+Bir sorguyu mount anında değil, isteğe bağlı olarak tetikler. Bir sorgu fonksiyonu geçin;
+çalıştırmak için `query(variables)` çağrısı yapın:
 
 ```tsx
 const { query, data, isLoading, isSuccess } = useLazyQuery(
@@ -372,10 +372,10 @@ const { query, data, isLoading, isSuccess } = useLazyQuery(
 ```
 
 İsteğe bağlı `cacheTime` / `staleTime` / `retry` seçenekleriyle birlikte
-`{ data, error, isLoading, isSuccess, isError, isCalled, isFetching, isRefetching, query, refetch, reset, setData }`
-döndürür.
+`{ data, error, isLoading, isSuccess, isError, isCalled,
+isFetching, isRefetching, query, refetch, reset, setData }` döndürür.
 
-### `useMutation` (Prism'inki) {#usemutation-prisms}
+### `useMutation` (Prism sürümü) {#usemutation-prisms}
 
 ```tsx
 // useMutation(mutationFn, options) — mutationFn is the first positional arg.
@@ -395,19 +395,18 @@ const save = useMutation(
 
 Prism'in `useMutation` hook'u `{ mutate, mutateAsync, status, isLoading,
 isSuccess, isError, isIdle, data, error, reset }` döndürür ve `onMutate`,
-`onSuccess`, `onError`, `onSettled`, `retry` ile `retryDelay` seçeneklerini kabul
-eder — iyimser (optimistic) güncellemeleri `onMutate` içinde yapın ve `onError`
-içinde geri alın (ayrı `optimistic`/`rollback` seçenekleri yoktur).
+`onSuccess`, `onError`, `onSettled`, `retry` ile `retryDelay` seçeneklerini kabul eder — iyimser (optimistic)
+güncellemeleri `onMutate` içinde yapın ve `onError` içinde geri alın (ayrı
+`optimistic`/`rollback` seçenekleri yoktur).
 
-RPC mutasyonları için önbellekle entegre çalışan `@omnitron-dev/netron-react`
-içindeki `useMutation` hook'unu tercih edin. Prism sürümü RPC dışındaki
-işlemler içindir.
+RPC mutasyonları için `@omnitron-dev/netron-react` içindeki `useMutation` hook'unu
+tercih edin — önbellek ile entegre çalışır.
+Prism sürümü RPC dışındaki işlemler içindir.
 
 ### `usePopoverHover` {#usepopoverhover}
 
-Hover ile yönetilen popover açık durumu. Tetikleyici ref'ini + açma/kapama
-işleyicilerini + anchor öğesini döndürür (`triggerProps` / `popoverProps`
-paketleri yoktur):
+Üzerine gelme (hover) ile yönetilen popover açık durumu. Tetikleyici ref'ini, açma/kapama
+işleyicilerini ve çapa (anchor) öğesini döndürür (`triggerProps` / `popoverProps` paketleri yoktur):
 
 ```tsx
 const { open, anchorEl, onOpen, onClose, elementRef } =
@@ -423,8 +422,8 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
-`{ visible, toggle, show, hide, type }` döndürür (hazır bir buton değil, durum
-ve yardımcılar). `type` ve `toggle` değerlerini kendi adornment bileşeninize bağlayın:
+`{ visible, toggle, show, hide, type }` döndürür (hazır bir düğme değil,
+durum ve yardımcılardır). `type` ve `toggle` değerlerini kendi girdi süsleme (adornment) bileşeninize bağlayın:
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -447,7 +446,8 @@ const { type, visible, toggle } = usePasswordVisibility();
 
 ### `useIsomorphicLayoutEffect` {#useisomorphiclayouteffect}
 
-İstemcide `useLayoutEffect`, sunucuda `useEffect` — SSR uyarılarını önler:
+İstemcide `useLayoutEffect`, sunucuda `useEffect` çalıştırır —
+SSR uyarılarını önler:
 
 ```tsx
 useIsomorphicLayoutEffect(() => {
@@ -455,34 +455,33 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-Effect'inizin render sonrasında senkron çalışması gerektiğinde ve SSR
-kullandığınızda bundan yararlanın.
+Efektinizin render sonrası senkron çalışması gerektiğinde
+ve SSR kullandığınızda bundan yararlanın.
 
 ## Bileşenler tarafından dahili olarak kullanılan hook'lar {#hooks-used-internally-by-components}
 
-Bunlar dışa açılmıştır ancak genellikle eşleşen bileşen üzerinden tüketilir:
+Bunlar dışa aktarılmıştır ancak genellikle karşılık gelen
+bileşen aracılığıyla tüketilir:
 
 | Hook | Bileşen / alan |
-| ---- | -------------- |
-| `useMenu` | `<Menu>` (`@omnitron-dev/prism` içinden) |
+| ---- | --------- |
+| `useMenu` | `<Menu>` (`@omnitron-dev/prism` paketinden) |
 | `useSnackbar` | `<Snackbar>` |
-| `useLightbox` | `<Lightbox>` — yalnızca açılış ve indeks; yakınlaştırma (zoom) bileşene aittir |
+| `useLightbox` | `<Lightbox>` — yalnızca açılma ve dizin; yakınlaştırmayı bileşen kendi yönetir |
 | `useChart` | `<Chart>` |
-| `usePrismContext` | `<PrismProvider>` (`/core` içinden) |
-| `useSettingsStore` | ayarlar / tema modu / yoğunluk (`/state` içinden) |
-| `useLayoutContext` | yerleşimler (`/layouts` içinden) |
+| `usePrismContext` | `<PrismProvider>` (`/core` alt yolundan) |
+| `useSettingsStore` | ayarlar / tema modu / yoğunluk (`/state` alt yolundan) |
+| `useLayoutContext` | yerleşimler (`/layouts` alt yolundan) |
 
-`useCarousel` bu tabloda bilinçli olarak yer almamaktadır. Kendi render
-ettiğiniz bir kaydırıcı (slider) için carousel durumunu — indeks, sınırlar,
-otomatik oynatma — dışa aktarır ve `<Carousel>` bileşenini **yönetmez**: bu
-bileşen aynı durumun kendi kopyasını tutar ve kontrollü prop'lar almaz,
-dolayısıyla hook ile yapacağınız hiçbir şey onu hareket ettiremez. İkisinden
-birini kullanın.
+`useCarousel` bu tabloda bilinçli olarak yer almamaktadır. Kendi render ettiğiniz
+bir kaydırıcı (slider) için carousel durumunu — dizin, sınırlar, otomatik oynatma —
+dışa aktarır ve `<Carousel>` bileşenini **yönetmez**: bu bileşen aynı durumun kendi
+kopyasını tutar ve kontrollü prop almaz; dolayısıyla hook ile yaptığınız hiçbir şey
+onu hareket ettiremez. İkisinden yalnızca birini kullanın.
 
-Koyu mod `useSettingsStore` (`mode`, `setMode`, `toggleMode`) üzerinden
-yönetilir — `useColorMode` adında bir hook yoktur. `<ConfirmDialog>` ve
-`<CommandPalette>` yalnızca bileşen olarak sunulur (eşlik eden bir `use*`
-hook'u yoktur).
+Koyu mod `useSettingsStore` (`mode`, `setMode`,
+`toggleMode`) üzerinden yönetilir — `useColorMode` diye bir hook yoktur. `<ConfirmDialog>` ve
+`<CommandPalette>` yalnızca bileşen olarak sunulur (eşlik eden bir `use*` hook'u yoktur).
 
 ## Bileşim kalıpları {#composition-patterns}
 
@@ -514,66 +513,66 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## Ayrıca dışa aktarılanlar {#also-exported}
 
-`@omnitron-dev/prism/hooks` paketinden dışa aktarılan diğer hook'lar, dışa
-aktarılan her hook'un doğrudan bulunabilmesi için imzalarıyla birlikte aşağıda
-listelenmiştir.
+`@omnitron-dev/prism/hooks` içinden dışa aktarılan diğer hook'lar,
+dışa aktarılan her hook'un doğrudan bulunabilmesi için imzalarıyla birlikte aşağıda listelenmiştir.
 
 ### Durum {#state}
 
-| Hook | İmza | İşlevi |
-| ---- | ---- | ------ |
-| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Açma/kapama durumu için `{ value, onTrue, onFalse, onToggle, setValue }` döndürür |
-| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | Sınıf bileşenlerindeki gibi kısmi güncellemeler yapan `setState` |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Çoklu seçim durumu — seçme, seçimi kaldırma, değiştirme (toggle), tümünü seçme |
+| Hook | İmza | Ne yapar |
+| ---- | ---- | -------- |
+| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Açık/kapalı durumu için `{ value, onTrue, onFalse, onToggle, setValue }` döndürür |
+| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | Sınıf bileşenlerindeki gibi kısmi güncellemelerle `setState` |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Çoklu seçim durumu — seç, seçimi kaldır, değiştir, tümünü seç |
 | `usePrevious` | `<T>(value: T): T \| undefined` | Önceki render'dan gelen değer |
-| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }` döndürür; `state`, `resetTimeout` süresinin ardından `'idle'` durumuna sıfırlanır |
+| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }` döndürür; `state`, `resetTimeout` sonrasında `'idle'` durumuna sıfırlanır |
 
 ### Zamanlayıcılar ve yaşam döngüsü {#timers-and-lifecycle}
 
-| Hook | İmza | İşlevi |
-| ---- | ---- | ------ |
-| `useCountdown` | `(options: UseCountdownOptions)` | Belirli bir süreden geriye sayım; ayrıca yukarıdaki `useCountdownDate` / `useCountdownSeconds` hook'larına da bakın |
-| `useTimeout` | `(callback: () => void, delay: number)` | Değişen callback'lerde bile çalışan, unmount sırasında temizlenen ve `{ reset, clear, isActive }` döndüren `setTimeout` |
+| Hook | İmza | Ne yapar |
+| ---- | ---- | -------- |
+| `useCountdown` | `(options: UseCountdownOptions)` | Bir süreden geriye sayım; yukarıdaki `useCountdownDate` / `useCountdownSeconds` hook'larına da bakın |
+| `useTimeout` | `(callback: () => void, delay: number)` | Değişen callback'i koruyan, unmount sırasında temizlenen ve `{ reset, clear, isActive }` döndüren `setTimeout` |
 | `useDebounce` | `<T>(value: T, delay = 500): T` | Reaktif bir değeri debounce eder ve yalnızca `delay` ms sessizlikten sonra yayınlar |
-| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | `{ debouncedCallback, cancel, flush }` döndürür |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Throttle edilmiş bir callback fonksiyonu döndürür (`options`: `{ leading?, trailing? }`) |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | Değişen callback'lerde bile çalışan `setInterval`; koşullu bir hook gerektirmek yerine **`null` değeri zamanlayıcıyı duraklatır** |
-| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Olay adına göre tiplenmiş bir dinleyici ekler ve unmount sırasında kaldırır |
-| `useIsClient` | `(): UseIsClientReturn` | SSR ve ilk render sırasında false, sonrasında true döner — hidrasyon koruması |
-| `useMounted` | `(): { isMounted: () => boolean }` | Asenkron işlemlerin tamamlanmasını korumak için (yalın bir boolean yerine) `{ isMounted }` callback'i döndürür |
+| `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay: 500)` | `{ debouncedCallback, cancel, flush }` döndürür |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Throttle uygulanmış bir callback fonksiyonu döndürür (`options`: `{ leading?, trailing? }`) |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | Değişen callback'i koruyan `setInterval`; koşullu bir hook gerektirmek yerine **`null` ile duraklatılır** |
+| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Olay adına göre tiplenmiş şekilde bir dinleyici ekler ve unmount sırasında kaldırır |
+| `useIsClient` | `(): UseIsClientReturn` | SSR ve ilk render sırasında `false`, sonrasında `true` — hidrasyon koruması |
+| `useMounted` | `(): { isMounted: () => boolean }` | Asenkron tamamlanmaları korumak için (yalın bir boolean yerine) `{ isMounted }` callback'i döndürür |
 | `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | İlk render'ı atlayan `useLayoutEffect` |
 
 ### Yerleşim ve boyutlandırma {#layout-and-sizing}
 
-| Hook | İmza | İşlevi |
-| ---- | ---- | ------ |
-| `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Tek bir değer olarak mevcut kırılma noktası (breakpoint) |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | Tüm kırılma noktalarının durumunu tek seferde verir — bir bileşen birden fazla kırılma noktasına göre dallanıyorsa bunu kullanın |
-| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Aynısının, dallanma yapmak için boolean değerler kümesi olarak sunulmuş hali |
-| `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI medya sorgusu (media query) hook'u |
-| `useResponsiveQuery` | `(query: string): boolean` | MUI tema bağlamı gerektirmeden `window.matchMedia(query)` aracılığıyla yalın bir `boolean` döndürür |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | Body kaydırmasını kilitler — bir modalın ihtiyaç duyduğu davranış |
-| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` işlevini ve düğmenin gösterilip gösterilmeyeceğini döndürür |
+| Hook | İmza | Ne yapar |
+| ---- | ---- | -------- |
+| `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Tek bir değer olarak geçerli breakpoint |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | Tüm breakpoint'lerin durumu tek seferde — bir bileşen birden fazla breakpoint'e göre dallanıyorsa bunu kullanın |
+| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Aynısı, dallanma için bir boolean kümesi olarak |
+| `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI media query hook'u |
+| `useResponsiveQuery` | `(query: string): boolean` | `useSyncExternalStore` ile desteklenir (SSR sırasında `false`), MUI tema bağlamı gerektirmeden `window.matchMedia(query)` üzerinden yalın bir `boolean` döndürür |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | Body kaydırmasını kilitler — bir modal'ın ihtiyaç duyduğu şey |
+| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` ve düğmenin gösterilip gösterilmeyeceği bilgisi |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Birden fazla görselin boyutlarını tek seferde alır |
 
 ### İşaretçi ve klavye {#pointer-and-keyboard}
 
-| Hook | İmza | İşlevi |
-| ---- | ---- | ------ |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Döndürülen (veya `providedRef` ile verilen) öğenin dışına tıklandığında tetiklenir |
-| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Ayrı bir bileşene gerek kalmadan bir popover için çapa (anchor) ve açık olma durumu |
-| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` üzerine kurulu Enter tuşu |
-| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` üzerine kurulu Escape tuşu |
+| Hook | İmza | Ne yapar |
+| ---- | ---- | -------- |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Döndürülen (veya `providedRef`) öğenin dışına tıklandığında tetiklenir |
+| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Bir bileşen olmadan popover için çapa (anchor) + açık durumu |
+| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` üzerinde Enter |
+| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` üzerinde Escape |
 
 Diğer sayfalarda adı geçen hook'lar — `useSnackbar`, `useLightbox`, `useCarousel`,
 `useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
 `useLayoutContext`, `useSettingsStore` — `/hooks` yerine `/components`,
-`/core`, `/layouts` ve `/state` altından dışa aktarılır; bu nedenle bu listede
-yer almazlar.
+`/core`, `/layouts` ve `/state` altından dışa aktarıldıkları için
+bu listede yer almamaktadır.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Bileşen kataloğu](./components.md) — bu hook'larla eşleştirilen bileşenler
-- [Formlar](./forms.md) — form desenlerinde kullanılan hook'lar
+- [Bileşen kataloğu](./components.md) — bu hook'larla eşleştirilen
+  bileşenler
+- [Formlar](./forms.md) — form örüntülerinde kullanılan hook'lar
 - [netron-react hook'ları](../netron/react.md) — RPC'ye özgü hook'lar
   (bir Titan arka ucundan veri çekmek için bunları değil, onları kullanın)

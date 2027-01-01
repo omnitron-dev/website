@@ -3,28 +3,28 @@ sidebar_position: 3
 id: "id/frontend/prism/blocks"
 slug: "/id/docs/frontend/prism/blocks"
 title: "Blok"
-description: "Komposit halaman penuh — pasang satu, isi slotnya, langsung rilis layar."
+description: "Komposit satu halaman penuh — pasang satu, isi slotnya, dan rilis layarnya."
 locale: "id"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "bc5ba640b872dcbb"
+canonicalSha256: "d49482fdb2d25c3f"
 ---
 
 # Blok {#blocks}
 
 Blok berada satu tingkat di atas [tata letak](./layouts.md) dan komponen.
-Blok adalah komposit tingkat lebih tinggi — formulir autentikasi + guard,
-panel dasbor yang dapat diciutkan, data-grid lengkap — yang cukup Anda pasang
-ke dalam sebuah rute, hubungkan ke callback data Anda, lalu rilis.
+Blok merupakan komposit tingkat yang lebih tinggi — formulir autentikasi + guard,
+panel dasbor yang dapat dilipat, data-grid lengkap — yang Anda pasang
+ke dalam rute, hubungkan ke callback data Anda, dan langsung rilis.
 
 Impor `AuthBlock`, `DashboardBlock`, dan `DataGridBlock` dari `@omnitron-dev/prism/blocks`.
 
-## `AuthBlock` — formulir autentikasi + guard rute {#authblock}
+## `AuthBlock` — formulir autentikasi + route guard {#authblock}
 
-`AuthBlock` adalah sebuah **namespace** berisi formulir autentikasi siap pakai —
+`AuthBlock` adalah sebuah **namespace** yang berisi formulir autentikasi siap pakai —
 `AuthBlock.Login`, `AuthBlock.Register`, `AuthBlock.ForgotPassword`,
 `AuthBlock.ResetPassword`, `AuthBlock.VerifyCode` (komponen yang sama
 juga diekspor secara individual sebagai `LoginForm`,
-`RegisterForm`, dll.). Tidak ada satu komponen `<AuthBlock mode="…">`
+`RegisterForm`, dan sebagainya). Tidak ada satu komponen `<AuthBlock mode="…">`
 tunggal — render formulir yang Anda butuhkan dan hubungkan `onSubmit`-nya:
 
 ```tsx
@@ -55,63 +55,63 @@ function SignInPage() {
 ### Formulir yang tersedia {#the-forms}
 
 | Anggota (namespace) | Ekspor mandiri | Payload pengiriman |
-| ------------------ | ----------------- | -------------- |
+| ------------------- | -------------- | ------------------ |
 | `AuthBlock.Login` | `LoginForm` | `{ email, password, rememberMe? }` |
 | `AuthBlock.Register` | `RegisterForm` | `RegisterFormData` |
 | `AuthBlock.ForgotPassword` | `ForgotPasswordForm` | `{ email }` |
 | `AuthBlock.ResetPassword` | `ResetPasswordForm` | `ResetPasswordFormData` |
 | `AuthBlock.VerifyCode` | `VerifyCodeForm` | `{ code }` |
 
-### Prop umum formulir {#common-form-props}
+### Props formulir umum {#common-form-props}
 
 | Prop | Tipe | Catatan |
-| ---- | ---- | ----- |
+| ---- | ---- | ------- |
 | `onSubmit` | `(data) => Promise<void> \| void` | Handler pengiriman untuk formulir |
-| `loading` | `boolean` | Menonaktifkan + menampilkan indikator progres. Opsional — lihat di bawah |
+| `loading` | `boolean` | Menonaktifkan + menampilkan progres. Opsional — lihat di bawah |
 | `disabled` | `boolean` | Menonaktifkan formulir |
 | `schema` | `z.ZodSchema` | Menimpa validasi Zod bawaan |
-| `labels` | penimpaan label per kolom | Penyesuaian i18n / teks |
+| `labels` | penimpaan label per bidang | Kustomisasi i18n / teks |
 | `sx` | `SxProps<Theme>` | Gaya untuk pembungkus formulir |
 | `slotProps` | `{ wrapper, submitButton, textField }` | Penimpaan slot MUI |
 
-Formulir menggunakan react-hook-form + Zod secara internal — Anda mendapatkan
-validasi email dan pesan error tingkat kolom secara otomatis.
+Formulir ini menggunakan react-hook-form + Zod secara internal — Anda mendapatkan validasi
+email dan error tingkat bidang secara otomatis.
 
 **Anda tidak perlu meneruskan `loading` untuk mencegah pengiriman ganda.**
-Formulir akan menunggu (`await`) `onSubmit` Anda dan menggunakan `isSubmitting`
-milik react-hook-form sebagai fallback, sehingga setiap kontrol dinonaktifkan selama
-promise masih tertunda. Teruskan `loading` hanya ketika *induk* memegang status
-tertunda yang tidak dapat dilihat oleh formulir — misalnya pengalihan halaman yang berjalan
-setelah masuk, di mana tombol harus tetap dinonaktifkan melampaui penyelesaian
+Formulir menunggu `onSubmit` Anda dan menggunakan `isSubmitting` milik
+react-hook-form sendiri sebagai fallback, sehingga setiap kontrol dinonaktifkan selama
+promise masih tertunda. Teruskan `loading` saat *induk* memiliki status tertunda
+yang tidak dapat dilihat oleh formulir — misalnya pengalihan (redirect) yang berjalan setelah masuk,
+di mana tombol harus tetap nonaktif melewati selesainya
 `onSubmit`.
 
-**Pesan error dari `onSubmit` ditampilkan setelah disanitasi.** Penolakan (`rejection`)
+**Pesan error dari `onSubmit` ditampilkan dalam keadaan tersanitasi.** Penolakan (rejection)
 ditangkap dan pesannya dirender di atas formulir, kecuali jika terlihat
-seperti informasi internal — stack frame, errno, fragmen SQL,
-path berkas, atau nilai kredensial yang bocor. Pemeriksaan ini mencocokkan *nilainya*,
-sehingga "Password must contain at least 2 digits" dan "Reset token expired" tetap
-sampai ke pengguna; sementara `password=hunter2` dan JWT tidak.
+seperti sesuatu yang internal — stack frame, errno, fragmen SQL,
+jalur file, atau nilai kredensial yang bocor. Pemeriksaan ini mencocokkan *nilainya*, sehingga
+"Password must contain at least 2 digits" dan "Reset token expired"
+tetap sampai ke pengguna; sedangkan `password=hunter2` dan JWT tidak.
 
-### Prop per formulir {#per-form-props}
+### Props per formulir {#per-form-props}
 
 | Formulir | Prop | Catatan |
-| ---- | ---- | ----- |
-| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` dan `showForgotPassword` bernilai default `true` |
+| -------- | ---- | ------- |
+| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` dan `showForgotPassword` bernilai bawaan `true` |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
-| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | `showNameFields` bernilai default `false`; `requireTerms` bernilai default `true` |
-| Register / ResetPassword | `minPasswordLength` | Diteruskan ke skema bawaan (default `8`) |
+| Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | `showNameFields` bernilai bawaan `false`; `requireTerms` bernilai bawaan `true` |
+| Register / ResetPassword | `minPasswordLength` | Mengisi skema bawaan (bawaan `8`) |
 | ForgotPassword | `onBackToLogin` | |
-| VerifyCode | `codeLength` | Default 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | Detik sebelum tombol Kirim Ulang aktif kembali (default 60) |
+| VerifyCode | `codeLength` | Bawaan 6 |
+| VerifyCode | `onResendCode`, `resendCooldown` | Detik sebelum Kirim Ulang aktif kembali (bawaan 60) |
 
-Kirim ulang dijaga agar tidak memicu klik kedua saat permintaan pertama
-masih terbuka, sehingga klik ganda hanya mengirim satu kode, bukan dua — ini
-penting pada endpoint dengan pembatasan laju (*rate-limited*), di mana percobaan kedua
-dapat mengunci pengguna dari alur yang sedang mereka selesaikan.
+Kirim ulang dijaga dari klik kedua selagi permintaan pertama
+masih berjalan, sehingga klik ganda mengirimkan satu kode, bukan dua — hal ini
+penting pada endpoint dengan batas laju (rate-limited), di mana percobaan kedua
+justru mengunci pengguna dari alur yang sedang mereka selesaikan.
 
-### Guard rute {#route-guards}
+### Route guard {#route-guards}
 
-Blok ini juga mengekspor guard rute yang dapat dikomposisikan (masing-masing menerima
+Blok ini juga mengekspor route guard yang dapat dikomposisikan (masing-masing menerima
 hook `useAuth` sehingga Anda dapat menghubungkan store autentikasi Anda sendiri):
 
 ```tsx
@@ -135,17 +135,17 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 `AuthGuard` juga menerima `loadingComponent` dan `unauthenticatedComponent`;
 `GuestGuard` menerima `loadingComponent`, `onAuthenticated`, dan
 `authenticatedComponent`; dan `RoleBasedGuard` selain itu menerima
-`permissionStrategy` (`'any' | 'all'`, default `'all'`),
-`requireEmailVerified` (default `false`), dan `onAccessDenied` (dipanggil dengan
+`permissionStrategy` (`'any' | 'all'`, bawaan `'all'`),
+`requireEmailVerified` (bawaan `false`), dan `onAccessDenied` (dipanggil dengan
 `'not_authenticated' | 'missing_role' | 'missing_permission' | 'email_not_verified'`).
 
 Helper `hasRole`, `hasPermission`, dan `createConditionalRender`
-diekspor untuk pemeriksaan inline. `hasRole` dan `hasPermission` bersifat *fail-closed*:
-meneruskan array persyaratan kosong (`[]`) akan selalu mengembalikan `false`.
+diekspor untuk pemeriksaan inline. `hasRole` dan `hasPermission` bersifat fail-closed:
+meneruskan array wajib yang kosong (`[]`) selalu mengembalikan `false`.
 
-## `<DashboardBlock>` — panel konten yang dapat diciutkan {#dashboardblock--collapsible-content-panel}
+## `<DashboardBlock>` — panel konten yang dapat dilipat {#dashboardblock--collapsible-content-panel}
 
-Gunakan `DashboardBlock` untuk bagian berjudulkan header yang memuat, mengalami error, atau menciut secara independen dari elemen di sekitarnya. Sediakan kontennya dan letakkan perintah sekunder di `actions`.
+Gunakan `DashboardBlock` untuk bagian berjudul yang memuat, gagal, atau terlipat secara independen dari blok di sekitarnya. Berikan kontennya dan letakkan perintah sekunder di `actions`.
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -173,50 +173,48 @@ function RequestsPanel({ count, loading, onRefresh }: {
 <PrismExample example="dashboard-block" deferred="true" hydrate="visible" locale="id" />
 
 | Prop | Tipe | Tujuan |
-| ---- | ---- | ------- |
+| ---- | ---- | ------ |
 | `title` / `subtitle` | `string` | Teks header |
-| `icon` | `ReactNode` | Ikon di awal header |
+| `icon` | `ReactNode` | Ikon header di bagian awal |
 | `actions` | `ReactNode` | Slot header kanan atas |
 | `children` | `ReactNode` | Isi panel |
 | `footer` | `ReactNode` | Slot footer |
 | `variant` / `size` | `DashboardBlockVariant` / `…Size` | Gaya visual |
-| `loading` | `boolean` | Menampilkan kerangka pemuatan (*loading skeleton*) |
+| `loading` | `boolean` | Menampilkan skeleton pemuatan |
 | `loadingConfig` | `LoadingConfig` | Penimpaan skeleton/loader (`skeleton`, `skeletonRows`, `loadingComponent`) |
 | `error` | `boolean` | Menampilkan status error (`errorConfig`) |
 | `errorConfig` | `ErrorConfig` | Konfigurasi UI error (`message`, `onRetry`, `errorComponent`) |
 | `empty` | `boolean` | Menampilkan status kosong (`emptyConfig`) |
 | `emptyConfig` | `EmptyConfig` | Konfigurasi UI kosong (`title`, `description`, `icon`, `action`, `emptyComponent`) |
 | `labels` | `DashboardBlockLabels` | Penimpaan teks (`error`, `retry`, `expand`, `collapse`) |
-| `catchErrors` | `boolean` | Membungkus isi dengan `<ErrorBoundary>` internal beserta tombol coba lagi; default `true` |
-| `disablePadding` | `boolean` | Menghapus padding isi; default `false` |
-| `footerDivider` | `boolean` | Merender garis pemisah di atas `footer`; default `true` |
-| `collapsible` | `boolean` | Mengaktifkan kontrol penciutan; default `false` |
-| `defaultCollapsed` | `boolean` | Status awal untuk blok tidak terkontrol (*uncontrolled*) |
-| `mountOnEnter` | `boolean` | Melakukan *mount* saat pertama kali diperluas dan mempertahankan status pada penciutan berikutnya |
+| `catchErrors` | `boolean` | Membungkus isi dalam `<ErrorBoundary>` internal dengan coba lagi; bawaan `true` |
+| `disablePadding` | `boolean` | Menghapus padding isi; bawaan `false` |
+| `footerDivider` | `boolean` | Merender pembatas di atas `footer`; bawaan `true` |
+| `collapsible` | `boolean` | Mengaktifkan kontrol pelipatan; bawaan `false` |
+| `defaultCollapsed` | `boolean` | Status awal untuk blok tak terkendali (uncontrolled) |
+| `mountOnEnter` | `boolean` | Memasang saat peluasan pertama dan mempertahankan status pada pelipatan berikutnya |
 | `slotProps` | `{ header?, content?, footer? }` | Penimpaan slot, termasuk `slotProps.header.headingComponent` (`h1`–`h6`) |
-| `collapsed` / `onCollapseChange` | `boolean` / callback | Status terkontrol dan perubahan yang diminta |
+| `collapsed` / `onCollapseChange` | `boolean` / callback | Status terkendali (controlled) dan perubahan yang diminta |
 | `sx` | `SxProps<Theme>` | Gaya untuk kontainer blok |
 
-Mulai Prism 0.4.13, judul dan ikon chevron membentuk satu tombol. Klik salah satunya, ketuk baris judul, atau fokuskan dengan Tab lalu tekan Enter atau Space. Tab kemudian berpindah ke aksi sekunder seperti **Refresh**, yang mempertahankan panel pada statusnya saat ini. Pembaca layar mengumumkan judul dan status perluasannya. Versi yang sama menambahkan `mountOnEnter` dan `slotProps.header.headingComponent`.
+Mulai Prism 0.4.13, judul dan chevron membentuk satu tombol. Klik salah satunya, ketuk baris judul, atau fokuskan dengan Tab lalu tekan Enter atau Spasi. Tab kemudian berpindah ke aksi sekunder seperti **Refresh**, yang menjaga panel tetap pada statusnya saat ini. Pembaca layar mengumumkan judul dan status perluasan. Versi yang sama menambahkan `mountOnEnter` dan `slotProps.header.headingComponent`.
 
 `DashboardBlockHeader`, `DashboardBlockContent`, dan
-`DashboardBlockFooter` diekspor untuk komposisi kustom penuh,
-dan `useDashboardBlock` mengendalikan status penciutan, pemuatan, dan error (termasuk
-`actions.setLoading()`, `actions.setError()`, `actions.clearError()`, dan
-`actions.reset()`). Perhatikan bahwa `EmptyConfig` dan `DashboardBlockLabels`
-diekspor dari modul internal komponen tersebut alih-alih diekspor ulang dari
-barrel `@omnitron-dev/prism/blocks`.
+`DashboardBlockFooter` diekspor untuk komposisi kustom sepenuhnya bersama
+tipe `EmptyConfig` dan `DashboardBlockLabels`, dan `useDashboardBlock` mengendalikan
+status lipat, pemuatan, dan error (termasuk `actions.setLoading()`,
+`actions.setError()`, `actions.clearError()`, dan `actions.reset()`).
 
-Kapabilitas dan status bersifat terpisah: tanpa `collapsible`, blok tetap
-terbuka, tidak merender tombol penciutan, dan mengabaikan aksi penciutan konteks, meskipun
-status `collapsed` diberikan. Header kustom membaca flag `collapsible` yang sama
-dari `useDashboardBlockContext`. Blok yang diaktifkan akan menciutkan seluruh
+Kapabilitas dan status terpisah: tanpa `collapsible`, blok tetap
+terbuka, tidak merender tombol lipat, dan mengabaikan aksi lipat konteks, meskipun
+status terlipat diberikan. Header kustom membaca flag `collapsible` yang sama
+dari `useDashboardBlockContext`. Blok yang diaktifkan melipat seluruh
 isinya, termasuk status pemuatan, error, dan kosong; headernya tetap tersedia.
 
 Gunakan `defaultCollapsed` untuk status internal, atau pasangkan `collapsed` dengan
 `onCollapseChange` untuk status yang dimiliki oleh pemanggil. Callback melaporkan perubahan
-yang diminta di kedua mode tersebut. Hook publik menyediakan prop status, jadi aktifkan
-kapabilitasnya secara eksplisit saat melakukan *spread* prop tersebut:
+yang diminta dalam kedua mode. Hook publik menyediakan props status, jadi aktifkan
+kapabilitasnya secara eksplisit saat melakukan spread props tersebut:
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -232,13 +230,13 @@ function ActivityPanel() {
 ```
 
 Kontrol eksternal dapat menggunakan `actions.expand()`, `actions.collapse()`, dan
-`actions.toggleCollapse()` dari hook untuk memperbarui status terkontrol yang sama.
+`actions.toggleCollapse()` milik hook untuk memperbarui status terkendali yang sama.
 
 ## `<DataGridBlock>` — tabel dengan filter / pengurutan / paginasi {#datagridblock--filterable--sortable--paginated-table}
 
 Blok yang paling sering digunakan. Blok ini membungkus **MUI X DataGrid** dan menambahkan
 toolbar, aksi baris, seleksi, serta status kosong/error di balik
-satu API prop. Kolom berupa `GridColDef` MUI dan baris diteruskan
+satu API prop. Kolom adalah `GridColDef` MUI dan baris diteruskan
 langsung melalui prop `rows`:
 
 ```tsx
@@ -288,21 +286,21 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 ### Kolom {#columns}
 
-Kolom adalah `GridColDef` standar MUI X — `field`, `headerName`,
-`flex` / `width`, `sortable`, `renderCell`, `valueGetter`, dll.
+Kolom adalah `GridColDef` MUI X standar — `field`, `headerName`,
+`flex` / `width`, `sortable`, `renderCell`, `valueGetter`, dan sebagainya.
 (Bukan `ColumnDef` khusus.) Visibilitas kolom dikontrol melalui
 `columnVisibilityModel` / `onColumnVisibilityChange`, atau pengalih
-`columnVisibility` pada toolbar. Anak toolbar atau slot kustom di dalam
+`columnVisibility` pada toolbar. Child toolbar atau slot kustom di dalam
 `<DataGridBlock>` dapat membaca status grid melalui `useDataGridBlockContext()` dari
 `@omnitron-dev/prism/blocks`.
 
 ### Aksi baris {#row-actions}
 
-Ketika 1–2 aksi terlihat untuk sebuah baris, `rowActions` dirender sebagai
-`IconButton` inline dengan `Tooltip`; ketika 3 aksi atau lebih terlihat, aksi tersebut
-diringkas ke dalam menu dropdown per baris. Setiap aksi diberi *key* dan menerima
-objek baris serta event klik (gunakan `rowActionsWidth`, default `80`, untuk menyesuaikan
-lebar kolom aksi):
+Saat 1–2 aksi terlihat untuk satu baris, `rowActions` dirender sebagai
+`IconButton` inline dengan `Tooltip`; saat 3 atau lebih aksi terlihat, semuanya
+diringkas ke dalam menu dropdown per baris. Setiap aksi diberi kunci (keyed) dan menerima
+baris serta event klik (gunakan `rowActionsWidth`, bawaan `80`, untuk menyesuaikan lebar
+kolom aksi):
 
 ```tsx
 rowActions={[
@@ -317,7 +315,7 @@ rowActions={[
 ```
 
 Aksi mendukung `disabled` / `hidden` (boolean atau `(row) =>
-boolean`), `color`, dan `divider`. (Tidak ada kolom `confirm`
+boolean`), `color`, dan `divider`. (Tidak ada bidang `confirm`
 bawaan — buka `<ConfirmDialog>` Anda sendiri dari `onClick`.)
 
 ### Seleksi & operasi massal {#selection--bulk-operations}
@@ -330,7 +328,7 @@ bawaan — buka `<ConfirmDialog>` Anda sendiri dari `onClick`.)
 />
 ```
 
-`onSelectionChange` melaporkan `GridRowSelectionModel` milik MUI; gerakkan
+`onSelectionChange` melaporkan `GridRowSelectionModel` MUI; kendalikan
 bilah aksi massal Anda sendiri dari seleksi tersebut.
 
 ### Konfigurasi toolbar {#toolbar-config}
@@ -348,14 +346,14 @@ interface DataGridToolbarConfig {
 }
 ```
 
-Secara default, semua kontrol toolbar (`quickFilter`, `columnVisibility`,
+Secara bawaan, semua kontrol toolbar (`quickFilter`, `columnVisibility`,
 `densitySelector`, `export.csv`, `export.print`), `selection.enabled`, dan
-`disableRowSelectionOnClick` bernilai default `true`, sedangkan `height` bernilai default `500`.
+`disableRowSelectionOnClick` bernilai bawaan `true`, dan `height` bernilai bawaan `500`.
 `export.excel`, `export.fileName`, dan `columnVisibility.defaultModel`
-dideklarasikan pada `DataGridToolbarConfig` untuk kompatibilitas ke depan, tetapi belum dihubungkan
-ke MUI X `DataGrid` pada `v0.4.43`; teruskan `columnVisibilityModel` atau `slotProps`
-langsung pada `<DataGridBlock>` saat Anda memerlukan visibilitas awal atau opsi ekspor
-kustom. Prop `<DataGridBlock>` tambahan mencakup `error`, `errorMessage`,
+dideklarasikan pada `DataGridToolbarConfig` untuk kompatibilitas ke depan tetapi belum dihubungkan
+ke `DataGrid` MUI X di `v0.4.45`; teruskan `columnVisibilityModel` atau `slotProps`
+langsung pada `<DataGridBlock>` saat Anda memerlukan opsi visibilitas awal atau ekspor
+kustom. Props `<DataGridBlock>` tambahan mencakup `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,
 `onRowDoubleClick`, `selectionModel`, `slots`, `slotProps`, serta pengalih
 `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` /
@@ -363,12 +361,12 @@ kustom. Prop `<DataGridBlock>` tambahan mencakup `error`, `errorMessage`,
 
 ### Data sisi server — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
-Untuk paginasi/pengurutan/pemfilteran yang digerakkan oleh server, gunakan hook `useDataGridBlock`:
-teruskan sebuah `fetcher` dan hubungkan status serta handler yang dikembalikannya ke blok dalam
-mode paginasi server. **Jangan** melakukan *spread* `grid` secara langsung ke `<DataGridBlock>`
-— `grid.error` bertipe `Error | null` sedangkan prop `error` milik `<DataGridBlock>` bertipe
+Untuk paginasi/pengurutan/pemfilteran yang dikendalikan server, gunakan hook `useDataGridBlock`:
+teruskan `fetcher` dan hubungkan status serta handler yang dikembalikannya ke blok dalam
+mode paginasi server. **Jangan** men-spread `grid` secara langsung ke `<DataGridBlock>`
+— `grid.error` bertipe `Error | null`, sedangkan prop `error` milik `<DataGridBlock>` bertipe
 `boolean` (konversikan dengan `error={!!grid.error}` dan `errorMessage={grid.error?.message}`),
-dan `total`, `refresh`, serta `reset` bukan merupakan prop `DataGridBlock`:
+dan `total`, `refresh`, serta `reset` bukan merupakan props `DataGridBlock`:
 
 ```tsx
 import { DataGridBlock, useDataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -400,28 +398,31 @@ function UsersPage() {
 ```
 
 Toolbar menerapkan istilah pencarian yang dipisahkan spasi ke
-`filterModel.quickFilterValues`. Grid sisi klien memfilter barisnya segera
-setelah jeda *debounce*. Grid sisi server meneruskan istilah yang sama ke fetcher,
-dengan `quickFilterValue` tersedia sebagai teks gabungan. Teruskan `signal`
-permintaan ke klien HTTP Anda untuk membatalkan pekerjaan yang sudah kedaluwarsa. Grid hanya
-menampilkan respons terbaru, bahkan ketika server menyelesaikan permintaan yang lebih lama
+`filterModel.quickFilterValues`. Grid sisi klien langsung memfilter barisnya
+setelah jendela debounce. Grid sisi server meneruskan istilah yang sama ke fetcher,
+dengan `quickFilterValue` tersedia sebagai teks yang digabung. Teruskan `signal`
+milik permintaan ke klien HTTP Anda untuk membatalkan pekerjaan yang sudah kedaluwarsa. Grid menampilkan
+hanya respons terbaru, bahkan ketika server menyelesaikan permintaan yang lebih lama
 belakangan. Tombol Escape menghapus pencarian. Teruskan `toolbar={{ show: false }}` untuk menghilangkannya.
 
 Hook ini juga menerima `initialSortModel`, `initialFilterModel`, `autoFetch`
-(default `true`), dan `keepPreviousData` (default `true`), serta mengembalikan `error`
+(bawaan `true`), dan `keepPreviousData` (bawaan `true`), serta mengembalikan `error`
 (`Error | null`), `refresh()`, dan `reset()`. Untuk data sisi klien, cukup teruskan
-array `rows` lengkap dan gunakan mode paginasi default (`'client'`).
+array `rows` lengkap dan gunakan mode paginasi bawaan (`'client'`).
 
-## Kapan menggunakan blok vs menyusun komponen sendiri {#when-to-use-a-block-vs-compose-your-own}
+## Kapan menggunakan block vs menyusun sendiri {#when-to-use-a-block-vs-compose-your-own}
 
-| Pilih blok ketika… | Susun komponen sendiri ketika… |
-| ------------------ | ------------------------------ |
+| Gunakan block ketika… | Susun komponen ketika… |
+| ----------------------- | ------------------------ |
 | Layar sesuai dengan pola standar | Tata letak berbeda dari templat |
-| Anda menginginkan konsistensi di banyak layar serupa | Layar bersifat unik |
+| Anda menginginkan konsistensi di banyak layar serupa | Layar tersebut bersifat unik |
 | Kecepatan iterasi lebih penting daripada kontrol | Presisi piksel lebih penting daripada kecepatan |
 | Anda membangun antarmuka admin / operator | Anda membangun halaman pemasaran / brosur |
 
-Blok merupakan komposisi dari komponen publik + hook, sehingga beralih keluar sangatlah mudah. Jika kebutuhan Anda melampaui `<DataGridBlock>`, beralihlah langsung ke MUI X `<DataGrid>` (atau `<FilterToolbar>` + `<Table>` Prism) tanpa mengubah bagian lain dari halaman Anda.
+Block merupakan komposisi dari komponen publik + hook, sehingga
+beralih keluar sangat mudah. Jika kebutuhan Anda melampaui `<DataGridBlock>`, beralihlah
+langsung ke MUI X `<DataGrid>` (atau `<FilterToolbar>` + `<Table>`
+milik Prism) tanpa mengubah bagian lain dari halaman Anda.
 
 ## Impor subpath {#subpath-imports}
 
@@ -447,12 +448,13 @@ function TerminalArea() {
 }
 ```
 
-Titik masuk ini mengekspor `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender`, beserta tipe-tipenya. Guard bersifat independen terhadap router. Sediakan hook autentikasi yang didukung oleh sesi aplikasi dan kebijakan server saat ini. `RoleBasedGuard` mengevaluasi hak akses selama rendering, sehingga child yang dicabut tidak dapat muncul pada render usang sementara effect memperbarui state. Guard UI tidak pernah menggantikan otorisasi backend.
+Titik masuk ini mengekspor `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender`, beserta tipe-tipenya. Guard bersifat independen terhadap router. Sediakan hook autentikasi yang didukung oleh sesi aplikasi dan kebijakan server saat ini. `RoleBasedGuard` mengevaluasi hak akses saat rendering, sehingga child yang aksesnya dicabut tidak dapat muncul pada render usang sementara effect memperbarui state. Guard UI tidak pernah menggantikan otorisasi backend.
 
-Omnitron menggunakan titik masuk ini bersama [kapabilitas turunan RPC](../../omnitron/access.md), mempertahankan kebijakan peran yang sama di Console dan CLI.
+Omnitron menggunakan titik masuk ini bersama [kapabilitas turunan RPC](../../omnitron/access.md), menjaga kebijakan peran yang sama di Console dan CLI.
 
 ## Lihat juga {#see-also}
 
-- [Katalog komponen](./components.md) — komponen penyusun blok
-- [Tata letak](./layouts.md) — kerangka yang menampung blok
+- [Katalog komponen](./components.md) — komponen penyusun
+  block
+- [Tata letak](./layouts.md) — shell yang menampung block
 - [Formulir](./forms.md) — `<AuthBlock>` menggunakan primitif ini

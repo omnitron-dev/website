@@ -6,7 +6,7 @@ title: "2. Сервіс із базою даних"
 description: "Замініть тестовий сервіс привітання на реальний сервіс із Postgres."
 locale: "uk"
 canonicalId: "tutorial/service"
-canonicalSha256: "7bf37db43fd20d17"
+canonicalSha256: "2276361b43ecf705"
 ---
 
 # Крок 2 — Реальний сервіс {#step-2-a-real-service}
@@ -18,7 +18,7 @@ canonicalSha256: "7bf37db43fd20d17"
 
 ```bash
 cd apps/api
-pnpm add --save-exact @omnitron-dev/titan-database@0.4.43 @omnitron-dev/cuid@0.4.43 kysely@0.29.10 pg zod@4
+pnpm add --save-exact @omnitron-dev/titan-database@0.4.45 @omnitron-dev/cuid@0.4.45 kysely@0.29.10 pg zod@4
 cd ../..
 ```
 

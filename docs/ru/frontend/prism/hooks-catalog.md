@@ -6,13 +6,13 @@ title: "Каталог хуков"
 description: "55 React-хуков, экспортируемых из @omnitron-dev/prism/hooks."
 locale: "ru"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "7c7b746d24ff859a"
+canonicalSha256: "69121b4e447611d9"
 ---
 
 # Каталог хуков {#hooks-catalog}
 
-Пакет `@omnitron-dev/prism/hooks` поставляет хуки, которые используются
-компонентами внутри библиотеки и доступны для вашего кода. Все они безопасны для SSR
+`@omnitron-dev/prism/hooks` содержит хуки, которые используются компонентами
+внутри библиотеки и доступны для вашего кода. Все они безопасны для SSR
 благодаря `useIsomorphicLayoutEffect` там, где это необходимо.
 
 ```tsx
@@ -23,7 +23,7 @@ import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hoo
 
 ### `useArray<T>` {#usearrayt}
 
-Реактивные операции с массивом без ручного вызова `setState`:
+Реактивные операции над массивом без ручного вызова setState:
 
 ```tsx
 const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
@@ -34,33 +34,32 @@ const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
 <Button onClick={clear}>Clear</Button>
 ```
 
-Текущий массив находится в `value` (а не `items`). Возвращает:
+Текущий массив хранится в `value` (а не в `items`). Возвращаемые поля и методы:
 
-| Элемент | Действие |
+| Поле / метод | Действие |
 | ------ | ------ |
 | `value` | Текущий массив |
-| `setValue(items)` | Заменить весь массив |
-| `push(item)` | Добавить в конец |
+| `setValue(items)` | Заменить весь массив целиком |
+| `push(item)` | Добавить элемент в конец |
 | `pushMany(items)` | Добавить несколько элементов в конец |
 | `remove(itemOrPredicate)` | Удалить первый элемент, совпадающий со значением или предикатом |
-| `removeAt(index)` | Удалить по индексу |
+| `removeAt(index)` | Удалить элемент по индексу |
 | `removeWhere(pred)` | Удалить все элементы, удовлетворяющие предикату |
 | `updateAt(index, item)` | Заменить элемент по индексу |
-| `updateAtPartial(index, partial)` | Объединить частичные изменения по индексу |
+| `updateAtPartial(index, partial)` | Объединить частичное обновление по индексу |
 | `updateWhere(pred, update)` | Обновить все элементы, удовлетворяющие предикату |
-| `insertAt(index, item)` | Вставить по индексу |
-| `move(from, to)` | Изменить порядок |
+| `insertAt(index, item)` | Вставить элемент по индексу |
+| `move(from, to)` | Переместить элемент |
 | `swap(a, b)` | Поменять местами два индекса |
-| `clear()` | Сбросить к `[]` |
-| `reset()` | Сбросить к начальному значению |
+| `clear()` | Сбросить в `[]` |
+| `reset()` | Сбросить к исходному значению |
 | `reverse()` / `sort(cmp?)` | Изменить порядок на месте |
 
-Плюс немутирующие вспомогательные методы (`filter`, `find`, `findIndex`, `includes`) и
-вычисляемые свойства для чтения (`length`, `isEmpty`, `first`, `last`).
+Кроме того, доступны немутирующие вспомогательные методы (`filter`, `find`, `findIndex`, `includes`) и вычисляемые свойства (`length`, `isEmpty`, `first`, `last`).
 
 ### `useAsync<T>` {#useasynct}
 
-Асинхронное состояние, безопасное с точки зрения жизненного цикла — корректно обрабатывает размонтирование во время запроса.
+Асинхронное состояние с учётом жизненного цикла — корректно обрабатывает размонтирование во время запроса.
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -76,15 +75,15 @@ return <UserCard user={data!} />;
 ```
 
 Возвращает `{ data, loading, error, execute, reset, setData, setError }`.
-Опции: `{ initialData, immediate, onSuccess, onError }`. При размонтировании
-до завершения промиса состояние не обновляется (без предупреждений об утечке памяти).
-Для варианта «вызвал и забыл» без отслеживания данных используйте `useAsyncFn`
+Параметры: `{ initialData, immediate, onSuccess, onError }`. При размонтировании
+до завершения промиса состояние не обновляется (предупреждений об утечках памяти нет).
+Для варианта без отслеживания данных (в стиле «запустил и забыл») используйте `useAsyncFn`
 (`{ execute, loading, error }`).
 
 ### `useUpdateEffect` {#useupdateeffect}
 
-`useEffect`, пропускающий первый рендер — полезен для сценария «реагировать
-на изменение пропса, но не на начальное монтирование»:
+`useEffect`, пропускающий первый рендер — удобно, когда нужно «реагировать
+на изменение пропсов, но не на первичное монтирование»:
 
 ```tsx
 useUpdateEffect(() => {
@@ -94,8 +93,7 @@ useUpdateEffect(() => {
 
 ### `useSessionStorage<T>` / `useCookies` {#usesessionstoraget--usecookies}
 
-Реактивные обёртки над хранилищем. Оба хука возвращают объект (а не кортеж
-`[value, setValue]`):
+Реактивные обёртки над хранилищем. Оба хука возвращают объект (а не кортеж `[value, setValue]`):
 
 ```tsx
 const { state: draft, setState: setDraft, remove } =
@@ -109,17 +107,18 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 ```
 
 `useSessionStorage` возвращает `{ state, setState, remove, hasValue }` и
-сохраняет данные при перезагрузке страницы в рамках сессии вкладки.
-`useCookies(key, initialState, options)` возвращает `{ state, setState, setField, resetState }` —
-он управляет одним ключом cookie, а не списком. Работает в паре с `useLocalStorage`
-(реэкспортируется из `@omnitron-dev/prism/hooks`), который возвращает кортеж
-`[value, setValue, removeValue]`, а не объект.
+сохраняет данные при перезагрузке страницы в рамках сессии вкладки. `useCookies(key, initialState,
+options)` возвращает `{ state, setState, setField, resetState }` — этот хук управляет
+одним ключом cookie, а не списком. Он дополняет `useLocalStorage` (реэкспортируется
+из `@omnitron-dev/prism/hooks`), который возвращает кортеж `[value, setValue, removeValue]`,
+а не объект.
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
 Синхронизирует **конфигурацию темы** (preset / mode / primary / direction /
-density / contrast) с query-параметрами URL — удобно для ссылок на демо и предпросмотр,
-которыми можно делиться. Это не универсальный хук состояния query-параметров на основе схемы.
+density / contrast) с query-параметрами URL — это удобно для ссылок на демо
+и предпросмотр, которыми можно делиться. Это не универсальный хук для работы со
+схемой состояния в query-параметрах.
 
 ```tsx
 const {
@@ -138,14 +137,15 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-Кнопки «Назад» и «Вперёд» в браузере обновляют `configFromUrl`. Чтобы отражать
-изменения из панели настроек, передайте `{ syncToUrl: true, values: currentSettings }`.
-При монтировании приоритет имеет входящая ссылка с параметрами. Изменения сохраняют
+Кнопки браузера «Назад» и «Вперёд» обновляют `configFromUrl`. Чтобы отражать
+изменения, сделанные в панели настроек, передайте `{ syncToUrl: true, values: currentSettings }`.
+Входящая ссылка при монтировании имеет приоритет. При изменениях сохраняются
 остальные query-параметры, фрагмент URL и состояние истории маршрутизатора.
 
 Распознаваемые параметры: `preset`, `mode`, `primary` (hex), `dir`, `density`,
-`contrast` (переименование доступно через опцию `paramNames`). Для произвольного
-типизированного состояния в URL разбирайте `URLSearchParams` вручную или используйте загрузчик маршрутизатора.
+`contrast` (переименовать их можно с помощью параметра `paramNames`). Для произвольного
+типизированного состояния в query-параметрах разбирайте `URLSearchParams` вручную
+или используйте загрузчик маршрутизатора.
 
 ## Таймеры и жизненный цикл {#timers--lifecycle}
 
@@ -159,41 +159,37 @@ const { days, hours, minutes, seconds } = useCountdownDate(deadline);
 const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
-`useCountdownDate(date, placeholder?)` принимает экземпляр `Date` (`placeholder`
-по умолчанию: `'- -'`), тикает каждую секунду и возвращает двузначные строки.
-`useCountdownSeconds(n)` — это обратный отсчёт с ручным запуском (идеально подходит
-для таймеров повторной отправки OTP): он остаётся равным `n`, пока вы не вызовете `start()`.
+`useCountdownDate(date, placeholder?)` принимает экземпляр `Date` (по умолчанию
+`placeholder: '- -'`), обновляется каждую секунду и возвращает двузначные строки.
+`useCountdownSeconds(n)` — это обратный отсчёт с ручным запуском (отлично подходит для
+таймеров повторной отправки одноразового кода): значение остаётся равным `n`, пока вы не вызовете `start()`.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Ограничивает частоту обновления быстро меняющегося значения не более чем до
-одного раза за `ms` (необязательный 3-й аргумент `{ leading?: boolean; trailing?: boolean }`,
-оба по умолчанию равны `true`):
+Ограничивает частоту обновления быстро меняющегося значения не более чем до одного раза за `ms` мс (необязательный 3-й аргумент `{ leading?: boolean; trailing?: boolean }`, по умолчанию оба значения равны `true`):
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
-Отличается от debounce: throttle сразу пропускает первое значение (leading edge),
-а затем не более одного обновления за интервал.
+Отличается от debounce тем, что throttle сначала срабатывает на переднем фронте, а затем не чаще одного раза за временное окно.
 
 ### `useOnlineStatus` {#useonlinestatus}
 
-Реактивное состояние `navigator.onLine`. Возвращает объект, а не просто булево значение:
+Реактивное свойство `navigator.onLine`. Возвращает объект, а не простое булево значение:
 
 ```tsx
 const { isOnline, isOffline, lastChanged } = useOnlineStatus();
 if (isOffline) return <OfflineBanner />;
 ```
 
-Слушает события `online` и `offline` (безопасно для SSR благодаря
-`useSyncExternalStore`).
+Отслеживает события `online` и `offline` (безопасно для SSR благодаря `useSyncExternalStore`).
 
 ## Макет и размеры {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-Ограничивающий прямоугольник и размеры прокрутки. Хук сам предоставляет ref:
+Ограничивающий прямоугольник и размеры прокрутки. Хук сам возвращает ref:
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -201,9 +197,9 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Значения по умолчанию равны `0` (никогда не null) и обновляются при изменении размера и прокрутке.
-Также принимает необязательные аргументы `(inputRef?, eventType?)` и возвращает
-`scrollWidth`, `scrollHeight` и `update`.
+Значения по умолчанию равны `0` (никогда не null) и обновляются при изменении размера окна или прокрутке. Также принимает
+необязательные аргументы `(inputRef?, eventType?)` и возвращает `scrollWidth`,
+`scrollHeight` и `update`.
 
 ### `useWindowSize` {#usewindowsize}
 
@@ -211,9 +207,12 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-Внутри применяется debounce (`100` мс по умолчанию), чтобы избежать лишних перерисовок;
-принимает необязательные параметры `{ breakpoints?, debounce?, initialWidth?, initialHeight? }`
-и предоставляет булевы флаги брейкпоинтов, согласованные с MUI.
+Основан на `useSyncExternalStore` для согласованных снимков при SSR и гидратации
+(по умолчанию `initialWidth` равен `1200`, `initialHeight` равен `800`), с внутренним
+debounce (`100` мс по умолчанию) для защиты от лишних перерисовок; принимает необязательный объект
+`{ breakpoints?, debounce?, initialWidth?, initialHeight? }` и предоставляет
+булевы флаги брейкпоинтов в стиле MUI (`isTablet: 600–899px`, `isDesktop: >= 900px`,
+`isLargeDesktop: >= 1200px`).
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
 
@@ -225,16 +224,16 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 ```
 
 `useScrollPosition` возвращает координаты прокрутки `x` / `y` (а не `scrollX` / `scrollY`),
-а также направление и флаги достижения границ. `useScrollOffsetTop(defaultValue)` возвращает
+а также направление и флаги достижения краёв. `useScrollOffsetTop(defaultValue)` возвращает
 `{ offsetTop, elementRef }` — привяжите `elementRef`, чтобы отслеживать смещение элемента
 вместо фиксированного значения в пикселях.
 
 ### `useBackToTop` {#usebacktotop}
 
-Возвращает состояние видимости и обработчик прокрутки вверх (`{ isVisible, onBackToTop,
-setIsVisible, value, type }`). Порог срабатывания передаётся позиционным аргументом — строкой `'NN%'`
-(прогресс прокрутки) или числом в пикселях (расстояние от низа); по умолчанию
-`'90%'`, с необязательным вторым аргументом `debounce` (по умолчанию `false`):
+Возвращает состояние видимости и обработчик прокрутки наверх (`{ isVisible, onBackToTop,
+setIsVisible, value, type }`). Порог передаётся позиционным аргументом — в виде строки
+`'NN%'` (прогресс прокрутки) или числа пикселей (расстояние от нижнего края); по умолчанию
+`'90%'`, а необязательный 2-й аргумент `debounce` по умолчанию равен `false`:
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -253,7 +252,7 @@ const { dimensions, loading, error, retry } = useImageDimensions(src);
 
 ### `useIntersectionObserver` {#useintersectionobserver}
 
-Хук возвращает callback-функцию `ref` для привязки к элементу (он не принимает ref в качестве аргумента):
+Хук возвращает колбэк `ref` для привязки к элементу (он не принимает ref аргументом):
 
 ```tsx
 const { ref, isIntersecting } = useIntersectionObserver({
@@ -265,7 +264,7 @@ const { ref, isIntersecting } = useIntersectionObserver({
 <div ref={ref}>{isIntersecting && <Image src={src} />}</div>
 ```
 
-Возвращает `{ ref, entry, isIntersecting, disconnect }`. Основа для
+Возвращает `{ ref, entry, isIntersecting, disconnect }`. Базовый примитив для
 паттернов отложенной загрузки.
 
 ### `useInfiniteScroll` {#useinfinitescroll}
@@ -290,16 +289,16 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 ```
 
 Функция загрузки возвращает `{ items, pageInfo: { hasNextPage, endCursor } }`;
-хук разворачивает страницы в плоский массив `items` (а также возвращает `pages`, `error`,
+хук объединяет страницы в плоский список `items` (а также возвращает `pages`, `error`,
 `isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`,
-`appendItems`, `removeItem` и `updateItem`) и автоматически подгружает следующую порцию при
-пересечении `sentinelRef` с областью видимости. Используйте с осторожностью — для большинства
-приложений обычная пагинация удобнее бесконечной прокрутки.
+`appendItems`, `removeItem` и `updateItem`) и автоматически загружает следующую порцию при
+появлении `sentinelRef` в области видимости. Используйте умеренно — для большинства приложений
+классическая пагинация удобнее бесконечной прокрутки.
 
 ### `useFocusTrap` {#usefocustrap}
 
-Хук возвращает `{ ref, focusFirst, focusLast }` — деструктурируйте `ref`.
-Опция активации называется `enabled` (а не `active`):
+Хук возвращает `{ ref, focusFirst, focusLast }` — извлеките `ref` деструктуризацией.
+Параметр активации называется `enabled` (а не `active`):
 
 ```tsx
 const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
@@ -311,14 +310,14 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 </div>
 ```
 
-Удерживает навигацию клавишей Tab внутри контейнера (опции: `enabled`,
+Удерживает навигацию клавишей Tab внутри контейнера (параметры: `enabled`,
 `autoFocus`, `restoreFocus`, `focusableSelector`). Компоненты модальных окон,
 выдвижных панелей и диалогов используют этот хук внутри себя.
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
 Сочетание клавиш задаётся объектом-дескриптором `{ key, ctrl?, shift?, alt?, meta? }`
-(один на вызов), а не строкой `'cmd+k'` или массивом:
+(по одному на вызов), а не строкой `'cmd+k'` или массивом:
 
 ```tsx
 useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
@@ -329,16 +328,16 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` срабатывает при нажатии Ctrl или Cmd. Укажите `ignoreInputs: true`, чтобы
-подавлять срабатывание сочетания клавиш, пока фокус находится в input / textarea / contenteditable
-(по умолчанию выключено); `enabled` полностью включает или отключает обработчик.
+`ctrl: true` соответствует нажатию Ctrl или Cmd. Укажите `ignoreInputs: true`, чтобы
+подавлять сочетание клавиш, пока фокус находится в input / textarea / contenteditable
+(по умолчанию отключено); `enabled` полностью включает или отключает обработчик.
 
 ## Взаимодействие {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-Различает одиночный и двойной клик (встроенная задержка гарантирует, что одиночный
-клик сработает только после истечения окна ожидания двойного клика). Опции: `click`,
+Разделяет одиночный и двойной клик (встроенная задержка гарантирует, что одиночный клик
+сработает только по истечении окна ожидания двойного клика). Параметры: `click`,
 `doubleClick`, `timeout`; хук возвращает единый обработчик клика:
 
 ```tsx
@@ -353,8 +352,8 @@ const handleClick = useDoubleClick({
 
 ### `useLazyQuery` {#uselazyquery}
 
-Выполняет запрос по требованию, а не при монтировании. Передайте функцию запроса;
-вызывайте `query(variables)` для запуска:
+Запускает запрос по требованию, а не при монтировании. Передайте функцию запроса
+и вызовите `query(variables)` для его выполнения:
 
 ```tsx
 const { query, data, isLoading, isSuccess } = useLazyQuery(
@@ -370,8 +369,8 @@ const { query, data, isLoading, isSuccess } = useLazyQuery(
 ```
 
 Возвращает `{ data, error, isLoading, isSuccess, isError, isCalled,
-isFetching, isRefetching, query, refetch, reset, setData }` с необязательными
-опциями `cacheTime` / `staleTime` / `retry`.
+isFetching, isRefetching, query, refetch, reset, setData }` с необязательными параметрами
+`cacheTime` / `staleTime` / `retry`.
 
 ### `useMutation` (из Prism) {#usemutation-prisms}
 
@@ -394,17 +393,16 @@ const save = useMutation(
 Хук `useMutation` из Prism возвращает `{ mutate, mutateAsync, status, isLoading,
 isSuccess, isError, isIdle, data, error, reset }` и принимает `onMutate`,
 `onSuccess`, `onError`, `onSettled`, `retry` и `retryDelay` — выполняйте оптимистичные
-обновления в `onMutate` и откатывайте изменения в `onError` (отдельных опций
-`optimistic`/`rollback` нет).
+обновления в `onMutate`, а откат в `onError` (отдельных параметров `optimistic`/`rollback` нет).
 
 Для RPC-мутаций предпочтительнее использовать `useMutation` из
-`@omnitron-dev/netron-react` — он интегрируется с кешем.
-Версия из Prism предназначена для не-RPC операций.
+`@omnitron-dev/netron-react` — он интегрируется с кэшем.
+Версия из Prism предназначена для операций, не связанных с RPC.
 
 ### `usePopoverHover` {#usepopoverhover}
 
-Состояние открытия всплывающего окна (popover), управляемое наведением курсора. Возвращает ref триггера,
-обработчики открытия/закрытия и элемент-якорь (без сгруппированных объектов `triggerProps` / `popoverProps`):
+Управление состоянием открытия всплывающего блока при наведении курсора. Возвращает ref триггера,
+обработчики открытия/закрытия и элемент-якорь (без готовых наборов пропсов `triggerProps` / `popoverProps`):
 
 ```tsx
 const { open, anchorEl, onOpen, onClose, elementRef } =
@@ -421,7 +419,7 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
 Возвращает `{ visible, toggle, show, hide, type }` (состояние и вспомогательные функции,
-а не готовую кнопку). Подключите `type` и `toggle` к собственному элементу оформления поля:
+а не готовую кнопку). Передайте `type` и `toggle` в собственный элемент поля ввода:
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -453,10 +451,10 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-Используйте всякий раз, когда вашему эффекту требуется синхронное выполнение
-после рендера в приложении с SSR.
+Используйте этот хук всякий раз, когда вашему эффекту требуется синхронное выполнение
+после рендера при использовании SSR.
 
-## Хуки, используемые компонентами внутри себя {#hooks-used-internally-by-components}
+## Хуки, используемые компонентами внутри {#hooks-used-internally-by-components}
 
 Эти хуки экспортируются наружу, но обычно используются через соответствующий
 компонент:
@@ -465,25 +463,25 @@ useIsomorphicLayoutEffect(() => {
 | ---- | --------- |
 | `useMenu` | `<Menu>` (из `@omnitron-dev/prism`) |
 | `useSnackbar` | `<Snackbar>` |
-| `useLightbox` | `<Lightbox>` — только открытие и индекс; масштабированием управляет сам компонент |
+| `useLightbox` | `<Lightbox>` — только состояние открытия и индекс; масштабированием управляет сам компонент |
 | `useChart` | `<Chart>` |
 | `usePrismContext` | `<PrismProvider>` (из `/core`) |
 | `useSettingsStore` | настройки / режим темы / плотность (из `/state`) |
 | `useLayoutContext` | макеты (из `/layouts`) |
 
 Хук `useCarousel` намеренно отсутствует в этой таблице. Он экспортирует
-состояние карусели — индекс, границы, автопрокрутку — для слайдера, который вы рендерите
-самостоятельно, и **не** управляет компонентом `<Carousel>`: этот компонент хранит
-собственную копию такого же состояния и не принимает управляемых пропсов, поэтому никакие
-действия с хуком не смогут сдвинуть его слайды. Используйте либо одно, либо другое.
+состояние карусели — индекс, границы, автопрокрутку — для слайдера, который вы
+рендерите самостоятельно, и **не** управляет компонентом `<Carousel>`: этот компонент хранит
+собственную копию того же состояния и не принимает управляемых пропсов, поэтому никакие
+действия с хуком на него не повлияют. Используйте либо одно, либо другое.
 
 Тёмная тема управляется через `useSettingsStore` (`mode`, `setMode`,
-`toggleMode`) — отдельного хука `useColorMode` не существует. `<ConfirmDialog>` и
-`<CommandPalette>` представлены только как компоненты (без сопутствующих `use*`-хуков).
+`toggleMode`) — отдельного хука `useColorMode` нет. `<ConfirmDialog>` и
+`<CommandPalette>` существуют только в виде компонентов (без сопутствующего хука `use*`).
 
 ## Паттерны композиции {#composition-patterns}
 
-Хуки свободно комбинируются между собой:
+Хуки свободно комбинируются:
 
 ```tsx
 function ProductGrid({ filters }: { filters: ProductFilters }) {
@@ -511,17 +509,17 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## Также экспортируются {#also-exported}
 
-Дополнительные хуки, экспортируемые из `@omnitron-dev/prism/hooks`, перечислены ниже вместе
-с их сигнатурами, чтобы каждый экспортируемый хук можно было найти напрямую.
+Ниже приведены остальные хуки, экспортируемые из `@omnitron-dev/prism/hooks`,
+вместе с их сигнатурами, чтобы вы могли найти любой экспортируемый хук напрямую.
 
 ### Состояние {#state}
 
 | Хук | Сигнатура | Назначение |
 | --- | --------- | ---------- |
 | `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Возвращает `{ value, onTrue, onFalse, onToggle, setValue }` для состояния открытия/закрытия |
-| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` с частичными обновлениями, как в классовом компоненте |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Состояние множественного выбора — выбрать, снять выбор, переключить, выбрать все |
-| `usePrevious` | `<T>(value: T): T \| undefined` | Значение из предыдущего рендера |
+| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` с частичными обновлениями, как в классовых компонентах |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | Состояние множественного выбора — выбрать, снять выбор, переключить, выбрать всё |
+| `usePrevious` | `<T>(value: T): T \| undefined` | Значение с предыдущего рендера |
 | `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Возвращает `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }`; `state` сбрасывается в `'idle'` по истечении `resetTimeout` |
 
 ### Таймеры и жизненный цикл {#timers-and-lifecycle}
@@ -529,48 +527,48 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 | Хук | Сигнатура | Назначение |
 | --- | --------- | ---------- |
 | `useCountdown` | `(options: UseCountdownOptions)` | Обратный отсчёт от заданной длительности; см. также `useCountdownDate` / `useCountdownSeconds` выше |
-| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, который сохраняется при изменении колбэка, очищается при размонтировании и возвращает `{ reset, clear, isActive }` |
-| `useDebounce` | `<T>(value: T, delay = 500): T` | Устраняет дребезг реактивного значения и передаёт его только после `delay` мс тишины |
+| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout`, устойчивый к изменению колбэка, очищающийся при размонтировании и возвращающий `{ reset, clear, isActive }` |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | Применяет debounce к реактивному значению и обновляет его только после `delay` мс тишины |
 | `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Возвращает `{ debouncedCallback, cancel, flush }` |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Возвращает функцию колбэка с троттлингом (`options`: `{ leading?, trailing? }`) |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, который сохраняется при изменении колбэка; **`null` ставит его на паузу**, не требуя условного вызова хука |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Возвращает функцию обратного вызова с троттлингом (`options`: `{ leading?, trailing? }`) |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval`, устойчивый к изменению колбэка; **`null` ставит его на паузу**, избавляя от необходимости использовать условный хук |
 | `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Добавляет обработчик события и удаляет его при размонтировании, с типизацией по имени события |
 | `useIsClient` | `(): UseIsClientReturn` | `false` во время SSR и первого рендера, `true` после — защита для гидратации |
-| `useMounted` | `(): { isMounted: () => boolean }` | Возвращает колбэк `{ isMounted }` для защиты асинхронных завершений (а не просто булево значение) |
-| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, который пропускает первый рендер |
+| `useMounted` | `(): { isMounted: () => boolean }` | Возвращает колбэк `{ isMounted }` для проверки завершения асинхронных операций (не просто логическое значение) |
+| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect`, пропускающий первый рендер |
 
 ### Макет и размеры {#layout-and-sizing}
 
 | Хук | Сигнатура | Назначение |
 | --- | --------- | ---------- |
 | `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Текущий брейкпоинт в виде одного значения |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | Состояние всех брейкпоинтов сразу — используйте его, когда логика компонента ветвится сразу по нескольким |
-| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | То же самое в виде набора булевых флагов для ветвления |
-| `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | Хук медиазапросов MUI |
-| `useResponsiveQuery` | `(query: string): boolean` | Возвращает простое значение `boolean` через `window.matchMedia(query)`, не требуя контекста темы MUI |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | Блокирует прокрутку `body` — то, что нужно модальному окну |
-| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` плюс флаг, должна ли отображаться кнопка |
-| `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Размеры нескольких изображений сразу |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | Состояние всех брейкпоинтов сразу — используйте, когда ветвление компонента зависит от нескольких брейкпоинтов |
+| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | То же самое, в виде набора логических флагов для ветвления |
+| `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | Хук медиа-запросов MUI |
+| `useResponsiveQuery` | `(query: string): boolean` | Построен на базе `useSyncExternalStore` (`false` во время SSR), возвращает чистое значение `boolean` через `window.matchMedia(query)` и не требует контекста темы MUI |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | Блокирует прокрутку `body` — то, что нужно для модального окна |
+| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop`, а также флаг отображения кнопки |
+| `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Размеры сразу нескольких изображений |
 
 ### Указатель и клавиатура {#pointer-and-keyboard}
 
 | Хук | Сигнатура | Назначение |
 | --- | --------- | ---------- |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Срабатывает при клике за пределами возвращённого элемента (или `providedRef`) |
-| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Якорь + состояние открытия для всплывающего окна без отдельного компонента |
-| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Обработка нажатия Enter поверх `useKeyboardShortcut` |
-| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Обработка нажатия Escape поверх `useKeyboardShortcut` |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Срабатывает при клике вне возвращаемого (или переданного в `providedRef`) элемента |
+| `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Привязка и состояние открытия для всплывающего окна без готового компонента |
+| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Клавиша Enter поверх `useKeyboardShortcut` |
+| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Клавиша Escape поверх `useKeyboardShortcut` |
 
 Хуки, упомянутые на других страницах — `useSnackbar`, `useLightbox`, `useCarousel`,
 `useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
-`useLayoutContext`, `useSettingsStore` — экспортируются из `/components`,
-`/core`, `/layouts` и `/state`, а не из `/hooks`, поэтому их нет
-в этом списке.
+`useLayoutContext`, `useSettingsStore`, — экспортируются из `/components`,
+`/core`, `/layouts` и `/state`, а не из `/hooks`, поэтому они не включены
+в этот список.
 
 ## См. также {#see-also}
 
-- [Каталог компонентов](./components.md) — компоненты, работающие в паре
-  с этими хуками
-- [Формы](./forms.md) — хуки, используемые в паттернах работы с формами
+- [Каталог компонентов](./components.md) — компоненты, работающие
+  в паре с этими хуками
+- [Формы](./forms.md) — хуки, используемые в паттернах форм
 - [Хуки netron-react](../netron/react.md) — специфичные для RPC хуки
-  (используйте их, а не хуки из этого раздела, для получения данных с бэкенда Titan)
+  (для получения данных с бэкенда Titan используйте именно их, а не хуки из этого раздела)

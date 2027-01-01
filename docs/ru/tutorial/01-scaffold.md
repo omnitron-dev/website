@@ -6,7 +6,7 @@ title: "1. Создание каркаса"
 description: "Пустая папка → рабочий монорепозиторий → приложение Titan «hello world»."
 locale: "ru"
 canonicalId: "tutorial/scaffold"
-canonicalSha256: "78f8f573a55618a7"
+canonicalSha256: "59f37abbccc23efa"
 ---
 
 # Шаг 1 — Создание каркаса {#step-1-scaffold}
@@ -37,7 +37,7 @@ pnpm init
 ```json
 {
   "name":    "my-platform",
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.31.0",
   "private": true,
   "type":    "module",
   "scripts": {
@@ -110,7 +110,7 @@ cd apps/api
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@omnitron-dev/titan": "0.4.43"
+    "@omnitron-dev/titan": "0.4.45"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -192,7 +192,7 @@ api ready on http://127.0.0.1:3001
 В другом терминале из корня рабочей области:
 
 ```bash
-pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.43
+pnpm add -wD --save-exact @omnitron-dev/netron-browser@0.4.45
 node --input-type=module <<'JS'
 import { createClient } from '@omnitron-dev/netron-browser';
 const client = createClient({ url: 'http://127.0.0.1:3001' });

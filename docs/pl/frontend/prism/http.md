@@ -5,15 +5,15 @@ title: "Klient HTTP"
 description: "Typowane żądania REST, anulowanie, interceptory i jawne ponawianie prób."
 locale: "pl"
 canonicalId: "frontend/prism/http"
-canonicalSha256: "3623bf3da928200c"
+canonicalSha256: "3a435ec791ebd255"
 ---
 
 # Klient HTTP {#http-client}
 
-`@omnitron-dev/prism/http` udostępnia funkcję `createHttpClient` oraz współdzieloną
-instancję `http` do obsługi standardowych API HTTP. Jest to warstwa odrębna od klienta Netron RPC.
-Używaj jej do punktów końcowych REST oraz pobierania plików; dla nazwanych usług RPC korzystaj z
-[wiązań Prism dla Netron](./index.md#netron-integration--omnitron-devprismnetron).
+Pakiet `@omnitron-dev/prism/http` udostępnia funkcję `createHttpClient` oraz współdzieloną instancję `http`
+dla standardowych interfejsów API HTTP. Jest on oddzielony od klienta Netron RPC.
+Używaj go do endpointów REST i pobierania plików; w przypadku nazwanych usług RPC użyj
+[wiązań Netron w Prism](./index.md#netron-integration--omnitron-devprismnetron).
 
 ## Wykonywanie żądania {#make-a-request}
 
@@ -31,36 +31,40 @@ const response = await api.get<Profile>('/profile');
 console.log(response.data.displayName, response.status);
 ```
 
-Wynikiem jest obiekt `HttpResponse<T>` zawierający pola `data`, `status`, `statusText`,
-`headers` (z kluczami znormalizowanymi do małych liter) oraz oryginalny obiekt `config`. Parametr generyczny
-określa oczekiwany typ danych; nie przeprowadza jednak walidacji JSON w czasie wykonania. Waliduj
-niezaufane dane na granicy aplikacji.
+Wynikiem jest `HttpResponse<T>` zawierający pola `data`, `status`, `statusText`,
+`headers` (znormalizowane do kluczy pisanych małymi literami) oraz oryginalną konfigurację `config`. Parametr generyczny
+opisuje oczekiwany ładunek; nie waliduje jednak formatu JSON w czasie wykonywania. Niezaufane dane wejściowe należy walidować
+na granicy aplikacji.
 
 Pole `data` żądania jest zawsze serializowane za pomocą `JSON.stringify` — obiekty `FormData`, `Blob`,
-`URLSearchParams` oraz surowe ciągi znaków nie są przekazywane bezpośrednio w niezmienionej postaci (do przesyłania danych wieloczęściowych lub binarnych ciał żądań użyj natywnego `fetch`). Automatyczne sprawdzanie nagłówka
-`Content-Type: application/json` weryfikuje klucz `headers['content-type']` zapisany małymi literami.
-Gdy `responseType` ma wartość `'json'`, ciało odpowiedzi niebędące formatem JSON kończy się pomyślnym rozwiązaniem obietnicy z `data: null` zamiast rzucenia wyjątku.
+`URLSearchParams` oraz surowe ciągi znaków w treści żądania nie są przekazywane bezpośrednio (do przesyłania plików multipart
+lub binarnych treści żądań użyj natywnego `fetch`). Automatyczne sprawdzenie nagłówka
+`Content-Type: application/json` testuje klucz `headers['content-type']` zapisany małymi literami.
+Gdy `responseType` ma wartość `'json'`, nieczytelna lub niebędąca poprawnym JSON-em treść odpowiedzi
+odrzuca obietnicę błędem `HttpError` zawierającym status HTTP (nigdy nie zwraca po cichu
+`data: null` i nigdy nie ponawia odpowiedzi 2xx).
 
 ## Interfejs żądań {#request-surface}
 
 | Metoda | Argumenty |
 | --- | --- |
 | `get`, `delete`, `head`, `options` | Adres URL i opcjonalna konfiguracja żądania |
-| `post`, `put`, `patch` | Adres URL, ciało żądania i opcjonalna konfiguracja żądania |
-| `request` | Pełny obiekt `HttpRequestConfig` |
-| `extend` | Tworzy kolejnego klienta ze scaloną konfiguracją |
+| `post`, `put`, `patch` | Adres URL, treść i opcjonalna konfiguracja żądania |
+| `request` | Kompletny obiekt `HttpRequestConfig` |
+| `extend` | Tworzy kolejnego klienta z połączoną konfiguracją |
 | `getConfig` | Odczytuje bieżącą konfigurację klienta |
 
 Funkcja `createHttpClient` przyjmuje opcje `baseUrl`, `headers`, `timeout` (domyślnie `30_000` ms),
-`retry`, `withCredentials` (domyślnie `false`, co odpowiada `credentials: 'same-origin'`),
-a także początkowe tablice `requestInterceptors`, `responseInterceptors` i `errorInterceptors`.
-Konfiguracja pojedynczego żądania (`HttpRequestConfig`) dodaje opcje `params` dla parametrów zapytania,
+`retry`, `withCredentials` (domyślnie `false`, mapowane na `credentials: 'same-origin'`)
+oraz początkowe `requestInterceptors`, `responseInterceptors` i `errorInterceptors`.
+Konfiguracja pojedynczego żądania (`HttpRequestConfig`) dodaje `params` dla parametrów zapytania,
 `headers`, `responseType` (`json`, `text`, `blob` lub `arraybuffer`),
 `rawResponse` (pominięcie parsowania odpowiedzi) oraz `tags` (metadane wywołującego). Skonfiguruj
-politykę CORS i CSRF po stronie serwera zawsze, gdy `withCredentials: true` dotyczy żądań między różnymi źródłami (cross-origin). Metoda `extend()` tworzy migawkę bieżących interceptorów klienta nadrzędnego i płytko scala
+politykę CORS i CSRF serwera zawsze, gdy `withCredentials: true` wykracza poza jedno źródło (origin).
+Metoda `extend()` tworzy migawkę bieżących interceptorów rodzica i płytko łączy
 `headers` (nie wykonuje głębokiego scalania zagnieżdżonych opcji `retry`).
 
-## Anulowanie pracy przy zwalnianiu zasobów {#cancel-work-on-disposal}
+## Anulowanie żądań przy niszczeniu zasobów {#cancel-work-on-disposal}
 
 ```typescript
 const controller = new AbortController();
@@ -74,19 +78,20 @@ try {
 }
 ```
 
-`HttpError` jest interfejsem TypeScript, a nie klasą czasu wykonania (zawężaj przechwycone
-wartości za pomocą `err instanceof Error && err.name === 'HttpError'`), udostępniającym
+`HttpError` jest interfejsem TypeScriptu, a nie klasą czasu wykonywania (zawężaj przechwycone
+wartości za pomocą `err instanceof Error && err.name === 'HttpError'`), udostępniając
 opcjonalne pola `status`, `statusText`, `data`, `headers`, `cancelled` i `timeout`
-oraz pole `config` żądania. Błąd sieciowy może nie mieć statusu HTTP.
+oraz konfigurację żądania `config`. Zarówno `signal`, jak i `timeout` pozostają aktywne
+podczas odczytywania treści odpowiedzi oraz w trakcie oczekiwania przed ponowną próbą. Awaria sieci może nie mieć statusu HTTP.
 Zawęź typ przechwyconej wartości przed odczytaniem tych właściwości.
 
 ## Interceptory i ponawianie prób {#interceptors-and-retries}
 
-Metody `addRequestInterceptor`, `addResponseInterceptor` i `addErrorInterceptor`
-zwracają funkcje usuwające. Długowieczne interceptory rejestruj raz; tymczasowe
-usuwaj w momencie zwalniania ich właściciela. Interceptory żądań są uruchamiane ponownie przy każdej
-kolejnej próbie; interceptory błędów wykonują się dopiero po wyczerpaniu ponownych prób i
-zawsze ponownie rzucają błąd (nie mogą podstawić odpowiedzi zastępczej).
+Metody `addRequestInterceptor`, `addResponseInterceptor` oraz `addErrorInterceptor`
+zwracają funkcje usuwające. Długowieczne interceptory instaluj raz; tymczasowe
+usuwaj, gdy ich właściciel jest niszczony. Interceptory żądań są uruchamiane ponownie przy każdej
+ponownej próbie; interceptory błędów uruchamiają się dopiero po wyczerpaniu limitu prób i
+zawsze rzucają błąd dalej (nie mogą podstawić odpowiedzi naprawczej).
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({
@@ -97,14 +102,16 @@ const remove = api.addRequestInterceptor((config) => ({
 remove();
 ```
 
-Konfiguracja ponawiania prób przyjmuje pola `maxRetries` (domyślnie `0`), `retryDelay`
+Konfiguracja ponawiania prób przyjmuje `maxRetries` (domyślnie `0`), `retryDelay`
 (domyślnie wykładnicze opóźnienie `Math.min(1000 * 2 ** attempt, 30_000)` ms) oraz
-`retryCondition(error, attempt)` (domyślnie ponawia błędy sieciowe, `5xx` i
-`429`, nigdy nie ponawiając żądań anulowanych ani tych, które przekroczyły limit czasu). Domyślny
-`timeout` żądania wynosi `30_000` ms. Określaj politykę ponawiania prób jawnie dla danej
-operacji: powtórne wysłanie żądania płatności lub utworzenia zasobu może zduplikować efekt uboczny.
-Zanim takie żądanie będzie można bezpiecznie ponowić, wymagany jest klucz idempotentności oraz obsługa po stronie serwera.
+`retryCondition(error, attempt)`. Gdy ponawianie jest włączone, domyślna funkcja
+`retryCondition` ponawia **wyłącznie bezpieczne metody HTTP (`GET`, `HEAD`, `OPTIONS`)**
+przy błędach sieciowych, `5xx` oraz `429` (nigdy nie ponawia żądań anulowanych, tych, które przekroczyły limit czasu,
+błędów parsowania treści odpowiedzi 2xx ani błędów interceptorów odpowiedzi). Operacje zapisu
+(`POST`, `PUT`, `PATCH`, `DELETE`) wymagają jawnej funkcji `retryCondition` po stronie wywołującego
+oraz obsługi idempotentności po stronie serwera, aby ponowne wykonanie było bezpieczne. Domyślny
+`timeout` żądania wynosi `30_000` ms.
 
-Klient dostarcza mechanikę warstwy transportowej, a nie pamięć podręczną React. Użyj
+Klient dostarcza warstwę transportową, a nie pamięć podręczną dla Reacta. Użyj
 [hooków zapytań Netron](../netron/react.md) dla stanu serwera Netron lub pozwól
-aplikacji klienckiej samodzielnie zarządzać buforowaniem i unieważnianiem pamięci podręcznej dla API REST.
+aplikacji korzystającej samodzielnie zarządzać pamięcią podręczną i jej unieważnianiem dla interfejsu REST API.

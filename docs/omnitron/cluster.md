@@ -189,24 +189,30 @@ they don't need leader election.
 | `registerNode(registration)` | operator | Add a node to the fleet |
 | `removeNode({nodeId})` | operator | Remove |
 | `setRole({nodeId, role})` | operator | Promote / demote |
-| `drainNode({nodeId})` | operator | Drain workloads off this node |
+| `drainNode({nodeId})` | operator | Place an endpoint placement hold (`{ success, drainRevision }`); running processes remain up |
+| `resumeNode({nodeId, drainRevision})` | operator | Clear the placement hold when the node heartbeat is fresh (`<= 30s`) and `drainRevision` matches |
+| `releaseOfflineNode({nodeId, drainRevision})` | admin | Clear the placement hold on an offline node and mark it offline |
 
 ### `FleetNode` {#fleetnode}
 
 ```typescript
 interface FleetNode {
-  id:            string;
-  hostname:      string;
-  address:       string;
-  port:          number;
-  role:          'leader' | 'follower' | 'candidate' | 'database' | 'cache' | 'gateway' | 'worker';
-  status:        'online' | 'offline' | 'draining' | 'joining';
-  lastHeartbeat: string | null;
-  metadata:      Record<string, unknown> | null;
-  apps?:         string[];
-  createdAt:     string;
+  id:             string;
+  hostname:       string;
+  address:        string;
+  port:           number;
+  role:           'leader' | 'follower' | 'candidate' | 'database' | 'cache' | 'gateway' | 'worker';
+  status:         'online' | 'offline' | 'draining' | 'joining';
+  lastHeartbeat:  string | null;
+  heartbeatFresh: boolean;
+  drainRevision:  string | null;
+  metadata:       Record<string, unknown> | null;
+  apps?:          string[];
+  createdAt:      string;
 }
 ```
+
+`FleetSummary` also reports `drainingNodes` alongside online/offline counts. Draining places an admission hold on that exact endpoint (`host` case-insensitively + `port`) so new placements skip it while running workloads stay online until explicitly migrated or stopped.
 
 ### Fleet liveness {#fleet-liveness}
 
@@ -603,15 +609,25 @@ inbox IDs, manifest digests and reviews for each host.
 | Import an operator or plan | `omnitron fleet rollout delivery-import <binding>` | A separate local inbox and manifest for each delivery. |
 | Deliver the inputs | `omnitron fleet rollout delivery <operation> <inboxId>` | Keep the recipient digest from `review`. Use it for `operator` or `plan` and for later `inbox-status` or `inspect`. |
 | Review the switch | `omnitron fleet rollout system-transition prepare <inboxId>` | Use the **plan** inbox, its manifest, the recipient review and the native selection revision. Check the returned stacks and application and container counts before approving. |
+| Observe a direct switch | `omnitron fleet rollout system-preview <inboxId>` / `system-transition observe-prepare\|observe\|status` | Inspect retained runtime previews or resume observation after SSH/controller loss without stopping workloads or replaying `apply`. |
 
 These are command names. Use the pinned CLI's `--help` for required inputs.
 Only the transition's `apply` can request the reviewed switch. Both `apply`
 and `recover` require the original preparation digest in `--review`, in
 addition to the recipient digest in `--recipient-review`.
 
+For unattended direct cold A→C replacement of all three roles on Linux systemd
+(including systemd 249, using literal `systemd-run` arguments), use
+`xec update deploy <policy>` or `xec update host-auto <policy>` when candidate C
+advertises `directPairRestartProtocol: 1` (qualified on Node `22.23.4` or `24.10.0`
+with two consecutive native build receipts `[A, C]`, rehearsing automatic rollback
+after 3 unhealthy checks over at least 30s). Use `xec host-client` to generate a
+`0700` launcher that drops root via `runuser` for the service account's selected CLI.
+
 **If a reply is lost**, keep the same inbox. For a receiver install, use
 `receiver inspect`. For passive delivery, compare `delivery inbox-status`
-with `delivery inspect`. For a transition, check the original instance and
+with `delivery inspect`. For a transition, check `system-transition status` /
+`observe` and the original instance and
 operator receipts before considering recovery. Sending another apply request
 can interrupt a switch that is already in progress.
 
@@ -619,14 +635,29 @@ can interrupt a switch that is already in progress.
 
 On the recipient, `omnitron service system-delivery` checks the enrolled
 endpoint, account and physical instance before receiving files.
-`omnitron service system-transition` supervises a reviewed systemd pair
+`omnitron service system-preview` reads both retained runtime previews under the
+service account, and `omnitron service system-transition` (`prepare`, `apply`,
+`recover`, `observe-prepare`, `observe`) supervises a reviewed systemd pair
 transition. Host-side reconciliation can inspect an interrupted operation.
 Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.
 
-See the [0.4.43 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md)
-for qualification inputs, admission conditions and recovery procedures.
+See the [0.4.45 host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md),
+[deployment guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/DEPLOYMENT.md) and
+[cluster capacity guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/CLUSTER-CAPACITY.md)
+for qualification inputs, admission conditions, replica capacity policies and recovery procedures.
+
+### Cluster capacity and rolling admission {#cluster-capacity-and-rolling-admission}
+
+Declare optional `capacity` (`StackCapacity`) on a stack in `omnitron.config.ts` to
+compute required replicas (`serving + reserveNodes` from peak connections, peak
+requests per second and headroom) and optional minimum host cost. Rolling cluster
+deployments pause automatically if fewer than `required - 1` other ready hosts
+(with observations `<= 30s` old) remain, prioritize the migration owner followed by
+confirmed empty or stopped slots, and pin stack-wide Redis database allocation before
+per-node selection. Inspect and stage additions with
+`omnitron topology capacity <project> <stack> [--draft]`.
 
 ## Multi-region patterns {#multi-region-patterns}
 
@@ -653,7 +684,10 @@ the node receipts before retrying a partial operation.
 | Release current leadership (administrator) | `omnitron cluster step-down` |
 | Register a node | `omnitron node add --name N --host H ...` |
 | Check all nodes | `omnitron node check` |
-| Drain a node | `omnitron --json` then `OmnitronFleet.drainNode` (no CLI shortcut yet) |
+| List fleet members & holds | `omnitron fleet list` |
+| Place a placement hold (drain) | `omnitron fleet drain <member-id> [--apply]` |
+| Resume a drained member | `omnitron fleet resume <member-id> --revision <rev> [--apply]` |
+| Release an offline drained member (admin) | `omnitron fleet release-offline <member-id> --revision <rev> [--apply]` |
 | Per-node connectivity | `omnitron node check <id>` |
 | Alert delivery drill | `omnitron node alert-drill <node> [--reconnect]` |
 | Reconcile worker metrics | `omnitron node reconcile <node> [--restore] [--pages] [--after] [--through] [--epoch]` |

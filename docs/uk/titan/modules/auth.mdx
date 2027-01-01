@@ -2,10 +2,10 @@
 id: "uk/titan/modules/auth"
 slug: "/uk/docs/titan/modules/auth"
 title: "Модуль titan-auth"
-description: "Налаштуйте перевірку JWT та підключіть автентифіковану ідентичність до викликів сервісів Titan."
+description: "Налаштування перевірки JWT та підключення автентифікованої ідентичності до сервісних викликів Titan."
 locale: "uk"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "c735ab22c30f9207"
+canonicalSha256: "91ad8ba0109d4f2b"
 ---
 
 # Модуль titan-auth {#titan-auth}
@@ -13,12 +13,20 @@ canonicalSha256: "c735ab22c30f9207"
 <span class="module-badge">офіційний · @omnitron-dev/titan-auth</span>
 
 :::info
-Ця сторінка охоплює перевірку JWT, вибір ключів, кешування та підписані токени ресурсів. Загальний вхід в обліковий запис і видача сесій належать до застосунку або пресету. Для роботи з **авторизацією** (дозволи, ролі, ABAC, перевизначення на рівні користувача, міст RLS, аудит) почніть із розділу [Автентифікація та авторизація](../../auth/index.md) — `titan-auth` є основою, на якій він будується.
+На цій сторінці розглянуто перевірку JWT, вибір ключів, кешування та підписані токени
+ресурсів. Загальний вхід в обліковий запис і видача сесій належать застосунку або пресету. Щодо поверхні **авторизації**
+(дозволи, ролі, ABAC, перевизначення на рівні користувача, міст RLS,
+аудит) почніть із розділу [Автентифікація та авторизація](../../auth/index.md)
+— `titan-auth` є основою, на якій вона будується.
 
-Щоб виконати міграцію з розгортання без claim `pv`, дивіться [Посібник із міграції Auth v1 → v2](../migrations/auth-1-to-2.md).
+Щодо міграції з розгортання без claim `pv` див.
+[посібник із міграції Auth v1 → v2](../migrations/auth-1-to-2.md).
 :::
 
-JWT-автентифікація з підтримкою HS256 / RS256 / ES256, віддаленим JWKS, ротацією кількох ключів через заголовок `kid`, кешем токенів LRU, сервісом підписаних URL-адрес та проміжним ПЗ для Bearer/API-ключів. Для перевірки та підписаних токенів ресурсів використовується `jose`. Карта ключів перевірки приймає кілька секретів HS256; застосунок надає ключі та політику ротації.
+JWT-автентифікація з підтримкою HS256 / RS256 / ES256, віддаленим JWKS,
+ротацією кількох ключів через заголовок `kid`, LRU-кешем токенів, сервісом підписаних
+URL-адрес і middleware для Bearer/API-ключів. Для перевірки та підписаних токенів ресурсів використовується `jose`. Мапа ключів перевірки
+приймає кілька секретів HS256; ключі та політику ротації надає застосунок.
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
@@ -26,14 +34,18 @@ pnpm add @omnitron-dev/titan-auth
 
 ## Коли це потрібно {#when-you-need-it}
 
-- **Вхідна автентифікація API.** Перевіряйте Bearer-токени або API-ключі під час кожного RPC-виклику без повторного декодування на гарячому шляху.
-- **Внутрішня взаємодія між сервісами.** Використовуйте шлях із сервісним ключем для довірених машинних клієнтів.
-- **Підписані URL-адреси.** Обмежені в часі підписані URL-адреси для завантаження або вебхуків, які не потребують серверного пошуку сесії.
-- **Ротація ключів без простою.** Оновлюйте ключі підпису без примусового повторного входу за допомогою реєстру заголовків `kid`.
+- **Вхідна автентифікація API.** Перевіряйте Bearer-токени або API-ключі під час кожного
+  RPC-виклику без повторного декодування на гарячому шляху.
+- **Внутрішня міжсервісна взаємодія.** Використовуйте шлях із сервісним ключем для
+  довірених машинних клієнтів.
+- **Підписані URL-адреси.** Обмежені в часі підписані URL-адреси для завантаження або вебхуків, що
+  не потребують пошуку сесії на стороні сервера.
+- **Ротація ключів без простоїв.** Оновлюйте ключі підпису без примусового
+  повторного входу за допомогою реєстру заголовка `kid`.
 
-## Відновлення власника для пов’язаного застосунку {#owner-recovery-protocol}
+## Відновлення доступу власника для прив’язаного застосунку {#owner-recovery-protocol}
 
-Використовуйте підписані типи протоколу та функції перевірки з `@omnitron-dev/titan-auth/owner-recovery` під час інтеграції застосунку з уведеним в експлуатацію контролером. `RecoveryIntent` ідентифікує інсталяцію, застосунок, обліковий запис і операцію (із `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` та максимальним вікном `RECOVERY_LIFETIME_MS`, що становить 5 хвилин). Перевіряйте дозвіл (grant) відповідно до пов’язаного центру авторизації, початкового наміру та поточної ревізії облікових даних облікового запису.
+Використовуйте підписані типи протоколу та функції перевірки з `@omnitron-dev/titan-auth/owner-recovery`, коли інтегруєте застосунок із введеним в експлуатацію контролером. `RecoveryIntent` ідентифікує інсталяцію, застосунок, обліковий запис та операцію (із `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` і максимальним вікном `RECOVERY_LIFETIME_MS` — 5 хвилин). Перевіряйте дозвіл на відповідність прив’язаному центру довіри, вихідному наміру та поточній ревізії облікових даних облікового запису.
 
 ```typescript
 import {
@@ -65,12 +77,51 @@ export function verifyPairedGrant(
 
 | Експорт | Призначення |
 | --- | --- |
-| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | Літерал методу протоколу та максимальне вікно дії у 5 хвилин (`300_000` мс) |
-| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Перевірка `RecoveryIntent` та обчислення його канонічного шістнадцяткового дайджесту SHA-256 |
-| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Розділене за доменом підписання та перевірка Ed25519 для значень `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` тощо) |
-| `parseRecoveryReceipt(value, intent)` | Перевірка стійкої квитанції `RecoveryReceipt` зі статусом `'applied' \| 'fenced'` відповідно до початкового `RecoveryIntent` |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | Літерал методу протоколу та максимальне вікно дії 5 хвилин (`300_000` мс) |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Перевіряє `RecoveryIntent` і обчислює його канонічний шістнадцятковий дайджест SHA-256 |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Розділене за доменами підписання та перевірка Ed25519 для значень `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'` тощо) |
+| `parseRecoveryReceipt(value, intent)` | Перевіряє довготривалу квитанцію `RecoveryReceipt` зі статусом `'applied' \| 'fenced'` на відповідність вихідному `RecoveryIntent` |
 
-Зберігайте оновлення облікових даних, відкликання сесій і фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь втрачено, знайдіть квитанцію за допомогою початкової операції. Netron не включає корисні навантаження відновлення до свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного джерела (origin) запиту. [Процес відновлення власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії приймання](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Тримайте оновлення облікових даних, відкликання сесій і фінальну квитанцію в одній транзакції бази даних, спільній для всіх реплік застосунку. Якщо відповідь втрачено, знайдіть квитанцію за допомогою вихідної операції. Netron виключає корисні навантаження відновлення зі свого журналу аудиту. Обробники, орієнтовані на браузер, можуть використовувати `readRequestOrigin` з `@omnitron-dev/titan/netron/auth` для перевірки фактичного джерела запиту. [Робочий процес власника](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Протокол і критерії прийняття](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Міжсерверні HTTP-читання {#server-to-server-http-reads}
+
+Для вузькоспрямованих міжмашинних HTTP RPC-читань між сервісами використовуйте підшлях лише для Node
+`@omnitron-dev/titan-auth/preset/service-token` (`ServiceTokenPolicy`,
+`issueServiceToken`, `createServiceTokenAuthManager`):
+
+```typescript
+import {
+  issueServiceToken,
+  createServiceTokenAuthManager,
+  type ServiceTokenPolicy,
+} from '@omnitron-dev/titan-auth/preset/service-token';
+import { createNullLogger } from '@omnitron-dev/titan/module/logger';
+
+const policy: ServiceTokenPolicy = {
+  issuer:     'catalog-caller',
+  subject:    'catalog-worker',
+  audience:   'inventory-api',
+  service:    'Inventory@1.0.0',
+  method:     'getStock',
+  permission: 'inventory.read', // must match /^(?:[\w-]+[.:])*read$/
+};
+
+export async function setupServiceToken(privateKey: CryptoKey, publicKey: CryptoKey) {
+  const token = await issueServiceToken(policy, privateKey);
+  const authManager = createServiceTokenAuthManager(policy, publicKey, createNullLogger());
+  return { token, authManager };
+}
+```
+
+Токени є JWT формату ES256 (`typ: 'netron-service+jwt'`), підписаними виділеними
+асиметричними ключами, зі строком дії 120 секунд, новим UUID `jti`, єдиною роллю
+`service_role` та одним дозволом лише на читання (`permission` відхиляє
+підстановочні символи, пробіли та значення довші за 512 символів).
+`createServiceTokenAuthManager` відхиляє непублічні ключі, примусово встановлює
+`tokenCache: { enabled: false }` і перевіряє визначену сервером HTTP-ціль
+(`target.transport === 'http'`, точні `serviceName` і `methodName`), забороняючи
+неадресні або не-HTTP виклики. Клієнти ніколи не повинні повторювати відмови `401`/`403`.
 
 ## Швидкий старт {#quickstart}
 
@@ -106,11 +157,12 @@ TitanAuthModule.forRoot({
 })
 ```
 
-JWKS завантажується відкладено під час першої перевірки та кешується.
+JWKS ліниво завантажується під час першої перевірки та кешується.
 
-Асинхронна конфігурація через `forRootAsync(...)`; `AuthModule` експортується як псевдонім для `TitanAuthModule`.
+Асинхронне налаштування через `forRootAsync(...)`; `AuthModule` експортується як псевдонім для
+`TitanAuthModule`.
 
-### Асинхронна конфігурація {#async-configuration}
+### Асинхронне налаштування {#async-configuration}
 
 ```typescript
 TitanAuthModule.forRootAsync({
@@ -126,28 +178,29 @@ TitanAuthModule.forRootAsync({
 
 ## `IAuthModuleOptions` {#iauthmoduleoptions}
 
-| Параметр            | Тип                                   | За замовчуванням |
-| ------------------- | ------------------------------------- | ---------------- |
-| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`        |
-| `jwtSecret`         | `string`                              | —                |
-| `jwksUrl`           | `string`                              | —                |
-| `issuer`            | `string`                              | —                |
-| `audience`          | `string`                              | —                |
-| `clockTolerance`    | `number \| string` — допустиме відхилення часу для `nbf`/`exp` JWT (секунди або рядок тривалості) | `0` |
-| `serviceKey`        | `string` — API-ключ сервісного рівня  | —                |
-| `anonKey`           | `string` — анонімний API-ключ         | —                |
+| Опція               | Тип                                   | Типово        |
+| ------------------- | ------------------------------------- | ------------- |
+| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
+| `jwtSecret`         | `string`                              | —             |
+| `jwksUrl`           | `string`                              | —             |
+| `issuer`            | `string`                              | —             |
+| `audience`          | `string`                              | —             |
+| `clockTolerance`    | `number \| string` — допуск розбіжності часу для JWT `nbf`/`exp` (секунди або рядок тривалості) | `0` |
+| `serviceKey`        | `string` — API-ключ сервісного рівня  | —             |
+| `anonKey`           | `string` — анонімний API-ключ         | —             |
 | `verificationKeys`  | `Record<string, string>` — реєстр `kid` → секрет для ротації HS256 | — |
 | `requireKid`        | `boolean` — відхиляти токени HS256 без заголовка `kid` | `false` |
-| `defaultTenantId`   | `string`                              | `'default'`      |
-| `cacheEnabled`      | `boolean`                             | `true`           |
-| `cacheMaxSize`      | `number`                              | `1_000`          |
-| `cacheTTL`          | `number` (мс)                         | `300_000`        |
-| `urlSigningKey`     | `string` (резервно використовує `jwtSecret`) | —         |
-| `isGlobal`          | `boolean`                             | `false`          |
+| `defaultTenantId`   | `string`                              | `'default'`   |
+| `cacheEnabled`      | `boolean`                             | `true`        |
+| `cacheMaxSize`      | `number`                              | `1_000`       |
+| `cacheTTL`          | `number` (мс)                         | `300_000`     |
+| `urlSigningKey`     | `string` (за відсутності використовується `jwtSecret`) | — |
+| `isGlobal`          | `boolean`                             | `false`       |
 
 ## `JWTService` {#jwtservice}
 
-Впроваджений сервіс для перевірки, створення контексту та видачі підписаних URL-адрес.
+Інжектований сервіс для перевірки, створення контексту та випуску
+підписаних URL-адрес.
 
 ```typescript
 import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
@@ -167,9 +220,9 @@ class AdminService {
 
 | Метод                           | Повертає                            | Примітки                                       |
 | ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | Спочатку перевіряє кеш; за відсутності claim `role` встановлює `'user'`; викидає `TokenExpiredError` / `InvalidTokenError` (`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`) |
-| `createContext(token)`          | `Promise<IAuthContext>`             | Зручний метод — перевірка + обгортання в контекст автентифікації |
-| `clearCache()`                  | `void`                              | Очистити всі кешовані токени                   |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Спочатку перевіряє кеш; за відсутності claim `role` підставляє `'user'`; викидає `TokenExpiredError` / `InvalidTokenError` (`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`) |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Зручний метод — перевіряє й обгортає в контекст автентифікації |
+| `clearCache()`                  | `void`                              | Очищає всі кешовані токени                     |
 | `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
 
 ### Підписані URL-адреси {#signed-urls}
@@ -196,7 +249,8 @@ const url = `https://api.example.com/files/${fileId}?token=${token}`;
 
 ## `AuthMiddleware` {#authmiddleware}
 
-Витягує облікові дані з вхідного запиту, перевіряє їх і повертає `IAuthContext`.
+Витягує облікові дані з вхідного запиту, перевіряє їх і
+повертає `IAuthContext`.
 
 ```typescript
 import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
@@ -219,24 +273,35 @@ class UsersService {
 
 | Метод                                  | Повертає                             | Примітки                                               |
 | -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| `authenticate(request)`                | `Promise<IAuthContext>`              | За відсутності облікових даних переходить до анонімного контексту |
-| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Викидає `UnauthorizedError`, якщо немає дійсних облікових даних |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Переходить до анонімного режиму, якщо облікові дані відсутні |
+| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Викидає `UnauthorizedError`, якщо дійсні облікові дані відсутні |
 | `extractToken(request)`                | `string \| null`                     | Витягує Bearer-токен із заголовків                     |
-| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Порівняння за константний час — захищає від атак за часом виконання |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Порівняння за сталий час — захищає від атак за часом  |
 
-Ланцюжок автентифікації: Bearer-токен (JWT) → API-ключ `serviceKey` → API-ключ `anonKey` → анонімний контекст. Заголовок `x-tenant-id` враховується **лише** під час автентифікації через `serviceKey` (ніколи для Bearer-токенів або `anonKey`). Для конвеєрів HTTP-транспорту обгорніть проміжне ПЗ за допомогою `createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })`.
+Ланцюжок автентифікації: Bearer-токен (JWT) → API-ключ `service-key` → API-ключ `anon-key` → анонімний контекст. Заголовок `x-tenant-id` враховується **лише** під час
+автентифікації через `serviceKey` (ніколи для Bearer-токенів або `anonKey`). Для конвеєрів
+HTTP-транспорту обгорніть middleware за допомогою
+`createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })`.
 
-Додаткові допоміжні експорти з `@omnitron-dev/titan-auth`: `constantTimeCompare`, `getHeader`, `extractBearerToken`, `extractApiKey`, `extractTenantId`, `createServiceContext`, `createAnonymousContext`, `createContextFromPayload`, `hasRole` (`service_role` завжди повертає `true`), `isServiceRole`, `isAnonymous`, `BearerTokenTransport`, `CookieTokenTransport`, `CsrfManager`, `InvalidTokenError`, `TokenExpiredError` та `UnauthorizedError`.
+Додаткові утилітарні експорти з `@omnitron-dev/titan-auth`: `constantTimeCompare`,
+`getHeader`, `extractBearerToken`, `extractApiKey`, `extractTenantId`,
+`createServiceContext`, `createAnonymousContext`, `createContextFromPayload`,
+`hasRole` (`service_role` завжди повертає `true`), `isServiceRole`,
+`isAnonymous`, `BearerTokenTransport`, `CookieTokenTransport`, `CsrfManager`,
+`InvalidTokenError`, `TokenExpiredError` і `UnauthorizedError`.
 
-### Guards і cookie-/комбіновані транспорти токенів {#guards-and-token-transports}
+### Вартові (Guards) та cookie/композитні транспорти токенів {#guards-and-token-transports}
 
-`@omnitron-dev/titan-auth` постачає композитні guards, що реалізують `IGuard` (`canActivate(context: IGuardContext): Promise<boolean>`) — окремі guards (`AuthGuard`, `RoleGuard`, `ApiKeyGuard`) також надають `.execute(context): Promise<IGuardResult>` — разом із cookie- та комбінованими Bearer+Cookie транспортами:
+`@omnitron-dev/titan-auth` постачає композитних вартових, що реалізують `IGuard`
+(`canActivate(context: IGuardContext): Promise<boolean>`) — окремі вартові
+(`AuthGuard`, `RoleGuard`, `ApiKeyGuard`) також надають `.execute(context): Promise<IGuardResult>` —
+разом із cookie-транспортами та композитними транспортами Bearer+Cookie:
 
 | Експорт | Призначення |
 | --- | --- |
-| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Композитна автентифікація, кумулятивна перевірка ролей, перевірка API-ключів на боці викликача (`validateKey(key)`; використовуйте `AuthMiddleware.validateApiKey()` або `constantTimeCompare()` для перевірок за константний час) та мульти-guard оцінювачі (`new CompositeGuard(guards, mode = 'all' \| 'any')`) |
-| `createOmniCookieTransport(options)` | Повертає `{ transport, csrf, accessCookieName }` з автоматичним префіксом `__Host-` та підключенням `CsrfManager` (`refreshPath` за замовчуванням дорівнює `'/'`; викидає виняток, коли `NODE_ENV === 'production'` і `secure: false`) |
-| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Повертає `{ transport, csrf, accessCookieName }`, який приймає або HTTP-only cookie сесії (браузер), або заголовок `Bearer` (CLI / мобільні клієнти / сервіс) |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Композитна автентифікація, кумулятивна перевірка ролей, перевірка API-ключів на боці викликача (`validateKey(key)`; використовуйте `AuthMiddleware.validateApiKey()` або `constantTimeCompare()` для перевірок за сталий час) та багатокомпонентні оцінювачі вартових (`new CompositeGuard(guards, mode = 'all' \| 'any')`) |
+| `createOmniCookieTransport(options)` | Повертає `{ transport, csrf, accessCookieName }` з автоматичним префіксом `__Host-` і підключенням `CsrfManager` (`refreshPath` типово дорівнює `'/'`; викидає помилку, коли `NODE_ENV === 'production'` і `secure: false`) |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Повертає `{ transport, csrf, accessCookieName }`, який приймає або HTTP-only cookie сесії (браузер), або заголовок `Bearer` (CLI / мобільний клієнт / сервіс) |
 
 ```typescript
 import {
@@ -282,26 +347,33 @@ async deleteUser(request: IRequestLike, userId: string) {
 }
 ```
 
-| Параметр         | Тип        | За замовчуванням |
-| ---------------- | ---------- | ---------------- |
-| `roles`          | `string[]` | —                |
-| `allowAnonymous` | `boolean`  | `false`          |
-| `message`        | `string`   | (типово 401)     |
+| Опція            | Тип        | Типово          |
+| ---------------- | ---------- | --------------- |
+| `roles`          | `string[]` | —               |
+| `allowAnonymous` | `boolean`  | `false`         |
+| `message`        | `string`   | (типово 401)    |
 
-Декоратор шукає проміжне ПЗ на екземплярі в полі `__authMiddleware__`; впровадьте його туди. Він вимагає аргумент, подібний до запиту `{ headers }`, викидає `Error` із `name = 'ForbiddenError'` у разі невідповідності ролі та записує визначений контекст в екземпляр як `this.__authContext__` (уникайте зміни спільного стану синглтона між конкурентними запитами — у конкурентних сервісах віддавайте перевагу `@Auth` на рівні виклику та `getCurrentInvocationContext()` у Netron). Також експортуються допоміжні засоби метаданих декораторів: `AUTH_METADATA_KEY`, `PUBLIC_METADATA_KEY`, `getAuthRequirements` та `isPublic`.
+Декоратор шукає middleware на екземплярі під ім’ям
+`__authMiddleware__`; інжектуйте його туди. Він вимагає запитоподібний аргумент `{ headers }`,
+викидає `Error` з `name = 'ForbiddenError'` у разі невідповідності ролі
+та записує визначений контекст на екземпляр у `this.__authContext__`
+(уникайте мутації спільного стану синглтона між одночасними запитами — у конкурентних сервісах надавайте перевагу
+`@Auth` для кожного виклику та `getCurrentInvocationContext()` з Netron). Також експортуються допоміжні функції метаданих декораторів `AUTH_METADATA_KEY`,
+`PUBLIC_METADATA_KEY`, `getAuthRequirements` та `isPublic`.
 
 ### Скорочення {#shorthands}
 
-| Декоратор                  | Еквівалент                                               |
-| -------------------------- | -------------------------------------------------------- |
-| `@RequireServiceAuth()`    | `@RequireAuth({ roles: ['service_role'] })`              |
-| `@RequireAdminAuth()`      | `@RequireAuth({ roles: ['admin', 'service_role'] })`     |
-| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`                 |
-| `@Public()`                | Пропустити автентифікацію для цього методу або класу     |
+| Декоратор                 | Еквівалент                                              |
+| ------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
+| `@Public()`               | Пропустити автентифікацію для цього методу або класу    |
 
-## Ротація кількох ключів (HS256) {#multi-key-rotation-hs256}
+## Ротація з кількома ключами (HS256) {#multi-key-rotation-hs256}
 
-Виконуйте ротацію секретів підпису без примусового повторного входу, реєструючи кілька ключів за допомогою `kid`:
+Виконуйте ротацію секретів підпису без примусового повторного входу, зареєструвавши
+кілька ключів із прив'язкою до `kid`:
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -315,13 +387,16 @@ TitanAuthModule.forRoot({
 })
 ```
 
-Порядок визначення під час перевірки:
+Порядок визначення ключа під час перевірки:
 
 1. RS256/ES256 через JWKS, якщо налаштовано `jwksUrl`.
-2. HS256 із заголовком `kid` → пошук у `verificationKeys`. Невідомий `kid` відхиляється.
-3. HS256 без `kid` → застарілий шлях з одним секретом, якщо не встановлено `requireKid: true`.
+2. HS256 із заголовком `kid` → пошук у `verificationKeys`. Невідомий
+   `kid` відхиляється.
+3. HS256 без `kid` → застарілий шлях з одним секретом, якщо не
+   встановлено `requireKid: true`.
 
-Після того як усі активні токени втратять чинність, видаліть застарілий ключ із `verificationKeys`, щоб завершити ротацію.
+Після закінчення терміну дії всіх активних токенів видаліть виведений з експлуатації ключ із
+`verificationKeys`, щоб завершити ротацію.
 
 ## Потік автентифікації {#auth-flow}
 
@@ -348,43 +423,41 @@ flowchart LR
 | `JWT_SERVICE_TOKEN`         | `JWTService`                                       |
 | `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                   |
 | `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (той самий екземпляр, вужчий інтерфейс) |
-| `AUTH_OPTIONS_TOKEN`        | Визначений набір параметрів                        |
+| `AUTH_OPTIONS_TOKEN`        | Набір розв'язаних параметрів                       |
 
 ## Життєвий цикл {#lifecycle}
 
 Жоден із сервісів не реалізує явних хуків життєвого циклу. JWKS
-завантажується ліниво; кеш токенів зберігається в пам'яті та самостійно
-очищається через витіснення LRU.
+завантажується ліниво; кеш токенів зберігається в пам'яті й самостійно очищується шляхом витіснення за алгоритмом LRU.
 
 ## Антипатерни {#anti-patterns}
 
-- **Вважати закінчення терміну кешу відкликанням токена.** Звичайна перевірка JWT
-  не має сховища відкликань: після очищення кешу дійсний підписаний токен
-  усе одно буде прийнято. Для відкликання використовуйте пресет спільних сесій
-  або явну перевірку через центр автентифікації.
-- **Зчитування `jwtSecret` із конфігурації в репозиторії.** Завжди передавайте
-  його через змінні середовища або менеджер секретів.
-- **Пропуск клеймів `issuer` та `audience`.** Без них токен, випущений для
-  одного орендаря, проходитиме перевірку для іншого. Завжди фіксуйте обидва.
-- **Використання `serviceKey` у браузері.** Сервісний ключ обходить
-  політики рівня користувача. Залиште його лише для довірених машинних клієнтів.
+- **Вважати закінчення терміну дії кешу відкликанням токена.** Звичайна перевірка JWT не має
+  сховища відкликаних токенів: навіть після очищення кешу дійсний підписаний токен усе одно приймається. Для відкликання
+  використовуйте пресет спільних сесій або явну перевірку в авторитативному сервісі.
+- **Зчитування `jwtSecret` із конфігурації, зафіксованої в репозиторії.** Завжди передавайте його
+  через змінні середовища або менеджер секретів.
+- **Пропуск полів (claims) `issuer` та `audience`.** Без них токен,
+  виданий для одного тенанта, проходитиме перевірку для іншого. Завжди фіксуйте обидва значення.
+- **Використання `serviceKey` із браузера.** Сервісний ключ обходить
+  політики, обмежені рівнем користувача. Залиште його лише для довірених машинних клієнтів.
 
 ## Спільні сесії між бекендами {#shared-sessions-across-backends}
 
-Вбудований [пресет спільних сесій](./shared-session.md) налаштовує валідацію
-клеймів JWT, перевірки реєстру сесій та опційний резервний запит до канонічного сховища.
-Ознайомтеся з ним перед побудовою системи автентифікації з кількома бекендами.
+Вбудований [пресет спільних сесій](./shared-session.md) налаштовує перевірку полів (claims)
+JWT, перевірки в реєстрі сесій та опційний резервний перехід до канонічного сховища.
+Ознайомтеся з ним перед побудовою мультибекендової системи автентифікації.
 
 ## Портативна політика ролей і дозволів {#portable-role-and-permission-policy}
 
-Використовуйте [`@omnitron-dev/access`](../../auth/access-policy.md) для спільної
-політики на стороні браузера та сервера без встановлення JWT-інфраструктури.
-`titan-auth/access` залишається фасадом сумісності. Модуль JWT та пресет
-спільних сесій є опційними адаптерами.
+Використовуйте [`@omnitron-dev/access`](../../auth/access-policy.md) для спільної політики між браузером і сервером
+без встановлення інфраструктури JWT. `titan-auth/access` залишається
+фасадом сумісності. Модуль JWT та пресет спільних сесій є опційними адаптерами.
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
-- [Автентифікація в Netron](../netron/authentication.md) — фреймворк політик
-  (`BuiltInPolicies`, `PolicyEngine`) для деталізованої авторизації
-- [`@RequireAuth`](#requireauthoptions) — порівняно з `@Public({ auth: …  })`
-  (вбудованою формою на `@Public`)
+- [Автентифікація Netron](../netron/authentication.md) — фреймворк
+  політик (`BuiltInPolicies`, `PolicyEngine`) для тонкого налаштування
+  авторизації
+- [`@RequireAuth`](#requireauthoptions) — порівняння з `@Public({ auth: …  })`
+  (вбудованою формою в `@Public`)

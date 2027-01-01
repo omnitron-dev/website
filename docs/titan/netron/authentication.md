@@ -119,8 +119,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.43
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.43
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
 }
 ```
 
@@ -171,7 +171,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.43: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -251,7 +251,7 @@ building blocks:
 
 ## Service-level ACLs vs method-level `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` is method-level only in `v0.4.43`"}
+:::warning{title="`@Auth` is method-level only in `v0.4.45`"}
 Do **not** place `@Auth(...)` on a `@Service` class declaration: `@Auth` is
 typed as a method decorator, and Netron's authorizer only inspects method-level
 `METHOD_AUTH` metadata (it never reads class-level `@Auth` or
@@ -261,7 +261,10 @@ typed as a method decorator, and Netron's authorizer only inspects method-level
 To enforce a default policy across every method of a service while overriding
 individual methods, register a service ACL on `AuthorizationManager` (using
 `__override: true` on a method ACL to replace the service default) and enable
-`authDefaultDeny: true` on `netron.configureAuth(...)`:
+`authDefaultDeny: true` on `netron.configureAuth(...)` — or pass
+`{ authDefaultDeny: true }` directly to `new AuthorizationManager(logger, { authDefaultDeny: true })`
+for standalone ACL checks (requiring a matching ACL before super-admin bypass;
+standalone `AuthorizationManager` does not inspect method decorators):
 
 ```typescript
 authorizationManager.registerServiceACL('orders@1.0.0', {
@@ -332,9 +335,18 @@ a pending response stream, including when the response becomes ready after the
 connection has already closed.
 
 The credential verifier can resolve an opaque session against a database; a JWT
-is not required. Disable the authentication token cache if role/session revocation
-must affect the very next request and there is no explicit cache-invalidation
-protocol. Sensitive state transitions should recheck session ownership inside
+is not required. `AuthenticationManager` caches verified tokens by default
+(`60_000` ms TTL, `10_000` entries), shallow-clones `AuthContext` per admission
+(`bindToken`) so two tokens or devices sharing one principal stay independent in
+`contextTokens`, passes server-resolved `{ transport, serviceName, methodName }`
+to `validateToken(token, target)` for method-scoped service tokens, and returns
+`AuthenticationUnavailableError` (HTTP `503`) if a cache invalidation races with
+an in-flight check. After revoking a session at its source, invalidate the local
+cache on **every** serving instance (`netron.revokeToken` /
+`netron.revokeUserSessions`, committing the source change before invalidating) —
+or disable the authentication token cache if revocation must take effect on the
+very next HTTP or live WebSocket invocation without cross-instance invalidation.
+Sensitive state transitions should recheck session ownership inside
 the same transaction that changes the credential.
 
 `issueTokens` and `clearTokens` publish cookies through the native request scope.

@@ -3,17 +3,17 @@ sidebar_position: 10
 id: "vi/frontend/netron/testing"
 slug: "/vi/docs/frontend/netron/testing"
 title: "Kiểm thử"
-description: "TestNetronProvider, các mẫu kiểm thử tích hợp và dữ liệu giả lập xác định."
+description: "TestNetronProvider, các mẫu kiểm thử tích hợp và dữ liệu mẫu tất định."
 locale: "vi"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "23f559c95b0d2b2c"
+canonicalSha256: "c8b484a3165e4eff"
 ---
 
 # Kiểm thử {#testing}
 
-netron-react đi kèm các tiện ích kiểm thử (nằm trong
-`@omnitron-dev/netron-react/test`) cho phép bạn chạy và kiểm tra component
-mà không cần backend thực.
+netron-react cung cấp các tiện ích kiểm thử (nằm trong
+`@omnitron-dev/netron-react/test`) giúp bạn điều khiển các component
+mà không cần backend thực tế.
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -38,34 +38,36 @@ await screen.findByText('a@b.c');
 ```
 
 Không cần tầng truyền tải thực — `TestNetronProvider` khởi tạo một test client
-(thông qua `createTestClient`) có phương thức `invoke` được chặn và xử lý bởi mảng
-`mocks`. Các hook hoạt động giống hệt bình thường (`useQuery`,
+(thông qua `createTestClient`) với lời gọi `invoke` được chặn bởi mảng
+`mocks`. Các hook hoạt động hoàn toàn tương tự (`useQuery`,
 `useMutation`, `useService`).
 
-Mỗi mục mock là một `MockResponse`: `{ service, method, response?,
-error?, delay? }`. Truyền `error` để khiến lời gọi tương ứng
-bị reject, và `delay` để mô phỏng độ trễ mạng.
+Mỗi phần tử mock là một `MockResponse`: `{ service, method, response?,
+error?, delay? }`. Truyền `error` để làm cho lời gọi tương ứng bị
+reject, và `delay` để mô phỏng độ trễ mạng.
 
-Các điểm cần lưu ý về `TestNetronProvider` / `createTestClient`:
-- Khi bỏ qua `client`, `TestNetronProvider` sẽ tạo một `createTestClient(testConfig)` **mới**
-  ở mỗi lần render — hãy truyền một prop `client` ổn định
-  bất cứ khi nào bài kiểm thử render lại và kỳ vọng trạng thái cache của query được giữ nguyên.
+Những lưu ý quan trọng về `TestNetronProvider` / `createTestClient`:
+- Khi bỏ qua `client`, `TestNetronProvider` sẽ tạo một
+  `createTestClient(testConfig)` **mới** ở mỗi lần render — hãy truyền một prop `client` ổn định
+  mỗi khi bài kiểm thử render lại và cần giữ nguyên trạng thái query cache.
 - Các mục `service.method` trùng lặp trong `mocks` sẽ ghi đè lên các mục trước đó trong
-  bảng tra cứu (hãy ghi đè `client.invoke` tùy chỉnh nếu cần trả về các phản hồi tuần tự).
-- `mock.delay` không lắng nghe `AbortSignal`, và `createTestClient` chỉ chặn
-  `invoke` (không chặn `subscribe`).
+  lookup map (hãy ghi đè `client.invoke` tùy chỉnh nếu cần trả về các phản hồi tuần tự).
+- `mock.delay` không theo dõi `AbortSignal`, và `createTestClient` chỉ chặn
+  `invoke` (không chặn `subscribe`; khi mock trực tiếp `client.subscribe(event, handler, observer?)`,
+  hãy gọi `observer?.onStatus?.({ status: 'accepted', generation: 1 })`
+  trước khi phát các sự kiện).
 
 `@omnitron-dev/netron-react/test` cũng export `createWrapper(client?, testConfig?)`
 (một wrapper cho `renderHook`), `createQueryKey(...parts)` (thêm `'test'` vào đầu,
-trả về `['test', ...parts]` để tạo query key cô lập cho kiểm thử), cùng các hàm trợ giúp trạng thái query
-`expectLoading(result)`, `expectSuccess(result)` và `expectError(result)`.
+trả về `['test', ...parts]` để cô lập các key kiểm thử), và các hàm trợ giúp trạng thái truy vấn
+`expectLoading(result)`, `expectSuccess(result)`, và `expectError(result)`.
 
-## Phản hồi mock tùy chỉnh {#custom-mock-responses}
+## Tùy biến phản hồi mock {#custom-mock-responses}
 
-Mỗi mục trong `mocks` trả về một `response` **tĩnh** cho một
-`service.method`. Để phân nhánh dựa trên đối số truyền vào, hãy ghi đè phương thức
-`invoke` của client — đây chỉ là một phương thức thông thường. `createMockService` tạo một
-object chứa các hàm triển khai bất đồng bộ để bạn điều phối tới đó:
+Mỗi phần tử trong `mocks` trả về một `response` **tĩnh** cho một
+`service.method`. Để rẽ nhánh theo tham số đầu vào, hãy ghi đè phương thức
+`invoke` của client — đây là một phương thức thuần túy. `createMockService` tạo một
+object gồm các triển khai phương thức bất đồng bộ mà bạn có thể điều phối tới:
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -94,12 +96,12 @@ render(
 );
 ```
 
-`createMockService(implementations)` trả về một object thuần chứa
-các phương thức bất đồng bộ. Nó **không** tự động gắn vào provider —
-hãy điều phối tới nó qua `invoke` như trên (hoặc truyền các hàm triển khai `vi.fn()`
-để bạn có thể kiểm tra số lần và tham số gọi).
+`createMockService(implementations)` trả về một object thuần gồm các
+phương thức bất đồng bộ. Nó **không** tự động gắn vào provider —
+hãy điều phối tới nó qua `invoke` như trên (hoặc truyền các triển khai `vi.fn()`
+để bạn có thể kiểm tra các lời gọi).
 
-## Độ trễ mock {#mock-latency}
+## Giả lập độ trễ {#mock-latency}
 
 ```tsx
 render(
@@ -115,14 +117,14 @@ render(
 );
 ```
 
-Thuộc tính `delay` trên từng mock (hoặc `testConfig.defaultDelay`) cho phép bạn kiểm tra
+Thuộc tính `delay` cho từng mock (hoặc `testConfig.defaultDelay`) cho phép bạn kiểm tra
 các trạng thái đang tải trung gian trước khi phản hồi hoàn tất.
 
 ## Kiểm thử đa backend {#multi-backend-tests}
 
 Đối với ứng dụng đa backend, hãy dựng một `MultiBackendProvider` bọc quanh một
-multi-backend client giả lập trong phần thiết lập kiểm thử — các tiện ích kiểm thử
-tập trung vào luồng single-client; còn các hook đa backend
+mock multi-backend client trong phần thiết lập kiểm thử — các tiện ích kiểm thử
+tập trung vào luồng single-client; các hook đa backend
 (`useBackendService`, …) sẽ đọc từ bất kỳ
 `<MultiBackendProvider>` nào bạn cung cấp.
 
@@ -136,7 +138,7 @@ render(
 );
 ```
 
-Xem [Đa backend](./multi-backend.md) để biết API `MultiBackendProvider` ở môi trường production
+Xem [Đa backend](./multi-backend.md) để biết API `MultiBackendProvider` chính thức
 mà mock client phải đáp ứng.
 
 ## Kiểm soát bộ nhớ đệm trong kiểm thử {#cache-control-in-tests}
@@ -153,13 +155,13 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` khởi tạo client; hãy truyền các giá trị mặc định cho query như
-`staleTime` và `cacheTime` trong `config.defaults` (không phải `config.cache`, vốn dùng để
+`createTestClient(config?)` khởi tạo client; hãy truyền các giá trị mặc định cho truy vấn như
+`staleTime` và `cacheTime` bên dưới `config.defaults` (không phải `config.cache`, vốn dùng để
 cấu hình giới hạn dung lượng như `maxEntries`, `maxConcurrent` và `maxQueued`).
-Với `staleTime: 0`, mỗi lần mount sẽ fetch lại — rất hữu ích để kiểm tra "đã fetch N
-lần" mà không gặp bất ngờ từ bộ nhớ đệm.
+Với `staleTime: 0`, mỗi lần mount đều tải lại dữ liệu — rất hữu ích để kiểm chứng "đã fetch N
+lần" mà không bị ảnh hưởng bất ngờ bởi cơ chế cache.
 
-## Trạng thái đang tải + lỗi {#loading--error-states}
+## Trạng thái đang tải và lỗi {#loading--error-states}
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -203,8 +205,8 @@ it('shows error on failure', async () => {
 
 ## Kiểm tra mutation {#mutation-assertions}
 
-Theo dõi (spy) phương thức `invoke` của client để kiểm tra một mutation đã được gọi với
-đúng các đối số — proxy sẽ gọi `invoke(service, method, args)`:
+Spy vào phương thức `invoke` của client để xác nhận mutation đã được gọi với
+đúng tham số — proxy sẽ gọi `invoke(service, method, args)`:
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -229,13 +231,13 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` cung cấp `isLoading` trong khi mutation đang chạy
+`useMutation` cung cấp `isLoading` trong lúc mutation đang thực thi
 (cùng với `isSuccess` / `isError` / `data`).
 
-## Kiểm thử Suspense + error boundary {#suspense--error-boundary-tests}
+## Kiểm thử Suspense và error boundary {#suspense--error-boundary-tests}
 
-Suspense được kích hoạt qua tùy chọn `suspense: true` trên `useQuery` — tùy chọn này khiến
-hook ném tiến trình fetch đang chạy lên `<Suspense>` gần nhất,
+Suspense là tùy chọn `suspense: true` trên `useQuery` — nó khiến
+hook ném tác vụ fetch đang chạy lên `<Suspense>` gần nhất,
 và chuyển tiếp lỗi lên error boundary gần nhất:
 
 ```tsx
@@ -259,9 +261,9 @@ it('falls back to error boundary on render error', () => {
 });
 ```
 
-## Kiểm thử tích hợp với backend thực {#integration-tests-against-a-real-backend}
+## Kiểm thử tích hợp với backend thực tế {#integration-tests-against-a-real-backend}
 
-Để có độ tin cậy cao hơn, hãy trỏ bài kiểm thử tới một Titan dev
+Để có độ tin cậy cao hơn, hãy trỏ các bài kiểm thử tới một Titan dev
 server đang chạy:
 
 ```tsx
@@ -294,9 +296,9 @@ pnpm test:integration
 omnitron stack stop my-project test
 ```
 
-## Đồng hồ xác định {#deterministic-clock}
+## Đồng hồ tất định {#deterministic-clock}
 
-Đối với các hành vi nhạy cảm với thời gian (`refetchInterval`, cơ chế thử lại,
+Đối với các hành vi phụ thuộc vào thời gian (`refetchInterval`, thử lại,
 debounce):
 
 ```tsx
@@ -321,36 +323,36 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-Hãy ưu tiên `vi.advanceTimersByTimeAsync(ms)` khi `vi.useFakeTimers()` đang bật
-(các hàm trợ giúp cũ `advanceTimersAndFlush(ms)` và `nextTick()` đợi
-`setTimeout(..., 0)` nên sẽ bị treo nếu `setTimeout` đang bị mock; tương tự,
-`waitForQuery(timeout)` chỉ là một khoảng trễ timer cố định chứ không phải hàm polling, vì vậy
-hãy dùng `waitFor` / `findBy*` của Testing Library để kiểm tra kết quả).
+Ưu tiên dùng `vi.advanceTimersByTimeAsync(ms)` khi `vi.useFakeTimers()` đang bật
+(các hàm trợ giúp cũ `advanceTimersAndFlush(ms)` và `nextTick()` chờ
+`setTimeout(..., 0)` và sẽ bị treo nếu `setTimeout` bị mock; tương tự,
+`waitForQuery(timeout)` là một khoảng trễ hẹn giờ cố định chứ không phải hàm polling, vì vậy
+hãy dùng `waitFor` / `findBy*` của Testing Library cho các assertion).
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Mock theo từng tệp kiểm thử**, không mock toàn cục. Việc dùng chung mock giữa các
-  bài kiểm thử gây ra sự phụ thuộc vào thứ tự chạy.
+- **Mock theo từng tệp kiểm thử**, không mock toàn cục. Chia sẻ mock giữa các
+  bài kiểm thử gây ra phụ thuộc thứ tự chạy.
 - **Đặt lại mock** (`vi.clearAllMocks()`) trong `beforeEach` nếu bạn
-  dùng chung giữa các khối `it`.
-- **Kiểm tra cả lời gọi lẫn UI**. Chỉ gọi được mock chưa phải là bằng chứng;
-  kết quả hiển thị cho người dùng mới là điều quan trọng.
-- **Đặt `staleTime: 0`** trong kiểm thử để đảm bảo tính dự đoán được.
-- **Một bài kiểm thử cho mỗi hành vi**, không phải cho mỗi phương thức. "Hiển thị trạng thái đang tải,
-  sau đó hiện dữ liệu" + "hiển thị lỗi khi thất bại" là hai bài kiểm thử riêng.
+  dùng chung qua nhiều khối `it`.
+- **Kiểm tra cả lời gọi và giao diện**. Chỉ gọi mock chưa phải là bằng chứng; kết quả
+  hiển thị cho người dùng mới là điều quan trọng.
+- **`staleTime: 0`** trong kiểm thử để đảm bảo tính nhất quán.
+- **Một bài kiểm thử cho một hành vi**, không phải cho mỗi phương thức. "Hiển thị loading,
+  sau đó là dữ liệu" + "hiển thị lỗi khi thất bại" là hai bài kiểm thử riêng biệt.
 - **Kiểm thử tích hợp** cho luồng chính quan trọng; kiểm thử đơn vị
   với mock cho các trường hợp biên.
 
-## Phản mẫu cần tránh {#anti-patterns}
+## Những điều cần tránh {#anti-patterns}
 
-- **Mock trực tiếp `fetch`.** Làm bỏ qua logic của client;
+- **Mock trực tiếp `fetch`.** Điều này bỏ qua logic của client;
   hãy dùng `TestNetronProvider`.
-- **Dùng chung mock cũ giữa các bài kiểm thử.** Rò rỉ trạng thái; gây ra các lỗi
-  khó hiểu.
-- **Kiểm thử chi tiết triển khai nội bộ.** "Gọi `cache.set`"
+- **Dùng chung mock cũ giữa các bài kiểm thử.** Gây rò rỉ trạng thái và các lỗi
+  khó lý giải.
+- **Kiểm thử chi tiết cài đặt bên trong.** "Gọi `cache.set`"
   rất dễ vỡ; "hiển thị giá trị đã cập nhật" mới bền vững.
-- **Dùng backend thực trong kiểm thử đơn vị.** Chậm, thiếu ổn định, khó khởi tạo dữ liệu mẫu —
-  hãy dành cho bộ kiểm thử tích hợp.
+- **Dùng backend thực trong unit test.** Chậm, thiếu ổn định, khó tạo dữ liệu mẫu —
+  hãy dành riêng cho bộ kiểm thử tích hợp.
 
 ## Xem thêm {#see-also}
 

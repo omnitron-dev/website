@@ -3,19 +3,19 @@ sidebar_position: 9
 id: "ja/frontend/netron/errors"
 slug: "/ja/docs/frontend/netron/errors"
 title: "エラーハンドリング"
-description: "ネットワーク越しに送られる型付きエラー、リトライ分類、およびリカバリパターンについて説明します。"
+description: "ネットワーク越しの型付きエラー、リトライ分類、リカバリパターン。"
 locale: "ja"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "29a9f9e65955be99"
+canonicalSha256: "7a62a57e6b259680"
 ---
 
 # エラーハンドリング {#error-handling}
 
-リモートの失敗では `TitanError` と安定した数値 `code` を使用します。バイナリ RPC は登録済みのコンストラクタを復元できますが、HTTP クライアントはサーバー側の元のサブクラスを保持するとは限りません。分岐にはコンストラクタ名やメッセージではなく、`code` を使用してください。
+リモートの障害は `TitanError` と安定した数値の `code` を使用します。バイナリ RPC は登録済みのコンストラクタを復元できますが、HTTP クライアントは元のサーバー側サブクラスを保証しません。コンストラクタ名やメッセージではなく、`code` に基づいて分岐してください。
 
 ## TitanError {#titanerror}
 
-`TitanError` と `ErrorCode` はパッケージルートではなく `/errors` サブパスから提供されます。パッケージルートではトランスポートレベルのエラー（`NetronError`、`ConnectionError`、`TimeoutError` など）— つまりクライアント自身が送出するエラー — をエクスポートし、`/errors` では `ErrorCode`、`Errors` ファクトリ、`toTitanError` を含むサーバーから送信されるエラーを扱います。
+`TitanError` と `ErrorCode` はパッケージルートではなく `/errors` サブパスから提供されます。ルートからはトランスポートレベルのエラー（`NetronError`、`ConnectionError`、`TimeoutError` など）— クライアント自身が送出するもの — がエクスポートされ、`/errors` からはサーバーが送信するもの（`ErrorCode`、`Errors` ファクトリ、`toTitanError` など）が提供されます。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -38,32 +38,36 @@ try {
 }
 ```
 
-完全な `ErrorCode` 列挙型は HTTP ステータスコードに対応しています。完全なリファレンスについては、[Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx)を参照してください。
+完全な `ErrorCode` 列挙型は HTTP ステータスコードに対応しています — 完全なリファレンスについては
+[Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx)
+を参照してください。
 
 ## HTTP エラーコントラクト {#http-error-contract}
 
-Node およびブラウザの HTTP クライアントは、`netron-protocol` 内のデコーダー（`decodeHttpError`、`parseRetryAfterMs`、`retryDelayFloorMs`）を共有しています。ピア、接続、およびリクエストごとのヒントパスでは、数値コード、10 進数のコード文字列、および `FORBIDDEN` などの共有シンボルコードが保持されます。アプリケーション固有のシンボルは `details.errorCode` に保持され、その数値カテゴリは HTTP ステータスから決定されます。`TitanError.responseStatus` はマッピングされた `httpStatus` とは別に実際の HTTP トランスポートステータスを記録します（HTTP 503 ペイロード内のレート制限コードが実行前の 429 拒否として誤認されないよう、RPC ワイヤエンベロープからは省略されます）。HTTP `429` および `503` レスポンスでは、`decodeHttpError` が `parseRetryAfterMs` を介して `Retry-After` を解析し、より長いウィンドウを `details.retryAfter` にマージします。`retryDelayFloorMs(error)` は合算されたミリ秒単位の下限を計算し（不正な値や負の値の場合はリトライ呼び出し側が即座にタイマーをスケジュールしないよう `Infinity` を返します）、`TitanError.getRetryStrategy()` は `2_147_483_647` ms を超える遅延を拒否します。
+Node およびブラウザの HTTP クライアントは `netron-protocol` 内のデコーダー
+（`decodeHttpError`、`parseRetryAfterMs`、`retryDelayFloorMs`）を共有しています。ピア、接続、およびリクエストごとのヒントパスは、数値コード、10 進数コード文字列、および `FORBIDDEN` などの共通シンボルコードを保持します。アプリケーション固有のシンボルは `details.errorCode` に格納され、その数値カテゴリは HTTP ステータスから取得されます。
+`TitanError.responseStatus` は実際の HTTP トランスポートステータスをマッピングされた `httpStatus` とは別に記録します（RPC ワイヤエンベロープからは省略されるため、HTTP 503 ペイロード内のレート制限コードが実行前の 429 拒否になりすますことはありません）。HTTP `429` および `503` レスポンスでは、`decodeHttpError` が `parseRetryAfterMs` 経由で `Retry-After` を解析し、より長いウィンドウを `details.retryAfter` にマージします。`retryDelayFloorMs(error)` は結合されたミリ秒の下限を計算し（リトライ呼び出し元が即時タイマーをスケジュールしないよう、不正な値や負の値の場合は `Infinity` を返します）、`TitanError.getRetryStrategy()` は `2_147_483_647` ms を超える遅延を拒否します。`HttpClient` はまた `HttpRefusalError`（`@omnitron-dev/netron-browser` および `/client` から）をエクスポートしており、オプションの `retryAfterMs` を伴う相関のない HTTP `429`/`503` ゲートウェイ拒否（`id`/`data`/`result` を持たない `{ success: false, error }`）を受け入れる一方で、混在した RPC エンベロープは `InvalidResponseError` として厳格に拒否します。
 不正なコードは失敗カテゴリにフォールバックし、`NaN` や成功ステータスになることはありません。
-認証およびレート制限の失敗を含む診断のため、`X-Request-Id`、`X-Correlation-Id`、`X-Trace-Id`、`X-Span-Id` はエラー上で引き続き利用できます。
+`X-Request-Id`、`X-Correlation-Id`、`X-Trace-Id`、`X-Span-Id` は、認証失敗やレート制限失敗を含め、診断用にエラー上に保持されます。
 
-権限拒否は引き続き 403 であり、オーソリティの障害は引き続き 503 です。この区別は、オペレーターに表示されるメッセージと、エージェントが行う判断の両方を制御します。
-拒否されたミューテーションを再試行したり、タイムアウトをキャンセルの証拠として解釈したりしないでください。
-リクエストのデッドラインには、ヘッダーの受信だけでなくボディの読み取りも含まれます。1 つのリクエストが期限切れになっても、同じ接続上の別のリクエストはキャンセルされません。
+パーミッション拒否は 403 のままであり、オーソリティの障害は 503 のままです。この区別は、オペレーターに表示されるメッセージと、エージェントが下せる判断の両方を制御します。
+拒否されたミューテーションを再試行したり、タイムアウトをキャンセルの証明として解釈したりしないでください。
+リクエストのデッドラインにはヘッダーの受信だけでなくボディの読み取りも含まれます。1 つの期限切れリクエストが同じ接続上の別のリクエストをキャンセルすることはありません。
 
 ## トランスポートレベルのエラー {#transport-level-errors}
 
-サーバーの `TitanError` システムに由来しないエラーは以下のとおりです。
+サーバーの `TitanError` システムに由来しないエラーです：
 
 | クラス | 発生タイミング | リカバリ可能か |
 | ----- | ---- | :----------: |
-| `NetworkError` | DNS 解決の失敗、接続拒否、ブラウザのオフライン | ✓（多くの場合） |
+| `NetworkError` | DNS 失敗、接続拒否、ブラウザのオフライン | ✓（多くの場合） |
 | `TimeoutError` | リクエストが `timeout` を超過 | ⚠（場合による） |
-| `ConnectionError` | WS アップグレードの失敗、HTTP 証明書の無効 | ✗ |
-| `TransportError` | 一般的なトランスポート層の失敗 | ⚠ |
+| `ConnectionError` | WS アップグレード失敗、HTTP 証明書が無効 | ✗ |
+| `TransportError` | 汎用的なトランスポート層の障害 | ⚠ |
 
-これらは、他の Netron エラークラス（`NetronError`、`ProtocolError`、`ServiceError`、`MethodNotFoundError`、`InvalidArgumentsError`、`SerializationError`）とともにパッケージルートからエクスポートされます。
+これらは他の Netron エラークラス（`NetronError`、`ProtocolError`、`ServiceError`、`MethodNotFoundError`、`InvalidArgumentsError`、`SerializationError`）とともにパッケージルートからエクスポートされます。
 
-> `CircuitOpenError` クラスは**存在しません**。fluent HTTP インターフェースのサーキットブレーカーが開いている場合、`code: ErrorCode.SERVICE_UNAVAILABLE`（メッセージ `"Circuit breaker is open"`）の `TitanError` がスローされます。クラスではなくコードを確認してください。
+> `CircuitOpenError` クラスは**存在しません**。fluent HTTP インターフェースのサーキットブレーカーがオープン状態のときは、`code: ErrorCode.SERVICE_UNAVAILABLE`（メッセージ `"Circuit breaker is open"`）を持つ `TitanError` をスローします — クラスではなくコードを確認してください。
 
 ```typescript
 import { NetworkError, TimeoutError, ConnectionError }
@@ -89,7 +93,7 @@ try {
 
 ## `useQuery` / `useMutation` におけるエラー {#errors-in-usequery--usemutation}
 
-エラーは `error` に格納されます。
+エラーは `error` に格納されます：
 
 ```tsx
 const { data, error, isError } = users.getUser.useQuery([id]);
@@ -102,7 +106,7 @@ if (isError) {
 }
 ```
 
-ミューテーションの場合は次のとおりです。
+ミューテーションの場合：
 
 ```tsx
 const invite = users.invite.useMutation({
@@ -118,9 +122,9 @@ const invite = users.invite.useMutation({
 });
 ```
 
-## サーバー側のバリデーションエラー {#server-side-validation-errors}
+## サーバー側バリデーションエラー {#server-side-validation-errors}
 
-サーバーの `@Validate({ input: schema })` が拒否すると、エラーにはフィールドレベルの詳細が含まれます。
+サーバーの `@Validate({ input: schema })` が拒否すると、エラーにはフィールドレベルの詳細情報が含まれます：
 
 ```typescript
 {
@@ -135,7 +139,7 @@ const invite = users.invite.useMutation({
 }
 ```
 
-これらをフォームフィールドにマッピングします。
+これらをフォームフィールドにマッピングします：
 
 ```tsx
 catch (e) {
@@ -149,26 +153,26 @@ catch (e) {
 }
 ```
 
-クライアント側のエラーとまったく同じように、対応する `<Field>` の下にエラーが表示されます。特別な UI パスは不要です。
+エラーはクライアント側のエラーとまったく同じように、対応する `<Field>` の下に表示されます — 特別な UI パスは不要です。
 
 ## リトライ分類 {#retry-classification}
 
-fluent HTTP インターフェースのリトライ（`.retry({ ... })` 経由の `RetryOptions`）にはデフォルトの `shouldRetry` が組み込まれており、リクエストが確実にサーバーに到達しなかった失敗と、処理された可能性がある*曖昧な*失敗を分類します。曖昧な失敗は、**呼び出しに `idempotent: true` を指定した場合にのみ**リトライされるため、ミューテーションが暗黙的に再実行されることはありません。
+fluent HTTP インターフェースのリトライ（`.retry({ ... })` 経由の `RetryOptions`）にはデフォルトの `shouldRetry` が備わっており、リクエストがサーバーに到達していないことが証明できる障害か、すでに処理された可能性がある*曖昧な*障害かによって失敗を分類します。曖昧な障害は**呼び出しを `idempotent: true` とマークした場合にのみ**リトライされるため、ミューテーションが暗黙のうちに再実行されることはありません：
 
-| 失敗の種類 | デフォルトでリトライされるか | 理由 |
+| 障害 | デフォルトでリトライされるか | 理由 |
 | ------- | :-----------------: | --- |
-| 接続拒否 / DNS / 到達不能 | ✓ | リクエストがサーバーに到達しなかったことが確実なため |
-| `429 TOO_MANY_REQUESTS` | `idempotent` の場合のみ | ハンドラーまたは呼び出し後フックが書き込みをコミットした後に `429` を返す可能性があるため。`Retry-After`（`retryDelayFloorMs`）を尊重します |
-| 接続リセット / タイムアウト | `idempotent` の場合のみ | 曖昧 — 処理された可能性があります |
-| `5xx`（サーバー） / `408` | `idempotent` の場合のみ | 曖昧 |
+| 接続拒否 / DNS / 到達不能 | ✓ | リクエストがサーバーに到達していないことが証明できる |
+| `429 TOO_MANY_REQUESTS` | `idempotent` の場合のみ | ハンドラーまたは実行後フックが書き込みをコミットした後に `429` を返すことがある。`Retry-After`（`retryDelayFloorMs`）を尊重 |
+| 接続リセット / タイムアウト | `idempotent` の場合のみ | 曖昧 — 処理された可能性がある |
+| `5xx`（サーバー）/ `408` | `idempotent` の場合のみ | 曖昧 |
 | `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | `idempotent` の場合のみ | 曖昧 |
-| その他の `4xx`（`400`/`403`/`404`/`409`/`422`） | ✗ | 決定論的なクライアントエラー — リトライしても変わりません |
+| その他の `4xx`（`400`/`403`/`404`/`409`/`422`） | ✗ | 決定論的なクライアントエラー — 再試行しても変わらない |
 | `TypeError` / `ReferenceError` | ✗ | プログラミング上のバグ |
-| `401 UNAUTHORIZED` | 特殊 | 認証エラーミドルウェアがトークンを更新して 1 回再呼び出しします（リトライとは別） |
+| `401 UNAUTHORIZED` | 特別扱い | 認証エラーミドルウェアがトークンを更新して 1 回再実行する（リトライとは別） |
 
-リトライを分類する際、トランスポートの `responseStatus`（存在する場合）はデコードされたエラーコードよりも優先され、`maxDelay` または `2_147_483_647` ms を超える `Retry-After` 遅延は、無期限に待機するのではなく即座に拒否されます。
+トランスポートの `responseStatus` は（存在する場合）リトライの分類においてデコードされたエラーコードより優先され、`maxDelay` または `2_147_483_647` ms を超える `Retry-After` 遅延は無期限に待機せず即座に拒否されます。
 
-カスタムの `shouldRetry` を指定するとこの判定ゲートが完全に上書きされ、判断を自身で制御できます（シグネチャは `(error, attempt) => boolean | Promise<boolean>`）。
+カスタムの `shouldRetry` はゲートを完全にオーバーライドします — 判断はユーザー側が担います（シグネチャは `(error, attempt) => boolean | Promise<boolean>`）：
 
 ```typescript
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
@@ -187,9 +191,9 @@ await users
   .api.findById(id);
 ```
 
-## サーキットブレーカーの統合 {#circuit-breaker-integration}
+## サーキットブレーカー連携 {#circuit-breaker-integration}
 
-サーキットブレーカーはミドルウェア**ではなく**、`CircuitBreakerOptions` を設定した `RetryManager`（fluent HTTP インターフェース）上に存在します。
+サーキットブレーカーはミドルウェアでは**ありません** — `CircuitBreakerOptions` を設定した `RetryManager`（fluent HTTP インターフェース）上に存在します：
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -208,13 +212,13 @@ const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 await users.retry({ attempts: 3 }).api.findById(id);
 ```
 
-ブレーカーは**各試行の前**にチェックされます。開いている間は呼び出しがフェイルファストし、`RetryManager` はリクエストを試行せずに `code: ErrorCode.SERVICE_UNAVAILABLE`（メッセージ `"Circuit breaker is open"`）の `TitanError` をスローします。`cooldownTime` の経過後に 1 回プローブが実行され、成功するとブレーカーが閉じます。`CircuitOpenError` クラスは存在しないため、コードで一致させてください。
+ブレーカーは**各試行の前に**チェックされます。オープン状態の間、呼び出しはファストフェイルし — `RetryManager` はリクエストを試行せずに `code: ErrorCode.SERVICE_UNAVAILABLE`（メッセージ `"Circuit breaker is open"`）を持つ `TitanError` をスローします。`cooldownTime` 経過後に 1 回プローブが実行され、成功するとブレーカーがクローズします。`CircuitOpenError` クラスはありません — コードで判定してください。
 
 ## エラー UI パターン {#error-ui-patterns}
 
 ### インラインフォームエラー（ミューテーション） {#inline-form-errors-mutations}
 
-`FormAlert` はメッセージを **children** として受け取り、`error` prop はありません。この違いは見た目以上に重要です。コンポーネントはアンマウントするのではなく空の children でレンダリングされるため（条件付きスロットによってレイアウトシフトが発生しません）、`role="alert"`、`aria-live="assertive"`、`aria-atomic="true"` を指定して自身を通知します。そのため、存在しない prop にエラーオブジェクトを渡すと、スクリーンリーダーが空として読み上げるアラートが生成され、失敗があるべき場所で無音になってしまいます。
+`FormAlert` はメッセージを **children** として受け取ります — `error` prop はありません。この違いは見た目以上に重要です。コンポーネントはアンマウントするのではなく空の children でレンダリングするため（条件付きスロットでもレイアウトシフトが起きません）、`role="alert"`、`aria-live="assertive"`、`aria-atomic="true"` で自身をアナウンスします。したがって、存在しない prop にエラーオブジェクトを渡すと、スクリーンリーダーが空として読み上げるアラート — 失敗が表示されるべき場所での無音 — を生み出してしまいます。
 
 ```tsx
 <form>
@@ -264,7 +268,7 @@ const save = useMutation({
 
 ## エラーバウンダリ {#error-boundaries}
 
-同期的なレンダリングエラー（適切なデータフェッチを行っていれば稀です）の場合：
+同期的なレンダリングエラー向け（適切なデータフェッチを行っていれば稀です）：
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -284,7 +288,7 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-バウンダリは**レンダリング時**のエラーのみを捕捉します。非同期の失敗は標準の `useQuery` の `error` フローを通ります。
+バウンダリは**レンダリング時**のエラーのみを捕捉します — 非同期の失敗は標準の `useQuery` の `error` フローを通ります。
 
 ## グローバルエラーハンドリング {#global-error-handling}
 
@@ -299,9 +303,9 @@ client.on('error', (error, ctx) => {
 });
 ```
 
-使用は控えめにしてください。ほとんどのエラーは、より豊富なコンテキストを持つ呼び出し元で処理すべきです。
+使用は控えめにしてください — ほとんどのエラーはコンテキストがより豊富な呼び出し元で処理すべきです。
 
-## Sentry へのレポート {#reporting-to-sentry}
+## Sentry への報告 {#reporting-to-sentry}
 
 ```typescript
 import {
@@ -323,29 +327,29 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-ノイズをフィルタリングしてください。`NOT_FOUND` や `UNAUTHORIZED` はバグではないため、レポートしないでください。
+ノイズをフィルタリングしてください — `NOT_FOUND` や `UNAUTHORIZED` はバグではないため報告しないでください。
 
 ## アンチパターン {#anti-patterns}
 
 - **`Error` を汎用的にキャッチすること。** 型付きの識別情報が失われます。必ず `instanceof TitanError` を確認してください。
-- **すべてのエラーを「Something went wrong」にマッピングすること。** ユーザーに実行可能な情報が伝わりません。`code` を確認して適切にルーティングしてください。
-- **`4xx` でリトライすること。** 改善しませんし、ユーザーの忍耐をすり減らすだけです。
-- **クライアント側で `TitanError` の詳細をすべてログ出力すること。** サーバーの詳細には機密情報が含まれる可能性があるため、`code` + `message` をログ出力してください。
+- **すべてのエラーを "Something went wrong" にマッピングすること。** ユーザーが対処可能な情報を得られません。`code` を確認して適切に振り分けてください。
+- **`4xx` でリトライすること。** 解決にはならず、ユーザーを待たせて苛立たせるだけです。
+- **クライアント側で `TitanError` の詳細すべてをログ出力すること。** サーバーの詳細情報には機密データが含まれる場合があります。`code` と `message` をログ出力してください。
 - **登録せずにカスタムエラークラスをスローすること。** ワイヤフォーマットでは受信側が認識しているクラスのみが保持されます。アプリ固有のエラーには `TitanError` を継承し、双方が同じ定義をインポートするようにしてください。
-- **`useQuery` のエラー UI を用意しないこと。** バックエンドの失敗時にユーザーに無限のスピナーが表示されてしまいます。必ず `isError` を処理してください。
+- **`useQuery` にエラー UI がないこと。** バックエンド障害時にユーザーに無限のスピナーが表示されてしまいます。必ず `isError` を処理してください。
 
 ## ベストプラクティス {#best-practices}
 
-- **`message` ではなく `code` で分岐する。** メッセージは人間が読むためのものであり、コードは安定しています。
+- **`message` ではなく `code` で分岐する。** メッセージは人間が読むためのものであり、コードが安定した識別子です。
 - **フィールドレベルのエラーはフィールドの横に**、フォームレベルのエラーはフォームの上に、一時的・バックグラウンドのエラーはトーストに表示する。
-- **グローバルなレポートには `sentryMiddleware` を 1 度だけ接続し**、UI の処理は呼び出し元に任せる。
-- **リトライとサーキットブレーカーを組み合わせる。** 不調なバックエンドへの失敗負荷をリトライが増幅させないよう、`RetryManager` に `circuitBreaker` を設定してください。
-- **べき等な呼び出しには `idempotent: true` を指定する。** デフォルトの fluent リトライは、べき等な呼び出しに対してのみ曖昧な失敗（`429`、`5xx`、`408`、リセット、タイムアウト）をリトライするため、ミューテーションは安全に保たれます。
-- **`TOO_MANY_REQUESTS` では `Retry-After` を尊重する。** fluent な `RetryManager` は自動的にこれを読み取りますが、独自のリトライループを書く場合は手動で対応してください。
+- **グローバルな報告には `sentryMiddleware` を一度だけ組み込み**、UI の処理は呼び出し元に任せる。
+- **リトライとサーキットブレーカーを組み合わせる。** 障害を起こしているバックエンドへのリトライで負荷を増幅させないよう、`RetryManager` に `circuitBreaker` を設定してください。
+- **べき等な呼び出しには `idempotent: true` をマークする。** デフォルトの fluent リトライは、べき等な呼び出しに対してのみ曖昧な障害（`429`、`5xx`、`408`、リセット、タイムアウト）をリトライします — ミューテーションは安全に保たれます。
+- **`TOO_MANY_REQUESTS` では `Retry-After` を尊重する** — fluent な `RetryManager` は自動的にこれを読み取ります。独自のリトライループを書く場合は手動で対応してください。
 
 ## 関連項目 {#see-also}
 
 - [Titan / エラーカタログ](../../titan/modules/errors-catalog.mdx) — サーバー側エラーの完全なリファレンス
 - [ブラウザクライアント / Fluent HTTP インターフェース](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — fluent なリトライとサーキットブレーキング
-- [ミドルウェア / ミドルウェアではないもの](./middleware.md#not-middleware) — リトライ / キャッシュ / サーキットブレーキングがミドルウェアではない理由
-- [認証 / 401 ハンドリング](./auth.md#auto-refresh-flow)
+- [ミドルウェア / ミドルウェアではないもの](./middleware.md#not-middleware) — リトライ、キャッシュ、サーキットブレーキングがミドルウェアではない理由
+- [認証 / 401 の処理](./auth.md#auto-refresh-flow)

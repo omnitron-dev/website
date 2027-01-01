@@ -5,7 +5,7 @@ title: "Compatibilidade e status"
 description: "Requisitos de runtime, limites de pacotes, versionamento e a distinção entre APIs implementadas e propostas de design."
 locale: "pt-br"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Compatibilidade e status {#compatibility-and-status}
@@ -17,7 +17,7 @@ O [índice da API](./api-index.mdx) registra um snapshot Git das exportações p
 | Titan | Node.js 22 ou superior (Bun `>=1.2.0` opcional), ESM |
 | Lumen, `titan-lumen`, `netron-react` e `testing` | Node.js 22.12 ou superior (`>=22.12.0`) |
 | CLI e daemon do Omnitron | Node.js 22.14+ na 22.x, 23.6+ na 23.x ou 24+ ([requisitos de instalação](../getting-started/installation.md#prerequisites)) |
-| Workspace do código-fonte | pnpm 12.16.1; use a versão no campo `packageManager` da raiz |
+| Workspace do código-fonte | pnpm 12.31.0; use a versão no campo `packageManager` da raiz |
 | Aplicações TypeScript | Decorators legados e metadados de decorators; veja o [guia rápido](../getting-started/quickstart.md) |
 | RPC no navegador | `netron-browser`; HTTP e WebSocket, independente do framework de UI |
 | Integração React | `netron-react` e Prism; consulte suas `peerDependencies` para dependências de React e UI |
@@ -28,7 +28,7 @@ O [índice da API](./api-index.mdx) registra um snapshot Git das exportações p
 
 ## API implementada versus design {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) e [Fluxos de eventos](../omnitron/flows.md) incluem fluxos de trabalho disponíveis desde a versão 0.4.15 (versão atual: `0.4.43`). Páginas marcadas como **Design proposal** ou **Design RFC** descrevem garantias adicionais ou comportamento em nível de aplicação. A
+[Agent Studio](../omnitron/studio.md#team-room) e [Fluxos de eventos](../omnitron/flows.md) incluem fluxos de trabalho disponíveis desde a versão 0.4.15 (versão atual: `0.4.45`). Páginas marcadas como **Design proposal** ou **Design RFC** descrevem garantias adicionais ou comportamento em nível de aplicação. A
 [seção de autorização](../auth/index.md) inclui esses designs; ela não é
 uma chave que instala um sistema completo de permissões.
 

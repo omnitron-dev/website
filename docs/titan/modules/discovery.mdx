@@ -208,7 +208,13 @@ retries with exponential backoff:
 | ...     | `retryDelay × 2^(attempt-1)`               |
 
 After `maxRetries` exhaustions, the heartbeat is dropped and a
-warning is logged. The next periodic tick (5 s later by default)
+warning is logged. Periodic heartbeats are serialized via `PeriodicProbe`
+(unref'd, dropping overlapping ticks); explicit registration changes
+(`registerNode`, `registerService`, `unregisterService`, `setServices`,
+`setAddress`) advance `heartbeatRevision` and wake retry backoff so stale
+in-flight replies after shutdown or newer registration changes cannot register
+a node or emit stale events. Shutdown also cleans up any pending initial
+registration before its first reply settles. The next periodic tick (5 s later by default)
 attempts again — so a sustained Redis outage causes node ejection
 once the TTL elapses without a successful refresh.
 
@@ -320,7 +326,7 @@ await app.expose(usersService);
 The integration also re-registers existing services when itself
 starts up (`registerExisting: true`, default), and exposes `setEnabled()`,
 `isEnabled()`, `isActive()`, and `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata`
-is declared but marked `NOT IMPLEMENTED` in `v0.4.43`.)
+is declared but marked `NOT IMPLEMENTED` in `v0.4.45`.)
 
 ## Client mode {#client-mode}
 
@@ -382,7 +388,10 @@ Service-level hooks (run in dependency order from the module hooks):
 - `onStart()` — open pub/sub, register node, start heartbeat timer (non-restartable: calling `onStart()` after `onStop()` throws `Errors.conflict`).
 - `onStop()` — graceful shutdown: stop timer, attempt deregister,
   unsubscribe.
-- `onDestroy()` — final cleanup.
+- `onDestroy()` — final cleanup. When `DiscoveryModule.forRoot` creates a
+  standalone Redis client from `redisUrl` or `redisOptions`, Nexus disconnects
+  only that module-owned client (including on startup rollback) without closing
+  caller-owned `TitanRedisModule` clients.
 
 In `clientMode: true`, `onStart` still opens pub/sub (so events
 arrive) but skips registration and heartbeat.

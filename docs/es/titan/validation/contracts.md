@@ -6,17 +6,16 @@ title: "Contratos"
 description: "Contratos de métodos: vincula esquemas de entrada y salida en una única declaración."
 locale: "es"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "44707a55327c4f7c"
+canonicalSha256: "effc5e2ffd288602"
 ---
 
 # Contratos {#contracts}
 
-Un `Contract` agrupa esquemas de entrada y salida por método (además de
+Un `Contract` agrupa los esquemas de entrada y salida por método (además de
 metadatos opcionales) para todo un servicio. `@Contract` lo aplica a la
-**clase** del servicio, asignando a cada nombre de método su
-`{ input, output, … }`.
+**clase** del servicio, asignando cada nombre de método a su `{ input, output, … }`.
 
-## Forma básica {#basic-shape}
+## Estructura básica {#basic-shape}
 
 ```typescript
 import { contract } from '@omnitron-dev/titan/validation';
@@ -47,48 +46,45 @@ Cada `MethodContract` puede declarar `input`, `output`,
 `errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`) y una extensión `http`
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Lo que ocurre cuando se aplica el contrato —el `ValidationMiddleware`
+Esto es lo que ocurre cuando se aplica el contrato — el `ValidationMiddleware`
 envuelve cada método cuyo contrato declara un `input` o un `output`
-(`src/validation/validation-middleware.ts`)— es lo siguiente:
+(`src/validation/validation-middleware.ts`):
 
 1. **Validación de entrada.** El primer argumento se analiza frente al
-   `input` del método antes de que se ejecute el cuerpo del método. Los
-   fallos lanzan `ValidationError` (estado 422).
+   `input` del método antes de ejecutar el cuerpo del método. Si falla, lanza
+   `ValidationError` (estado 422).
 2. **Validación de salida.** El valor de retorno se analiza frente a
-   `output` después de que se ejecute el cuerpo del método. Los fallos
-   lanzan el mismo `ValidationError`: la validación de salida sigue la
-   misma ruta `validateAsync` que la de entrada. Para un método `stream`,
-   cada elemento emitido se valida frente a `output`.
+   `output` después de ejecutar el cuerpo del método. Si falla, lanza el mismo
+   `ValidationError` — la validación de salida sigue exactamente la misma ruta
+   `validateAsync` que la entrada. En un método `stream`, cada elemento emitido
+   se valida frente a `output`.
 3. **Exposición de metadatos.** El decorador almacena el contrato en los
    metadatos de reflexión (`validation:contract`) y lo fusiona con los
-   metadatos `netron:service` del servicio, de modo que los clientes (y
-   la consola de Omnitron) puedan inspeccionarlo.
+   metadatos `netron:service` del servicio, para que los clientes (y la consola
+   de Omnitron) puedan inspeccionarlo.
 
-## Por qué contratos y no solo esquemas {#why-contracts-not-just-schemas}
+## Por qué usar contratos y no solo esquemas {#why-contracts-not-just-schemas}
 
-Un `@Validate(mc)` a nivel de método valida un método en su lugar. Un
-`@Contract` a nivel de clase añade:
+Un `@Validate(mc)` a nivel de método valida un único método directamente en su
+definición. Un `@Contract` a nivel de clase añade:
 
 - **Un único objeto de contrato para todo el servicio.** Define el
-  `input`/`output` de cada método en un único mapa, impórtalo y
-  reutilízalo en el cliente.
-- **Validación de salida en la frontera.** Detecta errores del tipo
-  «devolví `undefined` cuando prometí un `User`» antes de que el valor
-  salga del servicio. (Se ejecuta tanto en desarrollo como en
-  producción; consulta más abajo.)
-- **Introspección del formato en tránsito.** Como el contrato se
-  almacena en los metadatos del servicio, la consola de Omnitron puede
-  renderizarlo para cualquier servicio registrado.
-- **Versionado.** Un contrato incluye metadatos, incluido `version`,
+  `input`/`output` de cada método en un solo mapa, impórtalo y reutilízalo en el cliente.
+- **Validación de salida en el límite del servicio.** Detecta errores del tipo
+  "devolví `undefined` cuando prometí un `User`" antes de que el valor salga
+  del servicio. (Se ejecuta tanto en desarrollo como en producción; consulta más abajo.)
+- **Introspección del formato de intercambio.** Dado que el contrato se almacena en los
+  metadatos del servicio, la consola de Omnitron puede representarlo para cualquier
+  servicio registrado.
+- **Versionado.** Un contrato incluye metadatos, entre ellos `version`,
   junto con la versión del servicio.
-- **Esquemas de error por estado.** El mapa `errors` de un
-  `MethodContract` vincula un esquema Zod a cada estado HTTP que puede
-  devolver el método.
+- **Esquemas de error por estado.** El mapa `errors` de un `MethodContract`
+  vincula un esquema Zod a cada estado HTTP que el método puede devolver.
 
 ## Versionado {#versioning}
 
-El campo `version` de un contrato reside en sus metadatos, de forma
-independiente de la versión del servicio:
+La propiedad `version` de un contrato reside en sus metadatos, de forma
+independiente a la versión del servicio:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -102,9 +98,46 @@ const UsersContractV2 = contract(
 );
 ```
 
-## Plantillas de contrato predefinidas {#predefined-contract-templates}
+## Compatibilidad de despliegue de respuestas (`checkResponseCompatibility`) {#response-rollout-compatibility}
 
-El espacio de nombres `Contracts` incluye formas listas para usar:
+Antes de desplegar o revertir un cambio en el esquema de respuesta entre
+lectores y proveedores desplegados de forma independiente, comprueba el orden de despliegue con
+`checkResponseCompatibility({ current, next })` desde
+`@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`,
+`ResponseCompatibility`):
+
+```typescript
+import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
+
+const CurrentUser = z.object({ id: z.string(), name: z.string() });
+const NextUser = z.object({ id: z.string(), name: z.string(), tier: z.string().optional() });
+
+export async function verifyUserRollout() {
+  const result = await checkResponseCompatibility({
+    current: {
+      accepts: (value) => CurrentUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada' }],
+    },
+    next: {
+      accepts: (value) => NextUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada', tier: 'pro' }],
+    },
+  });
+  // result.rollout / result.rollback: 'either' | 'readers-first' | 'providers-first' | 'blocked'
+  // result.currentReaderRejectsNext / result.nextReaderRejectsCurrent
+  return result;
+}
+```
+
+Cada muestra se clona mediante `structuredClone` antes de la validación para que los esquemas
+no puedan mutar los datos de prueba; un esquema que rechace las muestras de su propia versión lanza un error
+de inmediato. Usa `result.rollout` y `result.rollback` en las puertas de lanzamiento para
+confirmar si deben desplegarse primero los lectores o los proveedores, o si un cambio está en estado
+`blocked` y requiere una expansión en varios pasos.
+
+## Plantillas de contratos predefinidas {#predefined-contract-templates}
+
+El espacio de nombres `Contracts` incluye estructuras listas para usar:
 
 ```typescript
 import { Contracts } from '@omnitron-dev/titan/validation';
@@ -122,15 +155,14 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Para un contrato totalmente personalizado también existe un
-`contractBuilder()` fluido:
+Para un contrato totalmente personalizado también existe una interfaz fluida `contractBuilder()`:
 `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
-## Esquemas de error por estado {#per-status-error-schemas}
+## Esquemas de error por código de estado {#per-status-error-schemas}
 
-Un `MethodContract` puede declarar la carga útil de error para cada
-estado (el campo `errors` es `Record<number, ZodSchema>`: estado HTTP →
-esquema de carga útil):
+Un `MethodContract` puede declarar la carga útil de error para cada estado (el
+campo `errors` es `Record<number, ZodSchema>` — estado HTTP → esquema de la
+carga útil):
 
 ```typescript
 const UsersContract = contract({
@@ -144,11 +176,11 @@ const UsersContract = contract({
 });
 ```
 
-Estos esquemas son *contratos tipados para los errores que emites*, no
-un interceptor automático. Lanza un error validado por contrato con
-`ContractError.create(contract, method, status, payload)`: busca el
-esquema para ese método y estado y analiza `payload` frente a él, de
-modo que una carga útil de error mal formada falla rápido en el origen:
+Estos esquemas son *contratos tipados para los errores que emites*, no un
+interceptor automático. Lanza un error validado por contrato con
+`ContractError.create(contract, method, status, payload)` — busca
+el esquema para ese método y estado y analiza `payload` frente a él,
+de modo que una carga útil de error mal formada falla de inmediato en el origen:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -165,52 +197,47 @@ async create(input: CreateUser) {
 }
 ```
 
-El tipo estático de `payload` se infiere a partir del contrato mediante
-`ContractTypes.Errors`, por lo que un estado no listado o una carga útil
-que no coincida con el esquema constituye un error en tiempo de
-compilación.
+El tipo estático de `payload` se infiere del contrato mediante
+`ContractTypes.Errors`, por lo que un estado no listado o una carga útil que
+no coincida con el esquema produce un error en tiempo de compilación.
 
 ## Cuándo usar `@Validate` frente a `@Contract` {#when-to-use-validate-vs-contract}
 
-Ambos decoradores usan la **misma forma `MethodContract`**: `@Validate`
-recibe un `MethodContract` y `@Contract` recibe un mapa de ellos. Por
-lo tanto, la elección no tiene que ver con *qué funcionalidades de
-validación* obtienes (ambos admiten `input`, `output`, `errors`,
-`stream`, `options`), sino con *dónde reside el esquema* y si quieres un
-único objeto de contrato con nombre, versionado e inspeccionable.
+Ambos decoradores comparten la **misma estructura `MethodContract`** — `@Validate`
+recibe un `MethodContract` y `@Contract` recibe un mapa de ellos. Por lo tanto, la
+elección no trata sobre *qué características de validación* obtienes (ambos admiten
+`input`, `output`, `errors`, `stream`, `options`), sino sobre *dónde
+reside el esquema* y si quieres un único objeto de contrato con nombre, versionado e
+inspeccionable.
 
-| Usa `@Validate(mc)` (método) cuando …               | Usa `@Contract(c)` (clase) cuando …                       |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| Quieres anotar un método directamente               | Quieres un único contrato que cubra muchos métodos        |
-| El esquema es local a ese método                    | Quieres un único objeto de contrato reutilizable          |
-| No necesitas un contrato con nombre o versionado    | El contrato es estable y merece ser versionado            |
-| La superficie del contrato es pequeña / puntual     | Los clientes o la consola deben inspeccionar toda la API  |
+| Usa `@Validate(mc)` (método) cuando …                   | Usa `@Contract(c)` (clase) cuando …                    |
+| ------------------------------------------------------- | ------------------------------------------------------ |
+| Quieres anotar un único método en su sitio              | Quieres un solo contrato que cubra muchos métodos      |
+| El esquema es local a ese método                        | Quieres un único objeto de contrato reutilizable       |
+| No necesitas un contrato con nombre ni versionado       | El contrato es estable y merece ser versionado         |
+| La superficie del contrato es pequeña o puntual         | Los clientes y la consola deben inspeccionar toda la API |
 
-`@Validate` es el decorador de método por método; `@Contract` es el
-decorador de clase para todo el servicio. Cuando ambos están presentes,
-el `@Validate` a nivel de método prevalece para ese método (el middleware
-comprueba `validation:method` antes que el contrato de la clase). Los
-alias de conveniencia `@ValidateInput(schema)` y
-`@ValidateOutput(schema)` envuelven a `@Validate` cuando únicamente se
-requiere validar la entrada o la salida.
+`@Validate` es el decorador por método; `@Contract` es el
+decorador de clase para todo el servicio. Cuando ambos están presentes, el
+`@Validate` a nivel de método prevalece para ese método (el middleware comprueba
+`validation:method` antes que el contrato de la clase). Los alias de conveniencia
+`@ValidateInput(schema)` y `@ValidateOutput(schema)` envuelven `@Validate`
+para validar únicamente la entrada o únicamente la salida.
 
 ## Validación de salida {#output-validation}
 
 Cuando un `MethodContract` declara `output`, el valor de retorno se
-valida (tanto en desarrollo como en producción). El coste es pequeño
-pero distinto de cero (~1µs por objeto). El contrato no incluye un campo
-integrado para activarlo o desactivarlo por entorno; restríngelo tú
-mismo (por ejemplo, omitiendo `output` fuera de desarrollo o mediante
-`options`) si el perfilado muestra que importa. La validación de salida
-detecta errores que de otro modo se enviarían como respuestas
-incompatibles en tránsito.
+valida (tanto en desarrollo como en producción). El coste es pequeño pero no nulo
+(~1µs por objeto). No existe un campo integrado de activación por entorno
+en el contrato; contrólalo tú mismo (por ejemplo, omitiendo `output` fuera de desarrollo o
+mediante `options`) si el perfilado muestra que resulta relevante. La validación de salida
+detecta errores que de otro modo se enviarían como respuestas incompatibles con el formato de intercambio.
 
 ## Antipatrones {#anti-patterns}
 
-- **Esquema en línea en cada método.** Define los esquemas una vez (en
-  un archivo `schemas.ts`) e impórtalos. Los esquemas en línea provocan
-  desviaciones entre servidor y cliente.
-- **Validar las salidas de cada método.** Reserva los esquemas de
-  salida para los métodos `@Public`. Los métodos internos están tipados
-  por TypeScript; la validación en tiempo de ejecución ahí supone una
-  sobrecarga sin beneficio.
+- **Esquemas en línea en cada método.** Define los esquemas una sola vez (en un
+  archivo `schemas.ts`) e impórtalos. Los esquemas en línea provocan divergencias
+  entre servidor y cliente.
+- **Validar la salida de todos los métodos.** Reserva los esquemas de salida para
+  los métodos `@Public`. Los métodos internos están tipados por TypeScript;
+  la validación en tiempo de ejecución allí supone una sobrecarga sin beneficio alguno.

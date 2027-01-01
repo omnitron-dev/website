@@ -2,19 +2,19 @@
 id: "de/frontend/prism/http"
 slug: "/de/docs/frontend/prism/http"
 title: "HTTP-Client"
-description: "Typisierte REST-Anfragen, Abbruchsteuerung, Interceptoren und explizite Wiederholungsversuche."
+description: "Typisierte REST-Anfragen, Abbruch, Interceptors und explizite Wiederholungsversuche."
 locale: "de"
 canonicalId: "frontend/prism/http"
-canonicalSha256: "3623bf3da928200c"
+canonicalSha256: "3a435ec791ebd255"
 ---
 
 # HTTP-Client {#http-client}
 
-`@omnitron-dev/prism/http` stellt `createHttpClient` sowie die gemeinsam genutzte
-Instanz `http` für reguläre HTTP-APIs bereit. Es ist vom Netron-RPC-Client
-getrennt. Verwenden Sie es für REST-Endpunkte und Downloads; nutzen Sie für
-benannte RPC-Dienste die
-[Netron-Bindings von Prism](./index.md#netron-integration--omnitron-devprismnetron).
+`@omnitron-dev/prism/http` stellt `createHttpClient` und die gemeinsame Instanz
+`http` für gewöhnliche HTTP-APIs bereit. Es ist vom Netron-RPC-Client getrennt.
+Verwenden Sie es für REST-Endpunkte und Downloads; nutzen Sie die
+[Netron-Bindings von Prism](./index.md#netron-integration--omnitron-devprismnetron)
+für benannte RPC-Services.
 
 ## Eine Anfrage senden {#make-a-request}
 
@@ -33,20 +33,22 @@ console.log(response.data.displayName, response.status);
 ```
 
 Das Ergebnis ist `HttpResponse<T>` mit `data`, `status`, `statusText`,
-`headers` (normalisiert auf kleingeschriebene Schlüssel) und der ursprünglichen
-`config`. Der generische Typ beschreibt die erwartete Nutzlast; er validiert
-JSON nicht zur Runtime. Validieren Sie nicht vertrauenswürdige Nutzlasten an
-der Anwendungsgrenze.
+`headers` (auf Kleinschreibung normalisierte Schlüssel) und dem ursprünglichen
+`config`. Der generische Typ beschreibt die erwartete Payload; er validiert JSON
+nicht zur Runtime. Validieren Sie nicht vertrauenswürdige Payloads an der
+Anwendungsgrenze.
 
-Anfrage-`data` wird immer mit `JSON.stringify` serialisiert — `FormData`,
-`Blob`, `URLSearchParams` und rohe String-Bodies werden nicht unverändert
+Das `data`-Feld der Anfrage wird immer mit `JSON.stringify` serialisiert — `FormData`,
+`Blob`, `URLSearchParams` und rohe String-Bodys werden nicht unverändert
 durchgereicht (verwenden Sie natives `fetch` für Multipart-Uploads oder binäre
-Anfrage-Bodies). Die automatische Prüfung auf `Content-Type: application/json`
-testet kleingeschriebenes `headers['content-type']`. Wenn `responseType` auf
-`'json'` gesetzt ist, wird ein Antwort-Body ohne JSON stillschweigend mit
-`data: null` aufgelöst, anstatt einen Fehler auszulösen.
+Anfrage-Bodys). Die automatische Prüfung auf `Content-Type: application/json`
+prüft kleingeschriebenes `headers['content-type']`. Wenn `responseType` den
+Wert `'json'` hat, wird ein nicht lesbarer oder nicht JSON-konformer Antwort-Body
+mit einem `HttpError` zurückgewiesen, der den HTTP-Status enthält (es wird
+niemals stillschweigend `data: null` zurückgegeben und eine 2xx-Antwort wird
+niemals erneut gesendet).
 
-## Anfrage-Schnittstelle {#request-surface}
+## Anfrage-API {#request-surface}
 
 | Methode | Argumente |
 | --- | --- |
@@ -54,22 +56,21 @@ testet kleingeschriebenes `headers['content-type']`. Wenn `responseType` auf
 | `post`, `put`, `patch` | URL, Body und optionale Anfragekonfiguration |
 | `request` | Eine vollständige `HttpRequestConfig` |
 | `extend` | Erstellt einen weiteren Client mit zusammengeführter Konfiguration |
-| `getConfig` | Liest die aktuelle Client-Konfiguration aus |
+| `getConfig` | Liest die aktuelle Client-Konfiguration |
 
-`createHttpClient` akzeptiert `baseUrl`, `headers`, `timeout` (Standardwert
-`30_000` ms), `retry`, `withCredentials` (Standardwert `false`, was
-`credentials: 'same-origin'` entspricht) sowie initiale `requestInterceptors`,
-`responseInterceptors` und `errorInterceptors`. Die Konfiguration pro Anfrage
-(`HttpRequestConfig`) ergänzt `params` für Query-Parameter, `headers`,
-`responseType` (`json`, `text`, `blob` oder `arraybuffer`), `rawResponse`
-(überspringt das Parsen der Antwort) und `tags` (Metadaten des Aufrufers).
-Konfigurieren Sie die CORS- und CSRF-Richtlinien des Servers immer dann, wenn
-`withCredentials: true` eine Origin überschreitet. `extend()` erstellt einen
-Schnappschuss der aktuellen Interceptoren des übergeordneten Clients und führt
-`headers` flach zusammen (verschachtelte `retry`-Optionen werden nicht tief
-zusammengeführt).
+`createHttpClient` akzeptiert `baseUrl`, `headers`, `timeout` (Standard `30_000` ms),
+`retry`, `withCredentials` (Standard `false`, was `credentials: 'same-origin'`
+entspricht) sowie initiale `requestInterceptors`, `responseInterceptors` und
+`errorInterceptors`. Die Konfiguration pro Anfrage (`HttpRequestConfig`) ergänzt
+`params` für Query-Parameter, `headers`, `responseType` (`json`, `text`, `blob`
+oder `arraybuffer`), `rawResponse` (Antwort-Parsing überspringen) und `tags`
+(Metadaten des Aufrufers). Konfigurieren Sie die CORS- und CSRF-Richtlinie des
+Servers immer dann, wenn `withCredentials: true` eine Origin-Grenze überschreitet.
+`extend()` erstellt einen Snapshot der aktuellen Interceptors des übergeordneten
+Clients und führt ein Shallow-Merge für `headers` durch (verschachtelte
+`retry`-Optionen werden nicht tief zusammengeführt).
 
-## Vorgänge bei Bereinigung abbrechen {#cancel-work-on-disposal}
+## Vorgänge bei der Bereinigung abbrechen {#cancel-work-on-disposal}
 
 ```typescript
 const controller = new AbortController();
@@ -84,21 +85,23 @@ try {
 ```
 
 `HttpError` ist ein TypeScript-Interface und keine Runtime-Klasse (grenzen Sie
-abgefangene Werte mit `err instanceof Error && err.name === 'HttpError'` ein) und
-stellt optionale Felder für `status`, `statusText`, `data`, `headers`,
-`cancelled` und `timeout` sowie die `config` der Anfrage bereit. Ein
+abgefangene Werte mit `err instanceof Error && err.name === 'HttpError'` ein)
+und stellt die optionalen Felder `status`, `statusText`, `data`, `headers`,
+`cancelled` und `timeout` sowie das `config`-Objekt der Anfrage bereit. Sowohl
+`signal` als auch `timeout` bleiben während des Lesens des Antwort-Bodys und
+während der Backoff-Wartezeiten zwischen Wiederholungsversuchen aktiv. Ein
 Netzwerkfehler hat möglicherweise keinen HTTP-Status. Grenzen Sie den
-abgefangenen Wert ein, bevor Sie auf diese Eigenschaften zugreifen.
+abgefangenen Wert ein, bevor Sie diese Eigenschaften lesen.
 
-## Interceptoren und Wiederholungsversuche {#interceptors-and-retries}
+## Interceptors und Wiederholungsversuche {#interceptors-and-retries}
 
 `addRequestInterceptor`, `addResponseInterceptor` und `addErrorInterceptor`
-geben Entfernungsfunktionen zurück. Installieren Sie langlebige Interceptoren
-einmalig; entfernen Sie temporäre Interceptoren, wenn ihr Eigentümer bereinigt
-wird. Anfrage-Interceptoren werden bei jedem Wiederholungsversuch erneut
-ausgeführt; Fehler-Interceptoren laufen erst, wenn alle Wiederholungsversuche
-ausgeschöpft sind, und werfen den Fehler immer erneut aus (sie können keine
-Ersatzantwort zur Wiederherstellung liefern).
+geben Entfernungsfunktionen zurück. Registrieren Sie langlebige Interceptors
+einmalig; entfernen Sie temporäre Interceptors, wenn deren Eigentümer
+bereinigt wird. Request-Interceptors werden bei jedem Wiederholungsversuch
+erneut ausgeführt; Error-Interceptors laufen erst, nachdem alle
+Wiederholungsversuche ausgeschöpft sind, und werfen den Fehler immer erneut
+(sie können keine Ersatzantwort zur Wiederherstellung liefern).
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({
@@ -109,19 +112,18 @@ const remove = api.addRequestInterceptor((config) => ({
 remove();
 ```
 
-Die Wiederholungskonfiguration akzeptiert `maxRetries` (Standardwert `0`),
-`retryDelay` (Standardwert: exponentielles Backoff
-`Math.min(1000 * 2 ** attempt, 30_000)` ms) und
-`retryCondition(error, attempt)` (standardmäßig werden Netzwerkfehler, `5xx`
-und `429` wiederholt, während abgebrochene oder wegen Zeitüberschreitung
-fehlgeschlagene Anfragen niemals wiederholt werden). Der Standard-`timeout` für
-Anfragen beträgt `30_000` ms. Legen Sie die Wiederholungsrichtlinie explizit
-für den jeweiligen Vorgang fest: Das erneute Ausführen einer Zahlungs- oder
-Erstellungsanfrage kann einen Seiteneffekt duplizieren. Ein Idempotenzschlüssel
-und serverseitige Unterstützung sind erforderlich, bevor eine solche Anfrage
-sicher wiederholt werden kann.
+Die Retry-Konfiguration akzeptiert `maxRetries` (Standard `0`), `retryDelay`
+(Standard ist exponentieller Backoff `Math.min(1000 * 2 ** attempt, 30_000)` ms)
+und `retryCondition(error, attempt)`. Wenn Wiederholungsversuche aktiviert sind,
+wiederholt die Standard-`retryCondition` **nur sichere HTTP-Methoden (`GET`,
+`HEAD`, `OPTIONS`)** bei Netzwerkfehlern, `5xx` und `429` (abgebrochene oder
+abgelaufene Anfragen, 2xx-Body-Parse-Fehler oder Response-Interceptor-Fehler
+werden niemals wiederholt). Schreiboperationen (`POST`, `PUT`, `PATCH`, `DELETE`)
+erfordern eine explizite `retryCondition` des Aufrufers sowie serverseitige
+Idempotenz-Unterstützung, bevor eine Wiederholung sicher ist. Das
+Standard-`timeout` für Anfragen beträgt `30_000` ms.
 
 Der Client stellt die Transportmechanik bereit, keinen React-Cache. Verwenden
-Sie [Netron-Query-Hooks](../netron/react.md) für Netron-Serverzustand oder
-überlassen Sie das Caching und die Invalidierung für eine REST-API der
-konsumierenden Anwendung.
+Sie [Netron-Query-Hooks](../netron/react.md) für den Netron-Serverzustand oder
+überlassen Sie Caching und Invalidierung für eine REST-API der nutzenden
+Anwendung.

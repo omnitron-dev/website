@@ -57,6 +57,8 @@ const timing: MiddlewareFunction = async (ctx, next) => {
   context and authorization header live here
   (`ctx.metadata.get('authContext')`).
 - `timing` — `{ start, middlewareTimes }`.
+- `signal` / `deadline` — optional `AbortSignal` and local `performance.now()`
+  invocation deadline shared with `getCurrentInvocationContext()`.
 - `skipRemaining` — set `true` to short-circuit the rest of the stage.
 
 The HTTP-specific `HttpMiddlewareContext` extends this with `request`,
@@ -153,7 +155,7 @@ Method decorators (`@Auth`, `@RateLimit`, `@Cache`) from
 - **`@Auth` (and `@Public({ auth })`)** IS enforced automatically by Netron's
   HTTP auth middleware and by the inline dispatch path on WebSocket / TCP / Unix.
 - **`@RateLimit` and `@Cache` from `@omnitron-dev/titan/decorators`** only
-  attach metadata in `v0.4.43` — the Netron dispatcher does **not**
+  attach metadata in `v0.4.45` — the Netron dispatcher does **not**
   automatically enforce them. For per-method rate limiting, use `@RateLimit`
   from [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) or
   `BuiltInPolicies.rateLimit` inside `@Auth({ policies })`; for listener-wide

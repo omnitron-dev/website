@@ -78,7 +78,11 @@ Controlled coordinate selection by map click, marker drag or the keyboard-access
 (default 10) controls focus after selecting a point. `readOnly`, `showDetails`,
 `onClear` and typed `mapProps` adapt the picker without an application-specific copy.
 Longitude wraps at the antimeridian; latitude is validated in [-90,90]. The
-Mercator camera limit never alters the stored geographical coordinate.
+Mercator camera limit never alters the stored geographical coordinate. In
+`globe` and `vertical-perspective` projections, clicks or marker drags outside
+the visible globe (sky) are rejected — invalid drags preserve grab offset and
+revert to the previous `value` (using `map.isPointOnSurface` when available or
+CSS-pixel reprojection checks).
 
 ```tsx
 const [point, setPoint] = useState<MapPointPickerValue | null>(null);
@@ -157,6 +161,39 @@ returning to the same provider and query text. Failure, empty result and loading
 are distinct. The host should propagate aborts to its transport when supported.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" />
+
+## Map label placement (`placeMapLabels` & `placeMapLabelsOnMap`) {#map-label-placement}
+
+To position priority-ordered map labels in CSS pixels without overlapping each
+other or MapLibre controls, import `placeMapLabels` and `placeMapLabelsOnMap`
+(plus `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`,
+`MapLabelPlacement`, `MapLabelRect`) from `@omnitron-dev/prism/components/map`
+(or `@omnitron-dev/prism/components`):
+
+```typescript
+import {
+  placeMapLabels,
+  type MapLabelCandidate,
+  type MapLabelRect,
+} from '@omnitron-dev/prism/components/map';
+
+const viewport: MapLabelRect = { left: 8, top: 8, right: 632, bottom: 472 };
+const candidates: MapLabelCandidate[] = [
+  {
+    id: 'hub',
+    placements: [
+      { anchor: 'top', bounds: { left: 132, top: 96, right: 228, bottom: 120 } },
+      { anchor: 'bottom', bounds: { left: 132, top: 128, right: 228, bottom: 152 } },
+    ],
+  },
+];
+
+const layout = placeMapLabels(candidates, viewport);
+// layout.getPlacement('hub') and layout.hitTest(x, y) share exact placed rects.
+// Use placeMapLabelsOnMap(map, candidates, { edgePadding, controlPadding, exclusions })
+// to automatically exclude `.maplibregl-ctrl` and `[data-prism-map-control]` controls
+// (ignoring candidates with `opacity <= 0`).
+```
 
 ## Custom MapLibre layers and coordinate helpers {#custom-maplibre-layers}
 

@@ -54,7 +54,7 @@ An event identifies its source node, type and named values. Use **Select fields*
 
 Choose **Enrolled node** as the disk source. Pick the node from the fleet registry and the exact mount reported by its daemon. The revision binds the node identifier, management endpoint and approved SSH host key. A fresh, authenticated reading carries the node ID, mount and available bytes into the graph. The controller that activated the flow owns its thresholds, notifications and delivery receipts.
 
-A disconnected peer, a missing mount or a changed host key appears as a source error. The previous threshold state stays in place until a valid sample arrives. Replacing the registration or changing its trusted identity requires a new review. Multiple flows on the same controller share a peer snapshot during a sampling pass.
+A disconnected peer, a missing mount or a changed host key appears as a source error. The previous threshold state stays in place until a valid sample arrives. Replacing the registration or changing its trusted identity requires a new review. Multiple flows on the same controller share a peer snapshot during a sampling pass. On Linux peers, `mesh.disk@1` measures `/` through pinned `OmnitronInfra.inspectHostServices` (verifying `/etc/os-release` anchored to the `/` mount) and reads non-root mounts via lightweight `OmnitronSystemInfo.getSnapshot({ fresh: true, section: 'disks' })`.
 
 ```mermaid
 flowchart LR

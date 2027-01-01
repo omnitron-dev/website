@@ -6,7 +6,7 @@ title: "知識庫（kb）"
 description: "知識庫架構 — 程式碼智慧分析與語意搜尋。"
 locale: "zh-tw"
 canonicalId: "utilities/kb"
-canonicalSha256: "7f1bce059f813b8c"
+canonicalSha256: "4c1e780f4ca9c7db"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` 會自動填入合理的預設值（`symbols: true`、一組標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 雖然存在於組態型別中，但在 `v0.4.43` 版本中探索與索引階段並不會讀取該欄位。）探索機制會掃描整個工作區中的所有 `kb/kb.config.ts` 檔案，並由索引器將結果合併至中央儲存庫。
+`defineKnowledge` 會自動填入合理的預設值（`symbols: true`、一組標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 雖然存在於組態型別中，但在 `v0.4.45` 版本中探索與索引階段並不會讀取該欄位。）探索機制會掃描整個工作區中的所有 `kb/kb.config.ts` 檔案，並由索引器將結果合併至中央儲存庫。
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(注意：CLI 選項解析器可接受 `--watch`，且型別上亦定義了 `IKbModuleConfig.watchMode`，但監看模式在 `v0.4.43` 中尚未實作 — `omnitron kb index` 只會執行單次重新索引後即結束。)*
+*(注意：CLI 選項解析器可接受 `--watch`，且型別上亦定義了 `IKbModuleConfig.watchMode`，但監看模式在 `v0.4.45` 中尚未實作 — `omnitron kb index` 只會執行單次重新索引後即結束。)*
 
 → [Omnitron MCP 頁面](../omnitron/mcp.md) 完整說明了代理程式整合方式。
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` 亦支援傳入 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.43` 中皆標記為 `NOT IMPLEMENTED`。套件根匯出亦包含 `SpecsManager` 與 `SpecsParser`。
+`KnowledgeBaseConfig` 亦支援傳入 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.45` 中皆標記為 `NOT IMPLEMENTED`。套件根匯出亦包含 `SpecsManager` 與 `SpecsParser`。
 
 回傳資料結構與 MCP 工具的回應格式一致 — 請參閱 [Omnitron MCP](../omnitron/mcp.md#kb-tools)。
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`KnowledgeBaseModule.forRoot` 在 `v0.4.43` 中的相容性"}
+:::note{title="`KnowledgeBaseModule.forRoot` 在 `v0.4.45` 中的相容性"}
 `@omnitron-dev/kb/titan` 亦匯出了 `KnowledgeBaseModule.forRoot(...)`，該方法會回傳字串形式的 `module` 名稱與 NestJS 風格的 `{ provide, useValue }` 提供者物件，而非具備 Nexus tuple 提供者的類別模組。由於 Titan 的 `ModuleRegistry` 需要類別建構函式與 Nexus 提供者 tuple，因此請如上方範例所示，直接使用 `[TOKEN, { useValue }]` 註冊 `KnowledgeBase` / `SurrealKbStore`。
 :::
 

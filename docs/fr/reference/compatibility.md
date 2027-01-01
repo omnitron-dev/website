@@ -5,7 +5,7 @@ title: "Compatibilité et statut"
 description: "Prérequis d'exécution, limites des paquets, gestion des versions et distinction entre les API implémentées et les propositions de conception."
 locale: "fr"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Compatibilité et statut {#compatibility-and-status}
@@ -17,7 +17,7 @@ L'[index des API](./api-index.mdx) enregistre un instantané Git des exportation
 | Titan | Node.js 22 ou plus récent (Bun `>=1.2.0` facultatif), ESM |
 | Lumen, `titan-lumen`, `netron-react` et `testing` | Node.js 22.12 ou plus récent (`>=22.12.0`) |
 | CLI et démon Omnitron | Node.js 22.14+ sur 22.x, 23.6+ sur 23.x, ou 24+ ([prérequis d'installation](../getting-started/installation.md#prerequisites)) |
-| Espace de travail source | pnpm 12.16.1 ; utilisez la version indiquée dans le champ racine `packageManager` |
+| Espace de travail source | pnpm 12.31.0 ; utilisez la version indiquée dans le champ racine `packageManager` |
 | Applications TypeScript | Décorateurs hérités et métadonnées de décorateurs ; voir le [démarrage rapide](../getting-started/quickstart.md) |
 | RPC navigateur | `netron-browser` ; HTTP et WebSocket, indépendant du framework d'interface utilisateur |
 | Intégration React | `netron-react` et Prism ; consultez leurs `peerDependencies` pour les dépendances React et d'interface utilisateur |
@@ -28,7 +28,7 @@ L'[index des API](./api-index.mdx) enregistre un instantané Git des exportation
 
 ## API implémentée contre conception {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) et les [flux d'événements](../omnitron/flows.md) incluent des workflows disponibles depuis la version 0.4.15 (version actuelle : `0.4.43`). Les pages marquées **Proposition de conception** ou **RFC de conception** décrivent des garanties supplémentaires ou des comportements au niveau applicatif. La
+[Agent Studio](../omnitron/studio.md#team-room) et les [flux d'événements](../omnitron/flows.md) incluent des workflows disponibles depuis la version 0.4.15 (version actuelle : `0.4.45`). Les pages marquées **Proposition de conception** ou **RFC de conception** décrivent des garanties supplémentaires ou des comportements au niveau applicatif. La
 [section sur l'autorisation](../auth/index.md) inclut de telles conceptions ; il ne s'agit pas
 d'un interrupteur qui installe un système complet de permissions.
 

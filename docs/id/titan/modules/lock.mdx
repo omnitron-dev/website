@@ -5,7 +5,7 @@ title: "Modul titan-lock"
 description: "Memperoleh, memperpanjang, dan melepaskan lock berbasis Redis serta menangani hilangnya kepemilikan."
 locale: "id"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "fde1881094d31aa8"
+canonicalSha256: "160c998f6ef91bf0"
 ---
 
 # Modul titan-lock {#titan-lock}
@@ -156,7 +156,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Perhatikan bahwa meskipun nama opsinya `exponentialBackoff`, `v0.4.43` menghitung
+Perhatikan bahwa meskipun nama opsinya `exponentialBackoff`, `v0.4.45` menghitung
 jeda linear `retryDelay * (attempt + 1)` di antara percobaan, dan
 `IDistributedLockService.withLock` hanya mendeklarasikan satu signature
 `Promise<T>` (gunakan `DistributedLockService` saat mengandalkan overload

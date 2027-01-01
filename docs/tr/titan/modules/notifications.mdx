@@ -1,48 +1,33 @@
 ---
 id: "tr/titan/modules/notifications"
 slug: "/tr/docs/titan/modules/notifications"
-title: "titan-notifications Modülü"
+title: "titan-notifications — Bildirimler"
 description: "Bildirim kanallarını seçin, mesajları gönderin ve teslimat sonucunu inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3802b78377a434c8"
+canonicalSha256: "3748e8ae0ca385bb"
 ---
 
 # titan-notifications {#titan-notifications}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-notifications</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-notifications</span>
 
-Şablon motoru, Redis destekli hız sınırlama (rate limiting), kullanıcı bazlı
-tercihler, kanal yönlendirme, zamanlanmış ve toplu (broadcast) gönderim ile
-Rotif'ten `NotificationEvent` kayıtlarını tüketmek için ayrı bir **worker modu**
-sunan çok kanallı bildirim teslimatı (uygulama içi, webhook ve genişletilebilir
-e-posta / SMS / push soyutlamaları). `NotificationsService.send` yayınlama yapar ve
-çağıran taraftaki yerel kanallar üzerinden teslimat gerçekleştirebilir; otomatik olarak
-söz konusu worker'a devredilmez.
+Çok kanallı bildirim teslimatı (uygulama içi, webhook ve genişletilebilir e-posta / SMS / anlık bildirim soyutlamaları); şablon motoru, Redis destekli hız sınırlama, kullanıcı bazlı tercihler, kanal yönlendirme, zamanlanmış ve toplu gönderim ile Rotif'ten gelen `NotificationEvent` kayıtlarını tüketmek için ayrı bir **worker modu** sunar. `NotificationsService.send` yayın yapar ve çağıran taraftaki yerel kanallar üzerinden teslimat gerçekleştirebilir; bu işlem otomatik olarak söz konusu worker'a devredilmez.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-SMTP e-posta için [titan-mailer](./mailer.mdx) modülünü kullanın: somut bir
-Nodemailer kanalı, katı TLS, tipli şablonlar, sınırlı havuzlar (bounded pools) ve
-bu modülün Redis aktarımı (transport) üzerinde çalışan dayanıklı bir outbox
-worker'ı sunar. İş durumu değişiklikleri ve kuyruğa alınan e-posta birlikte
-işlenir (commit); Redis üzerinden yalnızca opak teslimat kimlikleri taşınır.
-SMTP kabulü, tam olarak bir kez (exactly-once) veya gelen kutusuna teslimat
-garantisi anlamına gelmez.
+SMTP e-posta gönderimi için [titan-mailer](./mailer.mdx) modülünü kullanın: somut bir Nodemailer kanalı, katı TLS, tipli şablonlar, sınırlı bağlantı havuzları ve bu modülün Redis taşıma katmanı üzerinde çalışan dayanıklı bir outbox worker'ı sağlar. İş durumu değişiklikleri ve kuyruğa alınan e-postalar birlikte commit edilir; Redis üzerinden yalnızca opak teslimat kimlikleri aktarılır. SMTP kabulü, tam olarak bir kez (exactly-once) veya gelen kutusuna teslim garantisi anlamına gelmez.
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- **Çok kanallı teslimat.** Aynı yük (payload), kullanıcıya göre farklı
-  kanallar (bazıları için e-posta + push, diğerleri için yalnızca uygulama içi).
-- **Şablonlu mesajlar.** Bir kez işleyin (render), istediğiniz kanaldan gönderin.
-- **Tercihlere saygılı iş akışı.** Kullanıcılar belirli kanallardan
-  çıkabilir (opt-out); hız sınırları spam yapmanızı önler.
-- **Üretici/worker ayrımı.** API pod'u yayınlar, worker pod'u tüketir ve
-  teslim eder — `forRoot` ve `forWorker` her iki ucu da kapsar.
+- **Çok kanallı teslimat.** Aynı yük (payload), kullanıcıya göre farklı kanallar (bazıları için e-posta + anlık bildirim, diğerleri için yalnızca uygulama içi).
+- **Şablonlu mesajlar.** Bir kez oluşturun (render), herhangi bir kanal üzerinden gönderin.
+- **Tercihlere saygılı iş akışı.** Kullanıcılar belirli kanallardan çıkabilir (opt-out); hız sınırları istenmeyen gönderimleri önler.
+- **Üretici/worker ayrımı.** API pod'u yayınlar, worker pod'u tüketir ve teslim eder — `forRoot` ve `forWorker` her iki ucu da kapsar.
 
-## Hızlı başlangıç — üretici (bildirimleri yayınlayan uygulama) {#quickstart--producer-the-app-that-emits-notifications}
+## Hızlı başlangıç — üretici (bildirimleri yayan uygulama) {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -66,7 +51,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## Hızlı başlangıç — worker (tüketen ve teslim eden pod) {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## Hızlı başlangıç — worker (bildirimleri tüketen ve teslim eden pod) {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -89,24 +74,9 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` yalnızca sağlayıcıları (provider) kaydeder. Barındırıcı uygulama
-`NotificationWorkerService` servisini çözümlemeli, `await worker.start(rawRedis, options?)`
-çağrısını yapmalı ve çağıranın sahip olduğu bu bağlantıyı kapatmadan önce
-`await worker.stop()` işlemini beklemelidir. Durdurma işlemi, tüketim döngüsü için
-en fazla on saniye bekler; daha uzun süren bir uygulama işlemi bu beklemeden sonra
-hâlâ çalışıyor olabilir. Engelleyici (blocking) okumaları için özel bir istemci
-kullanın. `NotificationPublisher` tarafından kullanılan `NotificationEvent`
-şemasını tüketir (varsayılan akış deseni `notify.*`), alıcıları çözümler, kayıtları
-kalıcı hale getirir ve uygulamanın gerçek zamanlı sinyalleyicisini çağırır.
-`NotificationsService.send` zarflarını genel bir e-posta/SMS/push dağıtıcısı
-olarak tüketmez.
+`forWorker` yalnızca sağlayıcıları kaydeder. Barındıran uygulama (host) `NotificationWorkerService` servisini çözümlemeli ve `await worker.start(rawRedis, options?)` çağrısını yapmalıdır; `NotificationWorkerService`, Titan'ın `onDestroy()` kancasını (`stop()` metoduna devrederek) uygular ve çağıranın sahip olduğu bir Redis istemcisini doğrudan kapatan host'lar da bağlantıyı kapatmadan önce `await worker.stop()` çağrısını beklemelidir. `stop()`, sonraki `start()` çağrılarını hemen engeller; başlangıç sürecini, serileştirilmiş `PeriodicProbe` autoclaim/janitor taramalarını ve tüketim döngüsünü boşaltır (drain) ve boşaltma işlemi on saniyeyi aşarsa **reddeder (reject)**; bu sırada bekleyen Redis çağrıları sonuçlanana kadar `start()` çağrısını engelli tutar (durdurma sonrası gelen geç `XREADGROUP` / `XAUTOCLAIM` sonuçları kurtarma için akışta bekleyen olarak kalır). Engelleyici okumaları için özel bir istemci kullanın. `NotificationPublisher` tarafından kullanılan `NotificationEvent` şemasını tüketir (varsayılan akış deseni `notify.*`), alıcıları çözümler, kayıtları kalıcı hale getirir ve uygulamanın gerçek zamanlı sinyal mekanizmasını çağırır. `NotificationsService.send` zarflarını genel bir e-posta/SMS/push dağıtıcısı olarak tüketmez.
 
-Worker bir Redis tüketici grubu oluşturur ancak desenini Rotif'in aktif desen
-kaydına (active-pattern registry) kaydetmez. `NotificationPublisher.publish`,
-altta yatan eşleşen-desen-yok sonucunu yok sayar. Dolayısıyla temiz bir Redis
-örneği üzerinde bu birleşim tek başına eksiksiz bir üreticiden worker'a teslimat
-kurulumu değildir. Yönlendirmeyi ve kalıcı hale getirilen çıktıyı açıkça
-doğrulayın; her iki API'yi de içe aktarmak yeterli değildir.
+Worker bir Redis tüketici grubu oluşturur ancak desenini Rotif'in aktif desen kayıt defterine kaydetmez. `NotificationPublisher.publish`, altta yatan eşleşen-desen-yok sonucunu yoksayar. Dolayısıyla temiz bir Redis örneği üzerinde bu birleşim eksiksiz bir üreticiden worker'a teslimat kurulumu değildir. Yönlendirmeyi ve kalıcı hale getirilen çıktıyı açıkça doğrulayın; her iki API'yi de içe aktarmak yeterli değildir.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
@@ -117,7 +87,7 @@ doğrulayın; her iki API'yi de içe aktarmak yeterli değildir.
 | `rateLimiter`             | `IRateLimiter`                                                                        |
 | `preferenceStore`         | `IPreferenceStore`                                                                    |
 | `channelRouter`           | `IChannelRouter`                                                                      |
-| `defaultChannels`         | `string[]` — `send()` çağrısında `options.channels` belirtilmediğinde kullanılan yedek kanal listesi |
+| `defaultChannels`         | `string[]` — `send()` içinde `options.channels` belirtilmediğinde kullanılan yedek kanal listesi |
 | `deliveryScope`           | `string` (varsayılan `'default'`) — zamanlanmış teslimat kuyruklarını ve iptal aramalarını ad alanlarına ayırır |
 | `channels`                | `NotificationChannel[]`                                                               |
 | `enableInApp`             | `boolean` (varsayılan `true`; Redis gerektirir)                                       |
@@ -159,29 +129,21 @@ class NotifyService {
 | `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
 | `cancel(notificationId)`                                                 | `Promise<boolean>`         |
 | `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Aktarım (transport) ara yazılımı ve hazırlık yardımcıları (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Uygulama içi gelen kutusu yardımcıları (artı DLQ inceleme/yeniden oynatma yardımcıları) |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Taşıma ara katmanı ve hazırlık yardımcıları (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Uygulama içi gelen kutusu yardımcıları (ayrıca DLQ inceleme/yeniden oynatma yardımcıları) |
 
-`NotificationPayload` için `type`, `title` ve `message` alanları zorunludur.
-Üzerinde bir `template` alanı yoktur — aşağıya bakın. `SendOptions` ayrıca
-`fallbackChannels` seçeneğini destekler; `SendResult` ise her teslimat için
-`status` değerini ve varsa `accountingErrors` hatalarını raporlar.
+`NotificationPayload`, `type`, `title` ve `message` alanlarını gerektirir. Üzerinde `template` alanı yoktur — aşağıya bakın. `SendOptions` ayrıca `fallbackChannels` seçeneğini destekler; `SendResult` teslimat başına `status` bilgisini ve varsa `accountingErrors` hatalarını raporlar.
 
 Servisin `dispatch()` akışı:
 1. Kullanıcı tercihlerini ve `globalMute` ayarını kontrol eder.
-2. Kanalları `options.channels ?? moduleOptions.defaultChannels` üzerinden seçer
-   (kayıtlı bir `IChannelRouter` varsa onun üzerinden yönlendirilir; bağımlılık
-   enjeksiyonu `@Optional()` olarak işaretlenmiştir).
-3. Alıcının `IPreferenceStore` üzerinden çıkış yaptığı (opt-out) kanalları eler.
-4. Alıcı ve kanal bazında hız sınırlarını kontrol eder ve gönderimi kaydeder.
-5. Kayıtlı kanal uygulamalarına ve aktarım (transport) katmanına devreder.
+2. `options.channels ?? moduleOptions.defaultChannels` üzerinden kanalları seçer (kayıtlı bir `IChannelRouter` varsa bunun üzerinden yönlendirilir; bağımlılık enjeksiyonu `@Optional()` şeklindedir).
+3. Alıcının `IPreferenceStore` üzerinden çıktığı (opt-out) kanalları filtreler.
+4. Kanal ve alıcı başına hız sınırlarını kontrol eder ve gönderimi kaydeder.
+5. Kayıtlı kanal uygulamalarına ve taşıma katmanına devreder.
 
 ### Şablonlar isteğe bağlıdır ve çağıran tarafından yönetilir {#templates-are-opt-in-and-caller-driven}
 
-`send()` şablonları işlemez (render etmez). `TemplateEngine`,
-`NOTIFICATIONS_TEMPLATE_ENGINE` altında dışa aktarılan ayrı bir servistir;
-paket içindeki hiçbir şey onu çağırmaz. Şablonu kendiniz uygular ve sonucu
-iletirsiniz:
+`send()` şablonları işlemez (render etmez). `TemplateEngine`, `NOTIFICATIONS_TEMPLATE_ENGINE` altında dışa aktarılan ayrı bir servistir; paket içindeki hiçbir şey onu çağırmaz. Bunu kendiniz uygular ve sonucu iletirsiniz:
 
 ```typescript
 import {
@@ -209,10 +171,7 @@ class NotifyService {
 }
 ```
 
-`applyToPayload`, işlenmiş `title`/`message` alanlarını yükün (payload) üzerine
-yazar ve tam çıktıyı `data._rendered` altında saklar. Modül seçeneklerindeki
-`templates` bloğu bu motoru yapılandırır (önbellekleme, TTL) — `send()` içinde
-şablon işlemeyi etkinleştirmez.
+`applyToPayload`, oluşturulan `title`/`message` alanlarını yükün üzerine yazar ve tam çıktıyı `data._rendered` altında saklar. Modül seçeneklerindeki `templates` bloğu bu motoru (önbellekleme, TTL) yapılandırır — `send()` içinde şablon işlemeyi etkinleştirmez.
 
 ### `NotificationRecipient.id` tek zorunlu alandır ve kritik öneme sahiptir {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
@@ -224,69 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-Yukarıdaki her adım `id` değerini anahtar olarak kullanır: hız sınırı kovası
-(`checkLimit(recipient.id, …)`), tercih araması, teslimatın yayınlandığı gerçek
-zamanlı kanal (`notifications.{type}.{recipient.id}`) ve uygulama içi kanalın
-kelimenin tam anlamıyla `!!recipient.id` olan kendi `canDeliver` kontrolü.
+Yukarıdaki her adım `id` alanını anahtar olarak kullanır: hız sınırı kovası (`checkLimit(recipient.id, …)`), tercih araması, teslimatın yayınlandığı gerçek zamanlı kanal (`notifications.{type}.{recipient.id}`) ve uygulama içi kanalın kendi `canDeliver` kontrolü (bu kontrol kelimenin tam anlamıyla `!!recipient.id` ifadesidir).
 
-Bu durum, örneğin `userId` gibi yanlış yazılmış bir anahtarın gürültülü bir
-hata yerine sessizce başarısız olmasına yol açar: gönderim başarıyla sonuçlanır,
-uygulama içi teslimat `canDeliver` kontrolünden geçemediği için atlanır ve
-geri kalan her şey hiçbir abonenin dinlemediği `notifications.welcome.undefined`
-kanalına yayınlanır. Hiçbir hata fırlatılmaz. Bunu yakalayan tek şey TypeScript'tir;
-bu yüzden bu argümanı `any` türüne genişletmeyin.
+Bu durum, örneğin `userId` gibi yanlış yazılmış bir anahtarın gürültülü değil sessizce başarısız olmasına yol açar: gönderim başarıyla sonuçlanır, uygulama içi teslimat `canDeliver` kontrolünden geçemediği için atlanır ve geri kalan her şey hiçbir abonenin dinlemediği `notifications.welcome.undefined` kanalına yayınlanır. Hiçbir hata fırlatılmaz. Bunu yakalayan tek şey TypeScript'tir; bu nedenle bu argümanı `any` olarak genişletmeyin.
 
 ## Kanallar {#channels}
 
-Hazır gelen uygulamalar + genişletilebilir temel sınıflar:
+Hazır uygulamalar + genişletilebilir temel sınıflar:
 
 | Kanal sınıfı                 | Amaç                                               |
 | ---------------------------- | -------------------------------------------------- |
 | `InAppChannel`               | Uygulama içi gelen kutusu; kullanıcı başına Redis destekli liste |
-| `WebhookChannel`             | HMAC imzalı HTTP POST (`validateSSL: false` hata fırlatır; yalnızca HTTP `425`/`429` durumlarında yeniden dener; 5xx/408/ağ hataları `unconfirmed: true` ayarlar; imzaları `verifyWebhookSignature(body, sig, secret, alg?)` ile doğrulayın) |
+| `WebhookChannel`             | HMAC imzalı HTTP POST (`validateSSL: false` hata fırlatır; yalnızca HTTP `425`/`429` durumlarında yeniden dener; 5xx/408/ağ hataları `unconfirmed: true` olarak işaretlenir; imzaları `verifyWebhookSignature(body, sig, secret, alg?)` ile doğrulayın) |
 | `AbstractEmailChannel`       | Temel sınıf — türetin ve `sendEmail()` metodunu uygulayın |
 | `AbstractSMSChannel`         | Temel sınıf — türetin ve `sendSMS()` metodunu uygulayın |
 | `AbstractPushChannel`        | Temel sınıf — türetin ve `sendPush()` metodunu uygulayın |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test dublörleri (test doubles) |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test dublörleri |
 
-`NotificationChannel` arayüzünü doğrudan uygulayan özel kanallar `isAvailable()`,
-`healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)` ve
-`send(recipient, content)` metotlarını (ayrıca isteğe bağlı olarak `initialize()`
-ve `shutdown()` metotlarını) uygular. Paket kök dışa aktarımları arasında ayrıca
-`RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`,
-`ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`,
-`NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`,
-`NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`,
-`RetryStrategies`, `createRetryDelayFn` ve `generateUuid` yer alır.
+Doğrudan `NotificationChannel` arayüzünü uygulayan özel kanallar `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)` ve `send(recipient, content)` metotlarını (ayrıca isteğe bağlı `initialize()` ve `shutdown()` metotlarını) uygular. Paket kökü dışa aktarımları ayrıca `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn` ve `generateUuid` bileşenlerini de içerir.
 
 ## Şablonlar {#templates}
 
-`TemplateEngine` ayrı bir servistir. `templates` seçeneğiyle etkinleştirin,
-ardından `send` çağrısı yapmadan önce bir şablonu kaydedin veya işleyin ve
-zorunlu `{ type, title, message }` yükünü oluşturun. Bkz.
-[açık şablon örneği](#templates-are-opt-in-and-caller-driven).
-`NotificationPayload` üzerinde `template` alanı yoktur ve `send` içinde
-örtülü bir işleme yapılmaz. Alıcı nesneleri `userId` değil `id` gerektirir.
+`TemplateEngine` ayrı bir servistir. `templates` ile etkinleştirin, ardından bir şablon kaydedin veya işleyin ve `send` çağrısından önce gerekli `{ type, title, message }` yükünü oluşturun. [Açık şablon örneğine](#templates-are-opt-in-and-caller-driven) bakın. `NotificationPayload` üzerinde `template` alanı yoktur ve `send` içinde örtük bir şablon işleme yapılmaz. Alıcı nesneleri `userId` değil `id` gerektirir.
 
-`schedule(recipient, payload, scheduledAt, options?)`, yapılandırılmış aktarım
-katmanı zamanlanmış teslimatı desteklediğinde işi
-`transport.scheduledDelivery.schedule(deliveryScope, ...)` metoduna devreder;
-zamanlanmış teslimatı desteklemeyen bir aktarım üzerinde yerel kanallar
-yapılandırılmışsa, yerel kanalları hemen tetiklemek yerine
-`status: 'failed'` (`'Transport does not support scheduling registered channels'`)
-döndürür. `cancel(notificationId)` ise
-`transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`
-çağrısına devreder.
+`schedule(recipient, payload, scheduledAt, options?)`, yapılandırılan taşıma katmanı zamanlanmış teslimatı desteklediğinde işlemi `transport.scheduledDelivery.schedule(deliveryScope, ...)` metoduna devreder; zamanlanmış teslimatı desteklemeyen bir taşıma katmanında yerel kanallar yapılandırıldığında ise yerel kanalları hemen tetiklemek yerine `status: 'failed'` (`'Transport does not support scheduling registered channels'`) döndürür. `cancel(notificationId)`, `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false` çağrısına devreder.
 
 ## Hız sınırlama ve tercihler {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` küresel veya kanal bazında dakika / saat / gün başına
-sınırları uygular; `RedisPreferenceStore` ise kullanıcı bazında her kanal için
-katılım/çıkış (opt-in/out) tercihlerini takip eder. `redis:` ayarlandığında veya
-`options.redis` belirtilmeyip uygulama `TitanRedisModule` modülünü kaydettiğinde
-otomatik olarak bağlanır; bu durumda `RotifTransport`, `InAppChannel`,
-`RedisRateLimiter` ve `RedisPreferenceStore` yönetilen `titan-redis` istemcisini
-otomatik olarak yeniden kullanır.
+`RedisRateLimiter` genel veya kanal bazında dakika / saat / gün başına sınırları uygular; `RedisPreferenceStore` ise kanal bazında kullanıcı katılım/çıkış (opt-in/out) tercihlerini izler. `redis:` ayarlandığında — veya `options.redis` belirtilmediğinde ve uygulama `TitanRedisModule` kaydı yaptığında — otomatik olarak bağlanır; ikinci durumda `RotifTransport`, `InAppChannel`, `RedisRateLimiter` ve `RedisPreferenceStore` yönetilen `titan-redis` istemcisini otomatik olarak yeniden kullanır.
 
 ```typescript
 rateLimiterConfig: {
@@ -314,12 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-Bunlar ayrı mesaj sözleşmeleridir. Olay (event) worker'ı şablonları işlemez,
-kanal teslimatı çalıştırmaz veya `NotificationsService` tercihleri ile hız
-sınırlarını otomatik olarak devralmaz. Yukarıda belirtildiği gibi başlangıçta
-desen kaydını da barındırıcıya bırakır. Harici teslimatın istek işleme
-dışında çalışması gerektiğinde doğrulanmış bir uygulama tüketicisi veya
-[mailer'ın outbox worker'ı](./mailer.mdx) kullanın.
+Bunlar ayrı mesaj sözleşmeleridir. Olay worker'ı şablonları işlemez, kanal teslimatı çalıştırmaz veya `NotificationsService` tercihlerini ve hız sınırlarını otomatik olarak devralmaz. Başlatılması da yukarıda belirtildiği gibi desen kaydını barındıran uygulamaya bırakır. İstek işleme dışında harici teslimat çalıştırılması gerektiğinde doğrulanmış bir uygulama tüketicisi veya [mailer'ın outbox worker'ını](./mailer.mdx) kullanın.
 
 ## `@OnNotification` dekoratörü {#onnotification-decorator}
 
@@ -341,49 +260,47 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Dekoratör üst veriyi (metadata) saklar; işleyicileri kaydetmek ve kaydını
-silmek barındırıcının sorumluluğundadır. Desenleri aktarım kanallarıdır.
-`NOTIFICATIONS_EVENTS` adları `titan-events` üzerindeki yaşam döngüsü
-konularıdır (topics) ve otomatik olarak Rotif'e yeniden yayınlanmazlar.
-Yaşam döngüsü gözlemleri için bu olay veriyoluna (event bus) abone olun.
-`exactlyOnce` gibi seçenekler, tam olarak bir kez gerçekleşen harici yan etkileri
-değil, aktarım tekilleştirme (deduplication) politikasını ifade eder.
+Dekoratör meta veri saklar; işleyicilerin kaydını oluşturma ve kaldırma işlemlerini barındırıcı (host) yapmalıdır.
+Desenleri aktarım kanallarıdır. `NOTIFICATIONS_EVENTS` adları, `titan-events` üzerindeki
+yaşam döngüsü başlıklarıdır ve Rotif'e otomatik olarak yeniden yayımlanmazlar. Yaşam döngüsü
+gözlemleri için bu olay veri yoluna (event bus) abone olun. `exactlyOnce` gibi seçenekler,
+tam olarak bir kez (exactly-once) dış yan etkileri değil, aktarım tekilleştirme (deduplication) ilkesini ifade eder.
 
 ## Sağlık göstergesi {#health-indicator}
 
 Modül, `NOTIFICATIONS_HEALTH` altında `NotificationsHealthIndicator` sağlar.
 Bu örneği çözümleyin ve `HealthService.registerIndicator` ile açıkça kaydedin.
-İki modülün yüklenmesi, sağlık kayıt defterlerini otomatik olarak birbirine bağlamaz.
+İki modülün yüklenmesi, sağlık kayıtlarını otomatik olarak birbirine bağlamaz.
 
-Gözlemci hataları da sağlık raporunda görünür. Eşzamansız yaşam döngüsü dinleyicileri
-beklenir; hatalar günlüklenir ve aynı olay başarılı olana kadar saklanır.
+Gözlemci (observer) hataları da sağlık raporunda görünür. Eşzamansız yaşam döngüsü
+dinleyicileri beklenir; hatalar günlüğe kaydedilir ve aynı olay başarılı olana kadar tutulur.
 Bir gözlemci hatası, aktarım katmanına zaten ulaşmış bir bildirimi yeniden göndermez.
-Events modülü olmadan yaşam döngüsü yayımı devre dışı bırakılır ve sağlık ayrıntılarında
+Bir Events modülü olmadan yaşam döngüsü yayımı devre dışı kalır ve sağlık ayrıntılarında
 bu şekilde raporlanır.
 
 ## Operasyonel tanılama {#operational-diagnostics}
 
 `@omnitron-dev/titan-notifications/diagnostics`, `DiagnosticNotificationSink` ve
-`DiagnosticNotificationsModule` sağlar. Bunlar yapılandırılmış aktarım katmanının
-kuyruk, tekilleştirme, yeniden deneme ve DLQ mekanizmalarını kullanır. Eksik bir
-tüketici teslimatı reddeder; aracı (broker) kabulü, alıcı onayı anlamına gelmez.
-[Sözleşme, modül bağlantısı ve outbox köprüsü](../../omnitron/diagnostics.md) bölümüne bakın.
+`DiagnosticNotificationsModule` bileşenlerini sağlar. Bunlar yapılandırılmış aktarımın
+kuyruk, tekilleştirme, yeniden deneme ve DLQ mekanizmalarını kullanır. Eksik bir tüketici
+teslimatı reddeder; aracı (broker) kabulü, alıcı onayı anlamına gelmez.
+Bkz. [sözleşme, modül bağlantıları ve outbox köprüsü](../../omnitron/diagnostics.md).
 
 ## Doğrudan Rotif akış API'si — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
 Tam `NotificationsModule` DI sarmalayıcısı olmadan doğrudan Redis Streams dağıtımı (fan-out),
-dead-letter kuyruk yönetimi veya özel yeniden deneme ara yazılımına ihtiyaç duyan
-servisler, Rotif aktarım ilkellerini `@omnitron-dev/titan-notifications/rotif` içinden
+dead-letter kuyruğu yönetimi veya özel yeniden deneme ara yazılımı gerektiren servisler,
+Rotif aktarım temel bileşenlerini `@omnitron-dev/titan-notifications/rotif` paketinden
 içe aktarabilir:
 
 | Dışa Aktarım | Rol |
 | --- | --- |
 | `NotificationManager` | Çekirdek Redis Streams pub/sub yöneticisi (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
-| `DLQManager` | Dead-letter kuyruk inceleme, yeniden oynatma ve temizleme (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
+| `DLQManager` | Dead-letter kuyruğu inceleme, yeniden oynatma ve temizleme (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
 | `MiddlewareManager` | Sıralı mesaj ara yazılım hattı (`Middleware`, `MiddlewareContext`) |
 | `createRetryDelayFn` / `RetryStrategies` | Yapılandırılabilir geri çekilme (backoff) gecikme işlevleri (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | Düşük bellek tahsisli Redis Stream alan dizisi ayrıştırma ve nesne havuzlama (`ParsedFields`) |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Önbelleğe alınmış glob kalıp eşleştirme ve sınırlı toplu eşzamanlılık yardımcıları |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Düşük bellek ayırmalı Redis Stream alan dizisi ayrıştırma ve nesne havuzlama (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Önbellekli glob deseni eşleştirme ve sınırlı toplu eşzamanlılık yardımcıları |
 
 ```typescript
 import {
@@ -406,9 +323,9 @@ await processWithConcurrency(
 );
 ```
 
-## Belirteçler (seçki) {#tokens-selection}
+## Token'lar (seçki) {#tokens-selection}
 
-| Belirteç                                       |
+| Token                                          |
 | ---------------------------------------------- |
 | `NOTIFICATIONS_SERVICE`                        |
 | `NOTIFICATIONS_TRANSPORT`                      |
@@ -427,32 +344,33 @@ await processWithConcurrency(
 ## Yaşam döngüsü {#lifecycle}
 
 Aktarım ve kanal fabrikaları bağımlılıkları başlatır. `NotificationsService.onStart()`
-aktarım hazırlığını bekler ve desteklendiğinde zamanlanmış teslimat tüketicisini başlatır;
+aktarımın hazır olmasını bekler ve desteklendiğinde zamanlanmış teslimat tüketicisini başlatır;
 `onStop()` bu zamanlanmış tüketicinin aboneliğini sonlandırır (`unsubscribe(true)`).
-`onDestroy()` kanalları kapatır ve aktarım katmanını yok eder. Uygulama bu noktadan
-önce yeni gönderimleri durdurmalı ve devam eden işlemlerinin tamamlanmasını beklemelidir.
+`onDestroy()` kanalları kapatır ve aktarımı yok eder. Uygulama, bu noktadan önce yeni
+gönderimleri durdurmalı ve devam eden işlemlerinin tamamlanmasını beklemelidir.
 
-`NotificationWorkerService` açık `start(rawRedis, options?)` ve `stop()`
-yöntemlerine sahiptir; `forWorker` bunları çağırmaz. Yeniden deneme politikası
-`maxDeliveries` sonrasında zehirli mesajları eninde sonunda onaylar; bu worker yolu,
-aktarım katmanının yapılandırılabilir DLQ yolu ile aynı değildir.
+`NotificationWorkerService`, açık `start(rawRedis, options?)` ve `stop()` yöntemlerine
+sahiptir (`forWorker`, `start()` yöntemini çağırmaz; Titan konteyner kapatması `onDestroy()`
+yöntemini çağırır ve o da `stop()` yöntemine devreder). Yeniden deneme ilkesi, zehirli
+(poison) mesajları `maxDeliveries` sonrasında nihayetinde onaylar; bu çalışan (worker)
+yolu, aktarımın yapılandırılabilir DLQ yolu ile aynı değildir.
 
-## Anti-kalıplar {#anti-patterns}
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
 
-- **`send` çağrısının yalnızca kuyruğa eklediğini varsaymak.** Kayıtlı kanallar çağıran içinde çalışabilir.
-  Yavaş teslimat için açık bir tüketici/outbox kullanın; SMTP için `titan-mailer` belgesine bakın.
-- **Tercihleri atlamak.** Bildirim almaktan vazgeçmiş kullanıcılara gönderim yapmak
-  birçok yargı alanında uyumluluk riskidir. Her zaman `preferenceStore` bağlayın.
-- **Kullanıcıya özel şablonlar.** Şablonlar içeriktir; kullanıcıya özel veriler
-  `data` yükü içinde yer alır. Kod içinde değil, şablon motoruyla önceden işleyin.
-- **Hız sınırı olmaması.** Sınırlar olmadan kontrolden çıkmış bir döngü, veritabanınızdaki
-  her kullanıcıya dakikalar içinde spam gönderebilir.
+- **`send` çağrısının yalnızca kuyruğa aldığını varsaymak.** Kayıtlı kanallar çağıran içinde çalışabilir.
+  Yavaş teslimat için açık bir tüketici/outbox kullanın; SMTP için `titan-mailer` modülüne bakın.
+- **Tercihleri atlamak.** Bildirim almayı reddetmiş kullanıcılara gönderim yapmak birçok
+  yargı yetkisinde uyumluluk riski taşır. Her zaman `preferenceStore` bağlantısını yapın.
+- **Kullanıcı başına şablonlar.** Şablonlar içeriktir; kullanıcıya özgü veriler
+  `data` yükünde yer alır. Ön işlemeyi kod içinde değil, şablon motoruyla yapın.
+- **Hız sınırı olmaması.** Sınırlar olmadan kontrolden çıkan bir döngü, dakikalar içinde
+  veritabanınızdaki tüm kullanıcılara istenmeyen ileti gönderebilir.
 
 ## Ayrıca bakınız {#see-also}
 
-- [`titan-events`](./events.mdx) — süreç içi olaylar; bu modül onları
-  çok kanallı teslimata bağlar
-- [`titan-redis`](./redis.mdx) — hız sınırlayıcıyı, tercih deposunu
-  ve Rotif'i destekler
-- [`titan-ratelimit`](./ratelimit.mdx) — üretici tarafı için takılabilir
-  hız sınırlayıcı
+- [`titan-events`](./events.mdx) — süreç içi olaylar; bu modül onları çok kanallı
+  teslimata bağlar
+- [`titan-redis`](./redis.mdx) — hız sınırlayıcıyı, tercih deposunu ve Rotif'i
+  destekler
+- [`titan-ratelimit`](./ratelimit.mdx) — üretici tarafı için takılabilir hız
+  sınırlayıcı

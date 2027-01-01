@@ -107,15 +107,17 @@ components, peers and route boundaries.
 | Subpath | What it exports |
 | ------- | --------------- |
 | `@omnitron-dev/prism` | Named imports across the public API; unused modules are discarded |
-| `@omnitron-dev/prism/ui` | Curated MUI v9 primitives, `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
-| `@omnitron-dev/prism/theme` | `createPrismTheme()`, palette, typography, shadows, presets, color utilities, `iconFocusRingProps` |
+| `@omnitron-dev/prism/ui` | Curated MUI v9 primitives (118 exports), `PrismThemeProvider`, `useTheme`, `useMediaQuery`, `PrismIconProvider`, `selectPrismIcons`, `multilineChipSx`, `Scrollbar`, and `PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` |
+| `@omnitron-dev/prism/theme` | `createPrismTheme()`, `createPrismThemeWithLocale()`, palette, typography, shadows, presets, color utilities, `iconFocusRingProps` |
 | `@omnitron-dev/prism/identity` | Shared Omnitron brand theme overrides (`omnitronTheme`), tokens and `<OmnitronMark>` / `<OmnitronBrand>` / `<OmnitronSplash>` |
-| `@omnitron-dev/prism/icons` | `PrismIconProvider`, `ThemeModeIcon`, `createPrismIcon`, `DuotoneIcon` and 45+ semantic icons |
-| `@omnitron-dev/prism/core` | `<PrismProvider>`, `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
+| `@omnitron-dev/prism/icons` | `PrismIconProvider`, `selectPrismIcons`, `ThemeModeIcon`, `ThemePickerIcon`, `CameraIcon`, `createPrismIcon`, `DuotoneIcon` and 45+ semantic icons |
+| `@omnitron-dev/prism/core` | `<PrismProvider>` (accepts `muiLocale`), `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
 | `@omnitron-dev/prism/core/ltr` | Fixed-LTR `<PrismProvider>`, `<PrismThemeScript>`, `createPrismSsrThemeScope` and `usePrismContext` without bundling `stylis-plugin-rtl` |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
-| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext` |
-| `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 37 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and 5 side-effectful `styles.css` subpaths for `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
+| `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext`, `EmptyConfig`, `DashboardBlockLabels` |
+| `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 38 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and 5 side-effectful `styles.css` subpaths for `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
+| `@omnitron-dev/prism/components/field/upload` | `FieldUpload`, `FieldUploadBox`, `FieldUploadAvatar` without date/time pickers or editor bundles |
+| `@omnitron-dev/prism/components/image` | `Image`, `ImageAction`, `ImageWithDefault` |
 | `@omnitron-dev/prism/components/card` | `Card`, `CardSection`, `StatCard` |
 | `@omnitron-dev/prism/components/table` | `Table`, `useTable`, `CursorPagination`, `ComparisonScale`, `TableViewport` |
 | `@omnitron-dev/prism/components/map` | MapLibre map (lazy-loaded with PMTiles on mount), markers, layers (`MapSource`, `MapLayer`, `MapPopup`, `useMap`) and place search |

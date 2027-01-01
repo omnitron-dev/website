@@ -6,36 +6,24 @@ title: "Biểu mẫu"
 description: "Biểu mẫu nhận biết schema với react-hook-form + zod + Prism Field."
 locale: "vi"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "96380bbf404ee6ee"
+canonicalSha256: "60ed7f4dcd7488ee"
 ---
 
 # Biểu mẫu {#forms}
 
-Lớp biểu mẫu của Prism sử dụng **react-hook-form** + **zod**, kết hợp với
-namespace `Field` gồm các component nhập liệu gắn với RHF và một provider i18n
-tùy chọn (`SchemaProvider`) cho các thông báo xác thực đã được bản địa hóa.
+Tầng biểu mẫu của Prism là **react-hook-form** + **zod**, cùng với một namespace `Field` gồm các thành phần nhập liệu gắn với RHF và một provider i18n tùy chọn (`SchemaProvider`) cho các thông báo xác thực được bản địa hóa.
 
-Hệ thống **không** tự suy luận trường từ schema. Bạn viết một schema zod,
-kết nối nó vào `useForm` thông qua `zodResolver`, và đặt các component `Field.*`
-được định danh bằng `name`. Quá trình xác thực chạy qua resolver; mỗi `Field`
-tự đọc lỗi của mình từ trạng thái react-hook-form và hiển thị lỗi đó ngay tại chỗ.
+**Không** có cơ chế tự suy diễn trường từ schema. Bạn viết một schema zod, kết nối nó vào `useForm` thông qua `zodResolver`, và đặt các thành phần `Field.*` được định danh bằng `name`. Quá trình xác thực chạy qua resolver; mỗi `Field` tự đọc lỗi của nó từ trạng thái react-hook-form và hiển thị nội tuyến.
 
-## Các thành phần {#the-pieces}
+## Các thành phần cấu tạo {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="vi" />
 
-1. **Một schema zod** — nguồn chân lý duy nhất cho cấu trúc dữ liệu + quy tắc
-   xác thực, được kết nối thông qua `zodResolver`.
-2. **react-hook-form** — `useForm` + `FormProvider` quản lý trạng thái biểu mẫu.
-   Các component `Field.*` gọi `useFormContext()` ở bên trong, vì vậy chúng phải
-   được render bên trong `<FormProvider>`.
-3. **Các component `Field.*`** — các thành phần nhập liệu gắn với RHF thuộc
-   namespace `Field`, được định danh bằng `name`.
+1. **Một schema zod** — nguồn chân lý cho cấu trúc + quy tắc xác thực, được gắn vào qua `zodResolver`.
+2. **react-hook-form** — `useForm` + `FormProvider` quản lý trạng thái biểu mẫu. Các thành phần `Field.*` gọi `useFormContext()` bên trong, vì vậy chúng phải được render bên trong `<FormProvider>`.
+3. **Các thành phần `Field.*`** — các ô nhập liệu gắn với RHF từ namespace `Field`, được trỏ tới bằng `name`.
 
-`Field` được export từ thư mục gốc của package và từ subpath `components`.
-`zodResolver` đến từ `@hookform/resolvers/zod` — đây là một dependency của
-Prism nhưng **không** được re-export, nên hãy import trực tiếp từ gói đó
-(đây cũng là cách import mà các block của Prism đang sử dụng):
+`Field` được xuất từ gốc gói và từ subpath `components`. `zodResolver` đến từ `@hookform/resolvers/zod` — đây là một dependency của Prism nhưng **không** được re-export, vì vậy hãy import trực tiếp (đây cũng là cách import mà các block của chính Prism sử dụng):
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -78,21 +66,13 @@ function SignInForm() {
 }
 ```
 
-:::note{title="FormAlert nhận thông báo qua children"}
-`<FormAlert>` không nhận prop `error`. Nội dung thông báo chính là `children`
-của nó. Lỗi của react-hook-form là các đối tượng `FieldError`, vì vậy hãy
-truyền `errors.root.message` (một chuỗi), chứ không phải bản thân đối tượng
-lỗi. Xem phần [Hiển thị lỗi](#error-display) bên dưới.
+:::note{title="FormAlert nhận thông báo dưới dạng children"}
+`<FormAlert>` không nhận prop `error`. Thông báo chính là `children` của nó. Các lỗi của react-hook-form là các đối tượng `FieldError`, vì vậy hãy truyền `errors.root.message` (một chuỗi), không truyền chính đối tượng lỗi. Xem phần [Hiển thị lỗi](#error-display) bên dưới.
 :::
 
-## Thông báo xác thực được bản địa hóa (tùy chọn) {#localized-validation-messages-optional}
+## Thông báo xác thực bản địa hóa (tùy chọn) {#localized-validation-messages-optional}
 
-`SchemaProvider` **không** nhận prop `schema` và **không** điều khiển việc
-render trường. Nó cung cấp một context i18n — gồm hàm dịch `t`, giá trị `locale`
-và tùy chọn ghi đè `messages` — để tạo ra một bộ trình dựng schema zod đã được
-dịch sẵn. Bạn đọc chúng bằng `useSchema()`, hàm này trả về `{ t, locale, schema }`,
-rồi kết hợp schema biểu mẫu từ các helper `schema.*` để thông báo lỗi xác thực
-hiển thị đúng ngôn ngữ.
+`SchemaProvider` **không** nhận prop `schema` và **không** điều khiển việc render trường. Nó cung cấp một ngữ cảnh i18n — gồm hàm dịch `t`, `locale`, và tùy chọn ghi đè `messages` — tạo ra một bộ trình dựng schema zod đã được dịch sẵn. Đọc chúng bằng `useSchema()`, trả về `{ t, locale, schema }`, và kết hợp schema biểu mẫu của bạn từ các helper `schema.*` để các lỗi xác thực hiển thị đúng ngôn ngữ bản địa.
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -117,13 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-Helper `schema` cung cấp các trình dựng như `email()`, `phone()`,
-`date()` / `dateOptional()`, `boolean()` / `booleanOptional()`,
-`editor()`, `file()` / `fileOptional()` / `files()`, `url()` /
-`urlOptional()`, `password()`, `required()`, `sliderRange()`,
-`nullableInput()` và `confirm()` — mỗi trình dựng đều chấp nhận ghi đè thông báo
-cho từng lần gọi. Nếu không dùng thư viện i18n, bạn vẫn có thể lấy các thông báo
-tiếng Anh mặc định thông qua factory độc lập:
+Helper `schema` cung cấp các trình dựng như `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()`, và `confirm()` — mỗi hàm đều chấp nhận ghi đè thông báo cho từng lần gọi. Nếu không có thư viện i18n, bạn vẫn có thể lấy thông báo tiếng Anh mặc định thông qua factory độc lập:
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -132,16 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` là biến thể không ném lỗi — nó trả về `null` khi ở ngoài
-provider, dành cho các component có thể render trong cả hai trường hợp.
+`useSchemaOptional()` là biến thể không ném lỗi — nó trả về `null` khi ở ngoài provider, dành cho các thành phần có thể được render theo cả hai cách.
 
 ## Các loại trường {#field-types}
 
-Mỗi control là một thành viên của namespace `Field`. Mọi trường đều nhận `name`
-(đường dẫn RHF), đọc lỗi tương ứng từ react-hook-form và render thông báo lỗi
-nội tuyến ngay bên dưới control. Hầu hết đều chuyển tiếp các prop bổ sung xuống
-component MUI bên dưới; các trường dạng văn bản cũng chấp nhận prop `rules`
-tùy chọn (`RegisterOptions` của react-hook-form) cho xác thực nội tuyến.
+Mỗi điều khiển là một thành viên của namespace `Field`. Mọi trường đều nhận `name` (đường dẫn RHF), đọc lỗi từ react-hook-form và hiển thị thông báo lỗi nội tuyến bên dưới điều khiển. Hầu hết đều truyền các prop bổ sung xuống thành phần MUI bên dưới; các trường dạng văn bản cũng chấp nhận prop tùy chọn `rules` (`RegisterOptions` của react-hook-form) để xác thực nội tuyến.
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -168,43 +137,38 @@ tùy chọn (`RegisterOptions` của react-hook-form) cho xác thực nội tuy�
 
 Toàn bộ namespace (`packages/prism/src/components/field/index.ts`):
 
-| Thành viên | Component | Ghi chú |
-| ---------- | --------- | ------- |
-| `Field.Text` | ô nhập văn bản | `TextField` của MUI; `type`, `multiline`, `rows` được truyền thẳng xuống |
-| `Field.Number` | ô nhập số | `min`/`max`/`decimals`/`allowNegative`; lưu giá trị kiểu `number` |
+| Thành viên | Thành phần | Ghi chú |
+| ------ | --------- | ----- |
+| `Field.Text` | ô nhập văn bản | MUI `TextField`; `type`, `multiline`, `rows` được truyền thẳng |
+| `Field.Number` | ô nhập số | `min`/`max`/`decimals`/`allowNegative`; lưu trữ kiểu `number` |
 | `Field.Select` | danh sách thả xuống | `options: { value, label, disabled? }[]` + `placeholder` |
 | `Field.Checkbox` | hộp kiểm | `label`, `helperText`, `indeterminate` |
-| `Field.Switch` | công tắc bật/tắt | `label`, `labelPlacement` |
+| `Field.Switch` | nút gạt | `label`, `labelPlacement` |
 | `Field.Radio` | nhóm nút radio | `options: { value, label, disabled? }[]`, `row` |
-| `Field.Autocomplete` | ô chọn có tìm kiếm | `options`, `loading`, `noOptionsText` |
-| `Field.MultiSelect` | chọn nhiều kèm chip | `options`, `maxSelections`, `limitTags` |
+| `Field.Autocomplete` | chọn có tìm kiếm | `options`, `loading`, `noOptionsText`, cùng `disablePortal` và `slotProps` (ví dụ `slotProps={{ popper: { container: () => paperRef.current } }}` để giữ popup bên trong cây khả năng tiếp cận của hộp thoại modal; cũng có thể import trực tiếp dưới tên `FieldAutocomplete` từ `@omnitron-dev/prism/components`) |
+| `Field.MultiSelect` | chọn nhiều với chip | `options`, `maxSelections`, `limitTags` |
 | `Field.Rating` | đánh giá sao | `showValue` |
 | `Field.Slider` | thanh trượt phạm vi | `showValue`, `unit`, `formatValue` |
-| `Field.DatePicker` | bộ chọn ngày (MUI X) | lưu chuỗi ISO; `minDate`/`maxDate`/`disablePast` |
+| `Field.DatePicker` | bộ chọn ngày (MUI X) | lưu chuỗi ISO; `minDate`/`maxDate`/`disablePast` (`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` chờ hộp thoại di động đóng xong trước khi khôi phục tiêu điểm, bỏ qua các thay đổi view khi đóng muộn, và ngăn các phán quyết `onValidityChange` lỗi thời) |
 | `Field.TimePicker` | bộ chọn giờ (MUI X) | |
-| `Field.DateTimePicker` | bộ chọn ngày-giờ kết hợp (MUI X) | |
+| `Field.DateTimePicker` | kết hợp ngày-giờ (MUI X) | |
 | `Field.MultiCheckbox` | nhóm hộp kiểm | |
-| `Field.MultiSwitch` | nhóm công tắc | |
+| `Field.MultiSwitch` | nhóm nút gạt | |
 | `Field.Code` | ô nhập OTP / PIN | `length`, `type` |
-| `Field.Upload` | vùng kéo thả tải tệp | `multiple`, `thumbnail`; giá trị là `File`/`File[]`/URL; quản lý một object URL cho mỗi `File` đang hoạt động (thu hồi khi thay thế/xóa/unmount) và loại bỏ các lượt thả bất đồng bộ lỗi thời sau khi form/field/value/disabled thay đổi |
-| `Field.UploadBox` | hộp tải tệp nhỏ gọn | Dùng chung vòng đời object URL và cơ chế bảo vệ chống lượt thả lỗi thời |
-| `Field.UploadAvatar` | tải ảnh đại diện hình tròn | Dùng chung vòng đời object URL và cơ chế bảo vệ chống lượt thả lỗi thời |
+| `Field.Upload` | tải lên dạng vùng thả | `multiple`, `thumbnail`; giá trị là `File`/`File[]`/URL; quản lý một object URL cho mỗi `File` đang tồn tại (thu hồi khi thay thế/xóa/unmount) và loại bỏ các lần thả bất đồng bộ lỗi thời sau khi biểu mẫu/trường/giá trị/trạng thái vô hiệu hóa thay đổi. Import `FieldUpload`, `FieldUploadBox` và `FieldUploadAvatar` từ `@omnitron-dev/prism/components/field/upload` để lược bỏ bundle của bộ chọn ngày/giờ và trình soạn thảo. |
+| `Field.UploadBox` | hộp tải lên gọn nhẹ | Dùng chung vòng đời object-URL và cơ chế bảo vệ chống thả lỗi thời |
+| `Field.UploadAvatar` | tải lên ảnh đại diện hình tròn | Dùng chung vòng đời object-URL và cơ chế bảo vệ chống thả lỗi thời |
 | `Field.Phone` | số điện thoại quốc tế | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | bộ chọn quốc gia | |
-| `Field.Editor` | trình soạn thảo văn bản đa dạng thức | phương án dự phòng textarea hoặc tùy chỉnh |
+| `Field.Editor` | trình soạn thảo văn bản đa dạng thức | dự phòng textarea hoặc tùy chỉnh |
 | `Field.CustomEditor` | trình soạn thảo headless | render-prop |
 
-Đối với các phần đầu trang hẹp, hãy đặt chiều rộng giới hạn và nhãn hỗ trợ
-tiếp cận cho trường. Từ Prism 0.4.13, theme sẽ tự động cắt gọn giá trị đã chọn
-bị dài trước biểu tượng chevron theo cả hai hướng đọc. Menu vẫn hiển thị đầy đủ
-lựa chọn. Hãy giữ các icon hoặc chip của giá trị tùy chỉnh bên trong phần tử con
-riêng của nó để nút kích hoạt giữ nguyên bố cục dòng.
+Đối với các tiêu đề hẹp, hãy gán cho trường một chiều rộng giới hạn và nhãn hỗ trợ khả năng tiếp cận.
+Từ Prism 0.4.13, theme sẽ tự cắt gọn giá trị đã chọn dài trước biểu tượng chevron theo cả hai hướng đọc. Menu vẫn hiển thị đầy đủ tùy chọn. Hãy giữ các biểu tượng hoặc chip cho một giá trị tùy chỉnh bên trong phần tử con riêng của nó để nút kích hoạt giữ nguyên bố cục dòng.
 
-(Select / Radio / MultiSelect / Autocomplete nhận mảng `options`; chúng
-**không** nhận các thẻ con `<MenuItem>`.)
+(Select / Radio / MultiSelect / Autocomplete nhận mảng `options`; chúng **không** nhận các phần tử con `<MenuItem>`.)
 
-Đối với các input chưa có wrapper `Field.*`, hãy dùng `<Controller>` (hoặc
-`useController`) và kết nối trường thủ công:
+Đối với các ô nhập liệu chưa có wrapper `Field.*`, hãy dùng `<Controller>` (hoặc `useController`) và kết nối trường thủ công:
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -247,31 +211,21 @@ useForm({
 ```
 
 Khuyến nghị:
-- **`onSubmit`** — cho biểu mẫu ngắn, trải nghiệm ít gián đoạn
-- **`onTouched`** — phù hợp cho đa số trường hợp; người dùng chỉ thấy lỗi sau
-  khi đã tương tác với trường
-- **`onChange`** — chỉ dùng cho thanh đo độ mạnh mật khẩu hoặc các trường hợp
-  xem trước trực tiếp
+- **`onSubmit`** — biểu mẫu ngắn, trải nghiệm người dùng ít cản trở
+- **`onTouched`** — phù hợp cho hầu hết trường hợp chung; người dùng chỉ thấy lỗi sau khi đã tương tác với trường
+- **`onChange`** — chỉ dùng cho thanh đo độ mạnh mật khẩu hoặc các trường hợp xem trước trực tiếp
 
 ## Hiển thị lỗi {#error-display}
 
 <PrismExample example="alert" hydrate="visible" locale="vi" />
 
-### Lỗi nội tuyến theo từng trường {#inline-per-field}
+### Hiển thị nội tuyến theo từng trường {#inline-per-field}
 
-Mọi component `Field.*` đều tự động render thông báo lỗi ngay bên dưới ô nhập
-khi `form.formState.errors[name]` được thiết lập — nó đọc `fieldState.error` từ
-`<Controller>` bên trong và đưa thông báo vào `helperText` của control MUI
-(với `error`, `aria-invalid` và `aria-describedby` được gắn sẵn). Không cần
-viết thêm markup.
+Mỗi thành phần `Field.*` tự động hiển thị thông báo lỗi của nó bên dưới ô nhập liệu khi `form.formState.errors[name]` được thiết lập — nó đọc `fieldState.error` từ `<Controller>` bên trong và truyền thông báo vào `helperText` của điều khiển MUI (kèm theo `error`, `aria-invalid`, và `aria-describedby` được đấu nối sẵn). Không cần thêm markup phụ.
 
-### Lỗi ở cấp độ biểu mẫu {#form-level}
+### Cấp độ biểu mẫu {#form-level}
 
-Đối với các lỗi ở cấp gốc (từ chối từ phía máy chủ, lỗi quy tắc nghiệp vụ),
-hãy dùng `<FormAlert>`. Đây là bề mặt hiển thị nội tuyến chuẩn của nền tảng cho
-các lỗi cấp biểu mẫu (theo chính sách Error-UX: lỗi biểu mẫu hiển thị nội tuyến
-qua `FormAlert`, sự kiện nền hiển thị qua toast). Thông báo được truyền vào dưới
-dạng **children**:
+Đối với các lỗi gốc (từ chối từ phía máy chủ, lỗi quy tắc nghiệp vụ), hãy dùng `<FormAlert>`. Đây là bề mặt hiển thị nội tuyến chuẩn của nền tảng cho các lỗi cấp biểu mẫu (theo chính sách Error-UX: lỗi biểu mẫu hiển thị nội tuyến qua `FormAlert`, sự kiện nền hiển thị qua toast). Thông báo được truyền qua **children**:
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -304,26 +258,21 @@ return (
 Các prop của `<FormAlert>` (`packages/prism/src/components/alert/alert.tsx`):
 
 | Prop | Kiểu | Mặc định | Ghi chú |
-| ---- | ---- | -------- | ------- |
-| `children` | `ReactNode` | — | Nội dung cảnh báo — thông báo lỗi được đặt tại đây |
+| ---- | ---- | ------- | ----- |
+| `children` | `ReactNode` | — | Nội dung cảnh báo — đặt thông báo lỗi tại đây |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
 | `title` | `ReactNode` | — | Tiêu đề tùy chọn phía trên thông báo |
-| `onClose` | `() => void` | — | Render nút đóng (×); nên dùng để xóa lỗi |
+| `onClose` | `() => void` | — | Hiển thị nút đóng (×); nên xóa lỗi khi đóng |
 | `autoScroll` | `boolean` | `true` | Cuộn cảnh báo vào vùng nhìn thấy khi mount |
-| `sx` | `SxProps` | — | Ghi đè style |
+| `sx` | `SxProps` | — | Ghi đè kiểu dáng |
 
-Component này thiết lập `role="alert"` + `aria-live="assertive"` để trình đọc
-màn hình thông báo lỗi ngay lập tức, đồng thời tự động cuộn vào vùng nhìn thấy
-để lỗi nằm ngoài khung hình không bị bỏ sót.
+Thành phần này thiết lập `role="alert"` + `aria-live="assertive"` để trình đọc màn hình thông báo ngay lập tức, và tự động cuộn vào khung nhìn để lỗi nằm bên dưới màn hình không bị bỏ sót.
 
-**Hiển thị lỗi biểu mẫu nội tuyến, không dùng toast** — toast sẽ tự biến mất;
-người dùng cần lỗi luôn hiển thị trong khi họ sửa lại trường nhập liệu.
+**Hiển thị lỗi biểu mẫu nội tuyến, không dùng toast** — toast sẽ biến mất; người dùng cần lỗi vẫn hiển thị trong khi họ sửa trường dữ liệu.
 
 ### Hợp nhất lỗi xác thực từ máy chủ {#server-validation-merging}
 
-Lỗi RPC trên trình duyệt trả về dưới dạng `TitanError` / `NetronError` (với
-`code`, `httpStatus` và `details`, trong đó lỗi xác thực từ máy chủ mang theo
-`details.validationErrors` — một mảng gồm các phần tử `{ path, message, code }`):
+Các lỗi RPC trên trình duyệt trả về dưới dạng `TitanError` / `NetronError` (gồm `code`, `httpStatus` và `details`, trong đó các lỗi xác thực từ máy chủ mang `details.validationErrors` — một mảng gồm các mục `{ path, message, code }`):
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -344,9 +293,7 @@ catch (e) {
 }
 ```
 
-Lỗi máy chủ theo từng trường sẽ được gán vào đúng component `Field.*` tương ứng
-giống hệt như lỗi phía client — không cần luồng UI đặc biệt; trường sẽ tự động
-render chúng nội tuyến.
+Các lỗi máy chủ theo từng trường sẽ được gắn đúng vào `Field.*` tương ứng hệt như lỗi phía client — không cần luồng UI đặc biệt nào; trường sẽ tự hiển thị chúng nội tuyến.
 
 ## Trạng thái gửi biểu mẫu {#submit-state}
 
@@ -363,12 +310,12 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 ```
 
 | Trạng thái | Ý nghĩa |
-| ---------- | ------- |
+| ----- | ------- |
 | `isSubmitting` | Quá trình gửi đang diễn ra |
 | `isValid` | Các giá trị hiện tại đạt yêu cầu của schema |
-| `isDirty` | Ít nhất một trường đã thay đổi so với giá trị mặc định |
+| `isDirty` | Ít nhất một trường đã thay đổi so với mặc định |
 | `isSubmitted` | Biểu mẫu đã được gửi ít nhất một lần |
-| `isSubmitSuccessful` | Lần gửi gần nhất không ném ra lỗi |
+| `isSubmitSuccessful` | Lần gửi cuối không ném ra ngoại lệ |
 | `submitCount` | Tổng số lần gửi |
 
 ## Biểu mẫu động {#dynamic-forms}
@@ -390,8 +337,7 @@ const role = form.watch('role');
 </>
 ```
 
-Schema phải chấp nhận cấu trúc có điều kiện. `z.discriminatedUnion` là cách triển
-khai gọn gàng nhất:
+Schema phải chấp nhận cấu trúc có điều kiện đó. `z.discriminatedUnion` là cách triển khai gọn gàng:
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -402,9 +348,7 @@ const Schema = z.discriminatedUnion('role', [
 
 ### Mảng trường {#field-arrays}
 
-Các component `Field.*` định danh phần tử trong mảng theo đường dẫn chỉ mục
-(`items.0.label`, `items.1.label`, …), nên chúng kết hợp trực tiếp với
-`useFieldArray` của react-hook-form:
+Các thành phần `Field.*` định địa chỉ các phần tử mảng theo đường dẫn chỉ mục (`items.0.label`, `items.1.label`, …), nên chúng kết hợp trực tiếp với `useFieldArray` của react-hook-form:
 
 ```tsx
 import { useFieldArray } from 'react-hook-form';
@@ -430,7 +374,7 @@ const { fields, append, remove } = useFieldArray({
 </>
 ```
 
-Schema cho mảng trường:
+Schema cho mảng:
 
 ```typescript
 items: z.array(z.object({
@@ -439,7 +383,7 @@ items: z.array(z.object({
 })).min(1, 'At least one item required').max(10),
 ```
 
-## Biểu mẫu nhiều bước {#multi-step-wizards}
+## Trình hướng dẫn nhiều bước {#multi-step-wizards}
 
 <PrismExample example="stepper" hydrate="visible" locale="vi" />
 
@@ -489,19 +433,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` xác thực một tập con các trường — cho phép bạn kiểm soát
-nút "Tiếp theo" mà không cần thực hiện submit toàn bộ biểu mẫu. (Các component
-từng bước đọc trạng thái thông qua `useFormContext()`, nên không cần truyền prop
-`form`.)
+`form.trigger(name)` xác thực một tập con — cho phép bạn kiểm soát nút "Next" mà chưa cần thực hiện gửi toàn bộ biểu mẫu. (Các thành phần từng bước đọc trạng thái qua `useFormContext()`, nên chúng không cần prop `form`.)
 
-## Các mẫu phổ biến {#patterns}
+## Các mẫu thiết kế {#patterns}
 
 ### Bật/tắt hiển thị mật khẩu {#password-visibility-toggle}
 
-`usePasswordVisibility()` trả về `{ visible, toggle, show, hide, type }` — chỉ
-gồm trạng thái và hàm xử lý, **không** render sẵn nút bấm. Hãy tự cung cấp
-`IconButton` trong `endAdornment` của trường và điều khiển `type` của ô nhập
-từ hook này:
+`usePasswordVisibility()` trả về `{ visible, toggle, show, hide, type }` — chỉ gồm trạng thái và các hàm xử lý, **không** render sẵn nút bấm. Hãy tự cung cấp `IconButton` trong `endAdornment` của trường và điều khiển `type` của ô nhập liệu từ hook:
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -537,7 +475,7 @@ function PasswordField() {
 
 ### Xác thực trường bất đồng bộ {#async-field-validation}
 
-Dành cho các kiểm tra như "email này đã được sử dụng chưa?":
+Cho các kiểm tra dạng "email này đã được sử dụng chưa?":
 
 ```typescript
 const Schema = z.object({
@@ -548,8 +486,7 @@ const Schema = z.object({
 });
 ```
 
-Hãy sử dụng `mode: 'onBlur'` — nếu chạy ở mỗi lần nhấn phím sẽ tạo tải liên tục
-lên máy chủ.
+Hãy dùng `mode: 'onBlur'` — xác thực ở mỗi lần gõ phím sẽ làm quá tải máy chủ.
 
 ### Gửi biểu mẫu lạc quan {#optimistic-submit}
 
@@ -568,40 +505,30 @@ const submit = async (data: ProfileInput) => {
 
 ## Khả năng tiếp cận {#accessibility}
 
-Mọi `Field.*` đều:
-- Có thẻ `<label>` đúng ngữ nghĩa (thông qua `TextField` / `FormControlLabel` của MUI).
-- Thiết lập `aria-invalid` khi đang ở trạng thái lỗi.
-- Thiết lập `aria-describedby` liên kết tới thông báo hướng dẫn/lỗi.
+Mỗi `Field.*` đều:
+- Có `<label>` có thể truy cập theo chương trình (thông qua `TextField` / `FormControlLabel` của MUI).
+- Thiết lập `aria-invalid` khi ở trạng thái lỗi.
+- Thiết lập `aria-describedby` liên kết đến thông báo trợ giúp/lỗi.
 - Thiết lập `aria-required` khi truyền `required`.
 - Hỗ trợ điều hướng bằng bàn phím một cách tự nhiên.
 
-Đối với các control tùy chỉnh gắn qua `<Controller>`, hãy tuân thủ cùng quy ước
-này — truyền các prop `error` + `helperText` ánh xạ tới các thuộc tính ARIA.
+Đối với các điều khiển tùy chỉnh được kết nối qua `<Controller>`, hãy tuân theo hợp đồng tương tự — truyền các prop `error` + `helperText` để ánh xạ sang các thuộc tính ARIA.
 
-## Những điều cần tránh {#anti-patterns}
+## Các mẫu cần tránh {#anti-patterns}
 
-- **Trộn lẫn trường controlled và uncontrolled.** Chọn một cách (`Field.*` được
-  điều khiển qua react-hook-form) và dùng nhất quán.
-- **Dùng `mode: 'onChange'` cho mọi thứ.** Gây khó chịu cho trải nghiệm người
-  dùng vì thấy lỗi trước khi nhập xong. Hãy dùng `onTouched` hoặc `onSubmit`.
-- **Dùng toast cho lỗi biểu mẫu.** Hãy dùng `<FormAlert>` nội tuyến (truyền
-  thông báo qua children).
-- **Truyền đối tượng `error` vào `<FormAlert>`.** Component này không có prop
-  `error` — hãy truyền chuỗi thông báo qua children.
-- **Kỳ vọng `SchemaProvider` tự xác thực hoặc render trường.** Nó chỉ cung cấp
-  thông báo đã bản địa hóa; việc xác thực vẫn do `zodResolver` đảm nhiệm.
-- **Tự thêm xác thực HTML5 chồng lên zod.** Hãy chọn zod; các thuộc tính HTML5
-  suy ra từ schema chỉ nhằm hỗ trợ tiện ích thao tác.
-- **Xác thực bất đồng bộ lại sau mỗi lần nhấn phím.** Hãy debounce hoặc chuyển
-  sang `onBlur`.
-- **Lưu trạng thái biểu mẫu trong global store.** Hãy dùng react-hook-form cho
-  trạng thái biểu mẫu; chỉ đưa ra ngoài các giá trị cuối cùng sau khi đã gửi.
+- **Trộn lẫn trường có kiểm soát (controlled) và không kiểm soát (uncontrolled).** Hãy chọn một (`Field.*` được kiểm soát thông qua react-hook-form) và tuân theo nhất quán.
+- **Dùng `mode: 'onChange'` cho mọi thứ.** Gây trải nghiệm khó chịu; người dùng thấy lỗi trước khi kịp gõ xong. Hãy dùng `onTouched` hoặc `onSubmit`.
+- **Dùng toast cho lỗi biểu mẫu.** Hãy dùng `<FormAlert>` nội tuyến (truyền thông báo qua children).
+- **Truyền một đối tượng `error` cho `<FormAlert>`.** Nó không có prop `error` — hãy truyền chuỗi thông báo dưới dạng children.
+- **Kỳ vọng `SchemaProvider` sẽ xác thực hoặc render trường.** Nó chỉ cung cấp các thông báo đã bản địa hóa; việc xác thực vẫn do `zodResolver` đảm nhiệm.
+- **Xác thực HTML5 tùy chỉnh đè lên zod.** Hãy chọn zod; các thuộc tính HTML5 từ schema chỉ phục vụ trải nghiệm sử dụng.
+- **Xác thực bất đồng bộ lại ở mỗi lần nhấn phím.** Hãy debounce hoặc chuyển sang `onBlur`.
+- **Lưu trạng thái biểu mẫu trong global store.** Hãy dùng react-hook-form cho trạng thái biểu mẫu; chỉ đưa ra ngoài các giá trị cuối cùng đã được gửi.
 
 ## Xem thêm {#see-also}
 
-- [Danh mục Components / Field](./components.md#field) — API của `Field`
-- [Danh mục Hooks](./hooks-catalog.md) — `usePasswordVisibility`,
-  `useFocusTrap`, v.v.
+- [Danh mục thành phần / Field](./components.md#field) — API của `Field`
+- [Danh mục hook](./hooks-catalog.md) — `usePasswordVisibility`, `useFocusTrap`, v.v.
 - [Blocks / AuthBlock](./blocks.md#authblock) — luồng đăng nhập dựng sẵn
-- [Tài liệu zod](https://zod.dev/) — cách viết schema
+- [tài liệu zod](https://zod.dev/) — viết schema
 - [react-hook-form](https://react-hook-form.com/) — quản lý trạng thái biểu mẫu

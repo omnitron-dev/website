@@ -5,7 +5,7 @@ title: "互換性とステータス"
 description: "ランタイム要件、パッケージの境界、バージョニング、および実装済み API と設計提案の違いについて説明します。"
 locale: "ja"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # 互換性とステータス {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 以上（Bun `>=1.2.0` は任意）、ESM |
 | Lumen、`titan-lumen`、`netron-react`、および `testing` | Node.js 22.12 以上（`>=22.12.0`） |
 | Omnitron CLI およびデーモン | Node.js 22.14+（22.x 系）、23.6+（23.x 系）、または 24+（[インストール要件](../getting-started/installation.md#prerequisites)） |
-| ソースワークスペース | pnpm 12.16.1。ルートの `packageManager` フィールドにあるバージョンを使用してください |
+| ソースワークスペース | pnpm 12.31.0。ルートの `packageManager` フィールドにあるバージョンを使用してください |
 | TypeScript アプリケーション | レガシーデコレータとデコレータメタデータ。[クイックスタート](../getting-started/quickstart.md)を参照してください |
 | ブラウザー RPC | `netron-browser`。HTTP および WebSocket に対応し、UI フレームワークから独立しています |
 | React 連携 | `netron-react` および Prism。React と UI 依存関係については各パッケージの `peerDependencies` を確認してください |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## 実装済み API と設計提案の違い {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) と[イベントフロー](../omnitron/flows.md)には、0.4.15 以降で利用可能なワークフローが含まれています（現在のリリース：`0.4.43`）。**Design proposal** または **Design RFC** と記載されたページは、追加の保証やアプリケーションレベルの動作について説明しています。[認可セクション](../auth/index.md)にもそのような設計が含まれており、完全な権限システムをそのままインストールするスイッチではありません。
+[Agent Studio](../omnitron/studio.md#team-room) と[イベントフロー](../omnitron/flows.md)には、0.4.15 以降で利用可能なワークフローが含まれています（現在のリリース：`0.4.45`）。**Design proposal** または **Design RFC** と記載されたページは、追加の保証やアプリケーションレベルの動作について説明しています。[認可セクション](../auth/index.md)にもそのような設計が含まれており、完全な権限システムをそのままインストールするスイッチではありません。
 
 デーモンでは、`admin`、`operator`、`viewer` のオペレーターロールが定義されています。アクセスは各メソッドの明示的なロールリストと照合して検証されます。コントロールプレーンの認証情報には、別のサービス ID が使用されます。境界の詳細については [Auth & RBAC](../omnitron/auth-rbac.md) を参照してください。エンドユーザー向けのロールは各アプリケーションで独自に定義します。
 

@@ -2,18 +2,18 @@
 sidebar_position: 8
 id: "tr/frontend/netron/multi-backend"
 slug: "/tr/docs/frontend/netron/multi-backend"
-title: "Çoklu arka uç"
-description: "Tek ön yüz, birden fazla Netron sunucusu — yönlendirme, hook'lar, bileşenler."
+title: "Çoklu Backend"
+description: "Tek frontend, birden fazla Netron sunucusu — yönlendirme, hook'lar, bileşenler."
 locale: "tr"
 canonicalId: "frontend/netron/multi-backend"
-canonicalSha256: "57ad42965d2df352"
+canonicalSha256: "bac53ce269ea8dc1"
 ---
 
-# Çoklu arka uç {#multi-backend}
+# Çoklu Backend {#multi-backend}
 
-Uygulama birden fazla Netron arka ucuyla iletişim kurduğunda — fan-out (dağıtık çağrı) mimarisinde tipik bir durumdur — hepsi için bir istemci oluşturun ve bunu `MultiBackendProvider` bileşenine verin.
+Uygulama birden fazla Netron backend'i ile iletişim kurduğunda — fan-out mimarilerinde tipik olduğu üzere — tümü için tek bir istemci oluşturun ve bunu `MultiBackendProvider` bileşenine verin.
 
-Bu istemcinin yapısından iki sonuç ortaya çıkar ve örneklere geçmeden önce bunları bilmek faydalıdır. Arka uçlar **yola göre ayrılmış tek bir `baseUrl`** arkasında yaşar — her ana bilgisayar adı için ayrı bir istemci yerine altında `/auth`, `/media`, `/streams` yollarını barındıran bir ağ geçidi gibi. Ayrıca sağlayıcı istemciyi kendisi oluşturmaz: sizin oluşturduğunuz istemciyi alır; bu sayede aynı istemci, ikinci bir yapılandırmaya gerek kalmadan React dışında da (bir worker, bir SSR geçişi, bir test) kullanılabilir.
+Bu istemcinin yapısından kaynaklanan ve örneklere geçmeden önce bilinmesi gereken iki nokta vardır. Backend'ler **tek bir `baseUrl` arkasında, yola (path) göre ayrılmış** olarak yer alır — her hostname için ayrı bir istemci değil, altında `/auth`, `/media`, `/streams` yollarını barındıran tek bir ağ geçidi söz konusudur. Ayrıca sağlayıcı (provider) istemciyi kendisi oluşturmaz: sizin oluşturduğunuz istemciyi alır; bu sayede aynı istemci ikinci bir yapılandırma gerekmeden React dışında (bir worker, bir SSR geçişi veya bir test içinde) da kullanılabilir.
 
 ## Kurulum {#setup}
 
@@ -58,11 +58,11 @@ function App({ workspaceRevision }: { workspaceRevision: string }) {
 }
 ```
 
-Bir dize deseni glob olarak değil, **ön ek (prefix)** ile eşleşir — bkz. [Yönlendirme desenleri](#routing-patterns). Hiçbir şeyle eşleşmeyen bir çağrı `defaultBackend` üzerine gider; hata fırlatmaz.
+Dize (string) biçimindeki bir desen glob olarak değil **ön ek (prefix)** ile eşleşir — bkz. [Yönlendirme desenleri](#routing-patterns). Hiçbir desenle eşleşmeyen bir çağrı `defaultBackend`'e gider; hata fırlatmaz.
 
-## Varsayılan arka uç {#default-backend}
+## Varsayılan backend {#default-backend}
 
-`defaultBackend`, yönlendirilmemiş her şeyin ulaştığı yerdir ve pratikte gereklidir — bu ayar olmadan yapılandırmadaki ilk arka uç kullanılır, bu da yedek hedefin anahtar sırasına bağlı olmasına yol açar.
+`defaultBackend`, yönlendirilemeyen her çağrının düştüğü yerdir ve pratikte gereklidir — bu ayar olmadan yapılandırmadaki ilk backend kullanılır; bu da geri dönüş (fallback) davranışını anahtar sırasına bağımlı hale getirir.
 
 ```tsx
 const client = createMultiBackendClient({
@@ -76,9 +76,9 @@ const client = createMultiBackendClient({
 });
 ```
 
-Eşleşmeyen her şey `defaultBackend` hedefine yönlendirilir. Çoğu servisin tek bir arka uçta bulunduğu ve birkaçının ayrıldığı durumlarda kullanışlıdır.
+Eşleşmeyen her şey `defaultBackend`'e yönlendirilir. Servislerin çoğu tek bir backend üzerinde yaşarken yalnızca birkaçının ayrıldığı durumlarda kullanışlıdır.
 
-## Arka uç bazlı servis hook'ları {#per-backend-service-hooks}
+## Backend başına servis hook'ları {#per-backend-service-hooks}
 
 ```tsx
 import { useBackendService } from '@omnitron-dev/netron-react';
@@ -96,11 +96,11 @@ function MediaPreview({ id }: { id: string }) {
 }
 ```
 
-`useBackendService(backend, service)` doğrudan belirli bir arka ucu hedefler; yönlendiricinin desen eşleştirmesi atlanır. `useBackend` veya `useBackendService` hook'una `autoConnect: true` geçirildiğinde, söz konusu arka uç daha önce bir bağlantı reddi hatası (`backendState?.error`) kaydetmişse otomatik bağlantı durur ve sonsuz yeniden bağlanma döngüleri engellenir; bir reddin ardından yeniden denemek için doğrudan `connect()` çağrısı yapın.
+`useBackendService(backend, service)` belirli bir backend'i açıkça hedefler; yönlendiricinin (router) desen eşleştirmesi atlanır. `useBackend` veya `useBackendService`'e `autoConnect: true` geçirildiğinde, ilgili backend zaten bir bağlantı reddi hatası (`backendState?.error`) kaydetmişse otomatik bağlantı durur ve sonsuz yeniden bağlanma döngüleri önlenir; bir reddedilmeden sonra yeniden denemek için açıkça `connect()` çağrısı yapın.
 
 ## Yönlendirilmiş `useService` {#routed-useservice}
 
-Yönlendirilmiş biçimi kullandığınızda, yönlendirici arka ucu servis adından çözümler:
+Yönlendirilmiş formu kullandığınızda yönlendirici, servis adından hangi backend'in kullanılacağını çözümler:
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -112,25 +112,25 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-Yönlendirici tabanlı biçim önerilir — bileşenlerin bir servisin hangi arka uçta bulunduğunu bilmesi gerekmez; sözleşme yönlendirme yapılandırmasıdır.
+Yönlendirici tabanlı form önerilir — bileşenlerin bir servisin hangi backend üzerinde bulunduğunu bilmesi gerekmez; sözleşmeyi yönlendirme yapılandırması belirler.
 
-## Arka uç bazlı hook'lar {#per-backend-hooks}
+## Backend başına hook'lar {#per-backend-hooks}
 
 | Hook | Amaç |
 | ---- | ---- |
-| `useBackend(name)` | Ada göre tipli arka uç istemcisini alın |
-| `useBackendConnectionState(name)` | Arka uç bazlı bağlantı durumu |
-| `useBackendService(backend, service)` | Belirli bir arka uçtan tipli servis |
-| `useBackendQuery(backend, query)` | Belirli bir arka uca karşı sorgu |
-| `useBackendMutation(backend, mutation)` | Belirli bir arka uca karşı mutasyon |
-| `useAllBackendsConnected()` | Ancak ve ancak tüm arka uçlar bağlıysa `true` |
-| `useAnyBackendConnected()` | Ancak ve ancak en az bir arka uç bağlıysa `true` |
-| `useMultiBackendContext()` / `useMultiBackend()` | Tam bağlam değeri (ileri düzey; `useMultiBackend` bir takma addır; güvenli null olabilen varyantlar `useMultiBackendContextSafe` / `useMultiBackendConnectionStateSafe` ve ham bağlamlar `MultiBackendContext` / `MultiBackendConnectionContext` de dışa aktarılır) |
-| `useMultiBackendConnectionState()` | Tüm arka uçların bağlantı durumları |
+| `useBackend(name)` | Ada göre tipli backend istemcisini alır |
+| `useBackendConnectionState(name)` | Backend başına bağlantı durumunu döner |
+| `useBackendService(backend, service)` | Belirli bir backend'den tipli servis alır |
+| `useBackendQuery(backend, query)` | Belirli bir backend'e karşı sorgu çalıştırır |
+| `useBackendMutation(backend, mutation)` | Belirli bir backend'e karşı mutasyon çalıştırır |
+| `useAllBackendsConnected()` | Yalnızca tüm backend'ler bağlıysa `true` döner |
+| `useAnyBackendConnected()` | En az bir backend bağlıysa `true` döner |
+| `useMultiBackendContext()` / `useMultiBackend()` | Tam bağlam değeri (gelişmiş kullanım; `useMultiBackend` bir takma addır; güvenli null olabilir varyantlar `useMultiBackendContextSafe` / `useMultiBackendConnectionStateSafe` ve ham bağlamlar `MultiBackendContext` / `MultiBackendConnectionContext` de dışa aktarılır) |
+| `useMultiBackendConnectionState()` | Tüm backend'lerin bağlantı durumlarını döner |
 
 (`@omnitron-dev/netron-react/hooks` ayrıca varsayılan bağlam hook takma adları olan `useQueryDefault`, `useQueriesDefault`, `useInfiniteQueryDefault`, `useMutationDefault`, `useSubscriptionDefault` ve `useServiceDefault` hook'larını da dışa aktarır.)
 
-## Bağlantı duyarlı işleme {#connection-aware-rendering}
+## Bağlantıya duyarlı render {#connection-aware-rendering}
 
 ```tsx
 import {
@@ -159,11 +159,11 @@ function Operations() {
 }
 ```
 
-Sağlayıcıdaki her arka ucu kontrol etmek için `RequireAllBackends` veya `RequireAnyBackend` kullanın. Adlandırılmış bir alt küme için `MultiBackendConnectionAware` bileşenine `backends` ve `requireAll` özelliklerini geçirin. Bağlantısı kesilmiş bir yedek görünüm (fallback) sağladığınızda, seçilen koşul karşılandığı anda alt bileşenleri işlenir.
+Sağlayıcıdaki her backend'i kontrol etmek için `RequireAllBackends` veya `RequireAnyBackend` kullanın. Adlandırılmış bir alt küme için `MultiBackendConnectionAware` bileşenine `backends` ve `requireAll` özelliklerini geçirin. Bağlantısız durum için bir fallback sağladığınızda, seçilen koşul karşılandığında alt bileşenleri (children) render edilir.
 
-## Arka uç bazlı kimlik doğrulama {#per-backend-auth}
+## Backend başına kimlik doğrulama {#per-backend-auth}
 
-Bir arka ucun `auth` alanı, önceden oluşturduğunuz bir `AuthenticationClient` örneğini ya da istemcinin oluşturması için `AuthOptions` yapılandırmasını alır:
+Bir backend'in `auth` alanı, önceden oluşturduğunuz bir `AuthenticationClient` örneğini veya istemcinin oluşturması için `AuthOptions` yapılandırmasını alır:
 
 ```tsx
 import { AuthenticationClient, createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -180,29 +180,41 @@ const client = createMultiBackendClient({
 });
 ```
 
-`auth` alanını belirtmemek bir arka ucun kimlik doğrulamasız çalışmasını sağlar; `auth: false` diye bir seçenek yoktur.
+Bir backend'in kimlik doğrulamasız çalışması için `auth` alanını hiç vermemeniz gerekir; `auth: false` gibi bir seçenek yoktur.
 
-Bir `AuthenticationClient` örneğini arka uçlar arasında yalnızca aynı kimlik bilgilerini kabul ettiklerinde paylaşın. Ayrı kimliklere ayrı istemciler atayın. Örnek, belirteci (token) bellekte tutar. Uygulama tarayıcıda kalıcılık gerektiriyorsa açık bir `LocalTokenStorage` bağdaştırıcısı kullanın.
+Backend'ler arasında bir `AuthenticationClient`'ı yalnızca aynı kimlik bilgilerini kabul ediyorlarsa paylaşın. Farklı kimlikler için ayrı istemciler atayın. Örnek, belirteci (token) bellekte tutar. Uygulama tarayıcıda kalıcılık gerektiriyorsa açık bir `LocalTokenStorage` bağdaştırıcısı kullanın.
 
 ## Sağlık kontrolleri {#health-checks}
 
-İstemcinin altındaki katman olan `BackendPool`, arka uçlarını yoklayabilir: `enableHealthChecks` (varsayılan olarak kapalıdır) ve `healthCheckInterval` (30 sn). Bunun sağladığı şey **yönlendirme değişimi değil, gözlemlenebilirliktir**.
+İstemcinin altındaki katman olan `BackendPool`, backend'lerini yoklayabilir (poll): `enableHealthChecks` (varsayılan olarak kapalı) ve `healthCheckInterval` (30sn). Bunun sağladığı şey **yönlendirme değişimi değil, gözlemlenebilirliktir**.
 
-Kütüphane içinde hiçbir şey ortaya çıkan bayrağı okumaz: `invoke(backend, service, method)` arka uç adını çağırandan alır; dolayısıyla bir sağlık sonucunun değiştireceği bir yönlendirme kararı yoktur. Tek tüketiciler herkese açık `getHealthyBackends()` / `getUnhealthyBackends()` metotlarıdır — bir durum göstergesi için kullanışlıdır ve yük devretme (failover) mantığını kendiniz kuracağınız yerdir.
+Kütüphane içindeki hiçbir mekanizma ortaya çıkan bayrağı okumaz: `invoke(backend, service, method)` backend adını çağırandan alır, dolayısıyla sağlık sonucunun değiştireceği bir yönlendirme kararı yoktur. Tek tüketiciler genel `getHealthyBackends()` / `getUnhealthyBackends()` yöntemleridir — bunlar bir durum göstergesi için kullanışlıdır ve yük devretme (failover) mantığını kendinizin kuracağı yerdir.
 
-Yani `failover` eşlemesi, `onUnhealthy` politikası ve istek kuyruğu yoktur. Çökmüş bir arka uca yapılan çağrı, diğer tüm çağrılar gibi başarısız olur.
+Dolayısıyla yerleşik bir `failover` haritası, `onUnhealthy` politikası veya istek kuyruğu yoktur. Çökmüş bir backend'e yapılan çağrı diğer herhangi bir çağrı gibi başarısız olur.
+
+### Adlandırılmış bir backend'i boşaltma {#draining-a-named-backend}
+
+Bakım veya devre dışı bırakma sırasında devam eden çağrıların tamamlanmasına izin verirken belirli bir backend'e yeni RPC'leri duraklatmak için backend'i `draining: true` ile başlatın veya `client.setBackendDraining('core', true)` çağrısı yapın ve `client.getBackendStatus('core')` (`BackendAdmission`: `{ draining, inFlight }`) ile durumu kontrol edin:
+
+- Yeni çağrılar (daha önce edinilmiş servis vekilleri üzerinden yapılanlar dahil) anında `TitanError` (`ErrorCode.SERVICE_UNAVAILABLE`, `details: { draining: true }`) ile reddedilir, HTTP kimlik doğrulama/ağ yeniden denemeleri durur ve backend `getHealthyBackends()` ile `ServiceRouter.isBackendAvailable()` sonuçlarından hariç tutulur.
+- Adlandırılmış servisler **asla** başka bir backend'e yeniden yönlendirilmez.
+- `removeBackend` ve `updateBackend`, elde tutulan vekillerin aynı ada sahip yeni bir backend üzerinde yeniden açılmaması için `destroy()` beklenmeden önce önceki havuz girdisini anında emekliye ayırır (`updateBackend`, `config.draining` verilmediği sürece `draining` durumunu korur).
+
+### `MultiBackendProvider` altında WebSocket abonelikleri {#multi-backend-subscriptions}
+
+`MultiBackendProvider` içinde [`useSubscription`](./react.md#usesubscription--live-data) kullanırken WebSocket etkin bir backend'i işaret eden `backend: '<ws-backend-name>'` seçeneğini geçirin (bu seçenek `MultiBackendProvider` altında zorunludur, tek backend'li `NetronProvider` altında yasaktır). İlgili backend tembel (lazy) başlatılıyorsa abonelik ilk `connect` işleminde otomatik olarak bağlanır.
 
 :::note{title="Aynı seçenek sunucu tarafında farklı bir anlama gelir"}
-`@omnitron-dev/titan` paketinin çoklu arka uç yapısı sağlığa göre yönlendirme yapar — sağlıksız olarak işaretlenen arka uçları atlar ve bir devre kesiciye (circuit breaker) sahiptir. Aynı monorepo içindeki iki pakette tek seçenek adı vardır ve tarayıcı tarafındaki paket bu konuda hiçbir karar vermez.
+`@omnitron-dev/titan` paketinin çoklu backend yapısı sağlığa göre yönlendirme yapar — sağlıksız olarak işaretlenen backend'leri atlar ve bir devre kesiciye (circuit breaker) sahiptir. Aynı monorepo içindeki iki pakette aynı seçenek adı bulunsa da tarayıcı tarafındaki sürüm hiçbir şeye kendisi karar vermez.
 :::
 
 ## Paylaşılan önbellek {#shared-cache}
 
-Sağlayıcının sorgu motoru, tüm arka uçlar arasında paylaşılan tek bir `QueryCache` örneğine sahiptir ve `cacheOptions` (`QueryLimits` arayüzünü varsayılan `16` olan `maxConcurrent` ve varsayılan `256` olan `maxQueued` ile genişleten `MultiBackendQueryEngineConfig`) ile sınırlandırılır. Önbellek anahtarları girdileri birbirinden ayırır — aynı servis adı birden fazla arka uçta bulunuyorsa arka ucu anahtarın içine kodlayın (ör. `['auth', 'users', 'getUser', 'u_42']`).
+Sağlayıcının sorgu motoru, tüm backend'ler arasında paylaşılan ve `cacheOptions` (`QueryLimits`'i varsayılan `16` `maxConcurrent` ve varsayılan `256` `maxQueued` ile genişleten `MultiBackendQueryEngineConfig`) ile sınırlandırılmış tek bir `QueryCache` örneğine sahiptir. Önbellek anahtarları girdileri birbirinden ayırır — aynı servis adı birden fazla backend üzerinde bulunuyorsa backend adını anahtarın içine kodlayın (ör. `['auth', 'users', 'getUser', 'u_42']`).
 
-`MultiBackendProvider`, `client.onQueryScopeChange` olayına abone olur (yapılandırılmış `AuthenticationClient` örneklerini ve arka uç yapılandırma değişikliklerini izler) ve ayrıca uygulama düzeyindeki sınırlar için açık bir `cacheScope?: string | number` özelliği kabul eder (örneğin bir kiracı, organizasyon veya izin revizyonu — asla belirteç geçirmeyin). Kimlik doğrulama kapsamı ya da `cacheScope` değiştiğinde sağlayıcı, aktarım bağlantılarını kesmeden veya yeniden açmadan yeni bir `MultiBackendQueryEngine` oluşturur (`pendingConnections` ve aktarım sahipliği kesin olarak `client` nesnesine bağlı kalır).
+`MultiBackendProvider`, `client.onQueryScopeChange` olayına abone olur (yapılandırılmış `AuthenticationClient` örneklerini ve backend yapılandırma değişikliklerini izler) ve ayrıca uygulama düzeyindeki sınırlar için açık bir `cacheScope?: string | number` prop'u kabul eder (örneğin bir kiracı, organizasyon veya izin revizyonu — asla token geçirmeyin). Kimlik doğrulama kapsamı veya `cacheScope` değiştiğinde sağlayıcı, aktarım bağlantılarını kesmeden veya yeniden açmadan yeni bir `MultiBackendQueryEngine` oluşturur (`pendingConnections` ve aktarım sahipliği kesinlikle `client`'a bağlı kalır).
 
-Çapraz arka uç geçersiz kılma (invalidation) — köprülenen istemci paylaşılan önbellek üzerinden geçersiz kılma yapar:
+Backend'ler arası geçersiz kılma (invalidation) — köprülenmiş istemci paylaşılan önbellek üzerinden geçersiz kılma uygular:
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -217,7 +229,7 @@ function CacheManager() {
 }
 ```
 
-## Arka uç havuzu (React olmadan) {#backend-pool-no-react}
+## Backend havuzu (React olmadan) {#backend-pool-no-react}
 
 Saf JS / web worker'lar / SSR için:
 
@@ -253,25 +265,25 @@ const users = client.service<UserService>('users');
 const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
-Bir arka uca yönlendirme yerine adıyla ulaşmak için `client.backend('media')` çağrısı onun `BackendClient` örneğini döndürür. `createMultiBackendClient` / `MultiBackendClient` sembollerini `@omnitron-dev/netron-browser/client/multi-backend` alt yolundan (veya `BackendClient` sembolünü `@omnitron-dev/netron-browser/client/backend` alt yolundan) içe aktarmak aktarım yüklemesini erteler; böylece yalnızca yapılandırılan HTTP veya WebSocket istemci modülü ilk `connect()` / `invoke()` çağrısında dinamik olarak içe aktarılır, eşzamanlı başlatmayı paylaşır ve önce `disconnect()` veya `destroy()` çalışırsa bekleyen içe aktarmaları (`DOMException('Backend disconnected', 'AbortError')`) sonlandırır. Kurucu (constructor) kimliği kök, `/client`, `/client/backend` ve `/client/multi-backend` arasında korunur. Altındaki katman olan `BackendPool` yalnızca kayıt defteridir: `get(name)`, `connect(name)`, `connectAll()`, kendi başına hiçbir yönlendirme yapmaz.
+Bir backend'e yönlendirme yerine adıyla ulaşmak için `client.backend('media')` çağrısı ilgili `BackendClient` örneğini döner. `createMultiBackendClient` / `MultiBackendClient` öğelerini `@omnitron-dev/netron-browser/client/multi-backend` alt yolundan (veya `BackendClient` öğesini `@omnitron-dev/netron-browser/client/backend` alt yolundan) içe aktarmak aktarım yüklemesini erteler; böylece yalnızca yapılandırılmış HTTP veya WebSocket istemci modülü ilk `connect()` / `invoke()` çağrısında dinamik olarak içe aktarılır, eşzamanlı başlatmalar paylaşılır ve önce `disconnect()` veya `destroy()` çalışırsa bekleyen içe aktarmalar iptal edilir (`DOMException('Backend disconnected', 'AbortError')`). Kurucu (constructor) kimliği kök, `/client`, `/client/backend` ve `/client/multi-backend` giriş noktaları arasında korunur. Alttaki katman olan `BackendPool` yalnızca kayıt defteridir: `get(name)`, `connect(name)`, `connectAll()` yöntemlerini sunar ve kendi başına bir yönlendirme yapmaz.
 
-`MultiBackendProvider` bu aynı istemciyi alır — yönlendirme istemcide yaşar, sağlayıcı React abonelik bağlantısını ekler. Bu ayrım, yukarıdaki istemcinin bir worker veya SSR geçişinde değişiklik olmadan çalışabilmesinin nedenidir.
+`MultiBackendProvider` aynı istemciyi alır — yönlendirme mantığı istemcide yaşar, sağlayıcı ise yalnızca React abonelik bağlantısını ekler. Bu ayrım, yukarıdaki istemcinin bir worker veya SSR geçişinde hiçbir değişiklik olmadan çalışabilmesinin nedenidir.
 
 ## Yönlendirme desenleri {#routing-patterns}
 
-Glob değildir. Bir dize deseni **ön ekle** (veya birebir) eşleşir; daha kapsamlı ifadeler için `RegExp` kullanılır. Desenler dizi sırasıyla denenir ve ilk eşleşme kazanır — uzunluğun bir önemi yoktur.
+Glob değildir. Dize biçimindeki bir desen **ön ek** ile (veya bire bir) eşleşir; daha gelişmiş ifadeler için `RegExp` kullanılır. Desenler dizi sırasına göre denenir ve ilk eşleşen kazanır — uzunluk hiçbir rol oynamaz.
 
 | Desen | Eşleşir | Eşleşmez |
 | ----- | ------- | -------- |
 | `'users'` | `users`, `users.admin`, `usersLegacy` | `adminUsers` |
 | `/^admin\./` | `admin.settings`, `admin.audit` | `superadmin.x` |
-| `'OmnitronDaemon'` | birebir bu ad ve bununla başlayan her şey | — |
+| `'OmnitronDaemon'` | tam olarak bu ad ve bununla başlayan her şey | — |
 
-`'users.*'`, `'*.public'` ve `'**'` burada sıradan dizelerdir: `*` karakterinin özel bir anlamı yoktur, dolayısıyla `'users.*'` yalnızca kelimesi kelimesine `users.*…` adındaki bir servisle eşleşir. "Diğer her şey" için `defaultBackend` ayarlayın — yedek hedef budur ve açık bir eşleme veya eşleşen bir desen olmadığında devreye girer.
+`'users.*'`, `'*.public'` ve `'**'` burada sıradan dizelerdir: `*` karakterinin özel bir anlamı yoktur; bu nedenle `'users.*'` yalnızca kelimenin tam anlamıyla `users.*…` şeklinde adlandırılmış bir servisle eşleşir. "Geri kalan her şey" için `defaultBackend` değerini ayarlayın — geri dönüş hedefi budur ve açık bir eşleme ya da desen eşleşmediğinde devreye girer.
 
-Çözümleme sırası: `routing.services` (birebir, doğrudan kazanır) → `routing.patterns` (sırayla) → `defaultBackend`.
+Çözümleme sırası: `routing.services` (bire bir eşleşme, doğrudan kazanır) → `routing.patterns` (sırasıyla) → `defaultBackend`.
 
-Fonksiyon biçimi yoktur: `routing` yalnızca `services` ve `patterns` alır ve bir ön ekin ifade edemediği her şey için kaçış yolu `RegExp` desenidir.
+Fonksiyon biçimi yoktur: `routing` yalnızca `services` ve `patterns` alır; bir ön ekin ifade edemediği her şey için kaçış yolu `RegExp` desenidir.
 
 ```typescript
 routing: {
@@ -285,7 +297,7 @@ defaultBackend: 'default',
 
 ## Prism entegrasyonu {#prism-integration}
 
-`@omnitron-dev/prism/netron`, `MultiBackendProvider` bileşenini doğrudan `@omnitron-dev/netron-react` paketinden (`createMultiBackendClient`, `useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`, `QueryLimits` ve Netron hook'larıyla birlikte) Prism'in arayüz ve kimlik doğrulama koruma bileşenlerinin yanında tek bir içe aktarma yüzeyi olarak yeniden dışa aktarır:
+`@omnitron-dev/prism/netron`, `MultiBackendProvider` bileşenini doğrudan `@omnitron-dev/netron-react` paketinden (`createMultiBackendClient`, `useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`, `QueryLimits` ve Netron hook'ları ile birlikte) Prism'in arayüz ve kimlik doğrulama koruma bileşenlerinin yanında tek bir içe aktarma yüzeyi olarak yeniden dışa aktarır:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -305,27 +317,27 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-`@omnitron-dev/netron-react` paketindeki `MultiBackendProvider` ile birebir aynı davranışa sahip doğrudan bir yeniden dışa aktarmadır — Prism tema ve ayarları için `<PrismProvider>` bileşenini ayrı olarak bağlayın.
+Bu, `@omnitron-dev/netron-react` içindeki `MultiBackendProvider` ile bire bir aynı davranışa sahip doğrudan bir yeniden dışa aktarmadır — Prism tema ve ayarları için `<PrismProvider>` bileşenini ayrı olarak bağlayın.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Uygulama başına tek `MultiBackendProvider`**, kök düzeyde bağlanmalıdır.
-- **Sözleşme yönlendirme yapılandırmasıdır.** Bileşenler hangi arka uca istek attıklarını bilmemelidir.
-- **Arka uç sınırlarını mantıksal sorumluluklara göre belirleyin.** Keyfi olarak bölmeyin; ölçekleme / sahiplik / yaşam döngüsü gerçekten farklılaştığında ayırın.
-- Fan-out mimarilerinde arka uçlar arasında **paylaşılan `AuthenticationClient`**.
-- Belirli bir arka ucun ayakta olmasını gerektiren rotalar için **`RequireBackendConnection`** — hızlı başarısız olan (fail-fast) kullanıcı deneyimi, belirsiz bir yükleme durumundan daha iyidir.
-- **Bir arka ucun çökmesini müdahale edebileceğiniz yerde yönetin.** İstemci sağlıksız bir arka uçtan uzağa yeniden yönlendirme yapmaz; bu nedenle bir arka uç devre dışı kaldığında ayakta kalması gereken bir bileşenin kendi yedek mekanizmasına sahip olması gerekir.
+- **Uygulama başına tek bir `MultiBackendProvider`**, kök bileşende bağlanmalıdır.
+- **Sözleşme yönlendirme yapılandırmasıdır.** Bileşenler hangi backend'e istek attıklarını bilmemelidir.
+- **Backend sınırlarını mantıksal sorumluluklarla eşleştirin.** Keyfi olarak bölmeyin; yalnızca ölçekleme / sahiplik / yaşam döngüsü gerçekten farklılaştığında bölün.
+- Fan-out mimarilerinde backend'ler arasında **paylaşılan `AuthenticationClient`** kullanın.
+- Belirli bir backend'in ayakta olmasını gerektiren rotalar için **`RequireBackendConnection`** kullanın — hızlı hata veren (fail-fast) kullanıcı deneyimi, belirsiz bir yükleme durumundan daha iyidir.
+- **Bir backend devre dışı kaldığında müdahale edebileceğiniz noktada bunu ele alın.** İstemci sağlıksız bir backend'den başka bir yere yeniden yönlendirme yapmaz; bu nedenle bir backend kapandığında ayakta kalması gereken bir bileşenin kendi fallback mekanizmasına sahip olması gerekir.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Rota bazlı `MultiBackendProvider`.** Bağlantı paylaşımını ve önbelleği kaybeder; her rota değişiminde yeniden bağlanır.
-- Fan-out mimarisinde **arka uç bazlı `AuthenticationClient`**. Birden fazla örnek oluşur, belirteçler uyumsuzlaşır, oturum kapatma diğerlerine yayılmaz.
-- **Her şeyi yakalayan bir desen.** Bunu yazabileceğiniz bir glob yoktur ve `defaultBackend` zaten yedek olarak görev yapar.
-- **Bileşenlerde arka uç adlarını sabit kodlamak.** Bileşenlerin aktarımdan bağımsız kalması için (yönlendirilmiş) `useService` kullanın.
+- **Rota başına `MultiBackendProvider`.** Bağlantı paylaşımını ve önbelleği kaybeder; her rota değişiminde yeniden bağlanır.
+- Fan-out mimarisinde **backend başına `AuthenticationClient`**. Birden fazla örnek, uyumsuz token'lar ve oturum kapatma işleminin yayılmamasına yol açar.
+- **Her şeyi yakalayan (catch-all) bir desen.** Bunu yazabileceğiniz bir glob sözdizimi yoktur ve `defaultBackend` zaten geri dönüş hedefidir.
+- **Bileşenlerde backend adlarını sabit kodlamak.** Bileşenlerin aktarım katmanından bağımsız kalması için (yönlendirilmiş) `useService` kullanın.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
-- [netron-react](./react.md) — tek arka uçlu karşılıkları
-- [Kimlik doğrulama yöneticisi](./auth.md) — arka uçlar arasında paylaşılan kimlik doğrulama
-- [Önbellekleme](./caching.md) — arka uçlar arasında paylaşılan önbellek
-- [Aktarımlar](./transports.md) — arka uç bazlı aktarım
+- [netron-react](./react.md) — tek backend karşılıkları
+- [Kimlik doğrulama yöneticisi](./auth.md) — backend'ler arası paylaşılan kimlik doğrulama
+- [Önbellekleme](./caching.md) — backend'ler arası paylaşılan önbellek
+- [Aktarım katmanları](./transports.md) — backend başına aktarım yapılandırması

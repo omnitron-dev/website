@@ -5,7 +5,7 @@ title: "CLI cho component"
 description: "Khởi tạo, kiểm tra, sao chép và bảo trì các component Prism bằng CLI đi kèm."
 locale: "vi"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "8eefa4c909790b01"
+canonicalSha256: "f87c940d097a6c8f"
 ---
 
 # CLI cho component {#component-cli}
@@ -60,7 +60,7 @@ Hãy commit hoặc lưu giữ các chỉnh sửa cục bộ trước khi chạy 
   `.prism-backup/` trước; truyền `--overwrite` sẽ bỏ qua việc tạo bản sao lưu này.
 - **`remove`** xóa vô điều kiện thư mục mục tiêu của mục đó — ngay cả khi không có
   `--force` hoặc `--yes`, lệnh này **không** hỏi xác nhận hay kiểm tra chỉnh sửa cục bộ trong
-  `v0.4.43`.
+  `v0.4.45`.
 
 ## Sử dụng qua mã nguồn {#programmatic-use}
 

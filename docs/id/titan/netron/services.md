@@ -6,13 +6,12 @@ title: "Layanan"
 description: "@Service, @Public, deskriptor layanan, dan peer."
 locale: "id"
 canonicalId: "titan/netron/services"
-canonicalSha256: "1e78784c7ff36bd8"
+canonicalSha256: "bf43f26276eca9bc"
 ---
 
 # Layanan {#services}
 
-Layanan Netron adalah kelas TypeScript yang diikat oleh framework ke
-pengidentifikasi bernama dan berversi pada wire.
+Layanan Netron adalah kelas TypeScript yang diikat oleh framework ke pengenal bernama dan berversi di tingkat wire.
 
 ## `@Service('name@version')` {#servicenameversion}
 
@@ -23,13 +22,13 @@ class UsersService {
 }
 ```
 
-Pengidentifikasinya adalah `name@semver`. Keduanya bersama-sama membentuk
-*identitas publik* layanan — apa yang diteruskan klien ke `queryInterface`.
+Pengenalnya adalah `name@semver`. Bersama-sama keduanya membentuk
+*identitas publik* layanan — yaitu nilai yang diteruskan klien ke `queryInterface`.
 
 Versi adalah bagian dari identitas, bukan detail implementasi.
 `users@1.0.0` dan `users@2.0.0` adalah **layanan yang berbeda** yang dapat
-berjalan berdampingan pada aplikasi yang sama, mengekspos signature metode
-yang berbeda, serta dipanggil oleh klien yang mengunci ke salah satunya.
+hidup berdampingan di aplikasi yang sama, mengekspos signature metode yang berbeda, dan
+dipanggil oleh klien yang terikat pada salah satunya.
 
 ```typescript
 @Service('users@1.0.0')
@@ -43,14 +42,14 @@ class UsersServiceV2 { /* new */ }
 class AppModule {}
 ```
 
-Ini adalah cara kanonis untuk melakukan pembuatan versi API. Klien mengunci
-ke versi yang menjadi target penulisannya; server dapat menjalankan beberapa
-versi secara berdampingan hingga klien bermigrasi.
+Ini adalah cara kanonis untuk melakukan pembuatan versi API. Klien mengikat ke
+versi yang menjadi target penulisannya; server dapat menjalankan beberapa versi
+secara berdampingan hingga klien bermigrasi.
 
 ## `@Public()` — eksposur opt-in {#public--opt-in-exposure}
 
-Secara default, metode bersifat privat bagi proses. `@Public()` menandai
-suatu metode agar dapat dipanggil melalui RPC.
+Secara default, metode bersifat privat bagi proses. `@Public()` menandai suatu metode
+agar dapat dipanggil melalui RPC.
 
 ```typescript
 @Service('users@1.0.0')
@@ -67,14 +66,15 @@ class UsersService {
 
 Ini adalah titik friksi yang *disengaja*. Banyak framework mengekspos setiap
 metode publik secara otomatis; Netron tidak demikian. Alasannya: metode
-yang tampak aman di dalam proses bisa berbahaya ketika diekspos (operasi
-khusus internal, metode helper yang melewati validasi, rute yang sudah tidak
-digunakan). `@Public()` mewajibkan keputusan eksplisit per metode.
+yang tampak aman di dalam proses bisa menjadi berbahaya saat diekspos
+(operasi khusus internal, metode pembantu yang melewati validasi,
+rute yang sudah usang). `@Public()` memerlukan keputusan eksplisit untuk setiap
+metode.
 
 ## Deskriptor layanan {#service-descriptors}
 
 Saat Anda mendaftarkan kelas `@Service`, Netron mengekstrak *metadata
-layanan* — sebuah rekaman yang dibangun dari tipe desain `reflect-metadata`:
+layanan* — sebuah record yang dibangun dari design type `reflect-metadata`:
 
 ```typescript
 {
@@ -91,16 +91,17 @@ layanan* — sebuah rekaman yang dibangun dari tipe desain `reflect-metadata`:
 }
 ```
 
-(Refleksi mencatat *nama tipe* runtime, bukan skema lengkap — misalnya
+(Refleksi mencatat *nama tipe* saat runtime, bukan skema lengkap — misalnya
 `Promise`, `String`, `Object`. Argumen tipe generik dihapus saat kompilasi.)
 
-Metadata inilah yang menjadi acuan resolusi `queryInterface<T>()`.
-Generik `<T>` adalah antarmuka TypeScript Anda yang disediakan di sisi klien;
+Metadata inilah yang digunakan oleh `queryInterface<T>()` untuk melakukan resolusi.
+Generik `<T>` adalah antarmuka TypeScript Anda, yang disediakan di sisi klien;
 wire membawa metadata di atas.
 
 Metadata deskriptor ditempelkan pada kelas oleh dekorator `@Service`
-(melalui `reflect-metadata`) dan dibaca kembali saat layanan diekspos.
-Peer lokal dapat dijangkau melalui instance `Netron` yang sedang berjalan:
+(melalui `reflect-metadata`) dan dibaca kembali saat layanan
+diekspos. Peer lokal dapat diakses melalui instans `Netron` yang sedang
+berjalan:
 
 ```typescript
 const peer = app.netron?.getLocalPeer();   // app.netron may be undefined before start()
@@ -111,8 +112,8 @@ const names = peer?.getServiceNames();      // qualified names of exposed servic
 
 Alih-alih mengulang nama string dan generik sisi klien di kedua ujung, definisikan
 satu `ServiceDescriptor` bersama dalam paket kontrak menggunakan
-`@omnitron-dev/netron-protocol` lalu teruskan ke `@Service(...)` di server
-serta `client.service(...)` / `client.invoke(...)` pada klien browser dan React:
+`@omnitron-dev/netron-protocol`, lalu teruskan ke `@Service(...)` di server
+serta `client.service(...)` / `client.invoke(...)` di klien browser dan React:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -138,31 +139,31 @@ export class CatalogService implements CatalogContract {
 
 Di dalam handler `@Public()` mana pun, panggil `getCurrentInvocationContext()` dari
 `@omnitron-dev/titan/netron` untuk memeriksa `serviceName`, `methodName`,
-`requestId`, `peerId`, `transport`, dan konteks `auth` terverifikasi yang sedang
-aktif tanpa perlu membuat dekorator parameter sendiri.
+`requestId`, `peerId`, `transport`, dan konteks `auth` terverifikasi yang sedang aktif tanpa
+membuat dekorator parameter baru.
 
-Konsol Omnitron mengekspos metadata yang sama melalui layanan operator.
+Konsol Omnitron mengekspos metadata yang sama melalui layanan
+operator.
 
 ## Memilih versi layanan {#selecting-a-service-version}
 
-Transpor Netron HTTP dan persisten melakukan resolusi nama secara identik.
-Publikasi tanpa versi yang persis seperti `orders` diprioritaskan di atas
-`orders@2.0.0` ketika pemanggil meminta `orders`. Jika tidak ada publikasi
-tanpa versi, permintaan tanpa kualifikasi memilih versi semantik valid tertinggi.
-Permintaan eksplisit untuk `orders@1.0.0` mewajibkan publikasi yang persis
-tersebut; tidak pernah melakukan fallback ke versi lain. Urutan pendaftaran
-tidak mengubah keputusan ini. Menghapus satu publikasi tetap membiarkan versi
-lainnya tersedia. Gunakan versi eksplisit ketika aplikasi bergantung pada
-kontrak wire tertentu.
+Transpor Netron HTTP dan persisten menyelesaikan nama secara identik. Publikasi
+tanpa versi yang persis sama seperti `orders` lebih diprioritaskan daripada `orders@2.0.0`
+ketika pemanggil meminta `orders`. Jika tidak ada publikasi tanpa versi, permintaan
+tanpa kualifikasi versi akan memilih versi semantik valid tertinggi. Permintaan eksplisit
+untuk `orders@1.0.0` mewajibkan publikasi persis tersebut; permintaan itu tidak pernah beralih
+ke versi lain. Urutan pendaftaran tidak mengubah keputusan ini.
+Menghapus satu publikasi akan membiarkan versi lainnya tetap tersedia. Gunakan versi
+eksplisit ketika aplikasi bergantung pada kontrak wire tertentu.
 
 ## Peer {#peers}
 
-Model runtime Netron memiliki dua tipe peer:
+Model runtime Netron memiliki dua jenis peer:
 
-- **`LocalPeer`** — merepresentasikan proses saat ini. Memiliki kumpulan
+- **`LocalPeer`** — merepresentasikan proses saat ini. Memiliki himpunan
   layanan yang terdaftar. Satu per `Application`.
-- **`RemotePeer`** — proxy ke proses lain. Pemanggilan pada proxy
-  di-marshal sebagai paket RPC.
+- **`RemotePeer`** — proxy menuju proses lain. Pemanggilan pada proxy
+  dimarshaling sebagai paket RPC.
 
 `LocalPeer` milik aplikasi dapat diakses melalui
 `app.netron?.getLocalPeer()`. Anda jarang berinteraksi dengannya secara langsung —
@@ -170,9 +171,9 @@ framework menghubungkan layanan atas namanya.
 
 `RemotePeer` adalah tampilan sisi klien. `netron.connect(address)`
 mengembalikannya; Anda mendapatkan proxy bertipe melalui
-`queryInterface<T>('name@version')` miliknya.
+`queryInterface<T>('name@version')`.
 
-## Pemanggilan lokal vs jarak jauh — kode yang sama {#local-vs-remote-calls--the-same-code}
+## Panggilan lokal vs jarak jauh — kode yang sama {#local-vs-remote-calls--the-same-code}
 
 Layanan dalam proses yang sama dapat dipanggil seperti metode biasa —
 tanpa melibatkan RPC:
@@ -191,29 +192,33 @@ class OrdersService {
 }
 ```
 
-Framework mendeteksi bahwa `users` adalah provider lokal dan merutekan
-pemanggilan secara langsung. Tanpa serialisasi, tanpa transpor, tanpa
-middleware. Kode yang sama dari luar proses akan melewati wire.
+Framework mendeteksi bahwa `users` adalah penyedia lokal dan mengarahkan
+panggilan secara langsung. Tanpa serialisasi, tanpa transpor, tanpa middleware. Kode
+yang sama dari luar proses akan melewati wire.
 
-Ini berarti **Anda menulis layanan dengan cara yang sama terlepas dari mana
-layanan itu dipanggil**. Optimasi wire-vs-lokal bersifat transparan.
+Artinya, **Anda menulis layanan dengan cara yang sama terlepas dari mana
+layanan tersebut dipanggil**. Optimasi wire-vs-lokal bersifat tidak terlihat.
 
-## Beberapa layanan per kelas? Tidak. {#multiple-services-per-class-no}
+## Banyak layanan per kelas? Tidak. {#multiple-services-per-class-no}
 
-Satu kelas = satu layanan = satu pengidentifikasi. Jika sebuah kelas memiliki
-metode yang termasuk dalam layanan berbeda, pisahkan menjadi dua kelas.
+Satu kelas = satu layanan = satu pengenal. Jika suatu kelas memiliki metode yang
+termasuk dalam layanan berbeda, pisahkan menjadi dua kelas.
 
-Hal ini disengaja. Menggabungkan metode yang tidak terkait ke dalam satu
-layanan membuat kontrak wire menjadi kurang koheren dan mempersulit
-pembuatan versi.
+Hal ini disengaja. Menumpuk metode yang tidak terkait ke dalam satu layanan membuat
+kontrak wire menjadi kurang koheren dan mempersulit pembuatan versi.
 
 ## Otorisasi tingkat layanan vs tingkat metode {#service-level-decorators}
 
-`@Auth(...)` adalah **dekorator khusus tingkat metode** pada `v0.4.43` —
-dekorator ini tidak dapat dikompilasi pada deklarasi kelas, dan otorizer metode
-Netron tidak pernah membaca metadata `@Auth` tingkat kelas (atau
-`AuthConfig.inherit` / `override`). Deklarasikan `@Auth(...)` (atau
-`@Public({ auth: ... })`) pada setiap metode `@Public()` yang diekspos:
+`@Service` menemukan field instans `@Public()` dari metadata prototipe
+(`netron:public-fields`) tanpa membuat instans kelas pada waktu impor, dan
+subkelas mewarisi serta dapat menimpa metadata field tanpa memutasi kelas
+induknya. Task wire inti Netron (`CORE_TASK_*`) didaftarkan dengan nama wire
+eksplisit (`TaskManager.addTask(fn, wireName)`), sehingga minifikasi tidak pernah merusak perutean.
+
+`@Auth(...)` adalah **dekorator tingkat metode saja** di `v0.4.45` — dekorator ini tidak
+dapat dikompilasi pada deklarasi kelas, dan otorizer metode Netron tidak pernah membaca
+metadata `@Auth` tingkat kelas (maupun `AuthConfig.inherit` / `override`). Deklarasikan
+`@Auth(...)` (atau `@Public({ auth: ... })`) pada setiap metode `@Public()` yang diekspos:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -234,32 +239,30 @@ class OrdersService {
 }
 ```
 
-Untuk aturan default tingkat layanan di seluruh metode (dengan override per
-metode opsional melalui `methodACL.__override`), daftarkan ACL layanan pada
-`AuthorizationManager` dan aktifkan `authDefaultDeny: true` sehingga metode mana
-pun yang tidak memiliki kebijakan eksplisit atau ACL akan ditolak secara default
-(fail closed). Lihat
+Untuk aturan default di seluruh layanan pada setiap metode (dengan penimpaan per metode
+opsional melalui `methodACL.__override`), daftarkan ACL layanan pada
+`AuthorizationManager` dan aktifkan `authDefaultDeny: true` sehingga setiap metode yang tidak memiliki
+kebijakan atau ACL eksplisit akan ditolak secara default (fail closed). Lihat
 [Autentikasi](./authentication.md#class-level-vs-method-level).
 
-> `@RateLimit`, `@Cache`, dan opsi `@Public` juga hanya berlaku di tingkat metode
-> (dan perhatikan bahwa `@RateLimit` / `@Cache` dari `@omnitron-dev/titan/decorators`
+> Opsi `@RateLimit`, `@Cache`, dan `@Public` juga hanya berlaku di tingkat metode
+> (dan perlu dicatat bahwa `@RateLimit` / `@Cache` dari `@omnitron-dev/titan/decorators`
 > hanya menyimpan metadata — lihat [Middleware RPC](./middleware.md#per-method-policy-via-decorators)).
 
 ## Anti-pola {#anti-patterns}
 
-- **State layanan yang dapat diubah (mutable).** Layanan singleton dibagikan
-  di seluruh pemanggilan. State yang disimpan di `this` adalah state bersama,
-  dengan segala risiko konkurensi yang menyertainya. Pertahankan state instance
-  layanan hanya untuk referensi (database, cache, konfigurasi); state per
-  pemanggilan semestinya berada di variabel lokal metode atau konteks dengan
-  cakupan `Request`.
-- **Mendekorasi metode privat dengan `@Public`.** Metode privat tidak dimaksudkan
-  untuk dipanggil dari luar. Jika Anda membutuhkan metode publik, ubah namanya
-  dan jadikan bagian dari kontrak.
+- **State layanan yang dapat dimutasi.** Layanan singleton dibagikan lintas
+  panggilan. State yang disimpan di `this` adalah state bersama, dengan seluruh
+  risiko konkurensi yang menyertainya. Batasi state instans layanan hanya pada
+  referensi (database, cache, konfigurasi); state per panggilan ditempatkan
+  pada variabel lokal metode atau konteks dengan cakupan `Request`.
+- **Mendekorasi metode privat dengan `@Public`.** Metode privat
+  tidak dimaksudkan untuk dipanggil dari luar. Jika Anda memerlukan metode publik,
+  ubah namanya dan jadikan bagian dari kontrak.
 - **Mencampur identitas layanan dalam satu kelas.** "UsersService" dan
-  "AdminService" sebaiknya menjadi dua kelas terpisah, meskipun keduanya berbagi
-  helper. Kontrak wire berlaku per kelas.
-- **Melewatkan versi.** `@Service('users')` membiarkan versi **kosong**
-  (nama terkualifikasinya hanyalah `users`, bukan `users@1.0.0`). Itu merupakan
-  identitas yang valid, tetapi klien kemudian melakukan resolusi `'users'` tanpa
-  penguncian versi. Selalu tulis versi secara eksplisit.
+  "AdminService" harus berupa dua kelas terpisah, meskipun keduanya berbagi helper.
+  Kontrak wire berlaku per kelas.
+- **Melewatkan versi.** `@Service('users')` membiarkan versi
+  **kosong** (nama terkualifikasinya hanyalah `users`, bukan `users@1.0.0`).
+  Itu adalah identitas yang valid, tetapi klien kemudian menyelesaikan `'users'` tanpa
+  pengikatan versi. Selalu tulis versi secara eksplisit.

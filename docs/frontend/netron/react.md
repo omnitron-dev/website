@@ -156,23 +156,43 @@ What you get back (`QueryResult<T>`):
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
-  data:           TData | undefined;
-  error:          TError | null;
-  status:         'idle' | 'loading' | 'success' | 'error';
-  isLoading:      boolean;
-  isError:        boolean;
-  isSuccess:      boolean;
-  isIdle:         boolean;
-  isFetching:     boolean;   // true also when refetching cached data
-  isRefetching:   boolean;   // fetching while not in the initial load
-  isStale:        boolean;
-  isPreviousData: boolean;   // true while keepPreviousData carries a prior key over
-  dataUpdatedAt:  number;
-  errorUpdatedAt: number;
-  refetch:        () => Promise<QueryResult<TData, TError>>;
-  remove:         () => void; // drop this query from the cache
+  data:             TData | undefined;
+  error:            TError | null;
+  status:           'idle' | 'loading' | 'success' | 'error';
+  isLoading:        boolean;
+  isError:          boolean;
+  isSuccess:        boolean;
+  isIdle:           boolean;
+  isFetching:       boolean;   // true also when refetching cached data
+  isRefetching:     boolean;   // fetching while not in the initial load
+  isStale:          boolean;
+  isPreviousData:   boolean;   // true while keepPreviousData carries a prior key over
+  lastReadRevision: number;    // monotonic revision advancing once per accepted cache read
+  isReadConfirmed:  boolean;   // true only when displayed value comes from an accepted read for this key
+  dataUpdatedAt:    number;
+  errorUpdatedAt:   number;
+  refetch:          () => Promise<QueryResult<TData, TError>>;
+  remove:           () => void; // drop this query from the cache
 }
 ```
+
+### Observing an accepted read (`QueryRead`) {#observing-an-accepted-read}
+
+`useQuery`, `useQueries`, `useInfiniteQuery` and `useSensitiveQuery` extend
+`QueryRead` (`{ lastReadRevision, isReadConfirmed }`):
+
+- `lastReadRevision` starts at `0` and advances monotonically once per accepted
+  cache read across all observers (even when payloads or timestamps are equal).
+- `isReadConfirmed` is `true` only when the displayed value came from an
+  accepted read for the current key: it stays `true` during a background
+  refresh until the first failure, and is cleared immediately on retry backoff
+  (`onBackoff`), local cache writes (`set`/`update`), `invalidate`, errors,
+  selection errors, `initialData`/`placeholderData`/`keepPreviousData`, hydrated
+  SSR snapshots, or appending a page onto an invalidated infinite query.
+- **Passive disabled observers (`QueryObserverOptions`):** `useQuery` and
+  `useQueries` allow `{ queryKey, enabled: false }` **without** `queryFn` to
+  observe a shared key without dispatching RPC work (`refetch()` without a
+  `queryFn` returns the current committed snapshot).
 
 ### Query options {#query-options}
 
@@ -254,7 +274,9 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-`isPreviousData` returns to `false` once the new key resolves.
+`isPreviousData` returns to `false` once the new key resolves, and
+`previousDataRef` binds `{ key, data, dataUpdatedAt }` together so stale data
+is revoked immediately on key error, client change or cache removal.
 Supported on `useQuery`, `useInfiniteQuery` and per-query in
 `useQueries`. Disable `keepPreviousData` when crossing account or permission
 boundaries so a previous principal's snapshot is not displayed while loading an
@@ -393,36 +415,51 @@ const updateProfile = users.updateProfile.useMutation({
 ## `useSubscription` — live data {#usesubscription--live-data}
 
 `useSubscription` is a **standalone, event-based** hook (it is not
-a method on the service proxy). Subscribe to a named server event
-delivered over WebSocket:
+a method on the service proxy). It uses native Netron wire tasks
+(`CORE_TASK_SUBSCRIBE`, `CORE_TASK_UNSUBSCRIBE`, incoming `CORE_TASK_EMIT`) on
+first connect and reconnect, works under both `<NetronProvider>` (omit
+`backend`) and `<MultiBackendProvider>` (pass `backend` naming a WebSocket
+backend), and delivers server `emit` arguments as a tuple:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
 
 function LiveOrders() {
-  const { data, history, isConnected, isSubscribed, error } =
-    useSubscription<Order>({
+  const { data, history, isConnected, isSubscribed, status, generation, gap, error } =
+    useSubscription<[Order]>({
       event:  'orders.updated',
-      filter: (o) => o.tier === 'pro',
-      onData: (o) => console.log('new order', o.id),
+      // Under MultiBackendProvider, select the WebSocket backend: backend: 'streams',
+      filter: ([o]) => o.tier === 'pro',
+      onData: ([o]) => console.log('new order', o.id),
+      onGap:  (reason) => console.warn('reconcile missed events:', reason), // 'disconnect' | 'buffer' | 'unconfirmed'
     });
 
   return (
     <div>
-      <Status connected={isConnected} />
-      <OrderStream items={history} latest={data} />
+      <Status connected={isConnected} status={status} generation={generation} gap={gap} />
+      <OrderStream items={history} latest={data?.[0]} />
     </div>
   );
 }
 ```
 
 `SubscriptionResult`: `data` (latest item), `history` (received
-items, capped at 100), `isConnected`, `isSubscribed`, `error`,
-`unsubscribe()`, `resubscribe()`, `clearHistory()`. Options:
-`event` (required), `filter`, `transform`, `buffer` (`{ size,
-timeout, strategy }`), `enabled`, `onData`, `onError`, `onConnect`,
-`onDisconnect`. The React subscription manager re-registers events after the WebSocket reconnects.
-Recover missed events from the service's cursor or a fresh snapshot.
+items, capped at 100), `isConnected`, `isSubscribed`, `status`
+(`SubscriptionStatus`: `'idle' | 'disconnected' | 'pending' | 'accepted' | 'refused' | 'unconfirmed'`),
+`generation` (monotonic counter per connection), `gap` (missed-event counter),
+`error`, `unsubscribe()`, `resubscribe()`, `clearHistory()`. Options:
+`event` (required), `backend` (required under `MultiBackendProvider`, forbidden
+under `NetronProvider`), `filter`, `transform`, `buffer` (`{ size,
+timeout, strategy }`), `enabled`, `onData`, `onGap(reason: SubscriptionGap)`,
+`onError`, `onConnect`, `onDisconnect`.
+
+`isSubscribed` and `onConnect` fire **only after an `accepted` server reply**
+(`null`/`undefined` or `{ success: true }`): a remote negative reply sets
+`status: 'refused'`, while a transport/timeout error or invalid payload sets
+`'unconfirmed'`. Calling `resubscribe()` retries a refused or unconfirmed
+subscription on demand, and unsubscribing cancels buffered hook updates.
+Complete an authoritative read for the current backend, event, access scope,
+`generation` and `gap` before suspending fallback HTTP polling.
 
 ## `useInfiniteQuery` — pagination {#useinfinitequery--pagination}
 
@@ -465,7 +502,7 @@ return (
 `fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` /
 `hasPreviousPage`, `isFetching` / `isFetchingNextPage` /
 `isFetchingPreviousPage`, `status`, `isLoading` / `isError` /
-`isSuccess`, `isPreviousData`, `refetch()`. Options also accept
+`isSuccess`, `isPreviousData`, `lastReadRevision`, `isReadConfirmed`, `refetch()`. Options also accept
 `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`,
 `retry`, `onSuccess(data)` / `onError`, plus `suspense`,
 `useErrorBoundary` and `keepPreviousData` (same semantics as
@@ -511,7 +548,9 @@ const { users, posts } = useQueries({
 ```
 
 Each entry is a `QueryObserverResult<T>` (the same shape as
-`QueryResult`, including `isPreviousData`); all queries fire in
+`QueryResult`, including `isPreviousData`, `lastReadRevision` and
+`isReadConfirmed`, and accepting passive `{ queryKey, enabled: false }` entries
+without `queryFn`); all queries fire in
 parallel. `suspense`, `useErrorBoundary` and `keepPreviousData`
 are honoured **per query**.
 
@@ -916,7 +955,7 @@ The package exposes exactly these entry points:
 
 | Subpath | Contents |
 | ------- | -------- |
-| `@omnitron-dev/netron-react` | Root — client, provider, all hooks (`useSensitiveQuery`, `SensitiveQueryOptions`), cache classes (`QueryCapacityError`, `QueryLimits`), multi-backend, context hooks |
+| `@omnitron-dev/netron-react` | Root — client, provider, all hooks (`useSensitiveQuery`, `SensitiveQueryOptions`), `QueryRead`, `QueryObserverOptions`, `SubscriptionStatus`, `SubscriptionGap`, `SubscriptionObserver`, `SubscriptionReading`, cache classes (`QueryCapacityError`, `QueryLimits`), multi-backend, context hooks |
 | `@omnitron-dev/netron-react/hooks` | The hooks in isolation (`useQuery`, `useSensitiveQuery`, `useMutation`, …) |
 | `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, key utilities |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, guards (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |

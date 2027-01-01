@@ -14,7 +14,7 @@ The [API index](./api-index.mdx) records a Git snapshot of the public exports. C
 | Titan | Node.js 22 or newer (Bun `>=1.2.0` optional), ESM |
 | Lumen, `titan-lumen`, `netron-react` and `testing` | Node.js 22.12 or newer (`>=22.12.0`) |
 | Omnitron CLI and daemon | Node.js 22.14+ on 22.x, 23.6+ on 23.x, or 24+ ([installation requirements](../getting-started/installation.md#prerequisites)) |
-| Source workspace | pnpm 12.16.1; use the version in the root `packageManager` field |
+| Source workspace | pnpm 12.31.0; use the version in the root `packageManager` field |
 | TypeScript applications | Legacy decorators and decorator metadata; see the [quickstart](../getting-started/quickstart.md) |
 | Browser RPC | `netron-browser`; HTTP and WebSocket, independent of the UI framework |
 | React integration | `netron-react` and Prism; consult their `peerDependencies` for React and UI dependencies |
@@ -25,7 +25,7 @@ The [API index](./api-index.mdx) records a Git snapshot of the public exports. C
 
 ## Implemented API versus design {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) and [Event flows](../omnitron/flows.md) include workflows available since 0.4.15 (current release: `0.4.43`). Pages marked **Design proposal** or **Design RFC** describe additional guarantees or application-level behaviour. The
+[Agent Studio](../omnitron/studio.md#team-room) and [Event flows](../omnitron/flows.md) include workflows available since 0.4.15 (current release: `0.4.45`). Pages marked **Design proposal** or **Design RFC** describe additional guarantees or application-level behaviour. The
 [authorisation section](../auth/index.md) includes such designs; it is not
 a switch that installs a complete permissions system.
 

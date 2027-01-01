@@ -3,15 +3,15 @@ sidebar_position: 5
 id: "fr/titan/di/multi-injection"
 slug: "/fr/docs/titan/di/multi-injection"
 title: "Injection multiple"
-description: "Un jeton, plusieurs fournisseurs — le modèle canonique pour les plugins, les validateurs et les chaînes de middlewares."
+description: "Un jeton, plusieurs fournisseurs — le modèle canonique pour les plugins, validateurs et chaînes de middleware."
 locale: "fr"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "073a9fcea4bd091b"
+canonicalSha256: "eae7cd9002252d86"
 ---
 
 # Injection multiple {#multi-injection}
 
-L'injection multiple associe un seul jeton à plusieurs fournisseurs. Résoudre ce jeton renvoie un tableau contenant l'ensemble de ces fournisseurs. C'est la base de tout modèle de plugin ou de registre dans Titan.
+L'injection multiple consiste à associer plusieurs fournisseurs à un même jeton. La résolution du jeton renvoie un tableau contenant chacun d'eux. C'est le fondement de tout modèle de plugin ou de registre dans Titan.
 
 ## Le modèle de base {#the-basic-pattern}
 
@@ -51,7 +51,7 @@ class PasswordValidator implements IValidator {
 class ValidationModule {}
 ```
 
-(`useExisting` est également accepté à l'exécution via `defineExisting` / `@Module`, tandis que `ProviderWithToken` type la propriété d'alias en tant que `useToken`.)
+(`useExisting` est également accepté à l'exécution via `defineExisting` / `@Module`, tandis que `ProviderWithToken` type la propriété d'alias comme `useToken`.)
 
 Un consommateur injecte le tableau avec `@InjectAll` (ou `@InjectMany`) depuis `@omnitron-dev/titan/decorators` — **et non** `@Inject`, qui ne résout que le premier fournisseur :
 
@@ -70,26 +70,21 @@ class SignupService {
 }
 ```
 
-Le tableau contient chaque fournisseur enregistré pour `VALIDATORS`, dans l'ordre où ils ont été enregistrés. De nouveaux validateurs dans de nouveaux modules s'intègrent sans modifier le consommateur.
+Le tableau contient chaque fournisseur enregistré pour `VALIDATORS`, dans l'ordre où ils ont été enregistrés. Les enregistrements multi-fournisseurs non transitoires reçoivent des clés de cache `Symbol` privées afin que plusieurs fournisseurs sur le même jeton (ou entre conteneurs ancêtres) n'entrent jamais en collision dans `instances` ou `scopedInstances` ; `resolveAll` et `resolveMany` donnent aux conteneurs enfants la propriété des ressources héritées de portée scoped ou requête tout en conservant les singletons sur le conteneur d'enregistrement. De nouveaux validateurs dans de nouveaux modules s'intègrent sans modifier le consommateur.
 
 > **Utilisez `@InjectAll` / `resolveAll` — et non `@Inject` / `resolve` :**
-> `@InjectAll(token)` et `@InjectMany(token)` sont exportés depuis
-> `@omnitron-dev/titan/decorators` (et non depuis la racine `@omnitron-dev/titan`).
-> Par programmation, appelez `container.resolveAll(VALIDATORS)` — un simple
-> `container.resolve(VALIDATORS)` ne résout **que le premier** fournisseur
-> enregistré. Lors d'un enregistrement programmatique sur un jeton non multiple, passez
-> `{ multi: true }` comme troisième argument à `container.register(token, provider, { multi: true })`
-> (ou créez le jeton avec `createMultiToken<T>(name)`).
+> `@InjectAll(token)` et `@InjectMany(token)` sont exportés depuis `@omnitron-dev/titan/decorators` (et non depuis la racine `@omnitron-dev/titan`).
+> Par programmation, appelez `container.resolveAll(VALIDATORS)` — un simple `container.resolve(VALIDATORS)` résout **uniquement le premier** fournisseur enregistré. Lors d'un enregistrement programmatique sur un jeton non multiple, passez `{ multi: true }` comme troisième argument à `container.register(token, provider, { multi: true })` (ou créez le jeton avec `createMultiToken<T>(name)`).
 
 ## Pourquoi c'est important {#why-this-matters}
 
-L'alternative — un registre maintenu par le consommateur — couple le consommateur et le contributeur. Ajouter un nouveau validateur implique alors de modifier le consommateur. Avec l'injection multiple, le consommateur dépend d'un jeton ; les contributeurs dépendent de ce jeton. Les deux ne se rencontrent jamais.
+L'alternative — un registre maintenu par le consommateur — couple le consommateur et le contributeur. Ajouter un nouveau validateur implique de modifier le consommateur. Avec l'injection multiple, le consommateur dépend d'un jeton ; les contributeurs dépendent de ce jeton. Les deux ne se rencontrent jamais.
 
 C'est le cœur de chaque point d'extensibilité dans Titan :
 
 - **Indicateurs de santé** — les modules contribuent, l'agrégateur consomme.
-- **Middlewares DI** — les modules contribuent, le conteneur consomme.
-- **Middlewares Netron RPC** — les modules contribuent, Netron consomme.
+- **Middleware DI** — les modules contribuent, le conteneur consomme.
+- **Middleware RPC Netron** — les modules contribuent, Netron consomme.
 - **Tâches de phase de cycle de vie** — les modules contribuent, le coordinateur consomme.
 - **Gestionnaires d'événements personnalisés** — les modules contribuent, le bus consomme.
 
@@ -97,7 +92,7 @@ Tous utilisent l'injection multiple en interne.
 
 ## Jetons multiples inter-modules {#cross-module-multi-tokens}
 
-Les jetons multiples se composent entre modules. Si le module A enregistre deux fournisseurs et le module B en enregistre un, un consommateur qui importe les deux obtient les trois :
+Les jetons multiples se composent entre modules. Si le module A enregistre deux fournisseurs et le module B en enregistre un, un consommateur qui importe les deux reçoit les trois :
 
 ```typescript
 @Module({
@@ -126,11 +121,11 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-L'accumulation correspond à la composition à l'exécution de `imports`. Retirez `ExtraValidatorsModule` de la racine, et `SignupService` ne voit plus que les validateurs principaux — sans aucune autre modification de code.
+L'accumulation correspond à la composition à l'exécution de `imports`. Retirez `ExtraValidatorsModule` du module racine, et `SignupService` ne verra plus que les validateurs principaux — sans aucune autre modification de code.
 
 ## Ordre {#order}
 
-Les fournisseurs sont enregistrés dans l'ordre où leurs modules sont découverts, lequel suit le graphe de `imports`. Au sein d'un module, l'enregistrement suit l'ordre dans `providers`. Le résultat est déterministe, mais lié à l'ordre d'importation ; si l'ordre compte (pour des chaînes de middlewares, par exemple), rendez-le explicite :
+Les fournisseurs sont enregistrés dans l'ordre où leurs modules sont découverts, qui suit le graphe de `imports`. Au sein d'un module, l'enregistrement suit l'ordre dans `providers`. Le résultat est déterministe mais lié à l'ordre d'importation ; donc si l'ordre importe (par exemple pour les chaînes de middleware), rendez-le explicite :
 
 ```typescript
 interface IMiddleware {
@@ -155,13 +150,13 @@ const validators = container.resolveAll(VALIDATORS);  // [] if nothing registere
 for (const v of validators) v.validate(input);         // loop is a no-op
 ```
 
-## Mélanger multiple et unique {#mixing-multi-and-single}
+## Mélanger enregistrement simple et multiple {#mixing-multi-and-single}
 
-Enregistrer un fournisseur `multi: true` pour un jeton qui possède déjà un enregistrement unique convertit l'enregistrement de ce jeton en une liste multi-fournisseurs contenant à la fois le fournisseur d'origine et le nouveau (cela ne lève pas d'erreur). Enregistrer un *deuxième* fournisseur unique sans `multi: true` (et sans `{ override: true }`) lève `DuplicateRegistrationError`. Gardez chaque jeton systématiquement soit unique, soit multiple (`createMultiToken<T>`) pour éviter toute ambiguïté.
+Enregistrer un fournisseur `multi: true` pour un jeton qui possède déjà un enregistrement simple convertit l'enregistrement de ce jeton en une liste multi-fournisseurs contenant à la fois le fournisseur d'origine et le nouveau (cela ne lève pas d'erreur). Enregistrer un *deuxième* fournisseur simple sans `multi: true` (et sans `{ override: true }`) lève `DuplicateRegistrationError`. Gardez chaque jeton de manière cohérente soit simple, soit multiple (`createMultiToken<T>`) pour éviter toute ambiguïté.
 
 ## Un exemple concret — les indicateurs de santé {#a-real-example--health-indicators}
 
-Le module de l'écosystème `titan-health` utilise l'injection multiple afin que tout module puisse contribuer un indicateur sans modifier le consommateur :
+Le module de l'écosystème `titan-health` utilise l'injection multiple afin que n'importe quel module puisse contribuer un indicateur sans modifier le consommateur :
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
@@ -184,12 +179,12 @@ class StripeHealth implements IHealthIndicator {
 class PaymentsModule {}
 ```
 
-Ajouter `PaymentsModule` au module racine ajoute l'indicateur à l'agrégateur de santé. Retirer le module retire l'indicateur. Aucune autre modification de code.
+Ajouter `PaymentsModule` au module racine ajoute l'indicateur à l'agrégateur de santé. Retirer le module retire l'indicateur. Aucun autre changement de code n'est nécessaire.
 
-Le nom exact et la forme du jeton appartiennent à `titan-health` ; le modèle présenté ci-dessus est la recette générale de l'injection multiple.
+Le nom exact du jeton et sa forme appartiennent à `titan-health` ; le modèle illustré ci-dessus constitue la recette générale de l'injection multiple.
 
 ## Anti-modèles {#anti-patterns}
 
-- **Oublier `multi: true`.** Sans `multi: true` (ou `createMultiToken` avec `{ multi: true }` explicite sur `container.register`), un deuxième enregistrement lève `DuplicateRegistrationError`, à moins que `{ override: true }` ne soit passé.
-- **Utiliser `@Inject` / `container.resolve` sur un jeton multiple.** Les deux ne renvoient que le premier fournisseur (et `resolve` lève une erreur lorsqu'il est vide) ; utilisez toujours `@InjectAll` (depuis `@omnitron-dev/titan/decorators`) et `container.resolveAll`.
-- **Comportement dépendant de l'ordre sans ordonnancement explicite.** `resolveAll` renvoie un nouveau tableau à chaque appel, ordonné selon l'enregistrement. Si votre consommateur suppose un ordre précis, encodez cet ordre dans les fournisseurs eux-mêmes (champ `priority`, étape de tri) — ne vous fiez pas à une coïncidence liée à l'ordre d'importation.
+- **Oublier `multi: true`.** Sans `multi: true` (ou `createMultiToken` avec `{ multi: true }` explicite sur `container.register`), un deuxième enregistrement lève `DuplicateRegistrationError`, sauf si `{ override: true }` est passé.
+- **Utiliser `@Inject` / `container.resolve` sur un jeton multiple.** Les deux ne renvoient que le premier fournisseur (et `resolve` lève une erreur lorsque la liste est vide) ; utilisez toujours `@InjectAll` (depuis `@omnitron-dev/titan/decorators`) et `container.resolveAll`.
+- **Comportement dépendant de l'ordre sans ordonnancement explicite.** `resolveAll` renvoie un nouveau tableau à chaque appel, ordonné par ordre d'enregistrement. Si votre consommateur suppose un ordre spécifique, encodez cet ordre dans les fournisseurs eux-mêmes (champ `priority`, étape de tri) — ne vous fiez pas au hasard de l'ordre d'importation.

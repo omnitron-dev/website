@@ -1,20 +1,19 @@
 ---
 id: "pt-br/titan/modules/storage"
 slug: "/pt-br/docs/titan/modules/storage"
-title: "Módulo titan-storage"
-description: "Armazenamento de objetos local e S3 sob um único contrato de adaptador por streaming."
+title: "Armazenamento Titan"
+description: "Armazenamento de objetos local e S3 sob um único contrato de adaptador de streaming."
 locale: "pt-br"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "47f8104d7ea852eb"
+canonicalSha256: "882ffdfa6da728d1"
 ---
 
-# Módulo titan-storage {#titan-storage}
+# Armazenamento Titan {#titan-storage}
 
-O pacote `@omnitron-dev/titan-storage` fornece `StorageAdapter`, `LocalAdapter`,
+`@omnitron-dev/titan-storage` fornece `StorageAdapter`, `LocalAdapter`,
 `S3Adapter`, `StorageModule` e o token de injeção `STORAGE_ADAPTER`.
-Ele gerencia os bytes dos objetos e o ciclo de vida do adaptador. Registros de conta,
-autorização, tenants, cotas, links de compartilhamento e metadados da aplicação
-continuam sendo responsabilidade do código da aplicação.
+Ele é responsável pelos bytes dos objetos e pelo ciclo de vida do adaptador. Registros de conta, autorização,
+tenants, cotas, links de compartilhamento e metadados da aplicação permanecem no código da aplicação.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -41,13 +40,12 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-O módulo fornece `StorageModule.forRoot({ backend: 's3' | 'local' })` (sem as
-opções `forRootAsync` ou `isGlobal`) e registra um adaptador selecionado usando
-as dependências de configuração e logger do Titan. Atualmente, o pacote inclui as
-dependências do SDK do S3; escolher o backend local evita inicializar um cliente
-S3, mas não remove esses pacotes da instalação. Ambos os adaptadores implementam
-a mesma interface de streaming no lado do servidor; este não é um cliente de
-upload para navegador.
+O módulo fornece `StorageModule.forRoot({ backend: 's3' | 'local' })` (sem
+opção `forRootAsync` ou `isGlobal`) e registra o adaptador selecionado usando
+as dependências de configuração e logger do Titan. O pacote atualmente inclui as
+dependências do SDK S3; escolher o backend local evita inicializar um cliente S3,
+mas não remove esses pacotes da instalação. Ambos os adaptadores implementam
+a mesma interface de streaming no lado do servidor; este não é um cliente de upload para navegador.
 
 ## Configuração e ciclo de vida {#configuration-and-lifecycle}
 
@@ -58,32 +56,29 @@ upload para navegador.
 
 Se `storage.s3` estiver ausente, o S3 lê `S3_ENDPOINT`, `S3_ACCESS_KEY`,
 `S3_SECRET_KEY` e `S3_BUCKET` do ambiente — todas as quatro variáveis devem
-estar definidas, caso contrário a inicialização lança um erro. Forneça as
-credenciais por meio da configuração em tempo de execução. A inicialização local
-resolve o caminho configurado em relação ao diretório de trabalho da aplicação
-sem criar arquivos. A primeira operação de armazenamento cria e valida a raiz;
-operações simultâneas compartilham esse trabalho. Portanto, um adaptador local não
-utilizado deixa o sistema de arquivos intacto quando outro provedor atende à
-aplicação. Uma falha na inicialização é propagada para todos os chamadores em
-espera e pode ser tentada novamente após a resolução do problema de armazenamento.
+estar definidas ou a inicialização lançará uma exceção. Forneça as credenciais por meio da
+configuração em tempo de execução. A inicialização local resolve o caminho configurado em relação
+ao diretório de trabalho da aplicação sem criar arquivos. A primeira operação de
+armazenamento cria e valida a raiz; operações concorrentes compartilham esse trabalho.
+Um adaptador local não utilizado, portanto, deixa o sistema de arquivos intacto quando outro
+provedor atende à aplicação. Falhas na inicialização alcançam todos os chamadores
+em espera e podem ser tentadas novamente após o reparo do problema de armazenamento.
 
-A inicialização do S3 cria seu cliente; o encerramento o destrói. A
-responsabilidade pelo ciclo de vida pertence ao Titan quando o adaptador é
-registrado como provedor de módulo. Um chamador que instancia um adaptador
-diretamente deve invocar seu ciclo de vida por conta própria.
+A inicialização do S3 cria seu cliente; o encerramento o destrói. A responsabilidade pelo ciclo de vida
+pertence ao Titan quando o adaptador é registrado como um provedor de módulo. Um chamador
+que instancia um adaptador diretamente deve invocar seu ciclo de vida por conta própria.
 
-`LocalAdapter.exists()` retorna `false` para um objeto ausente, permitindo que
-erros de permissão, caminhos inseguros e metadados corrompidos se propaguem como
-erros. `S3Adapter.exists()` retorna `false` em qualquer erro de `HeadObject`
-(incluindo falhas de autenticação, permissão ou rede), portanto verifique `head()`
-diretamente quando precisar distinguir objetos ausentes de erros de transporte
-ou de credenciais. O cálculo de uso falha em diretórios ilegíveis em vez de
-retornar um total parcial aparentemente completo. Mantenha dados persistentes
-fora de runtimes selados da aplicação e do execution-owner.
+Tanto `LocalAdapter.exists()` quanto `S3Adapter.exists()` retornam `false` **apenas**
+para um objeto ausente (`ENOENT` localmente; HTTP 404 `NotFound` ou `NoSuchKey` no
+S3), permitindo que erros de permissão (403), caminhos inseguros, falhas de conexão
+e erros ambíguos sejam propagados. O cálculo de uso
+falha em diretórios ilegíveis em vez de retornar um total parcial aparentemente
+completo. Mantenha os dados persistentes fora dos runtimes selados da aplicação e
+do proprietário de execução.
 
 ## Operações {#operations}
 
-Passe a chave original do objeto ao adaptador S3 ao copiar. Uma chave como `каталог/a b%20.png` mantém tanto seu espaço quanto seu `%20` literal. O adaptador codifica o cabeçalho de cópia.
+Passe a chave original do objeto para o adaptador S3 ao copiar. Uma chave como `каталог/a b%20.png` preserva tanto o espaço quanto o `%20` literal. O adaptador codifica o cabeçalho de cópia.
 
 | Superfície | Métodos |
 | --- | --- |
@@ -95,29 +90,41 @@ Passe a chave original do objeto ao adaptador S3 ao copiar. Uma chave como `ка
 | Uso | `getStorageInfo` |
 
 `put` aceita um `Readable` ou `Buffer` do Node e `PutOptions`; `get` retorna um
-stream com metadados de conteúdo e oferece suporte a intervalos de bytes e
-leituras condicionais. `list` usa tokens de continuação e pode agrupar prefixos.
-Os resultados de cópia e upload trazem uma ETag e podem incluir um ID de versão
-do backend. Não deduza o versionamento a partir de um campo opcional do resultado.
+stream com metadados de conteúdo e oferece suporte a intervalos de bytes e leituras condicionais.
+`list` usa tokens de continuação e pode agrupar prefixos. Os resultados de cópia e upload
+trazem uma ETag e podem incluir um ID de versão do backend. Não infira versionamento a partir de
+um campo de resultado opcional.
 
 | Contrato de opção | Campos |
 | --- | --- |
 | `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
-| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince` |
+| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince`, `signal?: AbortSignal` |
+| `HeadOptions` | `signal?: AbortSignal` |
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
-O `S3Adapter` armazena em cache os resultados de `getStorageInfo()` por `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
-agrupa chamadas de `deleteMany` em lotes de `1_000` chaves (`S3_DELETE_BATCH`) e
-retorna `contentType: ''` nas entradas de `list()` (use `head()` para obter o
-tipo de conteúdo armazenado). No `LocalAdapter`, `put()` calcula uma ETag MD5 e
-ignora `checksumSHA256` / `contentLength`; `get()` lança `new Error('Not Modified')`
-em caso de incompatibilidade condicional; `list()` define `maxKeys` como `1000`
-por padrão (lançando `RangeError` para valores inválidos); `uploadPart()` valida
-`partNumber` no intervalo `1..10000`; e `getSignedUrl()` retorna uma URI local
-`file` provisória contendo `?expires=<ms>`.
+`get(key, { signal })` e `head(key, { signal })` aceitam um `AbortSignal` tanto em
+`S3Adapter` quanto em `LocalAdapter`: abortar cancela requisições pendentes do SDK ou do sistema
+de arquivos, destrói um stream S3 ainda não consumido no meio dos cabeçalhos e interrompe o stream
+retornado (incluindo leituras por intervalo de bytes).
 
-### Leitura/gravação por streaming e URLs assinadas {#streaming-and-signed-urls}
+`S3Adapter` armazena em cache os resultados de `getStorageInfo()` por `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
+unifica varreduras frias concorrentes de bucket entre chamadores (preenchendo o cache apenas
+após a travessia completa, retornando cópias rasas e abortando varreduras ativas em
+`onDestroy()` ou reinicialização), agrupa chamadas de `deleteMany` em lotes de `1_000` chaves
+(`S3_DELETE_BATCH`), rejeita tokens de paginação S3 ausentes, em branco, cíclicos ou que não avançam
+em `list()`, `listParts()` e `getStorageInfo()`, e
+retorna `contentType: ''` nas entradas de `list()` (use `head()` para o tipo de conteúdo
+armazenado). Inspecione os contadores de transporte de leitura do S3 e as filas de sockets do agente HTTP por meio de
+`S3Adapter.getReadMetrics(): S3ReadMetrics` (expondo `S3ReadCounters` numéricos
+para `GET`/`HEAD`/`LIST` além de `pool: { active, idle, queued }`, excluindo
+`ListParts` e chamadores em espera cancelados, sem chaves, buckets, endpoints ou cabeçalhos). No `LocalAdapter`, `put()` calcula uma ETag MD5 e ignora
+`checksumSHA256` / `contentLength`; `get()` lança `new Error('Not Modified')`
+em caso de incompatibilidade condicional; `list()` define `maxKeys` como `1000` por padrão (lançando
+`RangeError` para valores inválidos); `uploadPart()` valida `partNumber` no intervalo `1..10000`; e `getSignedUrl()`
+retorna uma URI `file` local provisória contendo `?expires=<ms>`.
+
+### Leitura/gravação em streaming e URLs assinadas {#streaming-and-signed-urls}
 
 ```typescript
 import { Readable } from 'node:stream';
@@ -177,34 +184,30 @@ export async function uploadLargeObject(
 }
 ```
 
-Para armazenamento local, conceda ao serviço acesso exclusivo de gravação à sua
-raiz. As operações de objeto rejeitam caminhos que escapam da raiz e links
-simbólicos abaixo dela. O diretório `.uploads` e os arquivos auxiliares
-`.meta.json` pertencem ao adaptador. Um cursor de listagem pertence ao prefixo e
-ao delimitador que o emitiram. Uma página contabiliza tanto objetos quanto
-prefixos agrupados no limite de `maxKeys`.
+Para o armazenamento local, conceda ao serviço acesso exclusivo de escrita à sua raiz.
+As operações de objeto rejeitam caminhos que escapem da raiz e links simbólicos abaixo
+dela. O diretório `.uploads` e os arquivos auxiliares `.meta.json` pertencem ao adaptador.
+Um cursor de listagem pertence ao prefixo e ao delimitador que o emitiram.
+Uma página contabiliza tanto objetos quanto prefixos agrupados em `maxKeys`.
 
-Um ID de upload multipart fica vinculado à sua chave de objeto original. A
-finalização confere a numeração das partes e as ETags fornecidas e monta o objeto
-no mesmo sistema de arquivos antes de substituir seu conteúdo. Um recibo de
-parte inválido mantém o conteúdo anterior disponível e as partes enviadas prontas
-para nova tentativa.
+Um ID de upload multipart está vinculado à chave original do seu objeto. A finalização
+confere a numeração e as ETags informadas para cada parte e monta o objeto no
+mesmo sistema de arquivos antes de substituir seu conteúdo. Um comprovante de parte inválido mantém
+o conteúdo anterior disponível e as partes enviadas prontas para uma nova tentativa.
 
-Use `listParts` para obter do backend a numeração oficial das partes e suas
-ETags antes de concluir um upload multipart. O controle local de uploads
-multipart fica em memória e é perdido quando o processo reinicia; use um backend
-durável quando essa restrição for inaceitável. O comportamento de URL assinada do
-adaptador local também exige uma rota HTTP de entrega na aplicação. O relatório
-de uso do S3 é armazenado em cache; ele não funciona como um controle atômico de cota.
+Use `listParts` para obter a numeração de partes e as ETags autoritativas do backend
+antes de concluir um upload multipart. O controle local de uploads multipart é mantido em memória
+e é perdido ao reiniciar o processo; use um backend durável quando essa restrição for
+inaceitável. O comportamento de URL assinada do adaptador local também exige uma rota de
+entrega HTTP na aplicação. O relatório de uso do S3 é armazenado em cache; ele não é uma barreira atômica de cota.
 
 ## Fronteira da aplicação {#application-boundary}
 
-Resolva uma chave de objeto permitida antes de chamar o adaptador. Aplique a
-propriedade dos recursos, a política de acesso, os limites de upload e as
-alterações transacionais de metadados nos serviços da aplicação. Nunca deduza
-autorização apenas pelo sucesso de uma operação de armazenamento. Erros de
-exclusão parcial devem permanecer visíveis para as tarefas de limpeza.
+Resolva uma chave de objeto permitida antes de chamar o adaptador. Aplique a posse
+de recursos, a política de acesso, os limites de upload e as alterações transacionais de metadados nos
+serviços da aplicação. Nunca derive autorização apenas a partir de uma operação de
+armazenamento bem-sucedida. Erros de exclusão parcial devem permanecer visíveis para as tarefas de limpeza.
 
 Consulte [fronteiras de composição](../../foundations/composition.md),
 [política de acesso compartilhada](../../auth/access-policy.md) e o
-[índice da API](../../reference/api-index.mdx) para ver todos os tipos exportados.
+[índice da API](../../reference/api-index.mdx) para obter os tipos completos exportados.

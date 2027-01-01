@@ -118,6 +118,13 @@ while (true) {
 `IBackoffOptions` also accepts `jitterMode` (`'additive' | 'centered'`),
 `minMs`, and `random` (for deterministic testing).
 
+`computeBackoff` also provides a unified second overload shared with
+`@omnitron-dev/titan-pm`: `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(1-based `attempt`, returning whole milliseconds; `BackoffConfig` accepts
+`type: 'fixed' | 'linear' | 'exponential'` [default `'exponential'`],
+`initial` [default `300` ms], `max` [default `30_000` ms], `factor` [default `2`
+for exponential, `1` for linear], and symmetric `jitter` [default `0`]).
+
 ## Retry strategies registry {#retry-strategies-registry}
 
 `utils/retry.ts` exposes a family of named strategy factories:

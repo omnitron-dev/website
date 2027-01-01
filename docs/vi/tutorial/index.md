@@ -6,13 +6,13 @@ title: "Tổng quan"
 description: "Hướng dẫn 6 bước — từ thư mục trống đến ứng dụng được triển khai."
 locale: "vi"
 canonicalId: "tutorial/index"
-canonicalSha256: "fc2c1c2be4d8b97a"
+canonicalSha256: "b5ce82eed75c60aa"
 ---
 
 # Hướng dẫn — từ con số không đến triển khai hoàn chỉnh {#tutorial-from-zero-to-deployed}
 
 Xây dựng tiếp từ [lệnh gọi HTTP đầu tiên](../getting-started/quickstart.md#inside-the-call).
-Mỗi bước bổ sung một tầng và có phần kiểm tra trước khi bạn chuyển sang bước tiếp theo. Hãy sử dụng cùng một phiên bản phát hành Omnitron SDK xuyên suốt workspace. Các ví dụ này nhắm tới phiên bản 0.4.43.
+Mỗi bước bổ sung một tầng và có phần kiểm tra trước khi bạn chuyển sang bước tiếp theo. Hãy sử dụng cùng một phiên bản phát hành Omnitron SDK xuyên suốt workspace. Các ví dụ này nhắm tới phiên bản 0.4.45.
 
 Khi hoàn thành, bạn sẽ có:
 - Một backend Titan với xác thực + cơ sở dữ liệu.

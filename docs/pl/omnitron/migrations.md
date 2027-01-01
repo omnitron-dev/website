@@ -2,24 +2,23 @@
 id: "pl/omnitron/migrations"
 slug: "/pl/docs/omnitron/migrations"
 title: "Migracje baz danych"
-description: "Definiuj, sprawdzaj i wykonuj migracje baz danych za pomocą wspólnego API i CLI platformy Omnitron."
+description: "Definiowanie, inspekcja i wykonywanie migracji baz danych za pomocą wspólnego API i CLI platformy Omnitron."
 locale: "pl"
 canonicalId: "omnitron/migrations"
-canonicalSha256: "0d8607349b9e8d99"
+canonicalSha256: "02297672ca98cecb"
 ---
 
 # Migracje baz danych {#database-migrations}
 
 Używaj `@omnitron-dev/omnitron/migration` do definiowania, wykonywania i
-sprawdzania migracji. Polecenie `omnitron migrate` korzysta z tego samego API.
-Aplikacje nie potrzebują osobnej zależności Kysera ani drugiego narzędzia CLI do
-migracji.
+inspekcji migracji. Polecenie `omnitron migrate` korzysta z tego samego API.
+Aplikacje nie potrzebują osobnej zależności Kysera ani drugiego CLI do migracji.
 
 ## Zacznij od jednej konfiguracji {#start-with-one-configuration}
 
-Zainstaluj Omnitron oraz sterownik używany przez Twoją aplikację. Ten przykład
-dla PostgreSQL pożycza pulę połączeń przez wąski adapter; nie inicjalizuje Titan
-DI ani nie uruchamia demona.
+Zainstaluj Omnitron oraz sterownik używany przez Twoją aplikację. Poniższy
+przykład dla PostgreSQL wypożycza pulę połączeń przez wąski adapter; nie
+inicjalizuje Titan DI ani nie uruchamia demona.
 
 ```typescript title="omnitron.migrations.ts"
 import { Pool } from 'pg';
@@ -53,75 +52,72 @@ omnitron --json migrate verify
 omnitron migrate down --steps 1
 ```
 
-Opcja `--config path/to/config.ts` wybiera inną konfigurację. Domyślną komendą
-jest `status`; inspekcja nigdy nie aplikuje migracji. Opcja `--daemon` jawnie
-wybiera rejestr i bazę danych demona. Nie można jej łączyć z `--config`.
-Opcja `--to NAME` aplikuje prefiks włącznie ze wskazaną migracją; `--steps N`
-jest prawidłowe wyłącznie dla `down`. Nieprawidłowe lub sprzeczne argumenty
-kończą się błędem jeszcze przed otwarciem połączenia z bazą danych.
+Flaga `--config path/to/config.ts` wybiera inną konfigurację. Domyślnym
+poleceniem jest `status`; inspekcja nigdy nie aplikuje migracji. Flaga
+`--daemon` jawnie wskazuje rejestr i bazę danych demona — nie można jej łączyć z
+`--config`. Opcja `--to NAME` aplikuje prefiks włącznie ze wskazaną migracją;
+`--steps N` obowiązuje tylko dla polecenia `down`. Nieprawidłowe lub sprzeczne
+argumenty kończą się błędem jeszcze przed otwarciem bazy danych.
 
-Polecenie `verify` kończy działanie z kodem 2 w przypadku zmienionych definicji,
-brakujących plików **lub nieznanych sum kontrolnych**. Pomyślna operacja kończy
+Polecenie `verify` zwraca kod wyjścia 2 w przypadku zmienionych definicji,
+brakujących plików **lub nieznanych sum kontrolnych**. Poprawna operacja kończy
 się kodem 0; pozostałe błędy zwracają niezerowy kod wyjścia oraz zawierają
-przyczynę i wskazówki dotyczące naprawy. Wyjście JSON stosuje standardowy
-kontrakt Omnitron `{ ok, data }` / `{ ok: false, error, diagnostic }`.
+przyczynę i wskazówki naprawcze. Wyjście JSON stosuje standardowy kontrakt
+platformy Omnitron: `{ ok, data }` / `{ ok: false, error, diagnostic }`.
 
-Bezpośrednie zapisy migracji z poziomu CLI wymagają samodzielnych uprawnień cyklu
-życia. Na zarejestrowanym kontrolerze użyj [planu schematu backendu](./cli.md#backend-replacement)
-do zmian schematu demona. W samodzielnym ekosystemie udostępniającym skrypty
-migracji pakietów polecenie `omnitron infra migrate --dry-run` wyświetla
-rozwiązane pakiety w kolejności zależności.
+Bezpośredni zapis migracji z poziomu CLI jest dozwolony wyłącznie przy samodzielnych uprawnieniach do sterowania cyklem życia. Na zarejestrowanym kontrolerze do zmian schematu demona użyj [planu schematu backendu](./cli.md#backend-replacement). W samodzielnym ekosystemie udostępniającym skrypty migracyjne pakietów polecenie `omnitron infra migrate --dry-run` wyświetla wyznaczone pakiety w kolejności zależności.
 
 ## Gwarancje i ograniczenia {#guarantees-and-limits}
 
 | Mechanizm | Zachowanie |
 | --- | --- |
-| Wykonywanie | Kysera utrzymuje jeden silnik, obejmujący CLI oraz API zgodności Titan |
-| Blokowanie w PostgreSQL | Jedno przypięte połączenie utrzymuje blokadę doradczą (advisory lock) i wykonuje migracje; pula z jednym połączeniem działa |
-| Domyślna atomowość | Treść każdej migracji, wiersz historii oraz suma kontrolna są zatwierdzane razem |
-| Atomowość partii | `transactionMode: 'batch'` zatwierdza całą operację razem; wymaga transakcji i zatrzymywania w razie błędów |
-| Inspekcja | `status`, `inspect` oraz uruchomienia próbne (`dry run`) nie tworzą tabel ani nie przejmują historii |
-| Integralność | Definicje SQL mają skróty zawartości; dowolne wywołania zwrotne muszą zapewniać stabilne pole `checksum` |
-| Wycofywanie | Brakujące definicje lub brakujące procedury obsługi `down` odrzucają cały plan przed jakimkolwiek wycofaniem |
+| Wykonywanie | Kysera jest jedynym silnikiem wykonawczym, obejmującym również CLI oraz API zgodności Titan |
+| Blokady w PostgreSQL | Jedno przypięte połączenie utrzymuje blokadę doradczą (advisory lock) i wykonuje migracje; działa również pula z jednym połączeniem |
+| Domyślna atomowość | Treść każdej migracji, wpis w historii i suma kontrolna są zatwierdzane razem |
+| Atomowość wsadowa | Tryb `transactionMode: 'batch'` zatwierdza całą operację jednocześnie; wymaga transakcji i przerywania przy błędach |
+| Inspekcja | Polecenia `status`, `inspect` i uruchomienia próbne (dry run) nie tworzą tabel ani nie przejmują historii |
+| Integralność | Definicje SQL mają skróty zawartości; dowolne funkcje zwrotne muszą dostarczać stabilną wartość `checksum` |
+| Wycofywanie (rollback) | Brakujące definicje lub brakujące procedury `down` odrzucają cały plan przed wykonaniem jakiegokolwiek wycofania |
 | Ponawianie | Brak ślepego ponawiania po niejednoznacznym błędzie połączenia; najpierw sprawdź trwałą historię |
-| Czyszczenie | Polecenia zamykają własne połączenia oraz zachowują zarówno błędy operacji, jak i czyszczenia |
+| Sprzątanie zasobów | Polecenia zamykają posiadane połączenia i zachowują zarówno błędy operacji, jak i błędy zamykania |
 
-Nowe wykonania migracji dla PostgreSQL demona oraz lokalnego SQLite zapisują
-sumy kontrolne za pośrednictwem tego samego silnika. Starsze proceduralne
-definicje demona zawierają zadeklarowane skróty źródłowe SHA-256, sprawdzane w CI
-względem swoich niezmiennych plików źródłowych; transpilacja ani ścieżki
-instalacji ich nie zmieniają. Nowe definicje SQL używają `defineSqlMigration`,
-aby wyliczać skrót bezpośrednio z kodu SQL.
+Nowe uruchomienia migracji PostgreSQL demona oraz lokalnego SQLite zapisują sumy
+kontrolne przez ten sam silnik. Starsze proceduralne definicje demona zawierają
+zadeklarowane skróty źródłowe SHA-256, weryfikowane względem niezmiennych plików
+źródłowych w CI; transpilacja ani ścieżki instalacji ich nie zmieniają. Nowe
+definicje SQL używają `defineSqlMigration` do wyliczania skrótu bezpośrednio na
+podstawie kodu SQL.
 
-Świeża baza danych musi przejść polecenie `omnitron --json migrate up --daemon`,
-a następnie `omnitron --json migrate verify --daemon`. Starsze wiersze dziennika
+Świeża baza danych musi przejść `omnitron --json migrate up --daemon`, a
+następnie `omnitron --json migrate verify --daemon`. Starsze wiersze dziennika
 bez sum kontrolnych pozostają w stanie `unverified`: ani inspekcja, ani kolejne
-`up` nie tworzą historycznej integralności ani nie zastępują zapisanych czasów
-wykonania. Dodanie deklaracji sumy kontrolnej nie przepisuje istniejących treści
-migracji ani historii. Aktualizacja demona zawierająca te deklaracje wymaga
-guardiana obsługującego [weryfikowanego przejścia metadanych](./backend-handoff.md#checksum-metadata-on-existing-migrations).
-Kandydackie CLI zgłasza starszego guardiana przed zmianą stanu cyklu życia; jest
-to niezależne od aplikowania migracji schematu czy przejmowania historycznych
-skrótów.
+`up` nie wymyślają historycznej integralności ani nie nadpisują zapisanych
+czasów wykonania. Dodanie deklaracji sumy kontrolnej nie przepisuje treści
+istniejących migracji ani ich historii. Aktualizacja demona zawierającego takie
+deklaracje wymaga procesu guardian obsługującego
+[weryfikowane przejście metadanych](./backend-handoff.md#checksum-metadata-on-existing-migrations).
+Nowa wersja CLI zgłasza starszy proces guardian jeszcze przed zmianą stanu
+cyklu życia; jest to oddzielne od zastosowania migracji schematu lub przejęcia
+historycznych skrótów.
 
-PostgreSQL i SQLite obsługują transakcyjne zmiany schematu. DDL w MySQL może
-zatwierdzać się niejawnie, dlatego tryb partii (`batch`) odrzuca MySQL. SQLite
-nie ma międzyprocesowej blokady doradczej: równoległe zapisy mogą zakończyć się
-błędem zajętości (`busy`). Serializuj wdrożenia i obsługuj ten błąd jawnie.
-Proces będący właścicielem puli sterownika musi obserwować jej asynchroniczne
-zdarzenia błędów, a także odrzucone obietnice zapytań.
+PostgreSQL i SQLite obsługują transakcyjne zmiany schematu. Operacje DDL w MySQL
+mogą zatwierdzać się niejawnie, dlatego tryb wsadowy odrzuca MySQL. SQLite nie
+ma międzyprocesowej blokady doradczej: współbieżne operacje zapisu mogą
+zakończyć się błędem zajętości bazy (busy). Serializuj wdrożenia i jawnie
+obsługuj ten błąd. Proces będący właścicielem puli sterownika musi obserwować
+jej asynchroniczne zdarzenia błędów, a także odrzucone promisy zapytań.
 
-Tryb partii przyjmuje główny uchwyt bazy danych, a nie transakcję będącą
-własnością wywołującego. Haki zakończenia wtyczek uruchamiają się po
-zatwierdzeniu partii. `MigrationHookError.applied` oznacza, że zmiana w bazie
-danych została zatwierdzona mimo błędu obserwatora: nie uruchamiaj ponownie treści
-migracji, aby naprawić obserwator.
+Tryb wsadowy przyjmuje główny uchwyt bazy danych, a nie transakcję należącą do
+wywołującego. Hooki zakończenia wtyczek uruchamiają się po zatwierdzeniu wsadu.
+`MigrationHookError.applied` oznacza, że zmiana w bazie danych została
+zatwierdzona mimo błędu obserwatora: nie uruchamiaj ponownie treści migracji,
+aby naprawić obserwatora.
 
-## Przejmowanie istniejącej aplikacji {#adopt-an-existing-application}
+## Adopcja istniejącej aplikacji {#adopt-an-existing-application}
 
-Zachowaj wdrożony dziennik, nazwy wersji, kodowanie sum kontrolnych oraz
-tożsamość blokady. Nie twórz drugiego dziennika ani nie wnioskuj wykonania na
-podstawie istnienia tabel.
+Zachowaj wdrożony dziennik, nazwy wersji, kodowanie sum kontrolnych i
+identyfikator blokady. Nie twórz drugiego dziennika ani nie wnioskuj o wykonaniu
+migracji wyłącznie na podstawie istnienia tabel.
 
 ```typescript
 import { createMigrationRunner, createMigrationHistory } from '@omnitron-dev/omnitron/migration';
@@ -135,37 +131,39 @@ const runner = createMigrationRunner(db, migrations, {
 });
 ```
 
-Tekstowe tożsamości blokad używają funkcji PostgreSQL `hashtext`, zgodnej z
-aplikacjami, które wcześniej używały `pg_advisory_xact_lock(hashtext(...))`.
-Zachowaj tę tożsamość bez zmian podczas wdrożenia kroczącego (rolling deployment).
-Nowe aplikacje używają sumy kontrolnej wbudowanej w wiersz (inline) oraz
-monotonicznej kolumny `execution_order`; istniejące dzienniki muszą jawnie
-zadeklarować swój rzeczywisty układ. Adapter odrzuca żądaną kolumnę sortującą,
-która nie istnieje. Wyszukiwanie historii w PostgreSQL podąża za `search_path`
-połączenia; jawnie podana opcja `schema` przypina dziennik do tego schematu.
-Skonfigurowana tabela poboczna sum kontrolnych (sidecar) jest tworzona wyłącznie
-podczas zapisów; inspekcja nigdy jej nie tworzy. Niestandardowe metody
-`MigrationHistory` obsługują istniejące ograniczenia pamięci masowej bez
-ponownej implementacji wykonywania, transakcji czy blokowania.
+Tekstowe identyfikatory blokad korzystają z funkcji `hashtext` w PostgreSQL,
+zachowując zgodność z aplikacjami, które wcześniej używały
+`pg_advisory_xact_lock(hashtext(...))`. Nie zmieniaj tego identyfikatora
+podczas wdrożenia kroczącego (rolling deployment). Nowe aplikacje stosują sumę
+kontrolną zapisaną bezpośrednio w wierszu (inline) oraz monotoniczną kolumnę
+`execution_order`; istniejące dzienniki muszą jawnie wskazać swój rzeczywisty
+układ. Adapter odrzuca żądaną kolumnę porządkującą, jeśli ona nie istnieje.
+Wyszukiwanie historii w PostgreSQL podąża za `search_path` połączenia; jawnie
+podany parametr `schema` przypina dziennik do wskazanego schematu. Skonfigurowana
+tabela pomocnicza (sidecar) na sumy kontrolne jest tworzona wyłącznie przy
+zapisie; inspekcja nigdy jej nie tworzy. Własne metody `MigrationHistory`
+obsługują istniejące ograniczenia przechowywania danych bez konieczności ponownej
+implementacji wykonywania, transakcji ani blokad.
 
-Wiersz historyczny pozbawiony sumy kontrolnej jest **niezweryfikowany**, a nie
-stanowi dowodu niezmienionego źródła. Po przejrzeniu zaaplikowanych artefaktów
+Historyczny wiersz pozbawiony sumy kontrolnej jest **niezweryfikowany**, co nie
+dowodzi niezmienionego kodu źródłowego. Po przeglądzie zastosowanych artefaktów
 użyj jawnych metod runnera `adoptChecksums()` lub `baseline(names)`. Obie
-pobierają blokadę migracji; żadna nie nadpisuje istniejącego skrótu.
-`baseline` zapisuje wykonanie bez uruchamiania treści migracji, dlatego wymaga
-dowodu, że schemat już jest zgodny.
+pobierają blokadę migracji i żadna z nich nie nadpisuje istniejącego skrótu.
+Operacja baseline zapisuje wykonanie bez uruchamiania treści migracji, dlatego
+wymaga dowodu, że schemat jest już zgodny.
 
-Funkcje `createHardenedRunner` i `runMigrationCli` zachowują poprzedni format
-dziennika, blokady oraz sumy kontrolnej kodu źródłowego funkcji z Titan dla
-istniejących wdrożeń. Ich zachowanie trust-on-first-use oraz wykrywania dryfu
-przy wycofaniu pozostaje polityką zgodności; nowe aplikacje powinny używać
-`createMigrationRunner`. Starsze konstruktory błędów są eksportowane jako
-`LegacyMigrationLockError` oraz `LegacyMigrationChecksumError`.
+Funkcje `createHardenedRunner` oraz `runMigrationCli` zachowują poprzedni
+format dziennika, blokady i sumy kontrolnej kodu źródłowego funkcji z platformy
+Titan na potrzeby istniejących wdrożeń. Zachowania typu trust-on-first-use oraz
+obsługa rozbieżności przy wycofywaniu (rollback-drift) pozostają politykami
+zgodności; nowe aplikacje powinny korzystać z `createMigrationRunner`. Starsze
+konstruktory błędów są eksportowane jako `LegacyMigrationLockError` i
+`LegacyMigrationChecksumError`.
 
-## Migracje zarządzane przez stos {#stack-owned-migrations}
+## Migracje należące do stosu {#stack-owned-migrations}
 
 Zależność od bazy danych nie uprawnia do zmian schematu. Zadeklaruj jednego
-właściciela migracji poprzez alias jego aplikacji; nazwa bazy danych oraz katalog
+właściciela migracji za pomocą aliasu aplikacji; nazwa bazy danych i katalog
 pakietu mogą się różnić:
 
 ```typescript
@@ -198,81 +196,83 @@ infrastructure: {
 ```
 
 Pojedyncze powiązanie może być obiektem zamiast tablicy. Typ `MigrationBinding`
-jest eksportowany z `@omnitron-dev/omnitron`. Każdy moduł eksportuje pokazaną
-wyżej funkcję `defineMigrationConfig`. Jego adapter historii, kodowanie sum
-kontrolnych oraz blokada pozostają niezależne; tablica określa kolejność
-wykonania, a nie scalony dziennik.
+jest eksportowany z `@omnitron-dev/omnitron`. Każdy moduł eksportuje istniejącą
+funkcję `defineMigrationConfig` pokazaną powyżej. Jego adapter historii,
+kodowanie sum kontrolnych i blokada pozostają niezależne; tablica określa
+kolejność wykonywania, a nie scalony dziennik.
 
-Pole `config` jest względne wobec zadeklarowanego `cwd` aplikacji. Standardowe
-budowanie pakietu musi wyemitować `releaseConfig` wewnątrz skompilowanego
-ładunku. Wybrane wydania lokalne oraz zdalne wdrożenia używają dokładnie tego
-składnika zweryfikowanego artefaktu. Brakujące, zmienione lub wykraczające poza
-zakres składniki odrzucają wykonanie; zaimportowany alias zachowuje pakiet
-swojego producenta. Nie ma mechanizmu awaryjnego cofającego się do źródeł w
-repozytorium ani innego migratora.
+Ścieżka `config` jest względna wobec zadeklarowanego `cwd` aplikacji. Zwykła
+kompilacja pakietu musi wyemitować `releaseConfig` wewnątrz skompilowanego
+ładunku (payload). Wybrane wydania lokalne oraz wdrożenia zdalne wykorzystują
+dokładnie ten element zweryfikowanego artefaktu. Brakujące, zmienione lub
+wychodzące poza katalog artefaktu elementy blokują wykonanie; zaimportowany
+alias zachowuje pakiet swojego producenta. Nie ma mechanizmu awaryjnego powrotu
+do repozytorium źródłowego ani do innego migratora.
 
-Ten sam znormalizowany plan steruje uruchamianiem lokalnym, zdalnym wdrożeniem
-oraz diagnostyką. Przed udostępnieniem zasobów lokalny stos weryfikuje własność,
-ścieżki oraz rozwiązane docelowe połączenia. Przed pierwszym połączeniem
-migracyjnym każda konfiguracja jest importowana, a jej definicje są rozwiązywane
-w odizolowanym procesie potomnym. Fabryki definicji muszą wyłącznie ładować
-definicje; `connect()` odpowiada za tworzenie połączenia. Następnie wykonanie
-używa `executeMigrationOperation` z własnego SDK aplikacji. Wywołania zwrotne
-SQL i połączenia mogą nadal zawieść w czasie wykonywania; wstępna weryfikacja
-(preflight) nie dowodzi, że migracja zakończy się sukcesem.
+Ten sam znormalizowany plan napędza lokalne uruchamianie, zdalne wdrażanie i
+diagnostykę. Przed udostępnieniem zasobów (provisioning) lokalny stos sprawdza
+poprawność własności, ścieżek oraz wyznaczonych celów połączeń. Przed pierwszym
+połączeniem migracyjnym każda konfiguracja jest importowana, a jej definicje są
+rozwiązywane w odizolowanym procesie potomnym. Fabryki definicji mogą wyłącznie
+wczytywać definicje; za tworzenie połączenia odpowiada `connect()`. Następnie
+wykonanie korzysta z `executeMigrationOperation` pochodzącego z własnego SDK
+aplikacji. Funkcje zwrotne SQL oraz połączeń nadal mogą zakończyć się błędem w
+czasie wykonania; wstępna kontrola (preflight) nie gwarantuje powodzenia
+migracji.
 
-Konfiguracja otrzymuje pełny rozwiązany adres `DATABASE_URL`, włącznie z opcjami
-TLS oraz sesji. Ścieżka bazy danych musi odpowiadać zadeklarowanej bazie danych.
-Opcje zapytania nie mogą nadpisywać hosta, portu, bazy danych ani poświadczeń z
-adresu URL. Sprzeczni właściciele tego samego rozwiązanego celu powodują
-odrzucenie planu. Rozwiązywanie zarządzanych sekretów (vault) pozostaje częścią
-istniejącego kontraktu środowiska stosu; sekrety nigdy nie są przekazywane jako
-argumenty poleceń.
+Konfiguracja otrzymuje pełny, rozwiązany adres `DATABASE_URL` wraz z opcjami TLS
+i sesji. Ścieżka bazy danych musi odpowiadać zadeklarowanej bazie. Parametry
+zapytania (query options) nie mogą nadpisywać hosta, portu, bazy danych ani
+poświadczeń z adresu URL. Sprzeczni właściciele tego samego wyznaczonego celu
+powodują odrzucenie planu. Rozwiązywanie sekretów z zarządzanego sejfu (vault)
+pozostaje częścią istniejącego kontraktu środowiska stosu; sekrety nigdy nie są
+przekazywane jako argumenty poleceń.
 
 Przygotowanie migracji waliduje `settings.appEnv` względem każdej aplikacji w
-stosie przed wybraniem właścicieli migracji. Aplikacje niewykonujące migracji
-mogą mieć własne nadpisania środowiska; nieznana nazwa aplikacji nadal powoduje
-odrzucenie planu. Każdy wybrany migrator otrzymuje wyłącznie własne rozwiązane
-środowisko aplikacji, włącznie z zarządzanymi sekretami, a nie środowisko
-innych członków stosu.
+stosie jeszcze przed wyborem właścicieli migracji. Aplikacje niewykonujące
+migracji mogą mieć własne nadpisania środowiska; nieznana nazwa aplikacji nadal
+powoduje odrzucenie planu. Każdy wybrany migrator otrzymuje wyłącznie własne,
+rozwiązane środowisko aplikacji, w tym zarządzane sekrety, zamiast środowiska
+pozostałych członków stosu.
 
 Wszystkie żądane programy są przygotowywane przed wykonaniem któregokolwiek z
-nich. Nieudana migracja blokuje aktywację kandydackiej aplikacji, a przerwana
-migracja nigdy nie jest ponawiana automatycznie. Poprzednio zatwierdzone rejestry
-pozostają zatwierdzone: nie ma globalnej transakcji obejmującej wiele rejestrów
-ani baz danych. Przed podjęciem decyzji o sposobie wznowienia stosuj zgodne
-zmiany schematu, kopie zapasowe oraz `status`/`verify`.
+nich. Nieudana migracja blokuje aktywację kandydującej aplikacji, a przerwana
+migracja nigdy nie jest ponawiana automatycznie. Wcześniej zatwierdzone rejestry
+pozostają zatwierdzone: nie istnieje globalna transakcja obejmująca wiele
+rejestrów ani baz danych. Stosuj kompatybilne zmiany schematu, kopie zapasowe
+oraz polecenia `status`/`verify`, zanim zdecydujesz, jak wznowić pracę.
 
-Jawni właściciele migracji na zdalnych stosach muszą zajmować jeden jednoznaczny
-węzeł, przetwarzany przed konsumentami. Wielu właścicieli rozproszonych na
-różnych węzłach jest odrzucanych przed udostępnieniem zasobów: obecna ścieżka
-wdrażania nie ma globalnej bariery migracji. Replikowana aplikacja nie jest po
-cichu redukowana do dowolnego właściciela migracji.
+Jawni właściciele migracji na zdalnych stosach muszą znajdować się na jednym,
+jednoznacznym węźle przetwarzanym przed konsumentami. Kilku właścicieli
+rozproszonych po różnych węzłach powoduje odrzucenie planu przed udostępnieniem
+zasobów: obecna ścieżka wdrożeniowa nie ma globalnej bariery migracyjnej.
+Zreplikowana aplikacja nie jest po cichu sprowadzana do losowego właściciela
+migracji.
 
 ### Istniejące skrypty {#existing-scripts}
 
-Opcja `migrate: true` zachowuje konwencjonalny program `src/database/migrate.ts`
-→ `dist/database/migrate.js`, z nazwą aplikacji równą nazwie bazy danych.
-W przypadku tego zapisu zgodności pominięte lub główne `cwd` zachowuje
-`apps/<database>`; inne zadeklarowane `cwd` ma pierwszeństwo. Skrypt otrzymuje
-`DATABASE_URL` oraz pola połączenia z prefiksem aplikacji pierwotnego producenta.
-Ten starszy kontrakt nie potrafi zachować opcji zapytania URL i odrzuca je
-zamiast pomijać ustawienia TLS lub routingu. Pole `migrationDir`, które nigdy nie
-kontrolowało wykonania, jest odrzucane z zaleceniem zadeklarowania jawnego
-powiązania.
+Ustawienie `migrate: true` zachowuje konwencjonalny program
+`src/database/migrate.ts` → `dist/database/migrate.js`, traktując nazwę bazy
+danych jako alias aplikacji. W przypadku tego zapisu zgodności pominięte lub
+główne `cwd` zachowuje wartość `apps/<database>`; inne zadeklarowane `cwd` ma
+pierwszeństwo. Skrypt otrzymuje zmienną `DATABASE_URL` oraz pola połączeniowe
+oryginalnego producenta z prefiksem nazwy aplikacji. Ten starszy kontrakt nie
+potrafi zachować parametrów zapytania z URL i odrzuca je zamiast pomijać
+ustawienia TLS lub routingu. Opcja `migrationDir`, która nigdy nie sterowała
+wykonaniem, jest odrzucana ze wskazaniem, aby zadeklarować jawne powiązanie.
 
-Brak opcji lub wartość `false` oznacza brak migracji. Zdalne węzły nie wnioskują
-już uprawnień na podstawie `DATABASE_URL` ani obecności konwencjonalnego skryptu.
-Starsze powiązania logiczne opisują lokalną bazę danych każdego węzła; dla
-współdzielonej bazy danych użyj jawnego właściciela. Alokacje węzłów
-niebędących właścicielami nigdy nie udostępniają ani nie migrują usług swojego
-kontrolera.
+Brak jawnego włączenia lub wartość false oznacza brak migracji. Węzły zdalne nie
+wnioskują już o uprawnieniach na podstawie `DATABASE_URL` ani obecności
+konwencjonalnego skryptu. Starsze powiązania typu boolean opisują lokalną bazę
+danych każdego węzła; w przypadku współdzielonej bazy użyj jawnego właściciela.
+Przydziały węzłów niebędących właścicielami nigdy nie udostępniają zasobów ani
+nie migrują usług swojego kontrolera.
 
 ### Podgląd i diagnostyka {#preview-and-diagnosis}
 
-Dla zarejestrowanego stosu migracje działają za pośrednictwem kontraktu przeglądu
-i wykonania `OmnitronProject` w demonie (`reviewStackMigrations`, `migrateStack`,
-`getStackMigration`):
+W przypadku zarejestrowanego stosu migracje są uruchamiane za pośrednictwem
+kontraktu przeglądu i wykonania `OmnitronProject` w demonie
+(`reviewStackMigrations`, `migrateStack`, `getStackMigration`):
 
 ```bash
 # 1. Inspect resolved owners, migration bindings and review digest without DB writes:
@@ -289,33 +289,51 @@ omnitron --json infra migrate --stack sample/dev \
 
 # 4. Inspect an existing operation receipt without executing or releasing it:
 omnitron --json infra migrate --stack sample/dev --status <operation-uuid>
+
+# 5. Review and execute prepared local release migrations with a per-program ledger:
+omnitron --json infra migrate --stack sample/dev --release <release-id> --ledger migration-ledger.json --dry-run
+omnitron --json infra migrate --stack sample/dev --release <release-id> --ledger migration-ledger.json \
+  --review <migration-digest> --request-id <operation-uuid>
 ```
 
-Samo wywołanie `omnitron infra migrate --stack <project>/<stack>` bez `--dry-run`,
-`--status` albo pary `--review <sha256>` i `--request-id <uuid>` zostaje
-odrzucone jeszcze przed otwarciem jakiegokolwiek połączenia z bazą danych.
-Ponowne użycie istniejącego `--request-id` nigdy nie odtwarza migracji; zamiast
-tego sprawdź jej stan za pomocą `--status <uuid>`. Opcjonalny argument `[app]`
-zawęża przegląd lub wykonanie do jednego aliasu aplikacji. `--status` kończy
-działanie niezerowym kodem wyjścia zawsze wtedy, gdy pole `state` potwierdzenia
-jest inne niż `succeeded`.
+Dodanie `--release <id> --ledger <file>` (uporządkowana tablica JSON do 512 KiB
+na program migracyjny) kieruje operację przez
+`OmnitronProject.reviewReleaseMigrations` oraz `migrateRelease`, walidując
+rejestr (ledger) każdego programu względem zachowanych powiązań PostgreSQL,
+poddając przeglądowi co najwyżej jedną zmianę montowania bramki w trybie tylko
+do odczytu (`gatewayTransition`, `activationAuthorized: false`), zgłaszając
+aktywne konflikty zasobów *przed* zatrzymaniem aplikacji (oraz ponownie je
+sprawdzając tuż przed wykonaniem) i dopuszczając objęte przeglądem obejście
+nieznanego zrzutu wyłącznie dla kontenera PostgreSQL, którego wycofanie da się
+udowodnić (`retiredBackup`).
 
-Bez `--stack`, w samodzielnym ekosystemie bez zarejestrowanej polityki migracji
-stosu, polecenie `omnitron infra migrate [app] [--dry-run]` rozwiązuje pakiety
-obszaru roboczego ze skryptem `migrate` i uruchamia `pnpm run migrate` raz na
-pakiet w kolejności zależności. Jawna polityka `migrate: false` nigdy nie przechodzi
-awaryjnie do skryptów obszaru roboczego.
+Samo polecenie `omnitron infra migrate --stack <project>/<stack>` bez
+`--dry-run`, `--status` lub jednoczesnego podania `--review <sha256>` i
+`--request-id <uuid>` jest odrzucane przed otwarciem jakiegokolwiek połączenia z
+bazą danych. Ponowne użycie istniejącego `--request-id` nigdy nie odtwarza
+migracji; zamiast tego sprawdź jej stan poleceniem `--status <uuid>`.
+Opcjonalny argument `[app]` zawęża przegląd lub wykonanie do jednego aliasu
+aplikacji. Opcja `--status` zwraca niezerowy kod wyjścia za każdym razem, gdy
+pole `state` w potwierdzeniu nie ma wartości `succeeded`.
 
-Diagnostyka stosu w Console i CLI pokazuje właścicieli oraz dostępność programów
-bez wykonywania konfiguracji ani otwierania połączenia z bazą danych. Dostęp do
-bazy danych, zgodność schematu oraz ukończenie migracji pozostają odrębnymi
-dowodami. Workery działające w czasie wykonywania powinny sprawdzać wymagany
-schemat poprzez API runnera tylko do odczytu zamiast wykonywać DDL podczas
-uruchamiania.
+Bez flagi `--stack`, w samodzielnym ekosystemie bez zarejestrowanej polityki
+migracji stosu, polecenie `omnitron infra migrate [app] [--dry-run]` wyznacza
+pakiety obszaru roboczego (workspace) ze skryptem `migrate` i uruchamia
+`pnpm run migrate` raz na pakiet w kolejności zależności. Jawna polityka
+`migrate: false` nigdy nie przełącza się na skrypty obszaru roboczego.
+
+Diagnostyka stosu w Console oraz CLI pokazuje właścicieli i dostępność
+programów bez wykonywania konfiguracji i bez otwierania połączenia z bazą
+danych. Dostęp do bazy, zgodność schematu oraz ukończenie migracji pozostają
+odrębnymi dowodami. Procesy robocze (workery) w czasie działania powinny
+sprawdzać wymagany schemat za pomocą interfejsu API runnera w trybie tylko do
+odczytu, zamiast wykonywać DDL podczas uruchamiania.
 
 ## Sprawdź wydanie powrotne przed pierwszym zapisem {#post-write-recovery}
 
-Załóżmy, że nowe wydanie dodaje kolumnę i zaczyna do niej zapisywać. Poprzednio działająca aplikacja może już nie rozumieć zapisanych wierszy. Przed zaplanowaniem próby przejrzyj trzy wydane wersje.
+Załóżmy, że nowe wydanie dodaje kolumnę i zaczyna do niej zapisywać dane.
+Działająca wcześniej aplikacja może już nie rozumieć zapisanych wierszy.
+Przed zaplanowaniem próby przejrzyj trzy opublikowane wydania.
 
 | Rola | Pytanie |
 | --- | --- |
@@ -323,7 +341,9 @@ Załóżmy, że nowe wydanie dodaje kolumnę i zaczyna do niej zapisywać. Poprz
 | `candidate` | Które pliki migracji dodaje proponowane wydanie? |
 | `recovery` | Które wydanie powrotne potrafi zachować tę historię po rozpoczęciu zapisów? |
 
-Serwerowy punkt wejścia `@omnitron-dev/omnitron/recovery-review` odczytuje lokalne źródła Git, manifesty i archiwa. Ten moduł pomocniczy zwraca ścieżki migracji, które należy zbadać w środowisku QA.
+Serwerowy punkt wejścia `@omnitron-dev/omnitron/recovery-review` odczytuje
+lokalne źródła Git, manifesty i archiwa. Funkcja pomocnicza zwraca ścieżki
+migracji do sprawdzenia w QA.
 
 ```typescript
 import {
@@ -337,62 +357,125 @@ export async function migrationsToRehearse(input: RecoveryReviewRequest) {
 }
 ```
 
-Podaj `registeredRoot` jako bezwzględny fizyczny katalog konfiguracji, a `apps` jako pełną listę aliasów artefaktów, w tym ładunków statycznych. Każda rola wymaga własnych pól `release`, `manifestSha256`, `storeRoot` oraz `sourceRoot`. Użyj wydanych bajtów manifestu oraz czystej kopii roboczej źródeł o takim samym prefiksie konfiguracyjnym jak projekt zapisany w rejestrze.
+Podaj `registeredRoot` jako bezwzględny fizyczny katalog konfiguracji,
+a `apps` jako pełną listę aliasów artefaktów, łącznie z zasobami statycznymi.
+Każda rola potrzebuje własnych wartości `release`, `manifestSha256`, `storeRoot`
+oraz `sourceRoot`. Użyj bajtów opublikowanego manifestu i czystej kopii roboczej
+źródeł z tym samym prefiksem konfiguracji jak zarejestrowany projekt.
 
-Niezgodność może wskazywać na niezarejestrowane pliki, brakujące źródła lub zmienione sumy kontrolne. Zachowaj oryginalne inwentarze i zbadaj rolę, której dotyczy problem. Funkcja `reviewHistoricalMigrationScope` potrafi wyjaśnić historyczną granicę producenta dla obsługiwanego pakera. Nie daje ona jednak uprawnień do wdrożenia.
+Niezgodność może wskazywać na niezarejestrowane pliki, brakujące źródła lub
+zmienione sumy kontrolne. Zachowaj pierwotne wykazy i zbadaj rolę, której
+dotyczy problem. `reviewHistoricalMigrationScope` może wyjaśnić historyczną
+granicę producenta dla obsługiwanego narzędzia pakującego. Nie daje to żadnego
+uprawnienia do wdrożenia.
 
-Ten sam punkt wejścia `@omnitron-dev/omnitron/recovery-review` eksportuje również funkcje pomocnicze do odzyskiwania handlerów i weryfikacji transkryptów używane podczas kwalifikacji offline:
+Ten sam punkt wejścia `@omnitron-dev/omnitron/recovery-review` eksportuje
+również funkcje pomocnicze do odzyskiwania handlerów i weryfikacji transkryptu,
+używane podczas kwalifikacji offline:
 
-- `prepareHandlerRecovery(request)` oraz `stageHandlerRecoveryInputs(request, staging)` walidują i przygotowują na etapie stagingu dane wejściowe zmian handlerów dla wszystkich trzech ról.
-- `reviewHandlerRecovery(request, proof)` sprawdza przygotowany plan odzyskiwania pod kątem przechwyconych dowodów odtwarzania (`HandlerReplayEvidence`).
-- `reviewEsbuildInputs(request)` waliduje przypięte dane wejściowe profilu esbuild (`EsbuildProfile`, `EsbuildPins`) w obrębie artefaktów wydania.
-- `verifyRecoveryTranscript(input)` weryfikuje zapisany transkrypt odzyskiwania względem oczekiwanych wyników kwalifikacji (`RecoveryQualificationExpected`).
+- `prepareHandlerRecovery(request)` oraz `stageHandlerRecoveryInputs(request, staging)`
+  walidują i przygotowują dane wejściowe zmian handlerów dla wszystkich trzech ról.
+- `reviewHandlerRecovery(request, proof)` sprawdza przygotowany plan
+  odzyskiwania względem zarejestrowanych dowodów odtworzenia (`HandlerReplayEvidence`).
+- `reviewEsbuildInputs(request)` waliduje przypięte dane wejściowe profilu
+  esbuild (`EsbuildProfile`, `EsbuildPins`) w artefaktach wydań.
+- `verifyRecoveryTranscript(input)` weryfikuje zapisany transkrypt
+  odzyskiwania względem oczekiwanych wyników kwalifikacji (`RecoveryQualificationExpected`).
 
-Pomyślny przegląd źródeł wciąż pozostawia otwartą kwestię zgodności danych. Uruchom Pipeline kwalifikacji odzyskiwania w izolowanym środowisku QA, przetestuj nowe zapisy i sprawdź działanie wydania powrotnego na tych wierszach. Zachowaj identyfikator pomyślnego uruchomienia oraz commit sondy. Zobacz [wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/README.md#check-three-issued-releases-offline).
+Pozytywny przegląd źródeł wciąż pozostawia otwartą kwestię zgodności danych.
+Uruchom Pipeline kwalifikacji odzyskiwania w odizolowanym środowisku QA,
+przetestuj nowe zapisy i sprawdź wydanie powrotne na tych wierszach. Zachowaj
+identyfikator udanego uruchomienia i commit sondy. Zobacz
+[wymagania dotyczące dowodów wydania](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/README.md#check-three-issued-releases-offline).
 
 ## Przejrzane addytywne migracje PostgreSQL i właściciel danych {#reviewed-additive-postgres-migrations}
 
-Standardowe kontrole wdrożeń `preserve` oraz `seamless` odrzucają dopisywanie nowych pozycji do historii migracji. Aby zastosować przejrzaną addytywną migrację PostgreSQL pomiędzy niezmiennym aktywnym wydaniem **A** (bieżącym), przygotowanym kandydatem **B** oraz odrębnym przygotowanym wydaniem powrotnym **C** (współdzielącym z B historię migracji i pliki statyczne, a jednocześnie zdolnym do obsługi danych zapisanych przez B), użyj `pnpm exec xec migrate-release` wraz z niezależnie zainstalowanym właścicielem danych PostgreSQL po stronie odbiorcy.
+Standardowe mechanizmy sprawdzające wdrożeń `preserve` oraz `seamless` odrzucają
+dodatkowe wpisy w historii migracji. Aby zastosować przejrzaną addytywną migrację
+PostgreSQL dla niezmiennego aktywnego wydania **A** (bieżącego), przygotowanego
+kandydata **B** oraz odrębnego przygotowanego wydania powrotnego **C** (dzielącego
+historię migracji i pliki statyczne z wydaniem B, a jednocześnie zdolnego obsługiwać
+dane zapisane przez B), użyj polecenia `pnpm exec xec migrate-release` wraz z
+niezależnie zainstalowanym właścicielem danych PostgreSQL na hoście docelowym.
 
 ### Wymagania wstępne {#reviewed-additive-prerequisites}
 
-- Oddzielne loginy bazodanowe dla aplikacji i migracji z zewnętrzną kontrolą nad wszystkimi procesami zapisującymi.
-- Zweryfikowany punkt przywracania oraz magazyn audytowy na kontrolerze.
-- Dowody z izolowanych prób QA — zarówno pełnych, jak i przerwanych (w tym z odtwarzania) — wygenerowane przez przejrzaną definicję Pipeline i sprawdzone przed rejestracją.
-- Istniejące wdrożenia zachowują swoją bieżącą politykę migracji do momentu jawnej rejestracji; CLI nie może zarejestrować właściciela danych na hoście.
+- Oddzielne loginy bazodanowe dla aplikacji i migracji z zewnętrzną kontrolą nad
+  wszystkimi komponentami wykonującymi zapis.
+- Zweryfikowany punkt przywracania oraz magazyn audytu na kontrolerze.
+- Odizolowane dowody pełnej i przerwanej próby w QA (w tym z odtworzenia),
+  wygenerowane przez przejrzaną definicję Pipeline i sprawdzone przed dołączeniem.
+- Istniejące wdrożenia zachowują obecną politykę migracji do czasu jawnego
+  dołączenia; CLI nie może zarejestrować właściciela danych na hoście.
 
 ### Przepływ pracy operatora {#reviewed-additive-workflow}
 
-1. **Przygotuj wydanie powrotne z tym samym SDK (gdy to konieczne):** użyj `pnpm exec xec recovery-handlers --dry-run` (a następnie `--review <digest>`), aby przygotować na etapie stagingu przejrzane zamienniki handlerów TypeScript względem commita B w prywatnej referencji Git (`refs/omnitron/recovery/handlers-<review>`), wyeksportuj je za pomocą `xec recovery-export` i wydaj poleceniem `xec recovery-issue`. Niezależnie zweryfikuj historyczne programy migracji wydania bieżącego za pomocą `reviewRegistryCliRelease` z `@omnitron-dev/omnitron/recovery-review`.
-2. **Zakwalifikuj zestaw wydań:** polecenie `pnpm exec xec migrate-release plan` zapisuje ręczną definicję Pipeline dla wydań A, B i C oraz commita sondy protokołu 3 (dodaj spójnie `--approval` oraz `--approval-sha256` w `plan`, `enrollment`, `review` i `apply`, gdy używasz delty handlerów).
-3. **Wyeksportuj i porównaj dane wejściowe rejestracji:** po pomyślnym zakończeniu Pipeline QA polecenie `pnpm exec xec migrate-release enrollment` eksportuje skrót kwalifikacji oraz odcisk właściciela (`deploymentAuthorized: false`) przed powiązaniem właściciela danych na hoście.
-4. **Przejrzyj i zastosuj:** uruchom `pnpm exec xec migrate-release review`, sprawdź zwrócony `digest`, a następnie wykonaj `pnpm exec xec migrate-release apply` z `--review <digest>` oraz świeżym identyfikatorem `--operation-id <uuid>` pisanym małymi literami.
+1. **Przygotuj wydanie powrotne z tym samym SDK (gdy to potrzebne):** użyj
+   `pnpm exec xec recovery-handlers --dry-run` (a następnie `--review <digest>`),
+   aby przygotować przejrzane zamienniki handlerów TypeScript względem commita B
+   w prywatnej referencji Git (`refs/omnitron/recovery/handlers-<review>`),
+   wyeksportuj je za pomocą `xec recovery-export` i opublikuj przez
+   `xec recovery-issue`. Niezależnie zweryfikuj historyczne programy migracyjne
+   bieżącego wydania za pomocą `reviewRegistryCliRelease` z
+   `@omnitron-dev/omnitron/recovery-review`.
+2. **Zakwalifikuj zestaw wydań:** `pnpm exec xec migrate-release plan` zapisuje
+   definicję Pipeline do ręcznego uruchomienia dla wydań A, B i C oraz commita
+   sondy w protokole 3 (przy użyciu delty handlerów podawaj `--approval` i
+   `--approval-sha256` spójnie w poleceniach `plan`, `enrollment`, `review` i
+   `apply`).
+3. **Wyeksportuj i porównaj dane wejściowe dołączenia:** po pomyślnym zakończeniu
+   Pipeline QA polecenie `pnpm exec xec migrate-release enrollment` eksportuje
+   skrót kwalifikacji oraz odcisk właściciela (`deploymentAuthorized: false`)
+   przed powiązaniem właściciela danych na hoście.
+4. **Przejrzyj i zastosuj:** uruchom `pnpm exec xec migrate-release review`,
+   sprawdź zwrócony `digest`, a następnie wykonaj `pnpm exec xec migrate-release apply`
+   z parametrem `--review <digest>` oraz świeżym identyfikatorem
+   `--operation-id <uuid>` pisanym małymi literami.
 
-| Dyspozycja | Znaczenie |
+| Rozstrzygnięcie | Znaczenie |
 | --- | --- |
-| `accepted` | Kandydat B przeszedł weryfikację oraz osiągnął stabilną gotowość (`3` kolejne zdrowe okna). |
-| `returned` | Wydanie bieżące A wznowiło działanie na oryginalnym zweryfikowanym schemacie albo wydanie powrotne C przeszło weryfikację na rozszerzonym schemacie. |
-| `cancelled` | Początkowa bariera zapisujących została odrzucona wraz z dowodem braku zmian. |
-| `held` | Nie istnieje żadna udowodniona kolejna akcja; zachowaj rezerwację i zbadaj stan za pomocą `xec migrate-release status --operation-id <uuid>`. |
+| `accepted` | Kandydat B przeszedł weryfikację i osiągnął stabilną gotowość (`3` kolejne poprawne okna). |
+| `returned` | Bieżące wydanie A wznowiło działanie na pierwotnym zweryfikowanym schemacie albo wydanie powrotne C przeszło weryfikację na zaktualizowanym schemacie. |
+| `cancelled` | Początkowa blokada zapisujących została odrzucona wraz z dowodem braku zmian. |
+| `held` | Nie istnieje udowodniony kolejny krok; zachowaj rezerwację i sprawdź stan za pomocą `xec migrate-release status --operation-id <uuid>`. |
 
 ### API właściciela danych — `@omnitron-dev/omnitron/recovery-review` {#data-owner-api}
 
-`@omnitron-dev/omnitron/recovery-review` eksportuje po stronie hosta prymitywy właściciela danych PostgreSQL używane przez zarejestrowanych odbiorców (`OmnitronPreservedDataOwner` poprzez prywatne gniazdo Unix `0600` w `$OMNITRON_HOME/migration-owner/owner.sock`):
+`@omnitron-dev/omnitron/recovery-review` eksportuje prymitywy właściciela
+danych PostgreSQL po stronie hosta, używane przez dołączone hosty docelowe
+(`OmnitronPreservedDataOwner` przez prywatne gniazdo Unix `0600` w ścieżce
+`$OMNITRON_HOME/migration-owner/owner.sock`):
 
 | Eksport | Odpowiedzialność |
 | --- | --- |
-| `createPostgresDataOwner` / `serveMigrationDataOwner` | Wiąże zatwierdzony `MigrationContext` (`qualification`, `layout`), UUID operacji, `MigrationDataHost` oraz `PostgresMigrationStore` z lokalnym uwierzytelnionym gniazdem właściciela Netron |
-| `PostgresMigrationFence` / `readPostgresMigrationBarrier` | Odgradza role zapisujące PostgreSQL w obrębie baz danych i odczytuje stan bariery |
-| `PostgresMigrationStore` / `observePostgresMigration` | Utrwala trwałe potwierdzenia poleceń, weryfikuje partycje miesięczne i obserwuje fizyczny stan schematu/historii |
-| `createPreservedMigrationRunner` / `migrationReviewDigest` | Wykonuje przejrzane przejścia zachowanych migracji i oblicza kanoniczne skróty przeglądu SHA-256 |
-| `reviewRegistryCliRelease` | Weryfikuje historyczne programy migracji wydane przez rejestr względem źródeł, SDK i przypięć pliku blokady (`RegistryCliReleaseRequest`) |
+| `createPostgresDataOwner` / `serveMigrationDataOwner` | Powiązanie zatwierdzonego obiektu `MigrationContext` (`qualification`, `layout`), identyfikatora UUID operacji, `MigrationDataHost` oraz `PostgresMigrationStore` z lokalnym uwierzytelnionym gniazdem właściciela Netron |
+| `PostgresMigrationFence` / `readPostgresMigrationBarrier` | Blokowanie ról zapisujących PostgreSQL we wszystkich bazach danych oraz odczyt stanu bariery |
+| `PostgresMigrationStore` / `observePostgresMigration` | Trwałe zapisywanie potwierdzeń poleceń, weryfikacja partycji miesięcznych oraz obserwacja fizycznego stanu schematu i historii |
+| `createPreservedMigrationRunner` / `migrationReviewDigest` | Wykonywanie przejrzanych przejść zachowanych migracji i obliczanie kanonicznych skrótów przeglądowych SHA-256 |
+| `reviewRegistryCliRelease` | Weryfikacja historycznych programów migracyjnych opublikowanych w rejestrze względem przypięć źródeł, SDK i pliku blokady (`RegistryCliReleaseRequest`) |
 
-Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/PRESERVED-MIGRATIONS.md), aby poznać tryby awarii, reguły uzgadniania oraz granice odzyskiwania.
+Zobacz [kontrakt zainstalowanego właściciela danych](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/PRESERVED-MIGRATIONS.md),
+aby zapoznać się z trybami awarii, regułami uzgadniania i granicami odzyskiwania.
 
 ## Użycie programistyczne i granice odpowiedzialności {#programmatic-use-and-responsibility-boundaries}
 
-`executeMigrationOperation(config, options)` to wielokrotnego użytku warstwa operacyjna CLI. Zarządza ona zamykaniem połączeń i zwraca informacje o integralności. Bezpośrednie moduły uruchomieniowe udostępniają metody `up`, `upTo`, `down`, `reset`, `inspect`, `baseline` oraz `adoptChecksums`. `createMigrationRunnerWithPlugins` dodaje hooki cyklu życia bez zmiany silnika wykonawczego. Użyj `migrationSqlClient(db)` do parametryzowanych zapytań SQL na bieżącym połączeniu modułu uruchomieniowego. `loadMigrationFiles(directory)` współdzieli loader plików Node z CLI zgodności i zachowuje jawnie wyeksportowane sumy kontrolne. `migrationLockKey(databaseName)` odtwarza historyczną tożsamość blokady tego CLI na potrzeby hooków startowych; utrzymuj tę samą tożsamość we wszystkich punktach wejścia.
+`executeMigrationOperation(config, options)` to warstwa operacyjna wielokrotnego
+użytku w CLI. Odpowiada za zamykanie połączeń i zwraca informacje o integralności.
+Bezpośrednie runnery udostępniają metody `up`, `upTo`, `down`, `reset`, `inspect`,
+`baseline` oraz `adoptChecksums`. `createMigrationRunnerWithPlugins` dodaje hooki
+cyklu życia bez zmiany silnika wykonawczego. Do parametryzowanego SQL na bieżącym
+połączeniu runnera używaj `migrationSqlClient(db)`. `loadMigrationFiles(directory)`
+dzieli moduł ładowania plików Node z CLI zgodności i zachowuje jawnie wyeksportowane
+sumy kontrolne. `migrationLockKey(databaseName)` odtwarza historyczny identyfikator
+blokady tego CLI na potrzeby hooków startowych; zachowuj ten sam identyfikator we
+wszystkich punktach wejścia.
 
-Kysera pozostaje pakietem możliwym do niezależnej instalacji i odpowiada za mechanizmy persystencji. Titan dodaje DI, cykl życia połączeń oraz kontekst transakcji otoczenia. Omnitron dodaje domyślne ustawienia operacyjne, polecenia i diagnostykę. Aplikacje odpowiadają za zmiany schematu oraz domenowe transformacje danych. Console konsumuje wyniki RPC; nie zawiera silnika migracji i nigdy nie jest właścicielem poświadczeń bazodanowych.
+Kysera pozostaje pakietem instalowanym niezależnie i odpowiada za mechanizmy
+trwałości danych. Titan dodaje DI, cykl życia połączeń oraz otaczający kontekst
+transakcji (ambient). Omnitron dodaje domyślne ustawienia operacyjne, polecenia
+i diagnostykę. Aplikacje odpowiadają za zmiany schematu oraz dziedzinowe
+transformacje danych. Console odbiera wyniki RPC; nie zawiera silnika migracji
+i nigdy nie posiada poświadczeń bazy danych.
 
-Informacje na temat odzyskiwania oraz dostarczania powiadomień znajdziesz w sekcji [Diagnostyka operacyjna](diagnostics.md).
+Więcej informacji na temat odzyskiwania i dostarczania powiadomień zawiera dokument
+[Diagnostyka operacyjna](diagnostics.md).

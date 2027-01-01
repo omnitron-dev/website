@@ -6,7 +6,7 @@ title: "Reintentos"
 description: "La función retry(), el decorador @Retry y las funciones auxiliares de backoff."
 locale: "es"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
 # Reintentos {#retry}
@@ -15,7 +15,7 @@ Tres interfaces de reintento, de la más simple a la más flexible.
 
 ## El decorador `@Retry` (el más simple) {#the-retry-decorator-simplest}
 
-Reintento con retardo fijo sobre un método. Tres intentos por defecto, con 1000 ms
+Reintento con retardo fijo en un método. Tres intentos por defecto, con 1000 ms
 entre ellos.
 
 ```typescript
@@ -27,14 +27,14 @@ async fetchUpstream() {
 }
 ```
 
-| Opción     | Por defecto | Efecto                                         |
-| ---------- | ----------- | ---------------------------------------------- |
-| `attempts` | `3`         | Número total de intentos (incluido el primero) |
-| `delay`    | `1000`      | ms entre intentos                              |
+| Opción     | Valor por defecto | Efecto                                        |
+| ---------- | ----------------- | --------------------------------------------- |
+| `attempts` | `3`               | Intentos totales (incluido el primer intento) |
+| `delay`    | `1000`            | ms entre intentos                             |
 
-`@Retry` reintenta ante **cualquier** error lanzado con un retardo fijo. Para usar
-backoff exponencial basado en decoradores y filtrado de errores, utiliza `@Retryable` del mismo
-subpaquete `@omnitron-dev/titan/decorators`:
+`@Retry` reintenta ante **cualquier** error lanzado con un retardo fijo. Para
+usar backoff exponencial y filtrado de errores basados en decoradores, utiliza
+`@Retryable` desde el mismo subpaquete `@omnitron-dev/titan/decorators`:
 
 ```typescript
 import { Retryable } from '@omnitron-dev/titan/decorators';
@@ -52,8 +52,9 @@ async fetchUpstream() {
 }
 ```
 
-Cuando necesites control por llamada, composición con un circuit breaker o callbacks
-de reintento, envuelve el trabajo con la función `retry()` descrita a continuación.
+Cuando necesites control por llamada, composición con un circuit breaker o
+callbacks de reintento, envuelve la operación con la función `retry()` que se
+describe a continuación.
 
 ## La función `retry()` (flexible) {#the-retry-function-flexible}
 
@@ -78,19 +79,19 @@ await retry(
 );
 ```
 
-La estructura real de `RetryOptions` se encuentra en `utils/resilience.ts`. Opciones
-habituales (ten en cuenta los nombres exactos de los campos):
+La estructura real de `RetryOptions` se encuentra en `utils/resilience.ts`.
+Opciones habituales (ten en cuenta los nombres exactos de los campos):
 
-- `maxRetries`: número máximo de reintentos (además del primer intento). Por defecto `3`.
-- `initialDelay` / `maxDelay`: límites (ms). Por defecto `100` / `30_000`.
-- `backoffMultiplier`: multiplicador para el backoff exponencial. Por defecto `2`.
-- `jitterFactor`: variación aleatoria `0..1` aplicada al retardo. Por defecto `0.1`
+- `maxRetries` — número máximo de reintentos (además del primer intento). Valor por defecto `3`.
+- `initialDelay` / `maxDelay` — límites (ms). Valores por defecto `100` / `30_000`.
+- `backoffMultiplier` — multiplicador para el backoff exponencial. Valor por defecto `2`.
+- `jitterFactor` — variación aleatoria `0..1` aplicada al retardo. Valor por defecto `0.1`
   (por lo que `BackoffStrategy.Exponential` ya aplica un jitter de ±10 % salvo que establezcas
   `jitterFactor: 0`).
-- `backoffStrategy`: `BackoffStrategy.Fixed | .Linear | .Exponential |
-  .ExponentialWithJitter`. Por defecto `.Exponential`.
-- `shouldRetry(error, attempt)`: predicado clasificador; por defecto lo reintenta todo.
-- `onRetry(error, attempt, delay)`: callback por intento.
+- `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
+  .ExponentialWithJitter`. Valor por defecto `.Exponential`.
+- `shouldRetry(error, attempt)` — predicado clasificador; por defecto reintenta todo.
+- `onRetry(error, attempt, delay)` — callback por intento.
 
 ## La función auxiliar `computeBackoff` {#the-computebackoff-helper}
 
@@ -121,6 +122,13 @@ while (true) {
 `IBackoffOptions` también acepta `jitterMode` (`'additive' | 'centered'`),
 `minMs` y `random` (para pruebas deterministas).
 
+`computeBackoff` también ofrece una segunda sobrecarga unificada compartida con
+`@omnitron-dev/titan-pm`: `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(`attempt` basado en 1, que devuelve milisegundos enteros; `BackoffConfig` acepta
+`type: 'fixed' | 'linear' | 'exponential'` [por defecto `'exponential'`],
+`initial` [por defecto `300` ms], `max` [por defecto `30_000` ms], `factor` [por defecto `2`
+para exponencial, `1` para lineal] y `jitter` simétrico [por defecto `0`]).
+
 ## Registro de estrategias de reintento {#retry-strategies-registry}
 
 `utils/retry.ts` expone una familia de fábricas de estrategias con nombre:
@@ -137,27 +145,27 @@ import {
 const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` proporciona métodos fábrica con nombre (`aggressive`, `conservative`,
+`RetryStrategies` proporciona métodos de fábrica con nombre (`aggressive`, `conservative`,
 `immediate`, `linear`, `fibonacci`, `none`, `exponential`) que devuelven
 objetos `RetryStrategyConfig`; pasa la configuración devuelta a
 `createRetryDelayFn()` o `calculateStrategyDelay()`.
 
 ## Cuándo NO reintentar {#when-not-to-retry}
 
-- **Errores de validación.** Volverán a fallar al reintentar.
-- **Errores de autenticación o autorización (401, 403).** No cambiarán con un reintento.
+- **Fallos de validación.** Volverán a fallar al reintentar.
+- **Fallos de autenticación (401, 403).** No cambiarán al reintentar.
 - **Operaciones no seguras respecto a la idempotencia.** Una petición POST que crea un recurso
   no debe reintentarse a menos que dispongas de una clave de idempotencia.
 
-Por defecto, `retry()` establece `shouldRetry = () => true`, por lo que reintenta **todo**
+Por defecto, `retry()` establece `shouldRetry = () => true`, por lo que reintenta **cada**
 error lanzado a menos que pases un predicado. Pasa siempre
 `shouldRetry: isOperationalError` (desde `@omnitron-dev/titan/utils`) para detenerte
-de inmediato ante errores de validación y autenticación, y protege las escrituras
-sensibles a la idempotencia con una clave de idempotencia que tu backend respete.
+de inmediato ante fallos de validación y autenticación, y protege las escrituras sensibles
+a la idempotencia con una clave de idempotencia que tu backend respete.
 
 ## Composición con un circuit breaker {#compose-with-a-circuit-breaker}
 
-Un reintento sin circuit breaker puede saturar un backend que está fallando:
+Un reintento sin un circuit breaker puede saturar un backend que está fallando:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -169,17 +177,17 @@ await breaker.execute(() =>
 );
 ```
 
-Cuando el circuito está abierto, los reintentos fallan rápido: nunca llegan a llamar al
-backend, por lo que no se produce acumulación exponencial.
+Cuando el circuito está abierto, los reintentos fallan rápidamente: nunca llaman al
+backend, por lo que no se produce una acumulación exponencial.
 
 ## Antipatrones {#anti-patterns}
 
-- **Reintentos ilimitados.** Acota siempre con `maxRetries`.
+- **Reintentos ilimitados.** Limítalos siempre con `maxRetries`.
 - **Reintentar ante cualquier error.** Proporciona siempre un predicado `shouldRetry`
-  (`isOperationalError` es la opción recomendada, ya que el valor predeterminado integrado
+  (`isOperationalError` es la opción recomendada, ya que el comportamiento por defecto
   reintenta todos los errores).
-- **Sin backoff.** El reintento inmediato provoca una estampida (*thundering herd*). Usa una de
+- **Sin backoff.** El reintento inmediato provoca un efecto de estampida (*thundering herd*). Usa una de
   las estrategias con nombre.
-- **Sin jitter.** Los reintentos sincronizados desde muchos clientes generan
-  ráfagas. Establece un `jitterFactor` distinto de cero (por ejemplo, `0.3`), o usa
+- **Sin jitter.** Los reintentos sincronizados desde muchos clientes crean
+  ráfagas. Establece un `jitterFactor` distinto de cero (por ejemplo, `0.3`) o usa
   `BackoffStrategy.ExponentialWithJitter`.

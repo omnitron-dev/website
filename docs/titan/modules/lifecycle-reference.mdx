@@ -68,9 +68,14 @@ integration. Integration initialization failure is logged at debug level and doe
 not abort startup. The service opens pub/sub only when `pubSubEnabled` is true and
 starts heartbeats only outside `clientMode`.
 
-`onStop` stops heartbeats, attempts deregistration and unsubscribes; `onDestroy`
-also awaits the same stop path. `clientMode` does not enable pub/sub by itself.
-The service is terminal after stop.
+`onStop` stops heartbeats (serialized via `PeriodicProbe`, with registration changes
+superseding stale in-flight replies), cleans up any pending initial registration,
+attempts deregistration and unsubscribes; `onDestroy` also awaits the same stop
+path. When `DiscoveryModule.forRoot` creates a standalone Redis client from
+`redisUrl` / `redisOptions`, it wraps that client with `onDestroy()` so Nexus
+disconnects only module-owned connections (including on startup rollback) without
+closing caller-owned `TitanRedisModule` clients. `clientMode` does not enable
+pub/sub by itself. The service is terminal after stop.
 
 ### `titan-events` {#titan-events}
 
@@ -114,8 +119,12 @@ new sends or drains callers. `onDestroy()` shuts down channels, then destroys th
 transport.
 
 `forWorker()` only registers `NotificationWorkerService` and its application ports.
-The host must call `start(rawRedis, options?)` and await `stop()` before closing
-that caller-owned Redis client. The worker has no Titan lifecycle hook.
+The host must call `start(rawRedis, options?)`. `NotificationWorkerService`
+implements `onDestroy(): Promise<void>` delegating to `stop()` (which fences
+`start()`, drains serialized `PeriodicProbe` sweeps and the consume loop, and
+rejects after 10 seconds while keeping `start()` fenced until pending Redis calls
+settle); hosts managing the raw Redis client outside DI should still await
+`stop()` before closing that connection.
 
 ### `titan-pm` {#titan-pm}
 

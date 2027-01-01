@@ -3,16 +3,16 @@ sidebar_position: 11
 id: "pl/frontend/netron/ssr"
 slug: "/pl/docs/frontend/netron/ssr"
 title: "Renderowanie po stronie serwera (SSR)"
-description: "Renderowanie po stronie serwera — dehydratacja / hydratacja, bezpieczeństwo hydratacji."
+description: "Renderowanie po stronie serwera — dehydratacja i hydratacja, bezpieczeństwo hydratacji."
 locale: "pl"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "05d05fa15bc76ea4"
+canonicalSha256: "d39da7ff6cfb0f07"
 ---
 
 # Renderowanie po stronie serwera (SSR) {#ssr}
 
-netron-react obsługuje renderowanie po stronie serwera poprzez serializację
-QueryCache na serwerze i rehydratację po stronie klienta.
+netron-react obsługuje renderowanie po stronie serwera poprzez serializację obiektu
+QueryCache na serwerze i ponowną hydratację po stronie klienta.
 
 ## Wzorzec — styl Next.js / Remix {#pattern--nextjs--remix-style}
 
@@ -56,18 +56,21 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Serwerowa metoda `dehydrate()` zwraca migawkę pamięci podręcznej w postaci zwykłego obiektu
-(synchronicznie — bez `await`). Metoda `hydrate()` po stronie klienta
-wypełnia świeżą pamięć podręczną klienta danymi z tej migawki.
+Metoda `dehydrate()` po stronie serwera zwraca migawkę pamięci podręcznej w postaci
+zwykłego obiektu (synchronicznie — bez `await`). Metoda `hydrate()` po stronie klienta
+wypełnia świeżą pamięć podręczną klienta na podstawie tej migawki.
 
 ## Semantyka hydratacji {#hydration-semantics}
 
 Po hydratacji:
-- Zapytania zapisane w pamięci podręcznej z serwera **nie są** pobierane ponownie przy montowaniu komponentu
-  (dopóki nie staną się nieaktualne zgodnie z `staleTime`).
-- Subskrypcje nie są przenoszone — są subskrybowane ponownie po
-  stronie klienta.
-- Stan mutacji nie podlega dehydratacji (jest lokalny dla pojedynczego żądania).
+- Zapytania zapisane w pamięci podręcznej serwera **nie** są ponownie pobierane przy montowaniu komponentu
+  (dopóki nie staną się nieaktualne zgodnie z `staleTime`). `DehydratedState` pomija `QueryRead`,
+  a `hydrate()` inicjalizuje każdy wpis z `lastReadRevision: 0` oraz
+  `isReadConfirmed: false` — zhydratowane migawki SSR nigdy nie potwierdzają odczytu
+  po stronie klienta.
+- Subskrypcje nie są przenoszone — są one nawiązywane ponownie po stronie
+  klienta.
+- Stan mutacji nie podlega dehydratacji (jest lokalny dla żądania).
 
 ```tsx
 useQuery({
@@ -80,9 +83,9 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()` zwraca obiekt `{ isHydrating, markHydrated }` (`HydrationContextValue`),
-a nie wartość logiczną. Gdy renderowanie po stronie klienta musi **rozgałęziać się** w zależności od tego, czy
-hydratacja została zakończona, zdestrukturyzuj `isHydrating`:
+Funkcja `useHydration()` zwraca `{ isHydrating, markHydrated }` (`HydrationContextValue`),
+a nie wartość logiczną. Gdy renderowanie po stronie klienta musi **rozgałęziać się** w zależności od tego,
+czy hydratacja została zakończona, zdestrukturyzuj `isHydrating`:
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -99,8 +102,8 @@ function ColorMode() {
 }
 ```
 
-Przydatne w przypadku dowolnego interfejsu użytkownika zależnego od stanu dostępnego wyłącznie w przeglądarce (localStorage,
-`window.matchMedia` itp.) — renderuj `null` do czasu zakończenia hydratacji, aby
+Jest to przydatne dla dowolnego interfejsu użytkownika zależnego od stanu dostępnego wyłącznie w przeglądarce (localStorage,
+`window.matchMedia` itp.) — zwracaj `null` do momentu zakończenia hydratacji, aby
 uniknąć rozbieżności między SSR a klientem.
 
 ## Strumieniowe SSR {#streaming-ssr}
@@ -115,12 +118,12 @@ const stream = await renderToReadableStream(<App />, {
 ```
 
 W przypadku strumieniowania preferuj granice `<Suspense>` wokół sekcji powiązanych
-z danymi; przekaż `{ suspense: true }` do `useQuery`, aby zapewnić płynną
-integrację.
+z danymi; przekaż `{ suspense: true }` do `useQuery`, a zintegruje się to
+bezproblemowo.
 
 ## Dehydratacja na poziomie użytkownika {#per-user-dehydration}
 
-Używaj pamięci podręcznej o zakresie pojedynczego żądania dla danych uwierzytelnionych. W przypadku usługi nadrzędnej,
+Dla uwierzytelnionych danych używaj pamięci podręcznej o zasięgu żądania. W przypadku usługi nadrzędnej,
 która akceptuje poświadczenia typu bearer, umieść token w kliencie HTTP wykonującym
 wywołanie. Bazowy adres URL usługi nadrzędnej przechowuj w zaufanej konfiguracji serwera.
 
@@ -147,15 +150,15 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-Na stronie umieszczaj wyłącznie dane, do których odbioru uprawniony jest użytkownik wysyłający żądanie.
+Do strony dołączaj wyłącznie dane, które użytkownik wysyłający żądanie może otrzymać.
 
 ## Wykluczanie zapytań z dehydratacji {#excluding-queries-from-dehydration}
 
-`dehydrate()` nie przyjmuje żadnych argumentów — automatycznie poddaje dehydratacji
-wyłącznie **zakończone powodzeniem** zwykłe zapytania. Zapytania z błędem / w trakcie wykonywania oraz wszystkie
-wpisy [`useSensitiveQuery`](./react.md#usesensitivequery) (które podczas SSR zwracają stan idle
+Funkcja `dehydrate()` nie przyjmuje żadnych argumentów — automatycznie poddaje dehydratacji
+wyłącznie **zakończone powodzeniem** zwykłe zapytania. Zapytania zakończone błędem lub będące w trakcie wykonywania oraz wszystkie
+wpisy [`useSensitiveQuery`](./react.md#usesensitivequery) (które podczas SSR pozostają w stanie bezczynności
 i znajdują się w prywatnych przestrzeniach nazw pamięci podręcznej) są automatycznie wykluczane,
-a stan mutacji jest lokalny dla żądania. Aby pominąć w migawce dodatkowe standardowe wpisy pamięci podręcznej,
+a stan mutacji jest lokalny dla żądania. Aby pominąć w migawce dodatkowe zwykłe wpisy pamięci podręcznej,
 usuń je przed dehydratacją:
 
 ```typescript
@@ -168,41 +171,41 @@ const dehydratedState = client.dehydrate();
 
 ## Kwestie rozmiaru paczki {#bundle-size-considerations}
 
-Przeglądarka i SSR korzystają z tego samego punktu wejścia pakietu. Wybranie
+Przeglądarka i SSR korzystają z tego samego punktu wejścia pakietu. Wybór
 `transport: 'http'` uruchamia ścieżkę HTTP i pozwala uniknąć otwierania gniazda na serwerze.
 Rozmiar paczki zależy od importów i wyniku działania bundlera.
 
 ## Zastrzeżenia {#caveats}
 
-- **Subskrypcje nie są zachowywane.** Po stronie serwera nie są one
-  inicjowane; przejmuje je klient.
-- **Mutacje optymistyczne** będące w toku w momencie dehydratacji zostają
+- **Subskrypcje nie są utrwalane.** Po stronie serwera nie są
+  uruchamiane; klient przejmuje ich obsługę.
+- **Mutacje optymistyczne** będące w trakcie wykonywania w momencie dehydratacji zostają
   utracone — pozwól im najpierw się zakończyć.
-- **Dane wrażliwe na czas** (zegary, „X minut temu") wymagają atrybutu
-  `suppressHydrationWarning` na elemencie opakowującym lub
-  renderowania warunkowanego przez `useHydration`.
+- **Dane zależne od czasu** (zegary, „X minut temu”) wymagają
+  atrybutu `suppressHydrationWarning` na elemencie opakowującym lub
+  renderowania bramkowanego przez `useHydration`.
 
 ## Dobre praktyki {#best-practices}
 
-- **Wstępnie pobieraj dane widoczne od razu (above-the-fold).** Nie poddawaj dehydratacji całej
-  aplikacji — wybierz zapytania wypełniające początkowe renderowanie.
-- **Oddzielni klienci dla każdego użytkownika.** Nie używaj ponownie tego samego klienta serwerowego
-  pomiędzy żądaniami.
-- **`staleTime > 0` dla zapytań poddanych dehydratacji.** W przeciwnym razie
+- **Wstępne pobieranie danych widocznych bez przewijania (above-the-fold).** Nie poddawaj dehydratacji całej
+  aplikacji — wybierz zapytania, które wypełniają początkowy widok.
+- **Klienci przypisani do użytkownika.** Nie używaj ponownie tego samego klienta po stronie serwera
+  między żądaniami.
+- **`staleTime > 0` dla zapytań po dehydratacji.** W przeciwnym razie
   klient natychmiast pobierze dane ponownie, niwecząc sens SSR.
-- **`useHydration` dla interfejsu dostępnego wyłącznie w przeglądarce.** Przełącznik motywu, geolokalizacja,
-  flagi funkcji — uzależniaj ich renderowanie od hydratacji.
+- **`useHydration` dla interfejsu dostępnego tylko w przeglądarce.** Przełącznik motywu, geolokalizacja,
+  flagi funkcji — bramkuj je.
 
 ## Antywzorce {#anti-patterns}
 
-- **Współdzielenie pamięci podręcznej po dehydratacji między użytkownikami.** Prowadzi do wycieku danych.
+- **Współdzielenie pamięci podręcznej po dehydratacji między użytkownikami.** Powoduje wyciek danych.
 - **Strumieniowanie przez WebSocket na serwerze.** WS nie działa
-  przed hydratacją; pamięć podręczna podlega rehydratacji, ale subskrypcje na żywo
-  uruchamiają się po stronie klienta.
+  przed hydratacją; pamięć podręczna przechodzi rehydratację, ale aktywne subskrypcje
+  uruchamiają się dopiero po stronie klienta.
 - **`client.hydrate()` bez odpowiadającego wstępnego pobrania na serwerze.** Pamięć
-  podręczna jest pusta; wprowadzasz złożoność bez żadnego efektu.
+  podręczna jest pusta; dodajesz złożoność bez żadnej korzyści.
 
-## Zobacz też {#see-also}
+## Zobacz także {#see-also}
 
 - [Pamięć podręczna](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — semantyka SSR dla `useQuery`

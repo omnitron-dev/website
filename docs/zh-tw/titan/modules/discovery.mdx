@@ -2,29 +2,29 @@
 id: "zh-tw/titan/modules/discovery"
 slug: "/zh-tw/docs/titan/modules/discovery"
 title: "titan-discovery 服務探索"
-description: "透過以 Redis 為基礎的登錄檔註冊服務執行個體並探索可用端點。"
+description: "透過以 Redis 為基礎的註冊表註冊服務執行個體並探索可用端點。"
 locale: "zh-tw"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "72e5c46c3cf79474"
+canonicalSha256: "82548e6a23af31ff"
 ---
 
 # titan-discovery 服務探索 {#titan-discovery}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-discovery</span>
 
-以 Redis 為基礎的服務探索模組，具備基於 TTL 的心跳機制、發佈/訂閱（pub/sub）事件廣播、可讓用戶端無須寫死 URL 即可解析服務的自動 Netron 整合、避免競爭條件的原子性 Lua 指令碼註冊，以及心跳失敗時的指數退避重試。
+以 Redis 為基礎的服務探索模組，具備基於 TTL 的心跳機制、pub/sub 事件廣播、讓用戶端無須硬編碼 URL 即可解析服務的自動 Netron 整合、避免競爭條件的原子性 Lua 指令碼註冊，以及心跳失敗時的指數退避重試機制。
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 ```
 
-## 適用時機 {#when-you-need-it}
+## 使用時機 {#when-you-need-it}
 
-- **動態服務拓撲。** Pod 會隨時增減（自動擴縮、滾動部署）；服務探索可讓路由表保持最新狀態。
-- **服務間解析。** 呼叫端只需查詢 `users@1.0.0`，無須知道由哪些 Pod 託管該服務。
-- **具備健康狀態感知的路由。** 當心跳停止且 TTL 過期時，不健康的節點會自動從登錄檔中移除。
+- **動態服務拓撲。** Pod 會不斷上下線（自動擴縮、滾動部署）；服務探索可讓路由表保持最新狀態。
+- **服務對服務解析。** 呼叫端可查詢 `users@1.0.0`，而無須知道由哪些 Pod 託管該服務。
+- **具備健康感知的路由。** 當心跳停止且 TTL 到期時，不健康的節點會自動從註冊表中移除。
 
-## 快速入門 {#quickstart}
+## 快速開始 {#quickstart}
 
 ```typescript
 import { DiscoveryModule } from '@omnitron-dev/titan-discovery';
@@ -51,28 +51,28 @@ class AppModule {}
 
 ## `DiscoveryModuleOptions` {#discoverymoduleoptions}
 
-`forRoot()` 接受 `DiscoveryModuleOptions`，它擴充了 `DiscoveryOptions`（心跳與發佈/訂閱欄位）並加入三個模組接線欄位（`redisUrl`、`redisOptions`、`enableNetronIntegration`）。
+`forRoot()` 接受 `DiscoveryModuleOptions`，它擴充了 `DiscoveryOptions`（心跳 / pub-sub 欄位）並加上三個模組接線欄位（`redisUrl`、`redisOptions`、`enableNetronIntegration`）。
 
-| 選項                         | 型別                                      | 預設值                             |
-| ---------------------------- | ----------------------------------------- | ---------------------------------- |
-| `heartbeatInterval`          | `number`（毫秒）                          | `5_000`                            |
-| `heartbeatTTL`               | `number`（毫秒）                          | `15_000`                           |
-| `pubSubEnabled`              | `boolean`                                 | `false`                            |
-| `pubSubChannel`              | `string`                                  | `'titan:discovery:events'`         |
-| `clientMode`                 | `boolean`（僅取用，不註冊）               | `false`                            |
-| `redisPrefix`                | `string`                                  | `'titan:discovery'`                |
-| `maxRetries`                 | `number`                                  | `3`                                |
-| `retryDelay`                 | `number`（毫秒）                          | `1_000`                            |
-| `redisUrl`                   | `string`                                  | —                                  |
-| `redisOptions`               | `any`                                     | —                                  |
-| `enableNetronIntegration`    | `boolean`                                 | `true`                             |
-| `registerExisting`           | `boolean` — 於啟動期間註冊已透過 Netron 公開的服務 | `true`                    |
+| 選項                         | 型別                                  | 預設值                             |
+| ---------------------------- | ------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number`（毫秒）                      | `5_000`                            |
+| `heartbeatTTL`               | `number`（毫秒）                      | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                             | `false`                            |
+| `pubSubChannel`              | `string`                              | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean`（不註冊，僅取用）           | `false`                            |
+| `redisPrefix`                | `string`                              | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                              | `3`                                |
+| `retryDelay`                 | `number`（毫秒）                      | `1_000`                            |
+| `redisUrl`                   | `string`                              | —                                  |
+| `redisOptions`               | `any`                                 | —                                  |
+| `enableNetronIntegration`    | `boolean`                             | `true`                             |
+| `registerExisting`           | `boolean` — 在啟動期間註冊已透過 Netron 公開的服務 | `true`               |
 
-以程式化方式組合或注入動態模組時，請使用 `createDiscoveryModule(options)` 或 `DiscoveryModuleToken`。請注意，`DiscoveryModule.forRoot` 不提供 `forRootAsync` 或 `isGlobal` 選項，`pubSubChannel` 的設定獨立於 `redisPrefix`，且透過 `redisUrl` / `redisOptions` 建立的獨立 Redis 用戶端（而非受管的 `titan-redis` 用戶端）不會在 `onStop()` 時自動關閉。
+以程式化方式組合或注入動態模組時，請使用 `createDiscoveryModule(options)` 或 `DiscoveryModuleToken`。請注意，`DiscoveryModule.forRoot` 不提供 `forRootAsync` 或 `isGlobal` 選項，`pubSubChannel` 的設定獨立於 `redisPrefix`，且由 `redisUrl` / `redisOptions` 建立的獨立 Redis 用戶端（而非受管的 `titan-redis` 用戶端）在執行 `onStop()` 時不會自動關閉。
 
-> `heartbeatTTL` 必須 ≥ `3 × heartbeatInterval`。容許遺失 3 次心跳的比例，能在過早剔除（`TTL < 2×`）與復原過慢（`TTL > 5×`）之間取得平衡。
+> `heartbeatTTL` 必須 ≥ `3 × heartbeatInterval`。容許遺漏 3 次心跳的比例，能在過早剔除（`TTL < 2×`）與復原緩慢（`TTL > 5×`）之間取得平衡。
 
-## `DiscoveryService` — API 參考 {#discoveryservice--the-api}
+## `DiscoveryService` — API 介面 {#discoveryservice--the-api}
 
 ```typescript
 import { DISCOVERY_SERVICE_TOKEN, DiscoveryService }
@@ -91,30 +91,31 @@ class AdminService {
 
 ### 註冊 {#registration}
 
-| 方法                                                                              | 用途                                               |
-| --------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `registerNode(nodeId, address, services)`                                         | 手動註冊此節點（`IDiscoveryService`）              |
-| `deregisterNode(nodeId)`                                                          | 手動取消註冊（`IDiscoveryService`）                |
-| `registerService(service)`                                                        | 宣告此節點託管的新服務（`IDiscoveryService`）      |
-| `unregisterService(serviceName)`                                                  | 從此節點移除服務（`IDiscoveryService`）            |
-| `updateNodeAddress(nodeId, address)`                                              | 變更可連線的 URL（`IDiscoveryService`）            |
-| `updateNodeServices(nodeId, services)`                                            | 取代服務清單（`IDiscoveryService`）                |
+| 方法                                                                              | 用途                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `registerNode(nodeId, address, services)`                                         | 手動註冊此節點（`IDiscoveryService`）            |
+| `deregisterNode(nodeId)`                                                          | 手動取消註冊（`IDiscoveryService`）              |
+| `registerService(service)`                                                        | 宣告此節點所託管的新服務（`IDiscoveryService`）  |
+| `unregisterService(serviceName)`                                                  | 從此節點移除服務（`IDiscoveryService`）          |
+| `updateNodeAddress(nodeId, address)`                                              | 變更可連線的 URL（`IDiscoveryService`）          |
+| `updateNodeServices(nodeId, services)`                                            | 取代服務清單（`IDiscoveryService`）              |
 | `updateAddress(address)`                                                          | 使用 `this.nodeId` 進行自我更新（僅限 `DiscoveryService`） |
-| `updateServices(services)`                                                        | 自我更新服務清單（僅限 `DiscoveryService`）        |
+| `updateServices(services)`                                                        | 自我更新服務（僅限 `DiscoveryService`）          |
 
 ### 探索 {#discovery}
 
 | 方法                                         | 回傳值                           |
 | -------------------------------------------- | -------------------------------- |
-| `getActiveNodes()`                           | `Promise<NodeInfo[]>`（`IDiscoveryService`；會清理過期節點） |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>`（`IDiscoveryService`；會清理已過期節點） |
 | `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`（`IDiscoveryService`） |
-| `findNodes()`                                | `Promise<NodeInfo[]>`（僅限 `DiscoveryService` — 不接受參數、略過 `cleanupInactiveNodes`，發生 Redis 錯誤時回傳 `[]`） |
+| `findNodes()`                                | `Promise<NodeInfo[]>`（僅限 `DiscoveryService` — 不接受引數，略過 `cleanupInactiveNodes`，發生 Redis 錯誤時回傳 `[]`） |
 | `getAllNodes()`                              | `Promise<NodeInfo[]>`（僅限 `DiscoveryService` — 包含已過期節點） |
 | `isNodeActive(nodeId)`                       | `Promise<boolean>`（`IDiscoveryService`） |
 | `nodeExists(nodeId)`                         | `Promise<boolean>`（僅限 `DiscoveryService`） |
 | `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`（僅限 `DiscoveryService`） |
 
-具象類別 `DiscoveryService` 亦公開同步狀態存取方法：`getNodeId()`、`getAddress()`、`getServices()` 以及 `isRegistered()`。
+具體實作 `DiscoveryService` 亦公開了同步狀態 getter：
+`getNodeId()`、`getAddress()`、`getServices()` 與 `isRegistered()`。
 
 ### 事件 {#events}
 
@@ -126,20 +127,20 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-當 `pubSubEnabled: true` 時，註冊與更新事件會透過 Redis 發佈/訂閱**立即**傳播。若停用發佈/訂閱，對等節點只有在下次呼叫 `getActiveNodes` / `findNodesByService` 時才會看到變更——這適合週期性同步，但對於快速容錯移轉而言太慢。
+當 `pubSubEnabled: true` 時，註冊／更新事件會透過 Redis pub/sub **立即**傳播。若停用 pub/sub，對等節點只有在下次呼叫 `getActiveNodes` / `findNodesByService` 時才會看到變更 — 這適合週期性同步，但對於快速容錯移轉來說太慢了。
 
-## Redis 鍵值結構 {#redis-key-layout}
+## Redis 鍵值配置 {#redis-key-layout}
 
-此模組擁有 `redisPrefix`（預設為 `titan:discovery`）底下的四個命名空間：
+此模組在 `redisPrefix`（預設為 `titan:discovery`）下擁有四個命名空間：
 
 | 鍵                                       | 型別   | 用途                                                       |
 | ---------------------------------------- | ------ | ---------------------------------------------------------- |
-| `titan:discovery:nodes:{nodeId}`         | Hash   | 節點中繼資料：位址、服務清單、時間戳記                     |
-| `titan:discovery:heartbeat:{nodeId}`     | String | 帶有 TTL 的標記鍵 — 該鍵存在即代表「節點存活」             |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | 節點中繼資料：位址、服務、時間戳記                         |
+| `titan:discovery:heartbeat:{nodeId}`     | String | 帶有 TTL 的標記鍵 — 其存在代表「節點存活」                 |
 | `titan:discovery:index:nodes`            | Set    | 所有已知 nodeId 的索引（過期時清理）                       |
-| `titan:discovery:events`（pub/sub）      | —      | `pubSubEnabled: true` 時使用的通知頻道                     |
+| `titan:discovery:events`（pub/sub）      | —      | `pubSubEnabled: true` 時的通知頻道                         |
 
-只有當節點的 `heartbeat:{nodeId}` 鍵仍然存在時，該節點才被視為活躍。發佈心跳的 Lua 指令碼會以相同的 TTL 同時且原子性地重新整理節點 Hash 與心跳標記，不會出現半完成狀態。
+當且僅當節點的 `heartbeat:{nodeId}` 鍵仍然存在時，該節點才會被視為處於作用中。發佈心跳的 Lua 指令碼會以相同的 TTL 原子性地重新整理節點 Hash 與心跳標記 — 不會產生半完成狀態。
 
 ## 運作原理 {#how-it-works}
 
@@ -168,36 +169,38 @@ sequenceDiagram
   Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
 ```
 
-Lua 指令碼讓註冊操作具備原子性：`HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes` 要嘛全部成功，要嘛全部不執行。**登錄檔中絕不會出現部分更新的狀態。**
+Lua 指令碼使註冊操作具備原子性：
+`HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`
+要嘛全部一起成功，要嘛全部失敗。**註冊表中不會出現部分狀態。**
 
 ## 心跳重試行為 {#heartbeat-retry-behaviour}
 
-當心跳失敗時（例如 Redis 短暫異常、網路瞬斷），服務會以指數退避進行重試：
+當心跳失敗時（例如 Redis 短暫異常、網路瞬斷），服務會採用指數退避機制進行重試：
 
-| 嘗試次數 | 重試前延遲時間                            |
-| -------- | ----------------------------------------- |
-| 1        | `retryDelay × 1`（預設為 1 秒）           |
-| 2        | `retryDelay × 2`（2 秒）                  |
-| 3        | `retryDelay × 4`（4 秒）                  |
-| ...      | `retryDelay × 2^(attempt-1)`              |
+| 嘗試次數 | 重試前延遲時間                             |
+| -------- | ------------------------------------------ |
+| 1        | `retryDelay × 1`（預設為 1 秒）            |
+| 2        | `retryDelay × 2`（2 秒）                   |
+| 3        | `retryDelay × 4`（4 秒）                   |
+| ...      | `retryDelay × 2^(attempt-1)`               |
 
-在耗盡 `maxRetries` 次數後，該次心跳會被捨棄並記錄警告。下一個週期性觸發（預設 5 秒後）會再次嘗試——因此若 Redis 持續中斷，一旦 TTL 到期仍未能成功更新，節點便會被剔除。
+當耗盡 `maxRetries` 次數後，該次心跳會被捨棄並記錄警告訊息。週期性心跳會透過 `PeriodicProbe` 序列化執行（已 unref，並會捨棄重疊的觸發週期）；明確的註冊變更（`registerNode`、`registerService`、`unregisterService`、`setServices`、`setAddress`）會推進 `heartbeatRevision` 並喚醒重試退避機制，使關閉後或較新註冊變更之後的過時傳輸中回應無法註冊節點或發出過時事件。關閉流程也會在首次回應確定前清除任何待處理的初始註冊。下一個週期性觸發（預設為 5 秒後）會再次嘗試 — 因此持續的 Redis 中斷一旦在 TTL 經過後仍未成功重新整理，就會導致節點被剔除。
 
 ## TTL 調校指南 {#ttl-tuning-guide}
 
 | 情境                                  | `heartbeatInterval` | `heartbeatTTL` | 原因                                               |
 | ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
-| 預設（一般用途）                      | 5 s                 | 15 s           | 在 15 秒內偵測到失效的 Pod                         |
-| 快速容錯移轉（例如交易系統）          | 1 s                 | 3 s            | 3 秒內剔除；每個 Pod 約為 3 倍的 Redis ops/s       |
-| 低頻率 IoT 裝置群                     | 30 s                | 120 s          | 可容忍慢速網路；節點離線需 2 分鐘判定              |
-| 積極自動擴縮                          | 2 s                 | 6 s            | 縮減決策在 6 秒內反映至拓撲                        |
-| 回應較慢的受管 Redis（高 p99 延遲）   | 10 s                | 60 s           | 承受 Redis 延遲尖峰而不致誤剔除節點                |
+| 預設（一般用途）                      | 5 秒                | 15 秒          | 在 15 秒內偵測到失效的 Pod                         |
+| 快速容錯移轉（例如交易系統）          | 1 秒                | 3 秒           | 3 秒內剔除；每個 Pod 的 Redis ops/s 約為 3 倍      |
+| 低頻 IoT 機群                         | 30 秒               | 120 秒         | 容許慢速網路；節點遺失需 2 分鐘偵測                |
+| 積極自動擴縮                          | 2 秒                | 6 秒           | 縮減決策在 6 秒內反映於拓撲                        |
+| 回應較慢的受管 Redis（高 p99）        | 10 秒               | 60 秒          | 承受 Redis 延遲尖峰而不被剔除                      |
 
 經驗法則：
 
-- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — 設定過於緊湊會在單次 Redis 短暫異常時誤剔除健康節點。
-- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — 設定過於寬鬆則幾乎與沒有心跳無異。
-- **Pod 數 × `1 / heartbeatInterval` = 基準 Redis ops/s。** 若 100 個 Pod 以 5 秒間隔運作，僅需 20 ops/s，微不足道；若 100 個 Pod 改為 1 秒間隔，則為 100 ops/s，成本依然很低，但需納入 Redis 容量規劃。
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — 若比此更緊湊，只要發生單次 Redis 短暫異常就會剔除健康節點。
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — 若比此更寬鬆，幾乎跟沒有心跳機制沒兩樣。
+- **Pod 數量 × `1 / heartbeatInterval` = 基準 Redis ops/s。** 若有 100 個 Pod、間隔 5 秒，僅為 20 ops/s — 微不足道。若有 100 個 Pod、間隔 1 秒，則為 100 ops/s — 仍然很低，但應規劃 Redis 容量。
 
 ## 多區域拓撲 {#multi-region-topology}
 
@@ -222,16 +225,16 @@ flowchart LR
 
 針對多區域架構，有兩種可行模式：
 
-1. **每個區域獨立一座 Redis，不跨區複寫。** 每個區域擁有各自的服務探索登錄檔。區域內的用戶端只會看到本地服務。跨區域呼叫則透過明確的 Ingress 進行，而非服務探索。此方式更單純、延遲更低，且影響範圍較小。
-2. **跨區域複寫的 Redis（或受管 Redis Global）。** 每個區域都能看到所有節點。請留意時鐘偏移（clock skew）——`NodeInfo` 上的 `timestamp` 在跨區域時會變得不可靠；請使用 `findNodesByService`，不要依賴「最新優先」排序。
+1. **每個區域獨立使用一個 Redis，不進行跨區複寫。** 每個區域擁有自己的服務探索註冊表。區域內的用戶端只會看到本地服務。跨區呼叫需透過明確的入口（Ingress），而非透過服務探索。架構更單純、延遲更低、影響範圍更小。
+2. **跨區域複寫的 Redis（或受管 Redis Global）。** 每個區域都能看到所有節點。請留意時鐘偏移（clock skew）問題 — 跨區域時 `NodeInfo` 上的 `timestamp` 會失去精準度；請使用 `findNodesByService`，不要採用「最新優先」排序。
 
-除非您有充分理由需要單一全域視圖，否則模式（1）幾乎總是正確的選擇。
+除非您有強烈理由需要單一全域檢視，否則模式（1）幾乎總是正確的選擇。
 
 ## Sentinel / 叢集模式 {#sentinel--cluster-mode}
 
-`titan-discovery` 會直接使用 `titan-redis` 提供的任何 `Redis` 用戶端——Sentinel 與叢集（cluster）模式皆可無縫運作。使用 hash tag 時，所有四個鍵/頻道會共用相同的字首（`titan:discovery:*`），因此會對應到相同的 hash slot，讓 Lua 指令碼與發佈/訂閱頻道在叢集模式下正確路由。
+`titan-discovery` 會使用 `titan-redis` 所提供的任何 `Redis` 用戶端 — Sentinel 與叢集模式皆能透明運作。在使用 hash tag 時，所有四個鍵／頻道會共用相同的前置詞（`titan:discovery:*`），因此位於相同的 hash slot 中，使 Lua 指令碼與 pub/sub 頻道在叢集模式下都能正確路由。
 
-若您在叢集模式下運作，請為 `redisPrefix` 設定 hash-tag 包裝：
+若您在叢集模式下運作，請為 `redisPrefix` 設定 hash-tag 包裝器：
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -239,18 +242,18 @@ DiscoveryModule.forRoot({
 });
 ```
 
-這可確保 Lua 指令碼的多鍵原子性在叢集模式下依然有效。
+這能確保 Lua 指令碼的多鍵原子性在叢集模式下依然有效。
 
 ## Netron 整合 {#netron-integration}
 
-當 `enableNetronIntegration: true`（預設值）時，模組會註冊一個 `NetronDiscoveryIntegration` 服務，並訂閱兩個 Netron 事件：
+當 `enableNetronIntegration: true`（預設）時，模組會註冊一個 `NetronDiscoveryIntegration` 服務，訂閱兩個 Netron 事件：
 
-| Netron 事件                   | Discovery 動作                                |
+| Netron 事件                   | 服務探索動作                                  |
 | ----------------------------- | --------------------------------------------- |
 | `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
 | `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`         |
 
-這代表在一般應用程式中**您無須手動呼叫 `registerService`**——透過 Netron 公開 `@Service` 即會自動進行宣告。
+這表示在一般應用程式中，**您不需要手動呼叫 `registerService`** — 透過 Netron 公開 `@Service` 即會自動宣告該服務。
 
 ```typescript
 @Service('users@1.0.0')
@@ -265,11 +268,11 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-此整合服務在自身啟動時也會重新註冊既有的服務（`registerExisting: true`，預設值），並公開 `setEnabled()`、`isEnabled()`、`isActive()` 與 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 在 `v0.4.43` 中雖已宣告，但標記為 `NOT IMPLEMENTED`。）
+此整合亦會在自身啟動時重新註冊現有服務（`registerExisting: true`，預設），並公開 `setEnabled()`、`isEnabled()`、`isActive()` 與 `resyncServices()`。（`NetronDiscoveryIntegrationOptions.includeMetadata` 在 `v0.4.45` 中雖已宣告，但標記為 `NOT IMPLEMENTED`。）
 
 ## 用戶端模式 {#client-mode}
 
-適用於僅取用登錄檔而不託管服務的 Pod（例如閘道器、管理介面、排程器）：
+適用於僅使用註冊表（不託管服務——例如閘道器、管理介面、排程器）的 Pod：
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -279,69 +282,69 @@ DiscoveryModule.forRoot({
 ```
 
 在用戶端模式下：
-- 不會發佈心跳；該 Pod 永遠不會出現在登錄檔中。
-- 發佈/訂閱的訂閱端仍會運作——可正常接收事件。
+- 不會發布心跳；該 Pod 永遠不會出現在註冊表中。
+- pub/sub 訂閱者仍會執行——事件會正常接收。
 - 查詢（`findNodesByService`、`getActiveNodes`）可正常運作。
-- 呼叫 `registerNode` / `registerService` 不會擲出錯誤，但不會對其他對等節點產生任何可見影響。
+- `registerNode` / `registerService` 不會拋出錯誤，但不會對對等節點產生任何可觀察的效果。
 
-## 失敗情境 — 發生情況與告警指標 {#failure-scenarios--what-happens-what-to-alert-on}
+## 故障情境——會發生什麼事、應該針對什麼發出警示 {#failure-scenarios--what-happens-what-to-alert-on}
 
-| 情境 | Discovery 行為 | 告警項目 |
+| 情境 | Discovery 行為 | 應該針對什麼發出警示 |
 | ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
-| Pod 當機 | 心跳停止；超過 `heartbeatTTL` 後 TTL 到期，最終會被逐出 | `cleanupInactiveNodes` 日誌中的逐出事件 |
-| Pod 停止回應（無心跳工作迴圈） | 與當機相同 | 程序層級的存活探針（liveness probe） |
-| Redis 短暫無法使用 | 心跳會以退避（backoff）策略重試；通常會自行恢復 | 持續出現 `heartbeat failed` 警告 |
-| Redis 持續中斷超過 TTL | 所有 Pod 都會從彼此的視圖中被逐出 | 嚴重等級呼叫告警（pager event） |
-| 叢集分裂（網路分割） | 雙方會各自將對方逐出；網路分割恢復後即會復原 | 註冊表大小突然驟降 |
-| Pub/sub 頻道設定錯誤 | 事件無法傳播；探索服務仍可透過輪詢正常運作 | 設定中的 `pubSubEnabled` 不一致 |
-| Pod 數量龐大且 `heartbeatInterval` 過長 | 註冊表資料過時；新 Pod 需花很長時間才會被偵測到 | 將 `heartbeatInterval` 設為小於 `5_000` |
+| Pod 崩潰 | 心跳停止；TTL 在 `heartbeatTTL` 後過期；最終被逐出 | `cleanupInactiveNodes` 日誌中的逐出記錄 |
+| Pod 懸掛（無心跳工作迴圈） | 與崩潰相同 | 處理程序層級的存活探針 |
+| Redis 短暫無法使用 | 心跳會以退避機制重試；通常會恢復 | 持續出現 `heartbeat failed` 警告 |
+| Redis 持續中斷時間 > TTL | 所有 Pod 都會從彼此的檢視中被逐出 | 嚴重呼叫事件 |
+| 叢集分裂（網路分區） | 雙方各自逐出對方；當分區修復時恢復 | 註冊表大小突然下降 |
+| pub/sub 頻道設定錯誤 | 事件無法傳播；Discovery 仍可透過輪詢正常運作 | 設定中的 `pubSubEnabled` 不一致 |
+| Pod 數量眾多且 `heartbeatInterval` 過慢 | 註冊表資料過時；新 Pod 需要很長時間才會被看見 | 將 `heartbeatInterval` 設為 < `5_000` |
 
-## Token {#tokens}
+## 權杖 {#tokens}
 
-| Token |
+| 權杖 |
 | -------------------------------------- |
 | `DISCOVERY_SERVICE_TOKEN` |
 | `DISCOVERY_OPTIONS_TOKEN` |
-| `REDIS_TOKEN`（Discovery 專用 Token `TitanDiscovery:Redis`，並非自 `titan-redis` 重新匯出） |
+| `REDIS_TOKEN`（Discovery 專屬權杖 `TitanDiscovery:Redis`，並非從 `titan-redis` 重新匯出） |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN` |
 
 > 從 `discovery/types.ts` 重新匯出的 `LOGGER_TOKEN` **僅供內部使用**，以避免循環相依。請務必從 `@omnitron-dev/titan/module/logger` 匯入 `LOGGER_TOKEN`。
 
 ## 生命週期 {#lifecycle}
 
-`DiscoveryModule` 實作了以下方法：
+`DiscoveryModule` 實作了：
 
-- `async onStart(app)` — `DiscoveryService.onStart()` 會在啟用時開啟 pub/sub、註冊此節點並啟動心跳機制；`NetronDiscoveryIntegration` 則會繫結至 Netron 事件。
-- `async onStop(app)` — `DiscoveryService.onStop()` 會停止心跳機制、盡力（best-effort）取消註冊此節點，並關閉 pub/sub。
+- `async onStart(app)` —— 若已啟用 pub/sub，`DiscoveryService.onStart()` 會開啟 pub/sub、註冊此節點並啟動心跳；`NetronDiscoveryIntegration` 會繫結至 Netron 事件。
+- `async onStop(app)` —— `DiscoveryService.onStop()` 會停止心跳、取消註冊此節點（盡力而為），並關閉 pub/sub。
 
-服務層級的 Hook（會依照模組 Hook 的相依順序執行）：
+服務層級勾點（依相依性順序從模組勾點執行）：
 
-- `onInit()` — 記錄除錯用的初始化訊息（無實際操作的設定）。
-- `onStart()` — 開啟 pub/sub、註冊節點並啟動心跳計時器（不可重複啟動：在 `onStop()` 之後呼叫 `onStart()` 會拋出 `Errors.conflict`）。
-- `onStop()` — 正常關閉（graceful shutdown）：停止計時器、嘗試取消註冊並取消訂閱。
-- `onDestroy()` — 進行最終清理。
+- `onInit()` —— 記錄除錯初始化訊息（無實際操作的設定）。
+- `onStart()` —— 開啟 pub/sub、註冊節點、啟動心跳計時器（不可重新啟動：在 `onStop()` 之後呼叫 `onStart()` 會拋出 `Errors.conflict`）。
+- `onStop()` —— 優雅關閉：停止計時器、嘗試取消註冊、取消訂閱。
+- `onDestroy()` —— 最終清理。當 `DiscoveryModule.forRoot` 從 `redisUrl` 或 `redisOptions` 建立獨立的 Redis 用戶端時，Nexus 僅會中斷該模組擁有的用戶端連線（包含在啟動回滾時），而不會關閉呼叫端擁有的 `TitanRedisModule` 用戶端。
 
-當 `clientMode: true` 時，`onStart` 仍會開啟 pub/sub（以便接收事件），但會略過節點註冊與心跳機制。
+在 `clientMode: true` 模式下，`onStart` 仍會開啟 pub/sub（以便接收事件），但會略過註冊與心跳。
 
-## 效能注意事項 {#performance-notes}
+## 效能說明 {#performance-notes}
 
-- **心跳成本。** 每個 Pod 在每個 `heartbeatInterval` 內會執行一次 Lua 腳本 EVAL。在預設的 5 秒間隔下，100 個 Pod 會在整個叢集產生 20 次 EVAL/s。每個腳本會存取三個鍵值。
-- **查詢成本。** `findNodesByService` 會先讀取 `index:nodes`（SMEMBERS），再針對每個節點呼叫 `getNodeInfo`（HGETALL）。若在熱路徑（hot path）上呼叫，請在用戶端快取查詢結果——註冊表並不會在每次請求時都變動。
-- **Pub/sub 成本。** 每次註冊或更新事件會產生一次 PUBLISH 加上 N 次 SUBSCRIBE 回呼，其中 N 為已訂閱的 Pod 數量。在數百個 Pod 的規模下，此開銷可忽略不計。
+- **心跳成本。** 每個 Pod 每個 `heartbeatInterval` 執行一次 Lua 腳本 EVAL。在預設 5 秒的情況下，100 個 Pod → 全叢集每秒 20 次 EVAL。每個腳本會存取三個鍵。
+- **查詢成本。** `findNodesByService` 會讀取 `index:nodes`（SMEMBERS），然後針對每個節點執行 `getNodeInfo`（HGETALL）。若您在熱門路徑上呼叫它，請在用戶端快取結果——註冊表不會在每個請求中都變動。
+- **Pub/sub 成本。** 每個註冊／更新事件都是一次 PUBLISH 加上 N 次 SUBSCRIBE 回呼，其中 N 為已訂閱的 Pod 數量。在數百個 Pod 的規模下可忽略不計。
 
 ## 反模式 {#anti-patterns}
 
-- **過長的 `heartbeatInterval`。** 會導致節點失聯偵測變慢。請選擇能符合 `heartbeatTTL = 3 × heartbeatInterval` 的間隔時間。
-- **將業務狀態放入 `services`。** `ServiceInfo` 清單是用來存放身分與版本中繼資料的。請勿將請求計數、功能旗標（feature flags）或單次請求的中繼資料塞入其中。
-- **將 Discovery 視為路由的權威依據。** Discovery 告訴您「*有哪些節點存在*」；至於「*該呼叫哪一個節點*」，則由負載平衡器／多後端用戶端決定。請搭配[Netron 多後端](../netron/multi-backend.md)使用。
-- **從應用程式程式碼手動呼叫 `registerNode`。** Netron 整合模組已會自動處理這部分。手動註冊僅適用於特殊拓撲架構（例如 sidecar 註冊端、透過閘道仲介的節點）。
-- **與高基數（high-cardinality）的非相關鍵空間共用 Redis。** Discovery 只會存取少量固定的鍵值。若應用程式的主 Redis 負載較高，請為 Discovery 配置獨立的 DB 索引，以保持鍵空間單純乾淨。
-- **將 `heartbeatTTL` 設為小於 2 × 間隔時間。** 只要 Redis 發生單次短暫抖動，就會將健康的節點逐出——這往往正是應用程式最需要仰賴註冊表的關鍵時刻。
+- **過長的 `heartbeatInterval`。** 節點遺失偵測會變慢。請選擇使 `heartbeatTTL = 3 × heartbeatInterval` 的間隔。
+- **將業務狀態放入 `services`。** `ServiceInfo` 清單用於存放身分識別／版本中繼資料。請勿將請求計數、功能旗標或每個請求的中繼資料塞入其中。
+- **將 Discovery 視為路由的權威依據。** Discovery 告訴您「誰存在」；負載平衡器／多後端用戶端則決定「要呼叫哪一個」。請搭配 [Netron 多後端](../netron/multi-backend.md) 使用。
+- **從應用程式程式碼手動呼叫 `registerNode`。** Netron 整合會自動處理此事。手動註冊僅適用於特殊拓撲（例如 sidecar 註冊者、透過閘道器中介的節點）。
+- **與高基數的無關鍵空間共用 Redis。** Discovery 只會存取一組固定且少量的鍵。若您應用程式的主要 Redis 負載很高，請為 Discovery 分配獨立的 DB 索引，以保持鍵空間純淨。
+- **將 `heartbeatTTL` 設為小於 2 × 間隔。** 單次 Redis 短暫異常就會將健康的節點逐出——而這正是您的應用程式最需要註冊表的時刻。
 
 ## 延伸閱讀 {#see-also}
 
-- [Netron / 多後端](../netron/multi-backend.md) — 與 Discovery 搭配使用
-- [`titan-redis`](./redis.mdx) — 底層儲存區
-- [`titan-health`](./health.mdx) — 健康狀態驅動心跳機制
-- [模組地圖](./module-map.mdx#where-redis-sits) — Redis DB 分割建議
-- [可觀測性矩陣](./observability-matrix.mdx#titan-discovery) — Discovery 發出的事件與日誌內容
+- [Netron / 多後端](../netron/multi-backend.md) —— 搭配 Discovery 使用
+- [`titan-redis`](./redis.mdx) —— 後端儲存空間
+- [`titan-health`](./health.mdx) —— 以健康狀態驅動心跳
+- [模組地圖](./module-map.mdx#where-redis-sits) —— Redis DB 拆分建議
+- [可觀測性矩陣](./observability-matrix.mdx#titan-discovery) —— Discovery 發出的訊號與日誌

@@ -6,7 +6,7 @@ title: "Base de conhecimento (kb)"
 description: "Framework de base de conhecimento — inteligência de código + busca semântica."
 locale: "pt-br"
 canonicalId: "utilities/kb"
-canonicalSha256: "7f1bce059f813b8c"
+canonicalSha256: "4c1e780f4ca9c7db"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 `defineKnowledge` preenche padrões sensatos (`symbols: true`, um
 conjunto padrão de decorators, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` está presente no tipo de configuração, mas não é
-lido pela descoberta nem pela indexação na `v0.4.43`.) A descoberta percorre o workspace em busca de
+lido pela descoberta nem pela indexação na `v0.4.45`.) A descoberta percorre o workspace em busca de
 cada `kb/kb.config.ts` e o indexador mescla os resultados no armazenamento
 central.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Nota: `--watch` é aceito pelo parsing de opções da CLI e `IKbModuleConfig.watchMode`
-existe no tipo, mas o modo watch não está implementado na `v0.4.43` — `omnitron kb index`
+existe no tipo, mas o modo watch não está implementado na `v0.4.45` — `omnitron kb index`
 executa uma única reindexação e encerra.)*
 
 → A [página de MCP da Omnitron](../omnitron/mcp.md) cobre a integração
@@ -160,7 +160,7 @@ await kb.close();
 `KnowledgeBaseConfig` também aceita `builtinSpecs` e `usePrebuilt`. Observe que
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` e `IKbModuleConfig.additionalSpecs` estão declarados
-nos tipos, mas marcados como `NOT IMPLEMENTED` na `v0.4.43`. As exportações da raiz também
+nos tipos, mas marcados como `NOT IMPLEMENTED` na `v0.4.45`. As exportações da raiz também
 incluem `SpecsManager` e `SpecsParser`.
 
 Os formatos de retorno espelham as respostas das ferramentas MCP — veja
@@ -234,7 +234,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Compatibilidade de `KnowledgeBaseModule.forRoot` na `v0.4.43`"}
+:::note{title="Compatibilidade de `KnowledgeBaseModule.forRoot` na `v0.4.45`"}
 `@omnitron-dev/kb/titan` também exporta `KnowledgeBaseModule.forRoot(...)`, que
 retorna uma string de nome `module` e objetos de provedor no estilo NestJS `{ provide, useValue }`
 em vez de uma classe de módulo com provedores em tupla do Nexus. O

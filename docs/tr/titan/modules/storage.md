@@ -2,19 +2,19 @@
 id: "tr/titan/modules/storage"
 slug: "/tr/docs/titan/modules/storage"
 title: "titan-storage Modülü"
-description: "Tek bir akış tabanlı adaptör sözleşmesi arkasında yerel ve S3 nesne depolama."
+description: "Tek bir akış (streaming) adaptör sözleşmesi arkasında yerel ve S3 nesne depolama."
 locale: "tr"
 canonicalId: "titan/modules/storage"
-canonicalSha256: "47f8104d7ea852eb"
+canonicalSha256: "882ffdfa6da728d1"
 ---
 
 # titan-storage Modülü {#titan-storage}
 
-`@omnitron-dev/titan-storage`, `StorageAdapter`, `LocalAdapter`,
-`S3Adapter`, `StorageModule` ve `STORAGE_ADAPTER` enjeksiyon belirtecini sağlar.
-Nesne baytlarından ve adaptör yaşam döngüsünden sorumludur. Hesap kayıtları,
-yetkilendirme, kiracılar, kotalar, paylaşım bağlantıları ve uygulama üstverileri
-uygulama kodu olarak kalır.
+`@omnitron-dev/titan-storage`; `StorageAdapter`, `LocalAdapter`,
+`S3Adapter`, `StorageModule` ve `STORAGE_ADAPTER` enjeksiyon belirtecini (token)
+sağlar. Nesne baytlarının ve adaptör yaşam döngüsünün sahibi bu pakettir. Hesap
+kayıtları, yetkilendirme, kiracılar (tenants), kotalar, paylaşım bağlantıları ve
+uygulama üst verileri uygulama kodunda kalır.
 
 ```ts
 import { Module, Inject, Injectable } from '@omnitron-dev/titan';
@@ -41,84 +41,100 @@ class ReportsStore {
 export class ReportsModule {}
 ```
 
-Modül `StorageModule.forRoot({ backend: 's3' | 'local' })` yöntemini sunar
-(`forRootAsync` veya `isGlobal` seçeneği yoktur) ve Titan'ın yapılandırma ve
-günlükleyici bağımlılıklarını kullanarak seçilen tek bir adaptörü kaydeder.
-Paket şu anda S3 SDK bağımlılıklarını içermektedir; yerel arka ucu seçmek S3
-istemcisinin başlatılmasını önler, ancak bu paketleri kurulumdan kaldırmaz.
-Her iki adaptör de aynı sunucu tarafı akış arayüzünü uygular; bu bir tarayıcı
-yükleme istemcisi değildir.
+Modül, `StorageModule.forRoot({ backend: 's3' | 'local' })` yöntemini sunar
+(`forRootAsync` veya `isGlobal` seçeneği yoktur) ve Titan'ın yapılandırma ile
+günlükleme (logger) bağımlılıklarını kullanarak seçilen tek bir adaptörü
+kaydeder. Paket şu anda S3 SDK bağımlılıklarını içerir; yerel arka ucu seçmek
+bir S3 istemcisinin başlatılmasını önler ancak bu paketleri kurulumdan kaldırmaz.
+Her iki adaptör de aynı sunucu tarafı akış (streaming) arayüzünü uygular; bu
+bir tarayıcı yükleme istemcisi değildir.
 
 ## Yapılandırma ve yaşam döngüsü {#configuration-and-lifecycle}
 
-| Arka uç | Yapılandırma |
+| Arka Uç | Yapılandırma |
 | --- | --- |
-| Yerel | `storage.local.basePath`; varsayılan değer `./data/storage` |
+| Yerel | `storage.local.basePath`; varsayılan olarak `./data/storage` |
 | S3 | `storage.s3`: `bucket`, `accessKeyId`, `secretAccessKey`; isteğe bağlı `endpoint`, `region` (`'us-east-1'`), `forcePathStyle` (`true`), `maxSockets` (`200`), `connectionTimeout` (`5000`), `socketTimeout` (`30000`) |
 
-`storage.s3` mevcut değilse S3, ortam değişkenlerinden `S3_ENDPOINT`,
-`S3_ACCESS_KEY`, `S3_SECRET_KEY` ve `S3_BUCKET` değerlerini okur — dört
-değişkenin tamamı ayarlanmış olmalıdır, aksi halde başlatma işlemi hata
-fırlatır. Kimlik bilgilerini çalışma zamanı yapılandırması üzerinden sağlayın.
-Yerel başlatma, herhangi bir dosya oluşturmadan yapılandırılan yolu uygulamanın
-çalışma dizinine göre çözümler. İlk depolama işlemi kök dizini oluşturur ve
-doğrular; eşzamanlı işlemler bu işi paylaşır. Dolayısıyla, uygulamaya başka bir
-sağlayıcı hizmet verdiğinde kullanılmayan bir yerel adaptör dosya sistemine
-dokunmaz. Başarısız başlatma bekleyen tüm çağrıcılara ulaşır ve depolama sorunu
-giderildikten sonra yeniden denenebilir.
+`storage.s3` mevcut değilse S3; ortam değişkenlerinden `S3_ENDPOINT`,
+`S3_ACCESS_KEY`, `S3_SECRET_KEY` ve `S3_BUCKET` değerlerini okur — bu dört
+değişkenin tümü ayarlanmalıdır, aksi halde başlatma işlemi hata fırlatır. Kimlik
+bilgilerini çalışma zamanı yapılandırması üzerinden sağlayın. Yerel başlatma,
+dosya oluşturmadan yapılandırılan yolu uygulamanın çalışma dizinine göre
+çözümler. İlk depolama işlemi kök dizini oluşturur ve doğrular; eşzamanlı
+işlemler bu işi paylaşır. Bu nedenle kullanılmayan bir yerel adaptör,
+uygulamaya başka bir sağlayıcı hizmet verdiğinde dosya sistemine dokunmaz.
+Başarısız olan başlatma hatası bekleyen tüm çağırıcılara ulaşır ve depolama
+sorunu giderildikten sonra yeniden denenebilir.
 
-S3 başlatması istemcisini oluşturur; kapatma ise istemciyi yok eder. Adaptör
-bir modül sağlayıcısı olarak kaydedildiğinde yaşam döngüsü sahipliği Titan'a
-aittir. Bir adaptörü doğrudan oluşturan çağrıcı, yaşam döngüsünü kendisi
-çağırmalıdır.
+S3 başlatma işlemi istemcisini oluşturur; kapatma (teardown) işlemi ise onu yok
+eder. Adaptör bir modül sağlayıcısı olarak kaydedildiğinde yaşam döngüsü
+sahipliği Titan'a aittir. Bir adaptörü doğrudan oluşturan çağırıcı, onun yaşam
+döngüsünü kendisi çağırmalıdır.
 
-`LocalAdapter.exists()` eksik bir nesne için `false` döndürürken izin
-hatalarının, güvenli olmayan yolların ve bozuk üstverilerin hata olarak
-yayılmasına izin verir. `S3Adapter.exists()` ise (kimlik doğrulama, izin veya
-ağ hataları dahil) herhangi bir `HeadObject` hatasında `false` döndürür; bu
-nedenle eksik nesneleri aktarım veya kimlik bilgisi hatalarından ayırmanız
-gerektiğinde doğrudan `head()` yöntemini kontrol edin. Kullanım hesaplaması,
-görünüşte eksiksiz kısmi bir toplam döndürmek yerine okunamayan dizinlerde
-başarısız olur. Kalıcı verileri mühürlenmiş uygulama ve yürütme sahibi çalışma
-zamanlarının dışında tutun.
+Hem `LocalAdapter.exists()` hem de `S3Adapter.exists()`, izin hatalarının (403),
+güvenli olmayan yolların, bağlantı hatalarının ve belirsiz hataların
+yayılmasına izin verirken **yalnızca** eksik bir nesne için (yerelde `ENOENT`;
+S3 üzerinde HTTP 404 `NotFound` veya `NoSuchKey`) `false` döndürür. Kullanım
+hesaplaması, görünüşte eksiksiz bir kısmi toplam döndürmek yerine okunamayan
+dizinlerde başarısız olur. Kalıcı verileri mühürlenmiş uygulama ve yürütme
+sahibi (execution-owner) çalışma zamanlarının dışında tutun.
 
 ## İşlemler {#operations}
 
-Kopyalama yaparken S3 adaptörüne orijinal nesne anahtarını geçirin. `каталог/a b%20.png` gibi bir anahtar hem boşluk karakterini hem de birebir `%20` ifadesini korur. Kopyalama başlığını adaptör kodlar.
+Kopyalama yaparken S3 adaptörüne özgün nesne anahtarını iletin. `каталог/a b%20.png` gibi bir anahtar hem boşluğunu hem de birebir `%20` ifadesini korur. Kopyalama başlığını adaptör kodlar.
 
 | Yüzey | Yöntemler |
 | --- | --- |
-| Nesne baytları ve üstveri | `put`, `get`, `head`, `exists` |
+| Nesne baytları ve üst veriler | `put`, `get`, `head`, `exists` |
 | Listeleme ve kopyalama | `list`, `copy` |
-| Silme | `delete`, anahtar bazında hatalarla birlikte `deleteMany` |
+| Silme | `delete`, anahtar bazında hatalarla `deleteMany` |
 | Geçici teslimat | `getSignedUrl` |
 | Çok parçalı yüklemeler | `createMultipartUpload`, `uploadPart`, `listParts`, `completeMultipartUpload`, `abortMultipartUpload` |
 | Kullanım | `getStorageInfo` |
 
-`put`, bir Node `Readable` veya `Buffer` ve `PutOptions` kabul eder; `get`,
-içerik üstverisiyle birlikte bir akış döndürür ve bayt aralıkları ile koşullu
-okumaları destekler. `list`, devam belirteçleri kullanır ve ön ekleri
-gruplayabilir. Kopyalama ve yükleme sonuçları bir ETag taşır ve bir arka uç
-sürüm kimliği taşıyabilir. İsteğe bağlı bir sonuç alanından sürümleme
-çıkarımı yapmayın.
+`put`, bir Node `Readable` veya `Buffer` ile `PutOptions` kabul eder; `get`
+içerik üst verileriyle birlikte bir akış döndürür ve bayt aralıkları ile
+koşullu okumaları destekler. `list`, devam belirteçleri (continuation tokens)
+kullanır ve ön ekleri gruplayabilir. Kopyalama ve yükleme sonuçları bir ETag
+taşır ve bir arka uç sürüm kimliği taşıyabilir. İsteğe bağlı bir sonuç
+alanından sürümleme (versioning) olduğu çıkarımını yapmayın.
 
 | Seçenek sözleşmesi | Alanlar |
 | --- | --- |
 | `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
-| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince` |
+| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince`, `signal?: AbortSignal` |
+| `HeadOptions` | `signal?: AbortSignal` |
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
+`get(key, { signal })` ve `head(key, { signal })`, hem `S3Adapter` hem de
+`LocalAdapter` üzerinde bir `AbortSignal` kabul eder: iptal etmek bekleyen SDK
+veya dosya sistemi isteklerini sonlandırır, sahiplenilmemiş bir S3 akışını
+başlıkların ortasında yok eder ve döndürülen akışı (bayt aralığı okumaları
+dahil) durdurur.
+
 `S3Adapter`, `getStorageInfo()` sonuçlarını `60_000` ms (`STORAGE_INFO_CACHE_TTL`)
-boyunca önbelleğe alır, `deleteMany` çağrılarını `1_000` anahtarlık gruplar
-(`S3_DELETE_BATCH`) halinde toplu işler ve `list()` girdilerinde `contentType: ''`
-döndürür (depolanan içerik türü için `head()` kullanın). `LocalAdapter` üzerinde
-`put()`, bir MD5 ETag hesaplar ve `checksumSHA256` / `contentLength`
-değerlerini yok sayar; `get()`, koşullu uyuşmazlıkta `new Error('Not Modified')`
-fırlatır; `list()`, `maxKeys` değerini varsayılan olarak `1000` yapar (geçersiz
-değerlerde `RangeError` fırlatır); `uploadPart()`, `partNumber` değerini
-`1..10000` aralığında doğrular; ve `getSignedUrl()`, `?expires=<ms>` taşıyan
-yer tutucu bir yerel `file` URI'si döndürür.
+süreyle önbelleğe alır, çağırıcılar arasındaki eşzamanlı soğuk kova (bucket)
+taramalarını birleştirir (önbelleği yalnızca tam gezinme tamamlandığında
+doldurur, sığ kopyalar döndürür ve `onDestroy()` ya da yeniden başlatma
+sırasında etkin taramaları iptal eder), `deleteMany` çağrılarını `1_000`
+anahtarlık (`S3_DELETE_BATCH`) gruplar halinde toplu işler, `list()`,
+`listParts()` ve `getStorageInfo()` çağrılarında eksik, boş, döngüsel veya
+ilerlemeyen S3 sayfalama belirteçlerini reddeder ve `list()` girdilerinde
+`contentType: ''` döndürür (saklanan içerik türü için `head()` kullanın). S3
+okuma aktarım sayaçlarını ve HTTP aracısı soket kuyruklarını
+`S3Adapter.getReadMetrics(): S3ReadMetrics` üzerinden inceleyin (`GET`/`HEAD`/`LIST`
+için sayısal `S3ReadCounters` ile birlikte `pool: { active, idle, queued }`
+değerlerini açığa çıkarır; `ListParts` ile iptal edilen bekleyicileri hariç
+tutar ve anahtar, kova, uç nokta veya başlık içermez). `LocalAdapter`
+üzerinde `put()`, bir MD5 ETag hesaplar ve `checksumSHA256` / `contentLength`
+alanlarını yok sayar; `get()`, koşullu uyumsuzluk durumunda
+`new Error('Not Modified')` fırlatır; `list()`, `maxKeys` değerini varsayılan
+olarak `1000` kabul eder (geçersiz değerlerde `RangeError` fırlatır);
+`uploadPart()`, `partNumber` değerini `1..10000` aralığında doğrular ve
+`getSignedUrl()`, `?expires=<ms>` taşıyan yer tutucu bir yerel `file` URI'si
+döndürür.
 
 ### Akış tabanlı okuma/yazma ve imzalı URL'ler {#streaming-and-signed-urls}
 
@@ -180,35 +196,36 @@ export async function uploadLargeObject(
 }
 ```
 
-Yerel depolama için servise kök dizinine münhasır yazma erişimi verin.
-Nesne işlemleri, kök dizinin dışına çıkan yolları ve kök dizin altındaki
-sembolik bağlantıları reddeder. `.uploads` dizini ve `.meta.json` yardımcı
-dosyaları adaptöre aittir. Bir listeleme imleci, onu oluşturan ön eke ve
-ayırıcıya aittir. Bir sayfa, `maxKeys` sınırına hem nesneleri hem de
-gruplanmış ön ekleri dahil eder.
+Yerel depolama için hizmete kök dizini üzerinde münhasır yazma erişimi
+verin. Nesne işlemleri, kök dizinin dışına çıkan yolları ve altındaki sembolik
+bağlantıları reddeder. `.uploads` dizini ve `.meta.json` yan dosyaları
+adaptöre aittir. Bir listeleme imleci, kendisini oluşturan ön ek ve sınırlayıcıya
+aittir. Bir sayfa, hem nesneleri hem de gruplanmış ön ekleri `maxKeys` sınırına
+dahil ederek sayar.
 
-Çok parçalı yükleme kimliği, orijinal nesne anahtarına bağlıdır. Sonlandırma,
-sağlanan parça numaralarını ve ETag değerlerini doğrular ve nesnenin içeriğini
-değiştirmeden önce nesneyi aynı dosya sistemi üzerinde birleştirir. Hatalı bir
-parça bildirimi, önceki içeriği erişilebilir ve yüklenmiş parçaları yeniden
-denemeye hazır halde bırakır.
+Çok parçalı yükleme kimliği, özgün nesne anahtarına bağlıdır. Sonlandırma
+işlemi, sağlanan parça numaralarını ve ETag değerlerini doğrular ve nesnenin
+içeriğini değiştirmeden önce nesneyi aynı dosya sistemi üzerinde birleştirir.
+Hatalı bir parça makbuzu, önceki içeriği erişilebilir ve yüklenmiş parçaları
+yeniden denemeye hazır durumda bırakır.
 
-Çok parçalı bir yüklemeyi tamamlamadan önce arka ucun yetkili parça
-numaralarını ve ETag değerlerini almak için `listParts` yöntemini kullanın.
-Yerel çok parçalı kayıt tutma işlemi bellek içinde tutulur ve süreç yeniden
-başlatıldığında kaybolur; bu kısıtlamanın kabul edilemez olduğu durumlarda
-kalıcı bir arka uç kullanın. Yerel adaptörün imzalı URL davranışı ayrıca bir
-uygulama HTTP teslimat rotası gerektirir. S3 kullanım raporlaması önbelleğe
-alınır; atomik bir kota kapısı değildir.
+Çok parçalı bir yüklemeyi tamamlamadan önce arka ucun yetkili parça numaralarını
+ve ETag değerlerini almak için `listParts` kullanın. Yerel çok parçalı kayıt
+tutma işlemi bellek içinde gerçekleştirilir ve işlem yeniden başlatıldığında
+kaybolur; bu kısıtlama kabul edilemez olduğunda kalıcı bir arka uç kullanın.
+Yerel adaptörün imzalı URL davranışı ayrıca bir uygulama HTTP teslimat rotası
+gerektirir. S3 kullanım raporlaması önbelleğe alınır; atomik bir kota kapısı
+değildir.
 
 ## Uygulama sınırı {#application-boundary}
 
-Adaptörü çağırmadan önce izin verilen bir nesne anahtarı çözümleyin. Kaynak
-sahipliğini, erişim politikasını, yükleme sınırlarını ve işlemsel üstveri
-değişikliklerini uygulama servislerinde zorunlu kılın. Yetkilendirmeyi hiçbir
-zaman yalnızca başarılı bir depolama işleminden türetmeyin. Kısmi silme
-hataları temizleme işleri tarafından görünür kalmalıdır.
+Adaptörü çağırmadan önce izin verilen bir nesne anahtarını çözümleyin. Kaynak
+sahipliğini, erişim politikasını, yükleme sınırlarını ve işlemsel üst veri
+değişikliklerini uygulama hizmetlerinde uygulayın. Yetkilendirmeyi asla
+yalnızca başarılı bir depolama işleminden çıkarmayın. Kısmi silme hataları
+temizlik işleri için görünür kalmalıdır.
 
-Dışa aktarılan tüm türler için [birleşim sınırları](../../foundations/composition.md),
+Dışa aktarılan tüm türler için
+[bileşim sınırları](../../foundations/composition.md),
 [paylaşılan erişim politikası](../../auth/access-policy.md) ve
-[API dizini](../../reference/api-index.mdx) belgelerine bakın.
+[API dizini](../../reference/api-index.mdx) sayfalarına bakın.

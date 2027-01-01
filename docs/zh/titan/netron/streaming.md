@@ -6,14 +6,14 @@ title: "流式传输"
 description: "AsyncIterable 方法、服务端推送与背压控制。"
 locale: "zh"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "e12365cb4b66336b"
+canonicalSha256: "bf6f932dfffa92aa"
 ---
 
 # 流式传输 {#streaming}
 
-Netron 支持服务端流式方法。在服务端，你可以编写一个 `async *` 生成器（或者直接返回一个 `NetronReadableStream`）。当方法返回异步生成器且调用方位于远端时，服务存根（service stub）会将该生成器包装在 `NetronWritableStream` 中并执行管道传输（`stream.pipeFrom(generator)`），通过网络返回一个 `StreamReference`（即 `ServiceStub.call` 中的 `isAsyncGenerator` 分支）。接收端对等节点则将另一半重建为 `NetronReadableStream`（即 `RemotePeer.handlePacket` 中的 `TYPE_STREAM`）。
+Netron 支持服务端流式方法。在服务端，你可以编写一个 `async *` 生成器（或直接返回一个 `NetronReadableStream`）。当方法返回一个异步生成器且调用方为远程对端时，服务存根（service stub）会用 `NetronWritableStream` 包装该生成器并建立管道传输（`stream.pipeFrom(generator)`），随后通过网络返回一个 `StreamReference`（即 `ServiceStub.call` 中的 `isAsyncGenerator` 分支）。接收端则会把另一半重建为 `NetronReadableStream`（即 `RemotePeer.handlePacket` 中的 `TYPE_STREAM`）。
 
-这些流原语构建在 **`readable-stream` 包**（Node.js 流的用户态实现）之上，而非 WHATWG Web Streams API 或原生异步可迭代对象：`NetronReadableStream extends Readable` 与 `NetronWritableStream extends Writable` 均运行于 `objectMode`（参见 `netron/streams/readable-stream.ts` 和 `netron/streams/writable-stream.ts`；`@omnitron-dev/titan/netron` 还导出了 `isNetronStream(value)` 类型守卫）。由于接收到的流是一个 `Readable`，你既可以通过流事件（`.on('data')` / `.on('end')`）消费它，也可以使用 `for await`——因为 `Readable` 本身就是异步可迭代的。为简洁起见，下文示例均采用 `for await`。
+这些流原语基于 **`readable-stream` 包**（用户态的 Node.js 流实现）构建，而非 WHATWG Web Streams API 或原生异步可迭代对象：`NetronReadableStream extends Readable` 和 `NetronWritableStream extends Writable`，两者均处于 `objectMode`（位于 `netron/streams/readable-stream.ts` 和 `netron/streams/writable-stream.ts`；`@omnitron-dev/titan/netron` 还导出了 `isNetronStream(value)` 类型守卫）。由于接收到的流是 `Readable`，你既可以通过流事件（`.on('data')` / `.on('end')`）来消费它，也可以使用 `for await`——`Readable` 本身就是异步可迭代的。为简洁起见，下文示例均采用 `for await`。
 
 ```mermaid
 sequenceDiagram
@@ -38,7 +38,7 @@ sequenceDiagram
   end
 ```
 
-流式传输需要基于 WebSocket、TCP 或 Unix 传输层。HTTP 传输层不会打开流式通道——相反，它会在发送响应前**将 `async *` 生成器收集为一个数组**（`netron/transport/http/server.ts` 中的 `collectAsyncGeneratorValues`）。收集数量受 `maxAsyncGeneratorItems` 限制（服务端配置项，默认值为 `10000`，对应常量 `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`）。当生成器产出的条目超过该上限时，服务端会抛出错误码为 `PAYLOAD_TOO_LARGE` 的 `TitanError`（同样出自该方法）；其他（非 `TitanError`）迭代失败会返回截至目前已收集到的部分结果，而不是让整个请求失败。因此，通过 HTTP 你拿到的是有界的批处理结果，而非实时流——如需真正的流式传输，请使用 WS/TCP/Unix，或改用分页。
+流式传输需要 WebSocket、TCP 或 Unix 传输层。HTTP 传输层不会打开流式通道——相反，它会在发送响应前**将 `async *` 生成器收集为一个数组**（即 `netron/transport/http/server.ts` 中的 `collectAsyncGeneratorValues`）。收集数量受 `maxAsyncGeneratorItems` 限制（这是一个服务端选项，默认值为 `10000`，对应常量 `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`）。当生成器超出该限制时，服务端会抛出错误码为 `PAYLOAD_TOO_LARGE` 的 `TitanError`（同样出自该方法）；其他（非 `TitanError`）迭代失败则会返回目前已收集到的部分结果，而不是让整个请求失败。因此，通过 HTTP 你获得的是有界批量结果，而非实时流——若需真正的流式传输，请使用 WS/TCP/Unix，或者改用分页。
 
 ## 定义流式方法 {#defining-a-streaming-method}
 
@@ -66,15 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-只要服务端持续 yield，`for await` 循环就会一直运行。当服务端的生成器返回时，循环结束；如果服务端抛出异常，循环也会抛出异常。
+只要服务端持续 `yield`，`for await` 循环就会一直运行。当服务端的生成器返回时，循环结束；如果服务端抛出异常，循环也会抛出异常。
 
-## 背压 {#backpressure}
+## 背压控制 {#backpressure}
 
-这里的背压是真实生效的。生产者被包装在 `NetronWritableStream` 中，使用标准的 `write()` → `await once('drain')` 循环；由于 `sendPacket` 对流数据包同样会等待 socket 发送回调（已在 T#43 中修复），生产者能够真实感知到 socket 拥塞，从而使 `async *` 生成器在 `yield` 处有效暂停。
+这里的背压（backpressure）是真实生效的。生产者被包装在 `NetronWritableStream` 中，使用标准的 `write()` → `await once('drain')` 循环；由于 `sendPacket` 对流数据包也会等待套接字发送回调（已在 T#43 中修复），生产者能够切实感知到底层套接字的拥塞，使 `async *` 生成器有效地暂停在 `yield` 处。
 
-不过，内部*确实*存在有界缓冲区：可读端维护了一个重排序缓冲区（`MAX_BUFFER_SIZE`，容量为 10 000 个数据块），一旦溢出就会伴随背压错误**销毁该流**；此外还存在单对等节点的流数量上限。因此，溢出属于可处理的失败模式，而非不可能发生的情况。
+不过，系统确实存在有界缓冲区：可读端的乱序重排队列与暂停读取队列同时受**双上限**约束——`10,000` 个数据包（`MAX_BUFFER_SIZE`）和 `16 MiB`（`DEFAULT_MAX_PACKET_SIZE`），一旦超过任一限制就会以背压错误**销毁该流**；当读取方恢复需求时，会在 `_read()` 中恢复排空消费。重复或重传的数据包会被忽略且不会重置超时截止时间，无效索引、非末尾分片的 `null` 载荷或不一致的终止信号均会被拒绝。即使对于 `isLive: true` 的流，缺帧间隔仍受 `streamTimeout` 约束（连续的实时流依然可以无限期空闲，且后续数据包无法延长更早缺帧的截止时间）。如果仍有缺失或未送达的帧，`close()` 和 `forceClose()` 会以 `streamClosed` 错误销毁流；当数据块先于 RPC 结果到达时，`StreamReference.to` 会复用已有的预接收器（eager receiver）。此外，每个对端还设有流数量上限，因此溢出属于受控的失败模式，而非不可能发生。
 
-这意味着慢速客户端会拖慢快速生产者。如果你需要在生产者端主动泄压（例如生产者是一个可能溢出的队列），请自行实现显式的丢弃或断连逻辑：
+这意味着慢速客户端可能会拖慢快速生产者。如果你需要在生产者端主动排空或限流（例如生产者是一个可能溢出的队列），请实现显式的丢弃或断开连接逻辑：
 
 ```typescript
 @Public()
@@ -89,15 +89,15 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-## 取消 {#cancellation}
+## 取消机制 {#cancellation}
 
-在线路传输层面上，取消是**单向的**，而且方向至关重要。
+在网络传输层面上，取消通知是**单向的**，方向至关重要。
 
-**生产者 → 消费者**方向已经接通。当服务端的 `NetronWritableStream` 正常结束（`end()`）时，会发送一个流结束（EOS）尾块；当它被 `destroy()` 时，会显式发送一个 `TYPE_STREAM_CLOSE` 数据包（`NetronWritableStream.finalizing`），而消费者的可读流会响应并强制关闭（`RemotePeer.handlePacket` 中的 `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`）。这两种方式互斥——优雅结束使用 EOS 尾块，销毁则使用关闭数据包（`writable-stream.ts` 中的 `finalizing` 保护逻辑可防止同时触发两者）。
+**生产者 → 消费者**方向的通道是打通的。`NetronReadableStreamOptions` 和 `NetronWritableStreamOptions` 都接受可选的 `signal?: AbortSignal`（若信号已中止则会抛出异常）。当服务端的 `NetronWritableStream` 正常结束（`end()`）时，它会发送一个流结束（EOS）最终分块；当它被 `destroy()` 或中止时，会发送一个显式的 `TYPE_STREAM_CLOSE` 数据包（`NetronWritableStream.finalizing`），同时 `pipeFrom` 会立即取消处于阻塞状态的 `iterator.next()` 与 `'drain'` 等待——调用 `source.destroy()` 或 `iterator.return()` 而不会被卡住的数据源阻塞清理流程——与此同时，消费端的可读流会强制关闭（`RemotePeer.handlePacket` 中的 `TYPE_STREAM_CLOSE` → `stream.forceClose(reason)`）。这两种结束方式互斥：优雅结束使用 EOS 分块，销毁则使用关闭数据包（`writable-stream.ts` 中的 `finalizing` 守卫可防止同时发出两者）。
 
-**消费者 → 生产者**方向则*未*接通。接收到的流是 `NetronReadableStream`，其 `destroy()`（`NetronReadableStream.destroy`）仅在本地进行清理——**不会**向生产者发送任何数据包。代码路径中不存在“已损坏/已销毁的可读流通知上游可写流”的机制。因此，客户端从 `for await` 循环中干净地 `break` 跳出，**不会**立即通知服务端：生成器仍会继续被拉取，直到下一次 `sendStreamChunk` 向已失效的 socket 写入失败（或连接断开），此时 `pipeFrom` 才会捕获该错误并销毁可写流。不要指望客户端 `break` 能触发及时的服务端清理——应将清理视为由写入失败驱动的最终行为，而非即时行为。
+**消费者 → 生产者**方向则*并未*打通。接收到的流是 `NetronReadableStream`，其 `destroy()`（`NetronReadableStream.destroy`）仅在本地进行清理——它**不会**向生产者回传任何数据包。没有任何代码路径能让已中断或已销毁的可读流去通知上游的可写流。因此，客户端从 `for await` 循环中正常 `break` 退出**不会**通知服务端：生成器仍会继续被拉取，直到下一次 `sendStreamChunk` 向已失效的套接字写入失败（或连接断开），此时 `pipeFrom` 才会捕获错误并销毁可写流。不要指望客户端 `break` 能触发及时的服务端清理——应将此类清理视为由写入失败驱动的最终行为，而非即时行为。
 
-由于写入端失败（或连接断开）时生成器*确实*会展开退出，请务必在 `finally` 中释放资源：
+由于在写入端失败（或连接断开）时生成器确实会退出并展开执行，因此务必在 `finally` 块中释放资源：
 
 ```typescript
 @Public()
@@ -113,13 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-如果需要确定性的取消，请在服务上为客户端提供一个显式的“unsubscribe”/“stop”方法，而不是依赖迭代器清理。
+若需确定性的取消机制，请在服务上为客户端提供显式的“unsubscribe”/“stop”方法，而不要依赖迭代器的清理逻辑。
 
-## 重连 {#reconnection}
+## 断线重连 {#reconnection}
 
-WebSocket 会自动重连（可通过客户端配置）。重连后，**流不会自动恢复**——客户端必须重新订阅。这是有意为之：服务端无法得知客户端错过了哪些数据。
+WebSocket 会自动重连（可通过客户端进行配置）。在重连后，**流不会自动恢复**——客户端必须重新订阅。这是刻意设计的：服务端无法得知客户端在断线期间遗漏了哪些数据。
 
-如果需要可恢复的流，你的契约应当接收一个检查点（checkpoint）：
+若需要可恢复的流，你的服务契约应当接受一个检查点（checkpoint）参数：
 
 ```typescript
 @Public()
@@ -134,7 +134,7 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-客户端传入最后一次看到的 ID 来恢复接收：
+客户端传入最后一次收到的 ID 即可恢复订阅：
 
 ```typescript
 let lastSeen: string | undefined;
@@ -151,25 +151,25 @@ while (true) {
 }
 ```
 
-## 双向流 {#bidirectional-streaming}
+## 双向流式传输 {#bidirectional-streaming}
 
-不存在单方法的*全双工（duplex）*语法糖——单个方法不会直接返回一个双向通道。但实现全双工的原语已经具备：`NetronWritableStream` 支持**客户端→服务端**流式传输，并且流（可读或可写）可以**作为方法参数传递**——Netron 会将其序列化为流引用，并在对端重建为一个活跃的流。
+Netron 没有提供单方法的*双工（duplex）*语法糖——单个方法不会直接返回一个双向通道。但实现全双工所需的原语都已具备：`NetronWritableStream` 负责**客户端 → 服务端**的流式传输，且流（可读流或可写流）可以**作为方法参数传递**——Netron 会将其序列化为流引用，并在对端重建为一个活跃的流。
 
-因此，对于全双工协议（如协同编辑、多人游戏），你可以组合使用单向流：返回一个服务端→客户端流，以及/或者将一个客户端→服务端流作为参数传入。
+因此，对于全双工协议（如协同编辑、多人游戏），可以通过组合单向流来实现：返回一个服务端 → 客户端的流，和/或将一个客户端 → 服务端的流作为参数传入。
 
-## 性能 {#performance}
+## 性能特征 {#performance}
 
-每个流都包含：
+每个流都包含以下开销：
 
 - 一条持久连接（WS / TCP / Unix）。
-- 一个每流独立的消息关联 ID。
-- 两端各一个异步迭代器。
+- 一个每流独立的消息关联 ID（correlation ID）。
+- 双方各自维护的一个异步迭代器。
 
-每次 yield 的开销与一次一元调用（unary call）相同——即 msgpack 编码加写入。吞吐量受限于底层传输通道。
+每次 yield 的开销与一次一元调用（unary call）相同——即 msgpack 编码加上一次写入。整体吞吐量受限于底层传输层。
 
 ## 反模式 {#anti-patterns}
 
-- **返回琐碎值的流。** 每次只 yield 一个字符串的流非常浪费——单条消息的开销超过了载荷本身。应尽可能打包成数组批量发送。
+- **返回琐碎小值的流。** 每次 yield 只返回一个字符串的流是极大的浪费——单条消息的协议开销会超过有效载荷本身。请尽可能将多个值批量打包为数组后再发送。
 - **不使用 `finally` 释放资源。** 每个流在取消时都必须清理资源。遗漏清理会导致资源泄漏，并在多次重连后不断累积。
-- **无界缓冲区。** 不要在没有背压的情况下缓冲数据。直接从源迭代器 yield，让传输层施加背压。
-- **在适合轮询的场景强行使用流。** 每 30 秒才 yield 一次的流本质上就是轮询，还平白增加了状态维护成本。此时应改用定时器定期调用一元方法。
+- **使用无界缓冲区。** 不要在没有背压控制的情况下缓存大量数据。请直接从源迭代器 yield，让传输层来施加背压。
+- **在轮询即可满足的场景中使用流。** 一个每 30 秒才 yield 一次的流本质上只是带有更多状态的轮询。这类场景请改用定时器调用一元方法。

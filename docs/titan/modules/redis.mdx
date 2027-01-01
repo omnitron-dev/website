@@ -159,7 +159,12 @@ selected named client tokens with `TitanRedisModule.forFeature(['cache', 'queue'
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` is declared on `IRedisClientOptions` but is marked `NOT IMPLEMENTED` in `v0.4.43`.)
+(`protocol?: 2 | 3` is declared on `IRedisClientOptions` but is marked `NOT IMPLEMENTED` in `v0.4.45`.)
+
+Option forwarding omits absent fields (compatible with `exactOptionalPropertyTypes`)
+so omitted options never overwrite `commonOptions` or driver defaults, while
+explicit `false`, `0` or `null` settings (for example `maxRetriesPerRequest: null`)
+are preserved verbatim and Cluster node defaults are routed under `redisOptions`.
 
 ## `RedisService` — the high-level API {#redisservice--the-high-level-api}
 

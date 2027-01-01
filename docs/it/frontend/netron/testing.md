@@ -6,13 +6,13 @@ title: "Test"
 description: "TestNetronProvider, pattern di integrazione e fixture deterministiche."
 locale: "it"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "23f559c95b0d2b2c"
+canonicalSha256: "c8b484a3165e4eff"
 ---
 
 # Test {#testing}
 
-netron-react include utilità di test (sotto
-`@omnitron-dev/netron-react/test`) che consentono di pilotare i componenti
+netron-react fornisce utilità di test (sotto
+`@omnitron-dev/netron-react/test`) che consentono di testare i componenti
 senza un backend reale.
 
 ## `TestNetronProvider` {#testnetronprovider}
@@ -37,23 +37,25 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-Nessun trasporto reale: `TestNetronProvider` crea un client di test
-(tramite `createTestClient`) il cui `invoke` viene intercettato dall'array
+Nessun trasporto reale — `TestNetronProvider` costruisce un client di test
+(tramite `createTestClient`) il cui metodo `invoke` viene intercettato dall'array
 `mocks`. Gli hook si comportano in modo identico (`useQuery`,
 `useMutation`, `useService`).
 
-Ogni voce di mock è una `MockResponse`: `{ service, method, response?,
-error?, delay? }`. Specifica `error` per far fallire la chiamata
+Ogni voce mock è un `MockResponse`: `{ service, method, response?,
+error?, delay? }`. Fornisci `error` per far rigettare la chiamata
 corrispondente e `delay` per simulare la latenza.
 
-Dettagli chiave di `TestNetronProvider` / `createTestClient`:
+Dettagli chiave su `TestNetronProvider` / `createTestClient`:
 - Quando `client` viene omesso, `TestNetronProvider` crea un **nuovo**
-  `createTestClient(testConfig)` a ogni render: passa una prop `client` stabile
-  ogni volta che un test esegue un nuovo render e si aspetta che lo stato della cache delle query persista.
-- Le voci `service.method` duplicate in `mocks` sovrascrivono quelle precedenti nella
-  mappa di lookup (usa un override personalizzato di `client.invoke` per risposte sequenziali).
-- `mock.delay` non osserva `AbortSignal` e `createTestClient` intercetta
-  solo `invoke` (non `subscribe`).
+  `createTestClient(testConfig)` a ogni render — passa una prop `client` stabile
+  ogni volta che un test riesegue il render e si aspetta che lo stato della cache delle query persista.
+- Voci `service.method` duplicate in `mocks` sovrascrivono quelle precedenti nella
+  mappa di ricerca (usa un override personalizzato di `client.invoke` per risposte sequenziali).
+- `mock.delay` non rispetta `AbortSignal` e `createTestClient` intercetta
+  solo `invoke` (non `subscribe`; quando fai il mock di `client.subscribe(event, handler, observer?)`
+  direttamente, invoca `observer?.onStatus?.({ status: 'accepted', generation: 1 })`
+  prima di emettere eventi).
 
 `@omnitron-dev/netron-react/test` esporta inoltre `createWrapper(client?, testConfig?)`
 (un wrapper per `renderHook`), `createQueryKey(...parts)` (antepone `'test'`,
@@ -63,9 +65,9 @@ restituendo `['test', ...parts]` per chiavi di test isolate) e gli helper per lo
 ## Risposte mock personalizzate {#custom-mock-responses}
 
 Ogni voce in `mocks` restituisce una `response` **statica** per un
-`service.method`. Per differenziare il comportamento in base agli argomenti, esegui l'override di
-`invoke` del client: è un semplice metodo. `createMockService` costruisce un
-oggetto di implementazioni di metodi asincroni verso cui puoi inoltrare le chiamate:
+`service.method`. Per diramare in base agli argomenti, sovrascrivi `invoke` del client —
+è un normale metodo. `createMockService` costruisce un
+oggetto di implementazioni asincrone dei metodi a cui puoi inoltrare le chiamate:
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -95,9 +97,9 @@ render(
 ```
 
 `createMockService(implementations)` restituisce un semplice oggetto di
-metodi asincroni. **Non** viene collegato automaticamente al provider:
-inoltragli le chiamate tramite `invoke` come mostrato sopra (oppure passa implementazioni
-`vi.fn()` per poter verificare le chiamate).
+metodi asincroni. **Non** viene collegato automaticamente al provider —
+inoltragli le chiamate tramite `invoke` come mostrato sopra (oppure passa implementazioni `vi.fn()`
+in modo da poter verificare le chiamate).
 
 ## Latenza dei mock {#mock-latency}
 
@@ -115,16 +117,16 @@ render(
 );
 ```
 
-Un `delay` per singolo mock (o `testConfig.defaultDelay`) consente di verificare
+Un `delay` per singolo mock (oppure `testConfig.defaultDelay`) consente di verificare
 gli stati intermedi di caricamento prima che la risposta venga completata.
 
 ## Test multi-backend {#multi-backend-tests}
 
 Per le app multi-backend, costruisci un `MultiBackendProvider` attorno a un
-client multi-backend mock nella configurazione dei test: le utilità di test
-si concentrano sul percorso a client singolo, mentre gli hook multi-backend
-(`useBackendService`, …) leggono dal
-`<MultiBackendProvider>` che fornisci.
+client multi-backend mock nella configurazione del test — le utilità di test
+si concentrano sul percorso a client singolo; gli hook multi-backend
+(`useBackendService`, …) leggono da qualunque
+`<MultiBackendProvider>` fornisci.
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -153,11 +155,11 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` costruisce il client; passa le impostazioni predefinite delle query come
-`staleTime` e `cacheTime` sotto `config.defaults` (non sotto `config.cache`, che
+`createTestClient(config?)` costruisce il client; passa i valori predefiniti delle query come
+`staleTime` e `cacheTime` sotto `config.defaults` (non `config.cache`, che
 configura i limiti di capacità come `maxEntries`, `maxConcurrent` e `maxQueued`).
-Con `staleTime: 0`, ogni mount esegue un nuovo fetch: utile per verificare "eseguito il fetch N
-volte" senza sorprese legate alla cache.
+Con `staleTime: 0`, ogni mount esegue nuovamente il fetch — utile per verificare
+"eseguito il fetch N volte" senza sorprese legate alla cache.
 
 ## Stati di caricamento ed errore {#loading--error-states}
 
@@ -201,10 +203,10 @@ it('shows error on failure', async () => {
 });
 ```
 
-## Asserzioni sulle mutation {#mutation-assertions}
+## Asserzioni sulle mutazioni {#mutation-assertions}
 
-Spia `invoke` sul client per verificare che una mutation sia stata avviata con gli
-argomenti corretti: il proxy chiama `invoke(service, method, args)`:
+Usa una spy su `invoke` del client per verificare che una mutazione sia stata eseguita con gli
+argomenti corretti — il proxy chiama `invoke(service, method, args)`:
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -229,13 +231,13 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` espone `isLoading` mentre la mutation è in corso
+`useMutation` espone `isLoading` mentre la mutazione è in corso
 (oltre a `isSuccess` / `isError` / `data`).
 
 ## Test con Suspense ed error boundary {#suspense--error-boundary-tests}
 
-Suspense corrisponde all'opzione `suspense: true` su `useQuery`: fa sì
-che l'hook lanci il fetch in corso verso il componente `<Suspense>` più vicino
+Suspense corrisponde all'opzione `suspense: true` su `useQuery` — fa sì che
+l'hook lanci il fetch in corso verso il `<Suspense>` più vicino,
 e propaghi gli errori all'error boundary più vicino:
 
 ```tsx
@@ -296,7 +298,7 @@ omnitron stack stop my-project test
 
 ## Clock deterministico {#deterministic-clock}
 
-Per comportamenti dipendenti dal tempo (`refetchInterval`, retry,
+Per comportamenti dipendenti dal tempo (`refetchInterval`, tentativi di ripetizione,
 debounce):
 
 ```tsx
@@ -323,37 +325,37 @@ vi.useRealTimers();
 
 Preferisci `vi.advanceTimersByTimeAsync(ms)` quando `vi.useFakeTimers()` è attivo
 (gli helper legacy `advanceTimersAndFlush(ms)` e `nextTick()` attendono
-`setTimeout(..., 0)` e si bloccano se `setTimeout` è mockato; analogamente,
+`setTimeout(..., 0)` e si bloccano se `setTimeout` è sottoposto a mock; allo stesso modo,
 `waitForQuery(timeout)` è un ritardo fisso del timer anziché un helper di polling, quindi
 usa `waitFor` / `findBy*` di Testing Library per le asserzioni).
 
 ## Buone pratiche {#best-practices}
 
-- **Definisci i mock per singolo file di test**, non a livello globale. Condividere i mock tra
-  test diversi introduce dipendenze dall'ordine di esecuzione.
+- **Crea i mock per singolo file di test**, non globalmente. Condividere i mock tra
+  i test introduce dipendenze dall'ordine di esecuzione.
 - **Reimposta i mock** (`vi.clearAllMocks()`) in `beforeEach` se li
-  condividi tra più blocchi `it`.
-- **Verifica sia le chiamate sia la UI**. Il fatto che il mock venga chiamato non basta come prova: ciò che conta è il
+  condividi tra blocchi `it`.
+- **Verifica chiamate + UI**. Chiamare il mock non è una prova; lo è il
   risultato visibile all'utente.
 - **`staleTime: 0`** nei test per garantire prevedibilità.
 - **Un test per comportamento**, non per metodo. "Mostra il caricamento,
-  poi i dati" e "mostra l'errore in caso di fallimento" sono due test distinti.
-- **Test di integrazione** per il percorso critico principale (happy path); unit
-  test con mock per i casi limite.
+  poi i dati" + "mostra l'errore in caso di fallimento" sono due test distinti.
+- **Test di integrazione** per il percorso critico principale; test unitari
+  con mock per i casi limite.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Mockare direttamente `fetch`.** Aggira la logica del client;
+- **Fare il mock diretto di `fetch`.** Aggira la logica del client;
   usa `TestNetronProvider`.
-- **Mock obsoleti condivisi tra test.** Perdite di stato e fallimenti
-  inspiegabili.
-- **Testare dettagli implementativi.** Verificare "chiama `cache.set`"
-  è fragile; verificare "mostra il valore aggiornato" è robusto.
-- **Backend reale negli unit test.** Lento, instabile e difficile da inizializzare:
+- **Mock obsoleti condivisi tra test.** Lo stato trapela causando
+  fallimenti misteriosi.
+- **Testare i dettagli implementativi.** "Chiama `cache.set`"
+  è fragile; "mostra il valore aggiornato" è robusto.
+- **Backend reale nei test unitari.** Lento, instabile, difficile da inizializzare —
   riservalo alla suite di integrazione.
 
 ## Vedi anche {#see-also}
 
-- [netron-react](./react.md) — hook sottoposti a test
+- [netron-react](./react.md) — gli hook sotto test
 - [Multi-backend](./multi-backend.md) — `MultiBackendProvider`
-- [Caching](./caching.md) — regolazione di `staleTime` per i test
+- [Gestione della cache](./caching.md) — regolazione di `staleTime` per i test

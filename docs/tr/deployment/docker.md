@@ -6,7 +6,7 @@ title: "Docker Compose ile Dağıtım"
 description: "Omnitron denetimindeki bir yığını tek bir docker-compose dosyası olarak dağıtın."
 locale: "tr"
 canonicalId: "deployment/docker"
-canonicalSha256: "eb509357022846fe"
+canonicalSha256: "f1d45b3be7786dbb"
 ---
 
 # Docker Compose ile Dağıtım {#docker-compose}
@@ -110,7 +110,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Install the pinned workspace pnpm version (or rely on package.json "packageManager")
-RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 
 # Copy manifests for cache efficiency
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -126,7 +126,7 @@ RUN pnpm build
 FROM node:22-alpine
 WORKDIR /app
 
-RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.16.1 --activate
+RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
 # Copy built artefacts only
 COPY --from=builder /app/node_modules ./node_modules

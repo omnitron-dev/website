@@ -3,23 +3,23 @@ sidebar_position: 1
 id: "ja/getting-started/installation"
 slug: "/ja/docs/getting-started/installation"
 title: "インストール"
-description: "必要なものだけをインストールします。サーバー側の Netron は Titan に同梱されており、ブラウザー向けクライアントは別パッケージとして提供されます。"
+description: "必要なパッケージだけをインストールします。サーバー側の Netron は Titan に同梱されており、ブラウザー向けクライアントは別パッケージとして提供されます。"
 locale: "ja"
 canonicalId: "getting-started/installation"
-canonicalSha256: "d57af4935e37889f"
+canonicalSha256: "5f273109719e1ae2"
 ---
 
 # インストール {#installation}
 
-[プロジェクトレジストリ](./package-registry.md#project)を `https://registry.omnitron.dev/` に設定してください。このレジストリは Omnitron パッケージを配信し、サードパーティの依存関係もプロキシします。サインインなしでインストールできます。
+[プロジェクトレジストリ](./package-registry.md#project) を `https://registry.omnitron.dev/` に設定してください。このレジストリは Omnitron パッケージを配信し、サードパーティの依存関係をプロキシします。サインインなしでインストールできます。
 
-以下の表から必要なパッケージを選ぶか、[クイックスタート](./quickstart.md)を実行してください。
+以下の表からパッケージを選ぶか、[クイックスタート](./quickstart.md) を実行してください。
 
-| 用途 | パッケージ | 提供内容 |
+| タスク | パッケージ | 含まれる機能 |
 | --- | --- | --- |
-| サービスを実行する | `@omnitron-dev/titan` | HTTP、WebSocket、TCP、Unix ソケットに対応したサーバー側 Netron |
+| サービスを実行する | `@omnitron-dev/titan` | HTTP、WebSocket、TCP、Unix ソケット対応のサーバー側 Netron |
 | ブラウザーから呼び出す | `@omnitron-dev/netron-browser` | 任意の UI フレームワークで利用できるクライアント |
-| React フックを追加する | `@omnitron-dev/netron-react` | ブラウザークライアント向けのプロバイダー、フック、キャッシュ統合 |
+| React フックを追加する | `@omnitron-dev/netron-react` | ブラウザー向けクライアント用のプロバイダー、フック、キャッシュ統合 |
 | プロセスとスタックを管理する | `@omnitron-dev/omnitron` | CLI とデーモン |
 
 ## 前提条件 {#prerequisites}
@@ -28,16 +28,16 @@ canonicalSha256: "d57af4935e37889f"
 | ---- | ------- | --- |
 | **Titan 用 Node.js** | 22+ | クイックスタートでコアの Titan サービスを実行します。 |
 | **Lumen、`netron-react`、`testing` 用 Node.js** | 22.12+ | Lumen パッケージ、`titan-lumen`、`netron-react`、`@omnitron-dev/testing` で `engines.node: ">=22.12.0"` が宣言されています。 |
-| **Omnitron 用 Node.js** | 22.x 系は 22.14+、23.x 系は 23.6+、または 24+ | デーモンと CLI はネイティブの Node-API 10 バインディング経由で SQLite を使用します。 |
-| **pnpm** | 12.16.1 | プラットフォームのチェックアウトで固定された `packageManager` を使用してください。ドキュメントサイトには独自のバージョン指定があります。クイックスタートでは npm を使用します。 |
-| **TypeScript** | 7.x ネイティブコンパイラ | ソースビルドではネイティブの `tsc` を使用します。Compiler API を利用するライブラリでは、バージョン固定された TypeScript 6 互換パッケージを使用します。 |
-| **Bun**（オプション） | 1.2+ | Titan アプリ（`engines.bun: ">=1.2.0"`）は Bun 上で動作しますが、Omnitron デーモンには Node が必要です |
-| **Deno**（オプション） | 2.x | Titan アプリは Deno 上で動作しますが、Omnitron デーモンには Node が必要です |
-| **Docker**（オプション） | latest | `omnitron infra` によるプロビジョニングに必要です |
+| **Omnitron 用 Node.js** | 22.x 系では 22.14+、23.x 系では 23.6+、または 24+ | デーモンと CLI はネイティブの Node-API 10 バインディング経由で SQLite を使用します。 |
+| **pnpm** | 12.31.0 | プラットフォームのチェックアウトで指定された `packageManager` のピン留めバージョンを使用してください。ドキュメントサイトには独自のピン留めバージョンがあります。クイックスタートでは npm を使用します。 |
+| **TypeScript** | 7.x ネイティブコンパイラ | ソースのビルドにはネイティブの `tsc` を使用します。Compiler API を利用するライブラリでは、ピン留めされた TypeScript 6 互換パッケージを使用します。 |
+| **Bun**（任意） | 1.2+ | Titan アプリ（`engines.bun: ">=1.2.0"`）は Bun 上でも実行できます。Omnitron デーモンには Node が必要です。 |
+| **Deno**（任意） | 2.x | Titan アプリは Deno 上でも実行できます。Omnitron デーモンには Node が必要です。 |
+| **Docker**（任意） | latest | `omnitron infra` のプロビジョニングに必要です。 |
 
 ## バックエンド — `@omnitron-dev/titan` {#backend--omnitron-devtitan}
 
-バックエンドフレームワークです。**Titan サービスを構築するために必要なパッケージはこれだけです。** すべてのトランスポートを含むサーバー側の Netron もすでに同梱されています。
+バックエンドフレームワークです。**Titan サービスを構築するために必要なパッケージはこれだけです。** すべてのトランスポートを含むサーバー側の Netron は、すでにこのパッケージに含まれています。
 
 ```bash
 pnpm add @omnitron-dev/titan
@@ -96,15 +96,15 @@ import { Public, Validate, Memoize, Retry, Timeout }
   from '@omnitron-dev/titan/decorators';
 ```
 
-ブラウザーまたは React クライアントと共有するディスクリプターを使う場合は、コントラクトパッケージに `@omnitron-dev/netron-protocol` を追加し、そこから `ServiceDescriptor` をインポートしてください。ディスクリプターはワイヤー名およびバージョンとサービスインターフェースを結び付けます。[サービスコントラクト](../titan/netron/services.md)
+ブラウザーや React クライアントと共有するディスクリプターには、コントラクトパッケージに `@omnitron-dev/netron-protocol` を追加し、そこから `ServiceDescriptor` をインポートしてください。ディスクリプターは、ワイヤー名およびバージョンとサービスインターフェースを紐づけます。[サービスコントラクト](../titan/netron/services.md)
 
-公開されている Titan のエントリーポイントは以下のとおりです。
+Titan の公開エントリーポイントには以下が含まれます。
 
 | サブパス | 内容 |
-| ------- | ---- |
+| ------- | -------- |
 | `@omnitron-dev/titan` | `Application`、`startApp` / `createApp` / `createModule` / `defineModule` / `createToken`、および `/decorators` から再エクスポートされる 9 つのデコレーター（`Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy`）のみを含みます。すべてのルートインポートでは**ありません**。`@Public`、`@Validate`、`@Auth`、`@Cache`、`@RateLimit`、`@Memoize` などは `/decorators` にのみ存在します |
 | `@omnitron-dev/titan/application` | `Application.create`、および `OnInit` / `OnStart` / `OnStop` / `OnDestroy` インターフェース |
-| `@omnitron-dev/titan/lifecycle` | ライフサイクルの*基盤機構*：`LifecycleController`、`LifecycleTimeoutError`、`bucketOf`、`LifecyclePhase`。実装するインターフェースは `/application` にあります |
+| `@omnitron-dev/titan/lifecycle` | ライフサイクルの*実行機構*（`LifecycleController`、`LifecycleTimeoutError`、`PreparedWork`、`PreparedOperation`、`bucketOf`、`LifecyclePhase`）。実装するインターフェースは `/application` にあります |
 | `@omnitron-dev/titan/decorators` | すべてのコアデコレーター（`@Service`、`@Public`、`@Validate`、`@Memoize` など） |
 | `@omnitron-dev/titan/netron` | **サーバー側 Netron API** — ピア、サービス、ディスクリプター |
 | `@omnitron-dev/titan/netron/transport/http` | HTTP サーバートランスポート |
@@ -114,38 +114,38 @@ import { Public, Validate, Memoize, Retry, Timeout }
 | `@omnitron-dev/titan/netron/transport/http/middleware` | HTTP トランスポートミドルウェア（認証、レート制限など） |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationManager`、JWT 検証、RLS コンテキストマッピング |
 | `@omnitron-dev/titan/netron/multi-backend` | マルチバックエンドのサーバー側ルーティング |
-| `@omnitron-dev/titan/nexus` | DI コンテナープリミティブ |
-| `@omnitron-dev/titan/validation` | zod の再エクスポート（`z`）、`Contract` / `contract` / `ContractBuilder`、`ValidationEngine`、`ValidationMiddleware`。`@Validate` は `/decorators` にあります |
+| `@omnitron-dev/titan/nexus` | DI コンテナーのプリミティブ |
+| `@omnitron-dev/titan/validation` | zod の再エクスポート（`z`）、`Contract` / `contract` / `ContractBuilder`、`checkResponseCompatibility`、`ValidationEngine`、`ValidationMiddleware`。`@Validate` は `/decorators` にあります |
 | `@omnitron-dev/titan/module/config` | `ConfigModule`（組み込み） |
 | `@omnitron-dev/titan/module/logger` | `LoggerModule`（組み込み） |
 | `@omnitron-dev/titan/module/rls` | RLS デコレーター |
-| `@omnitron-dev/titan/errors` | `Errors` ファクトリ + `TitanError` |
+| `@omnitron-dev/titan/errors` | `Errors` ファクトリーと `TitanError` |
 | `@omnitron-dev/titan/diagnostics` | ランタイム診断スナップショットと検査ヘルパー |
-| `@omnitron-dev/titan/types` | 型のみの公開エクスポート |
+| `@omnitron-dev/titan/types` | 公開用の型専用エクスポート |
 | `@omnitron-dev/titan/utils` | 内部ユーティリティ |
 | `@omnitron-dev/titan/tracing` | OpenTelemetry スタイルのトレーシングプリミティブ |
 
-ツリーシェイキングはすべてのサブパスで機能します。本番バンドルには必要な最小限のスコープのみが取り込まれます。
+ツリーシェイキングはすべてのサブパスで機能します。本番バンドルでは、必要な最小限のスコープだけがインポートされます。
 
 ## オプションのバックエンドモジュール {#backend-modules-optional-14-packages}
 
-アプリケーションで使用するモジュールをインストールし、Titan 用に選択したリリースとバージョンを揃えてください。たとえば、Readiness プローブを公開し時系列データを記録するアプリケーションでは、health モジュールと metrics モジュールを一緒にインストールできます。
+アプリケーションで使用するモジュールをインストールし、Titan に選択したリリースと揃えてください。たとえば、Readiness Probe を公開して時系列データを記録するアプリケーションでは、ヘルスモジュールとメトリクスモジュールを併せてインストールできます。
 
 ```bash
 pnpm add @omnitron-dev/titan-health @omnitron-dev/titan-metrics
 ```
 
-公開されているパッケージ、統合ポイント、および追加で必要となるドライバーの一覧は、[Titan モジュールカタログ](../titan/modules)で確認できます。
+[Titan モジュールカタログ](../titan/modules) には、公開されているパッケージ、その統合ポイント、および追加で必要となるドライバーが一覧表示されています。
 
-## ブラウザークライアント — `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
+## ブラウザー向けクライアント — `@omnitron-dev/netron-browser` {#browser-client--omnitron-devnetron-browser}
 
-**ブラウザー向けのフレームワーク非依存 RPC クライアントです。** バニラ JS、React、Vue、Svelte、Solid、Angular、Lit、Web Worker 内のプレーン JS、Electron レンダラーなど、あらゆるフロントエンドで動作します。
+**フレームワークに依存しないブラウザー向け RPC クライアントです。** Vanilla JS、React、Vue、Svelte、Solid、Angular、Lit、Web Worker 上のプレーンな JS、Electron レンダラーなど、あらゆるフロントエンドで動作します。
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
 ```
 
-フレームワークを使わずに直接利用する場合：
+直接使用する場合（フレームワークなし）：
 
 ```typescript
 import { createClient } from '@omnitron-dev/netron-browser';
@@ -163,46 +163,46 @@ const users = client.service<UsersService>('users');
 const user  = await users.findById('u_42');
 ```
 
-以下の機能を備えています：
+主な機能：
 
-- 自動再接続付きの HTTP + WebSocket トランスポート。
+- 自動再接続を備えた HTTP および WebSocket トランスポート。
 - ミドルウェアパイプライン（認証、リトライ、キャッシュ、サーキットブレーカー、トレーシング）。
 - トークンリフレッシュとタブ間同期を備えた `AuthenticationClient`。
-- マルチバックエンドルーティング向けの `BackendPool`。
+- マルチバックエンドルーティング用の `BackendPool`。
 - stale-while-revalidate 対応の LRU キャッシュ。
-- サーバーとの往復で型情報が失われない型付きエラー。
+- サーバーから型情報を保ったまま往復する型付きエラー。
 
-サブパス一覧：
+サブパス：
 
 | サブパス | 内容 |
-| ------- | ---- |
-| `@omnitron-dev/netron-browser` | ルート — `createClient`、`watchAuthScope`、`AuthenticationClient`、トークンストレージ、トランスポート |
-| `@omnitron-dev/netron-browser/client` | `NetronClient`、`HttpClient`、`WebSocketClient`、`BackendPool` |
+| ------- | -------- |
+| `@omnitron-dev/netron-browser` | ルート — `createClient`、`watchAuthScope`、`AuthenticationClient`、トークンストレージ、およびトランスポート |
+| `@omnitron-dev/netron-browser/client` | `NetronClient`、`HttpClient`、`HttpRefusalError`、`WebSocketClient`、`BackendPool` |
 | `@omnitron-dev/netron-browser/client/backend` | トランスポートごとの遅延読み込みを備えた `BackendClient` |
-| `@omnitron-dev/netron-browser/client/multi-backend` | トランスポートごとの遅延読み込みを備えた `MultiBackendClient` と `createMultiBackendClient` |
-| `@omnitron-dev/netron-browser/client/http` | スタンドアロン HTTP トランスポートクライアント `HttpClient` |
-| `@omnitron-dev/netron-browser/client/websocket` | スタンドアロン WebSocket トランスポートクライアント `WebSocketClient` |
+| `@omnitron-dev/netron-browser/client/multi-backend` | トランスポートごとの遅延読み込みを備えた `MultiBackendClient` および `createMultiBackendClient` |
+| `@omnitron-dev/netron-browser/client/http` | スタンドアロンの HTTP トランスポートクライアントである `HttpClient` |
+| `@omnitron-dev/netron-browser/client/websocket` | スタンドアロンの WebSocket トランスポートクライアントである `WebSocketClient` |
 | `@omnitron-dev/netron-browser/middleware` | すべての組み込みミドルウェアと `errorStatus` |
 | `@omnitron-dev/netron-browser/errors` | 型付きエラー階層（`RefusalError`、`NetronError`、`TitanError`、`ErrorCode`） |
-| `@omnitron-dev/netron-browser/packet` | ワイヤーパケットのエンコーダー／デコーダーおよび型定義 |
+| `@omnitron-dev/netron-browser/packet` | ワイヤーパケットのエンコーダー／デコーダーと型 |
 | `@omnitron-dev/netron-browser/types` | クライアント、認証、トランスポート、マルチバックエンドの TypeScript 型 |
-| `@omnitron-dev/netron-browser/utils` | ブラウザークライアントヘルパー |
+| `@omnitron-dev/netron-browser/utils` | ブラウザー向けクライアントのヘルパー |
 
-→ 詳細リファレンス：[netron-browser](../frontend/netron/browser.md)
+→ 完全なリファレンス：[netron-browser](../frontend/netron/browser.md)。
 
 ### このパッケージが不要な場合 {#when-youd-skip-this}
 
-- クライアントがブラウザーではない場合。別の Titan アプリ（Node / Bun / Deno）の内部から呼び出す場合は、`@omnitron-dev/titan/netron` を直接使用してください。サーバー側と Node クライアント側の API は同じ形状を共有しています。
+- クライアントがブラウザーではない場合。別の Titan アプリ（Node / Bun / Deno）の内部から呼び出す場合は、`@omnitron-dev/titan/netron` を直接使用してください。サーバー API と Node クライアント API は同じ構造を共有しています。
 
 ## React バインディング — `@omnitron-dev/netron-react`（React アプリ専用） {#react-bindings--omnitron-devnetron-react-only-for-react-apps}
 
-**`netron-browser` 上に構築された React フック、プロバイダー、キャッシュ統合です。** フロントエンドで React を使用する場合に**のみ**インストールしてください。
+**`netron-browser` 上に構築された React フック、プロバイダー、およびキャッシュ統合機能です。** フロントエンドで React を使用する場合に**のみ**インストールしてください。
 
 ```bash
 pnpm add @omnitron-dev/netron-react
 ```
 
-`@omnitron-dev/netron-react` は `@omnitron-dev/netron-browser` を直接の依存関係として宣言しています（また `react` / `react-dom` の `>=18.0.0 || >=19.0.0` をピア依存関係として宣言しています）。アプリケーションから `@omnitron-dev/netron-browser`（たとえば `AuthenticationClient` やトランスポートサブパス）を直接インポートする場合は、ご自身の `package.json` にも `@omnitron-dev/netron-browser` を追加してください。
+`@omnitron-dev/netron-react` は、`@omnitron-dev/netron-browser` を直接の依存関係（および `react` / `react-dom` `>=18.0.0 || >=19.0.0` をピア依存関係）として宣言しています。アプリケーションから `@omnitron-dev/netron-browser` を直接インポートする場合（たとえば `AuthenticationClient` やトランスポートのサブパスなど）は、ご自身の `package.json` にも `@omnitron-dev/netron-browser` を追加してください。
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -221,33 +221,33 @@ function UserCard({ id }: { id: string }) {
 }
 ```
 
-以下の機能を提供します：
+提供される機能：
 
 - `useQuery` / `useMutation` / `useSubscription` / `useInfiniteQuery` / `useQueries` / `useService`
 - `<NetronProvider>` / `<MultiBackendProvider>`
 - `<AuthProvider>` + `<AuthGuard>` + `<GuestGuard>` + `useAuth`
-- `<NetronDevtools>`（React DevTools 風のパネル）
+- `<NetronDevtools>`（React DevTools スタイルのパネル）
 - テスト用の `TestNetronProvider`
 
-→ 詳細リファレンス：[netron-react](../frontend/netron/react.md)
+→ 完全なリファレンス：[netron-react](../frontend/netron/react.md)。
 
 ### Vue / Svelte / Solid / Angular / Lit の場合 {#for-vue--svelte--solid--angular--lit}
 
-`@omnitron-dev/netron-browser` を直接使用してください。クライアントオブジェクトのメソッドはフレームワークを問わず同一であるため、お使いのフレームワークのリアクティビティプリミティブ（例：Vue の `reactive`、Svelte ストア、Solid シグナル）でラップして利用できます。
+`@omnitron-dev/netron-browser` を直接使用してください。クライアントオブジェクトはフレームワークを問わず同一のメソッドを持っているため、ご利用のフレームワークのリアクティビティプリミティブ（例：Vue の `reactive`、Svelte ストア、Solid シグナル）でラップして利用できます。
 
-コミュニティによる `netron-vue` や `netron-svelte` パッケージが登場すれば、`netron-react` とまったく同じ API を備えることになります。それらが公開されるまでは、`netron-browser` の直接 API がどのフレームワークでもそのまま動作します。
+コミュニティ製の `netron-vue` / `netron-svelte` パッケージが、将来的に `netron-react` と同等の API を提供する可能性があります。それらがリリースされるまでは、`netron-browser` の直接的な API があらゆるフレームワークで動作します。
 
-## デザインシステム — `@omnitron-dev/prism`（オプション、React） {#design-system--omnitron-devprism-optional-react}
+## デザインシステム — `@omnitron-dev/prism`（任意、React 用） {#design-system--omnitron-devprism-optional-react}
 
-50 以上の MUI v9 コンポーネント、スキーマ対応フォーム、テーマを提供します。MUI v9 が React ベースであるため、**React 専用**です。
+50 種類以上の MUI v9 コンポーネント、スキーマ対応フォーム、テーマを提供します。MUI v9 が React ベースであるため、**React 専用**です。
 
 ```bash
 pnpm add @omnitron-dev/prism
 ```
 
-→ 詳細リファレンス：[Prism](../frontend/prism)
+→ 完全なリファレンス：[Prism](../frontend/prism)。
 
-## ドキュメント公開 — Lumen（オプション） {#documentation-publishing--lumen}
+## ドキュメント公開 — Lumen（任意） {#documentation-publishing--lumen}
 
 ```bash
 pnpm add @omnitron-dev/lumen @omnitron-dev/lumen-ast @omnitron-dev/lumen-ui
@@ -256,11 +256,11 @@ pnpm add -D @omnitron-dev/lumen-migrate
 pnpm add @omnitron-dev/titan-lumen
 ```
 
-→ 詳細リファレンス：[Lumen 概要](../lumen/overview.md)
+→ 完全なリファレンス：[Lumen 概要](../lumen/overview.md)。
 
-## ユーティリティ（オプション） {#utilities-optional}
+## ユーティリティ（任意） {#utilities-optional}
 
-内部で使用されており、単体でも再利用可能な 6 つのフレームワーク非依存パッケージです：
+内部で使用されており、再利用も可能な、フレームワーク非依存の 6 つのパッケージです：
 
 ```bash
 pnpm add @omnitron-dev/access         # dependency-free roles, permission catalogs and compiled checks
@@ -271,7 +271,7 @@ pnpm add @omnitron-dev/msgpack        # MessagePack + native JS types (Date, Map
 pnpm add @omnitron-dev/kb             # knowledge-base framework (server-side)
 ```
 
-→ 詳細リファレンス：[ユーティリティ](../utilities)
+→ 完全なリファレンス：[ユーティリティ](../utilities)。
 
 ## テストユーティリティ（開発専用） {#testing-utilities-dev-only}
 
@@ -279,11 +279,11 @@ pnpm add @omnitron-dev/kb             # knowledge-base framework (server-side)
 pnpm add -D @omnitron-dev/testing
 ```
 
-単一のソースから Node + Bun + Deno に対応するクロスランタイムテストプリミティブです。→ [テスト](../testing)
+単一のソースから Node + Bun + Deno に対応するクロスランタイムのテストプリミティブです。→ [テスト](../testing)。
 
 ## スーパーバイザー（オプトイン） — `@omnitron-dev/omnitron` {#supervisor-opt-in--omnitron-devomnitron}
 
-アプリケーションスーパーバイザー + CLI + Web コンソール + MCP サーバーです。**オプション**のため、単一の Titan アプリで収まりきらなくなった場合にのみインストールしてください。詳細は [Titan と Omnitron の比較](../foundations/titan-vs-omnitron.md)を参照してください。
+アプリケーションスーパーバイザー + CLI + Web コンソール + MCP サーバーです。**任意です。** 単一の Titan アプリの規模を超えた場合にのみインストールしてください — [Titan と Omnitron の比較](../foundations/titan-vs-omnitron.md) を参照してください。
 
 プロジェクトローカルの CLI として利用するには、構成済みのワークスペースにパッケージをインストールしてください。サービスを起動する前にバージョンを確認してください。
 
@@ -292,14 +292,14 @@ pnpm add -D @omnitron-dev/omnitron
 pnpm exec omnitron --version
 ```
 
-グローバルコマンドとしてインストールする場合は、レジストリを明示的に指定してください。
+グローバルコマンドとして利用する場合は、レジストリを明示的に指定してください。
 
 ```bash
 npm install -g @omnitron-dev/omnitron --registry=https://registry.omnitron.dev/
 omnitron --version
 ```
 
-→ 詳細リファレンス：[Omnitron](../omnitron/overview.md)
+→ 完全なリファレンス：[Omnitron](../omnitron/overview.md)。
 
 ## インストール構成例 — 一般的なセットアップ {#install-matrices--common-setups}
 
@@ -309,9 +309,9 @@ omnitron --version
 pnpm add @omnitron-dev/titan @omnitron-dev/titan-database @omnitron-dev/titan-auth
 ```
 
-HTTP + WS + TCP + Unix トランスポートを備えたサーバー側 Netron はすでに `titan` に同梱されているため、追加のインストールは不要です。
+HTTP + WS + TCP + Unix トランスポートを備えたサーバー側 Netron は `titan` にすでに含まれているため、追加のインストールは不要です。
 
-### バックエンド + ブラウザークライアント（任意のフロントエンドフレームワーク） {#backend--browser-client-any-frontend-framework}
+### バックエンド + ブラウザー向けクライアント（任意のフロントエンドフレームワーク） {#backend--browser-client-any-frontend-framework}
 
 ```bash
 # Backend:
@@ -331,7 +331,7 @@ pnpm add @omnitron-dev/titan @omnitron-dev/titan-database @omnitron-dev/titan-au
 pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react @omnitron-dev/prism
 ```
 
-### オペレーター管理付きのフルプラットフォーム {#full-operator-supervised-platform}
+### フル構成のオペレーター管理プラットフォーム {#full-operator-supervised-platform}
 
 ```bash
 pnpm add -D @omnitron-dev/omnitron
@@ -339,7 +339,7 @@ pnpm add -D @omnitron-dev/omnitron
 
 ### サービス間通信（ある Titan アプリから別の Titan アプリを呼び出す場合） {#service-to-service-one-titan-app-calling-another}
 
-クライアントパッケージは不要です。呼び出し元で `@omnitron-dev/titan/netron` をそのまま同じ API で使用してください：
+クライアントパッケージは不要です。呼び出し側で `@omnitron-dev/titan/netron` を直接使用してください — API は同じです：
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';

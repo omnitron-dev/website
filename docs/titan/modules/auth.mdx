@@ -80,7 +80,46 @@ export function verifyPairedGrant(
 | `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Domain-separated Ed25519 signing and verification across `RecoveryDomain` values (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, etc.) |
 | `parseRecoveryReceipt(value, intent)` | Verify a durable `'applied' \| 'fenced'` `RecoveryReceipt` against its originating `RecoveryIntent` |
 
-Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Keep the credential update, session revocation and final receipt in one database transaction shared by all application replicas. When a reply is lost, look up the receipt using the original operation. Netron omits recovery payloads from its audit trail. Browser-facing handlers can use `readRequestOrigin` from `@omnitron-dev/titan/netron/auth` to check the actual request origin. [Owner workflow](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protocol and acceptance criteria](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## Server-to-server HTTP reads {#server-to-server-http-reads}
+
+For narrow machine-to-machine HTTP RPC reads between services, use the Node-only
+`@omnitron-dev/titan-auth/preset/service-token` subpath (`ServiceTokenPolicy`,
+`issueServiceToken`, `createServiceTokenAuthManager`):
+
+```typescript
+import {
+  issueServiceToken,
+  createServiceTokenAuthManager,
+  type ServiceTokenPolicy,
+} from '@omnitron-dev/titan-auth/preset/service-token';
+import { createNullLogger } from '@omnitron-dev/titan/module/logger';
+
+const policy: ServiceTokenPolicy = {
+  issuer:     'catalog-caller',
+  subject:    'catalog-worker',
+  audience:   'inventory-api',
+  service:    'Inventory@1.0.0',
+  method:     'getStock',
+  permission: 'inventory.read', // must match /^(?:[\w-]+[.:])*read$/
+};
+
+export async function setupServiceToken(privateKey: CryptoKey, publicKey: CryptoKey) {
+  const token = await issueServiceToken(policy, privateKey);
+  const authManager = createServiceTokenAuthManager(policy, publicKey, createNullLogger());
+  return { token, authManager };
+}
+```
+
+Tokens are ES256 JWTs (`typ: 'netron-service+jwt'`) signed with dedicated
+asymmetric keys, carrying a 120-second lifetime, fresh UUID `jti`, single
+`service_role` role and one read-only permission (`permission` rejects
+wildcards, whitespace and values over 512 characters).
+`createServiceTokenAuthManager` rejects non-public keys, enforces
+`tokenCache: { enabled: false }`, and validates the server-resolved HTTP target
+(`target.transport === 'http'`, exact `serviceName` and `methodName`), denying
+untargeted or non-HTTP calls. Clients should never retry `401`/`403` refusals.
 
 ## Quickstart {#quickstart}
 

@@ -2,30 +2,43 @@
 id: "vi/titan/modules/events"
 slug: "/vi/docs/titan/modules/events"
 title: "Bus sự kiện titan-events"
-description: "Phát hành và xử lý các sự kiện ứng dụng có kiểu dữ liệu chặt chẽ với bus sự kiện Titan."
+description: "Phát hành và xử lý các sự kiện ứng dụng có kiểu dữ liệu với event bus của Titan."
 locale: "vi"
 canonicalId: "titan/modules/events"
-canonicalSha256: "f2cb8da7b756755a"
+canonicalSha256: "ef18c94a1f76c7a3"
 ---
 
 # titan-events {#titan-events}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-events</span>
 
-Bus sự kiện có kiểu dữ liệu chặt chẽ với các mẫu wildcard / không gian tên (namespace), listener dựa trên decorator, các chế độ phát async / serial / reduce, lịch sử sự kiện kèm phát lại (replay), giao dịch (transaction), kiểm tra hợp lệ theo schema, sự kiện trì hoãn và lên lịch theo cron, cùng thống kê trong tiến trình. Lịch sử và trạng thái sự kiện đã lên lịch chỉ lưu tạm trong bộ nhớ (volatile); không có cơ chế phát lại từ cơ sở dữ liệu hay trình xuất số liệu (metrics) ra bên ngoài.
+Event bus có kiểu dữ liệu hỗ trợ các mẫu wildcard / theo namespace,
+listener dựa trên decorator, các chế độ phát sự kiện bất đồng bộ / tuần tự /
+rút gọn (async / serial / reduce), lịch sử sự kiện kèm khả năng phát lại,
+transaction, xác thực schema, sự kiện trì hoãn hoặc lập lịch theo cron, và
+thống kê trong tiến trình. Lịch sử sự kiện và trạng thái sự kiện đã lập lịch
+chỉ lưu tạm trong bộ nhớ; không có cơ chế phát lại dựa trên cơ sở dữ liệu hay
+bộ xuất số liệu ra bên ngoài.
 
 ```bash
 pnpm add @omnitron-dev/titan-events
 ```
 
-## Khi nào bạn cần dùng {#when-you-need-it}
+## Khi nào nên sử dụng {#when-you-need-it}
 
-- **Sự kiện miền trong tiến trình.** Tách rời các dịch vụ cần phản ứng với nhau (ví dụ: `user.created` → gửi email chào mừng → cập nhật phân tích) mà không cần gọi trực tiếp.
-- **Phân tán theo wildcard (fan-out).** Đăng ký `order.*` để thu thập mọi sự kiện vòng đời đơn hàng chỉ với một handler.
-- **Điều phối liên module.** Một quy trình làm việc (workflow) lắng nghe sự kiện từ nhiều module mà không trở thành phụ thuộc cứng của bất kỳ module nào.
-- **Phát lại kiểu pub/sub.** Một consumer tham gia muộn có thể kéo lịch sử sự kiện gần đây để bắt kịp.
+- **Sự kiện miền (domain event) trong tiến trình.** Tách rời các service cần
+  phản ứng lẫn nhau (ví dụ: `user.created` → gửi email chào mừng → cập nhật
+  phân tích) mà không cần gọi trực tiếp.
+- **Phân tán theo wildcard (fan-out).** Đăng ký `order.*` để bắt mọi sự kiện
+  trong vòng đời đơn hàng chỉ bằng một handler.
+- **Điều phối liên module.** Một quy trình lắng nghe sự kiện từ nhiều module mà
+  không trở thành dependency cứng của bất kỳ module nào trong số đó.
+- **Phát lại theo kiểu pub/sub.** Một consumer tham gia sau có thể kéo lịch sử
+  sự kiện gần đây để theo kịp trạng thái.
 
-> Để truyền tin liên tiến trình, hãy sử dụng [`titan-notifications`](./notifications.mdx) qua Rotif hoặc một message broker thực thụ. `titan-events` hoạt động trong nội bộ tiến trình.
+> Để truyền tải liên tiến trình, hãy sử dụng [`titan-notifications`](./notifications.mdx)
+> qua Rotif hoặc một message broker thực thụ. `titan-events` hoạt động trong
+> tiến trình (in-process).
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -77,14 +90,14 @@ class WelcomeMailer {
 | Tùy chọn            | Kiểu                                                              | Mặc định      |
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — bật các mẫu `*` / `**`                                | `true`        |
-| `delimiter`         | `string` — ký tự phân tách không gian tên                         | `'.'`         |
+| `delimiter`         | `string` — ký tự phân tách namespace                              | `'.'`         |
 | `maxListeners`      | `number`                                                          | `100`         |
 | `verboseMemoryLeak` | `boolean`                                                         | —             |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                    | —             |
-| `schemas`           | `Record<string, ZodSchema>` — các schema cho payload sự kiện      | —             |
-| `concurrency`       | `number` — số handler bất đồng bộ tối đa chạy đồng thời           | `10`          |
+| `schemas`           | `Record<string, ZodSchema>` — schema cho payload của sự kiện      | —             |
+| `concurrency`       | `number` — số lượng async handler đồng thời tối đa                | `10`          |
 | `isGlobal`          | `boolean`                                                         | `true`        |
 
 Cũng được export: `forRootAsync({ useFactory, inject? })`.
@@ -107,21 +120,38 @@ const serialResults = await this.events.emitSerial('user.created', payload);
 const final = await this.events.emitReduce('user.transform', input, initialValue);
 ```
 
-| Phương thức                                             | Giá trị trả về                                                      |
-| ------------------------------------------------------- | ------------------------------------------------------------------- |
-| `emit<T>(event, data?, options?)`                       | `boolean`                                                           |
-| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — giá trị trả về của các handler                   |
-| `emitAcknowledged<T>(event, data, { metadata }?)`       | `Promise<void>` sau khi phân phối cục bộ được chấp nhận (0.4.38+)   |
-| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                                    |
-| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                                        |
+| Phương thức                                             | Giá trị trả về                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `emit<T>(event, data?, options?)`                       | `boolean`                                                                      |
+| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — giá trị trả về của các handler                              |
+| `emitAcknowledged<T>(event, data, { metadata }?)`       | `Promise<void>` sau khi việc phân phối cục bộ được chấp nhận (0.4.38+)        |
+| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                                               |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                                                   |
 
-`emitAsync` lan truyền lỗi từ cả handler thông thường và handler wildcard, bao gồm cả lỗi ném đồng bộ. Nhiều nhóm thất bại sẽ tạo ra `AggregateError`. Các chính sách xử lý lỗi của handler vẫn được áp dụng. Hãy await và xử lý promise này tại ranh giới thao tác; việc phân phối sự kiện không hoàn tác (roll back) các tác động miền đã được commit.
+`emitAsync` lan truyền lỗi từ các handler thông thường và handler wildcard, bao
+gồm cả lỗi ném ra đồng bộ. Nhiều nhóm lỗi xảy ra sẽ tạo ra `AggregateError`.
+Các chính sách xử lý lỗi của handler vẫn được áp dụng. Hãy await và xử lý
+promise này tại ranh giới thao tác; việc phân phối sự kiện không hoàn tác các
+tác động miền đã commit.
 
-### Khi nào bên phát có thể xác nhận một sự kiện? {#acknowledged-delivery}
+### Khi nào producer có thể xác nhận một sự kiện? {#acknowledged-delivery}
 
-Từ phiên bản 0.4.38, hãy dùng `emitAcknowledged` khi việc xử lý một dòng outbox đòi hỏi một consumer cục bộ phải hoàn tất. Phương thức này chụp nhanh danh sách các handler tức thời khớp mẫu **sau khi** các interceptor `before` bất đồng bộ hoàn tất (do đó các thay đổi listener bên trong hook `before` sẽ áp dụng cho lần phân phối đó, còn thay đổi trong quá trình thực thi listener sẽ áp dụng ở lần tiếp theo) và await từng handler một, theo thứ tự độ ưu tiên cao nhất trước. Các đăng ký wildcard khớp mẫu và các decorator được phát hiện đều tham gia.
+Từ phiên bản 0.4.38, hãy dùng `emitAcknowledged` khi việc xử lý một dòng outbox
+đòi hỏi một consumer cục bộ phải hoàn tất. Phương thức này chụp nhanh các
+handler tức thì khớp mẫu **sau khi** các interceptor `before` bất đồng bộ hoàn
+thành (nhờ đó các thay thế listener bên trong hook `before` sẽ áp dụng cho lần
+phân phối đó, còn các thay đổi diễn ra trong lúc thực thi listener sẽ áp dụng ở
+lần kế tiếp) và await từng handler một, theo thứ tự độ ưu tiên cao nhất trước.
+Các subscription wildcard khớp mẫu và các decorator đã được khám phá đều tham
+gia.
 
-Ví dụ sau chạy hoàn toàn trong một tiến trình. Hãy cài đặt đồng bộ phiên bản của `@omnitron-dev/titan-events` và `@omnitron-dev/eventemitter` cùng nhau: `EventsService` và `EventDiscoveryService` xác thực giao thức xác nhận của emitter sở hữu (`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`) và ném ra `TypeError` khi phiên bản không khớp hoặc các wrapper làm hỏng giao thức này. Trong ứng dụng Titan, hãy sử dụng `EventsService` được inject từ phần bắt đầu nhanh.
+Ví dụ sau chạy hoàn toàn trong một tiến trình. Hãy cài đặt cùng phiên bản
+tương thích của `@omnitron-dev/titan-events` và `@omnitron-dev/eventemitter`:
+`EventsService` và `EventDiscoveryService` kiểm tra giao thức xác nhận của
+emitter sở hữu (`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`) và ném
+ra `TypeError` nếu phiên bản không khớp hoặc có wrapper làm hỏng giao thức đó.
+Trong một ứng dụng Titan, hãy sử dụng `EventsService` được inject từ phần bắt
+đầu nhanh.
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -141,16 +171,24 @@ console.log(completed.has('report-42')); // true
 await events.onDestroy();
 ```
 
-| Điều gì xảy ra | Bên phát quan sát được gì |
+| Điều gì xảy ra | Những gì producer quan sát được |
 | --- | --- |
-| Ít nhất một listener chấp nhận sự kiện và tất cả hoàn tất | Promise resolve. Bên phát có thể xác nhận có điều kiện dòng dữ liệu đó. |
-| Không có listener nào khớp, hoặc mọi bộ lọc đều bỏ qua sự kiện | Promise reject. Giữ lại dòng dữ liệu để phục hồi. |
-| Một handler khớp mẫu bị lỗi | Các listener còn lại vẫn chạy. Promise reject sau khi chúng kết thúc. Nhiều lỗi sẽ tạo ra `AggregateError`. |
-| Việc phân phối phụ thuộc vào gom lô (batching), điều tiết (throttling), chống dội (debouncing), listener hẹn giờ hoặc nổi bọt (bubbling) | Xác nhận bị từ chối. Hãy sử dụng các handler tức thời cho luồng này. |
+| Ít nhất một listener chấp nhận sự kiện và tất cả đều hoàn tất | Promise được resolve. Producer có thể xác nhận dòng dữ liệu theo điều kiện. |
+| Không có listener nào khớp, hoặc mọi bộ lọc đều bỏ qua sự kiện | Promise bị reject. Hãy giữ dòng dữ liệu sẵn sàng để phục hồi. |
+| Một handler khớp mẫu gặp lỗi | Các listener còn lại vẫn tiếp tục chạy. Promise bị reject sau khi tất cả chúng kết thúc. Nhiều lỗi xảy ra sẽ tạo ra `AggregateError`. |
+| Việc phân phối phụ thuộc vào gom lô (batching), tiết lưu (throttling), chống dội (debouncing), listener định thời hoặc lan truyền ngược (bubbling) | Việc xác nhận bị reject. Hãy sử dụng các handler tức thì cho luồng này. |
 
-Trong một outbox bền vững, hãy giữ khóa dòng (row lock), các tác động cơ sở dữ liệu và xác nhận có điều kiện trong cùng một giao dịch cơ sở dữ liệu. Kiểm tra xem đúng một dòng đã thay đổi hay chưa. Hãy để outbox quản lý việc thử lại và tái sử dụng cùng một `metadata.id`. Sự cố sập hệ thống sau một lời gọi ra bên ngoài có thể gây ra lần thử khác, vì vậy hệ thống tiếp nhận phải khử trùng lặp theo ID đó.
+Trong một outbox bền vững, hãy giữ khóa dòng, các tác động cơ sở dữ liệu và việc
+xác nhận có điều kiện trong cùng một transaction cơ sở dữ liệu. Kiểm tra xem có
+đúng một dòng đã thay đổi hay không. Hãy để outbox đảm nhiệm việc thử lại và
+tái sử dụng cùng một `metadata.id`. Sự cố sập hệ thống sau một lời gọi ra bên
+ngoài có thể dẫn đến một lần thử lại khác, vì vậy hệ thống tiếp nhận phải khử
+trùng lặp theo ID đó.
 
-Đối với các payload nhạy cảm, hãy cấu hình `history: { enabled: true, metadataOnly: true }`. Tùy chọn này chỉ giữ lại topic, ID sự kiện, thời gian và trạng thái thất bại. Payload, metadata bổ sung và nội dung lỗi sẽ bị lược bỏ. Các bản ghi này không thể phát lại được.
+Đối với các payload nhạy cảm, hãy cấu hình `history: { enabled: true, metadataOnly: true }`.
+Cách này giữ lại topic, ID sự kiện, thời gian và trạng thái lỗi. Payload,
+metadata bổ sung và nội dung lỗi sẽ bị lược bỏ. Những bản ghi này không thể
+được phát lại.
 
 ### Đăng ký / hủy đăng ký {#subscribe--unsubscribe}
 
@@ -164,23 +202,26 @@ Trong một outbox bền vững, hãy giữ khóa dòng (row lock), các tác đ
 | `unsubscribeAll()`                                                  | `void`                           |
 | `waitFor<T>(event, timeout?, filter?)`                              | `Promise<T>`                     |
 
-### Kiểm tra thông tin / mẫu sự kiện {#introspection--patterns}
+### Kiểm tra nội tại / mẫu sự kiện {#introspection--patterns}
 
-| Phương thức                                | Mục đích                                                |
-| ------------------------------------------ | ------------------------------------------------------- |
-| `getListenerCount(event)`                  | Số lượng listener trên một sự kiện                      |
-| `getEventNames()`                          | Tất cả tên sự kiện đã biết                              |
-| `hasListeners(event)`                      | Kiểm tra tồn tại                                        |
-| `getStatistics(event?)`                    | Thống kê theo từng sự kiện hoặc toàn bộ bus             |
-| `getEventsInNamespace(namespace)`          | Các sự kiện thuộc `namespace.*`                         |
-| `filterEventsByPattern(pattern)`           | Khớp sự kiện theo mẫu glob                              |
-| `getListenersByPattern(pattern)`           | Các listener khớp với một mẫu                           |
-| `emitToPattern<T>(pattern, data?, options?)` | Phát tới mọi sự kiện khớp mẫu                         |
-| `removeListenersByPattern(pattern)`        | Hủy đăng ký hàng loạt theo mẫu                          |
+| Phương thức                                  | Mục đích                                                |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `getListenerCount(event)`                    | Số lượng listener trên một sự kiện                      |
+| `getEventNames()`                            | Tất cả tên sự kiện đã biết                              |
+| `hasListeners(event)`                        | Kiểm tra sự tồn tại                                     |
+| `getStatistics(event?)`                      | Thống kê theo từng sự kiện hoặc toàn bộ bus             |
+| `getEventsInNamespace(namespace)`            | Các sự kiện nằm dưới `namespace.*`                      |
+| `filterEventsByPattern(pattern)`             | Khớp các sự kiện theo mẫu glob                          |
+| `getListenersByPattern(pattern)`             | Các listener khớp với một mẫu                           |
+| `emitToPattern<T>(pattern, data?, options?)` | Phát tới mọi sự kiện khớp mẫu                           |
+| `removeListenersByPattern(pattern)`          | Hủy đăng ký hàng loạt theo mẫu                          |
 
-### Giao dịch (Transactions) {#transactions}
+### Transaction {#transactions}
 
-Từ phiên bản **0.4.39**, `beginTransaction()` tạo ra một lô (batch) dùng một lần trong bộ nhớ. Hãy sử dụng nó khi một sự kiện sau phụ thuộc vào [phân phối có xác nhận](#acknowledged-delivery) của sự kiện trước đó. Đăng ký các listener trước khi commit lô.
+Từ phiên bản **0.4.39**, `beginTransaction()` tạo ra một batch dùng một lần
+trong bộ nhớ. Hãy sử dụng nó khi một sự kiện sau phụ thuộc vào việc
+[phân phối có xác nhận](#acknowledged-delivery) của sự kiện trước đó. Hãy đăng
+ký các listener trước khi commit batch.
 
 ```typescript
 import type { EventsService } from '@omnitron-dev/titan-events';
@@ -196,19 +237,31 @@ export async function announceReport(events: EventsService, approved: boolean) {
 }
 ```
 
-`emit` đưa từng payload và các tùy chọn của nó vào hàng đợi theo tham chiếu. Hãy giữ cả hai không thay đổi cho đến khi quá trình phân phối hoàn tất. Chỉ `metadata` được chấp nhận trong các tùy chọn. Một lời gọi `emit` đã resolve nghĩa là mục đó đã được đưa vào hàng đợi. Chưa có handler nào chạy cả.
+`emit` đưa từng payload và các tùy chọn của nó vào hàng đợi theo tham chiếu. Hãy
+giữ cả hai không thay đổi cho đến khi việc phân phối hoàn tất. Chỉ có `metadata`
+được chấp nhận trong các tùy chọn. Một lệnh `emit` được resolve nghĩa là mục đó
+đã được đưa vào hàng đợi. Chưa có handler nào chạy.
 
-| Quyết định hoặc kết quả | Điều gì chạy | Bên gọi có thể làm gì |
+| Quyết định hoặc kết quả | Thành phần nào sẽ chạy | Bên gọi có thể làm gì |
 | --- | --- | --- |
-| Phê duyệt bị từ chối | `rollback()` hủy bỏ cả ba sự kiện | Bắt đầu một lô mới sau đó. |
-| Mọi sự kiện đều được xác nhận | `commit()` phân phối lần lượt ba sự kiện theo thứ tự | Tiếp tục khi promise resolve. |
-| Sự kiện thứ hai không có consumer hoặc một handler bị lỗi | Sự kiện thứ nhất đã hoàn tất. Sự kiện thứ hai có thể có tác động một phần. Sự kiện thứ ba không bao giờ bắt đầu. | Xử lý rejection và đối soát phần công việc đã hoàn thành. |
+| Phê duyệt bị từ chối | `rollback()` loại bỏ cả ba sự kiện | Bắt đầu một batch mới sau đó. |
+| Mọi sự kiện đều được xác nhận | `commit()` phân phối ba sự kiện theo đúng thứ tự | Tiếp tục sau khi promise được resolve. |
+| Sự kiện thứ hai không có consumer hoặc một handler gặp lỗi | Sự kiện thứ nhất đã hoàn tất. Sự kiện thứ hai có thể có tác động một phần. Sự kiện thứ ba không bao giờ bắt đầu. | Xử lý rejection và đối soát phần công việc đã hoàn thành. |
 
-Cả `commit` và `rollback` đều đóng lô ngay lập tức, ngay cả trước khi một listener có thể gọi ngược lại vào lô đó. Sau một lần commit thất bại, bất kỳ lệnh `commit`, `rollback` hoặc `emit` nào khác đều sẽ reject. Không có cơ chế hoàn tác cho các tác động trước đó. Để phục hồi sau khi khởi động lại, hãy lưu các sự kiện trong một transactional outbox và khử trùng lặp theo ID sự kiện tại mỗi consumer.
+Cả `commit` và `rollback` đều đóng batch ngay lập tức, ngay cả trước khi một
+listener kịp gọi ngược lại vào batch đó. Sau khi commit thất bại, một lệnh
+`commit`, `rollback` hoặc `emit` khác sẽ bị reject. Không có cơ chế hoàn tác các
+tác động trước đó. Để phục hồi qua các lần khởi động lại, hãy lưu các sự kiện
+vào một transactional outbox và khử trùng lặp theo ID sự kiện tại mỗi consumer.
 
-**Nâng cấp từ 0.4.38.** Bộ đệm trước đây có thể từ chối một payload có trường `fail` mang giá trị truthy sau khi đưa vào hàng đợi. Phương thức `commit` của nó sử dụng `emit` thông thường, giữ nguyên bộ đệm và không chờ phân phối bất đồng bộ. Hãy xóa các lần commit lặp lại và kiểm tra để chắc chắn mỗi sự kiện được đưa vào hàng đợi đều có một consumer tức thời trước khi áp dụng hành vi mới.
+**Nâng cấp từ phiên bản 0.4.38.** Bộ đệm trước đây có thể reject một payload có
+trường `fail` mang giá trị truthy sau khi đưa nó vào hàng đợi. Phương thức
+`commit` của nó sử dụng `emit` thông thường, giữ nguyên bộ đệm và không chờ quá
+trình phân phối bất đồng bộ. Hãy loại bỏ các lần commit lặp lại và kiểm tra để
+chắc chắn mỗi sự kiện đưa vào hàng đợi đều có consumer tức thì trước khi áp
+dụng hành vi mới.
 
-## Các Decorator {#decorators}
+## Decorator {#decorators}
 
 ### `@OnEvent(options)` {#oneventoptions}
 
@@ -233,9 +286,9 @@ async onUserChange(data: UserEvent) { /* … */ }
 async warmCaches() { /* … */ }
 ```
 
-### `@OnAnyEvent()` — bắt mọi sự kiện (wildcard) {#onanyevent--wildcard-catch-all}
+### `@OnAnyEvent()` — bắt mọi sự kiện bằng wildcard {#onanyevent--wildcard-catch-all}
 
-### `@EmitEvent(options)` — phát sự kiện khi một phương thức chạy {#emiteventoptions--emit-when-a-method-runs}
+### `@EmitEvent(options)` — phát sự kiện khi phương thức chạy {#emiteventoptions--emit-when-a-method-runs}
 
 ```typescript
 @EmitEvent({
@@ -246,13 +299,23 @@ async warmCaches() { /* … */ }
 async create(input: CreateInput) { /* … */ }
 ```
 
-Interceptor chạy **sau** phương thức: khi thành công, nó phát `<event>.success` (payload = `mapResult(result)` nếu được cung cấp, ngược lại là kết quả thô); khi ném lỗi, nó phát `<event>.error` (payload = `mapError(error)` nếu được cung cấp, ngược lại là lỗi đó) và ném lại lỗi. Các tùy chọn chỉ gồm `event`, `mapResult?`, `mapError?`.
+Interceptor chạy **sau** phương thức: khi thành công, nó phát
+`<event>.success` (payload = `mapResult(result)` nếu được cung cấp, nếu không
+thì dùng kết quả thô); khi ném lỗi, nó phát `<event>.error` (payload =
+`mapError(error)` nếu được cung cấp, nếu không thì dùng đối tượng lỗi) rồi ném
+lại lỗi đó. Các tùy chọn chỉ gồm `event`, `mapResult?`, `mapError?`.
 
-Có hai điểm về decorator này dễ gây bất ngờ, và cả hai đều xảy ra âm thầm.
+Có hai điểm dễ gây bất ngờ về decorator này, và cả hai đều diễn ra âm thầm.
 
-**Người đăng ký phải dùng tên có hậu tố.** `event: 'user.created'` không bao giờ phát `user.created`; đăng ký theo tên gốc đó sẽ không nhận được gì.
+**Người đăng ký phải sử dụng tên có hậu tố.** `event: 'user.created'` không bao
+giờ phát ra `user.created`; việc đăng ký vào tên gốc đó sẽ không nhận được gì.
 
-**Emitter được tìm theo quy ước, không phải inject.** Decorator đọc `this.__eventEmitter__`, sau đó là `this.eventEmitter`. Trên một thực thể không có cả hai thuộc tính này, nó vẫn chạy phương thức và không phát gì cả — không cảnh báo, không lỗi. Ví dụ, một dịch vụ lưu emitter dưới tên `events` sẽ không phát được sự kiện thông qua decorator này. Hãy phơi bày nó dưới tên `eventEmitter` hoặc `__eventEmitter__`; tên thuộc tính này là một phần của giao ước.
+**Emitter được tìm theo quy ước, không phải qua cơ chế inject.** Decorator đọc
+`this.__eventEmitter__`, sau đó là `this.eventEmitter`. Trên một instance không
+có cả hai thuộc tính này, nó vẫn chạy phương thức và không phát gì cả — không có
+cảnh báo, không có lỗi. Ví dụ, một service lưu emitter dưới tên `events` sẽ không
+phát sự kiện thông qua decorator này. Hãy phơi bày nó dưới tên `eventEmitter`
+hoặc `__eventEmitter__`; tên thuộc tính là một phần của giao ước.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
@@ -264,15 +327,18 @@ async welcomeFollowup() { /* … */ }
 async dailyReport() { /* … */ }
 ```
 
-Các tùy chọn: `event` (bắt buộc), kèm một trong các tùy chọn `delay` (ms), `cron`, hoặc `at` (một đối tượng `Date`).
+Các tùy chọn: `event` (bắt buộc), cộng thêm một trong `delay` (ms), `cron`, hoặc
+`at` (một đối tượng `Date`).
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
-Gộp nhiều lần phát thành một lần phân phối duy nhất — hữu ích khi một vòng lặp chặt có thể bắn ra hàng nghìn sự kiện giống hệt nhau. Các tùy chọn: `event`, `maxSize`, và `maxWait` (ms) đều là bắt buộc.
+Gộp nhiều lần phát thành một lần phân phối — hữu ích khi một vòng lặp chặt có
+thể phát ra hàng nghìn sự kiện giống hệt nhau. Các tùy chọn: `event`,
+`maxSize`, và `maxWait` (ms) đều là bắt buộc.
 
 ### `@OnModuleEvent({ event, filter? })` — lắng nghe sự kiện của module framework {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter(namespace?)` — gắn bộ phát ở cấp lớp {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter(namespace?)` — gắn emitter ở cấp độ class {#eventemitternamespace--class-level-emitter-binding}
 
 ## Ngữ nghĩa wildcard {#wildcard-semantics}
 
@@ -284,38 +350,40 @@ Với `wildcard: true`:
 @OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
 ```
 
-Việc tra cứu mẫu được lưu đệm (cache) ở những nơi được hỗ trợ, nhưng quá trình phân phối vẫn phụ thuộc vào số lượng đăng ký khớp mẫu và khối lượng xử lý của handler. Không có cam kết thời gian hằng số (constant-time) cho toàn bộ quá trình phát sự kiện đầu-cuối.
+Việc tra cứu mẫu được lưu cache ở những nơi được hỗ trợ, nhưng quá trình phân
+phối vẫn phụ thuộc vào số lượng subscription khớp mẫu và khối lượng xử lý của
+handler. Không có đảm bảo thời gian hằng số từ đầu đến cuối cho thao tác phát
+sự kiện.
 
-## Các service khác được cung cấp {#other-services-exposed}
+## Các dịch vụ khác được cung cấp {#other-services-exposed}
 
-| Service                       | Token                                | Mục đích                               |
+| Dịch vụ                       | Token                                | Mục đích                               |
 | ----------------------------- | ------------------------------------ | -------------------------------------- |
 | `EventsService`               | `EVENTS_SERVICE_TOKEN`               | API chính (ở trên)                     |
-| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Bus giao tiếp liên module              |
-| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Truy vấn và phát lại lịch sử           |
-| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Lập lịch trễ / cron (`cancelJob` và `dispose` hủy toàn bộ timer thử lại đang chờ của mỗi job; gọi `schedule()` sau `dispose()` và `executeJobNow()` trên các job ở trạng thái `cancelled`/`running` sẽ ném ra `BadRequest`; việc hủy từ bên trong một listener sẽ dừng các lần thử lại tiếp theo) |
-| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Xác thực schema                        |
-| `EVENT_EMITTER_TOKEN`         | —                                    | Emitter gốc bên dưới                   |
-| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Lan truyền metadata                    |
+| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Bus liên module                        |
+| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Truy vấn + phát lại lịch sử            |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Lập lịch trễ / cron (`cancelJob` và `dispose` hủy tất cả các timer thử lại đang chờ và gọi `destroy()` trên các tác vụ cron đã ngừng/dừng hẳn để registry toàn cục của `node-cron` không bị rò rỉ; gọi `schedule()` sau `dispose()` và `executeJobNow()` trên các job ở trạng thái `cancelled`/`running` sẽ ném ra `BadRequest`; việc hủy từ bên trong một listener sẽ dừng các lần thử lại tiếp theo) |
+| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Xác thực lược đồ                       |
+| `EVENT_EMITTER_TOKEN`         | —                                    | Emitter thô bên dưới                   |
+| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Lan truyền siêu dữ liệu                |
 | `EventsHealthIndicator`       | —                                    | Chỉ báo sức khỏe (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
 
-`EventValidationService.registerSchema(name, schema)` chấp nhận Zod schema,
-JSON Schema và các triển khai `ISchemaValidator` tùy chỉnh. Các emitter factory
-động `forRoot` / `forRootAsync` hiện chưa áp dụng tùy chọn `schemas` đã khai báo;
-hãy đăng ký schema một cách tường minh và gọi xác thực theo luồng bạn chọn.
-`forFeature({ events, schemas })` đăng ký các giá trị mà các service
-discovery/validation hiện tại không tiêu thụ. Truyền trực tiếp các đối tượng Zod;
-service sẽ chuyển đổi kết quả parse của chúng sang hợp đồng xác thực của nó.
-`validateData(name, payload)` trả về giá trị boolean; `validate(name, payload)`
-trả về kết quả xác thực, bao gồm cả các lỗi theo từng trường.
+`EventValidationService.registerSchema(name, schema)` chấp nhận các lược đồ Zod,
+JSON Schema và các triển khai `ISchemaValidator` tùy chỉnh. Các factory emitter động
+`forRoot` / `forRootAsync` hiện không áp dụng tùy chọn `schemas` đã khai báo;
+hãy đăng ký lược đồ một cách tường minh và gọi xác thực trên luồng xử lý
+bạn chọn. `forFeature({ events, schemas })` đăng ký các giá trị mà các dịch vụ
+khám phá/xác thực hiện tại không sử dụng. Truyền trực tiếp các đối tượng Zod;
+dịch vụ sẽ điều chỉnh kết quả phân tích của chúng cho phù hợp với hợp đồng xác thực của nó.
+`validateData(name, payload)` trả về một giá trị boolean; `validate(name, payload)`
+trả về kết quả xác thực, bao gồm các lỗi ở cấp trường.
 
 ## Vòng đời {#lifecycle}
 
 `EventsService` triển khai `onInit`, `onStart`, `onStop`,
-`onDestroy`. `onStart` và `onStop` chỉ ghi log; chúng không chờ xử lý hết (drain)
-các handler đang chạy. `onDestroy` xóa toàn bộ subscription và trạng thái trong
-bộ nhớ. Hãy dừng các producer và đợi các tác vụ bạn đã khởi chạy hoàn tất trước
-khi container bị hủy.
+`onDestroy`. `onStart` và `onStop` chỉ ghi log; chúng không chờ xả hết các
+handler đang chạy. `onDestroy` xóa các subscription và trạng thái trong bộ nhớ. Hãy dừng các producer
+và đợi các tác vụ bạn đã khởi chạy hoàn tất trước khi hủy container.
 
 ```mermaid
 flowchart LR
@@ -331,23 +399,23 @@ flowchart LR
 
 ## Các anti-pattern {#anti-patterns}
 
-- **Coi các sự kiện trong tiến trình (in-process) là bền vững.** Chúng không
-  bền vững. Khởi động lại → các handler đang chạy sẽ mất. Để đảm bảo gửi ít nhất
-  một lần (at-least-once delivery), hãy sử dụng `titan-notifications` qua Rotif.
-- **Thực hiện tác vụ nặng trong `emit` đồng bộ.** `emit` đồng bộ sẽ chặn luồng
-  của publisher. Hãy dùng `emitAsync` cho các handler phụ thuộc I/O; chỉ dùng
-  đồng bộ cho các side effect dạng metrics/audit.
-- **Sự kiện không có schema ở quy mô lớn.** Một lỗi chính tả ở tên sự kiện sẽ
-  khiến listener bị bỏ qua âm thầm. Hãy đăng ký các schema sự kiện quan trọng
-  cho môi trường production thông qua
+- **Coi các sự kiện trong tiến trình (in-process) là bền vững.** Không phải vậy. Khởi động lại →
+  các handler đang chạy sẽ mất. Để đảm bảo gửi ít nhất một lần (at-least-once delivery), hãy sử dụng
+  `titan-notifications` qua Rotif.
+- **Xử lý tác vụ nặng trong `emit` đồng bộ.** Lệnh emit đồng bộ sẽ chặn publisher.
+  Hãy sử dụng `emitAsync` cho các handler phụ thuộc I/O; dành lệnh đồng bộ cho
+  các tác dụng phụ kiểu metrics/audit.
+- **Sự kiện không có lược đồ ở quy mô lớn.** Một lỗi chính tả trong tên sự kiện sẽ âm thầm
+  làm rơi listener. Hãy đăng ký các lược đồ sự kiện quan trọng trên production thông qua
   `EventValidationService.registerSchema(name, schema)` và xác thực trước khi
-  phát sự kiện.
-- **Dùng `subscribeAll` cho mục đích phân tích (analytics).** Bắt mọi sự kiện
-  trong tiến trình — rất dễ bị bỏ quên chạy ngầm và làm vượt quá giới hạn
-  listener. Hãy ưu tiên các pattern có phạm vi cụ thể.
+  xuất bản.
+- **Dùng `subscribeAll` cho phân tích (analytics).** Bắt mọi sự kiện trong
+  tiến trình — rất dễ bỏ quên chạy ngầm và làm cạn ngân sách listener.
+  Nên ưu tiên các pattern có phạm vi cụ thể.
 
 ## Xem thêm {#see-also}
 
-- [`titan-notifications`](./notifications.mdx) — để gửi tin bền vững liên tiến trình
-- [`titan-scheduler`](./scheduler.mdx) — để sử dụng đầy đủ ngữ nghĩa cron/interval
+- [`titan-notifications`](./notifications.mdx) — cho việc gửi tin bền vững
+  xuyên tiến trình
+- [`titan-scheduler`](./scheduler.mdx) — cho ngữ nghĩa cron/interval đầy đủ
   (module events có cơ chế phát sự kiện theo lịch nhẹ hơn)

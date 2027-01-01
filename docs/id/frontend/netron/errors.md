@@ -3,25 +3,25 @@ sidebar_position: 9
 id: "id/frontend/netron/errors"
 slug: "/id/docs/frontend/netron/errors"
 title: "Penanganan error"
-description: "Error bertipe di seluruh wire, klasifikasi percobaan ulang, pola pemulihan."
+description: "Error bertipe di seluruh jalur komunikasi, klasifikasi percobaan ulang, dan pola pemulihan."
 locale: "id"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "29a9f9e65955be99"
+canonicalSha256: "7a62a57e6b259680"
 ---
 
 # Penanganan error {#error-handling}
 
 Kegagalan jarak jauh menggunakan `TitanError` dan `code` numerik yang stabil. RPC biner dapat
-memulihkan konstruktor terdaftar; klien HTTP tidak menjamin subkelas sisi server
-aslinya. Lakukan percabangan pada `code`, bukan pada nama konstruktor atau pesan.
+memulihkan konstruktor terdaftar; klien HTTP tidak menjamin subkelas asli
+dari sisi server. Lakukan percabangan berdasarkan `code`, bukan berdasarkan nama konstruktor atau pesan.
 
 ## TitanError {#titanerror}
 
 `TitanError` dan `ErrorCode` berasal dari subpath `/errors`, bukan
-akar paket. Akar paket mengekspor error tingkat transport
-(`NetronError`, `ConnectionError`, `TimeoutError`, …) — error yang
-dimunculkan oleh klien itu sendiri — sedangkan `/errors` membawa apa yang
-dikirim server, termasuk `ErrorCode`, factory `Errors`, dan
+dari root paket. Root mengekspor error tingkat transport
+(`NetronError`, `ConnectionError`, `TimeoutError`, …) — yaitu error yang
+dimunculkan oleh klien itu sendiri — sementara `/errors` membawa apa yang
+dikirim oleh server, termasuk `ErrorCode`, factory `Errors`, dan
 `toTitanError`.
 
 ```typescript
@@ -54,24 +54,28 @@ untuk referensi lengkapnya.
 Klien HTTP Node dan browser berbagi dekoder di `netron-protocol`
 (`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Jalur peer,
 koneksi, dan petunjuk per-permintaan mempertahankan kode numerik, string kode desimal,
-dan kode simbolis bersama seperti `FORBIDDEN`. Simbol khusus aplikasi tetap berada
+serta kode simbolik bersama seperti `FORBIDDEN`. Simbol khusus aplikasi tetap berada
 di `details.errorCode`; kategori numeriknya berasal dari status HTTP.
-`TitanError.responseStatus` mencatat status transport HTTP aktual secara terpisah
-dari `httpStatus` yang dipetakan (properti ini dihilangkan dari envelope wire RPC agar
-kode rate-limit di dalam payload HTTP 503 tidak dapat menyamar sebagai penolakan 429
-pra-eksekusi). Pada respons HTTP `429` dan `503`, `decodeHttpError` mengurai
+`TitanError.responseStatus` mencatat status transport HTTP yang sebenarnya secara terpisah
+dari `httpStatus` yang dipetakan (field ini dihilangkan dari envelope wire RPC sehingga
+kode batas laju di dalam payload HTTP 503 tidak dapat menyamar sebagai penolakan
+429 pra-eksekusi). Pada respons HTTP `429` dan `503`, `decodeHttpError` mengurai
 `Retry-After` melalui `parseRetryAfterMs` dan menggabungkan jendela waktu yang lebih panjang ke dalam
-`details.retryAfter`; `retryDelayFloorMs(error)` menghitung batas bawah gabungan dalam milidetik
-(mengembalikan `Infinity` untuk nilai yang cacat atau negatif agar pemanggil percobaan ulang tidak pernah
-menjadwalkan timer seketika), dan `TitanError.getRetryStrategy()` menolak penundaan
-di atas `2_147_483_647` ms.
-Kode yang cacat kembali ke kategori kegagalan, tidak pernah menjadi `NaN` atau status sukses.
+`details.retryAfter`; `retryDelayFloorMs(error)` menghitung batas bawah gabungan dalam
+milidetik (mengembalikan `Infinity` untuk nilai yang cacat atau negatif sehingga pemanggil percobaan ulang tidak pernah
+menjadwalkan timer langsung), dan `TitanError.getRetryStrategy()` menolak jeda
+di atas `2_147_483_647` ms. `HttpClient` juga mengekspor `HttpRefusalError` (dari
+`@omnitron-dev/netron-browser` dan `/client`), yang menerima penolakan gateway HTTP
+`429`/`503` yang tidak berkorelasi (`{ success: false, error }` tanpa
+`id`/`data`/`result`) dengan `retryAfterMs` opsional sambil secara ketat menolak
+envelope RPC campuran dengan `InvalidResponseError`.
+Kode yang cacat akan jatuh ke kategori kegagalan, bukan `NaN` atau status sukses.
 `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id`, dan `X-Span-Id` tetap tersedia pada
 error untuk diagnostik, termasuk kegagalan autentikasi dan pembatasan laju.
 
 Penolakan izin tetap 403; gangguan otoritas tetap 503. Perbedaan ini
-mengendalikan pesan yang ditampilkan kepada operator dan keputusan yang dapat diambil oleh agen.
-Jangan ulangi mutasi yang ditolak atau menafsirkan timeout sebagai bukti pembatalan.
+mengendalikan baik pesan yang ditampilkan kepada operator maupun keputusan yang dapat diambil oleh agen.
+Jangan mengulangi mutasi yang ditolak atau menafsirkan timeout sebagai bukti pembatalan.
 Batas waktu permintaan mencakup pembacaan body, bukan hanya penerimaan header-nya;
 satu permintaan yang kedaluwarsa tidak membatalkan permintaan lain pada koneksi yang sama.
 
@@ -80,19 +84,19 @@ satu permintaan yang kedaluwarsa tidak membatalkan permintaan lain pada koneksi 
 Error yang tidak berasal dari sistem `TitanError` server:
 
 | Kelas | Kapan | Dapat dipulihkan? |
-| ----- | ----- | :---------------: |
-| `NetworkError` | Kegagalan DNS, koneksi ditolak, browser luring | ✓ (sering) |
+| ----- | ---- | :----------: |
+| `NetworkError` | Kegagalan DNS, koneksi ditolak, browser offline | ✓ (sering) |
 | `TimeoutError` | Permintaan melebihi `timeout` | ⚠ (terkadang) |
-| `ConnectionError` | Peningkatan WS gagal; sertifikat HTTP tidak valid | ✗ |
+| `ConnectionError` | Upgrade WS gagal; sertifikat HTTP tidak valid | ✗ |
 | `TransportError` | Kegagalan lapisan transport umum | ⚠ |
 
-Semua ini diekspor dari akar paket bersama kelas error
+Semua ini diekspor dari root paket bersama kelas error
 Netron lainnya (`NetronError`, `ProtocolError`,
 `ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`,
 `SerializationError`).
 
-> **Tidak ada** kelas `CircuitOpenError`. Ketika circuit breaker pada antarmuka
-> HTTP fluent terbuka, antarmuka tersebut melempar `TitanError`
+> **Tidak ada** kelas `CircuitOpenError`. Ketika circuit breaker
+> pada antarmuka HTTP fluent terbuka, ia melemparkan `TitanError`
 > dengan `code: ErrorCode.SERVICE_UNAVAILABLE` (pesan
 > `"Circuit breaker is open"`) — periksa kodenya, bukan kelasnya.
 
@@ -118,9 +122,9 @@ try {
 }
 ```
 
-## Error di `useQuery` / `useMutation` {#errors-in-usequery--usemutation}
+## Error pada `useQuery` / `useMutation` {#errors-in-usequery--usemutation}
 
-Error ditempatkan di `error`:
+Error berakhir pada `error`:
 
 ```tsx
 const { data, error, isError } = users.getUser.useQuery([id]);
@@ -151,8 +155,8 @@ const invite = users.invite.useMutation({
 
 ## Error validasi sisi server {#server-side-validation-errors}
 
-Ketika `@Validate({ input: schema })` di server menolak input, error
-membawa detail tingkat bidang (field):
+Ketika `@Validate({ input: schema })` di server menolak permintaan, error tersebut
+membawa detail tingkat field:
 
 ```typescript
 {
@@ -167,7 +171,7 @@ membawa detail tingkat bidang (field):
 }
 ```
 
-Petakan error tersebut ke bidang formulir:
+Petakan ini ke field formulir:
 
 ```tsx
 catch (e) {
@@ -181,36 +185,36 @@ catch (e) {
 }
 ```
 
-Error muncul di bawah `<Field>` yang cocok persis seperti
+Error muncul di bawah `<Field>` yang sesuai persis seperti
 error sisi klien — tanpa jalur UI khusus.
 
 ## Klasifikasi percobaan ulang {#retry-classification}
 
-Percobaan ulang antarmuka HTTP fluent (`RetryOptions`, melalui
+Percobaan ulang pada antarmuka HTTP fluent (`RetryOptions`, melalui
 `.retry({ ... })`) menyertakan `shouldRetry` bawaan yang mengklasifikasikan
-kegagalan berdasarkan apakah permintaan terbukti tidak pernah mencapai
-server vs. kegagalan *ambigu* di mana permintaan mungkin telah
+kegagalan berdasarkan apakah permintaan tersebut terbukti tidak pernah mencapai
+server vs. kegagalan *ambigu* di mana permintaan mungkin sudah
 diproses. Kegagalan ambigu dicoba ulang **hanya jika Anda menandai
-panggilan dengan `idempotent: true`**, sehingga mutasi tidak pernah dijalankan ulang
-secara diam-diam:
+pemanggilan dengan `idempotent: true`**, sehingga mutasi tidak pernah
+dieksekusi ulang secara diam-diam:
 
-| Kegagalan | Dicoba ulang secara bawaan? | Alasan |
-| --------- | :-------------------------: | ------ |
+| Kegagalan | Dicoba ulang secara default? | Alasan |
+| ------- | :-----------------: | --- |
 | Koneksi ditolak / DNS / tidak terjangkau | ✓ | Permintaan terbukti tidak pernah mencapai server |
 | `429 TOO_MANY_REQUESTS` | hanya jika `idempotent` | Handler atau hook pasca-pemanggilan dapat mengembalikan `429` setelah melakukan commit penulisan; mematuhi `Retry-After` (`retryDelayFloorMs`) |
-| Reset koneksi / timeout | hanya jika `idempotent` | Ambigu — mungkin telah diproses |
+| Koneksi di-reset / timeout | hanya jika `idempotent` | Ambigu — mungkin sudah diproses |
 | `5xx` (server) / `408` | hanya jika `idempotent` | Ambigu |
 | `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | hanya jika `idempotent` | Ambigu |
 | `4xx` lainnya (`400`/`403`/`404`/`409`/`422`) | ✗ | Error klien deterministik — tidak akan berubah |
 | `TypeError` / `ReferenceError` | ✗ | Bug pemrograman |
-| `401 UNAUTHORIZED` | khusus | Middleware auth-error menyegarkan token dan memanggil ulang satu kali (terpisah dari percobaan ulang) |
+| `401 UNAUTHORIZED` | khusus | Middleware error autentikasi menyegarkan token dan memanggil ulang satu kali (terpisah dari percobaan ulang) |
 
-`responseStatus` transport (jika ada) didahulukan daripada kode error yang didekodekan
-saat mengklasifikasikan percobaan ulang, dan setiap penundaan `Retry-After` yang melebihi `maxDelay`
-atau `2_147_483_647` ms langsung ditolak alih-alih menunggu tanpa batas.
+`responseStatus` transport (bila ada) diutamakan dibandingkan kode error
+yang didekodekan saat mengklasifikasikan percobaan ulang, dan jeda `Retry-After` apa pun yang melebihi `maxDelay`
+atau `2_147_483_647` ms langsung ditolak alih-alih menunggu tanpa batas waktu.
 
-`shouldRetry` kustom sepenuhnya menggantikan gerbang tersebut — Anda memegang kendali
-keputusan (tanda tangan `(error, attempt) => boolean | Promise<boolean>`):
+`shouldRetry` kustom menimpa gerbang tersebut sepenuhnya — Anda memegang kendali atas
+keputusannya (signature `(error, attempt) => boolean | Promise<boolean>`):
 
 ```typescript
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
@@ -231,7 +235,7 @@ await users
 
 ## Integrasi circuit breaker {#circuit-breaker-integration}
 
-Circuit breaker **bukan** middleware — ia berada di dalam
+Circuit breaker **bukanlah** middleware — ia berada di
 `RetryManager` (antarmuka HTTP fluent) yang dikonfigurasi dengan
 `CircuitBreakerOptions`:
 
@@ -252,25 +256,25 @@ const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 await users.retry({ attempts: 3 }).api.findById(id);
 ```
 
-Breaker diperiksa **sebelum setiap percobaan**: selama breaker terbuka,
-panggilan gagal cepat — `RetryManager` melempar `TitanError` dengan
+Breaker diperiksa **sebelum setiap percobaan**: selama dalam kondisi terbuka,
+pemanggilan langsung gagal cepat — `RetryManager` melemparkan `TitanError` dengan
 `code: ErrorCode.SERVICE_UNAVAILABLE` (pesan `"Circuit breaker
-is open"`) tanpa mencoba mengirim permintaan. Setelah `cooldownTime`,
-satu probe dijalankan; keberhasilan akan menutup breaker. Tidak ada
-kelas `CircuitOpenError` — cocokkan berdasarkan kodenya.
+is open"`) tanpa mencoba mengirim permintaan. Setelah `cooldownTime`
+satu probe dijalankan; keberhasilan akan menutup breaker tersebut. Tidak ada
+kelas `CircuitOpenError` — lakukan pencocokan berdasarkan kodenya.
 
 ## Pola UI error {#error-ui-patterns}
 
 ### Error formulir sebaris (mutasi) {#inline-form-errors-mutations}
 
 `FormAlert` menerima pesan sebagai **children** — tidak ada
-prop `error`. Perbedaan ini lebih penting daripada yang terlihat: komponen
-merender dengan children kosong alih-alih melakukan unmount (sehingga
-slot kondisional tidak menyebabkan pergeseran tata letak), dan komponen mengumumkan
+prop `error`. Perbedaan ini lebih penting dari yang terlihat: komponen
+ini di-render dengan children kosong alih-alih di-unmount (sehingga
+slot kondisional tidak menyebabkan pergeseran tata letak), dan ia mengumumkan
 dirinya dengan `role="alert"`, `aria-live="assertive"`, dan
 `aria-atomic="true"`. Dengan demikian, meneruskan objek error ke prop yang
-tidak ada menghasilkan peringatan yang dibacakan pembaca layar
-sebagai kosong — keheningan di tempat kegagalan seharusnya muncul.
+tidak ada akan menghasilkan peringatan yang diumumkan oleh pembaca layar
+sebagai kosong — hening di tempat yang seharusnya menampilkan kegagalan.
 
 ```tsx
 <form>
@@ -284,7 +288,7 @@ sebagai kosong — keheningan di tempat kegagalan seharusnya muncul.
 </form>
 ```
 
-### Error tingkat halaman (kegagalan query) {#page-level-error-query-failure}
+### Error tingkat halaman (kegagalan kueri) {#page-level-error-query-failure}
 
 ```tsx
 if (error instanceof TitanError && error.code === ErrorCode.NOT_FOUND) {
@@ -316,8 +320,8 @@ const save = useMutation({
 });
 ```
 
-Gunakan toast untuk **peristiwa latar belakang** (penyimpanan otomatis gagal, webhook
-bermasalah); kartu tingkat halaman untuk konten utama; peringatan sebaris
+Toast untuk **kejadian latar belakang** (penyimpanan otomatis gagal, webhook
+mengalami error); kartu tingkat halaman untuk konten utama; peringatan sebaris
 untuk pengiriman formulir.
 
 ## Error boundary {#error-boundaries}
@@ -358,8 +362,8 @@ client.on('error', (error, ctx) => {
 });
 ```
 
-Gunakan seperlunya — sebagian besar error harus ditangani di lokasi pemanggilan
-yang memiliki konteks lebih lengkap.
+Gunakan secukupnya — sebagian besar error sebaiknya ditangani di titik pemanggilan
+karena konteksnya lebih kaya.
 
 ## Pelaporan ke Sentry {#reporting-to-sentry}
 
@@ -388,42 +392,42 @@ keduanya bukan bug.
 
 ## Anti-pola {#anti-patterns}
 
-- **Menangkap `Error` secara generik.** Menghilangkan identitas bertipe;
+- **Menangkap `Error` secara umum.** Menghilangkan identitas bertipe;
   selalu periksa `instanceof TitanError`.
-- **Memetakan setiap error menjadi "Something went wrong".** Pengguna tidak mendapat
-  informasi yang dapat ditindaklanjuti; periksa `code` dan arahkan dengan sesuai.
-- **Mencoba ulang pada `4xx`.** Tidak akan membantu; hanya menghabiskan
-  kesabaran pengguna.
-- **Mencatat detail lengkap `TitanError` di sisi klien.** Detail server
-  mungkin sensitif; catat `code` + `message`.
+- **Memetakan setiap error menjadi "Something went wrong".** Pengguna tidak
+  mendapat informasi yang dapat ditindaklanjuti; periksa `code` dan arahkan sesuai kondisi.
+- **Mencoba ulang pada `4xx`.** Tidak akan membantu; membuat pengguna kehilangan
+  seluruh kesabaran.
+- **Mencatat detail lengkap `TitanError` di sisi klien.** Detail
+  server bisa bersifat sensitif; catat `code` + `message`.
 - **Melempar kelas error kustom tanpa mendaftarkannya.**
   Format wire hanya mempertahankan kelas yang diketahui oleh penerima;
   untuk error khusus aplikasi, perluas `TitanError` dan pastikan kedua
   sisi mengimpor definisi yang sama.
-- **Tidak ada UI error untuk `useQuery`.** Pengguna melihat spinner tanpa akhir
+- **Tidak ada UI error untuk `useQuery`.** Pengguna melihat spinner tanpa henti
   saat backend gagal; selalu tangani `isError`.
 
 ## Praktik terbaik {#best-practices}
 
-- **Lakukan switch pada `code`, bukan `message`.** Pesan ditujukan agar mudah dibaca
-  manusia; kode bersifat stabil.
-- **Tampilkan error tingkat bidang di samping bidang terkait**; error tingkat
-  formulir di atas formulir; error sementara/latar belakang di dalam toast.
-- **Pasang `sentryMiddleware` satu kali** untuk pelaporan global; biarkan
-  lokasi pemanggilan menangani UI.
+- **Lakukan switch pada `code`, bukan `message`.** Pesan ditujukan
+  agar terbaca manusia; kode bersifat stabil.
+- **Tampilkan error tingkat field di sebelah field**; error tingkat
+  formulir di atas formulir; error sementara/latar belakang di toast.
+- **Pasang `sentryMiddleware` sekali saja** untuk pelaporan global; biarkan
+  titik pemanggilan menangani UI.
 - **Pasangkan percobaan ulang dengan circuit breaker.** Konfigurasikan
-  `RetryManager` dengan `circuitBreaker` agar percobaan ulang tidak memperbesar
+  `RetryManager` dengan `circuitBreaker` agar percobaan ulang tidak memperparah
   beban kegagalan pada backend yang bermasalah.
-- **Tandai panggilan idempoten dengan `idempotent: true`.** Percobaan ulang
-  fluent bawaan hanya mencoba ulang kegagalan ambigu (`429`, `5xx`, `408`,
-  reset, timeout) untuk panggilan idempoten — mutasi tetap aman.
-- **Patuhi `Retry-After`** pada `TOO_MANY_REQUESTS` — `RetryManager` fluent
-  membacanya secara otomatis; lakukan secara manual jika Anda
+- **Tandai pemanggilan idempoten dengan `idempotent: true`.** Percobaan ulang
+  fluent default hanya mencoba ulang kegagalan ambigu (`429`, `5xx`, `408`,
+  reset, timeout) untuk pemanggilan idempoten — mutasi tetap aman.
+- **Patuhi `Retry-After`** pada `TOO_MANY_REQUESTS` — `RetryManager`
+  fluent membacanya secara otomatis; lakukan secara manual jika Anda
   menulis loop percobaan ulang sendiri.
 
 ## Lihat juga {#see-also}
 
-- [Titan / Katalog error](../../titan/modules/errors-catalog.mdx) — referensi lengkap error sisi server
-- [Klien browser / Antarmuka HTTP fluent](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — percobaan ulang fluent & circuit breaking
-- [Middleware / Bukan middleware](./middleware.md#not-middleware) — mengapa percobaan ulang/cache/circuit-breaking bukan middleware
+- [Titan / Katalog error](../../titan/modules/errors-catalog.mdx) — referensi error sisi server lengkap
+- [Klien browser / Antarmuka HTTP fluent](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — percobaan ulang & pemutusan sirkuit fluent
+- [Middleware / Bukan middleware](./middleware.md#not-middleware) — mengapa percobaan ulang/cache/circuit-breaking bukanlah middleware
 - [Auth / Penanganan 401](./auth.md#auto-refresh-flow)

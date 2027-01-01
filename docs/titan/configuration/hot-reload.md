@@ -27,7 +27,7 @@ you build on it:
 
 The rest of this page walks through each of those in detail, with
 source references into
-[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.43/packages/titan/src/modules/config).
+[`packages/titan/src/modules/config/`](https://github.com/omnitron-dev/omni/tree/v0.4.45/packages/titan/src/modules/config).
 
 ## When hot reload is the right tool {#when-hot-reload-is-the-right-tool}
 

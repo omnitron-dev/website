@@ -5,7 +5,7 @@ title: "Kompatibilität und Status"
 description: "Runtime-Anforderungen, Paketgrenzen, Versionierung sowie die Unterscheidung zwischen implementierten APIs und Designvorschlägen."
 locale: "de"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Kompatibilität und Status {#compatibility-and-status}
@@ -17,7 +17,7 @@ Der [API-Index](./api-index.mdx) dokumentiert einen Git-Snapshot der öffentlich
 | Titan | Node.js 22 oder neuer (Bun `>=1.2.0` optional), ESM |
 | Lumen, `titan-lumen`, `netron-react` und `testing` | Node.js 22.12 oder neuer (`>=22.12.0`) |
 | Omnitron-CLI und Daemon | Node.js 22.14+ unter 22.x, 23.6+ unter 23.x oder 24+ ([Installationsvoraussetzungen](../getting-started/installation.md#prerequisites)) |
-| Quellcode-Workspace | pnpm 12.16.1; verwenden Sie die im `packageManager`-Feld im Root angegebene Version |
+| Quellcode-Workspace | pnpm 12.31.0; verwenden Sie die im `packageManager`-Feld im Root angegebene Version |
 | TypeScript-Anwendungen | Legacy-Dekoratoren und Decorator-Metadaten; siehe [Schnellstart](../getting-started/quickstart.md) |
 | Browser-RPC | `netron-browser`; HTTP und WebSocket, unabhängig vom UI-Framework |
 | React-Integration | `netron-react` und Prism; prüfen Sie deren `peerDependencies` für React- und UI-Abhängigkeiten |
@@ -28,7 +28,7 @@ Der [API-Index](./api-index.mdx) dokumentiert einen Git-Snapshot der öffentlich
 
 ## Implementierte API vs. Design {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) und [Event-Flows](../omnitron/flows.md) enthalten Workflows, die seit 0.4.15 verfügbar sind (aktuelles Release: `0.4.43`). Seiten, die mit **Design proposal** oder **Design RFC** gekennzeichnet sind, beschreiben zusätzliche Garantien oder Verhalten auf Anwendungsebene. Der
+[Agent Studio](../omnitron/studio.md#team-room) und [Event-Flows](../omnitron/flows.md) enthalten Workflows, die seit 0.4.15 verfügbar sind (aktuelles Release: `0.4.45`). Seiten, die mit **Design proposal** oder **Design RFC** gekennzeichnet sind, beschreiben zusätzliche Garantien oder Verhalten auf Anwendungsebene. Der
 [Abschnitt zur Autorisierung](../auth/index.md) enthält solche Entwürfe; er ist kein
 Schalter, der ein vollständiges Berechtigungssystem installiert.
 

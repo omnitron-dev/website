@@ -89,7 +89,9 @@ changing its resolution alone does not establish compatibility. Keep package-man
 supply-chain checks and review version-specific exceptions. Run checks for the
 affected runtime, browser and CLI paths.
 
-The workspace uses the hoisted pnpm layout declared in `pnpm-workspace.yaml`.
+The workspace uses the hoisted pnpm layout declared in `pnpm-workspace.yaml`
+(pinning pnpm `12.31.0` in `package.json`, with root `workspaces` and `overrides`
+for optional Bun compatibility).
 It enables standard `bundledDependencies` archives for the KB extraction toolchain:
 `ts-morph` and its dependency tree are packed from the tested lockfile. This keeps
 the corrected glob implementation in the published package. Consumers choose their
@@ -104,7 +106,9 @@ API-based tooling use the compatibility package. Both are development tools,
 not runtime requirements for applications.
 
 `pnpm check:packages` packs every public workspace and verifies that all declared
-exports, types and command entry points exist in the archive. CI runs it after
+exports, types, self-contained source maps and command entry points exist in the
+archive (`pnpm exec xec check-packages --archives <inventory.json>` validates an
+already-packed release inventory without repacking). CI runs it after
 building. Add `--install-consumer /absolute/new/directory` to test the archives
 in three independent installations. The CLI runtime and Lumen each use ordinary
 `npm install`. The complete SDK installs from a fresh lockfile with `npm ci`.
@@ -298,11 +302,12 @@ qualification below; npm publication does not require that qualification or
 activate an installation.
 
 The producer builds and freezes its runtime once. Xec packs each public package
-once, adds its exact source provenance, validates it and retains the resulting
+once, adds its exact source provenance, validates it (including self-contained
+source maps inside the packed archives) and retains the resulting
 immutable batch before consumer acceptance. Consumer checks read those same
 archive bytes; they never pack a replacement. This contract requires published
-Xec Ops. For Omnitron 0.4.43, the workspace and CLI pin compatible Xec
-packages in `^0.13.10`. Keep the checked-in lockfile.
+Xec Ops. For Omnitron 0.4.45, the workspace and CLI pin compatible Xec
+packages in `^0.13.11`. Keep the checked-in lockfile.
 
 If acceptance fails, repeat `--prepare` from the same clean commit and inputs.
 Xec verifies `producer.json` and every archive, then runs acceptance in a fresh
@@ -329,9 +334,12 @@ CI and native jobs still perform their own target-specific builds. The standalon
 `pnpm check:reproducibility` gate performs two fresh builds when no preparation
 is supplied.
 
-Within each workspace build, `pnpm build` requests `build` and `build:titan` in
-one Turbo graph, so shared prerequisites run once while their declared ordering
-remains enforced. The full workspace test job completes that build before running
+Within each workspace build, `pnpm build` runs `scripts/ci/workspace-build.mjs`,
+requesting `build` and `build:titan` in one Turbo graph and verifying planned
+tasks and input hashes against `.turbo/runs/*.json`, so shared prerequisites run
+once while their declared ordering remains enforced. `pnpm exec xec verify --ci --serial`
+runs the verification suite with `--concurrency=1` and `--workspace-concurrency=1`
+when isolating constrained builders. The full workspace test job completes that build before running
 `pnpm test:ci --only` with `TURBO_FORCE=true`: every normal package test executes
 without restoring cached results, and its build prerequisites are already present.
 The ordinary developer command `pnpm test:ci` still builds prerequisites. These
@@ -398,6 +406,8 @@ Publish the sealed batch:
 
 ```sh
 pnpm exec xec release <version> --finish --managed-registry
+# Or finish an earlier prepared ancestor commit after main has advanced:
+pnpm exec xec release <version> --finish --managed-registry --workspace <abs-dir> --prepared-commit <sha>
 ```
 
 Publication verifies the accepted archive inventory, canonical producer and
@@ -509,9 +519,32 @@ observation remains unconfirmed and does not itself authorize another restart. S
 `OMNITRON_DEV_CACHE` or use `--cache-dir` to retain verified builds between batches.
 Status, reconciliation and recovery reuse retained evidence and do not start a build.
 Supporting local commands include `local-stage` (stage candidate artifacts without
-applying), `local-cleanup` (`--status` to inspect retained local artifacts), and
+applying), `local-cleanup` (`--status` to inspect build caches, or `--installed --status`
+and `--installed --review <sha256>` to retire unreferenced installed runtimes under
+`$OMNITRON_HOME/runtime/releases/` while protecting the 5 newest versions, recently
+touched trees, and active/rollback/Docker references), `revalidate` (run
+`stack revalidate --checkout-restart` via a sealed `--reader-commit` CLI), `reattest`
+(confirm one local project's preserve launch), and
 `local-sync --reserve-console` / `--discard-console` to manage Console container
-reservations.
+reservations. Clean local commits reuse a verified frozen `node_modules` tree under
+`.runtime-build.lock`, while build space checks sample free space every 2 seconds
+(including automatic macOS disk-image backing-volume detection; raise the 1/64
+capacity floor, clamped to 1–8 GiB, with `OMNITRON_DEV_CACHE_RESERVE_MIB`).
+
+For unattended Linux deployments and direct cold A→C host system replacements,
+use the unified deployment commands and launcher generator:
+
+```sh
+pnpm exec xec update deploy <policy> --dry-run
+pnpm exec xec update deploy <policy> --review <sha256>
+pnpm exec xec update host-auto <policy> --dry-run
+pnpm exec xec host-client --account <name> --uid <number> --home <path> --output <file>
+```
+
+`xec update deploy` handles `kind: 'platform'` (direct A→C Linux transitions),
+`kind: 'owner'` (project-supplied `ownerAdapter` with host ingress maintenance),
+and registered stack policies (`stackAuto`). `xec host-client` writes a `0700`
+launcher that drops root via `runuser` to run the enrolled service account's CLI.
 
 For a backend-only transition, the separate commands below preserve the execution
 owner. Xec runs the sealed candidate's own Node and CLI so admission checks

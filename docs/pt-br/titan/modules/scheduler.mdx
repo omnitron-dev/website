@@ -1,21 +1,22 @@
 ---
 id: "pt-br/titan/modules/scheduler"
 slug: "/pt-br/docs/titan/modules/scheduler"
-title: "Agendador Titan"
-description: "Agende tarefas cron, de intervalo e únicas e inspecione como elas são executadas e interrompidas."
+title: "Agendador titan-scheduler"
+description: "Agende jobs cron, em intervalo e únicos e inspecione como eles executam e param."
 locale: "pt-br"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "028ce1e9e86ec1b4"
+canonicalSha256: "ae017066915e7241"
 ---
 
-# Agendador Titan {#titan-scheduler}
+# titan-scheduler {#titan-scheduler}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-scheduler</span>
 
-Agendamento de tarefas por cron, intervalo e timeout com autodescoberta de
+Agendamento de jobs por cron, intervalo e timeout com autodescoberta de
 métodos decorados, persistência plugável (memória / Redis / banco de dados),
-coordenação distribuída opcional, retry/backoff por tarefa, limites de
-concorrência, padrão de listeners e encerramento gracioso integrado ao ciclo de vida.
+coordenação distribuída opcional, retentativa/backoff por job, limites de
+concorrência, padrão de listeners e encerramento gracioso consciente do
+ciclo de vida.
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
@@ -23,14 +24,14 @@ pnpm add @omnitron-dev/titan-scheduler
 
 ## Quando você precisa dele {#when-you-need-it}
 
-- **Trabalho periódico em segundo plano.** Limpeza no estilo cron, relatórios de hora em hora,
-  agregações noturnas.
+- **Trabalho periódico em segundo plano.** Limpeza no estilo cron, relatórios
+  por hora, agregações noturnas.
 - **Polling por intervalo.** Consulte um sistema externo a cada N segundos.
 - **Ações atrasadas.** Agende um temporizador único N ms após o
   registro.
-- **Tarefas distribuídas.** Frota com múltiplos pods onde exatamente uma execução
-  é necessária (combine com [`titan-lock`](./lock.mdx) ou com a coordenação
-  distribuída integrada).
+- **Jobs distribuídos.** Frota com múltiplos pods onde é necessária execução
+  exatamente única (combine com [`titan-lock`](./lock.mdx) ou com a
+  coordenação distribuída integrada).
 
 ## Início rápido {#quickstart}
 
@@ -99,10 +100,10 @@ SchedulerModule.forRootAsync({
 
 Os provedores de persistência ficam em `@omnitron-dev/titan-scheduler/persistence`.
 A raiz do pacote também exporta `SchedulerMetricsService`, `SCHEDULER_EVENTS` e
-`DEFAULT_SCHEDULER_CONFIG` para integrar telemetria do agendador e listeners de
-eventos.
+`DEFAULT_SCHEDULER_CONFIG` para integrar a telemetria do agendador e listeners
+de eventos.
 
-Para agendamento distribuído (entre múltiplos nós), forneça também um `lockProvider` —
+Para agendamento distribuído (multi-nó), forneça também um `lockProvider` —
 veja [Coordenação distribuída](#distributed-coordination) abaixo.
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
@@ -114,30 +115,31 @@ veja [Coordenação distribuída](#distributed-coordination) abaixo.
 | `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
 | `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
 | `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
-| `retry`             | `IRetryOptions` — política global de retry                                    | —             |
+| `retry`             | `IRetryOptions` — política global de retentativa                              | —             |
 | `maxConcurrent`     | `number`                                                                      | —             |
 | `queueSize`         | `number`                                                                      | —             |
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
-| `observerTimeout`   | `number` (ms) — prazo compartilhado por fase para listeners de tarefa e `onSuccess`/`onError` (`1..2_147_483_647`, lança `BadRequest` caso contrário) | `5_000` |
-| `maxPendingObservers` | `number` — máximo de callbacks assíncronos de observadores não resolvidos por executor (inteiro seguro positivo, lança `BadRequest` caso contrário; inspecione via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
+| `observerTimeout`   | `number` (ms) — prazo compartilhado por fase para listeners de job e `onSuccess`/`onError` (`1..2_147_483_647`; caso contrário lança `BadRequest`) | `5_000` |
+| `maxPendingObservers` | `number` — máximo de callbacks de observer assíncronos não resolvidos por executor (inteiro seguro positivo; caso contrário lança `BadRequest`; inspecione via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
 | `debug`             | `boolean`                                                                     | —             |
 | `shutdownTimeout`   | `number` (ms) — janela de tolerância                                          | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | —             |
 | `listeners`         | `IJobListener[]` — listeners globais                                          | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — obrigatório quando `distributed.enabled` (SC-1)    | —             |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — substitui os provedores integrados | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — sobrescreve os provedores integrados | —             |
 
-Durante o encerramento, o agendador para de emitir ticks e sinaliza as tarefas em andamento.
-Tarefas na fila e retries pendentes são finalizados sem iniciar um novo handler.
-Handlers que precisam concluir sua limpeza recebem o restante de `shutdownTimeout`.
-Escolha zero para retorno imediato. Um handler que ignora o cancelamento ainda
-pode estar em execução quando esse prazo expirar. Tanto `maxConcurrent` quanto
-`queueSize` limitam a admissão; uma fila cheia rejeita novos trabalhos. Quando um handler
-atinge o timeout ou é cancelado, seu `signal` é abortado (carregando o erro de timeout em
-`signal.reason` no caso de timeout), retries automáticos são ignorados porque um efeito
-colateral pode já ter sido efetivado, e o handler mantém sua vaga de `maxConcurrent` (e
-`preventOverlap`) até realmente ser concluído. Erros comuns do handler continuam
-seguindo `retry`.
+Durante o encerramento, o agendador para de emitir ticks e sinaliza os jobs em
+andamento. Jobs na fila e retentativas pendentes são finalizados sem iniciar um
+novo handler. Handlers que precisam concluir sua limpeza recebem o restante de
+`shutdownTimeout`. Escolha zero para retorno imediato. Um handler que ignora o
+cancelamento pode ainda estar em execução quando esse prazo expirar. Tanto
+`maxConcurrent` quanto `queueSize` limitam a admissão; uma fila cheia rejeita
+novos trabalhos. Quando um handler atinge o tempo limite ou é cancelado, seu
+`signal` é abortado (carregando o erro de timeout como `signal.reason` no caso
+de tempo limite), retentativas automáticas são ignoradas porque um efeito
+colateral pode já ter sido efetivado, e o handler mantém seu slot de
+`maxConcurrent` (e `preventOverlap`) até realmente encerrar. Erros comuns de
+handler ainda seguem `retry`.
 
 ## Decoradores {#decorators}
 
@@ -159,7 +161,7 @@ Opções:
 | `utcOffset?`    | `number`                          |
 | `startTime?`    | `Date \| string`                  |
 | `endTime?`      | `Date \| string`                  |
-| `immediate?`    | `boolean` — executa uma vez ao iniciar |
+| `immediate?`    | `boolean` — executa uma vez no início |
 | (e `IBaseJobOptions` — veja abaixo) | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
@@ -178,15 +180,15 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-Marcador em nível de classe; opcional, mas recomendado para maior clareza. O
+Marcador em nível de classe; opcional, mas recomendado para clareza. O
 serviço de descoberta encontra métodos `@Cron`/`@Interval`/`@Timeout` em
 qualquer classe `@Injectable()`.
 
-### `IBaseJobOptions` — compartilhado entre todos os tipos de tarefa {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — compartilhado entre todos os tipos de job {#ibasejoboptions--shared-across-all-job-types}
 
 | Campo             | Tipo                                                                  |
 | ----------------- | --------------------------------------------------------------------- |
-| `name?`           | `string` — nome explícito da tarefa                                   |
+| `name?`           | `string` — nome explícito do job                                      |
 | `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
 | `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
 | `onError?`        | `(error: Error) => void \| Promise<void>`                             |
@@ -195,31 +197,33 @@ qualquer classe `@Injectable()`.
 | `timeout?`        | `number` (ms) — tempo máximo de execução                              |
 | `persist?`        | `boolean` — salvar no provedor de persistência                        |
 | `metadata?`       | `Record<string, any>`                                                 |
-| `preventOverlap?` | `boolean` — rejeitar execuções concorrentes da mesma tarefa           |
+| `preventOverlap?` | `boolean` — rejeitar execuções concorrentes do mesmo job              |
 
-Dentro de um handler de tarefa, chame `context.preventRetry?.()` assim que um efeito
-colateral irreversível começar para desabilitar de forma síncrona e irreversível os retries
-automáticos da execução atual (sem reavaliar `retryIf`; o próximo disparo começa
-com uma nova política). `preventRetry` é definido como não enumerável apenas no
-contexto de tentativa do handler, portanto espalhamentos de objeto, `structuredClone` e
-snapshots de observadores o omitem.
+Dentro de um handler de job, chame `context.preventRetry?.()` assim que um efeito
+colateral irreversível começar para desabilitar de forma síncrona e irreversível
+as retentativas automáticas da execução atual (sem reavaliar `retryIf`; o próximo
+disparo começa com uma política nova). `preventRetry` é definido de forma não
+enumerável apenas no contexto da tentativa do handler, portanto spreads de
+objeto, `structuredClone` e snapshots de observer o omitem.
 
-### Uma tarefa que falha ao ser registrada interrompe a inicialização {#a-job-that-fails-to-register-stops-the-boot}
+### Um job que falha ao registrar interrompe a inicialização {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true` é a única forma pela qual uma tarefa fica silenciosamente ausente, e ela é
-silenciosa porque você solicitou isso.
+`disabled: true` é a única forma de um job ficar silenciosamente ausente, e é
+silenciosa porque você pediu por isso.
 
-Qualquer outra falha de registro agora lança uma exceção na inicialização em vez de descartar a
-tarefa. O caso mais comum é uma colisão de nomes: duas definições reivindicando o mesmo
-nome fazem `registerJob` lançar um conflito — `Job with this name already
-exists: <name>` — e a perdedora costumava ser
-descartada sem nenhum log — a aplicação reportava inicialização bem-sucedida e
-o primeiro indício era uma tarefa noturna que não havia sido executada. Dê valores de
-`name` distintos às tarefas, ou omita `name` e deixe que ele seja derivado.
+Qualquer outra falha de registro agora lança uma exceção na inicialização em vez
+de descartar o job. O caso mais comum é uma colisão de nomes: duas definições
+reivindicando o mesmo nome fazem `registerJob` lançar um conflito — `Job with
+this name already exists: <name>` — e antes a definição perdedora era
+descartada sem nada registrado em log — a aplicação reportava uma inicialização
+bem-sucedida e a primeira evidência era uma tarefa noturna que não havia sido
+executada. Dê `name`s distintos aos jobs, ou omita `name` e deixe que seja
+derivado.
 
 Isso corresponde ao que o módulo já faz em outros pontos com configurações que,
-de outra forma, estariam silenciosamente incorretas: `onStart` recusa o modo distribuído sem um
-provedor de trava em vez de deixar que cada instância dispare todas as tarefas.
+de outra forma, estariam silenciosamente erradas: `onStart` recusa o modo
+distribuído sem um provedor de lock em vez de deixar cada instância disparar
+cada job.
 
 ## Enum `CronExpression` {#cronexpression-enum}
 
@@ -238,10 +242,10 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-A maioria das tarefas é registrada declarativamente com os decorators acima. Para
-registrar uma tarefa **dinamicamente** em tempo de execução, injete o serviço e use
+A maioria dos jobs é registrada declarativamente com os decoradores acima. Para
+registrar um job **dinamicamente** em tempo de execução, injete o serviço e use
 `addCronJob` / `addInterval` / `addTimeout` — cada um recebe um `name`, o
-padrão, um handler e opções opcionais da tarefa:
+padrão, um handler e opções opcionais do job:
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -264,28 +268,28 @@ class JobsService {
 
 | Método                                                       | Finalidade                                       |
 | ------------------------------------------------------------ | ------------------------------------------------ |
-| `addCronJob(name, expression, handler, options?)`            | Registrar e agendar uma tarefa cron dinamicamente |
-| `addInterval(name, ms, handler, options?)`                   | Registrar e agendar uma tarefa de intervalo      |
-| `addTimeout(name, ms, handler, options?)`                    | Registrar e agendar uma tarefa de timeout única  |
-| `triggerJob(name)`                                           | Executar uma tarefa imediatamente (ignora a trava distribuída)|
-| `stopJob(name)` / `startJob(name)`                           | Interromper (pausar) / reagendar uma tarefa pelo nome (`stopJob` e `deleteJob` retiram disparos enfileirados e retries pendentes sem encerrar handlers já em execução nem deixar que entradas retiradas sobrescrevam estatísticas da tarefa substituta) |
-| `deleteJob(name)`                                            | Interromper e excluir uma tarefa (além da entrada persistida) |
-| `getJob(name)`                                               | Buscar uma única tarefa pelo nome                |
-| `getAllJobs()`                                               | Todas as tarefas registradas                     |
-| `findJobs(filter)`                                           | Filtrar tarefas (`IJobFilterOptions`)            |
+| `addCronJob(name, expression, handler, options?)`            | Registra e agenda um job cron dinamicamente      |
+| `addInterval(name, ms, handler, options?)`                   | Registra e agenda um job de intervalo            |
+| `addTimeout(name, ms, handler, options?)`                    | Registra e agenda um job de timeout único        |
+| `triggerJob(name)`                                           | Executa um job imediatamente (ignora o lock distribuído) |
+| `stopJob(name)` / `startJob(name)`                           | Para (pausa) / reagenda um job pelo nome (`stopJob` e `deleteJob` aposentam disparos na fila e retentativas pendentes sem encerrar handlers já em execução nem deixar entradas aposentadas sobrescreverem estatísticas de jobs substitutos; agendamentos cron pausados continuam retomáveis via `startJob()`) |
+| `deleteJob(name)`                                            | Para e remove um job (e seu registro persistido), chamando `destroy()` em tarefas cron aposentadas/substituídas/removidas para liberar o registro global de tarefas do `node-cron` |
+| `getJob(name)`                                               | Consulta um único job pelo nome                  |
+| `getAllJobs()`                                               | Todos os jobs registrados                        |
+| `findJobs(filter)`                                           | Filtra jobs (`IJobFilterOptions`)                |
 | `getMetrics()`                                               | Métricas do agendador (`ISchedulerMetrics \| null`) |
 | `isRunning()`                                                | Se o agendador foi iniciado                      |
 
-> As tarefas são indexadas por **nome**, não por um id opaco. O ciclo de vida (`onInit` /
+> Jobs são indexados por **nome**, não por um id opaco. O ciclo de vida (`onInit` /
 > `onStart` / `onStop`) é conduzido pelo framework — você raramente chama
-> esses métodos diretamente para tarefas definidas por decorators.
+> esses métodos diretamente para jobs definidos por decoradores.
 
 ## Provedores de persistência {#persistence-providers}
 
 | Classe do provedor              | Persistência                                 |
 | ------------------------------- | -------------------------------------------- |
-| `InMemoryPersistenceProvider`   | Padrão — mantém as últimas 100 execuções por tarefa em memória |
-| `RedisPersistenceProvider`      | Armazenamento de tarefas + execuções baseado em Redis; sobrevive a reinicializações |
+| `InMemoryPersistenceProvider`   | Padrão — mantém as últimas 100 execuções por job em memória |
+| `RedisPersistenceProvider`      | Armazenamento de jobs e execuções baseado em Redis; sobrevive a reinicializações |
 | `DatabasePersistenceProvider`   | Baseado em SQL; histórico durável e transacional |
 
 Implemente `IPersistenceProvider`:
@@ -306,20 +310,20 @@ interface IPersistenceProvider {
 
 Para implantações com múltiplos pods, há dois caminhos:
 
-### A) Configuração distribuída no nível do módulo (SC-1) {#a-module-level-distributed-config-sc-1}
+### A) Configuração distribuída em nível de módulo (SC-1) {#a-module-level-distributed-config-sc-1}
 
-Quando `distributed.enabled` for `true`, antes de cada disparo agendado, o
-agendador adquire um bloqueio por janela de disparo para que um determinado disparo execute em
-**exatamente um** nó; os demais nós o ignoram. Isso exige um
-**provedor de bloqueio** — um objeto que implemente `ISchedulerLockProvider`
-(`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Passe-o como
-a opção `lockProvider` do módulo (ou registre-o em
-`SCHEDULER_LOCK_TOKEN`). O `DistributedLockService` do titan-lock é
-estruturalmente compatível e pode ser usado diretamente.
+Quando `distributed.enabled` é `true`, antes de cada disparo agendado o
+agendador adquire um bloqueio por janela de disparo para que um determinado
+disparo seja executado em **exatamente um** nó; os demais nós o ignoram. Isso
+requer um **provedor de bloqueio** — um objeto que implementa
+`ISchedulerLockProvider` (`acquireLock(key, ttlMs)` /
+`releaseLock(key, lockId)`). Passe-o como a opção `lockProvider` do módulo (ou
+registre-o em `SCHEDULER_LOCK_TOKEN`). O `DistributedLockService` do titan-lock
+é estruturalmente compatível e pode ser usado diretamente.
 
-> **Fail-fast.** Se `distributed.enabled` for `true`, mas nenhum provedor de bloqueio
-> estiver conectado, o agendador lança uma exceção na inicialização em vez de executar
-> silenciosamente cada tarefa em todos os nós.
+> **Falha rápida (fail-fast).** Se `distributed.enabled` for verdadeiro, mas
+> nenhum provedor de bloqueio estiver conectado, o agendador lança um erro na
+> inicialização em vez de executar silenciosamente cada tarefa em todos os nós.
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -338,18 +342,19 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-O campo `distributed.lockProvider?: 'redis' | 'database'` é apenas um
-rótulo informativo que descreve o tipo de armazenamento subjacente; a
-coordenação real é feita pela instância de `lockProvider` que você fornece. O
-agendador mantém cada bloqueio por disparo durante todo o seu `lockTTL` e não o
-libera antecipadamente (para que um nó atrasado por desvio de relógio não possa reexecutar o mesmo
-disparo). Após `acquireLock`, o agendador verifica novamente se o agendamento ainda é de sua
-propriedade antes de executar (mantendo o TTL do bloqueio intacto em caso de aquisição tardia para que outro nó
-não possa reproduzir imediatamente o disparo). Com `preventOverlap: true`, cada temporizador
-mantém no máximo uma aquisição de bloqueio pendente e ignora ticks simultâneos enquanto
-aguarda ou executa; um timeout único ignorado faz a transição para `CANCELLED`
-em vez de `COMPLETED`, e uma falha em `persistence.saveExecutionResult` registra um
-aviso sem transformar uma execução em uma segunda falha.
+O campo `distributed.lockProvider?: 'redis' | 'database'` é apenas um rótulo
+informativo que descreve o tipo de armazenamento subjacente; a coordenação real
+é feita pela instância de `lockProvider` que você fornece. O agendador mantém
+cada bloqueio por disparo durante todo o seu `lockTTL` e não o libera
+antecipadamente (para que um nó atrasado por dessincronia de relógio não consiga
+reexecutar o mesmo disparo). Após `acquireLock`, o agendador verifica novamente
+se o agendamento ainda pertence a ele antes de executar (mantendo o TTL do
+bloqueio intacto em uma aquisição tardia para que outro nó não possa reproduzir
+o disparo imediatamente). Com `preventOverlap: true`, cada temporizador mantém no
+máximo uma aquisição de bloqueio pendente e ignora ticks simultâneos enquanto
+aguarda ou executa; um timeout único ignorado faz transição para `CANCELLED` em
+vez de `COMPLETED`, e uma falha em `persistence.saveExecutionResult` registra um
+aviso no log sem transformar uma execução em uma segunda falha.
 
 ### B) `@WithDistributedLock` por tarefa {#b-per-job-withdistributedlock}
 
@@ -361,10 +366,10 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-O bloqueio por tarefa oferece controle mais granular (apenas as tarefas decoradas são
-coordenadas, e o bloqueio é liberado assim que o método retorna);
-a coordenação no nível do módulo (A) cobre **todas** as tarefas de uma só vez e mantém
-o bloqueio de cada disparo durante todo o `lockTTL`.
+O bloqueio por tarefa oferece um controle mais granular (apenas as tarefas
+decoradas são coordenadas, e o bloqueio é liberado assim que o método retorna);
+a coordenação em nível de módulo (A) abrange **todas** as tarefas de uma só vez
+e mantém o bloqueio de cada disparo por todo o `lockTTL`.
 
 ## Ouvintes {#listeners}
 
@@ -380,25 +385,29 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-Use para observabilidade unificada (métricas, alertas, trilhas de auditoria)
-sem acoplar o corpo de cada tarefa a preocupações de telemetria.
+Use para observabilidade unificada (métricas, alertas, trilhas de auditoria) sem
+acoplar o corpo de cada tarefa a preocupações de telemetria.
 
-A execução dos observadores é isolada dos resultados das tarefas e limitada por fase do ciclo de vida:
+A execução de observadores é isolada dos resultados da tarefa e limitada por
+fase do ciclo de vida:
 
 - Cada fase (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` +
-  `onError`, `onJobRetry`, `onJobCancelled`) compartilha um único prazo limite `observerTimeout`
-  (padrão `5_000` ms) entre os `IJobListener`s configurados e os callbacks da
-  tarefa; o próprio `timeout` do manipulador começa **após** `onJobStart`.
-- Callbacks assíncronos de observadores não resolvidos (incluindo aqueles que expiraram ou foram cancelados)
-  contam para `maxPendingObservers` (padrão `100`, legível via
+  `onError`, `onJobRetry`, `onJobCancelled`) compartilha um único prazo
+  `observerTimeout` (padrão `5_000` ms) entre os `IJobListener`s configurados e
+  os callbacks da tarefa; o próprio `timeout` do manipulador começa **após**
+  `onJobStart`.
+- Callbacks assíncronos de observadores não resolvidos (incluindo os que
+  expiraram por timeout ou foram cancelados) contam para o limite
+  `maxPendingObservers` (padrão `100`, consultável via
   `SchedulerExecutor.getPendingObserverCount()`). Atingir o timeout ou a
   capacidade ignora os callbacks restantes nessa fase e emite `scheduler:error`
-  com `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (exceções lançadas pelo
-  callback `onError` continuam emitindo `{ scope: 'onError-handler', ... }`).
-- Assinantes diretos de `executor.on()` são executados de forma síncrona; promises rejeitadas são
-  capturadas e reportadas em `scheduler:error` (`scope: 'job-observer'`) sem
-  afetar o status da tarefa nem as tentativas de repetição (e sem entrar em recursão em erros de
-  listeners de `scheduler:error`).
+  com `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (exceções
+  lançadas no callback `onError` continuam emitindo
+  `{ scope: 'onError-handler', ... }`).
+- Assinantes diretos de `executor.on()` são executados de forma síncrona;
+  promises rejeitadas são capturadas e relatadas em `scheduler:error`
+  (`scope: 'job-observer'`) sem afetar o status ou as novas tentativas da
+  tarefa (e sem causar recursão em erros de ouvintes de `scheduler:error`).
 
 ## Enums de status / prioridade {#status--priority-enums}
 
@@ -423,12 +432,12 @@ enum JobPriority {
 
 `SchedulerService` implementa:
 
-- `async onInit()` — carrega tarefas persistidas, executa a descoberta em métodos
-  decorados e inicia automaticamente se `enabled: true`.
+- `async onInit()` — carrega tarefas persistidas, executa a descoberta em
+  métodos decorados e inicia automaticamente se `enabled: true`.
 - `async onStart()` — ativa todas as tarefas registradas e emite
   `SCHEDULER_STARTED`.
-- `async onStop()` — interrompe intervalos / cron, aguarda até
-  `shutdownTimeout` pela conclusão das tarefas em execução e persiste o estado.
+- `async onStop()` — interrompe intervalos / cron, aguarda até `shutdownTimeout`
+  para que as tarefas em execução terminem e persiste o estado.
 
 ```mermaid
 stateDiagram-v2
@@ -461,21 +470,22 @@ stateDiagram-v2
 
 ## Antipadrões {#anti-patterns}
 
-- **Tarefas de longa duração com intervalos curtos.** `@Interval(1_000)`
-  com um corpo de 5s acumula execuções na fila. Defina `preventOverlap: true` ou reduza
-  o tempo do corpo.
-- **Polling em estilo cron para gatilhos de baixa latência.** O cron tem resolução ≥1s.
-  Para reações abaixo de um segundo, use `titan-events` ou uma
+- **Tarefas de longa duração com intervalos curtos.** `@Interval(1_000)` com um
+  corpo de 5s acumula na fila. Defina `preventOverlap: true` ou reduza o tempo
+  de execução do corpo.
+- **Polling no estilo cron para gatilhos de baixa latência.** O cron tem
+  resolução ≥1s. Para reações abaixo de um segundo, use `titan-events` ou uma
   fila de mensagens.
-- **Esquecer a persistência em produção.** Sem persistência,
-  as tarefas desaparecem ao reiniciar. Use `RedisPersistenceProvider` ou
+- **Esquecer a persistência em produção.** Sem persistência, as tarefas
+  desaparecem ao reiniciar. Use `RedisPersistenceProvider` ou
   `DatabasePersistenceProvider`.
-- **Coordenação distribuída sem ajuste do TTL do bloqueio.** O TTL do bloqueio deve
-  exceder a duração do pior caso da tarefa, ou outro pod a assumirá
-  no meio da execução.
+- **Coordenação distribuída sem ajuste do TTL de bloqueio.** O TTL do bloqueio
+  deve exceder a duração de pior caso da tarefa, ou outro pod a assumirá no
+  meio da execução.
 
 ## Veja também {#see-also}
 
 - [`titan-lock`](./lock.mdx) — combine com `@WithDistributedLock` por tarefa
-- [`titan-metrics`](./metrics.mdx) — coleta métricas do agendador se ambos os módulos estiverem carregados
+- [`titan-metrics`](./metrics.mdx) — coleta métricas do agendador se ambos os
+  módulos estiverem carregados
 - [`titan-health`](./health.mdx) — expõe `SchedulerHealthIndicator`

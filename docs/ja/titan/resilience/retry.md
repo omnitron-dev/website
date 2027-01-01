@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "ja/titan/resilience/retry"
 slug: "/ja/docs/titan/resilience/retry"
 title: "リトライ"
-description: "retry() 関数、@Retry デコレーター、およびバックオフヘルパーについて説明します。"
+description: "`retry()` 関数、`@Retry` デコレーター、およびバックオフヘルパーについて説明します。"
 locale: "ja"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
 # リトライ {#retry}
 
-最もシンプルなものから最も柔軟なものまで、3 つのリトライ手法を紹介します。
+最もシンプルなものから柔軟性の高いものまで、3つのリトライ手段を提供します。
 
 ## `@Retry` デコレーター（最もシンプル） {#the-retry-decorator-simplest}
 
-メソッドに対する固定遅延リトライです。デフォルトでは 3 回試行し、各試行の間に 1000 ms 待機します。
+メソッドに対する固定遅延リトライです。デフォルトでは試行回数 3 回、試行間隔は 1000 ms です。
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -26,12 +26,12 @@ async fetchUpstream() {
 }
 ```
 
-| オプション | デフォルト | 効果 |
-| ---------- | ---------- | ---- |
-| `attempts` | `3`        | 総試行回数（初回の試行を含む） |
-| `delay`    | `1000`     | 試行間の待機時間（ms） |
+| オプション | デフォルト | 効果                         |
+| ---------- | ---------- | ---------------------------- |
+| `attempts` | `3`        | 総試行回数（初回試行を含む） |
+| `delay`    | `1000`     | 試行間隔（ms）               |
 
-`@Retry` は、スローされた**あらゆる**エラーに対して固定遅延でリトライします。デコレーターベースの指数バックオフやエラーフィルタリングを使用する場合は、同じ `@omnitron-dev/titan/decorators` サブパスから `@Retryable` を使用してください。
+`@Retry` は、送出された**あらゆる**エラーに対して固定遅延でリトライします。デコレーターベースの指数バックオフおよびエラーフィルタリングには、同じ `@omnitron-dev/titan/decorators` サブパスから `@Retryable` を使用してください。
 
 ```typescript
 import { Retryable } from '@omnitron-dev/titan/decorators';
@@ -49,11 +49,11 @@ async fetchUpstream() {
 }
 ```
 
-呼び出しごとの制御、サーキットブレーカーとの組み合わせ、またはリトライコールバックが必要な場合は、以下で説明する `retry()` 関数で処理をラップしてください。
+呼び出しごとの制御、サーキットブレーカーとの組み合わせ、またはリトライコールバックが必要な場合は、後述の `retry()` 関数で処理をラップしてください。
 
 ## `retry()` 関数（柔軟） {#the-retry-function-flexible}
 
-`@omnitron-dev/titan/utils` からインポートします。
+`@omnitron-dev/titan/utils` から提供されます。
 
 ```typescript
 import { retry, BackoffStrategy } from '@omnitron-dev/titan/utils';
@@ -74,19 +74,19 @@ await retry(
 );
 ```
 
-`RetryOptions` の実際の型定義は `utils/resilience.ts` にあります。よく使われる設定項目は次のとおりです（正確なフィールド名にご注意ください）。
+`RetryOptions` の実際の定義は `utils/resilience.ts` にあります。主な設定項目（正確なフィールド名に注意してください）は以下のとおりです。
 
-- `maxRetries` — 最大リトライ回数（初回の試行に加えて実行される回数）。デフォルトは `3` です。
-- `initialDelay` / `maxDelay` — 遅延時間の下限と上限（ms）。デフォルトはそれぞれ `100` / `30_000` です。
+- `maxRetries` — 最大リトライ回数（初回試行に加算されます）。デフォルトは `3` です。
+- `initialDelay` / `maxDelay` — 遅延の下限・上限（ms）。デフォルトは `100` / `30_000` です。
 - `backoffMultiplier` — 指数バックオフの乗数。デフォルトは `2` です。
-- `jitterFactor` — 遅延時間に適用される `0..1` のランダムな揺らぎ。デフォルトは `0.1` です（そのため、`jitterFactor: 0` を設定しない限り、`BackoffStrategy.Exponential` にはすでに ±10% のジッターが適用されます）。
+- `jitterFactor` — 遅延に適用されるランダムなばらつき（`0..1`）。デフォルトは `0.1` です（そのため、`jitterFactor: 0` を設定しない限り `BackoffStrategy.Exponential` でもすでに ±10% のジッターが適用されます）。
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential | .ExponentialWithJitter`。デフォルトは `.Exponential` です。
-- `shouldRetry(error, attempt)` — エラー分類用の述語関数。デフォルトではすべてのエラーをリトライします。
-- `onRetry(error, attempt, delay)` — 試行ごとに呼び出されるコールバックです。
+- `shouldRetry(error, attempt)` — リトライ可否を判定する述語関数。デフォルトではすべてのエラーでリトライします。
+- `onRetry(error, attempt, delay)` — 試行ごとのコールバック。
 
 ## `computeBackoff` ヘルパー {#the-computebackoff-helper}
 
-`retry()` が適さないカスタムリトライループ向けです。
+`retry()` が適さないカスタムのリトライループ向けです。
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -110,11 +110,13 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` では、`jitterMode`（`'additive' | 'centered'`）、`minMs`、および（決定論的なテスト用の）`random` も指定できます。
+`IBackoffOptions` では、`jitterMode`（`'additive' | 'centered'`）、`minMs`、および `random`（決定的なテスト用）も指定できます。
+
+`computeBackoff` には、`@omnitron-dev/titan-pm` と共有される統一された第 2 オーバーロード `computeBackoff(attempt: number, config?: BackoffConfig): number` も用意されています（`attempt` は 1 始まりで、整数ミリ秒を返します。`BackoffConfig` は `type: 'fixed' | 'linear' | 'exponential'`［デフォルト `'exponential'`］、`initial`［デフォルト `300` ms］、`max`［デフォルト `30_000` ms］、`factor`［exponential の場合はデフォルト `2`、linear の場合は `1`］、および対称ジッター `jitter`［デフォルト `0`］を受け取ります）。
 
 ## リトライ戦略レジストリ {#retry-strategies-registry}
 
-`utils/retry.ts` は、一連の名前付き戦略ファクトリを公開しています。
+`utils/retry.ts` は、名前付き戦略ファクトリー群を公開しています。
 
 ```typescript
 import {
@@ -128,7 +130,7 @@ import {
 const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` は、`RetryStrategyConfig` オブジェクトを返す名前付きファクトリメソッド（`aggressive`、`conservative`、`immediate`、`linear`、`fibonacci`、`none`、`exponential`）を提供します。返された設定を `createRetryDelayFn()` または `calculateStrategyDelay()` に渡して使用します。
+`RetryStrategies` は、`RetryStrategyConfig` オブジェクトを返す名前付きファクトリーメソッド（`aggressive`、`conservative`、`immediate`、`linear`、`fibonacci`、`none`、`exponential`）を提供します。返された設定を `createRetryDelayFn()` または `calculateStrategyDelay()` に渡して使用してください。
 
 ## リトライすべきでない場合 {#when-not-to-retry}
 
@@ -136,11 +138,11 @@ const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 - **認証・認可エラー（401、403）。** リトライしても結果は変わりません。
 - **べき等性のない操作。** リソースを作成する POST リクエストは、べき等性キーがない限りリトライすべきではありません。
 
-デフォルトでは、`retry()` は `shouldRetry = () => true` を設定しているため、述語関数を渡さない限りスローされた**すべて**のエラーをリトライします。バリデーションエラーや認証エラーで即座に停止するために、常に `shouldRetry: isOperationalError`（`@omnitron-dev/titan/utils` からインポート）を渡してください。また、べき等性に配慮が必要な書き込み処理は、バックエンドが尊重するべき等性キーでラップしてください。
+デフォルトでは、`retry()` は `shouldRetry = () => true` を設定するため、述語を渡さない限り送出された**すべての**エラーをリトライします。バリデーションエラーや認証エラーで即座に停止するために、常に `shouldRetry: isOperationalError`（`@omnitron-dev/titan/utils` から提供）を指定し、べき等性に配慮が必要な書き込み処理はバックエンドが認識するべき等性キーでラップしてください。
 
 ## サーキットブレーカーとの組み合わせ {#compose-with-a-circuit-breaker}
 
-サーキットブレーカーを伴わないリトライは、障害が発生しているバックエンドに過剰な負荷をかける可能性があります。
+サーキットブレーカーのないリトライは、障害が発生しているバックエンドに過剰な負荷をかける可能性があります。
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -152,11 +154,11 @@ await breaker.execute(() =>
 );
 ```
 
-サーキットが開いているときはリトライが即座に失敗（フェイルファスト）し、バックエンドが呼び出されないため、指数関数的なリクエストの滞留を防げます。
+サーキットが開いているときはリトライが即座に失敗（フェイルファスト）し、バックエンドを呼び出さないため、指数関数的なリクエストの積み上がりを防げます。
 
 ## アンチパターン {#anti-patterns}
 
-- **無制限のリトライ。** 必ず `maxRetries` で上限を設定してください。
-- **すべてのエラーでのリトライ。** 必ず `shouldRetry` 述語関数を指定してください（組み込みのデフォルトはすべてのエラーをリトライするため、`isOperationalError` の使用を推奨します）。
-- **バックオフなし。** 即時リトライはサンダリングハード現象を引き起こします。名前付き戦略のいずれかを使用してください。
+- **無制限のリトライ。** 常に `maxRetries` で上限を設けてください。
+- **あらゆるエラーでのリトライ。** 組み込みのデフォルトではすべてのエラーをリトライするため、常に `shouldRetry` 述語を指定してください（`isOperationalError` の使用を推奨します）。
+- **バックオフなし。** 即時リトライはサンダリングハードを引き起こします。名前付き戦略のいずれかを使用してください。
 - **ジッターなし。** 多くのクライアントからの同期したリトライはバースト負荷を生みます。0 以外の `jitterFactor`（例: `0.3`）を設定するか、`BackoffStrategy.ExponentialWithJitter` を使用してください。

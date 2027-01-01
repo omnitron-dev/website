@@ -2,11 +2,11 @@
 sidebar_position: 2
 id: "tr/utilities/common"
 slug: "/tr/docs/utilities/common"
-title: "Ortak Araçlar"
-description: "Tür belirleyiciler, promise yardımcıları, nesne araçları ve veri yapıları."
+title: "Ortak Yardımcılar (common)"
+description: "Tür belirteçleri, promise yardımcıları, nesne araçları ve veri yapıları."
 locale: "tr"
 canonicalId: "utilities/common"
-canonicalSha256: "a36640d98587398b"
+canonicalSha256: "eb8905af6dc7fc37"
 ---
 
 # @omnitron-dev/common {#omnitron-dev-common}
@@ -15,8 +15,8 @@ canonicalSha256: "a36640d98587398b"
 pnpm add @omnitron-dev/common
 ```
 
-Odaklı bir TypeScript yardımcı kütüphanesi. Çalışma zamanı tür belirleyicileri,
-promise yaşam döngüsü yardımcıları, sınırlandırılmış hata biçimlendirme, ergonomik
+Odaklı bir TypeScript yardımcı kütüphanesi. Çalışma zamanı tür belirteçleri,
+promise yaşam döngüsü yardımcıları, sınırlı hata biçimlendirme, ergonomik
 nesne araçları ve küçük, yüksek performanslı veri yapıları sunar. Node.js,
 Bun ve Deno ortamlarında çalışır.
 
@@ -24,24 +24,24 @@ Bun ve Deno ortamlarında çalışır.
 
 ## Modüller {#modules}
 
-| Modül | Kapsam |
+| Modül | Yüzey |
 | ------ | ------- |
-| `predicates` | 50'den fazla çalışma zamanı tür belirleyicisi (`isString`, `isPlainObject`, `isPromise`, …) + platform bayrakları |
-| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — `AggregateError` nedenleri dahil sınırlandırılmış hata biçimlendirme (kimlik bilgilerini sansürlemek için `@omnitron-dev/titan/diagnostics` kullanın) |
+| `predicates` | 50+ çalışma zamanı tür belirteci (`isString`, `isPlainObject`, `isPromise`, …) + platform bayrakları |
+| `errors` | `describeError(error, options?)` (`DescribeErrorOptions`: `maxDepth = 5`, `maxErrors = 10`) — `AggregateError` nedenlerini de içeren sınırlı hata biçimlendirme (kimlik bilgisi sansürleme için `@omnitron-dev/titan/diagnostics` kullanın) |
 | `promise` | `defer`, `delay`, `timeout`, `retry`, `props`, `runExclusive`, `promisify`, `promisifyAll`, `callbackify`, `nodeify`, `finally`, `try`, `universalify`, `universalifyFromPromise` |
-| `omit` | Derin / yol tabanlı / koşul tabanlı özellik çıkarma |
-| `entries` | Tipli `entries` / `keys` / `values` |
+| `omit` | Derin / yol tabanlı / belirteç tabanlı özellik çıkarma |
+| `entries` | Tür güvenli `entries` / `keys` / `values` |
 | `primitives` | `noop`, `identity`, `truly`, `falsely`, `arrify` |
 | `list-buffer` | O(1) sınırsız FIFO kuyruğu |
-| `timed-map` | TTL Map (otomatik süresi dolan girdiler) |
+| `timed-map` | TTL Map (süresi otomatik dolan girdiler) |
 | `p-limit` | Promise eşzamanlılık sınırlayıcı (`pLimit`, `limitFunction`) |
 | `decimal` | Kayıpsız ondalık aritmetik |
 
-## Tür belirleyiciler {#type-predicates}
+## Tür belirteçleri {#type-predicates}
 
-`boolean` döndüren 50'den fazla çalışma zamanı belirleyici yardımcısı (not: `v0.4.43`
-sürümünde yalnızca `isBigInt`, `isAsyncGenerator` ve `Array.isArray` TypeScript
-`is X` tür koruyucu daraltması tanımlar; geri kalan belirleyiciler düz `boolean` döndürür):
+`boolean` döndüren 50'den fazla çalışma zamanı belirteç yardımcısı (not: `v0.4.45` sürümünde yalnızca `isBigInt`,
+`isAsyncGenerator` ve `Array.isArray` TypeScript `is X` type-guard
+daraltması bildirir; diğer belirteçler düz `boolean` döndürür):
 
 ```typescript
 import {
@@ -73,10 +73,13 @@ if (darwin && isNodejs) {
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
 ```typescript
-await delay(1_000);                                  // sleep 1s
-const result = await delay(500, 'hello');           // sleep 500ms then resolve 'hello'
+await delay(1_000);                                  // Promise<void | undefined>
+const result = await delay(500, 'hello');           // Promise<string> — strict overload when value is passed
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
+
+`delay(ms)` çağrısını `value` olmadan yapmak TypeScript'te `Promise<T | undefined>` olarak çözülür;
+açık bir `value` geçmek ise katı `Promise<T>` aşırı yüklemesini seçer.
 
 ### `defer()` — dışarıdan kontrol edilen promise {#defer--externally-controlled-promise}
 
@@ -89,7 +92,7 @@ queueMicrotask(() => resolve('connected'));
 console.log(await promise); // connected
 ```
 
-Uygulamanın bir başka bölümünün beklediği bir promise'i tek bir geri çağrı (callback) sonuçlandırdığında `defer<T>()` kullanın. Döndürülen nesne `promise`, `resolve` ve `reject` alanlarını anında sağlar.
+Bir geri çağrı (callback) uygulamanın başka bir bölümünün beklediği bir promise'i sonuçlandırdığında `defer<T>()` kullanın. Döndürülen tutamaç `promise`, `resolve` ve `reject` özelliklerini anında sağlar.
 
 ### `timeout(promise, ms, opts?)` {#timeoutpromise-ms-opts}
 
@@ -103,10 +106,9 @@ const result = await timeout(
 );
 ```
 
-Bir promise'i sarmalar; süresi içinde sonuçlanmazsa `Error('Timeout of 5000ms exceeded')`
-ile reddeder. Seçenekler `{ unref?, signal? }` şeklindedir —
-`signal`, harici kodun işlemi erken iptal etmesini sağlar
-(`Error('Timeout aborted')` ile reddeder).
+Bir promise'i sarmalar; zamanında sonuçlanmazsa `Error('Timeout of 5000ms exceeded')` ile reddeder.
+Seçenekler `{ unref?, signal? }` şeklindedir —
+`signal`, harici kodun erken iptal etmesine olanak tanır (`Error('Timeout aborted')` ile reddeder).
 
 ### `retry(callback, opts | max)` {#retrycallback-opts--max}
 
@@ -131,10 +133,9 @@ await retry(() => doThing(), 3);
 ```
 
 Üstel geri çekilme (`backoffBase * backoffExponent^(attempt-1)`),
-isteğe bağlı deneme başına `timeout` ve hangi hataların yeniden denemeyi
-tetikleyeceğini kısıtlamak için `match` (string, RegExp veya hata sınıfları) destekler.
-Geri kalanı için varsayılan değerlerle yalnızca `max` değerini ayarlamak isterseniz
-doğrudan bir sayı geçin.
+isteğe bağlı deneme başına `timeout` ve hangi hataların yeniden denemeyi tetikleyeceğini kısıtlamak için `match` (dizeler, RegExp'ler veya hata sınıfları) içerir.
+Diğer ayarlar için varsayılanlarla yalnızca `max` değerini ayarlamak üzere doğrudan bir sayı geçebilirsiniz.
+Başarılı bir denemede `report`, yeniden deneme `try` bloğunun dışında çalışır; böylece commit sonrası hata fırlatan bir gözlemci, tamamlanmış geri çağrıyı yeniden oynatmadan doğrudan çağırana iletilir.
 
 ### `props(obj)` {#propsobj}
 
@@ -160,13 +161,8 @@ const output = await runExclusive(renderer, async () => {
 });
 ```
 
-Aynı nesneyi paylaşan çağrılar geliş sırasına göre çalışır; farklı nesneler
-birbirinden bağımsız kalır. Bir önceki işlem reddedilse bile sıradaki işlem çalıştırılır.
-Bu mekanizma, Lumen ve Prism tarafından paylaşılan bir Mermaid motoru için kullanıldığı gibi,
-tek bir JavaScript çalışma zamanı içindeki değiştirilebilir (mutable) kütüphane örneklerini
-koordine eder. Bir işlemin içinden aynı nesne için başka bir münhasır (exclusive) çağrıyı
-`await` etmeyin: kuyruk yeniden girilebilir (reentrant) değildir. Ne süreçler arası kilitleme
-ne de işlem geri alma (transaction rollback) sağlar.
+Aynı nesneyi paylaşan çağrılar varış sırasına göre çalışır; farklı nesneler bağımsız kalır.
+Bir önceki işlem reddedilse bile sonraki işlem çalışır. Bu yapı, Lumen ve Prism tarafından paylaşılan bir Mermaid motoru için kullanıldığı gibi, tek bir JavaScript çalışma zamanı içindeki değiştirilebilir kütüphane örneklerini koordine eder. İşleminin içinden aynı nesne için başka bir özel (exclusive) çağrıyı `await` etmeyin: kuyruk yeniden girilebilir (reentrant) değildir. Süreçler arası kilitleme ya da işlem (transaction) geri alma sağlamaz.
 
 ### `promisify(fn)` / `callbackify(fn)` {#promisifyfn--callbackifyfn}
 
@@ -200,9 +196,9 @@ omit(deep, 'user.credentials', { path: true });         // dotted path (requires
 omit(deep, ['secret'], { deep: true });                 // recursive omission across nested objects
 ```
 
-Koşul işlevi `(key, value, object)` parametrelerini alır. Noktalı yol (dotted-path)
-üzerinden silme işlemi üçüncü argüman olarak `{ path: true }` bayrağını gerektirir;
-bu bayrak olmadan string değer tam bir anahtar adı olarak ele alınır.
+Belirteç `(key, value, object)` parametrelerini alır. Noktalı yol (dotted-path) kaldırma işlemi
+üçüncü argümanda `{ path: true }` bayrağını gerektirir; bu bayrak olmadan bir dize
+tam anahtar adı olarak değerlendirilir.
 
 ### `entries(obj, opts?)` / `keys(obj, opts?)` / `values(obj, opts?)` {#entriesobj-opts--keysobj-opts--valuesobj-opts}
 
@@ -215,8 +211,7 @@ keys(obj, { followProto: true });                   // walk the prototype chain
 ```
 
 Seçenekler `{ enumOnly = true, followProto = false, all = false }` şeklindedir.
-Bunlar düz nesneler (kendi/prototip string anahtarları) üzerinde çalışır — `Map`/`Set`
-girdileri üzerinde yineleme **yapmazlar**.
+Bunlar düz nesneler (kendi/prototip dize anahtarları) üzerinde çalışır — `Map`/`Set` girdilerini **yinelemez**.
 
 ## Veri yapıları {#data-structures}
 
@@ -232,11 +227,10 @@ buffer.length;                        // current count (getter)
 buffer.clear();                       // empty it
 ```
 
-Tek yönlü bağlı liste (singly-linked list) ile desteklenir — dizi yeniden tahsisi
-yapılmaz. **Sınırsız** bir kuyruktur: kapasite argümanı ve otomatik tahliye (eviction)
-yoktur; tükettikçe `shift()` çağırarak boyutunu yönetin.
+Tek yönlü bağlı liste (singly-linked list) ile desteklenir — dizi yeniden tahsisi (reallocation) yapılmaz.
+**Sınırsız** bir kuyruktur: kapasite argümanı ve otomatik tahliye (eviction) yoktur; tükettikçe `shift()` çağırarak boyutunu yönetin.
 
-### `TimedMap<K, V>` — otomatik süresi dolan map {#timedmapk-v--auto-expiring-map}
+### `TimedMap<K, V>` — süresi otomatik dolan map {#timedmapk-v--auto-expiring-map}
 
 ```typescript
 import { TimedMap } from '@omnitron-dev/common';
@@ -247,13 +241,10 @@ cache.set('u_43', user, undefined, 300_000);           // custom 5min TTL (callb
 cache.get('u_42');                                     // returns User or undefined
 ```
 
-Yapıcı metot `new TimedMap(timeoutMs = 1000, callback?)` şeklindedir; süre dolduğunda
-anahtar varsayılan olarak silinir — özel bir `callback(key)` sağlamanın varsayılan silme
-işleminin **yerine geçtiğini** unutmayın (silinmesini istiyorsanız geri çağrınızın içinde
-`map.delete(key)` çağırın). Ayrıca `has`, `delete`, `clear`, `size`, `forEach`, `entries`
-ve `values` üyelerini sunar. Her girdinin kendi `setTimeout` zamanlayıcısı vardır —
-paylaşılan bir GC taraması ve `.dispose()` metodu yoktur. Varsayılanı geçersiz kılmak için
-`set()` çağrısına anahtar başına `(callback, timeout)` geçin.
+Yapıcı `new TimedMap(timeoutMs = 1000, callback?)` şeklindedir; süre dolduğunda
+anahtar varsayılan olarak silinir — özel bir `callback(key)` sağlamanın varsayılan silme işleminin **yerine geçtiğini** unutmayın (yine de silinmesini istiyorsanız geri çağrınız içinde `map.delete(key)` çağırın). Ayrıca `has`, `delete`, `clear`, `size`,
+`forEach`, `entries` ve `values` üyelerini sunar. Her girdinin kendi `setTimeout` zamanlayıcısı vardır — paylaşılan bir GC taraması ve `.dispose()` yoktur.
+Varsayılanı geçersiz kılmak için `set()` çağrısına anahtar bazlı `(callback, timeout)` geçebilirsiniz.
 
 ### `pLimit(n)` / `limitFunction(fn, opts)` — eşzamanlılık sınırlayıcı {#plimitn--concurrency-limiter}
 
@@ -268,8 +259,8 @@ const results = await Promise.all(
 ```
 
 Döndürülen `PLimitFunction` ayrıca `activeCount`, `pendingCount`,
-`concurrency`, `clearQueue()` ve `map(items, fn)` üyelerini sunar. `limitFunction(fn, { concurrency })`
-tek bir asenkron fonksiyonu doğrudan sarmalar.
+`concurrency`, `clearQueue()` ve `map(items, fn)` üyelerini de sunar. `limitFunction(fn, { concurrency })`
+tek bir asenkron işlevi doğrudan sarmalar.
 
 ### `Decimal` — kayıpsız ondalık aritmetik {#decimal--lossless-decimal-arithmetic}
 
@@ -282,37 +273,34 @@ const cents = total.toString();                   // string
 const num   = total.toNumber();                   // number (lossy — use sparingly)
 ```
 
-Statik `Decimal.from(value, precision?)` / `Decimal.zero()` ile oluşturulur
-(yapıcı metot gizlidir). Metotlar: `add`, `subtract`, `multiply(n)` /
-`multiplyBy(other)`, `divide(n)` / `divideBy(other)`, `abs`, `negate`,
-karşılaştırmalar (`equals`, `gt`, `gte`, `lt`, `lte`, `compare`),
-`round`/`floor`/`ceil(decimalPlaces)` ve `toString` / `toNumber` / `toBigInt`.
+Statik `Decimal.from(value, precision?)` / `Decimal.zero()` üzerinden oluşturun (yapıcı private'tır). Yöntemler: `add`,
+`subtract`, `multiply(n)` / `multiplyBy(other)`, `divide(n)` /
+`divideBy(other)`, `abs`, `negate`, karşılaştırmalar (`equals`, `gt`,
+`gte`, `lt`, `lte`, `compare`), `round`/`floor`/`ceil(decimalPlaces)`,
+ve `toString` / `toNumber` / `toBigInt`.
 
-Para / döviz işlemleri içindir. Bu tür değerler için asla `Number` türüne güvenmeyin.
+Para / para birimi işlemleri içindir. Bu işler için asla `Number` türüne güvenmeyin.
 
 #### Bağımsız yardımcılar {#the-standalone-helpers}
 
-Modül ayrıca sabit duyarlıklı matematik işlemleri için string alıp string döndüren
-33 fonksiyon dışa aktarır. Bunlar yalnızca bir örneklem değil, tüm yüzeydir; çünkü
-eksik bir para yardımcıları listesi, otuz ikincisini elle yazmaya davetiye çıkarır.
-Her biri sonunda varsayılan değeri `DEFAULT_PRECISION` (12) olan bir `precision`
-argümanı alır.
+Modül ayrıca sabit hassasiyetli matematik için 33 adet dize-girdi / dize-çıktı işlevi dışa aktarır.
+Bunlar örnekleme değil tüm API yüzeyidir; çünkü eksik bir para yardımcıları listesi, otuz ikincisini elle yazmaya davetiye çıkarır.
+Her biri varsayılan değeri `DEFAULT_PRECISION` (12) olan bir sonda `precision` argümanı alır.
 
 | Aritmetik | |
 | --- | --- |
-| `addDecimals(a, b)` · `subtractDecimals(a, b)` | her iki işlenen de string türündedir |
+| `addDecimals(a, b)` · `subtractDecimals(a, b)` | her iki işlenen de dizedir |
 | `multiplyDecimal(a, multiplier: number)` | düz bir sayı ile ölçekler |
-| `multiplyDecimals(a, b: string)` | iki ondalık string değeri çarpar |
+| `multiplyDecimals(a, b: string)` | iki ondalık dizeyi çarpar |
 | `divideDecimal(a, divisor: number)` | düz bir sayıya böler; 0 durumunda hata fırlatır |
-| `divideDecimals(a, b: string)` | iki ondalık string değeri böler |
-| `sumDecimals(values: string[])` | bir dizinin toplamını alır |
+| `divideDecimals(a, b: string)` | iki ondalık dizeyi böler |
+| `sumDecimals(values: string[])` | bir diziyi toplar |
 | `percentOf(amount, percent)` | `percentOf('100', '2.5')` → `'2.500000000000'` |
 | `absDecimal(v)` · `minDecimal(a, b)` · `maxDecimal(a, b)` · `zero()` | |
 
-**Tekil/çoğul çiftlere dikkat edin.** `multiplyDecimal` bir `number` alır;
-`multiplyDecimals` ise ondalık bir `string` alır. Aynı durum `divideDecimal` /
-`divideDecimals` için de geçerlidir. Aralarında tek bir harf ve farklı bir ikinci
-argüman vardır — derleyici bir karışıklığı yakalar, ancak `any` türü yakalamaz.
+**Tekil/çoğul çiftine dikkat edin.** `multiplyDecimal` bir `number` alır;
+`multiplyDecimals` bir ondalık `string` alır. Aynı durum `divideDecimal` /
+`divideDecimals` için de geçerlidir. Aralarında tek harf fark ve farklı bir ikinci argüman vardır — derleyici bir yer değiştirmeyi yakalar, `any` ise yakalamaz.
 
 | Karşılaştırma | |
 | --- | --- |
@@ -323,39 +311,31 @@ argüman vardır — derleyici bir karışıklığı yakalar, ancak `any` türü
 | Yuvarlama ve biçimlendirme | |
 | --- | --- |
 | `roundDecimal(v, decimalPlaces)` · `floorDecimal` · `ceilDecimal` | |
-| `formatDecimal(v)` | duyarlılığa göre normalleştirir |
-| `parseDecimal(v: string \| number)` | sınır noktasında sayı kabul eder |
+| `formatDecimal(v)` | hassasiyete göre normalleştirir |
+| `parseDecimal(v: string \| number)` | sınırda bir sayı kabul eder |
 
 | Kripto birimleri | |
 | --- | --- |
-| `satoshisToBtc(sat: bigint \| number \| string)` → string | |
+| `satoshisToBtc(sat: bigint \| number \| string)` → dize | |
 | `btcToSatoshis(btc: string)` → `bigint` | |
-| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → string | |
+| `atomicToXmr(atomic: bigint \| number \| string)` · `piconerosToXmr(...)` → dize | |
 | `xmrToAtomic(xmr: string)` · `xmrToPiconeros(xmr: string)` → `bigint` | |
 
 | Doğrulama | |
 | --- | --- |
-| `isValidDecimal(v)` | yalnızca biçim kontrolü |
-| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | `{ valid, error? }` döndürür; `allowZero` varsayılan olarak true, `allowNegative` false değerindedir |
+| `isValidDecimal(v)` | yalnızca biçim |
+| `validateAmount(amount, { minAmount?, maxAmount?, precision?, allowZero?, allowNegative? })` | `{ valid, error? }` döndürür; `allowZero` varsayılan olarak true, `allowNegative` false'tur |
 
-**Sonuçlar kırpılmaz, duyarlılığa göre sıfırla doldurulur**: `percentOf('100', '2.5')`
-sonucu `'2.5'` değil `'2.500000000000'` olur. Karşılaştırma için asla elle yazdığınız
-bir sabitle `===` kullanmayın; `compareDecimals` veya `isZero` kullanın.
+**Sonuçlar hassasiyete göre doldurulur (padded)**, kırpılmaz: `percentOf('100', '2.5')`
+sonucu `'2.5'` değil `'2.500000000000'` olur. Karşılaştırmaları elle yazdığınız bir değişmez değerle `===` kullanarak değil, `compareDecimals` veya `isZero` ile yapın.
 
-Birim dönüştürücüler bu durumun istisnasıdır — ilgili kripto paranın kendi
-duyarlılığında yanıt verirler; dolayısıyla `satoshisToBtc(100000000n)` sonucu
-12 değil `'1.00000000'` (8 basamak) olur.
+Birim dönüştürücüler bu durumun istisnasıdır — kendi kripto paralarının hassasiyetinde yanıt verirler; bu nedenle `satoshisToBtc(100000000n)` sonucu 12 değil `'1.00000000'` (8 basamak) olur.
 
-Atomik yönde bilerek `bigint` döndürürler: satoshi ve piconero değerleri büyük
-miktarlarda `Number.MAX_SAFE_INTEGER` sınırını aşar; bu nedenle orada `number`
-kullanmak, `Decimal` sınıfının önlemek için var olduğu aynı kayıplı tuzağa düşmek olur.
+Atomik yönde bilerek `bigint` döndürürler: büyük tutarlar için satoshi ve piconero değerleri `Number.MAX_SAFE_INTEGER` sınırını aşar; bu nedenle orada `number` kullanmak, `Decimal` yapısının önlemek için var olduğu aynı kayıplı tuzağa düşmek demektir.
 
 ## Yerel süreç kimliği {#native-process-identity}
 
-Yalnızca Node için olan `@omnitron-dev/common/process-identity` giriş noktası,
-ana makine önyükleme kimliğini yerel süreç başlangıç zamanı ile birleştirir.
-Omnitron sahiplik kontrolleri ve Lumen yayın kurtarma işlemleri aynı uygulamayı
-kullanır. Tarayıcı uyumlu kök giriş noktası yerel süreç yoklamalarını (probes) yüklemez.
+Yalnızca Node için olan `@omnitron-dev/common/process-identity` giriş noktası, bir ana makine önyükleme kimliğini yerel süreç başlangıç zamanı ile birleştirir. Omnitron sahiplik kontrolleri ve Lumen yayın kurtarma işlemleri aynı uygulamayı kullanır. Tarayıcı uyumlu kök giriş noktası yerel süreç yoklamalarını yüklemez.
 
 ```typescript
 import {
@@ -370,23 +350,14 @@ if (before.state === 'alive' && after.state === 'alive') {
 }
 ```
 
-`readProcessLifetime(pid)` işlevi, opak bir kimlikle birlikte `alive`, yerel
-gözlem PID'nin mevcut olmadığını kanıtladığında `dead`, ikisini de doğrulayamadığında
-ise `unknown` döndürür. Karşılaştırmalar `same`, `different` veya `unknown` döndürür.
-Bilinmeyen bir gözlemi hiçbir zaman başka bir sürecin kaynaklarını devralma izni
-olarak yorumlamayın.
+`readProcessLifetime(pid)` opak bir kimlikle birlikte `alive`, yerel gözlem PID'nin mevcut olmadığını kanıtladığında `dead`, ikisini de kesinleştiremediğinde ise `unknown` döndürür. Karşılaştırmalar `same`, `different` veya `unknown` döndürür. Belirsiz (`unknown`) bir gözlemi hiçbir zaman başka bir sürecin kaynaklarını devralma izni olarak yorumlamayın.
 
-Linux çekirdek önyükleme UUID'sini ve süreç başlangıç tiklerini kullanır. macOS ise
-önyükleme oturumu UUID'sini ve UTC yerel süreç başlangıç zamanını kullanır. Eski
-yerel saat (local-time) tabanlı başlangıç zamanları tek başına değişen bir zaman
-damgasından süreç değişimini kanıtlayamaz. Bu yoklamalar henüz Windows'u
-desteklememektedir. Aynı alt yol şu ana makine önyükleme ve macOS yardımcılarını da
-dışa aktarır: `readHostBootIdentity`, `isStableHostBootIdentity`,
-`provesDifferentHostBoot`, `isStableDarwinBootIdentity`,
-`isLegacyDarwinBootIdentity` ve `formatDarwinProcessLifetime`. Politika, temizlik
-ve yaşam döngüsü kararlarını çağıran tarafta tutun.
+Linux, çekirdek önyükleme UUID'sini ve süreç başlangıç tiklerini (ticks) kullanır. macOS, önyükleme oturumu UUID'sini ve UTC yerel süreç başlangıç zamanını kullanır. Eski yerel zamanlı başlangıç kayıtları tek başına değişen bir zaman damgasından süreç değişimini kanıtlayamaz. Bu yoklamalar henüz Windows'u desteklememektedir. Aynı alt yol ayrıca ana makine önyükleme ve macOS yardımcılarını da dışa aktarır:
+`readHostBootIdentity`, `isStableHostBootIdentity`, `provesDifferentHostBoot`,
+`isStableDarwinBootIdentity`, `isLegacyDarwinBootIdentity` ve
+`formatDarwinProcessLifetime`. İlke, temizlik ve yaşam döngüsü kararlarını çağıranda tutun.
 
-## Temel yardımcılar {#primitives}
+## İlkel yardımcılar {#primitives}
 
 ```typescript
 import { noop, identity, truly, falsely, arrify } from '@omnitron-dev/common';
@@ -400,19 +371,18 @@ arrify(null);                             // []
 arrify([1, 2]);                          // [1, 2]
 ```
 
-En sık başvuracağınız fonksiyon `arrify` olacaktır — "tek veya çoklu"
-argümanları tutarlı bir diziye dönüştürür.
+En sık başvuracağınız yardımcı `arrify` olacaktır — "tekli veya çoklu" argümanları tutarlı bir dizide birleştirir.
 
 ## Yığın genelinde kullanım {#use-across-the-stack}
 
-- Titan'ın yaşam döngüsü kancaları (lifecycle hooks) zarif boşaltma (graceful drain) için `delay` kullanır.
-- Netron'un ara yazılımı (middleware) geçici hatalar için `retry` kullanır.
-- Omnitron'un arka plan servisi (daemon) belirteç önbelleği için `TimedMap` kullanır.
-- `titan-cache` kendi LRU yapısıyla gelir ancak yardımcı yapılar için `TimedMap` kullanır.
-- `titan-events` istek/yanıt deseni için `defer` kullanır.
+- Titan'ın yaşam döngüsü kancaları (hooks), zarif boşaltma (graceful drain) için `delay` kullanır.
+- Netron'un ara yazılımı (middleware), geçici hatalar için `retry` kullanır.
+- Omnitron'un arka plan hizmeti (daemon), belirteç önbelleği için `TimedMap` kullanır.
+- `titan-cache` kendi LRU yapısını içerir ancak yardımcı yapılar için `TimedMap` kullanır.
+- `titan-events`, istek/yanıt deseni için `defer` kullanır.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
-- [eventemitter](./eventemitter.md) — kardeş yardımcı kütüphane, asenkron olay yayılım desenleri
+- [eventemitter](./eventemitter.md) — kardeş yardımcı araç, asenkron yayım desenleri
 - [cuid](./cuid.md) — kimlik (ID) üretimi
-- [msgpack](./msgpack.md) — aktarım (wire) formatı
+- [msgpack](./msgpack.md) — aktarım biçimi (wire format)

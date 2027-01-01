@@ -6,18 +6,20 @@ title: "Katalog hook"
 description: "55 hook React yang diekspor dari @omnitron-dev/prism/hooks."
 locale: "id"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "7c7b746d24ff859a"
+canonicalSha256: "69121b4e447611d9"
 ---
 
 # Katalog hook {#hooks-catalog}
 
-`@omnitron-dev/prism/hooks` menyertakan berbagai hook yang digunakan secara internal oleh komponen dan diekspos untuk kode Anda. Semuanya aman untuk SSR melalui `useIsomorphicLayoutEffect` jika diperlukan.
+`@omnitron-dev/prism/hooks` menyediakan hook yang digunakan secara internal oleh
+komponen dan diekspos untuk kode Anda. Semuanya aman untuk SSR melalui
+`useIsomorphicLayoutEffect` jika diperlukan.
 
 ```tsx
 import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hooks';
 ```
 
-## State dan data {#state--data}
+## State & data {#state--data}
 
 ### `useArray<T>` {#usearrayt}
 
@@ -38,13 +40,13 @@ Array saat ini adalah `value` (bukan `items`). Mengembalikan:
 | ------- | ---- |
 | `value` | Array saat ini |
 | `setValue(items)` | Mengganti seluruh array |
-| `push(item)` | Menambahkan elemen di akhir |
-| `pushMany(items)` | Menambahkan banyak elemen di akhir |
+| `push(item)` | Menambahkan di akhir |
+| `pushMany(items)` | Menambahkan banyak item di akhir |
 | `remove(itemOrPredicate)` | Menghapus nilai atau predikat pertama yang cocok |
 | `removeAt(index)` | Menghapus pada indeks tertentu |
 | `removeWhere(pred)` | Menghapus semua yang cocok dengan predikat |
 | `updateAt(index, item)` | Mengganti pada indeks tertentu |
-| `updateAtPartial(index, partial)` | Menggabungkan objek parsial pada indeks tertentu |
+| `updateAtPartial(index, partial)` | Menggabungkan sebagian properti pada indeks tertentu |
 | `updateWhere(pred, update)` | Memperbarui semua yang cocok dengan predikat |
 | `insertAt(index, item)` | Menyisipkan pada indeks tertentu |
 | `move(from, to)` | Mengubah urutan |
@@ -53,11 +55,12 @@ Array saat ini adalah `value` (bukan `items`). Mengembalikan:
 | `reset()` | Mengatur ulang ke nilai awal |
 | `reverse()` / `sort(cmp?)` | Mengubah urutan secara langsung (in place) |
 
-Ditambah helper non-mutasi (`filter`, `find`, `findIndex`, `includes`) dan pembacaan terkomputasi (`length`, `isEmpty`, `first`, `last`).
+Ditambah helper non-mutasi (`filter`, `find`, `findIndex`, `includes`) dan
+pembacaan terkomputasi (`length`, `isEmpty`, `first`, `last`).
 
 ### `useAsync<T>` {#useasynct}
 
-State asinkron yang aman terhadap siklus hidup — menangani unmount saat fetch berlangsung.
+State asinkron yang aman terhadap siklus hidup — menangani unmount saat pengambilan data berlangsung.
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -72,11 +75,16 @@ if (error)          return <ErrorCard error={error} />;
 return <UserCard user={data!} />;
 ```
 
-Mengembalikan `{ data, loading, error, execute, reset, setData, setError }`. Opsi: `{ initialData, immediate, onSuccess, onError }`. Jika unmount sebelum resolve → state tidak pernah diperbarui (tidak ada peringatan kebocoran memori). Untuk varian fire-and-forget tanpa pelacakan data, lihat `useAsyncFn` (`{ execute, loading, error }`).
+Mengembalikan `{ data, loading, error, execute, reset, setData, setError }`.
+Opsi: `{ initialData, immediate, onSuccess, onError }`. Unmount
+sebelum selesai → state tidak pernah diperbarui (tanpa peringatan kebocoran memori).
+Untuk varian fire-and-forget tanpa pelacakan data, lihat `useAsyncFn`
+(`{ execute, loading, error }`).
 
 ### `useUpdateEffect` {#useupdateeffect}
 
-`useEffect` yang melewati render pertama — berguna untuk "bereaksi terhadap perubahan prop tetapi bukan saat mount awal":
+`useEffect` yang melewati render pertama — berguna untuk "bereaksi terhadap
+perubahan prop tetapi bukan mount awal":
 
 ```tsx
 useUpdateEffect(() => {
@@ -86,7 +94,8 @@ useUpdateEffect(() => {
 
 ### `useSessionStorage<T>` / `useCookies` {#usesessionstoraget--usecookies}
 
-Cermin penyimpanan reaktif. Keduanya mengembalikan objek (bukan tuple `[value, setValue]`):
+Cermin penyimpanan reaktif. Keduanya mengembalikan sebuah objek (bukan tuple
+`[value, setValue]`):
 
 ```tsx
 const { state: draft, setState: setDraft, remove } =
@@ -99,11 +108,18 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 });
 ```
 
-`useSessionStorage` mengembalikan `{ state, setState, remove, hasValue }` dan bertahan saat halaman dimuat ulang dalam sesi tab yang sama. `useCookies(key, initialState, options)` mengembalikan `{ state, setState, setField, resetState }` — hook ini mengelola satu kunci cookie, bukan sebuah daftar. Berpasangan dengan `useLocalStorage` (diekspor ulang dari `@omnitron-dev/prism/hooks`), yang mengembalikan tuple `[value, setValue, removeValue]` alih-alih objek.
+`useSessionStorage` mengembalikan `{ state, setState, remove, hasValue }` dan
+bertahan saat muat ulang dalam sesi tab. `useCookies(key, initialState,
+options)` mengembalikan `{ state, setState, setField, resetState }` — ini mengelola
+satu kunci cookie, bukan daftar. Berpasangan dengan `useLocalStorage` (diekspor ulang
+dari `@omnitron-dev/prism/hooks`), yang mengembalikan tuple `[value, setValue, removeValue]`
+alih-alih objek.
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
-Menyelaraskan **konfigurasi tema** (preset / mode / primary / direction / density / contrast) dengan parameter kueri URL — untuk tautan demo/pratinjau yang dapat dibagikan. Ini bukan hook query-state generik berbasis skema.
+Menyinkronkan **konfigurasi tema** (preset / mode / primary / direction /
+density / contrast) dengan parameter kueri URL — untuk tautan demo/pratinjau
+yang dapat dibagikan. Ini bukan hook state kueri generik berbasis skema.
 
 ```tsx
 const {
@@ -122,11 +138,16 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-Tombol Back dan Forward browser akan memperbarui `configFromUrl`. Untuk mencerminkan suntingan yang dibuat oleh panel pengaturan, teruskan `{ syncToUrl: true, values: currentSettings }`. Tautan bersama yang masuk akan diprioritaskan saat mount. Perubahan tetap mempertahankan parameter kueri lain, fragmen URL, dan state riwayat router.
+Tombol Kembali dan Maju browser memperbarui `configFromUrl`. Untuk mencerminkan suntingan yang dibuat oleh
+panel pengaturan, teruskan `{ syncToUrl: true, values: currentSettings }`. Tautan
+bersama yang masuk diprioritaskan saat mount. Perubahan mempertahankan parameter
+kueri lain, fragmen URL, dan state riwayat router.
 
-Parameter yang dikenali: `preset`, `mode`, `primary` (hex), `dir`, `density`, `contrast` (ubah nama melalui opsi `paramNames`). Untuk query-state bertipe sembarang, parse `URLSearchParams` secara manual atau gunakan loader router.
+Parameter yang dikenali: `preset`, `mode`, `primary` (hex), `dir`, `density`,
+`contrast` (ubah nama melalui opsi `paramNames`). Untuk state kueri bertipe
+bebas, parse `URLSearchParams` sendiri atau gunakan loader router.
 
-## Timer dan siklus hidup {#timers--lifecycle}
+## Timer & siklus hidup {#timers--lifecycle}
 
 ### `useCountdownDate` / `useCountdownSeconds` {#usecountdowndate--usecountdownseconds}
 
@@ -138,34 +159,40 @@ const { days, hours, minutes, seconds } = useCountdownDate(deadline);
 const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
-`useCountdownDate(date, placeholder?)` menerima instance `Date` (default `placeholder: '- -'`), berdetak setiap detik, dan mengembalikan string dua digit. `useCountdownSeconds(n)` adalah hitung mundur yang dimulai secara manual (ideal untuk timer kirim ulang OTP) — nilainya tetap di `n` sampai Anda memanggil `start()`.
+`useCountdownDate(date, placeholder?)` menerima instance `Date` (default
+`placeholder: '- -'`), berdetak setiap detik dan mengembalikan string dua digit.
+`useCountdownSeconds(n)` adalah hitung mundur yang dimulai secara manual (ideal untuk timer
+kirim ulang OTP) — nilainya tetap pada `n` hingga Anda memanggil `start()`.
 
 ### `useThrottle<T>` {#usethrottlet}
 
-Melakukan throttle pada nilai yang berubah cepat menjadi paling banyak satu pembaruan per `ms` (argumen ke-3 opsional `{ leading?: boolean; trailing?: boolean }`, keduanya bernilai default `true`):
+Membatasi nilai yang berubah cepat menjadi paling banyak satu pembaruan per `ms` (argumen ke-3
+opsional `{ leading?: boolean; trailing?: boolean }`, keduanya default ke `true`):
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
-Berbeda dari debounce — throttle memancarkan tepi awal (leading edge) lalu paling banyak satu kali per jendela waktu.
+Berbeda dari debounce — throttle memancarkan tepi awal (leading edge) lalu
+paling banyak satu kali per jendela waktu.
 
 ### `useOnlineStatus` {#useonlinestatus}
 
-`navigator.onLine` yang reaktif. Mengembalikan sebuah objek, bukan boolean tunggal:
+`navigator.onLine` yang reaktif. Mengembalikan objek, bukan boolean tunggal:
 
 ```tsx
 const { isOnline, isOffline, lastChanged } = useOnlineStatus();
 if (isOffline) return <OfflineBanner />;
 ```
 
-Mendengarkan event `online` + `offline` (aman untuk SSR melalui `useSyncExternalStore`).
+Mendengarkan event `online` + `offline` (aman untuk SSR melalui
+`useSyncExternalStore`).
 
-## Tata letak dan ukuran {#layout--sizing}
+## Tata letak & ukuran {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-Bounding rect + dimensi scroll. Hook ini menyediakan ref-nya:
+Bounding rect + dimensi gulir. Hook ini menyediakan ref:
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -173,7 +200,9 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-Nilai defaultnya adalah `0` (tidak pernah null) dan diperbarui saat resize / scroll. Juga menerima argumen opsional `(inputRef?, eventType?)` dan mengembalikan `scrollWidth`, `scrollHeight`, dan `update`.
+Nilai default-nya adalah `0` (tidak pernah null) dan diperbarui saat resize / scroll. Juga menerima
+argumen opsional `(inputRef?, eventType?)` dan mengembalikan `scrollWidth`,
+`scrollHeight`, dan `update`.
 
 ### `useWindowSize` {#usewindowsize}
 
@@ -181,7 +210,12 @@ Nilai defaultnya adalah `0` (tidak pernah null) dan diperbarui saat resize / scr
 const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-Di-debounce secara internal (`100` ms secara default) untuk menghindari render berlebihan; menerima opsi opsional `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` dan mengekspos boolean breakpoint yang selaras dengan MUI.
+Didukung oleh `useSyncExternalStore` untuk snapshot SSR/hidrasi yang konsisten
+(default `initialWidth` `1200`, default `initialHeight` `800`), di-debounce
+secara internal (default `100` ms) untuk menghindari render berlebihan; menerima
+`{ breakpoints?, debounce?, initialWidth?, initialHeight? }` opsional dan mengekspos
+boolean breakpoint yang selaras dengan MUI (`isTablet: 600–899px`, `isDesktop: >= 900px`,
+`isLargeDesktop: >= 1200px`).
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
 
@@ -192,11 +226,17 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 <TopBar elevation={offsetTop ? 4 : 0} />
 ```
 
-`useScrollPosition` mengembalikan posisi scroll `x` / `y` (bukan `scrollX` / `scrollY`) ditambah arah + flag tepi. `useScrollOffsetTop(defaultValue)` mengembalikan `{ offsetTop, elementRef }` — pasang `elementRef` untuk melacak offset suatu elemen alih-alih nilai piksel tetap.
+`useScrollPosition` mengembalikan gulir `x` / `y` (bukan `scrollX` / `scrollY`)
+ditambah arah + flag tepi. `useScrollOffsetTop(defaultValue)` mengembalikan
+`{ offsetTop, elementRef }` — pasang `elementRef` untuk melacak offset elemen
+alih-alih nilai piksel tetap.
 
 ### `useBackToTop` {#usebacktotop}
 
-Mengembalikan state visibilitas + handler scroll-to-top (`{ isVisible, onBackToTop, setIsVisible, value, type }`). Ambang batasnya adalah argumen posisional — string `'NN%'` (progres scroll) atau angka piksel (jarak dari bawah); default `'90%'`, dengan argumen ke-2 opsional `debounce` (default `false`):
+Mengembalikan state visibilitas + handler gulir ke atas (`{ isVisible, onBackToTop,
+setIsVisible, value, type }`). Ambang batas adalah argumen posisional — string `'NN%'`
+(progres gulir) atau angka piksel (jarak dari bawah); default
+`'90%'`, dengan argumen ke-2 opsional `debounce` (default `false`):
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -211,7 +251,7 @@ const { dimensions, loading, error, retry } = useImageDimensions(src);
 // optional 2nd arg: { crossOrigin?, timeout?, immediate? }
 ```
 
-## Visibilitas dan fokus {#visibility--focus}
+## Visibilitas & fokus {#visibility--focus}
 
 ### `useIntersectionObserver` {#useintersectionobserver}
 
@@ -227,11 +267,13 @@ const { ref, isIntersecting } = useIntersectionObserver({
 <div ref={ref}>{isIntersecting && <Image src={src} />}</div>
 ```
 
-Mengembalikan `{ ref, entry, isIntersecting, disconnect }`. Fondasi untuk pola lazy-loading.
+Mengembalikan `{ ref, entry, isIntersecting, disconnect }`. Fondasi untuk
+pola lazy-loading.
 
 ### `useInfiniteScroll` {#useinfinitescroll}
 
-Menerima fungsi pengambilan halaman (bukan konfigurasi `hasMore`/`onLoadMore`) dan mengelola sendiri state paginasinya:
+Menerima fungsi pengambilan halaman (bukan konfigurasi `hasMore`/`onLoadMore`) dan
+mengelola state paging sendiri:
 
 ```tsx
 const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
@@ -249,11 +291,17 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 </>
 ```
 
-Fungsi fetch mengembalikan `{ items, pageInfo: { hasNextPage, endCursor } }`; hook ini meratakan halaman ke dalam `items` (juga mengembalikan `pages`, `error`, `isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`, `appendItems`, `removeItem`, dan `updateItem`) dan memuat otomatis saat `sentinelRef` beririsan. Gunakan seperlunya — paginasi lebih ramah bagi pengguna daripada infinite scroll untuk sebagian besar aplikasi.
+Fungsi pengambilan mengembalikan `{ items, pageInfo: { hasNextPage, endCursor } }`;
+hook meratakan halaman menjadi `items` (juga mengembalikan `pages`, `error`,
+`isLoading`, `isEmpty`, `totalCount`, `refresh`, `reset`, `prependItems`,
+`appendItems`, `removeItem`, dan `updateItem`) serta memuat otomatis saat `sentinelRef`
+berpotongan. Gunakan seperlunya — paginasi lebih ramah daripada infinite
+scroll untuk sebagian besar aplikasi.
 
 ### `useFocusTrap` {#usefocustrap}
 
-Hook ini mengembalikan `{ ref, focusFirst, focusLast }` — lakukan destructure pada `ref`. Opsi aktivasinya adalah `enabled` (bukan `active`):
+Hook ini mengembalikan `{ ref, focusFirst, focusLast }` — lakukan destructuring pada `ref`.
+Opsi aktivasinya adalah `enabled` (bukan `active`):
 
 ```tsx
 const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
@@ -265,11 +313,14 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 </div>
 ```
 
-Menjebak navigasi Tab di dalam kontainer (opsi: `enabled`, `autoFocus`, `restoreFocus`, `focusableSelector`). Komponen modal / drawer / dialog menggunakan ini secara internal.
+Menjebak navigasi Tab di dalam kontainer (opsi: `enabled`,
+`autoFocus`, `restoreFocus`, `focusableSelector`). Komponen modal / drawer /
+dialog menggunakannya secara internal.
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
-Pintasan berupa objek deskriptor `{ key, ctrl?, shift?, alt?, meta? }` (satu per panggilan), bukan string `'cmd+k'` atau array:
+Pintasan adalah objek deskriptor `{ key, ctrl?, shift?, alt?, meta? }`
+(satu per pemanggilan), bukan string `'cmd+k'` atau array:
 
 ```tsx
 useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
@@ -280,13 +331,17 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` cocok dengan Ctrl atau Cmd. Atur `ignoreInputs: true` untuk menekan pintasan saat fokus berada di dalam input / textarea / contenteditable (nonaktif secara default); `enabled` mengaktifkan atau menonaktifkan listener sepenuhnya.
+`ctrl: true` cocok dengan Ctrl atau Cmd. Atur `ignoreInputs: true` untuk menekan
+pintasan saat fokus berada di input / textarea / contenteditable
+(nonaktif secara default); `enabled` mengaktifkan/menonaktifkan listener sepenuhnya.
 
 ## Interaksi {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-Membedakan klik tunggal dari klik ganda (penundaan bawaan sehingga klik tunggal hanya berjalan setelah jendela klik ganda berakhir). Opsinya adalah `click`, `doubleClick`, `timeout`; hook mengembalikan satu handler klik tunggal:
+Membedakan klik tunggal dari klik ganda (jeda bawaan sehingga klik tunggal
+hanya dipicu setelah jendela waktu klik ganda). Opsinya adalah `click`,
+`doubleClick`, `timeout`; hook mengembalikan satu handler klik:
 
 ```tsx
 const handleClick = useDoubleClick({
@@ -300,7 +355,8 @@ const handleClick = useDoubleClick({
 
 ### `useLazyQuery` {#uselazyquery}
 
-Memicu kueri sesuai permintaan alih-alih saat mount. Teruskan fungsi kueri; panggil `query(variables)` untuk menjalankannya:
+Memicu kueri sesuai permintaan alih-alih saat mount. Teruskan fungsi kueri;
+panggil `query(variables)` untuk menjalankannya:
 
 ```tsx
 const { query, data, isLoading, isSuccess } = useLazyQuery(
@@ -315,7 +371,9 @@ const { query, data, isLoading, isSuccess } = useLazyQuery(
 </>
 ```
 
-Mengembalikan `{ data, error, isLoading, isSuccess, isError, isCalled, isFetching, isRefetching, query, refetch, reset, setData }` dengan opsi opsional `cacheTime` / `staleTime` / `retry`.
+Mengembalikan `{ data, error, isLoading, isSuccess, isError, isCalled,
+isFetching, isRefetching, query, refetch, reset, setData }` dengan
+`cacheTime` / `staleTime` / `retry` opsional.
 
 ### `useMutation` (milik Prism) {#usemutation-prisms}
 
@@ -335,13 +393,20 @@ const save = useMutation(
 </Button>
 ```
 
-`useMutation` milik Prism mengembalikan `{ mutate, mutateAsync, status, isLoading, isSuccess, isError, isIdle, data, error, reset }` dan menerima `onMutate`, `onSuccess`, `onError`, `onSettled`, `retry`, dan `retryDelay` — lakukan pembaruan optimis di `onMutate` dan rollback di `onError` (tidak ada opsi `optimistic`/`rollback` terpisah).
+`useMutation` milik Prism mengembalikan `{ mutate, mutateAsync, status, isLoading,
+isSuccess, isError, isIdle, data, error, reset }` dan menerima `onMutate`,
+`onSuccess`, `onError`, `onSettled`, `retry`, dan `retryDelay` — lakukan pembaruan
+optimistik di `onMutate` dan kembalikan (roll back) di `onError` (tidak ada opsi
+`optimistic`/`rollback` terpisah).
 
-Untuk mutasi RPC, utamakan `useMutation` dari `@omnitron-dev/netron-react` — hook tersebut terintegrasi dengan cache. Versi Prism ditujukan untuk operasi non-RPC.
+Untuk mutasi RPC, pilih `useMutation` dari
+`@omnitron-dev/netron-react` — hook tersebut terintegrasi dengan cache.
+Versi Prism ditujukan untuk operasi non-RPC.
 
 ### `usePopoverHover` {#usepopoverhover}
 
-State terbuka popover yang dikelola oleh hover. Mengembalikan ref pemicu + handler buka/tutup + elemen jangkar (tanpa bundel `triggerProps` / `popoverProps`):
+State buka popover yang dikelola oleh hover. Mengembalikan ref pemicu + handler buka/tutup
++ elemen jangkar (tanpa bundel `triggerProps` / `popoverProps`):
 
 ```tsx
 const { open, anchorEl, onOpen, onClose, elementRef } =
@@ -357,7 +422,8 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
-Mengembalikan `{ visible, toggle, show, hide, type }` (state + helper, bukan tombol siap pakai). Hubungkan `type` dan `toggle` ke adornment Anda sendiri:
+Mengembalikan `{ visible, toggle, show, hide, type }` (state + helper, bukan
+tombol siap pakai). Hubungkan `type` dan `toggle` ke adornment Anda sendiri:
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -376,11 +442,12 @@ const { type, visible, toggle } = usePasswordVisibility();
 />
 ```
 
-## SSR dan isomorfisme {#ssr--isomorphism}
+## SSR & isomorfisme {#ssr--isomorphism}
 
 ### `useIsomorphicLayoutEffect` {#useisomorphiclayouteffect}
 
-`useLayoutEffect` di sisi klien; `useEffect` di sisi server — menghindari peringatan SSR:
+`useLayoutEffect` di klien; `useEffect` di server — menghindari
+peringatan SSR:
 
 ```tsx
 useIsomorphicLayoutEffect(() => {
@@ -388,11 +455,13 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-Gunakan kapan pun effect Anda memerlukan eksekusi sinkron pasca-render dan Anda menggunakan SSR.
+Gunakan kapan pun efek Anda memerlukan eksekusi sinkron pasca-render
+dan Anda menggunakan SSR.
 
 ## Hook yang digunakan secara internal oleh komponen {#hooks-used-internally-by-components}
 
-Hook berikut diekspos tetapi biasanya digunakan melalui komponen pasangannya:
+Hook berikut diekspos tetapi biasanya digunakan melalui komponen yang
+sesuai:
 
 | Hook | Komponen / area |
 | ---- | --------------- |
@@ -401,12 +470,18 @@ Hook berikut diekspos tetapi biasanya digunakan melalui komponen pasangannya:
 | `useLightbox` | `<Lightbox>` — hanya status buka dan indeks; komponen mengelola zoom-nya sendiri |
 | `useChart` | `<Chart>` |
 | `usePrismContext` | `<PrismProvider>` (dari `/core`) |
-| `useSettingsStore` | pengaturan / mode tema / kerapatan (dari `/state`) |
+| `useSettingsStore` | pengaturan / mode tema / kepadatan (dari `/state`) |
 | `useLayoutContext` | tata letak (dari `/layouts`) |
 
-`useCarousel` sengaja tidak ada di tabel tersebut. Hook ini mengekspor state carousel — indeks, batas, autoplay — untuk slider yang Anda render sendiri, dan **tidak** mengendalikan `<Carousel>`: komponen tersebut menyimpan salinan state yang sama miliknya sendiri dan tidak menerima prop terkontrol, sehingga apa pun yang Anda lakukan dengan hook tidak dapat menggerakkannya. Gunakan salah satu saja.
+`useCarousel` sengaja tidak ada dalam tabel tersebut. Hook ini mengekspor
+state carousel — indeks, batas, putar otomatis — untuk slider yang Anda render
+sendiri, dan **tidak** mengendalikan `<Carousel>`: komponen tersebut menyimpan
+salinan state yang sama miliknya sendiri dan tidak menerima prop terkontrol, sehingga apa pun
+yang Anda lakukan dengan hook tidak dapat menggerakkannya. Gunakan salah satu saja.
 
-Mode gelap dikendalikan melalui `useSettingsStore` (`mode`, `setMode`, `toggleMode`) — tidak ada hook `useColorMode`. `<ConfirmDialog>` dan `<CommandPalette>` hanya berupa komponen (tidak ada hook pendamping `use*`).
+Mode gelap dikendalikan melalui `useSettingsStore` (`mode`, `setMode`,
+`toggleMode`) — tidak ada hook `useColorMode`. `<ConfirmDialog>` dan
+`<CommandPalette>` hanya berupa komponen (tanpa hook `use*` pendamping).
 
 ## Pola komposisi {#composition-patterns}
 
@@ -439,7 +514,7 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 ## Juga diekspor {#also-exported}
 
 Hook tambahan yang diekspor dari `@omnitron-dev/prism/hooks` tercantum di bawah ini beserta
-signature-nya sehingga setiap hook yang diekspor dapat ditemukan secara langsung.
+signature-nya agar setiap hook yang diekspor dapat ditemukan secara langsung.
 
 ### State {#state}
 
@@ -447,7 +522,7 @@ signature-nya sehingga setiap hook yang diekspor dapat ditemukan secara langsung
 | ---- | --------- | --------- |
 | `useBoolean` | `(defaultValue = false): UseBooleanReturn` | Mengembalikan `{ value, onTrue, onFalse, onToggle, setValue }` untuk state buka/tutup |
 | `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | `setState` dengan pembaruan parsial, seperti pada class component |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | State multi-pilihan — pilih, batal pilih, toggle, pilih semua |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | State multi-seleksi — pilih, batalkan pilihan, toggle, pilih semua |
 | `usePrevious` | `<T>(value: T): T \| undefined` | Nilai dari render sebelumnya |
 | `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | Mengembalikan `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }`; `state` diatur ulang ke `'idle'` setelah `resetTimeout` |
 
@@ -455,15 +530,15 @@ signature-nya sehingga setiap hook yang diekspor dapat ditemukan secara langsung
 
 | Hook | Signature | Fungsinya |
 | ---- | --------- | --------- |
-| `useCountdown` | `(options: UseCountdownOptions)` | Hitung mundur dari sebuah durasi; lihat juga `useCountdownDate` / `useCountdownSeconds` di atas |
-| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout` yang bertahan saat callback berubah, dibersihkan saat unmount, dan mengembalikan `{ reset, clear, isActive }` |
-| `useDebounce` | `<T>(value: T, delay = 500): T` | Melakukan debounce pada nilai reaktif dan memancarkan nilai hanya setelah jeda `delay` ms |
+| `useCountdown` | `(options: UseCountdownOptions)` | Hitung mundur dari suatu durasi; lihat juga `useCountdownDate` / `useCountdownSeconds` di atas |
+| `useTimeout` | `(callback: () => void, delay: number)` | `setTimeout` yang tetap bertahan terhadap callback yang berubah, dibersihkan saat unmount, dan mengembalikan `{ reset, clear, isActive }` |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | Melakukan debounce pada nilai reaktif dan hanya memancarkan nilai baru setelah `delay` ms tanpa perubahan |
 | `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | Mengembalikan `{ debouncedCallback, cancel, flush }` |
 | `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | Mengembalikan fungsi callback yang di-throttle (`options`: `{ leading?, trailing? }`) |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval` yang bertahan saat callback berubah; **`null` menjedanya** alih-alih memerlukan hook bersyarat |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | `setInterval` yang tetap bertahan terhadap callback yang berubah; **`null` menjedanya** alih-alih memerlukan hook bersyarat |
 | `useEventListener` | `<K extends keyof WindowEventMap>(…)` | Menambahkan listener dan menghapusnya saat unmount, bertipe sesuai nama event |
-| `useIsClient` | `(): UseIsClientReturn` | Bernilai false saat SSR dan render pertama, lalu true setelahnya — penjaga hidrasi |
-| `useMounted` | `(): { isMounted: () => boolean }` | Mengembalikan callback `{ isMounted }` untuk menjaga penyelesaian asinkron (bukan boolean biasa) |
+| `useIsClient` | `(): UseIsClientReturn` | Bernilai false selama SSR dan render pertama, lalu true setelahnya — penjaga hidrasi |
+| `useMounted` | `(): { isMounted: () => boolean }` | Mengembalikan callback `{ isMounted }` untuk menjaga penyelesaian asinkron (bukan boolean mentah) |
 | `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | `useLayoutEffect` yang melewati render pertama |
 
 ### Tata letak dan ukuran {#layout-and-sizing}
@@ -471,11 +546,11 @@ signature-nya sehingga setiap hook yang diekspor dapat ditemukan secara langsung
 | Hook | Signature | Fungsinya |
 | ---- | --------- | --------- |
 | `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Breakpoint saat ini sebagai satu nilai |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | State setiap breakpoint sekaligus — gunakan ini saat komponen bercabang berdasarkan beberapa breakpoint |
-| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Hal yang sama, dalam bentuk kumpulan boolean untuk percabangan |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | State setiap breakpoint sekaligus — gunakan ini saat komponen bercabang pada beberapa breakpoint |
+| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | Sama seperti di atas, sebagai sekumpulan nilai boolean untuk percabangan |
 | `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | Hook media query MUI |
-| `useResponsiveQuery` | `(query: string): boolean` | Mengembalikan `boolean` biasa melalui `window.matchMedia(query)` tanpa memerlukan konteks tema MUI |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | Mengunci scroll body — hal yang dibutuhkan oleh modal |
+| `useResponsiveQuery` | `(query: string): boolean` | Didukung oleh `useSyncExternalStore` (`false` selama SSR), mengembalikan `boolean` mentah melalui `window.matchMedia(query)` tanpa memerlukan konteks tema MUI |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | Mengunci scroll pada body — yang dibutuhkan oleh modal |
 | `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` beserta status apakah tombol harus ditampilkan |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Dimensi beberapa gambar sekaligus |
 
@@ -483,10 +558,10 @@ signature-nya sehingga setiap hook yang diekspor dapat ditemukan secara langsung
 
 | Hook | Signature | Fungsinya |
 | ---- | --------- | --------- |
-| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Terpicu saat klik jatuh di luar elemen yang dikembalikan (atau `providedRef`) |
+| `useClickOutside` | `<T extends HTMLElement>(handler: (e: MouseEvent \| TouchEvent) => void, providedRef?)` | Terpicu ketika klik terjadi di luar elemen yang dikembalikan (atau `providedRef`) |
 | `usePopover` | `<T extends HTMLElement>(): UsePopoverReturn<T>` | Anchor + state terbuka untuk popover, tanpa komponen |
-| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Enter, alih-alih `useKeyboardShortcut` |
-| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Escape, alih-alih `useKeyboardShortcut` |
+| `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Tombol Enter, di atas `useKeyboardShortcut` |
+| `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | Tombol Escape, di atas `useKeyboardShortcut` |
 
 Hook yang disebutkan di halaman lain — `useSnackbar`, `useLightbox`, `useCarousel`,
 `useChart`, `useMenu`, `usePrismContext`, `useOverlayFocusReturn`,
@@ -500,4 +575,4 @@ semuanya tidak ada dalam daftar ini.
   dengan hook ini
 - [Formulir](./forms.md) — hook yang digunakan dalam pola formulir
 - [Hook netron-react](../netron/react.md) — hook khusus RPC
-  (gunakan hook tersebut, bukan yang ini, untuk mengambil data dari backend Titan)
+  (gunakan hook tersebut, bukan hook di halaman ini, untuk pengambilan data dari backend Titan)

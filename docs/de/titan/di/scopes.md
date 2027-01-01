@@ -2,17 +2,17 @@
 sidebar_position: 3
 id: "de/titan/di/scopes"
 slug: "/de/docs/titan/di/scopes"
-title: "Gültigkeitsbereiche"
+title: "Gültigkeitsbereiche (Scopes)"
 description: "Transient, Singleton, Scoped, Request – wie Nexus entscheidet, wann eine Instanz wiederverwendet wird."
 locale: "de"
 canonicalId: "titan/di/scopes"
-canonicalSha256: "988d770355a2a23a"
+canonicalSha256: "605aed8b6f093a03"
 ---
 
-# Gültigkeitsbereiche {#scopes}
+# Gültigkeitsbereiche (Scopes) {#scopes}
 
-Ein Scope (Gültigkeitsbereich) ist die Antwort des Containers auf die Frage: „Wann erstelle ich eine neue Instanz?“
-Nexus bietet vier davon:
+Ein Scope ist die Antwort des Containers auf die Frage: „Wann erstelle ich eine neue Instanz?“
+Nexus kennt vier Scopes:
 
 ```typescript
 import { Scope } from '@omnitron-dev/titan/nexus';
@@ -37,20 +37,23 @@ flowchart LR
   ReqCache --> Return
 ```
 
-| Scope         | Neue Instanz pro …                                 | Verwendung für                                           |
-| ------------- | -------------------------------------------------- | -------------------------------------------------------- |
-| `Singleton`   | Container (eine für die gesamte Anwendung)         | Zustandslose Services, Infrastruktur (Logger, DB-Pool)   |
-| `Transient`   | `resolve()`-Aufruf (jedes Mal)                     | Leichtgewichtige Value-Objekte, Builder                  |
-| `Scoped`      | Child-Container-Scope                              | Feature-spezifischer Zustand, Request-bewusste Factories |
-| `Request`     | Request-Scope                                      | Request-bezogene Daten – aktueller Benutzer, Request-ID  |
+| Scope         | Neue Instanz pro …                                 | Verwendung für                                       |
+| ------------- | -------------------------------------------------- | ---------------------------------------------------- |
+| `Singleton`   | Container (eine für die gesamte Anwendung)         | Zustandslose Services, Infrastruktur (Logger, DB-Pool) |
+| `Transient`   | `resolve()`-Aufruf (jedes Mal)                     | Leichtgewichtige Value-Objekte, Builder              |
+| `Scoped`      | Child-Container-Scope                              | Feature-spezifischen Zustand, Request-bewusste Factories |
+| `Request`     | Request-Scope                                      | Request-bezogene Daten – aktueller Benutzer, Request-ID |
 
-`Singleton` ist der Standard.
+`Singleton` ist der Standard. Die Scope-Rangfolge lautet: expliziter Provider-`scope` >
+Klassen-Decorator-Metadaten > Registrierungsoptionen (`useValue` gibt immer seinen
+übergebenen Wert zurück). Parallele asynchrone Auflösungen partitionieren laufende Promises nach
+`(scopeId, registration)`, sodass unterschiedliche Scopes niemals ausstehende Promises teilen.
 
 ## Singleton {#singleton}
 
-Eine Instanz für die gesamte Lebensdauer des Containers. Der Container speichert
-das Ergebnis des ersten `resolve()`-Aufrufs im Cache und gibt es bei jedem
-nachfolgenden Aufruf zurück.
+Eine Instanz für die gesamte Lebensdauer des Containers. Der Container cacht
+das Ergebnis des ersten `resolve()`-Aufrufs und gibt es bei jedem
+weiteren Aufruf zurück.
 
 ```typescript
 container.register(LOGGER, {
@@ -59,16 +62,16 @@ container.register(LOGGER, {
 });
 ```
 
-**Verwendung für**: zustandslose Services, Services mit gemeinsam genutzter
+**Verwenden für**: zustandslose Services, Services mit gemeinsam genutzter
 Infrastruktur (Pool, Client, Registry), Services mit aufwendiger
-Initialisierung.
+Instanziierung.
 
-**Vermeiden für**: Services mit Request-bezogenem Zustand (aktueller Benutzer,
+**Vermeiden für**: Services, die Request-spezifischen Zustand halten (aktueller Benutzer,
 Transaktions-Handle). Verwenden Sie stattdessen `Request`.
 
 ## Transient {#transient}
 
-Bei jedem Auflösen des Tokens durch den Container wird eine neue Instanz erstellt.
+Eine neue Instanz bei jedem Auflösen des Tokens durch den Container.
 
 ```typescript
 container.register(REQUEST_BUILDER, {
@@ -81,16 +84,16 @@ const b = container.resolve(REQUEST_BUILDER);
 a === b;  // false
 ```
 
-**Verwendung für**: leichtgewichtige Value-Objekte (Builder, Formatter,
-kurzlebige Rechner), bei denen die Instanziierung günstig ist.
+**Verwenden für**: leichtgewichtige Value-Objekte (Builder, Formatter,
+kurzlebige Rechner), deren Instanziierung kostengünstig ist.
 
-**Vermeiden für**: Services, die Ressourcen belegen (Datei-Handles,
-Sockets, große Caches). Jede Instanz verursacht ein Ressourcenleck, sofern sie nicht
-explizit freigegeben wird.
+**Vermeiden für**: Services, die Ressourcen allokieren (Datei-Handles,
+Sockets, große Caches). Jede Instanz verursacht ein Speicherleck, sofern sie nicht explizit
+freigegeben wird.
 
 ## Scoped {#scoped}
 
-Eine Instanz pro Child-Container-Scope. Wird verwendet, um den Zustand für ein
+Eine Instanz pro Child-Container-Scope. Wird verwendet, um Zustand für ein
 Feature oder einen Request-Handler zu isolieren.
 
 ```typescript
@@ -101,14 +104,14 @@ container.register(FEATURE_STATE, {
 ```
 
 Im alltäglichen Titan-Code überschneidet sich `Scoped` mit der Kapselung auf
-Modulebene; in der Regel erreichen Sie dieselbe Isolation, indem Sie den
-Provider in dem Modul deklarieren, dem der Scope gehört, und ihn nicht
+Modulebene; dieselbe Isolation erreichen Sie in der Regel, indem Sie
+den Provider in dem Modul deklarieren, zu dem der Scope gehört, und ihn nicht
 exportieren.
 
 ## Request {#request}
 
 Eine Instanz pro Request-Scope. Der Container erstellt pro Request
-(typischerweise pro Netron-Aufruf) einen Child-Scope; Provider im `Request`-Scope
+einen Child-Scope (typischerweise pro Netron-Aufruf); Provider im `Request`-Scope
 leben genau so lange wie dieser Scope.
 
 ```typescript
@@ -118,19 +121,19 @@ container.register(REQUEST_CONTEXT, {
 });
 ```
 
-**Verwendung für**:
-- Halten des aktuellen Benutzers (von der Auth-Middleware gesetzt, von der
-  Geschäftslogik gelesen).
-- Weiterreichen des Trace-Kontexts über Handler hinweg innerhalb eines Requests.
-- Request-bezogene Transaktions-Handles in DB-Modulen.
+**Verwenden für**:
+- Halten des aktuellen Benutzers (gesetzt durch Auth-Middleware, gelesen durch die
+  Geschäftslogik).
+- Weiterreichen von Trace-Kontext über Handler hinweg innerhalb eines Requests.
+- Request-spezifische Transaktions-Handles in DB-Modulen.
 
 **Vermeiden für**: gemeinsam genutzte Infrastruktur. Ein `Request`-gescopeter
-Datenbank-Pool würde pro Request eine neue Verbindung erstellen – genau das, was
-der Pool verhindern soll.
+Datenbank-Pool würde pro Request eine neue Verbindung öffnen – genau das, was der
+Pool verhindern soll.
 
-## Scopes mischen – die Regel „Enger in Weiter“ {#mixing-scopes--the-narrower-into-wider-rule}
+## Scopes mischen – die „Narrower-into-Wider“-Regel {#mixing-scopes--the-narrower-into-wider-rule}
 
-Ein Provider mit weiterem Scope **sollte nicht** von einem Provider mit engerem Scope
+Ein Provider mit breiterem Scope **sollte nicht** von einem Provider mit engerem Scope
 abhängen (zum Beispiel ein Singleton, das ein Request-gescopetes Objekt injiziert):
 
 ```typescript
@@ -140,37 +143,36 @@ class UsersService {
 }
 ```
 
-Warum: Ein Singleton lebt für die gesamte Anwendung. Wenn es ein
-Request-gescopetes Objekt festhält, überlebt dieses Objekt seinen Scope und
-nachfolgende Requests sehen veraltete Daten.
+Warum: Ein Singleton lebt während der gesamten Laufzeit der Anwendung. Wenn es ein
+Request-gescopetes Objekt erfasst, überlebt dieses Objekt seinen Scope und nachfolgende
+Requests sehen veraltete Daten.
 
 > **Hinweis zur Durchsetzung:** Obwohl `ScopeMismatchError` aus
-> `@omnitron-dev/titan/nexus` exportiert wird, erkennt oder wirft der Container
-> diesen Fehler zur Laufzeit derzeit **nicht**, wenn ein Singleton von einem
-> Request-gescopeten Provider abhängt. Stellen Sie diese Grenze durch Code-Reviews
-> und Tests sicher.
+> `@omnitron-dev/titan/nexus` exportiert wird, erkennt oder wirft der Container diesen Fehler zur
+> Laufzeit derzeit **nicht**, wenn ein Singleton von einem Request-gescopeten Provider abhängt.
+> Stellen Sie diese Grenze durch Code-Reviews und Tests sicher.
 
-Die Lösung: Injizieren Sie eine *Factory*, die den engeren Scope bei Bedarf
-auflöst, oder verwenden Sie `@Lazy` (siehe [Tokens](./tokens.md)).
+Die Lösung: Injizieren Sie eine *Factory*, die den engeren Scope bei
+Bedarf auflöst, oder verwenden Sie `@Lazy` (siehe [Tokens](./tokens.md)).
 
 ## Lebensdauer nach Scope {#lifetime-by-scope}
 
 | Scope         | Erstellt                      | Freigegeben                                         |
 | ------------- | ----------------------------- | --------------------------------------------------- |
-| `Singleton`   | Erstes Auflösen               | `container.dispose()`                               |
-| `Transient`   | Jedes Auflösen                | Nie (Verantwortung des Aufrufers)                   |
-| `Scoped`      | Erstes Auflösen im Scope      | Freigabe des Child-Scopes                           |
-| `Request`     | Erstes Auflösen im Request    | Ende des Requests                                   |
+| `Singleton`   | Erste Auflösung               | `container.dispose()`                               |
+| `Transient`   | Jede Auflösung                | Nie (Verantwortung des Aufrufers)                   |
+| `Scoped`      | Erste Auflösung im Scope      | Freigabe des Child-Scopes                           |
+| `Request`     | Erste Auflösung im Request    | Ende des Requests                                   |
 
 `Transient`-Instanzen werden vom Container nicht nachverfolgt. Wenn sie
-Ressourcen halten, muss der Aufrufer sie selbst freigeben.
+Ressourcen halten, muss der Aufrufer sie freigeben.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **`Singleton` für Request-bezogenen Zustand.** Ein häufiger Fehler; lässt sich
-  meist beheben, indem der Zustand in einen Service gekapselt wird, der einen
+- **`Singleton` für Request-spezifischen Zustand.** Ein häufiger Fehler; meist
+  behoben, indem der Zustand in einen Service gekapselt wird, der einen
   `Request`-gescopeten Kontext injiziert.
-- **`Transient` für ressourcenhaltende Services.** Jede Instanz verursacht ein
-  Leak. Verwenden Sie `Singleton` oder explizites Pooling.
-- **`Request` für zustandslose Rechner.** Verschwendung – eine neue Instanz
-  pro Request ohne Mehrwert.
+- **`Transient` für ressourcenhaltende Services.** Jede Instanz
+  verursacht ein Leck. Verwenden Sie `Singleton` oder explizites Pooling.
+- **`Request` für zustandslose Rechner.** Verschwenderisch – eine neue
+  Instanz pro Request ohne jeden Vorteil.

@@ -12,7 +12,7 @@ Prism supplies independently composable components for research applications:
 
 | Component | Import | Responsibility |
 | --- | --- | --- |
-| `ResearchDocument`, `ResearchArticle`, `ResearchComparison` | `@omnitron-dev/prism/components/research` | Render Markdown, equations, diagrams, indexed multi-page articles, paged comparisons and exact source-mapped quotes (`createResearchArticle`, `createResearchQuoteMapper`) |
+| `ResearchDocument`, `ResearchArticle`, `ResearchComparison`, `ResearchDiagram` | `@omnitron-dev/prism/components/research` | Render Markdown, equations, standalone Mermaid diagrams (`embeddedMedia="text"` strict text-flowchart allowlist), indexed multi-page articles, paged comparisons (with controlled/uncontrolled change navigation and `renderChangeActions`) and exact source-mapped quotes (`createResearchArticle`, `createResearchQuoteMapper`) |
 | `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edit scientific blocks, tables and visual LaTeX equations with live Netron collaboration (`ResearchCollaboration`, `createNetronResearchTransport`), durable offline drafts (`openResearchDraft`, `listResearchDrafts`), revision history, anchored discussions and suggestions |
 | `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Design conditional multi-stage review routes (`createResearchRoute`, `researchRouteError`), inspect review analytics and trends (`exportReviewOverview`, `researchReviewMetrics`), and manage personal inbox notifications |
 | `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Inspect entities, typed relations and nested neighbourhoods with focus-preserving navigation and bounded ports |
@@ -194,9 +194,13 @@ collaborative editing and publication review primitives:
   durable offline drafts via `openResearchDraft` and `listResearchDrafts`
   (raising `ResearchDraftConflictError` or `ResearchDraftRevokedError` on
   concurrent or revoked sessions).
-- **Large articles, tables & visual math:** `createResearchArticle` /
+- **Large articles, diagrams, comparisons & visual math:** `createResearchArticle` /
   `createResearchArticleAsync` index large scientific manuscripts into
-  source-positioned pages (`ResearchArticle`, `ResearchComparison`,
+  source-positioned pages (`ResearchArticle`, `ResearchComparison` — supporting
+  `initialChangeIndex`, controlled `changeIndex` / `onChangeIndexChange(index, change)`
+  and `renderChangeActions(change, index)` — standalone `ResearchDiagram` with
+  `embeddedMedia?: 'inline' | 'text'` allowing strict text-only flowcharts before
+  loading Mermaid while keeping non-Mermaid engines as source blocks,
   `createResearchQuoteMapper`, `researchArticleLimits`, `researchLimits`; when a
   `signal` is supplied to `createResearchArticleAsync`, it yields a microtask
   before the first synchronous parse so superseded same-turn edits skip work and

@@ -6,7 +6,7 @@ title: "5. Pengujian"
 description: "Cakupan pengujian unit / modul / integrasi / E2E untuk stack yang Anda bangun."
 locale: "id"
 canonicalId: "tutorial/tests"
-canonicalSha256: "86aab82720599688"
+canonicalSha256: "fb44771bb12b45f6"
 ---
 
 # Langkah 5 — Pengujian {#step-5-tests}
@@ -19,7 +19,7 @@ Pada akhirnya: aplikasi memiliki pengujian di setiap tingkat
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.43 @omnitron-dev/netron-browser@0.4.43
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.45 @omnitron-dev/netron-browser@0.4.45
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom
@@ -354,7 +354,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.16.1' }
+        with: { version: '12.31.0' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile

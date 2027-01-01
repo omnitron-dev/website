@@ -5,7 +5,7 @@ title: "Uyumluluk ve durum"
 description: "Çalışma zamanı gereksinimleri, paket sınırları, sürümleme ve uygulanmış API'ler ile tasarım önerileri arasındaki ayrım."
 locale: "tr"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Uyumluluk ve durum {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 veya daha yeni (Bun `>=1.2.0` isteğe bağlı), ESM |
 | Lumen, `titan-lumen`, `netron-react` ve `testing` | Node.js 22.12 veya daha yeni (`>=22.12.0`) |
 | Omnitron CLI ve daemon | 22.x üzerinde Node.js 22.14+, 23.x üzerinde 23.6+ veya 24+ ([kurulum gereksinimleri](../getting-started/installation.md#prerequisites)) |
-| Kaynak çalışma alanı | pnpm 12.16.1; kök `packageManager` alanındaki sürümü kullanın |
+| Kaynak çalışma alanı | pnpm 12.31.0; kök `packageManager` alanındaki sürümü kullanın |
 | TypeScript uygulamaları | Eski dekoratörler ve dekoratör üstverisi; [hızlı başlangıca](../getting-started/quickstart.md) bakın |
 | Tarayıcı RPC | `netron-browser`; HTTP ve WebSocket, UI çatısından bağımsız |
 | React entegrasyonu | `netron-react` ve Prism; React ve UI bağımlılıkları için bunların `peerDependencies` alanlarına bakın |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## Uygulanmış API ve tasarım karşılaştırması {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) ve [Olay akışları](../omnitron/flows.md), 0.4.15 sürümünden beri kullanılabilir olan iş akışlarını içerir (mevcut sürüm: `0.4.43`). **Design proposal** veya **Design RFC** olarak işaretlenmiş sayfalar ek garantileri veya uygulama düzeyindeki davranışları açıklar. [Yetkilendirme bölümü](../auth/index.md) bu tür tasarımları içerir; eksiksiz bir izin sistemi kuran bir anahtar değildir.
+[Agent Studio](../omnitron/studio.md#team-room) ve [Olay akışları](../omnitron/flows.md), 0.4.15 sürümünden beri kullanılabilir olan iş akışlarını içerir (mevcut sürüm: `0.4.45`). **Design proposal** veya **Design RFC** olarak işaretlenmiş sayfalar ek garantileri veya uygulama düzeyindeki davranışları açıklar. [Yetkilendirme bölümü](../auth/index.md) bu tür tasarımları içerir; eksiksiz bir izin sistemi kuran bir anahtar değildir.
 
 Daemon `admin`, `operator` ve `viewer` operatör rollerini tanımlar. Erişim, her yöntemin açık rol listesine göre kontrol edilir. Kontrol düzlemi kimlik bilgileri ayrı bir hizmet kimliği kullanır. Sınırlar için [Kimlik Doğrulama ve RBAC](../omnitron/auth-rbac.md) sayfasına bakın; uygulamalar kendi son kullanıcı rollerini tanımlar.
 

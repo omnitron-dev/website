@@ -239,3 +239,13 @@ Helper predicates for introspection:
 - **Async providers in hot paths.** Async resolution awaits a
   Promise on every call (per scope). Prefer eager async setup in
   `onStart` lifecycle hooks.
+
+## Disposal and cache clearing {#disposal-and-cache-clearing}
+
+`container.clearCache()` clears both the container's cached instances and
+current in-flight `resolutionState.resolved` entries without mutating parent
+`scopedInstances`. Concurrent `container.dispose()` calls track the active
+disposal graph via `AsyncLocalStorage`: independent callers await full teardown
+before `LifecycleEvent.ContainerDisposed` fires (checkable via
+`LifecycleManager.hasListeners(event)`), while cyclic nested `dispose()` calls
+return immediately instead of deadlocking.

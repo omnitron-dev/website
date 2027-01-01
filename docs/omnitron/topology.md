@@ -140,8 +140,11 @@ values or credentials.
 
 1. Select a project and stack, then open **Workspace**.
 2. In **Placement**, choose the enabled project applications and assign them to
-   registered fleet nodes. A local target has no remote nodes; a remote target has
-   one; a cluster target has one or more.
+   registered fleet nodes (`availableNodes[].draining` marks nodes under a Fleet
+   placement hold). When the stack declares `capacity`, the **Replica capacity**
+   panel compares configured, ready and planned replicas against the traffic budget
+   and offers **Add replicas to draft** for eligible nodes. A local target has no
+   remote nodes; a remote target has one; a cluster target has one or more.
 3. Inspect **Connections**. Service runtimes come from the same infrastructure
    normalization and binding rules as provisioning. Unknown statefulness remains
    unverified; the diagram does not grant permission to relocate a database.
@@ -168,6 +171,7 @@ full-height dialog with content contained inside its scroll region.
 | Command | Result |
 | --- | --- |
 | `omnitron topology refresh` | Explicit admin declaration capture without a workload restart (pass `--release <id>` with an exact stack to inspect a prepared local release) |
+| `omnitron topology capacity` | Compare declared stack `capacity` policy against configured/ready/planned replicas (pass `--draft` to stage eligible additions) |
 | `omnitron topology show` | Configured target, accepted target and observation gaps |
 | `omnitron topology export` | Portable JSON document |
 | `omnitron topology draft` | Revision-protected draft save |
@@ -191,7 +195,8 @@ Normal `topology export` writes a portable document directly. With `--json`, the
 standard CLI envelope contains that document in `data`; extract it before importing.
 
 The JSON workspace contains `configured`, `desired`, `draft`, `plans`, `observed`,
-service/dependency evidence and registered-node choices. `configured` is the current
+optional `capacity` (`CapacityReport`), service/dependency evidence and registered-node
+choices (`availableNodes[]`, including `draining`). `configured` is the current
 executable project configuration. `desired` is the accepted target, or the configured
 placement when none has been accepted. Use this distinction in automation.
 

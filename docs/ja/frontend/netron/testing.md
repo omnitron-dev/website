@@ -3,15 +3,15 @@ sidebar_position: 10
 id: "ja/frontend/netron/testing"
 slug: "/ja/docs/frontend/netron/testing"
 title: "テスト"
-description: "TestNetronProvider、統合パターン、決定論的フィクスチャ。"
+description: "TestNetronProvider、統合テストのパターン、決定論的なフィクスチャ。"
 locale: "ja"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "23f559c95b0d2b2c"
+canonicalSha256: "c8b484a3165e4eff"
 ---
 
 # テスト {#testing}
 
-netron-react には、実際のバックエンドなしでコンポーネントを動作させるためのテストユーティリティ（`@omnitron-dev/netron-react/test` 配下）が用意されています。
+netron-react には、実際のバックエンドなしでコンポーネントを動作させられるテスト用ユーティリティ（`@omnitron-dev/netron-react/test` 配下）が同梱されています。
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -35,20 +35,20 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-実際のトランスポートは使用されません。`TestNetronProvider` は（`createTestClient` を介して）テスト用クライアントを構築し、その `invoke` が `mocks` 配列によってインターセプトされます。フック（`useQuery`、`useMutation`、`useService`）は本番時と同じように動作します。
+実際のトランスポートは使用せず、`TestNetronProvider` は `mocks` 配列によって `invoke` がインターセプトされるテスト用クライアント（`createTestClient` 経由）を構築します。フック（`useQuery`、`useMutation`、`useService`）も本番と同じように動作します。
 
-各モックエントリは `MockResponse`（`{ service, method, response?, error?, delay? }`）です。一致する呼び出しをリジェクトさせるには `error` を指定し、レイテンシをシミュレートするには `delay` を指定します。
+各モックエントリは `{ service, method, response?, error?, delay? }` の形式の `MockResponse` です。一致した呼び出しを reject させる場合は `error` を、レイテンシをシミュレートする場合は `delay` を指定します。
 
-`TestNetronProvider` / `createTestClient` の主な注意点：
-- `client` を省略すると、`TestNetronProvider` はレンダリングのたびに**新しい** `createTestClient(testConfig)` を生成します。テスト内で再レンダリングを行い、クエリキャッシュの状態を維持したい場合は、安定した `client` prop を渡してください。
-- `mocks` 内に重複する `service.method` エントリがあると、ルックアップマップ内の先のエントリが上書きされます（順次異なるレスポンスを返す場合は、カスタムの `client.invoke` オーバーライドを使用してください）。
-- `mock.delay` は `AbortSignal` を監視せず、`createTestClient` は `invoke` のみをインターセプトします（`subscribe` は対象外です）。
+`TestNetronProvider` / `createTestClient` に関する主な注意点は以下のとおりです。
+- `client` を省略すると、`TestNetronProvider` はレンダーのたびに**新しい** `createTestClient(testConfig)` を作成します。テスト中に再レンダーが発生し、クエリキャッシュの状態を保持したい場合は、安定した `client` prop を渡してください。
+- `mocks` 内に重複した `service.method` エントリがあると、ルックアップマップ内で先のエントリが上書きされます（順次応答を返したい場合は、カスタムの `client.invoke` オーバーライドを使用してください）。
+- `mock.delay` は `AbortSignal` を監視せず、`createTestClient` は `invoke` のみをインターセプトします（`subscribe` は対象外です。`client.subscribe(event, handler, observer?)` を直接モックする場合は、イベントを発行する前に `observer?.onStatus?.({ status: 'accepted', generation: 1 })` を呼び出してください）。
 
-`@omnitron-dev/netron-react/test` では他にも、`createWrapper(client?, testConfig?)`（`renderHook` 用ラッパー）、`createQueryKey(...parts)`（先頭に `'test'` を付加して独立したテスト用キー `['test', ...parts]` を返します）、およびクエリ状態のアサーションヘルパーである `expectLoading(result)`、`expectSuccess(result)`、`expectError(result)` がエクスポートされています。
+`@omnitron-dev/netron-react/test` は他にも、`createWrapper(client?, testConfig?)`（`renderHook` 用ラッパー）、`createQueryKey(...parts)`（先頭に `'test'` を付与して分離されたテストキー `['test', ...parts]` を返す関数）、およびクエリ状態ヘルパーである `expectLoading(result)`、`expectSuccess(result)`、`expectError(result)` をエクスポートしています。
 
 ## カスタムモックレスポンス {#custom-mock-responses}
 
-`mocks` の各エントリは、1 つの `service.method` に対して**静的な** `response` を返します。引数に応じて分岐させるには、クライアントの `invoke`（プレーンなメソッドです）をオーバーライドします。`createMockService` を使うと、ディスパッチ先となる非同期メソッド実装のオブジェクトを構築できます。
+`mocks` の各エントリは、1 つの `service.method` に対して**静的な** `response` を返します。引数に応じて分岐させたい場合は、クライアントの `invoke`（通常のメソッドです）をオーバーライドします。`createMockService` を使うと、ディスパッチ先となる非同期メソッド実装のオブジェクトを構築できます。
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -77,9 +77,9 @@ render(
 );
 ```
 
-`createMockService(implementations)` は、非同期メソッドを含むプレーンなオブジェクトを返します。プロバイダーに自動で接続されることは**ない**ため、上記のように `invoke` 経由でディスパッチしてください（あるいは、`vi.fn()` の実装を渡して呼び出しをアサートすることもできます）。
+`createMockService(implementations)` は非同期メソッドのプレーンなオブジェクトを返します。プロバイダーに**自動的に**組み込まれるわけではないため、上記のように `invoke` 経由でディスパッチしてください（呼び出しをアサートできるように `vi.fn()` 実装を渡すこともできます）。
 
-## モックレイテンシ {#mock-latency}
+## モックのレイテンシ {#mock-latency}
 
 ```tsx
 render(
@@ -95,11 +95,11 @@ render(
 );
 ```
 
-モックごとの `delay`（または `testConfig.defaultDelay`）を指定することで、レスポンスが確定する前の中間的なローディング状態をアサートできます。
+モックごとの `delay`（または `testConfig.defaultDelay`）を指定すると、レスポンスが確定する前の中間的なローディング状態をアサートできます。
 
-## マルチバックエンドテスト {#multi-backend-tests}
+## マルチバックエンドのテスト {#multi-backend-tests}
 
-マルチバックエンドアプリの場合は、テストセットアップ内でモックのマルチバックエンドクライアントをラップした `MultiBackendProvider` を構築してください。テストユーティリティは単一クライアントのパスに特化しており、マルチバックエンド用フック（`useBackendService` など）は、提供された `<MultiBackendProvider>` からクライアントを読み取ります。
+マルチバックエンドアプリでは、テストセットアップでモックのマルチバックエンドクライアントをラップした `MultiBackendProvider` を構築します。テスト用ユーティリティは単一クライアントのパスに焦点を当てており、マルチバックエンド用フック（`useBackendService` など）は渡された `<MultiBackendProvider>` からクライアントを読み取ります。
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -111,9 +111,9 @@ render(
 );
 ```
 
-モッククライアントが満たすべき本番用 `MultiBackendProvider` API については、[マルチバックエンド](./multi-backend.md)を参照してください。
+モッククライアントが満たす必要がある本番の `MultiBackendProvider` API については、[マルチバックエンド](./multi-backend.md)を参照してください。
 
-## テストでのキャッシュ制御 {#cache-control-in-tests}
+## テストにおけるキャッシュ制御 {#cache-control-in-tests}
 
 ```tsx
 import { createTestClient, TestNetronProvider }
@@ -127,7 +127,7 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` でクライアントを構築します。`staleTime` や `cacheTime` などのクエリデフォルト設定は `config.defaults` の下に渡してください（`config.cache` は `maxEntries`、`maxConcurrent`、`maxQueued` のような容量制限を設定するためのものです）。`staleTime: 0` を指定するとマウントのたびに再フェッチが行われるため、予期しないキャッシュの影響を受けずに「N 回フェッチされた」ことをアサートしたい場合に便利です。
+`createTestClient(config?)` でクライアントを構築する際、`staleTime` や `cacheTime` などのクエリのデフォルト値は `config.defaults` 配下に渡します（`config.cache` ではありません。`config.cache` は `maxEntries`、`maxConcurrent`、`maxQueued` などの容量制限を設定するものです）。`staleTime: 0` を指定するとマウントのたびに再フェッチが行われるため、予期せぬキャッシュなしに「N 回フェッチされた」ことをアサートしたい場合に便利です。
 
 ## ローディング状態とエラー状態 {#loading--error-states}
 
@@ -173,7 +173,7 @@ it('shows error on failure', async () => {
 
 ## ミューテーションのアサーション {#mutation-assertions}
 
-クライアントの `invoke` をスパイすることで、ミューテーションが正しい引数で呼び出されたことをアサートできます（プロキシは `invoke(service, method, args)` を呼び出します）。
+ミューテーションが正しい引数で呼び出されたことをアサートするには、クライアントの `invoke` をスパイします（プロキシは `invoke(service, method, args)` を呼び出します）。
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -198,11 +198,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation` は、ミューテーションの実行中に `isLoading` を公開します（加えて `isSuccess` / `isError` / `data` も利用できます）。
+`useMutation` は、ミューテーションの実行中に `isLoading` を公開します（加えて `isSuccess` / `isError` / `data` も公開されます）。
 
-## Suspense とエラーバウンダリのテスト {#suspense--error-boundary-tests}
+## Suspense と Error Boundary のテスト {#suspense--error-boundary-tests}
 
-Suspense は `useQuery` の `suspense: true` オプションです。これにより、フックは実行中のフェッチを最も近い `<Suspense>` にスローし、エラーを最も近いエラーバウンダリにエスカレートします。
+Suspense を有効にするには `useQuery` に `suspense: true` オプションを指定します。これにより、フックは実行中のフェッチを最も近い `<Suspense>` にスローし、エラーを最も近い Error Boundary にエスカレートします。
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -227,7 +227,7 @@ it('falls back to error boundary on render error', () => {
 
 ## 実際のバックエンドに対する統合テスト {#integration-tests-against-a-real-backend}
 
-より高い信頼性を得るには、テストの接続先を実行中の Titan 開発サーバーに向けます。
+より高い信頼性が必要な場合は、起動中の Titan 開発サーバーにテストを向けます。
 
 ```tsx
 import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
@@ -251,7 +251,7 @@ it('full flow', async () => {
 });
 ```
 
-omnitron デーモンの `test` スタックと並行して実行します。
+omnitron デーモンの `test` スタックと並走させて実行します。
 
 ```bash
 omnitron stack start my-project test
@@ -259,9 +259,9 @@ pnpm test:integration
 omnitron stack stop my-project test
 ```
 
-## 決定論的クロック {#deterministic-clock}
+## 決定論的なクロック {#deterministic-clock}
 
-時間に依存する振る舞い（`refetchInterval`、リトライ、デバウンス）をテストする場合は次のようにします。
+時間に依存する動作（`refetchInterval`、リトライ、デバウンス）をテストする場合は次のようにします。
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -285,26 +285,26 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-`vi.useFakeTimers()` が有効な場合は、`vi.advanceTimersByTimeAsync(ms)` の使用を推奨します（レガシーな `advanceTimersAndFlush(ms)` および `nextTick()` ヘルパーは `setTimeout(..., 0)` を待機するため、`setTimeout` がモックされていると停止してしまいます。同様に、`waitForQuery(timeout)` はポーリングヘルパーではなく固定時間のタイマー遅延であるため、アサーションには Testing Library の `waitFor` / `findBy*` を使用してください）。
+`vi.useFakeTimers()` が有効な場合は `vi.advanceTimersByTimeAsync(ms)` の使用を推奨します（レガシーの `advanceTimersAndFlush(ms)` および `nextTick()` ヘルパーは `setTimeout(..., 0)` を待機するため、`setTimeout` がモックされていると停止してしまいます。同様に、`waitForQuery(timeout)` もポーリングヘルパーではなく固定時間のタイマー遅延であるため、アサーションには Testing Library の `waitFor` / `findBy*` を使用してください）。
 
 ## ベストプラクティス {#best-practices}
 
-- **テストファイルごとにモックする**（グローバルにモックしない）。テスト間でモックを共有すると、実行順序への依存が発生します。
-- **`it` ブロック間で共有する場合は、`beforeEach` でモックをリセットする**（`vi.clearAllMocks()`）。
-- **呼び出しと UI の両方をアサートする**。モックが呼ばれたこと自体は証明にならず、ユーザーに見える結果こそが重要です。
-- **予測可能性のためにテストでは `staleTime: 0` を設定する**。
-- **メソッドごとではなく、振る舞いごとに 1 つのテストを作成する**。「ローディング表示後にデータを表示する」と「失敗時にエラーを表示する」は 2 つの別々のテストになります。
-- **重要な正常系（ハッピーパス）には統合テストを、エッジケースにはモックを使ったユニットテストを使用する**。
+- グローバルではなく**テストファイルごとにモックする**。テスト間でモックを共有すると、実行順序への依存が発生します。
+- `it` ブロック間で共有する場合は、`beforeEach` で**モックをリセットする**（`vi.clearAllMocks()`）。
+- **呼び出しと UI の両方をアサートする**。モックが呼ばれたことだけでは証明にならず、ユーザーに見える結果こそが重要です。
+- テストの予測可能性を高めるため、**`staleTime: 0`** を指定する。
+- メソッドごとではなく**振る舞いごとに 1 つのテストを書く**。「ローディング表示後にデータを表示する」と「失敗時にエラーを表示する」は 2 つの別々のテストです。
+- クリティカルな正常系には**統合テスト**を、エッジケースにはモックを使ったユニットテストを使用する。
 
 ## アンチパターン {#anti-patterns}
 
-- **`fetch` を直接モックする**。クライアントロジックをバイパスしてしまいます。`TestNetronProvider` を使用してください。
-- **古いモックをテスト間で共有する**。状態がリークし、原因不明の失敗を引き起こします。
-- **実装の詳細をテストする**。「`cache.set` を呼び出す」といったテストは脆く、「更新された値が表示される」というテストは堅牢です。
-- **ユニットテストで実際のバックエンドを使う**。低速で不安定になりやすく、データのシードも困難です。実際のバックエンドは統合テストスイートのために取っておきましょう。
+- **`fetch` を直接モックする。** クライアントのロジックをバイパスしてしまいます。`TestNetronProvider` を使用してください。
+- **古いモックをテスト間で共有する。** 状態が漏れ出し、原因不明の失敗を引き起こします。
+- **実装の詳細をテストする。** 「`cache.set` が呼ばれる」というテストは壊れやすく、「更新後の値が表示される」というテストは堅牢です。
+- **ユニットテストで実際のバックエンドを使う。** 低速で不安定になりやすく、シードデータの投入も困難です。統合テストスイートに限定してください。
 
 ## 関連項目 {#see-also}
 
 - [netron-react](./react.md) — テスト対象のフック
 - [マルチバックエンド](./multi-backend.md) — `MultiBackendProvider`
-- [キャッシュ](./caching.md) — テスト向けの `staleTime` チューニング
+- [キャッシング](./caching.md) — テスト向けの `staleTime` 調整

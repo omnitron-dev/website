@@ -6,7 +6,7 @@ title: "인증 클라이언트"
 description: "AuthenticationClient — 토큰 저장소, 자동 갱신, 탭 간 동기화, 비활성 타임아웃."
 locale: "ko"
 canonicalId: "frontend/netron/auth"
-canonicalSha256: "1c0630992bb156ca"
+canonicalSha256: "d1d4e9953aa810c5"
 ---
 
 # 인증 클라이언트 {#auth-client}
@@ -141,7 +141,7 @@ const auth = new AuthenticationClient({
 ```
 
 :::warning{title="쿠키 모드 갱신 및 로그아웃 주의사항"}
-`v0.4.43`에서는 `AuthenticationClient`의 내장 `refreshConfig` 및 `logoutConfig`
+`v0.4.45`에서는 `AuthenticationClient`의 내장 `refreshConfig` 및 `logoutConfig`
 `fetch()` 호출이 `transport`의 `credentials: 'include'`를 전달하지 **않으며**,
 클라이언트가 보유한 `refreshToken`이 없는 경우(`NoopTokenStorage` 사용 시 항상 해당)
 `refreshToken()`이 즉시 `{ success: false, error: 'No refresh token available' }`를

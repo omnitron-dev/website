@@ -6,7 +6,7 @@ title: "Câu hỏi thường gặp + Xử lý sự cố"
 description: "Các câu hỏi thường gặp và những vướng mắc phổ biến trên toàn bộ stack."
 locale: "vi"
 canonicalId: "troubleshooting"
-canonicalSha256: "97f870854e32ff81"
+canonicalSha256: "bbb794b5c7288622"
 ---
 
 # Câu hỏi thường gặp + Xử lý sự cố {#faq-troubleshooting}
@@ -53,7 +53,7 @@ Omnitron daemon chạy trên Node.js. Một số gói thư viện cũng kiểm t
 
 ### Chính sách giá / cấp phép hoạt động như thế nào? {#how-does-pricing--licensing-work}
 
-Repository công khai của Omnitron được cấp phép theo giấy phép MIT. Giấy phép này quy định các điều khoản sử dụng và phân phối mã nguồn. Chi phí hosting, tên miền và mọi dịch vụ bên ngoài mà bạn kích hoạt được tính riêng. [Giấy phép](https://github.com/omnitron-dev/omni/blob/v0.4.43/LICENSE)
+Repository công khai của Omnitron được cấp phép theo giấy phép MIT. Giấy phép này quy định các điều khoản sử dụng và phân phối mã nguồn. Chi phí hosting, tên miền và mọi dịch vụ bên ngoài mà bạn kích hoạt được tính riêng. [Giấy phép](https://github.com/omnitron-dev/omni/blob/v0.4.45/LICENSE)
 
 ### Khi nào KHÔNG nên sử dụng stack này? {#when-should-i-not-use-this-stack}
 

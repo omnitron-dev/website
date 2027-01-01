@@ -2,27 +2,27 @@
 sidebar_position: 1
 id: "pl/community/contributing"
 slug: "/pl/docs/community/contributing"
-title: "Współtworzenie projektu"
-description: "Skonfiguruj repozytorium kodu źródłowego lub dokumentacji i zweryfikuj wprowadzoną zmianę."
+title: "Współtworzenie"
+description: "Skonfiguruj repozytorium kodu źródłowego lub dokumentacji i zweryfikuj ukierunkowaną zmianę."
 locale: "pl"
 canonicalId: "community/contributing"
-canonicalSha256: "4caf7885fb7e61fe"
+canonicalSha256: "6b0a5abdf94c539b"
 ---
 
-# Współtworzenie projektu {#contributing}
+# Współtworzenie {#contributing}
 
 Omnitron utrzymuje dwa publiczne repozytoria:
 
 | Repozytorium | Zawartość |
 | --- | --- |
-| [omnitron-dev/omni](https://github.com/omnitron-dev/omni) | Środowisko uruchomieniowe, pakiety, nadzorca, CLI oraz konsola WWW |
+| [omnitron-dev/omni](https://github.com/omnitron-dev/omni) | Środowisko uruchomieniowe, pakiety, supervisor, CLI i konsola webowa |
 | [omnitron-dev/website](https://github.com/omnitron-dev/website) | Ta witryna z dokumentacją |
 
-Każde repozytorium ma własny manifest pakietu oraz plik blokady (lockfile). Ich lokalizacje można wybrać niezależnie. Kontrole źródeł dokumentacji przyjmują ścieżkę do osobno pobranej kopii roboczej Omni jako jawny argument; witryna nie wykrywa jej z katalogu nadrzędnego. Zastąp poniższe przykładowe ścieżki bezwzględne własnymi ścieżkami.
+Każde repozytorium ma własny manifest pakietów i plik blokady (lockfile). Ich lokalizacje możesz wybrać niezależnie. Kontrole źródeł dokumentacji przyjmują ścieżkę do osobno pobranej kopii roboczej Omni jako jawny argument; witryna nie wykrywa jej z katalogu nadrzędnego. Zastąp poniższe przykładowe ścieżki bezwzględne własnymi ścieżkami.
 
 ## Praca nad środowiskiem uruchomieniowym {#work-on-the-runtime}
 
-Korzystaj z [wymagań środowiska uruchomieniowego](../getting-started/installation.md#prerequisites) odpowiednich dla budowanych pakietów oraz wersji pnpm zadeklarowanej w pliku `package.json` przestrzeni roboczej. Docker jest potrzebny do testów korzystających z usług zewnętrznych. Przed instalacją [sprawdź dostęp do pakietów](../getting-started/package-registry.md#access). Projekt kieruje pakiety platformy oraz zależności zewnętrzne przez rejestr Omnitron. Zwykłe instalacje nie wymagają konta.
+Użyj [wymagań środowiska uruchomieniowego](../getting-started/installation.md#prerequisites) odpowiednich dla budowanych pakietów oraz wersji pnpm zadeklarowanej w pliku `package.json` przestrzeni roboczej. Docker jest wymagany do testów korzystających z usług zewnętrznych. Przed instalacją [sprawdź dostęp do pakietów](../getting-started/package-registry.md#access). Projekt kieruje pakiety platformy oraz zależności zewnętrzne przez rejestr Omnitron. Zwykłe instalacje nie wymagają konta.
 
 ```bash
 OMNI_SOURCE_DIR="/absolute/path/to/omni-source"
@@ -32,7 +32,7 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Przed uruchomieniem szerokich kontroli całej przestrzeni roboczej uruchom odpowiednie kontrole dla danego pakietu:
+Przed uruchomieniem szerszych kontroli całej przestrzeni roboczej wykonaj weryfikacje dla odpowiednich pakietów:
 
 ```bash
 pnpm -F @omnitron-dev/titan-cache test
@@ -41,19 +41,19 @@ pnpm lint
 pnpm fm:check
 ```
 
-Polecenie `pnpm -F @omnitron-dev/omnitron typecheck` w Omnitron sprawdza implementację Node.js oraz każdy test serwerowy. `typecheck:tests` uruchamia tę drugą kontrolę samodzielnie. Fikstury serwerowe zachowują rygorystyczne ustawienia backendu wraz z rozwiązywaniem modułów używanym przez Vitest. `pnpm -F @omnitron/console typecheck` weryfikuje implementację przeglądarkową oraz wszystkie testy Console względem tych samych kontraktów Prism i przeglądarki. Polecenia te są wykonywane w zadaniu sprawdzania typów CI przestrzeni roboczej. Test, który wykonuje się pomyślnie, musi również spełniać swoje bieżące typy publiczne; nie ukrywaj przestarzałych pól fikstur ani brakujących dowodów za rzutowaniami typów.
+Polecenie `pnpm -F @omnitron-dev/omnitron typecheck` w Omnitron sprawdza implementację Node.js oraz każdy test serwerowy. `typecheck:tests` uruchamia tę drugą kontrolę samodzielnie. Fikstury serwerowe zachowują rygorystyczne ustawienia backendu z rozwiązywaniem modułów używanym przez Vitest. `pnpm -F @omnitron/console typecheck` sprawdza implementację przeglądarkową oraz wszystkie testy Console względem tych samych kontraktów Prism i przeglądarki. Polecenia te działają w zadaniu sprawdzania typów w CI przestrzeni roboczej. Test, który wykonuje się pomyślnie, musi również spełniać swoje bieżące typy publiczne; nie ukrywaj przestarzałych pól fikstur ani brakujących dowodów za rzutowaniami typów.
 
-Przekazuj ścieżki testów bezpośrednio do skryptów pnpm, na przykład:
+Ścieżki do testów przekazuj bezpośrednio do skryptów pnpm, na przykład:
 
 ```bash
 pnpm -F @omnitron-dev/omnitron test test/unit/release-owner-admission.test.ts
 ```
 
-Główne polecenie `pnpm test` uruchamia zestaw testów całej przestrzeni roboczej. `pnpm test:ci` uruchamia dedykowany projekt Compose, wykonuje ten zestaw testów i usuwa jego zasoby testowe zarówno po sukcesie, jak i po niepowodzeniu. CI uruchamia pełny zestaw testów oprócz ukierunkowanych bramek wydania i bezpieczeństwa; przejście ukierunkowanej bramki nie zastępuje pełnego przebiegu. Do powtarzanych testów lokalnych używaj zamiast tego `pnpm test:up` oraz `pnpm test:down`. Zestawy oparte na Redis korzystają z rzeczywistej infrastruktury testowej również w CI. `USE_MOCK_REDIS=true` to jawny tryb wyłącznie dla testów jednostkowych; niedostępność Redis nie powoduje cichego przełączenia na ten tryb. Przeczytaj sekcję [Testowanie](../testing/index.md), aby poznać różnice między testami jednostkowymi, integracyjnymi i międzyśrodowiskowymi.
+Główne polecenie `pnpm test` uruchamia zestaw testów przestrzeni roboczej. `pnpm test:ci` uruchamia dedykowany projekt Compose, wykonuje ten zestaw i usuwa jego zasoby testowe zarówno po sukcesie, jak i po błędzie. CI uruchamia pełny zestaw testów oprócz ukierunkowanych bramek wydania i bezpieczeństwa; pomyślne przejście ukierunkowanej bramki nie zastępuje pełnego przebiegu. Do powtarzanych testów lokalnych użyj zamiast tego `pnpm test:up` oraz `pnpm test:down`. Zestawy oparte na Redisie korzystają z prawdziwej infrastruktury testowej także w CI. `USE_MOCK_REDIS=true` jest jawnym trybem wyłącznie dla testów jednostkowych; niedostępność Redisa nie powoduje jego cichego włączenia. Przeczytaj [Testowanie](../testing/index.md), aby poznać różnice między testami jednostkowymi, integracyjnymi i międzyśrodowiskowymi.
 
 ## Wspólna aktualizacja zależności {#update-dependencies-together}
 
-Aktualizuj manifesty oraz plik blokady w odizolowanej kopii roboczej, a następnie zbuduj i przetestuj projekt przed wprowadzeniem zmian w działającym wdrożeniu. Używaj wersji menedżera pakietów przypiętej w `package.json`; starsza wersja pnpm nie jest w stanie odczytać każdego pliku blokady wygenerowanego przez pnpm 12. Przestrzeń robocza przechowuje reguły rozwiązywania zależności, łatki oraz jawne uprawnienia skryptów cyklu życia w pliku `pnpm-workspace.yaml`.
+Zaktualizuj manifesty i plik blokady w odizolowanej kopii roboczej, a następnie zbuduj i przetestuj projekt przed wprowadzeniem zmian w działającym wdrożeniu. Użyj wersji menedżera pakietów przypiętej w `package.json`; starsza wersja pnpm nie odczyta każdego pliku blokady wygenerowanego przez pnpm 12. Przestrzeń robocza przechowuje reguły rozwiązywania zależności, poprawki (patches) oraz jawne uprawnienia skryptów cyklu życia w `pnpm-workspace.yaml`.
 
 ```bash
 pnpm -r update --latest --lockfile-only
@@ -63,27 +63,27 @@ pnpm build
 pnpm check:packages
 ```
 
-Przejrzyj migracje wersji głównych oraz zakresy zależności równorzędnych (peer ranges). Przejściowe nadpisanie ze względów bezpieczeństwa obejmujące zmianę wersji głównej wymaga weryfikacji kompatybilności z faktycznie używanym API; sama zmiana rozwiązywania wersji nie potwierdza kompatybilności. Zachowuj kontrole łańcucha dostaw menedżera pakietów i weryfikuj wyjątki dla konkretnych wersji. Uruchamiaj kontrole dla odpowiednich ścieżek środowiska uruchomieniowego, przeglądarki oraz CLI.
+Przejrzyj migracje głównych wersji oraz zakresy zależności równorzędnych (peer dependencies). Przechodnie nadpisanie bezpieczeństwa w poprzek wersji głównej wymaga sprawdzenia zgodności dla faktycznie wykorzystywanego API; sama zmiana rozwiązywania wersji nie potwierdza zgodności. Zachowaj kontrole łańcucha dostaw menedżera pakietów i przeglądaj wyjątki przypisane do konkretnych wersji. Uruchom weryfikacje dla objętych zmianą ścieżek środowiska uruchomieniowego, przeglądarki oraz CLI.
 
-Przestrzeń robocza korzysta z płaskiego (hoisted) układu pnpm zadeklarowanego w `pnpm-workspace.yaml`. Włącza on standardowe archiwa `bundledDependencies` dla zestawu narzędzi ekstrakcji bazy wiedzy (KB): `ts-morph` i jego drzewo zależności są pakowane z przetestowanego pliku blokady. Pozwala to zachować poprawioną implementację glob w publikowanym pakiecie. Odbiorcy wybierają własny układ instalacji i nie potrzebują nadpisań przestrzeni roboczej Omnitron. Przy zmianie układu przestrzeni roboczej wykonaj ponowną instalację za pomocą `pnpm install --frozen-lockfile`; lokalna konfiguracja menedżera pakietów nie może nadpisywać śledzonego układu.
+Przestrzeń robocza używa spłaszczonego (hoisted) układu pnpm zadeklarowanego w `pnpm-workspace.yaml` (przypinając pnpm `12.31.0` w `package.json`, z głównymi polami `workspaces` i `overrides` dla opcjonalnej zgodności z Bun). Włącza ona standardowe archiwa `bundledDependencies` dla łańcucha narzędzi ekstrakcji bazy wiedzy (KB): `ts-morph` i jego drzewo zależności są pakowane z przetestowanego pliku blokady. Dzięki temu poprawiona implementacja glob pozostaje w publikowanym pakiecie. Konsumenci wybierają własny układ instalacji i nie potrzebują nadpisań przestrzeni roboczej Omnitron. Przy zmianie układu przestrzeni roboczej wykonaj ponowną instalację poleceniem `pnpm install --frozen-lockfile`; lokalna konfiguracja menedżera pakietów nie może nadpisywać śledzonego układu.
 
-Przestrzeń robocza instaluje natywny kompilator TypeScript 7 jako `@typescript/native` oraz bieżące kompatybilne Compiler API jako `typescript` poprzez alias npm `@typescript/typescript6`. `tsc` używa kompilatora natywnego; ESLint i narzędzia oparte na API korzystają z pakietu kompatybilności. Oba stanowią narzędzia deweloperskie, a nie wymagania uruchomieniowe dla aplikacji.
+Przestrzeń robocza instaluje natywny kompilator TypeScript 7 jako `@typescript/native` oraz bieżące zgodne Compiler API jako `typescript` przez alias npm `@typescript/typescript6`. `tsc` korzysta z natywnego kompilatora; ESLint oraz narzędzia oparte na API korzystają z pakietu zgodności. Oba są narzędziami deweloperskimi, a nie wymaganiami uruchomieniowymi dla aplikacji.
 
-Polecenie `pnpm check:packages` pakuje każdy publiczny pakiet przestrzeni roboczej i weryfikuje, czy wszystkie zadeklarowane eksporty, typy oraz punkty wejścia poleceń znajdują się w archiwum. CI uruchamia je po zbudowaniu projektu. Dodaj `--install-consumer /absolute/new/directory`, aby przetestować archiwa w trzech niezależnych instalacjach. Środowisko uruchomieniowe CLI oraz Lumen korzystają ze zwykłego `npm install`. Kompletny SDK instaluje się ze świeżego pliku blokady za pomocą `npm ci`. Każda instalacja weryfikuje archiwa i wykonuje audyt swoich zależności produkcyjnych. Przygotowanie wydania wymaga tego audytu oraz publicznych kontroli środowiska uruchomieniowego, w tym ekstrakcji TypeScript oraz zapisu/odczytu dziennika SQLite. Niedostępny audyt lub zgłoszona podatność powodują niepowodzenie przygotowania wydania; czysty audyt samej przestrzeni roboczej nie może zastąpić tej kontroli po stronie odbiorcy.
+`pnpm check:packages` pakuje każdy publiczny pakiet przestrzeni roboczej i weryfikuje, czy wszystkie zadeklarowane eksporty, typy, samowystarczalne mapy źródeł oraz punkty wejścia poleceń znajdują się w archiwum (`pnpm exec xec check-packages --archives <inventory.json>` waliduje już spakowany inwentarz wydania bez ponownego pakowania). CI uruchamia je po budowaniu. Dodaj `--install-consumer /absolute/new/directory`, aby przetestować archiwa w trzech niezależnych instalacjach. Środowisko uruchomieniowe CLI oraz Lumen korzystają ze zwykłego `npm install`. Kompletny SDK instaluje się ze świeżego pliku blokady za pomocą `npm ci`. Każda instalacja weryfikuje archiwa i przeprowadza audyt swoich zależności produkcyjnych. Przygotowanie wydania wymaga tego audytu oraz publicznych kontroli środowiska uruchomieniowego, w tym ekstrakcji TypeScript oraz zapisu i odczytu dziennika SQLite. Niedostępność audytu lub zgłoszona podatność powoduje niepowodzenie przygotowania; czysty audyt samej przestrzeni roboczej nie zastępuje tej weryfikacji konsumenckiej.
 
-Gdy biblioteka osadza zależność deweloperską, umieść jej dokładną nazwę w `package.json#tsup.noExternal` i użyj tej listy w budowaniu tsup. Kontrola źródeł akceptuje takie dane wejściowe budowania; kontrola archiwum odrzuca import JavaScript lub deklarację typu, która nadal wymagałaby obecności tego pakietu na maszynie odbiorcy.
+Gdy biblioteka osadza zależność deweloperską, wymień jej dokładną nazwę w `package.json#tsup.noExternal` i użyj tej listy w budowaniu tsup. Kontrola źródeł akceptuje takie dane wejściowe budowania; kontrola archiwum odrzuca import JavaScript lub deklarację typów, które nadal wymagałyby tego pakietu na maszynie konsumenta.
 
-Netron React dostarcza deklaracje zarówno dla ESM, jak i CommonJS. Pakiet testowy wykorzystuje natywną obsługę `require(esm)` w Node.js 22.12+ dla swoich warunków wejścia CommonJS. Waliduj aplikacje klienckie względem tych samych artefaktów pakietów i upewnij się, że Titan rozwiązuje się do jednej instancji na aplikację. Zachowaj poprzedni plik blokady, artefakty oraz migawkę stanu na potrzeby wycofania zmian. Niezmienny eksperyment przypinający starsze środowisko uruchomieniowe wymaga osobnej rejestracji dla zaktualizowanego środowiska; zastąpienie jego zapisanych skrótów zmienia eksperyment zamiast go odtwarzać.
+Netron React dostarcza zarówno deklaracje ESM, jak i CommonJS. Pakiet testowy używa natywnej obsługi `require(esm)` z Node.js 22.12+ dla swoich warunków wejścia CommonJS. Waliduj aplikacje konsumenckie względem tych samych artefaktów pakietów i upewnij się, że Titan rozwiązuje się do jednej instancji na aplikację. Zachowaj poprzedni plik blokady, artefakty oraz migawkę stanu na potrzeby wycofania zmian (rollback). Niezmienny eksperyment przypinający starsze środowisko uruchomieniowe wymaga osobnej rejestracji dla zaktualizowanego środowiska; zastąpienie jego zapisanych skrótów zmienia eksperyment zamiast go odtwarzać.
 
-Przestrzeń robocza Omnitron przypina Xec w swoim głównym manifeście. Manifesty pakietów oraz zatwierdzony plik blokady identyfikują każdą zależność i jej integralność. Konfiguracja przestrzeni roboczej deklaruje nadpisania i łatki. Podczas odtwarzania starszych kompilacji sprawdzaj otagowane wydanie, w tym wszelkie archiwa zapisane w katalogu `vendor/`. Przy aktualizacji tych danych wejściowych uruchamiaj kontrole zależności oraz kontrole pakietów po stronie odbiorcy; nie dodawaj drugiego transportu SSH do Omnitron.
+Przestrzeń robocza Omnitron przypina Xec w swoim głównym manifeście. Manifesty pakietów oraz zatwierdzony plik blokady identyfikują każdą zależność i jej integralność. Konfiguracja przestrzeni roboczej deklaruje nadpisania i poprawki. Przy odtwarzaniu starszych kompilacji sprawdź otagowane wydanie, w tym wszelkie archiwa zapisane w `vendor/`. Podczas aktualizacji tych danych wejściowych uruchom kontrole zależności oraz kontrole pakietów konsumenckich; nie dodawaj drugiego transportu SSH do Omnitron.
 
-Od wersji Omnitron 0.4.13 odzyskiwanie kopii zapasowych wymaga kontraktu własności wykonania (execution-ownership) z Xec Core 0.13.2. Przygotowanie wydania sprawdza zarówno zadeklarowaną zależność aplikacji, jak i zainstalowany pakiet przed zmianą wersji lub rozpoczęciem budowania. Lokalne odizolowane kompilacje powtarzają tę kontrolę po zamrożonej instalacji. Podczas aktualizacji tego kontraktu opublikuj wymagany pakiet Xec i zaktualizuj plik blokady przed przygotowaniem wydania; brak kontraktu powoduje jawny błąd. Istniejące zapieczętowane archiwa nadal można sprawdzać lub publikować bez ich ponownego budowania. Sterownikiem repozytorium pozostaje przypięte opublikowane CLI; lokalnie zbudowany plik binarny Xec nie zastępuje wymaganego opublikowanego kontraktu uruchomieniowego.
+Od wersji Omnitron 0.4.13 odtwarzanie kopii zapasowych wymaga kontraktu własności wykonania (execution-ownership) z Xec Core 0.13.2. Przygotowanie wydania sprawdza zarówno zadeklarowaną zależność aplikacji, jak i zainstalowany pakiet przed zmianą wersji lub rozpoczęciem budowania. Lokalne odizolowane kompilacje powtarzają tę kontrolę po zamrożonej instalacji. Przy aktualizacji tego kontraktu opublikuj wymagany pakiet Xec i zaktualizuj plik blokady przed przygotowaniem; brakujący kontrakt powoduje jawny błąd. Istniejące zapieczętowane archiwa nadal mogą być sprawdzane lub publikowane bez ponownego budowania. Sterownikiem repozytorium pozostaje przypięte opublikowane CLI; lokalnie zbudowany plik binarny Xec nie zastępuje wymaganego opublikowanego kontraktu środowiska uruchomieniowego.
 
-Odbiorca rozwijający projekt w oparciu o kod źródłowy Omnitron może używać względnych zależności `link:` wskazujących na jedną kopię roboczą. Utrzymuj jego manifesty oraz nadpisania przestrzeni roboczej w spójności. Kreator wydań odtwarza ten układ za pomocą czystych klonów Git i sprawdza, czy każde dowiązanie frameworka rozwiązuje się do wybranego klonu. Pliki blokady pnpm 12 zawierają osobne dokumenty YAML dla narzędzi oraz pakietów aplikacji; narzędzia wydawnicze odczytują graf importerów aplikacji w obrębie tych dokumentów.
+Konsument rozwijający oprogramowanie względem źródeł Omnitron może używać względnych zależności `link:` wskazujących na jedną kopię roboczą. Utrzymuj jego manifesty i nadpisania przestrzeni roboczej w zgodności. Narzędzie budujące wydania odtwarza ten układ za pomocą czystych klonów Git i sprawdza, czy każde powiązanie frameworka rozwiązuje się do wybranego klonu. Pliki blokady pnpm 12 zawierają osobne dokumenty YAML dla pakietów narzędziowych i aplikacyjnych; narzędzia wydawnicze odczytują graf importerów aplikacji poprzez te dokumenty.
 
 ## Praca nad dokumentacją {#work-on-the-documentation}
 
-Sklonuj repozytorium witryny do wybranego katalogu. Kopia robocza Omni nie jest wymagana do instalacji, podglądu ani zbudowania witryny za pomocą opublikowanego renderera:
+Sklonuj witrynę do wybranego katalogu. Kopia robocza Omni nie jest wymagana do instalacji, podglądu ani zbudowania witryny z jej wydanym rendererem:
 
 ```bash
 WEBSITE_DIR="/absolute/path/to/omnitron-website"
@@ -93,7 +93,7 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-Serwer deweloperski wypisuje swój lokalny adres URL. Przed przesłaniem zmiany uruchom następujące kontrole z katalogu głównego repozytorium witryny:
+Serwer deweloperski wypisuje swój lokalny adres URL. Przed wysłaniem zmiany uruchom następujące kontrole z katalogu głównego repozytorium witryny:
 
 ```bash
 pnpm check:content
@@ -101,9 +101,9 @@ pnpm typecheck
 pnpm build
 ```
 
-Kompilacja produkcyjna odrzuca uszkodzone odnośniki do stron oraz kotwice. Przetestuj wyszukiwanie na kompilacji produkcyjnej za pomocą `pnpm serve`; lokalny indeks wyszukiwania jest generowany podczas budowania.
+Budowanie produkcyjne odrzuca uszkodzone linki do stron oraz kotwice. Przetestuj wyszukiwanie na kompilacji produkcyjnej za pomocą `pnpm serve`; lokalny indeks wyszukiwania jest generowany podczas budowania.
 
-Kontrole spójności ze źródłami wymagają dodatkowo rewizji źródeł Omni zapisanej w pliku `src/data/api-index.json`. W przypadku zmiany dotyczącej wyłącznie tekstu dokumentacji poniższe polecenia tworzą osobną kopię roboczą źródeł w tej rewizji. Uruchom je z katalogu głównego witryny i wybierz nieużywaną lokalizację docelową dla `OMNI_SOURCE_DIR`; nie musi ona dzielić katalogu nadrzędnego z witryną:
+Kontrole inwentarza źródeł wymagają dodatkowo rewizji źródeł Omni zapisanej w `src/data/api-index.json`. W przypadku zmiany wyłącznie w treści opisowej poniższe polecenia tworzą osobną kopię roboczą źródeł w tej rewizji. Uruchom je z katalogu głównego witryny i wybierz nieużywaną ścieżkę docelową dla `OMNI_SOURCE_DIR`; nie musi ona współdzielić katalogu nadrzędnego z witryną:
 
 ```bash
 OMNI_SOURCE_DIR="/absolute/path/to/new/omni-source"
@@ -113,76 +113,76 @@ git -C "$OMNI_SOURCE_DIR" checkout --detach "$OMNI_REVISION"
 pnpm check:source "$OMNI_SOURCE_DIR"
 ```
 
-Te kontrole spójności nie wymagają instalowania ani budowania środowiska uruchomieniowego Omni. W przypadku istniejącej kopii roboczej źródeł ustaw `OMNI_SOURCE_DIR` na jej ścieżkę bezwzględną i zweryfikuj jej commit za pomocą `git -C "$OMNI_SOURCE_DIR" rev-parse HEAD` przed uruchomieniem `pnpm check:source "$OMNI_SOURCE_DIR"` z katalogu głównego witryny.
+Te kontrole inwentarza nie wymagają instalowania ani budowania środowiska uruchomieniowego Omni. Dla istniejącej kopii roboczej źródeł ustaw `OMNI_SOURCE_DIR` na jej ścieżkę bezwzględną i zweryfikuj jej commit za pomocą `git -C "$OMNI_SOURCE_DIR" rev-parse HEAD` przed uruchomieniem `pnpm check:source "$OMNI_SOURCE_DIR"` z katalogu głównego witryny.
 
-Kontrole te porównują wykazy, polecenia CLI, podścieżki pakietów, wartości domyślne, nazwy usług oraz pokrycie katalogu z kodem źródłowym. Weryfikują także wygenerowany indeks API względem dokładnego commita tej kopii roboczej. Nie potwierdzają one jednak, że każdy przykład w dokumentacji działa; uruchom przykłady, które zmieniasz.
+Kontrole te porównują ze źródłem inwentarze, polecenia CLI, podścieżki pakietów, wartości domyślne, nazwy usług oraz pokrycie katalogu. Weryfikują również wygenerowany indeks API względem dokładnego commitu tej kopii roboczej. Nie potwierdzają jednak, że każdy przykład w dokumentacji uruchamia się poprawnie; wykonaj samodzielnie przykłady, które zmieniasz.
 
-Podczas dokumentowania nowszych publicznych API ustaw `OMNI_SOURCE_DIR` na czystą, zatwierdzoną kopię roboczą platformy zawierającą te zmiany. Z katalogu głównego witryny uruchom `pnpm docs:api "$OMNI_SOURCE_DIR"` i przejrzyj wygenerowany indeks wraz ze zmianami w przewodnikach. Wypchnij ten dokładny commit Omni przed wypchnięciem zmian witryny: CI pobiera go przed weryfikacją dokumentacji i kierują do niego odnośniki do deklaracji. Nieopublikowana rewizja źródeł kończy się błędem podczas pobierania z komunikatem `upload-pack: not our ref`; wypchnij przejrzany kod źródłowy i uruchom kontrolę ponownie bez zmiany przypiętej rewizji. Renderer witryny oraz interaktywne przykłady nadal korzystają z opublikowanych wersji Lumen i Prism określonych w pliku blokady witryny.
+Dokumentując nowsze publiczne API, ustaw `OMNI_SOURCE_DIR` na czystą, zatwierdzoną kopię roboczą platformy zawierającą te zmiany. Z katalogu głównego witryny uruchom `pnpm docs:api "$OMNI_SOURCE_DIR"` i przejrzyj wygenerowany indeks wraz ze zmianami w przewodniku. Wypchnij dokładnie ten commit Omni przed wypchnięciem witryny: CI pobiera go przed weryfikacją dokumentacji, a linki do deklaracji wskazują właśnie na niego. Nieopublikowana rewizja źródeł powoduje błąd pobierania `upload-pack: not our ref`; wypchnij zrecenzowane źródła i uruchom kontrolę ponownie bez zmiany przypięcia. Renderer witryny oraz przykłady na żywo nadal korzystają z wydanych wersji Lumen i Prism zapisanych w pliku blokady witryny.
 
-## Pisanie użytecznej strony {#write-a-useful-page}
+## Tworzenie przydatnej strony {#write-a-useful-page}
 
-Na początku określ rezultat i wymagania wstępne. Dla przykładów uruchamialnych podawaj pełne nazwy plików, a fragmenty oznaczaj jako fragmenty. Wyjaśniaj domyślne ustawienia konfiguracji, błędy, zachowanie cyklu życia oraz kolejny krok operacyjny wszędzie tam, gdzie mają znaczenie dla czytelnika.
+Najpierw określ rezultat oraz wymagania wstępne. Dla uruchamialnych przykładów podawaj pełne nazwy plików, a fragmenty oznaczaj jako fragmenty. Wyjaśniaj domyślne ustawienia konfiguracji, błędy, zachowanie w cyklu życia oraz kolejny krok operacyjny wszędzie tam, gdzie mają one znaczenie dla czytelnika.
 
-- Stosuj wielkość liter jak w zdaniu (sentence case), jawne języki bloków kodu oraz odnośniki względne.
-- Odwołania do rozwiązań zewnętrznych ograniczaj do rzeczywistych zależności lub integracji.
-- Używaj neutralnych nazw przykładów oraz zarezerwowanych domen przykładowych.
-- Odwołuj się do publicznych ścieżek źródeł, które da się rozwiązać w świeżej kopii roboczej.
-- Propozycje oznaczaj jako **Design RFC** i wyraźnie odróżniaj je od dostarczonych API.
-- Dodaj stronę do pliku `src/data/sidebars.json`, aby czytelnicy mogli ją odnaleźć.
+- Stosuj pisownię jak w zdaniu (sentence case), jawne języki bloków kodu oraz linki względne.
+- Utrzymuj odniesienia do rozwiązań zewnętrznych powiązane z faktycznymi zależnościami lub integracjami.
+- Stosuj neutralne nazwy przykładowe oraz zastrzeżone domeny przykładowe.
+- Linkuj do publicznych ścieżek źródeł, które świeża kopia robocza jest w stanie rozwiązać.
+- Oznaczaj propozycje jako **Design RFC** i wyraźnie odróżniaj je od dostarczonych API.
+- Dodaj stronę do pliku `src/data/sidebars.json`, aby czytelnicy mogli ją znaleźć.
 
 ## Wprowadzanie zmian w kodzie {#change-the-code}
 
-Stosuj się do istniejących konwencji pakietu oraz instrukcji repozytorium. Podczas refaktoryzacji usuwaj zastąpione implementacje, aliasy oraz miejsca ich wywołań w tej samej zmianie. Aktualizuj publiczne eksporty, testy i dokumentację jednocześnie, a w przypadku zmiany kontraktu publicznego opisz ścieżkę migracji. W ramach poprawki błędu dodaj test regresyjny sprawdzający wadliwe zachowanie.
+Stosuj się do istniejących konwencji pakietu oraz instrukcji repozytorium. Podczas refaktoryzacji usuwaj zastąpione implementacje, aliasy oraz ich wywołania w ramach tej samej zmiany. Aktualizuj publiczne eksporty, testy i dokumentację jednocześnie, a przy zmianie kontraktu publicznego opisz migrację. W przypadku poprawki błędu dodaj test regresyjny sprawdzający błędne zachowanie.
 
-Zapisuj importy wyłącznie typów w sposób jawny i używaj rozszerzeń `.js` dla względnych importów ESM. Korzystaj z konfiguracji lintera i formatowania obowiązującej w repozytorium.
+Zapisuj importy samych typów w sposób jawny i używaj rozszerzeń `.js` dla względnych importów ESM. Korzystaj z konfiguracji lintera i formatowania obowiązującej w repozytorium.
 
 ## Przesyłanie zmiany {#submit-a-change}
 
-Otwórz ukierunkowany pull request w repozytorium, w którym wprowadzono zmiany. Opisz problem, wynikowe zachowanie oraz kontrole, które faktycznie uruchomiłeś. Powiąż powiązany PR dokumentacji, gdy kod i podręcznik muszą zmienić się razem.
+Otwórz ukierunkowany pull request w repozytorium, które zmieniłeś. Opisz problem, wynikowe zachowanie oraz kontrole, które faktycznie uruchomiłeś. Podlinkuj powiązany PR w dokumentacji, gdy kod i podręcznik wymagają jednoczesnej zmiany.
 
-Używaj opisowego tytułu w konwencji conventional commits, takiego jak `fix(titan-cache): invalidate tagged entries` lub `docs(netron): explain HTTP startup`.
+Użyj opisowego tytułu w konwencji conventional commits, na przykład `fix(titan-cache): invalidate tagged entries` lub `docs(netron): explain HTTP startup`.
 
 ## Proces wydawniczy {#release-process}
 
-Repozytorium wykorzystuje Xec jako silnik skryptowy. Zapisane w repozytorium receptury uruchamia się przez przypięte CLI zainstalowane za pomocą `pnpm install --frozen-lockfile`; `pnpm release` jest tym samym punktem wejścia co `pnpm exec xec release`. Nie jest wymagany żaden tymczasowy wydawca ani osobista konfiguracja powłoki.
+Repozytorium wykorzystuje Xec jako silnik skryptowy. Uruchamiaj zapisane w repozytorium receptury przez przypięte CLI zainstalowane za pomocą `pnpm install --frozen-lockfile`; `pnpm release` stanowi ten sam punkt wejścia co `pnpm exec xec release`. Nie jest wymagana żadna tymczasowa konfiguracja wydawcy ani osobistej powłoki.
 
-Implementacje znajdują się w `.xec/commands/`: `release`, `release-build`, `check-packages`, `reproduce` oraz `update`. Rejestrują one swoje opcje, argumenty i podpolecenia aktualizacji bezpośrednio w Xec — nie istnieje żaden drugi parser argumentów ani alternatywny skrypt wydawniczy. Użyj `pnpm exec xec release --help`, `pnpm exec xec update --help` lub `--help` dla konkretnego podpolecenia. Nieznane opcje, nadmiarowe argumenty oraz sprzeczne operacje wydawnicze kończą się błędem przed wykonaniem akcji.
+Implementacje znajdują się w `.xec/commands/`: `release`, `release-build`, `check-packages`, `reproduce` oraz `update`. Rejestrują one swoje opcje, argumenty i podpolecenia `update` bezpośrednio w Xec; nie istnieje żaden drugi parser argumentów ani alternatywny skrypt wydawniczy. Użyj `pnpm exec xec release --help`, `pnpm exec xec update --help` lub `--help` dla konkretnego podpolecenia. Nieznane opcje, nadmiarowe argumenty oraz sprzeczne operacje wydawnicze kończą się błędem przed rozpoczęciem działania.
 
-Na czystej gałęzi `main` wybierz nieużywaną, stabilną wersję `VERSION` i zapisz zmiany w sekcji `## [Unreleased]` pliku `CHANGELOG.md`. Przejrzyj listę pakietów oraz plan wydania.
+Z poziomu czystej gałęzi `main` wybierz nieużywaną stabilną wartość `VERSION` i zapisz zmiany w sekcji `## [Unreleased]` pliku `CHANGELOG.md`. Sprawdź wykaz pakietów oraz plan wydania.
 
 ```sh
 pnpm exec xec release --list
 pnpm exec xec release "$VERSION" --dry-run --managed-registry
 ```
 
-Próbny przebieg (`dry run`) sprawdza zdalny tag oraz dostępność pakietów bez rezerwowania wersji. Aby wykonać pełne wydanie, wyznaczony wydawca uruchamia następne polecenie na hoście operatora. **Wypycha ono kod źródłowy wraz z tagiem, publikuje pakiety i tworzy wydanie w serwisie GitHub.** Działające usługi pozostają nienaruszone.
+Próbne uruchomienie sprawdza dostępność zdalnego tagu i pakietów bez blokowania tej wersji. W przypadku pełnego wydania wyznaczony wydawca uruchamia kolejne polecenie na hoście operatora. **Powoduje ono wypchnięcie kodu źródłowego i tagu, publikację pakietów oraz utworzenie wydania GitHub.** Działające usługi pozostają nietknięte.
 
 ```sh
 pnpm exec xec release "$VERSION" --ship --managed-registry
 pnpm exec xec release "$VERSION" --published
 ```
 
-`--ship` zleca przygotowanie wersji dla systemu Linux w serwisie GitHub i oczekuje na zakończenie wymaganych zadań CI dla kodu źródłowego na tym dokładnym commicie. Xec weryfikuje zapieczętowaną paczkę oraz tag, zanim lokalny wydawca będzie mógł wysłać archiwa. Końcowe potwierdzenie `complete: true` pojawia się po sprawdzeniu archiwów, wersji, rewizji Git oraz notatek do wydania. `--published` porównuje metadane z publicznego rejestru z tagiem GitHub i listą pakietów niezależnie od lokalnych archiwów.
+`--ship` zleca przygotowanie na systemie Linux w serwisie GitHub i oczekuje na zakończenie wymaganych zadań CI dla kodu źródłowego na tym konkretnym commicie. Xec weryfikuje zapieczętowaną partię oraz tag, zanim lokalny wydawca będzie mógł wysłać pakiety. Końcowe potwierdzenie `complete: true` jest wystawiane po sprawdzeniu archiwów, wersji, rewizji Git oraz notatek do wydania. `--published` porównuje metadane publicznego rejestru z tagiem GitHub i wykazem niezależnie od lokalnych archiwów.
 
 ### Przygotowanie lokalne {#prepare-a-release-locally}
 
-W przypadku osobnego przygotowania lokalnego i późniejszej publikacji zacznij od docelowego commita źródłowego.
+W celu oddzielnego lokalnego przygotowania i późniejszej publikacji zacznij od dokładnego commita źródłowego.
 
 ```sh
 pnpm exec xec release <version> --prepare
 ```
 
-To polecenie zatwierdza zsynchronizowane wersje publiczne, buduje i sprawdza archiwa pakietów w odizolowanym eksporcie kodu źródłowego, a po pozytywnej weryfikacji konsumenckiej tworzy lokalny tag opisany (annotated tag). Publikacja korzysta właśnie z tych zaakceptowanych archiwów. Niezależne porównanie budowań, CI oraz natywne przejście/wycofanie należą do osobnej kwalifikacji środowiska uruchomieniowego opisanej poniżej; publikacja w npm nie wymaga tej kwalifikacji ani nie aktywuje instalacji.
+To polecenie zatwierdza zsynchronizowane wersje publiczne, buduje i weryfikuje archiwa pakietów w odizolowanym eksporcie kodu źródłowego oraz tworzy lokalny tag z adnotacją po przejściu akceptacji konsumenckiej. Publikacja wykorzystuje te zaakceptowane archiwa. Niezależne porównanie budowania, CI oraz natywne przejście/wycofanie należą do opisanej poniżej osobnej kwalifikacji środowiska uruchomieniowego; publikacja w npm nie wymaga tej kwalifikacji ani nie aktywuje instalacji.
 
-Producent buduje i zamraża swoje środowisko uruchomieniowe jednokrotnie. Xec pakuje każdy publiczny pakiet raz, dodaje dokładne informacje o pochodzeniu kodu źródłowego (provenance), waliduje go i zachowuje wynikową niezmienną paczkę przed akceptacją konsumencką. Testy konsumenckie odczytują dokładnie te same bajty archiwum — nigdy nie tworzą paczki zastępczej. Ten kontrakt wymaga opublikowanego Xec Ops. Dla wersji Omnitron 0.4.43 przestrzeń robocza oraz CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.10`. Zachowaj plik blokady (lockfile) zapisany w repozytorium.
+Producent buduje i zamraża swoje środowisko uruchomieniowe raz. Xec pakuje każdy pakiet publiczny jednokrotnie, dodaje jego dokładne pochodzenie źródłowe, przeprowadza walidację (w tym samowystarczalnych map źródeł wewnątrz spakowanych archiwów) i zachowuje wynikową niezmienną partię przed akceptacją konsumencką. Testy konsumenckie odczytują dokładnie te same bajty archiwum; nigdy nie pakują zamiennika. Ten kontrakt wymaga opublikowanego Xec Ops. Dla wersji Omnitron 0.4.45 obszar roboczy i CLI przypinają kompatybilne pakiety Xec w zakresie `^0.13.11`. Zachowaj zatwierdzony w repozytorium plik lockfile.
 
-Jeśli akceptacja się nie powiedzie, powtórz `--prepare` z tego samego czystego commita i danych wejściowych. Xec weryfikuje `producer.json` oraz każde archiwum, a następnie uruchamia akceptację w świeżej migawce zawierającej wyłącznie kod źródłowy. Instaluje narzędzia weryfikacyjne, lecz nie przebudowuje producenta. Końcowy plik `release.json` jest zapisywany dopiero po pomyślnej akceptacji i sprzątaniu. Zmienione dane wejściowe lub uszkodzone archiwum skutkują jawną odmową wykonania, a nie chybieniem pamięci podręcznej po cichu uruchamiającym kolejne budowanie.
+Jeśli akceptacja zakończy się niepowodzeniem, powtórz `--prepare` z tego samego czystego commita i tych samych danych wejściowych. Xec weryfikuje `producer.json` oraz każde archiwum, a następnie uruchamia akceptację w świeżej migawce zawierającej wyłącznie kod źródłowy. Instaluje narzędzia weryfikacyjne, lecz nie buduje ponownie producenta. Końcowy plik `release.json` jest zapisywany dopiero po pomyślnym zakończeniu akceptacji i sprzątania. Zmienione dane wejściowe lub uszkodzone archiwum skutkują jawnym odrzuceniem, a nie pominięciem pamięci podręcznej, które po cichu uruchamia kolejne budowanie.
 
-Kwalifikacja środowiska uruchomieniowego weryfikuje zaakceptowane pierwsze budowanie oraz wykonuje jeszcze jedno budowanie ze świeżego pobrania kodu (checkout) i zamrożonej instalacji. Przygotowanie i kwalifikacja środowiska uruchomieniowego wykorzystują więc dwa niezależne, czyste budowania. Oba używają tego samego commita, wersji Node, platformy, architektury, przypiętego pnpm oraz polityki budowania, z wyłączonym odczytem z pamięci podręcznej budowania. Środowisko jest jawnie zastępowane, a nie nakładane: wybierane są wymagane ustawienia systemu, narzędzi i pamięci podręcznej oraz publiczne dane wejściowe Vite; uprawnienia demona i zastane poświadczenia Turbo są wykluczone. Potwierdzenia wiążą skróty środowiska i konfiguracji, zamrożony lockfile oraz domknięcie zainstalowanych sterowników Xec bez zapisywania wartości poświadczeń. Zmienna `NODE_OPTIONS` może ustawiać limity zasobów i diagnostyki, ale nie może wstrzykiwać zewnętrznych loaderów do producenta. Obaj producenci wykonują oczekujące budowania zależności zgodnie z polityką pnpm zapisaną w repozytorium, bez przywracania pamięci podręcznej natywnych efektów ubocznych. Zapieczętowane środowisko uruchomieniowe, Console oraz znormalizowane archiwa pakietów muszą być identyczne. Brakujące, zmienione lub niezgodne dowody przygotowania zatrzymują kwalifikację. Zadania CI oraz natywne nadal wykonują własne budowania dla docelowych platform. Samodzielna bramka `pnpm check:reproducibility` wykonuje dwa świeże budowania, jeśli nie dostarczono etapu przygotowania.
+Kwalifikacja środowiska uruchomieniowego weryfikuje zaakceptowane pierwsze budowanie oraz przeprowadza jeszcze jedno budowanie ze świeżej kopii roboczej i zamrożonej instalacji. Przygotowanie oraz kwalifikacja środowiska uruchomieniowego wykorzystują więc łącznie dwa niezależne czyste budowania. Oba korzystają z tego samego commita, wersji Node, platformy, architektury, przypiętego pnpm oraz polityki budowania, przy wyłączonym odczycie z pamięci podręcznej budowania. Środowisko jest jawnie zastępowane, a nie nakładane: wybierane są wymagane ustawienia systemowe/narzędziowe/pamięci podręcznej oraz publiczne zmienne wejściowe Vite; uprawnienia demona i zastane poświadczenia Turbo są wykluczane. Potwierdzenia wiążą skróty środowiska i konfiguracji, zamrożony plik lockfile oraz domknięcie zainstalowanych sterowników Xec bez zapisywania wartości poświadczeń. `NODE_OPTIONS` może określać limity zasobów i diagnostyki, ale nie może wstrzykiwać zewnętrznych loaderów do producenta. Obaj producenci wykonują oczekujące budowania zależności zgodnie z zatwierdzoną w repozytorium polityką pnpm bez przywracania natywnych pamięci podręcznych skutków ubocznych. Zapieczętowane środowisko uruchomieniowe, Console oraz znormalizowane archiwa pakietów muszą być identyczne. Brakujący, zmieniony lub niekompatybilny dowód przygotowania zatrzymuje kwalifikację. Zadania CI i natywne nadal wykonują własne budowania specyficzne dla docelowej platformy. Samodzielna bramka `pnpm check:reproducibility` wykonuje dwa świeże budowania, gdy nie dostarczono wcześniejszego przygotowania.
 
-W ramach każdego budowania przestrzeni roboczej `pnpm build` zleca zadania `build` i `build:titan` w jednym grafie Turbo, dzięki czemu wspólne wymagania wstępne wykonują się raz przy zachowaniu zadeklarowanej kolejności. Pełne zadanie testów przestrzeni roboczej kończy to budowanie przed uruchomieniem `pnpm test:ci --only` z `TURBO_FORCE=true`: każdy standardowy test pakietu wykonuje się bez przywracania wyników z pamięci podręcznej, a jego wymagania wstępne są już gotowe. Zwykłe polecenie programistyczne `pnpm test:ci` nadal buduje wymagania wstępne. Zmiany te eliminują powieloną pracę; całkowity czas wydania zależy od ukończonych przebiegów lokalnych i zdalnych.
+W ramach każdego budowania obszaru roboczego polecenie `pnpm build` uruchamia `scripts/ci/workspace-build.mjs`, zlecając `build` oraz `build:titan` w jednym grafie Turbo i weryfikując zaplanowane zadania oraz skróty wejściowe względem `.turbo/runs/*.json`, dzięki czemu współdzielone wymagania wstępne wykonują się raz przy zachowaniu zadeklarowanej kolejności. `pnpm exec xec verify --ci --serial` uruchamia zestaw weryfikacyjny z flagami `--concurrency=1` i `--workspace-concurrency=1` w przypadku izolowania środowisk budujących o ograniczonych zasobach. Pełne zadanie testowe obszaru roboczego kończy to budowanie przed uruchomieniem `pnpm test:ci --only` ze zmienną `TURBO_FORCE=true`: każdy zwykły test pakietu wykonuje się bez przywracania zapisanych w pamięci podręcznej wyników, a jego wymagania wstępne są już gotowe. Zwykłe polecenie deweloperskie `pnpm test:ci` nadal buduje wymagania wstępne. Zmiany te eliminują powielaną pracę; całkowity czas trwania wydania zależy od zakończonych uruchomień lokalnych i zdalnych.
 
-Zadanie reprodukowalności w CI instaluje tę samą zamrożoną przestrzeń roboczą przed uruchomieniem `pnpm check:reproducibility`, które wywołuje przypięty silnik Xec. Świeży runner nie zależy od globalnie zainstalowanego Xec ani od wyników budowania innego zadania.
+Zadanie odtwarzalności w CI instaluje ten sam zamrożony obszar roboczy przed uruchomieniem `pnpm check:reproducibility`, które wywołuje przypięty silnik Xec. Świeży runner nie jest zależny od globalnie zainstalowanego Xec ani od wyników budowania z innego zadania.
 
 Uruchom kwalifikację środowiska uruchomieniowego dla przejścia zarządzanej instalacji:
 
@@ -190,89 +190,93 @@ Uruchom kwalifikację środowiska uruchomieniowego dla przejścia zarządzanej i
 pnpm exec xec release <version> --qualify --previous <full-previous-commit> --push-source
 ```
 
-`--push-source` wypycha wyłącznie dokładną gałąź źródłową na potrzeby CI; pomiń tę flagę, jeśli publikacja w Git odbywa się osobno. Niezależne porównanie budowań, CI oraz natywne przejście/wycofanie działają współbieżnie. Plik `.xec/release-policy.mjs` wybiera wykonawcę CI oraz dokładne wersje Node. To repozytorium korzysta z GitHub Actions; wdrażanie aplikacji nie wymaga serwisu GitHub.
+`--push-source` wypycha wyłącznie dokładną gałąź źródłową na potrzeby CI; pomiń tę flagę, gdy publikacja w Git odbywa się osobno. Niezależne porównanie budowania, CI oraz natywne przejście/wycofanie działają równolegle. `.xec/release-policy.mjs` wybiera środowisko wykonawcze CI oraz dokładne wersje Node. To repozytorium korzysta z GitHub Actions; wdrażanie aplikacji nie wymaga GitHuba.
 
-Kwalifikacja wiąże każdy wynik z kandydującym commitem, poprzednim backendem, polityką oraz wersją Node używaną do budowania. Wymaga przejścia wszystkich skonfigurowanych zadań CI oraz natywnego przejścia i wycofania na każdej skonfigurowanej wersji Node. Te kontrole dopuszczają aktualizacje środowiska uruchomieniowego — sama akceptacja npm nie jest wystarczająca. Utracona odpowiedź wywołania przepływu pracy (workflow dispatch) jest uzgadniana na podstawie zapisanej intencji; powtórzenie polecenia nie wysyła duplikatu. Nieudany przebieg natywny pozostaje oznaczony jako nieudany. Sprawdź go przed jawnym ponowieniem przebiegu w GitHub — Xec wykryje nową próbę po wznowieniu kwalifikacji.
+Kwalifikacja wiąże każdy wynik z kandydującym commitem, poprzednim backendem, polityką oraz wersją Node użytą do budowania. Wymaga przejścia wszystkich skonfigurowanych zadań CI oraz natywnego przejścia i wycofania na każdej skonfigurowanej wersji Node. Te kontrole dopuszczają aktualizacje środowiska uruchomieniowego; sama akceptacja npm ich nie spełnia. Utracona odpowiedź na wyzwolenie przepływu pracy jest uzgadniana za pomocą zapisanej intencji; powtórzenie polecenia nie wyzwala duplikatu. Nieudane uruchomienie natywne pozostaje nieudane. Sprawdź je przed jawnym ponowieniem uruchomienia w GitHub; Xec zaobserwuje nową próbę po wznowieniu kwalifikacji.
 
 ```sh
 pnpm exec xec release <version> --qualify --previous <full-previous-commit>
 ```
 
-Dowody przygotowania są przechowywane w `.release-artifacts/qualification/<commit>/preparation/`: plik `BUILD.json` środowiska uruchomieniowego rejestruje produkcję, natomiast `PREPARATION.json`, `sdk/` i `sdk-inventory.json` są finalizowane dopiero po zapieczętowaniu zaakceptowanej paczki przez Xec. Sam plik `BUILD.json` nie stanowi akceptacji konsumenckiej ani uprawnienia do publikacji. Katalog kwalifikacji przechowuje `qualification.json` z dowodami każdego etapu, a także `QUALIFICATION.json` zaakceptowanego niezależnego budowania oraz archiwa środowiska uruchomieniowego i SDK. Po wznowieniu ukończone etapy są ponownie weryfikowane i wykorzystywane powtórnie. Częściowy katalog budowania nie stanowi ukończonego potwierdzenia. Powtórzenie `--qualify` wznawia tę kwalifikację środowiska uruchomieniowego; nie publikuje ono pakietów.
+Dowody przygotowania są przechowywane w katalogu `.release-artifacts/qualification/<commit>/preparation/`: plik `BUILD.json` środowiska uruchomieniowego rejestruje wytworzenie, natomiast `PREPARATION.json`, `sdk/` oraz `sdk-inventory.json` są finalizowane dopiero po zapieczętowaniu zaakceptowanej partii przez Xec. Sam plik `BUILD.json` nie stanowi akceptacji konsumenckiej ani uprawnienia do publikacji. Katalog kwalifikacji przechowuje `qualification.json` z dowodami dla każdego etapu, a także plik `QUALIFICATION.json`, środowisko uruchomieniowe oraz archiwa SDK z zaakceptowanego niezależnego budowania. Po wznowieniu ukończone etapy są ponownie weryfikowane i używane ponownie. Częściowy katalog budowania nie stanowi ukończonego potwierdzenia. Powtórzenie `--qualify` wznawia tę kwalifikację środowiska uruchomieniowego; nie publikuje pakietów.
 
-`pnpm exec xec release <version> --status` sprawdza zaakceptowane archiwa npm oraz potwierdzenia publikacji bez wykonywania budowań, wywołań przepływów pracy ani zmian w potwierdzeniach. Raportuje gotowość do publikacji, a nie gotowość do aktywacji środowiska uruchomieniowego.
+`pnpm exec xec release <version> --status` sprawdza zaakceptowane archiwa npm i potwierdzenia publikacji bez budowania, wyzwalania przepływów pracy ani modyfikowania potwierdzeń. Raportuje gotowość do publikacji, a nie gotowość do aktywacji środowiska uruchomieniowego.
 
-Natywne CI zachowuje faktycznie przetestowane linuksowe środowiska uruchomieniowe. Xec pobiera je, weryfikuje ich źródło, przebieg, próbę, sumę kontrolną archiwum oraz skrót środowiska uruchomieniowego, a następnie rozpakowuje je za pomocą walidatora archiwów Omnitron. Aby użyć zewnętrznego woluminu budowania, umieść na nim kopię roboczą wydania, katalog tymczasowy oraz pamięć podręczną menedżera pakietów. W systemach Unix Xec wymaga, aby `.release-artifacts` oraz jego katalog wersji były rzeczywistymi katalogami należącymi do operatora wydania z uprawnieniami `0700`. Zakończ proces z tej kopii roboczej, w której zdalne repozytorium `origin` wskazuje na repozytorium projektu.
+Natywne CI zachowuje faktycznie przetestowane środowiska uruchomieniowe dla systemu Linux. Xec pobiera je, weryfikuje ich źródło, uruchomienie, próbę, sumę kontrolną archiwum oraz skrót środowiska uruchomieniowego, a następnie rozpakowuje je za pomocą walidatora archiwów Omnitron. Aby użyć zewnętrznego wolumenu budowania, umieść kopię roboczą wydania, katalog tymczasowy oraz pamięci podręczne menedżera pakietów na tym wolumenie. W systemach Unix Xec wymaga, aby `.release-artifacts` oraz jego katalog wersji były rzeczywistymi katalogami należącymi do operatora wydania z uprawnieniami `0700`. Zakończ proces z poziomu tej kopii roboczej, gdzie `origin` wskazuje na repozytorium projektu.
 
-Przygotowanie pakietów sprawdza razem CLI i Netron React, kompletne publiczne SDK oraz Lumen osobno. Kontrole SSR, MCP i przeglądarkowe Lumen korzystają z zainstalowanego pakietu i jego opcjonalnych zależności. Sprawdź `release.json`, skróty SHA-512 oraz `NOTES.md` w `.release-artifacts/<version>/<commit>/`.
+Przygotowanie pakietów sprawdza razem CLI i Netron React, kompletne publiczne SDK oraz Lumen samodzielnie. Kontrole SSR, MCP i przeglądarkowe pakietu Lumen wykorzystują zainstalowany pakiet i jego opcjonalne zależności. Sprawdź `release.json`, skróty SHA-512 oraz `NOTES.md` w `.release-artifacts/<version>/<commit>/`.
 
-Opublikuj zapieczętowaną paczkę:
+Opublikuj zapieczętowaną partię:
 
 ```sh
 pnpm exec xec release <version> --finish --managed-registry
+# Or finish an earlier prepared ancestor commit after main has advanced:
+pnpm exec xec release <version> --finish --managed-registry --workspace <abs-dir> --prepared-commit <sha>
 ```
 
-Publikacja weryfikuje zaakceptowaną listę archiwów, kanoniczne potwierdzenia producenta i akceptacji, commit źródłowy, recepturę, politykę oraz plik blokady zależności. Brak akceptacji, niekompletne sprzątanie lub zmienione dowody uniemożliwiają publikację. Nie powtarza ona budowań, testów konsumenckich ani obliczania skrótów drzewa środowiska uruchomieniowego; proces publikacji może używać innej wersji Node lub innego środowiska niż zapisany producent.
+Publikacja weryfikuje wykaz zaakceptowanych archiwów, kanoniczne potwierdzenia producenta i akceptacji, commit źródłowy, recepturę, politykę oraz plik lockfile zależności. Brak akceptacji, niekompletne sprzątanie lub zmienione dowody uniemożliwiają publikację. Publikacja nie powtarza budowania, kontroli konsumenckich ani obliczania skrótu drzewa środowiska uruchomieniowego; proces publikacji może używać innej wersji Node lub innego środowiska niż zarejestrowany producent.
 
-Przesłać zapieczętowane archiwa może wyłącznie zarządzany wydawca. Przepływ pracy GitHub pobiera zależności anonimowo i nie ma uprawnień do publikacji. Lokalny operator potrzebuje zakończonego sukcesem wypchnięcia źródeł do CI dla tej dokładnej rewizji na gałęzi `main`, nawet w przypadku osobno przygotowanej paczki.
+Wyłącznie zarządzany wydawca może wysłać zapieczętowane archiwa. Przepływ pracy GitHub pobiera zależności anonimowo i nie może publikować. Lokalny operator potrzebuje pomyślnego wypchnięcia kodu źródłowego do CI dla tej dokładnej rewizji na `main`, nawet w przypadku osobno przygotowanej partii.
 
 ### Dostęp do rejestru i odzyskiwanie {#browser-approval-for-a-package-batch}
 
 Zachowaj oryginalny commit wersji, tag z adnotacją oraz katalog `.release-artifacts/`.
-Użyj polecenia `pnpm exec xec release "$VERSION" --status`, aby ustalić, co
-pozostało do wykonania.
+Użyj `pnpm exec xec release "$VERSION" --status`, aby ustalić, co pozostało do wykonania.
 
 | Obserwacja | Następny krok |
 | --- | --- |
-| `waiting-for-preparation` | Powtórz oryginalne polecenie `--ship --managed-registry` na tym samym commicie, aby odszukać zapisane żądanie GitHub. |
-| `awaiting-acceptance` | Powtórz `--prepare`, aby wykonać przygotowanie lokalne. Xec ponownie wykorzysta zapieczętowane archiwa. |
+| `waiting-for-preparation` | Powtórz pierwotne polecenie `--ship --managed-registry` na tym samym commicie, aby odszukać zapisane żądanie GitHub. |
+| `awaiting-acceptance` | Powtórz `--prepare` dla przygotowania lokalnego. Xec ponownie wykorzysta zapieczętowane archiwa. |
 | `prepared` | Użyj `--finish --managed-registry`. Xec sprawdzi całą partię przed wypchnięciem tagu. |
-| `partial-publication` | Sprawdź oryginalne potwierdzenia przesłania. Po wyjaśnieniu wszelkich wątpliwości użyj `--resume --managed-registry` z dokładnym zdalnym tagiem. |
-| `registry-receipts-complete` | Zweryfikuj za pomocą `--published`. Jeśli brakuje wydania GitHub, odzyskaj je osobno. |
+| `partial-publication` | Sprawdź pierwotne potwierdzenia wysłania. Po wyjaśnieniu wszelkich wątpliwości użyj `--resume --managed-registry` z dokładnym zdalnym tagiem. |
+| `registry-receipts-complete` | Zweryfikuj za pomocą `--published`. Odzyskaj wydanie GitHub osobno, jeśli go brakuje. |
 
-Niepewne przesłanie mogło się już powieść. Przed kontynuowaniem potwierdź zapisaną wersję
-u operatora rejestru. Pozostaw dziennik w nienaruszonym stanie.
-Ponowne przesłanie w ramach testu jest niebezpieczne.
+Niepewne wysłanie mogło już zakończyć się powodzeniem. Przed kontynuacją potwierdź
+zapisaną wersję u operatora rejestru. Zachowaj dziennik w nienaruszonym stanie.
+Ponowne wysłanie nie jest bezpieczne jako test.
 
 Aby odzyskać brakujące wydanie GitHub, ustaw `CHECKOUT` na katalog główny czystego
-pobrania (checkout) oryginalnego tagu wraz z jego oryginalnymi archiwami, notatkami i potwierdzeniami.
-Bieżący sterownik weryfikuje tag oraz pobrane archiwa i może utworzyć
-wydanie GitHub. Nie może natomiast przesyłać pakietów ani modyfikować istniejącego wydania.
+checkoutu oryginalnego tagu wraz z jego oryginalnymi archiwami, notatkami i potwierdzeniami.
+Bieżący sterownik weryfikuje tag oraz pobrane archiwa i może utworzyć wydanie GitHub.
+Nie może natomiast wysyłać pakietów ani modyfikować istniejącego wydania.
 
 ```sh
 pnpm exec xec release "$VERSION" --github-only --workspace "$CHECKOUT"
 pnpm exec xec release "$VERSION" --published
 ```
 
-### Poprawianie nieprzesłanego szkicu {#correct-an-unsubmitted-draft}
+### Poprawianie niewysłanej wersji roboczej {#correct-an-unsubmitted-draft}
 
 Jeśli kwalifikacja wykryje defekt po lokalnym przygotowaniu, zachowaj przygotowany
-commit w czystym pobraniu (checkout) tego samego repozytorium wraz z jego oryginalnymi archiwami.
-Zatwierdź poprawkę na gałęzi `main`, a następnie uruchom
-`pnpm exec xec release <version> --supersede <old-checkout>` z gałęzi `main`.
-Xec weryfikuje stare zapieczętowane artefakty, odrzuca jakikolwiek dziennik publikacji lub zdalny
-tag i zachowuje obiekt z adnotacją pod `refs/release-attempts/` przed
-usunięciem starego lokalnego tagu za pomocą operacji compare-and-swap. Nigdy nie zmienia wersji npm
-ani zdalnej referencji. Następnie powtórz przygotowanie na nowym commicie. Wydanie, które
-zostało już przesłane, musi wznowić dokładnie te same bajty albo użyć nowej wersji.
+commit w czystym checkoucie tego samego repozytorium wraz z oryginalnymi archiwami.
+Zatwierdź poprawkę na gałęzi `main`, a następnie uruchom z `main` polecenie
+`pnpm exec xec release <version> --supersede <old-checkout>`.
+Xec weryfikuje stare zapieczętowane artefakty, odrzuca operację w razie istnienia
+dziennika publikacji lub zdalnego tagu i zachowuje obiekt z adnotacją w
+`refs/release-attempts/` przed usunięciem starego lokalnego tagu za pomocą operacji
+compare-and-swap. Nigdy nie zmienia wersji npm ani zdalnej referencji. Następnie
+powtórz przygotowanie na nowym commicie. Wydanie, które zostało już wysłane,
+musi wznowić publikację dokładnie tych samych bajtów lub użyć nowej wersji.
 
-### Nadzorowane aktualizacje kontrolera {#managed-controller-updates}
+### Zarządzane aktualizacje kontrolera {#managed-controller-updates}
 
-Xec koordynuje aktualizację przez istniejące API cyklu życia Omnitron. Demon
-odpowiada za sprawdzanie ról, niezmienne przypięcia środowisk uruchomieniowych, blokady operacji, postęp oraz wycofywanie zmian.
-Xec nie zatrzymuje usług przez SSH ani nie implementuje innego właściciela procesów.
+Xec koordynuje aktualizację za pośrednictwem istniejącego interfejsu API cyklu życia
+Omnitron. Demon odpowiada za sprawdzanie ról, niezmienne przypięcia środowiska
+uruchomieniowego, blokady operacji, postęp oraz wycofywanie zmian. Xec nie
+zatrzymuje usług przez SSH ani nie implementuje własnego mechanizmu zarządzania procesami.
 
-Z zakwalifikowanego pobrania (checkout) przygotuj wybrane zarejestrowane węzły zdalne dla
-opublikowanej wersji wydania:
+Z poziomu zakwalifikowanego checkoutu przygotuj wybrane zarejestrowane węzły
+zdalne do opublikowanej wersji wydania:
 
 ```sh
 pnpm exec xec update plan <version> --node test-controller --node production-controller
 ```
 
-Przepis importuje zachowane natywne środowiska uruchomieniowe, przygotowuje pasujące warianty
-i zwraca trwały plan Omnitron. Nie aktywuje ich. Przejrzyj ten plan oraz
-jego wpływ przed zastosowaniem (podając `--release <version>` zgodnie z
-przejrzanym planem oraz `--managed-registry` podczas pobierania z nadzorowanego rejestru):
+Receptura importuje zachowane natywne środowiska uruchomieniowe, przygotowuje
+pasujące warianty w obszarze przejściowym i zwraca trwały plan Omnitron. Nie
+aktywuje ich. Przejrzyj ten plan i jego wpływ przed zastosowaniem (podając
+`--release <version>` zgodnie z przejrzanym planem oraz `--managed-registry`
+podczas pobierania z zarządzanego rejestru):
 
 ```sh
 pnpm exec xec update apply <plan-id> --release <version>
@@ -280,20 +284,22 @@ pnpm exec xec update status <plan-id>
 pnpm exec xec update reconcile <plan-id>
 ```
 
-Aby zakwalifikować opublikowaną wersję lub pobrać środowisko uruchomieniowe commita przed planowaniem, użyj
-`pnpm exec xec update qualify <version>` albo `pnpm exec xec update fetch <commit>`.
+Aby zakwalifikować opublikowaną wersję lub pobrać środowisko uruchomieniowe
+commita przed planowaniem, użyj `pnpm exec xec update qualify <version>` albo
+`pnpm exec xec update fetch <commit>`.
 
-Zablokowana lub niepewna operacja zachowuje swoje potwierdzenie i zwraca niezerowy kod wyjścia
-wraz z powodem podanym przez kontroler. Niezgodność migracji wymaga osobnego
-przejścia bazy danych; przepis nie omija tej odmowy.
+Zablokowana lub niepewna operacja zachowuje swoje potwierdzenie i zwraca niezerowy
+kod wyjścia wraz z uzasadnieniem kontrolera. Niezgodność migracji wymaga osobnego
+przejścia bazy danych; receptura nie omija tej odmowy.
 
-Użyj `--request-id <uuid>`, aby ponownie wykorzystać znane żądanie planowania. Po utracie
-odpowiedzi aktywacji sprawdź lub uzgodnij ten identyfikator; nigdy nie powtarzaj aktywacji
-w ciemno. Już zakwalifikowane środowisko uruchomieniowe z innego buildera można podać za pomocą
-`--runtime <directory>`. Flaga `--cli <executable>` wybiera CLI kontrolera floty.
+Użyj `--request-id <uuid>`, aby ponownie wykorzystać znane żądanie planowania.
+Po utracie odpowiedzi aktywacji sprawdź lub uzgodnij ten identyfikator; nigdy nie
+powtarzaj aktywacji na ślepo. Zakwalifikowane już środowisko uruchomieniowe z
+innego środowiska budowania można przekazać za pomocą `--runtime <directory>`.
+Flaga `--cli <executable>` wskazuje CLI kontrolera floty.
 
-Dla ukończonej lokalnej partii zmian użyj natywnego polecenia local-sync (lub
-`local-auto`, gdy zakres lokalnego stosu pozostaje bez zmian):
+Dla ukończonej lokalnej partii zmian deweloperskich użyj natywnego polecenia
+local-sync (lub `local-auto`, gdy zakres lokalnego stosu nie uległ zmianie):
 
 ```sh
 pnpm exec xec update local-sync
@@ -303,50 +309,82 @@ pnpm exec xec update local-auto --commit <sha> --dry-run
 pnpm exec xec update local-auto --commit <sha>
 ```
 
-Przygotowanie zwraca przegląd nadzoru, Console oraz dokładny wybór lokalnych
-stosów. Zastosowanie skrótu może zrestartować te aplikacje; najpierw przejrzyj zakres
-oraz ograniczenia odzyskiwania. Po przerwaniu sprawdź status. Jeśli
-kandydat obsługuje już przejrzany stan, użyj
-`local-sync --review <sha256> --reconcile`; rejestruje to pełną akceptację bez
-restartowania czegokolwiek. W razie potrzeby zażądaj przywrócenia za pomocą
-`local-sync --review <sha256> --rollback`. Wygasła obserwacja akceptacji
-pozostaje niepotwierdzona i sama w sobie nie uprawnia do kolejnego restartu. Ustaw
-`OMNITRON_DEV_CACHE` lub użyj `--cache-dir`, aby zachować zweryfikowane kompilacje między partiami.
-Sprawdzanie statusu, uzgadnianie i odzyskiwanie ponownie wykorzystują zachowane dowody i nie uruchamiają kompilacji.
-Pomocnicze polecenia lokalne obejmują `local-stage` (etapowanie artefaktów kandydata bez
-ich stosowania), `local-cleanup` (`--status` do sprawdzenia zachowanych artefaktów lokalnych) oraz
-`local-sync --reserve-console` / `--discard-console` do obsługi rezerwacji kontenera
-Console.
+Przygotowanie zwraca przegląd nadzoru, Console oraz dokładnych wyborów lokalnego
+stosu. Zastosowanie skrótu może zrestartować te aplikacje; najpierw przejrzyj
+zakres i ograniczenia odzyskiwania. Po przerwaniu sprawdź status. Jeśli kandydat
+serwuje już przejrzany stan, użyj `local-sync --review <sha256> --reconcile`;
+obserwuje to pełną akceptację bez ponownego uruchamiania czegokolwiek. W razie
+potrzeby zażądaj przywrócenia za pomocą `local-sync --review <sha256> --rollback`.
+Wygasła obserwacja akceptacji pozostaje niepotwierdzona i sama w sobie nie
+upoważnia do kolejnego restartu. Ustaw `OMNITRON_DEV_CACHE` lub użyj `--cache-dir`,
+aby zachować zweryfikowane kompilacje między partiami. Status, uzgadnianie i
+odzyskiwanie wykorzystują zachowane dowody i nie uruchamiają kompilacji.
+Pomocnicze polecenia lokalne obejmują `local-stage` (przygotowanie artefaktów
+kandydata w obszarze przejściowym bez zastosowania), `local-cleanup` (`--status`
+do inspekcji pamięci podręcznych kompilacji lub `--installed --status` i
+`--installed --review <sha256>` do wycofywania nieużywanych zainstalowanych
+środowisk uruchomieniowych w `$OMNITRON_HOME/runtime/releases/`, przy jednoczesnej
+ochronie 5 najnowszych wersji, niedawno modyfikowanych drzew oraz referencji
+aktywnych/wycofania/Docker), `revalidate` (uruchomienie
+`stack revalidate --checkout-restart` przez zapieczętowane CLI `--reader-commit`),
+`reattest` (potwierdzenie uruchomienia z zachowaniem stanu dla jednego lokalnego
+projektu) oraz `local-sync --reserve-console` / `--discard-console` do obsługi
+przydziałów kontenera Console. Czyste lokalne commity ponownie wykorzystują
+zweryfikowane zamrożone drzewo `node_modules` w ramach `.runtime-build.lock`,
+a kontrole miejsca na kompilację próbkują wolną przestrzeń co 2 sekundy (w tym
+z automatycznym wykrywaniem wolumenu bazowego obrazu dysku w systemie macOS;
+dolny próg 1/64 pojemności, ograniczony do 1–8 GiB, można podnieść za pomocą
+`OMNITRON_DEV_CACHE_RESERVE_MIB`).
 
-W przypadku przejścia samego backendu poniższe osobne polecenia zachowują właściciela
-wykonania. Xec uruchamia własne środowisko Node i CLI zapieczętowanego kandydata, aby kontrole dopuszczenia
-rozumiały jego wymagania; flaga `--cli` nie może zastąpić go starszym CLI w tych
-lokalnych operacjach sprawdzania i stosowania:
+W przypadku bezobsługowych wdrożeń na systemie Linux i bezpośrednich podmian
+systemu hosta na zimno A→C użyj ujednoliconych poleceń wdrażania oraz generatora
+programu uruchamiającego:
+
+```sh
+pnpm exec xec update deploy <policy> --dry-run
+pnpm exec xec update deploy <policy> --review <sha256>
+pnpm exec xec update host-auto <policy> --dry-run
+pnpm exec xec host-client --account <name> --uid <number> --home <path> --output <file>
+```
+
+`xec update deploy` obsługuje `kind: 'platform'` (bezpośrednie przejścia A→C
+w systemie Linux), `kind: 'owner'` (dostarczony przez projekt `ownerAdapter` z
+obsługą ruchu przychodzącego hosta) oraz zarejestrowane polityki stosu (`stackAuto`).
+`xec host-client` zapisuje program uruchamiający o uprawnieniach `0700`, który
+porzuca uprawnienia root za pomocą `runuser`, aby uruchomić CLI zarejestrowanego
+konta usługi.
+
+W przypadku przejścia wyłącznie backendu poniższe oddzielne polecenia zachowują
+właściciela wykonania. Xec uruchamia własny Node i CLI zapieczętowanego kandydata,
+aby kontrole dopuszczenia rozumiały jego wymagania; flaga `--cli` nie może
+podstawić starszego CLI dla tych lokalnych operacji sprawdzania i stosowania:
 
 ```sh
 pnpm exec xec update local-check <qualified-runtime>/packages/0/dist
 pnpm exec xec update local-apply <qualified-runtime>/packages/0/dist
 ```
 
-Te polecenia zachowują właściciela wykonania. Wymagane przejście właściciela, strażnika lub schematu
-jest zgłaszane przez Omnitron i musi przebiegać według własnego, przejrzanego planu; nigdy nie jest
-po cichu włączane do aktualizacji backendu. Aktualizacja kontenera Console jest
-również osobną operacją usługową, gdy wymaga tego jego konfiguracja wdrożeniowa.
+Polecenia te zachowują właściciela wykonania. Wymagane przejście właściciela,
+strażnika (guardian) lub schematu jest zgłaszane przez Omnitron i musi przebiegać
+zgodnie z własnym przejrzanym planem; nigdy nie jest po cichu włączane do
+aktualizacji backendu. Aktualizacja kontenera Console również stanowi osobną
+operację serwisową, gdy wymaga tego jego konfiguracja wdrożeniowa.
 
-Próba CI wykonuje wydanie za pomocą rzeczywistego CLI Xec względem
-rejestru loopback. Obejmuje częściową publikację, opóźnioną widoczność, sprzeczne
-skróty oraz dokładne referencje Git. Testy kwalifikacji obejmują nieudane i pominięte zadania,
-utracone odpowiedzi wysyłki, wznowione kompilacje oraz niepełne dowody. Testy aktualizacji
-weryfikują, że planowanie nie może aktywować backendu oraz że niepewna aktywacja nie jest
-powtarzana.
+Próba generalna w CI wykonuje wydanie za pomocą rzeczywistego CLI Xec względem
+rejestru loopback. Obejmuje ona częściową publikację, opóźnioną widoczność,
+sprzeczne skróty oraz dokładne referencje Git. Testy kwalifikacji sprawdzają
+nieudane i pominięte zadania, utracone odpowiedzi wysyłki, wznowione kompilacje
+oraz niekompletne dowody. Testy aktualizacji weryfikują, że planowanie nie może
+aktywować backendu oraz że niepewna aktywacja nie jest powtarzana.
 
 ## Zgłaszanie problemu {#report-a-problem}
 
-Podaj wersje pakietów, wersję Node.js, system operacyjny, oczekiwane
-zachowanie, zaobserwowane zachowanie oraz minimalną reprodukcję w
-[zgłoszeniu w repozytorium źródeł](https://github.com/omnitron-dev/omni/issues/new).
+Dołącz wersje pakietów, wersję Node.js, system operacyjny, oczekiwane zachowanie,
+zaobserwowane zachowanie oraz minimalną reprodukcję w
+[zgłoszeniu w repozytorium źródłowym](https://github.com/omnitron-dev/omni/issues/new).
 Problemy z dokumentacją zgłaszaj w
 [repozytorium witryny](https://github.com/omnitron-dev/website/issues/new).
-W przypadku zgłoszeń dotyczących bezpieczeństwa postępuj zgodnie z [polityką bezpieczeństwa](./security.md).
+W przypadku zgłoszeń dotyczących bezpieczeństwa postępuj zgodnie z
+[polityką bezpieczeństwa](./security.md).
 
-Wkład w projekt podlega licencji MIT projektu.
+Wkład w projekt podlega jego licencji MIT.

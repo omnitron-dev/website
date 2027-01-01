@@ -2,34 +2,30 @@
 id: "vi/titan/modules/scheduler"
 slug: "/vi/docs/titan/modules/scheduler"
 title: "Bộ lập lịch titan-scheduler"
-description: "Lập lịch các tác vụ cron, theo chu kỳ và chạy một lần, đồng thời theo dõi cách chúng thực thi và dừng lại."
+description: "Lập lịch các tác vụ cron, theo chu kỳ và chạy một lần, đồng thời kiểm tra cách chúng vận hành và dừng lại."
 locale: "vi"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "028ce1e9e86ec1b4"
+canonicalSha256: "ae017066915e7241"
 ---
 
-# Bộ lập lịch titan-scheduler {#titan-scheduler}
+# titan-scheduler {#titan-scheduler}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-scheduler</span>
 
-Lập lịch tác vụ cron, theo chu kỳ (interval) và hẹn giờ chạy một lần (timeout) với khả năng tự động phát hiện các phương thức được gắn decorator, lưu trữ bền vững có thể thay thế linh hoạt (bộ nhớ / Redis / cơ sở dữ liệu), tùy chọn điều phối phân tán, cơ chế thử lại/backoff theo từng tác vụ, giới hạn đồng thời, mô hình listener và cơ chế tắt ứng dụng an toàn theo vòng đời.
+Lập lịch tác vụ theo cron, chu kỳ (interval) và độ trễ (timeout) với khả năng tự động phát hiện các phương thức được gắn decorator, lưu trữ bền vững có thể thay thế linh hoạt (bộ nhớ / Redis / cơ sở dữ liệu), điều phối phân tán tùy chọn, thử lại/backoff theo từng tác vụ, giới hạn đồng thời, mô hình listener và tắt hệ thống nhẹ nhàng có nhận thức vòng đời.
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
 ```
 
-## Khi nào bạn cần dùng {#when-you-need-it}
+## Khi nào cần dùng {#when-you-need-it}
 
-- **Tác vụ nền định kỳ.** Dọn dẹp theo lịch cron, báo cáo hàng giờ,
-  tổng hợp dữ liệu ban đêm.
-- **Thăm dò theo chu kỳ.** Thăm dò một hệ thống bên ngoài sau mỗi N giây.
-- **Hành động trì hoãn.** Lên lịch một bộ đếm thời gian chạy một lần sau
-  N ms kể từ khi đăng ký.
-- **Tác vụ phân tán.** Cụm nhiều pod nơi yêu cầu thực thi đúng một
-  lần duy nhất (kết hợp với [`titan-lock`](./lock.mdx) hoặc cơ chế
-  điều phối phân tán tích hợp sẵn).
+- **Tác vụ nền định kỳ.** Dọn dẹp theo kiểu cron, báo cáo hằng giờ, tổng hợp dữ liệu hằng đêm.
+- **Thăm dò theo chu kỳ.** Gửi yêu cầu kiểm tra tới một hệ thống bên ngoài mỗi N giây.
+- **Hành động có độ trễ.** Lập lịch một bộ đếm thời gian chạy một lần sau khi đăng ký N ms.
+- **Tác vụ phân tán.** Cụm đa pod nơi yêu cầu thực thi đúng một lần duy nhất (kết hợp với [`titan-lock`](./lock.mdx) hoặc cơ chế điều phối phân tán tích hợp sẵn).
 
-## Bắt đầu nhanh {#quickstart}
+## Khởi động nhanh {#quickstart}
 
 ```typescript
 import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
@@ -74,8 +70,7 @@ class TasksService {
 }
 ```
 
-Dịch vụ phát hiện tự động (discovery service) sẽ tìm các phương thức được gắn decorator tại `onInit` và
-đăng ký chúng với bộ lập lịch.
+Dịch vụ tự động phát hiện sẽ tìm các phương thức được gắn decorator tại `onInit` và đăng ký chúng với bộ lập lịch.
 
 ### Cấu hình bất đồng bộ {#async-configuration}
 
@@ -94,13 +89,12 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-Các provider lưu trữ bền vững nằm trong `@omnitron-dev/titan-scheduler/persistence`.
+Các persistence provider nằm trong `@omnitron-dev/titan-scheduler/persistence`.
 Gốc của gói cũng export `SchedulerMetricsService`, `SCHEDULER_EVENTS` và
-`DEFAULT_SCHEDULER_CONFIG` để tích hợp dữ liệu đo lường (telemetry) và các listener
-sự kiện của bộ lập lịch.
+`DEFAULT_SCHEDULER_CONFIG` để tích hợp telemetry và các event listener cho bộ lập lịch.
 
-Để lập lịch phân tán (đa node), hãy cung cấp thêm một `lockProvider` —
-xem [Điều phối phân tán](#distributed-coordination) bên dưới.
+Đối với lập lịch phân tán (đa nút), hãy cung cấp thêm một `lockProvider` —
+xem mục [Điều phối phân tán](#distributed-coordination) bên dưới.
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
 
@@ -115,25 +109,25 @@ xem [Điều phối phân tán](#distributed-coordination) bên dưới.
 | `maxConcurrent`     | `number`                                                                      | —             |
 | `queueSize`         | `number`                                                                      | —             |
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
-| `observerTimeout`   | `number` (ms) — thời hạn dùng chung cho mỗi pha đối với các listener tác vụ và `onSuccess`/`onError` (`1..2_147_483_647`, nếu nằm ngoài khoảng này sẽ ném lỗi `BadRequest`) | `5_000` |
-| `maxPendingObservers` | `number` — số lượng callback observer bất đồng bộ chưa giải quyết tối đa trên mỗi executor (số nguyên an toàn dương, nếu không sẽ ném lỗi `BadRequest`; kiểm tra qua `SchedulerExecutor.getPendingObserverCount()`) | `100` |
+| `observerTimeout`   | `number` (ms) — hạn chót dùng chung cho mỗi pha đối với job listener và `onSuccess`/`onError` (`1..2_147_483_647`, ném lỗi `BadRequest` nếu nằm ngoài khoảng) | `5_000` |
+| `maxPendingObservers` | `number` — số callback observer bất đồng bộ chưa giải quyết tối đa trên mỗi executor (số nguyên an toàn dương, ném lỗi `BadRequest` nếu không hợp lệ; kiểm tra qua `SchedulerExecutor.getPendingObserverCount()`) | `100` |
 | `debug`             | `boolean`                                                                     | —             |
-| `shutdownTimeout`   | `number` (ms) — khoảng thời gian chờ tắt an toàn                              | `30_000`      |
+| `shutdownTimeout`   | `number` (ms) — khoảng thời gian chờ tắt êm (grace window)                    | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | —             |
 | `listeners`         | `IJobListener[]` — các listener toàn cục                                      | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — bắt buộc khi `distributed.enabled` (SC-1)          | —             |
 | `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — ghi đè các provider tích hợp sẵn      | —             |
 
-Trong quá trình tắt ứng dụng, bộ lập lịch ngừng phát các tick và gửi tín hiệu cho các tác vụ đang chạy.
-Các tác vụ đang chờ trong hàng đợi và các lượt thử lại đang chờ sẽ hoàn tất xử lý mà không khởi chạy handler mới.
-Các handler cần thu dọn trạng thái sẽ nhận được phần thời gian còn lại của `shutdownTimeout`.
+Trong quá trình tắt hệ thống, bộ lập lịch ngừng phát nhịp (tick) và gửi tín hiệu tới các job đang chạy.
+Các job đang trong hàng đợi và các lượt thử lại đang chờ sẽ kết thúc mà không khởi chạy handler mới.
+Các handler cần dọn dẹp trước khi dừng sẽ nhận phần thời gian còn lại của `shutdownTimeout`.
 Chọn giá trị 0 để trả về ngay lập tức. Một handler bỏ qua tín hiệu hủy vẫn có thể
-đang tiếp tục thực thi khi hết thời hạn đó. Cả `maxConcurrent` và
-`queueSize` đều giới hạn mức tiếp nhận; hàng đợi đầy sẽ từ chối tác vụ mới. Khi một handler hết
-thời gian chờ (timeout) hoặc bị hủy, `signal` của nó sẽ bị hủy (mang theo lỗi timeout làm
-`signal.reason` khi hết giờ), các lượt thử lại tự động bị bỏ qua vì một tác dụng phụ (side effect)
+tiếp tục thực thi khi hạn chót đó hết hạn. Cả `maxConcurrent` và `queueSize` đều giới hạn
+lượng tiếp nhận; hàng đợi đầy sẽ từ chối công việc mới. Khi một handler hết thời gian chờ
+hoặc bị hủy, `signal` của nó sẽ bị abort (mang theo lỗi timeout làm
+`signal.reason` khi hết giờ), các lần thử lại tự động sẽ bị bỏ qua vì một tác dụng phụ
 có thể đã được ghi nhận, và handler vẫn giữ slot `maxConcurrent` (và
-`preventOverlap`) cho đến khi thực sự kết thúc. Các lỗi handler thông thường vẫn
+`preventOverlap`) của nó cho đến khi thực sự hoàn tất. Các lỗi handler thông thường vẫn
 tuân theo `retry`.
 
 ## Các decorator {#decorators}
@@ -156,7 +150,7 @@ Các tùy chọn:
 | `utcOffset?`    | `number`                          |
 | `startTime?`    | `Date \| string`                  |
 | `endTime?`      | `Date \| string`                  |
-| `immediate?`    | `boolean` — chạy một lần khi khởi động |
+| `immediate?`    | `boolean` — chạy một lần khi bắt đầu |
 | (và `IBaseJobOptions` — xem bên dưới) | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
@@ -175,15 +169,15 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-Đánh dấu ở cấp lớp (class-level marker); không bắt buộc nhưng được khuyến nghị để mã nguồn rõ ràng. Dịch vụ
-phát hiện tự động sẽ tìm các phương thức `@Cron`/`@Interval`/`@Timeout` trên
+Đánh dấu ở cấp lớp (class-level marker); không bắt buộc nhưng được khuyến nghị để mã rõ ràng hơn.
+Dịch vụ tự động phát hiện sẽ tìm các phương thức `@Cron`/`@Interval`/`@Timeout` trên
 bất kỳ lớp `@Injectable()` nào.
 
-### `IBaseJobOptions` — dùng chung cho mọi loại tác vụ {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — dùng chung cho mọi loại job {#ibasejoboptions--shared-across-all-job-types}
 
 | Trường            | Kiểu                                                                  |
 | ----------------- | --------------------------------------------------------------------- |
-| `name?`           | `string` — tên tác vụ tường minh                                      |
+| `name?`           | `string` — tên job tường minh                                         |
 | `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
 | `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
 | `onError?`        | `(error: Error) => void \| Promise<void>`                             |
@@ -192,31 +186,30 @@ bất kỳ lớp `@Injectable()` nào.
 | `timeout?`        | `number` (ms) — thời gian thực thi tối đa                             |
 | `persist?`        | `boolean` — lưu vào persistence provider                              |
 | `metadata?`       | `Record<string, any>`                                                 |
-| `preventOverlap?` | `boolean` — từ chối các lượt thực thi đồng thời của cùng một tác vụ   |
+| `preventOverlap?` | `boolean` — từ chối các lượt thực thi đồng thời của cùng một job      |
 
 Bên trong một job handler, hãy gọi `context.preventRetry?.()` ngay khi một tác dụng phụ
-không thể đảo ngược bắt đầu xảy ra để vô hiệu hóa đồng bộ và vĩnh viễn các lượt thử lại tự động cho
-lần thực thi hiện tại (mà không đánh giá lại `retryIf`; lần kích hoạt tiếp theo bắt đầu
-với một chính sách mới). `preventRetry` được định nghĩa ở dạng không thể liệt kê (non-enumerable) chỉ trên
-ngữ cảnh của lượt thử (attempt context) thuộc handler, vì vậy toán tử spread đối tượng, `structuredClone` và các
+không thể đảo ngược bắt đầu để vô hiệu hóa đồng bộ và vĩnh viễn việc thử lại tự động cho
+lần thực thi hiện tại (mà không đánh giá lại `retryIf`; lần kích hoạt tiếp theo sẽ bắt đầu
+với một chính sách mới). `preventRetry` chỉ được định nghĩa dưới dạng non-enumerable trên
+attempt context của handler, do đó toán tử spread đối tượng, `structuredClone` và các
 snapshot của observer sẽ bỏ qua nó.
 
-### Tác vụ đăng ký thất bại sẽ dừng quá trình khởi động {#a-job-that-fails-to-register-stops-the-boot}
+### Job đăng ký thất bại sẽ làm dừng quá trình khởi động {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true` là cách duy nhất khiến một tác vụ vắng mặt một cách âm thầm, và sự âm thầm đó
-là do bạn chủ động yêu cầu.
+`disabled: true` là cách duy nhất để một job vắng mặt một cách âm thầm, và nó âm thầm
+bởi vì bạn đã yêu cầu điều đó.
 
 Mọi lỗi đăng ký khác hiện đều ném ngoại lệ khi khởi động thay vì âm thầm bỏ qua
-tác vụ. Trường hợp thực tế hay gặp là trùng tên: hai định nghĩa cùng khai báo một
+job đó. Trường hợp thực tế nhất là trùng tên: hai định nghĩa cùng nhận một
 tên sẽ khiến `registerJob` ném lỗi xung đột — `Job with this name already
-exists: <name>` — trong khi trước đây định nghĩa sau bị
-loại bỏ mà không có log nào — ứng dụng vẫn báo khởi động thành công và
-dấu hiệu đầu tiên bạn thấy chỉ là một tác vụ chạy ban đêm đã không hề chạy. Hãy đặt cho các tác vụ các
-`name` khác nhau, hoặc bỏ trống `name` để hệ thống tự suy dẫn.
+exists: <name>` — trước đây định nghĩa thua cuộc bị loại bỏ mà không ghi bất kỳ log nào —
+ứng dụng báo khởi động thành công và bằng chứng đầu tiên lại là một tác vụ hằng đêm
+đã không hề chạy. Hãy đặt các `name` khác nhau cho từng job, hoặc bỏ qua `name` để hệ thống tự suy dẫn.
 
-Cách hành xử này nhất quán với những gì module đã làm ở các phần khác đối với các cấu hình
-vốn có thể sai lệch một cách âm thầm: `onStart` từ chối chạy chế độ phân tán nếu không có
-lock provider thay vì để mọi instance cùng kích hoạt mọi tác vụ.
+Điều này khớp với cách module đã xử lý ở những chỗ khác đối với các cấu hình mà
+nếu bỏ qua sẽ gây sai lệch âm thầm: `onStart` từ chối chế độ phân tán nếu thiếu
+lock provider thay vì để mọi instance cùng kích hoạt mọi job.
 
 ## Enum `CronExpression` {#cronexpression-enum}
 
@@ -235,10 +228,10 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-Hầu hết tác vụ được đăng ký theo kiểu khai báo bằng các decorator ở trên. Để
-đăng ký một tác vụ **động** tại thời điểm chạy (runtime), hãy inject service này và sử dụng
-`addCronJob` / `addInterval` / `addTimeout` — mỗi phương thức nhận vào `name`,
-mẫu lịch (pattern), một handler và các tùy chọn tác vụ không bắt buộc:
+Hầu hết các job được đăng ký theo kiểu khai báo bằng các decorator ở trên. Để
+đăng ký một job **linh hoạt (dynamically)** tại thời điểm chạy, hãy inject service này và dùng
+`addCronJob` / `addInterval` / `addTimeout` — mỗi phương thức nhận vào một `name`,
+mẫu lịch (pattern), một handler và các tùy chọn job không bắt buộc:
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -261,29 +254,29 @@ class JobsService {
 
 | Phương thức                                                  | Mục đích                                         |
 | ------------------------------------------------------------ | ------------------------------------------------ |
-| `addCronJob(name, expression, handler, options?)`            | Đăng ký + lên lịch động một tác vụ cron          |
-| `addInterval(name, ms, handler, options?)`                   | Đăng ký + lên lịch một tác vụ theo chu kỳ (interval) |
-| `addTimeout(name, ms, handler, options?)`                    | Đăng ký + lên lịch một tác vụ hẹn giờ chạy một lần (timeout) |
-| `triggerJob(name)`                                           | Chạy một tác vụ ngay lập tức (bỏ qua khóa phân tán) |
-| `stopJob(name)` / `startJob(name)`                           | Dừng (tạm dừng) / lên lịch lại một tác vụ theo tên (`stopJob` và `deleteJob` loại bỏ các lượt kích hoạt đang chờ trong hàng đợi và các lượt thử lại đang chờ mà không ngắt các handler đang chạy hoặc để các mục đã loại bỏ ghi đè lên thống kê của tác vụ thay thế) |
-| `deleteJob(name)`                                            | Dừng + xóa một tác vụ (cùng bản ghi đã lưu bền vững của nó) |
-| `getJob(name)`                                               | Tra cứu một tác vụ đơn lẻ theo tên               |
-| `getAllJobs()`                                               | Tất cả các tác vụ đã đăng ký                     |
-| `findJobs(filter)`                                           | Lọc các tác vụ (`IJobFilterOptions`)             |
-| `getMetrics()`                                               | Số liệu đo lường của bộ lập lịch (`ISchedulerMetrics \| null`) |
+| `addCronJob(name, expression, handler, options?)`            | Đăng ký + lập lịch động một cron job             |
+| `addInterval(name, ms, handler, options?)`                   | Đăng ký + lập lịch một interval job              |
+| `addTimeout(name, ms, handler, options?)`                    | Đăng ký + lập lịch một timeout job chạy một lần  |
+| `triggerJob(name)`                                           | Chạy job ngay lập tức (bỏ qua khóa phân tán)     |
+| `stopJob(name)` / `startJob(name)`                           | Dừng (tạm dừng) / lập lịch lại một job theo tên (`stopJob` và `deleteJob` hủy các lượt chạy trong hàng đợi và các lượt thử lại đang chờ mà không ngắt các handler đang thực thi hay để các mục đã hủy ghi đè lên thống kê của job thay thế; các lịch cron đang tạm dừng vẫn có thể tiếp tục qua `startJob()`) |
+| `deleteJob(name)`                                            | Dừng + xóa một job (cùng bản ghi đã lưu bền vững của nó), gọi `destroy()` trên các tác vụ cron bị thu hồi/thay thế/xóa để giải phóng khỏi sổ đăng ký tác vụ toàn cục của `node-cron` |
+| `getJob(name)`                                               | Tra cứu một job duy nhất theo tên                |
+| `getAllJobs()`                                               | Tất cả các job đã đăng ký                        |
+| `findJobs(filter)`                                           | Lọc các job (`IJobFilterOptions`)                |
+| `getMetrics()`                                               | Số liệu thống kê của bộ lập lịch (`ISchedulerMetrics \| null`) |
 | `isRunning()`                                                | Cho biết bộ lập lịch đã khởi chạy hay chưa       |
 
-> Các tác vụ được định danh theo **tên**, không phải một id ẩn danh. Vòng đời (`onInit` /
-> `onStart` / `onStop`) được framework điều khiển — bạn hiếm khi phải tự gọi
-> các phương thức này đối với các tác vụ định nghĩa bằng decorator.
+> Các job được định danh theo **tên (`name`)**, không phải một id mờ đục (opaque id). Vòng đời (`onInit` /
+> `onStart` / `onStop`) do framework điều phối — bạn hiếm khi cần tự gọi
+> các phương thức này cho các job định nghĩa bằng decorator.
 
-## Các provider lưu trữ bền vững {#persistence-providers}
+## Các persistence provider {#persistence-providers}
 
-| Lớp provider                    | Cơ chế lưu trữ                               |
+| Lớp provider                    | Cơ chế lưu trữ bền vững                      |
 | ------------------------------- | -------------------------------------------- |
-| `InMemoryPersistenceProvider`   | Mặc định — giữ lại 100 lần thực thi gần nhất cho mỗi tác vụ trong bộ nhớ |
-| `RedisPersistenceProvider`      | Lưu trữ tác vụ + lịch sử thực thi bằng Redis; tồn tại qua các lần khởi động lại |
-| `DatabasePersistenceProvider`   | Lưu trữ bằng SQL; lịch sử bền vững, hỗ trợ transaction |
+| `InMemoryPersistenceProvider`   | Mặc định — giữ 100 lần thực thi gần nhất của mỗi job trong bộ nhớ |
+| `RedisPersistenceProvider`      | Lưu trữ job + lịch sử thực thi trên Redis; tồn tại sau khi khởi động lại |
+| `DatabasePersistenceProvider`   | Lưu trữ trên SQL; lịch sử bền vững, có giao dịch (transactional) |
 
 Triển khai `IPersistenceProvider`:
 
@@ -301,13 +294,13 @@ interface IPersistenceProvider {
 
 ## Điều phối phân tán {#distributed-coordination}
 
-Đối với triển khai đa pod, có hai hướng tiếp cận:
+Đối với các triển khai nhiều pod (multi-pod), có hai hướng tiếp cận:
 
 ### A) Cấu hình phân tán cấp module (SC-1) {#a-module-level-distributed-config-sc-1}
 
-Khi `distributed.enabled` là `true`, trước mỗi lần kích hoạt theo lịch, bộ lập lịch sẽ lấy một khóa theo từng cửa sổ kích hoạt để một lần kích hoạt cụ thể chỉ chạy trên **duy nhất một** nút; các nút khác sẽ bỏ qua nó. Điều này yêu cầu một **nhà cung cấp khóa (lock provider)** — một đối tượng triển khai `ISchedulerLockProvider` (`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Truyền nó qua tùy chọn module `lockProvider` (hoặc đăng ký tại `SCHEDULER_LOCK_TOKEN`). `DistributedLockService` của titan-lock tương thích về mặt cấu trúc và có thể sử dụng trực tiếp.
+Khi `distributed.enabled` là `true`, trước mỗi lần kích hoạt theo lịch, scheduler sẽ chiếm giữ một khóa theo từng cửa sổ kích hoạt (per-fire-window lock) để một lần kích hoạt cụ thể chỉ chạy trên **duy nhất một** node; các node còn lại sẽ bỏ qua. Việc này yêu cầu một **lock provider** — một đối tượng triển khai `ISchedulerLockProvider` (`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`). Truyền nó qua tùy chọn module `lockProvider` (hoặc đăng ký tại `SCHEDULER_LOCK_TOKEN`). `DistributedLockService` của titan-lock tương thích về mặt cấu trúc và có thể sử dụng trực tiếp.
 
-> **Thất bại sớm (Fail-fast).** Nếu `distributed.enabled` là true nhưng không có nhà cung cấp khóa nào được kết nối, bộ lập lịch sẽ ném lỗi khi khởi động thay vì âm thầm chạy mọi tác vụ trên mọi nút.
+> **Fail-fast (lỗi sớm).** Nếu `distributed.enabled` là true nhưng không có lock provider nào được kết nối, scheduler sẽ ném lỗi khi khởi động thay vì âm thầm chạy mọi job trên mọi node.
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -326,9 +319,9 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-Trường `distributed.lockProvider?: 'redis' | 'database'` chỉ là một nhãn mang tính tham khảo mô tả loại kho lưu trữ nền; việc điều phối thực tế được thực hiện bởi thực thể `lockProvider` mà bạn cung cấp. Bộ lập lịch giữ mỗi khóa theo từng lần kích hoạt trong toàn bộ thời gian `lockTTL` và không giải phóng sớm (để một nút bị lệch đồng hồ đến trễ không thể chạy lại cùng một lần kích hoạt đó). Sau `acquireLock`, bộ lập lịch kiểm tra lại xem lịch trình vẫn còn thuộc quyền sở hữu trước khi chạy (giữ nguyên lock TTL nếu thắng muộn để nút khác không thể phát lại lần kích hoạt ngay lập tức). Với `preventOverlap: true`, mỗi bộ đếm thời gian chỉ giữ tối đa một yêu cầu lấy khóa đang chờ và bỏ qua các nhịp đồng thời trong lúc đang chờ hoặc đang thực thi; một timeout chạy một lần bị bỏ qua sẽ chuyển sang trạng thái `CANCELLED` thay vì `COMPLETED`, và một `persistence.saveExecutionResult` thất bại sẽ ghi một cảnh báo vào log mà không biến một lần thực thi thành lần thất bại thứ hai.
+Trường `distributed.lockProvider?: 'redis' | 'database'` chỉ là nhãn tham khảo mô tả loại kho lưu trữ nền; việc điều phối thực tế được thực hiện bởi thực thể `lockProvider` mà bạn cung cấp. Scheduler giữ từng khóa theo lần kích hoạt trong toàn bộ thời gian `lockTTL` và không giải phóng sớm (nhờ đó một node bị lệch đồng hồ và đến trễ không thể chạy lại cùng lần kích hoạt đó). Sau `acquireLock`, scheduler kiểm tra lại xem lịch trình vẫn đang được sở hữu trước khi chạy (giữ nguyên TTL của khóa khi chiếm được muộn để một node khác không thể lập tức phát lại lần kích hoạt). Với `preventOverlap: true`, mỗi timer giữ tối đa một yêu cầu chiếm khóa đang chờ và bỏ qua các tick đồng thời trong khi đang chờ hoặc đang thực thi; một timeout chạy một lần (one-shot) bị bỏ qua sẽ chuyển sang trạng thái `CANCELLED` thay vì `COMPLETED`, và một lần gọi `persistence.saveExecutionResult` thất bại sẽ ghi cảnh báo log mà không biến một lần thực thi thành lỗi thứ hai.
 
-### B) Theo từng tác vụ với `@WithDistributedLock` {#b-per-job-withdistributedlock}
+### B) Khóa theo từng job với `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
 ```typescript
 import { WithDistributedLock } from '@omnitron-dev/titan-lock';
@@ -338,9 +331,9 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-Khóa theo từng tác vụ cho phép bạn kiểm soát chi tiết hơn (chỉ các tác vụ được gắn decorator mới được điều phối, và khóa được giải phóng ngay khi phương thức trả về); điều phối cấp module (A) bao phủ **mọi** tác vụ cùng lúc và giữ khóa của mỗi lần kích hoạt trong toàn bộ `lockTTL`.
+Khóa theo từng job cho bạn khả năng kiểm soát chi tiết hơn (chỉ các job được gắn decorator mới được điều phối, và khóa được giải phóng ngay khi phương thức trả về); điều phối cấp module (A) bao phủ **mọi** job cùng lúc và giữ khóa của mỗi lần kích hoạt trong toàn bộ `lockTTL`.
 
-## Trình lắng nghe {#listeners}
+## Listener {#listeners}
 
 ```typescript
 const auditListener: IJobListener = {
@@ -354,25 +347,13 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-Sử dụng cho khả năng quan sát thống nhất (chỉ số đo lường, cảnh báo, nhật ký kiểm toán) mà không gắn kết phần thân của từng tác vụ với các mối quan tâm về telemetry.
+Sử dụng để quan sát hợp nhất (metrics, cảnh báo, nhật ký kiểm toán) mà không gắn kết phần thân của từng job với các mối quan tâm về telemetry.
 
-Việc thực thi observer được cô lập khỏi kết quả của tác vụ và bị giới hạn theo từng giai đoạn vòng đời:
+Việc thực thi observer được cô lập khỏi kết quả của job và được giới hạn theo từng pha vòng đời:
 
-- Mỗi giai đoạn (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` +
-  `onError`, `onJobRetry`, `onJobCancelled`) dùng chung một thời hạn `observerTimeout`
-  (mặc định `5_000` ms) trên các `IJobListener` đã cấu hình và các callback của tác vụ;
-  `timeout` riêng của handler bắt đầu **sau** `onJobStart`.
-- Các callback observer bất đồng bộ chưa giải quyết (bao gồm các callback đã hết
-  thời gian chờ hoặc bị hủy) đều được tính vào `maxPendingObservers` (mặc định `100`,
-  có thể đọc qua `SchedulerExecutor.getPendingObserverCount()`). Khi chạm ngưỡng thời
-  gian chờ hoặc sức chứa, các callback còn lại trong giai đoạn đó sẽ bị bỏ qua và phát
-  ra `scheduler:error` với `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`
-  (các ngoại lệ ném ra từ callback `onError` vẫn tiếp tục phát ra
-  `{ scope: 'onError-handler', ... }`).
-- Các subscriber trực tiếp qua `executor.on()` chạy đồng bộ; các promise bị từ chối
-  sẽ được bắt lại và báo cáo trên `scheduler:error` (`scope: 'job-observer'`) mà không
-  ảnh hưởng đến trạng thái hoặc số lần thử lại của tác vụ (và không đệ quy khi xảy ra
-  lỗi từ listener của `scheduler:error`).
+- Mỗi pha (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` + `onError`, `onJobRetry`, `onJobCancelled`) dùng chung một hạn mức `observerTimeout` (mặc định `5_000` ms) cho các `IJobListener` đã cấu hình và các callback của job; `timeout` riêng của handler bắt đầu **sau** `onJobStart`.
+- Các callback observer bất đồng bộ chưa hoàn tất (bao gồm cả những callback bị quá thời gian hoặc bị hủy) đều được tính vào `maxPendingObservers` (mặc định `100`, có thể đọc qua `SchedulerExecutor.getPendingObserverCount()`). Khi chạm ngưỡng timeout hoặc giới hạn sức chứa, các callback còn lại trong pha đó sẽ bị bỏ qua và phát sự kiện `scheduler:error` với `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (ngoại lệ từ callback `onError` vẫn tiếp tục phát `{ scope: 'onError-handler', ... }`).
+- Các subscriber đăng ký trực tiếp qua `executor.on()` chạy đồng bộ; các promise bị reject sẽ được bắt và báo cáo lên `scheduler:error` (`scope: 'job-observer'`) mà không ảnh hưởng đến trạng thái job hoặc số lần thử lại (và không đệ quy khi chính listener của `scheduler:error` gặp lỗi).
 
 ## Enum trạng thái / độ ưu tiên {#status--priority-enums}
 
@@ -397,9 +378,9 @@ enum JobPriority {
 
 `SchedulerService` triển khai:
 
-- `async onInit()` — nạp các tác vụ đã lưu trữ bền vững, chạy khám phá trên các phương thức được gắn decorator, tự động khởi động nếu `enabled: true`.
-- `async onStart()` — kích hoạt tất cả các tác vụ đã đăng ký, phát ra `SCHEDULER_STARTED`.
-- `async onStop()` — dừng các interval / cron, chờ tối đa `shutdownTimeout` để các tác vụ đang chạy hoàn tất, lưu trữ bền vững trạng thái.
+- `async onInit()` — tải các job đã lưu trữ bền vững, chạy cơ chế khám phá trên các phương thức gắn decorator, tự động khởi chạy nếu `enabled: true`.
+- `async onStart()` — kích hoạt toàn bộ các job đã đăng ký, phát sự kiện `SCHEDULER_STARTED`.
+- `async onStop()` — dừng các interval / cron, chờ tối đa `shutdownTimeout` để các job đang chạy hoàn tất, lưu trạng thái bền vững.
 
 ```mermaid
 stateDiagram-v2
@@ -430,15 +411,15 @@ stateDiagram-v2
 | `SCHEDULER_LISTENERS_TOKEN`           |
 | `SCHEDULER_LOCK_TOKEN`                |
 
-## Các mô hình cần tránh (Anti-patterns) {#anti-patterns}
+## Các mẫu thiết kế cần tránh (Anti-pattern) {#anti-patterns}
 
-- **Tác vụ chạy lâu với chu kỳ ngắn.** `@Interval(1_000)` với phần thân chạy mất 5 giây sẽ bị dồn hàng đợi. Hãy đặt `preventOverlap: true` hoặc rút ngắn phần thân xử lý.
-- **Thăm dò kiểu cron cho các kích hoạt độ trễ thấp.** Cron có độ phân giải ≥1 giây. Đối với các phản hồi dưới một giây, hãy sử dụng `titan-events` hoặc một hàng đợi thông điệp.
-- **Quên cấu hình lưu trữ bền vững trên môi trường production.** Nếu không có lưu trữ bền vững, các tác vụ sẽ biến mất khi khởi động lại. Hãy sử dụng `RedisPersistenceProvider` hoặc `DatabasePersistenceProvider`.
-- **Điều phối phân tán mà không tinh chỉnh lock TTL.** Lock TTL phải vượt quá thời lượng xấu nhất của tác vụ, nếu không một pod khác sẽ nhận chạy tác vụ đó giữa chừng khi đang thực thi.
+- **Job chạy lâu nhưng chu kỳ ngắn.** `@Interval(1_000)` với phần thân chạy mất 5s sẽ bị dồn hàng đợi. Hãy đặt `preventOverlap: true` hoặc rút ngắn thời gian xử lý của phần thân.
+- **Dùng polling kiểu cron cho các kích hoạt cần độ trễ thấp.** Cron có độ phân giải ≥1s. Để phản hồi dưới mức giây, hãy sử dụng `titan-events` hoặc một hàng đợi thông điệp (message queue).
+- **Quên cấu hình lưu trữ bền vững ở môi trường production.** Nếu không có lưu trữ bền vững, các job sẽ biến mất khi khởi động lại. Hãy sử dụng `RedisPersistenceProvider` hoặc `DatabasePersistenceProvider`.
+- **Điều phối phân tán nhưng không tinh chỉnh lock TTL.** Lock TTL phải lớn hơn thời lượng xấu nhất của job, nếu không một pod khác sẽ giành lấy và chạy giữa chừng khi job vẫn đang thực thi.
 
 ## Xem thêm {#see-also}
 
-- [`titan-lock`](./lock.mdx) — kết hợp với `@WithDistributedLock` cho từng tác vụ
-- [`titan-metrics`](./metrics.mdx) — thu thập các chỉ số của bộ lập lịch nếu cả hai module đều được nạp
-- [`titan-health`](./health.mdx) — cung cấp `SchedulerHealthIndicator`
+- [`titan-lock`](./lock.mdx) — kết hợp với `@WithDistributedLock` cho từng job
+- [`titan-metrics`](./metrics.mdx) — tự động thu thập metrics của scheduler nếu cả hai module được nạp
+- [`titan-health`](./health.mdx) — cung cấp sẵn `SchedulerHealthIndicator`

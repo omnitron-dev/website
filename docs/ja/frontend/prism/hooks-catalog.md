@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "ja/frontend/prism/hooks-catalog"
 slug: "/ja/docs/frontend/prism/hooks-catalog"
 title: "フックカタログ"
-description: "@omnitron-dev/prism/hooks からエクスポートされる 55 個の React フック。"
+description: "@omnitron-dev/prism/hooks からエクスポートされる 55 個の React フックです。"
 locale: "ja"
 canonicalId: "frontend/prism/hooks-catalog"
-canonicalSha256: "7c7b746d24ff859a"
+canonicalSha256: "69121b4e447611d9"
 ---
 
 # フックカタログ {#hooks-catalog}
 
-`@omnitron-dev/prism/hooks` では、コンポーネント内部で使用されるフックを提供しており、アプリケーションコードからも利用できます。必要な箇所では `useIsomorphicLayoutEffect` を使用して、すべて SSR セーフになっています。
+`@omnitron-dev/prism/hooks` には、コンポーネント内部で使用され、アプリケーションのコードからも利用できるように公開されているフックが同梱されています。必要に応じて `useIsomorphicLayoutEffect` を介して、すべて SSR セーフになっています。
 
 ```tsx
 import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hooks';
@@ -21,7 +21,7 @@ import { useArray, useAsync, useKeyboardShortcut } from '@omnitron-dev/prism/hoo
 
 ### `useArray<T>` {#usearrayt}
 
-手動の setState を使わないリアクティブな配列操作を提供します：
+手動で `setState` を書かずに使えるリアクティブな配列操作です：
 
 ```tsx
 const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
@@ -32,32 +32,32 @@ const { value, push, removeAt, updateAt, clear } = useArray<Todo>([]);
 <Button onClick={clear}>Clear</Button>
 ```
 
-現在の配列は `value`（`items` ではありません）です。戻り値は以下のとおりです：
+現在の配列は `value` です（`items` ではありません）。戻り値は以下のとおりです：
 
 | メンバー | 効果 |
 | ------ | ------ |
 | `value` | 現在の配列 |
 | `setValue(items)` | 配列全体を置換 |
-| `push(item)` | 末尾に要素を追加 |
+| `push(item)` | 末尾に追加 |
 | `pushMany(items)` | 複数要素を末尾に追加 |
-| `remove(itemOrPredicate)` | 一致する最初の値または述語に合う要素を削除 |
+| `remove(itemOrPredicate)` | 値または述語に最初に一致した要素を削除 |
 | `removeAt(index)` | 指定インデックスの要素を削除 |
 | `removeWhere(pred)` | 述語に一致するすべての要素を削除 |
 | `updateAt(index, item)` | 指定インデックスの要素を置換 |
-| `updateAtPartial(index, partial)` | 指定インデックスの要素に部分オブジェクトをマージ |
+| `updateAtPartial(index, partial)` | 指定インデックスの要素に部分更新をマージ |
 | `updateWhere(pred, update)` | 述語に一致するすべての要素を更新 |
-| `insertAt(index, item)` | 指定インデックスに挿入 |
-| `move(from, to)` | 要素を移動して並び替え |
+| `insertAt(index, item)` | 指定インデックスに要素を挿入 |
+| `move(from, to)` | 要素を移動して並べ替え |
 | `swap(a, b)` | 2 つのインデックスの要素を入れ替え |
 | `clear()` | `[]` にリセット |
 | `reset()` | 初期値にリセット |
-| `reverse()` / `sort(cmp?)` | 配列をインプレースで並び替え |
+| `reverse()` / `sort(cmp?)` | その場で順序を変更 |
 
-さらに、非破壊的なヘルパー（`filter`、`find`、`findIndex`、`includes`）や計算プロパティ（`length`、`isEmpty`、`first`、`last`）も備えています。
+さらに、非破壊のヘルパー（`filter`、`find`、`findIndex`、`includes`）や算出読み取りプロパティ（`length`、`isEmpty`、`first`、`last`）も備えています。
 
 ### `useAsync<T>` {#useasynct}
 
-ライフサイクルに安全な非同期状態管理であり、フェッチ中のアンマウントを適切に処理します。
+ライフサイクルセーフな非同期状態管理です。フェッチ中のアンマウントを適切に処理します。
 
 ```tsx
 const { data, loading, error, execute, reset } = useAsync(
@@ -72,12 +72,11 @@ if (error)          return <ErrorCard error={error} />;
 return <UserCard user={data!} />;
 ```
 
-`{ data, loading, error, execute, reset, setData, setError }` を返します。
-オプションは `{ initialData, immediate, onSuccess, onError }` です。解決前にアンマウントされても状態は更新されないため、メモリリークの警告が発生しません。データ追跡を行わないファイア・アンド・フォーゲット型には `useAsyncFn`（`{ execute, loading, error }`）を参照してください。
+`{ data, loading, error, execute, reset, setData, setError }` を返します。オプションは `{ initialData, immediate, onSuccess, onError }` です。解決前にアンマウントされた場合、状態は更新されません（メモリリーク警告は発生しません）。データを追跡しないファイア・アンド・フォーゲット形式のバリアントについては、`useAsyncFn`（`{ execute, loading, error }`）を参照してください。
 
 ### `useUpdateEffect` {#useupdateeffect}
 
-初回レンダリングをスキップする `useEffect` です。「初回マウント時ではなく props の変更に反応する」用途に便利です：
+初回レンダーをスキップする `useEffect` です。「初回マウント時ではなく、props の変更にのみ反応させたい」場合に便利です：
 
 ```tsx
 useUpdateEffect(() => {
@@ -100,11 +99,11 @@ const { state, setState, setField } = useCookies('theme', 'dark', {
 });
 ```
 
-`useSessionStorage` は `{ state, setState, remove, hasValue }` を返し、タブセッション内のリロードをまたいで値が保持されます。`useCookies(key, initialState, options)` は `{ state, setState, setField, resetState }` を返し、リストではなく単一の Cookie キーを管理します。`useLocalStorage`（`@omnitron-dev/prism/hooks` から再エクスポート）と対になりますが、こちらはオブジェクトではなく `[value, setValue, removeValue]` のタプルを返します。
+`useSessionStorage` は `{ state, setState, remove, hasValue }` を返し、タブセッション内のリロードをまたいで値が保持されます。`useCookies(key, initialState, options)` は `{ state, setState, setField, resetState }` を返し、リストではなく単一の Cookie キーを管理します。`@omnitron-dev/prism/hooks` から再エクスポートされている `useLocalStorage` と対になりますが、`useLocalStorage` はオブジェクトではなく `[value, setValue, removeValue]` のタプルを返します。
 
 ### `useConfigFromQuery` {#useconfigfromquery}
 
-共有可能なデモ／プレビューリンクのために、**テーマ設定**（preset / mode / primary / direction / density / contrast）を URL クエリパラメーターと同期します。汎用的なスキーマ駆動のクエリ状態フックではありません。
+**テーマ設定**（preset / mode / primary / direction / density / contrast）を URL クエリパラメーターと同期します。共有可能なデモ／プレビューリンク向けであり、汎用的なスキーマ駆動のクエリ状態フックではありません。
 
 ```tsx
 const {
@@ -123,9 +122,9 @@ const {
 const shareUrl = generateUrl({ preset: 'luxury', mode: 'dark' });
 ```
 
-ブラウザーの「戻る」および「進む」操作で `configFromUrl` が更新されます。設定パネルで行われた編集をミラーリングするには、`{ syncToUrl: true, values: currentSettings }` を渡します。マウント時には受信した共有リンクが優先されます。変更時も他のクエリパラメーター、URL フラグメント、およびルーターの履歴状態は保持されます。
+ブラウザーの「戻る」および「進む」操作によって `configFromUrl` が更新されます。設定パネルで行われた編集を URL に反映するには、`{ syncToUrl: true, values: currentSettings }` を渡します。マウント時は、流入した共有リンクの値が優先されます。変更時にも、他のクエリパラメーター、URL フラグメント、およびルーターの履歴状態は保持されます。
 
-認識されるパラメーターは `preset`、`mode`、`primary`（hex）、`dir`、`density`、`contrast` です（`paramNames` オプションで名前を変更できます）。任意の型付きクエリ状態を扱う場合は、ご自身で `URLSearchParams` をパースするか、ルーターのローダーを使用してください。
+認識されるパラメーターは `preset`、`mode`、`primary`（16 進数）、`dir`、`density`、`contrast` です（`paramNames` オプションで名前を変更できます）。任意の型付きクエリ状態が必要な場合は、`URLSearchParams` を直接パースするか、ルーターのローダーを使用してください。
 
 ## タイマーとライフサイクル {#timers--lifecycle}
 
@@ -139,17 +138,17 @@ const { days, hours, minutes, seconds } = useCountdownDate(deadline);
 const { value, start, reset, isCounting, setValue } = useCountdownSeconds(60);
 ```
 
-`useCountdownDate(date, placeholder?)` は `Date` インスタンスを受け取り（デフォルトは `placeholder: '- -'`）、1 秒ごとにカウントダウンして 2 桁の文字列を返します。`useCountdownSeconds(n)` は手動で開始するカウントダウン（OTP 再送信タイマーに最適）であり、`start()` を呼び出すまで `n` のまま待機します。
+`useCountdownDate(date, placeholder?)` は `Date` インスタンス（デフォルト `placeholder: '- -'`）を受け取り、1 秒ごとにティックして 2 桁の文字列を返します。`useCountdownSeconds(n)` は手動で開始するカウントダウン（OTP 再送信タイマーに最適です）で、`start()` を呼び出すまで `n` のまま待機します。
 
 ### `useThrottle<T>` {#usethrottlet}
 
-高速に変化する値を `ms` あたり最大 1 回の更新にスロットリングします（第 3 引数としてオプションの `{ leading?: boolean; trailing?: boolean }` を指定でき、どちらもデフォルトは `true` です）：
+高速に変化する値を、`ms` ミリ秒あたり最大 1 回の更新にスロットルします（オプションの第 3 引数 `{ leading?: boolean; trailing?: boolean }` はどちらもデフォルト `true`）：
 
 ```tsx
 const throttled = useThrottle(scrollY, 100);
 ```
 
-デバウンスとは異なり、スロットルは先頭エッジ（leading edge）で即時出力した後、ウィンドウごとに最大 1 回まで出力します。
+デバウンスとは異なり、スロットルは先頭エッジ（leading edge）を出力し、その後はウィンドウあたり最大 1 回出力します。
 
 ### `useOnlineStatus` {#useonlinestatus}
 
@@ -162,11 +161,11 @@ if (isOffline) return <OfflineBanner />;
 
 `online` および `offline` イベントをリッスンします（`useSyncExternalStore` により SSR セーフです）。
 
-## レイアウトとサイズ {#layout--sizing}
+## レイアウトとサイズ計測 {#layout--sizing}
 
 ### `useClientRect` {#useclientrect}
 
-バウンディング矩形（bounding rect）とスクロール寸法を取得します。フックが ref を提供します：
+バウンディング矩形とスクロール寸法を取得します。ref はフック側が提供します：
 
 ```tsx
 const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>();
@@ -174,7 +173,7 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 <div ref={elementRef}>Width: {width}px</div>
 ```
 
-各値はデフォルトで `0`（null にはなりません）になり、リサイズやスクロール時に更新されます。また、オプションの引数 `(inputRef?, eventType?)` を受け取り、`scrollWidth`、`scrollHeight`、`update` も返します。
+各値のデフォルトは `0`（null にはなりません）で、リサイズおよびスクロール時に更新されます。また、オプションの引数 `(inputRef?, eventType?)` を受け取り、`scrollWidth`、`scrollHeight`、および `update` を返します。
 
 ### `useWindowSize` {#usewindowsize}
 
@@ -182,7 +181,7 @@ const { elementRef, width, height, top, left } = useClientRect<HTMLDivElement>()
 const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-再レンダリングの頻発を防ぐため内部でデバウンス（デフォルト `100` ms）されます。オプションの `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` を受け取り、MUI に準拠したブレークポイントの真偽値を提供します。
+一貫した SSR／ハイドレーションのスナップショットを保つため `useSyncExternalStore` を基盤としており（`initialWidth` のデフォルトは `1200`、`initialHeight` のデフォルトは `800`）、レンダリングの過度な再実行を防ぐため内部でデバウンス（デフォルト `100` ms）されます。オプションで `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` を受け取り、MUI に準拠したブレークポイントの真偽値（`isTablet: 600–899px`、`isDesktop: >= 900px`、`isLargeDesktop: >= 1200px`）を公開します。
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
 
@@ -193,11 +192,11 @@ const { offsetTop } = useScrollOffsetTop(200);   // offsetTop is the boolean
 <TopBar elevation={offsetTop ? 4 : 0} />
 ```
 
-`useScrollPosition` はスクロール位置 `x` / `y`（`scrollX` / `scrollY` ではありません）に加え、スクロール方向と端判定フラグを返します。`useScrollOffsetTop(defaultValue)` は `{ offsetTop, elementRef }` を返します。固定のピクセル値の代わりに特定要素のオフセットを追跡するには `elementRef` をアタッチしてください。
+`useScrollPosition` はスクロール位置 `x` / `y`（`scrollX` / `scrollY` ではありません）に加え、スクロール方向と端への到達フラグを返します。`useScrollOffsetTop(defaultValue)` は `{ offsetTop, elementRef }` を返します。固定のピクセル値ではなく要素のオフセットを追跡したい場合に `elementRef` をアタッチしてください。
 
 ### `useBackToTop` {#usebacktotop}
 
-表示状態とトップへスクロールするハンドラー（`{ isVisible, onBackToTop, setIsVisible, value, type }`）を返します。しきい値は位置引数として指定し、`'NN%'` の文字列（スクロール進捗率）またはピクセル数値（末尾からの距離）を取ります（デフォルトは `'90%'`）。オプションの第 2 引数として `debounce`（デフォルトは `false`）を指定できます：
+表示状態とトップへのスクロールハンドラー（`{ isVisible, onBackToTop, setIsVisible, value, type }`）を返します。しきい値は位置引数で、`'NN%'` 形式の文字列（スクロール進捗率）またはピクセル数値（下端からの距離）を指定します（デフォルトは `'90%'`）。オプションの第 2 引数として `debounce`（デフォルト `false`）も指定できます：
 
 ```tsx
 const { isVisible, onBackToTop } = useBackToTop('90%');
@@ -216,7 +215,7 @@ const { dimensions, loading, error, retry } = useImageDimensions(src);
 
 ### `useIntersectionObserver` {#useintersectionobserver}
 
-このフックはアタッチ用の `ref` コールバックを返します（引数として ref を受け取るわけではありません）：
+このフックは要素にアタッチするための `ref` コールバックを返します（引数として ref を受け取るわけではありません）：
 
 ```tsx
 const { ref, isIntersecting } = useIntersectionObserver({
@@ -228,11 +227,11 @@ const { ref, isIntersecting } = useIntersectionObserver({
 <div ref={ref}>{isIntersecting && <Image src={src} />}</div>
 ```
 
-`{ ref, entry, isIntersecting, disconnect }` を返します。遅延読み込みパターンの基盤として利用できます。
+`{ ref, entry, isIntersecting, disconnect }` を返します。遅延読み込みパターンの基盤となります。
 
 ### `useInfiniteScroll` {#useinfinitescroll}
 
-（`hasMore`/`onLoadMore` の設定オブジェクトではなく）ページ取得関数を受け取り、ページング状態自体をフック内で管理します：
+（`hasMore`/`onLoadMore` 設定ではなく）ページ取得関数を受け取り、ページング状態自体を内部で管理します：
 
 ```tsx
 const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
@@ -250,12 +249,11 @@ const { items, isFetchingMore, hasNextPage, fetchNextPage, sentinelRef } =
 </>
 ```
 
-取得関数は `{ items, pageInfo: { hasNextPage, endCursor } }` を返します。このフックは各ページを `items` にフラット化し（`pages`、`error`、`isLoading`、`isEmpty`、`totalCount`、`refresh`、`reset`、`prependItems`、`appendItems`、`removeItem`、`updateItem` も返します）、`sentinelRef` が交差したときに自動で次ページを読み込みます。ほとんどのアプリケーションでは無限スクロールよりもページネーションの方が使いやすいため、使用は控えめにしてください。
+取得関数は `{ items, pageInfo: { hasNextPage, endCursor } }` を返します。フックはページを平坦化して `items` にまとめ（あわせて `pages`、`error`、`isLoading`、`isEmpty`、`totalCount`、`refresh`、`reset`、`prependItems`、`appendItems`、`removeItem`、`updateItem` も返します）、`sentinelRef` が交差したタイミングで自動読み込みを行います。ほとんどのアプリケーションでは無限スクロールよりもページネーションのほうが使いやすいため、使用は控えめにしてください。
 
 ### `useFocusTrap` {#usefocustrap}
 
-このフックは `{ ref, focusFirst, focusLast }` を返しますので、`ref` を分割代入して使用してください。
-有効化オプションは（`active` ではなく）`enabled` です：
+このフックは `{ ref, focusFirst, focusLast }` を返すため、`ref` を分割代入して使用します。有効化オプションは（`active` ではなく）`enabled` です：
 
 ```tsx
 const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
@@ -267,11 +265,11 @@ const { ref } = useFocusTrap<HTMLDivElement>({ enabled: open });
 </div>
 ```
 
-コンテナ内に Tab キーによるフォーカス移動を閉じ込めます（オプション：`enabled`、`autoFocus`、`restoreFocus`、`focusableSelector`）。モーダル／ドロワー／ダイアログコンポーネントが内部でこれを使用しています。
+コンテナー内で Tab ナビゲーションをトラップします（オプション：`enabled`、`autoFocus`、`restoreFocus`、`focusableSelector`）。モーダル、ドロワー、ダイアログの各コンポーネント内部で使用されています。
 
 ### `useKeyboardShortcut` {#usekeyboardshortcut}
 
-ショートカットは `'cmd+k'` のような文字列や配列ではなく、（1 回の呼び出しにつき 1 つの）記述子オブジェクト `{ key, ctrl?, shift?, alt?, meta? }` で指定します：
+ショートカットは `'cmd+k'` のような文字列や配列ではなく、ディスクリプターオブジェクト `{ key, ctrl?, shift?, alt?, meta? }`（1 回の呼び出しにつき 1 つ）で指定します：
 
 ```tsx
 useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
@@ -282,13 +280,13 @@ useKeyboardShortcut({ key: 'k', ctrl: true }, () => commandPalette.open(), {
 useKeyboardShortcut({ key: '?', shift: true }, () => helpDrawer.open());
 ```
 
-`ctrl: true` は Ctrl または Cmd に一致します。input / textarea / contenteditable にフォーカスがある間ショートカットを抑制するには `ignoreInputs: true` を設定してください（デフォルトはオフ）。`enabled` でリスナー全体の有効／無効を切り替えます。
+`ctrl: true` は Ctrl または Cmd に一致します。input / textarea / contenteditable にフォーカスがある間のショートカット発火を抑止するには `ignoreInputs: true` を設定します（デフォルトはオフ）。`enabled` でリスナー自体の有効・無効を切り替えます。
 
 ## インタラクション {#interaction}
 
 ### `useDoubleClick` {#usedoubleclick}
 
-シングルクリックとダブルクリックを区別します（ダブルクリック判定ウィンドウの後にのみシングルクリックが発火するよう遅延が組み込まれています）。オプションは `click`、`doubleClick`、`timeout` で、フックは単一のクリックハンドラーを返します：
+シングルクリックとダブルクリックを判別します（ダブルクリック判定ウィンドウの経過後にのみシングルクリックが発火するよう組み込みの遅延があります）。オプションは `click`、`doubleClick`、`timeout` で、フックは単一のクリックハンドラーを返します：
 
 ```tsx
 const handleClick = useDoubleClick({
@@ -302,7 +300,7 @@ const handleClick = useDoubleClick({
 
 ### `useLazyQuery` {#uselazyquery}
 
-マウント時ではなく任意のタイミングでクエリを実行します。クエリ関数を渡し、実行したいときに `query(variables)` を呼び出します：
+マウント時ではなくオンデマンドでクエリを実行します。クエリ関数を渡し、`query(variables)` を呼び出して実行します：
 
 ```tsx
 const { query, data, isLoading, isSuccess } = useLazyQuery(
@@ -317,9 +315,9 @@ const { query, data, isLoading, isSuccess } = useLazyQuery(
 </>
 ```
 
-`{ data, error, isLoading, isSuccess, isError, isCalled, isFetching, isRefetching, query, refetch, reset, setData }` を返し、オプションとして `cacheTime` / `staleTime` / `retry` を指定できます。
+`{ data, error, isLoading, isSuccess, isError, isCalled, isFetching, isRefetching, query, refetch, reset, setData }` を返します。オプションで `cacheTime` / `staleTime` / `retry` を指定できます。
 
-### `useMutation` (Prism 版) {#usemutation-prisms}
+### `useMutation`（Prism 版） {#usemutation-prisms}
 
 ```tsx
 // useMutation(mutationFn, options) — mutationFn is the first positional arg.
@@ -337,10 +335,9 @@ const save = useMutation(
 </Button>
 ```
 
-Prism の `useMutation` は `{ mutate, mutateAsync, status, isLoading, isSuccess, isError, isIdle, data, error, reset }` を返し、`onMutate`、`onSuccess`、`onError`、`onSettled`、`retry`、`retryDelay` を受け付けます。楽観的更新は `onMutate` で行い、ロールバックは `onError` で実装してください（専用の `optimistic`/`rollback` オプションはありません）。
+Prism の `useMutation` は `{ mutate, mutateAsync, status, isLoading, isSuccess, isError, isIdle, data, error, reset }` を返し、`onMutate`、`onSuccess`、`onError`、`onSettled`、`retry`、`retryDelay` を受け取ります。楽観的更新は `onMutate` で行い、ロールバックは `onError` で行ってください（独立した `optimistic`/`rollback` オプションはありません）。
 
-RPC ミューテーションには、キャッシュと統合されている `@omnitron-dev/netron-react` の `useMutation` の使用を推奨します。
-Prism 版は非 RPC 操作向けです。
+RPC ミューテーションには、キャッシュと統合されている `@omnitron-dev/netron-react` の `useMutation` の使用を推奨します。Prism 版は非 RPC 操作向けです。
 
 ### `usePopoverHover` {#usepopoverhover}
 
@@ -360,7 +357,7 @@ const { open, anchorEl, onOpen, onClose, elementRef } =
 
 ### `usePasswordVisibility` {#usepasswordvisibility}
 
-`{ visible, toggle, show, hide, type }` を返します（既製のボタンではなく状態とヘルパーです）。ご自身の装飾要素（adornment）に `type` と `toggle` を接続してください：
+`{ visible, toggle, show, hide, type }` を返します（ビルド済みのボタンではなく、状態とヘルパーです）。独自のアドーンメントに `type` と `toggle` を接続してください：
 
 ```tsx
 const { type, visible, toggle } = usePasswordVisibility();
@@ -383,7 +380,7 @@ const { type, visible, toggle } = usePasswordVisibility();
 
 ### `useIsomorphicLayoutEffect` {#useisomorphiclayouteffect}
 
-クライアントでは `useLayoutEffect`、サーバーでは `useEffect` として動作し、SSR 時の警告を回避します：
+クライアント側では `useLayoutEffect`、サーバー側では `useEffect` として動作し、SSR の警告を回避します：
 
 ```tsx
 useIsomorphicLayoutEffect(() => {
@@ -391,27 +388,27 @@ useIsomorphicLayoutEffect(() => {
 }, [deps]);
 ```
 
-SSR 環境でレンダリング後の同期的な処理実行がエフェクトに必要な場合は、常にこちらを使用してください。
+SSR 環境で、レンダー後の同期的なエフェクト実行が必要な場合にいつでも使用してください。
 
 ## コンポーネント内部で使用されるフック {#hooks-used-internally-by-components}
 
 これらは公開されていますが、通常は対応するコンポーネント経由で利用されます：
 
-| フック | コンポーネント / 領域 |
+| フック | コンポーネント／領域 |
 | ---- | --------- |
-| `useMenu` | `<Menu>`（`@omnitron-dev/prism` より） |
+| `useMenu` | `<Menu>`（`@omnitron-dev/prism` から） |
 | `useSnackbar` | `<Snackbar>` |
-| `useLightbox` | `<Lightbox>` — 開閉状態とインデックスのみ。ズーム状態はコンポーネント自身が管理します |
+| `useLightbox` | `<Lightbox>` — 開閉状態とインデックスのみ。ズーム制御はコンポーネント側が保持 |
 | `useChart` | `<Chart>` |
-| `usePrismContext` | `<PrismProvider>`（`/core` より） |
-| `useSettingsStore` | 設定 / テーマモード / 密度（`/state` より） |
-| `useLayoutContext` | レイアウト（`/layouts` より） |
+| `usePrismContext` | `<PrismProvider>`（`/core` から） |
+| `useSettingsStore` | 設定 / テーマモード / 密度（`/state` から） |
+| `useLayoutContext` | レイアウト（`/layouts` から） |
 
-`useCarousel` は上記の表から意図的に除外しています。これはご自身でスライダーを描画する際に使用するカルーセル状態（インデックス、境界、自動再生）をエクスポートするものであり、`<Carousel>` を駆動するものでは**ありません**。`<Carousel>` コンポーネントは同じ状態の独自のコピーを保持しており、制御用 props を一切受け取らないため、このフックで何を操作してもコンポーネント側は動きません。どちらか一方のみを使用してください。
+`useCarousel` は意図的に上記の表から除外されています。このフックは独自にレンダーするスライダー向けにカルーセルの状態（インデックス、境界、自動再生）をエクスポートしますが、`<Carousel>` を駆動するものでは**ありません**。`<Carousel>` コンポーネントは同じ状態の独自のコピーを内部に保持しており、制御用 props を受け取らないため、フック側で何をしてもコンポーネントを動かすことはできません。どちらか一方のみを使用してください。
 
-ダークモードは `useSettingsStore`（`mode`、`setMode`、`toggleMode`）を通じて制御します。`useColorMode` フックは存在しません。`<ConfirmDialog>` および `<CommandPalette>` はコンポーネント専用です（対になる `use*` フックはありません）。
+ダークモードは `useSettingsStore`（`mode`、`setMode`、`toggleMode`）を通じて制御されます。`useColorMode` フックは存在しません。`<ConfirmDialog>` と `<CommandPalette>` はコンポーネント専用であり、対になる `use*` フックはありません。
 
-## 合成パターン {#composition-patterns}
+## コンポジションパターン {#composition-patterns}
 
 フックは自由に組み合わせることができます：
 
@@ -441,45 +438,45 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 
 ## その他のエクスポート {#also-exported}
 
-`@omnitron-dev/prism/hooks` からエクスポートされているその他のフックとそのシグネチャを以下に一覧で示します。エクスポートされているすべてのフックを直接確認できます。
+`@omnitron-dev/prism/hooks` からエクスポートされているその他のフックとそのシグネチャを以下に示します。エクスポートされているすべてのフックを直接見つけることができます。
 
 ### 状態管理 {#state}
 
 | フック | シグネチャ | 機能 |
 | ---- | --------- | ------------ |
-| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | 開閉状態用の `{ value, onTrue, onFalse, onToggle, setValue }` を返します |
-| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | クラスコンポーネントのように部分更新を行う `setState` です |
-| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | 複数選択状態（選択、選択解除、トグル、全選択）を管理します |
-| `usePrevious` | `<T>(value: T): T \| undefined` | 前回のレンダー時の値を返します |
-| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }` を返します。`state` は `resetTimeout` 経過後に `'idle'` にリセットされます |
+| `useBoolean` | `(defaultValue = false): UseBooleanReturn` | 開閉状態などのために `{ value, onTrue, onFalse, onToggle, setValue }` を返します |
+| `useSetState` | `<T extends Record<string, unknown>>(initial: T \| (() => T))` | クラスコンポーネントのように部分的な更新ができる `setState` です |
+| `useMultiSelect` | `<T>(options?: UseMultiSelectOptions<T>)` | 複数選択の状態管理（選択、選択解除、切り替え、全選択）を行います |
+| `usePrevious` | `<T>(value: T): T \| undefined` | 前回のレンダリング時の値を返します |
+| `useCopyToClipboard` | `(options?: UseCopyToClipboardOptions)` | `{ state: 'idle' \| 'success' \| 'error', copiedText, copy, reset }` を返します。`state` は `resetTimeout` の経過後に `'idle'` にリセットされます |
 
 ### タイマーとライフサイクル {#timers-and-lifecycle}
 
 | フック | シグネチャ | 機能 |
 | ---- | --------- | ------------ |
-| `useCountdown` | `(options: UseCountdownOptions)` | 指定期間からのカウントダウンを行います。前述の `useCountdownDate` / `useCountdownSeconds` も参照してください |
-| `useTimeout` | `(callback: () => void, delay: number)` | コールバックの変更に対応し、アンマウント時にクリアされる `setTimeout` です。`{ reset, clear, isActive }` を返します |
-| `useDebounce` | `<T>(value: T, delay = 500): T` | リアクティブな値をデバウンスし、`delay` ミリ秒間変化がない場合にのみ値を出力します |
+| `useCountdown` | `(options: UseCountdownOptions)` | 指定期間からのカウントダウンを行います。上記の `useCountdownDate` / `useCountdownSeconds` も参照してください |
+| `useTimeout` | `(callback: () => void, delay: number)` | コールバックが変更されても維持され、アンマウント時にクリアされる `setTimeout` で、`{ reset, clear, isActive }` を返します |
+| `useDebounce` | `<T>(value: T, delay = 500): T` | リアクティブな値をデバウンスし、`delay` ミリ秒間変化がなかった後にのみ値を反映します |
 | `useDebounceCallback` | `<T extends (...args: never[]) => unknown>(fn: T, delay = 500)` | `{ debouncedCallback, cancel, flush }` を返します |
-| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | スロットル処理されたコールバック関数を返します（`options`: `{ leading?, trailing? }`） |
-| `useInterval` | `(callback: () => void, delay: number \| null)` | コールバックの変更に対応する `setInterval` です。条件付きフックを使わずに **`null` を渡すことで一時停止** できます |
-| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | イベント名で型付けされたリスナーを追加し、アンマウント時に削除します |
-| `useIsClient` | `(): UseIsClientReturn` | SSR 中および初回レンダー時は false、それ以降は true となるハイドレーションガードです |
+| `useThrottleCallback` | `<T extends (...args: unknown[]) => unknown>(fn: T, delay: number, options?)` | スロットルされたコールバック関数を返します（`options`: `{ leading?, trailing? }`） |
+| `useInterval` | `(callback: () => void, delay: number \| null)` | コールバックが変更されても維持される `setInterval` です。条件付きフックを使わずに **`null` を渡すことで一時停止できます** |
+| `useEventListener` | `<K extends keyof WindowEventMap>(…)` | イベント名で型付けされたリスナーを登録し、アンマウント時に削除します |
+| `useIsClient` | `(): UseIsClientReturn` | SSR 中および初回レンダリング時は false、それ以降は true を返すハイドレーションガードです |
 | `useMounted` | `(): { isMounted: () => boolean }` | 非同期処理の完了をガードするための `{ isMounted }` コールバックを返します（単なる真偽値ではありません） |
-| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | 初回レンダーをスキップする `useLayoutEffect` です |
+| `useUpdateLayoutEffect` | `(effect: EffectCallback, deps?: DependencyList)` | 初回レンダリングをスキップする `useLayoutEffect` です |
 
 ### レイアウトとサイズ {#layout-and-sizing}
 
 | フック | シグネチャ | 機能 |
 | ---- | --------- | ------------ |
-| `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | 現在のブレークポイントを単一の値として返します |
-| `useBreakpoints` | `(): UseBreakpointsReturn` | すべてのブレークポイントの状態を一度に返します。コンポーネントが複数のブレークポイントで分岐する場合に使用します |
-| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | 同様にすべてのブレークポイントを、条件分岐用の真偽値セットとして返します |
+| `useBreakpoint` | `(custom?: Partial<Breakpoints>): 'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | 現在のブレークポイントを 1 つの値として返します |
+| `useBreakpoints` | `(): UseBreakpointsReturn` | すべてのブレークポイントの状態をまとめて返します。コンポーネントが複数のブレークポイントで分岐する場合に使用します |
+| `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | 同等の状態を、分岐に使える真偽値のセットとして返します |
 | `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI のメディアクエリフックです |
-| `useResponsiveQuery` | `(query: string): boolean` | MUI テーマコンテキストを必要とせず、`window.matchMedia(query)` 経由で直接 `boolean` を返します |
-| `useScrollLock` | `(): { lock, unlock, isLocked }` | モーダルなどで必要となる body のスクロールロックを行います |
-| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` 関数とボタンを表示すべきかどうかの状態を返します |
-| `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | 複数の画像のサイズ（幅・高さ）を一度に取得します |
+| `useResponsiveQuery` | `(query: string): boolean` | `useSyncExternalStore` をベースにしており（SSR 中は `false`）、MUI のテーマコンテキストを必要とせずに `window.matchMedia(query)` 経由で直接 `boolean` を返します |
+| `useScrollLock` | `(): { lock, unlock, isLocked }` | モーダルなどで必要となる body のスクロールロックを制御します |
+| `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` 関数と、ボタンを表示すべきかどうかの状態を返します |
+| `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | 複数画像のサイズ（縦横寸法）を一度に取得します |
 
 ### ポインターとキーボード {#pointer-and-keyboard}
 
@@ -490,10 +487,10 @@ function ProductGrid({ filters }: { filters: ProductFilters }) {
 | `useEnterKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` をラップした Enter キー用フックです |
 | `useEscapeKey` | `(callback: (e: KeyboardEvent) => void, options?)` | `useKeyboardShortcut` をラップした Escape キー用フックです |
 
-他のページで言及されているフック（`useSnackbar`、`useLightbox`、`useCarousel`、`useChart`、`useMenu`、`usePrismContext`、`useOverlayFocusReturn`、`useLayoutContext`、`useSettingsStore`）は `/hooks` ではなく `/components`、`/core`、`/layouts`、`/state` からエクスポートされているため、この一覧には含まれていません。
+他のページで触れられているフック（`useSnackbar`、`useLightbox`、`useCarousel`、`useChart`、`useMenu`、`usePrismContext`、`useOverlayFocusReturn`、`useLayoutContext`、`useSettingsStore`）は、`/hooks` ではなく `/components`、`/core`、`/layouts`、`/state` からエクスポートされているため、この一覧には含まれていません。
 
 ## 関連項目 {#see-also}
 
 - [コンポーネントカタログ](./components.md) — これらのフックと組み合わせて使用するコンポーネント
 - [フォーム](./forms.md) — フォームパターンで使用されるフック
-- [netron-react フック](../netron/react.md) — RPC 固有のフック（Titan バックエンドからのデータ取得にはこちらではなくそれらを使用してください）
+- [netron-react フック](../netron/react.md) — RPC 固有のフック（Titan バックエンドからのデータ取得には、こちらのフックではなくそれらを使用してください）

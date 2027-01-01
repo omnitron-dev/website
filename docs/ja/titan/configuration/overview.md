@@ -6,7 +6,7 @@ title: "設定"
 description: "Titan アプリケーション向けの階層化・検証・ホットリロード対応の設定機能。"
 locale: "ja"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "05dead749f17bccd"
+canonicalSha256: "7df5436bad0c4410"
 ---
 
 # 設定 {#configuration}
@@ -82,8 +82,8 @@ class UsersService {
 
 `@omnitron-dev/titan/module/config` の `@InjectConfig()` は、`@Inject(CONFIG_SERVICE_TOKEN)` のパラメーターデコレーターとしての省略記法であり、生の設定オブジェクトではなく **`ConfigService` インスタンス**を注入します。（注: `@omnitron-dev/titan/decorators` は、Nexus の内部設定ストアをバックエンドとする別の `@InjectConfig(path)` デコレーターをエクスポートしています。）
 
-:::warning{title="`v0.4.43` におけるメタデータ専用の設定デコレーター"}
-`@omnitron-dev/titan/module/config` の `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（メソッドデコレーター）は、`v0.4.43` 時点ではメタデータのみのスタブであり、`ConfigModule`、`ConfigService`、Nexus DI のいずれにも接続されて**いません**（`@Config` は何も設定されない `this.__configService` を読み取るため、常に `undefined` と評価されます）。常に `@Inject(CONFIG_SERVICE_TOKEN)`（または `@InjectConfig()`）を通じて `ConfigService` を注入し、`config.onChange(...)` で変更を購読してください。
+:::warning{title="`v0.4.45` におけるメタデータ専用の設定デコレーター"}
+`@omnitron-dev/titan/module/config` の `@Config`、`@ConfigSchema`、`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（メソッドデコレーター）は、`v0.4.45` 時点ではメタデータのみのスタブであり、`ConfigModule`、`ConfigService`、Nexus DI のいずれにも接続されて**いません**（`@Config` は何も設定されない `this.__configService` を読み取るため、常に `undefined` と評価されます）。常に `@Inject(CONFIG_SERVICE_TOKEN)`（または `@InjectConfig()`）を通じて `ConfigService` を注入し、`config.onChange(...)` で変更を購読してください。
 :::
 
 ## 起動時に検証を行う理由 {#why-validate-at-boot}

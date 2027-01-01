@@ -6,7 +6,7 @@ title: "Rendering Sisi Server (SSR)"
 description: "Rendering sisi server — dehydrate / hydrate, keamanan hidrasi."
 locale: "id"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "05d05fa15bc76ea4"
+canonicalSha256: "d39da7ff6cfb0f07"
 ---
 
 # Rendering Sisi Server (SSR) {#ssr}
@@ -56,18 +56,21 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Metode `dehydrate()` di server mengembalikan snapshot objek polos dari
+Fungsi `dehydrate()` di server mengembalikan snapshot objek biasa dari
 cache (secara sinkron — tanpa `await`). Metode `hydrate()` di klien
 mengisi cache klien yang baru dari snapshot tersebut.
 
 ## Semantik hidrasi {#hydration-semantics}
 
 Setelah hidrasi:
-- Query yang di-cache dari server **tidak** mengambil ulang data saat mount
-  (hingga kedaluwarsa sesuai `staleTime`).
-- Langganan tidak terbawa — langganan tersebut akan berlangganan ulang di
-  sisi klien.
-- State mutasi tidak di-dehydrate (bersifat lokal per permintaan).
+- Query yang di-cache dari server **tidak** melakukan refetch saat mount
+  (hingga menjadi stale sesuai `staleTime`). `DehydratedState` mengecualikan `QueryRead`
+  dan `hydrate()` menginisialisasi setiap entri dengan `lastReadRevision: 0` dan
+  `isReadConfirmed: false` — snapshot SSR yang terhidrasi tidak pernah menegaskan konfirmasi
+  pembacaan di sisi klien.
+- Subscription tidak terbawa — subscription akan berlangganan ulang di sisi
+  klien.
+- State mutasi tidak di-dehydrate (sifatnya lokal per permintaan).
 
 ```tsx
 useQuery({
@@ -81,8 +84,8 @@ useQuery({
 ## `useHydration` {#usehydration}
 
 `useHydration()` mengembalikan `{ isHydrating, markHydrated }` (`HydrationContextValue`),
-bukan boolean. Ketika rendering sisi klien perlu melakukan **percabangan** berdasarkan apakah
-hidrasi telah selesai, lakukan destructure pada `isHydrating`:
+bukan boolean. Ketika rendering sisi klien perlu **melakukan percabangan** berdasarkan apakah
+hidrasi telah selesai, lakukan destrukturisasi pada `isHydrating`:
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -101,9 +104,9 @@ function ColorMode() {
 
 Berguna untuk UI apa pun yang bergantung pada state khusus browser (localStorage,
 `window.matchMedia`, dll.) — render `null` hingga terhidrasi untuk
-menghindari perbedaan antara SSR dan klien.
+menghindari ketidaksesuaian antara SSR dan klien.
 
-## Streaming SSR {#streaming-ssr}
+## SSR Streaming {#streaming-ssr}
 
 ```tsx
 // Next.js 13+ / React 19 server components:
@@ -114,15 +117,15 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-Untuk streaming, utamakan pembatas `<Suspense>` di sekitar bagian yang
-terikat data; teruskan `{ suspense: true }` ke `useQuery` agar
+Untuk streaming, utamakan batas `<Suspense>` di sekitar bagian yang terikat
+data; teruskan `{ suspense: true }` ke `useQuery` agar
 terintegrasi dengan rapi.
 
 ## Dehidrasi per pengguna {#per-user-dehydration}
 
-Gunakan cache dengan cakupan per permintaan untuk data terautentikasi. Untuk layanan upstream
+Gunakan cache dengan cakupan permintaan (*request-scoped*) untuk data yang terautentikasi. Untuk layanan upstream
 yang menerima kredensial bearer, tempatkan token pada klien HTTP yang melakukan
-pemanggilan. Simpan URL dasar upstream dalam konfigurasi server yang tepercaya.
+panggilan. Simpan URL dasar upstream dalam konfigurasi server tepercaya.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -147,16 +150,16 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-Hanya sertakan data yang boleh diterima oleh pengguna yang meminta di dalam halaman.
+Hanya sertakan data yang memang boleh diterima oleh pengguna yang meminta halaman tersebut.
 
 ## Mengecualikan query dari dehidrasi {#excluding-queries-from-dehydration}
 
-`dehydrate()` tidak menerima argumen apa pun — metode ini secara otomatis hanya melakukan
-dehidrasi pada query reguler yang **berhasil**. Query yang mengalami error / sedang berjalan dan seluruh
+`dehydrate()` tidak menerima argumen — metode ini secara otomatis men-dehydrate
+hanya query reguler yang **berhasil**. Query yang error / sedang berjalan dan semua
 entri [`useSensitiveQuery`](./react.md#usesensitivequery) (yang mengembalikan idle
 selama SSR dan berada di namespace cache privat) dikecualikan secara otomatis,
-dan state mutasi bersifat lokal per permintaan. Untuk mencegah entri cache biasa tambahan
-masuk ke dalam snapshot, hapus entri tersebut sebelum melakukan dehidrasi:
+dan state mutasi bersifat lokal per permintaan. Untuk menjaga agar entri cache biasa lainnya
+tidak masuk ke dalam snapshot, hapus entri tersebut sebelum melakukan dehidrasi:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -166,44 +169,44 @@ client.removeQueries({ queryKey: ['tokens'] });
 const dehydratedState = client.dehydrate();
 ```
 
-## Pertimbangan ukuran bundel {#bundle-size-considerations}
+## Pertimbangan ukuran bundle {#bundle-size-considerations}
 
 Browser dan SSR menggunakan titik masuk paket yang sama. Memilih
-`transport: 'http'` akan menjalankan jalur HTTP dan menghindari pembukaan socket di server.
-Ukuran bundel bergantung pada impor dan output bundler.
+`transport: 'http'` menjalankan jalur HTTP dan menghindari pembukaan socket di server.
+Ukuran bundle bergantung pada impor dan keluaran bundler.
 
 ## Hal yang perlu diperhatikan {#caveats}
 
-- **Langganan tidak bertahan.** Di sisi server langganan tidak
+- **Subscription tidak bertahan.** Di sisi server subscription tidak
   dimulai; klien yang mengambil alih.
-- **Mutasi optimistik** yang sedang berjalan saat dehidrasi akan
-  hilang — biarkan prosesnya selesai terlebih dahulu.
+- **Mutasi optimistik** yang sedang berjalan pada saat dehidrasi akan
+  hilang — biarkan mutasi tersebut selesai terlebih dahulu.
 - **Data yang sensitif terhadap waktu** (jam, "X menit yang lalu") memerlukan
   `suppressHydrationWarning` pada elemen pembungkus atau
-  rendering yang dibatasi dengan `useHydration`.
+  rendering yang dijaga oleh `useHydration`.
 
 ## Praktik terbaik {#best-practices}
 
-- **Prefetch data above-the-fold.** Jangan melakukan dehidrasi untuk seluruh
-  aplikasi — pilih query yang mengisi render awal.
-- **Klien per pengguna.** Jangan menggunakan ulang klien sisi server
-  lintas permintaan.
+- **Prefetch data above-the-fold.** Jangan men-dehydrate seluruh
+  aplikasi — pilih query yang mengisi tampilan awal.
+- **Klien per pengguna.** Jangan menggunakan kembali klien sisi server
+  di beberapa permintaan.
 - **`staleTime > 0` untuk query yang di-dehydrate.** Jika tidak,
-  klien akan langsung mengambil ulang data, sehingga meniadakan manfaat SSR.
+  klien akan langsung melakukan refetch, sehingga menghilangkan manfaat SSR.
 - **`useHydration` untuk UI khusus browser.** Pengalih tema, geolokasi,
-  feature flag — batasi dengan hook ini.
+  feature flag — lindungi komponen tersebut.
 
 ## Anti-pola {#anti-patterns}
 
-- **Berbagi cache yang di-dehydrate antar pengguna.** Membocorkan data.
-- **Streaming WebSocket di server.** WS tidak berfungsi
-  sebelum hidrasi; cache mengalami rehidrasi, tetapi langganan langsung
+- **Berbagi cache yang di-dehydrate antar pengguna.** Ini membocorkan data.
+- **Melakukan streaming WebSocket di server.** WS tidak berfungsi
+  sebelum hidrasi; cache memang terhidrasi ulang, tetapi subscription langsung
   dimulai di klien.
 - **`client.hydrate()` tanpa prefetch server yang sesuai.**
-  Cache kosong; Anda hanya menambah kompleksitas tanpa manfaat.
+  Cache menjadi kosong; Anda hanya menambah kompleksitas tanpa hasil.
 
 ## Lihat juga {#see-also}
 
 - [Caching](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — semantik SSR `useQuery`
-- [Transport](./transports.md) — HTTP untuk runtime edge
+- [Transpor](./transports.md) — HTTP untuk runtime edge

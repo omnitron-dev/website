@@ -2,21 +2,21 @@
 sidebar_position: 2
 id: "it/titan/resilience/retry"
 slug: "/it/docs/titan/resilience/retry"
-title: "Nuovi tentativi"
-description: "La funzione retry(), il decoratore @Retry e gli helper per il backoff."
+title: "Gestione dei retry"
+description: "La funzione retry(), il decoratore @Retry e gli helper di backoff."
 locale: "it"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
-# Nuovi tentativi {#retry}
+# Gestione dei retry {#retry}
 
-Tre interfacce per gestire i nuovi tentativi, dalla più semplice alla più flessibile.
+Tre interfacce per la ripetizione dei tentativi, dalla più semplice alla più flessibile.
 
-## Il decoratore `@Retry` (il più semplice) {#the-retry-decorator-simplest}
+## Il decoratore `@Retry` (più semplice) {#the-retry-decorator-simplest}
 
 Ripetizione a ritardo fisso su un metodo. Tre tentativi per impostazione predefinita, con 1000 ms
-di intervallo tra uno e l'altro.
+di attesa tra l'uno e l'altro.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -32,8 +32,8 @@ async fetchUpstream() {
 | `attempts` | `3`         | Tentativi totali (incluso il primo tentativo) |
 | `delay`    | `1000`      | ms tra un tentativo e l'altro                 |
 
-`@Retry` riprova su **qualsiasi** errore sollevato con un ritardo fisso. Per il backoff
-esponenziale basato su decoratore e il filtraggio degli errori, utilizza `@Retryable` dallo stesso
+`@Retry` ripete l'esecuzione per **qualsiasi** errore sollevato con un ritardo fisso. Per il
+backoff esponenziale basato su decoratore e il filtraggio degli errori, usa `@Retryable` dallo stesso
 subpath `@omnitron-dev/titan/decorators`:
 
 ```typescript
@@ -53,7 +53,7 @@ async fetchUpstream() {
 ```
 
 Quando hai bisogno di un controllo per singola chiamata, della composizione con un circuit breaker o di callback
-per i nuovi tentativi, racchiudi l'operazione con la funzione `retry()` descritta di seguito.
+di retry, avvolgi l'operazione con la funzione `retry()` descritta di seguito.
 
 ## La funzione `retry()` (flessibile) {#the-retry-function-flexible}
 
@@ -78,23 +78,23 @@ await retry(
 );
 ```
 
-La forma effettiva di `RetryOptions` si trova in `utils/resilience.ts`. I parametri
+La struttura effettiva di `RetryOptions` si trova in `utils/resilience.ts`. Parametri
 comuni (nota i nomi esatti dei campi):
 
 - `maxRetries` — numero massimo di nuovi tentativi (in aggiunta al primo tentativo). Predefinito `3`.
 - `initialDelay` / `maxDelay` — limiti (ms). Predefiniti `100` / `30_000`.
 - `backoffMultiplier` — moltiplicatore per il backoff esponenziale. Predefinito `2`.
 - `jitterFactor` — varianza casuale `0..1` applicata al ritardo. Predefinito `0.1`
-  (quindi `BackoffStrategy.Exponential` applica già un jitter del ±10% a meno che non imposti
+  (quindi `BackoffStrategy.Exponential` applica già un jitter di ±10% a meno che non imposti
   `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Predefinito `.Exponential`.
-- `shouldRetry(error, attempt)` — predicato classificatore; per impostazione predefinita riprova qualsiasi errore.
-- `onRetry(error, attempt, delay)` — callback per ciascun tentativo.
+- `shouldRetry(error, attempt)` — predicato classificatore; per impostazione predefinita ripete tutto.
+- `onRetry(error, attempt, delay)` — callback per ogni tentativo.
 
 ## L'helper `computeBackoff` {#the-computebackoff-helper}
 
-Per cicli di ripetizione personalizzati in cui `retry()` non è adatto:
+Per cicli di retry personalizzati in cui `retry()` non è adatto:
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -121,6 +121,13 @@ while (true) {
 `IBackoffOptions` accetta anche `jitterMode` (`'additive' | 'centered'`),
 `minMs` e `random` (per test deterministici).
 
+`computeBackoff` fornisce inoltre un secondo overload unificato condiviso con
+`@omnitron-dev/titan-pm`: `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(`attempt` con base 1, che restituisce millisecondi interi; `BackoffConfig` accetta
+`type: 'fixed' | 'linear' | 'exponential'` [predefinito `'exponential'`],
+`initial` [predefinito `300` ms], `max` [predefinito `30_000` ms], `factor` [predefinito `2`
+per esponenziale, `1` per lineare] e `jitter` simmetrico [predefinito `0`]).
+
 ## Registro delle strategie di retry {#retry-strategies-registry}
 
 `utils/retry.ts` espone una famiglia di factory di strategie con nome:
@@ -142,22 +149,22 @@ const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 `RetryStrategyConfig` — passa la configurazione restituita a
 `createRetryDelayFn()` o `calculateStrategyDelay()`.
 
-## Quando NON riprovare {#when-not-to-retry}
+## Quando NON ripetere i tentativi {#when-not-to-retry}
 
 - **Errori di validazione.** Falliranno nuovamente al tentativo successivo.
-- **Errori di autenticazione e autorizzazione (401, 403).** Non cambieranno riprovando.
-- **Operazioni non sicure per l'idempotenza.** Una POST che crea una risorsa
-  non dovrebbe essere ripetuta a meno che non disponi di una chiave di idempotenza.
+- **Errori di autenticazione/autorizzazione (401, 403).** Non cambieranno ripetendo la richiesta.
+- **Operazioni non sicure rispetto all'idempotenza.** Una POST che crea una risorsa
+  non dovrebbe essere ripetuta a meno che tu non disponga di una chiave di idempotenza.
 
-Per impostazione predefinita, `retry()` imposta `shouldRetry = () => true`, quindi riprova **ogni**
-errore sollevato a meno che tu non passi un predicato. Passa sempre
+Per impostazione predefinita, `retry()` imposta `shouldRetry = () => true`, quindi ripete **ogni**
+errore sollevato a meno che non passi un predicato. Passa sempre
 `shouldRetry: isOperationalError` (da `@omnitron-dev/titan/utils`) per interrompere
 immediatamente in caso di errori di validazione e autenticazione, e proteggi le scritture
-sensibili all'idempotenza con una chiave di idempotenza supportata dal tuo backend.
+sensibili all'idempotenza con una chiave di idempotenza rispettata dal tuo backend.
 
 ## Composizione con un circuit breaker {#compose-with-a-circuit-breaker}
 
-Un tentativo di ripetizione senza un circuit breaker può sovraccaricare un backend in errore:
+Un meccanismo di retry senza un circuit breaker può sovraccaricare un backend in errore:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -169,17 +176,17 @@ await breaker.execute(() =>
 );
 ```
 
-Quando il circuito è aperto, i nuovi tentativi falliscono rapidamente (*fail fast*) — non chiamano mai il
-backend, evitando accumuli esponenziali.
+Quando il circuito è aperto, i tentativi falliscono rapidamente (fail fast) — non chiamano mai il
+backend, evitando così un accumulo esponenziale.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Tentativi illimitati.** Imposta sempre un limite con `maxRetries`.
-- **Ripetizione su ogni errore.** Fornisci sempre un predicato `shouldRetry`
+- **Tentativi illimitati.** Limita sempre con `maxRetries`.
+- **Ripetere su ogni errore.** Fornisci sempre un predicato `shouldRetry`
   (`isOperationalError` è la scelta consigliata, poiché il comportamento predefinito integrato
-  riprova tutti gli errori).
-- **Nessun backoff.** La ripetizione immediata genera un effetto *thundering herd*. Usa una
+  ripete tutti gli errori).
+- **Assenza di backoff.** La ripetizione immediata genera un effetto thundering herd. Usa una
   delle strategie con nome.
-- **Nessun jitter.** I nuovi tentativi sincronizzati da molti client creano
+- **Assenza di jitter.** Tentativi sincronizzati provenienti da molti client creano
   picchi di traffico. Imposta un `jitterFactor` diverso da zero (ad es. `0.3`), oppure usa
   `BackoffStrategy.ExponentialWithJitter`.

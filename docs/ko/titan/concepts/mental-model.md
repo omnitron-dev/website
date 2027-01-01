@@ -6,7 +6,7 @@ title: "멘탈 모델"
 description: "실행 중인 Titan 앱을 이해하는 방법."
 locale: "ko"
 canonicalId: "titan/concepts/mental-model"
-canonicalSha256: "84801fe5682c1f12"
+canonicalSha256: "eeaef8d13cebe5ae"
 ---
 
 # 멘탈 모델 {#mental-model}
@@ -93,7 +93,7 @@ Topological order for onStop (reverse):
 - `onInit` 중 실패가 발생하면 전체 시작 프로세스가 중단되며, 부분적으로 초기화된 프로바이더들은 정리(cleanup) 과정에서 `onStop`이 호출됩니다.
 - `onStop` 중 실패가 발생하더라도 종료 프로세스는 중단되지 않습니다. 실패 내용이 로그에 기록되고 다음 프로바이더의 `onStop`이 실행됩니다.
 
-이는 현대 DI 프레임워크(Spring, Guice, Dagger)가 제공하는 것과 동일한 보장입니다. 라이프사이클 상태 구현은 [소스 리포지토리](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan/src/application/_internal/lifecycle-state.ts)에서 확인할 수 있습니다. 해당 소스 파일은 공식 지원되는 패키지 임포트 대상이 아니므로, 공개 [애플리케이션 및 라이프사이클 API](../../reference/api-index.mdx)를 사용하세요.
+이는 현대 DI 프레임워크(Spring, Guice, Dagger)가 제공하는 것과 동일한 보장입니다. 라이프사이클 상태 구현은 [소스 리포지토리](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan/src/application/_internal/lifecycle-state.ts)에서 확인할 수 있습니다. 해당 소스 파일은 공식 지원되는 패키지 임포트 대상이 아니므로, 공개 [애플리케이션 및 라이프사이클 API](../../reference/api-index.mdx)를 사용하세요.
 
 ## 내재화해야 할 세 가지 핵심 원칙 {#three-things-to-internalise}
 

@@ -6,7 +6,7 @@ title: "4. Giao diện Frontend"
 description: "Vite + React + Prism + netron-react với kiểu dữ liệu end-to-end."
 locale: "vi"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "62a5e189b210d78d"
+canonicalSha256: "cfe3cb18bdacab66"
 ---
 
 # Bước 4 — Giao diện Frontend {#step-4-frontend}
@@ -26,7 +26,7 @@ pnpm install
 React 19 làm peer dependency):
 
 ```bash
-pnpm add --save-exact @omnitron-dev/netron-browser@0.4.43 @omnitron-dev/netron-react@0.4.43 @omnitron-dev/prism@0.4.43 react-router-dom@7
+pnpm add --save-exact @omnitron-dev/netron-browser@0.4.45 @omnitron-dev/netron-react@0.4.45 @omnitron-dev/prism@0.4.45 react-router-dom@7
 cd ../..
 ```
 

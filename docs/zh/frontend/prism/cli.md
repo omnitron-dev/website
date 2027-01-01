@@ -5,7 +5,7 @@ title: "组件 CLI"
 description: "使用内置 CLI 初始化、检查、复制和维护 Prism 组件。"
 locale: "zh"
 canonicalId: "frontend/prism/cli"
-canonicalSha256: "8eefa4c909790b01"
+canonicalSha256: "f87c940d097a6c8f"
 ---
 
 # 组件 CLI {#component-cli}
@@ -45,7 +45,7 @@ pnpm exec prism doctor
 - **`add`** 会在项目中生成初始组件/区块文件，除非传入 `-o, --overwrite`，否则拒绝覆盖现有目录。传入 `-i, --install` 或 `-y, --yes` 会自动安装所选条目的 npm 依赖——请连同生成的源码一起审查包清单和锁文件差异。
 - **`diff`** 会检查 `prism.lock.json` 中记录的版本以及各条目目录中缺失或多余的文件（它不是逐行补丁差异比较）。
 - **`update`** 会重新生成锁文件版本与 CLI 注册表不一致的条目。未传入 `--overwrite` 时，现有文件会先复制到 `.prism-backup/`；传入 `--overwrite` 则跳过创建该备份。
-- **`remove`** 会无条件删除目标条目目录——即使未传入 `--force` 或 `--yes`，在 `v0.4.43` 中也**不会**提示确认或检查本地编辑。
+- **`remove`** 会无条件删除目标条目目录——即使未传入 `--force` 或 `--yes`，在 `v0.4.45` 中也**不会**提示确认或检查本地编辑。
 
 ## 编程方式使用 {#programmatic-use}
 

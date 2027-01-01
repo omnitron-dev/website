@@ -6,7 +6,7 @@ title: "База знаний (kb)"
 description: "Фреймворк базы знаний — анализ кода и семантический поиск."
 locale: "ru"
 canonicalId: "utilities/kb"
-canonicalSha256: "7f1bce059f813b8c"
+canonicalSha256: "4c1e780f4ca9c7db"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -97,7 +97,7 @@ export default defineKnowledge({
 Функция `defineKnowledge` подставляет разумные значения по умолчанию (`symbols: true`,
 стандартный набор декораторов, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (Поле `relationships` присутствует в типе конфигурации, но не
-читается на этапе обнаружения или индексирования в `v0.4.43`.) Механизм обнаружения обходит рабочее пространство в поисках
+читается на этапе обнаружения или индексирования в `v0.4.45`.) Механизм обнаружения обходит рабочее пространство в поисках
 всех файлов `kb/kb.config.ts`, а индексатор объединяет результаты в единое
 хранилище.
 
@@ -119,7 +119,7 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Примечание: флаг `--watch` принимается парсером параметров CLI, а поле `IKbModuleConfig.watchMode`
-объявлено в типе, однако режим наблюдения не реализован в `v0.4.43` — команда `omnitron kb index`
+объявлено в типе, однако режим наблюдения не реализован в `v0.4.45` — команда `omnitron kb index`
 выполняет однократную переиндексацию и завершает работу.)*
 
 → Подробности об интеграции с агентами см. на [странице Omnitron MCP](../omnitron/mcp.md).
@@ -159,7 +159,7 @@ await kb.close();
 `KnowledgeBaseConfig` также принимает параметры `builtinSpecs` и `usePrebuilt`. Обратите внимание, что
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` и `IKbModuleConfig.additionalSpecs` объявлены
-в типах, но отмечены как `NOT IMPLEMENTED` в `v0.4.43`. Корневые экспорты также
+в типах, но отмечены как `NOT IMPLEMENTED` в `v0.4.45`. Корневые экспорты также
 включают `SpecsManager` и `SpecsParser`.
 
 Формат возвращаемых значений соответствует ответам инструментов MCP — см.
@@ -233,7 +233,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="Совместимость `KnowledgeBaseModule.forRoot` в `v0.4.43`"}
+:::note{title="Совместимость `KnowledgeBaseModule.forRoot` в `v0.4.45`"}
 `@omnitron-dev/kb/titan` также экспортирует `KnowledgeBaseModule.forRoot(...)`, который
 возвращает строковое имя `module` и объекты провайдеров в стиле NestJS `{ provide, useValue }`,
 а не классовый модуль с кортежами провайдеров Nexus. Для `ModuleRegistry` в Titan

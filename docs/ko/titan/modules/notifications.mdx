@@ -1,31 +1,31 @@
 ---
 id: "ko/titan/modules/notifications"
 slug: "/ko/docs/titan/modules/notifications"
-title: "titan-notifications 알림 모듈"
+title: "Titan 알림 (titan-notifications)"
 description: "알림 채널을 선택하고 메시지를 발송하며 전송 결과를 확인합니다."
 locale: "ko"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3802b78377a434c8"
+canonicalSha256: "3748e8ae0ca385bb"
 ---
 
-# titan-notifications 알림 모듈 {#titan-notifications}
+# Titan 알림 {#titan-notifications}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-notifications</span>
 
-템플릿 엔진, Redis 기반 속도 제한(rate limiting), 사용자별 알림 설정, 채널 라우팅, 예약 및 브로드캐스트 발송 기능을 갖춘 멀티 채널 알림 전송(인앱, 웹훅 및 확장 가능한 이메일 / SMS / 푸시 추상화) 모듈이며, Rotif에서 `NotificationEvent` 레코드를 소비하기 위한 별도의 **워커 모드**도 제공합니다. `NotificationsService.send`는 이벤트를 발행하고 호출자 프로세스 내의 로컬 채널을 통해 직접 전송할 수 있으며, 해당 워커로 자동 위임되지 않습니다.
+템플릿 엔진, Redis 기반 속도 제한, 사용자별 환경설정, 채널 라우팅, 예약 및 브로드캐스트 발송 기능을 갖춘 멀티 채널 알림 전달 모듈(인앱, 웹훅 및 확장 가능한 이메일 / SMS / 푸시 추상화)이며, Rotif에서 `NotificationEvent` 레코드를 소비하기 위한 별도의 **워커 모드**를 제공합니다. `NotificationsService.send`는 호출자 측에서 이벤트를 발행하고 로컬 채널을 통해 전달할 수 있으며, 해당 워커로 자동 위임되지 않습니다.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-SMTP 이메일의 경우 [titan-mailer](./mailer.mdx)를 사용하세요. 이 모듈의 Redis 트랜스포트 위에서 동작하는 구체적인 Nodemailer 채널, 엄격한 TLS, 타입 지정 템플릿, 제한된 크기의 연결 풀(bounded pool) 및 내구성 있는 아웃박스(outbox) 워커를 제공합니다. 비즈니스 상태 변경과 대기열에 추가된 이메일은 함께 커밋되며, 불투명한(opaque) 전송 ID만 Redis를 통해 전달됩니다. SMTP 수락(acceptance)이 정확히 한 번(exactly-once) 전송이나 받은편지함 도착을 보장하는 것은 아닙니다.
+SMTP 이메일의 경우 [titan-mailer](./mailer.mdx)를 사용하세요. 이는 구체적인 Nodemailer 채널, 엄격한 TLS, 타입이 지정된 템플릿, 제한된 풀, 그리고 이 모듈의 Redis 전송 계층 위에서 동작하는 내구성 있는 아웃박스 워커를 제공합니다. 비즈니스 상태 변경과 대기 중인 이메일은 함께 커밋되며, Redis를 통해서는 불투명(opaque)한 전달 ID만 이동합니다. SMTP 수락이 정확히 한 번(exactly-once) 전달이나 수신함 도착을 보장하지는 않습니다.
 
-## 이 모듈이 필요한 경우 {#when-you-need-it}
+## 필요한 경우 {#when-you-need-it}
 
-- **멀티 채널 전송.** 동일한 페이로드를 사용자별로 다른 채널(일부 사용자에게는 이메일 + 푸시, 다른 사용자에게는 인앱 전용 등)로 전송합니다.
-- **템플릿 기반 메시지.** 한 번 렌더링하여 모든 채널로 발송합니다.
-- **설정을 준수하는 워크플로.** 사용자가 특정 채널 수신을 거부(opt out)할 수 있으며, 속도 제한(rate limit)으로 스팸성 발송을 방지합니다.
-- **프로듀서/워커 분리.** API 파드(pod)가 알림을 발행하고 워커 파드가 이를 소비하여 전송합니다. `forRoot`와 `forWorker`가 양쪽을 모두 지원합니다.
+- **멀티 채널 전달.** 동일한 페이로드를 사용자별로 다른 채널(일부는 이메일 + 푸시, 다른 일부는 인앱 전용)로 전달해야 할 때.
+- **템플릿 기반 메시지.** 한 번 렌더링하여 어떤 채널로든 전송해야 할 때.
+- **환경설정을 존중하는 워크플로.** 사용자가 특정 채널의 수신을 거부할 수 있고, 속도 제한으로 스팸 발송을 방지해야 할 때.
+- **프로듀서/워커 분리.** API 파드가 발행하고 워커 파드가 소비 및 전달해야 할 때 — `forRoot`와 `forWorker`가 양쪽을 모두 지원합니다.
 
 ## 빠른 시작 — 프로듀서(알림을 발행하는 앱) {#quickstart--producer-the-app-that-emits-notifications}
 
@@ -51,7 +51,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## 빠른 시작 — 워커(알림을 소비하고 전송하는 파드) {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## 빠른 시작 — 워커(알림을 소비하고 전달하는 파드) {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,30 +74,30 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker`는 프로바이더만 등록합니다. 호스트 애플리케이션은 `NotificationWorkerService`를 resolve하여 `await worker.start(rawRedis, options?)`를 호출해야 하며, 호출자가 소유한 Redis 연결을 닫기 전에 `await worker.stop()`을 호출해야 합니다. `stop()`은 소비 루프가 종료될 때까지 최대 10초 동안 대기하며, 이보다 오래 걸리는 애플리케이션 작업은 대기 시간이 지난 후에도 계속 실행 중일 수 있습니다. 블로킹 읽기(blocking read)를 위해 전용 클라이언트를 사용하세요. 워커는 `NotificationPublisher`가 사용하는 `NotificationEvent` 스키마(기본 스트림 패턴 `notify.*`)를 소비하고, 수신자를 확인하며, 레코드를 영속화하고 애플리케이션 실시간 시그널러(realtime signaler)를 호출합니다. 범용 이메일/SMS/푸시 디스패처로서 `NotificationsService.send` 엔벨로프(envelope)를 소비하지는 않습니다.
+`forWorker`는 프로바이더만 등록합니다. 호스트는 `NotificationWorkerService`를 리졸브하여 `await worker.start(rawRedis, options?)`를 호출해야 합니다. `NotificationWorkerService`는 Titan의 `onDestroy()` 훅(`stop()`에 위임)을 구현하며, 호출자가 소유한 Redis 클라이언트를 직접 닫는 호스트 역시 해당 연결을 닫기 전에 `await worker.stop()`을 호출해야 합니다. `stop()`은 이후의 `start()` 호출을 즉시 차단(fence)하고, 시작 단계, 직렬화된 `PeriodicProbe` 자동 회수(autoclaim)/정리(janitor) 스윕 및 소비 루프를 드레인(drain)하며, 드레인이 10초를 초과하면 **reject**하는 동시에 대기 중인 Redis 호출이 완료될 때까지 `start()`를 차단 상태로 유지합니다(중지 이후의 지연된 `XREADGROUP` / `XAUTOCLAIM` 결과는 복구를 위해 스트림에 대기 상태로 남습니다). 블로킹 읽기를 위해서는 전용 클라이언트를 사용하세요. 이 워커는 `NotificationPublisher`가 사용하는 `NotificationEvent` 스키마(기본 스트림 패턴 `notify.*`)를 소비하여 수신자를 확인하고, 레코드를 영속화하며, 애플리케이션 실시간 시그널러를 호출합니다. `NotificationsService.send` 엔벨로프를 범용 이메일/SMS/푸시 디스패처로 소비하지는 않습니다.
 
-워커는 Redis 컨슈머 그룹(consumer group)을 생성하지만 Rotif의 활성 패턴 레지스트리에 해당 패턴을 등록하지는 않습니다. `NotificationPublisher.publish`는 내부적으로 발생하는 일치하는 패턴 없음(no-matching-pattern) 결과를 무시합니다. 따라서 깨끗한 Redis 인스턴스에서는 이 조합만으로 완전한 프로듀서-워커 간 전송 구성이 되지 않습니다. 두 API를 모두 임포트하는 것만으로는 충분하지 않으므로 라우팅과 영속화된 출력 결과를 명시적으로 검증하세요.
+워커는 Redis 컨슈머 그룹을 생성하지만 Rotif의 활성 패턴 레지스트리에 해당 패턴을 등록하지는 않습니다. `NotificationPublisher.publish`는 내부의 일치하는 패턴 없음(no-matching-pattern) 결과를 무시합니다. 따라서 깨끗한 Redis 인스턴스에서는 이 조합만으로 완전한 프로듀서-워커 전달 구성이 이루어지지 않습니다. 라우팅과 영속화된 출력을 명시적으로 검증하세요. 두 API를 모두 임포트하는 것만으로는 충분하지 않습니다.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
-| 옵션 | 타입 |
-| --- | --- |
-| `transport` | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }` |
-| `redis` | `RedisOptions \| string` |
-| `rateLimiter` | `IRateLimiter` |
-| `preferenceStore` | `IPreferenceStore` |
-| `channelRouter` | `IChannelRouter` |
-| `defaultChannels` | `string[]` — `send()`에서 `options.channels`를 생략했을 때 사용하는 기본 폴백 채널 목록 |
-| `deliveryScope` | `string` (기본값 `'default'`) — 예약 전송 큐와 취소 조회를 네임스페이스로 구분 |
-| `channels` | `NotificationChannel[]` |
-| `enableInApp` | `boolean` (기본값 `true`; Redis 필요) |
-| `enableWebhook` | `boolean` (기본값 `true`) |
-| `inAppConfig` | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }` |
-| `webhookConfig` | `{ timeout?, retries?, signatureSecret?, signatureHeader? }` |
-| `templates` | `{ enabled?, cacheEnabled?, cacheTTL? }` |
-| `rateLimiterConfig` | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }` |
-| `preferenceStoreConfig` | `{ keyPrefix?, defaultPreferences? }` |
-| `isGlobal` | `boolean` |
+| 옵션                      | 타입                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                |
+| `redis`                   | `RedisOptions \| string`                                                              |
+| `rateLimiter`             | `IRateLimiter`                                                                        |
+| `preferenceStore`         | `IPreferenceStore`                                                                    |
+| `channelRouter`           | `IChannelRouter`                                                                      |
+| `defaultChannels`         | `string[]` — `send()`에서 `options.channels`가 생략되었을 때 사용하는 폴백 채널 목록  |
+| `deliveryScope`           | `string` (기본값 `'default'`) — 예약 전달 큐와 취소 조회의 네임스페이스를 구분       |
+| `channels`                | `NotificationChannel[]`                                                               |
+| `enableInApp`             | `boolean` (기본값 `true`; Redis 필요)                                                 |
+| `enableWebhook`           | `boolean` (기본값 `true`)                                                             |
+| `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
+| `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
+| `templates`               | `{ enabled?, cacheEnabled?, cacheTTL? }`                                              |
+| `rateLimiterConfig`       | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }`                |
+| `preferenceStoreConfig`   | `{ keyPrefix?, defaultPreferences? }`                                                 |
+| `isGlobal`                | `boolean`                                                                             |
 
 또한 `forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`도 지원합니다.
 
@@ -122,28 +122,28 @@ class NotifyService {
 }
 ```
 
-| 메서드 | 반환 타입 |
-| --- | --- |
-| `send(recipient, payload, options?)` | `Promise<SendResult>` |
-| `broadcast(recipients[], payload, options?)` | `Promise<BroadcastResult>` |
-| `schedule(recipient, payload, scheduledAt, options?)` | `Promise<ScheduleResult>` |
-| `cancel(notificationId)` | `Promise<boolean>` |
-| `getStatus(notificationId)` | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()` | 트랜스포트 미들웨어 및 준비 상태 확인 헬퍼(`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | 인앱 받은편지함 헬퍼(DLQ 조회/재처리 헬퍼 포함) |
+| 메서드                                                                   | 반환값                   |
+| ------------------------------------------------------------------------ | ------------------------ |
+| `send(recipient, payload, options?)`                                     | `Promise<SendResult>`      |
+| `broadcast(recipients[], payload, options?)`                             | `Promise<BroadcastResult>` |
+| `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
+| `cancel(notificationId)`                                                 | `Promise<boolean>`         |
+| `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | 전송 계층 미들웨어 및 준비 상태 헬퍼(`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | 인앱 수신함 헬퍼(및 DLQ 조회/재처리 헬퍼 포함) |
 
-`NotificationPayload`에는 `type`, `title`, `message`가 필수입니다. 여기에는 `template` 필드가 없습니다(아래 참고). `SendOptions`는 `fallbackChannels`도 지원하며, `SendResult`는 전송별 `status`와 `accountingErrors`를 보고합니다.
+`NotificationPayload`에는 `type`, `title`, `message`가 필수입니다. 여기에는 `template` 필드가 없습니다(아래 참조). `SendOptions`는 `fallbackChannels`도 지원하며, `SendResult`는 개별 전달의 `status`와 발생한 `accountingErrors`를 보고합니다.
 
 서비스의 `dispatch()` 흐름은 다음과 같습니다:
-1. 사용자 설정과 `globalMute`를 확인합니다.
-2. `options.channels ?? moduleOptions.defaultChannels`에서 채널을 선택합니다(`IChannelRouter`가 등록된 경우 이를 통해 라우팅되며, 주입은 `@Optional()`입니다).
-3. `IPreferenceStore`를 통해 수신자가 수신 거부한 채널을 필터링합니다.
-4. 수신자별·채널별 속도 제한을 확인하고 발송 내역을 기록합니다.
-5. 등록된 채널 구현체와 트랜스포트에 전송을 위임합니다.
+1. 사용자 환경설정과 `globalMute`를 확인합니다.
+2. `options.channels ?? moduleOptions.defaultChannels`에서 채널을 선택합니다(`IChannelRouter`가 등록된 경우 이를 통해 라우팅되며, 해당 주입은 `@Optional()`입니다).
+3. 수신자가 `IPreferenceStore`를 통해 수신 거부한 채널을 제외합니다.
+4. 채널별 및 수신자별 속도 제한을 확인하고 발송을 기록합니다.
+5. 등록된 채널 구현체와 전송 계층으로 전달을 넘깁니다.
 
-### 템플릿은 옵트인(opt-in)이며 호출자가 직접 적용합니다 {#templates-are-opt-in-and-caller-driven}
+### 템플릿은 선택 사항이며 호출자가 직접 적용합니다 {#templates-are-opt-in-and-caller-driven}
 
-`send()`는 템플릿을 렌더링하지 않습니다. `TemplateEngine`은 `NOTIFICATIONS_TEMPLATE_ENGINE` 토큰으로 내보내지는 별도의 서비스이며, 패키지 내부의 어떤 코드도 이를 자동으로 호출하지 않습니다. 직접 템플릿을 적용한 뒤 결과를 전달해야 합니다:
+`send()`는 템플릿을 렌더링하지 않습니다. `TemplateEngine`은 `NOTIFICATIONS_TEMPLATE_ENGINE`으로 내보내지는 별도의 서비스이며, 패키지 내부의 어떤 코드도 이를 호출하지 않습니다. 직접 적용한 뒤 그 결과를 전달해야 합니다:
 
 ```typescript
 import {
@@ -171,9 +171,9 @@ class NotifyService {
 }
 ```
 
-`applyToPayload`는 렌더링된 `title`/`message`를 페이로드에 덮어쓰고 전체 렌더링 결과를 `data._rendered`에 저장합니다. 모듈 옵션의 `templates` 블록은 해당 엔진(캐싱, TTL)을 설정할 뿐, `send()` 내부의 자동 렌더링을 활성화하지는 않습니다.
+`applyToPayload`는 렌더링된 `title`/`message`를 페이로드에 덮어쓰고, 전체 렌더링 결과는 `data._rendered`에 저장합니다. 모듈 옵션의 `templates` 블록은 해당 엔진(캐싱, TTL)을 설정할 뿐이며, `send()` 내부에서 렌더링을 활성화하지는 않습니다.
 
-### `NotificationRecipient.id`는 유일한 필수 필드이며 핵심 기준 값입니다 {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id`는 유일한 필수 필드이자 핵심 키입니다 {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-위의 모든 단계는 `id`를 기준으로 동작합니다. 속도 제한 버킷(`checkLimit(recipient.id, …)`), 사용자 설정 조회, 전송이 발행되는 실시간 채널(`notifications.{type}.{recipient.id}`), 그리고 문자 그대로 `!!recipient.id`를 검사하는 인앱 채널 자체의 `canDeliver` 검사까지 모두 `id`를 사용합니다.
+위의 모든 단계는 `id`를 키로 동작합니다: 속도 제한 버킷(`checkLimit(recipient.id, …)`), 환경설정 조회, 전달이 발행되는 실시간 채널(`notifications.{type}.{recipient.id}`), 그리고 문자 그대로 `!!recipient.id`를 검사하는 인앱 채널 자체의 `canDeliver` 확인까지 모두 `id`에 의존합니다.
 
-이 때문에 `userId`처럼 키 이름을 잘못 입력하더라도 오류를 발생시키지 않고 조용히 넘어갑니다. `send`는 정상 완료되고, 인앱 전송은 `canDeliver` 실패로 건너뛰어지며, 나머지 알림은 구독자가 아무도 없는 `notifications.welcome.undefined`로 발행됩니다. 어떤 예외도 던져지지 않습니다. 이를 잡아낼 수 있는 것은 TypeScript뿐이므로 이 인자의 타입을 `any`로 넓히지 마세요.
+이로 인해 예를 들어 `userId`처럼 키 이름을 잘못 입력하면 오류를 발생시키지 않고 조용히 오동작합니다: 발송은 정상 완료(resolve)되고, 인앱 전달은 `canDeliver` 실패로 건너뛰어지며, 나머지 모든 내용은 구독자가 전혀 없는 `notifications.welcome.undefined`로 발행됩니다. 어떤 예외도 발생하지 않습니다. 이를 잡아낼 수 있는 것은 TypeScript뿐이므로, 이 인자의 타입을 `any`로 넓히지 마세요.
 
 ## 채널 {#channels}
 
-기본 제공 구현체 및 확장 가능한 기반 클래스입니다:
+기본 제공 구현체 및 확장 가능한 베이스 클래스:
 
-| 채널 클래스 | 용도 |
-| --- | --- |
-| `InAppChannel` | 인앱 받은편지함; 사용자별 Redis 기반 리스트 |
-| `WebhookChannel` | HMAC 서명된 HTTP POST (`validateSSL: false` 시 예외 발생; HTTP `425`/`429`에서만 재시도; 5xx/408/네트워크 오류 시 `unconfirmed: true` 설정; `verifyWebhookSignature(body, sig, secret, alg?)`로 서명 검증) |
-| `AbstractEmailChannel` | 기반 클래스 — 상속받아 `sendEmail()` 구현 |
-| `AbstractSMSChannel` | 기반 클래스 — 상속받아 `sendSMS()` 구현 |
-| `AbstractPushChannel` | 기반 클래스 — 상속받아 `sendPush()` 구현 |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | 테스트 대역(test double) |
+| 채널 클래스                  | 용도                                               |
+| ---------------------------- | -------------------------------------------------- |
+| `InAppChannel`               | 인앱 수신함; 사용자별 Redis 기반 리스트             |
+| `WebhookChannel`             | HMAC 서명된 HTTP POST (`validateSSL: false`는 예외 발생; HTTP `425`/`429`에서만 재시도; 5xx/408/네트워크 오류 시 `unconfirmed: true` 설정; `verifyWebhookSignature(body, sig, secret, alg?)`로 서명 검증) |
+| `AbstractEmailChannel`       | 베이스 클래스 — 확장하여 `sendEmail()` 구현         |
+| `AbstractSMSChannel`         | 베이스 클래스 — 확장하여 `sendSMS()` 구현           |
+| `AbstractPushChannel`        | 베이스 클래스 — 확장하여 `sendPush()` 구현          |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | 테스트 더블        |
 
-`NotificationChannel`을 직접 구현하는 커스텀 채널은 `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)`, `send(recipient, content)`(및 선택적으로 `initialize()`, `shutdown()`)를 구현해야 합니다. 패키지 루트 내보내기(export)에는 `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn`, `generateUuid`도 포함됩니다.
+`NotificationChannel`을 직접 구현하는 커스텀 채널은 `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)`, `send(recipient, content)`(및 선택적으로 `initialize()`, `shutdown()`)를 구현합니다. 패키지 루트 내보내기에는 `RotifTransport`(`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn`, `generateUuid`도 포함됩니다.
 
 ## 템플릿 {#templates}
 
-`TemplateEngine`은 별도의 서비스입니다. `templates` 옵션으로 활성화한 뒤 템플릿을 등록하거나 렌더링하고, `send`를 호출하기 전에 필수 필드인 `{ type, title, message }` 페이로드를 직접 구성하세요. [명시적 템플릿 예제](#templates-are-opt-in-and-caller-driven)를 참고하세요. `NotificationPayload`에는 `template` 필드가 없으며 `send` 내부에서 암묵적 렌더링을 수행하지도 않습니다. 수신자 객체에는 `userId`가 아니라 `id`가 필요합니다.
+`TemplateEngine`은 별도의 서비스입니다. `templates` 옵션으로 활성화한 다음, 템플릿을 등록하거나 렌더링하고 `send`를 호출하기 전에 필수 `{ type, title, message }` 페이로드를 구성하세요. [명시적 템플릿 예제](#templates-are-opt-in-and-caller-driven)를 참고하시기 바랍니다. `NotificationPayload`에는 `template` 필드가 없으며 `send` 내부에서의 암묵적 렌더링도 없습니다. 수신자 객체에는 `userId`가 아니라 `id`가 필요합니다.
 
-`schedule(recipient, payload, scheduledAt, options?)`는 구성된 트랜스포트가 예약 전송을 지원하는 경우 `transport.scheduledDelivery.schedule(deliveryScope, ...)`에 위임합니다. 예약 전송을 지원하지 않는 트랜스포트에 로컬 채널이 구성되어 있으면 로컬 채널을 즉시 실행하는 대신 `status: 'failed'` (`'Transport does not support scheduling registered channels'`)를 반환합니다. `cancel(notificationId)`는 `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`에 위임합니다.
+`schedule(recipient, payload, scheduledAt, options?)`는 설정된 전송 계층이 예약 전달을 지원하는 경우 `transport.scheduledDelivery.schedule(deliveryScope, ...)`에 위임합니다. 예약 전달을 지원하지 않는 전송 계층에 로컬 채널이 설정된 경우, 로컬 채널을 즉시 실행하지 않고 `status: 'failed'`(`'Transport does not support scheduling registered channels'`)를 반환합니다. `cancel(notificationId)`는 `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`에 위임합니다.
 
-## 속도 제한 및 사용자 설정 {#rate-limiting-and-preferences}
+## 속도 제한 및 환경설정 {#rate-limiting-and-preferences}
 
-`RedisRateLimiter`는 전역 또는 채널별로 분당/시간당/일당 제한을 적용하며, `RedisPreferenceStore`는 채널별 사용자 수신 동의/거부 상태를 추적합니다. 이 두 구성 요소는 `redis:`가 설정되었거나, `options.redis`가 생략되고 애플리케이션이 `TitanRedisModule`을 등록한 경우 자동으로 연결됩니다. 후자의 경우 `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, `RedisPreferenceStore`가 관리되는 `titan-redis` 클라이언트를 자동으로 재사용합니다.
+`RedisRateLimiter`는 전역 또는 채널별로 분당 / 시간당 / 일당 제한을 적용하며, `RedisPreferenceStore`는 채널별 사용자의 수신 동의/거부 상태를 추적합니다. `redis:`가 설정된 경우 자동으로 연결되며, `options.redis`가 생략되고 애플리케이션이 `TitanRedisModule`을 등록한 경우에는 `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, `RedisPreferenceStore`가 관리되는 `titan-redis` 클라이언트를 자동으로 재사용합니다.
 
 ```typescript
 rateLimiterConfig: {
@@ -238,7 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-이들은 서로 별개의 메시지 계약(message contract)입니다. 이벤트 워커는 템플릿을 렌더링하거나, 채널 전송을 실행하거나, `NotificationsService`의 사용자 설정 및 속도 제한을 자동으로 상속하지 않습니다. 또한 앞서 설명한 대로 시작 시 패턴 등록을 호스트에 맡깁니다. 요청 처리 외부에서 외부 전송을 실행해야 하는 경우에는 검증된 애플리케이션 컨슈머나 [mailer의 아웃박스 워커](./mailer.mdx)를 사용하세요.
+이들은 서로 별개의 메시지 계약입니다. 이벤트 워커는 템플릿을 렌더링하거나 채널 전달을 실행하지 않으며, `NotificationsService`의 환경설정과 속도 제한을 자동으로 상속받지도 않습니다. 또한 앞서 언급했듯이 시작 시 패턴 등록을 호스트에 맡깁니다. 요청 처리 외부에서 외부 전달이 실행되어야 하는 경우에는 검증된 애플리케이션 컨슈머나 [메일러의 아웃박스 워커](./mailer.mdx)를 사용하세요.
 
 ## `@OnNotification` 데코레이터 {#onnotification-decorator}
 
@@ -260,40 +260,30 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-이 데코레이터는 메타데이터만 저장하며, 핸들러의 등록 및 해제는 호스트가 직접 수행해야 합니다. 데코레이터의 패턴은 트랜스포트 채널입니다. `NOTIFICATIONS_EVENTS` 이름은 `titan-events`의 라이프사이클 토픽이며 Rotif로 자동 재발행되지 않습니다. 라이프사이클 이벤트를 관찰하려면 해당 이벤트 버스를 구독하세요. `exactlyOnce`와 같은 옵션은 외부 부수 효과의 정확히 한 번(exactly-once) 실행이 아니라 트랜스포트 중복 제거 정책을 의미합니다.
+이 데코레이터는 메타데이터를 저장하며, 호스트가 핸들러를 등록하고 등록 해제해야 합니다. 지정된 패턴은 트랜스포트 채널에 해당합니다. `NOTIFICATIONS_EVENTS` 이름은 `titan-events`의 생명주기 토픽이며 Rotif로 자동 재게시되지 않습니다. 생명주기 이벤트를 관찰하려면 해당 이벤트 버스를 구독하십시오. `exactlyOnce`와 같은 옵션은 외부 부수 효과의 정확히 한 번(exactly-once) 실행이 아니라 트랜스포트 중복 제거 정책을 의미합니다.
 
-## 상태 표시기 {#health-indicator}
+## 헬스 인디케이터 {#health-indicator}
 
-이 모듈은 `NOTIFICATIONS_HEALTH` 아래에 `NotificationsHealthIndicator`를 제공합니다.
-해당 인스턴스를 해석(resolve)한 뒤 `HealthService.registerIndicator`로 명시적으로 등록해야 합니다.
-두 모듈을 로드하는 것만으로는 상태(health) 레지스트리가 자동으로 연결되지 않습니다.
+이 모듈은 `NOTIFICATIONS_HEALTH` 토큰으로 `NotificationsHealthIndicator`를 제공합니다. 해당 인스턴스를 조회하여 `HealthService.registerIndicator`로 명시적으로 등록하십시오. 두 모듈을 로드하는 것만으로는 헬스 레지스트리가 자동으로 연결되지 않습니다.
 
-옵저버(observer) 실패도 상태 보고서에 표시됩니다. 비동기 생명주기 리스너는 완료될 때까지 대기(`await`)하며, 실패 시 로그가 기록되고 동일한 이벤트가 성공할 때까지 유지됩니다.
-옵저버가 실패하더라도 이미 전송 계층(transport)에 도달한 알림은 재전송되지 않습니다. Events 모듈이 없으면 생명주기 이벤트 발행이 비활성화되며 상태 세부 정보에도 그와 같이 보고됩니다.
+옵저버 실패 역시 헬스 리포트에 표시됩니다. 비동기 생명주기 리스너는 완료될 때까지 대기하며, 실패 시 로그가 기록되고 동일한 이벤트가 성공할 때까지 해당 상태가 유지됩니다. 옵저버가 실패하더라도 이미 트랜스포트에 도달한 알림을 재전송하지는 않습니다. Events 모듈이 없으면 생명주기 이벤트 발행이 비활성화되며 헬스 상세 정보에 해당 상태가 보고됩니다.
 
 ## 운영 진단 {#operational-diagnostics}
 
-`@omnitron-dev/titan-notifications/diagnostics`는
-`DiagnosticNotificationSink`와 `DiagnosticNotificationsModule`을 제공합니다. 이들은
-설정된 전송 계층의 큐, 중복 제거, 재시도 및 DLQ 메커니즘을 사용합니다. 컨슈머가 없으면
-전달이 거부되며, 브로커의 수락이 수신자의 수신 확인(acknowledgement)을 의미하지는 않습니다.
-자세한 내용은 [계약, 모듈 연결 및 아웃박스 브리지](../../omnitron/diagnostics.md)를 참조하세요.
+`@omnitron-dev/titan-notifications/diagnostics`는 `DiagnosticNotificationSink`와 `DiagnosticNotificationsModule`을 제공합니다. 이들은 설정된 트랜스포트의 큐, 중복 제거, 재시도 및 DLQ 메커니즘을 사용합니다. 컨슈머가 없으면 전송이 거부되며, 브로커의 수락은 수신자의 확인 응답(acknowledgement)을 의미하지 않습니다. 자세한 내용은 [계약, 모듈 연결 및 아웃박스 브리지](../../omnitron/diagnostics.md)를 참조하십시오.
 
 ## 직접 Rotif 스트림 API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-전체 `NotificationsModule` DI 래퍼 없이 직접 Redis Streams 팬아웃(fan-out),
-데드 레터 큐(DLQ) 관리 또는 사용자 정의 재시도 미들웨어가 필요한 서비스는
-`@omnitron-dev/titan-notifications/rotif`에서 Rotif 전송 기본 요소를 가져와
-사용할 수 있습니다:
+전체 `NotificationsModule` DI 래퍼 없이 직접 Redis Streams 팬아웃, 데드 레터 큐(DLQ) 관리 또는 사용자 정의 재시도 미들웨어가 필요한 서비스는 `@omnitron-dev/titan-notifications/rotif`에서 Rotif 트랜스포트 기본 요소를 임포트할 수 있습니다:
 
-| 내보내기(Export) | 역할 |
+| 내보내기 | 역할 |
 | --- | --- |
 | `NotificationManager` | 핵심 Redis Streams pub/sub 관리자 (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
-| `DLQManager` | 데드 레터 큐(DLQ) 검사, 재처리(replay) 및 정리 (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
+| `DLQManager` | 데드 레터 큐 검사, 재처리 및 정리 (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
 | `MiddlewareManager` | 순서가 지정된 메시지 미들웨어 파이프라인 (`Middleware`, `MiddlewareContext`) |
-| `createRetryDelayFn` / `RetryStrategies` | 구성 가능한 백오프(backoff) 지연 함수 (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | 저할당(low-allocation) Redis Stream 필드 배열 파싱 및 객체 풀링 (`ParsedFields`) |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | 캐시된 글로브(glob) 패턴 매칭 및 제한된 배치 동시성(concurrency) 헬퍼 |
+| `createRetryDelayFn` / `RetryStrategies` | 구성 가능한 백오프 지연 함수 (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | 저할당 Redis Stream 필드 배열 파싱 및 객체 풀링 (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | 캐시된 glob 패턴 매칭 및 제한된 배치 동시성 헬퍼 |
 
 ```typescript
 import {
@@ -316,7 +306,7 @@ await processWithConcurrency(
 );
 ```
 
-## 토큰 (주요 목록) {#tokens-selection}
+## 토큰 (주요 항목) {#tokens-selection}
 
 | 토큰                                           |
 | ---------------------------------------------- |
@@ -336,31 +326,19 @@ await processWithConcurrency(
 
 ## 생명주기 {#lifecycle}
 
-전송 계층과 채널 팩토리는 의존성을 초기화합니다. `NotificationsService.onStart()`는
-전송 계층이 준비될 때까지 대기하고, 지원되는 경우 예약 전송 컨슈머를 시작합니다.
-`onStop()`은 해당 예약 컨슈머의 구독을 해제합니다(`unsubscribe(true)`).
-`onDestroy()`는 채널을 종료하고 전송 계층을 파기합니다. 애플리케이션은 이 시점 이전에
-새로운 전송 요청을 중단하고 진행 중인 작업이 완료될 때까지 대기해야 합니다.
+트랜스포트 및 채널 팩토리가 의존성을 초기화합니다. `NotificationsService.onStart()`는 트랜스포트 준비 상태를 대기하고 지원되는 경우 예약 전송 컨슈머를 시작하며, `onStop()`은 해당 예약 컨슈머의 구독을 해제합니다(`unsubscribe(true)`). `onDestroy()`는 채널을 종료하고 트랜스포트를 파기합니다. 애플리케이션은 이 시점 이전에 새로운 전송을 중단하고 진행 중인 작업을 모두 완료할 때까지 대기해야 합니다.
 
-`NotificationWorkerService`는 명시적인 `start(rawRedis, options?)` 및 `stop()` 메서드를
-제공하며, `forWorker`는 이를 호출하지 않습니다. 해당 워커의 재시도 정책은 `maxDeliveries`
-횟수에 도달하면 결국 포이즌 메시지(poison message)를 수신 확인(acknowledge)하여 처리하며,
-이 워커 경로는 전송 계층의 구성 가능한 DLQ 경로와 동일하지 않습니다.
+`NotificationWorkerService`는 명시적인 `start(rawRedis, options?)` 및 `stop()` 메서드를 제공합니다(`forWorker`는 `start()`를 호출하지 않으며, Titan 컨테이너 정리 시 `onDestroy()`가 호출되어 `stop()`으로 위임됩니다). 워커의 재시도 정책은 `maxDeliveries` 횟수를 초과하면 포이즌(poison) 메시지를 최종적으로 확인 응답(acknowledge) 처리하며, 이 워커 경로는 트랜스포트의 구성 가능한 DLQ 경로와 다릅니다.
 
 ## 안티패턴 {#anti-patterns}
 
-- **`send`가 큐에 넣기만 한다고 가정하는 것.** 등록된 채널은 호출자 컨텍스트 내에서 실행될 수 있습니다.
-  느린 전송에는 명시적인 컨슈머/아웃박스를 사용하세요. SMTP의 경우 `titan-mailer`를 참조하세요.
-- **수신 설정(preferences)을 건너뛰는 것.** 수신 거부한 사용자에게 알림을 보내는 것은
-  여러 관할권에서 규정 준수(compliance) 위험을 초래합니다. 항상 `preferenceStore`를 연결하세요.
-- **사용자별 템플릿을 만드는 것.** 템플릿은 콘텐츠 정의이고, 사용자별 데이터는
-  `data` 페이로드에 들어갑니다. 코드에서 직접 조합하지 말고 엔진을 통해 사전 렌더링하세요.
-- **속도 제한(rate limit)을 두지 않는 것.** 제한이 없으면 제어되지 않은 루프로 인해
-  불과 몇 분 만에 데이터베이스의 모든 사용자에게 스팸이 발송될 수 있습니다.
+- **`send`가 큐에 넣기만 한다고 가정하기.** 등록된 채널은 호출자 컨텍스트에서 직접 실행될 수 있습니다. 느린 전송에는 명시적인 컨슈머/아웃박스 패턴을 사용하시고, SMTP의 경우 `titan-mailer`를 참조하십시오.
+- **환경설정 건너뛰기.** 수신을 거부한 사용자에게 알림을 보내는 것은 여러 관할권에서 규정 준수(compliance) 위험을 초래합니다. 항상 `preferenceStore`를 연결하십시오.
+- **사용자별 템플릿 생성.** 템플릿은 콘텐츠 정의이며, 사용자별 데이터는 `data` 페이로드에 전달해야 합니다. 코드에서 직접 조합하지 말고 템플릿 엔진으로 미리 렌더링하십시오.
+- **속도 제한 미적용.** 제한이 없으면 폭주하는 루프로 인해 몇 분 만에 데이터베이스의 모든 사용자에게 스팸 알림이 발송될 수 있습니다.
 
-## 참고 항목 {#see-also}
+## 관련 문서 {#see-also}
 
-- [`titan-events`](./events.mdx) — 인프로세스(in-process) 이벤트; 이 모듈은
-  이를 다중 채널 전송으로 연결합니다
-- [`titan-redis`](./redis.mdx) — 속도 제한기, 수신 설정 저장소 및 Rotif의 기반을 제공합니다
-- [`titan-ratelimit`](./ratelimit.mdx) — 프로듀서 측을 위한 교체 가능한(pluggable) 속도 제한기
+- [`titan-events`](./events.mdx) — 프로세스 내 이벤트 모듈. 이 모듈이 이벤트를 다중 채널 전송으로 연결합니다.
+- [`titan-redis`](./redis.mdx) — 속도 제한기, 환경설정 저장소 및 Rotif의 백엔드 역할을 합니다.
+- [`titan-ratelimit`](./ratelimit.mdx) — 프로듀서 측에 연결 가능한 속도 제한기 모듈입니다.

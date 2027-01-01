@@ -197,10 +197,12 @@ it('calls invite on submit', async () => {
 ## Subscriptions {#subscriptions}
 
 `useSubscription({ event, ... })` subscribes to named WebSocket events via
-`client.subscribe(event, handler)` (not an async iterable on a service method)
-and registers its listener only once `connection.isConnected` is `true`
-(`TestNetronProvider` sets `autoConnect: false`). To test a subscription
-component, mock `client.subscribe` on a connected test client and emit test
+`client.subscribe(event, handler, observer?)` (not an async iterable on a
+service method) and registers its listener only once `connection.isConnected`
+is `true` (`TestNetronProvider` sets `autoConnect: false`). Because
+`useSubscription` publishes payloads only after server confirmation, a mock
+`client.subscribe` must accept the optional 3rd `observer` argument and call
+`observer?.onStatus?.({ status: 'accepted', generation: 1 })` before emitting
 events inside `act(...)`:
 
 ```tsx
@@ -218,8 +220,9 @@ it('updates on subscription events', async () => {
     isDisconnected: false,
     reconnectAttempts: 0,
   });
-  vi.spyOn(client, 'subscribe').mockImplementation((event, handler) => {
+  vi.spyOn(client, 'subscribe').mockImplementation((event, handler, observer) => {
     handlers.set(event, handler);
+    observer?.onStatus?.({ status: 'accepted', generation: 1 });
     return () => { handlers.delete(event); };
   });
 
@@ -230,8 +233,8 @@ it('updates on subscription events', async () => {
   );
 
   act(() => {
-    handlers.get('orders.updated')?.({ type: 'created', orderId: '1' });
-    handlers.get('orders.updated')?.({ type: 'updated', orderId: '1', status: 'paid' });
+    handlers.get('orders.updated')?.([{ type: 'created', orderId: '1' }]);
+    handlers.get('orders.updated')?.([{ type: 'updated', orderId: '1', status: 'paid' }]);
   });
 
   await screen.findByText('1: paid');

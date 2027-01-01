@@ -246,7 +246,14 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 ```
 
 `onConfirm` may be async — pass `loading` to show a spinner
-while it resolves. A `<DeleteDialog>` preset is also exported.
+while it resolves. A `<DeleteDialog>` preset is also exported. Pass
+`mobileSheet` (default `false`) on `<ConfirmDialog>` or `<DeleteDialog>` — or
+apply the exported `mobileDialogSheetSx` helper from
+`@omnitron-dev/prism/components/confirm-dialog` onto a custom MUI
+`<Dialog scroll="paper" sx={mobileDialogSheetSx}>` — to render a bottom sheet
+below `sm` (up to `90dvh`, safe-area and `env(keyboard-inset-height)` aware,
+scrollable content and wrapping actions) while leaving desktop, `fullScreen`
+and `scroll="body"` unchanged.
 
 For long operational reviews where the title and decision buttons must remain
 visible while scrolling evidence, `@omnitron-dev/prism/components/confirm-dialog`
@@ -561,6 +568,10 @@ declare const users: UserRow[];
 
 From Prism 0.4.13, set `rowHeader: true` on the column that identifies each record. Its cells become native row headers, so a screen reader can identify the record while reading a measurement in another column.
 The component also supports `selectable`, `sortable`, `paginated`,
+`rowGroup` (`{ key, label, header, collapsed? }` — rendering one labelled
+`<tbody>` per group on the current page with non-selectable `data-group-header`
+rows skipped by `TableViewport` arrow-key navigation and excluded from
+pagination counts while preserving original page indices in row callbacks),
 and `loading` props (see `TableProps`). Both `Table` and `AdminDataTable` use a
 bounded, keyboard-focusable `TableViewport` with a localisable `scrollLabel`.
 Pagination remains outside the scroll region and adapts to the container width;
@@ -748,6 +759,8 @@ import { Image } from '@omnitron-dev/prism';
 
 Adds: aspect-ratio container via `ratio` (no layout shift),
 fallback on error (`fallbackSrc` URL or a `fallback` ReactNode),
+`overlay` (`ReactNode | ((loaded: boolean) => ReactNode)`, rendered even when
+showing `fallback` or when `src`/`srcSet` are empty),
 lazy-load by default (disable with `disableLazy`), and an
 optional loading `placeholder`. (`ratio` is the prop name — not
 `aspectRatio`.) Source updates (`src`, `srcSet`, `sizes`, `crossOrigin`,
@@ -755,6 +768,27 @@ optional loading `placeholder`. (`ratio` is the prop name — not
 underlying `<img>` synchronously and ignores stale `onLoad`/`onError` callbacks
 from superseded requests, avoiding stale-pixel flashes across rapid `A → B → A`
 transitions.
+
+For interactive avatar or banner upload/change surfaces, import `<ImageAction>`
+(alongside `Image` and `ImageWithDefault`) from
+`@omnitron-dev/prism/components/image`:
+
+```tsx
+import { ImageAction } from '@omnitron-dev/prism/components/image';
+
+<ImageAction
+  variant="avatar" // 'avatar' | 'banner'
+  src={user.avatarUrl}
+  alt={user.name}
+  label="Change avatar"
+  onClick={openAvatarPicker}
+/>
+```
+
+`ImageAction` wraps `<Image>` in one accessible `ButtonBase` with a centered
+`CameraIcon` (`dimEmpty`, `open`, `dragging`, `disabled`, `fallback`,
+`aria-controls`/`aria-describedby`/`aria-haspopup`); keep any remove action as
+a sibling button rather than nesting interactive elements inside it.
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -1012,10 +1046,16 @@ The `useTabs` hook manages active-value state for you when you
 need it outside the component.
 
 Uncontrolled tabs select an enabled item. If every item is disabled, there is no
-active panel. For a read-only preview or a view waiting for hydration, keep the
-selection in controlled `value` and `onChange` state. The selected content stays
-readable while `disabled` prevents input; enabling the tabs then preserves that
-selection.
+active panel. Controlled tabs whose `value` is missing or disabled also leave all
+inline panels inactive. For a read-only preview or a view waiting for hydration,
+keep the selection in controlled `value` and `onChange` state while rendering
+the initial content outside the disabled tab strip (or via an external `panelId`);
+enabling the tabs then activates that selection. Pass `panelId` on a `TabItem` to link a tab to an external panel when
+`content` is omitted, and set `compactBelow` (`Breakpoint | number`) to measure
+the tab strip's flex slot (excluding `action`) via `ResizeObserver` and switch
+to a `NativeSelect` below the threshold — transferring focus cleanly on mode
+flip, preserving selection without firing `onChange`, and switching panel roles
+to `role="region"` (closable tabs remain tabs at all widths).
 
 For individually closable tabs, set `closable: true` on each item and supply
 `onClose(value)`. The close icon is part of that tab, and **Delete** requests
@@ -1361,8 +1401,12 @@ When rendering Markdown and sanitized HTML without syntax-highlighting grammars,
 import `MarkdownView` (with `MarkdownProps`) from
 `@omnitron-dev/prism/components/markdown-view` — it runs `rehypeRaw` →
 `rehypeSanitize` → custom `rehypePlugins` and supports `embeddedMedia="text"`
+and optional `math` (lazy-loading KaTeX alongside
+`@omnitron-dev/prism/components/research/styles.css` for `$...$`, `$$...$$`,
+`\(...\)`, `\[...\]` and fenced `math`/`latex`/`tex` blocks while guarding
+currency values like `\$5` and copying clean TeX on clipboard copy)
 while omitting `rehype-highlight` (`Markdown` in `content-renderer` wraps
-`MarkdownView` with syntax highlighting).
+`MarkdownView` with syntax highlighting and shares the same `math` prop).
 
 ### `<CommandPalette>` {#commandpalette}
 
@@ -1580,7 +1624,9 @@ import { Accordion } from '@omnitron-dev/prism';
 ```
 
 Item shape: `{ id, title, subtitle?, content, icon?, disabled? }`.
-A `<SimpleAccordion>` convenience wrapper is also exported.
+A `<SimpleAccordion>` convenience wrapper is also exported; it assigns
+deterministic `useId()`-based `id` and `aria-controls` on `AccordionSummary`
+while keeping any outer deep-link `id` intact across SSR and hydration.
 
 ### `<AnimateBorder>` / `<MotionLazy>` {#animateborder--motionlazy}
 
@@ -1645,7 +1691,10 @@ function Header() {
 ```
 
 State is backed by the Prism settings store (`useSettingsStore`
-from `@omnitron-dev/prism/state`) — persisted to localStorage.
+from `@omnitron-dev/prism/state`) — persisted to localStorage. Pass `labels`
+on `<SettingsDrawer>` (`title`, `reset`, `resetSettings`, `closeSettings`,
+`close`, `mode`, `colorMode`, `light`, `dark`, `system`) to localize the drawer
+heading (wired to paper `aria-labelledby`), panel controls and theme mode names.
 
 ### Changelog — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
@@ -1770,7 +1819,7 @@ was missing is that they exist.
 
 | Component | Signature | What it is |
 | --------- | --------- | ---------- |
-| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, … }` | `Markdown` (in `content-renderer`) adds syntax highlighting; `MarkdownView` (`@omnitron-dev/prism/components/markdown-view`) renders sanitized Markdown + HTML without highlighting grammars |
+| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown` (in `content-renderer`) adds syntax highlighting; `MarkdownView` (`@omnitron-dev/prism/components/markdown-view`) renders sanitized Markdown + HTML without highlighting grammars; both accept `math` for lazy KaTeX |
 | `Emoji` | `{ native, set = 'twitter', size, alt }` | One emoji from a set without loading the picker's dataset (standalone subpath `@omnitron-dev/prism/components/emoji`; Twemoji SVG failure state stays isolated per `native` glyph) |
 | `FlagIcon` | `{ code, … }` | Country flag, as used by `Field.CountrySelect` |
 | `ImageWithDefault` | `(props: ImageProps)` | `<Image>` that falls back to an icon when the source fails |
@@ -1810,7 +1859,7 @@ page: [Maps](./maps.md). The `Field.*` inputs are in [Forms](./forms.md).
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" />
 
-`@omnitron-dev/prism/components/research` adds a source-preserving Markdown → typed document → React path. Import `@omnitron-dev/prism/components/research/styles.css` once. It supports GFM, stable Unicode heading anchors, admonitions, tabs, KaTeX and strict Mermaid diagrams. `parseResearchMarkdown(source, documentId)` returns the document tree, heading outline and diagnostics; node attributes retain source positions.
+`@omnitron-dev/prism/components/research` adds a source-preserving Markdown → typed document → React path (and exports standalone `ResearchDiagram` supporting `embeddedMedia?: 'inline' | 'text'` to admit strict text-only flowcharts before loading Mermaid while keeping non-Mermaid engines as source blocks). Import `@omnitron-dev/prism/components/research/styles.css` once. It supports GFM, stable Unicode heading anchors, admonitions, tabs, KaTeX and strict Mermaid diagrams. `parseResearchMarkdown(source, documentId)` returns the document tree, heading outline and diagnostics; node attributes retain source positions.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -2028,7 +2077,13 @@ these are local diagnostic measurements, not field INP or a fastest-editor claim
 | --- | --- | --- |
 | `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | Searchable emoji selector (~80 kB gz dataset; import via its subpath to keep it route-scoped) |
 | `<Emoji>` | `@omnitron-dev/prism/components/emoji` | Single emoji glyph renderer without the picker search catalogue |
-| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | Sanitized Markdown + HTML renderer without syntax-highlighting grammars |
+| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | Sanitized Markdown + HTML renderer without syntax-highlighting grammars (supports `math` for lazy KaTeX) |
+| `<ImageAction>` / `<Image>` / `<ImageWithDefault>` | `@omnitron-dev/prism/components/image` | Aspect-ratio images and accessible avatar/banner action buttons (`CameraIcon`, `dimEmpty`, `dragging`) |
+| `FieldUpload` / `FieldUploadBox` / `FieldUploadAvatar` | `@omnitron-dev/prism/components/field/upload` | Isolated file-upload form fields without date/time pickers or editor bundles |
+| `mobileDialogSheetSx` | `@omnitron-dev/prism/components/confirm-dialog` | Reusable mobile bottom-sheet styles below `sm` for `<Dialog scroll="paper">` |
+| `multilineChipSx` | `@omnitron-dev/prism/ui` | Opt-in chip style helper for wrapping long unspaced labels while keeping icons/delete controls unshrunk |
+| `<ResearchDiagram>` | `@omnitron-dev/prism/components/research` | Standalone Mermaid diagram block with `embeddedMedia="text"` text-flowchart allowlist |
+| `placeMapLabels` / `placeMapLabelsOnMap` | `@omnitron-dev/prism/components/map` | Priority-ordered non-overlapping map label layout around MapLibre controls |
 | `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | Read-only structured TipTap display without editor dependencies |
 | `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | Accessible shared-range numeric comparison table with distinct SVG shapes |
 | `<CursorPagination>` | `@omnitron-dev/prism/components/table` | Accessible opaque-cursor pagination bar (`first`, `previous`, `next`, `pending`, `labels`, `status`) with focus preservation |
@@ -2055,7 +2110,7 @@ import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 
 The following component groups are independently importable:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (plus dedicated `*/styles.css` stylesheet subpaths for `content-renderer`, `knowledge-graph`, `map`, `research` and `research-editor`).
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/field/upload`, `@omnitron-dev/prism/components/image`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (plus dedicated `*/styles.css` stylesheet subpaths for `content-renderer`, `knowledge-graph`, `map`, `research` and `research-editor`).
 
 Use `@omnitron-dev/prism/core` (or `@omnitron-dev/prism/core/ltr` for fixed-LTR apps without `stylis-plugin-rtl`) for `PrismProvider` and its core hooks, `@omnitron-dev/prism/ui` for lightweight MUI v9 primitives and `PrismDatePicker`, `@omnitron-dev/prism/layouts` for layout composition, `@omnitron-dev/prism/state` for stores, `@omnitron-dev/prism/netron` for RPC and auth guards, and server-neutral `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http` when avoiding client-UI dependencies. The root barrel remains compatible, but opt-in imports give a consumer tighter control of its dependency graph.
 

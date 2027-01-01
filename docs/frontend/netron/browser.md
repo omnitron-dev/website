@@ -143,9 +143,13 @@ const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 
 The direct HTTP client retries a network failure only when the client enables
 retries and that call declares `idempotent: true`. Cancellation and deadline
-expiry end the invocation. When the server responds with HTTP `429` or `503`,
-`HttpClient` parses numeric or RFC-UTC-date `Retry-After` headers and attaches
-`retryAfterMs?: number` to the thrown `RefusalError`. Both `HttpClient` and
+expiry end the invocation. When the server responds with HTTP `429` or `503`, `HttpClient` accepts
+uncorrelated gateway refusals (`{ success: false, error: { code, message, details? } }`
+without `id`/`data`/`result`), parses numeric or RFC-UTC-date `Retry-After`
+headers, and attaches `retryAfterMs?: number` to the thrown `HttpRefusalError`
+(unset when `Retry-After` is absent or malformed); mixed RPC envelopes (for
+example Titan flat `error: true` combined with `id`, `success`, `data` or
+`result`) are rejected with `InvalidResponseError`. Both `HttpClient` and
 `WebSocketClient` capture the current `AuthenticationClient` session revision
 before `PRE_REQUEST` and abort with `DOMException('Session changed', 'AbortError')`
 if the session changes before transmission. A WebSocket reconnect opens a new
@@ -519,7 +523,13 @@ covers anything more. A call matching no rule goes to
 also expose `getQueryScopeRevision()` and `onQueryScopeChange(listener)` — they
 automatically watch configured `AuthenticationClient` instances through
 `watchAuthScope` and increment the revision when backends are updated or
-removed.
+removed. To pause new calls to one named backend while letting in-flight calls
+finish (never rerouting to another backend), set `draining: true` in its config
+or call `client.setBackendDraining(name, true)` and inspect
+`client.getBackendStatus(name)` (`BackendAdmission`: `{ draining, inFlight }`):
+new calls (including held service proxies) reject immediately with `503`
+`SERVICE_UNAVAILABLE` (`details: { draining: true }`) and stop HTTP auth/network
+retries.
 
 ### Health checks {#health-checks}
 
@@ -563,7 +573,7 @@ for the full code reference.
 | Subpath | Contents |
 | ------- | -------- |
 | `@omnitron-dev/netron-browser` | Everything, including `AuthenticationClient`, token storage + transport helpers, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` for pooled WebSocket lifecycle/reconnect management), and `calculateBackoff` |
-| `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
+| `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `HttpRefusalError`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` alone |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` alone |
 | `@omnitron-dev/netron-browser/client/backend` | `BackendClient` alone (loads only the configured transport dynamically on first `connect()`/`invoke()`) |
@@ -572,7 +582,7 @@ for the full code reference.
 | `@omnitron-dev/netron-browser/packet` | Wire-format helpers (rarely used directly) |
 | `@omnitron-dev/netron-browser/errors` | `TitanError` hierarchy mirror |
 | `@omnitron-dev/netron-browser/utils` | URL parsing, header normalisation, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
-| `@omnitron-dev/netron-browser/types` | All public types |
+| `@omnitron-dev/netron-browser/types` | All public types (including `BackendAdmission`, `LeaderStatus`) |
 
 There is no `/core`, `/core-tasks`, `/transport` or `/routing` subpath — those
 rows described a layout the package does not have, and an import following any

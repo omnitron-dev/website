@@ -5,7 +5,7 @@ title: "Compatibilidad y estado"
 description: "Requisitos del entorno de ejecución, límites de los paquetes, control de versiones y distinción entre API implementadas y propuestas de diseño."
 locale: "es"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Compatibilidad y estado {#compatibility-and-status}
@@ -17,7 +17,7 @@ El [índice de API](./api-index.mdx) registra una instantánea en Git de las exp
 | Titan | Node.js 22 o superior (Bun `>=1.2.0` opcional), ESM |
 | Lumen, `titan-lumen`, `netron-react` y `testing` | Node.js 22.12 o superior (`>=22.12.0`) |
 | CLI y demonio de Omnitron | Node.js 22.14+ en 22.x, 23.6+ en 23.x o 24+ ([requisitos de instalación](../getting-started/installation.md#prerequisites)) |
-| Espacio de trabajo de código fuente | pnpm 12.16.1; usa la versión indicada en el campo `packageManager` de la raíz |
+| Espacio de trabajo de código fuente | pnpm 12.31.0; usa la versión indicada en el campo `packageManager` de la raíz |
 | Aplicaciones TypeScript | Decoradores heredados y metadatos de decoradores; consulta la [guía de inicio rápido](../getting-started/quickstart.md) |
 | RPC en el navegador | `netron-browser`; HTTP y WebSocket, independiente del framework de interfaz de usuario |
 | Integración con React | `netron-react` y Prism; consulta sus `peerDependencies` para conocer las dependencias de React e interfaz de usuario |
@@ -28,7 +28,7 @@ El [índice de API](./api-index.mdx) registra una instantánea en Git de las exp
 
 ## API implementada frente a diseño {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) y los [flujos de eventos](../omnitron/flows.md) incluyen flujos de trabajo disponibles desde la versión 0.4.15 (versión actual: `0.4.43`). Las páginas marcadas como **Propuesta de diseño** o **RFC de diseño** describen garantías adicionales o comportamientos a nivel de aplicación. La [sección de autorización](../auth/index.md) incluye dichos diseños; no es un interruptor que instale un sistema completo de permisos.
+[Agent Studio](../omnitron/studio.md#team-room) y los [flujos de eventos](../omnitron/flows.md) incluyen flujos de trabajo disponibles desde la versión 0.4.15 (versión actual: `0.4.45`). Las páginas marcadas como **Propuesta de diseño** o **RFC de diseño** describen garantías adicionales o comportamientos a nivel de aplicación. La [sección de autorización](../auth/index.md) incluye dichos diseños; no es un interruptor que instale un sistema completo de permisos.
 
 El demonio define los roles de operador `admin`, `operator` y `viewer`. El acceso se comprueba frente a la lista explícita de roles de cada método. Las credenciales del plano de control utilizan una identidad de servicio independiente. Consulta [Autenticación y RBAC](../omnitron/auth-rbac.md) para conocer los límites; las aplicaciones definen sus propios roles de usuario final.
 

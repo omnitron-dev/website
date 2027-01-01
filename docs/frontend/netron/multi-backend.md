@@ -224,6 +224,32 @@ So there is no `failover` map, no `onUnhealthy` policy and no
 request queue. A call to a backend that is down fails like any
 other call.
 
+### Draining a named backend {#draining-a-named-backend}
+
+To pause new RPCs to a specific backend during maintenance or retirement while
+allowing in-flight calls to finish, start it with `draining: true` or call
+`client.setBackendDraining('core', true)` and check
+`client.getBackendStatus('core')` (`BackendAdmission`: `{ draining, inFlight }`):
+
+- New calls (including through previously obtained service proxies) reject
+  immediately with `TitanError` (`ErrorCode.SERVICE_UNAVAILABLE`,
+  `details: { draining: true }`), HTTP auth/network retries stop, and the
+  backend is excluded from `getHealthyBackends()` and
+  `ServiceRouter.isBackendAvailable()`.
+- Named services are **never** rerouted to another backend.
+- `removeBackend` and `updateBackend` retire the previous pool entry
+  immediately before awaiting `destroy()` so held proxies cannot reopen on a
+  replacement backend with the same name (`updateBackend` preserves `draining`
+  unless `config.draining` is supplied).
+
+### WebSocket subscriptions under `MultiBackendProvider` {#multi-backend-subscriptions}
+
+When using [`useSubscription`](./react.md#usesubscription--live-data) inside
+`MultiBackendProvider`, pass `backend: '<ws-backend-name>'` pointing to a
+WebSocket-enabled backend (required under `MultiBackendProvider`, forbidden
+under single-backend `NetronProvider`). If that backend initializes lazily, the
+subscription attaches automatically on its first `connect`.
+
 :::note{title="The same option means something else on the server"}
 `@omnitron-dev/titan`'s multi-backend does route on health — it
 skips backends marked unhealthy and has a circuit breaker. One

@@ -81,7 +81,7 @@ A static artifact has no request-time identity check. Anyone who receives a priv
 
 Pagefind creates a local index during the build. The browser retrieves its published modules and shards from the site's host; ordinary queries do not require a search SaaS or Titan endpoint. Your hosting logs, custom islands, analytics and additional search providers remain separate privacy decisions. Pagefind indexes each document under its canonical locale (falling back to the configured default only when omitted), emits per-locale title indexes (`lumen-titles.<tag>.<hash>.json`), and — when Japanese ICU support detects unambiguous boundaries — emits a verified Japanese segmentation table (`lumen-segments.ja.<hash>.json`) loaded on demand with digest verification. Both Worker and inline search clients use the SHA-256 of `pagefind-entry.json` as their metadata cache tag, allow 15 seconds idle / 90 seconds total per file transfer, and perform one cache-bypassing retry on transient network/408/429/5xx errors; deploy the entire `pagefind/` directory together and validate emitted language indexes explicitly.
 
-For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manual/pagefind/pagefind.js`. Lumen 0.4.13 stores routes relative to the index and leaves Pagefind to resolve the deployment prefix. Its public `buildSearchIndex` entries include the full site path and honor `trailingSlash`.
+For a manual hosted at `/manual/`, point a custom `LumenSearchDialog` at `/manual/pagefind/pagefind.js`. Lumen 0.4.13 stores routes relative to the index and leaves Pagefind to resolve the deployment prefix. Its public `buildSearchIndex` entries include the full site path and honor `trailingSlash`. `LumenSearchDialog` also accepts `describeResult` (paired with `resolveSearchSelection`) to validate published chapter anchors against a manifest and identify the available chapter's `contentLocale` when a translation is missing, without extra network fetches.
 
 ## Static HTML and selective React activation
 
@@ -111,7 +111,7 @@ together in the initial chunk (`$initial`) so server-rendered styles are
 adopted before shared client caches initialize, while lazy interactive examples
 continue to split on demand. Programmatic consumers wrap corpus loading,
 checks and rendering in `withLumenProject(root, async ({ config, build }) => { ... })`.
-[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/lumen/src/ssg/ssg-engine.ts)
+[Static renderer](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/lumen/src/ssg/ssg-engine.ts)
 
 ## Formats and runtime entry points
 

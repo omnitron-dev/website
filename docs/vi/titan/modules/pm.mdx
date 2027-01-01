@@ -1,38 +1,37 @@
 ---
 id: "vi/titan/modules/pm"
 slug: "/vi/docs/titan/modules/pm"
-title: "titan-pm — Quản lý tiến trình"
+title: "Mô-đun titan-pm"
 description: "Giám sát các worker của ứng dụng, giao tiếp liên tiến trình và quản lý vòng đời worker."
 locale: "vi"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "30ee2c910a9ab48a"
+canonicalSha256: "1de1b2e276575bc5"
 ---
 
 # titan-pm {#titan-pm}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-pm</span>
 
-Giám sát tiến trình với worker pool, IPC (Unix / TCP / WebSocket),
-các mẫu supervisor, chính sách khởi động lại với exponential backoff,
-tài nguyên spawn có thể cấu hình, API metrics và health, service proxy
-trong suốt giúp mọi tiến trình hoạt động như một dịch vụ Netron cục bộ,
-cùng các decorator cho workflow nội tiến trình và khả năng chịu lỗi.
+Giám sát tiến trình với các worker pool, IPC (Unix / TCP / WebSocket),
+các mẫu supervisor, chính sách khởi động lại theo exponential backoff,
+tài nguyên khởi tạo có thể cấu hình, các API số liệu (metrics) và sức khỏe (health),
+một service proxy trong suốt giúp mọi tiến trình hoạt động như một dịch vụ Netron cục bộ,
+cùng các decorator cho quy trình làm việc (workflow) nội tiến trình và khả năng phục hồi.
 
 ```bash
 pnpm add @omnitron-dev/titan-pm
 ```
 
-## Khi nào cần dùng {#when-you-need-it}
+## Khi nào bạn cần nó {#when-you-need-it}
 
-- **Tác vụ nặng CPU (CPU-bound).** Xử lý ảnh, suy luận ML, phân tích cú pháp —
-  tách biệt khỏi event loop chính.
-- **Cô lập sự cố (Crash isolation).** Sự cố ở một worker không nên làm sập
-  toàn bộ ứng dụng. Supervisor sẽ khởi động lại theo chính sách và backoff.
-- **Worker pool.** Nhiều worker chạy song song trên các CPU với cơ chế
-  cân bằng tải.
-- **Tác vụ nhiều bước.** Các giai đoạn theo thứ tự phụ thuộc với cơ chế bù trừ tường minh.
-  Trạng thái workflow được lưu trong bộ nhớ; việc mất tiến trình hoặc máy chủ đòi hỏi
-  hợp đồng vận hành/khôi phục bền vững bên ngoài.
+- **Tác vụ nặng về CPU (CPU-bound).** Xử lý ảnh, suy luận ML, phân tích cú pháp —
+  tách biệt khỏi vòng lặp sự kiện (event loop) chính.
+- **Cô lập sự cố (Crash isolation).** Lỗi sập một worker không nên kéo sập toàn bộ
+  ứng dụng. Supervisor sẽ khởi động lại kèm theo backoff và chính sách phù hợp.
+- **Worker pool.** Nhiều worker chạy song song trên các CPU với khả năng cân bằng tải.
+- **Tác vụ nhiều bước.** Các giai đoạn được sắp xếp theo thứ tự phụ thuộc với cơ chế bù trừ (compensation) tường minh.
+  Trạng thái workflow nằm trong bộ nhớ; việc mất tiến trình hoặc máy chủ đòi hỏi một hợp đồng
+  vận hành/khôi phục bền vững bên ngoài.
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -67,14 +66,14 @@ import { ProcessManagerModule } from '@omnitron-dev/titan-pm';
 class AppModule {}
 ```
 
-Cấu hình bất đồng bộ qua `forRootAsync({ useFactory, inject?, useExisting? })`.
+Cấu hình bất đồng bộ thông qua `forRootAsync({ useFactory, inject?, useExisting? })`.
 
 ## `IProcessManagerConfig` {#iprocessmanagerconfig}
 
 | Tùy chọn          | Kiểu                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
-| `isolation`       | `'none' \| 'worker' \| 'child'` — mặc định `'worker'`                                               |
-| `transport`       | `'unix' \| 'tcp' \| 'ws'` — mặc định `'unix'`                                                       |
+| `isolation`       | `'none' \| 'worker' \| 'child'` — mặc định `'worker'`                                                |
+| `transport`       | `'unix' \| 'tcp' \| 'ws'` — mặc định `'unix'`                                                        |
 | `restartPolicy`   | `{ enabled, maxRestarts, window, delay, backoff?: { type, initial, max, factor? } }`               |
 | `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
 | `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
@@ -82,12 +81,12 @@ Cấu hình bất đồng bộ qua `forRootAsync({ useFactory, inject?, useExist
 | `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
 
 Các giá trị mặc định được lấy từ `DEFAULT_PM_CONFIG`. `resources.maxCpu` được khai báo
-và đặt giá trị mặc định nhưng không có thành phần runtime nào tiêu thụ; nó không áp đặt hạn mức CPU.
-Hãy kiểm chứng các cơ chế kiểm soát tài nguyên thực tế cho spawner và máy chủ đã chọn.
+và đặt giá trị mặc định nhưng không có thành phần tiêu thụ khi chạy (runtime consumer); nó không áp đặt hạn mức CPU.
+Hãy xác thực các cơ chế kiểm soát tài nguyên thực tế cho spawner và máy chủ đã chọn.
 
-Trình quản lý này không có shutdown hook của Titan. Hãy dừng các producer của ứng dụng và gọi
-`await ProcessManager.shutdown()` một cách tường minh trong quá trình dọn dẹp của bên sở hữu.
-`advanced.handleSignals` mặc định là false; việc import module sẽ không tự động cài đặt signal handler.
+Trình quản lý không có shutdown hook của Titan. Hãy dừng các producer của ứng dụng và
+await `ProcessManager.shutdown()` một cách tường minh trong quá trình dọn dẹp của chủ sở hữu (owner). `advanced.handleSignals`
+mặc định là false; việc import mô-đun sẽ không cài đặt các trình xử lý tín hiệu (signal handler).
 
 ## `ProcessManager` — API {#processmanager--the-api}
 
@@ -123,28 +122,27 @@ class MediaService {
 }
 ```
 
-`spawn()` chấp nhận hoặc một **lớp (class)** tiến trình hoặc một **chuỗi đường dẫn module**
-(dùng cho cơ chế cô lập fork/tiến trình khi worker chạy trong một module riêng biệt).
+`spawn()` chấp nhận một **lớp (class)** tiến trình hoặc một **chuỗi đường dẫn mô-đun (module path string)**
+(dành cho cô lập dạng fork/process nơi worker chạy trong một mô-đun riêng biệt).
 
-Các tùy chọn tiến trình sử dụng chung một hợp đồng từ trình quản lý qua native spawner đến
-worker. `cwd`, biến môi trường, logging, ngân sách thời gian khởi động và tắt, `requestTimeout`
-của RPC, và khả năng hiển thị phương thức tường minh đều được bảo toàn. Nếu không có
-`allMethodsPublic: true`, các phương thức không gắn decorator vẫn không khả dụng qua RPC.
+Các tùy chọn tiến trình sử dụng chung một hợp đồng từ trình quản lý qua native spawner tới
+worker. `cwd`, môi trường, ghi log, ngân sách thời gian khởi động và tắt, RPC
+`requestTimeout`, và khả năng hiển thị phương thức tường minh đều được giữ nguyên. Nếu không có
+`allMethodsPublic: true`, các phương thức không gắn decorator vẫn sẽ không khả dụng qua RPC.
 
-Hãy dùng `cwd` cùng cơ chế cô lập child-process cho thư mục làm việc riêng của ứng dụng.
-Worker thread dùng chung thư mục với tiến trình cha và sẽ từ chối `cwd` khác; chúng
-không bao giờ thay đổi thư mục của tiến trình cha. Pool kế thừa `spawnOptions` chung;
-`spawnOptionsFactory(index)` cung cấp các ghi đè cho từng worker. Hãy giữ trạng thái
-ứng dụng có thể thay đổi bên ngoài các thư mục runtime đã niêm phong.
+Sử dụng `cwd` cùng cô lập tiến trình con (child-process isolation) để thiết lập thư mục làm việc
+riêng cho ứng dụng. Các worker thread dùng chung thư mục của tiến trình cha và từ chối một
+`cwd` khác; chúng không bao giờ thay đổi thư mục của tiến trình cha. Các pool kế thừa
+`spawnOptions` chung; `spawnOptionsFactory(index)` cung cấp các ghi đè cho từng worker.
+Hãy giữ trạng thái ứng dụng có thể thay đổi bên ngoài các thư mục runtime đã niêm phong.
 
-Hãy dùng `beforeSpawn` cho bước kiểm tra chấp nhận bất đồng bộ phía tiến trình cha, chẳng hạn
-như xác minh tệp thực thi đã cài đặt trước khi khởi chạy. Trình quản lý sẽ await hook này
-trước khi đăng ký hoặc spawn một tiến trình, bao gồm cả khi supervisor khởi động lại và khi
-pool thay thế worker. Nếu bị từ chối (reject), lần spawn đó sẽ bị ngăn chặn; hàm này không
-bao giờ được tuần tự hóa sang worker. Pool cũng kiểm tra lại ý định tắt (shutdown) sau bước
-chấp nhận, nên một kiểm tra đang chờ không thể tạo worker sau khi quá trình rút tải (draining)
-bắt đầu. Hook này không thay thế trạng thái sẵn sàng của ứng dụng hay chứng minh rằng tiến
-trình tiếp tục khỏe mạnh sau đó.
+Sử dụng `beforeSpawn` cho bước kiểm tra chấp nhận bất đồng bộ ở phía tiến trình cha, chẳng hạn như xác minh
+tệp thực thi đã cài đặt trước khi nó khởi chạy. Trình quản lý sẽ await nó trước khi đăng ký
+hoặc khởi tạo một tiến trình, bao gồm cả các lần khởi động lại của supervisor và thay thế trong pool. Việc
+từ chối (rejection) sẽ ngăn lần khởi tạo đó; hàm này không bao giờ được tuần tự hóa (serialize) sang worker.
+Pool cũng kiểm tra lại ý định tắt (shutdown intent) sau khi chấp nhận, do đó một bước kiểm tra đang chờ không thể
+tạo ra worker sau khi quá trình rút tải (draining) bắt đầu. Hook này không thay thế trạng thái sẵn sàng (readiness)
+của ứng dụng hay chứng minh rằng tiến trình vẫn duy trì khỏe mạnh sau đó.
 
 | Phương thức                                                             | Giá trị trả về                                |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
@@ -154,16 +152,16 @@ trình tiếp tục khỏe mạnh sau đó.
 | `discover<T>(serviceName)`                                              | `Promise<ServiceProxy<T> \| null>`            |
 | `getProcess(id)`                                                        | `IProcessInfo \| undefined`                   |
 | `listProcesses()`                                                       | `IProcessInfo[]`                              |
-| `kill(id, signal?, { shutdownTimeout? })`                               | `Promise<boolean>`                            |
+| `kill(id, signal?, { shutdownTimeout? })`                                                     | `Promise<boolean>`                            |
 | `shutdown({ timeout?, force? })`                                        | `Promise<void>`                               |
 | `getMetrics(processId)`                                                 | `Promise<IProcessMetrics \| null>`            |
 | `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
 
-`ServiceProxy` do `spawn()` trả về công khai mọi phương thức `@Public`
-của lớp tiến trình dưới dạng lời gọi từ xa có kiểu dữ liệu rõ ràng — mọi chi tiết
-tầng truyền tải đều được ẩn đi.
+`ServiceProxy` được trả về bởi `spawn()` phơi bày mọi phương thức `@Public`
+của lớp tiến trình dưới dạng một lời gọi từ xa có kiểu dữ liệu chặt chẽ — các chi tiết
+truyền tải (transport) được ẩn đi.
 
-### Worker pool {#worker-pools}
+### Các worker pool {#worker-pools}
 
 ```typescript
 const pool = await this.pm.pool(ImageWorker, {
@@ -173,32 +171,39 @@ const pool = await this.pm.pool(ImageWorker, {
 const result = await pool.execute('resize', input, width);
 ```
 
-Pool định tuyến lời gọi đến một worker rảnh, đưa vào hàng đợi nếu tất cả worker
-đều bận, và tuân theo chính sách cân bằng tải của pool. Proxy do `pool()`
-trả về cũng cho phép bạn gọi trực tiếp các phương thức `@Public`
+Pool định tuyến lời gọi tới một worker rảnh, đưa vào hàng đợi nếu tất cả worker
+đều bận, và tuân thủ chính sách cân bằng tải của pool. Proxy
+do `pool()` trả về cũng cho phép bạn gọi trực tiếp các phương thức `@Public`
 (`pool.resize(input, width)`).
 
-`membershipChanging` báo cáo xem pool có đang spawn, thay thế, cho nghỉ hưu
-hoặc rút tải worker hay không. `pool:membership-settled` thông báo cho các observer
-sau khi một nỗ lực thay đổi kích thước hoặc thay thế rời khỏi hàng đợi vòng đời,
-bao gồm cả các nỗ lực thất bại. Hãy đọc cờ hiện tại và danh tính các worker khi
-xử lý sự kiện này: một worker kế nhiệm trong hàng đợi có thể đã đang chạy. Sự kiện
-này không đồng nghĩa rằng kích thước yêu cầu đã đạt được hay mọi worker đều khỏe mạnh.
+`membershipChanging` cho biết pool có đang khởi tạo, thay thế, cho nghỉ (retiring)
+hay rút tải (draining) các worker hay không. `pool:membership-settled` thông báo cho các observer sau khi một nỗ lực
+thay đổi kích thước (resize) hoặc thay thế rời khỏi hàng đợi vòng đời, bao gồm cả nỗ lực thất bại.
+Hãy đọc cờ hiện tại và danh tính các worker khi xử lý sự kiện này: một worker kế nhiệm trong hàng đợi
+có thể đã bắt đầu chạy. Sự kiện này không có nghĩa là kích thước yêu cầu đã đạt được
+hoặc mọi worker đều khỏe mạnh.
 
-Quá trình cho worker nghỉ hưu loại bỏ proxy cũ khỏi cả các yêu cầu trực tiếp lẫn yêu cầu
-trong hàng đợi trước khi bắt đầu chấm dứt tiến trình. Một worker thay thế sẽ sẵn sàng
-trước; các lời gọi đã được tiếp nhận hoàn tất trong khoảng `requestTimeout` (30 giây khi
-bị tắt). Nếu quá trình rút tải theo kế hoạch không thể hoàn tất, nó sẽ reject và giữ
-worker thuộc quyền sở hữu để thử lại. Việc hủy pool tường minh vẫn giữ chính sách tắt có
-giới hạn thời gian. Một lần chấm dứt thất bại không bao giờ kích hoạt lại proxy cũ. Các
-yêu cầu không được tự động phát lại, vì một kết quả chưa xác định có thể đã làm thay đổi
-trạng thái ứng dụng.
+Việc cho nghỉ worker (retirement) loại trừ proxy cũ khỏi cả các yêu cầu trực tiếp và yêu cầu trong hàng đợi
+trước khi quá trình kết thúc (termination) bắt đầu. Worker thay thế sẽ sẵn sàng trước; các lời gọi đã được tiếp nhận
+sẽ hoàn tất trong khoảng `requestTimeout` (30 giây khi bị tắt). Nếu quá trình rút tải có kế hoạch
+không thể hoàn tất, nó sẽ từ chối (reject) và giữ quyền sở hữu worker để thử lại. Việc hủy pool
+tường minh vẫn giữ nguyên chính sách tắt có giới hạn thời gian. Một lần kết thúc thất bại không bao giờ
+kích hoạt lại proxy cũ. Các yêu cầu không được tự động phát lại (replay), vì một kết quả
+không xác định có thể đã làm thay đổi trạng thái ứng dụng.
 
-Chỉ các worker khỏe mạnh và đang rảnh mới tiếp nhận lời gọi mới. Các yêu cầu sẽ chờ
-trong hàng đợi có giới hạn khi mọi worker đều bận, không khỏe mạnh hoặc đang nghỉ hưu,
-và tiếp tục xử lý khi năng lực hoặc tình trạng sức khỏe phục hồi. Việc tái chế
-(recycling) thông thường có thể thay đổi PID của worker mà không cần khởi động lại
-ứng dụng hay thay thế endpoint tô-pô của nó.
+Chỉ những worker khỏe mạnh và đang rảnh mới tiếp nhận các lời gọi mới. Các yêu cầu sẽ chờ trong hàng đợi có giới hạn
+trong khi mọi worker đều đang bận, không khỏe mạnh hoặc đang nghỉ, và tiếp tục khi năng lực hoặc
+tình trạng sức khỏe phục hồi. Quá trình tái chế (recycling) thông thường có thể thay đổi PID của worker mà không cần khởi động lại
+ứng dụng hay thay thế điểm cuối topology của nó.
+
+Nhịp tim của pool (heartbeat — `IProcessPoolOptions.heartbeat`: `enabled`, `interval` mặc định
+`10_000` ms, `timeout` mặc định `5_000` ms, `maxMissed` mặc định `3`) theo dõi các nhịp tim bị lỡ
+độc lập với `healthCheck.unhealthyThreshold` và health backoff:
+bất kỳ phản hồi RPC kiểm tra sức khỏe nào (kể cả `'unhealthy'`) đều đặt lại chuỗi nhịp tim bị lỡ,
+trong khi tình trạng không thể truy cập RPC hoặc hết thời gian chờ nhịp tim sẽ tăng bộ đếm này lên. Các lời gọi
+`ServiceProxy.__getHealth()` đồng thời dùng chung một RPC đang thực thi mà không lưu đệm (cache)
+các kết quả đã hoàn tất. Các phép tính backoff (`computeBackoff`, `BackoffConfig`,
+`BackoffType`) được dùng chung trực tiếp với `@omnitron-dev/titan/utils`.
 
 ### Supervisor {#supervisors}
 
@@ -221,54 +226,52 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-Import `SupervisionStrategy` từ `@omnitron-dev/titan-pm`. Cả lỗi khởi động ban đầu không nghiêm trọng lẫn lỗi trong quá trình khởi động lại sau sự cố đều tiêu thụ cùng một hạn mức thử lại và backoff đã cấu hình. `maxRestarts: 0` vô hiệu hóa việc tự động thử lại. Một tiến trình con thiết yếu (critical) bắt buộc vẫn làm quá trình khởi động ban đầu của supervisor thất bại ngay lập tức; sau khi supervisor đã chạy, việc khôi phục nó tuân theo chính sách đã cấu hình.
+Import `SupervisionStrategy` từ `@omnitron-dev/titan-pm`. Cả lỗi khởi động ban đầu không nghiêm trọng (noncritical) và lỗi trong quá trình khởi động lại sau sự cố đều tiêu thụ cùng một ngân sách thử lại và backoff đã cấu hình. `maxRestarts: 0` tắt tính năng tự động thử lại. Một tiến trình con trọng yếu bắt buộc (required critical child) vẫn làm quá trình khởi động ban đầu của supervisor thất bại ngay lập tức; sau khi supervisor đã chạy, việc khôi phục nó sẽ tuân theo chính sách.
 
-Quá trình khôi phục được tuần tự hóa theo từng supervisor. `ONE_FOR_ONE` giữ nguyên các tiến trình anh em không bị ảnh hưởng; `ONE_FOR_ALL` và `REST_FOR_ONE` giữ nguyên thứ tự khai báo, bao gồm cả các tiến trình con có lần khởi động trước đó bị lỗi. `stop()` hủy các lần thử lại đang chờ và đợi mọi lần spawn đang diễn ra trước khi dừng kết quả của nó. Không có lần khởi động lại trễ nào được phép làm hồi sinh một supervisor đã dừng.
+Quá trình khôi phục được tuần tự hóa theo từng supervisor. `ONE_FOR_ONE` giữ nguyên các tiến trình anh em không bị ảnh hưởng; `ONE_FOR_ALL` và `REST_FOR_ONE` duy trì thứ tự khai báo, bao gồm cả các tiến trình con có lần khởi động trước bị lỗi. `stop()` hủy các lần thử lại đang chờ và đợi bất kỳ lượt khởi tạo nào đang tiến hành hoàn tất trước khi dừng kết quả của nó. Không một lần khởi động lại bị trì hoãn nào được phép làm sống lại một supervisor đã dừng. Khi một tiến trình con hoặc worker thread bị lỗi không thể xác nhận thoát trong quá trình khởi động, `ProcessManager` giữ lại handle của nó để có thể gọi lại `kill()` bên ngoài cơ chế discovery (bỏ qua các thông điệp `'ready'` đến muộn), trong khi `ProcessSupervisor` theo dõi các lần khởi động lỗi chưa được xác nhận và xác nhận việc thoát của chúng trước khi đụng đến các tiến trình anh em khỏe mạnh trong quá trình thay thế, leo thang (escalation) hoặc dừng, đồng thời điều phối việc thay thế nhóm với các lời gọi `restartChild()`/`stop()` đồng thời, và từ chối `start()` khi đang dừng hoặc mới khởi động một phần.
 
-Hãy dùng `child:start-failed` để lấy nguyên nhân gốc, `child:restart` cho các lần thử lại, và `child:started` cho trạng thái sẵn sàng. `child:recovery-stopped` có nghĩa là chính sách đã từ chối các lần thử tiếp theo hoặc bản thân chính sách gặp lỗi; khi tiến trình con thiết yếu cạn kiệt lần thử, sự kiện `escalate` được phát ra. Lệnh `restartChild(name)` tường minh có thể thử lại một khai báo bị lỗi. Omnitron lưu giữ lỗi cuối cùng cho đến khi toàn bộ ứng dụng trực tuyến và báo cáo khi chính sách dừng khôi phục.
+Sử dụng `child:start-failed` cho nguyên nhân ban đầu, `child:restart` cho các lần thử, và `child:started` cho trạng thái sẵn sàng. `child:recovery-stopped` có nghĩa là chính sách đã từ chối các lần thử tiếp theo hoặc bản thân nó gặp lỗi; việc cạn kiệt ở thành phần trọng yếu sẽ phát ra `escalate`. Lời gọi `restartChild(name)` tường minh có thể thử lại một khai báo đã thất bại. Omnitron lưu giữ lỗi cuối cùng cho đến khi toàn bộ ứng dụng trực tuyến và báo cáo khi chính sách dừng khôi phục.
 
-## Decorator {#decorators}
+## Các decorator {#decorators}
 
-Bộ decorator phong phú là yếu tố giúp các tiến trình hoạt động như những dịch vụ
-cục bộ. Các tiến trình được gắn chú thích có thể khai báo vòng đời, khả năng quan sát,
-khả năng chịu lỗi và bù trừ workflow một cách khai báo.
+Bộ decorator phong phú chính là yếu tố giúp các tiến trình hoạt động tự nhiên như các service cục bộ. Các tiến trình được gắn annotation có thể khai báo vòng đời, khả năng quan sát, khả năng phục hồi và cơ chế bù trừ workflow theo cách khai báo.
 
-### Cấp lớp (Class-level) {#class-level}
+### Cấp lớp {#class-level}
 
-| Decorator          | Mục đích                                                         |
-| ------------------ | ---------------------------------------------------------------- |
-| `@Process(opts?)`  | Đánh dấu một lớp là tiến trình có thể chạy                       |
-| `@Workflow()`      | Workflow nội tiến trình theo thứ tự phụ thuộc                    |
-| `@Actor()`         | Chỉ là metadata tương thích; không có actor runtime hay serial mailbox |
-| `@Supervisor(opts?)` | Supervisor cho các tiến trình con                              |
+| Decorator         | Mục đích                                                                    |
+| ----------------- | --------------------------------------------------------------------------- |
+| `@Process(opts?)` | Đánh dấu một lớp là tiến trình có thể chạy được                             |
+| `@Workflow()`     | Workflow trong tiến trình được sắp xếp theo thứ tự phụ thuộc                |
+| `@Actor()`        | Chỉ là metadata tương thích; không có actor runtime hay mailbox tuần tự      |
+| `@Supervisor(opts?)` | Bộ giám sát cho các tiến trình con                                       |
 
 ### Cấp phương thức — công khai và vòng đời {#method-level--exposure-and-lifecycle}
 
-| Decorator            | Mục đích                                                         |
-| -------------------- | ---------------------------------------------------------------- |
-| `@Public()`          | Công khai phương thức qua IPC                                    |
-| `@Stage()`           | Giai đoạn trong workflow                                         |
-| `@Compensate(stage)` | Bù trừ một giai đoạn đã hoàn tất sau một lỗi workflow đã biết    |
-| `@HealthCheck()`     | Đánh dấu phương thức làm kiểm tra sức khỏe (health check)        |
-| `@OnShutdown()`      | Hook dọn dẹp trước khi tiến trình thoát                          |
-| `@Child()`           | Supervisor: khai báo một tiến trình con được giám sát            |
+| Decorator            | Mục đích                                                                  |
+| -------------------- | ------------------------------------------------------------------------- |
+| `@Public()`          | Công khai phương thức qua IPC                                             |
+| `@Stage()`           | Giai đoạn (stage) của workflow                                            |
+| `@Compensate(stage)` | Bù trừ cho một stage đã hoàn tất sau một lỗi workflow đã biết             |
+| `@HealthCheck()`     | Đánh dấu phương thức là hàm kiểm tra sức khỏe (health check)              |
+| `@OnShutdown()`      | Hook dọn dẹp trước khi tiến trình thoát                                   |
+| `@Child()`           | Supervisor: khai báo một tiến trình con được giám sát                     |
 
-### Cấp phương thức — khả năng quan sát (Observability) {#method-level--observability}
+### Cấp phương thức — khả năng quan sát {#method-level--observability}
 
-| Decorator                | Mục đích                                                         |
-| ------------------------ | ---------------------------------------------------------------- |
-| `@Trace()`               | Span theo dõi phân tán                                           |
-| `@Metric(name?)`         | Tự động gắn đo lường metric (đánh dấu phương thức để thu thập metric) |
-| `@Validate(options)`     | Xác thực đầu vào (`{ schema?, validator? }`)                     |
-| `@Cache(options?)`       | Lưu bộ nhớ đệm kết quả (`{ ttl?, key?, condition? }`)            |
+| Decorator            | Mục đích                                                              |
+| -------------------- | --------------------------------------------------------------------- |
+| `@Trace()`           | Span truy vết phân tán (distributed tracing)                          |
+| `@Metric(name?)`     | Tự động gắn metric (đánh dấu phương thức để thu thập số liệu metric)  |
+| `@Validate(options)` | Xác thực đầu vào (`{ schema?, validator? }`)                          |
+| `@Cache(options?)`   | Lưu cache kết quả (`{ ttl?, key?, condition? }`)                      |
 
-### Cấp phương thức — khả năng chịu lỗi (Resilience) {#method-level--resilience}
+### Cấp phương thức — khả năng phục hồi {#method-level--resilience}
 
-| Decorator                | Mục đích                                                     |
-| ------------------------ | ------------------------------------------------------------ |
-| `@CircuitBreaker(opts)`  | Ngắt mạch phương thức (`{ threshold?, timeout?, fallback? }`) |
-| `@RateLimit(opts)`       | Giới hạn tốc độ gọi phương thức (`{ rps?, burst?, strategy?, key? }`) |
-| `@Idempotent(opts)`      | Khử trùng lặp nội tiến trình theo khóa (`{ key, ttl? }` — `key` đọc `args[0][key]` trên đối số dạng object; `ttl` chỉ chấp nhận `s`/`m`/`h`/`d` và từ chối `ms`) |
+| Decorator               | Mục đích                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@CircuitBreaker(opts)` | Ngắt mạch cho phương thức (`{ threshold?, timeout?, fallback? }`)                                                                                            |
+| `@RateLimit(opts)`      | Giới hạn tốc độ gọi phương thức (`{ rps?, burst?, strategy?, key? }`)                                                                                        |
+| `@Idempotent(opts)`     | Khử trùng lặp trong cùng tiến trình theo key (`{ key, ttl? }` — `key` đọc `args[0][key]` trên đối số kiểu object; `ttl` chỉ chấp nhận `s`/`m`/`h`/`d` và từ chối `ms`) |
 
 ### Ví dụ kết hợp — một lớp worker {#combined-example--a-worker-class}
 
@@ -307,17 +310,17 @@ class ImageWorker {
 }
 ```
 
-## Các primitive vận hành và giám sát {#operational-and-supervision-primitives}
+## Các thành phần cơ bản cho vận hành và giám sát {#operational-and-supervision-primitives}
 
-Ngoài `ProcessManager` và `ProcessSupervisor`, `@omnitron-dev/titan-pm` còn xuất ra các primitive cấp thấp mà Omnitron sử dụng cho quyền sở hữu thực thi thường trú:
+Ngoài `ProcessManager` và `ProcessSupervisor`, `@omnitron-dev/titan-pm` còn export các thành phần cơ bản cấp thấp mà Omnitron sử dụng cho quyền sở hữu thực thi thường trú:
 
 | Export | Vai trò |
 | --- | --- |
-| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Chuyển giao quyền sở hữu thực thi được rào chắn theo epoch đơn điệu giữa các controller |
-| `ProcessLifecycleQueue` / `LifecyclePreempted` | Hàng đợi khởi động/dừng/khởi động lại tuần tự theo từng tiến trình với cơ chế chiếm quyền tường minh |
-| `OutputCapture` / `RestartWindow` | Thu thập stdout/stderr theo bộ đệm vòng có giới hạn và thống kê cửa sổ crash dạng trượt |
-| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | Kiểm tra và kết thúc tiến trình có xác minh danh tính PID (chống tái sử dụng PID) |
-| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Các type guard cho thông điệp IPC cha↔con (`ChildReadyMessage`, `ParentDrainMessage`, v.v.) và các hằng số heartbeat |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Chuyển giao quyền sở hữu thực thi được bảo vệ bằng epoch đơn điệu giữa các controller |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | Hàng đợi start/stop/restart tuần tự theo từng tiến trình với cơ chế chiếm quyền (preemption) tường minh |
+| `OutputCapture` / `RestartWindow` | Bộ đệm vòng thu thập stdout/stderr có giới hạn và theo dõi cửa sổ sự cố trượt |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | Kiểm tra và kết thúc tiến trình có xác minh danh tính PID (phòng chống tái sử dụng PID) |
+| `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Các type guard cho thông điệp IPC hai chiều cha↔con (`ChildReadyMessage`, `ParentDrainMessage`, v.v.) và hằng số heartbeat |
 
 ## Kiến trúc {#architecture}
 
@@ -338,9 +341,9 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-**Quét trạng thái sống (liveness sweep)** là lớp phòng thủ theo chiều sâu: ngay cả khi một tiến trình thoát mà không phát tín hiệu thoát, lượt quét vẫn phát hiện được PID đã chết (mỗi `livenessSweepIntervalMs`, mặc định 30 giây) và báo cho supervisor khởi động lại theo chính sách. `ProcessHealthChecker` cô lập từng thế hệ giám sát bằng `AbortController` riêng và tuần tự hóa lượt thăm dò ban đầu cùng với các nhịp kiểm tra định kỳ, nhờ đó `stopMonitoring()` hoặc `destroy()` sẽ hủy ngay các lượt thăm dò đang chờ và khoảng trễ backoff, đồng thời các lượt kiểm tra đã hết hiệu lực không thể ghi nhận trạng thái khỏe mạnh hay lỗi vào một bộ giám sát đã dừng hoặc bộ giám sát thay thế.
+**Quét trạng thái sống (liveness sweep)** là lớp phòng thủ theo chiều sâu: ngay cả khi một tiến trình thoát mà không phát tín hiệu thoát, tiến trình quét vẫn phát hiện ra PID đã chết (mỗi `livenessSweepIntervalMs`, mặc định 30 giây) và yêu cầu supervisor khởi động lại theo chính sách. `ProcessHealthChecker` cô lập từng thế hệ giám sát bằng `AbortController` riêng và tuần tự hóa probe khởi tạo cùng các nhịp kiểm tra định kỳ, nhờ đó `stopMonitoring()` hoặc `destroy()` hủy bỏ ngay các probe đang chờ và khoảng trễ backoff, đồng thời các lượt kiểm tra đã dừng không thể ghi nhận trạng thái khỏe hoặc lỗi vào bộ giám sát đã dừng hoặc bộ giám sát thay thế.
 
-## Các token {#tokens}
+## Token {#tokens}
 
 | Token                   |
 | ----------------------- |
@@ -353,57 +356,57 @@ flowchart TB
 
 ## Vòng đời {#lifecycle}
 
-`ProcessManager` được đăng ký dưới dạng một dịch vụ singleton. Khi ứng dụng tắt, `shutdown({ timeout?, force? })` sẽ chạy để kết thúc an toàn mọi tiến trình và pool đã spawn (tuân theo `gracefulShutdownTimeout`).
+`ProcessManager` được đăng ký dưới dạng singleton service. Khi ứng dụng tắt, `shutdown({ timeout?, force? })` chạy để kết thúc một cách êm đẹp mọi tiến trình và pool đã khởi tạo (tuân thủ `gracefulShutdownTimeout`).
 
-Quá trình tắt của manager mang tính kết thúc dứt điểm: nó đóng ngay việc tiếp nhận tiến trình/pool mới và tiếp quản các quá trình khởi tạo đang diễn ra. Các lệnh gọi đồng thời và lặp lại sẽ dùng chung một promise và kết quả; tham số `force` truyền vào sau không thay thế chính sách của lệnh gọi đầu tiên. Mọi thao tác dọn dẹp pool và worker đều được thực hiện trong thời gian chờ timeout, trong đó các lỗi được thu thập lại thay vì che giấu. Nếu hết thời hạn hoặc việc rút tải/kết thúc thất bại, lời gọi sẽ reject và giữ nguyên trạng thái reject ngay cả khi worker thoát sau đó. Hãy kiểm tra quyền sở hữu còn lưu lại và bằng chứng tiến trình gốc trước khi khôi phục; một lệnh gọi `shutdown()` khác không phải là bằng chứng cho thấy tiến trình đã thoát sạch.
+Quá trình tắt manager là trạng thái kết thúc (terminal): nó đóng quyền tiếp nhận tiến trình/pool mới ngay lập tức và tiếp quản các quá trình khởi tạo đang diễn ra. Các lời gọi đồng thời và lặp lại dùng chung một promise và kết quả; tham số `force` đến sau không thay thế chính sách của lời gọi đầu tiên. Mọi pool và worker đều được cố gắng dọn dẹp trong khoảng timeout, và lỗi được thu thập lại thay vì bị che giấu. Nếu hết hạn hoặc drain/kết thúc thất bại, promise sẽ reject và giữ nguyên trạng thái reject ngay cả khi worker thoát sau đó. Hãy kiểm tra quyền sở hữu còn lưu giữ và bằng chứng tiến trình hệ điều hành trước khi khôi phục; một lời gọi `shutdown()` khác không phải là bằng chứng cho thấy tiến trình đã thoát sạch sẽ.
 
-`stopAll` của ứng dụng Omnitron là một thao tác riêng biệt, có thể đảo ngược: nó dừng các handle của ứng dụng và báo cáo lỗi tổng hợp trong khi vẫn giữ manager sẵn sàng cho một lần khởi động tường minh sau đó. Việc tắt dứt điểm manager thuộc về chủ sở hữu thực thi thường trú hoặc vòng đời ứng dụng của Titan.
+Thao tác `stopAll` của ứng dụng Omnitron là một thao tác tách biệt và có thể đảo ngược: nó dừng các handle ứng dụng và báo cáo lỗi tổng hợp trong khi vẫn giữ manager sẵn sàng cho một lần khởi động tường minh sau đó. Việc tắt manager ở trạng thái kết thúc thuộc về tiến trình sở hữu thực thi thường trú hoặc vòng đời ứng dụng của Titan.
 
 ## Các chế độ cô lập {#isolation-modes}
 
-| Chế độ cô lập | Dựa trên             | Phù hợp nhất cho                                                                 |
-| ------------- | -------------------- | -------------------------------------------------------------------------------- |
-| `worker`      | `worker_threads`     | Tác vụ nặng về CPU, độ trễ IPC thấp; có tùy chọn bộ nhớ dùng chung (mặc định)   |
-| `child`       | `child_process.fork` | Cô lập mạnh mẽ, có khả năng crash mà không làm sập các tiến trình ngang hàng     |
-| `none`        | Tiến trình đang gọi  | Kiểm thử. Không có Netron management client nào được tạo cho worker.             |
+| Chế độ cô lập | Dựa trên             | Phù hợp nhất cho                                                      |
+| ------------- | -------------------- | --------------------------------------------------------------------- |
+| `worker`      | `worker_threads`     | Tác vụ nặng về CPU, độ trễ IPC thấp; tùy chọn bộ nhớ dùng chung (mặc định) |
+| `child`       | `child_process.fork` | Cô lập mạnh, có thể crash mà không làm sập các tiến trình ngang hàng  |
+| `none`        | Tiến trình đang gọi  | Kiểm thử. Không tạo Netron management client cho worker.              |
 
-`execArgv` sẽ ép buộc dùng `child` ngay cả khi `isolation` là `'worker'`: các worker thread không chấp nhận các cờ CLI của Node.
+`execArgv` ép buộc dùng `child` ngay cả khi `isolation` là `'worker'`: worker thread không chấp nhận các cờ dòng lệnh của Node.
 
-Sandboxing là một tùy chọn riêng, `security.isolation` khi spawn (`'none' | 'vm' | 'container'`). Tùy chọn này không chọn chiến lược spawn. Cả `'vm'` lẫn `'container'` đều chưa được triển khai — cả hai đều spawn một tiến trình con thông thường dùng chung hệ thống tệp và mạng với tiến trình cha, và sẽ ghi cảnh báo rõ điều đó tại thời điểm spawn. Đừng dựa vào bất kỳ tùy chọn nào trong hai tùy chọn này như một ranh giới bảo mật.
+Sandboxing là một tùy chọn riêng biệt, `security.isolation` khi spawn (`'none' | 'vm' | 'container'`). Tùy chọn này không chọn chiến lược spawn. Cả `'vm'` lẫn `'container'` đều chưa được triển khai — cả hai đều spawn một tiến trình con thông thường dùng chung hệ thống tệp và mạng với tiến trình cha, và sẽ ghi cảnh báo về điều này tại thời điểm spawn. Đừng dựa vào bất kỳ tùy chọn nào trong số này làm ranh giới bảo mật.
 
 ## Lựa chọn giao thức truyền tải {#transport-choice}
 
-| Giao thức truyền tải | Phù hợp nhất cho                                            |
-| -------------------- | ----------------------------------------------------------- |
-| `unix`               | IPC cục bộ; độ trễ thấp nhất trên cùng một host             |
-| `tcp`                | Các worker xuyên host; mã hóa bằng TLS nếu cần             |
-| `ws`                 | Các worker tồn tại lâu dài đứng sau proxy                   |
+| Giao thức | Phù hợp nhất cho                                          |
+| --------- | --------------------------------------------------------- |
+| `unix`    | IPC cục bộ; độ trễ thấp nhất trên cùng một máy chủ        |
+| `tcp`     | Worker liên máy chủ; mã hóa bằng TLS nếu cần              |
+| `ws`      | Worker chạy lâu dài phía sau proxy                        |
 
 ## Các anti-pattern {#anti-patterns}
 
-- **Các tác vụ siêu nhỏ trong chế độ cô lập `child`.** Việc fork tiến trình có chi phí khởi động ~50 ms. Hãy dành chế độ này cho công việc dài hạn hoặc các pool đã làm nóng sẵn.
-- **Không có chính sách khởi động lại.** Một worker bị crash sẽ tiếp tục được spawn lại ở tốc độ tối đa nếu không có `restartPolicy: { backoff }`. Luôn thiết lập exponential backoff kèm giới hạn trần.
-- **Không có `@OnShutdown`.** Các worker bị kill giữa chừng khi đang xử lý sẽ làm mất công việc đang chạy. Hãy rút cạn hàng đợi trong shutdown hook.
-- **Chia sẻ mutable state qua IPC.** IPC dùng để truyền thông điệp, không phải để chia sẻ mutable state. Nếu cần trạng thái dùng chung, hãy đặt nó vào Redis hoặc cơ sở dữ liệu.
+- **Các tác vụ nhỏ trong chế độ cô lập `child`.** Việc fork tiến trình tốn ~50 ms chi phí khởi động. Chỉ nên dành cho công việc chạy lâu dài hoặc các pool đã được làm nóng trước.
+- **Không có chính sách khởi động lại.** Một worker bị crash sẽ liên tục được khởi tạo lại với tốc độ tối đa nếu thiếu `restartPolicy: { backoff }`. Luôn thiết lập exponential backoff có giới hạn trần.
+- **Không có `@OnShutdown`.** Các worker bị giết giữa chừng sẽ làm mất công việc đang xử lý. Hãy rút cạn (drain) hàng đợi trong shutdown hook.
+- **Chia sẻ trạng thái có thể thay đổi qua IPC.** IPC dùng cho thông điệp, không phải trạng thái thay đổi dùng chung. Nếu bạn cần trạng thái dùng chung, hãy đặt nó vào Redis hoặc cơ sở dữ liệu.
 
 ## Lỗi workflow và khôi phục {#workflow-failure-and-recovery}
 
-`@Workflow()`, `@Stage({ dependsOn, timeout, retries })` và `@Compensate(stageName)` được thực thi bởi Titan PM. Việc kiểm tra tính hợp lệ của phụ thuộc sử dụng tiện ích `dependencyBatches` dùng chung của Titan, cũng là tiện ích được dùng khi khởi động ứng dụng Omnitron. Thiếu điều kiện tiên quyết, trùng tên stage và vòng lặp phụ thuộc sẽ bị từ chối trước khi các hiệu ứng bắt đầu. Thứ tự khai báo bù trừ (compensation) không quan trọng; metadata của lớp con không làm biến đổi workflow cha của nó.
+`@Workflow()`, `@Stage({ dependsOn, timeout, retries })` và `@Compensate(stageName)` được thực thi bởi Titan PM. Việc kiểm tra phụ thuộc sử dụng tiện ích dùng chung `dependencyBatches` của Titan, vốn cũng được dùng khi khởi động ứng dụng Omnitron. Các tiền điều kiện bị thiếu, tên stage trùng lặp và vòng lặp phụ thuộc sẽ bị từ chối trước khi bất kỳ hiệu ứng nào bắt đầu. Thứ tự khai báo bù trừ không quan trọng; metadata ở lớp con không làm biến đổi workflow của lớp cha.
 
-Mỗi instance chỉ chạy một lần tại một thời điểm. Hãy dùng các instance riêng biệt cho những lần chạy đồng thời độc lập. Mỗi lần chạy sau nhận một run ID mới và kết quả stage mới. Một stage song song bị lỗi sẽ chờ các stage anh em đang hoạt động hoàn tất ổn định trước khi bù trừ các stage đã hoàn thành theo thứ tự phụ thuộc đảo ngược. Kết quả bù trừ có thể xem trong `getContext().stages`; quá trình bù trừ thất bại sẽ trả về một `AggregateError` chứa cả lỗi gốc lẫn các lỗi khôi phục, đồng thời chặn việc tái sử dụng instance đó.
+Mỗi instance chỉ chạy một lần tại một thời điểm. Hãy dùng các instance riêng biệt cho các lần chạy đồng thời độc lập. Mỗi lần chạy sau nhận được một run ID mới và kết quả stage mới. Một stage song song bị lỗi sẽ chờ các stage anh em đang chạy hoàn tất rồi mới thực hiện bù trừ các stage đã xong theo thứ tự phụ thuộc ngược lại. Kết quả bù trừ hiển thị trong `getContext().stages`; bù trừ thất bại trả về một `AggregateError` chứa cả lỗi gốc lẫn các lỗi trong quá trình khôi phục, đồng thời chặn việc tái sử dụng instance đó.
 
-Timeout không hủy một trình xử lý JavaScript tùy ý. Titan báo lỗi `WorkflowStageUncertainError` (được xuất bởi `@omnitron-dev/titan-pm`) và trạng thái stage `unknown`, sau đó chặn việc thử lại tự động, bù trừ và tái sử dụng instance. Trình xử lý vẫn có thể hoàn tất ở bên ngoài. Hãy đối soát các hiệu ứng thực tế của nó trước khi bắt đầu một workflow mới. Việc thử lại tường minh sau các lỗi thông thường đòi hỏi các trình xử lý phải có tính bất biến (idempotent) hoặc an toàn khi thử lại. Các thiết lập timeout/retry không hợp lệ sẽ bị từ chối trước khi thực thi.
+Hết thời gian chờ (timeout) không hủy một hàm xử lý JavaScript tùy ý. Titan báo lỗi `WorkflowStageUncertainError` (được export bởi `@omnitron-dev/titan-pm`) cùng trạng thái stage là `unknown`, sau đó chặn tự động thử lại, bù trừ và tái sử dụng instance. Hàm xử lý vẫn có thể hoàn tất ở bên ngoài. Hãy đối soát (reconcile) các hiệu ứng thực tế của nó trước khi bắt đầu một workflow mới. Việc thử lại tường minh sau các lỗi thông thường đòi hỏi hàm xử lý phải có tính lũy đẳng (idempotent) hoặc an toàn khi thử lại. Các thiết lập timeout/retry không hợp lệ bị từ chối trước khi thực thi.
 
-Đây không phải là cơ chế thực thi workflow bền vững hay hiệu ứng ngoài chạy đúng một lần (exactly-once). Đối với các tác vụ hạ tầng, hãy sử dụng nhật ký (journal), biên nhận hiệu ứng và các hợp đồng đối soát trong [thiết kế control-plane có khả năng phục hồi](../../omnitron/resilient-control-plane.md). Decorator tương thích `@Actor()` chỉ ghi nhận metadata; nó không tạo mailbox cho actor, không tuần tự hóa thông điệp hay cung cấp giám sát actor phân tán.
+Đây không phải là cơ chế thực thi workflow bền vững hay đảm bảo hiệu ứng ngoài thực thi đúng một lần (exactly-once). Đối với các thao tác hạ tầng, hãy sử dụng nhật ký (journal), biên nhận hiệu ứng (effect receipt) và các hợp đồng đối soát trong [thiết kế control-plane có khả năng phục hồi](../../omnitron/resilient-control-plane.md). Decorator tương thích `@Actor()` chỉ ghi nhận metadata; nó không tạo actor mailbox, không tuần tự hóa thông điệp hay cung cấp khả năng giám sát actor phân tán.
 
-## Xác nhận kết thúc tiến trình {#confirmed-process-termination}
+## Kết thúc tiến trình có xác nhận {#confirmed-process-termination}
 
-`kill()` resolve về `true` sau khi kết thúc và dọn dẹp xong, và chỉ trả về `false` khi tiến trình chưa được đăng ký. Một lần thoát chưa được xác nhận sẽ reject và giữ lại handle của worker để thử lại. Việc gửi tín hiệu, kênh IPC đã đóng hay hết thời hạn đều không phải là bằng chứng tiến trình đã thoát. `SIGKILL` chọn tắt cưỡng bức ngay lập tức; tham số tùy chọn `shutdownTimeout` đi vào cùng luồng dọn dẹp của manager đối với các tiến trình con của supervisor.
+`kill()` resolve thành `true` sau khi kết thúc và dọn dẹp xong, và chỉ trả về `false` khi tiến trình chưa được đăng ký. Việc thoát chưa được xác nhận sẽ reject và giữ lại handle của worker để thử lại. Việc gửi một tín hiệu, kênh IPC đã đóng, hoặc hết thời gian chờ không phải là bằng chứng tiến trình đã thoát. `SIGKILL` chọn tắt cưỡng bức ngay lập tức; tham số tùy chọn `shutdownTimeout` đi qua cùng luồng dọn dẹp của manager đối với các tiến trình con của supervisor.
 
-Thao tác dừng supervisor và hủy pool sẽ cố gắng xử lý mọi tiến trình con thuộc quyền sở hữu và báo cáo lỗi tổng hợp. Các tiến trình con đã dừng thành công được gỡ khỏi quyền sở hữu; các tiến trình còn sống vẫn giữ trạng thái đã đăng ký, với cơ chế tự động khôi phục bị vô hiệu hóa trong quá trình tháo dỡ. Việc hủy pool cũng chờ (join) các lượt spawn đã được tiếp nhận trước đó, ngăn các worker khởi tạo muộn thoát khỏi lệnh dừng. Hãy thử lại thao tác sau khi giải quyết nguyên nhân được báo cáo; đừng hiểu nhầm timeout là quyền được khởi chạy một tiến trình thay thế đè lên một tiến trình chưa được xác nhận đã thoát.
+Việc dừng supervisor và hủy pool sẽ cố gắng xử lý mọi tiến trình con thuộc quyền sở hữu và báo cáo các lỗi tổng hợp. Các tiến trình con đã dừng thành công được xóa khỏi quyền sở hữu; các tiến trình còn sót lại vẫn giữ trạng thái đăng ký, với cơ chế tự động khôi phục bị tắt trong quá trình teardown. Việc hủy pool cũng chờ (join) các tiến trình đang được spawn đã được tiếp nhận, ngăn các worker khởi tạo muộn thoát khỏi lệnh dừng. Hãy thử lại thao tác sau khi giải quyết nguyên nhân được báo cáo; đừng coi timeout là sự cho phép khởi chạy tiến trình thay thế đè lên một tiến trình chưa được xác nhận đã thoát.
 
 ## Xem thêm {#see-also}
 
-- [Khả năng phục hồi / Retry](../resilience/retry.md), [Circuit Breaker](../resilience/circuit-breaker.md)
-- [`titan-metrics`](./metrics.mdx) — thu thập số liệu tiến trình khi `monitoring.metrics: true`
-- [`titan-events`](./events.mdx) — phân phối sự kiện liên tiến trình
+- [Khả năng phục hồi / Thử lại (Retry)](../resilience/retry.md), [Ngắt mạch (Circuit Breaker)](../resilience/circuit-breaker.md)
+- [`titan-metrics`](./metrics.mdx) — thu thập số liệu metric của tiến trình khi `monitoring.metrics: true`
+- [`titan-events`](./events.mdx) — truyền phát sự kiện liên tiến trình

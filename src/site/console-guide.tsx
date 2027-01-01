@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useIsClient, usePrismContext } from '@omnitron-dev/prism/core';
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
-import { Link } from '@omnitron-dev/prism/ui';
+import { Box, Link } from '@omnitron-dev/prism/ui';
 import { resolveLocale, type SiteLocale } from './i18n.ts';
 import { ISLAND_STRINGS, type ConsoleViewCopy } from './island-locales.ts';
 
@@ -30,8 +30,9 @@ export function ConsoleGuide({ preview = false, locale: rawLocale = 'en' }: { pr
     <Tabs value={selected} onChange={setSelected} aria-label={t.viewAria} variant="scrollable" scrollButtons="auto"
       tabs={t.views.map(view => ({
         label: view.title, value: view.id, disabled: !interactive,
-        content: <Screenshot view={view} openFullSize={t.openFullSize} />,
+        content: interactive ? <Screenshot view={view} openFullSize={t.openFullSize} /> : undefined,
       }))} />
+    {!interactive && <Box sx={{ pt: 2 }}><Screenshot view={t.views[0]!} openFullSize={t.openFullSize} /></Box>}
     <noscript>
       {t.views.slice(1).map(view => <p key={view.id}><Link href={`/img/console/${view.id}-dark.png`}>{view.title}</Link> · {view.caption}</p>)}
     </noscript>

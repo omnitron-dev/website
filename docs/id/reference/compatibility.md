@@ -5,7 +5,7 @@ title: "Kompatibilitas dan status"
 description: "Persyaratan runtime, batasan paket, pembuatan versi, serta perbedaan antara API yang sudah diimplementasikan dan proposal desain."
 locale: "id"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Kompatibilitas dan status {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 atau yang lebih baru (Bun `>=1.2.0` opsional), ESM |
 | Lumen, `titan-lumen`, `netron-react` dan `testing` | Node.js 22.12 atau yang lebih baru (`>=22.12.0`) |
 | CLI dan daemon Omnitron | Node.js 22.14+ pada 22.x, 23.6+ pada 23.x, atau 24+ ([persyaratan pemasangan](../getting-started/installation.md#prerequisites)) |
-| Workspace sumber | pnpm 12.16.1; gunakan versi pada field `packageManager` di root |
+| Workspace sumber | pnpm 12.31.0; gunakan versi pada field `packageManager` di root |
 | Aplikasi TypeScript | Decorator lama dan metadata decorator; lihat [panduan cepat](../getting-started/quickstart.md) |
 | RPC Peramban | `netron-browser`; HTTP dan WebSocket, independen dari framework UI |
 | Integrasi React | `netron-react` dan Prism; lihat `peerDependencies` masing-masing untuk dependensi React dan UI |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## API terimplementasi versus desain {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) dan [Event flows](../omnitron/flows.md) mencakup alur kerja yang tersedia sejak 0.4.15 (rilis saat ini: `0.4.43`). Halaman yang ditandai **Design proposal** atau **Design RFC** menjelaskan jaminan tambahan atau perilaku tingkat aplikasi. [Bagian otorisasi](../auth/index.md) mencakup desain semacam itu; bagian tersebut bukanlah sakelar yang memasang sistem izin yang lengkap.
+[Agent Studio](../omnitron/studio.md#team-room) dan [Event flows](../omnitron/flows.md) mencakup alur kerja yang tersedia sejak 0.4.15 (rilis saat ini: `0.4.45`). Halaman yang ditandai **Design proposal** atau **Design RFC** menjelaskan jaminan tambahan atau perilaku tingkat aplikasi. [Bagian otorisasi](../auth/index.md) mencakup desain semacam itu; bagian tersebut bukanlah sakelar yang memasang sistem izin yang lengkap.
 
 Daemon mendefinisikan peran operator `admin`, `operator`, dan `viewer`. Akses diperiksa terhadap daftar peran eksplisit masing-masing metode. Kredensial control-plane menggunakan identitas layanan terpisah. Lihat [Auth & RBAC](../omnitron/auth-rbac.md) untuk batasan-batasannya; aplikasi mendefinisikan peran pengguna akhirnya sendiri.
 

@@ -6,13 +6,13 @@ title: "Kapsamlar"
 description: "Transient, Singleton, Scoped, Request — Nexus'un bir örneği ne zaman yeniden kullanacağına nasıl karar verdiği."
 locale: "tr"
 canonicalId: "titan/di/scopes"
-canonicalSha256: "988d770355a2a23a"
+canonicalSha256: "605aed8b6f093a03"
 ---
 
 # Kapsamlar {#scopes}
 
-Kapsam (scope), kapsayıcının "yeni bir örneği ne zaman oluşturmalıyım?" sorusuna verdiği yanıttır.
-Nexus dört kapsama sahiptir:
+Kapsam (scope), konteynerin "ne zaman yeni bir örnek (instance) oluşturmalıyım?" sorusuna verdiği yanıttır.
+Nexus'ta dört kapsam bulunur:
 
 ```typescript
 import { Scope } from '@omnitron-dev/titan/nexus';
@@ -37,20 +37,22 @@ flowchart LR
   ReqCache --> Return
 ```
 
-| Kapsam        | Yeni örnek oluşturma birimi                        | Kullanım alanı                                     |
-| ------------- | -------------------------------------------------- | -------------------------------------------------- |
-| `Singleton`   | Kapsayıcı (tüm uygulama için tek bir örnek)        | Durumsuz servisler, altyapı (logger, db havuzu)    |
-| `Transient`   | `resolve()` çağrısı (her seferinde)                | Hafif değer nesneleri, builder'lar                 |
-| `Scoped`      | Alt kapsayıcı kapsamı                              | Özellik bazlı durum, isteğe duyarlı factory'ler    |
-| `Request`     | İstek kapsamı                                      | İstek bazlı veri — mevcut kullanıcı, istek kimliği |
+| Kapsam        | Yeni örnek oluşturma sıklığı                       | Kullanım amacı                                         |
+| ------------- | -------------------------------------------------- | ------------------------------------------------------ |
+| `Singleton`   | Konteyner başına (tüm uygulama için bir tane)      | Durumsuz (stateless) servisler, altyapı (logger, db havuzu) |
+| `Transient`   | `resolve()` çağrısı başına (her seferinde)         | Hafif değer nesneleri, oluşturucular (builders)        |
+| `Scoped`      | Alt konteyner kapsamı başına                       | Özellik başına durum, istek farkında fabrikalar        |
+| `Request`     | İstek kapsamı başına                               | İstek başına veriler — geçerli kullanıcı, istek kimliği |
 
-Varsayılan kapsam `Singleton`'dır.
+Varsayılan kapsam `Singleton`'dır. Kapsam önceliği sırası: açık sağlayıcı `scope` değeri >
+sınıf dekoratörü üstverisi > kayıt seçenekleri şeklindedir (`useValue` her zaman kendisine
+verilen değeri döndürür). Eşzamanlı asenkron çözümlemeler, devam eden promise'leri
+`(scopeId, registration)` ikilisine göre ayırır; böylece farklı kapsamlar bekleyen promise'leri asla paylaşmaz.
 
 ## Singleton {#singleton}
 
-Kapsayıcının yaşam süresi boyunca tek bir örnek. Kapsayıcı, ilk
-`resolve()` çağrısının sonucunu önbelleğe alır ve sonraki her çağrıda
-aynı örneği döndürür.
+Konteynerin yaşam süresi boyunca tek bir örnek oluşturulur. Konteyner ilk `resolve()`
+çağrısının sonucunu önbelleğe alır ve sonraki her çağrıda aynı sonucu döndürür.
 
 ```typescript
 container.register(LOGGER, {
@@ -59,16 +61,15 @@ container.register(LOGGER, {
 });
 ```
 
-**Kullanım alanı**: durumsuz servisler, paylaşılan altyapıyı (havuz,
-istemci, kayıt defteri) tutan servisler ve oluşturulması maliyetli
-olan servisler.
+**Kullanım alanları**: durumsuz (stateless) servisler, paylaşılan altyapıyı
+tutan servisler (havuz, istemci, kayıt defteri), oluşturulması maliyetli servisler.
 
-**Kaçınılması gerekenler**: istek bazlı durum tutan servisler (mevcut
-kullanıcı, işlem tutamacı). Bunun yerine `Request` kullanın.
+**Kaçınılması gereken durumlar**: istek başına durum tutan servisler (geçerli kullanıcı,
+işlem tanıtıcısı). Bunun yerine `Request` kullanın.
 
 ## Transient {#transient}
 
-Kapsayıcı belirteci (token) her çözümlediğinde yeni bir örnek oluşturulur.
+Konteyner belirteci (token) her çözümlediğinde yeni bir örnek oluşturulur.
 
 ```typescript
 container.register(REQUEST_BUILDER, {
@@ -81,17 +82,16 @@ const b = container.resolve(REQUEST_BUILDER);
 a === b;  // false
 ```
 
-**Kullanım alanı**: örnek oluşturma maliyetinin düşük olduğu hafif değer
-nesneleri (builder'lar, biçimlendiriciler, kısa ömürlü hesaplayıcılar).
+**Kullanım alanları**: örnek oluşturmanın ucuz olduğu hafif değer nesneleri
+(oluşturucular, biçimlendiriciler, kısa ömürlü hesaplayıcılar).
 
-**Kaçınılması gerekenler**: kaynak ayıran servisler (dosya tutamaçları,
-soketler, büyük önbellekler). Açıkça serbest bırakılmadığı (dispose
-edilmediği) sürece her örnek kaynak sızıntısına yol açar.
+**Kaçınılması gereken durumlar**: kaynak ayıran servisler (dosya tanıtıcıları,
+soketler, büyük önbellekler). Açıkça elden çıkarılmadıkları (dispose) sürece her örnek bellek sızıntısına yol açar.
 
 ## Scoped {#scoped}
 
-Her alt kapsayıcı kapsamı başına bir örnek. Bir özellik veya bir istek
-işleyicisi (handler) için durumu izole etmek amacıyla kullanılır.
+Alt konteyner kapsamı başına bir örnek oluşturulur. Bir özellik veya bir istek
+işleyicisi (request handler) için durumu izole etmek amacıyla kullanılır.
 
 ```typescript
 container.register(FEATURE_STATE, {
@@ -100,16 +100,15 @@ container.register(FEATURE_STATE, {
 });
 ```
 
-Günlük Titan kodlamasında `Scoped`, modül düzeyindeki kapsülleme ile
-örtüşür; aynı izolasyonu genellikle sağlayıcıyı (provider) kapsamın
-sahibi olan modülde tanımlayıp dışa aktarmayarak (export etmeyerek)
-sağlayabilirsiniz.
+Günlük Titan kodlarında `Scoped`, modül düzeyindeki kapsülleme (encapsulation) ile
+örtüşür; aynı izolasyonu genellikle sağlayıcıyı kapsamın sahibi olan modülde
+bildirip dışa aktarmayarak da elde edebilirsiniz.
 
 ## Request {#request}
 
-Her istek kapsamı başına bir örnek. Kapsayıcı, istek başına (genellikle
-Netron çağrısı başına) bir alt kapsam oluşturur; `Request` kapsamındaki
-sağlayıcılar tam olarak bu kapsamın ömrü boyunca yaşar.
+İstek kapsamı başına bir örnek oluşturulur. Konteyner her istek için (genellikle her
+Netron çağrısı başına) bir alt kapsam oluşturur; `Request` kapsamındaki sağlayıcılar
+tam olarak bu kapsam kadar yaşar.
 
 ```typescript
 container.register(REQUEST_CONTEXT, {
@@ -118,22 +117,19 @@ container.register(REQUEST_CONTEXT, {
 });
 ```
 
-**Kullanım alanı**:
-- Mevcut kullanıcıyı tutmak (kimlik doğrulama ara yazılımı tarafından
-  ayarlanır, iş mantığı tarafından okunur).
-- Tek bir istek içindeki işleyiciler arasında izleme (trace) bağlamını
-  taşımak.
-- Veritabanı modüllerinde istek bazlı işlem (transaction) tutamaçları.
+**Kullanım alanları**:
+- Geçerli kullanıcıyı tutma (kimlik doğrulama ara yazılımı tarafından ayarlanır, iş
+  mantığı tarafından okunur).
+- Tek bir istek içindeki işleyiciler arasında izleme bağlamını (trace context) taşıma.
+- Veritabanı modüllerinde istek başına işlem (transaction) tanıtıcıları.
 
-**Kaçınılması gerekenler**: paylaşılan altyapı. `Request` kapsamlı bir
-veritabanı havuzu her istek için yeni bir bağlantı oluşturur — ki
-havuzun amacı tam olarak bunu önlemektir.
+**Kaçınılması gereken durumlar**: paylaşılan altyapı. `Request` kapsamlı bir veritabanı
+havuzu, her istek için yeni bir bağlantı oluşturur — ki havuzun amacı tam olarak bunu önlemektir.
 
-## Kapsamları karıştırma — "daha dardan daha genişe" kuralı {#mixing-scopes--the-narrower-into-wider-rule}
+## Kapsamları karıştırma — "daha dar olanı daha geniş olana" kuralı {#mixing-scopes--the-narrower-into-wider-rule}
 
-Daha geniş kapsamlı bir sağlayıcı, daha dar kapsamlı bir sağlayıcıya
-bağımlı **olmamalıdır** (örneğin, istek kapsamlı bir nesneyi enjekte
-eden bir singleton):
+Daha geniş kapsamlı bir sağlayıcı, daha dar kapsamlı bir sağlayıcıya bağımlı **olmamalıdır**
+(örneğin, istek kapsamlı bir nesneyi enjekte eden bir singleton):
 
 ```typescript
 @Service({ name: 'users' })                 // Singleton (wider)
@@ -142,36 +138,35 @@ class UsersService {
 }
 ```
 
-Nedeni: bir singleton tüm uygulama boyunca yaşar. İstek kapsamlı bir
-nesneyi yakalarsa, o nesne kendi kapsamından daha uzun süre hayatta
-kalır ve sonraki istekler bayat (stale) veri görür.
+Nedeni: bir singleton tüm uygulama boyunca yaşar. İstek kapsamlı bir nesneyi yakalarsa,
+o nesne kendi kapsamından daha uzun yaşar ve sonraki istekler bayat (stale) veriler görür.
 
-> **Uygulama notu:** `ScopeMismatchError` sınıfı `@omnitron-dev/titan/nexus` üzerinden
-> dışa aktarılsa da, kapsayıcı şu anda bir singleton istek kapsamlı bir sağlayıcıya
-> bağımlı olduğunda bunu çalışma zamanında tespit **etmez** veya hata fırlatmaz.
-> Bu sınırı kod incelemesi ve testlerle uygulayın.
+> **Uygulama notu:** `ScopeMismatchError` hatası `@omnitron-dev/titan/nexus`
+> paketinden dışa aktarılsa da, konteyner şu anda bir singleton istek kapsamlı
+> bir sağlayıcıya bağımlı olduğunda bunu çalışma zamanında algılamaz veya fırlatmaz.
+> Bu sınırı kod incelemesi (code review) ve testlerle koruyun.
 
-Çözüm: daha dar kapsamı talep üzerine çözümleyen bir *factory* enjekte
-edin veya `@Lazy` kullanın (bkz. [Belirteçler](./tokens.md)).
+Çözüm: daha dar kapsamı isteğe bağlı olarak çözümleyen bir *fabrika (factory)*
+enjekte edin veya `@Lazy` kullanın (bkz. [Token'lar](./tokens.md)).
 
 ## Kapsama göre yaşam süresi {#lifetime-by-scope}
 
-| Kapsam        | Oluşturulma zamanı            | Serbest bırakılma (dispose) zamanı                  |
+| Kapsam        | Oluşturulma                   | Elden çıkarılma (Dispose)                           |
 | ------------- | ----------------------------- | --------------------------------------------------- |
 | `Singleton`   | İlk çözümleme                 | `container.dispose()`                               |
-| `Transient`   | Her çözümleme                 | Asla (çağıranın sorumluluğundadır)                  |
-| `Scoped`      | Kapsamdaki ilk çözümleme      | Alt kapsamın serbest bırakılması                    |
+| `Transient`   | Her çözümleme                 | Hiçbir zaman (çağıranın sorumluluğundadır)          |
+| `Scoped`      | Kapsamdaki ilk çözümleme      | Alt kapsamın elden çıkarılması                      |
 | `Request`     | İstekteki ilk çözümleme       | İsteğin sonu                                        |
 
-`Transient` örnekler kapsayıcı tarafından izlenmez. Kaynak
-tutuyorlarsa, çağıran tarafından serbest bırakılmalıdırlar.
+`Transient` örnekler konteyner tarafından takip edilmez. Kaynak
+tutuyorlarsa, onları elden çıkarmak çağıranın sorumluluğundadır.
 
 ## Anti-pattern'ler {#anti-patterns}
 
-- **İstek bazlı durum için `Singleton`.** Yapılması kolay bir hatadır;
-  genellikle durumu `Request` kapsamlı bir bağlam enjekte eden bir
-  servise sararak düzeltilir.
-- **Kaynak tutan servisler için `Transient`.** Her örnek sızıntıya yol
-  açar. `Singleton` veya açık havuzlama (pooling) kullanın.
-- **Durumsuz hesaplayıcılar için `Request`.** İsraftır — hiçbir getirisi
-  olmadan her istek başına yeni bir örnek oluşturulur.
+- **İstek başına durum için `Singleton` kullanmak.** Yapması kolay bir hatadır;
+  genellikle durumu, `Request` kapsamlı bir bağlam enjekte eden bir servisin içine
+  sararak düzeltilir.
+- **Kaynak tutan servisler için `Transient` kullanmak.** Her örnek sızıntıya
+  yol açar. `Singleton` veya açık havuzlama (pooling) kullanın.
+- **Durumsuz hesaplayıcılar için `Request` kullanmak.** Savurgancadır — hiçbir
+  avantajı olmadan her istekte yeni bir örnek oluşturur.

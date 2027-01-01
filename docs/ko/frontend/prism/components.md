@@ -6,33 +6,34 @@ title: "컴포넌트 카탈로그"
 description: "Prism 위젯의 컴포넌트별 레퍼런스입니다."
 locale: "ko"
 canonicalId: "frontend/prism/components"
-canonicalSha256: "7872f54437ee52d5"
+canonicalSha256: "c3d61a3f242be50a"
 ---
 
 # 컴포넌트 카탈로그 {#components-catalog}
 
-작업을 선택하고 예제를 사용해 본 다음, **Source code**를 열어 TypeScript 코드를 확인해 보세요.
-JavaScript가 비활성화된 상태에서도 레퍼런스를 계속 볼 수 있습니다.
+작업을 선택해 예제를 실행해 보고, **Source code**(소스 코드)를 열어 TypeScript 코드를 살펴보세요.
+이 레퍼런스는 JavaScript가 비활성화된 상태에서도 볼 수 있습니다.
 
 | 작업 | 이동 |
 | --- | --- |
 | 오류 설명 또는 진행 상태 표시 | [상태 및 피드백](#status--feedback) |
-| 초안 손실 없이 새로고침 안내 제공 | [업데이트 알림](#update-notices) |
+| 작성 중인 초안을 잃지 않고 새로고침 안내 제공 | [업데이트 알림](#update-notices) |
 | 레코드 표시 | [데이터 표시](#data-display) |
 | 화면 간 이동 | [내비게이션](#navigation) |
 | 입력 수집 | [폼](#input--form) |
-| 페이지 구성 | [레이아웃 유틸리티](#layout--utility) 또는 [페이지 레이아웃](./layouts.md) |
+| 페이지 배치 | [레이아웃 유틸리티](#layout--utility) 또는 [페이지 레이아웃](./layouts.md) |
 | 문서 워크스페이스 구성 | [문서 레이아웃](#doclayout) 또는 [리서치 워크스페이스](./research.md) |
 
-완전한 화면 섹션이 필요하다면 [블록](./blocks.md)을 사용하세요.
-컴포넌트를 통합하기 전에 [임포트](#per-component-subpaths)와 [키보드 동작](#accessibility--across-the-catalog)을 확인하세요.
+완전한 화면 섹션을 구성하려면 [블록](./blocks.md)을 사용하세요.
+컴포넌트를 통합하기 전에 [임포트 경로](#per-component-subpaths)와 [키보드 동작](#accessibility--across-the-catalog)을
+확인하세요.
 
 ## 상태 및 피드백 {#status--feedback}
 
 ### `<Alert>` / `<FormAlert>` {#alert--formalert}
 
-이 샘플은 유효한 상태에서 시작합니다. **Show validation error**를 선택하여
-`FormAlert`를 확인해 보세요. 표시되는 메시지는 이 예제에 속한 것입니다.
+이 예제는 유효한 상태로 시작합니다. `FormAlert`를 확인하려면 **Show validation error**(유효성 검사 오류 표시)를 선택하세요.
+표시되는 메시지는 이 예제 전용입니다.
 
 <PrismExample example="alert" hydrate="visible" locale="ko" />
 
@@ -50,17 +51,18 @@ import { Alert, FormAlert } from '@omnitron-dev/prism';
 
 | Prop | 타입 | 기본값 | 비고 |
 | ---- | ---- | ------- | ----- |
-| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | 아이콘과 색상을 결정합니다 |
-| `title` | `ReactNode` | — | 굵게 표시되는 첫 줄 |
-| `onClose` | `() => void` | — | 닫기 버튼을 렌더링합니다 |
+| `severity` | `'info' \| 'success' \| 'warning' \| 'error'` | `'info'` | 아이콘 및 색상 결정 |
+| `title` | `ReactNode` | — | 굵은 첫 줄 제목 |
+| `onClose` | `() => void` | — | 닫기 버튼 렌더링 |
 | `variant` | `'standard' \| 'filled' \| 'outlined' \| 'soft'` | `'standard'` | 시각적 강조 수준 |
-| `icon` | `ReactNode \| false` | (파생됨) | 아이콘 재정의(숨기려면 `false`) |
-| `closable` | `boolean` | `false` | 닫기 버튼 표시 여부 |
+| `icon` | `ReactNode \| false` | (파생됨) | 재정의(또는 숨기려면 `false`) |
+| `closable` | `boolean` | `false` | 닫기 버튼 표시 |
 
-**`<FormAlert>`**는 **인라인** 폼 오류를 표시하는 표준 컴포넌트입니다.
-토스트나 스낵바는 일시적인 백그라운드 이벤트 전용으로 사용합니다.
-기본값은 `severity="error"`이며, 메시지는 **children**으로 전달하세요(`error` prop은 없습니다).
-`react-hook-form`과 함께 사용하는 예시는 다음과 같습니다.
+**`<FormAlert>`**는 **인라인** 폼 오류를 표시하기 위한 표준
+컴포넌트입니다. 토스트(toast)/스낵바(snackbar)는 일시적인 백그라운드
+이벤트 전용으로 사용됩니다. 기본값은 `severity="error"`이며, 메시지는
+**children**으로 전달합니다(`error` prop은 없습니다).
+`react-hook-form`과 함께 다음과 같이 사용합니다:
 
 ```tsx
 const { formState, register } = useForm();
@@ -75,9 +77,9 @@ const { formState, register } = useForm();
 
 ### 업데이트 알림 {#update-notices}
 
-새 빌드가 도착해도 에디터의 마운트 상태를 유지하세요. 애플리케이션당
-하나의 모니터를 생성하고 라우터 상단에 알림을 렌더링합니다. 리더(reader)는
-애플리케이션에 속합니다. 이 예제에서는 서버가 `/build.json`에 `{ "version": "…" }`을
+새 빌드가 도착해도 편집기를 마운트된 상태로 유지하세요. 애플리케이션당 하나의
+모니터를 생성하고 라우터 위에 알림을 렌더링합니다. reader는 애플리케이션에서
+구현합니다. 이 예제에서는 서버가 `/build.json`에 `{ "version": "…" }`을
 게시하고 HTML에 일치하는 `<meta name="build">`가 포함되어 있습니다.
 
 ```tsx
@@ -110,39 +112,39 @@ export function BuildBanner() {
 }
 ```
 
-위 리더는 빌드 ID만 비교합니다. 점검을 위해서는 보류(hold) 상태를
-명시적으로 승인하거나 종료하는 신뢰할 수 있는 상태 엔드포인트를 사용하세요.
-차단 응답을 활성화하기 전에 각 상태를 어떻게 표시할지 결정해야 합니다.
+위 reader는 빌드 ID만 비교합니다. 유지보수의 경우 보류(hold)를 명시적으로
+승인하거나 종료하는 신뢰할 수 있는 상태 엔드포인트를 사용하세요. 차단 응답을
+활성화하기 전에 각 상태를 어떻게 표시할지 결정해야 합니다.
 
-| 스냅샷 | 사용자에게 표시되는 내용 | 변경 시점 |
+| 스냅샷 | 사용자에게 표시되는 내용 | 전환 시점 |
 | --- | --- | --- |
 | `current` | 알림 없음 | 첫 번째 읽기 전의 초기 서버 스냅샷이기도 합니다. |
-| `scheduled` | 비차단(nonblocking) 공지 | 에포크 밀리초 단위의 선택적 `checkAt`이 다시 읽기를 요청합니다. 이 시점에 도달해도 보류가 시작되지는 않습니다. |
-| `holding` | 필수 `title`이 있는 모달 | 검증된 상태이거나, 인증된 점검 거부 이후 `updates.hold(data)`가 호출된 경우입니다. |
-| `unconfirmed` | 차단 알림이 계속 열려 있음 | 보류 중에 읽기가 실패하거나 연결이 끊긴 경우입니다. `updates.refresh()`를 제공하세요. |
-| `available` / `load-error` | 직접 제공한 작업이 포함된 비차단 알림 | 빌드가 다르거나 Vite 프리로드 오류가 발생한 경우입니다. 리소스 오류만으로는 업데이트를 증명할 수 없습니다. |
+| `scheduled` | 비차단 안내 공지 | 에포크 밀리초 단위의 선택적 `checkAt`이 지정되면 해당 시점에 다시 읽기를 요청합니다. 이 시점에 도달해도 보류(hold)가 시작되지는 않습니다. |
+| `holding` | 필수 `title`이 포함된 모달 | 검증된 상태 응답이 수신되거나, 인증된 유지보수 거부 응답 이후 `updates.hold(data)`가 호출된 경우입니다. |
+| `unconfirmed` | 차단 알림이 열린 상태로 유지됨 | 보류 중에 읽기가 실패하거나 연결이 끊어진 경우입니다. `updates.refresh()`를 제공하세요. |
+| `available` / `load-error` | 사용자가 제공한 액션이 포함된 비차단 알림 | 다른 빌드가 감지되었거나 Vite 프리로드(preload) 오류가 발생한 경우입니다. 리소스 오류만으로는 업데이트 여부를 단정할 수 없습니다. |
 
 `useUpdateMonitor`는 컴포넌트의 생명주기에 맞춰 옵저버를 시작하고 해제합니다.
-기본 간격은 평상시 60초, 차단 상태일 때 5초입니다.
-읽기는 5초 후 타임아웃됩니다. 숨김 상태이거나 오프라인인 탭은 폴링을 중단하고
-다시 돌아올 때 재확인합니다. 읽기 실패만으로는 보류 상태를 해제할 수 없습니다.
-모달 뒤에서도 폼의 마운트 상태를 유지하세요. Escape 키와 백드롭 클릭으로는
-닫을 수 없습니다. 모니터는 탭을 새로고침하거나 사용자 작업을 재시도하지 않습니다.
-React나 MUI를 불러오지 않고 초기 부트스트랩 모듈이나 서버 중립적(server-neutral) 코드에서
-모니터를 초기화하려면 `@omnitron-dev/prism/update-monitor`에서 `createUpdateMonitor`
-(및 해당 타입인 `UpdateMonitor`, `UpdateMonitorOptions`, `UpdateObservation`, `UpdateSnapshot`)를
-임포트하세요. 이는 `useUpdateMonitor`와 `UpdateNotice`를 UI 엔트리에 남겨 두면서
+기본 폴링 간격은 평상시 60초, 차단 중일 때 5초입니다.
+읽기는 5초 후 타임아웃됩니다. 숨겨지거나 오프라인 상태인 탭은 폴링을 중지하고
+복귀 시 다시 확인합니다. 읽기 실패만으로는 보류가 해제되지 않습니다. 모달
+뒤에서 폼은 계속 마운트된 상태로 유지하세요. Escape 키나 배경 클릭으로 모달을
+닫을 수 없으며, 모니터는 절대 탭을 새로고침하거나 사용자 작업을 자동으로 재시도하지 않습니다.
+React나 MUI를 불러오지 않고 초기 부트스트랩 모듈이나 서버 중립 코드에서 모니터를
+초기화하려면 `@omnitron-dev/prism/update-monitor`에서 `createUpdateMonitor`(및 관련 타입
+`UpdateMonitor`, `UpdateMonitorOptions`, `UpdateObservation`, `UpdateSnapshot`)를
+임포트하세요. 이는 `useUpdateMonitor`와 `UpdateNotice`를 UI 엔트리에 남겨둔 채
 `@omnitron-dev/prism/components/alert`와 완전히 동일한 팩토리를 내보냅니다.
-[Console에서 실패한 라우트를 처리하는 방법](../../omnitron/console.md#publishing-console-updates)을 확인해 보세요.
+[Console이 실패한 라우트를 처리하는 방법](../../omnitron/console.md#publishing-console-updates)을 참고하세요.
 
 ### `<NotificationCenter>` {#notification-center}
 
-`@omnitron-dev/prism/components/alert`는 Console과 협업 리서치 워크스페이스에서
-사용하는 키보드 접근성 지원 알림 대화 상자인 `<NotificationCenter>`도 내보냅니다.
-대화 상자를 열더라도 항목이 자동으로 읽음 처리되지는 않습니다. 호스트가
-권한 검증 및 페이지네이션이 적용된 `items: NotificationCenterItem[]`,
+`@omnitron-dev/prism/components/alert`는 Console 및 협업 리서치
+워크스페이스에서 사용하는 키보드 접근성이 보장된 알림 대화상자인 `<NotificationCenter>`도
+내보냅니다. 대화상자를 열어도 항목이 자동으로 읽음 처리되지는 않으며,
+호스트가 권한이 확인되고 페이지네이션된 `items: NotificationCenterItem[]`,
 `unreadCount`, `unreadOnly` 필터 상태, `onOpenItem`, `onMarkRead` 및
-선택적 `onMarkAllRead` 콜백을 전달해야 합니다.
+선택적 `onMarkAllRead` 콜백을 제공합니다.
 
 ```tsx
 import { NotificationCenter, type NotificationCenterItem } from '@omnitron-dev/prism/components/alert';
@@ -171,10 +173,10 @@ export function InboxDialog({ open, onClose, items }: {
 
 <PrismExample example="snackbar" hydrate="visible" locale="ko" />
 
-일시적인 전역 알림입니다. `<PrismProvider>`는 스낵바 호스트를 자동으로
-마운트하지 **않으므로**, `useSnackbar()`를 호출하기 전에 앱을
-`<SnackbarProvider>`(`@omnitron-dev/prism/components/snackbar` 또는 `@omnitron-dev/prism`에서 임포트)로
-감싸세요.
+일시적인 전역 알림입니다. `<PrismProvider>`는 스낵바 호스트를
+자동으로 마운트하지 **않습니다**. `useSnackbar()`를 호출하기 전에
+앱을 `@omnitron-dev/prism/components/snackbar` 또는 `@omnitron-dev/prism`에서 제공하는
+`<SnackbarProvider>`로 감싸세요:
 
 ```tsx
 import { SnackbarProvider, useSnackbar } from '@omnitron-dev/prism/components/snackbar';
@@ -210,16 +212,16 @@ export function CopyPanel({ text }: { text: string }) {
 | `position` | `{ vertical, horizontal }` (MUI `SnackbarOrigin`) | — |
 | `key` | `string \| number` | — |
 
-`useSnackbar()`는 `success` / `error` / `warning` / `info` / `close`
-단축 메서드도 제공합니다. `<SnackbarProvider>`에서 `defaultDuration`,
-`defaultPosition`, `maxSnackbars`, `sx`를 설정하세요.
+`useSnackbar()`는 `success` / `error` / `warning` /
+`info` / `close` 단축 메서드도 제공합니다. `<SnackbarProvider>`에서
+`defaultDuration`, `defaultPosition`, `maxSnackbars`, `sx`를 설정할 수 있습니다.
 
 ### `<ConfirmDialog>` {#confirmdialog}
 
 <PrismExample example="confirm-dialog" hydrate="visible" locale="ko" />
 
-`<ConfirmDialog>`는 제어 컴포넌트이므로 `open` / `onClose` / `onConfirm`을
-연결하세요(`useConfirmDialog` 훅은 없습니다).
+`<ConfirmDialog>`는 제어 컴포넌트이므로 `open` /
+`onClose` / `onConfirm`을 직접 연결해야 합니다(`useConfirmDialog` 훅은 없습니다):
 
 ```tsx
 import { ConfirmDialog } from '@omnitron-dev/prism';
@@ -245,11 +247,18 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
 }
 ```
 
-`onConfirm`은 비동기 함수일 수 있으며, 처리되는 동안 스피너를 표시하려면
-`loading`을 전달하세요. `<DeleteDialog>` 프리셋도 함께 내보내집니다.
+`onConfirm`은 비동기 함수일 수 있으며, 처리가 완료될 때까지 스피너를
+표시하려면 `loading`을 전달하세요. `<DeleteDialog>` 프리셋도 함께 내보내집니다.
+데스크톱, `fullScreen`, `scroll="body"`는 그대로 유지하면서 `sm` 브레이크포인트
+미만에서 바텀 시트(최대 `90dvh`, safe-area 및 `env(keyboard-inset-height)` 대응,
+스크롤 가능한 콘텐츠 및 줄바꿈 가능한 액션)로 렌더링하려면 `<ConfirmDialog>` 또는
+`<DeleteDialog>`에 `mobileSheet`(기본값 `false`)를 전달하거나,
+`@omnitron-dev/prism/components/confirm-dialog`에서 내보내는 `mobileDialogSheetSx` 헬퍼를
+커스텀 MUI `<Dialog scroll="paper" sx={mobileDialogSheetSx}>`에 적용하세요.
 
-근거 자료를 스크롤하는 동안 제목과 결정 버튼이 계속 보여야 하는 긴 운영 검토를 위해
-`@omnitron-dev/prism/components/confirm-dialog`는 `<ReviewDialog>`도 내보냅니다.
+근거 자료를 스크롤하는 동안 제목과 결정 버튼이 계속 보여야 하는
+긴 운영 검토 화면을 위해, `@omnitron-dev/prism/components/confirm-dialog`는
+`<ReviewDialog>`도 내보냅니다:
 
 ```tsx
 import { ReviewDialog } from '@omnitron-dev/prism/components/confirm-dialog';
@@ -274,7 +283,7 @@ export function StopReview({ open, onClose, onConfirm }: {
 ```
 
 검토를 안전하게 닫을 수 없는 동안에는 `onClose`를 생략하세요. 닫힌 후에는
-`useOverlayFocusReturn`을 통해 트리거 요소로 포커스가 돌아갑니다.
+`useOverlayFocusReturn`을 통해 포커스가 트리거 요소로 되돌아갑니다.
 
 ### `<Tooltip>` {#tooltip}
 
@@ -290,14 +299,14 @@ import { Tooltip } from '@omnitron-dev/prism';
 </Tooltip>
 ```
 
-Prism 테마가 통합된 표준 MUI 툴팁입니다. 프래그먼트가 아닌 단일 자식 요소를
-감싸서 사용하세요.
+Prism 테마가 통합된 표준 MUI 툴팁입니다. (Fragment가 아닌)
+단일 자식 요소만 감싸세요.
 
 ### `<LoadingScreen>` {#loadingscreen}
 
 <PrismExample example="loading-screen" hydrate="visible" locale="ko" />
 
-전체 뷰포트를 덮는 로딩 바입니다. 일반적으로 Suspense 폴백으로 사용합니다.
+전체 뷰포트 로딩 바입니다. 주로 Suspense의 fallback으로 사용합니다:
 
 ```tsx
 import { LoadingScreen } from '@omnitron-dev/prism';
@@ -307,10 +316,10 @@ import { LoadingScreen } from '@omnitron-dev/prism';
 </Suspense>
 ```
 
-포털을 통해 렌더링하려면 `portal`을 전달하거나, `slots.progress` /
-`slotProps.progress`를 통해 진행률 표시기를 재정의하세요.
-`SplashScreen`(브랜드 적용 전체 화면)과 `Spinner`(인라인)도 함께
-내보내집니다.
+포털을 통해 렌더링하려면 `portal`을 전달하고, 진행 표시기를
+재정의하려면 `slots.progress` / `slotProps.progress`를 사용하세요.
+`SplashScreen`(브랜드 전체 화면)과 `Spinner`(인라인)도
+함께 내보내집니다.
 
 ### `<Skeleton>` {#skeleton}
 
@@ -325,15 +334,15 @@ import { Skeleton, CardSkeleton, TableSkeleton }
 {isLoading ? <Skeleton variant="rectangular" height={200} /> : <Chart type="line" series={series} />}
 ```
 
-`<Skeleton>`은 MUI의 Skeleton(`variant`: `text` / `circular` /
-`rectangular`)을 감쌉니다. 복합 플레이스홀더를 위해서는 전용으로 내보내지는
-`<CardSkeleton>`과 `<TableSkeleton>`을 사용하세요.
+`<Skeleton>`은 MUI의 Skeleton(`variant`: `text` /
+`circular` / `rectangular`)을 감싼 컴포넌트입니다. 복합 플레이스홀더에는
+전용 `<CardSkeleton>`과 `<TableSkeleton>`을 사용하세요.
 
 ### `<EmptyContent>` {#emptycontent}
 
 <PrismExample example="empty-content" hydrate="visible" locale="ko" />
 
-친근한 빈 상태(empty-state) 카드입니다. 비어 있을 수 있는 모든 목록에 사용하세요.
+친화적인 빈 상태(empty-state) 카드입니다. 비어 있을 수 있는 모든 목록에 사용하세요.
 
 ```tsx
 import { EmptyContent } from '@omnitron-dev/prism';
@@ -350,17 +359,18 @@ import { EmptyContent } from '@omnitron-dev/prism';
 )}
 ```
 
-`illustration`과 `icon`은 모두 `ReactNode`를 받습니다(이름으로 지정하는 내장
-일러스트는 없습니다). `icon`은 색상이 적용된 원형 래퍼 내부에 렌더링되며,
-`illustration`은 그대로 렌더링됩니다.
-`SearchEmptyContent`와 `LoadingEmptyContent`는 프리셋 변형입니다.
+`illustration`과 `icon`은 모두 `ReactNode`를 받습니다(내장된
+이름 기반 일러스트레이션은 없습니다). `icon`은 색상이 적용된
+원형 래퍼 내부에 렌더링되고, `illustration`은 그대로 렌더링됩니다.
+`SearchEmptyContent`와 `LoadingEmptyContent`가 프리셋 변형으로
+제공됩니다.
 
 ### `<ErrorBoundary>` {#errorboundary}
 
 <PrismExample example="error-boundary" hydrate="visible" locale="ko" />
 
-`fallback`은 단일 `FallbackProps` 객체(`{ error, errorInfo, parsedStack, resetErrorBoundary }`)를
-받습니다.
+`fallback`은 단일 `FallbackProps` 객체
+(`{ error, errorInfo, parsedStack, resetErrorBoundary }`)를 전달받습니다:
 
 ```tsx
 import { ErrorBoundary } from '@omnitron-dev/prism';
@@ -375,15 +385,16 @@ import { ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-동기식 렌더링 오류를 포착합니다. 비동기 오류나 이벤트 핸들러 오류는
-포착하지 않으며, 해당 오류는 전역 window 오류 핸들러로 전달됩니다.
-`fallback`을 생략하면 내장 오류 화면(개발 모드 스택 상세 정보 포함)이
-사용됩니다.
+동기 렌더링 오류를 포착합니다. 비동기 오류나 이벤트 핸들러 오류는
+포착하지 않으며, 이러한 오류는 전역 window 오류 핸들러로 전달됩니다.
+`fallback`을 생략하면 개발 모드 스택 상세 정보가 포함된
+내장 오류 화면이 사용됩니다.
 
-라우트 아울렛 주변에 경계를 배치하고 상태를 유지해야 하는 에디터는 그 바깥에
-두세요. 새로운 `resetKeys` 값이 오류를 유발하면 경계는 폴백을 한 번 표시합니다.
-이후 키가 변경되면 이미 표시된 폴백이 초기화됩니다. 이를 통해 동일한 업데이트 중에
-실패한 라우트가 재시도되는 것을 방지합니다.
+outlet 주위에 라우트 바운더리를 배치하고 유지되어야 하는 편집기는
+그 바깥에 두세요. 새로운 `resetKeys` 값으로 인해 실패가 발생하면
+바운더리는 fallback을 한 번만 표시합니다. 이후 키가 다시 변경되면
+이미 표시된 fallback이 초기화됩니다. 이를 통해 동일한 업데이트 도중
+실패한 라우트를 반복 재시도하는 것을 방지할 수 있습니다.
 
 ### `<LinearProgress>` / `<CircularProgress>` / `<ProgressBar>` / `<CountdownRing>` {#linearprogress--circularprogress--progressbar--countdownring}
 
@@ -402,14 +413,15 @@ import { LinearProgress, CircularProgress, ProgressBar, CountdownRing }
 ```
 
 선형(linear) 및 원형(circular) 변형과 확정(determinate) 및 미확정(indeterminate)
-모드를 제공합니다. (단일 `<Progress>` 내보내기는 없으므로 구체적인 컴포넌트를 선택하세요.)
+모드를 지원합니다. (단일 `<Progress>` 내보내기는 없으므로
+필요한 특정 컴포넌트를 선택하세요.)
 
-`CountdownRing`은 지속 시간이 아니라 **마감 시각(deadline)**(`Date` 또는 ISO
-문자열)을 기준으로 카운트다운합니다. 따라서 일반 지속 시간 타이머와 달리
-리마운트되거나 백그라운드 탭으로 전환되어도 정확하게 유지됩니다.
-`totalMs`는 채워진 비율을 계산하기 위한 분모일 뿐이므로 생략하면 링이
-가득 찬 상태로 시작합니다. `warningThresholdMs` 미만에서는 `warningColor`로,
-마감 시각이 지나면 `expiredColor`로 전환됩니다.
+`CountdownRing`은 지속 시간이 아니라 **마감 시점(deadline)**(`Date` 또는 ISO
+문자열)을 기준으로 카운트다운합니다. 따라서 지속 시간 타이머가 오작동하기 쉬운
+리마운트나 백그라운드 탭 전환 상황에서도 정확하게 동작합니다.
+`totalMs`는 채워진 비율을 계산하기 위한 분모로만 사용되며, 생략하면
+링이 가득 찬 상태로 시작합니다. 남은 시간이 `warningThresholdMs` 미만이면
+`warningColor`로, 마감 시점을 지나면 `expiredColor`로 전환됩니다.
 
 ## 데이터 표시 {#data-display}
 
@@ -437,18 +449,18 @@ import { Card, StatCard } from '@omnitron-dev/prism';
 <StatCard label="Revenue" value="$48,200" change={12.5} />
 ```
 
-`StatCard`는 `label`과 `value`(둘 다 필수) 외에도 `change`(방향과 함께 렌더링되는 백분율), `icon`, `color`, `subtitle`, `loading`을 받습니다. `Omit<CardProps, 'children'>`을 확장하므로 `Card`에서 상속된 `title`도 유효한 prop이지만, 이는 통계 값이 아니라 *카드 헤더*입니다. `title`과 `total`을 전달한 타일은 헤더 아래에 빈 통계 영역을 렌더링하므로, 잘못된 쌍을 넘겨도 언뜻 보기에는 깨져 보이지 않습니다. 좁은 컨테이너에서 `StatCard`는 인라인 컨테이너 쿼리(`icon`이 제공된 경우 `containerType: 'inline-size'`, `containIntrinsicInlineSize: '12rem'`)를 사용합니다. 텍스트 열은 깔끔하게 줄바꿈되며(`minWidth: 0`, `overflowWrap: 'anywhere'`), 로딩 스켈레톤은 `maxWidth: '100%'`로 제한되고, 장식용 `icon` 래퍼(`aria-hidden="true"`)는 `10rem` 미만에서 자동으로 숨겨집니다.
+`StatCard`는 `label`과 `value`(둘 다 필수)에 더해 `change`(증감 방향과 함께 렌더링되는 백분율), `icon`, `color`, `subtitle`, `loading`을 받습니다. `Omit<CardProps, 'children'>`를 확장하므로 `Card`에서 상속된 `title`도 유효한 prop이지만, 이는 통계 값이 아니라 *카드 헤더*입니다. `title`과 `total`을 전달한 타일은 헤더 아래에 빈 통계 영역을 렌더링하므로, 잘못된 prop 조합을 사용해도 언뜻 보기에 깨져 보이지 않습니다. 좁은 컨테이너에서 `StatCard`는 인라인 컨테이너 쿼리(`containerType: 'inline-size'`, `icon`이 제공된 경우 `containIntrinsicInlineSize: '12rem'`)를 사용합니다. 텍스트 열은 깔끔하게 줄바꿈되며(`minWidth: 0`, `overflowWrap: 'anywhere'`), 로딩 스켈레톤의 최대 너비는 `maxWidth: '100%'`로 제한되고, 장식용 `icon` 래퍼(`aria-hidden="true"`)는 `10rem` 미만에서 자동으로 숨겨집니다.
 
 | Prop | 타입 | 기본값 | 비고 |
-| ---- | ---- | ------- | ----- |
+| ---- | ---- | ------ | ---- |
 | `variant` | `'elevation' \| 'outlined' \| 'soft'` | `'elevation'` | 시각적 강조 수준 |
 | `title` | `ReactNode` | — | 카드 헤더 제목 |
 | `subheader` | `ReactNode` | — | 카드 헤더 부제목 |
-| `headerAction` | `ReactNode` | — | 오른쪽 상단 헤더 슬롯 |
+| `headerAction` | `ReactNode` | — | 우측 상단 헤더 슬롯 |
 | `actions` | `ReactNode` | — | 푸터 액션 행 |
 | `disablePadding` | `boolean` | `false` | 콘텐츠 패딩 제거 |
 
-`Card`는 MUI의 `Card`를 확장하므로 MUI props(`onClick`, `elevation`, `sx`, …)가 그대로 전달됩니다. `CardSection`과 `StatCard`도 함께 내보냅니다. 카드는 일반적으로 `<Grid>` 안에 배치하며, `<Card>` 자체는 레이아웃을 처리하지 않습니다.
+`Card`는 MUI의 `Card`를 확장하므로 MUI prop(`onClick`, `elevation`, `sx`, …)이 그대로 전달됩니다. `CardSection`과 `StatCard`도 함께 내보냅니다. 카드는 일반적으로 `<Grid>` 안에 배치하며, `<Card>` 자체는 레이아웃을 처리하지 않습니다.
 
 ### `<Avatar>` {#avatar}
 
@@ -466,22 +478,22 @@ import { Avatar, CustomAvatarGroup } from '@omnitron-dev/prism';
 ```
 
 | Prop | 타입 | 기본값 | 비고 |
-| ---- | ---- | ------- | ----- |
-| `src` | `string` | — | 이미지 URL. 실패 시 이니셜로 대체 |
-| `name` | `string` | — | 이니셜 + `alt` 텍스트에 사용 |
+| ---- | ---- | ------ | ---- |
+| `src` | `string` | — | 이미지 URL; 실패 시 이니셜로 폴백 |
+| `name` | `string` | — | 이니셜 + 대체 텍스트(alt)에 사용 |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | |
 | `online` / `offline` | `boolean` | — | 상태 표시 점 |
-| `badge` | `ReactNode` | — | 모서리 배지(예: 카운트) |
+| `badge` | `ReactNode` | — | 모서리 배지(예: 개수) |
 | `badgeColor` | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'error' \| 'info'` | — | |
 | `shape` | `'circular' \| 'rounded' \| 'square'` | `'circular'` | |
 
-폴백은 **결정론적(deterministic)**입니다. 동일한 이름은 항상 동일한 색상과 이니셜을 생성하므로 사진이 없어도 사용자를 시각적으로 구분할 수 있습니다.
+폴백은 **결정적(deterministic)**입니다. 동일한 이름은 항상 같은 색상과 이니셜을 생성하므로 사진이 없어도 사용자를 시각적으로 구분할 수 있습니다.
 
 ### `<Badge>` {#badge}
 
 <PrismExample example="badge" hydrate="visible" locale="ko" />
 
-`<Badge>`는 MUI Badge를 감싼 컴포넌트입니다(`badgeContent` / `variant="dot"` 사용). 숫자 오버레이에는 `count` / `max`를 지원하는 `<CountBadge>` 헬퍼가 더 편리하며, `<StatusDot>`은 독립형 상태 점을 렌더링합니다:
+`<Badge>`는 MUI Badge를 감쌉니다(`badgeContent` / `variant="dot"` 사용). 숫자 오버레이에는 `count` / `max`를 받는 `<CountBadge>` 헬퍼가 더 편리하며, `<StatusDot>`은 독립형 상태 점을 렌더링합니다.
 
 ```tsx
 import { Badge, CountBadge, StatusDot }
@@ -502,15 +514,15 @@ import { Badge, CountBadge, StatusDot }
 <StatusDot status="online" pulse />
 ```
 
-`max`는 표시 값의 상한을 정해 `+` 접미사를 붙입니다(`99+`). `variant="dot"`은 숫자 없이 색상 점만 표시합니다.
+`max`는 표시 값의 상한을 정해 `+` 접미사를 붙이며(`99+`), `variant="dot"`은 숫자 없이 색상 점만 표시합니다.
 
 ### `<Table>` {#table}
 
 <PrismExample example="table" hydrate="visible" locale="ko" />
 
-저수준 테이블입니다. 대부분의 앱 테이블에서는 필터링, 정렬, 페이지네이션, 행 액션을 추가해 주는 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table) 또는 `components/admin-filters`에서 다시 내보내는 `<AdminDataTable>` 사용을 권장합니다.
+저수준 테이블 컴포넌트입니다. 대부분의 앱 테이블에서는 필터링, 정렬, 페이지네이션, 행 액션을 지원하는 [`<DataGridBlock>`](./blocks.md#datagridblock--filterable--sortable--paginated-table)이나 `<AdminDataTable>`(`components/admin-filters`에서 재내보내기됨)을 사용하는 것이 좋습니다.
 
-`<Table>`은 설정 기반(config-driven)으로 동작하므로 MUI 스타일의 `<TableRow>` / `<TableCell>` 조합 대신 `columns` + `data`를 전달합니다:
+`<Table>`은 설정 기반(config-driven)으로 동작하므로 `columns` + `data`를 전달합니다(`<TableRow>` / `<TableCell>`을 조합하는 MUI 방식이 아닙니다).
 
 ```tsx
 import { Table } from '@omnitron-dev/prism';
@@ -530,10 +542,9 @@ declare const users: UserRow[];
 />
 ```
 
-Prism 0.4.13부터는 각 레코드를 식별하는 열에 `rowHeader: true`를 설정하세요. 해당 셀이 네이티브 행 헤더가 되어 스크린 리더가 다른 열의 측정값을 읽는 동안에도 레코드를 식별할 수 있습니다.
-이 컴포넌트는 `selectable`, `sortable`, `paginated`, `loading` props도 지원합니다(`TableProps` 참고). `Table`과 `AdminDataTable`은 모두 지역화 가능한 `scrollLabel`을 갖춘 제한된 키보드 포커스 가능 `TableViewport`를 사용합니다. 페이지네이션은 스크롤 영역 바깥에 유지되며 컨테이너 너비에 맞게 조정되고, `maxHeight`는 행 높이를 제한합니다. 고정(sticky) 헤더 셀은 불투명한 테마 서피스를 사용합니다. `onRowClick`이 있는 행은 행 자체에 포커스가 있을 때 Enter와 Space 키를 입력받으며, 중첩된 컨트롤에서 발생한 키보드 이벤트는 원래 동작을 유지합니다.
+Prism 0.4.13부터는 각 레코드를 식별하는 열에 `rowHeader: true`를 설정할 수 있습니다. 해당 셀이 네이티브 행 헤더(row header)가 되므로 스크린 리더가 다른 열의 측정값을 읽을 때도 레코드를 식별할 수 있습니다. 이 컴포넌트는 또한 `selectable`, `sortable`, `paginated`, `rowGroup`(`{ key, label, header, collapsed? }` — 현재 페이지의 그룹마다 레이블이 지정된 `<tbody>`를 하나씩 렌더링하며, 선택 불가능한 `data-group-header` 행은 `TableViewport` 화살표 키 탐색에서 건너뛰고 페이지네이션 개수 계산에서도 제외하되 행 콜백에서는 원래 페이지 인덱스를 유지함), `loading` prop을 지원합니다(`TableProps` 참고). `Table`과 `AdminDataTable` 모두 현지화 가능한 `scrollLabel`을 갖춘 경계 지정 및 키보드 포커스 가능 `TableViewport`를 사용합니다. 페이지네이션은 스크롤 영역 외부에 유지되며 컨테이너 너비에 맞춰 조정되고, `maxHeight`로 행 높이를 제한합니다. 고정(sticky) 헤더 셀은 불투명한 테마 표면을 사용합니다. `onRowClick`이 지정된 행은 행 자체가 포커스되었을 때 Enter와 Space 키 입력을 처리하며, 중첩된 컨트롤에서 발생한 키보드 이벤트는 원래 동작을 그대로 유지합니다.
 
-가독성 있는 열을 위해 `TableColumn.minWidth` 또는 테이블의 `sx`를 사용하세요. `AdminDataTable`은 테이블 전체의 `minWidth`와 개별 열의 `ColumnDef.minWidth`를 지원합니다. 조합형(composed) MUI 테이블에서는 동일한 뷰포트를 직접 재사용할 수 있습니다:
+읽기 쉬운 열 너비를 유지하려면 `TableColumn.minWidth` 또는 테이블의 `sx`를 사용하세요. `AdminDataTable`은 테이블 전체에 대한 `minWidth`와 개별 열에 대한 `ColumnDef.minWidth`를 지원합니다. 직접 조합한 MUI 테이블에서는 동일한 뷰포트를 재사용할 수 있습니다.
 
 ```tsx
 import { TableViewport } from '@omnitron-dev/prism/components/table';
@@ -544,9 +555,9 @@ import MuiTable from '@mui/material/Table';
 </TableViewport>
 ```
 
-페이지네이션은 `TableViewport` 바깥에 두세요. `TableViewport`는 스크롤 영역만 제공하며, 행 데이터나 정렬 또는 별도의 페이지네이션 구현은 제공하지 않습니다.
+페이지네이션은 `TableViewport` 바깥에 두세요. `TableViewport`는 스크롤 영역만 제공할 뿐, 행 데이터나 정렬 또는 별도의 페이지네이션 구현을 제공하지 않습니다.
 
-스크린 리더 사용자와 시각적 독자 모두가 시각적 마커와 함께 정확한 값을 확인해야 하는 공유 범위(shared-range) 수치 비교의 경우, `@omnitron-dev/prism/components/table`(`@omnitron-dev/prism/components` 및 루트에서도 다시 내보냄)에서 `ComparisonScale`(`ComparisonScaleProps` 및 `ComparisonScaleRow` 포함)을 내보냅니다:
+스크린 리더 사용자와 일반 독자 모두에게 정확한 수치와 시각적 마커를 함께 제공해야 하는 공유 범위 수치 비교에는 `@omnitron-dev/prism/components/table`(`@omnitron-dev/prism/components` 및 루트에서도 재내보내기됨)에서 내보내는 `ComparisonScale`(`ComparisonScaleProps` 및 `ComparisonScaleRow` 포함)을 사용할 수 있습니다.
 
 ```tsx
 import {
@@ -574,13 +585,13 @@ const scaleProps: ComparisonScaleProps = {
 <ComparisonScale {...scaleProps} />;
 ```
 
-`ComparisonScale`은 행 헤더, 장식용 SVG 도트 플롯 트랙(`aria-hidden="true"`), `<bdi>` 값을 포함한 네이티브 `<table>`을 렌더링합니다. 각 행은 네 가지 고유한 마커 모양(`'circle' | 'square' | 'diamond' | 'triangle'`) 중 하나를 사용합니다. `0`은 범위의 시작점에 렌더링되고, `null`은 마커 없이 `missingLabel`(기본값 `'—'`)을 렌더링하며, 유효하지 않은 경계, 중복 ID, 지원되지 않는 모양 또는 범위를 벗어난 값은 `RangeError`를 발생시킵니다.
+`ComparisonScale`는 행 헤더, 장식용 SVG 도트 플롯 트랙(`aria-hidden="true"`), 그리고 `<bdi>` 값이 포함된 네이티브 `<table>`을 렌더링합니다. 각 행은 네 가지 고유한 마커 모양(`'circle' | 'square' | 'diamond' | 'triangle'`) 중 하나를 사용합니다. `0`은 범위의 시작점에 렌더링되고, `null`은 마커 없이 `missingLabel`(기본값 `'—'`)을 렌더링하며, 유효하지 않은 경계값, 중복된 ID, 지원되지 않는 모양 또는 범위를 벗어난 값은 `RangeError`를 발생시킵니다.
 
 ### `<Chart>` {#chart}
 
 <PrismExample example="chart" deferred="true" hydrate="visible" locale="ko" />
 
-테마 인식 기본값이 적용된 ApexCharts 래퍼입니다.
+테마를 인식하는 기본값이 적용된 ApexCharts 래퍼입니다.
 
 ```tsx
 import { Chart, useChart } from '@omnitron-dev/prism/components/chart';
@@ -597,11 +608,11 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 }
 ```
 
-`useChart`는 사용자 정의 재정의(overrides)를 Prism 테마 기본값(색상, 눈금선, 툴팁, 글꼴)에 병합합니다. 원시 ApexCharts 옵션을 직접 전달하기보다 항상 이 훅을 거치면 테마 일관성을 유지할 수 있습니다.
+`useChart`는 사용자 지정 재정의(override) 옵션을 Prism 테마 기본값(색상, 눈금선, 툴팁, 글꼴)에 병합합니다. 테마 일관성을 유지하려면 원시 ApexCharts 옵션을 직접 전달하지 말고 항상 `useChart`를 거치세요.
 
-독립형 `components/chart` 엔트리는 차트를 애플리케이션의 메인 컴포넌트 배럴(barrel)에서 분리해 둡니다. 플로팅 라이브러리는 지연 로드(lazy load)됩니다. 숫자 `height` 값은 로딩 중에도 플롯 공간을 미리 확보하며, 래퍼는 flex/grid 워크스페이스 내부에서 축소될 수 있습니다. 툴팁과 범례는 사용자 정의 CSS 변수 접두사를 포함해 활성 테마를 상속합니다. `prefers-reduced-motion`이 설정된 경우 호출자가 애니메이션을 활성화하더라도 애니메이션이 비활성화됩니다.
+독립형 `components/chart` 엔트리는 차트 코드가 애플리케이션의 메인 컴포넌트 배럴(barrel)에 포함되지 않도록 분리합니다. 차트 라이브러리는 지연 로드(lazy load)됩니다. 숫자형 높이를 지정하면 로딩 중에 플롯 공간을 미리 확보하며, 래퍼는 flex/grid 작업 공간 내부에서 축소될 수 있습니다. 툴팁과 범례는 사용자 지정 CSS 변수 접두사를 포함해 활성 테마를 상속합니다. 호출자가 애니메이션을 활성화하더라도 `prefers-reduced-motion`이 설정되어 있으면 애니메이션이 비활성화됩니다.
 
-운영 시계열 데이터에는 직선, 명시적 단위, 로컬/UTC 시간 레이블을 사용하세요. `ChartSeries`는 `Array<number | null>`, `number[][]`, `Array<{ x: string | number; y: number | null }>`, 그리고 `Array<{ x: string | number; y: [number, number] | null }>`(`rangeBar` 및 `rangeArea` 구간용이며, 최상위 `number[]`는 파이/도넛 차트용 숫자 배열로 유지)을 지원합니다. 누락된 샘플에는 `0`을 대입하거나 긴 공백을 연결하지 말고 `null`(`y: null`)을 사용하세요. 정확한 값이 중요한 경우 접근 가능한 이름(`role="img"`, `aria-label`)과 표 형식의 대안을 함께 제공하세요. 선택 컨트롤은 이미지 바깥에 배치된 일반 키보드 조작 가능 버튼이어야 합니다. `ChartLegends`는 긴 레이블을 자동으로 줄바꿈합니다.
+운영 시계열 데이터에는 직선, 명시적 단위, 로컬/UTC 시간 레이블을 사용하세요. `ChartSeries`는 `Array<number | null>`, `number[][]`, `Array<{ x: string | number; y: number | null }>`, `Array<{ x: string | number; y: [number, number] | null }>`(`rangeBar` 및 `rangeArea` 구간용이며, 최상위 `number[]`는 파이/도넛 차트를 위해 숫자 배열로 유지됨)를 지원합니다. 누락된 샘플에는 `null`(`y: null`)을 사용하고, 0으로 대체하거나 긴 공백 구간을 선으로 연결하지 마세요. 접근 가능한 이름(`role="img"`, `aria-label`)을 제공하고 정확한 수치가 중요한 경우에는 표 형태의 대안을 함께 제공하세요. 선택 컨트롤은 이미지 바깥쪽에 키보드로 조작 가능한 일반 버튼으로 배치해야 합니다. `ChartLegends`는 긴 레이블을 자동으로 줄바꿈합니다.
 
 지원되는 `type` 값: `line`, `area`, `bar`, `pie`, `donut`, `radialBar`, `scatter`, `bubble`, `heatmap`, `candlestick`, `boxPlot`, `radar`, `polarArea`, `rangeBar`, `rangeArea`, `treemap`. (`column` 타입은 없으므로 `bar`를 사용하세요.)
 
@@ -609,7 +620,7 @@ function CpuChart({ series }: { series: TimeSeries[] }) {
 
 <PrismExample example="carousel" deferred="true" hydrate="visible" locale="ko" />
 
-슬라이드는 `slides` 배열 prop이 아니라 **children**으로 전달합니다:
+슬라이드는 `slides` 배열 prop이 아니라 **children**으로 전달합니다.
 
 ```tsx
 import { Carousel } from '@omnitron-dev/prism';
@@ -620,7 +631,7 @@ import { Carousel } from '@omnitron-dev/prism';
 ```
 
 | Prop | 타입 | 기본값 |
-| ---- | ---- | ------- |
+| ---- | ---- | ------ |
 | `children` | `ReactNode` (슬라이드) | — |
 | `autoplay` | `boolean` | `false` |
 | `autoplayInterval` | `number` (ms) | — |
@@ -636,7 +647,7 @@ import { Carousel } from '@omnitron-dev/prism';
 
 <PrismExample example="lightbox" deferred="true" hydrate="visible" locale="ko" />
 
-`useLightbox`로 열림/인덱스 상태를 제어한 뒤 `getLightboxProps()`를 `<Lightbox>`(`slides` 배열을 받음)에 전개(spread)하세요. `controller` prop은 없습니다:
+`useLightbox`로 열림/인덱스 상태를 제어한 다음, `getLightboxProps()`를 `<Lightbox>`(`slides` 배열을 받음)에 스프레드(spread)하여 전달하세요. `controller` prop은 없습니다.
 
 ```tsx
 import { Lightbox, useLightbox } from '@omnitron-dev/prism';
@@ -655,13 +666,13 @@ function Gallery({ images }: { images: string[] }) {
 }
 ```
 
-키보드 탐색(화살표, Esc), 확대/축소 컨트롤, 썸네일, 카운터, 선택적 다운로드/공유 버튼을 제공합니다.
+키보드 탐색(화살표 키, Esc), 확대/축소 컨트롤, 썸네일, 카운터, 선택적 다운로드/공유 버튼을 지원합니다.
 
-### 지도 포인트 선택기 {#map-point-picker}
+### 지도 지점 선택기 {#map-point-picker}
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="ko" />
 
-로컬 GeoJSON 레이어에서 지점을 선택하거나, 지도를 이동(pan)하거나, 선택을 지울 수 있습니다. 이 예제는 패키징된 지도 워커와 자체 데이터로 실행됩니다.
+로컬 GeoJSON 레이어에서 지점을 선택하거나, 지도를 이동(pan)하거나, 선택을 해제할 수 있습니다. 이 예제는 패키징된 맵 워커(map worker)와 자체 데이터로 실행됩니다.
 
 ### `<Image>` {#image}
 
@@ -679,7 +690,23 @@ import { Image } from '@omnitron-dev/prism';
 />
 ```
 
-다음 기능을 추가합니다: `ratio`를 통한 종횡비 컨테이너(레이아웃 이동 없음), 오류 시 폴백(`fallbackSrc` URL 또는 `fallback` ReactNode), 기본 지연 로딩(`disableLazy`로 비활성화 가능), 선택적 로딩 `placeholder`. (prop 이름은 `aspectRatio`가 아니라 `ratio`입니다.) 소스 업데이트(`src`, `srcSet`, `sizes`, `crossOrigin`, `referrerPolicy`)는 내부 렌더 세대(generation)를 증가시켜 기반 `<img>`를 동기적으로 다시 마운트하고, 이전 요청에서 발생한 오래된 `onLoad`/`onError` 콜백을 무시하여 빠른 `A → B → A` 전환 시 이전 픽셀이 깜빡이는 현상을 방지합니다.
+추가 기능: `ratio`를 통한 종횡비(aspect-ratio) 컨테이너(레이아웃 이동 없음), 오류 시 폴백(`fallbackSrc` URL 또는 `fallback` ReactNode), `overlay`(`ReactNode | ((loaded: boolean) => ReactNode)`, `fallback`을 표시 중이거나 `src`/`srcSet`이 비어 있을 때도 렌더링됨), 기본 지연 로딩(`disableLazy`로 비활성화 가능), 선택적 로딩 `placeholder`. (prop 이름은 `aspectRatio`가 아니라 `ratio`입니다.) 소스 속성(`src`, `srcSet`, `sizes`, `crossOrigin`, `referrerPolicy`)이 업데이트되면 내부 렌더 세대(render generation)가 증가하여 하위 `<img>`를 동기적으로 다시 마운트하고 이전 요청에서 발생한 오래된 `onLoad`/`onError` 콜백을 무시하므로, 빠른 `A → B → A` 전환 시 이전 픽셀이 깜빡이는 현상을 방지합니다.
+
+대화형 아바타 또는 배너 업로드/변경 영역을 구현하려면 `@omnitron-dev/prism/components/image`에서 (`Image` 및 `ImageWithDefault`와 함께) `<ImageAction>`을 가져오세요.
+
+```tsx
+import { ImageAction } from '@omnitron-dev/prism/components/image';
+
+<ImageAction
+  variant="avatar" // 'avatar' | 'banner'
+  src={user.avatarUrl}
+  alt={user.name}
+  label="Change avatar"
+  onClick={openAvatarPicker}
+/>
+```
+
+`ImageAction`은 가운데 정렬된 `CameraIcon`과 함께 하나의 접근 가능한 `ButtonBase`로 `<Image>`를 감쌉니다(`dimEmpty`, `open`, `dragging`, `disabled`, `fallback`, `aria-controls`/`aria-describedby`/`aria-haspopup` 지원). 제거(remove) 액션 버튼이 있다면 내부에 대화형 요소를 중첩하지 말고 형제 버튼으로 배치하세요.
 
 ### `<TagCloud>` {#tagcloud}
 
@@ -699,7 +726,7 @@ import { TagCloud } from '@omnitron-dev/prism';
 />
 ```
 
-각 태그는 `{ id, name, slug, postCount, … }` 형태이며, 태그 클라우드는 `postCount`에 비례하여 태그 크기를 조절합니다. `variant="list"`를 사용하면 순위 목록으로 렌더링합니다. `onTagClick`은 전체 태그 객체를 인자로 받습니다.
+각 태그는 `{ id, name, slug, postCount, … }` 형태이며, 클라우드는 `postCount`에 비례하여 태그 크기를 조정합니다. `variant="list"`를 사용하면 대신 순위 목록을 렌더링합니다. `onTagClick`은 전체 태그 객체를 인수로 받습니다.
 
 ## 내비게이션 {#navigation}
 
@@ -722,22 +749,22 @@ import { Breadcrumbs } from '@omnitron-dev/prism';
 
 | Prop | 타입 | 기본값 | 비고 |
 | ---- | ---- | ------- | ----- |
-| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | 이동 경로(crumb trail) 목록 |
-| `heading` | `string` | — | 브레드크럼 위에 표시되는 페이지 제목 |
-| `activeLast` | `boolean` | `false` | 마지막 항목을 클릭 가능하게 유지할지 여부 |
-| `backHref` | `string` | — | 제목 앞에 뒤로 가기 화살표를 표시 |
+| `links` | `BreadcrumbLinkProps[]` (`{ name, href?, icon? }`) | — | 이동 경로(crumb trail) |
+| `heading` | `string` | — | 브레드크럼 위에 표시할 페이지 제목 |
+| `activeLast` | `boolean` | `false` | 마지막 항목을 클릭 가능하게 유지 |
+| `backHref` | `string` | — | 제목 앞에 뒤로 가기 화살표 표시 |
 | `action` | `ReactNode` | — | 오른쪽 액션 슬롯 |
 | `linkComponent` | `ElementType` | — | 클라이언트 측 내비게이션을 위한 라우터 `Link` |
 
-브레드크럼 링크가 클라이언트 측에서 동작하도록 `linkComponent`(예: react-router의 `Link`)를 전달하세요. 상위 경로 항목에는 실제 이동 대상을 지정하고, 현재 페이지 항목은 `href` 없이 둡니다. 현재 페이지는 `aria-current="page"`로 안내됩니다. 뒤로 가기, 브레드크럼 및 축소된 오버플로 링크는 최소 `24 × 24` px의 인터랙티브 터치 영역 크기를 보장합니다. 이 사이트에는 하이드레이션(hydration) 이전에도 활성 테마에서 두 수준 모두 가독성을 유지해 주는 Prism 보정이 포함되어 있습니다.
+클라이언트 측에서 브레드크럼 링크가 동작하도록 하려면 `linkComponent`(예: react-router의 `Link`)를 전달합니다. 상위 항목에는 실제 이동 대상을 지정하고, 현재 페이지에는 `href`를 생략합니다. 현재 페이지는 `aria-current="page"`로 알립니다. 뒤로 가기, 브레드크럼 및 접힌 오버플로 링크는 최소 `24 × 24` px의 인터랙티브 타겟 크기를 보장합니다. 이 사이트에는 하이드레이션 전에도 활성 테마에서 두 레벨 모두 읽을 수 있도록 유지하는 Prism 보정이 포함되어 있습니다.
 
 ### `<Menu>` {#menu}
 
 <PrismExample example="menu" hydrate="visible" locale="ko" />
 
-드롭다운 메뉴입니다. `<IconButton>`이나 임의의 트리거와 함께 사용합니다:
+드롭다운 메뉴입니다. `<IconButton>` 또는 모든 트리거와 함께 사용할 수 있습니다:
 
-`<Menu>`는 설정 기반(config-driven)으로 동작합니다. `items`(`MenuItemDef[]`)를 전달하고 `useMenu` 훅으로 열림/앵커 상태를 제어하세요. 별도의 `<MenuItem>` / `<MenuDivider>` 자식 컴포넌트는 제공되지 않습니다:
+`<Menu>`는 설정 기반(config-driven)입니다. `items`(`MenuItemDef[]`)를 전달하고 `useMenu` 훅으로 열림/앵커 상태를 제어합니다. 별도의 `<MenuItem>` / `<MenuDivider>` 자식 컴포넌트는 없습니다:
 
 ```tsx
 import { Menu, useMenu } from '@omnitron-dev/prism';
@@ -762,13 +789,13 @@ function UserMenu() {
 ```
 
 항목 형태: `{ key, label, icon?, onClick?, danger?, shortcut?, type? }`.
-우클릭 메뉴용 `<ContextMenu>` 변형도 함께 내보냅니다.
+우클릭 메뉴를 위한 `<ContextMenu>` 변형도 함께 내보냅니다.
 
 ### `<MegaMenu>` {#megamenu}
 
 <PrismExample example="mega-menu" hydrate="visible" locale="ko" />
 
-깊은 계층의 내비게이션을 갖춘 사이트용 다단 드롭다운입니다. 설정 기반(config-driven)으로 동작하므로 `data` 배열을 전달하세요(`<MegaMenuColumn>` 자식 컴포넌트는 없습니다). 자동 전환되는 `MegaMenu`를 사용하거나 명시적인 `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile` 변형을 사용할 수 있습니다:
+깊은 내비게이션 계층을 가진 사이트를 위한 다중 열 드롭다운입니다. 설정 기반(config-driven)으로 동작하며 `data` 배열을 전달합니다(별도의 `<MegaMenuColumn>` 자식 컴포넌트는 없습니다). `MegaMenu`(자동) 또는 명시적인 `MegaMenuHorizontal` / `MegaMenuVertical` / `MegaMenuMobile` 변형을 사용합니다:
 
 ```tsx
 import { MegaMenu } from '@omnitron-dev/prism';
@@ -797,7 +824,8 @@ import { MegaMenu } from '@omnitron-dev/prism';
 
 <PrismExample example="nav-card" hydrate="visible" locale="ko" />
 
-내비게이션 허브용 컴팩트 카드입니다. `<NavCard>`는 `href`가 아니라 `to` + `linkComponent`로 이동하며, `icon`은 `ReactNode`입니다. `<NavCardGrid>`는 고정된 `columns` 개수 대신 `minTileWidth`를 기준으로 자동 줄바꿈됩니다:
+내비게이션 허브용 컴팩트 카드입니다. `<NavCard>`는 `href`가 아니라 `to` + `linkComponent`를 통해 이동하며, `icon`은 `ReactNode`입니다.
+`<NavCardGrid>`는 고정된 `columns` 개수가 아니라 `minTileWidth`를 기준으로 자동 줄 바꿈됩니다:
 
 ```tsx
 import { Link as RouterLink } from 'react-router-dom';
@@ -813,9 +841,9 @@ import { Link as RouterLink } from 'react-router-dom';
 
 <PrismExample example="nav-section" hydrate="visible" locale="ko" />
 
-사이드바 내비게이션 빌더입니다. `<DashboardLayout>` 내부에서 사용되며, 단독으로도 사용할 수 있습니다:
+사이드바 내비게이션 빌더입니다. `<DashboardLayout>` 내부에서 이를 사용하며, 단독으로도 사용할 수 있습니다:
 
-`data` prop으로 구동됩니다. 각 섹션이 선택적 `subheader`와 `items` 배열을 갖는 섹션 배열을 전달하세요(활성 상태는 라우터에서 자동으로 파생됩니다):
+`data` prop으로 구동됩니다. 각 섹션은 선택적인 `subheader`와 `items` 배열로 구성됩니다(활성 상태는 라우터에서 자동으로 파생됩니다):
 
 ```tsx
 <NavSection
@@ -845,7 +873,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 <PrismExample example="navigation-progress" deferred="true" hydrate="visible" locale="ko" />
 
-라우트 전환 중에 표시되는 페이지 상단 로딩 바입니다. 라우터에서 현재 `pathname`(및 선택적으로 `search`)을 전달하면 해당 값이 변경될 때 완료됩니다:
+페이지 상단 로딩 바입니다. 라우트 전환 중에 표시됩니다. 라우터에서 현재 `pathname`(및 선택적으로 `search`)을 전달하면 해당 값이 변경될 때 완료됩니다:
 
 ```tsx
 import { NavigationProgress } from '@omnitron-dev/prism';
@@ -856,13 +884,13 @@ const { pathname, search } = useLocation();
 <NavigationProgress pathname={pathname} search={search} />
 ```
 
-`delay`(기본값 100ms)를 통해 빠른 전환 시 화면이 깜빡이는 현상을 방지합니다.
+`delay`(기본값 100ms)를 통해 빠른 전환 시 깜빡임을 방지합니다.
 
 ### `<Stepper>` {#stepper}
 
 <PrismExample example="stepper" hydrate="visible" locale="ko" />
 
-`<Stepper>`는 설정 기반(config-driven)입니다. `steps` 배열을 전달하세요(별도의 `<Step>` 컴포넌트는 없습니다):
+`<Stepper>`는 설정 기반(config-driven)입니다. `steps` 배열을 전달합니다(별도의 `<Step>` 컴포넌트는 없습니다):
 
 ```tsx
 import { Stepper } from '@omnitron-dev/prism';
@@ -880,13 +908,13 @@ const [activeStep, setActiveStep] = useState(0);
 />
 ```
 
-기본값은 가로 방향이며, 세로형 사이드 스테퍼가 필요하면 `orientation="vertical"`을 전달하세요. `StepperActions` + `useStepper`로 다음/이전/초기화 동작을 연결할 수 있습니다.
+기본값은 가로 방향이며, 세로 스테퍼에는 `orientation="vertical"`을 전달합니다. `StepperActions` + `useStepper`가 다음/이전/초기화 연결을 처리합니다.
 
 ### `<Tabs>` / `<TabPanel>` {#tabs--tabpanel}
 
 <PrismExample example="tabs" hydrate="visible" locale="ko" />
 
-별도의 `<Tab>` 컴포넌트는 없습니다. `{ value, label, content }` 형태의 `tabs` 배열을 전달하거나 `<TabPanel>` 자식을 조합해 사용하세요. `<Tabs>`는 각 패널의 `value` / `label`로 탭 표시줄을 구성하고 활성 패널을 렌더링합니다. `onChange`는 새 값을 직접 전달받습니다.
+별도의 `<Tab>` 컴포넌트는 없습니다. `{ value, label, content }` 객체로 이루어진 `tabs` 배열을 전달하거나, `<TabPanel>` 자식을 조합해 사용합니다. `<Tabs>`는 각 패널의 `value` / `label`로부터 탭 스트립을 구성하고 활성 패널을 렌더링합니다. `onChange`는 새 값을 직접 전달받습니다.
 
 ```tsx
 import { Tabs, TabPanel } from '@omnitron-dev/prism';
@@ -908,11 +936,11 @@ const composedTabs = <Tabs defaultValue="overview">
 </Tabs>
 ```
 
-컴포넌트 외부에서 활성 값 상태를 관리해야 할 때는 `useTabs` 훅이 상태를 관리해 줍니다.
+컴포넌트 외부에서 활성 값 상태가 필요할 때는 `useTabs` 훅이 상태를 대신 관리해 줍니다.
 
-비제어(uncontrolled) 탭은 활성화된 항목 중 하나를 선택합니다. 모든 항목이 비활성화되어 있으면 활성 패널이 없습니다. 읽기 전용 미리보기나 하이드레이션을 기다리는 뷰에서는 제어형(controlled) `value` 및 `onChange` 상태로 선택을 유지하세요. `disabled`가 입력을 막는 동안에도 선택된 콘텐츠는 계속 읽을 수 있으며, 이후 탭을 다시 활성화하면 해당 선택이 보존됩니다.
+비제어 탭은 활성화된 항목을 선택합니다. 모든 항목이 비활성화되어 있으면 활성 패널이 없습니다. 제어 탭에서 `value`가 누락되었거나 비활성화된 경우에도 모든 인라인 패널이 비활성 상태로 남습니다. 읽기 전용 미리 보기나 하이드레이션을 기다리는 뷰에서는 선택 상태를 제어 `value` 및 `onChange` 상태로 유지하면서 초기 콘텐츠를 비활성화된 탭 스트립 바깥(또는 외부 `panelId`)에 렌더링하세요. 이후 탭을 활성화하면 해당 선택이 활성화됩니다. `content`가 생략된 경우 탭을 외부 패널에 연결하려면 `TabItem`에 `panelId`를 전달하고, `compactBelow`(`Breakpoint | number`)를 설정하면 `ResizeObserver`를 통해 탭 스트립의 플렉스 슬롯(`action` 제외)을 측정하여 임계값 미만일 때 `NativeSelect`로 전환합니다. 이때 모드 전환 시 포커스가 깔끔하게 이동하며, `onChange`를 발생시키지 않고 선택을 유지하고, 패널 역할을 `role="region"`으로 전환합니다(닫기 가능한 탭은 모든 너비에서 탭 형태로 유지됩니다).
 
-개별적으로 닫을 수 있는 탭을 구성하려면 각 항목에 `closable: true`를 설정하고 `onClose(value)`를 제공하세요. 닫기 아이콘은 해당 탭의 일부이며, 탭에 포커스가 있을 때 **Delete** 키를 누르면 닫기를 요청합니다. 닫기를 클릭해도 비활성 탭이 선택되지는 않습니다. `closeDisabled`는 선택 기능은 유지한 채 닫기만 일시 중지하며, `closeLabel`은 현지화된 접근성 이름을 제공합니다. 동일한 옵션이 `TabPanel` 자식에도 적용됩니다. 닫기는 하나의 요청(request)이므로 확인 및 제거와 제어 모드에서의 선택 처리는 호출자가 담당합니다. 제거 후에는 다음으로 사용 가능한 탭으로 포커스가 이동하며, 마지막 탭을 닫은 경우에는 이전 탭으로 이동합니다. 모든 탭이 제거되면 호출자가 생성 컨트롤이나 다른 논리적인 다음 동작으로 포커스를 이동해야 합니다. 기본 탭은 닫기 불가 상태를 유지합니다.
+개별적으로 닫을 수 있는 탭의 경우 각 항목에 `closable: true`를 설정하고 `onClose(value)`를 제공합니다. 닫기 아이콘은 해당 탭의 일부이며, 탭에 포커스가 있을 때 **Delete** 키를 누르면 닫기를 요청합니다. 닫기를 클릭해도 비활성 탭이 선택되지는 않습니다. `closeDisabled`는 선택 기능은 유지한 채 닫기만 일시 중지하며, `closeLabel`은 현지화된 접근성 이름을 제공합니다. 동일한 옵션이 `TabPanel` 자식에서도 동작합니다. 닫기는 하나의 요청(request)으로, 확인 및 제거뿐만 아니라 제어 모드에서의 선택 처리도 호출자가 담당합니다. 제거 후에는 사용 가능한 다음 탭으로 포커스가 이동하며, 마지막 탭을 닫은 경우에는 이전 탭으로 이동합니다. 모든 탭이 제거되면 호출자는 생성 컨트롤이나 다른 논리적인 다음 액션으로 포커스를 이동해야 합니다. 기본 탭은 닫을 수 없는 상태로 유지됩니다.
 
 ```tsx
 import { Tabs } from '@omnitron-dev/prism/components/tabs';
@@ -937,7 +965,7 @@ import { Tabs } from '@omnitron-dev/prism/components/tabs';
 
 <PrismExample example="scroll-spy" hydrate="visible" locale="ko" />
 
-콘텐츠를 `<ScrollSpyProvider>`로 감싸고 추적할 각 영역을 `<ScrollSpySection id="…">`로 표시한 뒤, `useScrollSpy()` 훅에서 현재 화면에 보이는 섹션(`activeId`)을 읽어 자체 내비게이션을 구동하세요. 일체형 `<ScrollSpy items={…}>` 내비게이션 위젯은 제공되지 않습니다:
+콘텐츠를 `<ScrollSpyProvider>`로 감싸고 추적할 각 영역을 `<ScrollSpySection id="…">`로 표시한 뒤, `useScrollSpy()` 훅에서 현재 화면에 보이는 섹션(`activeId`)을 읽어 직접 내비게이션을 구동합니다. 일체형 `<ScrollSpy items={…}>` 내비게이션 위젯은 없습니다:
 
 ```tsx
 import { ScrollSpyProvider, ScrollSpySection, useScrollSpy }
@@ -964,13 +992,13 @@ function Toc() {
 </ScrollSpyProvider>
 ```
 
-`activeId`를 통해 현재 화면에 보이는 섹션을 추적합니다. 문서 페이지에서 사용됩니다.
+`activeId`를 통해 현재 화면에 표시 중인 섹션을 추적합니다. 문서 페이지에서 사용됩니다.
 
 ### `<ScrollToTop>` {#scrolltotop}
 
 <PrismExample example="scroll-to-top" deferred="true" hydrate="visible" locale="ko" />
 
-라우트가 변경될 때마다 창 스크롤을 맨 위로 되돌립니다. 라우터에서 현재 `pathname`을 전달하세요:
+라우트가 변경될 때마다 창을 맨 위로 스크롤합니다. 라우터에서 현재 `pathname`을 전달합니다:
 
 ```tsx
 import { ScrollToTop } from '@omnitron-dev/prism';
@@ -979,7 +1007,7 @@ import { useLocation } from 'react-router-dom';
 <ScrollToTop pathname={useLocation().pathname} />
 ```
 
-(이 컴포넌트는 내비게이션 시 스크롤을 초기화하는 용도이며, 플로팅 "맨 위로 이동" 버튼이 아닙니다. 해당 기능은 `useBackToTop` 훅을 참고하세요.)
+(이 컴포넌트는 내비게이션 시 스크롤을 초기화하며, 플로팅 "맨 위로 이동" 버튼이 아닙니다. 해당 기능이 필요하다면 `useBackToTop` 훅을 참조하십시오.)
 
 ### `<Scrollbar>` {#scrollbar}
 
@@ -993,9 +1021,9 @@ import { Scrollbar } from '@omnitron-dev/prism';
 </Scrollbar>
 ```
 
-네이티브 스크롤의 크로스 브라우저 스타일링을 제공합니다. 정밀 포인터(fine pointer) 환경에서는 유휴 상태에서 스크롤 썸(thumb)이 투명하게 유지되다가 컨테이너에 마우스를 올리거나 내부로 키보드 포커스가 이동하면 나타납니다. 표시 여부에 따라 스크롤포트(scrollport) 크기가 변하지는 않습니다. 터치 입력 및 강제 색상(forced-colors) 모드에서는 네이티브 컨트롤의 탐색 가능성을 유지합니다.
+네이티브 스크롤에 대한 크로스 브라우저 스타일링을 제공합니다. 정밀 포인터(fine pointer) 환경에서는 유휴 상태에서 스크롤 썸(thumb)이 투명하게 유지되며, 컨테이너에 마우스를 올리거나 내부에 키보드 포커스가 들어올 때 나타납니다. 표시 여부와 관계없이 스크롤포트(scrollport) 크기는 변하지 않습니다. 터치 입력과 강제 색상(forced-colors) 모드에서는 네이티브 컨트롤이 계속 표시되어 탐색 가능하게 유지됩니다.
 
-`autoHide`의 기본값은 `true`이며, 스크롤 썸을 항상 표시하려면 `autoHide={false}`로 설정하세요. `hideScrollbar`는 스크롤 기능은 유지하면서 스크롤바를 명시적으로 숨깁니다. 공유 CSS 베이스라인은 중첩된 오버플로 영역에도 동일한 동작을 제공합니다.
+`autoHide`의 기본값은 `true`이며, 썸을 항상 표시하려면 `autoHide={false}`로 설정합니다. `hideScrollbar`는 스크롤 기능은 유지하면서 스크롤바를 명시적으로 숨깁니다. 공유 CSS 베이스라인은 중첩된 오버플로 영역에도 동일한 동작을 적용합니다.
 
 ## 입력 및 폼 {#input--form}
 
@@ -1003,7 +1031,7 @@ import { Scrollbar } from '@omnitron-dev/prism';
 
 <PrismExample example="field" hydrate="visible" locale="ko" />
 
-`Field`는 react-hook-form과 통합된 입력 컴포넌트 **네임스페이스**입니다. 단일 다형성 `<Field>` 엘리먼트가 아니라 `<Field.Text>`, `<Field.Select>`, `<Field.Number>` 등을 사용합니다. 각 필드는 상위 react-hook-form `FormProvider`에서 `name`을 기준으로 값을 읽어옵니다:
+`Field`는 react-hook-form과 통합된 입력 컴포넌트들의 **네임스페이스**입니다. 단일 다형성 `<Field>` 요소가 아니라 `<Field.Text>`, `<Field.Select>`, `<Field.Number>` 등을 사용합니다. 각 필드는 `name`을 통해 상위 react-hook-form `FormProvider`에서 값을 읽어옵니다.
 
 ```tsx
 import { Field } from '@omnitron-dev/prism';
@@ -1022,23 +1050,23 @@ const methods = useForm();
 </FormProvider>
 ```
 
-사용 가능한 멤버로는 `Field.Text`, `Field.Select`, `Field.Checkbox`, `Field.Switch`, `Field.Number`, `Field.Radio`, `Field.Autocomplete`, `Field.MultiSelect`, `Field.Rating`, `Field.Slider`, `Field.DatePicker`, `Field.TimePicker`, `Field.DateTimePicker`, `Field.Code`, `Field.Upload`, `Field.Phone`, `Field.CountrySelect`, `Field.Editor` 등이 있습니다.
+사용 가능한 멤버에는 `Field.Text`, `Field.Select`, `Field.Checkbox`, `Field.Switch`, `Field.Number`, `Field.Radio`, `Field.Autocomplete`, `Field.MultiSelect`, `Field.Rating`, `Field.Slider`, `Field.DatePicker`, `Field.TimePicker`, `Field.DateTimePicker`, `Field.Code`, `Field.Upload`, `Field.Phone`, `Field.CountrySelect`, `Field.Editor` 등이 있습니다.
 
-각 텍스트 필드는 MUI의 `TextField` props를 확장하며 다음 속성을 추가로 지원합니다:
+각 텍스트 필드는 MUI의 `TextField` prop을 확장하며 다음 항목을 추가로 지원합니다.
 
 | Prop | 타입 | 비고 |
 | ---- | ---- | ----- |
-| `name` | `string` | react-hook-form 필드에 매핑 (필수) |
+| `name` | `string` | react-hook-form 필드에 매핑됩니다(필수) |
 | `rules` | `RegisterOptions` | 필드별 react-hook-form 유효성 검사 규칙 |
-| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | MUI `TextField`에서 상속 |
+| `label` / `multiline` / `rows` / `type` / `placeholder` / `helperText` | — | MUI `TextField`에서 상속됨 |
 
-폼을 [`<SchemaProvider>`](./forms.md)로 감싸면 Zod 스키마 메시지가 각 필드로 전달되며(i18n 지원), `rules`를 통해 필드별로 재정의할 수 있습니다.
+[`<SchemaProvider>`](./forms.md)로 폼을 감싸면 Zod 스키마 메시지가 i18n을 지원하며 필드로 전달되고, `rules`는 필드별로 이를 재정의합니다.
 
 ### `<Label>` {#label}
 
 <PrismExample example="label" hydrate="visible" locale="ko" />
 
-작은 상태/카테고리 칩입니다(HTML 폼 `<label>`이 아닙니다). 상태 배지(pill)에는 `color` + `variant`를 사용하며, `StatusLabel`과 `BooleanLabel`이 프리셋으로 제공됩니다:
+작은 상태/카테고리 칩입니다(HTML 폼 `<label>`이 아닙니다). 상태 필(pill)에는 `color`와 `variant`를 함께 사용하며, `StatusLabel`과 `BooleanLabel` 프리셋이 제공됩니다.
 
 ```tsx
 import { Label, StatusLabel, BooleanLabel }
@@ -1049,15 +1077,15 @@ import { Label, StatusLabel, BooleanLabel }
 <BooleanLabel value={isEnabled} />
 ```
 
-격리된 진입점은 `@omnitron-dev/prism/components/label`입니다. 변형(variant)은 `soft`(기본값), `filled`, `outlined`, `inverted`가 있습니다. 유채색 soft 라벨은 paper 색상 단독이 아니라 테마의 paper 표면 위에 반투명 채우기가 합성된 색상을 기준으로 대비를 계산합니다. 작은 텍스트에 대해 최소 4.5:1 대비를 충족하는 톤을 선택하며, 필요할 경우 Prism의 확장 톤 스케일을 사용합니다. 이는 다크 모드에서 톤 역할이 반전된 프리셋에도 동일하게 적용됩니다. inverted 라벨은 흰색 표면을 기준으로 대비를 비교합니다.
+분리된 진입점은 `@omnitron-dev/prism/components/label`입니다. variant는 `soft`(기본값), `filled`, `outlined`, `inverted`입니다. 색상이 지정된 soft 레이블은 테마의 paper 색상 단독이 아니라, paper 표면 위에 합성된 반투명 채우기 색상을 기준으로 대비를 계산합니다. 작은 텍스트에서 최소 4.5:1 대비를 만족하는 톤을 선택하며, 필요 시 Prism의 확장된 토널 스케일을 사용합니다. 이는 다크 모드에서 토널 역할이 반전된 프리셋도 함께 처리합니다. inverted 레이블은 비교 시 흰색 표면을 기준으로 사용합니다.
 
-색상은 테마의 CSS 변수와 커스텀 접두사에 계속 바인딩됩니다. 적절한 톤이 없는 기본 MUI 팔레트나 브라우저에서만 해석 가능한 브랜드 색상은 시맨틱 텍스트 색상으로 폴백됩니다. `sx`로 표현 방식을 재정의할 수 있으며, 표면이나 텍스트 색상을 변경할 때는 결과 대비를 확인하세요. 색상과 함께 텍스트 상태 표기를 유지하고, 축소/확대된 시각화 내부에서는 읽기 쉬운 텍스트 크기를 사용하세요.
+색상은 테마의 CSS 변수와 사용자 지정 접두사에 계속 바인딩됩니다. 적합한 톤이 없는 일반 MUI 팔레트나 브라우저에서만 해석 가능한 브랜드 색상은 시맨틱 텍스트 색상으로 폴백됩니다. `sx`로 표현을 재정의할 수 있으며, 표면이나 텍스트 색상을 변경할 때는 결과 대비를 확인하세요. 색상과 함께 텍스트 상태를 유지하고, 스케일된 시각화 내부에서는 읽기 쉬운 텍스트 크기를 사용하세요.
 
 ### `<SearchInput>` {#searchinput}
 
 <PrismExample example="search" hydrate="visible" locale="ko" />
 
-지우기 버튼이 포함된 디바운스 검색 입력 필드입니다:
+지우기 버튼이 포함된 디바운스 검색 입력 컴포넌트입니다.
 
 ```tsx
 import { SearchInput } from '@omnitron-dev/prism/components/search-input';
@@ -1071,13 +1099,13 @@ import { SearchInput } from '@omnitron-dev/prism/components/search-input';
 />
 ```
 
-`debounce > 0`일 때 사용자가 입력을 멈춘 후 해당 밀리초(ms)가 지나면 `onChange`가 호출되므로(원시 문자열을 인자로 받음) 호출 위치마다 `useDebounce`를 연결할 필요가 없습니다. 지우기 버튼이 기본 내장되어 있습니다. `aria-label`은 placeholder와 독립적으로 입력 필드의 이름을 지정하며, `clearTooltip`은 지우기 버튼의 이름을 지정합니다.
+`debounce > 0`이면 사용자가 입력을 멈춘 후 해당 밀리초(ms) 뒤에 `onChange`가 호출되며(원본 문자열을 전달받음), 호출 위치마다 `useDebounce`를 직접 연결할 필요가 없습니다. 지우기 버튼이 내장되어 있습니다. `aria-label`은 플레이스홀더와 독립적으로 입력 필드의 이름을 지정하며, `clearTooltip`은 지우기 버튼의 이름을 지정합니다.
 
 ### `<DateRangePicker>` {#daterangepicker}
 
 <PrismExample example="date-range" hydrate="visible" locale="ko" />
 
-`<DateRangePicker>`는 `useDateRangePicker` 훅으로 제어되는 다이얼로그입니다. 훅의 반환값을 컴포넌트에 그대로 펼쳐 전달하세요(날짜는 Day.js 값입니다):
+`<DateRangePicker>`는 `useDateRangePicker` 훅으로 제어되는 대화상자입니다. 훅의 반환값을 컴포넌트에 스프레드하여 전달하세요(날짜는 Day.js 값입니다).
 
 ```tsx
 import { DateRangePicker, useDateRangePicker }
@@ -1094,13 +1122,13 @@ function Filter() {
 }
 ```
 
-`variant`는 `'input'`(기본값) 또는 `'calendar'`입니다. 다이얼로그를 현지화하려면 `translations`를 전달하세요(다이얼로그가 처음 열릴 때 온디맨드로 로드되는 `@mui/x-date-pickers` 번들을 위한 `loading`, `loadError`, `retry` 포함 — 로딩 중에도 Escape 및 취소(Cancel)는 활성 상태로 유지되고, 적용(Apply)은 필드가 로드되어 유효성 검사가 완료될 때까지 대기하며, 로드 실패 시 재시도(Retry) 컨트롤이 포함된 `role="alert"` 배너가 표시됩니다). `<DateRangeInput>`(Enter 또는 Space 키로 다이얼로그를 열고 로딩 중에도 외부 `startDate`/`endDate` 업데이트를 동기화하는 2필드 인라인 폼)도 함께 내보내집니다.
+`variant`는 `'input'`(기본값) 또는 `'calendar'`입니다. 대화상자를 현지화하려면 `translations`를 전달하세요(대화상자가 처음 열릴 때 온디맨드로 로드되는 `@mui/x-date-pickers` 번들을 위한 `loading`, `loadError`, `retry` 포함 — 로딩 중에도 Escape와 취소가 활성화 상태로 유지되며, 적용은 필드가 로드되고 유효성 검사를 마칠 때까지 대기하고, 로드 실패 시 재시도 컨트롤이 있는 `role="alert"` 배너를 표시합니다). 또한 두 필드로 구성된 인라인 폼인 `<DateRangeInput>`(Enter 또는 Space 키로 대화상자를 열고 로딩 중에도 외부 `startDate`/`endDate` 업데이트를 동기화)도 내보내집니다.
 
 ### `<DurationPicker>` {#durationpicker}
 
 <PrismExample example="duration" hydrate="visible" locale="ko" />
 
-"기간" 입력(TTL, 타임아웃 등)을 위한 컴포넌트입니다. 값은 **초 단위** 기간입니다(`null` = 영구/무기한):
+TTL, 타임아웃 등 "기간" 입력용 컴포넌트입니다. 값은 **초 단위**의 기간입니다(`null` = 영구/무기한).
 
 ```tsx
 <DurationPicker
@@ -1109,13 +1137,13 @@ function Filter() {
 />
 ```
 
-`onChange`는 `number | null`(초 단위)을 받습니다. 단위 문자열을 현지화하려면 `labels`를 전달하세요.
+`onChange`는 `number | null`(초 단위)을 전달받습니다. 단위 문자열을 현지화하려면 `labels`를 전달하세요.
 
 ### `<CountrySelect>` {#countryselect}
 
 <PrismExample example="country" hydrate="visible" locale="ko" />
 
-국기 아이콘과 검색 기능을 갖춘 ISO 3166 국가 드롭다운입니다. **에셋이 포함되지 않은(asset-free)** 구조이므로 사용처에서 `options` 목록(및 선택적으로 `getFlagSrc` 리졸버)을 제공해야 하며, Prism은 국가 데이터를 번들에 포함하지 않습니다:
+국기 및 검색 기능을 갖춘 ISO 3166 국가 드롭다운입니다. **에셋이 포함되지 않은(asset-free)** 컴포넌트이므로 사용자가 `options` 목록(및 선택적으로 `getFlagSrc` 리졸버)을 제공해야 하며, Prism은 국가 데이터를 번들링하지 않습니다.
 
 ```tsx
 <CountrySelect
@@ -1126,13 +1154,13 @@ function Filter() {
 />
 ```
 
-값과 변경 이벤트 값은 소문자 ISO 3166-1 alpha-2 코드입니다.
+값과 변경 이벤트는 소문자 ISO 3166-1 alpha-2 코드입니다.
 
 ### `<Editor>` + `<TipTapRenderer>` {#editor--tiptaprenderer}
 
 <PrismExample example="editor" deferred="true" hydrate="visible" locale="ko" />
 
-TipTap 기반의 리치 텍스트 에디터 및 읽기 전용 렌더러입니다. `toolbar` prop은 단순 배열이 아니라 **프리셋**(`'full' | 'standard' | 'compact' | 'minimal' | 'chat' | 'inline'`) 또는 명시적 `{ items: [...] }` 설정을 받습니다:
+TipTap 기반 리치 텍스트 편집기와 읽기 전용 렌더러입니다. `toolbar` prop은 단순 배열이 아니라 **프리셋**(`'full' | 'standard' | 'compact' | 'minimal' | 'chat' | 'inline'`) 또는 명시적인 `{ items: [...] }` 설정을 받습니다.
 
 ```tsx
 import { Editor } from '@omnitron-dev/prism/components/editor';
@@ -1151,20 +1179,20 @@ import { TipTapRenderer } from '@omnitron-dev/prism';
 <TipTapRenderer content={post.content} />
 ```
 
-변경 사항은 에디터 트랜잭션 시점에 동기적으로 전달되므로, 비용이 큰 저장 작업이나 미리보기는 원본 초안이 아니라 호스트 측에서 디바운스하세요. 비활성화된 툴바 항목은 `disabled`를 `ButtonBase`에 직접 전달하여 사용할 수 없는 명령이 Tab 탐색에서 건너뛰어지고 활성화되지 않도록 하며, `useToolbarState`는 `canUndo`와 `canRedo`를 독립적으로 평가하므로 실행 취소 스택이 비어 있더라도 다시 실행(redo)이 비활성화되지 않습니다.
+변경 사항은 에디터 트랜잭션 시점에 동기적으로 전달되므로, 비용이 큰 영속성 저장이나 미리보기는 원본 초안이 아닌 호스트 측에서 디바운스하세요. 비활성화된 툴바 항목은 `disabled`를 `ButtonBase`에 직접 전달하여 사용 불가능한 명령이 Tab 탐색에서 건너뛰어지고 활성화되지 않도록 하며, `useToolbarState`는 `canUndo`와 `canRedo`를 독립적으로 평가하므로 실행 취소 스택이 비어 있어도 다시 실행이 비활성화되지 않습니다.
 
-라우트에 구문 강조나 편집 기능이 필요하지 않을 때 번들 크기를 줄이려면 다음을 사용하세요:
+라우트에서 구문 강조나 편집 기능이 필요하지 않을 때 번들 크기를 줄이려면 다음을 사용하세요.
 
-- lowlight 문법이나 언어 선택기를 번들링하지 않고 동일한 툴바 프리셋과 일반 편집 가능 코드 블록(코드 블록의 언어 속성 유지)을 사용하려면 `@omnitron-dev/prism/components/editor/plain`에서 `Editor`를 가져오세요.
-- 에디터 의존성을 끌어오지 않고 읽기 전용으로 표시하려면 `@omnitron-dev/prism/components/tiptap-renderer`에서 `TipTapRenderer`와 `registerTipTapNode`를 가져오세요.
+- lowlight 문법이나 언어 선택기를 번들링하지 않고 동일한 툴바 프리셋과 일반 편집 가능한 코드 블록(코드 블록의 언어 속성 유지)을 사용하려면 `@omnitron-dev/prism/components/editor/plain`에서 `Editor`를 가져오세요.
+- 에디터 의존성을 포함하지 않고 읽기 전용으로 표시하려면 `@omnitron-dev/prism/components/tiptap-renderer`에서 `TipTapRenderer`와 `registerTipTapNode`를 가져오세요.
 
-저장 형식은 TipTap의 JSON 문서로, 편집과 보기 간 이식성이 뛰어나고 전문 검색(full-text search)을 위한 인덱싱이 가능하며 원시 HTML보다 안전합니다. (렌더러 내보내기 이름은 `TipTapRenderer`입니다 — 두 번째 `T`가 대문자임에 유의하세요.)
+저장 형식은 TipTap의 JSON 문서입니다. 편집과 보기 간에 이식성이 뛰어나고, 전문 검색을 위한 색인이 가능하며, 원시 HTML보다 안전합니다. (렌더러 export 이름은 `TipTapRenderer`입니다. 대문자 T에 유의하세요.)
 
 ### `<ContentRenderer>` {#contentrenderer}
 
 <PrismExample example="content" hydrate="visible" locale="ko" />
 
-저장된 TipTap 문서, Markdown 또는 HTML을 표시하려면 전용 진입점을 사용하세요. 콘텐츠에 구문 강조된 코드가 포함된 경우 애플리케이션 진입점에서 스타일시트를 한 번 가져오세요. 렌더러는 전달받은 콘텐츠에 따라 형식을 자동으로 선택합니다.
+저장된 TipTap 문서, Markdown 또는 HTML을 표시하려면 전용 진입점을 사용하세요. 콘텐츠에 구문 강조된 코드가 포함된 경우 애플리케이션 진입점에서 스타일시트를 한 번 가져오세요. 렌더러는 전달받은 콘텐츠에 따라 형식을 선택합니다.
 
 ```tsx
 import { ContentRenderer } from '@omnitron-dev/prism/components/content-renderer';
@@ -1173,15 +1201,15 @@ import '@omnitron-dev/prism/components/content-renderer/styles.css';
 <ContentRenderer content={post.body} />
 ```
 
-Props: `content`, `compact`, `className`, `sx`, `markdownComponents`, `routerLinkComponent` (내부 링크를 클라이언트 사이드 내비게이션으로 유지하려면 라우터를 인식하는 `Link`를 전달하세요).
+Props: `content`, `compact`, `className`, `sx`, `markdownComponents`, `routerLinkComponent`(내부 링크를 클라이언트 측 라우팅으로 유지하려면 라우터를 인식하는 `Link` 전달).
 
-구문 강조 문법 없이 Markdown 및 살균된(sanitized) HTML을 렌더링할 때는 `@omnitron-dev/prism/components/markdown-view`에서 `MarkdownView`(`MarkdownProps` 포함)를 가져오세요. 이는 `rehypeRaw` → `rehypeSanitize` → 커스텀 `rehypePlugins` 순으로 처리하고 `embeddedMedia="text"`를 지원하며 `rehype-highlight`는 생략합니다(`content-renderer`의 `Markdown`은 구문 강조 기능을 추가하여 `MarkdownView`를 감싼 형태입니다).
+구문 강조 문법 없이 Markdown과 살균된(sanitized) HTML을 렌더링할 때는 `@omnitron-dev/prism/components/markdown-view`에서 `MarkdownView`(`MarkdownProps` 포함)를 가져오세요. 이는 `rehypeRaw` → `rehypeSanitize` → 사용자 지정 `rehypePlugins` 순서로 실행되며 `embeddedMedia="text"` 및 선택적 `math`(`\$5`와 같은 통화 값을 보호하고 클립보드 복사 시 깔끔한 TeX를 복사하면서 `$...$`, `$$...$$`, `\(...\)`, `\[...\]` 및 fenced `math`/`latex`/`tex` 블록을 위해 `@omnitron-dev/prism/components/research/styles.css`와 함께 KaTeX를 지연 로딩)를 지원하고 `rehype-highlight`는 제외합니다(`content-renderer`의 `Markdown`은 구문 강조와 함께 `MarkdownView`를 래핑하며 동일한 `math` prop을 공유합니다).
 
 ### `<CommandPalette>` {#commandpalette}
 
 <PrismExample example="commands" hydrate="visible" locale="ko" />
 
-`Cmd+K` 스타일의 커맨드 팔레트입니다. `triggerKey`(기본값 `'k'` + 플랫폼 메타 키)를 통해 열림 상태를 자체적으로 관리하므로 `actions`만 전달하면 됩니다:
+`Cmd+K` 스타일의 명령 팔레트입니다. `triggerKey`(기본값 `'k'` + 플랫폼 메타 키)를 통해 열림 상태를 자체 관리하므로 `actions`만 전달하면 됩니다.
 
 ```tsx
 import { CommandPalette }
@@ -1202,13 +1230,13 @@ function App() {
 }
 ```
 
-각 액션은 `{ id, title, subtitle?, group?, keywords?, icon?, shortcut?, onSelect }` 형식입니다. title + keywords를 기준으로 퍼지 매칭(fuzzy match)하며, 방향키 + Enter로 실행하고 Esc로 닫습니다. 제어 모드(controlled mode)로 사용하려면 `open` / `onOpenChange`를 전달하세요.
+각 액션은 `{ id, title, subtitle?, group?, keywords?, icon?, shortcut?, onSelect }` 형태입니다. title + keywords를 기준으로 퍼지 매칭을 수행하며, 방향키와 Enter로 선택하고 Esc로 닫습니다. 제어 모드로 사용하려면 `open` / `onOpenChange`를 전달하세요.
 
 ### `<FilterToolbar>` {#filtertoolbar}
 
 <PrismExample example="filters" hydrate="visible" locale="ko" />
 
-관리자 테이블 상단에 배치하는 필터 툴바이며 `search`, `select`, `multi-select`, `date-range`, `boolean`, `number-range` 필터 타입을 지원합니다. 상태는 중앙 집중식으로 관리됩니다: `filters`(`FilterConfig[]`)를 선언하고 단일 `values` 객체를 유지한 채 하나의 `onChange`로 업데이트합니다:
+관리자 테이블 상단의 필터 툴바로 `search`, `select`, `multi-select`, `date-range`, `boolean`, `number-range` 필터 타입을 지원합니다. 상태는 중앙에서 관리됩니다. `filters`(`FilterConfig[]`)를 선언하고, 단일 `values` 객체를 유지하며, 하나의 `onChange`를 통해 업데이트합니다.
 
 ```tsx
 import { FilterToolbar } from '@omnitron-dev/prism';
@@ -1230,9 +1258,9 @@ const [values, setValues] = useState({});
 />
 ```
 
-각 필터는 `{ key, type, label, options?, … }` 형식입니다. 이 모듈은 관리자 테이블 화면을 위해 `AdminDataTable`, `StatusChip`, `AmountCell`도 함께 내보냅니다(전체 필터 툴바와 아이콘 배럴이 라우트 청크에 포함되지 않도록 하려면 `@omnitron-dev/prism/components/admin-filters/admin-data-table`에서 `AdminDataTable`만 가져오거나 `@omnitron-dev/prism/components/admin-filters/status-chip`에서 `StatusChip`만 가져올 수 있습니다). 행 선택 체크박스와 선택 알림 문구를 현지화하려면 `AdminDataTable`에 `selectionLabels`(`selectAllOnPage`, `selectRow`, `selectedCount`)를 전달하세요. (`<AdminFilters>` 내보내기와 내장 뷰 저장(save-as-view) 기능은 제공되지 않습니다.) 컨트롤은 사용 가능한 너비 안에서 줄바꿈됩니다. `search` 필터는 남은 공간을 채우도록 확장되며, 선택 및 범위 컨트롤은 오버플로가 발생하기 전에 축소됩니다. 툴바당 디바운스 검색 필드는 하나만 사용하세요.
+각 필터는 `{ key, type, label, options?, … }` 형태입니다. 이 모듈은 관리자 테이블 화면을 위한 `AdminDataTable`, `StatusChip`, `AmountCell`도 내보냅니다(또는 라우트 청크에서 전체 필터 툴바와 아이콘 배럴을 제외하려면 `@omnitron-dev/prism/components/admin-filters/admin-data-table`에서 `AdminDataTable`만, `@omnitron-dev/prism/components/admin-filters/status-chip`에서 `StatusChip`만 가져오세요). 행 선택 체크박스와 선택 알림을 현지화하려면 `AdminDataTable`에 `selectionLabels`(`selectAllOnPage`, `selectRow`, `selectedCount`)를 전달하세요. (`<AdminFilters>` export나 내장된 보기 저장 기능은 없습니다.) 컨트롤은 사용 가능한 너비 내에서 줄바꿈됩니다. `search` 필터는 남는 공간을 채우도록 확장되며, select 및 range 컨트롤은 넘치기 전에 축소됩니다. 툴바당 하나의 디바운스 검색 필드를 사용하세요.
 
-날짜 범위는 `<key>From`과 `<key>To`에 저장되고, 숫자 범위는 `<key>Min`과 `<key>Max`에 저장됩니다. 날짜 범위를 업데이트하면 다른 필터 값을 유지한 채 양쪽 끝값을 하나의 `onChange`로 내보냅니다. `date-range` 입력 필드와 캘린더 팝오버를 현지화하려면 `<FilterToolbar>`에 `dateRangeTranslations`와 `dateRangePickerTranslations`를 전달하세요. `date-range` 항목에 개별 `placeholder`를 지정하면 공통 날짜 범위 placeholder를 재정의합니다. 숫자 0을 포함한 부분 범위도 활성 필터로 간주되어 초기화할 수 있습니다. `onReset`을 사용하면 호스트가 자체 기본값을 복원할 수 있습니다.
+날짜 범위는 `<key>From`과 `<key>To`를 저장하고, 숫자 범위는 `<key>Min`과 `<key>Max`를 저장합니다. 날짜 범위를 업데이트하면 다른 필터 값을 유지한 채 양쪽 끝 값을 하나의 `onChange`로 내보냅니다. `date-range` 입력과 캘린더 팝오버를 현지화하려면 `<FilterToolbar>`에 `dateRangeTranslations`와 `dateRangePickerTranslations`를 전달하세요. `date-range` 항목의 필터별 `placeholder`는 공유 날짜 범위 플레이스홀더를 재정의합니다. 숫자 0을 포함한 부분 범위도 활성 상태로 간주되며 초기화할 수 있습니다. `onReset`을 사용하면 호스트가 자체 기본값을 복원할 수 있습니다.
 
 ## 레이아웃 및 유틸리티 {#layout--utility}
 
@@ -1240,7 +1268,7 @@ const [values, setValues] = useState({});
 
 <PrismExample example="drawer" hydrate="visible" locale="ko" />
 
-사이드 패널 — 왼쪽, 오른쪽, 위쪽, 아래쪽:
+측면 패널입니다. 왼쪽, 오른쪽, 위쪽, 아래쪽 방향을 지원합니다.
 
 ```tsx
 import { Drawer } from '@omnitron-dev/prism';
@@ -1260,16 +1288,16 @@ const [open, setOpen] = useState(false);
 </Drawer>
 ```
 
-왼쪽/오른쪽 앵커에는 `width`를, 위쪽/아래쪽에는 `height`를 사용합니다(사전 정의된 `size` prop은 없습니다). `variant` prop으로 변형을 지정합니다:
-- `temporary` (기본값) — 오버레이로 표시되며 배경 클릭 시 닫힙니다
-- `persistent` — 콘텐츠를 밀어냅니다
+왼쪽/오른쪽 기준 배치에는 `width`를, 위쪽/아래쪽 기준 배치에는 `height`를 사용합니다(사전 정의된 `size` prop은 없습니다). `variant` prop으로 동작 방식을 지정합니다.
+- `temporary`(기본값) — 콘텐츠 위에 겹쳐서 표시되며 배경(backdrop)을 클릭하면 닫힙니다
+- `persistent` — 콘텐츠 영역을 밀어내며 표시됩니다
 - `permanent` — 항상 표시됩니다
 
 ### `<PageContent>` {#pagecontent}
 
 <PrismExample example="page-content" hydrate="visible" locale="ko" />
 
-세로 스택 콘텐츠 래퍼입니다(일관된 섹션 `gap`, 선택적 `fill`). 제목이나 브레드크럼 헤더는 렌더링하지 **않으므로**, 상단에 `<Breadcrumbs>`와 제목을 조합하거나 레이아웃을 사용하세요. 브레드크럼에는 (위에서 설명한) 독립형 `<Breadcrumbs>` 컴포넌트를 사용합니다:
+세로 스택 기반의 콘텐츠 래퍼입니다(일관된 섹션 간 `gap`과 선택적 `fill` 제공). 제목이나 브레드크럼(breadcrumb) 헤더는 렌더링하지 **않으므로**, 상단에 `<Breadcrumbs>`와 제목을 조합해 배치하거나 레이아웃을 사용하세요. 브레드크럼은 위의 독립형 `<Breadcrumbs>` 컴포넌트를 사용합니다.
 
 ```tsx
 <PageContent gap={3}>
@@ -1282,7 +1310,7 @@ const [open, setOpen] = useState(false);
 
 <PrismExample example="doc-layout" hydrate="visible" locale="ko" />
 
-페이지 목록에는 `DocSidebar`를, 현재 페이지 내 제목 탐색에는 `DocSectionNav`를 사용합니다. 각 페이지가 다른 탭에서도 열릴 수 있도록 안정적인 ID와 `href`를 지정하고, 현재 페이지 ID를 `activeId`로 전달합니다. 주제들을 묶기만 하는 챕터의 경우 `children`만 제공하고 `href`는 생략합니다.
+페이지 목록에는 `DocSidebar`를, 현재 페이지 내부의 제목 탐색에는 `DocSectionNav`를 사용하세요. 새 탭에서도 열 수 있도록 각 페이지에 안정적인 ID와 `href`를 지정하고, 현재 페이지 ID를 `activeId`로 전달합니다. 주제들을 묶는 역할만 하는 챕터에는 `children`을 제공하고 `href`는 생략하세요.
 
 ```tsx
 import { DocLayout, DocSidebar, DocSectionNav }
@@ -1298,7 +1326,7 @@ import { DocLayout, DocSidebar, DocSectionNav }
 
 #### 활성화 전 현재 페이지 위치 복원 {#sidebar-position}
 
-정적 Lumen 레이아웃에서는 `DocSidebar`가 현재 페이지에 대한 초기화 로직을 자동으로 등록합니다. 커스텀 인덱스에서도 동일한 동작을 사용할 수 있습니다. 루트를 스크롤 가능한 `nav` 또는 `aside` **내부**에 배치하고, 서버와 클라이언트에서 안정적인 제목과 첫 번째 항목 ID를 사용하세요.
+정적 Lumen 레이아웃에서는 `DocSidebar`가 현재 페이지에 대한 초기화 로직을 자동으로 등록합니다. 커스텀 인덱스에서도 동일한 동작을 사용할 수 있습니다. 루트 요소를 스크롤 가능한 `nav` 또는 `aside` **내부**에 배치하고, 서버와 클라이언트 모두에서 일관된 제목과 첫 번째 항목 ID를 사용하세요.
 
 ```tsx
 import { useRef } from 'react';
@@ -1329,13 +1357,13 @@ export function HandbookIndex({ activeId }: { activeId: string }) {
 }
 ```
 
-Lumen은 문서당 하나의 초기화 로직을 수집합니다. 이때 키보드 포커스, 사이드바 내 프래그먼트 대상, 그리고 독자의 수동 스크롤을 존중합니다. 수집 렌더러가 없거나 비활성화된 경우 서버 훅은 빈 객체를 반환합니다. 스크립트가 비활성화된 상태에서도 현재 링크는 표시된 채 정상적으로 사용할 수 있습니다.
+Lumen은 문서당 하나의 초기화 로직을 수집합니다. 이 동작은 키보드 포커스, 사이드바 내 프래그먼트 대상, 그리고 사용자의 수동 스크롤을 존중합니다. 수집 렌더러(collecting renderer)가 없거나 비활성화된 경우 서버 훅은 빈 객체를 반환합니다. 스크립트가 비활성화된 상태에서도 현재 링크의 표시와 사용은 그대로 유지됩니다.
 
 ### `<Accordion>` {#accordion}
 
 <PrismExample example="accordion" hydrate="visible" locale="ko" />
 
-`<Accordion>`은 설정 기반으로 동작하며 `items` 배열을 전달합니다(`<Accordion.Item>` 자식 컴포넌트는 없습니다). 기본적으로 한 번에 하나의 패널만 열리며, 여러 패널을 동시에 열려면 `multiple`을 전달하세요:
+`<Accordion>`은 설정 기반으로 동작하므로 `items` 배열을 전달해야 합니다(`<Accordion.Item>` 자식 컴포넌트는 없습니다). 기본적으로 한 번에 하나의 패널만 열리며, 여러 패널을 동시에 열려면 `multiple`을 전달하세요.
 
 ```tsx
 import { Accordion } from '@omnitron-dev/prism';
@@ -1349,13 +1377,13 @@ import { Accordion } from '@omnitron-dev/prism';
 />
 ```
 
-항목 형태: `{ id, title, subtitle?, content, icon?, disabled? }`. 편의 래퍼인 `<SimpleAccordion>`도 함께 내보내집니다.
+항목 구조는 `{ id, title, subtitle?, content, icon?, disabled? }`입니다. 편의 래퍼인 `<SimpleAccordion>`도 함께 내보내며, 이는 SSR과 하이드레이션 전반에서 외부 딥링크(deep-link) `id`를 그대로 유지하면서 `AccordionSummary`에 결정적인 `useId()` 기반 `id`와 `aria-controls`를 할당합니다.
 
 ### `<AnimateBorder>` / `<MotionLazy>` {#animateborder--motionlazy}
 
 <PrismExample example="motion" deferred="true" hydrate="visible" locale="ko" />
 
-`animate` 모듈은 애니메이션 그라데이션 테두리가 있는 `Box`인 `AnimateBorder`와 framer-motion 기능을 지연 로딩하는 프로바이더인 `MotionLazy`를 내보냅니다(범용 `<Animate type="fade-up">` 등장 래퍼는 없습니다):
+`animate` 모듈은 애니메이션 그라데이션 테두리를 가진 `Box`인 `AnimateBorder`와 framer-motion 기능을 지연 로딩하는 프로바이더인 `MotionLazy`를 내보냅니다(범용 `<Animate type="fade-up">` 등장 래퍼는 제공되지 않습니다).
 
 ```tsx
 import { AnimateBorder, MotionLazy }
@@ -1376,19 +1404,19 @@ import { AnimateBorder, MotionLazy }
 
 <PrismExample example="svg" hydrate="visible" locale="ko" />
 
-SVG를 인라인으로 렌더링하고 CSS 마스크를 통해 색상을 적용합니다(기본값은 `currentColor`이며, `sx`를 통해 테마 토큰 등 원하는 CSS 색상을 전달할 수 있습니다):
+SVG를 인라인으로 렌더링하고 CSS 마스크를 통해 색상을 적용합니다(기본값은 `currentColor`이며, `sx`를 통해 테마 토큰 등 임의의 CSS 색상을 전달할 수 있습니다).
 
 ```tsx
 <SvgColor src="/icons/star.svg" sx={{ color: 'primary.main' }} size={20} />
 ```
 
-색상별 복사본을 따로 내보내지 않고도 아이콘에 색상을 입힐 수 있습니다.
+색상별로 아이콘 사본을 따로 내보내지 않고도 아이콘에 색조를 입힐 수 있습니다.
 
 ### 설정 드로어 — `<SettingsProvider>` / `<SettingsDrawer>` {#settings-drawer--settingsprovider--settingsdrawer}
 
 <PrismExample example="settings" deferred="true" hydrate="visible" locale="ko" />
 
-앱 내 설정 드로어입니다(테마 모드, 레이아웃, 색상 프리셋). 앱을 `<SettingsProvider>`로 감싸고 `<SettingsDrawer>`를 한 번 마운트한 뒤 `useSettingsDrawer` 훅으로 엽니다(`open`/`onClose` prop을 받는 단일 `<Settings>` 컴포넌트는 없습니다):
+앱 내 설정 드로어(테마 모드, 레이아웃, 색상 프리셋)입니다. 앱을 `<SettingsProvider>`로 감싸고 `<SettingsDrawer>`를 한 번 마운트한 뒤 `useSettingsDrawer` 훅으로 열 수 있습니다(`open`/`onClose` prop을 받는 단일 `<Settings>` 컴포넌트는 없습니다).
 
 ```tsx
 import { SettingsProvider, SettingsDrawer, useSettingsDrawer }
@@ -1405,13 +1433,13 @@ function Header() {
 </SettingsProvider>
 ```
 
-상태는 Prism 설정 스토어(`@omnitron-dev/prism/state`의 `useSettingsStore`)에서 관리되며 localStorage에 영구 저장됩니다.
+상태는 Prism 설정 스토어(`@omnitron-dev/prism/state`의 `useSettingsStore`)에서 관리되며 localStorage에 영구 저장됩니다. 드로어 제목(paper의 `aria-labelledby`에 연결됨), 패널 컨트롤, 테마 모드 이름을 현지화하려면 `<SettingsDrawer>`에 `labels`(`title`, `reset`, `resetSettings`, `closeSettings`, `close`, `mode`, `colorMode`, `light`, `dark`, `system`)를 전달하세요.
 
-### 변경 로그 — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
+### 변경 이력 — `<ChangelogTimeline>` / `<ChangelogEntry>` {#changelog--changelogtimeline--changelogentry}
 
 <PrismExample example="changelog" hydrate="visible" locale="ko" />
 
-변경 사항 피드를 렌더링합니다(단일 `<Changelog>` 컴포넌트는 없으며, `<ChangelogTimeline>` 안에 `<ChangelogEntry>` 자식을 조합하여 구성합니다):
+변경 사항 피드를 렌더링합니다(단일 `<Changelog>` 컴포넌트는 없으며, `<ChangelogTimeline>` 내부에 `<ChangelogEntry>` 자식들을 조합해 구성합니다).
 
 ```tsx
 import { ChangelogTimeline, ChangelogEntry }
@@ -1427,21 +1455,21 @@ import { ChangelogTimeline, ChangelogEntry }
 </ChangelogTimeline>
 ```
 
-## 접근성 — 카탈로그 전반 {#accessibility--across-the-catalog}
+## 카탈로그 전반의 접근성 {#accessibility--across-the-catalog}
 
-모든 인터랙티브 컴포넌트는 다음을 제공합니다:
+모든 인터랙티브 컴포넌트는 다음을 지원합니다.
 
-- **포커스 관리** — 모달 및 드로어에서의 `useFocusTrap`, 닫힐 때의 `useOverlayFocusReturn`(`@omnitron-dev/prism/core`).
-- **키보드 내비게이션** — 메뉴, 탭, 스테퍼, 커맨드 팔레트, 라이트박스 전반에 걸친 완전한 키보드 탐색 지원.
-- **ARIA 역할** — 올바른 `role` / `aria-*` 속성 제공.
-- **스크린 리더 텍스트** — 아이콘 전용 버튼과 상태 표시기를 위한 `srOnly` 스타일 헬퍼, `SkipLink`, `announceToScreenReader`(`@omnitron-dev/prism/core`).
-- **동작 줄이기** — 애니메이션은 `prefers-reduced-motion` 설정을 준수합니다.
+- **포커스 관리** — 모달과 드로어에서는 `useFocusTrap`을, 닫힐 때는 `useOverlayFocusReturn`(`@omnitron-dev/prism/core`)을 사용합니다.
+- **키보드 내비게이션** — 메뉴, 탭, 스테퍼, 커맨드 팔레트, 라이트박스 전반에서 완전한 키보드 탐색을 지원합니다.
+- **ARIA 역할** — 올바른 `role` 및 `aria-*` 속성을 제공합니다.
+- **스크린 리더 텍스트** — 아이콘 전용 버튼과 상태 표시기를 위해 `srOnly` 스타일 헬퍼, `SkipLink`, `announceToScreenReader`(`@omnitron-dev/prism/core`)를 제공합니다.
+- **모션 감소** — 애니메이션이 `prefers-reduced-motion` 설정을 준수합니다.
 
-버튼, 입력 필드, 선택 컴포넌트는 MUI v9의 접근성 기반을 상속받으며, 별도 설정 없이도 WCAG 2.1 AA 표준을 준수합니다.
+버튼, 입력 필드, 선택(select) 컴포넌트는 기본적으로 WCAG 2.1 AA를 준수하는 MUI v9의 접근성 기반을 상속합니다.
 
 ## Refs (React 19) {#refs-react-19}
 
-모든 prism 컴포넌트는 표준 `ref` prop을 통해 내부 DOM 요소를 노출합니다. React 19는 `ref`를 props로 직접 전달하므로 중간에 **`forwardRef` 래퍼가 없으며**, 사용하는 쪽에서도 `React.forwardRef`가 필요하지 않습니다.
+모든 Prism 컴포넌트는 표준 `ref` prop을 통해 내부 DOM 요소를 노출합니다. React 19에서는 `ref`가 props를 통해 직접 전달되므로 별도의 **`forwardRef` 래퍼**를 거칠 필요가 없으며, 사용하는 측에서도 `React.forwardRef`가 필요하지 않습니다.
 
 ```tsx
 import { useRef, useEffect } from 'react';
@@ -1458,11 +1486,11 @@ function ScrollIntoViewExample() {
 }
 ```
 
-명령형(imperative) 핸들을 노출하는 컴포넌트는 props 인터페이스에 `ref?: Ref<HandleType>` 필드를 통해 핸들 타입을 연결합니다. 호출부 사용 방식은 동일하며, 사용하는 측에서 별도의 `useImperativeHandle` 절차를 거칠 필요가 없습니다.
+명령형 핸들(imperative handle)을 노출하는 컴포넌트는 props 인터페이스에 `ref?: Ref<HandleType>` 필드를 통해 핸들 타입을 연결합니다. 호출 측 사용 방식은 동일하며, 소비자 측에서 별도의 `useImperativeHandle` 절차가 필요하지 않습니다.
 
 ## MUI v9 slot props {#mui-v9-slot-props}
 
-슬롯을 지원하는 컴포넌트(`<TextField>`, `<Select>`, `<Autocomplete>` 등)의 경우 prism은 MUI v9의 `slotProps` API를 다시 내보냅니다. 기존의 `InputProps={…}`, `InputLabelProps={…}`, `MenuProps={…}` 형식도 하위 호환성을 위해 계속 동작하지만 MUI v9 개발 모드에서 지원 중단 경고를 출력하므로, 각 사용처를 수정할 때 `slotProps={{ input: { … } }}` 등의 형식으로 마이그레이션하세요.
+슬롯을 지원하는 컴포넌트(`<TextField>`, `<Select>`, `<Autocomplete>` 등)의 경우 Prism은 MUI v9의 `slotProps` API를 다시 내보냅니다. 기존의 `InputProps={…}`, `InputLabelProps={…}`, `MenuProps={…}` 형식도 하위 호환성을 위해 여전히 동작하지만 MUI v9 개발 모드에서는 지원 중단 경고가 발생하므로, 각 사용처를 수정할 때 `slotProps={{ input: { … } }}` 등의 형식으로 마이그레이션하세요.
 
 ```tsx
 // ❌ Legacy (deprecated in MUI v9)
@@ -1480,67 +1508,67 @@ function ScrollIntoViewExample() {
 />
 ```
 
-동일한 마이그레이션이 Tabs(`TabIndicatorProps` → `slotProps.indicator`), Modal/Drawer/Popover(`BackdropProps` → `slotProps.backdrop`), Autocomplete(`componentsProps` → `slotProps`)에도 적용됩니다.
+Tabs(`TabIndicatorProps` → `slotProps.indicator`), Modal/Drawer/Popover(`BackdropProps` → `slotProps.backdrop`), Autocomplete(`componentsProps` → `slotProps`)에도 동일한 마이그레이션이 적용됩니다.
 
 ## 컴포넌트 임포트 {#per-component-subpaths}
 
-아래 컨트롤에는 컴포넌트 배럴(barrel)을 사용하세요. 지도 및 리서치 에디터와 같은 대규모 기능을 위한 전용 진입점은 [패키지 인덱스](../../reference/api-index.mdx)에 정리되어 있습니다.
+아래 컨트롤에는 컴포넌트 배럴(barrel)을 사용하세요. 지도 및 리서치 에디터처럼 규모가 큰 기능의 전용 진입점은 [패키지 인덱스](../../reference/api-index.mdx)에 나열되어 있습니다.
 
 ```tsx
 import { Card, Table, Drawer } from '@omnitron-dev/prism/components';
 ```
 
-## 기타 내보내기 {#also-exported}
+## 추가 내보내기 항목 {#also-exported}
 
-다음은 `@omnitron-dev/prism/components`에서 내보내지지만 이 문서에 별도 항목이 없었던 컴포넌트들입니다. 임의의 예제 대신 실제 시그니처와 함께 나열하여 존재 여부를 확인할 수 있도록 정리했습니다.
+이 항목들은 `@omnitron-dev/prism/components`에서 내보내지만 이 문서에 별도 항목이 없었던 컴포넌트들입니다. 임의로 만든 예제 대신 실제 시그니처와 함께 정리했으며, 누락되었던 것은 해당 컴포넌트의 존재 여부 안내입니다.
 
 ### 목록 및 레이아웃 {#lists-and-layout}
 
 | 컴포넌트 | 시그니처 | 설명 |
 | --------- | --------- | ---------- |
-| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight?, onEndReached?, loadMoreThreshold? }` | `@tanstack/react-virtual` 기반의 윈도우(가상화) 리스트입니다. 마운트 시 행 크기를 측정하므로 **가변 높이도 정상 동작**하며, 스크롤을 깨뜨리지 않고 행을 확장할 수 있습니다. 캐시된 행 측정값이 스크롤이나 무관한 부모 리렌더링 이후에도 유지되도록 `getKey`를 안정적으로 유지하고 순서 변경 시 새 `items` 배열을 전달하세요. 예를 들어 Dialog 내부처럼 부모의 높이가 고정되지 않은 경우에는 `maxHeight`를 설정하세요(자동 높이 뷰포트가 보이도록 `'strict'` 대신 `contain: 'content'`를 적용합니다). `onEndReached`는 `loadMoreThreshold`를 기준으로 실제 스크롤 거리를 측정해 임계값에 도달할 때마다 한 번 호출됩니다(추가된 끝부분이 범위 내에 머무를 경우 다시 호출됩니다). |
+| `VirtualList<T>` | `{ items, getKey, children, estimateSize?, overscan?, maxHeight?, onEndReached?, loadMoreThreshold? }` | `@tanstack/react-virtual` 기반의 윈도우(가상 스크롤) 목록입니다. 행이 마운트될 때 크기를 측정하므로 **가변 높이도 정상 동작하며** 스크롤을 깨뜨리지 않고 행을 확장할 수 있습니다. 스크롤 및 무관한 부모 리렌더링 이후에도 캐시된 행 측정값이 유지되도록 `getKey`를 안정적으로 유지하고 재정렬 시에는 새 `items` 배열을 전달하세요. Dialog 내부처럼 부모의 높이가 제한되지 않은 경우에는 `maxHeight`를 설정하세요(자동 높이 뷰포트가 계속 보이도록 `'strict'` 대신 `contain: 'content'`를 적용합니다). `onEndReached`는 `loadMoreThreshold` 대비 실제 스크롤 거리를 측정해 임계값에 도달할 때마다 한 번씩(추가된 끝부분이 여전히 범위 내에 있는 경우 다시) 호출됩니다 |
 | `CardGrid` | `{ children, columns = 2, gap, sx }` | 각 직계 자식을 그리드 셀로 감쌉니다 |
-| `ContentRoot` | styled `div` | 콘텐츠 렌더러가 내용을 렌더링하는 타이포그래피 컨테이너입니다 |
-| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | 선택적 컴팩트 레일을 지원하는 [문서 내비게이션](#doclayout)입니다 |
+| `ContentRoot` | 스타일이 적용된 `div` | 콘텐츠 렌더러가 내용을 그리는 타이포그래피 컨테이너입니다 |
+| `DocSidebar` | `{ items, activeId, onItemClick, title, compact }` | 선택적 컴팩트 레일(compact rail)을 지원하는 [문서 내비게이션](#doclayout)입니다 |
 
 ### 콘텐츠 {#content}
 
 | 컴포넌트 | 시그니처 | 설명 |
 | --------- | --------- | ---------- |
-| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, … }` | `Markdown`(`content-renderer` 포함)은 구문 강조를 추가하며, `MarkdownView`(`@omnitron-dev/prism/components/markdown-view`)는 문법 강조 없이 정제된(sanitized) Markdown + HTML을 렌더링합니다 |
-| `Emoji` | `{ native, set = 'twitter', size, alt }` | 피커의 데이터셋을 로드하지 않고 세트에서 단일 이모지를 렌더링합니다(독립 서브패스 `@omnitron-dev/prism/components/emoji`; Twemoji SVG 실패 상태는 각 `native` 글리프별로 격리 유지됩니다) |
+| `Markdown` / `MarkdownView` | `{ children, className, embeddedMedia?, math?, … }` | `Markdown`(`content-renderer` 소속)은 구문 강조를 추가하고, `MarkdownView`(`@omnitron-dev/prism/components/markdown-view`)는 구문 강조 문법 없이 정제된(sanitized) Markdown + HTML을 렌더링합니다. 두 컴포넌트 모두 지연 로딩 KaTeX를 위한 `math`를 지원합니다 |
+| `Emoji` | `{ native, set = 'twitter', size, alt }` | 피커 데이터셋을 불러오지 않고 세트에서 이모지 하나를 렌더링합니다(독립 서브패스 `@omnitron-dev/prism/components/emoji`; Twemoji SVG 실패 상태는 각 `native` 글리프별로 격리 유지됩니다) |
 | `FlagIcon` | `{ code, … }` | `Field.CountrySelect`에서 사용하는 국가 국기 아이콘입니다 |
-| `ImageWithDefault` | `(props: ImageProps)` | 소스 로드에 실패하면 아이콘으로 대체 표시되는 `<Image>`입니다 |
+| `ImageWithDefault` | `(props: ImageProps)` | 이미지 소스를 불러오지 못했을 때 기본 아이콘으로 폴백하는 `<Image>`입니다 |
 
 ### 피드백 및 오버레이 {#feedback-and-overlays}
 
 | 컴포넌트 | 시그니처 | 설명 |
 | --------- | --------- | ---------- |
-| `InlineAlert` | `{ severity = 'info', message, icon }` | 페이지 가장자리가 아닌 콘텐츠 흐름 내부에 표시되는 알림입니다. 폼 오류에 대해서는 [Forms](./forms.md)의 정책을 참고하세요 |
-| `SimpleSnackbar` | `{ … }` | 상위에 `<PrismProvider>`가 없는 화면을 위한 프로바이더 없는 스낵바입니다 |
-| `CustomPopover` | `{ … }` | `usePopover()`가 대상으로 동작하는 팝오버입니다 |
-| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | 초과 개수를 표시하는 겹쳐진 아바타 그룹입니다 |
+| `InlineAlert` | `{ severity = 'info', message, icon }` | 페이지 가장자리가 아닌 콘텐츠 흐름 내부에 배치하는 알림입니다. 폼 오류에 대해서는 [폼](./forms.md)의 정책을 참고하세요 |
+| `SimpleSnackbar` | `{ … }` | 프로바이더 없이 사용하는 스낵바입니다. 상위에 `<PrismProvider>`가 없는 화면에서 사용합니다 |
+| `CustomPopover` | `{ … }` | `usePopover()`가 대상으로 하는 팝오버 컴포넌트입니다 |
+| `CustomAvatarGroup` | `{ avatars, size = 'sm', max = 4, sx }` | 초과 개수를 함께 표시하는 겹쳐진 아바타 그룹입니다 |
 
 ### 차트 {#charts}
 
 | 컴포넌트 | 시그니처 | 설명 |
 | --------- | --------- | ---------- |
-| `ChartLegends` | `{ … }` | 차트와 분리하여 사용할 수 있는 범례 행입니다 |
-| `ChartLoading` | `{ sx, className, type }` | 차트 모양의 스켈레톤입니다 |
+| `ChartLegends` | `{ … }` | 차트와 별도로 사용할 수 있는 범례 행입니다 |
+| `ChartLoading` | `{ sx, className, type }` | 차트 형태의 스켈레톤입니다 |
 
 ### 내비게이션 내부 구성 요소 {#navigation-internals}
 
-`NavSection`, `NavSectionVertical`, `NavSectionHorizontal`, `NavSectionMini`는 내비게이션 API이며 위에서 문서화되어 있습니다. 이를 구성하는 하위 부품인 `Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`, `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader`는 네 가지 프리셋으로 다룰 수 없는 형태의 내비게이션을 프로젝트에서 직접 구축할 수 있도록 내보내집니다. 접근성 동작은 프리셋에 내장되어 있으므로 해당 경우가 아닐 때는 프리셋을 사용하세요.
+`NavSection`, `NavSectionVertical`, `NavSectionHorizontal`, `NavSectionMini`는 내비게이션 API이며 위에서 설명했습니다. 이 프리셋들을 조립하는 하위 요소들(`Nav`, `NavList`, `NavSubList`, `NavItem`, `NavItemBase`, `NavUl`, `NavLi`, `NavIcon`, `NavTexts`, `NavInfo`, `NavArrow`, `NavSubheader`)도 함께 내보내므로, 프로젝트에서 네 가지 프리셋이 다루지 않는 내비게이션 형태를 구성해야 할 때 활용할 수 있습니다. 접근성 동작은 프리셋에 포함되어 있으므로 꼭 필요한 경우에만 이 하위 요소들을 직접 사용하세요.
 
-### 다른 페이지 안내 {#elsewhere}
+### 기타 문서 {#elsewhere}
 
-`Map`, `MapMarker`, `MapPointPicker`, `MapCoverageLayer`는 별도 페이지인 [Maps](./maps.md)에서 다룹니다. `Field.*` 입력 컴포넌트는 [Forms](./forms.md)에 있습니다.
+`Map`, `MapMarker`, `MapPointPicker`, `MapCoverageLayer`는 별도 페이지인 [지도](./maps.md)에서 다룹니다. `Field.*` 입력 컴포넌트는 [폼](./forms.md)에 있습니다.
 
-## 연구 문서 {#research-documents}
+## 리서치 문서 {#research-documents}
 
 <PrismExample example="research-document" deferred="true" hydrate="visible" locale="ko" />
 
-`@omnitron-dev/prism/components/research`는 원본을 보존하는 Markdown → 타입 지정 문서 → React 경로를 추가합니다. `@omnitron-dev/prism/components/research/styles.css`는 한 번만 임포트합니다. GFM, 안정적인 유니코드 제목 앵커, 콜아웃(admonitions), 탭, KaTeX 및 엄격한 Mermaid 다이어그램을 지원합니다. `parseResearchMarkdown(source, documentId)`는 문서 트리, 제목 개요 및 진단을 반환하며, 노드 속성에는 원본 위치가 유지됩니다.
+`@omnitron-dev/prism/components/research`는 소스를 보존하는 Markdown → 타입 지정 문서 → React 경로를 추가합니다(또한 비-Mermaid 엔진은 소스 블록으로 유지하면서 Mermaid를 로드하기 전에 엄격한 텍스트 전용 순서도를 허용하는 `embeddedMedia?: 'inline' | 'text'` 지원 독립형 `ResearchDiagram`을 내보냅니다). `@omnitron-dev/prism/components/research/styles.css`를 한 번 임포트하세요. GFM, 안정적인 유니코드 제목 앵커, 주의문(admonitions), 탭, KaTeX 및 엄격한 Mermaid 다이어그램을 지원합니다. `parseResearchMarkdown(source, documentId)`는 문서 트리, 제목 개요 및 진단을 반환하며, 노드 속성은 소스 위치를 유지합니다.
 
 ```tsx
 import { ResearchDocument, defineResearchWidget } from '@omnitron-dev/prism/components/research';
@@ -1555,15 +1583,15 @@ const widgets = {
 <ResearchDocument source={markdown} documentId="paper-overview" widgets={widgets} contents />;
 ```
 
-수식에는 `$...$` / `$$...$$`를, 다이어그램에는 `mermaid` 코드 펜스를, 등록된 위젯에는 `{"type":"quantity","version":1,"props":{"value":3}}`를 담은 `prism` 코드 펜스를 사용합니다. `:::note`, `:::warning`, 그리고 중첩된 `:::tab{label="..."}`을 포함한 `:::tabs`는 디렉티브 문법을 사용합니다. 커스텀 위젯은 명시적이고 버전이 지정된 prop 검증을 갖춘 일반적인 호스트 소유 React 컴포넌트입니다. 소스는 JavaScript를 임포트하거나 컴포넌트를 등록하거나 접근 권한을 부여할 수 없습니다. 레지스트리는 프로세스 전역 상태가 아니라 각 문서에 속합니다. `TipTapRenderer` 역시 `nodeRenderers`와 `inheritRegisteredNodes`를 노출합니다. 기존 전역 등록은 기본적으로 계속 지원되지만, `ResearchDocument`는 상속을 비활성화합니다.
+수식에는 `$...$` / `$$...$$`를, 다이어그램에는 `mermaid` 펜스(fence)를, 등록된 위젯에는 `{"type":"quantity","version":1,"props":{"value":3}}`가 포함된 `prism` 펜스를 사용합니다. `:::note`, `:::warning`, 그리고 중첩된 `:::tab{label="..."}`가 있는 `:::tabs`는 디렉티브 구문을 사용합니다. 커스텀 위젯은 명시적이고 버전 관리되는 prop 검증을 갖춘 일반 호스트 소유 React 컴포넌트입니다. 소스는 JavaScript를 임포트하거나 컴포넌트를 등록하거나 액세스 권한을 부여할 수 없습니다. 레지스트리는 프로세스 전체 상태가 아니라 각 문서에 속합니다. `TipTapRenderer`는 `nodeRenderers`와 `inheritRegisteredNodes`도 노출합니다. 기존 전역 등록은 기본적으로 계속 지원되지만 `ResearchDocument`는 상속을 비활성화합니다.
 
-원시 HTML과 지원되지 않는 구문은 원본 진단 정보와 함께 비활성 상태로 유지됩니다. 지원되지 않는 다이어그램 엔진은 원본을 보존하며, Pintora는 Mermaid로 해석되지 않습니다. TeX는 신뢰(trust)가 비활성화된 상태와 확장/크기 제한 하에서 실행됩니다. Mermaid 소스는 렌더러 설정을 변경할 수 없으며, 렌더링된 SVG는 살균(sanitize)되어 격리된 SVG 이미지로 표시되므로 페이지에 문서 제어 CSS를 삽입하지 않고도 레이아웃 스타일을 유지합니다. 활성 요소와 링크는 제거되며, 브라우저 이미지 경계는 스크립팅과 외부 리소스를 비활성화합니다. 테마 변경은 직렬화됩니다. 다이어그램은 고유 너비까지 중앙에 정렬되며, 좁은 화면에서는 가로 스크롤이 생기기 전에 75%까지 축소됩니다. 커스텀 렌더러는 `@omnitron-dev/prism/components/doc-layout`의 `diagramMediaStyle(viewBox, fit)` 및 `useDiagramFontRevision(fontFamily)`를 재사용할 수 있습니다. 명시적 `{#id}` 제목 앵커, 네임스페이스가 지정된 프래그먼트 링크, Docusaurus 스타일 콜아웃(`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, 추가 콜론이 있는 중첩 콜아웃, 짝이 맞지 않는 리터럴 시작 구문, 코드/수식/원시 HTML 내부의 온전한 코드 펜스, 완전한 HTML 주석이나 단순 짝을 이룬 `<div>` 바로 뒤에 오는 콜아웃)을 사용하는 콘텐츠를 렌더링할 때는 `sourceProfile="docusaurus"`를 전달하세요. 신뢰할 수 없거나 비공개인 메시지를 렌더링하는 경우, `@omnitron-dev/prism/components/content-renderer`의 `Markdown`과 `@omnitron-dev/prism/components/markdown-view`의 `MarkdownView`는 일반 링크를 클릭 가능하게 유지하면서 이미지 설명을 표시하도록 `embeddedMedia="text"`를 지원합니다. 소스/AST/블록/엣지 제한은 허용되는 입력의 상한을 정할 뿐 **실행 시간을 제한하지는 않습니다**: Mermaid는 브라우저 메인 스레드에서 실행됩니다. 호스트 소유의 위젯은 호스트의 접근성, 리소스, 네트워크 및 권한 정책을 독립적으로 준수해야 합니다. 이 렌더러는 표현 계층을 제공할 뿐, 증명 검사나 도메인별 증명 시맨틱을 제공하지 않습니다. 불변 리비전 식별자, 다이제스트 검증, 인가 및 게시는 호스트가 소유합니다. 알 수 없거나 실패한 블록은 검증에 성공한 것처럼 위장하지 않고 원본을 보존합니다.
+원시(raw) HTML과 지원되지 않는 구문은 소스 진단 정보와 함께 비활성 상태로 남습니다. 지원되지 않는 다이어그램 엔진은 소스를 유지하며, Pintora는 Mermaid로 해석되지 않습니다. TeX는 trust가 비활성화되고 확장/크기 제한이 적용된 상태로 실행됩니다. Mermaid 소스는 렌더러 구성을 변경할 수 없습니다. 렌더링된 SVG는 정제(sanitize)되어 격리된 SVG 이미지로 표시되므로, 페이지에 문서 제어 CSS를 삽입하지 않고도 레이아웃 스타일을 보존합니다. 활성 요소와 링크는 제거되며, 브라우저 이미지 경계는 스크립팅과 외부 리소스를 비활성화합니다. 테마 변경 사항은 직렬화됩니다. 다이어그램은 본래 너비까지 가운데 정렬되며, 좁은 화면에서는 가로 스크롤이 발생하기 전에 75%까지 축소됩니다. 커스텀 렌더러는 `@omnitron-dev/prism/components/doc-layout`의 `diagramMediaStyle(viewBox, fit)` 및 `useDiagramFontRevision(fontFamily)`를 재사용할 수 있습니다. 명시적 `{#id}` 제목 앵커, 네임스페이스가 지정된 프래그먼트 링크, Docusaurus 스타일 콜아웃(`:::tip[Title]`, `:::tip "Title"`, `:::tip{title="Title"}`, 추가 콜론이 있는 중첩 콜아웃, 짝이 맞지 않는 리터럴 여는 기호, 코드/수식/원시 HTML 내부의 온전한 펜스, 완전한 HTML 주석이나 단순 쌍 `<div>` 바로 뒤에 오는 콜아웃)을 사용하는 콘텐츠를 렌더링할 때는 `sourceProfile="docusaurus"`를 전달하세요. 신뢰할 수 없거나 비공개인 메시지를 렌더링할 때는 `@omnitron-dev/prism/components/content-renderer`의 `Markdown`과 `@omnitron-dev/prism/components/markdown-view`의 `MarkdownView`가 일반 링크의 클릭 가능 상태는 유지하면서 이미지 설명을 표시하는 `embeddedMedia="text"`를 지원합니다. 소스/AST/블록/엣지 제한은 **실행 시간이 아니라** 허용되는 입력을 제한합니다. Mermaid는 브라우저 메인 스레드에서 실행됩니다. 호스트 소유 위젯은 호스트의 접근성, 리소스, 네트워크 및 권한 정책을 독립적으로 준수해야 합니다. 이 렌더러는 표현(presentation)을 제공할 뿐 증명 검사나 도메인별 증명 시맨틱을 제공하지 않습니다. 호스트는 불변 리비전 ID, 다이제스트 검증, 인가 및 게시를 소유합니다. 알 수 없거나 실패한 블록은 성공적인 검증으로 가장하는 대신 소스를 보존합니다.
 
 ### `<ResearchEditor>` {#researcheditor}
 
 <PrismExample example="research-editor" deferred="true" hydrate="visible" locale="ko" />
 
-Tiptap/ProseMirror와 `ResearchDocument`와 동일한 Markdown, 수식, 다이어그램 및 위젯 계약을 사용하는 블록 지향 과학 문서 에디터입니다.
+Tiptap/ProseMirror와 `ResearchDocument`와 동일한 Markdown, 수식, 다이어그램 및 위젯 계약을 사용하는 블록 지향 과학 에디터입니다.
 
 ```tsx
 import { useRef, useState } from 'react';
@@ -1586,32 +1614,32 @@ function PaperEditor({ edition, source, save }) {
 }
 ```
 
-`initialSource`는 의도적으로 초기값으로만 사용되며, 키 입력마다 제어되는 문자열이 아닙니다. 다른 판본을 불러오거나 충돌을 명시적으로 조정할 때는 React `key`를 교체하세요. `onChange`는 동기식 불변 `ResearchSnapshot`(`format`, `blocks`, `getSource()`)을 전달받으므로, 저장 작업은 디바운스된 업데이트를 기다리지 않습니다. 내부 ProseMirror JSON이 아닌 반환된 Markdown을 영속화하세요. 리비전, 인가, 저장 요청, 충돌 및 협업은 호스트가 소유합니다.
+`initialSource`는 의도적으로 초기값으로만 사용되며, 매 키 입력마다 제어되는(controlled) 문자열이 아닙니다. 다른 에디션을 로드하거나 충돌을 명시적으로 조정할 때는 React `key`를 교체하세요. `onChange`는 동기식 불변 `ResearchSnapshot`(`format`, `blocks`, `getSource()`)을 수신하므로 저장 작업이 디바운스된 업데이트를 기다리지 않습니다. 내부 ProseMirror JSON이 아니라 반환된 Markdown을 영구 저장하세요. 호스트는 리비전, 인가, 저장 요청, 충돌 및 협업을 소유합니다.
 
 | Prop | 용도 |
 | ---- | ---- |
-| `initialSource` | 초기 Markdown입니다. 변경되지 않은 블록은 원본 소스가 유지됩니다. |
-| `onChange` | 트랜잭션 스냅샷입니다. 전체 애플리케이션이 다시 렌더링되는 것을 방지하려면 최신 스냅샷을 ref에 보관하세요. |
+| `initialSource` | 초기 Markdown입니다. 변경되지 않은 블록에는 원본 소스가 유지됩니다. |
+| `onChange` | 트랜잭션 스냅샷입니다. 전체 애플리케이션이 리렌더링되는 것을 피하려면 최신 스냅샷을 ref에 보관하세요. |
 | `ref` | `getSnapshot()` 및 `focus()`를 제공합니다. |
-| `readOnly` | 컨트롤과 편집 가능한 표면을 모두 잠급니다. |
-| `maxSourceLength` | 연구 파서의 전역 제한 내에서 지정되는 UTF-16 코드 단위 기준 소스 길이 제한입니다. |
+| `readOnly` | 컨트롤과 편집 가능한 영역을 모두 잠급니다. |
+| `maxSourceLength` | UTF-16 코드 단위 기준 소스 길이 제한으로, 리서치 파서의 전역 제한 범위 내에 있어야 합니다. |
 | `labels`, `previewLabels` | 에디터 컨트롤 및 공유 과학 미리보기 레이블입니다. |
 | `widgets` | 명시적으로 범위가 지정된 `ResearchWidgets` 레지스트리입니다. |
 | `insertions` | 호스트가 제공하는 추가 `{ id, label, source, keywords? }` 블록 레시피입니다. |
-| `blockControls` | 단일 컨텍스트 블록 거터(gutter)를 표시합니다(기본값 `true`). 숨겨진 상태에서도 키보드 명령은 계속 사용할 수 있습니다. |
-| `className`, `sx` | 테마와 호환되는 표현 커스터마이징입니다. |
+| `blockControls` | 하나의 컨텍스트 블록 거터(gutter)를 표시합니다(기본값 `true`). 숨겨져 있어도 키보드 명령은 계속 사용할 수 있습니다. |
+| `className`, `sx` | 테마 호환 표현 커스터마이징입니다. |
 
-빈 단락에서 `/`를 입력하면 삽입 팔레트가 열립니다. 제목, 목록, 작업 목록, 코드, 인라인 수식 및 일반 GFM 표는 편집 가능한 구조를 가집니다. 블록 수식, 다이어그램, 등록된 위젯 및 지원되지 않는 구문은 과학 미리보기와 소스 대화상자를 갖춘 원자적(atomic) 블록으로 원본을 보존합니다. 컨텍스트 거터는 마우스를 올리거나 선택된 블록에서 삽입 기능과 블록 메뉴를 제공합니다. 순서를 변경하려면 그립을 드래그하고, 터치 기기에서는 메뉴를 사용하세요. Ctrl/Command + Alt + Up/Down을 누르면 포인터 없이 현재 블록을 이동할 수 있습니다. 세 가지 경로 모두 식별자 기반의 ProseMirror 트랜잭션을 공유하며, 오래된 식별자는 거부하고 이동된 단락 내부의 커서 위치를 보존합니다. 각 개별 블록 작업은 인접한 타이핑과 분리된 독립적인 실행 취소(undo) 단계가 됩니다. `blockMenu` 및 `dragBlock` 레이블은 지역화할 수 있습니다. 문서 전체에는 단 하나의 거터만 마운트되며, 과학 콘텐츠가 두 번째 편집 가능 DOM 트리로 복사되지 않습니다. 전체 문서 편집과 블록 소스 편집은 명시적인 작업입니다. `readOnly`로 전환하면 열려 있던 편집 대화상자가 닫히고 트랜잭션 명령이 잠깁니다. 지원되지 않는 표 병합(span)과 예산을 초과하는 작업은 조용히 평탄화되거나 잘리지 않고 거부됩니다. ProseMirror 필터가 문서, 블록 소스 또는 링크 편집 트랜잭션을 거부하면 에디터는 `source_rejected`를 발생시키고 사용자의 입력을 그대로 유지한 채 대화상자를 열어 둡니다.
+빈 단락에서 `/`를 입력하면 삽입 팔레트가 열립니다. 제목, 목록, 작업 목록, 코드, 인라인 수식 및 일반 GFM 표는 편집 가능한 구조를 가집니다. 블록 수식, 다이어그램, 등록된 위젯 및 지원되지 않는 구문은 과학 미리보기 및 소스 대화상자를 갖춘 원자적(atomic) 블록으로 소스를 보존합니다. 컨텍스트 거터는 마우스를 올리거나 선택한 블록에서 삽입 및 블록 메뉴를 제공합니다. 그립을 드래그하여 순서를 변경할 수 있으며, 터치 기기에서는 메뉴를 사용하세요. Ctrl/Command + Alt + Up/Down은 포인터 없이 현재 블록을 이동합니다. 세 가지 경로 모두 ID 기반 ProseMirror 트랜잭션을 공유하고, 오래된(stale) ID를 거부하며, 이동한 단락 내부의 커서를 보존합니다. 각 개별 블록 작업은 인접한 타이핑과 분리된 독립적인 실행 취소(undo) 단계입니다. `blockMenu`와 `dragBlock` 레이블은 현지화할 수 있습니다. 문서 전체에 하나의 거터만 마운트되며, 과학 콘텐츠는 두 번째 편집 가능한 DOM 트리로 복사되지 않습니다. 전체 문서 및 블록 소스 편집은 명시적인 작업입니다. `readOnly`로 전환하면 열려 있는 편집 대화상자가 닫히고 트랜잭션 명령이 잠깁니다. 지원되지 않는 표 병합(span)과 예산 초과 작업은 조용히 평탄화되거나 잘리지 않고 거부됩니다. ProseMirror 필터가 문서, 블록 소스 또는 링크 편집 트랜잭션을 거부하면 에디터는 `source_rejected`를 발생시키고 사용자의 입력을 온전히 유지한 채 대화상자를 열어 둡니다.
 
-건드리지 않은 블록은 원본 줄 바꿈과 문법을 보존합니다. 편집된 지원 블록은 Markdown 이스케이프 처리를 거쳐 직렬화됩니다. 이는 모든 편집 후 **정확한 바이트 단위 보존을 보장한다는 뜻이 아닙니다**: HTML 클립보드 전송은 일반 Markdown을 정규화할 수 있습니다. 수식 아톰, 불투명한 과학 소스 및 지원되는 서식은 유지됩니다. 참조 스타일 링크, 정렬된 표 및 알 수 없는 구문은 파괴적으로 근사 변환되지 않고 소스 블록으로 남습니다. 세션 블록 ID는 안정적인 게시 또는 인용 ID가 아니므로, 애플리케이션 모델에 불변 판본 식별자와 소스 로케이터를 유지하세요.
+건드리지 않은 블록은 원본 줄바꿈과 구문을 보존합니다. 편집된 지원 블록은 Markdown 이스케이프 처리와 함께 직렬화됩니다. 이는 모든 편집 후 **정확한 바이트 단위 보존을 보장한다는 의미가 아닙니다**. HTML 클립보드 전송은 일반 Markdown을 정규화할 수 있습니다. 수식 아톰(atom), 불투명한(opaque) 과학 소스 및 지원되는 서식은 유지됩니다. 참조 스타일 링크, 정렬된 표 및 알 수 없는 구문은 파괴적으로 근사화되지 않고 소스 블록으로 남습니다. 세션 블록 ID는 안정적인 게시 또는 인용 ID가 아니므로, 애플리케이션 모델에 불변 에디션 ID와 소스 로케이터를 유지하세요.
 
-과학 미리보기는 뷰포트 근처에서 활성화됩니다. React는 각 트랜잭션마다 상위 문서를 다시 렌더링하지 않으며, 변경되지 않은 블록의 직렬화는 불변 ProseMirror 노드를 기준으로 캐싱됩니다. 그럼에도 직렬화와 구조 검증에는 문서 크기에 비례하는 비용이 들며, React 노드 뷰에도 비용이 발생합니다. 브라우저 입력 지연 시간은 파싱이나 직렬화와 별도로 측정해야 하며, 상수 시간 편집이나 임의 크기의 문서에 대한 보장은 제공되지 않습니다.
+과학 미리보기는 뷰포트 근처에서 활성화됩니다. React는 각 트랜잭션마다 상위 문서를 리렌더링하지 않으며, 변경되지 않은 블록 직렬화는 불변 ProseMirror 노드를 기준으로 캐시됩니다. 직렬화와 구조적 검증에는 여전히 문서 크기에 비례하는 비용이 들며, React 노드 뷰에도 비용이 발생합니다. 브라우저 입력 지연 시간은 파싱이나 직렬화와 별도로 측정하세요. 상수 시간 편집이나 임의의 문서 크기에 대한 보장은 제공되지 않습니다.
 
 ### `<KnowledgeGraph>` {#knowledgegraph}
 
 <PrismExample example="knowledge-graph" deferred="true" hydrate="visible" locale="ko" />
 
-타입이 지정된 지식 관계를 위한 구성 가능한 React Flow 표면입니다. 데이터 모델은 React Flow 노드 좌표와 독립적입니다. 관계(relation)는 순서와 이름이 지정된 입력 및 출력 발생(occurrence)을 가진 일급 노드이며, 서로 무관한 쌍별(pairwise) 엣지로 평탄화되지 않습니다.
+타입이 지정된 지식 관계를 위한 구성 가능한 React Flow 표면(surface)입니다. 데이터 모델은 React Flow 노드 좌표와 독립적입니다. 관계(relation)는 순서가 있고 이름이 지정된 입력 및 출력 어커런스(occurrence)를 갖는 일급(first-class) 노드이며, 서로 무관한 쌍별(pairwise) 엣지로 평탄화되지 않습니다.
 
 ```tsx
 import { KnowledgeGraph } from '@omnitron-dev/prism/components/knowledge-graph';
@@ -1634,59 +1662,65 @@ const knowledge = {
   renderDetails={selection => <ObjectDetails selection={selection} />} />;
 ```
 
-컴포넌트는 관계를 보증하지 않습니다. 관계가 인용, 가설, 파생 또는 다른 관계를 나타내는지는 호스트가 결정합니다. 서로 다른 역할로 반복 참여하는 요소가 보존되며 순환(cycle)도 허용됩니다. 입력 검증은 중복된 식별자와 매달린 참조(dangling reference)를 거부합니다. 엔티티 ID와 관계 ID는 독립적인 네임스페이스를 가집니다.
+이 컴포넌트는 관계를 보증(certify)하지 않습니다. 호스트가 해당 관계가 인용, 가설, 도출 또는 다른 어떤 관계를 나타내는지 결정합니다. 서로 다른 역할로 반복 참여하는 요소도 보존되며 순환(cycle)도 허용됩니다. 입력 검증은 중복된 ID와 매달린(dangling) 참조를 거부합니다. 엔티티 ID와 관계 ID는 독립적인 네임스페이스를 가집니다.
 
 | Prop | 용도 |
 | ---- | ---- |
-| `data` | 엔티티와 관계를 포함하는 `KnowledgeGraphData`입니다. |
-| `visibleBudget` | 표시할 최대 엔티티 + 관계 노드 수입니다. 기본값은 300입니다. |
-| `labels` | 지역화된 컨트롤, 안내 문구 및 진단 메시지입니다. |
+| `data` | 엔티티와 관계가 포함된 `KnowledgeGraphData`입니다. |
+| `visibleBudget` | 표시 가능한 최대 엔티티 + 관계 노드 수이며 기본값은 300입니다. |
+| `labels` | 현지화된 컨트롤, 안내 문구 및 진단 정보입니다. |
 | `onSelect` | 선택 해제를 포함한 엔티티 또는 관계 선택 콜백입니다. |
-| `layout` | `KnowledgeProjection`에 대해 호스트가 제공한 좌표입니다. |
-| `onLayoutChange` | 드래그 이후의 시각적 좌표입니다. 시맨틱 그래프 변이가 아닙니다. |
+| `layout` | `KnowledgeProjection`에 대해 호스트가 제공하는 좌표입니다. |
+| `onLayoutChange` | 드래그 후의 시각적 좌표이며 시맨틱 그래프 변경이 아닙니다. |
 | `renderDetails` | 선택된 객체를 위한 호스트 인스펙터입니다. |
-| `height` | 맵 높이입니다. 기본값은 560px입니다. |
-| `edgeLabelGap` | 측정된 역할 레이블과 노드 사이의 캔버스 공간 최소 간격입니다. 기본값은 8입니다. |
-| `edgeLabelMaxWidth` | 줄 바꿈 전 캔버스 단위 기준 최대 레이블 너비입니다. 기본값은 240입니다. |
+| `height` | 맵 높이이며 기본값은 560px입니다. |
+| `edgeLabelGap` | 측정된 역할 레이블과 노드 사이의 캔버스 공간 최소 간격이며 기본값은 8입니다. |
+| `edgeLabelMaxWidth` | 줄바꿈 전 최대 레이블 너비(캔버스 단위)이며 기본값은 240입니다. |
 | `className`, `sx` | 스타일링 및 테마 통합입니다. |
 
-검색 가능한 인덱스와 맵은 선택 상태를 공유합니다. 확장(expand) 컨트롤은 선택 상태와 레이아웃을 유지한 채 접근 가능한 전체 화면 작업 공간을 열며, 해당 대화상자는 표시되는 그래프 제목(`aria-labelledby`)에서 접근성 이름을 가져옵니다. Escape 키나 접기(Collapse) 버튼을 누르면 대화상자가 닫히고 키보드 포커스가 확장 버튼으로 복원됩니다(`labels.title`, `labels.expand` 및 `labels.collapse`로 이러한 컨트롤을 지역화합니다). 키보드로 접근 가능한 인덱스 컨트롤과 목록 보기는 공간 탐색의 대안을 제공합니다. 제한된 인접 영역(bounded neighbourhood)은 모든 끝점과 함께일 때만 관계를 포함합니다. UI는 생략된 관계를 명시적으로 보고합니다. 대규모 그래프는 사용자가 인접 영역을 선택할 수 있는 인덱스부터 시작하며, 해당 뷰에 엣지가 보이지 않는다고 해서 관계가 존재하지 않는다는 의미는 아닙니다. 인가된 데이터만 전달하세요. 이 표시 예산은 접근 제어, 저장소 제한 또는 서버 측 페이지네이션의 대체 수단이 아닙니다. 기본 그리드는 결정론적 시작 레이아웃일 뿐 인과적 순서가 아닙니다. 좌표를 제공할 때는 `entityNodeId`와 `relationNodeId`를 사용하세요.
+검색 가능한 인덱스와 맵은 선택 상태를 공유합니다. 확장 컨트롤은 선택 상태와 레이아웃을 유지하면서 표시된 그래프 제목(`aria-labelledby`)에서 접근 가능한 이름을 가져오는 접근 가능한 전체 화면 작업 공간을 엽니다. Escape 키를 누르거나 축소(Collapse)를 실행하면 대화상자가 닫히고 확장 버튼으로 키보드 포커스가 복원됩니다(`labels.title`, `labels.expand`, `labels.collapse`로 이러한 컨트롤을 현지화합니다). 키보드로 접근 가능한 인덱스 컨트롤과 목록 보기는 공간 탐색의 대안을 제공합니다. 제한된(bounded) 이웃 영역은 관계와 함께 그 모든 엔드포인트가 포함될 때만 해당 관계를 허용합니다. UI는 생략된 관계를 명시적으로 보고합니다. 큰 그래프는 사용자가 이웃 영역을 선택하는 인덱스부터 시작하며, 해당 보기에 엣지가 없다고 해서 관계가 존재하지 않는다는 의미는 아닙니다. 인가된 데이터만 전달하세요. 이 표현(presentation) 예산은 접근 제어, 스토리지 제한 또는 서버 측 페이지네이션의 대체 수단이 아닙니다. 기본 그리드는 결정론적 시작 레이아웃일 뿐 인과적 순서가 아닙니다. 좌표를 제공할 때는 `entityNodeId`와 `relationNodeId`를 사용하세요.
 
-역할 레이블은 하나의 측정된 배치 레이어를 공유합니다. 반복 참여자를 포함하여 순서가 지정된 모든 발생은 전체 텍스트와 식별자를 유지합니다. Prism은 렌더링된 레이블 상자를 측정하고 긴 역할을 줄 바꿈하며 다른 레이블 및 노드와 겹치지 않게 상자를 배치합니다. 이동된 레이블에는 자체 경로 중점으로 이어지는 점선 지시선이 표시됩니다. 배치는 측정된 기하 구조에 대해 결정론적이지만, 전역적으로 최소인 레이아웃을 보장하거나 위치를 통해 시맨틱 우선순위를 인코딩하지는 않습니다.
+역할 레이블은 측정된 단일 배치 레이어를 공유합니다. 반복 참여자를 포함해 순서가 지정된 모든 어커런스는 전체 텍스트와 ID를 유지합니다. Prism은 렌더링된 레이블 상자를 측정하고 긴 역할을 줄바꿈하며 다른 레이블 및 노드와 겹치지 않도록 상자를 배치합니다. 이동된 레이블에는 자체 경로 중간점을 가리키는 점선 지시선(leader)이 표시됩니다. 배치는 측정된 지오메트리에 대해 결정론적이며, 전역적으로 최소인 레이아웃을 보장하거나 위치를 통해 시맨틱 우선순위를 인코딩하지는 않습니다.
 
-경로, 텍스트, 글꼴 또는 노드 치수가 변경되면 컴포넌트는 배치를 다시 계산합니다. 이동(pan)과 확대/축소(zoom)는 동일한 월드 기하 구조를 변환합니다. 맞춤(fit) 컨트롤은 노드 경계 밖의 레이블까지 포함하며, 이후 편집 시 사용자의 뷰포트가 유지됩니다. 포함된 모든 엣지는 마운트된 상태를 유지하므로 뷰포트 컬링이 조용히 역할을 버리거나 배치를 변경할 수 없습니다. `visibleBudget`은 여전히 포함되는 결합(incidence) 투영을 제한합니다. 선을 선택하면 해당 관계와 전체 순서 지정 포트 목록을 검사할 수 있으며, 검색 가능한 인덱스는 여전히 키보드 대안으로 유지됩니다. 포커스를 유지하면서 중첩된 인접 영역 탐색(`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`)을 관리하려면 `@omnitron-dev/prism/components/knowledge-graph`의 `useKnowledgeNavigation`을 사용하세요.
+경로, 텍스트, 글꼴 또는 노드 크기가 변경되면 컴포넌트가 배치를 다시 계산합니다. 패닝(pan)과 줌(zoom)은 동일한 월드 지오메트리를 변환합니다. 맞춤(fit) 컨트롤은 노드 경계 밖의 레이블까지 포함하며, 이후 편집에서도 사용자의 뷰포트가 유지됩니다. 뷰포트 컬링(culling)이 역할을 조용히 삭제하거나 배치를 변경하지 않도록 허용된 모든 엣지는 마운트된 상태로 유지됩니다. `visibleBudget`은 여전히 허용되는 인시던스 프로젝션(incidence projection)을 제한합니다. 선을 선택하면 해당 관계와 전체 정렬된 포트 목록을 검사할 수 있으며, 검색 가능한 인덱스는 키보드 대안으로 유지됩니다. 포커스를 유지하면서 중첩된 이웃 영역 탐색(`KnowledgeLocation`, `KnowledgeNeighborhoodRequest`, `KnowledgeViewport`)을 관리하려면 `@omnitron-dev/prism/components/knowledge-graph`의 `useKnowledgeNavigation`을 사용하세요.
 
 ### 엔진 선택 및 범위 {#engine-choices-and-scope}
 
-과학 문서 에디터는 기존 Tiptap/ProseMirror 스택을 확장하여 호환되지 않는 별도의 두 번째 문서 모델이 생기는 것을 방지합니다. BlockNote는 ProseMirror 기반의 완성형 블록 경험을 제공하고, Lexical은 또 다른 에디터 상태 및 플러그인 시스템을 제공하며, Slate/Plate, Milkdown, Editor.js 및 Quill은 각기 다른 통합 계약을 제공합니다. 이 워크로드에서 어떤 것도 자동으로 더 빠르다고 볼 수는 없습니다. 선택한 방식은 Prism의 호스트 소유 MUI 디자인, Markdown 보존, 과학적 렌더링을 단일 계약 아래에 유지합니다. 트랜잭션 구독과 격리된 React 렌더링 설계에는 Tiptap의 [성능 가이드](https://tiptap.dev/docs/guides/performance)를 참고했습니다.
+과학 에디터는 기존 Tiptap/ProseMirror 스택을 확장하여 호환되지 않는 별도의 문서 모델을 만들지 않습니다. BlockNote는 ProseMirror 기반의 완성형 블록 경험을 제공하고, Lexical은 또 다른 에디터 상태 및 플러그인 시스템을 제공하며, Slate/Plate, Milkdown, Editor.js, Quill은 각기 다른 통합 규약을 제공합니다. 이 워크로드에서 어느 것도 자동으로 더 빠르지는 않습니다. 선택한 방식은 Prism의 호스트 소유 MUI 디자인, Markdown 보존, 과학 렌더링을 하나의 규약 아래 유지합니다. 트랜잭션 구독과 격리된 React 렌더링 설계에는 Tiptap의 [성능 가이드](https://tiptap.dev/docs/guides/performance)를 참고했습니다.
 
-검사 가능한 대화형 관계 다이어그램에는 React Flow를 사용합니다. 안정적인 노드 컴포넌트, 메모이제이션된 프로젝션, 제한된 뷰 설계에는 React Flow의 [성능 가이드](https://reactflow.dev/learn/advanced-use/performance)를 반영했습니다. 실제 규모를 측정한 뒤 집계 개요(aggregate overview)를 표현할 때는 Cytoscape나 Sigma 같은 Canvas 또는 WebGL 렌더러도 호스트 수준의 선택지로 여전히 고려할 수 있습니다. 현재 컴포넌트는 무제한 백만 노드 캔버스나 시맨틱 추론 엔진이 아닙니다. 두 컴포넌트 모두 애플리케이션이 소유한 레이블, 데이터, 정책 및 확장 레지스트리를 지원하며, 어느 쪽도 특정 도메인 백엔드를 요구하지 않습니다.
+검사 가능한 대화형 관계 다이어그램에는 React Flow를 사용합니다. React Flow의 [성능 가이드](https://reactflow.dev/learn/advanced-use/performance)를 바탕으로 안정적인 노드 컴포넌트, 메모이제이션된 투영(projection), 범위가 제한된 뷰를 설계했습니다. 실제 규모를 측정한 후 전체 집계 개요가 필요하다면 Cytoscape나 Sigma 같은 Canvas 또는 WebGL 렌더러를 호스트 수준에서 선택할 수도 있습니다. 현재 컴포넌트는 무제한 백만 노드 캔버스나 시맨틱 추론 엔진이 아닙니다. 두 컴포넌트 모두 애플리케이션 소유의 레이블, 데이터, 정책 및 확장 레지스트리를 지원하며 특정 도메인 백엔드를 요구하지 않습니다.
 
-Prism 연구 에디터는 오픈소스 Tiptap/ProseMirror 코어 위에 독립적으로 구현된 인터페이스입니다. 유료 Tiptap Notion 템플릿은 포함하지 않습니다. 블록 상호작용 스타일은 저장 형식이나 증명 모델이 아닙니다. 실시간 협업, 영속적 블록 식별자, 오프라인 초안, 도메인별 시맨틱 명령, 증명 검증에는 명시적인 호스트 프로토콜이 필요하며 블록 컨트롤에 기본적으로 포함되어 있지 않습니다. 브라우저 인수 테스트 스위트는 실제 드래그, 키보드 이동, 좁은 다크 레이아웃, 접근성 및 정확한 직렬화 소스 스냅샷을 다룹니다. 별도의 2,000블록 타이핑 샘플은 beforeinput-to-animation-frame 타이밍을 기록합니다. 이는 로컬 진단 측정치일 뿐 필드 INP 지표나 가장 빠른 에디터라는 주장이 아닙니다.
+Prism 연구 에디터는 오픈소스 Tiptap/ProseMirror 코어 위에 독립적으로 구현된 인터페이스입니다. 유료 Tiptap Notion 템플릿은 포함하지 않습니다. 블록 상호작용 방식은 저장 형식이나 증명 모델이 아닙니다. 실시간 협업, 영속적 블록 식별자, 오프라인 초안, 도메인별 시맨틱 명령, 증명 검증에는 명시적인 호스트 프로토콜이 필요하며 블록 컨트롤이 이를 기본으로 제공하지는 않습니다. 브라우저 인수 테스트 스위트는 실제 드래그, 키보드 이동, 좁은 다크 레이아웃, 접근성 및 정확한 직렬화 소스 스냅샷을 검증합니다. 별도의 2000블록 타이핑 샘플은 beforeinput-to-animation-frame 타이밍을 기록하며, 이는 로컬 진단 측정치일 뿐 필드 INP나 최고 속도 에디터라는 주장이 아닙니다.
 
 ### 추가 내보내기 컴포넌트 {#additional-exported-components}
 
 | 컴포넌트 / 헬퍼 | 진입점 | 용도 |
 | --- | --- | --- |
-| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | 검색 가능한 이모지 선택기(약 80 kB gz 데이터셋; 라우트 단위로 범위를 제한하려면 해당 하위 경로를 통해 가져오세요) |
-| `<Emoji>` | `@omnitron-dev/prism/components/emoji` | 선택기 검색 카탈로그 없이 단일 이모지 글리프를 렌더링하는 컴포넌트 |
-| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | 구문 강조 문법(grammar) 없이 정제된 Markdown + HTML을 렌더링하는 컴포넌트 |
-| `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | 에디터 의존성 없이 구조화된 TipTap 문서를 읽기 전용으로 표시하는 컴포넌트 및 등록 헬퍼 |
-| `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | 고유한 SVG 도형을 사용하여 접근성을 갖춘 공유 범위 수치 비교 테이블 |
-| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | 포커스를 유지하면서 접근성을 지원하는 불투명 커서(opaque-cursor) 페이지네이션 바(`first`, `previous`, `next`, `pending`, `labels`, `status`) |
-| `formatCoinAmount` / `formatDecimalString` / `toScaledInteger` / `fromScaledInteger` | `@omnitron-dev/prism/utils/format-crypto` | 서버 중립적인 정확한 소수점 및 코인 수량 포맷팅 헬퍼(`COIN_DISPLAY_DECIMALS`, `COIN_WIRE_DECIMALS`, `getCoinDecimals`, `getCoinWireDecimals`, `sumDecimalStrings`, `subtractDecimalStrings`, `formatCoinAmountList`) |
-| `createUpdateMonitor` | `@omnitron-dev/prism/update-monitor` | React나 MUI에 의존하지 않는 서버 중립적 업데이트 모니터 팩토리 |
-| `<Rail>` | `@omnitron-dev/prism/components` | 반응형 `itemWidth`와 호버 감지 스크롤 화살표를 지원하는 CSS 스크롤 스냅 가로 항목 레일 |
-| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | `<time>` 툴팁과 함께 `later` → `soon` → `urgent` → `overdue` 상태로 전환되는 로케일 인식 카운트다운 상태 칩 |
-| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | 레이아웃을 보존하는 로딩 상태를 갖춘 접기 가능한 `tile`/`banner`/`compact` 배치 슬롯 |
-| `useAccordion` | `@omnitron-dev/prism/components` | 제어(controlled)/비제어(uncontrolled) 아코디언 상태 헬퍼 |
-| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | 명령형 에러 바운더리 트리거 및 스택 프레임 파싱 헬퍼 |
+| `<EmojiPicker>` | `@omnitron-dev/prism/components/emoji-picker` | 검색 가능한 이모지 선택기(약 80 kB gz 데이터셋; 라우트 단위로 범위를 제한하려면 해당 하위 경로를 통해 임포트) |
+| `<Emoji>` | `@omnitron-dev/prism/components/emoji` | 선택기 검색 카탈로그 없는 단일 이모지 글리프 렌더러 |
+| `<MarkdownView>` | `@omnitron-dev/prism/components/markdown-view` | 구문 강조 문법 없는 새니타이즈된 Markdown + HTML 렌더러(지연 KaTeX를 위한 `math` 지원) |
+| `<ImageAction>` / `<Image>` / `<ImageWithDefault>` | `@omnitron-dev/prism/components/image` | 종횡비 이미지 및 접근성 있는 아바타/배너 액션 버튼(`CameraIcon`, `dimEmpty`, `dragging`) |
+| `FieldUpload` / `FieldUploadBox` / `FieldUploadAvatar` | `@omnitron-dev/prism/components/field/upload` | 날짜/시간 선택기나 에디터 번들 없이 격리된 파일 업로드 폼 필드 |
+| `mobileDialogSheetSx` | `@omnitron-dev/prism/components/confirm-dialog` | `<Dialog scroll="paper">`용 `sm` 미만 재사용 가능 모바일 바텀 시트 스타일 |
+| `multilineChipSx` | `@omnitron-dev/prism/ui` | 아이콘/삭제 컨트롤이 축소되지 않도록 유지하면서 공백 없는 긴 레이블을 줄 바꿈하는 옵트인 칩 스타일 헬퍼 |
+| `<ResearchDiagram>` | `@omnitron-dev/prism/components/research` | `embeddedMedia="text"` 텍스트 플로우차트 허용 목록을 지원하는 독립형 Mermaid 다이어그램 블록 |
+| `placeMapLabels` / `placeMapLabelsOnMap` | `@omnitron-dev/prism/components/map` | MapLibre 컨트롤 주변의 우선순위 기반 겹침 방지 지도 레이블 배치 |
+| `<TipTapRenderer>` / `registerTipTapNode` | `@omnitron-dev/prism/components/tiptap-renderer` | 에디터 의존성 없는 읽기 전용 구조화 TipTap 디스플레이 |
+| `<ComparisonScale>` | `@omnitron-dev/prism/components/table` | 고유한 SVG 도형을 갖춘 접근성 있는 공유 범위 수치 비교 테이블 |
+| `<CursorPagination>` | `@omnitron-dev/prism/components/table` | 포커스 보존 기능을 갖춘 접근성 있는 불투명 커서 페이지네이션 바(`first`, `previous`, `next`, `pending`, `labels`, `status`) |
+| `formatCoinAmount` / `formatDecimalString` / `toScaledInteger` / `fromScaledInteger` | `@omnitron-dev/prism/utils/format-crypto` | 서버 중립적인 정확한 소수 및 코인 수량 포맷 헬퍼(`COIN_DISPLAY_DECIMALS`, `COIN_WIRE_DECIMALS`, `getCoinDecimals`, `getCoinWireDecimals`, `sumDecimalStrings`, `subtractDecimalStrings`, `formatCoinAmountList`) |
+| `createUpdateMonitor` | `@omnitron-dev/prism/update-monitor` | React나 MUI가 없는 서버 중립 업데이트 모니터 팩토리 |
+| `<Rail>` | `@omnitron-dev/prism/components` | 반응형 `itemWidth`와 호버 인식 스크롤 화살표가 있는 CSS 스크롤 스냅 가로 항목 레일 |
+| `<DeadlineChip>` / `deadlineUrgency` / `relativeTimeLeft` | `@omnitron-dev/prism/components` | `<time>` 툴팁과 함께 `later` → `soon` → `urgent` → `overdue`로 전환되는 로캘 인식 카운트다운 상태 칩 |
+| `<SponsoredSlot>` / `DEFAULT_SPONSORED_SLOT_LABELS` | `@omnitron-dev/prism/components` | 레이아웃을 보존하는 로딩 상태를 갖춘 접이식 `tile`/`banner`/`compact` 배치 슬롯 |
+| `useAccordion` | `@omnitron-dev/prism/components` | 제어/비제어 아코디언 상태 헬퍼 |
+| `useErrorBoundary` / `parseStackTrace` / `getErrorLocation` | `@omnitron-dev/prism/components/error-boundary` | 명령형 바운더리 트리거 및 스택 프레임 파싱 헬퍼 |
 | `remarkSpoiler` / `htmlToMarkdown` / `isMarkdownContent` | `@omnitron-dev/prism/components/content-renderer` | Markdown 스포일러 플러그인 및 HTML↔Markdown 변환 헬퍼 |
-| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | 커스터마이징 가능한 TipTap 툴바 프리미티브 및 확장 기능 |
+| `BubbleToolbar` / `ClearFormat` / `TextTransform` / `resolveToolbar` / `useToolbarState` | `@omnitron-dev/prism/components/editor` | 커스터마이징 가능한 TipTap 툴바 프리미티브 및 확장 |
 
-## 선택적 컴포넌트 가져오기 {#opt-in-component-imports}
+## 옵트인 컴포넌트 임포트 {#opt-in-component-imports}
 
-Console은 전용 패키지 진입점을 통해 컴포넌트를 가져옵니다. 게시된 빌드에는 각 진입점마다 JavaScript와 타입 선언 파일이 모두 포함되어 있으므로, 애플리케이션은 지도나 리치 텍스트 에디터를 로드하지 않고도 내비게이션, 피드백, 데이터 테이블을 사용할 수 있습니다.
+Console은 전용 패키지 진입점을 통해 컴포넌트를 임포트합니다. 각 진입점에는 배포 빌드에 JavaScript와 타입 선언이 모두 포함되어 있어, 애플리케이션이 지도나 리치 텍스트 에디터를 로드하지 않고도 내비게이션, 피드백 및 데이터 테이블을 사용할 수 있습니다.
 
 ```tsx
 import { Breadcrumbs } from '@omnitron-dev/prism/components/breadcrumbs';
@@ -1695,16 +1729,16 @@ import { LoadingScreen } from '@omnitron-dev/prism/components/loading-screen';
 import { AdminDataTable } from '@omnitron-dev/prism/components/admin-filters';
 ```
 
-다음 컴포넌트 그룹은 독립적으로 가져올 수 있습니다.
+다음 컴포넌트 그룹들은 독립적으로 임포트할 수 있습니다:
 
-`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (또한 `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`용 전용 `*/styles.css` 스타일시트 하위 경로도 제공됩니다).
+`@omnitron-dev/prism/components/admin-filters`, `@omnitron-dev/prism/components/admin-filters/admin-data-table`, `@omnitron-dev/prism/components/admin-filters/status-chip`, `@omnitron-dev/prism/components/alert`, `@omnitron-dev/prism/components/animate`, `@omnitron-dev/prism/components/breadcrumbs`, `@omnitron-dev/prism/components/card`, `@omnitron-dev/prism/components/chart`, `@omnitron-dev/prism/components/command-palette`, `@omnitron-dev/prism/components/confirm-dialog`, `@omnitron-dev/prism/components/content-renderer`, `@omnitron-dev/prism/components/doc-layout`, `@omnitron-dev/prism/components/editor`, `@omnitron-dev/prism/components/editor/plain`, `@omnitron-dev/prism/components/emoji`, `@omnitron-dev/prism/components/emoji-picker`, `@omnitron-dev/prism/components/empty-content`, `@omnitron-dev/prism/components/error-boundary`, `@omnitron-dev/prism/components/field/upload`, `@omnitron-dev/prism/components/image`, `@omnitron-dev/prism/components/knowledge-graph`, `@omnitron-dev/prism/components/label`, `@omnitron-dev/prism/components/loading-screen`, `@omnitron-dev/prism/components/map`, `@omnitron-dev/prism/components/markdown-view`, `@omnitron-dev/prism/components/navigation-progress`, `@omnitron-dev/prism/components/page-content`, `@omnitron-dev/prism/components/popover`, `@omnitron-dev/prism/components/research`, `@omnitron-dev/prism/components/research-editor`, `@omnitron-dev/prism/components/search-input`, `@omnitron-dev/prism/components/scroll-to-top`, `@omnitron-dev/prism/components/skeleton`, `@omnitron-dev/prism/components/snackbar`, `@omnitron-dev/prism/components/stepper`, `@omnitron-dev/prism/components/table`, `@omnitron-dev/prism/components/tabs`, `@omnitron-dev/prism/components/tiptap-renderer` (`content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`용 전용 `*/styles.css` 스타일시트 하위 경로 포함).
 
-`PrismProvider`와 핵심 훅에는 `@omnitron-dev/prism/core`(또는 `stylis-plugin-rtl`이 필요 없는 고정 LTR 앱의 경우 `@omnitron-dev/prism/core/ltr`), 경량 MUI v9 프리미티브와 `PrismDatePicker`에는 `@omnitron-dev/prism/ui`, 레이아웃 구성에는 `@omnitron-dev/prism/layouts`, 스토어에는 `@omnitron-dev/prism/state`, RPC 및 인증 가드에는 `@omnitron-dev/prism/netron`을 사용하세요. 클라이언트 UI 의존성을 피해야 하는 경우에는 서버 중립적인 `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http`를 사용합니다. 루트 배럴(barrel)도 호환성을 유지하지만, 선택적 가져오기를 사용하면 소비자가 의존성 그래프를 훨씬 세밀하게 제어할 수 있습니다.
+`PrismProvider`와 코어 훅에는 `@omnitron-dev/prism/core`(`stylis-plugin-rtl` 없는 고정 LTR 앱의 경우 `@omnitron-dev/prism/core/ltr`), 경량 MUI v9 프리미티브와 `PrismDatePicker`에는 `@omnitron-dev/prism/ui`, 레이아웃 구성에는 `@omnitron-dev/prism/layouts`, 스토어에는 `@omnitron-dev/prism/state`, RPC 및 인증 가드에는 `@omnitron-dev/prism/netron`을 사용하며, 클라이언트 UI 의존성을 피할 때는 서버 중립적인 `@omnitron-dev/prism/update-monitor` / `@omnitron-dev/prism/utils/format-crypto` / `@omnitron-dev/prism/http`를 사용합니다. 루트 배럴도 호환성이 유지되지만, 옵트인 임포트를 사용하면 컨슈머가 의존성 그래프를 더 엄격하게 제어할 수 있습니다.
 
-## 관련 문서 {#see-also}
+## 참고 {#see-also}
 
-- [블록](./blocks.md) — 컴포넌트로 구성된 전체 페이지 복합 요소
-- [레이아웃](./layouts.md) — 셸(shell) 컴포넌트
+- [블록](./blocks.md) — 컴포넌트로 구성된 전체 페이지 조합
+- [레이아웃](./layouts.md) — 셸 컴포넌트
 - [폼](./forms.md) — `<Field>` + 스키마 기반 폼
 - [훅 카탈로그](./hooks-catalog.md) — 전체 55개 React 훅
 - [테마](./theme.md) — 색상, 타이포그래피, 다크 모드

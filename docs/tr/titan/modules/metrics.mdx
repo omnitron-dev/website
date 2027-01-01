@@ -1,33 +1,45 @@
 ---
 id: "tr/titan/modules/metrics"
 slug: "/tr/docs/titan/modules/metrics"
-title: "Titan Metrikleri (titan-metrics)"
+title: "Titan Metrikleri"
 description: "Titan sayaçlarını, göstergelerini ve histogramlarını kaydedin, zaman serilerini sorgulayın ve bir depolama arka ucu seçin."
 locale: "tr"
 canonicalId: "titan/modules/metrics"
-canonicalSha256: "120efa5b9cd8463d"
+canonicalSha256: "37e00a43576abc4f"
 ---
 
-# Titan Metrikleri (titan-metrics) {#titan-metrics}
+# Titan Metrikleri {#titan-metrics}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
 
-Titan'a özgü sayaçlar, göstergeler (gauge) ve histogramlar, bir örneklem kuyruğu, zaman serisi sorguları ve bellek / PostgreSQL / SQLite depolama desteği. Paket ayrıca mevcut Prometheus kurulumları için yerel bir süreç toplayıcısı ve metin dışa aktarma özelliği sunar. Bir izleme sunucusu, HTTP rotası veya otomatik RPC enstrümantasyonu kurmaz.
+Titan'a özgü sayaçlar (counters), göstergeler (gauges) ve histogramlar, bir örneklem kuyruğu,
+zaman serisi sorguları ve bellek / PostgreSQL / SQLite depolama desteği. Paket ayrıca
+yerel bir süreç toplayıcısı ve mevcut Prometheus kurulumları için metin dışa aktarımı sağlar.
+Bir izleme sunucusu, HTTP rotası veya otomatik RPC enstrümantasyonu kurmaz.
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-Standart okuma yolu, yapılandırılmış depolamaya karşı `MetricsService.querySeries()` veya `getSnapshot()` çağrısıdır. `getPrometheusText()` ayrı bellek içi kayıt defterini (registry) serileştirir; depolama arka ucu değil, isteğe bağlı bir dışa aktarma yöntemidir. `prom-client` bağımlılığı yoktur. SQL bağdaştırıcıları çağıran tarafa ait bir Kysely bağlantısı alır; depolama türü tek başına bir veritabanı oluşturmaz.
+Standart okuma yolu, yapılandırılmış depolama üzerinden `MetricsService.querySeries()` veya
+`getSnapshot()` çağırmaktır. `getPrometheusText()` ise ayrı bellek içi kayıt defterini
+(registry) serileştirir; depolama arka ucu değil, isteğe bağlı bir dışa aktarım yoludur.
+`prom-client` bağımlılığı yoktur. SQL bağdaştırıcıları çağıran tarafa ait bir Kysely
+bağlantısı alır; yalnızca depolama türü belirtmek tek başına bir veritabanı oluşturmaz.
 
-## Ne zaman ihtiyaç duyarsınız? {#when-you-need-it}
+## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- **Panolar.** İş hacmi için sayaçlar, gecikme için histogramlar, kaynak kullanımı için göstergeler.
-- **Uygulama içi zaman serisi sorguları.** Prometheus kurmadan SQLite veya Postgres üzerine kalıcı olarak yazın ve doğrudan sorgulayın.
-- **Prometheus dışa aktarımı.** Kayıt defterinden standart `/metrics` metin biçimini üretin.
-- **Harici gözlemlenebilirlik yığını olmadan operatör konsolu.** Kalıcı Titan depolaması ve `OmnitronMetrics` cephesi, CLI ve web uygulamasının geçmişi ve veritabanı onayını doğrudan okumasına olanak tanır.
+- **Gösterge panelleri.** İş hacmi için sayaçlar, gecikme için histogramlar,
+  kaynak kullanımı için göstergeler.
+- **Uygulamanızın içinde zaman serisi sorguları.** Prometheus kurmadan doğrudan
+  SQLite veya Postgres'e kalıcı olarak yazın ve sorgulayın.
+- **Prometheus sunumu.** Kayıt defterinden standart `/metrics`
+  metin biçimini üretin.
+- **Harici gözlemlenebilirlik yığını olmadan operatör konsolu.** Kalıcı
+  Titan depolama katmanı ve `OmnitronMetrics` cephesi (facade),
+  CLI ve web uygulamasının geçmişi ve veritabanı onayını doğrudan okumasına olanak tanır.
 
-## Hızlı başlangıç {#quickstart}
+## Hızlı Başlangıç {#quickstart}
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -51,21 +63,27 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, storage?, isGlobal? })` üzerinden asenkron yapılandırma.
+`forRootAsync({ useFactory, inject?, storage?, isGlobal? })` üzerinden asenkron yapılandırma desteklenir.
 
-`collection.process` CPU, RSS, yığın (heap), harici bellek ve çalışma süresini kaydeder. GC, dosya tanımlayıcıları, olay döngüsü gecikmesi veya işletim sistemi yükünü ölçmez. `collection.system`, yalnızca `MetricsService` yapıcısına bir orkestratör geçirildiğinde alt metrikleri okur; modül fabrikası bir orkestratör sağlamaz. `collection.rpc` ve `collection.custom`, çalışma zamanı tüketicisi olmayan bildirilmiş seçeneklerdir. Bunları ayarlamak Netron enstrümantasyonu yapmaz veya açık kayıtları devre dışı bırakmaz.
+`collection.process`; CPU, RSS, heap, harici bellek ve çalışma süresini (uptime) kaydeder.
+GC, dosya tanımlayıcıları (file descriptors), olay döngüsü gecikmesi veya işletim sistemi yükünü ölçmez.
+`collection.system`, alt süreç metriklerini yalnızca `MetricsService` yapıcısına bir orkestratör
+geçirildiğinde okur; modül fabrikası bir orkestratör sağlamaz. `collection.rpc` ve
+`collection.custom` çalışma zamanında tüketicisi olmayan tanımlı seçeneklerdir. Bunları
+ayarlamak Netron'u enstrümante etmez veya açık kayıtları devre dışı bırakmaz.
 
 ## `IMetricsModuleOptions` {#imetricsmoduleoptions}
 
-| Seçenek             | Tür                                                                                                       | Varsayılan                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------- |
-| `appName`           | `string` — zorunlu; otomatik süreç örneklemlerini etiketler                                               | —                          |
-| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                                               | etkin, 5sn, tümü açık      |
+| Seçenek             | Tür                                                                           | Varsayılan               |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| `appName`           | `string` — zorunlu; otomatik süreç örneklemlerini etiketler                   | —                        |
+| `collection`        | `{ enabled?, interval?, process?, system?, rpc?, custom? }`                  | etkin, 5s, tümü açık     |
 | `storage`           | `{ type: 'memory' \| 'postgres' \| 'sqlite', batchSize?, flushInterval?, maxBufferSize?, maxBufferBytes? }` | `'memory'`, `200`, `5_000` |
-| `retention`         | `{ maxAge?, cleanupInterval? }`                                                                           | `'7d'`, `1h`               |
-| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                                                        | —                          |
-| `onError`           | Arka plan yazma/temizleme/senkronizasyon hataları için `(error, operation) => void`                        | —                          |
-| `isGlobal`          | `boolean`                                                                                                 | `false`                    |
+| `retention`         | `{ maxAge?, cleanupInterval? }`                                              | `'7d'`, `1h`             |
+| `maxSeries`         | `number` — canlı kayıt defteri serilerini sınırlayan pozitif güvenli tam sayı (yazma güncelliğine göre LRU çıkarma) | `10_000` |
+| `sync`              | `{ enabled?, onFlush?: (batch) => Promise<void> }`                           | —                        |
+| `onError`           | Arka plan yazma/temizleme/senkronizasyon hataları için `(error, operation) => void` | —                  |
+| `isGlobal`          | `boolean`                                                                     | `false`                  |
 
 ## `MetricsService` — API {#metricsservice--the-api}
 
@@ -95,41 +113,56 @@ class UsersService {
 
 ### Kayıt API'si {#recording-api}
 
-| Yöntem                                    | Amaç                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------- |
-| `record(sample)`                          | Tam olarak oluşturulmuş bir örneklem kaydet                                |
-| `recordBatch(samples[])`                  | Bir seferde çok sayıda örneklemi kuyruğa ekle                              |
-| `recordDurable(samples[])`                | Kalıcı işleme (commit) alındısını bekle                                    |
-| `recordTyped(type, name, labels, value)`  | **Tercih edilen** — kayıt defteri ile depolamayı senkron tutar             |
-| `getRegistry()`                           | Bellek içi kayıt defterine doğrudan erişim (yazma işlemleri geçmişi atlar) |
+| Yöntem                                                            | Amaç                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `record(sample)`                                                  | Tam oluşturulmuş bir örneklemi kaydet            |
+| `recordBatch(samples[])`                                          | Birden çok örneklemi tek seferde kuyruğa ekle    |
+| `recordDurable(samples[])`                                        | Kalıcı yazma (commit) makbuzunu bekle            |
+| `recordTyped(type, name, labels, value)`                          | **Tercih edilen** — kayıt defterini ve depolamayı senkronize tutar |
+| `getRegistry()`                                                   | Bellek içi kayıt defterine doğrudan erişim (yazmalar geçmişi atlar) |
 
-`recordTyped()` yöntemi standart giriş noktasıdır — kayıt defterini günceller ve geçmişi birlikte kuyruğa ekler. Kuyruk, yazma işlemi kalıcı olarak işlenene kadar geçicidir; bu sınırı beklemek için `recordDurable` kullanın. Daha düşük seviyeli `record`, halihazırda bir örneklem nesnesi oluşturduğunuz durumlar içindir. Özel kayıtlar kendi `app` etiketlerini sağlamalıdır: `appName`, `record`, `recordBatch` veya `recordTyped` tarafından eklenmez (`labels.app` eksik veya boş olduğunda `prepareMetricSample()` bunu `DAEMON_APP_LABEL = '__daemon__'` olarak normalleştirir).
-Yeni kuyruğa eklenmiş geçmişi sorgulamadan önce `flush()` çağrısı yapın. Sayaç kayıtları sağlanan gözlemi geçmişte saklarken kayıt defteri artışları biriktirir; SQL kovaları (bucket) `_total` veya `_count` ile biten adlar için son değeri tutar. Uygulamanız için kayıt kuralını tanımlamadan bu geçmişi kümülatif bir sayaç veya oran olarak yorumlamayın.
+`recordTyped()` yöntemi standart giriş noktasıdır; kayıt defterini
+günceller ve geçmişi birlikte kuyruğa alır. Yazma işlemi kalıcı olarak onaylanana
+kadar kuyruk geçicidir; bu sınırı beklemek için `recordDurable` kullanın. Daha alt seviye
+olan `record`, hâlihazırda bir örneklem nesnesi oluşturduğunuz durumlar içindir. Özel kayıtlar
+kendi `app` etiketini sağlamalıdır: `appName`, `record`, `recordBatch` veya `recordTyped`
+tarafından otomatik eklenmez (`labels.app` eksik veya boş olduğunda, `prepareMetricSample()`
+bunu `DAEMON_APP_LABEL = '__daemon__'` değerine normalize eder).
+Yeni kuyruğa alınmış geçmişi sorgulamadan önce `flush()` çağırın. Sayaç kayıtları
+sağlanan gözlemi geçmişte saklarken kayıt defteri artışları biriktirir;
+SQL kovaları (buckets) `_total` veya `_count` ile biten adlar için son değeri tutar.
+Uygulamanız için kayıt kuralını tanımlamadan bu geçmişi kümülatif bir sayaç veya oran (rate) olarak yorumlamayın.
 
 ### Sorgu API'si {#query-api}
 
-| Yöntem                  | Amaç                                                      |
-| ----------------------- | --------------------------------------------------------- |
-| `getSnapshot()`         | Uygulama bazlı anlık görüntü (hayalet filtrelenmiş)       |
-| `querySeries(filter)`   | Gruplama (bucketing) ile zaman serisi sorgulama           |
-| `getPrometheusText()`   | Standart Prometheus dışa aktarma biçimi                   |
-| `evictApp(app)`         | Belirli bir uygulama etiketi için tüm metrikleri sil      |
+| Yöntem                                                            | Amaç                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `getSnapshot()`                                                   | Uygulama bazında anlık görüntü (hayalet filtreli)|
+| `querySeries(filter)`                                             | Kovalama (bucketing) ile zaman serisi sorgula    |
+| `getPrometheusText()`                                             | Standart Prometheus sunum biçimi                 |
+| `evictApp(app)`                                                   | Belirtilen `app` etiketine ait tüm metrikleri sil|
 
 ### Yaşam Döngüsü {#lifecycle}
 
-| Yöntem               | Amaç                                                              |
-| -------------------- | ----------------------------------------------------------------- |
-| `start()`            | Periyodik toplama + boşaltma + temizlemeyi başlat                 |
-| `stop()`             | Tamponları boşalt, toplamayı durdur                               |
-| `flush()`            | Kabul edilen örneklemleri bekle; başarısız yığınları yeniden deneme için koru |
-| `getStorageStatus()` | Kuyruğu, işleme kanıtlarını ve hataları incele                   |
-| `cleanup()`          | Saklama politikasını uygula                                       |
+| Yöntem                                                            | Amaç                                             |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| `start()`                                                         | Periyodik toplama + boşaltma + temizlemeyi başlat|
+| `stop()`                                                          | Tamponları boşalt, toplamayı durdur              |
+| `flush()`                                                         | Kabul edilen örneklemleri bekle; başarısız grupları yeniden deneme için koru |
+| `getStorageStatus()`                                              | Kuyruğu, yazma (commit) kanıtlarını ve hataları incele |
+| `cleanup()`                                                       | Saklama (retention) politikasını uygula          |
 
-## `recordTyped` neden önemlidir (T#74) {#why-recordtyped-matters-t74}
+## `recordTyped` Neden Önemlidir (T#74) {#why-recordtyped-matters-t74}
 
-`recordTyped(type, name, labels, value)` kayıt defteri işlemini açıkça seçer ve sağlanan gözlemi geçmiş için kuyruğa ekler. `record(sample)` mevcut bir metrik tanımını kullanır ve bilinmeyen adları varsayılan olarak gösterge kabul eder. Doğrudan `getRegistry()` yazmaları ve `@Metrics` dekoratörü yalnızca kayıt defterini günceller.
+`recordTyped(type, name, labels, value)` kayıt defteri işlemini açıkça seçer
+ve sağlanan gözlemi geçmiş için kuyruğa alır. `record(sample)` mevcut bir
+metrik tanımını kullanır ve bilinmeyen adları varsayılan olarak gösterge (gauge) kabul eder.
+Doğrudan `getRegistry()` yazmaları ve `@Metrics` dekoratörü yalnızca kayıt defterini günceller.
 
-Bu yolların görünürlükleri farklıdır: metin dışa aktarımında yer alan bir değerin `querySeries()` içinde bulunması gerekmez. Kayıt defteri sürece özeldir ve yeniden başlatmada SQL geçmişinden yeniden oluşturulmaz. Her iki yolu da test ederken açık kayıtlar ve bir boşaltma (flush) işlemi kullanın.
+Bu yolların görünürlüğü farklıdır: metin dışa aktarımında bulunan bir değerin
+`querySeries()` içinde bulunması gerekmez. Kayıt defteri sürece özgüdür (process-local)
+ve yeniden başlatmada SQL geçmişinden yeniden oluşturulmaz. Her iki yolu da test ederken
+açık kayıtlar ve bir `flush` çağrısı kullanın.
 
 ## `MetricsQueryFilter` — zaman serisi sorgularının yapısı {#metricsqueryfilter--the-shape-of-time-series-queries}
 
@@ -156,7 +189,7 @@ interface MetricsTimeSeries {
 }
 ```
 
-Tipik bir pano sorgusu:
+Tipik bir gösterge paneli sorgusu:
 
 ```typescript
 const series = await metrics.querySeries({
@@ -168,7 +201,8 @@ const series = await metrics.querySeries({
 });
 ```
 
-`limit`, seri başına nokta sayısını sınırlar; bir imleç (cursor) veya kararlı sayfalama sözleşmesi yoktur. Ofset varsaymak yerine başka bir sorgu için zaman aralığını daraltın.
+`limit` seri başına nokta sayısını sınırlar; bir imleç (cursor) veya kararlı sayfalama
+sözleşmesi yoktur. Ofset (offset) varsaymak yerine yeni bir sorgu için zaman aralığını daraltın.
 
 ## `MetricsSnapshot` — `getSnapshot()` ne döndürür {#metricssnapshot--what-getsnapshot-returns}
 
@@ -193,44 +227,96 @@ interface MetricsSnapshot {
 }
 ```
 
-Anlık görüntüler `cpu_percent`, `memory_bytes`, `rpc_requests_total` ve `app_status` gibi bilinen aileleri yorumlar. Rastgele özel metriklerin bir özeti değildirler. Omnitron arka plan hizmeti (daemon) uygulama durumunu ve filo gözlemlerini sağlar; tek başına çalışan bir modül uzak uygulamaları keşfetmez.
+Anlık görüntüler (snapshots) `cpu_percent`, `memory_bytes`, `rpc_requests_total`,
+`app_instances` ve `app_status` gibi bilinen metrik ailelerini yorumlar. Rastgele özel
+metriklerin bir özeti değildirler. Uygulama durumunu ve filo gözlemlerini Omnitron arka plan
+hizmeti (daemon) sağlar; tek başına çalışan bir modül uzak uygulamaları keşfetmez. Bir orkestratör
+aracılığıyla alt süreç metriklerini toplarken `MetricsCollector`, her yoklamada uygulama
+başına çalışan (worker) satırlarını birleştirir (`labels: { app, source: 'child' }`, `pid`
+hariç tutulur): `app_instances` üretir, `cpu`, `memory`, `requests` ve `errors` değerlerini
+toplar (yoklanan mutlak RPC toplamları için `MetricsRegistry.setCounter` kullanarak), en küçük
+`uptime` değerini alır, yalnızca tüm çalışanlar `'online'` bildirdiğinde `app_status = 1`
+olarak ayarlar, yöntem başına RPC deltalarının (`labels.method`) uygulama düzeyindeki toplamların
+üzerine yazmasını önler, çakışan eski `getMetrics()` yoklamalarını atar ve `stop()` sırasında
+devam eden yoklamaları geçersiz kılar. Alt süreç metriklerini `pid` ile filtreleyen gösterge
+panelleri bunun yerine `app` ve `source` etiketlerini kullanmalıdır.
 
 ### Hayalet uygulama filtreleme {#ghost-app-filtering}
 
-İnce ama önemli bir özellik: `getSnapshot()`, en yeni `app_status` örneklemi `max(3 × collection.interval, 30_000)` ms değerinden daha eski olan uygulamaları filtreler. Bu filtre olmadan halka tampon (ring buffer), orkestratörün artık bildirmediği uygulamaları (yeniden adlandırılmış, kaldırılmış, geliştirme modunda yeniden yüklenmiş vb.) "çevrimdışı" olarak göstermeye devam eder ve `totals.apps` değerini hayaletlerle şişirir.
+İnce ama önemli bir özellik: `getSnapshot()`, en güncel `app_status`
+örneklemi `max(3 × collection.interval, 30_000)` ms'den eski olan
+uygulamaları filtreler. Bu filtre olmasaydı, halka tampon (ring buffer)
+orkestratörün artık bildirmediği uygulamaları (yeniden adlandırılmış,
+kaldırılmış, geliştirme modunda yeniden yüklenmiş vb.) "offline" olarak
+göstermeye devam eder ve `totals.apps` değerini hayalet kayıtlarla şişirirdi.
 
-Eskime çarpanı 3× olarak sabitlenmiştir (normal boşaltma seğirmesini (flush jitter) atlatabilecek en küçük değer). Daha uzun bir `collection.interval` yapılandırarak alt sınırı geçersiz kılabilirsiniz.
+Bayatlama (staleness) çarpanı 3× olarak sabitlenmiştir (normal boşaltma
+seğirmesini atlatabilecek en küçük değer). Daha uzun bir `collection.interval`
+yapılandırarak bu alt sınırı geçersiz kılabilirsiniz.
 
-## Depolama ve commit sınırları {#storage-and-commit-boundaries}
+## Depolama ve işlem onay sınırları {#storage-and-commit-boundaries}
 
-| Arka uç | Kurulum | Yeniden başlatmada korunanlar |
+| Arka Uç | Kurulum | Yeniden başlatmada ne korunur |
 | --- | --- | --- |
-| `memory` | Varsayılan; SQL çalışma zamanı bağımlılığı yok | Hiçbir şey; sınırlı bir halka tamponu son ölçümleri sunar |
-| `sqlite` | Çağıranın yönettiği bir Kysely bağlantısı; WAL + FULL/EXTRA veya geri alma günlüğü (rollback journal) + EXTRA | Veritabanı dosyasındaki commit edilmiş satırlar |
-| `postgres` | Çağıranın yönettiği bir Kysely bağlantısı ve kayıtlı bir şema migrasyonu | Günlük tutulan (logged) tablodaki commit edilmiş satırlar |
+| `memory` | Varsayılan; SQL çalışma zamanı bağımlılığı yok | Hiçbir şey; sınırlı bir halka arabellek son okumaları sunar |
+| `sqlite` | Çağıranın yönettiği bir Kysely bağlantısı; WAL + FULL/EXTRA veya rollback journal + EXTRA | Veritabanı dosyasındaki onaylanmış (committed) satırlar |
+| `postgres` | Çağıranın yönettiği bir Kysely bağlantısı ve kayıtlı bir şema migrasyonu | Günlük kaydı tutulan (logged) tablodaki onaylanmış satırlar |
 
-Omnitron, master düğümlerde PostgreSQL'i ve güncellenmiş slave daemon'larda SQLite'ı seçer. `monitoring.metrics.historyMaxAge` ayarı saklama süresini sağlar (varsayılan `7d`); bağımsız Titan uygulamaları ise doğrudan `retention.maxAge` ayarını kullanır. Bağımsız Titan uygulamaları, `METRICS_STORAGE_TOKEN` token'ını uygun adaptörle kaydederek bu özelliği etkinleştirir. Bir depolama türü seçmek veritabanı bağlantısı oluşturmaz. `forRootAsync`, `storage: { useFactory, inject }` sağlayıcısını kabul eder; bir sağlayıcı olmadan kalıcı bir yapılandırma verildiğinde sessizce bellek kullanımına geçmek yerine bunu reddeder. Kysely isteğe bağlı bir eş bağımlılıktır (peer dependency); seçtiğiniz veritabanı için ilgili sürücüyü kurun.
+Omnitron, master düğümlerde PostgreSQL'i ve güncellenmiş slave daemon'larda SQLite'ı seçer.
+`monitoring.metrics.historyMaxAge` ayarı saklama süresini belirler (varsayılan
+`7d`); bağımsız Titan uygulamaları ise doğrudan `retention.maxAge` kullanır.
+Bağımsız Titan uygulamaları, uygun adaptörle `METRICS_STORAGE_TOKEN` kaydı
+yaparak bu özelliği etkinleştirir. Depolama türü seçmek bir veritabanı
+bağlantısı oluşturmaz. `forRootAsync`, bir `storage: { useFactory, inject }`
+sağlayıcısı kabul eder; bellek kullanmaya sessizce geri dönmek yerine, sağlayıcı
+olmayan kalıcı bir yapılandırmayı reddeder.
+Kysely isteğe bağlı bir eş bağımlılıktır (peer dependency); seçtiğiniz veritabanı için sürücüyü yükleyin.
 
-`PostgresMetricsStorage.write(samples)` ve `SQLiteMetricsStorage.write(samples)`, transaction commit edildikten sonra çözümlenir (resolve). Dahili bir kuyrukları veya boşaltma (flush) zamanlayıcıları yoktur. Hatalar çağrıyı reddeder (reject). Tüm INSERT parçaları ve isteğe bağlı `afterWrite(trx, samples)` outbox geri çağrısı aynı transaction'ı paylaşır. Geri çağrı yalnızca yeni eklenen örnekleri alır; bu nedenle aynı kimliklerle (ID) yapılan bir yeniden deneme outbox'a iki kez ekleme yapamaz. `writeInTransaction`, çağıranın yönettiği bir transaction'a katılır (ve `PostgresMetricsStorage.withReceiptTransaction`, metrik alındılarıyla birlikte transaction içinde bir geri çağrı çalıştırır); kalıcılığı yalnızca en dıştaki commit onaylar. Başka bir transaction'a katılmadan önce SQLite adaptörünü başlatın (`initialize()`) ve bir SQL adaptörünü doğrudan yönetiyorsanız kapatma (teardown) sırasında `dispose()` çağırın. `SqlMetricsStorageOptions`; `batchSize` (varsayılan `500`, azami `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`, `statementTimeoutMs` (varsayılan `10_000` ms, azami `60_000` ms) ve `afterWrite` seçeneklerini kabul eder. Paket kök dışa aktarımları ayrıca `MemoryMetricsStorage(capacity = 10_000)`, `MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`, `prepareMetricSample(sample)` ve `DAEMON_APP_LABEL` bileşenlerini içerir.
+`PostgresMetricsStorage.write(samples)` ve `SQLiteMetricsStorage.write(samples)`,
+işlem (transaction) onaylandıktan (commit) sonra çözümlenir. Dahili bir kuyrukları veya boşaltma zamanlayıcıları yoktur.
+Hatalar çağrıyı reddeder. Tüm INSERT parçaları ve isteğe bağlı `afterWrite(trx, samples)`
+outbox geri çağrısı bu işlemi paylaşır. Geri çağrı yalnızca yeni eklenen örnekleri alır;
+bu nedenle aynı ID'lerle yapılan bir yeniden deneme outbox'a ikinci kez ekleme yapamaz. `writeInTransaction`
+çağıranın yönettiği bir işleme katılır (ve `PostgresMetricsStorage.withReceiptTransaction`
+metrik alındılarıyla birlikte işlemsel bir geri çağrı çalıştırır); yalnızca dıştaki işlem onayı
+kalıcılığı kesinleştirir. Başka bir işleme katılmadan önce SQLite adaptörünü başlatın (`initialize()`)
+ve bir SQL adaptörünü doğrudan yönetirken kapatma sırasında `dispose()` çağrısı yapın. `SqlMetricsStorageOptions`;
+`batchSize` (varsayılan `500`, maks. `4_000`), `initializeSchema`, `maxQueryPoints`, `maxQuerySeries`,
+`statementTimeoutMs` (varsayılan `10_000` ms, maks. `60_000` ms) ve `afterWrite` seçeneklerini kabul eder.
+Paket kök dışa aktarımları arasında `MemoryMetricsStorage(capacity = 10_000)`,
+`MetricsRegistry`, `MetricsCollector`, `parseMaxAge(age)`,
+`prepareMetricSample(sample)` ve `DAEMON_APP_LABEL` de bulunur.
 
 ### Şemayı bir kez uygulayın {#apply-the-schema-once}
 
-Titan, değişmez `METRICS_POSTGRES_SCHEMA_V1` ve `METRICS_SQLITE_SCHEMA_V1` DDL tanımlarına sahiptir. PostgreSQL şema değişiklikleri, bir yazma işlemi sırasında fırsatçı biçimde değil, uygulamanın migrasyon çatısı üzerinden çalıştırılır:
+Titan, değişmez `METRICS_POSTGRES_SCHEMA_V1`, `METRICS_POSTGRES_SCHEMA_V2`
+ve `METRICS_SQLITE_SCHEMA_V1` DDL'lerinin sahibidir. **Yeni** PostgreSQL şemaları için,
+daha geniş olan `(name, app, series, timestamp DESC)` indeksini
+`(name, app, timestamp DESC)` üzerindeki daha dar `metrics_samples_name_app_time` indeksiyle
+değiştiren `METRICS_POSTGRES_SCHEMA_V2` tercih edilmelidir; mevcut V1 migrasyonlarını ise
+`METRICS_POSTGRES_SCHEMA_V1` üzerinde sabit tutun (mevcut bir veritabanında çevrimiçi indeks değiştirme,
+ayrı incelenen bir bakım adımıdır). PostgreSQL şema değişiklikleri bir yazma işlemi sırasında fırsatçı şekilde değil,
+uygulamanın migrasyon çerçevesi üzerinden çalıştırılır:
 
 ```typescript
-import { METRICS_POSTGRES_SCHEMA_V1 } from '@omnitron-dev/titan-metrics';
+import { METRICS_POSTGRES_SCHEMA_V2 } from '@omnitron-dev/titan-metrics';
 import { defineSqlMigration } from '@omnitron-dev/titan-database/migration';
 
 export const migration = defineSqlMigration(
   '001_metrics',
-  METRICS_POSTGRES_SCHEMA_V1.join(';\n'),
+  METRICS_POSTGRES_SCHEMA_V2.join(';\n'),
   'DROP TABLE metrics_samples',
 );
 ```
 
-Omnitron bunu herkese açık migrasyon API'si aracılığıyla `015_persistent_metrics` olarak kaydeder. Omnitron kullanan uygulama geliştiricilerinin Kysera'yı doğrudan içe aktarmasına gerek yoktur. Mevcut `metrics_raw` tabloları devralınmaz veya silinmez: yeni sözleşme `metrics_samples` tablosunu, epoch milisaniyelerini, kararlı örnek kimliklerini (ID) ve indekslenmiş seri kimliğini kullanır. SQLite başlatma işlemi bu tabloyu idempotent (eşgüçlü) olarak oluşturur; tablonun oluşturulmasını kendi migrasyonlarınız yönetiyorsa `initializeSchema: false` kullanın. Kurulum hataları yukarı iletilir ve yeniden denenebilir durumda kalır.
+Omnitron bunu kendi genel migrasyon API'si aracılığıyla `015_persistent_metrics` olarak
+kaydeder. Omnitron kullanan uygulama geliştiricilerinin Kysera'yı doğrudan içe aktarması gerekmez.
+Mevcut `metrics_raw` tabloları devralınmaz veya silinmez: yeni sözleşme
+`metrics_samples`, epoch milisaniye, kararlı örnek ID'leri ve indekslenmiş seri kimliği kullanır.
+SQLite başlatma işlemi bu tabloyu eşgüdümlü (idempotent) olarak oluşturur; tabloyu kendi
+migrasyonlarınız oluşturuyorsa `initializeSchema: false` kullanın. Kurulum hataları yukarı yayılır ve yeniden denenebilir kalır.
 
-### Kalıcı bir yazmayı bekleyin {#await-a-durable-write}
+### Kalıcı bir yazma işlemini bekleyin {#await-a-durable-write}
 
 ```typescript
 import { MetricsService, PostgresMetricsStorage } from '@omnitron-dev/titan-metrics';
@@ -247,23 +333,65 @@ const receipt = await metrics.recordDurable([{
 // receipt: { durability: 'persistent', samples: 1, committedAt: ISO timestamp }
 ```
 
-Bir kimlik (ID), değişmez tek bir örneği tanımlar. Aynı kimliği farklı verilerle yeniden kullanmak yazma işlemini reddeder. `recordDurable`, bellek depolamasını veya beyan edilmemiş kalıcılığı reddeder. PostgreSQL için `fsync=on`, `full_page_writes=on` ve günlük tutulan (logged) bir tablo gerekir; yazma işlemleri transaction'a özel `synchronous_commit=on` ayarını yapar. SQLite için `synchronous=FULL` veya `EXTRA` ile WAL ya da `synchronous=EXTRA` ile disk geri alma günlüğü (rollback journal) gerekir. OFF/MEMORY günlükleme reddedilir. Adaptör, ayarları başlatmadan önce ve her yazma transaction'ı içinde doğrular; çağıranın PRAGMA ayarlarını asla değiştirmez. Bu davranış [SQLite'ın kalıcılık matrisini](https://sqlite.org/pragma.html#pragma_synchronous) izler. Bellek içi (in-memory) bir SQLite veritabanı geçici (volatile) olarak raporlanır. Veritabanı commit işlemi, bir yedeği veya replikaların erişilebilirliğini garanti etmez.
+Bir ID, tek bir değişmez örneği tanımlar. Farklı verilerle yeniden kullanılması yazma işlemini
+reddeder. `recordDurable`, bellek depolamasını veya dayanıklılığı beyan edilmemiş adaptörleri reddeder. PostgreSQL;
+`fsync=on`, `full_page_writes=on` ve günlük kaydı tutulan (logged) bir tablo gerektirir; yazma işlemleri işlem-yerel
+`synchronous_commit=on` ayarlar. SQLite, `synchronous=FULL` veya `EXTRA` ile WAL
+ya da `synchronous=EXTRA` ile disk tabanlı rollback journal gerektirir. OFF/MEMORY günlükleme
+reddedilir. Adaptör, ayarları başlatmadan önce ve her yazma işleminin içinde doğrular;
+çağıranın PRAGMA ayarlarını asla değiştirmez. Bu davranış
+[SQLite dayanıklılık matrisini](https://sqlite.org/pragma.html#pragma_synchronous) takip eder.
+Bellek içi bir SQLite veritabanı uçucu (volatile) olarak raporlanır. Veritabanı işlem onayı, bir yedeği veya replikaların erişilebilirliğini garanti etmez.
 
-### Tamponlu toplama ve tanılama {#buffered-collection-and-diagnostics}
+### Arabellekli toplama ve tanılama {#buffered-collection-and-diagnostics}
 
-`record`, `recordBatch` ve `recordTyped` senkron toplama çağrılarıdır; **commit onayı değildir**. Servis, kuyruğa almadan önce kimlikleri (ID) atar. `flush()`, çağrıdan önce kabul edilen tüm örnekleri (devam eden bir yazma işlemi dahil) bekler; `stop()` toplamayı durdurur ve son boşaltmayı (flush) bekler. Başarısız olan bir yazma işlemi, yeniden deneme için grubunu (batch) korur. Commit edilene kadar bu kuyruk geçicidir. Çağıranın kalıcılık sonucuna ihtiyaç duyduğu durumlarda `await` ile beklenen API'yi kullanın.
+`record`, `recordBatch` ve `recordTyped` eşzamanlı toplama çağrılarıdır; **işlem onayı
+bildirimleri değildir**. Servis, kuyruğa almadan önce ID'leri atar. `flush()`, yürütülmekte olan bir yazıcı da dahil olmak üzere
+çağrıdan önce kabul edilen tüm örnekleri bekler; `stop()` toplamayı durdurur
+ve son boşaltmayı (flush) bekler. Başarısız olan bir yazma, yığınını yeniden deneme için saklar.
+Onaylanana kadar bu kuyruk uçucudur. Çağıranın bir kalıcılık sonucuna ihtiyacı olduğunda
+beklemeli (awaited) API'yi kullanın.
 
-Kuyruk varsayılan olarak, devam eden yazmalar dahil 50.000 örnek ve 16 MiB serileştirilmiş UTF-8 veri kapasitesine sahiptir (`storage.maxBufferSize`, `storage.maxBufferBytes`). Taşma durumunda yeni örneklerin kalıcı depolamaya yazılması reddedilir ve `droppedSamples` sayacı artırılır; bu durum commit edilmiş bir yazma ile karıştırılamaz. Arka plan hataları yakalanır, `getStorageStatus()` tarafından sunulur ve isteğe bağlı `onError(error, operation)` geri çağrısına gönderilir. Açık yazma, boşaltma (flush) ve temizleme çağrıları yine de hata ile reddedilir. Sayaçlar bu süreci tanımlar; veritabanı geçmişi sürecin yeniden başlatılması veya değiştirilmesi sonrasında da korunur.
+Kuyruk varsayılan olarak, yürütülmekte olan yazmalar dahil 50.000 örnek ve 16 MiB serileştirilmiş UTF-8 verisiyle
+sınırlıdır (`storage.maxBufferSize`, `storage.maxBufferBytes`). Arabelleğe almadan önce
+`prepareMetricSample()` son normalize edilmiş etiket kümesini doğrular
+(normalize edilmiş `app` dahil en fazla **64 anahtar** ve **8.192 UTF-8 bayt** serileştirilmiş JSON;
+anahtarlar `<= 256` karakter ve metin değerleri `<= 4.096` karakter):
+boyutu aşan arabellekli örnekler sonraki yazmaları engellemeden `droppedSamples` sayacını artırırken,
+doğrudan SQL veya `recordDurable()` çağrıları hatayla reddedilir. İlişkilendirilmiş replika alımında
+(`writeInTransaction(trx, samples, sender)`), güvenilir bir `sender` (`labels.node` ile eşleşen
+`<= 128` boşluksuz karakter) bir ekstra etiket anahtarı alır ve tam etiket kümesini saklayıp
+özetlerken (hashing) `node` etiketini 8.192 baytlık kaynak bütçesinden hariç tutar. Taşma (overflow),
+yeni örneklerin kalıcı hale getirilmesini reddeder ve `droppedSamples` sayacını artırır;
+onaylanmış bir yazma ile karıştırılamaz. Arka plan hataları yakalanır,
+`getStorageStatus()` ile sunulur ve isteğe bağlı `onError(error, operation)` geri çağrısına gönderilir.
+Açık yazmalar, flush ve temizleme işlemleri yine de reddedilir. Sayaçlar bu süreci tanımlar;
+veritabanı geçmişi süreç yenilense bile korunur.
 
-Durum bilgisi; bekleyen örnek/bayt sayılarını, kapasiteyi, kuyruğa alınma zamanı en eski olan örneği, son tamamlanan yazmayı, başarısız yazmaları, bilinen kayıpları, yazma/saklama/geri çağrı hatalarını ve depolama kalıcılığını içerir. Omnitron aynı yorumu `omnitron metrics --json`, daemon sağlığı ve Console Metrics sayfasında sunar. Bağlantısı kesilmiş bir durum sorgusu (poll), ekranda yeşil bir kalıcılık onayı bırakmamalıdır.
+Durum bilgisi bekleyen örnek/bayt sayılarını, kapasiteyi, en eski kuyruğa alma zamanını, son
+tamamlanan yazmayı, başarısız yazmaları, bilinen kayıpları, yazma/saklama/geri çağrı hatalarını ve
+depolama dayanıklılığını içerir. Omnitron aynı yorumlamayı `omnitron metrics
+--json`, daemon sağlığı ve Console Metrics sayfasında sunar. Bağlantısı kesilmiş bir durum sorgusu
+ekranda yeşil bir kalıcılık iddiası bırakmamalıdır.
 
-`sync.onFlush`, transaction tabanlı bir outbox değil, yazma sonrası bir bildirimdir. Başarısızlığı ayrı olarak raporlanır ve halihazırda commit edilmiş bir depolama yazmasını asla yeniden denemez. Güvenilir kuyruğa ekleme için sağlanan transaction ile birlikte `afterWrite` kullanın.
+`sync.onFlush` yazma sonrası bir bildirimdir, işlemsel bir outbox değildir. Başarısız olması
+ayrıca raporlanır ve halihazırda onaylanmış bir depolama yazmasını asla yeniden denemez. Güvenilir kuyruğa alma için
+sağlanan işlemle birlikte `afterWrite` kullanın.
 
 ### Sınırlı geçmiş sorguları {#bounded-history-queries}
 
-Adlar, uygulamalar ve etiketler, seri başı sınırlar uygulanmadan önce SQL içinde filtrelenir. Düğüm (node) etiketleri ayrı seriler olarak kalır. `limit` seri başına 1–2000 nokta arasındadır (varsayılan 120); `from` belirtilmediğinde SQL adaptörleri varsayılan olarak son 24 saati kullanır. Zaman dilimleri (time buckets), gauge metriklerinin ortalamasını alır ve son `*_total`/`*_count` değerini korur. Sınırlar yalnızca ilk satırları değil, istenen tüm zaman penceresini kapsar. Limitler en yeni noktalara uygulanır.
+İsimler, uygulamalar ve etiketler seri başına sınırlardan önce SQL'de filtrelenir. Node etiketleri
+ayrı seriler olarak kalır. `limit`, seri başına 1–2000 noktadır (varsayılan 120); `from` belirtilmediğinde
+SQL adaptörleri varsayılan olarak son 24 saati alır. Zaman aralıkları (time buckets) gauge'ların ortalamasını alır
+ve son `*_total`/`*_count` değerini korur. Sınırlar yalnızca ilk satırları değil, istenen pencerenin tamamını kapsar.
+Limitler en yeni noktalara uygulanır.
 
-Sonuçlar varsayılan olarak 100.000 nokta ve 1.024 seri ile sınırlandırılmıştır. `maxQueryPoints` ve `maxQuerySeries` adaptör seçenekleri bu bütçeleri düşürebilir; seri sınırı 4.096'ya kadar yükseltilebilir. PostgreSQL sorgularının varsayılan ifade zaman aşımı (statement timeout) 10 saniyedir. Bütçe aşıldığında, geçmişi sessizce kırpmak yerine sorguyu daraltma talimatı içeren bir hata ile reddedilir. Etiketler seri başına bir kez döndürülür. Örnekler en fazla 64 string etiketine ve 8 KiB serileştirilmiş etikete izin verir. Kardinaliteyi düşük tutun.
+Sonuçlar varsayılan olarak 100.000 nokta ve 1.024 seri ile sınırlandırılır. Adaptör seçenekleri
+`maxQueryPoints` ve `maxQuerySeries` bu bütçeleri düşürebilir; seri sınırı
+4.096'ya çıkarılabilir. PostgreSQL sorgularında varsayılan olarak 10 saniyelik ifade zaman aşımı (statement timeout) vardır.
+Aşılan bir bütçe, sorgunun daraltılması talimatıyla reddedilir; geçmişi
+sessizce kırpmaz. Etiketler seri başına bir kez döndürülür. Örnekler
+en fazla 64 metin etiketine ve 8 KiB serileştirilmiş etikete izin verir. Kardinaliteyi düşük tutun.
 
 ## `@Metrics` dekoratörü {#metrics-decorator}
 
@@ -279,15 +407,21 @@ async process(order: Order) { /* … */ }
 async processNamed(order: Order) { /* … */ }
 ```
 
-Dekoratör, `method` etiketi olarak kullanılan isteğe bağlı tek bir `metricName` string'i alır (varsayılan olarak `ClassName.methodName`). Sarmalanan metodu otomatik olarak enstrümante eder ve her çağrıda üç kayıt defteri (registry) metriği kaydeder:
+Dekoratör tek bir isteğe bağlı `metricName` metni alır — bu değer
+`method` etiketi olarak kullanılır (varsayılan olarak `ClassName.methodName`). Sarmalanan
+metodu otomatik olarak enstrümante eder ve her çağrıda üç kayıt defteri (registry) metriği kaydeder:
 
-| Kayıt defteri metriği | Tür | Etiketler |
+| Kayıt defteri metriği            | Tür       | Etiketler          |
 | -------------------------------- | --------- | ------------------ |
 | `rpc_requests_total`             | counter   | `method`, `status` |
 | `rpc_request_duration_seconds`   | histogram | `method`           |
 | `rpc_errors_total`               | counter   | `method`, `error`  |
 
-> **Bağlantı (wiring) gereklidir.** Dekoratör, kendi `MetricsService` örneğini, sınıf örneğini (instance) anahtar olarak kullanan bir `WeakMap` üzerinden okur — DI bağlama sırasında `attachMetricsService(instance, service)` çağrısı yapın; aksi halde dekoratör sessizce hiçbir şey kaydetmez. Yalnızca kayıt defterine (Prometheus sunumu) yazar; bu metrikler depolama tamponuna gönderilmez.
+> **Bağlantı (wiring) gereklidir.** Dekoratör, `MetricsService` örneğini
+> sınıf örneğine göre anahtarlanmış bir `WeakMap` üzerinden okur — DI bağlantısı sırasında
+> `attachMetricsService(instance, service)` çağrısı yapın, aksi takdirde dekoratör sessizce
+> hiçbir şey kaydetmez. Yalnızca kayıt defterine (Prometheus sunumu) yazar; bu metrikler
+> depolama arabelleğine gönderilmez.
 
 ## Prometheus sunumu {#prometheus-exposition}
 
@@ -299,23 +433,32 @@ const text = await this.metrics.getPrometheusText();
 // ...
 ```
 
-Mevcut bir izleme sistemi bu biçime ihtiyaç duyuyorsa, bunu gerekli erişim politikasıyla birlikte uygulamanın yönettiği bir HTTP rotası üzerinden sunun. Titan modülü `/metrics` uç noktasını açmaz. Omnitron daemon'unun kendi isteğe bağlı MetricsServer bileşeni vardır. Geçerli metrik adları ve sınırlı etiketler kullanın; serileştirici bunları yeniden adlandırmaz.
+Mevcut bir izleme sisteminin bu formata ihtiyacı varsa, bunu gerekli erişim politikasıyla
+uygulamanın sahip olduğu bir HTTP rotası üzerinden sunun. Titan modülü
+`/metrics` uç noktasını açmaz. Omnitron daemon'unun kendi isteğe bağlı MetricsServer'ı vardır.
+Geçerli metrik adları ve sınırlı etiketler kullanın; serileştirici bunları yeniden adlandırmaz.
 
 ## RPC yüzeyi — `OmnitronMetrics` {#rpc-surface--omnitronmetrics}
 
-Gerektiğinde `MetricsRpcService` hizmetini Netron üzerinde açıkça dışa açın. Bağımsız servis [`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/titan-metrics/src/rpc-service.ts) dosyasında tanımlanmıştır.
+Gerektiğinde `MetricsRpcService` servisini Netron üzerinde açıkça dışa açın. Bağımsız servis
+[`packages/titan-metrics/src/rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/titan-metrics/src/rpc-service.ts) dosyasında tanımlanmıştır.
 
-| Metot | Dönüş | Yetkilendirme |
+| Metot                          | Dönüş Değeri                  | Yetkilendirme       |
 | ------------------------------ | ----------------------------- | ------------------- |
 | `getSnapshot()`                | `MetricsSnapshot`             | `allowAnonymous`    |
 | `querySeries(filter)`          | `MetricsTimeSeries[]`         | `allowAnonymous`    |
 | `getPrometheusText()`          | `string`                      | `allowAnonymous`    |
-| `getStorageStatus()`           | `MetricsStorageStatus`        | kimlik doğrulama gerektirir |
-| `cleanup()`                    | `{ cleaned: true }`           | kimlik doğrulama gerektirir |
-| `flush()`                      | `{ flushed: true }`           | kimlik doğrulama gerektirir |
-| `evictApp({ app })`            | `{ evicted: true }`           | kimlik doğrulama gerektirir |
+| `getStorageStatus()`           | `MetricsStorageStatus`        | `@Public({ auth: true })` |
+| `flush()`                      | `{ flushed: true }`           | `roles: ['admin', 'operator', 'service_role']` |
+| `cleanup()`                    | `{ cleaned: true }`           | `roles: ['admin']`  |
+| `evictApp({ app })`            | `{ evicted: true }`           | `roles: ['admin']`  |
 
-Bağımsız Titan RPC servisi, mevcut entegrasyonlar için anonim anlık görüntü/geçmiş/tarama (scrape) metotlarını korur. Omnitron cephesi (facade); okumalar için viewer, operator, admin veya control-plane rollerini, boşaltma (flush) için operator/control-plane yetkisini, temizleme (cleanup) ve çıkarma (eviction) için ise yönetici (administrator) yetkisini gerektirir. Özel Prometheus HTTP uç noktası kendi yapılandırılmış kimlik doğrulama politikasını izler.
+Bağımsız Titan RPC servisi, mevcut entegrasyonlar için anonim anlık görüntü/geçmiş/scrape
+metotlarını korurken `getStorageStatus` için kimliği doğrulanmış erişim, `flush` için
+`['admin', 'operator', 'service_role']`, `cleanup` ve `evictApp` için ise `['admin']`
+rollerini zorunlu kılar. Omnitron cephesi (facade) ek olarak okumalar için viewer, operator, admin
+veya control-plane rollerini gerektirir. Özel Prometheus HTTP uç noktası
+kendi yapılandırılmış kimlik doğrulama politikasını izler.
 
 ```typescript
 const metricsClient = await peer.queryInterface<MetricsRpcService>('OmnitronMetrics');
@@ -338,23 +481,40 @@ flowchart LR
   Storage -- ghost-filter --> Snap[MetricsSnapshot]
 ```
 
-Temel değişmezler:
+Temel değişmezler (invariants):
 
-- **Tek bir sınırlı kuyruk.** Başarısız gruplar (batch) yeniden denenene kadar kimliklerini korur; taşma durumları kayıp olarak raporlanır.
-- **Tek bir beklenen boşaltma (flush).** Eşzamanlı çağıranlar bağımlı oldukları yazma işlemlerini bekler; meşgul bir yazıcı asla tamamlanmış bir boşaltma olarak kabul edilmez.
-- **Saklama politikası periyodik olarak çalışır.** `cleanupInterval` varsayılan olarak `3_600_000` ms (`1h`) değerindedir ve `maxAgeMs` süresini depolama arka ucuna uygular (SQL adaptörleri sabit bir aralık yerine uyarlanabilir bir saklama zamanlayıcısı kullanır).
+- **Tek sınırlı kuyruk.** Başarısız yığınlar yeniden denemeye kadar kimliklerini korur;
+  taşma kayıp olarak raporlanır.
+- **Tek beklemeli boşaltma (flush).** Eşzamanlı çağıranlar bağımlı oldukları yazma işlemlerini bekler;
+  meşgul bir yazıcı asla tamamlanmış bir flush olarak değerlendirilmez.
+- **Saklama temizliği periyodik olarak çalışır.** `cleanupInterval` varsayılan olarak `3_600_000` ms
+  (`1h`) değerindedir ve `maxAgeMs` süresini depolama arka ucuna uygular (SQL adaptörleri sabit bir aralık yerine
+  uyarlanabilir bir saklama zamanlayıcısı kullanır).
 
-## Saklama süresi ince ayarı {#retention-tuning}
+## Saklama süresi ayarlaması {#retention-tuning}
 
-Varsayılan saklama süresi saatlik tarama ile 7 gündür. Süre değerleri pozitif olmalı ve `s`, `m`, `h` veya `d` birimlerini kullanmalıdır. SQL temizliği sınırlı parçalar halinde çalışır; gruplar arasında sırayı bırakır ve zaman bütçesi dolduğunda geçişi durdurarak bir sonraki taramanın kaldığı yerden devam etmesini sağlar: PostgreSQL, **transaction başına en fazla `1,000` satır** siler (10 saniyelik bütçe ile geçiş başına en fazla 32 grup ve ifade zaman aşımı `57014` durumunda uyarlanabilir yarıya indirme), SQLite ise ifade başına **64 satır** ile başlar ve `1` ile `256` satır arasında uyarlanır. Hatalar depolama tanılamasında görünür kalır.
+Varsayılan saklama süresi saatlik taramayla birlikte 7 gündür. Süre değerleri pozitif olmalı
+ve `s`, `m`, `h` veya `d` birimlerini kullanmalıdır. SQL temizliği sınırlı parçalar halinde çalışır,
+yığınlar arasında bekler (yield) ve bir sonraki taramanın devam edebilmesi için zaman bütçesi dolduğunda geçişi durdurur:
+PostgreSQL **işlem başına en fazla `1,000` satır** siler
+(10 saniyelik bütçeyle geçiş başına en fazla 32 yığın ve `57014` ifade zaman aşımında uyarlanabilir yarıya indirme ile),
+SQLite ise **ifade başına 64 satırla** başlar ve `1` ile `256` satır arasında uyarlanır.
+Bir PostgreSQL geçişi, aktif bir yazıcı varken ilk sayfasını onaylamadan önce `deferred: 'slow-write'` ile ertelendiğinde,
+yeniden deneme zamanlayıcısı orijinal yeniden deneme son tarihine kadar her 1 saniyede bir
+(SQL göndermeden) yerel yazıcı/birikim durumunu kontrol eder ve ortam sakinleştiğinde erken başlar;
+böylece replika onayları arasındaki boşta kalma aralıklarını yakalar. Hatalar depolama tanılamasında görünür kalır.
 
-Kapasiteyi ölçülen satır/indeks/WAL büyümesine göre tahmin edin. Saniyede 1.000 örnek hızında bir gün 86,4 milyon, yedi gün ise 604,8 milyon örnek demektir; bu oldukça büyük bir depolama hacmidir. İş yüküne uyum sağlamak için toplama sıklığını, etiket kardinalitesini veya saklama süresini azaltın. Saatlik bir silme politikası bölümleme (partitioning) veya alt örnekleme (downsampling) değildir. Replikasyon outbox saklama süresi bundan bağımsızdır: grafik geçmişini budamak bekleyen teslimatları silemez.
+Kapasiteyi ölçülen satır/indeks/WAL büyümesine göre tahmin edin. Saniyede 1.000 örnekte bir gün
+86,4 milyon örnek, yedi gün ise 604,8 milyon örnek demektir; bu oldukça büyük bir depolama alanıdır.
+İş yüküne sığdırmak için toplama sıklığını, etiket kardinalitesini veya saklama süresini azaltın.
+Saatlik bir silme politikası bölümleme (partitioning) veya alt örnekleme (downsampling) değildir. Replikasyon outbox
+saklama süresi bağımsızdır: grafik geçmişini budamak bekleyen teslimatları silemez.
 
 ## Boyutlandırma ve kardinalite kontrolü {#sizing--cardinality-control}
 
-Her benzersiz etiket kümesi, kayıt defteri durumu ve zaman serisi verisi oluşturur. İstek, kullanıcı ve belge kimliklerini etiketlerin dışında tutun; rota veya durum gibi sınırlı kategoriler kullanın. Etiket eklemek seri sayısını katlayarak artırabilir. Evrensel olarak güvenli bir seri sayısı yoktur: iş yükünüz için kayıt defteri belleğini, kuyruktaki bayt miktarını ve veritabanı büyümesini ölçün. `getRegistry()`, herkese açık bir boyut istatistiği sunmaz.
+Her benzersiz etiket kümesi kayıt defteri (registry) durumu ve zaman serisi verisi oluşturur. İstek, kullanıcı ve belge tanımlayıcılarını etiketlerin dışında tutun; rota veya durum gibi sınırlandırılmış kategoriler kullanın. Etiket eklemek seri sayısını katlayarak artırabilir. Canlı `MetricsRegistry`, tüm aileler genelinde varsayılan olarak `maxSeries = 10_000` etkin seriyi (tüm demetleriyle birlikte histogramlar da dahil olmak üzere seri başına bir yuva) destekler ve dolduğunda en uzun süre önce yazılmış seriyi çıkarır; okuma ve toplama (scrape) işlemleri güncelliği değiştirmez ve açık `define()` şemaları boş ailelerde ve `reset()` sonrasında korunur (yalnızca `clear()` tarafından silinir). Mevcut kullanımı `getRegistry().getSeriesStatus(): MetricsSeriesStatus` (`{ activeSeries, maxSeries, families, evictedSeries }`) ile inceleyin.
 
-Depolama kuyruğu varsayılan olarak 50.000 örnek ve 16 MiB ile sınırlıdır. Sınırları ve kayıp sayaçları `getStorageStatus()` üzerinden erişilebilir. Bu kuyruk sınırları, ayrı tutulan kayıt defterinin kardinalitesini sınırlamaz.
+Depolama kuyruğu varsayılan olarak 50.000 örnek ve 16 MiB boyutundadır. Sınırlarına ve kayıp sayaçlarına `getStorageStatus()` üzerinden erişilebilir. İş yükünüze göre `maxSeries` ve depolama kuyruğu bütçelerini birbirinden bağımsız olarak ayarlayın.
 
 ## Token'lar {#tokens}
 
@@ -364,59 +524,38 @@ Depolama kuyruğu varsayılan olarak 50.000 örnek ve 16 MiB ile sınırlıdır.
 | `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
 | `METRICS_STORAGE_TOKEN`     | `IMetricsStorage`             |
 
-## Yaşam Döngüsü {#lifecycle-1}
+## Yaşam döngüsü {#lifecycle-1}
 
-Modül fabrikası, DI servisi oluşturduğunda `MetricsService.start()` metodunu çağırır:
-- Süreç toplayıcısını (process collector) ve açıkça sağlanan tüm orkestratör
-  entegrasyonlarını `collection.interval` (varsayılan 5 sn) aralığıyla başlatır.
-- `storage.flushInterval` (varsayılan 5 sn) aralığıyla diske yazma (flush) işlemini zamanlar.
-- Saklama süresi temizliğini (bellek tabanlı depolama için sabit `retention.cleanupInterval`,
-  varsayılan 1 sa; SQL adaptörleri için uyarlanabilir `scheduleRetention` zamanlayıcıları) zamanlar.
+DI servisi oluşturduğunda modül fabrikası `MetricsService.start()` metodunu çağırır:
+- Süreç toplayıcısını ve açıkça sağlanan tüm orkestratör entegrasyonlarını `collection.interval` (varsayılan 5 sn) aralığında başlatır.
+- `storage.flushInterval` (varsayılan 5 sn) aralığında boşaltma (flush) işlemini zamanlar.
+- Saklama süresi temizliğini zamanlar (bellek depolaması için sabit `retention.cleanupInterval`, varsayılan 1 sa; SQL adaptörleri için uyarlanabilir `scheduleRetention` zamanlayıcıları).
 
-`stop()` ise işlemleri ters sırada gerçekleştirir:
+`stop()` ise tersi sırayla aşağıdaki adımları uygular:
 - Toplayıcıyı durdurur.
-- Flush ve temizlik zamanlayıcılarını temizler.
+- Boşaltma ve temizlik zamanlayıcılarını temizler.
 - Toplayıcı arabelleğini boşaltır.
-- Son bir kez `flush()` çağırır ve devam eden `recordDurable` yazma işlemlerinin tamamlanmasını bekler.
+- Son bir kez `flush()` çağırır ve etkin `recordDurable` yazma işlemlerinin tamamlanmasını bekler.
 
-Titan DI, servisi elden çıkarırken `onDestroy()` metodunu çağırır ve depolama
-bağımlılıkları elden çıkarılmadan önce `stop()` işleminin tamamlanmasını bekler.
-`MetricsService` örneğini kendiniz oluşturuyorsanız, veritabanı bağlantınızı kapatmadan
-önce `stop()` çağrısı yapın. Başarısız bir flush işlemi reddedilir (reject) ve tanılama
-kayıtlarında görünür kalır; sürecin zorla sonlandırılması, henüz işlenmemiş bellek içi
-arabelleği kalıcı hale getiremez.
+Titan DI, servisi sonlandırırken `onDestroy()` metodunu çağırır ve depolama bağımlılıkları sonlandırılmadan önce `stop()` çağrısının tamamlanmasını bekler. `MetricsService` örneğini kendiniz oluşturuyorsanız, veritabanı bağlantınızı kapatmadan önce `stop()` metodunu çağırın. Başarısız bir boşaltma işlemi hata ile reddedilir (reject) ve tanılamada görünür kalır; zorla süreç sonlandırma, henüz kaydedilmemiş bellek içi arabelleği kalıcı hale getiremez.
 
-Her iki zamanlayıcı da olay döngüsünü (event loop) canlı tutmamak için `unref()` çağırır.
+Her iki zamanlayıcı da olay döngüsünü (event loop) gereksiz yere açık tutmamak için `unref()` çağrısı yapar.
 
-## Anti-desenler {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Kullanıcı başına etiketler.** Her `userId` için bir etiket oluşturmak kullanıcı
-  başına yeni bir zaman serisi yaratır ve kardinaliteyi aşırı şişirir. Etiketleri düşük
-  kardinaliteli (`tier`, `region`, `status`) tutun.
-- **Azalan sayaçlar (counter).** Sayaçlar monotonik olarak artar.
-  Hem artan *hem de* azalan değerler için bir gauge kullanın.
-- **Çok fazla kovaya (bucket) sahip histogramlar.** Her kova ayrı bir
-  zaman serisidir. Histogram başına beş ila on kova genellikle idealdir.
-- **Eksik özel etiketler.** Zorunlu toplayıcı `appName` değerini ayarlayın ve
-  uygulamaya göre sorgulanabilir olması gereken özel kayıtlarda `labels.app` değerini kendiniz sağlayın.
-- **Toplamayı kesinleştirme (commit) ile karıştırmak.** `record` ve `recordTyped` metotlarının
-  ikisi de geçmişi kuyruğa alır. Çağıranın veritabanı onayına ihtiyaç duyduğu durumlarda `recordDurable` kullanın.
-- **Saklama süresini (retention) devre dışı bırakmak.** Örneklerin süresiz olarak
-  birikmesine izin vermek Postgres / SQLite üzerinde diski doldurur. Varsayılan `'7d'`
-  makuldür.
-- **Anonim RPC `cleanup` / `flush` / `evictApp` çağrıları.** Bunlar
-  durumu değiştirir. Varsayılan ayarlar kimlik doğrulaması gerektirir — bunu
-  production ortamında gevşetmeyin.
+- **Kullanıcı başına etiketler.** Her `userId` için bir etiket tanımlamak kullanıcı başına yeni bir zaman serisi oluşturarak kardinaliteyi patlatır. Etiketleri düşük kardinaliteli (`tier`, `region`, `status`) tutun.
+- **Azalan sayaçlar.** Sayaçlar (counter) monoton olarak artar. Hem artan *hem de* azalan değerler için gauge kullanın.
+- **Çok fazla demete sahip histogramlar.** Her demet (bucket) ayrı bir zaman serisidir. Histogram başına beş ila on demet genellikle uygundur.
+- **Eksik özel etiketler.** Zorunlu toplayıcı `appName` değerini ayarlayın ve uygulamaya göre sorgulanması gereken özel kayıtlarda `labels.app` alanını kendiniz sağlayın.
+- **Toplamayı kesin kayıtla karıştırmak.** Hem `record` hem de `recordTyped` geçmişi kuyruğa alır. Çağıran tarafın veritabanı onayına ihtiyacı olduğunda `recordDurable` kullanın.
+- **Saklama süresini devre dışı bırakmak.** Örneklerin süresiz olarak birikmesine izin vermek Postgres / SQLite üzerinde diski doldurur. Varsayılan `'7d'` makul bir değerdir.
+- **Anonim RPC `cleanup` / `flush` / `evictApp`.** Bu işlemler durumu değiştirir. Varsayılan ayarlar kimlik doğrulama gerektirir — üretim ortamında bunu gevşetmeyin.
 
-## Ayrıca Bakınız {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [En İyi Pratikler / Gözlemlenebilirlik](../best-practices/observability.md)
-  — birlikte çalışan loglar, metrikler ve izler (traces)
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — metrikleri
-  store-and-forward yöntemiyle sunucu dışına gönderin
-- [`titan-health`](./health.mdx) — `MetricsService` bağlantısını
-  ortaya koyan bir sağlık göstergesi kaydedin
-- [Token ve RPC Referansı](./tokens-reference.mdx) — tam token
-  envanteri
-- [Geçişler / prom-client'tan Geçiş](../migrations/from-prom-client.md) —
-  adım adım hedefli geçiş yolu
+  — günlüklerin, metriklerin ve izlerin birlikte çalışması
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — depola ve ilet (store-and-forward) yöntemiyle metrikleri sunucu dışına gönderin
+- [`titan-health`](./health.mdx) — `MetricsService` bağlantısını görünür kılan bir sağlık göstergesi kaydedin
+- [Token ve RPC referansı](./tokens-reference.mdx) — eksiksiz token envanteri
+- [Geçişler / prom-client'tan Geçiş](../migrations/from-prom-client.md) — nokta atışı geçiş yolu

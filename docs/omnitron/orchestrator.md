@@ -246,6 +246,13 @@ Heuristics:
   which on a change debounces then calls `restartApp`.
 - A missing watch directory is logged at **error** (hot reload is
   silently broken otherwise), not warn.
+- **Compile-before-stop & watch incidents:** before stopping the serving generation,
+  the execution owner prepares all process bundles (or compiles classic TypeScript /
+  runs a Node syntax check on classic JavaScript). A failed build leaves the serving
+  PID and watch registration intact, records a structured `SourceWatchReading`
+  (`build.state`, `attempt`, `accepted`, and sanitized `issue` surfaced by
+  `omnitron watch status` and Console), and removes owned temporary compiled entry
+  points on child exit.
 
 The default debounce is **300 ms**, overridable per app via the
 `watch` config; editor saves often produce multiple events, so
@@ -258,7 +265,7 @@ esbuild with a `tsx` fallback) and waits for readiness. Manages:
 
 - stdio piping for log collection.
 - Signal forwarding (`SIGTERM` → child).
-- Crash detection via exit-code observation.
+- Crash detection via exit-code observation and cleanup of owned temporary compiled entry points on child exit (ignored by the file watcher).
 - Per-app crash-restart backoff timer.
 
 ## Module-worker entrypoint — `module-worker-process.ts` {#module-worker-entrypoint--module-worker-processts}
@@ -277,7 +284,10 @@ worker:
 4. Discovers the `@Service`-decorated provider in the module's
    metadata.
 5. Creates a Titan `Application` with the entry's module.
-6. Runs lifecycle (`onInit` → `onStart`).
+6. Runs lifecycle (`onInit` → `onStart`; when `activation: 'after-ready'` is declared,
+   `hooks.prepare(app, signal)` returns a `PreparedOperation`, and the owner verifies
+   all workers and probes before calling `claim` and again before `activate`, draining
+   prepared work before provider disposal).
 7. Exposes the service's methods over Netron RPC and reports
    ready.
 
@@ -332,7 +342,9 @@ import-graph watcher used for bootstrap-mode hot reload.
 `omnitron reload <app>` triggers a rolling reload where supported:
 
 - In **module-worker mode**: `ProcessSupervisor.restartChild()` restarts each
-  declared child process sequentially. Multi-instance pools (`instances > 1`)
+  declared child process sequentially, **stopping on the first child failure,
+  identity change or 30-second health timeout** rather than continuing to subsequent
+  children. Multi-instance pools (`instances > 1`)
   drain workers while bringing replacements ready; single-instance children stop
   and restart with a brief gap.
 - In **classic mode** (or any app without a supervisor): falls back directly to

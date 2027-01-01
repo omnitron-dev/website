@@ -38,8 +38,9 @@ Request `data` is always serialized with `JSON.stringify` — `FormData`, `Blob`
 `URLSearchParams`, and raw string bodies are not passed through verbatim (use
 native `fetch` for multipart uploads or binary request bodies). The automatic
 `Content-Type: application/json` check tests lowercase `headers['content-type']`.
-When `responseType` is `'json'`, a non-JSON response body silently resolves with
-`data: null` rather than throwing.
+When `responseType` is `'json'`, an unreadable or non-JSON response body now
+rejects with an `HttpError` carrying the HTTP status (never silently returning
+`data: null` and never replaying a 2xx response).
 
 ## Request surface {#request-surface}
 
@@ -78,7 +79,8 @@ try {
 `HttpError` is a TypeScript interface rather than a runtime class (narrow caught
 values with `err instanceof Error && err.name === 'HttpError'`), exposing
 optional `status`, `statusText`, `data`, `headers`, `cancelled` and `timeout`
-fields, plus the request `config`. A network failure may have no HTTP status.
+fields, plus the request `config`. Both `signal` and `timeout` remain active
+while reading the response body and during retry backoff waits. A network failure may have no HTTP status.
 Narrow the caught value before reading those properties.
 
 ## Interceptors and retries {#interceptors-and-retries}
@@ -100,12 +102,13 @@ remove();
 
 Retry configuration accepts `maxRetries` (default `0`), `retryDelay`
 (default exponential backoff `Math.min(1000 * 2 ** attempt, 30_000)` ms) and
-`retryCondition(error, attempt)` (default retries network errors, `5xx` and
-`429`, while never retrying cancelled or timed-out requests). The default
-request `timeout` is `30_000` ms. Set retry policy explicitly for the
-operation: replaying a payment or creation request may duplicate a side
-effect. An idempotency key and server support are needed before such a
-request is safe to retry.
+`retryCondition(error, attempt)`. When retries are enabled, the default
+`retryCondition` retries **only safe HTTP methods (`GET`, `HEAD`, `OPTIONS`)**
+on network errors, `5xx` and `429` (never retrying cancelled or timed-out
+requests, 2xx body-parse failures or response-interceptor failures). Writes
+(`POST`, `PUT`, `PATCH`, `DELETE`) require an explicit caller `retryCondition`
+and server-side idempotency support before replay is safe. The default
+request `timeout` is `30_000` ms.
 
 The client supplies transport mechanics, not a React cache. Use
 [Netron query hooks](../netron/react.md) for Netron server state, or let

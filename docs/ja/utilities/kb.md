@@ -6,7 +6,7 @@ title: "ナレッジベース (kb)"
 description: "コードインテリジェンスとセマンティック検索を備えたナレッジベースフレームワークです。"
 locale: "ja"
 canonicalId: "utilities/kb"
-canonicalSha256: "7f1bce059f813b8c"
+canonicalSha256: "4c1e780f4ca9c7db"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -84,7 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` は適切なデフォルト値（`symbols: true`、標準的なデコレータセット、`entryPoints: ['src/index.ts']`、`specs: './specs'`）を補完します。（`relationships` は設定型に存在しますが、`v0.4.43` のディスカバリおよびインデックス化では読み込まれません。）ディスカバリはワークスペース内のすべての `kb/kb.config.ts` を探索し、インデクサが結果を中央ストアに統合します。
+`defineKnowledge` は適切なデフォルト値（`symbols: true`、標準的なデコレータセット、`entryPoints: ['src/index.ts']`、`specs: './specs'`）を補完します。（`relationships` は設定型に存在しますが、`v0.4.45` のディスカバリおよびインデックス化では読み込まれません。）ディスカバリはワークスペース内のすべての `kb/kb.config.ts` を探索し、インデクサが結果を中央ストアに統合します。
 
 ## CLI {#cli}
 
@@ -103,7 +103,7 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*（注：`--watch` は CLI のオプション解析で受け付けられ、型定義にも `IKbModuleConfig.watchMode` が存在しますが、`v0.4.43` ではウォッチモードは実装されていません。`omnitron kb index` は 1 回の再インデックスを実行して終了します。）*
+*（注：`--watch` は CLI のオプション解析で受け付けられ、型定義にも `IKbModuleConfig.watchMode` が存在しますが、`v0.4.45` ではウォッチモードは実装されていません。`omnitron kb index` は 1 回の再インデックスを実行して終了します。）*
 
 → エージェント統合の詳細は [Omnitron MCP ページ](../omnitron/mcp.md) で解説しています。
 
@@ -139,7 +139,7 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` は `builtinSpecs` と `usePrebuilt` も受け付けます。なお、`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode`、`IKbModuleConfig.additionalSpecs` は型上で宣言されていますが、`v0.4.43` では `NOT IMPLEMENTED` とマークされています。ルートエクスポートには `SpecsManager` と `SpecsParser` も含まれます。
+`KnowledgeBaseConfig` は `builtinSpecs` と `usePrebuilt` も受け付けます。なお、`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode`、`IKbModuleConfig.additionalSpecs` は型上で宣言されていますが、`v0.4.45` では `NOT IMPLEMENTED` とマークされています。ルートエクスポートには `SpecsManager` と `SpecsParser` も含まれます。
 
 返り値の構造は MCP ツールのレスポンスに対応しています。[Omnitron MCP](../omnitron/mcp.md#kb-tools) を参照してください。
 
@@ -203,7 +203,7 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.43` における `KnowledgeBaseModule.forRoot` の互換性"}
+:::note{title="`v0.4.45` における `KnowledgeBaseModule.forRoot` の互換性"}
 `@omnitron-dev/kb/titan` は `KnowledgeBaseModule.forRoot(...)` もエクスポートしていますが、これは Nexus タプルプロバイダを持つクラスモジュールではなく、文字列の `module` 名と NestJS スタイルの `{ provide, useValue }` プロバイダオブジェクトを返します。Titan の `ModuleRegistry` にはクラスコンストラクタと Nexus プロバイダタプルが必要なため、上記のように `[TOKEN, { useValue }]` を使って `KnowledgeBase` / `SurrealKbStore` を直接登録してください。
 :::
 

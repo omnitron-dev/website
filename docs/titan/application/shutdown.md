@@ -198,6 +198,38 @@ export async function stopWorker() {
 Use `setExitOverride(fn)` in tests so `LifecycleController` reports its exit
 code instead of terminating the test runner process.
 
+### Prepared work gating (`PreparedWork`) {#prepared-work-gating}
+
+`@omnitron-dev/titan/lifecycle` also exports `PreparedWork` and
+`PreparedOperation` for gating side-effecting background work behind verified
+serving-generation readiness (used by Omnitron's `activation: 'after-ready'`
+process hook `hooks.prepare(app, signal)`):
+
+```typescript
+import { PreparedWork, type PreparedOperation } from '@omnitron-dev/titan/lifecycle';
+
+export async function runPreparedPoller(operationId: string) {
+  const work = await PreparedWork.prepare(async (): Promise<PreparedOperation> => ({
+    operationId,
+    claim:    async () => 'claimed',
+    activate: async () => { /* start polling once all workers & probes pass */ },
+    drain:    async () => { /* stop accepting work & await active cycle */ },
+  }));
+
+  await work.claim();
+  await work.activate();
+  await work.drain();
+}
+```
+
+`PreparedWork.prepare(fn)` supplies an `AbortSignal` to `fn`, validates the
+returned `PreparedOperation` (`operationId`, `claim`, `activate`, `drain`), and
+drains automatically on failure. Call `await work.claim()` before
+`await work.activate()` so only the confirmed serving generation activates the
+operation (repeated RPC calls join the same outcome), and call
+`await work.drain()` before provider disposal so prepared or active work
+settles cleanly during shutdown.
+
 ## The hard-exit guarantee {#the-hard-exit-guarantee}
 
 The coordinator runs a watchdog timer for the whole shutdown:

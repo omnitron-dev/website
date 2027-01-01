@@ -2,19 +2,15 @@
 id: "tr/frontend/prism/http"
 slug: "/tr/docs/frontend/prism/http"
 title: "HTTP istemcisi"
-description: "Tiplendirilmiş REST istekleri, iptal yönetimi, yakalayıcılar ve açık yeniden deneme politikaları."
+description: "Tiplenmiş REST istekleri, iptal desteği, interceptor'lar ve açık yeniden denemeler."
 locale: "tr"
 canonicalId: "frontend/prism/http"
-canonicalSha256: "3623bf3da928200c"
+canonicalSha256: "3a435ec791ebd255"
 ---
 
 # HTTP istemcisi {#http-client}
 
-`@omnitron-dev/prism/http`, standart HTTP API'leri için `createHttpClient` fonksiyonunu ve paylaşılan `http`
-örneğini sağlar. Netron RPC istemcisinden ayrıdır.
-REST uç noktaları ve indirmeler için bunu kullanın; adlandırılmış RPC servisleri için ise
-[Prism'in Netron bağlayıcılarını](./index.md#netron-integration--omnitron-devprismnetron)
-kullanın.
+`@omnitron-dev/prism/http`, sıradan HTTP API'leri için `createHttpClient` fonksiyonunu ve paylaşılan `http` örneğini sunar. Netron RPC istemcisinden ayrıdır. REST uç noktaları ve indirmeler için bunu kullanın; adlandırılmış RPC servisleri için ise [Prism'in Netron bağlamalarını](./index.md#netron-integration--omnitron-devprismnetron) kullanın.
 
 ## İstek gönderme {#make-a-request}
 
@@ -32,31 +28,23 @@ const response = await api.get<Profile>('/profile');
 console.log(response.data.displayName, response.status);
 ```
 
-Sonuç; `data`, `status`, `statusText`, `headers` (küçük harfli anahtarlara normalleştirilmiş) ve orijinal `config` alanlarını içeren `HttpResponse<T>` nesnesidir. Generic tür beklenen yükü (payload) tanımlar; çalışma zamanında JSON doğrulaması yapmaz. Güvenilmeyen yükleri uygulama sınırında doğrulayın.
+Sonuç; `data`, `status`, `statusText`, `headers` (anahtarları küçük harfe normalize edilmiş) ve orijinal `config` alanlarını içeren `HttpResponse<T>` nesnesidir. Generic parametre beklenen yükü (payload) tanımlar; çalışma zamanında JSON doğrulaması yapmaz. Güvenilmeyen yükleri uygulama sınırında doğrulayın.
 
-İstek `data` alanı her zaman `JSON.stringify` ile serileştirilir — `FormData`, `Blob`,
-`URLSearchParams` ve ham dize gövdeleri olduğu gibi iletilmez (çok parçalı yüklemeler veya ikili istek gövdeleri için yerel `fetch` kullanın). Otomatik
-`Content-Type: application/json` kontrolü küçük harfli `headers['content-type']` başlığını test eder.
-`responseType` değeri `'json'` olduğunda, JSON olmayan bir yanıt gövdesi hata fırlatmak yerine sessizce `data: null` ile sonuçlanır.
+İstek `data` verisi her zaman `JSON.stringify` ile serileştirilir — `FormData`, `Blob`, `URLSearchParams` ve ham dize (string) gövdeler olduğu gibi geçirilmez (çok parçalı yüklemeler veya ikili istek gövdeleri için yerel `fetch` kullanın). Otomatik `Content-Type: application/json` kontrolü küçük harfli `headers['content-type']` değerini test eder. `responseType` değeri `'json'` olduğunda, okunamayan veya JSON olmayan bir yanıt gövdesi artık HTTP durum kodunu taşıyan bir `HttpError` ile reddedilir (hiçbir zaman sessizce `data: null` döndürmez ve 2xx yanıtını yeniden oynatmaz).
 
 ## İstek arayüzü {#request-surface}
 
-| Metot | Argümanlar |
+| Yöntem | Argümanlar |
 | --- | --- |
 | `get`, `delete`, `head`, `options` | URL ve isteğe bağlı istek yapılandırması |
 | `post`, `put`, `patch` | URL, gövde ve isteğe bağlı istek yapılandırması |
 | `request` | Tam bir `HttpRequestConfig` |
-| `extend` | Birleştirilmiş yapılandırmayla başka bir istemci oluşturur |
+| `extend` | Birleştirilmiş yapılandırmayla yeni bir istemci oluşturur |
 | `getConfig` | Mevcut istemci yapılandırmasını okur |
 
-`createHttpClient`; `baseUrl`, `headers`, `timeout` (varsayılan `30_000` ms),
-`retry`, `withCredentials` (varsayılan `false`, `credentials: 'same-origin'` ile eşlenir)
-ve başlangıç için `requestInterceptors`, `responseInterceptors` ile `errorInterceptors` seçeneklerini kabul eder.
-İstek bazlı yapılandırma (`HttpRequestConfig`) ise sorgu parametreleri için `params`,
-`headers`, `responseType` (`json`, `text`, `blob` veya `arraybuffer`),
-`rawResponse` (yanıt ayrıştırmasını atlar) ve `tags` (çağıran üst verisi) alanlarını ekler. `withCredentials: true` ayarı farklı bir kökene (origin) istek gönderdiğinde sunucunun CORS ve CSRF politikalarını yapılandırın. `extend()` üst istemcinin mevcut yakalayıcılarının anlık görüntüsünü alır ve `headers` alanını sığ şekilde birleştirir (iç içe `retry` seçeneklerini derinlemesine birleştirmez).
+`createHttpClient`; `baseUrl`, `headers`, `timeout` (varsayılan `30_000` ms), `retry`, `withCredentials` (varsayılan `false`, `credentials: 'same-origin'` ayarına karşılık gelir) ve başlangıç `requestInterceptors`, `responseInterceptors` ve `errorInterceptors` seçeneklerini kabul eder. İstek bazlı yapılandırma (`HttpRequestConfig`) ise sorgu parametreleri için `params`, `headers`, `responseType` (`json`, `text`, `blob` veya `arraybuffer`), `rawResponse` (yanıt ayrıştırmayı atla) ve `tags` (çağıran üst verisi) alanlarını ekler. `withCredentials: true` ayarı farklı bir kaynağa (cross-origin) istek attığında sunucunun CORS ve CSRF politikasını mutlaka yapılandırın. `extend()` üst istemcinin mevcut interceptor'larının anlık görüntüsünü alır ve `headers` alanını sığ şekilde (shallow-merge) birleştirir (iç içe `retry` seçeneklerini derinlemesine birleştirmez).
 
-## Sonlandırma sırasında işlemi iptal etme {#cancel-work-on-disposal}
+## Temizleme sırasında işi iptal etme {#cancel-work-on-disposal}
 
 ```typescript
 const controller = new AbortController();
@@ -70,15 +58,11 @@ try {
 }
 ```
 
-`HttpError`, bir çalışma zamanı sınıfından ziyade bir TypeScript arayüzüdür (yakalanan değerleri
-`err instanceof Error && err.name === 'HttpError'` ile daraltın); isteğe bağlı `status`, `statusText`, `data`, `headers`, `cancelled` ve `timeout`
-alanlarının yanı sıra istek `config` nesnesini de sunar. Bir ağ hatasının HTTP durum kodu olmayabilir.
-Bu özellikleri okumadan önce yakalanan değerin türünü daraltın.
+`HttpError`, çalışma zamanı sınıfı değil bir TypeScript arayüzüdür (yakalanan değerleri `err instanceof Error && err.name === 'HttpError'` ile daraltın); isteğe bağlı `status`, `statusText`, `data`, `headers`, `cancelled` ve `timeout` alanlarının yanı sıra istek `config` nesnesini sunar. Hem `signal` hem de `timeout`, yanıt gövdesi okunurken ve yeniden deneme bekleme (backoff) süreleri boyunca etkin kalır. Bir ağ hatasının HTTP durum kodu olmayabilir. Bu özellikleri okumadan önce yakalanan değeri daraltın.
 
-## Yakalayıcılar ve yeniden denemeler {#interceptors-and-retries}
+## Interceptor'lar ve yeniden denemeler {#interceptors-and-retries}
 
-`addRequestInterceptor`, `addResponseInterceptor` ve `addErrorInterceptor`
-kaldırma fonksiyonları döndürür. Uzun ömürlü yakalayıcıları bir kez ekleyin; geçici olanları ise sahipleri sonlandırıldığında kaldırın. İstek yakalayıcıları her yeniden deneme girişiminde tekrar çalışır; hata yakalayıcıları yalnızca yeniden denemeler tükendikten sonra çalışır ve hatayı her zaman yeniden fırlatır (kurtarma amaçlı bir yanıtı yerine koyamazlar).
+`addRequestInterceptor`, `addResponseInterceptor` ve `addErrorInterceptor` kaldırma fonksiyonları döndürür. Uzun ömürlü interceptor'ları bir kez kaydedin; geçici olanları ise sahipleri temizlendiğinde kaldırın. İstek interceptor'ları her yeniden denemede tekrar çalışır; hata interceptor'ları yalnızca tüm yeniden deneme hakları tükendikten sonra çalışır ve her zaman hatayı yeniden fırlatır (kurtarma yanıtı ikame edemezler).
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({
@@ -89,11 +73,6 @@ const remove = api.addRequestInterceptor((config) => ({
 remove();
 ```
 
-Yeniden deneme yapılandırması `maxRetries` (varsayılan `0`), `retryDelay`
-(varsayılan üstel geri çekilme `Math.min(1000 * 2 ** attempt, 30_000)` ms) ve
-`retryCondition(error, attempt)` (varsayılan olarak ağ hatalarını, `5xx` ve
-`429` yanıtlarını yeniden denerken iptal edilen veya zaman aşımına uğrayan istekleri asla yeniden denemez) seçeneklerini kabul eder. Varsayılan
-istek `timeout` süresi `30_000` ms'dir. Yeniden deneme politikasını işlem için açıkça belirleyin: bir ödeme veya oluşturma isteğini tekrarlamak yan etkinin çoğalmasına yol açabilir. Bu tür bir isteğin güvenli şekilde yeniden denenebilmesi için eşgüçlülük (idempotency) anahtarı ve sunucu desteği gerekir.
+Yeniden deneme yapılandırması `maxRetries` (varsayılan `0`), `retryDelay` (varsayılan üstel geri çekilme `Math.min(1000 * 2 ** attempt, 30_000)` ms) ve `retryCondition(error, attempt)` seçeneklerini kabul eder. Yeniden denemeler etkinleştirildiğinde, varsayılan `retryCondition` ağ hatalarında, `5xx` ve `429` durumlarında **yalnızca güvenli HTTP yöntemlerini (`GET`, `HEAD`, `OPTIONS`)** yeniden dener (iptal edilen veya zaman aşımına uğrayan istekleri, 2xx gövde ayrıştırma hatalarını veya yanıt interceptor hatalarını asla yeniden denemez). Yazma işlemleri (`POST`, `PUT`, `PATCH`, `DELETE`), tekrar oynatmanın güvenli olabilmesi için çağıran tarafından açık bir `retryCondition` ve sunucu tarafında idempotency desteği gerektirir. Varsayılan istek `timeout` değeri `30_000` ms'dir.
 
-İstemci bir React önbelleği değil, aktarım mekaniği sağlar. Netron sunucu durumu için
-[Netron sorgu kancalarını](../netron/react.md) kullanın veya bir REST API için önbellekleme ve geçersiz kılma sorumluluğunu tüketen uygulamaya bırakın.
+İstemci bir React önbelleği değil, aktarım mekanizması sağlar. Netron sunucu durumu için [Netron sorgu hook'larını](../netron/react.md) kullanın veya bir REST API için önbellekleme ve geçersiz kılma (invalidation) sorumluluğunu tüketen uygulamaya bırakın.

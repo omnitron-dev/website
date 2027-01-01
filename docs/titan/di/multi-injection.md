@@ -73,7 +73,12 @@ class SignupService {
 ```
 
 The array contains every provider registered against `VALIDATORS`,
-in the order they were registered. New validators in new modules
+in the order they were registered. Non-transient multi-provider registrations
+receive private `Symbol` cache keys so multiple providers on the same token
+(or across ancestor containers) never collide in `instances` or
+`scopedInstances`; `resolveAll` and `resolveMany` give child containers
+ownership of inherited scoped/request resources while keeping singletons on the
+registering container. New validators in new modules
 slot in without changing the consumer.
 
 > **Use `@InjectAll` / `resolveAll` — not `@Inject` / `resolve`:**

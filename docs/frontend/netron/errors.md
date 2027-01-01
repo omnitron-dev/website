@@ -61,7 +61,11 @@ rate-limit code inside an HTTP 503 payload cannot masquerade as a pre-execution
 `details.retryAfter`; `retryDelayFloorMs(error)` computes the combined millisecond
 floor (returning `Infinity` on malformed or negative values so retry callers never
 schedule an immediate timer), and `TitanError.getRetryStrategy()` refuses delays
-above `2_147_483_647` ms.
+above `2_147_483_647` ms. `HttpClient` also exports `HttpRefusalError` (from
+`@omnitron-dev/netron-browser` and `/client`), accepting uncorrelated HTTP
+`429`/`503` gateway refusals (`{ success: false, error }` without
+`id`/`data`/`result`) with optional `retryAfterMs` while strictly rejecting
+mixed RPC envelopes with `InvalidResponseError`.
 Malformed codes fall back to a failure category, never `NaN` or a success status.
 `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` and `X-Span-Id` remain available on
 the error for diagnostics, including authentication and rate-limit failures.

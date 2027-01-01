@@ -3,27 +3,27 @@ sidebar_position: 5
 id: "de/frontend/prism/forms"
 slug: "/de/docs/frontend/prism/forms"
 title: "Formulare"
-description: "Schemagestützte Formulare mit react-hook-form + zod + Prism Field."
+description: "Schema-gestützte Formulare mit react-hook-form + zod + Prism Field."
 locale: "de"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "96380bbf404ee6ee"
+canonicalSha256: "60ed7f4dcd7488ee"
 ---
 
 # Formulare {#forms}
 
-Die Formularschicht von Prism basiert auf **react-hook-form** + **zod**, ergänzt durch einen `Field`-Namespace mit an RHF gebundenen Eingabekomponenten sowie einen optionalen i18n-Provider (`SchemaProvider`) für lokalisierte Validierungsmeldungen.
+Die Formularschicht von Prism basiert auf **react-hook-form** + **zod** sowie einem `Field`-Namespace mit an RHF gebundenen Eingabekomponenten und einem optionalen i18n-Provider (`SchemaProvider`) für lokalisierte Validierungsmeldungen.
 
-Es gibt **keine** schemagesteuerte Feldinferenz. Sie schreiben ein zod-Schema, binden es über `zodResolver` in `useForm` ein und platzieren `Field.*`-Komponenten, die über `name` adressiert werden. Die Validierung läuft über den Resolver; jedes `Field` liest seinen eigenen Fehler aus dem Zustand von react-hook-form aus und rendert ihn inline.
+Es gibt **keine** schemagesteuerte Feldinferenz. Sie schreiben ein zod-Schema, binden es über `zodResolver` in `useForm` ein und platzieren `Field.*`-Komponenten, die über `name` adressiert werden. Die Validierung läuft über den Resolver; jedes `Field` liest seinen eigenen Fehler aus dem react-hook-form-State und rendert ihn inline.
 
 ## Die Bestandteile {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="de" />
 
-1. **Ein zod-Schema** — die Single Source of Truth für Struktur + Validierung, eingebunden über `zodResolver`.
+1. **Ein zod-Schema** — die Single Source of Truth für Struktur und Validierung, eingebunden über `zodResolver`.
 2. **react-hook-form** — `useForm` + `FormProvider` verwalten den Formularzustand. `Field.*`-Komponenten rufen intern `useFormContext()` auf und müssen daher innerhalb eines `<FormProvider>` gerendert werden.
-3. **`Field.*`-Komponenten** — an RHF gebundene Eingabekomponenten aus dem `Field`-Namespace, adressiert über `name`.
+3. **`Field.*`-Komponenten** — an RHF gebundene Eingaben aus dem `Field`-Namespace, adressiert über `name`.
 
-`Field` wird sowohl über den Paket-Root als auch über den Subpath `components` exportiert. `zodResolver` stammt aus `@hookform/resolvers/zod` — es ist eine Abhängigkeit von Prism, wird aber **nicht** re-exportiert; importieren Sie es daher direkt (das ist derselbe Import, den auch Prisms eigene Blöcke verwenden):
+`Field` wird über das Paket-Root und den Subpath `components` exportiert. `zodResolver` stammt aus `@hookform/resolvers/zod` — es ist eine Dependency von Prism, wird aber **nicht** re-exportiert, importieren Sie es also direkt (dies ist derselbe Import, den auch die eigenen Blöcke von Prism verwenden):
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -67,12 +67,12 @@ function SignInForm() {
 ```
 
 :::note{title="FormAlert erwartet die Meldung als children"}
-`<FormAlert>` akzeptiert keine `error`-Prop. Die Meldung wird als `children` übergeben. Fehler von react-hook-form sind `FieldError`-Objekte, übergeben Sie also `errors.root.message` (einen String) und nicht das Fehlerobjekt selbst. Siehe [Fehleranzeige](#error-display) weiter unten.
+`<FormAlert>` akzeptiert kein `error`-Prop. Die Meldung wird als `children` übergeben. Fehler von react-hook-form sind `FieldError`-Objekte; übergeben Sie daher `errors.root.message` (einen String) und nicht das Fehlerobjekt selbst. Siehe [Fehleranzeige](#error-display) weiter unten.
 :::
 
 ## Lokalisierte Validierungsmeldungen (optional) {#localized-validation-messages-optional}
 
-`SchemaProvider` nimmt **keine** `schema`-Prop entgegen und steuert **nicht** das Rendering von Feldern. Er stellt einen i18n-Kontext bereit — eine Übersetzungsfunktion `t`, ein `locale` sowie optionale `messages`-Überschreibungen —, der eine Reihe vorübersetzter zod-Schema-Builder erzeugt. Lesen Sie diese mit `useSchema()` aus, was `{ t, locale, schema }` zurückgibt, und setzen Sie Ihr Formularschema aus `schema.*`-Helfern zusammen, damit Validierungsfehler lokalisiert ausgegeben werden.
+`SchemaProvider` akzeptiert **kein** `schema`-Prop und steuert **nicht** das Rendering von Feldern. Er stellt einen i18n-Kontext bereit — eine Übersetzungsfunktion `t`, eine `locale` und optionale `messages`-Überschreibungen —, der einen Satz vorübersetzter zod-Schema-Builder erzeugt. Lesen Sie diese mit `useSchema()`, das `{ t, locale, schema }` zurückgibt, und setzen Sie Ihr Formularschema aus `schema.*`-Hilfsfunktionen zusammen, damit Validierungsfehler lokalisiert ausgegeben werden.
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -97,7 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-Der `schema`-Helfer stellt Builder wie `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()` und `confirm()` bereit — jeder davon akzeptiert pro Aufruf individuelle Meldungsüberschreibungen. Ohne eine i18n-Bibliothek erhalten Sie über die eigenständige Factory dennoch englische Standardmeldungen:
+Der `schema`-Helper stellt Builder wie `email()`, `phone()`, `date()` / `dateOptional()`, `boolean()` / `booleanOptional()`, `editor()`, `file()` / `fileOptional()` / `files()`, `url()` / `urlOptional()`, `password()`, `required()`, `sliderRange()`, `nullableInput()` und `confirm()` bereit — jeder davon akzeptiert pro Aufruf eigene Meldungsüberschreibungen. Auch ohne i18n-Bibliothek erhalten Sie englische Standardmeldungen über die eigenständige Factory:
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -106,11 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` ist die Variante ohne Exception — sie gibt außerhalb eines Providers `null` zurück, gedacht für Komponenten, die in beiden Kontexten gerendert werden können.
+`useSchemaOptional()` ist die Variante ohne Exception — sie gibt außerhalb eines Providers `null` zurück, gedacht für Komponenten, die in beiden Umgebungen gerendert werden können.
 
 ## Feldtypen {#field-types}
 
-Jedes Steuerelement ist ein Mitglied des `Field`-Namespace. Jedes Feld erwartet ein `name` (den RHF-Pfad), liest seinen Fehler aus react-hook-form und rendert die Fehlermeldung inline unterhalb des Steuerelements. Die meisten Felder reichen zusätzliche Props an die zugrunde liegende MUI-Komponente durch; textähnliche Felder akzeptieren außerdem eine optionale `rules`-Prop (react-hook-form `RegisterOptions`) für Inline-Validierung.
+Jedes Steuerelement ist Teil des `Field`-Namespace. Jedes Feld nimmt ein `name` (den RHF-Pfad) entgegen, liest seinen Fehler aus react-hook-form und rendert die Fehlermeldung inline unter dem Steuerelement. Die meisten reichen zusätzliche Props an die zugrunde liegende MUI-Komponente durch; textähnliche Felder akzeptieren zudem ein optionales `rules`-Prop (`RegisterOptions` von react-hook-form) für Inline-Validierung.
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -140,34 +140,34 @@ Der vollständige Namespace (`packages/prism/src/components/field/index.ts`):
 | Mitglied | Komponente | Hinweise |
 | ------ | --------- | ----- |
 | `Field.Text` | Texteingabe | MUI `TextField`; `type`, `multiline`, `rows` werden durchgereicht |
-| `Field.Number` | Numerische Eingabe | `min`/`max`/`decimals`/`allowNegative`; speichert eine `number` |
+| `Field.Number` | Numerische Eingabe | `min`/`max`/`decimals`/`allowNegative`; speichert einen `number`-Wert |
 | `Field.Select` | Dropdown | `options: { value, label, disabled? }[]` + `placeholder` |
-| `Field.Checkbox` | Kontrollkästchen | `label`, `helperText`, `indeterminate` |
-| `Field.Switch` | Umschalter | `label`, `labelPlacement` |
-| `Field.Radio` | Optionsfeldgruppe | `options: { value, label, disabled? }[]`, `row` |
-| `Field.Autocomplete` | Durchsuchbare Auswahl | `options`, `loading`, `noOptionsText` |
+| `Field.Checkbox` | Checkbox | `label`, `helperText`, `indeterminate` |
+| `Field.Switch` | Schalter | `label`, `labelPlacement` |
+| `Field.Radio` | Radio-Gruppe | `options: { value, label, disabled? }[]`, `row` |
+| `Field.Autocomplete` | Durchsuchbare Auswahl | `options`, `loading`, `noOptionsText`, plus `disablePortal` und `slotProps` (z. B. `slotProps={{ popper: { container: () => paperRef.current } }}`, um Popups innerhalb von Accessibility-Trees modaler Dialoge zu halten; auch direkt als `FieldAutocomplete` aus `@omnitron-dev/prism/components` importierbar) |
 | `Field.MultiSelect` | Mehrfachauswahl mit Chips | `options`, `maxSelections`, `limitTags` |
 | `Field.Rating` | Sternebewertung | `showValue` |
 | `Field.Slider` | Schieberegler | `showValue`, `unit`, `formatValue` |
-| `Field.DatePicker` | Datumsauswahl (MUI X) | speichert einen ISO-String; `minDate`/`maxDate`/`disablePast` |
+| `Field.DatePicker` | Datumsauswahl (MUI X) | speichert ISO-String; `minDate`/`maxDate`/`disablePast` (`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` warten vor der Fokuswiederherstellung auf das Schließen mobiler Dialoge, ignorieren späte Ansichtsänderungen beim Verwerfen und verhindern veraltete `onValidityChange`-Ergebnisse) |
 | `Field.TimePicker` | Zeitauswahl (MUI X) | |
-| `Field.DateTimePicker` | Kombinierte Datums- und Zeitauswahl (MUI X) | |
-| `Field.MultiCheckbox` | Kontrollkästchen-Gruppe | |
-| `Field.MultiSwitch` | Umschalter-Gruppe | |
+| `Field.DateTimePicker` | Kombinierte Datums-/Zeitauswahl (MUI X) | |
+| `Field.MultiCheckbox` | Checkbox-Gruppe | |
+| `Field.MultiSwitch` | Schalter-Gruppe | |
 | `Field.Code` | OTP- / PIN-Eingabe | `length`, `type` |
-| `Field.Upload` | Dropzone-Upload | `multiple`, `thumbnail`; Wert ist `File`/`File[]`/URL; verwaltet eine Object-URL pro aktivem `File` (Widerruf bei Ersetzung/Entfernung/Unmount) und verwirft veraltete asynchrone Drops nach Änderungen an Formular/Feld/Wert/disabled |
+| `Field.Upload` | Dropzone-Upload | `multiple`, `thumbnail`; Wert ist `File`/`File[]`/URL; verwaltet genau eine Object-URL pro aktivem `File` (Widerruf bei Ersetzung/Entfernung/Unmount) und verwirft veraltete asynchrone Drops nach Änderungen an Formular/Feld/Wert/Disabled-Status. Importieren Sie `FieldUpload`, `FieldUploadBox` und `FieldUploadAvatar` aus `@omnitron-dev/prism/components/field/upload`, um Datums-/Zeitauswahl- und Editor-Bundles wegzulassen. |
 | `Field.UploadBox` | Kompakte Upload-Box | Teilt denselben Object-URL-Lebenszyklus und Schutz vor veralteten Drops |
-| `Field.UploadAvatar` | Runder Avatar-Upload | Teilt denselben Object-URL-Lebenszyklus und Schutz vor veralteten Drops |
+| `Field.UploadAvatar` | Kreisförmiger Avatar-Upload | Teilt denselben Object-URL-Lebenszyklus und Schutz vor veralteten Drops |
 | `Field.Phone` | Internationale Telefonnummer | `defaultCountry`, `preferredCountries` |
 | `Field.CountrySelect` | Länderauswahl | |
 | `Field.Editor` | Rich-Text-Editor | Textarea-Fallback oder benutzerdefiniert |
 | `Field.CustomEditor` | Headless-Editor | Render-Prop |
 
-Geben Sie dem Feld bei schmalen Headern eine begrenzte Breite und ein barrierefreies Label. Ab Prism 0.4.13 kürzt das Theme einen langen ausgewählten Wert in beiden Leserichtungen vor dem Chevron ab. Das Menü zeigt weiterhin die vollständige Option an. Belassen Sie Icons oder Chips für einen benutzerdefinierten Wert in einem eigenen Kindelement, damit der Trigger sein Zeilenlayout beibehält.
+Geben Sie dem Feld in schmalen Headern eine begrenzte Breite und ein barrierefreies Label. Ab Prism 0.4.13 kürzt das Theme einen langen ausgewählten Wert in beiden Leserichtungen vor dem Chevron. Das Menü zeigt weiterhin die vollständige Option an. Belassen Sie Icons oder Chips für einen benutzerdefinierten Wert innerhalb seines eigenen Kindelements, damit der Trigger sein Zeilenlayout beibehält.
 
-(Select / Radio / MultiSelect / Autocomplete erwarten ein `options`-Array; sie nehmen **keine** `<MenuItem>`-Children entgegen.)
+(Select / Radio / MultiSelect / Autocomplete nehmen ein `options`-Array entgegen; sie akzeptieren **keine** `<MenuItem>`-Children.)
 
-Für Eingaben ohne `Field.*`-Wrapper greifen Sie auf `<Controller>` (oder `useController`) zurück und verdrahten das Feld manuell:
+Für Eingaben ohne `Field.*`-Wrapper greifen Sie auf `<Controller>` (oder `useController`) zurück und binden das Feld manuell ein:
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -211,8 +211,8 @@ useForm({
 
 Empfehlungen:
 - **`onSubmit`** — kurze Formulare, reibungsarme UX
-- **`onTouched`** — am besten für den allgemeinen Einsatz geeignet; Nutzer sehen Fehler erst, nachdem sie mit einem Feld interagiert haben
-- **`onChange`** — nur für Passwortstärke-Anzeigen oder Live-Vorschau-Anwendungsfälle
+- **`onTouched`** — für die meisten Anwendungsfälle am besten geeignet; Benutzer sehen Fehler erst, nachdem sie mit einem Feld interagiert haben
+- **`onChange`** — nur für Passwortstärke-Anzeigen oder Live-Vorschauen
 
 ## Fehleranzeige {#error-display}
 
@@ -220,11 +220,11 @@ Empfehlungen:
 
 ### Inline pro Feld {#inline-per-field}
 
-Jede `Field.*`-Komponente rendert ihre Fehlermeldung automatisch unterhalb des Eingabefelds, sobald `form.formState.errors[name]` gesetzt ist — sie liest `fieldState.error` aus dem internen `<Controller>` aus und übergibt die Meldung an den `helperText` des MUI-Steuerelements (mit verdrahtetem `error`, `aria-invalid` und `aria-describedby`). Zusätzliches Markup ist nicht erforderlich.
+Jede `Field.*`-Komponente rendert ihre Fehlermeldung automatisch unter der Eingabe, sobald `form.formState.errors[name]` gesetzt ist — sie liest `fieldState.error` aus dem internen `<Controller>` und übergibt die Meldung an `helperText` des MUI-Steuerelements (mit verdrahteten `error`, `aria-invalid` und `aria-describedby`). Es ist kein zusätzliches Markup erforderlich.
 
 ### Auf Formularebene {#form-level}
 
-Für Root-Fehler (serverseitige Ablehnungen, Fehlschläge von Geschäftsregeln) verwenden Sie `<FormAlert>`. Es ist die kanonische Inline-Oberfläche der Plattform für Fehler auf Formularebene (gemäß der Error-UX-Richtlinie: Formularfehler inline über `FormAlert`, Hintergrundereignisse über Toast). Die Meldung wird als **children** übergeben:
+Verwenden Sie für Root-Fehler (serverseitige Ablehnungen, Verletzungen von Geschäftsregeln) `<FormAlert>`. Es ist die kanonische Inline-Fläche der Plattform für Fehler auf Formularebene (gemäß der Error-UX-Richtlinie: Formularfehler inline über `FormAlert`, Hintergrundereignisse über Toast). Die Meldung wird als **children** übergeben:
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -254,24 +254,24 @@ return (
 );
 ```
 
-`<FormAlert>`-Props (`packages/prism/src/components/alert/alert.tsx`):
+Props von `<FormAlert>` (`packages/prism/src/components/alert/alert.tsx`):
 
 | Prop | Typ | Standard | Hinweise |
 | ---- | ---- | ------- | ----- |
-| `children` | `ReactNode` | — | Der Inhalt der Meldung — hier gehört die Fehlermeldung hinein |
+| `children` | `ReactNode` | — | Der Alert-Inhalt — hier kommt die Fehlermeldung hinein |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
 | `title` | `ReactNode` | — | Optionale Überschrift über der Meldung |
-| `onClose` | `() => void` | — | Rendert eine Schließen-Schaltfläche (×); sollte den Fehler zurücksetzen |
-| `autoScroll` | `boolean` | `true` | Scrollt die Meldung beim Mounten in den sichtbaren Bereich |
-| `sx` | `SxProps` | — | Style-Überschreibungen |
+| `onClose` | `() => void` | — | Rendert eine Schließen-Schaltfläche (×); sollte den Fehler löschen |
+| `autoScroll` | `boolean` | `true` | Scrollt den Alert beim Mounten in den sichtbaren Bereich |
+| `sx` | `SxProps` | — | Stil-Überschreibungen |
 
-Sie setzt `role="alert"` + `aria-live="assertive"`, sodass Screenreader die Meldung sofort ankündigen, und scrollt automatisch in den sichtbaren Bereich, damit ein Fehler unterhalb des sichtbaren Ausschnitts nicht übersehen wird.
+Es setzt `role="alert"` + `aria-live="assertive"`, sodass Screenreader die Meldung sofort vorlesen, und scrollt automatisch in den sichtbaren Bereich, damit ein Fehler unterhalb des Viewports nicht übersehen wird.
 
-**Inline-Formularfehler statt Toasts** — Toasts verschwinden wieder; die Nutzerinnen und Nutzer müssen den Fehler sichtbar behalten, während sie das Feld korrigieren.
+**Inline-Formularfehler statt Toasts** — Toasts verschwinden wieder; Benutzer müssen den Fehler sehen können, während sie das Feld korrigieren.
 
-### Zusammenführung serverseitiger Validierung {#server-validation-merging}
+### Zusammenführen serverseitiger Validierungen {#server-validation-merging}
 
-Browser-RPC-Fehler treffen als `TitanError` / `NetronError` ein (mit `code`, `httpStatus` und `details`, wobei serverseitige Validierungsfehler `details.validationErrors` mitführen — ein Array aus `{ path, message, code }`-Einträgen):
+Browser-RPC-Fehler kommen als `TitanError` / `NetronError` an (mit `code`, `httpStatus` und `details`, wobei serverseitige Validierungsfehler `details.validationErrors` mitführen — ein Array aus `{ path, message, code }`-Einträgen):
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -292,9 +292,9 @@ catch (e) {
 }
 ```
 
-Serverseitige Fehler pro Feld landen genau wie clientseitige Fehler beim passenden `Field.*` — kein spezieller UI-Pfad; das Feld rendert sie inline.
+Feldbezogene Serverfehler landen exakt wie clientseitige Fehler beim passenden `Field.*` — kein spezieller UI-Pfad; das Feld rendert sie inline.
 
-## Submit-Status {#submit-state}
+## Übermittlungsstatus {#submit-state}
 
 ```tsx
 const { formState: { isSubmitting, isValid, isDirty } } = form;
@@ -308,9 +308,9 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 </Button>
 ```
 
-| Status | Bedeutung |
+| State | Bedeutung |
 | ----- | ------- |
-| `isSubmitting` | Übermittlung läuft gerade |
+| `isSubmitting` | Übermittlung läuft |
 | `isValid` | Aktuelle Werte erfüllen das Schema |
 | `isDirty` | Mindestens ein Feld weicht von den Standardwerten ab |
 | `isSubmitted` | Formular wurde mindestens einmal abgesendet |
@@ -336,7 +336,7 @@ const role = form.watch('role');
 </>
 ```
 
-Das Schema muss die bedingte Struktur akzeptieren. `z.discriminatedUnion` ist dafür der saubere Weg:
+Das Schema muss die bedingte Struktur abbilden. `z.discriminatedUnion` ist hierfür der saubere Weg:
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -347,7 +347,7 @@ const Schema = z.discriminatedUnion('role', [
 
 ### Feld-Arrays {#field-arrays}
 
-`Field.*`-Komponenten adressieren Array-Einträge über Index-Pfade (`items.0.label`, `items.1.label`, …) und lassen sich daher direkt mit `useFieldArray` von react-hook-form kombinieren:
+`Field.*`-Komponenten adressieren Array-Elemente über Index-Pfade (`items.0.label`, `items.1.label`, …) und lassen sich daher direkt mit `useFieldArray` von react-hook-form kombinieren:
 
 ```tsx
 import { useFieldArray } from 'react-hook-form';
@@ -432,13 +432,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` validiert eine Teilmenge — so können Sie „Weiter“ absichern, ohne bereits ein vollständiges Absenden auszulösen. (Schrittkomponenten lesen den Zustand über `useFormContext()` und benötigen daher keine `form`-Prop.)
+`form.trigger(name)` validiert eine Teilmenge — so können Sie die Schaltfläche „Weiter“ absichern, ohne eine vollständige Übermittlung auszulösen. (Schrittkomponenten lesen den State über `useFormContext()` und benötigen daher kein `form`-Prop.)
 
 ## Muster {#patterns}
 
-### Umschalter für Passwortsichtbarkeit {#password-visibility-toggle}
+### Umschalten der Passwortsichtbarkeit {#password-visibility-toggle}
 
-`usePasswordVisibility()` gibt `{ visible, toggle, show, hide, type }` zurück — ausschließlich Zustand und Handler, **keine** gerenderte Schaltfläche. Stellen Sie Ihren eigenen `IconButton` im `endAdornment` des Felds bereit und steuern Sie das `type`-Attribut des Eingabefelds über den Hook:
+`usePasswordVisibility()` gibt `{ visible, toggle, show, hide, type }` zurück — nur State und Handler, **keinen** gerenderten Button. Stellen Sie Ihren eigenen `IconButton` im `endAdornment` des Feldes bereit und steuern Sie den `type` der Eingabe über den Hook:
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -485,7 +485,7 @@ const Schema = z.object({
 });
 ```
 
-Verwenden Sie `mode: 'onBlur'` — bei jedem Tastenanschlag würde der Server unnötig stark belastet.
+Verwenden Sie `mode: 'onBlur'` — jeder einzelne Tastenanschlag würde sonst unnötig den Server belasten.
 
 ### Optimistisches Absenden {#optimistic-submit}
 
@@ -505,24 +505,24 @@ const submit = async (data: ProfileInput) => {
 ## Barrierefreiheit {#accessibility}
 
 Jedes `Field.*`:
-- Besitzt ein programmatisches `<label>` (über `TextField` / `FormControlLabel` von MUI).
+- Verfügt über ein programmatisches `<label>` (über `TextField` / `FormControlLabel` von MUI).
 - Setzt `aria-invalid`, wenn ein Fehlerzustand vorliegt.
-- Setzt `aria-describedby`, verknüpft mit der Hilfs-/Fehlermeldung.
+- Setzt `aria-describedby` zur Verknüpfung mit der Hilfs-/Fehlermeldung.
 - Setzt `aria-required`, wenn `required` übergeben wird.
 - Unterstützt nativ die Tastaturnavigation.
 
-Halten Sie bei benutzerdefinierten Steuerelementen, die über `<Controller>` verdrahtet werden, denselben Vertrag ein — übergeben Sie `error`- + `helperText`-Props, die auf ARIA-Attribute abgebildet werden.
+Halten Sie bei benutzerdefinierten Steuerelementen, die über `<Controller>` angebunden werden, denselben Vertrag ein — übergeben Sie `error`- und `helperText`-Props, die auf ARIA-Attribute abgebildet werden.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Mischen von kontrollierten und unkontrollierten Feldern.** Entscheiden Sie sich für einen Ansatz (`Field.*` ist über react-hook-form kontrolliert) und bleiben Sie dabei.
-- **`mode: 'onChange'` für alles.** Unangenehme UX; Nutzer sehen Fehler, bevor sie mit dem Tippen fertig sind. Verwenden Sie `onTouched` oder `onSubmit`.
-- **Toast für Formularfehler.** Verwenden Sie `<FormAlert>` inline (Meldung über `children`).
-- **Ein `error`-Objekt an `<FormAlert>` übergeben.** Es gibt keine `error`-Prop — übergeben Sie den Meldungs-String als `children`.
-- **Erwarten, dass `SchemaProvider` Felder validiert oder rendert.** Er stellt lediglich lokalisierte Meldungen bereit; die Validierung übernimmt weiterhin `zodResolver`.
-- **Eigene HTML5-Validierung zusätzlich zu zod.** Setzen Sie auf zod; HTML5-Attribute aus dem Schema dienen nur der Ergonomie.
-- **Asynchrone Neuvalidierung bei jedem Tastenanschlag.** Verwenden Sie Debouncing oder wechseln Sie zu `onBlur`.
-- **Formularzustand in einem globalen Store speichern.** Verwenden Sie react-hook-form für den Formularzustand; heben Sie nur die final abgesendeten Werte nach oben.
+- **Kontrollierte und unkontrollierte Felder mischen.** Entscheiden Sie sich für einen Ansatz (`Field.*` ist über react-hook-form kontrolliert) und bleiben Sie dabei.
+- **`mode: 'onChange'` für alles verwenden.** Störende UX; Benutzer sehen Fehler bereits, bevor sie mit dem Tippen fertig sind. Nutzen Sie `onTouched` oder `onSubmit`.
+- **Toasts für Formularfehler nutzen.** Verwenden Sie `<FormAlert>` inline (Meldung über `children`).
+- **Ein `error`-Objekt an `<FormAlert>` übergeben.** Es gibt kein `error`-Prop — übergeben Sie den Meldungs-String als `children`.
+- **Erwarten, dass `SchemaProvider` Felder validiert oder rendert.** Er liefert lediglich lokalisierte Meldungen; die Validierung erfolgt weiterhin über `zodResolver`.
+- **Eigene HTML5-Validierung zusätzlich zu zod.** Setzen Sie auf zod; aus dem Schema abgeleitete HTML5-Attribute dienen nur der Ergonomie.
+- **Bei jedem Tastenanschlag asynchron neu validieren.** Nutzen Sie Debouncing oder wechseln Sie zu `onBlur`.
+- **Formularzustand in einem globalen Store speichern.** Verwenden Sie react-hook-form für den Formularzustand und heben Sie nur die final abgesendeten Werte nach oben.
 
 ## Siehe auch {#see-also}
 
@@ -530,4 +530,4 @@ Halten Sie bei benutzerdefinierten Steuerelementen, die über `<Controller>` ver
 - [Hooks-Katalog](./hooks-catalog.md) — `usePasswordVisibility`, `useFocusTrap` usw.
 - [Blöcke / AuthBlock](./blocks.md#authblock) — vorgefertigter Anmelde-Flow
 - [zod-Dokumentation](https://zod.dev/) — Schema-Erstellung
-- [react-hook-form](https://react-hook-form.com/) — Verwaltung des Formularzustands
+- [react-hook-form](https://react-hook-form.com/) — Formular-State-Management

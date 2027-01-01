@@ -38,7 +38,7 @@ Verified against `packages/common/src/`.
 
 50+ runtime predicate helpers returning `boolean` (note: only `isBigInt`,
 `isAsyncGenerator`, and `Array.isArray` declare TypeScript `is X` type-guard
-narrowing in `v0.4.43`; the remaining predicates return plain `boolean`):
+narrowing in `v0.4.45`; the remaining predicates return plain `boolean`):
 
 ```typescript
 import {
@@ -70,10 +70,13 @@ if (darwin && isNodejs) {
 ### `delay(ms, value?, opts?)` {#delayms-value-opts}
 
 ```typescript
-await delay(1_000);                                  // sleep 1s
-const result = await delay(500, 'hello');           // sleep 500ms then resolve 'hello'
+await delay(1_000);                                  // Promise<void | undefined>
+const result = await delay(500, 'hello');           // Promise<string> — strict overload when value is passed
 await delay(60_000, undefined, { unref: true });    // doesn't block event loop
 ```
+
+Calling `delay(ms)` without a `value` resolves `Promise<T | undefined>` in
+TypeScript; passing an explicit `value` selects the strict `Promise<T>` overload.
 
 ### `defer()` — externally-controlled promise {#defer--externally-controlled-promise}
 
@@ -130,7 +133,9 @@ await retry(() => doThing(), 3);
 Exponential backoff (`backoffBase * backoffExponent^(attempt-1)`),
 optional per-attempt `timeout`, and `match` to restrict which
 errors trigger a retry (strings, RegExps, or error classes). Pass a
-bare number to set `max` with defaults for the rest.
+bare number to set `max` with defaults for the rest. On a successful attempt,
+`report` runs outside the retry `try` block so an observer throwing after commit
+surfaces directly to the caller without replaying the completed callback.
 
 ### `props(obj)` {#propsobj}
 

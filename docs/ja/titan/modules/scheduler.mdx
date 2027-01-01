@@ -1,34 +1,29 @@
 ---
 id: "ja/titan/modules/scheduler"
 slug: "/ja/docs/titan/modules/scheduler"
-title: "titan-scheduler モジュール"
-description: "cron、インターバル、およびワンタイムジョブをスケジュールし、実行と停止の挙動を確認します。"
+title: "titan-scheduler（ジョブスケジューラ）"
+description: "Cron、インターバル、および単発ジョブのスケジューリングと、その実行・停止方法の確認を行います。"
 locale: "ja"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "028ce1e9e86ec1b4"
+canonicalSha256: "ae017066915e7241"
 ---
 
-# titan-scheduler モジュール {#titan-scheduler}
+# titan-scheduler {#titan-scheduler}
 
 <span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
 
-デコレートされたメソッドの自動検出、プラガブルな永続化（メモリ / Redis / データベース）、
-オプションの分散協調、ジョブ単位のリトライ/バックオフ、同時実行数制限、
-リスナーパターン、およびライフサイクルを考慮したグレースフルシャットダウンを備えた、
-cron・インターバル・タイムアウトジョブのスケジューリングモジュールです。
+Cron、インターバル、およびタイムアウトによるジョブスケジューリングを提供し、デコレータが付与されたメソッドの自動検出、プラガブルな永続化（メモリ / Redis / データベース）、オプションの分散協調制御、ジョブごとのリトライ / バックオフ、同時実行数制限、リスナーパターン、およびライフサイクルを考慮したグレースフルシャットダウンを備えています。
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
 ```
 
-## どのような場面で必要か {#when-you-need-it}
+## どのような場面で必要になるか {#when-you-need-it}
 
-- **定期的なバックグラウンド処理。** cron 形式のクリーンアップ、毎時のレポート生成、
-  夜間の集計処理。
-- **インターバルポーリング。** N 秒ごとに外部システムをポーリング。
-- **遅延アクション。** 登録から N ミリ秒後に1回限りのタイマーをスケジュール。
-- **分散ジョブ。** 厳密に1回だけの実行（exactly-once）が求められるマルチポッド構成
-  （[`titan-lock`](./lock.mdx) または組み込みの分散協調機能と組み合わせて使用）。
+- **定期的なバックグラウンド処理。** Cron 形式のクリーンアップ、毎時のレポート生成、夜間の集計処理。
+- **インターバルポーリング。** 外部システムを N 秒ごとにポーリングする処理。
+- **遅延実行アクション。** 登録から N ミリ秒後に実行されるワンショットタイマーのスケジューリング。
+- **分散ジョブ。** 厳密に 1 回だけの実行（exactly-one execution）が求められるマルチポッド構成のフリート（[`titan-lock`](./lock.mdx) または組み込みの分散協調制御と組み合わせて使用します）。
 
 ## クイックスタート {#quickstart}
 
@@ -51,7 +46,7 @@ import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
 class AppModule {}
 ```
 
-### メソッドをデコレートする {#decorate-methods}
+### メソッドへのデコレータ付与 {#decorate-methods}
 
 ```typescript
 import {
@@ -75,8 +70,7 @@ class TasksService {
 }
 ```
 
-ディスカバリーサービスが `onInit` 時にデコレートされたメソッドを検出し、
-スケジューラに登録します。
+ディスカバリサービスは `onInit` 時にデコレータが付与されたメソッドを検出し、スケジューラに登録します。
 
 ### 非同期設定 {#async-configuration}
 
@@ -96,12 +90,10 @@ SchedulerModule.forRootAsync({
 ```
 
 永続化プロバイダーは `@omnitron-dev/titan-scheduler/persistence` 配下にあります。
-パッケージルートからは、スケジューラのテレメトリやイベントリスナーを統合するための
-`SchedulerMetricsService`、`SCHEDULER_EVENTS`、および `DEFAULT_SCHEDULER_CONFIG` も
-エクスポートされています。
+パッケージルートからは、スケジューラのテレメトリおよびイベントリスナーを統合するための `SchedulerMetricsService`、`SCHEDULER_EVENTS`、`DEFAULT_SCHEDULER_CONFIG` もエクスポートされています。
 
 分散（マルチノード）スケジューリングを行う場合は、`lockProvider` も指定してください —
-下記の[分散協調](#distributed-coordination)を参照してください。
+下記の[分散協調制御](#distributed-coordination)を参照してください。
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
 
@@ -122,19 +114,15 @@ SchedulerModule.forRootAsync({
 | `shutdownTimeout`   | `number` (ms) — 猶予期間                                                      | `30_000`      |
 | `healthCheck`       | `{ enabled, path? }`                                                          | —             |
 | `listeners`         | `IJobListener[]` — グローバルリスナー                                         | —             |
-| `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` が有効な場合に必須（SC-1）   | —             |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 組み込みプロバイダーを上書き          | —             |
+| `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` の場合に必須（SC-1）         | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 組み込みプロバイダーを上書きします    | —             |
 
-シャットダウン中、スケジューラはティックの発行を停止し、実行中のジョブに通知を送ります。
-キューに入っているジョブと保留中のリトライは、新しいハンドラを開始することなく完了処理に入ります。
-後処理（unwind）が必要なハンドラには `shutdownTimeout` の残りの時間が与えられます。
-即座に返却したい場合はゼロを指定してください。キャンセルを無視するハンドラは、その期限が切れた時点でも
-実行を続けている可能性があります。`maxConcurrent` と `queueSize` はどちらも受付数を制限し、
-キューが満杯の場合は新しい作業を拒否します。ハンドラがタイムアウトまたはキャンセルされると、
-その `signal` が中断（abort）され（タイムアウト時は `signal.reason` にタイムアウトエラーが設定されます）、
-副作用がすでにコミットされている可能性があるため自動リトライはスキップされ、ハンドラは実際に完了するまで
-`maxConcurrent`（および `preventOverlap`）のスロットを保持し続けます。通常のハンドラエラーでは、
-引き続き `retry` に従います。
+シャットダウン中、スケジューラはティックの発行を停止し、実行中のジョブにシグナルを送ります。
+キューに積まれたジョブや保留中のリトライは、新しいハンドラーを起動することなく完了処理に入ります。
+アンワインド処理が必要なハンドラーには、`shutdownTimeout` の残りの時間が与えられます。
+即座に戻る場合は 0 を指定してください。キャンセルを無視するハンドラーは、
+そのデッドラインが切れた時点でも実行を続けている可能性があります。`maxConcurrent` と
+`queueSize` の両方が受け入れ数を制限し、キューが満杯になると新しいジョブは拒否されます。ハンドラーがタイムアウトまたはキャンセルされると、その `signal` がアボートされ（タイムアウト時は `signal.reason` にタイムアウトエラーが設定されます）、副作用がすでにコミットされている可能性があるため自動リトライはスキップされます。また、ハンドラーは実際に完了するまで自身の `maxConcurrent`（および `preventOverlap`）スロットを保持し続けます。通常のハンドラーエラーでは、引き続き `retry` が適用されます。
 
 ## デコレータ {#decorators}
 
@@ -148,7 +136,7 @@ async nightly() { /* runs at 03:00 UTC daily */ }
 async refresh() { /* … */ }
 ```
 
-オプション:
+オプション：
 
 | フィールド      | 型                                |
 | --------------- | --------------------------------- |
@@ -156,8 +144,8 @@ async refresh() { /* … */ }
 | `utcOffset?`    | `number`                          |
 | `startTime?`    | `Date \| string`                  |
 | `endTime?`      | `Date \| string`                  |
-| `immediate?`    | `boolean` — 開始時に1回実行       |
-| （および `IBaseJobOptions` — 下記を参照） | |
+| `immediate?`    | `boolean` — 開始時に 1 回実行     |
+| （および `IBaseJobOptions` — 以下を参照） | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
 
@@ -175,11 +163,10 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-クラスレベルのマーカーです。省略可能ですが、明確さのために指定することを推奨します。
-ディスカバリーサービスは、任意の `@Injectable()` クラス上の `@Cron` / `@Interval` / `@Timeout`
-メソッドを検出します。
+クラスレベルのマーカーです。省略可能ですが、意図を明確にするため付与することを推奨します。
+ディスカバリサービスは、任意の `@Injectable()` クラス上の `@Cron`/`@Interval`/`@Timeout` メソッドを検出します。
 
-### `IBaseJobOptions` — 全ジョブタイプ共通オプション {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — すべてのジョブ種別で共有されるオプション {#ibasejoboptions--shared-across-all-job-types}
 
 | フィールド        | 型                                                                    |
 | ----------------- | --------------------------------------------------------------------- |
@@ -194,26 +181,15 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 | `metadata?`       | `Record<string, any>`                                                 |
 | `preventOverlap?` | `boolean` — 同一ジョブの同時実行を拒否                                |
 
-ジョブハンドラ内で不可逆な副作用が始まったら、`context.preventRetry?.()` を呼び出すことで、
-現在の実行に対する自動リトライを同期的かつ不可逆的に無効化できます（`retryIf` を再評価せず、
-次回のトリガーでは新しいポリシーで開始されます）。`preventRetry` はハンドラの試行コンテキストにのみ
-列挙不可（non-enumerable）として定義されているため、オブジェクトスプレッド、`structuredClone`、
-およびオブザーバースナップショットには含まれません。
+ジョブハンドラー内で不可逆な副作用が開始された時点で `context.preventRetry?.()` を呼び出すと、現在の実行に対する自動リトライを同期的かつ不可逆的に無効化できます（`retryIf` を再評価しません。次回のトリガーでは新しいポリシーで開始されます）。`preventRetry` はハンドラーの試行コンテキスト上のみに列挙不可（non-enumerable）として定義されるため、オブジェクトスプレッド、`structuredClone`、およびオブザーバースナップショットには含まれません。
 
-### 登録に失敗したジョブは起動を停止させます {#a-job-that-fails-to-register-stops-the-boot}
+### 登録に失敗したジョブがあると起動が停止する {#a-job-that-fails-to-register-stops-the-boot}
 
-ジョブが黙って存在しない状態になる唯一の方法は `disabled: true` であり、これはユーザー自身が
-明示的に指定した場合に限られます。
+ジョブが黙って存在しなくなる唯一の方法は `disabled: true` であり、これは明示的に指定された場合にのみ静かにスキップされます。
 
-それ以外のすべての登録失敗は、ジョブを破棄するのではなく起動時に例外をスローするようになりました。
-現実的によくあるのは名前の重複です。2つの定義が同じ名前を主張すると `registerJob` は競合エラー
-（`Job with this name already exists: <name>`）をスローします。以前は負けた方が何もログに出さずに
-破棄されており、アプリケーションは起動成功を報告し、夜間タスクが実行されていないことで初めて異変に気づくという状態でした。
-ジョブには一意の `name` を付けるか、`name` を省略して自動導出させてください。
+それ以外の登録失敗は、ジョブを破棄するのではなく起動時に例外をスローするようになりました。現実的に起こりやすいのは名前の衝突です。同じ名前を主張する 2 つの定義があると `registerJob` は競合エラー — `Job with this name already exists: <name>` — をスローします。以前は競合に負けた側がログも残さず破棄されており、アプリケーションは起動成功と報告したうえで、夜間タスクが実行されていないことで初めて異変に気づく状況でした。ジョブには一意な `name` を指定するか、`name` を省略して自動導出させてください。
 
-これは、設定の不備が暗黙的に誤動作につながる場合に本モジュールが他で行っている挙動と一致しています。
-たとえば、`onStart` はロックプロバイダーなしで分散モードを起動することを拒否し、
-すべてのインスタンスがすべてのジョブを実行してしまうのを防ぎます。
+これは、設定が誤っている場合に黙って動作してしまうのを防ぐ、このモジュール内の他の挙動と一致しています。たとえば、`onStart` はロックプロバイダーなしで分散モードを起動することを拒否し、すべてのインスタンスがすべてのジョブを発火してしまう事態を防ぎます。
 
 ## `CronExpression` 列挙型 {#cronexpression-enum}
 
@@ -232,9 +208,7 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-ほとんどのジョブは上記のデコレータを使って宣言的に登録します。実行時に**動的に**ジョブを登録するには、
-このサービスをインジェクトして `addCronJob` / `addInterval` / `addTimeout` を使用します。
-それぞれ `name`、パターン、ハンドラ、およびオプションのジョブオプションを受け取ります:
+ほとんどのジョブは上記のデコレータによって宣言的に登録されます。実行時に**動的**にジョブを登録するには、サービスをインジェクトし、`addCronJob` / `addInterval` / `addTimeout` を使用します — それぞれ `name`、パターン、ハンドラー、および省略可能なジョブオプションを受け取ります：
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -257,31 +231,29 @@ class JobsService {
 
 | メソッド                                                     | 目的                                             |
 | ------------------------------------------------------------ | ------------------------------------------------ |
-| `addCronJob(name, expression, handler, options?)`            | cron ジョブを動的に登録およびスケジュール        |
+| `addCronJob(name, expression, handler, options?)`            | Cron ジョブを動的に登録およびスケジュール        |
 | `addInterval(name, ms, handler, options?)`                   | インターバルジョブを登録およびスケジュール       |
 | `addTimeout(name, ms, handler, options?)`                    | ワンショットのタイムアウトジョブを登録およびスケジュール |
 | `triggerJob(name)`                                           | ジョブを即座に実行（分散ロックをバイパス）       |
-| `stopJob(name)` / `startJob(name)`                           | 名前を指定してジョブを停止（一時停止）/ 再スケジュール（`stopJob` と `deleteJob` は、すでに実行中のハンドラを強制終了したり、退避済みエントリに代替ジョブの統計を上書きさせたりすることなく、キュー済みの起動や保留中のリトライを取り下げます） |
-| `deleteJob(name)`                                            | ジョブ（および永続化レコード）を停止して削除     |
-| `getJob(name)`                                               | 名前で単一のジョブを取得                         |
+| `stopJob(name)` / `startJob(name)`                           | 名前を指定してジョブを停止（一時停止）/ 再スケジュール（`stopJob` と `deleteJob` は、すでに実行中のハンドラーを強制終了したり、退避されたエントリが置換後のジョブの統計情報を上書きしたりすることなく、キュー内の発火予定と保留中のリトライを取り下げます。一時停止された Cron スケジュールは `startJob()` で再開可能です） |
+| `deleteJob(name)`                                            | ジョブ（および永続化レコード）を停止・削除し、退避・置換・削除された Cron タスクに対して `destroy()` を呼び出して `node-cron` のグローバルタスクレジストリを解放 |
+| `getJob(name)`                                               | 名前で単一のジョブを検索                         |
 | `getAllJobs()`                                               | 登録されているすべてのジョブを取得               |
 | `findJobs(filter)`                                           | ジョブをフィルタリング（`IJobFilterOptions`）    |
-| `getMetrics()`                                               | スケジューラのメトリクスを取得（`ISchedulerMetrics \| null`） |
-| `isRunning()`                                                | スケジューラが起動しているかどうか               |
+| `getMetrics()`                                               | スケジューラメトリクスを取得（`ISchedulerMetrics \| null`） |
+| `isRunning()`                                                | スケジューラが起動済みかどうか                   |
 
-> ジョブは不透明な ID ではなく**名前（name）**でキー管理されます。ライフサイクル（`onInit` /
-> `onStart` / `onStop`）はフレームワークによって駆動されるため、デコレータで定義されたジョブに対して
-> これらのメソッドを自分で呼び出すことはほとんどありません。
+> ジョブは不透明な ID ではなく**名前**をキーとして管理されます。ライフサイクル（`onInit` / `onStart` / `onStop`）はフレームワークによって駆動されるため、デコレータで定義したジョブに対してこれらのメソッドを自分で呼び出すことはほとんどありません。
 
 ## 永続化プロバイダー {#persistence-providers}
 
 | プロバイダークラス              | 永続化方式                                   |
 | ------------------------------- | -------------------------------------------- |
-| `InMemoryPersistenceProvider`   | デフォルト — ジョブごとに直近 100 件の実行履歴をメモリ内に保持 |
-| `RedisPersistenceProvider`      | Redis ベースのジョブおよび実行履歴ストレージ。再起動後も保持されます |
+| `InMemoryPersistenceProvider`   | デフォルト — ジョブごとに直近 100 件の実行履歴をメモリに保持 |
+| `RedisPersistenceProvider`      | Redis ベースのジョブおよび実行ストレージ。再起動後も保持 |
 | `DatabasePersistenceProvider`   | SQL ベース。永続的かつトランザクション対応の履歴 |
 
-`IPersistenceProvider` を実装します:
+`IPersistenceProvider` を実装します：
 
 ```typescript
 interface IPersistenceProvider {
@@ -297,13 +269,13 @@ interface IPersistenceProvider {
 
 ## 分散コーディネーション {#distributed-coordination}
 
-マルチポッド構成のデプロイでは、次の 2 つのアプローチがあります。
+マルチポッド環境でのデプロイでは、次の 2 つの方法があります。
 
 ### A) モジュールレベルの分散設定 (SC-1) {#a-module-level-distributed-config-sc-1}
 
-`distributed.enabled` が `true` の場合、スケジュールされた各発火の前にスケジューラが発火ウィンドウごとのロックを取得するため、特定の発火は **1 つのノードのみ** で実行され、他のノードはスキップします。これには **ロックプロバイダー**、すなわち `ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）を実装したオブジェクトが必要です。`lockProvider` モジュールオプションとして渡すか、`SCHEDULER_LOCK_TOKEN` に登録してください。titan-lock の `DistributedLockService` は構造的に互換性があるため、そのまま使用できます。
+`distributed.enabled` が `true` の場合、スケジューラは各スケジュール実行の前に実行ウィンドウ単位のロックを取得するため、特定の実行は **ただ 1 つ** のノード上でのみ実行され、他のノードはその実行をスキップします。これには **ロックプロバイダー**（`ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）を実装するオブジェクト）が必要です。これを `lockProvider` モジュールオプションとして渡すか、`SCHEDULER_LOCK_TOKEN` に登録してください。titan-lock の `DistributedLockService` は構造的に互換性があるため、そのまま使用できます。
 
-> **フェイルファスト。** `distributed.enabled` が true であるにもかかわらずロックプロバイダーが接続されていない場合、スケジューラはすべてのノードで暗黙的に全ジョブを実行するのではなく、起動時にエラーをスローします。
+> **フェイルファスト：** `distributed.enabled` が true であるにもかかわらずロックプロバイダーが接続されていない場合、スケジューラはすべてのジョブを全ノードで黙って実行するのではなく、起動時にエラーをスローします。
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -322,7 +294,7 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-`distributed.lockProvider?: 'redis' | 'database'` フィールドはバッキングストアの種類を示す参考ラベルにすぎず、実際のコーディネーションは指定した `lockProvider` インスタンスによって行われます。スケジューラは各発火のロックを `lockTTL` の全期間保持し、早期に解放しません（これにより、クロックのずれで遅れたノードが同じ発火を再実行するのを防ぎます）。`acquireLock` の後、スケジューラは実行前にそのスケジュールがまだ所有されているかを再確認します（遅れてロックを取得した場合もロック TTL を維持し、別のノードが即座に発火を再実行できないようにします）。`preventOverlap: true` を設定すると、各タイマーは保留中のロック取得を最大 1 つまで保持し、待機中または実行中の同時ティックをスキップします。スキップされたワンショットのタイムアウトは `COMPLETED` ではなく `CANCELLED` に遷移し、`persistence.saveExecutionResult` が失敗した場合は警告をログに出力しますが、1 回の実行を 2 つ目の失敗として扱うことはありません。
+`distributed.lockProvider?: 'redis' | 'database'` フィールドは、バッキングストアの種類を表す参考用のラベルにすぎず、実際のコーディネーションは指定した `lockProvider` インスタンスによって行われます。スケジューラは各実行ごとのロックを `lockTTL` の全期間にわたって保持し、早期に解放することはありません（これにより、クロックのずれで遅延したノードが同じ実行を再実行するのを防ぎます）。`acquireLock` の後、スケジューラは実行前にそのスケジュールが引き続き所有されているかを再確認します（遅延してロックを取得した場合でも、他ノードが即座に実行をリプレイできないようロックの TTL は維持されます）。`preventOverlap: true` の場合、各タイマーは保留中のロック取得を最大 1 つまで保持し、待機中または実行中の同時ティックをスキップします。スキップされたワンショットタイムアウトは `COMPLETED` ではなく `CANCELLED` に遷移し、`persistence.saveExecutionResult` が失敗した場合は、1 回の実行を 2 度目の失敗として扱うことなく警告をログに出力します。
 
 ### B) ジョブ単位の `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
@@ -334,7 +306,7 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-ジョブ単位のロックではよりきめ細かい制御が可能であり（デコレートされたジョブのみがコーディネーション対象となり、メソッドが戻り次第ロックを解放します）、モジュールレベルのコーディネーション (A) では **すべて** のジョブを一括して対象とし、各発火のロックを `lockTTL` の全期間保持します。
+ジョブ単位のロックではより細かい制御が可能になり、デコレートされたジョブのみがコーディネーション対象となってメソッドが戻り次第すぐにロックを解放します。一方、モジュールレベルのコーディネーション（A）は **すべて** のジョブをまとめて対象とし、各実行のロックを `lockTTL` の全期間にわたって保持します。
 
 ## リスナー {#listeners}
 
@@ -350,13 +322,13 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-各ジョブの本体をテレメトリの関心事と結合させることなく、統一されたオブザーバビリティ（メトリクス、アラート、監査証跡）を実現するために使用します。
+各ジョブの本体にテレメトリ処理を密結合させることなく、統一された可観測性（メトリクス、アラート、監査証跡）を実現するために使用します。
 
-オブザーバーの実行はジョブの結果から分離されており、ライフサイクルフェーズごとに制限が設けられています。
+オブザーバーの実行はジョブの結果から分離されており、ライフサイクルフェーズごとに制限されています。
 
-- 各フェーズ（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）は、設定された `IJobListener` とジョブコールバック全体で 1 つの `observerTimeout` デッドライン（デフォルト `5_000` ms）を共有します。ハンドラー自身の `timeout` は `onJobStart` の **後** に開始されます。
-- 未解決の非同期オブザーバーコールバック（タイムアウトまたはキャンセルされたものを含む）は `maxPendingObservers`（デフォルト `100`、`SchedulerExecutor.getPendingObserverCount()` で取得可能）に対してカウントされます。タイムアウトまたは上限に達すると、そのフェーズの残りのコールバックはスキップされ、`{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` を伴う `scheduler:error` が発行されます（`onError` コールバックでの例外送出は引き続き `{ scope: 'onError-handler', ... }` を発行します）。
-- 直接 `executor.on()` で登録されたサブスクライバーは同期的に実行されます。Promise がリジェクトされた場合はキャッチされ、ジョブのステータスやリトライに影響を与えることなく `scheduler:error`（`scope: 'job-observer'`）で報告されます（また、`scheduler:error` リスナーのエラーで再帰することはありません）。
+- 各フェーズ（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）では、設定された `IJobListener` 群とジョブコールバック全体で 1 つの `observerTimeout` デッドライン（デフォルト `5_000` ms）を共有します。ハンドラー自身の `timeout` は `onJobStart` の **後** に開始されます。
+- 未解決の非同期オブザーバーコールバック（タイムアウトまたはキャンセルされたものを含む）は `maxPendingObservers`（デフォルト `100`、`SchedulerExecutor.getPendingObserverCount()` で取得可能）に対してカウントされます。タイムアウトまたは上限に達すると、そのフェーズの残りのコールバックはスキップされ、`{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` を伴う `scheduler:error` が発行されます（`onError` コールバックで例外がスローされた場合は、引き続き `{ scope: 'onError-handler', ... }` が発行されます）。
+- `executor.on()` を直接購読するサブスクライバーは同期的に実行されます。拒否された Promise は捕捉され、ジョブのステータスやリトライに影響を与えることなく（また `scheduler:error` リスナーのエラーで再帰することなく）、`scheduler:error`（`scope: 'job-observer'`）として報告されます。
 
 ## ステータス / 優先度列挙型 {#status--priority-enums}
 
@@ -379,11 +351,11 @@ enum JobPriority {
 
 ## ライフサイクル {#lifecycle}
 
-`SchedulerService` は以下を実装します。
+`SchedulerService` は以下を実装しています。
 
-- `async onInit()` — 永続化されたジョブを読み込み、デコレートされたメソッドの検出を実行し、`enabled: true` の場合は自動起動します。
+- `async onInit()` — 永続化されたジョブを読み込み、デコレートされたメソッドのディスカバリを実行し、`enabled: true` の場合は自動起動します。
 - `async onStart()` — 登録済みのすべてのジョブを有効化し、`SCHEDULER_STARTED` を発行します。
-- `async onStop()` — インターバルや cron を停止し、実行中のジョブの完了を最大 `shutdownTimeout` まで待機して状態を永続化します。
+- `async onStop()` — インターバル / cron を停止し、実行中のジョブが完了するまで最大 `shutdownTimeout` まで待機して、状態を永続化します。
 
 ```mermaid
 stateDiagram-v2
@@ -416,13 +388,13 @@ stateDiagram-v2
 
 ## アンチパターン {#anti-patterns}
 
-- **短いインターバルでの長時間実行ジョブ。** 処理に 5 秒かかる `@Interval(1_000)` は実行がキューに溜まります。`preventOverlap: true` を設定するか、処理を短くしてください。
-- **低レイテンシのトリガーに対する Cron 形式のポーリング。** Cron の分解能は 1 秒以上です。1 秒未満の反応が必要な場合は、`titan-events` またはメッセージキューを使用してください。
-- **本番環境での永続化の設定忘れ。** 永続化を行わないと、再起動時にジョブが失われます。`RedisPersistenceProvider` または `DatabasePersistenceProvider` を使用してください。
-- **ロック TTL を調整しない分散コーディネーション。** ロック TTL はジョブの最悪実行時間を上回る必要があり、そうでないと実行中に別のポッドがジョブを引き継いでしまいます。
+- **長い処理時間のジョブに短いインターバルを設定する。** `@Interval(1_000)` に 5 秒かかる処理を割り当てるとキューが溜まっていきます。`preventOverlap: true` を設定するか、処理時間を短くしてください。
+- **低レイテンシのトリガーに Cron 形式のポーリングを使用する。** Cron の分解能は 1 秒以上です。サブ秒単位の反応が必要な場合は、`titan-events` またはメッセージキューを使用してください。
+- **本番環境で永続化を設定し忘れる。** 永続化を行わないと、再起動時にジョブが失われます。`RedisPersistenceProvider` または `DatabasePersistenceProvider` を使用してください。
+- **ロック TTL を調整せずに分散コーディネーションを使用する。** ロックの TTL はジョブの最悪実行時間を上回る値にする必要があります。そうしないと、実行の途中で別のポッドが処理を引き継いでしまいます。
 
 ## 関連項目 {#see-also}
 
 - [`titan-lock`](./lock.mdx) — ジョブ単位で `@WithDistributedLock` と組み合わせて使用します
-- [`titan-metrics`](./metrics.mdx) — 両方のモジュールが読み込まれている場合、スケジューラのメトリクスを収集します
-- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` を公開します
+- [`titan-metrics`](./metrics.mdx) — 両方のモジュールが読み込まれている場合、スケジューラのメトリクスを自動的に収集します
+- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` を公開しています

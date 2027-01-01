@@ -5,7 +5,7 @@ title: "SSH çalışma alanı"
 description: "Sabitlenmiş ana bilgisayar anahtarları, canlı yetkilendirme ve CLI ile paylaşılan sınırlı oturumlarla Xec üzerinden birden fazla SSH sekmesi."
 locale: "tr"
 canonicalId: "omnitron/terminal"
-canonicalSha256: "566d24fb5e0a70e7"
+canonicalSha256: "bbaa5831dc8b2087"
 ---
 
 # SSH çalışma alanı {#ssh-workspace}
@@ -16,7 +16,7 @@ Hizmet, PostgreSQL destekli kimlik doğrulama ve denetimle bir master üzerinde 
 
 ## Entegrasyon sınırı {#integration-boundary}
 
-Yayımlanan Omnitron CLI, `@xec-sh/ssh` paketindeki Xec `SSHClient` bileşenini kullanır. [Omnitron 0.4.43](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/package.json), hem SSH hem de çekirdek Xec paketleri için `^0.13.10` sürümünü bildirir. [Sürüm kontrol listesi](./release-readiness.md), bir çalışma zamanı güncellemesini denetleyici üzerinde etkinleştirmeden önce nasıl doğrulayacağınızı açıklar.
+Yayımlanan Omnitron CLI, `@xec-sh/ssh` paketindeki Xec `SSHClient` bileşenini kullanır. [Omnitron 0.4.45](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/package.json), hem SSH hem de çekirdek Xec paketleri için `^0.13.11` sürümünü bildirir. [Sürüm kontrol listesi](./release-readiness.md), bir çalışma zamanı güncellemesini denetleyici üzerinde etkinleştirmeden önce nasıl doğrulayacağınızı açıklar.
 
 Terminal sürücüsü, paylaşılan istemcinin ana bilgisayar anahtarı yoklama (host-key probe), `connect` ve `requestShell` API'lerini kullanır. Bağlantı referansı yaşam döngüsü olaylarını dışa açar; ham aktarım yürütmesi gizli kalır. SSH kanalı ve SFTP sözleşmeleri `@xec-sh/ssh` paketine aittir. Omnitron ise oturum yetkilendirmesi, hedef seçimi, PTY boyutu, girdi sıralaması ve çıktı saklama sorumluluğunu üstlenir. İkinci bir protokol istemcisi eklemez veya Xec'in kimlik doğrulama ve istek yaşam döngüsünü yinelemez.
 

@@ -81,12 +81,28 @@ their own HMR (`watch: false`) are reported separately. Add `--no-watch` for
 a single reviewed start.
 
 `omnitron --json sdk status` reports the active origin and verified import count.
+Add `--explain` for an offline diagnostic comparing local registry metadata,
+checkout revision/tree, lockfile/inputs, resolved SDK versions and
+`previous.identity` (identifying older macOS receipts as
+`device-changed-without-uuid` — new macOS receipts bind APFS volume UUID + inode
+so remounts remain verifiable, and `verifyPreparedRegistryInputs` supports
+migrating off older device-number receipts) without contacting the execution
+owner (`admission: "not-checked"`).
 Add `--stack dev` to check existing receipts against the owner's current
 generations, including chains of accepted `local-sync` runtime updates verified
 through the read-only `registrySdk` baseline recorded during reviewed local
 runtime preparation (which resolves a linked `registeredPath` boundary to its
 physical `root` and never mutates installation receipts or authorizes SDK
 selection/recovery).
+To confirm one fresh `preserve` launch (or a change limited to declared
+`staticCheckoutFiles`) on an unchanged accepted registry SDK without touching
+other stacks, run
+`omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check | --review <digest>]`
+(or `pnpm exec xec update reattest <project-dir> --stack <name> --revision <sha>`).
+When inspecting peer local projects that pin a different pnpm during
+`sdk registry --prepare/--check/--review`, set `OMNITRON_SDK_INSPECTION_PNPM` to
+an absolute pnpm executable path. See
+[SDK-REATTEST.md](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/SDK-REATTEST.md).
 After stopping the applications that use the dev SDK, choose the command that matches the distribution in the project lockfile.
 
 | Project distribution | Return from development | Verification |
@@ -221,7 +237,7 @@ blob in the pinned commit), never both. Optional
 `omnitron.release.gateTimeoutMinutes` maps declared `omnitron.release.gates`
 names to whole-minute deadlines (`1..1440`, default `120` minutes, recorded in
 each `GateOutcome.timeoutMs`). The builder verifies `package.json` gate names,
-timeouts and script bodies — and `scripts/gates.mjs` presence/type — against the
+timeouts, `omnitronEsbuildRecovery` Git inputs and script bodies — and `scripts/gates.mjs` presence/type — against the
 pinned Git commit after installation and before **every** gate script so
 lifecycle hooks cannot alter gate policy post-checkout. With neither,
 the manifest records `not-run`; an artifact is not evidence that tests passed.
@@ -540,6 +556,12 @@ explicitly select its previous release. Previously retired registrations are
 created from those original sealed artifacts. A stale plan, unconfirmed process
 exit, unfinished operation or failed durable write blocks the transition; it is
 not treated as a successful removal.
+
+For reversible single-application expansions on a recipient advertising
+`stoppedStackReconciliation`, `omnitron stack check-release` and
+`omnitron stack start` accept `--infrastructure preserve --add-application <name>`
+(for one independent app with no startup dependencies or migrations) and
+`--return-expansion <digest>` (with `--deployment-review`) to return cleanly.
 
 A separate development stack can then provide HMR while a shared-services stack
 keeps its sealed producer graph. Splitting an existing mixed stack still requires
@@ -1094,7 +1116,7 @@ original receipt and retry the read as the registry index updates.
 
 ```sh
 registry='https://registry.omnitron.dev/'
-package='@xec-sh/core@0.13.10'
+package='@xec-sh/core@0.13.11'
 scratch=$(mktemp -d)
 npm view "$package" dist.integrity --registry="$registry" --prefer-online
 npm pack "$package" --registry="$registry" --ignore-scripts --cache "$scratch/cache" --pack-destination "$scratch"
@@ -1102,7 +1124,8 @@ printf 'sha512-%s\n' "$(openssl dgst -sha512 -binary "$scratch"/*.tgz | openssl 
 ```
 
 Compare the SHA-512 of the downloaded bytes with both the registry integrity
-and the preparation receipt. Once the whole batch matches, update the
+and the preparation receipt (Omnitron 0.4.45 pins Xec `0.13.11` and Kysera
+`0.10.8`). Once the whole batch matches, update the
 manifests and lockfile together. Keep any minimum-release-age exception
 scoped to an exact, verified package version. Run two builds from separate
 clean checkouts with the same Node executable, pnpm version and target.
@@ -1219,8 +1242,13 @@ Check the S3 server's security support as well as its compatibility with conditi
 omnitron release prune --keep 5
 ```
 
-Without `--yes`, prune reports what it would remove. Applied pruning protects
-releases named by the latest deployment records. If that history is unavailable
+Without `--yes`, prune reports what it would remove. Over RPC (`OmnitronRelease.prune`)
+and in Console **Releases → Prune**, deletion requires the 64-character hex `review`
+digest returned by the preview (legacy `apply: true` is rejected) and supports
+per-project scoping. Applied pruning protects releases named by the latest
+deployment records and active stack selections (`selectedRelease`,
+`launchConfirmation`, `deploymentOperation.release`/`rollbackRelease`, and worker
+or consumer evidence). If that history is unavailable
 or a recorded release has no identity, normal applied pruning refuses. This
 protection does not attest current process identity; explicitly retain recovery
 artifacts and investigate out-of-band deployments before deletion.
@@ -1364,6 +1392,11 @@ deployments, retain prior hashed assets in the host's immutable asset pool at
 # Publish to an enrolled remote node or locally on the host
 omnitron --json fleet publish-assets <node-id> --request assets.json
 omnitron --json fleet publish-assets --local --request assets.json
+
+# Verify a previously published local asset pool against pinned request/receipt bytes
+omnitron --json fleet verify-assets --local \
+  --request assets.json --request-sha256 <sha256> \
+  --receipt receipt.json --receipt-sha256 <sha256>
 ```
 
 Each request declares the `(project, stack, app)` owner and a complete-directory
@@ -1371,7 +1404,8 @@ SHA-256 manifest. Publication refuses URL collisions with different bytes,
 records a durable pending manifest for crash recovery, and serves genuine `404`
 responses with `Cache-Control: no-store` for absent assets (never an SPA HTML
 fallback). Server-side deployment scripts can use `RemoteDeployer.carryPreviousBuildForward`
-(owner-scoped), `immutableAssetsRoot(owner)` and `publishLocalAssets` from
+(owner-scoped), `immutableAssetsRoot(owner)`, `publishLocalAssets` and
+`verifyLocalAssets` (`LocalAssetProof`) from
 `@omnitron-dev/omnitron/operations`.
 
 ### Stage a gateway while the old site serves traffic {#prepare-gateway}
@@ -1397,7 +1431,16 @@ in the same gateway container.
 
 During the retained stop, the recipient verifies the mounted bytes, tests the
 configuration and permits one reload after validation. It must observe stable
-replacement workers under the same master. If a reply is missing or workers
+replacement workers under the same master. Gateway maintenance fencing uses
+Redis Lua compare-and-set on deploy and notice keys, and both host upgrades and
+application rollouts verify `/` and `/api/main/health` (requiring JSON
+`status: "online"` and rejecting an SPA HTML fallback) under one gateway
+generation and probe token. Application rollout dispatch uses
+`OmnitronProject.dispatchReviewedRelease` (binding single-use controller attempt
+counters so an interrupted dispatch can resume once safely, requiring 3 fresh
+healthy observations at least 5 seconds apart and verifying `builder.sdk` and
+worker pool handles); unattended Linux deployments can also be driven through
+`pnpm exec xec update deploy <policy>`. If a reply is missing or workers
 drift, keep both builds, the stop record and the recipient journal. Reconcile
 the operation before another action. Do not repeat the reload.
 
@@ -1447,7 +1490,7 @@ the archive over stdin, `omnitron fleet review-static` inspects refusal evidence
 read-only, `omnitron fleet select-static` checks or switches the direct selector,
 and `omnitron fleet gateway-operation` handles an approved publication. Run the
 reviewed deployment workflow instead of calling these workers manually. See the
-[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/HOST-UPGRADES.md).
+[host upgrade guide](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/HOST-UPGRADES.md).
 
 For additive PostgreSQL migrations that require staging a compatible same-SDK
 return release (`xec recovery-handlers`), verifying historical registry

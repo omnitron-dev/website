@@ -2,67 +2,67 @@
 sidebar_position: 5
 id: "vi/omnitron/orchestrator"
 slug: "/vi/docs/omnitron/orchestrator"
-title: "Trình điều phối"
-description: "Pipeline khởi chạy cho từng ứng dụng — bootstrap, fork, theo dõi thay đổi và bàn giao."
+title: "Bộ điều phối"
+description: "Quy trình khởi chạy theo từng ứng dụng — bootstrap, fork, theo dõi và bàn giao."
 locale: "vi"
 canonicalId: "omnitron/orchestrator"
-canonicalSha256: "e9d493c3a569ace8"
+canonicalSha256: "08c870760fea48af"
 ---
 
-# Trình điều phối {#orchestrator}
+# Bộ điều phối {#orchestrator}
 
-Trình điều phối là pipeline khởi chạy cho từng ứng dụng của daemon. Daemon quyết định **khi nào** khởi động một ứng dụng; trình điều phối đảm nhận **cách thức** — định vị bootstrap, biên dịch TypeScript nếu cần, phân giải các phụ thuộc, fork đúng (các) tiến trình con, kết nối DI, gắn bộ theo dõi tệp trong môi trường dev, giám sát sự cố crash và tắt gọn gàng.
+Bộ điều phối (orchestrator) là quy trình khởi chạy theo từng ứng dụng của daemon. Daemon quyết định **khi nào** khởi chạy một ứng dụng; bộ điều phối xử lý **cách thức** thực hiện — định vị bootstrap, biên dịch TypeScript nếu cần, phân giải các phụ thuộc, fork đúng (các) tiến trình con, kết nối DI, gắn trình theo dõi tệp trong môi trường dev, giám sát sự cố (crash) và tắt sạch sẽ.
 
 Đã xác minh đối chiếu với `src/orchestrator/`:
 
 :::filetree{title="orchestrator/"}
 - `orchestrator.service.ts` — dịch vụ cấp cao nhất
-- `app-handle.ts` — trạng thái supervisor cho từng ứng dụng
-- `bootstrap-loader.ts` — định vị + tải bootstrap.{js,ts}
-- `bootstrap-process.ts` — điểm vào bootstrap cho từng ứng dụng (chế độ classic)
-- `module-worker-process.ts` — điểm vào cho từng tiến trình (chế độ worker)
-- `classic-launcher.ts` — fork bootstrap ở chế độ classic
+- `app-handle.ts` — trạng thái giám sát theo từng ứng dụng
+- `bootstrap-loader.ts` — định vị + nạp bootstrap.{js,ts}
+- `bootstrap-process.ts` — điểm vào bootstrap theo từng ứng dụng (cổ điển)
+- `module-worker-process.ts` — điểm vào theo từng tiến trình (chế độ worker)
+- `classic-launcher.ts` — fork bootstrap ở chế độ cổ điển
 - `ts-compiler.ts` — biên dịch TypeScript JIT
-- `file-watcher.ts` — hot reload trong môi trường dev
-- `dependency-resolver.ts` — sắp xếp thứ tự khởi động theo topology
-- `service-router.ts` — định tuyến RPC đến các ứng dụng
-- `process-janitor.ts` — dọn dẹp tiến trình orphan + zombie
-- `build-service.ts` — bundle / tarball cho production
+- `file-watcher.ts` — tải lại nóng (hot reload) trong môi trường dev
+- `dependency-resolver.ts` — thứ tự khởi động theo cấu trúc liên kết (topology)
+- `service-router.ts` — định tuyến RPC tới các ứng dụng
+- `process-janitor.ts` — thu dọn tiến trình mồ côi + zombie
+- `build-service.ts` — gói build production / tarball
 :::
 
 ## Hai chế độ khởi chạy {#two-launch-modes}
 
-Trình điều phối hỗ trợ hai mô hình khởi chạy ứng dụng riêng biệt. Chế độ được chọn hoàn toàn dựa trên khai báo `IEcosystemAppEntry`: các mục thiết lập `bootstrap` sẽ chạy ở **chế độ bootstrap (module-worker)**, trong khi các mục thiết lập `script` sẽ chạy ở **chế độ classic**.
+Bộ điều phối hỗ trợ hai mô hình khởi chạy ứng dụng riêng biệt. Chế độ được chọn hoàn toàn dựa trên khai báo `IEcosystemAppEntry`: các mục thiết lập `bootstrap` chạy ở **chế độ bootstrap (module-worker)**, trong khi các mục thiết lập `script` chạy ở **chế độ cổ điển (classic mode)**.
 
-### Chế độ classic {#classic-mode}
+### Chế độ cổ điển {#classic-mode}
 
-Một tiến trình con duy nhất chạy trực tiếp tệp `script` của mục khai báo trong một nhóm tiến trình tách rời. Điểm vào đó chịu trách nhiệm khởi tạo mọi `Application`, mọi `@Module` và bất kỳ hoạt động quản lý tiến trình con nội bộ nào.
+Một tiến trình con duy nhất chạy trực tiếp tệp `script` của mục khai báo trong một nhóm tiến trình tách biệt (detached process group). Điểm vào (entrypoint) đó chịu trách nhiệm khởi tạo mọi `Application`, mọi `@Module` và bất kỳ cơ chế quản lý tiến trình con nội bộ nào.
 
-| Đặc điểm                       | Hành vi                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| Số lượng fork                  | 1 trên mỗi ứng dụng                                                     |
-| Bộ nhớ                         | Toàn bộ các module Titan trong một tiến trình                           |
-| Thời gian khởi động            | Cao hơn — tải tất cả mọi thứ                                            |
-| Trường hợp sử dụng             | Các ứng dụng kế thừa (legacy), dịch vụ kiểu nguyên khối (monolith)      |
-| Ngữ nghĩa khi crash            | Toàn ứng dụng; cả tiến trình chết, daemon khởi động lại nó              |
+| Đặc điểm                       | Hành vi                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| Số lượng fork                  | 1 cho mỗi ứng dụng                                                            |
+| Bộ nhớ                         | Toàn bộ các module Titan trong một tiến trình                                 |
+| Thời gian khởi động            | Cao hơn — nạp tất cả mọi thứ                                                  |
+| Trường hợp sử dụng             | Các ứng dụng cũ (legacy), dịch vụ kiểu nguyên khối (monolith)                 |
+| Cơ chế xử lý sự cố (crash)     | Phạm vi toàn ứng dụng; cả tiến trình dừng, daemon khởi động lại nó            |
 
 ### Chế độ module-worker (mặc định cho ứng dụng mới) {#module-worker-mode-default-for-new-apps}
 
-Mỗi `IProcessEntry` được khai báo trong `defineSystem({processes: [...]})` tương ứng với một tiến trình con. Mỗi tiến trình con **chỉ** import tệp module của tiến trình đó và chạy trực tiếp `Application.create(module)`.
+Một tiến trình con cho mỗi `IProcessEntry` được khai báo trong `defineSystem({processes: [...]})`. Mỗi tiến trình con **chỉ** import tệp module của riêng tiến trình đó và chạy trực tiếp `Application.create(module)`.
 
-| Đặc điểm                       | Hành vi                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| Số lượng fork                  | N — một trên mỗi `IProcessEntry` (× `instances`)                                         |
-| Bộ nhớ                         | Tối thiểu trên mỗi tiến trình — chỉ những gì module đó sử dụng                           |
-| Thời gian khởi động            | Thấp hơn trên từng tiến trình; tổng thời gian có thể tương đương nhưng có thể song song hóa |
-| Trường hợp sử dụng             | Ứng dụng đa tiến trình hiện đại, worker pool, yêu cầu cô lập                             |
-| Ngữ nghĩa khi crash            | Theo từng tiến trình; daemon chỉ khởi động lại tiến trình gặp lỗi                        |
+| Đặc điểm                       | Hành vi                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| Số lượng fork                  | N — một cho mỗi `IProcessEntry` (× `instances`)                                               |
+| Bộ nhớ                         | Tối thiểu trên mỗi tiến trình — chỉ những gì module đó sử dụng                                |
+| Thời gian khởi động            | Thấp hơn trên mỗi tiến trình; tổng thời gian có thể tương đương nhưng có thể song song hóa    |
+| Trường hợp sử dụng             | Các ứng dụng đa tiến trình hiện đại, pool worker, yêu cầu cô lập                              |
+| Cơ chế xử lý sự cố (crash)     | Theo từng tiến trình; daemon chỉ khởi động lại tiến trình gặp lỗi                             |
 
-Thiết lập `bootstrap` trên `IEcosystemAppEntry` cho chế độ module-worker (`defineSystem` với `processes: [...]`), hoặc `script` cho chế độ đơn tiến trình classic.
+Thiết lập `bootstrap` trên `IEcosystemAppEntry` cho chế độ module-worker (`defineSystem` với `processes: [...]`), hoặc `script` cho chế độ đơn tiến trình cổ điển.
 
-## App handle {#app-handle}
+## Handle ứng dụng {#app-handle}
 
-`AppHandle` là bản ghi supervisor theo từng ứng dụng được lưu giữ bên trong trình điều phối. Nó mang thông tin:
+`AppHandle` là bản ghi giám sát theo từng ứng dụng được lưu giữ bên trong bộ điều phối. Bản ghi này mang thông tin:
 
 ```typescript
 class AppHandle {
@@ -82,9 +82,9 @@ class AppHandle {
 }
 ```
 
-Mỗi ứng dụng có một `AppHandle`. Handle này tồn tại xuyên suốt các lần khởi động lại; tham chiếu `childProcess` / `supervisor` sẽ được thay thế sau mỗi lần khởi chạy lại.
+Mỗi ứng dụng có một `AppHandle`. Handle này tồn tại xuyên suốt các lần khởi động lại; tham chiếu `childProcess` / `supervisor` được thay thế sau mỗi lần khởi chạy lại.
 
-## Pipeline khởi chạy {#launch-pipeline}
+## Quy trình khởi chạy {#launch-pipeline}
 
 ```mermaid
 sequenceDiagram
@@ -124,37 +124,37 @@ sequenceDiagram
   Orch-->>D: ProcessInfoDto
 ```
 
-Bắt tay sẵn sàng (ready handshake) là bắt buộc — daemon sẽ không coi một ứng dụng là "running" cho đến khi có ít nhất một tiến trình con báo cáo đã sẵn sàng.
+Bắt tay sẵn sàng (ready handshake) là bắt buộc — daemon không coi một ứng dụng là "đang chạy" cho đến khi có ít nhất một tiến trình con báo cáo sẵn sàng.
 
-## Trình tải bootstrap — `bootstrap-loader.ts` {#bootstrap-loader--bootstrap-loaderts}
+## Trình nạp bootstrap — `bootstrap-loader.ts` {#bootstrap-loader--bootstrap-loaderts}
 
-Tải `bootstrapPath` được khai báo tường minh trên `IEcosystemAppEntry.bootstrap`. Trong môi trường production, khi `bootstrapPath` trỏ tới `/src/<rel>.ts` và tệp đầu ra build tương ứng `/dist/<rel>.js` tồn tại, `bootstrap-loader.ts` sẽ tự động ánh xạ sang tệp đã biên dịch đó (`toCompiledPath()`); nó không tự động dò tìm các tệp `<cwd>/dist/bootstrap.js` hay `<cwd>/src/bootstrap.ts` chưa được khai báo.
+Nạp `bootstrapPath` được khai báo tường minh trên `IEcosystemAppEntry.bootstrap`. Ở môi trường production, khi `bootstrapPath` trỏ tới `/src/<rel>.ts` và đầu ra build tương ứng `/dist/<rel>.js` tồn tại, `bootstrap-loader.ts` tự động ánh xạ sang tệp đã biên dịch đó (`toCompiledPath()`); nó không tự động dò tìm các tệp `<cwd>/dist/bootstrap.js` hoặc `<cwd>/src/bootstrap.ts` chưa được khai báo.
 
-Khi tệp được phân giải là TypeScript, nó được định tuyến qua trình biên dịch TS nhúng. Khi tệp đã là JS được biên dịch sẵn, nó sẽ `import` trực tiếp.
+Khi tệp được phân giải là TypeScript, nó được định tuyến qua trình biên dịch TS nhúng. Khi tệp đã là JS được biên dịch sẵn, nó thực hiện `import` trực tiếp.
 
 ## Trình biên dịch TS — `ts-compiler.ts` {#ts-compiler--ts-compilerts}
 
-Trình đọc khai báo biên dịch các định nghĩa bootstrap TypeScript bằng esbuild để Node thuần có thể kiểm tra topology mới nhất trước khi khởi động các worker. Các thao tác đọc khai báo, build worker và rebuild khi theo dõi thay đổi dùng chung `runtime-package-resolution.ts`:
+Trình đọc khai báo biên dịch các định nghĩa bootstrap TypeScript bằng esbuild để Node thuần có thể kiểm tra cấu trúc liên kết (topology) mới nhất trước khi khởi động các worker. Các tác vụ đọc khai báo, build worker và build lại khi theo dõi tệp đều dùng chung `runtime-package-resolution.ts`:
 
-- Các phụ thuộc TypeScript trong workspace được biên dịch cùng với các import tương đối, decorator và thuộc tính tham số constructor của chúng. Các package export chỉ hỗ trợ ESM vẫn hoạt động bình thường.
-- Các package SDK và registry đã biên dịch được giữ ở dạng external, bảo toàn danh tính module và DI đã cài đặt của chúng. Mỗi import giữ nguyên phụ thuộc được chọn từ package gốc của nó, bao gồm cả phiên bản phụ thuộc riêng tư của một thư viện.
-- Các đường dẫn external được tính tương đối theo **thư mục đầu ra vật lý**. Một dự án đã đăng ký có thể là một symlink thư mục; Node phân giải symlink đó khi import tệp đầu ra. Việc sử dụng độ sâu từ vựng của nó sẽ tạo ra đường dẫn phụ thuộc không hợp lệ. Các đường dẫn ESM cũng bảo toàn dấu cách, `#` và `%` thông qua mã hóa URL.
+- Các phụ thuộc workspace TypeScript được biên dịch cùng với các import tương đối, decorator và thuộc tính tham số hàm tạo (constructor parameter properties). Các export của gói chỉ hỗ trợ ESM (ESM-only) vẫn hoạt động.
+- Các gói SDK và registry đã biên dịch được giữ ở dạng external, bảo toàn định danh module và DI đã cài đặt của chúng. Mỗi import giữ lại đúng phụ thuộc được chọn từ gói gốc của nó, bao gồm cả phiên bản phụ thuộc riêng tư của một thư viện.
+- Các đường dẫn external được tính tương đối theo **thư mục đầu ra vật lý**. Một dự án đã đăng ký có thể là một symlink thư mục; Node phân giải symlink đó khi import đầu ra. Việc dùng độ sâu từ vựng (lexical depth) sẽ tạo ra đường dẫn phụ thuộc không hợp lệ. Đường dẫn ESM cũng bảo toàn khoảng trắng, `#` và `%` thông qua mã hóa URL.
 
-Kiểm định một stack phát triển thông qua đường dẫn đã đăng ký của nó, bao gồm mọi symlink, chứ không chỉ qua bản checkout vật lý. Xác minh lần khởi chạy ban đầu, một chỉnh sửa thư viện dùng chung kích hoạt rebuild theo dõi, và một lần khởi động lại thủ công mới sau khi tắt chế độ watch. Điều này kiểm tra cùng chính sách biên dịch mà resident owner sử dụng.
+Hãy kiểm chuẩn một stack phát triển thông qua đường dẫn đã đăng ký của nó, bao gồm cả mọi symlink, chứ không chỉ qua bản checkout vật lý. Kiểm tra lần khởi chạy đầu tiên, một chỉnh sửa trên thư viện dùng chung kích hoạt build lại theo dõi, và một lần khởi động lại thủ công mới sau khi tắt chế độ theo dõi. Điều này giúp kiểm tra cùng một chính sách biên dịch mà resident owner sử dụng.
 
-> Module này đã `@deprecated` — được thay thế bởi `BuildService`, thành phần thực hiện pre-bundle mọi điểm vào. Nó được giữ lại để làm phương án dự phòng cho bootstrap-loader và tương thích với classic-launcher.
+> Module này được đánh dấu `@deprecated` — được thay thế bởi `BuildService`, vốn đóng gói (bundle) sẵn mọi điểm vào. Module này được giữ lại để làm phương án dự phòng cho bootstrap-loader và tương thích với classic-launcher.
 
-| Hành vi                         | Khi nào                                                                                                                           |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Biên dịch mới                   | Khởi động lạnh; trượt cache (theo mtime của mã nguồn)                                                                             |
-| Tái sử dụng đầu ra đã cache     | `mtime` của mã nguồn không đổi kể từ lần biên dịch cuối                                                                           |
-| Lỗi biên dịch                   | Được ném ra — hiển thị lên caller                                                                                                 |
-| Source map                      | Không xuất ra (`sourcemap: false`)                                                                                                |
-| Vị trí đầu ra                   | Nằm cạnh mã nguồn dưới dạng `<name>.omnitron-compiled.mjs` (được gitignore), bị hủy liên kết sau khi import trong đường dẫn daemon — không có thư mục cache toàn cục |
+| Hành vi                          | Khi nào                                                                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Biên dịch mới                    | Khởi động nguội (cold start); trượt cache (theo mtime của mã nguồn)                                                                |
+| Tái sử dụng kết quả đã cache     | `mtime` của mã nguồn không đổi kể từ lần biên dịch trước                                                                           |
+| Lỗi biên dịch                    | Được ném ra (thrown) — hiển thị tới bên gọi                                                                                        |
+| Source map                       | Không xuất ra (`sourcemap: false`)                                                                                                 |
+| Vị trí xuất ra                   | Nằm cạnh mã nguồn dưới dạng `<name>.omnitron-compiled.mjs` (được gitignore), tự xóa (unlink) sau khi import trong luồng daemon — không dùng thư mục cache toàn cục |
 
-## Trình phân giải phụ thuộc — `dependency-resolver.ts` {#dependency-resolver--dependency-resolverts}
+## Bộ phân giải phụ thuộc — `dependency-resolver.ts` {#dependency-resolver--dependency-resolverts}
 
-Đọc đồ thị topology được suy ra từ các khai báo `topology` (`expose` / `access`) của từng tiến trình. Tính toán thứ tự khởi động sao cho **provider** khởi động trước **consumer**:
+Đọc đồ thị cấu trúc liên kết (topology) ngầm định từ các khai báo `topology` (`expose` / `access`) của mỗi tiến trình. Tính toán thứ tự khởi động sao cho **bên cung cấp (providers)** khởi động trước **bên tiêu thụ (consumers)**:
 
 ```mermaid
 flowchart LR
@@ -164,22 +164,22 @@ flowchart LR
   Sort --> Order[Startup order: providers → consumers]
 ```
 
-Một tiến trình khai báo `topology: { access: ['SomeService'] }` sẽ chờ tiến trình khai báo `topology: { expose: true }` trên `SomeService` sẵn sàng. Các chu trình phụ thuộc được phát hiện và báo cáo là lỗi cấu hình khi khởi động.
+Một tiến trình khai báo `topology: { access: ['SomeService'] }` sẽ đợi tiến trình khai báo `topology: { expose: true }` trên `SomeService` sẵn sàng. Các vòng phụ thuộc (cycles) được phát hiện và báo cáo dưới dạng lỗi cấu hình lúc khởi động.
 
 ## Bộ định tuyến dịch vụ — `service-router.ts` {#service-router--service-routerts}
 
-Định tuyến các lời gọi RPC giữa trình điều phối và từng tiến trình ứng dụng riêng lẻ. Khi lệnh `exec({name, service, method, args})` của daemon gửi đến, bộ định tuyến sẽ:
+Định tuyến các lệnh gọi RPC giữa bộ điều phối và từng tiến trình ứng dụng riêng lẻ. Khi lệnh `exec({name, service, method, args})` của daemon gửi đến, bộ định tuyến sẽ:
 
 1. Tra cứu `AppHandle` theo tên ứng dụng.
-2. Tìm tiến trình trong ứng dụng đang lưu trữ dịch vụ được yêu cầu (thông qua bản đồ dịch vụ đã khám phá).
-3. Chuyển tiếp lời gọi thông qua transport Netron của tiến trình đó.
+2. Tìm tiến trình bên trong ứng dụng đang lưu trữ dịch vụ được yêu cầu (thông qua bản đồ dịch vụ đã khám phá).
+3. Ủy quyền (proxy) lệnh gọi qua kênh truyền tải Netron của tiến trình đó.
 4. Trả về kết quả.
 
-Đối với chế độ pool (`instances > 1`), bộ định tuyến điều phối thông qua `execute()` của PM pool, cân bằng tải giữa các instance bằng chính sách power-of-two-choices (P2C).
+Đối với chế độ pool (`instances > 1`), bộ định tuyến điều phối qua `execute()` của PM pool, thực hiện cân bằng tải giữa các instance theo chính sách lựa chọn ngẫu nhiên tốt nhất trong hai (power-of-two-choices — P2C).
 
-## Bộ theo dõi tệp — `file-watcher.ts` {#file-watcher--file-watcherts}
+## Trình theo dõi tệp — `file-watcher.ts` {#file-watcher--file-watcherts}
 
-Ở chế độ dev (hoặc khi tùy chọn `watch` của một ứng dụng được bật), trình điều phối chạy một `FileWatcher` cho từng ứng dụng được xây dựng trên `fs.watch({ recursive: true })` gốc của Node (không phải chokidar). Khi có tệp thay đổi:
+Trong chế độ dev (hoặc khi `watch` của ứng dụng được bật), bộ điều phối chạy một `FileWatcher` cho từng ứng dụng dựa trên `fs.watch({ recursive: true })` tích hợp sẵn của Node (không phải chokidar). Khi tệp thay đổi:
 
 ```mermaid
 flowchart LR
@@ -188,134 +188,184 @@ flowchart LR
   Debounce --> Restart[orchestrator.restartApp]
 ```
 
-Các quy tắc heuristic:
+Các quy tắc phỏng đoán (heuristics):
 
-- **Các ứng dụng chế độ bootstrap bỏ qua hoàn toàn `fs.watch`.** Đồ thị import của chúng được theo dõi chính xác bởi `BuildService` (`context.watch` của esbuild), vốn biết chính xác tệp nào đóng góp vào bundle — việc chạy chồng thêm `fs.watch` trên cùng cây thư mục đó từng tạo ra các kích hoạt khởi động lại trùng lặp và lệch nhịp (một nguyên nhân chính gây ra bão khởi động lại ở chế độ dev).
-- **Các ứng dụng chế độ classic / không dùng bootstrap** sẽ sử dụng bộ theo dõi `fs.watch`, bộ này khi có thay đổi sẽ thực hiện debounce rồi gọi `restartApp`.
-- Một thư mục theo dõi bị thiếu sẽ được ghi log ở mức **error** (nếu không thì hot reload sẽ bị hỏng một cách âm thầm), chứ không phải mức warn.
+- **Các ứng dụng chế độ bootstrap bỏ qua hoàn toàn `fs.watch`.** Đồ thị import của chúng được theo dõi chính xác bởi `BuildService` (esbuild `context.watch`), vốn biết chính xác tệp nào đóng góp vào gói bundle — việc chạy thêm `fs.watch` trên cùng cây thư mục đó sẽ tạo ra các kích hoạt khởi động lại trùng lặp và lệch pha (nguyên nhân chính gây ra bão khởi động lại ở chế độ dev).
+- **Các ứng dụng cổ điển / không dùng bootstrap** sử dụng trình theo dõi `fs.watch`; khi có thay đổi, nó sẽ debounce rồi gọi `restartApp`.
+- Thư mục theo dõi bị thiếu sẽ được ghi log ở mức **error** (nếu không, hot reload sẽ âm thầm hỏng), chứ không phải mức warn.
+- **Biên dịch trước khi dừng & sự cố theo dõi (watch incidents):** trước khi dừng thế hệ đang phục vụ (serving generation), execution owner chuẩn bị toàn bộ các bundle tiến trình (hoặc biên dịch TypeScript cổ điển / chạy kiểm tra cú pháp Node trên JavaScript cổ điển). Một bản build thất bại sẽ giữ nguyên PID đang phục vụ và đăng ký theo dõi hiện tại, ghi lại một `SourceWatchReading` có cấu trúc (`build.state`, `attempt`, `accepted`, và `issue` đã được làm sạch hiển thị qua `omnitron watch status` và Console), đồng thời xóa các điểm vào đã biên dịch tạm thời thuộc quyền sở hữu khi tiến trình con thoát.
 
-Thời gian debounce mặc định là **300 ms**, có thể ghi đè cho từng ứng dụng thông qua cấu hình `watch`; thao tác lưu tệp của trình soạn thảo thường tạo ra nhiều sự kiện, vì vậy bộ theo dõi gộp một loạt sự kiện liên tiếp thành một lần khởi động lại duy nhất trong mỗi khoảng thời gian đó.
+Thời gian debounce mặc định là **300 ms**, có thể ghi đè theo từng ứng dụng thông qua cấu hình `watch`; thao tác lưu của trình soạn thảo thường tạo ra nhiều sự kiện, vì vậy trình theo dõi gộp cả đợt sự kiện thành một lần khởi động lại duy nhất trong mỗi khoảng thời gian.
 
-## Trình khởi chạy classic — `classic-launcher.ts` {#classic-launcher--classic-launcherts}
+## Trình khởi chạy cổ điển — `classic-launcher.ts` {#classic-launcher--classic-launcherts}
 
-Fork trực tiếp `entry.script` trong một nhóm tiến trình tách rời (biên dịch `.ts` qua esbuild với phương án dự phòng `tsx`) và chờ trạng thái sẵn sàng. Thành phần này quản lý:
+Fork trực tiếp `entry.script` trong một nhóm tiến trình tách biệt (biên dịch `.ts` qua esbuild kèm phương án dự phòng `tsx`) và chờ đến khi sẵn sàng. Quản lý:
 
-- Chuyển hướng stdio để thu thập log.
+- Chuyển hướng stdio (stdio piping) để thu thập log.
 - Chuyển tiếp tín hiệu (`SIGTERM` → tiến trình con).
-- Phát hiện crash thông qua việc quan sát mã thoát.
-- Bộ đếm thời gian chờ tăng dần (backoff) khi khởi động lại sau crash theo từng ứng dụng.
+- Phát hiện sự cố (crash) thông qua quan sát mã thoát (exit-code) và dọn dẹp các điểm vào đã biên dịch tạm thời thuộc quyền sở hữu khi tiến trình con thoát (được bỏ qua bởi trình theo dõi tệp).
+- Bộ đếm thời gian giãn cách (backoff timer) khi khởi động lại do crash theo từng ứng dụng.
 
 ## Điểm vào module-worker — `module-worker-process.ts` {#module-worker-entrypoint--module-worker-processts}
 
-Lớp tổng quát tương thích `@Process` mà runtime worker của PM khởi tạo cho mỗi mục topology dựa trên module (một cho mỗi `IProcessEntry`). Trình điều phối kết nối các lớp này thông qua một `ProcessSupervisor` của PM thay vì fork trực tiếp tệp này. Mỗi worker:
+Lớp tương thích `@Process` dùng chung mà worker-runtime của PM khởi tạo cho mỗi mục cấu trúc liên kết (topology) dựa trên module (một cho mỗi `IProcessEntry`). Bộ điều phối kết nối các lớp này thông qua một `ProcessSupervisor` của PM thay vì fork trực tiếp tệp này. Mỗi worker sẽ:
 
-1. Nhận `bootstrapPath` + `processName` của nó thông qua `init(bootstrapPath, processName)`.
-2. Tải định nghĩa bootstrap để tìm `IProcessEntry` khớp tương ứng.
+1. Nhận `bootstrapPath` + `processName` thông qua `init(bootstrapPath, processName)`.
+2. Nạp định nghĩa bootstrap để tìm `IProcessEntry` tương ứng.
 3. Import tệp `module` của tiến trình.
 4. Khám phá provider được gắn decorator `@Service` trong metadata của module.
-5. Khởi tạo một `Application` của Titan với module của mục khai báo.
-6. Chạy vòng đời (`onInit` → `onStart`).
-7. Phơi bày các phương thức của dịch vụ qua Netron RPC và báo cáo sẵn sàng.
+5. Tạo một `Application` của Titan với module của mục khai báo.
+6. Chạy vòng đời (`onInit` → `onStart`; khi `activation: 'after-ready'` được khai báo, `hooks.prepare(app, signal)` trả về một `PreparedOperation`, và owner xác minh tất cả các worker cùng các probe trước khi gọi `claim` và một lần nữa trước khi gọi `activate`, xả hết các tác vụ đã chuẩn bị (drain) trước khi hủy bỏ (dispose) provider).
+7. Phơi bày (expose) các phương thức của dịch vụ qua Netron RPC và báo cáo sẵn sàng.
 
-Một bất biến quan trọng: tiến trình con chỉ import **một tệp module duy nhất** được khai báo trong `IProcessEntry.module` — chứ không phải toàn bộ bootstrap — vì vậy một ứng dụng có 10 tiến trình sẽ tải 10 tập con mã nguồn rời rạc nhau.
+Một bất biến (invariant) quan trọng: tiến trình con chỉ import **duy nhất tệp module** được khai báo trong `IProcessEntry.module` — không phải toàn bộ bootstrap — do đó một ứng dụng có 10 tiến trình sẽ nạp 10 tập con mã nguồn tách rời nhau.
 
 ## Định danh Titan và đường dẫn ứng dụng đã cài đặt {#titan-identity-and-installed-application-paths}
 
-Ứng dụng và bootstrap adapter của nó phải phân giải cùng một bản cài đặt Titan vật lý. Hai bản sao của cùng một phiên bản sẽ xuất ra các lớp `Container` khác nhau. Nếu dependency injection báo lỗi không khớp định danh (identity mismatch), hãy kiểm tra cả hai đường dẫn trong chẩn đoán khởi động và khôi phục bản cài đặt đã đóng băng (frozen) của ứng dụng.
+Ứng dụng và bootstrap adapter của nó phải phân giải đến cùng một bản cài đặt Titan vật lý. Hai bản sao của cùng một phiên bản sẽ xuất ra các lớp `Container` khác nhau. Nếu cơ chế dependency injection báo lỗi không khớp định danh, hãy kiểm tra cả hai đường dẫn trong thông tin chẩn đoán khởi động và khôi phục bản cài đặt đã đóng băng của ứng dụng.
 
-Cả daemon gắn kết (coupled) và daemon thường trú (resident) đều phân giải adapter từ các dependency hiện tại của ứng dụng. Một trình đọc mới chạy một lần cho mỗi thế hệ (generation) ứng dụng, do đó các tiến trình đơn và các worker trong pool dùng chung adapter đã chọn. Adapter bị hỏng hoặc một bản cài đặt Titan khác sẽ ngăn không cho khởi chạy. Khi chỉ có Titan được cài đặt, ứng dụng có thể sử dụng owner adapter phân giải đúng bản Titan đó.
+Cả daemon gắn kết lẫn daemon thường trú đều phân giải adapter từ các dependency hiện tại của ứng dụng. Một trình đọc mới chạy một lần cho mỗi thế hệ ứng dụng, vì vậy các tiến trình đơn lẻ và pool worker dùng chung adapter đã chọn. Adapter bị hỏng hoặc một bản cài đặt Titan khác sẽ ngăn quá trình khởi chạy. Khi chỉ có Titan được cài đặt, ứng dụng có thể sử dụng owner adapter phân giải đến chính Titan đó.
 
-Chế độ coupled cũng chấp nhận một bootstrap thuần mà không cần cài đặt hay khai báo bất kỳ gói framework nào. Trong trường hợp đó, daemon sẽ tự cung cấp adapter của riêng mình.
+Chế độ coupled cũng chấp nhận một bootstrap thuần không cài đặt hoặc khai báo gói framework nào. Trong trường hợp đó, daemon tự cung cấp adapter của riêng nó.
 
-Hành vi này được công bố dưới dạng capability của owner `applicationRuntimeResolution: 1`, được báo cáo trong `execution.ownerCapabilities` bởi lệnh `omnitron status --json` và API trạng thái daemon dùng chung. Các owner cũ hơn có thể giữ lại kết quả phân giải gói Node qua các lần khởi động lại ứng dụng. Việc thay thế `node_modules` dưới cùng một đường dẫn bootstrap tuyệt đối khi đó có thể khởi chạy adapter cũ đối với ứng dụng mới. Chỉ cập nhật backend sẽ không cập nhật trình phân giải của owner. Hãy khôi phục SDK ứng dụng nhất quán trước đó hoặc chuẩn bị quá trình chuyển đổi owner đủ điều kiện kèm theo tạm dừng ứng dụng và cơ chế rollback.
+Hành vi này được công bố dưới dạng năng lực của owner là `applicationRuntimeResolution: 1`, được báo cáo trong `execution.ownerCapabilities` bởi lệnh `omnitron status --json` và API trạng thái daemon dùng chung. Các owner cũ hơn có thể giữ lại kết quả phân giải gói Node qua các lần khởi động lại ứng dụng. Việc thay thế `node_modules` dưới cùng một đường dẫn bootstrap tuyệt đối khi đó có thể khởi chạy adapter cũ với ứng dụng mới. Chỉ cập nhật backend sẽ không cập nhật trình phân giải của owner. Hãy khôi phục SDK ứng dụng đồng nhất trước đó hoặc chuẩn bị quá trình chuyển đổi owner đã được kiểm định kèm theo tạm dừng ứng dụng và rollback.
 
-Đối với việc cập nhật SDK phát triển, chỉ tạm dừng các source watcher và ứng dụng bị ảnh hưởng, thực hiện cài đặt dependency đóng băng như bình thường, sau đó khởi động lại các ứng dụng đó thông qua Omnitron để build lại entry point của chúng. Giữ nguyên lựa chọn watcher của các dự án khác. Xác minh trạng thái sẵn sàng trước khi khôi phục lựa chọn ban đầu. Quá trình kiểm định (qualification) phải kiểm thử cả nâng cấp và rollback dưới cùng một resident owner; một lệnh import thành công từ shell mới không bao quát được lịch sử phân giải đã được cache của nó.
+Đối với bản cập nhật SDK phát triển, chỉ tạm dừng các source watcher và ứng dụng bị ảnh hưởng, thực hiện cài đặt dependency ở chế độ đóng băng như bình thường, sau đó khởi động lại các ứng dụng đó thông qua Omnitron để dựng lại các điểm vào của chúng. Giữ nguyên lựa chọn watcher của các dự án khác. Xác minh trạng thái sẵn sàng trước khi khôi phục lựa chọn ban đầu. Quá trình kiểm định phải thực thi cả nâng cấp lẫn rollback dưới cùng một resident owner; việc import thành công từ một shell mới không bao quát được lịch sử phân giải đã được lưu cache của owner đó.
 
-Đối với một ứng dụng đã cài đặt, hãy giữ mỗi phiên bản mã nguồn (code revision) và các dependency của nó trong một thư mục vật lý riêng biệt. Bảo toàn các đường dẫn đăng ký và trạng thái của dự án. Xác minh lần khởi chạy mới thông qua owner hiện có, lặp lại thao tác khởi động ứng dụng thông thường và kiểm thử việc quay lại bản cài đặt trước đó. Kiểm tra riêng các lệnh job khi một tác vụ định kỳ (scheduled job) tự khởi chạy trình thông dịch của riêng nó. Một stack phát triển cục bộ thông thường chạy trực tiếp từ cây làm việc (working tree) của nó.
+Đối với ứng dụng đã cài đặt, hãy giữ mỗi phiên bản mã nguồn và các dependency của nó trong một thư mục vật lý riêng biệt. Giữ nguyên các đường dẫn đăng ký và trạng thái của dự án. Xác minh lần khởi chạy mới thông qua owner hiện tại, lặp lại thao tác khởi động ứng dụng thông thường và kiểm thử việc quay về bản cài đặt trước đó. Kiểm tra riêng các lệnh job khi một scheduled job khởi chạy trình thông dịch của riêng nó. Một stack phát triển cục bộ thông thường chạy trực tiếp trên working tree của nó.
 
-## Bộ dọn dẹp tiến trình — `process-janitor.ts` {#process-janitor--process-janitorts}
+## Trình dọn dẹp tiến trình — `process-janitor.ts` {#process-janitor--process-janitorts}
 
 Tác vụ quét nền thực hiện thu hồi:
 
-- **Tiến trình mồ côi (Orphans)** — các tiến trình con mà `AppHandle` của chúng không còn tồn tại (ví dụ: daemon bị tắt giữa chừng khi đang spawn).
-- **Tiến trình thây ma (Zombies)** — các tiến trình con đã thoát nhưng trạng thái thoát vẫn chưa được thu thập.
+- **Tiến trình mồ côi (Orphans)** — các tiến trình con có `AppHandle` không còn
+  tồn tại (ví dụ: daemon bị tắt giữa lúc đang spawn).
+- **Tiến trình zombie (Zombies)** — các tiến trình con đã thoát nhưng mã trạng thái
+  thoát chưa được thu thập.
 
-Chạy định kỳ; không bao giờ quá mạnh tay đến mức giết nhầm các tiến trình con hợp lệ. Sự tồn tại của janitor đảm bảo việc khởi động lại daemon không để lại rò rỉ các PID con mồ côi.
+Chạy định kỳ; không bao giờ quá hung hăng đến mức tắt nhầm các tiến trình con
+hợp lệ. Sự tồn tại của janitor đảm bảo rằng việc khởi động lại daemon không
+để lại rò rỉ các PID con mồ côi.
 
 ## Dịch vụ build — `build-service.ts` {#build-service--build-servicets}
 
-Đóng gói trước từng entry point của tiến trình (qua esbuild) vào thư mục `.omnitron-build/` của ứng dụng để daemon import một tệp `bootstrap.js` đã biên dịch duy nhất thay vì biên dịch lại mã nguồn mỗi lần khởi chạy. Đây là luồng đóng gói runtime; nó cũng điều khiển trình theo dõi đồ thị import của esbuild dùng cho hot reload ở chế độ bootstrap.
+Đóng gói trước từng điểm vào tiến trình (thông qua esbuild) vào thư mục
+`.omnitron-build/` của ứng dụng để daemon import một tệp `bootstrap.js` đã
+biên dịch duy nhất thay vì biên dịch lại mã nguồn mỗi lần khởi chạy. Đây là
+luồng đóng gói tại runtime; nó cũng điều khiển trình theo dõi đồ thị import
+của esbuild dùng cho hot reload ở chế độ bootstrap.
 
-> **Tarball** triển khai cho lệnh `omnitron deploy build <app>` đi theo một luồng riêng: nó đi qua `ArtifactBuilder` (`src/project/artifact-builder.ts`), thực thi `pnpm build` của ứng dụng, phân giải các workspace dependency và ghi ra `<projectRoot>/.omnitron/artifacts/<app>-<version>.tar.gz`. CLI sẽ báo cáo đường dẫn artifact, phiên bản, kích thước và checksum.
+> Gói **tarball** triển khai cho `omnitron deploy build <app>` đi theo
+> một luồng riêng: nó thông qua `ArtifactBuilder`
+> (`src/project/artifact-builder.ts`), thực hiện chạy `pnpm build` của
+> ứng dụng, phân giải các workspace dependency và ghi ra
+> `<projectRoot>/.omnitron/artifacts/<app>-<version>.tar.gz`. CLI sẽ
+> báo cáo đường dẫn artifact, phiên bản, kích thước và checksum.
 
-## Ngữ nghĩa nạp lại (reload) {#reload-semantics}
+## Ngữ nghĩa nạp lại {#reload-semantics}
 
-Lệnh `omnitron reload <app>` kích hoạt nạp lại cuốn chiếu (rolling reload) ở những nơi được hỗ trợ:
+`omnitron reload <app>` kích hoạt nạp lại cuốn chiếu (rolling reload) ở những nơi được hỗ trợ:
 
-- Trong **chế độ module-worker**: `ProcessSupervisor.restartChild()` khởi động lại tuần tự từng tiến trình con đã khai báo. Các pool đa thực thể (`instances > 1`) rút tải (drain) các worker trong khi đưa các worker thay thế vào trạng thái sẵn sàng; các tiến trình con đơn thực thể dừng và khởi động lại với một khoảng gián đoạn ngắn.
-- Trong **chế độ classic** (hoặc bất kỳ ứng dụng nào không có supervisor): quay về trực tiếp `restartApp(name)` (dừng rồi mới khởi động — không fork song song).
+- Ở **chế độ module-worker**: `ProcessSupervisor.restartChild()` khởi động lại tuần tự
+  từng tiến trình con đã khai báo, **dừng lại ngay ở lỗi tiến trình con đầu tiên,
+  thay đổi định danh hoặc hết thời gian chờ sức khỏe 30 giây** thay vì tiếp tục sang
+  các tiến trình con tiếp theo. Các pool đa thực thể (`instances > 1`)
+  rút tải các worker trong khi chuẩn bị các worker thay thế sẵn sàng; các tiến trình con
+  đơn thực thể dừng và khởi động lại với một khoảng gián đoạn ngắn.
+- Ở **chế độ classic** (hoặc bất kỳ ứng dụng nào không có supervisor): lùi trực tiếp về
+  `restartApp(name)` (dừng rồi khởi động — không có fork song song).
 
-(Việc bỏ qua `<app>` trong `omnitron reload` sẽ gọi `restartAll()`.)
+(Bỏ qua `<app>` trong `omnitron reload` sẽ gọi `restartAll()`.)
 
-## Điều khiển theo dõi (operator API) {#watch-control-operator-api}
+## Điều khiển theo dõi (API vận hành) {#watch-control-operator-api}
 
 Dịch vụ `OmnitronDaemon` cung cấp:
 
 | Phương thức                               | Tác dụng                                              |
 | ----------------------------------------- | ----------------------------------------------------- |
 | `enableWatch({apps?})`                    | Bắt đầu theo dõi các ứng dụng được liệt kê (tất cả nếu bỏ trống) → `{ watching: WatchedApplication[] }` |
-| `disableWatch()`                          | Dừng tất cả các trình theo dõi tệp (file watcher)     |
-| `getWatchStatus()`                        | `{ enabled, watching, reason?, apps: WatchedApplication[] }` trong đó mỗi mục chứa `{ name, directory, generation, definitionRevision }` |
-| `inspectSourceWatch` / `suspendSourceWatch` / `resumeSourceWatch` | Kiểm tra, tạm dừng hoặc tiếp tục theo dõi mã nguồn theo từng ứng dụng kèm biên nhận (receipt) |
+| `disableWatch()`                          | Dừng tất cả trình theo dõi tệp                        |
+| `getWatchStatus()`                        | `{ enabled, watching, reason?, apps: WatchedApplication[] }` trong đó mỗi mục mang `{ name, directory, generation, definitionRevision }` |
+| `inspectSourceWatch` / `suspendSourceWatch` / `resumeSourceWatch` | Kiểm tra, tạm dừng hoặc tiếp tục theo dõi mã nguồn cho từng ứng dụng kèm biên nhận |
 
-CLI cung cấp gián tiếp các tính năng này thông qua cờ `--no-watch` trên lệnh `omnitron up` — tại thời điểm runtime, bạn có thể bật/tắt mà không cần khởi động lại.
+CLI cung cấp ngầm các tính năng này thông qua cờ `--no-watch`
+trên `omnitron up` — tại runtime, bạn có thể bật/tắt mà không cần khởi động lại.
 
 ## Khả năng quan sát theo từng ứng dụng {#per-app-observability}
 
 Mỗi ứng dụng được khởi chạy báo cáo:
 
-- **Nhật ký stdio** → được thu thập bởi dịch vụ log-collector của daemon.
-- **Chỉ số tiến trình (Process metrics)** được lấy mẫu bởi daemon. Các mẫu từ worker đi tới controller thông qua outbox nhân bản đã xác thực.
-- **Kiểm tra sức khỏe (Health probes)** → được kéo bởi bộ lập lịch kiểm tra sức khỏe (health scheduler) của daemon.
-- **Sẵn sàng / tắt (Ready / shutdown)** → bắt tay IPC trên kênh fork.
+- **log stdio** → được thu nhận bởi dịch vụ log-collector của daemon.
+- **Chỉ số tiến trình** được daemon lấy mẫu. Các mẫu của worker đi đến controller thông qua replication outbox đã được xác thực.
+- **Kiểm tra sức khỏe** → được bộ lập lịch sức khỏe của daemon thu thập.
+- **Sẵn sàng / tắt** → bắt tay IPC trên kênh fork.
 
-Orchestrator gắn công cụ đo đạc (instrument) vào mọi tiến trình fork để các tín hiệu này hoạt động tự động — ứng dụng không cần phải kết nối gì thêm một cách tường minh ngoài việc nạp các module `titan-health` / `titan-metrics`.
+Orchestrator tích hợp công cụ đo kiểm vào mọi fork để các tín hiệu này
+hoạt động tự động — các ứng dụng không cần phải đấu nối gì một cách tường minh
+ngoài việc nạp các module `titan-health` / `titan-metrics`.
 
-## Khôi phục sau lỗi {#failure-recovery}
+## Khôi phục lỗi {#failure-recovery}
 
-| Triệu chứng                                    | Phản ứng của Orchestrator                                            |
-| ---------------------------------------------- | -------------------------------------------------------------------- |
-| Tiến trình con thoát với mã khác 0             | Áp dụng chính sách khởi động lại; thực hiện backoff; lưu bền vững `restarts++` |
-| Tiến trình con hết thời gian chờ bắt tay sẵn sàng | Xem như lỗi khởi động; thực hiện backoff; thử lại tối đa `maxRestarts` lần |
-| Không khớp định danh container                 | Hiển thị lỗi; đánh dấu ứng dụng `crashed`; không tự động thử lại     |
-| Lỗi biên dịch TS                               | Hiển thị lỗi; nếu ở chế độ dev, watcher sẽ thử lại ở lần lưu tiếp theo |
-| Không tìm thấy module bootstrap                | Đánh dấu `crashed`; hiển thị lỗi từ trình nạp                        |
-| Janitor phát hiện tiến trình mồ côi            | Gửi `SIGKILL` tới tiến trình mồ côi; ghi nhật ký                     |
+| Triệu chứng                        | Phản ứng của Orchestrator                                     |
+| ---------------------------------- | ------------------------------------------------------------- |
+| Tiến trình con thoát với mã khác 0 | Áp dụng chính sách khởi động lại; backoff; lưu `restarts++`   |
+| Tiến trình con hết thời gian chờ bắt tay sẵn sàng | Coi là lỗi khởi động; backoff; thử lại tối đa `maxRestarts` lần |
+| Không khớp định danh container     | Hiển thị lỗi; đánh dấu ứng dụng là `crashed`; không tự động thử lại |
+| Lỗi biên dịch TS                   | Hiển thị lỗi; nếu đang ở chế độ dev, watcher sẽ thử lại ở lần lưu tiếp theo |
+| Không tìm thấy module bootstrap    | Đánh dấu `crashed`; hiển thị lỗi từ trình nạp                 |
+| Janitor phát hiện tiến trình mồ côi | Gửi `SIGKILL` tới tiến trình mồ côi; ghi log                  |
 
-## Các mẫu thiết kế cần tránh (Anti-patterns) {#anti-patterns}
+## Các phản mẫu cần tránh {#anti-patterns}
 
-- **Một tệp bootstrap khổng lồ với nhiều `@Module` ở chế độ classic.** Nạp mọi thứ vào một tiến trình duy nhất. Hãy ưu tiên chế độ module-worker với một tiến trình cho mỗi mối quan tâm.
-- **Chỉnh sửa trực tiếp cơ sở dữ liệu trạng thái của daemon để xóa ứng dụng bị lỗi.** Hãy dùng `omnitron stop project/stack/app` để xử lý ứng dụng bị ảnh hưởng.
-- **Bật trình theo dõi tệp (file watcher) trong môi trường production.** Gây lãng phí CPU và tiềm ẩn rủi ro vô tình hot-reload môi trường production khi đẩy cấu hình mới. Các hệ sinh thái production nên đặt `watch: false` trên mục khai báo stack hoặc ứng dụng (hoặc khởi động daemon với `omnitron up --no-watch` / `OMNITRON_NO_WATCH=1`).
-- **Khai báo topology bị phụ thuộc vòng.** Trình phân giải dependency sẽ phát hiện vòng phụ thuộc và từ chối khởi động. Hãy tái cấu trúc để phá vỡ vòng phụ thuộc (thường bằng cách tạo một module interface dùng chung để cả hai bên cùng import).
-- **Trộn lẫn chế độ classic và worker trong cùng một ứng dụng.** Hãy chọn một chế độ duy nhất. Orchestrator có thể chạy song song cả hai chế độ, nhưng chỉ giữa các ứng dụng khác nhau — bên trong một ứng dụng, chế độ là toàn cục.
+- **Một bootstrap khổng lồ với nhiều `@Module` ở chế độ classic.**
+  Nạp mọi thứ vào một tiến trình duy nhất. Nên ưu tiên chế độ module-worker
+  với một tiến trình cho mỗi mối quan tâm.
+- **Chọc trực tiếp vào cơ sở dữ liệu trạng thái của daemon để xóa một ứng dụng bị lỗi.**
+  Hãy dùng `omnitron stop project/stack/app` để xử lý ứng dụng bị ảnh hưởng.
+- **Bật trình theo dõi tệp trong môi trường production.** Gây lãng phí CPU và có nguy cơ
+  vô tình hot-reload môi trường prod khi đẩy cấu hình. Các hệ sinh thái production
+  nên đặt `watch: false` trên mục cấu hình stack hoặc app
+  (hoặc khởi động daemon với `omnitron up --no-watch` / `OMNITRON_NO_WATCH=1`).
+- **Khai báo topology tuần hoàn.** Trình phân giải dependency
+  sẽ phát hiện vòng lặp và từ chối khởi động. Hãy tái cấu trúc để phá vỡ
+  vòng lặp (thường bằng cách đưa vào một module giao diện dùng chung mà cả hai
+  bên cùng import).
+- **Trộn lẫn chế độ classic và worker trong cùng một ứng dụng.** Hãy chọn một.
+  Orchestrator có thể chạy song song cả hai chế độ, nhưng chỉ giữa các
+  ứng dụng khác nhau — bên trong một ứng dụng, chế độ là toàn cục.
 
-## Xác nhận dừng (Stop acknowledgements) {#stop-acknowledgements}
+## Xác nhận dừng {#stop-acknowledgements}
 
-Một ứng dụng chỉ được đánh dấu là `stopped` sau khi supervisor, nhóm tiến trình classic và các topology pool của nó xác nhận đã kết thúc. Các pool thất bại sẽ giữ lại handle của chúng để phục vụ khôi phục. Trình khởi chạy classic sử dụng trình trợ giúp kết thúc tiến trình của Titan; việc chỉ gửi tín hiệu hoặc hết thời gian chờ không thể được coi là một lần dừng thành công.
+Một ứng dụng chỉ được đánh dấu là `stopped` sau khi supervisor, nhóm tiến trình classic
+và các topology pool của nó xác nhận đã kết thúc. Các pool thất bại giữ lại handle của chúng để
+phục vụ khôi phục. Trình khởi chạy classic sử dụng trình trợ giúp kết thúc tiến trình của Titan; một
+tín hiệu đã gửi hoặc thời gian chờ đã hết không thể trở thành một lần dừng thành công.
 
-Quá trình tháo dỡ hạ tầng sẽ báo cáo các container bị lỗi và giữ nguyên quyền sở hữu stack cũng như phần giữ chỗ cổng (port reservation) cho đến khi việc gỡ bỏ thành công. Xec Docker adapter phân giải tên thành một ID container bất biến và xác minh sự vắng mặt sau khi gỡ bỏ. Tên bị thay thế, daemon không khả dụng hoặc yêu cầu bị từ chối đều là các lỗi tường minh.
+Quá trình tháo dỡ hạ tầng báo cáo các container thất bại và giữ lại quyền sở hữu stack cũng như
+phần giữ chỗ cổng cho đến khi việc gỡ bỏ thành công. Xec Docker adapter phân giải tên
+thành một ID container bất biến và xác minh sự vắng mặt của nó sau khi gỡ bỏ. Tên bị thay thế,
+daemon không khả dụng hoặc yêu cầu bị từ chối đều là lỗi tường minh.
 
-Xec Docker adapter bảo toàn thời gian gia hạn dừng (grace period) được yêu cầu và dành thời gian cho xác nhận truyền tải (transport acknowledgement). Nếu quá hạn, kết quả được coi là không xác định. Hãy kiểm tra container theo ID gốc của nó trước khi thử lại hoặc leo thang xử lý.
+Xec Docker adapter bảo toàn thời gian chờ dừng nhẹ nhàng được yêu cầu và dành
+thời gian cho xác nhận từ tầng vận chuyển. Nếu hết thời hạn, kết quả
+là không xác định. Hãy kiểm tra container bằng ID gốc của nó trước khi thử lại hoặc
+leo thang xử lý.
 
-Việc rút đăng ký dịch vụ RPC là một phần của quá trình xác nhận. Nếu rút đăng ký thất bại, router của nó sẽ được giữ lại để thử lại trong khi quá trình kết thúc tiến trình vẫn tiếp tục chạy. Các pool đã bị hủy sẽ từ chối các lệnh spawn nền đến muộn; việc hủy bỏ là trạng thái cuối cùng.
+Việc rút dịch vụ RPC là một phần của quá trình xác nhận. Nếu rút thất bại, router của nó
+sẽ được giữ lại để thử lại trong khi quá trình kết thúc tiến trình vẫn tiếp tục chạy. Các pool đã bị hủy sẽ từ chối
+các lệnh spawn chạy nền đến muộn; việc hủy là trạng thái cuối cùng.
 
-Owner lưu trữ một hàng rào (fence) SQLite với độ bền vững FULL cho mỗi project/stack. Hàng rào này gắn việc dừng với chính xác các thế hệ handle và một định danh thao tác (operation identity). Cơ chế tự động tiếp tục không thể xóa bỏ một lệnh dừng có chủ đích. Xem [xác nhận dừng stack](./projects.md#confirmed-stack-stops) để biết thông tin về biên nhận của controller/node, các điều kiện tiên quyết khi triển khai và các giới hạn cấp phát còn lại.
+Owner lưu trữ một hàng rào SQLite có độ bền FULL cho mỗi project/stack. Nó gắn kết thao tác dừng
+với chính xác các thế hệ handle và một định danh thao tác. Cơ chế tự động tiếp tục không thể
+xóa bỏ một thao tác dừng có chủ đích. Xem [xác nhận dừng stack](./projects.md#confirmed-stack-stops)
+để biết biên nhận controller/node, các điều kiện tiên quyết khi triển khai và các giới hạn cấp phát còn lại.
 
 ## Xem thêm {#see-also}
 
 - [Daemon](./daemon.md) — thành phần gọi orchestrator
 - [Kiến trúc](./architecture.md) — vị trí của orchestrator trong hệ thống
-- [titan-pm](../titan/modules/pm.mdx) — trình quản lý tiến trình mà orchestrator xây dựng dựa trên
-- [Tham chiếu dịch vụ](./services-reference.md) — `OmnitronDaemon.exec` định tuyến qua service router
+- [titan-pm](../titan/modules/pm.mdx) — trình quản lý tiến trình mà
+  orchestrator xây dựng dựa trên đó
+- [Tham chiếu dịch vụ](./services-reference.md) — `OmnitronDaemon.exec`
+  định tuyến qua bộ định tuyến dịch vụ
 - [CLI](./cli.md) — `start`, `stop`, `reload`, `restart`, `scale`

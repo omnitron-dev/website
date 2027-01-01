@@ -197,12 +197,10 @@ function RequestsPanel({ count, loading, onRefresh }: {
 From Prism 0.4.13, the title and chevron form one button. Click either, tap the heading row, or focus it with Tab and press Enter or Space. Tab then moves to secondary actions such as **Refresh**, which keep the panel in its current state. Screen readers announce the title and expanded state. The same version adds `mountOnEnter` and `slotProps.header.headingComponent`.
 
 `DashboardBlockHeader`, `DashboardBlockContent`, and
-`DashboardBlockFooter` are exported for fully custom composition,
-and `useDashboardBlock` drives collapse, loading, and error state (including
-`actions.setLoading()`, `actions.setError()`, `actions.clearError()`, and
-`actions.reset()`). Note that `EmptyConfig` and `DashboardBlockLabels` are
-exported from the component's internal module rather than re-exported from the
-`@omnitron-dev/prism/blocks` barrel.
+`DashboardBlockFooter` are exported for fully custom composition alongside the
+`EmptyConfig` and `DashboardBlockLabels` types, and `useDashboardBlock` drives
+collapse, loading, and error state (including `actions.setLoading()`,
+`actions.setError()`, `actions.clearError()`, and `actions.reset()`).
 
 Capability and state are separate: without `collapsible`, the block remains
 expanded, renders no collapse button and ignores context collapse actions, even
@@ -350,7 +348,7 @@ By default, all toolbar controls (`quickFilter`, `columnVisibility`,
 `disableRowSelectionOnClick` default to `true`, and `height` defaults to `500`.
 `export.excel`, `export.fileName`, and `columnVisibility.defaultModel` are
 declared on `DataGridToolbarConfig` for forward compatibility but are not wired
-into MUI X `DataGrid` in `v0.4.43`; pass `columnVisibilityModel` or `slotProps`
+into MUI X `DataGrid` in `v0.4.45`; pass `columnVisibilityModel` or `slotProps`
 directly on `<DataGridBlock>` when you need custom initial visibility or export
 options. Additional `<DataGridBlock>` props include `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,

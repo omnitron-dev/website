@@ -3,19 +3,19 @@ sidebar_position: 6
 id: "id/titan/netron/multi-backend"
 slug: "/id/docs/titan/netron/multi-backend"
 title: "Klien Multi-Backend"
-description: "Satu klien, banyak server — pool, failover, dan perutean tingkat metode."
+description: "Satu klien, banyak server — pool, failover, perutean tingkat metode."
 locale: "id"
 canonicalId: "titan/netron/multi-backend"
-canonicalSha256: "a11b825b586ea5fd"
+canonicalSha256: "41bf6f735bdfec3f"
 ---
 
 # Klien Multi-Backend {#multi-backend}
 
-`MultiBackendClient` adalah klien Netron yang mendistribusikan permintaan ke
-beberapa server. Klien ini mengekspos antarmuka yang sama seperti klien backend
-tunggal; pemilihan backend dilakukan secara internal. Klien ini diekspor dari
-`@omnitron-dev/titan/netron/multi-backend`, dan bentuk opsinya adalah antarmuka
-`MultiBackendClientOptions` di
+`MultiBackendClient` adalah klien Netron yang mendistribusikan permintaan ke beberapa
+server. Klien ini mengekspos antarmuka yang sama dengan klien backend tunggal;
+pemilihan backend ditangani secara internal. Klien ini diekspor dari
+`@omnitron-dev/titan/netron/multi-backend`, dan bentuk opsinya adalah
+antarmuka `MultiBackendClientOptions` di
 `packages/titan/src/netron/multi-backend/types.ts`.
 
 ```mermaid
@@ -36,17 +36,17 @@ flowchart LR
   Pool -.->|fail → retry| Pool
 ```
 
-Gunakan ketika Anda memiliki:
+Gunakan saat Anda memiliki:
 
-- **Replika baca.** Pembacaan round-robin di seluruh replika; penulisan
-  diarahkan ke primer.
-- **Backend ter-shard.** Merutekan berdasarkan kunci permintaan (ID pengguna, ID tenant).
-- **Target failover.** Backend yang sehat melayani lalu lintas; yang tidak sehat
-  dikeluarkan, lalu kembali masuk saat pemeriksaan berhasil.
+- **Replika baca.** Bacaan *round-robin* di seluruh replika; penulisan
+  diarahkan ke server utama.
+- **Backend terpartisi (*sharded*).** Arahkan berdasarkan kunci permintaan (ID pengguna, ID tenant).
+- **Target failover.** Backend yang sehat melayani lalu lintas; backend
+  yang tidak sehat dikeluarkan, lalu kembali masuk saat pemeriksaan (*probe*) berhasil.
 
 ## Contoh minimal {#the-minimal-example}
 
-Setiap backend memerlukan `id` dan `url` yang unik:
+Setiap backend memerlukan `id` yang unik dan `url`:
 
 ```typescript
 import { MultiBackendClient } from '@omnitron-dev/titan/netron/multi-backend';
@@ -70,33 +70,36 @@ const users = client.service<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');     // routed to one of the three
 ```
 
-Metode siklus hidup dan topologi pada `MultiBackendClient` mencakup `connect()`,
-`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `getMetrics()`, dan
-`getBackendStatuses()`. Klien memancarkan event `'backendConnect'`,
+Metode siklus hidup dan topologi pada `MultiBackendClient` meliputi `connect()`,
+`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `setBackendDraining(id, draining)`,
+`getMetrics()`, dan `getBackendStatuses()` (setiap `BackendStatus` mengekspos `draining`
+dan `inFlight`). Klien memancarkan event `'backendConnect'`,
 `'backendDisconnect'`, `'backendHealthChange'`, `'backendError'`, dan
 `'failover'`.
 
-Jika panggilan gagal dan `failover` aktif (bawaan), klien mencoba lagi
-pada backend lain (hingga `maxFailoverAttempts`, bawaan 2).
+Secara default, setiap pemanggilan (termasuk pemanggilan melalui `client.service<T>()`) melakukan
+**satu percobaan** bahkan ketika `failover` bernilai `true`. Failover hanya berjalan ketika
+`failover: true` **dan** pemanggilan individual memilih untuk ikut serta dengan `hints: { idempotent: true }`
+(tanpa `hints.noFailover: true`), hingga `maxFailoverAttempts` (default 2).
 
 ## Strategi {#strategies}
 
-Strategi load-balancing adalah `LoadBalancingStrategy` (`LoadBalancingStrategy` di `types.ts`),
+Strategi penyeimbangan beban adalah `LoadBalancingStrategy` (`LoadBalancingStrategy` di `types.ts`),
 yang diatur pada rute (`router.routes[].strategy`) atau sebagai
-`router.defaultStrategy` (bawaan `round-robin`). Router melakukan dispatch
+`router.defaultStrategy` (default `round-robin`). Router mengirimkannya
 berdasarkan strategi tersebut di `ServiceRouter.selectBackend`:
 
 | Strategi             | Perilaku                                               |
 | -------------------- | ------------------------------------------------------ |
-| `round-robin`        | Berputar melewati backend secara merata (bawaan)       |
+| `round-robin`        | Bergantian melewati backend secara merata (default)    |
 | `random`             | Memilih backend secara acak                            |
 | `least-connections`  | Mengirim ke backend dengan koneksi aktif paling sedikit |
-| `weighted`           | Pemilihan acak berbobot menggunakan `BackendConfig.weight` (dibawa pada `BackendStatus.weight`; jika tidak diatur bawaannya `1`, nilai eksplisit `<= 0` menghentikan lalu lintas dengan bobot `0`, dan hanya jatuh kembali ke acak seragam jika total bobot `<= 0`) |
+| `weighted`           | Pemilihan acak berbobot menggunakan `BackendConfig.weight` (dibawa pada `BackendStatus.weight`; jika tidak disetel default-nya `1`, nilai eksplisit `<= 0` mengosongkan lalu lintas dengan bobot `0`, dan hanya jatuh kembali ke acak seragam jika total bobot `<= 0`) |
 
-Keempat nilai tersebut adalah satu-satunya nilai yang diizinkan oleh tipe dan
-dispatch. Tidak ada strategi `sticky`, `least-busy`, atau `primary`, serta tidak
-ada hook `stickyKey`/`sessionAffinity`. Semantik "Primary/fallback" dinyatakan
-melalui daftar `backends` vs `fallback` pada rute
+Keempat nilai tersebut adalah satu-satunya nilai yang diizinkan oleh tipe dan pengiriman.
+Tidak ada strategi `sticky`, `least-busy`, atau `primary`, dan tidak ada
+hook `stickyKey`/`sessionAffinity`. Semantik "primary/fallback" dinyatakan melalui
+daftar `backends` vs `fallback` pada rute
 (penanganan `backends`/`fallback` rute di `ServiceRouter`), bukan melalui nama strategi.
 
 ## Aturan perutean tingkat layanan {#service-level-routing-rules}
@@ -122,17 +125,20 @@ new MultiBackendClient({
 });
 ```
 
-Sebuah rute menargetkan **id** backend. ID `fallback` dicoba saat
-`backends` utama tidak tersedia. Atur `router.localityAware: true` dengan
-`router.clientRegion` dan `BackendConfig.region` per backend untuk mengutamakan
-backend lokal sebelum beralih lintas wilayah; teruskan `context.backendId` per
-panggilan untuk memaksa perutean ke backend tertentu. Untuk memisahkan baca vs
-tulis berdasarkan metode, ekspos keduanya sebagai layanan terpisah (misalnya
-`orders` dan `orders-read`) dan rutekan per layanan.
+Sebuah rute menargetkan **id** backend. Id `fallback` dicoba ketika
+`backends` utama tidak tersedia; jika daftar utama dan fallback pada rute eksplisit habis,
+hasilnya mengembalikan `null` alih-alih beralih ke `defaultBackends`.
+Atur `router.localityAware: true` dengan `router.clientRegion` dan
+`BackendConfig.region` per backend untuk mengutamakan backend lokal sebelum beralih lintas
+wilayah. Mengirimkan `context.backendId` saja menyatakan **preferensi** dalam
+daftar izin (*allowlist*) rute; gabungkan `context.backendId` dengan `hints: { noFailover: true }`
+untuk mewajibkan backend tersebut secara ketat (gagal sebelum pengiriman jika tidak tersedia). Untuk memisahkan pembacaan vs
+penulisan berdasarkan metode, ekspos keduanya sebagai layanan terpisah (misalnya `orders` dan
+`orders-read`) dan lakukan perutean per layanan.
 
 ## Pemantauan kesehatan {#health-monitoring}
 
-Opsi pemeriksaan kesehatan adalah field tingkat atas yang **datar** (`MultiBackendClientOptions` di `types.ts`),
+Opsi pemeriksaan kesehatan adalah field tingkat atas yang **datar (*flat*)** (`MultiBackendClientOptions` di `types.ts`),
 bukan objek `health` bersarang:
 
 ```typescript
@@ -145,35 +151,66 @@ new MultiBackendClient({
 });
 ```
 
-Tidak ada field `timeoutMs` per pemeriksaan. Router menyaring backend mana pun
-yang `health`-nya bernilai `'unhealthy'` sebelum memilih
-(di `ServiceRouter`, sebelum pemilihan), sehingga backend yang tidak sehat keluar
-dari rotasi; pool terus melakukan polling terhadapnya dan backend tersebut akan
-masuk kembali setelah `healthyThreshold` keberhasilan berturut-turut terpenuhi.
+Tidak ada field `timeoutMs` per pemeriksaan. Router menyaring setiap
+backend yang nilai `health`-nya `'unhealthy'` sebelum memilih
+(di `ServiceRouter`, sebelum pemilihan), sehingga backend yang tidak sehat keluar dari
+rotasi; pool terus melakukan polling terhadapnya dan backend tersebut akan masuk kembali setelah
+`healthyThreshold` keberhasilan berturut-turut terpenuhi.
 
 ## Failover {#failover}
 
-`failover` adalah **boolean** (bawaan `true`), bukan objek opsi,
-dan `maxFailoverAttempts` (bawaan 2) membatasi jumlah percobaan ulang:
+`failover` adalah **boolean** (default `true`), bukan objek opsi,
+dan `maxFailoverAttempts` (default 2) membatasi percobaan ulang tambahan:
 
 ```typescript
 new MultiBackendClient({
   backends: [...],
   failover:            true,
-  maxFailoverAttempts: 2,             // up to 2 extra backends tried
+  maxFailoverAttempts: 2,             // up to 2 extra backends tried for idempotent calls
 });
 ```
 
-Loop failover (blok catch di dalam loop failover `MultiBackendClient`) mencoba ulang pada **semua**
-error yang dilempar — tidak ada hook pengklasifikasi `retriableErrors`, sehingga
-blok catch tidak memeriksa error sebelum mencoba lagi. Namun, blok ini akan
-melewati kandidat yang circuit breaker-nya terbuka (`isCircuitClosed`). Satu
-panggilan dapat memilih keluar dari failover sepenuhnya melalui
-`hints.noFailover` per permintaan (`hints.noFailover`).
+**Failover bersifat opt-in per pemanggilan dan diklasifikasikan berdasarkan error.** Setiap pemanggilan (termasuk
+proxy dari `client.service<T>()`) melakukan **satu percobaan secara default**. Failover
+hanya terjadi ketika:
+
+1. `failover: true` dan `maxFailoverAttempts > 0` pada klien.
+2. Pemanggilan menyertakan `hints: { idempotent: true }` dan **tidak** menyetel `hints.noFailover: true`.
+3. Kegagalan berupa `TitanError` yang dapat dicoba ulang (`error.isRetryable()`) dengan `retryDelayFloorMs(error) === 0` — penolakan autentikasi HTTP `401`/`403` dan respons yang membawa penundaan `Retry-After` bukan nol tidak pernah melakukan failover, serta `401`/`403` atau pembatalan oleh pemanggil (`hints.signal`) tidak memicu circuit breaker maupun penghitung kegagalan backend.
+
+Semua perutean, listener failover, dan percobaan berbagi satu batas waktu (*deadline*) ujung-ke-ujung
+yang dibatasi oleh batas waktu pemanggilan induk mana pun dan `min(client.timeout, hints.timeout)`
+(berikan `hints.signal` untuk pembatalan oleh pemanggil). Permintaan POST HTTP `/netron/invoke` langsung
+memberlakukan `redirect: 'error'`.
+
+### Draining dan inspeksi kegagalan {#draining-and-failure-inspection}
+
+Atur `draining: true` pada `BackendConfig` atau panggil
+`client.setBackendDraining(backendId, true)` untuk mengecualikan backend dari perutean
+baru (`getHealthyBackends()`, `hasAvailableBackend()`, `ServiceRouter`, dan
+`BackendClient.invoke` langsung) sambil menjaga probe kesehatan tetap aktif dan membiarkan
+pemanggilan yang sedang berlangsung selesai (`BackendStatus.draining` dan `BackendStatus.inFlight`).
+`removeBackend(id)` melakukan drain terhadap backend terlebih dahulu dan membersihkan status router/circuit-breaker
+secara sinkron pada `backendRemoved`.
+
+Untuk memeriksa bukti pengiriman lokal pada pemanggilan yang gagal, teruskan error ke
+`getBackendCallFailure(error)` dari `@omnitron-dev/titan/netron/multi-backend`:
+
+```typescript
+import {
+  getBackendCallFailure,
+  type BackendCallFailure,
+} from '@omnitron-dev/titan/netron/multi-backend';
+
+export function describeFailure(error: unknown): BackendCallFailure | undefined {
+  // { outcome: 'not-sent' | 'rejected' | 'unknown', cancelled: boolean, backendId?: string }
+  return getBackendCallFailure(error);
+}
+```
 
 Untuk *isolasi* kegagalan, konfigurasikan **circuit breaker** (`circuitBreaker` di `types.ts`)
-— inilah mekanisme sebenarnya untuk melepaskan backend yang bermasalah. Mekanisme
-ini melacak kegagalan per backend dan bertransisi dari closed → open → half-open
+— inilah mekanisme sebenarnya untuk melepaskan backend yang bermasalah. Mekanisme ini melacak
+kegagalan per backend dan beralih dari closed → open → half-open
 (`recordFailure` / `isCircuitClosed`):
 
 ```typescript
@@ -185,11 +222,11 @@ circuitBreaker: {
 }
 ```
 
-Hanya kegagalan di dalam `window` yang dihitung terhadap `threshold`; kegagalan
-yang lebih lama akan kedaluwarsa. Keberhasilan saat berada dalam status half-open
-menutup circuit dan menghapus riwayatnya. Jadi, breaker mengukur *laju*
-kegagalan — tiga kegagalan yang berjarak satu menit satu sama lain dengan
-jendela 60 detik tidak pernah bertepatan, dan circuit tetap tertutup.
+Hanya kegagalan di dalam `window` yang dihitung terhadap `threshold`; kegagalan yang lebih lama akan
+kedaluwarsa. Keberhasilan saat berstatus half-open menutup sirkuit dan membersihkan
+riwayat. Jadi breaker mengukur *laju* kegagalan — tiga kegagalan yang berjarak
+satu menit dengan jendela 60 detik tidak pernah berimpitan, dan sirkuit tetap
+tertutup.
 
 ## Model koneksi {#connection-model}
 
@@ -197,12 +234,12 @@ Tidak ada connection pool berukuran tetap. `BackendPool` menyimpan satu
 `BackendClient` per id backend (`BackendPool`), dan setiap
 `BackendClient` menyimpan paling banyak satu transport — satu
 `HttpTransportClient` *atau* satu `WebSocketConnection`
-(`BackendClient`), yang dipilih oleh field `transport` backend.
-`pool: { min, max, idleTimeoutMs }` per backend bukanlah opsi yang sebenarnya.
+(`BackendClient`), yang dipilih oleh field `transport` milik backend.
+Opsi `pool: { min, max, idleTimeoutMs }` per backend bukanlah opsi yang nyata.
 
 ## Observabilitas {#observability}
 
-Lacak latensi per panggilan dan backend yang dipilih (bentuk metrik yang tepat
+Lacak latensi per pemanggilan dan backend yang dipilih (bentuk metrik pastinya
 bergantung pada lapisan metrik Anda — bersifat ilustratif):
 
 ```typescript
@@ -214,31 +251,31 @@ metrics.recordTyped('histogram', 'rpc_duration_ms', {
 }, duration);
 ```
 
-Berguna untuk mendeteksi lalu lintas yang tidak seimbang, backend yang lambat,
-atau kejadian failover yang terlewat.
+Berguna untuk menangkap lalu lintas yang tidak seimbang, backend yang lambat, atau
+kejadian failover yang terlewat.
 
 ## Kapan tidak menggunakan MultiBackend {#when-not-to-use-multibackend}
 
 - **Satu backend.** Hubungkan satu peer
   (`netron.connect(url)` → `queryInterface`) — lebih sederhana.
 - **Perutean lintas wilayah.** Klien di satu wilayah yang merutekan lintas
-  wilayah menambah latensi round-trip yang lebih baik disembunyikan oleh load
-  balancer regional. Tempatkan logika multi-backend di LB.
+  wilayah menambah latensi pulang-pergi (*round-trip*) yang lebih baik disembunyikan
+  oleh load balancer regional. Tempatkan logika multi-backend pada LB.
 - **Sesi stateful.** Koneksi WebSocket membawa state sesi.
   Klien multi-backend dapat merutekan ulang di tengah sesi, yang merusak
-  state. Untuk sesi stateful, sematkan ke satu backend.
+  state. Untuk sesi stateful, sematkan (*pin*) ke satu backend.
 
 ## Anti-pola {#anti-patterns}
 
-- **Merutekan seluruh layanan yang padat ke satu backend.** Rute yang menyematkan
-  layanan dengan lalu lintas tinggi ke satu id backend menghilangkan penyebaran
-  beban. Berikan layanan yang sibuk beberapa backend dengan `round-robin` /
+- **Merutekan seluruh layanan sibuk ke satu backend.** Rute yang menyematkan
+  layanan bertrafik tinggi ke satu id backend menghilangkan penyebaran beban. Berikan
+  beberapa backend pada layanan yang sibuk dengan `round-robin` /
   `least-connections`.
 - **`unhealthyThreshold` yang terlalu agresif.** Menandai backend tidak sehat
-  setelah satu kegagalan rentan terhadap gangguan sesaat. Tiga (bawaan) adalah
-  dasar yang baik; naikkan untuk jaringan yang sangat tidak stabil.
-- **Mengandalkan failover untuk menutupi error aplikasi.** Failover saat ini
-  mencoba ulang pada error apa pun, sehingga error aplikasi yang deterministik
-  akan dicoba ulang terhadap setiap backend dan tetap gagal. Utamakan circuit
-  breaker untuk gangguan infrastruktur, dan jangan mengandalkan failover untuk
-  menutupi error kelas 4xx.
+  setelah satu kali kegagalan rentan terhadap gangguan sesaat. Tiga (nilai default) adalah titik awal yang baik;
+  naikkan nilainya untuk jaringan yang sangat tidak stabil.
+- **Menyetel `hints.idempotent: true` pada penulisan yang memiliki efek samping.** Failover
+  hanya mencoba ulang pemanggilan yang ditandai `idempotent: true` dan melewati respons `401`/`403` serta
+  `Retry-After`; khususkan `idempotent: true` secara ketat untuk pembacaan atau
+  penulisan berkunci idempotensi, dan periksa `getBackendCallFailure(error)` ketika
+  `outcome === 'unknown'` sebelum mencoba ulang suatu mutasi.

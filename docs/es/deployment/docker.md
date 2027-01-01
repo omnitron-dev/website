@@ -6,7 +6,7 @@ title: "Despliegue con Docker Compose"
 description: "Despliega un stack supervisado por Omnitron como un único archivo docker-compose."
 locale: "es"
 canonicalId: "deployment/docker"
-canonicalSha256: "eb509357022846fe"
+canonicalSha256: "f1d45b3be7786dbb"
 ---
 
 # Despliegue con Docker Compose {#docker-compose}
@@ -111,7 +111,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Install the pinned workspace pnpm version (or rely on package.json "packageManager")
-RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 
 # Copy manifests for cache efficiency
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -127,7 +127,7 @@ RUN pnpm build
 FROM node:22-alpine
 WORKDIR /app
 
-RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.16.1 --activate
+RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
 # Copy built artefacts only
 COPY --from=builder /app/node_modules ./node_modules

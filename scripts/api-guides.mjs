@@ -77,6 +77,8 @@ export default {
     "./components/confirm-dialog": "frontend/prism/components.md",
     "./components/empty-content": "frontend/prism/components.md",
     "./components/error-boundary": "frontend/prism/components.md",
+    "./components/field/upload": "frontend/prism/forms.md",
+    "./components/image": "frontend/prism/components.md",
     "./components/label": "frontend/prism/components.md",
     "./components/loading-screen": "frontend/prism/components.md",
     "./components/navigation-progress": "frontend/prism/components.md",
@@ -172,6 +174,7 @@ export default {
     ".": "titan/modules/auth.mdx",
     "./preset/shared-session": "titan/modules/shared-session.md",
     "./preset/session-authority": "titan/modules/shared-session.md",
+    "./preset/service-token": "titan/modules/shared-session.md",
     "./access": "auth/access-policy.md"
   },
   "@omnitron-dev/titan-cache": {
@@ -254,6 +257,8 @@ export default {
     "./runtime-artifact": "omnitron/cli.md",
     "./runtime": "omnitron/releases.md",
     "./runtime/identity": "omnitron/releases.md",
+    "./runtime-space": "omnitron/releases.md",
+    "./storage-batch": "omnitron/observability.md",
     "./node-check": "omnitron/cli.md",
     "./audit-outcome": "omnitron/observability.md",
     "./metrics-storage-reading": "omnitron/observability.md",

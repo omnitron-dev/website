@@ -173,17 +173,17 @@ The full namespace (`packages/prism/src/components/field/index.ts`):
 | `Field.Checkbox` | checkbox | `label`, `helperText`, `indeterminate` |
 | `Field.Switch` | toggle | `label`, `labelPlacement` |
 | `Field.Radio` | radio group | `options: { value, label, disabled? }[]`, `row` |
-| `Field.Autocomplete` | searchable select | `options`, `loading`, `noOptionsText` |
+| `Field.Autocomplete` | searchable select | `options`, `loading`, `noOptionsText`, plus `disablePortal` and `slotProps` (e.g. `slotProps={{ popper: { container: () => paperRef.current } }}` to keep popups inside modal dialog accessibility trees; also importable directly as `FieldAutocomplete` from `@omnitron-dev/prism/components`) |
 | `Field.MultiSelect` | multi-select with chips | `options`, `maxSelections`, `limitTags` |
 | `Field.Rating` | star rating | `showValue` |
 | `Field.Slider` | range slider | `showValue`, `unit`, `formatValue` |
-| `Field.DatePicker` | date picker (MUI X) | stores ISO string; `minDate`/`maxDate`/`disablePast` |
+| `Field.DatePicker` | date picker (MUI X) | stores ISO string; `minDate`/`maxDate`/`disablePast` (`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` wait for mobile dialog exit before restoring focus, ignore late dismissal view changes, and prevent stale `onValidityChange` verdicts) |
 | `Field.TimePicker` | time picker (MUI X) | |
 | `Field.DateTimePicker` | combined date-time (MUI X) | |
 | `Field.MultiCheckbox` | checkbox group | |
 | `Field.MultiSwitch` | switch group | |
 | `Field.Code` | OTP / PIN input | `length`, `type` |
-| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL; manages one object URL per live `File` (revoking on replacement/removal/unmount) and discards obsolete async drops after form/field/value/disabled changes |
+| `Field.Upload` | dropzone upload | `multiple`, `thumbnail`; value is `File`/`File[]`/URL; manages one object URL per live `File` (revoking on replacement/removal/unmount) and discards obsolete async drops after form/field/value/disabled changes. Import `FieldUpload`, `FieldUploadBox` and `FieldUploadAvatar` from `@omnitron-dev/prism/components/field/upload` to omit date/time pickers and editor bundles. |
 | `Field.UploadBox` | compact upload box | Shares the same object-URL lifecycle and obsolete-drop protection |
 | `Field.UploadAvatar` | circular avatar upload | Shares the same object-URL lifecycle and obsolete-drop protection |
 | `Field.Phone` | international phone | `defaultCountry`, `preferredCountries` |

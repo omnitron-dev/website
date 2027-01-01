@@ -6,12 +6,12 @@ title: "Peta"
 description: "Peta MapLibre yang di-host sendiri, penanda, pemilih titik, dan lapisan cakupan."
 locale: "id"
 canonicalId: "frontend/prism/maps"
-canonicalSha256: "e49dc4814b6c8522"
+canonicalSha256: "b083d6f98fb58616"
 ---
 
 # Peta {#maps}
 
-Prism menyediakan komponen peta yang dapat digunakan kembali yang dibangun di atas `react-map-gl/maplibre`. Komponen ini mengikuti tema Prism, dan dirancang untuk platform yang menggunakan tile miliknya sendiri — Prism tidak membuat permintaan otomatis ke penyedia publik. Host bertanggung jawab atas setiap URL yang dirujuk oleh gaya, font, dan sumber tile miliknya.
+Prism menyediakan komponen peta yang dapat digunakan kembali yang dibangun di atas `react-map-gl/maplibre`. Komponen ini mengikuti tema Prism, dan dirancang untuk platform yang mengelola tile-nya sendiri — Prism tidak membuat permintaan otomatis ke penyedia publik mana pun. Host bertanggung jawab atas setiap URL yang dirujuk oleh style, font, dan sumber tile miliknya.
 
 ```tsx
 import { Map, MapMarker, MapPointPicker, MapCoverageLayer, MapPlaceSearch } from '@omnitron-dev/prism/components/map';
@@ -20,53 +20,53 @@ import '@omnitron-dev/prism/components/map/styles.css';
 
 ## Sumber tile sepenuhnya milik Anda {#the-tile-source-is-yours}
 
-`<Map>` tidak pernah melakukan fallback ke penyedia tile yang di-host. Sebuah gaya harus berasal dari salah satu dari tiga sumber, sesuai urutan prioritas:
+<Map> tidak pernah melakukan fallback ke penyedia tile terkelola. Style harus berasal dari salah satu dari tiga sumber, berdasarkan urutan prioritas:
 
-1. `styleUrl` menerima URL JSON gaya atau `StyleSpecification` inline.
-2. `styles={{ light, dark }}` menyediakan gaya lengkap untuk kedua tema Prism.
+1. `styleUrl` menerima URL JSON style atau `StyleSpecification` inline.
+2. `styles={{ light, dark }}` menyediakan style lengkap untuk kedua tema Prism.
 3. Host dapat menyuntikkan `window.__MAP_STYLE_URL__` saat boot.
 
-Gaya yang tidak ada akan menampilkan peringatan yang dapat dilokalkan. Indikator progres melacak pemuatan, dan peringatan melaporkan kesalahan sumber.
+Style yang tidak ditemukan akan menampilkan peringatan yang dapat dilokalkan. Indikator progres melacak pemuatan, dan peringatan melaporkan kesalahan sumber.
 
-Mengimpor `@omnitron-dev/prism/components/map` tidak menarik `maplibre-gl` atau `pmtiles` pada waktu impor. Memasang `<Map>` yang telah dikonfigurasi akan memuat `maplibre-gl` dan `pmtiles` secara dinamis satu kali dan mendaftarkan `pmtiles://` sebelum membaca gayanya. Rujuk arsip PMTiles milik Anda yang disajikan melalui HTTP dari sumber vektor atau raster di dalam gaya. Jika Anda menyediakan prop `mapLib` kustom, daftarkan protokol apa pun yang diperlukan pada mesin tersebut sebelum memasang komponen.
+Mengimpor `@omnitron-dev/prism/components/map` tidak memuat `maplibre-gl` atau `pmtiles` pada saat impor. Pemasangan `<Map>` yang telah dikonfigurasi secara dinamis memuat `maplibre-gl` dan `pmtiles` satu kali dan mendaftarkan `pmtiles://` sebelum membaca style-nya. Rujuk arsip PMTiles milik Anda sendiri yang disajikan melalui HTTP dari sumber vektor atau raster di dalam style. Jika Anda menyertakan prop `mapLib` kustom, daftarkan protokol apa pun yang diperlukan pada engine tersebut sebelum melakukan mounting.
 
 ## `<Map>` {#map}
 
 | Prop | Tipe | Default | Efek |
 | ---- | ---- | ------- | ---- |
-| `styleUrl` | `string \| StyleSpecification` | konfigurasi host, lalu peringatan | Gaya vector tile |
+| `styleUrl` | `string \| StyleSpecification` | konfigurasi host, lalu peringatan | Style tile vektor |
 | `viewport` | `Partial<MapViewport>` | — | Kamera terkontrol; pasangkan dengan `onViewportChange` |
-| `initialViewport` | `Partial<MapViewport>` | dunia, zoom 1 | Default saat tidak terkontrol |
-| `onViewportChange` | `(next: MapViewport) => void` | — | Setiap drag, zoom, dan rotasi |
+| `initialViewport` | `Partial<MapViewport>` | dunia, zoom 1 | Nilai default saat tidak terkontrol |
+| `onViewportChange` | `(next: MapViewport) => void` | — | Setiap seret, zoom, dan rotasi |
 | `onClick` | `(e: { lngLat: { lng, lat } }) => void` | — | Klik pada kanvas |
 | `showNavigation` | `boolean` | `true` | Kontrol zoom + kompas |
 | `showScale` | `boolean` | `true` | Kontrol skala |
 | `showAttribution` | `boolean` | `true` | Kontrol atribusi |
-| `style` | `CSSProperties` | tinggi 400 px | **Berikan `height` di sini** |
-| `styles` | `{ light: MapStyle; dark: MapStyle }` | — | Gaya khusus tema |
+| `style` | `CSSProperties` | tinggi 400 px | **Teruskan `height` di sini** |
+| `styles` | `{ light: MapStyle; dark: MapStyle }` | — | Style khusus tema |
 | `messages` | `Partial<MapMessages>` | Bahasa Inggris | Teks label dan status yang dilokalkan |
 
-Container memiliki tinggi 400 px kecuali Anda menentukan lain, dan tinggi diatur di `style` alih-alih di prop tersendiri.
+Kontainer memiliki tinggi 400 px kecuali Anda menentukan sebaliknya, dan tinggi dimasukkan ke dalam `style`, bukan sebagai prop tersendiri.
 
 ## `<MapMarker>` {#mapmarker}
 
-Sebuah pin pada suatu koordinat, bertema secara default dan dapat diganti sepenuhnya.
+Pin pada sebuah koordinat, bertema secara default dan dapat diganti sepenuhnya.
 
 | Prop | Tipe | Efek |
 | ---- | ---- | ---- |
 | `longitude` / `latitude` | `number` | Posisi |
 | `color` | `string` | Warna isi; default ke warna utama tema |
 | `children` | `ReactNode` | DOM kustom sebagai pengganti pin default |
-| `popup` | `ReactNode` | Isi popup, terbuka saat diklik |
+| `popup` | `ReactNode` | Isi popup, dibuka saat diklik |
 | `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Default `bottom`, sehingga ujung pin berada tepat di koordinat |
-| `interactive` | `boolean` | Default `true`. Atur `false` untuk label dekoratif: menerapkan `pointer-events: none` dan `inert` pada host penanda MapLibre agar klik diteruskan, menghapus subtree dari urutan tab dan pohon aksesibilitas, menutup popup yang sedang terbuka, dan menonaktifkan `onClick` |
+| `interactive` | `boolean` | Default `true`. Tetapkan `false` untuk label dekoratif: menerapkan `pointer-events: none` dan `inert` pada host penanda MapLibre agar klik diteruskan ke bawahnya, menghapus subpohon dari urutan tab dan pohon aksesibilitas, menutup popup yang terbuka, serta menonaktifkan `onClick` |
 | `onClick` | `() => void` | Handler klik |
 
 <PrismExample example="map-marker" deferred="true" hydrate="visible" locale="id" />
 
 ## `<MapPointPicker>` {#mappointpicker}
 
-Pemilihan koordinat terkontrol melalui klik peta, seret penanda, atau aksi "Select map centre" yang dapat diakses dengan keyboard. `labels` melokalkan setiap label pemilih. `selectionZoom` (default 10) mengontrol fokus setelah memilih titik. `readOnly`, `showDetails`, `onClear`, dan `mapProps` yang bertipe menyesuaikan pemilih tanpa memerlukan salinan khusus aplikasi. Garis bujur melipat pada antimeridian; garis lintang divalidasi dalam rentang [-90,90]. Batas kamera Mercator tidak pernah mengubah koordinat geografis yang tersimpan.
+Pemilihan koordinat terkontrol melalui klik peta, seret penanda, atau aksi "Select map centre" yang dapat diakses dengan keyboard. `labels` melokalkan setiap label pemilih. `selectionZoom` (default 10) mengontrol fokus setelah memilih titik. `readOnly`, `showDetails`, `onClear`, dan `mapProps` bertipe menyesuaikan pemilih tanpa memerlukan salinan khusus aplikasi. Bujur melingkar di antimeridian; lintang divalidasi dalam [-90,90]. Batas kamera Mercator tidak pernah mengubah koordinat geografis yang tersimpan. Pada proyeksi `globe` dan `vertical-perspective`, klik atau seret penanda di luar bola dunia yang terlihat (langit) akan ditolak — seretan yang tidak valid mempertahankan offset tarikan dan kembali ke `value` sebelumnya (menggunakan `map.isPointOnSurface` jika tersedia atau pemeriksaan reproyeksi piksel CSS).
 
 ```tsx
 const [point, setPoint] = useState<MapPointPickerValue | null>(null);
@@ -81,13 +81,13 @@ const [point, setPoint] = useState<MapPointPickerValue | null>(null);
 />
 ```
 
-**Reverse geocoding adalah tugas aplikasi host.** Pemilih menerima `geocodeResult` dan `geocodeLoading` lalu merendernya; komponen ini tidak mengetahui backend mana yang harus ditanya, dan hal ini disengaja — jika tidak, komponen akan membawa ketergantungan pada klien RPC milik satu aplikasi.
+**Reverse geocoding adalah tugas aplikasi host.** Pemilih menerima `geocodeResult` dan `geocodeLoading` lalu merendernya; komponen ini tidak mengetahui backend mana yang harus dihubungi, dan memang dirancang demikian — jika tidak, komponen ini akan memiliki ketergantungan pada klien RPC milik satu aplikasi saja.
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="id" />
 
 ## `<MapCoverageLayer>` {#mapcoveragelayer}
 
-`MapCoverageLayer` menggambar titik-titiknya dalam satu lapisan lingkaran MapLibre. Aktifkan `showLabels` untuk menambahkan lapisan simbol bagi nama. Kedua lapisan menggunakan sumber GeoJSON yang sama.
+`MapCoverageLayer` menggambar titik-titiknya dalam satu lapisan lingkaran MapLibre. Aktifkan `showLabels` untuk menambahkan lapisan simbol untuk nama. Kedua lapisan menggunakan sumber GeoJSON yang sama.
 
 ```tsx
 <MapCoverageLayer
@@ -110,7 +110,7 @@ Palet default mencakup `active`, `pending`, `expired`, `disabled`, dan `retired`
 
 ## `<MapPlaceSearch>` {#mapplacesearch}
 
-Host menyediakan fungsi penyedia, biasanya berupa panggilan Netron. Komponen tidak mengetahui autentikasi, kredensial penyedia, atau layanan publik. Mode default `mode="submit"` hanya melakukan permintaan setelah pengiriman eksplisit; `mode="autocomplete"` mengaktifkan pencarian ber-debounce jika diizinkan oleh penyedia. Input baru membatalkan permintaan sebelumnya, dan respons yang usang tidak dapat menggantikan hasil saat ini. Peringkat penyedia dipertahankan; koordinat yang tidak valid ditolak.
+Host menyediakan fungsi penyedia, biasanya berupa panggilan Netron. Komponen ini tidak memiliki pengetahuan tentang autentikasi, kredensial penyedia, atau layanan publik. Nilai default `mode="submit"` melakukan permintaan hanya setelah pengiriman eksplisit; `mode="autocomplete"` mengaktifkan pencarian dengan debounce apabila penyedia mengizinkannya. Input baru membatalkan permintaan sebelumnya, dan respons usang tidak dapat menggantikan hasil saat ini. Peringkat dari penyedia tetap dipertahankan; koordinat yang tidak valid ditolak.
 
 ```tsx
 <MapPlaceSearch
@@ -120,9 +120,38 @@ Host menyediakan fungsi penyedia, biasanya berupa panggilan Netron. Komponen tid
 />
 ```
 
-Setiap hasil memiliki `id`, `label`, dan `point: { lng, lat }`. Tipe hasil generik mempertahankan metadata penyedia. `labels`, `minLength`, `limit`, `debounceMs`, dan `disabled` mengonfigurasi kontrol ini. Berikan `searchKey` untuk membatasi cakupan pencarian yang tertunda di seluruh perubahan penyedia atau konteks (mengubah `searchKey` membatalkan permintaan yang sedang berjalan dan menghapus saran sambil mempertahankan teks draf; referensi fungsi `search` baru saja tidak membatalkan atau memulai ulang debounce). Gunakan `inputValue` dan `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) untuk draf terkontrol, dan `onClearSelection(place)` untuk mengamati penghapusan eksplisit (tombol Clear atau Escape saat daftar tertutup — tidak pernah pada pengeditan draf, penutupan daftar, atau perubahan `searchKey`). Autocomplete berhenti sementara selama komposisi IME dan berhenti saat kehilangan fokus, menghapus saran yang tertunda sehingga respons usang tidak dapat muncul kembali bahkan ketika kembali ke penyedia dan teks kueri yang sama. Kegagalan, hasil kosong, dan pemuatan dibedakan secara terpisah. Host sebaiknya meneruskan pembatalan ke transport-nya jika didukung.
+Setiap hasil memiliki `id`, `label`, dan `point: { lng, lat }`. Tipe hasil generik mempertahankan metadata penyedia. `labels`, `minLength`, `limit`, `debounceMs`, dan `disabled` mengonfigurasi kontrol. Teruskan `searchKey` untuk membatasi cakupan pencarian yang tertunda di seluruh perubahan penyedia atau konteks (mengubah `searchKey` akan membatalkan permintaan yang sedang berjalan dan menghapus saran sambil mempertahankan teks draf; referensi fungsi `search` baru saja tidak membatalkan atau memulai ulang debounce). Gunakan `inputValue` dan `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) untuk draf terkontrol, dan `onClearSelection(place)` untuk mengamati penghapusan eksplisit (tombol Clear atau Escape saat daftar tertutup — tidak pernah saat pengeditan draf, penutupan daftar, atau perubahan `searchKey`). Autocomplete dijeda selama komposisi IME dan berhenti saat blur, menghapus saran yang tertunda sehingga respons usang tidak dapat muncul kembali meskipun kembali ke penyedia dan teks kueri yang sama. Kegagalan, hasil kosong, dan pemuatan dibedakan secara jelas. Host harus meneruskan pembatalan ke transport-nya jika didukung.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" locale="id" />
+
+## Penempatan label peta (`placeMapLabels` & `placeMapLabelsOnMap`) {#map-label-placement}
+
+Untuk memposisikan label peta berurutan berdasarkan prioritas dalam piksel CSS tanpa saling tumpang tindih satu sama lain atau dengan kontrol MapLibre, impor `placeMapLabels` dan `placeMapLabelsOnMap` (serta `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`, `MapLabelPlacement`, `MapLabelRect`) dari `@omnitron-dev/prism/components/map` (atau `@omnitron-dev/prism/components`):
+
+```typescript
+import {
+  placeMapLabels,
+  type MapLabelCandidate,
+  type MapLabelRect,
+} from '@omnitron-dev/prism/components/map';
+
+const viewport: MapLabelRect = { left: 8, top: 8, right: 632, bottom: 472 };
+const candidates: MapLabelCandidate[] = [
+  {
+    id: 'hub',
+    placements: [
+      { anchor: 'top', bounds: { left: 132, top: 96, right: 228, bottom: 120 } },
+      { anchor: 'bottom', bounds: { left: 132, top: 128, right: 228, bottom: 152 } },
+    ],
+  },
+];
+
+const layout = placeMapLabels(candidates, viewport);
+// layout.getPlacement('hub') and layout.hitTest(x, y) share exact placed rects.
+// Use placeMapLabelsOnMap(map, candidates, { edgePadding, controlPadding, exclusions })
+// to automatically exclude `.maplibregl-ctrl` and `[data-prism-map-control]` controls
+// (ignoring candidates with `opacity <= 0`).
+```
 
 ## Lapisan MapLibre kustom dan helper koordinat {#custom-maplibre-layers}
 
@@ -130,5 +159,5 @@ Setiap hasil memiliki `id`, `label`, dan `point: { lng, lat }`. Tipe hasil gener
 
 ## Terkait {#related}
 
-- [Katalog komponen](./components.md) — sisa rangkaian widget lainnya.
+- [Katalog komponen](./components.md) — sisa rangkaian widget.
 - [Tema](./theme.md) — palet yang dibaca oleh komponen-komponen ini.

@@ -26,7 +26,7 @@ Choose a package below or run the [quickstart](./quickstart.md).
 | **Node.js for Titan** | 22+ | Runs core Titan services in the quickstart. |
 | **Node.js for Lumen, `netron-react` & `testing`** | 22.12+ | Declared `engines.node: ">=22.12.0"` on Lumen packages, `titan-lumen`, `netron-react` and `@omnitron-dev/testing`. |
 | **Node.js for Omnitron** | 22.14+ on 22.x, 23.6+ on 23.x, or 24+ | The daemon and CLI use SQLite through a native Node-API 10 binding. |
-| **pnpm** | 12.16.1 | Use the platform checkout’s `packageManager` pin. The documentation site has its own pin. The quickstart uses npm. |
+| **pnpm** | 12.31.0 | Use the platform checkout’s `packageManager` pin. The documentation site has its own pin. The quickstart uses npm. |
 | **TypeScript** | 7.x native compiler | Source builds use native `tsc`. Libraries that consume the Compiler API use the pinned TypeScript 6 compatibility package. |
 | **Bun** (optional) | 1.2+ | Titan apps (`engines.bun: ">=1.2.0"`) may run on Bun; Omnitron daemon needs Node |
 | **Deno** (optional) | 2.x | Titan apps may run on Deno; Omnitron daemon needs Node |
@@ -104,7 +104,7 @@ Public Titan entry points include the following.
 | ------- | -------- |
 | `@omnitron-dev/titan` | `Application`, `startApp` / `createApp` / `createModule` / `defineModule` / `createToken`, and exactly nine decorators re-exported from `/decorators`: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy`. **Not** a root import for everything — `@Public`, `@Validate`, `@Auth`, `@Cache`, `@RateLimit`, `@Memoize` and the rest are only in `/decorators` |
 | `@omnitron-dev/titan/application` | `Application.create`, and the `OnInit` / `OnStart` / `OnStop` / `OnDestroy` interfaces |
-| `@omnitron-dev/titan/lifecycle` | The lifecycle *machinery*: `LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `LifecyclePhase`. The interfaces you implement are in `/application` |
+| `@omnitron-dev/titan/lifecycle` | The lifecycle *machinery*: `LifecycleController`, `LifecycleTimeoutError`, `PreparedWork`, `PreparedOperation`, `bucketOf`, `LifecyclePhase`. The interfaces you implement are in `/application` |
 | `@omnitron-dev/titan/decorators` | All core decorators (`@Service`, `@Public`, `@Validate`, `@Memoize`, etc.) |
 | `@omnitron-dev/titan/netron` | **Server Netron API** — peers, services, descriptors |
 | `@omnitron-dev/titan/netron/transport/http` | HTTP server transport |
@@ -115,7 +115,7 @@ Public Titan entry points include the following.
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationManager`, JWT verify, RLS context mapping |
 | `@omnitron-dev/titan/netron/multi-backend` | Multi-backend server-side routing |
 | `@omnitron-dev/titan/nexus` | DI container primitives |
-| `@omnitron-dev/titan/validation` | zod re-export (`z`), `Contract` / `contract` / `ContractBuilder`, `ValidationEngine`, `ValidationMiddleware`. `@Validate` is in `/decorators` |
+| `@omnitron-dev/titan/validation` | zod re-export (`z`), `Contract` / `contract` / `ContractBuilder`, `checkResponseCompatibility`, `ValidationEngine`, `ValidationMiddleware`. `@Validate` is in `/decorators` |
 | `@omnitron-dev/titan/module/config` | `ConfigModule` (built-in) |
 | `@omnitron-dev/titan/module/logger` | `LoggerModule` (built-in) |
 | `@omnitron-dev/titan/module/rls` | RLS decorators |
@@ -180,7 +180,7 @@ Subpaths:
 | Subpath | Contains |
 | ------- | -------- |
 | `@omnitron-dev/netron-browser` | Root — `createClient`, `watchAuthScope`, `AuthenticationClient`, token storage and transports |
-| `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `WebSocketClient`, `BackendPool` |
+| `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `HttpRefusalError`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/backend` | `BackendClient` with lazy per-transport loading |
 | `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient` and `createMultiBackendClient` with lazy per-transport loading |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` standalone HTTP transport client |

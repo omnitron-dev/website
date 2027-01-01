@@ -6,7 +6,7 @@ title: "Конфигурация"
 description: "Многослойная, валидируемая конфигурация с горячей перезагрузкой для приложений Titan."
 locale: "ru"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "05dead749f17bccd"
+canonicalSha256: "7df5436bad0c4410"
 ---
 
 # Конфигурация {#configuration}
@@ -97,10 +97,10 @@ class UsersService {
 `@omnitron-dev/titan/decorators` экспортирует отдельный декоратор `@InjectConfig(path)`,
 опирающийся на внутреннее хранилище конфигурации Nexus.)
 
-:::warning{title="Декораторы конфигурации в `v0.4.43` работают только как метаданные"}
+:::warning{title="Декораторы конфигурации в `v0.4.45` работают только как метаданные"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` и `@ConfigProvider` (декоратор метода) из
-`@omnitron-dev/titan/module/config` в версии `v0.4.43` являются заглушками только с метаданными и
+`@omnitron-dev/titan/module/config` в версии `v0.4.45` являются заглушками только с метаданными и
 **не** подключены к `ConfigModule`, `ConfigService` или DI Nexus (`@Config`
 читает `this.__configService`, который нигде не устанавливается, поэтому всегда вычисляется в
 `undefined`). Всегда внедряйте `ConfigService` через `@Inject(CONFIG_SERVICE_TOKEN)`

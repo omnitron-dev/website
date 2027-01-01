@@ -98,7 +98,10 @@ Choose HTTP when:
 
 Cost: per-call HTTP framing overhead (~50–200 µs). Negligible for
 human-driven traffic; significant for service-to-service hot paths. On Node.js,
-`HttpNativeServer` writes small HTTP `200` `application/json` `/netron/invoke`
+`HttpNativeServer` binds an `AbortController` to `res.once('close', ...)`
+(settling the rate limiter with status `499` if the client disconnects while
+reading the body), reuses bodyless `Request` instances without cloning, and
+writes small HTTP `200` `application/json` `/netron/invoke`
 replies (`<= 4096` characters, without `content-encoding`) directly to
 `ServerResponse` with backpressure draining instead of wrapping them in a Web
 `ReadableStream`.
@@ -242,7 +245,13 @@ Inspect the original startup error and any cleanup errors before retrying.
 Persistent RPC connections stay leased until disconnect. Pool size, idle cleanup
 and pool heartbeat options apply to unleased spare connections managed directly
 through `connectionManager`; they neither create additional RPC sockets nor evict
-an otherwise idle persistent peer. Transport keepalive owns its liveness.
+an otherwise idle persistent peer. `ConnectionManager` cancels stale health
+probes on checkout/acquire/error/close, serializes transport closes (waiting for
+already-closing connections in `stop()`), re-checks idle candidates after
+`connection:idle`, and isolates listener exceptions. `BaseConnection` hands a
+decoded binary packet directly to a sole `BinaryTransportAdapter` → `RemotePeer`
+listener without re-encoding while still delivering ordered `'packet'` /
+`'message'` events whenever additional listeners are registered. Transport keepalive owns its liveness.
 
 ## TLS {#tls}
 
@@ -346,7 +355,21 @@ Unknown application symbols remain in `details.errorCode`, with the HTTP failure
 status as the category. Request, correlation and trace headers survive decoding.
 A 401/403 refusal must not turn into an internal error or a retryable outage.
 
-A request deadline covers both response headers and body consumption. Each
+A request deadline covers both response headers and body consumption. On the
+HTTP server, the effective invocation deadline is the shorter positive value of
+`requestTimeout` and caller `hints.timeout` (capped at `2_147_483_647` ms;
+`requestTimeout: 0` disables the server cap while positive caller hints still
+apply). Sequential batch items each measure their deadline from batch start and
+stay ordered while a timed-out predecessor unwinds. Both fast-path and
+middleware invocations expose `signal` (`AbortSignal`) and `deadline` (local
+`performance.now()` clock) on `getCurrentInvocationContext()` and
+`NetronMiddlewareContext`, checking cancellation around middleware, handlers and
+async-generator yields; interrupted handlers stay tracked in `finishing` so
+`HttpServer.drain()` waits for them (up to the drain timeout). Node Netron HTTP
+clients (`HttpTransportClient`, `HttpConnection`, `HttpRemotePeer`) inherit the
+parent invocation's `signal`/`deadline` automatically, transmit only the
+remaining relative `hints.timeout` on the wire, and enforce `redirect: 'error'`
+on `/netron/invoke` POSTs. Each
 concurrent request has its own cancellation controller; closing the connection
 cancels every pending request. A valid request sent through `connection.send()`
 propagates transport failures and remote refusals to its caller. A timeout means

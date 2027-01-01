@@ -86,10 +86,15 @@ class WorkerModule {}
 ```
 
 `forWorker` only registers providers. The host must resolve
-`NotificationWorkerService`, call `await worker.start(rawRedis, options?)`, and
-await `worker.stop()` before closing that caller-owned connection. Stop waits
-up to ten seconds for its consume loop; a longer application operation can still
-be running after that wait. Use a dedicated
+`NotificationWorkerService` and call `await worker.start(rawRedis, options?)`;
+`NotificationWorkerService` implements Titan's `onDestroy()` hook (delegating
+to `stop()`), and hosts closing a caller-owned Redis client directly should
+also await `worker.stop()` before closing that connection. `stop()` fences
+subsequent `start()` calls immediately, drains startup, serialized
+`PeriodicProbe` autoclaim/janitor sweeps and the consume loop, and **rejects**
+if draining exceeds ten seconds while keeping `start()` fenced until pending
+Redis calls settle (late `XREADGROUP` / `XAUTOCLAIM` results after stop remain
+pending in the stream for recovery). Use a dedicated
 client for its blocking reads. It consumes the `NotificationEvent` schema used
 by `NotificationPublisher` (default stream pattern `notify.*`), resolves recipients,
 persists records and calls the application realtime signaler. It does not consume
@@ -418,7 +423,8 @@ supported; `onStop()` unsubscribes that scheduled consumer (`unsubscribe(true)`)
 must stop new sends and await its in-flight operations before this point.
 
 `NotificationWorkerService` has explicit `start(rawRedis, options?)` and `stop()`
-methods; `forWorker` does not call them. Its retry policy eventually acknowledges
+methods (`forWorker` does not call `start()`; Titan container teardown invokes
+`onDestroy()`, which delegates to `stop()`). Its retry policy eventually acknowledges
 poison messages after `maxDeliveries`; this worker path is not the same as the
 transport's configurable DLQ path.
 

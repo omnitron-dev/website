@@ -207,9 +207,12 @@ optional `(inputRef?, eventType?)` arguments and returns `scrollWidth`,
 const { width, height, isMobile, isTablet, isDesktop, isLargeDesktop } = useWindowSize();
 ```
 
-Debounced internally (`100` ms by default) to avoid render thrash; accepts
-optional `{ breakpoints?, debounce?, initialWidth?, initialHeight? }` and
-exposes MUI-aligned breakpoint booleans.
+Backed by `useSyncExternalStore` for consistent SSR/hydration snapshots
+(`initialWidth` default `1200`, `initialHeight` default `800`), debounced
+internally (`100` ms by default) to avoid render thrash; accepts optional
+`{ breakpoints?, debounce?, initialWidth?, initialHeight? }` and exposes
+MUI-aligned breakpoint booleans (`isTablet: 600–899px`, `isDesktop: >= 900px`,
+`isLargeDesktop: >= 1200px`).
 
 ### `useScrollPosition` / `useScrollOffsetTop` {#usescrollposition--usescrolloffsettop}
 
@@ -543,7 +546,7 @@ their signatures so every exported hook can be found directly.
 | `useBreakpoints` | `(): UseBreakpointsReturn` | Every breakpoint's state at once — reach for this when a component branches on several |
 | `useBreakpointChecks` | `(custom?: Partial<Breakpoints>): BreakpointChecks` | The same, as a set of booleans to branch on |
 | `useMediaQuery` | `(query: string \| ((theme: Theme) => string), options?): boolean` | MUI media query hook |
-| `useResponsiveQuery` | `(query: string): boolean` | Returns a bare `boolean` via `window.matchMedia(query)` without requiring MUI theme context |
+| `useResponsiveQuery` | `(query: string): boolean` | Backed by `useSyncExternalStore` (`false` during SSR), returning a bare `boolean` via `window.matchMedia(query)` without requiring MUI theme context |
 | `useScrollLock` | `(): { lock, unlock, isLocked }` | Locks body scroll — what a modal needs |
 | `useScrollToTop` | `(options?: { threshold?: number })` | `scrollToTop` plus whether the button should show |
 | `useMultipleImageDimensions` | `(urls: (string \| null \| undefined)[], options?)` | Dimensions of several images at once |

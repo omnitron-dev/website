@@ -34,18 +34,18 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `deploy.rpc-service.ts` | `OmnitronDeploy` | 4 | viewer (history) + operator (deploy/rollback) |
 | `discovery.rpc-service.ts` | `OmnitronDiscovery` | 3 | viewer |
 | `event-broadcaster.rpc-service.ts` | `OmnitronEvents` | 3 | viewer (subscribe, unsubscribe, stats) |
-| `fleet.rpc-service.ts` | `OmnitronFleet` | 7 | Viewer reads and operator inventory changes |
+| `fleet.rpc-service.ts` | `OmnitronFleet` | 9 | Viewer reads, operator inventory & placement holds (`drainNode`/`resumeNode`), admin offline release |
 | `flows/flows.rpc-service.ts` | `OmnitronFlows` | 13 | Operators preview graphs and submit room proposals. Administrators manage activations, deliveries and read receipts. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviews` | 5 | Administrator prepares, invites, revokes, delivers and checks the receiving controller’s receipt. |
 | `flows/peer-review.rpc-service.ts` | `OmnitronFlowReviewPeer` | 2 | Enrolled service identity and transfer admission for peer probe and receipt. |
 | `health-check.rpc-service.ts` | `OmnitronHealth` | 4 | viewer |
-| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 21 | Viewer inventory, operator container control, restricted host and gateway actions |
+| `infrastructure.rpc-service.ts` | `OmnitronInfra` | 27 | Viewer inventory & storage observations, operator container control, control-plane storage admission, restricted host and gateway actions |
 | `kubernetes.rpc-service.ts` | `OmnitronKubernetes` | 9 | admin |
 | `log-collector.rpc-service.ts` | `OmnitronLogs` | 5 | viewer for log queries and statistics, `service_role` for `readLocalLaunchLogs` |
-| `node-manager.rpc-service.ts` | `OmnitronNodes` | 48 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
+| `node-manager.rpc-service.ts` | `OmnitronNodes` | 49 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 88 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
+| `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
 | `release.rpc-service.ts` | `OmnitronRelease` | 13 | Viewer inventory, operator test preview, logs, build and attestation, admin pruning and overrides |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
@@ -271,11 +271,13 @@ Cross-node fleet operations: register nodes, drain, set roles.
 | `registerNode(registration)` | Add a node to the fleet |
 | `removeNode({nodeId})` | Remove |
 | `setRole({nodeId, role})` | Promote / demote a node |
-| `drainNode({nodeId})` | Drain workloads off a node |
+| `drainNode({nodeId})` | Place an endpoint placement hold (`{ success, drainRevision }`); running processes stay up |
+| `resumeNode({nodeId, drainRevision})` | Clear a placement hold when the node has a fresh heartbeat (`<= 30s`) and matching `drainRevision` (`operator`) |
+| `releaseOfflineNode({nodeId, drainRevision})` | Clear a placement hold on an offline node and mark it offline (`admin`) |
 
 Reads (`listNodes`, `getNode`, `getSummary`) gate on `viewer`;
-mutations (`registerNode`, `removeNode`, `setRole`, `drainNode`)
-on `operator`. The scheduler records local liveness against its own registration.
+inventory updates and placement holds (`registerNode`, `removeNode`, `setRole`, `drainNode`, `resumeNode`)
+on `operator`; `releaseOfflineNode` requires `admin`. The scheduler records local liveness against its own registration.
 
 ### `OmnitronHealth` — `health-check.rpc-service.ts` {#omnitronhealth--health-checkrpc-servicets}
 
@@ -310,6 +312,8 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | `applyHostIngress` / `removeHostIngress` | Publish or remove an owner’s ingress with generation checks |
 | `restoreHostIngressOwner` / `rollbackHostIngressTakeover` | Restore an owner or reverse a takeover using the expected generation |
 | `recoverHostIngress` | Recover an interrupted ingress publication |
+| `observeStorage` / `storageActivity` | Read local storage margins, mount limits and active/paused storage batch reservations (`CONTROL_PLANE_READ_ROLES`) |
+| `storageStatus` / `reserveStorage` / `submitStorage` / `settleStorage` | Inspect, reserve, submit and settle bounded controller storage batch tickets (`CONTROL_PLANE_ROLES`) |
 
 Viewers can read inventory and logs. Starting, stopping and removing containers
 requires an operator or administrator. Connection details, provisioning, host
@@ -368,7 +372,7 @@ Use `OmnitronNodes` to check a registered machine, inspect its health history or
 | Bundle operations | `installBundleOnNode`, `activateBundleOnNode`, `recoverBundleOnNode`, `publishStaticAssets` |
 | [Alert delivery drill](./observability.md#alert-drill) | `startAlertDrill`, `inspectAlertDrill` |
 | Passive stage recovery | `inspectLegacyStageFence`, `recoverLegacyStageFence` |
-| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `transitionSystemPair` |
+| System delivery and activation | `getSystemDeliveryRecipient`, `deliverSystemReceiver`, `deliverSystemInputs`, `previewSystemPair`, `transitionSystemPair` (`prepare`/`apply`/`recover`/`observe-prepare`/`observe`) |
 | Upgrades | `planUpgrade`, `upgradeNode`, `upgradeNodes`, `getUpgradeProgress`, `cancelUpgrade` |
 | Managed backend rollout | `listKernelBuilds`, `planKernelRollout`, `startKernelRollout`, `getKernelRollout`, `reconcileKernelRollout`, `reconcileSupersededKernelRollout` |
 
@@ -433,8 +437,10 @@ The project and stack registry exposes release checks, account operations, infra
 | Recipient routing and handoff | `inspectNodeStartPolicy`, `reviewNodeInitialRoute`, `adoptNodeInitialRoute`, `prepareNodeInitialListeners`, `inspectNodeHandoff`, `reviewNodeHandoff`, `executeNodeHandoff` |
 | Placement | `preflightRemotePlacement`, `reviewRemotePlacement`, `selectRemotePlacement` |
 | Release preparation | `prepareRemoteReleaseSource`, `reviewGatewayPreparation`, `retryPublishedApplications`, `listRemoteReleasePreparations`, `readRemoteReleasePreparationLog`, `checkRemoteReleaseSource`, `reviewPreparedStackStart` |
-| Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
-| Deployment | `checkRelease`, `deployReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
+| Migration and recovery | `reviewStackMigrations`, `migrateStack`, `getStackMigration`, `reviewReleaseMigrations`, `migrateRelease`, `planRecoveryQualification`, `inspectFirstWrite`, `prepareRehearsal`, `rehearseMigrations`, `planPreservedMigration`, `preservedMigrationEnrollment`, `reviewPreservedMigration`, `applyPreservedMigration`, `preservedMigrationStatus`, `receivePreservedMigration` |
+| Deployment | `checkRelease`, `deployReviewedRelease`, `dispatchReviewedRelease`, `getDeployProgress`, `getReleaseLaunchAttempts`, `getReleaseStartupLogs`, `confirmServingRelease` |
+
+`reviewReleaseMigrations` and `migrateRelease` (admin-only) review and run prepared local release migrations against retained PostgreSQL bindings with per-program ledgers (rejected by `reviewStackMigrations`/`migrateStack`/`getStackMigration`). `dispatchReviewedRelease` (admin-only) binds single-use controller attempt counters for resumable release dispatch, and `checkRelease`/`deployReviewedRelease` accept `applicationChange` (`{ add }` or `{ returnOf }`) under `infrastructure: 'preserve'`.
 
 `reloadCheckoutGateway({ project, stack, sourceCommit, targetCommit, retainedStop?, review? })`
 is admin-only. Without `review`, it previews a local working-tree gateway reload
@@ -532,7 +538,7 @@ Host inventory.
 
 | Method | Effect |
 | ------ | ------ |
-| `getSnapshot({ fresh? }?)` | Host CPU, memory, mounts, external interfaces, containers and running daemon. A fresh read waits for one shared collection when the cached snapshot has aged. |
+| `getSnapshot({ fresh?, section? }?)` | Host CPU, memory, mounts, external interfaces, containers and running daemon. A fresh read waits for one shared collection when the cached snapshot has aged; pass `{ fresh: true, section: 'disks' }` for a lightweight `DiskSnapshot`. |
 
 The webapp uses this for the host-info card.
 
@@ -668,7 +674,11 @@ ordinary process owners cannot accidentally start deferred workers.
 `OmnitronRelease` provides `preflight`, `list`, `get`, `getLog`, `builds`,
 `getBuild`, `previewTests`, `build`, `stopBuild`, `prune`, `attest`, `attestOnNode` and
 `deployments`. Operators can use `previewTests` to inspect a test selection at the
-requested project revision before starting a build. Build execution and artifact state are separate from deployment
+requested project revision before starting a build. `prune` (admin-only) accepts an
+optional `project` scope, protects active stack selections (`selectedRelease`,
+`launchConfirmation`, `deploymentOperation.release`/`rollbackRelease`, and worker or
+consumer evidence) alongside audit history, rejects legacy `apply: true`, and requires
+the 64-character hex `review` digest returned by its preview before deleting artifacts. Build execution and artifact state are separate from deployment
 history. See [Releases and verification](./releases.md) for the workflow.
 
 `OmnitronAudit` exposes `available` and `list`, both gated to administrators.

@@ -3,15 +3,15 @@ sidebar_position: 10
 id: "tr/frontend/netron/testing"
 slug: "/tr/docs/frontend/netron/testing"
 title: "Test Etme"
-description: "TestNetronProvider, entegrasyon örüntüleri ve deterministik test düzenekleri."
+description: "TestNetronProvider, entegrasyon kalıpları ve deterministik test düzenekleri."
 locale: "tr"
 canonicalId: "frontend/netron/testing"
-canonicalSha256: "23f559c95b0d2b2c"
+canonicalSha256: "c8b484a3165e4eff"
 ---
 
 # Test Etme {#testing}
 
-netron-react, bileşenlerinizi gerçek bir arka uç (backend) olmadan çalıştırmanızı sağlayan test araçları (`@omnitron-dev/netron-react/test` altında) sunar.
+netron-react, gerçek bir backend olmadan bileşenleri çalıştırmanızı sağlayan test yardımcılarıyla (`@omnitron-dev/netron-react/test` altında) birlikte gelir.
 
 ## `TestNetronProvider` {#testnetronprovider}
 
@@ -35,20 +35,20 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-Gerçek bir aktarım katmanı (transport) yoktur — `TestNetronProvider`, `invoke` çağrıları `mocks` dizisi tarafından yakalanan bir test istemcisi (`createTestClient` aracılığıyla) oluşturur. Hook'lar (`useQuery`, `useMutation`, `useService`) birebir aynı şekilde çalışır.
+Gerçek bir aktarım katmanı yoktur — `TestNetronProvider`, `invoke` çağrıları `mocks` dizisi tarafından yakalanan bir test istemcisi oluşturur (`createTestClient` aracılığıyla). Hook'lar birebir aynı şekilde davranır (`useQuery`, `useMutation`, `useService`).
 
-Her bir mock girdisi bir `MockResponse` nesnesidir: `{ service, method, response?, error?, delay? }`. Eşleşen çağrının reddedilmesini (reject) sağlamak için `error`, gecikme simüle etmek için ise `delay` sağlayın.
+Her bir mock girdisi bir `MockResponse` nesnesidir: `{ service, method, response?, error?, delay? }`. Eşleşen çağrının reddedilmesi için `error`, gecikmeyi simüle etmek için ise `delay` sağlayın.
 
-`TestNetronProvider` / `createTestClient` ile ilgili önemli ayrıntılar:
-- `client` belirtilmediğinde `TestNetronProvider`, her render işleminde **yeni** bir `createTestClient(testConfig)` oluşturur — test yeniden render edildiğinde sorgu önbelleği durumunun korunmasını bekliyorsanız kararlı bir `client` prop'u geçin.
-- `mocks` içindeki yinelenen `service.method` girdileri, arama haritasındaki (lookup map) önceki girdilerin üzerine yazar (sıralı yanıtlar için özel bir `client.invoke` geçersiz kılma yöntemi kullanın).
-- `mock.delay`, `AbortSignal` sinyalini dikkate almaz ve `createTestClient` yalnızca `invoke` çağrılarını yakalar (`subscribe` çağrılarını yakalamaz).
+Temel `TestNetronProvider` / `createTestClient` ayrıntıları:
+- `client` belirtilmediğinde, `TestNetronProvider` her render işleminde **yeni** bir `createTestClient(testConfig)` oluşturur — testin yeniden render edildiği ve sorgu önbelleği durumunun korunmasının beklendiği durumlarda kararlı bir `client` prop'u geçirin.
+- `mocks` içindeki yinelenen `service.method` girdileri, arama haritasındaki önceki girdilerin üzerine yazar (ardışık yanıtlar için özel bir `client.invoke` geçersiz kılması kullanın).
+- `mock.delay`, `AbortSignal` değerini dikkate almaz ve `createTestClient` yalnızca `invoke` çağrılarını yakalar (`subscribe` çağrılarını değil; doğrudan `client.subscribe(event, handler, observer?)` için mock oluştururken olayları yayınlamadan önce `observer?.onStatus?.({ status: 'accepted', generation: 1 })` çağrısını yapın).
 
-`@omnitron-dev/netron-react/test` ayrıca `createWrapper(client?, testConfig?)` (bir `renderHook` sarmalayıcısı), `createQueryKey(...parts)` (yalıtılmış test anahtarları için `'test'` ön ekini ekleyerek `['test', ...parts]` döndürür) ve sorgu durumu yardımcıları olan `expectLoading(result)`, `expectSuccess(result)` ile `expectError(result)` fonksiyonlarını dışa aktarır.
+`@omnitron-dev/netron-react/test` ayrıca `createWrapper(client?, testConfig?)` (bir `renderHook` sarmalayıcısı), `createQueryKey(...parts)` (izole test anahtarları için başına `'test'` ekleyerek `['test', ...parts]` döndürür) ve sorgu durumu yardımcıları olan `expectLoading(result)`, `expectSuccess(result)` ile `expectError(result)` işlevlerini de dışa aktarır.
 
 ## Özel mock yanıtları {#custom-mock-responses}
 
-`mocks` içindeki her girdi, tek bir `service.method` için **statik** bir `response` döndürür. Argümanlara göre dallanma yapmak için istemcinin `invoke` metodunu geçersiz kılın — bu düz bir metottur. `createMockService`, yönlendirme yapabileceğiniz asenkron metot uygulamalarından oluşan bir nesne oluşturur:
+`mocks` içindeki her girdi, tek bir `service.method` için **statik** bir `response` döndürür. Argümanlara göre dallanmak için istemcinin `invoke` metodunu geçersiz kılın — bu sıradan bir metottur. `createMockService`, yönlendirme yapabileceğiniz asenkron metot implementasyonlarından oluşan bir nesne oluşturur:
 
 ```tsx
 import { createTestClient, createMockService, TestNetronProvider }
@@ -77,7 +77,7 @@ render(
 );
 ```
 
-`createMockService(implementations)` asenkron metotlardan oluşan düz bir nesne döndürür. Sağlayıcıya otomatik olarak **bağlanmaz** — yukarıdaki gibi `invoke` üzerinden yönlendirin (veya çağrıları doğrulayabilmek için `vi.fn()` uygulamaları geçin).
+`createMockService(implementations)`, asenkron metotlardan oluşan düz bir nesne döndürür. Sağlayıcıya **otomatik olarak bağlanmaz** — yukarıdaki gibi `invoke` üzerinden ona yönlendirme yapın (veya çağrıları doğrulayabilmek için `vi.fn()` implementasyonları geçirin).
 
 ## Mock gecikmesi {#mock-latency}
 
@@ -95,11 +95,11 @@ render(
 );
 ```
 
-Mock başına tanımlanan bir `delay` (veya `testConfig.defaultDelay`), yanıt sonuçlanmadan önce ara yükleme (loading) durumlarını doğrulamanızı sağlar.
+Mock başına tanımlanan bir `delay` (veya `testConfig.defaultDelay`), yanıt sonuçlanmadan önceki ara yüklenme durumlarını doğrulamanızı sağlar.
 
-## Çoklu arka uç testleri {#multi-backend-tests}
+## Çoklu backend testleri {#multi-backend-tests}
 
-Çoklu arka uç uygulamaları için test kurulumunuzda bir mock çoklu arka uç istemcisi etrafında `MultiBackendProvider` oluşturun — test araçları tek istemcili yola odaklanır; çoklu arka uç hook'ları (`useBackendService`, …) sağladığınız `<MultiBackendProvider>` üzerinden okuma yapar.
+Çoklu backend uygulamaları için test kurulumunuzda bir mock çoklu backend istemcisi etrafında `MultiBackendProvider` oluşturun — test yardımcıları tek istemcili akışa odaklanır; çoklu backend hook'ları (`useBackendService`, …) sağladığınız herhangi bir `<MultiBackendProvider>` bileşeninden okuma yapar.
 
 ```tsx
 import { MultiBackendProvider } from '@omnitron-dev/netron-react';
@@ -111,7 +111,7 @@ render(
 );
 ```
 
-Mock istemcinin karşılaması gereken üretim `MultiBackendProvider` API'si için [Çoklu arka uç](./multi-backend.md) sayfasına bakın.
+Mock istemcinin sağlaması gereken üretim `MultiBackendProvider` API'si için [Çoklu backend](./multi-backend.md) belgesine bakın.
 
 ## Testlerde önbellek kontrolü {#cache-control-in-tests}
 
@@ -127,9 +127,9 @@ const client = createTestClient({
 render(<TestNetronProvider client={client}><App /></TestNetronProvider>);
 ```
 
-`createTestClient(config?)` istemciyi oluşturur; `staleTime` ve `cacheTime` gibi sorgu varsayılanlarını `config.defaults` altında geçin (`maxEntries`, `maxConcurrent` ve `maxQueued` gibi kapasite sınırlarını yapılandıran `config.cache` altında değil). `staleTime: 0` ile her mount işleminde yeniden veri çekilir — bu, önbellekleme sürprizleri olmadan "N kez çekildi" doğrulaması yapmak için kullanışlıdır.
+`createTestClient(config?)` istemciyi oluşturur; `staleTime` ve `cacheTime` gibi sorgu varsayılanlarını `config.defaults` altında geçirin (`maxEntries`, `maxConcurrent` ve `maxQueued` gibi kapasite sınırlarını yapılandıran `config.cache` altında değil). `staleTime: 0` ile her mount işleminde yeniden veri çekilir — bu da önbellekleme sürprizleri olmadan "N kez çekildi" doğrulamaları yapmak için kullanışlıdır.
 
-## Yükleme ve hata durumları {#loading--error-states}
+## Yüklenme + hata durumları {#loading--error-states}
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -173,7 +173,7 @@ it('shows error on failure', async () => {
 
 ## Mutasyon doğrulamaları {#mutation-assertions}
 
-Bir mutasyonun doğru argümanlarla tetiklendiğini doğrulamak için istemcinin `invoke` metodunu izleyin (spy) — proxy `invoke(service, method, args)` çağrısını yapar:
+Bir mutasyonun doğru argümanlarla tetiklendiğini doğrulamak için istemcinin `invoke` metodunu izleyin — proxy, `invoke(service, method, args)` çağrısını yapar:
 
 ```tsx
 it('calls invite on submit', async () => {
@@ -198,11 +198,11 @@ it('calls invite on submit', async () => {
 });
 ```
 
-`useMutation`, mutasyon devam ederken `isLoading` değerini (ayrıca `isSuccess` / `isError` / `data` alanlarını) sunar.
+`useMutation`, mutasyon devam ederken `isLoading` durumunu (ayrıca `isSuccess` / `isError` / `data` alanlarını) sunar.
 
 ## Suspense + hata sınırı testleri {#suspense--error-boundary-tests}
 
-Suspense, `useQuery` üzerindeki `suspense: true` seçeneğidir — hook'un devam eden veri çekme işlemini en yakın `<Suspense>` bileşenine fırlatmasını ve hataları en yakın hata sınırına (error boundary) iletmesini sağlar:
+Suspense, `useQuery` üzerindeki `suspense: true` seçeneğidir — hook'un devam eden veri çekme işlemini en yakın `<Suspense>` bileşenine fırlatmasını ve hataları en yakın hata sınırına iletmesini sağlar:
 
 ```tsx
 it('falls back to error boundary on render error', () => {
@@ -225,7 +225,7 @@ it('falls back to error boundary on render error', () => {
 });
 ```
 
-## Gerçek bir arka uca karşı entegrasyon testleri {#integration-tests-against-a-real-backend}
+## Gerçek bir backend'e karşı entegrasyon testleri {#integration-tests-against-a-real-backend}
 
 Daha yüksek güvenilirlik için testleri çalışan bir Titan geliştirme sunucusuna yönlendirin:
 
@@ -251,7 +251,7 @@ it('full flow', async () => {
 });
 ```
 
-Omnitron daemon'ının `test` yığınıyla birlikte çalıştırın:
+omnitron daemon'ının `test` yığınıyla birlikte çalıştırın:
 
 ```bash
 omnitron stack start my-project test
@@ -285,26 +285,26 @@ await vi.waitFor(() => expect(screen.getByText('refreshed')).toBeInTheDocument()
 vi.useRealTimers();
 ```
 
-`vi.useFakeTimers()` etkin olduğunda `vi.advanceTimersByTimeAsync(ms)` kullanmayı tercih edin (eski `advanceTimersAndFlush(ms)` ve `nextTick()` yardımcıları `setTimeout(..., 0)` bekler ve `setTimeout` mock'landığında takılır; benzer şekilde `waitForQuery(timeout)` bir yoklama (polling) yardımcısı değil sabit bir zamanlayıcı gecikmesidir, bu nedenle doğrulamalar için Testing Library'nin `waitFor` / `findBy*` fonksiyonlarını kullanın).
+`vi.useFakeTimers()` etkinken `vi.advanceTimersByTimeAsync(ms)` kullanmayı tercih edin (eski `advanceTimersAndFlush(ms)` ve `nextTick()` yardımcıları `setTimeout(..., 0)` çağrısını bekler ve `setTimeout` mock'landığında takılır; benzer şekilde `waitForQuery(timeout)` da bir yoklama yardımcısı değil sabit bir zamanlayıcı gecikmesidir, bu nedenle doğrulamalar için Testing Library'nin `waitFor` / `findBy*` yöntemlerini kullanın).
 
 ## En iyi uygulamalar {#best-practices}
 
-- **Global olarak değil, test dosyası başına mock tanımlayın.** Mock'ları testler arasında paylaşmak sıralama bağımlılıklarına yol açar.
-- `it` blokları arasında paylaşıyorsanız `beforeEach` içinde **mock'ları sıfırlayın** (`vi.clearAllMocks()`).
-- **Çağrıları + kullanıcı arayüzünü doğrulayın.** Mock'un çağrılmış olması tek başına kanıt değildir; asıl kanıt kullanıcının gördüğü sonuçtur.
+- **Mock'ları global olarak değil, test dosyası başına tanımlayın.** Mock'ları testler arasında paylaşmak sıra bağımlılıklarına yol açar.
+- Mock'ları `it` blokları arasında paylaşıyorsanız `beforeEach` içinde **mock'ları sıfırlayın** (`vi.clearAllMocks()`).
+- **Çağrıları + kullanıcı arayüzünü doğrulayın.** Mock'un çağrılması tek başına kanıt değildir; asıl önemli olan kullanıcının gördüğü sonuçtur.
 - Öngörülebilirlik için testlerde **`staleTime: 0`** kullanın.
-- Metot başına değil, **davranış başına bir test** yazın. "Önce yüklemeyi, sonra veriyi gösterir" + "hata durumunda hatayı gösterir" iki ayrı testtir.
-- Kritik mutlu yol (happy path) için **entegrasyon testleri**; uç durumlar (edge cases) için mock'lu birim testler kullanın.
+- **Metot başına değil, davranış başına bir test yazın.** "Önce yüklenme durumunu, sonra veriyi gösterir" + "hata durumunda hata gösterir" iki ayrı testtir.
+- Kritik ana akış için **entegrasyon testleri**, uç durumlar için ise mock'lu birim testleri kullanın.
 
-## Anti-örüntüler {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **Doğrudan `fetch` fonksiyonunu mock'lamak.** İstemci mantığını atlar; bunun yerine `TestNetronProvider` kullanın.
-- **Testler arasında paylaşılan bayat mock'lar.** Durum sızıntısına ve gizemli hatalara neden olur.
-- **Uygulama ayrıntılarını test etmek.** "`cache.set` çağrılır" kırılgandır; "güncellenmiş değer gösterilir" sağlamdır.
-- **Birim testlerde gerçek arka uç kullanmak.** Yavaş, kararsız ve başlangıç verisi hazırlaması zordur — bunu entegrasyon test paketine ayırın.
+- **Doğrudan `fetch` çağrısını mock'lamak.** İstemci mantığını atlar; bunun yerine `TestNetronProvider` kullanın.
+- **Testler arasında paylaşılan bayat mock'lar.** Durum sızıntısına ve nedeni belirsiz hatalara yol açar.
+- **Implementasyon ayrıntılarını test etmek.** "`cache.set` çağrılır" ifadesi kırılgandır; "güncellenmiş değeri gösterir" ifadesi ise sağlamdır.
+- **Birim testlerinde gerçek backend kullanmak.** Yavaş, kararsız ve test verisi hazırlaması zordur — bunu entegrasyon test paketine ayırın.
 
 ## Ayrıca bakınız {#see-also}
 
 - [netron-react](./react.md) — test edilen hook'lar
-- [Çoklu arka uç](./multi-backend.md) — `MultiBackendProvider`
-- [Önbellekleme](./caching.md) — testler için `staleTime` ince ayarı
+- [Çoklu backend](./multi-backend.md) — `MultiBackendProvider`
+- [Önbellekleme](./caching.md) — testler için `staleTime` ayarları

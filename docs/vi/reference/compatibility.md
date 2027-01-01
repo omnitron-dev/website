@@ -5,7 +5,7 @@ title: "Tính tương thích và trạng thái"
 description: "Yêu cầu runtime, ranh giới package, quản lý phiên bản và sự phân biệt giữa các API đã triển khai với các đề xuất thiết kế."
 locale: "vi"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Tính tương thích và trạng thái {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 trở lên (tùy chọn Bun `>=1.2.0`), ESM |
 | Lumen, `titan-lumen`, `netron-react` và `testing` | Node.js 22.12 trở lên (`>=22.12.0`) |
 | Omnitron CLI và daemon | Node.js 22.14+ trên nhánh 22.x, 23.6+ trên nhánh 23.x, hoặc 24+ ([yêu cầu cài đặt](../getting-started/installation.md#prerequisites)) |
-| Workspace mã nguồn | pnpm 12.16.1; sử dụng đúng phiên bản trong trường `packageManager` ở thư mục gốc |
+| Workspace mã nguồn | pnpm 12.31.0; sử dụng đúng phiên bản trong trường `packageManager` ở thư mục gốc |
 | Ứng dụng TypeScript | Legacy decorator và decorator metadata; xem [hướng dẫn nhanh](../getting-started/quickstart.md) |
 | RPC trên trình duyệt | `netron-browser`; HTTP và WebSocket, độc lập với framework UI |
 | Tích hợp React | `netron-react` và Prism; tham khảo `peerDependencies` của chúng để biết các phụ thuộc React và UI |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## API đã triển khai và thiết kế đề xuất {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) và [Event flows](../omnitron/flows.md) bao gồm các quy trình làm việc khả dụng từ phiên bản 0.4.15 (bản phát hành hiện tại: `0.4.43`). Các trang được đánh dấu **Design proposal** hoặc **Design RFC** mô tả các đảm bảo bổ sung hoặc hành vi ở cấp độ ứng dụng.
+[Agent Studio](../omnitron/studio.md#team-room) và [Event flows](../omnitron/flows.md) bao gồm các quy trình làm việc khả dụng từ phiên bản 0.4.15 (bản phát hành hiện tại: `0.4.45`). Các trang được đánh dấu **Design proposal** hoặc **Design RFC** mô tả các đảm bảo bổ sung hoặc hành vi ở cấp độ ứng dụng.
 [Mục phân quyền](../auth/index.md) bao gồm các thiết kế như vậy; đó không phải là
 một công tắc để cài đặt hoàn chỉnh cả một hệ thống phân quyền.
 

@@ -5,7 +5,7 @@ title: "Zgodność i status"
 description: "Wymagania środowiska uruchomieniowego, granice pakietów, wersjonowanie oraz rozróżnienie między zaimplementowanymi API a propozycjami projektowymi."
 locale: "pl"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # Zgodność i status {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 lub nowszy (opcjonalnie Bun `>=1.2.0`), ESM |
 | Lumen, `titan-lumen`, `netron-react` i `testing` | Node.js 22.12 lub nowszy (`>=22.12.0`) |
 | CLI i demon Omnitron | Node.js 22.14+ dla gałęzi 22.x, 23.6+ dla 23.x lub 24+ ([wymagania instalacyjne](../getting-started/installation.md#prerequisites)) |
-| Przestrzeń robocza ze źródłami | pnpm 12.16.1; używaj wersji z pola `packageManager` w katalogu głównym |
+| Przestrzeń robocza ze źródłami | pnpm 12.31.0; używaj wersji z pola `packageManager` w katalogu głównym |
 | Aplikacje TypeScript | Starsze dekoratory i metadane dekoratorów; zobacz [szybki start](../getting-started/quickstart.md) |
 | RPC w przeglądarce | `netron-browser`; HTTP i WebSocket, niezależne od frameworka UI |
 | Integracja z Reactem | `netron-react` i Prism; sprawdź ich `peerDependencies` w celu ustalenia zależności Reacta i UI |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## Zaimplementowane API a projekt {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) oraz [Przepływy zdarzeń](../omnitron/flows.md) obejmują przepływy pracy dostępne od wersji 0.4.15 (bieżące wydanie: `0.4.43`). Strony oznaczone jako **Design proposal** lub **Design RFC** opisują dodatkowe gwarancje lub zachowania na poziomie aplikacji. [Sekcja autoryzacji](../auth/index.md) zawiera takie propozycje; nie jest to przełącznik instalujący kompletny system uprawnień.
+[Agent Studio](../omnitron/studio.md#team-room) oraz [Przepływy zdarzeń](../omnitron/flows.md) obejmują przepływy pracy dostępne od wersji 0.4.15 (bieżące wydanie: `0.4.45`). Strony oznaczone jako **Design proposal** lub **Design RFC** opisują dodatkowe gwarancje lub zachowania na poziomie aplikacji. [Sekcja autoryzacji](../auth/index.md) zawiera takie propozycje; nie jest to przełącznik instalujący kompletny system uprawnień.
 
 Demon definiuje role operatorskie `admin`, `operator` i `viewer`. Dostęp jest sprawdzany względem jawnej listy ról każdej metody. Poświadczenia płaszczyzny sterowania korzystają z osobnej tożsamości usługi. Zobacz [Uwierzytelnianie i RBAC](../omnitron/auth-rbac.md), aby poznać granice odpowiedzialności; aplikacje definiują własne role użytkowników końcowych.
 

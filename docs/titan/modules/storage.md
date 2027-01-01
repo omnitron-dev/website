@@ -65,11 +65,10 @@ S3 initialization creates its client; teardown destroys it. Lifecycle ownership
 belongs to Titan when the adapter is registered as a module provider. A caller
 constructing an adapter directly must invoke its lifecycle itself.
 
-`LocalAdapter.exists()` returns `false` for a missing object while letting
-permission errors, unsafe paths and corrupt metadata propagate as errors.
-`S3Adapter.exists()` returns `false` on any `HeadObject` error (including auth,
-permission or network failures), so check `head()` directly when you must
-distinguish missing objects from transport or credential errors. Usage
+Both `LocalAdapter.exists()` and `S3Adapter.exists()` return `false` **only**
+for a missing object (`ENOENT` locally; HTTP 404 `NotFound` or `NoSuchKey` on
+S3) while letting permission errors (403), unsafe paths, connection failures
+and ambiguous errors propagate. Usage
 calculation fails on unreadable directories rather than returning an apparently
 complete partial total. Keep persistent data outside sealed application and
 execution-owner runtimes.
@@ -96,14 +95,27 @@ an optional result field.
 | Option contract | Fields |
 | --- | --- |
 | `PutOptions` | `contentType`, `cacheControl`, `contentDisposition`, `contentEncoding`, `contentLength`, `checksumSHA256`, `metadata` |
-| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince` |
+| `GetOptions` | `range` (`{ start: number; end: number }`), `ifNoneMatch`, `ifModifiedSince`, `signal?: AbortSignal` |
+| `HeadOptions` | `signal?: AbortSignal` |
 | `CopyOptions` | `sourceKey`, `destinationKey`, `metadata`, `metadataDirective` (`'COPY' \| 'REPLACE'`) |
 | `ListOptions` | `prefix`, `delimiter`, `maxKeys`, `continuationToken` |
 
+`get(key, { signal })` and `head(key, { signal })` accept an `AbortSignal` on
+both `S3Adapter` and `LocalAdapter`: aborting cancels pending SDK or filesystem
+requests, destroys an unclaimed S3 stream mid-headers, and stops the returned
+stream (including byte-range reads).
+
 `S3Adapter` caches `getStorageInfo()` results for `60_000` ms (`STORAGE_INFO_CACHE_TTL`),
-batches `deleteMany` calls in chunks of `1_000` keys (`S3_DELETE_BATCH`), and
+coalesces concurrent cold bucket scans across callers (populating the cache only
+on complete traversal, returning shallow copies, and aborting active scans on
+`onDestroy()` or re-init), batches `deleteMany` calls in chunks of `1_000` keys
+(`S3_DELETE_BATCH`), rejects missing, blank, cyclic or non-advancing S3
+pagination tokens on `list()`, `listParts()` and `getStorageInfo()`, and
 returns `contentType: ''` on `list()` entries (use `head()` for stored content
-type). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
+type). Inspect S3 read transport counters and HTTP agent socket queues via
+`S3Adapter.getReadMetrics(): S3ReadMetrics` (exposing numeric `S3ReadCounters`
+for `GET`/`HEAD`/`LIST` plus `pool: { active, idle, queued }`, excluding
+`ListParts` and cancelled waiters, with no keys, buckets, endpoints or headers). On `LocalAdapter`, `put()` computes an MD5 ETag and ignores
 `checksumSHA256` / `contentLength`; `get()` throws `new Error('Not Modified')`
 on conditional mismatch; `list()` defaults `maxKeys` to `1000` (throwing
 `RangeError` on invalid values); `uploadPart()` validates `partNumber` in `1..10000`; and `getSignedUrl()`

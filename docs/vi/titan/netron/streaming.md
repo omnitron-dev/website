@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "vi/titan/netron/streaming"
 slug: "/vi/docs/titan/netron/streaming"
-title: "Luồng dữ liệu"
-description: "Các phương thức AsyncIterable, đẩy dữ liệu từ máy chủ, áp lực ngược (backpressure)."
+title: "Truyền phát"
+description: "Phương thức AsyncIterable, server-push và cơ chế backpressure."
 locale: "vi"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "e12365cb4b66336b"
+canonicalSha256: "bf6f932dfffa92aa"
 ---
 
-# Luồng dữ liệu {#streaming}
+# Truyền phát {#streaming}
 
-Netron hỗ trợ các phương thức truyền luồng từ máy chủ (server-streaming). Ở phía máy chủ, bạn viết một generator `async *` (hoặc trả về trực tiếp một `NetronReadableStream`). Khi một phương thức trả về async generator và bên gọi ở từ xa, service stub sẽ bọc generator đó trong một `NetronWritableStream` và nối luồng qua nó (`stream.pipeFrom(generator)`), trả về một `StreamReference` qua đường truyền (nhánh `isAsyncGenerator` của `ServiceStub.call`). Peer nhận sẽ dựng lại nửa còn lại thành một `NetronReadableStream` (`TYPE_STREAM` trong `RemotePeer.handlePacket`).
+Netron hỗ trợ các phương thức server-streaming. Ở phía server, bạn viết một generator `async *` (hoặc trả về trực tiếp một `NetronReadableStream`). Khi một phương thức trả về async generator và bên gọi là remote, service stub sẽ bọc generator đó vào một `NetronWritableStream` và pipe nó (`stream.pipeFrom(generator)`), trả về một `StreamReference` qua mạng (nhánh `isAsyncGenerator` của `ServiceStub.call`). Peer nhận sẽ dựng lại nửa còn lại dưới dạng một `NetronReadableStream` (`TYPE_STREAM` trong `RemotePeer.handlePacket`).
 
-Các thành phần nguyên thủy của luồng được xây dựng dựa trên **gói `readable-stream`** (bản triển khai Node.js streams ở tầng userland), không phải WHATWG Web Streams API và cũng không phải native async iterable: `NetronReadableStream extends Readable` và `NetronWritableStream extends Writable`, cả hai đều chạy ở chế độ `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` cũng export hàm kiểm tra kiểu `isNetronStream(value)`). Vì luồng nhận được là một `Readable`, bạn có thể đọc dữ liệu bằng sự kiện của luồng (`.on('data')` / `.on('end')`) hoặc bằng `for await` — một `Readable` có khả năng lặp bất đồng bộ (async-iterable). Các ví dụ dưới đây dùng `for await` cho ngắn gọn.
+Các primitive của stream được xây dựng trên **gói `readable-stream`** (bản triển khai stream Node.js ở userland), không phải WHATWG Web Streams API và cũng không phải native async iterable: `NetronReadableStream extends Readable` và `NetronWritableStream extends Writable`, cả hai đều chạy ở `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts`; `@omnitron-dev/titan/netron` cũng export hàm kiểm tra `isNetronStream(value)`). Vì stream nhận được là một `Readable`, bạn có thể tiêu thụ nó bằng các sự kiện của stream (`.on('data')` / `.on('end')`) hoặc bằng `for await` — một `Readable` vốn là async-iterable. Các ví dụ bên dưới sử dụng `for await` cho ngắn gọn.
 
 ```mermaid
 sequenceDiagram
@@ -38,9 +38,9 @@ sequenceDiagram
   end
 ```
 
-Việc truyền luồng yêu cầu transport là WebSocket, TCP hoặc Unix. Transport HTTP không mở kênh truyền luồng — thay vào đó, nó **gom các giá trị của generator `async *` vào một mảng** trước khi gửi phản hồi (`collectAsyncGeneratorValues` trong `netron/transport/http/server.ts`). Quá trình gom được giới hạn bởi `maxAsyncGeneratorItems` (một tùy chọn của máy chủ, mặc định là `10000`, hằng số `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Khi generator vượt quá giới hạn đó, máy chủ sẽ ném ra `TitanError` với mã `PAYLOAD_TOO_LARGE` (từ chính phương thức đó); các lỗi lặp khác (không phải `TitanError`) sẽ trả về kết quả từng phần đã gom được cho đến thời điểm đó thay vì làm thất bại toàn bộ yêu cầu. Do đó, qua HTTP bạn chỉ nhận được một lô dữ liệu có giới hạn chứ không phải luồng trực tiếp — hãy dùng WS/TCP/Unix để truyền luồng thực sự, hoặc phân trang.
+Việc streaming yêu cầu transport WebSocket, TCP hoặc Unix. Transport HTTP không mở kênh streaming — thay vào đó nó **thu thập toàn bộ generator `async *` vào một mảng** trước khi gửi phản hồi (`collectAsyncGeneratorValues` trong `netron/transport/http/server.ts`). Quá trình thu thập bị giới hạn bởi `maxAsyncGeneratorItems` (một tùy chọn của server, mặc định là `10000`, hằng số `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Khi generator vượt quá giới hạn đó, server ném ra một `TitanError` với mã `PAYLOAD_TOO_LARGE` (từ chính phương thức đó); các lỗi lặp khác (không phải `TitanError`) sẽ trả về các kết quả từng phần đã thu thập được tính đến thời điểm đó thay vì làm hỏng toàn bộ request. Vì vậy qua HTTP bạn chỉ nhận được một batch có giới hạn chứ không phải live stream — hãy dùng WS/TCP/Unix cho streaming thực sự, hoặc phân trang.
 
-## Định nghĩa phương thức truyền luồng {#defining-a-streaming-method}
+## Định nghĩa một phương thức streaming {#defining-a-streaming-method}
 
 ```typescript
 @Service('orders@1.0.0')
@@ -54,9 +54,9 @@ class OrdersService {
 }
 ```
 
-Phương thức này là một async generator (`async *`). Mỗi lệnh `yield` trở thành một giá trị được gửi tới máy khách.
+Phương thức này là một async generator (`async *`). Mỗi lệnh `yield` trở thành một giá trị được gửi tới client.
 
-## Đọc dữ liệu từ luồng {#consuming-a-stream}
+## Tiêu thụ một stream {#consuming-a-stream}
 
 ```typescript
 const orders = await client.queryInterface<OrdersService>('orders@1.0.0');
@@ -66,15 +66,15 @@ for await (const order of orders.watchAll()) {
 }
 ```
 
-Vòng lặp `for await` tiếp tục chạy chừng nào máy chủ còn `yield` giá trị. Khi generator của máy chủ kết thúc (return), vòng lặp cũng kết thúc. Nếu máy chủ ném lỗi, vòng lặp sẽ ném lỗi tương ứng.
+Vòng lặp `for await` chạy chừng nào server còn yield. Khi generator của server return, vòng lặp kết thúc. Nếu server ném lỗi, vòng lặp cũng ném lỗi.
 
-## Áp lực ngược (Backpressure) {#backpressure}
+## Điều tiết lưu lượng (Backpressure) {#backpressure}
 
-Cơ chế áp lực ngược (backpressure) là có thật. Bên tạo dữ liệu (producer) được bọc trong một `NetronWritableStream`, sử dụng vòng lặp chuẩn `write()` → `await once('drain')`; vì `sendPacket` cũng chờ callback gửi qua socket đối với các gói tin luồng (đã được sửa trong T#43), producer sẽ cảm nhận được tình trạng nghẽn socket thực sự và generator `async *` sẽ tạm dừng tại `yield`.
+Backpressure là cơ chế thực sự. Producer được bọc trong một `NetronWritableStream`, sử dụng vòng lặp chuẩn `write()` → `await once('drain')`; vì `sendPacket` cũng await callback gửi qua socket đối với các gói tin stream (đã sửa trong T#43), producer cảm nhận được tình trạng tắc nghẽn socket thực tế và generator `async *` thực sự tạm dừng tại `yield`.
 
-Tuy nhiên, *vẫn có* các bộ đệm giới hạn kích thước: phía đọc duy trì một bộ đệm sắp xếp lại thứ tự (`MAX_BUFFER_SIZE`, 10 000 chunk) và sẽ **hủy luồng** kèm lỗi backpressure nếu bị tràn, đồng thời có giới hạn số lượng luồng trên mỗi peer. Vì vậy, tràn bộ đệm là một kịch bản lỗi đã được xử lý, chứ không phải điều không thể xảy ra.
+Tuy nhiên, vẫn *có* các bộ đệm giới hạn: hàng đợi sắp xếp lại (reorder) và lưu tạm khi reader bị tạm dừng ở phía readable bị giới hạn bởi **cả hai** ngưỡng `10,000` gói tin (`MAX_BUFFER_SIZE`) và `16 MiB` (`DEFAULT_MAX_PACKET_SIZE`), **hủy stream** với một lỗi backpressure nếu vượt quá một trong hai giới hạn, và tiếp tục xả dữ liệu trong `_read()` khi nhu cầu đọc của reader quay trở lại. Các gói tin trùng lặp hoặc truyền lại bị bỏ qua mà không đặt lại deadline, còn các index không hợp lệ, payload null không phải gói cuối hoặc kết thúc không nhất quán đều bị từ chối. `streamTimeout` được thực thi trên các khoảng trống frame bị thiếu ngay cả với các stream `isLive: true` (các live stream liên tục vẫn có thể ở trạng thái nhàn rỗi vô thời hạn, và các gói tin đến sau không thể gia hạn deadline của frame bị thiếu trước đó). `close()` và `forceClose()` hủy stream với lỗi `streamClosed` nếu vẫn còn frame bị thiếu hoặc chưa được giao, và `StreamReference.to` tái sử dụng một receiver đã khởi tạo sớm khi các chunk đến trước kết quả RPC. Ngoài ra còn có giới hạn số lượng stream trên mỗi peer, nên tràn bộ đệm là một chế độ lỗi được xử lý có kiểm soát chứ không phải điều bất khả thi.
 
-Điều này có nghĩa là một máy khách xử lý chậm có thể làm chậm một producer tốc độ cao. Nếu bạn cần xả bớt tải ở phía producer (ví dụ, producer là một hàng đợi có nguy cơ bị tràn), hãy tự triển khai logic loại bỏ dữ liệu hoặc ngắt kết nối một cách tường minh:
+Điều này có nghĩa là một client chậm có thể làm chậm một producer nhanh. Nếu bạn cần xả dữ liệu ở phía producer (ví dụ: producer là một hàng đợi sẽ bị tràn), hãy triển khai logic loại bỏ (drop) hoặc ngắt kết nối tường minh:
 
 ```typescript
 @Public()
@@ -89,15 +89,15 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-## Hủy luồng {#cancellation}
+## Hủy bỏ (Cancellation) {#cancellation}
 
-Việc hủy luồng trên đường truyền **chỉ đi theo một chiều**, và chiều này rất quan trọng.
+Việc hủy bỏ chỉ hoạt động **một chiều trên đường truyền**, và chiều hướng đó rất quan trọng.
 
-Chiều **producer → consumer** được kết nối qua mạng. Khi `NetronWritableStream` ở phía máy chủ hoàn tất (`end()`), nó gửi một chunk kết thúc luồng (end-of-stream) cuối cùng; khi bị gọi `destroy()`, nó gửi một gói tin `TYPE_STREAM_CLOSE` tường minh (`NetronWritableStream.finalizing`), và luồng đọc của consumer sẽ phản ứng bằng cách cưỡng chế đóng (`TYPE_STREAM_CLOSE` trong `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Hai trường hợp này loại trừ lẫn nhau — kết thúc êm đẹp dùng chunk EOS, còn hủy dùng gói đóng luồng (biến bảo vệ `finalizing` trong `writable-stream.ts` ngăn không cho phát cả hai).
+Chiều **producer → consumer** đã được nối thông. Cả `NetronReadableStreamOptions` và `NetronWritableStreamOptions` đều chấp nhận tùy chọn `signal?: AbortSignal` (ném lỗi nếu đã bị abort trước đó). Khi `NetronWritableStream` của server kết thúc (`end()`), nó gửi một chunk cuối đánh dấu kết thúc stream; khi nó bị `destroy()` hoặc abort, nó gửi một gói tin `TYPE_STREAM_CLOSE` tường minh (`NetronWritableStream.finalizing`), và `pipeFrom` hủy ngay lập tức các lệnh `iterator.next()` và chờ `'drain'` đang bị chặn — gọi `source.destroy()` hoặc `iterator.return()` mà không làm tắc quá trình dọn dẹp trên một source bị kẹt — trong khi readable của consumer buộc phải đóng lại (`TYPE_STREAM_CLOSE` trong `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Hai cơ chế này loại trừ lẫn nhau — kết thúc bình thường dùng chunk EOS, còn destroy dùng gói tin close (biến bảo vệ `finalizing` trong `writable-stream.ts` ngăn không cho phát ra cả hai).
 
-Chiều **consumer → producer** *không* được kết nối qua mạng. Luồng nhận được là một `NetronReadableStream`, và phương thức `destroy()` của nó (`NetronReadableStream.destroy`) chỉ dọn dẹp cục bộ — nó **không** gửi gói tin nào ngược về producer. Không có nhánh mã nào mà một luồng đọc bị hỏng hoặc bị hủy thông báo cho luồng ghi ở thượng nguồn. Do đó, việc máy khách thoát khỏi vòng lặp `for await` một cách bình thường bằng `break` **không** phát tín hiệu cho máy chủ: generator vẫn tiếp tục bị kéo giá trị cho đến khi lần ghi `sendStreamChunk` tiếp theo thất bại trên socket đã chết (hoặc kết nối bị ngắt), lúc đó `pipeFrom` bắt được lỗi và hủy luồng ghi. Đừng dựa vào việc máy khách `break` để kỳ vọng dọn dẹp tức thì ở phía máy chủ — hãy coi quá trình dọn dẹp là có độ trễ, được kích hoạt bởi thao tác ghi thất bại chứ không diễn ra ngay lập tức.
+Chiều **consumer → producer** *không* được nối thông. Stream nhận được là một `NetronReadableStream`, và phương thức `destroy()` của nó (`NetronReadableStream.destroy`) chỉ dọn dẹp cục bộ — nó **không** gửi bất kỳ gói tin nào ngược về producer. Không có đường dẫn code nào mà một readable bị hỏng/bị destroy thông báo ngược lên writable ở đầu nguồn. Vì vậy, việc client `break` sạch sẽ khỏi vòng lặp `for await` **không** báo hiệu cho server: generator tiếp tục được kéo cho đến khi lần ghi `sendStreamChunk` tiếp theo thất bại trên socket đã chết (hoặc kết nối bị ngắt), tại thời điểm đó `pipeFrom` bắt được lỗi và destroy writable. Đừng kỳ vọng server dọn dẹp tức thì khi client `break` — hãy coi quá trình dọn dẹp diễn ra sau đó, được kích hoạt bởi lệnh ghi thất bại chứ không phải ngay lập tức.
 
-Vì generator *chắc chắn* sẽ giải phóng ngăn xếp (unwind) khi phía ghi thất bại (hoặc kết nối bị ngắt), hãy luôn giải phóng tài nguyên trong khối `finally`:
+Vì generator *có* thực sự thoát ra khi phía ghi thất bại (hoặc kết nối bị ngắt), hãy luôn giải phóng tài nguyên trong khối `finally`:
 
 ```typescript
 @Public()
@@ -113,13 +113,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-Để hủy luồng một cách tất định, hãy cung cấp cho máy khách một phương thức "unsubscribe"/"stop" tường minh trên service thay vì phụ thuộc vào việc dọn dẹp iterator.
+Để hủy bỏ một cách xác định, hãy cung cấp cho client một phương thức "unsubscribe"/"stop" tường minh trên service thay vì dựa vào việc dọn dẹp iterator.
 
-## Kết nối lại {#reconnection}
+## Kết nối lại (Reconnection) {#reconnection}
 
-WebSocket tự động kết nối lại (có thể cấu hình qua client). Khi kết nối lại, **các luồng không tự động tiếp tục** — máy khách phải đăng ký lại. Điều này là có chủ đích: máy chủ không thể biết máy khách đã bỏ lỡ dữ liệu nào.
+WebSocket tự động kết nối lại (có thể cấu hình qua client). Khi kết nối lại, **các stream không tự động tiếp tục** — client phải đăng ký lại (re-subscribe). Điều này là có chủ đích: server không thể biết client đã bỏ lỡ những gì.
 
-Để luồng có thể tiếp tục từ điểm dừng, hợp đồng (contract) của bạn nên nhận vào một mốc kiểm tra (checkpoint):
+Đối với các stream có thể tiếp tục lại (resumable), contract của bạn nên nhận vào một checkpoint:
 
 ```typescript
 @Public()
@@ -134,7 +134,7 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-Máy khách truyền ID cuối cùng đã thấy để tiếp tục nhận dữ liệu:
+Client truyền ID đã thấy gần nhất để tiếp tục:
 
 ```typescript
 let lastSeen: string | undefined;
@@ -151,25 +151,25 @@ while (true) {
 }
 ```
 
-## Truyền luồng hai chiều {#bidirectional-streaming}
+## Truyền phát hai chiều {#bidirectional-streaming}
 
-Không có cú pháp tiện ích *song công (duplex)* trong một phương thức duy nhất — một phương thức không trả về một kênh hai chiều đơn lẻ. Nhưng các thành phần nguyên thủy cho song công toàn phần đều có sẵn: một `NetronWritableStream` truyền luồng **máy khách→máy chủ**, và một luồng (đọc hoặc ghi) có thể được **truyền làm đối số của phương thức** — Netron tuần tự hóa nó thành một tham chiếu luồng và dựng lại một luồng đang hoạt động ở đầu bên kia.
+Không có cú pháp *duplex* trên một phương thức duy nhất — một phương thức không trả về một kênh hai chiều. Nhưng các primitive cho full duplex đều có sẵn: một `NetronWritableStream` truyền phát **client→server**, và một stream (readable hoặc writable) có thể được **truyền làm tham số của phương thức** — Netron tuần tự hóa (serialize) nó thành một stream reference và dựng lại một live stream ở đầu bên kia.
 
-Vì vậy, đối với các giao thức song công toàn phần (chỉnh sửa cộng tác, trò chơi nhiều người chơi), bạn kết hợp các luồng một chiều: trả về một luồng máy chủ→máy khách và/hoặc truyền một luồng máy khách→máy chủ làm đối số.
+Vì vậy, đối với các giao thức full-duplex (chỉnh sửa cộng tác, trò chơi nhiều người chơi), bạn kết hợp các stream một chiều lại với nhau: trả về một stream server→client và/hoặc truyền một stream client→server làm tham số.
 
 ## Hiệu năng {#performance}
 
-Mỗi luồng bao gồm:
+Mỗi stream có:
 
 - Một kết nối bền vững (WS / TCP / Unix).
-- Một ID tương quan thông điệp riêng cho từng luồng.
+- Một ID tương quan thông điệp (correlation ID) cho từng stream.
 - Một async iterator ở mỗi phía.
 
-Chi phí cho mỗi lần `yield` tương đương với một lời gọi đơn (unary call) — mã hóa msgpack + ghi dữ liệu. Thông lượng bị giới hạn bởi lớp transport.
+Chi phí cho mỗi lần yield tương đương với một lời gọi unary — mã hóa msgpack + ghi dữ liệu. Thông lượng bị giới hạn bởi lớp transport.
 
-## Các mô hình cần tránh (Anti-patterns) {#anti-patterns}
+## Các anti-pattern {#anti-patterns}
 
-- **Trả về một luồng gồm các giá trị vụn vặt.** Một luồng chuỗi ký tự, mỗi lần `yield` một chuỗi, là rất lãng phí — chi phí phụ trội cho mỗi thông điệp lớn hơn cả dữ liệu tải (payload). Hãy gom thành mảng bất cứ khi nào có thể.
-- **Không dùng `finally` để giải phóng tài nguyên.** Mọi luồng phải dọn dẹp khi bị hủy. Quên làm điều này sẽ gây rò rỉ tài nguyên tích tụ dần qua các lần kết nối lại.
-- **Bộ đệm không giới hạn.** Đừng đệm giá trị mà không có kiểm soát áp lực ngược. Hãy `yield` trực tiếp từ iterator nguồn và để lớp transport tự áp dụng backpressure.
-- **Dùng luồng trong khi thăm dò định kỳ (polling) là đủ.** Một luồng cứ mỗi 30 giây mới `yield` một lần thực chất chỉ là polling nhưng tốn thêm trạng thái. Hãy dùng một phương thức đơn (unary) được gọi theo bộ định thời.
+- **Trả về stream gồm các giá trị tầm thường.** Một stream các chuỗi, mỗi chuỗi một lần yield, rất lãng phí — chi phí phụ trội trên mỗi thông điệp vượt quá kích thước payload. Hãy gom nhóm thành các mảng bất cứ khi nào có thể.
+- **Không có `finally` để giải phóng tài nguyên.** Mọi stream đều phải dọn dẹp khi bị hủy. Quên làm điều này sẽ gây rò rỉ tài nguyên và tích tụ qua các lần kết nối lại.
+- **Bộ đệm không giới hạn.** Đừng đệm các giá trị mà không có backpressure. Hãy yield trực tiếp từ iterator nguồn và để lớp transport tự áp dụng backpressure.
+- **Dùng streaming ở nơi polling là đủ.** Một stream cứ mỗi 30 giây mới yield một lần thực chất chỉ là polling nhưng lại tốn thêm trạng thái. Hãy dùng một phương thức unary được gọi theo bộ đếm thời gian (timer).

@@ -6,7 +6,7 @@ title: "3. Authentification"
 description: "Émettez un jeton d'accès à courte durée de vie, liez-le à une session en base de données et appliquez les rôles sur les appels Netron."
 locale: "fr"
 canonicalId: "tutorial/auth"
-canonicalSha256: "46e00183ec4d6435"
+canonicalSha256: "e833ad5663bd326f"
 ---
 
 # Étape 3 — Connexion et autorisation des requêtes {#step-3-sign-in-and-authorize-requests}
@@ -18,7 +18,7 @@ Un utilisateur se connecte une seule fois et présente un jeton Bearer lors des 
 Depuis la racine de l'espace de travail, installez le vérificateur, le hacheur de mot de passe et l'émetteur de jetons dans l'application API.
 
 ```bash
-pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.43 argon2 jose
+pnpm --dir apps/api add --save-exact @omnitron-dev/titan-auth@0.4.45 argon2 jose
 export JWT_SECRET="$(openssl rand -hex 32)"
 ```
 

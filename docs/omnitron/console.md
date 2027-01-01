@@ -17,7 +17,7 @@ Console is running, open the URL in that report and sign in. The shortcut
 `omnitron webapp open` can also start a temporary Console if it is stopped.
 Use the status command for a read-only check.
 
-This guide follows the [0.4.43 Console](https://github.com/omnitron-dev/omni/tree/v0.4.43/apps/omnitron/webapp).
+This guide follows the [0.4.45 Console](https://github.com/omnitron-dev/omni/tree/v0.4.45/apps/omnitron/webapp).
 It uses the same Netron RPC services as the CLI. The selected workspace
 and your permissions determine which data and actions are available.
 
@@ -185,7 +185,7 @@ application that happens to be named `omnitron`.
 | UI components | `@mui/material` (Emotion), with select components from `@omnitron-dev/prism` |
 | RPC client | `@omnitron-dev/prism/netron` (`createMultiBackendClient`) over HTTP + WebSocket |
 | Charts | Prism `Chart` / `useChart` (lazy-loaded ApexCharts) |
-| Graphs | `@xyflow/react` (topology, dependency graphs) |
+| Graphs | `@xyflow/react` v13 (topology, dependency graphs) |
 | State | `zustand` stores in `src/stores/` |
 | Code splitting | Per-page `React.lazy()`; xterm loads with SSH; Prism components use explicit subpaths |
 
@@ -238,7 +238,12 @@ A local project application opens in its project's **Applications** section. A r
 ### Overview {#dashboard}
 
 Choose a project and stack to see its applications, including those observed on a
-remote node. In the system workspace the inventory covers this daemon's processes.
+remote node. In the system workspace the inventory covers this daemon's processes,
+grouped by registered project in collapsible **By project** rows (showing per-project
+issue counts and online totals, with a separate **Unassigned processes** group) and a
+**List** toggle for comparing every application side by side by resource use. Returning
+from an application detail page restores the workspace, row, search/filters, view mode
+and collapsed groups.
 The summary counts online applications and running stacks and totals the CPU and
 resident memory reported for the selection.
 
@@ -263,7 +268,7 @@ the error and offers **Retry**. Periodic polling pauses in a hidden tab.
 
 Open **Applications** in a project. Each row identifies one deployment and its stack, process state, observed health, instances, PID, uptime, CPU and memory. Search by application or stack name, or filter by process state. Clearing those filters restores the inventory within the selected stack.
 
-For a local application, **Overview** shows its process measurements, declared process pools and health checks. **Logs** shows its log entries and level filters, opening directly for the selected runtime and preserving your previous list filters when you return. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. Each row validates its qualified application handle and holds a synchronous per-handle in-flight lock so concurrent clicks on one process cannot duplicate commands while other rows stay responsive; errors stay scoped to that project, stack and handle. If a command times out or loses its RPC acknowledgement, Console advises checking the process before retrying and refreshes the inventory rather than reporting failure as certainty. Remote lifecycle actions belong to the target stack.
+For a local application, **Overview** shows its process measurements, declared process pools, watch build state (**Watch off**, **Watch unconfirmed**, build attempt versus accepted generation, and **Last failed update seen here** after recovery) and health checks. **Logs** shows its log entries and level filters, opening directly for the selected runtime and preserving your previous list filters when you return. **Metrics** loads its history when opened. Operators with the corresponding permissions can start a stopped application, restart or stop a running one, or refresh the observations. A shared in-tab pending command guard spans **Applications**, application detail and **Topology** (holding a per-handle in-flight lock so concurrent clicks on one process cannot duplicate commands, and requiring a new launch generation — not a PID change alone — to confirm **Restart**); errors stay scoped to that project, stack and handle. If a command times out or loses its RPC acknowledgement, Console advises checking the process before retrying and refreshes the inventory rather than reporting failure as certainty. Remote lifecycle actions belong to the target stack.
 
 ### Stacks {#stacks}
 
@@ -423,12 +428,14 @@ must not be added to the parent totals.
   response is unknown.
 
 Use [Dashboard Builder](#dashboard-builder) in either workspace to compose panels.
-Its CPU and memory charts use the same retained observations as the project's **Metrics** page.
+**Metrics** and **Dashboard Builder** share a single history reader, so changing the
+time range does not refetch process inventory, log counts or storage status.
 
 ### Topology {#topology}
 
 The **Workspace** action opens the [target editor](./topology.md): versioned drafts,
-placement validation, connection evidence and reviewed acceptance. Accepted targets
+placement validation, the **Replica capacity** panel (with **Add replicas to draft**
+when stack `capacity` is declared), connection evidence and reviewed acceptance. Accepted targets
 are separate from deployment and restart configuration; runtime migrations are not
 executed by the editor.
 
@@ -498,9 +505,14 @@ stacks exist. The status bar owns continued refresh, and concurrent readers shar
 one request.
 
 The inventory shows observed status, image, health, published ports and scope.
-**Not reported** does not establish health. Inspect logs from a row. Start, stop,
+**Not reported** does not establish health, and **Not ready** inspects the latest
+native container probe (`probeIssue`) independently of aggregate Docker health.
+Open **Check space** to inspect host volume margins, MinIO write limits (with
+expired-snapshot guards so stale estimates cannot be reused) and active or paused
+storage batch reservations. Inspect logs from a row. Start, stop,
 remove and log loading bind each mutation to the reviewed container's exact
-Docker ID (`expectedContainerId`), show progress on the affected container and
+Docker ID (`expectedContainerId`), show progress on the affected container,
+reconcile unconfirmed replies across refreshes and
 prevent concurrent duplicate actions so a stale click cannot act on a recreated
 container. After a lifecycle request, Console refreshes the
 observed inventory before enabling another action. A timeout or disconnected RPC
@@ -606,7 +618,11 @@ for artifact staging, CLI commands and recovery.
 Open **Infrastructure → Backups** (`/backups`, system scope) to inspect backup
 coverage, archive records and operation receipts without running mutations. The
 page requires at least one of `OmnitronBackups.getBackupStatus`,
-`OmnitronBackups.listBackups` or `OmnitronBackups.listOperations`. Each tab loads
+`OmnitronBackups.listBackups` or `OmnitronBackups.listOperations`. Both **Backups**
+(`/backups?tab=archives|operations`) and **Settings**
+(`/settings?tab=sessions|security|notifications`) support bookmarkable `?tab=` URLs,
+browser Back/Forward history and permission-aware fallback; **Settings** loads active
+sessions on demand. Each tab loads
 independently on open with a manual **Refresh** button and hides previous rows
 if a read fails:
 
@@ -645,9 +661,9 @@ Available actions follow `OmnitronProject` permissions:
   configurations into the selected project.
 - **Project settings** (`updateProject`) — updates the registered repository
   path and lists attached stack configurations.
-- **Remove project** (`removeProject`) — unregisters the project without
-  deleting any files on disk. Removal stays disabled whenever
-  `runningStacks > 0` until all running stacks in that project are stopped.
+- **Remove registration** (`removeProject`) — unregisters the project without
+  deleting any files or retained resources on disk, showing blocking reasons
+  (including `runningStacks > 0`) when removal is blocked.
 
 ### System {#system}
 
@@ -1031,7 +1047,7 @@ Administrators use **Pipelines** to edit task dependencies, select execution tar
 
 **Flows** connects sources, decisions and outputs. An administrator can test a sample event and inspect a proposed effect before activating the graph in the selected workspace. [Build an event flow](./flows.md)
 
-**Agent Studio** connects an operator to a team through local subscription connectors. In the system workspace an interview can recommend a project starter. In a project workspace the conversation belongs to that project and can be limited to one stack. The operator reviews the proposal. File creation and deployment use the permissions and review process of their respective services. [Try Agent Studio](./studio.md#try-agent-studio)
+**Agent Studio** connects an operator to a team through local subscription connectors. In the system workspace an interview can recommend a project starter. In a project workspace the conversation belongs to that project and can be limited to one stack. Drafts, attachments and pending sends remain isolated to their original conversation, and duplicate query target IDs are rejected. The operator reviews the proposal. File creation and deployment use the permissions and review process of their respective services. [Try Agent Studio](./studio.md#try-agent-studio)
 
 ## Watch configuration {#watch-configuration}
 
@@ -1152,6 +1168,9 @@ project inventory with deployment history. It shows each stack's actual
 running/configured application count and node reachability. The last recorded
 deployment is dated and linked separately. The controller's stored artifact count
 uses the selected project filter. Building an artifact does not start a stack.
+Administrators can open **Releases → Prune** to preview project-scoped or
+system-wide pruning (protecting active stack selections) and confirm deletion
+with the preview's reviewed SHA-256 `review` digest.
 
 **History: test** is a neutral historical label. **Git: no remote branch** describes
 a build-time source-control observation, not a local deployment. Processes that

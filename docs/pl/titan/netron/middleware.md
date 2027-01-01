@@ -6,16 +6,34 @@ title: "Middleware RPC"
 description: "Opakowywanie pojedynczych wywołań dla zagadnień przekrojowych."
 locale: "pl"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "a5b6c4846798488b"
+canonicalSha256: "a079a8ed4c3b3a72"
 ---
 
 # Middleware RPC {#rpc-middleware}
 
-Middleware RPC opakowuje wywołania Netron przez HTTP. Działa po stronie serwera, wokół mechanizmu dyspozycji (dispatch). Używaj go do zagadnień przekrojowych stosowanych jednolicie — sprawdzania uwierzytelniania, ograniczania przepustowości (rate limiting), śledzenia (tracing), logowania czy metryk.
+Middleware RPC opakowuje wywołania Netron po HTTP. Działa po stronie serwera,
+wokół mechanizmu dispatch. Używaj go do zagadnień przekrojowych stosowanych
+jednolicie — sprawdzania uwierzytelniania, ograniczania liczby żądań (rate limiting),
+śledzenia (tracing), logowania czy metryk.
 
-Middleware jest **funkcją transportu HTTP**. Potok (pipeline) znajduje się w `netron/transport/http/middleware/`, a właściwą powierzchnią API jest klasa `MiddlewarePipeline` (`MiddlewarePipeline` w `netron/transport/http/middleware/pipeline.ts`) — nie ma interfejsu `INetronMiddleware` ani metody `netron.use()`. Transporty trwałe (WebSocket / TCP / Unix) **nie** tworzą instancji tego potoku. Podczas dyspozycji pakietów wywołują tę samą funkcję autoryzacji wywołań, której używa middleware uwierzytelniania HTTP: zarejestrowane listy ACL, zadeklarowane wymagania metod oraz opcjonalne domyślne odrzucanie (default-deny). Wrapper wywołania otrzymuje wynikowy kontekst uprawnień. Wzorce opisane na tej stronie mają więc zastosowanie wtedy, gdy obsługujesz ruch przez HTTP. (Niezależny od transportu typ *kontekstu* używany poniżej, `NetronMiddlewareContext`, jest zdefiniowany jednokrotnie jako `NetronMiddlewareContext` w `netron/transport/http/middleware/types.ts` i ponownie wykorzystywany przez rozszerzenie specyficzne dla HTTP.)
+Middleware jest **funkcją transportu HTTP**. Potok (pipeline) znajduje się w
+`netron/transport/http/middleware/`, a właściwą powierzchnią API jest klasa
+`MiddlewarePipeline` (`MiddlewarePipeline` w `netron/transport/http/middleware/pipeline.ts`) —
+nie ma interfejsu `INetronMiddleware` ani metody `netron.use()`. Transporty
+trwałe (WebSocket / TCP / Unix) **nie** tworzą instancji tego potoku. Podczas
+obsługi pakietów wywołują tę samą funkcję autoryzacji wywołania, z której
+korzysta middleware uwierzytelniania HTTP: zarejestrowane listy ACL,
+zadeklarowane wymagania metod oraz opcjonalne domyślne odrzucanie (default-deny).
+Wrapper wywołania otrzymuje wynikowy kontekst uprawnień. Dlatego wzorce
+opisane na tej stronie mają zastosowanie wtedy, gdy udostępniasz usługi po
+HTTP. (Używany poniżej niezależny od transportu typ *kontekstu*,
+`NetronMiddlewareContext`, jest zdefiniowany raz jako `NetronMiddlewareContext`
+w `netron/transport/http/middleware/types.ts` i ponownie wykorzystywany przez
+rozszerzenie specyficzne dla HTTP.)
 
-> Nie należy tego mylić z **middleware DI**, które opakowuje rozwiązywanie zależności w kontenerze. Zobacz [Middleware DI](../di/middleware.md), aby poznać różnicę.
+> Nie należy go mylić z **middleware DI**, które opakowuje rozwiązywanie
+> zależności w kontenerze. Zobacz [Middleware DI](../di/middleware.md), aby
+> poznać różnicę.
 
 ## Funkcja middleware {#the-middleware-function}
 
@@ -35,23 +53,32 @@ const timing: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-`ctx` (`NetronMiddlewareContext`) zawiera:
+Obiekt `ctx` (`NetronMiddlewareContext`) zawiera:
 
-- `peer` — `LocalPeer | RemotePeer` obsługujący wywołanie.
+- `peer` — obiekt `LocalPeer | RemotePeer` obsługujący wywołanie.
 - `serviceName` / `methodName` — nazwa wywoływanej usługi i metody.
 - `input` — dane wejściowe wywołania; `result` — wartość zwracana (ustawiana wokół wywołania `next()`).
-- `error` — ustawiane, jeśli dyspozycja rzuciła wyjątek.
-- `metadata` — mapa `Map<string, unknown>` na dane powiązane z pojedynczym wywołaniem; znajdują się tu kontekst uwierzytelniania i nagłówek autoryzacji (`ctx.metadata.get('authContext')`).
+- `error` — ustawiane, jeśli dispatch rzucił wyjątek.
+- `metadata` — mapa `Map<string, unknown>` na dane powiązane z pojedynczym
+  wywołaniem; znajdują się tu kontekst uwierzytelniania oraz nagłówek
+  autoryzacji (`ctx.metadata.get('authContext')`).
 - `timing` — `{ start, middlewareTimes }`.
-- `skipRemaining` — ustaw na `true`, aby pominąć (short-circuit) pozostałą część etapu.
+- `signal` / `deadline` — opcjonalny sygnał `AbortSignal` oraz lokalny termin
+  wykonania wywołania z `performance.now()` współdzielony z
+  `getCurrentInvocationContext()`.
+- `skipRemaining` — ustaw na `true`, aby pominąć resztę bieżącego etapu.
 
-Specyficzny dla HTTP typ `HttpMiddlewareContext` rozszerza ten kontekst o pola `request`, `response`, `route`, `params`, `query`, `body`, `cookies`.
+Specyficzny dla HTTP typ `HttpMiddlewareContext` rozszerza ten obiekt o pola
+`request`, `response`, `route`, `params`, `query`, `body`, `cookies`.
 
-`next()` wywołuje kolejne middleware (lub dyspozycję). Zwraca `Promise<void>` — nie ma żadnego wyniku do zwrócenia; zamiast tego odczytuj i zapisuj `ctx.result`.
+`next()` wywołuje kolejne middleware (lub dispatch). Zwraca `Promise<void>` —
+nie zwraca żadnej wartości wynikowej; zamiast tego należy odczytywać i
+zapisywać `ctx.result`.
 
 ## Rejestrowanie middleware {#registering-middleware}
 
-Middleware rejestruje się w `MiddlewarePipeline` serwera HTTP (`httpServer.globalPipeline`), a nie w `Netron`. Potok udostępnia:
+Middleware rejestruje się w obiekcie `MiddlewarePipeline` serwera HTTP
+(`httpServer.globalPipeline`), a nie bezpośrednio w `Netron`. Potok udostępnia:
 
 ```typescript
 pipeline.use(fn, config?, stage?);                    // global
@@ -59,25 +86,35 @@ pipeline.useForService('users@1.0.0', fn, config?);   // one service
 pipeline.useForMethod('users@1.0.0', 'findById', fn); // one method
 ```
 
-Każda rejestracja przyjmuje opcjonalną konfigurację `MiddlewareConfig` (`{ name, priority?, condition?, onError?, services?, methods? }`) oraz `MiddlewareStage`. W praktyce serwer HTTP podłącza własne domyślne middleware (identyfikator żądania, ekstrakcja tokenu, `NetronAuthMiddleware`), natomiast kod inicjalizujący aplikację dodaje niestandardowe middleware w miejscu tworzenia transportu.
+Każda rejestracja przyjmuje opcjonalną konfigurację `MiddlewareConfig`
+(`{ name, priority?, condition?, onError?, services?, methods? }`) oraz etap
+`MiddlewareStage`. W praktyce serwer HTTP podłącza własne domyślne middleware
+(request-id, ekstrakcja tokenu, `NetronAuthMiddleware`); kod startowy aplikacji
+dodaje niestandardowe middleware w miejscu tworzenia transportu.
 
 ## Etapy i kolejność wykonywania {#stages-and-order}
 
-Potok działa w pięciu **etapach** (`MiddlewareStage`), a w obrębie jednego etapu middleware są uporządkowane według `priority` (niższa wartość uruchamia się wcześniej, domyślnie `100`):
+Potok działa w pięciu **etapach** (`MiddlewareStage`), a w obrębie jednego etapu
+middleware są uporządkowane według `priority` (niższa wartość wykonuje się
+wcześniej, domyślnie `100`):
 
 ```
 PRE_PROCESS → PRE_INVOKE → [dispatch] → POST_INVOKE → POST_PROCESS
                                                           ↘ ERROR (on throw)
 ```
 
-- **`PRE_PROCESS`** — najwcześniejszy etap; serwer HTTP rejestruje tu generowanie identyfikatora żądania i ekstrakcję tokenu.
-- **`PRE_INVOKE`** — przed uruchomieniem metody; tu należą uwierzytelnianie/autoryzacja (`NetronAuthMiddleware`), ograniczanie przepustowości i walidacja.
-- **`POST_INVOKE` / `POST_PROCESS`** — po dyspozycji; formatowanie odpowiedzi, kompresja, logowanie.
+- **`PRE_PROCESS`** — najwcześniejszy etap; serwer HTTP rejestruje tu obsługę
+  request-id oraz ekstrakcję tokenu.
+- **`PRE_INVOKE`** — przed uruchomieniem metody; tu trafia uwierzytelnianie i
+  autoryzacja (`NetronAuthMiddleware`), ograniczanie liczby żądań oraz walidacja.
+- **`POST_INVOKE` / `POST_PROCESS`** — po zakończeniu dispatch; kształtowanie
+  odpowiedzi, kompresja, logowanie.
 - **`ERROR`** — uruchamia się, gdy któryś z etapów rzuci wyjątek.
 
-Umieszczaj tańsze sprawdzenia przed kosztownymi (np. sprawdzenie limitu zapytań przed ciężkim parsowaniem), nadając im niższą wartość `priority`.
+Umieszczaj tańsze sprawdzenia przed bardziej kosztownymi (np. sprawdzanie
+limitu żądań przed ciężkim parsowaniem), nadając im niższy `priority`.
 
-## Niestandardowe middleware — pomiar czasu {#a-custom-middleware--timing}
+## Własne middleware — pomiar czasu {#a-custom-middleware--timing}
 
 ```typescript
 import { type MiddlewareFunction, MiddlewareStage } from '@omnitron-dev/titan/netron/transport/http/middleware';
@@ -106,19 +143,31 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
 ```
 
-Titan dostarcza także gotowe fabryki middleware w `NetronBuiltinMiddleware` oraz `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
+Titan dostarcza również gotowe fabryki middleware w `NetronBuiltinMiddleware`
+oraz `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
 
 | Przestrzeń nazw | Gotowe helpery middleware |
 | --- | --- |
 | `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (oraz aliasy `*Middleware`) |
 | `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
-## Polityki dla poszczególnych metod poprzez dekoratory {#per-method-policy-via-decorators}
+## Polityki dla poszczególnych metod przez dekoratory {#per-method-policy-via-decorators}
 
-Dekoratory metod (`@Auth`, `@RateLimit`, `@Cache`) z `@omnitron-dev/titan/decorators` **nie** są klasami middleware — zapisują one metadane `reflect-metadata` na metodzie (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
+Dekoratory metod (`@Auth`, `@RateLimit`, `@Cache`) z
+`@omnitron-dev/titan/decorators` **nie** są klasami middleware — zapisują one na
+metodzie metadane `reflect-metadata` (`METHOD_AUTH`, `METHOD_RATE_LIMIT`,
+`METHOD_CACHE`).
 
-- **`@Auth` (oraz `@Public({ auth })`)** SĄ egzekwowane automatycznie przez middleware uwierzytelniania HTTP w Netron oraz przez ścieżkę dyspozycji inline dla WebSocket / TCP / Unix.
-- **`@RateLimit` i `@Cache` z `@omnitron-dev/titan/decorators`** w wersji `v0.4.43` wyłącznie dołączają metadane — dyspozytor Netron **nie** egzekwuje ich automatycznie. Do ograniczania przepustowości na poziomie pojedynczych metod użyj `@RateLimit` z [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) lub `BuiltInPolicies.rateLimit` wewnątrz `@Auth({ policies })`; dla budżetów żądań na poziomie całego nasłuchiwacza skonfiguruj `TransportRequestLimiter` / `options.rateLimit` na serwerze transportowym.
+- **`@Auth` (oraz `@Public({ auth })`)** SĄ egzekwowane automatycznie przez
+  middleware uwierzytelniania HTTP w Netron oraz przez wbudowaną ścieżkę
+  dispatch w transportach WebSocket / TCP / Unix.
+- **`@RateLimit` i `@Cache` z `@omnitron-dev/titan/decorators`** w wersji
+  `v0.4.45` jedynie dołączają metadane — dispatcher Netron **nie** egzekwuje
+  ich automatycznie. Aby ograniczać liczbę żądań na poziomie pojedynczej metody,
+  użyj `@RateLimit` z [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx)
+  lub `BuiltInPolicies.rateLimit` wewnątrz `@Auth({ policies })`; dla limitów
+  żądań na poziomie całego nasłuchującego serwera skonfiguruj
+  `TransportRequestLimiter` / `options.rateLimit` w serwerze transportu.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -130,11 +179,14 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async dangerousOp() { /* … */ }
 ```
 
-Politykę autoryzacji można również wyrazić bezpośrednio w samym dekoratorze `@Public` (`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
+Politykę autoryzacji można też wyrazić bezpośrednio na samym dekoratorze
+`@Public` (`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
 
-## Zawężanie middleware do konkretnych metod {#scoping-middleware-to-specific-methods}
+## Ograniczanie zasięgu middleware do wybranych metod {#scoping-middleware-to-specific-methods}
 
-Nie istnieje dekorator `@Skip`. Aby ograniczyć (lub wykluczyć) middleware, użyj filtrów rejestracji w `MiddlewareConfig` — `services` / `methods` (lista ciągów znaków lub `RegExp`) oraz `condition`:
+Nie ma dekoratora `@Skip`. Aby zawęzić (lub wykluczyć) działanie middleware,
+użyj filtrów rejestracji w `MiddlewareConfig` — `services` / `methods` (lista
+ciągów znaków lub `RegExp`) oraz `condition`:
 
 ```typescript
 pipeline.use(authMiddleware, {
@@ -143,11 +195,16 @@ pipeline.use(authMiddleware, {
 });
 ```
 
-Wbudowane middleware uwierzytelniania (`createAuthMiddleware` / `NetronAuthMiddleware`) akceptuje również opcje `skipServices` / `skipMethods` (`AuthMiddlewareOptions`), a dowolne middleware może ustawić `ctx.skipRemaining`, aby przerwać wykonywanie pozostałej części swojego etapu (jest to respektowane przez potok poprzez sprawdzanie `ctx.skipRemaining` w `MiddlewarePipeline`).
+Wbudowane middleware uwierzytelniania (`createAuthMiddleware` /
+`NetronAuthMiddleware`) akceptuje również opcje `skipServices` / `skipMethods`
+(`AuthMiddlewareOptions`), a dowolne middleware może ustawić
+`ctx.skipRemaining`, aby pominąć resztę swojego etapu (jest to respektowane
+przez potok poprzez sprawdzanie `ctx.skipRemaining` w `MiddlewarePipeline`).
 
 ## Modyfikowanie żądania {#modifying-the-request}
 
-Middleware może mutować `ctx.input` przed wywołaniem `next()` — na przykład w celu normalizacji danych wejściowych lub wstrzyknięcia danych pochodnych:
+Middleware może modyfikować `ctx.input` przed wywołaniem `next()` — na przykład
+w celu normalizacji danych wejściowych lub wstrzyknięcia danych pochodnych:
 
 ```typescript
 const trim: MiddlewareFunction = async (ctx, next) => {
@@ -158,11 +215,15 @@ const trim: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-Stosuj mutacje oszczędnie. Walidacja na poziomie pojedynczych metod lepiej sprawdza się przy regułach dotyczących treści; middleware powinno obsługiwać transformacje przekrojowe (normalizację, przycinanie białych znaków, konwersję do postaci kanonicznej).
+Modyfikuj dane oszczędnie. Reguły dotyczące konkretnej treści lepiej realizować
+przez walidację dla danej metody; middleware powinno obsługiwać przekrojowe
+transformacje (normalizację, przycinanie białych znaków, konwersję do postaci
+kanonicznej).
 
 ## Modyfikowanie odpowiedzi {#modifying-the-response}
 
-`next()` uruchamia dyspozycję i wypełnia `ctx.result`; przekształć wynik po jego powrocie:
+`next()` uruchamia dispatch i wypełnia `ctx.result`; zmodyfikuj tę wartość po
+jego wykonaniu:
 
 ```typescript
 const stamp: MiddlewareFunction = async (ctx, next) => {
@@ -173,11 +234,13 @@ const stamp: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-Przydatne do opakowywania odpowiedzi (response envelopes), dodawania wersji lub redagowania wrażliwych danych.
+Przydaje się to przy otaczaniu odpowiedzi kopertą (response envelope),
+dodawaniu wersji czy cenzurowaniu wrażliwych pól.
 
 ## Przechwytywanie błędów {#error-interception}
 
-Błędy dyspozycji ujawniają się jako wyjątek rzucony przez `next()` (oraz są ustawiane w `ctx.error`). Typowy wzorzec:
+Błędy z etapu dispatch objawiają się jako wyjątek rzucony przez `next()` (są
+również zapisywane w `ctx.error`). Typowy wzorzec:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -195,11 +258,21 @@ const mapErrors: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-Unikaj połykania wyjątków. Błędy stłumione przez middleware stają się cichymi awariami; klient otrzymuje pozornie udaną odpowiedź bez rzeczywistego wyniku.
+Unikaj połykania błędów. Błędy stłumione przez middleware stają się cichymi
+awariami; klient otrzymuje wtedy odpowiedź oznaczoną jako udaną, która nie
+zawiera rzeczywistego wyniku.
 
 ## Antywzorce {#anti-patterns}
 
-- **Wielokrotne wywołanie `next()`.** Rezultat jest niezdefiniowany. Część middleware w łańcuchu wykona się dwukrotnie; klient może otrzymać dwie odpowiedzi lub odpowiedź uszkodzoną.
-- **Pomijanie `next()` na podstawie warunku.** Jeśli omijasz metodę, musisz dostarczyć wartość zwracaną. Ominięcie to właściwy wzorzec dla middleware buforującego (zwrócenie wartości z pamięci podręcznej); w przypadku strażników (guards) zamiast tego rzuć błąd.
-- **Długotrwałe operacje asynchroniczne.** Każde middleware wydłuża czas trwania wywołania. Dbaj o to, by middleware było szybkie, albo wykonuj pracę asynchronicznie po powrocie z `next()` (np. asynchroniczne logowanie).
-- **Współdzielenie stanu między middleware przez zmienne globalne.** Używaj `ctx.metadata` — jest ono izolowane i przypisane do pojedynczego wywołania.
+- **Wielokrotne wywołanie `next()`.** Skutek jest nieokreślony. Część
+  middleware w łańcuchu wykona się dwukrotnie; klient może otrzymać dwie
+  odpowiedzi albo odpowiedź uszkodzoną.
+- **Pomijanie `next()` na podstawie warunku.** Jeśli omijasz wykonanie metody,
+  musisz dostarczyć wartość zwracaną. Pominięcie wywołania jest właściwym
+  wzorcem dla middleware pamięci podręcznej (zwrócenie wartości z cache); w
+  przypadku strażników (guards) zamiast tego rzuć błąd.
+- **Długotrwałe operacje asynchroniczne.** Każde middleware wydłuża czas
+  trwania wywołania. Dbaj o to, aby middleware było szybkie, albo uruchamiaj
+  zadania asynchronicznie po powrocie z `next()` (np. asynchroniczne logowanie).
+- **Współdzielenie stanu między middleware przez zmienne globalne.** Używaj
+  `ctx.metadata` — jest ono przypisane do pojedynczego wywołania i odizolowane.

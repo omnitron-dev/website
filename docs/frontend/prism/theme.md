@@ -27,7 +27,12 @@ const theme = createPrismTheme({
 
 > Most apps never call `createPrismTheme` directly — `<PrismProvider>`
 > builds the theme from the settings store for you. Reach for the factory
-> when you need a theme outside React (SSR, Storybook, tests).
+> when you need a theme outside React (SSR, Storybook, tests). To avoid
+> bundling every `@mui/material/locale` catalog, pass a specific MUI
+> `Localization` object via `<PrismProvider muiLocale={enUS}>` (supported on
+> both `@omnitron-dev/prism/core` and `/core/ltr`, defaults to `enUS`) or call
+> `createPrismThemeWithLocale(locale, options)` from `@omnitron-dev/prism/theme`
+> (string-based `createPrismTheme({ locale })` retains the full locale registry).
 
 ## Palette {#palette}
 
@@ -205,7 +210,7 @@ restores the saved appearance. Reloading the page also discards the draft.
 
 To save a remote preference, wait for the server to accept the draft, then
 apply the confirmed values with `useSettingsStore.getState().updateSettings(values)`.
-If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.43/packages/prism/src/core/provider-root.tsx)
+If saving fails, keep the draft available for retry. [Provider implementation](https://github.com/omnitron-dev/omni/blob/v0.4.45/packages/prism/src/core/provider-root.tsx)
 
 ### Fixed-LTR provider without RTL bundle (`@omnitron-dev/prism/core/ltr`) {#fixed-ltr-provider}
 
@@ -479,10 +484,13 @@ export function BrandedShell({ children }: { children: ReactNode }) {
 
 ## Curated UI primitives — `@omnitron-dev/prism/ui` {#prism-ui-subpath}
 
-`@omnitron-dev/prism/ui` is Prism's lightweight MUI v9 entry point (116
+`@omnitron-dev/prism/ui` is Prism's lightweight MUI v9 entry point (118
 exports) for consumers that want themed primitives without pulling in heavy
 component bundles: it exports `PrismThemeProvider`, `useTheme`, `useMediaQuery`,
-`PrismIconProvider`, `Scrollbar`, core MUI surfaces/inputs (`Box`, `Stack`,
+`PrismIconProvider`, `selectPrismIcons`, `multilineChipSx` (opt-in wrapping
+helper for long unspaced chip labels while keeping icon/avatar/delete controls
+unshrunk and density-aware `minHeight`; keep the parent `minWidth: 0`),
+`Scrollbar`, core MUI surfaces/inputs (`Box`, `Stack`,
 `Paper`, `Button`, `IconButton`, `Typography`, `Dialog`, `Menu`, `Tooltip`, …),
 and localized date/time inputs (`PrismDatePicker`, `PrismTimePicker`,
 `PrismDateTimePicker`, `datePickerEnUS`, `datePickerRuRU`).
@@ -491,12 +499,19 @@ and localized date/time inputs (`PrismDatePicker`, `PrismTimePicker`,
 
 `PrismIconProvider` from `@omnitron-dev/prism/icons` supplies a semantic icon set
 to layouts, editors, graphs and MUI slots, including portals (`@omnitron-dev/prism/icons`
-also exports `createPrismIcon`, `DuotoneIcon` and 45+ named semantic icons such as
-`AddIcon`, `SearchIcon` and `PanelCollapseIcon`). Its `icons` prop
-accepts a partial `PrismIconSet`; missing slots retain the parent or bundled icon.
-Use `Record<PrismIconName, PrismIconComponent>` for compile-time coverage of every
-slot, and `prismIconNames` to enumerate them. Supplied components accept
-`SvgIconProps`, forward the SVG ref and preserve MUI accessibility semantics.
+also exports `createPrismIcon`, `DuotoneIcon`, `selectPrismIcons`,
+`ThemeModeIcon`, `ThemePickerIcon` [`themePicker` slot for appearance menu
+launchers, distinct from mode options], `CameraIcon` [`camera` slot], and 45+
+named semantic icons such as `AddIcon`, `SearchIcon` and `PanelCollapseIcon`).
+Its `icons` prop accepts a partial `PrismIconSet` and resolves overrides lazily
+per rendered slot (validating React component, `forwardRef`, `memo` and `lazy`
+wrappers without invoking loaders during SSR); missing slots retain the parent
+or bundled icon. Use `selectPrismIcons(profile, names)` to pick a validated
+subset of icon slots for selective per-page bundling (throws `TypeError` on
+unknown slots or invalid components), `Record<PrismIconName, PrismIconComponent>`
+for compile-time coverage of every slot, and `prismIconNames` to enumerate them.
+Supplied components accept `SvgIconProps`, forward the SVG ref and preserve MUI
+accessibility semantics.
 
 ```tsx
 import { PrismIconProvider, type PrismIconSet } from '@omnitron-dev/prism/icons';

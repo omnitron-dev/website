@@ -347,7 +347,7 @@ end-to-end emit guarantee.
 | `EventsService`               | `EVENTS_SERVICE_TOKEN`               | Main API (above)                       |
 | `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Inter-module bus                       |
 | `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Query + replay history                 |
-| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling (`cancelJob` and `dispose` cancel all pending retry timers per job; `schedule()` after `dispose()` and `executeJobNow()` on `cancelled`/`running` jobs throw `BadRequest`; cancelling from inside a listener stops further retries) |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling (`cancelJob` and `dispose` cancel all pending retry timers and call `destroy()` on retired/stopped cron tasks so `node-cron`'s global registry does not leak; `schedule()` after `dispose()` and `executeJobNow()` on `cancelled`/`running` jobs throw `BadRequest`; cancelling from inside a listener stops further retries) |
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema validation                      |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Raw underlying emitter                 |
 | `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Metadata propagation                   |

@@ -277,7 +277,7 @@ const algo = createAlgorithm('sliding-window');
 ```
 
 `createRateLimitMiddleware` supports `globalLimit`, `whitelist` (CIDR/glob),
-`onRateLimited`, and `getTier`. Note that in `v0.4.43`,
+`onRateLimited`, and `getTier`. Note that in `v0.4.45`,
 `skipSuccessfulRequests`, `skipFailedRequests`, and `globalMaxRequests` on the
 HTTP middleware options are declared but not implemented (no-ops).
 
@@ -329,7 +329,12 @@ interface IRateLimitStorage {
     score: number,
     member: string,
     ttl?: number,
-  ): Promise<{ allowed: boolean; count: number }>;
+  ): Promise<ISlidingWindowResult>; // { allowed: boolean; count: number; oldest?: number | null }
+  peekSlidingWindow?(
+    key: string,
+    limit: number,
+    windowStart: number,
+  ): Promise<ISlidingWindowResult>;
   checkAndConsumeTokenBucket(
     key: string,
     capacity: number,
@@ -343,9 +348,14 @@ interface IRateLimitStorage {
 ```
 
 The Redis backend uses atomic `EVAL` Lua scripts for all three algorithms —
-sorted sets for sliding window, counters for fixed window, and a Redis HASH
+sorted sets for sliding window (returning `{ allowed, count, oldest }` in one
+atomic snapshot and implementing non-consuming `peekSlidingWindow` so status
+reads never consume an attempt or extend TTLs, preventing concurrent resets from
+skewing `Retry-After`/`resetAt`), counters for fixed window, and a Redis HASH
 (`HMGET` / `HSET` / `PEXPIRE`) storing fractional token balances for token
-bucket — single-roundtrip per check.
+bucket — single-roundtrip per check. Both `MemoryRateLimitStorage` and
+`RedisRateLimitStorage` isolate token-bucket state under `key`, so
+`TokenBucketAlgorithm.reset()` clears only the requested subject.
 
 ## Tiered plans {#tiered-plans}
 

@@ -61,7 +61,10 @@ method populates the fresh client's cache from that snapshot.
 
 After hydration:
 - Cached queries from the server **don't** refetch on mount
-  (until they go stale per `staleTime`).
+  (until they go stale per `staleTime`). `DehydratedState` omits `QueryRead`
+  and `hydrate()` initializes every entry with `lastReadRevision: 0` and
+  `isReadConfirmed: false` — hydrated SSR snapshots never assert client-side
+  read confirmation.
 - Subscriptions don't carry over — they re-subscribe on the
   client side.
 - Mutation state isn't dehydrated (it's request-local).

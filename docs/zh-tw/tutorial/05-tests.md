@@ -6,7 +6,7 @@ title: "5. 測試"
 description: "為您建置的堆疊提供單元／模組／整合／端對端（E2E）測試涵蓋率。"
 locale: "zh-tw"
 canonicalId: "tutorial/tests"
-canonicalSha256: "86aab82720599688"
+canonicalSha256: "fb44771bb12b45f6"
 ---
 
 # 步驟 5 — 測試 {#step-5-tests}
@@ -18,7 +18,7 @@ canonicalSha256: "86aab82720599688"
 ```bash
 # In each app:
 cd apps/api
-pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.43 @omnitron-dev/netron-browser@0.4.43
+pnpm add -D --save-exact vitest @omnitron-dev/testing@0.4.45 @omnitron-dev/netron-browser@0.4.45
 
 cd ../web
 pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-library/jest-dom jsdom
@@ -345,7 +345,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with: { version: '12.16.1' }
+        with: { version: '12.31.0' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile

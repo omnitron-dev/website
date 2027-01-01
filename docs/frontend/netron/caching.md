@@ -122,7 +122,13 @@ low-level read/write methods live on the **QueryCache**
 
 Direct writes (`set`) and invalidation supersede in-flight reads and signal
 cancellation so a late response from an earlier request cannot overwrite newer
-state. Regular queries and infinite queries store separate cache entries, while
+state. Every query snapshot tracks `QueryRead` (`lastReadRevision: number` and
+`isReadConfirmed: boolean`): `lastReadRevision` advances monotonically once per
+accepted cache read across observers, while local writes (`set`/`update`),
+`invalidate`, `setError`, retry backoff (`onBackoff`) and SSR hydration clear
+`isReadConfirmed` to `false` without rolling back `lastReadRevision`. Remounting
+with retained data and a recorded error surfaces `'error'` status rather than
+hiding the failed background read. Regular queries and infinite queries store separate cache entries, while
 client filter methods (`invalidateQueries`, `removeQueries`, `cancelQueries`)
 match both by the same `QueryFilters`.
 

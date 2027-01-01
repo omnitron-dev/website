@@ -5,7 +5,7 @@ title: "兼容性与状态"
 description: "运行时要求、包边界、版本控制，以及已实现 API 与设计提案之间的区别。"
 locale: "zh"
 canonicalId: "reference/compatibility"
-canonicalSha256: "0fc9b649dfeaef01"
+canonicalSha256: "e9b7107871f25403"
 ---
 
 # 兼容性与状态 {#compatibility-and-status}
@@ -17,7 +17,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 | Titan | Node.js 22 或更高版本（可选 Bun `>=1.2.0`），ESM |
 | Lumen、`titan-lumen`、`netron-react` 和 `testing` | Node.js 22.12 或更高版本（`>=22.12.0`） |
 | Omnitron CLI 与守护进程 | Node.js 22.x 为 22.14+、23.x 为 23.6+，或 24+（[安装要求](../getting-started/installation.md#prerequisites)） |
-| 源码工作区 | pnpm 12.16.1；请使用根目录 `packageManager` 字段中指定的版本 |
+| 源码工作区 | pnpm 12.31.0；请使用根目录 `packageManager` 字段中指定的版本 |
 | TypeScript 应用 | 传统装饰器与装饰器元数据；请参阅[快速开始](../getting-started/quickstart.md) |
 | 浏览器 RPC | `netron-browser`；基于 HTTP 与 WebSocket，独立于 UI 框架 |
 | React 集成 | `netron-react` 与 Prism；请查阅它们的 `peerDependencies` 以了解 React 和 UI 依赖 |
@@ -28,7 +28,7 @@ canonicalSha256: "0fc9b649dfeaef01"
 
 ## 已实现 API 与设计提案 {#implemented-api-versus-design}
 
-[Agent Studio](../omnitron/studio.md#team-room) 和[事件流](../omnitron/flows.md)包含了自 0.4.15 起可用的工作流（当前发布版本：`0.4.43`）。标有 **Design proposal** 或 **Design RFC** 的页面描述了额外的保证或应用级行为。[授权章节](../auth/index.md)即包含此类设计；它并不是一个用来安装完整权限系统的开关。
+[Agent Studio](../omnitron/studio.md#team-room) 和[事件流](../omnitron/flows.md)包含了自 0.4.15 起可用的工作流（当前发布版本：`0.4.45`）。标有 **Design proposal** 或 **Design RFC** 的页面描述了额外的保证或应用级行为。[授权章节](../auth/index.md)即包含此类设计；它并不是一个用来安装完整权限系统的开关。
 
 守护进程定义了 `admin`、`operator` 和 `viewer` 三种操作员角色。访问控制会依据每个方法显式声明的角色列表进行检查。控制平面凭据使用单独的服务身份。有关边界详情，请参阅[认证与 RBAC](../omnitron/auth-rbac.md)；应用层需自行定义其终端用户角色。
 

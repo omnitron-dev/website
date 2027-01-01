@@ -22,6 +22,8 @@ contract or diagnosing compatibility.
 | `Definition`, `Reference` | Service definitions and remote references |
 | `ServiceContract`, `ServiceMetadata`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Shared service-description types |
 | `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Packet construction, operation codes and stream kinds |
+| `CORE_TASK_*` (`CORE_TASK_EMIT`, `CORE_TASK_SUBSCRIBE`, `CORE_TASK_UNSUBSCRIBE`, `CORE_TASK_EXPOSE_SERVICE`, `CORE_TASK_UNEXPOSE_SERVICE`, `CORE_TASK_UNREF_SERVICE`, `CORE_TASK_AUTHENTICATE`, `CORE_TASK_QUERY_INTERFACE`, `CORE_TASK_INVALIDATE_CACHE`) | Explicit wire task names shared between Titan and browser peers so minified builds preserve routing names |
+| `RemoteSubscriptions` | Shared per-connection subscription coordinator used by Titan `RemotePeer` and browser `WebSocketPeer`: coalesces concurrent listeners onto one remote `subscribe`, acknowledges incoming `emit` packets arriving before acceptance and queues up to `1000` pending events (`maxQueued`) for ordered replay, discards queued events on refusal, routes replay errors to `onReplayError`, and clears/rejects pending operations on disconnect |
 | `ErrorCode`, `ErrorCategory`, `ERROR_METADATA`, `decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs` | Error taxonomy, HTTP error response decoding and `Retry-After` delay helpers shared by both ends |
 | `TitanError`, `AggregateError`, `ErrorPool` | Structured failures (`TitanError.responseStatus` retains the raw HTTP transport status separately from mapped `httpStatus`, excluded from RPC wire envelopes) |
 | `createError`, `ensureError`, `isErrorCode` | Error construction and narrowing |

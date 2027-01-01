@@ -90,21 +90,21 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Daemon lifecycle** | `up`, `down`, `ping`, `kill` |
 | **Backend installation and replacement** | `backend status`, `backend install`, `backend installation`, `backend launcher`, `backend select`, `backend upgrade`, `backend abort`, `backend recover`, `backend schema`, `backend guardian`, `backend owner-reconcile prepare`, `backend owner-reconcile acknowledge` |
 | **Local runtime updates** | `runtime verify`, `runtime update prepare`, `runtime update apply`, `runtime update status`, `runtime update reconcile`, `runtime update recover`, `runtime update reserve`, `runtime update discard` |
-| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-transition` |
+| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition` |
 | **Controller builds & releases** | `release build`, `release plan-build`, `release builds [project]`, `release job <id> --follow`, `release stop-build <id>`, `release list`, `release status`, `release show`, `release attest`, `release push`, `release pull`, `release prune`, `release capture-source`, `release preflight` |
 | **Release admission** | `stack check-release <project> <stack> <id>` |
-| **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk prepare`, `sdk reconcile`, `sdk adopt`, `sdk registry`, `sdk vendored`, `sdk recover` |
+| **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk reattest`, `sdk prepare`, `sdk reconcile`, `sdk adopt`, `sdk registry`, `sdk vendored`, `sdk recover` |
 | **Project** | `project add`, `project list`, `project remove`, `project scan`, `project topology`, `project configuration` |
-| **Topology** | `topology refresh`, `topology show`, `topology export`, `topology draft`, `topology plan`, `topology apply` |
+| **Topology** | `topology refresh`, `topology capacity`, `topology show`, `topology export`, `topology draft`, `topology plan`, `topology apply` |
 | **Stack** | `stack list`, `stack create`, `stack delete`, [`stack status`, `stack progress`, `stack diagnose`](#inspect-one-stack), [`stack revalidate`](#revalidate-local), [`stack reload-gateway`](#reload-local-gateway), `stack prepare-release`, `stack start`, `stack stop`, `stack resume`, `stack runtime`, `stack account`, `stack maintenance`, `stack confirm-start`, `stack confirm-stop`, `stack plan-recovery`, `stack prepare-rehearsal`, `stack rehearse-migrations`, `stack review-host-bindings`, `stack install-host-configs`, `stack select-placement`, `stack verify-wallet-addresses` |
 | **App lifecycle & watch** | `start`, `stop`, `restart`, `reload`, `watch status`, `watch suspend`, `watch resume` |
 | **Information & system** | `list` (alias `ls`), `status`, `config`, `init`, `system`, `audit` |
 | **Monitoring** | `logs`, `monit`, `health`, `metrics`, `health-check`, [`telemetry reset`](#telemetry-reset), `discover` |
 | **Scaling** | `scale` |
-| **Diagnostics** | `doctor`, `inspect`, `exec`, `env` |
+| **Diagnostics & storage** | `doctor`, `storage roots`, `inspect`, `exec`, `env` |
 | **Database schema** | `migrate status`, `migrate verify`, `migrate up`, `migrate down` |
 | **Remote** | `remote add`, `remote remove`, `remote list`, `remote status`, `remote restart` |
-| **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, `fleet publish-assets`, `fleet recover`, `fleet upgrade`, `fleet rollout`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
+| **Fleet** | `fleet status`, `fleet health`, `fleet metrics`, `fleet list`, `fleet drain`, `fleet resume`, `fleet release-offline`, `fleet publish-assets`, `fleet verify-assets`, `fleet recover`, `fleet upgrade`, `fleet rollout`, `fleet rollout system-preview`, [Linux system delivery](./cluster.md#linux-system-delivery), [gateway staging](./releases.md#prepare-gateway) |
 | **Cluster** | `cluster status`, `cluster step-down` |
 | **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete`, `secret generate`, `secret copy`, `secret rotate-rpcauth`, `secret sync-probe-netrc` |
 | **Deployment** | `deploy [project]`, `deploy build` |
@@ -132,6 +132,10 @@ Use `omnitron topology refresh <project> <stack> --release <id>` to read the
 declarations of a prepared candidate for an independently owned local stack.
 The administrator can capture them while the previous release is running. See
 [local release preparation](./releases.md#pin-a-local-stack).
+
+`omnitron topology capacity <project> <stack> [--draft]` compares the stack's
+declared `capacity` policy against configured, ready and planned replicas and
+optionally stages eligible additions into the topology draft.
 
 `omnitron topology show <project> <stack>` reads configured, desired and observed
 placement. `export` writes portable JSON; `draft <project> <stack> <file>` saves a
@@ -175,7 +179,11 @@ Before scheduling an owner restart, install the candidate, then run its CLI agai
 omnitron --json backend select <installed-sha256> --check
 ```
 
-The result identifies the current and proposed releases and the migration scope. You can run this check while applications are online. Selection repeats the checks under the installation lock after the backend and owner have stopped. An independently supervised worker with cluster coordination disabled compares its complete SQLite migration registry in both releases. Controllers, enrolled workers and installations without a proven managed role compare both registries. Changed worker migrations require a separate data transition. A successful cold-selection check does not establish live owner compatibility. Use `backend upgrade --check` for that decision.
+The result identifies the current and proposed releases and the migration scope;
+its JSON also reports `directPairRestartProtocol: 1` when direct cold A→C
+replacement is supported and `infrastructure.ownerActions`
+(`redeliver` / `inspect-receipt`) for user-service controller-managed apps that
+need a fresh delivery or receipt check before an owner switch. You can run this check while applications are online. Selection repeats the checks under the installation lock after the backend and owner have stopped. An independently supervised worker with cluster coordination disabled compares its complete SQLite migration registry in both releases. Controllers, enrolled workers and installations without a proven managed role compare both registries. Changed worker migrations require a separate data transition. A successful cold-selection check does not establish live owner compatibility. Use `backend upgrade --check` for that decision.
 
 Warm backend review requires `backendHandoffReviewProtocol: 1` on the controller
 and guardian. `backend upgrade <sealed-dist> --check --json` reports the reviewed
@@ -323,8 +331,17 @@ returns the prepared plan for review. A separate process reclaims the temporary
 build directory. Keep the same `OMNITRON_DEV_CACHE` when inspecting cleanup.
 
 Run `pnpm exec xec update local-cleanup --status` to see each registered
-workspace, its last removal attempt and any error. After an interruption, run
-`pnpm exec xec update local-cleanup` to resume. The worker checks the directory's
+workspace, its last removal attempt and any error, or
+`pnpm exec xec update local-cleanup --installed --status` / `--review <sha256>`
+to inspect and retire unreferenced installed runtimes under
+`$OMNITRON_HOME/runtime/releases/` (protecting the 5 newest versions, recently
+touched trees, and active/rollback/Docker references). After an interruption, run
+`pnpm exec xec update local-cleanup` to resume. Clean local commits reuse a
+verified frozen `node_modules` tree under `.runtime-build.lock`, and build-space
+checks detect macOS disk-image backing volumes automatically (raise the 1/64
+capacity floor, clamped to 1–8 GiB, with `OMNITRON_DEV_CACHE_RESERVE_MIB`).
+Supporting Xec update subcommands also include `xec update revalidate`,
+`xec update reattest`, `xec update deploy` and `xec update host-auto`. The worker checks the directory's
 identity and the build lock before removal. The installed runtime and update
 receipt remain available throughout cleanup.
 
@@ -515,6 +532,8 @@ exits nonzero on refusal.
 | Option | Effect |
 | --- | --- |
 | `--infrastructure <mode>` | `preserve`: review an application restart on the same owner and retained containers |
+| `--add-application <name>` | With `--infrastructure preserve`, review adding one independent application (no startup dependencies or migrations) on a recipient supporting `stoppedStackReconciliation` |
+| `--return-expansion <digest>` | With `--infrastructure preserve` and `--deployment-review`, review returning from a single-application expansion |
 | `--prepared <digest>` | Recheck an exact prepared replacement source |
 | `--recovery-release <id>` | Review a return release qualified for writes on the migrated schema |
 | `--recovery-run <uuid>` | Native qualification run ID for the recovery release |
@@ -548,6 +567,8 @@ separate responsibilities.
 | `omnitron service install --prepare --owner-runtime <sha256>` | Prepare an installed owner version separately from the selected guardian/backend |
 | `omnitron service publish-system-plan <previous-record> <target-record>` | The dedicated Linux service account publishes its checked supervision record and retains the predecessor. |
 | `omnitron service system-pair <action>` | The host administrator reviews, installs or starts the dedicated systemd pair. Install and start require the exact review. |
+| `omnitron service system-preview --account <name> --instance <path> --state <path> --baseline <digest> --target <digest> --project <name> --stack <name>` | Reads both retained runtime previews under the dedicated Linux service identity. |
+| `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`); `--recovery-review` also accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator. |
 | `omnitron service uninstall` | Stop the supervised daemon and remove the service |
 | `omnitron service status` | Whether the OS is supervising, and what it reports |
 
@@ -597,11 +618,12 @@ in-progress launch before retrying.
 | `omnitron sdk init` | Prepare the consumer workspace pnpm hook and distribution lockfile |
 | `omnitron sdk dev [checkout]` | Select a local SDK and watch it; `--stack <name>` enables refresh of watched local applications; `--reuse-only <digest>` reuses a verified build without rebuilding |
 | `omnitron sdk dev [checkout] --stack <name> --start-stopped --review <digest>` | Build the SDK, start a stopped local working tree on reviewed infrastructure and continue watching. Add `--no-watch` for a single run. |
-| `omnitron sdk status [--stack <name>]` | Verify imports and show the active source. For a stack, compare its SDK outputs and current owner generations with the recorded refresh receipts. Supports global `--json`. |
+| `omnitron sdk status [--stack <name>] [--explain]` | Verify imports and show the active source. For a stack, compare its SDK outputs and current owner generations with the recorded refresh receipts. `--explain` runs an offline diagnostic of local registry metadata, checkout revision/tree, lockfile/inputs, resolved SDK versions and `previous.identity` (`device-changed-without-uuid`; new macOS receipts bind APFS volume UUID + inode) without contacting the owner (`admission: "not-checked"`). Supports global `--json`. |
+| `omnitron sdk reattest --stack <name> --revision <sha> [--project-dir <path>] [--check] [--review <digest>]` | Confirm one fresh `preserve` launch (or a change restricted to declared `staticCheckoutFiles`) on an unchanged accepted registry SDK without touching other stacks. |
 | `omnitron sdk prepare [checkout] --check` | Find out whether the next development selection needs a recovery snapshot. Omit `--check` to retain it while consumers are serving. |
 | `omnitron sdk reconcile --stack <name> --check` | Inspect a recorded SDK launch against the owner. Omit `--check` to confirm an acknowledged launch. |
 | `omnitron sdk adopt --stack <name> --check` | With consumers stopped, review current files. `--review <digest>` accepts the reviewed state and keeps the earlier uncertain attempt in history. |
-| `omnitron sdk registry [--prepare <candidate> \| --prepared <token>] [--check] [--review <digest>] [--previous <checkout>] [--registry-artifacts <dir>] [--previous-registry-artifacts <dir>] [--start-stopped]` | Restore or prepare a reviewed frozen registry SDK transition with explicit rollback artifacts |
+| `omnitron sdk registry [--prepare <candidate> \| --prepared <token>] [--check] [--review <digest>] [--previous <checkout>] [--registry-artifacts <dir>] [--previous-registry-artifacts <dir>] [--start-stopped]` | Restore or prepare a reviewed frozen registry SDK transition with explicit rollback artifacts (set `OMNITRON_SDK_INSPECTION_PNPM` to an absolute pnpm binary when inspecting a peer local project pinning a different pnpm) |
 | `omnitron sdk vendored` | Restore the committed SDK archives and verify their lockfile integrity, installed files and transitive packages |
 | `omnitron sdk recover [--stack <name>]` | Restore retained SDK bytes and dependency bindings without rebuilding or installing |
 
@@ -671,11 +693,11 @@ infrastructure to a subset of the project's apps.
 | `omnitron stack status <project> <stack> [--deployment-review <digest>] [--wait-healthy <seconds>]` | Per-app status within the stack (and optional remote deployment confirmation wait) |
 | `omnitron stack progress <project> [stack]` | Latest remote transfer observation per stack, node and app, including its operation ID and any release ID |
 | `omnitron stack diagnose <project> <stack>` | Read-only prerequisite checks and planned changes before start |
-| `omnitron stack revalidate <project> <stack> [--review <digest>]` | Administrator preview or confirmation of [preserved container observations](#revalidate-local). Leaves applications stopped or running as found. |
+| `omnitron stack revalidate <project> <stack> [--checkout-restart] [--review <digest>]` | Administrator preview or confirmation of [preserved container observations](#revalidate-local) (`--checkout-restart` bridges a previous local backend predating checkout gateway restart recovery). Leaves applications stopped or running as found. |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> [--revalidate] [--review <digest>]` | Administrator preview or confirmation of a [local gateway Lua reload](#reload-local-gateway) on a running local working-tree stack with preserved containers (`--revalidate` checks after a Docker restart). |
 | `omnitron stack reload-gateway <project> <stack> --from <sha> --to <sha> --retained-stop <uuid> [--review <digest>]` | [Review a local gateway change after a cold start without launching applications.](#reload-local-gateway) |
 | `omnitron stack prepare-release <project> <stack> <release> [--build-run <id>] [--release-root <dir>] [--declarations <sha256>] [--file-transfer <id>]` | Fetch a missing release from the configured store, check target admission and stage archives on a local or remote stack |
-| `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. |
+| `omnitron stack start <project> <stack> [--release <id>] [--reinstall] [--add-application <name> \| --return-expansion <digest>] [--deployment-review <digest>] [--wait-healthy <seconds>]` | Start the stack. An explicit release becomes the durable local selection. Later starts reuse it. With `--infrastructure preserve`, `--add-application` / `--return-expansion` apply or reverse a single-application expansion. |
 | `omnitron stack start <project> <stack> --working-tree` | Start a stopped local stack from its registered source and clear its release selection. Release-only stacks refuse this option. |
 | `omnitron stack resume <project> <stack>` | Resume the retained release on the nodes in a confirmed cluster stop. Partial and unconfirmed results exit nonzero. Inspect each node in `--json` output. |
 | `omnitron stack stop <project> <stack> [--keep-infrastructure] [--for-runtime <artifact> --backup-window-minutes <1-60>] [--dry-run] [--review <digest>]` | Inspect every target with `--dry-run`. The default stops applications and containers, retaining volumes. Add `--keep-infrastructure` to stop applications while preserving containers and ownership. Use the same mode and digest for execution. |
@@ -816,7 +838,7 @@ A placement decision identifies the destination. Verify runtime health and appli
 
 ## App lifecycle {#app-lifecycle}
 
-`omnitron watch` controls source observation for one application. Use `omnitron watch status <app>` to inspect its registration, `omnitron watch suspend <app>` to hold it while the process runs, and `omnitron watch resume <app> <receipt>` to restore that registration for future changes.
+`omnitron watch` controls source observation for one application. Use `omnitron watch status <app>` to inspect its registration (printing `Source build <state> · attempt <N> · accepted <N|none>` when present), `omnitron watch suspend <app>` to hold it while the process runs, and `omnitron watch resume <app> <receipt>` to restore that registration for future changes.
 
 These commands accept an `[app]` argument. With no app, they
 operate on **all** managed apps.
@@ -830,7 +852,7 @@ for a structured observation of the resulting application state.
 | `omnitron start [app]` | Start a named app through the running daemon. A fleet-wide start can also start a stopped daemon. |
 | `omnitron stop [app] [-f]` | Stop the selected applications. Pass `--force` to request a forced stop. |
 | `omnitron restart [app]` | Stop + start |
-| `omnitron reload [app]` | Reload a named supervised application one child at a time. Classic applications restart. The current bulk command invokes a full restart. |
+| `omnitron reload [app]` | Reload supervised children sequentially for a named bootstrap application, stopping on the first child failure, identity change or 30-second health timeout. Classic applications restart. The current bulk command invokes a full restart. |
 
 Use a full application name such as `omnitron start project/test/api` or `omnitron stop project/test/api` to limit the request to one process group. An existing application uses its registered launch definition, including after a project reload. A short name shared by two stacks requires the operator to select the full name. When a registered handle is missing, start and restart accept a declaration from its matching project and stack. If a named start cannot reach the daemon, it exits with an error. Starting the daemon with `omnitron up` can also start its configured stacks. Use `omnitron stop all` to address every managed application. These operations require a responsive daemon. Always confirm the observed application state with `omnitron list --json` after an unavailable-daemon message or a dropped connection instead of retrying blindly. Use `omnitron down` for an explicit daemon shutdown.
 
@@ -936,7 +958,7 @@ confirmation (`storage.status`). Supports `--json`.
 
 | Option | Effect |
 | --- | --- |
-| `--local-postgres-waits` | Inspect aggregate waits and table counters using the local control-plane PostgreSQL profile |
+| `--local-postgres-waits` | Inspect aggregate waits, table counters, whole-database `databaseBytes`, relation sizes (`metrics_samples`, `logs`, `sync_ingested`) and `metrics_samples` index sizes/scans using the local control-plane PostgreSQL profile |
 
 ### `omnitron telemetry reset` {#telemetry-reset}
 
@@ -1007,7 +1029,7 @@ came from, so this table is the same list the output uses:
 | `daemon` | Whether it answers, how fast, whether it restarted recently, whether it is aggregating metrics |
 | `app` | Managed apps and their sub-processes, and the ports they claim against the ports they answer on |
 | `disk` | Free space on the instance filesystem and Linux RAID or NVMe health. [Inspect a storage alert](./diagnostics.md#host-storage-health). |
-| `infra` | Infrastructure containers, their health, their published ports, and containers detached from the stack |
+| `infra` | Infrastructure containers, their native probe freshness (`infra.health-probe`), storage/MinIO capacity margins (`infra.minio-capacity`, `infra.storage-reserve`, `infra.volume-capacity`, `infra.volume-comparison`), their published ports, and containers detached from the stack |
 | `db` | Reachability, the tables the daemon needs, pending migrations, and table size/bloat on `public.logs` and `public.metrics_samples` (including oldest-row age and guidance to preview `omnitron telemetry reset --scope <metrics\|logs> --dry-run`) |
 | `build` | Sources newer than their build output, sources never built, and a daemon older than the build it is running |
 | `webapp` | Whether the console is being served and whether its proxy reaches the daemon |
@@ -1021,6 +1043,8 @@ came from, so this table is the same list the output uses:
 | Option | Effect |
 | ------ | ------ |
 | `--json` | Machine-readable output (see below) |
+| `--volumes-only` | Inspect mounted volumes on demand (grouped by socket fingerprint, device and filesystem ID, detecting `capacityVaries`) |
+| `--compare-volumes <file>` | Compare current mounted volume observations against a saved `--volumes-only` JSON snapshot |
 
 Exit code is `1` when any finding has severity `error`, so it
 works as a CI gate.
@@ -1072,6 +1096,21 @@ check reads the files rather than asking the daemon, because a
 daemon holding a config it loaded hours ago cannot tell you the
 file has been edited since.
 
+### `omnitron storage roots` {#omnitron-storage-roots}
+
+Preview or save instance-local filesystem identities (`device` + `inode`) for
+optional controller storage batch reservations (seedable via
+`OMNITRON_STORAGE_VM_ROOT`, `OMNITRON_STORAGE_BACKING_ROOT` and
+`OMNITRON_STORAGE_SCRATCH_ROOT`):
+
+```bash
+omnitron storage roots --vm /var/lib/vm --backing /mnt/backing --scratch /mnt/scratch --check
+omnitron storage roots --vm /var/lib/vm --backing /mnt/backing --scratch /mnt/scratch --review <digest>
+```
+
+Add `--native` to target the native local host directly. See
+[Storage roots and batch reservations](./infrastructure.md#storage-roots-and-batch-reservations).
+
 ### `omnitron inspect <app>` {#omnitron-inspect-app}
 
 Deep diagnostics for an app — services exposed, memory
@@ -1114,7 +1153,7 @@ Use the same [role and process checks](#check-a-running-node) for local and remo
 | `omnitron remote add <alias> <host> [-p port] [-t tags]` | Register a remote (default port `9700`) |
 | `omnitron remote remove <alias>` | Unregister |
 | `omnitron remote list` | List registered remotes |
-| `omnitron remote status <alias>` | Inspect running roles, owner observations and application processes |
+| `omnitron remote status <alias\|uuid> [--health]` | Inspect running roles, owner observations and application processes by alias or exact registered node UUID (pass `--health` to include current daemon/app health with bounded failure codes) |
 
 ## Fleet operations {#fleet-operations}
 
@@ -1125,6 +1164,13 @@ Aggregate across all remotes (and the local daemon).
 | `omnitron fleet status` | Status across the fleet |
 | `omnitron fleet health` | Health across the fleet |
 | `omnitron fleet metrics` | Aggregated metrics across the fleet |
+| `omnitron fleet list` | List fleet members with heartbeat freshness and active placement-hold revisions |
+| `omnitron fleet drain <member-id> [--apply]` | Preview (default) or place an exact-endpoint placement hold; running processes stay up |
+| `omnitron fleet resume <member-id> [--revision <rev>] [--apply]` | Preview or clear a placement hold when the member has a fresh heartbeat (`<= 30s`) and matching revision |
+| `omnitron fleet release-offline <member-id> [--revision <rev>] [--apply]` | Preview or clear a placement hold on an offline member and mark it offline (`admin`) |
+| `omnitron fleet verify-assets --local --request <file> --request-sha256 <sha256> --receipt <file> --receipt-sha256 <sha256>` | Verify a previously published local static asset pool against pinned request and receipt bytes |
+| `omnitron fleet rollout system-preview <inboxId> --manifest <digest> --review <digest> --project <name> --stack <name>` | Observe a direct Linux system transition without stopping workloads |
+| `omnitron fleet rollout system-transition <operation> <inboxId>` | Drive or inspect a Linux system transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `status`) |
 
 For a registered Linux system, follow [delivery and transition](./cluster.md#linux-system-delivery).
 For application assets, see [gateway staging and publication](./releases.md#prepare-gateway).
@@ -1253,7 +1299,7 @@ custom) provisioned per app's `omnitronConfig.infrastructure`.
 | `omnitron infra logs [service] [-f] [-n N]` | View logs for one or all infra services |
 | `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Open the local stack’s PostgreSQL shell or run SQL once. The command returns the client exit status. |
 | `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Open the local stack’s Redis shell or execute a Redis command in the selected database. |
-| `omnitron infra migrate [app] [--stack <project>/<stack>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | With `--stack`, review (`--dry-run`), execute (`--review` + `--request-id` after stopping apps with `--keep-infrastructure`) or inspect (`--status`) migrations through the registered stack owner (`OmnitronProject`). Without `--stack` on a standalone ecosystem, run workspace `pnpm run migrate` scripts in dependency order. See [Database migrations](./migrations.md#preview-and-diagnosis). |
+| `omnitron infra migrate [app] [--stack <project>/<stack>] [--release <id> --ledger <file>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | With `--stack`, review (`--dry-run`), execute (`--review` + `--request-id` after stopping apps with `--keep-infrastructure`) or inspect (`--status`) migrations through the registered stack owner (`OmnitronProject`); add `--release <id> --ledger <file>` for prepared local release migrations with per-program ledgers. Without `--stack` on a standalone ecosystem, run workspace `pnpm run migrate` scripts in dependency order. See [Database migrations](./migrations.md#preview-and-diagnosis). |
 | `omnitron infra reset --yes` | Recreate owned containers using their existing volumes. |
 
 Direct infrastructure mutations require a standalone installation. For projects declaring named stacks, use the project and stack lifecycle to provision or remove containers. An enrolled node requires admission through the cluster lifecycle protocol. Direct container operations verify ownership and use the observed Docker ID before removal.
@@ -1355,7 +1401,11 @@ Read commands distinguish missing diagnostic data from an empty index and still
 show uncovered stacks when no backups or schedules exist. A previously failed
 scheduled pass remains a warning in an otherwise successful status query.
 
-`omnitron backup schedules` reports the effective database transfer budget beside
+`omnitron backup schedules` reports the effective database transfer budget and
+`databaseFreshness` (`source: 'postgres-index'`, partitioning inventoried local
+PostgreSQL databases into `withinSchedule`, `overdue`, `missing`, `unscheduled`,
+`excluded`, `unconfirmed`, plus `unreachableStacks` and `inventoryIncomplete`,
+also included in `omnitron backup list`) beside
 the schedules and their last outcomes; `--json` returns the same diagnostic data.
 An expired budget is a failed operation, never a successful partial backup.
 PostgreSQL restores ignore personal `psql` startup files and stop at the first SQL

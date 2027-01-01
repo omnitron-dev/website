@@ -2,16 +2,16 @@
 sidebar_position: 5
 id: "pl/titan/di/multi-injection"
 slug: "/pl/docs/titan/di/multi-injection"
-title: "Wielokrotne wstrzykiwanie"
+title: "Wstrzykiwanie wielokrotne"
 description: "Jeden token, wielu dostawców — kanoniczny wzorzec dla wtyczek, walidatorów i łańcuchów middleware."
 locale: "pl"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "073a9fcea4bd091b"
+canonicalSha256: "eae7cd9002252d86"
 ---
 
-# Wielokrotne wstrzykiwanie {#multi-injection}
+# Wstrzykiwanie wielokrotne {#multi-injection}
 
-Wielokrotne wstrzykiwanie (ang. *multi-injection*) polega na powiązaniu jednego tokenu z wieloma dostawcami. Rozwiązanie takiego tokenu zwraca tablicę zawierającą wszystkich zarejestrowanych dostawców. Jest to fundament każdego wzorca wtyczek i rejestrów w Titan.
+Wstrzykiwanie wielokrotne polega na powiązaniu jednego tokena z wieloma dostawcami. Rozwiązanie takiego tokena zwraca tablicę zawierającą wszystkich z nich. Stanowi to fundament każdego wzorca wtyczek lub rejestru w Titan.
 
 ## Podstawowy wzorzec {#the-basic-pattern}
 
@@ -51,9 +51,9 @@ class PasswordValidator implements IValidator {
 class ValidationModule {}
 ```
 
-(Właściwość `useExisting` jest również akceptowana w czasie wykonania przez `defineExisting` / `@Module`, natomiast typ `ProviderWithToken` definiuje właściwość aliasu jako `useToken`.)
+(`useExisting` jest również akceptowane w czasie wykonywania poprzez `defineExisting` / `@Module`, natomiast `ProviderWithToken` typuje właściwość aliasu jako `useToken`.)
 
-Konsument wstrzykuje tablicę za pomocą `@InjectAll` (lub `@InjectMany`) z pakietu `@omnitron-dev/titan/decorators` — **nie** za pomocą `@Inject`, który rozwiązuje tylko pierwszego dostawcę:
+Konsument wstrzykuje tablicę za pomocą `@InjectAll` (lub `@InjectMany`) z pakietu `@omnitron-dev/titan/decorators` — **nie** przez `@Inject`, który rozwiązuje wyłącznie pierwszego dostawcę:
 
 ```typescript
 @Service('signup@1.0.0')
@@ -70,34 +70,34 @@ class SignupService {
 }
 ```
 
-Tablica zawiera każdego dostawcę zarejestrowanego dla tokenu `VALIDATORS`, w kolejności ich rejestracji. Nowe walidatory w nowych modułach są automatycznie dołączane bez konieczności modyfikowania konsumenta.
+Tablica zawiera każdego dostawcę zarejestrowanego pod tokenem `VALIDATORS`, w kolejności ich rejestracji. Rejestracje dostawców wielokrotnych o czasie życia innym niż transient otrzymują prywatne klucze pamięci podręcznej typu `Symbol`, dzięki czemu wielu dostawców pod tym samym tokenem (lub w kontenerach nadrzędnych) nigdy nie koliduje w `instances` ani w `scopedInstances`; metody `resolveAll` i `resolveMany` przekazują kontenerom podrzędnym własność dziedziczonych zasobów zakresowych/żądaniowych, pozostawiając singletony w kontenerze rejestrującym. Nowe walidatory w nowych modułach wpinają się bez konieczności modyfikowania konsumenta.
 
 > **Używaj `@InjectAll` / `resolveAll` — nie `@Inject` / `resolve`:**
-> Dekoratory `@InjectAll(token)` i `@InjectMany(token)` są eksportowane z
-> `@omnitron-dev/titan/decorators` (nie z głównego punktu wejścia `@omnitron-dev/titan`).
-> Programowo należy wywołać `container.resolveAll(VALIDATORS)` — zwykłe
+> `@InjectAll(token)` i `@InjectMany(token)` są eksportowane z
+> `@omnitron-dev/titan/decorators` (a nie z głównego punktu wejścia `@omnitron-dev/titan`).
+> Programowo wywołuj `container.resolveAll(VALIDATORS)` — zwykłe
 > `container.resolve(VALIDATORS)` rozwiązuje **tylko pierwszego** zarejestrowanego
-> dostawcę. Podczas programowej rejestracji dla tokenu niebędącego tokenem typu multi przekaż
-> `{ multi: true }` jako trzeci argument wywołania `container.register(token, provider, { multi: true })`
-> (lub utwórz token za pomocą `createMultiToken<T>(name)`).
+> dostawcę. Podczas programowej rejestracji pod tokenem, który nie jest wielokrotny, przekaż
+> `{ multi: true }` jako trzeci argument do `container.register(token, provider, { multi: true })`
+> (albo utwórz token za pomocą `createMultiToken<T>(name)`).
 
 ## Dlaczego to ma znaczenie {#why-this-matters}
 
-Alternatywa — rejestr utrzymywany przez konsumenta — silnie wiąże konsumenta z dostawcami rozszerzeń. Dodanie nowego walidatora wymaga wtedy edycji konsumenta. W przypadku wielokrotnego wstrzykiwania konsument zależy od tokenu, a współtwórcy również zależą od tego samego tokenu. Oba elementy nigdy nie łączą się bezpośrednio.
+Alternatywa — rejestr utrzymywany przez konsumenta — ściśle sprzęga konsumenta z dostawcami rozszerzeń. Dodanie nowego walidatora wymaga wtedy edycji konsumenta. Przy wstrzykiwaniu wielokrotnym konsument zależy od tokena i dostawcy również zależą od tokena. Obie strony nigdy nie wchodzą ze sobą w bezpośrednią zależność.
 
-To podstawa każdego punktu rozszerzalności w Titan:
+To stanowi rdzeń każdego punktu rozszerzalności w Titan:
 
-- **Wskaźniki kondycji (health indicators)** — moduły dostarczają implementacje, a agregator je konsumuje.
-- **Middleware DI** — moduły dostarczają implementacje, a kontener je konsumuje.
-- **Middleware Netron RPC** — moduły dostarczają implementacje, a Netron je konsumuje.
-- **Zadania faz cyklu życia** — moduły dostarczają implementacje, a koordynator je konsumuje.
-- **Niestandardowe procedury obsługi zdarzeń** — moduły dostarczają implementacje, a szyna zdarzeń je konsumuje.
+- **Wskaźniki kondycji** — moduły dostarczają, agregator konsumuje.
+- **Middleware DI** — moduły dostarczają, kontener konsumuje.
+- **Middleware RPC Netron** — moduły dostarczają, Netron konsumuje.
+- **Zadania faz cyklu życia** — moduły dostarczają, koordynator konsumuje.
+- **Własne procedury obsługi zdarzeń** — moduły dostarczają, szyna zdarzeń konsumuje.
 
-Wszystkie z nich wykorzystują pod spodem wielokrotne wstrzykiwanie.
+Wszystkie one wykorzystują pod spodem wstrzykiwanie wielokrotne.
 
-## Wielomodułowe tokeny typu multi {#cross-module-multi-tokens}
+## Tokeny wielokrotne między modułami {#cross-module-multi-tokens}
 
-Tokeny typu multi komponują się między modułami. Jeśli moduł A rejestruje dwóch dostawców, a moduł B jednego, konsument importujący oba moduły otrzyma wszystkich trzech:
+Tokeny wielokrotne komponują się między modułami. Jeśli moduł A rejestruje dwóch dostawców, a moduł B jednego, konsument importujący oba moduły otrzymuje wszystkich trzech:
 
 ```typescript
 @Module({
@@ -126,11 +126,11 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-Agregacja wynika bezpośrednio z kompozycji `imports` w czasie wykonania. Wystarczy usunąć `ExtraValidatorsModule` z modułu głównego, a `SignupService` zobaczy wyłącznie podstawowe walidatory — bez żadnych innych zmian w kodzie.
+Akumulacja wynika z kompozycji `imports` w czasie wykonywania. Usuń `ExtraValidatorsModule` z modułu głównego, a `SignupService` zobaczy wyłącznie podstawowe walidatory — bez żadnych innych zmian w kodzie.
 
 ## Kolejność {#order}
 
-Dostawcy są rejestrowani w kolejności odkrywania ich modułów, zgodnie z grafem `imports`. Wewnątrz modułu rejestracja przebiega według kolejności w tablicy `providers`. Wynik jest deterministyczny, lecz powiązany z kolejnością importów, więc jeśli kolejność ma znaczenie (na przykład w łańcuchach middleware), określ ją jawnie:
+Dostawcy są rejestrowani w kolejności odnajdywania ich modułów, co wynika z grafu `imports`. W obrębie modułu rejestracja przebiega zgodnie z kolejnością w tablicy `providers`. Wynik jest deterministyczny, ale powiązany z kolejnością importów, więc jeśli kolejność ma znaczenie (na przykład w łańcuchach middleware), określ ją jawnie:
 
 ```typescript
 interface IMiddleware {
@@ -148,7 +148,7 @@ class OrdersService {
 
 ## Opcjonalne puste tablice {#optional-empty-arrays}
 
-Gdy dla tokenu `VALIDATORS` nie zarejestrowano żadnego dostawcy, `container.resolveAll(VALIDATORS)` zwraca pustą tablicę `[]` (podczas gdy `container.resolve(VALIDATORS)` rzuca `DependencyNotFoundError`). Zawsze używaj `resolveAll` / `@InjectAll`, aby przypadek braku zarejestrowanych dostawców działał bez błędów:
+Gdy pod tokenem `VALIDATORS` nie zarejestrowano żadnego dostawcy, `container.resolveAll(VALIDATORS)` zwraca pustą tablicę `[]` (podczas gdy `container.resolve(VALIDATORS)` rzuca błąd `DependencyNotFoundError`). Zawsze używaj `resolveAll` / `@InjectAll`, aby przypadek braku dostawców działał bez zakłóceń:
 
 ```typescript
 const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
@@ -157,11 +157,11 @@ for (const v of validators) v.validate(input);         // loop is a no-op
 
 ## Łączenie rejestracji wielokrotnych i pojedynczych {#mixing-multi-and-single}
 
-Zarejestrowanie dostawcy z opcją `multi: true` dla tokenu, który ma już pojedynczą rejestrację, przekształca rejestrację tego tokenu w listę wielu dostawców zawierającą zarówno pierwotnego, jak i nowego dostawcę (nie powoduje to błędu). Zarejestrowanie *drugiego* pojedynczego dostawcy bez `multi: true` (oraz bez `{ override: true }`) rzuca `DuplicateRegistrationError`. Aby uniknąć niejednoznaczności, konsekwentnie używaj każdego tokenu wyłącznie jako pojedynczego albo wyłącznie jako wielokrotnego (`createMultiToken<T>`).
+Zarejestrowanie dostawcy z opcją `multi: true` pod tokenem, który ma już pojedynczą rejestrację, przekształca rejestrację tego tokena w listę wielu dostawców zawierającą zarówno pierwotnego dostawcę, jak i nowego (nie jest wtedy rzucany błąd). Zarejestrowanie *drugiego* pojedynczego dostawcy bez `multi: true` (i bez `{ override: true }`) rzuca błąd `DuplicateRegistrationError`. Konsekwentnie utrzymuj każdy token jako pojedynczy albo wielokrotny (`createMultiToken<T>`), aby uniknąć niejednoznaczności.
 
 ## Praktyczny przykład — wskaźniki kondycji {#a-real-example--health-indicators}
 
-Moduł ekosystemowy `titan-health` wykorzystuje wielokrotne wstrzykiwanie, dzięki czemu dowolny moduł może dostarczyć własny wskaźnik bez modyfikowania konsumenta:
+Moduł ekosystemu `titan-health` wykorzystuje wstrzykiwanie wielokrotne, dzięki czemu dowolny moduł może dostarczyć własny wskaźnik bez modyfikowania konsumenta:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
@@ -184,12 +184,12 @@ class StripeHealth implements IHealthIndicator {
 class PaymentsModule {}
 ```
 
-Dodanie `PaymentsModule` do modułu głównego dołącza ten wskaźnik do agregatora kondycji. Usunięcie modułu usuwa wskaźnik. Żaden inny fragment kodu nie wymaga zmian.
+Dodanie `PaymentsModule` do modułu głównego dołącza wskaźnik do agregatora kondycji. Usunięcie modułu usuwa ten wskaźnik. Żaden inny kod nie ulega zmianie.
 
-Dokładna nazwa i struktura tokenu należą do `titan-health`; przedstawiony powyżej wzorzec jest ogólnym sposobem wykorzystania wielokrotnego wstrzykiwania.
+Dokładna nazwa i struktura tokena należą do `titan-health`; przedstawiony powyżej wzorzec jest ogólną recepturą na wstrzykiwanie wielokrotne.
 
 ## Antywzorce {#anti-patterns}
 
-- **Pominięcie `multi: true`.** Bez `multi: true` (lub `createMultiToken` z jawnym `{ multi: true }` w `container.register`) druga rejestracja rzuca `DuplicateRegistrationError`, chyba że przekazano `{ override: true }`.
-- **Używanie `@Inject` / `container.resolve` na tokenie typu multi.** Oba zwracają wyłącznie pierwszego dostawcę (a `resolve` rzuca błąd, gdy lista jest pusta); zawsze używaj `@InjectAll` (z `@omnitron-dev/titan/decorators`) oraz `container.resolveAll`.
-- **Zachowanie zależne od kolejności bez jawnego sortowania.** `resolveAll` zwraca przy każdym wywołaniu nową tablicę uporządkowaną według kolejności rejestracji. Jeśli konsument zakłada określoną kolejność, zapisz ją bezpośrednio w samych dostawcach (np. pole `priority` i etap sortowania) — nie polegaj na przypadkowej kolejności importów.
+- **Pominięcie `multi: true`.** Bez `multi: true` (lub `createMultiToken` z jawnym `{ multi: true }` w `container.register`) druga rejestracja rzuca błąd `DuplicateRegistrationError`, chyba że przekazano `{ override: true }`.
+- **Używanie `@Inject` / `container.resolve` na tokenie wielokrotnym.** Oba zwracają tylko pierwszego dostawcę (a `resolve` rzuca błąd, gdy brak rejestracji); zawsze używaj `@InjectAll` (z `@omnitron-dev/titan/decorators`) oraz `container.resolveAll`.
+- **Zachowanie zależne od kolejności bez jawnego sortowania.** `resolveAll` przy każdym wywołaniu zwraca nową tablicę uporządkowaną według kolejności rejestracji. Jeśli konsument zakłada określoną kolejność, zapisz ją w samych dostawcach (pole `priority`, etap sortowania) — nie polegaj na przypadkowej kolejności importów.

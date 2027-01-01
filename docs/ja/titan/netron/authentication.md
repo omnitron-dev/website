@@ -3,19 +3,19 @@ sidebar_position: 4
 id: "ja/titan/netron/authentication"
 slug: "/ja/docs/titan/netron/authentication"
 title: "認証"
-description: "AuthenticationManager、AuthorizationManager、BuiltInPolicies、AuthConfig のリファレンスです。"
+description: "AuthenticationManager、AuthorizationManager、BuiltInPolicies、および AuthConfig。"
 locale: "ja"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "3b6208d830934c84"
+canonicalSha256: "85a28f3d0fd66101"
 ---
 
 # 認証 {#authentication}
 
 :::info
-このページは、`AuthConfig`、PolicyEngine、および `BuiltInPolicies` ライブラリの Netron レイヤー向けリファレンスです。エンドツーエンドの認可サーフェス（パーミッション文法、ユーザー単位のオーバーライド、RLS ブリッジ、監査）については、[認証と認可](../../auth/index.md)から参照してください。以下の `@Auth({policies})` 形式にコンパイルされる高レベルなファサードデコレーターについては、[パーミッション → スコープ](../../auth/permissions.md#scopes)をご覧ください。
+このページは、`AuthConfig`、PolicyEngine、および `BuiltInPolicies` ライブラリに関する Netron レイヤーのリファレンスです。エンドツーエンドの認可機能（パーミッション構文、ユーザーごとのオーバーライド、RLS ブリッジ、監査）については、[認証と認可](../../auth/index.md)からご覧ください。以下の `@Auth({policies})` 形式にコンパイルされる高レベルのファサードデコレーターについては、[権限 → スコープ](../../auth/permissions.md#scopes)を参照してください。
 :::
 
-Netron は**認証**（呼び出し元は誰か？）と**認可**（この呼び出し元はこの操作を許可されているか？）を分離しています。2 つのマネージャー、1 つの共有ポリシーエンジン、そして合成可能なポリシーで構成されます。
+Netron は**認証**（呼び出し元は誰か？）と**認可**（この呼び出し元はこの操作を許可されているか？）を分離します。2 つのマネージャー、1 つの共有ポリシーエンジン、そして合成可能なポリシーで構成されます。
 
 インポートパス：
 
@@ -30,10 +30,10 @@ import {
 
 ## 2 つのマネージャー {#the-two-managers}
 
-| マネージャー | 役割 |
-| ------------------------ | ----------------------------------------------------------- |
-| `AuthenticationManager` | 資格情報を検証し、認証コンテキストを生成します |
-| `AuthorizationManager` | 認証コンテキストに対してポリシーを評価します |
+| マネージャー             | 役割                                                       |
+| ------------------------ | ---------------------------------------------------------- |
+| `AuthenticationManager`  | 資格情報を検証し、認証コンテキストを生成します             |
+| `AuthorizationManager`   | 認証コンテキストに対してポリシーを評価します               |
 
 ```mermaid
 flowchart LR
@@ -48,23 +48,23 @@ flowchart LR
 
 アプリケーションの起動時に、認証マネージャーと認可マネージャーを `netron.configureAuth` に渡します。[セッションチュートリアル](../../tutorial/03-auth.md#wire-the-module)では、共有セッションプリセットを PostgreSQL に接続し、HTTP リスナーの起動前に両方のマネージャーをアタッチします。
 
-## トランスポート間で統一された呼び出し判定 {#one-invocation-decision-across-transports}
+## トランスポート横断での単一の呼び出し判定 {#one-invocation-decision-across-transports}
 
-HTTP および永続 Netron トランスポートは、同じ認可判定ロジックを使用します。すなわち、登録済みサービス ACL、次に宣言されたメソッド要件、最後にオプションの `authDefaultDeny` の順で評価されます。認証マネージャーまたは認可マネージャーが欠落していても、明示的に保護されたメソッドが無効化されることはありません。必要なアイデンティティプロバイダーおよびポリシープロバイダーを設定してください。十分な権限を持たないリクエストは、メソッドが実行される前に拒否されます。
+HTTP と永続的な Netron トランスポートは、同じ認可判定ロジックを使用します。登録済みサービスの ACL、次に宣言されたメソッド要件、最後にオプションの `authDefaultDeny` の順に評価されます。認証マネージャーまたは認可マネージャーが欠落していても、明示的に保護されたメソッドが無効になることはありません。必要な ID プロバイダーとポリシープロバイダーを設定してください。十分な権限のないリクエストは、メソッドが実行される前に拒否されます。
 
-`authDefaultDeny: true` が設定されている場合、公開されたメソッドには ACL または明示的な認可宣言が必要です。素の `@Public()` は公開（エクスポージャー）であり、パーミッションではありません。意図的な匿名アクセスは明示的に宣言してください。利用不可能なサービスインスタンスや認可メタデータの欠落は、チェックをバイパスするのではなく、サービス利用不可エラーを発生させます。HTTP パイプラインは、失敗したチェックが通常の診断パスを通るように、設定時にピアロガーを必要とします。
+`authDefaultDeny: true` が設定されている場合、公開メソッドには ACL または明示的な認可宣言が必要です。単なる `@Public()` は公開（露出）を意味するものであり、許可ではありません。意図的な匿名アクセスは明示的に宣言してください。サービスインスタンスが利用できない場合や認可メタデータが欠落している場合は、チェックをバイパスするのではなくサービス利用不可エラーを返します。HTTP パイプラインでは、失敗したチェックが通常の診断パスを通るように、設定時にピアロガーを必要とします。
 
-サービスの選択は認可の前に行われます。バッチ HTTP 呼び出しを含め、ACL およびポリシー評価には正確な公開サービスアイデンティティが使用されます。あるバージョンを選択しても、別のバージョンのパーミッションが評価されることはありません。
+サービスの選択は認可の前に行われます。バッチ HTTP 呼び出しを含め、ACL およびポリシー評価には公開されている正確なサービス ID が使用されます。あるバージョンを選択した際に、別のバージョンの権限が評価されることは決してありません。
 
 ## ゲートウェイを介した転送 {#forwarding-through-a-gateway}
 
-リモートの `Interface` を別の Netron エンドポイントで公開すると、委任境界が作成されます。そのゲートウェイで、転送対象のサービスまたはメソッドに対して `AuthorizationManager` ACL を登録してください。Netron は転送前に実際の着信呼び出し元をその ACL と照合します。ゲートウェイの上流資格情報は、そのクライアントにアクセス権を付与しません。ACL が欠落している場合、匿名リクエストや HTTP 認証の免除対象を含め、リクエストは拒否されます。ACL の取り消しは、既存接続における後続の呼び出しおよびプロパティ操作にも適用されます。
+別の Netron エンドポイントでリモートの `Interface` を公開すると、委任境界が作成されます。そのゲートウェイで、転送されるサービスまたはメソッドに対して `AuthorizationManager` ACL を登録してください。Netron は転送前に実際の受信呼び出し元をその ACL と照合してチェックします。ゲートウェイのアップストリーム資格情報がクライアントにアクセス権を付与することはありません。ACL が欠落している場合、匿名リクエストや HTTP 認証の免除対象を含め、リクエストは拒否されます。ACL の失効は、既存の接続における後続の呼び出しおよびプロパティ操作にも適用されます。
 
-上流サービス側でも独自のガードが引き続き適用されます。定義にはトランスポート制限のみが含まれ、実行可能な認可ポリシーは含まれないため、ゲートウェイは独自の委任ポリシーを宣言する必要があります。インターフェースを介した信頼されたローカル呼び出しは、そのインプロセス契約を維持します。狭い範囲のメソッド付与と明示的なサービスバージョンの指定を推奨します。
+アップストリームサービス側でも独自のガードが引き続き適用されます。定義が保持するのはトランスポート制限のみであり、実行可能な認可ポリシーではないため、ゲートウェイは独自の委任ポリシーを宣言する必要があります。インターフェースを介した信頼できるローカル呼び出しでは、インプロセス契約が維持されます。狭い範囲のメソッド許可と明示的なサービスバージョンを使用することを推奨します。
 
 ## 認証コンテキスト {#auth-context}
 
-認証されたすべての呼び出しには、次の要素を含む認証コンテキストが付随します。
+認証されたすべての呼び出しには、次の内容を含む認証コンテキストが付随します。
 
 ```typescript
 {
@@ -78,7 +78,7 @@ HTTP および永続 Netron トランスポートは、同じ認可判定ロジ�
 }
 ```
 
-これが `AuthConfig` ポリシーの照合対象となります（`userId`、`roles`、および `permissions` は必須であり、`scopes`、`claims`、`token`、および `metadata` はオプションです）。
+`AuthConfig` ポリシーはこれに対して照合を行います。（`userId`、`roles`、および `permissions` は必須です。`scopes`、`claims`、`token`、および `metadata` はオプションです。）
 
 ## `@Auth(config)` — メソッドの設定 {#authconfig--configuring-a-method}
 
@@ -91,8 +91,8 @@ interface AuthConfig {
   scopes?:       string[];     // ALL OAuth2 scopes required
   policies?:     string[] | { all: string[] } | { any: string[] } | PolicyExpression;
   allowAnonymous?: boolean;
-  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.43
-  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.43
+  inherit?:      boolean;      // declared on type; not evaluated at runtime in v0.4.45
+  override?:     boolean;      // declared on type; not evaluated at runtime in v0.4.45
 }
 ```
 
@@ -121,7 +121,7 @@ class OrdersService {
 }
 ```
 
-同じ設定を `@Public` 経由でインライン指定することもできます：
+同じ設定は `@Public` を通じてインラインでも指定できます：
 
 ```typescript
 @Public({ auth: { scopes: ['orders:read'] } })
@@ -142,7 +142,7 @@ const policies = [
   BuiltInPolicies.requireAnyRole(['admin', 'support']),
   BuiltInPolicies.requireAllRoles(['user', 'verified']),
   BuiltInPolicies.requirePermission('users:read'),
-  // 21 built-in helpers in v0.4.43: requireAuth, requireAnyPermission,
+  // 21 built-in helpers in v0.4.45: requireAuth, requireAnyPermission,
   // requirePermissionPattern, requireScope, requireAnyScope,
   // requireResourceOwner, requireTenantIsolation, requireAttribute,
   // requireEnvironment, requireFeatureFlag, requireIP, requireIPRange,
@@ -153,14 +153,14 @@ const policies = [
 policyEngine.registerPolicies(policies);   // array form; single: registerPolicy(p)
 ```
 
-`AuthConfig` で名前によって参照します：
+`AuthConfig` 内で名前によって参照します：
 
 ```typescript
 @Auth({ policies: ['role:admin'] })
 async deleteAll() { /* … */ }
 ```
 
-ポリシー名はヘルパーに示されている規約（`role:admin`、`role:any:admin,support` など）に従います。登録時にヘルパーのロジックに基づいて名前が設定されます。
+ポリシー名はヘルパーに示されている規約（`role:admin`、`role:any:admin,support` など）に従います — 登録時にヘルパーのロジックに基づいて名前が設定されます。
 
 ## カスタムポリシー {#custom-policies}
 
@@ -194,29 +194,29 @@ class Orders {
 }
 ```
 
-`evaluate` に渡されるコンテキストは `ExecutionContext`（`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`）です。`context.args` は**存在せず**（代わりに `context.method?.args` を使用します）、コンテキスト上に DI フックも**存在しない**点に注意してください。ポリシーが必要とする依存関係はクロージャーでキャプチャしてください。任意の `@Public()` サービスメソッド内では、`@omnitron-dev/titan/netron` の `getCurrentInvocationContext()` を使用して、現在の呼び出しの検証済み認証およびリクエストメタデータを読み取ることができます。
+`evaluate` に渡されるコンテキストは `ExecutionContext`（`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`）です。`context.args` は**存在せず**（`context.method?.args` を使用してください）、コンテキスト上に DI フックも**ない**点に注意してください。ポリシーが必要とする依存関係はクロージャでキャプチャしてください。任意の `@Public()` サービスメソッド内では、`@omnitron-dev/titan/netron` の `getCurrentInvocationContext()` を使用して、現在の呼び出しの検証済み認証およびリクエストメタデータを読み取ることができます。
 
-## 監査ログ、セッション、Origin チェック、および WebSocket 認証 {#audit-sessions-origin-and-ws-auth}
+## 監査ログ、セッション、オリジン検証、および WebSocket 認証 {#audit-sessions-origin-and-ws-auth}
 
-ポリシーエンジン以外にも、`@omnitron-dev/titan/netron/auth` および `@omnitron-dev/titan/netron/transport/websocket` から、補助的なセキュリティ構成要素がエクスポートされています：
+ポリシーエンジン以外にも、`@omnitron-dev/titan/netron/auth` および `@omnitron-dev/titan/netron/transport/websocket` は関連するセキュリティビルディングブロックをエクスポートしています：
 
 | エクスポート | エントリーポイント | 役割 |
 | --- | --- | --- |
-| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | ファイルまたはインメモリシンクを使用した構造化認証 / RPC 監査ログ |
-| `SessionManager` | `@omnitron-dev/titan/netron/auth` | サーバー側のセッション追跡および取り消しチェック |
-| `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Cookie 認証されたブラウザーリクエストに対する厳密な `Origin` 検証 |
+| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | ファイルまたはインメモリシンクを備えた構造化認証/RPC 監査ログ |
+| `SessionManager` | `@omnitron-dev/titan/netron/auth` | サーバー側のセッション追跡および失効チェック |
+| `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Cookie 認証されたブラウザリクエストに対する厳密な `Origin` 検証 |
 | `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | HTTP-only Cookie または `Authorization: Bearer` トークンのいずれかを受理 |
 | `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | アップグレードハンドシェイクの認証および呼び出しごとの WS 資格情報の再検証 |
-| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | 信頼されたローカルトランスポート（例：`0600` Unix ソケット）に固定のアンビエント `AuthContext` をバインド |
-| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | RLS ガードデコレーターおよび認証から RLS へのコンテキストマッパー |
+| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | 信頼できるローカルトランスポート（例：`0600` の Unix ソケット）に固定のアンビエント `AuthContext` をバインド |
+| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | RLS ガードデコレーターおよび認証から RLS コンテキストへのマッパー |
 
 ## サービスレベルの ACL とメソッドレベルの `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`v0.4.43` では `@Auth` はメソッドレベル専用です"}
-`@Service` クラス宣言に `@Auth(...)` を配置**しないで**ください。`@Auth` はメソッドデコレーターとして型定義されており、Netron のオーソライザーはメソッドレベルの `METHOD_AUTH` メタデータのみを検査します（クラスレベルの `@Auth` や `AuthConfig.inherit` / `override` は読み取りません）。
+:::warning{title="`@Auth` は `v0.4.45` ではメソッドレベル専用です"}
+`@Service` クラス宣言に `@Auth(...)` を配置**しないでください**。`@Auth` はメソッドデコレーターとして型定義されており、Netron の認可エンジンはメソッドレベルの `METHOD_AUTH` メタデータのみを検査します（クラスレベルの `@Auth` や `AuthConfig.inherit` / `override` を読み取ることはありません）。
 :::
 
-サービスのすべてのメソッドにデフォルトポリシーを適用しつつ、個別のメソッドでオーバーライドするには、`AuthorizationManager` にサービス ACL を登録し（メソッド ACL で `__override: true` を使用してサービスデフォルトを置き換えます）、`netron.configureAuth(...)` で `authDefaultDeny: true` を有効にします：
+個別のメソッドをオーバーライドしつつ、サービスのすべてのメソッドにデフォルトポリシーを強制するには、`AuthorizationManager` にサービス ACL を登録し（サービスのデフォルトを置き換えるにはメソッド ACL に `__override: true` を使用）、`netron.configureAuth(...)` で `authDefaultDeny: true` を有効にします。あるいは、スタンドアロンの ACL チェックの場合は `new AuthorizationManager(logger, { authDefaultDeny: true })` に `{ authDefaultDeny: true }` を直接渡します（スーパー管理者バイパスの前に一致する ACL が必要であり、スタンドアロンの `AuthorizationManager` はメソッドデコレーターを検査しません）：
 
 ```typescript
 authorizationManager.registerServiceACL('orders@1.0.0', {
@@ -242,9 +242,9 @@ class OrdersService {
 }
 ```
 
-## リスニング開始前の HTTP 権限のインストール {#install-http-authority-before-listening}
+## リッスン開始前の HTTP 権限設定の組み込み {#install-http-authority-before-listening}
 
-ネイティブ認証および Cookie セキュリティは、HTTP トランスポートを起動する前に設定してください。`afterStart` フックからトランスポートのプライベートなミドルウェアパイプラインに干渉しないでください。その時点ではすでにソケットがリクエストを受け付けられる状態になっています。
+HTTP トランスポートを開始する前に、ネイティブ認証と Cookie セキュリティを設定してください。`afterStart` フックからトランスポートのプライベートなミドルウェアパイプラインに干渉しないでください。その時点ではすでにソケットがリクエストを受け付けられる状態になっています。
 
 ```typescript
 import { CookieTokenTransport, CsrfManager } from '@omnitron-dev/titan/netron/auth';
@@ -266,19 +266,19 @@ netron.configureAuth(authenticationManager, authorizationManager, {
 });
 ```
 
-HTTP サーバーは、単一呼び出しおよびバッチ呼び出しの両方について、`listen` 前のピアバインディング中にこれらのゲートをインストールします。トランスポート起動後の HTTP セキュリティ設定は拒否されます。初回ログインをダブルサブミット CSRF から免除しても、Origin ゲートからは免除されません。
+HTTP サーバーは、単一呼び出しとバッチ呼び出しの両方に対して、`listen` の前のピアバインディング中にこれらのゲートを組み込みます。トランスポート起動後に HTTP セキュリティを設定しようとすると拒否されます。初回ログインを二重送信 CSRF から免除しても、Origin ゲートからは免除されません。
 
-`httpSecurity.authenticateEndpoint` は組み込みの `/netron/authenticate` エンドポイントを制御します。既存クライアントとの互換性のため、デフォルトは `'enabled'` です。独自のネイティブサインインサービスを持つアプリケーションでは `'disabled'` に設定してください。その場合、組み込みルートは資格情報プロバイダーを実行したり認証コンテキストを返したりすることなく 404 を返します。有効になっている場合、Cookie が送信されていなくても設定された Origin ポリシーが強制されます。RPC CSRF 免除リストによってこのエンドポイントの Origin 検証が免除されることはありません。
+`httpSecurity.authenticateEndpoint` は組み込みの `/netron/authenticate` エンドポイントを制御します。既存クライアントとの互換性のため、デフォルトは `'enabled'` です。独自のネイティブサインインサービスを持つアプリケーションでは `'disabled'` に設定してください。その場合、組み込みルートは資格情報プロバイダーを実行したり認証コンテキストを返したりせずに 404 を返します。有効な場合、Cookie が送信されないときでも設定された Origin ポリシーを強制します。RPC CSRF 免除リストによって、このエンドポイントが Origin 検証から免除されることはありません。
 
-Node HTTP トランスポートは、宣言されたサイズまたはストリームされたリクエストボディが `maxRequestSize` を超える場合、サービスを呼び出す前に HTTP 413 で拒否します。この拒否処理は Node のリクエストコールバックから漏れ出したりサーバーを終了させたりしてはなりません。また、クライアントの切断は、接続がすでに閉じられた後にレスポンスの準備が完了した場合を含め、保留中のレスポンスストリームをキャンセルします。
+Node HTTP トランスポートは、`maxRequestSize` を超える宣言済みまたはストリーミングされたリクエストボディを、サービスを呼び出す前に HTTP 413 で拒否します。この拒否処理が Node のリクエストコールバックから漏れ出したり、サーバーを終了させたりしてはなりません。また、接続がすでに閉じられた後にレスポンスの準備が整った場合を含め、クライアントの切断によって保留中のレスポンスストリームもキャンセルされます。
 
-資格情報ベリファイアーは、データベースに対して不透明な（opaque）セッションを解決できます。JWT は必須ではありません。ロールやセッションの取り消しを直後のリクエストに反映させる必要があり、かつ明示的なキャッシュ無効化プロトコルが存在しない場合は、認証トークンキャッシュを無効にしてください。機密性の高い状態遷移では、資格情報を変更する同じトランザクション内でセッションの所有権を再確認する必要があります。
+資格情報ベリファイアは、データベースに対して不透明（opaque）なセッションを解決できます。JWT は必須ではありません。`AuthenticationManager` はデフォルトで検証済みトークンをキャッシュし（TTL `60_000` ms、`10_000` エントリ）、同一のプリンシパルを共有する 2 つのトークンまたはデバイスが `contextTokens` 内で独立した状態を保てるよう承認ごとに `AuthContext` をシャローコピーし（`bindToken`）、メソッドスコープのサービストークンのためにサーバー側で解決された `{ transport, serviceName, methodName }` を `validateToken(token, target)` に渡します。また、キャッシュ無効化が実行中のチェックと競合した場合は `AuthenticationUnavailableError`（HTTP `503`）を返します。ソース側でセッションを失効させた後は、稼働中の**すべての**インスタンス上でローカルキャッシュを無効化してください（無効化の前にソースの変更をコミットしたうえで `netron.revokeToken` / `netron.revokeUserSessions` を呼び出します）。あるいは、インスタンス間の無効化なしで次の HTTP またはライブ WebSocket 呼び出しから即座に失効を有効にする必要がある場合は、認証トークンキャッシュを無効にしてください。機密性の高い状態遷移では、資格情報を変更する同じトランザクション内でセッションの所有権を再確認する必要があります。
 
-`issueTokens` および `clearTokens` はネイティブリクエストスコープを通じて Cookie を発行します。クライアントからトークン発行メタデータや `authContext` を決して受け入れないでください。HTTP トランスポートは検証済みの資格情報から権限を再構築します。`withAuthRLSContext` を使用するサービスは `getCurrentRLSAuthContext()` を通じて現在のサーバースコープを読み取ることができます。匿名呼び出しは、外側のアクターを継承するのではなく、独自の空のスコープを受け取る必要があります。
+`issueTokens` と `clearTokens` は、ネイティブリクエストスコープを通じて Cookie を発行します。クライアントからトークン発行メタデータや `authContext` を決して受け入れないでください。HTTP トランスポートは検証済みの資格情報から権限を再構築します。`withAuthRLSContext` を使用するサービスは `getCurrentRLSAuthContext()` を通じて現在のサーバースコープを読み取ることができます。匿名の呼び出しは、外側のアクターを継承するのではなく、独自の空のスコープを受け取る必要があります。
 
-## 検証の失敗とサービスの失敗 {#verification-failure-versus-service-failure}
+## 検証失敗とサービス障害の違い {#verification-failure-versus-service-failure}
 
-拒否された資格情報と、利用不可能な資格情報ベリファイアーでは意味が異なります。ベリファイアーが正常に確認したうえで拒否したトークンに対しては、通常の無効な資格情報の結果を返してください。データベース、アイデンティティプロバイダー、または同等の検証インフラストラクチャの障害に対しては、`AuthenticationUnavailableError` をスローしてください。ネイティブ認証のタイムアウトも同じ利用不可の結果を使用します。
+拒否された資格情報と利用不能な資格情報ベリファイアは異なる意味を持ちます。ベリファイアが正常にチェックを実行したうえで拒否したトークンに対しては、通常の無効な資格情報の結果を返してください。データベース、ID プロバイダー、または同等の検証インフラストラクチャの障害に対しては、`AuthenticationUnavailableError` をスローしてください。ネイティブ認証のタイムアウトでも同じ利用不可の結果が使用されます。
 
 ```typescript
 import { AuthenticationUnavailableError } from '@omnitron-dev/titan/netron/auth';
@@ -294,22 +294,22 @@ async function validateToken(token: string) {
 }
 ```
 
-利用不可能なベリファイアーは、安定したエラーコード `authentication_unavailable` を伴う HTTP 503 を返します。匿名ハンドラーを実行したり Cookie をクリアしたりすることはありません。この区別は、単一リクエストと、シーケンシャルバッチおよびパラレルバッチの両方で維持されます。これにより、障害発生時にキャッシュされたブラウザーアイデンティティから権限を付与することなく、エディターで下書きを保持できるようになります。パブリックレスポンスからは基盤となるデータベースやプロバイダーのエラーが省略されます。
+利用不能なベリファイアは、安定したエラーコード `authentication_unavailable` を伴う HTTP 503 を返します。匿名ハンドラーを実行したり Cookie をクリアしたりはしません。この区別は、単一リクエストと、シーケンシャルおよび並列の両方のバッチで保持されます。これにより、障害発生時にブラウザのキャッシュされた ID から権限を付与することなく、エディターで下書きを保持したままにできます。公開レスポンスには、基盤となるデータベースやプロバイダーのエラー詳細は含まれません。
 
 ## 失敗時のセマンティクス {#failure-semantics}
 
-Netron の強制パスは、エラー **code** を持つプレーンな `TitanError` をスローします（`AuthError` / `PermissionError` サブクラスではありません）：
+Netron の認可適用パスでは、エラー**コード**を持つプレーンな `TitanError` が送出されます（`AuthError`/`PermissionError` サブクラスではありません）。
 
-| 失敗内容 | スローされるエラー | コード / ステータス |
-| ---------------------------------- | -------------------------------------------- | ---------------------------- |
-| 資格情報なし | `TitanError` | `UNAUTHORIZED` / 401 |
+| 失敗の種類 | 送出されるエラー | コード / ステータス |
+| --- | --- | --- |
+| 認証情報なし | `TitanError` | `UNAUTHORIZED` / 401 |
 | 無効なトークン | `TitanError` | `UNAUTHORIZED` / 401 |
 | 認証済みだがポリシーにより拒否 | `TitanError` | `FORBIDDEN` / 403 |
 
-クラスではなく **code** で判別してください（例：`err.code === ErrorCode.UNAUTHORIZED` と `ErrorCode.FORBIDDEN`、あるいは 401 / 403 HTTP ステータス）。`AuthError` / `PermissionError` クラスは errors モジュールに存在しますが（どちらも `TitanError` を継承する `HttpError` を継承しています）、認証レイヤーはこれらをインスタンス化しないため、`instanceof AuthError` はスローされた認証エラーに一致しません。
+クラスではなく**コード**で判別してください（例: `err.code === ErrorCode.UNAUTHORIZED` か `ErrorCode.FORBIDDEN`、または HTTP ステータスの 401/403）。`AuthError` / `PermissionError` クラス自体は errors モジュールに存在します（どちらも `TitanError` を継承した `HttpError` を継承しています）が、認証レイヤーはこれらをインスタンス化しないため、`instanceof AuthError` は送出された認証エラーに一致しません。
 
 ## アンチパターン {#anti-patterns}
 
-- **メソッド本体での認証チェック。** ポリシーフレームワークの目的を損ないます。`@Auth(...)` を使用してください。インラインチェックはポリシーを重複させ、コードベースの他の部分との乖離を生みます。
-- **単一のスーパー・スコープ（`'admin'`）。** フラットなスコープモデルは規模の拡大とともに破綻します。最小権限を付与できるよう、階層的なスコープ（`orders:*`、`orders:read`、`orders:write`）を使用してください。
-- **認証のみのチェック。** 認証は「*誰が*呼び出せるか」を判定するものです。「*入力が有効かどうか*」や「*リソースが適切な状態にあるかどうか*」を判定するものではありません。`@Validate` やドメインチェックと組み合わせて使用してください。
+- **メソッド本体内での認証チェック。** ポリシーフレームワークの意味が失われます。`@Auth(...)` を使用してください。インラインでのチェックはポリシーを重複させ、コードベースの他の部分との乖離を招きます。
+- **単一のスーパー・スコープ（`'admin'`）。** フラットなスコープモデルは規模の拡大とともに破綻します。最小権限を付与できるよう、階層的なスコープ（`orders:*`、`orders:read`、`orders:write`）を優先してください。
+- **認証のみのチェック。** 認証が判断するのは *誰が* 呼び出せるかだけです。*入力が有効かどうか* や *リソースが適切な状態にあるかどうか* は判断しません。`@Validate` やドメインチェックと組み合わせて使用してください。

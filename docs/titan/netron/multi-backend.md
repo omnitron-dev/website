@@ -68,13 +68,16 @@ const user  = await users.findById('u_42');     // routed to one of the three
 ```
 
 Lifecycle and topology methods on `MultiBackendClient` include `connect()`,
-`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `getMetrics()`, and
-`getBackendStatuses()`. The client emits `'backendConnect'`,
+`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `setBackendDraining(id, draining)`,
+`getMetrics()`, and `getBackendStatuses()` (each `BackendStatus` exposes `draining`
+and `inFlight`). The client emits `'backendConnect'`,
 `'backendDisconnect'`, `'backendHealthChange'`, `'backendError'`, and
 `'failover'` events.
 
-If the call fails and `failover` is on (the default), the client
-retries on another backend (up to `maxFailoverAttempts`, default 2).
+By default, every call (including calls through `client.service<T>()`) makes
+**one attempt** even when `failover` is `true`. Failover runs only when
+`failover: true` **and** the individual call opts in with `hints: { idempotent: true }`
+(without `hints.noFailover: true`), up to `maxFailoverAttempts` (default 2).
 
 ## Strategies {#strategies}
 
@@ -120,10 +123,13 @@ new MultiBackendClient({
 ```
 
 A route targets backend **ids**. `fallback` ids are tried when the
-primary `backends` are unavailable. Set `router.localityAware: true` with
-`router.clientRegion` and per-backend `BackendConfig.region` to prefer local
-backends before falling back across regions; pass a per-call
-`context.backendId` to force routing to a specific backend. To split reads vs
+primary `backends` are unavailable; exhausting an explicit route's primary and
+fallback lists returns `null` rather than falling back to `defaultBackends`.
+Set `router.localityAware: true` with `router.clientRegion` and per-backend
+`BackendConfig.region` to prefer local backends before falling back across
+regions. Passing `context.backendId` alone expresses a **preference** within
+the route allowlist; combine `context.backendId` with `hints: { noFailover: true }`
+to strictly require that backend (failing before dispatch if unavailable). To split reads vs
 writes by method, expose them as separate services (e.g. `orders` and
 `orders-read`) and route per service.
 
@@ -151,22 +157,53 @@ rotation; the pool keeps polling them and they re-enter once the
 ## Failover {#failover}
 
 `failover` is a **boolean** (default `true`), not an options object,
-and `maxFailoverAttempts` (default 2) caps the retries:
+and `maxFailoverAttempts` (default 2) caps the extra retries:
 
 ```typescript
 new MultiBackendClient({
   backends: [...],
   failover:            true,
-  maxFailoverAttempts: 2,             // up to 2 extra backends tried
+  maxFailoverAttempts: 2,             // up to 2 extra backends tried for idempotent calls
 });
 ```
 
-The failover loop (the catch in `MultiBackendClient`'s failover loop) retries on **any**
-thrown error — there is no `retriableErrors` classifier hook, so the
-catch block does not inspect the error before retrying. It will,
-however, skip a candidate whose circuit breaker is open
-(`isCircuitClosed`). A single call can opt out of failover
-entirely via a per-request `hints.noFailover` (`hints.noFailover`).
+**Failover is opt-in per call and error-classified.** Every invocation (including
+proxies from `client.service<T>()`) makes **one attempt by default**. Failover
+occurs only when:
+
+1. `failover: true` and `maxFailoverAttempts > 0` on the client.
+2. The call passes `hints: { idempotent: true }` and does **not** set `hints.noFailover: true`.
+3. The failure is a retryable `TitanError` (`error.isRetryable()`) with `retryDelayFloorMs(error) === 0` — HTTP `401`/`403` auth refusals and responses carrying a non-zero `Retry-After` delay never fail over, and `401`/`403` or caller cancellation (`hints.signal`) do not trip circuit breakers or backend failure counters.
+
+All routing, failover listeners and attempts share one end-to-end deadline
+bounded by any parent invocation deadline and `min(client.timeout, hints.timeout)`
+(pass `hints.signal` for caller cancellation). Direct HTTP `/netron/invoke` POSTs
+enforce `redirect: 'error'`.
+
+### Draining and failure inspection {#draining-and-failure-inspection}
+
+Set `draining: true` on a `BackendConfig` or call
+`client.setBackendDraining(backendId, true)` to exclude a backend from new
+routing (`getHealthyBackends()`, `hasAvailableBackend()`, `ServiceRouter`, and
+direct `BackendClient.invoke`) while keeping health probes active and letting
+in-flight calls finish (`BackendStatus.draining` and `BackendStatus.inFlight`).
+`removeBackend(id)` drains the backend first and clears router/circuit-breaker
+state synchronously on `backendRemoved`.
+
+To inspect local dispatch evidence on any failed call, pass the error to
+`getBackendCallFailure(error)` from `@omnitron-dev/titan/netron/multi-backend`:
+
+```typescript
+import {
+  getBackendCallFailure,
+  type BackendCallFailure,
+} from '@omnitron-dev/titan/netron/multi-backend';
+
+export function describeFailure(error: unknown): BackendCallFailure | undefined {
+  // { outcome: 'not-sent' | 'rejected' | 'unknown', cancelled: boolean, backendId?: string }
+  return getBackendCallFailure(error);
+}
+```
 
 For failure *isolation*, configure the **circuit breaker** (`circuitBreaker` in `types.ts`)
 — this is the real mechanism for shedding a bad backend. It tracks
@@ -234,8 +271,8 @@ overlooked failover events.
 - **Aggressive `unhealthyThreshold`.** Marking a backend unhealthy
   after one failure is fragile to noise. Three (the default) is a good
   baseline; raise it for very flaky networks.
-- **Relying on failover to mask app errors.** Failover currently
-  retries on any error, so a deterministic application error will be
-  retried against every backend and still fail. Prefer the circuit
-  breaker for infrastructure faults, and don't lean on failover to
-  paper over 4xx-class errors.
+- **Setting `hints.idempotent: true` on side-effecting writes.** Failover
+  only retries calls marked `idempotent: true` and skips `401`/`403` and
+  `Retry-After` responses; reserve `idempotent: true` strictly for reads or
+  idempotency-keyed writes, and inspect `getBackendCallFailure(error)` when
+  `outcome === 'unknown'` before retrying a mutation.

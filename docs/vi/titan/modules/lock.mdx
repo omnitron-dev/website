@@ -5,7 +5,7 @@ title: "titan-lock — Khóa phân tán"
 description: "Nhận, gia hạn và giải phóng khóa dựa trên Redis, đồng thời xử lý trường hợp mất quyền sở hữu."
 locale: "vi"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "fde1881094d31aa8"
+canonicalSha256: "160c998f6ef91bf0"
 ---
 
 # titan-lock {#titan-lock}
@@ -144,7 +144,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-Lưu ý rằng dù tùy chọn mang tên `exponentialBackoff`, phiên bản `v0.4.43` tính toán độ trễ tuyến tính `retryDelay * (attempt + 1)` giữa các lần thử lại, và `IDistributedLockService.withLock` chỉ khai báo chữ ký đơn `Promise<T>` (hãy dùng `DistributedLockService` khi cần overload `Promise<T | undefined>`).
+Lưu ý rằng dù tùy chọn mang tên `exponentialBackoff`, phiên bản `v0.4.45` tính toán độ trễ tuyến tính `retryDelay * (attempt + 1)` giữa các lần thử lại, và `IDistributedLockService.withLock` chỉ khai báo chữ ký đơn `Promise<T>` (hãy dùng `DistributedLockService` khi cần overload `Promise<T | undefined>`).
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)

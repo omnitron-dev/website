@@ -34,7 +34,7 @@ version compatibility from the package boundary.
 
 | Package | Purpose |
 | ------- | ------- |
-| [`@omnitron-dev/titan-auth`](../titan/modules/auth.mdx) | JWT/JWKS authentication (HS256 / RS256 / ES256), shared-session & session-authority presets, cookie/bearer token transports and owner recovery |
+| [`@omnitron-dev/titan-auth`](../titan/modules/auth.mdx) | JWT/JWKS authentication (HS256 / RS256 / ES256), shared-session, session-authority and `service-token` presets, cookie/bearer token transports and owner recovery |
 | [`@omnitron-dev/titan-cache`](../titan/modules/cache.mdx) | LRU/LFU and optional caller-supplied L2 adapter |
 | [`@omnitron-dev/titan-database`](../titan/modules/database.mdx) | Kysely + migrations + RLS plugin |
 | [`@omnitron-dev/titan-discovery`](../titan/modules/discovery.mdx) | Redis-backed service discovery + heartbeats |

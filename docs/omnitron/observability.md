@@ -194,8 +194,12 @@ metric table is maintained.
 - A master commits the received metric and `sync_ingested` outcome atomically.
   A missing response leaves the same source entry pending; replay returns the
   existing outcome without writing the metric twice.
-- Original sample timestamps and source-node labels survive transport. The live
-  Prometheus registry is updated after commit and is not the history database.
+- Original sample timestamps and source-node labels survive transport. Each
+  polling cycle runs one process sampler (preventing duplicate concurrent samplers),
+  and the live Prometheus registry exposes the exact samples committed by
+  replication rather than unconfirmed staged values; it is not the history database.
+  When PostgreSQL retention is deferred by slow writes, overdue cleanup probes local
+  writer/backlog quiet intervals between replica commits before retrying.
 
 ```bash
 omnitron metrics --json
@@ -327,8 +331,13 @@ the dashboard's overview tiles.
 omnitron metrics                          # all apps
 omnitron metrics api                      # one app
 omnitron --json metrics                   # standard { "ok": true, "data": { totals, apps, storage } } JSON envelope
-omnitron --json metrics --local-postgres-waits  # include local PostgreSQL lock/wait observations
+omnitron --json metrics --local-postgres-waits  # local PostgreSQL lock/wait, databaseBytes, relation and metrics_samples index sizes
 ```
+
+`--local-postgres-waits` measures relation sizes (`metrics_samples`, `logs`,
+`sync_ingested`) and individual `metrics_samples` index sizes and scan counts before
+computing whole-database `databaseBytes`, so a whole-database timeout never discards
+per-table or per-index measurements.
 
 For time-series queries (`OmnitronMetrics.querySeries`), use the
 webapp — `OmnitronMetrics` is a daemon-hosted service, so it

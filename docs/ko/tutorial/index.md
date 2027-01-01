@@ -6,12 +6,12 @@ title: "개요"
 description: "빈 폴더에서 배포된 앱까지 완성하는 6단계 튜토리얼입니다."
 locale: "ko"
 canonicalId: "tutorial/index"
-canonicalSha256: "fc2c1c2be4d8b97a"
+canonicalSha256: "b5ce82eed75c60aa"
 ---
 
 # 튜토리얼 — 처음부터 배포까지 {#tutorial-from-zero-to-deployed}
 
-[첫 번째 HTTP 호출](../getting-started/quickstart.md#inside-the-call)을 바탕으로 단계를 진행합니다. 각 단계는 하나의 계층을 추가하며 다음으로 넘어가기 전에 확인할 수 있는 검증 과정을 포함합니다. 워크스페이스 전체에서 동일한 Omnitron SDK 릴리스를 사용하세요. 이 예제들은 0.4.43 버전을 기준으로 합니다.
+[첫 번째 HTTP 호출](../getting-started/quickstart.md#inside-the-call)을 바탕으로 단계를 진행합니다. 각 단계는 하나의 계층을 추가하며 다음으로 넘어가기 전에 확인할 수 있는 검증 과정을 포함합니다. 워크스페이스 전체에서 동일한 Omnitron SDK 릴리스를 사용하세요. 이 예제들은 0.4.45 버전을 기준으로 합니다.
 
 튜토리얼을 마치면 다음 구성을 갖추게 됩니다.
 - 인증 및 데이터베이스를 포함한 Titan 백엔드

@@ -266,8 +266,8 @@ class JobsService {
 | `addInterval(name, ms, handler, options?)`                   | Register + schedule an interval job              |
 | `addTimeout(name, ms, handler, options?)`                    | Register + schedule a one-shot timeout job       |
 | `triggerJob(name)`                                           | Run a job immediately (bypasses distributed lock)|
-| `stopJob(name)` / `startJob(name)`                           | Stop (pause) / re-schedule a job by name (`stopJob` and `deleteJob` retire queued fires and pending retries without killing already-running handlers or letting retired entries overwrite replacement job stats) |
-| `deleteJob(name)`                                            | Stop + remove a job (and its persisted record)   |
+| `stopJob(name)` / `startJob(name)`                           | Stop (pause) / re-schedule a job by name (`stopJob` and `deleteJob` retire queued fires and pending retries without killing already-running handlers or letting retired entries overwrite replacement job stats; paused cron schedules remain resumable via `startJob()`) |
+| `deleteJob(name)`                                            | Stop + remove a job (and its persisted record), calling `destroy()` on retired/replaced/removed cron tasks to release `node-cron`'s global task registry |
 | `getJob(name)`                                               | Look up a single job by name                     |
 | `getAllJobs()`                                               | All registered jobs                              |
 | `findJobs(filter)`                                           | Filter jobs (`IJobFilterOptions`)                |

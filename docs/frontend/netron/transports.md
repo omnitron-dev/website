@@ -87,10 +87,13 @@ The direct browser transport posts JSON to `/netron/invoke`:
 ```
 
 A successful reply contains the same `id`, `success: true`, and `data`.
-A failed invocation contains `success: false` and a structured `error`. Titan may
-also reject a request before RPC admission with an HTTP transport error. The
-client distinguishes that refusal from a successful RPC envelope. A mismatched
-ID, malformed envelope or an HTTP failure carrying an RPC success is rejected.
+A failed invocation contains `success: false` and a structured `error`. Titan
+or an upstream gateway may also reject a request before RPC admission with an
+uncorrelated HTTP `429`/`503` refusal (`{ success: false, error: { code, message, details? } }`
+without `id`/`data`/`result`, or Titan's flat `error: true` without
+`id`/`success`/`data`/`result`), preserving `Retry-After` as
+`HttpRefusalError.retryAfterMs`. A mismatched ID, mixed/malformed envelope or
+an HTTP failure carrying an RPC success is rejected with `InvalidResponseError`.
 Application payloads still require their own runtime schemas; a TypeScript
 return type cannot validate bytes received over the network.
 
@@ -138,6 +141,17 @@ non-idempotent calls invalidate the cached definition and rethrow.
 handshake completes. Socket listeners are bound strictly to the current socket
 instance so callbacks or task replies from a retired/closed socket are ignored.
 
+For peer-to-peer WebSocket connections, `WebSocketPeer.connect()` enables
+`netronHandshake: true` by default (covering the text or small binary UTF-8
+`{ type: 'id' }` / `{ type: 'client-id' }` greeting inside `connectTimeout`;
+raw `WebSocketConnection` defaults `netronHandshake` to `false`, closes any
+`CLOSING` socket before reconnecting, and matches keep-alive pongs strictly by
+`keepAlivePingId`). `WebSocketPeer` sends `set`, `get`, `call`,
+`query_interface` and `invalidate_cache` in Titan's positional array wire
+format, delegates `subscribe`/`unsubscribe`/incoming `emit` tasks to shared
+`RemoteSubscriptions`, and evicts both definition caches and discovery service
+entries/aliases on `invalidateDefinitionCache(pattern)` or disconnect.
+
 ### Reconnect behaviour {#reconnect-behaviour}
 
 Automatic reconnect is enabled by default. The base retry interval is 1,000 ms
@@ -164,7 +178,8 @@ To keep one shared WebSocket per browser profile across multiple open tabs, use
 `createWebLocksAdapter` and `createBroadcastChannelAdapter`, or injectable
 `ILeaderLock` / `ILeaderChannel` adapters in tests; throws
 `LeaderElectionUnavailableError` when neither Web Locks nor BroadcastChannel is
-present):
+present unless you opt into `fallback: 'single-tab'`, which runs in
+`mode: 'single-tab'` with local microtask self-delivery):
 
 ```typescript
 import { createLeaderElection } from '@omnitron-dev/netron-browser';
@@ -173,11 +188,17 @@ export function startTabElection(userId: string, onOpen: () => void, onClose: ()
   const election = createLeaderElection({
     lockName: `ws:${userId}`,
     channelName: `ws:${userId}:bus`,
+    heartbeatIntervalMs: 5_000, // default 5000 ms; pass `heartbeatChannel` when supplying a custom `channel`
+    fallback: 'single-tab',
   });
 
   election.onRoleChange((role) => {
     if (role === 'leader') onOpen();
     else onClose();
+  });
+
+  election.onLeaderStatusChange((status) => {
+    console.debug('leader liveness:', status); // 'unknown' | 'alive' | 'stale' (after 3 missed intervals)
   });
 
   election.onMessage((data) => {
@@ -188,8 +209,14 @@ export function startTabElection(userId: string, onOpen: () => void, onClose: ()
 }
 ```
 
-When the leader tab closes or calls `dispose()`, the browser releases the Web
-Lock and promotes the next waiting tab automatically.
+The handle exposes `mode` (`'coordinated' | 'single-tab'`) and `leaderStatus`
+(`LeaderStatus`: `'unknown' | 'alive' | 'stale'`), using a separate heartbeat
+control channel so liveness never usurps Web Lock ownership. On `pagehide` or
+document `freeze`, a tab releases its Web Lock (aborting any queued
+`ILeaderLock.acquire(..., signal)`), pauses `broadcast`/delivery while hidden
+or frozen, and rejoins on `pageshow`/`resume`. When the leader tab closes or
+calls `dispose()`, the browser releases the Web Lock and promotes the next
+waiting tab automatically.
 
 ## React transport selection {#react-transport-selection}
 

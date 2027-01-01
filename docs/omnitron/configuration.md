@@ -137,6 +137,7 @@ interface IEcosystemAppEntry {
   restartPolicy?: IRestartPolicy; // supports afterExhaustion: 'manual' | 'retry'
   startupTimeout?: number;
   watch?:         string | IWatchConfig | false;
+  staticCheckoutFiles?: string[]; // exact cwd-relative tracked static browser assets on classic watch:false apps eligible for sdk reattest
   readiness?:     AppReadinessConfig;
 }
 ```
@@ -156,6 +157,7 @@ interface IEcosystemAppEntry {
 | `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | Compiled entry point, request-only verification entry and installed boundary root for release-backed apps |
 | `startupTimeout`| Max ms for ready handshake before treated as failed (defaults: `60_000` ms for bootstrap children, `30_000` ms for classic `script` apps) |
 | `watch`         | Dev-mode file watching: string=directory; full config; or `false`        |
+| `staticCheckoutFiles` | Exact cwd-relative tracked static browser assets (`.css`, `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.ico`, `.woff`, `.woff2`) on classic `watch: false` apps eligible for checkout-only `omnitron sdk reattest` |
 
 An ecosystem entry describes one application. Declare replica counts on the
 individual `defineSystem` process entries with `processes[].instances`; a classic
@@ -236,6 +238,7 @@ interface IStackConfig {
   apps?:              string[] | 'all';
   portRange?:         { start: number; end: number };
   serviceOverrides?:  Record<string, IServiceOverride>;
+  capacity?:          StackCapacity; // opt-in shared traffic & replica reserve budget
   release?:           StackReleaseRequirements;
 }
 ```
@@ -252,6 +255,7 @@ interface IStackConfig {
 | `apps`            | `'all'` or explicit list — which ecosystem apps run in this stack                  |
 | `portRange`       | Auto-allocate ports for stack services within this window                          |
 | `serviceOverrides`| Per-service override of declared infrastructure (point at external host, etc.)     |
+| `capacity`        | Opt-in `StackCapacity` (`apps`, `peakConnections`, `peakRequestsPerSecond`, `connectionsPerNode`, `requestsPerSecondPerNode`, `headroomPercent`, `reserveNodes`, optional `monthlyCostPerHost`) used by `omnitron topology capacity` and rolling-deployment pause admission |
 | `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote`, `verifiedOn`, `attest?: { provision?: boolean }` |
 | `installedHandoff`| Recipient-local verified release installation pointers (never supplied over handoff RPC) |
 
@@ -453,7 +457,8 @@ interface IProcessEntry {
   restartPolicy?:  IRestartPolicy;
   env?:            Record<string, string>;
   customRoutes?:   Array<{ method, pattern, handler }>;
-  hooks?:          /* same shape as IAppDefinition.hooks */;
+  activation?:     'after-ready'; // defers activation via hooks.prepare until all workers & probes pass (single-instance only)
+  hooks?:          /* same shape as IAppDefinition.hooks, plus prepare?: (app, signal) => Promise<PreparedOperation> */;
   observability?:  { metrics?, logging? };
 }
 ```
@@ -607,6 +612,7 @@ hooks: {
   beforeCreate?: () => Promise<void>;
   afterCreate?:  (app: any) => Promise<void>;
   beforeStart?:  (app: any) => Promise<void>;
+  prepare?:      (app: any, signal: AbortSignal) => Promise<PreparedOperation>; // required when activation: 'after-ready'
   afterStart?:   (app: any) => Promise<void>;
   beforeStop?:   (app: any) => Promise<void>;
   afterStop?:    () => Promise<void>;
@@ -618,7 +624,10 @@ hooks: {
 ```
 
 Process-level hooks override app-level. Use `beforeStart` for
-schema sanity checks, `afterStart` for cache priming,
+schema sanity checks, `prepare` (with `activation: 'after-ready'` on single-instance
+processes, in place of `afterStart`) to gate activation on verified worker and probe
+readiness (when any process declares `activation`, default `shutdown.timeout`
+becomes `15_000` ms / `PREPARED_SHUTDOWN_MS`), `afterStart` for cache priming,
 `onHealthCheck` to surface custom checks to the health probe. Return named
 `checks` with actionable `message` values: arbitrary fields such as `details`
 are not part of the process health contract. The daemon preserves check names
@@ -683,10 +692,14 @@ interface IDaemonConfig {
 }
 ```
 
-Two additional instance-level settings are stored in `SavedDaemonConfig`
+Three additional instance-level settings are stored in `SavedDaemonConfig`
 (`~/.omnitron/config.json`) rather than on `IDaemonConfig` itself: `webapp?: boolean`
-(whether to start the Console server automatically) and `releaseStore?: ReleaseStoreConfig`
-(S3-compatible artifact store `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`).
+(whether to start the Console server automatically), `releaseStore?: ReleaseStoreConfig`
+(S3-compatible artifact store `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`),
+and `storageRoots?: StorageRootPolicy` (instance-local filesystem identities saved by
+`omnitron storage roots`, initially seedable via `OMNITRON_STORAGE_VM_ROOT`,
+`OMNITRON_STORAGE_BACKING_ROOT` and `OMNITRON_STORAGE_SCRATCH_ROOT`, and never merged
+into RPC-visible daemon settings).
 
 ### Database backup policy {#database-backup-policy}
 
@@ -767,6 +780,7 @@ interface ProcessInfoDto {
   workspace?: string;
   release?:   unknown;
   generation?: string;
+  watch?:      SourceWatchReading;   // build state, attempt, accepted & sanitized issue
   processes?: SubProcessInfoDto[];   // bootstrap mode
 }
 ```
@@ -791,22 +805,27 @@ interface DaemonStatusDto {
 ### `AggregatedMetricsDto`, `AggregatedHealthDto`, `LogEntryDto`, `AppDiagnosticsDto` {#aggregatedmetricsdto-aggregatedhealthdto-logentrydto-appdiagnosticsdto}
 
 Defined in `src/config/types.ts` — refer there for exact field
-shapes. The CLI and webapp consume them directly through the
+shapes (`AggregatedHealthDto.apps[name]` also includes optional `observedAt`). The CLI and webapp consume them directly through the
 typed `DaemonClient`.
 
 ## Validation {#validation}
 
-`defineSystem()` validates synchronously at module load:
+`defineSystem()` validates synchronously at module load using `validateProcessTopology`
+(also exported from `@omnitron-dev/omnitron` and `@omnitron-dev/omnitron/config`):
 
 | Check                                         | Throws                                          |
 | --------------------------------------------- | ----------------------------------------------- |
 | `name` missing or non-string                  | `DefineSystemError`                             |
 | `processes` empty                             | `DefineSystemError('At least one process must be defined')` |
+| Non-plain or non-enumerable process descriptors | `DefineSystemError` (`validateProcessTopology`) |
 | Process without `name`                        | `DefineSystemError('Every process must have a name')` |
 | Process without `module`                      | `DefineSystemError('Process X must have a module path')` |
 | Duplicate process name                        | `DefineSystemError('Duplicate process name X')` |
 | HTTP port not integer 1–65535                 | `DefineSystemError('Process X has invalid HTTP port N')` |
 | WebSocket port not integer 1–65535            | `DefineSystemError('Process X has invalid WebSocket port N')` |
+| Fixed HTTP/WS port with `instances > 1` or overlapping bind addresses (`0.0.0.0`, `[::]`, canonicalized IPv6) | `DefineSystemError` (`validateProcessTopology`) |
+| Invalid auto-scaling bounds (must satisfy `2 <= instances <= maxInstances`) | `DefineSystemError` (`validateProcessTopology`) |
+| `activation: 'after-ready'` with `instances > 1`, missing `hooks.prepare` or combined with `afterStart` | `DefineSystemError` (`validateProcessTopology`) |
 | `rateLimit` on a process with no HTTP/WS port or non-serializable policy | `DefineSystemError` (`validateRateLimits`) |
 
 Invalid configs fail at `import('bootstrap.js')` — the daemon

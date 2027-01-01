@@ -41,7 +41,10 @@ flowchart LR
 | `Scoped`      | Child container scope                              | Per-feature state, request-aware factories       |
 | `Request`     | Request scope                                      | Per-request data — current user, request id      |
 
-`Singleton` is the default.
+`Singleton` is the default. Scope precedence is explicit provider `scope` >
+class decorator metadata > registration options (`useValue` always returns its
+supplied value). Concurrent async resolutions partition in-flight promises by
+`(scopeId, registration)` so different scopes never share pending promises.
 
 ## Singleton {#singleton}
 

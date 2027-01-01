@@ -101,11 +101,20 @@ which uses the standard `write()` → `await once('drain')` loop; because
 (fixed in T#43), the producer feels genuine socket congestion and the
 `async *` generator effectively pauses at `yield`.
 
-There *are* bounded buffers, though: the readable side keeps a
-reorder buffer (`MAX_BUFFER_SIZE`, 10 000 chunks) and **destroys the
-stream** with a backpressure error if it overflows, and there are
-per-peer stream-count caps. So overflow is a handled failure mode, not
-an impossibility.
+There *are* bounded buffers, though: the readable side's reorder and
+paused-reader queue is bounded by **both** `10,000` packets (`MAX_BUFFER_SIZE`)
+and `16 MiB` (`DEFAULT_MAX_PACKET_SIZE`), **destroying the stream** with a
+backpressure error if either limit is exceeded, and resumes draining in `_read()`
+when reader demand returns. Duplicate or retransmitted packets are ignored
+without resetting deadlines, and invalid indexes, null non-final payloads or
+inconsistent termination are rejected. `streamTimeout` is enforced on
+missing-frame gaps even for `isLive: true` streams (contiguous live streams can
+still idle indefinitely, and later packets cannot extend an earlier missing-frame
+deadline). `close()` and `forceClose()` destroy the stream with a `streamClosed`
+error if frames are still missing or undelivered, and `StreamReference.to` reuses
+an existing eager receiver when chunks arrive before the RPC result. There are
+also per-peer stream-count caps, so overflow is a handled failure mode, not an
+impossibility.
 
 This means a slow client can slow down a fast producer. If you need
 producer-side draining (for example, the producer is a queue that
@@ -129,15 +138,18 @@ async *watchAll(): AsyncIterable<Order> {
 Cancellation is **one-directional on the wire**, and the direction
 matters.
 
-The **producer → consumer** direction is wired. When the server's
-`NetronWritableStream` finishes (`end()`) it sends an end-of-stream
-final chunk; when it is `destroy()`ed it sends an explicit
-`TYPE_STREAM_CLOSE` packet (`NetronWritableStream.finalizing`),
-and the consumer's readable reacts by force-closing
-(`TYPE_STREAM_CLOSE` in `RemotePeer.handlePacket` → `stream.forceClose(reason)`). The two
-are mutually exclusive — a graceful end uses the EOS chunk, a destroy
-uses the close packet (the `finalizing` guard in `writable-stream.ts`
-prevents emitting both).
+The **producer → consumer** direction is wired. Both `NetronReadableStreamOptions`
+and `NetronWritableStreamOptions` accept an optional `signal?: AbortSignal`
+(throwing if already aborted). When the server's `NetronWritableStream` finishes
+(`end()`) it sends an end-of-stream final chunk; when it is `destroy()`ed or
+aborted it sends an explicit `TYPE_STREAM_CLOSE` packet
+(`NetronWritableStream.finalizing`), and `pipeFrom` cancels blocked
+`iterator.next()` and `'drain'` waits immediately — calling `source.destroy()`
+or `iterator.return()` without blocking teardown on a stuck source — while the
+consumer's readable force-closes (`TYPE_STREAM_CLOSE` in
+`RemotePeer.handlePacket` → `stream.forceClose(reason)`). The two are mutually
+exclusive — a graceful end uses the EOS chunk, a destroy uses the close packet
+(the `finalizing` guard in `writable-stream.ts` prevents emitting both).
 
 The **consumer → producer** direction is *not* wired. The received
 stream is a `NetronReadableStream`, and its `destroy()`

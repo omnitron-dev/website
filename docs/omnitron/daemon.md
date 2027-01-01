@@ -246,7 +246,7 @@ The Console gateway overwrites `X-Forwarded-For` and `X-Real-IP` on HTTP and Web
 
 The daemon registers `@Service({ name: 'OmnitronDaemon' })` on
 the Netron bus. Verified from
-[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/src/daemon/daemon.rpc-service.ts).
+[`src/daemon/daemon.rpc-service.ts`](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/src/daemon/daemon.rpc-service.ts).
 
 The daemon checks these roles for each request.
 
@@ -301,7 +301,7 @@ loaded it. Application health probes remain separate from the refresh receipt.
 | `getApp({ name })`                                              | `ProcessInfoDto`                 |
 | `status()`                                                      | `DaemonStatusDto`                |
 | `getMetrics({ name? })`                                         | `AggregatedMetricsDto`           |
-| `getHealth({ name? })`                                          | `AggregatedHealthDto`            |
+| `getHealth({ name? })`                                          | `AggregatedHealthDto` (per-app entries include optional `observedAt`) |
 | `getLogs({ name?, lines? })`                                    | `LogEntryDto[]`                  |
 | `inspect({ name })`                                             | `AppDiagnosticsDto`              |
 | `inspectInstalledArtifacts({ names })`                          | Installed artifact evidence per application |
@@ -406,8 +406,9 @@ backend replacement. Connect, reachability and teardown have separate
 bounds. A lost in-flight reply rejects the call without replaying it.
 `@omnitron-dev/omnitron/operations` also exports `LONG_REQUEST_TIMEOUT`,
 `assertExecutionCapabilities`, `PLATFORM_PROBE`, `parsePlatformProbe`,
-`planProvisioning`, `summariseProvisioning` and `compileCustomRoutes` for host
-automation and capability checks. See
+`planProvisioning`, `summariseProvisioning`, `compileCustomRoutes` and
+`verifyLocalAssets` (`LocalAssetProof`) for host
+automation, static asset verification and capability checks. See
 [long-lived RPC clients](./backend-handoff.md#long-lived-rpc-clients) before
 upgrading an application that retains a client across backend replacements.
 

@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "id/testing/testing-package"
 slug: "/id/docs/testing/testing-package"
 title: "Paket @omnitron-dev/testing"
-description: "Utilitas pengujian lintas-runtime — helper asinkron, adaptor runtime, dan tipe mock."
+description: "Utilitas pengujian lintas-runtime — helper asinkron, adaptor runtime, tipe mock."
 locale: "id"
 canonicalId: "testing/testing-package"
-canonicalSha256: "56cfaefa4a026bd2"
+canonicalSha256: "679bcfcc3f9f0159"
 ---
 
 # @omnitron-dev/testing {#omnitron-dev-testing}
@@ -15,10 +15,10 @@ canonicalSha256: "56cfaefa4a026bd2"
 pnpm add -D @omnitron-dev/testing
 ```
 
-Helper pengujian lintas-runtime. Sumber pengujian yang sama dapat dijalankan di
+Helper pengujian lintas-runtime. Sumber pengujian yang sama berjalan di
 **Vitest** (Node), **`bun:test`** (`bun test` di Bun), dan **Deno test**.
-Menyediakan primitif mock bertipe, helper asinkron, deteksi runtime, dan
-utilitas pengujian khusus Titan.
+Menyediakan primitif mock bertipe, helper asinkron, deteksi runtime, serta
+perekat pengujian khusus Titan.
 
 Diverifikasi terhadap `packages/testing/src/`.
 
@@ -27,11 +27,11 @@ Diverifikasi terhadap `packages/testing/src/`.
 :::filetree{title="packages/testing/src/"}
 - `async/` — Helper Promise + timer + event untuk pengujian
 - `docker/` — Helper untuk menjalankan Postgres / Redis dalam pengujian
-- `helpers/` — Helper pengujian generik
+- `helpers/` — Helper pengujian umum
 - `performance/` — Utilitas benchmark & latensi
 - `runtime/` — Adaptor runtime (Node/Vitest, Bun, Deno)
 - `titan/` — Utilitas pengujian khusus Titan (Application, override DI)
-- `env.ts` — Helper environment pengujian
+- `env.ts` — Helper lingkungan pengujian
 - `errors.ts` — Helper pencocokan error
 - `globals.d.ts` — Global Vitest / Jest (tanpa impor)
 :::
@@ -48,20 +48,20 @@ adapter.test('my test', () => { /* ... */ });
 adapter.expect(actual).toBe(expected);
 ```
 
-Jalur kode pengujian yang sama berjalan tanpa perubahan di Node (melalui Vitest), Bun (melalui
+Alur kode pengujian yang sama berjalan tanpa perubahan di Node (melalui Vitest), Bun (melalui
 `bun:test`), dan Deno (melalui `Deno.test`) untuk `describe`, `it`, `test`,
-`expect`, keempat hook, dan mocking `vi` inti (`fn`, `spyOn`,
-`isMockFunction`, serta metode timer) — yang dijamin oleh pengujian permukaan adaptor
-paket ini di ketiga runtime tersebut. (API tingkat lanjut yang hanya ada di Vitest seperti
+`expect`, keempat hook, dan mocking inti `vi` (`fn`, `spyOn`,
+`isMockFunction`, dan metode timer) — ditegakkan oleh pengujian permukaan adaptor
+paket di ketiga runtime tersebut. (API lanjutan khusus Vitest seperti
 mocking modul tetap spesifik untuk Node/Vitest.)
 
-**Catatan penting fake timers:** `fakeTimers` berfungsi di Node/Vitest dan Deno
-(`FakeTime`), namun di **Bun** `fakeTimers` didelegasikan ke `timerUtils` dan bertindak sebagai
-no-op senyap pada `v0.4.43` (periksa `supportsFakeTimers()` /
-`skipIfNoFakeTimers()`). Ekspor runtime utama juga mencakup `isNode`, `isBun`,
+**Catatan penting fake timer:** `fakeTimers` berfungsi di Node/Vitest dan Deno
+(`FakeTime`), tetapi di **Bun** `fakeTimers` mendelegasikan ke `timerUtils` dan bertindak sebagai
+no-op senyap pada `v0.4.45` (periksa `supportsFakeTimers()` /
+`skipIfNoFakeTimers()`). Ekspor runtime root juga mencakup `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
-`clearAllTimers`, serta subpath adaptor langsung `./runtime/vitest`,
+`clearAllTimers`, serta subjalur adaptor langsung `./runtime/vitest`,
 `./runtime/node`, `./runtime/bun`, dan `./runtime/deno`.
 
 ## Fungsi mock bertipe {#typed-mock-function}
@@ -79,8 +79,8 @@ expect(fetchMock.mock.calls).toHaveLength(1);
 expect(fetchMock.mock.lastCall()).toEqual(['/api/foo']);
 ```
 
-`MockFunction<T>` mempertahankan tipe `T` sehingga `mock.calls[0]` berupa
-tuple parameter yang diinferensikan, bukan `any[]`.
+`MockFunction<T>` mempertahankan tipe `T` sehingga `mock.calls[0]` adalah
+tuple parameter yang disimpulkan, bukan `any[]`.
 
 ## Helper asinkron — `@omnitron-dev/testing/async` {#async-helpers--omnitron-devtestingasync}
 
@@ -88,7 +88,7 @@ Juga diekspor ulang dari root paket.
 
 ### `waitFor(condition, options?)` / `waitForCondition(condition, timeout?, interval?)` {#waitforcondition-options--waitforconditioncondition-timeout-interval}
 
-Melakukan polling hingga predikat bernilai true, atau melempar error saat batas waktu tercapai:
+Melakukan polling hingga predikat bernilai benar, atau melempar error saat batas waktu tercapai:
 
 ```typescript
 import { waitFor } from '@omnitron-dev/testing';
@@ -100,14 +100,16 @@ await waitFor(() => queue.size === 0, {
 });
 ```
 
-Nilai default: timeout 5 detik, interval 50 ms, pesan `'Condition not met'`.
-`waitForCondition(fn, timeout, interval)` melakukan pemeriksaan yang sama dengan
+Nilai default: batas waktu 5 dtk, interval 50 mdtk, pesan `'Condition not met'`.
+`waitForCondition(fn, timeout, interval)` adalah pemeriksaan yang sama dengan
 argumen posisional.
 
 ### `waitForEvents(target, events, timeout?)` {#waitforeventstarget-events-timeout}
 
-Menunggu beberapa event pada emitter sekaligus, lalu melakukan resolve dengan
-payload-nya sesuai urutan yang diminta:
+Menunggu beberapa event pada emitter secara bersamaan, melakukan resolve dengan
+payload-nya sesuai urutan yang diminta (serta membersihkan semua timer dan listener
+yang tersisa melalui `EventListenerTracker` di blok `finally` saat timeout atau kegagalan
+registrasi):
 
 ```typescript
 import { waitForEvents } from '@omnitron-dev/testing';
@@ -120,7 +122,7 @@ expect(created.email).toBe('a@b.c');
 
 `createEventSpy` mencatat setiap payload untuk satu event dan mengembalikan
 `{ events, clear }`. `EventCollector` melakukan hal yang sama untuk beberapa event
-sekaligus dan menambahkan assertion:
+dan menambahkan asersi:
 
 ```typescript
 import { EventCollector, createEventSpy } from '@omnitron-dev/testing';
@@ -140,7 +142,7 @@ collector.stop();
 ### `EventListenerTracker` {#eventlistenertracker}
 
 Mendaftarkan listener dan menghapus semuanya dalam satu panggilan — penyebab umum
-suite pengujian yang mengalami kebocoran adalah listener yang tidak pernah dilepas:
+suite pengujian yang bocor adalah listener yang tidak pernah dilepas:
 
 ```typescript
 const tracker = new EventListenerTracker();
@@ -166,16 +168,16 @@ const value = await retry(() => flakyCall(), { retries: 3, delay: 100, backoff: 
 ```
 
 `RetryOptions` adalah `{ retries?, delay?, backoff?, onRetry? }`. `retries`
-memiliki nilai default 3, sehingga pemanggilan yang meneruskan key yang tidak dikenali tetap berjalan tiga
+memiliki nilai default 3, sehingga pemanggilan yang meneruskan kunci yang tidak dikenali tetap berjalan tiga
 kali dan tampak seperti berhasil — halaman ini sebelumnya mendokumentasikan
-`{ attempts: 3 }`, yang sebenarnya tidak dibaca sama sekali.
+`{ attempts: 3 }`, yang sama sekali tidak dibaca.
 
-`onRetry(error, attempt)` dipanggil di antara percobaan, yang merupakan hook tepat untuk digunakan ketika
-pengujian yang flaky perlu menjelaskan MENGAPA ia melakukan percobaan ulang, bukan sekadar bahwa ia lulus.
+`onRetry(error, attempt)` dijalankan di antara percobaan, yang merupakan hook untuk digunakan ketika
+pengujian yang tidak stabil (flaky) perlu menjelaskan MENGAPA ia mencoba ulang daripada sekadar menyatakan berhasil.
 
 ### `createDeferred()` / `defer()` — promise yang di-resolve dari luar {#createdeferred--defer--a-promise-resolved-from-outside}
 
-Dua bentuk dari konsep yang sama, dan perbedaannya terletak pada nilai yang Anda terima kembali:
+Dua bentuk dari gagasan yang sama, dan perbedaannya terletak pada nilai yang Anda dapatkan kembali:
 
 ```typescript
 const d = defer<string>();          // { promise, resolve, reject } — a plain object
@@ -189,28 +191,28 @@ const p = createDeferred<string>(); // a DeferredPromise<T> instance
 kelas. `createDeferred()` mengembalikan `DeferredPromise<T>`, yang menambahkan satu hal:
 getter `isSettled`.
 
-Itulah keseluruhan perbedaannya, dan hal ini perlu dijelaskan secara lugas karena
-tebakan yang tampak wajar sering kali keliru. Pemanggilan `resolve` kedua diabaikan oleh KEDUANYA — itu adalah
-semantik Promise biasa, bukan sesuatu yang ditambahkan oleh kelas tersebut. Yang ditambahkan oleh kelas itu
-adalah kemampuan untuk MENANYAKAN apakah promise telah settled tanpa melakukan await,
+Itulah keseluruhan perbedaannya, dan perlu dinyatakan dengan jelas karena
+tebakan yang paling umum keliru. Pemanggilan `resolve` kedua diabaikan oleh KEDUANYA — itu adalah
+semantik Promise biasa, bukan sesuatu yang ditambahkan oleh kelas tersebut. Hal yang ditambahkan kelas ini
+adalah kemampuan untuk MENANYAKAN apakah promise telah settled tanpa melakukan `await`,
 yang dibutuhkan pengujian saat harus memastikan bahwa sesuatu BELUM terjadi.
 
-Gunakan `defer()` kecuali Anda membutuhkan jawaban atas pertanyaan tersebut.
+Gunakan `defer()` kecuali Anda perlu menjawab pertanyaan tersebut.
 
-Keduanya adalah pilihan yang tepat saat pengujian harus menunggu sesuatu yang diberi sinyal oleh
-callback, dan pilihan yang keliru saat suatu kondisi cukup di-polling saja —
-`waitFor` hadir untuk kebutuhan itu dan tidak meninggalkan promise menggantung jika event
+Keduanya adalah solusi yang tepat ketika pengujian harus menunggu sesuatu yang
+disinyalkan oleh callback, dan solusi yang salah ketika suatu kondisi cukup di-poll —
+`waitFor` hadir untuk kebutuhan tersebut dan tidak meninggalkan promise menggantung jika event
 tidak pernah tiba.
 
 ### `collectEvents(target, event, condition, timeout?)` {#collecteventstarget-event-condition-timeout}
 
-Mengumpulkan kemunculan satu event hingga `condition(events)` mengembalikan true, lalu
-melakukan resolve dengan daftar event tersebut. `waitForEvents` di atas menunggu satu dari MASING-MASING event yang disebutkan;
-fungsi ini menunggu sejumlah event dari SATU jenis sesuai yang diminta oleh kondisi.
+Mengumpulkan emisi dari satu event hingga `condition(events)` mengembalikan true, lalu
+melakukan resolve dengan hasil tersebut. `waitForEvents` di atas menunggu satu dari MASING-MASING event bernama;
+fungsi ini menunggu sebanyak yang diminta `condition` untuk SATU event.
 
 ### `createMockTimer()` / `MockTimerController` {#createmocktimer--mocktimercontroller}
 
-Menggerakkan waktu maju secara deterministik alih-alih menggunakan sleep (`install()`,
+Memajukan waktu secara deterministik alih-alih melakukan sleep (`install()`,
 `restore()`, `tick(ms)`, `getCurrentTime()`, `getPendingCount()`, `clearAll()`,
 `reset()`; perhatikan bahwa `setInterval` diemulasikan melalui `setTimeout` rekursif).
 
@@ -226,10 +228,10 @@ await expect(withTimeout(hangs(), 100)).rejects.toBeInstanceOf(TimeoutError);
 
 `TimeoutError` dilempar oleh helper wait, timeout, dan event;
 `NotFoundError` dilempar oleh `PerfTimer.measure`; dan `RetryError` adalah
-kelas error yang diekspor untuk digunakan oleh pengguna (`retry()` melempar ulang error mentah terakhir
-yang dilempar oleh `fn` alih-alih membungkusnya ke dalam `RetryError`).
+kelas error yang diekspor untuk digunakan oleh konsumen (`retry()` melempar ulang error mentah terakhir
+yang dilempar oleh `fn` alih-alih membungkusnya dalam `RetryError`).
 
-Untuk memastikan bahwa sebuah pemanggilan mengalami reject, gunakan `assertRejects` dari
+Untuk memastikan bahwa sebuah panggilan melakukan reject, gunakan `assertRejects` dari
 `@omnitron-dev/testing/helpers`:
 
 ```typescript
@@ -239,11 +241,11 @@ await assertRejects(service.load('missing'), /not found/);
 await assertRejects(service.load('missing'), NotFoundError);
 ```
 
-Selalu berikan string, RegExp, atau konstruktor error yang diharapkan sebagai argumen
-kedua (mengabaikan `expectedError` memiliki bug di `v0.4.43` yang menyebabkan assertion error
-dari promise yang ter-resolve ikut tertangkap dan tertelan).
+Selalu teruskan string yang diharapkan, RegExp, atau konstruktor error sebagai argumen
+kedua (menghilangkan `expectedError` memiliki bug di `v0.4.45` di mana error asersi
+dari promise yang ter-resolve tertangkap dan ditelan).
 
-## Helper generik — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
+## Helper umum — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 
 ```typescript
 import {
@@ -266,15 +268,15 @@ await withFixture(myFixture, async (instance) => { /* … */ });
 ```
 
 Untuk pengujian state-machine secara menyeluruh, `verifyFiniteTraces(model, subject, bounds)`
-mengeksplorasi jejak aksi terbatas terhadap `FiniteTraceModel` (`readTraceBounds()`
-membaca batas environment) dan `recordTraceReceipt(report)` menulis tanda terima jejak
-yang dapat diverifikasi.
+mengeksplorasi jejak aksi berbatas terhadap `FiniteTraceModel` (`readTraceBounds()`
+membaca batas lingkungan) dan `recordTraceReceipt(report)` menulis tanda terima
+jejak yang dapat diverifikasi.
 
-## Utilitas khusus Titan — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
+## Integrasi khusus Titan — `@omnitron-dev/testing/titan` {#titan-specific-glue--omnitron-devtestingtitan}
 
 ### `createTestModule(options)` / `testModule()` {#createtestmoduleoptions--testmodule}
 
-Membangun container dengan modul, provider, dan mock milik Anda, serta dapat
+Membangun container dengan modul, provider, dan mock Anda, serta dapat
 membuat `Application` darinya:
 
 ```typescript
@@ -306,15 +308,15 @@ describe('users service', () => {
 });
 ```
 
-`TestModule` juga menyediakan `mock()`, `stub()`,
+`TestModule` juga mengekspos `mock()`, `stub()`,
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, dan `restore()`.
 
-:::warning{title="`TestModule.createApplication()` pada `v0.4.43`"}
-`createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.43` metode ini
+:::warning{title="`TestModule.createApplication()` pada `v0.4.45`"}
+`createApplication()` **tidak** menjalankan aplikasi, dan pada `v0.4.45` fungsi ini
 mencoba menetapkan ulang properti `container` milik `Application` yang hanya memiliki getter (melempar
 `TypeError: Cannot set property container of #<Application> which has only a getter`
-dalam mode ketat ESM). Gunakan `createTestModule` hanya untuk pengujian tingkat container melalui
+dalam mode ketat ESM). Gunakan `createTestModule` khusus untuk pengujian tingkat container melalui
 `mod.getContainer()`, dan gunakan `Application.create({ modules, providers, disableGracefulShutdown: true })`
 ketika pengujian membutuhkan siklus hidup `Application` secara penuh.
 :::
@@ -332,7 +334,7 @@ const mod = testModule()
 
 ### `TestApplication` {#testapplication}
 
-Pembungkus yang lebih tipis ketika Anda menginginkan Application itu sendiri (juga menyediakan
+Pembungkus yang lebih tipis ketika Anda menginginkan Application itu sendiri (juga mengekspos
 `TestApplication.create(rootModule, options?)`, `has()`, `getApplication()`,
 `getContainer()`, `addCleanup()`, `spyOn()`, dan `mock()`):
 
@@ -346,36 +348,36 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Perhatikan dua catatan penting `v0.4.43` pada `TestApplication`: `bootstrap()` meneruskan
+Perhatikan dua catatan penting `v0.4.45` pada `TestApplication`: `bootstrap()` meneruskan
 `gracefulShutdown: false` (yang diabaikan `Application` dan digantikan oleh
-`disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh map
-`container.bindings` yang tidak ada (`TypeError`); sebagai gantinya, teruskan override melalui
-`Application.create({ modules, providers })`.
+`disableGracefulShutdown` / `processHandlers`), dan `override()` menyentuh
+map `container.bindings` yang tidak ada (`TypeError`); teruskan override melalui
+`Application.create({ modules, providers })` sebagai gantinya.
 
 ### Fixture {#fixtures}
 
 `TestSchemas`, `TestConfigs`, `TestRedisConfigs`, `TestModules`,
-`TestData`, dan `TestTiming` adalah fixture siap pakai untuk bentuk data yang
+`TestData`, dan `TestTiming` adalah fixture siap pakai untuk bentuk-bentuk
 umum — lihat `packages/testing/src/titan/test-fixtures.ts`.
 
 ### Pengujian database, mock, dan harness {#database-testing-mocks-and-harnesses}
 
-`@omnitron-dev/testing/titan` juga mengekspor helper tingkat lanjut untuk database,
-mock layanan inti, suite process-manager, dan inspeksi container DI:
+`@omnitron-dev/testing/titan` juga mengekspor helper tingkat lebih tinggi untuk database,
+mock layanan inti, suite manajer proses, dan inspeksi container DI:
 
 | Area | Ekspor |
 | --- | --- |
 | **Pengujian database** | `DatabaseTestingModule` (`forTest`, `createIsolatedModule`), `DatabaseTestingService`, `DATABASE_TESTING_SERVICE`, `createTestDatabase`, `withTestDatabase`, `createTestDatabaseConfigs`, `cleanupTestDatabaseConfigs`, `getRecommendedTestDatabase`, `isDockerAvailable` |
 | **Mock layanan** | `createMockLogger`, `createMockConfigService`, `createMockRedisManager`, `createMockRedisClient`, `createMockSchedulerService`, `createMockEventBus` |
 | **Fixture Redis** | `createRedisTestFixture`, `cleanupRedisTestFixture`, `waitForRedis`, `createMockRedis`, `resolveTestRedisEndpoint`, `RedisPerformanceTester` |
-| **Process manager** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
-| **Harness & assertion DI** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
-| **Utilitas DI Nexus & container** | `createNexusTestContainer`, `createNexusTestModule`, `NexusTestModule`, `NexusTestModuleBuilder`, `MockProviderDI`, `createMockProvider`, `createAutoMockProvider`, `CallCountExpectation`, `CallArgumentsExpectation`, `NeverCalledExpectation`, `SnapshotContainer`, `IsolatedContainer`, `createTestProvider`, `createTestFactoryProvider`, `createTestClassProvider`, `createTestToken`, `verifyContainerState`, `cleanupTest`, `createTestSuite`, `registerModuleProviders`, `registerProvider`, `createSimpleTestContainer`, `resolveFromModule`, `hasProvider`, `getModuleTokens`, `MockContainer` |
+| **Manajer proses** | `TestProcessManager`, `createTestProcessManager`, `MockProcessSpawner`, `AdvancedMockProcessSpawner`, `SimpleMockProcessSpawner`, `MockWorker`, `MockNetronClient`, `MockWorkerHandle` |
+| **Harness & asersi DI** | `TestContainer`, `createTestContainer`, `createIsolatedTestContainer`, `TestHarness`, `createTestHarness`, `MockProvider`, `SpyProvider`, `StubProvider`, `assertThrows`, `expectResolution`, `expectRejection`, `expectDependency`, `expectLifecycle` |
+| **DI Nexus & utilitas container** | `createNexusTestContainer`, `createNexusTestModule`, `NexusTestModule`, `NexusTestModuleBuilder`, `MockProviderDI`, `createMockProvider`, `createAutoMockProvider`, `CallCountExpectation`, `CallArgumentsExpectation`, `NeverCalledExpectation`, `SnapshotContainer`, `IsolatedContainer`, `createTestProvider`, `createTestFactoryProvider`, `createTestClassProvider`, `createTestToken`, `verifyContainerState`, `cleanupTest`, `createTestSuite`, `registerModuleProviders`, `registerProvider`, `createSimpleTestContainer`, `resolveFromModule`, `hasProvider`, `getModuleTokens`, `MockContainer` |
 
-:::note{title="Bentrok nama dengan `@omnitron-dev/testing/async`"}
+:::note{title="Tabrakan nama dengan `@omnitron-dev/testing/async`"}
 `@omnitron-dev/testing/titan` mengekspor ulang `waitFor(condition, timeout?, interval?)` milik Nexus sendiri
-(argumen posisional, melempar `Error` biasa) dan `createDeferred()` (objek polos
-`{ promise, resolve, reject }` tanpa `isSettled`), yang berbeda dari
+(argumen posisional, melempar `Error` biasa) dan `createDeferred()` (`{ promise, resolve, reject }` polos
+tanpa `isSettled`), yang berbeda dari
 `waitFor` berbasis `WaitOptions` dan `createDeferred` yang mengembalikan `DeferredPromise`
 yang diekspor dari `@omnitron-dev/testing` dan `@omnitron-dev/testing/async`.
 :::
@@ -385,7 +387,7 @@ Lihat [Pola integrasi](./integration.md#database-integration) untuk contoh konkr
 
 ## Helper Docker — `@omnitron-dev/testing/docker` {#docker-helpers--omnitron-devtestingdocker}
 
-Gunakan helper database dan Redis ketika pengujian integrasi memerlukan layanan nyata. Setiap factory mengembalikan `DockerContainer` beserta port yang ditetapkan dan metode `cleanup()`.
+Gunakan helper database dan Redis ketika pengujian integrasi membutuhkan layanan nyata. Setiap factory mengembalikan `DockerContainer` dengan port yang ditetapkan dan metode `cleanup()`.
 
 ```typescript
 import { RedisTestManager, DatabaseTestManager, type DockerContainer } from '@omnitron-dev/testing/docker';
@@ -404,28 +406,17 @@ afterAll(async () => {
 });
 ```
 
-Dengan `port: 'auto'`, baca port loopback yang ditetapkan dari `container.ports.get(6379)`. Probe kesiapan PostgreSQL dan MySQL menggunakan TCP sehingga soket inisialisasi sementara tidak dapat menandai database sebagai siap. `waitFor` kustom yang menentukan `port` dan `healthcheck` akan menunggu kedua kondisi tersebut.
+Dengan `port: 'auto'`, baca port loopback yang ditetapkan dari `container.ports.get(6379)`. Probe kesiapan PostgreSQL dan MySQL menggunakan TCP sehingga socket inisialisasi sementara tidak dapat menandai database sebagai siap. `waitFor` kustom yang menentukan `port` dan `healthcheck` sekaligus akan menunggu kedua kondisi tersebut.
 
-Pilih nama yang berbeda untuk pengujian paralel. Tabrakan nama akan gagal sebelum helper dapat menyentuh kontainer yang sudah ada. Pembersihan menargetkan ID Docker yang dibuat oleh manajer. Anda dapat melampirkan pengujian ke jaringan yang sudah ada berdasarkan namanya. Jaringan tersebut tetap dimiliki oleh pemiliknya.
+Pilih nama yang berbeda untuk pengujian paralel. Tabrakan nama akan gagal sebelum helper dapat menyentuh container yang sudah ada. Pembersihan menargetkan ID Docker yang dibuat oleh manager. Anda dapat melampirkan pengujian ke jaringan yang sudah ada berdasarkan namanya. Jaringan tersebut tetap dimiliki oleh pemiliknya.
 
-Di repositori Omnitron, `pnpm test:ci` memulai proyek Compose khusus, menjalankan rangkaian pengujian workspace, dan menghapus resource pengujian milik proyek tersebut. Kegagalan saat startup, rangkaian pengujian, atau teardown mengembalikan status keluar bukan nol. Saat menjalankan dua rangkaian pengujian di host yang sama, tetapkan port pengujian yang berbeda seperti yang dijelaskan dalam file Compose root.
+Di repositori Omnitron, `pnpm test:ci` memulai proyek Compose khusus, menjalankan suite workspace, dan menghapus sumber daya pengujian proyek tersebut. Kegagalan startup, suite, atau teardown mengembalikan status keluar bukan nol. Saat menjalankan dua suite pada host yang sama, tetapkan port pengujian yang berbeda seperti yang dijelaskan dalam file Compose root.
 
-`RedisTestManager` juga membangun topologi multi-node —
-`createRedisCluster()`, `createRedisSentinel()`, dan helper dengan siklus hidup terkelola
-`withRedis`, `withRedisCluster`, `withRedisSentinel` — sementara
-`DatabaseTestManager` juga menyediakan `createMySQLContainer`,
-`createMariaDBContainer`, `withPostgres`, dan `withMySQL`, serta
-`DockerTestManager` (`withContainer`, dll.) adalah driver tingkat lebih rendah yang mereka gunakan bersama.
+`RedisTestManager` juga membangun topologi multi-node — `createRedisCluster()`, `createRedisSentinel()`, serta helper siklus hidup terkelola `withRedis`, `withRedisCluster`, `withRedisSentinel` — sementara `DatabaseTestManager` juga menyediakan `createMySQLContainer`, `createMariaDBContainer`, `withPostgres`, dan `withMySQL`, dan `DockerTestManager` (`withContainer`, dll.) adalah driver tingkat lebih rendah yang mereka gunakan bersama.
 
-Untuk perintah kontainer, teruskan array agar argumen literal tetap terjaga, termasuk
-string kosong: `command: ['redis-server', '--save', '']`. String secara sengaja
-dijalankan melalui `sh -c`; jangan pernah menginterpolasi nilai yang tidak tepercaya ke dalam bentuk tersebut. Peluncuran
-Docker berjalan secara asinkron sehingga satu node tidak dapat memblokir pemeriksaan kesiapan
-node lainnya. Jika pembuatan klaster gagal, helper akan menunggu setiap upaya pembuatan selesai,
-membersihkan semua node yang dikembalikan, dan menghapus jaringannya sendiri. Kegagalan startup dan pembersihan
-tetap ditampilkan secara bersamaan.
+Untuk perintah container, teruskan sebuah array guna mempertahankan argumen literal, termasuk string kosong: `command: ['redis-server', '--save', '']`. Sebuah string sengaja dijalankan melalui `sh -c`; jangan pernah menginterpolasi nilai yang tidak tepercaya ke dalam bentuk tersebut. Startup Docker berjalan secara asinkron sehingga satu node tidak dapat memblokir pemeriksaan kesiapan node lainnya. Jika pembuatan cluster gagal, helper akan menunggu setiap pembuatan yang dicoba, membersihkan semua node yang dikembalikan, dan menghapus jaringannya sendiri. Kegagalan startup dan pembersihan tetap terlihat secara bersamaan.
 
-## Helper performa — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
+## Helper Performa — `@omnitron-dev/testing/performance` {#performance-helpers--omnitron-devtestingperformance}
 
 ```typescript
 import { PerfTimer, MemoryLeakDetector } from '@omnitron-dev/testing/performance';
@@ -439,17 +430,11 @@ expect(timer.measure('parse', 'start', 'end')).toBeLessThan(50);
 // Repeated runs: timer.getAverage('parse'), timer.getPercentile('parse', 95)
 ```
 
-Persentil dari eksekusi berulang merupakan pendekatan yang berguna di sini: satu
-pengukuran wall-clock yang dibandingkan dengan batas milidetik tetap
-lebih banyak mengukur mesin dibandingkan kodenya. `MemoryLeakDetector` (`measure()`,
-`hasLeak(threshold?)`, `getTrend()`, `reset()`) melacak pertumbuhan heap di seluruh
-iterasi (jalankan Node dengan `--expose-gc` untuk pembacaan yang akurat).
+Persentil dari eksekusi berulang adalah metrik yang berguna di sini: satu pengukuran wall-clock yang dibandingkan dengan batas milidetik tetap lebih mengukur mesin daripada kodenya. `MemoryLeakDetector` (`measure()`, `hasLeak(threshold?)`, `getTrend()`, `reset()`) melacak pertumbuhan heap di seluruh iterasi (jalankan Node dengan `--expose-gc` untuk pembacaan yang akurat).
 
-## Helper env — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
+## Helper Env — `@omnitron-dev/testing/env` {#env-helpers--omnitron-devtestingenv}
 
-Endpoint bersama untuk stack pengujian. Port sengaja dibuat berbeda dari
-default agar eksekusi pengujian tidak menjangkau Redis atau Postgres milik
-pengembang sendiri:
+Endpoint bersama untuk stack pengujian. Port sengaja dibuat berbeda dari nilai default agar eksekusi pengujian tidak dapat menjangkau Redis atau Postgres milik pengembang sendiri:
 
 ```typescript
 import {
@@ -463,26 +448,13 @@ const url = testRedisUrl(5);            // …:16379/5
 const dbUrl = testPostgresUrl('other'); // …:15432/other
 ```
 
-Setiap nilai dapat ditimpa melalui variabel lingkungan yang sesuai
-(`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_HOST`,
-`TEST_POSTGRES_PORT`, `TEST_POSTGRES_USER`, `TEST_POSTGRES_PASSWORD`,
-`TEST_POSTGRES_DB` — masing-masing juga diekspor sebagai konstanta dari
-`@omnitron-dev/testing/env`).
+Setiap nilai dapat ditimpa melalui variabel lingkungan yang sesuai (`TEST_REDIS_HOST`, `TEST_REDIS_PORT`, `TEST_POSTGRES_HOST`, `TEST_POSTGRES_PORT`, `TEST_POSTGRES_USER`, `TEST_POSTGRES_PASSWORD`, `TEST_POSTGRES_DB` — masing-masing juga diekspor sebagai konstanta dari `@omnitron-dev/testing/env`).
 
-Gunakan `TEST_POSTGRES_URL` bersama dalam pengujian database alih-alih mengulang
-port tetap. `TEST_POSTGRES_URL` eksplisit memiliki prioritas lebih tinggi; variabel CI
-`TEST_DATABASE_URL` yang ada tetap diterima oleh resolver bersama.
-`testPostgresUrl(name)` hanya mengubah nama database dan mempertahankan server,
-kredensial, serta opsi kueri yang dipilih. Probe integrasi PostgreSQL Omnitron
-menggagalkan CI ketika layanan pengujian tersebut tidak tersedia. Eksekusi lokal melaporkan rangkaian pengujian yang terdampak sebagai dilewati dan menjelaskan cara memulai infrastruktur pengujian.
+Gunakan `TEST_POSTGRES_URL` bersama dalam pengujian database alih-alih mengulang port tetap. `TEST_POSTGRES_URL` eksplisit diprioritaskan; variabel CI `TEST_DATABASE_URL` yang sudah ada tetap diterima oleh resolver bersama. `testPostgresUrl(name)` hanya mengubah nama database dan mempertahankan server, kredensial, serta opsi kueri yang dipilih. Probe integrasi PostgreSQL Omnitron akan menggagalkan CI ketika layanan pengujian tersebut tidak tersedia. Eksekusi lokal melaporkan suite yang terdampak sebagai dilewati dan menjelaskan cara memulai infrastruktur pengujian.
 
-Pengujian workspace menggunakan mode lingkungan ketat Turbo. Pengaturan `TEST_*`,
-`OMNITRON_TEST_*`, `OMNITRON_HOME`, dan `USE_MOCK_REDIS` yang dideklarasikan diteruskan ke proses
-pengujian dan memengaruhi kunci cache-nya. Pengaturan koneksi Docker dan direktori
-sementara diteruskan secara eksplisit. Oleh karena itu, port pengujian kustom memilih
-endpoint yang sama baik dalam pengujian paket langsung maupun dalam perintah workspace penuh.
+Pengujian workspace menggunakan mode lingkungan ketat Turbo. Pengaturan `TEST_*`, `OMNITRON_TEST_*`, `OMNITRON_HOME`, dan `USE_MOCK_REDIS` yang dideklarasikan menjangkau proses pengujian dan memengaruhi cache key-nya. Pengaturan koneksi Docker dan direktori sementara diteruskan secara eksplisit. Oleh karena itu, port pengujian kustom memilih endpoint yang sama dalam pengujian paket langsung maupun dalam perintah workspace penuh.
 
-## Dasar konfigurasi Vitest {#vitest-configuration-baseline}
+## Baseline konfigurasi Vitest {#vitest-configuration-baseline}
 
 ```typescript
 // vitest.config.ts
@@ -505,16 +477,11 @@ export default defineConfig({
 
 > **Catatan untuk `loadRuntimeAdapter()`:** Adapter runtime Node membaca
 > `global.describe`, `global.test`, `global.it`, `global.expect`, dan
-> `global.vi`. Rangkaian pengujian yang memanggil `loadRuntimeAdapter()` harus mengaktifkan
+> `global.vi`. Suite yang memanggil `loadRuntimeAdapter()` harus mengaktifkan
 > `globals: true` di konfigurasi Vitest-nya (atau menggunakan impor Vitest eksplisit di
-> rangkaian khusus Node).
+> suite khusus Node).
 
-Ketika pengujian mengaktifkan globals, deklarasikan `"types": ["node", "vitest/globals"]` dalam
-konfigurasi TypeScript-nya. Resolusi paket mendukung tata letak dependensi hoisted maupun
-terisolasi; penyertaan eksplisit `node_modules/vitest/globals.d.ts`
-mengasumsikan satu tata letak saja. Omnitron membagikan opsi ini melalui
-`tsconfig.vitest.json`. Pisahkan `tsBuildInfoFile` pengujian dari cache
-build agar pemeriksaan inkremental tidak dapat menggunakan kembali diagnostik dari kumpulan file yang berbeda.
+Ketika pengujian mengaktifkan globals, deklarasikan `"types": ["node", "vitest/globals"]` dalam konfigurasi TypeScript-nya. Resolusi paket mendukung tata letak dependensi hoisted maupun terisolasi; penyertaan `node_modules/vitest/globals.d.ts` secara eksplisit mengasumsikan satu tata letak saja. Omnitron membagikan opsi ini melalui `tsconfig.vitest.json`. Pisahkan `tsBuildInfoFile` pengujian dari cache build agar pemeriksaan inkremental tidak dapat menggunakan kembali diagnostik dari himpunan file yang berbeda.
 
 ## Pengujian lintas runtime — Node + Bun + Deno {#cross-runtime-tests--node--bun--deno}
 
@@ -537,39 +504,38 @@ bun test test/cross.test.ts              # Bun
 deno test test/cross.test.ts             # Deno
 ```
 
-Sumber yang sama, tiga runtime, assertion yang identik.
+Sumber yang sama, tiga runtime, asersi yang identik.
 
 ## Praktik terbaik {#best-practices}
 
-- **Gunakan `createTestModule` (atau `TestApplication`)** untuk pengujian apa pun yang menyentuh
-  banyak modul — ini menghubungkan DI nyata dan melakukan teardown dengan bersih melalui `cleanup()`.
-- **Lakukan override di batas sistem**, bukan di tengah. Lakukan override pada
-  mailer (batas eksternal), jangan meng-override layanan
-  internal.
+- **Gunakan `createTestModule` (atau `TestApplication`)** untuk pengujian apa pun yang
+  menyentuh beberapa modul — ini menghubungkan DI nyata dan melakukan teardown dengan bersih melalui `cleanup()`.
+- **Lakukan override pada batas luar**, bukan di tengah. Lakukan override pada
+  mailer (batas eksternal), jangan meng-override layanan internal.
 - **Pilih helper database yang tepat:** `createTestDatabase({ forceSqlite: true })`
   atau `withTestDatabase` untuk pengujian SQLite yang cepat; `DatabaseTestingModule.forTest`
   terhadap `TEST_POSTGRES_URL` atau `DatabaseTestManager.createPostgresContainer`
-  ketika perilaku bergantung pada semantik Postgres nyata (RLS, advisory locks, jsonb).
-- **`waitForEvents` / `createEventSpy`** untuk assertion event; hindari `setTimeout`.
+  ketika perilaku bergantung pada semantik Postgres nyata (RLS, advisory lock, jsonb).
+- **`waitForEvents` / `createEventSpy`** untuk asersi event; hindari `setTimeout`.
 - **Gunakan `assertRejects` (`@omnitron-dev/testing/helpers`) atau `assertThrows`
   (`@omnitron-dev/testing/titan`)** alih-alih `try/catch + expect.fail` —
-  lebih mudah dibaca dan menangkap lebih banyak informasi.
+  lebih mudah dibaca, menangkap lebih banyak informasi.
 
 ## Anti-pola {#anti-patterns}
 
-- **Melakukan sleep agar promise terselesaikan.** Gunakan `flushPromises`, `waitFor`, atau
+- **Menunggu promise selesai dengan sleep.** Gunakan `flushPromises`, `waitFor`, atau
   `waitForCondition`.
-- **`Application` yang dipakai bersama antar pengujian** tanpa reset yang tepat.
+- **`Application` yang dibagikan di seluruh pengujian** tanpa reset yang tepat.
   State DI yang termutasi akan bocor.
 - **Jaringan nyata dalam pengujian unit.** Gunakan mock; simpan jaringan nyata untuk
-  integrasi / E2E.
-- **Pengujian yang bergantung pada urutan.** Vitest menjalankan secara paralel; pengujian yang
-  bergantung pada urutan berpotensi menjadi flaky di masa depan.
+  pengujian integrasi / E2E.
+- **Pengujian yang bergantung pada urutan.** Vitest menjalankan secara paralel;
+  pengujian yang bergantung pada urutan adalah sumber flake di masa depan.
 
 ## Lihat juga {#see-also}
 
-- [Ikhtisar pengujian](./index.md) — piramida pengujian + kapan menggunakan apa
+- [Ringkasan pengujian](./index.md) — piramida pengujian + kapan menggunakan apa
 - [Pola integrasi](./integration.md) — `createTestModule` dan resep database
 - [Pengujian lintas runtime](./cross-runtime.md) — Node + Bun + Deno
 - [Pengujian komponen React](./react.md) — pola `TestNetronProvider`
-- [common — helper promise](../utilities/common.md#promise-helpers) — blok penyusun yang menjadi landasan `testing`
+- [common — helper promise](../utilities/common.md#promise-helpers) — blok penyusun yang digunakan oleh `testing`

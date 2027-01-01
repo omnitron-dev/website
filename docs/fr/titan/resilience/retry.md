@@ -6,17 +6,17 @@ title: "Nouvelles tentatives"
 description: "La fonction retry(), le décorateur @Retry et les utilitaires de temporisation."
 locale: "fr"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
 # Nouvelles tentatives {#retry}
 
-Trois interfaces de réessai, de la plus simple à la plus flexible.
+Trois interfaces de nouvelle tentative, de la plus simple à la plus flexible.
 
 ## Le décorateur `@Retry` (le plus simple) {#the-retry-decorator-simplest}
 
-Réessai à délai fixe sur une méthode. Trois tentatives par défaut, espacées de
-1 000 ms.
+Nouvelle tentative à délai fixe sur une méthode. Trois tentatives par défaut, avec 1000 ms
+entre chacune.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -32,9 +32,9 @@ async fetchUpstream() {
 | `attempts` | `3`        | Nombre total de tentatives (premier essai inclus) |
 | `delay`    | `1000`     | Délai en ms entre les tentatives                  |
 
-`@Retry` réessaie sur **n'importe quelle** erreur levée avec un délai fixe. Pour
-une temporisation exponentielle par décorateur et un filtrage des erreurs,
-utilisez `@Retryable` depuis le même sous-chemin `@omnitron-dev/titan/decorators` :
+`@Retry` réessaie sur **n'importe quelle** erreur levée avec un délai fixe. Pour utiliser une
+temporisation exponentielle et un filtrage des erreurs via un décorateur, utilisez `@Retryable` depuis le même
+sous-chemin `@omnitron-dev/titan/decorators` :
 
 ```typescript
 import { Retryable } from '@omnitron-dev/titan/decorators';
@@ -52,9 +52,8 @@ async fetchUpstream() {
 }
 ```
 
-Lorsque vous avez besoin d'un contrôle par appel, d'une composition avec un
-disjoncteur (*circuit breaker*) ou de callbacks de réessai, encapsulez le
-traitement avec la fonction `retry()` décrite ci-dessous.
+Lorsque vous avez besoin d'un contrôle par appel, d'une composition avec un disjoncteur ou de
+rappels de nouvelle tentative, encapsulez le traitement avec la fonction `retry()` décrite ci-dessous.
 
 ## La fonction `retry()` (flexible) {#the-retry-function-flexible}
 
@@ -79,23 +78,23 @@ await retry(
 );
 ```
 
-La structure exacte de `RetryOptions` se trouve dans `utils/resilience.ts`.
-Paramètres courants (notez les noms exacts des champs) :
+La structure réelle de `RetryOptions` se trouve dans `utils/resilience.ts`. Paramètres
+courants (notez les noms exacts des champs) :
 
 - `maxRetries` — nombre maximal de nouvelles tentatives (en plus du premier essai). Par défaut `3`.
 - `initialDelay` / `maxDelay` — bornes (ms). Par défaut `100` / `30_000`.
 - `backoffMultiplier` — multiplicateur pour la temporisation exponentielle. Par défaut `2`.
-- `jitterFactor` — variance aléatoire entre `0..1` appliquée au délai. Par défaut `0.1`
-  (ainsi `BackoffStrategy.Exponential` applique déjà une gigue de ±10 %, sauf si vous
-  définissez `jitterFactor: 0`).
+- `jitterFactor` — variance aléatoire `0..1` appliquée au délai. Par défaut `0.1`
+  (ainsi, `BackoffStrategy.Exponential` applique déjà une gigue de ±10 % sauf si vous définissez
+  `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
   .ExponentialWithJitter`. Par défaut `.Exponential`.
-- `shouldRetry(error, attempt)` — prédicat de classification ; par défaut, réessaie sur toutes les erreurs.
-- `onRetry(error, attempt, delay)` — callback exécuté à chaque tentative.
+- `shouldRetry(error, attempt)` — prédicat de classification ; par défaut, réessaie dans tous les cas.
+- `onRetry(error, attempt, delay)` — rappel exécuté à chaque tentative.
 
 ## L'utilitaire `computeBackoff` {#the-computebackoff-helper}
 
-Pour les boucles de réessai personnalisées où `retry()` ne convient pas :
+Pour les boucles de nouvelle tentative personnalisées où `retry()` ne convient pas :
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -120,9 +119,16 @@ while (true) {
 ```
 
 `IBackoffOptions` accepte également `jitterMode` (`'additive' | 'centered'`),
-`minMs` et `random` (pour les tests déterministes).
+`minMs` et `random` (pour des tests déterministes).
 
-## Registre des stratégies de réessai {#retry-strategies-registry}
+`computeBackoff` fournit également une seconde surcharge unifiée partagée avec
+`@omnitron-dev/titan-pm` : `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(`attempt` indexé à partir de 1, retournant des millisecondes entières ; `BackoffConfig` accepte
+`type: 'fixed' | 'linear' | 'exponential'` [par défaut `'exponential'`],
+`initial` [par défaut `300` ms], `max` [par défaut `30_000` ms], `factor` [par défaut `2`
+pour exponentiel, `1` pour linéaire] et une gigue symétrique `jitter` [par défaut `0`]).
+
+## Registre des stratégies de nouvelle tentative {#retry-strategies-registry}
 
 `utils/retry.ts` expose une famille de fabriques de stratégies nommées :
 
@@ -138,27 +144,27 @@ import {
 const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` fournit des méthodes de fabrique nommées (`aggressive`, `conservative`,
+`RetryStrategies` fournit des méthodes fabriques nommées (`aggressive`, `conservative`,
 `immediate`, `linear`, `fibonacci`, `none`, `exponential`) qui retournent des objets
 `RetryStrategyConfig` — passez la configuration retournée à
 `createRetryDelayFn()` ou `calculateStrategyDelay()`.
 
 ## Quand NE PAS réessayer {#when-not-to-retry}
 
-- **Erreurs de validation.** Elles échoueront à nouveau lors d'une nouvelle tentative.
-- **Erreurs d'authentification (401, 403).** Elles ne changeront pas avec une nouvelle tentative.
+- **Échecs de validation.** Ils échoueront de nouveau lors de la nouvelle tentative.
+- **Échecs d'authentification (401, 403).** Ils ne changeront pas avec une nouvelle tentative.
 - **Opérations non idempotentes.** Une requête POST qui crée une ressource
-  ne doit pas être réessayée à moins que vous ne disposiez d'une clé d'idempotence.
+  ne doit pas être réessayée à moins de disposer d'une clé d'idempotence.
 
-Par défaut, `retry()` définit `shouldRetry = () => true` et réessaie donc **chaque**
-erreur levée, sauf si vous fournissez un prédicat. Passez toujours
+Par défaut, `retry()` définit `shouldRetry = () => true`, et réessaie donc sur **chaque**
+erreur levée, sauf si vous passez un prédicat. Passez toujours
 `shouldRetry: isOperationalError` (depuis `@omnitron-dev/titan/utils`) pour arrêter
-immédiatement en cas d'erreur de validation ou d'authentification, et protégez les
-écritures sensibles à l'idempotence avec une clé d'idempotence prise en charge par votre backend.
+immédiatement en cas d'échecs de validation et d'authentification, et protégez les écritures
+sensibles à l'idempotence avec une clé d'idempotence honorée par votre backend.
 
 ## Composer avec un disjoncteur {#compose-with-a-circuit-breaker}
 
-Un mécanisme de réessai sans disjoncteur peut saturer un backend défaillant :
+Une nouvelle tentative sans disjoncteur peut saturer un backend défaillant :
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -170,17 +176,17 @@ await breaker.execute(() =>
 );
 ```
 
-Lorsque le circuit est ouvert, les tentatives échouent rapidement — elles n'appellent
-jamais le backend, évitant ainsi toute accumulation exponentielle.
+Lorsque le circuit est ouvert, les nouvelles tentatives échouent rapidement — elles n'appellent jamais le
+backend, évitant ainsi toute accumulation exponentielle.
 
 ## Anti-modèles {#anti-patterns}
 
-- **Tentatives illimitées.** Limitez toujours avec `maxRetries`.
+- **Nouvelles tentatives illimitées.** Limitez toujours avec `maxRetries`.
 - **Réessayer sur chaque erreur.** Fournissez toujours un prédicat `shouldRetry`
   (`isOperationalError` est le choix recommandé, car le comportement par défaut
-  intégré réessaie toutes les erreurs).
-- **Aucune temporisation.** Le réessai immédiat provoque un effet de troupeau
-  (*thundering herd*). Utilisez l'une des stratégies nommées.
-- **Aucune gigue (*jitter*).** Les réessais synchronisés provenant de nombreux
-  clients créent des pics de charge. Définissez un `jitterFactor` non nul (par exemple `0.3`),
-  ou utilisez `BackoffStrategy.ExponentialWithJitter`.
+  réessaie toutes les erreurs).
+- **Absence de temporisation.** Une nouvelle tentative immédiate provoque un effet de troupeau. Utilisez l'une
+  des stratégies nommées.
+- **Absence de gigue (jitter).** Des nouvelles tentatives synchronisées provenant de nombreux clients créent des
+  pics de charge. Définissez un `jitterFactor` non nul (par ex. `0.3`), ou utilisez
+  `BackoffStrategy.ExponentialWithJitter`.

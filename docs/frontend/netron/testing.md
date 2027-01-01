@@ -50,7 +50,9 @@ Key `TestNetronProvider` / `createTestClient` nuances:
 - Duplicate `service.method` entries in `mocks` overwrite earlier ones in the
   lookup map (use a custom `client.invoke` override for sequential responses).
 - `mock.delay` does not observe `AbortSignal`, and `createTestClient` intercepts
-  `invoke` only (not `subscribe`).
+  `invoke` only (not `subscribe`; when mocking `client.subscribe(event, handler, observer?)`
+  directly, invoke `observer?.onStatus?.({ status: 'accepted', generation: 1 })`
+  before emitting events).
 
 `@omnitron-dev/netron-react/test` also exports `createWrapper(client?, testConfig?)`
 (a `renderHook` wrapper), `createQueryKey(...parts)` (prepends `'test'`,

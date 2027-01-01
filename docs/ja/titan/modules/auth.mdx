@@ -1,11 +1,11 @@
 ---
 id: "ja/titan/modules/auth"
 slug: "/ja/docs/titan/modules/auth"
-title: "titan-auth モジュール"
-description: "JWT 検証の設定と、認証済み ID の Titan サービス呼び出しへの連携方法について解説します。"
+title: "titan-auth 認証モジュール"
+description: "JWT 検証を設定し、認証済みアイデンティティを Titan サービス呼び出しへ連携します。"
 locale: "ja"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "c735ab22c30f9207"
+canonicalSha256: "91ad8ba0109d4f2b"
 ---
 
 # titan-auth {#titan-auth}
@@ -13,27 +13,27 @@ canonicalSha256: "c735ab22c30f9207"
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
 :::info
-このページでは、JWT 検証、鍵の選択、キャッシュ、および署名付きリソース トークンについて説明します。一般的なアカウントのログインやセッション発行は、アプリケーションまたはプリセット側の責務です。**認可（authorisation）** の領域（権限、ロール、ABAC、ユーザーごとのオーバーライド、RLS ブリッジ、監査）については、[認証と認可](../../auth/index.md) セクションからご覧ください。`titan-auth` はその基盤となるモジュールです。
+このページでは、JWT 検証、鍵選択、キャッシング、および署名付きリソース トークンについて説明します。一般的なアカウント ログインとセッション発行は、アプリケーションまたはプリセットが担当します。**認可（authorisation）**機能（パーミッション、ロール、ABAC、ユーザー単位のオーバーライド、RLS ブリッジ、監査）については、[認証と認可](../../auth/index.md)セクションからご覧ください。`titan-auth` はその基盤となるモジュールです。
 
-`pv` クレーム導入以前のデプロイメントから移行する場合は、[Auth v1 → v2 移行ガイド](../migrations/auth-1-to-2.md)を参照してください。
+`pv` クレーム導入前のデプロイからの移行については、[Auth v1 → v2 移行ガイド](../migrations/auth-1-to-2.md)を参照してください。
 :::
 
-HS256 / RS256 / ES256 をサポートする JWT 認証、リモート JWKS、`kid` ヘッダーによる複数鍵のローテーション、LRU トークンキャッシュ、署名付き URL サービス、および Bearer / API キー ミドルウェアを提供します。検証および署名付きリソース トークンには `jose` を使用します。検証鍵マップは複数の HS256 シークレットを受け取り、鍵とローテーションポリシーはアプリケーション側で供給します。
+HS256 / RS256 / ES256 をサポートする JWT 認証、リモート JWKS、`kid` ヘッダーによるマルチキー ローテーション、LRU トークン キャッシュ、署名付き URL サービス、および Bearer/API キー ミドルウェアを提供します。検証および署名付きリソース トークンには `jose` を使用します。検証キーマップは複数の HS256 シークレットを受け付け、鍵およびローテーション ポリシーはアプリケーション側から供給します。
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
 ```
 
-## どのような場合に必要か {#when-you-need-it}
+## 使用する場面 {#when-you-need-it}
 
-- **インバウンド API 認証:** ホットパス上で毎回デコードし直すことなく、すべての RPC 呼び出しで Bearer トークンや API キーを検証します。
-- **内部のサービス間通信:** 信頼されたマシンクライアント向けにサービスキー経路を使用します。
+- **インバウンド API 認証:** ホットパスで再デコードすることなく、すべての RPC 呼び出しで Bearer トークンまたは API キーを検証します。
+- **内部サービス間通信:** 信頼されたマシン クライアント向けにサービスキー経路を使用します。
 - **署名付き URL:** サーバー側のセッション参照を必要としない、有効期限付きの署名済みダウンロード / Webhook URL を発行します。
-- **ダウンタイムなしの鍵ローテーション:** `kid` ヘッダーレジストリを介して、再ログインを強制することなく署名鍵をローテーションします。
+- **ゼロダウンタイムの鍵ローテーション:** `kid` ヘッダー レジストリを通じて、再ログインを強制することなく署名鍵を切り替えます。
 
-## ペアリングされたアプリケーション向けのオーナーリカバリ {#owner-recovery-protocol}
+## ペアリング済みアプリケーションのオーナーリカバリ {#owner-recovery-protocol}
 
-コミッション済みのコントローラーとアプリケーションを統合する場合は、`@omnitron-dev/titan-auth/owner-recovery` の署名付きプロトコル型および検証関数を使用します。`RecoveryIntent` はインストール、アプリケーション、アカウント、および操作を識別します（`RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'`、最大有効期間は `RECOVERY_LIFETIME_MS` の 5 分間）。グラントは、ペアリングされたオーソリティ、元のインテント、およびアカウントの現在の認証情報リビジョンに対して検証してください。
+コミッション済みのコントローラーとアプリケーションを統合する際は、`@omnitron-dev/titan-auth/owner-recovery` の署名付きプロトコル型および検証関数を使用します。`RecoveryIntent` はインストール、アプリケーション、アカウント、および操作を識別します（`RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'`、最大有効期間は `RECOVERY_LIFETIME_MS` の 5 分間）。ペアリングされた権限（authority）、元のインテント、およびアカウントの現在の認証情報リビジョンに対してグラントを検証してください。
 
 ```typescript
 import {
@@ -65,12 +65,42 @@ export function verifyPairedGrant(
 
 | エクスポート | 用途 |
 | --- | --- |
-| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | プロトコルメソッドのリテラルと 5 分間（`300_000` ms）の最大有効期間 |
-| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | `RecoveryIntent` を検証し、正規化された SHA-256 16進ダイジェストを計算 |
-| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` 値（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` など）全体でのドメイン分離された Ed25519 署名と検証 |
-| `parseRecoveryReceipt(value, intent)` | 永続的な `'applied' \| 'fenced'` の `RecoveryReceipt` を元の `RecoveryIntent` に対して検証 |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | プロトコル メソッドのリテラルおよび 5 分間（`300_000` ms）の最大有効期間 |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | `RecoveryIntent` を検証し、正規の SHA-256 16進ダイジェストを計算します |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | `RecoveryDomain` 値（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` など）にわたるドメイン分離型 Ed25519 署名および検証を行います |
+| `parseRecoveryReceipt(value, intent)` | 永続的な `'applied' \| 'fenced'` の `RecoveryReceipt` を、元の `RecoveryIntent` に対して検証します |
 
-認証情報の更新、セッションの失効、および最終的なレシートは、すべてのアプリケーションレプリカで共有される 1 つのデータベーストランザクション内で実行してください。応答が失われた場合は、元の操作を使用してレシートを検索します。Netron は監査証跡からリカバリペイロードを除外します。ブラウザ向けのハンドラーでは、`@omnitron-dev/titan/netron/auth` の `readRequestOrigin` を使用して実際のリクエストオリジンを確認できます。[オーナーワークフロー](../../omnitron/auth-rbac.md#installation-owner-recovery) · [プロトコルと受け入れ基準](https://github.com/omnitron-dev/omni/blob/v0.4.43/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+認証情報の更新、セッション失効、および最終レシートの保存は、すべてのアプリケーション レプリカで共有される単一のデータベース トランザクション内で行ってください。応答が失われた場合は、元の操作を使用してレシートを参照します。Netron は監査証跡からリカバリ ペイロードを除外します。ブラウザ向けハンドラーでは、`@omnitron-dev/titan/netron/auth` の `readRequestOrigin` を使用して実際のリクエスト オリジンを確認できます。[オーナーワークフロー](../../omnitron/auth-rbac.md#installation-owner-recovery) · [プロトコルと受け入れ基準](https://github.com/omnitron-dev/omni/blob/v0.4.45/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+
+## サーバー間 HTTP 読み取り {#server-to-server-http-reads}
+
+サービス間での限定的なマシン間 HTTP RPC 読み取りには、Node 専用の `@omnitron-dev/titan-auth/preset/service-token` サブパス（`ServiceTokenPolicy`、`issueServiceToken`、`createServiceTokenAuthManager`）を使用します。
+
+```typescript
+import {
+  issueServiceToken,
+  createServiceTokenAuthManager,
+  type ServiceTokenPolicy,
+} from '@omnitron-dev/titan-auth/preset/service-token';
+import { createNullLogger } from '@omnitron-dev/titan/module/logger';
+
+const policy: ServiceTokenPolicy = {
+  issuer:     'catalog-caller',
+  subject:    'catalog-worker',
+  audience:   'inventory-api',
+  service:    'Inventory@1.0.0',
+  method:     'getStock',
+  permission: 'inventory.read', // must match /^(?:[\w-]+[.:])*read$/
+};
+
+export async function setupServiceToken(privateKey: CryptoKey, publicKey: CryptoKey) {
+  const token = await issueServiceToken(policy, privateKey);
+  const authManager = createServiceTokenAuthManager(policy, publicKey, createNullLogger());
+  return { token, authManager };
+}
+```
+
+トークンは専用の非対称鍵で署名された ES256 JWT（`typ: 'netron-service+jwt'`）であり、有効期間 120 秒、新規 UUID の `jti`、単一の `service_role` ロール、および 1 つの読み取り専用パーミッションを保持します（`permission` ではワイルドカード、空白文字、および 512 文字を超える値は拒否されます）。`createServiceTokenAuthManager` は非公開鍵を拒否し、`tokenCache: { enabled: false }` を強制するとともに、サーバーが解決した HTTP ターゲット（`target.transport === 'http'`、厳密一致する `serviceName` および `methodName`）を検証して、ターゲット未指定または非 HTTP の呼び出しを拒否します。クライアントは `401`/`403` による拒否をリトライしてはなりません。
 
 ## クイックスタート {#quickstart}
 
@@ -95,7 +125,7 @@ import { TitanAuthModule } from '@omnitron-dev/titan-auth';
 class AppModule {}
 ```
 
-### JWKS を使用した RS256 / ES256（外部 IdP） {#rs256--es256-with-jwks-external-idp}
+### JWKS を用いた RS256 / ES256（外部 IDP） {#rs256--es256-with-jwks-external-idp}
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -106,9 +136,9 @@ TitanAuthModule.forRoot({
 })
 ```
 
-JWKS は初回の検証時に遅延取得され、キャッシュされます。
+JWKS は初回検証時に遅延フェッチされ、キャッシュされます。
 
-非同期設定は `forRootAsync(...)` で行います。`AuthModule` は `TitanAuthModule` のエイリアスとしてエクスポートされています。
+`forRootAsync(...)` による非同期設定も可能です。`AuthModule` は `TitanAuthModule` のエイリアスとしてエクスポートされています。
 
 ### 非同期設定 {#async-configuration}
 
@@ -133,15 +163,15 @@ TitanAuthModule.forRootAsync({
 | `jwksUrl` | `string` | — |
 | `issuer` | `string` | — |
 | `audience` | `string` | — |
-| `clockTolerance` | `number \| string` — JWT の `nbf`/`exp` 時刻ずれ許容範囲（秒または期間文字列） | `0` |
-| `serviceKey` | `string` — サービスレベルの API キー | — |
+| `clockTolerance` | `number \| string` — JWT `nbf`/`exp` の時刻ずれ許容幅（秒数または期間文字列） | `0` |
+| `serviceKey` | `string` — サービスレベル API キー | — |
 | `anonKey` | `string` — 匿名 API キー | — |
-| `verificationKeys` | `Record<string, string>` — HS256 ローテーション用の `kid` → シークレットのレジストリ | — |
+| `verificationKeys` | `Record<string, string>` — HS256 ローテーション用の kid → シークレット レジストリ | — |
 | `requireKid` | `boolean` — `kid` ヘッダーのない HS256 トークンを拒否 | `false` |
 | `defaultTenantId` | `string` | `'default'` |
 | `cacheEnabled` | `boolean` | `true` |
 | `cacheMaxSize` | `number` | `1_000` |
-| `cacheTTL` | `number`（ms） | `300_000` |
+| `cacheTTL` | `number` (ms) | `300_000` |
 | `urlSigningKey` | `string`（未指定時は `jwtSecret` にフォールバック） | — |
 | `isGlobal` | `boolean` | `false` |
 
@@ -167,9 +197,9 @@ class AdminService {
 
 | メソッド | 戻り値 | 備考 |
 | --- | --- | --- |
-| `verify(token)` | `Promise<IJWTPayload>` | キャッシュ優先。`role` クレームがない場合はデフォルトで `'user'`。`TokenExpiredError` / `InvalidTokenError` をスロー（`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`） |
-| `createContext(token)` | `Promise<IAuthContext>` | 利便性メソッド — 検証して認証コンテキストにラップ |
-| `clearCache()` | `void` | キャッシュされたすべてのトークンを破棄 |
+| `verify(token)` | `Promise<IJWTPayload>` | キャッシュ優先。`role` クレームがない場合は `'user'` をデフォルト設定。`TokenExpiredError` / `InvalidTokenError`（`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`）をスローします |
+| `createContext(token)` | `Promise<IAuthContext>` | 簡易メソッド — 検証して認証コンテキストにラップします |
+| `clearCache()` | `void` | キャッシュされたすべてのトークンを削除します |
 | `getCacheStats()` | `ITokenCacheStats` | `{ size, maxSize, hits, misses, hitRate }` |
 
 ### 署名付き URL {#signed-urls}
@@ -196,7 +226,7 @@ const url = `https://api.example.com/files/${fileId}?token=${token}`;
 
 ## `AuthMiddleware` {#authmiddleware}
 
-受信リクエストから認証情報を抽出し、検証して `IAuthContext` を返します。
+受信リクエストから認証情報を抽出し、検証したうえで `IAuthContext` を返します。
 
 ```typescript
 import { AUTH_MIDDLEWARE_TOKEN, type IAuthMiddleware } from '@omnitron-dev/titan-auth';
@@ -219,24 +249,24 @@ class UsersService {
 
 | メソッド | 戻り値 | 備考 |
 | --- | --- | --- |
-| `authenticate(request)` | `Promise<IAuthContext>` | 認証情報が存在しない場合は匿名にフォールバック |
-| `authenticateRequired(request)` | `Promise<IAuthContext>` | 有効な認証情報がない場合は `UnauthorizedError` をスロー |
-| `extractToken(request)` | `string \| null` | ヘッダーから Bearer トークンを抽出 |
-| `validateApiKey(apiKey)` | `{ valid, type?, context? }` | 定数時間比較 — タイミング攻撃から保護 |
+| `authenticate(request)` | `Promise<IAuthContext>` | 認証情報が存在しない場合は匿名にフォールバックします |
+| `authenticateRequired(request)` | `Promise<IAuthContext>` | 有効な認証情報がない場合は `UnauthorizedError` をスローします |
+| `extractToken(request)` | `string \| null` | ヘッダーから Bearer トークンを取得します |
+| `validateApiKey(apiKey)` | `{ valid, type?, context? }` | 定数時間比較 — タイミング攻撃を防ぎます |
 
-認証チェーンは、Bearer トークン（JWT）→ サービスキー API キー → 匿名キー API キー → 匿名コンテキストの順に評価されます。`x-tenant-id` ヘッダーは、`serviceKey` で認証された場合に**のみ**尊重されます（Bearer トークンや `anonKey` では無視されます）。HTTP トランスポートパイプラインでは、`createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })` でミドルウェアをラップしてください。
+認証チェーンの順序は、Bearer トークン（JWT） → サービスキー API キー → 匿名キー API キー → 匿名コンテキストです。`x-tenant-id` ヘッダーは `serviceKey` によって認証された場合**のみ**有効になります（Bearer トークンや `anonKey` では使用されません）。HTTP トランスポート パイプラインでは、`createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })` でミドルウェアをラップしてください。
 
-`@omnitron-dev/titan-auth` からの追加ユーティリティエクスポート：`constantTimeCompare`、`getHeader`、`extractBearerToken`、`extractApiKey`、`extractTenantId`、`createServiceContext`、`createAnonymousContext`、`createContextFromPayload`、`hasRole`（`service_role` は常に `true` と評価されます）、`isServiceRole`、`isAnonymous`、`BearerTokenTransport`、`CookieTokenTransport`、`CsrfManager`、`InvalidTokenError`、`TokenExpiredError`、および `UnauthorizedError`。
+`@omnitron-dev/titan-auth` からの追加ユーティリティ エクスポート：`constantTimeCompare`、`getHeader`、`extractBearerToken`、`extractApiKey`、`extractTenantId`、`createServiceContext`、`createAnonymousContext`、`createContextFromPayload`、`hasRole`（`service_role` は常に `true` と評価されます）、`isServiceRole`、`isAnonymous`、`BearerTokenTransport`、`CookieTokenTransport`、`CsrfManager`、`InvalidTokenError`、`TokenExpiredError`、および `UnauthorizedError`。
 
-### ガードと Cookie / 複合トークントランスポート {#guards-and-token-transports}
+### ガードと Cookie / 複合トークン トランスポート {#guards-and-token-transports}
 
-`@omnitron-dev/titan-auth` は、`IGuard`（`canActivate(context: IGuardContext): Promise<boolean>`）を実装する合成可能なガード（個別のガード `AuthGuard`、`RoleGuard`、`ApiKeyGuard` も `.execute(context): Promise<IGuardResult>` を公開）と、Cookie および複合 Bearer+Cookie トランスポートを提供します。
+`@omnitron-dev/titan-auth` は、`IGuard`（`canActivate(context: IGuardContext): Promise<boolean>`）を実装する合成可能なガード（各ガード `AuthGuard`、`RoleGuard`、`ApiKeyGuard` は `.execute(context): Promise<IGuardResult>` も公開しています）と、Cookie および複合 Bearer+Cookie トランスポートを提供します。
 
 | エクスポート | 用途 |
 | --- | --- |
-| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | 合成可能な認証ガード、累積ロールガード、呼び出し元検証型 API キーガード（`validateKey(key)`；定数時間チェックには `AuthMiddleware.validateApiKey()` または `constantTimeCompare()` を使用）、およびマルチガード評価器（`new CompositeGuard(guards, mode = 'all' \| 'any')`） |
-| `createOmniCookieTransport(options)` | 自動 `__Host-` プレフィックスと `CsrfManager` 連携を備えた `{ transport, csrf, accessCookieName }` を返します（`refreshPath` のデフォルトは `'/'`、`NODE_ENV === 'production'` かつ `secure: false` の場合はエラーをスロー） |
-| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | HTTP-only セッション Cookie（ブラウザ）または `Bearer` ヘッダー（CLI / モバイル / サービス）のいずれかを受け入れる `{ transport, csrf, accessCookieName }` を返します |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | 合成可能な認証ガード、累積ロールガード、呼び出し元検証付き API キーガード（`validateKey(key)`。定数時間チェックには `AuthMiddleware.validateApiKey()` または `constantTimeCompare()` を使用してください）、およびマルチガード評価器（`new CompositeGuard(guards, mode = 'all' \| 'any')`） |
+| `createOmniCookieTransport(options)` | 自動 `__Host-` プレフィックスおよび `CsrfManager` 配線を備えた `{ transport, csrf, accessCookieName }` を返します（`refreshPath` のデフォルトは `'/'`。`NODE_ENV === 'production'` かつ `secure: false` の場合はスローします） |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | HTTP-only セッション Cookie（ブラウザ）または `Bearer` ヘッダー（CLI / モバイル / サービス）のいずれかを受け付ける `{ transport, csrf, accessCookieName }` を返します |
 
 ```typescript
 import {
@@ -288,18 +318,18 @@ async deleteUser(request: IRequestLike, userId: string) {
 | `allowAnonymous` | `boolean` | `false` |
 | `message` | `string` | （デフォルト 401） |
 
-このデコレーターは、インスタンス上の `__authMiddleware__` からミドルウェアを検索するため、そこにインジェクトする必要があります。`{ headers }` 形式のリクエスト風引数を必要とし、ロールが一致しない場合は `name = 'ForbiddenError'` の `Error` をスローし、解決されたコンテキストをインスタンスの `this.__authContext__` に書き込みます（同時リクエスト間で共有シングルトン状態を変更することは避け、並行サービスでは Netron の呼び出しごとの `@Auth` と `getCurrentInvocationContext()` を優先して使用してください）。デコレーターメタデータヘルパー `AUTH_METADATA_KEY`、`PUBLIC_METADATA_KEY`、`getAuthRequirements`、および `isPublic` もエクスポートされています。
+このデコレーターは、インスタンス上の `__authMiddleware__` からミドルウェアを参照するため、そこにミドルウェアをインジェクトしてください。引数としてリクエスト様の `{ headers }` を必要とし、ロールが一致しない場合は `name = 'ForbiddenError'` の `Error` をスローし、解決されたコンテキストをインスタンス上の `this.__authContext__` に書き込みます（並行リクエスト間で共有シングルトンの状態を変更することは避けてください。並行サービスでは Netron の呼び出し単位の `@Auth` および `getCurrentInvocationContext()` の使用を推奨します）。デコレーターのメタデータ ヘルパーである `AUTH_METADATA_KEY`、`PUBLIC_METADATA_KEY`、`getAuthRequirements`、および `isPublic` もエクスポートされています。
 
 ### ショートハンド {#shorthands}
 
-| デコレーター | 同等な指定 |
+| デコレーター | 同等の指定 |
 | --- | --- |
 | `@RequireServiceAuth()` | `@RequireAuth({ roles: ['service_role'] })` |
 | `@RequireAdminAuth()` | `@RequireAuth({ roles: ['admin', 'service_role'] })` |
 | `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })` |
-| `@Public()` | このメソッドまたはクラスの認証をスキップ |
+| `@Public()` | このメソッドまたはクラスの認証をスキップします |
 
-## マルチキーローテーション（HS256） {#multi-key-rotation-hs256}
+## マルチキーローテーション (HS256) {#multi-key-rotation-hs256}
 
 `kid` をキーとして複数の鍵を登録することで、再ログインを強制せずに署名シークレットをローテーションできます。
 
@@ -317,11 +347,11 @@ TitanAuthModule.forRoot({
 
 検証時の解決順序は次のとおりです。
 
-1. `jwksUrl` が設定されている場合は JWKS 経由の RS256/ES256。
-2. `kid` ヘッダー付きの HS256 → `verificationKeys` を検索。未知の `kid` は拒否されます。
-3. `kid` なしの HS256 → `requireKid: true` でない限り、従来の単一シークレットパスを使用。
+1. `jwksUrl` が設定されている場合は JWKS 経由で RS256/ES256 を検証します。
+2. `kid` ヘッダー付きの HS256 → `verificationKeys` を参照します。未知の `kid` の場合は拒否されます。
+3. `kid` なしの HS256 → `requireKid: true` が指定されていない限り、従来の単一シークレット経路を使用します。
 
-すべてのアクティブなトークンが期限切れになった後、退役した鍵を `verificationKeys` から削除してローテーションを完了します。
+アクティブなトークンがすべて期限切れになった後、旧鍵を `verificationKeys` から削除してローテーションを完了します。
 
 ## 認証フロー {#auth-flow}
 
@@ -343,29 +373,29 @@ flowchart LR
 
 ## トークン {#tokens}
 
-| トークン                    | 用途                                                           |
-| --------------------------- | -------------------------------------------------------------- |
-| `JWT_SERVICE_TOKEN`         | `JWTService`                                                   |
-| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                               |
-| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService`（同一インスタンス、より限定的なインターフェース） |
-| `AUTH_OPTIONS_TOKEN`        | 解決済みオプションバンドル                                     |
+| トークン | 用途 |
+| --------------------------- | --------------------------------------------- |
+| `JWT_SERVICE_TOKEN` | `JWTService` |
+| `AUTH_MIDDLEWARE_TOKEN` | `AuthMiddleware` |
+| `SIGNED_URL_SERVICE_TOKEN` | `JWTService`（同一インスタンス、より限定的なインターフェース） |
+| `AUTH_OPTIONS_TOKEN` | 解決済みのオプションバンドル |
 
 ## ライフサイクル {#lifecycle}
 
-どちらのサービスも明示的なライフサイクルフックは実装していません。JWKS は遅延ロードされ、トークンキャッシュはインメモリで管理されており、LRU エビクションによって自動的にトリミングされます。
+どちらのサービスも明示的なライフサイクルフックを実装していません。JWKS は遅延読み込みされ、トークンキャッシュはインメモリで LRU エビクションによって自動的にサイズ調整されます。
 
 ## アンチパターン {#anti-patterns}
 
-- **キャッシュの有効期限切れを失効（リボケーション）とみなすこと。** 通常の JWT 検証には失効ストアがないため、キャッシュをクリアしても有効な署名済みトークンは引き続き受け入れられます。失効処理には共有セッションプリセットまたは明示的なオーソリティチェックを使用してください。
-- **リポジトリにコミットされた設定から `jwtSecret` を読み取ること。** 常に環境変数またはシークレットマネージャー経由で注入してください。
-- **`issuer` および `audience` クレームを省略すること。** これらがないと、あるテナント向けに発行されたトークンが別のテナントでも検証を通過してしまいます。常に両方を固定してください。
-- **ブラウザーから `serviceKey` を使用すること。** サービスキーはユーザースコープのポリシーをバイパスします。信頼されたマシンクライアント専用として使用してください。
+- **キャッシュの有効期限切れを失効（リボケーション）とみなすこと。** 通常の JWT 検証には失効ストアが存在しないため、キャッシュをクリアしても有効な署名付きトークンは引き続き受け入れられます。失効処理には共有セッションプリセットまたは明示的な認証局チェックを使用してください。
+- **リポジトリにコミットされた設定ファイルから `jwtSecret` を読み込むこと。** 常に環境変数またはシークレットマネージャー経由で注入してください。
+- **`issuer` クレームと `audience` クレームを省略すること。** これらがないと、あるテナント向けに発行されたトークンが別のテナントでも検証を通過してしまいます。常に両方を固定してください。
+- **ブラウザーから `serviceKey` を使用すること。** サービスキーはユーザースコープのポリシーをバイパスします。信頼されたマシンクライアント専用としてください。
 
 ## バックエンド間での共有セッション {#shared-sessions-across-backends}
 
-同梱されている[共有セッションプリセット](./shared-session.md)では、JWT クレームの検証、セッションレジストリのチェック、およびオプションのカノニカルストアへのフォールバックを構成します。マルチバックエンドの認証システムを構築する前にご一読ください。
+同梱されている[共有セッションプリセット](./shared-session.md)は、JWT クレームの検証、セッションレジストリのチェック、およびオプションの正規ストアフォールバックを構成します。マルチバックエンドの認証システムを構築する前に参照してください。
 
-## ポータブルなロールおよび権限ポリシー {#portable-role-and-permission-policy}
+## ポータブルなロールと権限ポリシー {#portable-role-and-permission-policy}
 
 JWT インフラストラクチャを導入せずにブラウザーとサーバー間でポリシーを共有するには、[`@omnitron-dev/access`](../../auth/access-policy.md) を使用してください。`titan-auth/access` は互換性ファサードとして残されています。JWT モジュールおよび共有セッションプリセットはオプションのアダプターです。
 

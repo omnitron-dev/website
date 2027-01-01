@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "tr/titan/validation/contracts"
 slug: "/tr/docs/titan/validation/contracts"
 title: "Sözleşmeler"
-description: "Metot sözleşmeleri — girdi + çıktı şemalarını tek bir bildirim olarak bağlayın."
+description: "Metot sözleşmeleri — girdi + çıktı şemalarını tek bir bildirimde birleştirin."
 locale: "tr"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "44707a55327c4f7c"
+canonicalSha256: "effc5e2ffd288602"
 ---
 
 # Sözleşmeler {#contracts}
 
-Bir `Contract`, tüm bir servis için metot başına girdi/çıktı şemalarını (ve isteğe bağlı üst veriyi) bir araya getirir. `@Contract` bunu servis **sınıfına** uygulayarak her metot adını kendi `{ input, output, … }` tanımıyla eşler.
+Bir `Contract`, tüm bir servis için metot başına girdi/çıktı şemalarını (ve isteğe bağlı meta verileri) bir araya getirir. `@Contract`, bunu servis **sınıfına** uygulayarak her metot adını kendi `{ input, output, … }` tanımıyla eşler.
 
 ## Temel yapı {#basic-shape}
 
@@ -40,25 +40,25 @@ class UsersService {
 }
 ```
 
-Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Sözleşme uygulandığında gerçekleşenler — `ValidationMiddleware`, sözleşmesi bir `input` veya `output` bildiren her metodu sarmalar (`src/validation/validation-middleware.ts`):
+Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Sözleşme uygulandığında `ValidationMiddleware`, sözleşmesinde `input` veya `output` bildirilen her metodu sarmalar (`src/validation/validation-middleware.ts`):
 
-1. **Girdi doğrulaması.** Metot gövdesi çalışmadan önce ilk argüman metodun `input` şemasına göre ayrıştırılır. Başarısızlıklar `ValidationError` (durum 422) fırlatır.
-2. **Çıktı doğrulaması.** Metot gövdesi çalıştıktan sonra dönüş değeri `output` şemasına göre ayrıştırılır. Başarısızlıklar aynı `ValidationError` hatasını fırlatır — çıktı doğrulaması girdi ile birebir aynı `validateAsync` yolundan geçer. Bir `stream` metodu için üretilen her öğe `output` şemasına göre doğrulanır.
-3. **Üst veri sunumu.** Dekoratör, sözleşmeyi yansıma üst verisinde (`validation:contract`) saklar ve servisin `netron:service` üst verisiyle birleştirir; böylece istemciler (ve Omnitron konsolu) sözleşmeyi inceleyebilir.
+1. **Girdi doğrulaması.** Metot gövdesi çalışmadan önce ilk argüman, metodun `input` şemasına göre ayrıştırılır. Başarısızlık durumunda `ValidationError` (durum kodu 422) fırlatılır.
+2. **Çıktı doğrulaması.** Metot gövdesi çalıştıktan sonra dönüş değeri `output` şemasına göre ayrıştırılır. Başarısızlıklar aynı `ValidationError` hatasını fırlatır — çıktı doğrulaması, girdi ile birebir aynı `validateAsync` yolundan geçer. Bir `stream` metodunda, üretilen (yield edilen) her öğe `output` şemasına göre doğrulanır.
+3. **Meta veri paylaşımı.** Dekoratör, sözleşmeyi yansıma meta verilerinde (`validation:contract`) saklar ve servisin `netron:service` meta verileriyle birleştirir; böylece istemciler (ve Omnitron konsolu) sözleşmeyi inceleyebilir.
 
 ## Neden yalnızca şemalar değil de sözleşmeler {#why-contracts-not-just-schemas}
 
 Metot düzeyindeki `@Validate(mc)` tek bir metodu yerinde doğrular. Sınıf düzeyindeki `@Contract` ise şunları ekler:
 
-- **Tüm servis için tek bir sözleşme nesnesi.** Her metodun `input`/`output` tanımını tek bir eşlemde (map) tanımlayın, içe aktarın ve istemcide yeniden kullanın.
-- **Sınırda çıktı doğrulaması.** Değer servisten çıkmadan önce "`User` sözü verip `undefined` döndürdüm" türündeki hataları yakalar. (Geliştirme ve üretim ortamlarında aynı şekilde çalışır — aşağıya bakın.)
-- **İletim biçimi (wire-format) incelemesi.** Sözleşme servisin üst verisinde saklandığı için Omnitron konsolu kayıtlı herhangi bir servis için onu görselleştirebilir.
-- **Sürümleme.** Bir sözleşme, servis sürümünün yanı sıra `version` bilgisini de içeren üst veri taşır.
-- **Durum koduna göre hata şemaları.** Bir `MethodContract`'ın `errors` eşlemi, metodun döndürebileceği her HTTP durum koduna bir Zod şeması bağlar.
+- **Tüm servis için tek bir sözleşme nesnesi.** Her metodun `input`/`output` tanımlarını tek bir eşlemede belirleyin, içe aktarın ve istemcide yeniden kullanın.
+- **Sınırda çıktı doğrulaması.** "Bir `User` sözü verdiğimde `undefined` döndürdüm" türündeki hataları değer servisten çıkmadan yakalar. (Hem geliştirme hem de üretim ortamında çalışır — aşağıya bakın.)
+- **İletim biçimi içe bakışı (introspection).** Sözleşme servisin meta verilerinde saklandığından, Omnitron konsolu kayıtlı herhangi bir servis için bunu görselleştirebilir.
+- **Sürümleme.** Bir sözleşme, servis sürümünün yanında `version` bilgisini de içeren meta veriler taşır.
+- **Durum koduna göre hata şemaları.** Bir `MethodContract` içindeki `errors` eşlemesi, metodun döndürebileceği her HTTP durum koduna bir Zod şeması bağlar.
 
 ## Sürümleme {#versioning}
 
-Bir sözleşmenin `version` bilgisi, servis sürümünden bağımsız olarak kendi üst verisinde yer alır:
+Bir sözleşmenin `version` değeri, servis sürümünden bağımsız olarak kendi meta verilerinde yer alır:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -72,9 +72,38 @@ const UsersContractV2 = contract(
 );
 ```
 
+## Yanıt dağıtım uyumluluğu (`checkResponseCompatibility`) {#response-rollout-compatibility}
+
+Bağımsız olarak dağıtılan okuyucular ve sağlayıcılar arasında bir yanıt şeması değişikliğini devreye almadan veya geri almadan önce, `@omnitron-dev/titan/validation` paketindeki `checkResponseCompatibility({ current, next })` (`ResponseSamples`, `ResponseOrder`, `ResponseCompatibility`) ile dağıtım sıralamasını kontrol edin:
+
+```typescript
+import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
+
+const CurrentUser = z.object({ id: z.string(), name: z.string() });
+const NextUser = z.object({ id: z.string(), name: z.string(), tier: z.string().optional() });
+
+export async function verifyUserRollout() {
+  const result = await checkResponseCompatibility({
+    current: {
+      accepts: (value) => CurrentUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada' }],
+    },
+    next: {
+      accepts: (value) => NextUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada', tier: 'pro' }],
+    },
+  });
+  // result.rollout / result.rollback: 'either' | 'readers-first' | 'providers-first' | 'blocked'
+  // result.currentReaderRejectsNext / result.nextReaderRejectsCurrent
+  return result;
+}
+```
+
+Şemaların örnek verileri değiştirememesi için her örnek doğrulamadan önce `structuredClone` ile klonlanır; kendi sürümünün örneklerini reddeden bir şema anında hata fırlatır. Okuyucuların mı yoksa sağlayıcıların mı önce dağıtılması gerektiğini ya da değişikliğin `blocked` olup çok adımlı bir genişletme gerektirip gerektirmediğini doğrulamak için sürüm kapılarında (release gates) `result.rollout` ve `result.rollback` değerlerini kullanın.
+
 ## Önceden tanımlı sözleşme şablonları {#predefined-contract-templates}
 
-`Contracts` ad alanı hazır yapılarla birlikte gelir:
+`Contracts` ad alanı hazır yapılar sunar:
 
 ```typescript
 import { Contracts } from '@omnitron-dev/titan/validation';
@@ -92,7 +121,7 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Tamamen özel bir sözleşme için akıcı (fluent) bir `contractBuilder()` da bulunur: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
+Tamamen özel bir sözleşme için akıcı (fluent) `contractBuilder()` da mevcuttur: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
 ## Durum koduna göre hata şemaları {#per-status-error-schemas}
 
@@ -110,7 +139,7 @@ const UsersContract = contract({
 });
 ```
 
-Bu şemalar otomatik bir kesici (interceptor) değil, *yaydığınız hatalar için tipli sözleşmelerdir*. Sözleşmeyle doğrulanmış bir hatayı `ContractError.create(contract, method, status, payload)` ile fırlatın — ilgili metot ve durum kodu için şemayı bulur ve `payload` değerini ona göre ayrıştırır; böylece hatalı biçimlendirilmiş bir hata yükü daha kaynağında hızlıca başarısız olur:
+Bu şemalar otomatik bir yakalayıcı (interceptor) değil, *yaydığınız hatalar için tiplenmiş sözleşmelerdir*. Sözleşmeyle doğrulanan bir hatayı `ContractError.create(contract, method, status, payload)` ile fırlatın — bu çağrı ilgili metot+durum kodu için şemayı bulur ve `payload` değerini buna göre ayrıştırır; böylece hatalı biçimlendirilmiş bir hata yükü daha kaynağında hızla hata verir:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -127,26 +156,26 @@ async create(input: CreateUser) {
 }
 ```
 
-`payload` statik tipi, sözleşmeden `ContractTypes.Errors` aracılığıyla çıkarılır; bu nedenle listede olmayan bir durum kodu veya şemayla eşleşmeyen bir yük, derleme zamanı hatası verir.
+`payload` değerinin statik tipi `ContractTypes.Errors` aracılığıyla sözleşmeden çıkarılır; bu nedenle listede olmayan bir durum kodu veya şemayla eşleşmeyen bir yük derleme zamanı hatasına yol açar.
 
 ## `@Validate` ve `@Contract` ne zaman kullanılır {#when-to-use-validate-vs-contract}
 
-Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract`, `@Contract` ise bunlardan oluşan bir eşlem alır. Dolayısıyla seçim *hangi doğrulama özelliklerini* aldığınızla ilgili değildir (ikisi de `input`, `output`, `errors`, `stream`, `options` destekler); seçim *şemanın nerede yaşadığı* ve adlandırılmış, sürümlenmiş, incelenebilir tek bir sözleşme nesnesi isteyip istemediğinizle ilgilidir.
+Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract` alırken `@Contract` bunların bir eşlemesini alır. Dolayısıyla seçim *hangi doğrulama özelliklerini* alacağınızla ilgili değildir (ikisi de `input`, `output`, `errors`, `stream`, `options` destekler); seçim *şemanın nerede yaşayacağı* ve adlandırılmış, sürümlenmiş, incelenebilir tek bir sözleşme nesnesi isteyip istemediğinizle ilgilidir.
 
-| `@Validate(mc)` (metot) ne zaman kullanılır … | `@Contract(c)` (sınıf) ne zaman kullanılır … |
-| --------------------------------------------- | -------------------------------------------- |
-| Tek bir metodu yerinde açıklamak istediğinizde | Birden çok metodu kapsayan tek bir sözleşme istediğinizde |
-| Şema yalnızca o metoda yerel olduğunda | Yeniden kullanılabilir tek bir sözleşme nesnesi istediğinizde |
-| Adlandırılmış/sürümlenmiş bir sözleşmeye ihtiyacınız olmadığında | Sözleşme kararlı olduğunda ve sürümlemeye değdiğinde |
-| Sözleşme yüzeyi küçük / amaca özel (ad hoc) olduğunda | İstemcilerin/konsolun tüm API'yi incelemesi gerektiğinde |
+| Şu durumlarda `@Validate(mc)` (metot) kullanın … | Şu durumlarda `@Contract(c)` (sınıf) kullanın … |
+| --------------------------------------------------- | ----------------------------------------------- |
+| Tek bir metodu yerinde işaretlemek istiyorsanız     | Birden çok metodu kapsayan tek bir sözleşme istiyorsanız |
+| Şema o metoda özgü ve yerelse                       | Yeniden kullanılabilir tek bir sözleşme nesnesi istiyorsanız |
+| Adlandırılmış/sürümlenmiş bir sözleşmeye ihtiyacınız yoksa | Sözleşme kararlıysa ve sürümlemeye değerse |
+| Sözleşme yüzeyi küçük / geçiciyse                  | İstemciler/konsol tüm API'yi inceleyebilmeliyse |
 
-`@Validate` metot başına uygulanan metot dekoratörüdür; `@Contract` ise servis genelindeki sınıf dekoratörüdür. İkisi birden mevcut olduğunda, o metot için metot düzeyindeki `@Validate` önceliklidir (ara katman, sınıf sözleşmesinden önce `validation:method` bilgisini kontrol eder). Kullanım kolaylığı sağlayan `@ValidateInput(schema)` ve `@ValidateOutput(schema)` takma adları, yalnızca girdi / yalnızca çıktı durumları için `@Validate` dekoratörünü sarmalar.
+`@Validate` metot başına uygulanan metot dekoratörüdür; `@Contract` ise servis genelinde uygulanan sınıf dekoratörüdür. İkisi birden mevcut olduğunda, o metot için metot düzeyindeki `@Validate` geçerli olur (ara yazılım, sınıf sözleşmesinden önce `validation:method` bilgisini kontrol eder). Yalnızca girdi / yalnızca çıktı durumları için kolaylık takma adları olan `@ValidateInput(schema)` ve `@ValidateOutput(schema)` dekoratörleri `@Validate` dekoratörünü sarmalar.
 
-## Çıktı doğrulaması {#output-validation}
+## Çıktı doğrulama {#output-validation}
 
-Bir `MethodContract`, `output` bildirdiğinde dönüş değeri (geliştirme ve üretim ortamlarında aynı şekilde) doğrulanır. Maliyeti küçüktür ancak sıfır değildir (nesne başına ~1µs). Sözleşme üzerinde ortama göre açıp kapatmaya yönelik yerleşik bir alan yoktur; profilleme bunun önemli olduğunu gösterirse kendiniz koşullandırın (ör. geliştirme ortamı dışında `output` alanını hariç tutarak veya `options` üzerinden). Çıktı doğrulaması, aksi takdirde iletim biçimiyle uyumsuz yanıtlar olarak yayınlanacak hataları yakalar.
+Bir `MethodContract` `output` bildirdiğinde, dönüş değeri doğrulanır (hem geliştirme hem de üretim ortamında). Maliyeti küçüktür ancak sıfır değildir (nesne başına ~1µs). Sözleşmede ortam bazlı yerleşik bir açma/kapama alanı yoktur; profilleme bunun önemli olduğunu gösterirse (örneğin geliştirme ortamı dışında `output` alanını çıkararak veya `options` üzerinden) bunu kendiniz koşullandırabilirsiniz. Çıktı doğrulaması, aksi halde iletim biçimiyle uyumsuz yanıtlar olarak yayınlanacak hataları yakalar.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Her metotta satır içi şema tanımlama.** Şemaları bir kez (örneğin bir `schemas.ts` dosyasında) tanımlayın ve içe aktarın. Satır içi şemalar sunucu ile istemci arasında tutarsızlığa yol açar.
-- **Her metodun çıktısını doğrulama.** Çıktı şemalarını `@Public` metotlara ayırın. Dahili metotlar TypeScript tarafından tiplendirilir; orada çalışma zamanı doğrulaması hiçbir fayda sağlamayan ek yüktür.
+- **Her metotta satır içi (inline) şema tanımlamak.** Şemaları bir kez (örneğin bir `schemas.ts` dosyasında) tanımlayıp içe aktarın. Satır içi şemalar sunucu ile istemci arasında tutarsızlıklara yol açar.
+- **Her metodun çıktısını doğrulamak.** Çıktı şemalarını `@Public` metotlar için saklayın. Dahili metotlar TypeScript tarafından tiplendirilir; orada çalışma zamanı doğrulaması fayda sağlamayan ek yük oluşturur.

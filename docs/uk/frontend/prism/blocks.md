@@ -3,29 +3,29 @@ sidebar_position: 3
 id: "uk/frontend/prism/blocks"
 slug: "/uk/docs/frontend/prism/blocks"
 title: "Блоки"
-description: "Повносторінкові композити — додавайте блок, заповнюйте слоти й випускайте готовий екран."
+description: "Повносторінкові композити — вставте блок, заповніть слоти та випустіть готовий екран."
 locale: "uk"
 canonicalId: "frontend/prism/blocks"
-canonicalSha256: "bc5ba640b872dcbb"
+canonicalSha256: "d49482fdb2d25c3f"
 ---
 
 # Блоки {#blocks}
 
-Блоки розташовані на один рівень вище за [макети](./layouts.md) та компоненти.
-Це високорівневі композити — форми автентифікації + захисники,
-згортана панель дашборду, повноцінна таблиця даних — які ви додаєте
-в маршрут, підключаєте до своїх колбеків даних і запускаєте у роботу.
+Блоки розташовані на рівень вище за [макети](./layouts.md) та компоненти.
+Це композити вищого рівня — форми автентифікації та захисники маршрутів,
+згортувана панель дашборда, повноцінна таблиця даних — які ви додаєте
+в маршрут, підключаєте до зворотних викликів даних і випускаєте в роботу.
 
-Імпортуйте `AuthBlock`, `DashboardBlock` і `DataGridBlock` із `@omnitron-dev/prism/blocks`.
+Імпортуйте `AuthBlock`, `DashboardBlock` та `DataGridBlock` із `@omnitron-dev/prism/blocks`.
 
 ## `AuthBlock` — форми автентифікації та захисники маршрутів {#authblock}
 
-`AuthBlock` — це **простір імен** із готовими формами автентифікації:
+`AuthBlock` — це **простір імен** готових форм автентифікації:
 `AuthBlock.Login`, `AuthBlock.Register`, `AuthBlock.ForgotPassword`,
 `AuthBlock.ResetPassword`, `AuthBlock.VerifyCode` (ці самі
 компоненти також експортуються окремо як `LoginForm`,
 `RegisterForm` тощо). Єдиного компонента `<AuthBlock mode="…">`
-немає — рендерите потрібну форму й передайте їй `onSubmit`:
+немає — рендерите потрібну вам форму та підключаєте її `onSubmit`:
 
 ```tsx
 import { AuthBlock } from '@omnitron-dev/prism/blocks';
@@ -62,56 +62,55 @@ function SignInPage() {
 | `AuthBlock.ResetPassword` | `ResetPasswordForm` | `ResetPasswordFormData` |
 | `AuthBlock.VerifyCode` | `VerifyCodeForm` | `{ code }` |
 
-### Спільні пропси форм {#common-form-props}
+### Загальні пропси форм {#common-form-props}
 
 | Проп | Тип | Примітки |
 | ---- | ---- | ----- |
 | `onSubmit` | `(data) => Promise<void> \| void` | Обробник надсилання форми |
-| `loading` | `boolean` | Вимикає форму й показує індикатор виконання. Необов'язково — див. нижче |
-| `disabled` | `boolean` | Вимкнути форму |
-| `schema` | `z.ZodSchema` | Перевизначити вбудовану валідацію Zod |
-| `labels` | перевизначення підписів для окремих полів | Локалізація (i18n) / налаштування текстів |
+| `loading` | `boolean` | Вимикає форму та показує індикатор прогресу. Необов'язковий — див. нижче |
+| `disabled` | `boolean` | Вимикає форму |
+| `schema` | `z.ZodSchema` | Перевизначає вбудовану валідацію Zod |
+| `labels` | перевизначення підписів для окремих полів | Налаштування i18n / текстів інтерфейсу |
 | `sx` | `SxProps<Theme>` | Стилі для обгортки форми |
 | `slotProps` | `{ wrapper, submitButton, textField }` | Перевизначення слотів MUI |
 
-Форми використовують react-hook-form + Zod під капотом — ви одразу отримуєте
-валідацію електронної пошти та помилки на рівні полів.
+Усередині форми використовують react-hook-form + Zod — ви отримуєте валідацію електронної пошти та помилки на рівні полів без додаткових зусиль.
 
-**Вам не потрібно передавати `loading`, щоб запобігти подвійному надсиланню.**
-Форма очікує завершення вашого `onSubmit` і спирається на власний стан
-`isSubmitting` у react-hook-form, тож усі елементи керування вимкнені, доки
-проміс перебуває в очікуванні. Передавайте `loading`, коли *батьківський компонент* володіє
-станом очікування, якого форма не бачить — наприклад, перенаправлення після входу,
-коли кнопка має залишатися вимкненою навіть після завершення `onSubmit`.
+**Вам не потрібно передавати `loading`, щоб запобігти повторному надсиланню.**
+Форма очікує на виконання вашого `onSubmit` і спирається на власний стан
+`isSubmitting` у react-hook-form, тож кожен елемент керування залишається вимкненим,
+доки проміс перебуває в очікуванні. Передавайте `loading` тоді, коли *батьківський*
+компонент керує станом очікування, якого форма не бачить — наприклад, при перенаправленні
+після входу, коли кнопка має залишатися вимкненою навіть після завершення `onSubmit`.
 
-**Повідомлення про помилки з `onSubmit` відображаються після санітизації.** Відхилений
-проміс перехоплюється, а його повідомлення показується над формою — якщо воно не схоже
-на внутрішню технічну деталь: кадр стека, код errno, фрагмент SQL, шлях до
-файлу або витік облікових даних. Перевірка застосовується саме до *значення*, тому
-повідомлення на кшталт "Password must contain at least 2 digits" та "Reset token expired"
-дійдуть до користувача, а `password=hunter2` чи JWT — ні.
+**Повідомлення про помилки з `onSubmit` відображаються після очищення.**
+Відхилений проміс перехоплюється, а його повідомлення виводиться над формою — якщо воно
+не схоже на внутрішню інформацію: фрейм стека, код `errno`, фрагмент SQL, шлях до файлу
+чи витік облікових даних. Перевірка збігається зі *значенням*, тому повідомлення на кшталт
+«Password must contain at least 2 digits» та «Reset token expired» дійдуть до користувача,
+тоді як `password=hunter2` і JWT — ні.
 
 ### Пропси окремих форм {#per-form-props}
 
 | Форма | Проп | Примітки |
 | ---- | ---- | ----- |
-| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` і `showForgotPassword` за замовчуванням мають значення `true` |
+| Login | `showRememberMe`, `showForgotPassword`, `onForgotPassword` | `showRememberMe` та `showForgotPassword` за замовчуванням мають значення `true` |
 | Login | `showSocialLogin`, `socialProviders` | `{ id, name, icon, onClick }[]` |
 | Register | `showNameFields`, `requireTerms`, `onTermsClick`, `onPrivacyClick` | `showNameFields` за замовчуванням `false`; `requireTerms` за замовчуванням `true` |
-| Register / ResetPassword | `minPasswordLength` | Передається у вбудовану схему (за замовчуванням `8`) |
+| Register / ResetPassword | `minPasswordLength` | Передається до вбудованої схеми (за замовчуванням `8`) |
 | ForgotPassword | `onBackToLogin` | |
 | VerifyCode | `codeLength` | За замовчуванням 6 |
-| VerifyCode | `onResendCode`, `resendCooldown` | Секунди до повторного увімкнення кнопки Resend (за замовчуванням 60) |
+| VerifyCode | `onResendCode`, `resendCooldown` | Секунд до повторного ввімкнення кнопки повторного надсилання (за замовчуванням 60) |
 
-Повторне надсилання захищене від другого натискання, поки перший запит іще
-триває, тож подвійний клік надсилає один код замість двох — це особливо важливо
-для ендпоінтів з обмеженням частоти запитів (rate limit), де друга спроба може
-заблокувати користувача під час завершення сценарію.
+Повторне надсилання захищене від другого натискання, доки перший запит ще триває,
+тому подвійний клік надішле один код замість двох — це важливо для кінцевих точок
+з обмеженням частоти запитів, де друга спроба могла б заблокувати користувачеві
+завершення поточного процесу.
 
 ### Захисники маршрутів {#route-guards}
 
-Блок також експортує композиційні захисники маршрутів (кожен приймає
-хук `useAuth`, щоб ви могли підключити власне сховище автентифікації):
+Блок також експортує композиційні захисники маршрутів (кожен приймає хук
+`useAuth`, щоб ви могли підключити власне сховище автентифікації):
 
 ```tsx
 import { AuthGuard, GuestGuard, RoleBasedGuard }
@@ -132,19 +131,19 @@ import { AuthGuard, GuestGuard, RoleBasedGuard }
 ```
 
 `AuthGuard` також приймає `loadingComponent` і `unauthenticatedComponent`;
-`GuestGuard` приймає `loadingComponent`, `onAuthenticated` і
+`GuestGuard` приймає `loadingComponent`, `onAuthenticated` та
 `authenticatedComponent`; а `RoleBasedGuard` додатково приймає
 `permissionStrategy` (`'any' | 'all'`, за замовчуванням `'all'`),
-`requireEmailVerified` (за замовчуванням `false`) та `onAccessDenied` (викликається з
+`requireEmailVerified` (за замовчуванням `false`) та `onAccessDenied` (викликається зі значенням
 `'not_authenticated' | 'missing_role' | 'missing_permission' | 'email_not_verified'`).
 
-Допоміжні функції `hasRole`, `hasPermission` і `createConditionalRender`
-експортуються для вбудованих перевірок. `hasRole` і `hasPermission` працюють за принципом fail-closed:
-передача порожнього масиву обов'язкових значень (`[]`) завжди повертає `false`.
+Допоміжні функції `hasRole`, `hasPermission` та `createConditionalRender`
+експортуються для вбудованих перевірок. `hasRole` і `hasPermission` працюють за принципом
+закритої відмови (fail closed): передавання порожнього масиву вимог (`[]`) завжди повертає `false`.
 
-## `<DashboardBlock>` — згортана панель контенту {#dashboardblock--collapsible-content-panel}
+## `<DashboardBlock>` — згортувана панель контенту {#dashboardblock--collapsible-content-panel}
 
-Використовуйте `DashboardBlock` для секції із заголовком, яка завантажується, завершується з помилкою або згортається незалежно від сусідніх блоків. Передайте контент, а другорядні команди розмістіть в `actions`.
+Використовуйте `DashboardBlock` для секції із заголовком, яка завантажується, обробляє помилки або згортається незалежно від сусідніх блоків. Передайте контент і розмістіть другорядні команди в `actions`.
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -176,46 +175,44 @@ function RequestsPanel({ count, loading, onRefresh }: {
 | `title` / `subtitle` | `string` | Текст заголовка |
 | `icon` | `ReactNode` | Початкова іконка заголовка |
 | `actions` | `ReactNode` | Слот у верхньому правому куті заголовка |
-| `children` | `ReactNode` | Вміст панелі |
-| `footer` | `ReactNode` | Слот нижньої частини (футера) |
+| `children` | `ReactNode` | Тіло панелі |
+| `footer` | `ReactNode` | Слот нижнього колонтитула |
 | `variant` / `size` | `DashboardBlockVariant` / `…Size` | Візуальний стиль |
 | `loading` | `boolean` | Показує скелетон завантаження |
-| `loadingConfig` | `LoadingConfig` | Перевизначення скелетона/індикатора (`skeleton`, `skeletonRows`, `loadingComponent`) |
+| `loadingConfig` | `LoadingConfig` | Перевизначення скелетона/індикатора завантаження (`skeleton`, `skeletonRows`, `loadingComponent`) |
 | `error` | `boolean` | Показує стан помилки (`errorConfig`) |
 | `errorConfig` | `ErrorConfig` | Конфігурація UI помилки (`message`, `onRetry`, `errorComponent`) |
 | `empty` | `boolean` | Показує порожній стан (`emptyConfig`) |
-| `emptyConfig` | `EmptyConfig` | Конфігурація порожнього UI (`title`, `description`, `icon`, `action`, `emptyComponent`) |
+| `emptyConfig` | `EmptyConfig` | Конфігурація порожнього стану (`title`, `description`, `icon`, `action`, `emptyComponent`) |
 | `labels` | `DashboardBlockLabels` | Перевизначення текстів (`error`, `retry`, `expand`, `collapse`) |
-| `catchErrors` | `boolean` | Обгортає вміст у внутрішній `<ErrorBoundary>` із кнопкою повтору; за замовчуванням `true` |
+| `catchErrors` | `boolean` | Обгортає тіло у внутрішній `<ErrorBoundary>` із кнопкою повтору; за замовчуванням `true` |
 | `disablePadding` | `boolean` | Прибирає внутрішні відступи тіла; за замовчуванням `false` |
-| `footerDivider` | `boolean` | Відображає розділювач над `footer`; за замовчуванням `true` |
+| `footerDivider` | `boolean` | Малює розділювач над `footer`; за замовчуванням `true` |
 | `collapsible` | `boolean` | Вмикає елементи керування згортанням; за замовчуванням `false` |
 | `defaultCollapsed` | `boolean` | Початковий стан для некерованого блока |
-| `mountOnEnter` | `boolean` | Монтує вміст при першому розгортанні й зберігає стан при наступних згортаннях |
-| `slotProps` | `{ header?, content?, footer? }` | Перевизначення слотів, зокрема `slotProps.header.headingComponent` (`h1`–`h6`) |
-| `collapsed` / `onCollapseChange` | `boolean` / колбек | Керований стан і запитувані зміни |
+| `mountOnEnter` | `boolean` | Монтує вміст під час першого розгортання та зберігає стан при подальших згортаннях |
+| `slotProps` | `{ header?, content?, footer? }` | Перевизначення слотів, включно з `slotProps.header.headingComponent` (`h1`–`h6`) |
+| `collapsed` / `onCollapseChange` | `boolean` / зворотний виклик | Керований стан і запитані зміни |
 | `sx` | `SxProps<Theme>` | Стилі для контейнера блока |
 
-Починаючи з Prism 0.4.13, заголовок і шеврон утворюють єдину кнопку. Натисніть на будь-який із них, торкніться рядка заголовка або переведіть на нього фокус клавішею Tab і натисніть Enter чи Space. Наступне натискання Tab переводить фокус на другорядні дії, наприклад **Refresh**, які залишають панель у поточному стані. Читачі екрана озвучують заголовок і стан розгортання. Ця ж версія додає `mountOnEnter` та `slotProps.header.headingComponent`.
+Починаючи з Prism 0.4.13 заголовок і шеврон утворюють одну кнопку. Натисніть на будь-який із них, торкніться рядка заголовка або наведіть фокус клавішею Tab і натисніть Enter чи Space. Далі Tab переводить фокус на другорядні дії, наприклад **Оновити**, які залишають панель у поточному стані. Читачі з екрана оголошують заголовок і стан розгортання. Ця ж версія додає `mountOnEnter` та `slotProps.header.headingComponent`.
 
-`DashboardBlockHeader`, `DashboardBlockContent` і
-`DashboardBlockFooter` експортуються для повністю кастомної композиції,
-а `useDashboardBlock` керує станами згортання, завантаження та помилки (включно з
-`actions.setLoading()`, `actions.setError()`, `actions.clearError()` і
-`actions.reset()`). Зауважте, що `EmptyConfig` і `DashboardBlockLabels`
-експортуються із внутрішнього модуля компонента, а не реекспортуються з
-barrel-файлу `@omnitron-dev/prism/blocks`.
+`DashboardBlockHeader`, `DashboardBlockContent` та
+`DashboardBlockFooter` експортуються для повністю кастомної композиції разом із типами
+`EmptyConfig` та `DashboardBlockLabels`, а `useDashboardBlock` керує
+станом згортання, завантаження та помилок (включно з `actions.setLoading()`,
+`actions.setError()`, `actions.clearError()` та `actions.reset()`).
 
-Можливість згортання і поточний стан розділені: без `collapsible` блок залишається
-розгорнутим, не рендерить кнопку згортання та ігнорує дії згортання з контексту, навіть
-якщо було передано стан згортання. Кастомні заголовки зчитують той самий прапорець `collapsible`
-із `useDashboardBlockContext`. Увімкнений блок згортає весь свій
-вміст, включно зі станами завантаження, помилки та порожнього стану; заголовок при цьому залишається доступним.
+Можливість і стан розділені: без `collapsible` блок залишається
+розгорнутим, не рендерить кнопку згортання й ігнорує контекстні дії згортання, навіть
+якщо було передано згорнутий стан. Кастомні заголовки зчитують той самий прапорець `collapsible`
+із `useDashboardBlockContext`. Увімкнений блок згортає все своє
+тіло, включно зі станами завантаження, помилки та порожнього вмісту; його заголовок залишається доступним.
 
 Використовуйте `defaultCollapsed` для внутрішнього стану або поєднуйте `collapsed` із
-`onCollapseChange`, якщо станом володіє компонент виклику. Колбек повідомляє про запитувані
-зміни в обох режимах. Публічний хук надає пропси стану, тож явно вмикайте
-можливість згортання під час їх розгортання (spread):
+`onCollapseChange` для стану, яким володіє сторона виклику. Зворотний виклик повідомляє про запитані
+зміни в обох режимах. Публічний хук надає пропси стану, тож явно вмикайте цю
+можливість під час їх розгортання:
 
 ```tsx
 import { DashboardBlock, useDashboardBlock } from '@omnitron-dev/prism/blocks';
@@ -230,14 +227,14 @@ function ActivityPanel() {
 }
 ```
 
-Зовнішні елементи керування можуть використовувати `actions.expand()`, `actions.collapse()` і
-`actions.toggleCollapse()` цього хука для оновлення того самого керованого стану.
+Зовнішні елементи керування можуть використовувати методи хука `actions.expand()`, `actions.collapse()` та
+`actions.toggleCollapse()`, щоб оновлювати той самий керований стан.
 
 ## `<DataGridBlock>` — таблиця з фільтрацією, сортуванням і пагінацією {#datagridblock--filterable--sortable--paginated-table}
 
 Найчастіше використовуваний блок. Він обгортає **MUI X DataGrid** і додає
-панель інструментів, дії над рядками, вибір рядків та стани порожніх даних / помилок за
-єдиним API пропсів. Стовпці є стандартними `GridColDef` із MUI, а рядки передаються
+панель інструментів, дії над рядками, вибір рядків та стани порожнього вмісту й помилки за
+єдиним API пропсів. Стовпці описуються через `GridColDef` із MUI, а рядки передаються
 безпосередньо через проп `rows`:
 
 ```tsx
@@ -287,21 +284,21 @@ function UsersPage({ users, loading }: { users: UserRow[]; loading: boolean }) {
 
 ### Стовпці {#columns}
 
-Стовпці є стандартними `GridColDef` із MUI X — `field`, `headerName`,
-`flex` / `width`, `sortable`, `renderCell`, `valueGetter` тощо
-(не окремий кастомний `ColumnDef`). Видимість стовпців керується через
+Стовпці — це стандартні `GridColDef` із MUI X: `field`, `headerName`,
+`flex` / `width`, `sortable`, `renderCell`, `valueGetter` тощо.
+(Не кастомний `ColumnDef`.) Видимість стовпців керується через
 `columnVisibilityModel` / `onColumnVisibilityChange` або перемикач
 `columnVisibility` на панелі інструментів. Кастомна панель інструментів або дочірні елементи слотів усередині
-`<DataGridBlock>` можуть читати стан таблиці через `useDataGridBlockContext()` із
+`<DataGridBlock>` можуть читати стан таблиці через `useDataGridBlockContext()` з
 `@omnitron-dev/prism/blocks`.
 
 ### Дії над рядками {#row-actions}
 
 Коли для рядка видимі 1–2 дії, `rowActions` рендеряться як вбудовані
-`IconButton` із `Tooltip`; коли видимих дій 3 або більше, вони
-згортаються у випадаюче меню для кожного рядка. Кожна дія має ключ і отримує
-рядок та подію кліку (використовуйте `rowActionsWidth`, за замовчуванням `80`, щоб налаштувати ширину
-стовпця дій):
+кнопки `IconButton` із підказками `Tooltip`; коли видимі 3 або більше дій, вони
+згортаються у випадаюче меню для кожного рядка. Кожна дія має ключ та отримує
+рядок і подію кліку (використовуйте `rowActionsWidth`, за замовчуванням `80`, щоб налаштувати
+ширину стовпця дій):
 
 ```tsx
 rowActions={[
@@ -316,10 +313,10 @@ rowActions={[
 ```
 
 Дії підтримують `disabled` / `hidden` (булеве значення або `(row) =>
-boolean`), `color` і `divider`. (Вбудованого поля `confirm`
-немає — відкривайте власний `<ConfirmDialog>` з `onClick`.)
+boolean`), `color` та `divider`. (Вбудованого поля
+`confirm` немає — відкривайте власний `<ConfirmDialog>` з `onClick`.)
 
-### Вибір і масові операції {#selection--bulk-operations}
+### Вибір рядків і масові операції {#selection--bulk-operations}
 
 ```tsx
 <DataGridBlock
@@ -329,10 +326,10 @@ boolean`), `color` і `divider`. (Вбудованого поля `confirm`
 />
 ```
 
-`onSelectionChange` передає MUI `GridRowSelectionModel`; будуйте
-власну панель масових дій на основі цього вибору.
+`onSelectionChange` повертає `GridRowSelectionModel` із MUI; керуйте
+власною панеллю масових дій на основі цього вибору.
 
-### Налаштування панелі інструментів {#toolbar-config}
+### Конфігурація панелі інструментів {#toolbar-config}
 
 ```typescript
 interface DataGridToolbarConfig {
@@ -348,13 +345,13 @@ interface DataGridToolbarConfig {
 ```
 
 За замовчуванням усі елементи керування панелі інструментів (`quickFilter`, `columnVisibility`,
-`densitySelector`, `export.csv`, `export.print`), `selection.enabled` і
+`densitySelector`, `export.csv`, `export.print`), а також `selection.enabled` та
 `disableRowSelectionOnClick` мають значення `true`, а `height` за замовчуванням дорівнює `500`.
-`export.excel`, `export.fileName` і `columnVisibility.defaultModel`
-оголошені в `DataGridToolbarConfig` для прямої сумісності в майбутньому, але не підключені
-до MUI X `DataGrid` у версії `v0.4.43`; передавайте `columnVisibilityModel` або `slotProps`
-безпосередньо в `<DataGridBlock>`, коли вам потрібна кастомна початкова видимість або параметри
-експорту. Додаткові пропси `<DataGridBlock>` включають `error`, `errorMessage`,
+`export.excel`, `export.fileName` та `columnVisibility.defaultModel`
+оголошені в `DataGridToolbarConfig` для майбутньої сумісності, але в `v0.4.45` ще не підключені
+до MUI X `DataGrid`; передавайте `columnVisibilityModel` або `slotProps`
+безпосередньо в `<DataGridBlock>`, коли потрібна кастомна початкова видимість або параметри
+експорту. Серед додаткових пропсів `<DataGridBlock>` є `error`, `errorMessage`,
 `onRetry`, `density`, `autoHeight`, `height`, `hideFooter`, `rowHeight`,
 `onRowDoubleClick`, `selectionModel`, `slots`, `slotProps`, а також перемикачі
 `disableColumnMenu` / `disableColumnFilter` / `disableColumnSelector` /
@@ -363,10 +360,10 @@ interface DataGridToolbarConfig {
 ### Серверні дані — `useDataGridBlock` {#server-side-data--usedatagridblock}
 
 Для серверної пагінації, сортування та фільтрації використовуйте хук `useDataGridBlock`:
-передайте `fetcher` і підключіть повернені стан та обробники до блока в
-режимі серверної пагінації. **Не** розгортайте (spread) `grid` безпосередньо на `<DataGridBlock>`
-— `grid.error` має тип `Error | null`, тоді як проп `error` у `<DataGridBlock>` є
-`boolean` (перетворіть за допомогою `error={!!grid.error}` і `errorMessage={grid.error?.message}`),
+передайте `fetcher` і підключіть повернуті стан та обробники до блока в
+режимі серверної пагінації. **Не** розгортайте `grid` безпосередньо в `<DataGridBlock>` —
+`grid.error` має тип `Error | null`, тоді як проп `error` у `<DataGridBlock>` має тип
+`boolean` (перетворюйте через `error={!!grid.error}` та `errorMessage={grid.error?.message}`),
 а `total`, `refresh` і `reset` не є пропсами `DataGridBlock`:
 
 ```tsx
@@ -398,29 +395,32 @@ function UsersPage() {
 }
 ```
 
-Панель інструментів застосовує розділені пробілами пошукові слова до
+Панель інструментів застосовує пошукові слова, розділені пробілами, до
 `filterModel.quickFilterValues`. Клієнтські таблиці фільтрують рядки одразу
-після вікна затримки (debounce). Серверні таблиці передають ті самі слова у `fetcher`,
-при цьому `quickFilterValue` доступне як об'єднаний рядок тексту. Передавайте
-`signal` запиту до вашого HTTP-клієнта, щоб скасовувати застарілу роботу. Таблиця показує
+після завершення інтервалу debounce. Серверні таблиці передають ці самі слова у fetcher,
+де `quickFilterValue` доступне як об'єднаний текст. Передайте `signal`
+запиту до вашого HTTP-клієнта, щоб скасувати застарілу роботу. Таблиця показує
 лише останню відповідь, навіть якщо сервер завершить старіший запит
-пізніше. Клавіша Escape очищає пошук. Передайте `toolbar={{ show: false }}`, щоб приховати панель.
+пізніше. Клавіша Escape очищує пошук. Передайте `toolbar={{ show: false }}`, щоб приховати панель інструментів.
 
 Хук також приймає `initialSortModel`, `initialFilterModel`, `autoFetch`
-(за замовчуванням `true`) та `keepPreviousData` (за замовчуванням `true`), і повертає `error`
+(за замовчуванням `true`) та `keepPreviousData` (за замовчуванням `true`) і повертає `error`
 (`Error | null`), `refresh()` та `reset()`. Для клієнтських даних просто передайте
 повний масив `rows` і використовуйте режим пагінації за замовчуванням (`'client'`).
 
-## Коли використовувати блок, а коли компонувати власний інтерфейс {#when-to-use-a-block-vs-compose-your-own}
+## Коли використовувати блок, а коли складати власну композицію {#when-to-use-a-block-vs-compose-your-own}
 
-| Використовуйте блок, коли… | Компонуйте компоненти, коли… |
-| -------------------------- | ---------------------------- |
+| Обирайте блок, коли… | Компонуйте компоненти, коли… |
+| ----------------------- | ------------------------ |
 | Екран відповідає стандартному шаблону | Макет відрізняється від шаблону |
 | Потрібна узгодженість на багатьох схожих екранах | Екран є унікальним |
-| Швидкість ітерації важливіша за контроль | Піксельна точність важливіша за швидкість |
-| Ви створюєте інтерфейси адміністратора / оператора | Ви створюєте маркетингову / презентаційну сторінку |
+| Швидкість ітерацій важливіша за детальний контроль | Піксельна точність важливіша за швидкість |
+| Ви створюєте інтерфейси адміністратора чи оператора | Ви створюєте маркетингову чи презентаційну сторінку |
 
-Блоки є композиціями публічних компонентів і хуків, тож відмовитися від них легко. Якщо можливостей `<DataGridBlock>` стане замало, перейдіть безпосередньо до `<DataGrid>` з MUI X (або `<FilterToolbar>` + `<Table>` з Prism), не змінюючи решту сторінки.
+Блоки є композиціями публічних компонентів і хуків, тому відмовитися
+від них легко. Якщо можливостей `<DataGridBlock>` стане замало, перейдіть
+безпосередньо на MUI X `<DataGrid>` (або `<FilterToolbar>` + Prism
+`<Table>`), не змінюючи решту сторінки.
 
 ## Імпорти підшляхів {#subpath-imports}
 
@@ -430,7 +430,7 @@ import { AuthBlock, DashboardBlock, DataGridBlock } from '@omnitron-dev/prism/bl
 
 ## Точка входу лише для гардів {#guard-only-entry-point}
 
-Використовуйте `@omnitron-dev/prism/auth`, коли вам потрібні гарди без залежностей від форм або макетів:
+Використовуйте `@omnitron-dev/prism/auth`, коли вам потрібні гарди без форм або залежностей макета:
 
 ```tsx
 import { RoleBasedGuard, hasPermission, type AuthState } from '@omnitron-dev/prism/auth';
@@ -446,12 +446,13 @@ function TerminalArea() {
 }
 ```
 
-Ця точка входу експортує `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender` та їхні типи. Гарди не залежать від маршрутизатора. Передайте хук автентифікації, що спирається на сесію застосунку та поточну серверну політику. `RoleBasedGuard` обчислює права доступу під час рендерингу, тому дочірні елементи з відкликаним доступом не можуть з’явитися у застарілому рендері, доки ефект оновлює стан. Гарди в UI ніколи не замінюють авторизацію на бекенді.
+Ця точка входу експортує `AuthGuard`, `GuestGuard`, `RoleBasedGuard`, `hasRole`, `hasPermission`, `createConditionalRender` та їхні типи. Гарди не залежать від маршрутизатора. Передайте хук автентифікації, що спирається на сесію застосунку й поточну серверну політику. `RoleBasedGuard` оцінює права під час рендерингу, тому відкликані дочірні елементи не можуть з'явитися при застарілому рендері, поки ефект оновлює стан. UI-гарди ніколи не замінюють серверну авторизацію.
 
-Omnitron використовує цю точку входу разом із [можливостями, похідними від RPC](../../omnitron/access.md), зберігаючи ту саму рольову політику в Console та CLI.
+Omnitron використовує цю точку входу з [можливостями, виведеними з RPC](../../omnitron/access.md), зберігаючи ту саму рольову політику в Console та CLI.
 
 ## Дивіться також {#see-also}
 
-- [Каталог компонентів](./components.md) — з чого складаються блоки
+- [Каталог компонентів](./components.md) — з чого складаються
+  блоки
 - [Макети](./layouts.md) — оболонки, що містять блоки
 - [Форми](./forms.md) — `<AuthBlock>` використовує ці примітиви

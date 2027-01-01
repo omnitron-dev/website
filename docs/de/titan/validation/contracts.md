@@ -3,18 +3,17 @@ sidebar_position: 2
 id: "de/titan/validation/contracts"
 slug: "/de/docs/titan/validation/contracts"
 title: "Verträge"
-description: "Methodenverträge – Eingabe- und Ausgabeschemas in einer einzigen Deklaration bündeln."
+description: "Methodenverträge — Eingabe- und Ausgabeschemas als einzelne Deklaration binden."
 locale: "de"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "44707a55327c4f7c"
+canonicalSha256: "effc5e2ffd288602"
 ---
 
 # Verträge {#contracts}
 
-Ein `Contract` bündelt Eingabe- und Ausgabeschemas (sowie optionale
-Metadaten) pro Methode für einen gesamten Service. `@Contract` wendet
-ihn auf die Service-**Klasse** an und ordnet jeden Methodennamen seinem
-`{ input, output, … }` zu.
+Ein `Contract` bündelt Eingabe- und Ausgabeschemas pro Methode (sowie optionale
+Metadaten) für einen gesamten Service. `@Contract` wendet ihn auf die
+**Service-Klasse** an und ordnet jeden Methodennamen seinem `{ input, output, … }` zu.
 
 ## Grundlegende Struktur {#basic-shape}
 
@@ -43,51 +42,51 @@ class UsersService {
 }
 ```
 
-Jeder `MethodContract` kann `input`, `output`, `errors` (ein
-`Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`)
-sowie eine `http`-Erweiterung (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`)
-deklarieren. Was geschieht, wenn der Vertrag angewendet wird – die
-`ValidationMiddleware` umschließt jede Methode, deren Vertrag ein
-`input` oder `output` deklariert (`src/validation/validation-middleware.ts`):
+Jeder `MethodContract` kann `input`, `output`,
+`errors` (ein `Record<httpStatus, ZodSchema>`), `stream`, `options`
+(`ValidationOptions`) und eine `http`-Erweiterung
+(`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) deklarieren.
+Was beim Anwenden des Vertrags geschieht — die `ValidationMiddleware`
+umschließt jede Methode, deren Vertrag ein `input` oder `output` deklariert
+(`src/validation/validation-middleware.ts`):
 
-1. **Eingabevalidierung.** Das erste Argument wird gegen das `input`-Schema
-   der Methode geparst, bevor der Methodenrumpf ausgeführt wird.
-   Fehlschläge werfen einen `ValidationError` (Status 422).
+1. **Eingabevalidierung.** Das erste Argument wird vor der Ausführung des
+   Methodenrumpfs gegen das `input`-Schema der Methode geparst. Fehler werfen
+   einen `ValidationError` (Status 422).
 2. **Ausgabevalidierung.** Der Rückgabewert wird nach der Ausführung des
-   Methodenrumpfs gegen `output` geparst. Fehlschläge werfen denselben
-   `ValidationError` – die Ausgabevalidierung durchläuft denselben
-   `validateAsync`-Pfad wie die Eingabe. Bei einer `stream`-Methode wird
-   jedes erzeugte Element gegen `output` validiert.
-3. **Bereitstellung von Metadaten.** Der Decorator speichert den Vertrag
-   in Reflection-Metadaten (`validation:contract`) und führt ihn in die
-   `netron:service`-Metadaten des Services ein, sodass Clients (und die
-   Omnitron-Konsole) ihn inspizieren können.
+   Methodenrumpfs gegen `output` geparst. Fehler werfen denselben
+   `ValidationError` — die Ausgabevalidierung durchläuft denselben
+   `validateAsync`-Pfad wie die Eingabevalidierung. Bei einer `stream`-Methode
+   wird jedes erzeugte Element gegen `output` validiert.
+3. **Metadaten-Bereitstellung.** Der Decorator speichert den Vertrag in den
+   Reflection-Metadaten (`validation:contract`) und führt ihn mit den
+   `netron:service`-Metadaten des Service zusammen, sodass Clients (und die
+   Omnitron-Console) ihn introspektieren können.
 
 ## Warum Verträge statt nur Schemas {#why-contracts-not-just-schemas}
 
-Ein `@Validate(mc)` auf Methodenebene validiert eine einzelne Methode
-direkt vor Ort. Ein `@Contract` auf Klassenebene ergänzt Folgendes:
+Ein `@Validate(mc)` auf Methodenebene validiert eine einzelne Methode direkt
+vor Ort. Ein `@Contract` auf Klassenebene bietet zusätzlich:
 
 - **Ein Vertragsobjekt für den gesamten Service.** Definieren Sie
-  `input`/`output` jeder Methode in einer einzigen Map, importieren Sie
-  sie und verwenden Sie sie auf dem Client wieder.
-- **Ausgabevalidierung an der Schnittstellengrenze.** Fängt Fehler wie
-  „Ich habe `undefined` zurückgegeben, obwohl ich einen `User`
-  versprochen habe“ ab, bevor der Wert den Service verlässt. (Läuft
-  sowohl in der Entwicklung als auch in der Produktion – siehe unten.)
-- **Introspektion des Wire-Formats.** Da der Vertrag in den Metadaten
-  des Services gespeichert ist, kann die Omnitron-Konsole ihn für jeden
-  registrierten Service darstellen.
-- **Versionierung.** Ein Vertrag enthält Metadaten einschließlich
-  `version`, unabhängig neben der Service-Version.
-- **Fehler-Schemas pro Statuscode.** Die `errors`-Map eines
-  `MethodContract` bindet ein Zod-Schema an jeden HTTP-Status, den die
-  Methode zurückgeben kann.
+  `input`/`output` jeder Methode in einer einzigen Zuordnung, importieren Sie
+  diese und verwenden Sie sie auf dem Client wieder.
+- **Ausgabevalidierung an der Grenze.** Fängt Fehler wie „Ich habe
+  `undefined` zurückgegeben, obwohl ich einen `User` versprochen habe“ ab,
+  bevor der Wert den Service verlässt. (Läuft sowohl in der Entwicklung als auch
+  in der Produktion — siehe unten.)
+- **Wire-Format-Introspektion.** Da der Vertrag in den Metadaten des Service
+  gespeichert wird, kann die Omnitron-Console ihn für jeden registrierten
+  Service darstellen.
+- **Versionierung.** Ein Vertrag trägt Metadaten einschließlich `version`,
+  neben der Service-Version.
+- **Fehlerschemas pro Status.** Die `errors`-Zuordnung eines `MethodContract`
+  bindet ein Zod-Schema an jeden HTTP-Status, den die Methode zurückgeben kann.
 
 ## Versionierung {#versioning}
 
-Die `version` eines Vertrags liegt in seinen Metadaten, unabhängig von
-der Service-Version:
+Die `version` eines Vertrags liegt in seinen Metadaten, unabhängig von der
+Service-Version:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -101,9 +100,47 @@ const UsersContractV2 = contract(
 );
 ```
 
+## Rollout-Kompatibilität für Antworten (`checkResponseCompatibility`) {#response-rollout-compatibility}
+
+Bevor Sie eine Änderung an einem Antwortschema über unabhängig bereitgestellte
+Reader und Provider hinweg ausrollen oder zurückrollen, prüfen Sie die
+Rollout-Reihenfolge mit `checkResponseCompatibility({ current, next })` aus
+`@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`,
+`ResponseCompatibility`):
+
+```typescript
+import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
+
+const CurrentUser = z.object({ id: z.string(), name: z.string() });
+const NextUser = z.object({ id: z.string(), name: z.string(), tier: z.string().optional() });
+
+export async function verifyUserRollout() {
+  const result = await checkResponseCompatibility({
+    current: {
+      accepts: (value) => CurrentUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada' }],
+    },
+    next: {
+      accepts: (value) => NextUser.safeParse(value).success,
+      samples: [{ id: 'u1', name: 'Ada', tier: 'pro' }],
+    },
+  });
+  // result.rollout / result.rollback: 'either' | 'readers-first' | 'providers-first' | 'blocked'
+  // result.currentReaderRejectsNext / result.nextReaderRejectsCurrent
+  return result;
+}
+```
+
+Jedes Beispiel wird vor der Validierung per `structuredClone` geklont, sodass
+Schemas keine Fixtures verändern können; ein Schema, das die Beispiele seiner
+eigenen Version ablehnt, wirft sofort einen Fehler. Verwenden Sie `result.rollout`
+und `result.rollback` in Release-Gates, um zu bestätigen, ob Reader oder
+Provider zuerst deployed werden müssen oder ob eine Änderung `blocked` ist und
+eine mehrstufige Erweiterung erfordert.
+
 ## Vordefinierte Vertragsvorlagen {#predefined-contract-templates}
 
-Der Namespace `Contracts` liefert vorgefertigte Strukturen mit:
+Der Namespace `Contracts` liefert vorgefertigte Strukturen:
 
 ```typescript
 import { Contracts } from '@omnitron-dev/titan/validation';
@@ -121,15 +158,14 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Für einen vollständig individuellen Vertrag gibt es außerdem einen
-Fluent-`contractBuilder()`:
+Für einen vollständig benutzerdefinierten Vertrag gibt es außerdem einen
+Fluent-Builder `contractBuilder()`:
 `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
-## Fehler-Schemas pro Statuscode {#per-status-error-schemas}
+## Fehlerschemas pro Status {#per-status-error-schemas}
 
-Ein `MethodContract` kann die Fehler-Payload für jeden Statuscode
-deklarieren (das Feld `errors` ist ein `Record<number, ZodSchema>` –
-HTTP-Status → Payload-Schema):
+Ein `MethodContract` kann die Fehler-Payload für jeden Status deklarieren (das
+Feld `errors` ist `Record<number, ZodSchema>` — HTTP-Status → Payload-Schema):
 
 ```typescript
 const UsersContract = contract({
@@ -143,13 +179,12 @@ const UsersContract = contract({
 });
 ```
 
-Diese Schemas sind *typisierte Verträge für die von Ihnen ausgelösten
-Fehler*, kein automatischer Interceptor. Werfen Sie einen
-vertragsvalidierten Fehler mit
-`ContractError.create(contract, method, status, payload)` – dies sucht
-das Schema für diese Methode und diesen Status heraus und parst
-`payload` dagegen, sodass eine fehlerhafte Fehler-Payload sofort an der
-Quelle fehlschlägt:
+Diese Schemas sind *typisierte Verträge für die Fehler, die Sie ausgeben*, kein
+automatischer Interceptor. Werfen Sie einen vertragsvalidierten Fehler mit
+`ContractError.create(contract, method, status, payload)` — die Methode sucht
+das Schema für diese Kombination aus Methode und Status heraus und parst
+`payload` dagegen, sodass eine fehlerhafte Fehler-Payload bereits an der Quelle
+sofort fehlschlägt:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -167,51 +202,47 @@ async create(input: CreateUser) {
 ```
 
 Der statische Typ von `payload` wird über `ContractTypes.Errors` aus dem
-Vertrag abgeleitet, sodass ein nicht aufgeführter Status oder eine nicht
-zum Schema passende Payload bereits zur Kompilierzeit einen Fehler
-auslöst.
+Vertrag abgeleitet, sodass ein nicht aufgeführter Status oder eine nicht zum
+Schema passende Payload einen Kompilierfehler verursacht.
 
-## Wann `@Validate` vs. `@Contract` verwenden {#when-to-use-validate-vs-contract}
+## Wann `@Validate` und wann `@Contract` verwenden {#when-to-use-validate-vs-contract}
 
-Beide Decorators tragen **dieselbe `MethodContract`-Struktur** –
-`@Validate` nimmt einen einzelnen `MethodContract` entgegen und
-`@Contract` eine Map davon. Die Wahl hängt also nicht davon ab, *welche
-Validierungsfunktionen* Sie erhalten (beide unterstützen `input`,
-`output`, `errors`, `stream`, `options`), sondern *wo das Schema lebt*
-und ob Sie ein einzelnes, benanntes, versioniertes und inspizierbares
-Vertragsobjekt wünschen.
+Beide Decorators verwenden **dieselbe `MethodContract`-Struktur** — `@Validate`
+nimmt einen einzelnen `MethodContract` entgegen und `@Contract` eine Zuordnung
+davon. Die Wahl hängt also nicht davon ab, *welche Validierungsfunktionen* Sie
+erhalten (beide unterstützen `input`, `output`, `errors`, `stream`, `options`);
+sie hängt davon ab, *wo das Schema liegt* und ob Sie ein einzelnes benanntes,
+versioniertes und introspektierbares Vertragsobjekt benötigen.
 
-| `@Validate(mc)` (Methode) verwenden, wenn …                 | `@Contract(c)` (Klasse) verwenden, wenn …                    |
-| ----------------------------------------------------------- | ------------------------------------------------------------ |
-| Sie eine einzelne Methode direkt annotieren möchten         | Sie einen Vertrag für viele Methoden möchten                 |
-| Das Schema lokal zu dieser Methode gehört                   | Sie ein einzelnes wiederverwendbares Vertragsobjekt möchten  |
-| Sie keinen benannten/versionierten Vertrag benötigen        | Der Vertrag stabil und eine Versionierung sinnvoll ist       |
-| Die Vertragsfläche klein / ad hoc ist                       | Clients/Konsole die gesamte API inspizieren sollen           |
+| `@Validate(mc)` (Methode) verwenden, wenn …                 | `@Contract(c)` (Klasse) verwenden, wenn …                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Sie eine Methode direkt vor Ort annotieren möchten          | Sie einen Vertrag für viele Methoden möchten                |
+| Das Schema lokal zu dieser Methode gehört                   | Sie ein einzelnes wiederverwendbares Vertragsobjekt möchten |
+| Sie keinen benannten/versionierten Vertrag benötigen        | Der Vertrag stabil und eine Versionierung sinnvoll ist      |
+| Die Vertragsfläche klein / ad hoc ist                       | Clients/Console die gesamte API introspektieren sollen      |
 
-`@Validate` ist der Method-Decorator pro Methode; `@Contract` ist der
-serviceweite Class-Decorator. Wenn beide vorhanden sind, gewinnt für
-diese Methode das `@Validate` auf Methodenebene (die Middleware prüft
+`@Validate` ist der Methoden-Decorator für einzelne Methoden; `@Contract` ist
+der serviceweite Klassen-Decorator. Wenn beide vorhanden sind, gewinnt für diese
+Methode das `@Validate` auf Methodenebene (die Middleware prüft
 `validation:method` vor dem Klassenvertrag). Die Komfort-Aliase
-`@ValidateInput(schema)` und `@ValidateOutput(schema)` umschließen
-`@Validate` für Fälle mit reiner Eingabe- bzw. reiner Ausgabevalidierung.
+`@ValidateInput(schema)` und `@ValidateOutput(schema)` umschließen `@Validate`
+für reine Eingabe- bzw. reine Ausgabefälle.
 
 ## Ausgabevalidierung {#output-validation}
 
-Wenn ein `MethodContract` ein `output` deklariert, wird der Rückgabewert
-validiert (sowohl in der Entwicklung als auch in der Produktion). Die
-Kosten sind gering, aber nicht null (~1µs pro Objekt). Es gibt kein
-eingebautes Umschaltfeld pro Umgebung im Vertrag; steuern Sie dies bei
-Bedarf selbst (z. B. `output` außerhalb der Entwicklung weglassen oder
-über `options`), falls das Profiling zeigt, dass es relevant ist. Die
-Ausgabevalidierung fängt Fehler ab, die sonst als nicht
-Wire-kompatible Antworten ausgeliefert würden.
+Wenn ein `MethodContract` `output` deklariert, wird der Rückgabewert validiert
+(sowohl in der Entwicklung als auch in der Produktion). Der Aufwand ist gering,
+aber nicht null (~1 µs pro Objekt). Es gibt kein eingebautes
+umgebungsabhängiges Umschaltfeld am Vertrag; steuern Sie dies bei Bedarf selbst
+(z. B. `output` außerhalb der Entwicklung weglassen oder über `options`), falls
+Profiling zeigt, dass es relevant ist. Die Ausgabevalidierung fängt Fehler ab,
+die sonst als nicht Wire-kompatible Antworten ausgeliefert würden.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Schema inline an jeder Methode.** Definieren Sie Schemas einmalig
-  (in einer Datei `schemas.ts`) und importieren Sie sie. Inline-Schemas
-  führen zu Abweichungen zwischen Server und Client.
-- **Ausgaben jeder Methode validieren.** Reservieren Sie Ausgabeschemas
-  für `@Public`-Methoden. Interne Methoden sind durch TypeScript
-  typisiert; eine Validierung zur Laufzeit ist dort Overhead ohne
-  Nutzen.
+- **Schema inline an jeder Methode.** Definieren Sie Schemas einmalig (in einer
+  Datei `schemas.ts`) und importieren Sie sie. Inline-Schemas führen zu
+  Abweichungen zwischen Server und Client.
+- **Ausgaben jeder Methode validieren.** Reservieren Sie Ausgabeschemas für
+  `@Public`-Methoden. Interne Methoden sind durch TypeScript typisiert;
+  Runtime-Validierung verursacht dort Overhead ohne Nutzen.

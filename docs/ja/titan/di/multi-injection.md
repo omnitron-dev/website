@@ -3,15 +3,15 @@ sidebar_position: 5
 id: "ja/titan/di/multi-injection"
 slug: "/ja/docs/titan/di/multi-injection"
 title: "マルチインジェクション"
-description: "1つのトークンに複数のプロバイダー — プラグイン、バリデーター、ミドルウェアチェーンのための標準パターンです。"
+description: "1つのトークンに複数のプロバイダーを紐づける — プラグイン、バリデーター、ミドルウェアチェーンのための標準的なパターンです。"
 locale: "ja"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "073a9fcea4bd091b"
+canonicalSha256: "eae7cd9002252d86"
 ---
 
 # マルチインジェクション {#multi-injection}
 
-マルチインジェクションは、1つのトークンに対して複数のプロバイダーを登録する仕組みです。トークンを解決すると、それらすべての配列が返されます。これは Titan におけるあらゆるプラグインやレジストリパターンの基盤となります。
+マルチインジェクションとは、1つのトークンに対して複数のプロバイダーを登録する仕組みです。トークンを解決すると、登録されたすべてのプロバイダーの配列が返されます。これは Titan におけるあらゆるプラグインやレジストリパターンの基盤となっています。
 
 ## 基本パターン {#the-basic-pattern}
 
@@ -51,9 +51,9 @@ class PasswordValidator implements IValidator {
 class ValidationModule {}
 ```
 
-（`useExisting` も実行時には `defineExisting` / `@Module` を通じて受け入れられますが、`ProviderWithToken` ではエイリアスプロパティを `useToken` として型定義しています。）
+（実行時には `defineExisting` / `@Module` を介して `useExisting` も受け入れられますが、`ProviderWithToken` ではエイリアスプロパティを `useToken` として型定義しています。）
 
-コンシューマーは `@omnitron-dev/titan/decorators` の `@InjectAll`（または `@InjectMany`）を使用して配列をインジェクトします。最初のプロバイダーのみを解決する `@Inject` は**使用しません**。
+コンシューマーは `@omnitron-dev/titan/decorators` の `@InjectAll`（または `@InjectMany`）を使って配列をインジェクトします。最初のプロバイダーしか解決しない `@Inject` では**ありません**：
 
 ```typescript
 @Service('signup@1.0.0')
@@ -70,17 +70,17 @@ class SignupService {
 }
 ```
 
-この配列には、`VALIDATORS` に対して登録されたすべてのプロバイダーが登録順に含まれます。新しいモジュールに新しいバリデーターを追加しても、コンシューマーを変更することなく組み込まれます。
+この配列には `VALIDATORS` に対して登録されたすべてのプロバイダーが、登録順に含まれます。非トランジェントなマルチプロバイダー登録にはプライベートの `Symbol` キャッシュキーが割り当てられるため、同じトークン上の複数プロバイダー（または祖先コンテナ間のプロバイダー）が `instances` や `scopedInstances` で衝突することはありません。また、`resolveAll` と `resolveMany` はシングルトンを登録元コンテナに保持したまま、継承されたスコープ付き／リクエスト単位のリソースの所有権を子コンテナに与えます。新しいモジュールで追加した新しいバリデーターは、コンシューマーを変更することなくそのまま組み込まれます。
 
-> **`@Inject` / `resolve` ではなく `@InjectAll` / `resolveAll` を使用してください:**
-> `@InjectAll(token)` と `@InjectMany(token)` は `@omnitron-dev/titan/decorators` からエクスポートされています（`@omnitron-dev/titan` のルートではありません）。
-> プログラムから解決する場合は `container.resolveAll(VALIDATORS)` を呼び出してください。通常の `container.resolve(VALIDATORS)` は**最初に登録されたプロバイダーのみ**を解決します。非マルチトークンにプログラムから登録する場合は、`container.register(token, provider, { multi: true })` の第3引数に `{ multi: true }` を渡します（または `createMultiToken<T>(name)` でトークンを作成します）。
+> **`@Inject` / `resolve` ではなく `@InjectAll` / `resolveAll` を使用してください：**
+> `@InjectAll(token)` と `@InjectMany(token)` は `@omnitron-dev/titan/decorators` からエクスポートされています（`@omnitron-dev/titan` のルートからはエクスポートされていません）。
+> プログラムから解決する場合は `container.resolveAll(VALIDATORS)` を呼び出してください。通常の `container.resolve(VALIDATORS)` は登録された**最初のプロバイダーのみ**を解決します。マルチトークンではないトークンに対してプログラムから登録する場合は、`container.register(token, provider, { multi: true })` の第3引数に `{ multi: true }` を渡してください（または `createMultiToken<T>(name)` でトークンを作成してください）。
 
-## これが重要である理由 {#why-this-matters}
+## なぜ重要なのか {#why-this-matters}
 
-代替案としてコンシューマー自身がレジストリを管理する方法がありますが、それではコンシューマーとコントリビューターが密結合になり、新しいバリデーターを追加するたびにコンシューマーを編集しなければなりません。マルチインジェクションを使えば、コンシューマーはトークンに依存し、コントリビューターもトークンに依存するため、両者が直接結びつくことはありません。
+コンシューマー側でレジストリを管理する代替アプローチでは、コンシューマーとコントリビューターが密結合してしまいます。新しいバリデーターを追加するたびにコンシューマーの編集が必要になるためです。マルチインジェクションを使えば、コンシューマーはトークンに依存し、コントリビューターもそのトークンに依存します。両者が直接結びつくことはありません。
 
-これは Titan におけるあらゆる拡張ポイントの中核をなしています。
+これは Titan におけるあらゆる拡張ポイントの中核となっています：
 
 - **ヘルスインジケーター** — モジュールが提供し、アグリゲーターが消費します。
 - **DI ミドルウェア** — モジュールが提供し、コンテナが消費します。
@@ -88,11 +88,11 @@ class SignupService {
 - **ライフサイクルフェーズタスク** — モジュールが提供し、コーディネーターが消費します。
 - **カスタムイベントハンドラー** — モジュールが提供し、バスが消費します。
 
-これらはすべて内部でマルチインジェクションを使用しています。
+これらすべてが内部でマルチインジェクションを使用しています。
 
 ## モジュールをまたぐマルチトークン {#cross-module-multi-tokens}
 
-マルチトークンはモジュールをまたいで合成されます。モジュール A が2つのプロバイダーを登録し、モジュール B が1つを登録している場合、両方をインポートするコンシューマーは3つすべてを受け取ります。
+マルチトークンはモジュールをまたいで合成されます。モジュール A が2つのプロバイダーを登録し、モジュール B が1つを登録している場合、両方をインポートするコンシューマーは3つすべてを取得します：
 
 ```typescript
 @Module({
@@ -121,11 +121,11 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-この蓄積は `imports` の実行時における合成結果です。ルートから `ExtraValidatorsModule` を外せば、`SignupService` はコアのバリデーターのみを参照するようになり、他のコード変更は一切不要です。
+この集積は `imports` の実行時合成によるものです。ルートから `ExtraValidatorsModule` を外せば、他のコードを一切変更することなく、`SignupService` はコアのバリデーターのみを参照するようになります。
 
 ## 順序 {#order}
 
-プロバイダーはモジュールが検出された順序、つまり `imports` グラフに従って登録されます。同じモジュール内では、`providers` に記述された順序で登録されます。結果は決定的ですがインポート順に依存するため、順序が重要な場合（ミドルウェアチェーンなど）は明示的に順序を指定してください。
+プロバイダーはモジュールが検出される順序、つまり `imports` グラフに従って登録されます。モジュール内では `providers` に記述された順序で登録されます。結果は決定的ですがインポート順に依存するため、順序が重要な場合（ミドルウェアチェーンなど）は明示的に順序を指定してください：
 
 ```typescript
 interface IMiddleware {
@@ -141,22 +141,22 @@ class OrdersService {
 }
 ```
 
-## オプショナルな空配列 {#optional-empty-arrays}
+## オプションの空配列 {#optional-empty-arrays}
 
-`VALIDATORS` に対してプロバイダーが1つも登録されていない場合、`container.resolveAll(VALIDATORS)` は空配列 `[]` を返します（一方、`container.resolve(VALIDATORS)` は `DependencyNotFoundError` をスローします）。コントリビューターがゼロのケースでも問題なく動作するよう、常に `resolveAll` / `@InjectAll` を使用してください。
+`VALIDATORS` にプロバイダーが1つも登録されていない場合、`container.resolveAll(VALIDATORS)` は空配列 `[]` を返します（一方、`container.resolve(VALIDATORS)` は `DependencyNotFoundError` をスローします）。プロバイダーが0件のケースでも問題なく動作するよう、必ず `resolveAll` / `@InjectAll` を使用してください：
 
 ```typescript
 const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
 for (const v of validators) v.validate(input);         // loop is a no-op
 ```
 
-## マルチ登録とシングル登録の混在 {#mixing-multi-and-single}
+## マルチ登録と単一登録の混在 {#mixing-multi-and-single}
 
-すでにシングル登録が存在するトークンに対して `multi: true` のプロバイダーを登録すると、そのトークンの登録は元のプロバイダーと新しいプロバイダーの両方を含むマルチプロバイダーリストに変換されます（エラーはスローされません）。一方、`multi: true`（および `{ override: true }`）を指定せずに2つ目のシングルプロバイダーを登録すると、`DuplicateRegistrationError` がスローされます。曖昧さを避けるため、各トークンは一貫してシングルまたはマルチ（`createMultiToken<T>`）のどちらかに統一してください。
+すでに単一登録が存在するトークンに対して `multi: true` のプロバイダーを登録すると、エラーはスローされず、そのトークンの登録は元のプロバイダーと新しいプロバイダーの両方を含むマルチプロバイダーリストに変換されます。一方、`multi: true`（および `{ override: true }`）を指定せずに *2つ目* の単一プロバイダーを登録すると `DuplicateRegistrationError` がスローされます。曖昧さを避けるため、各トークンは単一またはマルチ（`createMultiToken<T>`）のどちらかに一貫して統一してください。
 
 ## 実例 — ヘルスインジケーター {#a-real-example--health-indicators}
 
-`titan-health` エコシステムモジュールではマルチインジェクションを使用しているため、どのモジュールからでもコンシューマーを変更せずにインジケーターを提供できます。
+エコシステムモジュールである `titan-health` はマルチインジェクションを使用しており、どのモジュールからでもコンシューマーを変更することなくインジケーターを追加できます：
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
@@ -179,12 +179,12 @@ class StripeHealth implements IHealthIndicator {
 class PaymentsModule {}
 ```
 
-ルートモジュールに `PaymentsModule` を追加すると、ヘルスアグリゲーターにそのインジケーターが追加されます。モジュールを削除すれば、インジケーターも削除されます。他のコードを変更する必要はありません。
+ルートモジュールに `PaymentsModule` を追加すると、ヘルスアグリゲーターにインジケーターが追加されます。モジュールを削除すればインジケーターも削除されます。他のコードを変更する必要はありません。
 
-正確なトークン名と形状は `titan-health` が定義していますが、上記のパターンは汎用的なマルチインジェクションのレシピです。
+正確なトークン名と型構成は `titan-health` によって管理されていますが、上記に示したパターンは一般的なマルチインジェクションのレシピです。
 
 ## アンチパターン {#anti-patterns}
 
-- **`multi: true` の付け忘れ。** `multi: true`（または `createMultiToken` に対して `container.register` で明示的に `{ multi: true }` を渡すこと）を省略すると、`{ override: true }` を渡さない限り、2つ目の登録時に `DuplicateRegistrationError` がスローされます。
-- **マルチトークンに対する `@Inject` / `container.resolve` の使用。** どちらも最初のプロバイダーしか返しません（また、空の場合 `resolve` はエラーをスローします）。必ず（`@omnitron-dev/titan/decorators` の）`@InjectAll` と `container.resolveAll` を使用してください。
-- **明示的な順序指定のない順序依存の振る舞い。** `resolveAll` は呼び出しごとに登録順で新しい配列を返します。コンシューマーが特定の順序を前提とする場合は、インポート順の偶然に頼らず、プロバイダー自身に順序情報（`priority` フィールドやソート処理など）を持たせてください。
+- **`multi: true` の指定忘れ。** `multi: true`（または `createMultiToken`、あるいは `container.register` での明示的な `{ multi: true }`）がない場合、`{ override: true }` を渡さない限り、2つ目の登録時に `DuplicateRegistrationError` がスローされます。
+- **マルチトークンに対する `@Inject` / `container.resolve` の使用。** どちらも最初のプロバイダーのみを返します（また、空の場合 `resolve` はエラーをスローします）。必ず（`@omnitron-dev/titan/decorators` の）`@InjectAll` と `container.resolveAll` を使用してください。
+- **明示的な順序指定のない順序依存の振る舞い。** `resolveAll` は呼び出しのたびに登録順に並んだ新しい配列を返します。コンシューマーが特定の順序を前提とする場合は、プロバイダー自体にその順序を持たせてください（`priority` フィールドやソート処理など）。偶然のインポート順に依存してはいけません。

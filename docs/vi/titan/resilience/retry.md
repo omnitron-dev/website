@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "vi/titan/resilience/retry"
 slug: "/vi/docs/titan/resilience/retry"
 title: "Thử lại"
-description: "Hàm retry(), decorator @Retry và các hàm trợ giúp backoff."
+description: "Hàm retry(), decorator @Retry, và các hàm trợ giúp backoff."
 locale: "vi"
 canonicalId: "titan/resilience/retry"
-canonicalSha256: "38da7ddb533280e0"
+canonicalSha256: "54a398a445cda470"
 ---
 
 # Thử lại {#retry}
@@ -15,7 +15,8 @@ Ba giao diện thử lại, từ đơn giản nhất đến linh hoạt nhất.
 
 ## Decorator `@Retry` (đơn giản nhất) {#the-retry-decorator-simplest}
 
-Thử lại với độ trễ cố định trên một phương thức. Mặc định ba lần thử, cách nhau 1000 ms.
+Thử lại với độ trễ cố định trên một phương thức. Mặc định thử 3 lần, cách nhau
+1000 ms.
 
 ```typescript
 import { Retry } from '@omnitron-dev/titan/decorators';
@@ -31,9 +32,9 @@ async fetchUpstream() {
 | `attempts` | `3`      | Tổng số lần thử (bao gồm cả lần thử đầu tiên) |
 | `delay`    | `1000`   | Số ms giữa các lần thử                        |
 
-`@Retry` sẽ thử lại trên **mọi** lỗi được ném ra với độ trễ cố định. Để sử dụng
-exponential backoff và lọc lỗi bằng decorator, hãy dùng `@Retryable` từ cùng
-subpath `@omnitron-dev/titan/decorators`:
+`@Retry` thử lại khi có **bất kỳ** lỗi nào được ném ra với độ trễ cố định. Để dùng
+exponential backoff và lọc lỗi dựa trên decorator, hãy sử dụng `@Retryable` từ cùng
+đường dẫn con `@omnitron-dev/titan/decorators`:
 
 ```typescript
 import { Retryable } from '@omnitron-dev/titan/decorators';
@@ -51,8 +52,8 @@ async fetchUpstream() {
 }
 ```
 
-Khi bạn cần kiểm soát theo từng lần gọi, kết hợp với circuit breaker hoặc các callback
-thử lại, hãy bọc tác vụ bằng hàm `retry()` được mô tả dưới đây.
+Khi bạn cần kiểm soát theo từng lần gọi, kết hợp với circuit breaker, hoặc dùng
+callback khi thử lại, hãy bọc tác vụ bằng hàm `retry()` được mô tả dưới đây.
 
 ## Hàm `retry()` (linh hoạt) {#the-retry-function-flexible}
 
@@ -78,18 +79,18 @@ await retry(
 ```
 
 Cấu trúc thực tế của `RetryOptions` nằm trong `utils/resilience.ts`. Các tham số
-tùy chỉnh phổ biến (lưu ý chính xác tên trường):
+tùy chỉnh phổ biến (lưu ý đúng tên trường):
 
-- `maxRetries` — số lần thử lại tối đa (ngoài lần thử đầu tiên). Mặc định là `3`.
-- `initialDelay` / `maxDelay` — giới hạn dưới/trên (ms). Mặc định là `100` / `30_000`.
-- `backoffMultiplier` — hệ số nhân cho exponential backoff. Mặc định là `2`.
-- `jitterFactor` — độ biến thiên ngẫu nhiên trong khoảng `0..1` áp dụng lên độ trễ. Mặc định là `0.1`
-  (vì vậy `BackoffStrategy.Exponential` vốn đã áp dụng ±10% jitter trừ khi bạn đặt
+- `maxRetries` — số lần thử lại tối đa (ngoài lần thử đầu tiên). Mặc định `3`.
+- `initialDelay` / `maxDelay` — các ngưỡng giới hạn (ms). Mặc định `100` / `30_000`.
+- `backoffMultiplier` — hệ số nhân cho exponential backoff. Mặc định `2`.
+- `jitterFactor` — độ biến thiên ngẫu nhiên `0..1` áp dụng cho độ trễ. Mặc định `0.1`
+  (vì vậy `BackoffStrategy.Exponential` mặc định đã áp dụng jitter ±10% trừ khi bạn đặt
   `jitterFactor: 0`).
 - `backoffStrategy` — `BackoffStrategy.Fixed | .Linear | .Exponential |
-  .ExponentialWithJitter`. Mặc định là `.Exponential`.
-- `shouldRetry(error, attempt)` — hàm vị từ phân loại lỗi; mặc định thử lại mọi lỗi.
-- `onRetry(error, attempt, delay)` — callback cho mỗi lần thử.
+  .ExponentialWithJitter`. Mặc định `.Exponential`.
+- `shouldRetry(error, attempt)` — hàm vị từ phân loại; mặc định thử lại với mọi lỗi.
+- `onRetry(error, attempt, delay)` — callback cho mỗi lần thử lại.
 
 ## Hàm trợ giúp `computeBackoff` {#the-computebackoff-helper}
 
@@ -117,12 +118,19 @@ while (true) {
 }
 ```
 
-`IBackoffOptions` cũng nhận `jitterMode` (`'additive' | 'centered'`),
-`minMs` và `random` (phục vụ kiểm thử tất định).
+`IBackoffOptions` cũng chấp nhận `jitterMode` (`'additive' | 'centered'`),
+`minMs` và `random` (để kiểm thử có tính xác định).
 
-## Danh mục chiến lược thử lại {#retry-strategies-registry}
+`computeBackoff` cũng cung cấp một overload thứ hai thống nhất, dùng chung với
+`@omnitron-dev/titan-pm`: `computeBackoff(attempt: number, config?: BackoffConfig): number`
+(`attempt` bắt đầu từ 1, trả về số mili-giây nguyên; `BackoffConfig` chấp nhận
+`type: 'fixed' | 'linear' | 'exponential'` [mặc định `'exponential'`],
+`initial` [mặc định `300` ms], `max` [mặc định `30_000` ms], `factor` [mặc định `2`
+cho exponential, `1` cho linear] và `jitter` đối xứng [mặc định `0`]).
 
-`utils/retry.ts` cung cấp một tập hợp các factory chiến lược được đặt tên:
+## Bộ đăng ký chiến lược thử lại {#retry-strategies-registry}
+
+`utils/retry.ts` cung cấp một nhóm các hàm factory tạo chiến lược có tên:
 
 ```typescript
 import {
@@ -136,27 +144,27 @@ import {
 const nextDelay = createRetryDelayFn(RetryStrategies.aggressive());
 ```
 
-`RetryStrategies` cung cấp các phương thức factory được đặt tên (`aggressive`, `conservative`,
+`RetryStrategies` cung cấp các phương thức factory có tên (`aggressive`, `conservative`,
 `immediate`, `linear`, `fibonacci`, `none`, `exponential`) trả về các đối tượng
-`RetryStrategyConfig` — truyền cấu hình trả về vào
+`RetryStrategyConfig` — hãy truyền cấu hình trả về vào
 `createRetryDelayFn()` hoặc `calculateStrategyDelay()`.
 
 ## Khi nào KHÔNG nên thử lại {#when-not-to-retry}
 
-- **Lỗi xác thực dữ liệu (validation).** Chúng sẽ tiếp tục thất bại khi thử lại.
-- **Lỗi xác thực/ủy quyền (401, 403).** Kết quả sẽ không thay đổi khi thử lại.
-- **Các thao tác không an toàn về idempotency.** Yêu cầu POST tạo tài nguyên
-  không nên được thử lại trừ khi bạn có idempotency key.
+- **Lỗi xác thực dữ liệu (validation).** Chúng sẽ vẫn thất bại khi thử lại.
+- **Lỗi xác thực / phân quyền (401, 403).** Kết quả sẽ không thay đổi khi thử lại.
+- **Các thao tác không đảm bảo tính lũy đẳng (idempotency-unsafe).** Một yêu cầu POST
+  tạo tài nguyên không nên được thử lại trừ khi bạn có khóa lũy đẳng (idempotency key).
 
-Theo mặc định, `retry()` đặt `shouldRetry = () => true`, nên nó sẽ thử lại **mọi**
+Theo mặc định, `retry()` đặt `shouldRetry = () => true`, nên nó thử lại **mọi**
 lỗi được ném ra trừ khi bạn truyền vào một hàm vị từ. Hãy luôn truyền
-`shouldRetry: isOperationalError` (từ `@omnitron-dev/titan/utils`) để dừng
-ngay lập tức khi gặp lỗi validation và lỗi xác thực, đồng thời bọc các thao tác ghi
-nhạy cảm với idempotency bằng một idempotency key mà backend của bạn hỗ trợ.
+`shouldRetry: isOperationalError` (từ `@omnitron-dev/titan/utils`) để dừng ngay
+lập tức khi gặp lỗi validation và lỗi xác thực, đồng thời bọc các thao tác ghi
+nhạy cảm về tính lũy đẳng bằng một khóa lũy đẳng mà backend của bạn hỗ trợ.
 
 ## Kết hợp với circuit breaker {#compose-with-a-circuit-breaker}
 
-Việc thử lại mà không có circuit breaker có thể gây quá tải dồn dập lên một backend đang gặp sự cố:
+Việc thử lại mà không có circuit breaker có thể dồn tải liên tục lên một backend đang gặp sự cố:
 
 ```typescript
 import { CircuitBreaker, retry, isOperationalError } from '@omnitron-dev/titan/utils';
@@ -168,17 +176,17 @@ await breaker.execute(() =>
 );
 ```
 
-Khi circuit ở trạng thái mở, các lần thử lại sẽ thất bại nhanh (fail fast) — chúng không bao giờ gọi đến
-backend, nhờ đó tránh được tình trạng dồn ứ theo cấp số nhân.
+Khi mạch ở trạng thái mở (open), các lần thử lại sẽ thất bại nhanh (fail fast) — chúng
+không bao giờ gọi đến backend, nhờ đó tránh được tình trạng dồn ứ theo cấp số nhân.
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
 - **Thử lại không giới hạn.** Luôn giới hạn bằng `maxRetries`.
-- **Thử lại trên mọi lỗi.** Luôn cung cấp một hàm vị từ `shouldRetry`
-  (`isOperationalError` là lựa chọn được khuyến nghị, vì giá trị mặc định tích hợp sẵn
-  sẽ thử lại tất cả các lỗi).
-- **Không có backoff.** Thử lại ngay lập tức sẽ gây ra hiệu ứng thundering herd. Hãy sử dụng một trong
-  các chiến lược được đặt tên.
-- **Không có jitter.** Các lần thử lại đồng bộ từ nhiều client sẽ tạo ra
-  các đợt tăng đột biến lưu lượng. Hãy đặt `jitterFactor` khác không (ví dụ: `0.3`), hoặc sử dụng
+- **Thử lại với mọi lỗi.** Luôn cung cấp hàm vị từ `shouldRetry`
+  (`isOperationalError` là lựa chọn được khuyến nghị, vì mặc định tích hợp sẵn
+  sẽ thử lại tất cả lỗi).
+- **Không có backoff.** Việc thử lại ngay lập tức gây ra hiệu ứng bầy đàn
+  (thundering herd). Hãy sử dụng một trong các chiến lược có tên.
+- **Không có jitter.** Các lần thử lại đồng bộ từ nhiều client tạo ra các đợt
+  tăng tải đột biến. Hãy đặt `jitterFactor` khác 0 (ví dụ `0.3`), hoặc dùng
   `BackoffStrategy.ExponentialWithJitter`.

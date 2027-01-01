@@ -54,7 +54,7 @@ module mocking remain Node/Vitest-specific.)
 
 **Fake timers caveat:** `fakeTimers` works on Node/Vitest and Deno
 (`FakeTime`), but on **Bun** `fakeTimers` delegates to `timerUtils` and acts as
-a silent no-op in `v0.4.43` (check `supportsFakeTimers()` /
+a silent no-op in `v0.4.45` (check `supportsFakeTimers()` /
 `skipIfNoFakeTimers()`). Root runtime exports also include `isNode`, `isBun`,
 `isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
 `timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
@@ -104,7 +104,9 @@ positional arguments.
 ### `waitForEvents(target, events, timeout?)` {#waitforeventstarget-events-timeout}
 
 Wait for several events on an emitter at once, resolving with their
-payloads in the order requested:
+payloads in the order requested (and cleaning up all timers and remaining
+listeners via `EventListenerTracker` in `finally` on timeout or registration
+failure):
 
 ```typescript
 import { waitForEvents } from '@omnitron-dev/testing';
@@ -237,7 +239,7 @@ await assertRejects(service.load('missing'), NotFoundError);
 ```
 
 Always pass an expected string, RegExp, or error constructor as the second
-argument (omitting `expectedError` has a `v0.4.43` bug where a resolved promise's
+argument (omitting `expectedError` has a `v0.4.45` bug where a resolved promise's
 assertion error is caught and swallowed).
 
 ## Generic helpers — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
@@ -307,8 +309,8 @@ describe('users service', () => {
 `override(token).useValue / useClass / useFactory`, `spy()`, `get()`,
 `resetMocks()`, `clearMocks()`, and `restore()`.
 
-:::warning{title="`TestModule.createApplication()` in `v0.4.43`"}
-`createApplication()` does **not** start the application, and in `v0.4.43` it
+:::warning{title="`TestModule.createApplication()` in `v0.4.45`"}
+`createApplication()` does **not** start the application, and in `v0.4.45` it
 attempts to reassign `Application`'s getter-only `container` property (throwing
 `TypeError: Cannot set property container of #<Application> which has only a getter`
 in ESM strict mode). Reserve `createTestModule` for container-level tests via
@@ -343,7 +345,7 @@ const users = app.get(UsersService);
 await app.close();
 ```
 
-Note two `v0.4.43` caveats on `TestApplication`: `bootstrap()` passes
+Note two `v0.4.45` caveats on `TestApplication`: `bootstrap()` passes
 `gracefulShutdown: false` (which `Application` ignores in favour of
 `disableGracefulShutdown` / `processHandlers`), and `override()` touches a
 nonexistent `container.bindings` map (`TypeError`); pass overrides via

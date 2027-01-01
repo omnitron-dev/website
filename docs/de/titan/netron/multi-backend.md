@@ -3,20 +3,15 @@ sidebar_position: 6
 id: "de/titan/netron/multi-backend"
 slug: "/de/docs/titan/netron/multi-backend"
 title: "Mehrere Backends"
-description: "Ein Client, viele Server — Pools, Failover, Routing auf Methodenebene."
+description: "Ein Client, viele Server – Pools, Failover, Routing auf Methodenebene."
 locale: "de"
 canonicalId: "titan/netron/multi-backend"
-canonicalSha256: "a11b825b586ea5fd"
+canonicalSha256: "41bf6f735bdfec3f"
 ---
 
 # Mehrere Backends {#multi-backend}
 
-Ein `MultiBackendClient` ist ein Netron-Client, der Anfragen an mehrere
-Server verteilt. Er stellt dieselbe Schnittstelle wie ein Single-Backend-Client bereit; die
-Backend-Auswahl erfolgt intern. Er wird aus
-`@omnitron-dev/titan/netron/multi-backend` exportiert, und die Struktur seiner Optionen entspricht dem
-`MultiBackendClientOptions`-Interface in
-`packages/titan/src/netron/multi-backend/types.ts`.
+Ein `MultiBackendClient` ist ein Netron-Client, der Anfragen auf mehrere Server verteilt. Er stellt dieselbe Schnittstelle wie ein Client für ein einzelnes Backend bereit; die Backend-Auswahl erfolgt intern. Er wird aus `@omnitron-dev/titan/netron/multi-backend` exportiert, und die Struktur seiner Optionen entspricht dem Interface `MultiBackendClientOptions` in `packages/titan/src/netron/multi-backend/types.ts`.
 
 ```mermaid
 flowchart LR
@@ -36,13 +31,11 @@ flowchart LR
   Pool -.->|fail → retry| Pool
 ```
 
-Verwenden Sie ihn, wenn Sie folgende Anforderungen haben:
+Verwenden Sie ihn, wenn Sie Folgendes benötigen:
 
-- **Read-Replikas.** Round-Robin-Lesezugriffe über Replikas hinweg; Schreibzugriffe gehen
-  an den Primary.
-- **Geshardete Backends.** Routing anhand eines Request-Schlüssels (User-ID, Tenant-ID).
-- **Failover-Ziele.** Gesunde Backends bedienen den Traffic; fehlerhafte
-  fallen aus der Rotation und kehren zurück, sobald Prüfungen erfolgreich sind.
+- **Lesereplikate (Read Replicas).** Lesezugriffe per Round-Robin über Replikate verteilen; Schreibzugriffe gehen an das Primary-Backend.
+- **Sharded Backends.** Routing anhand eines Anfrage-Schlüssels (Benutzer-ID, Tenant-ID).
+- **Failover-Ziele.** Gesunde Backends verarbeiten den Datenverkehr; fehlerhafte Backends fallen heraus und kehren zurück, sobald die Health-Probes erfolgreich sind.
 
 ## Das Minimalbeispiel {#the-minimal-example}
 
@@ -70,39 +63,26 @@ const users = client.service<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');     // routed to one of the three
 ```
 
-Zu den Lifecycle- und Topologie-Methoden auf `MultiBackendClient` gehören `connect()`,
-`disconnect()`, `addBackend(config)`, `removeBackend(id)`, `getMetrics()` und
-`getBackendStatuses()`. Der Client emittiert die Events `'backendConnect'`,
-`'backendDisconnect'`, `'backendHealthChange'`, `'backendError'` und
-`'failover'`.
+Zu den Lebenszyklus- und Topologiemethoden von `MultiBackendClient` gehören `connect()`, `disconnect()`, `addBackend(config)`, `removeBackend(id)`, `setBackendDraining(id, draining)`, `getMetrics()` und `getBackendStatuses()` (jeder `BackendStatus` stellt `draining` und `inFlight` bereit). Der Client löst die Events `'backendConnect'`, `'backendDisconnect'`, `'backendHealthChange'`, `'backendError'` und `'failover'` aus.
 
-Schlägt der Aufruf fehl und ist `failover` aktiviert (Standardwert),
-versucht der Client den Aufruf auf einem anderen Backend erneut (bis zu `maxFailoverAttempts`, Standardwert 2).
+Standardmäßig unternimmt jeder Aufruf (einschließlich Aufrufen über `client.service<T>()`) **einen Versuch**, selbst wenn `failover` auf `true` gesetzt ist. Ein Failover wird nur ausgeführt, wenn `failover: true` gilt **und** der einzelne Aufruf sich explizit mit `hints: { idempotent: true }` dafür entscheidet (ohne `hints.noFailover: true`), bis zu maximal `maxFailoverAttempts` Versuchen (Standardwert: 2).
 
 ## Strategien {#strategies}
 
-Die Load-Balancing-Strategie ist ein `LoadBalancingStrategy` (`LoadBalancingStrategy` in `types.ts`),
-das für eine Route (`router.routes[].strategy`) oder als
-`router.defaultStrategy` (Standardwert `round-robin`) festgelegt wird. Der Router verzweigt
-darauf in `ServiceRouter.selectBackend`:
+Die Load-Balancing-Strategie ist vom Typ `LoadBalancingStrategy` (`LoadBalancingStrategy` in `types.ts`) und wird für eine Route (`router.routes[].strategy`) oder als `router.defaultStrategy` (Standardwert: `round-robin`) festgelegt. Der Router wertet sie in `ServiceRouter.selectBackend` aus:
 
 | Strategie            | Verhalten                                              |
 | -------------------- | ------------------------------------------------------ |
-| `round-robin`        | Gleichmäßiges Durchwechseln durch die Backends (Standard) |
-| `random`             | Zufällige Auswahl eines Backends                       |
-| `least-connections`  | Weiterleitung an das Backend mit den wenigsten aktiven Verbindungen |
-| `weighted`           | Gewichtete Zufallsauswahl über `BackendConfig.weight` (geführt auf `BackendStatus.weight`; nicht gesetzt entspricht standardmäßig `1`, explizit `<= 0` leitet Traffic mit Gewicht `0` ab und fällt nur dann auf gleichverteilte Zufallsauswahl zurück, wenn das Gesamtgewicht `<= 0` ist) |
+| `round-robin`        | Backends gleichmäßig der Reihe nach durchlaufen (Standard) |
+| `random`             | Ein Backend zufällig auswählen                         |
+| `least-connections`  | An das Backend mit den wenigsten aktiven Verbindungen senden |
+| `weighted`           | Gewichtete Zufallsauswahl mithilfe von `BackendConfig.weight` (gespeichert auf `BackendStatus.weight`; nicht gesetzt entspricht standardmäßig `1`, ein expliziter Wert `<= 0` leitet Traffic mit Gewicht `0` ab (Draining), wobei nur dann auf eine gleichmäßige Zufallsauswahl zurückgefallen wird, wenn das Gesamtgewicht `<= 0` ist) |
 
-Diese vier sind die einzigen Werte, die der Typ und der Dispatch zulassen. Es
-gibt keine Strategien `sticky`, `least-busy` oder `primary` und keinen
-`stickyKey`/`sessionAffinity`-Hook. Eine „Primary/Fallback“-Semantik wird
-über die Listen `backends` gegenüber `fallback` einer Route abgebildet
-(die `backends`/`fallback`-Verarbeitung der Route in `ServiceRouter`), nicht über einen Strategienamen.
+Diese vier sind die einzigen Werte, die der Typ und die Verteilung zulassen. Es gibt keine Strategien namens `sticky`, `least-busy` oder `primary` und keinen `stickyKey`-/`sessionAffinity`-Hook. Eine „Primary/Fallback“-Semantik wird über die Listen `backends` bzw. `fallback` einer Route ausgedrückt (die Behandlung von `backends`/`fallback` der Route in `ServiceRouter`), nicht über einen Strategienamen.
 
 ## Routing-Regeln auf Service-Ebene {#service-level-routing-rules}
 
-Das Routing gleicht den **Service-Namen** ab (mit `*`-Wildcards) — nicht die
-Methode. Konfigurieren Sie es unter `router.routes`:
+Das Routing gleicht anhand des **Service-Namens** ab (mit `*`-Platzhaltern) – nicht anhand der Methode. Konfigurieren Sie dies unter `router.routes`:
 
 ```typescript
 new MultiBackendClient({
@@ -122,18 +102,11 @@ new MultiBackendClient({
 });
 ```
 
-Eine Route zielt auf Backend-**IDs** ab. `fallback`-IDs werden versucht, wenn die
-primären `backends` nicht verfügbar sind. Setzen Sie `router.localityAware: true` zusammen mit
-`router.clientRegion` und `BackendConfig.region` pro Backend, um lokale
-Backends zu bevorzugen, bevor regionsübergreifend zurückgefallen wird; übergeben Sie pro Aufruf
-`context.backendId`, um das Routing auf ein bestimmtes Backend zu erzwingen. Um Lese- und
-Schreibzugriffe nach Methode aufzutrennen, stellen Sie diese als separate Services bereit (z. B. `orders` und
-`orders-read`) und routen Sie pro Service.
+Eine Route adressiert Backend-**IDs**. `fallback`-IDs werden ausprobiert, wenn die primären `backends` nicht verfügbar sind; sind die primäre Liste und die Fallback-Liste einer expliziten Route erschöpft, wird `null` zurückgegeben, statt auf `defaultBackends` zurückzufallen. Setzen Sie `router.localityAware: true` zusammen mit `router.clientRegion` und `BackendConfig.region` pro Backend, um lokale Backends zu bevorzugen, bevor regionsübergreifend ausgewichen wird. Die alleinige Übergabe von `context.backendId` drückt eine **Präferenz** innerhalb der Route-Allowlist aus; kombinieren Sie `context.backendId` mit `hints: { noFailover: true }`, um dieses Backend strikt vorauszusetzen (sodass der Aufruf vor dem Versand fehlschlägt, wenn es nicht verfügbar ist). Um Lese- und Schreibzugriffe nach Methode aufzuteilen, stellen Sie diese als separate Services bereit (z. B. `orders` und `orders-read`) und definieren Sie das Routing pro Service.
 
 ## Health-Monitoring {#health-monitoring}
 
-Health-Check-Optionen sind **flache** Top-Level-Felder (`MultiBackendClientOptions` in `types.ts`),
-kein verschachteltes `health`-Objekt:
+Optionen für Health-Checks sind **flache** Felder auf oberster Ebene (`MultiBackendClientOptions` in `types.ts`), kein verschachteltes `health`-Objekt:
 
 ```typescript
 new MultiBackendClient({
@@ -145,36 +118,47 @@ new MultiBackendClient({
 });
 ```
 
-Es gibt kein `timeoutMs`-Feld pro Prüfung. Der Router filtert vor der Auswahl jedes
-Backend heraus, dessen `health` den Wert `'unhealthy'` hat
-(in `ServiceRouter`, vor der Auswahl), sodass fehlerhafte Backends aus der
-Rotation fallen; der Pool fragt sie weiterhin ab, und sie kehren zurück, sobald
-`healthyThreshold` aufeinanderfolgende Erfolge erreicht sind.
+Es gibt kein `timeoutMs`-Feld pro Prüfung. Der Router filtert vor der Auswahl jedes Backend heraus, dessen `health` den Wert `'unhealthy'` hat (in `ServiceRouter`, vor der Auswahl), sodass fehlerhafte Backends aus der Rotation fallen; der Pool fragt sie weiterhin regelmäßig ab und nimmt sie wieder auf, sobald die unter `healthyThreshold` festgelegte Anzahl aufeinanderfolgender Erfolge erreicht ist.
 
 ## Failover {#failover}
 
-`failover` ist ein **Boolean** (Standardwert `true`), kein Options-Objekt,
-und `maxFailoverAttempts` (Standardwert 2) begrenzt die Wiederholungsversuche:
+`failover` ist ein **Boolean** (Standardwert: `true`), kein Optionsobjekt, und `maxFailoverAttempts` (Standardwert: 2) begrenzt die zusätzlichen Wiederholungsversuche:
 
 ```typescript
 new MultiBackendClient({
   backends: [...],
   failover:            true,
-  maxFailoverAttempts: 2,             // up to 2 extra backends tried
+  maxFailoverAttempts: 2,             // up to 2 extra backends tried for idempotent calls
 });
 ```
 
-Die Failover-Schleife (der catch-Block in der Failover-Schleife von `MultiBackendClient`) wiederholt bei **jedem**
-geworfenen Fehler — es gibt keinen `retriableErrors`-Klassifizierungs-Hook, sodass der
-catch-Block den Fehler vor dem erneuten Versuch nicht prüft. Ein Kandidat wird
-jedoch übersprungen, wenn dessen Circuit Breaker offen ist
-(`isCircuitClosed`). Ein einzelner Aufruf kann über
-`hints.noFailover` (`hints.noFailover`) pro Request vollständig auf das Failover verzichten.
+**Failover ist pro Aufruf per Opt-in aktiviert und nach Fehlern klassifiziert.** Jeder Aufruf (einschließlich Proxys aus `client.service<T>()`) unternimmt **standardmäßig einen Versuch**. Ein Failover erfolgt nur, wenn:
 
-Zur Fehler-*Isolation* konfigurieren Sie den **Circuit Breaker** (`circuitBreaker` in `types.ts`)
-— das ist der eigentliche Mechanismus, um ein fehlerhaftes Backend auszusortieren. Er erfasst
-Fehler pro Backend und wechselt zwischen closed → open → half-open
-(`recordFailure` / `isCircuitClosed`):
+1. `failover: true` und `maxFailoverAttempts > 0` auf dem Client konfiguriert sind.
+2. Der Aufruf `hints: { idempotent: true }` übergibt und `hints.noFailover: true` **nicht** gesetzt hat.
+3. Der Fehler ein wiederholbarer `TitanError` (`error.isRetryable()`) mit `retryDelayFloorMs(error) === 0` ist – Authentifizierungsablehnungen per HTTP `401`/`403` und Antworten mit einem `Retry-After`-Wert ungleich null lösen niemals ein Failover aus, und `401`/`403` oder ein Abbruch durch den Aufrufer (`hints.signal`) lösen keine Circuit Breaker aus und erhöhen auch keine Backend-Fehlerzähler.
+
+Alle Routing-Vorgänge, Failover-Listener und Versuche teilen sich eine gemeinsame End-to-End-Deadline, die durch eine etwaige übergeordnete Aufruf-Deadline sowie `min(client.timeout, hints.timeout)` begrenzt wird (übergeben Sie `hints.signal` für einen Abbruch durch den Aufrufer). Direkte HTTP-POST-Anfragen an `/netron/invoke` erzwingen `redirect: 'error'`.
+
+### Draining und Fehleranalyse {#draining-and-failure-inspection}
+
+Setzen Sie `draining: true` in einer `BackendConfig` oder rufen Sie `client.setBackendDraining(backendId, true)` auf, um ein Backend vom neuen Routing auszuschließen (`getHealthyBackends()`, `hasAvailableBackend()`, `ServiceRouter` und direktes `BackendClient.invoke`), während Health-Probes aktiv bleiben und laufende Aufrufe noch abgeschlossen werden können (`BackendStatus.draining` und `BackendStatus.inFlight`). `removeBackend(id)` versetzt das Backend zuerst in den Draining-Zustand und bereinigt den Router- und Circuit-Breaker-Zustand synchron beim Event `backendRemoved`.
+
+Um lokale Dispatch-Nachweise bei einem fehlgeschlagenen Aufruf zu untersuchen, übergeben Sie den Fehler an `getBackendCallFailure(error)` aus `@omnitron-dev/titan/netron/multi-backend`:
+
+```typescript
+import {
+  getBackendCallFailure,
+  type BackendCallFailure,
+} from '@omnitron-dev/titan/netron/multi-backend';
+
+export function describeFailure(error: unknown): BackendCallFailure | undefined {
+  // { outcome: 'not-sent' | 'rejected' | 'unknown', cancelled: boolean, backendId?: string }
+  return getBackendCallFailure(error);
+}
+```
+
+Konfigurieren Sie zur *Fehlerisolierung* den **Circuit Breaker** (`circuitBreaker` in `types.ts`) – das ist der eigentliche Mechanismus zum Abtrennen eines fehlerhaften Backends. Er erfasst Fehler pro Backend und wechselt zwischen den Zuständen closed → open → half-open (`recordFailure` / `isCircuitClosed`):
 
 ```typescript
 circuitBreaker: {
@@ -185,25 +169,15 @@ circuitBreaker: {
 }
 ```
 
-Nur Fehler innerhalb von `window` zählen für `threshold`; ältere
-verfallen. Ein Erfolg im Zustand half-open schließt den Circuit und löscht den
-Verlauf. Der Breaker misst also eine Fehler-*Rate* — drei Fehler im Abstand
-von jeweils einer Minute bei einem 60s-Fenster fallen nie zusammen, und der Circuit bleibt
-geschlossen.
+Nur Fehler innerhalb von `window` zählen für `threshold`; ältere Fehler verfallen. Ein Erfolg im Zustand half-open schließt den Circuit und löscht den Verlauf. Der Circuit Breaker misst also eine Fehler*rate* – drei Fehler im Abstand von je einer Minute bei einem 60-Sekunden-Fenster fallen nie zusammen, und der Circuit bleibt geschlossen.
 
 ## Verbindungsmodell {#connection-model}
 
-Es gibt keinen größenbegrenzten Connection-Pool. Der `BackendPool` hält einen
-`BackendClient` pro Backend-ID (`BackendPool`), und jeder
-`BackendClient` hält höchstens einen Transport — einen einzelnen
-`HttpTransportClient` *oder* eine einzelne `WebSocketConnection`
-(`BackendClient`), ausgewählt durch das `transport`-Feld des Backends.
-Ein `pool: { min, max, idleTimeoutMs }` pro Backend ist keine reale Option.
+Es gibt keinen Connection-Pool mit konfigurierbarer Größe. Der `BackendPool` hält genau einen `BackendClient` pro Backend-ID (`BackendPool`), und jeder `BackendClient` hält höchstens einen Transport – einen einzelnen `HttpTransportClient` *oder* eine einzelne `WebSocketConnection` (`BackendClient`), ausgewählt über das Feld `transport` des Backends. Eine Option `pool: { min, max, idleTimeoutMs }` pro Backend existiert nicht.
 
 ## Observability {#observability}
 
-Erfassen Sie die Latenz pro Aufruf und das gewählte Backend (die genaue Metrikstruktur
-hängt von Ihrer Metrik-Schicht ab — beispielhaft):
+Erfassen Sie die Latenz pro Aufruf sowie das gewählte Backend (die genaue Struktur der Metrik hängt von Ihrer Metrik-Schicht ab – hier nur beispielhaft):
 
 ```typescript
 metrics.recordTyped('histogram', 'rpc_duration_ms', {
@@ -214,31 +188,16 @@ metrics.recordTyped('histogram', 'rpc_duration_ms', {
 }, duration);
 ```
 
-Hilfreich, um ungleichmäßig verteilten Traffic, langsame Backends oder
-übersehene Failover-Ereignisse zu erkennen.
+Nützlich, um unausgeglichenen Datenverkehr, langsame Backends oder übersehene Failover-Ereignisse zu erkennen.
 
 ## Wann Sie MultiBackend nicht verwenden sollten {#when-not-to-use-multibackend}
 
-- **Ein einzelnes Backend.** Verbinden Sie einen einzelnen Peer
-  (`netron.connect(url)` → `queryInterface`) — das ist einfacher.
-- **Regionsübergreifendes Routing.** Ein Client in einer Region, der über
-  Regionen hinweg routet, fügt Round-Trip-Latenz hinzu, die ein regionaler Load Balancer
-  besser abfängt. Verlagern Sie die Multi-Backend-Logik in den Load Balancer.
-- **Zustandsbehaftete Sessions.** WebSocket-Verbindungen tragen Session-Zustand.
-  Ein Multi-Backend-Client kann mitten in einer Session umrouten, was den
-  Zustand unterbricht. Pinnen Sie für zustandsbehaftete Sessions auf ein Backend.
+- **Ein einzelnes Backend.** Verbinden Sie einen einzelnen Peer (`netron.connect(url)` → `queryInterface`) – das ist einfacher.
+- **Regionsübergreifendes Routing.** Ein Client in einer Region, der Anfragen über Regionsgrenzen hinweg routet, verursacht zusätzliche Round-Trip-Latenz, die ein regionaler Load Balancer besser abfängt. Verlagern Sie die Multi-Backend-Logik in den Load Balancer.
+- **Zustandsbehaftete Sitzungen (Stateful Sessions).** WebSocket-Verbindungen tragen Sitzungszustand. Ein Multi-Backend-Client kann mitten in der Sitzung umleiten, wodurch der Zustand verloren geht. Binden Sie zustandsbehaftete Sitzungen fest an ein Backend.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Einen gesamten stark frequentierten Service auf ein einzelnes Backend routen.** Eine Route, die einen
-  stark belasteten Service an eine einzelne Backend-ID bindet, verschenkt die Lastverteilung. Geben Sie
-  stark genutzten Services mehrere Backends mit `round-robin` /
-  `least-connections`.
-- **Aggressives `unhealthyThreshold`.** Ein Backend bereits nach einem einzigen Fehler
-  als fehlerhaft zu markieren, ist anfällig für kurzzeitige Störungen. Drei (der Standardwert) ist ein guter
-  Ausgangswert; erhöhen Sie ihn bei sehr instabilen Netzwerken.
-- **Sich auf Failover verlassen, um Anwendungsfehler zu kaschieren.** Failover wiederholt derzeit
-  bei jedem Fehler, sodass ein deterministischer Anwendungsfehler auf
-  jedem Backend erneut versucht wird und dennoch fehlschlägt. Bevorzugen Sie den Circuit
-  Breaker für Infrastrukturfehler und nutzen Sie Failover nicht, um
-  Fehler der 4xx-Klasse zu überdecken.
+- **Einen stark frequentierten Service vollständig an ein Backend binden.** Eine Route, die einen stark belasteten Service auf eine einzige Backend-ID festlegt, verzichtet auf Lastverteilung. Geben Sie stark beanspruchten Services mehrere Backends mit `round-robin` / `least-connections`.
+- **Aggressives `unhealthyThreshold`.** Ein Backend bereits nach einem einzigen Fehler als fehlerhaft zu markieren, ist anfällig für kurzzeitige Störungen. Drei (der Standardwert) ist ein guter Ausgangswert; erhöhen Sie ihn bei sehr instabilen Netzwerken.
+- **`hints.idempotent: true` bei Schreibvorgängen mit Seiteneffekten setzen.** Failover wiederholt nur Aufrufe, die mit `idempotent: true` markiert sind, und überspringt `401`/`403`- sowie `Retry-After`-Antworten; reservieren Sie `idempotent: true` strikt für Lesezugriffe oder durch Idempotency-Keys abgesicherte Schreibzugriffe und prüfen Sie `getBackendCallFailure(error)`, wenn `outcome === 'unknown'` gilt, bevor Sie eine Mutation wiederholen.

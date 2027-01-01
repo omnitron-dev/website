@@ -6,7 +6,7 @@ title: "Konfiguracja"
 description: "Warstwowa, walidowana konfiguracja z obsługą hot-reload dla aplikacji Titan."
 locale: "pl"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "05dead749f17bccd"
+canonicalSha256: "7df5436bad0c4410"
 ---
 
 # Konfiguracja {#configuration}
@@ -97,10 +97,10 @@ parametru dla `@Inject(CONFIG_SERVICE_TOKEN)` — wstrzykuje on
 `@omnitron-dev/titan/decorators` eksportuje osobny dekorator `@InjectConfig(path)`
 oparty na wewnętrznym magazynie konfiguracji Nexus.)
 
-:::warning{title="Dekoratory konfiguracji będące wyłącznie metadanymi w `v0.4.43`"}
+:::warning{title="Dekoratory konfiguracji będące wyłącznie metadanymi w `v0.4.45`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` oraz `@ConfigProvider` (dekorator metody) z
-`@omnitron-dev/titan/module/config` to w wersji `v0.4.43` zaślepki przechowujące wyłącznie metadane i
+`@omnitron-dev/titan/module/config` to w wersji `v0.4.45` zaślepki przechowujące wyłącznie metadane i
 **nie są** podpięte do `ConfigModule`, `ConfigService` ani DI Nexus (`@Config`
 odczytuje `this.__configService`, którego nic nie ustawia, więc zawsze ewaluuje się do
 `undefined`). Zawsze wstrzykuj `ConfigService` przez `@Inject(CONFIG_SERVICE_TOKEN)`
