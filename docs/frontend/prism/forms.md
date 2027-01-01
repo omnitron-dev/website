@@ -277,8 +277,7 @@ const submit = async (data: SignInInput) => {
   try {
     await authService.signIn(data);
   } catch (e) {
-    const isAuthFailure =
-      e instanceof TitanError && e.code === ErrorCode.UNAUTHORIZED;
+    const isAuthFailure = errorStatus(e) === ErrorCode.UNAUTHORIZED;
     form.setError('root', {
       type:    'server',
       message: isAuthFailure ? 'Invalid credentials' : (e instanceof Error ? e.message : 'Request failed'),
@@ -318,18 +317,24 @@ the error visible while they fix the field.
 
 ### Server validation merging {#server-validation-merging}
 
-Browser RPC errors arrive as `TitanError` / `NetronError` (with `code`,
-`httpStatus` and `details`, where server validation errors carry
-`details.validationErrors` — an array of `{ path, message, code }` items):
+Over HTTP, `HttpClient` rejects with a plain `Error` matching the
+`HttpRefusalError` interface (`{ status?, code?, details? }`), while
+`WebSocketClient` / `HttpRemotePeer` reconstruct `TitanError` (both expose field
+issues under `details.errors` — an array of `{ path, message, code }` items).
+Use `errorStatus(e)` from `@omnitron-dev/netron-browser/middleware` so the
+handler works on both HTTP and WebSocket transports:
 
 ```tsx
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+import type { HttpRefusalError } from '@omnitron-dev/netron-browser/client';
 
 catch (e) {
+  const details = (e as HttpRefusalError)?.details as
+    | { errors?: Array<{ path: string; message: string }> }
+    | undefined;
   const validationErrors =
-    e instanceof TitanError && e.code === ErrorCode.VALIDATION_ERROR
-      ? (e.details?.validationErrors as Array<{ path: string; message: string }> | undefined)
-      : undefined;
+    errorStatus(e) === ErrorCode.VALIDATION_ERROR ? details?.errors : undefined;
 
   if (validationErrors?.length) {
     for (const issue of validationErrors) {

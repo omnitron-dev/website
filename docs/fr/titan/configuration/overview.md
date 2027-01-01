@@ -6,26 +6,26 @@ title: "Gestion de la configuration"
 description: "Configuration en couches, validée et rechargeable à chaud pour les applications Titan."
 locale: "fr"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "958386782e4de57f"
+canonicalSha256: "c6d85656dab426b0"
 ---
 
 # Gestion de la configuration {#configuration}
 
-`ConfigModule` est l'un des deux modules principaux chargés automatiquement avec chaque
-application Titan (l'autre étant `LoggerModule`). Désactivez ce comportement avec
-`disableCoreModules: true` si vous devez fournir les vôtres.
+`ConfigModule` fait partie des services principaux chargés automatiquement avec chaque
+application Titan (aux côtés de `LoggerModule` et du singleton `Netron` `NETRON_TOKEN`).
+Désactivez-le avec `disableCoreModules: true` si vous devez fournir le vôtre.
 
-Voici le point d'entrée. Plus de détails dans :
+Cette page constitue le point d'entrée. Retrouvez plus de détails dans :
 
-- [Sources](./sources.md) — fichiers, env, argv, objets, sources distantes.
-- [Validation](./validation.md) — configuration vérifiée par schéma au démarrage.
-- [Rechargement à chaud](./hot-reload.md) — `ConfigWatcherService` et le rappel `onChange`.
+- [Sources](./sources.md) — fichiers, env, argv, objets et sources distantes.
+- [Validation](./validation.md) — vérification de la configuration par schéma au démarrage.
+- [Rechargement à chaud](./hot-reload.md) — `ConfigWatcherService` et le callback `onChange`.
 
 ## Le modèle mental {#the-mental-model}
 
 La configuration fonctionne **en couches** : plusieurs sources fusionnent en un seul
-objet typé. Les sources ultérieures remplacent les précédentes. Le tout est éventuellement
-validé par un schéma Zod.
+objet typé. Les sources suivantes remplacent les précédentes. L'ensemble peut
+optionnellement être validé par un schéma Zod.
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -46,12 +46,22 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
-`ConfigModule.forRoot` accepte également `defaults` (raccourci pour les valeurs par défaut en ligne),
-`cache: { enabled, ttl }`, `global` et `environment`. Pour une configuration asynchrone, utilisez
+`ConfigModule.forRoot` accepte également `defaults` (raccourci pour des valeurs par défaut en ligne),
+`cache: { enabled, ttl }`, `global` et `environment`. Pour une initialisation asynchrone, utilisez
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, et
-pour les sous-arbres typés par fonctionnalité, utilisez `ConfigModule.forFeature(name, schema)`.
+pour des sous-arbres fonctionnels typés, utilisez `ConfigModule.forFeature(name, schema)`.
 
-## Lire la configuration {#reading-config}
+> **Trois points d'attention concernant `ConfigModule` dans la version `v0.4.46` :**
+> - `defaults` est **ignoré dès lors que `sources` est également fourni** — si vous passez
+>   `sources`, placez plutôt `{ type: 'object', data: defaults }` en premier dans `sources`.
+> - `ConfigModule.forRootAsync({ imports })` n'attache **pas** `imports` au
+>   `DynamicModule` retourné — importez les modules requis par `inject` directement dans
+>   votre module racine ou fonctionnel.
+> - `ConfigModule.forFeature(name, schema)` enregistre son fournisseur de fabrique
+>   asynchrone validé sous `createToken(\`Config:${name}\`)` (depuis
+>   `@omnitron-dev/titan/nexus`) ; injectez donc ce jeton pour recevoir la tranche typée.
+
+## Lecture de la configuration {#reading-config}
 
 ### Via `ConfigService` {#through-configservice}
 
@@ -73,11 +83,11 @@ class UsersService {
 }
 ```
 
-`get<T>(path, default?)` renvoie la valeur au chemin pointé en utilisant le
-paramètre générique `<T>` fourni par l'appelant (elle n'est **pas** typée automatiquement à partir du
+`get<T>(path, default?)` retourne la valeur au chemin pointé en utilisant le type
+générique `<T>` fourni par l'appelant (elle n'est **pas** automatiquement typée à partir du
 schéma Zod défini au niveau du module). Utilisez `getTyped<T>(schema, path?)` (ou
-`ConfigModule.forFeature(name, schema)`) lorsque vous souhaitez appliquer la validation Zod,
-les types de retour inférés et les valeurs `.default()` / `.prefault()` de Zod.
+`ConfigModule.forFeature(name, schema)`) lorsque vous souhaitez la validation Zod,
+des types de retour inférés et l'application des valeurs `.default()` / `.prefault()` de Zod.
 
 ### Via les décorateurs {#through-decorators}
 
@@ -91,18 +101,18 @@ class UsersService {
 }
 ```
 
-`@InjectConfig()` de `@omnitron-dev/titan/module/config` est un décorateur de paramètre
-raccourci pour `@Inject(CONFIG_SERVICE_TOKEN)` — il injecte l'**instance de `ConfigService`**,
-et non un objet de configuration brut. (Remarque :
+`@InjectConfig()` issu de `@omnitron-dev/titan/module/config` est un décorateur de
+paramètre raccourci pour `@Inject(CONFIG_SERVICE_TOKEN)` — il injecte
+**l'instance de `ConfigService`**, et non un objet de configuration brut. (Remarque :
 `@omnitron-dev/titan/decorators` exporte un décorateur `@InjectConfig(path)` distinct
-adossé au store de configuration interne de Nexus.)
+reposant sur le magasin de configuration interne de Nexus.)
 
-:::warning{title="Décorateurs de configuration uniquement basés sur les métadonnées dans `v0.4.46`"}
+:::warning{title="Décorateurs de configuration à métadonnées uniquement dans `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` et `@ConfigProvider` (un décorateur de méthode) issus de
-`@omnitron-dev/titan/module/config` sont des stubs uniquement basés sur les métadonnées dans `v0.4.46` et
-ne sont **pas** reliés à `ConfigModule`, `ConfigService` ou à l'injection de dépendances Nexus (`@Config`
-lit `this.__configService`, que rien ne définit, il s'évalue donc toujours à
+`@omnitron-dev/titan/module/config` sont des ébauches à métadonnées uniquement dans la version `v0.4.46` et
+ne sont **pas** reliés à `ConfigModule`, `ConfigService` ni à l'injection de dépendances Nexus (`@Config`
+lit `this.__configService`, que rien ne définit, si bien qu'il s'évalue toujours à
 `undefined`). Injectez toujours `ConfigService` via `@Inject(CONFIG_SERVICE_TOKEN)`
 (ou `@InjectConfig()`) et abonnez-vous aux changements avec `config.onChange(...)`.
 :::
@@ -111,30 +121,30 @@ lit `this.__configService`, que rien ne définit, il s'évalue donc toujours à
 
 Disposer d'un schéma typé pour votre configuration signifie :
 
-- **Une erreur de configuration fait échouer le démarrage**, et non le premier appel
-  qui a besoin de la mauvaise valeur.
-- **Des lectures typées de sous-arbres** — `config.getTyped(CacheConfigSchema, 'cache')`
-  et `ConfigModule.forFeature('cache', CacheConfigSchema)` renvoient le
-  type Zod inféré avec les valeurs par défaut appliquées.
+- **Une erreur de configuration échoue dès le démarrage**, et non lors du premier appel
+  qui utilise la valeur incorrecte.
+- **Lectures de sous-arbres typées** — `config.getTyped(CacheConfigSchema, 'cache')`
+  et `ConfigModule.forFeature('cache', CacheConfigSchema)` retournent le type
+  Zod inféré avec les valeurs par défaut appliquées.
 - **La documentation vit dans le schéma** — les lecteurs savent quelle configuration
-  l'application accepte en lisant le schéma Zod.
+  l'application accepte simplement en lisant le schéma Zod.
 
 ## Quand utiliser quelle approche {#when-to-use-what}
 
 | Approche | Quand l'utiliser |
 | -------- | ---------------- |
-| `ConfigService.get(path, default?)` | Lire des clés individuelles ou des chemins de clés dynamiques |
-| `ConfigService.getTyped(schema, path?)` | Lectures validées et typées de sous-arbres avec valeurs par défaut Zod appliquées |
-| `ConfigModule.forFeature(name, schema)` | Fournir une tranche de configuration fonctionnelle validée à un module |
+| `ConfigService.get(path, default?)` | Lecture de clés individuelles ou de chemins de clés dynamiques |
+| `ConfigService.getTyped(schema, path?)` | Lectures de sous-arbres typées et validées avec application des valeurs par défaut Zod |
+| `ConfigModule.forFeature(name, schema)` | Fourniture d'une tranche de configuration fonctionnelle validée à un module |
 | Constantes de compilation | Valeurs définies à la compilation qui ne varient pas selon l'environnement |
 
-Pour les valeurs qui changent selon l'environnement, utilisez **toujours** la configuration —
-coder en dur `localhost:5432` dans le code vous lie à un seul déploiement.
+Pour les valeurs qui varient selon l'environnement, utilisez **toujours** la configuration —
+coder en dur `localhost:5432` dans le code vous fige sur un seul déploiement.
 
 ## Pour aller plus loin {#read-on}
 
 - [Sources](./sources.md) — chaque type de source et ce qu'il accepte.
-- [Validation](./validation.md) — modèles de schémas et gestion des
-  erreurs.
+- [Validation](./validation.md) — modèles de schémas et gestion
+  des erreurs.
 - [Rechargement à chaud](./hot-reload.md) — `ConfigWatcherService` et le
-  rappel `ConfigService.onChange()`.
+  callback `ConfigService.onChange()`.

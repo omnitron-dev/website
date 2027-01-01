@@ -255,23 +255,37 @@ resilience and workflow compensation declaratively.
 | `@Compensate(stage)` | Compensates a completed stage after a known workflow failure          |
 | `@HealthCheck()`  | Mark method as the health check                                  |
 | `@OnShutdown()`   | Cleanup hook before the process exits                            |
-| `@Child()`        | Supervisor: declare a supervised child                           |
 
-### Method-level — observability {#method-level--observability}
+### Property-level — supervision {#property-level--supervision}
+
+| Decorator         | Purpose                                                          |
+| ----------------- | ---------------------------------------------------------------- |
+| `@Child()`        | Property decorator on a `@Supervisor` class declaring a supervised child |
+
+### Method-level — observability (metadata-only) {#method-level--observability}
+
+:::warning{title="Metadata-only decorators in `v0.4.46`"}
+`@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()`, and
+`@Actor()` in `@omnitron-dev/titan-pm` record metadata only (`NOT IMPLEMENTED`
+in the worker runtime — the worker reads only `@Public`, `@HealthCheck`, and
+`@OnShutdown`, and `@Metric(name?)` ignores `name`). Never import `@RateLimit`
+from `@omnitron-dev/titan-pm` expecting enforcement; use
+`@omnitron-dev/titan-ratelimit` instead.
+:::
 
 | Decorator                | Purpose                                                          |
 | ------------------------ | ---------------------------------------------------------------- |
-| `@Trace()`               | Distributed tracing span                                         |
-| `@Metric(name?)`         | Auto-instrument metric (flags the method for metrics collection) |
-| `@Validate(options)`     | Validate input (`{ schema?, validator? }`)                       |
-| `@Cache(options?)`       | Cache the result (`{ ttl?, key?, condition? }`)                  |
+| `@Trace()`               | Metadata-only (`NOT IMPLEMENTED` in worker runtime)              |
+| `@Metric(name?)`         | Metadata-only (`NOT IMPLEMENTED`; ignores `name`)                |
+| `@Validate(options)`     | Metadata-only (`NOT IMPLEMENTED` in worker runtime)              |
+| `@Cache(options?)`       | Metadata-only (`NOT IMPLEMENTED` in worker runtime)              |
 
 ### Method-level — resilience {#method-level--resilience}
 
 | Decorator                | Purpose                                                      |
 | ------------------------ | ------------------------------------------------------------ |
 | `@CircuitBreaker(opts)`  | Circuit-break the method (`{ threshold?, timeout?, fallback? }`) |
-| `@RateLimit(opts)`       | Rate-limit the method (`{ rps?, burst?, strategy?, key? }`)  |
+| `@RateLimit(opts)`       | Metadata-only (`NOT IMPLEMENTED` in worker runtime — use `@omnitron-dev/titan-ratelimit` for enforcement) |
 | `@Idempotent(opts)`      | Deduplicate in-process by key (`{ key, ttl? }` — `key` reads `args[0][key]` on an object argument; `ttl` accepts `s`/`m`/`h`/`d` only and rejects `ms`) |
 
 ### Combined example — a worker class {#combined-example--a-worker-class}
@@ -279,7 +293,7 @@ resilience and workflow compensation declaratively.
 ```typescript
 import {
   Process, Public, OnShutdown, HealthCheck,
-  Trace, Metric, CircuitBreaker, Idempotent,
+  CircuitBreaker, Idempotent,
 } from '@omnitron-dev/titan-pm';
 
 interface ResizeJob {
@@ -291,8 +305,6 @@ interface ResizeJob {
 @Process({ name: 'image-worker' })
 class ImageWorker {
   @Public()
-  @Trace()
-  @Metric('images.resized')
   @CircuitBreaker({ threshold: 5, timeout: 30_000 })
   @Idempotent({ key: 'requestId', ttl: '1h' })
   async resize(job: ResizeJob): Promise<Buffer> {
@@ -354,21 +366,22 @@ record health or failures into a stopped or replacement monitor.
 
 ## Tokens {#tokens}
 
-| Token                   |
-| ----------------------- |
-| `PM_CONFIG_TOKEN`       |
-| `PM_MANAGER_TOKEN`      |
-| `PM_REGISTRY_TOKEN`     |
-| `PM_SPAWNER_TOKEN`      |
-| `PM_METRICS_TOKEN`      |
-| `PM_HEALTH_TOKEN`       |
+| Token | Exported by `ProcessManagerModule`? |
+| --- | :---: |
+| `PM_MANAGER_TOKEN` | ✓ |
+| `PM_REGISTRY_TOKEN` | ✓ |
+| `PM_METRICS_TOKEN` | ✓ |
+| `PM_HEALTH_TOKEN` | ✓ |
+| `PM_CONFIG_TOKEN` | registered in `providers` only (not re-exported by module) |
+| `PM_SPAWNER_TOKEN` | registered in `providers` only (not re-exported by module) |
 
 ## Lifecycle {#lifecycle}
 
-`ProcessManager` is registered as a singleton service. On
-application shutdown, `shutdown({ timeout?, force? })` runs to
-gracefully terminate every spawned process and pool (respects
-`gracefulShutdownTimeout`).
+`ProcessManager` is registered as a singleton service, but does **not** implement
+Titan's `onStop`, `onDestroy` or `dispose` lifecycle hooks. Callers must
+explicitly await `pm.shutdown({ timeout?, force? })` in an application shutdown
+hook (respecting `gracefulShutdownTimeout`) to terminate spawned processes and
+pools.
 
 Manager shutdown is terminal: it closes new process/pool admission immediately and
 owns initialization already in progress. Concurrent and repeated calls share the

@@ -1,18 +1,18 @@
 ---
 id: "zh/titan/modules/scheduler"
 slug: "/zh/docs/titan/modules/scheduler"
-title: "titan-scheduler 调度器"
-description: "调度 Cron、固定间隔和一次性任务，并查看它们的运行与停止方式。"
+title: "titan-scheduler 任务调度"
+description: "调度 Cron、定时间隔与一次性任务，并检查它们的运行和停止方式。"
 locale: "zh"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "ae017066915e7241"
+canonicalSha256: "83fa9ae5ccb85a6c"
 ---
 
-# titan-scheduler 调度器 {#titan-scheduler}
+# titan-scheduler 任务调度 {#titan-scheduler}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-scheduler</span>
 
-支持 Cron、固定间隔（interval）与一次性延迟（timeout）任务调度，具备装饰器方法自动发现、可插拔持久化（内存 / Redis / 数据库）、可选分布式协调、单任务级重试与退避、并发限制、监听器模式，以及感知生命周期的优雅停机能力。
+支持 Cron、定时间隔与超时一次性任务的调度，具备装饰方法自动发现、可插拔持久化（内存 / Redis / 数据库）、可选分布式协调、单任务重试/退避、并发限制、监听器模式以及感知生命周期的优雅关闭。
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
@@ -20,10 +20,10 @@ pnpm add @omnitron-dev/titan-scheduler
 
 ## 适用场景 {#when-you-need-it}
 
-- **周期性后台任务。** Cron 风格的定时清理、每小时报表、夜间数据聚合。
+- **定期后台任务。** Cron 风格的清理任务、每小时报表、夜间数据聚合。
 - **间隔轮询。** 每隔 N 秒轮询一次外部系统。
-- **延迟操作。** 在注册后延迟 N 毫秒触发一次性定时器。
-- **分布式任务。** 在多实例（multi-pod）集群中需要保证“仅执行一次”的场景（可搭配 [`titan-lock`](./lock.mdx) 或内置分布式协调）。
+- **延迟操作。** 注册后延迟 N 毫秒执行一次性的定时器任务。
+- **分布式任务。** 在需要确保仅单实例执行的多 Pod 集群中运行（可配合 [`titan-lock`](./lock.mdx) 或内置的分布式协调功能）。
 
 ## 快速开始 {#quickstart}
 
@@ -46,7 +46,7 @@ import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
 class AppModule {}
 ```
 
-### 装饰器标记方法 {#decorate-methods}
+### 装饰方法 {#decorate-methods}
 
 ```typescript
 import {
@@ -70,7 +70,7 @@ class TasksService {
 }
 ```
 
-自动发现服务会在 `onInit` 阶段扫描带有装饰器的方法，并将其注册到调度器中。
+发现服务会在 `onInit` 阶段查找带有装饰器的方法，并将其注册到调度器中。
 
 ### 异步配置 {#async-configuration}
 
@@ -89,42 +89,33 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-持久化提供程序位于 `@omnitron-dev/titan-scheduler/persistence` 子路径下。
-包根路径还导出了 `SchedulerMetricsService`、`SCHEDULER_EVENTS` 和
-`DEFAULT_SCHEDULER_CONFIG`，用于集成调度器遥测指标与事件监听器。
+持久化提供程序位于 `@omnitron-dev/titan-scheduler/persistence` 下。该包根目录还导出了 `SchedulerMetricsService`、`SCHEDULER_EVENTS` 和 `DEFAULT_SCHEDULER_CONFIG`，用于集成调度器遥测指标和事件监听器。
 
-若需使用分布式（多节点）调度，还应提供 `lockProvider`——参见下文[分布式协调](#distributed-coordination)。
+对于分布式（多节点）调度，还需提供 `lockProvider` —— 参见下方的[分布式协调](#distributed-coordination)。
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
 
-| 选项 | 类型 | 默认值 |
-| --- | --- | --- |
-| `enabled` | `boolean` | `true` |
-| `timezone` | `string` | — |
-| `persistence` | `{ enabled, provider?, options? }` | — |
-| `metrics` | `{ enabled, interval?, includeDetails? }` | — |
-| `distributed` | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` | — |
-| `retry` | `IRetryOptions` — 全局重试策略 | — |
-| `maxConcurrent` | `number` | — |
-| `queueSize` | `number` | — |
-| `queueTimeout` | `number`（毫秒） | — |
-| `observerTimeout` | `number`（毫秒）— 任务监听器与 `onSuccess`/`onError` 共享的单阶段超时上限（取值 `1..2_147_483_647`，否则抛出 `BadRequest`） | `5_000` |
+| 选项              | 类型                                                                          | 默认值        |
+| ------------------- | ----------------------------------------------------------------------------- | ------------- |
+| `enabled`           | `boolean`                                                                     | `true`        |
+| `timezone`          | `string`                                                                      | `'UTC'`       |
+| `persistence`       | `{ enabled, provider?, options? }`                                            | `{ enabled: false, provider: 'memory' }` |
+| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | `{ enabled: true, interval: 60_000, includeDetails: false }` |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`（`nodeId` 为 `NOT IMPLEMENTED`） | `{ enabled: false, lockProvider: 'redis', lockTTL: 30_000 }` |
+| `retry`             | `IRetryOptions` — 全局重试策略                                                | `{ maxAttempts: 3, delay: 1_000, backoff: 2, maxDelay: 30_000 }` |
+| `maxConcurrent`     | `number`                                                                      | `10`          |
+| `queueSize`         | `number`                                                                      | `100`         |
+| `queueTimeout`      | `number`（毫秒）                                                              | —             |
+| `observerTimeout`   | `number`（毫秒）— 任务监听器与 `onSuccess`/`onError` 的共享单阶段截止时间（`1..2_147_483_647`，否则抛出 `BadRequest`） | `5_000` |
 | `maxPendingObservers` | `number` — 每个执行器允许的未完成异步观察者回调上限（正安全整数，否则抛出 `BadRequest`；可通过 `SchedulerExecutor.getPendingObserverCount()` 查看） | `100` |
-| `debug` | `boolean` | — |
-| `shutdownTimeout` | `number`（毫秒）— 优雅停机宽限窗口 | `30_000` |
-| `healthCheck` | `{ enabled, path? }` | — |
-| `listeners` | `IJobListener[]` — 全局监听器 | — |
-| `lockProvider` | `ISchedulerLockProvider` — 启用 `distributed.enabled` 时必填（SC-1） | — |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 覆盖内置提供程序 | — |
+| `debug`             | `boolean`（`NOT IMPLEMENTED` —— 在 `v0.4.46` 中没有任何代码读取此项）          | `false`       |
+| `shutdownTimeout`   | `number`（毫秒）— 优雅关闭宽限窗口                                            | `30_000`      |
+| `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
+| `listeners`         | `IJobListener[]` — 全局监听器                                                 | —             |
+| `lockProvider`      | `ISchedulerLockProvider` — 当启用 `distributed.enabled` 时必需（SC-1）        | —             |
+| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — 覆盖内置提供程序                    | —             |
 
-在停机期间，调度器会停止发出新的调度触发（tick），并向正在执行中的任务发出中止信号。
-排队中的任务与待执行的重试会在不启动新处理程序的前提下完成结算。
-需要执行收尾清理的处理程序将获得 `shutdownTimeout` 的剩余时间；
-若设为 `0` 则立即返回。忽略取消信号的处理程序在超时截止时可能仍在执行。
-`maxConcurrent` 与 `queueSize` 共同限制准入容量；队列满时会拒绝新任务。
-当处理程序超时或被取消时，其 `signal` 会中止（超时情况下 `signal.reason` 会携带超时错误）；
-由于此时可能已经提交了副作用，系统会跳过自动重试，且该处理程序会继续占用其 `maxConcurrent`（及 `preventOverlap`）槽位，直到其实际结算为止。
-普通的处理程序错误仍遵循 `retry` 策略。
+在关闭期间，调度器会停止触发新周期，并向正在运行的任务发送中止信号。排队的任务和待执行的重试会直接结束（settle），而不会启动新的处理函数。需要执行清理收尾的处理函数将获得 `shutdownTimeout` 的剩余时间；将其设为 0 可立即返回。忽略取消信号的处理函数在截止时间到期时可能仍在执行。`maxConcurrent` 和 `queueSize` 共同限制准入；队列已满时会拒绝新任务。当处理函数超时或被取消时，其 `signal` 会触发中止（超时时 `signal.reason` 携带超时错误），由于副作用可能已经提交，因此会跳过自动重试，并且该处理函数会保留其 `maxConcurrent`（以及 `preventOverlap`）槽位，直到其真正结束。普通的处理函数错误仍遵循 `retry` 策略。
 
 ## 装饰器 {#decorators}
 
@@ -140,13 +131,13 @@ async refresh() { /* … */ }
 
 选项：
 
-| 字段 | 类型 |
-| --- | --- |
-| `timezone?` | `string` |
-| `utcOffset?` | `number` |
-| `startTime?` | `Date \| string` |
-| `endTime?` | `Date \| string` |
-| `immediate?` | `boolean` — 启动时立即执行一次 |
+| 字段            | 类型                              |
+| --------------- | --------------------------------- |
+| `timezone?`     | `string`                          |
+| `utcOffset?`    | `number`                          |
+| `startTime?`    | `Date \| string`                  |
+| `endTime?`      | `Date \| string`                  |
+| `immediate?`    | `boolean` — 启动时立即执行一次    |
 | （以及 `IBaseJobOptions` — 见下文） | |
 
 ### `@Interval(ms, options?)` {#intervalms-options}
@@ -165,32 +156,32 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-类级别标记；可选但建议添加以提升代码可读性。自动发现服务会在任意 `@Injectable()` 类上查找 `@Cron`/`@Interval`/`@Timeout` 方法。
+类级别标记装饰器；可选但建议添加以保持代码清晰。发现服务会在任意 `@Injectable()` 类上查找 `@Cron`/`@Interval`/`@Timeout` 方法。
 
-### `IBaseJobOptions` — 所有任务类型共享 {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — 所有任务类型的通用选项 {#ibasejoboptions--shared-across-all-job-types}
 
-| 字段 | 类型 |
-| --- | --- |
-| `name?` | `string` — 显式指定任务名称 |
-| `priority?` | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE` |
-| `retry?` | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }` |
-| `onError?` | `(error: Error) => void \| Promise<void>` |
-| `onSuccess?` | `(result: any) => void \| Promise<void>` |
-| `disabled?` | `boolean` — 不自动启动 |
-| `timeout?` | `number`（毫秒）— 最大执行时间 |
-| `persist?` | `boolean` — 保存到持久化提供程序 |
-| `metadata?` | `Record<string, any>` |
-| `preventOverlap?` | `boolean` — 拒绝同一任务的并发执行 |
+| 字段              | 类型                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `name?`           | `string` — 显式任务名称                                               |
+| `priority?`       | `JobPriority` — `CRITICAL \| HIGH \| NORMAL \| LOW \| IDLE`           |
+| `retry?`          | `{ maxAttempts?, delay?, backoff?, maxDelay?, retryIf? }`             |
+| `onError?`        | `(error: Error) => void \| Promise<void>`                             |
+| `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
+| `disabled?`       | `boolean` — 不自动启动                                                |
+| `timeout?`        | `number`（毫秒）— 最大执行时间                                        |
+| `persist?`        | `boolean` — 保存到持久化提供程序                                      |
+| `metadata?`       | `Record<string, any>`                                                 |
+| `preventOverlap?` | `boolean` — 拒绝同一任务的并发执行                                    |
 
-在任务处理程序内部，一旦开始执行不可逆的副作用，可调用 `context.preventRetry?.()`，以同步且不可逆的方式禁用当前这一次执行的自动重试（不会重新评估 `retryIf`；下一次触发将使用全新策略开始）。`preventRetry` 仅作为不可枚举属性定义在处理程序的单次尝试上下文上，因此对象展开（spread）、`structuredClone` 以及观察者快照均会忽略它。
+在任务处理函数内部，一旦不可逆的副作用开始执行，可以调用 `context.preventRetry?.()`，同步且不可逆地禁用当前执行的自动重试（不会重新评估 `retryIf`；下一次触发将重新使用初始策略）。`preventRetry` 仅以不可枚举属性的形式定义在当前尝试的处理函数上下文上，因此对象展开、`structuredClone` 和观察者快照都会忽略它。
 
 ### 注册失败的任务会中止启动 {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true` 是任务被静默略过的唯一方式，并且它之所以静默，是因为你显式要求如此。
+`disabled: true` 是任务静默缺席的唯一方式，而且之所以静默是因为你主动配置了它。
 
-除此之外的任何注册失败现在都会在启动阶段直接抛出异常，而不再静默丢弃任务。最常见的情况是名称冲突：当两个任务定义声明了相同名称时，`registerJob` 会抛出冲突错误——`Job with this name already exists: <name>`——而在过去，后注册的一方会被直接丢弃且不记录任何日志，导致应用看似正常启动，直到夜间任务没有按预期运行才被察觉。请为任务指定不同的 `name`，或者省略 `name` 让系统自动推导。
+其他任何注册失败现在都会在启动时抛出异常，而不是静默丢弃任务。最常见的情形是名称冲突：当两个定义声明了相同的名称时，`registerJob` 会抛出冲突错误 —— `Job with this name already exists: <name>` —— 而在过去，后注册的一方会被直接丢弃且没有任何日志记录，应用仍会报告启动成功，直到夜间任务没有运行才会被首次察觉。请为任务指定不同的 `name`，或者省略 `name` 让系统自动派生。
 
-这与该模块在其他地方对“静默出错”配置的处理方式一致：例如 `onStart` 在未配置锁提供程序时会拒绝启动分布式模式，而不是放任每个实例都去触发所有任务。
+这与该模块在其他地方处理静默错误配置的行为一致：`onStart` 在未提供锁提供程序时会拒绝以分布式模式启动，而不会放任每个实例都去触发所有任务。
 
 ## `CronExpression` 枚举 {#cronexpression-enum}
 
@@ -209,7 +200,7 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 ## `SchedulerService` {#schedulerservice}
 
-大多数任务都通过上述装饰器以声明式方式注册。若要在运行时**动态**注册任务，可注入 `SchedulerService` 并使用 `addCronJob` / `addInterval` / `addTimeout`——它们均接收 `name`、调度模式、处理函数以及可选的任务选项：
+大多数任务都是通过上述装饰器以声明式方式注册的。若要在运行时**动态**注册任务，可注入该服务并使用 `addCronJob` / `addInterval` / `addTimeout` —— 每个方法均接收 `name`、模式（pattern）、处理函数以及可选的任务选项：
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -230,29 +221,29 @@ class JobsService {
 }
 ```
 
-| 方法 | 用途 |
-| --- | --- |
-| `addCronJob(name, expression, handler, options?)` | 动态注册并调度一个 Cron 任务 |
-| `addInterval(name, ms, handler, options?)` | 动态注册并调度一个固定间隔任务 |
-| `addTimeout(name, ms, handler, options?)` | 动态注册并调度一个一次性延迟任务 |
-| `triggerJob(name)` | 立即运行任务（绕过分布式锁） |
-| `stopJob(name)` / `startJob(name)` | 按名称停止（暂停）/ 重新调度任务（`stopJob` 和 `deleteJob` 会撤回排队中的触发与待执行的重试，但不会中止已在运行中的处理程序，也不会让已撤回的条目覆盖替换任务的统计信息；已暂停的 Cron 调度仍可通过 `startJob()` 恢复） |
-| `deleteJob(name)` | 停止并移除任务（及其持久化记录），对已退役/已替换/已移除的 Cron 任务调用 `destroy()` 以释放 `node-cron` 的全局任务注册表 |
-| `getJob(name)` | 按名称查询单个任务 |
-| `getAllJobs()` | 获取所有已注册的任务 |
-| `findJobs(filter)` | 按条件筛选任务（`IJobFilterOptions`） |
-| `getMetrics()` | 获取调度器指标（`ISchedulerMetrics \| null`） |
-| `isRunning()` | 检查调度器是否已启动 |
+| 方法                                                         | 用途                                             |
+| ------------------------------------------------------------ | ------------------------------------------------ |
+| `addCronJob(name, expression, handler, options?)`            | 动态注册并调度 Cron 任务                         |
+| `addInterval(name, ms, handler, options?)`                   | 注册并调度定时间隔任务                           |
+| `addTimeout(name, ms, handler, options?)`                    | 注册并调度一次性超时任务                         |
+| `triggerJob(name)`                                           | 立即运行任务（绕过分布式锁）                     |
+| `stopJob(name)` / `startJob(name)`                           | 按名称停止（暂停）/ 重新调度任务（`stopJob` 和 `deleteJob` 会撤回排队中的触发与待执行的重试，而不会强行终止已在运行的处理函数，也不会让已撤回的条目覆盖替换任务的统计信息；已暂停的 Cron 调度仍可通过 `startJob()` 恢复） |
+| `deleteJob(name)`                                            | 停止并移除任务（及其持久化记录），同时对已撤回/被替换/已移除的 Cron 任务调用 `destroy()`，以释放 `node-cron` 的全局任务注册表 |
+| `getJob(name)`                                               | 按名称查找单个任务                               |
+| `getAllJobs()`                                               | 获取所有已注册的任务                             |
+| `findJobs(filter)`                                           | 筛选任务（`IJobFilterOptions`）                  |
+| `getMetrics()`                                               | 获取调度器指标（`ISchedulerMetrics \| null`）    |
+| `isRunning()`                                                | 返回调度器是否已启动                             |
 
-> 任务以**名称（`name`）**作为主键，而非不透明 ID。生命周期（`onInit` / `onStart` / `onStop`）由框架自动驱动——对于通过装饰器定义的任务，你很少需要手动调用这些方法。
+> 任务以 **name** 作为唯一键，而非不透明 ID。生命周期（`onInit` / `onStart` / `onStop`）由框架驱动 —— 对于装饰器定义的任务，你很少需要亲自调用这些方法。
 
 ## 持久化提供程序 {#persistence-providers}
 
-| 提供程序类 | 持久化方式 |
-| --- | --- |
-| `InMemoryPersistenceProvider` | 默认 — 在内存中保留每个任务最近 100 次执行记录 |
-| `RedisPersistenceProvider` | 基于 Redis 的任务与执行记录存储；重启后数据不丢失 |
-| `DatabasePersistenceProvider` | 基于 SQL 的存储；持久化、支持事务的历史记录 |
+| 提供程序类                      | 持久化方式                                   |
+| ------------------------------- | -------------------------------------------- |
+| `InMemoryPersistenceProvider`   | 默认值 — 在内存中为每个任务保留最近 100 次执行记录 |
+| `RedisPersistenceProvider`      | 基于 Redis 的任务与执行记录存储；重启后数据不丢失 |
+| `DatabasePersistenceProvider`   | 基于 SQL 的存储；具备持久性与事务性历史记录  |
 
 实现 `IPersistenceProvider`：
 
@@ -270,13 +261,13 @@ interface IPersistenceProvider {
 
 ## 分布式协调 {#distributed-coordination}
 
-对于多 Pod 部署，有两种方案：
+对于多 Pod 部署，有两种实现方式：
 
 ### A) 模块级分布式配置 (SC-1) {#a-module-level-distributed-config-sc-1}
 
-当 `distributed.enabled` 为 `true` 时，在每次计划触发前，调度器会获取一个按触发窗口划分的锁，以确保特定触发**仅在单个**节点上运行；其他节点则会跳过该次触发。这需要一个**锁提供程序（lock provider）**——即实现了 `ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）的对象。请将其作为 `lockProvider` 模块选项传入（或将其注册到 `SCHEDULER_LOCK_TOKEN`）。titan-lock 的 `DistributedLockService` 在结构上完全兼容，可直接用于此目的。
+当 `distributed.enabled` 为 `true` 时，调度器会在每次计划触发前获取一个按触发窗口划分的锁，以确保特定触发**仅在一个**节点上运行；其他节点则会跳过该次触发。这需要提供一个**锁提供程序（lock provider）**——即实现了 `ISchedulerLockProvider`（`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`）的对象。请将其作为 `lockProvider` 模块选项传入（或将其注册到 `SCHEDULER_LOCK_TOKEN`）。titan-lock 的 `DistributedLockService` 在结构上是兼容的，可直接用于此场景。
 
-> **快速失败。** 如果 `distributed.enabled` 为 true，但未接入任何锁提供程序，调度器会在启动时抛出异常，而不是静默地在每个节点上都执行所有任务。
+> **快速失败（Fail-fast）。** 如果 `distributed.enabled` 为 true 但未接入任何锁提供程序，调度器会在启动时抛出异常，而不是静默地在每个节点上运行所有任务。
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -287,7 +278,6 @@ SchedulerModule.forRootAsync({
     distributed: {
       enabled: true,
       lockTTL: 60_000,
-      nodeId:  process.env.HOSTNAME,
     },
     lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
   }),
@@ -295,9 +285,9 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-`distributed.lockProvider?: 'redis' | 'database'` 字段只是一个描述底层存储类型的参考标签；实际的协调工作由你提供的 `lockProvider` 实例完成。调度器会在完整的 `lockTTL` 期间持有每次触发的锁，不会提前释放（从而避免因时钟偏差而滞后的节点重复执行同一次触发）。在 `acquireLock` 之后、正式运行之前，调度器会再次检查该调度计划是否仍由当前节点持有（即便较晚才赢得锁，也会保持锁 TTL 完整，防止其他节点立即重放该次触发）。启用 `preventOverlap: true` 时，每个定时器最多保留一个待处理的锁获取请求，并在等待或执行期间跳过并发的触发周期；被跳过的一次性超时任务状态会流转为 `CANCELLED` 而非 `COMPLETED`；若 `persistence.saveExecutionResult` 失败，则会记录一条警告日志，而不会将单次执行转化为第二次失败。
+`distributed.lockProvider?: 'redis' | 'database'` 字段仅作为一个建议性标签，用于描述底层存储的类型；实际的协调工作由您提供的 `lockProvider` 实例完成。调度器会在整个 `lockTTL` 期间持有每次触发的锁，不会提前释放（从而避免存在时钟偏移延迟的节点重复运行同一次触发）。在调用 `acquireLock` 之后、执行任务之前，调度器会再次检查该调度任务是否仍归当前实例所有（即使在延迟获取锁成功的情况下也会保持锁 TTL 完整，防止其他节点立即重放该次触发）。启用 `preventOverlap: true` 后，每个定时器最多保留一个待处理的锁获取请求，并在等待或执行期间跳过并发的触发周期（tick）；被跳过的一次性超时任务状态会流转为 `CANCELLED` 而非 `COMPLETED`，且失败的 `persistence.saveExecutionResult` 会记录一条警告日志，而不会将单次执行转化为第二次失败。
 
-### B) 按任务配置的 `@WithDistributedLock` {#b-per-job-withdistributedlock}
+### B) 单任务级 `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
 ```typescript
 import { WithDistributedLock } from '@omnitron-dev/titan-lock';
@@ -307,7 +297,7 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-按任务加锁能为你提供更精细的控制（仅被装饰的任务会参与协调，且方法返回后立即释放锁）；而模块级协调（方案 A）会一次性覆盖**所有**任务，并在完整的 `lockTTL` 期间持有每次触发的锁。
+单任务锁为您提供了更精细的控制（仅被装饰的任务会进行分布式协调，且在方法返回后立即释放锁）；而模块级协调（A）会一次性覆盖**所有**任务，并在整个 `lockTTL` 期间持续持有每次触发的锁。
 
 ## 监听器 {#listeners}
 
@@ -323,15 +313,15 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-用于实现统一的可观测性（指标、告警、审计追踪），而无需将每个任务的主体逻辑与遥测逻辑耦合在一起。
+用于实现统一的可观测性（指标监控、告警、审计追踪），而无需将遥测逻辑耦合到每个任务的具体实现中。
 
-观察者的执行与任务结果相互隔离，并且按生命周期阶段设置了边界限制：
+观察者（observer）的执行与任务结果相互隔离，并且按生命周期阶段设置了边界限制：
 
-- 每个阶段（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）在所有已配置的 `IJobListener` 与任务回调之间共享同一个 `observerTimeout` 截止时间（默认为 `5_000` 毫秒）；处理程序自身的 `timeout` 会在 `onJobStart` **之后**才开始计时。
-- 未完成的异步观察者回调（包括已超时或已取消的回调）会计入 `maxPendingObservers` 额度（默认为 `100`，可通过 `SchedulerExecutor.getPendingObserverCount()` 读取）。一旦达到超时时间或容量上限，系统会跳过该阶段中剩余的回调，并触发携带 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回调抛出的异常仍会继续触发 `{ scope: 'onError-handler', ... }`）。
-- 直接通过 `executor.on()` 注册的订阅者会同步执行；被拒绝的 Promise 会被捕获并在 `scheduler:error`（`scope: 'job-observer'`）上报告，不会影响任务状态或重试逻辑（且在 `scheduler:error` 监听器自身出错时不会引发递归）。
+- 每个阶段（`onJobStart`、`onJobComplete` + `onSuccess`、`onJobError` + `onError`、`onJobRetry`、`onJobCancelled`）在所有已配置的 `IJobListener` 与任务回调之间共享同一个 `observerTimeout` 超时期限（默认为 `5_000` ms）；处理函数自身的 `timeout` 会在 `onJobStart` **之后**开始计时。
+- 未完成的异步观察者回调（包括已超时或已取消的回调）会计入 `maxPendingObservers`（默认为 `100`，可通过 `SchedulerExecutor.getPendingObserverCount()` 读取）。达到超时时间或容量上限时，将跳过该阶段剩余的回调，并发出带有 `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` 的 `scheduler:error` 事件（`onError` 回调抛出的异常仍继续发出 `{ scope: 'onError-handler', ... }`）。
+- 直接注册的 `executor.on()` 订阅者会同步执行；被拒绝（rejected）的 Promise 会被捕获并在 `scheduler:error`（`scope: 'job-observer'`）上报告，不会影响任务状态或重试机制（也不会因 `scheduler:error` 监听器自身的错误而产生递归）。
 
-## 状态 / 优先级枚举 {#status--priority-enums}
+## 状态与优先级枚举 {#status--priority-enums}
 
 ```typescript
 // JobStatus is a const-object string union:
@@ -352,11 +342,11 @@ enum JobPriority {
 
 ## 生命周期 {#lifecycle}
 
-`SchedulerService` 实现了以下生命周期方法：
+`SchedulerService` 实现了以下方法：
 
-- `async onInit()` —— 加载持久化的任务，对已装饰的方法执行发现逻辑，并在 `enabled: true` 时自动启动。
-- `async onStart()` —— 激活所有已注册的任务，并触发 `SCHEDULER_STARTED`。
-- `async onStop()` —— 停止间隔定时器 / cron 任务，最多等待 `shutdownTimeout` 时长以待运行中的任务完成，并持久化状态。
+- `async onInit()` —— 加载持久化的任务，对被装饰的方法执行发现扫描，若 `enabled: true` 则自动启动。
+- `async onStart()` —— 激活所有已注册的任务，发出 `SCHEDULER_STARTED` 事件。
+- `async onStop()` —— 停止间隔定时器与 cron 调度，最多等待 `shutdownTimeout` 以让正在运行的任务完成，并持久化状态。
 
 ```mermaid
 stateDiagram-v2
@@ -373,7 +363,7 @@ stateDiagram-v2
   FAILED --> PENDING: startJob()
 ```
 
-## 令牌 {#tokens}
+## 注入令牌 {#tokens}
 
 | 令牌                                  |
 | ------------------------------------- |
@@ -389,13 +379,13 @@ stateDiagram-v2
 
 ## 反模式 {#anti-patterns}
 
-- **短间隔搭配长耗时任务。** 执行耗时 5 秒的 `@Interval(1_000)` 任务会导致任务堆积。请设置 `preventOverlap: true` 或缩短任务主体的执行时间。
-- **使用 Cron 轮询实现低延迟触发。** Cron 的最小时间分辨率为 ≥1 秒。如需亚秒级响应，请使用 `titan-events` 或消息队列。
+- **短间隔搭配长耗时任务。** 执行耗时 5 秒的任务搭配 `@Interval(1_000)` 会导致任务堆积。请设置 `preventOverlap: true` 或缩短任务执行耗时。
+- **使用 Cron 轮询实现低延迟触发。** Cron 的最小粒度 ≥ 1 秒。对于亚秒级的响应需求，请使用 `titan-events` 或消息队列。
 - **在生产环境中遗漏持久化配置。** 若未启用持久化，任务会在重启后丢失。请使用 `RedisPersistenceProvider` 或 `DatabasePersistenceProvider`。
-- **使用分布式协调却未调优锁 TTL。** 锁的 TTL 必须大于任务在最坏情况下的执行时长，否则其他 Pod 会在任务执行中途接管该任务。
+- **启用分布式协调时未调整锁 TTL。** 锁的 TTL 必须大于任务在最坏情况下的执行时长，否则其他 Pod 可能会在任务执行中途接管该任务。
 
 ## 另请参阅 {#see-also}
 
-- [`titan-lock`](./lock.mdx) —— 与按任务配置的 `@WithDistributedLock` 搭配使用
-- [`titan-metrics`](./metrics.mdx) —— 当两个模块均已加载时，会自动收集调度器指标
-- [`titan-health`](./health.mdx) —— 暴露了 `SchedulerHealthIndicator`
+- [`titan-lock`](./lock.mdx) —— 按任务配合 `@WithDistributedLock` 使用
+- [`titan-metrics`](./metrics.mdx) —— 若同时加载两个模块，将自动采集调度器指标
+- [`titan-health`](./health.mdx) —— 提供导出的 `SchedulerHealthIndicator`

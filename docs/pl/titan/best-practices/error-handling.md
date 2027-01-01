@@ -3,22 +3,24 @@ sidebar_position: 2
 id: "pl/titan/best-practices/error-handling"
 slug: "/pl/docs/titan/best-practices/error-handling"
 title: "Obsługa błędów"
-description: "Rzucanie właściwego błędu, we właściwym miejscu, dla właściwego wywołującego."
+description: "Rzucanie właściwego błędu, we właściwym miejscu i dla właściwego wywołującego."
 locale: "pl"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Obsługa błędów {#error-handling}
 
 Trzy zasady i kilka wzorców.
 
-## Zasada 1 — Rzucaj typowane błędy na granicy {#rule-1--throw-typed-errors-at-the-boundary}
+## Zasada 1 — Rzucaj typowane błędy na granicy warstwy {#rule-1--throw-typed-errors-at-the-boundary}
 
-Każda metoda `@Public` powinna rzucać `TitanError` (poprzez przestrzeń
-nazw `Errors` lub jej podklasy) w przypadku błędów widocznych dla
-klienta. Natywny `Error` staje się `INTERNAL_ERROR` (status 500) —
-klient widzi wtedy nieprzejrzysty błąd serwera.
+Każda metoda oznaczona `@Public` powinna rzucać `TitanError` (za pomocą przestrzeni
+nazw `Errors` lub jej podklas) w przypadku błędów widocznych dla klienta. Przez HTTP natywny
+`Error` staje się nieprzejrzystym `500 INTERNAL_ERROR`; w transportach binarnych
+(WebSocket, TCP, Unix) jego surowy komunikat jest przesyłany przez sieć jako msgpack ext `126`.
+Rzucanie `TitanError` zapewnia klientom spójny, zamierzony kontrakt w każdym
+transporcie.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -31,8 +33,8 @@ throw Errors.notFound('user', id);
 ```
 
 Framework zachowuje kod, status oraz szczegóły podczas przesyłania przez
-sieć. Klienci mogą użyć `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
-i reagować na typowany błąd.
+sieć. Klienci mogą sprawdzić `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+i zareagować na typowany błąd.
 
 ## Zasada 2 — Nie przechwytuj tego, czego nie potrafisz obsłużyć {#rule-2--dont-catch-what-you-cant-handle}
 
@@ -46,8 +48,8 @@ try {
 }
 ```
 
-Wywołujący otrzymuje teraz `null` z dwóch różnych powodów (brak danych
-albo awaria). Błąd z warstwy źródłowej staje się niewidoczny.
+Wywołujący otrzymuje teraz `null` z dwóch różnych powodów (brak danych lub
+awaria). Błąd warstwy nadrzędnej staje się niewidoczny.
 
 Lepiej:
 
@@ -73,11 +75,11 @@ try {
 
 Przechwytuj to, co potrafisz obsłużyć. Rzucaj dalej to, czego nie potrafisz.
 
-## Zasada 3 — Tryby awarii powinny być jawne {#rule-3--failure-modes-should-be-explicit}
+## Zasada 3 — Scenariusze błędów powinny być jawne {#rule-3--failure-modes-should-be-explicit}
 
-Metoda, która może zawieść na różne sposoby, powinna sygnalizować je za
-pomocą różnych wartości `ErrorCode`. Wywołujący rozgałęziają logikę na
-podstawie kodu, a nie parsowania komunikatu.
+Metoda, która może zawieść na różne sposoby, powinna sygnalizować je za pomocą
+różnych wartości `ErrorCode`. Wywołujący rozgałęziają logikę na podstawie kodu, a nie
+parsowania komunikatu.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -122,15 +124,16 @@ class BillingAccounts {
 ```
 
 Klient sprawdza kod błędu (lub używa
-`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`), aby rozróżnić
-przyczyny.
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`), aby
+rozróżnić przyczynę.
 
 ## Wzorce {#patterns}
 
-### Opakowuj błędy bibliotek zewnętrznych {#wrap-third-party-errors}
+### Opakowywanie błędów zewnętrznych bibliotek {#wrap-third-party-errors}
 
-Zewnętrzne biblioteki rzucają własne klasy błędów. Opakowuj je na granicy,
-aby reszta kodu (oraz Twoi klienci) widziała błędy frameworka Titan:
+Zewnętrzne biblioteki rzucają własne klasy błędów. Opakowuj je na
+granicy warstwy, aby reszta Twojego kodu (oraz klienci) widziała błędy
+Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -147,11 +150,11 @@ async findById(id: string) {
 }
 ```
 
-### Używaj pola cause {#use-the-cause-field}
+### Korzystanie z pola cause {#use-the-cause-field}
 
-Współczesne błędy w JavaScript obsługują pole `cause`. Funkcja `Errors.internal`
-przyjmuję oryginalny błąd jako drugi argument, dzięki czemu możesz tworzyć
-łańcuchy błędów bez utraty pierwotnej przyczyny:
+Nowoczesne błędy w JavaScript obsługują pole `cause`. `Errors.internal` przyjmuje
+oryginalny błąd jako drugi argument, dzięki czemu możesz tworzyć łańcuchy błędów
+bez utraty pierwotnej przyczyny:
 
 ```typescript
 try {
@@ -161,11 +164,12 @@ try {
 }
 ```
 
-### Rozróżniaj błędy walidacji od błędów biznesowych {#differentiate-validation-from-business-errors}
+### Odróżnianie błędów walidacji od błędów biznesowych {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -176,11 +180,11 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-Oba wyglądają jak „błąd użytkownika”, ale oznaczają różne rzeczy.
+Oba wyglądają jak „błąd użytkownika”, ale oznaczają coś innego.
 
-### Centralizuj błędy domenowe {#centralise-domain-errors}
+### Centralizacja błędów domenowych {#centralise-domain-errors}
 
-Definicje błędów na poziomie modułu ograniczają powtórzenia:
+Definicje błędów przypisane do modułów ograniczają powtarzalność:
 
 ```typescript
 // users/errors.ts
@@ -201,7 +205,7 @@ throw usersErrors.notFound(id);
 
 ## Logowanie błędów {#logging-errors}
 
-Loguj błędy na granicy, gdzie podejmujesz decyzję, co z nimi zrobić —
+Loguj błędy na granicy, w której decydujesz, co z nimi zrobić —
 a nie na każdym poziomie stosu wywołań.
 
 ```typescript
@@ -213,38 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Loguj raz na błąd. Wiele wpisów w logach dla jednego błędu zaciemnia
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Loguj błąd tylko raz. Wielokrotne wpisy w logach dla jednego błędu zaciemniają
 analizę problemu.
 
 ## Antywzorce (podsumowanie) {#anti-patterns-consolidated}
 
-- **Ogólny `Error`.** Brak kodu, brak statusu, brak struktury — zamienia
-  się w 500. Zawsze używaj przestrzeni nazw `Errors`.
-- **Przechwycenie i ukrycie błędu (catch-and-swallow).** Ukrywa awarię i
-  powoduje ciche błędy niepoprawnych danych. Rzucaj dalej to, czego nie
-  potrafisz obsłużyć.
-- **Przechwycenie, zalogowanie i ponowne rzucenie.** Podwaja liczbę logów
-  i nie wnosi żadnej wartości. Loguj na najbardziej zewnętrznej warstwie,
-  a wewnątrz rzucaj błędy.
-- **Polimorficzne wartości zwracane.** `Promise<User | Error>` zmusza
-  wywołujących do sprawdzania typu wyniku. Rzucaj błąd; pozwól
-  frameworkowi zasygnalizować niepowodzenie.
+- **Ogólny `Error`.** Brak kodu, brak statusu, brak struktury — zamienia się
+  w 500. Zawsze używaj przestrzeni nazw `Errors`.
+- **Przechwyć i przemilcz (catch-and-swallow).** Ukrywa awarię i powoduje ciche
+  błędy nieprawidłowych danych. Rzucaj dalej to, czego nie potrafisz obsłużyć.
+- **Przechwyć, zaloguj i rzuć dalej.** Podwaja liczbę wpisów w logach i nie wnosi
+  żadnej wartości. Loguj na najbardziej zewnętrznym poziomie, rzucaj wewnątrz.
+- **Polimorficzne wartości zwracane.** `Promise<User | Error>` zmusza wywołujących
+  do sprawdzania typu wyniku. Rzucaj błąd i pozwól frameworkowi
+  zasygnalizować niepowodzenie.

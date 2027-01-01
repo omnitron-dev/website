@@ -3,30 +3,32 @@ sidebar_position: 3
 id: "pl/titan/modules-system/module-discovery"
 slug: "/pl/docs/titan/modules-system/module-discovery"
 title: "Wykrywanie modułów"
-description: "Jak moduły są wyszukiwane, ładowane i porządkowane."
+description: "Jak moduły są odnajdywane, ładowane i porządkowane."
 locale: "pl"
 canonicalId: "titan/modules-system/module-discovery"
-canonicalSha256: "eaa0af1eed0e4d59"
+canonicalSha256: "e7e1f87b73607e59"
 ---
 
 # Wykrywanie modułów {#module-discovery}
 
-Wykrywanie modułów jest **jawne**. Titan nie skanuje systemu plików
-w poszukiwaniu modułów podczas uruchamiania. Każdy moduł ładowany przez
-aplikację jest osiągalny z grafu `imports` modułu głównego.
+Wykrywanie modułów w `Application.create(...)` jest **domyślnie jawne**.
+Każdy moduł ładowany przez aplikację jest osiągalny z grafu `imports`
+modułu głównego, chyba że włączysz wykrywanie w systemie plików za pomocą
+`autoDiscovery: true` / `scanPaths` lub `app.discoverModules()` (zauważ, że
+uproszczone API `titan()` domyślnie włącza `autoDiscovery: true`).
 
-## Przebieg wykrywania {#the-discovery-walk}
+## Przechodzenie grafu wykrywania {#the-discovery-walk}
 
-Gdy wywoływane jest `Application.create(RootModule)`:
+Gdy uruchamiane jest `Application.create(RootModule)`:
 
 1. Moduł główny jest dodawany do rejestru.
-2. Analizowany jest każdy `import` modułu głównego.
-3. Dla każdego zaimportowanego modułu analizowane są jego `import`y.
+2. Przechodzony jest każdy element `import` modułu głównego.
+3. Dla każdego zaimportowanego modułu przechodzone są jego `import`y.
 4. Wykrywanie przebiega wszerz (breadth-first), dopóki nie pojawiają się żadne nowe moduły.
 5. Każdy unikalny moduł jest rejestrowany dokładnie raz.
 
-Rezultatem jest topologicznie posortowana lista modułów. Providery są
-rejestrowane w kontenerze w tej kolejności, dzięki czemu zależności
+Wynikiem jest lista modułów posortowana topologicznie. Dostawcy są
+rejestrowani w kontenerze w tej kolejności, dzięki czemu zależności
 poprzedzają elementy od nich zależne.
 
 ## Dlaczego wykrywanie jest jawne {#why-this-is-explicit}
@@ -34,63 +36,63 @@ poprzedzają elementy od nich zależne.
 Alternatywa — automatyczne skanowanie systemu plików — wiąże się z trzema
 poważnymi problemami:
 
-- **Niespodzianki.** Dodanie pliku w niewłaściwym katalogu powoduje ciche
-  załadowanie kodu. Zmiana nazwy pliku modyfikuje środowisko uruchomieniowe
-  w sposób, którego nie widać w `git diff`.
-- **Kruchość testów.** Testy ładujące częściowy zestaw modułów rozbiegają
-  się z produkcją już na etapie uruchamiania.
-- **Wolne uruchamianie.** Przeszukiwanie systemu plików źle się skaluje;
-  jawne importy mają złożoność O(faktycznie-załadowane-moduły), a nie
-  O(rozmiar-repozytorium).
+- **Zaskoczenie.** Dodanie pliku w niewłaściwym katalogu po cichu ładuje
+  kod. Zmiana nazwy pliku zmienia działanie w czasie wykonania w sposób,
+  którego `git diff` nie pokazuje.
+- **Kruchość testów.** Testy ładujące częściowy zestaw modułów odbiegają
+  przy starcie od środowiska produkcyjnego.
+- **Wolny start.** Przechodzenie systemu plików źle się skaluje; jawne
+  importy mają złożoność O(faktycznie-załadowane-moduły), a nie O(rozmiar-repozytorium).
 
-Jawny graf to kilka dodatkowych linii z `imports: [...]` w zamian za
-środowisko uruchomieniowe działające dokładnie tak, jak wynika to z Twojego kodu.
+Jawny graf to kilka dodatkowych wierszy `imports: [...]` w zamian za
+środowisko uruchomieniowe, które działa dokładnie tak, jak wskazuje twój kod.
 
-## Zarejestrowany zestaw {#the-registered-set}
+## Zarejestrowany zbiór {#the-registered-set}
 
 Po zakończeniu wykrywania rejestr przechowuje:
 
-| Właściwość                                | Typ          |
-| ----------------------------------------- | ------------ |
-| Referencja do klasy modułu                | `Function`   |
-| Nazwa modułu (domyślnie nazwa klasy)      | `string`     |
-| Wersja modułu (opcjonalna)                | `string`     |
-| Flaga modułu statycznego lub dynamicznego | `boolean`    |
-| Rozwiązane importy (po deduplikacji)      | `IModule[]`  |
-| Rozwiązane providery                      | `Provider[]` |
-| Rozwiązane eksporty                       | `Token[]`    |
+| Właściwość                            | Typ                   |
+| ------------------------------------- | --------------------- |
+| Referencja do klasy modułu            | `Function`            |
+| Nazwa modułu (domyślnie nazwa klasy)  | `string`              |
+| Wersja modułu (opcjonalna)            | `string`              |
+| Flaga statyczności lub dynamiczności  | `boolean`             |
+| Rozwiązane importy (po deduplikacji)  | `IModule[]`           |
+| Rozwiązani dostawcy                   | `Provider[]`          |
+| Rozwiązane eksporty                   | `Token[]`             |
 
-Możesz go podejrzeć za pomocą zdarzenia `module:registered` lub
-programowo poprzez `app.modules`.
+Możesz go podejrzeć poprzez zdarzenie `module:registered` lub programowo
+za pomocą `app.modules`.
 
 ## Wykrywanie cykli {#detecting-cycles}
 
-Podczas wykrywania identyfikowane są cykle między modułami. Wykrycie
-cyklu powoduje rzucenie błędu przy uruchamianiu wraz z pełną ścieżką cyklu:
+Przechodzenie grafu wykrywania wykrywa cykle między modułami. Cykl powoduje
+rzucenie wyjątku przy starcie wraz z pełną ścieżką cyklu:
 
 ```
 Circular module dependency detected: AuthModule -> SessionModule -> UsersModule -> AuthModule
 ```
 
-(Cykle importów modułów są zgłaszane jako `TitanError`. Cykle zależności
-na poziomie providerów wewnątrz kontenera DI to osobny błąd
+(Cykle importów modułów pojawiają się jako `TitanError`. Cykle zależności
+na poziomie dostawców w kontenerze DI są osobnym błędem
 `CircularDependencyError` z Nexus.)
 
-Rozwiązanie ma charakter strukturalny — wydziel wspólną część do trzeciego
-modułu albo odwróć jedną z zależności (często za pomocą wywołania zwrotnego
-lub interfejsu). Zobacz [Zależności cykliczne](../di/circular-dependencies.md).
+Rozwiązaniem jest zmiana strukturalna — wydzielenie współdzielonej części
+do trzeciego modułu lub odwrócenie jednej z zależności (często przez
+wywołanie zwrotne lub interfejs). Zobacz [Zależności cykliczne](../di/circular-dependencies.md).
 
 ## Leniwe ładowanie {#lazy-loading}
 
-Niektóre aplikacje wymagają ładowania modułów na żądanie (np. funkcje
-administracyjne wdrażane na produkcję, które nie powinny uruchamiać się
-przy każdym starcie, czy opcjonalne integracje włączane przez flagę funkcji).
+Niektóre aplikacje wymagają ładowania modułów na żądanie (funkcje
+administracyjne wdrażane na produkcję, które nie powinny uruchamiać się przy
+każdym starcie, opcjonalne integracje włączane przez flagę funkcji).
 
-Titan nie ma wbudowanego leniwego ładowania modułów w czasie wykonania.
-Preferowane wzorce to:
+Do dynamicznej rejestracji modułów po starcie `Application` udostępnia
+`app.registerDynamic(module)`. W przypadku wyboru w czasie startu preferowane
+wzorce to:
 
-- **Importy warunkowe.** Warunkowe budowanie tablicy `imports` modułu
-  głównego podczas uruchamiania:
+- **Importy warunkowe.** Zbuduj tablicę `imports` modułu głównego
+  warunkowo przy starcie:
 
   ```typescript
   const imports = [CoreModule, UsersModule];
@@ -100,7 +102,7 @@ Preferowane wzorce to:
   export class AppModule {}
   ```
 
-- **Providery warunkowe.** Wewnątrz modułu rejestruj providery tylko wtedy,
+- **Dostawcy warunkowi.** Wewnątrz modułu rejestruj dostawców tylko wtedy,
   gdy ustawiona jest flaga konfiguracyjna, używając typu
   `ConditionalProvider` z Nexus:
 
@@ -118,13 +120,13 @@ Preferowane wzorce to:
   export class BillingModule {}
   ```
 
-  Pola warunkowe to `condition` (predykat działający na
-  `ResolutionContext`) oraz `fallback` (provider używany, gdy warunek
-  ma wartość false). Funkcja pomocnicza `createConditionalProvider` z
-  `@omnitron-dev/titan/nexus` tworzy taką samą strukturę.
+  Polami warunkowymi są `condition` (predykat na `ResolutionContext`)
+  oraz `fallback` (dostawca używany, gdy warunek jest fałszywy). Funkcja
+  pomocnicza `createConditionalProvider` z `@omnitron-dev/titan/nexus`
+  tworzy taką samą strukturę.
 
-Decyzje te zapadają w momencie wywołania `Application.create`. Prawdziwie
-dynamiczne ładowanie i wyładowywanie w czasie wykonania dotyczy architektury
-wieloaplikacyjnej — w takim przypadku użyj orkiestratora Omnitron.
+Decyzje te zapadają w czasie wywołania `Application.create`. Prawdziwie
+dynamiczne ładowanie i wyładowywanie w czasie wykonania jest zagadnieniem
+wieloaplikacyjnym; użyj do tego orkiestratora Omnitron.
 
-Zobacz [wstrzykiwanie zależności](../di/overview.md), aby dowiedzieć się więcej o rejestracji i rozwiązywaniu providerów.
+Zobacz [wstrzykiwanie zależności](../di/overview.md), aby dowiedzieć się więcej o rejestracji i rozwiązywaniu dostawców.

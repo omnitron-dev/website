@@ -3,19 +3,22 @@ sidebar_position: 1
 id: "fr/titan/concepts/design-principles"
 slug: "/fr/docs/titan/concepts/design-principles"
 title: "Principes de conception"
-description: "Les sept décisions d'ingénierie qui façonnent chaque API dans Titan."
+description: "Les sept décisions d'ingénierie qui façonnent chaque API de Titan."
 locale: "fr"
 canonicalId: "titan/concepts/design-principles"
-canonicalSha256: "f03494cb9d62041c"
+canonicalSha256: "c26af7e112795a5f"
 ---
 
 # Principes de conception {#design-principles}
 
-Chaque framework repose sur quelques décisions structurantes. Titan en compte sept. Elles ne sont pas négociables au sein du framework : elles expliquent comment il a été conçu, pourquoi les API ont cette forme et ce qui change lorsque vous construisez dessus.
+Tout framework repose sur quelques décisions structurantes. Titan en compte sept. Elles
+ne sont pas négociables au sein du framework — elles expliquent comment il a été
+conçu, pourquoi ses API ont cette forme et ce qui change lorsque vous
+construisez par-dessus.
 
 ## 1. L'explicite plutôt que la magie {#1-explicitness-over-magic}
 
-Enregistrez explicitement les fournisseurs et les imports de l'application :
+Enregistrez explicitement les fournisseurs et les importations de l'application :
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -24,23 +27,39 @@ import { Module } from '@omnitron-dev/titan';
 export class AppModule {}
 ```
 
-Certaines API s'appuient également sur la découverte et les conventions : les décorateurs de planification et d'événements analysent les fournisseurs enregistrés, la découverte de modules peut charger des chemins configurés, et certains décorateurs de méthode lisent des champs d'instance conventionnels ou un repli ambiant. Examinez le contrat de câblage de chaque décorateur plutôt que de supposer que l'injection par constructeur est l'unique source d'une dépendance.
+Certaines API utilisent également la découverte et des conventions : les décorateurs de planification et d'événements parcourent
+les fournisseurs enregistrés, la découverte de modules peut charger des chemins configurés, et certains
+décorateurs de méthode lisent des champs d'instance conventionnels ou un repli ambiant.
+Examinez le contrat de câblage de chaque décorateur plutôt que de supposer que l'injection
+par constructeur est la seule source d'une dépendance.
 
-## 2. Ne payer que pour ce que vous utilisez {#2-pay-only-for-what-you-use}
+## 2. Ne payez que pour ce que vous utilisez {#2-pay-only-for-what-you-use}
 
-Les modules Titan sont des paquets d'espace de travail distincts, mais le cœur de Titan dépend déjà de Pino, Zod, de la prise en charge WebSocket et d'autres bibliothèques d'exécution. Config et Logger sont chargés par défaut, sauf si les modules principaux sont désactivés. Une intégration inutilisée peut éviter l'initialisation sans retirer son paquet du graphe d'installation.
+Les modules Titan sont des paquets workspace distincts, mais le cœur de Titan dépend déjà de
+Pino, Zod, du support WebSocket et d'autres bibliothèques d'exécution. Config et Logger sont
+chargés par défaut, sauf si les modules principaux sont désactivés. Une intégration inutilisée peut
+éviter l'initialisation sans pour autant retirer son paquet du graphe d'installation.
 
-Consultez l'[inventaire des dépendances des modules](../modules/module-map.mdx#install-footprint) et les manifestes des paquets pour comprendre le coût d'installation. La séparation des paquets ne garantit pas à elle seule une empreinte d'exécution plus réduite ni une compatibilité de version indépendante.
+Consultez l'[inventaire des dépendances des modules](../modules/module-map.mdx#install-footprint)
+et les manifestes des paquets pour comprendre le coût d'installation. La séparation en paquets à elle seule
+ne garantit ni une empreinte d'exécution plus faible ni une compatibilité de version indépendante.
 
 ## 3. Les mêmes primitives pilotent le système {#3-the-same-primitives-operate-the-system}
 
-Omnitron s'appuie sur le cycle de vie de Titan, l'injection de dépendances (DI) et Netron RPC. La CLI et la Console utilisent des services de démon publiés. Les services Titan autonomes nécessitent toujours leur propre câblage, leur authentification et leur instrumentation ; ils n'acquièrent ni le serveur HTTP de métriques du démon ni les passerelles d'orchestrateur simplement en important un module.
+Omnitron s'appuie sur le cycle de vie, l'injection de dépendances de Titan et le RPC Netron. La CLI et la Console utilisent
+les services publiés du démon. Les services Titan autonomes ont toujours besoin de leur propre câblage,
+authentification et instrumentation ; ils n'acquièrent pas le serveur de métriques HTTP du démon
+ni les passerelles de l'orchestrateur simplement en important un module.
 
-Les appels RPC de santé et les sondes HTTP constituent des points d'entrée distincts. Remontez jusqu'à la route ou la méthode de service réellement utilisée par un opérateur avant d'attribuer son comportement à un module.
+Le RPC de santé et les sondes HTTP sont des points d'entrée distincts. Retracez la route
+ou la méthode de service réellement utilisée par un opérateur avant d'attribuer son comportement à un module.
 
 ## 4. Le contrat est un type TypeScript {#4-the-contract-is-a-typescript-type}
 
-Le contrat d'échange sur le réseau entre le serveur et tout appelant — navigateur, mobile, service à service, CLI — est **l'interface de service TypeScript elle-même**. Il n'y a aucune étape de génération de code, aucune spécification OpenAPI à maintenir synchronisée, aucune compilation protobuf.
+Le contrat réseau entre le serveur et n'importe quel appelant — navigateur, mobile,
+service à service, CLI — est **l'interface de service TypeScript
+elle-même**. Il n'y a aucune étape de génération de code. Aucune spécification OpenAPI à maintenir synchronisée.
+Aucune compilation protobuf.
 
 ```typescript
 // Server — the contract is the class.
@@ -56,11 +75,16 @@ const user  = await users.findById('u_42');
 //    ^? User | null   — the *server's* return type
 ```
 
-Une modification de signature côté serveur fait échouer la compilation chez chaque appelant lors de la même exécution de `tsc`. Toute dérive devient une erreur de compilation, pas une alerte de production à 3 heures du matin.
+Une modification de signature côté serveur fait échouer la compilation de chaque appelant lors de
+la même invocation de `tsc`. Toute dérive devient une erreur de compilation, pas une alerte
+en production à 3 h du matin.
 
 ## 5. Les erreurs sont des valeurs {#5-errors-are-values}
 
-Les méthodes de service susceptibles d'échouer lèvent des erreurs typées (`TitanError` et ses sous-classes), chacune portant un statut de type HTTP, une charge utile `details` structurée et un `code` stable. Le client reçoit la même erreur typée avec la même charge utile.
+Les méthodes de service susceptibles d'échouer lèvent des erreurs typées (`TitanError` et
+ses sous-classes), chacune portant un statut de type HTTP, une charge utile
+`details` structurée et un `code` stable. Le client reçoit la même
+erreur typée avec la même charge utile.
 
 ```typescript
 // Server — typed failure.
@@ -86,46 +110,70 @@ try {
 }
 ```
 
-Les instances `Error` natives qui remontent de votre code sont encapsulées avec `ErrorCode.INTERNAL_ERROR` (statut 500) et journalisées côté serveur avec la pile d'appels d'origine. Le client ne reçoit jamais une erreur 500 opaque sans structure.
+Sur le transport **HTTP**, les instances natives `Error` qui remontent de votre code
+sont converties via `toTitanError` en `ErrorCode.INTERNAL_ERROR` (statut
+`500`) et journalisées sur le serveur. Sur les **transports binaires Netron** (WebSocket,
+TCP, Unix), les sous-classes standard de `Error` sont sérialisées via msgpack ext `126` avec
+leur identité de classe et leur message intacts (les traces d'appels sont omises par défaut).
+Levez explicitement des instances `TitanError` avec des messages délibérés pour les erreurs destinées au client
+plutôt que de laisser des messages `Error` bruts traverser le réseau.
 
 ## 6. Le cycle de vie est observable {#6-lifecycle-is-observable}
 
-Chaque service peut déclarer `onInit`, `onStart`, `onStop`, `onDestroy`. Le conteneur les déclenche dans **l'ordre des dépendances** : les services ayant davantage de dépendances s'initialisent après leurs dépendances et s'arrêtent avant elles. Un échec dans n'importe quelle phase interrompt la transition correspondante avec une erreur typée. Il n'existe aucun état « à moitié initialisé » où certains services seraient prêts et d'autres non.
+Les fournisseurs déclarent `onInit` et `onDestroy` (ou `@PostConstruct` /
+`@PreDestroy`), tandis que les classes `@Module` déclarent `onStart(app)` et
+`onStop(app)`. Titan exécute le démarrage et l'arrêt des modules dans l'ordre des dépendances / ordre inverse des dépendances
+et libère les instances des fournisseurs DI avant le démontage des modules. Un échec au
+démarrage interrompt la transition et annule les modules déjà démarrés afin qu'il n'y ait aucun
+état d'exécution « à moitié initialisé ».
 
 ```typescript
 @Service('users@1.0.0')
-export class UsersService implements OnInit, OnStop {
+export class UsersService implements OnInit, OnDestroy {
   async onInit() { await this.cache.warm(); }
-  async onStop() { await this.queue.flush(); }
+  async onDestroy() { await this.queue.flush(); }
 }
 ```
 
-L'arrêt exécute les hooks de cycle de vie dans l'ordre inverse, sous la surveillance d'un chien de garde global `gracefulShutdownTimeout`. Une sortie forcée garantit l'absence de processus zombies.
+L'arrêt exécute les hooks de cycle de vie dans l'ordre inverse avec un chien de garde global
+`gracefulShutdownTimeout`. Une sortie forcée garantit l'absence de processus
+zombies.
 
-## 7. Le conteneur est l'unique source de vérité {#7-the-container-is-the-single-source-of-truth}
+## 7. Le conteneur est la source unique de vérité {#7-the-container-is-the-single-source-of-truth}
 
-Chaque objet géré par Titan appartient au conteneur Nexus. Le conteneur résout les dépendances, gère les portées, applique les middlewares et déclenche les hooks de cycle de vie. Trois corollaires en découlent :
+Chaque objet géré par Titan appartient au conteneur Nexus. Le
+conteneur résout les dépendances, gère les portées, applique les middlewares et
+déclenche les hooks de cycle de vie. Trois corollaires :
 
-- **Aucune variable globale.** Un « service global » est un fournisseur de portée singleton dans le conteneur.
-- **Aucune fuite d'instance.** Les tests instancient un conteneur neuf pour chaque test ; rien ne persiste de l'un à l'autre.
-- **Un seul endroit à inspecter.** Lorsque vous demandez « que contient cette application ? », la réponse est « tout ce que détient le conteneur, selon la topologie déclarée par les modules ».
+- **Aucune variable globale.** Un « service global » est un fournisseur à portée singleton
+  dans le conteneur.
+- **Aucune fuite d'instance.** Les tests instancient un nouveau conteneur par
+  test ; rien ne persiste entre eux.
+- **Un seul endroit où chercher.** Lorsque vous demandez « que contient cette application ? »,
+  la réponse est « tout ce que détient le conteneur, selon la topologie
+  déclarée par les modules ».
 
-## La forme que produisent ces décisions {#the-shape-these-decisions-produce}
+## L'architecture qui découle de ces décisions {#the-shape-these-decisions-produce}
 
-Vue de l'extérieur, une application Titan se compose de :
+Une application Titan, vue de l'extérieur, est :
 
-- Un unique objet `Application` qui détient tout.
-- Une arborescence de modules avec des imports / exports / fournisseurs déclarés.
+- Un unique objet `Application` qui possède l'ensemble.
+- Une arborescence de modules avec des importations / exportations / fournisseurs déclarés.
 - Un ensemble de services exposés via Netron.
-- Un ensemble de modules d'écosystème optionnels (configuration, journalisation, base de données, cache, etc.).
+- Un ensemble de modules d'écosystème optionnels (config, logger, db, cache, etc.).
 - Zéro état ambiant.
 
-Vue depuis l'intérieur d'une méthode de service, une application Titan offre :
+Une application Titan, vue de l'intérieur d'une méthode de service, est :
 
-- `this` correspond à l'instance du service, avec ses dépendances injectées par constructeur.
-- Les paramètres de méthode sont validés par rapport au schéma que vous avez déclaré.
-- Le contexte de trace est attaché à la portée asynchrone courante.
-- Le logger accessible via `this.logger` est lié au nom du service.
-- Les erreurs levées deviennent des réponses typées sur le réseau.
+- `this` est l'instance du service, avec ses dépendances injectées par constructeur.
+- Les arguments d'entrée sont validés automatiquement lorsqu'un `@Contract` au niveau de la classe est
+  déclaré au-dessus de `@Service` (ou via une validation complète des entrées/sorties avec
+  `ValidationMiddleware`).
+- Lorsqu'il est câblé dans un middleware d'entrée (`extractTraceparent` + `withTrace`), un contexte de trace
+  W3C reste lié à la portée asynchrone courante via
+  `@omnitron-dev/titan/tracing`.
+- La journalisation structurée est injectée via `LOGGER_TOKEN` (`ILogger`) ou `@Logger()`.
+- Les erreurs levées deviennent des réponses structurées sur le réseau (`TitanError` sur tous
+  les transports ; HTTP encapsule les `Error` simples en `500 INTERNAL_ERROR`).
 
-Voilà tout le framework. Poursuivez votre lecture pour en découvrir les mécanismes.
+Voilà tout le framework. Poursuivez la lecture pour en découvrir les mécanismes.

@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "ja/titan/best-practices/error-handling"
 slug: "/ja/docs/titan/best-practices/error-handling"
 title: "エラーハンドリング"
-description: "適切な場所で、適切な呼び出し元に向けて、適切なエラーを送出する方法。"
+description: "適切な呼び出し元のために、適切な場所で、適切なエラーをスローする方法。"
 locale: "ja"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # エラーハンドリング {#error-handling}
 
-3 つのルールと、いくつかの実践パターンを紹介します。
+3 つのルールと、いくつかのパターンを紹介します。
 
-## ルール 1 — 境界で型付きエラーを送出する {#rule-1--throw-typed-errors-at-the-boundary}
+## ルール 1 — 境界で型付きエラーをスローする {#rule-1--throw-typed-errors-at-the-boundary}
 
-すべての `@Public` メソッドでは、クライアントに公開する失敗に対して（`Errors` 名前空間またはそのサブクラスを介して）`TitanError` を送出してください。ネイティブの `Error` は `INTERNAL_ERROR`（ステータス 500）に変換されるため、クライアントには中身が不明瞭なサーバーエラーとして見えてしまいます。
+すべての `@Public` メソッドでは、クライアントに可視な失敗に対して（`Errors` 名前空間またはそのサブクラスを介して）`TitanError` をスローする必要があります。HTTP 経由では、ネイティブの `Error` は不透明な `500 INTERNAL_ERROR` になり、バイナリトランスポート（WebSocket、TCP、Unix）経由では、生のメッセージが msgpack ext `126` を通じてネットワーク上を流れます。`TitanError` をスローすることで、すべてのトランスポートで一貫した意図的なコントラクトをクライアントに提供できます。
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -27,9 +27,9 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-フレームワークはワイヤ越しにコード、ステータス、詳細情報を保持します。クライアント側では `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` のように判定し、型付きエラーに応じた処理を行えます。
+フレームワークはコード、ステータス、詳細情報をネットワーク越しに保持します。クライアントは `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` で判定し、型付きエラーに応じた処理を行えます。
 
-## ルール 2 — 処理できないエラーをキャッチしない {#rule-2--dont-catch-what-you-cant-handle}
+## ルール 2 — 処理できないエラーはキャッチしない {#rule-2--dont-catch-what-you-cant-handle}
 
 ```typescript
 // Wrong — catches and silences.
@@ -41,15 +41,15 @@ try {
 }
 ```
 
-この実装では、呼び出し元に返される `null` が 2 通りの異なる理由（データが存在しないのか、失敗したのか）を意味することになり、上流の障害が見えなくなってしまいます。
+この場合、呼び出し元には 2 つの異なる理由（データがない、または失敗した）で `null` が返ることになります。上流での失敗が見えなくなってしまいます。
 
-改善例：
+より良い実装は次のとおりです。
 
 ```typescript
 return await this.upstream.fetch();   // let the error propagate
 ```
 
-あるいは、フォールバックが必要な場合：
+あるいは、フォールバックが必要な場合は次のようにします。
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -65,11 +65,11 @@ try {
 }
 ```
 
-処理できるエラーだけをキャッチし、処理できないエラーは再送出してください。
+処理できるエラーだけをキャッチし、処理できないものは再スローしてください。
 
-## ルール 3 — 失敗モードを明示する {#rule-3--failure-modes-should-be-explicit}
+## ルール 3 — 失敗モードは明示的にする {#rule-3--failure-modes-should-be-explicit}
 
-複数の理由で失敗し得るメソッドは、それぞれ異なる `ErrorCode` 値で通知するべきです。呼び出し元はメッセージを解析するのではなく、コードに基づいて分岐します。
+複数の理由で失敗する可能性があるメソッドでは、異なる `ErrorCode` 値でそれらを通知する必要があります。呼び出し元はメッセージをパースするのではなく、コードに基づいて分岐します。
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -113,13 +113,13 @@ class BillingAccounts {
 }
 ```
 
-クライアントはエラーコードを確認する（または `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')` を使用する）ことで失敗理由を判別します。
+クライアントはエラーコードをチェックする（または `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')` を使用する）ことでエラーを判別します。
 
 ## パターン {#patterns}
 
 ### サードパーティのエラーをラップする {#wrap-third-party-errors}
 
-外部ライブラリは独自のエラークラスを送出します。コードの残りの部分やクライアントからは Titan のエラーとして見えるように、境界でそれらをラップしてください：
+外部ライブラリは独自のエラークラスをスローします。残りのコード（およびクライアント）が Titan のエラーを受け取れるように、境界でそれらをラップしてください。
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -138,7 +138,7 @@ async findById(id: string) {
 
 ### cause フィールドを活用する {#use-the-cause-field}
 
-モダンな JavaScript のエラーは `cause` をサポートしています。`Errors.internal` は第 2 引数に元のエラーを受け取るため、根本原因を失うことなく失敗を連鎖させることができます：
+モダンな JavaScript のエラーは `cause` をサポートしています。`Errors.internal` は第 2 引数として元のエラーを受け取るため、根本的な原因を失うことなく失敗をチェーンできます。
 
 ```typescript
 try {
@@ -151,8 +151,9 @@ try {
 ### バリデーションエラーとビジネスエラーを区別する {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -163,11 +164,11 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-どちらも「ユーザーエラー」に見えますが、意味合いは異なります。
+どちらも「ユーザーエラー」のように見えますが、意味は異なります。
 
 ### ドメインエラーを一元化する {#centralise-domain-errors}
 
-モジュール単位でエラー定義をまとめることで、重複を減らせます：
+モジュールごとにエラー定義をまとめることで、重複を減らせます。
 
 ```typescript
 // users/errors.ts
@@ -180,7 +181,7 @@ export const usersErrors = {
 };
 ```
 
-どこからでも送出できます：
+どこからでもスローできます。
 
 ```typescript
 throw usersErrors.notFound(id);
@@ -188,7 +189,7 @@ throw usersErrors.notFound(id);
 
 ## エラーのロギング {#logging-errors}
 
-コールスタックのあらゆる階層ではなく、エラーをどう扱うかを決定する境界でログに記録してください。
+エラーをどう扱うかを決定する境界でログを記録し、コールスタックのあらゆる階層で記録しないようにしてください。
 
 ```typescript
 // Service — does not log; throws.
@@ -199,30 +200,33 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-1 つのエラーにつきログは 1 回だけ出力します。同じエラーに対して複数行のログが出力されると、調査が煩雑になります。
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+1 つのエラーにつきログは 1 回にします。1 つのエラーに対して複数行のログが出力されると、調査が困難になります。
 
 ## アンチパターン（まとめ） {#anti-patterns-consolidated}
 
-- **汎用の `Error`：** コードもステータスも構造もなく、500 エラーになります。常に `Errors` 名前空間を使用してください。
-- **キャッチして握りつぶす：** 失敗を隠蔽し、気づきにくい不正データのバグを生み出します。処理できないものは再送出してください。
-- **キャッチしてログを出し再送出する：** ログ出力が重複するだけで価値がありません。最も外側の階層でログを出力し、内部では送出に徹してください。
-- **多態的な戻り値：** `Promise<User | Error>` のような戻り値は、呼び出し元に結果の型チェックを強います。エラーは送出し、失敗の通知はフレームワークに委ねてください。
+- **汎用の `Error`。** コードもステータスも構造もなく、500 エラーになります。常に `Errors` 名前空間を使用してください。
+- **キャッチして握りつぶす（Catch-and-swallow）。** 失敗を隠蔽し、静かに誤ったデータを返すバグを引き起こします。処理できないエラーは再スローしてください。
+- **キャッチしてログを出し再スローする（Catch-and-log-and-rethrow）。** ログ出力が二重になり、価値を生みません。最も外側のレイヤーでログを出し、内部ではスローに徹してください。
+- **多態的な戻り値（Polymorphic returns）。** `Promise<User | Error>` のような戻り値は、呼び出し元に結果の型チェックを強います。エラーはスローし、失敗の通知はフレームワークに任せてください。

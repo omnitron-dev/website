@@ -17,8 +17,9 @@ import { generateUuidV7 } from '@omnitron-dev/titan/utils';
 
 ## `generateUuidV7()` — the default for stored rows {#generateuuidv7--the-default-for-stored-rows}
 
-An RFC 9562 UUIDv7: a 48-bit millisecond timestamp, then a 12-bit counter, then
-74 bits of randomness. Two properties follow, and both are worth having.
+An RFC 9562 UUIDv7: a 48-bit millisecond timestamp, a 4-bit version, a 12-bit
+counter, a 2-bit variant, and 62 bits of randomness (128 bits total). Two
+properties follow, and both are worth having.
 
 **It sorts by creation time as a string.** `01a07bd1-66a7-7c7a-…` — the leading
 hex is the timestamp, so lexical order is chronological order. A B-tree keyed

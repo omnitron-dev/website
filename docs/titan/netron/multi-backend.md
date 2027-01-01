@@ -29,7 +29,7 @@ flowchart LR
   Router -->|matched rule| Pool
   Pool -->|pick by strategy| B1
   Pool -.->|round-robin| B2
-  Pool -.->|sticky / weighted| B3
+  Pool -.->|least-connections / weighted| B3
   Pool -.->|fail → retry| Pool
 ```
 

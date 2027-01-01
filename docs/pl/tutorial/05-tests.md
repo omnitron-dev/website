@@ -6,12 +6,12 @@ title: "5. Testy"
 description: "Pokrycie testami jednostkowymi, modułowymi, integracyjnymi i E2E dla zbudowanego stosu."
 locale: "pl"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Krok 5 — Testy {#step-5-tests}
 
-Na koniec: aplikacja ma testy na każdym poziomie
+Efekt końcowy: aplikacja ma testy na każdym poziomie
 [piramidy testów](../testing/index.md).
 
 ## Dodanie Vitest {#add-vitest}
@@ -29,8 +29,8 @@ cd ../..
 ## Kompilacja dekoratorów backendu {#compile-backend-decorators}
 
 Wstrzykiwanie przez konstruktor w Titan wymaga wyemitowanych metadanych dekoratorów. Uruchamiaj
-testy backendu na skompilowanym wyjściu TypeScriptu zamiast polegać na
-domyślnej transformacji TypeScriptu w Vitest.
+testy backendu na skompilowanym kodzie TypeScript, zamiast polegać na
+domyślnej transformacji TypeScript w Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -53,8 +53,8 @@ export default defineConfig({
 
 Ustaw skrypt testowy API na
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` i dodaj `.test-build/`
-do `.gitignore`. Przed uruchomieniem testów repozytorium lub integracyjnych ustaw `DATABASE_URL`
-na jednorazową bazę danych; poniższe testy nie wycofują swoich zapisów.
+do `.gitignore`. Przed uruchomieniem testów repozytorium lub testów integracyjnych
+ustaw `DATABASE_URL` na jednorazową bazę danych; poniższe testy nie wycofują swoich zapisów.
 
 ## Test integracyjny repozytorium (api) {#repository-integration-test-api}
 
@@ -98,9 +98,9 @@ describe('UserRepo', () => {
 
 `TestApplication` nie ma własnego trybu transakcyjnego: izolacja
 leży po stronie repozytorium. `@omnitron-dev/titan-database`
-udostępnia `withTransaction`, więc owiń nim treść testu i pozwól transakcji się wycofać
-albo skieruj test na schemat, który potem usuniesz —
-`app.addCleanup(fn)` uruchamia czyszczenie w `close()`.
+udostępnia `withTransaction`, więc opakuj nim ciało testu i pozwól na wycofanie
+transakcji albo skieruj test na schemat, który potem usuniesz —
+`app.addCleanup(fn)` wykonuje czyszczenie w `close()`.
 
 ## Test serwisu z mockami {#service-test-with-mocks}
 
@@ -126,19 +126,19 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Czysty test DI — bez prawdziwej bazy danych, bez prawdziwego obiektu Application.
+Czysty test DI — bez prawdziwej bazy danych i bez prawdziwego Application.
 
 ## Test integracyjny (prawdziwe api przez sieć) {#integration-test-real-api-over-the-wire}
 
 Ten przykład sprawdza publiczny serwis z kroku 2. Po dodaniu
-uwierzytelniania w kroku 3 zaloguj się przy użyciu zasianego konta testowego i dołącz
-jego token przed wykonaniem chronionych wywołań. Użyj jednorazowej bazy testowej.
+uwierzytelniania w kroku 3 zaloguj się na przygotowane konto testowe i dołącz
+jego token przed wykonaniem chronionych wywołań. Użyj jednorazowej testowej bazy danych.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -154,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -185,13 +188,13 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Prawdziwy format sieciowy, prawdziwa serializacja, prawdziwy pełny obieg błędów.
-Wyłapuje klasę błędów, które umykają testom jednostkowym.
+Prawdziwy format przesyłowy, prawdziwa serializacja, prawdziwa obsługa błędów w obie strony.
+Wyłapuje klasę błędów, których nie wykryją testy jednostkowe.
 
 ## Test komponentu frontendowego {#frontend-component-test}
 
@@ -302,15 +305,15 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Uruchomienie:
+Uruchom:
 
 ```bash
 pnpm exec playwright test
 ```
 
-## Test wielośrodowiskowy (narzędzie pomocnicze) {#cross-runtime-test-a-utility}
+## Test międzyśrodowiskowy (narzędzie pomocnicze) {#cross-runtime-test-a-utility}
 
-Jeśli publikujesz narzędzie przeznaczone dla użytkowników Bun / Deno:
+Jeśli publikujesz narzędzie używane przez użytkowników Bun / Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -325,8 +328,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-Działa w Node + Bun + Deno przez adapter (włącz `globals: true` w
-konfiguracji Vitest pakietu podczas uruchamiania `loadRuntimeAdapter()` pod Vitest).
+Działa w Node + Bun + Deno za pośrednictwem adaptera (włącz `globals: true` w konfiguracji
+Vitest pakietu, gdy uruchamiasz `loadRuntimeAdapter()` pod Vitest).
 
 ## Workflow CI {#ci-workflow}
 
@@ -371,14 +374,14 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## Co zostało sprawdzone {#what-we-covered}
+## Co omówiliśmy {#what-we-covered}
 
-| Warstwa | Co | Szybkość |
-| ------- | -- | -------- |
-| Jednostkowa | `UsersService.findById` z zamockowanym repozytorium | ms |
+| Warstwa | Zakres | Szybkość |
+| ------- | ------ | -------- |
+| Jednostkowe | `UsersService.findById` z zamockowanym repo | ms |
 | Repozytorium | `UserRepo` z jednorazową bazą danych | dziesiątki ms |
-| Integracyjna | Pełna aplikacja + klient Netron | setki ms |
-| Komponentu | `<UsersPage>` z zamockowanymi serwisami | dziesiątki ms |
+| Integracyjne | Pełna aplikacja + klient Netron | setki ms |
+| Komponentowe | `<UsersPage>` z zamockowanymi serwisami | dziesiątki ms |
 | E2E | Prawdziwa przeglądarka → prawdziwe api | sekundy |
 
 Uruchom zestaw testów:
@@ -403,4 +406,4 @@ git commit -m "step 5: tests across the pyramid"
 | `cannot find module '@my-platform/api-contracts'` w testach | Sprawdź, czy po dodaniu zależności workspace uruchomiono `pnpm install` |
 | Vitest zawiesza się | Poczekaj na rozłączenie klienta i zamknięcie aplikacji; zwolnij wszystkie połączenia z bazą danych utworzone przez test |
 | Playwright nie uruchamia serwerów | Sprawdź, czy `webServer.url` odpowiada rzeczywistości |
-| Ostrzeżenia `act()` w testach Reacta | Użyj `findBy*` (asynchronicznie) zamiast `getBy*` (synchronicznie) |
+| Ostrzeżenia `act()` w testach Reacta | Użyj `findBy*` (asynchronicznego) zamiast `getBy*` (synchronicznego) |

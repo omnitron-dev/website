@@ -147,10 +147,11 @@ bus.on('user.*', (data, metadata) => {
 
 // Use emitEnhanced() / emitTyped() / emitAcknowledged() — plain sync emit()
 // delegates to base EventEmitter.emit() and skips wildcards, metadata,
-// history, and metrics.
-await bus.emitEnhanced('user.created', user);    // matches
-await bus.emitEnhanced('user.deleted', user);    // matches
-await bus.emitEnhanced('order.placed', order);   // doesn't match
+// history, and metrics. Note: emitEnhanced() and emitTyped() are synchronous
+// and return boolean (only emitAcknowledged() returns Promise<void>).
+bus.emitEnhanced('user.created', user);    // matches
+bus.emitEnhanced('user.deleted', user);    // matches
+bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
 `EnhancedEventEmitter<TEventMap>` (a subclass of `EventEmitter`) adds wildcard
@@ -183,9 +184,9 @@ query or replay:
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
 
 const bus = new EnhancedEventEmitter();
-bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage? }
+bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage?, metadataOnly? }
 
-await bus.emitEnhanced('user.created', user);
+bus.emitEnhanced('user.created', user);
 
 await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
@@ -195,7 +196,12 @@ await bus.replay({ event: 'user.created' });
 Backed by `MemoryEventStorage` (a bounded buffer) by default; pass
 a custom `storage` implementing the `EventStorage` interface. The
 `EventHistory` / `MemoryEventStorage` classes are also exported if
-you want to wire history up by hand.
+you want to wire history up by hand. Setting `metadataOnly: true` on
+`enableHistory` is sticky once enabled and omits event payloads from stored
+entries (calling `replay()` then throws `'Cannot replay metadata-only history'`).
+Note also that `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
+`ListenerOptions.priority`, `ListenerOptions.circuitBreaker`, and
+`ErrorHandlingOptions` are declared on the types as `NOT IMPLEMENTED` in `v0.4.46`.
 
 ## Metrics {#metrics}
 
@@ -243,8 +249,13 @@ bus.cancelSchedule(id);
 `ScheduleOptions` supports `{ delay?, at?, cron?, retry? }`. All scheduled
 emissions live strictly in memory and are lost on process restart (an optional
 `persistent` field exists on the TypeScript interface only and is **not
-implemented**). The standalone `EventScheduler` class — `schedule(event, data,
-options, emitFn)`, `cancel(id)`, `cancelAll()` — is also exported.
+implemented**). Note that `EventScheduler`'s `cron` parser is a minimal stub
+recognizing only four literal expressions (`'* * * * *'`, `'*/5 * * * *'`,
+`'0 * * * *'`, `'0 0 * * *'`) and silently falling back to a 1-hour interval for
+any other cron string — use [`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx)
+for production cron jobs. The standalone `EventScheduler` class —
+`schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — is also
+exported.
 
 ## Where it's used in the stack {#where-its-used-in-the-stack}
 

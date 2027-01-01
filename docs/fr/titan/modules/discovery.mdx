@@ -1,22 +1,22 @@
 ---
 id: "fr/titan/modules/discovery"
 slug: "/fr/docs/titan/modules/discovery"
-title: "titan-discovery — Découverte de services"
-description: "Enregistrez des instances de services et découvrez les points de terminaison disponibles via un registre adossé à Redis."
+title: "titan-discovery : découverte de services"
+description: "Enregistrez des instances de service et découvrez les points de terminaison disponibles via un registre adossé à Redis."
 locale: "fr"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "d275040b8c7360c8"
+canonicalSha256: "9cd7da644c7ddf14"
 ---
 
 # titan-discovery {#titan-discovery}
 
 <span class="module-badge">officiel · @omnitron-dev/titan-discovery</span>
 
-Découverte de services adossée à Redis avec heartbeats basés sur le TTL,
-diffusion d'événements par pub/sub, intégration automatique à Netron afin que
-les clients puissent résoudre les services sans URL codées en dur, enregistrement
-atomique par script Lua pour éviter les situations de compétition et nouvelles
-tentatives avec backoff exponentiel en cas d'échec de heartbeat.
+Découverte de services adossée à Redis avec battements de cœur basés sur un TTL,
+diffusion d'événements pub/sub, intégration Netron automatique afin que les clients
+puissent résoudre les services sans URL codées en dur, enregistrement atomique par
+script Lua pour éviter les conditions de concurrence, et réessais avec backoff
+exponentiel en cas d'échec des battements de cœur.
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
@@ -25,13 +25,11 @@ pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 ## Quand l'utiliser {#when-you-need-it}
 
 - **Topologie de services dynamique.** Les pods apparaissent et disparaissent
-  (mise à l'échelle automatique, déploiements continus) ; la découverte maintient
-  la table de routage à jour.
+  (autoscaling, déploiements progressifs) ; la découverte maintient la table de routage à jour.
 - **Résolution de service à service.** L'appelant interroge
   `users@1.0.0` sans savoir quels pods l'hébergent.
-- **Routage tenant compte de l'état de santé.** Les nœuds défaillants sont
-  automatiquement retirés du registre lorsque les heartbeats s'arrêtent et que
-  le TTL expire.
+- **Routage sensible à l'état de santé.** Les nœuds défaillants sont automatiquement
+  retirés du registre lorsque les battements de cœur s'arrêtent et que le TTL expire.
 
 ## Démarrage rapide {#quickstart}
 
@@ -61,33 +59,35 @@ class AppModule {}
 ## `DiscoveryModuleOptions` {#discoverymoduleoptions}
 
 `forRoot()` accepte `DiscoveryModuleOptions`, qui étend `DiscoveryOptions`
-(les champs de heartbeat et de pub/sub) avec les trois champs de câblage du
-module (`redisUrl`, `redisOptions`, `enableNetronIntegration`).
+(les champs de battement de cœur et pub/sub) avec les trois champs de câblage du module
+(`redisUrl`, `redisOptions`, `enableNetronIntegration`).
 
-| Option                       | Type                                          | Par défaut                         |
-| ---------------------------- | --------------------------------------------- | ---------------------------------- |
-| `heartbeatInterval`          | `number` (ms)                                 | `5_000`                            |
-| `heartbeatTTL`               | `number` (ms)                                 | `15_000`                           |
-| `pubSubEnabled`              | `boolean`                                     | `false`                            |
-| `pubSubChannel`              | `string`                                      | `'titan:discovery:events'`         |
-| `clientMode`                 | `boolean` (pas d'enregistrement, consommation seule) | `false`                     |
-| `redisPrefix`                | `string`                                      | `'titan:discovery'`                |
-| `maxRetries`                 | `number`                                      | `3`                                |
-| `retryDelay`                 | `number` (ms)                                 | `1_000`                            |
-| `redisUrl`                   | `string`                                      | —                                  |
-| `redisOptions`               | `any`                                         | —                                  |
-| `enableNetronIntegration`    | `boolean`                                     | `true`                             |
-| `registerExisting`           | `boolean` — enregistrer au démarrage les services déjà exposés sur Netron | `true` |
+| Option                       | Type                                  | Par défaut                         |
+| ---------------------------- | ------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                         | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                         | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                             | `false`                            |
+| `pubSubChannel`              | `string`                              | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (pas d'enregistrement, consommation uniquement) | `false`        |
+| `redisPrefix`                | `string`                              | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                              | `3`                                |
+| `retryDelay`                 | `number` (ms)                         | `1_000`                            |
+| `redisUrl`                   | `string`                              | —                                  |
+| `redisOptions`               | `any`                                 | —                                  |
+| `enableNetronIntegration`    | `boolean`                             | `true`                             |
+| `registerExisting`           | `boolean` — enregistre les services déjà exposés sur Netron au démarrage | `true` |
 
-Utilisez `createDiscoveryModule(options)` ou `DiscoveryModuleToken` lorsque vous
-composez ou injectez le module dynamique par programmation. Notez que
+Utilisez `createDiscoveryModule(options)` ou `DiscoveryModuleToken` lors de la composition
+ou de l'injection du module dynamique par programme. Notez que
 `DiscoveryModule.forRoot` ne fournit aucune option `forRootAsync` ni `isGlobal`,
-que `pubSubChannel` est configuré indépendamment de `redisPrefix`, et qu'un
-client Redis autonome créé à partir de `redisUrl` / `redisOptions` (au lieu d'un
-client `titan-redis` géré) n'est pas fermé automatiquement lors de `onStop()`.
+que `pubSubChannel` est configuré indépendamment de `redisPrefix`, et qu'un client
+Redis autonome créé à partir de `redisUrl` / `redisOptions` est encapsulé avec
+`onDestroy()` afin que Nexus le déconnecte automatiquement lors de l'arrêt (y compris
+lors d'un rollback au démarrage), tandis que les clients `TitanRedisModule` appartenant
+à l'appelant restent ouverts.
 
-> `heartbeatTTL` doit être ≥ `3 × heartbeatInterval`. Un ratio de 3 heartbeats
-> manqués offre un bon équilibre entre une éviction prématurée
+> `heartbeatTTL` doit être ≥ `3 × heartbeatInterval`. Un ratio de
+> 3 battements de cœur manqués offre un bon équilibre entre une éviction prématurée
 > (`TTL < 2×`) et une reprise lente (`TTL > 5×`).
 
 ## `DiscoveryService` — l'API {#discoveryservice--the-api}
@@ -111,13 +111,13 @@ class AdminService {
 
 | Méthode                                                                           | Rôle                                             |
 | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `registerNode(nodeId, address, services)`                                         | Enregistrer manuellement ce nœud (`IDiscoveryService`) |
-| `deregisterNode(nodeId)`                                                          | Désenregistrer manuellement (`IDiscoveryService`) |
-| `registerService(service)`                                                        | Annoncer un nouveau service hébergé par ce nœud (`IDiscoveryService`) |
-| `unregisterService(serviceName)`                                                  | Retirer un service de ce nœud (`IDiscoveryService`) |
-| `updateNodeAddress(nodeId, address)`                                              | Modifier l'URL joignable (`IDiscoveryService`)   |
-| `updateNodeServices(nodeId, services)`                                            | Remplacer la liste des services (`IDiscoveryService`) |
-| `updateAddress(address)`                                                          | Auto-mise à jour avec `this.nodeId` (`DiscoveryService` uniquement) |
+| `registerNode(nodeId, address, services)`                                         | Enregistre manuellement ce nœud (`IDiscoveryService`) |
+| `deregisterNode(nodeId)`                                                          | Désenregistre manuellement ce nœud (`IDiscoveryService`) |
+| `registerService(service)`                                                        | Annonce un nouveau service hébergé par ce nœud (`IDiscoveryService`) |
+| `unregisterService(serviceName)`                                                  | Retire un service de ce nœud (`IDiscoveryService`) |
+| `updateNodeAddress(nodeId, address)`                                              | Modifie l'URL joignable (`IDiscoveryService`)    |
+| `updateNodeServices(nodeId, services)`                                            | Remplace la liste des services (`IDiscoveryService`) |
+| `updateAddress(address)`                                                          | Auto-mise à jour utilisant `this.nodeId` (`DiscoveryService` uniquement) |
 | `updateServices(services)`                                                        | Auto-mise à jour des services (`DiscoveryService` uniquement) |
 
 ### Découverte {#discovery}
@@ -126,14 +126,14 @@ class AdminService {
 | -------------------------------------------- | -------------------------------- |
 | `getActiveNodes()`                           | `Promise<NodeInfo[]>` (`IDiscoveryService` ; nettoie les nœuds expirés) |
 | `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>` (`IDiscoveryService`) |
-| `findNodes()`                                | `Promise<NodeInfo[]>` (`DiscoveryService` uniquement — ne prend aucun argument, ignore `cleanupInactiveNodes`, renvoie `[]` en cas d'erreur Redis) |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>` (`DiscoveryService` uniquement — y compris les nœuds expirés) |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (`DiscoveryService` uniquement — ne prend aucun argument, ignore `cleanupInactiveNodes`, retourne `[]` en cas d'erreur Redis) |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (`DiscoveryService` uniquement — inclut les nœuds expirés) |
 | `isNodeActive(nodeId)`                       | `Promise<boolean>` (`IDiscoveryService`) |
 | `nodeExists(nodeId)`                         | `Promise<boolean>` (`DiscoveryService` uniquement) |
 | `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (`DiscoveryService` uniquement) |
 
-La classe concrète `DiscoveryService` expose également des accesseurs d'état
-synchrones : `getNodeId()`, `getAddress()`, `getServices()` et `isRegistered()`.
+La classe concrète `DiscoveryService` expose également des accesseurs d'état synchrones :
+`getNodeId()`, `getAddress()`, `getServices()` et `isRegistered()`.
 
 ### Événements {#events}
 
@@ -145,28 +145,27 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-Lorsque `pubSubEnabled: true`, les événements d'enregistrement et de mise à jour
-se propagent **immédiatement** via Redis pub/sub. Avec pub/sub désactivé, les
-pairs ne voient les changements qu'à leur prochain appel à `getActiveNodes` /
-`findNodesByService` — suffisant pour une synchronisation périodique, mais trop
-lent pour un basculement rapide.
+Lorsque `pubSubEnabled: true`, les événements d'enregistrement et de mise à jour se propagent
+**immédiatement** via Redis pub/sub. Lorsque pub/sub est désactivé, les pairs ne voient
+les changements qu'à leur prochain appel à `getActiveNodes` / `findNodesByService` —
+ce qui convient pour une synchronisation périodique, mais est trop lent pour un basculement rapide.
 
 ## Structure des clés Redis {#redis-key-layout}
 
-Le module gère quatre espaces de noms sous `redisPrefix` (par défaut
+Le module possède quatre espaces de noms sous `redisPrefix` (par défaut
 `titan:discovery`) :
 
 | Clé                                      | Type   | Rôle                                                       |
 | ---------------------------------------- | ------ | ---------------------------------------------------------- |
 | `titan:discovery:nodes:{nodeId}`         | Hash   | Métadonnées du nœud : adresse, services, horodatage        |
-| `titan:discovery:heartbeat:{nodeId}`     | String | Marqueur à TTL — son existence signifie « nœud actif »     |
+| `titan:discovery:heartbeat:{nodeId}`     | String | Marqueur associé à un TTL — son existence signifie « nœud actif » |
 | `titan:discovery:index:nodes`            | Set    | Index de tous les nodeId connus (nettoyé à l'expiration)   |
 | `titan:discovery:events` (pub/sub)       | —      | Canal de notification pour `pubSubEnabled: true`           |
 
 Un nœud est considéré comme actif si et seulement si sa clé `heartbeat:{nodeId}`
-existe encore. Le script Lua qui publie un heartbeat actualise de manière
-atomique à la fois le hash du nœud et le marqueur de heartbeat avec le même TTL
-— aucun état intermédiaire.
+existe encore. Le script Lua qui publie un battement de cœur actualise à la fois
+le hash du nœud et le marqueur de battement de cœur de façon atomique avec le même
+TTL — aucun état intermédiaire n'est possible.
 
 ## Fonctionnement {#how-it-works}
 
@@ -200,54 +199,51 @@ Le script Lua rend l'enregistrement atomique :
 réussissent ensemble ou échouent ensemble. **Aucun état partiel dans le
 registre.**
 
-## Comportement de nouvelle tentative du heartbeat {#heartbeat-retry-behaviour}
+## Comportement de réessai des battements de cœur {#heartbeat-retry-behaviour}
 
-Lorsqu'un heartbeat échoue (incident Redis, micro-coupure réseau), le service
+Lorsqu'un battement de cœur échoue (incident Redis, micro-coupure réseau), le service
 réessaie avec un backoff exponentiel :
 
-| Tentative | Délai avant nouvelle tentative              |
-| --------- | ------------------------------------------- |
-| 1         | `retryDelay × 1` (1 s par défaut)           |
-| 2         | `retryDelay × 2` (2 s)                      |
-| 3         | `retryDelay × 4` (4 s)                      |
-| ...       | `retryDelay × 2^(attempt-1)`                |
+| Tentative | Délai avant nouvelle tentative             |
+| --------- | ------------------------------------------ |
+| 1         | `retryDelay × 1` (1 s par défaut)          |
+| 2         | `retryDelay × 2` (2 s)                     |
+| 3         | `retryDelay × 4` (4 s)                     |
+| ...       | `retryDelay × 2^(attempt-1)`               |
 
-Après épuisement de `maxRetries`, le heartbeat est abandonné et un
-avertissement est journalisé. Les heartbeats périodiques sont sérialisés via
-`PeriodicProbe` (non référencé via `unref`, en ignorant les ticks qui se
-chevauchent) ; les changements d'enregistrement explicites (`registerNode`,
-`registerService`, `unregisterService`, `setServices`, `setAddress`) font
-avancer `heartbeatRevision` et réveillent le backoff de nouvelle tentative afin
-que des réponses en cours obsolètes après l'arrêt ou après des modifications
-d'enregistrement plus récentes ne puissent pas enregistrer un nœud ni émettre
-d'événements périmés. L'arrêt nettoie également tout enregistrement initial en
-attente avant que sa première réponse ne se stabilise. Le tick périodique
-suivant (5 s plus tard par défaut) tente de nouveau — ainsi, une panne Redis
-prolongée entraîne l'éviction du nœud une fois le TTL écoulé sans
-rafraîchissement réussi.
+Une fois `maxRetries` atteint, le battement de cœur est abandonné et un
+avertissement est journalisé. Les battements de cœur périodiques sont sérialisés via `PeriodicProbe`
+(déréférencé, ignorant les déclenchements qui se chevauchent) ; les modifications explicites d'enregistrement
+(`registerNode`, `registerService`, `unregisterService`, `setServices`,
+`setAddress`) incrémentent `heartbeatRevision` et interrompent l'attente de réessai afin que des réponses
+obsolètes encore en vol après l'arrêt ou après des modifications d'enregistrement plus récentes ne puissent ni
+enregistrer un nœud ni émettre d'événements obsolètes. L'arrêt nettoie également tout enregistrement initial
+en attente avant que sa première réponse n'aboutisse. Le cycle périodique suivant (5 s plus tard par défaut)
+effectue une nouvelle tentative — ainsi, une panne prolongée de Redis entraîne l'éviction du nœud
+dès que le TTL expire sans actualisation réussie.
 
-## Guide de réglage du TTL {#ttl-tuning-guide}
+## Guide d'ajustement du TTL {#ttl-tuning-guide}
 
-| Scénario                                | `heartbeatInterval` | `heartbeatTTL` | Pourquoi                                               |
-| --------------------------------------- | :-----------------: | :------------: | ------------------------------------------------------ |
-| Par défaut (usage général)              | 5 s                 | 15 s           | Détecter un pod mort en moins de 15 s                  |
-| Basculement rapide (ex. : trading)      | 1 s                 | 3 s            | Éviction en 3 s ; ~3× plus d'opérations Redis/s/pod    |
-| Flotte IoT peu active                   | 30 s                | 120 s          | Tolère les réseaux lents ; perte d'un nœud en 2 min    |
-| Mise à l'échelle automatique agressive  | 2 s                 | 6 s            | Les décisions de réduction reflètent la topologie en 6 s |
-| Redis géré lent (p99 élevé)             | 10 s                | 60 s           | Survit aux pics de latence Redis sans éviction         |
+| Scénario                              | `heartbeatInterval` | `heartbeatTTL` | Pourquoi                                           |
+| ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
+| Par défaut (usage général)            | 5 s                 | 15 s           | Détecte un pod hors service en 15 s                |
+| Basculement rapide (par ex. trading)  | 1 s                 | 3 s            | Éviction en 3 s ; ~3× plus d'opérations Redis/s/pod |
+| Flotte IoT peu active                 | 30 s                | 120 s          | Tolère les réseaux lents ; la perte d'un nœud prend 2 min |
+| Autoscaling agressif                  | 2 s                 | 6 s            | Les décisions de réduction reflètent la topologie en 6 s |
+| Redis managé lent (p99 élevé)         | 10 s                | 60 s           | Absorbe les pics de latence Redis sans éviction    |
 
-Règles pratiques :
+Règles empiriques :
 
-- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — toute valeur plus serrée
-  évince des nœuds sains lors d'un simple incident Redis.
-- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — toute valeur plus large
-  n'apporte guère plus qu'une absence totale de heartbeat.
-- **Pods × `1 / heartbeatInterval` = débit de base en opérations Redis/s.** Avec
-  100 pods à un intervalle de 5 s, cela représente 20 ops/s — négligeable. Avec
-  100 pods à un intervalle de 1 s, cela donne 100 ops/s — toujours peu coûteux,
-  mais prévoyez le dimensionnement de Redis.
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — tout réglage plus serré
+  éjecte des nœuds sains lors d'un simple incident Redis.
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — tout réglage plus lâche
+  est à peine préférable à l'absence totale de battement de cœur.
+- **Pods × `1 / heartbeatInterval` = opérations Redis/s de base.** Avec
+  100 pods et un intervalle de 5 s, cela représente 20 ops/s — négligeable. Avec 100
+  pods et un intervalle de 1 s, cela représente 100 ops/s — toujours peu coûteux, mais anticipez
+  le dimensionnement de Redis.
 
-## Topologie multirégion {#multi-region-topology}
+## Topologie multi-région {#multi-region-topology}
 
 ```mermaid
 flowchart LR
@@ -268,31 +264,32 @@ flowchart LR
   R_EU -. cross-region replication .-> R_US
 ```
 
-Pour le multirégion, deux modèles fonctionnent :
+En multi-région, deux architectures fonctionnent :
 
-1. **Un Redis par région, sans réplication croisée.** Chaque région possède son
-   propre registre de découverte. Les clients au sein d'une région ne voient que
-   les services locaux. Les appels inter-régions passent par un ingress explicite,
-   et non par la découverte. Plus simple, latence plus faible, rayon d'impact
+1. **Un Redis par région, sans réplication croisée.** Chaque région
+   dispose de son propre registre de découverte. Les clients d'une région ne voient
+   que les services locaux. Les appels inter-régions passent par un ingress
+   explicite, et non par la découverte. Plus simple, latence plus faible, rayon d'impact
    réduit.
-2. **Redis répliqué entre régions (ou Redis Global géré).** Chaque région voit
-   chaque nœud. Attention à la dérive d'horloge — `timestamp` sur `NodeInfo`
-   devient imprécis entre régions ; utilisez `findNodesByService` plutôt qu'un
-   tri « du plus récent au plus ancien ».
+2. **Redis répliqué entre régions (ou Redis Global managé).**
+   Chaque région voit chaque nœud. Attention à la dérive d'horloge —
+   `timestamp` sur `NodeInfo` perd en précision entre régions ; utilisez
+   `findNodesByService` plutôt qu'un tri « du plus récent au plus ancien ».
 
-Le modèle (1) est presque toujours la bonne réponse, sauf si vous avez une
+L'approche (1) est presque toujours la bonne réponse, sauf si vous avez une
 raison impérieuse de vouloir une vue globale unique.
 
 ## Mode Sentinel / cluster {#sentinel--cluster-mode}
 
-`titan-discovery` consomme le client `Redis` fourni par `titan-redis` — les modes
-Sentinel et cluster fonctionnent de manière transparente. Le script Lua et le
-canal pub/sub sont correctement routés en mode cluster car les quatre
-clés/canaux partagent le même préfixe (`titan:discovery:*`) et donc le même
-slot de hachage lorsque des hashtags sont utilisés.
+`titan-discovery` consomme n'importe quel client `Redis` fourni par
+`titan-redis` — les modes Sentinel et cluster fonctionnent de manière
+transparente. Le script Lua et le canal pub/sub sont correctement routés
+en mode cluster, car les quatre clés/canaux partagent le même
+préfixe (`titan:discovery:*`) et donc le même hash slot lorsque
+des hash-tags sont utilisés.
 
-Si vous opérez en mode cluster, configurez `redisPrefix` avec un encadrement
-de hashtag :
+Si vous opérez en mode cluster, configurez `redisPrefix` avec un
+encapsuleur de hash-tag :
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -300,22 +297,19 @@ DiscoveryModule.forRoot({
 });
 ```
 
-Cela garantit que l'atomicité multiclé du script Lua est préservée en mode
-cluster.
+Cela garantit que l'atomicité multi-clés du script Lua est préservée en
+mode cluster.
 
 ## Intégration Netron {#netron-integration}
 
-Lorsque `enableNetronIntegration: true` (par défaut), le module enregistre un
-service `NetronDiscoveryIntegration` qui s'abonne à deux événements Netron :
+Lorsque `enableNetronIntegration: true` (par défaut), le module enregistre un service `NetronDiscoveryIntegration` qui s'abonne à deux événements Netron :
 
-| Événement Netron                | Action de découverte                            |
-| ------------------------------- | ----------------------------------------------- |
-| `NETRON_EVENT_SERVICE_EXPOSE`   | `discovery.registerService({ name, version })`  |
-| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`             |
+| Événement Netron              | Action de découverte                          |
+| ----------------------------- | --------------------------------------------- |
+| `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
+| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
 
-Cela signifie que **vous n'appelez pas `registerService` manuellement** dans les
-applications normales — exposer un `@Service` via Netron l'annonce
-automatiquement.
+Cela signifie que **vous n'appelez pas `registerService` manuellement** dans les applications normales — l'exposition d'un `@Service` via Netron l'annonce automatiquement.
 
 ```typescript
 @Service('users@1.0.0')
@@ -330,16 +324,11 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-L'intégration réenregistre également les services existants lors de son propre
-démarrage (`registerExisting: true`, par défaut) et expose `setEnabled()`,
-`isEnabled()`, `isActive()` et `resyncServices()`.
-(`NetronDiscoveryIntegrationOptions.includeMetadata` est déclaré, mais marqué
-`NOT IMPLEMENTED` dans la `v0.4.46`.)
+L'intégration réenregistre également les services existants à son propre démarrage (`registerExisting: true`, par défaut) et expose `setEnabled()`, `isEnabled()`, `isActive()` et `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` est déclaré mais marqué `NOT IMPLEMENTED` dans la version `v0.4.46`.)
 
 ## Mode client {#client-mode}
 
-Pour les pods qui consomment uniquement le registre (qui n'hébergent pas de services —
-passerelles, interfaces d'administration, ordonnanceurs) :
+Pour les pods qui ne font que consulter le registre (et n'hébergent pas de services — passerelles, interfaces d'administration, ordonnanceurs) :
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -352,20 +341,19 @@ En mode client :
 - Aucun heartbeat n'est publié ; le pod n'apparaît jamais dans le registre.
 - L'abonné pub/sub continue de fonctionner — les événements sont reçus normalement.
 - Les recherches (`findNodesByService`, `getActiveNodes`) fonctionnent normalement.
-- `registerNode` / `registerService` ne lèvent aucune erreur mais n'ont aucun
-  effet observable par les pairs.
+- `registerNode` et `registerService` ne lèvent aucune erreur mais ne produisent aucun effet observable par les pairs.
 
-## Scénarios de panne — ce qui se passe, sur quoi alerter {#failure-scenarios--what-happens-what-to-alert-on}
+## Scénarios de panne — que se passe-t-il, sur quoi alerter {#failure-scenarios--what-happens-what-to-alert-on}
 
-| Scénario                              | Comportement de la découverte                         | Sur quoi alerter                       |
-| ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
-| Plantage d'un pod                     | Le heartbeat s'arrête ; le TTL expire après `heartbeatTTL` ; éviction à terme | Éviction dans le journal `cleanupInactiveNodes` |
-| Blocage d'un pod (plus de boucle de heartbeat) | Identique au plantage                        | Sonde de vivacité au niveau du processus |
+| Scénario                              | Comportement de la découverte                         | Élément sur lequel alerter              |
+| ------------------------------------- | ----------------------------------------------------- | --------------------------------------- |
+| Plantage d'un pod                     | Le heartbeat s'arrête ; le TTL expire après `heartbeatTTL` ; finit par être évincé | Éviction dans le journal `cleanupInactiveNodes` |
+| Blocage d'un pod (boucle de travail du heartbeat inactive) | Identique à un plantage              | Sonde de vivacité au niveau du processus |
 | Redis brièvement indisponible         | Le heartbeat réessaie avec backoff ; récupère généralement | Avertissements `heartbeat failed` persistants |
-| Panne prolongée de Redis > TTL        | Tous les pods sont évincés des vues des autres        | Événement d'astreinte critique         |
-| Scission du cluster (partition réseau) | Chaque côté éjecte l'autre ; récupère lorsque la partition est résorbée | Chute brutale de la taille du registre |
-| Canal pub/sub mal configuré           | Les événements ne se propagent pas ; la découverte fonctionne toujours par polling | Incohérence de `pubSubEnabled` dans la configuration |
-| Nombreux pods, `heartbeatInterval` lent | Registre obsolète ; les nouveaux pods mettent longtemps à être vus | Définir `heartbeatInterval` < `5_000` |
+| Panne prolongée de Redis > TTL        | Tous les pods sont évincés des vues des autres pods   | Alerte d'astreinte critique             |
+| Scission du cluster (partition réseau) | Chaque côté éjecte l'autre ; récupère une fois la partition résolue | Chute brutale de la taille du registre |
+| Canal pub/sub mal configuré           | Les événements ne se propagent pas ; la découverte continue via le polling | Incohérence de `pubSubEnabled` dans la configuration |
+| Nombreux pods, `heartbeatInterval` lent | Registre obsolète ; les nouveaux pods mettent du temps à être détectés | Définir `heartbeatInterval` < `5_000` |
 
 ## Jetons {#tokens}
 
@@ -376,73 +364,43 @@ En mode client :
 | `REDIS_TOKEN` (jeton spécifique à la découverte `TitanDiscovery:Redis`, non réexporté depuis `titan-redis`) |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
 
-> La réexportation de `LOGGER_TOKEN` depuis `discovery/types.ts` est **strictement
-> interne** pour éviter les dépendances circulaires. Importez toujours `LOGGER_TOKEN` depuis
-> `@omnitron-dev/titan/module/logger`.
+> La réexportation de `LOGGER_TOKEN` depuis `discovery/types.ts` est **strictement interne** afin d'éviter les dépendances circulaires. Importez toujours `LOGGER_TOKEN` depuis `@omnitron-dev/titan/module/logger`.
 
 ## Cycle de vie {#lifecycle}
 
 `DiscoveryModule` implémente :
 
-- `async onStart(app)` — `DiscoveryService.onStart()` ouvre
-  pub/sub s'il est activé, enregistre ce nœud et démarre le heartbeat ;
-  `NetronDiscoveryIntegration` s'abonne aux événements Netron.
-- `async onStop(app)` — `DiscoveryService.onStop()` arrête le heartbeat,
-  désenregistre ce nœud (au mieux) et ferme pub/sub.
+- `async onStart(app)` — `DiscoveryService.onStart()` ouvre le canal pub/sub s'il est activé, enregistre ce nœud et démarre le heartbeat ; `NetronDiscoveryIntegration` s'abonne aux événements Netron.
+- `async onStop(app)` — `DiscoveryService.onStop()` arrête le heartbeat, désenregistre ce nœud (au mieux) et ferme le canal pub/sub.
 
 Hooks au niveau du service (exécutés dans l'ordre des dépendances à partir des hooks du module) :
 
-- `onInit()` — journalise l'initialisation en debug (configuration sans opération).
-- `onStart()` — ouvre pub/sub, enregistre le nœud, démarre le minuteur de heartbeat (non redémarrable : appeler `onStart()` après `onStop()` lève `Errors.conflict`).
-- `onStop()` — arrêt gracieux : arrête le minuteur, tente le désenregistrement,
-  se désabonne.
-- `onDestroy()` — nettoyage final. Lorsque `DiscoveryModule.forRoot` crée un
-  client Redis autonome à partir de `redisUrl` ou `redisOptions`, Nexus déconnecte
-  uniquement ce client appartenant au module (y compris lors d'un rollback au démarrage) sans fermer
-  les clients `TitanRedisModule` appartenant à l'appelant.
+- `onInit()` — journalise l'initialisation en mode debug (configuration sans opération).
+- `onStart()` — ouvre le canal pub/sub, enregistre le nœud, démarre le minuteur de heartbeat (non redémarrable : appeler `onStart()` après `onStop()` lève `Errors.conflict`).
+- `onStop()` — arrêt gracieux : arrête le minuteur, tente un désenregistrement, se désabonne.
+- `onDestroy()` — nettoyage final. Lorsque `DiscoveryModule.forRoot` crée un client Redis autonome à partir de `redisUrl` ou `redisOptions`, Nexus déconnecte uniquement ce client détenu par le module (y compris lors d'un rollback au démarrage) sans fermer les clients `TitanRedisModule` détenus par l'appelant.
 
-Avec `clientMode: true`, `onStart` ouvre tout de même pub/sub (afin que les événements
-arrivent) mais ignore l'enregistrement et le heartbeat.
+Avec `clientMode: true`, `onStart` ouvre tout de même le canal pub/sub (pour que les événements arrivent) mais ignore l'enregistrement et le heartbeat.
 
 ## Notes de performance {#performance-notes}
 
-- **Coût du heartbeat.** Un script Lua EVAL par pod et par
-  `heartbeatInterval`. À la valeur par défaut de 5 s, 100 pods → 20 EVAL/s
-  à l'échelle du cluster. Chaque script touche trois clés.
-- **Coût des recherches.** `findNodesByService` lit `index:nodes` (SMEMBERS)
-  puis `getNodeInfo` pour chacun (HGETALL). Mettez le résultat en cache côté
-  client si vous l'appelez sur le chemin critique — le registre ne
-  change pas à chaque requête.
-- **Coût du pub/sub.** Chaque événement d'enregistrement ou de mise à jour correspond à un PUBLISH
-  + N callbacks SUBSCRIBE où N est le nombre de pods abonnés.
-  Négligeable jusqu'à plusieurs centaines de pods.
+- **Coût du heartbeat.** Un script Lua EVAL par pod et par `heartbeatInterval`. Avec la valeur par défaut de 5 s, 100 pods → 20 EVAL/s à l'échelle du cluster. Chaque script accède à trois clés.
+- **Coût de recherche.** `findNodesByService` lit `index:nodes` (SMEMBERS) puis `getNodeInfo` pour chacun (HGETALL). Mettez le résultat en cache côté client si vous l'appelez sur le chemin critique — le registre ne change pas à chaque requête.
+- **Coût pub/sub.** Chaque événement d'enregistrement ou de mise à jour correspond à un PUBLISH + N rappels SUBSCRIBE, où N est le nombre de pods abonnés. Négligeable jusqu'à plusieurs centaines de pods.
 
-## Anti-patterns {#anti-patterns}
+## Anti-modèles {#anti-patterns}
 
-- **`heartbeatInterval` trop long.** Détection lente de la perte d'un nœud. Choisissez
-  des intervalles tels que `heartbeatTTL = 3 × heartbeatInterval`.
-- **Stocker de l'état métier dans `services`.** La liste `ServiceInfo`
-  est constituée de métadonnées d'identité et de version. N'y entassez pas de compteurs de requêtes,
-  de feature flags ni de métadonnées par requête.
-- **Traiter la découverte comme faisant autorité pour le routage.** La découverte
-  vous indique *qui existe* ; l'équilibreur de charge / le client multi-backend
-  décide *qui appeler*. Associez-la à
-  [Netron multi-backend](../netron/multi-backend.md).
-- **Appel manuel à `registerNode` depuis le code applicatif.** L'intégration Netron
-  s'en charge. L'enregistrement manuel est réservé aux topologies inhabituelles (enregistreurs
-  sidecar, nœuds relayés par une passerelle).
-- **Partager Redis avec des espaces de clés non liés à forte cardinalité.**
-  La découverte touche un petit ensemble fixe de clés. Si le Redis principal
-  de votre application est très sollicité, dédiez un index de base de données distinct pour la découverte afin de garder
-  l'espace de clés propre.
-- **`heartbeatTTL` inférieur à 2 × l'intervalle.** Un simple
-  micro-incident Redis éjecte des nœuds sains — exactement au moment où votre application a le plus besoin
-  du registre.
+- **`heartbeatInterval` trop long.** Détection lente de la perte de nœuds. Choisissez des intervalles tels que `heartbeatTTL = 3 × heartbeatInterval`.
+- **Stocker de l'état métier dans `services`.** La liste `ServiceInfo` contient des métadonnées d'identité et de version. N'y empilez pas de compteurs de requêtes, de feature flags ou de métadonnées par requête.
+- **Considérer la découverte comme faisant autorité pour le routage.** La découverte vous indique *qui existe* ; le répartiteur de charge / client multi-backend décide *qui appeler*. Associez-la à [Netron multi-backend](../netron/multi-backend.md).
+- **Appel manuel de `registerNode` depuis le code applicatif.** L'intégration Netron s'en charge. L'enregistrement manuel est réservé aux topologies inhabituelles (agents sidecar d'enregistrement, nœuds relayés par passerelle).
+- **Partager Redis avec des espaces de clés sans rapport à forte cardinalité.** La découverte accède à un petit ensemble fixe de clés. Si l'instance Redis principale de votre application est très sollicitée, dédiez un index de base de données distinct à la découverte afin de garder son espace de clés propre.
+- **`heartbeatTTL` défini à moins de 2 × l'intervalle.** Le moindre incident Redis éjecte des nœuds sains — précisément au moment où votre application a le plus besoin du registre.
 
 ## Voir aussi {#see-also}
 
 - [Netron / Multi-backend](../netron/multi-backend.md) — s'associe à la découverte
-- [`titan-redis`](./redis.mdx) — magasin de stockage sous-jacent
+- [`titan-redis`](./redis.mdx) — magasin sous-jacent
 - [`titan-health`](./health.mdx) — l'état de santé pilote le heartbeat
-- [Cartographie des modules](./module-map.mdx#where-redis-sits) — recommandation de séparation des bases Redis
+- [Carte des modules](./module-map.mdx#where-redis-sits) — recommandation de séparation des bases Redis
 - [Matrice d'observabilité](./observability-matrix.mdx#titan-discovery) — ce que la découverte émet et journalise

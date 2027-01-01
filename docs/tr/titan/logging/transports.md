@@ -3,52 +3,95 @@ sidebar_position: 2
 id: "tr/titan/logging/transports"
 slug: "/tr/docs/titan/logging/transports"
 title: "Log Taşıyıcıları"
-description: "Log kayıtlarının gittiği yerler — asenkron stdout, ek hedef akışları ve asenkron ITransport alıcısı."
+description: "Log kayıtlarının nereye gittiği — asenkron stdout, ek hedef akışları ve asenkron ITransport hedefi."
 locale: "tr"
 canonicalId: "titan/logging/transports"
-canonicalSha256: "442f9fed5844dcca"
+canonicalSha256: "15646c48b678a3eb"
 ---
 
 # Log Taşıyıcıları {#log-transports}
 
-Titan'ın logger'ı Pino'dur. Her log satırı stdout'a gider (asenkron olarak veya ek alıcılar bulunduğunda `multistream` aracılığıyla). Bunun üzerine kayıtları başka yerlere dağıtmak için **iki** yolunuz vardır:
+Titan'ın loglayıcısı Pino'dur. Her log satırı stdout'a gider (asenkron olarak veya
+ek çıkış noktaları olduğunda `multistream` üzerinden). Bunun üzerine,
+kayıtları başka yerlere dağıtmak için **iki** yolunuz vardır:
 
-- **`destinations`** — ham Pino akışları. Her biri serileştirilmiş JSON satırını bir `Buffer`/chunk olarak alır ve doğrudan Pino'nun `multistream` yapısına bağlanır.
-- **`transports`** (`ITransport`) — `write(log)` metodu **tamamen serileştirilmiş ve yeniden nesneye ayrıştırılmış** her kaydı alan nesnelerdir; teslimat Pino'nun sıcak yolunun (hot path) **dışında** ve try/catch içinde **izole edilmiş** şekilde gerçekleşir. `flush()`, `LoggerService.flush()` tarafından beklenir.
+- **`destinations`** — ham Pino akışları (stream). Her biri serileştirilmiş
+  JSON satırını bir `Buffer`/parça (chunk) olarak alır ve doğrudan Pino'nun
+  `multistream` yapısına bağlanır.
+- **`transports`** (`ITransport`) — `write(log)` metodu, **tam olarak
+  serileştirilip tekrar nesneye ayrıştırılmış (parse edilmiş)** her kaydı alan,
+  Pino'nun sıcak yolunun (hot path) **dışında** teslim edilen ve `try/catch`
+  içinde **izole edilen** nesnelerdir. `flush()` metodu `LoggerService.flush()`
+  tarafından `await` ile beklenir.
 
-Her ikisi de işlevseldir. Bu sayfada önce yazma yolu, ardından `destinations`, sonra `transports` ve son olarak hangisinin ne zaman kullanılacağı ele alınmaktadır.
+Her ikisi de tam işlevseldir. Bu sayfada önce yazma yolu, ardından `destinations`,
+sonra `transports` ve son olarak hangisinin ne zaman kullanılacağı ele alınmaktadır.
 
 ## Gerçek yazma yolu: asenkron Pino akışları {#the-real-write-path-async-pino-streams}
 
-Modül başladığında (`LoggerModule.forRoot(...)`), `LoggerService` kök Pino logger'ını şu biçimlerden birinde oluşturur:
+Modül başlatıldığında (`LoggerModule.forRoot(...)`), `LoggerService`
+kök Pino loglayıcısını şu biçimlerden birinde oluşturur:
 
-- **`destinations` yok, `transports` yok, JSON çıktısı** — Pino, **asenkron bir stdout hedefine** (`pino.destination({ dest: 1, sync: false })`) yazar. Log çağrıları `write()` sistem çağrısında olay döngüsünü (event loop) bloklamaz. Neredeyse tüm üretim uygulamaları için varsayılan budur.
-- **Okunabilir (pretty) çıktı, ek alıcı yok** — Pino, bir `pino-pretty` akışı üzerinden doğrudan stdout'a yazar (bkz. [Çıktı biçimi](./overview.md)).
-- **`destinations` ve/veya `transports` yapılandırılmış** — Pino, stdout akışı **artı** her bir `destinations` akışı **artı** (herhangi bir transport kayıtlıysa) `ITransport` alıcılarını besleyen tek bir dağıtım (fan-out) akışı üzerinden `multistream` ile yazar. Kullanıcı tarafından sağlanan her `destinations` akışı, yavaş veya tamamen senkron bir tüketicinin Pino'nun sıcak yolunu ya da kardeş akışları kilitlememesi için asenkron bir iletici (forwarder) ile sarmalanır.
+- **`destinations` yok, `transports` yok, JSON çıktısı** — Pino,
+  **asenkron bir stdout hedefine** yazar (`pino.destination({ dest: 1, sync:
+  false })`). Log çağrıları `write()` sistem çağrısında olay döngüsünü (event
+  loop) bloklamaz. Hemen hemen her üretim uygulaması için varsayılan budur.
+- **Okunabilir (pretty) çıktı, ek çıkış noktası yok** — Pino, doğrudan stdout'a
+  giden bir `pino-pretty` akışı üzerinden yazar (bkz. [Çıktı biçimi](./overview.md)).
+- **`destinations` ve/veya `transports` yapılandırılmış** — Pino; stdout akışı
+  **artı** her `destinations` akışı **artı** (herhangi bir taşıyıcı kayıtlıysa)
+  `ITransport` hedeflerini süren tek bir dağıtım (fan-out) akışı üzerinden
+  `multistream` ile yazar. Kullanıcı tarafından sağlanan her `destinations` akışı,
+  `delivery?: 'sync' | 'async'` seçeneğini destekleyen, bekleyen arabelleğe alınmış
+  veriyi **1 MiB** (`MAX_PENDING_BYTES`) ile sınırlayan, **30 sn** yazma onay
+  zaman aşımı uygulayan ve yavaş ya da hatalı bir hedefin sarmalayıcıyı asla
+  `Writable`'ın hatalı durumuna sokmamasını veya kardeş akışları tıkamamasını
+  sağlamak için akış hatalarını izole eden **`LogSinkGuard`**
+  (`packages/titan/src/modules/logger/sink-guard.ts`) ile sarmalanır.
 
-Kaynak: `LoggerService.initialize` içindeki akış seçim dalı (`packages/titan/src/modules/logger/logger.service.ts`) ve aynı dosyadaki `wrapAsyncStream` ileticisi.
+Kaynak: `LoggerService.initialize` içindeki akış seçim dalı
+(`packages/titan/src/modules/logger/logger.service.ts`) ve `LogSinkGuard`
+(`packages/titan/src/modules/logger/sink-guard.ts`).
 
 ### `destinations` ile ek akışlara dağıtma {#fanning-out-to-extra-streams-with-destinations}
 
-`destinations`, aynı JSON log satırlarını stdout dışında bir yere — bir dosyaya, bir sokete, ikinci bir alıcıya — göndermenin ham akış yoludur. Her girdi ya ham bir `WritableStream` ya da `{ stream, level }` şeklindedir ve Pino tarafından biçimlendirilmiş JSON'u bir chunk olarak alır:
+`destinations`, aynı JSON log satırlarını stdout dışında bir yere — bir
+dosyaya, bir sokete, ikinci bir hedefe — göndermenin ham akış yoludur. Her
+girdi ya ham bir `WritableStream` ya da `{ stream, level?, delivery?: 'sync' | 'async' }`
+nesnesidir ve Pino biçimli JSON'ı parça (chunk) olarak alır:
 
 ```typescript
 import { createWriteStream } from 'node:fs';
 
 LoggerModule.forRoot({
   destinations: [
-    { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info' },
+    { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info', delivery: 'async' },
   ],
 })
 ```
 
-Stdout akışı her zaman ilk akış olarak dahil edilir; sizin girdileriniz bunun yanına eklenir. Dosya hedefleri için `pino.destination()` veya `fs.createWriteStream()` kullanın. Bu seçenek `ILoggerModuleOptions.destinations` üzerinde tiplenmiştir (`logger.types.ts` içindeki `ILoggerModuleOptions.destinations`).
+Çalışma zamanında her hedefin arabelleğe alma, düşen kayıt (drop) ve hata
+durumunu `loggerService.getSinkHealth(): LogSinkHealth[]` üzerinden
+inceleyebilirsiniz.
 
-### Asenkron stdout ve kapanma {#async-stdout-and-shutdown}
+stdout akışı her zaman ilk akış olarak dahil edilir; sizin girdileriniz
+bunun yanına eklenir. Dosya hedefleri için `pino.destination()` veya
+`fs.createWriteStream()` kullanın. Bu seçenek `ILoggerModuleOptions.destinations`
+üzerinde tiplenmiştir (`logger.types.ts` içindeki `ILoggerModuleOptions.destinations`).
 
-Stdout asenkron hedef olduğunda, süreç zorla sonlandırılırsa arabellekteki (buffered) satırlar kaybolabilir. Temiz bir çıkışta kurtarılabilenleri kurtarmak için `LoggerService`, `beforeExit`, `SIGTERM` ve `SIGINT` üzerine süreç genelinde bir boşaltma kancası (flush hook) kurar ve kayıtlı her asenkron hedefte `flushSync()` çağırır (`LoggerService.installFlushOnExit`). `SIGKILL` yine de boşaltılmamış veriyi kaybeder — bunun için kullanıcı alanında (user-space) bir kurtarma yolu yoktur.
+### Asenkron stdout ve kapanış {#async-stdout-and-shutdown}
 
-Boşaltma kancası **süreç başına bir kez** kurulur ve her `LoggerService` örneğinin hedefini paylaşılan bir `Set` içinde izler; böylece tekrarlanan başlatmalar (testler, hot-reload) ne boşaltmayı atlar ne de çift boşaltma yapar.
+stdout asenkron hedef olduğunda, süreç zorla sonlandırılırsa arabellekteki
+satırlar kaybolabilir. Temiz bir çıkışta kurtarabileceği verileri kurtarmak
+için `LoggerService`, `beforeExit`, `SIGTERM` ve `SIGINT` olaylarına kayıtlı
+tüm asenkron hedeflerde `flushSync()` çağıran süreç genelinde bir boşaltma
+(flush) kancası kurar (`LoggerService.installFlushOnExit`). `SIGKILL`
+durumunda yine de boşaltılmamış veriler kaybolur — bunun için kullanıcı
+alanında (user-space) bir kurtarma yolu yoktur.
+
+Boşaltma kancası **süreç başına bir kez** kurulur ve her `LoggerService`
+örneğinin hedefini paylaşılan bir `Set` içinde izler; böylece tekrarlanan
+başlatmalar (testler, hot-reload) ne boşaltmayı atlar ne de çift boşaltma yapar.
 
 ## `ITransport` arayüzü {#the-itransport-interface}
 
@@ -60,16 +103,33 @@ interface ITransport {
 }
 ```
 
-Yalnızca `name` ve `write` zorunludur; `flush` isteğe bağlıdır. `dispose()` metodu, `filter` kancası ve `bufferSize`/`flushEveryMs` seçenekleri yoktur. (Tanım: `logger.types.ts` içindeki `ITransport` arayüzü.)
+Yalnızca `name` ve `write` zorunludur; `flush` isteğe bağlıdır. `dispose()`
+metodu, `filter` kancası veya `bufferSize`/`flushEveryMs` seçenekleri yoktur.
+(Tanım: `logger.types.ts` içindeki `ITransport` arayüzü.)
 
-### `write()` nasıl çalıştırılır {#how-write-is-driven}
+### `write()` nasıl tetiklenir {#how-write-is-driven}
 
-Kayıtlı bir transport'un `write()` metodu **her log satırı için** şu garantilerle çağrılır (`LoggerService.createTransportFanout`):
+Kayıtlı bir taşıyıcının `write()` metodu, şu garantilerle **her log satırı
+için çağrılır** (`LoggerService.createTransportFanout`):
 
-- **Tamamen serileştirilmiş ve yeniden nesneye ayrıştırılmış kaydı alır.** Dağıtım akışı Pino'nun `multistream` yapısında yer aldığından tam olarak Pino'nun ürettiği çıktıyı — yani JSON'u — alır ve servis `write(record)` çağrısını yapmadan önce bunu `JSON.parse` ile ayrıştırır. (Bir satır bir şekilde geçerli JSON değilse, bunun yerine ham dize iletilir.)
-- **İşlemci sonrası, seviye filtresi sonrası.** Kayıtlar [işlemci hattı](./processors.md) onları dönüştürdükten/eledikten sonra ve yalnızca seviye filtresinden geçen loglar için ulaşır.
-- **Sıcak yolun dışında.** Teslimat bir makro görev (`setImmediate`) sonrasına ertelenir; bu nedenle yavaş veya senkron bir `transport.write` hiçbir zaman Pino'nun sıcak yolunu bloklayamaz (`createTransportFanout` içindeki `setImmediate`).
-- **Hata izolasyonlu.** Her transport kendi try/catch bloğu içinde çalışır ve reddedilen (rejected) promise'lar yutulur — hata fırlatan veya reddeden bir transport hiçbir zaman loglamayı bozamaz veya kardeş transport'ları etkileyemez (`createTransportFanout` içindeki transport başına try/catch).
+- **Tam olarak serileştirilip tekrar nesneye ayrıştırılmış kaydı alır.**
+  Dağıtım (fan-out) akışı Pino'nun `multistream` yapısının içinde yer alır;
+  bu yüzden Pino'nun ürettiği çıktıyı — yani JSON'ı — birebir alır ve servis
+  `write(record)` çağrısından önce bunu `JSON.parse` ile ayrıştırır. (Bir
+  satır bir şekilde geçerli JSON değilse, bunun yerine ham dize geçirilir.)
+- **İşlemci sonrası, seviye filtresi sonrasıdır.** Kayıtlar,
+  [işlemci hattı](./processors.md) tarafından dönüştürüldükten/düşürüldükten
+  sonra ve yalnızca seviye filtresinden geçen loglar için ulaşır.
+- **Sıcak yolun (hot path) dışındadır.** Teslimat bir macrotask (`setImmediate`)
+  kadar ertelenir; böylece yavaş veya senkron bir `transport.write` çağrısı
+  Pino'nun sıcak yolunu asla bloklayamaz (`createTransportFanout` içindeki
+  `setImmediate`).
+- **Sınırlı ve hata izolasyonludur.** Her taşıyıcı kendi `try/catch` bloğu
+  içinde **5 sn** onay zaman aşımıyla `deliverTransport()` üzerinden çalışır
+  (sınırsız kuyruklar büyütmek yerine devam eden işlem/geri çekilme
+  pencerelerinde yazmaları düşürür); reddedilen promise'ler loglamayı
+  çökertmeden veya kardeş taşıyıcıları etkilemeden hedef sağlığına (sink health)
+  kaydedilir.
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -101,20 +161,42 @@ LoggerModule.forRoot({
 
 ### `flush()` {#flush}
 
-`LoggerService.flush()`, `flush()` tanımlayan tüm kayıtlı transport'larda `flush()` çağrısını bekler (`LoggerService.flush`). Bir transport'un arabellekte tuttuklarını boşaltmak için kapanışta çağırın.
+`LoggerService.flush()`, korumalı tüm `destinations` hedeflerini doğrular ve
+`flush()` tanımlayan tüm kayıtlı taşıyıcılarda `flush()` çağrısını bekler
+(`LoggerService.flush`). Herhangi bir hedefte veya taşıyıcıda onaylanmamış
+baytlar, düşürülmüş baytlar veya kaydedilmiş teslimat hataları varsa **`flush()`
+sessizce başarılı olmak yerine bir `AggregateError` fırlatır**. Hedef
+sayaçlarını istediğiniz zaman `loggerService.getSinkHealth(): LogSinkHealth[]`
+üzerinden inceleyebilirsiniz.
 
-### Uyarı: transport'ları `forRoot` aşamasında yapılandırın {#caveat-configure-transports-at-forroot}
+### Dikkat: taşıyıcıları `forRoot` aşamasında yapılandırın {#caveat-configure-transports-at-forroot}
 
-Transport'ları besleyen dağıtım akışı **başlatma (init) sırasında** ve yalnızca o noktada en az bir transport kayıtlıysa oluşturulur — onu devreye bağlayan şey multistream dalıdır (`LoggerService.initialize` içindeki multistream dalı). Sonuçları:
+Taşıyıcıları süren dağıtım (fan-out) akışı **başlatma (init) sırasında** ve
+yalnızca o noktada en az bir taşıyıcı kayıtlıysa oluşturulur — onu devreye
+sokan `multistream` dalıdır (`LoggerService.initialize` içindeki multistream dalı).
+Sonuçları:
 
-- **Garantili teslimat için transport'ları `forRoot` aşamasında** (veya constructor üzerinden) yapılandırın. Canlı `this.transports` listesi her yazmada okunur, dolayısıyla başlatmada eklenen transport'ların tümü kayıtları alır.
-- **Başlatmadan sonra `addTransport()`** çağrısı **yalnızca logger en az bir transport ile başlatıldıysa** dikkate alınır (dağıtım akışını oluşturan şey budur; okuduğu canlı liste o zaman yenisini de içerir). Logger **sıfır** transport ile başladıysa dağıtım akışı yoktur; bu yüzden sonradan yapılan bir `addTransport()` transport'u listeye ekler (ve `flush()` metodu yine çalışır) ancak `write()` kayıtları almaz. Emin değilseniz transport'ları baştan kaydedin.
+- **Garantili teslimat için taşıyıcıları `forRoot` aşamasında** (veya
+  yapıcı aracılığıyla) yapılandırın. Her yazma işleminde canlı `this.transports`
+  listesi okunur, dolayısıyla başlatmada eklenen taşıyıcıların tümü kayıtları alır.
+- **Başlatma sonrası `addTransport()`**, **yalnızca loglayıcı en az bir
+  taşıyıcıyla başlatılmışsa** dikkate alınır (dağıtım akışını oluşturan şey
+  budur; okuduğu canlı liste daha sonra yenisini de içerir). Loglayıcı **sıfır**
+  taşıyıcıyla başladıysa dağıtım akışı yoktur; bu nedenle sonraki bir
+  `addTransport()` çağrısı taşıyıcıyı toplar (ve `flush()` metodu yine çalışır)
+  ancak `write()` metodu kayıtları almaz. Emin değilseniz taşıyıcıları en
+  baştan kaydedin.
 
-## Yerleşik transport {#built-in-transport}
+## Yerleşik taşıyıcı {#built-in-transport}
 
 ### `ConsoleTransport` {#consoletransport}
 
-Paketle birlikte gelen tek örnek transport. Constructor'ı **isteğe bağlı** bir `ILogger` alır (konumsal parametre — seçenek nesnesi ve `pretty`/`stderr`/`filter` seçeneği yoktur) ve `write(log)` çağrılarını `logger?.info({ log }, 'Console transport log')` biçiminde iletir. Logger verilmezse hiçbir işlem yapmaz (no-op). (Kaynak: `logger.module.ts` içindeki `ConsoleTransport`.)
+Paketle birlikte gelen tek örnek taşıyıcıdır. Yapıcısı **isteğe bağlı** bir
+`ILogger` alır (konumsal parametredir — seçenekler nesnesi ve
+`pretty`/`stderr`/`filter` seçeneği yoktur) ve `write(log)` çağrısını
+`logger?.info({ log }, 'Console transport log')` ifadesine yönlendirir.
+Loglayıcı verilmezse hiçbir işlem yapmaz (no-op). (Kaynak: `logger.module.ts`
+içindeki `ConsoleTransport`.)
 
 ```typescript
 import { ConsoleTransport } from '@omnitron-dev/titan/module/logger';
@@ -123,28 +205,50 @@ import { ConsoleTransport } from '@omnitron-dev/titan/module/logger';
 LoggerModule.forRoot({ transports: [new ConsoleTransport(myLogger)] });
 ```
 
-Bir üretim alıcısından çok bir referans uygulamasıdır — rutin çıktı için bir transport'a hiç ihtiyacınız yoktur (varsayılan stdout'tur ve ek ham akışlar için `destinations` yeterlidir). Yerleşik bir **`FileTransport`** veya yerleşik döndürme (rotation) **yoktur**: döndürmeli bir yazma akışı ile `destinations` kullanın veya (yaygın üretim tercihi olarak) stdout'a JSON yazıp dosya ve döndürme işini işletim sistemi düzeyindeki bir log aktarıcısına (shipper) bırakın.
+Üretim ortamı hedefinden ziyade bir referans uygulamasıdır — rutin çıktı için
+hiçbir taşıyıcıya ihtiyacınız yoktur (varsayılan olarak stdout kullanılır ve
+ek ham akışları `destinations` karşılar). Yerleşik bir **`FileTransport`** ve
+dahili dosya döndürme (rotation) yoktur: döndürmeli yazma akışıyla birlikte
+`destinations` kullanın veya (yaygın üretim tercihi olarak) stdout'a JSON
+yazıp dosyaları ve döndürmeyi işletim sistemi düzeyinde bir log toplayıcıya
+(shipper) bırakın.
 
-## `destinations` vs `transports`: hangisi kullanılmalı {#destinations-vs-transports-which-to-use}
+## `destinations` ve `transports`: hangisi kullanılmalı {#destinations-vs-transports-which-to-use}
 
-Her ikisi de kayıtları dağıtır; ne aldıkları ve nasıl çalıştıkları açısından farklılık gösterirler:
+İkisi de kayıtları dağıtır; aldıkları veri türü ve çalışma biçimleri açısından
+farklılaşırlar:
 
 | | `destinations` | `transports` (`ITransport`) |
 | --- | --- | --- |
-| Aldığı veri | ham serileştirilmiş JSON chunk (`Buffer`) | ayrıştırılmış kayıt **nesnesi** |
-| Bağlantı | bir Pino `multistream` dalı | bir dağıtım akışı → `write(record)` |
-| Zamanlama | Pino'nun multistream'i (kullanıcı akışları asenkron sarmalanmış) | her zaman bir makro görev ertelenir |
-| Hata yönetimi | hata fırlatan bir `_write`, akış hatası olarak yüzeye çıkar | transport başına izole try/catch |
-| Yaşam döngüsü | çıkışta `flushSync()` (yalnızca asenkron stdout) | `LoggerService.flush()` tarafından beklenen `flush()` |
-| Dinamik ekleme | geçerli değil (`forRoot` aşamasında ayarlanır) | `addTransport()` **ancak ve ancak** başlatmada ≥1 transport varsa çalışır |
-| En uygun kullanım | yüksek verimli ham bayt alıcıları (dosyalar, soketler) | ayrıştırılmış nesne + hata izolasyonu gerektiren yapısal alıcılar |
+| Aldığı veri | ham serileştirilmiş JSON parçası (`Buffer`) | ayrıştırılmış kayıt **nesnesi** |
+| Bağlantı yapısı | bir Pino `multistream` dalı | dağıtım (fan-out) akışı → `write(record)` |
+| Zamanlama | `LogSinkGuard` ile sarmalanmış Pino multistream (`delivery?: 'sync' \| 'async'`, 1 MiB sınır, 30 sn onay zaman aşımı) | 5 sn onay zaman aşımı ve işlem sırasında/geri çekilmede (backoff) düşürmeli ertelenmiş macrotask |
+| Hata yönetimi | `LogSinkGuard` ile izole edilmiş (asla `Writable` hatalı durumuna girmez; `getSinkHealth()` içinde izlenir) | Taşıyıcı başına `try/catch` ile izole edilmiş (`getSinkHealth()` içinde izlenir) |
+| Yaşam döngüsü | Çıkışta `flushSync()` (asenkron stdout) + `LoggerService.flush()` tarafından doğrulanır (düşen kayıt/hata durumunda `AggregateError` fırlatır) | `LoggerService.flush()` tarafından `flush()` beklenir (düşen kayıt/hata durumunda `AggregateError` fırlatır) |
+| Dinamik ekleme | geçerli değil (`forRoot` aşamasında ayarlanır) | `addTransport()` **ancak ve ancak** başlatmada ≥1 taşıyıcı varsa çalışır |
+| En uygun kullanım | yüksek verimli ham bayt hedefleri (dosyalar, soketler) | ayrıştırılmış nesne + hata izolasyonu gerektiren yapısal hedefler |
 
-Pratik kural: Bir akış üzerinde ham JSON baytları istediğinizde (dosya döndürme, soket, işletim sistemi aktarıcısı) **`destinations`** seçin; ayrıştırılmış kayıt nesnesini istediğinizde, teslimatın sıcak yoldan ve kardeş alıcılardan izole edilmesini istediğinizde veya bir `flush()` yaşam döngüsü kancasına ihtiyaç duyduğunuzda **`transports`** seçin.
+Genel kural: Bir akış üzerinde ham JSON baytları istediğinizde (dosya
+döndürme, soket, işletim sistemi düzeyinde log toplayıcı) **`destinations`**
+seçin; ayrıştırılmış kayıt nesnesini istediğinizde, teslimatın sıcak yoldan ve
+kardeş hedeflerden izole edilmesini istediğinizde veya bir `flush()` yaşam
+döngüsü kancasına ihtiyaç duyduğunuzda **`transports`** kullanın.
 
-## Anti-pattern'ler {#anti-patterns}
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
 
-- **İlk transport'u başlatmadan sonra eklemek.** `forRoot` aşamasında sıfır transport varsa dağıtım akışı oluşturulmaz; bu nedenle sonraki `addTransport()` çağrısı `write()` teslimatı yapmaz. Baştan en az bir transport kaydedin.
-- **`write()` içinde ağır senkron iş yapmak.** Teslimat sıcak yolun dışındadır, ancak bloklayan bir transport kendi makro görevi sırasında olay döngüsünü yine de meşgul eder. Toplu işleyin ve asenkron olarak gönderin (bkz. `flush()`).
-- **Bir `destinations` akışında senkron dosya yazımları.** Olay döngüsünü bloklarlar. Bunun yerine asenkron bir akış ve işletim sistemi düzeyinde bir log aktarıcısı tercih edin.
-- **Yapısal kayıtları düz metin olarak yazmak.** `String(log)` yapan bir alıcı yapısal loglamanın amacını boşa çıkarır. JSON'u / nesneyi olduğu gibi koruyun.
-- **Yerleşik bir `FileTransport` / döndürmeye güvenmek.** Böyle bir şey yoktur. Döndürmeli bir akışla `destinations` kullanın veya stdout'u aktarın.
+- **İlk taşıyıcıyı başlatma sonrası eklemek.** `forRoot` aşamasında sıfır
+  taşıyıcı varsa dağıtım akışı oluşturulmaz; bu nedenle sonradan çağrılan
+  `addTransport()` ile `write()` teslimatı yapılmaz. En baştan en az bir
+  taşıyıcı kaydedin.
+- **`write()` içinde ağır senkron işler yapmak.** Teslimat sıcak yolun
+  dışındadır, ancak bloklayan bir taşıyıcı kendi macrotask'ı sırasında olay
+  döngüsünü yine de meşgul eder. Kayıtları gruplayın (batch) ve asenkron
+  olarak gönderin (bkz. `flush()`).
+- **`destinations` akışında senkron dosya yazımları.** Olay döngüsünü
+  bloklarlar. Asenkron bir akış ile birlikte işletim sistemi düzeyinde bir
+  log toplayıcı tercih edin.
+- **Yapısal kayıtları metin olarak yazmak.** `String(log)` yapan bir hedef
+  yapısal loglamanın amacını boşa çıkarır. JSON / nesne yapısını koruyun.
+- **Yerleşik bir `FileTransport` / döndürme mekanizmasına güvenmek.** Böyle
+  bir şey yoktur. Döndürmeli bir akışla `destinations` kullanın veya stdout'tan
+  toplayın.

@@ -15,9 +15,11 @@ run without the real backend.
 
 The rule of thumb stays the same: unit tests instantiate the class
 with mock dependencies; integration tests boot a real `Application`
-with the heavy infrastructure overridden via the `providers:` tuple
-array on `Application.create` (see
-[DI Overrides](./di-overrides.md) — there is no `overrides:` option).
+with heavy infrastructure replaced via a test module,
+`app.register(token, def, { override: true })`, or `createTestModule`
+(see [DI Overrides](./di-overrides.md) — `Application.create({ providers })`
+adds root providers without `{ override: true }` and throws
+`DuplicateRegistrationError` on tokens already registered by a module).
 
 ## Built-in modules {#built-in-modules}
 
@@ -224,7 +226,7 @@ For `@WithDistributedLock` decorator tests, inject the mock under
 ```typescript
 const service = new MyScheduledTasks();
 (service as any).__lockService__ = fakeLockUnlocked;
-(service as any).loggerModule   = { getLogger: () => fakeLogger };
+(service as any).loggerModule   = { logger: fakeLogger, child: () => fakeLogger };
 await service.myJob();   // runs the body
 ```
 
@@ -474,15 +476,18 @@ expect(agg.entries).toHaveLength(1);
 A `FakeCache` shared across tests will see each other's data. Use
 `beforeEach` to give each test a fresh fake.
 
-### `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
+### `processHandlers: false` and `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-Integration tests boot many `Application` instances. Without this
-flag, every test installs SIGTERM handlers — they stomp on each
-other.
+Integration tests boot many `Application` instances. Set
+`processHandlers: false` so test apps do not bind process-wide
+`SIGTERM`/`SIGINT`/`SIGHUP` and fatal-error handlers (which otherwise stomp on
+each other), and optionally set `disableGracefulShutdown: true` to skip
+seeding Titan's default shutdown tasks:
 
 ```typescript
 const app = await Application.create({
-  modules: [/* … */],
+  modules:                 [/* … */],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```

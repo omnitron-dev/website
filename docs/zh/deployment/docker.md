@@ -6,14 +6,15 @@ title: "Docker Compose 部署"
 description: "通过单个 docker-compose 文件部署由 Omnitron 托管的应用栈。"
 locale: "zh"
 canonicalId: "deployment/docker"
-canonicalSha256: "f1d45b3be7786dbb"
+canonicalSha256: "3a4ff959231b73cc"
 ---
 
 # Docker Compose 部署 {#docker-compose}
 
-这是从 `pnpm dev` 迈向“在服务器上运行”最快的路径。适用于预发布环境、单主机生产环境、演示环境以及与开发环境保持一致的场景。
+这是从 `pnpm dev` 迈向“在服务器上运行”的最快路径。
+适用于预发布环境、单机生产环境、演示环境以及与开发环境保持一致的场景。
 
-## 最小化 compose 文件 {#the-minimal-compose-file}
+## 最小化 Compose 文件 {#the-minimal-compose-file}
 
 ```yaml
 # docker-compose.yml
@@ -84,11 +85,12 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` 会使守护进程附着在容器的前台运行，从而确保 Docker 的重启策略生效。
+`omnitron up --foreground` 会让守护进程保持附加在容器前台运行，从而使 Docker 的重启策略能够正常工作。
 
-> **Console UI（端口 9800）由守护进程通过 Docker API 另行调度的独立 `omnitron-nginx` 容器提供服务**，而非由守护进程自身提供。守护进程自身监听的端口包括：`9700`（TCP Fleet RPC）、`9801`（Netron HTTP RPC）、`9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）。Nginx 通过 `host.docker.internal` 将 `9800` 端口代理到 `9801/9802`。如果您在此容器内运行守护进程并希望它管理同级的基础设施/控制台容器，请挂载 Docker 套接字（`/var/run/docker.sock`）并从宿主机访问守护进程。许多单容器部署则会选择使用 `--no-infra` 运行守护进程，并在其前方自行配置 nginx（即下方的 `nginx` 服务）。
+> **Console UI（9800 端口）由守护进程通过 Docker API 创建的独立 `omnitron-nginx` 容器提供服务**，而不是由守护进程自身直接提供。守护进程自身的端口包括：`9700`（TCP 集群 RPC）、`9801`（Netron HTTP RPC）、`9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）。
+> Nginx 通过 `host.docker.internal` 将 `9800 → 9801/9802` 进行反向代理。如果你在该容器内运行守护进程，并希望它管理同级的底层基础设施或 Console 容器，请挂载 Docker 套接字（`/var/run/docker.sock`）并在宿主机上访问该守护进程。许多单容器部署方案则会选择使用 `--no-infra` 运行守护进程，并在前端自行部署 nginx（即下方的 `nginx` 服务）。
 
-## Dockerfile {#the-dockerfile}
+## Dockerfile 配置 {#the-dockerfile}
 
 ```dockerfile
 # Dockerfile
@@ -115,7 +117,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps
@@ -136,14 +140,15 @@ CMD ["pnpm", "omnitron", "up", "--foreground"]
 
 关键设计选择：
 
-- **多阶段构建（Multi-stage）**：构建产物保留在 builder 阶段中，运行时镜像保持轻量（约 150 MB）。
-- **`tini` 作为 PID 1**：负责回收派生工作进程产生的僵尸进程，并将信号正确转发给守护进程。
-- **非 root 用户**：标准的安全加固措施。
-- **运行时不执行 `npm install`**：确保镜像行为可预测。
+- **多阶段构建（Multi-stage）**：构建产物保留在 builder 阶段，使运行时镜像保持精简（约 150 MB）。
+- **`tini` 作为 PID 1**：回收派生工作进程产生的僵尸进程；正确地向守护进程转发信号。
+- **非 root 用户**：标准安全加固措施。
+- **运行时不执行 `npm install`**：保证镜像行为可预测。
 
 ## `.env` 文件 {#env-file}
 
-在 Shell 中生成随机密钥，并将字面值写入 `.env`（Docker Compose **不会**在 `.env` 文件中执行 `$(...)` Shell 命令替换——如果将 `$(openssl ...)` 直接写入 `.env`，密码将会被设置为该命令的字面字符串）：
+在 Shell 中生成随机密钥，并将字面值写入 `.env` 文件
+（Docker Compose **不会**在 `.env` 文件中执行 `$(...)` Shell 命令替换 —— 将 `$(openssl ...)` 直接写入 `.env` 会导致把该命令字符串本身当作密码）：
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -153,19 +158,20 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
   "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` 会自动从当前工作目录加载 `.env`。在实际生产部署中，请从密钥管理系统获取密钥，并在容器启动时作为环境变量注入。
+`docker compose` 会自动从工作目录加载 `.env` 文件。
+在真实部署中，建议从密钥管理服务获取并在容器启动时以环境变量形式注入。
 
 ## 数据卷 {#volumes}
 
 三个持久化数据卷：
 
-| 卷名称 | 挂载路径 | 用途 |
+| 数据卷 | 挂载路径 | 用途 |
 | ------ | ----- | ------- |
 | `pg-data` | `/var/lib/postgresql/data` | Postgres 数据 |
 | `redis-data` | `/data` | Redis 快照 |
 | `omnitron-data` | `/var/lib/omnitron` | 守护进程状态（`OMNITRON_HOME`）：位于 `data/daemon-state.db` 的 SQLite 状态库、密钥与日志 |
 
-**请定期备份 `pg-data`**——它是唯一一旦丢失就会造成灾难性后果的数据卷，其余数据卷均可重建。
+**请定期备份 `pg-data`** —— 它是唯一一旦丢失就会造成灾难性后果的数据卷。其余数据均可重建。
 
 ```bash
 # Backup
@@ -191,7 +197,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## 健康检查 {#health-checks}
 
-应用容器的 compose `healthcheck` 配置如下：
+用于应用容器的 compose `healthcheck` 配置：
 
 ```yaml
 services:
@@ -204,11 +210,11 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-当守护进程可达时，`omnitron ping` 会返回退出码 0。
+当守护进程可访问时，`omnitron ping` 返回退出码 0。
 
 ## 日志 {#logging}
 
-应用日志输出到标准输出（pino JSON 格式）；compose 会将其转发至配置的日志驱动：
+应用日志输出到 stdout（pino JSON 格式）；compose 会将其转发至配置的日志驱动：
 
 ```yaml
 services:
@@ -246,11 +252,11 @@ services:
           memory: 512M
 ```
 
-`docker compose up` 会将这些配置作为软限制处理；而 `docker swarm deploy` 会强制执行这些限制。
+`docker compose up` 会将这些配置视为软限制；而 `docker swarm deploy` 则会强制执行它们。
 
 ## 更新应用栈 {#updating-the-stack}
 
-单主机上的零停机滚动更新：
+单机零停机滚动更新：
 
 ```bash
 # Pull the new image:
@@ -260,17 +266,17 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-若要在不重启容器的情况下实现工作进程的零停机替换，可以使用 `omnitron reload <app>` 指定特定的引导模式（bootstrap-mode）应用：
+如需在不重启容器的情况下实现工作进程的零停机替换，可以使用 `omnitron reload <app>` 指定某个 bootstrap 模式的应用：
 
 ```bash
 docker compose exec app omnitron reload my-api
 ```
 
-传入具体的 `<app>` 会调用 `reloadApp`，对引导模式应用执行滚动工作进程重载（在多实例池中实现零停机流量排空），而在经典模式（classic mode）下则会回退为标准重启。省略 `<app>`（或传入 `all`）会调用 `restartAll()`，重启所有应用而非执行滚动重载。
+传入具体的 `<app>` 会调用 `reloadApp`，对 bootstrap 模式的应用执行工作进程滚动重载（在多实例进程池中实现零停机流量排空），而在 classic 模式下则回退为标准重启。如果省略 `<app>`（或传入 `all`），则会调用 `restartAll()`，重启所有应用而非执行滚动重载。
 
 ## 开发环境 Compose 配置 {#compose-for-dev}
 
-使用独立的 `docker-compose.dev.yml`：
+单独准备一个 `docker-compose.dev.yml`：
 
 ```yaml
 version: '3.9'
@@ -293,24 +299,24 @@ services:
 # No 'app' service — run the app locally via `pnpm dev`
 ```
 
-启动命令：
+启动：
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## 该方案不具备的能力 {#what-this-doesnt-give-you}
+## 该方案不包含的能力 {#what-this-doesnt-give-you}
 
-- **多主机部署** — 若有此需求，请使用 `docker swarm deploy` 或迁移至 Kubernetes。
-- **基于 CPU/内存指标的按应用自动扩缩容** — Omnitron 的自动扩缩容机制运行在守护进程内部，而非容器级别。
-- **托管 TLS / DNS** — 需在前方自行配置 nginx-proxy / Caddy / Traefik，或使用托管负载均衡器。
-- **多区域部署** — 按区域分别部署，并通过 DNS 或 Omnitron 集群模式进行协调。
+- **多机部署** —— 若有此需求，请使用 `docker swarm deploy` 或迁移至 Kubernetes。
+- **基于 CPU/内存指标的单应用自动扩缩容** —— Omnitron 的自动扩缩容运行在守护进程内部，而非容器级别。
+- **托管 TLS / DNS** —— 需在前端自行部署 nginx-proxy / Caddy / Traefik，或使用托管负载均衡器。
+- **多地域部署** —— 按地域分别部署，并通过 DNS 或 Omnitron 集群模式进行协调。
 
-如需上述能力，请参阅 [Kubernetes](./kubernetes.md) 或 [集群与 Fleet](./../omnitron/cluster.md)。
+相关内容请参阅 [Kubernetes](./kubernetes.md) 或 [集群与舰队](./../omnitron/cluster.md)。
 
 ## 另请参阅 {#see-also}
 
 - [部署概览](./index.md)
 - [最佳实践](./../omnitron/best-practices.md)
-- [配置参考](./../omnitron/configuration.md) — `omnitron.config.ts` 参考文档
+- [配置指南](./../omnitron/configuration.md) —— `omnitron.config.ts` 参考

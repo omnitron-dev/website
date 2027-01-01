@@ -6,7 +6,7 @@ title: "Pemancar Event"
 description: "Pemancar event asinkron dengan pola paralel/serial/reduce."
 locale: "id"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "fffd34ced15dffa7"
+canonicalSha256: "229fd88cc6dbcfda"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,28 +15,28 @@ canonicalSha256: "fffd34ced15dffa7"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Pemancar event yang mengutamakan asinkron (implementasi kustom — tanpa
-dependensi `eventemitter3`) yang berjalan di Node, Bun, dan
-browser. Menambahkan pola pemancaran paralel/serial/reduce di atas
-pemancar sinkron standar, serta subkelas `EnhancedEventEmitter` dengan
+Event emitter yang mengutamakan asinkron (implementasi kustom — tanpa
+dependensi `eventemitter3`) yang berfungsi di Node, Bun, dan
+browser. Menambahkan pola emisi paralel/serial/reduce di atas
+emitter sinkron standar, ditambah subkelas `EnhancedEventEmitter` dengan
 wildcard, riwayat, metrik, dan penjadwalan.
 
 Diverifikasi terhadap `packages/eventemitter/src/`.
 
-## Mengapa bukan sekadar pemancar sinkron biasa? {#why-not-just-a-plain-sync-emitter}
+## Mengapa tidak menggunakan emitter sinkron biasa saja? {#why-not-just-a-plain-sync-emitter}
 
-`EventEmitter` bawaan Node memanggil handler **secara sinkron** sesuai
-urutan pendaftaran. Hal itu tidak tepat untuk dua kasus umum:
+`EventEmitter` bawaan Node memanggil handler secara **sinkron** sesuai
+urutan pendaftaran. Hal tersebut tidak tepat untuk dua kasus umum:
 
-1. **Handler asinkron yang perlu berjalan secara paralel** — pemancaran
-   sinkron tidak melakukan await; promise terlewat begitu saja melalui `.emit()`.
+1. **Handler asinkron yang perlu berjalan secara paralel** — emisi
+   sinkron tidak melakukan await; promise lolos begitu saja melalui `.emit()`.
 2. **Handler asinkron yang menghasilkan nilai turunan** — tidak ada
    cara bawaan untuk melakukan reduce.
 
-Paket ini menyelesaikan keduanya. Permukaan `on` / `once` / `emit` /
-`off` standar tetap dipertahankan; metode asinkron `emit*` bersifat aditif.
+Paket ini menyelesaikan keduanya. Permukaan API standar `on` / `once` / `emit` /
+`off` tetap dipertahankan; metode asinkron `emit*` bersifat aditif.
 
-## Mulai cepat {#quick-start}
+## Memulai cepat {#quick-start}
 
 ```typescript
 import { EventEmitter } from '@omnitron-dev/eventemitter';
@@ -51,17 +51,17 @@ await bus.emitParallel('user.created', newUser);
 ```
 
 > `EventEmitter` dasar **tidak** bersifat generik terhadap peta event dan
-> menggunakan pengetikan `(event, ...args)` yang longgar. Untuk event terpetakan
-> yang aman secara tipe (`emitTyped`), wildcard, riwayat, dan metrik, gunakan
+> menggunakan pengetikan longgar `(event, ...args)`. Untuk event terpetakan yang aman terhadap tipe
+> (`emitTyped`), wildcard, riwayat, dan metrik, gunakan
 > `EnhancedEventEmitter<TEventMap>` (di bawah).
 
-## Empat pola pemancaran {#four-emission-patterns}
+## Empat pola emisi {#four-emission-patterns}
 
 | Metode | Perilaku | Kasus penggunaan |
 | ------ | -------- | ---------------- |
 | `emit(event, ...args)` | Sinkron, mengembalikan `boolean` | Fire-and-forget, handler sinkron |
-| `emitParallel(event, ...args)` | Melakukan await pada semua handler secara bersamaan; menghasilkan array berisi hasil | Efek samping independen (email + log + analitik) |
-| `emitSerial(event, ...args)` | Melakukan await pada handler satu per satu sesuai urutan pendaftaran; menghasilkan array berisi hasil | Pipeline yang peka terhadap urutan |
+| `emitParallel(event, ...args)` | Melakukan await semua handler secara bersamaan; selesai menjadi array hasil | Efek samping independen (email + log + analitik) |
+| `emitSerial(event, ...args)` | Melakukan await handler satu per satu sesuai urutan pendaftaran; selesai menjadi array hasil | Pipeline yang sensitif terhadap urutan |
 | `emitReduce(event, ...args)` | Merangkai handler; masing-masing menerima nilai kembalian sebelumnya | Membangun hasil secara bertahap melalui middleware |
 | `emitReduceRight(event, ...args)` | Seperti `emitReduce` tetapi dengan urutan terbalik | Pipeline asosiatif-kanan |
 
@@ -100,7 +100,7 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-Seed adalah argumen yang Anda kirimkan setelah nama event; setiap
+Seed adalah argumen yang Anda teruskan setelah nama event; setiap
 handler menerima **nilai kembalian** dari handler sebelumnya sebagai
 argumennya. Bergaya middleware.
 
@@ -118,7 +118,7 @@ for (const img of images) {
 }
 ```
 
-Berguna untuk menghindari serbuan handler yang mengakses sumber daya terbatas
+Berguna untuk menghindari lonjakan handler serentak yang mengakses sumber daya terbatas
 (koneksi basis data, API pihak ketiga, pekerjaan yang terikat CPU).
 
 ## Manajemen langganan {#subscription-management}
@@ -132,7 +132,7 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` mengembalikan `() => void` — lebih rapi daripada `.off()` dalam
+`subscribe()` mengembalikan `() => void` — lebih bersih dibandingkan `.off()` pada
 pembersihan `useEffect` React.
 
 ## Langganan wildcard {#wildcard-subscriptions}
@@ -150,24 +150,25 @@ bus.on('user.*', (data, metadata) => {
 
 // Use emitEnhanced() / emitTyped() / emitAcknowledged() — plain sync emit()
 // delegates to base EventEmitter.emit() and skips wildcards, metadata,
-// history, and metrics.
-await bus.emitEnhanced('user.created', user);    // matches
-await bus.emitEnhanced('user.deleted', user);    // matches
-await bus.emitEnhanced('order.placed', order);   // doesn't match
+// history, and metrics. Note: emitEnhanced() and emitTyped() are synchronous
+// and return boolean (only emitAcknowledged() returns Promise<void>).
+bus.emitEnhanced('user.created', user);    // matches
+bus.emitEnhanced('user.deleted', user);    // matches
+bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter<TEventMap>` (subkelas dari `EventEmitter`) menambahkan
-penanganan wildcard + namespace, peta bertipe (`onTyped`, `emitTyped`), handler
-yang disempurnakan (`onEnhanced`, `subscribeEnhanced`), pengiriman dengan pengakuan
-(`emitAcknowledged`, menerima `DeliverySubscriptions` statis atau pemasok lazy
-`() => DeliverySubscriptions` yang dievaluasi satu kali setelah interceptor
-`before` selesai, dan mengikat protokol pengirimannya ke kelas pemilik melalui
-`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), batching
+`EnhancedEventEmitter<TEventMap>` (subkelas dari `EventEmitter`) menambahkan penanganan wildcard
++ namespace, peta bertipe (`onTyped`, `emitTyped`), handler yang ditingkatkan
+(`onEnhanced`, `subscribeEnhanced`), pengiriman yang diakui
+(`emitAcknowledged`, yang menerima `DeliverySubscriptions` statis atau pemasok lazy
+`() => DeliverySubscriptions` yang dievaluasi satu kali setelah interceptor `before`
+selesai, dan mengikat protokol pengirimannya ke kelas pemilik melalui
+`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), pengelompokan batch
 (`subscribeBatch`), interceptor
-(`addInterceptor`), `throttle`/`debounce`, `dispose()`, serta riwayat, metrik,
+(`addInterceptor`), `throttle`/`debounce`, `dispose()`, ditambah riwayat, metrik,
 dan penjadwalan. Konstruktornya menerima `{ wildcard?, delimiter?, concurrency? }`
 — wildcard diaktifkan kecuali `wildcard: false`. Gunakan `**` untuk mencocokkan lintas
-level delimiter.
+level pembatas.
 
 > **Penting:** Memanggil `.emit(event, ...args)` biasa pada
 > `EnhancedEventEmitter` hanya memeriksa throttle/debounce dan mendelegasikan langsung
@@ -179,30 +180,35 @@ level delimiter.
 
 ## Riwayat {#history}
 
-Riwayat sudah terintegrasi di dalam `EnhancedEventEmitter` — aktifkan, lalu
+Riwayat sudah terintegrasi ke dalam `EnhancedEventEmitter` — aktifkan, lalu
 kueri atau putar ulang:
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
 
 const bus = new EnhancedEventEmitter();
-bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage? }
+bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, ttl?, filter?, storage?, metadataOnly? }
 
-await bus.emitEnhanced('user.created', user);
+bus.emitEnhanced('user.created', user);
 
 await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-Didukung oleh `MemoryEventStorage` (buffer terbatas) secara default; kirimkan
+Didukung oleh `MemoryEventStorage` (buffer terbatas) secara bawaan; teruskan
 `storage` kustom yang mengimplementasikan antarmuka `EventStorage`. Kelas
 `EventHistory` / `MemoryEventStorage` juga diekspor jika
-Anda ingin merangkai riwayat secara manual.
+Anda ingin merangkai riwayat secara manual. Menetapkan `metadataOnly: true` pada
+`enableHistory` bersifat permanen setelah diaktifkan dan menghilangkan payload event dari entri
+yang disimpan (memanggil `replay()` kemudian akan melempar `'Cannot replay metadata-only history'`).
+Perhatikan juga bahwa `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
+`ListenerOptions.priority`, `ListenerOptions.circuitBreaker`, dan
+`ErrorHandlingOptions` dideklarasikan pada tipe sebagai `NOT IMPLEMENTED` di `v0.4.46`.
 
 ## Metrik {#metrics}
 
-Metrik juga sudah terintegrasi di dalam `EnhancedEventEmitter`:
+Metrik juga sudah terintegrasi ke dalam `EnhancedEventEmitter`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -223,12 +229,12 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-Jumlah per event, jumlah error, latensi. Kelas kolektor yang mendasarinya
+Jumlah per-event, jumlah error, latensi. Kelas pengumpul yang mendasarinya
 diekspor sebagai `MetricsCollector`.
 
-## Pemancaran terjadwal {#scheduled-emissions}
+## Emisi terjadwal {#scheduled-emissions}
 
-Penjadwalan sudah terintegrasi di dalam `EnhancedEventEmitter` melalui `schedule()`:
+Penjadwalan sudah terintegrasi ke dalam `EnhancedEventEmitter` melalui `schedule()`:
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -243,44 +249,49 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` mendukung `{ delay?, at?, cron?, retry? }`. Semua pemancaran
-terjadwal hanya berada di dalam memori dan akan hilang saat proses dimulai ulang
-(field `persistent` opsional hanya ada di antarmuka TypeScript dan **tidak
-diimplementasikan**). Kelas `EventScheduler` mandiri — `schedule(event, data,
-options, emitFn)`, `cancel(id)`, `cancelAll()` — juga diekspor.
+`ScheduleOptions` mendukung `{ delay?, at?, cron?, retry? }`. Semua emisi
+terjadwal hanya berada di memori dan akan hilang saat proses dimulai ulang (bidang opsional
+`persistent` hanya ada pada antarmuka TypeScript dan **tidak
+diimplementasikan**). Perhatikan bahwa parser `cron` milik `EventScheduler` adalah stub minimal
+yang hanya mengenali empat ekspresi literal (`'* * * * *'`, `'*/5 * * * *'`,
+`'0 * * * *'`, `'0 0 * * *'`) dan secara diam-diam beralih ke interval 1 jam untuk
+string cron lainnya — gunakan [`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx)
+untuk tugas cron produksi. Kelas `EventScheduler` mandiri —
+`schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — juga
+diekspor.
 
-## Di mana paket ini digunakan dalam stack {#where-its-used-in-the-stack}
+## Di mana digunakan dalam stack {#where-its-used-in-the-stack}
 
 | Modul | Kegunaan |
 | ----- | -------- |
 | `titan-events` | Fondasi dari `EventsService` / `EventBusService` |
 | `titan-telemetry-relay` | Bus internal untuk entri telemetri (subkelas dari EventEmitter) |
-| Daemon Omnitron | Pensinyalan antar-subsistem |
+| Daemon Omnitron | Pensinyalan antarsubsistem |
 | `titan-pm` | Event siklus hidup proses (`process:crash`, `pool:scaled`, …) |
 | `titan-discovery` | Event registri node |
 
-## Kapan menggunakan paket ini vs `titan-events` {#when-to-use-this-vs-titan-events}
+## Kapan menggunakan ini vs `titan-events` {#when-to-use-this-vs-titan-events}
 
 | Jika Anda… | Gunakan |
 | ---------- | ------- |
-| Membutuhkan pemancar di dalam proses dalam satu kelas / modul | Paket ini secara langsung |
+| Membutuhkan emitter dalam proses pada satu kelas / modul | Paket ini secara langsung |
 | Membutuhkan modul terintegrasi Titan dengan DI, validasi skema, persistensi | [`titan-events`](../titan/modules/events.mdx) |
-| Membutuhkan event lintas-proses dengan pengiriman at-least-once | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| Membutuhkan event lintas proses dengan pengiriman setidaknya sekali | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-Paket ini adalah **primitif**; `titan-events` adalah
-integrasi framework di sekitarnya.
+Paket ini adalah **primitifnya**; `titan-events` adalah
+integrasi kerangka kerja di sekitarnya.
 
 ## Performa {#performance}
 
 | Operasi | Waktu |
 | ------- | ----- |
-| `emit()` sinkron tunggal | < 1 μs (pencarian listener berbasis Map) |
+| Satu `emit()` sinkron | < 1 μs (pencarian listener didukung Map) |
 | `emitParallel` dengan N handler asinkron | didominasi oleh handler paling lambat |
 | `emitSerial` dengan N handler asinkron | jumlah semua handler + overhead Promise |
-| Pencocokan wildcard | O(handlers) per pemancaran (pemindaian linear) |
-| Subscribe / unsubscribe | O(1) |
+| Pencocokan wildcard | O(handlers) per emisi (pemindaian linear) |
+| Berlangganan / berhenti berlangganan | O(1) |
 
 ## Lihat juga {#see-also}
 
-- [titan-events](../titan/modules/events.mdx) — modul Titan yang dibangun di atas paket ini
-- [common](./common.md) — utilitas saudara (`pLimit` menggerakkan pembatas konkurensi)
+- [titan-events](../titan/modules/events.mdx) — Modul Titan yang dibangun di atas ini
+- [common](./common.md) — utilitas sejenis (`pLimit` menggerakkan pembatas konkurensi)

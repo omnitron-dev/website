@@ -76,7 +76,7 @@ runs; `HealthModule` is also exported as an alias for `TitanHealthModule`).
 | `enableCaching`              | `boolean`                                                                             | `false`       |
 | `cacheTtl`                   | `number` (ms)                                                                         | `1_000`       |
 | `enableRpcService`           | `boolean` — expose Netron RPC                                                         | `true`        |
-| `detailRpcRoles` | Nonempty roles for detailed Netron calls, declared at module registration | unset |
+| `detailRpcRoles` | Nonempty roles for detailed Netron calls (supported in `forRoot` and returned from `forRootAsync`'s `useFactory`) | unset |
 | `version`                    | `string`                                                                              | —             |
 | `isGlobal`                   | `boolean`                                                                             | `false`       |
 | `indicators`                 | `Array<new (...args) => IHealthIndicator>` — custom indicator classes                 | —             |
@@ -281,5 +281,4 @@ of standard Netron exposure.
 
 - [Application / Health](../application/health.md) — conceptual guide
 - [`titan-database`](./database.mdx) — provides `DatabaseHealthIndicator`
-- [`titan-redis`](./redis.mdx) — its `RedisHealthIndicator` is
-  superseded by this module's version when both are loaded
+- [`titan-redis`](./redis.mdx) — provides the managed Redis client consumed by `titan-health`'s sole `RedisHealthIndicator`

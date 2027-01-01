@@ -3,30 +3,32 @@ sidebar_position: 4
 id: "id/titan/testing/modules"
 slug: "/id/docs/titan/testing/modules"
 title: "Menguji modul"
-description: "Cara melakukan mock pada setiap modul ekosistem dalam pengujian unit dan integrasi."
+description: "Cara melakukan mock setiap modul ekosistem dalam pengujian unit dan integrasi."
 locale: "id"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "e79be9c2d6a74279"
+canonicalSha256: "88745bd128c4eec4"
 ---
 
 # Menguji modul {#testing-modules}
 
-Halaman-halaman tingkat kerangka kerja membahas piramida pengujian ([Ringkasan](./overview.md))
-dan mocking berbasis DI ([DI Overrides](./di-overrides.md)). Halaman ini
-membahas per modul: mock terkecil yang memungkinkan kode yang Anda uji
+Halaman tingkat framework membahas piramida pengujian ([Ikhtisar](./overview.md))
+dan mocking berbasis DI ([Override DI](./di-overrides.md)). Halaman ini
+membahas per modul: mock terkecil yang memungkinkan kode yang sedang diuji
 berjalan tanpa backend asli.
 
 Aturan praktisnya tetap sama: pengujian unit menginstansiasi kelas
-dengan dependensi mock; pengujian integrasi menjalankan `Application`
-asli dengan infrastruktur berat yang ditimpa melalui array tuple `providers:`
-pada `Application.create` (lihat
-[DI Overrides](./di-overrides.md) — tidak ada opsi `overrides:`).
+dengan dependensi mock; pengujian integrasi menjalankan `Application` nyata
+dengan infrastruktur berat yang diganti melalui modul pengujian,
+`app.register(token, def, { override: true })`, atau `createTestModule`
+(lihat [Override DI](./di-overrides.md) — `Application.create({ providers })`
+menambahkan provider root tanpa `{ override: true }` dan melempar
+`DuplicateRegistrationError` pada token yang sudah didaftarkan oleh suatu modul).
 
 ## Modul bawaan {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-Sebagian besar pengujian hanya membutuhkan nilai konfigurasi. Lewati loader asli; sediakan
+Sebagian besar pengujian hanya membutuhkan nilai konfigurasi. Lewati loader asli; berikan
 nilainya secara langsung:
 
 ```typescript
@@ -56,7 +58,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-Kerangka kerja menyediakan `createNullLogger()` khusus untuk kasus ini:
+Framework menyediakan `createNullLogger()` tepat untuk kasus ini:
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -108,7 +110,7 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="Tiga konteks autentikasi berbeda berbagi nama-nama ini"}
+:::caution{title="Tiga konteks autentikasi berbeda berbagi nama ini"}
 
 Fake di atas bertipe `IAuthContext` dari
 `@omnitron-dev/titan-auth`: `{ userId, role, tenantId, isServiceRole,
@@ -121,8 +123,8 @@ claims }`, semuanya wajib diisi. Ada dua tipe lain yang tidak dapat saling diper
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
 Versi sebelumnya dari contoh ini menulis `{ userId, roles: ['user'] }`
-— benar untuk bentuk netron, tetapi salah untuk tipe yang diimpornya. Jika sebuah
-literal konteks gagal dalam typecheck, periksa tipe mana dari ketiganya yang Anda gunakan
+— benar untuk bentuk netron, namun salah untuk tipe yang diimpornya. Jika sebuah
+literal konteks gagal melewati pemeriksaan tipe, periksa mana dari ketiga tipe tersebut yang Anda gunakan
 sebelum menambahkan cast; cast itulah yang membuat ketidakcocokan lolos hingga runtime.
 :::
 
@@ -142,7 +144,7 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-Untuk layanan yang bergantung pada cache, fake berbasis `Map` sudah mencakup
+Untuk layanan yang bergantung pada cache, fake berbasis `Map` mencakup
 sebagian besar kasus:
 
 ```typescript
@@ -164,7 +166,7 @@ class FakeCache<T> {
 ```
 
 Untuk menguji caching berbasis dekorator (`@Cacheable`), pengujian integrasi
-dengan cache in-memory lebih bersih daripada melakukan mock:
+dengan cache in-memory lebih bersih dibandingkan mocking:
 
 ```typescript
 const app = await Application.create({
@@ -175,7 +177,7 @@ const app = await Application.create({
 
 ### titan-redis {#titan-redis}
 
-Untuk pengujian unit, buat stub hanya untuk bagian kecil yang digunakan kode Anda:
+Untuk pengujian unit, buat stub untuk permukaan kecil yang digunakan kode Anda:
 
 ```typescript
 const fakeRedis = {
@@ -221,20 +223,20 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-Untuk pengujian dekorator `@WithDistributedLock`, injeksikan mock dengan nama
+Untuk pengujian dekorator `@WithDistributedLock`, suntikkan mock di bawah
 `__lockService__`:
 
 ```typescript
 const service = new MyScheduledTasks();
 (service as any).__lockService__ = fakeLockUnlocked;
-(service as any).loggerModule   = { getLogger: () => fakeLogger };
+(service as any).loggerModule   = { logger: fakeLogger, child: () => fakeLogger };
 await service.myJob();   // runs the body
 ```
 
 ### titan-database {#titan-database}
 
-Pengujian sebaiknya menyentuh basis data **asli** — meskipun hanya SQLite sementara —
-karena sebagian besar bug berada di dalam SQL, bukan di kode sekitarnya.
+Pengujian sebaiknya menyentuh database **nyata** — meskipun berupa SQLite sementara —
+karena sebagian besar bug berada di SQL, bukan di kode di sekitarnya.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -246,11 +248,11 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-Jalankan migrasi di `beforeAll`; reset antar pengujian menggunakan file DB
+Jalankan migrasi di `beforeAll`; atur ulang di antara pengujian melalui file DB
 baru atau pembersihan bergaya `TRUNCATE`.
 
-Untuk pengujian unit pada layanan yang bergantung pada repositori, lakukan mock
-pada repositori tersebut secara langsung:
+Untuk pengujian unit pada layanan yang bergantung pada repositori, lakukan mock pada
+repositori secara langsung:
 
 ```typescript
 const fakeRepo = {
@@ -332,7 +334,7 @@ const fakeMetrics = {
 };
 ```
 
-Untuk pengujian yang melakukan assertion terhadap pemanggilan metrik:
+Untuk pengujian yang melakukan assertion pada pemanggilan metrik:
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
@@ -342,7 +344,7 @@ expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
 
 ### titan-notifications {#titan-notifications}
 
-Gunakan channel mock yang sudah diekspor oleh modul:
+Gunakan kanal mock yang sudah diekspor oleh modul:
 
 ```typescript
 import { MockEmailChannel, MockSMSChannel, MockPushChannel }
@@ -354,7 +356,7 @@ NotificationsModule.forRoot({
 })
 ```
 
-Channel mock mencatat setiap pengiriman sehingga Anda dapat melakukan assertion di dalam pengujian:
+Kanal mock mencatat setiap pengiriman sehingga Anda dapat melakukan assertion dalam pengujian:
 
 ```typescript
 const emailMock = new MockEmailChannel();
@@ -376,7 +378,7 @@ ProcessManagerModule.forRoot({
 ```
 
 Spawner mock menjalankan kelas berdekorator `@Process` secara in-process sehingga
-pengujian tidak perlu menanggung biaya worker thread.
+pengujian tidak menanggung biaya worker-thread.
 
 ### titan-ratelimit {#titan-ratelimit}
 
@@ -391,8 +393,8 @@ const fakeRate = {
 };
 ```
 
-Untuk pengujian integrasi dengan pembatasan asli, gunakan `storageType: 'memory'`
-dan opsi jendela waktu kecil agar tidak perlu menunggu:
+Untuk pengujian integrasi dengan pembatasan nyata, gunakan `storageType: 'memory'`
+dan opsi jendela kecil agar tidak perlu menunggu:
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -427,8 +429,8 @@ atau `ioredis-mock`).
 
 ### titan-scheduler {#titan-scheduler}
 
-Penjadwal menerima opsi `disabled: true` per pekerjaan untuk mendaftarkan
-pekerjaan tanpa memulainya secara otomatis:
+Scheduler menerima opsi `disabled: true` per pekerjaan untuk mendaftar
+tanpa mulai otomatis:
 
 ```typescript
 @Cron(CronExpression.EVERY_HOUR, { disabled: true })
@@ -443,7 +445,7 @@ await job!.handler();   // invoke without waiting for cron
 ```
 
 Atau panggil metode dasarnya secara langsung — dekorator tidak
-menghalangi pemanggilan langsung.
+mencegah pemanggilan langsung.
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
@@ -474,17 +476,21 @@ expect(agg.entries).toHaveLength(1);
 
 ### Satu mock per pengujian, tidak dibagikan {#one-mock-per-test-not-shared}
 
-`FakeCache` yang dibagikan lintas pengujian akan saling melihat data satu sama lain. Gunakan
+`FakeCache` yang dibagikan antar pengujian akan saling melihat data satu sama lain. Gunakan
 `beforeEach` untuk memberi setiap pengujian fake yang baru.
 
-### `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
+### `processHandlers: false` dan `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-Pengujian integrasi menjalankan banyak instans `Application`. Tanpa
-flag ini, setiap pengujian akan memasang handler SIGTERM — yang saling menimpa satu sama lain.
+Pengujian integrasi menjalankan banyak instans `Application`. Atur
+`processHandlers: false` agar aplikasi pengujian tidak mengikat handler
+`SIGTERM`/`SIGINT`/`SIGHUP` serta handler error fatal di tingkat proses (yang jika tidak akan saling
+menimpa), dan secara opsional atur `disableGracefulShutdown: true` untuk melewati
+pendaftaran tugas shutdown bawaan Titan:
 
 ```typescript
 const app = await Application.create({
-  modules: [/* … */],
+  modules:                 [/* … */],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
@@ -492,23 +498,23 @@ const app = await Application.create({
 ### Pengujian lintas runtime {#cross-runtime-testing}
 
 `@omnitron-dev/testing` mencakup kebutuhan lintas runtime (Node / Bun /
-Deno). Jika modul Anda perlu mendukung ketiganya, jalankan file pengujian
-yang sama pada setiap runtime melalui harness paket tersebut.
+Deno). Jika modul Anda perlu mendukung ketiganya, jalankan file pengujian yang sama
+terhadap masing-masing runtime melalui harness paket tersebut.
 
 ## Anti-pola {#anti-patterns}
 
-- **Melakukan mock untuk segalanya.** Pengujian di mana setiap dependensi di-mock hanya menguji
-  pengujiannya sendiri, bukan kodenya. Lakukan mock pada bagian yang lambat / eksternal / tidak dapat diandalkan;
-  gunakan instans asli untuk sisanya.
-- **Berbagi state fake antar pengujian.** Gunakan `beforeEach` untuk mereset.
-- **Redis / Postgres asli untuk setiap pengujian unit.** Jalankan sekali per rangkaian
-  pengujian (`beforeAll`); reset antar pengujian.
-- **Menguji kerangka kerja.** "Apakah `@Inject` bekerja?" adalah tugas
-  kerangka kerja. Uji perilaku kode Anda melaluinya.
+- **Melakukan mock pada segalanya.** Pengujian di mana setiap dependensi di-mock hanya menguji
+  pengujiannya, bukan kodenya. Lakukan mock pada bagian yang lambat / eksternal / tidak andal;
+  gunakan instans nyata untuk sisanya.
+- **Berbagi state fake antar pengujian.** Gunakan `beforeEach` untuk mengatur ulang.
+- **Redis / Postgres nyata per pengujian unit.** Jalankan sekali per test
+  suite (`beforeAll`); atur ulang di antara pengujian.
+- **Menguji framework.** "Apakah `@Inject` berfungsi?" adalah tugas
+  framework. Uji perilaku kode Anda melaluinya.
 
 ## Lihat juga {#see-also}
 
-- [Pengujian / Ringkasan](./overview.md) — piramida pengujian
-- [Pengujian / DI Overrides](./di-overrides.md) — mengganti provider
-- [Pengujian / Integrasi](./integration.md) — `Application` asli
+- [Pengujian / Ikhtisar](./overview.md) — piramida pengujian
+- [Pengujian / Override DI](./di-overrides.md) — mengganti provider
+- [Pengujian / Integrasi](./integration.md) — `Application` nyata
   dengan fake selektif

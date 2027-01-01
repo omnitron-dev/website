@@ -338,8 +338,15 @@ import {
 
 ### `@RequireAuth(options?)` {#requireauthoptions}
 
+:::warning{title="`@Public()` name collision with Netron"}
+`@omnitron-dev/titan-auth`'s `@Public()` sets `PUBLIC_METADATA_KEY = true` and
+causes `AuthGuard` / `RoleGuard` to **bypass authentication**. Never stack
+`titan-auth`'s `@Public()` on a `@RequireAuth(...)` method — if you also need
+Netron RPC exposure on the same method, import Netron's decorator under an
+alias (`import { Public as NetronPublic } from '@omnitron-dev/titan/decorators'`).
+:::
+
 ```typescript
-@Public()
 @RequireAuth({ roles: ['admin'], allowAnonymous: false })
 async deleteUser(request: IRequestLike, userId: string) {
   // this.__authContext__ is set by the decorator after successful auth

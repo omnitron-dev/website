@@ -115,10 +115,10 @@ If your factory depends on services that aren't globally exported,
 import their host module:
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),

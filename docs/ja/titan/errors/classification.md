@@ -2,20 +2,20 @@
 sidebar_position: 4
 id: "ja/titan/errors/classification"
 slug: "/ja/docs/titan/errors/classification"
-title: "エラー分類"
-description: "テレメトリ、リトライ、アラートの判断のためにエラーを分類します。"
+title: "エラーの分類"
+description: "テレメトリ、リトライ、アラートの判断に向けてエラーを分類します。"
 locale: "ja"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "4627a2900d88ee32"
+canonicalSha256: "9a6923c73c35b95c"
 ---
 
-# エラー分類 {#error-classification}
+# エラーの分類 {#error-classification}
 
-障害の種類が異なれば、適切な対応も異なります。404 は 500 ではなく、タイムアウトは認証失敗ではありません。Titan では、2 つの場所で分類ヘルパーを提供しています。
+障害の種類が異なれば、適切な対応も異なります。404 は 500 ではありませんし、タイムアウトは認証失敗ではありません。Titan は 2 つの箇所で分類用のヘルパーを提供しています。
 
 ## `ErrorCode` ベースの分類 {#errorcode-driven-classification}
 
-最も高速な分類は、エラーコードそのものを使用する方法です。既知の `ErrorCode` に対しては次のように使用します。
+最も高速な分類方法は、エラーコードそのものを使用することです。既知の `ErrorCode` に対しては次のように使用します。
 
 ```typescript
 import {
@@ -39,7 +39,7 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-これらのヘルパーはコードのみで動作し、エラーインスタンス全体を必要としません（関連するエクスポートには `toHttpStatus` や `ERROR_METADATA` が含まれます）。コードしか利用できないミドルウェアやテレメトリで便利です。なお、`isRetryableError(code)` は `408`、`429`、`500`、`502`、`503`、`504`、`507`、`511`（`500 INTERNAL_SERVER_ERROR` を含む）に対して `true` を返します。
+これらのヘルパーはコードのみで動作するため、完全なエラーインスタンスは必要ありません（関連するエクスポートには `toHttpStatus` や `ERROR_METADATA` も含まれます）。コードしか手元にないミドルウェアやテレメトリで便利です。なお、`isRetryableError(code)` は `408`、`429`、`500`、`502`、`503`、`504`、`507`、および `511`（`500 INTERNAL_SERVER_ERROR` を含む）に対して `true` を返します。
 
 ## `ErrorCategory` 列挙型 {#errorcategory-enum}
 
@@ -55,11 +55,11 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-`ErrorCode` から `ErrorCategory` へのマッピングは実装側の責務（`getErrorCategory(code)`）であり、この列挙型は分類の語彙を定義するものです。
+`ErrorCode` から `ErrorCategory` へのマッピングは実装側の責務（`getErrorCategory(code)`）であり、この列挙型はその語彙を定義するものです。
 
-## `isOperationalError(error)` — リトライ判断のために {#isoperationalerrorerror--for-retry-decisions}
+## `isOperationalError(error)` — リトライ判断用 {#isoperationalerrorerror--for-retry-decisions}
 
-運用エラー（Operational Error）とは、外部システム（ネットワーク、ディスク、データベース、サードパーティ API）によって引き起こされるエラーであり、プログラミング上のバグとは区別されます。通常、これらはリトライ可能です。
+運用エラー（Operational error）とは、外部システム（ネットワーク、ディスク、データベース、サードパーティ API など）に起因するエラーであり、プログラミング上のバグとは区別されます。通常、これらはリトライ可能です。
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -71,16 +71,16 @@ if (isOperationalError(e)) {
 }
 ```
 
-この分類器は `code` / `errno`（および再帰的に `cause`）を、エクスポートされている次の 2 つのセットと照合して検査します。
+この分類ヘルパーは、`code` / `errno`（および再帰的に `cause`）を、エクスポートされている次の 2 つのセットと照合して検査します。
 
-- `OPERATIONAL_PG_SQLSTATES` — 運用エラーのセットに含まれる Postgres の `SQLSTATE` コード（接続失敗、タイムアウト、シリアライゼーションエラーなど）。
+- `OPERATIONAL_PG_SQLSTATES` — 接続およびサーバーシャットダウン障害に関する Postgres の `SQLSTATE` コード（接続例外 `08000`〜`08007`、管理者/クラッシュ/接続不可シャットダウン `57P01`〜`57P03`、接続数過多 `53300`）。なお、`40001`（直列化失敗）および `57014`（`query_canceled` / ステートメントタイムアウト）はこのセットに**含まれていない**ため、リトライポリシーの対象とする場合は明示的に一致判定を行ってください。
 - `OPERATIONAL_NET_CODES` — ネットワークエラーコード（`ECONNREFUSED`、`ETIMEDOUT`、`EHOSTUNREACH`、`ENETUNREACH` など）。
 
-継続的な運用エラーの急増（エラーストーム）を検出するには、`@omnitron-dev/titan/utils` の `createOperationalErrorRecorder({ windowMs?, maxErrors? })` を使用します。これは `() => boolean` 型のスライディングウィンドウカウンター（デフォルトは `60_000` ms あたり `25` エラー）を返し、運用エラーコードのセットを拡張するのではなく、ストームのエスカレーションを追跡します。
+持続的な運用エラーの急増（ストーム）を検知するには、`createOperationalErrorRecorder({ windowMs?, maxErrors? })`（`@omnitron-dev/titan/utils` からエクスポート）を使用します。これは `() => boolean` 型のスライディングウィンドウカウンターを返します（デフォルトは `60_000` ms あたり `25` エラー）。これは運用エラーコードセットを拡張するものではなく、エラー急増によるエスカレーションを追跡するためのものです。
 
-## まとめと実践例 {#putting-it-together}
+## 組み合わせの例 {#putting-it-together}
 
-典型的なリトライ / テレメトリのパターンは次のとおりです。
+典型的なリトライおよびテレメトリのパターンは次のとおりです。
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -105,9 +105,9 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
 }
 ```
 
-すぐに使えるレジリエンス機能については、`@omnitron-dev/titan/utils` の `retry()` および `CircuitBreaker` を使用してください。[レジリエンス](../resilience/overview.md) を参照してください。
+すぐに使えるレジリエンス機能が必要な場合は、`@omnitron-dev/titan/utils` の `retry()` と `CircuitBreaker` をご利用ください。詳しくは[レジリエンス](../resilience/overview.md)を参照してください。
 
-## テレメトリの分離 {#telemetry-partitioning}
+## テレメトリの区分分け {#telemetry-partitioning}
 
 ```typescript
 catch (e) {
@@ -122,7 +122,7 @@ catch (e) {
 }
 ```
 
-これにより、ダッシュボード上で「クライアントエラー」と「サーバーエラー」を分けて表示できるようになります。前者は通常クライアント側のバグであり、後者は通常サービス側の異常を示します。
+これにより、ダッシュボード上で「クライアントエラー」と「サーバーエラー」を分けて表示できるようになります。前者は通常クライアント側のバグであり、後者は通常サーバー側の異常を示します。
 
 ## アラートポリシー {#alerting-policy}
 
@@ -142,8 +142,8 @@ app.on(ApplicationEvent.Error, (data) => {
 
 ## アンチパターン {#anti-patterns}
 
-- **`instanceof Error` に基づくリトライ。** プログラミング上のバグ（再度失敗します）やバリデーションエラー（結果は変わりません）を含め、あらゆるエラーを捕捉してしまいます。リトライの前に必ず分類してください。
-- **エラーメッセージの文字列マッチング。** 壊れやすい手法です。メッセージが変更されると（i18n やライブラリのアップグレードなど）、分類が静かに壊れてしまいます。エラーコードを使用してください。
-- **`500 INTERNAL_ERROR` の無条件リトライ。** `isRetryableError(500)` は `true` を返すため（リトライ対象セットは `408, 429, 500, 502, 503, 504, 507, 511`）、べき等でない呼び出しをリトライする場合や、500 エラーが一時的なインフラ障害ではなくアプリケーションのバグを示している場合は、判定条件で `ErrorCode.INTERNAL_ERROR` を明示的に除外してください。
+- **`instanceof Error` のみに基づくリトライ。** プログラミング上のバグ（再度失敗する）やバリデーションエラー（結果が変わらない）を含め、すべてのエラーを捕捉してしまいます。リトライする前に必ず分類を行ってください。
+- **エラーメッセージの文字列一致による判定。** 壊れやすい手法です。メッセージが変更された場合（国際化対応やライブラリのアップグレードなど）、分類が気付かないうちに破綻します。エラーコードを使用してください。
+- **`500 INTERNAL_ERROR` の無条件なリトライ。** `isRetryableError(500)` は `true` を返すため（リトライ可能なセットは `408, 429, 500, 502, 503, 504, 507, 511` です）、べき等でない呼び出しをリトライする場合や、500 が一時的なインフラ障害ではなくアプリケーションのバグを示している場合は、判定条件で `ErrorCode.INTERNAL_ERROR` を明示的に除外してください。
 
-→ [エラー概要](./overview.md) に戻る。
+→ [エラーの概要](./overview.md)に戻る。

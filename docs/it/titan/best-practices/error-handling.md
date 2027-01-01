@@ -3,22 +3,24 @@ sidebar_position: 2
 id: "it/titan/best-practices/error-handling"
 slug: "/it/docs/titan/best-practices/error-handling"
 title: "Gestione degli errori"
-description: "Lanciare l'errore giusto, nel punto giusto, per il chiamante giusto."
+description: "Lanciare l'errore giusto, nel posto giusto, per il chiamante giusto."
 locale: "it"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Gestione degli errori {#error-handling}
 
 Tre regole e diversi pattern.
 
-## Regola 1 — Lanciare errori tipizzati al confine {#rule-1--throw-typed-errors-at-the-boundary}
+## Regola 1 — Lancia errori tipizzati al confine {#rule-1--throw-typed-errors-at-the-boundary}
 
 Ogni metodo `@Public` dovrebbe lanciare un `TitanError` (tramite il namespace
-`Errors` o le sue sottoclassi) per gli errori visibili al client. Un `Error`
-nativo diventa un `INTERNAL_ERROR` (stato 500) — il client riceve un errore
-del server opaco.
+`Errors` o le sue sottoclassi) per i fallimenti visibili al client. Su HTTP,
+un `Error` nativo diventa un opaco `500 INTERNAL_ERROR`; sui trasporti binari
+(WebSocket, TCP, Unix), il suo messaggio grezzo attraversa la rete tramite msgpack ext `126`.
+Lanciare `TitanError` offre ai client un contratto coerente e intenzionale su
+ogni trasporto.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -30,11 +32,11 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Il framework preserva codice, stato e dettagli attraverso la rete. I client
-possono verificare `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+Il framework preserva codice, stato e dettagli attraverso la
+rete. I client possono verificare `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
 e agire sull'errore tipizzato.
 
-## Regola 2 — Non intercettare ciò che non puoi gestire {#rule-2--dont-catch-what-you-cant-handle}
+## Regola 2 — Non catturare ciò che non puoi gestire {#rule-2--dont-catch-what-you-cant-handle}
 
 ```typescript
 // Wrong — catches and silences.
@@ -46,8 +48,8 @@ try {
 }
 ```
 
-Ora il chiamante riceve `null` per due motivi diversi (nessun dato, oppure
-un errore). Il guasto a monte diventa invisibile.
+Il chiamante ora vede `null` per due ragioni diverse (assenza di dati oppure
+un fallimento). Il fallimento a monte diventa invisibile.
 
 Meglio:
 
@@ -71,13 +73,13 @@ try {
 }
 ```
 
-Intercetta ciò che puoi gestire. Rilancia ciò che non puoi gestire.
+Cattura ciò che puoi gestire. Rilancia ciò che non puoi.
 
-## Regola 3 — Le modalità di errore devono essere esplicite {#rule-3--failure-modes-should-be-explicit}
+## Regola 3 — Le modalità di fallimento devono essere esplicite {#rule-3--failure-modes-should-be-explicit}
 
-Un metodo che può fallire in modi diversi dovrebbe segnalarli con valori di
-`ErrorCode` distinti. I chiamanti diramano sul codice, non facendo il parsing
-del messaggio.
+Un metodo che può fallire in modi diversi dovrebbe segnalarli con
+valori `ErrorCode` differenti. I chiamanti effettuano diramazioni sul codice, non
+analizzando il testo del messaggio.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -121,16 +123,16 @@ class BillingAccounts {
 }
 ```
 
-Il client controlla il codice di errore (oppure usa
+Il client controlla il codice d'errore (oppure usa
 `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) per
 discriminare.
 
 ## Pattern {#patterns}
 
-### Incapsulare gli errori di terze parti {#wrap-third-party-errors}
+### Incapsulare errori di terze parti {#wrap-third-party-errors}
 
 Le librerie esterne lanciano le proprie classi di errore. Incapsulale al
-confine affinché il resto del tuo codice (e i tuoi client) vedano errori
+confine in modo che il resto del codice (e i tuoi client) veda errori
 Titan:
 
 ```typescript
@@ -165,8 +167,9 @@ try {
 ### Distinguere gli errori di validazione dagli errori di business {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -177,11 +180,11 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-Entrambi sembrano "errori dell'utente" ma significano cose diverse.
+Entrambi sembrano "errori dell'utente", ma hanno significati diversi.
 
 ### Centralizzare gli errori di dominio {#centralise-domain-errors}
 
-Le definizioni di errore per modulo riducono la ripetizione:
+Definizioni di errore per singolo modulo riducono le ripetizioni:
 
 ```typescript
 // users/errors.ts
@@ -200,10 +203,10 @@ Lancia da qualsiasi punto:
 throw usersErrors.notFound(id);
 ```
 
-## Logging degli errori {#logging-errors}
+## Registrazione degli errori nei log {#logging-errors}
 
-Registra gli errori nei log al confine in cui decidi cosa farne —
-non a ogni livello dello stack di chiamate.
+Registra gli errori al confine in cui decidi cosa farne —
+non a ogni livello dello stack delle chiamate.
 
 ```typescript
 // Service — does not log; throws.
@@ -214,36 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Esegui il log una volta per errore. Più righe di log per lo stesso errore
-offuscano l'indagine.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Registra una sola volta per errore. Più righe di log per lo stesso errore confondono
+l'indagine.
 
 ## Anti-pattern (riepilogo) {#anti-patterns-consolidated}
 
-- **`Error` generico.** Nessun codice, nessuno stato, nessuna struttura —
-  diventa un 500. Usa sempre il namespace `Errors`.
-- **Catch-and-swallow (intercetta e ignora).** Nasconde il fallimento e
-  produce bug silenziosi con dati errati. Rilancia ciò che non puoi gestire.
-- **Catch-and-log-and-rethrow.** Raddoppia l'output nei log e non aggiunge
-  valore. Esegui il log al livello più esterno, lancia all'interno.
+- **`Error` generico.** Nessun codice, nessuno stato, nessuna struttura — diventa
+  un 500. Usa sempre il namespace `Errors`.
+- **Cattura e ignora (catch-and-swallow).** Nasconde il fallimento e produce bug silenziosi
+  con dati errati. Rilancia ciò che non puoi gestire.
+- **Cattura, registra e rilancia.** Raddoppia l'output nei log e non aggiunge
+  valore. Registra al livello più esterno, lancia all'interno.
 - **Ritorni polimorfici.** `Promise<User | Error>` costringe i chiamanti
-  a controllare il tipo del risultato. Lancia l'errore; lascia che sia il
-  framework a segnalare il fallimento.
+  a controllare il tipo del risultato. Lancia l'errore; lascia che sia il framework
+  a segnalare il fallimento.

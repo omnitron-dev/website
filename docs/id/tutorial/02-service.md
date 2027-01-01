@@ -3,17 +3,18 @@ sidebar_position: 3
 id: "id/tutorial/service"
 slug: "/id/docs/tutorial/service"
 title: "2. Layanan dengan basis data"
-description: "Ganti layanan hello dengan layanan nyata yang didukung oleh Postgres."
+description: "Ganti layanan halo dengan layanan nyata yang didukung oleh Postgres."
 locale: "id"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Langkah 2 — Layanan nyata {#step-2-a-real-service}
 
-Pada akhirnya: sebuah `UsersService` dengan `findById` / `create` / `list`, yang menyimpan data ke Postgres melalui `titan-database`.
+Di akhir langkah ini: sebuah `UsersService` dengan `findById` / `create` /
+`list`, yang menyimpan data ke Postgres melalui `titan-database`.
 
-## Menambahkan modul basis data {#add-the-database-module}
+## Tambahkan modul basis data {#add-the-database-module}
 
 ```bash
 cd apps/api
@@ -21,7 +22,12 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` dan `LoggerModule` tidak memerlukan instalasi — keduanya sudah tersedia di dalam `@omnitron-dev/titan`, yang sudah Anda miliki, dan diimpor dari subpath `./module/config` serta `./module/logger`. Subpath bukanlah sebuah paket: `pnpm add @omnitron-dev/titan/module/config` akan meminta paket dengan nama tersebut ke registri dan gagal.
+`ConfigModule` dan `LoggerModule` tidak perlu diinstal — keduanya sudah tersedia
+di dalam `@omnitron-dev/titan`, yang sudah Anda miliki, dan diimpor
+dari subpath `./module/config` dan `./module/logger`.
+Subpath bukanlah paket: `pnpm add
+@omnitron-dev/titan/module/config` akan meminta paket dengan nama
+tersebut ke registri dan gagal.
 
 Jalankan Postgres secara lokal:
 
@@ -61,7 +67,7 @@ CREATE TABLE users (
 );
 ```
 
-Jalankan migrasi tersebut:
+Jalankan migrasi:
 
 ```bash
 PGPASSWORD=dev psql -U postgres -h localhost -d platform < apps/api/migrations/001_users.sql
@@ -157,7 +163,7 @@ export class UsersService {
 }
 ```
 
-## Menghubungkan modul {#wire-the-module}
+## Hubungkan modul {#wire-the-module}
 
 `apps/api/src/app.module.ts`:
 
@@ -239,22 +245,23 @@ try {
 JS
 ```
 
-Perjalanan bolak-balik ini menguji basis data melalui transport HTTP. Gunakan proxy layanan bertipe, seperti di [panduan cepat](../getting-started/quickstart.md), saat memanggil dari TypeScript.
+Perjalanan bolak-balik ini menguji basis data melalui transport HTTP. Gunakan proksi layanan bertipe, seperti pada [panduan cepat](../getting-started/quickstart.md), saat memanggil dari TypeScript.
 
 ## Apa yang berubah {#what-changed}
 
-| Bagian | Fungsinya |
-| ------ | --------- |
+| Komponen | Fungsinya |
+| ----- | ------------ |
 | `TitanDatabaseModule.forRoot({...})` | Melakukan bootstrap instance Kysely terhadap DB Anda |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Menyuntikkan (DI) query builder bertipe |
 | `UserRepo` | Lapisan akses basis data — repo menangani SQL |
-| `UsersService` | Lapisan bisnis — layanan menyusun repo + cross-cutting concerns |
-| `@Validate({ input: schema })` | Memvalidasi argumen pertama terhadap skema sebelum mengeksekusi metode |
-| `Errors.notFound(...)` | Mengembalikan `NOT_FOUND` bertipe melalui jaringan — klien melihat `TitanError` dengan `code: 'NOT_FOUND'` |
+| `UsersService` | Lapisan bisnis — layanan menyusun repo + kepentingan lintas-aspek |
+| `@Validate({ input: schema })` | Melampirkan metadata validasi metode (ditegakkan saat dibungkus dengan `ValidationMiddleware`; gunakan `@Contract` tingkat kelas di atas `@Service` untuk validasi input Netron otomatis) |
+| `Errors.notFound(...)` | Melemparkan `TitanError` dengan `code: ErrorCode.NOT_FOUND` numerik (`404`); melalui HTTP `createClient`, pemanggil menerima `HttpRefusalError` dengan `status: 404` dan `code: '404'` |
 
-Pemisahan repo + layanan adalah pola kanonik — lebih mudah diuji, tanggung jawab lebih jelas.
+Pemisahan repo + layanan adalah pola kanonik — lebih mudah diuji,
+tanggung jawab lebih jelas.
 
-## Lakukan commit {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -263,9 +270,9 @@ git commit -m "step 2: real users service with Postgres"
 
 ## Pemecahan masalah {#troubleshooting}
 
-| Gejala | Solusi |
-| ------ | ------ |
-| `ECONNREFUSED 5432` | Postgres tidak berjalan; jalankan `docker start pg` |
+| Gejala | Perbaikan |
+| ------- | --- |
+| `ECONNREFUSED 5432` | Postgres belum berjalan; jalankan `docker start pg` |
 | `password authentication failed` | `DATABASE_URL` salah; periksa env |
-| `relation "users" does not exist` | Migrasi belum berjalan; jalankan ulang perintah psql |
-| `Errors.notFound is not a function` | Path impor: `import { Errors } from '@omnitron-dev/titan/errors';` |
+| `relation "users" does not exist` | Migrasi belum dijalankan; jalankan ulang perintah psql |
+| `Errors.notFound is not a function` | Jalur impor: `import { Errors } from '@omnitron-dev/titan/errors';` |

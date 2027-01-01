@@ -14,7 +14,7 @@ Choose Lumen by the lifecycle your content needs. A published guide, an interact
 | --- | --- | --- |
 | Public product or SDK documentation | Static pages, corpus checks, Pagefind, mirrors and agent exports | Navigation, examples, source verification, publishing and redirects |
 | Private engineering reference | Audience projection and independent static artifacts | Authentication at the hosting boundary, cache policy and artifact separation |
-| Interactive component documentation | Registered React islands, Prism `ComponentExample`, source display | SSR-compatible examples, client registration, keyboard and browser checks |
+| Interactive component documentation | Registered React islands, Lumen UI `ComponentExample` (`@omnitron-dev/lumen-ui/blocks`), source display | SSR-compatible examples, client registration, keyboard and browser checks |
 | Mathematical or technical publication | KaTeX, numbered mathematical objects, reference graph and offline Typst PDF | Editorial review, supported notation, font coverage and export inspection |
 | Live documentation inside a Titan application | `LumenModule`, `LumenService`, access policy, live-edit service and MCP adapter | Identity admission, storage, revision conflict handling and service deployment |
 | Multilingual, multi-version product portal | Locale metadata, translation-staleness evidence and custom layouts | Locale routes, version snapshots, selectors, translated UI and retrieval validation |

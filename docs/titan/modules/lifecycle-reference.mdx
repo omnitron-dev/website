@@ -89,9 +89,10 @@ container; there is no durable replay or shutdown-drain guarantee.
 ### `titan-health` {#titan-health}
 
 Factories register indicators. `HealthService` has no polling loop or lifecycle
-hooks; callers invoke checks. A cached result is reused only after a completed
-check. Concurrent cold calls are not coalesced. HTTP probe routes are owned by
-the host; the optional Netron RPC service is a separate surface.
+hooks; callers invoke checks. When caching is enabled, concurrent `check()` and
+`checkOne()` calls coalesce per cache generation (`cache.report` / `cache.reads`).
+HTTP probe routes are owned by the host; the optional Netron RPC service is a
+separate surface.
 
 ### `titan-lock` {#titan-lock}
 
@@ -114,9 +115,10 @@ before its storage connection closes.
 ### `titan-notifications` {#titan-notifications}
 
 Provider factories build the transport and channel registry. `NotificationsService.onStart()`
-awaits transport readiness. Its `onStop()` is empty; do not assume that it fences
-new sends or drains callers. `onDestroy()` shuts down channels, then destroys the
-transport.
+awaits transport readiness. `NotificationsService.onStop()` awaits
+`this.scheduledConsumer` and calls `consumer?.unsubscribe(true)` (it does not
+fence new sends or drain arbitrary callers). `onDestroy()` shuts down channels,
+then destroys the transport.
 
 `forWorker()` only registers `NotificationWorkerService` and its application ports.
 The host must call `start(rawRedis, options?)`. `NotificationWorkerService`
@@ -142,8 +144,9 @@ tracked resources. Supervision and spawn admission are described in [PM](./pm.md
 
 `MemoryRateLimitStorage` owns an expiry-cleanup timer. `RateLimitService.destroy()`
 calls storage `destroy()` when available; call it explicitly for cleanup. The
-service's Titan `onDestroy()` currently only withdraws the ambient decorator
-reference and does not call `destroy()`.
+service's Titan `onDestroy()` calls `stopWaiting()` (rejecting queued waiters via
+`queue.destroy()` and withdrawing the ambient decorator reference), but still does
+not call `storage.destroy()`.
 
 Redis storage borrows its client and does not close it. The client's owner handles
 connection shutdown. Do not infer Redis cleanup from the memory-storage method.

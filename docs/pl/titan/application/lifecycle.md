@@ -3,47 +3,49 @@ sidebar_position: 2
 id: "pl/titan/application/lifecycle"
 slug: "/pl/docs/titan/application/lifecycle"
 title: "Cykl życia"
-description: "OnInit, OnStart, OnStop, OnDestroy — kiedy wywoływany jest każdy z nich, w jakiej kolejności oraz co w nim umieścić."
+description: "OnInit, OnStart, OnStop, OnDestroy — kiedy każdy z nich się uruchamia, w jakiej kolejności i co w nim umieścić."
 locale: "pl"
 canonicalId: "titan/application/lifecycle"
-canonicalSha256: "a667f3c504f9638b"
+canonicalSha256: "fec13d8a70aa1a8c"
 ---
 
 # Cykl życia {#lifecycle}
 
-Dostawcy i moduły uczestniczą w cyklu życia aplikacji za pośrednictwem
-odrębnych kontraktów haków:
+Dostawcy (providers) i moduły uczestniczą w cyklu życia aplikacji za pośrednictwem odrębnych kontraktów hooków:
 
-- **Dostawcy (`@Injectable()` / `@Service()`)** — kontener Nexus DI wywołuje
+- **Dostawcy (`@Injectable()` / `@Service()`)** — Nexus DI wywołuje
   `onInit()` / `initialize()` / `@PostConstruct` podczas inicjalizacji oraz
   `onDestroy()` / `dispose()` / `@PreDestroy` podczas zamykania (jeśli dostawca
-  definiuje zarówno `dispose()`, jak i `onDestroy()`, **uruchamiana jest wyłącznie metoda `dispose()`**).
-  Nexus DI **nie** wywołuje metod `onStart()` ani `onStop()` na dostawcach.
+  definiuje zarówno `dispose()`, jak i `onDestroy()`, **uruchamia się tylko `dispose()`**).
+  Nexus DI **nie** wywołuje `onStart()` ani `onStop()` na dostawcach.
 - **Moduły (`@Module` / `IModule`) i `Application`** — Titan wywołuje
-  `onRegister(app)`, `onStart(app)` oraz `onStop(app)` na zarejestrowanych klasach `@Module`,
-  a także funkcje zwrotne zarejestrowane poprzez `app.onStart()` i `app.onStop()`.
+  `onRegister(app)`, `onStart(app)` i `onStop(app)` na zarejestrowanych klasach
+  `@Module`, a także wywołania zwrotne (callbacks) zarejestrowane przez `app.onStart()` i `app.onStop()`.
 
-## Cztery haki {#the-four-hooks}
+## Cztery hooki {#the-four-hooks}
 
-| Interfejs / Hak | Metoda | Właściciel | Kiedy się uruchamia |
-| ---------------- | ------ | ----- | ---------- |
-| `OnInit` | `onInit()` / `initialize()` | Dostawcy (`@Injectable` / `@Service`) | Po rozwiązaniu zależności dostawcy przez kontener; przed `onStart` modułu |
-| `IModule` (`OnStart`) | `onStart(app)` | Klasy `@Module` i `app.onStart()` | Po zachłannym wywołaniu `onInit` dostawców; gdy aplikacja przechodzi w stan działania (`onRegister(app)` uruchamia się wcześniej, podczas rejestracji) |
-| `IModule` (`OnStop`) | `onStop(app)` | Klasy `@Module` i `app.onStop()` | Gdy uruchamia się `app.stop()`; **odwrotna** kolejność zależności modułów |
-| `OnDestroy` | `onDestroy()` / `dispose()` | Dostawcy (`@Injectable` / `@Service`) | Końcowa faza zwalniania kontenera DI; po `onStop` |
+| Interfejs / Hook | Metoda | Właściciel | Kiedy się uruchamia |
+| ---------------- | ------ | ---------- | ------------------- |
+| `OnInit` | `onInit()` / `initialize()` | Dostawcy (`@Injectable` / `@Service`) | Po rozwiązaniu dostawcy przez kontener (singletony ładowane zachłannie uruchamiają się podczas `Application.create()`); przed `onStart` modułu |
+| `IModule` (`OnStart`) | `onStart(app)` | Klasy `@Module` i `app.onStart()` | Sekwencyjnie w kolejności zależności modułów podczas `app.start()` (`onRegister(app)` uruchamia się wcześniej podczas rejestracji) |
+| `OnDestroy` | `onDestroy()` / `dispose()` | Dostawcy (`@Injectable` / `@Service`) | Podczas `app.stop()` **przed** `onStop` / `onDestroy` modułu (dzięki czemu dostawcy mogą dokończyć pracę, gdy pule należące do modułów pozostają otwarte) |
+| `IModule` (`OnStop`) | `onStop(app)` | Klasy `@Module` i `app.onStop()` | Podczas `app.stop()` **po** zwolnieniu dostawców (`destroyInstances()`), sekwencyjnie w **odwrotnej** kolejności zależności modułów, po czym następuje zatrzymanie Netron i czyszczenie |
 
-Poniższy diagram przedstawia fazy haków na osi publicznego stanu
+Poniższy diagram przedstawia fazy hooków względem publicznej osi
 `ApplicationState` (`created → starting → started → stopping →
-stopped`, oraz `failed`). `onInit` uruchamia się w trakcie przejścia `starting`
-(głównie podczas zachłannej inicjalizacji — zobacz [Uruchamianie](./bootstrap.md)):
+stopped`, oraz `failed`). Zachłanne `onInit` dostawców uruchamia się podczas
+`Application.create()` (pozostałe inicjalizacje są wykonywane podczas `start()`),
+a w trakcie `stop()` Titan uruchamia kolejno: hooki `app.onStop` → zadania zamykania →
+`onDestroy` / `dispose` dostawców → `onStop` / `onDestroy` modułów → zatrzymanie Netron →
+czyszczenie:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Created: Application.create()
+  [*] --> Created: Application.create() (eager onInit)
   Created --> Starting: app.start()
-  Starting --> Started: onInit then onStart (dep order)
+  Starting --> Started: module onStart (dep order) + app.onStart
   Started --> Stopping: app.stop() | signal
-  Stopping --> Stopped: onStop (reverse) + onDestroy
+  Stopping --> Stopped: app.onStop → provider onDestroy → module onStop (reverse)
   Stopped --> [*]
   Starting --> Failed: hook throws
   Started --> Failed: uncaught
@@ -54,25 +56,25 @@ stateDiagram-v2
 import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/application';
 ```
 
-Implementuj tylko te haki, których potrzebujesz. Dostawca bez żadnych haków jest w porządku —
-zostaje utworzony i użyty, bez wykonywania dodatkowego kodu cyklu życia.
+Zaimplementuj tylko te, których potrzebujesz. Dostawca bez żadnych hooków jest
+w porządku — zostaje utworzony i użyty; żaden kod cyklu życia nie jest dla niego uruchamiany.
 
-## Kiedy którego używać {#when-to-use-which}
+## Kiedy używać którego {#when-to-use-which}
 
-- **`onInit` (dostawca)** — zadania przygotowujące stan, od którego zależą
-  *konsumenci Twojego konstruktora*. Rozgrzewanie pamięci podręcznej (cache), walidacja schematów,
-  wstępna kompilacja dekoderów. Uruchamia się, zanim jakikolwiek dostawca zależący od Ciebie będzie mógł
-  zakończyć *swoje* `onInit`.
-- **`onStart` (`@Module` / `app.onStart`)** — zadania otwierające zewnętrzne
-  zasoby lub uruchamiające aktywność w tle po zakończeniu łączenia zależności DI.
+- **`onInit` (dostawca)** — operacje wytwarzające stan, od którego zależą
+  *konsumenci Twojego konstruktora*. Rozgrzewanie pamięci podręcznej (cache warming),
+  walidacja schematów, prekompilacja dekoderów. Uruchamia się, zanim jakikolwiek
+  dostawca zależący od Ciebie będzie mógł zakończyć *swoje* `onInit`.
+- **`onStart` (`@Module` / `app.onStart`)** — operacje otwierające zasoby zewnętrzne
+  lub uruchamiające aktywność w tle po zakończeniu łączenia zależności DI.
   Pula połączeń z bazą danych, klient Redis, rejestracja zadań cyklicznych,
   obserwator plików (file watcher).
-- **`onStop` (`@Module` / `app.onStop`)** — zamykanie wszystkiego, co otworzyło `onStart`.
-  Dokończenie bieżących operacji w toku. Anulowanie timerów.
-- **`onDestroy` / `dispose` (dostawca)** — ostateczne czyszczenie zasobów podczas
-  zwalniania kontenera. Opróżnianie buforów, zamykanie uchwytów. **Nie uruchamiaj tutaj nowych zadań.**
+- **`onStop` (`@Module` / `app.onStop`)** — zamykanie tego, co otworzyło `onStart`.
+  Dokończenie bieżących zadań (drain). Anulowanie timerów.
+- **`onDestroy` / `dispose` (dostawca)** — końcowe czyszczenie zasobów podczas
+  zwalniania kontenera. Opróżnianie buforów, zamykanie uchwytów. **Nie rozpoczynaj tu nowych zadań.**
 
-## Sygnatury haków {#hook-signatures}
+## Sygnatury hooków {#hook-signatures}
 
 Dostawcy implementują `onInit()` / `onDestroy()` (lub `@PostConstruct` /
 `@PreDestroy`):
@@ -111,13 +113,13 @@ export class UsersModule implements IModule {
 }
 ```
 
-Wszystkie metody haków mogą być `async`. Framework oczekuje na zakończenie każdej z nich. Haki dostawców nie przyjmują
-argumentów; haki modułów `onRegister` / `onStart` / `onStop` otrzymują
-instancję `IApplication`.
+Wszystkie metody hooków mogą być `async`. Framework oczekuje na zakończenie każdej z nich.
+Hooki dostawców nie przyjmują argumentów; hooki modułów `onRegister` / `onStart` / `onStop`
+otrzymują instancję `IApplication`.
 
-## Haki oznaczane dekoratorami {#decorator-marked-hooks}
+## Hooki oznaczane dekoratorami {#decorator-marked-hooks}
 
-Odpowiednikami `OnInit` i `OnDestroy` opartymi na dekoratorach są
+Dekoratorowymi odpowiednikami `OnInit` i `OnDestroy` są
 `@PostConstruct` oraz `@PreDestroy`:
 
 ```typescript
@@ -135,15 +137,15 @@ export class UsersService {
 
 `@PostConstruct` jest odpowiednikiem `OnInit.onInit()`; `@PreDestroy`
 jest odpowiednikiem `OnDestroy.onDestroy()` (pamiętaj: jeśli dostawca definiuje
-`dispose()`, Nexus DI wywołuje `dispose()` zamiast `onDestroy()`). Dla faz startu i zatrzymania
-modułu zaimplementuj `onStart(app)` / `onStop(app)` w swojej klasie `@Module`
-(lub zarejestruj `app.onStart()` / `app.onStop()`) — nie istnieją tutaj odpowiedniki dekoratorowe,
-a metody `onStart` / `onStop` na dostawcach `@Injectable()` lub `@Service()`
+`dispose()`, Nexus DI wywoła `dispose()` zamiast `onDestroy()`). Dla faz start/stop modułu
+zaimplementuj `onStart(app)` / `onStop(app)` w swojej klasie `@Module`
+(lub zarejestruj `app.onStart()` / `app.onStop()`) — nie ma dla nich odpowiedników w postaci
+dekoratorów, a metody `onStart` / `onStop` na dostawcach `@Injectable()` lub `@Service()`
 nie są wywoływane przez Nexus DI.
 
 ## Gwarancje kolejności zależności {#dependency-order-guarantees}
 
-Mając następującą strukturę zależności:
+Przy założeniu:
 
 ```
 A   (no deps)
@@ -152,38 +154,39 @@ C   depends on B
 D   depends on A
 ```
 
-Kolejność w cyklu życia jest następująca:
+Kolejność cyklu życia jest następująca:
 
-| Faza     | Kolejność                                                          |
+| Faza      | Kolejność                                                      |
 | --------- | -------------------------------------------------------------- |
-| `onInit`  | `A`, następnie `B` i `D` równolegle, potem `C`                    |
-| `onStart` | Taka sama jak `onInit`                                               |
-| `onStop`  | `C`, następnie `B` i `D` równolegle, potem `A`                    |
-| `onDestroy` | Odwrotna kolejność; koordynacja fazowa — zobacz [Zamykanie](./shutdown.md) |
+| `onInit` (dostawcy) | Kolejność topologiczna zależności (`A`, następnie `B` i `D` po `A`, potem `C` po `B`) |
+| `onStart` (moduły)  | **Sekwencyjna** kolejność topologiczna modułów (`A`, następnie `B`, `D`, `C`) |
+| `onDestroy` / `dispose` (dostawcy) | Uruchamia się **przed** `onStop` modułów, dzięki czemu kończący pracę dostawcy mogą nadal korzystać z pul należących do modułów |
+| `onStop` / `onDestroy` (moduły) | **Sekwencyjna** odwrotna kolejność topologiczna modułów (`C`, `D`, `B`, następnie `A`) |
 
-**Gwarancja.** Twoje `onInit` nie zostanie wywołane, dopóki każdy dostawca,
-od którego zależy Twój konstruktor, nie zakończy swojego `onInit`. Twoje `onStop` zostanie
-wywołane przed wywołaniem `onStop` któregokolwiek z dostawców, od których zależy Twój konstruktor.
+**Gwarancja.** Metoda `onInit` Twojego dostawcy nie zostanie wywołana, dopóki każdy
+dostawca, od którego zależy Twój konstruktor, nie zakończy swojego `onInit`. Podczas
+zamykania dostawcy DI są zwalniani, zanim moduły uruchomią `onStop` w odwrotnej kolejności
+zależności, a hooki modułów wykonują się sekwencyjnie (nigdy nie ścigając się z równoległymi modułami).
 
 ## Semantyka błędów {#failure-semantics}
 
 - **Błąd w `onInit` lub `onStart`** — uruchamianie zostaje przerwane. Moduły,
-  które już ukończyły `onStart`, są wycofywane poprzez wywołanie ich `onStop`
-  w odwrotnej kolejności, kontener jest zwalniany, aplikacja przechodzi do stanu
-  `Failed`, a `start()` zostaje odrzucone z pierwotnym błędem (błędy modułów
-  są opakowane nazwą modułu oraz fazy, która zawiodła).
-- **Błąd w `onStop`** — zamykanie jest kontynuowane. Błąd zostaje
-  zalogowany wraz z nazwą wadliwego dostawcy; następnie uruchamia się
-  `onStop` kolejnego dostawcy. Niepowodzenie `onStop` nie powinno pozostawiać niezamkniętych zasobów utrzymywanych
-  przez innych dostawców.
-- **Błąd w `onDestroy`** — tak samo jak w `onStop`. Fazowe
-  zamykanie ma niezależnie od tego twardy limit czasu; zobacz
+  które zdążyły ukończyć `onStart`, są wycofywane przez ich `onStop`
+  w odwrotnej kolejności, kontener zostaje zwolniony, aplikacja przechodzi w stan
+  `Failed`, a `start()` odrzuca obietnicę (rejects) z pierwotnym błędem (błędy modułów
+  są opakowywane z podaniem nazwy modułu oraz fazy, która zawiodła).
+- **Błąd w `onStop`** — zamykanie jest kontynuowane. Błąd jest
+  logowany wraz z nazwą dostawcy, w którym wystąpił; uruchamiane jest `onStop`
+  kolejnego dostawcy. Błąd w `onStop` nie powinien blokować zwalniania zasobów
+  utrzymywanych przez innych dostawców.
+- **Błąd w `onDestroy`** — tak samo jak w `onStop`. Niezależnie od tego,
+  wieloetapowe zamykanie ma twardy limit czasu (timeout); zobacz
   [Zamykanie](./shutdown.md).
 
-## Haki cyklu życia na poziomie aplikacji {#application-level-lifecycle-hooks}
+## Hooki cyklu życia na poziomie aplikacji {#application-level-lifecycle-hooks}
 
 Interfejs `IApplication` udostępnia również proste metody rejestracji
-dla doraźnych haków (niepowiązanych z żadnym dostawcą):
+dla hooków doraźnych (niepowiązanych z dostawcą):
 
 ```typescript
 app.onStart(async () => { /* runs during start */ });
@@ -191,26 +194,26 @@ app.onStop(async () => { /* runs during stop */ });
 app.onError((err) => { /* observe lifecycle errors */ });
 ```
 
-Są one przydatne przy konfiguracji na poziomie całej aplikacji, która nie należy do żadnego
-pojedynczego modułu (np. podpięcie zewnętrznego SDK).
+Są one przydatne przy konfiguracji na poziomie całej aplikacji, która nie należy
+do żadnego konkretnego modułu (np. powiązanie zewnętrznego SDK).
 
 ## Antywzorce {#anti-patterns}
 
-- **Pętle opóźniające (`sleep`) w hakach cyklu życia.** Jeśli łapiesz się na pisaniu
+- **Pętle ze `sleep` w hookach cyklu życia.** Jeśli łapiesz się na pisaniu
   `while (!this.ready) await sleep(100)`, odwracasz zależność.
-  Spraw, aby element wytwarzający gotowość był zależnością
+  Spraw, aby komponent zgłaszający gotowość był zależnością
   tego dostawcy; framework sam ustali właściwą kolejność.
-- **Współdzielenie stanu między dostawcami w `onInit`.** Odczytywanie stanu innego dostawcy
-  podczas `onInit` jest zachowaniem niezdefiniowanym — inny dostawca
-  mógł jeszcze nie zakończyć własnego `onInit`. Jeśli musisz korzystać ze stanu między dostawcami,
-  użyj `onStart`.
-- **Rzucanie wyjątków dla błędów nadających się do ponowienia.** Rzucony błąd przerywa
-  uruchamianie. Jeśli baza danych jest chwilowo niedostępna przy rozruchu,
-  `onStart` powinien ponawiać próbę z narastającym opóźnieniem (użyj funkcji pomocniczej `computeBackoff`
-  z `@omnitron-dev/titan/utils`), a nie powodować awarię procesu.
-- **Samodzielna koordynacja zamykania.** Gdy uruchamiasz workery poza `Application`,
+- **Stan między dostawcami w `onInit`.** Odczytywanie stanu innego dostawcy
+  podczas `onInit` to zachowanie niezdefiniowane — tamten dostawca
+  mógł jeszcze nie zakończyć własnego `onInit`. Jeśli musisz korzystać ze stanu
+  innych dostawców, użyj `onStart`.
+- **Rzucanie wyjątków dla błędów nadających się do ponowienia.** Rzucony błąd
+  przerywa uruchamianie. Jeśli baza danych jest chwilowo niedostępna podczas startu,
+  w `onStart` powinieneś ponawiać próbę z opóźnieniem typu backoff (użyj funkcji
+  pomocniczej `computeBackoff` z `@omnitron-dev/titan/utils`), a nie przerywać działania procesu.
+- **Samodzielna koordynacja zamykania.** Podczas uruchamiania workerów poza `Application`
   użyj bezpośrednio `LifecycleController` z `@omnitron-dev/titan/lifecycle` — zobacz
-  [Kontrolowane zamykanie](./shutdown.md#standalone-lifecycle-controller).
-- **Pomijanie `onStop`.** Wszystko, co zostało otwarte w `onStart`, musi zostać
-  zamknięte w `onStop`. Framework nie jest w stanie sam zwolnić deskryptorów plików,
+  [Łagodne zamykanie](./shutdown.md#standalone-lifecycle-controller).
+- **Zapominanie o `onStop`.** Wszystko, co zostało otwarte w `onStart`, musi zostać
+  zamknięte w `onStop`. Framework nie zwolni za Ciebie deskryptorów plików,
   gniazd ani uchwytów timerów.

@@ -20,7 +20,7 @@ contract or diagnosing compatibility.
 | `ServiceDescriptor`, `isServiceDescriptor`, `InterfaceOf`, `ServiceMethodName`, `ServiceArguments`, `ServiceResult` | Single-source-of-truth typed service contracts shared across `@Service(...)`, `netron-browser` and `netron-react` |
 | `Uid`, `uuid`, `MAX_UID_VALUE` | Identifier generation and its wire limit |
 | `Definition`, `Reference` | Service definitions and remote references |
-| `ServiceContract`, `ServiceMetadata`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Shared service-description types |
+| `ServiceContract`, `ServiceMetadata`, `ServiceMetadataWithContract`, `ArgumentInfo`, `MethodInfo`, `PropertyInfo` | Shared service-description types |
 | `Packet`, `createPacket`, `TYPE_*`, `StreamType` | Packet construction, operation codes and stream kinds |
 | `CORE_TASK_*` (`CORE_TASK_EMIT`, `CORE_TASK_SUBSCRIBE`, `CORE_TASK_UNSUBSCRIBE`, `CORE_TASK_EXPOSE_SERVICE`, `CORE_TASK_UNEXPOSE_SERVICE`, `CORE_TASK_UNREF_SERVICE`, `CORE_TASK_AUTHENTICATE`, `CORE_TASK_QUERY_INTERFACE`, `CORE_TASK_INVALIDATE_CACHE`) | Explicit wire task names shared between Titan and browser peers so minified builds preserve routing names |
 | `RemoteSubscriptions` | Shared per-connection subscription coordinator used by Titan `RemotePeer` and browser `WebSocketPeer`: coalesces concurrent listeners onto one remote `subscribe`, acknowledges incoming `emit` packets arriving before acceptance and queues up to `1000` pending events (`maxQueued`) for ordered replay, discards queued events on refusal, routes replay errors to `onReplayError`, and clears/rejects pending operations on disconnect |
@@ -76,7 +76,9 @@ must agree on any protocol extension.
 | `HttpCoreLogger` | Minimal logging contract |
 
 The companion types include `CacheOptions`, `CacheStats`, `RetryOptions`,
-`RetryStats`, `CircuitBreakerOptions` and `QueryOptions`.
+`RetryStats`, `CircuitBreakerOptions` and `QueryOptions` (note that
+`QueryOptions.customMiddleware` is declared on the type but not implemented at
+runtime in `v0.4.46`).
 This entry point does not export a `RequestBatcher`.
 
 Prefer the [browser client's HTTP interface](../frontend/netron/browser.md)

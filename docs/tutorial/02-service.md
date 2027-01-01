@@ -252,8 +252,8 @@ The round trip exercises the database through the HTTP transport. Use a typed se
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | DI the typed query builder |
 | `UserRepo` | Database access layer — repos handle SQL |
 | `UsersService` | Business layer — services compose repos + cross-cutting concerns |
-| `@Validate({ input: schema })` | Validates the first argument against the schema before executing the method |
-| `Errors.notFound(...)` | Returns a typed `NOT_FOUND` over the wire — the client sees a `TitanError` with `code: 'NOT_FOUND'` |
+| `@Validate({ input: schema })` | Attaches method validation metadata (enforced when wrapped with `ValidationMiddleware`; use class-level `@Contract` above `@Service` for automatic Netron input validation) |
+| `Errors.notFound(...)` | Throws a `TitanError` with numeric `code: ErrorCode.NOT_FOUND` (`404`); over HTTP `createClient`, callers receive an `HttpRefusalError` with `status: 404` and `code: '404'` |
 
 Repo + service split is the canonical pattern — easier to test,
 clearer responsibilities.

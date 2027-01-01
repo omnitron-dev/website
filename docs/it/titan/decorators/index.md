@@ -3,10 +3,10 @@ sidebar_position: 1
 id: "it/titan/decorators/index"
 slug: "/it/docs/titan/decorators"
 title: "Decoratori"
-description: "Tutti i decoratori offerti da Titan: cosa fanno, quando usarli e da dove importarli."
+description: "Ogni decoratore incluso in Titan: cosa fa, quando usarlo e cosa importare."
 locale: "it"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "238700796648601c"
+canonicalSha256: "cf2d63b2190b7d89"
 ---
 
 # Decoratori {#decorators}
@@ -16,17 +16,15 @@ I decoratori di Titan provengono da due percorsi:
 | Percorso di importazione               | Superficie                                                  |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Set principale: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Set completo: tutto quanto sopra più `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` e gli helper per decoratori personalizzati (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
+| `@omnitron-dev/titan/decorators`       | Set completo: tutti i precedenti più `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor` e gli helper per decoratori personalizzati (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — nota che `CustomDecoratorConfig.hooks.onResolve` non è implementato a runtime nella `v0.4.46`) |
 
-Nel codice di tutti i giorni, importa il set principale dall'entry point
-principale. Ricorri al subpath `/decorators` quando ti servono le funzionalità aggiuntive.
+Per il codice di tutti i giorni, importa il set principale dall'entry point principale. Ricorri al sottopercorso `/decorators` quando ti servono le funzionalità aggiuntive.
 
-## Livello di classe {#class-level}
+## A livello di classe {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
-Contrassegna una classe come modulo. Senza di esso, la classe è invisibile
-al registro dei moduli.
+Contrassegna una classe come modulo. Senza di esso, la classe è invisibile al registro dei moduli.
 
 ```typescript
 @Module({
@@ -37,12 +35,11 @@ al registro dei moduli.
 export class UsersModule {}
 ```
 
-→ [Definizione dei moduli](../modules-system/defining-modules.md)
+→ [Definire i moduli](../modules-system/defining-modules.md)
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-Contrassegna una classe come risolvibile tramite DI. Il container può
-istanziarla e i parametri del suo costruttore vengono risolti come dipendenze.
+Contrassegna una classe come risolvibile tramite DI. Il container può istanziarla; i parametri del suo costruttore vengono risolti come dipendenze.
 
 ```typescript
 @Injectable()
@@ -51,8 +48,7 @@ export class UsersRepository {
 }
 ```
 
-`@Service` implica `@Injectable()`. Usa `@Injectable()` per i helper che non
-sono servizi (repository, mapper, utilità interne).
+`@Service` implica `@Injectable()`. Usa `@Injectable()` per gli helper che non sono servizi (repository, mapper, utility interne).
 
 → [Provider](../di/providers.md)
 
@@ -82,16 +78,13 @@ class UsersService {}
 class UsersService {}
 ```
 
-L'identificatore qualificato è `name@version`. Il nome deve rispettare
-`/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` — solo lettere latine, numeri e punti
-(i punti servono per il namespacing). La versione, se fornita, deve essere
-un semver valido.
+L'identificatore qualificato è `name@version`. Il nome deve corrispondere a `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` — solo lettere latine, numeri e punti (i punti servono per il namespacing). La versione, se fornita, deve essere in formato semver valido.
 
 `@Service` implica `@Injectable()`.
 
 → [Servizi Netron](../netron/services.md)
 
-### Abbreviazioni di scope {#scope-shorthands}
+### Abbreviazioni per gli scope {#scope-shorthands}
 
 ```typescript
 import { Singleton, Transient, Scoped, Request } from '@omnitron-dev/titan/decorators';
@@ -106,15 +99,13 @@ class RequestBuilder {}
 class RequestContext {}
 ```
 
-`Singleton` e `Transient` sono riesportati anche dall'entry point principale;
-`Scoped` e `Request` si trovano in `/decorators`.
+`Singleton` e `Transient` vengono riesportati anche dall'entry point principale; `Scoped` e `Request` si trovano in `/decorators`.
 
 → [Scope](../di/scopes.md)
 
 ### `@Global()` {#global}
 
-Contrassegna un modulo come globale: i suoi export sono visibili a ogni
-modulo dell'applicazione senza importazioni esplicite.
+Contrassegna un modulo come globale: i suoi export sono visibili a ogni modulo dell'applicazione senza importazioni esplicite.
 
 ```typescript
 @Global()
@@ -127,24 +118,19 @@ class LoggerModule {}
 
 Usalo con parsimonia. È riservato all'infrastruttura del framework.
 
-## Livello di metodo — RPC {#method-level--rpc}
+## A livello di metodo — RPC {#method-level--rpc}
 
 ### `@Public(options?)` {#publicoptions}
 
-Espone un metodo (o una proprietà) tramite Netron. L'oggetto delle opzioni
-può contenere `auth`, `transports`, `readonly`, `holds` e slot di soli
-metadati (`rateLimit`, `cache`, `audit`, `prefetch`). I metodi privi di
-`@Public` sono visibili all'interno del processo ma non invocabili via RPC.
+Espone un metodo (o una proprietà) tramite Netron. L'oggetto delle opzioni può contenere `auth`, `transports`, `readonly`, `holds` e campi di soli metadati (`rateLimit`, `cache`, `audit`, `prefetch`). I metodi privi di `@Public` sono visibili all'interno del processo, ma non sono invocabili via RPC.
 
-> **Campi applicati a runtime vs soli metadati:** A runtime, Netron applica
-> `auth`, `transports`, `readonly` e `holds` (`holds: true` esclude la durata
-> di attesa del long-poll dalle finestre di latenza HTTP). I campi `rateLimit`,
-> `cache`, `audit` e `prefetch` registrano esclusivamente metadati Reflect:
-> Titan/Netron **non** applica automaticamente rate limiting, caching delle
-> risposte, auditing o prefetching a partire da questi campi. Usa
-> `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
-> `@omnitron-dev/titan-cache` o un middleware Netron quando ti serve
-> l'applicazione a runtime.
+> **Campi applicati a runtime vs soli metadati:** A runtime, Netron applica `auth`,
+> `transports`, `readonly` e `holds` (`holds: true` esclude la durata di attesa del
+> long-poll dalle finestre di latenza HTTP). I campi `rateLimit`, `cache`, `audit` e
+> `prefetch` registrano esclusivamente metadati Reflect: Titan/Netron **non**
+> applica automaticamente rate limiting, caching delle risposte, auditing o prefetching
+> a partire da questi campi. Usa `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`,
+> `@omnitron-dev/titan-cache` o il middleware di Netron quando hai bisogno di applicazione a runtime.
 
 ```typescript
 @Service('users@1.0.0')
@@ -165,24 +151,13 @@ class UsersService {
 }
 ```
 
-`@Public` è **opt-in**. L'impostazione predefinita è interna: metodi pensati
-per essere usati all'interno del processo non devono diventare invocabili via
-RPC in modo silenzioso senza una scelta esplicita.
+`@Public` è **opt-in**. Il comportamento predefinito è interno: i metodi pensati per l'uso interno al processo non devono diventare silenziosamente invocabili via RPC senza una decisione esplicita.
 
-L'elenco `transports` di un membro restringe quello del servizio; non può
-ampliarlo. Se omesso non impone restrizioni, mentre `[]` nega tutti i
-trasporti remoti. La stessa regola vale per metodi e proprietà, sia per i
-trasporti HTTP sia per quelli persistenti. Consulta
-[limiti dei trasporti](../netron/transports.md#configuring-transports).
-`@Public({ transports: [...] })` e un `@Auth(...)` separato si compongono in
-qualsiasi ordine dei decoratori; le opzioni di trasporto non annullano mai i
-requisiti di autorizzazione.
+L'elenco `transports` di un membro restringe quello del servizio; non può ampliarlo. Ometterlo significa nessuna restrizione, mentre `[]` nega tutti i trasporti remoti. La stessa regola vale per metodi e proprietà, su trasporti HTTP e persistenti. Consulta i [limiti dei trasporti](../netron/transports.md#configuring-transports). `@Public({ transports: [...] })` e un decoratore `@Auth(...)` separato si compongono indipendentemente dall'ordine; le opzioni di trasporto non annullano mai i requisiti di autorizzazione.
 
 ### `@Auth(config)` {#authconfig}
 
-Configura l'autenticazione e l'autorizzazione per un metodo. Usalo insieme
-a `@Public()` per una separazione delle responsabilità più pulita. La
-struttura di `AuthConfig`:
+Configura l'autenticazione e l'autorizzazione per un metodo. Usalo insieme a `@Public()` per una separazione delle responsabilità più pulita. La struttura di `AuthConfig`:
 
 ```typescript
 @Public()
@@ -198,17 +173,13 @@ struttura di `AuthConfig`:
 async findById(id: string) { /* … */ }
 ```
 
-Il framework delle policy (vedi `BuiltInPolicies` in
-`@omnitron-dev/titan/netron/auth`) fornisce policy riutilizzabili come
-`requireRole`, `requireAnyRole`, `requireAllRoles`, `requirePermission` e
-analoghe.
+Il framework delle policy (vedi `BuiltInPolicies` in `@omnitron-dev/titan/netron/auth`) fornisce policy riutilizzabili come `requireRole`, `requireAnyRole`, `requireAllRoles`, `requirePermission` e simili.
 
 → [Autenticazione Netron](../netron/authentication.md)
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-Registra metadati Reflect di rate-limit (`method:rateLimit`) su un metodo
-usando `RateLimitConfig` da `@omnitron-dev/titan/netron/auth`:
+Registra i metadati Reflect di rate-limit (`method:rateLimit`) su un metodo utilizzando `RateLimitConfig` da `@omnitron-dev/titan/netron/auth`:
 
 ```typescript
 @Public()
@@ -222,22 +193,20 @@ usando `RateLimitConfig` da `@omnitron-dev/titan/netron/auth`:
 async searchDocuments(query: string) { /* … */ }
 ```
 
-`RateLimitConfig` non ha una proprietà `limit` di primo livello: i limiti si
-configurano tramite `defaultTier` e `tiers` (ogni `RateLimitTier` richiede
-`name: string`).
+`RateLimitConfig` non ha una proprietà `limit` di primo livello: i limiti vengono configurati tramite `defaultTier` e `tiers` (ogni `RateLimitTier` richiede `name: string`).
 
-> **Solo metadati:** `@RateLimit` da `@omnitron-dev/titan/decorators` si limita
-> ad allegare metadati Reflect; Netron **non** li applica automaticamente
-> durante il dispatch. Per applicare limiti di frequenza a runtime, usa
-> `TransportRequestLimiter` sul trasporto, il middleware HTTP di rate-limit di
-> Netron oppure il decoratore wrapper `@RateLimit` esportato da
-> `@omnitron-dev/titan-ratelimit` (che accetta `windowMs` al posto di `window`).
+> **Solo metadati:** `@RateLimit` da `@omnitron-dev/titan/decorators` si limita ad
+> associare metadati Reflect; Netron **non** lo applica automaticamente durante il
+> dispatch. Per applicare i rate limit a runtime, usa `TransportRequestLimiter` sul
+> trasporto, il middleware di rate-limit HTTP di Netron oppure il decoratore wrapper
+> `@RateLimit` esportato da `@omnitron-dev/titan-ratelimit` (che accetta `windowMs`
+> al posto di `window`).
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-Registra metadati Reflect di cache (`method:cache`) su un metodo:
+Registra i metadati Reflect di cache (`method:cache`) su un metodo:
 
 ```typescript
 @Public()
@@ -250,56 +219,70 @@ Registra metadati Reflect di cache (`method:cache`) su un metodo:
 async findById(id: string) { /* … */ }
 ```
 
-> **Solo metadati:** `@Cache` da `@omnitron-dev/titan/decorators` **non**
-> esegue il wrapping né mette in cache la chiamata al metodo: memorizza solo
-> metadati per interceptor personalizzati o tooling. Per un caching effettivo,
-> inietta `CacheService` da `@omnitron-dev/titan-cache` oppure usa
-> `@Memoize()` per la memoizzazione in memoria per singola istanza.
+> **Solo metadati:** `@Cache` da `@omnitron-dev/titan/decorators` **non** avvolge
+> né mette in cache la chiamata al metodo stesso: memorizza solo metadati per
+> interceptor personalizzati o strumenti esterni. Per un caching effettivo, inietta
+> `CacheService` da `@omnitron-dev/titan-cache` oppure usa `@Memoize()` per la
+> memoizzazione in memoria per singola istanza.
 
 → [titan-cache](../modules/cache.mdx)
 
 ### `@Validate({ input, output })` e `@Contract(contract)` {#validateschema-options-and-contractcontract}
 
-Validano l'input (e facoltativamente l'output) rispetto a schemi Zod.
+Associa schemi Zod a una classe di servizio (`@Contract`) o a singoli metodi (`@Validate`, `@ValidateInput`, `@ValidateOutput`):
 
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service, Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
 
-@Public()
-@Validate({ input: CreateUserSchema })
-async create(input: z.infer<typeof CreateUserSchema>) {
-  // input is parsed and trusted here.
+const UsersContract = contract(
+  {
+    create:   { input: CreateUserSchema },
+    findById: { input: FindByIdInput, output: UserSchema },
+  },
+  { name: 'users', version: '1.0.0' },
+);
+
+// Place @Contract ABOVE @Service (or pass @Service({ name, version, contract })).
+// Netron RPC dispatch automatically validates `contract.input` (failing with 400 INVALID_ARGUMENT).
+@Contract(UsersContract)
+@Service('users@1.0.0')
+class UsersService {
+  @Public()
+  async create(input: z.infer<typeof CreateUserSchema>) {
+    // input has been validated against UsersContract.methods.create.input.
+  }
+
+  // @Validate / @ValidateInput / @ValidateOutput record method metadata;
+  // enforce them (and `output` / `stream` schemas, throwing 422 ValidationError)
+  // via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+  @ValidateInput(CreateUserSchema)
+  async createLocal(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+
+  @Validate({ input: FindByIdInput, output: UserSchema })
+  async findByIdLocal(input: { id: string }) { /* … */ }
 }
-
-// Input-only shorthand — equivalent to @Validate({ input: schema })
-@Public()
-@ValidateInput(CreateUserSchema)
-async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
-
-@Public()
-@Validate({ input: FindByIdInput, output: UserSchema })
-async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` è un decoratore di **metodo**. Accetta un oggetto di opzioni
-`MethodContract` (`{ input?, output?, errors?, stream?, options? }`) composto
-da schemi Zod — non uno schema nudo e nemmeno un decoratore di parametro.
+> **Dispatch RPC automatico vs `ValidationMiddleware`:** Nella `v0.4.46`, il
+> dispatch RPC di Netron applica **solo** gli schemi `input` definiti con `@Contract(...)`
+> a livello di classe (sollevando `TitanError` `400 INVALID_ARGUMENT`). Posiziona `@Contract`
+> **sopra** `@Service` (oppure passa `contract` dentro `@Service({ name, version, contract })`)
+> in modo che i trasporti WebSocket / TCP / Unix ricevano i metadati del contratto.
+> I decoratori di metodo (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`,
+> `@WithValidationOptions`) e i controlli `output`/`stream` vengono eseguiti solo quando
+> il servizio è avvolto tramite `new ValidationMiddleware(new ValidationEngine())`
+> (`applyToInstance` / `wrapService` / `wrapMethod`) da `@omnitron-dev/titan/validation`.
 
-Altri export di validazione da `@omnitron-dev/titan/decorators`: `ValidateInput`,
-`ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`
-(decoratore a livello di classe), `contract` (builder) e `Contracts` (namespace
-di template di contratto come `Contracts.crud(...)`).
+`@Validate` è un decoratore di **metodo** che accetta un oggetto `MethodContract` (`{ input?, output?, errors?, stream?, options? }`), non uno schema nudo e nemmeno un decoratore di parametro. Altri export di validazione da `@omnitron-dev/titan/decorators`: `ValidateInput`, `ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`, `contract`, `contractBuilder` e `Contracts` (namespace di template come `Contracts.crud(...)`).
 
 → [Validazione](../validation/overview.md)
 
-## Livello di metodo — utilità {#method-level--utilities}
+## A livello di metodo — utility {#method-level--utilities}
 
 ### `@Memoize()` {#memoize}
 
-Memoizzazione per singola istanza dei risultati di un metodo, indicizzata
-tramite `JSON.stringify` degli argomenti. Solo in memoria; vive quanto
-l'istanza.
+Memoizzazione per singola istanza dei risultati di un metodo, indicizzata tramite `JSON.stringify` degli argomenti. Solo in memoria; dura quanto l'istanza.
 
 ```typescript
 @Memoize()
@@ -308,26 +291,18 @@ private computeHash(input: string) { /* … */ }
 
 ### `@Retry({ attempts?, delay? })` {#retry-attempts-delay-}
 
-Ritenta l'esecuzione del metodo in caso di errore con un ritardo **fisso**
-tra un tentativo e l'altro. Il valore predefinito di `attempts` è 3, quello
-di `delay` è 1000 ms.
+Riprova il metodo in caso di errore con un ritardo **fisso** tra i tentativi. `attempts` vale 3 per impostazione predefinita, `delay` 1000 ms.
 
 ```typescript
 @Retry({ attempts: 3, delay: 200 })
 async fetchUpstream() { /* … */ }
 ```
 
-Per ottenere backoff esponenziale e filtraggio tramite predicato direttamente
-come decoratore, usa `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
-da `@omnitron-dev/titan/decorators`, oppure combina `computeBackoff` da
-`@omnitron-dev/titan/utils` con un tuo ciclo di retry. Consulta
-[Resilienza / Retry](../resilience/retry.md).
+Per usare il backoff esponenziale e il filtraggio tramite predicato direttamente come decoratore, usa `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` da `@omnitron-dev/titan/decorators`, oppure combina `computeBackoff` da `@omnitron-dev/titan/utils` con un tuo ciclo di retry. Consulta [Resilienza / Retry](../resilience/retry.md).
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-Contrassegna il metodo come deprecato e **registra un avviso nei log a ogni
-chiamata** (tramite `logger` / `_logger` / `log` dell'istanza, oppure con un
-warning di fallback su console).
+Contrassegna il metodo come deprecato e **registra un avviso a ogni chiamata** (tramite `logger` / `_logger` / `log` dell'istanza, oppure tramite un avviso su console di fallback).
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -336,17 +311,13 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`, `@Retryable(...)`, `@Log({...})`, `@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-Ulteriori interceptor di utilità per metodi (oltre a `TimeoutError`) esportati
-da `@omnitron-dev/titan/decorators`. A differenza dei decoratori RPC di soli
-metadati, questi eseguono il wrapping di `descriptor.value` a runtime.
+Interceptor di metodo aggiuntivi di utilità (oltre a `TimeoutError`) esportati da `@omnitron-dev/titan/decorators`. A differenza dei decoratori RPC di soli metadati, questi avvolgono `descriptor.value` a runtime.
 
-## Livello di parametro {#parameter-level}
+## A livello di parametro {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-Specifica il token DI per questo parametro. È obbligatorio per i token di
-tipo symbol e i multi-token; è facoltativo per i token di classe (rilevati
-automaticamente dai metadati del costruttore).
+Specifica il token DI per questo parametro. Obbligatorio per i token di tipo Symbol e i multi-token; facoltativo per i token di classe (rilevati automaticamente dai metadati del costruttore).
 
 ```typescript
 constructor(
@@ -357,8 +328,7 @@ constructor(
 
 ### `@Optional()` {#optional}
 
-Rende facoltativa la dipendenza. Se non è registrato alcun provider, il
-parametro riceve `undefined`.
+Rende la dipendenza facoltativa. Se non è registrato alcun provider, il parametro riceve `undefined`.
 
 ```typescript
 constructor(
@@ -368,27 +338,21 @@ constructor(
 
 ### `@InjectAll(token)`, `@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-Iniettano tutti i provider registrati per un multi-token.
+Inietta tutti i provider registrati per un multi-token.
 
 ### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
 
-Inietta `token` in modo condizionale quando `condition(context)` è vera; in
-caso contrario ripiega su `fallback`.
+Inietta condizionalmente `token` quando il predicato senza argomenti `condition(): boolean` restituisce `true`, altrimenti ripiega su `fallback`.
 
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
-Iniettano valori provenienti dalle sorgenti di configurazione. `@Value`
-risolve attraverso un albero di configurazione; `@InjectEnv` legge
-`process.env`; `@InjectConfig` legge tramite `ConfigService` (consulta
-[Configurazione](../configuration/overview.md)).
+Iniettano valori da sorgenti di configurazione. `@Value` risolve tramite un albero di configurazione; `@InjectEnv` legge `process.env`; `@InjectConfig` legge tramite `ConfigService` (vedi [Configurazione](../configuration/overview.md)).
 
-## Livello di proprietà {#property-level}
+## A livello di proprietà {#property-level}
 
 ### `@Lazy(tokenFactory)` {#lazytokenfactory}
 
-**Decoratore di proprietà** (non un decoratore di parametro del costruttore)
-che definisce un getter lazy sulla proprietà della classe e risolve la
-dipendenza al primo accesso. Si usa per interrompere le dipendenze circolari.
+**Decoratore di proprietà** (non un decoratore di parametro del costruttore) che definisce un getter lazy sulla proprietà della classe e risolve la dipendenza al primo accesso. Viene usato per interrompere le dipendenze circolari.
 
 → [Dipendenze circolari](../di/circular-dependencies.md)
 
@@ -396,8 +360,7 @@ dipendenza al primo accesso. Si usa per interrompere le dipendenze circolari.
 
 ### `@PostConstruct()`, `@PreDestroy()` {#postconstruct-predestroy}
 
-Contrassegnano i metodi eseguiti durante le fasi `onInit` / `onDestroy` del
-ciclo di vita.
+Contrassegnano i metodi eseguiti durante le fasi del ciclo di vita `onInit` / `onDestroy`.
 
 ```typescript
 @PostConstruct()
@@ -407,22 +370,14 @@ async warm() { /* … */ }
 async drain() { /* … */ }
 ```
 
-Equivale a implementare le interfacce `OnInit` / `OnDestroy`. Consulta
-[Decoratori del ciclo di vita](./lifecycle.md).
+Equivale a implementare le interfacce `OnInit` / `OnDestroy`. Consulta [Decoratori del ciclo di vita](./lifecycle.md).
 
 ## Ordine dei decoratori {#decorator-order}
 
-Distingui tra **decoratori di metadati** e **interceptor con wrapping**:
+Distingui i **decoratori di metadati** dagli **interceptor wrapper**:
 
-- `@Public`, `@Auth`, `@RateLimit`, `@Cache` e `@Validate` invocano soltanto
-  `Reflect.defineMetadata(...)`. Impilarli in qualsiasi ordine produce gli
-  stessi identici metadati; l'ordine di esecuzione al momento della chiamata è
-  determinato dalla pipeline delle richieste di Netron, non dall'ordine di
-  dichiarazione.
-- Gli interceptor con wrapping costruiti con `createMethodInterceptor`
-  (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`,
-  `@Deprecated`) eseguono il wrapping di `descriptor.value`, quindi il wrapper
-  più esterno viene eseguito per primo in ingresso e per ultimo al ritorno.
+- `@Public`, `@Auth`, `@RateLimit`, `@Cache` e `@Validate` si limitano a chiamare `Reflect.defineMetadata(...)`. Impilare i decoratori di metadati sui metodi in qualsiasi ordine produce esattamente gli stessi metadati; l'ordine di esecuzione al momento della chiamata è determinato dalla pipeline delle richieste di Netron, non dall'ordine di dichiarazione. (Per la validazione a livello di classe, posiziona `@Contract(...)` **sopra** `@Service(...)` — oppure passa `contract` in `@Service({ name, version, contract })` — perché i decoratori di classe vengono valutati dal basso verso l'alto e `@Contract` esegue il merge nei metadati `'netron:service'` esistenti.)
+- Gli interceptor wrapper costruiti con `createMethodInterceptor` (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`) avvolgono `descriptor.value`, quindi il wrapper più esterno viene eseguito per primo all'ingresso e per ultimo al ritorno.
 
 ```typescript
 @Public()
@@ -432,20 +387,11 @@ Distingui tra **decoratori di metadati** e **interceptor con wrapping**:
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-→ Consulta [Tratti dei metodi](./method-traits.md) per indicazioni sulla combinazione dei decoratori.
+→ Consulta [Tratti dei metodi](./method-traits.md) per indicazioni su come impilarli.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Decorare metodi privati con `@Public`.** I metodi privati non sono pensati
-  per essere chiamati dall'esterno; renderli invocabili via RPC rappresenta un
-  rischio per la sicurezza.
-- **Aspettarsi che `@RateLimit` o `@Cache` da `@omnitron-dev/titan/decorators`
-  applichino limiti o caching a runtime.** Scrivono soltanto metadati Reflect;
-  usa `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` e
-  `@omnitron-dev/titan-cache` per l'applicazione a runtime.
-- **Usare `@Memoize` per il caching condiviso tra istanze.** La memoizzazione
-  è per singola istanza. Per una cache condivisa tra chiamate e istanze,
-  inietta `CacheService` da `@omnitron-dev/titan-cache`.
-- **Decorare i costruttori.** I decoratori sui costruttori non hanno alcun
-  effetto in Titan: il framework legge i decoratori a livello di classe, non
-  a livello di costruttore. Sposta i metadati sulla classe.
+- **Decorare metodi privati con `@Public`.** I metodi privati non sono pensati per essere chiamati dall'esterno; renderli invocabili via RPC rappresenta un rischio per la sicurezza.
+- **Aspettarsi che `@RateLimit` o `@Cache` da `@omnitron-dev/titan/decorators` applichino limiti o caching a runtime.** Scrivono solo metadati Reflect; usa `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` e `@omnitron-dev/titan-cache` per l'applicazione a runtime.
+- **Usare `@Memoize` per il caching tra più istanze.** La memoizzazione è per singola istanza. Per un caching condiviso tra chiamate e istanze, inietta `CacheService` da `@omnitron-dev/titan-cache`.
+- **Decorare i costruttori.** I decoratori sui costruttori non hanno alcun effetto in Titan: il framework legge i decoratori a livello di classe, non a livello di costruttore. Sposta i metadati sulla classe.

@@ -51,8 +51,10 @@ and groups easily.
 Metadata decorators (`@Public`, `@Auth`, `@Validate`, `@RateLimit`, `@Cache`)
 only call `Reflect.defineMetadata(...)` — reordering them does **not** change
 call-time execution order, which is controlled by Netron's fixed request
-pipeline (transport admission → authentication/authorization → validation →
-method invocation).
+pipeline (transport admission → authentication/authorization → class-level
+`@Contract` input validation → method invocation). Remember that `@Validate` runs only when wrapped via
+`new ValidationMiddleware(new ValidationEngine())`; for automatic Netron RPC
+input validation, attach a class-level `@Contract` above `@Service`.
 
 Wrapping interceptors (`@Memoize`, `@Retry`, `@Retryable`, `@Timeout`, `@Log`,
 `@Monitor`, `@Deprecated`, and custom `createMethodInterceptor` decorators)
@@ -180,11 +182,24 @@ Custom interceptors stack inside-out with the built-ins.
 `@Auth`, `@RateLimit`, and `@Cache` are **method decorators only** — applying
 them to a class fails TypeScript compilation and writes metadata that Netron's
 method reader never consults. Service-wide defaults belong on `@Service(...)`
-(for example `transports`) or in Netron middleware, while per-method
-authorization goes directly on each `@Public()` method:
+(for example `transports` or `contract`) or in Netron middleware, while
+per-method authorization goes directly on each `@Public()` method.
+
+> **Transport option types differ:** `@Service({ transports })` takes
+> `ITransport[]` **instances** (passing strings throws `BadRequest` at class
+> decoration time), whereas `@Public({ transports })` takes `string[]` transport
+> names.
 
 ```typescript
-@Service({ name: 'orders', version: '1.0.0', transports: ['http', 'ws'] })
+import { Auth, Public, Service } from '@omnitron-dev/titan/decorators';
+import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
+import { WebSocketTransport } from '@omnitron-dev/titan/netron/transport/websocket';
+
+@Service({
+  name: 'orders',
+  version: '1.0.0',
+  transports: [new HttpTransport(), new WebSocketTransport()],
+})
 class OrdersService {
   @Public()
   @Auth({ scopes: ['orders:read'] })

@@ -3,19 +3,24 @@ sidebar_position: 2
 id: "vi/titan/best-practices/error-handling"
 slug: "/vi/docs/titan/best-practices/error-handling"
 title: "Xử lý lỗi"
-description: "Ném đúng lỗi, đúng nơi, cho đúng bên gọi."
+description: "Ném đúng lỗi, đúng chỗ, cho đúng bên gọi."
 locale: "vi"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Xử lý lỗi {#error-handling}
 
 Ba quy tắc và một số mẫu thiết kế.
 
-## Quy tắc 1 — Ném các lỗi có kiểu tại ranh giới {#rule-1--throw-typed-errors-at-the-boundary}
+## Quy tắc 1 — Ném lỗi định kiểu tại ranh giới {#rule-1--throw-typed-errors-at-the-boundary}
 
-Mọi phương thức `@Public` nên ném một `TitanError` (thông qua namespace `Errors` hoặc các lớp con của nó) cho các lỗi hiển thị với client. `Error` gốc sẽ trở thành `INTERNAL_ERROR` (mã trạng thái 500) — client của bạn sẽ thấy một lỗi máy chủ mơ hồ.
+Mỗi phương thức `@Public` nên ném một `TitanError` (thông qua namespace `Errors`
+hoặc các lớp con của nó) đối với những lỗi mà client có thể nhìn thấy. Qua HTTP, một
+`Error` gốc trở thành lỗi `500 INTERNAL_ERROR` mờ đục; qua các transport nhị phân
+(WebSocket, TCP, Unix), thông điệp thô của nó được truyền qua mạng bằng msgpack ext `126`.
+Việc ném `TitanError` mang lại cho client một giao ước nhất quán, có chủ đích trên
+mọi transport.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -27,9 +32,11 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Framework bảo toàn mã lỗi, trạng thái và chi tiết qua đường truyền. Client có thể dùng `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` và xử lý dựa trên lỗi có kiểu đó.
+Framework bảo toàn mã lỗi, trạng thái và chi tiết xuyên suốt đường truyền.
+Client có thể kiểm tra `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+và xử lý dựa trên lỗi định kiểu đó.
 
-## Quy tắc 2 — Không bắt những gì bạn không thể xử lý {#rule-2--dont-catch-what-you-cant-handle}
+## Quy tắc 2 — Đừng bắt những lỗi bạn không thể xử lý {#rule-2--dont-catch-what-you-cant-handle}
 
 ```typescript
 // Wrong — catches and silences.
@@ -41,9 +48,10 @@ try {
 }
 ```
 
-Bên gọi lúc này nhận về `null` vì hai lý do khác nhau (không có dữ liệu, hoặc xảy ra lỗi). Lỗi từ tầng trên trở nên vô hình.
+Bên gọi lúc này nhận về `null` vì hai lý do khác nhau (không có dữ liệu, hoặc
+gặp lỗi). Lỗi ở tầng trên trở nên vô hình.
 
-Cách tốt hơn:
+Tốt hơn:
 
 ```typescript
 return await this.upstream.fetch();   // let the error propagate
@@ -65,11 +73,13 @@ try {
 }
 ```
 
-Bắt những gì bạn có thể xử lý. Ném lại những gì bạn không thể.
+Hãy bắt những gì bạn có thể xử lý. Ném lại những gì bạn không thể.
 
 ## Quy tắc 3 — Các chế độ lỗi phải rõ ràng {#rule-3--failure-modes-should-be-explicit}
 
-Một phương thức có thể thất bại theo nhiều cách khác nhau nên báo hiệu chúng bằng các giá trị `ErrorCode` khác nhau. Bên gọi phân nhánh dựa trên mã lỗi, chứ không phải bằng cách phân tích thông báo lỗi.
+Một phương thức có thể thất bại theo nhiều cách khác nhau nên báo hiệu chúng bằng
+các giá trị `ErrorCode` khác nhau. Bên gọi phân nhánh dựa trên mã lỗi, không phải
+bằng cách phân tích chuỗi thông điệp.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -113,13 +123,17 @@ class BillingAccounts {
 }
 ```
 
-Client kiểm tra mã lỗi (hoặc dùng `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) để phân biệt.
+Client kiểm tra mã lỗi (hoặc dùng
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) để
+phân biệt.
 
 ## Các mẫu thiết kế {#patterns}
 
 ### Bọc lỗi từ bên thứ ba {#wrap-third-party-errors}
 
-Các thư viện bên ngoài ném ra các lớp lỗi riêng của chúng. Hãy bọc chúng lại tại ranh giới để phần còn lại của mã nguồn (và các client của bạn) chỉ thấy lỗi Titan:
+Các thư viện bên ngoài ném ra lớp lỗi riêng của chúng. Hãy bọc chúng tại
+ranh giới để phần mã còn lại của bạn (và các client của bạn) chỉ thấy các lỗi
+Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -138,7 +152,9 @@ async findById(id: string) {
 
 ### Sử dụng trường cause {#use-the-cause-field}
 
-Các lỗi JavaScript hiện đại hỗ trợ `cause`. `Errors.internal` nhận lỗi gốc làm đối số thứ hai, nhờ đó bạn có thể xâu chuỗi các lỗi mà không làm mất nguyên nhân gốc rễ:
+JavaScript hiện đại hỗ trợ `cause` trên lỗi. `Errors.internal` nhận
+lỗi gốc làm đối số thứ hai, giúp bạn xâu chuỗi các lỗi
+mà không làm mất nguyên nhân gốc rễ:
 
 ```typescript
 try {
@@ -151,8 +167,9 @@ try {
 ### Phân biệt lỗi xác thực với lỗi nghiệp vụ {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -163,7 +180,7 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-Cả hai đều trông giống "lỗi người dùng" nhưng mang ý nghĩa khác nhau.
+Cả hai trông giống "lỗi người dùng" nhưng mang ý nghĩa khác nhau.
 
 ### Tập trung hóa lỗi miền nghiệp vụ {#centralise-domain-errors}
 
@@ -180,7 +197,7 @@ export const usersErrors = {
 };
 ```
 
-Ném từ bất kỳ đâu:
+Ném lỗi từ bất kỳ đâu:
 
 ```typescript
 throw usersErrors.notFound(id);
@@ -188,7 +205,8 @@ throw usersErrors.notFound(id);
 
 ## Ghi log lỗi {#logging-errors}
 
-Ghi log lỗi tại ranh giới nơi bạn quyết định cách xử lý chúng — không phải ở mọi tầng của call stack.
+Hãy ghi log lỗi tại ranh giới nơi bạn quyết định phải làm gì với chúng —
+không phải ở mọi cấp trong call stack.
 
 ```typescript
 // Service — does not log; throws.
@@ -199,30 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Ghi log một lần cho mỗi lỗi. Nhiều dòng log cho cùng một lỗi sẽ làm rối quá trình điều tra.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Chỉ ghi log một lần cho mỗi lỗi. Nhiều dòng log cho cùng một lỗi sẽ làm rối
+quá trình điều tra.
 
 ## Các phản mẫu (tổng hợp) {#anti-patterns-consolidated}
 
-- **`Error` chung chung.** Không có mã, không có trạng thái, không có cấu trúc — trở thành lỗi 500. Luôn sử dụng namespace `Errors`.
-- **Bắt-và-nuốt lỗi.** Che giấu sự cố và tạo ra các lỗi dữ liệu sai âm thầm. Ném lại những gì bạn không thể xử lý.
-- **Bắt-và-log-và-ném-lại.** Nhân đôi đầu ra log và không mang lại giá trị gì. Ghi log ở tầng ngoài cùng, ném lỗi ở bên trong.
-- **Kiểu trả về đa hình.** `Promise<User | Error>` buộc bên gọi phải kiểm tra kiểu kết quả. Hãy ném lỗi; để framework báo hiệu thất bại.
+- **`Error` chung chung.** Không có mã lỗi, không có trạng thái, không có cấu trúc — biến thành
+  lỗi 500. Luôn sử dụng namespace `Errors`.
+- **Bắt rồi nuốt lỗi.** Che giấu thất bại và tạo ra lỗi dữ liệu
+  sai âm thầm. Hãy ném lại những gì bạn không thể xử lý.
+- **Bắt, ghi log rồi ném lại.** Nhân đôi lượng log đầu ra và không
+  mang lại giá trị. Hãy ghi log ở tầng ngoài cùng, còn bên trong thì chỉ ném lỗi.
+- **Giá trị trả về đa hình.** `Promise<User | Error>` buộc bên gọi phải
+  kiểm tra kiểu kết quả. Hãy ném lỗi; để framework
+  báo hiệu thất bại.

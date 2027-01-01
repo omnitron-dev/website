@@ -24,9 +24,10 @@ invalidation semantics. Pick one — don't double-cache.
 
 > The fluent cache is opt-in per call (`.cache(...)`) on a
 > service obtained via `peer.queryFluentInterface(...)`. The
-> basic `createClient()` / `HttpClient` path does **not** cache —
-> its `http.caching` / `http.cacheTTL` options are currently
-> inert.
+> basic `createClient()` / `HttpClient` path does **not** cache
+> (`NetronClientOptions.http` has no caching options; only multi-backend
+> `HttpBackendOptions` retains inert legacy `caching`/`cacheTTL`/`batching`
+> fields).
 
 ## netron-react QueryCache {#netron-react-querycache}
 
@@ -44,9 +45,8 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 
 | Option | Default | Meaning |
 | ------ | ------- | ------- |
-| `staleTime` | `0` | Data is fresh for N ms; while fresh, no refetch on subscribe |
+| `staleTime` | `0` | Data is fresh for N ms; while fresh, no refetch on mount/subscribe |
 | `cacheTime` | `5 * 60_000` | Drop from cache N ms after last subscriber unmounts |
-| `refetchOnMount` | `true` | Refetch when a component mounts subscribing to this key |
 | `refetchOnWindowFocus` | `true` | Refetch when tab regains focus |
 | `refetchOnReconnect` | `true` | Refetch when WS / network reconnects |
 | `refetchInterval` | `false` | Periodic refetch in ms (shares one timer per `(cache, delay, queryKey)` across observers; skips in-flight/queued/backoff ticks and invalid/`> 2_147_483_647` ms values) |
@@ -92,7 +92,7 @@ function CacheManager() {
       <Button onClick={() => client.removeQueries({ queryKey: ['users', 'getUser', 'u_42'] })}>
         Drop one specific
       </Button>
-      <Button onClick={() => cache.set(['users', 'getUser', 'u_42'], updatedUser)}>
+      <Button onClick={() => client.setQueryData(['users', 'getUser', 'u_42'], updatedUser)}>
         Patch cached value
       </Button>
       <Button onClick={() => client.clear()}>
@@ -223,11 +223,15 @@ non-retained background read aborts after a microtask (preserving React
 StrictMode and sibling re-subscription). Explicit `refetch()`,
 `prefetchQuery()`, and `suspense: true` fetches stay retained across unmount.
 
-To patch a cached value functionally, read-then-set:
+To read or functionally patch a cached value directly, use
+`client.getQueryData(queryKey)` and `client.setQueryData(queryKey, updater)`
+(which emits `'queryUpdated'` to active observers):
 
 ```tsx
-const prev = cache.get(['users', 'getUser', 'u_42']);
-cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
+const prev = client.getQueryData<User>(['users', 'getUser', 'u_42']);
+client.setQueryData<User>(['users', 'getUser', 'u_42'], (cur) =>
+  cur ? { ...cur, ...patch } : prev,
+);
 ```
 
 ### Filter patterns {#filter-patterns}

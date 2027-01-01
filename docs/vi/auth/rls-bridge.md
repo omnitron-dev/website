@@ -3,42 +3,44 @@ sidebar_position: 4
 id: "vi/auth/rls-bridge"
 slug: "/vi/docs/auth/rls-bridge"
 title: "Cầu nối RLS"
-description: "Đề xuất thiết kế để truyền quyền ứng dụng vào chính sách bảo mật cấp dòng của PostgreSQL."
+description: "Đề xuất thiết kế để truyền quyền ứng dụng vào chính sách bảo mật cấp dòng (RLS) của PostgreSQL."
 locale: "vi"
 canonicalId: "auth/rls-bridge"
-canonicalSha256: "a77bcb064481429e"
+canonicalSha256: "44ca43323cde0b20"
 ---
 
 # Cầu nối RLS {#rls-bridge}
 
-:::caution{title="Các primitive đã phát hành so với kiến trúc ứng dụng"}
-Các primitive cầu nối RLS ở tầng thấp **đã được phát hành sẵn** trong
+:::caution{title="Các primitive có sẵn so với kiến trúc ứng dụng"}
+Các primitive cấp thấp của cầu nối RLS **đã được tích hợp sẵn** trong
 `@omnitron-dev/titan/netron/auth` và `@omnitron-dev/titan-database/rls`:
 `mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
-`withSystemRLSContext`, `getCurrentRLSAuthContext`, cùng các decorator guard
+`withSystemRLSContext`, cùng với `getCurrentRLSAuthContext` (chỉ được export từ
+`@omnitron-dev/titan/netron/auth`) và các guard decorator
 `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
 `@RequirePermission`, `@RequireAdmin`, `@RlsProtected` và `RlsGuardError`
-(lưu ý: `@RequireRlsContext({ permissions })` kiểm tra quyền theo điều kiện **ANY-of** qua
-`.some(...)`, khác với Netron `@Auth({ permissions })` kiểm tra theo điều kiện **ALL-of**).
-Wrapper ứng dụng ở tầng cao hơn (`createRlsInvocationWrapper`, cơ chế kiểm tra
+(lưu ý: `@RequireRlsContext({ permissions })` kiểm tra quyền theo kiểu **ANY-of** thông qua
+`.some(...)`, khác với `@Auth({ permissions })` của Netron kiểm tra theo kiểu **ALL-of**).
+Wrapper ở tầng ứng dụng cấp cao hơn (`createRlsInvocationWrapper`, cơ chế kiểm tra
 `permVer` qua Redis, và bộ đẩy `touchUserActivity`) trình bày dưới đây là một
 kiến trúc tham chiếu để bạn tự kết hợp trong package xác thực của ứng dụng mình.
 :::
 
-Lớp xác thực ở trên kiểm soát quyền đối với **lời gọi**. `@kysera/rls` kiểm soát quyền đối với
-**dòng dữ liệu**. Cả hai sử dụng cùng một danh tính — `AuthContext` của người dùng —
-được bắc cầu từ Netron invocation wrapper sang phạm vi AsyncLocalStorage của @kysera RLS.
+Lớp xác thực ở trên kiểm soát quyền gọi **hàm/API**. `@kysera/rls` kiểm soát quyền truy cập
+**dòng dữ liệu**. Cả hai sử dụng chung một danh tính — `AuthContext` của người dùng
+— được truyền qua cầu nối từ wrapper lời gọi Netron
+vào phạm vi AsyncLocalStorage của @kysera RLS.
 
-Trang này trình bày về wrapper, cấu trúc viết chính sách, và
-cơ chế kiểm tra phiên bản quyền (`permVer`) theo từng request vốn
-dùng chung đường dẫn nóng (hot path) của wrapper.
+Trang này trình bày về wrapper, cấu trúc khai báo chính sách, và
+cơ chế kiểm tra phiên bản quyền (`permVer`) trên từng yêu cầu dùng chung
+hot path của wrapper.
 
 ## Wrapper dùng chung {#the-shared-wrapper}
 
-Mọi backend trong hệ thống (ví dụ: `main`, `accounting`, `storage`,
+Mỗi backend trong hệ thống (ví dụ: `main`, `accounting`, `storage`,
 `messaging`, `analytics`) đều gắn CÙNG một
 `createRlsInvocationWrapper` từ `@yourorg/auth-utils`.
-Wrapper thực hiện **bốn** việc trên mỗi RPC đã xác thực:
+Wrapper này thực hiện **bốn** việc trên mỗi RPC đã xác thực:
 
 ```ts
 // packages/auth-utils/src/rls-invocation-wrapper.ts
@@ -87,36 +89,35 @@ auth: {
 ```
 
 Tham chiếu `deferredPermVerRedis` được gán giá trị trong `afterCreate`
-ngay khi có thể phân giải Redis từ DI container; cùng một
-client nền tảng đó đóng vai trò kép làm nơi tra cứu permVer và
-nơi ghi nhận hoạt động người dùng.
+ngay khi Redis có thể được resolve từ DI container; cùng một
+client bên dưới đó vừa dùng để tra cứu `permVer` vừa làm
+đầu ghi nhận hoạt động của người dùng.
 
-### Hoạt động người dùng {#user-activity}
+### Hoạt động của người dùng {#user-activity}
 
 Hàm trợ giúp `touchUserActivity` thực hiện một lệnh nguyên tử
 `SET omni:activity:dirty:{userId} <iso-now> NX EX 60` — tối đa
 một lần ghi Redis cho mỗi người dùng trong mỗi 60 giây, bất kể lưu lượng
-request trên cả năm backend. Một
-`UserActivityFlusherService` chuyên trách trong `main` chạy theo chu kỳ
-30 giây để SCAN namespace dirty, cập nhật hàng loạt
-`users.last_active_at` bằng câu lệnh UPDATE FROM VALUES được kẹp giá trị
-qua `GREATEST()` (đơn điệu và lũy đẳng), sau đó UNLINK các khóa đó.
+yêu cầu trên cả năm backend lớn đến đâu. Một
+`UserActivityFlusherService` chuyên trách trong `main` chạy theo chu kỳ 30 giây
+để SCAN namespace dirty, cập nhật hàng loạt
+`users.last_active_at` bằng câu lệnh UPDATE FROM VALUES được kẹp giá trị qua `GREATEST()`
+(tăng đơn điệu và lũy đẳng), sau đó UNLINK các key đó.
 
-Độ trễ trong trường hợp xấu nhất từ lúc "người dùng thực hiện thao tác" đến khi "`users.last_active_at`
+Độ trễ tối đa trong trường hợp xấu nhất từ lúc "người dùng thực hiện thao tác" đến lúc "`users.last_active_at`
 được cập nhật" là `windowSeconds + flushIntervalMs` ≈ 90 giây.
-Không phát sinh lưu lượng RPC mới giữa các backend — mỗi backend ghi vào
-namespace Redis dùng chung; chỉ có `main` thực hiện đọc.
+Không phát sinh thêm lưu lượng RPC giữa các backend — mỗi backend chỉ ghi vào
+namespace Redis dùng chung; chỉ có `main` mới đọc.
 
 ## Các chính sách RLS {#rls-policies}
 
-Một chính sách là một quy tắc allow/deny/filter theo từng bảng chạy bên trong
+Một chính sách là các quy tắc allow/deny/filter theo từng bảng, chạy bên trong
 plugin TRƯỚC mỗi câu lệnh SELECT / INSERT / UPDATE / DELETE. Các builder
-`defineRLSSchema`, `allow`, `deny`, `filter` là API thực tế của
-`@kysera/rls`, được export lại từ
+`defineRLSSchema`, `allow`, `deny`, `filter` là
+API thực tế của `@kysera/rls`, được re-export từ
 `@omnitron-dev/titan-database/rls`. Hàm điều kiện
-nhận vào một `PolicyEvaluationContext`: `ctx.auth` chứa danh tính và
-`ctx.row` (đọc/cập nhật/xóa) hoặc `ctx.data` (tạo mới) chứa
-bản ghi đang được đánh giá:
+nhận vào một `PolicyEvaluationContext`: `ctx.auth` cho danh tính và
+`ctx.row` (đọc/cập nhật/xóa) hoặc `ctx.data` (tạo mới) cho bản ghi đang được đánh giá:
 
 ```ts
 // rls-schema.ts
@@ -139,16 +140,16 @@ export const platformRLSSchema = defineRLSSchema<Database>({
 });
 ```
 
-`ctx.auth` (một `RLSAuthContext`) mang các trường `userId`, `roles`,
+`ctx.auth` (một `RLSAuthContext`) mang theo `userId`, `roles`,
 `permissions`, `tenantId`, `attributes`, và `isSystem` — cầu nối
-điền các giá trị này từ `AuthContext` của ứng dụng để
-tầng DB nhìn thấy cùng một danh tính mà các cổng kiểm tra phía lời gọi sử dụng.
+nạp dữ liệu cho nó từ `AuthContext` của ứng dụng để lớp
+CSDL nhìn thấy cùng một danh tính mà các cổng kiểm tra ở phía lời gọi đang kiểm tra.
 
-## Tầng plugin STRICT và PERMISSIVE {#strict-vs-permissive-plugin-tiers}
+## Hai tầng plugin STRICT và PERMISSIVE {#strict-vs-permissive-plugin-tiers}
 
-Một thực thể plugin đơn lẻ với `allowUnfilteredQueries: true`
-về mặt lịch sử sẽ làm RLS bị hạ cấp thành một gợi ý mang tính tham khảo.
-Schema được tách thành hai tầng thông qua hai thực thể plugin:
+Một instance plugin duy nhất với `allowUnfilteredQueries: true`
+trước đây khiến RLS chỉ còn mang tính khuyến nghị. Schema
+được tách thành hai tầng thông qua hai instance plugin:
 
 ```ts
 // modules/rbac/rls-plugins.ts
@@ -170,18 +171,18 @@ for (const t of STRICT_RLS_TABLES) registerTablePlugins(t, […existing, strict]
 for (const t of PERMISSIVE_RLS_TABLES) registerTablePlugins(t, […existing, permissive]);
 ```
 
-| Tầng        | Bảng                                                                       | Hành vi                                                                                  |
-|-------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Truy vấn không có auth context → trả về 0 dòng / bị từ chối. Có lối thoát `'system'`.    |
-| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Các lượt đọc công khai ẩn danh vẫn hoạt động. Chính sách áp dụng cho các caller đã xác thực. |
+| Tầng        | Các bảng                                                                   | Hành vi                                                                  |
+|-------------|----------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Truy vấn không có auth context → 0 dòng / bị từ chối. Có lối thoát `'system'`. |
+| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Truy vấn đọc công khai ẩn danh vẫn hoạt động. Chính sách áp dụng cho người gọi đã xác thực. |
 
-Một `skipFor` giá trị `'system'` được tích hợp vào mọi chính sách như một
-lối thoát hợp lệ cho các migration, background worker, và các
+Một `skipFor` dành cho `'system'` được tích hợp sẵn trong mọi chính sách như một
+cơ chế ngoại lệ hợp lệ cho các migration, background worker và các
 transaction tường minh ở tầng service.
 
 ## Bộ đếm permVer {#permver-counter}
 
-Khóa Redis `perm-v:{userId}` được tăng giá trị bởi bất kỳ luồng mã nguồn nào
+Key Redis `perm-v:{userId}` được tăng lên bởi bất kỳ nhánh mã nào
 làm thay đổi tập quyền hiệu lực của người dùng:
 
 ```ts
@@ -191,29 +192,29 @@ authService.bumpPermissionVersionMany(userIds) // batched pipeline
 
 Các điểm tăng bộ đếm (production):
 
-| Thay đổi                                          | Bên gọi                                           |
+| Thao tác thay đổi                                 | Nơi gọi                                           |
 |---------------------------------------------------|---------------------------------------------------|
 | Thay đổi vai trò nền tảng (`adminUpdateRole`)     | `UsersService.adminUpdateRole`                    |
 | Cấp / thu hồi ghi đè quyền nền tảng theo người dùng | `UserPermissionService.{grant,revoke,replaceAll}` |
 | Cấp / thu hồi ghi đè quyền tổ chức theo nhân viên | `EmployeePermissionService.{grant,revoke,replaceAll}` |
-| Cưỡng chế chuyển quyền sở hữu tổ chức             | `OrganizationsService.forceTransferOwnership`     |
+| Chuyển giao bắt buộc quyền sở hữu tổ chức        | `OrganizationsService.forceTransferOwnership`     |
 
-JWT mang bản chụp (snapshot) trong claim `pv`. Invocation wrapper của mỗi backend
-tra cứu bộ đếm trực tiếp trên mọi lời gọi —
-nếu không khớp ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ thao tác refresh phía client
-sẽ cấp một JWT mới với tập quyền mới nhất.
+JWT mang theo ảnh chụp phiên bản trong claim `pv`. Wrapper lời gọi của mọi backend
+đều tra cứu bộ đếm trực tiếp trên mỗi lần gọi —
+nếu không khớp ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ quá trình làm mới ở client
+sẽ cấp lại JWT mới với tập quyền cập nhật nhất.
 
-## Fail-open khi Redis gặp sự cố {#redis-fail-open}
+## Cơ chế fail-open của Redis {#redis-fail-open}
 
-Bước kiểm tra permVer hoạt động theo cơ chế best-effort: sự cố Redis ở thao tác GET sẽ rơi về trạng thái
+Việc kiểm tra permVer mang tính nỗ lực tối đa (best-effort): khi Redis gặp sự cố lúc GET, hệ thống sẽ
 fail-open kèm thẻ log `auth.permver.fail_open`, tương tự như
-`auth.session.fail_open` (MED-2). Luồng thu hồi phiên phía DB
-vẫn là công tắc ngắt quyền có thẩm quyền cao nhất.
+`auth.session.fail_open` (MED-2). Nhánh thu hồi phiên (session-revoke) ở phía CSDL
+vẫn là công tắc ngắt có thẩm quyền cao nhất.
 
 ## Xem thêm {#see-also}
 
-- [Ghi đè theo người dùng](./overrides.md) — những hành động nào kích hoạt tăng bộ đếm.
+- [Ghi đè theo từng người dùng](./overrides.md) — những thao tác nào kích hoạt tăng bộ đếm.
 - [Nhật ký kiểm toán](./audit-trail.md) — mọi lần tăng bộ đếm đều được ghi nhật ký kiểm toán
-  cùng với thay đổi đã kích hoạt nó.
+  cùng với thao tác thay đổi đã kích hoạt nó.
 - Tài liệu gốc của `@kysera/rls` — chi tiết về cách viết schema
-  vượt ra ngoài phạm vi cầu nối ở trên.
+  ngoài phần cầu nối ở trên.

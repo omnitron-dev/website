@@ -3,398 +3,356 @@ sidebar_position: 7
 id: "tr/titan/modules/security-checklist"
 slug: "/tr/docs/titan/modules/security-checklist"
 title: "Güvenlik kontrol listesi"
-description: "Üretim dağıtımları için modül bazında sıkılaştırma rehberi."
+description: "Üretim ortamı dağıtımları için modül bazlı sıkılaştırma rehberi."
 locale: "tr"
 canonicalId: "titan/modules/security-checklist"
-canonicalSha256: "dfbcd716808eb9da"
+canonicalSha256: "c715ff24721bbe4e"
 ---
 
 # Güvenlik kontrol listesi {#security-checklist}
 
-Bir saldırganın veya dikkatsiz bir operatörün istismar edebileceği
-noktalara odaklanan modül bazlı bir denetim kontrol listesi. Bir Titan
-arka ucunu genel erişime açmadan önce, sızma testi hazırlığı sırasında
-veya uyumluluk kanıtı olarak kullanın.
+Bir saldırganın veya dikkatsiz bir operatörün istismar edebileceği noktalara
+odaklanan modül bazlı denetim kontrol listesi. Bir Titan arka ucunu herkese
+açmadan önce, sızma testi hazırlığı sırasında veya uyumluluk kanıtı olarak
+kullanın.
 
-Aşağıdaki kontrol listesi her modülü bağımsız olarak tehdit altında
-kabul eder — ister tek bir API podunu ister 50 podluk bir filoyu
-güvenceye alıyor olun, aynı maddeler geçerlidir.
+Aşağıdaki kontrol listesi her modülü bağımsız bir saldırı hedefi olarak ele alır —
+ister tek bir API pod'unu ister 50 pod'luk bir filoyu güvence altına alıyor olun,
+aynı kutucuklar işaretlenir.
 
 ## Saldırı yüzeyi özeti {#surface-area-overview}
 
-| Modül                      | Dış saldırı yüzeyi                                   | Birincil risk                                  |
-| -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| `titan-auth`               | JWT doğrulama uç noktası, JWKS URL'si                | Algoritma karışıklığı, anahtar döndürme        |
-| `titan-cache`              | Doğrudan yok (L1/L2 okumaları)                       | L2 (Redis) içinde hassas veri kalıcılığı       |
-| `titan-database`           | SQL yürütme yolu                                     | Enjeksiyon, eksik RLS, sızdırılan DSN          |
-| `titan-discovery`          | Redis üzerinden kayıt defteri yazmaları              | Sahte kayıt, kayıt defteri kirliliği           |
-| `titan-events`             | Olay yükü seri durumdan çıkarma (deserialization)    | PII sızıntısı, güvenilmeyen işleyiciler        |
-| `titan-health`             | `/healthz/full` JSON (yığın bilgisi)                 | Bilgi ifşası                                   |
-| `titan-lock`               | Redis'teki kilit anahtarları                         | Kilit kilitleme (pinning), sahiplik taklidi    |
-| `titan-metrics`            | `/metrics` sunumu + depolama                         | Kardinalite istismarı, etiketlerde PII         |
-| `titan-notifications`      | Giden webhook'lar, kanal kuyruğu                     | Webhook sahteciliği, şablon enjeksiyonu        |
-| `titan-pm`                 | Alt süreç başlatma parametreleri                     | Argv ile sızan gizli bilgiler, dosya tanımlayıcı mirası |
-| `titan-ratelimit`          | Anahtar bazlı durum                                  | Güvenilir proxy olmadan IP sahteciliği         |
-| `titan-redis`              | Doğrudan Redis istemcisi                             | Düz metin AUTH, paylaşılan anahtar alanları    |
-| `titan-scheduler`          | Saklanan cron ifadeleri                              | Güvenilmeyen cron → zorla yük bindirme         |
-| `titan-telemetry-relay`    | WAL dosyası, aktarım mesajları                       | Dosya izinleri, imzasız aktarım                |
-| `config` (yerleşik)        | Yapılandırma kaynakları                              | Depoya işlenmiş varsayılanlarda gizli bilgiler |
-| `logger` (yerleşik)        | Günlük hedefleri (log sinks)                         | Yapılandırılmış günlüklerde PII                |
+| Modül                      | Dış saldırı yüzeyi                                     | Birincil risk                                         |
+| -------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| `titan-auth`               | JWT doğrulama uç noktası, JWKS URL'si                  | Algoritma karışıklığı, anahtar döndürme               |
+| `titan-cache`              | Doğrudan yok (L1/L2 okumaları)                         | L2'de (Redis) hassas veri kalıcılığı                  |
+| `titan-database`           | SQL yürütme yolu                                       | Enjeksiyon, eksik RLS, sızdırılan DSN                 |
+| `titan-discovery`          | Redis üzerinden kayıt yazmaları                        | Sahte kayıt, kayıt defteri kirliliği                  |
+| `titan-events`             | Olay yükü seri durumdan çıkarma                        | PII sızıntısı, güvenilmeyen işleyiciler               |
+| `titan-health`             | `/healthz/full` JSON (yığın bilgisi)                   | Bilgi ifşası                                          |
+| `titan-lock`               | Redis'teki kilit anahtarları                           | Kilit sabitleme, sahiplik taklidi                     |
+| `titan-lumen`              | Yayımlanan dokümanlar, canlı düzenleme RPC'si, MCP araçları | Yetkisiz taslak erişimi, aşırı büyük yamalar       |
+| `titan-mailer`             | SMTP aktarımı, işlemsel giden kutusu (outbox)          | Başlık enjeksiyonu, STARTTLS sürüm düşürme, PII günlükleri |
+| `titan-metrics`            | `/metrics` sunumu + depolama                           | Kardinalite kötüye kullanımı, etiket PII'ı            |
+| `titan-notifications`      | Giden webhook'lar, kanal kuyruğu                       | Webhook sahteciliği, şablon enjeksiyonu               |
+| `titan-pm`                 | Alt süreç başlatma parametreleri                       | Argv üzerinden sızan sırlar, dosya tanımlayıcı mirası |
+| `titan-ratelimit`          | Anahtar bazlı durum                                    | Güvenilir proxy olmadan IP sahteciliği                |
+| `titan-redis`              | Doğrudan Redis istemcisi                               | Düz metin AUTH, paylaşılan anahtar alanları           |
+| `titan-scheduler`          | Saklanan cron ifadeleri                                | Güvenilmeyen cron → zorlanmış yük                     |
+| `titan-storage`            | Yerel dosya sistemi kökü, S3 uç noktası ve imzalı URL'ler | Dizin aşımı (path traversal), hedef kayması, anahtar sızıntıları |
+| `titan-telemetry-relay`    | WAL dosyası, aktarım mesajları                         | Dosya izinleri, imzasız aktarım                      |
+| `config` (yerleşik)        | Yapılandırma kaynakları                                | Depoya işlenmiş varsayılanlarda sırlar                |
+| `logger` (yerleşik)        | Günlük hedefleri                                       | Yapılandırılmış günlüklerde PII                       |
 
-## Modül bazında sıkılaştırma {#per-module-hardening}
+## Modül bazlı sıkılaştırma {#per-module-hardening}
 
 ### `titan-auth` {#titan-auth}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-auth</span>
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
 - [ ] **Algoritma açıkça sabitlenmelidir.** Gelen JWT'nin beyan ettiği
   algoritmayı asla doğrudan kabul etmeyin; `algorithm: 'RS256'` (veya
-  `'ES256'` / `'HS256'`) yapılandırın ve bunu zorunlu tutun. JWT
-  spesifikasyon geçmişi algoritma karışıklığı CVE'leriyle doludur.
+  `'ES256'` / `'HS256'`) yapılandırın ve bunu zorunlu kılın. JWT belirtim
+  geçmişi algoritma karışıklığı CVE'leriyle doludur.
 - [ ] **JWT gizli anahtar uzunluğu ve kaynağı.** HS256 gizli anahtarları
-  ≥ 32 bayt olmalı ve bir gizli bilgi yöneticisinden yüklenmelidir — asla
-  depoya işlenmiş bir dosyadan veya varsayılan değerden alınmamalıdır.
-- [ ] **JWKS döndürme desteklenmelidir.** RS256/ES256 için `jwksUrl`
-  seçeneğini kısa bir önbellek TTL'si (≤ 1 sa) ile yapılandırın ki iptal
-  edilen anahtarlar hızla yayılsın.
-- [ ] **HS256 döndürme için `verificationKeys` kayıt defteri.** Yeni
-  anahtarlarla belirteç (token) üretmeden önce bu anahtarları ekleyin;
-  eski anahtarları yalnızca dolaşımdaki tüm belirteçlerin süresi dolduktan
-  sonra kaldırın.
+  ≥ 32 bayt olmalı ve bir sır yöneticisinden yüklenmelidir — asla depoya
+  işlenmiş bir dosyadan veya varsayılan değerden alınmamalıdır.
+- [ ] **JWKS döndürme (rotation) desteği.** RS256/ES256 için, iptal edilen
+  anahtarların yayılabilmesi adına `jwksUrl` ayarını kısa bir önbellek
+  TTL'si (≤ 1 sa) ile yapılandırın.
+- [ ] **HS256 döndürmesi için `verificationKeys` kaydı.** Yeni anahtarlarla
+  belirteç (token) üretmeden önce bu anahtarları ekleyin; eski anahtarları
+  yalnızca dolaşımdaki tüm belirteçlerin süresi dolduktan sonra kaldırın.
 - [ ] **Belirteç önbellek TTL'si ≤ belirteç ömrü.** Önbelleğe alınmış
-  doğrulamalar JWKS getirme adımını atlar; önbellekte asla belirtecin
-  `exp` süresinden daha uzun süre tutmayın.
-- [ ] **Saat sapması sınırlandırılmalıdır.** `clockTolerance` (saniye
-  veya `'5s'` gibi bir jose dizesi) varsayılan olarak **0** değerindedir —
-  hiçbir sapmaya izin verilmez, bu nedenle saati biraz ileri giden bir
-  sunucudan gelen belirteç `nbf`/`iat` denetiminden geçemez ve tam o anda
-  süresi dolan bir belirteç `exp` denetiminde başarısız olur. Bunu
-  yalnızca filonuzun saat disiplininin gerektirdiği kadar geniş tutun: bu
-  pencere aynı zamanda süresi dolmuş bir belirtecin kullanılabilir
-  kalacağı süredir.
-- [ ] **`audience` ve `issuer` zorunlu kılınmalıdır.** Her iki seçenek de
-  doldurulmalıdır; aksi halde herhangi bir servisten gelen ve doğru
-  imzalanmış herhangi bir belirteç kimlik doğrulamayı geçer.
-- [ ] **`InvalidTokenError` / `TokenExpiredError` hataları belirteç
-  gövdesiyle günlüğe kaydedilmemelidir.** Yalnızca `code` ve `kid`
-  bilgilerini günlüğe yazın.
-- [ ] **URL'lerde JWT bulunmamalıdır.** `Authorization: Bearer` üst
-  bilgisini kullanın. URL'ler proxy günlüklerine, tarayıcı geçmişine ve
-  referer üst bilgilerine düşer.
+  doğrulamalar JWKS getirme işlemini atlar; hiçbir zaman belirtecin `exp`
+  süresinden daha uzun süre önbellekte tutmayın.
+- [ ] **Saat sapması sınırlandırılmış olmalı.** `clockTolerance` (saniye veya
+  `'5s'` gibi bir jose dizesi) varsayılan olarak **0** değerindedir — hiçbir
+  sapmaya izin verilmez, bu nedenle saati biraz ileride olan bir sunucudan
+  gelen belirteç `nbf`/`iat` kontrolünde ve tam o anda süresi dolan bir
+  belirteç `exp` kontrolünde başarısız olur. Bu değeri yalnızca filonun saat
+  disiplininin gerektirdiği kadar geniş tutun: bu pencere aynı zamanda süresi
+  dolmuş bir belirtecin ne kadar süre daha kullanılabilir kalacağını belirler.
+- [ ] **`audience` ve `issuer` zorunlu kılınmalı.** Her iki seçenek de
+  doldurulmalıdır; aksi halde herhangi bir servisten gelen düzgün imzalanmış
+  herhangi bir belirteç kimlik doğrulamasını geçer.
+- [ ] **`InvalidTokenError` / `TokenExpiredError` belirteç gövdesiyle
+  günlüklenmemeli.** Yalnızca `code` ve `kid` alanlarını günlükleyin.
+- [ ] **URL'lerde JWT bulunmamalı.** `Authorization: Bearer` başlığını
+  kullanın. URL'ler proxy günlüklerine, tarayıcı geçmişine ve referer
+  başlıklarına düşer.
 
 ### `titan-cache` {#titan-cache}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-cache</span>
+<span class="module-badge">official · @omnitron-dev/titan-cache</span>
 
-- [ ] **Önbellek veri saklama politikasını tanımlayın.** L2,
-  yapılandırılmış bağdaştırıcıdır; mutlaka Redis olması gerekmez. Hassas
-  verileri oraya yerleştirmeden önce kalıcılığını, yedeklemelerini ve
-  erişim denetimlerini kontrol edin. Kimlik doğrulama durumu, tek başına
-  çıkarılmaya (eviction) açık bir önbelleğe değil, yetkili bir veri
-  deposuna ihtiyaç duyar.
-- [ ] **Kiracı (tenant) bazlı anahtar ad alanı.** Çok kiracılı veriniz
-  varsa `users:{tenantId}:{userId}` kullanın — asla yalın
-  `users:{userId}` kullanmayın.
-- [ ] **TTL her zaman ayarlanmalıdır.** `defaultTtl` yapılandırın;
-  sınırlandırılmamış anahtarlar sonsuza kadar sistemde kalır.
-- [ ] **Önbellek yığılması (stampede) koruması.**
-  `createCacheGetOrSet(cache)` veya çok katmanlı bir `getOrSet` yöntemini
-  yeniden kullanın. Tek uçuş (single-flight) süreç bazlıdır; replikalar
-  arasındaki harici yan etkileri koordine etmez.
-- [ ] **Özetleme (hashing) / uzunluk sınırı olmadan kullanıcı girdisinden
-  önbellek anahtarı üretmeyin.** Çok megabaytlık anahtarlar, önbelleğin
-  kendisine karşı bir DoS vektörüdür.
+- [ ] **Önbellek veri saklama politikasını tanımlayın.** L2 yapılandırılmış
+  bağdaştırıcıdır, her zaman Redis olmak zorunda değildir. Hassas verileri
+  buraya yerleştirmeden önce kalıcılığını, yedeklemelerini ve erişim
+  denetimlerini kontrol edin. Kimlik doğrulama durumu, yalnızca tahliyeye
+  açık bir önbellek yerine yetkili bir depo gerektirir.
+- [ ] **Kiracı başına anahtar ad alanlandırma.** Çok kiracılı veriniz varsa
+  yalın bir `users:{userId}` yerine `users:{tenantId}:{userId}` kullanın.
+- [ ] **TTL her zaman ayarlanmalı.** `defaultTtl` yapılandırın; sınırsız
+  anahtarlar sonsuza kadar birikir.
+- [ ] **Önbellek izdihamı (cache stampede) koruması.** `createCacheGetOrSet(cache)`
+  işlevini veya çok katmanlı bir `getOrSet` yöntemini yeniden kullanın.
+  Single-flight süreç düzeyindedir; replikalar genelindeki harici yan etkileri
+  koordine etmez.
+- [ ] **Hash veya uzunluk sınırı olmadan kullanıcı girdisinden önbellek
+  anahtarı üretmeyin.** Çok megabaytlık anahtarlar, doğrudan önbelleğin
+  kendisine yönelik bir DoS vektörüdür.
 
 ### `titan-database` {#titan-database}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-database</span>
+<span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-- [ ] **Yalnızca parametreli sorgular.** Kysely sorgu oluşturucusu
-  varsayılan olarak parametrelidir. `sql.raw()` kullanmanız gerekirse
-  girdileri izin listesiyle (whitelist) doğrulayın.
-- [ ] **Çok kiracılı tablolarda RLS etkinleştirilmelidir.** İzolasyonu
-  sağlamak için uygulama katmanı WHERE yan tümcelerine güvenmeyin;
+- [ ] **Yalnızca parametreli sorgular.** Kysely sorgu oluşturucusu varsayılan
+  olarak parametrelidir. `sql.raw()` kullanmanız gerekirse girdileri izin
+  listesinden (whitelist) geçirin.
+- [ ] **Çok kiracılı tablolarda RLS etkin olmalı.** İzolasyonu sağlamak için
+  uygulama katmanındaki WHERE koşullarına güvenmek yerine
   `defineRLSSchema` + `rlsPlugin` kullanın.
 - [ ] **Dinamik sorgularda `validateColumnNames`.** Sütun adları bir
-  istekten geldiğinde enjeksiyonu engellemek için
+  istekten geldiğinde, enjeksiyonu engellemek için
   [`validateColumnNames`](./database.mdx) işlevini kullanın.
-- [ ] **Gizli bilgi yöneticisinden DSN.** `connectionString`, koda sabit
-  yazılmış bir metin yerine `ConfigService` aracılığıyla bir gizli bilgi
-  kaynağından çözümlenmelidir.
-- [ ] **En az ayrıcalıklı veritabanı kullanıcısı.** Uygulama yalnızca
-  ihtiyaç duyduğu ayrıcalıklara sahip bir rolle bağlanmalı; geçişler
-  (migrations) ayrı bir rolle çalıştırılmalıdır.
-- [ ] **`titan-health` üzerinde `enableDatabaseIndicator: true`.**
-  Böylece yük dengeleyici trafiği yönlendirmeye devam etmeden önce yoklama
-  (probe) yanıt vermeyen bir veritabanını ortaya çıkarır.
-- [ ] **Yedek şifreleme.** Bu belgenin kapsamı dışında olsa da:
+- [ ] **DSN sır yöneticisinden alınmalı.** `connectionString`, koda gömülü
+  bir sabit dize yerine `ConfigService` üzerinden bir sır kaynağından
+  çözümlenmelidir.
+- [ ] **En az ayrıcalıklı DB kullanıcısı.** Uygulama yalnızca ihtiyaç
+  duyduğu ayrıcalıklara sahip bir rolle bağlanmalıdır; migrasyonlar ayrı
+  bir rol ile çalıştırılmalıdır.
+- [ ] **`titan-health` üzerinde `enableDatabaseIndicator: true`** ayarını
+  etkinleştirin; böylece yük dengeleyici trafiği yönlendirmeye devam etmeden
+  önce yoklama mekanizması çökmüş bir veritabanını tespit eder.
+- [ ] **Yedekleme şifrelemesi.** Bu belgenin kapsamı dışında olsa da:
   döndürülen şifreleme anahtarları, tesis dışı kopyalar ve geri yükleme
   tatbikatları uygulayın.
 
 ### `titan-discovery` {#titan-discovery}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-discovery</span>
+<span class="module-badge">official · @omnitron-dev/titan-discovery</span>
 
-- [ ] **Keşif öneki üzerinde Redis ACL.** Podun Redis kullanıcısı
-  yalnızca `titan:discovery:*` üzerinde `HSET`/`EXPIRE`/`PUBLISH`
-  yetkisine sahip olmalıdır — tüm anahtar alanına erişimi olmamalıdır.
-- [ ] **Ağ segmentasyonu.** Keşif modülünün Redis'i küme içi
-  (cluster-internal) olmalıdır; genel ağdan asla erişilebilir
-  olmamalıdır.
-- [ ] **Nabız (heartbeat) TTL ≥ 3 × aralık.** Bir pod öldüğünde değil,
-  yalnızca yavaşladığında kayıt defterinden erken çıkarılması çığ gibi
+- [ ] **Keşif öneki üzerinde Redis ACL.** Pod'un Redis kullanıcısı yalnızca
+  `titan:discovery:*` üzerinde `HSET`/`EXPIRE`/`PUBLISH` yetkisine sahip
+  olmalıdır — tam anahtar alanı erişimi verilmemelidir.
+- [ ] **Ağ segmentasyonu.** Keşif mekanizmasının Redis'i küme içi (cluster-internal)
+  olmalıdır; asla genel ağdan erişilebilir olmamalıdır.
+- [ ] **Sinyal (heartbeat) TTL ≥ 3 × aralık.** Kayıt defterinden erken
+  çıkarılma, bir pod ölmediği halde yalnızca yavaşladığında fırtına gibi
   yeniden bağlantılara yol açar.
 - [ ] **Salt okunur tüketiciler için `clientMode: true`.** Servis
   barındırmayan hiçbir pod sahte düğüm kaydedememelidir.
-- [ ] **`discovery@…` uç noktalarını genel RPC üzerinden açmayın.** İç
-  topoloji hassas bilgidir.
+- [ ] **Keşif Redis erişimini ve özel RPC sarmalayıcılarını kısıtlayın.**
+  `titan-discovery` yerleşik bir Netron RPC servisi sunmaz; `DiscoveryService`
+  bileşenini kendi RPC uç noktalarınızla sarmalıyorsanız, iç topoloji hassas
+  bilgi olduğundan bu uç noktaları operatörlerle/yöneticilerle sınırlayın.
 
 ### `titan-events` {#titan-events}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-events</span>
+<span class="module-badge">official · @omnitron-dev/titan-events</span>
 
-- [ ] **Her olay kanalında şema doğrulaması.** Bir servisten diğerine
-  giden türsüz yükler geniş bir saldırı yüzeyi oluşturur.
-- [ ] **Olaylarda PII bulunmamalıdır.** Olaylar genellikle günlüğe
-  kaydedilir veya geçmişte kalıcı olarak saklanır — herhangi bir yükün
-  bir SIEM sistemine düşebileceğini varsayın.
+- [ ] **Her olay kanalında şema doğrulaması.** Bir servisten diğerine giden
+  türsüz yükler geniş bir saldırı yüzeyi oluşturur.
+- [ ] **Olaylarda PII bulunmamalı.** Olaylar sıklıkla günlüklenir veya
+  geçmişte saklanır — herhangi bir yükün bir SIEM'e düşebileceğini varsayın.
 - [ ] **Sınırlandırılmış işleyici eşzamanlılığı.** Yavaş bir işleyici tüm
-  veri yoluna geri basınç (back-pressure) uygulamamalıdır — işleyici
-  bazlı eşzamanlılık seçeneğini kullanın.
-- [ ] **Geçmiş TTL'si sınırlandırılmalıdır.** TTL olmadan
-  `enableHistory: true` kullanmak, sınırsız bellek büyümesine yol açar.
+  veri yoluna (bus) geri basınç uygulamamalıdır — işleyici bazlı eşzamanlılık
+  seçeneğini kullanın.
+- [ ] **Geçmiş TTL'si sınırlandırılmış olmalı.** TTL veya `maxSize` sınırı
+  olmayan `history: { enabled: true, ttl }` yapılandırması sınırsız bellek
+  büyümesine yol açar.
 
 ### `titan-health` {#titan-health}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-health</span>
+<span class="module-badge">official · @omnitron-dev/titan-health</span>
 
-- [ ] **`/healthz` ve `/readyz` açık; tam JSON kısıtlı olmalıdır.**
-  Ayrıntılı `check()` çıktısı bileşen adlarını, hata mesajlarını ve
-  topolojiyi açığa çıkarır — yalnızca operatörlere açık olmalıdır.
-- [ ] **Yoklamaları HTTP üzerinden sunuyorsanız ve RPC incelemesi
-  istemiyorsanız `enableRpcService: false` ayarlayın.**
-- [ ] **Gösterge zaman aşımı yapılandırılmalıdır.** Askıda kalan bir
-  gösterge tüm yoklamayı engeller — `timeout` değerini yoklama
-  periyodundan küçük veya eşit (varsayılan 5 sn) ayarlayın.
-- [ ] **Gösterge mesajlarında gizli bilgi bulunmamalıdır.** "database
-  unhealthy" mesajı içinde DSN döndürmeyin.
+- [ ] **`/healthz` ve `/readyz` açık; tam JSON kısıtlı olmalı.** Ayrıntılı
+  `check()` çıktısı bileşen adlarını, hata mesajlarını ve topolojiyi ifşa
+  eder — yalnızca operatörlere açık olmalıdır.
+- [ ] **Yoklamaları HTTP üzerinden sunuyor ve RPC incelemesi istemiyorsanız
+  `enableRpcService: false`.**
+- [ ] **Gösterge zaman aşımı yapılandırılmış olmalı.** Askıda kalan bir
+  gösterge tüm yoklamayı engeller — `timeout` değerini yoklama periyodundan
+  küçük veya ona eşit ayarlayın (varsayılan 5 sn).
+- [ ] **Gösterge mesajlarında sır bulunmamalı.** "Veritabanı sağlıksız"
+  mesajında DSN'i döndürmeyin.
 
 ### `titan-lock` {#titan-lock}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-lock</span>
+<span class="module-badge">official · @omnitron-dev/titan-lock</span>
 
-- [ ] **TTL her zaman ayarlanmalıdır.** Çökmüş bir kilit sahibi kilidi
-  sonsuza kadar tutmamalıdır. TTL'yi en uzun makul çalışma süresi +
-  pay olarak ayarlayın.
-- [ ] **Sahiplik UUID'si zorunlu tutulmalıdır.** `acquireLock(key, ttlMs)`
-  oluşturulmuş bir `lockId` (UUID) döndürür; bunu `releaseLock(key,
-  lockId)` / `extendLock(key, lockId, ttlMs)` çağrılarına geri iletin.
-  Dahil edilen Lua betikleri serbest bırakma sırasında `lockId` değerini
-  doğrular. Asla doğrudan `DEL key` ile serbest bırakmayın. Serbest
-  bırakmanın otomatik olması için `withLock(key, fn)` yöntemini tercih
-  edin.
-- [ ] **Sıfırlamayın, uzatın.** Kilidi hâlâ elinizde tutarken TTL'yi
-  periyodik olarak ileri almak için `extendLock(key, lockId, ttlMs)`
-  kullanın; yarış durumlarına açık olan bırak-ve-yeniden-al yöntemini
-  kullanmayın.
+- [ ] **TTL her zaman ayarlanmalı.** Çöken bir kilit sahibi kilidi sonsuza
+  kadar tutmamalıdır. TTL'yi güvenilir en uzun çalışma süresi + güvenlik payı
+  olarak ayarlayın.
+- [ ] **Sahiplik UUID'si zorunlu kılınmalı.** `acquireLock(key, ttlMs)`
+  üretilmiş bir `lockId` (UUID) döndürür; bunu `releaseLock(key, lockId)` /
+  `extendLock(key, lockId, ttlMs)` çağrılarına geri verin. Dahil edilen Lua
+  betikleri serbest bırakma sırasında `lockId` değerini doğrular. Asla
+  doğrudan `DEL key` ile serbest bırakmayın. Serbest bırakmanın otomatik
+  olması için `withLock(key, fn)` kullanmayı tercih edin.
+- [ ] **Sıfırlamayın, uzatın.** Kilidi tutmaya devam ederken TTL'yi periyodik
+  olarak ileri taşımak için `extendLock(key, lockId, ttlMs)` kullanın; yarış
+  durumlarına (race condition) açık olan serbest bırakıp yeniden alma yoluna
+  gitmeyin.
 - [ ] **Kilit tanecikliliği (granularity).** Kaynak başına tek bir genel
-  kilit, bir hiyerarşiden daha temizdir; derin kilit zincirleri
-  kilitlenmelere (deadlock) davetiye çıkarır.
+  kilit, bir hiyerarşiden daha temizdir; derin kilit zincirleri kilitlenmelere
+  (deadlock) davetiye çıkarır.
 
 ### `titan-metrics` {#titan-metrics}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
+<span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-- [ ] **Herhangi bir metrik rotası için erişim politikası.** Uygulama
-  metin tabanlı metrikleri HTTP üzerinden sunuyorsa, erişimi operasyonel
-  okuyucularla kısıtlayın. Modül metin çıktısı sağlar ancak bir
-  `/metrics` uç noktası kurmaz.
-- [ ] **Etiket değerlerinde PII bulunmamalıdır.** `{ userId }` her
-  kullanıcı için yeni bir seri oluşturur — bu hem kardinalite
-  patlamasıdır hem de PII sızıntısıdır. Etiketleri `tier`, `region`,
-  `status` ile sınırlı tutun.
-- [ ] **Toplayıcı `appName` ve özel `labels.app` ayarlanmalıdır.**
-  Birden fazla servisten gelen etiketsiz metrikler çakışır.
-- [ ] **Depolama arka ucu erişimi kontrol edilmelidir.** Postgres
-  destekli metrikler, veritabanı erişimi olan herkese tam geçmiş
-  görünürlüğü sağlar.
+- [ ] **Herhangi bir metrik rotası için erişim politikası.** Uygulama metin
+  tabanlı metrikleri HTTP üzerinden sunuyorsa erişimi operasyonel okuyucularla
+  sınırlayın. Modül metin çıktısı sağlar ancak bir `/metrics` uç noktası
+  kurmaz.
+- [ ] **Etiket değerlerinde PII bulunmamalı.** `{ userId }` kullanıcı başına
+  yeni bir seri oluşturur — bu hem bir kardinalite patlaması hem de bir PII
+  sızıntısıdır. Etiketleri `tier`, `region`, `status` ile sınırlı tutun.
+- [ ] **Toplayıcı `appName` ve özel `labels.app` ayarlanmalı.** Birden fazla
+  servisten gelen etiketsiz metrikler çakışır.
+- [ ] **Depolama arka ucu erişimi denetim altında olmalı.** Postgres tabanlı
+  metrikler, veritabanı erişimine sahip olan herkese tam geçmiş görünürlüğü
+  sağlar.
 
 ### `titan-notifications` {#titan-notifications}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-notifications</span>
+<span class="module-badge">official · @omnitron-dev/titan-notifications</span>
 
-- [ ] **Webhook imza gizli anahtarı döndürülmelidir.**
+- [ ] **Webhook imza gizli anahtarı döndürülmeli.**
   `webhookConfig.signatureSecret` ayarını yapılandırın ve alıcı tarafta
   doğrulayın.
-- [ ] **Webhook zaman aşımı sınırlandırılmalıdır.** Varsayılan 5 sn;
+- [ ] **Webhook zaman aşımı sınırlandırılmış olmalı.** Varsayılan 5 sn'dir;
   üçüncü taraf bir uç noktada asla süresiz beklemeyin.
-- [ ] **Şablon motoru girdisi kaçış (escape) işleminden geçirilmelidir.**
-  Şablonlar `payload.data` aracılığıyla saldırganın kontrol edebileceği
-  veriler alır; şablon motorunun bağlama uygun şekilde kaçış
-  uyguladığından emin olun (e-posta için HTML, SMS için düz metin).
-- [ ] **Alıcı bazında hız sınırı.** Ele geçirilmiş bir hesabın
-  servisiniz üzerinden dünyaya istenmeyen ileti yağdırmasını önlemek için
+- [ ] **Şablon motoru girdisi kaçış (escape) işleminden geçirilmeli.**
+  Şablonlar `payload.data` aracılığıyla saldırganın kontrolündeki verileri
+  alır; şablon motorunun bağlama uygun kaçış uyguladığından emin olun (e-posta
+  için HTML, SMS için düz metin).
+- [ ] **Alıcı bazlı hız sınırı.** Ele geçirilen bir hesabın servisiniz
+  üzerinden dünyaya spam göndermesini önlemek için
   `rateLimiterConfig.defaultLimits` ayarını yapın.
-- [ ] **Gönderimden önce tercihler dikkate alınmalıdır.**
-  `IPreferenceStore`, abonelikten çıkma / rahatsız etmeyin (DND)
-  pencerelerini teslimattan sonra değil, teslimattan önce kontrol
-  etmelidir.
-- [ ] **DLQ erişimi kontrol edilmelidir.** `subscribeToDLQ()` /
-  `requeueFromDLQ()` teslim edilmemiş yükleri açığa çıkarır — yalnızca
+- [ ] **Gönderimden önce tercihlere uyulmalı.** `IPreferenceStore`,
+  abonelikten çıkma / rahatsız etmeyin (DND) pencerelerini teslimattan sonra
+  değil, önce kontrol etmelidir.
+- [ ] **DLQ erişimi denetim altında olmalı.** `subscribeToDLQ()` /
+  `requeueFromDLQ()` teslim edilemeyen yükleri açığa çıkarır — yalnızca
   operatörlere açık olmalıdır.
 
 ### `titan-pm` {#titan-pm}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-pm</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-pm</span>
 
-- [ ] **Gizli bilgileri `argv` yerine ortam değişkenleriyle geçirin.** Süreç argümanları
-  `ps`, `/proc/<pid>/cmdline` ve çökme dökümlerinde görünür. Gizli bilgileri
-  `env: { SECRET: '...' }` üzerinden aktarın.
-- [ ] **Gizli bilgi işleyen alt süreçler için `stdio` yok sayılmalı veya borulanmalıdır,
-  asla `'inherit'` kullanılmamalıdır.** Miras alma, alt sürecin çıktısını
-  üst sürecin stdout akışına sızdırır.
-- [ ] **Yeniden başlatma sınırları ayarlanmalıdır.** `maxRestarts` olmadan bir çökme döngüsü,
-  denetleyiciye (supervisor) karşı bir CPU DoS vektörüne dönüşür.
-- [ ] **Sağlık kontrolü komutu sınırlandırılmalıdır.** `healthCheckTimeout` diye bir ayar
-  yoktur. Süreç başına izleme
-  `health: { interval, timeout, retries }` alır (varsayılan zaman aşımı 5000 ms);
-  havuzun kendi kontrolünün ayrı bir zaman aşımı alanı yoktur ve bunun yerine
-  her RPC çağrısını sınırlayan servis vekilinin `requestTimeout` (varsayılan 30000 ms)
-  değeriyle sınırlandırılır. Her ikisini de bilinçli olarak ayarlayın — havuz
-  kontrollerini sıraya koyar, bu nedenle yavaş çalışan tek bir worker tüm taramayı
-  `requestTimeout` süresine kadar geciktirebilir.
-- [ ] **Güvenilmeyen komut yolları kullanılmamalıdır.** `command` bilinen bir
-  yürütülebilir dosyaya çözümlenmelidir — asla kullanıcı tarafından sağlanan bir yola değil.
-- [ ] **Dışa açıksa `pm@1.0.0` denetlenmelidir.** PM kontrolü = kod çalıştırma
-  yetkisi demektir. En azından yönetici (admin) rolü zorunlu tutulmalı, tercihen karşılıklı TLS kullanılmalıdır.
+- [ ] **Gizli bilgileri `argv` yerine ortam değişkenleriyle (`env`) aktarın.** Süreç argümanları `ps`, `/proc/<pid>/cmdline` ve çökme dökümlerinde görünür. Gizli bilgileri `env: { SECRET: '...' }` üzerinden iletin.
+- [ ] **Gizli bilgileri işleyen alt süreçler için `stdio` değerini yok sayın veya yönlendirin (piped), asla `'inherit'` kullanmayın.** Kalıtım, alt sürecin çıktısını üst sürecin standart çıktısına (`stdout`) sızdırır.
+- [ ] **Yeniden başlatma sınırlarını belirleyin.** `maxRestarts` olmadan, bir çökme döngüsü denetleyiciye (supervisor) karşı CPU tabanlı bir hizmet engelleme (DoS) vektörüne dönüşür.
+- [ ] **Sağlık kontrolü komutunu sınırlandırın.** `healthCheckTimeout` diye bir alan yoktur. Süreç bazlı izleme `health: { interval, timeout, retries }` (varsayılan zaman aşımı 5000 ms) alır; havuzun kendi kontrolünün ise ayrı bir zaman aşımı alanı yoktur ve bunun yerine her RPC çağrısını sınırlayan servis vekilinin `requestTimeout` (varsayılan 30000 ms) değeriyle sınırlandırılır. Her ikisini de bilinçli olarak ayarlayın — havuz kontrollerini sıralı yürütür, dolayısıyla yavaş bir çalışan tüm taramayı `requestTimeout` süresine kadar geciktirebilir.
+- [ ] **Güvenilmeyen komut yollarına izin vermeyin.** `command` bilinen bir ikili dosyaya (binary) çözümlenmelidir — asla kullanıcı tarafından sağlanan bir yola değil.
+- [ ] **`ProcessManager` etrafındaki her türlü RPC sarmalayıcısını erişim denetimine tabi tutun.** `titan-pm` yerleşik bir `pm@1.0.0` RPC servisi sunmaz; uygulamanız Netron üzerinden süreç kontrolü sunuyorsa `admin` yetkisi (ve karşılıklı TLS / özel aktarım katmanı) zorunlu kılın çünkü süreç yöneticisi (PM) kontrolü kod çalıştırma yetkisiyle eşdeğerdir.
+
+### `titan-lumen` {#titan-lumen}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-lumen</span>
+
+- [ ] **`LumenService`'i açık bir erişim politikasına bağlayın.** Dahili veya taslak koleksiyonları asla anonim erişime açmayın; hem RPC hem de MCP yüzeylerinde `AccessFilterService` uygulayın.
+- [ ] **Yama (patch) ve belge bayt sınırlarını kısıtlı tutun.** Varsayılan `DEFAULT_MAX_PATCH_BYTES` (`256 KiB`) ve `DEFAULT_MAX_DOCUMENT_BYTES` (`2 MiB`) değerlerini koruyun veya iş yükünüze göre daha düşük seviyelere indirin.
+
+### `titan-mailer` {#titan-mailer}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-mailer</span>
+
+- [ ] **TLS / STARTTLS kullanımını zorunlu kılın.** Üretim ortamındaki SMTP aktarım yapılandırmasında sertifika doğrulamasını devre dışı bırakmayın.
+- [ ] **Kimlik doğrulama kurtarma yanıtlarını tekdüze tutun.** Ham e-posta adreslerini günlüğe kaydetmek veya hesabın varlığını sızdırmak yerine opak teslimat kimlikleri ve anahtarlı konu referansları kullanın.
+
+### `titan-storage` {#titan-storage}
+
+<span class="module-badge">resmî · @omnitron-dev/titan-storage</span>
+
+- [ ] **Hassas veya otomatik işler için S3 hedeflerini sabitleyin.** Yapılandırma sapmalarının okuma veya yazma işlemlerini başka yere yönlendirememesi için açık bir HTTP/HTTPS kaynağı ile `S3Adapter.createVerified` / `assertDestination` kullanın.
+- [ ] **Bağdaştırıcıyı (adapter) çağırmadan önce yetkilendirmeyi çözümleyin.** Sahiplik, anahtar ön eki kuralları ve yükleme sınırlarını uygulama kodunda zorunlu kılın; yerel depolamaya mühürlü çalışma zamanlarının dışında münhasır bir kök dizin verin.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-ratelimit</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-ratelimit</span>
 
-- [ ] **Güvenilir vekil sunucu arkasında IP tabanlı anahtarlar kullanın.** Soket eşinin
-  IP'si yerine vekil sunucu tarafından sağlanan istemci IP'sini (örneğin, güvenilir
-  vekil sunucu ara yazılımı tarafından ayrıştırılmış `X-Forwarded-For`) kullanın.
-- [ ] **Kimlik doğrulama yapıldığında anahtar kullanıcıyı / API anahtarını içermelidir.** Yalın bir
-  IP anahtarı, paylaşımlı NAT arkasındaki kullanıcıları haksız yere etkiler.
-- [ ] **Kimlik doğrulaması gerektirmeyen uç noktalar için `queueEnabled: false` ayarlayın.**
-  Kuyruklama, reddedilen istekleri iş yüküne dönüştürür ve DoS etkisini büyütür.
-- [ ] **Çoklu pod yapısında Redis destekli olmalıdır.** Bellek içi limitler
-  pod başına tutulur; pod'ların yenilenmesi saldırganın sayacı sıfırlamasına olanak tanır.
-- [ ] **Her uygulama için ayrı anahtar uzayı kullanın.** Farklı servislerin
-  sayaçları paylaşmaması için `keyPrefix` yapılandırın.
+- [ ] **Güvenilir vekil (proxy) arkasında IP bazlı anahtarlar kullanın.** Soket eşini (socket peer) değil, vekilin sağladığı istemci IP adresini (örneğin güvenilir vekiller ara katmanı tarafından ayrıştırılan `X-Forwarded-For`) kullanın.
+- [ ] **Kimlik doğrulaması yapıldığında anahtara kullanıcı / API anahtarını dahil edin.** Yalnızca IP tabanlı bir anahtar, ortak NAT arkasındaki kullanıcıları cezalandırır.
+- [ ] **Kimlik doğrulamasız uç noktalar için `queueEnabled: false` ayarlayın.** Kuyruklama, reddedilen istekleri iş yüküne dönüştürür — bir DoS büyütücüsüdür.
+- [ ] **Çoklu pod ortamları için Redis tabanlı yapılandırma kullanın.** Bellek içi sınırlar pod bazlıdır; podların dönmesi saldırganın sınırı sıfırlamasına olanak tanır.
+- [ ] **Uygulama başına ayrı anahtar alanları belirleyin.** Farklı servislerin sayaçları paylaşmaması için `keyPrefix` yapılandırın.
 
 ### `titan-redis` {#titan-redis}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-redis</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-redis</span>
 
-- [ ] **Yönetilen Redis bağlantılarında TLS kullanın.** İstemci seçeneklerinde
-  `tls: {}` yapılandırın; sertifikayı doğrulayın.
-- [ ] **`AUTH` parolası ayarlanmalı ve düzenli olarak döndürülmelidir.** Sabit
-  kodlanmamalı, gizli bilgi yöneticisinden alınmalıdır.
-- [ ] **Her sorumluluk alanı için ayrı DB kullanın.** Önbellek, kuyruklar, hız sınırları, kilitler,
-  servis keşfi — ayrı `db:` indeksleri belirleyin
-  ([modül haritası](./module-map.mdx#where-redis-sits) tablosuna bakın).
-- [ ] **`enableReadyCheck` ve `lazyConnect` ayarlarını yeniden bağlanma politikasıyla
-  uyumlu hale getirin.**
-- [ ] **Çevrimdışı kuyruğu sınırlandırın.** Ne bu modülde ne de ioredis içinde
-  `commandQueueMaxLength` diye bir ayar vardır.
-  Redis'e ulaşılamadığında bellek taşmasını önleyen şeyler, her ikisi de doğrudan ioredis'e
-  iletilen `enableOfflineQueue: false` (komutları tamponlamak yerine hemen başarısız sayma)
-  ve `maxRetriesPerRequest` ayarlarıdır.
-- [ ] **Tehlikeli komutları devre dışı bırakın.** Paylaşımlı ortamlarda `FLUSHALL`,
-  `FLUSHDB`, `KEYS`, `CONFIG` komutları için sunucu tarafında `rename-command`
-  uygulayın.
+- [ ] **Yönetilen Redis için TLS kullanın.** İstemci seçeneklerinde `tls: {}` yapılandırın; sertifikayı doğrulayın.
+- [ ] **`AUTH` parolasını belirleyin ve düzenli olarak döndürün (rotate).** Koda sabitlenmiş olarak değil, gizli bilgi yöneticisinden alın.
+- [ ] **İşlev bazlı DB ayrımı yapın.** Önbellek, kuyruklar, hız sınırları, kilitler, keşif (discovery) — ayrı `db:` indeksleri kullanın ([modül haritası](./module-map.mdx#where-redis-sits) tablosuna bakın).
+- [ ] **`enableReadyCheck` ve `lazyConnect` ayarlarını yeniden bağlanma politikasıyla uyumlu hale getirin.**
+- [ ] **Çevrimdışı kuyruğu sınırlandırın.** Ne bu modülde ne de ioredis'te `commandQueueMaxLength` diye bir seçenek vardır. Redis erişilemezken belleğin taşmasını önleyen ayarlar, ioredis'e doğrudan iletilen `enableOfflineQueue: false` (komutları tamponlamak yerine anında hata döndürür) ve `maxRetriesPerRequest` seçenekleridir.
+- [ ] **Tehlikeli komutları devre dışı bırakın.** Paylaşılan ortamlarda `FLUSHALL`, `FLUSHDB`, `KEYS`, `CONFIG` komutları için sunucu tarafında `rename-command` uygulayın.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-scheduler</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-scheduler</span>
 
-- [ ] **Kullanıcı tarafından sağlanan cron ifadelerine izin vermeyin.** `@Cron` dizgeleri
-  geliştiriciler tarafından yazılır. Kullanıcılardan zamanlama kabul ediyorsanız
-  (çok kiracılı SaaS gibi), izin verilen desenler listesine göre doğrulama yapın.
-- [ ] **Görev çalışma süresi sınırlandırılmalıdır.** Zaman aşımı olmayan uzun süreli görevler
-  kaçırılan tetiklemelerin birikmesine yol açar; her görev için `timeout` yapılandırın.
-- [ ] **Kalıcılık arka ucu erişimi kontrol altında olmalıdır.** Veritabanıyla aynı erişim
-  kuralları geçerlidir: kalıcı olarak saklanan görev satırları neyin ne zaman çalıştığını açığa çıkarır.
-- [ ] **`@Cron` işleyicileri idempotent olmalıdır.** Kaçırılan tetiklemelerin yeniden oynatılma
-  semantiği bazı görevlerin iki kez çalışmasına neden olabilir; tasarımı buna göre yapın.
+- [ ] **Kullanıcı tarafından sağlanan cron ifadelerine izin vermeyin.** `@Cron` dizgeleri geliştirici tarafından yazılır. Kullanıcılardan zamanlama kabul ediyorsanız (çok kiracılı SaaS), izin verilen desenler listesine (allow-list) göre doğrulama yapın.
+- [ ] **İş çalışma süresini sınırlandırın.** Zaman aşımı olmayan uzun süreli işler kaçırılan tetiklemeleri (missed-fire) biriktirir; her iş için `timeout` yapılandırın.
+- [ ] **Kalıcılık arka ucu erişimini denetleyin.** Veritabanıyla aynı erişim ilkelerini uygulayın: kalıcı iş satırları neyin ne zaman çalıştığını açığa çıkarır.
+- [ ] **`@Cron` işleyicilerini idempotent (eşgüçlü) tasarlayın.** Kaçırılan tetiklemelerin yeniden oynatılması semantiği bazı işlerin iki kez çalışmasına neden olabilir; tasarımınızı buna göre yapın.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-telemetry-relay</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-telemetry-relay</span>
 
-- [ ] **WAL dosya izinleri `0600` olmalıdır.** WAL dosyası tamponlanmış
-  metrik / günlük yüklerini içerir — okunabilir WAL, okunabilir gözlemlenebilirlik verisi demektir.
-- [ ] **Üretici ve toplayıcı arasında imzalı aktarım kullanın.** TLS tabanlı bir
-  Netron aktarımı veya karşılıklı kimlik doğrulamalı bir kanal üzerinden
-  çalıştırın.
-- [ ] **Toplayıcı (aggregator) erişimi kontrol altında olmalıdır.** Toplayıcının depolama
-  alanını okuyabilen herkes, sistemdeki tüm telemetri verilerini okuyabilir.
+- [ ] **WAL dosya izinlerini `0600` olarak ayarlayın.** WAL, tamponlanmış metrik / günlük yüklerini içerir — okunabilir bir WAL, okunabilir gözlemlenebilirlik verisi demektir.
+- [ ] **Üretici ile toplayıcı (aggregator) arasında imzalı aktarım kullanın.** TLS özellikli bir Netron aktarımı veya karşılıklı kimlik doğrulamalı bir kanal üzerinden çalıştırın.
+- [ ] **Toplayıcı erişimini denetleyin.** Toplayıcının depolama alanını okuyabilen herkes, herkesin telemetri verilerini okuyabilir.
 
 ### `config` (yerleşik) {#config-built-in}
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan/module/config</span>
 
-- [ ] **Depoya gönderilen dosyalarda gizli bilgi bulundurmayın.** `config/default.yaml`
-  varsayılan değerleri içerir; `config/local.yaml` git tarafından yok sayılır; gizli bilgiler
-  ortam değişkenlerinden veya bir gizli bilgi yöneticisi kaynağından gelmelidir.
-- [ ] **Şema tüm zorunlu anahtarları kapsamalıdır.** Hatalı yapılandırma,
-  ilk bağımlı çağrıda değil başlangıç (boot) aşamasında hata vermelidir.
-- [ ] **Üretim ortamında bağlantı dizgeleri için `watchForChanges: false` kullanın.**
-  Bir veritabanı URL'sini çalışırken yeniden yüklemek açık bir bağlantı havuzunu yeniden bağlamaz —
-  çalışırken yeniden yüklemeyi yalnızca güvenle değiştirilebilecek değerlere (günlük seviyesi, özellik bayrakları) ayırın.
-- [ ] **Değerleri doğrudan `process.env` üzerinden değil, her zaman `ConfigService`
-  aracılığıyla okuyun.** Doğrudan erişim katmanlı yapılandırma kaynaklarını yok sayar ve testlerin başarısız olmasına yol açar.
+- [ ] **Sürüm kontrolüne eklenen dosyalarda gizli bilgi bulundurmayın.** `config/default.yaml` varsayılanlar içindir; `config/local.yaml` git tarafından yok sayılır; gizli bilgiler ortam değişkenlerinden veya bir gizli bilgi yöneticisi kaynağından gelir.
+- [ ] **Şema gerekli her anahtarı kapsamalıdır.** Hatalı yapılandırma, ilk bağımlı çağrıda değil, başlangıçta (boot) hata vermelidir.
+- [ ] **Üretim ortamında bağlantı dizgeleri için `watchForChanges: false` ayarlayın.** Bir veritabanı URL'sini çalışırken yeniden yüklemek (hot-reload) açık bir havuzu yeniden bağlamaz — çalışırken yeniden yüklemeyi yalnızca güvenli şekilde değiştirilebilen değerlere (günlük düzeyi, özellik bayrakları) ayırın.
+- [ ] **Doğrudan `process.env` yerine her zaman `ConfigService` üzerinden okuyun.** Doğrudan erişim katmanlı yapılandırma kaynaklarını devre dışı bırakır ve testlerin başarısız olmasına yol açar.
 
 ### `logger` (yerleşik) {#logger-built-in}
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan/module/logger</span>
 
-- [ ] **Kişisel veri (PII) sansürleme işlemcisi etkin olmalıdır.** E-posta / telefon /
-  kart verisi taşıyabilecek alanlar için sansürleme işlemcisini yapılandırın.
-- [ ] **Günlük seviyesi üretim ortamına uygun olmalıdır.** Üretimde `info` veya `warn`
-  kullanın; `debug` yalnızca süresi sınırlandırılmış incelemeler için açılmalıdır.
-- [ ] **`error.message` içinde ham gizli bilgi bulunmamalıdır.** Hatalar yakalanıp
-  günlüğe kaydedilir; fırlatılmadan önce gizli bilgi içeren mesajların temizlendiğinden emin olun.
-- [ ] **Günlük hedefi kurcalamaya karşı korumalı aktarım için yapılandırılmalıdır.**
-  Uyumluluk senaryoları için yalnızca ekleme yapılabilen (append-only) ve imzalı aktarımlar kullanın.
+- [ ] **Kişisel veri (PII) sansürleme işlemcisini etkinleştirin.** E-posta / telefon / kart verisi taşıyabilecek alanlar için sansürleme işlemcisini yapılandırın.
+- [ ] **Günlük düzeyini üretime uygun seçin.** Üretimde `info` veya `warn` kullanın; `debug` düzeyini yalnızca süresi sınırlı incelemeler için açın.
+- [ ] **`error.message` içinde ham gizli bilgilere yer vermeyin.** Hatalar yakalanır ve günlüğe kaydedilir; fırlatılmadan önce gizli bilgi içeren mesajların temizlendiğinden emin olun.
+- [ ] **Havuzu (sink) kurcalamaya karşı korumalı aktarım için yapılandırın.** Uyumluluk senaryolarında yalnızca ekleme yapılabilen (append-only), imzalı aktarımlar kullanın.
 
 ## Kesişen Konular {#cross-cutting}
 
-### Aktarım / ağ {#transport--network}
+### İletim / ağ {#transport--network}
 
-- [ ] Kimlik doğrulama + TLS olmadan **Netron portu genel erişime açık olmamalıdır**.
+- [ ] **Netron portu kimlik doğrulama + TLS olmadan herkese açık bırakılmamalıdır.**
 - [ ] **Küme içi servisler özel VPC'ye sabitlenmelidir.**
-- [ ] **Dışa giden trafik kontrol altında olmalıdır.** Giden webhook ve JWKS istekleri
-  izin listesine alınmalıdır.
+- [ ] **Çıkış trafiği (egress) denetlenmelidir.** Giden webhook'lar / JWKS istekleri beyaz listeye alınmalıdır.
 
 ### Gizli bilgi yönetimi {#secrets-management}
 
-- [ ] **Tüm gizli bilgiler gizli bilgi yöneticisi üzerinden sağlanmalıdır** (AWS Secrets Manager,
-  Vault vb.). Konteyner imajlarında kalıcı ortam değişkenleri olarak saklanmamalıdır.
-- [ ] **Gizli bilgi döndürme prosedürü test edilmiş olmalıdır.** Kesintisiz döndürme için
-  `titan-auth` çoklu anahtar desteği, `titan-redis` ACL yeniden adlandırması ve
-  `ConfigService` yeniden yüklemesi birlikte gerekir.
+- [ ] **Tüm gizli bilgiler gizli bilgi yöneticisi üzerinden sağlanmalıdır** (AWS Secrets Manager, Vault vb.). Konteyner imajlarında duran ortam değişkenlerinde saklanmamalıdır.
+- [ ] **Gizli bilgi döndürme (rotation) prosedürü test edilmiş olmalıdır.** Kesintisiz döndürme; `titan-auth` çoklu anahtar desteğini, `titan-redis` ACL yeniden adlandırmasını ve `ConfigService` yeniden yüklemesini gerektirir.
 
-### Denetim günlüğü {#audit-logging}
+### Denetim günlüklemesi {#audit-logging}
 
-- [ ] **Yönetici işlemleri aktör ve sonuç bilgisiyle günlüğe kaydedilmelidir.** Kilidin
-  zorla serbest bırakılması, PM yönetici RPC çağrıları, manuel bildirim gönderimleri ve zamanlayıcı
-  tetiklemeleri dahil edilmelidir.
-- [ ] **Günlükler yalnızca ekleme yapılabilen (append-only) bir hedefe gönderilmelidir.** Yerel dosyalar
-  tek başına uyumluluk için yeterli değildir.
+- [ ] **Yönetici eylemleri aktör + sonuç bilgisiyle günlüğe kaydedilmelidir.** Kilidin zorla serbest bırakılması, PM yönetici RPC'si, manuel bildirim gönderimleri, zamanlayıcı tetiklemeleri.
+- [ ] **Günlükler yalnızca ekleme yapılabilen (append-only) bir hedefe gönderilmelidir.** Yalnızca yerel dosyalar uyumluluk gereksinimleri için yetersizdir.
 
 ### Bağımlılık hijyeni {#dependency-hygiene}
 
-- [ ] **`pnpm audit` çıktısı temiz olmalıdır.** Geçişli bağımlılıklardaki bilinen CVE açıkları
-  SLA süresi içinde yamalanmalıdır.
-- [ ] **Modüller bilinen sürümlere sabitlenmelidir.** Geliştirme ortamında `^` aralıkları
-  uygundur; CI ortamında kilit dosyası (lockfile) üzerinden dondurun.
+- [ ] **`pnpm audit` temiz olmalıdır.** Geçişli (transitive) bağımlılıklardaki bilinen CVE'ler SLA süresi içinde yamalanmalıdır.
+- [ ] **Modüller bilinen sürümlere sabitlenmelidir.** Geliştirme için `^` aralıkları uygundur; CI ortamında kilit dosyasıyla (lockfile) dondurun.
 
 ## Ayrıca bkz. {#see-also}
 
 - [En İyi Uygulamalar / Gözlemlenebilirlik](../best-practices/observability.md) — bu kontrol listesini tamamlar
-- [Token ve RPC referansı](./tokens-reference.mdx#hardening-checklist) — RPC yüzeyine özgü ayrıntılar
+- [Belirteçler ve RPC referansı](./tokens-reference.mdx#hardening-checklist) — RPC yüzeyi ayrıntıları
 - [Netron / Kimlik Doğrulama](../netron/authentication.md)
 - [Yaşam döngüsü referansı](./lifecycle-reference.mdx) — neyin ne zaman çalıştığını bilmek denetime yardımcı olur

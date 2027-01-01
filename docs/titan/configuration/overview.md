@@ -8,9 +8,9 @@ description: Layered, validated, hot-reloadable configuration for Titan apps.
 
 # Configuration
 
-`ConfigModule` is one of the two core modules auto-loaded with every
-Titan app (the other is `LoggerModule`). Disable with
-`disableCoreModules: true` if you need to provide your own.
+`ConfigModule` is one of the core services auto-loaded with every
+Titan app (alongside `LoggerModule` and the `NETRON_TOKEN` `Netron` singleton).
+Disable with `disableCoreModules: true` if you need to provide your own.
 
 This is the entry point. Detail in:
 
@@ -47,6 +47,17 @@ class AppModule {}
 `cache: { enabled, ttl }`, `global`, and `environment`. For async setup use
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, and
 for typed feature subtrees use `ConfigModule.forFeature(name, schema)`.
+
+> **Three `ConfigModule` caveats in `v0.4.46`:**
+> - `defaults` is **ignored whenever `sources` is also supplied** — if you pass
+>   `sources`, place `{ type: 'object', data: defaults }` first in `sources`
+>   instead.
+> - `ConfigModule.forRootAsync({ imports })` does **not** attach `imports` to
+>   the returned `DynamicModule` — import modules needed by `inject` directly in
+>   your root or feature module.
+> - `ConfigModule.forFeature(name, schema)` registers its validated async
+>   factory provider under `createToken(\`Config:${name}\`)` (from
+>   `@omnitron-dev/titan/nexus`), so inject that token to receive the typed slice.
 
 ## Reading config {#reading-config}
 

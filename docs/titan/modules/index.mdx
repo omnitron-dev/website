@@ -106,7 +106,7 @@ not make every package consume its connection automatically.
 | --- | --- |
 | `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
 | `titan-discovery` | Shared manager's internal client, or its own connection from `redisUrl` / `redisOptions` |
-| `titan-ratelimit` | Default Redis client token for Redis storage; see async-factory caveat in its guide |
+| `titan-ratelimit` | Default Redis client token for Redis storage (injected optionally in `forRootAsync`, so memory-only async configs do not require `TitanRedisModule`) |
 | `titan-notifications` | Explicit `redis`, otherwise optional managed client; Rotif creates dedicated connections from those options |
 | `titan-cache` | Caller supplies an `IL2CacheAdapter` in `l2.client`; no automatic Redis lookup |
 | `titan-scheduler` | Caller constructs `RedisPersistenceProvider` with a compatible client |

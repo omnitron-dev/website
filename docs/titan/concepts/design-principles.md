@@ -107,25 +107,28 @@ try {
 }
 ```
 
-Native `Error` instances bubbling out of your code are wrapped with
-`ErrorCode.INTERNAL_ERROR` (status 500) and logged on the server
-with the original stack. The client never sees an opaque 500 with no
-structure.
+Over the **HTTP** transport, native `Error` instances bubbling out of your code
+are converted through `toTitanError` into `ErrorCode.INTERNAL_ERROR` (status
+`500`) and logged on the server. Over **binary Netron transports** (WebSocket,
+TCP, Unix), standard `Error` subclasses serialize over msgpack ext `126` with
+their class identity and message intact (stack traces are omitted by default).
+Throw explicit `TitanError` instances with deliberate messages for client-facing
+errors rather than letting raw `Error` messages cross the wire.
 
 ## 6. Lifecycle is observable {#6-lifecycle-is-observable}
 
-Every service can declare `onInit`, `onStart`, `onStop`, `onDestroy`.
-The container fires them in **dependency order** — services with more
-deps initialise after their dependencies, shut down before them. A
-failure in any phase aborts the corresponding transition with a typed
-error. There is no "half-initialised" state where some services are
-ready and some are not.
+Providers declare `onInit` and `onDestroy` (or `@PostConstruct` /
+`@PreDestroy`), while `@Module` classes declare `onStart(app)` and
+`onStop(app)`. Titan runs module start and stop in dependency / reverse-dependency
+order and disposes DI provider instances before module teardown. A failure in
+startup aborts the transition and rolls back started modules so there is no
+"half-initialised" running state.
 
 ```typescript
 @Service('users@1.0.0')
-export class UsersService implements OnInit, OnStop {
+export class UsersService implements OnInit, OnDestroy {
   async onInit() { await this.cache.warm(); }
-  async onStop() { await this.queue.flush(); }
+  async onDestroy() { await this.queue.flush(); }
 }
 ```
 
@@ -160,9 +163,14 @@ A Titan app, viewed from outside, is:
 A Titan app, viewed from inside a service method, is:
 
 - `this` is the service instance, constructor-injected with its deps.
-- Method parameters are validated against the schema you declared.
-- The trace context is attached to the current async scope.
-- The logger reachable via `this.logger` is bound to the service name.
-- Errors thrown become typed responses on the wire.
+- Input arguments are validated automatically when a class-level `@Contract` is
+  declared above `@Service` (or full input/output validation via
+  `ValidationMiddleware`).
+- When wired in ingress middleware (`extractTraceparent` + `withTrace`), a W3C
+  trace context stays bound to the current async scope via
+  `@omnitron-dev/titan/tracing`.
+- Structured logging is injected via `LOGGER_TOKEN` (`ILogger`) or `@Logger()`.
+- Errors thrown become structured responses on the wire (`TitanError` across all
+  transports; HTTP wraps plain `Error` as `500 INTERNAL_ERROR`).
 
 That is the whole framework. Read on for the mechanics.

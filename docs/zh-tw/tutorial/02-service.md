@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "zh-tw/tutorial/service"
 slug: "/zh-tw/docs/tutorial/service"
-title: "2. 搭配資料庫的服務"
-description: "將 hello 服務替換為由 Postgres 支援的真實服務。"
+title: "2. 具備資料庫的服務"
+description: "將 hello 服務替換為以 Postgres 作為後端的真實服務。"
 locale: "zh-tw"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
-# 步驟 2 — 真實服務 {#step-2-a-real-service}
+# 步驟 2 — 真實的服務 {#step-2-a-real-service}
 
-完成本步驟後：建立具備 `findById` / `create` / `list` 方法的 `UsersService`，並透過 `titan-database` 將資料持久化至 Postgres。
+完成後，您將擁有一個具備 `findById` / `create` / `list` 方法的 `UsersService`，並透過 `titan-database` 將資料持久化儲存至 Postgres。
 
 ## 加入資料庫模組 {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` 與 `LoggerModule` 無需額外安裝——它們已內建於您先前安裝的 `@omnitron-dev/titan` 中，只需從其 `./module/config` 與 `./module/logger` 子路徑匯入即可。子路徑並非獨立套件：執行 `pnpm add @omnitron-dev/titan/module/config` 會向套件登錄庫查詢該名稱的套件並導致失敗。
+`ConfigModule` 與 `LoggerModule` 不需要額外安裝——它們已內建於您已經安裝的 `@omnitron-dev/titan` 中，可從其 `./module/config` 與 `./module/logger` 子路徑匯入。子路徑並不是獨立套件：執行 `pnpm add @omnitron-dev/titan/module/config` 會向套件庫查詢該名稱的套件並導致失敗。
 
 在本機啟動 Postgres：
 
@@ -29,7 +29,7 @@ cd ../..
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
-## 資料結構（Schema） {#schema}
+## 資料表結構 {#schema}
 
 `apps/api/src/db/schema.ts`：
 
@@ -67,7 +67,7 @@ CREATE TABLE users (
 PGPASSWORD=dev psql -U postgres -h localhost -d platform < apps/api/migrations/001_users.sql
 ```
 
-## 儲存庫（Repository） {#repository}
+## 儲存庫 {#repository}
 
 `apps/api/src/users/user.repo.ts`：
 
@@ -116,7 +116,7 @@ export class UserRepo {
 }
 ```
 
-## 服務（Service） {#service}
+## 服務 {#service}
 
 `apps/api/src/users/users.service.ts`：
 
@@ -157,7 +157,7 @@ export class UsersService {
 }
 ```
 
-## 接線模組 {#wire-the-module}
+## 串接模組 {#wire-the-module}
 
 `apps/api/src/app.module.ts`：
 
@@ -239,20 +239,20 @@ try {
 JS
 ```
 
-這次來回呼叫透過 HTTP 傳輸層測試了資料庫操作。從 TypeScript 呼叫時，請使用具備型別的服務代理，如[快速入門](../getting-started/quickstart.md)所示。
+此來回請求會透過 HTTP 傳輸測試資料庫操作。從 TypeScript 呼叫時，請比照[快速入門](../getting-started/quickstart.md)使用具型別的服務代理（service proxy）。
 
 ## 變更內容 {#what-changed}
 
-| 元件 | 功用 |
+| 項目 | 用途 |
 | ----- | ------------ |
-| `TitanDatabaseModule.forRoot({...})` | 針對您的資料庫啟動 Kysely 執行個體 |
+| `TitanDatabaseModule.forRoot({...})` | 針對您的資料庫初始化 Kysely 實例 |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 透過 DI 注入具型別的查詢建構器 |
-| `UserRepo` | 資料庫存取層——儲存庫負責處理 SQL |
-| `UsersService` | 商業邏輯層——服務負責組合儲存庫與橫切關注點 |
-| `@Validate({ input: schema })` | 在執行方法前依據結構描述驗證第一個引數 |
-| `Errors.notFound(...)` | 透過網路傳回具型別的 `NOT_FOUND`——用戶端會收到包含 `code: 'NOT_FOUND'` 的 `TitanError` |
+| `UserRepo` | 資料庫存取層——由 repo 負責處理 SQL |
+| `UsersService` | 商業邏輯層——由 service 組合 repo 與跨領域關注點 |
+| `@Validate({ input: schema })` | 附加方法驗證中繼資料（搭配 `ValidationMiddleware` 包裝時強制執行；若需自動進行 Netron 輸入驗證，請在 `@Service` 上方使用類別層級的 `@Contract`） |
+| `Errors.notFound(...)` | 拋出帶有數值 `code: ErrorCode.NOT_FOUND`（`404`）的 `TitanError`；透過 HTTP `createClient` 呼叫時，呼叫端會收到 `status: 404` 且 `code: '404'` 的 `HttpRefusalError` |
 
-將儲存庫與服務分離是標準做法——更容易測試，且職責更清楚。
+Repo 與 Service 分離是標準模式——更易於測試，且職責劃分更明確。
 
 ## 提交變更 {#commit}
 
@@ -263,9 +263,9 @@ git commit -m "step 2: real users service with Postgres"
 
 ## 疑難排解 {#troubleshooting}
 
-| 症狀 | 解決方式 |
+| 狀況 | 解決方式 |
 | ------- | --- |
-| `ECONNREFUSED 5432` | Postgres 尚未啟動；請執行 `docker start pg` |
-| `password authentication failed` | `DATABASE_URL` 錯誤；請檢查環境變數 |
+| `ECONNREFUSED 5432` | Postgres 尚未執行；請執行 `docker start pg` |
+| `password authentication failed` | `DATABASE_URL` 不正確；請檢查環境變數 |
 | `relation "users" does not exist` | 遷移尚未執行；請重新執行 psql 指令 |
-| `Errors.notFound is not a function` | 匯入路徑應為：`import { Errors } from '@omnitron-dev/titan/errors';` |
+| `Errors.notFound is not a function` | 匯入路徑錯誤：應為 `import { Errors } from '@omnitron-dev/titan/errors';` |

@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "es/titan/application/index"
 slug: "/es/docs/titan/application"
 title: "Aplicación"
-description: "El núcleo de aplicación de Titan: qué posee, qué expone y cómo utilizarlo."
+description: "El núcleo de aplicación de Titan: qué gestiona, qué expone y cómo usarlo."
 locale: "es"
 canonicalId: "titan/application/index"
-canonicalSha256: "a12eb4fe4d0be7f3"
+canonicalSha256: "6248245b1035aa24"
 ---
 
 # Aplicación {#application}
 
-El objeto `Application` es el núcleo en tiempo de ejecución. Posee el contenedor,
-el ciclo de vida, el registro de módulos y el bus de eventos. Cada proceso de
-Titan tiene exactamente uno.
+El objeto `Application` es el núcleo en tiempo de ejecución. Gestiona el
+contenedor, el ciclo de vida, el registro de módulos y el bus de eventos.
+Cada proceso de Titan tiene exactamente uno.
 
 ## Superficie pública {#public-surface}
 
@@ -32,9 +32,9 @@ import {
 | Símbolo                 | Propósito                                                |
 | ----------------------- | -------------------------------------------------------- |
 | `Application`           | La clase orquestadora                                    |
-| `Application.create()`  | Fábrica estática **asíncrona**; registra los módulos y los módulos principales, y devuelve una aplicación configurada (no iniciada) |
-| `createApp`             | `new Application(options)` síncrono — envuelve únicamente al constructor; **no** registra módulos ni módulos principales (estos se ejecutan de forma diferida en `start()`) |
-| `createAndStartApp()`   | Arranque en una sola llamada: `createApp` + `app.use(...)` por cada módulo + `app.start()` |
+| `Application.create()`  | Fábrica **asíncrona** estática; registra módulos y módulos principales, devuelve una aplicación configurada (no iniciada) |
+| `createApp`             | `new Application(options)` síncrono — solo envuelve el constructor; **no** registra módulos ni módulos principales (estos se ejecutan de forma diferida en `start()`) |
+| `createAndStartApp()`   | Arranque en una sola llamada: `createApp` + `app.use(...)` por módulo + `app.start()` |
 | `startApp`              | `createApp` síncrono + `await app.start()`               |
 | `IApplication`          | Interfaz pública                                         |
 | `IApplicationOptions`   | Opciones del constructor                                 |
@@ -64,20 +64,20 @@ const app = await Application.create({ modules: [AppModule] });
 await app.start();
 ```
 
-Suceden tres cosas, en orden:
+Ocurren tres cosas, en orden:
 
-1. `Application.create` construye el contenedor, registra `AppModule` y
-   resuelve `CalculatorService` (ámbito singleton, predeterminado).
+1. `Application.create` construye el contenedor, registra `AppModule`
+   y resuelve `CalculatorService` (ámbito singleton, por defecto).
 2. `app.start()` ejecuta las fases del ciclo de vida para cada proveedor.
 3. La aplicación está **en ejecución**. Las llamadas a
    `CalculatorService.add` se despachan a través del contenedor.
 
-> **La capa de red no forma parte del núcleo.** El núcleo de Titan no
-> vincula transportes HTTP/WebSocket/TCP/Unix por sí mismo. Los
-> transportes de Netron se conectan mediante módulos dedicados (o
-> mediante su propia configuración de proveedores que construye `Netron`
-> y registra un transporte). Consulte [Netron RPC](../netron.md) para
-> conocer los patrones de vinculación de transportes.
+> **La red no forma parte del núcleo.** El núcleo de Titan no vincula
+> transportes HTTP/WebSocket/TCP/Unix por sí mismo. Los transportes de
+> Netron se conectan mediante módulos dedicados (o mediante su propia
+> configuración de proveedores que construye `Netron` y registra un
+> transporte). Consulte [Netron RPC](../netron.md) para ver los patrones
+> de vinculación de transportes.
 
 ## `Application.create` — dos sobrecargas {#applicationcreate--two-overloads}
 
@@ -101,6 +101,7 @@ const app = await Application.create({
   debug:     false,
   logging:   { level: 'info' },
   gracefulShutdownTimeout: 30_000,
+  processHandlers:         true,
   disableGracefulShutdown: false,
   disableCoreModules:      false,
 
@@ -123,21 +124,22 @@ sensatos: una llamada sin argumentos devuelve una aplicación utilizable
 ## Módulos principales {#core-modules}
 
 Cuando `disableCoreModules` es `false` (el valor predeterminado), el
-framework carga automáticamente dos módulos:
+framework carga automáticamente tres servicios principales:
 
-- `ConfigModule` — configuración tipada con orígenes de
-  archivo/env/objeto/argv. Consulte
-  [Configuración](../configuration/overview.md).
+- `ConfigModule` — configuración tipada con fuentes de
+  archivo/env/objeto/argv. Consulte [Configuración](../configuration/overview.md).
 - `LoggerModule` — registro estructurado basado en pino. Consulte
   [Registro](../logging/overview.md).
+- `Netron` (`NETRON_TOKEN`) — una instancia singleton de Netron RPC
+  configurada a partir de `config.netron`. Consulte [Netron RPC](../netron.md).
 
-Pase `disableCoreModules: true` si proporciona sus propios orígenes de
-configuración y registro.
+Pase `disableCoreModules: true` si proporciona sus propias vinculaciones
+de configuración, registrador y Netron.
 
 ## La aplicación como participante de DI {#the-application-as-a-di-participant}
 
 La aplicación se registra a sí misma en el contenedor bajo
-`ApplicationToken`. Inyéctelo donde necesite acceso a su API pública:
+`ApplicationToken`. Inyéctela donde necesite acceder a su API pública:
 
 ```typescript
 import { ApplicationToken, type IApplication, Inject, Service } from '@omnitron-dev/titan';
@@ -156,35 +158,35 @@ export class AdminService {
 ```
 
 La mayoría de los servicios no deberían depender directamente de
-`IApplication`: dependa del servicio específico que necesite
+`IApplication`; dependa del servicio específico que necesite
 (`LoggerService`, `ConfigService`). Recurra a `ApplicationToken`
-únicamente cuando necesite el núcleo mismo (control del ciclo de vida,
+únicamente cuando necesite el núcleo en sí (control del ciclo de vida,
 suscripción a eventos, métricas en tiempo de ejecución).
 
 ## Qué expone el núcleo {#what-the-kernel-exposes}
 
-Lea la referencia de cada página para conocer cada capacidad:
+Consulte la referencia por página de cada capacidad:
 
-| Capacidad              | Página                                                  |
-| ---------------------- | ------------------------------------------------------- |
-| Arranque               | [Arranque](./bootstrap.md)                              |
-| Hooks de ciclo de vida | [Ciclo de vida](./lifecycle.md)                         |
-| Apagado ordenado       | [Apagado](./shutdown.md)                                |
-| Estado de salud        | [Salud](./health.md)                                    |
-| Eventos                | [Eventos](./events.md)                                  |
+| Capacidad               | Página                                                |
+| ----------------------- | ----------------------------------------------------- |
+| Arranque                | [Arranque](./bootstrap.md)                            |
+| Hooks del ciclo de vida | [Ciclo de vida](./lifecycle.md)                       |
+| Apagado elegante        | [Apagado](./shutdown.md)                              |
+| Salud                   | [Salud](./health.md)                                  |
+| Eventos                 | [Eventos](./events.md)                                |
 
 ## Convenciones {#conventions}
 
 - **Una Application por proceso.** Se admite una segunda llamada a
-  `Application.create()` en el mismo proceso, pero rara vez resulta
-  útil: el contenedor, el ciclo de vida y el registro de Netron tienen
-  alcance de proceso.
+  `Application.create()` en el mismo proceso, pero rara vez es útil: el
+  contenedor, el ciclo de vida y el registro de Netron tienen alcance de
+  proceso.
 - **`await` de nivel superior.** `Application.create` y `start` son
   asíncronos. Espérelos siempre con `await` en el nivel superior.
-- **No capture todos los errores.** Un fallo en `start()` debe detener
-  abruptamente el proceso. Un supervisor (orquestador de Omnitron,
-  systemd, K8s) lo reiniciará. Capturar el error y continuar deja en
-  ejecución un proceso inicializado a medias, exactamente el estado que
+- **No capture todos los errores.** Un fallo en `start()` debe detener el
+  proceso de forma abrupta. Un supervisor (orquestador de Omnitron,
+  systemd, K8s) lo reinicia. Capturar el error y continuar deja un
+  proceso medio inicializado en ejecución, exactamente el estado que
   Titan está diseñado para evitar.
 
 → Referencia: [Aplicación Omnitron](../../omnitron/overview.md)

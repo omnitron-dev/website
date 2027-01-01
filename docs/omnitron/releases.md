@@ -1416,7 +1416,12 @@ branch. For a backend handoff, separately verify any
   with `pnpm exec xec vendored-sdk --from-main --revision <commit> --out <dir>`
   and adopt it via `pnpm exec xec adopt-sdk --project ... --qualification ... --revision ... --manifest ... --scratch ... [--managed-registry] [--dry-run]`.
   Before switching a consumer stack to a new registry SDK release, prepare its
-  rollback snapshot with `omnitron sdk registry --prepare <candidate> --previous <checkout> --check`.
+  rollback snapshot with
+  `omnitron sdk registry --previous <checkout> --registry-artifacts <abs-dir> [--previous-registry-artifacts <abs-dir>] [--stack <name>] --prepare <candidate>`,
+  then inspect the resulting prepared token with
+  `omnitron sdk registry --prepared <token> [--start-stopped] --check`
+  (`--prepare` and `--check` are mutually exclusive, and `--previous` requires
+  `--registry-artifacts`).
 
 ### Immutable static asset pools {#immutable-static-asset-pools}
 

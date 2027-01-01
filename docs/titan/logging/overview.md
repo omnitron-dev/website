@@ -8,9 +8,9 @@ description: Structured pino-based logging with child loggers, transports, and p
 
 # Logging
 
-`LoggerModule` is one of the two core modules auto-loaded with every
-Titan app (the other is `ConfigModule`). Disable with
-`disableCoreModules: true` if you need to provide your own.
+`LoggerModule` is one of the core services auto-loaded with every
+Titan app (alongside `ConfigModule` and the `NETRON_TOKEN` `Netron` singleton).
+Disable with `disableCoreModules: true` if you need to provide your own.
 
 ```typescript
 import {
@@ -142,12 +142,14 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` chooses pretty output when `prettyPrint === true`, when
-the `pretty` alias is true, or when the environment is `development` and
-neither flag is explicitly `false`; otherwise it stays on structured
-JSON (the `prettyPrint` branch of `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Leave it off (JSON) for production so log shippers can parse each line.
+`LoggerService` chooses pretty output (`prettyDecision()`) **only when stdout
+is a TTY (`process.stdout.isTTY === true`)** and either `prettyPrint === true`,
+`pretty === true`, or `environment === 'development'` (with neither flag set to
+`false`). When stdout is **not** a TTY (pipes, daemons, Docker containers
+without a TTY), `LoggerService` always refuses pretty output and keeps
+structured JSON (logging a one-time notice if pretty output was explicitly
+requested). Pretty timestamps use UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Leave pretty output off in production so log shippers can parse each line.
 
 You can still pipe JSON output through `pino-pretty` externally if you
 prefer (`node dist/main.js | npx pino-pretty`), since the logger's JSON
@@ -160,7 +162,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -171,6 +173,12 @@ class UsersService {
   async heavyMethod(input: Input) { /* … */ }
 }
 ```
+
+`@Logger(name?)` resolves `LOGGER_SERVICE_TOKEN` **lazily** via the container
+back-reference on first property access and binds `name || this.constructor.name`.
+If the property is read inside the constructor *before* the container attaches
+to the instance, it returns a non-cached null logger (subsequent post-construction
+reads resolve and cache the real child logger).
 
 ## Integration with tracing {#integration-with-tracing}
 

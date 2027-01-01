@@ -79,8 +79,9 @@ Use `createDiscoveryModule(options)` or `DiscoveryModuleToken` when composing
 or injecting the dynamic module programmatically. Note that
 `DiscoveryModule.forRoot` provides no `forRootAsync` or `isGlobal` option,
 `pubSubChannel` is configured independently of `redisPrefix`, and a standalone
-Redis client created from `redisUrl` / `redisOptions` (instead of a managed
-`titan-redis` client) is not automatically closed on `onStop()`.
+Redis client created from `redisUrl` / `redisOptions` is wrapped with
+`onDestroy()` so Nexus disconnects it automatically during shutdown (including
+startup rollback), while caller-owned `TitanRedisModule` clients remain open.
 
 > `heartbeatTTL` must be ≥ `3 × heartbeatInterval`. A missed-
 > heartbeat ratio of 3 strikes balance between premature ejection

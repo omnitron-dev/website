@@ -1,33 +1,33 @@
 ---
 id: "ja/titan/modules/notifications"
 slug: "/ja/docs/titan/modules/notifications"
-title: "titan-notifications モジュール"
+title: "titan-notifications（通知モジュール）"
 description: "通知チャネルの選択、メッセージの送信、および配信結果の確認を行います。"
 locale: "ja"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3748e8ae0ca385bb"
+canonicalSha256: "818619ce8a22565f"
 ---
 
 # titan-notifications {#titan-notifications}
 
 <span class="module-badge">official · @omnitron-dev/titan-notifications</span>
 
-テンプレートエンジン、Redis ベースのレート制限、ユーザーごとの設定、チャネルルーティング、スケジュール送信およびブロードキャスト送信、さらに Rotif から `NotificationEvent` レコードをコンシュームするための独立した**ワーカーモード**を備えた、マルチチャネル通知配信モジュールです（アプリ内通知、Webhook、および拡張可能なメール / SMS / プッシュ通知の抽象化に対応）。`NotificationsService.send` は発行を行うとともに呼び出し元でローカルチャネルを通じて配信することもでき、このワーカーへ自動的に遅延委譲されるわけではありません。
+テンプレートエンジン、Redis ベースのレート制限、ユーザーごとの設定（プリファレンス）、チャネルルーティング、スケジュール送信およびブロードキャスト送信を備えたマルチチャネル通知配信モジュールです（アプリ内通知、Webhook に加え、拡張可能なメール / SMS / プッシュ通知の抽象化を提供します）。また、Rotif から `NotificationEvent` レコードを消費するための独立した**ワーカーモード**も備えています。`NotificationsService.send` は発行を行い、呼び出し元のローカルチャネルを通じて配信することもできますが、そのワーカーへ自動的に遅延委譲されるわけではありません。
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-SMTP メールには [titan-mailer](./mailer.mdx) を使用してください。これは、このモジュールの Redis トランスポート上で動作する、具体的な Nodemailer チャネル、厳格な TLS、型付きテンプレート、上限付きプール、および永続アウトボックスワーカーを提供します。ビジネス状態の変更とキューに積まれたメールは同時にコミットされ、Redis を経由するのは不透明な配信 ID のみです。SMTP の受け付けは、厳密な 1 回限りの配信や受信トレイへの到達を保証するものではありません。
+SMTP メールには [titan-mailer](./mailer.mdx) を使用してください。これは具体的な Nodemailer チャネル、厳格な TLS、型付きテンプレート、上限付きプール、およびこのモジュールの Redis トランスポート上で動作する永続的なアウトボックスワーカーを提供します。ビジネス状態の変更とキューに積まれたメールはまとめてコミットされ、Redis を経由するのは不透明（opaque）な配信 ID のみです。SMTP の受け入れは、厳密な 1 回限りの配信（exactly-once）や受信トレイへの到達を保証するものではありません。
 
-## どのようなときに必要か {#when-you-need-it}
+## どのような場面で必要になるか {#when-you-need-it}
 
-- **マルチチャネル配信。** 同じペイロードをユーザーごとに異なるチャネルで送信します（あるユーザーにはメール + プッシュ通知、別のユーザーにはアプリ内通知のみなど）。
-- **テンプレート化されたメッセージ。** 1 回レンダリングするだけで、任意のチャネルから送信できます。
-- **設定を尊重したワークフロー。** ユーザーは特定のチャネルをオプトアウトでき、レート制限によってスパム送信を防げます。
-- **プロデューサー / ワーカー分離。** API Pod が発行し、ワーカー Pod がコンシュームして配信します。`forRoot` と `forWorker` が両端をカバーします。
+- **マルチチャネル配信。** 同じペイロードを、ユーザーごとに異なるチャネル（あるユーザーにはメール + プッシュ、別のユーザーにはアプリ内通知のみなど）へ配信します。
+- **テンプレート化されたメッセージ。** 一度レンダリングすれば、どのチャネルからでも送信できます。
+- **設定を尊重したワークフロー。** ユーザーは特定のチャネルをオプトアウトでき、レート制限によってスパム送信を防ぎます。
+- **プロデューサー / ワーカーの分離。** API Pod が発行し、ワーカー Pod が消費して配信します。`forRoot` と `forWorker` がその両端をカバーします。
 
-## クイックスタート — プロデューサー（通知を発行するアプリ） {#quickstart--producer-the-app-that-emits-notifications}
+## クイックスタート — プロデューサー（通知を発行するアプリケーション） {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -51,7 +51,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## クイックスタート — ワーカー（コンシュームして配信する Pod） {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## クイックスタート — ワーカー（通知を消費して配信する Pod） {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,23 +74,23 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` はプロバイダーの登録のみを行います。ホスト側で `NotificationWorkerService` を解決し、`await worker.start(rawRedis, options?)` を呼び出す必要があります。`NotificationWorkerService` は Titan の `onDestroy()` フックを実装しており（`stop()` に委譲）、呼び出し元が所有する Redis クライアントを直接クローズするホストも、その接続を閉じる前に `worker.stop()` を await する必要があります。`stop()` は後続の `start()` 呼び出しを即座にブロックし、起動処理、直列化された `PeriodicProbe` の autoclaim/janitor スイープ、およびコンシュームループをドレインします。ドレインが 10 秒を超えた場合は**リジェクト**し、保留中の Redis 呼び出しが完了するまで `start()` のブロックを維持します（stop 後に到着した遅延 `XREADGROUP` / `XAUTOCLAIM` の結果は、リカバリのためにストリーム上で pending のまま残ります）。ブロッキング読み取りには専用のクライアントを使用してください。このワーカーは `NotificationPublisher` が使用する `NotificationEvent` スキーマ（デフォルトのストリームパターンは `notify.*`）をコンシュームし、受信者を解決してレコードを永続化し、アプリケーションのリアルタイムシグナラーを呼び出します。汎用的なメール / SMS / プッシュディスパッチャーとして `NotificationsService.send` のエンベロープをコンシュームするものではありません。
+`forWorker` はプロバイダーを登録するのみです。ホスト側は `NotificationWorkerService` を解決し、`await worker.start(rawRedis, options?)` を呼び出す必要があります。`NotificationWorkerService` は Titan の `onDestroy()` フックを実装しており（`stop()` に委譲します）、呼び出し側が所有する Redis クライアントを直接クローズするホストは、その接続を閉じる前に `await worker.stop()` も呼び出すべきです。`stop()` は後続の `start()` 呼び出しを即座にブロック（フェンス）し、起動処理、直列化された `PeriodicProbe` のオートクレーム / ヤニター（janitor）スイープ、および消費ループをドレインします。ドレインが 10 秒を超えた場合は **reject** しつつ、保留中の Redis 呼び出しが完了するまで `start()` をブロックし続けます（停止後に遅延して返された `XREADGROUP` / `XAUTOCLAIM` の結果は、リカバリのためストリーム内に保留状態のまま残ります）。ブロッキング読み取りには専用のクライアントを使用してください。ワーカーは `NotificationPublisher` が使用する `NotificationEvent` スキーマ（デフォルトのストリームパターンは `notify.*`）を消費し、受信者を解決し、レコードを永続化して、アプリケーションのリアルタイムシグナラーを呼び出します。汎用的なメール / SMS / プッシュディスパッチャーとして `NotificationsService.send` のエンベロープを消費するわけではありません。
 
-ワーカーは Redis コンシューマーグループを作成しますが、Rotif のアクティブパターンレジストリにパターンを登録しません。`NotificationPublisher.publish` は、内部的な一致パターンなし（no-matching-pattern）の結果を無視します。したがって、クリーンな Redis インスタンス上では、この組み合わせだけではプロデューサーからワーカーへの完全な配信セットアップにはなりません。ルーティングと永続化された出力を明示的に検証してください。両方の API をインポートするだけでは不十分です。
+ワーカーは Redis コンシューマーグループを作成しますが、Rotif のアクティブパターンレジストリにはそのパターンを登録しません。`NotificationPublisher.publish` は、一致するパターンが存在しないことによる下位の結果を無視します。したがって、クリーンな Redis インスタンス上では、この組み合わせだけでは完全なプロデューサーからワーカーへの配信セットアップにはなりません。ルーティングと永続化された出力は明示的に検証してください。両方の API をインポートするだけでは不十分です。
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
-| オプション                | 型                                                                                    |
+| オプション                  | 型                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------- |
 | `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                |
 | `redis`                   | `RedisOptions \| string`                                                              |
 | `rateLimiter`             | `IRateLimiter`                                                                        |
 | `preferenceStore`         | `IPreferenceStore`                                                                    |
 | `channelRouter`           | `IChannelRouter`                                                                      |
-| `defaultChannels`         | `string[]` — `send()` で `options.channels` が省略されたときに使用されるフォールバックチャネル一覧 |
-| `deliveryScope`           | `string`（デフォルト `'default'`）— スケジュール配信キューおよびキャンセル検索の名前空間を分けます |
+| `defaultChannels`         | `string[]` — `send()` で `options.channels` が省略された場合に使用されるフォールバックチャネル一覧 |
+| `deliveryScope`           | `string`（デフォルト `'default'`）— スケジュール配信キューおよびキャンセル検索の名前空間を定義します |
 | `channels`                | `NotificationChannel[]`                                                               |
-| `enableInApp`             | `boolean`（デフォルト `true`。Redis が必要です）                                      |
+| `enableInApp`             | `boolean`（デフォルト `true`、Redis が必要）                                           |
 | `enableWebhook`           | `boolean`（デフォルト `true`）                                                        |
 | `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
 | `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
@@ -122,28 +122,28 @@ class NotifyService {
 }
 ```
 
-| メソッド                                                                 | 戻り値                   |
+| メソッド                                                                  | 戻り値                   |
 | ------------------------------------------------------------------------ | ------------------------ |
 | `send(recipient, payload, options?)`                                     | `Promise<SendResult>`      |
 | `broadcast(recipients[], payload, options?)`                             | `Promise<BroadcastResult>` |
 | `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
 | `cancel(notificationId)`                                                 | `Promise<boolean>`         |
 | `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | トランスポートミドルウェアと準備状態ヘルパー（`getTransport()`、`getChannelRegistry()`、`getChannelsHealth()`） |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | アプリ内受信トレイヘルパー（および DLQ 検査 / リプレイヘルパー） |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | トランスポートミドルウェアおよび準備状態確認ヘルパー（`getTransport()`、`getChannelRegistry()`、`getChannelsHealth()`） |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | アプリ内受信箱ヘルパー（および DLQ 検査・リプレイヘルパー） |
 
-`NotificationPayload` には `type`、`title`、および `message` が必須です。`template` フィールドは存在しません（以下を参照）。`SendOptions` は `fallbackChannels` もサポートしており、`SendResult` は配信ごとの `status` と任意の `accountingErrors` を報告します。
+`NotificationPayload` には `type`、`title`、および `message` が必須です。この型に `template` フィールドはありません（下記参照）。`SendOptions` は `fallbackChannels` もサポートしており、`SendResult` は配信ごとの `status` と任意の `accountingErrors` を報告します。
 
 サービスの `dispatch()` フローは次のとおりです。
 1. ユーザー設定と `globalMute` を確認します。
 2. `options.channels ?? moduleOptions.defaultChannels` からチャネルを選択します（`IChannelRouter` が登録されている場合はそれを経由してルーティングされます。インジェクションは `@Optional()` です）。
 3. `IPreferenceStore` を通じて受信者がオプトアウトしたチャネルを除外します。
-4. 受信者ごと・チャネルごとのレート制限を確認し、送信を記録します。
-5. 登録されたチャネル実装およびトランスポートへ引き渡します。
+4. チャネルごと・受信者ごとのレート制限を確認し、送信を記録します。
+5. 登録されたチャネル実装およびトランスポートへ処理を引き渡します。
 
-### テンプレートはオプトインであり呼び出し元が制御する {#templates-are-opt-in-and-caller-driven}
+### テンプレートはオプトインであり、呼び出し側で制御します {#templates-are-opt-in-and-caller-driven}
 
-`send()` はテンプレートをレンダリングしません。`TemplateEngine` は `NOTIFICATIONS_TEMPLATE_ENGINE` としてエクスポートされる独立したサービスであり、パッケージ内部から呼び出されることはありません。ご自身で適用し、その結果を渡してください。
+`send()` はテンプレートをレンダリングしません。`TemplateEngine` は `NOTIFICATIONS_TEMPLATE_ENGINE` としてエクスポートされる独立したサービスであり、パッケージ内部から呼び出されることはありません。利用者側で適用し、その結果を渡してください。
 
 ```typescript
 import {
@@ -171,9 +171,9 @@ class NotifyService {
 }
 ```
 
-`applyToPayload` はレンダリングされた `title` / `message` をペイロードに上書きし、完全なレンダリング結果を `data._rendered` に格納します。モジュールオプションの `templates` ブロックはそのエンジン（キャッシュ、TTL）を設定するものであり、`send()` 内部でのレンダリングを有効にするものではありません。
+`applyToPayload` はレンダリングされた `title`/`message` をペイロードに上書き適用し、完全なレンダリング結果を `data._rendered` に格納します。モジュールオプションの `templates` ブロックはそのエンジン（キャッシュ、TTL）を設定するためのものであり、`send()` 内部でのレンダリングを有効化するものではありません。
 
-### `NotificationRecipient.id` は唯一の必須フィールドであり、中核を担う {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id` は唯一の必須フィールドであり、中核となる識別子です {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-上記のすべてのステップは `id` をキーとしています。レート制限バケット（`checkLimit(recipient.id, …)`）、設定の参照、配信が発行されるリアルタイムチャネル（`notifications.{type}.{recipient.id}`）、そして文字通り `!!recipient.id` であるアプリ内チャネル自身の `canDeliver` チェックがこれに該当します。
+上記のすべてのステップは `id` をキーとして動作します。レート制限バケット（`checkLimit(recipient.id, …)`）、設定の参照、配信が発行されるリアルタイムチャネル（`notifications.{type}.{recipient.id}`）、およびアプリ内チャネル自身の `canDeliver` チェック（文字どおり `!!recipient.id`）のすべてが `id` に依存しています。
 
-そのため、`userId` のようなキー名の誤りはエラーを投げず静かに失敗します。`send` は resolve され、アプリ内配信は `canDeliver` に失敗してスキップされ、それ以外はすべてサブスクライバーが誰もリッスンしていない `notifications.welcome.undefined` に発行されます。例外は一切スローされません。これを検出できるのは TypeScript だけであるため、この引数を `any` に広げないでください。
+そのため、キー名をたとえば `userId` のように書き間違えても、エラーとして表面化せず静かに失敗します。送信は成功（resolve）し、アプリ内配信は `canDeliver` を満たさないためスキップされ、それ以外はすべて購読者のいない `notifications.welcome.undefined` へ発行されます。例外は一切スローされません。これを検出できるのは TypeScript だけであるため、この引数を `any` に広げないでください。
 
 ## チャネル {#channels}
 
-標準搭載の実装と拡張可能な基底クラスです。
+標準提供の実装と拡張可能な基底クラスは以下のとおりです。
 
-| チャネルクラス               | 用途                                               |
+| チャネルクラス                | 用途                                               |
 | ---------------------------- | -------------------------------------------------- |
-| `InAppChannel`               | アプリ内受信トレイ。ユーザーごとの Redis ベースのリスト |
-| `WebhookChannel`             | HMAC 署名付き HTTP POST（`validateSSL: false` はスロー、HTTP `425`/`429` のみリトライ、5xx/408/ネットワークエラーでは `unconfirmed: true` を設定。`verifyWebhookSignature(body, sig, secret, alg?)` で署名を検証） |
-| `AbstractEmailChannel`       | 基底クラス — 継承して `sendEmail()` を実装してください |
-| `AbstractSMSChannel`         | 基底クラス — 継承して `sendSMS()` を実装してください |
-| `AbstractPushChannel`        | 基底クラス — 継承して `sendPush()` を実装してください |
+| `InAppChannel`               | アプリ内受信箱。ユーザーごとの Redis ベースのリスト |
+| `WebhookChannel`             | HMAC 署名付き HTTP POST（`validateSSL: false` は例外をスロー、HTTP `425`/`429` のみリトライ、5xx/408/ネットワークエラー時は `unconfirmed: true` を設定。`verifyWebhookSignature(body, sig, secret, alg?)` で署名を検証） |
+| `AbstractEmailChannel`       | 基底クラス — 継承して `sendEmail()` を実装         |
+| `AbstractSMSChannel`         | 基底クラス — 継承して `sendSMS()` を実装           |
+| `AbstractPushChannel`        | 基底クラス — 継承して `sendPush()` を実装          |
 | `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | テストダブル |
 
-`NotificationChannel` を直接実装するカスタムチャネルでは、`isAvailable()`、`healthCheck()`、`validateRecipient(recipient)`、`formatContent(notification)`、および `send(recipient, content)`（加えてオプションの `initialize()` と `shutdown()`）を実装します。パッケージルートのエクスポートには、`RotifTransport`（`getManager()`）、`DEFAULT_TEMPLATES`、`ChannelType`、`ChannelRegistry`、`NotificationsEventEmitter`、`NOTIFICATIONS_EVENTS`、`NotificationPublisher`、`getNotificationHandlers`、`hasNotificationHandlers`、`NOTIFICATIONS_REDIS_RATE_LIMITER`、`NOTIFICATIONS_REDIS_PREFERENCE_STORE`、`RetryStrategies`、`createRetryDelayFn`、および `generateUuid` も含まれています。
+`NotificationChannel` を直接実装するカスタムチャネルでは、`isAvailable()`、`healthCheck()`、`validateRecipient(recipient)`、`formatContent(notification)`、および `send(recipient, content)`（加えて任意で `initialize()` と `shutdown()`）を実装します。パッケージルートのエクスポートには、`RotifTransport`（`getManager()`）、`DEFAULT_TEMPLATES`、`ChannelType`、`ChannelRegistry`、`NotificationsEventEmitter`、`NOTIFICATIONS_EVENTS`、`NotificationPublisher`、`getNotificationHandlers`、`hasNotificationHandlers`、`NOTIFICATIONS_REDIS_RATE_LIMITER`、`NOTIFICATIONS_REDIS_PREFERENCE_STORE`、`RetryStrategies`、`createRetryDelayFn`、および `generateUuid` も含まれます。
 
 ## テンプレート {#templates}
 
-`TemplateEngine` は独立したサービスです。`templates` で有効化したうえで、テンプレートを登録またはレンダリングし、`send` を呼び出す前に必須の `{ type, title, message }` ペイロードを構築してください。[明示的なテンプレートの例](#templates-are-opt-in-and-caller-driven)を参照してください。`NotificationPayload` に `template` フィールドはなく、`send` 内部での暗黙的なレンダリングも行われません。受信者オブジェクトには `userId` ではなく `id` が必要です。
+`TemplateEngine` は独立したサービスです。`templates` で有効化したうえで、テンプレートの登録またはレンダリングを行い、`send` を呼び出す前に必須の `{ type, title, message }` ペイロードを構築してください。[明示的なテンプレートの例](#templates-are-opt-in-and-caller-driven)を参照してください。`NotificationPayload` には `template` フィールドが存在せず、`send` 内部での暗黙的なレンダリングも行われません。受信者オブジェクトには `userId` ではなく `id` が必要です。
 
-`schedule(recipient, payload, scheduledAt, options?)` は、設定されたトランスポートがスケジュール配信をサポートしている場合、`transport.scheduledDelivery.schedule(deliveryScope, ...)` に委譲します。スケジュール配信をサポートしていないトランスポート上でローカルチャネルが設定されている場合は、ローカルチャネルを即座に発火させるのではなく `status: 'failed'`（`'Transport does not support scheduling registered channels'`）を返します。`cancel(notificationId)` は `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false` に委譲します。
+`schedule(recipient, payload, scheduledAt, options?)` は、設定されたトランスポートがスケジュール配信をサポートしている場合、`transport.scheduledDelivery.schedule(deliveryScope, ...)` に委譲します。スケジュール配信をサポートしていないトランスポート上にローカルチャネルが設定されている場合、ローカルチャネルを即座に発火させるのではなく、`status: 'failed'`（`'Transport does not support scheduling registered channels'`）を返します。`cancel(notificationId)` は `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false` に委譲します。
 
-## レート制限と設定 {#rate-limiting-and-preferences}
+## レート制限と設定（プリファレンス） {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` は分単位 / 時間単位 / 日単位の制限をグローバルまたはチャネルごとに適用します。`RedisPreferenceStore` はユーザーごとのチャネル別オプトイン / オプトアウトを追跡します。`redis:` が設定されている場合、または `options.redis` が省略されてアプリケーションが `TitanRedisModule` を登録している場合に自動的に接続され、後者のケースでは `RotifTransport`、`InAppChannel`、`RedisRateLimiter`、および `RedisPreferenceStore` が管理された `titan-redis` クライアントを自動的に再利用します。
+`RedisRateLimiter` は分 / 時 / 日単位の制限をグローバルまたはチャネルごとに適用します。`RedisPreferenceStore` はユーザーごとのチャネル単位のオプトイン / オプトアウトを追跡します。`redis:` が設定されている場合、または `options.redis` が省略されてアプリケーションが `TitanRedisModule` を登録している場合に自動的に接続され、後者のケースでは `RotifTransport`、`InAppChannel`、`RedisRateLimiter`、および `RedisPreferenceStore` が管理対象の `titan-redis` クライアントを自動的に再利用します。
 
 ```typescript
 rateLimiterConfig: {
@@ -238,7 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-これらは独立したメッセージコントラクトです。イベントワーカーはテンプレートのレンダリングやチャネル配信の実行を行わず、`NotificationsService` の設定やレート制限も自動的に継承しません。また、前述のとおり起動時のパターン登録はホスト側に委ねられます。リクエスト処理の外部で外部配信を実行する必要がある場合は、検証済みのアプリケーションコンシューマーまたは[メーラーのアウトボックスワーカー](./mailer.mdx)を使用してください。
+これらは別個のメッセージ契約です。イベントワーカーはテンプレートのレンダリングやチャネル配信を実行せず、`NotificationsService` の設定やレート制限を自動的に引き継ぐこともありません。また、前述のとおり起動時のパターン登録もホスト側に委ねられます。リクエスト処理の外部で外部配信を実行する必要がある場合は、検証済みのアプリケーションコンシューマーまたは [mailer のアウトボックスワーカー](./mailer.mdx) を使用してください。
 
 ## `@OnNotification` デコレーター {#onnotification-decorator}
 
@@ -260,30 +260,30 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-このデコレーターはメタデータを格納します。ホスト側でハンドラーの登録および登録解除を行う必要があります。指定されたパターンはトランスポートチャネルになります。`NOTIFICATIONS_EVENTS` の名前は `titan-events` 上のライフサイクルトピックであり、Rotif へ自動的に再パブリッシュされることはありません。ライフサイクルの監視にはそのイベントバスをサブスクライブしてください。`exactlyOnce` などのオプションはトランスポートの重複排除ポリシーを指すものであり、外部への副作用が厳密に 1 回のみ実行されること（exactly-once）を保証するものではありません。
+このデコレーターはメタデータを格納するため、ホスト側でハンドラーの登録および登録解除を行う必要があります。パターンはトランスポートチャネルを指定します。`NOTIFICATIONS_EVENTS` の名前は `titan-events` 上のライフサイクル トピックであり、Rotif へ自動的に再パブリッシュされることはありません。ライフサイクルの監視にはそのイベントバスを購読してください。`exactlyOnce` などのオプションは、外部での副作用の厳密な 1 回実行ではなく、トランスポートの重複排除ポリシーを指します。なお、`SubscribeOptions.autoAck` および `prefetchCount` は `NOT IMPLEMENTED`（`RotifTransport.subscribe` によって無視されます）であり、`DigestConfig` / `digest` のユーザー設定は `v0.4.46` 時点ではストレージ保存のみです（組み込みのダイジェストスケジューラーなしで `RedisPreferenceStore` により永続化されます）。
 
 ## ヘルスインジケーター {#health-indicator}
 
-このモジュールは `NOTIFICATIONS_HEALTH` トークン配下で `NotificationsHealthIndicator` を提供します。そのインスタンスを解決し、`HealthService.registerIndicator` を使って明示的に登録してください。2 つのモジュールをロードしただけでは、ヘルスレジストリ同士は自動的に接続されません。
+このモジュールは `NOTIFICATIONS_HEALTH` の下に `NotificationsHealthIndicator` を提供します。そのインスタンスを解決し、`HealthService.registerIndicator` を使って明示的に登録してください。2 つのモジュールを読み込むだけでは、ヘルスレジストリは自動的に接続されません。
 
-オブザーバーの失敗もヘルスレポートに記録されます。非同期のライフサイクルリスナーは待機（await）され、失敗した場合はログに記録されて、同じイベントが成功するまで保持されます。オブザーバーが失敗しても、すでにトランスポートに到達した通知が再送信されることはありません。Events モジュールがない場合、ライフサイクルイベントの発行は無効となり、ヘルス詳細にもその旨が報告されます。
+オブザーバーの失敗もヘルスレポートに反映されます。非同期のライフサイクルリスナーは待機され、失敗はログに記録された上で、同じイベントが成功するまで保持されます。オブザーバーが失敗しても、すでにトランスポートに到達した通知が再送されることはありません。Events モジュールがない場合、ライフサイクルイベントの発行は無効化され、ヘルスの詳細にもその旨が報告されます。
 
 ## 運用診断 {#operational-diagnostics}
 
-`@omnitron-dev/titan-notifications/diagnostics` は `DiagnosticNotificationSink` と `DiagnosticNotificationsModule` を提供します。これらは設定されたトランスポートのキュー、重複排除、リトライ、および DLQ メカニズムを使用します。コンシューマーが存在しない場合は配信が拒否されます。ブローカーによる受付は、受信者による確認応答（acknowledgement）ではありません。[コントラクト、モジュール配線、およびアウトボックスブリッジ](../../omnitron/diagnostics.md)を参照してください。
+`@omnitron-dev/titan-notifications/diagnostics` は `DiagnosticNotificationSink` と `DiagnosticNotificationsModule` を提供します。これらは構成済みトランスポートのキュー、重複排除、リトライ、DLQ メカニズムを使用します。コンシューマーが存在しない場合は配信が拒否されます。ブローカーによる受け入れは、受信者による確認応答（Acknowledgement）ではありません。詳細は[コントラクト、モジュール配線、およびアウトボックスブリッジ](../../omnitron/diagnostics.md)を参照してください。
 
-## 直接 Rotif ストリーム API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
+## 直接的な Rotif ストリーム API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-完全な `NotificationsModule` の DI ラッパーを介さずに、Redis Streams の直接ファンアウト、デッドレターキュー（DLQ）管理、またはカスタムのリトライミドルウェアを必要とするサービスは、`@omnitron-dev/titan-notifications/rotif` から Rotif トランスポートプリミティブをインポートできます。
+完全な `NotificationsModule` の DI ラッパーを使用せず、直接的な Redis Streams ファンアウト、デッドレターキュー管理、またはカスタムリトライミドルウェアを必要とするサービスは、`@omnitron-dev/titan-notifications/rotif` から Rotif トランスポートプリミティブをインポートできます。
 
 | エクスポート | 役割 |
 | --- | --- |
-| `NotificationManager` | コアの Redis Streams Pub/Sub マネージャー（`RotifConfig`、`PublishOptions`、`PublishResult`、`SubscribeOptions`、`Subscription`、`SubscriptionStats`、`RotifMessage`） |
+| `NotificationManager` | コア Redis Streams pub/sub マネージャー（`RotifConfig`、`PublishOptions`、`PublishResult`、`SubscribeOptions`、`Subscription`、`SubscriptionStats`、`RotifMessage`） |
 | `DLQManager` | デッドレターキューの検査、リプレイ、およびクリーンアップ（`DLQCleanupConfig`、`DLQMessageInfo`、`DLQStats`） |
 | `MiddlewareManager` | 順序付きメッセージミドルウェアパイプライン（`Middleware`、`MiddlewareContext`） |
-| `createRetryDelayFn` / `RetryStrategies` | 設定可能なバックオフ遅延関数（`RetryStrategyConfig`、`RetryStrategyType`、`RetryDelayFn`） |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | 低アロケーションな Redis Stream フィールド配列のパースとオブジェクトプーリング（`ParsedFields`） |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | キャッシュ付き glob パターンマッチングおよび並列数上限付きバッチ処理ヘルパー |
+| `createRetryDelayFn` / `RetryStrategies` | 構成可能なバックオフ遅延関数（`RetryStrategyConfig`、`RetryStrategyType`、`RetryDelayFn`） |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | 低アロケーションの Redis Stream フィールド配列解析およびオブジェクトプーリング（`ParsedFields`） |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | キャッシュ付き glob パターンマッチングおよび上限付きバッチ並行処理ヘルパー |
 
 ```typescript
 import {
@@ -326,19 +326,19 @@ await processWithConcurrency(
 
 ## ライフサイクル {#lifecycle}
 
-トランスポートファクトリとチャネルファクトリは依存関係を初期化します。`NotificationsService.onStart()` はトランスポートの準備完了を待機し、サポートされている場合はスケジュール配信コンシューマーを起動します。`onStop()` はそのスケジュールコンシューマーのサブスクライブを解除します（`unsubscribe(true)`）。`onDestroy()` はチャネルをシャットダウンし、トランスポートを破棄します。アプリケーションは、この時点までに新規送信を停止し、実行中の（in-flight）操作の完了を待機する必要があります。
+トランスポートおよびチャネルファクトリは依存関係を初期化します。`NotificationsService.onStart()` はトランスポートの準備完了を待機し、サポートされている場合はスケジュール配信コンシューマーを起動します。`onStop()` はそのスケジュールコンシューマーの購読を解除します（`unsubscribe(true)`）。`onDestroy()` はチャネルをシャットダウンし、トランスポートを破棄します。アプリケーションは、この時点までに新規送信を停止し、進行中の処理の完了を待機する必要があります。
 
-`NotificationWorkerService` には明示的な `start(rawRedis, options?)` および `stop()` メソッドがあります（`forWorker` は `start()` を呼び出しません。Titan コンテナーのティアダウン時に `onDestroy()` が呼び出され、そこから `stop()` へ委譲されます）。このワーカーのリトライポリシーは、`maxDeliveries` 回数に達するとポイズンメッセージを最終的に確認応答（acknowledge）して処理済みとします。このワーカーパスは、トランスポートの設定可能な DLQ パスとは異なります。
+`NotificationWorkerService` は明示的な `start(rawRedis, options?)` および `stop()` メソッドを備えています（`forWorker` は `start()` を呼び出しません。Titan コンテナーの破棄時に `onDestroy()` が呼び出され、`stop()` に委譲されます）。そのリトライポリシーでは、`maxDeliveries` の回数に達した後にポイズンメッセージ（処理不能メッセージ）を最終的に確認応答（Ack）します。このワーカーパスは、トランスポートの構成可能な DLQ パスとは異なります。
 
 ## アンチパターン {#anti-patterns}
 
-- **`send` がキュー投入のみを行うと想定すること。** 登録されたチャネルは呼び出し元のコンテキスト内で実行される場合があります。低速な配信には明示的なコンシューマーまたはアウトボックスを使用してください。SMTP については `titan-mailer` を参照してください。
-- **設定（preference）の確認を省略すること。** オプトアウトしたユーザーへの送信は、多くの法域でコンプライアンス上のリスクとなります。必ず `preferenceStore` を接続してください。
-- **ユーザーごとのテンプレートを作成すること。** テンプレートはコンテンツの枠組みであり、ユーザーごとのデータは `data` ペイロードに渡します。コード内で直接組み立てるのではなく、テンプレートエンジンで事前にレンダリングしてください。
-- **レート制限を設けないこと。** 制限がない場合、暴走したループによって数分のうちにデータベース内の全ユーザーへスパム送信してしまう可能性があります。
+- **`send` がキューイングのみを行うと思い込むこと。** 登録されたチャネルは呼び出し元で実行される場合があります。低速な配信には明示的なコンシューマーやアウトボックスを使用してください。SMTP については `titan-mailer` を参照してください。
+- **ユーザー設定をスキップすること。** オプトアウトしたユーザーへの送信は、多くの法域においてコンプライアンス上のリスクとなります。必ず `preferenceStore` を接続してください。
+- **ユーザーごとのテンプレートを作成すること。** テンプレートはコンテンツであり、ユーザーごとのデータは `data` ペイロードに渡します。コード内ではなくエンジンで事前レンダリングしてください。
+- **レート制限を設けないこと。** 制限がないと、暴走したループによって数分のうちにデータベース内の全ユーザーに大量送信してしまう恐れがあります。
 
 ## 関連項目 {#see-also}
 
-- [`titan-events`](./events.mdx) — プロセス内イベント。このモジュールはイベントをマルチチャネル配信へブリッジします
-- [`titan-redis`](./redis.mdx) — レートリミッター、設定ストア、および Rotif のバックエンドを提供します
+- [`titan-events`](./events.mdx) — インプロセスイベント。このモジュールはそれらをマルチチャネル配信へ橋渡しします
+- [`titan-redis`](./redis.mdx) — レートリミッター、プリファレンスストア、および Rotif のバックエンドを提供します
 - [`titan-ratelimit`](./ratelimit.mdx) — プロデューサー側向けのプラガブルなレートリミッター

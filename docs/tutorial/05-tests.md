@@ -123,7 +123,7 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
@@ -151,7 +151,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -182,7 +185,7 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```

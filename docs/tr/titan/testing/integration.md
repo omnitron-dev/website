@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "tr/titan/testing/integration"
 slug: "/tr/docs/titan/testing/integration"
 title: "Entegrasyon Testleri"
-description: "Sahte altyapı ile gerçek bir Application başlatın."
+description: "Sahte altyapıyla gerçek bir Application başlatın."
 locale: "tr"
 canonicalId: "titan/testing/integration"
-canonicalSha256: "8214c6829901c034"
+canonicalSha256: "564355d2937bd5e6"
 ---
 
 # Entegrasyon Testleri {#integration-tests}
 
-Entegrasyon testi, seçili kısımları sahte (fake) altyapıyla değiştirilmiş gerçek bir Titan `Application` başlatır. Saf birim testlerinin yakalayamadığı bağlama (wiring), yaşam döngüsü ve modül bileşimi hatalarını yakalar.
+Bir entegrasyon testi, seçili bileşenleri sahte (fake) altyapıyla değiştirilmiş gerçek bir Titan `Application` örneğini başlatır. Saf birim testlerinin yakalayamadığı bağlama (wiring), yaşam döngüsü ve modül birleştirme hatalarını yakalar.
 
-Sahte bileşenler `providers` seçeneği üzerinden enjekte edilir — bu seçenek, `Application.create` tarafından modüllerinizden sonra kaydedilen `[token, providerDefinition]` demetlerinden (tuple) oluşan bir dizidir; böylece modüllerin kendi sağlayıcılarını (provider) ezerler. Tüm mekanizma için [DI Geçersiz Kılmaları](./di-overrides.md) sayfasına bakın.
+Altyapı sağlayıcılarını `app.start()` öncesinde `new Application(...)` + `app.registerModule(AppModule)` + `app.register(token, def, { override: true })` kullanarak değiştirin (veya altyapı modülünü bir `TestAppModule` içinde değiştirin). `Application.create({ providers })` çağrısının ek kök sağlayıcıları `{ override: true }` **olmadan** kaydettiğini ve bir modül o token'ı zaten kaydetmişse `DuplicateRegistrationError` fırlattığını unutmayın. Tüm mekanizma için [DI Geçersiz Kılmaları](./di-overrides.md) dokümanına bakın.
 
 ## Örüntü {#the-pattern}
 
@@ -25,16 +25,15 @@ describe('UsersModule (integration)', () => {
   let users: UsersService;
 
   beforeAll(async () => {
-    app = await Application.create({
-      modules:   [AppModule],
-      providers: [
-        [Database, { useClass: FakeDatabase }],
-        [REDIS,    { useValue: fakeRedis     }],
-      ],
+    app = new Application({
+      processHandlers:         false,
       disableGracefulShutdown: true,
     });
+    await app.registerModule(AppModule);
+    app.register(Database, { useClass: FakeDatabase }, { override: true });
+    app.register(REDIS,    { useValue: fakeRedis },     { override: true });
     await app.start();
-    users = await app.resolve(UsersService);
+    users = app.resolve(UsersService);
   });
 
   afterAll(async () => {
@@ -42,7 +41,7 @@ describe('UsersModule (integration)', () => {
   });
 
   beforeEach(async () => {
-    await (await app.resolve(Database)).reset();   // FakeDatabase impl
+    await (app.resolve(Database) as FakeDatabase).reset();   // FakeDatabase impl
   });
 
   it('creates a user and finds it', async () => {
@@ -53,23 +52,31 @@ describe('UsersModule (integration)', () => {
 });
 ```
 
-## Gerçek bir Application'dan elde ettikleriniz {#what-you-get-from-a-real-application}
+## Gerçek bir Application ile elde ettikleriniz {#what-you-get-from-a-real-application}
 
-- **Yaşam döngüsü** çalışır. Her sağlayıcı için `onInit` ve `onStart` tetiklenir. "`connect()` için `await` yazmayı unuttum" hatalarını yakalar.
-- **Bağlama (wiring)** gerçektir. Container, sağlayıcıları test kurulumunuzdan değil modüllerinizden çözer. Eksik veya yanlış tiplendirilmiş dışa aktarımları yakalar.
-- **Dekoratörler** uygulanır. `@Cache`, `@RateLimit`, `@Auth`, `@Validate` dekoratörlerinin tümü çalışır. Dekoratör sıralaması hatalarını yakalar.
-- **Olaylar (events)** tetiklenir. Aboneler `module:initialized` ve yaşam döngüsü olaylarını alır. Abonelik sırasında çöken işleyicileri (handler) yakalar.
+- **Yaşam döngüsü** çalışır: sağlayıcı `onInit` / `onDestroy` ve `@Module`
+  `onStart` / `onStop` kancaları tetiklenir. "`connect()` için `await` eklemeyi unuttum" hatalarını yakalar.
+- **Bağlama (wiring)** gerçektir. Container sağlayıcıları test kurulumunuzdan değil,
+  modüllerinizden çözümler. Eksik veya yanlış tiplenmiş export'ları yakalar.
+- **Dekoratörler** uygulanır: sarmalayıcı interceptor'lar (`@Retry`, `@Timeout`, `@Memoize`)
+  ve DI meta verileri aktiftir (RPC katmanındaki `@Auth` ve `@Contract`
+  kontrollerinin Netron ağ çağrılarında çalıştığını, `@omnitron-dev/titan/decorators`
+  içindeki `@RateLimit`/`@Cache` dekoratörlerinin ise yalnızca meta veri amaçlı olduğunu unutmayın).
+- **Olaylar** tetiklenir. Aboneler `module:registered`, `module:started`,
+  `module:stopped` ve yaşam döngüsü olaylarını alır. Abonelik sırasında çöken
+  işleyicileri yakalar.
 
 Atladıklarınız:
 
-- Taşıma katmanı (transport). Çağrılar ağ üzerinden değil doğrudan container üzerinden geçer.
-- Gerçek arka uçlar (veritabanı, redis, üçüncü parti API'ler). Bunları `providers` demet dizisi aracılığıyla sahteleyin.
+- Taşıma katmanı (transport). Çağrılar ağ üzerinden değil, doğrudan container üzerinden geçer.
+- Gerçek arka uçlar (veritabanı, redis, üçüncü taraf API'ler). Bunları
+  `app.register(..., { override: true })` veya bir test modülü aracılığıyla sahteleriyle değiştirin.
 
 ## Fixture yaşam süresi {#fixture-lifetime}
 
 Üç örüntü:
 
-### Paket başına (per-suite) — en hızlısı {#per-suite--fastest}
+### Paket başına (per-suite) — en hızlı {#per-suite--fastest}
 
 ```typescript
 beforeAll(...);          // boot once
@@ -77,9 +84,10 @@ afterAll(...);           // shut down once
 beforeEach(...);         // reset state per test
 ```
 
-Testlerin çoğu aynı kurulumu paylaştığında iyidir. Risk: Bir `beforeEach` sıfırlamasını unutursanız testler arasında durum (state) sızıntısı olur.
+Çoğu test aynı kurulumu paylaştığında uygundur. Risk: `beforeEach` sıfırlamasını
+unutursanız testler arasında durum sızıntısı yaşanır.
 
-### Test başına (per-test) — en güvenlisi {#per-test--safest}
+### Test başına (per-test) — en güvenli {#per-test--safest}
 
 ```typescript
 beforeEach(async () => {
@@ -92,7 +100,8 @@ afterEach(async () => {
 });
 ```
 
-Daha yavaştır (her testte yeniden başlatma), ancak durum sızıntısı olmaz. Testlerin farklı yapılandırmalara ihtiyaç duyduğu durumlarda kullanın.
+Daha yavaştır (her testte yeniden başlatma), ancak durum sızıntısı olmaz. Testlerin
+farklı yapılandırmalara ihtiyaç duyduğu durumlarda kullanın.
 
 ### Hibrit {#hybrid}
 
@@ -101,11 +110,12 @@ beforeAll(...);          // boot the heavy stuff (modules) once
 beforeEach(...);         // reset light stuff (database, cache) per test
 ```
 
-Çoğu test paketi için en doğru denge.
+Çoğu test paketi için doğru dengedir.
 
 ## Yardımcılar {#helpers}
 
-Ortak test kurulumları bir yardımcı fonksiyonu hak eder. `providers` seçeneği `Array<[InjectionToken<unknown>, Provider<unknown>]>` olarak tiplendirilmiştir (`packages/titan/src/application/application.ts` içindeki `CreateOptions`, `IModuleOptions.imports`), bu nedenle paket başına bir başlatıcı ek demetleri kolayca yayabilir (spread):
+Ortak test kurulumu, `start()` öncesinde `AppModule`'ü kaydeden ve `{ override: true }`
+ile geçersiz kılmaları uygulayan bir yardımcıyı hak eder:
 
 ```typescript
 // test/setup.ts
@@ -113,28 +123,32 @@ import { Application } from '@omnitron-dev/titan';
 import type { InjectionToken, Provider } from '@omnitron-dev/titan/nexus';
 
 export async function bootTestApp(
-  extraProviders: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
+  overrides: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
 ) {
-  const app = await Application.create({
-    modules:   [AppModule],
-    providers: [
-      [Database, { useClass: FakeDatabase }],
-      ...extraProviders,
-    ],
+  const app = new Application({
+    processHandlers:         false,
     disableGracefulShutdown: true,
   });
+  await app.registerModule(AppModule);
+  app.register(Database, { useClass: FakeDatabase }, { override: true });
+  for (const [token, provider] of overrides) {
+    app.container.register(token, provider, { override: true });
+  }
   await app.start();
   return app;
 }
 ```
 
-Test dosyası başına tekrar eden kodu (boilerplate) azaltır:
+Test dosyası başına basmakalıp kodu azaltır:
 
 ```typescript
 const app = await bootTestApp([[REDIS, { useValue: fakeRedis }]]);
 ```
 
-Tam yaşam döngüsünü başlatmadan container düzeyinde mock'lama, izleme (spying) ve etkileşim kaydı için [DI Geçersiz Kılmaları](./di-overrides.md) sayfasında belgelenen `@omnitron-dev/testing/titan` yardımcılarına (`createTestModule`, `MockProvider`, `createMockProvider`) başvurun.
+Tam yaşam döngüsünü başlatmadan container düzeyinde mock, spy ve etkileşim kaydı
+için [DI Geçersiz Kılmaları](./di-overrides.md) dokümanında açıklanan
+`@omnitron-dev/testing/titan` yardımcılarına (`createTestModule`,
+`MockProvider`, `createMockProvider`) başvurun.
 
 ## Yaşam döngüsü kancalarını test etme {#testing-lifecycle-hooks}
 
@@ -155,7 +169,10 @@ it('calls onInit in dependency order', async () => {
   @Module({ providers: [A, B] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
+  const app = await Application.create(TestModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
   await app.start();
 
   expect(order).toEqual(['A', 'B']);
@@ -164,10 +181,15 @@ it('calls onInit in dependency order', async () => {
 });
 ```
 
-## Asenkron başlatma hatalarını test etme {#testing-async-startup-failures}
+## Eşzamansız başlatma hatalarını test etme {#testing-async-startup-failures}
+
+`Application.create()` dahili olarak `container.eagerlyInitialize()` çalıştırdığından,
+hata fırlatan bir eager sağlayıcının `onInit()` metodu doğrudan `Application.create()`
+çağrısını reddeder. Hata fırlatan bir `@Module` `onStart()` metodu ise `app.start()`
+çağrısını reddeder ve `app.state === 'failed'` durumunu bırakır:
 
 ```typescript
-it('aborts start when onInit throws', async () => {
+it('rejects Application.create when eager onInit throws', async () => {
   @Injectable()
   class Broken implements OnInit {
     async onInit() { throw new Error('boom'); }
@@ -176,8 +198,25 @@ it('aborts start when onInit throws', async () => {
   @Module({ providers: [Broken] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
-  await expect(app.start()).rejects.toThrow('boom');
+  await expect(
+    Application.create(TestModule, {
+      processHandlers:         false,
+      disableGracefulShutdown: true,
+    }),
+  ).rejects.toThrow('boom');
+});
+
+it('aborts start and sets failed state when module onStart throws', async () => {
+  @Module({})
+  class BrokenStartModule {
+    async onStart() { throw new Error('start boom'); }
+  }
+
+  const app = await Application.create(BrokenStartModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
+  await expect(app.start()).rejects.toThrow('start boom');
 
   // Failed start rolls back started modules and disposes the
   // container; the app settles in ApplicationState.Failed ('failed').
@@ -185,11 +224,18 @@ it('aborts start when onInit throws', async () => {
 });
 ```
 
-## Anti-pattern'ler {#anti-patterns}
+## Kaçınılması gereken örüntüler {#anti-patterns}
 
-- **Tüm paketlerde tek bir uygulama paylaşmak.** Test izolasyonu bozulur. Her paket kendi uygulamasını almalıdır; ya da tek bir tane kullanıp her seferinde titizlikle sıfırlayın.
-- **`disableGracefulShutdown` seçeneğini unutmak.** Bu olmadan her test uygulaması SIGTERM işleyicileri kurar; birden fazla test uygulaması birbirini ezer.
-- **Gerçek arka uçları kullanmak.** Testler yavaşlar ve kararsız (flaky) hale gelir. Sahte bileşenler kullanın; gerçek arka uç testlerini ayrı, daha seyrek çalıştırılan bir pakete ayırın.
-- **Tek bir metodun bağlamasını test etmek.** Bu bir birim testinin işidir. Entegrasyon testleri modül düzeyindeki etkileşimleri kapsamalıdır.
+- **Tek bir uygulamayı tüm paketler arasında paylaşmak.** Test izolasyonu bozulur.
+  Her paket kendi örneğini almalıdır; ya da tek bir örnek kullanıp titizlikle sıfırlayın.
+- **`processHandlers: false` ayarını unutmak.** `processHandlers: false` olmadan
+  her test uygulaması `process` üzerine `SIGTERM`/`SIGINT`/`SIGHUP` ve ölümcül
+  hata işleyicileri bağlar; böylece birden fazla test uygulaması birbirini ezer.
+  (Varsayılan kapatma görevlerini de atlamak istediğinizde `disableGracefulShutdown: true`
+  ile birleştirin.)
+- **Gerçek arka uçlar kullanmak.** Testler yavaşlar ve kararsız hale gelir.
+  Sahtelerini kullanın; gerçek arka uç testlerini ayrı ve daha seyrek çalıştırılan bir pakete ayırın.
+- **Tek bir metodun bağlamasını test etmek.** Bu bir birim testinin işidir.
+  Entegrasyon testleri modül düzeyindeki etkileşimleri kapsamalıdır.
 
-→ [Test Etme Genel Bakış](./overview.md) sayfasına dönün.
+→ [Teste Genel Bakış](./overview.md) sayfasına dönün.

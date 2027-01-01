@@ -6,19 +6,16 @@ title: "Hata Sınıflandırması"
 description: "Telemetri, yeniden deneme ve uyarı kararları için hataları kategorize edin."
 locale: "tr"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "4627a2900d88ee32"
+canonicalSha256: "9a6923c73c35b95c"
 ---
 
 # Hata Sınıflandırması {#error-classification}
 
-Farklı hata türleri farklı yanıtlar gerektirir. Bir 404 hatası 500 değildir.
-Bir zaman aşımı, kimlik doğrulama hatası değildir. Titan, iki farklı yerde
-sınıflandırıcı yardımcı fonksiyonlar sağlar.
+Farklı hata türleri farklı yanıtlar gerektirir. Bir 404, bir 500 değildir. Bir zaman aşımı, bir kimlik doğrulama hatası değildir. Titan, iki yerde sınıflandırıcı yardımcılar sunar.
 
 ## `ErrorCode` tabanlı sınıflandırma {#errorcode-driven-classification}
 
-En hızlı sınıflandırma hata kodunun kendisini kullanır. Bilinen bir
-`ErrorCode` için:
+En hızlı sınıflandırma, hata kodunun kendisini kullanır. Bilinen bir `ErrorCode` için:
 
 ```typescript
 import {
@@ -42,15 +39,9 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Bu yardımcı fonksiyonlar yalnızca kod üzerinde çalışır — tam hata örneğine
-gerek yoktur (yardımcı dışa aktarımlar arasında `toHttpStatus` ve
-`ERROR_METADATA` da bulunur). Yalnızca hata koduna sahip olduğunuz ara
-yazılımlarda (middleware) ve telemetride kullanışlıdır. `isRetryableError(code)`
-fonksiyonunun `408`, `429`, `500`, `502`, `503`, `504`, `507` ve `511`
-kodları için (`500 INTERNAL_SERVER_ERROR` dahil) `true` döndürdüğünü
-unutmayın.
+Bu yardımcılar yalnızca kod üzerinde çalışır — tam hata örneğine gerek yoktur (eşlik eden dışa aktarımlar arasında `toHttpStatus` ve `ERROR_METADATA` bulunur). Yalnızca koda sahip olduğunuz ara katmanlarda (middleware) ve telemetride kullanışlıdır. `isRetryableError(code)` işlevinin `408`, `429`, `500`, `502`, `503`, `504`, `507` ve `511` — `500 INTERNAL_SERVER_ERROR` dahil — için `true` döndürdüğünü unutmayın.
 
-## `ErrorCategory` numaralandırması {#errorcategory-enum}
+## `ErrorCategory` enum'u {#errorcategory-enum}
 
 ```typescript
 import { ErrorCategory } from '@omnitron-dev/titan/errors';
@@ -64,15 +55,11 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-`ErrorCode` değerinden `ErrorCategory` değerine eşleme uygulamanın
-sorumluluğundadır (`getErrorCategory(code)`); enum ise kullanılan terim
-kümesidir.
+`ErrorCode` değerinden `ErrorCategory` değerine eşleme yapmak uygulamanın sorumluluğundadır (`getErrorCategory(code)`); enum ise söz dağarcığını sağlar.
 
-## `isOperationalError(error)` — yeniden deneme kararları için {#isoperationalerrorerror--for-retry-decisions}
+## Yeniden deneme kararları için `isOperationalError(error)` {#isoperationalerrorerror--for-retry-decisions}
 
-Operasyonel hatalar, harici sistemlerden (ağ, disk, veritabanı, üçüncü taraf
-API) kaynaklanan hatalardır ve programlama hatalarından farklıdır. Genellikle
-yeniden denenebilirler.
+Operasyonel hatalar, programlama hatalarından farklı olarak harici sistemlerin (ağ, disk, veritabanı, üçüncü taraf API) neden olduğu hatalardır. Genellikle yeniden denenebilirler.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -84,23 +71,16 @@ if (isOperationalError(e)) {
 }
 ```
 
-Sınıflandırıcı, `code` / `errno` alanlarını (ve özyinelemeli olarak `cause`
-zincirini) dışa aktarılan iki kümeye göre inceler:
+Sınıflandırıcı, `code` / `errno` alanlarını (ve özyinelemeli olarak `cause` alanını) dışa aktarılan iki kümeye göre denetler:
 
-- `OPERATIONAL_PG_SQLSTATES` — operasyonel kümedeki Postgres `SQLSTATE` kodları
-  (bağlantı hatası, zaman aşımı, serileştirme vb.).
-- `OPERATIONAL_NET_CODES` — ağ hata kodları (`ECONNREFUSED`, `ETIMEDOUT`,
-  `EHOSTUNREACH`, `ENETUNREACH`, …).
+- `OPERATIONAL_PG_SQLSTATES` — Bağlantı ve sunucu kapanma arızaları için Postgres `SQLSTATE` kodları (`08000`–`08007` bağlantı istisnaları, `57P01`–`57P03` yönetici/çökme/bağlanamama kapanmaları ve `53300` çok fazla bağlantı). `40001` (serileştirme hatası) ve `57014` (`query_canceled` / ifade zaman aşımı) kodlarının bu kümede **yer almadığını** unutmayın — yeniden deneme politikanız bunları kapsıyorsa açıkça eşleştirin.
+- `OPERATIONAL_NET_CODES` — Ağ hata kodları (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-Sürekli operasyonel hata fırtınalarını tespit etmek için
-(`@omnitron-dev/titan/utils` içinden) `createOperationalErrorRecorder({ windowMs?, maxErrors? })`
-kullanın; bu fonksiyon, operasyonel kod kümelerini genişletmek yerine
-fırtına tırmanışını izleyen bir `() => boolean` kayan pencere (sliding-window)
-sayacı döndürür (varsayılan: `60_000` ms başına `25` hata).
+Sürekli operasyonel hata fırtınalarını tespit etmek için `@omnitron-dev/titan/utils` içinden `createOperationalErrorRecorder({ windowMs?, maxErrors? })` kullanın; bu işlev `() => boolean` kayan pencereli bir sayaç döndürür (varsayılan olarak `60_000` ms başına `25` hata) — operasyonel kod kümelerini genişletmek yerine fırtına tırmanışını izler.
 
-## Bir araya getirme {#putting-it-together}
+## Hepsini bir araya getirme {#putting-it-together}
 
-Tipik bir yeniden deneme / telemetri kalıbı:
+Tipik bir yeniden deneme / telemetri deseni:
 
 ```typescript
 import { delay } from '@omnitron-dev/common';
@@ -125,9 +105,7 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
 }
 ```
 
-Hazır dayanıklılık araçları için `@omnitron-dev/titan/utils` içindeki `retry()`
-ve `CircuitBreaker` yapılarını kullanın — bkz.
-[Dayanıklılık](../resilience/overview.md).
+Hazır dayanıklılık (resilience) mekanizmaları için `@omnitron-dev/titan/utils` içindeki `retry()` ve `CircuitBreaker` yapılarını kullanın — bkz. [Dayanıklılık](../resilience/overview.md).
 
 ## Telemetri bölümleme {#telemetry-partitioning}
 
@@ -144,9 +122,7 @@ catch (e) {
 }
 ```
 
-Artık panolarınız "istemci hatalarını" "sunucu hatalarından" ayrı olarak
-gösterebilir — ilki genellikle istemci taraflı hatalardır; ikincisi ise
-genellikle sizin tarafınızda bir sorun olduğunu gösterir.
+Artık panolarınız "istemci hatalarını" "sunucu hatalarından" ayrı olarak gösterebilir — ilki genellikle istemci tarafındaki hatalardır; ikincisi ise genellikle sizin tarafınızda bir sorun olduğunu gösterir.
 
 ## Uyarı politikası {#alerting-policy}
 
@@ -164,19 +140,10 @@ app.on(ApplicationEvent.Error, (data) => {
 });
 ```
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-desenler {#anti-patterns}
 
-- **`instanceof Error` kontrolüne göre yeniden deneme yapmak.** Programlama
-  hataları (tekrar başarısız olacaktır) ve doğrulama hataları (değişmeyecektir)
-  dahil her şeyi yakalar. Yeniden denemeden önce sınıflandırın.
-- **Hata mesajlarını metin (string) eşleştirmesiyle kontrol etmek.** Kırılgandır.
-  Mesaj değişirse (i18n, kütüphane güncellemesi vb.) sınıflandırma sessizce
-  bozulur. Hata kodlarını kullanın.
-- **`500 INTERNAL_ERROR` hatasını körü körüne yeniden denemek.**
-  `isRetryableError(500)` `true` döndürdüğü için (yeniden denenebilir küme:
-  `408, 429, 500, 502, 503, 504, 507, 511`), idempotent olmayan çağrıları
-  yeniden denerken veya 500 hataları geçici altyapı arızaları yerine uygulama
-  hatalarını gösterdiğinde, koşul fonksiyonunuzda `ErrorCode.INTERNAL_ERROR`
-  kodunu açıkça hariç tutun.
+- **`instanceof Error` temelinde yeniden deneme yapmak.** Programlama hataları (yeniden başarısız olacaklardır) ve doğrulama hataları (değişmeyeceklerdir) dahil her şeyi yakalar. Yeniden denemeden önce sınıflandırın.
+- **Hata mesajlarını metin olarak eşleştirmek.** Kırılgandır. Mesaj değişirse (i18n, kütüphane yükseltmesi), sınıflandırma sessizce bozulur. Kodları kullanın.
+- **`500 INTERNAL_ERROR` hatasını körü körüne yeniden denemek.** `isRetryableError(500)` `true` döndürdüğü için (yeniden denenebilir küme `408, 429, 500, 502, 503, 504, 507, 511` şeklindedir), idempotent olmayan çağrıları yeniden denerken veya 500 hataları geçici altyapı arızaları yerine uygulama hatalarını gösterdiğinde yükleminizde (predicate) `ErrorCode.INTERNAL_ERROR` kodunu açıkça hariç tutun.
 
 → [Hatalara Genel Bakış](./overview.md) sayfasına dönün.

@@ -1,21 +1,21 @@
 ---
 id: "id/titan/modules/cache"
 slug: "/id/docs/titan/modules/cache"
-title: "Cache Titan (titan-cache)"
-description: "Pilih penyimpanan cache serta periksa kedaluwarsa kunci, eviksi, dan invalidasi di Titan."
+title: "Modul titan-cache"
+description: "Pilih penyimpanan cache dan periksa kedaluwarsa kunci, eviction, serta invalidasi di Titan."
 locale: "id"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "3134aaea7387d19f"
+canonicalSha256: "78cf2cb0ae45ba5b"
 ---
 
 # titan-cache {#titan-cache}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-cache</span>
 
-Cache in-memory LRU/LFU dan cache multi-tier dengan adapter L2 yang disediakan pemanggil,
-TTL, tag, kompresi opsional, serta tampilan partisi. Helper single-flight
-menggabungkan pekerjaan konkuren dalam satu proses; helper tersebut bukan
-idempotensi terdistribusi maupun batas transaksi.
+Cache dalam memori (*in-memory*) LRU/LFU dan cache multi-tier dengan adaptor L2
+yang disediakan pemanggil (*caller-supplied*), TTL, tag, kompresi opsional, dan
+tampilan partisi. Helper *single-flight* menggabungkan pekerjaan konkuren dalam
+satu proses; helper ini bukan idempotensi terdistribusi maupun batas transaksi.
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
@@ -23,17 +23,19 @@ pnpm add @omnitron-dev/titan-cache
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- Meng-cache pembacaan yang mahal dengan LRU atau LFU terbatas per proses.
-- Berbagi nilai tersimpan melalui adapter L2 yang dikonfigurasi secara eksplisit.
-- Mengurangi pembacaan konkuren berulang menggunakan `createCacheGetOrSet` atau
-  `getOrSet` pada cache multi-tier. Koordinasi ini bersifat lokal pada instance, bukan lintas pod.
+- Melakukan *cache* pembacaan yang mahal dengan LRU atau LFU per proses yang terbatas.
+- Berbagi nilai yang disimpan melalui adaptor L2 yang dikonfigurasi secara eksplisit.
+- Mengurangi pembacaan konkuren berulang dengan `createCacheGetOrSet` atau
+  `getOrSet` milik cache multi-tier. Koordinasi ini bersifat lokal pada instans,
+  bukan lintas pod.
 
-Ukur hit ratio dan beban basis data untuk beban kerja Anda; modul ini tidak
-menjanjikan peningkatan kecepatan tetap. Cache miss, eviksi, dan gangguan backend adalah kasus yang wajar terjadi.
+Ukur rasio *hit* dan beban basis data untuk beban kerja Anda; modul ini tidak
+menjanjikan percepatan yang tetap. *Cache miss*, *eviction*, dan gangguan
+*backend* merupakan kasus yang wajar terjadi.
 
-## Mulai Cepat {#quickstart}
+## Mulai cepat {#quickstart}
 
-### In-memory single-tier {#single-tier-in-memory}
+### Single-tier dalam memori {#single-tier-in-memory}
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -51,7 +53,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 class AppModule {}
 ```
 
-### Cache multi-tier dengan adapter L2 {#multi-tier-l1-in-memory--l2-redis}
+### Cache multi-tier dengan adaptor L2 {#multi-tier-l1-in-memory--l2-redis}
 
 ```typescript
 import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
@@ -68,16 +70,16 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 ```
 
 Implementasikan kontrak L2 (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`,
-`keys`, `ttl`, `expiresAt(key, expected?)` opsional, `flush`, dll.) di sekitar backend yang dipilih. Koneksi Redis mentah
+`keys`, `ttl`, opsional `expiresAt(key, expected?)`, `flush`, dll.) di sekitar *backend* yang dipilih. Koneksi Redis mentah
 bukanlah kontrak tersebut. Tanpa klien L2, konstruktor multi-tier menggunakan
-L2 in-memory (`MemoryL2Adapter`, yang mengimplementasikan `expiresAt` dan melakukan commit
-batch `mset` yang tidak di-override secara sinkron dalam satu putaran). Invalidasi siaran
-juga memerlukan metode opsional `publishInvalidation` dan
-`subscribeInvalidation` pada adapter.
+L2 dalam memori (`MemoryL2Adapter`, yang mengimplementasikan `expiresAt` dan melakukan *commit*
+*batch* `mset` yang tidak di-*override* secara sinkron dalam satu giliran). Invalidasi siaran (*broadcast invalidation*)
+selain itu membutuhkan metode opsional adaptor `publishInvalidation` dan
+`subscribeInvalidation`.
 
-Pembacaan diteruskan dari L1 ke L2 dan dapat mengisi kembali (backfill) L1; cache yang dibuat oleh modul melakukan write-through
-ke kedua tier. Ini bukanlah koherensi transaksional lintas pod: kegagalan L2
-dapat diperlakukan sebagai miss atau diabaikan oleh operasi mutasi.
+Pembacaan akan turun dari L1 ke L2 dan dapat mengisi kembali (*backfill*) L1; cache yang dibuat modul menulis
+melalui kedua tier (*write-through*). Ini bukan koherensi transaksional lintas pod: kegagalan L2
+dapat diperlakukan sebagai *miss* atau diabaikan oleh operasi mutasi.
 
 ### Konfigurasi asinkron {#async-configuration}
 
@@ -94,31 +96,31 @@ TitanCacheModule.forRootAsync({
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| Opsi                    | Tipe                                                                        | Default       |
-| ----------------------- | --------------------------------------------------------------------------- | ------------- |
-| `multiTier`             | `boolean`                                                                   | `false`       |
-| `l1`                    | `{ maxSize, ttl }`                                                          | —             |
-| `l2`                    | `{ client, ttl, prefix }`                                                   | —             |
-| `defaultTtl`            | `number` (detik)                                                            | `300`         |
-| `maxSize`               | `number` (harus `> 0`; `LRUCache`/`LFUCache` melempar `RangeError` jika tidak) | `1_000`    |
-| `evictionPolicy`        | `'lru' \| 'lfu'` terimplementasi; nilai terdeklarasi lainnya memilih LRU    | `'lru'`       |
-| `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms)                                                               | —             |
-| `partitions`            | `ICachePartition[]`                                                         | —             |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — opsi terdeklarasi; tidak dijalankan secara otomatis | —         |
-| `useWeakRef`            | `boolean`                                                                   | `false`       |
-| `compressionThreshold`  | `number` (byte)                                                             | `1_024`       |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; nilai `lz4` yang dideklarasikan saat ini menggunakan deflate | `'none'` |
-| `ttlCleanupInterval`    | `number` (ms — ukuran bucket wheel-timer)                                   | —             |
-| `wheelTimerBuckets`     | `number`                                                                    | —             |
-| `staleWhileRevalidate`  | `number` — dideklarasikan tetapi tidak digunakan                            | —             |
-| `backgroundRefresh`     | `boolean` — dideklarasikan tetapi tidak digunakan                           | —             |
-| `isGlobal`              | `boolean`                                                                   | `false`       |
+| Opsi                    | Tipe                                                                                              | Bawaan        |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ------------- |
+| `multiTier`             | `boolean`                                                                                         | `false`       |
+| `l1`                    | `{ maxSize, ttl }`                                                                                | —             |
+| `l2`                    | `{ client, ttl, prefix }`                                                                         | —             |
+| `defaultTtl`            | `number` (detik)                                                                                  | `300`         |
+| `maxSize`               | `number` (harus `> 0`; `LRUCache`/`LFUCache` melempar `RangeError` jika tidak)                    | `1_000`       |
+| `evictionPolicy`        | `'lru' \| 'lfu'` diimplementasikan; nilai lain yang dideklarasikan memilih LRU                    | `'lru'`       |
+| `enableStats`           | `boolean`                                                                                         | `true`        |
+| `statsInterval`         | `number` (ms — dideklarasikan sebagai `NOT IMPLEMENTED` di `v0.4.46`)                             | —             |
+| `partitions`            | `ICachePartition[]`                                                                               | —             |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — opsi yang dideklarasikan; tidak dijalankan otomatis                   | —             |
+| `useWeakRef`            | `boolean`                                                                                         | `false`       |
+| `compressionThreshold`  | `number` (byte)                                                                                   | `1_024`       |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; `lz4` yang dideklarasikan saat ini memakai deflate   | `'none'`      |
+| `ttlCleanupInterval`    | `number` (ms — ukuran *bucket* *wheel-timer*)                                                     | —             |
+| `wheelTimerBuckets`     | `number`                                                                                          | —             |
+| `staleWhileRevalidate`  | `number` — dideklarasikan sebagai `NOT IMPLEMENTED` (bersama `ICacheGetOptions.onExpire` dan `IMultiTierCacheOptions.readStrategy`) | — |
+| `backgroundRefresh`     | `boolean` — dideklarasikan tetapi tidak digunakan                                                 | —             |
+| `isGlobal`              | `boolean`                                                                                         | `false`       |
 
 ## `CacheService` {#cacheservice}
 
 Layanan tingkat atas yang diekspos melalui DI. Menyelesaikan cache bernama; membuat
-cache ad-hoc saat runtime; memancarkan / mengamati event siklus hidup.
+cache *ad-hoc* saat *runtime*; memancarkan / mengamati *event* siklus hidup.
 
 ```typescript
 import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
@@ -129,16 +131,16 @@ class UsersService {
 }
 ```
 
-| Metode                                                  | Tujuan                                           |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| `getCache<T>(name?)`                                    | Mendapatkan cache berdasarkan nama (default: `'default'`) |
-| `createCache<T>(name, options?)`                        | Membuat cache bernama baru                       |
-| `getOrCreateCache<T>(name, options?)`                   | Get-or-create secara atomik                      |
-| `listCaches()`                                          | Semua nama cache                                 |
-| `deleteCache(name)`                                     | Menghapus cache                                  |
-| `getGlobalStats()`                                      | Statistik teragregasi di seluruh cache           |
-| `on(event, listener)` / `off(event, listener)`          | Berlangganan / berhenti berlangganan             |
-| `dispose()`                                             | Pembersihan asinkron untuk semua cache           |
+| Metode                                                  | Tujuan                                             |
+| ------------------------------------------------------- | -------------------------------------------------- |
+| `getCache<T>(name?)`                                    | Ambil cache berdasarkan nama (bawaan: `'default'`) |
+| `createCache<T>(name, options?)`                        | Buat cache bernama baru                            |
+| `getOrCreateCache<T>(name, options?)`                   | Ambil-atau-buat secara atomik                      |
+| `listCaches()`                                          | Semua nama cache                                   |
+| `deleteCache(name)`                                     | Hapus cache                                        |
+| `getGlobalStats()`                                      | Statistik teragregasi di setiap cache              |
+| `on(event, listener)` / `off(event, listener)`          | Berlangganan / berhenti berlangganan               |
+| `dispose()`                                             | Pembersihan asinkron semua cache                   |
 
 ## `ICache<T>` — antarmuka per cache {#icachet--the-per-cache-surface}
 
@@ -152,30 +154,30 @@ const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 }
 
 | Metode                                              | Tujuan                                                        |
 | --------------------------------------------------- | ------------------------------------------------------------- |
-| `get(key, options?)`                                | Membaca; mengembalikan `undefined` saat miss                  |
-| `set(key, value, options?)`                         | Menulis dengan TTL / tag / kompresi opsional                  |
+| `get(key, options?)`                                | Baca; mengembalikan `undefined` saat *miss*                   |
+| `set(key, value, options?)`                         | Tulis dengan TTL / tag / kompresi opsional                    |
 | `has(key)`                                          | Pemeriksaan keberadaan — **lihat catatan TOCTOU di bawah**    |
 | `getOrSet(key, factory, options?)`                  | Opsional pada `ICache`; diimplementasikan oleh `MultiTierCache`, bukan LRU/LFU |
-| `delete(key)`                                       | Menghapus sebuah kunci                                        |
-| `clear(pattern?)`                                   | Menghapus semua atau berdasarkan pola string / RegExp (mengkloning RegExp stateful `/g` dan `/y` dengan `lastIndex = 0` per kunci) |
-| `invalidateByTags(tags[])`                          | Menghapus setiap entri yang ditandai dengan salah satu tag ini |
-| `getMany(keys[])` / `setMany(map, options?)`        | Pembacaan / penulisan batch                                   |
+| `delete(key)`                                       | Hapus sebuah kunci                                            |
+| `clear(pattern?)`                                   | Hapus semua atau berdasarkan pola string / RegExp (mengkloning RegExp `/g` dan `/y` yang *stateful* dengan `lastIndex = 0` per kunci) |
+| `invalidateByTags(tags[])`                          | Hapus setiap entri yang ditandai dengan salah satu tag ini    |
+| `getMany(keys[])` / `setMany(map, options?)`        | Baca / tulis massal (*batch*)                                 |
 | `getStats()` / `resetStats()`                       | Statistik per cache                                           |
-| `getEntry(key)`                                     | Membaca nilai + metadata (created, hits, tags)                |
-| `keys(pattern?)` / `size()`                         | Mengenumerasi / menghitung                                    |
-| `warm(strategies?)`                                 | Memuat awal dari strategi warming yang dikonfigurasi          |
-| `partition(name)`                                   | Mendapatkan tampilan partisi (namespace kunci terisolasi)      |
+| `getEntry(key)`                                     | Baca nilai + metadata (created, hits, tags)                   |
+| `keys(pattern?)` / `size()`                         | Enumerasi / hitung                                            |
+| `warm(strategies?)`                                 | Pramuat (*preload*) dari strategi pemanasan yang dikonfigurasi |
+| `partition(name)`                                   | Dapatkan tampilan partisi (namespace kunci terisolasi)         |
 | `dispose()`                                         | Pembersihan asinkron per cache                                |
 
 ### Catatan TOCTOU pada `has()` {#toctou-note-on-has}
 
-Sebuah kunci dapat kedaluwarsa atau tereviksi di antara pemanggilan `has` dan `get`. Lakukan pembacaan dengan `get` dan tangani nilai
-`undefined`, atau gunakan kembali wrapper `createCacheGetOrSet(cache)` untuk
-single-flight lokal. `ICache.getOrSet` bersifat opsional: instance LRU/LFU yang dikembalikan oleh
-`CacheService` single-tier tidak mengimplementasikannya. Tidak ada metode cache yang menjamin bahwa
-efek samping berjalan tepat satu kali di seluruh proses.
+Sebuah kunci dapat kedaluwarsa atau terkena *eviction* di antara `has` dan `get`. Baca dengan `get` dan tangani
+`undefined`, atau gunakan kembali pembungkus `createCacheGetOrSet(cache)` untuk
+*single-flight* lokal. `ICache.getOrSet` bersifat opsional: instans LRU/LFU yang dikembalikan oleh
+`CacheService` *single-tier* tidak mengimplementasikannya. Tidak ada metode cache yang menjamin bahwa
+efek samping berjalan tepat satu kali lintas proses.
 
-## API Multi-tier — `IMultiTierCache<T>` memperluas `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+## API multi-tier — `IMultiTierCache<T>` memperluas `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
 
 ```mermaid
 flowchart LR
@@ -191,40 +193,40 @@ Metode tambahan pada cache multi-tier:
 
 | Metode                       | Efek                                         |
 | ---------------------------- | -------------------------------------------- |
-| `getL1()` / `getL2()`        | Mengakses cache per tier untuk operasi lanjutan |
-| `promote(key)`               | Memaksa entri masuk ke L1 (memuat awal setelah eviksi; membatasi TTL L1 pada `min(l1Ttl, l2Deadline)` dan mencabut penulisan L1 yang tertunda saat ada mutasi lokal konkuren atau invalidasi siaran) |
-| `demote(key)`                | Memaksa entri keluar dari L1 (hanya disimpan di L2; mengembalikan `false` jika tag tidak dapat direservasi di bawah `trackL2Tags`) |
-| `sync()`                     | Mengosongkan (flush) buffer write-back ke L2 (menunggu penulisan staging, menserialisasikan satu batch dalam satu waktu, dan langsung melempar error jika dipanggil secara rekursif dari `onWriteBackFlush`) |
-| `getTierStats(tier)`         | Statistik per tier — berguna untuk penyetelan hit-ratio |
-| `getL2TagStats()`            | Melaporkan `{ pairs, reserved, limit, l1OnlyWrites }` untuk buku besar `trackL2Tags` |
+| `getL1()` / `getL2()`        | Akses cache per tier untuk operasi lanjutan  |
+| `promote(key)`               | Paksa entri masuk ke L1 (pramuat setelah *eviction*; membatasi TTL L1 pada `min(l1Ttl, l2Deadline)` dan mencabut penulisan L1 yang tertunda saat ada mutasi lokal konkuren atau invalidasi siaran) |
+| `demote(key)`                | Paksa entri keluar dari L1 (simpan di L2 saja; mengembalikan `false` jika tag tidak dapat dicadangkan di bawah `trackL2Tags`) |
+| `sync()`                     | Kosongkan (*flush*) buffer *write-back* ke L2 (menunggu penulisan tahap persiapan, menserialisasi satu *batch* pada satu waktu, dan langsung melempar kesalahan jika dipanggil secara rekursif dari `onWriteBackFlush`) |
+| `getTierStats(tier)`         | Statistik per tier — berguna untuk penyetelan rasio *hit* |
+| `getL2TagStats()`            | Laporkan `{ pairs, reserved, limit, l1OnlyWrites }` untuk buku besar `trackL2Tags` |
 
-**Jaminan konsistensi, promosi & write-back:**
+**Jaminan konsistensi, promosi & *write-back*:**
 
-- **Pembatasan (fencing) promosi & `expiresAt`:** Adapter yang mengimplementasikan
+- **Pembatasan (*fencing*) promosi & `expiresAt`:** Adaptor yang mengimplementasikan
   `IL2CacheAdapter.expiresAt(key, expected?)` opsional memverifikasi identitas objek dan waktu
-  kedaluwarsa milidetik secara tepat untuk promosi tunggal maupun `getMany`. Tanpa `expiresAt`,
-  promosi tunggal memeriksa `ttl(key)` (melewati promosi jika `0`/hilang/error)
-  dan `getMany` melewati promosi L1 otomatis untuk menghindari `N` round trip tambahan.
-- **Penulisan pengganti & single-flight:** `MultiTierCache.getOrSet` memeriksa L1
-  per pemanggil, menggabungkan L2 miss, dan menekan pengisian yang terlambat setelah mutasi
-  atau invalidasi konkuren; operasi `set`/`setMany`/`delete`/`clear`/
-  `invalidateByTags` yang diterima belakangan menggantikan penulisan tertunda yang belum terkirim (bahkan saat kompresi L1
-  sedang berlangsung). `CacheAdapter` berbagi map inflight per `ICache` dasar sehingga `set`,
-  `del`, dan `invalidatePattern` melepaskan pemuatan yang sudah usang.
-- **Write-back terserialisasi & tenggat absolut:** Dalam mode write-back, `sync()`
-  dan `dispose()` menserialisasikan flush satu batch dalam satu waktu (tick berkala dilewati
-  saat sibuk; pemanggilan rekursif `sync()`/`dispose()` di dalam `onWriteBackFlush` langsung melempar
-  error). TTL terbatas dimulai saat penulisan lokal (`deadline = Date.now() + ttl * 1000`)
-  dan tidak pernah direset selama di-buffer atau dicoba ulang: batch dikelompokkan berdasarkan tenggat dan meneruskan
-  `(entries, remainingSeconds, deadlineMs)` ke `l2Adapter.mset`, entri kedaluwarsa
-  menghapus nilai L2 sebelumnya alih-alih menulis TTL tanpa batas, dan pembacaan menyembunyikan
-  kunci buffer yang kedaluwarsa agar tidak menyingkap data L2 yang usang.
-- **Penguatan single-tier (`LRUCache` / `LFUCache`):** Menimpa entri TTL
-  dengan nilai tanpa TTL membatalkan wheel timer-nya, `resetStats()` mempertahankan `memoryUsage`,
-  `getEntry()` mengambil snapshot metadata sebelum dekompresi asinkron, `LFUCache` melakukan eviksi
+  kedaluwarsa milidetik yang tepat untuk promosi tunggal dan `getMany`. Tanpa `expiresAt`,
+  promosi tunggal berkonsultasi dengan `ttl(key)` (melewati promosi pada `0`/tidak ada/kesalahan)
+  dan `getMany` melewati promosi L1 otomatis untuk menghindari `N` perjalanan pulang-pergi (*round trip*) tambahan.
+- **Penulisan pengganti (*superseding writes*) & *single-flight*:** `MultiTierCache.getOrSet` memeriksa L1
+  per pemanggil, menggabungkan *miss* L2, dan menekan pengisian terlambat setelah mutasi
+  atau invalidasi konkuren; `set`/`setMany`/`delete`/`clear`/`invalidateByTags` yang diterima belakangan
+  menggantikan penulisan tertunda yang belum terkirim (bahkan saat kompresi L1
+  sedang *yield*). `CacheAdapter` berbagi peta *inflight* per `ICache` yang mendasarinya sehingga `set`,
+  `del`, dan `invalidatePattern` melepaskan pemuatan yang usang.
+- **Write-back terserialisasi & tenggat waktu absolut:** Dalam mode *write-back*, `sync()`
+  dan `dispose()` menserialisasi pengosongan (*flush*) satu *batch* pada satu waktu (detak periodik dilewati
+  saat sibuk; `sync()`/`dispose()` rekursif di dalam `onWriteBackFlush` langsung melempar
+  kesalahan). TTL terbatas dimulai pada penulisan lokal (`deadline = Date.now() + ttl * 1000`)
+  dan tidak pernah diatur ulang saat di-buffer atau dicoba ulang: *batch* dikelompokkan berdasarkan tenggat waktu dan meneruskan
+  `(entries, remainingSeconds, deadlineMs)` ke `l2Adapter.mset`, entri yang kedaluwarsa
+  menghapus nilai L2 sebelumnya alih-alih menulis TTL abadi, dan pembacaan menyembunyikan
+  kunci ter-buffer yang kedaluwarsa agar tidak menyingkap data L2 yang usang.
+- **Penguatan single-tier (`LRUCache` / `LFUCache`):** Menimpa entri ber-TTL
+  tanpa TTL akan membatalkan *wheel timer*-nya, `resetStats()` mempertahankan `memoryUsage`,
+  `getEntry()` mengambil *snapshot* metadata sebelum dekompresi asinkron, `LFUCache` melakukan *eviction*
   secara andal bahkan ketika `minFrequency > frequencyMap.size`, dan `LRUCache` dengan
   `useWeakRef: true` membatasi cakupan token `FinalizationRegistry` per penulisan sehingga GC dari
-  entri yang tergantikan tidak dapat mengeviksi nilai yang lebih baru.
+  entri yang digantikan tidak dapat mengeluarkan nilai yang lebih baru.
 
 ## Dekorator {#decorators}
 
@@ -240,32 +242,32 @@ async findById(@CacheKey() id: string): Promise<User> {
 }
 ```
 
-| Field          | Tipe                                                        |
-| -------------- | ----------------------------------------------------------- |
-| `cacheName?`   | `string` — cache mana yang digunakan                        |
-| `keyPrefix?`   | `string`                                                    |
-| `keyGenerator?`| `(...args) => string`                                       |
-| `ttl?`         | `number` (detik)                                            |
-| `tags?`        | `string[] \| ((...args) => string[])`                       |
-| `condition?`   | `(...args) => boolean` — lewati caching jika `false`        |
-| `unless?`      | `(result) => boolean` — jangan cache hasil tertentu         |
-| `compress?`    | `boolean` — paksa kompresi tanpa memandang ukuran           |
+| Bidang         | Tipe                                                  |
+| -------------- | ----------------------------------------------------- |
+| `cacheName?`   | `string` — cache mana yang akan digunakan             |
+| `keyPrefix?`   | `string`                                              |
+| `keyGenerator?`| `(...args) => string`                                 |
+| `ttl?`         | `number` (detik)                                      |
+| `tags?`        | `string[] \| ((...args) => string[])`                 |
+| `condition?`   | `(...args) => boolean` — lewati caching jika `false`  |
+| `unless?`      | `(result) => boolean` — jangan cache hasil tertentu   |
+| `compress?`    | `boolean` — paksa kompresi terlepas dari ukurannya    |
 
-### `@CacheInvalidate(options)` — batalkan cache saat mutasi {#cacheinvalidateoptions--bust-on-mutation}
+### `@CacheInvalidate(options)` — hapus cache saat mutasi {#cacheinvalidateoptions--bust-on-mutation}
 
 ```typescript
 @CacheInvalidate({ cacheName: 'users', tags: ['users'] })
 async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
-| Field               | Tipe                                                                      |
-| ------------------- | ------------------------------------------------------------------------- |
-| `cacheName?`        | `string`                                                                  |
-| `keyPattern?`       | `string` — mendukung substitusi placeholder `{0}`, `{1}`                  |
-| `tags?`             | `string[] \| ((...args) => string[])`                                     |
-| `allEntries?`       | `boolean` — bersihkan seluruh cache                                       |
-| `beforeInvocation?` | `boolean` — invalidasi sebelum metode dijalankan (default: sesudah)        |
-| `keyGenerator?`     | `(...args) => string[]`                                                   |
+| Bidang              | Tipe                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                          |
+| `keyPattern?`       | `string` — mendukung substitusi placeholder `{0}`, `{1}`          |
+| `tags?`             | `string[] \| ((...args) => string[])`                             |
+| `allEntries?`       | `boolean` — bersihkan seluruh cache                               |
+| `beforeInvocation?` | `boolean` — lakukan invalidasi sebelum metode (default: sesudah)  |
+| `keyGenerator?`     | `(...args) => string[]`                                           |
 
 ### `@CachePut(options)` — cache write-through {#cacheputoptions--write-through-cache}
 
@@ -273,18 +275,18 @@ Memperluas opsi `@Cacheable`; menjalankan metode terlebih dahulu lalu menulis
 nilai yang dikembalikan ke dalam cache. Digunakan ketika metode itu sendiri
 merupakan sumber kanonis.
 
-`@Cacheable` menggabungkan cache miss yang terjadi bersamaan per `(backingCache, method, key)`
-(terisolasi di setiap kontainer DI). `@CachePut` dan `@CacheInvalidate` melepaskan
-pemuatan yang tertunda di **semua** metode berdekorator yang berbagi cache yang sama
+`@Cacheable` menggabungkan miss yang terjadi secara bersamaan per `(backingCache, method, key)`
+(terisolasi di seluruh container DI). `@CachePut` dan `@CacheInvalidate` melepaskan
+proses pemuatan yang tertunda di **semua** metode terdekorasi yang berbagi cache yang sama
 dan hanya menunggu penulisan cache yang sudah dikirim (tidak pernah menunggu loader);
-invalidasi tag yang tidak kosong secara konservatif melepaskan pemuatan yang tertunda
+invalidasi tag yang tidak kosong secara konservatif melepaskan proses pemuatan tertunda
 yang menggunakan fungsi tag dinamis.
 
 ### `@CacheKey()` — penanda parameter {#cachekey--parameter-marker}
 
 Ketika **ada** parameter yang ditandai `@CacheKey()`, hanya parameter yang ditandai
-tersebut yang berkontribusi pada key yang dibuat secara otomatis. Berguna saat metode
-memiliki argumen tambahan (logger, span) yang tidak ingin Anda sertakan ke dalam key.
+yang berkontribusi pada key yang dibuat secara otomatis. Berguna ketika metode
+memiliki argumen tambahan (logger, span) yang tidak ingin Anda sertakan di dalam key.
 
 ### Helper injeksi properti {#property-injection-helpers}
 
@@ -306,23 +308,23 @@ async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
 `invalidateByTags(['user:u_42'])` menghapus entri lokal yang cocok. Untuk penghapusan L2,
-aktifkan `trackL2Tags`; indeks tag hanya mengetahui key yang ditulis oleh instance cache
-tersebut dan memberlakukan batas keras `50,000` pasangan `(tag, key)` aktif + tercadang
-(pantau melalui `getL2TagStats()`). Alih-alih membuang bucket tag aktif saat kapasitas penuh,
-penulisan yang tidak muat akan menghapus nilai L2 sebelumnya (mengonfirmasi ketiadaan melalui
-`exists` ketika `delete` mengembalikan `false`), menulis secara **L1-only**, dan menaikkan
-`l1OnlyWrites` (gagal sebelum mempublikasikan ke L1 jika ada penulisan/write-back yang
-bertentangan yang tertunda, penghapusan L2 tidak dapat dikonfirmasi, atau L2 tidak tersedia;
-`skipL2` eksplisit tidak menaikkan `l1OnlyWrites`).
-Untuk invalidasi L1 pada proses lain, aktifkan juga `broadcastInvalidations` dan sediakan
-metode pub/sub milik adapter. Tag tidak disimpan secara persisten sebagai indeks L2 global,
-dan error atau pemutusan koneksi dapat meninggalkan salinan basi hingga TTL-nya kedaluwarsa.
+aktifkan `trackL2Tags`; indeks tag hanya mengetahui key yang ditulis oleh instance cache tersebut
+dan menerapkan batas keras sebesar `50,000` pasangan `(tag, key)` aktif + terpesan (pantau
+melalui `getL2TagStats()`). Alih-alih membuang bucket tag aktif saat kapasitas penuh, penulisan
+yang tidak muat akan menghapus nilai L2 sebelumnya (mengonfirmasi ketiadaan melalui `exists`
+ketika `delete` mengembalikan `false`), menulis **hanya ke L1**, dan menaikkan `l1OnlyWrites`
+(gagal sebelum mempublikasikan L1 jika ada penulisan/write-back yang berkonflik sedang tertunda,
+penghapusan L2 tidak dapat dikonfirmasi, atau L2 tidak tersedia; `skipL2` eksplisit tidak
+menaikkan `l1OnlyWrites`).
+Untuk invalidasi L1 di proses lain, aktifkan juga `broadcastInvalidations` dan
+sediakan metode pub/sub adapter. Tag tidak disimpan secara persisten sebagai indeks L2
+global, dan error/terputusnya koneksi dapat menyisakan salinan usang hingga TTL-nya kedaluwarsa.
 
 ## Kompresi {#compression}
 
-Kompresi dipilih per cache dengan `compressionAlgorithm` dan `compressionThreshold`.
-LRU/LFU melakukan serialisasi sebagai JSON dan hanya menyimpan byte terkompresi apabila
-ukurannya cukup jauh lebih kecil. Gunakan `gzip`, `deflate`, atau `brotli` jika sesuai.
+Kompresi dipilih per cache dengan `compressionAlgorithm` dan
+`compressionThreshold`. LRU/LFU melakukan serialisasi sebagai JSON dan hanya menyimpan byte terkompresi
+ketika ukurannya cukup lebih kecil. Gunakan `gzip`, `deflate` atau `brotli` bila sesuai.
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -330,9 +332,9 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
 ```
 
-Tipenya menerima `lz4`, tetapi implementasi saat ini melakukan encoding dengan deflate
-dan decoding dengan inflate. Implementasi ini tidak menghasilkan data LZ4. Opsi `compress`
-pada dekorator diteruskan, namun tidak dihormati sebagai override per penulisan oleh LRU/LFU.
+Tipenya menerima `lz4`, tetapi implementasi saat ini melakukan encode dengan deflate dan
+decode dengan inflate. Implementasi ini tidak menghasilkan data LZ4. Opsi `compress` pada dekorator
+diteruskan tetapi tidak dipatuhi sebagai override per-penulisan oleh LRU/LFU.
 
 ## Pemanasan cache {#warming}
 
@@ -346,15 +348,15 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-Opsi `warmingStrategies` milik modul tidak terhubung ke eksekusi boot maupun cron.
+Opsi `warmingStrategies` milik modul tidak terhubung ke eksekusi boot atau cron.
 `warm()` tanpa argumen tidak melakukan apa pun. Gunakan scheduler atau hook aplikasi
-untuk penjadwalan waktu. `warm` multi-tier hanya mengisi L1.
+untuk pengaturan waktu. `warm` pada multi-tier hanya mengisi L1.
 
 ## Partisi {#partitions}
 
 Tampilan partisi menambahkan prefiks pada operasi key biasa. Partisi bukanlah batas
-otorisasi maupun isolasi tenant yang menyeluruh: invalidasi tag, statistik, dan warming
-dibagi bersama induknya. `partition()` multi-tier hanya mengembalikan tampilan L1:
+otorisasi atau isolasi tenant yang lengkap: invalidasi tag, statistik, dan pemanasan cache
+dibagikan dengan parent. `partition()` pada multi-tier hanya mengembalikan tampilan L1:
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -369,60 +371,67 @@ const stats = users.getStats();
 // { hits, misses, hitRate, size, bytes, evictions, ... }
 ```
 
-Per-cache dan global. Reset dengan `resetStats()` setelah warmup atau deployment.
+Tersedia per cache dan secara global. Reset dengan `resetStats()` setelah pemanasan cache atau
+deployment.
 
 ## Indikator kesehatan, konkurensi, dan adapter {#health-indicators-and-adapters}
 
-`@omnitron-dev/titan-cache` juga mengekspor helper siap produksi untuk health probe,
-pencegahan stampede, backend L2 kustom, dan serialisasi:
+`@omnitron-dev/titan-cache` juga mengekspor helper produksi untuk health probe,
+penekanan stampede, backend L2 kustom, dan serialisasi:
 
 | Ekspor | Peran |
 | --- | --- |
-| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Membangun indikator `titan-health` yang melaporkan hit rate, ukuran, dan ketersediaan L2 |
-| `Singleflight` / `AsyncMutex` | Mendeduplikasi loader cache-miss yang terjadi bersamaan per key dan menserialisasi bagian kritis |
+| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Membangun indikator `titan-health` yang melaporkan rasio hit, ukuran, dan ketersediaan L2 |
+| `Singleflight` / `AsyncMutex` | Melakukan deduplikasi loader cache-miss yang bersamaan per key dan menserialisasi bagian kritis |
+| `CacheAdapter` / `createTtlCalculator` | Adapter yang menjembatani cache bernama ke `ICacheAdapter` (`CACHE_ADAPTER_TOKEN`, `CACHE_ADAPTER_OPTIONS_TOKEN`, `DEFAULT_CACHE_NAME`) dan helper kalkulator TTL dinamis |
+| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Mendaftarkan token cache bernama dengan cakupan fitur (`CacheModule` diekspor sebagai alias untuk `TitanCacheModule`) |
 | `MemoryL2Adapter` / `LFUCache` | Adapter L2 dalam proses (berguna dalam pengujian multi-tier) dan strategi eviksi LFU |
 | `createMessagePackSerializer` | Serializer MessagePack yang ringkas untuk penyimpanan L2 |
-| `WheelTimer` / `HierarchicalWheelTimer` | Timer roda kedaluwarsa TTL dengan overhead rendah |
+| `WheelTimer` / `HierarchicalWheelTimer` | Roda kedaluwarsa TTL dengan overhead rendah |
 
 ## Anti-pattern {#anti-patterns}
 
-- **Men-cache segalanya.** Menambah beban permukaan invalidasi tanpa manfaat pada jalur dingin
-  (cold path). Cache hanya bagian yang sudah Anda ukur benar-benar panas.
-- **Pola `has + get`.** Tangani cache miss dari `get`, atau gunakan pembungkus bersama
-  `createCacheGetOrSet` daripada berasumsi setiap cache memiliki metode tersebut.
-- **Melewatkan `tags` dan mengandalkan `clear()`.** `clear()` bersifat membabi buta —
-  tag hanya menargetkan apa yang benar-benar ingin Anda hapus.
-- **Menempatkan key berlingkup `Request` di dalam cache `Singleton`.** Data per pengguna
+- **Melakukan caching untuk segalanya.** Menambah permukaan invalidasi tanpa manfaat pada
+  jalur dingin. Cache hanya bagian yang telah Anda ukur memang sering diakses.
+- **Pola `has + get`.** Tangani miss dari `get`, atau gunakan pembungkus bersama
+  `createCacheGetOrSet` alih-alih berasumsi setiap cache memiliki metode tersebut.
+- **Melewatkan `tags` dan mengandalkan `clear()`.** `clear()` bagaikan
+  bom karpet — tag hanya menargetkan apa yang benar-benar ingin Anda hapus.
+- **Menempatkan key cakupan `Request` di dalam cache `Singleton`.** Data per pengguna
   membutuhkan key per pengguna (`user:${id}`), bukan key per proses.
-- **Melupakan `defaultTtl`.** Entri tanpa batas akan terus bertambah hingga kebijakan
-  eviksi berjalan. Selalu tetapkan TTL yang sesuai dengan volatilitas data Anda.
+- **Melupakan `defaultTtl`.** Entri tanpa batas akan tumbuh hingga
+  kebijakan eviksi bekerja. Selalu tetapkan TTL yang sesuai dengan
+  volatilitas data Anda.
 
 ## Token {#tokens}
 
-| Token                          | Tujuan                                                     |
-| ------------------------------ | ---------------------------------------------------------- |
-| `CACHE_SERVICE_TOKEN`          | Me-resolve `ICacheService`                                 |
-| `CACHE_DEFAULT_TOKEN`          | Me-resolve instance default `ICache` secara langsung       |
-| `CACHE_OPTIONS_TOKEN`          | Bundel opsi yang telah di-resolve                          |
-| `getCacheToken(name)`          | Token untuk cache bernama (injeksi lanjutan)               |
+| Token                          | Tujuan                                                  |
+| ------------------------------ | ------------------------------------------------------- |
+| `CACHE_SERVICE_TOKEN`          | Menyelesaikan `ICacheService`                           |
+| `CACHE_DEFAULT_TOKEN`          | Menyelesaikan instance `ICache` default secara langsung |
+| `CACHE_OPTIONS_TOKEN`          | Bundel opsi yang telah diselesaikan                     |
+| `CACHE_ADAPTER_TOKEN`          | Menyelesaikan `CacheAdapter`                            |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`  | `ICacheAdapterOptions` yang telah diselesaikan          |
+| `DEFAULT_CACHE_NAME`           | Konstanta nama cache default (`'default'`)              |
+| `getCacheToken(name)`          | Token untuk cache bernama (injeksi tingkat lanjut)      |
 
 ## Siklus hidup {#lifecycle}
 
 `CacheService` tidak mengimplementasikan `OnInit` / `OnDestroy` secara eksplisit —
-pembersihan berjalan melalui `dispose()` asinkron miliknya, yang dipanggil oleh framework
-saat pembongkaran kontainer. Jika Anda membuat cache secara dinamis, panggil
+pembersihan dijalankan melalui `dispose()` asinkronnya, yang dipanggil oleh framework
+saat pembongkaran container. Jika Anda membuat cache secara dinamis, panggil
 `deleteCache(name)` setelah selesai.
 
-## Ketergantungan antar-modul {#inter-module-dependencies}
+## Dependensi antar-modul {#inter-module-dependencies}
 
 - Menggunakan `@omnitron-dev/eventemitter` untuk event siklus hidup cache.
-- L2 opsional umumnya menggunakan adapter yang dibangun di atas
-  [`titan-redis`](./redis.mdx); modul cache itu sendiri tidak bergantung secara keras
-  pada Redis.
-- Melakukan kompresi dengan `zlib` bawaan Node atau adapter yang dapat dipasang-lepas.
+- L2 opsional biasanya menggunakan adapter yang dibangun di atas
+  [`titan-redis`](./redis.mdx); modul cache itu sendiri tidak
+  bergantung secara keras pada Redis.
+- Melakukan kompresi dengan `zlib` (bawaan) Node atau adapter yang dapat dipasang.
 
 ## Lihat juga {#see-also}
 
-- [`titan-redis`](./redis.mdx) — penyimpanan L2 yang umum digunakan
+- [`titan-redis`](./redis.mdx) — penyimpanan pendukung L2 yang umum digunakan
 - [`titan-lock`](./lock.mdx) — mencegah penulisan thundering-herd di luar `getOrSet`
 - [Praktik Terbaik / Performa](../best-practices/performance.md)

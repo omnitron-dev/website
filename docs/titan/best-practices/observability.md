@@ -81,8 +81,11 @@ return await withTrace(span, () => this.fetch());
 
 Don't span every function call. Span:
 
-- Inbound RPC calls (Netron does this automatically).
-- Outbound HTTP / DB calls (your responsibility).
+- Inbound RPC / HTTP calls (wire `extractTraceparent(req.headers)` +
+  `withTrace` in your ingress middleware — Netron does not auto-extract
+  `traceparent` in `v0.4.46`).
+- Outbound HTTP / DB / RPC calls (inject `formatTraceparent(currentTrace())`
+  explicitly).
 - Long units of work that can fail.
 
 → See [Tracing](../tracing.md).

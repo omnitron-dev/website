@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "pl/titan/concepts/architecture"
 slug: "/pl/docs/titan/concepts/architecture"
 title: "Architektura"
-description: "Podsystemy, granice odpowiedzialności oraz podział własności w czasie wykonania."
+description: "Podsystemy, granice odpowiedzialności oraz podział ról w czasie wykonywania."
 locale: "pl"
 canonicalId: "titan/concepts/architecture"
-canonicalSha256: "bace854d1d59d58c"
+canonicalSha256: "69e1df91671c893a"
 ---
 
 # Architektura {#architecture}
 
-Titan to orkiestrator spinający dziewięć wyspecjalizowanych podsystemów. Każdy podsystem ma jedną odpowiedzialność, jeden punkt wejścia oraz typowany kontrakt z pozostałymi. Zrozumienie tych granic sprawia, że analiza działania frameworka staje się znacznie prostsza.
+Titan jest orkiestratorem zarządzającym dziewięcioma wyspecjalizowanymi podsystemami. Każdy podsystem ma jedną odpowiedzialność, jeden punkt wejścia oraz typowany kontrakt z pozostałymi. Zrozumienie tych granic sprawia, że analiza działania frameworka staje się znacznie łatwiejsza.
 
 ## Dziewięć podsystemów {#the-nine-subsystems}
 
@@ -56,46 +56,46 @@ Każdy blok na diagramie reprezentuje rzeczywisty typ z udokumentowanym interfej
 
 ## Odpowiedzialności podsystemów {#subsystem-responsibilities}
 
-### Bootstrap (`Application.create`, `.start`, `.stop`) {#bootstrap-applicationcreate-start-stop}
+### Rozruch (`Application.create`, `.start`, `.stop`) {#bootstrap-applicationcreate-start-stop}
 
-Warstwa bootstrap stanowi pojedynczy punkt wejścia. Wykonuje trzy zadania i nic więcej:
+Warstwa rozruchowa jest pojedynczym punktem wejścia. Wykonuje trzy zadania i nic poza tym:
 
-1. Buduje **kontener** (zobacz DI poniżej).
-2. Rozwiązuje i tworzy instancje w **Rejestrze modułów** (zobacz Moduły poniżej).
-3. Przekazuje sterowanie do maszyny stanów **cyklu życia**.
+1. Buduje **Kontener** (zob. DI poniżej).
+2. Rozwiązuje zależności i tworzy instancje w **Rejestrze modułów** (zob. Moduły poniżej).
+3. Przekazuje sterowanie maszynie stanów **Cyklu życia**.
 
-Po zakończeniu fazy bootstrap obiekt `Application` pełni rolę fasady — przechowuje referencje do pozostałych podsystemów i udostępnia ich możliwości poprzez niewielką powierzchnię publicznego API (`use`, `resolve`, `on`, `emit`, `config`).
+Po zakończeniu rozruchu obiekt `Application` pełni rolę fasady — przechowuje referencje do pozostałych podsystemów i udostępnia ich możliwości poprzez niewielki interfejs publiczny (`use`, `resolve`, `on`, `emit`, `config`).
 
-→ Dokumentacja: [Bootstrap aplikacji](../application/bootstrap.md)
+→ Zobacz: [Rozruch aplikacji](../application/bootstrap.md)
 
 ### Maszyna stanów cyklu życia {#lifecycle-state-machine}
 
-Steruje przejściami między stanami (`created → starting → started → stopping → stopped`) i wywołuje hooki w **kolejności zależności** przy każdym przejściu. Zarządza limitami czasu, regułami równoległości oraz gwarancją twardego wyjścia.
+Steruje przejściami między stanami (`created → starting → started → stopping → stopped`) i wywołuje hooki w **kolejności zależności** przy każdym przejściu. Odpowiada za limity czasu (timeouty), reguły równoległości oraz gwarancję twardego wyjścia (hard-exit).
 
-Stany. Publiczna właściwość `app.state` zwraca typ wyliczeniowy **`ApplicationState`** — sześć wartości tworzących główną oś przejść jądra:
+Stany. Publiczne pole `app.state` zwraca typ wyliczeniowy **`ApplicationState`** — sześć wartości tworzących główną oś stanów, przez które przechodzi jądro:
 
-| `ApplicationState` | Znaczenie                                                      |
-| ------------------ | -------------------------------------------------------------- |
-| `created`          | Kontener został zbudowany, nie wywołano jeszcze żadnych hooków |
-| `starting`         | Trwa sekwencja uruchamiania (hooki `onStart` + start modułów)  |
-| `started`          | Uruchamianie zakończone; powierzchnie usług są aktywne         |
-| `stopping`         | Trwa sekwencja zatrzymywania (odwrotna kolejność zależności)   |
-| `stopped`          | Zamykanie zakończone                                           |
-| `failed`           | Jedna z faz rzuciła wyjątek; aplikacja jest w stanie uszkodzonym |
+| `ApplicationState` | Znaczenie                                                                 |
+| ------------------ | ------------------------------------------------------------------------- |
+| `created`          | Kontener zbudowany, żadne hooki nie zostały jeszcze uruchomione           |
+| `starting`         | Trwa sekwencja uruchamiania (hooki `onStart` + uruchamianie modułów)      |
+| `started`          | Uruchamianie zakończone; interfejsy usług są aktywne                      |
+| `stopping`         | Trwa sekwencja zatrzymywania (odwrotna kolejność zależności)              |
+| `stopped`          | Zatrzymywanie zakończone                                                  |
+| `failed`           | Jedna z faz rzuciła wyjątek; aplikacja znajduje się w stanie uszkodzonym  |
 
-Osobny, bardziej szczegółowy typ wyliczeniowy **`LifecycleState`** (`created`, `initializing`, `initialized`, `starting`, `running`, `stopping`, `stopped`, `shuttingDown`, `error`) jest udostępniany poprzez `getProcessMetrics().state` na potrzeby diagnostyki. Nie należy ich mylić: `app.state` ma typ `ApplicationState`.
+Odrębny, bardziej szczegółowy typ wyliczeniowy **`LifecycleState`** (`created`, `initializing`, `initialized`, `starting`, `running`, `stopping`, `stopped`, `shuttingDown`, `error`) jest udostępniany na potrzeby diagnostyki przez `getProcessMetrics().state`. Nie należy ich mylić: `app.state` ma typ `ApplicationState`.
 
-→ Dokumentacja: [Cykl życia](../application/lifecycle.md), [Zamykanie](../application/shutdown.md)
+→ Zobacz: [Cykl życia](../application/lifecycle.md), [Zamykanie](../application/shutdown.md)
 
 ### Szyna zdarzeń {#event-bus}
 
-Rozsyła zdarzenia frameworka (`module:registered`, `config:changed`, `lifecycle:phase`, `shutdown:complete` itp.) do subskrybentów zarejestrowanych za pomocą `app.on(event, handler)`. Nazwy zdarzeń pochodzą z typu wyliczeniowego `ApplicationEvent`; pełną listę oraz strukturę danych przenoszonych przez każde zdarzenie znajdziesz w [Zdarzeniach aplikacji](../application/events.md).
+Rozsyła zdarzenia frameworka (`module:registered`, `config:changed`, `lifecycle:phase`, `shutdown:complete` itp.) do subskrybentów zarejestrowanych za pomocą `app.on(event, handler)`. Nazwy zdarzeń pochodzą z typu wyliczeniowego `ApplicationEvent`; pełną listę oraz ładunek (payload) przenoszony przez każde z nich znajdziesz w [Zdarzenia aplikacji](../application/events.md).
 
-→ Dokumentacja: [Zdarzenia aplikacji](../application/events.md)
+→ Zobacz: [Zdarzenia aplikacji](../application/events.md)
 
 ### Rejestr modułów {#module-registry}
 
-Zna każdy moduł załadowany do aplikacji. Wyznacza graf zależności między modułami. Wykrywa cykliczne importy. Steruje uporządkowaną inicjalizacją.
+Wie o każdym module załadowanym do aplikacji. Wyznacza graf zależności między modułami. Wykrywa cykliczne importy. Steruje uporządkowaną inicjalizacją.
 
 Moduł jest statycznym lub dynamicznym deskryptorem:
 
@@ -108,75 +108,78 @@ Moduł jest statycznym lub dynamicznym deskryptorem:
 export class UsersModule {}
 ```
 
-→ Dokumentacja: [Moduły](../modules-system/defining-modules.md), [Moduły dynamiczne](../modules-system/dynamic-modules.md)
+→ Zobacz: [Moduły](../modules-system/defining-modules.md), [Moduły dynamiczne](../modules-system/dynamic-modules.md)
 
 ### Magazyn konfiguracji {#config-store}
 
-Typowane, warstwowe źródło konfiguracji z obsługą przeładowywania na gorąco. Wiele źródeł jest łączonych z semantyką głębokiego scalania (deep-merge); dla każdego klucza wygrywa ostatnie źródło. Walidatory są stosowane dla poszczególnych źródeł lub globalnie.
+Typowane, warstwowe źródło konfiguracji z obsługą przeładowywania w locie (hot-reload). Wiele źródeł jest łączonych z semantyką głębokiego scalania (deep-merge); dla każdego klucza wygrywa ostatnie źródło. Walidatory są stosowane dla poszczególnych źródeł lub globalnie.
 
-→ Dokumentacja: [Konfiguracja](../configuration/overview.md)
+→ Zobacz: [Konfiguracja](../configuration/overview.md)
 
 ### Agregator stanu zdrowia {#health-aggregator}
 
 Agreguje sondy stanu zdrowia z zarejestrowanych wskaźników (baza danych, Redis, miejsce na dysku, własne wskaźniki). Udostępnia pojedynczy obiekt `IHealthStatus` (`healthy | degraded | unhealthy`) wraz ze szczegółami dla każdego wskaźnika. Wykorzystywany przez `/healthz`, load balancery oraz orkiestrator Omnitron.
 
-→ Dokumentacja: [Stan zdrowia](../application/health.md)
+→ Zobacz: [Stan zdrowia](../application/health.md)
 
 ### Koordynator zamykania {#shutdown-coordinator}
 
-Etapowe, kontrolowane zamykanie aplikacji. Zadania deklarują priorytet, limit czasu oraz flagę krytyczności; priorytet jest przypisywany do jednej z trzech faz (`pre-stop → stop-runtime → dispose`). Koordynator wykonuje każdą fazę do jej ukończenia (lub przekroczenia limitu czasu), po czym przechodzi do kolejnej. Po ostatniej fazie następuje twarde zakończenie procesu.
+Wielofazowe łagodne zamykanie (graceful shutdown). Zadania deklarują priorytet, limit czasu (timeout) oraz flagę krytyczności; priorytet jest przypisywany do jednej z trzech faz (`pre-stop → stop-runtime → dispose`). Jeśli upłynie termin ważności dowolnej fazy lub zadania, `LifecycleController` natychmiast przerywa zamykanie błędem `LifecycleTimeoutError`, zamiast przechodzić do kolejnych faz, natomiast globalny watchdog wymusza twarde zakończenie procesu.
 
-→ Dokumentacja: [Zamykanie](../application/shutdown.md)
+→ Zobacz: [Zamykanie](../application/shutdown.md)
 
 ### Host procesu {#process-host}
 
-Wiąże sygnały systemu operacyjnego (`SIGTERM`, `SIGINT`, `SIGHUP`), konfiguruje procedury obsługi nieprzechwyconych wyjątków oraz nieobsłużonych odrzuceń obietnic, a także udostępnia metryki środowiska uruchomieniowego (`uptime`, `memoryUsage`, `cpuUsage`, `pid`). Możesz to wyłączyć za pomocą `disableGracefulShutdown: true`, jeśli osadzasz framework Titan w większym procesie.
+Wiąże sygnały systemu operacyjnego (`SIGTERM`, `SIGINT`, `SIGHUP`), konfiguruje obsługę nieprzechwyconych wyjątków oraz nieobsłużonych odrzuceń obietnic, a także udostępnia metryki środowiska uruchomieniowego (`uptime`, `memoryUsage`, `cpuUsage`, `pid`). Wyłącz wiązanie sygnałów systemu operacyjnego i błędów krytycznych za pomocą `processHandlers: false`, jeśli osadzasz framework Titan w większym procesie lub środowisku testowym (`disableGracefulShutdown: true` jest osobną opcją i pomija jedynie rejestrację domyślnych zadań zamykania).
 
 ### Ekspozytor usług {#service-exposer}
 
-Most pomiędzy kontenerem DI a warstwą Netron. Gdy rozwiązywany jest provider oznaczony dekoratorem `@Service`, Ekspozytor usług rejestruje go w działającej instancji `LocalPeer` systemu Netron, dzięki czemu jego metody oznaczone `@Public` stają się wywoływalne zdalnie przez sieć.
+Most między kontenerem DI a warstwą Netron. Gdy dostawca (provider) oznaczony dekoratorem `@Service` jest rozwiązywany, Ekspozytor usług rejestruje go w działającej instancji `LocalPeer` warstwy Netron, dzięki czemu jego metody `@Public` stają się wywoływalne przez sieć.
 
-→ Dokumentacja: [Usługi Netron](../netron/services.md)
+→ Zobacz: [Usługi Netron](../netron/services.md)
 
 ## Dwie warstwy RPC {#the-two-rpc-layers}
 
-Netron ma dwie warstwy middleware, które łatwo ze sobą pomylić:
+Netron posiada dwie warstwy middleware, które łatwo ze sobą pomylić:
 
-- **Middleware DI** — opakowuje **rozwiązywanie zależności w kontenerze**. Działa w czasie tworzenia instancji. Służy do obsługi aspektów przekrojowych w grafie obiektów (logowanie tworzenia instancji, ponawianie prób przy błędzie konstrukcji, buforowanie rozwiązanych instancji).
-- **Middleware RPC** — opakowuje **wywołania Netron**. Działa przy każdym wywołaniu. Służy do obsługi aspektów przekrojowych w warstwie sieciowej (uwierzytelnianie, ograniczanie przepustowości, śledzenie, modyfikacje serializacji).
+- **Middleware DI** — opakowuje **rozwiązywanie zależności w kontenerze**. Działa w momencie tworzenia instancji. Służy do przekrojowych zadań na poziomie grafu obiektów (logowanie tworzenia instancji, ponawianie przy błędzie konstruktora, buforowanie rozwiązanych instancji).
+- **Middleware RPC** — opakowuje **wywołania Netron**. Działa dla każdego wywołania z osobna. Służy do przekrojowych zadań sieciowych (uwierzytelnianie, ograniczanie przepustowości, śledzenie, korekty serializacji).
 
-Są one od siebie niezależne. Typowa aplikacja korzysta z żadnej, jednej lub obu warstw w zależności od potrzeb.
+Są od siebie niezależne. Typowa aplikacja nie używa żadnej z nich, używa jednej lub obu — w zależności od swoich potrzeb.
 
-→ Dokumentacja: [Middleware DI](../di/middleware.md), [Middleware RPC](../netron/middleware.md)
+→ Zobacz: [Middleware DI](../di/middleware.md), [Middleware RPC](../netron/middleware.md)
 
 ## Co gdzie się znajduje {#what-lives-where}
 
-| Obszar                                   | Podścieżka                                     |
-| ---------------------------------------- | ---------------------------------------------- |
-| Aplikacja + cykl życia                   | `@omnitron-dev/titan/application`              |
-| Interfejsy cyklu życia                   | `@omnitron-dev/titan/lifecycle`                |
-| Kontener DI (Nexus)                      | `@omnitron-dev/titan/nexus`                    |
-| Dekoratory                               | `@omnitron-dev/titan/decorators`               |
-| Walidacja                                | `@omnitron-dev/titan/validation`               |
-| Błędy                                    | `@omnitron-dev/titan/errors`                   |
-| Netron RPC                               | `@omnitron-dev/titan/netron`                   |
-| Transporty (podścieżki pod netron)       | `…/netron/transport/{http,websocket,tcp,unix}` |
-| Uwierzytelnianie (podścieżka pod netron) | `…/netron/auth`                                |
-| Wiele backendów                          | `…/netron/multi-backend`                       |
-| Moduł konfiguracji                       | `@omnitron-dev/titan/module/config`            |
-| Moduł loggera                            | `@omnitron-dev/titan/module/logger`            |
-| Śledzenie (Tracing)                      | `@omnitron-dev/titan/tracing`                  |
-| Narzędzia odporności (Resilience)        | `@omnitron-dev/titan/utils`                    |
+| Obszar                                                                                                                         | Podścieżka                                    |
+| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| Aplikacja + hooki cyklu życia (`OnInit`, `OnStart`, `OnStop`, `OnDestroy`)                                                     | `@omnitron-dev/titan/application`             |
+| Wielofazowe zamykanie i bramkowanie przygotowanej pracy (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `PreparedWork`) | `@omnitron-dev/titan/lifecycle`               |
+| Współdzielone interfejsy rdzenia (`ILifecycle`, `IApplication`, `IApplicationOptions`)                                         | `@omnitron-dev/titan/types`                   |
+| Kontener DI (Nexus)                                                                                                            | `@omnitron-dev/titan/nexus`                   |
+| Dekoratory                                                                                                                     | `@omnitron-dev/titan/decorators`              |
+| Walidacja                                                                                                                      | `@omnitron-dev/titan/validation`              |
+| Błędy                                                                                                                          | `@omnitron-dev/titan/errors`                  |
+| Netron RPC                                                                                                                     | `@omnitron-dev/titan/netron`                  |
+| Transporty (podścieżki w ramach netron)                                                                                        | `…/netron/transport/{http,websocket,tcp,unix}` |
+| Uwierzytelnianie (podścieżka w ramach netron)                                                                                  | `…/netron/auth`                               |
+| Obsługa wielu backendów                                                                                                        | `…/netron/multi-backend`                      |
+| Moduł konfiguracji                                                                                                             | `@omnitron-dev/titan/module/config`           |
+| Moduł logowania                                                                                                                | `@omnitron-dev/titan/module/logger`           |
+| Moduł RLS i strażnicy (guards)                                                                                                 | `@omnitron-dev/titan/module/rls`              |
+| Diagnostyka                                                                                                                    | `@omnitron-dev/titan/diagnostics`             |
+| Śledzenie (tracing)                                                                                                            | `@omnitron-dev/titan/tracing`                 |
+| Narzędzia odporności (resilience) i czasu wykonywania                                                                          | `@omnitron-dev/titan/utils`                   |
 
-Te podścieżki są stabilne. Główny punkt wejścia (bez podścieżki) celowo reeksportuje niewielki wycinek API — dekoratory DI, `Application`, `startApp`/`createApp`, tokeny — i **nie** zawiera całej reszty. `@Public`, `@Validate`, `@Timeout`, `@RateLimit` oraz `@Cache` należą do osiemnastu dekoratorów dostępnych wyłącznie z `@omnitron-dev/titan/decorators`; `OnStart`/`OnStop` pochodzą z `@omnitron-dev/titan/application`. W pierwszej kolejności sięgaj po konkretną podścieżkę: to tam faktycznie znajduje się dany symbol i dzięki temu wynikowa paczka jest mniejsza.
+Te podścieżki są stabilne. Główny punkt wejścia (bez podścieżki) reeksportuje celowo ograniczony interfejs — dekoratory DI, `Application`, `startApp`/`createApp`, tokeny — i **nic** więcej. `@Public`, `@Validate`, `@Timeout`, `@RateLimit` oraz `@Cache` należą do osiemnastu dekoratorów dostępnych wyłącznie z `@omnitron-dev/titan/decorators`; `OnStart`/`OnStop` pochodzą z `@omnitron-dev/titan/application`. W pierwszej kolejności sięgaj po podścieżkę: to tam faktycznie znajduje się dany symbol, co dodatkowo pozwala zmniejszyć rozmiar paczki (bundle).
 
 ## Granice między podsystemami {#boundaries-between-subsystems}
 
-Te granice to nie tylko diagramy architektoniczne — to konkretne reguły egzekwowane przez framework:
+Granice te to nie tylko diagramy architektoniczne — to konkretne reguły egzekwowane przez framework:
 
-- **Jądro Application nigdy nie jest właścicielem stanu biznesowego.** Zarządza metadanymi dotyczącymi modułów, providerów i cyklu życia. Stan biznesowy żyje w Twoich usługach, których właścicielem jest kontener.
-- **Kontener nigdy nie wie o istnieniu Netron.** Usługi oznaczone jako `@Service` są dodatkowo rejestrowane w Netron, ale kontener traktuje je jak zwykłe providery.
-- **Netron nigdy nie wie o Twojej logice biznesowej.** Przekazuje wywołania do metod. Same metody są napisane w zwykłym TypeScripcie i nie są świadome, że są wywoływane przez sieć.
-- **Moduły nigdy nie wywołują się nawzajem bezpośrednio.** Moduły importują i eksportują *providery*. To providery podlegają wstrzykiwaniu. Instancja modułu jest pasywnym deskryptorem, a nie obiektem, do którego można się odwoływać.
+- **Jądro Application nigdy nie jest właścicielem stanu biznesowego.** Zarządza metadanymi dotyczącymi modułów, dostawców i cyklu życia. Stan biznesowy znajduje się w Twoich usługach, których właścicielem jest kontener.
+- **Kontener nigdy nie wie o istnieniu Netron.** Usługi oznaczone dekoratorem `@Service` są również rejestrowane w Netron, ale kontener traktuje je jak zwykłych dostawców.
+- **Netron nigdy nie wie o Twojej logice biznesowej.** Przekazuje wywołania do metod. Metody te są napisane w zwykłym TypeScript i nie mają świadomości, że są wywoływane przez sieć.
+- **Moduły nigdy nie wywołują się nawzajem bezpośrednio.** Moduły importują i eksportują *dostawców*. To dostawcy są wstrzykiwani. Instancja modułu jest pasywnym deskryptorem, a nie obiektem, do którego można się bezpośrednio odwoływać.
 
-Właśnie te granice sprawiają, że Titan testuje się tak czysto: możesz wymienić dowolny podsystem w izolacji. Możesz zamockować kontener. Możesz uruchomić aplikację bez Netron. Możesz podpiąć fałszywy transport do testów end-to-end bez użycia gniazd sieciowych.
+Te granice są powodem, dla którego Titan tak dobrze poddaje się testowaniu: możesz podmienić dowolny podsystem w izolacji. Możesz zamockować kontener. Możesz uruchomić aplikację bez Netron. Możesz podpiąć fałszywy transport na potrzeby testów end-to-end bez użycia gniazd sieciowych.

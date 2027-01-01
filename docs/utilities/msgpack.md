@@ -102,7 +102,10 @@ const point = serializer.decode(data);   // GeoPoint { lat: 51.5, lng: -0.12 }
 A bare `new Serializer()` starts empty — call `registerCommonTypesFor`
 if you also need the native types. For values that require a custom predicate
 check instead of a class constructor, use `serializer.registerEncoder(id, check, encode)`
-paired with `serializer.registerDecoder(id, decode)`. The receiver needs the
+paired with `serializer.registerDecoder(id, decode)` — note that unlike
+`register()`, whose `encode(obj, buf)` writes into a `SmartBuffer` and returns
+`void`, `registerEncoder`'s `encode(obj)` callback must **return a `Buffer`**
+containing the encoded payload bytes. The receiver needs the
 same registration to decode the type correctly.
 
 ## Reading a message {#safe-decoding--trydecode}

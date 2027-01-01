@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "ko/tutorial/service"
 slug: "/ko/docs/tutorial/service"
 title: "2. 데이터베이스를 사용하는 서비스"
-description: "hello 서비스를 Postgres 기반의 실제 서비스로 교체합니다."
+description: "인사말 서비스를 Postgres 기반의 실제 서비스로 교체합니다."
 locale: "ko"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # 2단계 — 실제 서비스 구현 {#step-2-a-real-service}
 
-이 단계를 완료하면 `titan-database`를 통해 Postgres에 데이터를 영속화하며 `findById`, `create`, `list` 메서드를 제공하는 `UsersService`가 완성됩니다.
+이 단계를 완료하면 `titan-database`를 통해 Postgres에 데이터를 영속화하는 `findById` / `create` / `list` 메서드를 갖춘 `UsersService`가 완성됩니다.
 
 ## 데이터베이스 모듈 추가 {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule`과 `LoggerModule`은 별도로 설치할 필요가 없습니다. 이미 설치된 `@omnitron-dev/titan` 내부에 포함되어 있으며, `./module/config` 및 `./module/logger` 서브패스에서 임포트합니다. 서브패스는 별도 패키지가 아니므로 `pnpm add @omnitron-dev/titan/module/config`를 실행하면 레지스트리에서 해당 이름의 패키지를 찾다가 실패합니다.
+`ConfigModule`과 `LoggerModule`은 별도로 설치할 필요가 없습니다 — 이미 설치된 `@omnitron-dev/titan`에 내장되어 있으며 `./module/config` 및 `./module/logger` 서브패스에서 임포트합니다. 서브패스는 패키지가 아니므로 `pnpm add @omnitron-dev/titan/module/config`를 실행하면 레지스트리에서 해당 이름의 패키지를 찾다가 실패하게 됩니다.
 
 로컬에서 Postgres를 실행합니다:
 
@@ -239,20 +239,20 @@ try {
 JS
 ```
 
-이 왕복 요청은 HTTP 트랜스포트를 통해 데이터베이스 동작까지 검증합니다. TypeScript에서 호출할 때는 [빠른 시작](../getting-started/quickstart.md)에서처럼 타입이 지정된 서비스 프록시를 사용하세요.
+이 왕복 요청은 HTTP 전송 계층을 통해 데이터베이스를 실제로 호출합니다. TypeScript에서 호출할 때는 [빠른 시작](../getting-started/quickstart.md)에서처럼 타입이 지정된 서비스 프록시를 사용하세요.
 
-## 변경 사항 살펴보기 {#what-changed}
+## 변경 사항 {#what-changed}
 
 | 구성 요소 | 역할 |
 | ----- | ------------ |
-| `TitanDatabaseModule.forRoot({...})` | DB에 연결된 Kysely 인스턴스를 부트스트랩합니다 |
+| `TitanDatabaseModule.forRoot({...})` | 데이터베이스에 연결된 Kysely 인스턴스를 부트스트랩합니다 |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 타입이 지정된 쿼리 빌더를 의존성 주입합니다 |
 | `UserRepo` | 데이터베이스 접근 계층 — 리포지토리가 SQL을 담당합니다 |
 | `UsersService` | 비즈니스 계층 — 서비스가 리포지토리와 횡단 관심사를 조합합니다 |
-| `@Validate({ input: schema })` | 메서드를 실행하기 전에 첫 번째 인자를 스키마에 대해 검증합니다 |
-| `Errors.notFound(...)` | 네트워크를 통해 타입이 지정된 `NOT_FOUND` 오류를 반환합니다 — 클라이언트는 `code: 'NOT_FOUND'`를 가진 `TitanError`를 받습니다 |
+| `@Validate({ input: schema })` | 메서드 유효성 검사 메타데이터를 연결합니다(`ValidationMiddleware`로 감쌀 때 적용되며, 자동 Netron 입력 유효성 검사를 원하면 `@Service` 위에 클래스 수준의 `@Contract`를 사용하세요) |
+| `Errors.notFound(...)` | 숫자 `code: ErrorCode.NOT_FOUND`(`404`)를 가진 `TitanError`를 발생시킵니다. HTTP `createClient`를 거치면 호출자는 `status: 404`와 `code: '404'`를 가진 `HttpRefusalError`를 받습니다 |
 
-리포지토리와 서비스 분리는 표준 패턴으로, 테스트가 쉬워지고 책임이 명확해집니다.
+리포지토리와 서비스의 분리는 표준 패턴입니다 — 테스트하기가 더 쉽고 책임이 명확해집니다.
 
 ## 커밋 {#commit}
 
@@ -265,7 +265,7 @@ git commit -m "step 2: real users service with Postgres"
 
 | 증상 | 해결 방법 |
 | ------- | --- |
-| `ECONNREFUSED 5432` | Postgres가 실행 중이 아닙니다. `docker start pg`를 실행합니다 |
-| `password authentication failed` | `DATABASE_URL`이 잘못되었습니다. 환경 변수를 확인합니다 |
-| `relation "users" does not exist` | 마이그레이션이 실행되지 않았습니다. psql 명령을 다시 실행합니다 |
-| `Errors.notFound is not a function` | 임포트 경로를 확인합니다: `import { Errors } from '@omnitron-dev/titan/errors';` |
+| `ECONNREFUSED 5432` | Postgres가 실행 중이 아닙니다. `docker start pg`를 실행하세요 |
+| `password authentication failed` | `DATABASE_URL`이 잘못되었습니다. 환경 변수를 확인하세요 |
+| `relation "users" does not exist` | 마이그레이션이 실행되지 않았습니다. psql 명령을 다시 실행하세요 |
+| `Errors.notFound is not a function` | 임포트 경로를 확인하세요: `import { Errors } from '@omnitron-dev/titan/errors';` |

@@ -3,10 +3,10 @@ sidebar_position: 6
 id: "de/tutorial/tests"
 slug: "/de/docs/tutorial/tests"
 title: "5. Testen"
-description: "Unit-, Modul-, Integrations- und E2E-Abdeckung für den von Ihnen erstellten Stack."
+description: "Unit-, Modul-, Integrations- und E2E-Testabdeckung für den aufgebauten Stack."
 locale: "de"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Schritt 5 — Tests {#step-5-tests}
@@ -28,9 +28,9 @@ cd ../..
 
 ## Backend-Decorators kompilieren {#compile-backend-decorators}
 
-Die Constructor-Injection von Titan benötigt ausgegebene Decorator-Metadaten. Führen Sie die
-Backend-Tests gegen die kompilierte TypeScript-Ausgabe aus, anstatt sich auf die
-Standard-TypeScript-Transformation von Vitest zu verlassen.
+Die Constructor-Injection von Titan benötigt emittierte Decorator-Metadaten. Führen Sie die
+Backend-Tests gegen die kompilierte Ausgabe von TypeScript aus, anstatt sich auf
+die Standard-TypeScript-Transformation von Vitest zu verlassen.
 
 `apps/api/tsconfig.test.json`:
 
@@ -54,7 +54,7 @@ export default defineConfig({
 Setzen Sie das Test-Skript der API auf
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` und fügen Sie `.test-build/`
 zu `.gitignore` hinzu. Setzen Sie `DATABASE_URL` auf eine Wegwerf-Datenbank, bevor Sie
-Repository- oder Integrationstests ausführen; die folgenden Tests führen kein Rollback ihrer Schreibvorgänge durch.
+Repository- oder Integrationstests ausführen; die folgenden Tests machen ihre Schreibvorgänge nicht rückgängig.
 
 ## Repository-Integrationstest (api) {#repository-integration-test-api}
 
@@ -96,10 +96,10 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` besitzt keinen eigenen Transaktionsmodus: Die Isolation
-liegt in der Verantwortung des Repositorys. `@omnitron-dev/titan-database`
-stellt Ihnen `withTransaction` zur Verfügung – umschließen Sie also den Body und lassen Sie ein Rollback
-durchführen, oder verweisen Sie den Test auf ein Schema, das Sie anschließend löschen:
+`TestApplication` hat keinen eigenen Transaktionsmodus: Die Isolation
+ist Sache des Repositories. `@omnitron-dev/titan-database`
+stellt Ihnen `withTransaction` zur Verfügung – umschließen Sie also den Testkörper damit und lassen Sie ihn zurückrollen,
+oder richten Sie den Test auf ein Schema, das Sie anschließend löschen –
 `app.addCleanup(fn)` führt das Teardown in `close()` aus.
 
 ## Service-Test mit Mocks {#service-test-with-mocks}
@@ -126,19 +126,19 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Reiner DI-Test — keine echte DB, keine echte Application.
+Reiner DI-Test – keine echte Datenbank, keine echte Application.
 
 ## Integrationstest (echte API über das Netzwerk) {#integration-test-real-api-over-the-wire}
 
 Dieses Beispiel testet den öffentlichen Service aus Schritt 2. Nachdem Sie in Schritt 3
-die Authentifizierung hinzugefügt haben, melden Sie sich mit einem geseedeten Testkonto an und hängen
-dessen Token an, bevor Sie geschützte Aufrufe durchführen. Verwenden Sie eine Wegwerf-Testdatenbank.
+die Authentifizierung hinzugefügt haben, melden Sie sich mit einem geseedeten Testkonto an und fügen
+dessen Token bei, bevor Sie geschützte Aufrufe durchführen. Verwenden Sie eine Wegwerf-Testdatenbank.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -154,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -185,13 +188,13 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
 Echtes Wire-Format, echte Serialisierung, echter Fehler-Roundtrip.
-Erkennt eine Klasse von Fehlern, die Unit-Tests übersehen.
+Findet eine Klasse von Fehlern, die Unit-Tests übersehen.
 
 ## Frontend-Komponententest {#frontend-component-test}
 
@@ -308,9 +311,9 @@ Ausführen:
 pnpm exec playwright test
 ```
 
-## Laufzeitübergreifender Test (ein Utility) {#cross-runtime-test-a-utility}
+## Cross-Runtime-Test (ein Hilfsmodul) {#cross-runtime-test-a-utility}
 
-Falls Sie ein Utility veröffentlichen, das von Bun- / Deno-Nutzern verwendet wird:
+Falls Sie ein Hilfsmodul veröffentlichen, das von Bun-/Deno-Nutzern verwendet wird:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -325,7 +328,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-Läuft auf Node + Bun + Deno über den Adapter (aktivieren Sie `globals: true` in der
+Läuft über den Adapter unter Node + Bun + Deno (aktivieren Sie `globals: true` in der
 Vitest-Konfiguration des Pakets, wenn Sie `loadRuntimeAdapter()` unter Vitest ausführen).
 
 ## CI-Workflow {#ci-workflow}
@@ -401,6 +404,6 @@ git commit -m "step 5: tests across the pyramid"
 | Symptom | Lösung |
 | ------- | ------ |
 | `cannot find module '@my-platform/api-contracts'` in Tests | Prüfen Sie, ob `pnpm install` nach dem Hinzufügen der Workspace-Abhängigkeit ausgeführt wurde |
-| Vitest hängt | Warten Sie auf das Trennen des Clients und das Schließen der Anwendung; geben Sie alle vom Test erstellten Datenbankverbindungen frei |
-| Playwright kann Server nicht starten | Prüfen Sie, ob `webServer.url` mit der Realität übereinstimmt |
+| Vitest hängt | Warten Sie auf die Trennung des Clients und das Schließen der Anwendung; geben Sie alle vom Test erstellten Datenbankverbindungen frei |
+| Playwright startet Server nicht | Prüfen Sie, ob `webServer.url` mit der Realität übereinstimmt |
 | `act()`-Warnungen in React-Tests | Verwenden Sie `findBy*` (asynchron) statt `getBy*` (synchron) |

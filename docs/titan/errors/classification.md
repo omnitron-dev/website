@@ -82,8 +82,12 @@ if (isOperationalError(e)) {
 The classifier inspects `code` / `errno` (and recursively `cause`) against two
 exported sets:
 
-- `OPERATIONAL_PG_SQLSTATES` — Postgres `SQLSTATE` codes in the operational set
-  (connection failure, timeout, serialization, etc.).
+- `OPERATIONAL_PG_SQLSTATES` — Postgres `SQLSTATE` codes for connection and
+  server-shutdown faults (`08000`–`08007` connection exceptions,
+  `57P01`–`57P03` admin/crash/cannot-connect shutdown, and `53300` too many
+  connections). Note that `40001` (serialization failure) and `57014`
+  (`query_canceled` / statement timeout) are **not** in this set — match them
+  explicitly if your retry policy covers them.
 - `OPERATIONAL_NET_CODES` — network error codes (`ECONNREFUSED`, `ETIMEDOUT`,
   `EHOSTUNREACH`, `ENETUNREACH`, …).
 

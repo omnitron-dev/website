@@ -126,7 +126,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps

@@ -6,12 +6,12 @@ title: "应用"
 description: "Titan 应用内核——它拥有什么、暴露什么以及如何使用。"
 locale: "zh"
 canonicalId: "titan/application/index"
-canonicalSha256: "a12eb4fe4d0be7f3"
+canonicalSha256: "6248245b1035aa24"
 ---
 
 # 应用 {#application}
 
-`Application` 对象是运行时内核。它拥有容器、生命周期、模块注册表和事件总线。每个 Titan 进程中有且仅有一个。
+`Application` 对象是运行时内核。它管理着容器、生命周期、模块注册表以及事件总线。每个 Titan 进程中有且仅有一个。
 
 ## 公共接口 {#public-surface}
 
@@ -27,18 +27,18 @@ import {
 } from '@omnitron-dev/titan';
 ```
 
-| 符号 | 用途 |
+| 符号                  | 用途                                                  |
 | ----------------------- | -------------------------------------------------------- |
-| `Application` | 编排器类 |
-| `Application.create()` | 静态**异步**工厂方法；注册模块与核心模块，返回已配置（尚未启动）的应用实例 |
-| `createApp` | 同步 `new Application(options)`——仅封装构造函数；**不会**注册模块或核心模块（这些会在调用 `start()` 时延迟运行） |
-| `createAndStartApp()` | 单次调用引导：为每个模块执行 `createApp` + `app.use(...)`，随后调用 `app.start()` |
-| `startApp` | 同步执行 `createApp` + `await app.start()` |
-| `IApplication` | 公共接口 |
-| `IApplicationOptions` | 构造函数选项 |
-| `ApplicationToken` | 用于将应用注入到提供者中的 DI 令牌 |
+| `Application`           | 编排器类                                   |
+| `Application.create()`  | 静态**异步**工厂方法；注册业务模块和核心模块，返回一个已完成配置（尚未启动）的应用实例 |
+| `createApp`             | 同步执行 `new Application(options)` —— 仅封装构造函数；**不会**注册模块或核心模块（这些会在调用 `start()` 时延迟执行） |
+| `createAndStartApp()`   | 单次调用引导启动：依次执行 `createApp`、对每个模块调用 `app.use(...)` 以及 `app.start()` |
+| `startApp`              | 同步执行 `createApp` + `await app.start()`                  |
+| `IApplication`          | 公共接口                                         |
+| `IApplicationOptions`   | 构造函数选项                                      |
+| `ApplicationToken`      | 用于将应用注入到提供者（provider）中的依赖注入令牌       |
 
-## 最小应用 {#the-minimal-app}
+## 最小化应用 {#the-minimal-app}
 
 ```typescript
 import { Application, Module, Injectable, Service } from '@omnitron-dev/titan';
@@ -62,13 +62,16 @@ const app = await Application.create({ modules: [AppModule] });
 await app.start();
 ```
 
-按顺序会发生三件事：
+按顺序会发生以下三件事：
 
-1. `Application.create` 构建容器，注册 `AppModule`，并解析 `CalculatorService`（默认为单例作用域）。
-2. `app.start()` 为每个提供者执行各个生命周期阶段。
-3. 应用进入**运行中**状态。对 `CalculatorService.add` 的调用会通过容器进行分发。
+1. `Application.create` 构建容器、注册 `AppModule`，并解析 `CalculatorService`（默认为单例作用域）。
+2. `app.start()` 为每个提供者执行生命周期阶段。
+3. 应用进入**运行中**状态。对 `CalculatorService.add` 的调用将通过容器进行分发。
 
-> **网络传输不在内核中。** Titan 核心本身不绑定 HTTP/WebSocket/TCP/Unix 传输层。Netron 传输层通过专用模块接入（或通过你自己的提供者配置构造 `Netron` 并注册传输层）。有关传输层绑定模式，请参阅 [Netron RPC](../netron.md)。
+> **网络通信不在内核中。** Titan 的核心本身不会绑定
+> HTTP/WebSocket/TCP/Unix 传输层。Netron 传输层通过专用模块进行接入
+> （或者通过你自定义的提供者配置来构造 `Netron` 并注册传输层）。
+> 有关传输层绑定的模式，请参阅 [Netron RPC](../netron.md)。
 
 ## `Application.create` —— 两个重载 {#applicationcreate--two-overloads}
 
@@ -92,6 +95,7 @@ const app = await Application.create({
   debug:     false,
   logging:   { level: 'info' },
   gracefulShutdownTimeout: 30_000,
+  processHandlers:         true,
   disableGracefulShutdown: false,
   disableCoreModules:      false,
 
@@ -107,20 +111,21 @@ const app = await Application.create({
 });
 ```
 
-所有字段都是可选的。框架会选择合理的默认值——不传参数调用也会返回一个可用（尽管为空）的应用。
+所有字段均为可选。框架会选择合理的默认值——不传参数调用即可返回一个可用的（即使为空的）应用实例。
 
 ## 核心模块 {#core-modules}
 
-当 `disableCoreModules` 为 `false`（默认值）时，框架会自动加载两个模块：
+当 `disableCoreModules` 为 `false`（默认值）时，框架会自动加载三个核心服务：
 
-- `ConfigModule` —— 支持文件/环境变量/对象/命令行参数等多种配置源的类型化配置模块。请参阅[配置](../configuration/overview.md)。
+- `ConfigModule` —— 支持文件、环境变量、对象和命令行参数（argv）数据源的类型化配置模块。请参阅[配置](../configuration/overview.md)。
 - `LoggerModule` —— 基于 pino 的结构化日志模块。请参阅[日志](../logging/overview.md)。
+- `Netron`（`NETRON_TOKEN`）—— 根据 `config.netron` 配置的单例 Netron RPC 实例。请参阅 [Netron RPC](../netron.md)。
 
-如果你自行提供配置和日志源，请传入 `disableCoreModules: true`。
+如果你自行提供配置、日志和 Netron 绑定，可以传入 `disableCoreModules: true`。
 
-## 作为 DI 参与者的应用 {#the-application-as-a-di-participant}
+## 作为依赖注入参与者的应用 {#the-application-as-a-di-participant}
 
-应用会在容器中以 `ApplicationToken` 注册自身。在需要访问其公共 API 的地方注入它：
+应用会以 `ApplicationToken` 为键将自身注册到容器中。在需要访问其公共 API 的地方将其注入即可：
 
 ```typescript
 import { ApplicationToken, type IApplication, Inject, Service } from '@omnitron-dev/titan';
@@ -138,24 +143,24 @@ export class AdminService {
 }
 ```
 
-大多数服务不应直接依赖 `IApplication`——而是直接依赖你所需的具体服务（`LoggerService`、`ConfigService`）。仅当你需要内核本身（生命周期控制、事件订阅、运行时指标）时，才使用 `ApplicationToken`。
+大多数服务不应直接依赖 `IApplication`——而应直接依赖你所需的具体服务（如 `LoggerService`、`ConfigService`）。仅在需要内核本身的能力（如生命周期控制、事件订阅、运行时指标）时，才使用 `ApplicationToken`。
 
 ## 内核暴露的能力 {#what-the-kernel-exposes}
 
-请阅读各能力的独立参考页面：
+请参阅各能力对应的独立参考页面：
 
-| 能力 | 页面 |
+| 能力        | 页面                                                  |
 | ----------------- | ----------------------------------------------------- |
-| 引导启动 | [引导启动](./bootstrap.md) |
-| 生命周期钩子 | [生命周期](./lifecycle.md) |
-| 优雅关闭 | [关闭](./shutdown.md) |
-| 健康检查 | [健康检查](./health.md) |
-| 事件 | [事件](./events.md) |
+| 引导启动         | [引导启动](./bootstrap.md)                           |
+| 生命周期钩子   | [生命周期](./lifecycle.md)                           |
+| 优雅停机 | [停机](./shutdown.md)                             |
+| 健康检查            | [健康检查](./health.md)                                 |
+| 事件            | [事件](./events.md)                                 |
 
 ## 约定 {#conventions}
 
-- **每个进程一个 Application。** 在同一进程中调用第二次 `Application.create()` 虽然受支持，但很少有用——容器、生命周期和 Netron 注册表都是进程级作用域的。
-- **顶层 `await`。** `Application.create` 和 `start` 都是异步的。请务必在顶层对它们使用 `await`。
-- **不要捕获所有错误。** `start()` 中的失败应当让进程崩溃，由进程管理器（Omnitron 编排器、systemd、K8s）负责重启。捕获错误并继续运行会导致处于半初始化状态的进程继续存活——而这正是 Titan 旨在避免的状态。
+- **每个进程一个 Application。** 虽然支持在同一进程中再次调用 `Application.create()`，但几乎没有必要——容器、生命周期以及 Netron 注册表均为进程级作用域。
+- **顶层 `await`。** `Application.create` 和 `start` 均为异步方法。请始终在顶层使用 `await` 调用它们。
+- **不要捕获所有错误。** `start()` 阶段发生的失败应当使进程崩溃退出，由守护进程（Omnitron 编排器、systemd、K8s）负责重启。捕获异常并继续运行会导致进程处于半初始化状态——而这正是 Titan 在设计上极力避免的情况。
 
 → 参考：[Omnitron 应用](../../omnitron/overview.md)

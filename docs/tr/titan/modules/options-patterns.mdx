@@ -2,19 +2,16 @@
 sidebar_position: 4
 id: "tr/titan/modules/options-patterns"
 slug: "/tr/docs/titan/modules/options-patterns"
-title: "Seçenek desenleri"
-description: "Tüm modüllerde forRoot / forRootAsync / forFeature / forWorker kullanımı."
+title: "Seçenek kalıpları"
+description: "Her modülde forRoot / forRootAsync / forFeature / forWorker kullanımı."
 locale: "tr"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "67e2a10bd23faa9e"
+canonicalSha256: "d241fc8cd55c3b73"
 ---
 
-# Seçenek desenleri {#options-patterns}
+# Seçenek kalıpları {#options-patterns}
 
-Modül fabrikaları aynı adları paylaşır, ancak seçenek yapıları ve yaşam döngüsü
-davranışları birebir aynı değildir. Bu matris hangi fabrikaların mevcut olduğunu
-listeler; gerekli sağlayıcılar ve yan etkiler için ilgili modülün belgelerine
-başvurun. Relay doğrudan örneklenir.
+Modül factory'leri aynı adları paylaşır ancak özdeş seçenek biçimlerine veya yaşam döngüsü davranışlarına sahip değildir. Bu matris hangi factory'lerin mevcut olduğunu listeler; gerekli provider'lar ve yan etkiler için ilgili modülün dokümantasyonuna başvurun. Relay ise doğrudan oluşturulur.
 
 ## Destek matrisi {#support-matrix}
 
@@ -42,20 +39,18 @@ başvurun. Relay doğrudan örneklenir.
 
 > `titan-telemetry-relay` bir Module sınıfı **sunmaz**. Doğrudan
 > `new TelemetryRelayService(options)` kullanın ve DI entegrasyonu
-> gerektiğinde bunu bir `useValue` sağlayıcısı üzerinden bağlayın.
+> istediğinizde bir `useValue` provider üzerinden bağlayın.
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan · config + logger</span>
 
-Yerleşik modüller de aynı deseni izler:
+Yerleşik modüller de aynı kalıbı izler:
 
 | Modül      | `forRoot` | `forRootAsync` | `forFeature` |
 | ---------- | :-------: | :------------: | :----------: |
 | `config`   |     ✓     |       ✓        |       ✓      |
 | `logger`   |     ✓     |       ✓        |       —      |
 
-`ConfigModule.forFeature(name, schema?)`, adlandırılmış yapılandırma alt
-ağacı için bir sağlayıcı dışa aktarır ve bir şema verildiğinde bunu doğrular.
-Ayrı bir yapılandırma kaynağı yüklemez.
+`ConfigModule.forFeature(name, schema?)`, adlandırılmış yapılandırma alt ağacı için bir provider dışa aktarır ve bir şema sağlandığında bunu doğrular. Ayrı bir yapılandırma kaynağı yüklemez.
 
 ## `forRoot(options)` — senkron yapılandırma {#forrootoptions--synchronous-configuration}
 
@@ -82,8 +77,7 @@ class AppModule {}
 
 ## `forRootAsync({ useFactory, inject?, imports? })` — DI tabanlı {#forrootasync-usefactory-inject-imports---di-driven}
 
-Seçenekler başka bir modülün servisine — çoğu zaman `ConfigService` —
-bağımlı olduğunda asenkron varyantı kullanın.
+Seçenekler başka bir modülün servisine — genellikle `ConfigService` — bağımlı olduğunda asenkron varyantı kullanın.
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -107,21 +101,20 @@ import { CONFIG_SERVICE_TOKEN, ConfigService }
 class AppModule {}
 ```
 
-Fabrika işlevi:
-- Enjekte edilen bağımlılıkları `inject` içinde bildirilen sırayla alır.
-- `forRoot()` ile aynı `options` yapısını döndürür.
-- Senkron veya asenkron olabilir (`async (config) => {...}` uygundur).
+Factory fonksiyonu:
+- Enjekte edilen bağımlılıkları `inject` dizisinde bildirilen sırayla alır.
+- `forRoot()` ile aynı `options` biçimini döndürür.
+- Senkron veya asenkron olabilir (`async (config) => {...}` geçerlidir).
 
-### Fabrika kapsamına ek modülleri içe aktarma {#importing-extra-modules-into-the-factory-scope}
+### Factory kapsamına ek modüller aktarma {#importing-extra-modules-into-the-factory-scope}
 
-Fabrikanız global olarak dışa aktarılmamış servislere bağımlıysa,
-bunların bağlı olduğu modülü içe aktarın:
+Factory'niz global olarak dışa aktarılmamış servislere bağımlıysa, bu servislerin ait olduğu modülü içe aktarın:
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),
@@ -129,7 +122,7 @@ TitanCacheModule.forRootAsync({
 
 ### `useClass` / `useExisting` varyantları {#useclass--useexisting-variants}
 
-Bazı modüller sınıf tabanlı sağlayıcı varyantlarını da kabul eder:
+Bazı modüller sınıf tabanlı provider varyantlarını da kabul eder:
 
 ```typescript
 NotificationsModule.forRootAsync({
@@ -142,14 +135,11 @@ NotificationsModule.forRootAsync({
 })
 ```
 
-Modül sayfalarına başvurun — `useClass` ve `useExisting`,
-`titan-notifications` tarafından desteklenir ancak tüm modüllerde
-aynı şekilde desteklenmez.
+Modül sayfalarına göz atın — `useClass` ve `useExisting`, `titan-notifications` tarafından desteklenir ancak tüm modüllerde aynı şekilde desteklenmez.
 
 ## `forFeature(...)` — ek kaynakları kaydetme {#forfeature--register-additional-resources}
 
-`forFeature`, global modül bağlandıktan **sonra** özelliğe özgü
-yapılandırma *eklemek* içindir. Yapısı modülden modüle değişir.
+`forFeature`, global modül bağlandıktan **sonra** özellik bazlı (per-feature) yapılandırma *eklemek* içindir. Parametre biçimi modüle göre değişir.
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -165,9 +155,7 @@ yapılandırma *eklemek* içindir. Yapısı modülden modüle değişir.
 class UsersModule {}
 ```
 
-Her depo (repository) sınıf referansıyla enjekte edilebilir hale gelir;
-altta yatan `Database` bağlantısı, global `TitanDatabaseModule.forRoot(...)`
-tarafından kaydedilen bağlantıdır.
+Her repository sınıf referansı üzerinden enjekte edilebilir hale gelir; altta yatan `Database` bağlantısı, global `TitanDatabaseModule.forRoot(...)` tarafından kaydedilen bağlantıdır.
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
 
@@ -183,17 +171,11 @@ tarafından kaydedilen bağlantıdır.
 class CacheLayerModule {}
 ```
 
-Her ad kendi önbellek yapılandırmasını çözümler. Bir L2 arka ucunun
-paylaşılması açık adaptör seçenekleri gerektirir; adlandırılmış önbellekler
-otomatik olarak tek bir depoyu paylaşmaz.
+Her ad kendi önbellek yapılandırmasını çözümler. Bir L2 arka ucunun paylaşılması açık adaptör seçenekleri gerektirir; adlandırılmış önbellekler otomatik olarak tek bir depoyu paylaşmaz.
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
-Gerçek imza `EventsModule.forFeature({ events?, schemas? })` şeklindedir.
-Bu değerleri içeren özelliğe yerel semboller kaydeder, ancak mevcut keşif
-ve doğrulama servisleri bunları tüketmez. Bu bir sağlayıcı keşif API'si
-değildir. Dinleyici sınıflarını olağan sağlayıcılar olarak kaydedin ve
-şemaları `EventValidationService` üzerinden açıkça kaydedin/doğrulayın.
+Gerçek imza `EventsModule.forFeature({ events?, schemas? })` şeklindedir. Bu değerleri içeren özellik-yerel (feature-local) semboller kaydeder, ancak mevcut keşif ve doğrulama servisleri bunları tüketmez. Bir provider keşif API'si değildir. Dinleyici sınıflarını sıradan provider'lar olarak kaydedin ve şemaları `EventValidationService` aracılığıyla açıkça kaydedip doğrulayın.
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
@@ -224,7 +206,7 @@ Adlandırılmış Redis istemcileri ekler:
 class MultiClientModule {}
 ```
 
-Belirteç fabrikası üzerinden enjekte edin:
+Token factory üzerinden enjekte edin:
 
 ```typescript
 import { getRedisClientToken } from '@omnitron-dev/titan-redis';
@@ -237,39 +219,27 @@ constructor(
 
 ### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
 
-`@Cron` / `@Interval` / `@Timeout` metotlarına sahip ek sağlayıcıları
-kaydederek zamanlayıcının bunları keşfetmesini sağlar.
+`@Cron` / `@Interval` / `@Timeout` metotlarına sahip ek provider'ları kaydederek zamanlayıcının bunları keşfetmesini sağlar.
 
 ## `forWorker(...)` — ayrı çalışma zamanı {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker`, uygulama hedef çözümleyicisi, kalıcılık
-sağlayıcısı ve gerçek zamanlı sinyalleyici belirteçlerini bağlar ve
-`NotificationWorkerService` servisini kaydeder. Bir aktarım katmanı
-oluşturmaz, tüketici başlatmaz veya SMTP/SMS/push teslimatı gerçekleştirmez.
+`NotificationsModule.forWorker`, uygulama hedef çözümleyici, kalıcılaştırıcı (persister) ve gerçek zamanlı sinyalleyici token'larını bağlar ve `NotificationWorkerService` servisini kaydeder. Bir aktarım (transport) oluşturmaz, tüketici (consumer) başlatmaz veya SMTP/SMS/push teslimatı gerçekleştirmez.
 
-Uygulama, bağımlılıkları hazır olduğunda `worker.start(rawRedis, options?)`
-çağrısını yapar ve çağıranın sahip olduğu bu bağlantıyı kapatmadan önce
-`worker.stop()` işleminin tamamlanmasını bekler. Bu çalışan (worker),
-`NotificationPublisher` tarafından yayımlanan `NotificationEvent` şemasını
-tüketir; `NotificationsService.send` çağrısının ertelenmiş bir sürümü
-değildir. Bkz. [bildirim çalışanı rehberi](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
+Uygulama, bağımlılıkları hazır olduktan sonra `worker.start(rawRedis, options?)` metodunu çağırır ve çağıran tarafa ait bu bağlantıyı kapatmadan önce `worker.stop()` işleminin tamamlanmasını bekler. Bu worker, `NotificationPublisher` tarafından yayımlanan `NotificationEvent` şemasını tüketir; `NotificationsService.send` metodunun ertelenmiş bir sürümü değildir. Ayrıntılar için [bildirim worker kılavuzuna](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers) bakın.
 
 ## Global ve kapsamlı (scoped) modüller {#global-vs-scoped-modules}
 
-Çoğu modül `isGlobal: true` (veya döndürülen `DynamicModule` üzerinde
-`global: true`) seçeneğini kabul eder — ayarlandığında, modülün dışa
-aktarımları açıkça yeniden içe aktarılmaya gerek kalmadan diğer tüm
-modüller tarafından görülebilir.
+Çoğu modül `isGlobal: true` (veya döndürülen `DynamicModule` üzerinde `global: true`) seçeneğini kabul eder — ayarlandığında, modülün dışa aktarımları açıkça yeniden içe aktarmaya gerek kalmadan diğer tüm modüller tarafından görülebilir.
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| Durum                                             | Öneri                                |
-| ------------------------------------------------- | ------------------------------------ |
-| Altyapı (config, logger, redis, database)         | `isGlobal: true`                     |
-| Özellik modülleri (iş mantığınız)                 | kapsamlı (scoped) bırakın            |
-| Test ortamları                                    | kapsamlı — geçersiz kılması kolaydır |
+| Durum                                             | Öneri                               |
+| ------------------------------------------------- | ----------------------------------- |
+| Altyapı (config, logger, redis, database)         | `isGlobal: true`                    |
+| Özellik modülleri (iş mantığınız)                 | kapsamlı (scoped) bırakın           |
+| Test ortamları                                    | kapsamlı — geçersiz kılması daha kolay |
 
 ## `forRootAsync` asenkron yaşam döngüsü {#async-lifecycle-of-forrootasync}
 
@@ -289,46 +259,23 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-Fabrika işlevi, bildirilen `inject:` bağımlılıkları çözümlendikten sonra
-uygulama başlatması başına **bir kez** çağrılır. Çözümlenen seçenekler
-daha sonra modülün servislerini örneklemek için kullanılır.
+Factory, bildirilen `inject:` bağımlılıkları çözümlendikten sonra uygulama başlatma başına **bir kez** çağrılır. Çözümlenen seçenekler daha sonra modülün servislerini oluşturmak için kullanılır.
 
 ## Yaygın tuzaklar {#common-gotchas}
 
-- **`inject:` sırası fabrika argümanlarıyla eşleşmelidir.** Yanlış
-  sıralanmış bir dizi, sessizce yanlış servisi yanlış parametreye aktarır.
-  İsimlendirilmiş yapı bozumu (destructuring) + demet (tuple) tiplemesini
-  tercih edin:
+- **`inject:` sırası factory argümanlarıyla eşleşmelidir.** Yanlış sıralanmış bir dizi, sessizce yanlış servisi yanlış parametreye geçirir. Adlandırılmış yapı bozumu (destructuring) + demet (tuple) tiplemesini tercih edin:
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **`forRoot` öncesinde `forFeature`** — global modül önce
-  bağlanmalıdır, aksi takdirde `forFeature` bağlanacağı hedefi bulamaz.
-  `Application.create({ modules: [GlobalModule, FeatureModule] })`
-  sırayı bağımlılık grafiğinden çözümler, ancak bunları `imports: []`
-  içinde elle yüklüyorsanız önce `forRoot` çağrısını listeleyin.
-- **Tek bir Redis kaydının her modülü bağladığını varsaymak.** Lock ve
-  discovery yöneticisi kullanabilir, notifications özel bağlantılar
-  oluşturabilir ve cache bir adaptöre ihtiyaç duyar. Her modülün bağlantı
-  sözleşmesini izleyin.
-- **`forRoot` metodunu iki kez çağırmak.** Fabrikalar aynı belirteçleri
-  kaydedebilir; belgelenmemiş bir son çağrı kazanır kuralına güvenmeyin.
-  Paketin desteklediği adlandırılmış kaynakları ve açık test geçersiz
-  kılmalarını (overrides) kullanın.
-- **`forRootAsync` fabrikasının hata fırlatması.** Bir hata fırlatılması
-  başlatmayı durdurur — hata, kapsayıcının asenkron çözümlemesinden dışarı
-  yayılır (Nexus DI katmanı çözümleme hataları için `ResolutionError` /
-  `AsyncResolutionError` fırlatır). Hatayı günlükleyip yutmayın;
-  operatörün yapılandırma hatasını görebilmesi için uygulamanın çökmesine
-  izin verin.
+- **`forRoot` öncesi `forFeature` kullanımı** — önce global modül bağlanmalıdır; aksi halde `forFeature` bağlanacağı bir hedef bulamaz. `Application.create({ modules: [GlobalModule, FeatureModule] })` sırayı bağımlılık grafiğinden çözümler, ancak bunları `imports: []` içinde elle yüklüyorsanız önce `forRoot` çağrısını listeleyin.
+- **Tek bir Redis kaydının her modülü bağladığını varsaymak.** Lock ve discovery yöneticisi kullanabilir, notifications özel bağlantılar oluşturabilir ve cache ise bir adaptör gerektirir. Her modülün bağlantı sözleşmesini izleyin.
+- **`forRoot` metodunu iki kez çağırmak.** Factory'ler aynı token'ları kaydedebilir; belgelenmemiş bir "son çağrı kazanır" kuralına güvenmeyin. Paket tarafından desteklenen adlandırılmış kaynakları ve açık test geçersiz kılmalarını (overrides) kullanın.
+- **`forRootAsync` factory'sinin hata fırlatması.** Fırlatılan bir hata başlatmayı durdurur — hata konteynerin asenkron çözümlemesinden dışarı yayılır (Nexus DI katmanı çözümleme hataları için `ResolutionError` / `AsyncResolutionError` fırlatır). Hatayı loglayıp yutmayın; operatörün yapılandırma hatasını görebilmesi için uygulamanın çökmesine izin verin.
 
 ## Geçiş ipucu — senkrondan asenkrona {#migration-tip--sync-to-async}
 
-`forRoot({...})` ile başlayın. `ConfigService` (veya başka bir servisten)
-bir değere ihtiyaç duyduğunuz anda çağrıyı `forRootAsync({useFactory, inject})`
-olarak değiştirin. Seçenekler nesnesinin yapısı aynı kalır — yalnızca
-sarmalayıcı değişir.
+`forRoot({...})` ile başlayın. `ConfigService` (veya başka bir servis) üzerinden bir değere ihtiyaç duyduğunuz anda çağrıyı `forRootAsync({useFactory, inject})` biçimine geçirin. Seçenek nesnesinin yapısı aynı kalır — yalnızca sarmalayıcı değişir.
 
 ```typescript
 // Before
@@ -341,12 +288,9 @@ TitanRedisModule.forRootAsync({
 })
 ```
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Modül haritası](./module-map.mdx) — görsel bağımlılık grafiği
-- [Belirteçler ve RPC referansı](./tokens-reference.mdx) — `inject:`
-  içine ne yazılacağı
-- [Modüller sistemi / Dinamik modüller](../modules-system/dynamic-modules.md) —
-  tüm bunların dayandığı temel `DynamicModule` mekanizması
-- [Modül geliştirme](../modules-system/authoring-modules.md) —
-  kendi modülünüzü geliştirirken bu desenlerin nasıl uygulanacağı
+- [Token'lar ve RPC referansı](./tokens-reference.mdx) — `inject:` içine ne konulmalı
+- [Modül sistemi / Dinamik modüller](../modules-system/dynamic-modules.md) — tüm bunların üzerinde çalıştığı altta yatan `DynamicModule` mekanizması
+- [Modül geliştirme](../modules-system/authoring-modules.md) — kendi modülünüzü geliştirirken bu kalıpları nasıl uygulayacağınız

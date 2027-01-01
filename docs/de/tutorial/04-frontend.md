@@ -2,19 +2,18 @@
 sidebar_position: 5
 id: "de/tutorial/frontend"
 slug: "/de/docs/tutorial/frontend"
-title: "4. Das Frontend"
-description: "Vite + React + Prism + netron-react mit durchgängiger Typisierung."
+title: "4. Frontend-Anwendung"
+description: "Vite + React + Prism + netron-react mit durchgängiger Ende-zu-Ende-Typisierung."
 locale: "de"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
 # Schritt 4 — Frontend {#step-4-frontend}
 
-Das Ergebnis am Ende: eine React-App, die sich anmeldet und Benutzer über den
-Service-Vertrag des Backends auflistet – ganz ohne Codegenerierung.
+Am Ende dieses Schritts entsteht eine React-App, die sich anmeldet und Benutzer anhand des Backend-Service-Vertrags auflistet – ganz ohne Code-Generierung.
 
-## Das Frontend einrichten {#scaffold-the-frontend}
+## Grundgerüst für das Frontend erstellen {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -23,17 +22,16 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` – Abhängigkeiten hinzufügen (beachten Sie, dass `@omnitron-dev/prism`
-React 19 als Peer-Dependency erfordert):
+`apps/web/package.json` – Abhängigkeiten hinzufügen (beachten Sie, dass `@omnitron-dev/prism` React 19 als Peer-Dependency voraussetzt):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
 cd ../..
 ```
 
-## Service-Typen teilen {#share-the-service-types}
+## Service-Typen gemeinsam nutzen {#share-the-service-types}
 
-Teilen Sie die Anwendungsverträge in einem Workspace-Paket. Die Listenansicht benötigt für jeden Benutzer die ID, den Namen und die E-Mail-Adresse. Die Anmeldeantwort enthält zusätzlich die Rollen des Aufrufers.
+Teilen Sie die Anwendungsverträge in einem Workspace-Paket. Die Listenansicht benötigt die ID, den Namen und die E-Mail-Adresse jedes Benutzers. Die Sign-in-Antwort enthält zusätzlich die Rollen des Aufrufers.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -81,7 +79,7 @@ pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-Behalten Sie in `apps/api/` die Methoden aus Schritt 2 bei und prüfen Sie die Klasse gegen den gemeinsamen Vertrag.
+Behalten Sie in `apps/api/` die Methoden aus Schritt 2 bei und prüfen Sie die Klasse gegen den gemeinsam genutzten Vertrag.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -93,18 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Der Vite-Entwicklungsserver und die API verwenden unterschiedliche Ports. Fügen Sie in
-`apps/web/vite.config.ts` dieses Feld zum bestehenden `defineConfig`-Objekt
-hinzu. Der Browser sendet Anfragen an den Web-Origin und Vite leitet
-den Netron-Pfad an den lokalen Server weiter.
+Der Vite-Entwicklungsserver und die API nutzen unterschiedliche Ports. Fügen Sie in `apps/web/vite.config.ts` dieses Feld zum bestehenden `defineConfig`-Objekt hinzu. Der Browser sendet Anfragen an den Web-Origin, und Vite leitet den Netron-Pfad an den lokalen Server weiter.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Deklarieren Sie `server` oberhalb der Konfiguration und binden Sie es zusammen mit dem
-React-Plugin in `defineConfig({ plugins: [react()], server })` ein. Das
-[Deployment](./06-deploy.md) setzt `VITE_API_URL` auf den Produktionspfad.
+Deklarieren Sie `server` oberhalb der Konfiguration und binden Sie es neben dem React-Plugin in `defineConfig({ plugins: [react()], server })` ein. Im [Deployment](./06-deploy.md) wird `VITE_API_URL` mit dem Produktionspfad gesetzt.
 
 ## Der Client {#the-client}
 
@@ -210,7 +203,7 @@ export function SignInPage() {
 }
 ```
 
-## Benutzerlistenseite {#users-list-page}
+## Benutzerlisten-Seite {#users-list-page}
 
 `apps/web/src/UsersPage.tsx`:
 
@@ -278,9 +271,9 @@ cd apps/web && pnpm dev
 
 Öffnen Sie `http://localhost:5173/`:
 
-1. Weiterleitung auf `/sign-in`.
-2. Geben Sie `admin@example.com` und das in Schritt 3 angelegte Passwort ein.
-3. Weiterleitung auf `/` – die Benutzerliste wird gerendert.
+1. Weiterleitung zu `/sign-in`.
+2. Geben Sie `admin@example.com` und das Passwort ein, das Sie in Schritt 3 angelegt haben.
+3. Weiterleitung zu `/` – die Benutzerliste wird gerendert.
 
 ## Den Typfluss beachten {#note-the-type-flow}
 
@@ -292,16 +285,11 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-ist `data` vom Typ `User[] | undefined` – typisiert aus dem gemeinsamen Vertrag.
-Entfernen Sie `email` aus dem gemeinsamen `User`-Interface, schlägt die Typprüfung für `u.email`
-in der Liste fehl. Stellen Sie das Feld wieder her und führen Sie den Web-Build erneut aus.
+`data` hat den Typ `User[] | undefined` – typisiert aus dem gemeinsam genutzten Vertrag. Wenn Sie `email` aus dem gemeinsamen `User`-Interface entfernen, schlägt die Typprüfung für `u.email` in der Liste fehl. Stellen Sie das Feld wieder her und führen Sie den Web-Build erneut aus.
 
-## Zugriffssteuerung überprüfen {#verify-auth-gating}
+## Authentifizierungsprüfung testen {#verify-auth-gating}
 
-Ersetzen Sie `admin@example.com` durch einen Benutzer ohne Administratorrechte; Sie erhalten
-`FORBIDDEN` vom Backend, was als `error` im `useQuery`-Hook erscheint.
-Für Besucher ohne Sitzung rendert der `AuthGuard`-Fallback `Navigate`, um `/sign-in`
-zu öffnen. Die API erzwingt die Rolle unabhängig davon.
+Ersetzen Sie `admin@example.com` durch einen Benutzer ohne Admin-Rechte; Sie erhalten `FORBIDDEN` vom Backend, was als `error` im `useQuery`-Hook bereitgestellt wird. Bei Besuchern ohne Sitzung rendert der Fallback von `AuthGuard` `Navigate`, um `/sign-in` zu öffnen. Die API erzwingt die Rolle unabhängig davon.
 
 ## Commit {#commit}
 
@@ -314,7 +302,7 @@ git commit -m "step 4: React UI with end-to-end types"
 
 | Symptom | Lösung |
 | ------- | ------ |
-| CORS-Fehler | Stellen Sie sowohl Clients als auch die API über denselben Origin bereit oder konfigurieren Sie `cors.origin` des HTTP-Transports für den exakten Origin der Webanwendung. |
+| CORS-Fehler | Stellen Sie beide Clients und die API über denselben Origin bereit oder konfigurieren Sie `cors.origin` des HTTP-Transports exakt für den Origin der Web-Anwendung. |
 | `data` als `unknown` typisiert | Prüfen Sie, ob `@my-platform/api-contracts` in `apps/web` installiert ist |
-| `useService` undefined | Prüfen Sie, ob `<NetronProvider client={client}>` `<App>` umschließt |
-| Anmeldung erfolgreich, aber Liste liefert 401 | Auth-Manager hängt kein Token an; prüfen Sie die Reihenfolge von `AuthProvider` in den Providern |
+| `useService` ist `undefined` | Prüfen Sie, ob `<NetronProvider client={client}>` `<App>` umschließt |
+| Anmeldung erfolgreich, aber Liste gibt 401 zurück | Der Auth-Manager hängt kein Token an; teilen Sie eine gemeinsame `AuthenticationClient`-Instanz zwischen `NetronReactClient({ auth: { client: auth } })` und `<AuthProvider client={auth}>` |

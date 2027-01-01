@@ -2,16 +2,18 @@
 sidebar_position: 1
 id: "tr/titan/logging/overview"
 slug: "/tr/docs/titan/logging/overview"
-title: "Günlükleme"
-description: "Alt günlükleyiciler, aktarıcılar ve işleyicilerle pino tabanlı yapılandırılmış günlükleme."
+title: "Loglama"
+description: "Alt loglayıcılar, taşıyıcılar ve işleyicilerle pino tabanlı yapılandırılmış loglama."
 locale: "tr"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
-# Günlükleme {#logging}
+# Loglama {#logging}
 
-`LoggerModule`, her Titan uygulamasıyla birlikte otomatik olarak yüklenen iki çekirdek modülden biridir (diğeri `ConfigModule`'dür). Kendi modülünüzü sağlamanız gerekiyorsa `disableCoreModules: true` ile devre dışı bırakın.
+`LoggerModule`, her Titan uygulamasıyla birlikte otomatik olarak yüklenen çekirdek
+servislerden biridir (`ConfigModule` ve `NETRON_TOKEN` `Netron` singleton'ının yanında).
+Kendi çözümünüzü sağlamanız gerekiyorsa `disableCoreModules: true` ile devre dışı bırakabilirsiniz.
 
 ```typescript
 import {
@@ -63,12 +65,12 @@ interface ILogger {
 ```
 
 > **Altı seviye.** `ILogger`, Pino kümesinin tamamını sunar —
-> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel`,
+> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` ise
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'` şeklindedir.
 
-> **Önce nesne imzaları.** Pino v9 ile uyumlu olarak yapılandırılmış
-> veriyi **önce**, ardından mesajı geçirin: `logger.info({ userId }, 'login')`.
-> Yalnızca düz metin dizesiyle yapılan bir çağrı da çalışır: `logger.info('login')`.
+> **Önce nesne imzaları.** Pino v9'u takip ederek yapılandırılmış veriyi
+> **önce**, ardından mesajı geçin: `logger.info({ userId }, 'login')`.
+> Yalnızca metin içeren bir çağrı da çalışır: `logger.info('login')`.
 
 ## Minimal kullanım {#the-minimal-usage}
 
@@ -96,17 +98,17 @@ class UsersService {
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
 ```
 
-## Neden yapılandırılmış bir günlükleyici {#why-a-structured-logger}
+## Neden yapılandırılmış bir loglayıcı {#why-a-structured-logger}
 
 Üç neden:
 
-1. **Aranabilirlik.** Bir günlük satırı, adlandırılmış alanlara sahip
-   bir JSON nesnesidir. `level=error service=users method=findById userId=u_42`
-   sorgulanabilir; serbest metin bir dize ise sorgulanamaz.
-2. **Bağlam yayılımı.** Bir alt günlükleyici, üst günlükleyicisinin
-   bağlamını devralır. İstek kapsamlı bir günlükleyici, her günlüğü
-   otomatik olarak iz kimliği, kullanıcı kimliği ve çağrı kimliği ile etiketler.
-3. **Performans.** Pino eşzamansızdır ve sıcak yolda (hot path) JSON
+1. **Aranabilirlik.** Bir log satırı, adlandırılmış alanlara sahip bir
+   JSON nesnesidir. `level=error service=users method=findById userId=u_42`
+   sorgulanabilir; serbest metin bir dize ise değildir.
+2. **Bağlam yayılımı.** Bir alt loglayıcı, üst loglayıcısının bağlamını
+   devralır. İstek kapsamlı bir loglayıcı her logu otomatik olarak
+   trace ID, user ID ve call ID ile etiketler.
+3. **Performans.** Pino asenkrondur ve sıcak yolda (hot path) JSON
    serileştirmesinden kaçınır.
 
 ## Seviyeyi ayarlama {#setting-the-level}
@@ -117,18 +119,19 @@ LoggerModule.forRoot({
 })
 ```
 
-Alt günlükleyiciler aracılığıyla bağlam başına seviye geçersiz kılmaları (`child`,
-pino üzerinde `level` içeren bir seçenek nesnesi kabul eder).
+Alt loglayıcılar aracılığıyla bağlam bazlı seviye geçersiz kılmaları (`child`,
+pino üzerinde `level` alanını da içeren bir seçenekler nesnesi kabul eder).
 
-## Çıktı biçimi (JSON veya geliştirmede okunaklı biçim) {#output-format-json-or-pretty-in-dev}
+## Çıktı biçimi (JSON veya geliştirme ortamında okunabilir biçim) {#output-format-json-or-pretty-in-dev}
 
-Varsayılan olarak günlükleyici, her satırda bir kayıt olacak şekilde **yapılandırılmış JSON** yazar —
-günlük ileticilerinin (Loki, ELK, Datadog) beklediği biçim budur. Üretim ortamında bunu koruyun.
+Varsayılan olarak loglayıcı, satır başına bir kayıt olacak şekilde **yapılandırılmış JSON**
+yazar — log toplayıcıların (Loki, ELK, Datadog) beklediği biçim budur. Üretim ortamında bunu koruyun.
 
-Yerel ortamda insan tarafından kolayca okunabilen bir çıktı için `prettyPrint` (veya `pretty`
-takma adını ya da `logger.prettyPrint` ConfigService anahtarını) ayarlayın. Günlükleyici bu durumda
-stdout hedefi olarak — tanımlı bir bağımlılık olan — [`pino-pretty`](https://github.com/pinojs/pino-pretty)
-paketini kullanır ve renklendirilmiş, insan tarafından okunabilir satırlar üretir. pino-pretty doğrudan fd 1'e yazar:
+Yerel ortamda insanlar için okunabilir çıktı almak amacıyla `prettyPrint`
+(veya `pretty` takma adını ya da `logger.prettyPrint` ConfigService anahtarını)
+ayarlayın. Loglayıcı bu durumda stdout hedefi olarak — tanımlı bir bağımlılık olan —
+[`pino-pretty`](https://github.com/pinojs/pino-pretty) paketini kullanır ve
+renklendirilmiş, insan tarafından okunabilir satırlar üretir. pino-pretty doğrudan fd 1'e yazar:
 
 ```typescript
 LoggerModule.forRoot({
@@ -142,16 +145,20 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService`, `prettyPrint === true` olduğunda, `pretty` takma adı true
-olduğunda veya ortam `development` olup her iki bayrak da açıkça `false` olarak
-ayarlanmadığında okunaklı (pretty) çıktıyı seçer; aksi halde yapılandırılmış
-JSON'da kalır (`LoggerService.initialize`'ın `prettyPrint` dalı,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Günlük ileticilerinin her satırı ayrıştırabilmesi için üretimde bunu kapalı (JSON) bırakın.
+`LoggerService`, okunabilir çıktıyı (`prettyDecision()`) **yalnızca stdout
+bir TTY olduğunda (`process.stdout.isTTY === true`)** ve `prettyPrint === true`,
+`pretty === true` veya `environment === 'development'` koşullarından biri
+sağlandığında (her iki bayrak da `false` olarak ayarlanmamışken) seçer. Stdout
+bir TTY **olmadığında** (pipe'lar, arka plan servisleri, TTY olmayan Docker
+konteynerleri), `LoggerService` okunabilir çıktıyı her zaman reddeder ve
+yapılandırılmış JSON biçimini korur (okunabilir çıktı açıkça istenmişse tek
+seferlik bir bildirim loglar). Okunabilir zaman damgaları UTC kullanır
+(`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`). Log toplayıcıların her satırı
+ayrıştırabilmesi için üretimde okunabilir çıktıyı kapalı tutun.
 
-Tercih ederseniz günlükleyicinin ürettiği JSON `pino-pretty` ile uyumlu olduğundan,
-JSON çıktısını harici olarak `pino-pretty` üzerinden yönlendirmeye devam
-edebilirsiniz (`node dist/main.js | npx pino-pretty`).
+İsterseniz JSON çıktısını harici olarak `pino-pretty` üzerinden yine
+geçirebilirsiniz (`node dist/main.js | npx pino-pretty`), çünkü loglayıcının
+JSON çıktısı `pino-pretty` ile uyumludur.
 
 ## Dekoratörler {#decorators}
 
@@ -160,7 +167,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -172,11 +179,17 @@ class UsersService {
 }
 ```
 
-## İzleme ile entegrasyon {#integration-with-tracing}
+`@Logger(name?)`, ilk özellik erişiminde kapsayıcı (container) geri referansı
+üzerinden `LOGGER_SERVICE_TOKEN` değerini **tembel (lazy)** olarak çözümler ve
+`name || this.constructor.name` ile bağlar. Özellik, kapsayıcı örneğe bağlanmadan
+*önce* constructor içinde okunursa önbelleğe alınmayan bir null loglayıcı döndürür
+(kurulum sonrası sonraki okumalar gerçek alt loglayıcıyı çözümler ve önbelleğe alır).
 
-Bir izleme bağlamı etkinse, aynı eşzamansız kapsamdaki her günlük satırı
-`traceId` ve `spanId` taşıyabilir. Bunu `currentTrace()` okuyan bir
-`ILogProcessor` aracılığıyla bağlayın:
+## İzleme (tracing) ile entegrasyon {#integration-with-tracing}
+
+Aktif bir izleme bağlamı (trace context) varsa, aynı asenkron kapsamdaki
+her log satırı `traceId` ve `spanId` taşıyabilir. Bunu `currentTrace()`
+çağrısını okuyan bir `ILogProcessor` aracılığıyla bağlayın:
 
 ```typescript
 import { currentTrace } from '@omnitron-dev/titan/tracing';
@@ -196,26 +209,26 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Günlük toplayıcınızda servisler arasındaki günlükleri `traceId` üzerinden ilişkilendirin.
+Log toplayıcınızda servisler arası logları `traceId` üzerinden ilişkilendirin.
 
 ## Yardımcılar {#helpers}
 
 - `createNullLogger()` — her şeyi yok sayan bir `ILogger` döndürür.
   Testlerde kullanışlıdır.
-- `isLogger(value)` — tür koruması.
+- `isLogger(value)` — tür koruyucu (type guard).
 
-## Belirteçler {#tokens}
+## Token'lar {#tokens}
 
-| Belirteç                       | Amaç                                 |
+| Token                          | Amaç                                 |
 | ------------------------------ | ------------------------------------ |
 | `LOGGER_TOKEN`                 | Varsayılan `ILogger`                 |
 | `LOGGER_SERVICE_TOKEN`         | `LoggerService` sarmalayıcısı        |
 | `LOGGER_OPTIONS_TOKEN`         | Çözümlenmiş seçenek paketi           |
-| `LOGGER_TRANSPORTS_TOKEN`      | Kayıtlı aktarıcılar                  |
+| `LOGGER_TRANSPORTS_TOKEN`      | Kayıtlı taşıyıcılar                  |
 | `LOGGER_PROCESSORS_TOKEN`      | Kayıtlı işleyiciler                  |
 
 ## Devamını okuyun {#read-on}
 
-- [Aktarıcılar](./transports.md) — takılabilir hedefler.
+- [Taşıyıcılar](./transports.md) — takılabilir hedefler.
 - [İşleyiciler](./processors.md) — dönüştürme / filtreleme ardışık düzeni.
-- [Alt Günlükleyiciler](./child-loggers.md) — bağlı bağlam.
+- [Alt Loglayıcılar](./child-loggers.md) — bağlı bağlam.

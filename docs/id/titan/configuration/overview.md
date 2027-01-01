@@ -6,25 +6,25 @@ title: "Konfigurasi"
 description: "Konfigurasi berlapis, tervalidasi, dan mendukung hot-reload untuk aplikasi Titan."
 locale: "id"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "958386782e4de57f"
+canonicalSha256: "c6d85656dab426b0"
 ---
 
 # Konfigurasi {#configuration}
 
-`ConfigModule` adalah salah satu dari dua modul inti yang dimuat secara otomatis bersama setiap
-aplikasi Titan (satu lagi adalah `LoggerModule`). Nonaktifkan dengan
-`disableCoreModules: true` jika Anda perlu menyediakan modul Anda sendiri.
+`ConfigModule` adalah salah satu layanan inti yang dimuat secara otomatis bersama setiap
+aplikasi Titan (bersama `LoggerModule` dan singleton `Netron` `NETRON_TOKEN`).
+Nonaktifkan dengan `disableCoreModules: true` jika Anda perlu menyediakan implementasi Anda sendiri.
 
 Ini adalah titik masuknya. Detail selengkapnya tersedia di:
 
-- [Sumber](./sources.md) — file, env, argv, objek, jarak jauh.
+- [Sumber](./sources.md) — file, env, argv, objek, remote.
 - [Validasi](./validation.md) — konfigurasi yang diperiksa skemanya saat boot.
 - [Hot Reload](./hot-reload.md) — `ConfigWatcherService` dan callback `onChange`.
 
 ## Model mental {#the-mental-model}
 
 Konfigurasi bersifat **berlapis**: beberapa sumber digabungkan menjadi satu
-objek bertipe. Sumber yang lebih baru menimpa sumber yang lebih awal. Secara opsional
+objek bertipe. Sumber yang lebih baru menimpa sumber sebelumnya. Secara opsional
 divalidasi terhadap skema Zod.
 
 ```typescript
@@ -46,10 +46,21 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
-`ConfigModule.forRoot` juga menerima `defaults` (nilai bawaan inline ringkas),
+`ConfigModule.forRoot` juga menerima `defaults` (nilai default inline singkat),
 `cache: { enabled, ttl }`, `global`, dan `environment`. Untuk penyiapan asinkron gunakan
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, dan
-untuk sub-pohon fitur bertipe gunakan `ConfigModule.forFeature(name, schema)`.
+untuk subtree fitur bertipe gunakan `ConfigModule.forFeature(name, schema)`.
+
+> **Tiga catatan penting `ConfigModule` di `v0.4.46`:**
+> - `defaults` **diabaikan kapan pun `sources` juga disertakan** — jika Anda meneruskan
+>   `sources`, tempatkan `{ type: 'object', data: defaults }` di urutan pertama dalam `sources`
+>   sebagai gantinya.
+> - `ConfigModule.forRootAsync({ imports })` **tidak** melampirkan `imports` ke
+>   `DynamicModule` yang dikembalikan — impor modul yang dibutuhkan oleh `inject` secara langsung di
+>   modul root atau modul fitur Anda.
+> - `ConfigModule.forFeature(name, schema)` mendaftarkan provider factory asinkron
+>   yang tervalidasi di bawah `createToken(\`Config:${name}\`)` (dari
+>   `@omnitron-dev/titan/nexus`), jadi injeksikan token tersebut untuk menerima slice bertipe.
 
 ## Membaca konfigurasi {#reading-config}
 
@@ -73,10 +84,10 @@ class UsersService {
 }
 ```
 
-`get<T>(path, default?)` mengembalikan nilai pada jalur bertitik menggunakan
-generik `<T>` yang diberikan pemanggil (nilai tersebut **tidak** diketik secara otomatis dari
+`get<T>(path, default?)` mengembalikan nilai pada path bertitik menggunakan
+generik `<T>` yang disediakan pemanggil (nilai ini **tidak** otomatis diberi tipe dari
 skema Zod tingkat modul). Gunakan `getTyped<T>(schema, path?)` (atau
-`ConfigModule.forFeature(name, schema)`) jika Anda menginginkan validasi Zod,
+`ConfigModule.forFeature(name, schema)`) saat Anda menginginkan validasi Zod,
 tipe kembalian yang disimpulkan, serta penerapan nilai `.default()` / `.prefault()` Zod.
 
 ### Melalui dekorator {#through-decorators}
@@ -91,19 +102,19 @@ class UsersService {
 }
 ```
 
-`@InjectConfig()` dari `@omnitron-dev/titan/module/config` adalah ringkasan
-dekorator parameter untuk `@Inject(CONFIG_SERVICE_TOKEN)` — dekorator ini menyuntikkan
-**instans `ConfigService`**, bukan objek konfigurasi mentah. (Catatan:
+`@InjectConfig()` dari `@omnitron-dev/titan/module/config` adalah singkatan dekorator
+parameter untuk `@Inject(CONFIG_SERVICE_TOKEN)` — dekorator ini menginjeksikan
+**instance `ConfigService`**, bukan objek konfigurasi mentah. (Catatan:
 `@omnitron-dev/titan/decorators` mengekspor dekorator `@InjectConfig(path)` terpisah
 yang didukung oleh penyimpanan konfigurasi internal Nexus.)
 
 :::warning{title="Dekorator konfigurasi khusus metadata di `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults`, dan `@ConfigProvider` (dekorator metode) dari
-`@omnitron-dev/titan/module/config` merupakan stub khusus metadata di `v0.4.46` dan
-**tidak** terhubung ke `ConfigModule`, `ConfigService`, maupun Nexus DI (`@Config`
-membaca `this.__configService`, yang tidak diatur oleh apa pun, sehingga selalu dievaluasi sebagai
-`undefined`). Selalu suntikkan `ConfigService` melalui `@Inject(CONFIG_SERVICE_TOKEN)`
+`@omnitron-dev/titan/module/config` adalah stub khusus metadata di `v0.4.46` dan
+**tidak** terhubung ke `ConfigModule`, `ConfigService`, atau Nexus DI (`@Config`
+membaca `this.__configService`, yang tidak diatur oleh apa pun, sehingga selalu bernilai
+`undefined`). Selalu injeksikan `ConfigService` melalui `@Inject(CONFIG_SERVICE_TOKEN)`
 (atau `@InjectConfig()`) dan berlangganan perubahan dengan `config.onChange(...)`.
 :::
 
@@ -113,28 +124,28 @@ Skema bertipe untuk konfigurasi Anda berarti:
 
 - **Kesalahan konfigurasi langsung gagal saat startup**, bukan pada pemanggilan pertama
   yang membutuhkan nilai yang salah tersebut.
-- **Pembacaan sub-pohon bertipe** — `config.getTyped(CacheConfigSchema, 'cache')`
+- **Pembacaan subtree bertipe** — `config.getTyped(CacheConfigSchema, 'cache')`
   dan `ConfigModule.forFeature('cache', CacheConfigSchema)` mengembalikan
-  tipe Zod yang disimpulkan dengan nilai bawaan yang sudah diterapkan.
-- **Dokumentasi berada di dalam skema** — pembaca mengetahui konfigurasi apa
-  yang diterima aplikasi dengan membaca skema Zod.
+  tipe Zod yang disimpulkan dengan nilai default yang sudah diterapkan.
+- **Dokumentasi berada di dalam skema** — pembaca mengetahui konfigurasi apa yang
+  diterima aplikasi dengan membaca skema Zod.
 
-## Kapan menggunakan pendekatan tertentu {#when-to-use-what}
+## Kapan menggunakan yang mana {#when-to-use-what}
 
-| Pendekatan | Kapan |
-| ---------- | ----- |
-| `ConfigService.get(path, default?)` | Membaca kunci individual atau jalur kunci dinamis |
-| `ConfigService.getTyped(schema, path?)` | Pembacaan sub-pohon bertipe dan tervalidasi dengan nilai bawaan Zod diterapkan |
-| `ConfigModule.forFeature(name, schema)` | Menyediakan potongan konfigurasi fitur tervalidasi ke suatu modul |
-| Konstanta waktu kompilasi | Nilai waktu kompilasi yang tidak berubah per env |
+| Pendekatan | Kapan digunakan |
+| -------- | ---- |
+| `ConfigService.get(path, default?)` | Membaca key individual atau path key dinamis |
+| `ConfigService.getTyped(schema, path?)` | Pembacaan subtree tervalidasi dan bertipe dengan nilai default Zod yang diterapkan |
+| `ConfigModule.forFeature(name, schema)` | Menyediakan slice konfigurasi fitur yang tervalidasi ke sebuah modul |
+| Konstanta waktu kompilasi | Nilai waktu kompilasi yang tidak berubah per lingkungan |
 
 Untuk nilai yang berubah per lingkungan, **selalu** gunakan konfigurasi —
-menulis `localhost:5432` secara langsung di dalam kode mengikat Anda pada satu deployment saja.
+menulis `localhost:5432` secara langsung (hardcode) di dalam kode mengunci Anda ke satu deployment saja.
 
 ## Baca lebih lanjut {#read-on}
 
-- [Sumber](./sources.md) — setiap jenis sumber dan apa yang diterimanya.
+- [Sumber](./sources.md) — setiap tipe sumber dan apa yang diterimanya.
 - [Validasi](./validation.md) — pola skema dan penanganan
-  kesalahan.
+  error.
 - [Hot Reload](./hot-reload.md) — `ConfigWatcherService` dan
   callback `ConfigService.onChange()`.

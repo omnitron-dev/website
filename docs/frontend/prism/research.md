@@ -207,10 +207,12 @@ collaborative editing and publication review primitives:
   clears its timer immediately on abort), while `ResearchEditor` supports editing
   across article pages, restructuring tables in TipTap and retaining equation
   drafts across reindexing.
-- **Discussions, suggestions & workflows:** `ResearchDiscussions`,
-  `ResearchSuggestions`, `ResearchWorkflow` and `ResearchNotifications` connect
-  anchored passage threads, `@`-mentions, proposed changes and multi-stage
-  approval states to Titan-Lumen RPC transports.
+- **Discussions, suggestions & workflows (config/transport types):** the
+  TypeScript interfaces `ResearchDiscussions`, `ResearchSuggestions`,
+  `ResearchWorkflow` and `ResearchNotifications` (type-only exports passed as
+  props to `CollaborativeResearchEditor`) connect anchored passage threads,
+  `@`-mentions, proposed changes and multi-stage approval states to Titan-Lumen
+  RPC transports.
 - **Review routes, analytics & inbox:** `ResearchRouteBuilder` edits conditional
   nested approval routes and reviewer stages (`createResearchRoute`,
   `researchRouteError`); `ResearchReviewDashboard` and `ResearchReviewInsights`

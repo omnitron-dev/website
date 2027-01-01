@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "zh/tutorial/service"
 slug: "/zh/docs/tutorial/service"
 title: "2. 带数据库的服务"
-description: "将问候服务替换为基于 Postgres 的真实服务。"
+description: "将示例服务替换为由 Postgres 驱动的真实服务。"
 locale: "zh"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
-# 第 2 步 — 编写真实服务 {#step-2-a-real-service}
+# 第 2 步 —— 真实服务 {#step-2-a-real-service}
 
-完成本步后：您将拥有一个包含 `findById` / `create` / `list` 方法的 `UsersService`，并通过 `titan-database` 将数据持久化到 Postgres。
+完成本步后，你将拥有一个包含 `findById` / `create` / `list` 方法的 `UsersService`，并通过 `titan-database` 将数据持久化到 Postgres。
 
 ## 添加数据库模块 {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` 和 `LoggerModule` 无需单独安装——它们已内置在您安装的 `@omnitron-dev/titan` 中，直接通过其 `./module/config` 和 `./module/logger` 子路径导入即可。子路径并非独立包：执行 `pnpm add @omnitron-dev/titan/module/config` 会向 registry 请求该名称的包并导致失败。
+`ConfigModule` 和 `LoggerModule` 无需单独安装——它们随你已经安装的 `@omnitron-dev/titan` 一并提供，并分别从 `./module/config` 和 `./module/logger` 子路径导入。子路径不是独立包：执行 `pnpm add @omnitron-dev/titan/module/config` 会向包仓库请求该名称的包并导致失败。
 
 在本地启动 Postgres：
 
@@ -29,7 +29,7 @@ cd ../..
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
-## 数据表结构 {#schema}
+## 数据库模式 {#schema}
 
 `apps/api/src/db/schema.ts`：
 
@@ -239,22 +239,22 @@ try {
 JS
 ```
 
-此次往返调用通过 HTTP 传输层对数据库进行了完整测试。在 TypeScript 中调用时，请参照[快速入门](../getting-started/quickstart.md)使用强类型服务代理。
+这次请求往返通过 HTTP 传输层实际操作了数据库。在 TypeScript 中调用时，请参考[快速入门](../getting-started/quickstart.md)使用强类型的服务代理。
 
 ## 变更说明 {#what-changed}
 
 | 组件 | 作用 |
 | ----- | ------------ |
-| `TitanDatabaseModule.forRoot({...})` | 针对您的数据库初始化一个 Kysely 实例 |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 通过 DI 注入强类型查询构建器 |
-| `UserRepo` | 数据库访问层——仓储负责处理 SQL |
-| `UsersService` | 业务逻辑层——服务负责编排仓储与横切关注点 |
-| `@Validate({ input: schema })` | 在执行方法前根据 schema 校验第一个参数 |
-| `Errors.notFound(...)` | 通过网络返回强类型的 `NOT_FOUND` 错误——客户端将收到带有 `code: 'NOT_FOUND'` 的 `TitanError` |
+| `TitanDatabaseModule.forRoot({...})` | 基于你的数据库配置初始化 Kysely 实例 |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 依赖注入类型化的查询构建器 |
+| `UserRepo` | 数据库访问层——由仓储层负责处理 SQL |
+| `UsersService` | 业务层——由服务层编排仓储与横切关注点 |
+| `@Validate({ input: schema })` | 附加方法级校验元数据（在包裹 `ValidationMiddleware` 时生效；若需自动进行 Netron 入参校验，请在 `@Service` 上方使用类级别的 `@Contract`） |
+| `Errors.notFound(...)` | 抛出带有数值 `code: ErrorCode.NOT_FOUND`（`404`）的 `TitanError`；在 HTTP `createClient` 调用中，调用方会收到 `status: 404` 且 `code: '404'` 的 `HttpRefusalError` |
 
-仓储层与服务层分离是标准实践模式——更易于测试，职责划分也更清晰。
+仓储层与服务层分离是标准实践——更易于测试，职责也更清晰。
 
-## 提交代码 {#commit}
+## 提交更改 {#commit}
 
 ```bash
 git add .
@@ -265,7 +265,7 @@ git commit -m "step 2: real users service with Postgres"
 
 | 现象 | 解决方法 |
 | ------- | --- |
-| `ECONNREFUSED 5432` | Postgres 未启动；请执行 `docker start pg` |
-| `password authentication failed` | `DATABASE_URL` 不正确；请检查环境变量 |
-| `relation "users" does not exist` | 未执行数据库迁移；请重新运行 psql 命令 |
+| `ECONNREFUSED 5432` | Postgres 未运行；执行 `docker start pg` |
+| `password authentication failed` | `DATABASE_URL` 配置错误；请检查环境变量 |
+| `relation "users" does not exist` | 迁移未执行；重新运行 psql 命令 |
 | `Errors.notFound is not a function` | 检查导入路径：`import { Errors } from '@omnitron-dev/titan/errors';` |

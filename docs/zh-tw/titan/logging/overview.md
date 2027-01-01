@@ -3,15 +3,15 @@ sidebar_position: 1
 id: "zh-tw/titan/logging/overview"
 slug: "/zh-tw/docs/titan/logging/overview"
 title: "日誌記錄"
-description: "基於 pino 的結構化日誌記錄，支援子日誌器、傳輸器與處理器。"
+description: "基於 Pino 的結構化日誌記錄，支援子日誌器、傳輸器與處理器。"
 locale: "zh-tw"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
 # 日誌記錄 {#logging}
 
-`LoggerModule` 是每個 Titan 應用程式預設自動載入的兩個核心模組之一（另一個為 `ConfigModule`）。若您需要自行提供日誌模組，可透過 `disableCoreModules: true` 停用此行為。
+`LoggerModule` 是每個 Titan 應用程式預設自動載入的核心服務之一（與 `ConfigModule` 及 `NETRON_TOKEN` `Netron` 單例並列）。若您需要自行提供實作，可透過 `disableCoreModules: true` 停用。
 
 ```typescript
 import {
@@ -62,15 +62,15 @@ interface ILogger {
 }
 ```
 
-> **六個日誌層級。** `ILogger` 完整公開 Pino 的所有層級 —
-> `trace`、`debug`、`info`、`warn`、`error`、`fatal`。`LogLevel` 的型別為
+> **六種層級。** `ILogger` 公開了完整的 Pino 層級集合 ——
+> `trace`、`debug`、`info`、`warn`、`error`、`fatal`。`LogLevel` 為
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`。
 
-> **物件優先的函式簽章。** 遵循 Pino v9 的設計，請**先**傳入結構化資料，
+> **物件優先的簽章。** 遵循 Pino v9 的慣例，請**先**傳入結構化資料，
 > 再傳入訊息：`logger.info({ userId }, 'login')`。
-> 僅傳入純字串的呼叫方式同樣適用：`logger.info('login')`。
+> 僅傳入純字串的呼叫方式同樣可行：`logger.info('login')`。
 
-## 最小化使用方式 {#the-minimal-usage}
+## 最簡用法 {#the-minimal-usage}
 
 ```typescript
 import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
@@ -90,23 +90,22 @@ class UsersService {
 }
 ```
 
-輸出結果（經過 pino 格式化的 JSON）：
+輸出（採用 Pino 格式化的 JSON）：
 
 ```json
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
 ```
 
-## 為何需要結構化日誌器 {#why-a-structured-logger}
+## 為何使用結構化日誌器 {#why-a-structured-logger}
 
-原因有三：
+三個原因：
 
-1. **可搜尋性。** 每一行日誌都是帶有具名欄位的 JSON 物件。
+1. **可搜尋性。** 每一筆日誌都是帶有具名欄位的 JSON 物件。
    `level=error service=users method=findById userId=u_42`
-   可供查詢；自由格式的純文字字串則無法做到。
-2. **上下文傳遞。** 子日誌器會繼承其父日誌器的上下文。
-   請求作用域的日誌器會自動為每筆日誌標記
-   追蹤 ID（trace ID）、使用者 ID（user ID）與呼叫 ID（call ID）。
-3. **效能。** Pino 採用非同步運作，並避免在熱路徑（hot path）上進行 JSON 序列化。
+   可以被精確查詢；自由格式的純文字字串則無法做到。
+2. **上下文傳遞。** 子日誌器會繼承父層的上下文。
+   請求作用域的日誌器會自動為每筆日誌標記追蹤 ID、使用者 ID 與呼叫 ID。
+3. **效能。** Pino 採用非同步運作，並避免在熱路徑中進行 JSON 序列化。
 
 ## 設定日誌層級 {#setting-the-level}
 
@@ -116,17 +115,13 @@ LoggerModule.forRoot({
 })
 ```
 
-透過子日誌器可覆寫個別上下文的日誌層級（`child` 接受包含 pino `level` 屬性的選項物件）。
+可透過子日誌器依上下文覆寫層級（`child` 接受包含 Pino `level` 屬性的選項物件）。
 
-## 輸出格式（JSON，或於開發環境中使用美化格式） {#output-format-json-or-pretty-in-dev}
+## 輸出格式（JSON 或開發環境中的美化格式） {#output-format-json-or-pretty-in-dev}
 
-預設情況下，日誌器會以每行一筆記錄的方式寫入**結構化 JSON** —
-這正是日誌收集器（Loki、ELK、Datadog）所預期的格式。正式環境請維持此設定。
+預設情況下，日誌器會寫出**結構化 JSON**，每行一筆記錄 —— 這正是日誌收集器（Loki、ELK、Datadog）所預期的格式。正式環境請維持此設定。
 
-若希望本機輸出更易於人工閱讀，請設定 `prettyPrint`（或別名 `pretty`，
-或是 ConfigService 鍵值 `logger.prettyPrint`）。設定後，日誌器會使用
-已宣告的相依套件 [`pino-pretty`](https://github.com/pinojs/pino-pretty)
-作為其 stdout 輸出目標，產生帶有色彩且易讀的日誌行。pino-pretty 會直接寫入 fd 1：
+若需要便於本機閱讀的輸出，請設定 `prettyPrint`（或其別名 `pretty`，或 ConfigService 設定鍵 `logger.prettyPrint`）。此時日誌器會使用 [`pino-pretty`](https://github.com/pinojs/pino-pretty)（已宣告的相依套件）作為 stdout 輸出目標，產生帶有色彩且易於閱讀的格式。pino-pretty 會直接寫入 fd 1：
 
 ```typescript
 LoggerModule.forRoot({
@@ -140,13 +135,9 @@ logger:
   prettyPrint: true
 ```
 
-當 `prettyPrint === true`、`pretty` 別名為 true，或環境為 `development` 且兩者皆未明確設為 `false` 時，
-`LoggerService` 會選擇美化輸出；否則維持結構化 JSON 輸出（見
-`packages/titan/src/modules/logger/logger.service.ts` 中 `LoggerService.initialize` 的 `prettyPrint` 分支）。
-在正式環境中請保持關閉（使用 JSON），讓日誌收集器能順利解析每一行日誌。
+`LoggerService` **僅在 stdout 為 TTY（`process.stdout.isTTY === true`）**，且滿足 `prettyPrint === true`、`pretty === true` 或 `environment === 'development'`（且兩個旗標皆未設為 `false`）時，才會選用美化輸出（`prettyDecision()`）。當 stdout **並非** TTY 時（例如管線、背景守護程序、未啟用 TTY 的 Docker 容器），`LoggerService` 一律拒絕美化輸出並維持結構化 JSON（若明確要求了美化輸出，則會記錄一次性的提示訊息）。美化輸出的時間戳記採用 UTC（`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`）。正式環境請關閉美化輸出，以便日誌收集器解析每一行日誌。
 
-若您偏好在外部處理，仍可將 JSON 輸出透過管線導向 `pino-pretty`（`node dist/main.js | npx pino-pretty`），
-因為此日誌器輸出的 JSON 完全相容於 `pino-pretty`。
+若您偏愛在外部進行美化，仍可透過管線將 JSON 輸出導向 `pino-pretty`（`node dist/main.js | npx pino-pretty`），因為日誌器產生的 JSON 與 `pino-pretty` 完全相容。
 
 ## 裝飾器 {#decorators}
 
@@ -155,7 +146,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -167,10 +158,11 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` 會在首次存取屬性時，透過容器的反向參照**延遲**解析 `LOGGER_SERVICE_TOKEN`，並綁定 `name || this.constructor.name`。若在建構函式內部、容器尚未附加到實例**之前**讀取該屬性，它會回傳一個未快取的空日誌器（建構完成後的後續讀取則會解析並快取真正的子日誌器）。
+
 ## 與追蹤系統整合 {#integration-with-tracing}
 
-當處於作用中的追蹤上下文（trace context）時，同一非同步作用域內的每行日誌都能自動帶上 `traceId` 與 `spanId`。
-您可以透過讀取 `currentTrace()` 的 `ILogProcessor` 來串接此功能：
+若當前有啟用的追蹤上下文，同一個非同步作用域中的每筆日誌都能帶入 `traceId` 與 `spanId`。可透過讀取 `currentTrace()` 的 `ILogProcessor` 來進行串接：
 
 ```typescript
 import { currentTrace } from '@omnitron-dev/titan/tracing';
@@ -190,25 +182,25 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-在您的日誌彙整系統中，即可依據 `traceId` 關聯跨服務的日誌記錄。
+可在日誌彙整系統中依據 `traceId` 關聯跨服務的日誌。
 
 ## 輔助函式 {#helpers}
 
-- `createNullLogger()` — 回傳一個會捨棄所有輸出的 `ILogger`，在測試時十分實用。
-- `isLogger(value)` — 型別防護（type guard）。
+- `createNullLogger()` —— 回傳一個會捨棄所有日誌的 `ILogger`，適用於測試環境。
+- `isLogger(value)` —— 型別防護函式。
 
-## 注入權杖 {#tokens}
+## Token 一覽 {#tokens}
 
-| 權杖 | 用途 |
-| --- | --- |
-| `LOGGER_TOKEN` | 預設的 `ILogger` |
-| `LOGGER_SERVICE_TOKEN` | `LoggerService` 包裝器 |
-| `LOGGER_OPTIONS_TOKEN` | 解析後的選項組 |
-| `LOGGER_TRANSPORTS_TOKEN` | 已註冊的傳輸器 |
-| `LOGGER_PROCESSORS_TOKEN` | 已註冊的處理器 |
+| Token                          | 用途                              |
+| ------------------------------ | ------------------------------------ |
+| `LOGGER_TOKEN`                 | 預設的 `ILogger`                |
+| `LOGGER_SERVICE_TOKEN`         | `LoggerService` 包裝器          |
+| `LOGGER_OPTIONS_TOKEN`         | 解析後的選項套件              |
+| `LOGGER_TRANSPORTS_TOKEN`      | 已註冊的傳輸器                |
+| `LOGGER_PROCESSORS_TOKEN`      | 已註冊的處理器                |
 
 ## 延伸閱讀 {#read-on}
 
-- [傳輸器](./transports.md) — 可插拔的輸出目標。
-- [處理器](./processors.md) — 轉換／過濾管線。
-- [子日誌器](./child-loggers.md) — 綁定上下文。
+- [傳輸器](./transports.md) —— 可插拔的輸出目標。
+- [處理器](./processors.md) —— 轉換與過濾管線。
+- [子日誌器](./child-loggers.md) —— 綁定上下文。

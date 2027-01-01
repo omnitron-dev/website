@@ -3,36 +3,46 @@ sidebar_position: 1
 id: "pl/titan/validation/overview"
 slug: "/pl/docs/titan/validation/overview"
 title: "Walidacja"
-description: "Walidacja danych wejściowych oparta na schematach na granicy serwisu."
+description: "Walidacja danych wejściowych oparta na schematach na granicy usługi."
 locale: "pl"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "ce52c913af4b15cd"
+canonicalSha256: "7c3b1fb5a1c2706a"
 ---
 
 # Walidacja {#validation}
 
-Zadaniem serwisu jest praca na zaufanych danych wejściowych. Aby było to możliwe, framework musi znać *kształt*, jaki te dane powinny mieć. System walidacji Titan wykorzystuje schematy Zod na granicy serwisu — w sposób deklaratywny, szybki i bezpieczny pod względem typów.
+Zadaniem usługi jest zaufanie otrzymywanym danym wejściowym. Aby było to możliwe, framework
+musi znać *kształt*, jaki te dane powinny mieć. System walidacji w Titan
+wykorzystuje schematy Zod na granicy usługi — deklaratywne, szybkie i bezpieczne typowo.
 
 ## Co waliduje Titan {#what-titan-validates}
 
-Domyślnie **tylko to, o co go poprosisz**. Titan nie waliduje automatycznie każdego parametru — wymuszałoby to definiowanie schematu dla każdej metody, nawet wtedy, gdy system typów daje już odpowiednią gwarancję.
+Domyślnie **tylko to, o co go poprosisz**. Titan nie waliduje automatycznie
+każdego parametru — zmuszałoby to każdą metodę do posiadania schematu nawet wtedy,
+gdy system typów już daje Ci odpowiednią gwarancję.
 
-Gdzie walidacja ma sens:
+Gdzie walidacja się opłaca:
 
-| Granica                                                               | Walidować   |
-| --------------------------------------------------------------------- | ----------- |
-| Metoda `@Public` wywoływana z klienta Netron                          | Tak         |
-| Metoda wewnętrzna wywoływana z innego `@Service` w tym samym procesie | Opcjonalnie |
-| Prywatna metoda pomocnicza wewnątrz klasy                             | Nie         |
-| Parametry konstruktora                                                | Nie         |
+| Granica                                                              | Walidować   |
+| -------------------------------------------------------------------- | ----------- |
+| Metoda `@Public` wywoływana przez klienta Netron                     | Tak         |
+| Metoda wewnętrzna wywoływana przez inną usługę `@Service` w procesie | Opcjonalnie |
+| Prywatna metoda pomocnicza wewnątrz klasy                            | Nie         |
+| Parametry konstruktora                                               | Nie         |
 
-Ogólna zasada brzmi: waliduj na *granicach zaufania*. Metoda `@Public` jest kanoniczną granicą zaufania; wszystko, co przychodzi przez sieć, jest niezaufane, dopóki nie zostanie sparsowane zgodnie ze schematem.
+Ogólna zasada: waliduj na *granicach zaufania*. Metoda `@Public`
+jest kanoniczną granicą zaufania; wszystko, co przechodzi przez sieć, jest niezaufane,
+dopóki nie zostanie sparsowane względem schematu.
 
 ## Minimalny przykład {#the-minimal-example}
 
+Automatyczne przekierowanie Netron RPC waliduje **schematy `input` zadeklarowane za pomocą
+dekoratora `@Contract(...)` na poziomie klasy** umieszczonego **nad** `@Service(...)` (lub przekazanego jako
+`@Service({ name, version, contract })`):
+
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate } from '@omnitron-dev/titan/decorators';
+import { z, contract } from '@omnitron-dev/titan/validation';
+import { Service, Public, Contract } from '@omnitron-dev/titan/decorators';
 
 const CreateUserSchema = z.object({
   email: z.string().email(),
@@ -40,23 +50,66 @@ const CreateUserSchema = z.object({
   age:   z.number().int().min(13).optional(),
 });
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
+@Contract(UsersContract)          // must appear ABOVE @Service (or pass via @Service({ contract }))
 @Service('users@1.0.0')
 class UsersService {
-  // @Validate is a METHOD decorator taking a MethodContract
-  // ({ input, output?, options? }) — not a parameter decorator.
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: z.infer<typeof CreateUserSchema>) {
-    // The first argument is parsed and trusted here.
+    // The first argument is validated against CreateUserSchema before this runs.
     // The TypeScript type matches the schema exactly.
     return this.repo.create(input);
   }
 }
 ```
 
-`@Validate` waliduje **pierwszy argument** metody względem `input`. Dla typowych przypadków dostępne są skrócone dekoratory `@ValidateInput(schema, options?)` oraz `@ValidateOutput(schema, options?)`.
+Gdy automatyczna walidacja danych wejściowych `@Contract` nie powiedzie się przy wywołaniu Netron RPC,
+ciało metody nie zostaje uruchomione, a Netron rzuca `TitanError` z kodem
+`INVALID_ARGUMENT` (`400`, ze szczegółami pól dołączonymi wyłącznie wtedy, gdy
+`NODE_ENV === 'development'`, aby uniknąć ujawniania schematu).
 
-Ciało metody `create` wykona się tylko wtedy, gdy dane wejściowe przejdą walidację. W przeciwnym razie wywołujący otrzyma typowany błąd `ValidationError` z komunikatami błędów ze schematu przypisanymi do poszczególnych pól.
+### Dekorator `@Validate` na poziomie metody i `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
+
+Dekoratory metod `@Validate({ input?, output?, options? })`,
+`@ValidateInput(schema, options?)` oraz `@ValidateOutput(schema, options?)`
+zapisują metadane walidacji na metodzie, ale **wywołanie Netron RPC nie
+uruchamia `ValidationMiddleware` automatycznie w wersji `v0.4.46`**. Aby wymusić
+walidację `@Validate`, `@ValidateInput`, `@ValidateOutput` albo kontraktową walidację `output` /
+`stream` (która rzuca `ValidationError`, status `422`), utwórz
+`new ValidationMiddleware(new ValidationEngine())` z pakietu
+`@omnitron-dev/titan/validation` i wywołaj `applyToInstance(instance)` /
+`wrapService(instance, contract)` (lub `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`
+dla metod używających wyłącznie `@Validate`):
+
+```typescript
+import {
+  ValidationEngine,
+  ValidationMiddleware,
+  z,
+} from '@omnitron-dev/titan/validation';
+import { Validate } from '@omnitron-dev/titan/decorators';
+
+const CreateUserInput = z.object({ email: z.string().email() });
+
+class UsersLocalService {
+  @Validate({ input: CreateUserInput })
+  async create(input: z.infer<typeof CreateUserInput>) {
+    return input;
+  }
+}
+
+const service = new UsersLocalService();
+const validation = new ValidationMiddleware(new ValidationEngine());
+const createValidated = validation.wrapMethod(
+  service,
+  'create',
+  validation.getMethodContract(service, 'create'),
+);
+```
 
 ## Jak przebiega walidacja {#how-validation-runs}
 
@@ -64,34 +117,41 @@ Ciało metody `create` wykona się tylko wtedy, gdy dane wejściowe przejdą wal
 flowchart LR
   Wire[Bytes arrive] --> Decode[msgpack decode]
   Decode --> Lookup[Service descriptor lookup]
-  Lookup --> Validate{"@Validate / @Contract"}
+  Lookup --> Validate{"@Contract input check"}
   Validate -- valid --> Body[Method body runs]
-  Validate -- invalid --> Err[ValidationError 422]
+  Validate -- invalid --> Err["TitanError 400<br/>(INVALID_ARGUMENT)"]
   Body --> Output[Result]
   Output --> Encode[msgpack encode]
   Err --> Encode
   Encode --> WireOut[Bytes sent]
 ```
 
-Walidacja odbywa się **przed** wykonaniem ciała metody, jako część obsługi wywołania Netron:
+Dla automatycznego przekierowania Netron RPC:
 
-1. Warstwa transportowa odbiera bajty.
-2. msgpack dekoduje je do obiektu argumentów wywołania.
-3. `@Validate({ input })` (lub `@Contract` na poziomie klasy) uruchamia schemat na pierwszym argumencie metody.
-4. W przypadku powodzenia: sparsowana (i ewentualnie przetransformowana) wartość zastępuje surowe dane wejściowe. Ciało metody wykonuje się na zaufanej wartości.
-5. W przypadku błędu: do klienta odsyłany jest wyjątek `ValidationError`. Ciało metody nie jest uruchamiane.
+1. Transport odbiera bajty.
+2. msgpack dekoduje je do listy argumentów wywołania.
+3. Netron wyszukuje wpis `@Contract` na poziomie klasy dla danej metody
+   (`validateMethodInput`) i parsuje pierwszy argument względem `contract.input`.
+4. W przypadku sukcesu: sparsowana wartość jest przekazywana do ciała metody.
+5. W przypadku błędu: Netron rzuca `TitanError` (`ErrorCode.INVALID_ARGUMENT` / `400`).
+   Ciało metody nie jest uruchamiane.
 
-Schemat jest **wstępnie kompilowany** w momencie aplikacji dekoratora, a nie przy każdym wywołaniu. Narzut walidacji na jedno wywołanie wynosi mikrosekundy dla typowych schematów.
+Jeśli chcesz również, aby działały dekoratory `@Validate`, schematy `output` lub walidacja fragmentów `stream`,
+opakuj usługę za pomocą
+`new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+(lub `wrapService(instance, contract)` / `wrapMethod(...)`) — taki wrapper
+waliduje przed/po ciele metody i rzuca `ValidationError` (`422`).
+`ValidationEngine` bezwarunkowo buforuje skompilowane walidatory po pierwszym użyciu.
 
-## Co możesz wyrazić {#what-you-can-express}
+## Co można wyrazić {#what-you-can-express}
 
 Zod daje Ci pełny zestaw narzędzi:
 
-- Typy proste (`string`, `number`, `boolean`, `date`).
+- Typy prymitywne (`string`, `number`, `boolean`, `date`).
 - Typy złożone (`object`, `array`, `tuple`, `union`, `intersection`).
-- Ograniczenia i reguły doprecyzowujące (`min`, `max`, `regex`, `email`, własne predykaty).
+- Ograniczenia (`min`, `max`, `regex`, `email`, własne predykaty).
 - Transformacje (`trim`, `toLowerCase`, własne mapowania).
-- Unie z dyskryminatorem (`z.discriminatedUnion`).
+- Unie dyskryminowane (`z.discriminatedUnion`).
 - Schematy rekurencyjne (`z.lazy`).
 - Typy markowane (`.brand<'UserId'>`).
 
@@ -110,11 +170,13 @@ const OrderSchema = z.object({
 });
 ```
 
-Typ TypeScript `z.infer<typeof OrderSchema>` jest dokładnie tym typem, który widzi ciało Twojej metody.
+Typ TypeScript `z.infer<typeof OrderSchema>` jest typem, który
+widzi ciało Twojej metody.
 
 ## Opcje wyniku walidacji {#validation-result-options}
 
-Zachowaniem steruje pole `options` kontraktu (`ValidationOptions`). Pole `mode` decyduje o tym, jak traktowane są nieznane klucze:
+Zachowanie jest kontrolowane przez pole `options` kontraktu
+(`ValidationOptions`). Pole `mode` decyduje o tym, jak traktowane są nieznane klucze:
 
 ```typescript
 @Validate({ input: Schema, options: { mode: 'strip' } })        // unknown keys dropped
@@ -122,11 +184,16 @@ Zachowaniem steruje pole `options` kontraktu (`ValidationOptions`). Pole `mode` 
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Pozostałe opcje `ValidationOptions` obejmują `abortEarly`, `coerce`, `errorFormat` (`'simple' | 'detailed'`), `errorMap` oraz `cacheValidators`. Dokładne zachowanie domyślne zależy od schematu (zwykły `z.object` usuwa nieznane klucze, o ile nie użyto `.strict()`/`.passthrough()`); w produkcyjnych API warto określać je jawnie.
+Inne aktywne pola `ValidationOptions` to `abortEarly`, `coerce` oraz
+`errorFormat` (`'simple' | 'detailed'`). W wersji `v0.4.46` pola `cacheValidators`,
+`lazyCompilation` oraz przekazywana dla pojedynczego wywołania `errorMap` istnieją w typie, ale w czasie wykonywania są operacjami pustymi (no-op) — skompilowane walidatory są buforowane bezwarunkowo, a własne mapy błędów
+muszą być rejestrowane globalnie za pomocą `z.setErrorMap(...)`. Dokładne domyślne zachowanie dla nieznanych kluczy
+zależy od schematu (zwykłe `z.object` usuwa nieznane klucze, chyba że zastosowano
+`.strict()` / `.passthrough()`); w produkcyjnych API warto określać to jawnie.
 
 ## Czytaj dalej {#read-on}
 
-| Strona                                            | Kiedy przeczytać                                           |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| [Kontrakty](./contracts.md)                       | Schematy wejścia i wyjścia dla metod jako kontrakty        |
-| [Obsługa błędów](./error-handling.md)             | Co widzą klienci, gdy walidacja zakończy się niepowodzeniem |
+| Strona                                | Kiedy przeczytać                                    |
+| ------------------------------------- | --------------------------------------------------- |
+| [Kontrakty](./contracts.md)           | Schematy wejścia i wyjścia dla metod jako kontrakty |
+| [Obsługa błędów](./error-handling.md) | Co widzą klienci, gdy walidacja się nie powiedzie   |

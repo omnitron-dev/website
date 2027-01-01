@@ -189,9 +189,11 @@ a throwing or rejected observer cannot change a committed outcome or trigger ano
 send. These are best-effort operational logs, not a second durable event queue:
 `status(id)` and the SQL receipt remain authoritative if the process exits before logging.
 
-The `MailDeliveryWorkerOptions.onError` constructor callback (`(error: MailDeliveryWorkerError) => void`)
-reports `{ stage, code }` with codes `outbox_read_failed`,
-`notification_publish_failed`, `outbox_delivery_failed` or `notification_ack_failed`.
+The `MailDeliveryWorkerOptions.onError` constructor callback
+(`(stage: 'relay' | 'delivery', code: MailWorkerFailureCode) => void | Promise<void>`)
+receives two positional arguments — the stage (`'relay' | 'delivery'`) and a
+`MailWorkerFailureCode` (`'outbox_read_failed'`, `'notification_publish_failed'`,
+`'outbox_delivery_failed'` or `'notification_ack_failed'`).
 It never passes the raw exception. A recorded SMTP rejection belongs to the outbox
 outcome; it is not an uncommitted worker error. Report queue counts and
 `oldestDueSeconds` in an application's standard health checks as well as transport

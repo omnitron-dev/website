@@ -3,21 +3,21 @@ sidebar_position: 2
 id: "ja/titan/decorators/lifecycle"
 slug: "/ja/docs/titan/decorators/lifecycle"
 title: "ライフサイクルデコレーター"
-description: "PostConstruct と PreDestroy、およびインターフェース形式を優先すべき場面について解説します。"
+description: "PostConstruct、PreDestroy — そしてインターフェースを優先すべき場面。"
 locale: "ja"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "2d3d86a0072e66b8"
+canonicalSha256: "4af71983f1b328a7"
 ---
 
 # ライフサイクルデコレーター {#lifecycle-decorators}
 
-ライフサイクル処理は 2 通りの方法で宣言できます。`OnInit` / `OnDestroy`（`@omnitron-dev/titan` および `@omnitron-dev/titan/application` からエクスポート）や `OnStart` / `OnStop`（ルートエントリーではなく `@omnitron-dev/titan/application` からエクスポート）の各インターフェースを実装する方法と、メソッドに `@PostConstruct` / `@PreDestroy` デコレーターを付与する方法です。
+ライフサイクル処理は2つの方法で宣言できます。`OnInit` / `OnDestroy`（`@omnitron-dev/titan` および `@omnitron-dev/titan/application` からエクスポート）や `OnStart` / `OnStop`（ルートエントリーではなく `@omnitron-dev/titan/application` からエクスポート）インターフェースを実装する方法と、メソッドを `@PostConstruct` / `@PreDestroy` でデコレートする方法です。
 
-フレームワークはこれらを同一のものとして扱います。意図に応じて使い分けてください。
+フレームワークは両者を同じように扱います。用途や意図に応じて選択してください。
 
 ## `@PostConstruct()` {#postconstruct}
 
-コンテナーがインスタンスを構築した後、依存関係の順序に従った `onInit` フェーズで実行されます。`OnInit.onInit()` を実装することと同等です。
+コンテナがインスタンスを構築した後、依存関係順の `onInit` フェーズで実行されます。`OnInit.onInit()` の実装と同等です。
 
 ```typescript
 import { Service, PostConstruct } from '@omnitron-dev/titan';
@@ -31,11 +31,11 @@ class UsersService {
 }
 ```
 
-1 つのクラスに複数の `@PostConstruct` メソッドがある場合、宣言順に実行されます。
+1つのクラスに複数の `@PostConstruct` メソッドがある場合、宣言順に実行されます。
 
 ## `@PreDestroy()` {#predestroy}
 
-シャットダウン時の `onDestroy` フェーズで実行されます。`OnDestroy.onDestroy()` を実装することと同等です。
+シャットダウン時の `onDestroy` フェーズで実行されます。`OnDestroy.onDestroy()` の実装と同等です。
 
 ```typescript
 import { Service, PreDestroy } from '@omnitron-dev/titan';
@@ -49,34 +49,44 @@ class UsersService {
 }
 ```
 
-1 つのクラスに複数の `@PreDestroy` メソッドがある場合、宣言順に実行されます。（破棄順序が逆順になるのは *インスタンスやモジュール間* においてであり — 依存先より先に依存元が破棄されます — 単一クラス内の複数の `@PreDestroy` メソッドの実行順ではありません。）
+1つのクラスに複数の `@PreDestroy` メソッドがある場合、宣言順に実行されます。（逆順になるのは *インスタンスやモジュール間* の破棄順序 — 依存先より先に依存元が破棄される — であり、単一クラス内の複数の `@PreDestroy` メソッドの順序ではありません。）
 
 ## インターフェース形式を優先すべき場面 {#when-to-prefer-the-interface-form}
 
-以下の場合はインターフェース形式（`implements OnInit`）を推奨します。
+インターフェース形式（`implements OnInit`）は次の場合に推奨されます。
 
-- **単一目的のライフサイクル処理** — フェーズごとにメソッドが 1 つであり、型システムによってシグネチャが強制されます。
-- **公開 API** — クラスが型シグネチャ上でライフサイクルへの参加を宣言するため、コードを読む人に対して意図が明確になります。
-- **ツールサポート** — IDE やフレームワークがインターフェースを検出し、より優れた自動補完やクイックフィックスを提供できます。
+- **単一目的のライフサイクル処理** — フェーズごとに1つのメソッドを持ち、型システムによってシグネチャが強制されます。
+- **パブリック API** — クラスが型シグネチャでライフサイクルへの参加を宣言するため、コードを読む人にとって意図が明確になります。
+- **ツールサポート** — IDE やフレームワークがインターフェースを検出し、より適切なオートコンプリートやクイックフィックスを提供できます。
 
 ```typescript
-import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { Module, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { IApplication } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
+// Providers run OnInit / OnDestroy (or @PostConstruct / @PreDestroy):
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
+class UsersService implements OnInit, OnDestroy {
   async onInit()    { await this.cache.warm(); }
-  async onStart()   { /* open listeners or background loops */ }
-  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
+}
+
+// Modules (and app.onStart / app.onStop) run onStart / onStop:
+@Module({ providers: [UsersService] })
+class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+  async onStart(_app: IApplication) { /* open listeners or background loops */ }
+  async onStop(_app: IApplication)  { /* stop accepting work */ }
 }
 ```
 
+> **プロバイダーは `onStart` / `onStop` を実行しません:** Nexus DI は、`@Service` および `@Injectable` プロバイダーに対して `onInit()` / `initialize()` / `@PostConstruct` と `dispose()` / `onDestroy()` / `@PreDestroy` のみを呼び出します。`onStart` / `onStop` は `@Module` クラス（`IModule`）に配置するか、`app.onStart()` / `app.onStop()` 経由で登録してください。
+
 ## デコレーターを優先すべき場面 {#when-to-prefer-decorators}
 
-以下の場合はデコレーター形式が有用です。
+デコレーター形式は次の場合に便利です。
 
-- **同じ種類のライフサイクルメソッドが複数ある場合** — `onInit` 時に 2 つの処理を実行したく、可読性のためにメソッドを分けたい場合:
+- **同じ種類のライフサイクルメソッドが複数ある場合** — `onInit` で2つの処理を実行したく、可読性のためにメソッドを分けたい場合：
 
   ```typescript
   @PostConstruct()
@@ -86,23 +96,21 @@ class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
   async loadDictionary() { await this.dict.load(); }
   ```
 
-- **Mixin パターン** — 基底クラスでライフサイクルの振る舞いを定義しつつ、サブクラスにインターフェースの実装を強制したくない場合。
+- **Mixin パターン** — サブクラスにインターフェースの実装を強制することなく、基底クラスにライフサイクルの振る舞いを持たせたい場合。
 
 ## ライフサイクルフェーズとの対応 {#mapping-to-lifecycle-phases}
 
-| デコレーター | 対応するインターフェース | フェーズ |
-| --- | --- | --- |
-| `@PostConstruct` | `OnInit.onInit()` | `onInit` |
-| — | `OnStart.onStart()` | `onStart` |
-| — | `OnStop.onStop()` | `onStop` |
-| `@PreDestroy` | `OnDestroy.onDestroy()` | `onDestroy` |
+| デコレーター | 対応するインターフェース | 所有者 | フェーズ |
+| ------------ | ------------------------ | ------ | -------- |
+| `@PostConstruct` | `OnInit.onInit()` | プロバイダー（`@Injectable` / `@Service`） | `onInit` |
+| — | `IModule.onStart(app)` / `app.onStart()` | `@Module` クラスおよび `Application` | `onStart` |
+| — | `IModule.onStop(app)` / `app.onStop()` | `@Module` クラスおよび `Application` | `onStop` |
+| `@PreDestroy` | `OnDestroy.onDestroy()` / `dispose()` | プロバイダー（`@Injectable` / `@Service`） | `onDestroy` |
 
-`onStart` / `onStop` に対応するデコレーターはありません。これは `onInit` / `onStart` および `onStop` / `onDestroy` の区別が意味的に重要であるためであり、フレームワークとしてはフェーズに応じた選択を求め、インターフェースによってその選択を強制するためです。
-
-`onStart` / `onStop` の処理にはインターフェースを実装してください。
+`onStart` / `onStop` に対応するデコレーターはありません。これらのフックは個々の DI プロバイダーではなく、`@Module` クラス（`IModule`）および `Application`（`app.onStart` / `app.onStop`）に属するためです。モジュールクラスで `IModule` を実装するか、`app.onStart()` / `app.onStop()` フックを登録してください。
 
 ## アンチパターン {#anti-patterns}
 
-- **同じクラス内でデコレーターとインターフェースを混在させる。** 初期化フェーズにおいて、両者は *加算的ではありません*。クラスに `@PostConstruct` メソッドが 1 つでもある場合、コンテナーはそれらを実行し、`onInit()` を **スキップします**。両方が実行される前提にせず、クラスごとにどちらか一方のスタイルを選んでください。
-- **private メソッドにライフサイクルデコレーターを付ける。** 動作はしますが、意図が不明瞭になります。メソッドが private であっても、ライフサイクル処理はクラスの公開コントラクトの一部です。
-- **通常のメソッド内でライフサイクル処理を行う。** コンストラクターや遅延させた `setImmediate` から `await this.warmCache()` を呼び出すと、フレームワークによる順序保証がバイパスされます。適切なフックを使用してください。
+- **同じクラスでデコレーターとインターフェースを混在させる。** 初期化フェーズにおいて、両者は*加算的ではありません*。クラスに `@PostConstruct` メソッドが1つでもある場合、コンテナはそれらを実行し、`onInit()` を**スキップ**します。両方が実行されることを前提にせず、クラスごとにどちらか1つのスタイルを選んでください。
+- **private メソッドにライフサイクルデコレーターを付ける。** 動作はしますが、意図が不明瞭になります。メソッドが private であっても、ライフサイクル処理はクラスのパブリックコントラクトの一部です。
+- **通常のメソッド内でライフサイクル処理を行う。** コンストラクターや遅延された `setImmediate` から `await this.warmCache()` を呼び出すと、フレームワークの実行順序保証をバイパスしてしまいます。適切なフックを使用してください。

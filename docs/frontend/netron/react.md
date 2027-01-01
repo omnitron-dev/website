@@ -40,7 +40,7 @@ dependency).
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser` is a peer dependency — install both.
+`netron-browser` is a direct dependency of `netron-react` (installing both explicitly is recommended when you import `AuthenticationClient` or transport helpers directly).
 
 ## Provider {#provider}
 
@@ -630,25 +630,37 @@ service.
 ## Authentication {#authentication}
 
 `@omnitron-dev/netron-react/auth` provides an auth context + route
-guards. Configure the provider with a `config` block and an
-`onLogin` handler that performs the actual sign-in (e.g. by running
-your Netron auth core-task) and returns an `AuthResult`:
+guards. Create **one** shared `AuthenticationClient` and pass it to both
+`NetronReactClient({ auth: { client: auth } })` and `<AuthProvider client={auth} ...>`
+so outgoing RPC calls carry the session token and `NetronReactClient` clears
+cached queries on login, logout or account switches (passing `config={...}`
+without a shared `client` isolates `AuthProvider` from `NetronReactClient`):
 
 ```tsx
+import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
+import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
 import { AuthProvider, AuthGuard, GuestGuard, useAuth }
   from '@omnitron-dev/netron-react/auth';
+
+const auth = new AuthenticationClient({
+  refreshConfig:    { endpoint: '/auth/refresh' },
+  logoutConfig:     { endpoint: '/auth/logout' },
+  storage:          new LocalTokenStorage(), // or SessionTokenStorage / MemoryTokenStorage / NoopTokenStorage
+  autoRefresh:      true,
+  refreshThreshold: 5 * 60_000,
+});
+
+const client = new NetronReactClient({
+  url:       'https://api.example.com',
+  transport: 'http',
+  auth:      { client: auth },
+});
 
 function App() {
   return (
     <NetronProvider client={client}>
       <AuthProvider
-        config={{
-          refreshEndpoint:  '/auth/refresh',  // HTTP endpoint passed to AuthenticationClient
-          logoutEndpoint:   '/auth/logout',   // HTTP endpoint passed to AuthenticationClient
-          storage:          'local',          // 'local' | 'session' | 'memory'
-          autoRefresh:      true,
-          refreshThreshold: 5 * 60_000,
-        }}
+        client={auth}
         onLogin={async (credentials) =>
           client.invoke('OmnitronAuth', 'signIn', [credentials])
         }
@@ -673,8 +685,8 @@ function UserMenu() {
 }
 ```
 
-`useAuth()` returns `{ isAuthenticated, user, login, logout,
-refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
+`useAuth()` returns `{ isAuthenticated, isLoading, user, token, error, login,
+logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole,
 hasAllRoles }`. (`useUser`, `useIsAuthenticated` and
 `useAuthRequired` are convenience selectors.) `AuthProvider` listens to
 `cross-tab-sync` events from `AuthenticationClient` and extracts `user.roles`
@@ -734,9 +746,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'reports.', backend: 'analytics' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'reports', backend: 'analytics' },
     ],
   },
 });
@@ -832,6 +844,7 @@ Client methods:
 | `resetQueryScope()` / `getQueryScopeRevision()` | Clear query + mutation caches and increment the scope revision so `<NetronProvider>` remounts observers without reconnecting |
 | `clear()` | Drop everything |
 | `getQueryCache()` / `getMutationCache()` | The underlying caches (`getQueryCache().getReadStats()` returns aggregate read admission counters) |
+| `getQueryData(queryKey)` / `setQueryData(queryKey, updater)` | Read or functionally update cached data directly (emitting `'queryUpdated'`) |
 | `getQueryState(queryKey)` | Read a query's full state |
 | `dehydrate()` / `hydrate(state)` | SSR (see below) |
 

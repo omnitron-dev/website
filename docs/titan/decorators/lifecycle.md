@@ -71,17 +71,31 @@ The interface form (`implements OnInit`) is recommended for:
   interface and offer better autocomplete / quick fixes.
 
 ```typescript
-import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { Module, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { IApplication } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
+// Providers run OnInit / OnDestroy (or @PostConstruct / @PreDestroy):
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
+class UsersService implements OnInit, OnDestroy {
   async onInit()    { await this.cache.warm(); }
-  async onStart()   { /* open listeners or background loops */ }
-  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
+
+// Modules (and app.onStart / app.onStop) run onStart / onStop:
+@Module({ providers: [UsersService] })
+class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+  async onStart(_app: IApplication) { /* open listeners or background loops */ }
+  async onStop(_app: IApplication)  { /* stop accepting work */ }
+}
 ```
+
+> **Providers do not run `onStart` / `onStop`:** Nexus DI only invokes
+> `onInit()` / `initialize()` / `@PostConstruct` and `dispose()` / `onDestroy()`
+> / `@PreDestroy` on `@Service` and `@Injectable` providers. Put `onStart` /
+> `onStop` on `@Module` classes (`IModule`) or register them via
+> `app.onStart()` / `app.onStop()`.
 
 ## When to prefer decorators {#when-to-prefer-decorators}
 
@@ -103,19 +117,17 @@ The decorator form is useful when:
 
 ## Mapping to lifecycle phases {#mapping-to-lifecycle-phases}
 
-| Decorator         | Equivalent interface | Phase       |
-| ----------------- | -------------------- | ----------- |
-| `@PostConstruct`  | `OnInit.onInit()`    | `onInit`    |
-| —                 | `OnStart.onStart()`  | `onStart`   |
-| —                 | `OnStop.onStop()`    | `onStop`    |
-| `@PreDestroy`     | `OnDestroy.onDestroy()` | `onDestroy` |
+| Decorator         | Equivalent interface | Owner | Phase |
+| ----------------- | -------------------- | ----- | ----- |
+| `@PostConstruct`  | `OnInit.onInit()`    | Providers (`@Injectable` / `@Service`) | `onInit` |
+| —                 | `IModule.onStart(app)` / `app.onStart()` | `@Module` classes & `Application` | `onStart` |
+| —                 | `IModule.onStop(app)` / `app.onStop()`   | `@Module` classes & `Application` | `onStop` |
+| `@PreDestroy`     | `OnDestroy.onDestroy()` / `dispose()`    | Providers (`@Injectable` / `@Service`) | `onDestroy` |
 
-There is no decorator equivalent for `onStart` / `onStop` because
-the distinction between `onInit`/`onStart` and `onStop`/`onDestroy`
-is semantically important — the framework wants you to choose by
-phase, and the interface forces the choice.
-
-For `onStart` / `onStop` work, implement the interface.
+There is no decorator equivalent for `onStart` / `onStop` because those hooks
+belong to `@Module` classes (`IModule`) and `Application` (`app.onStart` /
+`app.onStop`), not individual DI providers. Implement `IModule` on the module
+class or register `app.onStart()` / `app.onStop()` hooks.
 
 ## Anti-patterns {#anti-patterns}
 

@@ -24,23 +24,26 @@ distinct hook contracts:
 
 | Interface / Hook | Method | Owner | Fires when |
 | ---------------- | ------ | ----- | ---------- |
-| `OnInit` | `onInit()` / `initialize()` | Providers (`@Injectable` / `@Service`) | After the container resolves the provider; before module `onStart` |
-| `IModule` (`OnStart`) | `onStart(app)` | `@Module` classes & `app.onStart()` | After eager provider `onInit`; once the app enters the running state (`onRegister(app)` runs earlier during registration) |
-| `IModule` (`OnStop`) | `onStop(app)` | `@Module` classes & `app.onStop()` | When `app.stop()` runs; **reverse** module dependency order |
-| `OnDestroy` | `onDestroy()` / `dispose()` | Providers (`@Injectable` / `@Service`) | Final DI container disposal phase; after `onStop` |
+| `OnInit` | `onInit()` / `initialize()` | Providers (`@Injectable` / `@Service`) | After the container resolves the provider (eager singletons run during `Application.create()`); before module `onStart` |
+| `IModule` (`OnStart`) | `onStart(app)` | `@Module` classes & `app.onStart()` | Sequentially in module dependency order during `app.start()` (`onRegister(app)` runs earlier during registration) |
+| `OnDestroy` | `onDestroy()` / `dispose()` | Providers (`@Injectable` / `@Service`) | During `app.stop()` **before** module `onStop` / `onDestroy` (so providers drain while module-owned pools remain open) |
+| `IModule` (`OnStop`) | `onStop(app)` | `@Module` classes & `app.onStop()` | During `app.stop()` **after** provider disposal (`destroyInstances()`), sequentially in **reverse** module dependency order, followed by Netron stop and cleanup |
 
 The diagram below shows the hook phases against the public
 `ApplicationState` axis (`created → starting → started → stopping →
-stopped`, plus `failed`). `onInit` runs within the `starting`
-transition (mostly during eager init — see [Bootstrap](./bootstrap.md)):
+stopped`, plus `failed`). Eager provider `onInit` runs during
+`Application.create()` (with any remaining init swept during `start()`), and
+during `stop()` Titan runs `app.onStop` hooks → shutdown tasks → provider
+`onDestroy` / `dispose` → module `onStop` / `onDestroy` → Netron stop →
+cleanup:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Created: Application.create()
+  [*] --> Created: Application.create() (eager onInit)
   Created --> Starting: app.start()
-  Starting --> Started: onInit then onStart (dep order)
+  Starting --> Started: module onStart (dep order) + app.onStart
   Started --> Stopping: app.stop() | signal
-  Stopping --> Stopped: onStop (reverse) + onDestroy
+  Stopping --> Stopped: app.onStop → provider onDestroy → module onStop (reverse)
   Stopped --> [*]
   Starting --> Failed: hook throws
   Started --> Failed: uncaught
@@ -153,15 +156,15 @@ The lifecycle order is:
 
 | Phase     | Order                                                          |
 | --------- | -------------------------------------------------------------- |
-| `onInit`  | `A`, then `B` and `D` in parallel, then `C`                    |
-| `onStart` | Same as `onInit`                                               |
-| `onStop`  | `C`, then `B` and `D` in parallel, then `A`                    |
-| `onDestroy` | Reverse-order; phased coordination — see [Shutdown](./shutdown.md) |
+| `onInit` (providers) | Topological dependency order (`A`, then `B` and `D` after `A`, then `C` after `B`) |
+| `onStart` (modules)  | **Sequential** topological module order (`A`, then `B`, `D`, `C`) |
+| `onDestroy` / `dispose` (providers) | Runs **before** module `onStop` so draining providers can still use module-owned pools |
+| `onStop` / `onDestroy` (modules) | **Sequential** reverse topological module order (`C`, `D`, `B`, then `A`) |
 
-**Guarantee.** Your `onInit` will not be called until every provider
-your constructor depends on has finished `onInit`. Your `onStop` will
-be called before any provider your constructor depends on has its
-`onStop` called.
+**Guarantee.** Your provider's `onInit` will not be called until every provider
+your constructor depends on has finished `onInit`. During shutdown, DI
+providers are disposed before modules run `onStop` in reverse dependency order,
+and module hooks execute sequentially (never racing sibling modules).
 
 ## Failure semantics {#failure-semantics}
 

@@ -3,15 +3,16 @@ sidebar_position: 6
 id: "vi/tutorial/tests"
 slug: "/vi/docs/tutorial/tests"
 title: "5. Kiểm thử"
-description: "Bao phủ kiểm thử unit / module / tích hợp / E2E cho stack bạn đã xây dựng."
+description: "Độ phủ kiểm thử unit / module / tích hợp / E2E cho stack bạn đã xây dựng."
 locale: "vi"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Bước 5 — Kiểm thử {#step-5-tests}
 
-Khi hoàn tất: ứng dụng sẽ có đầy đủ bài kiểm thử ở mọi tầng của [kim tự tháp kiểm thử](../testing/index.md).
+Khi hoàn thành: ứng dụng sẽ có các bài kiểm thử ở mọi tầng của
+[kim tự tháp kiểm thử](../testing/index.md).
 
 ## Thêm Vitest {#add-vitest}
 
@@ -25,9 +26,11 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Biên dịch decorator ở backend {#compile-backend-decorators}
+## Biên dịch decorator cho backend {#compile-backend-decorators}
 
-Cơ chế constructor injection của Titan cần metadata của decorator được phát sinh khi biên dịch. Hãy chạy các bài kiểm thử backend trên mã nguồn đã được TypeScript biên dịch thay vì dựa vào trình chuyển đổi TypeScript mặc định của Vitest.
+Cơ chế constructor injection của Titan cần decorator metadata được phát sinh khi biên dịch. Hãy chạy
+các bài kiểm thử backend trên đầu ra đã biên dịch của TypeScript thay vì dựa vào
+bộ chuyển đổi TypeScript mặc định của Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,7 +51,10 @@ export default defineConfig({
 });
 ```
 
-Đặt script kiểm thử của API thành `"test": "tsc6 -p tsconfig.test.json && vitest run"` và thêm `.test-build/` vào `.gitignore`. Thiết lập `DATABASE_URL` trỏ tới một cơ sở dữ liệu dùng một lần (disposable database) trước khi chạy kiểm thử repository hoặc kiểm thử tích hợp; các bài kiểm thử bên dưới không tự rollback dữ liệu đã ghi.
+Đặt script kiểm thử của API thành
+`"test": "tsc6 -p tsconfig.test.json && vitest run"` và thêm `.test-build/`
+vào `.gitignore`. Thiết lập `DATABASE_URL` trỏ tới một cơ sở dữ liệu dùng một lần trước khi chạy
+các bài kiểm thử repository hoặc tích hợp; các bài kiểm thử bên dưới không tự rollback các thao tác ghi của chúng.
 
 ## Kiểm thử tích hợp repository (api) {#repository-integration-test-api}
 
@@ -90,7 +96,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` không có chế độ transaction riêng: việc cô lập dữ liệu thuộc trách nhiệm của repository. `@omnitron-dev/titan-database` cung cấp `withTransaction`, vì vậy bạn có thể bọc phần thân bài kiểm thử để nó tự rollback, hoặc trỏ bài kiểm thử tới một schema sẽ xóa bỏ sau đó — `app.addCleanup(fn)` sẽ chạy bước dọn dẹp trong `close()`.
+`TestApplication` không có chế độ transaction riêng: việc cô lập dữ liệu
+là trách nhiệm của repository. `@omnitron-dev/titan-database`
+cung cấp `withTransaction`, vì vậy bạn có thể bọc phần thân bài kiểm thử để nó tự
+rollback, hoặc trỏ bài kiểm thử tới một schema rồi xóa sau đó —
+`app.addCleanup(fn)` sẽ chạy tác vụ dọn dẹp trong `close()`.
 
 ## Kiểm thử service với mock {#service-test-with-mocks}
 
@@ -116,17 +126,19 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Kiểm thử DI thuần túy — không dùng DB thật, không dùng Application thật.
+Bài kiểm thử DI thuần túy — không dùng DB thật, không dùng Application thật.
 
-## Kiểm thử tích hợp (API thực qua mạng) {#integration-test-real-api-over-the-wire}
+## Kiểm thử tích hợp (API thật qua mạng) {#integration-test-real-api-over-the-wire}
 
-Ví dụ này kiểm tra public service từ bước 2. Sau khi thêm xác thực ở bước 3, hãy đăng nhập bằng một tài khoản kiểm thử đã được seed sẵn và đính kèm token của tài khoản đó trước khi thực hiện các lời gọi được bảo vệ. Sử dụng một cơ sở dữ liệu kiểm thử dùng một lần.
+Ví dụ này kiểm thử public service từ bước 2. Sau khi thêm
+xác thực ở bước 3, hãy đăng nhập bằng một tài khoản kiểm thử đã seed sẵn và đính kèm
+token của tài khoản đó trước khi thực hiện các lời gọi được bảo vệ. Hãy sử dụng một cơ sở dữ liệu kiểm thử dùng một lần.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -142,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -173,12 +188,13 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Định dạng truyền tải thực, tuần tự hóa thực, vòng đời trả lỗi thực. Giúp phát hiện nhóm lỗi mà kiểm thử đơn vị bỏ sót.
+Định dạng truyền tải thật, tuần tự hóa thật, vòng đời lỗi thật.
+Giúp phát hiện nhóm lỗi mà kiểm thử unit thường bỏ sót.
 
 ## Kiểm thử component frontend {#frontend-component-test}
 
@@ -289,15 +305,15 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Chạy lệnh:
+Chạy:
 
 ```bash
 pnpm exec playwright test
 ```
 
-## Kiểm thử đa runtime (một utility) {#cross-runtime-test-a-utility}
+## Kiểm thử đa runtime (một tiện ích) {#cross-runtime-test-a-utility}
 
-Nếu bạn phát hành một utility cho người dùng Bun / Deno sử dụng:
+Nếu bạn phát hành một tiện ích được người dùng Bun / Deno sử dụng:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -312,7 +328,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-Chạy trên Node + Bun + Deno thông qua adapter (bật `globals: true` trong cấu hình Vitest của package khi chạy `loadRuntimeAdapter()` dưới Vitest).
+Chạy trên Node + Bun + Deno thông qua adapter (hãy bật `globals: true` trong
+cấu hình Vitest của package khi chạy `loadRuntimeAdapter()` dưới Vitest).
 
 ## Quy trình CI {#ci-workflow}
 
@@ -357,14 +374,14 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## Những gì đã thực hiện {#what-we-covered}
+## Những gì đã bao phủ {#what-we-covered}
 
 | Tầng | Nội dung | Tốc độ |
 | ---- | -------- | ------ |
-| Unit | `UsersService.findById` với repo được mock | ms |
-| Repository | `UserRepo` với cơ sở dữ liệu dùng một lần | hàng chục ms |
-| Tích hợp | Toàn bộ ứng dụng + Netron client | hàng trăm ms |
-| Component | `<UsersPage>` với các service được mock | hàng chục ms |
+| Unit | `UsersService.findById` với repo được mock | vài ms |
+| Repository | `UserRepo` với cơ sở dữ liệu dùng một lần | vài chục ms |
+| Tích hợp | Toàn bộ ứng dụng + Netron client | vài trăm ms |
+| Component | `<UsersPage>` với các service được mock | vài chục ms |
 | E2E | Trình duyệt thật → API thật | vài giây |
 
 Chạy toàn bộ bộ kiểm thử:
@@ -382,11 +399,11 @@ git add .
 git commit -m "step 5: tests across the pyramid"
 ```
 
-## Khắc phục sự cố {#troubleshooting}
+## Xử lý sự cố {#troubleshooting}
 
 | Triệu chứng | Cách khắc phục |
 | ----------- | -------------- |
-| `cannot find module '@my-platform/api-contracts'` trong khi chạy test | Kiểm tra xem đã chạy `pnpm install` sau khi thêm workspace dependency chưa |
+| `cannot find module '@my-platform/api-contracts'` trong bài kiểm thử | Kiểm tra xem đã chạy `pnpm install` sau khi thêm workspace dependency chưa |
 | Vitest bị treo | Await việc ngắt kết nối client và đóng ứng dụng; giải phóng mọi kết nối cơ sở dữ liệu do bài kiểm thử tạo ra |
-| Playwright không khởi động được server | Kiểm tra `webServer.url` có khớp với thực tế hay không |
-| Cảnh báo `act()` trong kiểm thử React | Dùng `findBy*` (bất đồng bộ) thay cho `getBy*` (đồng bộ) |
+| Playwright không khởi động được server | Kiểm tra xem `webServer.url` có khớp với thực tế không |
+| Cảnh báo `act()` trong kiểm thử React | Dùng `findBy*` (bất đồng bộ) thay vì `getBy*` (đồng bộ) |

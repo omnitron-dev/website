@@ -3,29 +3,29 @@ sidebar_position: 1
 id: "it/titan/configuration/overview"
 slug: "/it/docs/titan/configuration/overview"
 title: "Configurazione"
-description: "Configurazione a livelli, validata e ricaricabile a caldo per le applicazioni Titan."
+description: "Configurazione a livelli, validata e con hot reload per le app Titan."
 locale: "it"
 canonicalId: "titan/configuration/overview"
-canonicalSha256: "958386782e4de57f"
+canonicalSha256: "c6d85656dab426b0"
 ---
 
 # Configurazione {#configuration}
 
-`ConfigModule` è uno dei due moduli core caricati automaticamente con ogni
-app Titan (l'altro è `LoggerModule`). Disabilitalo con
-`disableCoreModules: true` se hai bisogno di fornire il tuo.
+`ConfigModule` è uno dei servizi core caricati automaticamente con ogni
+app Titan (insieme a `LoggerModule` e al singleton `Netron` `NETRON_TOKEN`).
+Disabilitalo con `disableCoreModules: true` se devi fornire il tuo.
 
 Questo è il punto di ingresso. Maggiori dettagli in:
 
 - [Sorgenti](./sources.md) — file, env, argv, oggetti, remoto.
-- [Validazione](./validation.md) — configurazione verificata tramite schema all'avvio.
+- [Validazione](./validation.md) — configurazione verificata da schema all'avvio.
 - [Hot Reload](./hot-reload.md) — `ConfigWatcherService` e la callback `onChange`.
 
 ## Il modello mentale {#the-mental-model}
 
-La configurazione è **a livelli**: più sorgenti vengono unite in un unico
+La configurazione è **a livelli**: più sorgenti si fondono in un singolo
 oggetto tipizzato. Le sorgenti successive sovrascrivono quelle precedenti. Opzionalmente
-viene validata rispetto a uno schema Zod.
+validata rispetto a uno schema Zod.
 
 ```typescript
 import { ConfigModule } from '@omnitron-dev/titan/module/config';
@@ -46,10 +46,21 @@ import { ConfigModule } from '@omnitron-dev/titan/module/config';
 class AppModule {}
 ```
 
-`ConfigModule.forRoot` accetta anche `defaults` (valori predefiniti inline in forma abbreviata),
-`cache: { enabled, ttl }`, `global` e `environment`. Per una configurazione asincrona usa
+`ConfigModule.forRoot` accetta anche `defaults` (abbreviazione per i valori predefiniti inline),
+`cache: { enabled, ttl }`, `global` ed `environment`. Per la configurazione asincrona usa
 `ConfigModule.forRootAsync({ useFactory, inject?, imports?, global? })`, e
 per sottoalberi di funzionalità tipizzati usa `ConfigModule.forFeature(name, schema)`.
+
+> **Tre avvertenze su `ConfigModule` in `v0.4.46`:**
+> - `defaults` viene **ignorato ogni volta che viene fornito anche `sources`** — se passi
+>   `sources`, inserisci invece `{ type: 'object', data: defaults }` come primo elemento
+>   in `sources`.
+> - `ConfigModule.forRootAsync({ imports })` **non** collega `imports` al
+>   `DynamicModule` restituito — importa i moduli necessari a `inject` direttamente nel
+>   tuo modulo root o feature.
+> - `ConfigModule.forFeature(name, schema)` registra il proprio provider factory
+>   asincrono validato sotto `createToken(\`Config:${name}\`)` (da
+>   `@omnitron-dev/titan/nexus`), quindi inietta quel token per ricevere la porzione tipizzata.
 
 ## Lettura della configurazione {#reading-config}
 
@@ -73,13 +84,13 @@ class UsersService {
 }
 ```
 
-`get<T>(path, default?)` restituisce il valore al percorso puntato utilizzando il
+`get<T>(path, default?)` restituisce il valore al percorso puntato usando il
 generico `<T>` fornito dal chiamante (**non** viene tipizzato automaticamente dallo
-schema Zod a livello di modulo). Usa `getTyped<T>(schema, path?)` (o
-`ConfigModule.forFeature(name, schema)`) quando vuoi che vengano applicati la validazione Zod,
-i tipi di ritorno inferiti e i valori `.default()` / `.prefault()` di Zod.
+schema Zod a livello di modulo). Usa `getTyped<T>(schema, path?)` (oppure
+`ConfigModule.forFeature(name, schema)`) quando desideri la validazione Zod,
+i tipi di ritorno inferiti e l'applicazione dei valori `.default()` / `.prefault()` di Zod.
 
-### Tramite i decoratori {#through-decorators}
+### Tramite decoratori {#through-decorators}
 
 ```typescript
 import { Service } from '@omnitron-dev/titan';
@@ -91,18 +102,18 @@ class UsersService {
 }
 ```
 
-`@InjectConfig()` da `@omnitron-dev/titan/module/config` è una scorciatoia per il
-decoratore di parametro `@Inject(CONFIG_SERVICE_TOKEN)` — inietta l'**istanza
-`ConfigService`**, non un oggetto di configurazione grezzo. (Nota:
+`@InjectConfig()` da `@omnitron-dev/titan/module/config` è un decoratore di
+parametro abbreviato per `@Inject(CONFIG_SERVICE_TOKEN)` — inietta
+l'**istanza di `ConfigService`**, non un oggetto di configurazione grezzo. (Nota:
 `@omnitron-dev/titan/decorators` esporta un decoratore `@InjectConfig(path)` separato
-basato sullo store di configurazione interno di Nexus.)
+supportato dallo store di configurazione interno di Nexus.)
 
-:::warning{title="Decoratori di configurazione solo per metadati in `v0.4.46`"}
+:::warning{title="Decoratori di configurazione solo metadati in `v0.4.46`"}
 `@Config`, `@ConfigSchema`, `@Configuration`, `@ConfigWatch`,
 `@ConfigDefaults` e `@ConfigProvider` (un decoratore di metodo) da
-`@omnitron-dev/titan/module/config` sono stub solo per metadati in `v0.4.46` e
+`@omnitron-dev/titan/module/config` sono stub solo metadati nella `v0.4.46` e
 **non** sono collegati a `ConfigModule`, `ConfigService` o alla DI di Nexus (`@Config`
-legge `this.__configService`, che non viene impostato da nulla, quindi restituisce sempre
+legge `this.__configService`, che nulla imposta, quindi restituisce sempre
 `undefined`). Inietta sempre `ConfigService` tramite `@Inject(CONFIG_SERVICE_TOKEN)`
 (o `@InjectConfig()`) e sottoscriviti alle modifiche con `config.onChange(...)`.
 :::
@@ -111,29 +122,29 @@ legge `this.__configService`, che non viene impostato da nulla, quindi restituis
 
 Avere uno schema tipizzato per la tua configurazione significa che:
 
-- **Una configurazione errata fallisce all'avvio**, non alla prima chiamata
-  che richiede il valore non valido.
-- **Letture tipizzate di sottoalberi** — `config.getTyped(CacheConfigSchema, 'cache')`
+- **Errori di configurazione causano il crash all'avvio**, non alla prima chiamata
+  che necessita del valore errato.
+- **Letture di sottoalberi tipizzati** — `config.getTyped(CacheConfigSchema, 'cache')`
   e `ConfigModule.forFeature('cache', CacheConfigSchema)` restituiscono il
   tipo Zod inferito con i valori predefiniti applicati.
 - **La documentazione vive nello schema** — chi legge sa quale configurazione
-  accetta l'app semplicemente leggendo lo schema Zod.
+  accetta l'app leggendo lo schema Zod.
 
 ## Quando usare cosa {#when-to-use-what}
 
 | Approccio | Quando |
-| -------- | ---- |
+| --------- | ------ |
 | `ConfigService.get(path, default?)` | Lettura di singole chiavi o percorsi di chiavi dinamici |
 | `ConfigService.getTyped(schema, path?)` | Letture di sottoalberi validate e tipizzate con i valori predefiniti Zod applicati |
-| `ConfigModule.forFeature(name, schema)` | Fornire una porzione validata della configurazione di una funzionalità a un modulo |
+| `ConfigModule.forFeature(name, schema)` | Fornitura di una porzione di configurazione feature validata a un modulo |
 | Costanti a tempo di compilazione | Valori a tempo di compilazione che non cambiano per ambiente |
 
-Per i valori che cambiano in base all'ambiente, usa **sempre** la configurazione —
+Per i valori che cambiano a seconda dell'ambiente, usa **sempre** la configurazione —
 inserire `localhost:5432` hardcoded nel codice ti vincola a un singolo deployment.
 
-## Approfondimenti {#read-on}
+## Per approfondire {#read-on}
 
-- [Sorgenti](./sources.md) — ogni tipo di sorgente e ciò che accetta.
+- [Sorgenti](./sources.md) — ogni tipo di sorgente e cosa accetta.
 - [Validazione](./validation.md) — pattern per gli schemi e gestione degli
   errori.
 - [Hot Reload](./hot-reload.md) — `ConfigWatcherService` e la

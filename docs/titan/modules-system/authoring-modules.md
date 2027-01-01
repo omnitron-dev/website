@@ -144,7 +144,7 @@ export class FooService {
     @Inject(FOO_OPTIONS_TOKEN)        private readonly options: IFooModuleOptions,
     @Inject(LOGGER_SERVICE_TOKEN)     loggerModule: ILoggerModule,
   ) {
-    this.logger = loggerModule.getLogger().child({ context: 'FooService' });
+    this.logger = loggerModule.child({ context: 'FooService' });
   }
 
   async fetch(path: string): Promise<unknown> {
@@ -172,8 +172,9 @@ export class FooService {
 - Inject the options bundle via the dedicated token; **never**
   inject `IFooModuleOptions` directly.
 - Inject the logger so consumers can see what your module is doing.
-- Implement lifecycle interfaces (`OnInit`, `OnStart`, `OnStop`,
-  `OnDestroy`) if your service holds resources.
+- Implement provider lifecycle hooks (`OnInit`, `OnDestroy` / `dispose`) on
+  your services if they hold resources, and module hooks (`onStart`, `onStop`)
+  on your `@Module` class (`IModule`) when the module manages external lifecycles.
 
 ## Step 4 — write the module class {#step-4--write-the-module-class}
 
@@ -405,8 +406,8 @@ When your module is ready to share, verify:
   imports
 - [ ] Every DI token is typed (`createToken<T>(name)`)
 - [ ] The main service is `@Injectable()`
-- [ ] Lifecycle hooks (`onInit`/`onStart`/`onStop`/`onDestroy`)
-  implemented where state requires
+- [ ] Lifecycle hooks (`onInit` / `onDestroy` on providers; `onStart` /
+  `onStop` on `@Module` classes) implemented where state requires
 - [ ] Options interface is fully documented with JSDoc
 - [ ] README follows the official-module shape
 - [ ] Health indicator exported if module owns an external dependency

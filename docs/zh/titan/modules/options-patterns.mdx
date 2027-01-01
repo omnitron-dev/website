@@ -3,15 +3,15 @@ sidebar_position: 4
 id: "zh/titan/modules/options-patterns"
 slug: "/zh/docs/titan/modules/options-patterns"
 title: "选项模式"
-description: "各模块中 forRoot / forRootAsync / forFeature / forWorker 的使用方式。"
+description: "各模块中的 forRoot / forRootAsync / forFeature / forWorker 用法。"
 locale: "zh"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "67e2a10bd23faa9e"
+canonicalSha256: "d241fc8cd55c3b73"
 ---
 
 # 选项模式 {#options-patterns}
 
-各模块工厂方法虽然名称相同，但选项结构与生命周期行为并不完全一致。本支持矩阵记录了各模块提供的工厂方法；如需了解必需的提供者与副作用，请查阅对应模块的文档。Relay 则通过直接构造来使用。
+各模块工厂方法虽然共享相同的名称，但选项结构与生命周期行为并不完全相同。本支持矩阵记录了各模块提供哪些工厂方法；具体所需的提供者（provider）与副作用请查阅对应模块的文档。其中 relay 模块直接通过构造函数实例化。
 
 ## 支持矩阵 {#support-matrix}
 
@@ -19,36 +19,38 @@ canonicalSha256: "67e2a10bd23faa9e"
 
 | 模块 | `forRoot` | `forRootAsync` | `forFeature` | `forWorker` |
 | ----------------------------- | :-------: | :------------: | :----------: | :---------: |
-| `titan-auth`                  |     ✓     |       ✓        |       —      |       —     |
-| `titan-cache`                 |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-database`              |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-discovery`             |     ✓     |       —        |       —      |       —     |
-| `titan-events`                |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-health`                |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-lock`                  |     ✓     |       ✓        |       —      |       —     |
+| `titan-auth` | ✓ | ✓ | — | — |
+| `titan-cache` | ✓ | ✓ | ✓ | — |
+| `titan-database` | ✓ | ✓ | ✓ | — |
+| `titan-discovery` | ✓ | — | — | — |
+| `titan-events` | ✓ | ✓ | ✓ | — |
+| `titan-health` | ✓ | ✓ | ✓ | — |
+| `titan-lock` | ✓ | ✓ | — | — |
 | `titan-lumen` | ✓ | ✓ | — | — |
 | `titan-mailer` | ✓ | ✓ | — | — |
 | `titan-storage` | ✓ | — | — | — |
-| `titan-metrics`               |     ✓     |       ✓        |       —      |       —     |
-| `titan-notifications`         |     ✓     |       ✓        |       —      |       ✓     |
-| `titan-pm`                    |     ✓     |       ✓        |       —      |       —     |
-| `titan-ratelimit`             |     ✓     |       ✓        |       —      |       —     |
-| `titan-redis`                 |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
-| `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
+| `titan-metrics` | ✓ | ✓ | — | — |
+| `titan-notifications` | ✓ | ✓ | — | ✓ |
+| `titan-pm` | ✓ | ✓ | — | — |
+| `titan-ratelimit` | ✓ | ✓ | — | — |
+| `titan-redis` | ✓ | ✓ | ✓ | — |
+| `titan-scheduler` | ✓ | ✓ | ✓ | — |
+| `titan-telemetry-relay` | — | — | — | — |
 
-> `titan-telemetry-relay` **不提供** Module 类。如需接入依赖注入，请直接使用 `new TelemetryRelayService(options)` 构造实例，并通过 `useValue` 提供者进行绑定。
+> `titan-telemetry-relay` **不提供** Module 类。请直接使用
+> `new TelemetryRelayService(options)`，并在需要接入依赖注入（DI）时通过
+> `useValue` 提供者进行绑定。
 
 <span class="module-badge">内置 · @omnitron-dev/titan · config + logger</span>
 
-内置模块也遵循相同的模式：
+内置模块也遵循相同模式：
 
 | 模块 | `forRoot` | `forRootAsync` | `forFeature` |
 | ---------- | :-------: | :------------: | :----------: |
-| `config`   |     ✓     |       ✓        |       ✓      |
-| `logger`   |     ✓     |       ✓        |       —      |
+| `config` | ✓ | ✓ | ✓ |
+| `logger` | ✓ | ✓ | — |
 
-`ConfigModule.forFeature(name, schema?)` 会为指定的配置子树导出一个提供者，并在传入 schema 时对其进行校验。它不会加载额外的配置源。
+`ConfigModule.forFeature(name, schema?)` 会导出指定配置子树的提供者，并在传入 schema 时对其进行校验。它不会加载单独的配置源。
 
 ## `forRoot(options)` — 同步配置 {#forrootoptions--synchronous-configuration}
 
@@ -69,13 +71,13 @@ canonicalSha256: "67e2a10bd23faa9e"
 class AppModule {}
 ```
 
-适用场景：
+适用情况：
 - 选项来自字面量对象或读取 `process.env`。
-- 无需依赖其他模块的服务来计算选项。
+- 不需要借助其他模块的服务来计算选项。
 
 ## `forRootAsync({ useFactory, inject?, imports? })` — 依赖注入驱动 {#forrootasync-usefactory-inject-imports---di-driven}
 
-当选项依赖于其他模块的服务（最常见的是 `ConfigService`）时，请使用异步变体。
+当选项依赖其他模块的服务（最常见的是 `ConfigService`）时，请使用异步变体。
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -99,20 +101,20 @@ import { CONFIG_SERVICE_TOKEN, ConfigService }
 class AppModule {}
 ```
 
-工厂函数特性：
+该工厂函数：
 - 按 `inject` 中声明的顺序接收注入的依赖项。
-- 返回与 `forRoot()` 相同结构的 `options` 对象。
-- 支持同步或异步函数（`async (config) => {...}` 亦可）。
+- 返回与 `forRoot()` 相同结构的 `options`。
+- 可以是同步函数，也可以是异步函数（如 `async (config) => {...}`）。
 
-### 将额外模块导入工厂作用域 {#importing-extra-modules-into-the-factory-scope}
+### 向工厂作用域导入额外模块 {#importing-extra-modules-into-the-factory-scope}
 
-如果工厂函数依赖的服务未全局导出，请导入其所属模块：
+如果你的工厂函数依赖未全局导出的服务，请导入其宿主模块：
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),
@@ -133,11 +135,12 @@ NotificationsModule.forRootAsync({
 })
 ```
 
-具体支持情况请参考各模块文档——`titan-notifications` 支持 `useClass` 和 `useExisting`，但并非所有模块都统一支持。
+请参考各模块独立文档 —— `useClass` 和 `useExisting` 由
+`titan-notifications` 支持，但并非所有模块都统一支持。
 
-## `forFeature(...)` — 注册额外资源 {#forfeature--register-additional-resources}
+## `forFeature(...)` — 注册附加资源 {#forfeature--register-additional-resources}
 
-`forFeature` 用于在全局模块绑定**之后**，按特性*追加*局部配置。具体参数形态因模块而异。
+`forFeature` 用于在全局模块绑定**之后**，*追加*按特性划分的配置。具体参数结构因模块而异。
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -153,7 +156,7 @@ NotificationsModule.forRootAsync({
 class UsersModule {}
 ```
 
-每个仓储（repository）都可通过类引用进行注入；底层使用的 `Database` 连接是由全局 `TitanDatabaseModule.forRoot(...)` 注册的连接。
+每个仓库（repository）都可以通过类引用直接注入；底层的 `Database` 连接使用的是全局 `TitanDatabaseModule.forRoot(...)` 注册的实例。
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
 
@@ -169,11 +172,11 @@ class UsersModule {}
 class CacheLayerModule {}
 ```
 
-每个名称都会解析为各自独立的缓存配置。若要共享 L2 后端，必须显式配置适配器选项；具名缓存不会自动共享同一个存储实例。
+每个名称都会解析各自的缓存配置。若要共享 L2 后端，需要显式传入适配器选项；命名缓存不会自动共享同一个存储实例。
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
-实际签名为 `EventsModule.forFeature({ events?, schemas? })`。它会注册包含这些值的特性级局部符号，但当前的发现服务与校验服务并不会消费它们。它并非提供者发现 API。请将监听器类注册为普通提供者，并通过 `EventValidationService` 显式注册与校验 schema。
+实际签名为 `EventsModule.forFeature({ events?, schemas? })`。它会注册包含这些值的特性局部符号（symbol），但当前的发现服务与校验服务并不会消费它们。它并非提供者发现 API。请将监听器类注册为普通提供者，并通过 `EventValidationService` 显式注册和校验 schema。
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
@@ -193,7 +196,7 @@ class FeatureModule {}
 
 ### `titan-redis.forFeature(clients)` {#titan-redisforfeatureclients}
 
-添加具名 Redis 客户端：
+添加命名 Redis 客户端：
 
 ```typescript
 @Module({
@@ -204,7 +207,7 @@ class FeatureModule {}
 class MultiClientModule {}
 ```
 
-通过令牌工厂注入：
+通过 token 工厂进行注入：
 
 ```typescript
 import { getRedisClientToken } from '@omnitron-dev/titan-redis';
@@ -221,13 +224,13 @@ constructor(
 
 ## `forWorker(...)` — 独立运行时 {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` 用于绑定应用目标解析器、持久化器及实时信号发送器令牌，并注册 `NotificationWorkerService`。它不会创建传输层、启动消费者，也不会实现 SMTP/SMS/推送投递逻辑。
+`NotificationsModule.forWorker` 用于绑定应用目标解析器、持久化器以及实时信令 token，并注册 `NotificationWorkerService`。它不会创建传输通道、启动消费者，也不会实现 SMTP/SMS/推送投递逻辑。
 
-应用需要在依赖就绪后调用 `worker.start(rawRedis, options?)`，并在关闭调用方持有的连接前等待 `worker.stop()` 完成。该工作器消费由 `NotificationPublisher` 发布的 `NotificationEvent` schema，而非 `NotificationsService.send` 的延迟执行版本。详见[通知工作器指南](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)。
+应用在依赖就绪后调用 `worker.start(rawRedis, options?)`，并在关闭由调用方持有的连接前 `await worker.stop()`。该 Worker 消费由 `NotificationPublisher` 发布的 `NotificationEvent` schema，而不是 `NotificationsService.send` 的延迟执行版本。详见[通知 Worker 指南](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)。
 
 ## 全局模块与作用域模块 {#global-vs-scoped-modules}
 
-大多数模块都支持 `isGlobal: true`（或在返回的 `DynamicModule` 中设置 `global: true`）——启用后，该模块的导出无需显式重新导入即可对所有其他模块可见。
+大多数模块接受 `isGlobal: true`（或在返回的 `DynamicModule` 中设置 `global: true`）——设置后，该模块的导出项无需显式重新导入即可对所有其他模块可见。
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
@@ -236,8 +239,8 @@ TitanRedisModule.forRoot({ config, isGlobal: true });
 | 适用场景 | 建议 |
 | ------------------------------------------------- | ------------------------------- |
 | 基础设施（config、logger、redis、database） | `isGlobal: true` |
-| 特性模块（业务逻辑） | 保持作用域隔离 |
-| 测试环境 | 保持作用域隔离——更易于覆盖 |
+| 特性模块（你的业务逻辑） | 保持作用域模块（scoped） |
+| 测试环境 | 保持作用域模块 —— 更易于覆盖 |
 
 ## `forRootAsync` 的异步生命周期 {#async-lifecycle-of-forrootasync}
 
@@ -257,23 +260,23 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-每次应用启动时，工厂函数会在其声明的 `inject:` 依赖解析完成后被调用**一次**。随后使用解析得到的选项来实例化模块的服务。
+每次应用启动时，工厂函数会在其声明的 `inject:` 依赖解析完成后被调用**一次**。随后使用解析得到的选项实例化该模块的服务。
 
-## 常见陷阱 {#common-gotchas}
+## 常见注意事项 {#common-gotchas}
 
-- **`inject:` 顺序必须与工厂函数参数一致。** 数组顺序错位会静默地将错误的服务传给错误的参数。建议使用具名解构与元组类型注解：
+- **`inject:` 顺序必须与工厂函数参数一致。** 顺序错乱的数组会静默地将错误的服务传给错误的参数。建议优先使用命名解构与元组类型约束：
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **在 `forRoot` 之前调用 `forFeature`** — 必须先绑定全局模块，否则 `forFeature` 将找不到可挂载的目标。`Application.create({ modules: [GlobalModule, FeatureModule] })` 会根据依赖图自动解析顺序，但如果手动在 `imports: []` 中加载模块，请务必先列出 `forRoot`。
-- **误以为一次 Redis 注册即可连接所有模块。** `lock` 和 `discovery` 可以使用管理器，`notifications` 可能会创建专用连接，而 `cache` 需要适配器。请遵循各模块自身的连接契约。
-- **多次调用 `forRoot`。** 工厂函数可能会注册相同的令牌；请勿依赖未成文的“后调用覆盖前者”规则。请使用包内支持的具名资源以及显式的测试覆盖机制。
-- **`forRootAsync` 工厂函数抛出异常。** 抛出异常会中止应用启动——错误会从容器的异步解析阶段向外传播（Nexus DI 层会针对解析失败抛出 `ResolutionError` / `AsyncResolutionError`）。切勿捕获并静默记录日志后吞掉异常；请让其直接崩溃，以便运维人员及时发现配置错误。
+- **在 `forRoot` 之前调用 `forFeature`** —— 必须先绑定全局模块，否则 `forFeature` 找不到可挂载的目标。`Application.create({ modules: [GlobalModule, FeatureModule] })` 会根据依赖图解析顺序，但如果你在 `imports: []` 中手动加载它们，请将 `forRoot` 放在前面。
+- **误以为注册一次 Redis 就能接入所有模块。** 分布式锁与发现服务可以使用管理器，通知模块可能会创建专用连接，而缓存模块则需要适配器。请遵循各模块的连接契约。
+- **重复调用 `forRoot`。** 工厂可能会注册相同的 token；请勿依赖未成文的“后调用覆盖前调用”规则。应使用包支持的命名资源，并在测试中使用显式覆盖。
+- **`forRootAsync` 工厂函数抛出异常。** 抛出异常会中止启动 —— 错误会从容器的异步解析过程中传播出来（Nexus DI 层会针对解析失败抛出 `ResolutionError` / `AsyncResolutionError`）。切勿记录日志后吞掉异常；让进程直接崩溃，以便运维人员及时发现配置错误。
 
-## 迁移提示 — 从同步到异步 {#migration-tip--sync-to-async}
+## 迁移提示 — 从同步迁移到异步 {#migration-tip--sync-to-async}
 
-初期可先使用 `forRoot({...})`。当需要从 `ConfigService`（或其他任何服务）获取值时，只需将调用切换为 `forRootAsync({useFactory, inject})` 即可。选项对象的结构保持完全一致——只需更换外层包装。
+可以先从 `forRoot({...})` 开始。一旦需要来自 `ConfigService`（或其他任何服务）的值，只需将调用切换为 `forRootAsync({useFactory, inject})`。选项对象的结构保持完全一致 —— 变化的只有外层包装方式。
 
 ```typescript
 // Before
@@ -288,7 +291,7 @@ TitanRedisModule.forRootAsync({
 
 ## 另请参阅 {#see-also}
 
-- [模块关系图](./module-map.mdx) — 可视化依赖图谱
-- [令牌与 RPC 参考](./tokens-reference.mdx) — `inject:` 中可传入的内容
+- [模块概览图](./module-map.mdx) — 可视化依赖关系图
+- [Token 与 RPC 参考](./tokens-reference.mdx) — `inject:` 中可传入的内容说明
 - [模块系统 / 动态模块](../modules-system/dynamic-modules.md) — 支撑上述模式的底层 `DynamicModule` 机制
-- [编写模块](../modules-system/authoring-modules.md) — 如何在自定义模块中实现这些模式
+- [编写模块](../modules-system/authoring-modules.md) — 构建自定义模块时如何实现这些模式

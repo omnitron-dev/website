@@ -6,16 +6,16 @@ title: "Truy vết"
 description: "Lan truyền ngữ cảnh truy vết tương thích W3C, không phụ thuộc thư viện ngoài."
 locale: "vi"
 canonicalId: "titan/tracing"
-canonicalSha256: "75c40e3c1c6758ac"
+canonicalSha256: "6563aa71251bb62d"
 ---
 
 # Truy vết {#tracing}
 
-Titan đi kèm một tầng truy vết tối giản giúp mang theo ngữ cảnh tương thích với `traceparent` của W3C xuyên suốt các phạm vi bất đồng bộ thông qua `AsyncLocalStorage`. Không cần cài đặt OpenTelemetry SDK.
+Titan cung cấp một lớp truy vết tối giản giúp mang ngữ cảnh tương thích chuẩn W3C `traceparent` xuyên suốt các phạm vi bất đồng bộ thông qua `AsyncLocalStorage`. Không cần đến OpenTelemetry SDK.
 
-Đây là lớp nền tảng. Để có khả năng quan sát toàn diện (xuất các span tới collector, exemplar, sampling), hãy tích hợp thêm [`titan-telemetry-relay`](./modules/telemetry-relay) hoặc giải pháp OTel của riêng bạn ở tầng trên.
+Đây là lớp nền tảng. Để có khả năng quan sát toàn diện (xuất các span sang collector, exemplar, lấy mẫu), hãy tích hợp thêm [`titan-telemetry-relay`](./modules/telemetry-relay) hoặc giải pháp OTel của riêng bạn lên trên.
 
-## API công khai {#public-surface}
+## Giao diện công khai {#public-surface}
 
 ```typescript
 import {
@@ -51,7 +51,7 @@ interface TraceContext {
 }
 ```
 
-Tên trường là `flags` (không phải `traceFlags`), và **không** có trường `traceState` — kiểu dữ liệu này chỉ chứa phần định danh của ngữ cảnh truy vết W3C. Nó có tính bất biến (immutable); hãy tạo các ngữ cảnh con bằng `startSpan()` thay vì sửa đổi trực tiếp.
+Trường dữ liệu là `flags` (không phải `traceFlags`), và **không** có trường `traceState` — kiểu dữ liệu này chỉ chứa phần định danh của ngữ cảnh truy vết chuẩn W3C. Nó mang tính bất biến (immutable); hãy tạo các ngữ cảnh con bằng `startSpan()` thay vì sửa đổi trực tiếp.
 
 Các hằng số:
 
@@ -68,7 +68,7 @@ TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-Trả về `undefined` nếu không có truy vết nào đang hoạt động trong phạm vi bất đồng bộ hiện tại.
+Trả về `undefined` nếu không có trace nào đang hoạt động trong phạm vi bất đồng bộ hiện tại.
 
 ## Thiết lập ngữ cảnh {#establishing-a-context}
 
@@ -83,7 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` thiết lập `ctx` trong suốt thời gian thực thi của `fn` (đồng bộ hoặc bất đồng bộ) thông qua `AsyncLocalStorage`, sau đó khôi phục lại ngữ cảnh trước đó. `makeTraceContext` là hàm tiện ích để khởi tạo nhanh một đối tượng ngữ cảnh với `flags` mặc định là `SAMPLED`.
+`withTrace(ctx, fn)` thiết lập `ctx` trong suốt thời gian thực thi của `fn` (đồng bộ hoặc bất đồng bộ) thông qua `AsyncLocalStorage`, sau đó khôi phục lại ngữ cảnh trước đó. `makeTraceContext` là hàm tiện ích để tạo một đối tượng ngữ cảnh với `flags` mặc định là `SAMPLED`.
 
 ## Bắt đầu một span {#starting-a-span}
 
@@ -100,25 +100,26 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` trả về một `TraceContext` mới: giữ nguyên `traceId`, tạo `spanId` mới và gán `parentSpanId` bằng span được kế thừa. Nếu không có span cha (và không có truy vết hiện tại), hàm sẽ khởi tạo một truy vết gốc (root trace) mới. Tại đây **không** có vòng đời span, thuộc tính hay `end()` — module này chỉ đảm nhiệm việc lan truyền ngữ cảnh. Việc đo thời gian, gắn thuộc tính và xuất span thuộc về tầng telemetry (module relay hoặc một OTel sink) ở phía trên.
+`startSpan(parent?)` trả về một `TraceContext` mới: giữ nguyên `traceId`, tạo mới `spanId`, và gán `parentSpanId` bằng span kế thừa. Nếu không có ngữ cảnh cha (và không có trace hiện tại nào tồn tại), hàm sẽ khởi tạo một root trace mới. Tại đây **không** có vòng đời span, thuộc tính (attributes) hay hàm `end()` — module này chỉ đảm nhiệm việc lan truyền ngữ cảnh. Việc đo thời gian span, gắn thuộc tính và xuất dữ liệu thuộc về lớp telemetry (module relay hoặc một OTel sink) ở tầng trên.
 
 ## Header `traceparent` theo chuẩn W3C {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron sử dụng các hàm hỗ trợ này ở nội bộ để lan truyền ngữ cảnh truy vết qua các lời gọi RPC.
+Ở phiên bản `v0.4.46`, `@omnitron-dev/titan/tracing` là một thành phần lan truyền độc lập — Netron **không** tự động trích xuất hoặc chèn header `traceparent` qua các lời gọi RPC. Hãy kết nối `extractTraceparent(req.headers)` + `withTrace` trong HTTP middleware của bạn và đính kèm `formatTraceparent(currentTrace())` vào các lời gọi đi ra ngoài khi cần lan truyền trace xuyên qua ranh giới giữa các tiến trình.
 
 ## Lan truyền thủ công {#manual-propagation}
 
-`AsyncLocalStorage` không tự động lan truyền qua các worker thread, ranh giới hàng đợi (queue), hoặc một số cơ chế Promise pool nhất định. Hãy nắm bắt và khôi phục ngữ cảnh một cách thủ công:
+`AsyncLocalStorage` không tự động lan truyền qua các worker thread, ranh giới hàng đợi (queue), hoặc một số triển khai Promise pool. Hãy lưu giữ và khôi phục thủ công:
 
 ```typescript
 const captured = currentTrace();
@@ -132,11 +133,11 @@ worker.on('message', async ({ work, trace }) => {
 });
 ```
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Các phản mẫu (Anti-patterns) {#anti-patterns}
 
 - **Đọc ngữ cảnh truy vết thủ công bên trong logic nghiệp vụ.**
-  Điều này làm mất đi ý nghĩa của cơ chế tự động. Hãy tin tưởng vào khả năng lan truyền của framework; để ngữ cảnh truy vết tự động gắn vào log và các lời gọi ở tầng dưới.
-- **Đưa trace ID vào payload lỗi.** Lỗi có cấu trúc riêng của nó. Việc đối chiếu truy vết diễn ra tại hệ thống tổng hợp log dựa trên `traceId`, không phải bằng cách truyền ID vào đối tượng lỗi.
-- **Bỏ qua `withTrace` khi vượt qua ranh giới bất đồng bộ.** Một ngữ cảnh truy vết không được lan truyền qua worker thread sẽ khiến các tác vụ phía sau bị mất liên kết. Hãy nắm bắt và khôi phục ngữ cảnh đầy đủ.
+  Làm mất đi ý nghĩa của cơ chế tự động. Hãy gắn `extractTraceparent` / `withTrace` một lần tại ranh giới tiếp nhận yêu cầu (ingress) và `formatTraceparent(currentTrace())` trong lớp bọc giao vận đầu ra để các phương thức nghiệp vụ không bị phụ thuộc vào chi tiết truy vết.
+- **Đưa Trace ID vào payload lỗi.** Các đối tượng lỗi mang cấu trúc riêng của chúng. Việc đối chiếu trace diễn ra trong hệ thống tổng hợp log thông qua `traceId`, không phải bằng cách truyền ID vào trong lỗi.
+- **Bỏ qua `withTrace` khi đi qua các ranh giới bất đồng bộ.** Một ngữ cảnh truy vết không được lan truyền qua worker thread sẽ khiến phần công việc phía sau không thể liên kết được với trace gốc. Hãy luôn lưu giữ và khôi phục ngữ cảnh.
 
-→ Quay lại [Tổng quan Titan](./overview.md).
+→ Quay lại [Tổng quan về Titan](./overview.md).

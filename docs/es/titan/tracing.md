@@ -6,19 +6,14 @@ title: "Trazado"
 description: "Propagación de contexto de traza compatible con W3C, sin dependencias."
 locale: "es"
 canonicalId: "titan/tracing"
-canonicalSha256: "75c40e3c1c6758ac"
+canonicalSha256: "6563aa71251bb62d"
 ---
 
 # Trazado {#tracing}
 
-Titan incluye una capa mínima de trazado que transporta un contexto
-compatible con `traceparent` de W3C entre ámbitos asíncronos mediante
-`AsyncLocalStorage`. No se requiere ningún SDK de OpenTelemetry.
+Titan incluye una capa mínima de trazado que transporta un contexto compatible con `traceparent` de W3C a través de ámbitos asíncronos mediante `AsyncLocalStorage`. No se requiere ningún SDK de OpenTelemetry.
 
-Esta es la base. Para una observabilidad completa (spans exportados
-a un recolector, ejemplares, muestreo), añade encima
-[`titan-telemetry-relay`](./modules/telemetry-relay) o tu propia
-integración con OTel.
+Esta es la base. Para obtener observabilidad completa (spans exportados a un recopilador, ejemplares, muestreo), agrega [`titan-telemetry-relay`](./modules/telemetry-relay) o tu propia integración con OTel encima.
 
 ## Superficie pública {#public-surface}
 
@@ -56,10 +51,7 @@ interface TraceContext {
 }
 ```
 
-El campo es `flags` (no `traceFlags`), y **no** hay campo
-`traceState` — el tipo incluye únicamente la parte identificadora del
-contexto de traza W3C. Es inmutable; genera hijos con
-`startSpan()` en lugar de mutarlo.
+El campo se llama `flags` (no `traceFlags`), y **no** hay ningún campo `traceState` — el tipo solo incluye la parte del identificador del contexto de traza de W3C. Es inmutable; genera elementos secundarios con `startSpan()` en lugar de mutarlo.
 
 Constantes:
 
@@ -76,8 +68,7 @@ TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-Devuelve `undefined` si no hay ninguna traza activa en el ámbito
-asíncrono actual.
+Devuelve `undefined` si no hay ninguna traza activa en el ámbito asíncrono actual.
 
 ## Establecimiento de un contexto {#establishing-a-context}
 
@@ -92,10 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` instala `ctx` durante la ejecución de `fn` (síncrona
-o asíncrona) mediante `AsyncLocalStorage` y luego restaura el contexto
-anterior. `makeTraceContext` es una utilidad para construir un literal
-de contexto con `flags` establecido por defecto en `SAMPLED`.
+`withTrace(ctx, fn)` instala `ctx` durante la ejecución de `fn` (síncrona o asíncrona) mediante `AsyncLocalStorage` y luego restaura el contexto anterior. `makeTraceContext` es una función de conveniencia para construir un literal de contexto con `flags` establecido en `SAMPLED` de forma predeterminada.
 
 ## Inicio de un span {#starting-a-span}
 
@@ -112,34 +100,26 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` devuelve un nuevo `TraceContext`: el mismo `traceId`,
-un nuevo `spanId` y `parentSpanId` asignado al span heredado. Si no
-existe ningún padre (ni ninguna traza actual), crea una nueva traza raíz.
-Aquí **no** hay ciclo de vida del span, atributos ni `end()` — este
-módulo es únicamente de propagación. La medición de tiempos, los atributos
-y la exportación pertenecen a una capa de telemetría superior (el módulo
-relay o un destino OTel).
+`startSpan(parent?)` devuelve un nuevo `TraceContext`: el mismo `traceId`, un nuevo `spanId` y `parentSpanId` establecido en el span heredado. Si no existe ningún elemento principal (ni ninguna traza actual), crea una nueva traza raíz. Aquí **no** hay ciclo de vida del span, atributos ni `end()` — este módulo es únicamente para propagación. La medición de tiempos, los atributos y la exportación de spans pertenecen a una capa de telemetría superior (el módulo relay o un sumidero OTel).
 
-## Cabecera `traceparent` de W3C {#w3c-traceparent-header}
+## Encabezado `traceparent` de W3C {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron utiliza estos helpers internamente para propagar el contexto de
-traza entre llamadas RPC.
+En `v0.4.46`, `@omnitron-dev/titan/tracing` es una primitiva de propagación independiente — Netron **no** extrae ni inyecta automáticamente encabezados `traceparent` en las llamadas RPC. Conecta `extractTraceparent(req.headers)` + `withTrace` en tu middleware HTTP y adjunta `formatTraceparent(currentTrace())` en las llamadas salientes al propagar trazas a través de los límites de procesos.
 
 ## Propagación manual {#manual-propagation}
 
-`AsyncLocalStorage` no se propaga a través de worker threads, límites
-de colas ni algunas implementaciones de pools de Promesas. Captura y
-restaura el contexto manualmente:
+`AsyncLocalStorage` no se propaga a través de worker threads, límites de colas ni algunas implementaciones de grupos de Promesas. Captura y restaura el contexto manualmente:
 
 ```typescript
 const captured = currentTrace();
@@ -155,15 +135,8 @@ worker.on('message', async ({ work, trace }) => {
 
 ## Antipatrones {#anti-patterns}
 
-- **Leer el contexto de traza manualmente dentro de la lógica de negocio.**
-  Anula su propósito. Confía en la propagación del framework; deja que
-  el contexto de traza se adjunte automáticamente a los registros y a las
-  llamadas descendentes.
-- **IDs de traza en los payloads de error.** Los errores llevan su propia
-  estructura. La correlación de trazas ocurre en el agregador de registros
-  mediante `traceId`, no pasando el ID en el error.
-- **Omitir `withTrace` entre límites asíncronos.** Un contexto de traza
-  que no se propaga a través de un worker thread deja el trabajo
-  posterior sin correlación. Captura y restaura.
+- **Leer el contexto de traza manualmente dentro de la lógica de negocio.** Anula el propósito. Conecta `extractTraceparent` / `withTrace` una sola vez en el límite de entrada y `formatTraceparent(currentTrace())` en tu envoltorio de transporte saliente para que los métodos de negocio permanezcan agnósticos al trazado.
+- **IDs de traza en las cargas útiles de error.** Los errores llevan su propia estructura. La correlación de trazas se realiza en el agregador de registros mediante `traceId`, no pasando el ID en el error.
+- **Omitir `withTrace` a través de límites asíncronos.** Un contexto de traza que no se propaga a través de un worker thread deja el trabajo posterior sin correlación. Captúralo y restáuralo.
 
-→ Volver a la [Descripción general de Titan](./overview.md).
+→ Volver a [Resumen de Titan](./overview.md).

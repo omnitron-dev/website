@@ -261,10 +261,16 @@ typed as a method decorator, and Netron's authorizer only inspects method-level
 To enforce a default policy across every method of a service while overriding
 individual methods, register a service ACL on `AuthorizationManager` (using
 `__override: true` on a method ACL to replace the service default) and enable
-`authDefaultDeny: true` on `netron.configureAuth(...)` — or pass
-`{ authDefaultDeny: true }` directly to `new AuthorizationManager(logger, { authDefaultDeny: true })`
-for standalone ACL checks (requiring a matching ACL before super-admin bypass;
-standalone `AuthorizationManager` does not inspect method decorators):
+`authDefaultDeny: true` in `NetronOptions` — via
+`new Netron(logger, { authDefaultDeny: true })` or
+`Application.create({ config: { netron: { authDefaultDeny: true } } })`
+(note: `netron.configureAuth(...)` only accepts
+`{ tokenTransport?, allowedOrigins?, httpSecurity? }` and does not accept
+`authDefaultDeny`). For standalone ACL checks outside `Netron`, pass
+`{ authDefaultDeny: true }` directly to
+`new AuthorizationManager(logger, { authDefaultDeny: true })` (requiring a
+matching ACL before super-admin bypass; standalone `AuthorizationManager` does
+not inspect method decorators):
 
 ```typescript
 authorizationManager.registerServiceACL('orders@1.0.0', {

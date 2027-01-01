@@ -3,22 +3,24 @@ sidebar_position: 2
 id: "uk/titan/best-practices/error-handling"
 slug: "/uk/docs/titan/best-practices/error-handling"
 title: "Обробка помилок"
-description: "Викидання правильної помилки в правильному місці для правильної сторони виклику."
+description: "Викидання правильної помилки, у правильному місці та для правильного викликача."
 locale: "uk"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Обробка помилок {#error-handling}
 
-Три правила й кілька патернів.
+Три правила та кілька патернів.
 
-## Правило 1 — Викидайте типізовані помилки на межі {#rule-1--throw-typed-errors-at-the-boundary}
+## Правило 1 — Викидайте типізовані помилки на межі системи {#rule-1--throw-typed-errors-at-the-boundary}
 
-Кожен метод із `@Public` має викидати `TitanError` (через простір імен
-`Errors` або його підкласи) для збоїв, видимих клієнту. Нативна
-`Error` перетворюється на `INTERNAL_ERROR` (статус 500) — ваш клієнт
-бачить непрозору помилку сервера.
+Кожен метод із декоратором `@Public` повинен викидати `TitanError` (через простір імен
+`Errors` або його підкласи) для збоїв, видимих клієнту. Через HTTP нативна помилка
+`Error` перетворюється на непрозору `500 INTERNAL_ERROR`; через бінарні транспорти
+(WebSocket, TCP, Unix) її сире повідомлення передається мережею через msgpack ext `126`.
+Використання `TitanError` забезпечує клієнтам узгоджений та продуманий контракт
+для кожного транспорту.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -30,8 +32,8 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Фреймворк зберігає код, статус і деталі під час передавання мережею.
-Клієнти можуть виконати `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+Фреймворк зберігає код, статус і деталі під час передачі мережею.
+Клієнти можуть перевірити `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
 і реагувати на типізовану помилку.
 
 ## Правило 2 — Не перехоплюйте те, що не можете обробити {#rule-2--dont-catch-what-you-cant-handle}
@@ -46,8 +48,8 @@ try {
 }
 ```
 
-Тепер сторона виклику отримує `null` із двох різних причин (відсутність
-даних або збій). Помилка вище за рівнем стає невидимою.
+Тепер викликач отримує `null` з двох різних причин (відсутність даних або
+збій). Помилка вищого рівня стає невидимою.
 
 Краще:
 
@@ -55,7 +57,7 @@ try {
 return await this.upstream.fetch();   // let the error propagate
 ```
 
-Або, якщо вам потрібне резервне значення:
+Або, якщо потрібен резервний варіант:
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -71,13 +73,13 @@ try {
 }
 ```
 
-Перехоплюйте те, що можете обробити. Повторно викидайте те, що не можете.
+Перехоплюйте те, що можете обробити. Прокидайте далі те, що не можете.
 
-## Правило 3 — Режими збоїв мають бути явними {#rule-3--failure-modes-should-be-explicit}
+## Правило 3 — Режими відмови мають бути явними {#rule-3--failure-modes-should-be-explicit}
 
-Метод, який може завершитися збоєм різними способами, має сигналізувати
-про них різними значеннями `ErrorCode`. Сторони виклику розгалужуються
-за кодом, а не шляхом парсингу повідомлення.
+Метод, який може завершитися невдачею по-різному, повинен сигналізувати про це
+різними значеннями `ErrorCode`. Викликачі розгалужують логіку за кодом, а не за
+парсингом тексту повідомлення.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -122,15 +124,16 @@ class BillingAccounts {
 ```
 
 Клієнт перевіряє код помилки (або використовує
-`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) для
-розрізнення.
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`), щоб
+розрізнити причину.
 
 ## Патерни {#patterns}
 
 ### Обгортання сторонніх помилок {#wrap-third-party-errors}
 
-Зовнішні бібліотеки викидають власні класи помилок. Обгортайте їх на
-межі, щоб решта вашого коду (і ваші клієнти) бачили помилки Titan:
+Зовнішні бібліотеки викидають власні класи помилок. Обгортайте їх на межі
+системи, щоб решта вашого коду (і ваші клієнти) бачили помилки
+Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -149,9 +152,9 @@ async findById(id: string) {
 
 ### Використання поля cause {#use-the-cause-field}
 
-Сучасні помилки JavaScript підтримують `cause`. `Errors.internal` приймає
-вихідну помилку другим аргументом, тож ви можете об'єднувати збої в
-ланцюжок, не втрачаючи першопричину:
+Сучасні помилки JavaScript підтримують поле `cause`. `Errors.internal` приймає
+початкову помилку другим аргументом, тож ви можете об'єднувати збої в ланцюжок,
+не втрачаючи першопричину:
 
 ```typescript
 try {
@@ -164,8 +167,9 @@ try {
 ### Розрізнення помилок валідації та бізнес-помилок {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -180,7 +184,7 @@ if (input.endDate < input.startDate) {
 
 ### Централізація доменних помилок {#centralise-domain-errors}
 
-Визначення помилок на рівні модуля зменшують повторення:
+Визначення помилок на рівні модуля зменшує дублювання:
 
 ```typescript
 // users/errors.ts
@@ -199,9 +203,9 @@ export const usersErrors = {
 throw usersErrors.notFound(id);
 ```
 
-## Журналювання помилок {#logging-errors}
+## Логування помилок {#logging-errors}
 
-Журналюйте помилки на тій межі, де ви вирішуєте, що з ними робити —
+Логуйте помилки на тій межі, де ви вирішуєте, що з ними робити —
 а не на кожному рівні стеку викликів.
 
 ```typescript
@@ -213,37 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Журналюйте кожну помилку один раз. Кілька рядків журналу для однієї
-помилки ускладнюють розслідування.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Логуйте кожну помилку один раз. Кілька записів у логах для однієї помилки
+ускладнюють розслідування.
 
 ## Антипатерни (зведення) {#anti-patterns-consolidated}
 
-- **Звичайна `Error`.** Жодного коду, статусу чи структури — перетворюється
+- **Звичайна `Error`.** Без коду, статусу та структури — перетворюється
   на 500. Завжди використовуйте простір імен `Errors`.
-- **Перехоплення з поглинанням.** Приховує збій і призводить до тихих
-  помилок із неправильними даними. Повторно викидайте те, що не можете обробити.
-- **Перехоплення, журналювання і повторне викидання.** Подвоює вивід
-  у журналі й не додає жодної користі. Журналюйте на найзовнішнішому
-  рівні, а викидайте всередині.
-- **Поліморфні повернення.** `Promise<User | Error>` змушує сторони
-  виклику перевіряти тип результату. Викидайте помилку; дозвольте
-  фреймворку сигналізувати про збій.
+- **Перехоплення з приховуванням (catch-and-swallow).** Приховує збій і породжує
+  тихі баги з некоректними даними. Прокидайте далі те, що не можете обробити.
+- **Перехоплення, логування і повторне викидання.** Подвоює обсяг логів і не додає
+  цінності. Логуйте на найзовнішнішому рівні, а всередині просто викидайте помилку.
+- **Поліморфні повернення.** `Promise<User | Error>` змушує викликачів
+  перевіряти тип результату. Викидайте помилку — нехай фреймворк сам
+  сигналізує про збій.

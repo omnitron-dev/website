@@ -3,15 +3,16 @@ sidebar_position: 3
 id: "fr/tutorial/service"
 slug: "/fr/docs/tutorial/service"
 title: "2. Service avec base de données"
-description: "Remplacez le service de bienvenue par un véritable service adossé à Postgres."
+description: "Remplacez le service de salutation par un véritable service adossé à Postgres."
 locale: "fr"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Étape 2 — Un véritable service {#step-2-a-real-service}
 
-À la fin de cette étape : un `UsersService` doté de `findById` / `create` / `list`, persistant dans Postgres via `titan-database`.
+À l'issue de cette étape : un `UsersService` doté des méthodes `findById` /
+`create` / `list`, persistant ses données dans Postgres via `titan-database`.
 
 ## Ajouter le module de base de données {#add-the-database-module}
 
@@ -21,7 +22,11 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` et `LoggerModule` ne nécessitent aucune installation — ils sont inclus dans `@omnitron-dev/titan`, que vous possédez déjà, et s'importent depuis ses sous-chemins `./module/config` et `./module/logger`. Un sous-chemin n'est pas un paquet : `pnpm add @omnitron-dev/titan/module/config` demanderait au registre un paquet portant ce nom et échouerait.
+`ConfigModule` et `LoggerModule` ne nécessitent aucune installation — ils sont
+inclus dans `@omnitron-dev/titan`, dont vous disposez déjà, et sont importés
+depuis ses sous-chemins `./module/config` et `./module/logger`. Un sous-chemin
+n'est pas un paquet : exécuter `pnpm add @omnitron-dev/titan/module/config`
+demande au registre un paquet portant ce nom et échoue.
 
 Démarrez Postgres localement :
 
@@ -67,7 +72,7 @@ Exécutez-la :
 PGPASSWORD=dev psql -U postgres -h localhost -d platform < apps/api/migrations/001_users.sql
 ```
 
-## Dépôt (Repository) {#repository}
+## Dépôt (repository) {#repository}
 
 `apps/api/src/users/user.repo.ts` :
 
@@ -239,22 +244,25 @@ try {
 JS
 ```
 
-L'aller-retour met la base de données à l'épreuve via le transport HTTP. Utilisez un proxy de service typé, comme dans le [démarrage rapide](../getting-started/quickstart.md), lors d'appels depuis TypeScript.
+Cet aller-retour sollicite la base de données via le transport HTTP. Utilisez un
+proxy de service typé, comme dans le [démarrage rapide](../getting-started/quickstart.md),
+lorsque vous effectuez l'appel depuis TypeScript.
 
 ## Ce qui a changé {#what-changed}
 
 | Élément | Rôle |
 | ------- | ---- |
 | `TitanDatabaseModule.forRoot({...})` | Initialise une instance Kysely connectée à votre base de données |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Injecte le constructeur de requêtes typé |
-| `UserRepo` | Couche d'accès aux données — les repositories gèrent le SQL |
-| `UsersService` | Couche métier — les services assemblent les repositories et les préoccupations transversales |
-| `@Validate({ input: schema })` | Valide le premier argument selon le schéma avant d'exécuter la méthode |
-| `Errors.notFound(...)` | Retourne une erreur typée `NOT_FOUND` sur le réseau — le client reçoit une `TitanError` avec `code: 'NOT_FOUND'` |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Injecte le constructeur de requêtes typé via l'injection de dépendances |
+| `UserRepo` | Couche d'accès aux données — les dépôts (repos) gèrent le SQL |
+| `UsersService` | Couche métier — les services composent les dépôts et les préoccupations transversales |
+| `@Validate({ input: schema })` | Attache des métadonnées de validation de méthode (appliquées lorsqu'elles sont encapsulées avec `ValidationMiddleware` ; utilisez `@Contract` au niveau de la classe au-dessus de `@Service` pour une validation automatique des entrées Netron) |
+| `Errors.notFound(...)` | Lève une `TitanError` avec un `code` numérique `ErrorCode.NOT_FOUND` (`404`) ; via `createClient` HTTP, les appelants reçoivent une `HttpRefusalError` avec `status: 404` et `code: '404'` |
 
-La séparation entre repository et service constitue le modèle canonique : elle facilite les tests et clarifie les responsabilités.
+La séparation entre dépôt (repo) et service est le modèle canonique — plus
+simple à tester, avec des responsabilités plus claires.
 
-## Créer le commit {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -265,7 +273,7 @@ git commit -m "step 2: real users service with Postgres"
 
 | Symptôme | Solution |
 | -------- | -------- |
-| `ECONNREFUSED 5432` | Postgres n'est pas démarré ; lancez `docker start pg` |
-| `password authentication failed` | Mauvaise `DATABASE_URL` ; vérifiez vos variables d'environnement |
+| `ECONNREFUSED 5432` | Postgres n'est pas démarré ; exécutez `docker start pg` |
+| `password authentication failed` | Mauvais `DATABASE_URL` ; vérifiez vos variables d'environnement |
 | `relation "users" does not exist` | La migration n'a pas été exécutée ; relancez la commande psql |
 | `Errors.notFound is not a function` | Chemin d'importation : `import { Errors } from '@omnitron-dev/titan/errors';` |

@@ -3,21 +3,21 @@ sidebar_position: 2
 id: "tr/titan/validation/contracts"
 slug: "/tr/docs/titan/validation/contracts"
 title: "Sözleşmeler"
-description: "Metot sözleşmeleri — girdi + çıktı şemalarını tek bir bildirimde birleştirin."
+description: "Metot sözleşmeleri — girdi + çıktı şemalarını tek bir bildirim olarak bağlayın."
 locale: "tr"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "effc5e2ffd288602"
+canonicalSha256: "f54ad809f9515db2"
 ---
 
 # Sözleşmeler {#contracts}
 
-Bir `Contract`, tüm bir servis için metot başına girdi/çıktı şemalarını (ve isteğe bağlı meta verileri) bir araya getirir. `@Contract`, bunu servis **sınıfına** uygulayarak her metot adını kendi `{ input, output, … }` tanımıyla eşler.
+Bir `Contract`, tüm bir servis için metot bazlı girdi/çıktı şemalarını (ve isteğe bağlı meta verileri) bir araya getirir. `@Contract`, bunu servis **sınıfına** uygular ve her metot adını kendi `{ input, output, … }` tanımıyla eşler.
 
 ## Temel yapı {#basic-shape}
 
 ```typescript
-import { contract } from '@omnitron-dev/titan/validation';
-import { Contract } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service } from '@omnitron-dev/titan/decorators';
 
 // A contract is a map of method-name → MethodContract, plus metadata.
 const UsersContract = contract(
@@ -30,8 +30,8 @@ const UsersContract = contract(
   { name: 'users', version: '1.0.0', description: 'User service' },
 );
 
+@Contract(UsersContract)          // place ABOVE @Service, or pass @Service({ name: 'users', version: '1.0.0', contract: UsersContract })
 @Service('users@1.0.0')
-@Contract(UsersContract)          // class-level, not per-method
 class UsersService {
   @Public()
   async findById(input: { id: string }) {
@@ -40,25 +40,30 @@ class UsersService {
 }
 ```
 
-Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Sözleşme uygulandığında `ValidationMiddleware`, sözleşmesinde `input` veya `output` bildirilen her metodu sarmalar (`src/validation/validation-middleware.ts`):
+:::caution{title="WebSocket / TCP / Unix üzerinde dekoratör sırası önemlidir"}
+TypeScript sınıf dekoratörlerini aşağıdan yukarıya doğru yürütür ve `@Contract`, `'netron:service'` meta verisine yalnızca `'netron:service'` zaten mevcut olduğunda birleştirilir. `@Contract(...)` dekoratörünü `@Service(...)` **altına** yerleştirmek, `@Service`'in `'netron:service'` meta verisini `contract: undefined` ile üzerine yazmasına yol açar: HTTP, `'validation:contract'` değerine geri döner; ancak WebSocket, TCP ve Unix (`RemotePeer`) yalnızca `stub.definition.meta` alanını okur ve doğrulamayı sessizce atlar. `@Contract(...)` dekoratörünü her zaman `@Service(...)` **üstüne** yerleştirin veya `@Service({ name, version, contract })` şeklinde geçin.
+:::
 
-1. **Girdi doğrulaması.** Metot gövdesi çalışmadan önce ilk argüman, metodun `input` şemasına göre ayrıştırılır. Başarısızlık durumunda `ValidationError` (durum kodu 422) fırlatılır.
-2. **Çıktı doğrulaması.** Metot gövdesi çalıştıktan sonra dönüş değeri `output` şemasına göre ayrıştırılır. Başarısızlıklar aynı `ValidationError` hatasını fırlatır — çıktı doğrulaması, girdi ile birebir aynı `validateAsync` yolundan geçer. Bir `stream` metodunda, üretilen (yield edilen) her öğe `output` şemasına göre doğrulanır.
-3. **Meta veri paylaşımı.** Dekoratör, sözleşmeyi yansıma meta verilerinde (`validation:contract`) saklar ve servisin `netron:service` meta verileriyle birleştirir; böylece istemciler (ve Omnitron konsolu) sözleşmeyi inceleyebilir.
+Her `MethodContract`; `input`, `output`, `errors` (bir `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) ve bir `http` uzantısı (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`) bildirebilir. Çalışma zamanı uygulaması `v0.4.46` sürümünde iki katmana ayrılır:
+
+1. **Otomatik Netron RPC girdi doğrulaması (`validateMethodInput`).** Gelen her HTTP, WebSocket, TCP ve Unix RPC çağrısında Netron, işleyiciyi çağırmadan önce ilk argümanı metodun `input` şemasına göre ayrıştırır. Başarısızlık durumunda `ErrorCode.INVALID_ARGUMENT` koduna sahip `TitanError` fırlatılır (`400` durumu; `details.fields` yalnızca `NODE_ENV === 'development'` olduğunda dahil edilir). Netron, `output` veya `stream` doğrulamasını otomatik olarak **çalıştırmaz**.
+2. **Tam `ValidationMiddleware` uygulaması (`applyToInstance` / `wrapService`).** Bir servis örneğini `@omnitron-dev/titan/validation` paketinden `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (veya `wrapService(instance, UsersContract)`) ile sarmalamak; `input`, `output` ve `stream` parça doğrulamasını zorunlu kılar (ayrıca `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` metot düzeyindeki `@Validate` dekoratörlerini uygular) ve hata durumunda `ValidationError` (`422` durumu) fırlatır.
+3. **Sunucu tarafı meta veri sunumu.** `@Contract`, sözleşmeyi `validation:contract` içinde saklar ve sunucu tarafı yönlendirme ile HTTP OpenAPI üretimi için `netron:service` içine birleştirir. Zod şemaları msgpack ile serileştirilebilir olmadığından, `publicServiceMetadata` servis tanımlarını ikili Netron hattı üzerinden göndermeden önce `contract` alanını açıkça çıkarır.
 
 ## Neden yalnızca şemalar değil de sözleşmeler {#why-contracts-not-just-schemas}
 
-Metot düzeyindeki `@Validate(mc)` tek bir metodu yerinde doğrular. Sınıf düzeyindeki `@Contract` ise şunları ekler:
+Metot düzeyindeki `@Validate(mc)`, `ValidationMiddleware` için tek bir metot üzerine yerinde meta veri kaydeder. Sınıf düzeyindeki `@Contract` ise şunları ekler:
 
-- **Tüm servis için tek bir sözleşme nesnesi.** Her metodun `input`/`output` tanımlarını tek bir eşlemede belirleyin, içe aktarın ve istemcide yeniden kullanın.
-- **Sınırda çıktı doğrulaması.** "Bir `User` sözü verdiğimde `undefined` döndürdüm" türündeki hataları değer servisten çıkmadan yakalar. (Hem geliştirme hem de üretim ortamında çalışır — aşağıya bakın.)
-- **İletim biçimi içe bakışı (introspection).** Sözleşme servisin meta verilerinde saklandığından, Omnitron konsolu kayıtlı herhangi bir servis için bunu görselleştirebilir.
-- **Sürümleme.** Bir sözleşme, servis sürümünün yanında `version` bilgisini de içeren meta veriler taşır.
-- **Durum koduna göre hata şemaları.** Bir `MethodContract` içindeki `errors` eşlemesi, metodun döndürebileceği her HTTP durum koduna bir Zod şeması bağlar.
+- **Otomatik Netron RPC girdi doğrulaması.** Örneği elle sarmalamaya gerek kalmadan doğrudan HTTP, WebSocket, TCP ve Unix yönlendirmesine bağlanır.
+- **Tüm servis için tek bir sözleşme nesnesi.** Her metodun `input`/`output` tanımını tek bir eşlemede tanımlayın, içe aktarın ve istemcide yeniden kullanın.
+- **`ValidationMiddleware` ile isteğe bağlı çıktı doğrulaması.** `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (veya `wrapService(instance, contract)`) ile sarmalandığında, "`User` sözü vermişken `undefined` döndürdüm" hatalarını değer servisten çıkmadan yakalar.
+- **Sunucu tarafı OpenAPI ve içe bakış (introspection) meta verileri.** Sunucu tarafında servis tanımı üzerinde saklanır (Zod şemaları msgpack ile serileştirilemediği için ikili Netron hat tanımlarından çıkarılır).
+- **Sürümleme.** Bir sözleşme, servis sürümünün yanında `version` dahil meta verileri taşır.
+- **Durum bazlı hata şemaları.** Bir `MethodContract` içindeki `errors` eşlemesi, metodun döndürebileceği her HTTP durumuna bir Zod şeması bağlar.
 
 ## Sürümleme {#versioning}
 
-Bir sözleşmenin `version` değeri, servis sürümünden bağımsız olarak kendi meta verilerinde yer alır:
+Bir sözleşmenin `version` bilgisi, servis sürümünden bağımsız olarak kendi meta verilerinde yer alır:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -74,7 +79,7 @@ const UsersContractV2 = contract(
 
 ## Yanıt dağıtım uyumluluğu (`checkResponseCompatibility`) {#response-rollout-compatibility}
 
-Bağımsız olarak dağıtılan okuyucular ve sağlayıcılar arasında bir yanıt şeması değişikliğini devreye almadan veya geri almadan önce, `@omnitron-dev/titan/validation` paketindeki `checkResponseCompatibility({ current, next })` (`ResponseSamples`, `ResponseOrder`, `ResponseCompatibility`) ile dağıtım sıralamasını kontrol edin:
+Bağımsız olarak dağıtılan okuyucular ve sağlayıcılar arasında bir yanıt şeması değişikliğini kullanıma almadan veya geri almadan önce, `@omnitron-dev/titan/validation` içindeki `checkResponseCompatibility({ current, next })` (`ResponseSamples`, `ResponseOrder`, `ResponseCompatibility`) ile dağıtım sırasını kontrol edin:
 
 ```typescript
 import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
@@ -99,11 +104,11 @@ export async function verifyUserRollout() {
 }
 ```
 
-Şemaların örnek verileri değiştirememesi için her örnek doğrulamadan önce `structuredClone` ile klonlanır; kendi sürümünün örneklerini reddeden bir şema anında hata fırlatır. Okuyucuların mı yoksa sağlayıcıların mı önce dağıtılması gerektiğini ya da değişikliğin `blocked` olup çok adımlı bir genişletme gerektirip gerektirmediğini doğrulamak için sürüm kapılarında (release gates) `result.rollout` ve `result.rollback` değerlerini kullanın.
+Şemaların test verilerini değiştirememesi için her örnek doğrulamadan önce `structuredClone` ile klonlanır; kendi sürümünün örneklerini reddeden bir şema anında hata fırlatır. Okuyucuların mı yoksa sağlayıcıların mı önce dağıtılması gerektiğini ya da değişikliğin `blocked` olup çok adımlı bir genişletme gerektirip gerektirmediğini doğrulamak için sürüm kapılarında `result.rollout` ve `result.rollback` değerlerini kullanın.
 
 ## Önceden tanımlı sözleşme şablonları {#predefined-contract-templates}
 
-`Contracts` ad alanı hazır yapılar sunar:
+`Contracts` ad alanı hazır şablonlar sunar:
 
 ```typescript
 import { Contracts } from '@omnitron-dev/titan/validation';
@@ -121,11 +126,12 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Tamamen özel bir sözleşme için akıcı (fluent) `contractBuilder()` da mevcuttur: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
+Tamamen özel bir sözleşme için akıcı `contractBuilder()` da mevcuttur:
+`contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
-## Durum koduna göre hata şemaları {#per-status-error-schemas}
+## Durum bazlı hata şemaları {#per-status-error-schemas}
 
-Bir `MethodContract`, her durum kodu için hata yükünü (payload) bildirebilir (`errors` alanı `Record<number, ZodSchema>` türündedir — HTTP durum kodu → yük şeması):
+Bir `MethodContract`, her durum için hata yükünü bildirebilir (`errors` alanı `Record<number, ZodSchema>` biçimindedir — HTTP durumu → yük şeması):
 
 ```typescript
 const UsersContract = contract({
@@ -139,7 +145,7 @@ const UsersContract = contract({
 });
 ```
 
-Bu şemalar otomatik bir yakalayıcı (interceptor) değil, *yaydığınız hatalar için tiplenmiş sözleşmelerdir*. Sözleşmeyle doğrulanan bir hatayı `ContractError.create(contract, method, status, payload)` ile fırlatın — bu çağrı ilgili metot+durum kodu için şemayı bulur ve `payload` değerini buna göre ayrıştırır; böylece hatalı biçimlendirilmiş bir hata yükü daha kaynağında hızla hata verir:
+Bu şemalar otomatik bir yakalayıcı (interceptor) değil, *yaydığınız hatalar için tiplenmiş sözleşmelerdir*. Sözleşmeyle doğrulanmış bir hatayı `ContractError.create(contract, method, status, payload)` ile fırlatın — bu çağrı ilgili metot+durum için şemayı bulur ve `payload` değerini bu şemaya göre ayrıştırır; böylece hatalı biçimlendirilmiş bir hata yükü kaynağında hızlıca başarısız olur:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -156,26 +162,26 @@ async create(input: CreateUser) {
 }
 ```
 
-`payload` değerinin statik tipi `ContractTypes.Errors` aracılığıyla sözleşmeden çıkarılır; bu nedenle listede olmayan bir durum kodu veya şemayla eşleşmeyen bir yük derleme zamanı hatasına yol açar.
+`payload` değerinin statik tipi `ContractTypes.Errors` aracılığıyla sözleşmeden çıkarsanır; bu nedenle listede olmayan bir durum veya şemayla eşleşmeyen bir yük derleme zamanı hatası verir.
 
-## `@Validate` ve `@Contract` ne zaman kullanılır {#when-to-use-validate-vs-contract}
+## `@Validate` ve `@Contract` ne zaman kullanılmalı {#when-to-use-validate-vs-contract}
 
-Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract` alırken `@Contract` bunların bir eşlemesini alır. Dolayısıyla seçim *hangi doğrulama özelliklerini* alacağınızla ilgili değildir (ikisi de `input`, `output`, `errors`, `stream`, `options` destekler); seçim *şemanın nerede yaşayacağı* ve adlandırılmış, sürümlenmiş, incelenebilir tek bir sözleşme nesnesi isteyip istemediğinizle ilgilidir.
+Her iki dekoratör de **aynı `MethodContract` yapısını** taşır — `@Validate` tek bir `MethodContract`, `@Contract` ise bunların bir eşlemesini alır. Ancak `v0.4.46` sürümünde yalnızca sınıf düzeyindeki **`@Contract`**, Netron RPC yönlendirmesi tarafından otomatik olarak uygulanır (yalnızca `input` için); metot düzeyindeki **`@Validate`**, `@ValidateInput`, `@ValidateOutput` ve `output`/`stream` kontrolleri `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`) ile sarmalama gerektirir.
 
-| Şu durumlarda `@Validate(mc)` (metot) kullanın … | Şu durumlarda `@Contract(c)` (sınıf) kullanın … |
-| --------------------------------------------------- | ----------------------------------------------- |
-| Tek bir metodu yerinde işaretlemek istiyorsanız     | Birden çok metodu kapsayan tek bir sözleşme istiyorsanız |
-| Şema o metoda özgü ve yerelse                       | Yeniden kullanılabilir tek bir sözleşme nesnesi istiyorsanız |
-| Adlandırılmış/sürümlenmiş bir sözleşmeye ihtiyacınız yoksa | Sözleşme kararlıysa ve sürümlemeye değerse |
-| Sözleşme yüzeyi küçük / geçiciyse                  | İstemciler/konsol tüm API'yi inceleyebilmeliyse |
+| `@Validate(mc)` (metot) kullanım durumları …                | `@Contract(c)` (sınıf) kullanım durumları …              |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| Servisi `ValidationMiddleware` ile sarmalıyorsanız          | Otomatik Netron RPC girdi doğrulaması istiyorsanız       |
+| Tek bir metodu yerinde açıklamak istiyorsanız               | Birçok metodu kapsayan tek bir sözleşme istiyorsanız     |
+| Şema yalnızca o metoda özgü (yerel) ise                     | Yeniden kullanılabilir, sürümlenmiş tek bir sözleşme istiyorsanız |
+| `output` veya `stream` doğrulamasına da ihtiyacınız varsa   | Sunucu tarafı HTTP OpenAPI meta verileri istiyorsanız   |
 
-`@Validate` metot başına uygulanan metot dekoratörüdür; `@Contract` ise servis genelinde uygulanan sınıf dekoratörüdür. İkisi birden mevcut olduğunda, o metot için metot düzeyindeki `@Validate` geçerli olur (ara yazılım, sınıf sözleşmesinden önce `validation:method` bilgisini kontrol eder). Yalnızca girdi / yalnızca çıktı durumları için kolaylık takma adları olan `@ValidateInput(schema)` ve `@ValidateOutput(schema)` dekoratörleri `@Validate` dekoratörünü sarmalar.
+`@Validate` metot bazlı metot dekoratörüdür; `@Contract` ise servis genelindeki sınıf dekoratörüdür. `ValidationMiddleware` çalıştığında ve her ikisi de mevcut olduğunda, o metot için metot düzeyindeki `@Validate` geçerli olur (ara katman yazılımı sınıf sözleşmesinden önce `validation:method` alanını kontrol eder). Yardımcı takma adlar olan `@ValidateInput(schema)` ve `@ValidateOutput(schema)`, yalnızca girdi / yalnızca çıktı durumları için `@Validate` dekoratörünü sarmalar.
 
 ## Çıktı doğrulama {#output-validation}
 
-Bir `MethodContract` `output` bildirdiğinde, dönüş değeri doğrulanır (hem geliştirme hem de üretim ortamında). Maliyeti küçüktür ancak sıfır değildir (nesne başına ~1µs). Sözleşmede ortam bazlı yerleşik bir açma/kapama alanı yoktur; profilleme bunun önemli olduğunu gösterirse (örneğin geliştirme ortamı dışında `output` alanını çıkararak veya `options` üzerinden) bunu kendiniz koşullandırabilirsiniz. Çıktı doğrulaması, aksi halde iletim biçimiyle uyumsuz yanıtlar olarak yayınlanacak hataları yakalar.
+Bir `MethodContract` `output` bildirdiğinde **ve** servis `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (veya `wrapService(instance, contract)`) ile sarmalandığında, dönüş değeri doğrulanır (hem geliştirme hem üretim ortamında; Netron RPC yönlendirmesi tek başına yalnızca `input` doğrular). Maliyeti küçüktür ancak sıfır değildir (nesne başına ~1µs). Sözleşmede yerleşik bir ortam bazlı açma/kapama alanı yoktur; profilleme bunun önemli olduğunu gösterirse kendiniz koşullandırın (ör. geliştirme dışında `output` alanını çıkarın veya `options` üzerinden yönetin). Çıktı doğrulama, aksi halde hatla uyumsuz yanıtlar olarak yayınlanacak hataları yakalar.
 
 ## Anti-pattern'ler {#anti-patterns}
 
-- **Her metotta satır içi (inline) şema tanımlamak.** Şemaları bir kez (örneğin bir `schemas.ts` dosyasında) tanımlayıp içe aktarın. Satır içi şemalar sunucu ile istemci arasında tutarsızlıklara yol açar.
-- **Her metodun çıktısını doğrulamak.** Çıktı şemalarını `@Public` metotlar için saklayın. Dahili metotlar TypeScript tarafından tiplendirilir; orada çalışma zamanı doğrulaması fayda sağlamayan ek yük oluşturur.
+- **Her metotta satır içi şema tanımlamak.** Şemaları bir kez (bir `schemas.ts` dosyasında) tanımlayın ve içe aktarın. Satır içi şemalar sunucu ile istemci arasında tutarsızlığa (drift) yol açar.
+- **Her metodun çıktısını doğrulamak.** Çıktı şemalarını `@Public` metotlara ayırın. Dahili metotlar TypeScript tarafından tiplendirilir; bu metotlarda çalışma zamanı doğrulaması fayda sağlamadan ek yük oluşturur.

@@ -6,28 +6,31 @@ title: "Testowanie modułów"
 description: "Jak mockować poszczególne moduły ekosystemu w testach jednostkowych i integracyjnych."
 locale: "pl"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "e79be9c2d6a74279"
+canonicalSha256: "88745bd128c4eec4"
 ---
 
 # Testowanie modułów {#testing-modules}
 
-Strony dotyczące samego frameworka omawiają piramidę testów ([Przegląd](./overview.md))
-oraz mockowanie oparte na DI ([Nadpisania DI](./di-overrides.md)). Ta strona
-przechodzi przez poszczególne moduły: pokazuje najmniejszy mock, który pozwala
-uruchomić testowany kod bez prawdziwego backendu.
+Strony na poziomie frameworka opisują piramidę testów ([Przegląd](./overview.md))
+oraz mockowanie oparte na DI ([Nadpisywanie DI](./di-overrides.md)). Na tej
+stronie omawiamy każdy moduł z osobna: najmniejszy mock, który pozwala
+testowanemu kodowi działać bez prawdziwego backendu.
 
-Ogólna zasada pozostaje ta sama: testy jednostkowe tworzą instancję klasy
-z mockowanymi zależnościami; testy integracyjne uruchamiają prawdziwą instancję `Application`
-z ciężką infrastrukturą nadpisaną za pomocą tablicy krotek `providers:`
-w `Application.create` (zobacz
-[Nadpisania DI](./di-overrides.md) — nie ma opcji `overrides:`).
+Ogólna zasada pozostaje bez zmian: testy jednostkowe tworzą instancję
+klasy z zamockowanymi zależnościami; testy integracyjne uruchamiają
+prawdziwą instancję `Application`, w której ciężka infrastruktura jest
+zastępowana przez moduł testowy, `app.register(token, def, { override: true })`
+lub `createTestModule` (zobacz [Nadpisywanie DI](./di-overrides.md) —
+`Application.create({ providers })` dodaje głównych providerów bez
+`{ override: true }` i rzuca `DuplicateRegistrationError` dla tokenów
+już zarejestrowanych przez moduł).
 
-## Moduły wbudowane {#built-in-modules}
+## Wbudowane moduły {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-Większość testów potrzebuje jedynie wartości konfiguracyjnych. Pomiń prawdziwy loader
-i przekaż wartości bezpośrednio:
+Większość testów potrzebuje wyłącznie wartości konfiguracyjnych. Pomiń
+prawdziwy loader i przekaż wartości bezpośrednio:
 
 ```typescript
 import { ConfigService } from '@omnitron-dev/titan/module/config';
@@ -56,7 +59,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-Framework dostarcza `createNullLogger()` dokładnie na potrzeby tego przypadku:
+Framework dostarcza `createNullLogger()` dokładnie do tego celu:
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -64,7 +67,7 @@ import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 const logger = createNullLogger();   // discards everything
 ```
 
-W testach weryfikujących wywołania logowania użyj szpiegującego loggera:
+W testach weryfikujących wywołania logowania użyj loggera szpiegującego:
 
 ```typescript
 import { vi } from 'vitest';
@@ -85,7 +88,7 @@ expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ id: 'u_42' })
 
 ### titan-auth {#titan-auth}
 
-Zmockuj `JWTService`, aby pominąć prawdziwe podpisywanie:
+Zamockuj `JWTService`, aby pominąć prawdziwe podpisywanie:
 
 ```typescript
 import type { IJWTService, IAuthContext, IJWTPayload } from '@omnitron-dev/titan-auth';
@@ -110,23 +113,26 @@ const fakeJwt: IJWTService = {
 
 :::caution{title="Trzy różne konteksty uwierzytelniania współdzielą te nazwy"}
 
-Powyższa atrapa jest typowana względem `IAuthContext` z
+Powyższa atrapa jest otypowana zgodnie z `IAuthContext` z
 `@omnitron-dev/titan-auth`: `{ userId, role, tenantId, isServiceRole,
-claims }`, przy czym wszystkie pola są wymagane. Istnieją jeszcze dwa inne typy, które nie są wymienne:
+claims }`, gdzie wszystkie pola są wymagane. Istnieją dwa inne typy,
+które nie są wymienne:
 
 | Typ | Gdzie | Kształt |
-| --- | ----- | ------- |
-| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, plus `tenantId`, `isServiceRole`, `claims` — wszystkie wymagane |
+| ---- | ----- | ----- |
+| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string` oraz `tenantId`, `isServiceRole`, `claims` — wszystkie wymagane |
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — wszystkie opcjonalne |
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
 Wcześniejsza wersja tego przykładu zawierała zapis `{ userId, roles: ['user'] }`
-— poprawny dla typów netron, ale błędny dla typu zaimportowanego w przykładzie. Jeśli
-literał kontekstu nie przechodzi sprawdzania typów, sprawdź przed dodaniem rzutowania,
-z którym z trzech typów masz do czynienia; to właśnie przez rzutowanie niezgodność przedostaje się do czasu wykonania.
+— poprawny dla typów z netron, ale błędny dla typu faktycznie
+zaimportowanego. Jeśli literał kontekstu nie przechodzi sprawdzania typów,
+sprawdź, z którym z tych trzech typów masz do czynienia, zanim dodasz
+rzutowanie; to właśnie rzutowanie sprawia, że niezgodność ujawnia się
+dopiero w czasie wykonania.
 :::
 
-Na potrzeby testów dekoratora `@RequireAuth` dostarcz mock middleware'u:
+W testach dekoratora `@RequireAuth` dostarcz zamockowane middleware:
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -142,8 +148,8 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-W przypadku serwisów zależnych od pamięci podręcznej większość przypadków pokrywa
-atrapa oparta na `Map`:
+W przypadku serwisów zależnych od pamięci podręcznej atrapa oparta na
+`Map` pokrywa większość przypadków:
 
 ```typescript
 class FakeCache<T> {
@@ -163,8 +169,8 @@ class FakeCache<T> {
 }
 ```
 
-Do testowania buforowania sterowanego dekoratorami (`@Cacheable`) test integracyjny
-z pamięcią podręczną w pamięci jest czystszy niż mockowanie:
+Do testowania cachowania opartego na dekoratorach (`@Cacheable`) test
+integracyjny z pamięcią podręczną w pamięci jest czystszy niż mockowanie:
 
 ```typescript
 const app = await Application.create({
@@ -175,7 +181,8 @@ const app = await Application.create({
 
 ### titan-redis {#titan-redis}
 
-W testach jednostkowych zastąp stubem ten niewielki wycinek API, z którego korzysta Twój kod:
+W testach jednostkowych zastąp stubem jedynie ten niewielki wycinek API,
+z którego korzysta Twój kod:
 
 ```typescript
 const fakeRedis = {
@@ -190,13 +197,13 @@ const fakeRedis = {
 };
 ```
 
-W testach integracyjnych, które sprawdzają semantykę Redisa (Lua,
-klastrowanie), użyj `ioredis-mock` albo uruchom Redisa w Dockerze przez
+W testach integracyjnych sprawdzających semantykę Redisa (Lua,
+klastrowanie) użyj `ioredis-mock` lub uruchom Redisa w Dockerze za pomocą
 `pnpm test:up`.
 
 ### titan-lock {#titan-lock}
 
-Najczęstszy wzorzec: zastąp `withLock` stubem, który albo uruchamia callback,
+Najczęstszy wzorzec: zastąp `withLock` stubem, który uruchamia callback
 albo go pomija.
 
 ```typescript
@@ -221,20 +228,21 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-W testach dekoratora `@WithDistributedLock` wstrzyknij mocka pod nazwą
+W testach dekoratora `@WithDistributedLock` wstrzyknij mock pod nazwą
 `__lockService__`:
 
 ```typescript
 const service = new MyScheduledTasks();
 (service as any).__lockService__ = fakeLockUnlocked;
-(service as any).loggerModule   = { getLogger: () => fakeLogger };
+(service as any).loggerModule   = { logger: fakeLogger, child: () => fakeLogger };
 await service.myJob();   // runs the body
 ```
 
 ### titan-database {#titan-database}
 
-Testy powinny trafiać do **prawdziwej** bazy danych — nawet ulotnej bazy SQLite —
-ponieważ większość błędów kryje się w zapytaniach SQL, a nie w kodzie wokół nich.
+Testy powinny łączyć się z **prawdziwą** bazą danych — nawet tymczasową
+bazą SQLite — ponieważ większość błędów kryje się w samym SQL, a nie
+w kodzie wokół niego.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -246,11 +254,11 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-Uruchamiaj migracje w `beforeAll`; między testami resetuj stan za pomocą świeżego pliku
-bazy danych lub czyszczenia w stylu `TRUNCATE`.
+Uruchamiaj migracje w `beforeAll`; między testami resetuj stan za pomocą
+świeżego pliku bazy danych lub czyszczenia w stylu `TRUNCATE`.
 
-Do testowania jednostkowego serwisu zależnego od repozytorium zmockuj
-samo repozytorium bezpośrednio:
+Do testów jednostkowych serwisu zależnego od repozytorium zamockuj
+bezpośrednio samo repozytorium:
 
 ```typescript
 const fakeRepo = {
@@ -265,8 +273,8 @@ const service = new UsersService(fakeRepo);
 
 ### titan-events {#titan-events}
 
-`EventsService` działa w testach bez problemu ze świeżą instancją wewnątrz procesu —
-mock nie jest potrzebny:
+`EventsService` świetnie działa w testach ze świeżą instancją w tym samym
+procesie — mock nie jest potrzebny:
 
 ```typescript
 import { EventsModule } from '@omnitron-dev/titan-events';
@@ -286,7 +294,7 @@ await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-Użyj `events.waitFor(name, timeout)`, aby uzyskać deterministyczne asercje:
+Użyj `events.waitFor(name, timeout)` do deterministycznych asercji:
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -297,7 +305,7 @@ expect(payload.id).toBeDefined();
 
 ### titan-health {#titan-health}
 
-Zarejestruj mockowy wskaźnik, który zwraca kontrolowany status:
+Zarejestruj zamockowany wskaźnik, który zwraca kontrolowany status:
 
 ```typescript
 class FakeHealthIndicator implements IHealthIndicator {
@@ -319,7 +327,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-W testach zazwyczaj wystarcza serwis metryk typu no-op:
+W testach zwykle wystarcza serwis metryk typu no-op:
 
 ```typescript
 const fakeMetrics = {
@@ -342,7 +350,7 @@ expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
 
 ### titan-notifications {#titan-notifications}
 
-Użyj mockowych kanałów, które moduł już eksportuje:
+Użyj mocków kanałów, które moduł już eksportuje:
 
 ```typescript
 import { MockEmailChannel, MockSMSChannel, MockPushChannel }
@@ -354,7 +362,8 @@ NotificationsModule.forRoot({
 })
 ```
 
-Mockowe kanały rejestrują każde dostarczenie, dzięki czemu możesz wykonywać na nich asercje w testach:
+Zamockowane kanały rejestrują każde dostarczenie, dzięki czemu możesz
+je weryfikować w testach:
 
 ```typescript
 const emailMock = new MockEmailChannel();
@@ -365,8 +374,8 @@ expect(emailMock.deliveries[0].to).toBe('ada@example.com');
 
 ### titan-pm {#titan-pm}
 
-Ustaw `testing.useMockSpawner: true`, aby zamienić prawdziwy spawner na
-mocka uruchamiającego klasy workerów w tym samym procesie:
+Ustaw `testing.useMockSpawner: true`, aby podmienić prawdziwy spawner na
+mock uruchamiający klasy workerów w tym samym procesie:
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -375,8 +384,8 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-Mockowy spawner uruchamia klasy oznaczone dekoratorem `@Process` w tym samym procesie,
-dzięki czemu testy nie ponoszą kosztu wątków roboczych.
+Mock spawnera uruchamia klasy oznaczone dekoratorem `@Process` w tym
+samym procesie, dzięki czemu testy nie ponoszą kosztu wątków roboczych.
 
 ### titan-ratelimit {#titan-ratelimit}
 
@@ -391,8 +400,8 @@ const fakeRate = {
 };
 ```
 
-W testach integracyjnych z rzeczywistym ograniczaniem użyj `storageType: 'memory'`
-oraz opcji krótkiego okna, aby uniknąć czekania:
+W testach integracyjnych z prawdziwym ograniczaniem częstotliwości użyj
+`storageType: 'memory'` oraz opcji krótkiego okna, aby uniknąć czekania:
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -422,33 +431,33 @@ const fakeDiscovery = {
 };
 ```
 
-W testach integracyjnych wskaż ulotną instancję Redisa (Docker Compose
+W testach integracyjnych wskaż tymczasowego Redisa (Docker Compose
 lub `ioredis-mock`).
 
 ### titan-scheduler {#titan-scheduler}
 
-Harmonogram akceptuje opcję `disabled: true` dla pojedynczego zadania, aby zarejestrować je
-bez automatycznego uruchamiania:
+Harmonogram przyjmuje opcję `disabled: true` dla pojedynczego zadania,
+aby zarejestrować je bez automatycznego uruchamiania:
 
 ```typescript
 @Cron(CronExpression.EVERY_HOUR, { disabled: true })
 async myJob() { /* … */ }
 ```
 
-W testach wywołaj ręcznie zarejestrowane zadanie:
+W testach wywołuj zarejestrowane zadanie ręcznie:
 
 ```typescript
 const job = scheduler.getJob('TaskService.myJob');
 await job!.handler();   // invoke without waiting for cron
 ```
 
-Możesz też wywołać bezpośrednio metodę źródłową — dekorator nie blokuje
+Lub wywołaj bezpośrednio metodę bazową — dekorator nie blokuje
 bezpośrednich wywołań.
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
-Użyj trybu `'aggregator'` z działającym w pamięci `TelemetryAggregator`
-na potrzeby asercji:
+Użyj trybu `'aggregator'` z `TelemetryAggregator` w pamięci do
+wykonywania asercji:
 
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
@@ -470,46 +479,53 @@ await relay.receive('test-node', [
 expect(agg.entries).toHaveLength(1);
 ```
 
-## Wzorce ogólne {#generic-patterns}
+## Ogólne wzorce {#generic-patterns}
 
 ### Jeden mock na test, bez współdzielenia {#one-mock-per-test-not-shared}
 
-`FakeCache` współdzielona między testami będzie widzieć dane z innych testów. Użyj
-`beforeEach`, aby każdy test otrzymywał świeżą atrapę.
+`FakeCache` współdzielony między testami będzie widział dane z innych
+testów. Użyj `beforeEach`, aby każdy test otrzymywał świeżą atrapę.
 
-### `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
+### `processHandlers: false` i `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-Testy integracyjne uruchamiają wiele instancji `Application`. Bez tej
-flagi każdy test instaluje handlery SIGTERM — i zaczynają one na siebie
-nachodzić.
+Testy integracyjne uruchamiają wiele instancji `Application`. Ustaw
+`processHandlers: false`, aby aplikacje testowe nie rejestrowały
+globalnych dla procesu handlerów `SIGTERM`/`SIGINT`/`SIGHUP` oraz błędów
+krytycznych (które w przeciwnym razie nadpisywałyby się nawzajem),
+a opcjonalnie ustaw `disableGracefulShutdown: true`, aby pominąć
+dodawanie domyślnych zadań zamykania Titan:
 
 ```typescript
 const app = await Application.create({
-  modules: [/* … */],
+  modules:                 [/* … */],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
-### Testowanie między środowiskami uruchomieniowymi {#cross-runtime-testing}
+### Testowanie wielośrodowiskowe {#cross-runtime-testing}
 
-`@omnitron-dev/testing` obsługuje kwestie związane z pracą w wielu środowiskach uruchomieniowych (Node / Bun /
-Deno). Jeśli Twój moduł ma być dostarczany dla wszystkich trzech, uruchom ten sam plik
-testowy w każdym środowisku uruchomieniowym za pomocą harnessa z tego pakietu.
+`@omnitron-dev/testing` obsługuje kwestie międzyśrodowiskowe (Node / Bun /
+Deno). Jeśli Twój moduł musi działać we wszystkich trzech środowiskach,
+uruchom ten sam plik testowy w każdym z nich za pomocą harnessa z tego
+pakietu.
 
 ## Antywzorce {#anti-patterns}
 
-- **Mockowanie wszystkiego.** Test, w którym każda zależność jest zmockowana,
-  testuje sam test, a nie kod. Mockuj to, co wolne, zewnętrzne lub zawodne;
-  dla reszty używaj prawdziwych instancji.
-- **Współdzielony stan atrap między testami.** Użyj `beforeEach`, aby go resetować.
-- **Prawdziwy Redis / Postgres na każdy test jednostkowy.** Uruchamiaj raz na zestaw
-  testów (`beforeAll`); resetuj stan między testami.
-- **Testowanie frameworka.** Sprawdzenie, czy `@Inject` działa, to zadanie
-  samego frameworka. Testuj zachowanie własnego kodu korzystającego z niego.
+- **Mockowanie wszystkiego.** Test, w którym każda zależność jest
+  zamockowana, testuje sam test, a nie kod. Mockuj to, co wolne,
+  zewnętrzne lub zawodne; dla reszty używaj prawdziwych instancji.
+- **Współdzielony stan atrap między testami.** Używaj `beforeEach` do
+  resetowania stanu.
+- **Prawdziwy Redis / Postgres dla każdego testu jednostkowego.**
+  Uruchamiaj raz na zestaw testów (`beforeAll`), a między testami
+  resetuj stan.
+- **Testowanie frameworka.** Sprawdzenie, czy `@Inject` działa, to
+  zadanie frameworka. Testuj za jego pomocą zachowanie własnego kodu.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
 - [Testowanie / Przegląd](./overview.md) — piramida testów
-- [Testowanie / Nadpisania DI](./di-overrides.md) — podmienianie providerów
-- [Testowanie / Integracja](./integration.md) — prawdziwe `Application`
-  z wybiórczymi atrapami
+- [Testowanie / Nadpisywanie DI](./di-overrides.md) — zastępowanie providerów
+- [Testowanie / Integracja](./integration.md) — prawdziwa instancja
+  `Application` z wybranymi atrapami

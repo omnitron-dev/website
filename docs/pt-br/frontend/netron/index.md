@@ -6,25 +6,26 @@ title: "Visão geral"
 description: "Netron RPC no navegador — netron-browser + netron-react."
 locale: "pt-br"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # Netron no navegador {#netron-in-the-browser}
 
-> **Nota sobre o Netron no servidor:** o servidor vive dentro do próprio
-> Titan em `@omnitron-dev/titan/netron` — incluindo todos os quatro transportes
-> (HTTP / WebSocket / TCP / Unix). Você não instala um pacote separado para o
-> servidor. Esta seção cobre apenas os clientes **no navegador**.
+> **Nota sobre o Netron no servidor:** o servidor reside dentro do
+> próprio Titan em `@omnitron-dev/titan/netron` — incluindo todos os
+> quatro transportes (HTTP / WebSocket / TCP / Unix). Você não
+> instala um pacote separado para o servidor. Esta seção
+> aborda apenas os clientes **no navegador**.
 
-Dois pacotes cobrem o lado do navegador no Netron RPC:
+Dois pacotes cobrem o lado do navegador do Netron RPC:
 
 | Pacote | Papel | Framework |
-| ------ | ----- | --------- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | Camada de transporte — HTTP, WebSocket, middleware, autenticação, multi-backend | **Agnóstico a framework** — JS puro, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | Hooks específicos para React, providers, cache, devtools | **Somente React** |
+| ------- | ---- | --------- |
+| [`@omnitron-dev/netron-browser`](./browser.md) | Camada de transporte — HTTP, WebSocket, middleware, autenticação, multi-backend | **Agnóstico de framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | Hooks específicos do React, providers, cache, devtools | **Apenas React** |
 
-Para aplicações React, você instala ambos. Para aplicações sem React, instale
-apenas `netron-browser`:
+Para aplicações React, você instala ambos. Para aplicações que não usam React, instale
+apenas o `netron-browser`:
 
 ```bash
 # React apps:
@@ -49,23 +50,24 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` é a base** e funciona em qualquer ambiente JavaScript.
-**`netron-react` é uma camada opcional** que adiciona a integração com React:
-cache, suspense, providers, devtools e hooks multi-backend. Para aplicações Vue /
-Svelte / Solid / Angular / Lit, envolva as chamadas de `netron-browser`
-diretamente nas primitivas de reatividade do seu framework.
+**`netron-browser` é a base** e funciona em qualquer
+ambiente JavaScript. **`netron-react` é uma camada opcional**
+que adiciona a integração com React: cache, suspense, providers, devtools e
+hooks multi-backend. Para aplicações Vue / Svelte / Solid / Angular / Lit,
+envolva as chamadas do `netron-browser` diretamente nas primitivas de
+reatividade do seu framework.
 
 ## Aprofundamentos {#deep-dives}
 
-Referências focadas por tópico:
+Referências focadas em tópicos:
 
-- [Transportes](./transports.md) — escolhendo um endpoint HTTP ou WebSocket, seleção no React e comportamento de reconexão
-- [Middleware](./middleware.md) — pipeline de três estágios, middleware integrado, middleware personalizado
+- [Transportes](./transports.md) — escolha de um endpoint HTTP ou WebSocket, seleção no React e comportamento de reconexão
+- [Middleware](./middleware.md) — pipeline em três estágios, middlewares integrados, middlewares personalizados
 - [Cache](./caching.md) — cache LRU, stale-while-revalidate, invalidação por tags
-- [Gerenciador de autenticação](./auth.md) — rotação de tokens, sincronização entre abas, timeout de inatividade
+- [Gerenciador de autenticação](./auth.md) — rotação de tokens, sincronização entre abas, tempo limite de inatividade
 - [Multi-backend](./multi-backend.md) — `MultiBackendProvider`, roteamento, hooks por backend
 - [Tratamento de erros](./errors.md) — erros tipados, classificação de retentativas, circuit breaker
-- [Testes](./testing.md) — TestNetronProvider, padrões de integração
+- [Testes](./testing.md) — `TestNetronProvider`, padrões de integração
 - [SSR](./ssr.md) — desidratação / hidratação
 
 ## Início rápido — backend único {#quick-start--single-backend}
@@ -115,9 +117,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -135,7 +137,7 @@ function Component() {
 ## Veja também {#see-also}
 
 - [Integração Prism / Netron](../prism/index.md#netron-integration--omnitron-devprismnetron) —
-  auxiliares de reexportação via Prism
+  helpers de reexportação via Prism
 - [Titan / Netron](../../titan/netron.md) — lado do servidor
-- [Arquitetura](../../titan/concepts/architecture.md) — visão completa de ponta a
-  ponta da stack
+- [Arquitetura](../../titan/concepts/architecture.md) — visão completa
+  entre camadas

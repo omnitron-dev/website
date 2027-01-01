@@ -3,28 +3,28 @@ sidebar_position: 7
 id: "id/omnitron/configuration"
 slug: "/id/docs/omnitron/configuration"
 title: "Konfigurasi"
-description: "Setiap field pada omnitron.config.ts, defineEcosystem(), dan defineSystem()."
+description: "Setiap field dari omnitron.config.ts, defineEcosystem(), dan defineSystem()."
 locale: "id"
 canonicalId: "omnitron/configuration"
-canonicalSha256: "b3bc8daee1cce9d6"
+canonicalSha256: "231866d03fd7c92c"
 ---
 
 # Konfigurasi {#configuration}
 
 Satu repositori adalah satu [proyek dengan banyak stack](./projects.md). Gunakan konfigurasi
-root untuk definisi aplikasi bersama; konfigurasi tambahan dapat
-berkontribusi pada stack bernama tanpa membuat proyek tambahan.
+root untuk definisi aplikasi bersama; konfigurasi tambahan dapat menyumbangkan stack
+bernama tanpa membuat proyek tambahan.
 
-Omnitron dikendalikan oleh dua file:
+Omnitron digerakkan oleh dua file:
 
 | File | Tujuan | Impor |
 | ---- | ------ | ----- |
 | `omnitron.config.ts` (root repo) | **Ecosystem** — aplikasi apa saja yang ada, stack, infrastruktur | `defineEcosystem({ ... })` |
 | `apps/<name>/src/bootstrap.ts` (per aplikasi) | **System** — proses apa saja yang dijalankan aplikasi | `defineSystem({ ... })` |
 
-Ekosistem mengekspor data atau factory sebagai `default`; bootstrap mengekspor
+Ekosistem mengekspor data atau sebuah factory sebagai `default`; bootstrap mengekspor
 definisi sistemnya. Loader ekosistem memeriksa direktori proyek yang dipilih untuk
-`omnitron.config.ts`, lalu `.js`, kemudian `.mjs`. File eksplisit dapat dipilih dengan
+`omnitron.config.ts`, lalu `.js`, lalu `.mjs`. File eksplisit dapat dipilih dengan
 `loadEcosystemConfigFile`. Daemon membaca bootstrap masing-masing aplikasi saat peluncuran.
 
 Diverifikasi terhadap `apps/omnitron/src/config/` (types.ts, define-ecosystem.ts,
@@ -46,11 +46,11 @@ export default defineEcosystem({
 });
 ```
 
-Supervisor, pemantauan, dan pencatatan log menggunakan nilai bawaannya ketika bagian konfigurasinya diabaikan.
+Supervisor, pemantauan, dan pencatatan log menggunakan nilai default masing-masing ketika bagian konfigurasinya dihilangkan.
 
 ### Factory dan pembacaan konfigurasi baru {#factories-and-fresh-configuration-reads}
 
-Factory asinkron dapat memisahkan input build dari secret runtime:
+Sebuah factory asinkron dapat memisahkan input build dari secret runtime:
 
 ```typescript
 import { readFile } from 'node:fs/promises';
@@ -69,26 +69,26 @@ export default async ({ phase }: { phase: EcosystemPhase }) => defineEcosystem({
 });
 ```
 
-`runtime` adalah fase bawaan. Builder rilis biasa memasok `release`;
-builder tersebut tidak perlu membaca token pada contoh di atas. Aplikasi yang dipilih pada contoh
-harus tetap mendeklarasikan bootstrap, skrip, atau referensi rilis yang tepat. Input build
-dan registrasi yang diimpor berpartisipasi dalam [penerimaan sumber](./releases.md).
+`runtime` adalah fase default. Builder rilis biasa menyediakan `release`;
+ia tidak perlu membaca token pada contoh tersebut. Aplikasi terpilih dalam contoh
+tersebut tetap harus mendeklarasikan bootstrap, script, atau referensi rilis yang tepat. Input build
+dan registrasi yang diimpor berpartisipasi dalam [admisi sumber](./releases.md).
 
-Setiap pembacaan mengevaluasi file aktual beserta graf impor native lengkapnya di dalam proses baru
-yang berumur pendek. Perubahan pada impor transitif berlaku pada pemuatan ulang berikutnya;
+Setiap pembacaan mengevaluasi file aktual beserta seluruh grafik impor native-nya di dalam
+proses baru berumur pendek. Mengubah impor transitif akan berlaku pada reload berikutnya;
 tidak ada cache ESM atau CommonJS yang dipertahankan dari pemilihan sebelumnya. TypeScript,
 `import.meta.url`, `createRequire`, direktori kerja pemanggil, dan lingkungan saat ini
-tetap mempertahankan arti normalnya. Path aplikasi relatif selanjutnya
-ditambatkan ke direktori konfigurasi; `cwd` absolut yang eksplisit tetap dipertahankan.
+mempertahankan makna normalnya. Path aplikasi relatif selanjutnya ditambatkan ke direktori
+konfigurasi; `cwd` absolut yang eksplisit tetap dipertahankan.
 
-Factory mengembalikan objek deklaratif biasa, array, dan nilai primitif terbatas.
-Nilai opsional `undefined` tetap dipertahankan. Fungsi di dalam hasil, aksesor,
-instans kelas, siklus referensi, simbol, dan nilai bigint akan ditolak alih-alih dihapus secara diam-diam
-atau dikonversi paksa. Tempatkan hook siklus hidup yang dapat dieksekusi di `defineSystem`, bukan di
-hasil ekosistem. Factory tidak boleh menjalankan layanan atau mengandalkan perubahan pada
-`process.env` milik pengendali: prosesnya akan keluar setelah pembacaan selesai. Konfigurasi tetap
-berupa kode eksekusi tepercaya dengan akses sistem file dan jaringan; isolasi ini mengontrol
-kesegaran dan masa pakai, bukan izin.
+Factory mengembalikan objek deklaratif biasa, array, dan nilai primitif terhingga.
+Nilai `undefined` opsional dipertahankan. Fungsi di dalam hasil, accessor,
+instance kelas, siklus, symbol, dan nilai bigint ditolak alih-alih dihapus atau
+dikoersi secara diam-diam. Letakkan hook siklus hidup yang dapat dieksekusi di `defineSystem`, bukan di
+hasil ekosistem. Sebuah factory tidak boleh memulai layanan atau bergantung pada perubahan
+`process.env` milik controller: prosesnya keluar setelah pembacaan selesai. Konfigurasi tetaplah
+kode eksekusi tepercaya dengan akses sistem file dan jaringan; isolasi ini mengontrol
+kesegaran dan masa hidup, bukan izin.
 
 ```typescript
 import { loadEcosystemConfig, loadEcosystemConfigFile } from '@omnitron-dev/omnitron/config';
@@ -97,25 +97,25 @@ const config = await loadEcosystemConfig(projectDirectory, 'runtime', { timeoutM
 const build = await loadEcosystemConfigFile(configFile, 'release', { timeoutMs: 30_000 });
 ```
 
-`EcosystemLoadOptions.timeoutMs` bernilai bawaan 60 detik dan menerima nilai positif
-hingga sepuluh menit. Pembacaan definisi dan ekosistem menggunakan siklus hidup anak yang sama:
+`EcosystemLoadOptions.timeoutMs` memiliki default 60 detik dan menerima nilai positif
+hingga sepuluh menit. Pembacaan definisi dan ekosistem menggunakan siklus hidup child yang sama:
 pemanggil menunggu hasil dan keluarnya proses, batas waktu akan menghentikan pembaca, dan
-terputusnya induk akan mengakhiri pembacaan asinkron yang tertunda. Output bersifat privat dan
-dibatasi hingga 1 MiB; data yang dikembalikan dibatasi hingga 16 MiB. Kegagalan menyimpan alasan dan penyebab
-yang terbatas serta telah disunting kredensialnya. Output impor tidak mengontaminasi JSON CLI.
+pemutusan koneksi induk mengakhiri pembacaan asinkron yang tertunda. Output bersifat privat dan
+dibatasi hingga 1 MiB; data yang dikembalikan dibatasi hingga 16 MiB. Kegagalan mempertahankan alasan
+dan penyebab yang terbatasi serta tersensor kredensialnya. Output impor tidak mencemari JSON CLI.
 
 ### Field tingkat atas — `IEcosystemConfig` {#top-level-fields--iecosystemconfig}
 
-| Field          | Tipe                                                       | Wajib    | Bawaan                               |
-| -------------- | ---------------------------------------------------------- | :------: | ------------------------------------ |
-| `project`      | `string`                                                   |          | —                                    |
-| `apps`         | `IEcosystemAppEntry[]`                                     |    ✓     | —                                    |
-| `stacks`       | `Record<StackName, IStackConfig>`                          |          | —                                    |
-| `infrastructure` | `InfrastructureConfig`                                   |          | —                                    |
-| `gateway`      | `{ port?, configDir?, image? }`                            |          | port `8080`, image `openresty/openresty:alpine` |
-| `supervision`  | `{ strategy, maxRestarts, window, backoff }`               |    ✓     | one_for_one / 5 / 60 000 ms / expo   |
-| `monitoring`   | `{ healthCheck, metrics }`                                 |    ✓     | 15 detik / 5 detik                   |
-| `logging`      | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |    ✓     | info / 50 MB / 10 / true / 14 hari   |
+| Field            | Tipe                                                       | Wajib | Default                              |
+| ---------------- | ---------------------------------------------------------- | :---: | ------------------------------------ |
+| `project`        | `string`                                                   |       | —                                    |
+| `apps`           | `IEcosystemAppEntry[]`                                     |   ✓   | —                                    |
+| `stacks`         | `Record<StackName, IStackConfig>`                          |       | —                                    |
+| `infrastructure` | `InfrastructureConfig`                                     |       | —                                    |
+| `gateway`        | `{ port?, configDir?, image? }`                            |       | port `8080`, image `openresty/openresty:alpine` |
+| `supervision`    | `{ strategy, maxRestarts, window, backoff }`               |       | one_for_one / 5 / 60 000 ms / expo (opsional di `defineEcosystem`, terisi pada `IEcosystemConfig` yang di-resolve) |
+| `monitoring`     | `{ healthCheck, metrics }`                                 |       | 15 detik / 5 detik (opsional di `defineEcosystem`, terisi pada `IEcosystemConfig` yang di-resolve) |
+| `logging`        | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |       | info / 50 MB / 10 / true / 14 hari (opsional di `defineEcosystem`, terisi pada `IEcosystemConfig` yang di-resolve) |
 
 `StackName` adalah `'dev' | 'test' | 'staging' | 'prod' | string`.
 
@@ -145,40 +145,40 @@ interface IEcosystemAppEntry {
 }
 ```
 
-| Field           | Tujuan                                                                    |
-| --------------- | ------------------------------------------------------------------------- |
-| `name`          | ID aplikasi unik — digunakan oleh setiap perintah CLI                     |
+| Field           | Tujuan                                                                   |
+| --------------- | ------------------------------------------------------------------------ |
+| `name`          | ID aplikasi unik — digunakan oleh setiap perintah CLI                    |
 | `bootstrap`     | Path bootstrap sumber atau terkompilasi, relatif terhadap `cwd` atau absolut |
-| `script`        | Path ke `main.ts` klasik (aplikasi proses tunggal warisan)                |
-| `enabled`       | `false` melewatkan aplikasi selama `startAll`                             |
-| `critical`      | Crash yang melewati `maxRestarts` akan menjatuhkan **daemon**             |
-| `dependsOn`     | Menunggu hingga aplikasi-aplikasi ini melaporkan sehat sebelum memulai aplikasi ini |
-| `env`           | Env tingkat aplikasi yang digabungkan di atas env proses                  |
-| `cwd`           | Basis untuk path relatif; otomatis ditetapkan ke direktori konfigurasi     |
-| `restartPolicy` | Penimpaan per aplikasi atas `supervision` ekosistem (termasuk `afterExhaustion: 'manual' \| 'retry'`) |
+| `script`        | Path ke `main.ts` klasik (aplikasi proses tunggal lawas)                 |
+| `enabled`       | `false` akan melewati aplikasi ini saat `startAll`                       |
+| `critical`      | Crash melebihi `maxRestarts` akan menjatuhkan **daemon**                 |
+| `dependsOn`     | Tunggu hingga aplikasi-aplikasi ini melaporkan kondisi sehat sebelum memulai aplikasi ini |
+| `env`           | Env tingkat aplikasi yang digabungkan di atas env proses                 |
+| `cwd`           | Basis untuk path relatif; otomatis ditetapkan ke direktori konfigurasi   |
+| `restartPolicy` | Penimpaan per aplikasi untuk `supervision` ekosistem (termasuk `afterExhaustion: 'manual' \| 'retry'`) |
 | `releaseFrom`   | `ReleaseArtifactReference` (`{ release, manifestSha256, app }`) yang mengimpor artefak rilis produsen terverifikasi |
-| `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | Titik masuk terkompilasi, titik masuk verifikasi khusus permintaan, dan root batas terinstal untuk aplikasi berbasis rilis |
-| `startupTimeout`| Maks ms untuk jabat tangan siap sebelum dianggap gagal (bawaan: `60_000` ms untuk anak bootstrap, `30_000` ms untuk aplikasi `script` klasik) |
-| `watch`         | Pemantauan file mode dev: string=direktori; konfigurasi lengkap; atau `false` |
-| `staticCheckoutFiles` | Aset browser statis terlacak relatif terhadap cwd yang tepat (`.css`, `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.ico`, `.woff`, `.woff2`) pada aplikasi `watch: false` klasik yang memenuhi syarat untuk `omnitron sdk reattest` khusus checkout |
+| `releaseEntry` / `requestOnlyEntry` / `releaseRoot` | Titik masuk terkompilasi, titik masuk verifikasi khusus permintaan, dan root batas terpasang untuk aplikasi berbasis rilis |
+| `startupTimeout`| Maksimum ms untuk jabat tangan kesiapan sebelum dianggap gagal (default: `60_000` ms untuk child bootstrap, `30_000` ms untuk aplikasi `script` klasik) |
+| `watch`         | Pemantauan file mode pengembangan: string=direktori; konfigurasi lengkap; atau `false` |
+| `staticCheckoutFiles` | Aset statis browser terlacak yang persis relatif terhadap cwd (`.css`, `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.ico`, `.woff`, `.woff2`) pada aplikasi klasik `watch: false` yang memenuhi syarat untuk `omnitron sdk reattest` khusus checkout |
 
-Satu entri ekosistem mendeskripsikan satu aplikasi. Deklarasikan jumlah replika pada
-masing-masing entri proses `defineSystem` dengan `processes[].instances`; entri
-`script` klasik memulai satu proses. Tidak ada penimpaan `instances` di tingkat aplikasi.
-Pengali non-unit pada konfigurasi yang ada akan ditolak sebelum
-perubahan siklus hidup dilakukan, alih-alih memulai lebih sedikit proses dari yang diminta secara diam-diam.
-Pengubahan ukuran pool saat runtime menggunakan `omnitron scale <app> <count> --process <pool>` dan tidak
-menulis ulang topologi yang dideklarasikan.
+Sebuah entri ekosistem mendeskripsikan satu aplikasi. Deklarasikan jumlah replika pada
+masing-masing entri proses `defineSystem` dengan `processes[].instances`; entri `script`
+klasik memulai satu proses. Tidak ada penimpaan `instances` di tingkat aplikasi.
+Pengali non-unit pada konfigurasi yang ada akan ditolak sebelum perubahan siklus hidup,
+alih-alih memulai lebih sedikit proses dari yang diminta secara diam-diam.
+Pengubahan ukuran pool runtime menggunakan `omnitron scale <app> <count> --process <pool>` dan
+tidak menulis ulang topologi yang dideklarasikan.
 
 ### `AppReadinessConfig` {#appreadinessconfig}
 
-`probes` berisi 1–16 pemeriksaan dengan nama unik. `intervalMs` (1–300 detik,
-bawaan 5 detik) membatasi penggunaan kembali hasil; `timeoutMs` (100 ms–10 detik, bawaan
-3 detik) membatasi setiap pemeriksaan HTTP. Probe HTTP mendeklarasikan `url`, `expectedStatus` keberhasilan
-opsional, dan `expect` opsional dengan 1–16 field skalar JSON yang tepat.
+`probes` berisi 1–16 pemeriksaan bernama unik. `intervalMs` (1–300 detik,
+default 5 detik) membatasi penggunaan ulang hasil; `timeoutMs` (100 ms–10 detik, default
+3 detik) membatasi setiap pemeriksaan HTTP. Probe HTTP mendeklarasikan `url`, `expectedStatus`
+berhasil yang bersifat opsional, dan `expect` opsional dengan 1–16 field skalar JSON yang tepat.
 Satu probe heartbeat per aplikasi klasik mendeklarasikan `file` relatif terhadap `cwd`
 dan `maxAgeMs` (1 detik–24 jam). Gabungkan beberapa pemeriksaan domain dalam laporan tersebut.
-Aplikasi bootstrap melaporkan pekerjaan yang selesai melalui `hooks.onHealthCheck`.
+Aplikasi bootstrap melaporkan pekerjaan yang telah selesai melalui `hooks.onHealthCheck`.
 Lihat [contoh kesiapan dan heartbeat](./diagnostics.md#classic-services-and-completed-work).
 
 ### `IWatchConfig` {#iwatchconfig}
@@ -192,41 +192,44 @@ interface IWatchConfig {
 }
 ```
 
-Watcher sistem file membandingkan segmen path secara utuh: `['test']` mengecualikan direktori
-pengujian; `['test/**']` bukanlah glob dan tidak cocok dengan segmen mana pun. Nilai default mencakup
-`node_modules`, `dist`, `.git`, dan direktori pengujian. Perubahan sumber bootstrap menggunakan
-grafik impor compiler, termasuk pustaka workspace. Lihat
-[resep pengembangan](./recipes.md) untuk kedua mode watcher.
+Watcher sistem berkas membandingkan segmen jalur secara utuh: `['test']` mengecualikan
+direktori test; `['test/**']` bukan merupakan glob dan tidak cocok dengan segmen mana pun.
+Nilai bawaan mencakup `node_modules`, `dist`, `.git`, dan direktori test. Perubahan sumber
+bootstrap menggunakan graf impor kompiler, termasuk pustaka workspace. Lihat
+[panduan pengembangan](./recipes.md) untuk kedua mode watcher tersebut.
 
-Watch adalah kebijakan aplikasi di dalam owner bersama. Rilis yang terpasang dikecualikan
-dari watcher maupun kompilasi sumber, bahkan ketika aplikasi lain menggunakan mode pengembangan.
-`releaseRoot` miliknya menandai batas eksekusi yang terpasang; tanda terima peluncuran dan
-pemeriksaan integritas tetap mengautentikasi file-filenya. Jangan tambahkan `releaseRoot` ke entri
-sumber untuk melewati penerimaan rilis.
+Watch merupakan kebijakan aplikasi dalam sebuah owner bersama. Rilis yang terpasang
+dikecualikan dari watcher maupun kompilasi sumber, bahkan ketika aplikasi lain
+menggunakan mode pengembangan. Nilai `releaseRoot` miliknya menandai batas eksekusi yang
+terpasang; tanda terima peluncuran dan pemeriksaan integritas tetap mengautentikasi
+berkasnya. Jangan tambahkan `releaseRoot` ke entri sumber untuk melewati admisi rilis.
 
-`watch: false` menekan pembangunan ulang dan pemulaian ulang otomatis untuk entri sumber;
-pemulaian ulang eksplisit tetap mengompilasi sumber TypeScript saat ini. Menonaktifkan watch
-akan menunggu pembersihan watcher dan membatalkan pemulaian ulang otomatis yang masuk antrean.
-Mengaktifkannya kembali akan menyelaraskan perubahan yang dibuat saat dinonaktifkan, tanpa memerlukan pengeditan lagi.
+`watch: false` menekan pembangunan ulang dan restart otomatis untuk entri sumber;
+restart eksplisit tetap mengompilasi sumber TypeScript-nya saat ini. Menonaktifkan watch
+akan menunggu pembersihan watcher dan membatalkan restart otomatis yang antre. Mengaktifkannya
+kembali akan merekonsiliasi perubahan yang dilakukan saat watch nonaktif, tanpa memerlukan
+suntingan tambahan.
 
-Jika sebuah aplikasi didefinisikan ulang secara eksplisit saat pemulaian ulang sedang menghentikannya,
-permintaan pemulaian ulang sebelumnya akan dibatalkan, termasuk pendefinisian ulang yang identik.
-Aplikasi tetap berhenti dengan definisinya saat ini; periksa dan jalankan secara eksplisit.
-Menonaktifkan watch global saja memungkinkan pemulaian ulang yang sudah diterima tetap selesai
-selama definisi aplikasi tidak berubah.
+Jika sebuah aplikasi didefinisikan ulang secara eksplisit saat restart sudah dalam proses
+menghentikannya, permintaan restart sebelumnya akan dibatalkan, termasuk definisi ulang yang
+identik. Aplikasi tetap berhenti dengan definisinya saat ini; periksa aplikasi tersebut dan
+jalankan secara eksplisit. Menonaktifkan watch global saja tetap membiarkan restart yang sudah
+diizinkan selesai ketika definisi aplikasi tidak berubah.
 
-Menghentikan dan melanjutkan stack yang terpasang akan mempertahankan rilis terverifikasinya secara independen
-dari kebijakan watch ini. Jaminan ini memerlukan execution owner yang sudah diperbarui; memperbarui
-controller saja tidak dapat mengubah watcher yang sudah dimuat di owner versi lama.
+Menghentikan dan melanjutkan stack yang terpasang akan mempertahankan rilis terverifikasinya
+secara independen dari kebijakan watch ini. Jaminan ini memerlukan execution owner yang telah
+diperbarui; memperbarui controller saja tidak dapat mengubah watcher yang sudah dimuat pada
+owner yang lebih lama.
 
 ### `IStackConfig` {#istackconfig}
 
-Sebuah stack membatasi cakupan lingkungan di dalam sebuah proyek. Boot dan pemulihan otomatis
-menerima stack yang diaktifkan secara independen: ketersediaan Docker lokal tidak menghalangi
-lampiran remote atau stack yang menggunakan infrastruktur eksternal. Kegagalan penyediaan
-tetap melekat pada stack yang terdampak, yang mencoba ulang dengan backoff eksponensialnya
-sendiri dari satu hingga lima belas menit. Stack yang berjalan dan terdegradasi tetap berada
-di bawah supervisi aplikasi; pemulihan tidak memulai ulang semuanya secara menyeluruh.
+Sebuah stack membatasi cakupan suatu lingkungan di dalam proyek. Boot dan pemulihan otomatis
+mengizinkan stack yang diaktifkan secara independen: ketersediaan Docker lokal tidak
+membatasi pemasangan remote maupun stack yang menggunakan infrastruktur eksternal. Kegagalan
+provisi tetap terikat pada stack yang terdampak, yang akan mencoba ulang dengan exponential
+backoff miliknya sendiri dari satu hingga lima belas menit. Stack yang sedang berjalan dan
+yang mengalami degradasi tetap berada di bawah supervisi aplikasi; pemulihan tidak
+me-restart-nya secara keseluruhan.
 
 ```typescript
 interface IStackConfig {
@@ -246,23 +249,23 @@ interface IStackConfig {
 }
 ```
 
-| Field             | Efek                                                                              |
+| Bidang            | Efek                                                                                |
 | ----------------- | ----------------------------------------------------------------------------------- |
-| `type`            | `local` — host tunggal; `remote` — host remote tunggal; `cluster` — multi-node     |
-| `infrastructureOwnership` | `stack` (default) memiliki penyediaan/migrasi; `controller` adalah alokasi node non-pemilik yang dihasilkan; `external` menggunakan layanan yang sudah ada yang dikonfigurasi secara eksplisit |
-| `managedOrigin`   | Pengikatan proyek/stack sumber yang wajib untuk alokasi `controller`; tidak pernah disimpulkan dari basename proyek |
-| `watch`           | Default `true` untuk aplikasi sumber terkelola; nonaktifkan secara eksplisit bila diperlukan |
+| `type`            | `local` — host tunggal; `remote` — satu host remote; `cluster` — multi-node         |
+| `infrastructureOwnership` | `stack` (bawaan) memiliki provisi/migrasi; `controller` adalah alokasi node non-pemilik yang dihasilkan otomatis; `external` menggunakan layanan yang sudah ada dan dikonfigurasi secara eksplisit |
+| `managedOrigin`   | Ikatan proyek/stack sumber yang wajib untuk alokasi `controller`; tidak pernah disimpulkan dari basename proyek |
+| `watch`           | Bawaan `true` untuk aplikasi sumber terkelola; nonaktifkan secara eksplisit bila diperlukan |
 | `nodes`           | Untuk `remote`/`cluster`: daftar partisipan `IStackNode`                           |
-| `infrastructure`  | Penggantian per-stack untuk `infrastructure` ekosistem                             |
-| `settings`        | Prefiks kontainer, offset port, env, tingkat log                                   |
-| `apps`            | `'all'` atau daftar eksplisit — aplikasi ekosistem mana yang berjalan di stack ini |
-| `portRange`       | Alokasi otomatis port untuk layanan stack dalam rentang ini                        |
-| `serviceOverrides`| Penggantian per-layanan dari infrastruktur yang dideklarasikan (arahkan ke host eksternal, dll.) |
-| `capacity`        | `StackCapacity` opsional (`apps`, `peakConnections`, `peakRequestsPerSecond`, `connectionsPerNode`, `requestsPerSecondPerNode`, `headroomPercent`, `reserveNodes`, opsional `monthlyCostPerHost`) yang digunakan oleh `omnitron topology capacity` dan penerimaan jeda deployment bergulir |
+| `infrastructure`  | Penimpaan `infrastructure` ekosistem per stack                                      |
+| `settings`        | Prefiks kontainer, offset port, env, level log                                      |
+| `apps`            | `'all'` atau daftar eksplisit — aplikasi ekosistem mana yang berjalan di stack ini  |
+| `portRange`       | Alokasi port otomatis untuk layanan stack dalam rentang ini                         |
+| `serviceOverrides`| Penimpaan per layanan dari infrastruktur yang dideklarasikan (mengarahkan ke host eksternal, dll.) |
+| `capacity`        | `StackCapacity` opsional (`apps`, `peakConnections`, `peakRequestsPerSecond`, `connectionsPerNode`, `requestsPerSecondPerNode`, `headroomPercent`, `reserveNodes`, serta `monthlyCostPerHost` opsional) yang digunakan oleh `omnitron topology capacity` dan admisi jeda deployment bergulir |
 | `release`         | `StackReleaseRequirements`: `mode`, `requiredGates`, `requiredProducerGates`, `requireOnRemote`, `verifiedOn`, `attest?: { provision?: boolean }` |
-| `installedHandoff`| Penunjuk instalasi rilis terverifikasi lokal penerima (tidak pernah diberikan melalui handoff RPC) |
+| `installedHandoff`| Penunjuk instalasi rilis terverifikasi lokal penerima (tidak pernah dikirim melalui RPC handoff) |
 
-Mode non-pemilik hanya berlaku untuk alokasi aplikasi lokal. Mode ini mempertahankan pengaturan koneksi aplikasi yang eksplisit, menolak deklarasi infrastruktur tingkat stack dan `serviceOverrides`, serta mengabaikan default infrastruktur ekosistem yang mungkin milik stack lain. Penemuan persyaratan tidak memberi wewenang kepada node untuk membuat layanan pengganti atau menjalankan migrasinya. Lihat [kepemilikan infrastruktur](./infrastructure.md#infrastructure-ownership).
+Mode non-pemilik hanya berlaku untuk alokasi aplikasi lokal. Mode ini mempertahankan pengaturan koneksi aplikasi yang eksplisit, menolak deklarasi infrastruktur tingkat stack dan `serviceOverrides`, serta mengabaikan nilai bawaan infrastruktur ekosistem yang mungkin milik stack lain. Penemuan kebutuhan tidak memberi otorisasi kepada node untuk membuat layanan pengganti atau menjalankan migrasinya. Lihat [kepemilikan infrastruktur](./infrastructure.md#infrastructure-ownership).
 
 ### `IStackNode` {#istacknode}
 
@@ -279,7 +282,7 @@ interface IStackNode {
 ```
 
 Setiap node remote menjalankan daemon omnitron-nya sendiri (biasanya sebagai
-**slave**). Daemon master mengoordinasikan replikasi state melalui
+**slave**). Daemon master mengoordinasikan replikasi status melalui
 layanan `OmnitronSync`.
 
 ### `IStackSettings` {#istacksettings}
@@ -299,8 +302,8 @@ interface IStackSettings {
 }
 ```
 
-Offset port memungkinkan Anda menjalankan stack `dev` dan `staging` secara berdampingan
-di host yang sama:
+Offset port memungkinkan Anda menjalankan stack `dev` dan `staging` secara
+berdampingan pada host yang sama:
 
 ```typescript
 stacks: {
@@ -322,12 +325,12 @@ supervision: {
 
 | Strategi        | Perilaku                                                           |
 | --------------- | ------------------------------------------------------------------ |
-| `one_for_one`   | Mulai ulang hanya aplikasi yang crash; yang lain tetap berjalan    |
-| `one_for_all`   | Mulai ulang semua aplikasi saat satu crash (restart stack atomik)  |
-| `rest_for_one`  | Mulai ulang aplikasi yang crash + setiap aplikasi yang dimulai setelahnya (perbaikan berjenjang) |
+| `one_for_one`   | Me-restart hanya aplikasi yang crash; yang lain tetap berjalan     |
+| `one_for_all`   | Me-restart semua aplikasi saat satu mengalami crash (restart stack atomik) |
+| `rest_for_one`  | Me-restart aplikasi yang crash + setiap aplikasi yang dimulai setelahnya (perbaikan berantai) |
 
-Nilai default: `one_for_one` / `5` kali restart / jendela `60 000` ms /
-backoff eksponensial `{ initial: 1 000, max: 30 000, factor: 2 }`.
+Nilai bawaan: `one_for_one` / `5` kali restart / jendela `60 000` ms /
+exponential backoff `{ initial: 1 000, max: 30 000, factor: 2 }`.
 
 ### `monitoring` {#monitoring}
 
@@ -339,12 +342,12 @@ monitoring: {
 }
 ```
 
-| Field                     | Efek                                            |
+| Bidang                    | Efek                                            |
 | ------------------------- | ----------------------------------------------- |
-| `healthCheck.interval`    | Seberapa sering probe dijalankan (default 15 dtk) |
-| `healthCheck.timeout`     | Batas waktu per probe (default 5 dtk)           |
-| `metrics.interval`        | Irama pengambilan sampel (default 5 dtk)        |
-| `metrics.historyMaxAge`   | Durasi riwayat persisten (default `7d`); Titan memvalidasi durasi tersebut. Pada master terkelola dengan `storageRoots` virtual, `ControllerMetricsStorage` melindungi cadangan host dan menyesuaikan irama pengarsipan ([observabilitas](./observability.md#virtual-host-reserve-protection)) |
+| `healthCheck.interval`    | Seberapa sering probe dijalankan (bawaan 15 dtk) |
+| `healthCheck.timeout`     | Batas waktu per probe (bawaan 5 dtk)            |
+| `metrics.interval`        | Ritme pengambilan sampel (bawaan 5 dtk)         |
+| `metrics.historyMaxAge`   | Durasi riwayat persisten (`7d` secara bawaan); Titan memvalidasi durasinya. Pada master terkelola dengan `storageRoots` virtual, `ControllerMetricsStorage` melindungi cadangan host dan menyesuaikan ritme arsip ([observabilitas](./observability.md#virtual-host-reserve-protection)) |
 | `metrics.retention`       | Pengaturan numerik lama; tidak mengontrol penyimpanan persisten |
 | `alertSink`               | Target pengiriman Netron opsional `{ app, service, method, host? }` untuk peringatan daemon |
 
@@ -360,25 +363,27 @@ logging: {
 }
 ```
 
-`maxSize` dan `maxFiles` membatasi **file** yang dirotasi di disk.
-`databaseRetentionDays` membatasi **tabel** — penyimpanan berbeda dengan
-mode kegagalan yang berbeda, dan sebelum ini ada, tabel tersebut tidak memiliki batas sama sekali:
-host pengembangan mencapai 13 GB `logs`. Dua minggu cukup lama untuk
-menyelidiki insiden dari akhir pekan dan cukup singkat sehingga tabel berhenti
-menjadi hal terbesar di disk.
+`maxSize` dan `maxFiles` membatasi **berkas** yang dirotasi di disk.
+`databaseRetentionDays` membatasi **tabel** — penyimpanan berbeda dengan mode
+kegagalan yang berbeda, dan sebelum opsi ini ada, tabel tersebut tidak memiliki
+batas sama sekali: host pengembangan mencapai 13 GB `logs`. Dua minggu cukup lama
+untuk menyelidiki insiden dari akhir pekan dan cukup singkat agar tabel tersebut
+tidak lagi menjadi hal terbesar di disk.
 
-Retensi menghapus baris; itu tidak mengecilkan ukuran file. Postgres menyimpan halaman
-yang dibebaskan di dalam tabel dan menggunakannya kembali, sehingga tabel yang pernah besar
-tetap besar di disk — `doctor` melaporkannya secara terpisah sebagai `db.bloated` dan memberi tahu Anda
-untuk mengklaimnya kembali dengan `VACUUM FULL` atau `pg_repack`. Tabel `logs` yang jauh lebih besar daripada
-jumlah baris aktifnya berarti retensi bekerja dan ruangnya hanya belum dikembalikan.
+Retensi menghapus baris; ia tidak mengecilkan berkas. Postgres menyimpan halaman
+yang dibebaskan di dalam tabel dan menggunakannya kembali, sehingga tabel yang
+pernah besar akan tetap besar di disk — `doctor` melaporkannya secara terpisah
+sebagai `db.bloated` dan meminta Anda mengklaim ulang ruangnya dengan `VACUUM FULL`
+atau `pg_repack`. Tabel `logs` yang jauh lebih besar daripada jumlah baris aktifnya
+berarti retensi bekerja dan ruangnya hanya belum dikembalikan.
 
-Daemon menonaktifkan retensi (**off**) ketika kunci tersebut tidak ada di konfigurasi yang
-diterimanya — nilai default yang salah di dalam collector akan menghapus riwayat yang
-tidak diminta siapa pun untuk dihapus. Konfigurasi yang dimuat dengan cara normal membawa default
-di atas; konfigurasi yang dirakit secara manual tidak.
+Daemon menonaktifkan retensi (**off**) ketika kunci tersebut tidak ada dalam
+konfigurasi yang diterimanya — nilai bawaan yang salah yang dipilih di dalam
+kolektor akan menghapus riwayat yang tidak pernah diminta untuk dihapus.
+Konfigurasi yang dimuat secara normal membawa nilai bawaan di atas; konfigurasi
+yang dirakit secara manual tidak.
 
-Penggantian per aplikasi berada di `IAppDefinition.observability.logging`
+Penimpaan per aplikasi berada di `IAppDefinition.observability.logging`
 (lihat `defineSystem` di bawah).
 
 ### `gateway` {#gateway}
@@ -392,10 +397,10 @@ gateway: {
 ```
 
 Saat dikonfigurasi, Omnitron menyediakan kontainer gateway OpenResty/Lua
-per stack — reverse proxy, mode pemeliharaan (digerakkan
-dari Redis), pembatasan laju (rate limiting), dan PoW captcha di masa mendatang.
+per stack — reverse proxy, mode pemeliharaan (dikendalikan dari Redis),
+pembatasan laju (rate limiting), serta PoW captcha di masa mendatang.
 
-## `defineSystem(definition)` — `bootstrap.ts` per-aplikasi {#definesystemdefinition--per-app-bootstrapts}
+## `defineSystem(definition)` — `bootstrap.ts` per aplikasi {#definesystemdefinition--per-app-bootstrapts}
 
 ```typescript
 import { defineSystem } from '@omnitron-dev/omnitron';
@@ -421,26 +426,26 @@ export default defineSystem({
 });
 ```
 
-### Field tingkat atas — `IAppDefinition` {#top-level-fields--iappdefinition}
+### Bidang tingkat atas — `IAppDefinition` {#top-level-fields--iappdefinition}
 
-| Field            | Tipe                                                                                                                                | Wajib |
+| Bidang           | Tipe                                                                                                                                | Wajib |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- | :---: |
 | `name`           | `string`                                                                                                                            |   ✓   |
 | `version`        | `string`                                                                                                                            |   ✓   |
 | `processes`      | `IProcessEntry[]` — harus berisi ≥ 1                                                                                                |   ✓   |
 | `requires`       | `IAppRequirements` *(usang; gunakan `omnitronConfig.infrastructure` di `config/default.json`)*                                      |       |
-| `auth`           | Pengelola auth / konfigurasi JWT tingkat aplikasi                                                                                   |       |
+| `auth`           | Konfigurasi auth manager / JWT tingkat aplikasi                                                                                     |       |
 | `config`         | `{ sources?, envPrefix? }`                                                                                                          |       |
-| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                       |       |
+| `shutdown`       | `{ timeout?, priority?, drainConnections? }`                                                                                        |       |
 | `hooks`          | `beforeCreate`, `afterCreate`, `beforeStart`, `afterStart`, `beforeStop`, `afterStop`, `onHealthCheck`                              |       |
-| `omnitronConfig` | `OmnitronAppConfig` — infrastruktur deklaratif (database, redis, s3, layanan kustom)                                                |       |
+| `omnitronConfig` | `OmnitronAppConfig` — infrastruktur deklaratif (basis data, redis, s3, layanan kustom)                                              |       |
 | `env`            | `Record<string, string>`                                                                                                            |       |
 | `cwd`            | `string`                                                                                                                            |       |
 | `observability`  | `{ metrics?, tracing?, logging? }`                                                                                                  |       |
 
 ### `IProcessEntry` — inti dari `defineSystem` {#iprocessentry--the-heart-of-definesystem}
 
-Setiap entri menjadi tepat satu fork (atau sebuah pool berisi N fork saat
+Setiap entri menjadi tepat satu fork (atau pool berisi N fork ketika
 `instances > 1`).
 
 ```typescript
@@ -465,7 +470,7 @@ interface IProcessEntry {
 }
 ```
 
-#### Topologi — service mesh lintas-proses {#topology--cross-process-service-mesh}
+#### Topologi — service mesh lintas proses {#topology--cross-process-service-mesh}
 
 ```typescript
 processes: [
@@ -480,22 +485,22 @@ processes: [
 ```
 
 - `expose: true` — Omnitron menemukan metadata `@Service` secara otomatis
-  dari proses ini dan mendaftarkan proxy di konteks Netron privat aplikasi.
-  Pool menggunakan dispatch dengan load-balancing; singleton mengikuti
-  proses anak saat ini.
-- `access: [...]` — daftar nama layanan Netron yang dibutuhkan proses ini.
-  Bootstrap menginjeksi proxy ke dalam DI di bawah
+  dari proses ini dan mendaftarkan proksi di konteks Netron privat
+  aplikasi. Pool menggunakan pengiriman yang diseimbangkan bebannya; singleton mengikuti
+  proses anak yang sedang berjalan.
+- `access: [...]` — daftar nama layanan Netron yang dibutuhkan proses
+  ini. Bootstrap menyuntikkan proksi ke dalam DI di bawah
   `createToken('topology:{ServiceName}')`.
 
-Nama layanan di-resolve dalam satu peluncuran aplikasi. Nama yang identik di proyek
+Nama layanan diresolusi dalam satu peluncuran aplikasi. Nama yang identik di proyek
 atau stack lain bersifat independen; penyedia duplikat di dalam satu aplikasi akan
 menggagalkan startup. Lihat [isolasi layanan aplikasi](./topology.md#application-service-isolation).
 
-`access` mendeklarasikan sibling proxy yang diinjeksi. Proses-proses dalam satu aplikasi
-berbagi namespace layanan privatnya. Hal ini tidak menciptakan isolasi OS maupun otorisasi
-per-metode di antara sibling tersebut.
+`access` mendeklarasikan proksi saudara (*sibling*) yang disuntikkan. Proses dalam satu aplikasi berbagi
+namespace layanan privatnya. Hal ini tidak menciptakan isolasi OS atau otorisasi per metode
+di antara proses saudara tersebut.
 
-#### Transport {#transports}
+#### Transpor {#transports}
 
 ```typescript
 interface IHttpTransportConfig {
@@ -529,11 +534,11 @@ scaling: {
 }
 ```
 
-Strategi `auto` menggunakan autoscaler `titan-pm` — orkestrator menambah /
-menghapus worker berdasarkan target. `fixed` mempertahankan jumlah
-`instances` yang dideklarasikan tanpa mempedulikan beban.
+Strategi `auto` menggunakan autoscaler `titan-pm` — orkestrator
+menambah / mengurangi worker berdasarkan target. `fixed` mempertahankan
+jumlah `instances` yang dideklarasikan terlepas dari beban.
 
-#### Auth per-proses {#per-process-auth}
+#### Autentikasi per proses {#per-process-auth}
 
 ```typescript
 processes: [
@@ -547,12 +552,12 @@ processes: [
 ]
 ```
 
-`auth: false` menonaktifkan secara eksplisit; jika dihilangkan akan mewarisi
-auth aplikasi.
+`auth: false` menonaktifkan secara eksplisit; jika dihilangkan, mewarisi
+autentikasi aplikasi.
 
-### `OmnitronAppConfig` — infrastruktur deklaratif (`config/default.json` per-aplikasi) {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
+### `OmnitronAppConfig` — infrastruktur deklaratif (`config/default.json` per aplikasi) {#omnitronappconfig--declarative-infrastructure-per-app-configdefaultjson}
 
-Berada di `config/default.json` di bawah key `omnitron` (bukan di
+Berada di `config/default.json` di bawah kunci `omnitron` (bukan di
 `bootstrap.ts`):
 
 ```json
@@ -577,31 +582,31 @@ Berada di `config/default.json` di bawah key `omnitron` (bukan di
 }
 ```
 
-| Field            | Tipe                                                                                                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `database`       | `boolean \| { dialect?, pool?, extensions?, dedicated? }` (`dedicated` tidak dibaca; setiap aplikasi mendapatkan database sendiri di dalam container PostgreSQL bersama milik stack) |
-| `redis`          | `boolean \| { prefix?, dedicated? }` (`dedicated` tidak dibaca; setiap aplikasi berbagi container Redis milik stack dengan indeks DB yang ditetapkan)    |
-| `s3`             | `boolean \| { bucket?, quota? }`                                                                                                                         |
-| `services`       | `{ discovery?, notifications?, pricing? }`                                                                                                               |
-| `infrastructure` | `Record<string, IServiceRequirement>` — container kustom                                                                                                 |
+| Bidang            | Tipe                                                          |
+| ----------------- | ------------------------------------------------------------- |
+| `database`        | `boolean \| { dialect?, pool?, extensions?, dedicated? }` (`dedicated` tidak dibaca; setiap aplikasi mendapatkan basis datanya sendiri di kontainer PostgreSQL bersama milik stack) |
+| `redis`           | `boolean \| { prefix?, dedicated? }` (`dedicated` tidak dibaca; setiap aplikasi berbagi kontainer Redis milik stack dengan indeks DB yang ditetapkan) |
+| `s3`              | `boolean \| { bucket?, quota? }`                              |
+| `services`        | `{ discovery?, notifications?, pricing? }`                    |
+| `infrastructure`  | `Record<string, IServiceRequirement>` — kontainer kustom      |
 
-`services` mengaktifkan kapabilitas bersama yang dihubungkan oleh daemon untuk
-Anda, bukan infrastruktur yang diprovisikan olehnya:
+`services` mengaktifkan kapabilitas bersama yang dihubungkan oleh daemon untuk Anda,
+bukan infrastruktur yang diprovisikannya:
 
-| Flag            | Yang dihubungkan                                                                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discovery`     | Mendaftarkan aplikasi ke service discovery                                                                                                                            |
-| `notifications` | Menghubungkan aplikasi ke database Redis notifikasi                                                                                                                   |
-| `pricing`       | Menginjeksi `pricingRedis` — host, port, kata sandi, dan **indeks database Redis milik aplikasi pricing sendiri** — sehingga aplikasi ini dapat membaca data harga langsung di sumbernya alih-alih meminta melalui RPC |
+| Flag | Yang dihubungkan |
+| ---- | ------------- |
+| `discovery` | Mendaftarkan aplikasi ke service discovery |
+| `notifications` | Menghubungkan aplikasi ke basis data Redis notifikasi |
+| `pricing` | Menyuntikkan `pricingRedis` — host, port, kata sandi, dan **indeks basis data Redis milik aplikasi pricing** — sehingga aplikasi ini dapat membaca data harga langsung di sumbernya alih-alih meminta melalui RPC |
 
-`pricing` adalah flag yang penting untuk diketahui keberadaannya: flag ini dirancang
-lintas-aplikasi, indeks database dialokasikan oleh daemon alih-alih ditulis oleh Anda,
-dan tidak ada mekanisme lain yang memberi aplikasi koneksi ke Redis milik aplikasi lain.
+`pricing` adalah satu hal yang penting untuk diketahui keberadaannya: layanan ini dirancang lintas aplikasi,
+indeks basis datanya dialokasikan oleh daemon alih-alih ditulis oleh Anda, dan
+tidak ada mekanisme lain yang memberi aplikasi koneksi ke Redis milik aplikasi lain.
 
-Omnitron membaca konfigurasi ini, memprovisikan infrastruktur yang belum ada, dan
-menginjeksi variabel lingkungan yang telah di-resolve (`DATABASE_URL`, `REDIS_URL`,
-`SEARCH_URL`) ke dalam aplikasi saat startup. Aplikasi tidak pernah melakukan
-hardcode alamat infrastruktur.
+Omnitron membaca pengaturan ini, memprovisi infrastruktur yang belum ada, dan
+menyuntikkan variabel lingkungan yang telah diresolusi (`DATABASE_URL`, `REDIS_URL`,
+`SEARCH_URL`) ke dalam aplikasi saat startup. Aplikasi tidak pernah menuliskan
+alamat infrastruktur secara *hardcode*.
 
 → Referensi lengkap: [Infrastruktur](./infrastructure.md).
 
@@ -626,15 +631,14 @@ hooks: {
 ```
 
 Hook tingkat proses menimpa hook tingkat aplikasi. Gunakan `beforeStart` untuk
-pemeriksaan kewajaran skema, `prepare` (dengan `activation: 'after-ready'` pada
-proses single-instance, sebagai pengganti `afterStart`) untuk membatasi aktivasi
-hanya setelah kesiapan worker dan probe terverifikasi (ketika ada proses yang
-mendeklarasikan `activation`, `shutdown.timeout` bawaan menjadi `15_000` ms /
-`PREPARED_SHUTDOWN_MS`), `afterStart` untuk pemanasan cache, dan `onHealthCheck`
-untuk menampilkan pemeriksaan kustom ke probe kesehatan. Kembalikan `checks`
-bernama dengan nilai `message` yang dapat ditindaklanjuti: field arbitrer seperti
-`details` bukan bagian dari kontrak kesehatan proses. Daemon mempertahankan nama
-pemeriksaan dan pesan baik untuk CLI maupun Console. Lihat [kesiapan domain](./diagnostics.md#domain-readiness).
+pemeriksaan kewajaran skema, `prepare` (dengan `activation: 'after-ready'` pada proses instans
+tunggal, sebagai pengganti `afterStart`) untuk menahan aktivasi hingga kesiapan worker dan probe
+terverifikasi (ketika ada proses yang mendeklarasikan `activation`, `shutdown.timeout` default
+menjadi `15_000` ms / `PREPARED_SHUTDOWN_MS`), `afterStart` untuk pengisian awal cache (*cache priming*),
+dan `onHealthCheck` untuk menampilkan pemeriksaan kustom ke probe kesehatan. Kembalikan
+`checks` bernama dengan nilai `message` yang dapat ditindaklanjuti: bidang arbitrer seperti `details`
+bukan bagian dari kontrak kesehatan proses. Daemon mempertahankan nama pemeriksaan
+dan pesan untuk CLI maupun Console. Lihat [kesiapan domain](./diagnostics.md#domain-readiness).
 
 ### Rute kustom {#custom-routes}
 
@@ -653,17 +657,16 @@ processes: [{
 ```
 
 Rute kustom berada berdampingan dengan layanan yang diekspos Netron pada
-transport HTTP yang sama.
+transpor HTTP yang sama.
 
-## Konfigurasi daemon — `IDaemonConfig` (bukan konfigurasi proyek) {#daemon-config--idaemonconfig-not-project-config}
+## Konfigurasi daemon — `IDaemonConfig` (bukan project-config) {#daemon-config--idaemonconfig-not-project-config}
 
-Konfigurasi milik daemon sendiri — path, port, peran, cluster, secret,
-health-monitor — **tidak** berada di `omnitron.config.ts`. Nilai bawaan sudah
-tertanam di dalamnya (lihat [Daemon / default konfigurasi](./daemon.md#daemon-configuration)).
+Konfigurasi milik daemon sendiri — jalur, port, peran, kluster, rahasia,
+pemantau kesehatan — **tidak** berada di `omnitron.config.ts`. Nilai default
+tertanam langsung (lihat [Daemon / default konfigurasi](./daemon.md#daemon-configuration)).
 Simpan kebijakan instans yang didukung di `~/.omnitron/config.json` (atau
-`OMNITRON_HOME` yang dipilih). Flag CLI dan variabel lingkungan hanya menimpa
-pengaturan yang diekspos secara eksplisit. Pengaturan ini berlaku saat startup,
-bukan mutasi langsung saat berjalan.
+`OMNITRON_HOME` yang dipilih). Flag CLI dan variabel lingkungan hanya menimpa pengaturan
+yang diekspos secara eksplisit. Pengaturan ini berlaku saat startup, bukan mutasi langsung saat berjalan.
 
 ```typescript
 interface IDaemonConfig {
@@ -679,40 +682,38 @@ interface IDaemonConfig {
   role:        'master' | 'slave';
   master?:     { host: string; port: number };
   sync?:       ISyncConfig;
-  cluster?:    { enabled, discovery?: 'postgres', clusterId?, recipientId?, leaseTtlMs?, heartbeatInterval? };
+  cluster?:    { enabled, discovery?: 'postgres' | 'redis' | 'static', clusterId?, recipientId?, leaseTtlMs?, heartbeatInterval? };
   secrets?:    { provider: 'file'|'env'; path?; passphrase? };
   auth?:       { jwtSecret? };
   wsMaxPayload?: number;   // max inbound WebSocket frame size in bytes (default 8 MiB)
   ownerRecovery?: { authorityFile: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
-  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? };
-  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? }; // legacy alias
+  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled?, whitelist?: string[] };
+  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled?, whitelist?: string[] }; // legacy alias
   releaseBuildConcurrency?: number;
   executionHost?:    { enabled: boolean; directory?: string }; // resident execution owner toggle and state dir
   files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
-  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? };
+  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? }; // intervalMs defaults to 60 000 ms in DEFAULT_DAEMON_CONFIG
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
   terminal?: Partial<TerminalPolicy>; // programmatic IDaemonConfig startup policy
 }
 ```
 
-Tiga pengaturan tingkat instans tambahan disimpan di `SavedDaemonConfig`
-(`~/.omnitron/config.json`) alih-alih pada `IDaemonConfig` itu sendiri:
-`webapp?: boolean` (apakah server Console dimulai secara otomatis),
-`releaseStore?: ReleaseStoreConfig` (penyimpanan artefak kompatibel S3
-`{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`),
-dan `storageRoots?: StorageRootPolicy` (identitas sistem berkas lokal instans yang
-disimpan oleh `omnitron storage roots`, dapat di-seed pada awalnya melalui
-`OMNITRON_STORAGE_VM_ROOT`, `OMNITRON_STORAGE_BACKING_ROOT`, dan
-`OMNITRON_STORAGE_SCRATCH_ROOT`, tidak pernah digabungkan ke dalam pengaturan daemon
-yang terlihat oleh RPC, serta mengaktifkan
+Tiga pengaturan tambahan tingkat instans disimpan di `SavedDaemonConfig`
+(`~/.omnitron/config.json`) alih-alih pada `IDaemonConfig` itu sendiri: `webapp?: boolean`
+(apakah server Console dimulai secara otomatis), `releaseStore?: ReleaseStoreConfig`
+(penyimpanan artefak yang kompatibel dengan S3 `{ endpoint, bucket, region?, forcePathStyle?, prefix?, ssh?, accessKey: SecretRef, secretKey: SecretRef }`),
+dan `storageRoots?: StorageRootPolicy` (identitas sistem berkas lokal instans yang disimpan oleh
+`omnitron storage roots`, awalnya dapat diinisialisasi melalui `OMNITRON_STORAGE_VM_ROOT`,
+`OMNITRON_STORAGE_BACKING_ROOT`, dan `OMNITRON_STORAGE_SCRATCH_ROOT`, tidak pernah digabungkan
+ke dalam pengaturan daemon yang terlihat melalui RPC, serta mengaktifkan
 [`ControllerMetricsStorage`](./observability.md#virtual-host-reserve-protection) pada
 master terkelola saat dikonfigurasi dalam mode virtual).
 
-### Kebijakan pencadangan database {#database-backup-policy}
+### Kebijakan pencadangan basis data {#database-backup-policy}
 
-Gabungkan field ini ke dalam `config.json` daemon yang sudah ada, sambil mempertahankan
-pengaturan lainnya serta izin berkas privatnya:
+Gabungkan bidang ini ke dalam `config.json` daemon yang sudah ada, sambil mempertahankan pengaturan
+lain dan izin berkas privatnya:
 
 ```json
 {
@@ -722,32 +723,29 @@ pengaturan lainnya serta izin berkas privatnya:
 }
 ```
 
-Nilainya berupa bilangan bulat positif dalam milidetik, maksimal `86400000` (24 jam).
-Jika dihilangkan, nilai bawaannya adalah 30 menit. Anggaran waktu yang sama mencakup
-setiap proses dump dan restore PostgreSQL lokal maupun Docker, termasuk stream,
-kompresi, dan publikasi berkas yang tahan lama. Nilai yang tidak valid akan menolak
-startup sebelum RPC pencadangan dan jadwal tersedia. Transfer objek S3 dan arsip Tor
-tidak menggunakan pengaturan ini.
+Nilainya adalah bilangan bulat positif dalam milidetik, maksimal `86400000` (24 jam).
+Jika dihilangkan, nilai yang dipilih adalah 30 menit. Anggaran waktu yang sama mencakup setiap proses dump
+dan pemulihan PostgreSQL lokal maupun Docker, termasuk aliran data (*stream*), kompresi, dan publikasi berkas yang tahan lama. Nilai yang tidak valid akan menolak startup sebelum RPC pencadangan dan jadwal
+tersedia. Transfer objek S3 dan arsip Tor tidak menggunakan pengaturan ini.
 
 Muat kebijakan yang diubah melalui restart terencana atau
-[penggantian backend](./backend-handoff.md) yang telah ditinjau. Baca
-`databaseTimeoutMs` yang berlaku dan eksekusi terjadwal terakhir dengan
-`omnitron backup schedules --json`. Batas waktu mencakup waktu yang dihabiskan
-untuk menulis arsip yang terus membesar. Saat batas waktu habis, diagnostik
-melaporkan fase serta jumlah byte arsip yang telah diproses. Untuk dump gzip,
-hitungan ini merupakan byte terkompresi. PostgreSQL melaporkan progres transfer tidak
-terkompresi secara terpisah. Pastikan penyimpanan memiliki ruang yang cukup untuk
-keseluruhan arsip saat menambah anggaran waktu. SQL yang diterapkan sebelum proses
-restore kedaluwarsa dapat tetap tersisa di dalam database. Lihat [pencadangan dan pemulihan](./cli.md#backups).
+[penggantian backend](./backend-handoff.md) yang telah ditinjau. Baca `databaseTimeoutMs`
+yang berlaku dan eksekusi terjadwal terakhir dengan
+`omnitron backup schedules --json`. Batas waktu mencakup waktu yang dihabiskan untuk menulis
+arsip yang terus bertambah ukurannya. Saat batas waktu habis, diagnostik melaporkan fase dan jumlah byte arsip
+yang telah diproses. Untuk dump gzip, hitungan ini berupa byte terkompresi. PostgreSQL melaporkan
+progres transfer tidak terkompresi secara terpisah. Pastikan penyimpanan memiliki ruang yang cukup untuk
+seluruh arsip saat menaikkan anggaran waktu. SQL yang diterapkan sebelum pemulihan
+melewati batas waktu dapat tetap berada di dalam basis data. Lihat [pencadangan dan pemulihan](./cli.md#backups).
 
-#### Mengecualikan database lokal dari dump terjadwal {#scheduled-database-exclusions}
+#### Mengecualikan basis data lokal dari dump terjadwal {#scheduled-database-exclusions}
 
-Sumber 0.4.13 menambahkan `backups.scheduledDatabaseExclusions` ke `config.json`
-milik daemon. Atur nilainya ke daftar target `project/stack/database` yang persis.
-Entri yang menyebutkan `project/stack` mencakup setiap database PostgreSQL dalam
-stack tersebut pada host ini. Sebagai contoh, pengembang dapat mengecualikan cache
-yang dapat direproduksi ulang dan lingkungan sementara sementara jadwal per jam yang
-sudah ada tetap melindungi database lainnya.
+Sumber 0.4.13 menambahkan `backups.scheduledDatabaseExclusions` ke `config.json` milik
+daemon. Atur ke daftar target
+`project/stack/database` yang persis. Entri yang menyebutkan `project/stack` mencakup setiap
+basis data PostgreSQL di stack tersebut pada host ini. Misalnya, pengembang dapat
+mengecualikan cache yang dapat direproduksi ulang dan lingkungan sementara (*scratch*) sementara jadwal per jam
+yang ada tetap melindungi basis data lainnya.
 
 ```json
 {
@@ -757,22 +755,20 @@ sudah ada tetap melindungi database lainnya.
 }
 ```
 
-Daftar yang dihilangkan atau kosong akan menyertakan setiap database yang memenuhi
-syarat. Daemon menerapkan kebijakan ini saat startup pada eksekusi terjadwal `all`,
-`full`, dan database tunggal. Pencadangan control-plane, daemon-state, dan sumber daya
-lainnya tetap mempertahankan cakupan normalnya. Setelah restart yang ditinjau atau
-penggantian backend, `omnitron backup schedules --json` menampilkan pengecualian yang
-dimuat, database yang dapat dijangkau yang dicakup olehnya, dan pengecualian yang
-tercatat pada setiap eksekusi. Pencadangan dan pemulihan manual tetap menggunakan asal
-database yang tercatat. Rotasi terjadwal menyimpan arsip milik database yang
-dikecualikan. Rotasi ini juga mempertahankan arsip yang lebih lama ketika asal yang
-tercatat dapat cocok dengan suatu pengecualian. Database lain tetap menjalankan rotasi
-normalnya.
+Daftar yang dihilangkan atau kosong menyertakan setiap basis data yang memenuhi syarat. Daemon menerapkan
+kebijakan ini saat startup untuk eksekusi terjadwal `all`, `full`, dan basis data tunggal.
+Pencadangan control-plane, daemon-state, dan sumber daya lainnya mempertahankan cakupan normalnya.
+Setelah restart yang ditinjau atau penggantian backend, `omnitron backup schedules --json`
+menampilkan pengecualian yang dimuat, basis data yang dapat dijangkau yang dicakupnya, dan pengecualian
+yang dicatat oleh setiap eksekusi. Pencadangan dan pemulihan manual tetap menggunakan asal basis data
+yang tercatat. Rotasi terjadwal mempertahankan arsip milik basis data yang dikecualikan. Rotasi ini
+juga mempertahankan arsip yang lebih lama ketika asal yang tercatat dapat cocok dengan suatu pengecualian.
+Basis data lainnya mempertahankan rotasi normalnya.
 
 ## DTO Runtime (dikembalikan oleh RPC) {#runtime-dtos-returned-by-rpc}
 
-Bentuk-bentuk ini muncul dalam keluaran JSON `omnitron status` dan di
-data webapp.
+Bentuk data ini muncul dalam keluaran JSON `omnitron status` dan di
+data aplikasi web.
 
 ### `ProcessInfoDto` {#processinfodto}
 
@@ -789,7 +785,7 @@ interface ProcessInfoDto {
   port:       number | null;
   mode:       'classic' | 'bootstrap';
   critical:   boolean;
-  workspace?: string;
+  workspace?: RuntimeStackScope | null; // { project: string; stack: string } | null
   release?:   unknown;
   generation?: string;
   watch?:      SourceWatchReading;   // build state, attempt, accepted & sanitized issue
@@ -816,36 +812,36 @@ interface DaemonStatusDto {
 
 ### `AggregatedMetricsDto`, `AggregatedHealthDto`, `LogEntryDto`, `AppDiagnosticsDto` {#aggregatedmetricsdto-aggregatedhealthdto-logentrydto-appdiagnosticsdto}
 
-Didefinisikan di `src/config/types.ts` — rujuk ke sana untuk bentuk field yang
-persis (`AggregatedHealthDto.apps[name]` juga menyertakan `observedAt` opsional).
-CLI dan webapp mengonsumsinya secara langsung melalui `DaemonClient` yang bertipe.
+Didefinisikan di `src/config/types.ts` — lihat file tersebut untuk bentuk bidang
+yang persis (`AggregatedHealthDto.apps[name]` juga menyertakan `observedAt` opsional). CLI dan aplikasi web mengonsumsinya secara langsung melalui
+`DaemonClient` yang bertipe.
 
 ## Validasi {#validation}
 
-`defineSystem()` memvalidasi secara sinkron saat modul dimuat menggunakan `validateProcessTopology`
-(yang juga diekspor dari `@omnitron-dev/omnitron` dan `@omnitron-dev/omnitron/config`):
+`defineSystem()` melakukan validasi secara sinkron saat pemuatan modul menggunakan `validateProcessTopology`
+(juga diekspor dari `@omnitron-dev/omnitron` dan `@omnitron-dev/omnitron/config`):
 
-| Pemeriksaan                                   | Galat yang Dilempar                             |
+| Pemeriksaan                                   | Error yang Dilempar                             |
 | --------------------------------------------- | ----------------------------------------------- |
 | `name` tidak ada atau bukan string            | `DefineSystemError`                             |
 | `processes` kosong                            | `DefineSystemError('At least one process must be defined')` |
-| Deskriptor proses non-plain atau non-enumerable | `DefineSystemError` (`validateProcessTopology`) |
+| Deskriptor proses bukan objek plain atau non-enumerable | `DefineSystemError` (`validateProcessTopology`) |
 | Proses tanpa `name`                           | `DefineSystemError('Every process must have a name')` |
 | Proses tanpa `module`                         | `DefineSystemError('Process X must have a module path')` |
 | Nama proses duplikat                          | `DefineSystemError('Duplicate process name X')` |
 | Port HTTP bukan bilangan bulat 1–65535        | `DefineSystemError('Process X has invalid HTTP port N')` |
 | Port WebSocket bukan bilangan bulat 1–65535   | `DefineSystemError('Process X has invalid WebSocket port N')` |
-| Port HTTP/WS tetap dengan `instances > 1` atau alamat bind yang tumpang tindih (`0.0.0.0`, `[::]`, IPv6 terkanonisasi) | `DefineSystemError` (`validateProcessTopology`) |
-| Batas penskalaan otomatis tidak valid (harus memenuhi `2 <= instances <= maxInstances`) | `DefineSystemError` (`validateProcessTopology`) |
-| `activation: 'after-ready'` dengan `instances > 1`, `hooks.prepare` tidak ada, atau digabungkan dengan `afterStart` | `DefineSystemError` (`validateProcessTopology`) |
+| Port HTTP/WS tetap dengan `instances > 1` atau alamat bind yang tumpang tindih (`0.0.0.0`, `[::]`, IPv6 yang dikanonisasi) | `DefineSystemError` (`validateProcessTopology`) |
+| Batas auto-scaling tidak valid (harus memenuhi `2 <= instances <= maxInstances`) | `DefineSystemError` (`validateProcessTopology`) |
+| `activation: 'after-ready'` dengan `instances > 1`, tanpa `hooks.prepare`, atau digabungkan dengan `afterStart` | `DefineSystemError` (`validateProcessTopology`) |
 | `rateLimit` pada proses tanpa port HTTP/WS atau kebijakan yang tidak dapat diserialisasi | `DefineSystemError` (`validateRateLimits`) |
 
-Konfigurasi yang tidak valid gagal saat `import('bootstrap.js')` — daemon
-menampilkan galat tersebut dan menandai aplikasi sebagai `errored`.
+Konfigurasi yang tidak valid akan gagal saat `import('bootstrap.js')` — daemon
+menampilkan error tersebut dan menandai aplikasi sebagai `errored`.
 
 ## Perilaku loader {#loader-behaviour}
 
-`loadEcosystemConfig(cwd)` di `loader.ts` memeriksa `omnitron.config.ts`,
+`loadEcosystemConfig(cwd)` dalam `loader.ts` memeriksa `omnitron.config.ts`,
 `omnitron.config.js`, dan `omnitron.config.mjs` **langsung di dalam `cwd`** — ia
 tidak menelusuri direktori induk. Saat menjalankan `omnitron up`, resolusi memeriksa:
 
@@ -854,17 +850,17 @@ tidak menelusuri direktori induk. Saat menjalankan `omnitron up`, resolusi memer
 3. Proyek terdaftar yang cocok dengan `cwd` (`omnitron.config.ts` langsung di dalam `cwd`).
 4. Proyek terdaftar pertama, lalu `loadEcosystemConfig(cwd)`.
 
-Stack yang ditentukan pengguna dan disimpan di `omnitron.stacks.json` pada direktori proyek akan
+Stack yang ditentukan pengguna dan disimpan dalam `omnitron.stacks.json` di direktori proyek
 digabungkan di bawah deklarasi dari `omnitron.config.ts` (`config.stacks` diprioritaskan
 jika terjadi bentrokan nama). `@omnitron-dev/omnitron/config` juga mengekspor
-`createOmnitronConfigSchema(z)` (validator Zod untuk blok `omnitron` di
+`createOmnitronConfigSchema(z)` (validator Zod untuk blok `omnitron` dalam
 `config/default.json`), `loadEcosystemConfigSafe`, `ECOSYSTEM_CONFIG_NOT_FOUND`,
 `DEFAULT_ECOSYSTEM`, `DEFAULT_PORTS`, `CLI_VERSION`, dan `DAEMON_SERVICE_ID`.
 
-`cwd` pada `IEcosystemAppEntry` secara otomatis ditetapkan ke direktori
-konfigurasi yang mendeklarasikan aplikasi — jalur relatif di dalam entri
+`cwd` pada `IEcosystemAppEntry` otomatis ditetapkan ke direktori tempat
+konfigurasi yang mendeklarasikan aplikasi berada — path relatif di dalam entri
 aplikasi diresolusi terhadap root proyek, bukan direktori kerja
-daemon. Penimpaan manual jarang diperlukan.
+daemon. Penggantian manual jarang diperlukan.
 
 ## Tata letak yang direkomendasikan {#recommended-layout}
 
@@ -876,47 +872,47 @@ daemon. Penimpaan manual jarang diperlukan.
     - `src/modules/http.module.ts`
     - `src/modules/worker.module.ts`
     - `config/default.json` — OmnitronAppConfig
-    - `dist/bootstrap.js` — artefak hasil kompilasi
+    - `dist/bootstrap.js` — artefak terkompilasi
   - `ingest/`
 - `infra/`
   - `nginx/` — konfigurasi gateway (direferensikan oleh ecosystem.gateway)
 - `package.json`
 :::
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Menaruh rahasia di `omnitron.config.ts`.** Berkas ini
+- **Menyimpan rahasia (secrets) di `omnitron.config.ts`.** File ini
   di-commit ke repositori. Gunakan `omnitron secret set` dan baca melalui `process.env`
   di dalam aplikasi.
 - **Mencampur `bootstrap` dan `script` pada aplikasi yang sama.** Pilih salah satu:
   `bootstrap` untuk kode baru, `script` hanya untuk aplikasi klasik
-  warisan (legacy).
-- **Menuliskan nomor port secara hardcoded di seluruh stack.** Gunakan `portOffsets` agar
-  dev / staging dapat berjalan berdampingan pada satu host.
-- **`instances > 1` tanpa `topology.expose`.** Worker pool
-  tidak terlihat oleh rekan sejawat tanpa `expose`. Tambahkan pengaturan tersebut atau
+  lawas.
+- **Melakukan hardcode nomor port di seluruh stack.** Gunakan `portOffsets` agar
+  lingkungan dev / staging dapat berjalan berdampingan di satu host.
+- **`instances > 1` tanpa `topology.expose`.** Worker di dalam pool
+  tidak terlihat oleh proses sejawat tanpa `expose`. Tambahkan opsi tersebut atau
   hapus pool-nya.
-- **`critical: true` di mana-mana.** Setiap crash akan membuat
-  daemon ikut mati. Cadangkan `critical` hanya untuk satu aplikasi yang ketiadaannya
-  benar-benar membatalkan deployment.
+- **`critical: true` di mana-mana.** Akibatnya, crash apa pun akan menghentikan
+  daemon. Khususkan `critical` untuk satu aplikasi yang ketiadaannya
+  benar-benar membuat deployment tidak valid.
 - **Mengedit `config/default.json` secara manual untuk menambahkan infrastruktur**
-  alih-alih menggunakan `OmnitronAppConfig`. Skemanya sudah
-  tervalidasi — pendekatan deklaratif adalah cara yang tepat.
+  alih-alih menggunakan `OmnitronAppConfig`. Skema ini
+  tervalidasi — pendekatan deklaratif adalah jalur yang tepat.
 
 ## Kebijakan SSH interaktif {#interactive-ssh-policy}
 
-`IDaemonConfig.terminal` menerima `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs`, dan `disconnectTimeoutMs` saat mengonstruksi atau memulai daemon secara terprogram (`DaemonStartOptions`). Nilai ini tidak dibaca dari `omnitron.config.ts`. Lihat [tabel kebijakan SSH dan nilai bawaannya](./terminal.md#session-lifetime-and-limits).
+`IDaemonConfig.terminal` menerima `enabled`, `maxSessions`, `maxSessionsPerOwner`, `idleTimeoutMs`, `absoluteTimeoutMs`, dan `disconnectTimeoutMs` saat mengonstruksi atau memulai daemon secara terprogram (`DaemonStartOptions`). Properti ini tidak dibaca dari `omnitron.config.ts`. Lihat [tabel kebijakan SSH dan nilai default](./terminal.md#session-lifetime-and-limits).
 
 
-## Ekspor ruang kerja berkas {#file-workspace-exports}
+## Ekspor ruang kerja file {#file-workspace-exports}
 
-`files` di `~/.omnitron/config.json` mengonfigurasi akses berkas administrator per node; ini bukan pengaturan ekosistem proyek. Jika dihilangkan, sistem berkas `/` akan diekspos sesuai izin OS daemon. Tetapkan `enabled: false` atau `roots: []` untuk menonaktifkan ekspor. Array `roots` eksplisit menggantikan nilai bawaan dengan entri `{ id, label, path, readOnly? }`. Lihat [Ruang kerja berkas](./files.md#configure-access-per-node) untuk contoh konfigurasi dan batasannya.
+`files` di `~/.omnitron/config.json` mengonfigurasi akses file administrator per node; ini bukan pengaturan ekosistem proyek. Jika dihilangkan, sistem file `/` akan diekspos dalam batas izin OS daemon. Tetapkan `enabled: false` atau `roots: []` untuk menonaktifkan ekspor. Array `roots` eksplisit menggantikan default dengan entri `{ id, label, path, readOnly? }`. Lihat [Ruang kerja file](./files.md#configure-access-per-node) untuk contoh konfigurasi dan batasannya.
 
 ## Lihat juga {#see-also}
 
 - [Arsitektur](./architecture.md) — apa yang digerakkan oleh konfigurasi ini
 - [Daemon](./daemon.md) — konfigurasi dan siklus hidupnya sendiri
-- [Orkestrator](./orchestrator.md) — wujud `defineSystem` saat
-  dijalankan
-- [Infrastruktur](./infrastructure.md) — pembahasan mendalam `OmnitronAppConfig`
-- [CLI](./cli.md) — perintah yang membaca konfigurasi ini
+- [Orkestrator](./orchestrator.md) — apa yang dihasilkan `defineSystem`
+  saat peluncuran
+- [Infrastruktur](./infrastructure.md) — pendalaman `OmnitronAppConfig`
+- [CLI](./cli.md) — perintah-perintah yang membaca konfigurasi ini

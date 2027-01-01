@@ -323,14 +323,31 @@ exposes `useAuth()`. Sign-in runs through the provider's
 full provider API):
 
 ```tsx
+import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
+import { NetronReactClient, NetronProvider } from '@omnitron-dev/netron-react';
 import { AuthProvider, useAuth } from '@omnitron-dev/netron-react/auth';
 
-<AuthProvider
-  config={{ refreshEndpoint: '/auth/refresh', storage: 'local', autoRefresh: true }}
-  onLogin={(credentials) => client.invoke('auth', 'signIn', [credentials])}
->
-  <Outlet />
-</AuthProvider>
+// Share one AuthenticationClient between NetronReactClient and AuthProvider
+// so outgoing RPC calls attach tokens and cache scope clears on auth changes.
+const auth = new AuthenticationClient({
+  refreshConfig: { endpoint: '/auth/refresh' },
+  storage: new LocalTokenStorage(),
+  autoRefresh: true,
+});
+const client = new NetronReactClient({
+  url: 'https://api.example.com',
+  transport: 'http',
+  auth: { client: auth },
+});
+
+<NetronProvider client={client}>
+  <AuthProvider
+    client={auth}
+    onLogin={(credentials) => client.invoke('auth', 'signIn', [credentials])}
+  >
+    <Outlet />
+  </AuthProvider>
+</NetronProvider>
 
 function UserMenu() {
   const { user, isAuthenticated, login, logout } = useAuth();

@@ -86,8 +86,8 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — enable `*` / `**` patterns                            | `true`        |
 | `delimiter`         | `string` — namespace separator                                    | `'.'`         |
-| `maxListeners`      | `number`                                                          | `100`         |
-| `verboseMemoryLeak` | `boolean`                                                         | —             |
+| `maxListeners`      | `number` (declared on options; not forwarded to `setMaxListeners` by `EnhancedEventEmitter` in `v0.4.46`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.46`)                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                    | —             |
@@ -324,7 +324,7 @@ would otherwise fire thousands of identical events. Options: `event`,
 
 ### `@OnModuleEvent({ event, filter? })` — listen to framework module events {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter(namespace?)` — class-level emitter binding {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — class-level emitter binding {#eventemitternamespace--class-level-emitter-binding}
 
 ## Wildcard semantics {#wildcard-semantics}
 
@@ -350,8 +350,10 @@ end-to-end emit guarantee.
 | `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling (`cancelJob` and `dispose` cancel all pending retry timers and call `destroy()` on retired/stopped cron tasks so `node-cron`'s global registry does not leak; `schedule()` after `dispose()` and `executeJobNow()` on `cancelled`/`running` jobs throw `BadRequest`; cancelling from inside a listener stops further retries) |
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema validation                      |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Raw underlying emitter                 |
-| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Metadata propagation                   |
+| `EVENT_OPTIONS_TOKEN`         | —                                    | Resolved module options                |
 | `EventsHealthIndicator`       | —                                    | Health indicator (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
+
+(The 7 tokens above are the public root DI exports from `@omnitron-dev/titan-events`; `EVENT_METADATA_SERVICE_TOKEN` and `EVENT_DISCOVERY_SERVICE_TOKEN` are internal and not re-exported from the package root.)
 
 `EventValidationService.registerSchema(name, schema)` accepts Zod schemas,
 JSON Schema and custom `ISchemaValidator` implementations. The dynamic

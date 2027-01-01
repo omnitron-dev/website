@@ -119,17 +119,21 @@ a telemetry layer (the relay module or an OTel sink) on top.
 ## W3C `traceparent` header {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron uses these helpers internally to propagate trace context
-across RPC calls.
+In `v0.4.46`, `@omnitron-dev/titan/tracing` is a standalone propagation
+primitive — Netron does **not** automatically extract or inject `traceparent`
+headers across RPC calls. Wire `extractTraceparent(req.headers)` + `withTrace`
+in your HTTP middleware and attach `formatTraceparent(currentTrace())` on
+outbound calls when propagating traces across process boundaries.
 
 ## Manual propagation {#manual-propagation}
 
@@ -152,8 +156,9 @@ worker.on('message', async ({ work, trace }) => {
 ## Anti-patterns {#anti-patterns}
 
 - **Reading the trace context manually inside business logic.**
-  Defeats the point. Trust the framework's propagation; let the
-  trace context attach to logs and downstream calls automatically.
+  Defeats the point. Wire `extractTraceparent` / `withTrace` once at the
+  ingress boundary and `formatTraceparent(currentTrace())` in your outbound
+  transport wrapper so business methods stay trace-agnostic.
 - **Trace IDs in error payloads.** Errors carry their own
   structure. Trace correlation happens in the log aggregator by
   `traceId`, not by passing the ID in the error.

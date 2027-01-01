@@ -3,15 +3,15 @@ sidebar_position: 4
 id: "ja/titan/modules/options-patterns"
 slug: "/ja/docs/titan/modules/options-patterns"
 title: "オプションパターン"
-description: "すべてのモジュールにおける forRoot / forRootAsync / forFeature / forWorker のパターン。"
+description: "全モジュールにおける forRoot / forRootAsync / forFeature / forWorker の設定パターン。"
 locale: "ja"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "67e2a10bd23faa9e"
+canonicalSha256: "d241fc8cd55c3b73"
 ---
 
 # オプションパターン {#options-patterns}
 
-モジュールファクトリは共通の名前を持ちますが、オプションの形状やライフサイクルの挙動は同一ではありません。このマトリクスはどのファクトリが存在するかを記録しています。必要なプロバイダや副作用については、各モジュール自身のドキュメントを参照してください。リレーは直接構築します。
+モジュールファクトリは共通の名前を持っていますが、オプションの形式やライフサイクルの挙動は同一ではありません。このマトリクスはどのファクトリが存在するかを記録したものです。必須のプロバイダーや副作用については、各モジュールのドキュメントを参照してください。なお、リレー（relay）は直接コンストラクタで構築します。
 
 ## サポートマトリクス {#support-matrix}
 
@@ -26,9 +26,9 @@ canonicalSha256: "67e2a10bd23faa9e"
 | `titan-events`                |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-health`                |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-lock`                  |     ✓     |       ✓        |       —      |       —     |
-| `titan-lumen` | ✓ | ✓ | — | — |
-| `titan-mailer` | ✓ | ✓ | — | — |
-| `titan-storage` | ✓ | — | — | — |
+| `titan-lumen`                 |     ✓     |       ✓        |       —      |       —     |
+| `titan-mailer`                |     ✓     |       ✓        |       —      |       —     |
+| `titan-storage`               |     ✓     |       —        |       —      |       —     |
 | `titan-metrics`               |     ✓     |       ✓        |       —      |       —     |
 | `titan-notifications`         |     ✓     |       ✓        |       —      |       ✓     |
 | `titan-pm`                    |     ✓     |       ✓        |       —      |       —     |
@@ -37,22 +37,24 @@ canonicalSha256: "67e2a10bd23faa9e"
 | `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
 
-> `titan-telemetry-relay` は Module クラスを提供**しません**。DI 連携が必要な場合は、`new TelemetryRelayService(options)` を直接使用し、`useValue` プロバイダ経由で組み込んでください。
+> `titan-telemetry-relay` には Module クラスが**付属しません**。
+> `new TelemetryRelayService(options)` を直接使用し、DI への統合が必要な場合は
+> `useValue` プロバイダー経由で接続してください。
 
 <span class="module-badge">組み込み · @omnitron-dev/titan · config + logger</span>
 
-組み込みモジュールも同じパターンに従います。
+組み込みモジュールも同じパターンに従います：
 
 | モジュール | `forRoot` | `forRootAsync` | `forFeature` |
 | ---------- | :-------: | :------------: | :----------: |
 | `config`   |     ✓     |       ✓        |       ✓      |
 | `logger`   |     ✓     |       ✓        |       —      |
 
-`ConfigModule.forFeature(name, schema?)` は、指定された設定サブツリーのプロバイダをエクスポートし、スキーマが指定された場合はその検証を行います。別の設定ソースを読み込むことはありません。
+`ConfigModule.forFeature(name, schema?)` は指定された設定サブツリーのプロバイダーをエクスポートし、スキーマが指定された場合はその検証を行います。別の設定ソースを新たに読み込むわけではありません。
 
 ## `forRoot(options)` — 同期設定 {#forrootoptions--synchronous-configuration}
 
-最もシンプルな形式です。起動時にオプションが確定している場合に使用します。
+最もシンプルな形式です。起動時点でオプションが確定している場合に使用します。
 
 ```typescript
 @Module({
@@ -69,13 +71,13 @@ canonicalSha256: "67e2a10bd23faa9e"
 class AppModule {}
 ```
 
-使用すべきケース:
-- オプションがリテラルオブジェクトまたは `process.env` の読み取りから取得される場合。
+次の場合に使用します：
+- オプションがリテラルオブジェクトまたは `process.env` の読み取りから得られる場合。
 - オプションの算出に他のモジュールのサービスを必要としない場合。
 
-## `forRootAsync({ useFactory, inject?, imports? })` — DI 駆動 {#forrootasync-usefactory-inject-imports---di-driven}
+## `forRootAsync({ useFactory, inject?, imports? })` — DI 駆動の設定 {#forrootasync-usefactory-inject-imports---di-driven}
 
-オプションが他のモジュールのサービス（最も多いのは `ConfigService`）に依存する場合は、非同期バリアントを使用します。
+オプションが他のモジュールのサービス（多くの場合 `ConfigService`）に依存する場合は、非同期バリアントを使用します。
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -99,20 +101,20 @@ import { CONFIG_SERVICE_TOKEN, ConfigService }
 class AppModule {}
 ```
 
-ファクトリの仕様:
+ファクトリ関数：
 - `inject` で宣言された順序どおりに、注入された依存関係を受け取ります。
-- `forRoot()` と同じ `options` 形状を返します。
-- 同期・非同期のいずれでも構いません（`async (config) => {...}` も利用できます）。
+- `forRoot()` と同じ形式の `options` を返します。
+- 同期・非同期のどちらでも構いません（`async (config) => {...}` も可能です）。
 
 ### ファクトリスコープへの追加モジュールのインポート {#importing-extra-modules-into-the-factory-scope}
 
-ファクトリがグローバルにエクスポートされていないサービスに依存する場合は、そのホストモジュールをインポートします。
+ファクトリがグローバルにエクスポートされていないサービスに依存している場合は、そのホストモジュールをインポートします：
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),
@@ -120,7 +122,7 @@ TitanCacheModule.forRootAsync({
 
 ### `useClass` / `useExisting` バリアント {#useclass--useexisting-variants}
 
-一部のモジュールは、クラスベースのプロバイダバリアントも受け付けます。
+一部のモジュールでは、クラスベースのプロバイダーバリアントもサポートしています：
 
 ```typescript
 NotificationsModule.forRootAsync({
@@ -133,11 +135,11 @@ NotificationsModule.forRootAsync({
 })
 ```
 
-モジュールごとのページを参照してください。`useClass` と `useExisting` は `titan-notifications` ではサポートされていますが、すべてのモジュールで一律にサポートされているわけではありません。
+各モジュールのページを参照してください — `useClass` と `useExisting` は `titan-notifications` でサポートされていますが、すべてのモジュールで一律にサポートされているわけではありません。
 
 ## `forFeature(...)` — 追加リソースの登録 {#forfeature--register-additional-resources}
 
-`forFeature` は、グローバルモジュールがバインドされた**後に**機能ごとの設定を*追加*するためのものです。形状はモジュールによって異なります。
+`forFeature` は、グローバルモジュールがバインドされた**後に**、機能ごとの設定を*追加*するためのものです。引数の形式はモジュールによって異なります。
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -153,7 +155,7 @@ NotificationsModule.forRootAsync({
 class UsersModule {}
 ```
 
-各リポジトリはクラス参照によってインジェクト可能になります。基盤となる `Database` 接続は、グローバルな `TitanDatabaseModule.forRoot(...)` によって登録されたものが使用されます。
+各リポジトリはクラス参照によってインジェクト可能になります。基盤となる `Database` 接続には、グローバルな `TitanDatabaseModule.forRoot(...)` で登録されたものが使用されます。
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
 
@@ -169,15 +171,15 @@ class UsersModule {}
 class CacheLayerModule {}
 ```
 
-各名前はそれぞれ独自のキャッシュ設定を解決します。L2 バックエンドを共有するには明示的なアダプタオプションが必要であり、名前付きキャッシュ同士が自動的に 1 つのストアを共有することはありません。
+各名前ごとに独自のキャッシュ設定が解決されます。L2 バックエンドを共有するには明示的なアダプターオプションが必要であり、名前付きキャッシュが自動的に 1 つのストアを共有することはありません。
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
-実際のシグネチャは `EventsModule.forFeature({ events?, schemas? })` です。これらの値を保持する機能ローカルなシンボルを登録しますが、現在のディスカバリおよび検証サービスはそれらを使用しません。これはプロバイダディスカバリ API ではありません。リスナークラスは通常のプロバイダとして登録し、スキーマは `EventValidationService` を通じて明示的に登録・検証してください。
+実際のシグネチャは `EventsModule.forFeature({ events?, schemas? })` です。これらの値を保持する機能ローカルなシンボルを登録しますが、現在のディスカバリおよび検証サービスはそれらを利用しません。これはプロバイダー検出用の API ではありません。リスナークラスは通常のプロバイダーとして登録し、スキーマの登録および検証は `EventValidationService` を通じて明示的に行ってください。
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
-`forRoot` の後に追加の `IHealthIndicator` クラスを登録します。
+`forRoot` の後に追加の `IHealthIndicator` クラスを登録します：
 
 ```typescript
 @Module({
@@ -193,7 +195,7 @@ class FeatureModule {}
 
 ### `titan-redis.forFeature(clients)` {#titan-redisforfeatureclients}
 
-名前付き Redis クライアントを追加します。
+名前付き Redis クライアントを追加します：
 
 ```typescript
 @Module({
@@ -204,7 +206,7 @@ class FeatureModule {}
 class MultiClientModule {}
 ```
 
-トークンファクトリ経由でインジェクトします。
+トークンファクトリ経由でインジェクトします：
 
 ```typescript
 import { getRedisClientToken } from '@omnitron-dev/titan-redis';
@@ -217,27 +219,27 @@ constructor(
 
 ### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
 
-`@Cron` / `@Interval` / `@Timeout` メソッドを持つ追加のプロバイダを登録し、スケジューラがそれらを確実に検出できるようにします。
+`@Cron` / `@Interval` / `@Timeout` メソッドを持つ追加のプロバイダーを登録し、スケジューラがそれらを確実に検出できるようにします。
 
 ## `forWorker(...)` — 分離ランタイム {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` は、アプリケーションのターゲットリゾルバ、パーシスタ、リアルタイムシグナラートークンをバインドし、`NotificationWorkerService` を登録します。トランスポートの作成、コンシューマの起動、SMTP/SMS/プッシュ配信の実装は行いません。
+`NotificationsModule.forWorker` は、アプリケーションのターゲットリゾルバ、パーシスタ、およびリアルタイムシグナラの各トークンをバインドし、`NotificationWorkerService` を登録します。トランスポートの作成、コンシューマの起動、あるいは SMTP/SMS/プッシュ配信の実装は行いません。
 
-アプリケーションは依存関係の準備が整った後に `worker.start(rawRedis, options?)` を呼び出し、呼び出し側が所有するその接続を閉じる前に `worker.stop()` を待機します。このワーカーは `NotificationPublisher` によってパブリッシュされた `NotificationEvent` スキーマを消費するものであり、`NotificationsService.send` の遅延版ではありません。詳細は[通知ワーカーガイド](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)を参照してください。
+アプリケーションは依存関係の準備が整った後に `worker.start(rawRedis, options?)` を呼び出し、呼び出し側が所有するその接続を閉じる前に `worker.stop()` を await します。このワーカーは `NotificationPublisher` によって発行された `NotificationEvent` スキーマを消費するものであり、`NotificationsService.send` の遅延実行版ではありません。詳細は[通知ワーカーガイド](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)を参照してください。
 
-## グローバルモジュールとスコープモジュール {#global-vs-scoped-modules}
+## グローバルモジュールとスコープ付きモジュール {#global-vs-scoped-modules}
 
-ほとんどのモジュールは `isGlobal: true`（または返却される `DynamicModule` 上の `global: true`）を受け付けます。これを設定すると、そのモジュールのエクスポートは明示的な再インポートなしで他のすべてのモジュールから参照できるようになります。
+ほとんどのモジュールは `isGlobal: true`（または返却される `DynamicModule` 上の `global: true`）を受け付けます。設定すると、明示的に再インポートしなくても、そのモジュールのエクスポートが他のすべてのモジュールから参照できるようになります。
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| 用途                                                 | 推奨設定                         |
-| ---------------------------------------------------- | -------------------------------- |
-| インフラストラクチャ（config、logger、redis、database） | `isGlobal: true`                 |
-| 機能モジュール（ビジネスロジック）                   | スコープ付きのままにする         |
-| テスト環境                                           | スコープ付き — オーバーライドが容易 |
+| 用途                                                          | 推奨設定                        |
+| ------------------------------------------------------------- | ------------------------------- |
+| インフラストラクチャ（config、logger、redis、database）       | `isGlobal: true`                |
+| 機能モジュール（ビジネスロジック）                            | スコープ付きのままにする        |
+| テスト環境                                                    | スコープ付き — オーバーライドが容易 |
 
 ## `forRootAsync` の非同期ライフサイクル {#async-lifecycle-of-forrootasync}
 
@@ -257,23 +259,23 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-ファクトリは、`inject:` で宣言された依存関係が解決された後、アプリケーションの起動につき **1 回だけ**呼び出されます。解決されたオプションは、そのモジュールのサービスをインスタンス化するために使用されます。
+ファクトリは、宣言された `inject:` の依存関係が解決された後、アプリケーションの起動ごとに **1 回だけ** 呼び出されます。その後、解決されたオプションを使用してモジュールのサービスがインスタンス化されます。
 
 ## よくある落とし穴 {#common-gotchas}
 
-- **`inject:` の順序はファクトリ引数と一致させる必要があります。** 配列の順序を誤ると、誤ったパラメータに誤ったサービスが暗黙的に渡されます。名前付き分割代入とタプル型付けの使用を推奨します。
+- **`inject:` の順序はファクトリの引数と一致させる必要があります。** 配列の順序を誤ると、別のパラメータに誤ったサービスが静かに渡されてしまいます。名前付き分割代入とタプル型付けの使用を推奨します：
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **`forRoot` より前の `forFeature`** — グローバルモジュールを先にバインドしなければ、`forFeature` はアタッチ先を見つけることができません。`Application.create({ modules: [GlobalModule, FeatureModule] })` は依存関係グラフから順序を解決しますが、`imports: []` に手動で読み込む場合は `forRoot` を先に記述してください。
-- **1 つの Redis 登録ですべてのモジュールが接続されると思い込むこと。** ロックとディスカバリはマネージャを使用でき、通知は専用接続を作成する場合があり、キャッシュにはアダプタが必要です。各モジュールの接続コントラクトに従ってください。
-- **`forRoot` を 2 回呼び出すこと。** ファクトリが同じトークンを登録する場合があります。文書化されていない「後勝ち」ルールに依存しないでください。パッケージがサポートする名前付きリソースと明示的なテストオーバーライドを使用してください。
-- **`forRootAsync` ファクトリが例外をスローすること。** 例外がスローされると起動が中断され、コンテナの非同期解決からエラーがそのまま伝播します（Nexus DI レイヤは解決失敗に対して `ResolutionError` / `AsyncResolutionError` を送出します）。ログに出力して握りつぶさず、運用者が設定ミスに気づけるようクラッシュさせてください。
+- **`forRoot` より前の `forFeature`** — グローバルモジュールが先にバインドされていなければ、`forFeature` はアタッチ先を見つけることができません。`Application.create({ modules: [GlobalModule, FeatureModule] })` は依存関係グラフから順序を解決しますが、`imports: []` に手動で読み込む場合は `forRoot` を先に記述してください。
+- **1 つの Redis 登録ですべてのモジュールが配線されると思い込むこと。** ロックやディスカバリはマネージャを使用でき、通知機能は専用の接続を作成する場合があり、キャッシュにはアダプターが必要です。各モジュールの接続コントラクトに従ってください。
+- **`forRoot` を 2 回呼び出すこと。** ファクトリが同じトークンを登録する場合があるため、ドキュメント化されていない「後勝ち（last-call-wins）」ルールに依存しないでください。パッケージがサポートする名前付きリソースや明示的なテスト用オーバーライドを使用してください。
+- **`forRootAsync` ファクトリ内での例外スロー。** 例外がスローされると起動が中断され、コンテナの非同期解決の外部へエラーが伝播します（解決に失敗すると Nexus DI レイヤーが `ResolutionError` / `AsyncResolutionError` を送出します）。ログに出力して握りつぶすのではなく、そのままクラッシュさせて運用者が設定ミスに気付けるようにしてください。
 
 ## 移行のヒント — 同期から非同期へ {#migration-tip--sync-to-async}
 
-最初は `forRoot({...})` から始めましょう。`ConfigService`（または他の任意のサービス）から値を取得する必要が生じた時点で、呼び出しを `forRootAsync({useFactory, inject})` に切り替えます。オプションオブジェクトの形状は同一のままで、変更されるのはラッパーだけです。
+最初は `forRoot({...})` から始めましょう。`ConfigService`（または他のサービス）からの値が必要になった時点で、呼び出しを `forRootAsync({useFactory, inject})` に切り替えます。オプションオブジェクトの構造はまったく同じままで、ラッパーだけが変わります。
 
 ```typescript
 // Before
@@ -289,6 +291,6 @@ TitanRedisModule.forRootAsync({
 ## 関連項目 {#see-also}
 
 - [モジュールマップ](./module-map.mdx) — 視覚的な依存関係グラフ
-- [トークンと RPC リファレンス](./tokens-reference.mdx) — `inject:` に渡すべき項目
-- [モジュールシステム / 動的モジュール](../modules-system/dynamic-modules.md) — これらすべての基盤となっている `DynamicModule` の仕組み
-- [モジュールの作成](../modules-system/authoring-modules.md) — 独自モジュールを構築する際のこれらパターンの実装方法
+- [トークン & RPC リファレンス](./tokens-reference.mdx) — `inject:` に指定する内容
+- [モジュールシステム / 動的モジュール](../modules-system/dynamic-modules.md) — これらすべての基盤となる `DynamicModule` メカニズム
+- [モジュールの作成](../modules-system/authoring-modules.md) — 独自のモジュールを構築する際にこれらのパターンを実装する方法

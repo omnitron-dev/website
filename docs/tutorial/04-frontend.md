@@ -314,4 +314,4 @@ git commit -m "step 4: React UI with end-to-end types"
 | CORS error | Serve both clients and API from one origin or configure the HTTP transport's `cors.origin` for the web application's exact origin. |
 | `data` typed as `unknown` | Verify `@my-platform/api-contracts` is installed in `apps/web` |
 | `useService` undefined | Check `<NetronProvider client={client}>` wraps `<App>` |
-| Sign-in succeeds but list 401s | Auth manager not attaching token; check `AuthProvider` order in providers |
+| Sign-in succeeds but list 401s | Auth manager not attaching token; share one `AuthenticationClient` instance between `NetronReactClient({ auth: { client: auth } })` and `<AuthProvider client={auth}>` |

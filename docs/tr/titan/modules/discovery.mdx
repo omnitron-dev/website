@@ -2,21 +2,21 @@
 id: "tr/titan/modules/discovery"
 slug: "/tr/docs/titan/modules/discovery"
 title: "titan-discovery — Servis Keşfi"
-description: "Redis tabanlı bir kayıt defteri üzerinden servis örneklerini kaydedin ve erişilebilir uç noktaları keşfedin."
+description: "Redis tabanlı bir kayıt defteri üzerinden servis örneklerini kaydedin ve kullanılabilir uç noktaları keşfedin."
 locale: "tr"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "d275040b8c7360c8"
+canonicalSha256: "9cd7da644c7ddf14"
 ---
 
-# titan-discovery — Servis Keşfi {#titan-discovery}
+# titan-discovery {#titan-discovery}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-discovery</span>
 
-TTL tabanlı nabız yoklamaları (heartbeat), pub/sub olay yayını, istemcilerin
-sabit kodlanmış URL'ler olmadan servisleri çözümleyebilmesi için otomatik Netron
-entegrasyonu, yarış durumlarını önlemek için atomik Lua betiği kaydı ve nabız
-yoklaması hatalarında üstel geri çekilme (exponential backoff) ile yeniden deneme
-sunan Redis tabanlı servis keşfi.
+TTL tabanlı heartbeat sinyalleri, pub/sub olay yayını, istemcilerin
+sabit kodlanmış URL'ler olmadan servisleri çözümleyebilmesi için
+otomatik Netron entegrasyonu, yarış durumlarını önlemek için atomik
+Lua betiği kaydı ve heartbeat hatalarında üstel geri çekilmeli
+yeniden deneme sunan Redis tabanlı servis keşfi.
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
@@ -24,12 +24,14 @@ pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- **Dinamik servis topolojisi.** Pod'lar sürekli eklenip çıkar (otomatik ölçekleme,
-  kademeli dağıtımlar); keşif mekanizması yönlendirme tablosunu güncel tutar.
-- **Servisten servise çözümleme.** Çağıran taraf, `users@1.0.0` servisini hangi
-  pod'ların barındırdığını bilmeden doğrudan sorgular.
-- **Sağlık durumuna duyarlı yönlendirme.** Sağlıksız düğümler, nabız yoklamaları
-  durduğunda ve TTL süresi dolduğunda kayıt defterinden otomatik olarak düşer.
+- **Dinamik servis topolojisi.** Pod'lar sürekli oluşturulur ve
+  sonlandırılır (otomatik ölçekleme, sıralı dağıtımlar); servis keşfi
+  yönlendirme tablosunu güncel tutar.
+- **Servisler arası çözümleme.** Çağıran taraf, hangi pod'ların
+  barındırdığını bilmeden `users@1.0.0` servisini sorgular.
+- **Sağlık durumuna duyarlı yönlendirme.** Sağlıksız düğümler,
+  heartbeat sinyalleri durduğunda ve TTL süresi dolduğunda kayıt
+  defterinden otomatik olarak çıkarılır.
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -58,36 +60,39 @@ class AppModule {}
 
 ## `DiscoveryModuleOptions` {#discoverymoduleoptions}
 
-`forRoot()`, `DiscoveryOptions` (nabız yoklaması / pub-sub alanları) arayüzünü
-üç modül bağlantı alanıyla (`redisUrl`, `redisOptions`, `enableNetronIntegration`)
-genişleten `DiscoveryModuleOptions` nesnesini kabul eder.
+`forRoot()`, heartbeat / pub-sub alanlarını içeren `DiscoveryOptions`
+yapısını üç modül bağlama alanıyla (`redisUrl`, `redisOptions`,
+`enableNetronIntegration`) genişleten `DiscoveryModuleOptions`
+nesnesini kabul eder.
 
-| Seçenek                      | Tür                                        | Varsayılan                 |
-| ---------------------------- | ------------------------------------------ | -------------------------- |
-| `heartbeatInterval`          | `number` (ms)                              | `5_000`                    |
-| `heartbeatTTL`               | `number` (ms)                              | `15_000`                   |
-| `pubSubEnabled`              | `boolean`                                  | `false`                    |
-| `pubSubChannel`              | `string`                                   | `'titan:discovery:events'` |
-| `clientMode`                 | `boolean` (kayıt yok, yalnızca tüketim)    | `false`                    |
-| `redisPrefix`                | `string`                                   | `'titan:discovery'`        |
-| `maxRetries`                 | `number`                                   | `3`                        |
-| `retryDelay`                 | `number` (ms)                              | `1_000`                    |
-| `redisUrl`                   | `string`                                   | —                          |
-| `redisOptions`               | `any`                                      | —                          |
-| `enableNetronIntegration`    | `boolean`                                  | `true`                     |
-| `registerExisting`           | `boolean` — başlangıçta Netron üzerinde zaten açık olan servisleri kaydet | `true` |
+| Seçenek                      | Tür                                        | Varsayılan                         |
+| ---------------------------- | ------------------------------------------ | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                              | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                              | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                                  | `false`                            |
+| `pubSubChannel`              | `string`                                   | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (kayıt yapmaz, yalnızca tüketir) | `false`                            |
+| `redisPrefix`                | `string`                                   | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                                   | `3`                                |
+| `retryDelay`                 | `number` (ms)                              | `1_000`                            |
+| `redisUrl`                   | `string`                                   | —                                  |
+| `redisOptions`               | `any`                                      | —                                  |
+| `enableNetronIntegration`    | `boolean`                                  | `true`                             |
+| `registerExisting`           | `boolean` — başlangıçta Netron üzerinde halihazırda sunulan servisleri kaydeder | `true` |
 
 Dinamik modülü programatik olarak oluştururken veya enjekte ederken
 `createDiscoveryModule(options)` ya da `DiscoveryModuleToken` kullanın.
-`DiscoveryModule.forRoot` yönteminin `forRootAsync` veya `isGlobal` seçeneği
-sunmadığını, `pubSubChannel` ayarının `redisPrefix` değerinden bağımsız
-yapılandırıldığını ve (yönetilen bir `titan-redis` istemcisi yerine) `redisUrl` /
-`redisOptions` ile oluşturulan tekil bir Redis istemcisinin `onStop()` sırasında
-otomatik olarak kapatılmadığını unutmayın.
+`DiscoveryModule.forRoot` yönteminin `forRootAsync` veya `isGlobal`
+seçeneği sunmadığını, `pubSubChannel` yapılandırmasının `redisPrefix`
+değerinden bağımsız olduğunu ve `redisUrl` / `redisOptions` üzerinden
+oluşturulan bağımsız bir Redis istemcisinin kapatma (başlangıç geri
+alması dahil) sırasında Nexus tarafından otomatik olarak bağlantısının
+kesilmesi için `onDestroy()` ile sarmalandığını; çağıranın sahip
+olduğu `TitanRedisModule` istemcilerinin ise açık kaldığını unutmayın.
 
-> `heartbeatTTL` değeri ≥ `3 × heartbeatInterval` olmalıdır. 3 kaçırılmış nabız
-> yoklaması oranı, erken çıkarma (`TTL < 2×`) ile yavaş toparlanma (`TTL > 5×`)
-> arasında dengeli bir nokta sağlar.
+> `heartbeatTTL`, `3 × heartbeatInterval` değerinden büyük veya eşit
+> olmalıdır. 3 adet kaçırılan heartbeat oranı, erken düşürme
+> (`TTL < 2×`) ile yavaş toparlanma (`TTL > 5×`) arasında denge kurar.
 
 ## `DiscoveryService` — API {#discoveryservice--the-api}
 
@@ -106,33 +111,33 @@ class AdminService {
 }
 ```
 
-### Kayıt {#registration}
+### Kayıt işlemleri {#registration}
 
-| Yöntem                                                                            | Amaç                                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `registerNode(nodeId, address, services)`                                         | Bu düğümü manuel olarak kaydeder (`IDiscoveryService`)       |
-| `deregisterNode(nodeId)`                                                          | Kaydı manuel olarak siler (`IDiscoveryService`)              |
+| Yöntem                                                                            | Amaç                                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `registerNode(nodeId, address, services)`                                         | Bu düğümü manuel olarak kaydeder (`IDiscoveryService`) |
+| `deregisterNode(nodeId)`                                                          | Kaydı manuel olarak siler (`IDiscoveryService`)  |
 | `registerService(service)`                                                        | Bu düğümün barındırdığı yeni bir servisi duyurur (`IDiscoveryService`) |
-| `unregisterService(serviceName)`                                                  | Bir servisi bu düğümden kaldırır (`IDiscoveryService`)       |
-| `updateNodeAddress(nodeId, address)`                                              | Erişilebilir URL'yi değiştirir (`IDiscoveryService`)         |
-| `updateNodeServices(nodeId, services)`                                            | Servis listesini değiştirir (`IDiscoveryService`)            |
+| `unregisterService(serviceName)`                                                  | Bir servisi bu düğümden kaldırır (`IDiscoveryService`) |
+| `updateNodeAddress(nodeId, address)`                                              | Erişilebilir URL'yi değiştirir (`IDiscoveryService`) |
+| `updateNodeServices(nodeId, services)`                                            | Servis listesini değiştirir (`IDiscoveryService`) |
 | `updateAddress(address)`                                                          | `this.nodeId` kullanarak kendi adresini günceller (yalnızca `DiscoveryService`) |
-| `updateServices(services)`                                                        | Kendi servislerini günceller (yalnızca `DiscoveryService`)   |
+| `updateServices(services)`                                                        | Kendi servislerini günceller (yalnızca `DiscoveryService`) |
 
-### Keşif {#discovery}
+### Keşif işlemleri {#discovery}
 
-| Yöntem                                       | Döndürdüğü Değer                                             |
-| -------------------------------------------- | ------------------------------------------------------------ |
+| Yöntem                                       | Dönüş Değeri                     |
+| -------------------------------------------- | -------------------------------- |
 | `getActiveNodes()`                           | `Promise<NodeInfo[]>` (`IDiscoveryService`; süresi dolmuş düğümleri temizler) |
-| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>` (`IDiscoveryService`)                  |
+| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>` (`IDiscoveryService`) |
 | `findNodes()`                                | `Promise<NodeInfo[]>` (yalnızca `DiscoveryService` — argüman almaz, `cleanupInactiveNodes` adımını atlar, Redis hatalarında `[]` döndürür) |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>` (yalnızca `DiscoveryService` — süresi dolmuşlar dahil) |
-| `isNodeActive(nodeId)`                       | `Promise<boolean>` (`IDiscoveryService`)                     |
-| `nodeExists(nodeId)`                         | `Promise<boolean>` (yalnızca `DiscoveryService`)             |
-| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (yalnızca `DiscoveryService`)    |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (yalnızca `DiscoveryService` — süresi dolmuş olanlar dahil) |
+| `isNodeActive(nodeId)`                       | `Promise<boolean>` (`IDiscoveryService`) |
+| `nodeExists(nodeId)`                         | `Promise<boolean>` (yalnızca `DiscoveryService`) |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (yalnızca `DiscoveryService`) |
 
-Somut `DiscoveryService` sınıfı ayrıca senkron durum okuyucularını da sunar:
-`getNodeId()`, `getAddress()`, `getServices()` ve `isRegistered()`.
+Somut `DiscoveryService` sınıfı ayrıca senkron durum okuyucuları da
+sunar: `getNodeId()`, `getAddress()`, `getServices()` ve `isRegistered()`.
 
 ### Olaylar {#events}
 
@@ -144,30 +149,30 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-`pubSubEnabled: true` olduğunda kayıt / güncelleme olayları Redis pub/sub
-üzerinden **anında** yayılır. Pub/sub devre dışı bırakıldığında, eş düğümler
-değişiklikleri yalnızca bir sonraki `getActiveNodes` / `findNodesByService`
-çağrısında görür — periyodik senkronizasyon için yeterlidir ancak hızlı yük
-devretme (failover) için çok yavaştır.
+`pubSubEnabled: true` olduğunda kayıt ve güncelleme olayları Redis
+pub/sub üzerinden **anında** yayılır. pub/sub devre dışı bırakıldığında
+eşler değişiklikleri yalnızca bir sonraki `getActiveNodes` /
+`findNodesByService` çağrısında görür — periyodik senkronizasyon için
+yeterlidir ancak hızlı yük devretme (failover) için çok yavaştır.
 
 ## Redis anahtar düzeni {#redis-key-layout}
 
-Modül, `redisPrefix` (varsayılan `titan:discovery`) altında dört ad alanına
-sahiptir:
+Modül, `redisPrefix` (varsayılan `titan:discovery`) altında dört ad
+alanına sahiptir:
 
-| Anahtar                                  | Tür    | Amaç                                                         |
-| ---------------------------------------- | ------ | ------------------------------------------------------------ |
-| `titan:discovery:nodes:{nodeId}`         | Hash   | Düğüm üst verisi: adres, servisler, zaman damgası            |
-| `titan:discovery:heartbeat:{nodeId}`     | String | TTL anahtarlı işaretçi — varlığı "düğüm hayatta" anlamına gelir |
-| `titan:discovery:index:nodes`            | Set    | Bilinen tüm `nodeId` değerlerinin indeksi (süre dolduğunda temizlenir) |
-| `titan:discovery:events` (pub/sub)       | —      | `pubSubEnabled: true` için bildirim kanalı                   |
+| Anahtar                                  | Tür    | Amaç                                                       |
+| ---------------------------------------- | ------ | ---------------------------------------------------------- |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | Düğüm üst verisi: adres, servisler, zaman damgası          |
+| `titan:discovery:heartbeat:{nodeId}`     | String | TTL tabanlı işaretçi — varlığı "düğüm ayakta" anlamına gelir |
+| `titan:discovery:index:nodes`            | Set    | Bilinen tüm nodeId'lerin indeksi (süre dolduğunda temizlenir) |
+| `titan:discovery:events` (pub/sub)       | —      | `pubSubEnabled: true` için bildirim kanalı                 |
 
-Bir düğüm yalnızca ve yalnızca `heartbeat:{nodeId}` anahtarı hâlâ mevcutsa etkin
-kabul edilir. Nabız yoklaması yayımlayan Lua betiği, hem düğüm hash'ini hem de
-nabız yoklaması işaretçisini aynı TTL ile atomik olarak yeniler — ara durum
-oluşmaz.
+Bir düğüm, yalnızca `heartbeat:{nodeId}` anahtarı hala mevcutsa etkin
+kabul edilir. Heartbeat yayınlayan Lua betiği hem düğüm hash'ini hem
+de heartbeat işaretçisini aynı TTL ile atomik olarak yeniler — yarım
+kalmış durum oluşmaz.
 
-## Nasıl çalışır {#how-it-works}
+## Nasıl çalışır? {#how-it-works}
 
 ```mermaid
 sequenceDiagram
@@ -196,12 +201,12 @@ sequenceDiagram
 
 Lua betiği kaydı atomik hale getirir:
 `HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`
-ya hep birlikte başarılı olur ya da hiçbiri uygulanmaz. **Kayıt defterinde kısmi
-durum oluşmaz.**
+birlikte başarılı olur veya hiçbiri gerçekleşmez. **Kayıt defterinde
+kısmi durum kalmaz.**
 
-## Nabız yoklaması yeniden deneme davranışı {#heartbeat-retry-behaviour}
+## Heartbeat yeniden deneme davranışı {#heartbeat-retry-behaviour}
 
-Bir nabız yoklaması başarısız olduğunda (Redis aksaklığı, anlık ağ kesintisi),
+Bir heartbeat başarısız olduğunda (geçici Redis sorunu, ağ kesintisi),
 servis üstel geri çekilme (exponential backoff) ile yeniden dener:
 
 | Deneme  | Yeniden deneme öncesi bekleme               |
@@ -211,40 +216,42 @@ servis üstel geri çekilme (exponential backoff) ile yeniden dener:
 | 3       | `retryDelay × 4` (4 sn)                     |
 | ...     | `retryDelay × 2^(attempt-1)`                |
 
-`maxRetries` deneme hakkı tükendikten sonra nabız yoklaması düşürülür ve bir
-uyarı günlüğe kaydedilir. Periyodik nabız yoklamaları `PeriodicProbe` üzerinden
-sıralanır (unref edilmiş, çakışan tick'leri düşürür); açık kayıt değişiklikleri
-(`registerNode`, `registerService`, `unregisterService`, `setServices`,
-`setAddress`) `heartbeatRevision` değerini artırır ve yeniden deneme geri
-çekilmesini uyandırır; böylece kapatma veya daha yeni kayıt değişikliklerinden
-sonra gelen eski (in-flight) yanıtlar bir düğümü kaydedemez veya eski olaylar
-yayamaz. Kapatma işlemi ayrıca ilk yanıt sonuçlanmadan önce bekleyen başlangıç
-kaydını da temizler. Bir sonraki periyodik tick (varsayılan olarak 5 sn sonra)
-tekrar dener — bu nedenle uzun süreli bir Redis kesintisi, başarılı bir yenileme
-olmadan TTL süresi dolduğunda düğümün çıkarılmasına yol açar.
+`maxRetries` sayısı tükendikten sonra heartbeat düşürülür ve bir uyarı
+günlüğe kaydedilir. Periyodik heartbeat sinyalleri `PeriodicProbe`
+üzerinden sıralanır (unref uygulanmıştır, çakışan tick'leri düşürür);
+açık kayıt değişiklikleri (`registerNode`, `registerService`,
+`unregisterService`, `setServices`, `setAddress`) `heartbeatRevision`
+değerini artırır ve yeniden deneme geri çekilmesini uyandırır, böylece
+kapatma veya daha yeni kayıt değişiklikleri sonrasında hala işlenmekte
+olan eski yanıtlar bir düğümü kaydedemez ya da bayat olaylar
+yayınlayamaz. Kapatma işlemi ayrıca ilk yanıtı sonuçlanmadan önce
+bekleyen başlangıç kaydını da temizler. Bir sonraki periyodik tick
+(varsayılan olarak 5 sn sonra) yeniden deneme yapar — dolayısıyla uzun
+süreli bir Redis kesintisi, başarılı bir yenileme olmadan TTL
+dolduğunda düğümün düşürülmesine yol açar.
 
 ## TTL ayarlama rehberi {#ttl-tuning-guide}
 
-| Senaryo                                    | `heartbeatInterval` | `heartbeatTTL` | Neden                                                       |
-| ------------------------------------------ | :-----------------: | :------------: | ----------------------------------------------------------- |
-| Varsayılan (genel kullanım)                | 5 sn                | 15 sn          | Ölü bir pod'u 15 sn içinde tespit eder                      |
-| Hızlı yük devretme (ör. alım satım)        | 1 sn                | 3 sn           | 3 sn içinde çıkarma; pod başına ~3× Redis işlemi/sn         |
-| Sakin IoT filosu                           | 30 sn               | 120 sn         | Yavaş ağları tolere eder; düğüm kaybı tespiti 2 dk sürer    |
-| Agresif otomatik ölçekleme                | 2 sn                | 6 sn           | Küçültme (scale-down) kararları topolojiyi 6 sn içinde yansıtır |
-| Yavaş yönetilen Redis (yüksek p99)         | 10 sn               | 60 sn          | Redis gecikme sıçramalarını çıkarılmadan atlatır            |
+| Senaryo                               | `heartbeatInterval` | `heartbeatTTL` | Neden                                              |
+| ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
+| Varsayılan (genel kullanım)           | 5 sn                | 15 sn          | Ölü bir pod'u 15 sn içinde tespit eder             |
+| Hızlı yük devretme (ör. alım-satım)   | 1 sn                | 3 sn           | 3 sn'de düşürme; pod başına ~3× Redis işlemi/sn    |
+| Sakin IoT filosu                      | 30 sn               | 120 sn         | Yavaş ağları tolere eder; düğüm kaybı 2 dk sürer   |
+| Agresif otomatik ölçekleme            | 2 sn                | 6 sn           | Ölçek küçültme kararları topolojiye 6 sn'de yansır |
+| Yavaş yönetilen Redis (yüksek p99)    | 10 sn               | 60 sn          | Düğüm düşürülmeden Redis gecikme sıçramalarını atlatır |
 
-Pratik kurallar:
+Genel kurallar:
 
-- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — bundan daha sıkı bir ayar, tek bir
-  Redis aksaklığı sırasında sağlıklı düğümleri çıkarır.
-- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — bundan daha gevşek bir ayar,
-  neredeyse hiç nabız yoklaması olmamasından farksızdır.
-- **Pod sayısı × `1 / heartbeatInterval` = taban Redis işlemi/sn.** 5 sn
-  aralıkla 100 pod için bu 20 işlem/sn demektir — önemsizdir. 1 sn aralıkla
-  100 pod için 100 işlem/sn olur — hâlâ ucuzdur ancak Redis kapasitesini
-  planlayın.
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — bundan daha sıkı bir
+  değer, tek bir geçici Redis sorununda bile sağlıklı düğümleri düşürür.
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — bundan daha gevşek bir
+  değer, hiç heartbeat kullanmamaktan pek farklı değildir.
+- **Pod sayısı × `1 / heartbeatInterval` = temel Redis işlem/sn.**
+  5 sn aralıkla 100 pod için bu değer saniyede 20 işlemdir — önemsizdir.
+  1 sn aralıkla 100 pod için ise saniyede 100 işlemdir — hala ucuzdur
+  ancak Redis kapasite planlaması yapılmalıdır.
 
-## Çok bölgeli topoloji {#multi-region-topology}
+## Çoklu bölge topolojisi {#multi-region-topology}
 
 ```mermaid
 flowchart LR
@@ -265,31 +272,33 @@ flowchart LR
   R_EU -. cross-region replication .-> R_US
 ```
 
-Çoklu bölge (multi-region) için iki örüntü işe yarar:
+Çoklu bölge için iki desen işe yarar:
 
-1. **Bölge başına bir Redis, çapraz çoğaltma yok.** Her bölge kendi keşif kayıt
-   defterine sahiptir. Bir bölge içindeki istemciler yalnızca yerel servisleri
-   görür. Bölgeler arası çağrılar keşif üzerinden değil, açık bir giriş noktası
-   (ingress) üzerinden gider. Daha basittir, daha düşük gecikme sunar ve etki
-   alanı (blast radius) daha küçüktür.
-2. **Bölgeler arası çoğaltmalı Redis (veya yönetilen Redis Global).** Her bölge
-   her düğümü görür. Saat kaymasına (clock skew) dikkat edin — `NodeInfo`
-   üzerindeki `timestamp` alanı bölgeler arasında doğruluğunu yitirir; "en yeni
-   önce" sıralaması yerine `findNodesByService` kullanın.
+1. **Bölge başına bir Redis, bölgeler arası replikasyon yok.** Her
+   bölgenin kendi keşif kayıt defteri vardır. Bir bölge içindeki
+   istemciler yalnızca yerel servisleri görür. Bölgeler arası çağrılar
+   keşif üzerinden değil, açık bir ingress üzerinden geçer. Daha
+   basittir, daha düşük gecikme ve daha küçük etki alanı sunar.
+2. **Bölgeler arası replike edilen Redis (veya yönetilen Redis Global).**
+   Her bölge her düğümü görür. Saat kaymasına (clock skew) dikkat edin
+   — `NodeInfo` üzerindeki `timestamp` bölgeler arasında güvenilirliğini
+   yitirir; "en yeni önce" sıralaması yerine `findNodesByService`
+   kullanın.
 
-Tek bir küresel görünüm istemek için güçlü bir nedeniniz yoksa, örüntü (1)
-neredeyse her zaman doğru yanıttır.
+Tek bir küresel görünüm istemek için güçlü bir nedeniniz yoksa, (1).
+desen neredeyse her zaman doğru tercihtir.
 
-## Sentinel / küme modu {#sentinel--cluster-mode}
+## Sentinel / cluster modu {#sentinel--cluster-mode}
 
-`titan-discovery`, `titan-redis` tarafından sağlanan herhangi bir `Redis`
-istemcisini tüketir — sentinel ve küme (cluster) modları şeffaf biçimde çalışır.
-Dört anahtar/kanalın tümü aynı ön eki (`titan:discovery:*`) paylaştığından ve bu
-nedenle hash-tag kullanıldığında aynı hash yuvasına (slot) düştüğünden, Lua
-betiği ve pub/sub kanalı küme modunda doğru şekilde yönlendirilir.
+`titan-discovery`, `titan-redis` tarafından sağlanan herhangi bir
+`Redis` istemcisini kullanır — sentinel ve cluster modları şeffaf
+biçimde çalışır. Dört anahtarın/kanalın tümü aynı ön eki
+(`titan:discovery:*`) paylaştığından ve hash etiketleri kullanıldığında
+aynı hash yuvasına düştüğünden, Lua betiği ve pub/sub kanalı cluster
+modunda doğru yönlendirilir.
 
-Küme modunda çalışıyorsanız, `redisPrefix` değerini bir hash-tag sarmalayıcısı
-ile yapılandırın:
+Cluster modunda çalışıyorsanız, `redisPrefix` değerini bir hash
+etiketi sarmalayıcısıyla yapılandırın:
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -297,22 +306,22 @@ DiscoveryModule.forRoot({
 });
 ```
 
-Bu, Lua betiğinin çoklu anahtar atomikliğinin küme modunda da korunmasını
-garanti eder.
+Bu, Lua betiğinin çoklu anahtar atomikliğinin cluster modunda
+korunmasını garanti eder.
 
 ## Netron entegrasyonu {#netron-integration}
 
 `enableNetronIntegration: true` (varsayılan) olduğunda modül, iki Netron
 olayına abone olan bir `NetronDiscoveryIntegration` servisi kaydeder:
 
-| Netron olayı                  | Keşif eylemi                                  |
+| Netron olayı                  | Discovery eylemi                              |
 | ----------------------------- | --------------------------------------------- |
 | `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
 | `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
 
-Bu, normal uygulamalarda **manuel olarak `registerService` çağırmanız
-gerekmediği** anlamına gelir — bir `@Service` sınıfını Netron üzerinden dışa
-açmak onu otomatik olarak duyurur.
+Bu, normal uygulamalarda **`registerService` yöntemini manuel olarak
+çağırmayacağınız** anlamına gelir — bir `@Service`'i Netron üzerinden
+dışa açtığınızda otomatik olarak duyurulur.
 
 ```typescript
 @Service('users@1.0.0')
@@ -327,15 +336,16 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Entegrasyon ayrıca kendisi başlatıldığında mevcut servisleri yeniden kaydeder
-(`registerExisting: true`, varsayılan) ve `setEnabled()`, `isEnabled()`,
-`isActive()` ile `resyncServices()` yöntemlerini sunar.
-(`NetronDiscoveryIntegrationOptions.includeMetadata` tanımlanmıştır ancak
-`v0.4.46` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
+Entegrasyon ayrıca kendisi başlatıldığında mevcut servisleri yeniden
+kaydeder (`registerExisting: true`, varsayılan) ve `setEnabled()`,
+`isEnabled()`, `isActive()` ile `resyncServices()` yöntemlerini sunar.
+(`NetronDiscoveryIntegrationOptions.includeMetadata` tanımlanmıştır
+ancak `v0.4.46` sürümünde `NOT IMPLEMENTED` olarak işaretlenmiştir.)
 
 ## İstemci modu {#client-mode}
 
-Yalnızca kayıt defterini tüketen (servis barındırmayan — ağ geçitleri, yönetici arayüzleri, zamanlayıcılar) pod'lar için:
+Yalnızca kayıt defterini (registry) tüketen pod'lar için (servis
+barındırmayanlar — ağ geçitleri, yönetici arayüzleri, zamanlayıcılar):
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -345,99 +355,103 @@ DiscoveryModule.forRoot({
 ```
 
 İstemci modunda:
-- Hiçbir heartbeat yayımlanmaz; pod kayıt defterinde asla görünmez.
+- Heartbeat yayımlanmaz; pod kayıt defterinde asla görünmez.
 - Pub/sub abonesi çalışmaya devam eder — olaylar normal şekilde alınır.
 - Aramalar (`findNodesByService`, `getActiveNodes`) normal şekilde çalışır.
-- `registerNode` / `registerService` hata fırlatmaz ancak eşler (peers) tarafından gözlemlenebilir hiçbir işlem yapmaz.
+- `registerNode` / `registerService` çağrıları hata fırlatmaz ancak
+  eşler (peer'lar) tarafından gözlemlenebilir bir işlem yapmaz.
 
-## Arıza senaryoları — ne olur, ne için alarm kurulmalıdır {#failure-scenarios--what-happens-what-to-alert-on}
+## Hata senaryoları — ne olur, ne için alarm üretilmeli {#failure-scenarios--what-happens-what-to-alert-on}
 
-| Senaryo                                        | Discovery davranışı                                                                | Ne için alarm kurulmalı                               |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Pod çöker                                      | Heartbeat durur; `heartbeatTTL` sonrasında TTL süresi dolar; sonunda çıkarılır    | `cleanupInactiveNodes` günlüğünde çıkarma kaydı       |
-| Pod askıda kalır (heartbeat iş döngüsü yok)    | Çökme ile aynı                                                                     | Süreç düzeyinde liveness probe                        |
-| Redis kısa süreliğine erişilemez olur          | Heartbeat geri çekilme (backoff) ile yeniden dener; genellikle toparlanır          | Sürekli `heartbeat failed` uyarıları                  |
-| Redis kesintisi TTL'den uzun sürer             | Tüm pod'lar birbirlerinin görünümünden çıkarılır                                   | Kritik çağrı (pager) olayı                            |
-| Küme bölünmesi (ağ bölümlemesi)                | Her iki taraf diğerini çıkarır; bölümleme düzeldiğinde toparlanır                  | Kayıt defteri boyutunda ani düşüş                     |
-| Pub/sub kanalı yanlış yapılandırılmış          | Olaylar yayılmaz; discovery yoklama (polling) yoluyla çalışmaya devam eder         | Yapılandırmada `pubSubEnabled` uyuşmazlığı            |
-| Çok sayıda pod, yavaş `heartbeatInterval`      | Bayat kayıt defteri; yeni pod'ların görülmesi uzun sürer                           | `heartbeatInterval` değerini < `5_000` olarak ayarlayın |
+| Senaryo                                          | Discovery davranışı                                                       | Alarm üretilecek durum                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Pod çöker                                        | Heartbeat durur; `heartbeatTTL` sonrası TTL sona erer; sonunda kayıttan çıkarılır | `cleanupInactiveNodes` günlüğündeki çıkarma kaydı       |
+| Pod askıda kalır (heartbeat iş döngüsü çalışmaz) | Çökme ile aynı                                                            | Süreç düzeyinde canlılık yoklaması (liveness probe)      |
+| Redis kısa süreliğine erişilemez olur            | Heartbeat geri çekilmeli (backoff) yeniden deneme yapar; genellikle toparlanır | Süregelen `heartbeat failed` uyarıları                 |
+| Redis kesintisi TTL süresini aşar                | Tüm pod'lar birbirinin görünümünden çıkarılır                             | Kritik çağrı (pager) olayı                               |
+| Küme bölünmesi (ağ ayrışması)                    | Her taraf diğerini çıkarır; ayrışma düzeldiğinde toparlanır               | Kayıt defteri boyutunda ani düşüş                        |
+| Pub/sub kanalı hatalı yapılandırılmıştır         | Olaylar yayılmaz; discovery yoklama (polling) üzerinden çalışmaya devam eder | Yapılandırmada `pubSubEnabled` uyumsuzluğu             |
+| Çok sayıda pod, yavaş `heartbeatInterval`        | Bayat kayıt defteri; yeni pod'ların görülmesi uzun sürer                  | `heartbeatInterval` değerini < `5_000` olarak ayarlayın  |
 
 ## Token'lar {#tokens}
 
-| Token                                                                                          |
-| ---------------------------------------------------------------------------------------------- |
-| `DISCOVERY_SERVICE_TOKEN`                                                                      |
-| `DISCOVERY_OPTIONS_TOKEN`                                                                      |
-| `REDIS_TOKEN` (discovery'ye özgü `TitanDiscovery:Redis` token'ı; `titan-redis` üzerinden yeniden dışa aktarılmaz) |
-| `NETRON_DISCOVERY_INTEGRATION_TOKEN`                                                           |
+| Token                                                                                              |
+| -------------------------------------------------------------------------------------------------- |
+| `DISCOVERY_SERVICE_TOKEN`                                                                          |
+| `DISCOVERY_OPTIONS_TOKEN`                                                                          |
+| `REDIS_TOKEN` (`titan-redis`'ten yeniden dışa aktarılmayan, discovery'ye özgü `TitanDiscovery:Redis` token'ı) |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`                                                               |
 
-> `discovery/types.ts` dosyasından `LOGGER_TOKEN` yeniden dışa aktarımı döngüsel
-> bağımlılıkları önlemek için **yalnızca dahili kullanım içindir**. `LOGGER_TOKEN`
-> token'ını her zaman `@omnitron-dev/titan/module/logger` üzerinden içe aktarın.
+> `discovery/types.ts` üzerinden yapılan `LOGGER_TOKEN` yeniden dışa
+> aktarımı, döngüsel bağımlılıklardan kaçınmak için **yalnızca dahili
+> kullanım** içindir. `LOGGER_TOKEN` token'ını her zaman
+> `@omnitron-dev/titan/module/logger` üzerinden içe aktarın.
 
 ## Yaşam döngüsü {#lifecycle}
 
 `DiscoveryModule` şunları uygular:
 
-- `async onStart(app)` — `DiscoveryService.onStart()` etkinleştirilmişse
-  pub/sub'ı açar, bu düğümü kaydeder, heartbeat'i başlatır;
+- `async onStart(app)` — `DiscoveryService.onStart()` etkinse pub/sub'ı
+  açar, bu düğümü kaydeder ve heartbeat'i başlatır;
   `NetronDiscoveryIntegration` Netron olaylarına bağlanır.
 - `async onStop(app)` — `DiscoveryService.onStop()` heartbeat'i durdurur,
-  bu düğümün kaydını siler (best-effort), pub/sub'ı kapatır.
+  bu düğümün kaydını siler (en iyi çaba / best-effort) ve pub/sub'ı kapatır.
 
-Servis düzeyindeki kancalar (modül kancalarından bağımlılık sırasına göre çalışır):
+Servis düzeyindeki kancalar (modül kancalarından bağımlılık sırasıyla çalıştırılır):
 
-- `onInit()` — hata ayıklama (debug) başlatma günlüğü yazar (işlem yapmayan kurulum).
-- `onStart()` — pub/sub'ı açar, düğümü kaydeder, heartbeat zamanlayıcısını başlatır (yeniden başlatılamaz: `onStop()` sonrasında `onStart()` çağrılması `Errors.conflict` fırlatır).
-- `onStop()` — zarif kapatma (graceful shutdown): zamanlayıcıyı durdurur, kaydı silmeyi dener,
-  aboneliği iptal eder.
-- `onDestroy()` — son temizlik. `DiscoveryModule.forRoot`, `redisUrl` veya `redisOptions`
-  kullanarak bağımsız bir Redis istemcisi oluşturduğunda, Nexus çağıranın sahip olduğu
-  `TitanRedisModule` istemcilerini kapatmadan yalnızca o modüle ait istemciyi
-  (başlatma geri alması dahil) ayırır.
+- `onInit()` — hata ayıklama başlatma günlüğünü yazar (işlemsiz / no-op kurulum).
+- `onStart()` — pub/sub'ı açar, düğümü kaydeder, heartbeat zamanlayıcısını başlatır (yeniden başlatılamaz: `onStop()` sonrasında `onStart()` çağırmak `Errors.conflict` fırlatır).
+- `onStop()` — zarif kapatma (graceful shutdown): zamanlayıcıyı durdurur,
+  kaydı silmeyi dener, abonelikten çıkar.
+- `onDestroy()` — son temizlik. `DiscoveryModule.forRoot`, `redisUrl`
+  veya `redisOptions` üzerinden bağımsız bir Redis istemcisi oluşturduğunda,
+  Nexus çağıranın sahip olduğu `TitanRedisModule` istemcilerini kapatmadan
+  yalnızca modüle ait o istemcinin bağlantısını keser (başlatma geri alma /
+  startup rollback durumları dahil).
 
-`clientMode: true` durumunda `onStart` yine de pub/sub'ı açar (böylece olaylar
-gelir) ancak kayıt ve heartbeat adımlarını atlar.
+`clientMode: true` olduğunda `onStart` yine de pub/sub'ı açar (böylece
+olaylar gelir), ancak kayıt ve heartbeat adımlarını atlar.
 
 ## Performans notları {#performance-notes}
 
-- **Heartbeat maliyeti.** Her `heartbeatInterval` başına pod başına bir
-  Lua betiği EVAL çağrısı. Varsayılan 5 sn değerinde, 100 pod → küme
+- **Heartbeat maliyeti.** Her `heartbeatInterval` süresinde pod başına
+  bir Lua betiği EVAL çağrısı. Varsayılan 5 sn'de, 100 pod → küme
   genelinde 20 EVAL/sn. Her betik üç anahtara dokunur.
-- **Arama maliyeti.** `findNodesByService`, `index:nodes` (SMEMBERS) okur,
-  ardından her biri için `getNodeInfo` (HGETALL) çağırır. Sık kullanılan
-  (hot path) yolda çağırıyorsanız sonucu istemci tarafında önbelleğe alın —
-  kayıt defteri her istekte değişmez.
-- **Pub/sub maliyeti.** Her kayıt/güncelleme olayı, N abone pod sayısı
-  olmak üzere bir PUBLISH + N SUBSCRIBE geri çağrısıdır. Yüzlerce pod
-  ölçeğinde ihmal edilebilir düzeydedir.
+- **Arama maliyeti.** `findNodesByService`, önce `index:nodes` (SMEMBERS)
+  okur, ardından her biri için `getNodeInfo` (HGETALL) çağırır. Sıcak
+  yolda (hot path) çağırıyorsanız sonucu istemci tarafında önbelleğe
+  alın — kayıt defteri her istekte değişmez.
+- **Pub/sub maliyeti.** Her kayıt/güncelleme olayı, abone olan pod
+  sayısı N olmak üzere bir PUBLISH + N SUBSCRIBE geri çağrısıdır.
+  Yüzlerce pod ölçeğinde ihmal edilebilir düzeydedir.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Uzun `heartbeatInterval`.** Yavaş düğüm kaybı tespiti. Aralıkları
-  `heartbeatTTL = 3 × heartbeatInterval` olacak şekilde seçin.
-- **`services` içinde iş durumu (business state) tutmak.** `ServiceInfo`
-  listesi kimlik / sürüm üst verisidir. İstek sayılarını, özellik bayraklarını
-  (feature flags) veya istek başına üst verileri bunun içine doldurmayın.
-- **Discovery'yi yönlendirme (routing) için kesin otorite olarak görmek.**
-  Discovery size *kimin var olduğunu* söyler; yük dengeleyici / çoklu arka uç
-  istemcisi *hangisinin çağrılacağına* karar verir.
-  [Netron çoklu arka uç](../netron/multi-backend.md) ile eşleştirin.
+- **Uzun `heartbeatInterval`.** Düğüm kaybının geç tespit edilmesine yol
+  açar. Aralıkları `heartbeatTTL = 3 × heartbeatInterval` olacak şekilde
+  seçin.
+- **İş durumunu `services` içine koymak.** `ServiceInfo` listesi kimlik /
+  sürüm üstverisidir. İstek sayılarını, özellik bayraklarını (feature
+  flags) veya istek bazlı üstverileri bunun içine sıkıştırmayın.
+- **Discovery'yi yönlendirme için kesin otorite olarak görmek.** Discovery
+  size *kimin var olduğunu* söyler; *hangisinin çağrılacağına* yük
+  dengeleyici / çoklu arka uç (multi-backend) istemcisi karar verir.
+  [Netron çoklu arka uç](../netron/multi-backend.md) ile birlikte kullanın.
 - **Uygulama kodundan manuel `registerNode` çağırmak.** Bunu Netron
-  entegrasyonu yönetir. Manuel kayıt, olağan dışı topolojiler (sidecar
-  kayıtçılar, ağ geçidi aracılı düğümler) içindir.
+  entegrasyonu halleder. Manuel kayıt yalnızca olağandışı topolojiler
+  (sidecar kayıt ediciler, ağ geçidi aracılı düğümler) içindir.
 - **Redis'i yüksek kardinaliteli ilgisiz anahtar alanlarıyla paylaşmak.**
-  Discovery küçük ve sabit bir anahtar kümesine dokunur. Uygulamanızın ana
-  Redis'i yoğunsa, anahtar alanını temiz tutmak için discovery'ye ayrı bir DB
-  indeksi ayırın.
-- **`heartbeatTTL` değerini aralığın 2 katından az ayarlamak.** Tek bir Redis
-  aksaması sağlıklı düğümleri çıkarır — tam da uygulamanızın kayıt defterine
-  en çok ihtiyaç duyduğu anda.
+  Discovery küçük ve sabit bir anahtar kümesine dokunur. Uygulamanızın
+  ana Redis'i yoğunsa, anahtar alanını temiz tutmak için discovery'ye
+  ayrı bir DB indeksi ayırın.
+- **`heartbeatTTL` değerini aralığın 2 katından az ayarlamak.** Tek bir
+  Redis aksaması sağlıklı düğümleri dışarı atar — tam da uygulamanızın
+  kayıt defterine en çok ihtiyaç duyduğu anda.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
 - [Netron / Çoklu arka uç](../netron/multi-backend.md) — discovery ile birlikte çalışır
-- [`titan-redis`](./redis.mdx) — destekleyici veri deposu
+- [`titan-redis`](./redis.mdx) — temel veri deposu
 - [`titan-health`](./health.mdx) — sağlık durumu heartbeat'i yönlendirir
-- [Modül haritası](./module-map.mdx#where-redis-sits) — Redis DB ayırma önerisi
-- [Gözlemlenebilirlik matrisi](./observability-matrix.mdx#titan-discovery) — discovery'nin ürettiği sinyaller ve günlükler
+- [Modül haritası](./module-map.mdx#where-redis-sits) — Redis DB ayrımı önerisi
+- [Gözlemlenebilirlik matrisi](./observability-matrix.mdx#titan-discovery) — discovery'nin ürettiği olaylar ve günlükler

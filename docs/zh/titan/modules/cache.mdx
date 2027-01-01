@@ -1,18 +1,18 @@
 ---
 id: "zh/titan/modules/cache"
 slug: "/zh/docs/titan/modules/cache"
-title: "titan-cache 缓存模块"
-description: "在 Titan 中选择缓存存储，并检查键的过期、淘汰与失效机制。"
+title: "Titan 缓存"
+description: "在 Titan 中选择缓存存储，并检查键过期、逐出与失效机制。"
 locale: "zh"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "3134aaea7387d19f"
+canonicalSha256: "78cf2cb0ae45ba5b"
 ---
 
-# titan-cache 缓存模块 {#titan-cache}
+# Titan 缓存 {#titan-cache}
 
-<span class="module-badge">official · @omnitron-dev/titan-cache</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-cache</span>
 
-提供基于 LRU/LFU 的内存缓存，以及支持调用方传入 L2 适配器、TTL、标签、可选压缩和分区视图的多级缓存。单飞（single-flight）辅助工具仅在单个进程内合并并发操作，它们既不是分布式幂等机制，也不是事务边界。
+提供 LRU/LFU 内存缓存，以及支持调用方提供 L2 适配器、TTL、标签、可选压缩和分区视图的多级缓存。单飞（single-flight）辅助工具可在单个进程内合并并发操作；它们并非分布式幂等性机制，也不是事务边界。
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
@@ -20,11 +20,11 @@ pnpm add @omnitron-dev/titan-cache
 
 ## 适用场景 {#when-you-need-it}
 
-- 使用有界的单进程 LRU 或 LFU 缓存高开销的读取操作。
+- 使用有界每进程 LRU 或 LFU 缓存高开销的读取操作。
 - 通过显式配置的 L2 适配器共享存储的值。
-- 使用 `createCacheGetOrSet` 或多级缓存的 `getOrSet` 减少重复的并发读取。此类协调仅限于当前实例内部，无法跨 Pod 生效。
+- 使用 `createCacheGetOrSet` 或多级缓存的 `getOrSet` 减少重复的并发读取。此类协调仅限当前实例内部，不跨 Pod 生效。
 
-请结合实际工作负载测量命中率与数据库负载；本模块不承诺固定的加速比。缓存未命中、淘汰以及后端中断均属于常规情况。
+请针对你的工作负载衡量命中率与数据库负载；该模块不承诺固定的加速效果。缓存未命中、逐出和后端中断均属于正常情况。
 
 ## 快速开始 {#quickstart}
 
@@ -46,7 +46,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 class AppModule {}
 ```
 
-### 带 L2 适配器的多级缓存 {#multi-tier-l1-in-memory--l2-redis}
+### 配备 L2 适配器的多级缓存 {#multi-tier-l1-in-memory--l2-redis}
 
 ```typescript
 import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
@@ -62,9 +62,9 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-围绕所选后端实现 L2 契约（`get`、`set`、`mget`、`mset(entries, ttlSeconds?, deadlineMs?)`、`delete`、`exists`、`keys`、`ttl`、可选的 `expiresAt(key, expected?)`、`flush` 等）。原始的 Redis 连接并不符合该契约。若未提供 L2 客户端，多级缓存构造函数会使用内存 L2（`MemoryL2Adapter`，它实现了 `expiresAt`，并在单轮事件循环中同步提交未重写的 `mset` 批次）。广播失效功能还需要适配器提供可选的 `publishInvalidation` 和 `subscribeInvalidation` 方法。
+围绕所选后端实现 L2 契约（`get`、`set`、`mget`、`mset(entries, ttlSeconds?, deadlineMs?)`、`delete`、`exists`、`keys`、`ttl`、可选的 `expiresAt(key, expected?)`、`flush` 等）。原始 Redis 连接本身并不满足该契约。若未提供 L2 客户端，多级缓存构造函数会使用内存 L2（`MemoryL2Adapter`，其实现了 `expiresAt`，并在单次事件循环回合内同步提交未被覆盖的 `mset` 批次）。广播失效还需要适配器提供可选的 `publishInvalidation` 和 `subscribeInvalidation` 方法。
 
-读取操作会从 L1 穿透至 L2，并可能回填 L1；通过模块创建的缓存会双写两个层级。这并非事务性的跨 Pod 一致性：L2 故障可能会被视为未命中，或在变更操作中被忽略。
+读取操作会从 L1 回落到 L2，并可能回填 L1；由模块创建的缓存会同时直写（write-through）两级缓存。这并非跨 Pod 的事务性一致性：变更操作可以将 L2 故障视为未命中或予以忽略。
 
 ### 异步配置 {#async-configuration}
 
@@ -81,30 +81,30 @@ TitanCacheModule.forRootAsync({
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| 选项                    | 类型                                                                            | 默认值        |
-| ----------------------- | ------------------------------------------------------------------------------- | ------------- |
-| `multiTier`             | `boolean`                                                                       | `false`       |
-| `l1`                    | `{ maxSize, ttl }`                                                              | —             |
-| `l2`                    | `{ client, ttl, prefix }`                                                       | —             |
-| `defaultTtl`            | `number`（秒）                                                                  | `300`         |
-| `maxSize`               | `number`（必须 `> 0`；否则 `LRUCache`/`LFUCache` 会抛出 `RangeError`）          | `1_000`       |
-| `evictionPolicy`        | 已实现 `'lru' \| 'lfu'`；其他已声明的值将回退选择 LRU                           | `'lru'`       |
-| `enableStats`           | `boolean`                                                                       | `true`        |
-| `statsInterval`         | `number`（毫秒）                                                                | —             |
-| `partitions`            | `ICachePartition[]`                                                             | —             |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — 已声明选项；不会自动执行                            | —             |
-| `useWeakRef`            | `boolean`                                                                       | `false`       |
-| `compressionThreshold`  | `number`（字节）                                                                | `1_024`       |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`；已声明的 `lz4` 当前使用 deflate    | `'none'`      |
-| `ttlCleanupInterval`    | `number`（毫秒 — 时间轮定时器桶大小）                                           | —             |
-| `wheelTimerBuckets`     | `number`                                                                        | —             |
-| `staleWhileRevalidate`  | `number` — 已声明但未被使用                                                     | —             |
-| `backgroundRefresh`     | `boolean` — 已声明但未被使用                                                    | —             |
-| `isGlobal`              | `boolean`                                                                       | `false`       |
+| 选项                    | 类型                                                                                                                        | 默认值    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `multiTier`             | `boolean`                                                                                                                   | `false`   |
+| `l1`                    | `{ maxSize, ttl }`                                                                                                          | —         |
+| `l2`                    | `{ client, ttl, prefix }`                                                                                                   | —         |
+| `defaultTtl`            | `number`（秒）                                                                                                              | `300`     |
+| `maxSize`               | `number`（必须 `> 0`；否则 `LRUCache`/`LFUCache` 会抛出 `RangeError`）                                                      | `1_000`   |
+| `evictionPolicy`        | 已实现 `'lru' \| 'lfu'`；声明的其他值将选择 LRU                                                                             | `'lru'`   |
+| `enableStats`           | `boolean`                                                                                                                   | `true`    |
+| `statsInterval`         | `number`（毫秒 —— 在 `v0.4.46` 中声明为 `NOT IMPLEMENTED`）                                                                 | —         |
+| `partitions`            | `ICachePartition[]`                                                                                                         | —         |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` —— 已声明的选项；不会自动运行                                                                     | —         |
+| `useWeakRef`            | `boolean`                                                                                                                   | `false`   |
+| `compressionThreshold`  | `number`（字节）                                                                                                            | `1_024`   |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`；声明的 `lz4` 当前使用 deflate                                                  | `'none'`  |
+| `ttlCleanupInterval`    | `number`（毫秒 —— 时间轮定时器桶大小）                                                                                      | —         |
+| `wheelTimerBuckets`     | `number`                                                                                                                    | —         |
+| `staleWhileRevalidate`  | `number` —— 声明为 `NOT IMPLEMENTED`（与 `ICacheGetOptions.onExpire` 和 `IMultiTierCacheOptions.readStrategy` 一同）        | —         |
+| `backgroundRefresh`     | `boolean` —— 已声明但未被使用                                                                                               | —         |
+| `isGlobal`              | `boolean`                                                                                                                   | `false`   |
 
 ## `CacheService` {#cacheservice}
 
-通过依赖注入（DI）暴露的顶层服务。用于解析命名缓存、在运行时创建临时缓存，以及触发和监听生命周期事件。
+通过 DI 暴露的顶层服务。用于解析命名缓存、在运行时创建临时缓存，以及触发/监听生命周期事件。
 
 ```typescript
 import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
@@ -115,18 +115,18 @@ class UsersService {
 }
 ```
 
-| 方法                                                    | 用途                                             |
-| ------------------------------------------------------- | ------------------------------------------------ |
-| `getCache<T>(name?)`                                    | 按名称获取缓存（默认：`'default'`）              |
-| `createCache<T>(name, options?)`                        | 创建新的命名缓存                                 |
-| `getOrCreateCache<T>(name, options?)`                   | 原子化获取或创建缓存                             |
-| `listCaches()`                                          | 所有缓存名称                                     |
-| `deleteCache(name)`                                     | 移除一个缓存                                     |
-| `getGlobalStats()`                                      | 聚合所有缓存的统计信息                           |
-| `on(event, listener)` / `off(event, listener)`          | 订阅 / 取消订阅                                  |
-| `dispose()`                                             | 异步清理所有缓存                                 |
+| 方法                                            | 用途                                      |
+| ----------------------------------------------- | ----------------------------------------- |
+| `getCache<T>(name?)`                            | 按名称获取缓存（默认：`'default'`）       |
+| `createCache<T>(name, options?)`                | 创建新的命名缓存                          |
+| `getOrCreateCache<T>(name, options?)`           | 原子化获取或创建                          |
+| `listCaches()`                                  | 所有缓存名称                              |
+| `deleteCache(name)`                             | 移除一个缓存                              |
+| `getGlobalStats()`                              | 汇总所有缓存的统计信息                    |
+| `on(event, listener)` / `off(event, listener)`  | 订阅 / 取消订阅                           |
+| `dispose()`                                     | 异步清理所有缓存                          |
 
-## `ICache<T>` — 单缓存操作接口 {#icachet--the-per-cache-surface}
+## `ICache<T>` —— 单缓存接口 {#icachet--the-per-cache-surface}
 
 ```typescript
 import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
@@ -136,28 +136,28 @@ const getUser = createCacheGetOrSet(users); // create once; reuse its single-fli
 const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
 ```
 
-| 方法                                                | 用途                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| `get(key, options?)`                                | 读取；未命中时返回 `undefined`                                |
-| `set(key, value, options?)`                         | 写入，支持可选的 TTL / 标签 / 压缩                            |
-| `has(key)`                                          | 存在性检查 — **参见下方的 TOCTOU 说明**                       |
-| `getOrSet(key, factory, options?)`                  | 在 `ICache` 上为可选方法；由 `MultiTierCache` 实现，LRU/LFU 未实现 |
-| `delete(key)`                                       | 移除指定键                                                    |
-| `clear(pattern?)`                                   | 清空全部或按字符串 / 正则表达式模式清理（针对带状态的 `/g` 和 `/y` 正则表达式，会对每个键克隆并重置 `lastIndex = 0`） |
-| `invalidateByTags(tags[])`                          | 移除带有任意指定标签的所有条目                                |
-| `getMany(keys[])` / `setMany(map, options?)`        | 批量读取 / 写入                                               |
-| `getStats()` / `resetStats()`                       | 单缓存统计信息                                                |
-| `getEntry(key)`                                     | 读取值及元数据（创建时间、命中次数、标签）                    |
-| `keys(pattern?)` / `size()`                         | 枚举键 / 获取数量                                             |
-| `warm(strategies?)`                                 | 根据已配置的预热策略进行预加载                                |
-| `partition(name)`                                   | 获取分区视图（隔离的键命名空间）                              |
-| `dispose()`                                         | 异步清理单个缓存                                              |
+| 方法                                          | 用途                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `get(key, options?)`                          | 读取；未命中时返回 `undefined`                                                                             |
+| `set(key, value, options?)`                   | 写入，支持可选的 TTL / 标签 / 压缩                                                                         |
+| `has(key)`                                    | 存在性检查 —— **参见下方 TOCTOU 说明**                                                                     |
+| `getOrSet(key, factory, options?)`            | `ICache` 上的可选方法；由 `MultiTierCache` 实现，LRU/LFU 未实现                                            |
+| `delete(key)`                                 | 移除一个键                                                                                                 |
+| `clear(pattern?)`                             | 清空全部或按字符串 / RegExp 模式清理（会对每个键克隆带状态的 `/g` 和 `/y` RegExp 并重置 `lastIndex = 0`） |
+| `invalidateByTags(tags[])`                    | 删除带有上述任意标签的所有条目                                                                             |
+| `getMany(keys[])` / `setMany(map, options?)`  | 批量读取 / 写入                                                                                            |
+| `getStats()` / `resetStats()`                 | 单缓存统计信息                                                                                             |
+| `getEntry(key)`                               | 读取值及元数据（created、hits、tags）                                                                      |
+| `keys(pattern?)` / `size()`                   | 枚举 / 计数                                                                                                |
+| `warm(strategies?)`                           | 从配置的预热策略进行预加载                                                                                 |
+| `partition(name)`                             | 获取分区视图（隔离的键命名空间）                                                                           |
+| `dispose()`                                   | 异步清理单个缓存                                                                                           |
 
 ### 关于 `has()` 的 TOCTOU 说明 {#toctou-note-on-has}
 
-键可能会在 `has` 和 `get` 调用之间过期或被淘汰。请直接使用 `get` 读取并处理 `undefined`，或者复用 `createCacheGetOrSet(cache)` 包装器来实现本地单飞。`ICache.getOrSet` 是可选方法：单级 `CacheService` 返回的 LRU/LFU 实例并未实现该方法。没有任何缓存方法能保证副作用在跨进程场景下恰好执行一次。
+键可能在 `has` 与 `get` 调用之间过期或被逐出。请直接通过 `get` 读取并处理 `undefined`，或复用 `createCacheGetOrSet(cache)` 包装器实现本地单飞（single-flight）。`ICache.getOrSet` 是可选方法：单级 `CacheService` 返回的 LRU/LFU 实例并未实现该方法。没有任何缓存方法能够保证副作用跨进程严格只执行一次。
 
-## 多级缓存 API — `IMultiTierCache<T>` 继承自 `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+## 多级缓存 API —— `IMultiTierCache<T>` 继承自 `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
 
 ```mermaid
 flowchart LR
@@ -169,27 +169,27 @@ flowchart LR
   L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
 ```
 
-多级缓存上的额外方法：
+多级缓存上的附加方法：
 
-| 方法                         | 效果                                         |
-| ---------------------------- | -------------------------------------------- |
-| `getL1()` / `getL2()`        | 访问各层级缓存以执行高级操作                 |
-| `promote(key)`               | 强制将条目提升至 L1（在淘汰后重新预加载；将 L1 TTL 上限设为 `min(l1Ttl, l2Deadline)`，并在并发本地变更或广播失效时撤销待处理的 L1 写入） |
-| `demote(key)`                | 强制将条目从 L1 降级移出（仅保留在 L2 中；在 `trackL2Tags` 下若无法预留标签则返回 `false`） |
-| `sync()`                     | 将回写（write-back）缓冲区刷写至 L2（等待暂存写入完成，每次串行处理一个批次；若在 `onWriteBackFlush` 中递归调用会立即抛出异常） |
-| `getTierStats(tier)`         | 按层级获取统计信息 — 有助于命中率调优        |
-| `getL2TagStats()`            | 报告 `trackL2Tags` 账本的 `{ pairs, reserved, limit, l1OnlyWrites }` |
+| 方法                  | 效果                                                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `getL1()` / `getL2()` | 访问各层级缓存以执行高级操作                                                                                                              |
+| `promote(key)`        | 强制将条目提升至 L1（在逐出后预加载；将 L1 TTL 上限设为 `min(l1Ttl, l2Deadline)`，并在发生并发本地变更或广播失效时撤销待处理的 L1 写入） |
+| `demote(key)`         | 强制将条目移出 L1（仅保留在 L2；若在 `trackL2Tags` 下无法预留标签，则返回 `false`）                                                       |
+| `sync()`              | 将回写缓冲区刷新到 L2（等待暂存写入完成，每次串行化一个批次；若从 `onWriteBackFlush` 中递归调用则会立即抛出异常）                         |
+| `getTierStats(tier)`  | 按层级获取统计信息 —— 有助于调优命中率                                                                                                    |
+| `getL2TagStats()`     | 返回 `trackL2Tags` 账本的 `{ pairs, reserved, limit, l1OnlyWrites }`                                                                      |
 
 **一致性、提升与回写保证：**
 
-- **提升防护（fencing）与 `expiresAt`：** 实现了可选 `IL2CacheAdapter.expiresAt(key, expected?)` 的适配器可为单次提升和 `getMany` 提升校验对象标识与精确的毫秒级过期时间。若未实现 `expiresAt`，单次提升会查询 `ttl(key)`（遇到 `0`/缺失/错误时跳过提升），而 `getMany` 会跳过自动 L1 提升以避免产生 `N` 次额外往返请求。
-- **覆盖写入与单飞：** `MultiTierCache.getOrSet` 会为每个调用方检查 L1，合并 L2 未命中请求，并在发生并发变更或失效后抑制延迟回填；后续准入的 `set`/`setMany`/`delete`/`clear`/`invalidateByTags` 会取代尚未发送的待处理写入（即使 L1 压缩正在让出执行权）。`CacheAdapter` 按底层 `ICache` 共享进行中（inflight）映射，因此 `set`、`del` 和 `invalidatePattern` 会分离过时的加载请求。
-- **串行化回写与绝对截止时间：** 在回写模式下，`sync()` 和 `dispose()` 每次仅串行刷写一个批次（周期性定时任务在繁忙时会跳过；在 `onWriteBackFlush` 内部递归调用 `sync()`/`dispose()` 会立即抛出异常）。有限的 TTL 从本地写入时开始计算（`deadline = Date.now() + ttl * 1000`），且在缓冲或重试期间永不重置：批次按截止时间分组并将 `(entries, remainingSeconds, deadlineMs)` 传入 `l2Adapter.mset`，已过期的条目会删除此前在 L2 中的值，而不会写入永不过期的 TTL，且读取操作会屏蔽已过期的缓冲键，防止其暴露陈旧的 L2 数据。
-- **单级缓存强化（`LRUCache` / `LFUCache`）：** 用无 TTL 的条目覆盖带有 TTL 的条目时会取消其时间轮定时器；`resetStats()` 会保留 `memoryUsage`；`getEntry()` 会在异步解压缩前快照元数据；即使在 `minFrequency > frequencyMap.size` 时 `LFUCache` 也能可靠淘汰；当 `LRUCache` 启用 `useWeakRef: true` 时，会按每次写入限定 `FinalizationRegistry` 令牌作用域，使被替换条目的 GC 不会淘汰更新后的值。
+- **提升防护（fencing）与 `expiresAt`：** 实现了可选 `IL2CacheAdapter.expiresAt(key, expected?)` 的适配器会在单次提升和 `getMany` 提升时校验对象标识与精确的毫秒级过期时间。若未实现 `expiresAt`，单次提升会查询 `ttl(key)`（在返回 `0`/缺失/出错时跳过提升），而 `getMany` 会跳过自动 L1 提升以避免产生 `N` 次额外网络往返。
+- **覆盖写入与单飞：** `MultiTierCache.getOrSet` 会为每个调用方检查 L1，合并 L2 未命中请求，并在发生并发变更或失效后抑制延迟回填；后续被准入的 `set`/`setMany`/`delete`/`clear`/`invalidateByTags` 会覆盖尚未发送的待处理写入（即使在 L1 压缩让出执行权期间也是如此）。`CacheAdapter` 会按底层 `ICache` 共享进行中（inflight）映射，使 `set`、`del` 和 `invalidatePattern` 能够剥离陈旧的加载请求。
+- **串行化回写与绝对截止时间：** 在回写（write-back）模式下，`sync()` 和 `dispose()` 每次只串行刷新一个批次（繁忙时周期性 tick 会跳过；在 `onWriteBackFlush` 内部递归调用 `sync()`/`dispose()` 会立即抛出异常）。有限 TTL 从本地写入时开始计算（`deadline = Date.now() + ttl * 1000`），且在缓冲或重试期间永不重置：批次按截止时间分组，并将 `(entries, remainingSeconds, deadlineMs)` 传入 `l2Adapter.mset`；已过期条目会删除之前的 L2 值，而不会写入永不过期的 TTL；读取操作也会屏蔽已过期的缓冲键，防止暴露陈旧的 L2 数据。
+- **单级缓存加固（`LRUCache` / `LFUCache`）：** 用无 TTL 覆盖带 TTL 的条目时会取消其时间轮定时器；`resetStats()` 会保留 `memoryUsage`；`getEntry()` 会在异步解压缩前对元数据拍快照；即使在 `minFrequency > frequencyMap.size` 时，`LFUCache` 也能可靠地执行逐出；启用 `useWeakRef: true` 的 `LRUCache` 会按每次写入作用域隔离 `FinalizationRegistry` 令牌，从而避免已替换条目的 GC 误逐出更新的值。
 
 ## 装饰器 {#decorators}
 
-### `@Cacheable(options)` — 读穿缓存 {#cacheableoptions--read-through-cache}
+### `@Cacheable(options)` — 通读缓存 {#cacheableoptions--read-through-cache}
 
 ```typescript
 import { Cacheable, CacheKey } from '@omnitron-dev/titan-cache';
@@ -202,17 +202,17 @@ async findById(@CacheKey() id: string): Promise<User> {
 ```
 
 | 字段 | 类型 |
-| -------------- | ----------------------------------------------------- |
-| `cacheName?`   | `string` — 使用哪个缓存                         |
-| `keyPrefix?`   | `string`                                              |
-| `keyGenerator?`| `(...args) => string`                                 |
-| `ttl?`         | `number`（秒）                                    |
-| `tags?`        | `string[] \| ((...args) => string[])`                 |
-| `condition?`   | `(...args) => boolean` — 若返回 `false` 则跳过缓存      |
-| `unless?`      | `(result) => boolean` — 不缓存特定结果   |
-| `compress?`    | `boolean` — 无论大小均强制压缩      |
+| --- | --- |
+| `cacheName?` | `string` — 指定要使用的缓存 |
+| `keyPrefix?` | `string` |
+| `keyGenerator?` | `(...args) => string` |
+| `ttl?` | `number`（秒） |
+| `tags?` | `string[] \| ((...args) => string[])` |
+| `condition?` | `(...args) => boolean` — 返回 `false` 时跳过缓存 |
+| `unless?` | `(result) => boolean` — 满足条件时不缓存特定结果 |
+| `compress?` | `boolean` — 无论大小强制压缩 |
 
-### `@CacheInvalidate(options)` — 变更时使缓存失效 {#cacheinvalidateoptions--bust-on-mutation}
+### `@CacheInvalidate(options)` — 变更时失效缓存 {#cacheinvalidateoptions--bust-on-mutation}
 
 ```typescript
 @CacheInvalidate({ cacheName: 'users', tags: ['users'] })
@@ -220,34 +220,34 @@ async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
 | 字段 | 类型 |
-| ----------------- | ---------------------------------------------------------- |
-| `cacheName?`      | `string`                                                   |
-| `keyPattern?`     | `string` — 支持 `{0}`、`{1}` 占位符替换  |
-| `tags?`           | `string[] \| ((...args) => string[])`                      |
-| `allEntries?`     | `boolean` — 清空整个缓存                          |
-| `beforeInvocation?` | `boolean` — 在方法执行前使缓存失效（默认为执行后） |
-| `keyGenerator?`   | `(...args) => string[]`                                    |
+| --- | --- |
+| `cacheName?` | `string` |
+| `keyPattern?` | `string` — 支持 `{0}`、`{1}` 占位符替换 |
+| `tags?` | `string[] \| ((...args) => string[])` |
+| `allEntries?` | `boolean` — 清空整个缓存 |
+| `beforeInvocation?` | `boolean` — 在方法执行前使其失效（默认：执行后） |
+| `keyGenerator?` | `(...args) => string[]` |
 
-### `@CachePut(options)` — 写穿缓存 {#cacheputoptions--write-through-cache}
+### `@CachePut(options)` — 通写缓存 {#cacheputoptions--write-through-cache}
 
-继承 `@Cacheable` 选项；先执行方法，再将返回值写入缓存。适用于方法本身即为权威数据源的场景。
+扩展自 `@Cacheable` 选项；先执行方法，再将返回值写入缓存。适用于方法本身即为权威数据源的场景。
 
-`@Cacheable` 会按 `(backingCache, method, key)` 合并并发未命中请求（跨 DI 容器隔离）。`@CachePut` 和 `@CacheInvalidate` 会将共享同一缓存的**所有**被装饰方法上的待处理加载分离，并且仅等待已分派的缓存写入操作（绝不等待加载器）；非空的标签失效操作会保守地分离使用动态标签函数的待处理加载。
+`@Cacheable` 会按 `(backingCache, method, key)` 合并并发未命中请求（按 DI 容器隔离）。`@CachePut` 和 `@CacheInvalidate` 会分离共享同一缓存的**所有**被装饰方法上的待处理加载请求，并且仅等待已分派的缓存写入（从不等待加载器）；非空标签失效会保守地分离使用动态标签函数的待处理加载请求。
 
 ### `@CacheKey()` — 参数标记 {#cachekey--parameter-marker}
 
-当**任意**参数被标记为 `@CacheKey()` 时，仅被标记的参数会参与自动生成键。当方法包含你不希望计入键中的辅助参数（如 logger、span）时非常有用。
+当**任意**参数被标记为 `@CacheKey()` 时，只有被标记的参数会参与自动生成缓存键。当方法包含不希望纳入键中的辅助参数（如 logger、span）时非常有用。
 
-### 属性注入辅助工具 {#property-injection-helpers}
+### 属性注入辅助装饰器 {#property-injection-helpers}
 
 | 装饰器 | 作用 |
-| -------------------------- | --------------------------------------------------------- |
-| `@InjectCacheService()`    | 属性装饰器 — 将该属性标记为缓存服务，用于装饰器发现 |
-| `@InjectCacheLogger()`     | 属性装饰器 — 将该属性标记为日志记录器，用于错误报告 |
+| --- | --- |
+| `@InjectCacheService()` | 属性装饰器 — 将属性标记为缓存服务，供装饰器自动发现 |
+| `@InjectCacheLogger()` | 属性装饰器 — 将属性标记为用于错误报告的日志记录器 |
 
-## 基于标签的失效机制 {#tags-based-invalidation}
+## 基于标签的缓存失效 {#tags-based-invalidation}
 
-对于“清除与用户 `u_42` 相关的所有缓存”这类需求，标签是最合适的原语：
+当需要“清除与用户 `u_42` 相关的所有缓存”时，标签是最合适的原语：
 
 ```typescript
 @Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
@@ -257,11 +257,12 @@ async findById(id: string) { /* … */ }
 async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
-`invalidateByTags(['user:u_42'])` 会移除匹配的本地条目。如需执行 L2 删除，请启用 `trackL2Tags`；标签索引仅记录由该缓存实例写入的键，并对活跃与预留的 `(tag, key)` 对总数强制施加 `50,000` 的硬性上限（可通过 `getL2TagStats()` 监控）。达到容量上限时，系统不会丢弃活跃的标签桶，而是让无法容纳的写入操作删除其先前的 L2 值（当 `delete` 返回 `false` 时通过 `exists` 确认不存在），转为**仅写入 L1**，并递增 `l1OnlyWrites`（如果存在待处理的冲突写入或回写、无法确认 L2 移除，或 L2 不可用，则会在发布到 L1 之前失败；显式设置 `skipL2` 不会递增 `l1OnlyWrites`）。若要使其他进程的 L1 失效，还需启用 `broadcastInvalidations` 并提供适配器的发布/订阅方法。标签不会作为全局 L2 索引持久化，发生错误或断开连接时可能会留下过期副本，直到其 TTL 到期。
+`invalidateByTags(['user:u_42'])` 会移除匹配的本地条目。如需同步删除 L2 中的条目，请启用 `trackL2Tags`；标签索引仅知晓由该缓存实例写入的键，并对活跃与预留的 `(tag, key)` 对数量强制执行 `50,000` 的硬上限（可通过 `getL2TagStats()` 监控）。达到容量上限时，系统不会丢弃活跃标签桶，而是让无法容纳的新写入删除其先前的 L2 值（当 `delete` 返回 `false` 时通过 `exists` 确认已不存在），改为**仅写入 L1**，并递增 `l1OnlyWrites`（若存在冲突的待处理写入/回写、无法确认 L2 已移除，或 L2 不可用，则会在发布 L1 前失败；显式指定 `skipL2` 不会递增 `l1OnlyWrites`）。
+如需让其他进程的 L1 失效，请同时启用 `broadcastInvalidations` 并提供适配器的发布/订阅方法。标签不会持久化为全局 L2 索引，发生错误或连接断开时可能会留下过期副本，直到其 TTL 到期。
 
 ## 压缩 {#compression}
 
-每个缓存可通过 `compressionAlgorithm` 和 `compressionThreshold` 单独选择压缩配置。LRU/LFU 会将数据序列化为 JSON，且仅当压缩后的字节数明显更小时才保留压缩数据。请根据需要选用 `gzip`、`deflate` 或 `brotli`。
+压缩通过 `compressionAlgorithm` 和 `compressionThreshold` 按缓存实例单独配置。LRU/LFU 会将数据序列化为 JSON，且仅在压缩后体积明显更小时才保留压缩字节。请根据场景选用 `gzip`、`deflate` 或 `brotli`。
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -269,9 +270,9 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
 ```
 
-类型定义接受 `lz4`，但当前实现实际使用 deflate 编码和 inflate 解码，并不会生成 LZ4 数据。装饰器的 `compress` 选项会被透传，但 LRU/LFU 不会将其作为单次写入的覆盖选项来执行。
+类型定义虽然接受 `lz4`，但当前实现仍使用 deflate 进行编码、使用 inflate 进行解码，并不会生成真正的 LZ4 数据。装饰器的 `compress` 选项会被透传，但 LRU/LFU 不会将其作为单次写入的覆盖配置生效。
 
-## 预热 {#warming}
+## 缓存预热 {#warming}
 
 显式调用 `warm(strategies)`：
 
@@ -283,11 +284,11 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-模块的 `warmingStrategies` 选项未关联到启动流程或定时任务执行。不传参调用 `warm()` 不会执行任何操作。请使用调度器或应用生命周期钩子来控制预热时机。多级缓存的 `warm` 仅会填充 L1。
+模块的 `warmingStrategies` 选项并未接入启动流程或定时任务执行。不传参调用 `warm()` 不会执行任何操作。请使用调度器或应用生命周期钩子来控制预热时机。多级缓存的 `warm` 仅会填充 L1。
 
 ## 分区 {#partitions}
 
-分区视图会为普通键操作添加前缀。它们并非权限边界或完整的租户隔离边界：标签失效、统计信息和预热均与父级共享。多级缓存的 `partition()` 仅返回 L1 视图：
+分区视图会为常规键操作添加前缀。它们并非授权边界或完全的多租户隔离边界：标签失效、统计信息和预热均与父缓存共享。多级缓存的 `partition()` 仅返回 L1 视图：
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -302,7 +303,7 @@ const stats = users.getStats();
 // { hits, misses, hitRate, size, bytes, evictions, ... }
 ```
 
-提供单缓存级别和全局级别的统计。预热或部署完成后可通过 `resetStats()` 重置。
+支持按缓存维度和全局维度统计。可在预热或部署完成后调用 `resetStats()` 重置统计数据。
 
 ## 健康指示器、并发控制与适配器 {#health-indicators-and-adapters}
 
@@ -310,41 +311,46 @@ const stats = users.getStats();
 
 | 导出项 | 作用 |
 | --- | --- |
-| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | 构建 `titan-health` 指示器，上报命中率、缓存大小及 L2 可用性 |
-| `Singleflight` / `AsyncMutex` | 按键去重并发的缓存未命中加载器，并串行化临界区 |
+| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | 构建 `titan-health` 指示器，上报命中率、缓存大小与 L2 可用性 |
+| `Singleflight` / `AsyncMutex` | 按键对并发的缓存未命中加载器去重，并串行化临界区操作 |
+| `CacheAdapter` / `createTtlCalculator` | 将命名缓存桥接到 `ICacheAdapter`（`CACHE_ADAPTER_TOKEN`、`CACHE_ADAPTER_OPTIONS_TOKEN`、`DEFAULT_CACHE_NAME`）的适配器与动态 TTL 计算器辅助函数 |
+| `TitanCacheModule.forFeature(caches)` / `CacheModule` | 注册特性作用域的命名缓存令牌（`CacheModule` 作为 `TitanCacheModule` 的别名导出） |
 | `MemoryL2Adapter` / `LFUCache` | 进程内 L2 适配器（适用于多级缓存测试）与 LFU 淘汰策略 |
 | `createMessagePackSerializer` | 用于 L2 存储的紧凑型 MessagePack 序列化器 |
 | `WheelTimer` / `HierarchicalWheelTimer` | 低开销的 TTL 过期时间轮 |
 
 ## 反模式 {#anti-patterns}
 
-- **缓存一切。** 这会在冷路径上无端增加失效管理负担却毫无收益。只缓存经测量确认为热点的数据。
-- **`has + get` 模式。** 应直接处理 `get` 返回的未命中，或使用共享的 `createCacheGetOrSet` 包装器，而不是假定每个缓存都提供该方法。
-- **跳过 `tags` 而依赖 `clear()`。** `clear()` 相当于地毯式轰炸——标签才能精准清除你真正想移除的数据。
-- **将 `Request` 作用域的键放入 `Singleton` 缓存中。** 按用户隔离的数据需要使用按用户区分的键（`user:${id}`），而不是进程级的键。
-- **忘记配置 `defaultTtl`。** 无过期限制的条目会持续增长直到触发淘汰策略。务必根据数据的易变性设置合适的 TTL。
+- **缓存所有内容。** 在冷路径上不会带来收益，反而增加了缓存失效的维护面。只缓存经过实测确认的热点数据。
+- **`has + get` 模式。** 应直接处理 `get` 返回的未命中情况，或使用共享的 `createCacheGetOrSet` 包装器，而不是假设每个缓存都提供该方法。
+- **跳过 `tags` 而依赖 `clear()`。** `clear()` 相当于地毯式轰炸——标签则能精准清除你真正想丢弃的数据。
+- **将 `Request` 作用域的键放入 `Singleton` 缓存。** 按用户隔离的数据需要使用按用户划分的键（`user:${id}`），而不是进程级的键。
+- **忘记配置 `defaultTtl`。** 未设期限的条目会持续增长直到触发淘汰策略。请始终根据数据的易变程度设置合适的 TTL。
 
-## 注入令牌 {#tokens}
+## 令牌 {#tokens}
 
 | 令牌 | 用途 |
-| ------------------------------ | ------------------------------------------------ |
-| `CACHE_SERVICE_TOKEN`          | 解析 `ICacheService`                          |
-| `CACHE_DEFAULT_TOKEN`          | 直接解析默认的 `ICache` 实例   |
-| `CACHE_OPTIONS_TOKEN`          | 已解析的配置选项包                          |
-| `getCacheToken(name)`          | 命名缓存的令牌（用于高级注入）     |
+| --- | --- |
+| `CACHE_SERVICE_TOKEN` | 解析 `ICacheService` |
+| `CACHE_DEFAULT_TOKEN` | 直接解析默认的 `ICache` 实例 |
+| `CACHE_OPTIONS_TOKEN` | 已解析的选项集合 |
+| `CACHE_ADAPTER_TOKEN` | 解析 `CacheAdapter` |
+| `CACHE_ADAPTER_OPTIONS_TOKEN` | 已解析的 `ICacheAdapterOptions` |
+| `DEFAULT_CACHE_NAME` | 默认缓存名称常量（`'default'`） |
+| `getCacheToken(name)` | 命名缓存的令牌（用于高级注入） |
 
 ## 生命周期 {#lifecycle}
 
-`CacheService` 未显式实现 `OnInit` / `OnDestroy`——清理由其异步方法 `dispose()` 执行，框架会在容器销毁期间调用该方法。如果动态创建了缓存，请在使用完毕后调用 `deleteCache(name)`。
+`CacheService` 未显式实现 `OnInit` / `OnDestroy`——清理由异步的 `dispose()` 方法执行，框架会在容器销毁时调用该方法。如果动态创建了缓存，请在使用完成后调用 `deleteCache(name)`。
 
 ## 模块间依赖 {#inter-module-dependencies}
 
 - 使用 `@omnitron-dev/eventemitter` 处理缓存生命周期事件。
-- 可选的 L2 通常使用基于 [`titan-redis`](./redis.mdx) 构建的适配器；缓存模块本身并不强依赖于 Redis。
+- 可选的 L2 通常使用基于 [`titan-redis`](./redis.mdx) 构建的适配器；缓存模块本身并不强依赖 Redis。
 - 使用 Node 内置的 `zlib` 或可插拔适配器进行压缩。
 
 ## 另请参阅 {#see-also}
 
 - [`titan-redis`](./redis.mdx) — 典型的 L2 后端存储
-- [`titan-lock`](./lock.mdx) — 防止 `getOrSet` 之外的惊群写入问题
+- [`titan-lock`](./lock.mdx) — 防止 `getOrSet` 之外的惊群写入
 - [最佳实践 / 性能](../best-practices/performance.md)

@@ -34,16 +34,23 @@ interface.**
 Inside a method body, your service is an ordinary TypeScript class:
 
 ```typescript
+import { Inject } from '@omnitron-dev/titan';
+import { Contract, Public, Service } from '@omnitron-dev/titan/decorators';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
+import { contract } from '@omnitron-dev/titan/validation';
+
+const OrdersContract = contract({ findById: { input: IdSchema } });
+
+@Contract(OrdersContract)
 @Service('orders@1.0.0')
 export class OrdersService {
   constructor(
-    private readonly db:    Database,    // injected
-    private readonly cache: CacheService, // injected
-    private readonly logger: Logger,     // injected
+    private readonly db:    Database,                       // injected
+    private readonly cache: CacheService,                   // injected
+    @Inject(LOGGER_TOKEN) private readonly logger: ILogger, // injected
   ) {}
 
   @Public()
-  @Validate({ input: IdSchema })
   async findById(id: string): Promise<Order> {
     this.logger.debug({ id }, 'findById');
     const cache = this.cache.getCache<Order>();
@@ -61,25 +68,32 @@ What is *not* visible from the method body — but is real:
 
 - The container instantiated this object exactly once (default scope:
   Singleton) and reuses it for every call.
-- `this.logger` is bound to the service name, so every log line
-  carries `service: 'orders'` automatically.
-- The `id` parameter has been validated against `IdSchema` *before*
-  the method body runs.
-- A trace context is attached to the current async scope; calls from
-  this method to other services propagate it.
-- Whatever this method throws reaches the client **as its own class**.
-  A `TitanError` arrives as a `TitanError` with its `code`, `message`
-  and details; a plain `Error` arrives as an `Error`, and a `TypeError`
-  as a `TypeError` — the serializer registers std errors alongside
-  `TitanError`, so class identity survives the wire. There is no
-  `NetronError` class and no `InternalError` wrapper.
+- `this.logger` comes from `LoggerModule` (and can be scoped via
+  `logger.child({ service: 'orders' })` or `@Logger('orders')`).
+- Because `@Contract(OrdersContract)` sits above `@Service`, Netron validates
+  the `id` argument against `IdSchema` *before* the method body runs (throwing
+  `TitanError` `400 INVALID_ARGUMENT` on mismatch; for `@Validate` or `output`
+  validation with `422 ValidationError`, wrap with `ValidationMiddleware`).
+- If you install `@omnitron-dev/titan/tracing` in your ingress middleware
+  (`extractTraceparent` + `withTrace`), `currentTrace()` stays bound across the
+  async scope (note that Netron does not auto-propagate `traceparent` headers in
+  `v0.4.46` — wire outbound headers explicitly via `formatTraceparent`).
+- Error wire behavior depends on the transport:
+  - A `TitanError` (including subclasses such as `NetronError`, `HttpError`,
+    `ValidationError`) travels intact with its `code`, `httpStatus`, `message`,
+    and `details` across all transports.
+  - A plain `Error` / `TypeError` thrown over **HTTP** passes through
+    `toTitanError` and is returned as `500 INTERNAL_ERROR`. Over **binary
+    transports** (WebSocket, TCP, Unix), the msgpack serializer encodes
+    standard `Error` subclasses via ext `126`, preserving class identity and
+    message while stripping stack traces by default (see
+    [Serialization](../netron/serialization.md)).
 
-  This matters for what you put in a message: **the message crosses
-  verbatim**, so `throw new Error(\`bad password for ${user}\`)` sends
-  that string to the caller. Stack traces are the part that is stripped
-  by default (see [Serialization](../netron/serialization.md)); the
-  message is not. Throw a `TitanError` with a deliberate message for
-  anything a client should see, and log the detail separately.
+  This matters for what you put in a message: on binary transports **the
+  message crosses verbatim**, so `throw new Error(\`bad password for ${user}\`)`
+  sends that string to the caller. Throw a `TitanError` with a deliberate
+  client-facing message for expected failures, and log sensitive detail
+  separately.
 
 You write the method as if these were not there. The framework wires
 them in.
@@ -101,7 +115,7 @@ Container has these providers:
 Topological order for onInit:
   ConfigService → LoggerService → Database → CacheService → OrdersService → PaymentsService
 
-Topological order for onStop (reverse):
+Topological order for onDestroy (reverse):
   PaymentsService → OrdersService → CacheService → Database → LoggerService → ConfigService
 ```
 
@@ -109,11 +123,14 @@ The framework guarantees:
 
 - A provider's `onInit` is called only after every dependency's
   `onInit` has resolved.
-- A provider's `onStop` is called before any dependency's `onStop`.
-- A failure during `onInit` aborts the entire startup; partially-
-  initialised providers have their `onStop` called in cleanup.
-- A failure during `onStop` does not abort shutdown; the failure is
-  logged, and the next provider's `onStop` runs.
+- Providers are torn down (`onDestroy` / `dispose` / `@PreDestroy`) before
+  their owning modules run `onStop` / `onDestroy` in reverse module dependency
+  order.
+- A failure during eager `onInit` rejects `Application.create()`; a failure
+  during module `onStart` rolls back started modules via `onStop` and disposes
+  the container.
+- A failure during `onStop` / `onDestroy` (without a timeout) is logged and
+  cleanup continues for remaining modules/providers.
 
 This is the same guarantee modern DI frameworks (Spring, Guice, Dagger)
 provide. The lifecycle state implementation is available in the

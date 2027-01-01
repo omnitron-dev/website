@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "zh-tw/titan/tracing"
 slug: "/zh-tw/docs/titan/tracing"
 title: "追蹤"
-description: "相容於 W3C 的追蹤脈絡傳播，零相依套件。"
+description: "相容於 W3C 標準的追蹤上下文傳播，零相依套件。"
 locale: "zh-tw"
 canonicalId: "titan/tracing"
-canonicalSha256: "75c40e3c1c6758ac"
+canonicalSha256: "6563aa71251bb62d"
 ---
 
 # 追蹤 {#tracing}
 
-Titan 內建精簡的追蹤層，透過 `AsyncLocalStorage` 在非同步範疇之間傳遞與 W3C `traceparent` 相容的脈絡。無需安裝 OpenTelemetry SDK。
+Titan 內建精簡的追蹤層，透過 `AsyncLocalStorage` 在非同步作用域之間傳遞相容於 W3C `traceparent` 的上下文。不需要使用 OpenTelemetry SDK。
 
-這是基礎設施。若需要完整的可觀測性（將 Span 匯出至收集器、範例與取樣），可在其上疊加 [`titan-telemetry-relay`](./modules/telemetry-relay) 或您自己的 OTel 整合。
+這是基礎層。若需要完整的可觀測性（將 Span 匯出至收集器、exemplar、取樣），請在其上疊加 [`titan-telemetry-relay`](./modules/telemetry-relay) 或您自己的 OTel 整合。
 
 ## 公開介面 {#public-surface}
 
@@ -51,7 +51,7 @@ interface TraceContext {
 }
 ```
 
-欄位名稱為 `flags`（而非 `traceFlags`），且**沒有** `traceState` 欄位——此型別僅包含 W3C 追蹤脈絡中的識別資訊部分。它是不可變的；請使用 `startSpan()` 產生子脈絡，而非直接修改它。
+欄位名稱為 `flags`（而非 `traceFlags`），且**沒有** `traceState` 欄位——該型別僅包含 W3C 追蹤上下文的識別碼部分。它是不可變的（immutable）；請使用 `startSpan()` 產生子層級，而非直接修改它。
 
 常數：
 
@@ -62,15 +62,15 @@ TRACE_FLAGS.SAMPLED  // 0x01
 TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 ```
 
-## 讀取作用中的脈絡 {#reading-the-active-context}
+## 讀取使用中的上下文 {#reading-the-active-context}
 
 ```typescript
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-若目前非同步範疇中沒有作用中的追蹤，則回傳 `undefined`。
+若目前的非同步作用域中沒有進行中的追蹤，則回傳 `undefined`。
 
-## 建立脈絡 {#establishing-a-context}
+## 建立上下文 {#establishing-a-context}
 
 ```typescript
 import { makeTraceContext, withTrace, TRACE_FLAGS } from '@omnitron-dev/titan/tracing';
@@ -83,7 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` 會透過 `AsyncLocalStorage` 在 `fn`（同步或非同步）執行期間設定 `ctx`，並在結束後還原先前脈絡。`makeTraceContext` 則是便利函式，用於建立預設 `flags` 為 `SAMPLED` 的脈絡物件。
+`withTrace(ctx, fn)` 會在 `fn`（同步或非同步）執行期間透過 `AsyncLocalStorage` 安裝 `ctx`，並在結束後還原先前的上下文。`makeTraceContext` 是一個輔助函式，用於建立 `flags` 預設為 `SAMPLED` 的上下文物件實字。
 
 ## 啟動 Span {#starting-a-span}
 
@@ -100,25 +100,26 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` 會回傳一個新的 `TraceContext`：保留相同的 `traceId`、產生新的 `spanId`，並將 `parentSpanId` 設為繼承的 Span。若沒有父層（且目前也沒有追蹤），則會建立一個新的根追蹤。這裡**沒有** Span 生命週期、屬性或 `end()`——此模組僅負責脈絡傳播。Span 的計時、屬性與匯出則屬於上層的遙測層（中繼模組或 OTel 接收端）。
+`startSpan(parent?)` 會回傳一個全新的 `TraceContext`：具有相同的 `traceId`、新的 `spanId`，以及設為繼承來源 Span 的 `parentSpanId`。若沒有 `parent`（且目前也沒有追蹤存在），則會建立一個新的根追蹤。此處**沒有** Span 生命週期、屬性或 `end()` 方法——此模組僅負責傳播。Span 計時、屬性與匯出屬於上層遙測層（relay 模組或 OTel sink）的職責。
 
 ## W3C `traceparent` 標頭 {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron 在內部使用這些輔助函式，以跨 RPC 呼叫傳播追蹤脈絡。
+在 `v0.4.46` 中，`@omnitron-dev/titan/tracing` 是獨立的傳播原語——Netron **不會**在 RPC 呼叫之間自動擷取或注入 `traceparent` 標頭。跨程序邊界傳播追蹤時，請在您的 HTTP 中介軟體中串接 `extractTraceparent(req.headers)` + `withTrace`，並在對外呼叫時附加 `formatTraceparent(currentTrace())`。
 
 ## 手動傳播 {#manual-propagation}
 
-`AsyncLocalStorage` 無法跨 Worker 執行緒、佇列邊界或部分 Promise 池實作自動傳播。請手動擷取並還原：
+`AsyncLocalStorage` 不會跨 Worker Thread、佇列邊界或部分 Promise 池實作自動傳播。請手動擷取並還原：
 
 ```typescript
 const captured = currentTrace();
@@ -134,11 +135,9 @@ worker.on('message', async ({ work, trace }) => {
 
 ## 反模式 {#anti-patterns}
 
-- **在商業邏輯中手動讀取追蹤脈絡。**
-  這就失去了原本的意義。請信任框架的傳播機制，讓追蹤脈絡自動附加到日誌與下游呼叫中。
-- **在錯誤負載中加入追蹤 ID。**錯誤應保有其自身結構。
-  追蹤關聯是透過日誌彙總器依據 `traceId` 進行，而非將 ID 放進錯誤訊息中傳遞。
-- **跨非同步邊界時略過 `withTrace`。**若追蹤脈絡未跨 Worker 執行緒傳播，
-  下游工作就會失去關聯。請務必擷取並還原。
+- **在商業邏輯內部手動讀取追蹤上下文。**
+  這違背了設計初衷。請在入口邊界處統一串接 `extractTraceparent` / `withTrace`，並在對外傳輸包裝函式中加入 `formatTraceparent(currentTrace())`，使商業邏輯方法保持與追蹤機制無關。
+- **在錯誤負載（payload）中放入追蹤 ID。** 錯誤應維持其自身的結構。追蹤關聯是透過日誌彙整系統中的 `traceId` 來進行，而非將 ID 透過錯誤物件傳遞。
+- **跨非同步邊界時遺漏 `withTrace`。** 若追蹤上下文未能跨 Worker Thread 傳播，下游工作將會失去關聯性。請務必擷取並還原上下文。
 
-→ 返回 [Titan 概觀](./overview.md)。
+→ 返回 [Titan 概覽](./overview.md)。

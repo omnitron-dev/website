@@ -3,15 +3,16 @@ sidebar_position: 11
 id: "tr/frontend/netron/ssr"
 slug: "/tr/docs/frontend/netron/ssr"
 title: "Sunucu Taraflı İşleme (SSR)"
-description: "Sunucu taraflı işleme — dehydrate / hydrate, hidrasyon güvenliği."
+description: "Sunucu taraflı işleme — dehydrate / hydrate, hydration güvenliği."
 locale: "tr"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "d39da7ff6cfb0f07"
+canonicalSha256: "3682854134d75f40"
 ---
 
 # Sunucu Taraflı İşleme (SSR) {#ssr}
 
-netron-react, QueryCache'i sunucuda serileştirip istemcide yeniden hidrate ederek sunucu taraflı işlemeyi (SSR) destekler.
+netron-react, sunucuda QueryCache'i serileştirip istemcide yeniden hydrate
+ederek sunucu taraflı işlemeyi (SSR) destekler.
 
 ## Örüntü — Next.js / Remix tarzı {#pattern--nextjs--remix-style}
 
@@ -25,11 +26,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 
@@ -55,17 +58,19 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Sunucudaki `dehydrate()`, önbelleğin düz nesne (plain-object) biçiminde bir anlık görüntüsünü döndürür (senkron olarak — `await` gerekmez). İstemcideki `hydrate()` metodu, yeni istemcinin önbelleğini bu anlık görüntüden doldurur.
+Sunucudaki `dehydrate()` yöntemi önbelleğin düz nesne (plain-object) anlık
+görüntüsünü döndürür (senkron olarak — `await` gerekmez). İstemcinin `hydrate()`
+yöntemi ise yeni istemcinin önbelleğini bu anlık görüntüden doldurur.
 
-## Hidrasyon semantiği {#hydration-semantics}
+## Hydration semantiği {#hydration-semantics}
 
-Hidrasyondan sonra:
-- Sunucudan önbelleğe alınan sorgular, bileşen bağlandığında (mount) yeniden getirilmez
-  (`staleTime` süresine göre bayatlayana kadar). `DehydratedState`, `QueryRead` alanını
-  dışarıda bırakır ve `hydrate()` her girdiyi `lastReadRevision: 0` ile
-  `isReadConfirmed: false` olarak başlatır — hidrate edilmiş SSR anlık görüntüleri
-  hiçbir zaman istemci tarafı okuma onayı iddiasında bulunmaz.
-- Abonelikler taşınmaz — istemci tarafında yeniden abone olunur.
+Hydration sonrasında:
+- Sunucudan gelen önbelleğe alınmış sorgular, bileşen bağlandığında (mount) yeniden
+  getirilmez (`staleTime` süresine göre bayatlayana kadar). `DehydratedState`, `QueryRead`
+  alanını içermez ve `hydrate()` her girdiyi `lastReadRevision: 0` ve
+  `isReadConfirmed: false` değerleriyle başlatır — hydrate edilmiş SSR anlık görüntüleri
+  hiçbir zaman istemci taraflı okuma onayı iddiasında bulunmaz.
+- Abonelikler aktarılmaz — istemci tarafında yeniden abone olunur.
 - Mutasyon durumu dehydrate edilmez (isteğe özeldir).
 
 ```tsx
@@ -79,9 +84,9 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()`, bir boolean değil `{ isHydrating, markHydrated }` (`HydrationContextValue`)
-döndürür. İstemci taraflı işlemenin, hidrasyonun tamamlanıp tamamlanmadığına göre **dallanması**
-gerektiğinde `isHydrating` değerini ayrıştırın:
+`useHydration()` bir boolean değil, `{ isHydrating, markHydrated }` (`HydrationContextValue`)
+döndürür. İstemci taraflı işlemenin hydration'ın tamamlanıp tamamlanmadığına göre
+**dallanması** gerektiğinde `isHydrating` alanını ayrıştırın:
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -98,11 +103,11 @@ function ColorMode() {
 }
 ```
 
-Yalnızca tarayıcıya özgü duruma (localStorage, `window.matchMedia` vb.) bağlı olan
-tüm kullanıcı arayüzleri için kullanışlıdır — SSR/istemci uyuşmazlığını önlemek amacıyla
-hidrasyon tamamlanana kadar `null` döndürün.
+Yalnızca tarayıcıya özgü duruma (localStorage, `window.matchMedia` vb.) bağlı
+herhangi bir kullanıcı arayüzü için kullanışlıdır — SSR/istemci uyuşmazlığını
+önlemek için hydrate edilene kadar `null` döndürün.
 
-## Akışlı SSR (Streaming SSR) {#streaming-ssr}
+## Akışlı (Streaming) SSR {#streaming-ssr}
 
 ```tsx
 // Next.js 13+ / React 19 server components:
@@ -113,15 +118,16 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-Akış (streaming) için veriye bağlı bölümlerin etrafında `<Suspense>` sınırları
-tercih edin; `useQuery` çağrısına `{ suspense: true }` geçin, sorunsuz şekilde
+Akış (streaming) için veriye bağlı bölümlerin etrafında `<Suspense>` sınırlarını
+tercih edin; `useQuery` çağrısına `{ suspense: true }` geçirin, sorunsuz bir şekilde
 entegre olacaktır.
 
-## Kullanıcı bazlı dehydrate işlemi {#per-user-dehydration}
+## Kullanıcı başına dehydration {#per-user-dehydration}
 
-Kimlik doğrulaması gerektiren veriler için istek kapsamlı (request-scoped) bir önbellek kullanın.
-Bearer kimlik bilgilerini kabul eden bir yukarı akış (upstream) servisi için, token'ı çağrıyı
-yapan HTTP istemcisine yerleştirin. Yukarı akış temel URL'sini güvenilir sunucu yapılandırmasında tutun.
+Kimliği doğrulanmış veriler için istek kapsamlı bir önbellek kullanın. Bearer kimlik
+bilgilerini kabul eden bir yukarı akış (upstream) servisi için belirteci (token)
+çağrıyı yapan HTTP istemcisine yerleştirin. Yukarı akış temel URL'sini güvenilir
+sunucu yapılandırmasında tutun.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -148,14 +154,14 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 
 Sayfaya yalnızca isteği yapan kullanıcının almaya yetkili olduğu verileri dahil edin.
 
-## Sorguları dehydrate işleminden hariç tutma {#excluding-queries-from-dehydration}
+## Sorguları dehydration dışında bırakma {#excluding-queries-from-dehydration}
 
-`dehydrate()` argüman almaz — otomatik olarak yalnızca **başarılı** normal sorguları
-dehydrate eder. Hatalı / devam eden sorgular ile tüm
-[`useSensitiveQuery`](./react.md#usesensitivequery) girdileri (SSR sırasında boşta/idle
-dönerler ve özel önbellek ad alanlarında yaşarlar) otomatik olarak hariç tutulur ve mutasyon
-durumu isteğe özeldir. Ek sıradan önbellek girdilerini anlık görüntünün dışında tutmak için
-dehydrate etmeden önce bunları kaldırın:
+`dehydrate()` hiçbir argüman almaz — yalnızca **başarılı** normal sorguları
+otomatik olarak dehydrate eder. Hata almış veya devam eden sorgular ile tüm
+[`useSensitiveQuery`](./react.md#usesensitivequery) girdileri (SSR sırasında boşta
+döner ve özel önbellek ad alanlarında yaşar) otomatik olarak hariç tutulur ve
+mutasyon durumu isteğe özeldir. Ek sıradan önbellek girdilerini anlık görüntünün
+dışında tutmak için dehydrate etmeden önce bunları kaldırın:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -168,40 +174,39 @@ const dehydratedState = client.dehydrate();
 ## Paket boyutu değerlendirmeleri {#bundle-size-considerations}
 
 Tarayıcı ve SSR aynı paket giriş noktasını kullanır. `transport: 'http'` seçeneğini
-kullanmak HTTP yolunu çalıştırır ve sunucuda bir soket açmaktan kaçınır.
-Paket boyutu, içe aktarmalara (imports) ve paketleyici (bundler) çıktısına bağlıdır.
+belirlemek HTTP yolunu çalıştırır ve sunucuda soket açılmasını önler. Paket boyutu
+içe aktarmalara ve paketleyici (bundler) çıktısına bağlıdır.
 
-## Dikkat edilmesi gerekenler {#caveats}
+## Dikkat edilecek noktalar {#caveats}
 
-- **Abonelikler kalıcı değildir.** Sunucu tarafında başlatılmazlar;
-  devralma işlemini istemci yapar.
-- Dehydrate anında devam etmekte olan **iyimser mutasyonlar** (optimistic mutations)
-  kaybolur — önce tamamlanmalarına izin verin.
-- **Zamana duyarlı veriler** (saatler, "X dakika önce") için sarmalayıcı öğede
-  `suppressHydrationWarning` kullanılması veya `useHydration` ile koşullandırılmış
-  işleme (rendering) yapılması gerekir.
+- **Abonelikler kalıcı değildir.** Sunucu tarafında başlatılmazlar; devralma işlemini
+  istemci yapar.
+- Dehydration sırasında devam etmekte olan **iyimser (optimistic) mutasyonlar**
+  kaybolur — önce tamamlanmalarını bekleyin.
+- **Zamana duyarlı veriler** (saatler, "X dakika önce") kapsayıcı öğede
+  `suppressHydrationWarning` veya `useHydration` ile korunan işleme gerektirir.
 
 ## En iyi uygulamalar {#best-practices}
 
-- **İlk görünüm (above-the-fold) verilerini önceden getirin.** Tüm uygulamayı
-  dehydrate etmeyin — yalnızca ilk işlemeyi dolduran sorguları seçin.
-- **Kullanıcı bazlı istemciler kullanın.** Sunucu taraflı bir istemciyi istekler
+- **İlk ekranda görünen (above-the-fold) verileri önceden getirin (prefetch).** Tüm
+  uygulamayı dehydrate etmeyin — ilk işlemeyi dolduran sorguları seçin.
+- **Kullanıcı başına istemciler kullanın.** Sunucu taraflı bir istemciyi istekler
   arasında yeniden kullanmayın.
 - **Dehydrate edilmiş sorgular için `staleTime > 0` ayarlayın.** Aksi takdirde
-  istemci veriyi hemen yeniden getirerek SSR'ın amacını boşa çıkarır.
+  istemci hemen yeniden getirme yapar ve SSR'nin amacını boşa çıkarır.
 - **Yalnızca tarayıcıya özgü arayüzler için `useHydration` kullanın.** Tema değiştirici,
-  coğrafi konum, özellik bayrakları (feature flags) — bunları koşullandırın.
+  coğrafi konum, özellik bayrakları — bunları koruma altına alın.
 
-## Anti-örüntüler {#anti-patterns}
+## Kaçınılması gereken örüntüler {#anti-patterns}
 
 - **Dehydrate edilmiş bir önbelleği kullanıcılar arasında paylaşmak.** Veri sızıntısına yol açar.
-- **Sunucuda WebSocket akışı başlatmak.** WS, hidrasyon öncesinde çalışmaz;
-  önbellek yeniden hidrate edilir, ancak canlı abonelikler istemcide başlar.
-- **Eşleşen bir sunucu ön getirmesi (prefetch) olmadan `client.hydrate()` çağırmak.**
-  Önbellek boştur; boşuna karmaşıklık eklemiş olursunuz.
+- **Sunucuda WebSocket akışı başlatmak.** WS hydration öncesinde çalışmaz; önbellek
+  yeniden hydrate edilir ancak canlı abonelikler istemcide başlar.
+- **Eşleşen bir sunucu prefetch'i olmadan `client.hydrate()` çağırmak.** Önbellek
+  boştur; boşuna karmaşıklık eklemiş olursunuz.
 
 ## Ayrıca bakınız {#see-also}
 
 - [Önbellekleme](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — `useQuery` SSR semantiği
-- [Aktarımlar](./transports.md) — Edge çalışma zamanları için HTTP
+- [Aktarım Katmanları](./transports.md) — Edge çalışma zamanları için HTTP

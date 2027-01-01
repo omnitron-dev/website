@@ -2,27 +2,27 @@
 id: "ja/titan/modules/config"
 slug: "/ja/docs/titan/modules/config"
 title: "ConfigModule（設定モジュール）"
-description: "組み込みの ConfigModule を使用して、設定ソースの読み込み、値のバリデーション、変更の管理を行います。"
+description: "組み込みの ConfigModule を使用して設定ソースを読み込み、値を検証し、変更を管理します。"
 locale: "ja"
 canonicalId: "titan/modules/config"
-canonicalSha256: "21c397267e85d9e3"
+canonicalSha256: "22164926f211842f"
 ---
 
 # ConfigModule {#configmodule}
 
-<span class="module-badge">built-in · @omnitron-dev/titan · /module/config</span>
+<span class="module-badge">組み込み · @omnitron-dev/titan · /module/config</span>
 
-階層化・バリデーション・ホットリロードに対応した設定管理を提供します。すべての Titan アプリケーションでコアモジュールとして**自動ロード**されます（`disableCoreModules: true` を指定した場合を除く）。`@omnitron-dev/titan` に同梱されているため、追加のインストールは不要です。
+階層化・検証・ホットリロードに対応した設定機能です。すべての Titan アプリケーションでコアモジュールとして**自動ロード**されます（`disableCoreModules: true` を指定した場合を除く）。追加のインストールは不要で、`@omnitron-dev/titan` に同梱されています。
 
-## 必要となる場面 {#when-you-need-it}
+## 必要になる場面 {#when-you-need-it}
 
-本格的なバックエンドでは、環境、シークレット、デプロイ先によって設定が異なります。ConfigModule は以下の機能を提供します。
+本格的なバックエンドには、環境、シークレット、デプロイターゲットによって変化する設定が必ず存在します。ConfigModule は以下を提供します。
 
-- **階層化されたソース** — ファイルのデフォルト値の上に環境別オーバーライド、その上に環境変数オーバーライド、さらにコマンドライン引数のオーバーライドを重ねます。
-- **起動時のスキーマバリデーション** — 設定ミスがある場合、依存サービスの初回呼び出し時ではなく起動時に即座に失敗します。
-- **ホットリロード** — 再起動せずにファイルベースの設定を変更できます（ログレベルやフィーチャーフラグなど、稼働中に安全に切り替えられる項目に活用できます）。
-- **型付きインジェクション** — `@Config('database.url')` は `string | undefined` ではなく、スキーマで定義された型を返します。
-- **アトミックなリロード** — リロード時のバリデーションに失敗した場合、元の設定がそのまま維持され、中途半端に更新された状態にはなりません。
+- **階層化されたソース** — ファイルのデフォルト値の上に環境別オーバーライド、その上に環境変数によるオーバーライド、さらにコマンドライン引数によるオーバーライドを重ねられます。
+- **起動時のスキーマ検証** — 設定ミスがあると、依存サービスの最初の呼び出し時ではなく起動時に即座に失敗します。
+- **ホットリロード** — 再起動せずにファイルベースの設定を変更できます（ログレベル、フィーチャーフラグなど、ライブでの切り替えが安全な項目に使用します）。
+- **型付き読み取り** — `config.get<T>('database.url')` や `config.getTyped(schema, path)` により、型のない `string | undefined` ではなく検証済みの値を返します。
+- **アトミックなリロード** — リロード時の検証に失敗した場合、以前の設定が維持されるため、中途半端に更新された状態になりません。
 
 ## クイックスタート {#quickstart}
 
@@ -56,22 +56,25 @@ class AppModule {}
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
 | オプション | 型 |
-| --- | --- |
-| `sources` | `ConfigSource[]`（優先順 — 後勝ち） |
+| ------------------- | --------------------------------------------------- |
+| `sources` | `ConfigSource[]`（優先度 — 後勝ち） |
 | `schema` | `AnyZodSchema` |
 | `environment` | `string`（デフォルト: `process.env.NODE_ENV`） |
 | `validateOnStartup` | `boolean` |
 | `watchForChanges` | `boolean` |
-| `cache` | `{ enabled, ttl? }` — TTL（ミリ秒） |
-| `strict` | `boolean` — 必須値が不足している場合に例外をスロー |
+| `cache` | `{ enabled, ttl? }` — ミリ秒単位の TTL |
+| `strict` | `boolean` — 必須の値が欠落している場合に例外をスロー |
 | `logger` | `any` |
 | `global` | `boolean` |
 
-> **優先順序が重要です。** ソースは先頭から末尾へ向かって順に処理され、ディープマージの際には後のソースが前のソースを上書きします。リポジトリにコミットするデフォルト値を最初に、開発用のオーバーライドを2番目に、環境由来のシークレットを最後に配置してください。
+> **優先順位は重要です。** ソースは先頭から末尾の順に処理され、
+> ディープマージの際に後のソースが前のソースを上書きします。
+> リポジトリにコミットするデフォルト値を最初に、開発用オーバーライドを次に、
+> 環境由来のシークレットを最後に配置してください。
 
-## `ConfigSource` ユニオン型 {#configsource-union}
+## `ConfigSource` ユニオン {#configsource-union}
 
-5種類のソースタイプには、それぞれ明示的な構造が定義されています。
+5 つのソースタイプには、それぞれ明示的な形状があります。
 
 ```typescript
 type ConfigSource =
@@ -82,18 +85,18 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-ファイルソースは拡張子（`json`、`yaml`、`toml`、`ini`、`env`）から形式を自動判別します。環境変数は `separator`（デフォルトは `'__'`）によってネストされたパスに変換されます。
+ファイルは拡張子（`json`、`yaml`、`toml`、`ini`、`env`）によって形式を自動判別します。環境変数は `separator`（デフォルトは `'__'`）を介してネストされたパスに変換されます。
 
 → 各ソースの完全なリファレンスについては、[設定 / ソース](../configuration/sources.md)を参照してください。
 
 ## サービス {#services}
 
-| クラス | 役割 |
-| --- | --- |
-| `ConfigService` | メイン API — `get`、`set`、`has`、`getAll`、`getTyped`、`onChange`、`reload`、`validate` など |
-| `ConfigLoaderService` | 起動時に各ソースから設定を読み込みます |
-| `ConfigValidatorService` | スキーマによるバリデーションを実行します |
-| `ConfigWatcherService` | ホットリロード用ウォッチャー（`watchForChanges: true` の場合） |
+| クラス | 目的 |
+| --------------------------- | ------------------------------------------------------ |
+| `ConfigService` | メイン API — `get`、`set`、`has`、`getAll`、`getTyped`、`onChange`、`reload`、`validate`、… |
+| `ConfigLoaderService` | 起動時にソースから設定を読み込みます |
+| `ConfigValidatorService` | スキーマを実行します |
+| `ConfigWatcherService` | ホットリロードウォッチャー（`watchForChanges: true` の場合） |
 
 ### `ConfigService` API {#configservice-api}
 
@@ -114,20 +117,24 @@ class UsersService {
 }
 ```
 
-| メソッド | 役割 |
-| --- | --- |
-| `get<T>(path, defaultValue?)` | ドット区切りパスの型付き値を読み取ります |
-| `set(path, value)` | 実行時に値を書き込みます（永続化はされません） |
-| `has(path)` | パスの存在チェックを行います |
-| `getAll()` | 設定オブジェクト全体のスナップショットを返します |
-| `getTyped<T>(schema, path?)` | バリデーション付き読み取り — `path` のサブツリーに対してスキーマを実行します |
-| `validate(schema?)` | スキーマに対してバリデーションを実行します（`IConfigValidationResult` を返します） |
-| `reload()` | すべてのソースを強制的に再読み込みします。バリデーション失敗時はロールバックします |
+| メソッド | 目的 |
+| ------------------------------- | -------------------------------------------------------- |
+| `get<T>(path, defaultValue?)` | ドット区切りパスから型付きで値を読み取ります |
+| `set(path, value)` | ランタイムで値を書き込みます（永続化されません） |
+| `has(path)` | 存在チェックを行います |
+| `getAll()` | 設定オブジェクト全体のスナップショットを取得します |
+| `getTyped<T>(schema, path?)` | 検証付き読み取り — `path` のサブツリーに対してスキーマを実行します |
+| `validate(schema?)` | スキーマに対して検証します（`IConfigValidationResult` を返します） |
+| `reload()` | すべてのソースを強制的に再読み込みします。検証に失敗した場合はロールバックします |
 | `onChange(listener)` | 変更を購読します。`unsubscribe` 関数を返します |
 | `getMetadata()` | ソースの帰属情報や読み込み時刻のタイムスタンプを取得します |
-| `environment` (getter) | 設定されている環境文字列を返します |
+| `environment` (getter) | 設定された環境文字列を取得します |
 
 ## デコレーター {#decorators}
+
+:::warning{title="`v0.4.46` におけるメタデータ専用デコレーター"}
+ライブ読み取りやホットリロードの購読には、`@Inject(CONFIG_SERVICE_TOKEN)` または `@InjectConfig()`（`ConfigService` のパラメーター／プロパティインジェクション）と `config.onChange(...)` を併用してください。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults`、および `@ConfigProvider`（**メソッド**デコレーター）は Reflect メタデータを記録するのみで、`v0.4.46` ではランタイムの DI やウォッチャーのコンシューマーを持ちません。同様に `@Config(path)` も `ConfigModule.forRoot` によって自動配線されない `this.__configService` / `Config:<path>` トークンを読み取ります（[設定 / 概要](../configuration/overview.md)を参照）。
+:::
 
 ```typescript
 import {
@@ -136,59 +143,56 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| デコレーター | 効果 |
-| --- | --- |
-| `@Config(path, default?)` | 単一の設定値をインジェクトします |
-| `@InjectConfig()` | `ConfigService` 全体をインジェクトします |
-| `@ConfigSchema(schema)` | このクラスの設定サブツリーに対するクラスレベルの Zod スキーマを指定します |
-| `@Configuration(prefix?)` | 設定サブツリーの型付きビューとしてクラスをバインドします |
-| `@ConfigWatch(path)` | 監視対象のパスが変更されたときにメソッドを実行します |
-| `@ConfigDefaults({...})` | クラスレベルのデフォルト値を提供します |
-| `@ConfigProvider(name)` | カスタム設定プロバイダークラスを定義します |
+| デコレーター | 対象 | `v0.4.46` での効果 |
+| -------------------------- | -------- | ------------------------------------------------------- |
+| `@InjectConfig()` | param / prop | `ConfigService`（`CONFIG_SERVICE_TOKEN`）を注入します |
+| `@Config(path, default?)` | prop / param | `this.__configService` を読み取るメタデータ／ゲッター（自動配線されません） |
+| `@ConfigSchema(schema)` | class | クラスレベルのスキーマメタデータを記録します（メタデータ専用） |
+| `@Configuration(prefix?)` | class | プレフィックスメタデータを記録します（メタデータ専用、自動バインドされません） |
+| `@ConfigWatch(path)` | method | 監視メタデータを記録します（メタデータ専用。`config.onChange(...)` を使用してください） |
+| `@ConfigDefaults({...})` | class | デフォルト値メタデータを記録します（メタデータ専用） |
+| `@ConfigProvider(name)` | method | カスタムプロバイダーメタデータを記録します（メタデータ専用） |
 
 ```typescript
+import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
 @Service('users@1.0.0')
-class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
+class UsersService implements OnInit, OnDestroy {
+  private unsubscribe?: () => void;
 
-  @InjectConfig()
-  private readonly config!: ConfigService;
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
-  @ConfigWatch('cache.ttlMs')
-  async onCacheTtlChange(newTtl: number) {
-    this.cache.setDefaultTtl(newTtl);
+  onInit() {
+    this.unsubscribe = this.config.onChange((event) => {
+      if (event.path === 'cache.ttlMs') {
+        // apply updated setting
+      }
+    });
+  }
+
+  onDestroy() {
+    this.unsubscribe?.();
   }
 }
 ```
 
 ### バインドされた設定クラス {#bound-configuration-class}
 
-```typescript
-@Configuration('cache')
-class CacheConfig {
-  @Config('ttlMs', 60_000)    ttlMs!: number;
-  @Config('maxItems', 10_000) maxItems!: number;
-}
-
-// Inject the typed view directly:
-constructor(private readonly cache: CacheConfig) {}
-```
-
-多数の設定値を必要とするサービスにとって、`@Configuration` は最も扱いやすいパターンです。型定義されたクラスが、そのサービスで消費する設定のドキュメントも兼ねることになります。
+検証済みのサブツリーを DI クラスとして公開するには、`@Configuration` の自動バインディングに頼るのではなく、`config.getTyped(schema, 'cache')` を読み取るファクトリプロバイダーを登録してください（または `ConfigModule.forFeature('cache', CacheSchema)` を使用して `createToken('Config:cache')` を注入してください）。
 
 ## トークン {#tokens}
 
-| トークン | 役割 |
-| --- | --- |
-| `CONFIG_SERVICE_TOKEN` | `ConfigService` をインジェクトします |
-| `CONFIG_LOADER_SERVICE_TOKEN` | `ConfigLoaderService` をインジェクトします |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN` | `ConfigValidatorService` をインジェクトします |
-| `CONFIG_WATCHER_SERVICE_TOKEN` | `ConfigWatcherService` をインジェクトします |
-| `CONFIG_OPTIONS_TOKEN` | 解決済みのオプションバンドルです |
-| `CONFIG_SCHEMA_TOKEN` | グローバルスキーマです |
+| トークン | 目的 |
+| ---------------------------------- | ------------------------------------ |
+| `CONFIG_SERVICE_TOKEN` | `ConfigService` を注入します |
+| `CONFIG_LOADER_SERVICE_TOKEN` | `ConfigLoaderService` を注入します |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN` | `ConfigValidatorService` を注入します |
+| `CONFIG_WATCHER_SERVICE_TOKEN` | `ConfigWatcherService` を注入します |
+| `CONFIG_OPTIONS_TOKEN` | 解決済みのオプションバンドル |
+| `CONFIG_SCHEMA_TOKEN` | グローバルスキーマ |
 
-## ソースのマージとバリデーションパイプライン {#source-merge--validation-pipeline}
+## ソースのマージと検証パイプライン {#source-merge--validation-pipeline}
 
 ```mermaid
 flowchart LR
@@ -206,9 +210,9 @@ flowchart LR
   Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
 ```
 
-### アトミックリロードのセマンティクス {#atomic-reload-semantics}
+### アトミックなリロードのセマンティクス {#atomic-reload-semantics}
 
-`reload()` は**アトミック**です。リロード後のバリデーションに失敗した場合、サービスは直前の設定スナップショットへロールバックして例外をスローします。呼び出しの途中で `ConfigService.get` から中途半端に更新された設定が返されることはありません。
+`reload()` は**アトミック**です。リロード後の検証に失敗した場合、サービスは以前の設定スナップショットにロールバックして例外をスローします。呼び出しの途中で `ConfigService.get` から中途半端に更新された設定が返されることはありません。
 
 ```typescript
 try {
@@ -220,19 +224,19 @@ try {
 }
 ```
 
-## マルチ環境スキャフォールド {#multi-environment-scaffold}
+## マルチ環境のスキャフォールド {#multi-environment-scaffold}
 
-階層化設定における一般的な本番向けディレクトリ構成は次のとおりです。
+階層化された設定における一般的な本番レイアウトは次のとおりです。
 
 :::filetree{title="config/"}
-- `default.yaml` — コミット済み、共有のデフォルト値
-- `development.yaml` — コミット済み、開発環境用オーバーライド
-- `staging.yaml` — コミット済み、ステージング環境用オーバーライド
-- `production.yaml` — コミット済み、本番環境で安全な非シークレット設定
-- `local.yaml` — git-ignored、開発者ごとのローカル設定
+- `default.yaml` — コミット対象、共有のデフォルト値
+- `development.yaml` — コミット対象、開発環境用オーバーライド
+- `staging.yaml` — コミット対象、ステージング環境用オーバーライド
+- `production.yaml` — コミット対象、本番環境で安全な非シークレット値
+- `local.yaml` — git-ignored、開発者ごとの設定
 :::
 
-次のように組み込みます。
+これを次のように接続します。
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -252,11 +256,11 @@ ConfigModule.forRoot({
 });
 ```
 
-優先度（低 → 高）: デフォルト → 環境別 → ローカル開発 → プロセス環境変数 → CLI 引数（argv）。シークレットは常に `env` または `argv` から供給し、コミットされるファイルには絶対に含めないでください。
+優先順位（低 → 高）: デフォルト → 環境別 → ローカル開発 → プロセス環境変数 → CLI argv。シークレットは常に `env` または `argv` から供給し、コミットされるファイルには決して含めないでください。
 
 ## リモート設定ソース {#remote-config-source}
 
-`'remote'` ソースは、起動時に HTTP エンドポイントから設定を取得します。
+`'remote'` ソースは起動時に HTTP エンドポイントから設定を取得します。
 
 ```typescript
 sources: [
@@ -272,13 +276,13 @@ sources: [
 
 ローダーは一時的な障害に対して自動的にリトライを行います。
 - リモートソースごとに最大 **3 回**まで試行します。
-- ±30% のジッター付き指数バックオフ（基本 200 ms、上限 2 秒）を使用します。
-- **リトライ可能**な障害（5xx、408/429、ネットワーク errno、リクエストタイムアウトの `AbortError`）のみをリトライします。4xx や不正なボディを伴う 2xx はリトライせず即座に失敗（fast-fail）します。
-- 試行回数を超過すると例外がスローされ、起動が中止されます。
+- ±30% のジッターを伴う指数バックオフ（基本 200 ms、上限 2 s）を使用します。
+- **リトライ可能**な障害（5xx、408/429、ネットワーク errno、リクエストタイムアウトの `AbortError`）のみをリトライします。4xx や不正なボディを伴う 2xx はリトライせずに即座に失敗します。
+- 試行回数を使い切ると例外をスローし、起動を中断します。
 
-> リトライポリシー（試行回数とバックオフ）は**ローダーに固定**されており、ソースごとに設定することはできません。`IRemoteConfigSource` にはオプションの `retry?: number` フィールドがありますが、現在のローダーはこれを参照しません。
+> リトライポリシー（試行回数とバックオフ）は**ローダーに固定**されており、ソースごとに設定することはできません。`IRemoteConfigSource` には任意の `retry?: number` フィールドがありますが、現在のローダーはそれを参照しません。
 
-設定サーバーからネットワーク的に分断される可能性があるコンシューマーの場合は、リモートソースとファイルフォールバックを組み合わせてください。
+設定サーバーからネットワーク的に分断される可能性があるコンシューマーでは、リモートソースとファイルフォールバックを組み合わせてください。
 
 ```typescript
 sources: [
@@ -287,13 +291,13 @@ sources: [
 ],
 ```
 
-`optional: true` を指定すると、リモートソースの取得に失敗してもログが出力されるだけで、ファイルのデフォルト値のみを使用して起動が続行されます。
+`optional: true` の場合、リモートソースの失敗はログに記録され、ファイルのデフォルト値のみで起動を続行します。
 
-**ファイル**ソースにおける `optional` の意味はより限定的です。ファイルが存在しないことは許容されますが、ファイルが存在するにもかかわらずパースや読み取りができない場合は例外がスローされます。詳しくは [`optional` が許容する範囲](../configuration/sources.md#what-optional-forgives) を参照してください。
+**ファイル**ソースにおける `optional` の意味はより限定的です。ファイルが存在しないことは許容されますが、存在するファイルが解析または読み取りできない場合は例外がスローされます。[`optional` が許容する範囲](../configuration/sources.md#what-optional-forgives)を参照してください。
 
-## バリデーションエラーの UX {#validation-error-ux}
+## 検証エラーの UX {#validation-error-ux}
 
-起動時のスキーマ失敗は `Errors.badRequest('Configuration validation failed', { errors: [...] })` を発生させます。各エラーオブジェクトの構造は次のとおりです。
+起動時のスキーマ検証エラーは `Errors.badRequest('Configuration validation failed', { errors: [...] })` を送出します。各エラーの形式は次のとおりです。
 
 ```typescript
 interface ConfigValidationError {
@@ -304,7 +308,7 @@ interface ConfigValidationError {
 }
 ```
 
-運用担当者にとって分かりやすい起動時診断メッセージを出力するには、次のようにキャッチして整形します。
+運用担当者にとって分かりやすい起動時診断を行うには、捕捉して次のようにフォーマットします。
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -326,18 +330,18 @@ try {
 
 ## ディープマージのエッジケース {#deep-merge-edge-cases}
 
-マージ処理は再帰的でありながら予測可能な挙動をします。
+マージャーは再帰的ですが、予測可能な動作をします。
 
-| ケース | 挙動 |
-| --- | --- |
+| ケース | 動作 |
+| ----------------------------------- | -------------------------------------------------------- |
 | Object × Object | 再帰的にマージ、キーごとに後勝ち |
-| Array × Array | 連結ではなく**置換**（デフォルト値の蓄積を防止） |
-| Primitive × undefined | 元のプリミティブ値を維持 |
+| Array × Array | 連結ではなく**置換**（デフォルト値の蓄積を防ぐため） |
+| Primitive × undefined | プリミティブを維持 |
 | Primitive × null | `null` が優先 — 明示的な「削除」セマンティクス |
-| Object × Primitive | プリミティブがオブジェクトを置換（型の変更を許可） |
-| 禁止キー（`__proto__` など） | 静かにスキップ — プロトタイプ汚染防御 |
+| Object × Primitive | プリミティブがオブジェクトを置換（型の変更を許容） |
+| 禁止キー（`__proto__` など） | サイレントにスキップ — プロトタイプ汚染ガード |
 
-禁止キーのガードは設定変更不可であり、対象キーは `__proto__`、`constructor`、`prototype` です。これらを設定しようとするソースは無視されます。
+禁止キーガードは設定変更不可で、対象キーは `__proto__`、`constructor`、`prototype` です。これらを設定しようとするソースは無視されます。
 
 ## キャッシュのセマンティクス {#cache-semantics}
 
@@ -348,9 +352,9 @@ ConfigModule.forRoot({
 });
 ```
 
-有効にすると、`get(path)` の結果が `ttl` ミリ秒間キャッシュされます。多数のコンポーネントがリクエストごとに同じ値を読み取る場合に有用です。キャッシュは `reload()` が成功するたび、および対象パスへの `set()` 実行時にクリアされます。
+有効にすると、`get(path)` の結果が `ttl` ミリ秒間キャッシュされます。多数のコンポーネントが毎リクエスト同じ値を読み取る場合に有用です。キャッシュは `reload()` が成功するたび、および対象パスへの `set()` 時にクリアされます。
 
-`set()` によって頻繁に変更されるパスではキャッシュをスキップしてください。書き込み時のクリアは変更されたパスだけでなくキャッシュ全体を対象とするため、書き込みごとのスラッシングによって最適化の効果が損なわれる可能性があります。
+`set()` によって頻繁に変更されるパスではキャッシュをスキップしてください。書き込み時のクリアは変更されたパスだけでなくキャッシュ全体に及ぶため、書き込みごとのスラッシングによって最適化の効果が失われる可能性があります。
 
 ## Strict モード {#strict-mode}
 
@@ -358,9 +362,9 @@ ConfigModule.forRoot({
 ConfigModule.forRoot({ strict: true });
 ```
 
-`strict: true` の場合、`defaultValue` を指定せずに存在しないパスに対して `get(path)` を呼び出すと、`undefined` を返す代わりに例外をスローします。`validateOnStartup: true` と組み合わせることで、初回使用時に静かに失敗するのではなく、起動時にすべての必須値の欠落を明確に検出できます。
+`strict: true` の場合、`defaultValue` を指定しない `get(path)` は、パスが存在しないときに `undefined` を返す代わりに例外をスローします。`validateOnStartup: true` と組み合わせることで、初回使用時に静かに失敗するのではなく、不足しているすべての必須値を起動時に明確に検出できます。
 
-## 推奨レイアウト {#conventional-layout}
+## 慣例的なレイアウト {#conventional-layout}
 
 ```typescript
 ConfigModule.forRoot({
@@ -377,7 +381,7 @@ ConfigModule.forRoot({
 
 ## ウォッチャーのカスケード {#watcher-cascade}
 
-`watchForChanges: true` の場合、`ConfigWatcherService` はすべてのファイルソースに対して fs-watch を開きます。変更を検知すると次の流れで処理されます。
+`watchForChanges: true` の場合、`ConfigWatcherService` はすべてのファイルソースに対して fs-watch を開始します。変更時の動作は次のとおりです。
 
 ```mermaid
 sequenceDiagram
@@ -392,41 +396,41 @@ sequenceDiagram
   alt validation passes
     S->>S: replace config
     S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
-    L->>L: @ConfigWatch handlers fire
+    L->>L: config.onChange(...) listeners fire
   else validation fails
     S->>S: rollback to oldConfig
     S->>S: throw badRequest
   end
 ```
 
-監視処理は内部でデバウンスされており、連続した変更（複数回の書き込みイベントを伴うエディターの保存など）は 1 回のリロードにまとめられます。
+監視は内部的にデバウンスされており、連続した変更（例: 複数の書き込みイベントを伴うエディターの保存）は 1 回のリロードにまとめられます。
 
 ## ライフサイクル {#lifecycle}
 
 | フック | 処理内容 |
-| --- | --- |
-| `onInit` | すべてのソースを順番に読み込み、ディープマージしてバリデーションを実行します |
-| `onStart` | `watchForChanges` が有効な場合、ファイルウォッチャーを開始します |
-| `onStop` | `watcher.unwatch()` を実行します |
-| `onDestroy` | 再度 `watcher.unwatch()` を実行します（べき等） |
+| ----------- | ----------------------------------------------------------- |
+| `onInit` | すべてのソースを順に読み込み、ディープマージして検証します。`watchForChanges` が有効ならファイルウォッチャーを開始します |
+| `onStart` | 何もしません（ウォッチャーは `onInit` の時点ですでに有効になっています） |
+| `onStop` | `watcher.unwatch()` |
+| `onDestroy` | 再度 `watcher.unwatch()`（べき等） |
 
-`onInit` でバリデーションが失敗した場合、アプリケーションは元のエラーをラップして起動を中止し、部分的な起動状態にはなりません。
+`onInit` で検証に失敗した場合、アプリケーションは元のエラーをラップして起動を中断し、部分的な起動は行いません。
 
 ## アンチパターン {#anti-patterns}
 
-- **コミットされたファイルへのシークレットの記載。** `default.yaml` に本番環境のシークレットを含めるべきではありません。環境変数またはシークレットマネージャーを使用してください。
-- **スキーマがない。** スキーマがない場合、設定ミスは依存サービスが最初に呼び出されたとき（通常は本番環境の珍しいコードパスで）顕在化します。起動時にスキーマ検証を行ってください。
-- **接続文字列のホットリロード。** 稼働中のデータベース URL を切り替えても、オープン状態のコネクションプールを再バインドすることはできません。ホットリロードは、ログレベルやフィーチャーフラグなど、安全に切り替えられる値のみに限定してください。
-- **サービス内で `process.env` を直接読み取る。** レイヤー化されたソースのマージが無効になり、テストも壊れます。`ConfigService` / `@Config` を通じて読み取ってください。
-- **`getAll()` の出力を変更する。** これはスナップショットであり、変更は伝播せず、次の読み取り側に予期しない結果をもたらします。実行時の書き込みには `set(path, value)` を使用してください。
-- **ファイルが変更されないコンテナでの `watchForChanges: true`。** ファイルシステムウォッチャーが何もせず永遠にアイドル実行され続けます。Pod のファイルシステムに設定ファイルを実際にデプロイする場合を除き、本番環境では無効にしてください。
-- **`set()` を永続的であるとみなす。** メモリ内の設定のみを変更するため、次回の `reload()` で元に戻ります。永続的に変更する場合は、ソースファイルを編集してください。
+- **コミット済みファイルへのシークレットの記載。** `default.yaml` に本番環境のシークレットを含めないでください。環境変数またはシークレットマネージャーを使用してください。
+- **スキーマの未設定。** スキーマがないと、設定ミスは依存サービスを最初に呼び出したときに表面化します（通常は本番環境のまれなコードパスで発生します）。起動時にスキーマ検証を行ってください。
+- **接続文字列のホットリロード。** 稼働中にデータベース URL を切り替えても、開いているコネクションプールを再バインドすることはできません。ホットリロードはログレベルや機能フラグなど、安全に切り替えられる値のみに使用してください。
+- **サービス内での `process.env` の参照。** レイヤー化されたソースのマージが無効になり、テストも壊れます。`ConfigService` / `@Config` を通じて読み取ってください。
+- **`getAll()` の出力の変更。** 返されるのはスナップショットであるため、変更は伝播せず、次の読み取り側に予期しない挙動をもたらします。実行時の書き込みには `set(path, value)` を使用してください。
+- **ファイルが変更されないコンテナでの `watchForChanges: true`。** ファイルシステムウォッチャーが何もせず永久にアイドル稼働します。ポッドのファイルシステムに実際に設定をデプロイしない限り、本番環境では無効にしてください。
+- **`set()` を永続的な変更として扱うこと。** これはインメモリ上の設定のみを変更します。次回の `reload()` で元に戻ります。永続的な変更には、ソースファイルを編集してください。
 
 ## 関連項目 {#see-also}
 
-- [設定 / 概要](../configuration/overview.md) — コンセプトガイド
+- [設定 / 概要](../configuration/overview.md) — 概念ガイド
 - [設定 / ソース](../configuration/sources.md) — ソースごとの構造とマージ順序
 - [設定 / バリデーション](../configuration/validation.md) — スキーマパターンとエラーハンドリング
 - [設定 / ホットリロード](../configuration/hot-reload.md) — `config:changed` イベントフロー
-- [Options パターン](./options-patterns.mdx) — `forRootAsync` を介して `ConfigService` 経由で他のモジュールを接続する
+- [オプションパターン](./options-patterns.mdx) — `forRootAsync` 経由で `ConfigService` を通じて他のモジュールを接続する
 - [トークンと RPC リファレンス](./tokens-reference.mdx) — トークン一覧

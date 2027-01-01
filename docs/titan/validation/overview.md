@@ -34,9 +34,13 @@ until it has been parsed against a schema.
 
 ## The minimal example {#the-minimal-example}
 
+Automatic Netron RPC dispatch validates **`input` schemas declared via a
+class-level `@Contract(...)`** placed **above** `@Service(...)` (or passed as
+`@Service({ name, version, contract })`):
+
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate } from '@omnitron-dev/titan/decorators';
+import { z, contract } from '@omnitron-dev/titan/validation';
+import { Service, Public, Contract } from '@omnitron-dev/titan/decorators';
 
 const CreateUserSchema = z.object({
   email: z.string().email(),
@@ -44,27 +48,66 @@ const CreateUserSchema = z.object({
   age:   z.number().int().min(13).optional(),
 });
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
+@Contract(UsersContract)          // must appear ABOVE @Service (or pass via @Service({ contract }))
 @Service('users@1.0.0')
 class UsersService {
-  // @Validate is a METHOD decorator taking a MethodContract
-  // ({ input, output?, options? }) — not a parameter decorator.
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: z.infer<typeof CreateUserSchema>) {
-    // The first argument is parsed and trusted here.
+    // The first argument is validated against CreateUserSchema before this runs.
     // The TypeScript type matches the schema exactly.
     return this.repo.create(input);
   }
 }
 ```
 
-`@Validate` validates the method's **first argument** against
-`input`. Shorthands `@ValidateInput(schema, options?)` and
-`@ValidateOutput(schema, options?)` exist for the common cases.
+When automatic `@Contract` input validation fails on a Netron RPC call, the
+method body does not run and Netron throws a `TitanError` with code
+`INVALID_ARGUMENT` (`400`, with field details included only when
+`NODE_ENV === 'development'` to avoid schema disclosure).
 
-The body of `create` runs only if the input passes validation. If
-not, the caller receives a typed `ValidationError` with the schema's
-field-level error messages.
+### Method-level `@Validate` and `ValidationMiddleware`
+
+The method decorators `@Validate({ input?, output?, options? })`,
+`@ValidateInput(schema, options?)`, and `@ValidateOutput(schema, options?)`
+record validation metadata on the method, but **Netron RPC dispatch does not
+invoke `ValidationMiddleware` automatically in `v0.4.46`**. To enforce
+`@Validate`, `@ValidateInput`, `@ValidateOutput`, or contract `output` /
+`stream` validation (which throws `ValidationError`, status `422`), construct
+`new ValidationMiddleware(new ValidationEngine())` from
+`@omnitron-dev/titan/validation` and call `applyToInstance(instance)` /
+`wrapService(instance, contract)` (or `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`
+for `@Validate`-only methods):
+
+```typescript
+import {
+  ValidationEngine,
+  ValidationMiddleware,
+  z,
+} from '@omnitron-dev/titan/validation';
+import { Validate } from '@omnitron-dev/titan/decorators';
+
+const CreateUserInput = z.object({ email: z.string().email() });
+
+class UsersLocalService {
+  @Validate({ input: CreateUserInput })
+  async create(input: z.infer<typeof CreateUserInput>) {
+    return input;
+  }
+}
+
+const service = new UsersLocalService();
+const validation = new ValidationMiddleware(new ValidationEngine());
+const createValidated = validation.wrapMethod(
+  service,
+  'create',
+  validation.getMethodContract(service, 'create'),
+);
+```
 
 ## How validation runs {#how-validation-runs}
 
@@ -72,29 +115,31 @@ field-level error messages.
 flowchart LR
   Wire[Bytes arrive] --> Decode[msgpack decode]
   Decode --> Lookup[Service descriptor lookup]
-  Lookup --> Validate{"@Validate / @Contract"}
+  Lookup --> Validate{"@Contract input check"}
   Validate -- valid --> Body[Method body runs]
-  Validate -- invalid --> Err[ValidationError 422]
+  Validate -- invalid --> Err["TitanError 400<br/>(INVALID_ARGUMENT)"]
   Body --> Output[Result]
   Output --> Encode[msgpack encode]
   Err --> Encode
   Encode --> WireOut[Bytes sent]
 ```
 
-Validation happens **before** the method body, as part of the
-Netron call dispatch:
+For automatic Netron RPC dispatch:
 
 1. Transport receives bytes.
-2. msgpack decodes into the call's argument object.
-3. `@Validate({ input })` (or a class-level `@Contract`) runs the
-   schema against the method's first argument.
-4. On success: the parsed (and possibly transformed) value replaces
-   the raw input. The method body runs with the trusted value.
-5. On failure: a `ValidationError` is sent back to the client. The
-   method body does not run.
+2. msgpack decodes into the call's argument list.
+3. Netron looks up the class-level `@Contract` entry for the method
+   (`validateMethodInput`) and parses the first argument against `contract.input`.
+4. On success: the parsed value is passed to the method body.
+5. On failure: Netron throws `TitanError` (`ErrorCode.INVALID_ARGUMENT` / `400`).
+   The method body does not run.
 
-The schema is **pre-compiled** at decorator time, not on every call.
-Validation overhead per call is microseconds for typical schemas.
+If you also want `@Validate` decorators, `output` schemas, or `stream` chunk
+validation to run, wrap the service with
+`new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+(or `wrapService(instance, contract)` / `wrapMethod(...)`) — that wrapper
+validates before/after the method body and throws `ValidationError` (`422`).
+`ValidationEngine` caches compiled validators unconditionally after first use.
 
 ## What you can express {#what-you-can-express}
 
@@ -138,11 +183,13 @@ treated:
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Other `ValidationOptions` include `abortEarly`, `coerce`,
-`errorFormat` (`'simple' | 'detailed'`), `errorMap`, and
-`cacheValidators`. The exact default depends on the schema (a plain
-`z.object` strips unknown keys unless `.strict()`/`.passthrough()` is
-applied); for production APIs, be explicit.
+Other active `ValidationOptions` fields include `abortEarly`, `coerce`, and
+`errorFormat` (`'simple' | 'detailed'`). In `v0.4.46`, `cacheValidators`,
+`lazyCompilation`, and per-call `errorMap` exist on the type but are no-ops at
+runtime — compiled validators are cached unconditionally, and custom error maps
+must be registered globally with `z.setErrorMap(...)`. The exact unknown-key
+default depends on the schema (a plain `z.object` strips unknown keys unless
+`.strict()` / `.passthrough()` is applied); for production APIs, be explicit.
 
 ## Read on {#read-on}
 

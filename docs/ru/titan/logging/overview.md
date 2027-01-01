@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "ru/titan/logging/overview"
 slug: "/ru/docs/titan/logging/overview"
 title: "Логирование"
-description: "Структурированное логирование на основе pino с дочерними логгерами, транспортами и процессорами."
+description: "Структурированное логирование на базе Pino с дочерними логгерами, транспортами и процессорами."
 locale: "ru"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
 # Логирование {#logging}
 
-`LoggerModule` — один из двух базовых модулей, автоматически загружаемых в каждом
-приложении Titan (второй — `ConfigModule`). Отключите их с помощью
-`disableCoreModules: true`, если вам нужно предоставить собственный модуль.
+`LoggerModule` — один из базовых сервисов, автоматически загружаемых в каждом
+приложении Titan (наряду с `ConfigModule` и синглтоном `Netron` с токеном `NETRON_TOKEN`).
+Если вам нужно предоставить собственный логгер, отключите его с помощью `disableCoreModules: true`.
 
 ```typescript
 import {
@@ -64,15 +64,15 @@ interface ILogger {
 }
 ```
 
-> **Шесть уровней.** `ILogger` предоставляет полный набор Pino —
-> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. Тип `LogLevel` — это
+> **Шесть уровней.** `ILogger` предоставляет полный набор уровней Pino —
+> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. Тип `LogLevel` —
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
 > **Сигнатуры с объектом на первом месте.** Следуя Pino v9, передавайте структурированные
 > данные **сначала**, а затем сообщение: `logger.info({ userId }, 'login')`.
-> Вызов только со строкой также работает: `logger.info('login')`.
+> Вызов только со строкой тоже работает: `logger.info('login')`.
 
-## Минимальный пример использования {#the-minimal-usage}
+## Минимальное использование {#the-minimal-usage}
 
 ```typescript
 import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
@@ -92,7 +92,7 @@ class UsersService {
 }
 ```
 
-Вывод (JSON с форматированием pino):
+Вывод (JSON, с форматированием pino):
 
 ```json
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
@@ -102,16 +102,16 @@ class UsersService {
 
 Три причины:
 
-1. **Удобство поиска.** Строка лога представляет собой JSON-объект с именованными
-   полями. Запись `level=error service=users method=findById userId=u_42`
-   легко фильтровать запросами; произвольную текстовую строку — нет.
-2. **Распространение контекста.** Дочерний логгер наследует контекст
-   родителя. Логгер уровня запроса автоматически помечает каждую запись
+1. **Удобство поиска.** Строка лога — это JSON-объект с именованными
+   полями. По записи `level=error service=users method=findById userId=u_42`
+   можно выполнять запросы; по произвольной текстовой строке — нет.
+2. **Распространение контекста.** Дочерний логгер наследует контекст своего
+   родителя. Логгер с областью видимости запроса автоматически помечает каждый лог
    идентификатором трассировки, идентификатором пользователя и идентификатором вызова.
-3. **Производительность.** Pino работает асинхронно и избегает JSON-сериализации
-   на горячем пути.
+3. **Производительность.** Pino работает асинхронно и избегает сериализации
+   JSON на горячем пути.
 
-## Настройка уровня логирования {#setting-the-level}
+## Настройка уровня {#setting-the-level}
 
 ```typescript
 LoggerModule.forRoot({
@@ -120,18 +120,18 @@ LoggerModule.forRoot({
 ```
 
 Переопределение уровня для конкретного контекста выполняется через дочерние логгеры (`child` принимает
-объект параметров, включающий `level` в pino).
+объект параметров, который в pino включает `level`).
 
-## Формат вывода (JSON или читаемый вывод в dev-режиме) {#output-format-json-or-pretty-in-dev}
+## Формат вывода (JSON или форматированный вывод при разработке) {#output-format-json-or-pretty-in-dev}
 
 По умолчанию логгер записывает **структурированный JSON**, по одной записи на строку —
-именно этого ожидают системы сбора логов (Loki, ELK, Datadog). Оставьте такой формат в продакшене.
+именно то, что ожидают сборщики логов (Loki, ELK, Datadog). Сохраняйте такой режим в продакшене.
 
-Для удобного локального чтения задайте `prettyPrint` (или псевдоним `pretty`,
-либо ключ `logger.prettyPrint` в ConfigService). Тогда логгер
+Для удобного чтения при локальной работе задайте `prettyPrint` (или псевдоним `pretty`,
+либо ключ ConfigService `logger.prettyPrint`). В этом случае логгер
 использует [`pino-pretty`](https://github.com/pinojs/pino-pretty) — объявленную
-зависимость — в качестве потока вывода stdout, формируя цветные,
-читаемые человеком строки. pino-pretty пишет напрямую в fd 1:
+зависимость — в качестве потока назначения stdout, формируя цветные,
+удобочитаемые строки. pino-pretty пишет напрямую в fd 1:
 
 ```typescript
 LoggerModule.forRoot({
@@ -145,15 +145,17 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` выбирает читаемый вывод, когда `prettyPrint === true`, когда
-псевдоним `pretty` имеет значение true, или когда окружение — `development` и
-ни один из флагов не задан явно как `false`; в противном случае остаётся структурированный
-JSON (ветка `prettyPrint` в `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Отключайте его (оставляя JSON) в продакшене, чтобы системы сбора логов могли разбирать каждую строку.
+`LoggerService` выбирает форматированный вывод (`prettyDecision()`) **только когда stdout
+является TTY (`process.stdout.isTTY === true`)** и выполняется `prettyPrint === true`,
+`pretty === true` или `environment === 'development'` (причём ни один из флагов не установлен
+в `false`). Когда stdout **не** является TTY (конвейеры, демоны, Docker-контейнеры
+без TTY), `LoggerService` всегда отказывается от форматированного вывода и сохраняет
+структурированный JSON (записывая однократное уведомление, если форматированный вывод был
+запрошен явно). Временные метки при форматированном выводе используют UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Оставляйте форматированный вывод отключённым в продакшене, чтобы сборщики логов могли разбирать каждую строку.
 
-При желании вы всё равно можете перенаправить JSON-вывод во внешний `pino-pretty`
-(`node dist/main.js | npx pino-pretty`), так как JSON-формат логгера
+При желании вы всё равно можете пропускать JSON-вывод через `pino-pretty` извне
+(`node dist/main.js | npx pino-pretty`), поскольку JSON этого логгера
 совместим с `pino-pretty`.
 
 ## Декораторы {#decorators}
@@ -163,7 +165,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -175,11 +177,17 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` разрешает `LOGGER_SERVICE_TOKEN` **лениво** через обратную ссылку
+на контейнер при первом обращении к свойству и привязывает `name || this.constructor.name`.
+Если свойство считывается внутри конструктора *до* того, как контейнер прикрепится
+к экземпляру, возвращается некэшируемый null-логгер (последующие чтения после
+создания экземпляра разрешают и кэшируют настоящий дочерний логгер).
+
 ## Интеграция с трассировкой {#integration-with-tracing}
 
-Если активен контекст трассировки, каждая строка лога в той же асинхронной
+Если контекст трассировки активен, каждая строка лога в той же асинхронной
 области видимости может содержать `traceId` и `spanId`. Подключите это через
-`ILogProcessor`, который читает `currentTrace()`:
+`ILogProcessor`, который считывает `currentTrace()`:
 
 ```typescript
 import { currentTrace } from '@omnitron-dev/titan/tracing';
@@ -199,26 +207,26 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Связывайте логи между сервисами по `traceId` в вашем агрегаторе логов.
+Сопоставляйте логи между сервисами по `traceId` в вашем агрегаторе логов.
 
 ## Вспомогательные функции {#helpers}
 
 - `createNullLogger()` — возвращает `ILogger`, который отбрасывает
   все сообщения. Полезно в тестах.
-- `isLogger(value)` — защитник типа (type guard).
+- `isLogger(value)` — защитник типа.
 
 ## Токены {#tokens}
 
 | Токен                          | Назначение                           |
 | ------------------------------ | ------------------------------------ |
-| `LOGGER_TOKEN`                 | Экземпляр `ILogger` по умолчанию     |
+| `LOGGER_TOKEN`                 | `ILogger` по умолчанию               |
 | `LOGGER_SERVICE_TOKEN`         | Обёртка `LoggerService`              |
-| `LOGGER_OPTIONS_TOKEN`         | Итоговый набор параметров            |
+| `LOGGER_OPTIONS_TOKEN`         | Разрешённый набор параметров         |
 | `LOGGER_TRANSPORTS_TOKEN`      | Зарегистрированные транспорты        |
 | `LOGGER_PROCESSORS_TOKEN`      | Зарегистрированные процессоры        |
 
 ## Читайте далее {#read-on}
 
-- [Транспорты](./transports.md) — подключаемые назначения вывода.
+- [Транспорты](./transports.md) — подключаемые приёмники логов.
 - [Процессоры](./processors.md) — конвейер преобразования и фильтрации.
 - [Дочерние логгеры](./child-loggers.md) — привязанный контекст.

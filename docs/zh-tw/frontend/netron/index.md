@@ -3,27 +3,29 @@ sidebar_position: 1
 id: "zh-tw/frontend/netron/index"
 slug: "/zh-tw/docs/frontend/netron"
 title: "概覽"
-description: "瀏覽器端 Netron RPC — netron-browser 與 netron-react。"
+description: "瀏覽器端 Netron RPC — netron-browser + netron-react。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # 瀏覽器中的 Netron {#netron-in-the-browser}
 
-> **關於伺服器端 Netron 的注意事項：** 伺服器端實作已內建於
-> Titan 本身的 `@omnitron-dev/titan/netron` 中——包含全部四種傳輸協定
-> （HTTP / WebSocket / TCP / Unix）。您不需要為伺服器端安裝額外套件。
-> 本節僅涵蓋**瀏覽器端**的用戶端套件。
+> **關於伺服器端 Netron 的說明：** 伺服器位於
+> Titan 本身的 `@omnitron-dev/titan/netron` 中——包含所有
+> 四種傳輸協定（HTTP / WebSocket / TCP / Unix）。您不需要
+> 為伺服器單獨安裝套件。本節
+> 僅涵蓋**瀏覽器端**的用戶端。
 
-瀏覽器端的 Netron RPC 由兩個套件涵蓋：
+有兩個套件涵蓋 Netron RPC 的瀏覽器端：
 
 | 套件 | 角色 | 框架 |
-| ---- | ---- | ---- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | 傳輸層 — HTTP、WebSocket、中介軟體、身分驗證、多後端支援 | **與框架無關** — 原生 JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | React 專用 Hooks、Providers、快取、開發者工具 | **僅限 React** |
+| ------- | ---- | --------- |
+| [`@omnitron-dev/netron-browser`](./browser.md) | 傳輸層 — HTTP、WebSocket、中介軟體、驗證、多後端 | **框架無關** — 原生 JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | React 專用 hooks、providers、快取、devtools | **僅限 React** |
 
-若為 React 應用程式，請同時安裝這兩個套件；若為非 React 應用程式，僅需安裝 `netron-browser`：
+若為 React 應用程式，請同時安裝兩者。若為非 React 應用程式，
+只需安裝 `netron-browser`：
 
 ```bash
 # React apps:
@@ -33,7 +35,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## 兩者之間的關聯 {#how-they-relate}
+## 它們之間的關係 {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -48,22 +50,27 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` 是核心基礎**，可在任何 JavaScript 環境中運作。**`netron-react` 則是選用的整合層**，提供 React 所需的銜接功能：快取、Suspense、Providers、開發者工具與多後端 Hooks。若為 Vue / Svelte / Solid / Angular / Lit 應用程式，請直接使用該框架的響應式基礎元件來包裝 `netron-browser` 呼叫。
+**`netron-browser` 是基礎**，可在任何
+JavaScript 環境中運作。**`netron-react` 是一個可選層**，
+用於加入 React 整合功能：快取、suspense、providers、devtools、
+多後端 hooks。對於 Vue / Svelte / Solid / Angular / Lit
+應用程式，請直接將 `netron-browser` 的呼叫包裝在您框架的
+響應式原語（reactivity primitives）中。
 
 ## 深入探討 {#deep-dives}
 
-各主題的專屬參考文件：
+各主題參考文件：
 
-- [傳輸層](./transports.md) — 選擇 HTTP 或 WebSocket 端點、React 選擇機制與重新連線行為
-- [中介軟體](./middleware.md) — 三階段管線、內建中介軟體與自訂中介軟體
-- [快取機制](./caching.md) — LRU 快取、stale-while-revalidate 與標籤失效機制
-- [身分驗證管理員](./auth.md) — 權杖輪替、跨分頁同步與閒置逾時
-- [多後端支援](./multi-backend.md) — `MultiBackendProvider`、路由與個別後端 Hooks
-- [錯誤處理](./errors.md) — 具型別錯誤、重試分類與斷路器
-- [測試](./testing.md) — TestNetronProvider 與整合模式
-- [SSR](./ssr.md) — 脫水（dehydration）與注水（hydration）
+- [傳輸協定](./transports.md) — 選擇 HTTP 或 WebSocket 端點、React 選擇與重新連線行為
+- [中介軟體](./middleware.md) — 三階段管線、內建中介軟體、自訂中介軟體
+- [快取](./caching.md) — LRU 快取、stale-while-revalidate、標籤失效
+- [驗證管理器](./auth.md) — 權杖輪替、跨分頁同步、閒置逾時
+- [多後端](./multi-backend.md) — `MultiBackendProvider`、路由、各後端專用 hooks
+- [錯誤處理](./errors.md) — 型別化錯誤、重試分類、斷路器
+- [測試](./testing.md) — TestNetronProvider、整合模式
+- [SSR](./ssr.md) — 脫水（dehydration）／水合（hydration）
 
-## 快速入門 — 單一後端 {#quick-start--single-backend}
+## 快速開始 — 單一後端 {#quick-start--single-backend}
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -93,7 +100,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-## 快速入門 — 多後端 {#quick-start--multi-backend}
+## 快速開始 — 多後端 {#quick-start--multi-backend}
 
 ```tsx
 import { createMultiBackendClient }
@@ -110,9 +117,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -129,6 +136,7 @@ function Component() {
 
 ## 延伸閱讀 {#see-also}
 
-- [Prism / Netron 整合](../prism/index.md#netron-integration--omnitron-devprismnetron) — 透過 Prism 重新匯出輔助函式
+- [Prism / Netron 整合](../prism/index.md#netron-integration--omnitron-devprismnetron) —
+  透過 Prism 重新匯出輔助函式
 - [Titan / Netron](../../titan/netron.md) — 伺服器端
-- [系統架構](../../titan/concepts/architecture.md) — 完整的跨堆疊架構全貌
+- [架構](../../titan/concepts/architecture.md) — 完整跨堆疊概觀

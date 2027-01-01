@@ -6,22 +6,22 @@ title: "Panoramica"
 description: "Netron RPC lato browser — netron-browser + netron-react."
 locale: "it"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # Netron nel browser {#netron-in-the-browser}
 
 > **Nota su Netron lato server:** il server risiede all'interno di
 > Titan stesso in `@omnitron-dev/titan/netron` — inclusi tutti e
-> quattro i trasporti (HTTP / WebSocket / TCP / Unix). Non devi
+> quattro i trasporti (HTTP / WebSocket / TCP / Unix). Non è necessario
 > installare un pacchetto separato per il server. Questa sezione
-> copre esclusivamente i client **lato browser**.
+> riguarda esclusivamente i client **lato browser**.
 
 Due pacchetti coprono il lato browser di Netron RPC:
 
 | Pacchetto | Ruolo | Framework |
 | --------- | ----- | --------- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | Livello di trasporto — HTTP, WebSocket, middleware, auth, multi-backend | **Indipendente dal framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Worker, Electron |
+| [`@omnitron-dev/netron-browser`](./browser.md) | Livello di trasporto — HTTP, WebSocket, middleware, autenticazione, multi-backend | **Indipendente dal framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
 | [`@omnitron-dev/netron-react`](./react.md) | Hook specifici per React, provider, cache, devtools | **Solo React** |
 
 Per le app React si installano entrambi. Per le app non React si installa
@@ -35,7 +35,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## Come sono collegati {#how-they-relate}
+## Come si relazionano {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -50,27 +50,27 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` è la base** e funziona in qualsiasi
-ambiente JavaScript. **`netron-react` è un livello opzionale**
-che aggiunge l'integrazione per React: cache, suspense, provider, devtools,
-hook multi-backend. Per le app Vue / Svelte / Solid / Angular / Lit,
-incapsula direttamente le chiamate di `netron-browser` nelle primitive
+**`netron-browser` è la base** e funziona in qualsiasi ambiente
+JavaScript. **`netron-react` è un livello opzionale**
+che aggiunge il raccordo per React: cache, suspense, provider, devtools,
+hook multi-backend. Per app Vue / Svelte / Solid / Angular / Lit,
+avvolgi direttamente le chiamate di `netron-browser` nelle primitive
 di reattività del tuo framework.
 
 ## Approfondimenti {#deep-dives}
 
-Riferimenti focalizzati sui singoli argomenti:
+Riferimenti dedicati ai singoli argomenti:
 
 - [Trasporti](./transports.md) — scelta di un endpoint HTTP o WebSocket, selezione in React e comportamento di riconnessione
 - [Middleware](./middleware.md) — pipeline a tre fasi, middleware integrati, middleware personalizzati
 - [Caching](./caching.md) — cache LRU, stale-while-revalidate, invalidazione tramite tag
-- [Gestione dell'autenticazione](./auth.md) — rotazione dei token, sincronizzazione tra schede, timeout di inattività
+- [Gestore dell'autenticazione](./auth.md) — rotazione dei token, sincronizzazione tra schede, timeout di inattività
 - [Multi-backend](./multi-backend.md) — `MultiBackendProvider`, routing, hook per singolo backend
 - [Gestione degli errori](./errors.md) — errori tipizzati, classificazione dei retry, circuit breaker
 - [Testing](./testing.md) — TestNetronProvider, pattern di integrazione
-- [SSR](./ssr.md) — dehydration / hydration
+- [SSR](./ssr.md) — deidratazione / idratazione
 
-## Avvio rapido — singolo backend {#quick-start--single-backend}
+## Avvio rapido — backend singolo {#quick-start--single-backend}
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -117,9 +117,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -140,4 +140,4 @@ function Component() {
   helper di riesportazione tramite Prism
 - [Titan / Netron](../../titan/netron.md) — lato server
 - [Architettura](../../titan/concepts/architecture.md) — quadro completo
-  cross-stack
+  dell'intero stack

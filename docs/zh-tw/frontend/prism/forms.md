@@ -3,27 +3,27 @@ sidebar_position: 5
 id: "zh-tw/frontend/prism/forms"
 slug: "/zh-tw/docs/frontend/prism/forms"
 title: "表單"
-description: "結合 react-hook-form、zod 與 Prism Field 的 Schema 感知表單。"
+description: "使用 react-hook-form、zod 與 Prism Field 建構具備 schema 感知能力的表單。"
 locale: "zh-tw"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "60ed7f4dcd7488ee"
+canonicalSha256: "3e8bbad2dce88ade"
 ---
 
 # 表單 {#forms}
 
-Prism 的表單層結合了 **react-hook-form** 與 **zod**，並提供綁定 RHF 的 `Field` 輸入元件命名空間，以及可選的 i18n Provider（`SchemaProvider`）來產生在地化驗證訊息。
+Prism 的表單層由 **react-hook-form** 與 **zod** 組成，並搭配與 RHF 綁定的 `Field` 輸入元件命名空間，以及一個選用的 i18n Provider（`SchemaProvider`）來提供本地化的驗證訊息。
 
-本層**不採用**由 Schema 驅動的欄位推論。你需要撰寫 zod Schema、透過 `zodResolver` 接入 `useForm`，並以 `name` 指定對應的 `Field.*` 元件位置。驗證會經由 resolver 執行；每個 `Field` 都會從 react-hook-form 狀態讀取自身的錯誤並於行內呈現。
+本層**不提供**由 schema 驅動的欄位推斷。您需要自行撰寫 zod schema，透過 `zodResolver` 將其接入 `useForm`，並以 `name` 指定對應的 `Field.*` 元件。驗證流程會經由 resolver 執行；每個 `Field` 元件會自行從 react-hook-form 的狀態中讀取錯誤並內嵌呈現。
 
-## 組成要素 {#the-pieces}
+## 核心組成 {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="zh-tw" />
 
-1. **zod Schema** — 資料結構與驗證規則的單一真實來源，透過 `zodResolver` 接入。
-2. **react-hook-form** — 由 `useForm` 與 `FormProvider` 持有表單狀態。`Field.*` 元件內部會呼叫 `useFormContext()`，因此必須在 `<FormProvider>` 內算繪。
-3. **`Field.*` 元件** — 來自 `Field` 命名空間、已綁定 RHF 的輸入元件，透過 `name` 定址。
+1. **zod schema** —— 資料結構與驗證規則的唯一真實來源（source of truth），透過 `zodResolver` 接入表單。
+2. **react-hook-form** —— 由 `useForm` 與 `FormProvider` 掌管表單狀態。`Field.*` 元件內部會呼叫 `useFormContext()`，因此必須渲染在 `<FormProvider>` 內。
+3. **`Field.*` 元件** —— 來自 `Field` 命名空間、已與 RHF 綁定的輸入元件，透過 `name` 來對應欄位。
 
-`Field` 從套件根目錄以及 `components` 子路徑匯出。`zodResolver` 來自 `@hookform/resolvers/zod` — 它是 Prism 的相依套件但**不會**重新匯出，因此請直接匯入（這與 Prism 自身區塊使用的匯入方式相同）：
+`Field` 可從套件根目錄及 `components` 子路徑匯出。`zodResolver` 則來自 `@hookform/resolvers/zod` —— 它是 Prism 的相依套件，但並**未**被重新匯出，因此請直接匯入（這與 Prism 自身區塊使用的匯入方式相同）：
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -67,12 +67,12 @@ function SignInForm() {
 ```
 
 :::note{title="FormAlert 透過 children 接收訊息"}
-`<FormAlert>` 不接受 `error` prop，訊息內容是透過其 `children` 傳入。react-hook-form 的錯誤為 `FieldError` 物件，因此請傳入 `errors.root.message`（字串），而非錯誤物件本身。請參閱下方的[錯誤顯示](#error-display)。
+`<FormAlert>` 不接受 `error` prop，其訊息是透過 `children` 傳入。react-hook-form 的錯誤為 `FieldError` 物件，因此請傳入 `errors.root.message`（字串），而非錯誤物件本身。詳見下方的[錯誤顯示](#error-display)。
 :::
 
-## 在地化驗證訊息（選用） {#localized-validation-messages-optional}
+## 本地化驗證訊息（選用） {#localized-validation-messages-optional}
 
-`SchemaProvider` **不接受** `schema` prop，也**不會**驅動欄位算繪。它負責提供一個 i18n context — 包含翻譯函式 `t`、`locale` 與選用的 `messages` 覆寫設定 — 用來產生一組預先翻譯好的 zod Schema 建構器。你可以透過 `useSchema()` 讀取它們（回傳 `{ t, locale, schema }`），並使用 `schema.*` 輔助函式組合表單 Schema，讓驗證錯誤以在地化文字輸出。
+`SchemaProvider` **不**接受 `schema` prop，也**不**負責驅動欄位渲染。它提供一個 i18n context —— 包含翻譯函式 `t`、`locale` 以及選用的 `messages` 覆寫設定 —— 用於產生一組已預先翻譯的 zod schema 建構器。透過 `useSchema()` 讀取它們（回傳 `{ t, locale, schema }`），接著使用 `schema.*` 輔助函式組合您的表單 schema，即可產生本地化的驗證錯誤訊息。
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -97,7 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-`schema` 輔助物件公開了如 `email()`、`phone()`、`date()` / `dateOptional()`、`boolean()` / `booleanOptional()`、`editor()`、`file()` / `fileOptional()` / `files()`、`url()` / `urlOptional()`、`password()`、`required()`、`sliderRange()`、`nullableInput()` 與 `confirm()` 等建構器 — 每個建構器皆支援單次呼叫層級的訊息覆寫。若未使用 i18n 函式庫，仍可透過獨立工廠函式取得預設的英文訊息：
+`schema` 輔助物件公開了多種建構器，例如 `email()`、`phone()`、`date()` / `dateOptional()`、`boolean()` / `booleanOptional()`、`editor()`、`file()` / `fileOptional()` / `files()`、`url()` / `urlOptional()`、`password()`、`required()`、`sliderRange()`、`nullableInput()` 與 `confirm()` —— 每個建構器皆支援單次呼叫層級的訊息覆寫。若未使用 i18n 函式庫，您仍可透過獨立的 factory 函式取得預設英文訊息：
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -106,11 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` 是不會擲出例外的變體 — 當元件位於 Provider 之外時會回傳 `null`，適合在有無 Provider 情境下皆可能算繪的元件使用。
+`useSchemaOptional()` 是不會擲出錯誤的變體 —— 當位於 provider 外部時會回傳 `null`，適合在有或無 provider 情況下皆可能被渲染的元件使用。
 
 ## 欄位類型 {#field-types}
 
-每個控制項都是 `Field` 命名空間的成員。每個欄位都接收 `name`（RHF 路徑），從 react-hook-form 讀取錯誤並於控制項下方行內呈現錯誤訊息。多數欄位會將額外 props 透傳至底層 MUI 元件；文字類欄位也接受選用的 `rules` prop（react-hook-form `RegisterOptions`）以進行行內驗證。
+每個控制項都是 `Field` 命名空間的成員。每個欄位都接收一個 `name`（即 RHF 路徑），從 react-hook-form 讀取其錯誤狀態，並將錯誤訊息內嵌渲染於控制項下方。大多數元件會將額外 props 透傳到底層的 MUI 元件；類文字欄位亦接受選用的 `rules` prop（react-hook-form 的 `RegisterOptions`）以進行內嵌驗證。
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -139,35 +139,35 @@ const userSchema = z.object({ email: schema.email() });
 
 | 成員 | 元件 | 說明 |
 | ------ | --------- | ----- |
-| `Field.Text` | 文字輸入 | MUI `TextField`；會透傳 `type`、`multiline`、`rows` |
-| `Field.Number` | 數值輸入 | `min`/`max`/`decimals`/`allowNegative`；儲存 `number` 型別值 |
-| `Field.Select` | 下拉選單 | `options: { value, label, disabled? }[]` 與 `placeholder` |
+| `Field.Text` | 文字輸入框 | MUI `TextField`；支援透傳 `type`、`multiline`、`rows` |
+| `Field.Number` | 數值輸入框 | `min`/`max`/`decimals`/`allowNegative`；儲存型別為 `number` |
+| `Field.Select` | 下拉選單 | `options: { value, label, disabled? }[]` + `placeholder` |
 | `Field.Checkbox` | 核取方塊 | `label`、`helperText`、`indeterminate` |
-| `Field.Switch` | 開關 | `label`、`labelPlacement` |
+| `Field.Switch` | 開關切換 | `label`、`labelPlacement` |
 | `Field.Radio` | 單選按鈕群組 | `options: { value, label, disabled? }[]`、`row` |
-| `Field.Autocomplete` | 可搜尋選單 | `options`、`loading`、`noOptionsText`，以及 `disablePortal` 與 `slotProps`（例如 `slotProps={{ popper: { container: () => paperRef.current } }}`，可讓彈出層保留在互動視窗的無障礙樹內；亦可直接從 `@omnitron-dev/prism/components` 匯入 `FieldAutocomplete`） |
-| `Field.MultiSelect` | 標籤式多選 | `options`、`maxSelections`、`limitTags` |
+| `Field.Autocomplete` | 可搜尋選單 | `options`、`loading`、`noOptionsText`，以及 `disablePortal` 和 `slotProps`（例如 `slotProps={{ popper: { container: () => paperRef.current } }}` 以將彈出選單保留在 modal 對話框的無障礙樹內；亦可直接從 `@omnitron-dev/prism/components` 匯入 `FieldAutocomplete`） |
+| `Field.MultiSelect` | 含標籤（chips）的多選選單 | `options`、`maxSelections`、`limitTags` |
 | `Field.Rating` | 星級評分 | `showValue` |
 | `Field.Slider` | 範圍滑桿 | `showValue`、`unit`、`formatValue` |
-| `Field.DatePicker` | 日期選擇器（MUI X） | 儲存 ISO 字串；`minDate`/`maxDate`/`disablePast`（`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` 會等待行動版對話框退場後再恢復焦點、忽略延遲關閉造成的檢視切換，並避免過時的 `onValidityChange` 判斷） |
+| `Field.DatePicker` | 日期選擇器（MUI X） | 儲存 ISO 字串；支援 `minDate`/`maxDate`/`disablePast`（`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` 會等待行動裝置對話框關閉後才還原焦點、忽略延遲關閉的檢視變更，並避免過時的 `onValidityChange` 判定） |
 | `Field.TimePicker` | 時間選擇器（MUI X） | |
-| `Field.DateTimePicker` | 結合日期與時間（MUI X） | |
+| `Field.DateTimePicker` | 日期時間組合選擇器（MUI X） | |
 | `Field.MultiCheckbox` | 核取方塊群組 | |
 | `Field.MultiSwitch` | 開關群組 | |
-| `Field.Code` | OTP / PIN 輸入 | `length`、`type` |
-| `Field.Upload` | 拖放上傳 | `multiple`、`thumbnail`；值為 `File`/`File[]`/URL；會為每個作用中的 `File` 管理單一 object URL（於替換／移除／卸載時撤銷），並在表單／欄位／值／停用狀態變更後捨棄過時的非同步拖放結果。可從 `@omnitron-dev/prism/components/field/upload` 匯入 `FieldUpload`、`FieldUploadBox` 與 `FieldUploadAvatar`，以略過日期／時間選擇器與編輯器套件體積。 |
-| `Field.UploadBox` | 精簡上傳框 | 共用相同的 object-URL 生命週期與過時拖放防護機制 |
-| `Field.UploadAvatar` | 圓形頭像上傳 | 共用相同的 object-URL 生命週期與過時拖放防護機制 |
-| `Field.Phone` | 國際電話號碼 | `defaultCountry`、`preferredCountries` |
+| `Field.Code` | OTP / PIN 碼輸入 | `length`、`type` |
+| `Field.Upload` | 拖放上傳區 | `multiple`、`thumbnail`；值為 `File`/`File[]`/URL；為每個存活的 `File` 管理單一 object URL（於替換／移除／卸載時釋放），並捨棄表單／欄位／值／停用狀態變更後的過時非同步拖放。可從 `@omnitron-dev/prism/components/field/upload` 匯入 `FieldUpload`、`FieldUploadBox` 與 `FieldUploadAvatar`，以略過日期時間選擇器與編輯器套件 |
+| `Field.UploadBox` | 精簡上傳框 | 共用相同的 object URL 生命週期與過時拖放防護機制 |
+| `Field.UploadAvatar` | 圓形大頭貼上傳 | 共用相同的 object URL 生命週期與過時拖放防護機制 |
+| `Field.Phone` | 國際電話輸入 | `defaultCountry`、`preferredCountries` |
 | `Field.CountrySelect` | 國家選擇器 | |
-| `Field.Editor` | 富文本編輯器 | 支援 textarea 備援或自訂實作 |
-| `Field.CustomEditor` | 無頭編輯器 | render-prop 模式 |
+| `Field.Editor` | 富文本編輯器 | 支援 textarea 備援或自訂 |
+| `Field.CustomEditor` | 無介面（Headless）編輯器 | 使用 render-prop |
 
-針對較窄的標頭區域，請為欄位設定有限寬度與無障礙標籤。從 Prism 0.4.13 起，佈景主題會在兩種閱讀方向上於箭頭符號之前截斷過長的已選值，而選單仍會顯示完整選項。請將自訂值的圖示或晶片保留在各自的子元素內，以維持觸發器原有的單行版面配置。
+在狹窄的頁首區域中，請為欄位設定受限寬度與無障礙標籤。自 Prism 0.4.13 起，佈景主題會在兩種閱讀方向中於向右／向下箭頭符號前截斷過長的已選值，同時選單仍會顯示完整選項。請將自訂值的圖示或 chip 放在獨立的子元素內，以確保觸發器維持原本的行內版面配置。
 
-（Select / Radio / MultiSelect / Autocomplete 接收 `options` 陣列；它們**不接收** `<MenuItem>` 子元素。）
+（Select / Radio / MultiSelect / Autocomplete 皆接收 `options` 陣列，**不**接受 `<MenuItem>` 子元素。）
 
-對於沒有 `Field.*` 包裝器的輸入控制項，請改用 `<Controller>`（或 `useController`）手動連接欄位：
+對於尚未有 `Field.*` 包裝的輸入控制項，請降階使用 `<Controller>`（或 `useController`）並手動連接欄位：
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -210,21 +210,21 @@ useForm({
 ```
 
 建議選用方式：
-- **`onSubmit`** — 適用於簡短表單，提供低干擾的使用者體驗
-- **`onTouched`** — 最泛用的選項；使用者僅在與欄位互動後才會看到錯誤
-- **`onChange`** — 僅適用於密碼強度計或即時預覽等情境
+- **`onSubmit`** —— 適合簡短表單與低干擾的使用者體驗
+- **`onTouched`** —— 最通用的預設模式；使用者僅在與欄位互動後才會看到錯誤
+- **`onChange`** —— 僅建議用於密碼強度計量表或即時預覽等情境
 
 ## 錯誤顯示 {#error-display}
 
 <PrismExample example="alert" hydrate="visible" locale="zh-tw" />
 
-### 單一欄位行內錯誤 {#inline-per-field}
+### 個別欄位內嵌錯誤 {#inline-per-field}
 
-當 `form.formState.errors[name]` 被設定時，每個 `Field.*` 元件都會自動於輸入框下方呈現錯誤訊息 — 它會從內部的 `<Controller>` 讀取 `fieldState.error`，並將訊息傳入 MUI 控制項的 `helperText`（同時接妥 `error`、`aria-invalid` 與 `aria-describedby`），無需額外標記。
+當 `form.formState.errors[name]` 被設定時，每個 `Field.*` 元件都會自動在輸入框下方渲染錯誤訊息 —— 它會從內部的 `<Controller>` 讀取 `fieldState.error`，並將訊息填入 MUI 控制項的 `helperText`（同時接妥 `error`、`aria-invalid` 與 `aria-describedby`），無需額外標記。
 
 ### 表單層級錯誤 {#form-level}
 
-針對根層級錯誤（伺服器端拒絕、商業邏輯規則失敗），請使用 `<FormAlert>`。它是平台規範的表單層級行內錯誤呈現介面（依據 Error-UX 政策：表單失敗透過 `FormAlert` 行內顯示，背景事件透過 toast 提示）。訊息透過 **children** 傳入：
+對於根層級錯誤（例如伺服器端拒絕、商業邏輯規則失敗），請使用 `<FormAlert>`。它是平台規定的表單層級錯誤內嵌呈現介面（依據 Error-UX 規範：表單失敗透過 `FormAlert` 內嵌顯示，背景事件則透過 toast 通知）。錯誤訊息須作為 **children** 傳入：
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -233,8 +233,7 @@ const submit = async (data: SignInInput) => {
   try {
     await authService.signIn(data);
   } catch (e) {
-    const isAuthFailure =
-      e instanceof TitanError && e.code === ErrorCode.UNAUTHORIZED;
+    const isAuthFailure = errorStatus(e) === ErrorCode.UNAUTHORIZED;
     form.setError('root', {
       type:    'server',
       message: isAuthFailure ? 'Invalid credentials' : (e instanceof Error ? e.message : 'Request failed'),
@@ -258,29 +257,32 @@ return (
 
 | Prop | 型別 | 預設值 | 說明 |
 | ---- | ---- | ------- | ----- |
-| `children` | `ReactNode` | — | 提示主體 — 錯誤訊息放於此處 |
+| `children` | `ReactNode` | — | 提示內容主體 —— 錯誤訊息放於此處 |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
 | `title` | `ReactNode` | — | 訊息上方的選用標題 |
-| `onClose` | `() => void` | — | 算繪關閉（×）按鈕；應清除該錯誤 |
-| `autoScroll` | `boolean` | `true` | 掛載時自動捲動至提示可見位置 |
+| `onClose` | `() => void` | — | 渲染關閉（×）按鈕；應清除該錯誤 |
+| `autoScroll` | `boolean` | `true` | 掛載時自動將提示捲動至可視範圍 |
 | `sx` | `SxProps` | — | 樣式覆寫 |
 
-它會設定 `role="alert"` 與 `aria-live="assertive"`，讓螢幕閱讀器立即播報訊息，並自動捲動至可視範圍內，確保頁面折線下方的錯誤不會被忽略。
+它會設定 `role="alert"` 與 `aria-live="assertive"`，讓螢幕閱讀器立即播報訊息，並自動捲動至可視範圍內，避免使用者漏看摺疊線（fold）以下的錯誤。
 
-**表單錯誤應採行內顯示，而非 toast** — toast 會自動消失；使用者在修正欄位時需要持續看到錯誤訊息。
+**表單錯誤請內嵌顯示，切勿使用 toast** —— toast 會自動消失；使用者在修正欄位時需要錯誤持續可見。
 
-### 伺服器驗證錯誤合併 {#server-validation-merging}
+### 合併伺服器端驗證錯誤 {#server-validation-merging}
 
-瀏覽器端 RPC 錯誤會以 `TitanError` / `NetronError` 形式傳回（包含 `code`、`httpStatus` 與 `details`，其中伺服器端驗證錯誤會於 `details.validationErrors` 攜帶由 `{ path, message, code }` 項目組成的陣列）：
+透過 HTTP 傳輸時，`HttpClient` 會以符合 `HttpRefusalError` 介面（`{ status?, code?, details? }`）的純 `Error` 物件拒絕請求，而 `WebSocketClient` / `HttpRemotePeer` 則會重建 `TitanError`（兩者皆在 `details.errors` 下公開欄位問題 —— 由 `{ path, message, code }` 項目組成的陣列）。請使用來自 `@omnitron-dev/netron-browser/middleware` 的 `errorStatus(e)`，讓錯誤處理程式能同時相容於 HTTP 與 WebSocket 傳輸層：
 
 ```tsx
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+import type { HttpRefusalError } from '@omnitron-dev/netron-browser/client';
 
 catch (e) {
+  const details = (e as HttpRefusalError)?.details as
+    | { errors?: Array<{ path: string; message: string }> }
+    | undefined;
   const validationErrors =
-    e instanceof TitanError && e.code === ErrorCode.VALIDATION_ERROR
-      ? (e.details?.validationErrors as Array<{ path: string; message: string }> | undefined)
-      : undefined;
+    errorStatus(e) === ErrorCode.VALIDATION_ERROR ? details?.errors : undefined;
 
   if (validationErrors?.length) {
     for (const issue of validationErrors) {
@@ -292,7 +294,7 @@ catch (e) {
 }
 ```
 
-個別欄位的伺服器錯誤會直接對應至相符的 `Field.*`，運作方式與用戶端錯誤完全相同 — 無需特殊 UI 路徑，欄位會直接在行內呈現。
+逐欄位的伺服器錯誤會如同用戶端錯誤一樣落於對應的 `Field.*` 上 —— 無需額外的 UI 處理路徑，欄位會自動內嵌顯示這些錯誤。
 
 ## 送出狀態 {#submit-state}
 
@@ -310,8 +312,8 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 
 | 狀態 | 意義 |
 | ----- | ------- |
-| `isSubmitting` | 正在送出中 |
-| `isValid` | 目前值通過 Schema 驗證 |
+| `isSubmitting` | 送出請求正在進行中 |
+| `isValid` | 目前值通過 schema 驗證 |
 | `isDirty` | 至少有一個欄位與預設值不同 |
 | `isSubmitted` | 表單至少已送出過一次 |
 | `isSubmitSuccessful` | 上一次送出未擲出例外 |
@@ -336,7 +338,7 @@ const role = form.watch('role');
 </>
 ```
 
-Schema 必須能接受條件式結構，使用 `z.discriminatedUnion` 是最簡潔的做法：
+Schema 必須能接受條件式結構。使用 `z.discriminatedUnion` 是最簡潔的做法：
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -347,7 +349,7 @@ const Schema = z.discriminatedUnion('role', [
 
 ### 欄位陣列 {#field-arrays}
 
-`Field.*` 元件透過索引路徑（`items.0.label`、`items.1.label` 等）定址陣列成員，因此能直接與 react-hook-form 的 `useFieldArray` 組合使用：
+`Field.*` 元件可透過索引路徑（`items.0.label`、`items.1.label`、…）存取陣列成員，因此能直接與 react-hook-form 的 `useFieldArray` 組合使用：
 
 ```tsx
 import { useFieldArray } from 'react-hook-form';
@@ -373,7 +375,7 @@ const { fields, append, remove } = useFieldArray({
 </>
 ```
 
-陣列對應的 Schema：
+陣列對應的 schema 如下：
 
 ```typescript
 items: z.array(z.object({
@@ -382,7 +384,7 @@ items: z.array(z.object({
 })).min(1, 'At least one item required').max(10),
 ```
 
-## 多步驟精靈 {#multi-step-wizards}
+## 多步驟精靈表單 {#multi-step-wizards}
 
 <PrismExample example="stepper" hydrate="visible" locale="zh-tw" />
 
@@ -432,13 +434,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` 可驗證部分欄位子集 — 讓你在進入「下一步」前先進行閘控檢查，而無需觸發完整表單送出。（步驟元件透過 `useFormContext()` 讀取狀態，因此不需要傳入 `form` prop。）
+`form.trigger(name)` 可驗證部分欄位子集 —— 讓您在不觸發完整表單送出的情況下控制「下一步」的推進條件。（各步驟元件透過 `useFormContext()` 讀取狀態，因此不需要傳遞 `form` prop。）
 
-## 常見模式 {#patterns}
+## 常用模式 {#patterns}
 
 ### 密碼顯示切換 {#password-visibility-toggle}
 
-`usePasswordVisibility()` 會回傳 `{ visible, toggle, show, hide, type }` — 僅包含狀態與處理函式，**不會**算繪按鈕。請在欄位的 `endAdornment` 中自行提供 `IconButton`，並由該 hook 驅動輸入框的 `type`：
+`usePasswordVisibility()` 會回傳 `{ visible, toggle, show, hide, type }` —— 僅包含狀態與處理函式，**不會**渲染按鈕。請在欄位的 `endAdornment` 中自行提供 `IconButton`，並由 hook 驅動輸入框的 `type`：
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -474,7 +476,7 @@ function PasswordField() {
 
 ### 非同步欄位驗證 {#async-field-validation}
 
-針對如「此電子郵件是否已被註冊？」的檢查：
+適用於「此電子郵件是否已被註冊？」等檢查：
 
 ```typescript
 const Schema = z.object({
@@ -485,7 +487,7 @@ const Schema = z.object({
 });
 ```
 
-請使用 `mode: 'onBlur'` — 每次按鍵都觸發驗證會對伺服器造成過度負擔。
+請搭配 `mode: 'onBlur'` 使用 —— 每次按鍵都發出驗證請求會對伺服器造成過大負擔。
 
 ### 樂觀送出 {#optimistic-submit}
 
@@ -502,32 +504,32 @@ const submit = async (data: ProfileInput) => {
 };
 ```
 
-## 無障礙設計 {#accessibility}
+## 無障礙支援 {#accessibility}
 
-每個 `Field.*` 皆具備以下特性：
-- 具備程式化 `<label>`（透過 MUI 的 `TextField` / `FormControlLabel`）。
-- 處於錯誤狀態時會設定 `aria-invalid`。
-- 設定連結至輔助／錯誤訊息的 `aria-describedby`。
-- 傳入 `required` 時會設定 `aria-required`。
+每個 `Field.*` 元件皆具備以下無障礙特性：
+- 具有程式化關聯的 `<label>`（透過 MUI 的 `TextField` / `FormControlLabel`）。
+- 處於錯誤狀態時自動設定 `aria-invalid`。
+- 設定 `aria-describedby` 以連結至輔助／錯誤訊息。
+- 當傳入 `required` 時設定 `aria-required`。
 - 原生支援鍵盤導覽。
 
-對於透過 `<Controller>` 接線的自訂控制項，請遵循相同契約 — 傳入能對應至 ARIA 屬性的 `error` 與 `helperText` props。
+對於透過 `<Controller>` 連接的自訂控制項，請遵循相同規範 —— 傳入會對應至 ARIA 屬性的 `error` 與 `helperText` props。
 
 ## 反模式 {#anti-patterns}
 
-- **混用受控與非受控欄位。** 請擇一並保持一致（`Field.*` 皆透過 react-hook-form 受控）。
-- **全部表單皆使用 `mode: 'onChange'`。** 這會破壞體驗；使用者尚未輸入完成就會看到錯誤提示。請改用 `onTouched` 或 `onSubmit`。
-- **使用 toast 顯示表單錯誤。** 請改用行內的 `<FormAlert>`（透過 children 傳入訊息）。
-- **將 `error` 物件直接傳給 `<FormAlert>`。** 它沒有 `error` prop — 請將訊息字串作為 children 傳入。
-- **期待 `SchemaProvider` 執行驗證或算繪欄位。** 它僅提供在地化訊息；驗證仍由 `zodResolver` 負責。
-- **在 zod 之上疊加自訂 HTML5 驗證。** 統一使用 zod；來自 Schema 的 HTML5 屬性僅用於輔助互動體驗。
-- **每次按鍵都重新執行非同步驗證。** 請加上防抖（debounce）或改為 `onBlur`。
-- **將表單狀態存放在全域 store 中。** 請使用 react-hook-form 管理表單狀態；僅將最終送出的值提升至外部。
+- **混用受控（controlled）與非受控（uncontrolled）欄位。** 請擇一（`Field.*` 透過 react-hook-form 為受控元件）並保持一致。
+- **全部欄位一律使用 `mode: 'onChange'`。** 這會破壞使用者體驗，讓使用者在尚未輸入完成前就看到錯誤提示。請改用 `onTouched` 或 `onSubmit`。
+- **使用 toast 顯示表單錯誤。** 請改用 `<FormAlert>` 內嵌顯示（透過 children 傳入訊息）。
+- **將 `error` 物件直接傳給 `<FormAlert>`。** 它沒有 `error` prop —— 請將錯誤訊息字串作為 children 傳入。
+- **期待 `SchemaProvider` 負責驗證或渲染欄位。** 它僅提供本地化訊息；驗證仍由 `zodResolver` 執行。
+- **在 zod 之外疊加自訂 HTML5 驗證。** 請統一使用 zod；來自 schema 的 HTML5 屬性僅供操作便利性之用。
+- **每次按鍵都重新執行非同步驗證。** 請加上防抖（debounce）或改為 `onBlur` 觸發。
+- **將表單狀態儲存在全域 store 中。** 請使用 react-hook-form 管理表單狀態；僅在需要時提升最終送出的資料值。
 
 ## 延伸閱讀 {#see-also}
 
-- [元件目錄 / Field](./components.md#field) — `Field` API 參考
-- [Hooks 目錄](./hooks-catalog.md) — `usePasswordVisibility`、`useFocusTrap` 等
-- [Blocks / AuthBlock](./blocks.md#authblock) — 預建的登入流程
-- [zod 文件](https://zod.dev/) — Schema 撰寫指南
-- [react-hook-form](https://react-hook-form.com/) — 表單狀態管理
+- [元件目錄 / Field](./components.md#field) —— `Field` API 完整說明
+- [Hooks 目錄](./hooks-catalog.md) —— `usePasswordVisibility`、`useFocusTrap` 等 hooks
+- [區塊 / AuthBlock](./blocks.md#authblock) —— 預先建置的登入流程
+- [zod 文件](https://zod.dev/) —— schema 撰寫指南
+- [react-hook-form](https://react-hook-form.com/) —— 表單狀態管理

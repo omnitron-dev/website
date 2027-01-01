@@ -279,12 +279,28 @@ repairs the schema automatically.
 
 ## `DatabaseModuleOptions` {#databasemoduleoptions}
 
-| Option         | Type                                                                 |
-| -------------- | -------------------------------------------------------------------- |
-| `connection`   | `DatabaseConnection` — single connection                             |
-| `connections`  | `Record<string, DatabaseConnection>` — multiple named                |
-| `kysera`       | `{ core?, repository?, plugins? }` — Kysera integration config       |
-| `plugins`      | `PluginsConfiguration` — global soft-delete / timestamps / audit     |
+| Option                  | Type                                                                 |
+| ----------------------- | -------------------------------------------------------------------- |
+| `connection`            | `DatabaseConnection` — single connection                             |
+| `connections`           | `Record<string, DatabaseConnection>` — multiple named                |
+| `kysera`                | `{ core?, repository?, plugins? }` — Kysera integration config       |
+| `plugins`               | `PluginsConfiguration` — global soft-delete / timestamps / audit     |
+| `isGlobal`              | `boolean` — register module globally                                 |
+| `rls`                   | `{ enabled, activation?, maxBulkRowChecks? }` — Row-Level Security integration |
+| `defaultIsolationLevel` | Isolation level (also via `transactionOptions.defaultIsolationLevel`) |
+| `shutdownTimeout`       | `number` (ms) — connection teardown budget                           |
+| `camelCase`             | `boolean` — enable `CamelCasePlugin`                                 |
+| `defaultSchema`         | `string` — default schema prefix                                     |
+| `circuitBreaker` / `healthCheck` / `logger` | Optional resilience, health and logger hooks       |
+
+:::note{title="Declared but unimplemented options in `v0.4.46`"}
+`migrations`, `autoMigrate`, `failOnMigrationError`, `queryTimeout`,
+`statementTimeout`, all `transactionOptions` fields except
+`defaultIsolationLevel`, and `PoolConfig` fields other than `max`,
+`idleTimeoutMillis` and `acquireTimeoutMillis` (mapped to PostgreSQL
+`connectionTimeoutMillis`) are declared on the TypeScript interfaces as
+`NOT IMPLEMENTED` and have no runtime effect in `v0.4.46`.
+:::
 
 ## `DatabaseConnection` {#databaseconnection}
 
@@ -588,10 +604,10 @@ without pulling in the full Titan DI module, import the dedicated subpath:
 
 | Entry point | Key exports |
 | --- | --- |
-| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `resilientPgClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` |
+| `@omnitron-dev/titan-database/migration` | `createMigrationRunner`, `createMigrationRunnerWithPlugins`, `createHardenedRunner`, `HardenedMigrationRunner`, `createPostgresMigrationDatabase`, `migrationSqlClient`, `defineSqlMigration`, `createMigrationHistory`, `createLoggingPlugin`, `createMetricsPlugin`, `loadMigrationFiles`, `migrationLockKey`, `runMigrationCli`, `MigrationLockError`, `MigrationChecksumError`, `MigrationHookError` (`resilientPgClient` is exported from the package root `@omnitron-dev/titan-database`) |
 | `@omnitron-dev/titan-database/transaction` | `withPostgresClientTransaction` (separate PostgreSQL session with `isolationLevel` and `finish: 'commit' \| 'release-locks'`), `AutoTransactional`, `runWithTransaction`, `runInTransaction`, `getExecutor`, `getCurrentTransaction` |
-| `@omnitron-dev/titan-database/repository` | `TransactionAwareRepository`, `BaseRepository`, `ContextAwareRepository` |
-| `@omnitron-dev/titan-database/kysera` | Re-exported `@kysera/*` core/repository/infra error classes (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect`, pagination and `WHERE` helpers |
+| `@omnitron-dev/titan-database/repository` | `TransactionAwareRepository` (`BaseRepository` and `ContextAwareRepository` are exported from the package root `@omnitron-dev/titan-database`) |
+| `@omnitron-dev/titan-database/kysera` | Re-exported `@kysera/*` core/repository/infra error classes (`KyseraDatabaseError`, `KyseraNotFoundError`, `KyseraBadRequestError`, `CheckConstraintError`, `AuditError`), `createORM`, `detectDialect` and pagination helpers (`WHERE` helpers such as `applyWhereClause` are exported from the package root `@omnitron-dev/titan-database`) |
 | `@omnitron-dev/titan-database/plugins` | `createExecutor`, `createExecutorSync`, `applyPlugins`, `resolvePluginOrder`, `validateExecutorPlugins`, `getExecutorPlugins`, `getRawDb`, `isKyseraExecutor`, `wrapTransaction`, `softDeletePlugin`, `timestampsPlugin`, `auditPlugin`, `PluginValidationError` |
 | `@omnitron-dev/titan-database/dialects` | `getAdapter`, `createDialectAdapter`, `registerAdapter`, `postgresAdapter`, `mysqlAdapter`, `sqliteAdapter`, `parseConnectionUrl`, `buildConnectionUrl`, `escapeIdentifier`, `getTables`, `getTableColumns`, `tableExists`, `truncateAllTables`, `isUniqueConstraintError`, `isForeignKeyError`, `isNotNullError` |
 | `@omnitron-dev/titan-database/rls` | `defineRLSSchema`, `rlsPlugin`, `allow`, `deny`, `filter`, `Policy`, `Allow`, `Deny`, `Filter`, `BypassRLS`, `createRLSContext`, `withRLSContext`, `withRLSContextAsync`, `mapAuthToRLSContext`, `withAuthRLSContext`, `withSystemRLSContext`, `RequireRlsContext`, `RlsGuardError` |
@@ -742,8 +758,10 @@ the module options as above.
   pick up the transaction from the async context.
 - **Naked DELETE on soft-delete tables.** Use the repo's `delete()`
   — the plugin transforms it into an UPDATE setting `deleted_at`.
-- **Forgetting `migrationsPath`.** Without it, the migration runner
-  has nothing to discover.
+- **Relying on `migrationsPath` or `autoMigrate` to run migrations at boot.**
+  Both fields are unimplemented on `DatabaseConnection` / `DatabaseModuleOptions` —
+  register migrations explicitly and run them via `@omnitron-dev/omnitron/migration`
+  or `@omnitron-dev/titan-database/migration`.
 - **Using `@BypassRLS` casually.** It exists for system flows
   (cron-driven cleanups, admin scripts) — every use case needs a
   written justification.

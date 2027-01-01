@@ -2,32 +2,32 @@
 sidebar_position: 3
 id: "id/titan/modules/tokens-reference"
 slug: "/id/docs/titan/modules/tokens-reference"
-title: "Referensi token & RPC"
+title: "Referensi Token & RPC"
 description: "Semua token injeksi dan layanan RPC yang diekspos di setiap modul."
 locale: "id"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "bfa59ea2cb93b2d9"
+canonicalSha256: "4f2de7c8f6f3b820"
 ---
 
-# Referensi token & RPC {#tokens-rpc-reference}
+# Referensi Token & RPC {#tokens-rpc-reference}
 
 Referensi satu halaman untuk setiap token DI yang diekspor oleh modul Titan dan
-setiap layanan RPC Netron yang didaftarkan oleh modul. Berguna saat Anda tidak
+setiap layanan RPC Netron yang didaftarkan oleh suatu modul. Berguna saat Anda tidak
 ingat token mana yang perlu diinjeksi, atau saat meninjau
 permukaan RPC eksternal suatu aplikasi untuk keperluan keamanan/audit.
 
-Daftar token diperiksa terhadap paket-paket oleh sebuah skrip, bukan
-sekadar diklaim telah terverifikasi. Dari root repositori situs web, teruskan
-path absolut ke checkout sumber Omni Anda yang diperoleh secara terpisah:
+Daftar token diperiksa terhadap paket-paket oleh sebuah skrip, alih-alih
+hanya diklaim telah diverifikasi. Dari root repositori situs web, berikan
+jalur absolut ke checkout sumber Omni Anda yang diperoleh secara terpisah:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-Ganti path contoh dengan milik Anda; lihat
+Ganti jalur contoh dengan jalur milik Anda sendiri; lihat
 [petunjuk checkout sumber](../../community/contributing.md#work-on-the-documentation).
 
-Skrip akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang tidak diekspor oleh paket Titan mana pun.
+Skrip ini akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang tidak diekspor oleh paket Titan mana pun.
 
 ## Token modul bawaan {#built-in-module-tokens}
 
@@ -49,7 +49,7 @@ Skrip akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang t
 | Token                       | Tipe                              |
 | --------------------------- | --------------------------------- |
 | `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
-| `LOGGER_TOKEN`              | `ILogger` (instans logger root)   |
+| `LOGGER_TOKEN`              | `ILogger` (instans root logger)   |
 | `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                  |
 | `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
 | `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
@@ -73,7 +73,7 @@ Skrip akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang t
 | -------------------------------- | ----------------------------------- |
 | `CACHE_SERVICE_TOKEN`            | `ICacheService`                     |
 | `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`               |
-| `CACHE_DEFAULT_TOKEN`            | `ICache` (instans cache default)    |
+| `CACHE_DEFAULT_TOKEN`            | `ICache` (instans cache bawaan)     |
 | `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                      |
 | `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`              |
 
@@ -83,12 +83,15 @@ Skrip akan keluar dengan kode non-nol jika halaman ini mencantumkan token yang t
 | --------------------------------------- | ----------------------------- |
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
-| `DATABASE_CONNECTION`                   | `Kysely` (koneksi default)    |
+| `DATABASE_CONNECTION`                   | `Kysely` (koneksi bawaan)     |
+| `DATABASE_DEFAULT_CONNECTION`           | Nama koneksi bawaan (`'default'`) |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+| `getDatabaseConnectionToken(name?)`     | Factory token koneksi bernama |
+| `getRepositoryToken(target)`            | Factory token per-repositori  |
 
-Token-token tersebut berupa simbol `Symbol.for('titan:…')`, tetapi `DatabaseManager`
+Token tersebut berupa simbol `Symbol.for('titan:…')`, tetapi `DatabaseManager`
 dan `DatabaseHealthIndicator` juga didaftarkan terhadap referensi
-kelasnya, sehingga Anda dapat melakukan injeksi dengan kedua cara tersebut:
+kelasnya, sehingga Anda dapat melakukan injeksi dengan salah satu cara:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
@@ -108,7 +111,7 @@ dibuat dari nama kelas repositori. Lihat halaman
 | `REDIS_TOKEN` (lokal modul)            | `Redis`                       |
 | `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery` mengekspor `REDIS_TOKEN` **miliknya sendiri**
+> `titan-discovery` mengekspor `REDIS_TOKEN`-nya **sendiri**
 > (`createToken('TitanDiscovery:Redis')`) — simbol ini tidak sama
 > dengan `REDIS_MANAGER` milik `titan-redis`. Sediakan klien
 > untuk token ini, atau biarkan modul membuatnya dari opsinya.
@@ -124,11 +127,10 @@ dibuat dari nama kelas repositori. Lihat halaman
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
-| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_DISCOVERY_SERVICE_TOKEN` ada secara internal tetapi **tidak**
-> diekspor ulang dari barrel paket. Kedelapan token di atas merupakan
-> permukaan DI publik.
+> `EVENT_METADATA_SERVICE_TOKEN` dan `EVENT_DISCOVERY_SERVICE_TOKEN` ada
+> secara internal tetapi **tidak** diekspor ulang dari barrel paket. Ketujuh
+> token di atas merupakan permukaan DI publik.
 
 ### `titan-health` {#titan-health}
 
@@ -145,11 +147,11 @@ dibuat dari nama kelas repositori. Lihat halaman
 
 ### `titan-lock` {#titan-lock}
 
-| Token                            | Tipe                                   |
-| -------------------------------- | -------------------------------------- |
-| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`              |
-| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                   |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient` (penimpaan Redis bernama) |
+| Token                            | Tipe                          |
+| -------------------------------- | ----------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (override Redis bernama) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -186,8 +188,8 @@ token kelas di `LumenModule`. Lihat [`titan-lumen`](./lumen.mdx).
 
 ### `titan-notifications` {#titan-notifications}
 
-Perhatikan bahwa akhiran `_TOKEN` **dihilangkan** dalam konvensi penamaan
-paket ini — simbolnya ditulis polos:
+Perhatikan bahwa akhiran `_TOKEN` **dihilangkan** dalam konvensi
+penamaan paket ini — simbolnya polos:
 
 | Token                                       | Tipe                                    |
 | ------------------------------------------- | --------------------------------------- |
@@ -206,6 +208,7 @@ paket ini — simbolnya ditulis polos:
 | `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
 | `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
 | `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+| `DIAGNOSTIC_NOTIFICATION_SINK`              | `IDiagnosticNotificationSink`           |
 
 ### `titan-pm` {#titan-pm}
 
@@ -228,18 +231,18 @@ paket ini — simbolnya ditulis polos:
 
 ### `titan-redis` {#titan-redis}
 
-| Simbol                                    | Tipe                            |
-| ----------------------------------------- | ------------------------------- |
-| `REDIS_MANAGER`                           | `RedisManager`                  |
-| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`            |
+| Simbol                                    | Tipe                          |
+| ----------------------------------------- | ----------------------------- |
+| `REDIS_MANAGER`                           | `RedisManager`                |
+| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
 | factory `getRedisClientToken(namespace?)` | `IRedisClient` (instans bernama) |
 
-Klien default diinjeksikan dengan dekorator `@InjectRedis()`;
+Klien bawaan diinjeksi dengan dekorator `@InjectRedis()`;
 `getRedisClientToken(namespace)` adalah token per-namespace yang digunakan untuk
 pengaturan multi-klien. (`titan-redis` tidak mengekspor `REDIS_TOKEN` — token manajernya adalah
 `REDIS_MANAGER`. Perhatikan bahwa `titan-discovery` *memang* mengekspor
-`REDIS_TOKEN` miliknya sendiri, untuk klien yang diinjeksikannya; keduanya
-tidak saling terkait, jadi periksa dari paket mana sebuah impor berasal.)
+`REDIS_TOKEN` miliknya sendiri untuk klien yang diinjeksinya; keduanya
+tidak saling terkait, jadi periksa paket asal impor tersebut.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -257,21 +260,22 @@ import { getRedisClientToken, type IRedisClient }
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
 | `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
 | `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
 | `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 `titan-telemetry-relay` **tidak** mendefinisikan token DI. Buat instans
 `TelemetryRelayService` secara langsung dengan konfigurasi; hubungkan ke dalam
-kontainer sebagai penyedia `useValue` jika Anda menginginkan injeksi bergaya DI.
+kontainer sebagai provider `useValue` jika Anda menginginkan injeksi bergaya DI.
 
-## Mengimpor token — konvensi {#importing-tokens--the-convention}
+## Mengimpor token — konvensinya {#importing-tokens--the-convention}
 
-Setiap modul mengekspor token sekaligus tipenya dari akar
-paket sehingga Anda dapat mengimpor keduanya dalam satu baris:
+Setiap modul mengekspor token sekaligus tipenya dari root paket
+sehingga Anda dapat mengimpor keduanya dalam satu baris:
 
 ```typescript
 import {
@@ -287,38 +291,39 @@ class UsersService {
 ```
 
 > **Mengapa token bernama, bukan kelas?** Token memisahkan *kontrak*
-> dari *implementasi*. Kode pengujian dapat mendaftarkan
-> `CacheService` tiruan terhadap token yang sama tanpa perlu membuat subkelas dari
+> dari *implementasi*. Kode pengujian dapat mendaftarkan `CacheService`
+> tiruan terhadap token yang sama tanpa membuat subkelas dari
 > kelas produksi.
 
-## Layanan RPC — apa yang dapat dijangkau dari jaringan {#rpc-services--whats-reachable-from-the-wire}
+## Layanan RPC — apa yang dapat dijangkau melalui jaringan {#rpc-services--whats-reachable-from-the-wire}
 
-Sebagian besar modul mengekspos API-nya hanya melalui DI di dalam proses yang sama.
-Tiga modul menyertakan kelas `@Service` Netron sehingga Omnitron CLI,
+Sebagian besar modul hanya mengekspos API mereka melalui DI di dalam proses yang sama.
+Empat modul menyertakan kelas `@Service` Netron sehingga Omnitron CLI,
 konsol web, atau peer jarak jauh lainnya dapat memanggilnya.
 
-| Modul                                   | Nama layanan RPC      | Kapan                                                |
-| --------------------------------------- | --------------------- | ---------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` **disediakan oleh modul** ketika `enableRpcService: true` (default) |
-| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` **disediakan oleh modul** dan diekspos pada peer Netron Anda dengan `await peer.exposeService(app.container.resolve(LumenService))` |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` **diekspor, tidak disediakan secara otomatis** — daftarkan sendiri (daemon Omnitron melakukannya) |
+| Modul                                   | Nama layanan RPC         | Kapan                                               |
+| --------------------------------------- | ------------------------ | --------------------------------------------------- |
+| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService` (`@omnitron-dev/titan-auth/preset/session-authority`), didaftarkan secara eksplisit saat berbagi sesi antar layanan |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `HealthRpcService` **disediakan oleh modul** saat `enableRpcService: true` (default) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService` **disediakan oleh modul** dan diekspos pada peer Netron Anda dengan `await peer.exposeService(app.container.resolve(LumenService))` |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService` **diekspor, tidak disediakan secara otomatis** — daftarkan sendiri (daemon Omnitron melakukannya) |
 
-Semua modul lainnya (`titan-auth`, `titan-cache`, `titan-database`,
-`titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
+Semua modul lainnya (`titan-cache`, `titan-database`, `titan-discovery`,
+`titan-events`, `titan-lock`, `titan-mailer`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **tidak menyediakan antarmuka RPC**. Kelas
-`@Service` Anda sendirilah yang memiliki kontrak jaringan; modul-modul tersebut
+`titan-storage`, `titan-telemetry-relay`) **tidak menyediakan permukaan RPC**. Kelas
+`@Service` Anda sendirilah yang memegang kontrak jaringan; modul-modul tersebut
 menyediakan infrastruktur yang dikonsumsi melalui DI.
 
 **Catatan tentang `titan-pm`** — modul ini tidak mengekspos layanan `pm@…`; modul ini
-memanggil `netron.peer.exposeService(...)` pada instance worker Anda saat
-booting. Layanan yang diekspos adalah layanan yang Anda tulis sendiri.
+memanggil `netron.peer.exposeService(...)` pada instans worker Anda saat
+dijalankan. Layanan yang diekspos adalah layanan yang Anda tulis.
 
 **Catatan tentang `titan-discovery`** — metode `registerService` miliknya adalah
-API internal untuk menambahkan entri ke registri Redis, bukan endpoint RPC.
-Pencarian discovery terjadi di dalam proses melalui DI.
+API internal untuk menambahkan entri ke registri Redis, bukan endpoint
+RPC. Pencarian discovery terjadi di dalam proses melalui DI.
 
-**Menonaktifkan antarmuka RPC health** — teruskan `enableRpcService: false`:
+**Menonaktifkan permukaan RPC health** — teruskan `enableRpcService: false`:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -327,14 +332,14 @@ TitanHealthModule.forRoot({
 ```
 
 `OmnitronMetrics` hanya dapat dijangkau jika Anda mendaftarkan
-`MetricsRpcService` sendiri — modul ini tidak memiliki feature flag modul.
-Jika Anda tidak menginginkannya di jaringan, cukup jangan daftarkan (atau
-kendalikan eksposur pada lapisan transport: jangan ekspos port Netron
-secara eksternal, atau letakkan di belakang middleware khusus autentikasi).
+`MetricsRpcService` sendiri — tidak ada flag fitur modul untuknya.
+Jika Anda tidak menginginkannya terekspos di jaringan, cukup jangan mendaftarkannya (atau
+kendalikan eksposur di lapisan transport: jangan ekspos port Netron
+secara eksternal, atau pasangi middleware khusus autentikasi di depannya).
 
 ## Metode RPC Health {#health-rpc-surface--health100}
 
-Kueri `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
+Lakukan kueri ke `Health@1.0.0` untuk laporan lengkap, liveness, atau readiness. [Implementasi layanan](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts) mendeklarasikan metode mana yang menerima panggilan anonim.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -346,16 +351,16 @@ await health.ready();   // readiness
 
 ## Daftar periksa pengamanan {#hardening-checklist}
 
-Sebelum mengekspos port Netron ke luar klaster:
+Sebelum mengekspos port Netron ke luar kluster:
 
 - [ ] Konfigurasikan `titan-auth` dengan rahasia JWT yang kuat / endpoint JWKS.
 - [ ] Terapkan `@Auth(...)` pada setiap metode `@Public()` yang menyentuh state.
-- [ ] Lindungi port dengan terminasi TLS (opsi transport).
+- [ ] Pasang terminasi TLS di depan port (opsi transport).
 - [ ] Jalankan middleware `titan-ratelimit` secara global di Netron.
-- [ ] Atur `enableRpcService: false` pada `titan-health` jika probe
-      dilayani melalui rute HTTP biasa dan Anda tidak ingin endpoint JSON
+- [ ] Setel `enableRpcService: false` pada `titan-health` jika probe
+      disajikan melalui rute HTTP biasa dan Anda tidak ingin endpoint JSON
       dapat dijangkau sebagai RPC.
-- [ ] Tinjau setiap `@Service` yang *Anda* tulis — itulah antarmuka
+- [ ] Tinjau setiap `@Service` yang *Anda* tulis — itulah permukaan
       eksternal yang sebenarnya.
 
 ## Lihat juga {#see-also}

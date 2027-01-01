@@ -6,25 +6,25 @@ title: "Gözlemlenebilirlik"
 description: "Loglar, metrikler, izler — üç temel sütun ve her birinin nasıl kullanılacağı."
 locale: "tr"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "3aaf409da85e542b"
+canonicalSha256: "95dce026dfa349d4"
 ---
 
 # Gözlemlenebilirlik {#observability}
 
 Üç temel sütun, üç amaç:
 
-| Sütun     | Yanıtladığı soru                                            | Olay başına maliyet |
-| --------- | ----------------------------------------------------------- | ------------------- |
-| Loglar    | "Ne oldu?" — tek bir olay için tam bağlam                   | En yüksek           |
-| Metrikler | "Ne kadar, ne sıklıkla?" — birçok olay üzerindeki toplamlar | En düşük            |
-| İzler     | "İş nasıl aktı?" — olaylar arasındaki ilişki                | Orta                |
+| Sütun     | Yanıtladığı soru                                              | Olay başına maliyet |
+| --------- | ------------------------------------------------------------- | ------------------- |
+| Loglar    | "Ne oldu?" — tek bir olay için kesin bağlam                   | En yüksek           |
+| Metrikler | "Ne kadar, ne sıklıkla?" — birçok olay üzerinden toplamlar    | En düşük            |
+| İzler     | "İş nasıl aktı?" — olaylar arasındaki ilişki                  | Orta                |
 
-Her sütun, diğerlerinin yanıtlayamadığı bir soruyu yanıtlar. Üçüne de ihtiyacınız var.
+Her sütun, diğerlerinin yanıtlayamadığı bir soruyu yanıtlar. Üçüne de ihtiyacınız vardır.
 
 ## Loglar {#logs}
 
 Bir gün incelemeniz gerekebilecek her olay için. Yapılandırılmış,
-bağlamsal ve uygun seviyede.
+bağlamsal ve düzeye uygun.
 
 ```typescript
 this.logger.info({
@@ -37,9 +37,9 @@ this.logger.info({
 
 Yapmayın:
 
-- Örnekleme olmadan sıkı döngülerde log yazmayın.
+- Örnekleme olmadan sıkı döngüler içinde log yazmayın.
 - Gizli bilgileri loglamayın (bir `RedactionProcessor` kullanın).
-- Boyutu sınırlandırılmamış nesneleri loglamayın — megabaytlarca uzunluğa ulaşabilirler.
+- Boyutu sınırlandırılmamış nesneleri loglamayın — megabaytlarca uzunluğa ulaşırlar.
 
 → Bkz. [Loglama](../logging/overview.md).
 
@@ -56,8 +56,8 @@ metrics.gauge('cache.size', {}, this.cache.size);
 
 Üç metrik türü:
 
-- **Counter (Sayaç)** — monoton olarak artar. Olayların toplam sayısı.
-- **Gauge (Gösterge)** — anlık değer. Mevcut boyut, mevcut bağlantılar.
+- **Counter** — monoton olarak artan değer. Olayların toplam sayısı.
+- **Gauge** — anlık değer. Mevcut boyut, aktif bağlantılar.
 - **Histogram** — değerlerin dağılımı. Gecikmeler, boyutlar.
 
 Kardinalite önemlidir: etiket değerlerinin her benzersiz kombinasyonu
@@ -68,8 +68,8 @@ ayrı bir zaman serisi oluşturur. `tier=basic|pro|enterprise` uygundur
 
 ## İzler {#traces}
 
-Yavaşlığa veya hataya hangi servise yapılan hangi çağrının yol açtığını
-bulmak için. İstek başına bir iz (trace), alt işlemler için aralıklar (span).
+Yavaşlığa veya hataya hangi servise yapılan hangi çağrının neden
+olduğunu bulmak için. İstek başına bir iz, alt işlemler için span'lar.
 
 ```typescript
 import { startSpan, withTrace } from '@omnitron-dev/titan/tracing';
@@ -82,11 +82,14 @@ const span = startSpan();
 return await withTrace(span, () => this.fetch());
 ```
 
-Her fonksiyon çağrısı için span oluşturmayın. Span oluşturun:
+Her fonksiyon çağrısını span içine almayın. Şunları span içine alın:
 
-- Gelen RPC çağrıları için (Netron bunu otomatik olarak yapar).
-- Giden HTTP / DB çağrıları için (sizin sorumluluğunuz).
-- Başarısız olabilecek uzun iş birimleri için.
+- Gelen RPC / HTTP çağrıları (giriş katmanı ara yazılımınızda
+  `extractTraceparent(req.headers)` + `withTrace` bağlantısını kurun — Netron,
+  `v0.4.46` sürümünde `traceparent` başlığını otomatik olarak çıkarmaz).
+- Giden HTTP / DB / RPC çağrıları (`formatTraceparent(currentTrace())`
+  çağrısını açıkça enjekte edin).
+- Başarısız olabilecek uzun iş birimleri.
 
 → Bkz. [İzleme](../tracing.md).
 
@@ -96,7 +99,7 @@ Standart bir servis şunları dışa aktarır:
 
 | Sinyal                                         | Tür       | Neden                              |
 | ---------------------------------------------- | --------- | ---------------------------------- |
-| `rpc_requests_total{method,status}`            | Counter   | İş hacmi, hata oranı               |
+| `rpc_requests_total{method,status}`            | Counter   | İşlem hacmi, hata oranı            |
 | `rpc_request_duration_seconds{method}`         | Histogram | Gecikme dağılımı                   |
 | `db.query.duration_ms{table}`                  | Histogram | Veritabanı kuyruk gecikmesi        |
 | `outbound.duration_ms{provider}`               | Histogram | Üçüncü taraf performansı           |
@@ -104,52 +107,48 @@ Standart bir servis şunları dışa aktarır:
 | `app.active_connections{transport}`            | Gauge     | Kaynak kullanımı                   |
 | `lifecycle.boot_ms`                            | Histogram | Başlatma SLA'sı                    |
 
-`rpc_requests_total` / `rpc_request_duration_seconds` çifti
-`titan-metrics` tarafından otomatik olarak üretilir (not: Prometheus
-kuralına uygun olarak süreler **saniye** cinsindendir). Geri kalanlar,
-servis başına bağladığınız sinyaller için örnek adlardır. Özel metrikler
-alana özgü nicelikler içindir.
+`rpc_requests_total` / `rpc_request_duration_seconds` çifti `titan-metrics`
+tarafından otomatik olarak üretilir (not: Prometheus geleneğine uygun olarak
+süreler **saniye** cinsindendir). Geri kalanlar, servis başına bağladığınız
+sinyaller için örnek adlardır. Özel metrikler ise alana özgü nicelikler içindir.
 
 ## Uyarı politikası {#alerting-policy}
 
 Şunlar için uyarı oluşturun:
 
 - **Hata oranı** — `rpc_requests_total{status=error}` değerinin
-  `rpc_requests_total` değerine bölümü eşiği aştığında.
-- **Gecikme** — `rpc_request_duration_seconds` p99 > SLO olduğunda.
-- **Kaynak tükenmesi** — bağlantı havuzu dolduğunda, kuyruk derinliği yüksek olduğunda.
-- **Sağlık** — hazırlık durumu (readiness) `unhealthy` durumuna geçtiğinde.
+  `rpc_requests_total` değerine oranı eşiği aştığında.
+- **Gecikme** — `rpc_request_duration_seconds` p99 > SLO.
+- **Kaynak tükenmesi** — bağlantı havuzu dolduğunda, kuyruk derinliği yükseldiğinde.
+- **Sağlık** — hazırlık (readiness) durumu `unhealthy` değerine geçtiğinde.
 
 Şunlar için uyarı oluşturmayın:
 
 - Tekil log satırları (logları uyarı için değil, inceleme için kullanın).
 - Hata olmayan sayaç hızı değişiklikleri (bilgi düzeyindeki değişiklikler
-  kimseyi çağırmamalıdır).
+  kimseye çağrı düşürmemelidir).
 - Kozmetik sapmalar (%5'lik bir gecikme artışı normal gürültüdür).
 
 ## Korelasyon {#correlation}
 
-Üç sütun, paylaşılan tanımlayıcılar aracılığıyla ilişkilendirilir:
+Üç sütun, paylaşılan tanımlayıcılar üzerinden ilişkilendirilir:
 
-- **`traceId`** — tek bir izdeki her log satırında ve her span'de aynıdır.
-- **`service` / `method`** — metriklerde etiketler, loglarda alanlar.
-- **`userId` / `requestId`** — loglarda alanlar ve span öznitelikleri.
+- **`traceId`** — tek bir izdeki her log satırında ve her span'da aynıdır.
+- **`service` / `method`** — metriklerde etiket, loglarda alan olarak yer alır.
+- **`userId` / `requestId`** — loglarda alan ve span öznitelikleri olarak yer alır.
 
-Pratikte: panonuzdaki (metrik) yavaş bir isteğin bir `traceId`'si vardır;
-zamanın nerede harcandığını görmek için izi (span'leri) çekin; her
-span'de ne olduğunu görmek için `traceId`'ye göre logları çekin.
+Pratikte: panonuzdaki (metrik) yavaş bir isteğin bir `traceId` değeri vardır;
+zamanın nerede harcandığını görmek için izi (span'ları) çekin; her span'da
+ne olduğunu görmek için `traceId` ile logları çekin.
 
-## Anti-pattern'ler {#anti-patterns}
+## Anti-desenler {#anti-patterns}
 
-- **Tek sütun.** Yalnızca loglar: toplulaştırma yapılamaz. Yalnızca
-  metrikler: inceleme yapılamaz. Yalnızca izler: nicelik belirlenemez.
-  Üçünü de kullanın.
-- **Metrik olarak loglar.** `grep error /var/log/app.log` saymak
-  yavaştır, kırılgandır ve veri kaybına açıktır. Bir sayaç yayınlayın;
-  sayaç üzerinden uyarı verin.
-- **Log olarak metrikler.** `userId` etiketine sahip bir metrik, metrik
-  arka ucunu patlatan yüksek kardinaliteli bir zaman serisidir.
-  Kullanıcı başına veriler için logları kullanın.
-- **Örnekleme olmadan izleme.** Her span toplayıcıya (collector) ulaşır;
-  maliyeti gerçektir. Büyük ölçekte örnekleme yapın (bunu relay
-  halleder).
+- **Tek sütun.** Yalnızca loglar: toplulaştırma yapılamaz. Yalnızca metrikler:
+  kök neden incelenemez. Yalnızca izler: nicelik ölçülemez. Üçünü birden kullanın.
+- **Metrik yerine loglar.** `grep error /var/log/app.log` sayımı yavaş,
+  kırılgan ve kayıplıdır. Bir sayaç üretin; uyarıyı sayaç üzerinden verin.
+- **Log yerine metrikler.** `userId` etiketine sahip bir metrik, metrik
+  arka ucunu patlatan yüksek kardinaliteli bir zaman serisidir. Kullanıcı
+  bazlı veriler için logları kullanın.
+- **Örnekleme olmadan izleme.** Her span toplayıcıya gider; maliyeti
+  gerçektir. Büyük ölçekte örnekleme yapın (bunu aktarıcı yönetir).

@@ -3,16 +3,16 @@ sidebar_position: 11
 id: "it/frontend/netron/ssr"
 slug: "/it/docs/frontend/netron/ssr"
 title: "Rendering lato server (SSR)"
-description: "Rendering lato server — dehydrate / hydrate e sicurezza dell'idratazione."
+description: "Rendering lato server — dehydrate / hydrate, sicurezza dell'idratazione."
 locale: "it"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "d39da7ff6cfb0f07"
+canonicalSha256: "3682854134d75f40"
 ---
 
-# Rendering lato server (SSR) {#ssr}
+# SSR {#ssr}
 
-`netron-react` supporta il rendering lato server serializzando la
-`QueryCache` sul server e reidratandola sul client. (Nota: `netron-react` supporta il rendering lato server serializzando la QueryCache sul server e reidratandola sul client.)
+netron-react supporta il rendering lato server serializzando la
+QueryCache sul server e reidratandola sul client.
 
 ## Pattern — stile Next.js / Remix {#pattern--nextjs--remix-style}
 
@@ -26,11 +26,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 
@@ -56,19 +58,19 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Il metodo `dehydrate()` sul server restituisce uno snapshot della cache come plain object
-(in modo sincrono — senza `await`). Il metodo `hydrate()` del client
-popola la cache del nuovo client a partire da tale snapshot.
+Il metodo `dehydrate()` sul server restituisce uno snapshot della cache
+come oggetto semplice (in modo sincrono — senza `await`). Il metodo `hydrate()`
+del client popola la cache del nuovo client a partire da tale snapshot.
 
 ## Semantica dell'idratazione {#hydration-semantics}
 
 Dopo l'idratazione:
 - Le query in cache provenienti dal server **non** eseguono un nuovo fetch al mount
-  (finché non diventano stale secondo `staleTime`). `DehydratedState` omette `QueryRead`
+  (finché non diventano obsolete in base a `staleTime`). `DehydratedState` omette `QueryRead`
   e `hydrate()` inizializza ogni voce con `lastReadRevision: 0` e
-  `isReadConfirmed: false` — gli snapshot SSR idratati non asseriscono mai una conferma
+  `isReadConfirmed: false` — gli snapshot SSR idratati non asseriscono mai la conferma
   di lettura lato client.
-- Le sottoscrizioni non vengono trasferite — si risottoscrivono lato
+- Le sottoscrizioni non vengono trasferite — si sottoscrivono nuovamente lato
   client.
 - Lo stato delle mutation non viene deidratato (è locale alla richiesta).
 
@@ -84,7 +86,7 @@ useQuery({
 ## `useHydration` {#usehydration}
 
 `useHydration()` restituisce `{ isHydrating, markHydrated }` (`HydrationContextValue`),
-non un booleano. Quando il rendering lato client deve **ramificarsi** in base al completamento
+non un booleano. Quando il rendering lato client deve **diramarsi** in base al completamento
 dell'idratazione, destruttura `isHydrating`:
 
 ```tsx
@@ -102,11 +104,11 @@ function ColorMode() {
 }
 ```
 
-Utile per qualsiasi UI che dipenda da uno stato disponibile solo nel browser (`localStorage`,
+Utile per qualsiasi UI che dipenda da uno stato esclusivo del browser (localStorage,
 `window.matchMedia`, ecc.) — restituisci `null` fino al completamento dell'idratazione per
 evitare divergenze tra SSR e client.
 
-## SSR in streaming {#streaming-ssr}
+## Streaming SSR {#streaming-ssr}
 
 ```tsx
 // Next.js 13+ / React 19 server components:
@@ -118,12 +120,12 @@ const stream = await renderToReadableStream(<App />, {
 ```
 
 Per lo streaming, preferisci i boundary `<Suspense>` attorno alle sezioni
-associate ai dati; passa `{ suspense: true }` a `useQuery` e l'integrazione
-avverrà in modo pulito.
+associate ai dati; passa `{ suspense: true }` a `useQuery` per
+un'integrazione pulita.
 
-## Deidratazione per utente {#per-user-dehydration}
+## Deidratazione per singolo utente {#per-user-dehydration}
 
-Usa una cache con scope per richiesta per i dati autenticati. Per un servizio upstream
+Usa una cache con ambito limitato alla richiesta per i dati autenticati. Per un servizio upstream
 che accetta credenziali bearer, imposta il token sul client HTTP che effettua
 la chiamata. Mantieni l'URL di base upstream nella configurazione server attendibile.
 
@@ -155,11 +157,11 @@ Includi nella pagina solo i dati che l'utente richiedente è autorizzato a ricev
 ## Esclusione delle query dalla deidratazione {#excluding-queries-from-dehydration}
 
 `dehydrate()` non accetta argomenti — deidrata automaticamente
-solo le query regolari **eseguite con successo**. Le query in errore o in corso e tutte le
-voci di [`useSensitiveQuery`](./react.md#usesensitivequery) (che restituiscono stato idle
-durante l'SSR e risiedono in namespace di cache privati) vengono escluse automaticamente,
-e lo stato delle mutation è locale alla richiesta. Per mantenere ulteriori voci di cache ordinarie
-fuori dallo snapshot, rimuovile prima di eseguire la deidratazione:
+solo le query ordinarie **riuscite**. Le query in errore / in corso e tutte le
+voci [`useSensitiveQuery`](./react.md#usesensitivequery) (che restituiscono idle
+durante SSR e risiedono in namespace privati della cache) vengono escluse automaticamente,
+mentre lo stato delle mutation è locale alla richiesta. Per escludere dallo snapshot altre voci
+ordinarie della cache, rimuovile prima di eseguire la deidratazione:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -171,39 +173,39 @@ const dehydratedState = client.dehydrate();
 
 ## Considerazioni sulla dimensione del bundle {#bundle-size-considerations}
 
-Il browser e l'SSR usano lo stesso entry point del pacchetto. Selezionando
-`transport: 'http'` viene eseguito il percorso HTTP ed si evita di aprire un socket sul server.
+Browser e SSR utilizzano lo stesso entry point del pacchetto. La selezione di
+`transport: 'http'` esegue il percorso HTTP ed evita di aprire un socket sul server.
 La dimensione del bundle dipende dagli import e dall'output del bundler.
 
 ## Avvertenze {#caveats}
 
 - **Le sottoscrizioni non persistono.** Lato server non vengono
-  avviate; il client subentra al mount.
-- **Le mutation ottimistiche** in corso al momento della deidratazione vanno
+  avviate; il client subentra dopo l'idratazione.
+- **Le mutation ottimistiche** in corso al momento della deidratazione vengono
   perse — lasciale completare prima.
 - **I dati sensibili al tempo** (orologi, "X minuti fa") richiedono
-  `suppressHydrationWarning` sull'elemento wrapper oppure un rendering
-  controllato da `useHydration`.
+  `suppressHydrationWarning` sull'elemento wrapper oppure un
+  rendering controllato tramite `useHydration`.
 
 ## Best practice {#best-practices}
 
 - **Esegui il prefetch dei dati above-the-fold.** Non deidratare l'intera
-  app — scegli le query che popolano il rendering iniziale.
-- **Client per utente.** Non riutilizzare un client lato server
+  applicazione — seleziona le query necessarie per il rendering iniziale.
+- **Client per singolo utente.** Non riutilizzare un client lato server
   tra richieste diverse.
 - **`staleTime > 0` per le query deidratate.** Altrimenti il
-  client riesegue immediatamente il fetch, vanificando l'SSR.
-- **`useHydration` per la UI disponibile solo nel browser.** Selettore del tema, geolocalizzazione,
-  feature flag — proteggili dietro questo controllo.
+  client esegue immediatamente un nuovo fetch, vanificando l'SSR.
+- **`useHydration` per l'UI esclusiva del browser.** Selettore del tema, geolocalizzazione,
+  feature flag — proteggili con questo controllo.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Condividere una cache deidratata tra utenti diversi.** Espone dati privati.
-- **Streaming WebSocket sul server.** WebSocket non funziona
+- **Condivisione di una cache deidratata tra utenti.** Causa fughe di dati.
+- **Streaming WebSocket sul server.** WS non funziona
   prima dell'idratazione; la cache viene reidratata, ma le sottoscrizioni live
   partono sul client.
 - **`client.hydrate()` senza un prefetch corrispondente sul server.** La
-  cache risulta vuota; hai aggiunto complessità inutilmente.
+  cache è vuota; aggiungi complessità senza alcun beneficio.
 
 ## Vedi anche {#see-also}
 

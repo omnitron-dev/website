@@ -3,47 +3,53 @@ sidebar_position: 1
 id: "it/titan/resilience/overview"
 slug: "/it/docs/titan/resilience/overview"
 title: "Resilienza"
-description: "Difendersi dai guasti parziali — retry, circuit breaker, timeout, backoff."
+description: "Proteggersi dai fallimenti parziali — retry, circuit breaker, timeout e backoff."
 locale: "it"
 canonicalId: "titan/resilience/overview"
-canonicalSha256: "eefc46a29748e286"
+canonicalSha256: "71115f2637b13ed6"
 ---
 
 # Resilienza {#resilience}
 
 Titan include un piccolo insieme di primitive di resilienza in
 `@omnitron-dev/titan/utils`. Sono **funzioni e classi**, non
-decoratori — progettate per essere composte all'interno dei metodi di servizio
+decorator — progettate per essere composte all'interno dei metodi dei tuoi servizi
 al confine della chiamata.
 
-| Primitiva       | Cosa fa                                               | Pagina                            |
-| --------------- | ----------------------------------------------------- | --------------------------------- |
-| `computeBackoff` | Calcola il ritardo tra un tentativo e l'altro        | condivisa in [Retry](./retry.md)  |
-| `retry()`       | Ritenta un'operazione fallita                         | [Retry](./retry.md)               |
-| classe `CircuitBreaker` | Interrompe le chiamate a un backend dopo una serie di errori | [Circuit Breaker](./circuit-breaker.md) |
-| `withTimeout()` | Abbandona una chiamata che impiega troppo tempo (`raceWithDeadline` per race con scadenza) | [Timeout](./timeout.md) |
-| `FailureTracker` | Macchina a stati per sequenze di errori consecutivi per sopprimere lo spam nei log (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | sorgente: `utils/failure-tracker.ts` |
-| `PeriodicProbe` | Probe pianificata in background per stato / salute con ciclo di vita limitato | sorgente: `utils/periodic-probe.ts` |
-| `ResilientHandle` | Handle in cache auto-riparante verso una risorsa esterna instabile (si ricrea automaticamente in caso di errore fatale) | sorgente: `utils/resilience.ts` |
+| Primitiva       | Cosa fa                                               | Pagina                                  |
+| --------------- | ----------------------------------------------------- | --------------------------------------- |
+| `computeBackoff` | Calcola l'attesa tra un tentativo e l'altro          | condivisa in [Retry](./retry.md)        |
+| `retry()`       | Ripete un'operazione fallita                          | [Retry](./retry.md)                     |
+| Classe `CircuitBreaker` | Interrompe le chiamate verso un backend dopo una serie di errori | [Circuit Breaker](./circuit-breaker.md) |
+| `withTimeout()` | Abbandona una chiamata che impiega troppo tempo       | [Timeout](./timeout.md)                 |
+| `FailureTracker` | Macchina a stati per sequenze di errori consecutivi, utile per evitare il log-spam (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | sorgente: `utils/failure-tracker.ts` |
+| `PeriodicProbe` | Sonda periodica in background per stato/salute con ciclo di vita limitato | sorgente: `utils/periodic-probe.ts` |
+| `ResilientHandle` | Handle in cache auto-riparante verso una risorsa esterna instabile (ricreazione automatica in caso di errore fatale) | sorgente: `utils/resilience.ts` |
 
-`@omnitron-dev/titan/decorators` esporta inoltre due decoratori di metodo: `@Retry`
-per semplici retry a ritardo fisso e `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
-per backoff esponenziale con classificatore di errori. Per catene componibili di
-retry + circuit breaker + timeout, usa le primitive da `@omnitron-dev/titan/utils`.
+`@omnitron-dev/titan/decorators` esporta inoltre due decorator per metodi: `@Retry`
+per semplici retry a ritardo fisso, e `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
+per il backoff esponenziale con un classificatore di errori. Per catene componibili di retry +
+circuit breaker + timeout, usa le primitive di `@omnitron-dev/titan/utils`.
 
-## Quando serve ciascuna {#when-you-need-each}
+> **Altri export di `@omnitron-dev/titan/utils`:** Oltre alle primitive di resilienza,
+> lo stesso subpath esporta `LRUCache`, `WheelTimer` / `HierarchicalWheelTimer` /
+> `createCacheWheelTimer`, `dependencyBatches` / `DependencyGraphError`,
+> `getAvailablePort` / `isPortAvailable` / `waitForPort`, `safeJsonParse*` /
+> `tryJsonParse` / `safeJsonStringify*`, `isProcessAlive` e `fallbackLog`.
+
+## Quando usare ciascuna primitiva {#when-you-need-each}
 
 - **Retry** — per errori transitori: errori di rete, 503,
-  timeout. Usa `isOperationalError(e)` per la classificazione.
-- **Circuit breaker** — quando ritentare una dipendenza in errore aggrava
-  il problema. Apri il circuito; lascialo raffreddare.
+  timeout. Usa `isOperationalError(e)` per classificarli.
+- **Circuit breaker** — quando riprovare una dipendenza in errore peggiora
+  il problema. Apri il circuito e lascialo raffreddare.
 - **Timeout** — per qualsiasi chiamata esterna. Una chiamata senza timeout può
-  rimanere appesa all'infinito, bloccando uno slot di richiesta.
+  rimanere bloccata all'infinito, occupando uno slot di richiesta.
 - **FailureTracker** — quando un'operazione ricorrente in background può fallire
-  ripetutamente e desideri transizioni di sequenza strutturate (`first`, `continuing`,
-  `persistent`, `suppress`, `recovery`) per evitare lo spam nei log.
+  ripetutamente e vuoi transizioni di sequenza strutturate (`first`, `continuing`,
+  `persistent`, `suppress`, `recovery`) per prevenire lo spam nei log.
 
-Queste primitive si compongono tra loro. Un pattern tipico di "chiamata in uscita":
+Queste primitive si compongono tra loro. Un tipico pattern per una "chiamata in uscita":
 
 ```mermaid
 flowchart LR
@@ -59,15 +65,15 @@ flowchart LR
   R -- exhausted --> Fail3[last error]
 ```
 
-- Timeout all'esterno — nemmeno i retry devono estendere la scadenza.
-- Circuit breaker subito dopo — se aperto, fallisce rapidamente (nessun retry).
-- Retry — ritenta in caso di errori transitori.
+- Timeout più esterno — nemmeno i retry devono estendere la scadenza.
+- Circuit breaker subito dopo — se è aperto, fallisce subito (niente retry).
+- Retry — riprova in caso di errori transitori.
 
 Componi le primitive direttamente (come nell'esempio seguente). Nota
-che `ResilientHandle` **non** è un bundle retry+breaker+timeout —
+che `ResilientHandle` **non** è un pacchetto unico di retry+breaker+timeout —
 è una cache auto-riparante per una singola risorsa esterna (un client
-Redis, il sidecar esbuild, un canale gRPC) che ricrea l'istanza
-tramite una `factory` quando una chiamata solleva un errore fatale. Consulta
+Redis, il sidecar esbuild, un canale gRPC) che ricrea
+l'istanza tramite una `factory` quando una chiamata lancia un errore fatale. Consulta
 `utils/resilience.ts` per la sua API.
 
 ## L'esempio minimo {#the-minimal-example}
@@ -96,10 +102,10 @@ class PaymentsService {
 }
 ```
 
-## Per approfondire {#read-on}
+## Approfondimenti {#read-on}
 
 - [Retry](./retry.md) — strategie di backoff, la funzione `retry()`,
-  il decoratore `@Retry`.
+  il decorator `@Retry`.
 - [Circuit Breaker](./circuit-breaker.md) — semantica della classe
   `CircuitBreaker`.
-- [Timeout](./timeout.md) — `withTimeout()`, segnali di interruzione (abort signal).
+- [Timeout](./timeout.md) — `withTimeout()`, segnali di abort.

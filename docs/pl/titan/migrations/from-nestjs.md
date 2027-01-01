@@ -3,53 +3,54 @@ sidebar_position: 2
 id: "pl/titan/migrations/from-nestjs"
 slug: "/pl/docs/titan/migrations/from-nestjs"
 title: "Migracja z NestJS"
-description: "Mapowanie koncepcji z NestJS na framework Titan."
+description: "Mapowanie poszczególnych koncepcji z NestJS na Titan."
 locale: "pl"
 canonicalId: "titan/migrations/from-nestjs"
-canonicalSha256: "91e8ac96e1358ea2"
+canonicalSha256: "eea3e8ea4c526f76"
 ---
 
 # Migracja z NestJS {#from-nestjs}
 
-NestJS i Titan opierają się na podobnym podejściu opartym na dekoratorach i kontenerze DI — większość koncepcji przekłada się bezpośrednio. Rzeczywiste różnice pojawiają się tam, gdzie Titan podjął inne decyzje projektowe; na tej stronie omawiamy je wprost, aby uniknąć pracy wbrew frameworkowi.
+NestJS i Titan dzielą podejście oparte na dekoratorach i kontenerze DI — większość koncepcji ma bezpośrednie odpowiedniki. Istotne różnice wynikają z odmiennych decyzji projektowych w Titan; na tej stronie wskazujemy je wprost, abyś nie musiał walczyć z frameworkiem.
 
 ## W skrócie {#at-a-glance}
 
-| NestJS                              | Titan                                              | Uwaga                                 |
-| ----------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| `@Module()`                         | `@Module()`                                        | Taka sama struktura                   |
-| `@Injectable()`                     | `@Injectable()`                                    | Tak samo                              |
-| `@Controller()`                     | `@Service({ name, version })`                      | Kontrakt RPC, a nie trasa HTTP        |
-| `@Get()` / `@Post()` itp.           | `@Public()`                                        | Ekspozycja niezależna od transportu   |
-| `@Inject(TOKEN)`                    | `@Inject(TOKEN)`                                   | Tak samo                              |
-| `@Optional()`                       | `@Optional()`                                      | Tak samo                              |
-| `@Global()`                         | `@Global()` + `global: true` w DynamicModule       | Obie opcje dostępne                   |
-| `OnModuleInit`                      | `OnInit` (`onInit()` na providerach)               | Nieco inna nazwa                      |
-| `OnModuleDestroy`                   | `OnDestroy` (`onDestroy()` / `dispose()` na providerach) | Nieco inna nazwa                |
+| NestJS                              | Titan                                              | Uwaga                                |
+| ----------------------------------- | -------------------------------------------------- | ------------------------------------ |
+| `@Module()`                         | `@Module()`                                        | Ta sama struktura                    |
+| `@Injectable()`                     | `@Injectable()`                                    | Tak samo                             |
+| `@Controller()`                     | `@Service({ name, version })`                      | Kontrakt RPC, a nie trasa HTTP       |
+| `@Get()` / `@Post()` itp.           | `@Public()`                                        | Ekspozycja niezależna od transportu  |
+| `@Inject(TOKEN)`                    | `@Inject(TOKEN)`                                   | Tak samo                             |
+| `@Optional()`                       | `@Optional()`                                      | Tak samo                             |
+| `@Global()`                         | `@Global()` + `global: true` w DynamicModule       | Oba warianty dostępne                |
+| `OnModuleInit`                      | `OnInit` (`onInit()` na providerach)               | Nieco inna nazwa                     |
+| `OnModuleDestroy`                   | `OnDestroy` (`onDestroy()` / `dispose()` na providerach) | Nieco inna nazwa               |
 | `OnApplicationBootstrap`            | `@Module` `onStart(app)` / `app.onStart()`         | Poziom modułu / aplikacji (nie providerów) |
 | `OnApplicationShutdown`             | `@Module` `onStop(app)` / `app.onStop()`           | Poziom modułu / aplikacji (nie providerów) |
-| `ModuleRef.get()`                   | `app.resolve(Token)` lub `container.resolve(Token)` | Ta sama idea                         |
-| `DynamicModule`                     | `DynamicModule`                                    | Taka sama struktura                   |
-| `forRoot / forRootAsync`            | `forRoot / forRootAsync`                           | Te same wzorce                        |
-| `HttpException` / `RpcException`    | `TitanError` i podklasy                            | Inna hierarchia                       |
-| `ConfigModule` (`@nestjs/config`)   | `ConfigModule` (wbudowany)                         | Podobny, łączenie z wielu źródeł      |
+| `ModuleRef.get()`                   | `app.resolve(Token)` lub `container.resolve(Token)` | Ta sama idea                        |
+| `DynamicModule`                     | `DynamicModule`                                    | Ta sama struktura                    |
+| `forRoot / forRootAsync`            | `forRoot / forRootAsync`                           | Te same wzorce                       |
+| `HttpException` / `RpcException`    | `TitanError` i podklasy                            | Inna hierarchia                      |
+| `ConfigModule` (`@nestjs/config`)   | `ConfigModule` (wbudowany)                         | Podobny, łączenie wielu źródeł       |
 | `Logger`                            | `LoggerService` (wbudowany, oparty na pino)        | 6 poziomów (`trace`..`fatal` + `silent`) |
 | `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`)            | Ten sam wzorzec `@Cron` / `@Interval` |
-| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`)              | Natywne wielopoziomowe cache (L1/L2)  |
-| `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`)      | Trzy algorytmy                        |
-| `BullModule` / `BullMQModule`       | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | Inna dekompozycja               |
-| Guardy (`@UseGuards`)               | `@Auth(...)` lub middleware przez Netron           | Powierzchnia dedykowana autoryzacji   |
-| Interceptory                        | Middleware RPC (per wywołanie) + middleware DI (per rezolucja) | Dwie odrębne warstwy      |
-| Pipe'y (`@UsePipes`)                | `@Validate({ input: schema })` / `@Contract(...)`  | Schematy Zod zamiast class-validator  |
-| Filtry (`@UseFilters`)              | Hierarchia klas błędów + middleware                | Błędy to wartości, a nie zdarzenia    |
+| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`)             | Natywny wielopoziomowy cache (L1/L2) |
+| `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`)     | Trzy algorytmy                       |
+| `BullModule` / `BullMQModule`       | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | Inna dekompozycja             |
+| Guardy (`@UseGuards`)               | `@Auth(...)` lub middleware przez Netron           | Warstwa dedykowana uwierzytelnianiu  |
+| Interceptory                        | Middleware RPC (per wywołanie) + middleware DI (per rozwiązanie zależności) | Dwie odrębne warstwy |
+| Pipe'y (`@UsePipes`)                | `@Contract(...)` na poziomie klasy (automatyczna walidacja wejścia RPC) / `@Validate` z `ValidationMiddleware` | Schematy Zod zamiast class-validator |
+| Filtry (`@UseFilters`)              | Hierarchia klas błędów + middleware                | Błędy są wartościami, nie zdarzeniami |
 
-## Największa różnica — kontrolery a usługi {#the-biggest-delta--controllers-vs-services}
+## Największa różnica — kontrolery a serwisy {#the-biggest-delta--controllers-vs-services}
 
-Największa zmiana sposobu myślenia: kontrolery w NestJS są świadome protokołu HTTP (`@Get`,
-`@Post`, `@Param`, `@Body`). Dekorator `@Service` w Titan jest **niezależny od
-transportu**. Ta sama klasa usługi jest dostępna przez HTTP, WebSocket,
-TCP i Unix — framework kieruje wywołania do tego samego ciała metody
-niezależnie od protokołu.
+Największa zmiana sposobu myślenia: kontrolery w NestJS są świadome
+protokołu HTTP (`@Get`, `@Post`, `@Param`, `@Body`). Dekorator
+`@Service` w Titan jest **niezależny od transportu**. Ta sama klasa
+serwisu jest dostępna przez HTTP, WebSocket, TCP oraz Unix — framework
+kieruje wywołania do tego samego ciała metody niezależnie od
+protokołu.
 
 ```typescript
 // NestJS
@@ -62,24 +63,26 @@ class UsersController {
   async create(@Body() input: CreateUserDto) { return this.repo.create(input); }
 }
 
-// Titan
+// Titan — place @Contract above @Service for automatic Netron RPC input validation
+const UsersContract = contract({ create: { input: CreateUserSchema } });
+
+@Contract(UsersContract)
 @Service('users@1.0.0')
 class UsersService {
   @Public()
   async findById(id: string) { return this.repo.find(id); }
 
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: CreateUser) { return this.repo.create(input); }
 }
 ```
 
 Adresy URL i mapowanie parametrów nie są już częścią kontraktu.
-Klienci wywołują bezpośrednio `users.findById('u_42')` — format przesyłowy
-jest zadaniem frameworka.
+Klienci wywołują `users.findById('u_42')` bezpośrednio — format
+przesyłania danych po sieci jest sprawą frameworka.
 
-→ Zobacz [Netron / Usługi](../netron/services.md), aby poznać pełną
-semantykę kontraktów.
+→ Pełną semantykę kontraktów znajdziesz w sekcji
+[Netron / Serwisy](../netron/services.md).
 
 ## Hooki cyklu życia {#lifecycle-hooks}
 
@@ -90,19 +93,20 @@ semantykę kontraktów.
 | `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | Przy `app.stop()` (w odwrotnej kolejności) |
 | `OnModuleDestroy`            | `OnDestroy` (`onDestroy()` / `dispose()` na providerach) | Końcowa faza zwalniania kontenera DI  |
 
-Zwróć uwagę, że Nexus DI wywołuje `onInit()` oraz `onDestroy()` / `dispose()` wyłącznie na
-providerach `@Injectable()` / `@Service()` — umieszczaj `onStart(app)` i `onStop(app)`
-w klasach `@Module` albo rejestruj callbacki `app.onStart()` / `app.onStop()`.
-Ani metoda modułu `onStop(app)`, ani `app.onStop(() => ...)` nie otrzymują obiektu
-`ShutdownReason`; zasubskrybuj zdarzenie
-`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)`, gdy
-potrzebujesz powodu zamknięcia aplikacji.
+Zwróć uwagę, że kontener DI Nexus wywołuje `onInit()` oraz
+`onDestroy()` / `dispose()` wyłącznie na providerach `@Injectable()` /
+`@Service()` — metody `onStart(app)` i `onStop(app)` umieszczaj w
+klasach `@Module` lub rejestruj callbacki `app.onStart()` /
+`app.onStop()`. Ani modułowe `onStop(app)`, ani
+`app.onStop(() => ...)` nie otrzymuje `ShutdownReason`; jeśli
+potrzebujesz przyczyny zatrzymania, zasubskrybuj zdarzenie
+`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)`.
 
 → [Aplikacja / Cykl życia](../application/lifecycle.md)
 
 ## Walidacja — class-validator → Zod {#validation--class-validator--zod}
 
-NestJS zazwyczaj korzysta z `class-validator` + `class-transformer`:
+W NestJS zazwyczaj używa się `class-validator` + `class-transformer`:
 
 ```typescript
 // NestJS — DTO with decorators
@@ -115,7 +119,8 @@ class CreateUserDto {
 async create(@Body() input: CreateUserDto) { /* … */ }
 ```
 
-Titan używa Zod (reeksportowanego z `@omnitron-dev/titan/validation`):
+Titan korzysta z biblioteki Zod (reeksportowanej z
+`@omnitron-dev/titan/validation`):
 
 ```typescript
 // Titan — schema-first
@@ -124,17 +129,26 @@ const CreateUserSchema = z.object({
   name:  z.string().min(1).max(120),
 });
 
-@Public()
-@Validate({ input: CreateUserSchema })
-async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+const UsersContract = contract({
+  create: { input: CreateUserSchema },
+});
+
+@Contract(UsersContract)          // automatic Netron RPC input validation (400 INVALID_ARGUMENT)
+@Service('users@1.0.0')
+class UsersService {
+  @Public()
+  async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+}
+// For @Validate or output validation (422 ValidationError), wrap the service
+// via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 ```
 
-Schemat **jest** typem. Brak osobnej klasy DTO, brak gąszczu
-dekoratorów — `z.infer` daje dokładne typy w czasie kompilacji.
+Schemat **jest** typem. Bez osobnej klasy DTO i bez natłoku
+dekoratorów; `z.infer` daje dokładne typy w czasie kompilacji.
 
 → [Walidacja / Kontrakty](../validation/contracts.md)
 
-## Błędy — filtry wyjątków → błędy typowane {#errors--exception-filters--typed-errors}
+## Błędy — filtry wyjątków → typowane błędy {#errors--exception-filters--typed-errors}
 
 NestJS przechwytuje błędy za pomocą filtrów:
 
@@ -146,7 +160,7 @@ class NotFoundFilter implements ExceptionFilter { /* … */ }
 throw new NotFoundException('user not found');
 ```
 
-Titan: błędy są wartościami; framework serializuje je przez sieć
+Titan: błędy są wartościami; framework serializuje je w sieci
 z zachowaniem ich klasy.
 
 ```typescript
@@ -162,7 +176,8 @@ catch (e) {
 }
 ```
 
-Nie potrzeba żadnych klas filtrów. Sama klasa błędu stanowi kontrakt sieciowy.
+Nie są potrzebne żadne klasy filtrów. Sama klasa błędu stanowi
+kontrakt sieciowy.
 
 → [Błędy](../errors/overview.md)
 
@@ -173,12 +188,14 @@ Nie potrzeba żadnych klas filtrów. Sama klasa błędu stanowi kontrakt sieciow
 | `Scope.DEFAULT`    | `Scope.Singleton`           |
 | `Scope.REQUEST`    | `Scope.Request`             |
 | `Scope.TRANSIENT`  | `Scope.Transient`           |
-| (brak odpowiednika)| `Scope.Scoped`              |
+| (brak odpowiednika) | `Scope.Scoped`             |
 
-Do tego dochodzi [wstrzykiwanie kontekstowe](../di/contextual-injection.md) w Titan —
-jeden token, wiele providerów wybieranych na podstawie kontekstu żądania. To
-najbliższy odpowiednik providerów o zakresie żądania z NestJS, ale o znacznie
-szerszym zastosowaniu (per tenant, per flaga funkcji, per środowisko).
+Dodatkowo Titan oferuje
+[wstrzykiwanie kontekstowe](../di/contextual-injection.md) — jeden
+token, wiele providerów, wybieranych na podstawie kontekstu żądania.
+To najbliższy odpowiednik providerów o zakresie żądania z NestJS, ale
+o szerszych możliwościach (per tenant, per feature flag, per
+środowisko).
 
 ## Guardy / middleware {#guards--middleware}
 
@@ -198,10 +215,10 @@ Titan:
 async findById(id: string) { /* … */ }
 ```
 
-Możesz też zarejestrować middleware RPC globalnie. Middleware to zwykła
-funkcja `(ctx, next)` rejestrowana w potoku `MiddlewarePipeline` serwera HTTP
-(nie ma metody `netron.use()`); serwer HTTP ma już wbudowane uwierzytelnianie —
-bootstrap aplikacji dodaje resztę:
+Lub zarejestruj middleware RPC globalnie. Middleware to zwykła funkcja
+`(ctx, next)` rejestrowana w `MiddlewarePipeline` serwera HTTP (nie ma
+`netron.use()`); serwer HTTP ma już podłączone uwierzytelnianie —
+etap uruchamiania aplikacji (bootstrap) dodaje resztę:
 
 ```typescript
 pipeline.use(authMiddlewareFn);
@@ -211,13 +228,17 @@ pipeline.use(rateLimitMiddlewareFn);
 → [Netron / Middleware](../netron/middleware.md) oraz
 [Netron / Uwierzytelnianie](../netron/authentication.md)
 
-## Narzędzia pomocnicze dla modułów {#module-helpers}
+## Helpery modułów {#module-helpers}
 
-NestJS udostępnia do testów narzędzia takie jak `Test.createTestingModule()`.
-Titan nadpisuje providera poprzez zarejestrowanie go jako **ostatniego** — przekaż
-tablicę krotek `providers` do `Application.create`; wpisy są wiązane
-po własnych providerach modułów, więc wygrywa ostatnia rejestracja dla danego
-tokenu:
+NestJS udostępnia w testach helpery takie jak
+`Test.createTestingModule()`. W Titan możesz nadpisać providera
+zarejestrowanego już przez moduł za pomocą
+`app.register(token, def, { override: true })` przed wywołaniem
+`app.start()`, użyć modułu testowego albo `createTestModule` z
+`@omnitron-dev/testing/titan` (pamiętaj, że
+`Application.create({ providers })` dodaje root providery bez
+`{ override: true }` i rzuca `DuplicateRegistrationError` dla tokenów
+już zarejestrowanych przez `modules`):
 
 ```typescript
 // NestJS
@@ -225,52 +246,58 @@ const module = await Test.createTestingModule({
   providers: [UsersService],
 }).overrideProvider(Database).useClass(FakeDatabase).compile();
 
-// Titan — providers are [token, providerDefinition] tuples
-const app = await Application.create({
-  modules:                 [UsersModule],
-  providers:               [[Database, { useClass: FakeDatabase }]],
+// Titan — register module, then override before start()
+const app = new Application({
   processHandlers:         false,
   disableGracefulShutdown: true,
 });
+await app.registerModule(UsersModule);
+app.register(Database, { useClass: FakeDatabase }, { override: true });
+await app.start();
 ```
 
-→ [Testowanie / Nadpisywanie DI](../testing/di-overrides.md)
+→ [Testowanie / Nadpisywanie w DI](../testing/di-overrides.md)
 
 ## Zalecana kolejność migracji {#migration-order--recommended}
 
 1. **Bootstrap.** Przenieś punkt wejścia do `Application.create`;
-   starsze providery podepnij przez `providers: [[TOKEN, { useValue: ... }]]`.
+   połącz starsze providery przez `providers: [[TOKEN, { useValue: ... }]]`.
 2. **Jeden moduł.** Wybierz moduł funkcjonalny o niskim ryzyku; zamień
-   kontroler → `@Service`, klasy DTO → Zod, guardy → `@Auth`.
+   kontroler na `@Service`, klasy DTO na Zod, a guardy na `@Auth`.
 3. **Cykl życia.** Zmień nazwy `OnModuleInit` → `OnInit` itd.
-4. **Błędy.** Zastąp instancje `HttpException` przestrzenią nazw `Errors`.
+4. **Błędy.** Zastąp instancje `HttpException` przestrzenią nazw
+   `Errors`.
 5. **Konfiguracja / logowanie.** Usuń `@nestjs/config` oraz `Logger` —
    wbudowane odpowiedniki ładują się automatycznie.
-6. **Powtarzaj moduł po module.** Wzorzec strangler-fig — bez rewolucji naraz.
+6. **Powtarzaj moduł po module.** Wzorzec strangler fig — bez
+   gwałtownej przebudowy (big bang).
 
 ## Co zyskujesz {#what-you-gain}
 
-- **RPC niezależne od transportu.** Ta sama usługa przez HTTP / WS / TCP /
-  Unix bez duplikowania handlerów.
-- **Natywne metryki szeregów czasowych.** Bez `prom-client`; wbudowane
-  backendy pamięci masowej.
+- **RPC niezależne od transportu.** Ten sam serwis dostępny przez
+  HTTP / WS / TCP / Unix bez duplikowania handlerów.
+- **Natywne metryki szeregów czasowych.** Bez prom-client; wbudowane
+  backendy zapisu.
 - **Typowane błędy end-to-end.** Błędy podróżują jako klasy, a nie
-  same kody statusu.
-- **Opcjonalne pakiety modułów.** Instalujesz wybrany moduł oraz jego zadeklarowane
-  zależności. Samo jądro Titan zawiera logowanie, walidację i transporty.
+  kody statusu.
+- **Opcjonalne pakiety modułów.** Instalujesz wybrany moduł i jego
+  zadeklarowane zależności. Sam rdzeń Titan zawiera już logowanie,
+  walidację oraz transporty.
 
 ## Co jest inne (nie lepsze ani gorsze, po prostu inne) {#whats-different-not-better-or-worse-just-different}
 
-- **Walidacja opiera się na Zod, a nie na class-validator.** Jeśli Twoja baza kodu
-  intensywnie korzysta z klas DTO opartych na dekoratorach, przepisanie ich wymaga realnego nakładu pracy.
-- **Brak semantyki `@Get('/path')`.** Podejście RPC-first oznacza myślenie w kategoriach
-  metod usług, a nie tras URL.
-- **`OnApplicationShutdown(signal)` → `@Module` `onStop(app)` / `app.onStop(() => …)`
-  (bez argumentu z powodem; zasubskrybuj `ApplicationEvent.ShutdownStart`, aby otrzymać
-  `{ reason, details }`)** — nieco inne API.
+- **Walidacja opiera się na Zod, a nie na class-validator.** Jeśli
+  Twoja baza kodu intensywnie korzysta z klas DTO opartych na
+  dekoratorach, przepisanie ich wymaga realnego nakładu pracy.
+- **Brak semantyki `@Get('/path')`.** Podejście RPC-first oznacza
+  myślenie w kategoriach metod serwisu, a nie tras URL.
+- **`OnApplicationShutdown(signal)` → `@Module` `onStop(app)` /
+  `app.onStop(() => …)` (bez argumentu przyczyny; zasubskrybuj
+  `ApplicationEvent.ShutdownStart`, aby uzyskać `{ reason, details }`)**
+  — nieco inne API.
 
 ## Zobacz także {#see-also}
 
 - [Koncepcje / Zasady projektowe](../concepts/design-principles.md)
-- [Przepisy / Stos usługi API](../recipes/api-service.md) — odpowiednik
-  kanonicznego REST API z NestJS w Titan
+- [Przepisy / Stos serwisów API](../recipes/api-service.md) —
+  odpowiednik kanonicznego REST API z NestJS w Titan

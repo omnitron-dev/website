@@ -6,12 +6,12 @@ title: "Tasarım İlkeleri"
 description: "Titan'daki her API'yi şekillendiren yedi mühendislik kararı."
 locale: "tr"
 canonicalId: "titan/concepts/design-principles"
-canonicalSha256: "f03494cb9d62041c"
+canonicalSha256: "c26af7e112795a5f"
 ---
 
 # Tasarım İlkeleri {#design-principles}
 
-Her framework'ün temelini oluşturan birkaç ana kararı vardır. Titan'ın yedi temel kararı bulunur. Bunlar framework içinde tartışmaya açık değildir — framework'ün nasıl tasarlandığını, API'lerin neden bu şekilde göründüğünü ve üzerine inşa ettiğinizde nelerin değiştiğini belirlerler.
+Her framework'ün yük taşıyan birkaç temel kararı vardır. Titan'da bunlardan yedi tane bulunur. Bunlar framework içinde tartışmaya açık değildir — framework'ün nasıl tasarlandığını, API'lerin neden bu şekilde göründüğünü ve üzerine inşa ettiğinizde nelerin değiştiğini belirlerler.
 
 ## 1. Sihir yerine açıklık {#1-explicitness-over-magic}
 
@@ -24,23 +24,23 @@ import { Module } from '@omnitron-dev/titan';
 export class AppModule {}
 ```
 
-Bazı API'ler keşif (discovery) ve uzlaşımları (convention) da kullanır: zamanlayıcı/olay dekoratörleri kayıtlı sağlayıcıları tarar, modül keşfi yapılandırılmış yolları yükleyebilir ve belirli metot dekoratörleri uzlaşımsal örnek alanlarını ya da ortamda bulunan bir yedeği (ambient fallback) okur. Tek bağımlılık kaynağının constructor injection olduğunu varsaymak yerine her dekoratörün bağlantı (wiring) sözleşmesini inceleyin.
+Bazı API'ler keşif (discovery) ve uzlaşımlardan (convention) da yararlanır: zamanlayıcı/olay dekoratörleri kayıtlı sağlayıcıları tarar, modül keşfi yapılandırılmış yolları yükleyebilir ve belirli metot dekoratörleri uzlaşımsal örnek alanlarını ya da ortam (ambient) yedek mekanizmalarını okur. Bir bağımlılığın tek kaynağının kurucu (constructor) enjeksiyonu olduğunu varsaymak yerine her dekoratörün bağlama (wiring) sözleşmesini inceleyin.
 
-## 2. Yalnızca kullandığınız kadar ödeyin {#2-pay-only-for-what-you-use}
+## 2. Yalnızca kullandığınız kadarını ödeyin {#2-pay-only-for-what-you-use}
 
-Titan modülleri ayrı workspace paketleridir, ancak Titan çekirdeği hâlihazırda Pino, Zod, WebSocket desteği ve diğer çalışma zamanı kütüphanelerine bağımlıdır. Çekirdek modüller devre dışı bırakılmadığı sürece Config ve Logger varsayılan olarak yüklenir. Kullanılmayan bir entegrasyon, paketini kurulum grafiğinden kaldırmadan başlatılmaktan kaçınabilir.
+Titan modülleri ayrı workspace paketleridir, ancak Titan çekirdeği zaten Pino, Zod, WebSocket desteği ve diğer çalışma zamanı kütüphanelerine bağımlıdır. Çekirdek modüller devre dışı bırakılmadığı sürece Config ve Logger varsayılan olarak yüklenir. Kullanılmayan bir entegrasyon, paketini kurulum grafiğinden çıkarmadan başlatılmaktan (initialization) kaçınabilir.
 
 Kurulum maliyetini anlamak için [modül bağımlılık envanterini](../modules/module-map.mdx#install-footprint) ve paket bildirimlerini (manifest) kullanın. Paket ayrımı tek başına daha küçük bir çalışma zamanı ayak izi veya bağımsız sürüm uyumluluğu sağlamaz.
 
-## 3. Sistemi aynı yapı taşları işletir {#3-the-same-primitives-operate-the-system}
+## 3. Sistemi aynı temel yapı taşları çalıştırır {#3-the-same-primitives-operate-the-system}
 
-Omnitron; Titan'ın yaşam döngüsü, DI ve Netron RPC üzerine kuruludur. CLI ve Console, yayımlanan daemon servislerini kullanır. Tek başına çalışan (standalone) Titan servislerinin yine kendi bağlantılarına, kimlik doğrulamasına ve enstrümantasyonuna ihtiyacı vardır; yalnızca bir modülü içe aktararak daemon'ın HTTP metrik sunucusunu veya orkestratör köprülerini edinmezler.
+Omnitron, Titan'ın yaşam döngüsü, DI ve Netron RPC altyapısı üzerine inşa edilmiştir. CLI ve Console, yayımlanan daemon servislerini kullanır. Bağımsız (standalone) Titan servisleri yine de kendi bağlama, kimlik doğrulama ve izleme (instrumentation) yapılandırmalarına ihtiyaç duyar; bir modülü içe aktararak daemon'un HTTP metrik sunucusunu veya orkestratör köprülerini edinmezler.
 
-Health RPC ve HTTP yoklamaları (probe) farklı giriş noktalarıdır. Bir davranışı bir modüle atfetmeden önce, operatörün kullandığı gerçek rotayı veya servis metodunu izleyin.
+Health RPC ve HTTP yoklamaları (probe) farklı giriş noktalarıdır. Bir davranışı bir modüle atfetmeden önce bir operatörün kullandığı gerçek rotayı veya servis metodunu izleyin.
 
 ## 4. Sözleşme bir TypeScript tipidir {#4-the-contract-is-a-typescript-type}
 
-Sunucu ile herhangi bir çağırıcı — tarayıcı, mobil, servisten servise, CLI — arasındaki iletişim sözleşmesi (wire contract), **TypeScript servis arayüzünün kendisidir**. Kod üretimi (codegen) adımı yoktur. Senkronize tutulacak bir OpenAPI spesifikasyonu yoktur. Protobuf derlemesi yoktur.
+Sunucu ile herhangi bir çağırıcı — tarayıcı, mobil, servisten servise, CLI — arasındaki ağ sözleşmesi (wire contract), **TypeScript servis arayüzünün kendisidir**. Kod üretimi (codegen) adımı yoktur. Senkronize tutulması gereken bir OpenAPI spesifikasyonu yoktur. Protobuf derlemesi yoktur.
 
 ```typescript
 // Server — the contract is the class.
@@ -56,11 +56,11 @@ const user  = await users.findById('u_42');
 //    ^? User | null   — the *server's* return type
 ```
 
-Sunucu tarafındaki bir imza değişikliği, aynı `tsc` çalıştırmasında her çağırıcıda derlemeyi başarısız kılar. Sapma (drift), gece saat 03:00'te gelen bir üretim alarmı değil, derleme zamanı hatasıdır.
+Sunucudaki bir imza değişikliği, aynı `tsc` çağrısındaki her çağırıcıda derlemeyi başarısız kılar. Sapma (drift), gece saat 3'te gelen bir üretim (production) uyarısı değil, bir derleme hatasıdır.
 
 ## 5. Hatalar birer değerdir {#5-errors-are-values}
 
-Başarısız olabilen servis metotları tipli hatalar (`TitanError` ve alt sınıfları) fırlatır; her biri HTTP tarzı bir durum kodu, yapılandırılmış bir `details` yükü ve kararlı bir `code` taşır. İstemci, aynı yüke sahip aynı tipli hatayı alır.
+Başarısız olabilecek servis metotları, her biri HTTP tarzı bir durum kodu, yapılandırılmış bir `details` yükü (payload) ve kararlı bir `code` taşıyan tipli hatalar (`TitanError` ve alt sınıfları) fırlatır. İstemci de aynı yüke sahip aynı tipli hatayı alır.
 
 ```typescript
 // Server — typed failure.
@@ -86,46 +86,46 @@ try {
 }
 ```
 
-Kodunuzdan dışarı sızan yerleşik `Error` örnekleri `ErrorCode.INTERNAL_ERROR` (durum 500) ile sarmalanır ve sunucuda orijinal yığın izi (stack) ile günlüğe kaydedilir. İstemci hiçbir zaman yapısı olmayan belirsiz bir 500 görmez.
+**HTTP** aktarımı (transport) üzerinden, kodunuzdan yukarı çıkan yerel (native) `Error` örnekleri `toTitanError` aracılığıyla `ErrorCode.INTERNAL_ERROR` (`500` durumu) hatasına dönüştürülür ve sunucuda günlüğe kaydedilir. **İkili (binary) Netron aktarımları** (WebSocket, TCP, Unix) üzerinden ise standart `Error` alt sınıfları, sınıf kimlikleri ve mesajları korunarak msgpack ext `126` üzerinden serileştirilir (yığın izleri varsayılan olarak çıkarılır). İstemciye dönük hatalar için ham `Error` mesajlarının ağ üzerinden geçmesine izin vermek yerine kasıtlı mesajlar içeren açık `TitanError` örnekleri fırlatın.
 
 ## 6. Yaşam döngüsü gözlemlenebilirdir {#6-lifecycle-is-observable}
 
-Her servis `onInit`, `onStart`, `onStop`, `onDestroy` tanımlayabilir. Konteyner bunları **bağımlılık sırasıyla** tetikler — daha fazla bağımlılığı olan servisler bağımlılıklarından sonra başlatılır, onlardan önce kapatılır. Herhangi bir aşamadaki bir hata, ilgili geçişi tipli bir hatayla iptal eder. Bazı servislerin hazır olup bazılarının olmadığı "yarı başlatılmış" bir durum yoktur.
+Sağlayıcılar `onInit` ve `onDestroy` (veya `@PostConstruct` / `@PreDestroy`) metotlarını, `@Module` sınıfları ise `onStart(app)` ve `onStop(app)` metotlarını bildirir. Titan, modül başlatma ve durdurma işlemlerini bağımlılık / ters bağımlılık sırasıyla yürütür ve modül sonlandırmasından önce DI sağlayıcı örneklerini elden çıkarır (dispose). Başlatma sırasındaki bir hata geçişi iptal eder ve başlatılmış modülleri geri alır (roll back); böylece "yarı başlatılmış" bir çalışma durumu oluşmaz.
 
 ```typescript
 @Service('users@1.0.0')
-export class UsersService implements OnInit, OnStop {
+export class UsersService implements OnInit, OnDestroy {
   async onInit() { await this.cache.warm(); }
-  async onStop() { await this.queue.flush(); }
+  async onDestroy() { await this.queue.flush(); }
 }
 ```
 
-Kapatma işlemi, küresel bir `gracefulShutdownTimeout` gözetim zamanlayıcısı (watchdog) ile yaşam döngüsü kancalarını ters sırada çalıştırır. Sert bir çıkış (hard exit), zombi süreç kalmamasını garanti eder.
+Kapatma (shutdown) işlemi, yaşam döngüsü kancalarını (hook) genel bir `gracefulShutdownTimeout` izleme zamanlayıcısı (watchdog) ile ters sırada çalıştırır. Zorunlu çıkış (hard exit), zombi süreç kalmamasını garanti eder.
 
-## 7. Tek doğruluk kaynağı konteynerdir {#7-the-container-is-the-single-source-of-truth}
+## 7. Kapsayıcı tek doğruluk kaynağıdır {#7-the-container-is-the-single-source-of-truth}
 
-Titan tarafından yönetilen her nesnenin sahibi Nexus konteyneridir. Konteyner bağımlılıkları çözümler, kapsamları (scope) yönetir, ara yazılımları (middleware) uygular, yaşam döngüsü kancalarını tetikler. Üç doğal sonuç:
+Titan tarafından yönetilen her nesnenin sahibi Nexus kapsayıcısıdır (container). Kapsayıcı bağımlılıkları çözer, kapsamları (scope) yönetir, ara katmanları (middleware) uygular ve yaşam döngüsü kancalarını tetikler. Bunun üç doğal sonucu vardır:
 
-- **Global nesne yoktur.** "Global servis", konteynerdeki singleton kapsamlı bir sağlayıcıdır.
-- **Örnek sızıntısı yoktur.** Testler her test için yeni bir konteyner örneği oluşturur; testler arasında hiçbir şey taşınmaz.
-- **Bakılacak tek bir yer vardır.** "Bu uygulama neler içeriyor?" diye sorduğunuzda yanıt şudur: "Modüller tarafından bildirilen topoloji içinde konteynerin tuttuğu her şey."
+- **Global değişken yok.** "Global servis", kapsayıcı içinde singleton kapsamlı bir sağlayıcıdır.
+- **Örnek sızıntısı yok.** Testler her test için taze bir kapsayıcı örneği oluşturur; aralarında hiçbir şey taşınmaz.
+- **Bakılacak tek bir yer.** "Bu uygulama neler içeriyor?" diye sorduğunuzda yanıt, "modüller tarafından bildirilen topolojide, kapsayıcının tuttuğu her şey"dir.
 
 ## Bu kararların ortaya çıkardığı yapı {#the-shape-these-decisions-produce}
 
 Dışarıdan bakıldığında bir Titan uygulaması şudur:
 
 - Her şeye sahip olan tek bir `Application` nesnesi.
-- Bildirilmiş import / export / provider'lardan oluşan bir modül ağacı.
+- Bildirilmiş imports / exports / providers içeren bir modül ağacı.
 - Netron üzerinden dışa açılmış bir servis kümesi.
 - İsteğe bağlı bir ekosistem modülleri kümesi (config, logger, db, cache vb.).
-- Sıfır ortam durumu (ambient state).
+- Sıfır ortam (ambient) durumu.
 
-Bir servis metodunun içinden bakıldığında bir Titan uygulaması şudur:
+Bir servis metodunun içinden bakıldığında ise bir Titan uygulaması şudur:
 
-- `this`, bağımlılıkları constructor üzerinden enjekte edilmiş servis örneğidir.
-- Metot parametreleri, bildirdiğiniz şemaya göre doğrulanır.
-- İzleme bağlamı (trace context) mevcut asenkron kapsama eklenir.
-- `this.logger` üzerinden erişilebilen günlükleyici (logger), servis adına bağlanmıştır.
-- Fırlatılan hatalar ağ üzerinde tipli yanıtlara dönüşür.
+- `this`, bağımlılıkları kurucu (constructor) üzerinden enjekte edilmiş servis örneğidir.
+- `@Service` üzerinde sınıf düzeyinde bir `@Contract` bildirildiğinde giriş argümanları otomatik olarak doğrulanır (veya `ValidationMiddleware` aracılığıyla tam giriş/çıkış doğrulaması yapılır).
+- Giriş ara katmanında (`extractTraceparent` + `withTrace`) bağlandığında, bir W3C izleme bağlamı (trace context) `@omnitron-dev/titan/tracing` aracılığıyla geçerli eşzamansız kapsama (async scope) bağlı kalır.
+- Yapılandırılmış günlük kaydı (structured logging) `LOGGER_TOKEN` (`ILogger`) veya `@Logger()` aracılığıyla enjekte edilir.
+- Fırlatılan hatalar ağ üzerinde yapılandırılmış yanıtlara dönüşür (tüm aktarımlarda `TitanError`; HTTP düz `Error` nesnelerini `500 INTERNAL_ERROR` olarak sarar).
 
-Framework'ün tamamı budur. Mekanikleri öğrenmek için okumaya devam edin.
+Framework'ün tamamı budur. Mekanikler için okumaya devam edin.

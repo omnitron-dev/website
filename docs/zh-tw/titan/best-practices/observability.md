@@ -3,27 +3,27 @@ sidebar_position: 3
 id: "zh-tw/titan/best-practices/observability"
 slug: "/zh-tw/docs/titan/best-practices/observability"
 title: "可觀測性"
-description: "日誌、指標與追蹤——三大支柱及各自的運用方式。"
+description: "日誌、指標、追蹤 — 可觀測性的三大支柱以及各自的使用方式。"
 locale: "zh-tw"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "3aaf409da85e542b"
+canonicalSha256: "95dce026dfa349d4"
 ---
 
 # 可觀測性 {#observability}
 
 三大支柱，三種用途：
 
-| 支柱 | 回答的問題 | 每筆事件的成本 |
-| ------- | -------------------------------------------------------- | -------------- |
-| 日誌（Logs） | 「發生了什麼事？」—— 單一事件的精確上下文 | 最高 |
-| 指標（Metrics） | 「有多少、多頻繁？」—— 多筆事件的彙總統計 | 最低 |
-| 追蹤（Traces） | 「工作是如何流轉的？」—— 事件之間的關聯性 | 中等 |
+| 支柱            | 回答的問題                                               | 單筆事件成本   |
+| --------------- | -------------------------------------------------------- | -------------- |
+| 日誌（Logs）    | 「發生了什麼事？」— 單一事件的精確上下文                 | 最高           |
+| 指標（Metrics） | 「有多少、多頻繁？」— 多筆事件的彙總統計                 | 最低           |
+| 追蹤（Traces）  | 「工作流程是如何進行的？」— 事件之間的關聯               | 中等           |
 
-每個支柱都回答了其他支柱無法回答的問題。這三者缺一不可。
+每個支柱都能回答其他支柱無法解答的問題。這三者缺一不可。
 
 ## 日誌 {#logs}
 
-記錄未來某天可能需要調查的每一個事件。結構化、具備上下文且符合適當的層級。
+記錄未來某天可能需要調查的每個事件。結構化、具備上下文，並使用適當的日誌層級。
 
 ```typescript
 this.logger.info({
@@ -34,17 +34,17 @@ this.logger.info({
 }, 'order created');
 ```
 
-避免以下做法：
+請避免：
 
-- 在緊密迴圈中未經取樣就寫入日誌。
+- 在緊密迴圈中未經取樣就輸出日誌。
 - 記錄機密資訊（請使用 `RedactionProcessor`）。
-- 記錄未限制大小的物件——它們最終可能長達數 MB。
+- 記錄未限制大小的物件 — 它們最終可能長達數 MB。
 
-→ 請參閱[日誌記錄](../logging/overview.md)。
+→ 請參閱[日誌](../logging/overview.md)。
 
 ## 指標 {#metrics}
 
-用於記錄你想要繪製圖表、設定告警或進行彙總查詢的每一項數值。
+用於任何你想要繪製圖表、設定告警或進行彙總查詢的數值。
 
 ```typescript
 metrics.histogram('order.processing.ms', { tier: order.tier }, durationMs);
@@ -54,17 +54,17 @@ metrics.gauge('cache.size', {}, this.cache.size);
 
 三種指標類型：
 
-- **Counter（計數器）** —— 單調遞增。事件的總次數。
-- **Gauge（量表）** —— 時間點數值。目前大小、目前連線數。
-- **Histogram（直方圖）** —— 數值分佈。延遲時間、大小。
+- **Counter** — 單調遞增。事件的累計總數。
+- **Gauge** — 特定時間點的數值。目前大小、目前連線數。
+- **Histogram** — 數值的分佈情況。延遲、大小。
 
-基數（cardinality）至關重要：標籤值的每一種獨特組合都會建立一個獨立的時間序列。`tier=basic|pro|enterprise` 沒問題（3 個序列）；`userId=…` 則不行（數百萬個序列）。
+基數（Cardinality）至關重要：標籤值的每一個唯一組合都會建立一個獨立的時間序列。`tier=basic|pro|enterprise` 是沒問題的（3 個序列）；`userId=…` 則不行（數百萬個序列）。
 
 → 請參閱 [titan-metrics](../modules/metrics)。
 
 ## 追蹤 {#traces}
 
-用於找出是哪個服務的哪一次呼叫導致了緩慢或失敗。每個請求對應一筆追蹤（trace），子操作則以跨度（span）表示。
+用於找出是哪個服務的哪次呼叫導致了延遲或失敗。每個請求對應一筆追蹤（trace），子操作則對應區段（span）。
 
 ```typescript
 import { startSpan, withTrace } from '@omnitron-dev/titan/tracing';
@@ -79,9 +79,9 @@ return await withTrace(span, () => this.fetch());
 
 不要為每個函式呼叫都建立 span。應為以下項目建立 span：
 
-- 入站 RPC 呼叫（Netron 會自動處理）。
-- 出站 HTTP / DB 呼叫（由你負責）。
-- 可能會失敗的長耗時工作單元。
+- 傳入的 RPC / HTTP 呼叫（在入口中介軟體中串接 `extractTraceparent(req.headers)` + `withTrace` — Netron 在 `v0.4.46` 中不會自動擷取 `traceparent`）。
+- 傳出的 HTTP / DB / RPC 呼叫（明確注入 `formatTraceparent(currentTrace())`）。
+- 可能會失敗的長時間工作單元。
 
 → 請參閱[追蹤](../tracing.md)。
 
@@ -89,46 +89,46 @@ return await withTrace(span, () => this.fetch());
 
 標準服務會公開以下訊號：
 
-| 訊號 | 類型 | 原因 |
+| 訊號                                           | 類型      | 原因                               |
 | ---------------------------------------------- | --------- | ---------------------------------- |
-| `rpc_requests_total{method,status}` | Counter | 吞吐量、錯誤率 |
-| `rpc_request_duration_seconds{method}` | Histogram | 延遲分佈 |
-| `db.query.duration_ms{table}` | Histogram | 資料庫尾端延遲 |
-| `outbound.duration_ms{provider}` | Histogram | 第三方服務效能 |
-| `cache.hit_rate{cache}` | Gauge | 快取有效性 |
-| `app.active_connections{transport}` | Gauge | 資源使用率 |
-| `lifecycle.boot_ms` | Histogram | 啟動 SLA |
+| `rpc_requests_total{method,status}`            | Counter   | 吞吐量、錯誤率                     |
+| `rpc_request_duration_seconds{method}`         | Histogram | 延遲分佈                           |
+| `db.query.duration_ms{table}`                  | Histogram | 資料庫尾部延遲（tail latency）     |
+| `outbound.duration_ms{provider}`               | Histogram | 第三方服務效能                     |
+| `cache.hit_rate{cache}`                        | Gauge     | 快取有效性                         |
+| `app.active_connections{transport}`            | Gauge     | 資源使用率                         |
+| `lifecycle.boot_ms`                            | Histogram | 啟動 SLA                           |
 
-`rpc_requests_total` / `rpc_request_duration_seconds` 這組指標會由 `titan-metrics` 自動發送（請注意：持續時間依照 Prometheus 慣例以**秒**為單位）。其餘項目則為你為各服務串接的訊號範例名稱。自訂指標用於領域特定的量化數據。
+`rpc_requests_total` / `rpc_request_duration_seconds` 這組指標會由 `titan-metrics` 自動發出（注意：遵循 Prometheus 慣例，持續時間的單位為**秒**）。其餘則為你在各服務中自行串接的訊號範例名稱。自訂指標用於記錄特定領域的數值。
 
-## 告警政策 {#alerting-policy}
+## 告警策略 {#alerting-policy}
 
-針對以下情況觸發告警：
+應針對以下項目設定告警：
 
-- **錯誤率** —— `rpc_requests_total{status=error}` 除以 `rpc_requests_total` 超過閾值。
-- **延遲** —— `rpc_request_duration_seconds` 的 p99 > SLO。
-- **資源耗盡** —— 連線池已滿、佇列深度過高。
-- **健康狀態** —— 就緒狀態（readiness）轉變為 `unhealthy`。
+- **錯誤率** — `rpc_requests_total{status=error}` 除以 `rpc_requests_total` 超過閾值。
+- **延遲** — `rpc_request_duration_seconds` 的 p99 > SLO。
+- **資源耗盡** — 連線池已滿、佇列深度過高。
+- **健康狀態** — 就緒檢查（readiness）切換為 `unhealthy`。
 
-不要針對以下情況觸發告警：
+不要針對以下項目設定告警：
 
-- 單筆日誌行（日誌用於調查問題，而非用於告警）。
-- 非錯誤性的計數器速率變化（資訊層級的變動不應呼叫值班人員）。
-- 無關痛癢的微小偏差（延遲增加 5% 屬於正常雜訊）。
+- 個別的日誌行（日誌用於事後調查，而非告警）。
+- 非錯誤性的計數器速率變化（資訊層級的變動不需要半夜叫醒任何人）。
+- 細微的波動（延遲增加 5% 屬於正常雜訊）。
 
 ## 關聯性 {#correlation}
 
-三大支柱透過共用的識別碼彼此關聯：
+這三大支柱透過共用的識別碼相互關聯：
 
-- **`traceId`** —— 在同一筆追蹤中的每一行日誌與每一個 span 都相同。
-- **`service` / `method`** —— 在指標上作為標籤，在日誌上作為欄位。
-- **`userId` / `requestId`** —— 日誌上的欄位與 span 的屬性。
+- **`traceId`** — 在同一筆追蹤中的所有日誌行與所有 span 之間保持一致。
+- **`service` / `method`** — 指標上的標籤，日誌上的欄位。
+- **`userId` / `requestId`** — 日誌上的欄位以及 span 屬性。
 
-實務運作方式：儀表板（指標）上出現一個緩慢的請求時，它會帶有一個 `traceId`；依據該筆追蹤（spans）找出時間花在哪裡；再透過 `traceId` 拉取日誌，查看每個 span 內具體發生了什麼事。
+在實務上：你在儀表板（指標）中發現一個緩慢的請求帶有 `traceId`；依據該 ID 調出追蹤（span）以查看時間花在哪裡；再依據 `traceId` 調出日誌，查看每個 span 中具體發生了什麼事。
 
 ## 反模式 {#anti-patterns}
 
-- **只用單一支柱。** 只有日誌：無法彙總。只有指標：無法調查原因。只有追蹤：無法量化統計。三者皆須併用。
-- **將日誌當作指標使用。** 計算 `grep error /var/log/app.log` 既慢又脆弱，而且容易遺漏資料。請改為發送計數器並對其設定告警。
-- **將指標當作日誌使用。** 帶有 `userId` 標籤的指標會產生高基數的時間序列，進而撐爆指標後端系統。針對每位使用者的資料請改用日誌。
-- **未經取樣就進行追蹤。** 每一個 span 最終都會進入收集器（collector），帶來真實的成本負擔。達到一定規模時請進行取樣（relay 會處理這部分）。
+- **只用單一支柱。** 只有日誌：無法彙總。只有指標：無法深入調查。只有追蹤：無法量化統計。三者必須並用。
+- **把日誌當指標用。** 透過 `grep error /var/log/app.log` 來計數既慢又脆弱，還容易遺漏資料。應發出計數器（counter），並針對計數器設定告警。
+- **把指標當日誌用。** 帶有 `userId` 標籤的指標會產生高基數時間序列，進而撐爆指標後端。請使用日誌記錄個別使用者的資料。
+- **未經取樣就進行追蹤。** 每個 span 最終都會進入收集器（collector）；這會帶來實質的成本。規模化時請務必進行取樣（relay 會處理此部分）。

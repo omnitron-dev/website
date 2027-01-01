@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "zh-tw/tutorial/tests"
 slug: "/zh-tw/docs/tutorial/tests"
 title: "5. 測試"
-description: "為您建置的堆疊提供單元／模組／整合／端對端（E2E）測試涵蓋率。"
+description: "為您建置的堆疊提供單元 / 模組 / 整合 / E2E 測試涵蓋範圍。"
 locale: "zh-tw"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # 步驟 5 — 測試 {#step-5-tests}
 
-完成本步驟後，應用程式在[測試金字塔](../testing/index.md)的每個層級都將具備測試。
+完成本步驟後：應用程式將具備[測試金字塔](../testing/index.md)各個層級的測試。
 
 ## 新增 Vitest {#add-vitest}
 
@@ -27,7 +27,7 @@ cd ../..
 
 ## 編譯後端裝飾器 {#compile-backend-decorators}
 
-Titan 的建構函式注入需要產生的裝飾器中繼資料（decorator metadata）。請針對 TypeScript 的編譯輸出執行後端測試，而不要依賴 Vitest 預設的 TypeScript 轉換。
+Titan 的建構子注入需要產生的裝飾器中繼資料（metadata）。請針對 TypeScript 編譯後的輸出執行後端測試，而不要依賴 Vitest 預設的 TypeScript 轉換。
 
 `apps/api/tsconfig.test.json`：
 
@@ -48,9 +48,9 @@ export default defineConfig({
 });
 ```
 
-將 API 的測試指令碼設定為
+將 API 的測試腳本設為
 `"test": "tsc6 -p tsconfig.test.json && vitest run"`，並將 `.test-build/`
-加入 `.gitignore`。執行儲存庫（repository）或整合測試前，請先將 `DATABASE_URL` 設為可拋棄式資料庫；下列測試不會回復（roll back）其寫入操作。
+加入 `.gitignore`。執行儲存庫或整合測試前，請先將 `DATABASE_URL` 設為拋棄式資料庫；下方的測試不會回滾（roll back）其寫入操作。
 
 ## 儲存庫整合測試（api） {#repository-integration-test-api}
 
@@ -92,11 +92,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` 本身沒有交易模式：隔離是儲存庫的職責。`@omnitron-dev/titan-database`
-提供了 `withTransaction`，因此您可以將測試主體包裝起來讓它自動回復（roll back），或將測試指向之後會刪除的結構描述（schema）——
-`app.addCleanup(fn)` 會在 `close()` 中執行清理（teardown）。
+`TestApplication` 本身沒有交易模式：隔離性由儲存庫（repository）自行負責。`@omnitron-dev/titan-database`
+提供了 `withTransaction`，因此您可以將測試主體包裝起來讓它自動回滾，或是將測試指向一個事後刪除的結構描述（schema）——
+`app.addCleanup(fn)` 會在 `close()` 時執行清理作業。
 
-## 使用模擬物件（Mock）進行服務測試 {#service-test-with-mocks}
+## 使用模擬物件的服務測試 {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`：
 
@@ -120,17 +120,17 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-純相依性注入（DI）測試——無需真實資料庫，也無需真實的 Application。
+純粹的 DI 測試 — 不需要真實資料庫，也不需要真實的 Application。
 
-## 整合測試（透過網路連線真實 API） {#integration-test-real-api-over-the-wire}
+## 整合測試（透過網路連線的真實 api） {#integration-test-real-api-over-the-wire}
 
-此範例會測試步驟 2 中的公開服務。在步驟 3 加入驗證機制後，請在發出受保護的呼叫前，先使用預先填入的測試帳號登入並附加其權杖（token）。請使用可拋棄式的測試資料庫。
+此範例會測試來自步驟 2 的公開服務。在步驟 3 加入驗證機制後，請使用預先植入（seeded）的測試帳號登入並夾帶其權杖（token），再發送受保護的呼叫。請使用拋棄式測試資料庫。
 
 `apps/api/test/users.integration.test.ts`：
 
@@ -146,7 +146,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -177,13 +180,13 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-真實的網路傳輸格式、真實的序列化與真實的錯誤往返傳遞。
-能捕捉到單元測試容易遺漏的一類錯誤。
+真實的傳輸格式、真實的序列化與真實的錯誤往返傳遞。
+這能捕捉到單元測試會遺漏的錯誤類型。
 
 ## 前端元件測試 {#frontend-component-test}
 
@@ -223,7 +226,7 @@ describe('<UsersPage>', () => {
 });
 ```
 
-Web 應用程式的 Vitest 設定檔：
+Web 應用程式的 Vitest 設定：
 
 `apps/web/vitest.config.ts`：
 
@@ -240,7 +243,7 @@ export default defineConfig({
 });
 ```
 
-## 端對端（E2E）測試（Playwright） {#e2e-test-playwright}
+## E2E 測試（Playwright） {#e2e-test-playwright}
 
 ```bash
 cd apps/web
@@ -302,7 +305,7 @@ pnpm exec playwright test
 
 ## 跨執行時期測試（公用程式） {#cross-runtime-test-a-utility}
 
-若您發布了供 Bun / Deno 使用者使用的公用程式套件：
+如果您發佈供 Bun / Deno 使用者取用的公用程式套件：
 
 `packages/api-contracts/test/cross.test.ts`：
 
@@ -317,7 +320,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-透過配接器（adapter）在 Node + Bun + Deno 上執行（在 Vitest 下執行 `loadRuntimeAdapter()` 時，請於套件的 Vitest 設定檔中啟用 `globals: true`）。
+透過轉接器（adapter）在 Node + Bun + Deno 上執行（在 Vitest 下執行 `loadRuntimeAdapter()` 時，請在套件的 Vitest 設定中啟用 `globals: true`）。
 
 ## CI 工作流程 {#ci-workflow}
 
@@ -362,15 +365,15 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## 涵蓋內容總覽 {#what-we-covered}
+## 我們涵蓋了哪些內容 {#what-we-covered}
 
-| 層級 | 測試內容 | 速度 |
+| 層級 | 內容 | 速度 |
 | ----- | ---- | ----- |
-| 單元測試（Unit） | 使用模擬（mock）repo 的 `UsersService.findById` | 毫秒級（ms） |
-| 儲存庫測試（Repository） | 搭配可拋棄式資料庫的 `UserRepo` | 數十毫秒 |
-| 整合測試（Integration） | 完整應用程式 + Netron 用戶端 | 數百毫秒 |
-| 元件測試（Component） | 搭配模擬（mock）服務的 `<UsersPage>` | 數十毫秒 |
-| 端對端測試（E2E） | 真實瀏覽器 → 真實 API | 秒級 |
+| 單元測試 | 使用模擬（mock）repo 的 `UsersService.findById` | 毫秒級 |
+| 儲存庫測試 | 使用拋棄式資料庫的 `UserRepo` | 數十毫秒 |
+| 整合測試 | 完整應用程式 + Netron 用戶端 | 數百毫秒 |
+| 元件測試 | 使用模擬（mock）服務的 `<UsersPage>` | 數十毫秒 |
+| E2E 測試 | 真實瀏覽器 → 真實 api | 秒級 |
 
 執行測試套件：
 
@@ -392,6 +395,6 @@ git commit -m "step 5: tests across the pyramid"
 | 症狀 | 解決方式 |
 | ------- | --- |
 | 測試中出現 `cannot find module '@my-platform/api-contracts'` | 確認在新增工作區相依套件後已執行 `pnpm install` |
-| Vitest 卡住（hang） | 等待用戶端斷線與應用程式關閉；釋放測試建立的所有資料庫連線 |
-| Playwright 無法啟動伺服器 | 確認 `webServer.url` 與實際相符 |
-| React 測試出現 `act()` 警告 | 改用 `findBy*`（非同步）取代 `getBy*`（同步） |
+| Vitest 停止回應（hangs） | 等待用戶端中斷連線並關閉應用程式；釋放測試建立的任何資料庫連線 |
+| Playwright 無法啟動伺服器 | 確認 `webServer.url` 與實際情況相符 |
+| React 測試中出現 `act()` 警告 | 改用非同步的 `findBy*`，不要使用同步的 `getBy*` |

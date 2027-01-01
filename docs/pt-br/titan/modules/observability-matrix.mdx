@@ -3,10 +3,10 @@ sidebar_position: 6
 id: "pt-br/titan/modules/observability-matrix"
 slug: "/pt-br/docs/titan/modules/observability-matrix"
 title: "Matriz de observabilidade"
-description: "O que cada módulo registra em logs, emite como eventos e grava como métricas."
+description: "O que cada módulo registra em log, emite como eventos e grava como métricas."
 locale: "pt-br"
 canonicalId: "titan/modules/observability-matrix"
-canonicalSha256: "ce518d1538ce519a"
+canonicalSha256: "2e47804d1a381bf3"
 ---
 
 # Matriz de observabilidade {#observability-matrix}
@@ -20,23 +20,23 @@ saúde exportado não é registrado automaticamente por outro módulo.
 
 | Pacote | Ler/observar | Limite de integração |
 | --- | --- | --- |
-| `titan-auth` | Resultado/erros de verificação JWT, `getCacheStats()` | Sem exportador automático de métricas |
+| `titan-auth` | Resultado/erros da verificação JWT, `getCacheStats()` | Sem exportador automático de métricas |
 | `titan-cache` | Estatísticas por cache/globais e eventos de cache; classes auxiliares de saúde | Registrar/conectar explicitamente |
-| `titan-database` | Falhas de conexão/consulta e instrumentação configurada | O indicador de saúde do banco de dados fica em `titan-health` |
-| `titan-discovery` | Eventos de descoberta e logs de heartbeat/registro | Pub/sub deve estar habilitado; a inicialização da integração pode falhar de forma independente |
+| `titan-database` | Falhas de conexão/consulta e instrumentação configurada | Exporta seu próprio `DatabaseHealthIndicator` (`DATABASE_HEALTH_INDICATOR`) além do indicador do `titan-health`; registre explicitamente no `HealthService` |
+| `titan-discovery` | Eventos de descoberta e logs de heartbeat/registro | O pub/sub deve estar habilitado; a inicialização da integração pode falhar de forma independente |
 | `titan-events` | `getStatistics()`, histórico do emissor configurado | Observações em processo |
-| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Baseado em pull; sem evento de mudança de saúde nem listener HTTP |
+| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Baseado em consulta (pull); sem evento de mudança de saúde nem listener HTTP |
 | `titan-lock` | Resultados de aquisição/renovação/liberação, logs do FailureTracker | Sem exportador de métricas nem hook de ciclo de vida para liberar tudo |
 | `titan-lumen` | Resultados e erros publicados pelo serviço de documentos | O host é responsável pela telemetria operacional |
-| `titan-mailer` | Resultado de envio, status/saúde da outbox, observador de entrega | Aceitação SMTP não equivale à entrega na caixa de entrada |
-| `titan-metrics` | Histórico/snapshot, texto do registro, status do armazenamento | Registro explícito de negócio/RPC e configuração de SQL |
-| `titan-notifications` | Resultados de envio, diagnósticos de transporte, indicador de saúde fornecido | Contratos distintos de produtor/canal/worker de eventos |
-| `titan-pm` | Eventos de manager, supervisor e pool; métricas de processo | Inscreva-se no objeto que emite o evento |
-| `titan-ratelimit` | Resultado da verificação, `getStats()`, estatísticas de camada | Sem dashboard/exportador automático |
+| `titan-mailer` | Resultado de envio, status/saúde da caixa de saída (outbox), observador de entrega | Aceitação SMTP não garante entrega na caixa de entrada |
+| `titan-metrics` | Histórico/snapshot, texto do registro, status de armazenamento | Registro explícito de negócio/RPC e conexão SQL |
+| `titan-notifications` | Resultados de envio, diagnósticos de transporte, indicador de saúde fornecido | Contratos distintos de produtor/canal/event-worker |
+| `titan-pm` | Eventos do gerenciador, supervisor e pool; métricas de processo | Inscreva-se no objeto que emite o evento |
+| `titan-ratelimit` | Resultado da verificação, `getStats()`, estatísticas de camada (tier) | Sem painel/exportador automático |
 | `titan-redis` | Estado e erros da conexão gerenciada | O indicador de saúde precisa receber um cliente |
-| `titan-scheduler` | Eventos do registro e `getMetrics()` | A aplicação faz a ponte para o armazenamento externo |
+| `titan-scheduler` | Eventos do registro e `getMetrics()` | A aplicação faz a ponte com o armazenamento externo |
 | `titan-storage` | Resultados/erros por operação e `getStorageInfo()` | Leituras de uso não são cotas atômicas |
-| `titan-telemetry-relay` | `stats()` incluindo erro de entrega e contadores de perda | Sem sink externo integrado nem inscrição automática em módulos |
+| `titan-telemetry-relay` | `stats()` incluindo contadores de erro de entrega e perda | Sem sink externo integrado nem inscrição automática de módulo |
 
 Config expõe `onChange`; Logger expõe registros estruturados, saúde dos sinks e
 status de flush. Esses sinais têm responsabilidade e persistência separadas.
@@ -45,11 +45,11 @@ status de flush. Esses sinais têm responsabilidade e persistência separadas.
 
 ### `titan-pm` — observações de processo {#titan-pm--the-most-chatty-module}
 
-`ProcessManager` emite eventos de ciclo de vida do processo, como `process:crash`.
-`ProcessSupervisor` e um pool têm seus próprios emissores; nem todos os seus
-eventos de filho/pool são encaminhados pelo manager. Inscreva-se no objeto
-retornado pela API que você usa. `ProcessManager.getMetrics(processId)` solicita
-leituras de processo ao proxy do worker e pode retornar null.
+`ProcessManager` emite eventos de ciclo de vida de processo, como `process:crash`.
+`ProcessSupervisor` e um pool têm seus próprios emissores; nem todos os eventos
+de filhos/pool são encaminhados pelo gerenciador. Inscreva-se no objeto retornado
+pela API que você usa. `ProcessManager.getMetrics(processId)` solicita leituras
+do processo ao proxy do worker e pode retornar null.
 
 ```typescript
 pm.on('process:crash', (info, error) => {
@@ -57,63 +57,59 @@ pm.on('process:crash', (info, error) => {
 });
 ```
 
-Um evento de saúde, a responsividade de um worker e a conclusão de uma requisição
-específica são observações diferentes. Veja [PM](./pm.mdx) para supervisão e
-admissão em pool.
+Um evento de saúde, a capacidade de resposta de um worker e a conclusão de uma
+requisição específica são observações diferentes. Consulte [PM](./pm.mdx) para
+supervisão e admissão no pool.
 
 ### `titan-notifications` {#titan-notifications}
 
-`NOTIFICATIONS_EVENTS` nomeia tópicos de ciclo de vida em um `EventsService`
-opcional. Tópicos de transporte consumidos por `@OnNotification` são outro canal.
-O host deve registrar os handlers decorados; metadados sozinhos não criam uma
-inscrição.
+`NOTIFICATIONS_EVENTS` nomeia tópicos de ciclo de vida em um `EventsService` opcional.
+Os tópicos de transporte consumidos por `@OnNotification` são um canal diferente. O host
+precisa registrar handlers decorados; metadados por si só não criam uma inscrição.
 
-Resolva `NOTIFICATIONS_HEALTH` e registre esse indicador explicitamente com o
-`HealthService`. Ele inclui falhas de transporte e do observador. Status de envio,
-status por canal, persistência em banco de dados e entrega ao destinatário são
-limites distintos. O tratamento de poison-message do worker de eventos autônomo
-não é o mesmo que a DLQ do Rotif. Veja [notificações](./notifications.mdx).
+Resolva `NOTIFICATIONS_HEALTH` e registre esse indicador explicitamente no
+`HealthService`. Ele inclui falhas de transporte e de observadores. O status de envio,
+o status por canal, a persistência em banco de dados e a entrega ao destinatário são
+limites distintos. O tratamento de mensagens inválidas (poison-message) do event worker
+autônomo não é igual à DLQ do Rotif. Consulte [notificações](./notifications.mdx).
 
 ### `titan-discovery` {#titan-discovery}
 
-O serviço registra em log o registro, falhas de heartbeat e encerramento. Com
-pub/sub habilitado, ele emite `discovery:event` para eventos de registro
-recebidos. Por padrão, o pub/sub fica desabilitado. Um heartbeat interrompido e o
-TTL do Redis controlam a obsolescência do registro; isso não é uma sonda de
-saúde do handler da aplicação.
+O serviço registra em log o registro, falhas de heartbeat e encerramento. Com o
+pub/sub habilitado, ele emite `discovery:event` para eventos de registro recebidos.
+Por padrão, o pub/sub fica desabilitado. Um heartbeat interrompido e o TTL do Redis
+governam a obsolescência do registro; isso não é uma sonda de saúde do handler da
+aplicação.
 
-O módulo tenta a integração com o Netron separadamente e pode continuar quando
-essa inicialização falha. Verifique os caminhos de descoberta e do Netron de
-forma independente.
+O módulo tenta a integração com o Netron separadamente e pode continuar quando essa
+inicialização falha. Verifique os caminhos de descoberta e do Netron de forma independente.
 
 ### `titan-events` {#titan-events}
 
-`EventsService.getStatistics(event?)` informa suas contagens de eventos em memória
-e observações de handlers. Quando o histórico do emissor está habilitado,
-`getHistory` e `replayEvents` operam na memória retida desse emissor.
-`EventHistoryService` é um serviço adicional exportado; sua existência não torna
-o histórico durável. Aguarde com `await` a emissão assíncrona para observar a
-rejeição de um handler. Efeitos da aplicação já confirmados não são revertidos
-por um handler que falhou.
+`EventsService.getStatistics(event?)` informa suas contagens de eventos em memória e
+observações de handlers. Quando o histórico do emissor está habilitado, `getHistory`
+e `replayEvents` operam sobre a memória retida por esse emissor. `EventHistoryService`
+é um serviço adicional exportado; sua existência não torna o histórico durável.
+Aguarde a emissão assíncrona para observar a rejeição de handlers. Efeitos da aplicação
+já confirmados não são revertidos por um handler que falhou.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.getMetrics()` lê as métricas do agendador quando disponíveis.
-O registro publica eventos de agendador/job; a inicialização registra em log as
-contagens de jobs descobertos. Nenhum desses dados é gravado automaticamente no
-`titan-metrics`.
+`SchedulerService.getMetrics()` lê métricas do agendador quando disponíveis. O
+registro publica eventos do agendador/job; a inicialização registra em log as contagens
+de jobs descobertos. Nenhum desses dados é gravado automaticamente no `titan-metrics`.
 
-Observe se o job esperado foi registrado, se um disparo agendado foi executado e
-se o efeito de negócio foi confirmado. Essas observações não podem ser inferidas
-apenas por um agendador em execução ou por um lock no Redis.
+Observe que o job esperado foi registrado, que uma execução agendada foi disparada e
+que seu efeito de negócio foi confirmado. Essas observações não podem ser inferidas
+apenas a partir de um agendador em execução ou de um lock no Redis.
 
 ### `titan-cache` {#titan-cache}
 
-Leia `cache.getStats()` ou `CacheService.getGlobalStats()` e inscreva-se por
-meio de `CacheService.on(...)` nos eventos de cache que ele encaminha. As
-estatísticas são locais ao processo. Um miss de L2 pode significar dados ausentes
-ou falha no backend; algumas operações de L2 capturam falhas. Não interprete a
-taxa de acertos como disponibilidade do backend.
+Leia `cache.getStats()` ou `CacheService.getGlobalStats()` e inscreva-se via
+`CacheService.on(...)` nos eventos de cache que ele encaminha. As estatísticas são
+locais ao processo. Um miss em L2 pode significar dados ausentes ou uma falha de
+backend; algumas operações L2 capturam falhas. Não interprete a taxa de acertos
+(hit rate) como disponibilidade do backend.
 
 O pacote exporta `CacheHealthIndicator` e `MultiTierCacheHealthIndicator`.
 Conecte o auxiliar escolhido explicitamente; importar os módulos de cache e de
@@ -121,48 +117,47 @@ saúde não realiza esse registro.
 
 ### `titan-lock` {#titan-lock}
 
-O serviço usa o `FailureTracker` do Titan para relatar falhas repetidas do Redis
-e sua recuperação, em vez de registrar cada erro idêntico. Uma aquisição retorna
-um ID de proprietário ou nenhuma concessão; os chamadores também precisam tratar
-falhas de renovação/liberação. Essas são leituras de coordenação, não evidência
-de que um efeito externo ocorreu uma única vez. Nenhum exportador de métricas é
-instalado.
+O serviço usa o `FailureTracker` do Titan para relatar falhas repetidas do Redis e
+sua recuperação, em vez de registrar em log cada erro idêntico. Uma aquisição retorna
+um ID de proprietário ou nenhuma concessão (lease); os chamadores também devem tratar
+falhas de renovação/liberação. Essas são leituras de coordenação, não evidência de que
+um efeito externo ocorreu uma única vez. Nenhum exportador de métricas é instalado.
 
 ### `titan-database` {#titan-database}
 
-Falhas de consulta se propagam pela API de banco de dados. Os logs e a
-instrumentação de consulta/transação dependem da configuração do gerenciador e
-do caminho selecionado. Use o `DatabaseHealthIndicator` exportado por
-`titan-health` com a conexão real; ele não é uma exportação nem um provedor
-automático do `titan-database`.
+Falhas de consulta se propagam pela API do banco de dados. O logging e a instrumentação
+de consultas/transações dependem da configuração do gerenciador e do caminho
+selecionado. Tanto o `titan-database` (via `DatabaseHealthIndicator` /
+`DATABASE_HEALTH_INDICATOR`, registrado como provedor singleton) quanto o `titan-health`
+exportam um `DatabaseHealthIndicator`, mas nenhum deles se registra automaticamente no
+`HealthService` — conecte o indicador explicitamente à sua conexão.
 
-Uma verificação de conectividade bem-sucedida não garante que o schema esteja
-pronto, o resultado de uma migração ou o desfecho durável de uma transação de
-negócio. Use as APIs de prontidão do banco de dados e de transação para suas
-respectivas verificações.
+Uma verificação de conectividade bem-sucedida não garante que o schema esteja pronto,
+o resultado de uma migração ou o desfecho durável de uma transação de negócio. Use as
+APIs de prontidão do banco de dados e de transações para suas respectivas verificações.
 
 ### `titan-redis` {#titan-redis}
 
-O gerenciador relata conexões/reconexões/erros por meio do logger configurado.
-Use `RedisHealthIndicator` com o cliente selecionado para uma verificação sob
-demanda. A prontidão da conexão não garante que uma notificação foi roteada, que
-um stream a reteve ou que um lock ainda tem proprietário. Observe a operação do
-módulo consumidor.
+O gerenciador relata conexão/reconexão/erros por meio do logger configurado. Use
+`RedisHealthIndicator` com o cliente selecionado para uma verificação sob demanda.
+A prontidão da conexão não garante que uma notificação foi roteada, que um stream a
+reteve ou que um lock ainda pertence ao proprietário. Observe a operação do módulo
+consumidor.
 
 ### `titan-auth` {#titan-auth}
 
 `JWTService.getCacheStats()` expõe leituras do cache de verificação. Erros de
-verificação e inicialização de chaves/JWKS podem ser registrados pelo logger
-configurado. O cache é local e nenhum exportador de métricas é instalado. A
-remoção/expiração do cache não equivale à revogação de token; verificações de
+verificação e inicialização de chaves/JWKS podem ser registrados por meio do logger
+configurado. O cache é local e nenhum exportador de métricas é instalado.
+Despejo/expiração do cache não equivale à revogação de token; verificações de
 autoridade de sessão seguem um caminho separado.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`RateLimitService.getStats()` e as estatísticas de camada expõem verificações
-locais e contagens de permitidos e negados. Os resultados das verificações
-trazem informações de cota e retry/reset. O armazenamento Redis relata erros de
-conexão por meio de seu logger, mas isso não garante um fluxo de logs por
+`RateLimitService.getStats()` e as estatísticas de camada (tier) expõem verificações
+locais e contagens de permitidos e negados. Os resultados das verificações trazem
+informações de cota restante e tentativa/redefinição. O armazenamento Redis relata
+erros de conexão por meio de seu logger, mas isso não garante um fluxo de logs por
 negação nem uma integração automática de métricas.
 
 ### `titan-metrics` {#titan-metrics}
@@ -172,60 +167,56 @@ negação nem uma integração automática de métricas.
 `MetricsService.getStorageStatus()` informa durabilidade, amostras/bytes na fila,
 gravações concluídas, falhas de nova tentativa, perdas conhecidas e erros de
 retenção/callback. Erros em segundo plano também chegam a `onError`; falhas
-explícitas de gravação/flush são rejeitadas. O Omnitron registra falhas
-estruturadas com limitação de taxa e expõe a mesma leitura por meio da saúde do
-daemon, CLI e Console. Flushes normais bem-sucedidos permanecem silenciosos.
+explícitas de gravação/flush são rejeitadas. O Omnitron registra falhas estruturadas
+com limitação de taxa e expõe a mesma leitura pela saúde do daemon, CLI e Console.
+Flushes normais bem-sucedidos permanecem silenciosos.
 
 O coletor de processo (`collection: { process: true }`) registra, para o próprio
 processo do daemon: `heap_used_bytes`, `heap_total_bytes`, `rss_bytes`,
-`external_bytes`, `cpu_percent`, `uptime_seconds`. O coletor de
-filho/orquestrador (`system: true`) registra adicionalmente `memory_bytes`,
-`rpc_requests_total`, `rpc_errors_total` e `app_status` por aplicativo
-supervisionado. O lag do event loop não é coletado pelo coletor integrado.
+`external_bytes`, `cpu_percent`, `uptime_seconds`. O coletor de filhos/orquestrador
+(`system: true`) registra adicionalmente `memory_bytes`, `rpc_requests_total`,
+`rpc_errors_total` e `app_status` por aplicação supervisionada. O atraso do event
+loop não é coletado pelo coletor integrado.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Leia `stats()` para obter `totalEmitted`, `totalSent`, `totalFailed`,
-`totalReceived`, `transportConnected`, `lastError`, descartes de buffer e dados
-de retenção/remoção do WAL. O serviço não publica esses dados automaticamente
-nas métricas do Titan. Ele estende um emissor de eventos, mas essa herança não é
-um fluxo documentado de eventos do WAL.
+Leia `stats()` para obter `totalEmitted`, `totalSent`, `totalFailed`, `totalReceived`,
+`transportConnected`, `lastError`, descartes de buffer e dados de retenção/despejo de WAL.
+O serviço não publica esses dados automaticamente nas métricas do Titan. Ele estende um
+emissor de eventos, mas essa herança não é um fluxo documentado de eventos de WAL.
 
-Leia [entrega e recuperação](./telemetry-relay.mdx#delivery-and-recovery) antes
-de interpretar uma entrada em buffer, um registro do WAL ou uma confirmação como
-entrega durável.
+Leia [entrega e recuperação](./telemetry-relay.mdx#delivery-and-recovery) antes de
+interpretar uma entrada em buffer, registro de WAL ou confirmação como entrega durável.
 
 ### `titan-health` {#titan-health}
 
-`check()` retorna a agregação do pior status, resultados por indicador,
-timestamp, latência agregada e uptime. `checkOne()` retorna o resultado de um
+`check()` retorna a agregação de pior status, resultados por indicador, timestamp,
+latência agregada e tempo de atividade. `checkOne()` retorna o resultado de um
 indicador. A latência e os detalhes individuais dependem do indicador.
 
-O serviço converte falhas/timeouts de indicadores em resultados não saudáveis;
-ele não emite `health:changed`, não registra em log todos os resultados
-degradados nem exporta a latência das verificações. Faça polling e encaminhe as
-observações explicitamente. Um timeout não cancela trabalho arbitrário dentro do
-indicador.
+O serviço converte falhas/timeouts de indicadores em resultados não saudáveis; ele não
+emite `health:changed`, não registra em log todo resultado degradado nem exporta a
+latência das verificações. Consulte-o periodicamente e encaminhe as observações
+explicitamente. Um timeout não cancela trabalho arbitrário dentro do indicador.
 
 ### `titan-mailer` {#titan-mailer}
 
 `PostgresMailOutbox.status`, `failed` e `health` descrevem a fila durável.
-`onDelivery` informa resultados confirmados sem o conteúdo da mensagem. A
-aplicação encaminha esses eventos para o Logger; eles são separados da entrega
-na caixa de entrada via SMTP.
+`onDelivery` relata resultados confirmados sem o conteúdo da mensagem. A aplicação
+encaminha esses eventos ao Logger; eles são distintos da entrega na caixa de entrada
+via SMTP.
 
 ### `titan-storage` {#titan-storage}
 
-Inspecione os resultados da operação e os erros por chave de `deleteMany`.
-`getStorageInfo` retorna dados de uso do backend; o uso do S3 é armazenado em
-cache e não é uma verificação atômica de cota.
+Inspecione os resultados das operações e os erros por chave retornados por `deleteMany`.
+`getStorageInfo` retorna dados de uso do backend; o uso do S3 é armazenado em cache e
+não constitui uma verificação atômica de cota.
 
 ### `titan-lumen` {#titan-lumen}
 
-Observe os resultados reais de RPC de documento/acesso/edição ao vivo. O módulo
-não fornece exportador automático de métricas nem indicador de saúde; o host
-conecta suas verificações operacionais ao corpus configurado e ao armazenamento
-de autoria.
+Observe os resultados reais de RPC de documento/acesso/edição ao vivo. O módulo não
+fornece exportador automático de métricas nem indicador de saúde; o host conecta suas
+verificações operacionais em torno do corpus e do armazenamento de autoria configurados.
 
 ## Módulos integrados {#built-in-modules}
 
@@ -248,22 +239,22 @@ Logs notáveis:
 
 ### `logger` {#logger}
 
-`LoggerService.getSinkHealth()` relata erros de sink, bytes descartados/não
-confirmados e estado de entrega; `flush()` aguarda as barreiras de entrega
-configuradas e relata falhas. Leia esses recibos quando a persistência for
-importante. A saída JSON por si só não comprova que um
-arquivo/banco de dados/exportador downstream aceitou o registro.
+`LoggerService.getSinkHealth()` informa erros de sink, bytes descartados/não
+confirmados e o estado de entrega; `flush()` aguarda as barreiras de entrega
+configuradas e relata falhas. Leia esses recibos quando a persistência for importante.
+A saída em JSON por si só não é evidência de que um arquivo, banco de dados ou
+exportador downstream aceitou o registro.
 
-Use `createNullLogger()` apenas quando descartar logs for intencional, como em
-um teste unitário focado. Configure processadores e destinos explicitamente.
+Use `createNullLogger()` apenas quando descartar logs for intencional, como em um
+teste unitário focado. Configure processadores e destinos explicitamente.
 
 ## Recomendações transversais {#cross-cutting-recommendations}
 
-### Inscreva-se em vez de fazer polling {#subscribe-instead-of-poll}
+### Use assinaturas em vez de polling {#subscribe-instead-of-poll}
 
-Use inscrições onde o objeto proprietário emite o evento e polling onde
-existe apenas uma API de snapshot. Um evento de pool pertence ao pool, um evento
-de filho de supervisor pertence ao supervisor, e um resultado de saúde pertence a
+Use assinaturas quando o objeto proprietário emitir o evento e polling quando
+houver apenas uma API de snapshot. Um evento de pool pertence ao pool, um evento
+de filho de supervisor pertence ao supervisor e um resultado de saúde pertence a
 uma verificação explícita. Não invente um nome de evento a partir do método
 correspondente ou do status do resultado.
 
@@ -278,29 +269,28 @@ pm.on('process:crash', () => {
 ```
 
 O registro acumula esse contador; o histórico enfileira os incrementos fornecidos.
-Faça o flush antes de ler o histórico recente. A ponte é código da aplicação, e
-uma inscrição repetida contaria os eventos em dobro.
+Faça flush antes de ler o histórico recente. A ponte faz parte do código da aplicação,
+e inscrições repetidas contariam eventos em duplicidade.
 
 ### Limiares de alerta — pontos de partida comuns {#alert-thresholds--common-starting-points}
 
-Defina os limiares a partir de medições da carga de trabalho e orçamentos de
-falha, em vez de usar uma porcentagem universal de CPU/RSS. Condições úteis
-incluem perda de armazenamento diferente de zero, falhas em gravações duráveis,
-tempo de pendência crescente, substituição repetida de workers, ausência de
-conclusão agendada e falhas terminais de e-mail retidas. Defina a janela de
-observação e a condição de recuperação para cada alerta. Nenhum backend de
-alertas é instalado por esta referência.
+Defina os limiares a partir de medições da carga de trabalho e orçamentos de falha,
+em vez de uma porcentagem universal de CPU/RSS. Condições úteis incluem perda de
+armazenamento diferente de zero, falhas em gravações duráveis, aumento do tempo de
+pendência, substituição repetida de workers, ausência de conclusão agendada e falhas
+terminais de e-mail retidas. Defina a janela de observação e a condição de recuperação
+para cada alerta. Nenhum backend de alertas é instalado por esta referência.
 
-### Não registre logs por chamada por padrão {#dont-log-per-call-by-default}
+### Não faça logging por chamada por padrão {#dont-log-per-call-by-default}
 
 Vários módulos (`titan-ratelimit`, `titan-cache`, `titan-auth`)
-permanecem silenciosos intencionalmente no nível info. O registro de logs por
-chamada na taxa de requisições é receita certa para saturação de disco/SIEM. Em
-vez disso, use contadores e logs de depuração amostrados.
+permanecem silenciosos intencionalmente no nível info. Fazer logging por chamada
+na taxa de requisições é uma receita para saturar o disco e o SIEM. Em vez disso,
+use contadores e logging de debug com amostragem.
 
 ## Veja também {#see-also}
 
-- [Boas Práticas / Observabilidade](../best-practices/observability.md) — logs, métricas e traces juntos
+- [Boas Práticas / Observabilidade](../best-practices/observability.md) — logs, métricas e traces em conjunto
 - [`titan-metrics`](./metrics.mdx) — API de registro
 - [`titan-health`](./health.mdx) — registro de indicadores
 - [`titan-telemetry-relay`](./telemetry-relay.mdx) — envio store-and-forward

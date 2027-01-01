@@ -1,36 +1,47 @@
 ---
 id: "id/titan/modules/notifications"
 slug: "/id/docs/titan/modules/notifications"
-title: "Notifikasi Titan"
-description: "Pilih channel notifikasi, kirimkan pesan, dan periksa hasil pengirimannya."
+title: "Notifikasi Titan (titan-notifications)"
+description: "Pilih saluran notifikasi, kirimkan pesan, dan periksa hasil pengirimannya."
 locale: "id"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3748e8ae0ca385bb"
+canonicalSha256: "818619ce8a22565f"
 ---
 
-# Notifikasi Titan {#titan-notifications}
+# Notifikasi Titan (titan-notifications) {#titan-notifications}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-notifications</span>
 
-Pengiriman notifikasi multi-channel (in-app, webhook, ditambah abstraksi email / SMS / push yang dapat diperluas) dengan mesin templat, pembatasan laju (*rate limiting*) berbasis Redis, preferensi per pengguna, perutean channel, pengiriman terjadwal dan siaran (*broadcast*), serta **mode worker** terpisah untuk mengonsumsi record `NotificationEvent` dari Rotif. `NotificationsService.send` memublikasikan dan dapat mengirimkan melalui channel lokal di pemanggil; hal ini tidak otomatis ditunda ke worker tersebut.
+Pengiriman notifikasi multi-saluran (in-app, webhook, serta abstraksi email /
+SMS / push yang dapat diperluas) dengan mesin templat, pembatasan laju
+berbasis Redis, preferensi per pengguna, perutean saluran, pengiriman terjadwal
+dan siaran (broadcast), serta **mode worker** terpisah untuk mengonsumsi
+rekaman `NotificationEvent` dari Rotif. `NotificationsService.send` menerbitkan
+dan dapat mengirimkan melalui saluran lokal pada pemanggil; proses ini tidak
+otomatis ditunda ke worker tersebut.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-Untuk email SMTP, gunakan [titan-mailer](./mailer.mdx): channel Nodemailer konkret, TLS ketat, templat bertipe (*typed templates*), pool terbatas, dan outbox worker tahan lama di atas transport Redis modul ini. Perubahan state bisnis dan email yang diantrekan di-commit bersama; hanya ID pengiriman buram (*opaque*) yang melewati Redis. Penerimaan SMTP bukanlah jaminan *exactly-once* atau pengiriman ke kotak masuk.
+Untuk email SMTP, gunakan [titan-mailer](./mailer.mdx): saluran Nodemailer
+konkret, TLS ketat, templat bertipe, pool terbatas, dan outbox worker yang
+tahan lama di atas transpor Redis milik modul ini. Perubahan status bisnis dan
+email yang diantrekan di-commit bersama; hanya ID pengiriman buram (opaque)
+yang melewati Redis. Penerimaan SMTP bukan jaminan pengiriman tepat satu kali
+(exactly-once) atau masuk ke kotak masuk.
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- **Pengiriman multi-channel.** Payload yang sama, channel yang berbeda per
-  pengguna (email + push untuk sebagian pengguna, in-app saja untuk yang lain).
-- **Pesan bertemplat.** Render sekali, kirim melalui channel mana saja.
-- **Alur kerja yang menghormati preferensi.** Pengguna dapat memilih keluar (*opt out*) dari
-  channel tertentu; pembatasan laju mencegah Anda melakukan spam.
-- **Pemisahan produser/worker.** Pod API memublikasikan, pod worker mengonsumsi
+- **Pengiriman multi-saluran.** Payload yang sama, saluran berbeda per
+  pengguna (email + push untuk sebagian pengguna, hanya in-app untuk lainnya).
+- **Pesan bertemplat.** Render sekali, kirim melalui saluran apa pun.
+- **Alur kerja yang menghormati preferensi.** Pengguna dapat memilih keluar
+  (opt out) dari saluran tertentu; pembatasan laju mencegah Anda melakukan spam.
+- **Pemisahan produsen/worker.** Pod API menerbitkan, pod worker mengonsumsi
   dan mengirimkan — `forRoot` dan `forWorker` mencakup kedua sisi.
 
-## Mulai cepat — produser (aplikasi yang memancarkan notifikasi) {#quickstart--producer-the-app-that-emits-notifications}
+## Mulai cepat — produsen (aplikasi yang memancarkan notifikasi) {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -79,49 +90,52 @@ class WorkerModule {}
 
 `forWorker` hanya mendaftarkan provider. Host harus me-resolve
 `NotificationWorkerService` dan memanggil `await worker.start(rawRedis, options?)`;
-`NotificationWorkerService` mengimplementasikan hook `onDestroy()` milik Titan (mendelegasikan
-ke `stop()`), dan host yang menutup klien Redis milik pemanggil secara langsung juga harus
-meng-await `worker.stop()` sebelum menutup koneksi tersebut. `stop()` langsung membatasi
-pemanggilan `start()` berikutnya, menguras (*drain*) startup, sapuan autoclaim/janitor
-`PeriodicProbe` yang diserialisasi, dan loop konsumsi, lalu **menolak (reject)**
-jika pengurasan melebihi sepuluh detik sambil tetap membatasi `start()` hingga pemanggilan
-Redis yang tertunda selesai (hasil `XREADGROUP` / `XAUTOCLAIM` yang terlambat setelah stop tetap
-tertunda di stream untuk pemulihan). Gunakan klien khusus
-untuk pembacaan pemblokiran (*blocking reads*). Layanan ini mengonsumsi skema `NotificationEvent` yang digunakan
-oleh `NotificationPublisher` (pola stream default `notify.*`), me-resolve penerima,
-menyimpan record secara persisten, dan memanggil pemberi sinyal realtime aplikasi. Layanan ini tidak mengonsumsi
-amplop `NotificationsService.send` sebagai pengirim email/SMS/push generik.
+`NotificationWorkerService` mengimplementasikan hook `onDestroy()` milik Titan
+(mendelegasikan ke `stop()`), dan host yang menutup klien Redis milik pemanggil
+secara langsung juga harus menjalankan `await worker.stop()` sebelum menutup
+koneksi tersebut. `stop()` segera memblokir pemanggilan `start()` berikutnya,
+menguras (drain) startup, penyapuan autoclaim/janitor `PeriodicProbe` yang
+diserialisasi, serta loop konsumsi, dan **menolak (reject)** jika pengurasan
+melebihi sepuluh detik sambil tetap memblokir `start()` hingga panggilan Redis
+yang tertunda selesai (hasil `XREADGROUP` / `XAUTOCLAIM` yang terlambat setelah
+berhenti tetap tertunda di stream untuk pemulihan). Gunakan klien khusus untuk
+pembacaan pemblokiran (blocking reads). Worker ini mengonsumsi skema
+`NotificationEvent` yang digunakan oleh `NotificationPublisher` (pola stream
+bawaan `notify.*`), me-resolve penerima, menyimpan rekaman secara persisten, dan
+memanggil pensinyal realtime aplikasi. Worker ini tidak mengonsumsi amplop
+`NotificationsService.send` sebagai pengirim (dispatcher) email/SMS/push generik.
 
-Worker membuat consumer group Redis tetapi tidak mendaftarkan polanya di
-registri pola aktif Rotif. `NotificationPublisher.publish` mengabaikan
-hasil tidak-ada-pola-yang-cocok (*no-matching-pattern*) yang mendasarinya. Pada instance Redis yang bersih, kombinasi ini
-karenanya bukan merupakan penyiapan pengiriman produser-ke-worker yang lengkap. Validasi perutean
-dan output yang tersimpan secara eksplisit; mengimpor kedua API saja tidak cukup.
+Worker membuat grup konsumen Redis tetapi tidak mendaftarkan polanya di
+registri pola aktif milik Rotif. `NotificationPublisher.publish` mengabaikan
+hasil no-matching-pattern yang mendasarinya. Oleh karena itu, pada instans
+Redis yang bersih, kombinasi ini bukanlah pengaturan pengiriman produsen-ke-worker
+yang lengkap. Validasi perutean dan output yang tersimpan secara eksplisit;
+mengimpor kedua API saja tidak cukup.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
-| Opsi                      | Tipe                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                |
-| `redis`                   | `RedisOptions \| string`                                                              |
-| `rateLimiter`             | `IRateLimiter`                                                                        |
-| `preferenceStore`         | `IPreferenceStore`                                                                    |
-| `channelRouter`           | `IChannelRouter`                                                                      |
-| `defaultChannels`         | `string[]` — daftar channel cadangan yang digunakan saat `options.channels` dihilangkan di `send()` |
-| `deliveryScope`           | `string` (default `'default'`) — memberi namespace pada antrean pengiriman terjadwal dan pencarian pembatalan |
-| `channels`                | `NotificationChannel[]`                                                               |
-| `enableInApp`             | `boolean` (default `true`; membutuhkan Redis)                                         |
-| `enableWebhook`           | `boolean` (default `true`)                                                            |
-| `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
-| `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
-| `templates`               | `{ enabled?, cacheEnabled?, cacheTTL? }`                                              |
-| `rateLimiterConfig`       | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }`                |
-| `preferenceStoreConfig`   | `{ keyPrefix?, defaultPreferences? }`                                                 |
-| `isGlobal`                | `boolean`                                                                             |
+| Opsi                      | Tipe                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                            |
+| `redis`                   | `RedisOptions \| string`                                                                          |
+| `rateLimiter`             | `IRateLimiter`                                                                                    |
+| `preferenceStore`         | `IPreferenceStore`                                                                                |
+| `channelRouter`           | `IChannelRouter`                                                                                  |
+| `defaultChannels`         | `string[]` — daftar saluran cadangan yang digunakan saat `options.channels` dihilangkan di `send()` |
+| `deliveryScope`           | `string` (bawaan `'default'`) — memberi namespace pada antrean pengiriman terjadwal dan pencarian pembatalan |
+| `channels`                | `NotificationChannel[]`                                                                           |
+| `enableInApp`             | `boolean` (bawaan `true`; memerlukan Redis)                                                       |
+| `enableWebhook`           | `boolean` (bawaan `true`)                                                                         |
+| `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`                          |
+| `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                                      |
+| `templates`               | `{ enabled?, cacheEnabled?, cacheTTL? }`                                                          |
+| `rateLimiterConfig`       | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }`                            |
+| `preferenceStoreConfig`   | `{ keyPrefix?, defaultPreferences? }`                                                             |
+| `isGlobal`                | `boolean`                                                                                         |
 
 Juga tersedia: `forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`.
 
-## `NotificationsService` — API produser {#notificationsservice--the-producer-api}
+## `NotificationsService` — API produsen {#notificationsservice--the-producer-api}
 
 ```typescript
 import { NotificationsService, NOTIFICATIONS_SERVICE }
@@ -142,35 +156,35 @@ class NotifyService {
 }
 ```
 
-| Metode                                                                   | Mengembalikan            |
-| ------------------------------------------------------------------------ | ------------------------ |
-| `send(recipient, payload, options?)`                                     | `Promise<SendResult>`      |
-| `broadcast(recipients[], payload, options?)`                             | `Promise<BroadcastResult>` |
-| `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
-| `cancel(notificationId)`                                                 | `Promise<boolean>`         |
-| `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Middleware transport & pembantu kesiapan (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Pembantu kotak masuk in-app (ditambah pembantu inspeksi/pemutaran ulang DLQ) |
+| Metode                                                                                                   | Nilai kembali                 |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `send(recipient, payload, options?)`                                                                     | `Promise<SendResult>`         |
+| `broadcast(recipients[], payload, options?)`                                                             | `Promise<BroadcastResult>`    |
+| `schedule(recipient, payload, scheduledAt, options?)`                                                    | `Promise<ScheduleResult>`     |
+| `cancel(notificationId)`                                                                                 | `Promise<boolean>`            |
+| `getStatus(notificationId)`                                                                              | `Promise<SendResult \| null>` |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                                                 | Middleware transpor & helper kesiapan (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount`    | Helper kotak masuk in-app (serta helper inspeksi/putar ulang DLQ) |
 
-`NotificationPayload` membutuhkan `type`, `title`, dan `message`. Tidak ada
+`NotificationPayload` memerlukan `type`, `title`, dan `message`. Tidak ada
 field `template` di dalamnya — lihat di bawah. `SendOptions` juga mendukung
 `fallbackChannels`; `SendResult` melaporkan `status` per pengiriman dan setiap
 `accountingErrors`.
 
-Alur `dispatch()` layanan ini:
+Alur `dispatch()` layanan:
 1. Memeriksa preferensi pengguna dan `globalMute`.
-2. Memilih channel dari `options.channels ?? moduleOptions.defaultChannels`
+2. Memilih saluran dari `options.channels ?? moduleOptions.defaultChannels`
    (dirutekan melalui `IChannelRouter` jika terdaftar; injeksinya bersifat
    `@Optional()`).
-3. Menyaring channel yang dipilih keluar (*opt out*) oleh penerima melalui `IPreferenceStore`.
-4. Memeriksa batas laju (*rate limits*) per channel per penerima dan mencatat pengiriman.
-5. Menyerahkan ke implementasi channel dan transport yang terdaftar.
+3. Menyaring saluran yang dinonaktifkan (opt out) oleh penerima melalui `IPreferenceStore`.
+4. Memeriksa batas laju per saluran per penerima dan mencatat pengiriman.
+5. Menyerahkan ke implementasi saluran dan transpor yang terdaftar.
 
-### Templat bersifat opt-in dan dikendalikan pemanggil {#templates-are-opt-in-and-caller-driven}
+### Templat bersifat opsional (opt-in) dan dikendalikan oleh pemanggil {#templates-are-opt-in-and-caller-driven}
 
-`send()` tidak me-render templat. `TemplateEngine` adalah layanan terpisah
-yang diekspor di bawah `NOTIFICATIONS_TEMPLATE_ENGINE`; tidak ada bagian di dalam
-paket yang memanggilnya. Anda menerapkannya sendiri lalu meneruskan hasilnya:
+`send()` tidak me-render templat. `TemplateEngine` adalah layanan terpisah yang
+diekspor di bawah `NOTIFICATIONS_TEMPLATE_ENGINE`; tidak ada bagian di dalam
+paket yang memanggilnya. Anda menerapkannya sendiri dan meneruskan hasilnya:
 
 ```typescript
 import {
@@ -198,10 +212,10 @@ class NotifyService {
 }
 ```
 
-`applyToPayload` menimpakan `title`/`message` yang telah di-render ke
-payload dan menyimpan hasil render lengkap di bawah `data._rendered`. Blok
-`templates` di opsi modul mengonfigurasi mesin tersebut
-(caching, TTL) — blok ini tidak mengaktifkan rendering di dalam `send()`.
+`applyToPayload` menimpakan `title`/`message` yang telah di-render ke payload
+dan menyimpan hasil render lengkap di bawah `data._rendered`. Blok `templates`
+dalam opsi modul mengonfigurasi mesin tersebut (caching, TTL) — blok tersebut
+tidak mengaktifkan rendering di dalam `send()`.
 
 ### `NotificationRecipient.id` adalah satu-satunya field wajib, dan bersifat krusial {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
@@ -213,35 +227,36 @@ interface NotificationRecipient {
 }
 ```
 
-Setiap langkah di atas bergantung pada `id`: bucket pembatasan laju
-(`checkLimit(recipient.id, …)`), pencarian preferensi, channel realtime
-tempat pengiriman dipublikasikan
-(`notifications.{type}.{recipient.id}`), serta pemeriksaan `canDeliver` milik
-channel in-app itu sendiri, yang secara harfiah adalah `!!recipient.id`.
+Setiap langkah di atas bergantung pada `id`: bucket batas laju
+(`checkLimit(recipient.id, …)`), pencarian preferensi, saluran realtime tempat
+pengiriman diterbitkan (`notifications.{type}.{recipient.id}`), dan pemeriksaan
+`canDeliver` milik saluran in-app itu sendiri, yang secara harfiah adalah
+`!!recipient.id`.
 
-Hal ini membuat kunci yang salah eja — misalnya `userId` — gagal secara diam-diam alih-alih bersuara:
-pengiriman berhasil di-resolve, pengiriman in-app dilewati karena gagal `canDeliver`, dan
-sisanya dipublikasikan ke `notifications.welcome.undefined`,
-di mana tidak ada subscriber yang mendengarkan. Tidak ada yang melempar error. TypeScript adalah
-satu-satunya hal yang menangkapnya, jadi jangan perlebar tipe argumen ini menjadi `any`.
+Hal itu membuat kunci yang salah ketik — misalnya `userId` — gagal secara diam-diam
+alih-alih memunculkan error: `send` berhasil diselesaikan, pengiriman in-app
+dilewati karena gagal `canDeliver`, dan sisanya diterbitkan ke
+`notifications.welcome.undefined`, tempat tidak ada pelanggan yang mendengarkan.
+Tidak ada yang melempar pengecualian. TypeScript adalah satu-satunya yang
+menangkapnya, jadi jangan perluas argumen ini menjadi `any`.
 
-## Channel {#channels}
+## Saluran {#channels}
 
-Implementasi bawaan + kelas dasar yang dapat diperluas:
+Implementasi siap pakai + basis yang dapat diperluas:
 
-| Kelas channel                | Tujuan                                             |
-| ---------------------------- | -------------------------------------------------- |
-| `InAppChannel`               | Kotak masuk in-app; daftar berbasis Redis per pengguna |
-| `WebhookChannel`             | HTTP POST bertanda tangan HMAC (`validateSSL: false` melempar error; mencoba ulang hanya pada HTTP `425`/`429`; 5xx/408/jaringan menetapkan `unconfirmed: true`; verifikasi tanda tangan dengan `verifyWebhookSignature(body, sig, secret, alg?)`) |
-| `AbstractEmailChannel`       | Kelas dasar — extend dan implementasikan `sendEmail()` |
-| `AbstractSMSChannel`         | Kelas dasar — extend dan implementasikan `sendSMS()`   |
-| `AbstractPushChannel`        | Kelas dasar — extend dan implementasikan `sendPush()`  |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test doubles      |
+| Kelas saluran                                             | Tujuan                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| `InAppChannel`                                            | Kotak masuk in-app; daftar berbasis Redis per pengguna      |
+| `WebhookChannel`                                          | HTTP POST bertanda tangan HMAC (`validateSSL: false` melempar error; mencoba ulang hanya pada HTTP `425`/`429`; 5xx/408/jaringan menyetel `unconfirmed: true`; verifikasi tanda tangan dengan `verifyWebhookSignature(body, sig, secret, alg?)`) |
+| `AbstractEmailChannel`                                    | Basis — perluas dan implementasikan `sendEmail()`           |
+| `AbstractSMSChannel`                                      | Basis — perluas dan implementasikan `sendSMS()`             |
+| `AbstractPushChannel`                                     | Basis — perluas dan implementasikan `sendPush()`            |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Test double                                                 |
 
-Channel kustom yang mengimplementasikan `NotificationChannel` secara langsung mengimplementasikan
-`isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`,
-`formatContent(notification)`, dan `send(recipient, content)` (ditambah `initialize()`
-dan `shutdown()` opsional). Ekspor root paket juga mencakup
+Saluran kustom yang mengimplementasikan `NotificationChannel` secara langsung
+mengimplementasikan `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`,
+`formatContent(notification)`, dan `send(recipient, content)` (serta
+`initialize()` dan `shutdown()` opsional). Ekspor root paket juga mencakup
 `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`,
 `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`,
 `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`,
@@ -250,28 +265,29 @@ dan `shutdown()` opsional). Ekspor root paket juga mencakup
 
 ## Templat {#templates}
 
-`TemplateEngine` adalah layanan terpisah. Aktifkan dengan `templates`, lalu daftarkan
-atau render templat dan susun payload `{ type, title, message }` yang diperlukan
-sebelum memanggil `send`. Lihat [contoh templat eksplisit](#templates-are-opt-in-and-caller-driven).
-Tidak ada field `template` pada `NotificationPayload` dan tidak ada rendering implisit
-di dalam `send`. Objek penerima membutuhkan `id`, bukan `userId`.
+`TemplateEngine` adalah layanan terpisah. Aktifkan dengan `templates`, lalu
+daftarkan atau render sebuah templat dan susun payload `{ type, title, message }`
+yang diwajibkan sebelum memanggil `send`. Lihat [contoh templat eksplisit](#templates-are-opt-in-and-caller-driven).
+Tidak ada field `template` pada `NotificationPayload` dan tidak ada rendering
+implisit di dalam `send`. Objek penerima memerlukan `id`, bukan `userId`.
 
 `schedule(recipient, payload, scheduledAt, options?)` mendelegasikan ke
-`transport.scheduledDelivery.schedule(deliveryScope, ...)` ketika transport yang dikonfigurasi
-mendukung pengiriman terjadwal; ketika channel lokal dikonfigurasi pada
-transport yang tidak mendukung pengiriman terjadwal, metode ini mengembalikan
+`transport.scheduledDelivery.schedule(deliveryScope, ...)` ketika transpor yang
+dikonfigurasi mendukung pengiriman terjadwal; ketika saluran lokal dikonfigurasi
+pada transpor yang tidak mendukung pengiriman terjadwal, metode ini mengembalikan
 `status: 'failed'` (`'Transport does not support scheduling registered channels'`)
-alih-alih memicu channel lokal secara langsung. `cancel(notificationId)`
+alih-alih segera menjalankan saluran lokal. `cancel(notificationId)`
 mendelegasikan ke `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
 
 ## Pembatasan laju (rate limiting) dan preferensi {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` memberlakukan batas per menit / per jam / per hari
-secara global atau per channel; `RedisPreferenceStore` melacak opt-in/out
-per pengguna per channel. Terhubung otomatis saat `redis:` diatur — atau saat
-`options.redis` dihilangkan dan aplikasi mendaftarkan `TitanRedisModule`, di mana
-dalam kasus ini `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, dan
-`RedisPreferenceStore` otomatis menggunakan ulang klien `titan-redis` yang dikelola.
+`RedisRateLimiter` menegakkan batas per menit / per jam / per hari secara
+global atau per saluran; `RedisPreferenceStore` melacak opt-in/out per
+pengguna per saluran. Terhubung secara otomatis ketika `redis:` disetel — atau
+ketika `options.redis` dihilangkan dan aplikasi mendaftarkan `TitanRedisModule`,
+yang mana dalam kasus tersebut `RotifTransport`, `InAppChannel`,
+`RedisRateLimiter`, dan `RedisPreferenceStore` secara otomatis menggunakan
+kembali klien `titan-redis` yang dikelola.
 
 ```typescript
 rateLimiterConfig: {
@@ -299,11 +315,12 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-Keduanya adalah kontrak pesan yang terpisah. Worker event tidak me-render templat,
-menjalankan pengiriman channel, atau otomatis mewarisi preferensi dan batas laju
-`NotificationsService`. Startup-nya juga menyerahkan pendaftaran pola ke host, sebagaimana
-dicatat di atas. Gunakan konsumer aplikasi yang terverifikasi atau [outbox worker milik mailer](./mailer.mdx)
-ketika pengiriman eksternal harus berjalan di luar penanganan permintaan (*request handling*).
+Ini adalah kontrak pesan yang terpisah. Event worker tidak me-render templat,
+tidak menjalankan pengiriman saluran, maupun otomatis mewarisi preferensi dan
+batas laju `NotificationsService`. Startup-nya juga menyerahkan pendaftaran pola
+kepada host, sebagaimana dicatat di atas. Gunakan konsumen aplikasi yang
+terverifikasi atau [outbox worker milik mailer](./mailer.mdx) ketika pengiriman
+eksternal harus berjalan di luar penanganan permintaan.
 
 ## Dekorator `@OnNotification` {#onnotification-decorator}
 
@@ -325,30 +342,53 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Dekorator ini menyimpan metadata; host harus mendaftarkan dan membatalkan pendaftaran handler. Polanya adalah saluran transport. Nama-nama `NOTIFICATIONS_EVENTS` merupakan topik siklus hidup pada `titan-events` dan tidak dipublikasikan ulang secara otomatis ke Rotif. Berlanggananlah ke event bus tersebut untuk observasi siklus hidup. Opsi seperti `exactlyOnce` merujuk pada kebijakan deduplikasi transport, bukan efek samping eksternal exactly-once.
+Dekorator ini menyimpan metadata; host harus mendaftarkan dan membatalkan pendaftaran
+handler. Polanya adalah saluran transport. Nama-nama `NOTIFICATIONS_EVENTS` adalah
+topik siklus hidup pada `titan-events` dan tidak diterbitkan ulang secara otomatis ke
+Rotif. Berlanggananlah ke event bus tersebut untuk observasi siklus hidup. Opsi seperti
+`exactlyOnce` merujuk pada kebijakan deduplikasi transport, bukan efek samping eksternal
+tepat satu kali (*exactly-once*). Perhatikan bahwa `SubscribeOptions.autoAck` dan
+`prefetchCount` berstatus `NOT IMPLEMENTED` (diabaikan oleh `RotifTransport.subscribe`),
+serta preferensi pengguna `DigestConfig` / `digest` hanya bersifat penyimpanan pada
+`v0.4.46` (disimpan oleh `RedisPreferenceStore` tanpa penjadwal ringkasan bawaan).
 
 ## Indikator kesehatan {#health-indicator}
 
-Modul ini menyediakan `NotificationsHealthIndicator` di bawah `NOTIFICATIONS_HEALTH`. Resolve instance tersebut dan daftarkan secara eksplisit menggunakan `HealthService.registerIndicator`. Memuat kedua modul tidak menghubungkan registri kesehatannya secara otomatis.
+Modul ini menyediakan `NotificationsHealthIndicator` di bawah `NOTIFICATIONS_HEALTH`.
+Resolve instans tersebut dan daftarkan secara eksplisit menggunakan
+`HealthService.registerIndicator`. Memuat kedua modul tersebut tidak secara otomatis
+menghubungkan registri kesehatannya.
 
-Kegagalan observer juga muncul dalam laporan kesehatan. Listener siklus hidup asinkron akan ditunggu (await); kegagalan dicatat dan dipertahankan hingga event yang sama berhasil. Kegagalan observer tidak mengirim ulang notifikasi yang sudah mencapai transport-nya. Tanpa modul Events, emisi siklus hidup dinonaktifkan dan dilaporkan demikian dalam detail kesehatan.
+Kegagalan observer juga muncul di laporan kesehatan. Listener siklus hidup asinkron
+akan ditunggu (*awaited*); kegagalan dicatat di log dan dipertahankan hingga event yang
+sama berhasil. Kegagalan observer tidak mengirim ulang notifikasi yang telah mencapai
+transport-nya. Tanpa modul Events, emisi siklus hidup dinonaktifkan dan dilaporkan
+demikian dalam detail kesehatan.
 
 ## Diagnostik operasional {#operational-diagnostics}
 
-`@omnitron-dev/titan-notifications/diagnostics` menyediakan `DiagnosticNotificationSink` dan `DiagnosticNotificationsModule`. Keduanya menggunakan mekanisme antrean, deduplikasi, coba ulang (retry), dan DLQ dari transport yang dikonfigurasi. Konsumer yang tidak tersedia akan menolak pengiriman; penerimaan oleh broker bukanlah pengakuan dari penerima. Lihat [kontrak, penyambungan modul, dan jembatan outbox](../../omnitron/diagnostics.md).
+`@omnitron-dev/titan-notifications/diagnostics` menyediakan
+`DiagnosticNotificationSink` dan `DiagnosticNotificationsModule`. Keduanya menggunakan
+mekanisme antrean, deduplikasi, percobaan ulang (*retry*), dan DLQ dari transport yang
+dikonfigurasi. Consumer yang tidak ada akan menolak pengiriman; penerimaan oleh broker
+bukanlah tanda terima (*acknowledgement*) dari penerima. Lihat
+[kontrak, penyambungan modul, dan jembatan outbox](../../omnitron/diagnostics.md).
 
 ## API stream Rotif langsung — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-Layanan yang memerlukan fan-out Redis Streams langsung, manajemen dead-letter queue, atau middleware coba ulang kustom tanpa pembungkus DI `NotificationsModule` yang lengkap dapat mengimpor primitif transport Rotif dari `@omnitron-dev/titan-notifications/rotif`:
+Layanan yang membutuhkan fan-out Redis Streams secara langsung, manajemen dead-letter
+queue, atau middleware percobaan ulang kustom tanpa pembungkus DI
+`NotificationsModule` secara penuh dapat mengimpor primitif transport Rotif dari
+`@omnitron-dev/titan-notifications/rotif`:
 
 | Ekspor | Peran |
 | --- | --- |
-| `NotificationManager` | Pengelola pub/sub inti Redis Streams (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
-| `DLQManager` | Inspeksi, pemutaran ulang, dan pembersihan dead-letter queue (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
+| `NotificationManager` | Manajer pub/sub Redis Streams inti (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
+| `DLQManager` | Inspeksi, pemutaran ulang (*replay*), dan pembersihan dead-letter queue (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
 | `MiddlewareManager` | Pipeline middleware pesan berurutan (`Middleware`, `MiddlewareContext`) |
-| `createRetryDelayFn` / `RetryStrategies` | Fungsi jeda backoff yang dapat dikonfigurasi (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | Penguraian array field Redis Stream rendah alokasi dan object pooling (`ParsedFields`) |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Pencocokan pola glob ter-cache dan helper konkurensi batch terbatas |
+| `createRetryDelayFn` / `RetryStrategies` | Fungsi jeda percobaan ulang (*backoff delay*) yang dapat dikonfigurasi (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Parsing array field Redis Stream dengan alokasi rendah dan object pooling (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Pencocokan pola glob yang di-cache dan helper konkurensi batch terbatas |
 
 ```typescript
 import {
@@ -391,19 +431,37 @@ await processWithConcurrency(
 
 ## Siklus hidup {#lifecycle}
 
-Factory transport dan saluran menginisialisasi dependensi. `NotificationsService.onStart()` menunggu kesiapan transport dan memulai konsumer pengiriman terjadwal jika didukung; `onStop()` berhenti berlangganan dari konsumer terjadwal tersebut (`unsubscribe(true)`). `onDestroy()` mematikan saluran dan menghancurkan transport. Aplikasi harus menghentikan pengiriman baru dan menunggu operasi yang sedang berjalan selesai sebelum titik ini.
+Factory transport dan saluran menginisialisasi dependensi. `NotificationsService.onStart()`
+menunggu kesiapan transport dan memulai consumer pengiriman terjadwal jika didukung;
+`onStop()` menghentikan langganan consumer terjadwal tersebut (`unsubscribe(true)`).
+`onDestroy()` mematikan saluran dan menghancurkan transport. Aplikasi harus menghentikan
+pengiriman baru dan menunggu operasi yang sedang berjalan (*in-flight*) sebelum titik ini.
 
-`NotificationWorkerService` memiliki metode eksplisit `start(rawRedis, options?)` dan `stop()` (`forWorker` tidak memanggil `start()`; pembongkaran container Titan memanggil `onDestroy()`, yang mendelegasikan ke `stop()`). Kebijakan coba ulangnya pada akhirnya mengakui poison message setelah `maxDeliveries`; jalur worker ini tidak sama dengan jalur DLQ transport yang dapat dikonfigurasi.
+`NotificationWorkerService` memiliki metode eksplisit `start(rawRedis, options?)` dan
+`stop()` (`forWorker` tidak memanggil `start()`; pembongkaran kontainer Titan memanggil
+`onDestroy()`, yang mendelegasikan ke `stop()`). Kebijakan percobaan ulangnya pada
+akhirnya melakukan acknowledge terhadap pesan bermasalah (*poison message*) setelah
+`maxDeliveries`; jalur worker ini tidak sama dengan jalur DLQ transport yang dapat
+dikonfigurasi.
 
 ## Anti-pola {#anti-patterns}
 
-- **Mengasumsikan `send` hanya memasukkan ke antrean.** Saluran yang terdaftar dapat berjalan pada pemanggil. Gunakan konsumer/outbox eksplisit untuk pengiriman lambat; untuk SMTP lihat `titan-mailer`.
-- **Melewatkan preferensi.** Mengirim ke pengguna yang telah memilih keluar merupakan risiko kepatuhan di banyak yurisdiksi. Selalu sambungkan `preferenceStore`.
-- **Template per pengguna.** Template adalah konten; data per pengguna masuk ke dalam payload `data`. Lakukan pra-render menggunakan engine, bukan di dalam kode.
-- **Tanpa batas laju.** Tanpa batasan, loop yang tidak terkendali dapat membanjiri setiap pengguna di basis data Anda dalam hitungan menit.
+- **Menganggap `send` hanya memasukkan ke antrean.** Saluran yang terdaftar dapat berjalan
+  di pemanggil (*caller*). Gunakan consumer/outbox eksplisit untuk pengiriman yang lambat;
+  untuk SMTP lihat `titan-mailer`.
+- **Melewatkan preferensi.** Mengirim ke pengguna yang telah memilih berhenti (*opt out*)
+  merupakan risiko kepatuhan di banyak yurisdiksi. Selalu sambungkan
+  `preferenceStore`.
+- **Template per pengguna.** Template adalah konten; data per pengguna dimasukkan ke
+  dalam payload `data`. Lakukan pra-render menggunakan engine, bukan di dalam kode.
+- **Tanpa batas laju (*rate limit*).** Tanpa batasan, loop yang tidak terkendali dapat
+  mengirim spam ke setiap pengguna di basis data Anda dalam hitungan menit.
 
 ## Lihat juga {#see-also}
 
-- [`titan-events`](./events.mdx) — event dalam proses; modul ini menjembataninya ke pengiriman multi-saluran
-- [`titan-redis`](./redis.mdx) — mendukung pembatas laju, penyimpanan preferensi, dan Rotif
-- [`titan-ratelimit`](./ratelimit.mdx) — pembatas laju yang dapat dipasang untuk sisi produser
+- [`titan-events`](./events.mdx) — event dalam proses; modul ini menjembataninya ke
+  pengiriman multi-saluran
+- [`titan-redis`](./redis.mdx) — mendukung pembatas laju, penyimpanan preferensi, dan
+  Rotif
+- [`titan-ratelimit`](./ratelimit.mdx) — pembatas laju yang dapat dipasang untuk sisi
+  produser

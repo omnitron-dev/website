@@ -3,43 +3,49 @@ sidebar_position: 1
 id: "tr/titan/validation/overview"
 slug: "/tr/docs/titan/validation/overview"
 title: "Doğrulama"
-description: "Servis sınırında şema güdümlü girdi doğrulaması."
+description: "Servis sınırında şema odaklı girdi doğrulama."
 locale: "tr"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "ce52c913af4b15cd"
+canonicalSha256: "7c3b1fb5a1c2706a"
 ---
 
 # Doğrulama {#validation}
 
-Bir servisin işi, aldığı girdilere güvenebilmektir. Bunun için çerçevenin,
-girdilerin sahip olması gereken *yapıyı* bilmesi gerekir. Titan'ın
+Bir servisin görevi girdilerine güvenmektir. Bunun için framework'ün,
+girdilerin sahip olması gereken *yapıyı* (*shape*) bilmesi gerekir. Titan'ın
 doğrulama sistemi servis sınırında Zod şemalarını kullanır —
-bildirimsel, hızlı ve tür güvenli.
+bildirimsel, hızlı ve tip güvenli.
 
 ## Titan neleri doğrular {#what-titan-validates}
 
-Varsayılan olarak, **yalnızca sizin istediklerinizi**. Titan her parametreyi
-otomatik olarak doğrulamaz — bu, tür sisteminin halihazırda güvence verdiği
-durumlarda bile her metot için bir şema tanımlamanızı zorunlu kılardı.
+Varsayılan olarak, **yalnızca sizin istediğiniz şeyleri**. Titan her
+parametreyi otomatik olarak doğrulamaz — aksi halde, tip sistemi size
+zaten bu garantiyi verdiğinde bile her metot için bir şema tanımlamak
+zorunda kalırdınız.
 
-Doğrulamanın karşılığını verdiği yerler:
+Doğrulamanın karşılığını verdiği noktalar:
 
-| Sınır                                                           | Doğrula      |
-| --------------------------------------------------------------- | ------------ |
-| Bir Netron istemcisinden çağrılan `@Public` metot               | Evet         |
-| Süreç içi başka bir `@Service` tarafından çağrılan dahili metot | İsteğe bağlı |
-| Sınıf içindeki private yardımcı metot                           | Hayır        |
-| Yapıcı (constructor) parametreleri                              | Hayır        |
+| Sınır                                                               | Doğrula      |
+| ------------------------------------------------------------------- | ------------ |
+| Bir Netron istemcisinden çağrılan `@Public` metot                   | Evet         |
+| Aynı süreç içinde başka bir `@Service` tarafından çağrılan iç metot | İsteğe bağlı |
+| Bir sınıf içindeki private yardımcı metot                           | Hayır        |
+| Constructor parametreleri                                           | Hayır        |
 
-Genel kural şudur: *güven sınırlarında* doğrulama yapın. Bir `@Public` metot
-temel güven sınırıdır; ağ üzerinden gelen her veri, bir şemaya göre
-ayrıştırılana kadar güvenilmez kabul edilir.
+Genel kural şudur: *güven sınırlarında* (*trust boundaries*) doğrulama yapın.
+`@Public` bir metot kanonik güven sınırıdır; ağ üzerinden gelen veriler bir
+şemaya göre ayrıştırılana (parse) kadar güvenilmezdir.
 
-## Minimal örnek {#the-minimal-example}
+## En sade örnek {#the-minimal-example}
+
+Otomatik Netron RPC yönlendirmesi (dispatch), `@Service(...)` **üzerine**
+yerleştirilen sınıf düzeyindeki `@Contract(...)` dekoratörü aracılığıyla
+bildirilen **`input` şemalarını** doğrular (veya `@Service({ name, version, contract })`
+olarak geçirilenleri):
 
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate } from '@omnitron-dev/titan/decorators';
+import { z, contract } from '@omnitron-dev/titan/validation';
+import { Service, Public, Contract } from '@omnitron-dev/titan/decorators';
 
 const CreateUserSchema = z.object({
   email: z.string().email(),
@@ -47,27 +53,67 @@ const CreateUserSchema = z.object({
   age:   z.number().int().min(13).optional(),
 });
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
+@Contract(UsersContract)          // must appear ABOVE @Service (or pass via @Service({ contract }))
 @Service('users@1.0.0')
 class UsersService {
-  // @Validate is a METHOD decorator taking a MethodContract
-  // ({ input, output?, options? }) — not a parameter decorator.
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: z.infer<typeof CreateUserSchema>) {
-    // The first argument is parsed and trusted here.
+    // The first argument is validated against CreateUserSchema before this runs.
     // The TypeScript type matches the schema exactly.
     return this.repo.create(input);
   }
 }
 ```
 
-`@Validate`, metodun **ilk argümanını** `input` şemasına göre doğrular.
-Yaygın kullanım senaryoları için `@ValidateInput(schema, options?)` ve
-`@ValidateOutput(schema, options?)` kısaltmaları mevcuttur.
+Bir Netron RPC çağrısında otomatik `@Contract` girdi doğrulaması başarısız
+olduğunda metot gövdesi çalıştırılmaz ve Netron `INVALID_ARGUMENT` kodlu
+bir `TitanError` fırlatır (`400`; şema bilgisinin sızmasını önlemek için
+alan ayrıntıları yalnızca `NODE_ENV === 'development'` olduğunda dahil edilir).
 
-`create` metodunun gövdesi yalnızca girdi doğrulamayı geçerse çalışır.
-Aksi halde çağıran taraf, şemanın alan düzeyindeki hata mesajlarını içeren
-tür güvenli bir `ValidationError` alır.
+### Metot düzeyinde `@Validate` ve `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
+
+`@Validate({ input?, output?, options? })`, `@ValidateInput(schema, options?)`
+ve `@ValidateOutput(schema, options?)` metot dekoratörleri metot üzerinde
+doğrulama üstverisi (metadata) kaydeder; ancak **Netron RPC yönlendirmesi
+`v0.4.46` sürümünde `ValidationMiddleware`'i otomatik olarak çağırmaz**.
+`@Validate`, `@ValidateInput`, `@ValidateOutput` ya da sözleşme `output` /
+`stream` doğrulamasını zorunlu kılmak için (`ValidationError`, durum `422`
+fırlatır), `@omnitron-dev/titan/validation` içinden
+`new ValidationMiddleware(new ValidationEngine())` oluşturun ve
+`applyToInstance(instance)` / `wrapService(instance, contract)` (veya yalnızca
+`@Validate` kullanan metotlar için `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`)
+çağırın:
+
+```typescript
+import {
+  ValidationEngine,
+  ValidationMiddleware,
+  z,
+} from '@omnitron-dev/titan/validation';
+import { Validate } from '@omnitron-dev/titan/decorators';
+
+const CreateUserInput = z.object({ email: z.string().email() });
+
+class UsersLocalService {
+  @Validate({ input: CreateUserInput })
+  async create(input: z.infer<typeof CreateUserInput>) {
+    return input;
+  }
+}
+
+const service = new UsersLocalService();
+const validation = new ValidationMiddleware(new ValidationEngine());
+const createValidated = validation.wrapMethod(
+  service,
+  'create',
+  validation.getMethodContract(service, 'create'),
+);
+```
 
 ## Doğrulama nasıl çalışır {#how-validation-runs}
 
@@ -75,41 +121,45 @@ tür güvenli bir `ValidationError` alır.
 flowchart LR
   Wire[Bytes arrive] --> Decode[msgpack decode]
   Decode --> Lookup[Service descriptor lookup]
-  Lookup --> Validate{"@Validate / @Contract"}
+  Lookup --> Validate{"@Contract input check"}
   Validate -- valid --> Body[Method body runs]
-  Validate -- invalid --> Err[ValidationError 422]
+  Validate -- invalid --> Err["TitanError 400<br/>(INVALID_ARGUMENT)"]
   Body --> Output[Result]
   Output --> Encode[msgpack encode]
   Err --> Encode
   Encode --> WireOut[Bytes sent]
 ```
 
-Doğrulama, Netron çağrı yönlendirmesinin (dispatch) bir parçası olarak
-metot gövdesinden **önce** gerçekleşir:
+Otomatik Netron RPC yönlendirmesi için:
 
-1. Taşıma katmanı baytları alır.
-2. msgpack, veriyi çağrının argüman nesnesine çözer.
-3. `@Validate({ input })` (veya sınıf düzeyinde bir `@Contract`),
-   şemayı metodun ilk argümanı üzerinde çalıştırır.
-4. Başarılı olursa: ayrıştırılmış (ve varsa dönüştürülmüş) değer ham
-   girdinin yerini alır. Metot gövdesi bu güvenilir değerle çalışır.
-5. Başarısız olursa: istemciye bir `ValidationError` geri gönderilir.
-   Metot gövdesi çalıştırılmaz.
+1. Aktarım katmanı (transport) baytları alır.
+2. msgpack, veriyi çağrının argüman listesine çözer (decode).
+3. Netron, metot için sınıf düzeyindeki `@Contract` girdisini arar
+   (`validateMethodInput`) ve ilk argümanı `contract.input` şemasına göre
+   ayrıştırır.
+4. Başarılı olursa: ayrıştırılmış değer metot gövdesine iletilir.
+5. Başarısız olursa: Netron `TitanError` (`ErrorCode.INVALID_ARGUMENT` / `400`)
+   fırlatır. Metot gövdesi çalıştırılmaz.
 
-Şema her çağrıda değil, dekoratör aşamasında **önceden derlenir**.
-Tipik şemalar için çağrı başına doğrulama ek yükü mikrosaniyeler düzeyindedir.
+`@Validate` dekoratörlerinin, `output` şemalarının veya `stream` yığın (chunk)
+doğrulamasının da çalışmasını istiyorsanız, servisi
+`new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+(veya `wrapService(instance, contract)` / `wrapMethod(...)`) ile sarmalayın —
+bu sarmalayıcı metot gövdesinden önce/sonra doğrulama yapar ve `ValidationError` (`422`)
+fırlatır. `ValidationEngine`, derlenmiş doğrulayıcıları ilk kullanımdan sonra
+koşulsuz olarak önbelleğe alır.
 
-## Neleri ifade edebilirsiniz {#what-you-can-express}
+## Neler ifade edebilirsiniz {#what-you-can-express}
 
 Zod size eksiksiz bir araç seti sunar:
 
-- İlkel türler (`string`, `number`, `boolean`, `date`).
-- Bileşik türler (`object`, `array`, `tuple`, `union`, `intersection`).
-- Kısıtlamalar ve ince ayarlar (`min`, `max`, `regex`, `email`, özel doğrulama fonksiyonları).
+- İlkel (primitive) tipler (`string`, `number`, `boolean`, `date`).
+- Bileşik (composite) tipler (`object`, `array`, `tuple`, `union`, `intersection`).
+- Kısıtlamalar / iyileştirmeler (`min`, `max`, `regex`, `email`, özel doğrulama yüklemleri).
 - Dönüşümler (`trim`, `toLowerCase`, özel dönüştürme işlevleri).
-- Ayrıştırılmış birleşimler (`z.discriminatedUnion`).
-- Özyinelemeli şemalar (`z.lazy`).
-- Markalı türler (`.brand<'UserId'>`).
+- Ayırt edici birleşimler / discriminated unions (`z.discriminatedUnion`).
+- Özyinelemeli (recursive) şemalar (`z.lazy`).
+- Markalı (branded) tipler (`.brand<'UserId'>`).
 
 ```typescript
 const OrderSchema = z.object({
@@ -126,12 +176,12 @@ const OrderSchema = z.object({
 });
 ```
 
-Metot gövdenizin gördüğü TypeScript türü, `z.infer<typeof OrderSchema>` türüdür.
+Metot gövdesinin gördüğü TypeScript tipi `z.infer<typeof OrderSchema>` tipidir.
 
 ## Doğrulama sonucu seçenekleri {#validation-result-options}
 
-Davranış, sözleşmenin `options` (`ValidationOptions`) ayarıyla kontrol edilir.
-`mode` alanı, bilinmeyen anahtarların nasıl ele alınacağını belirler:
+Davranış, sözleşmenin `options` (`ValidationOptions`) alanıyla kontrol edilir.
+`mode` alanı, bilinmeyen anahtarların nasıl ele alınacağına karar verir:
 
 ```typescript
 @Validate({ input: Schema, options: { mode: 'strip' } })        // unknown keys dropped
@@ -139,15 +189,19 @@ Davranış, sözleşmenin `options` (`ValidationOptions`) ayarıyla kontrol edil
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Diğer `ValidationOptions` seçenekleri arasında `abortEarly`, `coerce`,
-`errorFormat` (`'simple' | 'detailed'`), `errorMap` ve
-`cacheValidators` yer alır. Kesin varsayılan davranış şemaya bağlıdır (yalın bir
-`z.object`, `.strict()`/`.passthrough()` uygulanmadıkça bilinmeyen anahtarları
-temizler); üretim API'leri için bu davranışı açıkça belirtin.
+Diğer etkin `ValidationOptions` alanları arasında `abortEarly`, `coerce` ve
+`errorFormat` (`'simple' | 'detailed'`) bulunur. `v0.4.46` sürümünde
+`cacheValidators`, `lazyCompilation` ve çağrı başına `errorMap` tipte yer
+alır ancak çalışma zamanında etkisizdir (no-op) — derlenmiş doğrulayıcılar
+koşulsuz olarak önbelleğe alınır ve özel hata eşlemelerinin (error map)
+`z.setErrorMap(...)` ile küresel olarak kaydedilmesi gerekir. Bilinmeyen
+anahtarlar için kesin varsayılan davranış şemaya bağlıdır (düz bir `z.object`,
+`.strict()` / `.passthrough()` uygulanmadıkça bilinmeyen anahtarları ayıklar);
+üretim API'leri için bunu açıkça belirtin.
 
 ## Okumaya devam edin {#read-on}
 
-| Sayfa                                        | Ne zaman okunmalı                                       |
-| -------------------------------------------- | ------------------------------------------------------- |
-| [Sözleşmeler](./contracts.md)                | Metot bazında girdi + çıktı şemalarının sözleşme tanımı |
-| [Hata Yönetimi](./error-handling.md)         | Doğrulama başarısız olduğunda istemcilerin ne gördüğü   |
+| Sayfa                                | Ne zaman okunmalı                                     |
+| ------------------------------------ | ----------------------------------------------------- |
+| [Sözleşmeler](./contracts.md)        | Sözleşme olarak metot başına girdi + çıktı şemaları   |
+| [Hata Yönetimi](./error-handling.md) | Doğrulama başarısız olduğunda istemcilerin ne gördüğü |

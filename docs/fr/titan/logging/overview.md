@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "fr/titan/logging/overview"
 slug: "/fr/docs/titan/logging/overview"
 title: "Journalisation"
-description: "Journalisation structurée basée sur Pino avec des loggers enfants, des transports et des processeurs."
+description: "Journalisation structurée basée sur pino avec loggers enfants, transports et processeurs."
 locale: "fr"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
 # Journalisation {#logging}
 
-`LoggerModule` est l'un des deux modules principaux chargés automatiquement avec chaque
-application Titan (l'autre étant `ConfigModule`). Désactivez-le avec
-`disableCoreModules: true` si vous devez fournir le vôtre.
+`LoggerModule` est l'un des services principaux chargés automatiquement avec chaque
+application Titan (aux côtés de `ConfigModule` et du singleton `Netron` `NETRON_TOKEN`).
+Désactivez-le avec `disableCoreModules: true` si vous devez fournir le vôtre.
 
 ```typescript
 import {
@@ -64,13 +64,13 @@ interface ILogger {
 }
 ```
 
-> **Six niveaux.** `ILogger` expose l'ensemble complet des niveaux Pino —
-> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` correspond à
+> **Six niveaux.** `ILogger` expose l'ensemble complet de Pino —
+> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` vaut
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
-> **Signatures avec l'objet en premier.** Conformément à Pino v9, passez **d'abord**
-> les données structurées, puis le message : `logger.info({ userId }, 'login')`.
-> Un appel avec une simple chaîne fonctionne également : `logger.info('login')`.
+> **Signatures avec l'objet en premier.** Conformément à Pino v9, passez les données
+> structurées **en premier**, puis le message : `logger.info({ userId }, 'login')`.
+> Un appel avec une simple chaîne de caractères fonctionne également : `logger.info('login')`.
 
 ## Utilisation minimale {#the-minimal-usage}
 
@@ -92,26 +92,26 @@ class UsersService {
 }
 ```
 
-Sortie (JSON, avec formatage pino) :
+Sortie (JSON, avec le formatage pino) :
 
 ```json
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
 ```
 
-## Pourquoi utiliser un logger structuré {#why-a-structured-logger}
+## Pourquoi un logger structuré {#why-a-structured-logger}
 
 Trois raisons :
 
-1. **Capacité de recherche.** Une ligne de journal est un objet JSON doté de champs
+1. **Capacité de recherche.** Une ligne de log est un objet JSON doté de champs
    nommés. `level=error service=users method=findById userId=u_42`
-   peut être interrogé par requête ; une chaîne en texte libre ne le peut pas.
+   est interrogeable ; une chaîne de texte libre ne l'est pas.
 2. **Propagation du contexte.** Un logger enfant hérite du contexte de son
-   parent. Un logger limité à la portée d'une requête annote automatiquement
-   chaque journal avec l'identifiant de trace, l'identifiant utilisateur et l'identifiant d'appel.
+   parent. Un logger lié à la portée d'une requête marque automatiquement chaque
+   log avec l'identifiant de trace, l'identifiant utilisateur et l'identifiant d'appel.
 3. **Performances.** Pino est asynchrone et évite la sérialisation JSON
    sur le chemin critique.
 
-## Définir le niveau de journalisation {#setting-the-level}
+## Définir le niveau {#setting-the-level}
 
 ```typescript
 LoggerModule.forRoot({
@@ -119,19 +119,19 @@ LoggerModule.forRoot({
 })
 ```
 
-Surcharges de niveau par contexte via des loggers enfants (`child` accepte
-un objet d'options qui inclut `level` sur pino).
+Surcharges de niveau par contexte via les loggers enfants (`child` accepte
+un objet d'options qui inclut `level` dans pino).
 
-## Format de sortie (JSON ou affichage lisible en développement) {#output-format-json-or-pretty-in-dev}
+## Format de sortie (JSON, ou lisible en développement) {#output-format-json-or-pretty-in-dev}
 
-Par défaut, le logger écrit du **JSON structuré**, à raison d'un enregistrement par ligne —
-ce qu'attendent les collecteurs de journaux (Loki, ELK, Datadog). Conservez ce mode en production.
+Par défaut, le logger écrit du **JSON structuré**, un enregistrement par ligne —
+ce qu'attendent les collecteurs de logs (Loki, ELK, Datadog). Conservez ce comportement en production.
 
-Pour obtenir une sortie locale plus lisible, définissez `prettyPrint` (ou l'alias
+Pour une sortie locale lisible par un humain, définissez `prettyPrint` (ou l'alias
 `pretty`, ou la clé ConfigService `logger.prettyPrint`). Le logger utilise alors
 [`pino-pretty`](https://github.com/pinojs/pino-pretty) — une dépendance
-déclarée — comme destination sur stdout, produisant des lignes colorées
-et lisibles. pino-pretty écrit directement sur le descripteur fd 1 :
+déclarée — comme destination stdout, produisant des lignes colorées et
+lisibles. pino-pretty écrit directement sur le descripteur fd 1 :
 
 ```typescript
 LoggerModule.forRoot({
@@ -145,16 +145,18 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` sélectionne la sortie lisible lorsque `prettyPrint === true`, lorsque
-l'alias `pretty` est vrai, ou lorsque l'environnement est `development` et
-qu'aucun des deux indicateurs n'est explicitement à `false` ; sinon, il reste en JSON
-structuré (la branche `prettyPrint` de `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Laissez cette option désactivée (JSON) en production afin que les collecteurs de journaux puissent analyser chaque ligne.
+`LoggerService` choisit la sortie formatée (`prettyDecision()`) **uniquement lorsque stdout
+est un TTY (`process.stdout.isTTY === true`)** et que `prettyPrint === true`,
+`pretty === true` ou `environment === 'development'` (sans qu'aucun des deux indicateurs
+ne soit défini à `false`). Lorsque stdout n'est **pas** un TTY (tubes, démons, conteneurs Docker
+sans TTY), `LoggerService` refuse toujours la sortie formatée et conserve le
+JSON structuré (en journalisant un avis unique si la sortie formatée a été explicitement
+demandée). Les horodatages formatés utilisent UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Laissez la sortie formatée désactivée en production afin que les collecteurs de logs puissent analyser chaque ligne.
 
 Vous pouvez toujours rediriger la sortie JSON vers `pino-pretty` en externe si vous le
-préférez (`node dist/main.js | npx pino-pretty`), car le JSON du logger est
-compatible avec `pino-pretty`.
+préférez (`node dist/main.js | npx pino-pretty`), car le JSON produit par le logger
+est compatible avec `pino-pretty`.
 
 ## Décorateurs {#decorators}
 
@@ -163,7 +165,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -175,10 +177,16 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` résout `LOGGER_SERVICE_TOKEN` **paresseusement** via la référence
+arrière vers le conteneur lors du premier accès à la propriété et associe `name || this.constructor.name`.
+Si la propriété est lue dans le constructeur *avant* que le conteneur ne s'attache
+à l'instance, il renvoie un logger nul non mis en cache (les lectures ultérieures après
+construction résolvent et mettent en cache le véritable logger enfant).
+
 ## Intégration avec le traçage {#integration-with-tracing}
 
-Si un contexte de trace est actif, chaque ligne de journal dans la même portée
-asynchrone peut transporter `traceId` et `spanId`. Connectez ce mécanisme via un
+Si un contexte de trace est actif, chaque ligne de log dans la même portée
+asynchrone peut contenir `traceId` et `spanId`. Branchez cela via un
 `ILogProcessor` qui lit `currentTrace()` :
 
 ```typescript
@@ -199,11 +207,11 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Corrélez les journaux entre services par `traceId` dans votre agrégateur de journaux.
+Corrélez les logs entre services par `traceId` dans votre agrégateur de logs.
 
-## Utilitaires {#helpers}
+## Assistants {#helpers}
 
-- `createNullLogger()` — retourne un `ILogger` qui ignore
+- `createNullLogger()` — renvoie un `ILogger` qui ignore
   tout. Utile dans les tests.
 - `isLogger(value)` — garde de type.
 
@@ -211,9 +219,9 @@ Corrélez les journaux entre services par `traceId` dans votre agrégateur de jo
 
 | Jeton                          | Rôle                                 |
 | ------------------------------ | ------------------------------------ |
-| `LOGGER_TOKEN`                 | Le `ILogger` par défaut              |
+| `LOGGER_TOKEN`                 | L'`ILogger` par défaut               |
 | `LOGGER_SERVICE_TOKEN`         | Le wrapper `LoggerService`           |
-| `LOGGER_OPTIONS_TOKEN`         | Ensemble des options résolues        |
+| `LOGGER_OPTIONS_TOKEN`         | Ensemble d'options résolues          |
 | `LOGGER_TRANSPORTS_TOKEN`      | Transports enregistrés               |
 | `LOGGER_PROCESSORS_TOKEN`      | Processeurs enregistrés              |
 

@@ -2,47 +2,47 @@
 sidebar_position: 4
 id: "zh-tw/titan/modules-system/authoring-modules"
 slug: "/zh-tw/docs/titan/modules-system/authoring-modules"
-title: "編寫模組"
-description: "如何建置、封裝並發布 Titan 模組，以分享給社群使用。"
+title: "撰寫模組"
+description: "如何建置、打包並發佈 Titan 模組以分享給社群。"
 locale: "zh-tw"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "e4fe0b46b191a153"
+canonicalSha256: "55a4b1dbad4d9ab9"
 ---
 
-# 編寫模組 {#authoring-a-module}
+# 撰寫模組 {#authoring-a-module}
 
-這是建立 Titan 模組的標準做法。每一個官方 `titan-*` 套件都是依據這套範本建置，任何值得採用的社群模組也都會遵循相同的結構。
+這是建置 Titan 模組的標準指南。每個官方的 `titan-*` 套件都是依照這份範本建置，任何值得採用的社群模組也應遵循相同的結構。
 
-我們的目標是打造出**外觀與行為都與官方模組一致的模組**：具備型別化的 `forRoot` 選項、可感知生命週期的服務、匯出的 token，並以相同格式撰寫文件，讓使用者能毫無意外地直接放進現有應用程式中使用。
+目標是打造出**外觀與行為都與官方模組一致的模組**：具備型別化的 `forRoot` 選項、感知生命週期的服務、匯出的 Token，並以相同形式撰寫文件，讓使用者能毫無意外地直接導入現有應用程式。
 
-## 在 Titan 中「模組」是什麼 {#what-a-module-means-in-titan}
+## 「模組」在 Titan 中的意義 {#what-a-module-means-in-titan}
 
-模組是一個帶有 `@Module` 裝飾器的類別，負責：
+模組是帶有 `@Module` 裝飾器的類別，負責以下事項：
 
-1. **宣告 provider** — 它提供給容器的服務。
-2. **宣告 exports** — 對匯入此模組的外部模組可見的 provider。
-3. **選擇性提供 `forRoot`（以及 `forRootAsync`）**靜態工廠方法，回傳 `DynamicModule`，依據呼叫端傳入的選項來設定其 provider。
+1. **宣告提供者（providers）** — 向容器提供的服務。
+2. **宣告匯出項目（exports）** — 對匯入者可見的提供者。
+3. **選擇性提供 `forRoot`（以及 `forRootAsync`）**靜態工廠方法，回傳 `DynamicModule`，根據呼叫端傳入的選項設定其提供者。
 
-這種模式讓每個 Titan 應用程式都能以所需的組態組合出一組模組——同一份程式碼，不同的繫結設定。
+此模式讓每個 Titan 應用程式能依需求組合所需的模組集合 —— 相同的程式碼，不同的繫結設定。
 
 ## 套件骨架 {#package-skeleton}
 
-請從以下目錄結構開始：
+從以下目錄結構開始：
 
 :::filetree{title="my-titan-foo/"}
 - `src/`
   - `foo.module.ts` — @Module 類別與 forRoot
-  - `foo.service.ts` — 提供給使用者的主要服務
+  - `foo.service.ts` — 對外提供給使用者的主要服務
   - `foo.types.ts` — 公開型別（選項、介面）
-  - `foo.tokens.ts` — 每個匯出項目的 DI token
-  - `foo.decorators.ts` — 選用：如有需要可加入裝飾器
-  - `index.ts` — 公開匯出入口（barrel）
+  - `foo.tokens.ts` — 每個匯出項目的 DI Token
+  - `foo.decorators.ts` — 選用：如有需要可定義裝飾器
+  - `index.ts` — 公開的 barrel 匯出檔案
 - `package.json`
 - `tsconfig.json`
 - `README.md`
 :::
 
-### `package.json` 必備設定 {#packagejson-essentials}
+### `package.json` 關鍵設定 {#packagejson-essentials}
 
 ```json
 {
@@ -63,11 +63,11 @@ canonicalSha256: "e4fe0b46b191a153"
 }
 ```
 
-**務必**將 `@omnitron-dev/titan` 宣告為 `peerDependency` — 絕對不要將它列為一般的 `dependency`。否則使用者端最終會存在兩份框架複本，導致 DI 在無聲無息中失效。
+**務必**將 `@omnitron-dev/titan` 宣告為 `peerDependency` —— 絕對不要設為一般 `dependency`。否則使用者端會出現兩份框架副本，導致 DI 在無聲無息中失效。
 
 ## 步驟 1 — 定義選項介面 {#step-1--define-the-options-interface}
 
-每個模組的 `forRoot` 都會接收單一的選項物件。請將介面放在 `*.types.ts` 中：
+每個模組的 `forRoot` 都接受單一選項物件。請將介面放在 `*.types.ts` 中：
 
 ```typescript
 // src/foo.types.ts
@@ -98,8 +98,8 @@ export interface IFooModuleAsyncOptions {
 
 - 介面名稱 = `I` + 模組名稱 + `ModuleOptions`
 - 非同步變體 = 相同名稱 + `Async`
-- 每個欄位都加上 JSDoc 文件註解
-- 選用欄位以 `?` 結尾；必填欄位則不加
+- 每個欄位都以 JSDoc 撰寫文件說明
+- 選填欄位結尾加上 `?`；必填欄位則不加
 
 ## 步驟 2 — 定義 DI Token {#step-2--define-the-di-tokens}
 
@@ -114,7 +114,7 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-Token 會放在獨立的檔案中，讓使用者只需匯入 token，而不必一併拉入實作程式碼。
+將 Token 放在獨立檔案中，讓使用者能夠直接匯入它們，而不會連帶引入實作程式碼。
 
 ## 步驟 3 — 撰寫服務 {#step-3--write-the-service}
 
@@ -135,7 +135,7 @@ export class FooService {
     @Inject(FOO_OPTIONS_TOKEN)        private readonly options: IFooModuleOptions,
     @Inject(LOGGER_SERVICE_TOKEN)     loggerModule: ILoggerModule,
   ) {
-    this.logger = loggerModule.getLogger().child({ context: 'FooService' });
+    this.logger = loggerModule.child({ context: 'FooService' });
   }
 
   async fetch(path: string): Promise<unknown> {
@@ -159,10 +159,10 @@ export class FooService {
 
 **關鍵慣例：**
 
-- 加上 `@Injectable()`，讓容器能夠解析此服務。
-- 透過專屬的 token 注入選項套件（options bundle）；**絕對不要**直接注入 `IFooModuleOptions`。
-- 注入 logger，讓使用者能清楚看到模組目前的運作狀態。
-- 如果服務持有資源，請實作生命週期介面（`OnInit`、`OnStart`、`OnStop`、`OnDestroy`）。
+- 加上 `@Injectable()`，讓容器能解析此服務。
+- 透過專用的 Token 注入選項套件；**絕對不要**直接注入 `IFooModuleOptions`。
+- 注入記錄器（logger），讓使用者能觀察模組的運作狀態。
+- 若服務持有資源，請在服務上實作提供者生命週期勾點（`OnInit`、`OnDestroy` / `dispose`）；當模組管理外部生命週期時，請在 `@Module` 類別（`IModule`）上實作模組勾點（`onStart`、`onStop`）。
 
 ## 步驟 4 — 撰寫模組類別 {#step-4--write-the-module-class}
 
@@ -214,9 +214,9 @@ export class TitanFooModule {
 }
 ```
 
-類別上的 **`@Module({})` 是刻意保持空白的** — `forRoot`／`forRootAsync` 方法會在呼叫時產生一個 `DynamicModule`，其中才包含實際的 provider 清單。
+類別上的 **`@Module({})` 是刻意留空的** —— `forRoot` / `forRootAsync` 方法會在呼叫時產生包含實際提供者清單的 `DynamicModule`。
 
-## 步驟 5 — 撰寫公開匯出入口（Barrel） {#step-5--write-the-public-barrel}
+## 步驟 5 — 撰寫公開 Barrel 檔案 {#step-5--write-the-public-barrel}
 
 ```typescript
 // src/index.ts
@@ -236,11 +236,11 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-只匯出真正屬於公開 API 的項目。內部輔助函式應維持未匯出狀態。
+僅匯出真正公開的項目。內部輔助函式與類別應維持不匯出。
 
 ## 步驟 6 — 撰寫面向使用者的 README {#step-6--write-the-consumer-facing-readme}
 
-README 就是對外公開的契約。請使用以下骨架（這與每個官方模組所使用的格式完全相同）：
+README 即是公開契約。請使用以下骨架（每個官方模組都採用相同的結構）：
 
 ```markdown
 # @your-scope/titan-foo
@@ -288,7 +288,7 @@ class AppModule {}
 
 ## 選用 — 非同步選項模式 {#optional--async-options-patterns}
 
-對於需要從 `ConfigModule` 或其他非同步來源載入選項的模組，`forRootAsync` 支援以下幾種工廠模式：
+對於需要從 `ConfigModule` 或其他非同步來源載入選項的模組，`forRootAsync` 支援多種工廠方式：
 
 ### `useFactory`（最常見） {#usefactory-most-common}
 
@@ -302,7 +302,7 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-### `useClass` — 適用於本身具有相依項目的工廠類別 {#useclass--for-factories-with-their-own-dependencies}
+### `useClass` — 適用於本身有相依項目的工廠 {#useclass--for-factories-with-their-own-dependencies}
 
 ```typescript
 @Injectable()
@@ -320,7 +320,7 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-### `useExisting` — 當工廠類別已被提供時 {#useexisting--when-the-factory-class-is-already-provided}
+### `useExisting` — 當工廠類別已經被提供時 {#useexisting--when-the-factory-class-is-already-provided}
 
 ```typescript
 TitanFooModule.forRootAsync({
@@ -330,7 +330,7 @@ TitanFooModule.forRootAsync({
 
 ## 選用 — 裝飾器 {#optional--decorators}
 
-如果你的模組適合搭配裝飾器使用（例如 `@FooCache`、`@FooLog`），請將它放在 `src/foo.decorators.ts`：
+若您的模組適合搭配裝飾器（例如 `@FooCache`、`@FooLog`），請將其放在 `src/foo.decorators.ts`：
 
 ```typescript
 // src/foo.decorators.ts
@@ -345,7 +345,7 @@ export const InjectFoo = () => Inject(FOO_SERVICE_TOKEN);
 
 ## 選用 — 健康檢查指標 {#optional--health-indicator}
 
-如果你的模組會與外部相依服務通訊，請一併提供健康檢查指標，讓使用者能將它註冊到 [`titan-health`](../modules/health.mdx)：
+若您的模組會與外部相依服務通訊，請一併提供健康檢查指標，讓使用者能將其註冊到 [`titan-health`](../modules/health.mdx)：
 
 ```typescript
 // src/foo.health.ts
@@ -371,42 +371,42 @@ export class FooHealthIndicator implements IHealthIndicator {
 }
 ```
 
-請將其匯出為 `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`。
+將其匯出為 `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`。
 
 ## 模組慣例檢查清單 {#module-conventions-checklist}
 
-當你的模組準備好要分享時，請確認以下項目：
+當您的模組準備好分享時，請確認以下項目：
 
-- [ ] `@omnitron-dev/titan` 為 `peerDependency`（而非 `dependency`）
-- [ ] 模組類別命名為 `TitanFooModule`（符合官方命名慣例）
+- [ ] `@omnitron-dev/titan` 設為 `peerDependency`（而非 `dependency`）
+- [ ] 模組類別命名為 `TitanFooModule`（符合官方命名規範）
 - [ ] `forRoot(options)` 回傳帶有明確 `providers` / `exports` 的 `DynamicModule`
 - [ ] 若選項可能來自其他模組，則有提供 `forRootAsync(options)`
-- [ ] 所有公開匯出項目皆集中於 `index.ts`；沒有透過深層匯入洩漏內部實作
-- [ ] 每個 DI token 皆具備型別（`createToken<T>(name)`）
-- [ ] 主要服務已標註 `@Injectable()`
-- [ ] 在狀態需要時已實作生命週期掛鉤（`onInit`/`onStart`/`onStop`/`onDestroy`）
+- [ ] 所有公開匯出項目皆列於 `index.ts`；沒有透過深層匯入（deep imports）洩漏內部細節
+- [ ] 每個 DI Token 皆已型別化（`createToken<T>(name)`）
+- [ ] 主要服務皆已標記 `@Injectable()`
+- [ ] 凡有狀態需求之處，皆已實作生命週期勾點（提供者上的 `onInit` / `onDestroy`；`@Module` 類別上的 `onStart` / `onStop`）
 - [ ] 選項介面已完整撰寫 JSDoc 文件
 - [ ] README 遵循官方模組格式
-- [ ] 若模組擁有外部相依項目，已匯出健康檢查指標
-- [ ] 測試套件涵蓋正常流程、生命週期與錯誤情境
+- [ ] 若模組擁有外部相依服務，已匯出健康檢查指標
+- [ ] 測試套件涵蓋正常路徑、生命週期與錯誤情境
 
-## 發布 {#publishing}
+## 發佈 {#publishing}
 
-在發布自己的模組前，請先檢查套件內容。選擇一個你擁有 scope 控制權的 registry。[Omnitron 讀取者](../../getting-started/package-registry.md#access)僅擁有下載權限。
+發佈您自己的模組前，請先檢查套件內容。選擇一個您擁有範圍控制權的套件登錄庫。[Omnitron 唯讀使用者](../../getting-started/package-registry.md#access)僅具有下載權限。
 
 ```bash
 pnpm build
 npm pack --dry-run
 ```
 
-若要納入 Titan 官方文件清單：
+若要收錄於 Titan 文件中：
 
-1. 在[社群模組](../modules/community.mdx)中新增一筆條目，附上套件 URL 與一行用途說明。
-2. 針對 `omnitron-dev/omni` 發起 PR，註明你的儲存庫連結、維護承諾，以及文件與測試的連結。
+1. 在[社群模組](../modules/community.mdx)新增一個項目，附上套件 URL 與單行用途說明。
+2. 針對 `omnitron-dev/omni` 開立 PR，註明您的程式碼儲存庫、維護承諾，以及文件與測試的連結。
 
-## 完整實作範例 — 完整的 `titan-foo` {#worked-example--complete-titan-foo}
+## 完整實作範例 — `titan-foo` {#worked-example--complete-titan-foo}
 
-將所有步驟整合起來：
+將以上內容整合在一起：
 
 ```typescript
 // src/index.ts (final state)
@@ -429,7 +429,7 @@ export type {
 export { InjectFoo } from './foo.decorators.js';
 ```
 
-使用端程式碼：
+使用者端：
 
 ```typescript
 import { TitanFooModule, InjectFoo, type FooService } from '@your-scope/titan-foo';
@@ -450,11 +450,11 @@ class MyService {
 }
 ```
 
-使用你模組的開發者應該完全分辨不出它是官方模組還是社群模組。這就是我們的品質標準。
+使用者在使用您的模組時，應該完全分辨不出它是官方模組還是社群模組。這就是我們的標準。
 
 ## 延伸閱讀 {#see-also}
 
 - [模組系統 / 定義模組](./defining-modules.md) — 模組基礎概念
-- [模組系統 / 動態模組](./dynamic-modules.md) — `forRoot` / `forRootAsync` 模式
-- [社群模組](../modules/community.mdx) — 如何將你的模組登錄到模組目錄中
-- [測試 / 模組](../testing/modules.md) — 為你的模組撰寫讓使用者安心依賴的測試
+- [模組系統 / 動態模組](./dynamic-modules.md) — forRoot / forRootAsync 模式
+- [社群模組](../modules/community.mdx) — 如何將您的模組登錄至目錄
+- [測試 / 模組](../testing/modules.md) — 為您的模組撰寫使用者可信賴的測試

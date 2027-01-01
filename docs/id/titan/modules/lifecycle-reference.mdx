@@ -3,223 +3,121 @@ sidebar_position: 5
 id: "id/titan/modules/lifecycle-reference"
 slug: "/id/docs/titan/modules/lifecycle-reference"
 title: "Referensi siklus hidup"
-description: "Apa yang dilakukan setiap modul pada onInit / onStart / onStop / onDestroy."
+description: "Apa yang dilakukan setiap modul di onInit / onStart / onStop / onDestroy."
 locale: "id"
 canonicalId: "titan/modules/lifecycle-reference"
-canonicalSha256: "c4fd5676ebf6f61f"
+canonicalSha256: "eeebb5fb29a05c43"
 ---
 
 # Referensi siklus hidup {#lifecycle-reference}
 
-Hook modul, disposal provider, dan metode layanan eksplisit adalah mekanisme
-yang berbeda. Halaman ini menyebutkan titik masuk yang diimplementasikan beserta
-pemiliknya. Metode yang bernama `start`, `shutdown`, atau `onModuleDestroy`
-tidak otomatis menjadi hook Titan.
+Hook modul, pembuangan (disposal) provider, dan metode layanan eksplisit adalah mekanisme yang berbeda. Halaman ini menyebutkan titik masuk yang diimplementasikan beserta pemiliknya. Metode bernama `start`, `shutdown`, atau `onModuleDestroy` tidak otomatis menjadi hook Titan.
 
-## Empat fase {#the-four-phases}
+## Keempat fase {#the-four-phases}
 
-Ringkasan dari [Siklus hidup aplikasi](../application/lifecycle.md):
+Ringkasan [Siklus hidup aplikasi](../application/lifecycle.md):
 
 | Fase            | Dipicu saat                                                           |
 | --------------- | --------------------------------------------------------------------- |
 | `onInit`        | Setelah konstruksi, sebelum `onStart` mana pun dipicu                 |
-| `onStart`       | Setelah semua `onInit` selesai; sesuai urutan dependensi              |
-| `onStop`        | Saat `app.stop()`; dalam urutan dependensi **terbalik**               |
+| `onStart`       | Setelah semua `onInit` selesai; dalam urutan dependensi               |
+| `onStop`        | Pada `app.stop()`; dalam urutan dependensi **terbalik**               |
 | `onDestroy`     | Fase pembersihan akhir setelah `onStop`                               |
 
-Modul tidak wajib mengimplementasikan keempatnya — sebagian besar hanya
-menggunakan satu atau dua fase. Tabel di bawah ini menunjukkan apa yang
-sebenarnya dilakukan oleh setiap modul resmi.
+Modul tidak diwajibkan untuk mengimplementasikan keempatnya — sebagian besar hanya menggunakan satu atau dua fase. Tabel di bawah ini menunjukkan apa yang sebenarnya dilakukan setiap modul resmi.
 
-## Perilaku siklus hidup per modul {#lifecycle-behaviour-by-module}
+## Perilaku siklus hidup menurut modul {#lifecycle-behaviour-by-module}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-*</span>
 
 ### `titan-auth` {#titan-auth}
 
-| Hook         | Apa yang dilakukannya                                       |
+| Hook         | Fungsinya                                                   |
 | ------------ | ----------------------------------------------------------- |
 | `onInit`     | —                                                           |
 | `onStart`    | —                                                           |
 | `onStop`     | —                                                           |
 | `onDestroy`  | —                                                           |
 
-`titan-auth` bersifat **lifecycle-passive**. Layanan JWT tidak memiliki
-resource berumur panjang yang perlu disiapkan atau dihentikan selain klien
-HTTP JWKS yang dibuka secara lazy saat pertama kali digunakan.
+`titan-auth` bersifat **pasif terhadap siklus hidup**. Layanan JWT tidak memiliki resource berumur panjang yang perlu disiapkan atau dihentikan selain klien HTTP JWKS yang dibuka secara lazy saat penggunaan pertama.
 
 ### `titan-cache` {#titan-cache}
 
-`CacheService` membuat cache default-nya di dalam konstruktor. Layanan ini tidak
-memiliki hook `onStop`; Titan melacak metode asinkron `dispose()` miliknya
-untuk pembongkaran container. Proses disposal menunggu pembersihan cache,
-write-back yang tertunda, berhenti berlangganan invalidasi, serta `dispose()`
-opsional pada adapter L2. Adapter menentukan apakah ia memiliki atau meminjam
-koneksi Redis. Pemanggil yang membuat layanan ini secara langsung harus
-melakukan await pada `dispose()`.
+`CacheService` membuat cache default-nya di dalam konstruktor. Layanan ini tidak memiliki hook `onStop`; Titan melacak metode async `dispose()` miliknya untuk pembongkaran container. Proses disposal menunggu pembersihan cache, write-back yang tertunda, berhenti berlangganan invalidasi, dan `dispose()` adaptor L2 opsional. Adaptor menentukan apakah ia memiliki atau meminjam koneksi Redis. Pemanggil yang membuat layanan secara langsung harus melakukan await pada `dispose()`.
 
 ### `titan-database` {#titan-database}
 
-Factory mengonfigurasi `DatabaseManager`; inisialisasi koneksi ditangani oleh
-provider-nya. `TitanDatabaseModule.onStop(app)` me-resolve manager dan memanggil
-`closeAll()`. Modul ini menangkap error penutupan saat shutdown, sehingga hook
-ini saja bukan bukti bahwa setiap penulisan telah di-commit. Koneksi yang
-dibangun secara langsung tetap menjadi tanggung jawab pemanggil.
+Factory mengonfigurasi `DatabaseManager`; inisialisasi koneksi ditangani oleh provider-nya. `TitanDatabaseModule.onStop(app)` me-resolve manager dan memanggil `closeAll()`. Modul ini menangkap error penutupan saat shutdown, sehingga hook ini saja bukan bukti bahwa setiap penulisan telah di-commit. Koneksi yang dibuat secara langsung tetap menjadi tanggung jawab pemanggil.
 
 ### `titan-discovery` {#titan-discovery}
 
-`onStart(app)` milik modul memulai `DiscoveryService` dan mencoba integrasi
-Netron opsional. Kegagalan inisialisasi integrasi dicatat pada level debug dan
-tidak menggagalkan startup. Layanan membuka pub/sub hanya ketika
-`pubSubEnabled` bernilai true dan memulai heartbeat hanya di luar `clientMode`.
+`onStart(app)` milik modul memulai `DiscoveryService` dan mencoba integrasi Netron opsional. Kegagalan inisialisasi integrasi dicatat pada level debug dan tidak membatalkan startup. Layanan ini membuka pub/sub hanya ketika `pubSubEnabled` bernilai true dan memulai heartbeat hanya di luar `clientMode`.
 
-`onStop` menghentikan heartbeat (diserialisasi melalui `PeriodicProbe`, dengan
-perubahan registrasi menggantikan balasan in-flight yang usang), membersihkan
-registrasi awal yang tertunda, mencoba deregistrasi, dan berhenti berlangganan;
-`onDestroy` juga menunggu jalur stop yang sama. Ketika `DiscoveryModule.forRoot`
-membuat klien Redis mandiri dari `redisUrl` / `redisOptions`, ia membungkus
-klien tersebut dengan `onDestroy()` sehingga Nexus hanya memutuskan koneksi
-milik modul (termasuk saat rollback startup) tanpa menutup klien
-`TitanRedisModule` milik pemanggil. `clientMode` tidak mengaktifkan pub/sub
-dengan sendirinya. Layanan bersifat terminal setelah berhenti.
+`onStop` menghentikan heartbeat (diserialisasi melalui `PeriodicProbe`, dengan perubahan registrasi menggantikan balasan in-flight yang sudah usang), membersihkan registrasi awal yang tertunda, mencoba deregistrasi, dan berhenti berlangganan; `onDestroy` juga menunggu jalur penghentian yang sama. Ketika `DiscoveryModule.forRoot` membuat klien Redis mandiri dari `redisUrl` / `redisOptions`, ia membungkus klien tersebut dengan `onDestroy()` sehingga Nexus hanya memutus koneksi milik modul (termasuk saat rollback startup) tanpa menutup klien `TitanRedisModule` milik pemanggil. `clientMode` tidak mengaktifkan pub/sub dengan sendirinya. Layanan ini bersifat terminal setelah dihentikan.
 
 ### `titan-events` {#titan-events}
 
-Layanan event menginisialisasi state in-memory dan discovery-nya selama
-startup. `EventsService.onStart()` dan `onStop()` saat ini hanya melakukan
-logging; `onStop` tidak memblokir emit baru atau menunggu semua pekerjaan
-handler aplikasi selesai. `onDestroy()` menghapus langganan, referensi
-listener, dan statistik. Sub-layanan scheduler/history memiliki pembongkarannya
-sendiri. Hentikan dan tunggu produser event Anda sebelum membuang container;
-tidak ada jaminan replay persisten atau shutdown-drain.
+Layanan event menginisialisasi state dalam memori dan discovery-nya selama startup. `EventsService.onStart()` dan `onStop()` saat ini hanya melakukan logging; `onStop` tidak memblokir emit baru atau menunggu semua pekerjaan handler aplikasi. `onDestroy()` menghapus langganan, referensi listener, dan statistik. Sub-layanan scheduler/history memiliki pembongkarannya sendiri. Hentikan dan tunggu produser event Anda sebelum membuang container; tidak ada jaminan replay tahan lama (durable replay) maupun pengurasan saat shutdown.
 
 ### `titan-health` {#titan-health}
 
-Factory mendaftarkan indikator. `HealthService` tidak memiliki loop polling
-atau hook siklus hidup; pemanggil menjalankan pemeriksaan secara langsung. Hasil
-yang di-cache hanya digunakan kembali setelah pemeriksaan selesai. Pemanggilan
-cold secara bersamaan tidak digabungkan (coalesced). Rute probe HTTP dimiliki
-oleh host; layanan RPC Netron opsional merupakan permukaan terpisah.
+Factory mendaftarkan indikator. `HealthService` tidak memiliki loop polling atau hook siklus hidup; pemanggil yang menjalankan pemeriksaan. Saat caching diaktifkan, panggilan `check()` dan `checkOne()` yang bersamaan digabungkan (coalesce) per generasi cache (`cache.report` / `cache.reads`). Rute probe HTTP dimiliki oleh host; layanan RPC Netron opsional adalah permukaan terpisah.
 
 ### `titan-lock` {#titan-lock}
 
-Layanan lock tidak memiliki `onStop`, hook release-all, atau registri untuk
-semua lease yang diperoleh. `withLock` melepaskan lease-nya sendiri di dalam
-`finally`; pemanggil tingkat rendah harus memasangkan `acquireLock` dengan
-`releaseLock`. Kedaluwarsa TTL adalah jalur pemulihan setelah proses mati.
-Kegagalan pembaruan tidak dapat membatalkan kode aplikasi sembarangan secara
-paksa.
+Layanan lock tidak memiliki `onStop`, hook release-all, atau registri dari semua lease yang diperoleh. `withLock` melepaskan lease-nya sendiri di blok `finally`; pemanggil tingkat rendah harus memasangkan `acquireLock` dengan `releaseLock`. Kedaluwarsa TTL adalah jalur pemulihan setelah proses mati. Kegagalan pembaruan tidak dapat membatalkan kode aplikasi sembarangan secara paksa.
 
 ### `titan-metrics` {#titan-metrics}
 
-Factory modul memanggil `MetricsService.start()` saat pembuatan provider. Ini
-memulai pengumpulan proses, flush berkala, dan timer retensi. Orchestrator
-harus diteruskan secara eksplisit untuk pengumpulan child; flag RPC/kustom tidak
-menambahkan hook.
+Factory modul memanggil `MetricsService.start()` saat pembuatan provider. Pemanggilan ini memulai pengumpulan proses, flush berkala, dan timer retensi. Orkestrator harus diteruskan secara eksplisit untuk pengumpulan child; flag RPC/custom tidak menambahkan hook.
 
-`onDestroy()` milik provider menunggu `stop()`: timer berhenti, collector
-dikuras, penulisan yang mengantre di-flush, dan penulisan persisten yang aktif
-diselesaikan. `stop()` tidak menjalankan pembersihan retensi. Layanan yang
-dibuat secara langsung memerlukan pemanggilan stop yang di-await secara
-eksplisit sebelum koneksi penyimpanannya ditutup.
+`onDestroy()` milik provider menunggu `stop()`: timer berhenti, collector dikuras, penulisan yang mengantre di-flush, dan penulisan tahan lama (durable write) yang aktif diselesaikan. `stop()` tidak menjalankan pembersihan retensi. Layanan yang dibuat secara langsung memerlukan pemanggilan stop yang di-await secara eksplisit sebelum koneksi penyimpanannya ditutup.
 
 ### `titan-notifications` {#titan-notifications}
 
-Factory provider membangun transport dan registri channel.
-`NotificationsService.onStart()` menunggu kesiapan transport. Metode `onStop()`
-miliknya kosong; jangan berasumsi bahwa metode tersebut membatasi pengiriman
-baru atau menguras pemanggil. `onDestroy()` menutup channel, lalu menghancurkan
-transport.
+Factory provider membangun transport dan registri kanal. `NotificationsService.onStart()` menunggu kesiapan transport. `NotificationsService.onStop()` menunggu `this.scheduledConsumer` dan memanggil `consumer?.unsubscribe(true)` (tidak membatasi pengiriman baru atau menguras pemanggil sembarangan). `onDestroy()` mematikan kanal, lalu menghancurkan transport.
 
-`forWorker()` hanya mendaftarkan `NotificationWorkerService` dan port
-aplikasinya. Host harus memanggil `start(rawRedis, options?)`.
-`NotificationWorkerService` mengimplementasikan `onDestroy(): Promise<void>`
-yang mendelegasikan ke `stop()` (yang memblokir `start()`, menguras sweep
-`PeriodicProbe` yang diserialisasi dan loop konsumsi, serta melakukan reject
-setelah 10 detik sambil tetap memblokir `start()` hingga panggilan Redis yang
-tertunda selesai); host yang mengelola klien Redis mentah di luar DI tetap
-harus melakukan await pada `stop()` sebelum menutup koneksi tersebut.
+`forWorker()` hanya mendaftarkan `NotificationWorkerService` dan port aplikasinya. Host harus memanggil `start(rawRedis, options?)`. `NotificationWorkerService` mengimplementasikan `onDestroy(): Promise<void>` yang mendelegasikan ke `stop()` (yang memblokir `start()`, menguras sweep `PeriodicProbe` yang diserialisasi dan loop konsumsi, serta melakukan reject setelah 10 detik sambil tetap memblokir `start()` hingga panggilan Redis yang tertunda selesai); host yang mengelola klien Redis mentah di luar DI harus tetap menunggu `stop()` sebelum menutup koneksi tersebut.
 
 ### `titan-pm` {#titan-pm}
 
-Konstruktor `ProcessManager` menginisialisasi komponen dan memulai sweep
-liveness-nya. Pekerjaan dimulai melalui operasi `spawn`, `pool`, dan supervisor;
-modul tidak memiliki daftar proses otomatis atau hook `onStart`.
+Konstruktor `ProcessManager` menginisialisasi komponen dan memulai sweep liveness-nya. Pekerjaan dimulai melalui operasi `spawn`, `pool`, dan supervisor; modul ini tidak memiliki daftar proses otomatis maupun hook `onStart`.
 
-Host harus melakukan await pada `ProcessManager.shutdown()` saat shutdown. Baik
-modul maupun manager saat ini belum mengimplementasikan jembatan
-`onStop`/`onDestroy` Titan. Penanganan sinyal proses bersifat opt-in melalui
-`handleSignals: true`; nilai default-nya mati agar aplikasi dapat memiliki
-kendali atas sinyal. Shutdown membatasi pekerjaan baru dan menguras/menghentikan
-resource yang dilacak. Supervisi dan admisi spawn dijelaskan di [PM](./pm.mdx).
+Host harus menunggu `ProcessManager.shutdown()` selama shutdown. Baik modul maupun manager saat ini belum mengimplementasikan jembatan `onStop`/`onDestroy` Titan. Penanganan sinyal proses bersifat opt-in melalui `handleSignals: true`; default-nya nonaktif agar aplikasi dapat memiliki kendali atas sinyal. Shutdown memblokir pekerjaan baru serta menguras/menghentikan resource yang terlacak. Supervisi dan admisi spawn dijelaskan di [PM](./pm.mdx).
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage` memiliki timer pembersihan kedaluwarsa.
-`RateLimitService.destroy()` memanggil `destroy()` milik penyimpanan bila
-tersedia; panggil secara eksplisit untuk pembersihan. `onDestroy()` Titan milik
-layanan saat ini hanya menarik referensi dekorator ambient dan tidak memanggil
-`destroy()`.
+`MemoryRateLimitStorage` memiliki timer pembersihan kedaluwarsa. `RateLimitService.destroy()` memanggil `destroy()` milik penyimpanan bila tersedia; panggil secara eksplisit untuk pembersihan. `onDestroy()` Titan milik layanan memanggil `stopWaiting()` (me-reject waiter yang mengantre melalui `queue.destroy()` dan mencabut referensi dekorator ambien), tetapi tetap tidak memanggil `storage.destroy()`.
 
-Penyimpanan Redis meminjam kliennya dan tidak menutupnya. Pemilik klien
-menangani penutupan koneksi. Jangan menyimpulkan pembersihan Redis dari metode
-penyimpanan memori.
+Penyimpanan Redis meminjam kliennya dan tidak menutupnya. Pemilik klien yang menangani penutupan koneksi. Jangan menyimpulkan perilaku pembersihan Redis dari metode penyimpanan memori.
 
 ### `titan-redis` {#titan-redis}
 
-Factory provider modul menunggu `RedisManager.init()` untuk membuat klien dan
-memuat skrip. `TitanRedisModule.onStop(app)` memanggil `manager.destroy()` dan
-menutup klien terdaftar melalui jalur penutupan terbatas (bounded) milik
-manager.
+Factory provider modul menunggu `RedisManager.init()` untuk membuat klien dan memuat skrip. `TitanRedisModule.onStop(app)` memanggil `manager.destroy()` dan menutup klien terdaftar melalui jalur penutupan berbatas milik manager.
 
-`RedisManager.onModuleInit` / `onModuleDestroy` tersedia bagi host yang
-memanggil nama-nama tersebut secara eksplisit. Titan tidak memperlakukannya
-sebagai alias untuk siklus hidupnya sendiri; factory modul dan `onStop` adalah
-jalur Titan yang biasa.
+`RedisManager.onModuleInit` / `onModuleDestroy` tersedia bagi host yang memanggil nama tersebut secara eksplisit. Titan tidak memperlakukannya sebagai alias untuk siklus hidupnya sendiri; factory modul dan `onStop` adalah jalur Titan yang lazim.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.onInit()` memuat rekaman persisten yang dapat dipulihkan,
-menemukan handler yang didekorasi, dan memanggil `onStart()` kecuali
-`enabled: false`. Oleh karena itu, timer dapat diaktifkan selama inisialisasi.
-Rekaman terserialisasi tanpa handler yang dapat dipanggil akan dilewati;
-persistensi tidak merekonstruksi closure JavaScript.
+`SchedulerService.onInit()` memuat rekaman persisten yang dapat dipulihkan, menemukan handler yang didekorasi, dan memanggil `onStart()` kecuali `enabled: false`. Oleh karena itu, timer dapat disiapkan selama inisialisasi. Rekaman berseri tanpa handler yang dapat dipanggil akan dilewati; persistensi tidak merekonstruksi closure JavaScript.
 
-`onStop()` membersihkan timer, meminta pembatalan, menunggu hingga
-`shutdownTimeout`, dan melakukan flush persistensi. `onDestroy()` menunggu stop
-dan menghancurkan layanan persistensi/metrik. Pembatalan bersifat kooperatif:
-job yang mengabaikannya dapat tetap hidup melewati waktu tunggu.
+`onStop()` membersihkan timer, meminta pembatalan, menunggu hingga `shutdownTimeout`, dan melakukan flush persistensi. `onDestroy()` menunggu proses stop dan menghancurkan layanan persistensi/metrik. Pembatalan bersifat kooperatif: pekerjaan yang mengabaikannya dapat bertahan melewati waktu tunggu.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Relay dibuat secara langsung. Host memanggil `start()` untuk mengaktifkan flush
-terbuffer dan replay WAL, serta menunggu `stop()` setelah menghentikan produser
-telemetri. Stop membuang buffer, menunggu pengiriman, memutuskan transport, dan
-membuang WAL. Ia tidak menutup agregator yang disediakan pemanggil atau
-memasang langganan. Setelah berhenti, relay bersifat terminal; buat instance
-baru untuk memulai ulang.
+Relay dibuat secara langsung. Host memanggil `start()` untuk mengaktifkan flush ter-buffer dan replay WAL, serta menunggu `stop()` setelah menghentikan produser telemetri. Stop membuang buffer, menunggu pengiriman, memutus transport, dan membuang WAL. Stop tidak menutup agregator yang disediakan pemanggil atau memasang langganan. Setelah berhenti, relay bersifat terminal; buat instance baru untuk memulai ulang.
 
 ### `titan-mailer` {#titan-mailer}
 
-Factory mailer membangun layanan SMTP dan memverifikasinya secara opsional.
-`MailerService.onDestroy()` menghentikan admisi, menguras operasi yang diterima,
-dan menutup pool-nya. Worker email eksplisit harus berhenti sebelum outbox,
-mailer, dan transport-nya.
+Factory mailer membuat layanan SMTP dan secara opsional memverifikasinya. `MailerService.onDestroy()` menghentikan admisi, menguras operasi yang telah diterima, dan menutup pool-nya. Worker mail eksplisit harus berhenti sebelum outbox, mailer, dan transport-nya.
 
 ### `titan-storage` {#titan-storage}
 
-Titan memanggil inisialisasi adapter yang dipilih. Pembuatan root lokal ditunda
-hingga operasi pertama. Inisialisasi S3 membuat klien; `onDestroy()`
-menghancurkannya. Konstruktor langsung memerlukan siklus hidup yang dikelola
-oleh pemanggil.
+Titan memanggil inisialisasi adaptor yang dipilih. Pembuatan root lokal ditunda hingga operasi pertama. Inisialisasi S3 membuat sebuah klien; `onDestroy()` menghancurkannya. Konstruktor langsung memerlukan siklus hidup yang dikelola oleh pemanggil.
 
 ### `titan-lumen` {#titan-lumen}
 
-Modul ini mendaftarkan `LumenService`, penyaringan akses, dan provider
-pengeditan langsung. Layanan membaca korpus yang dikonfigurasi sesuai
-permintaan; ia tidak memiliki watcher latar belakang atau hook siklus hidup yang
-dikelola modul. Persistensi authoring opsional menggunakan database manager yang
-diinjeksikan. Lihat [Lumen](../../lumen/overview.md).
+Modul ini mendaftarkan `LumenService`, pemfilteran akses, dan provider penyuntingan langsung. Layanan membaca korpus yang dikonfigurasi sesuai permintaan; tidak memiliki watcher latar belakang yang dikelola modul maupun hook siklus hidup. Persistensi penulisan opsional menggunakan database manager yang diinjeksikan. Lihat [Lumen](../../lumen/overview.md).
 
 ## Modul bawaan {#built-in-modules}
 
@@ -227,26 +125,13 @@ diinjeksikan. Lihat [Lumen](../../lumen/overview.md).
 
 ### `config` {#config}
 
-`ConfigService.onInit()` memuat sumber, memvalidasi saat `validateOnStartup`
-diatur, dan memasang file watcher saat `watchForChanges` diatur. `onStart()`
-hanya melakukan logging. `onStop()` menghapus watcher; `onDestroy()` menghapusnya
-lagi dan membersihkan cache/change listener. Kegagalan validasi menghasilkan
-error bad-request Titan dengan detail validasi, bukan kontrak pengecualian Zod
-mentah.
+`ConfigService.onInit()` memuat sumber, memvalidasi saat `validateOnStartup` diatur, dan memasang watcher file saat `watchForChanges` diatur. `onStart()` hanya melakukan logging. `onStop()` menghapus watcher; `onDestroy()` menghapusnya kembali serta membersihkan cache dan listener perubahan. Kegagalan validasi berupa error bad-request Titan dengan detail validasi, bukan kontrak pengecualian Zod mentah.
 
 ### `logger` {#logger}
 
-`LoggerService` menginisialisasi Pino, prosesor, dan transport yang
-dikonfigurasi di dalam konstruktornya. Layanan ini tidak memiliki hook
-`onInit`/`onStop`/`onDestroy`. Tugas shutdown default `Application` memanggil
-metode asinkron `flush()` miliknya; logger yang dimiliki secara langsung
-memerlukan flush eksplisit. Sebuah sink masih dapat gagal atau berisi penulisan
-yang belum terkonfirmasi, yang akan dilaporkan oleh flush. Stdout asinkron
-memiliki mekanisme flush process-exit yang terpisah. Penghentian paksa tidak
-dapat menjamin pengiriman terbuffer atau menutup handle transport milik
-aplikasi.
+`LoggerService` menginisialisasi Pino, prosesor, dan transport yang dikonfigurasi di dalam konstruktornya. Layanan ini tidak memiliki hook `onInit`/`onStop`/`onDestroy`. Tugas shutdown default milik `Application` memanggil `flush()` async-nya; logger yang dimiliki secara langsung memerlukan flush eksplisit. Sebuah sink tetap dapat gagal atau berisi penulisan yang belum terkonfirmasi, yang akan dilaporkan oleh flush. Stdout async memiliki mekanisme flush terpisah saat proses keluar. Penghentian paksa tidak dapat menjamin pengiriman ter-buffer atau menutup handle transport milik aplikasi.
 
-## Menggabungkan semuanya — linimasa boot/shutdown lengkap {#putting-it-together--full-bootshutdown-timeline}
+## Merangkainya bersama — linimasa boot/shutdown lengkap {#putting-it-together--full-bootshutdown-timeline}
 
 ```mermaid
 sequenceDiagram
@@ -262,26 +147,19 @@ sequenceDiagram
   App->>Store: provider/module cleanup at declared boundary
 ```
 
-Diagram tersebut adalah urutan kepemilikan, bukan urutan paket yang tetap. Hook
-shutdown aplikasi harus secara eksplisit menunggu resource yang dimiliki secara
-manual selagi koneksinya masih dapat digunakan.
+Diagram tersebut adalah urutan kepemilikan, bukan urutan paket yang tetap. Hook shutdown aplikasi harus menunggu secara eksplisit resource yang dimiliki secara manual saat koneksinya masih dapat digunakan.
 
 ## Aturan praktis {#practical-rules}
 
-- Daftarkan edge dependensi secara eksplisit; pengurutan tidak dapat disimpulkan
-  dari deskripsi teks.
+- Daftarkan edge dependensi secara eksplisit; pengurutan tidak dapat disimpulkan dari deskripsi teks.
 - Hentikan produser sebelum penyimpanan dan transport-nya.
-- Lakukan await pada operasi `stop`, `shutdown`, `dispose`, atau `flush`
-  eksplisit di mana paket tidak memiliki jembatan siklus hidup.
-- Perlakukan pembatalan, kembalinya sebuah metode, dan commit persisten sebagai
-  kejadian yang berbeda.
-- Uji shutdown melalui `Application`, termasuk penulisan yang gagal dan
-  pekerjaan yang tertunda; memanggil hook layanan secara terpisah tidak
-  memverifikasi jalur aplikasi pemiliknya.
+- Tunggu (await) operasi `stop`, `shutdown`, `dispose`, atau `flush` eksplisit pada paket yang tidak memiliki jembatan siklus hidup.
+- Perlakukan pembatalan, selesainya pemanggilan metode, dan commit tahan lama sebagai kejadian yang berbeda.
+- Uji shutdown melalui `Application`, termasuk penulisan yang gagal dan pekerjaan yang masih berjalan; memanggil hook layanan secara terisolasi tidak memverifikasi jalur aplikasi pemiliknya.
 
 ## Lihat juga {#see-also}
 
-- [Aplikasi / Siklus Hidup](../application/lifecycle.md) — penjelasan tingkat framework
-- [Aplikasi / Shutdown](../application/shutdown.md) — sinyal, timeout, graceful drain
-- [Peta modul](./module-map.mdx) — urutan dependensi menentukan urutan siklus hidup
-- [Pola opsi](./options-patterns.mdx) — kapan factory `onInit` berjalan
+- [Application / Lifecycle](../application/lifecycle.md) — penjelasan tingkat framework
+- [Application / Shutdown](../application/shutdown.md) — sinyal, batas waktu, pengurasan teratur (graceful drain)
+- [Module map](./module-map.mdx) — urutan dependensi menentukan urutan siklus hidup
+- [Options patterns](./options-patterns.mdx) — kapan factory `onInit` dijalankan

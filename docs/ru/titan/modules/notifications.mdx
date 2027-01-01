@@ -1,33 +1,33 @@
 ---
 id: "ru/titan/modules/notifications"
 slug: "/ru/docs/titan/modules/notifications"
-title: "Модуль titan-notifications"
-description: "Выбирайте каналы уведомлений, отправляйте сообщения и отслеживайте результат доставки."
+title: "Модуль уведомлений titan-notifications"
+description: "Выбирайте каналы уведомлений, отправляйте сообщения и проверяйте результаты доставки."
 locale: "ru"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3748e8ae0ca385bb"
+canonicalSha256: "818619ce8a22565f"
 ---
 
-# Модуль titan-notifications {#titan-notifications}
+# Модуль уведомлений titan-notifications {#titan-notifications}
 
 <span class="module-badge">официальный · @omnitron-dev/titan-notifications</span>
 
-Многоканальная доставка уведомлений (in-app, webhook, а также расширяемые абстракции для email / SMS / push) с движком шаблонов, ограничением частоты запросов на базе Redis, пользовательскими настройками, маршрутизацией каналов, отложенной и широковещательной отправкой, а также отдельным **режимом воркера** для обработки записей `NotificationEvent` из Rotif. `NotificationsService.send` публикует сообщения и может доставлять их через локальные каналы на стороне вызывающего кода; отправка не откладывается автоматически на этот воркер.
+Доставка уведомлений по нескольким каналам (in-app, webhook, а также расширяемые абстракции для email / SMS / push) с движком шаблонов, ограничением частоты запросов на базе Redis, пользовательскими настройками, маршрутизацией каналов, отложенной и массовой рассылкой, а также отдельным **режимом воркера** для обработки записей `NotificationEvent` из Rotif. `NotificationsService.send` публикует сообщение и может доставлять его через локальные каналы на стороне вызывающего кода; отправка не переносится в этот воркер автоматически.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-Для отправки email по SMTP используйте [titan-mailer](./mailer.mdx): это готовый канал на базе Nodemailer со строгим TLS, типизированными шаблонами, ограниченными пулами и надёжным воркером outbox поверх транспорта Redis из этого модуля. Изменения бизнес-состояния и поставленные в очередь письма фиксируются вместе; через Redis передаются только непрозрачные идентификаторы доставки. Принятие письма SMTP-сервером не гарантирует семантику ровно однократной доставки (exactly-once) или попадание во входящие.
+Для отправки email по SMTP используйте [titan-mailer](./mailer.mdx): готовую реализацию канала на базе Nodemailer со строгим TLS, типизированными шаблонами, ограниченными пулами и надёжным outbox-воркером поверх Redis-транспорта этого модуля. Изменения бизнес-состояния и постановка писем в очередь фиксируются вместе; через Redis передаются только непрозрачные идентификаторы доставки. Подтверждение со стороны SMTP не гарантирует однократную доставку или попадание во входящие.
 
-## Когда это необходимо {#when-you-need-it}
+## Когда это нужно {#when-you-need-it}
 
-- **Многоканальная доставка.** Одна и та же полезная нагрузка, разные каналы для разных пользователей (для одних — email + push, для других — только in-app).
-- **Шаблонизированные сообщения.** Отрисуйте один раз и отправьте через любой канал.
-- **Соблюдение пользовательских настроек.** Пользователи могут отписываться от определённых каналов, а ограничения частоты запросов (rate limits) не дадут вам рассылать спам.
-- **Разделение на производителя и воркер.** Под API публикует уведомления, а под воркера потребляет и доставляет их — `forRoot` и `forWorker` закрывают обе стороны.
+- **Мультиканальная доставка.** Одна и та же полезная нагрузка отправляется по разным каналам в зависимости от пользователя (кому-то — email и push, кому-то — только in-app).
+- **Шаблонизированные сообщения.** Отрисуйте шаблон один раз и отправьте через любой канал.
+- **Учёт пользовательских предпочтений.** Пользователи могут отключать отдельные каналы, а ограничения частоты защищают от спама.
+- **Разделение продюсера и воркера.** API-под публикует события, а воркер-под потребляет и доставляет их — `forRoot` и `forWorker` покрывают обе стороны.
 
-## Быстрый старт — производитель (приложение, отправляющее уведомления) {#quickstart--producer-the-app-that-emits-notifications}
+## Быстрый старт — продюсер (приложение, отправляющее уведомления) {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,34 +74,34 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` только регистрирует провайдеры. Хост должен разрешить `NotificationWorkerService` и вызвать `await worker.start(rawRedis, options?)`; `NotificationWorkerService` реализует хук `onDestroy()` из Titan (делегируя выполнение методу `stop()`), а хостам, которые напрямую закрывают принадлежащий вызывающему коду клиент Redis, также следует дождаться выполнения `worker.stop()` перед закрытием этого соединения. Метод `stop()` немедленно блокирует последующие вызовы `start()`, завершает этап запуска, сериализованные проходы `PeriodicProbe` (autoclaim/janitor) и цикл потребления, а также **отклоняет** промис, если ожидание завершения превышает десять секунд, удерживая `start()` заблокированным до тех пор, пока не завершатся ожидающие вызовы Redis (запоздалые результаты `XREADGROUP` / `XAUTOCLAIM` после остановки остаются в потоке в статусе pending для последующего восстановления). Используйте отдельный клиент для его блокирующих операций чтения. Воркер потребляет схему `NotificationEvent`, используемую `NotificationPublisher` (шаблон потока по умолчанию — `notify.*`), определяет получателей, сохраняет записи и вызывает сигналер реального времени приложения. Он не обрабатывает конверты `NotificationsService.send` как универсальный диспетчер email/SMS/push.
+`forWorker` только регистрирует провайдеры. Хост должен получить `NotificationWorkerService` и вызвать `await worker.start(rawRedis, options?)`; `NotificationWorkerService` реализует хук `onDestroy()` из Titan (делегируя вызов `stop()`), а хосты, закрывающие клиент Redis, принадлежащий вызывающей стороне, напрямую, также должны дождаться завершения `worker.stop()` перед закрытием соединения. Метод `stop()` немедленно блокирует последующие вызовы `start()`, корректно завершает фазу запуска, сериализованные проходы autoclaim/janitor в `PeriodicProbe` и цикл потребления, и **отклоняет промис**, если завершение занимает больше десяти секунд, сохраняя блокировку `start()` до завершения ожидающих вызовов Redis (запоздавшие результаты `XREADGROUP` / `XAUTOCLAIM` после остановки остаются в потоке в статусе pending для последующего восстановления). Используйте выделенный клиент для блокирующих операций чтения. Воркер потребляет схему `NotificationEvent`, используемую `NotificationPublisher` (шаблон потока по умолчанию — `notify.*`), определяет получателей, сохраняет записи и вызывает сигналер реального времени приложения. Он не потребляет конверты `NotificationsService.send` как универсальный диспетчер email/SMS/push.
 
-Воркер создаёт группу потребителей Redis, но не регистрирует свой шаблон в реестре активных шаблонов Rotif. `NotificationPublisher.publish` игнорирует базовый результат отсутствия совпадающего шаблона. Таким образом, на чистом экземпляре Redis эта комбинация не является полной настройкой доставки от производителя к воркеру. Явно проверяйте маршрутизацию и сохранённые данные; простого импорта обоих API недостаточно.
+Воркер создаёт группу потребителей Redis, но не регистрирует свой шаблон в реестре активных шаблонов Rotif. `NotificationPublisher.publish` игнорирует внутренний результат об отсутствии совпадающего шаблона. Поэтому на чистом экземпляре Redis такая связка сама по себе не образует полноценную схему доставки от продюсера к воркеру. Явно проверяйте маршрутизацию и сохранённые результаты; одного импорта обоих API недостаточно.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
-| Параметр | Тип |
+| Параметр                  | Тип                                                                                   |
 | ------------------------- | ------------------------------------------------------------------------------------- |
-| `transport` | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }` |
-| `redis` | `RedisOptions \| string` |
-| `rateLimiter` | `IRateLimiter` |
-| `preferenceStore` | `IPreferenceStore` |
-| `channelRouter` | `IChannelRouter` |
-| `defaultChannels` | `string[]` — резервный список каналов, используемый, когда `options.channels` не указан в `send()` |
-| `deliveryScope` | `string` (по умолчанию `'default'`) — задаёт пространство имён для очередей отложенной доставки и поиска отмены |
-| `channels` | `NotificationChannel[]` |
-| `enableInApp` | `boolean` (по умолчанию `true`; требуется Redis) |
-| `enableWebhook` | `boolean` (по умолчанию `true`) |
-| `inAppConfig` | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }` |
-| `webhookConfig` | `{ timeout?, retries?, signatureSecret?, signatureHeader? }` |
-| `templates` | `{ enabled?, cacheEnabled?, cacheTTL? }` |
-| `rateLimiterConfig` | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }` |
-| `preferenceStoreConfig` | `{ keyPrefix?, defaultPreferences? }` |
-| `isGlobal` | `boolean` |
+| `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                |
+| `redis`                   | `RedisOptions \| string`                                                              |
+| `rateLimiter`             | `IRateLimiter`                                                                        |
+| `preferenceStore`         | `IPreferenceStore`                                                                    |
+| `channelRouter`           | `IChannelRouter`                                                                      |
+| `defaultChannels`         | `string[]` — резервный список каналов, используемый, если в `send()` не передан `options.channels` |
+| `deliveryScope`           | `string` (по умолчанию `'default'`) — задаёт пространство имён для очередей отложенной доставки и поиска при отмене |
+| `channels`                | `NotificationChannel[]`                                                               |
+| `enableInApp`             | `boolean` (по умолчанию `true`; требуется Redis)                                      |
+| `enableWebhook`           | `boolean` (по умолчанию `true`)                                                       |
+| `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
+| `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
+| `templates`               | `{ enabled?, cacheEnabled?, cacheTTL? }`                                              |
+| `rateLimiterConfig`       | `{ keyPrefix?, defaultLimits, channelLimits?, enableBurstDetection? }`                |
+| `preferenceStoreConfig`   | `{ keyPrefix?, defaultPreferences? }`                                                 |
+| `isGlobal`                | `boolean`                                                                             |
 
-Также: `forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`.
+Также доступно: `forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`.
 
-## `NotificationsService` — API производителя {#notificationsservice--the-producer-api}
+## `NotificationsService` — API продюсера {#notificationsservice--the-producer-api}
 
 ```typescript
 import { NotificationsService, NOTIFICATIONS_SERVICE }
@@ -122,28 +122,28 @@ class NotifyService {
 }
 ```
 
-| Метод | Возвращаемое значение |
+| Метод                                                                   | Возвращаемое значение    |
 | ------------------------------------------------------------------------ | ------------------------ |
-| `send(recipient, payload, options?)` | `Promise<SendResult>` |
-| `broadcast(recipients[], payload, options?)` | `Promise<BroadcastResult>` |
-| `schedule(recipient, payload, scheduledAt, options?)` | `Promise<ScheduleResult>` |
-| `cancel(notificationId)` | `Promise<boolean>` |
-| `getStatus(notificationId)` | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()` | Middleware транспорта и вспомогательные методы проверки готовности (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Вспомогательные методы для папки входящих in-app (а также методы инспекции и повторного воспроизведения DLQ) |
+| `send(recipient, payload, options?)`                                     | `Promise<SendResult>`      |
+| `broadcast(recipients[], payload, options?)`                             | `Promise<BroadcastResult>` |
+| `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
+| `cancel(notificationId)`                                                 | `Promise<boolean>`         |
+| `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Вспомогательные методы для middleware транспорта и проверки готовности (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Вспомогательные методы для in-app входящих (а также методы для просмотра и повторного воспроизведения DLQ) |
 
-`NotificationPayload` требует наличия полей `type`, `title` и `message`. Поля `template` в нём нет — подробности ниже. `SendOptions` также поддерживает `fallbackChannels`; `SendResult` сообщает `status` по каждой доставке и любые `accountingErrors`.
+`NotificationPayload` требует поля `type`, `title` и `message`. Поля `template` в нём нет — подробности см. ниже. `SendOptions` также поддерживает `fallbackChannels`; `SendResult` возвращает `status` для каждой доставки и любые `accountingErrors`.
 
 Поток выполнения `dispatch()` в сервисе:
-1. Проверяет настройки пользователя и `globalMute`.
-2. Выбирает каналы из `options.channels ?? moduleOptions.defaultChannels` (маршрутизируется через `IChannelRouter`, если он зарегистрирован; инъекция помечена как `@Optional()`).
-3. Отфильтровывает каналы, от которых получатель отказался через `IPreferenceStore`.
-4. Проверяет ограничения частоты запросов (rate limits) по каждому каналу для получателя и регистрирует отправку.
-5. Передаёт управление зарегистрированным реализациям каналов и транспорту.
+1. Проверяет пользовательские настройки и `globalMute`.
+2. Выбирает каналы из `options.channels ?? moduleOptions.defaultChannels` (при наличии зарегистрированного `IChannelRouter` маршрутизация идёт через него; зависимость внедряется с `@Optional()`).
+3. Исключает каналы, от которых получатель отказался через `IPreferenceStore`.
+4. Проверяет ограничения частоты по каждому каналу и получателю и фиксирует факт отправки.
+5. Передаёт уведомление зарегистрированным реализациям каналов и транспорту.
 
-### Шаблоны подключаются явно и управляются вызывающим кодом {#templates-are-opt-in-and-caller-driven}
+### Шаблоны подключаются явно и управляются вызывающей стороной {#templates-are-opt-in-and-caller-driven}
 
-`send()` не выполняет рендеринг шаблонов. `TemplateEngine` — это отдельный сервис, экспортируемый под токеном `NOTIFICATIONS_TEMPLATE_ENGINE`; ничто внутри пакета его не вызывает. Вы применяете его самостоятельно и передаёте результат дальше:
+`send()` не выполняет рендеринг шаблонов. `TemplateEngine` — это отдельный сервис, экспортируемый под токеном `NOTIFICATIONS_TEMPLATE_ENGINE`; внутри пакета его ничто не вызывает. Вы применяете его самостоятельно и передаёте готовый результат дальше:
 
 ```typescript
 import {
@@ -173,7 +173,7 @@ class NotifyService {
 
 `applyToPayload` накладывает отрендеренные `title`/`message` поверх полезной нагрузки и сохраняет полный результат рендеринга в `data._rendered`. Блок `templates` в параметрах модуля настраивает этот движок (кэширование, TTL) — он не включает автоматический рендеринг внутри `send()`.
 
-### `NotificationRecipient.id` — единственное обязательное поле, и на нём держится вся логика {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id` — единственное обязательное поле, и оно играет ключевую роль {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-Каждый из описанных выше шагов опирается на `id`: корзина ограничения частоты запросов (`checkLimit(recipient.id, …)`), поиск пользовательских настроек, канал реального времени, в который публикуется доставка (`notifications.{type}.{recipient.id}`), а также собственная проверка `canDeliver` у канала in-app, которая буквально представляет собой `!!recipient.id`.
+Каждый описанный выше шаг опирается на `id`: корзина ограничения частоты (`checkLimit(recipient.id, …)`), поиск предпочтений, канал реального времени, в который публикуется доставка (`notifications.{type}.{recipient.id}`), а также проверка `canDeliver` самого in-app канала, которая буквально представляет собой `!!recipient.id`.
 
-Из-за этого опечатка в имени ключа — скажем, `userId` — проявляется тихо, а не громко: вызов отправки успешно разрешается, доставка in-app пропускается из-за провала `canDeliver`, а всё остальное публикуется в `notifications.welcome.undefined`, где нет ни одного подписчика. Исключение не выбрасывается. Единственное, что способно поймать эту ошибку, — TypeScript, поэтому не расширяйте тип этого аргумента до `any`.
+Из-за этого опечатка в ключе — скажем, `userId` — проявляется тихо, а не с явной ошибкой: вызов отправки успешно разрешается, in-app доставка пропускается из-за непройденной проверки `canDeliver`, а всё остальное публикуется в `notifications.welcome.undefined`, где нет ни одного подписчика. Никаких исключений не выбрасывается. Единственное, что способно это поймать — TypeScript, поэтому не расширяйте тип этого аргумента до `any`.
 
 ## Каналы {#channels}
 
-Готовые реализации и расширяемые базовые классы:
+Готовые реализации из коробки и расширяемые базовые классы:
 
-| Класс канала | Назначение |
+| Класс канала                 | Назначение                                         |
 | ---------------------------- | -------------------------------------------------- |
-| `InAppChannel` | Внутриприложенческая папка входящих (in-app inbox); список в Redis для каждого пользователя |
-| `WebhookChannel` | HTTP POST с HMAC-подписью (`validateSSL: false` выбрасывает исключение; повторные попытки выполняются только при HTTP `425`/`429`; ответы 5xx/408/сетевые ошибки устанавливают `unconfirmed: true`; проверяйте подписи с помощью `verifyWebhookSignature(body, sig, secret, alg?)`) |
-| `AbstractEmailChannel` | Базовый класс — унаследуйте его и реализуйте `sendEmail()` |
-| `AbstractSMSChannel` | Базовый класс — унаследуйте его и реализуйте `sendSMS()` |
-| `AbstractPushChannel` | Базовый класс — унаследуйте его и реализуйте `sendPush()` |
+| `InAppChannel`               | Внутренний список входящих уведомлений (in-app); список в Redis для каждого пользователя |
+| `WebhookChannel`             | HTTP POST с HMAC-подписью (`validateSSL: false` выбрасывает исключение; повторы выполняются только при HTTP `425`/`429`; статусы 5xx/408/сетевые ошибки выставляют `unconfirmed: true`; проверяйте подписи через `verifyWebhookSignature(body, sig, secret, alg?)`) |
+| `AbstractEmailChannel`       | Базовый класс — унаследуйте его и реализуйте `sendEmail()` |
+| `AbstractSMSChannel`         | Базовый класс — унаследуйте его и реализуйте `sendSMS()` |
+| `AbstractPushChannel`        | Базовый класс — унаследуйте его и реализуйте `sendPush()` |
 | `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Тестовые заглушки |
 
-Пользовательские каналы, напрямую реализующие `NotificationChannel`, должны реализовать методы `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)` и `send(recipient, content)` (а также необязательные `initialize()` и `shutdown()`). В корневые экспорты пакета также входят `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn` и `generateUuid`.
+Пользовательские каналы, реализующие `NotificationChannel` напрямую, должны реализовать `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)` и `send(recipient, content)` (а также опциональные `initialize()` и `shutdown()`). Корневые экспорты пакета также включают `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn` и `generateUuid`.
 
 ## Шаблоны {#templates}
 
-`TemplateEngine` — это отдельный сервис. Включите его через `templates`, затем зарегистрируйте или отрендерите шаблон и сформируйте обязательную полезную нагрузку `{ type, title, message }` перед вызовом `send`. См. [пример с явным использованием шаблонов](#templates-are-opt-in-and-caller-driven). В `NotificationPayload` нет поля `template`, и внутри `send` нет неявного рендеринга. Объектам получателей требуется поле `id`, а не `userId`.
+`TemplateEngine` — это отдельный сервис. Включите его через `templates`, затем зарегистрируйте или отрендерите шаблон и сформируйте обязательную полезную нагрузку `{ type, title, message }` перед вызовом `send`. См. [пример явного использования шаблонов](#templates-are-opt-in-and-caller-driven). В `NotificationPayload` нет поля `template`, а внутри `send` нет неявного рендеринга. Объектам получателя требуется поле `id`, а не `userId`.
 
-`schedule(recipient, payload, scheduledAt, options?)` делегирует выполнение методу `transport.scheduledDelivery.schedule(deliveryScope, ...)`, когда настроенный транспорт поддерживает отложенную доставку; когда локальные каналы настроены для транспорта, который не поддерживает отложенную доставку, метод возвращает `status: 'failed'` (`'Transport does not support scheduling registered channels'`) вместо немедленного запуска локальных каналов. `cancel(notificationId)` делегирует выполнение `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
+`schedule(recipient, payload, scheduledAt, options?)` делегирует выполнение в `transport.scheduledDelivery.schedule(deliveryScope, ...)`, если настроенный транспорт поддерживает отложенную доставку; если локальные каналы настроены для транспорта без поддержки отложенной доставки, метод возвращает `status: 'failed'` (`'Transport does not support scheduling registered channels'`), вместо того чтобы немедленно запускать локальные каналы. `cancel(notificationId)` делегирует вызов в `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
 
-## Ограничение частоты запросов и настройки пользователей {#rate-limiting-and-preferences}
+## Ограничение частоты и пользовательские настройки {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` обеспечивает соблюдение лимитов в минуту / час / день глобально или для каждого канала; `RedisPreferenceStore` отслеживает согласие или отказ пользователей по каждому каналу. Всё подключается автоматически, когда задано `redis:` — или когда `options.redis` не указан, а приложение регистрирует `TitanRedisModule`; в этом случае `RotifTransport`, `InAppChannel`, `RedisRateLimiter` и `RedisPreferenceStore` автоматически переиспользуют управляемый клиент `titan-redis`.
+`RedisRateLimiter` обеспечивает соблюдение ограничений в минуту / час / день глобально или на уровне отдельных каналов; `RedisPreferenceStore` отслеживает согласие и отказ пользователей для каждого канала. Эти компоненты подключаются автоматически при указании `redis:` — либо когда `options.redis` не задан, а в приложении зарегистрирован `TitanRedisModule`: в этом случае `RotifTransport`, `InAppChannel`, `RedisRateLimiter` и `RedisPreferenceStore` автоматически переиспользуют управляемый клиент `titan-redis`.
 
 ```typescript
 rateLimiterConfig: {
@@ -238,7 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-Это отдельные контракты сообщений. Воркер событий не рендерит шаблоны, не запускает доставку по каналам и не наследует автоматически настройки пользователей и ограничения частоты запросов из `NotificationsService`. Его запуск также оставляет регистрацию шаблонов на усмотрение хоста, как отмечалось выше. Используйте проверенного потребителя приложения или [воркер outbox почтового модуля](./mailer.mdx), когда внешняя доставка должна выполняться вне обработки запроса.
+Это два разных контракта сообщений. Воркер событий не рендерит шаблоны, не запускает доставку по каналам и не наследует автоматически настройки и ограничения частоты `NotificationsService`. Кроме того, при запуске он оставляет регистрацию шаблонов на усмотрение хоста, как отмечалось выше. Когда внешняя доставка должна выполняться вне обработки запроса, используйте проверенный потребитель на уровне приложения или [outbox-воркер почтового модуля](./mailer.mdx).
 
 ## Декоратор `@OnNotification` {#onnotification-decorator}
 
@@ -260,30 +260,41 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Декоратор сохраняет метаданные; хост должен регистрировать и отменять регистрацию обработчиков. Его шаблоны соответствуют каналам транспорта. Имена `NOTIFICATIONS_EVENTS` представляют собой темы жизненного цикла на шине `titan-events` и не перепубликуются автоматически в Rotif. Подпишитесь на эту шину событий для отслеживания событий жизненного цикла. Такие параметры, как `exactlyOnce`, относятся к политике дедупликации транспорта, а не к гарантии однократного выполнения (exactly-once) внешних побочных эффектов.
+Декоратор сохраняет метаданные; хост должен регистрировать и отменять регистрацию обработчиков.
+Его шаблоны представляют собой каналы транспорта. Имена `NOTIFICATIONS_EVENTS` являются топиками жизненного цикла на шине `titan-events` и не перепубликуются автоматически в Rotif. Подписывайтесь на эту шину событий для наблюдения за жизненным циклом. Такие параметры, как `exactlyOnce`, относятся к политике дедупликации транспорта, а не к однократному выполнению внешних побочных эффектов (`exactly-once`). Обратите внимание, что `SubscribeOptions.autoAck` и `prefetchCount` имеют статус `NOT IMPLEMENTED` (игнорируются методом `RotifTransport.subscribe`), а настройки пользователя `DigestConfig` / `digest` в версии `v0.4.46` поддерживаются только на уровне хранения (сохраняются в `RedisPreferenceStore` без встроенного планировщика дайджестов).
 
 ## Индикатор состояния {#health-indicator}
 
-Модуль предоставляет `NotificationsHealthIndicator` под токеном `NOTIFICATIONS_HEALTH`. Получите этот экземпляр из контейнера и явно зарегистрируйте его с помощью `HealthService.registerIndicator`. Загрузка двух модулей не связывает их реестры состояния автоматически.
+Модуль предоставляет `NotificationsHealthIndicator` под токеном `NOTIFICATIONS_HEALTH`.
+Разрешите этот экземпляр и явно зарегистрируйте его с помощью `HealthService.registerIndicator`.
+Загрузка этих двух модулей не связывает их реестры состояния автоматически.
 
-Сбои наблюдателей также отражаются в отчёте о состоянии. Асинхронные слушатели жизненного цикла ожидаются с помощью `await`; ошибки записываются в журнал и сохраняются до тех пор, пока то же событие не завершится успешно. Сбой наблюдателя не вызывает повторную отправку уведомления, уже переданного транспорту. Без модуля Events публикация событий жизненного цикла отключена, что отражается в деталях отчёта о состоянии.
+Сбои наблюдателей также отражаются в отчёте о состоянии. Асинхронные слушатели жизненного цикла ожидаются с `await`; сбои записываются в журнал и сохраняются до тех пор, пока то же событие не завершится успешно.
+Сбой наблюдателя не приводит к повторной отправке уведомления, которое уже достигло своего транспорта. Без модуля Events публикация событий жизненного цикла отключена, и в деталях состояния отображается соответствующая информация.
 
 ## Операционная диагностика {#operational-diagnostics}
 
-Пакет `@omnitron-dev/titan-notifications/diagnostics` предоставляет `DiagnosticNotificationSink` и `DiagnosticNotificationsModule`. Они используют механизмы очереди, дедупликации, повторных попыток и очереди недоставленных сообщений (DLQ) настроенного транспорта. Отсутствие потребителя приводит к отклонению доставки; принятие сообщения брокером не является подтверждением со стороны получателя. См. [контракт, подключение модулей и мост outbox](../../omnitron/diagnostics.md).
+Пакет `@omnitron-dev/titan-notifications/diagnostics` предоставляет
+`DiagnosticNotificationSink` и `DiagnosticNotificationsModule`. Они используют механизмы
+очереди, дедупликации, повторных попыток и DLQ настроенного транспорта. Отсутствие
+потребителя приводит к отклонению доставки; принятие сообщения брокером не является подтверждением от получателя.
+См. [контракт, подключение модуля и мост outbox](../../omnitron/diagnostics.md).
 
-## Прямой API потоков Rotif — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
+## Прямой потоковый API Rotif — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-Сервисы, которым требуется прямое распараллеливание через Redis Streams, управление очередью недоставленных сообщений (DLQ) или собственное промежуточное ПО для повторных попыток без полной DI-обёртки `NotificationsModule`, могут импортировать транспортные примитивы Rotif из `@omnitron-dev/titan-notifications/rotif`:
+Сервисы, которым требуется прямая рассылка (fan-out) через Redis Streams, управление очередью недоставленных сообщений (DLQ)
+или пользовательское middleware повторных попыток без полной DI-обёртки `NotificationsModule`,
+могут импортировать транспортные примитивы Rotif из
+`@omnitron-dev/titan-notifications/rotif`:
 
 | Экспорт | Назначение |
 | --- | --- |
 | `NotificationManager` | Базовый менеджер pub/sub для Redis Streams (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
-| `DLQManager` | Инспектирование, повторное воспроизведение и очистка очереди недоставленных сообщений (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
-| `MiddlewareManager` | Упорядоченный конвейер промежуточного ПО для сообщений (`Middleware`, `MiddlewareContext`) |
+| `DLQManager` | Инспекция, повторное воспроизведение и очистка очереди недоставленных сообщений (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
+| `MiddlewareManager` | Упорядоченный конвейер middleware для сообщений (`Middleware`, `MiddlewareContext`) |
 | `createRetryDelayFn` / `RetryStrategies` | Настраиваемые функции задержки повторных попыток (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | Разбор массива полей Redis Stream с минимальными аллокациями и пулинг объектов (`ParsedFields`) |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Кэшируемое сопоставление glob-шаблонов и вспомогательные функции для пакетной обработки с ограниченным параллелизмом |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Разбор массива полей Redis Stream с низким числом аллокаций и пулинг объектов (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Кешируемое сопоставление с glob-шаблонами и вспомогательные функции для ограниченной пакетной параллельной обработки |
 
 ```typescript
 import {
@@ -326,19 +337,35 @@ await processWithConcurrency(
 
 ## Жизненный цикл {#lifecycle}
 
-Фабрики транспорта и каналов инициализируют зависимости. Метод `NotificationsService.onStart()` ожидает готовности транспорта и запускает потребителя отложенной доставки, если это поддерживается; метод `onStop()` отписывает этого потребителя (`unsubscribe(true)`). Метод `onDestroy()` завершает работу каналов и уничтожает транспорт. К этому моменту приложение должно прекратить новые отправки и дождаться завершения текущих операций.
+Фабрики транспорта и каналов инициализируют зависимости. `NotificationsService.onStart()`
+ожидает готовности транспорта и запускает потребитель отложенной доставки, если это
+поддерживается; `onStop()` отписывает этот потребитель отложенной доставки (`unsubscribe(true)`).
+`onDestroy()` завершает работу каналов и уничтожает транспорт. Приложение
+должно прекратить новые отправки и дождаться завершения текущих операций до этого момента.
 
-`NotificationWorkerService` имеет явные методы `start(rawRedis, options?)` и `stop()` (`forWorker` не вызывает `start()`; при остановке контейнера Titan вызывается `onDestroy()`, который делегирует выполнение `stop()`). Его политика повторных попыток в конечном счёте подтверждает проблемные (poison) сообщения после достижения `maxDeliveries`; этот путь воркера отличается от настраиваемого пути DLQ транспорта.
+Сервис `NotificationWorkerService` имеет явные методы `start(rawRedis, options?)` и `stop()`
+(`forWorker` не вызывает `start()`; завершение работы контейнера Titan вызывает
+`onDestroy()`, который делегирует вызов в `stop()`). Его политика повторных попыток в конечном итоге подтверждает
+сбойные сообщения («poison messages») после `maxDeliveries`; этот путь воркера отличается от
+настраиваемого пути DLQ самого транспорта.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Предположение, что `send` только ставит в очередь.** Зарегистрированные каналы могут выполняться в контексте вызывающего кода. Для медленной доставки используйте явного потребителя или паттерн outbox; для SMTP см. `titan-mailer`.
-- **Игнорирование настроек предпочтений.** Отправка уведомлений пользователям, которые от них отказались, создаёт риск нарушения нормативных требований во многих юрисдикциях. Всегда подключайте `preferenceStore`.
-- **Отдельные шаблоны для каждого пользователя.** Шаблоны определяют содержимое, а пользовательские данные передаются в полезной нагрузке `data`. Выполняйте предварительный рендеринг с помощью движка, а не в коде.
-- **Отсутствие ограничений частоты (rate limits).** Без ограничений зацикленный процесс может за считанные минуты разослать спам каждому пользователю в вашей базе данных.
+- **Предполагать, что `send` только ставит в очередь.** Зарегистрированные каналы могут выполняться в контексте вызывающего кода.
+  Используйте явный потребитель или outbox для медленной доставки; для SMTP см. `titan-mailer`.
+- **Игнорировать настройки предпочтений.** Отправка сообщений пользователям, которые от них отказались, создаёт
+  риск несоответствия нормативным требованиям во многих юрисдикциях. Всегда подключайте
+  `preferenceStore`.
+- **Шаблоны для каждого пользователя.** Шаблоны определяют содержимое; данные конкретного пользователя передаются
+  в полезной нагрузке `data`. Выполняйте предварительный рендеринг через движок шаблонов, а не в коде.
+- **Отсутствие ограничений скорости.** Без лимитов зациклившийся код может за считанные минуты заспамить каждого
+  пользователя в вашей базе данных.
 
 ## См. также {#see-also}
 
-- [`titan-events`](./events.mdx) — внутрипроцессные события; этот модуль связывает их с многоканальной доставкой
-- [`titan-redis`](./redis.mdx) — обеспечивает работу ограничителя частоты, хранилища предпочтений и Rotif
-- [`titan-ratelimit`](./ratelimit.mdx) — подключаемый ограничитель частоты на стороне отправителя
+- [`titan-events`](./events.mdx) — внутрипроцессные события; этот модуль
+  связывает их с многоканальной доставкой
+- [`titan-redis`](./redis.mdx) — обеспечивает работу ограничителя скорости, хранилища
+  предпочтений и Rotif
+- [`titan-ratelimit`](./ratelimit.mdx) — подключаемый ограничитель скорости
+  на стороне отправителя

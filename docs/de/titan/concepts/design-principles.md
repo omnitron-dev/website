@@ -3,18 +3,18 @@ sidebar_position: 1
 id: "de/titan/concepts/design-principles"
 slug: "/de/docs/titan/concepts/design-principles"
 title: "Designprinzipien"
-description: "Die sieben Engineering-Entscheidungen, die jede API in Titan prägen."
+description: "Die sieben Architekturentscheidungen, die jede API in Titan prägen."
 locale: "de"
 canonicalId: "titan/concepts/design-principles"
-canonicalSha256: "f03494cb9d62041c"
+canonicalSha256: "c26af7e112795a5f"
 ---
 
 # Designprinzipien {#design-principles}
 
-Jedes Framework beruht auf einigen tragenden Grundentscheidungen. Bei Titan sind es
-sieben. Sie sind innerhalb des Frameworks nicht verhandelbar – sie bestimmen, wie
-das Framework entworfen wurde, warum die APIs so aussehen, wie sie aussehen, und
-was sich ändert, wenn Sie darauf aufbauen.
+Jedes Framework basiert auf einigen tragenden Entscheidungen. Bei Titan sind es
+sieben. Innerhalb des Frameworks sind sie nicht verhandelbar — sie bestimmen,
+wie das Framework entworfen wurde, warum die APIs so aussehen, wie sie aussehen,
+und was sich ändert, wenn Sie darauf aufbauen.
 
 ## 1. Explizitheit statt Magie {#1-explicitness-over-magic}
 
@@ -27,43 +27,42 @@ import { Module } from '@omnitron-dev/titan';
 export class AppModule {}
 ```
 
-Einige APIs nutzen zusätzlich Discovery und Konventionen: Scheduler- und
-Event-Decorators scannen registrierte Provider, die Modul-Discovery kann
-konfigurierte Pfade laden, und bestimmte Methoden-Decorators lesen
-konventionelle Instanzfelder oder ein Ambient-Fallback aus. Prüfen Sie den
-jeweiligen Wiring-Vertrag jedes Decorators, anstatt davon auszugehen, dass
-Constructor Injection die einzige Quelle einer Abhängigkeit ist.
+Einige APIs nutzen ebenfalls Discovery und Konventionen: Scheduler- und
+Event-Dekoratoren durchsuchen registrierte Provider, Module Discovery kann
+konfigurierte Pfade laden, und bestimmte Methoden-Dekoratoren lesen
+konventionelle Instanzfelder oder einen umgebenden Fallback. Prüfen Sie den
+Wiring-Vertrag jedes Dekorators, statt davon auszugehen, dass Constructor
+Injection die einzige Quelle einer Abhängigkeit ist.
 
-## 2. Nur für das bezahlen, was Sie nutzen {#2-pay-only-for-what-you-use}
+## 2. Sie zahlen nur für das, was Sie nutzen {#2-pay-only-for-what-you-use}
 
-Titan-Module sind separate Workspace-Pakete, doch der Titan-Core hängt bereits
+Titan-Module sind separate Workspace-Pakete, aber der Titan-Kern hängt bereits
 von Pino, Zod, WebSocket-Unterstützung und weiteren Runtime-Bibliotheken ab.
-Config und Logger werden standardmäßig geladen, sofern Core-Module nicht
-deaktiviert werden. Eine ungenutzte Integration kann zwar ihre Initialisierung
-vermeiden, ohne dass ihr Paket dadurch aus dem Installationsgraphen entfernt
-wird.
+Config und Logger werden standardmäßig geladen, sofern die Core-Module nicht
+deaktiviert werden. Eine ungenutzte Integration umgeht zwar möglicherweise die
+Initialisierung, entfernt ihr Paket jedoch nicht aus dem Installationsgraphen.
 
-Nutzen Sie das [Modul-Abhängigkeitsinventar](../modules/module-map.mdx#install-footprint)
-sowie die Paket-Manifeste, um den Installationsaufwand nachzuvollziehen. Eine
-reine Pakettrennung allein führt weder zu einem kleineren Runtime-Footprint noch
-zu einer unabhängigen Versionskompatibilität.
+Nutzen Sie das [Modul-Abhängigkeitsverzeichnis](../modules/module-map.mdx#install-footprint)
+und die Paket-Manifeste, um den Installationsaufwand einzuschätzen. Die bloße
+Aufteilung in Pakete garantiert weder einen kleineren Runtime-Footprint noch
+eine unabhängige Versionskompatibilität.
 
-## 3. Dieselben Primitive betreiben das System {#3-the-same-primitives-operate-the-system}
+## 3. Dieselben Primitive steuern das System {#3-the-same-primitives-operate-the-system}
 
-Omnitron baut auf dem Lifecycle, der DI und Netron RPC von Titan auf. Die CLI
-und die Console nutzen veröffentlichte Daemon-Services. Eigenständige
-Titan-Services benötigen weiterhin ihr eigenes Wiring sowie eigene
-Authentifizierung und Instrumentierung; durch den bloßen Import eines Moduls
-erhalten sie weder den HTTP-Metrikserver des Daemons noch Orchestrator-Bridges.
+Omnitron baut auf dem Lifecycle von Titan, DI und Netron RPC auf. Die CLI und
+die Console nutzen veröffentlichte Daemon-Services. Eigenständige Titan-Services
+benötigen weiterhin ihr eigenes Wiring, ihre eigene Authentifizierung und
+Instrumentierung; durch den bloßen Import eines Moduls erhalten sie weder den
+HTTP-Metrik-Server des Daemons noch Orchestrator-Bridges.
 
 Health-RPC und HTTP-Probes sind unterschiedliche Einstiegspunkte. Verfolgen Sie
-die tatsächliche Route oder Service-Methode, die von einem Operator verwendet
-wird, bevor Sie ihr Verhalten einem bestimmten Modul zuschreiben.
+die tatsächliche Route oder Service-Methode, die ein Operator verwendet, bevor
+Sie deren Verhalten einem Modul zuschreiben.
 
 ## 4. Der Vertrag ist ein TypeScript-Typ {#4-the-contract-is-a-typescript-type}
 
-Der Übertragungsvertrag zwischen dem Server und jedem Aufrufer – ob Browser,
-Mobile, Service-to-Service oder CLI – ist das **TypeScript-Service-Interface
+Der Übertragungsvertrag zwischen dem Server und jedem Aufrufer — Browser,
+Mobile, Service-to-Service, CLI — ist das **TypeScript-Service-Interface
 selbst**. Es gibt keinen Codegen-Schritt. Keine OpenAPI-Spezifikation, die
 synchron gehalten werden muss. Keine Protobuf-Kompilierung.
 
@@ -82,15 +81,15 @@ const user  = await users.findById('u_42');
 ```
 
 Eine Signaturänderung auf dem Server lässt den Build bei jedem Aufrufer im
-selben `tsc`-Aufruf fehlschlagen. Ein Auseinanderlaufen der Verträge (Drift) ist
-ein Kompilierungsfehler – und kein Produktionsalarm um 3 Uhr morgens.
+selben `tsc`-Aufruf fehlschlagen. Drift ist ein Compile-Fehler und kein
+nächtlicher Produktions-Alarm um 3 Uhr morgens.
 
 ## 5. Fehler sind Werte {#5-errors-are-values}
 
-Service-Methoden, die fehlschlagen können, werfen typisierte Fehler
-(`TitanError` und seine Unterklassen), die jeweils einen HTTP-ähnlichen Status,
-ein strukturiertes `details`-Payload und einen stabilen `code` enthalten. Der
-Client erhält denselben typisierten Fehler mit demselben Payload.
+Service-Methoden, die fehlschlagen können, werfen typisierte Fehler (`TitanError`
+und seine Unterklassen), die jeweils einen HTTP-ähnlichen Status, eine
+strukturierte `details`-Payload und einen stabilen `code` tragen. Der Client
+erhält denselben typisierten Fehler mit derselben Payload.
 
 ```typescript
 // Server — typed failure.
@@ -116,65 +115,76 @@ try {
 }
 ```
 
-Native `Error`-Instanzen, die aus Ihrem Code nach oben propagieren, werden mit
-`ErrorCode.INTERNAL_ERROR` (Status 500) umschlossen und auf dem Server samt
-Original-Stack protokolliert. Der Client sieht niemals einen intransparenten
-500er-Fehler ohne Struktur.
+Über den **HTTP**-Transport werden native `Error`-Instanzen, die aus Ihrem Code
+aufsteigen, durch `toTitanError` in `ErrorCode.INTERNAL_ERROR` (Status `500`)
+konvertiert und auf dem Server protokolliert. Über **binäre Netron-Transporte**
+(WebSocket, TCP, Unix) werden Standard-`Error`-Unterklassen über msgpack ext
+`126` serialisiert, wobei ihre Klassenidentität und Nachricht erhalten bleiben
+(Stack-Traces werden standardmäßig weggelassen). Werfen Sie explizite
+`TitanError`-Instanzen mit gezielten Meldungen für Client-seitige Fehler, statt
+rohe `Error`-Nachrichten über das Netzwerk zu senden.
 
 ## 6. Der Lifecycle ist beobachtbar {#6-lifecycle-is-observable}
 
-Jeder Service kann `onInit`, `onStart`, `onStop` und `onDestroy` deklarieren.
-Der Container ruft sie in **Abhängigkeitsreihenfolge** auf – Services mit mehr
-Abhängigkeiten werden nach ihren Abhängigkeiten initialisiert und vor ihnen
-heruntergefahren. Ein Fehler in einer beliebigen Phase bricht den
-entsprechenden Übergang mit einem typisierten Fehler ab. Es gibt keinen
-„halb initialisierten“ Zustand, in dem einige Services bereit sind und andere
-nicht.
+Provider deklarieren `onInit` und `onDestroy` (oder `@PostConstruct` /
+`@PreDestroy`), während `@Module`-Klassen `onStart(app)` und `onStop(app)`
+deklarieren. Titan führt den Start und Stopp von Modulen in Abhängigkeits- bzw.
+umgekehrter Abhängigkeitsreihenfolge aus und gibt DI-Provider-Instanzen vor
+dem Teardown der Module frei. Ein Fehler beim Start bricht den Übergang ab und
+macht bereits gestartete Module rückgängig, sodass kein „halb initialisierter“
+Ausführungszustand entsteht.
 
 ```typescript
 @Service('users@1.0.0')
-export class UsersService implements OnInit, OnStop {
+export class UsersService implements OnInit, OnDestroy {
   async onInit() { await this.cache.warm(); }
-  async onStop() { await this.queue.flush(); }
+  async onDestroy() { await this.queue.flush(); }
 }
 ```
 
-Beim Herunterfahren werden die Lifecycle-Hooks in umgekehrter Reihenfolge mit
-einem globalen `gracefulShutdownTimeout`-Watchdog ausgeführt. Ein harter Exit
-stellt sicher, dass keine Zombie-Prozesse zurückbleiben.
+Der Shutdown führt Lifecycle-Hooks in umgekehrter Reihenfolge mit einem globalen
+`gracefulShutdownTimeout`-Watchdog aus. Ein harter Exit garantiert, dass keine
+Zombie-Prozesse zurückbleiben.
 
 ## 7. Der Container ist die Single Source of Truth {#7-the-container-is-the-single-source-of-truth}
 
 Jedes von Titan verwaltete Objekt gehört dem Nexus-Container. Der Container
 löst Abhängigkeiten auf, verwaltet Scopes, wendet Middleware an und löst
-Lifecycle-Hooks aus. Daraus ergeben sich drei Konsequenzen:
+Lifecycle-Hooks aus. Daraus folgen drei Konsequenzen:
 
 - **Keine Globals.** Ein „globaler Service“ ist ein Provider mit
   Singleton-Scope im Container.
-- **Kein Instance-Leaking.** Tests instanziieren für jeden Test einen eigenen,
-  frischen Container; zwischen den Tests bleibt nichts bestehen.
-- **Ein einziger Ort zum Nachsehen.** Wenn Sie fragen „Was enthält diese
-  Anwendung?“, lautet die Antwort: „Alles, was der Container hält, in der von
-  den Modulen deklarierten Topologie.“
+- **Kein Instanz-Leaking.** Tests instanziieren pro Test einen frischen
+  Container; nichts wird zwischen ihnen übertragen.
+- **Eine zentrale Anlaufstelle.** Wenn Sie fragen: „Was enthält diese App?“,
+  lautet die Antwort: „Alles, was der Container hält, in der von den Modulen
+  deklarierten Topologie.“
 
 ## Die Struktur, die sich aus diesen Entscheidungen ergibt {#the-shape-these-decisions-produce}
 
-Eine Titan-Anwendung ist von außen betrachtet:
+Von außen betrachtet ist eine Titan-App:
 
 - Ein einzelnes `Application`-Objekt, dem alles gehört.
-- Ein Baum aus Modulen mit deklarierten Importen, Exporten und Providern.
+- Ein Modulbaum mit deklarierten Imports / Exports / Providers.
 - Eine Menge von Services, die über Netron bereitgestellt werden.
 - Eine Menge optionaler Ökosystem-Module (Config, Logger, DB, Cache usw.).
-- Kein Ambient-State.
+- Keinerlei impliziter Umgebungszustand.
 
-Eine Titan-Anwendung ist aus dem Inneren einer Service-Methode betrachtet:
+Aus dem Inneren einer Service-Methode betrachtet gilt für eine Titan-App:
 
-- `this` ist die Service-Instanz mit ihren per Constructor Injection
-  übergebenen Abhängigkeiten.
-- Methodenparameter werden gegen das von Ihnen deklarierte Schema validiert.
-- Der Trace-Kontext ist an den aktuellen Async-Scope gebunden.
-- Der über `this.logger` erreichbare Logger ist an den Service-Namen gebunden.
-- Geworfene Fehler werden zu typisierten Antworten auf der Leitung.
+- `this` ist die Service-Instanz, deren Abhängigkeiten per Konstruktor injiziert
+  wurden.
+- Eingabeargumente werden automatisch validiert, wenn ein `@Contract` auf
+  Klassenebene über `@Service` deklariert wird (oder vollständige
+  Ein-/Ausgabevalidierung über `ValidationMiddleware`).
+- Bei Einbindung in der Ingress-Middleware (`extractTraceparent` + `withTrace`)
+  bleibt ein W3C-Trace-Kontext über `@omnitron-dev/titan/tracing` an den
+  aktuellen Async-Scope gebunden.
+- Strukturiertes Logging wird über `LOGGER_TOKEN` (`ILogger`) oder `@Logger()`
+  injiziert.
+- Geworfene Fehler werden zu strukturierten Antworten auf der Leitung
+  (`TitanError` über alle Transporte hinweg; HTTP verpackt einfache
+  `Error`-Instanzen als `500 INTERNAL_ERROR`).
 
-Das ist das gesamte Framework. Lesen Sie weiter, um die Funktionsweise im Detail
+Das ist das gesamte Framework. Lesen Sie weiter, um die Mechanismen im Detail
 kennenzulernen.

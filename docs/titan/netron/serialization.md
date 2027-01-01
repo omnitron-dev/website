@@ -78,9 +78,10 @@ error with its `code`, `message`, tracing fields, `cause` chain, and
 any subclass-specific fields (`serviceId`, `requiredPermission`,
 `retryAfter`, …). Stack traces are **omitted on the wire by default**
 (`includeStackTraces` in `packages/titan/src/netron/packet/serializer.ts`, security policy T#38) to avoid leaking
-server-internal paths; dev tooling can inspect or opt in via
-`getSerializerErrorOptions()` and
-`setSerializerErrorOptions({ includeStackTraces: true })`.
+server-internal paths. The internal `getSerializerErrorOptions()` and
+`setSerializerErrorOptions({ includeStackTraces: true })` helpers exist in
+`netron/packet/serializer.ts` for internal diagnostics, and are not re-exported
+from `@omnitron-dev/titan/netron` in `v0.4.46`.
 
 ## Custom types {#custom-types}
 

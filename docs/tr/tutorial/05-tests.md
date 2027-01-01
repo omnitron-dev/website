@@ -6,14 +6,15 @@ title: "5. Testler"
 description: "Oluşturduğunuz yığın için birim / modül / entegrasyon / uçtan uca (E2E) test kapsamı."
 locale: "tr"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Adım 5 — Testler {#step-5-tests}
 
-Bu adımın sonunda uygulama, [test piramidinin](../testing/index.md) her seviyesinde testlere sahip olacak.
+Bölümün sonunda: uygulama, [test piramidinin](../testing/index.md)
+her katmanında testlere sahip olacak.
 
-## Vitest'i ekleyin {#add-vitest}
+## Vitest ekleme {#add-vitest}
 
 ```bash
 # In each app:
@@ -25,9 +26,11 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Backend dekoratörlerini derleyin {#compile-backend-decorators}
+## Arka uç dekoratörlerini derleme {#compile-backend-decorators}
 
-Titan'ın yapıcı (constructor) enjeksiyonu, derleme sırasında üretilen dekoratör üst verilerine (metadata) ihtiyaç duyar. Backend testlerini Vitest'in varsayılan TypeScript dönüştürmesine güvenmek yerine TypeScript'in derlenmiş çıktısı üzerinde çalıştırın.
+Titan'ın yapıcı (constructor) enjeksiyonu, üretilmiş dekoratör meta verisine ihtiyaç duyar.
+Arka uç testlerini, Vitest'in varsayılan TypeScript dönüştürücüsüne güvenmek yerine
+TypeScript'in derlenmiş çıktısı üzerinde çalıştırın.
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,7 +51,10 @@ export default defineConfig({
 });
 ```
 
-API'nin test betiğini `"test": "tsc6 -p tsconfig.test.json && vitest run"` olarak ayarlayın ve `.test-build/` dizinini `.gitignore` dosyasına ekleyin. Repository veya entegrasyon testlerini çalıştırmadan önce `DATABASE_URL` değerini tek kullanımlık bir veritabanına ayarlayın; aşağıdaki testler yaptıkları yazma işlemlerini geri almaz.
+API'nin test betiğini
+`"test": "tsc6 -p tsconfig.test.json && vitest run"` olarak ayarlayın ve `.test-build/` dizinini
+`.gitignore` dosyasına ekleyin. Repository veya entegrasyon testlerini çalıştırmadan önce `DATABASE_URL`
+değişkenini tek kullanımlık bir veritabanına yönlendirin; aşağıdaki testler yazma işlemlerini geri almaz.
 
 ## Repository entegrasyon testi (api) {#repository-integration-test-api}
 
@@ -90,9 +96,13 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` kendi başına bir işlem (transaction) moduna sahip değildir: izolasyon repository'nin sorumluluğundadır. `@omnitron-dev/titan-database` size `withTransaction` sunar; bu nedenle gövdeyi bununla sarmalayıp geri almasını (rollback) sağlayın veya testi sonradan sileceğiniz bir şemaya yönlendirin — `app.addCleanup(fn)` temizleme işlemini `close()` içinde çalıştırır.
+`TestApplication`'ın kendi başına bir işlem (transaction) modu yoktur: izolasyon
+repository'nin sorumluluğundadır. `@omnitron-dev/titan-database`
+size `withTransaction` sunar; bu yüzden gövdeyi bununla sarıp geri alınmasını (rollback)
+sağlayın veya testi sonrasında sileceğiniz bir şemaya yönlendirin —
+`app.addCleanup(fn)` temizleme işlevini `close()` içinde çalıştırır.
 
-## Sahte (mock) nesnelerle servis testi {#service-test-with-mocks}
+## Mock'larla servis testi {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`:
 
@@ -116,7 +126,7 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
@@ -126,7 +136,9 @@ Saf DI testi — gerçek veritabanı yok, gerçek Application yok.
 
 ## Entegrasyon testi (ağ üzerinden gerçek api) {#integration-test-real-api-over-the-wire}
 
-Bu örnek 2. adımdaki genel (public) servisi çalıştırır. 3. adımda kimlik doğrulamayı ekledikten sonra, korumalı çağrıları yapmadan önce önceden oluşturulmuş (seeded) bir test hesabıyla oturum açın ve belirtecini (token) ekleyin. Tek kullanımlık bir test veritabanı kullanın.
+Bu örnek, 2. adımdaki genel (public) servisi çalıştırır. 3. adımda kimlik doğrulama
+ekledikten sonra, korumalı çağrılar yapmadan önce önceden oluşturulmuş bir test hesabıyla
+oturum açın ve belirtecini (token) ekleyin. Tek kullanımlık bir test veritabanı kullanın.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -142,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -173,14 +188,15 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Gerçek aktarım biçimi, gerçek serileştirme, gerçek hata gidiş-dönüşü. Birim testlerinin kaçırdığı bir hata sınıfını yakalar.
+Gerçek ağ iletişim biçimi, gerçek serileştirme, gerçek hata gidiş-dönüşü.
+Birim testlerinin gözden kaçırdığı bir hata sınıfını yakalar.
 
-## Frontend bileşen testi {#frontend-component-test}
+## Ön uç bileşen testi {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -295,7 +311,7 @@ test('signs in and sees users', async ({ page }) => {
 pnpm exec playwright test
 ```
 
-## Çalışma zamanları arası test (bir yardımcı araç) {#cross-runtime-test-a-utility}
+## Çapraz çalışma zamanı testi (bir yardımcı araç) {#cross-runtime-test-a-utility}
 
 Bun / Deno kullanıcıları tarafından tüketilen bir yardımcı araç yayınlıyorsanız:
 
@@ -312,7 +328,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-Adaptör aracılığıyla Node + Bun + Deno üzerinde çalışır (Vitest altında `loadRuntimeAdapter()` çalıştırırken paketin Vitest yapılandırmasında `globals: true` seçeneğini etkinleştirin).
+Adaptör aracılığıyla Node + Bun + Deno üzerinde çalışır (`loadRuntimeAdapter()` işlevini Vitest altında
+çalıştırırken paketin Vitest yapılandırmasında `globals: true` seçeneğini etkinleştirin).
 
 ## CI iş akışı {#ci-workflow}
 
@@ -361,11 +378,11 @@ jobs:
 
 | Katman | Ne | Hız |
 | ------ | -- | --- |
-| Birim | Sahte repo ile `UsersService.findById` | ms |
+| Birim (Unit) | Mock'lanmış repo ile `UsersService.findById` | ms |
 | Repository | Tek kullanımlık veritabanı ile `UserRepo` | onlarca ms |
 | Entegrasyon | Tam uygulama + Netron istemcisi | yüzlerce ms |
-| Bileşen | Sahte servislerle `<UsersPage>` | onlarca ms |
-| E2E | Gerçek tarayıcı → gerçek api | saniyeler |
+| Bileşen | Mock'lanmış servislerle `<UsersPage>` | onlarca ms |
+| E2E | Gerçek tarayıcı → gerçek api | saniye |
 
 Test paketini çalıştırın:
 
@@ -386,7 +403,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Belirti | Çözüm |
 | ------- | ----- |
-| Testlerde `cannot find module '@my-platform/api-contracts'` hatası | Çalışma alanı bağımlılığını ekledikten sonra `pnpm install` komutunun çalıştırıldığını kontrol edin |
-| Vitest yanıt vermeyi durduruyor (asılı kalıyor) | İstemci bağlantısının kesilmesini ve uygulamanın kapanmasını `await` ile bekleyin; test tarafından oluşturulan veritabanı bağlantılarını serbest bırakın |
-| Playwright sunucuları başlatamıyor | `webServer.url` değerinin gerçek durumla eşleştiğini kontrol edin |
+| Testlerde `cannot find module '@my-platform/api-contracts'` hatası | Çalışma alanı bağımlılığını ekledikten sonra `pnpm install` komutunun çalıştırıldığından emin olun |
+| Vitest yanıt vermiyor / takılıyor | İstemci bağlantısının kesilmesini ve uygulamanın kapanmasını (`await`) bekleyin; test tarafından oluşturulan veritabanı bağlantılarını serbest bırakın |
+| Playwright sunucuları başlatamıyor | `webServer.url` değerinin gerçek adresle eşleştiğini doğrulayın |
 | React testlerinde `act()` uyarıları | `getBy*` (senkron) yerine `findBy*` (asenkron) kullanın |

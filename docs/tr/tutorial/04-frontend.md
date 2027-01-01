@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "tr/tutorial/frontend"
 slug: "/tr/docs/tutorial/frontend"
-title: "4. Ön Yüz"
+title: "4. Ön yüz"
 description: "Uçtan uca tiplerle Vite + React + Prism + netron-react."
 locale: "tr"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
-# Adım 4 — Ön Yüz {#step-4-frontend}
+# Adım 4 — Ön yüz {#step-4-frontend}
 
-Bu adımın sonunda: kod üretimi olmadan arka uç servis sözleşmesini kullanarak oturum açan ve kullanıcıları listeleyen bir React uygulaması.
+Sonunda: kod üretimi olmadan arka uç servis sözleşmesini kullanarak oturum açan ve kullanıcıları listeleyen bir React uygulaması.
 
-## Ön yüzü iskeletleyin {#scaffold-the-frontend}
+## Ön yüz iskeletini oluşturun {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -31,7 +31,7 @@ cd ../..
 
 ## Servis tiplerini paylaşın {#share-the-service-types}
 
-Uygulama sözleşmelerini bir çalışma alanı paketinde paylaşın. Liste görünümü her kullanıcının id, ad ve e-posta bilgisine ihtiyaç duyar. Oturum açma yanıtı ek olarak çağıranın rollerini taşır.
+Uygulama sözleşmelerini bir çalışma alanı paketinde paylaşın. Liste görünümü her kullanıcının id, name ve email bilgilerine ihtiyaç duyar. Oturum açma yanıtı ayrıca çağıranın rollerini taşır.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -79,7 +79,7 @@ pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-`apps/api/` içinde, 2. adımdaki metotları koruyun ve sınıfı paylaşılan sözleşmeye karşı kontrol edin.
+`apps/api/` içinde 2. adımdaki metotları koruyun ve sınıfı paylaşılan sözleşmeye göre doğrulayın.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,13 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Vite geliştirme sunucusu ve API farklı portlar kullanır. `apps/web/vite.config.ts` dosyasında bu alanı mevcut `defineConfig` nesnesine ekleyin. Tarayıcı istekleri web kökenine gönderir ve Vite, Netron yolunu yerel sunucuya iletir.
+Vite geliştirme sunucusu ve API farklı portlar kullanır. `apps/web/vite.config.ts` dosyasında bu alanı mevcut `defineConfig` nesnesine ekleyin. Tarayıcı istekleri web kökenine gönderir ve Vite, Netron yolunu yerel sunucuya yönlendirir.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-`server` tanımını yapılandırmanın üzerinde yapın ve React eklentisiyle birlikte `defineConfig({ plugins: [react()], server })` içine ekleyin. [Dağıtım](./06-deploy.md) rehberi `VITE_API_URL` değişkenini üretim yolu ile ayarlar.
+`server` değişkenini yapılandırmanın üstünde tanımlayın ve `defineConfig({ plugins: [react()], server })` içinde React eklentisiyle birlikte ekleyin. [Dağıtım](./06-deploy.md) adımı `VITE_API_URL` değişkenini üretim yoluyla ayarlar.
 
 ## İstemci {#the-client}
 
@@ -259,7 +259,7 @@ export default function App() {
 
 ## Çalıştırın {#run}
 
-İki ayrı terminalde:
+İki terminalde:
 
 ```bash
 # api:
@@ -271,9 +271,9 @@ cd apps/web && pnpm dev
 
 `http://localhost:5173/` adresini açın:
 
-1. `/sign-in` sayfasına yönlendirilirsiniz.
-2. 3. adımda eklediğiniz `admin@example.com` adresini ve parolayı girin.
-3. `/` sayfasına yönlendirilirsiniz — kullanıcı listesi görüntülenir.
+1. `/sign-in` yoluna yönlendirilirsiniz.
+2. `admin@example.com` adresini ve 3. adımda eklediğiniz parolayı girin.
+3. `/` yoluna yönlendirilirsiniz — kullanıcı listesi görüntülenir.
 
 ## Tip akışına dikkat edin {#note-the-type-flow}
 
@@ -285,11 +285,11 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data`, paylaşılan sözleşmeden tiplenmiş olarak `User[] | undefined` olur. Paylaşılan `User` arayüzünden `email` alanını kaldırırsanız listedeki `u.email` tip kontrolünden geçemez. Alanı geri ekleyin ve web derlemesini yeniden çalıştırın.
+`data` tipi `User[] | undefined` olur — paylaşılan sözleşmeden tiplenmiştir. Paylaşılan `User` arayüzünden `email` alanını kaldırırsanız listedeki `u.email` tip denetiminde başarısız olur. Alanı geri yükleyin ve web derlemesini yeniden çalıştırın.
 
-## Yetkilendirme denetimini doğrulayın {#verify-auth-gating}
+## Kimlik doğrulama kapısını doğrulayın {#verify-auth-gating}
 
-`admin@example.com` yerine yönetici olmayan bir kullanıcı kullanın; arka uçtan `FORBIDDEN` hatası döndüğünü ve bunun `useQuery` kancasında `error` olarak göründüğünü göreceksiniz. Oturumu olmayan ziyaretçiler için `AuthGuard` geri dönüş bileşeni `/sign-in` yolunu açmak üzere `Navigate` render eder. API, rolü bağımsız olarak zorunlu kılar.
+`admin@example.com` yerine yönetici olmayan bir kullanıcı kullanın; arka uçtan `useQuery` kancasında `error` olarak yansıyan `FORBIDDEN` yanıtını görürsünüz. Oturumu olmayan ziyaretçiler için `AuthGuard` yedek görünümü, `/sign-in` sayfasını açmak üzere `Navigate` bileşenini oluşturur. API rolü bağımsız olarak zorunlu kılar.
 
 ## Commit {#commit}
 
@@ -302,7 +302,7 @@ git commit -m "step 4: React UI with end-to-end types"
 
 | Belirti | Çözüm |
 | ------- | ----- |
-| CORS hatası | Hem istemcileri hem API'yi tek bir kökenden sunun veya HTTP aktarımının `cors.origin` ayarını web uygulamasının tam kökenine göre yapılandırın. |
-| `data` tipi `unknown` | `@my-platform/api-contracts` paketinin `apps/web` içinde kurulu olduğunu doğrulayın |
-| `useService` tanımsız | `<NetronProvider client={client}>` bileşeninin `<App>` bileşenini sardığını kontrol edin |
-| Oturum açma başarılı ama liste 401 dönüyor | Kimlik doğrulama yöneticisi jetonu eklemiyor; sağlayıcılardaki `AuthProvider` sırasını kontrol edin |
+| CORS hatası | Her iki istemciyi ve API'yi tek bir köken üzerinden sunun veya HTTP aktarımının `cors.origin` ayarını web uygulamasının tam kökeni için yapılandırın. |
+| `data` tipinin `unknown` olması | `@my-platform/api-contracts` paketinin `apps/web` içinde kurulu olduğunu doğrulayın |
+| `useService` değerinin `undefined` olması | `<NetronProvider client={client}>` bileşeninin `<App>` bileşenini sarmaladığını kontrol edin |
+| Oturum açma başarılı oluyor ancak liste 401 dönüyor | Kimlik doğrulama yöneticisi belirteci eklemiyor; `NetronReactClient({ auth: { client: auth } })` ile `<AuthProvider client={auth}>` arasında tek bir `AuthenticationClient` örneği paylaşın |

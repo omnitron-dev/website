@@ -114,6 +114,7 @@ components, peers and route boundaries.
 | `@omnitron-dev/prism/core` | `<PrismProvider>` (accepts `muiLocale`), `<ProviderStack>`, provider combinators (`composeProviders`, `createProviderStack`, `conditionalProvider`, `filterProviders`, `withProviderProps`), ARIA helpers (`SkipLink`, `srOnly`, `announceToScreenReader`, `useOverlayFocusReturn`) |
 | `@omnitron-dev/prism/core/ltr` | Fixed-LTR `<PrismProvider>`, `<PrismThemeScript>`, `createPrismSsrThemeScope` and `usePrismContext` without bundling `stylis-plugin-rtl` |
 | `@omnitron-dev/prism/layouts` | `<DashboardLayout>`, `<AuthCenteredLayout>` / `<AuthSplitLayout>` / `<AuthSimpleLayout>`, `<LayoutProvider>` |
+| `@omnitron-dev/prism/auth` | Standalone authentication views (`AuthView`, `LoginView`, `RegisterView`, `ForgotPasswordView`, `ResetPasswordView`) |
 | `@omnitron-dev/prism/blocks` | `<AuthBlock>`, `<DashboardBlock>`, `<DataGridBlock>`, `useDataGridBlockContext`, `EmptyConfig`, `DashboardBlockLabels` |
 | `@omnitron-dev/prism/components` | Named imports from the component catalog (plus 38 per-component subpaths under `/components/*` — see [Components catalog](./components.md#opt-in-component-imports) — and 5 side-effectful `styles.css` subpaths for `content-renderer`, `knowledge-graph`, `map`, `research`, `research-editor`) |
 | `@omnitron-dev/prism/components/field/upload` | `FieldUpload`, `FieldUploadBox`, `FieldUploadAvatar` without date/time pickers or editor bundles |
@@ -136,7 +137,7 @@ components, peers and route boundaries.
 | `@omnitron-dev/prism/state` | Zustand-based store factory (`createPrismStore`, `createPersistedStore`, `createSelectors`) |
 | `@omnitron-dev/prism/accessibility` | Vision simulation provider and controls |
 | `@omnitron-dev/prism/netron` | Unified Netron RPC, bounded-read types (`QueryCapacityError`, `QueryLimits`), `useNetronSensitiveQuery` / `SensitiveQueryOptions`, auth guards, connection UI (`ConnectionAware`, `RequireConnection`, `BackendStatus`, `Show`, `Hide`, `AuthGuard`, `RoleGuard`, `PermissionGuard`), token transports and hooks |
-| `@omnitron-dev/prism/http` | Server-neutral HTTP fetcher helpers (`createHttpClient`, `HttpClient`) |
+| `@omnitron-dev/prism/http` | Server-neutral HTTP fetcher helpers (`createHttpClient`, `http`; plus the `HttpClient` type) |
 | `@omnitron-dev/prism/cli` | CLI helpers (used by `prism` bin) |
 
 Tree-shaking works on every subpath — import the smallest scope
@@ -196,10 +197,9 @@ providers cleanly:
     [QueryClientProvider, { client: queryClient }],
     [AuthProvider,         { client: authClient }],
     [PrismProvider,        { defaultSettings: { mode: 'dark', preset: 'midnight' } }],
-    [RouterProvider,       { router }],
   ]}
 >
-  <Outlet />
+  <RouterProvider router={router} />
 </ProviderStack>
 ```
 
@@ -308,8 +308,12 @@ and authorization UI components (`ConnectionAware`, `RequireConnection`,
 `CookieClientTokenTransport`, `HybridClientTokenTransport`, `SessionTokenStorage`,
 `NoopTokenStorage`), auth error middleware (`createAuthErrorMiddleware`,
 `createSimpleAuthErrorMiddleware`, `isAuthError`, `errorStatus`,
-`createCsrfMiddleware`), `useNetronSensitiveQuery` (with `SensitiveQueryOptions`),
-and all `@omnitron-dev/netron-react` hooks — see
+`createCsrfMiddleware`), and the `useNetron*` React hooks (`useNetronQuery`,
+`useNetronSensitiveQuery` with `SensitiveQueryOptions`,
+`useNetronInfiniteQuery`, `useNetronMutation`, `useNetronSubscription`,
+`useNetronService`, `createNetronServiceHook` — import `useQueries`,
+`LocalTokenStorage` and `MemoryTokenStorage` from `@omnitron-dev/netron-react`
+or `@omnitron-dev/netron-browser` directly). See
 [netron/react](../netron/react.md) for the full hook reference.
 
 ## CLI — `prism` binary {#cli--prism-binary}

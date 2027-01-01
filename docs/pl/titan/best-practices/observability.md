@@ -6,24 +6,24 @@ title: "Obserwowalność"
 description: "Logi, metryki, ślady — trzy filary i sposób użycia każdego z nich."
 locale: "pl"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "3aaf409da85e542b"
+canonicalSha256: "95dce026dfa349d4"
 ---
 
 # Obserwowalność {#observability}
 
-Trzy filary, trzy zastosowania:
+Trzy filary, trzy cele:
 
-| Filar   | Odpowiedź na pytanie                                       | Koszt na zdarzenie |
+| Filar   | Na co odpowiada                                            | Koszt na zdarzenie |
 | ------- | ---------------------------------------------------------- | ------------------ |
 | Logi    | „Co się stało?” — dokładny kontekst pojedynczego zdarzenia | Najwyższy          |
-| Metryki | „Ile, jak często?” — agregaty z wielu zdarzeń              | Najniższy          |
-| Ślady   | „Jak przebiegała praca?” — zależności między zdarzeniami   | Średni             |
+| Metryki | „Ile, jak często?” — agregacje wielu zdarzeń               | Najniższy          |
+| Ślady   | „Jak przebiegała praca?” — relacje między zdarzeniami      | Średni             |
 
-Każdy filar odpowiada na pytanie, na które pozostałe nie potrafią odpowiedzieć. Potrzebujesz wszystkich trzech.
+Każdy filar odpowiada na pytanie, na które pozostałe nie potrafią. Potrzebujesz wszystkich trzech.
 
 ## Logi {#logs}
 
-Dla każdego zdarzenia, które możesz kiedyś potrzebować zbadać. Ustrukturyzowane,
+Dla każdego zdarzenia, które może kiedyś wymagać analizy. Ustrukturyzowane,
 kontekstowe, z odpowiednim poziomem logowania.
 
 ```typescript
@@ -35,17 +35,17 @@ this.logger.info({
 }, 'order created');
 ```
 
-Nie rób tego:
+Czego nie robić:
 
 - Nie loguj w ciasnych pętlach bez próbkowania.
 - Nie loguj sekretów (użyj `RedactionProcessor`).
-- Nie loguj obiektów bez ograniczenia rozmiaru — kończy się to wpisami o długości liczonej w megabajtach.
+- Nie loguj obiektów bez ograniczonego rozmiaru — kończą jako wpisy o długości wielu megabajtów.
 
 → Zobacz [Logowanie](../logging/overview.md).
 
 ## Metryki {#metrics}
 
-Dla każdej wielkości, którą chcesz przedstawiać na wykresach, na której podstawie chcesz uruchamiać alerty lub którą chcesz odpytywać w postaci zagregowanej.
+Dla każdej wielkości, którą chcesz wizualizować na wykresach, dla której chcesz ustawiać alerty lub odpytywać ją w formie agregatów.
 
 ```typescript
 metrics.histogram('order.processing.ms', { tier: order.tier }, durationMs);
@@ -55,19 +55,19 @@ metrics.gauge('cache.size', {}, this.cache.size);
 
 Trzy typy metryk:
 
-- **Counter** (licznik) — wartość rosnąca monotonicznie. Łączna liczba zdarzeń.
-- **Gauge** (miernik) — wartość w danym momencie. Bieżący rozmiar, bieżąca liczba połączeń.
+- **Counter** — wartość rosnąca monotonicznie. Łączna liczba zdarzeń.
+- **Gauge** — wartość w danym punkcie czasu. Bieżący rozmiar, aktualna liczba połączeń.
 - **Histogram** — rozkład wartości. Opóźnienia, rozmiary.
 
 Kardynalność ma znaczenie: każda unikalna kombinacja wartości etykiet
-tworzy osobny szereg czasowy. `tier=basic|pro|enterprise` jest w porządku
-(3 szeregi); `userId=…` już nie (miliony szeregów).
+tworzy osobną serię czasową. `tier=basic|pro|enterprise` jest w porządku
+(3 serie); `userId=…` już nie (miliony serii).
 
 → Zobacz [titan-metrics](../modules/metrics).
 
 ## Ślady {#traces}
 
-Do ustalenia, które wywołanie i której usługi spowodowało spowolnienie lub
+Do ustalania, które wywołanie którego serwisu spowodowało spowolnienie lub
 awarię. Jeden ślad na żądanie, spany dla podoperacji.
 
 ```typescript
@@ -81,73 +81,75 @@ const span = startSpan();
 return await withTrace(span, () => this.fetch());
 ```
 
-Nie twórz spanów dla każdego wywołania funkcji. Twórz je dla:
+Nie twórz spana dla każdego wywołania funkcji. Twórz spany dla:
 
-- Przychodzących wywołań RPC (Netron robi to automatycznie).
-- Wychodzących wywołań HTTP / bazy danych (to Twoja odpowiedzialność).
-- Długich jednostek pracy, które mogą zakończyć się błędem.
+- Przychodzących wywołań RPC / HTTP (podłącz `extractTraceparent(req.headers)` +
+  `withTrace` w middleware wejściowym — Netron nie wyodrębnia automatycznie
+  `traceparent` w `v0.4.46`).
+- Wychodzących wywołań HTTP / DB / RPC (jawnie wstrzykuj `formatTraceparent(currentTrace())`).
+- Długich jednostek pracy, które mogą zawieść.
 
 → Zobacz [Śledzenie](../tracing.md).
 
-## Co instrumentować {#what-to-instrument}
+## Co opomiarować {#what-to-instrument}
 
-Kanoniczna usługa udostępnia:
+Kanoniczny serwis udostępnia:
 
-| Sygnał                                         | Typ       | Cel                                   |
-| ---------------------------------------------- | --------- | ------------------------------------- |
-| `rpc_requests_total{method,status}`            | Counter   | Przepustowość, wskaźnik błędów        |
-| `rpc_request_duration_seconds{method}`         | Histogram | Rozkład opóźnień                      |
-| `db.query.duration_ms{table}`                  | Histogram | Opóźnienia ogonowe bazy danych        |
-| `outbound.duration_ms{provider}`               | Histogram | Wydajność usług zewnętrznych          |
-| `cache.hit_rate{cache}`                        | Gauge     | Skuteczność pamięci podręcznej        |
-| `app.active_connections{transport}`            | Gauge     | Wykorzystanie zasobów                 |
-| `lifecycle.boot_ms`                            | Histogram | SLA uruchamiania                      |
+| Sygnał                                         | Typ       | Dlaczego                       |
+| ---------------------------------------------- | --------- | ------------------------------ |
+| `rpc_requests_total{method,status}`            | Counter   | Przepustowość, wskaźnik błędów |
+| `rpc_request_duration_seconds{method}`         | Histogram | Rozkład opóźnień               |
+| `db.query.duration_ms{table}`                  | Histogram | Opóźnienia ogonowe bazy danych |
+| `outbound.duration_ms{provider}`               | Histogram | Wydajność usług zewnętrznych   |
+| `cache.hit_rate{cache}`                        | Gauge     | Skuteczność pamięci podręcznej |
+| `app.active_connections{transport}`            | Gauge     | Wykorzystanie zasobów          |
+| `lifecycle.boot_ms`                            | Histogram | SLA uruchomienia               |
 
 Para `rpc_requests_total` / `rpc_request_duration_seconds` jest
 emitowana automatycznie przez `titan-metrics` (uwaga: czasy trwania są podawane w **sekundach**,
 zgodnie z konwencją Prometheusa). Pozostałe to przykładowe nazwy
-sygnałów, które konfigurujesz dla danej usługi. Niestandardowe metryki służą
-do pomiaru wielkości specyficznych dla domeny.
+sygnałów, które konfigurujesz per serwis. Własne metryki służą do
+wielkości specyficznych dla domeny.
 
-## Polityka alertowania {#alerting-policy}
+## Polityka alertów {#alerting-policy}
 
-Ustawiaj alerty dla:
+Alerty na:
 
 - **Wskaźnik błędów** — `rpc_requests_total{status=error}` podzielone przez
   `rpc_requests_total` przekracza próg.
-- **Opóźnienie** — p99 metryki `rpc_request_duration_seconds` > SLO.
+- **Opóźnienia** — `rpc_request_duration_seconds` p99 > SLO.
 - **Wyczerpanie zasobów** — pełna pula połączeń, wysoka głębokość kolejki.
-- **Stan zdrowia** — gotowość (readiness) przechodzi w stan `unhealthy`.
+- **Kondycja** — przejście gotowości w stan `unhealthy`.
 
-Nie ustawiaj alertów dla:
+Nie ustawiaj alertów na:
 
-- Pojedynczych linii logów (używaj logów do analizy przyczyn, nie do alertowania).
-- Zmian tempa przyrostu liczników, które nie są błędami (zmiany na poziomie informacyjnym
-  nikogo nie powinny budzić).
-- Kosmetycznych odchyleń (5% wzrost opóźnienia to zwykły szum).
+- Pojedyncze linie logów (używaj logów do diagnozy, nie do alertowania).
+- Zmiany tempa przyrostu liczników, które nie są błędami (zmiany na poziomie info
+  nikogo nie wzywają na dyżur).
+- Kosmetyczne odchylenia (wzrost opóźnień o 5% to normalny szum).
 
 ## Korelacja {#correlation}
 
-Trzy filary korelują ze sobą poprzez wspólne identyfikatory:
+Trzy filary są skorelowane za pomocą wspólnych identyfikatorów:
 
-- **`traceId`** — taki sam w każdej linii logu i każdym spanie w ramach jednego
+- **`traceId`** — taki sam we wszystkich liniach logów i we wszystkich spanach w ramach jednego
   śladu.
 - **`service` / `method`** — etykiety w metrykach, pola w logach.
 - **`userId` / `requestId`** — pola w logach oraz atrybuty spanów.
 
-W praktyce: wolne żądanie na pulpicie (metryka) ma przypisane
-`traceId`; pobierasz ślad (spany), aby zobaczyć, gdzie został zużyty czas; pobierasz
-logi po `traceId`, aby sprawdzić, co wydarzyło się w każdym spanie.
+W praktyce: wolne żądanie na dashboardzie (metryka) ma swój
+`traceId`; pobierz ślad (spany), aby zobaczyć, gdzie spędzono czas; pobierz
+logi po `traceId`, aby zobaczyć, co wydarzyło się w każdym spanie.
 
 ## Antywzorce {#anti-patterns}
 
-- **Jeden filar.** Same logi: brak możliwości agregacji. Same metryki:
-  brak możliwości szczegółowej analizy. Same ślady: brak możliwości ujęcia ilościowego. Używaj wszystkich trzech.
-- **Logi jako metryki.** Zliczanie przez `grep error /var/log/app.log` jest
-  powolne, kruche i stratne. Emituj licznik i ustawiaj alerty na jego podstawie.
+- **Jeden filar.** Same logi: nie da się ich agregować. Same metryki:
+  nie da się przeprowadzić dochodzenia. Same ślady: nie da się mierzyć ilościowo. Używaj wszystkich trzech.
+- **Logi jako metryki.** Zliczanie za pomocą `grep error /var/log/app.log` jest
+  wolne, kruche i stratne. Emituj licznik; ustawiaj alerty na licznik.
 - **Metryki jako logi.** Metryka z etykietą `userId` to
   szereg czasowy o wysokiej kardynalności, który przeciąża backend metryk.
   Do danych per użytkownik używaj logów.
 - **Śledzenie bez próbkowania.** Każdy span trafia do
-  kolektora; koszt jest realny. Przy dużej skali stosuj próbkowanie (zajmuje się tym
+  kolektora; koszt jest realny. Próbkuj w dużej skali (obsługuje to
   relay).

@@ -91,14 +91,17 @@ every caller in the same `tsc` pass.
 ## Wiring an app from scratch {#wiring-an-app-from-scratch}
 
 ```tsx
-import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
-import { AuthProvider }                        from '@omnitron-dev/netron-react/auth';
-import { PrismProvider, ProviderStack }        from '@omnitron-dev/prism/core';
-import { RouterProvider }                      from 'react-router-dom';
+import { NetronReactClient, NetronProvider }       from '@omnitron-dev/netron-react';
+import { AuthenticationClient, MemoryTokenStorage } from '@omnitron-dev/netron-browser';
+import { AuthProvider }                             from '@omnitron-dev/netron-react/auth';
+import { PrismProvider, ProviderStack }             from '@omnitron-dev/prism/core';
+import { RouterProvider }                           from 'react-router-dom';
 
+const auth = new AuthenticationClient({ storage: new MemoryTokenStorage() });
 const client = new NetronReactClient({
   url:       import.meta.env.VITE_API_URL,
   transport: 'http',
+  auth:      { client: auth },
 });
 
 // signIn calls the project's authentication service and returns an AuthResult.
@@ -107,7 +110,7 @@ function App() {
     <ProviderStack
       providers={[
         [NetronProvider, { client }],
-        [AuthProvider, { config: { storage: 'memory' }, onLogin: signIn }],
+        [AuthProvider, { client: auth, onLogin: signIn }],
         [PrismProvider, { defaultSettings: { mode: 'dark' } }],
       ]}
     >
@@ -142,9 +145,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'reports.', backend: 'analytics' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'reports', backend: 'analytics' },
     ],
   },
 });

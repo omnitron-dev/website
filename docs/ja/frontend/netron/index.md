@@ -3,24 +3,24 @@ sidebar_position: 1
 id: "ja/frontend/netron/index"
 slug: "/ja/docs/frontend/netron"
 title: "概要"
-description: "ブラウザ側Netron RPC — netron-browser + netron-react。"
+description: "ブラウザー側の Netron RPC — netron-browser + netron-react。"
 locale: "ja"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
-# ブラウザにおけるNetron {#netron-in-the-browser}
+# ブラウザーでの Netron {#netron-in-the-browser}
 
-> **サーバー側のNetronについて：** サーバーはTitan自体の中の `@omnitron-dev/titan/netron` に組み込まれており、4つのトランスポート（HTTP / WebSocket / TCP / Unix）すべてを含んでいます。サーバー用に別のパッケージをインストールする必要はありません。このセクションでは**ブラウザ側**のクライアントのみを扱います。
+> **サーバー側の Netron に関する注意:** サーバーは Titan 自体の `@omnitron-dev/titan/netron` 内にあり、4 つのトランスポート（HTTP / WebSocket / TCP / Unix）すべてが含まれています。サーバー用に別のパッケージをインストールする必要はありません。このセクションでは、**ブラウザー側**のクライアントのみを扱います。
 
-ブラウザ側のNetron RPCは、2つのパッケージで構成されています：
+Netron RPC のブラウザー側は、次の 2 つのパッケージでカバーされます。
 
 | パッケージ | 役割 | フレームワーク |
-| ------- | ---- | --------- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | トランスポート層 — HTTP、WebSocket、ミドルウェア、認証、マルチバックエンド | **フレームワーク非依存** — バニラJS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | React固有のフック、プロバイダー、キャッシュ、DevTools | **React専用** |
+| ---------- | ---- | -------------- |
+| [`@omnitron-dev/netron-browser`](./browser.md) | トランスポート層 — HTTP、WebSocket、ミドルウェア、認証、マルチバックエンド | **フレームワーク非依存** — バニラ JS、Vue、Svelte、Solid、Angular、Lit、React、Web Workers、Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | React 専用のフック、プロバイダー、キャッシュ、devtools | **React 専用** |
 
-Reactアプリの場合は両方をインストールします。React以外のアプリの場合は `netron-browser` のみをインストールしてください：
+React アプリの場合は両方をインストールします。React 以外のアプリの場合は、`netron-browser` のみをインストールしてください。
 
 ```bash
 # React apps:
@@ -30,7 +30,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## 両パッケージの関係 {#how-they-relate}
+## パッケージ間の関係 {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -45,16 +45,16 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` が基盤であり**、あらゆるJavaScript環境で動作します。**`netron-react` はオプションのレイヤー**であり、キャッシュ、Suspense、プロバイダー、DevTools、マルチバックエンドフックといったReactとの連携機能を追加します。Vue / Svelte / Solid / Angular / Litアプリの場合は、各フレームワークのリアクティビティプリミティブで `netron-browser` の呼び出しを直接ラップしてください。
+**`netron-browser` は基盤となるパッケージ**であり、あらゆる JavaScript 環境で動作します。**`netron-react` はオプションのレイヤー**で、キャッシュ、Suspense、プロバイダー、devtools、マルチバックエンドフックといった React 向けの連携機能を追加します。Vue / Svelte / Solid / Angular / Lit アプリの場合は、`netron-browser` の呼び出しを各フレームワークのリアクティビティプリミティブで直接ラップしてください。
 
 ## 詳細リファレンス {#deep-dives}
 
-トピック別のリファレンスです：
+トピック別のリファレンスです。
 
-- [トランスポート](./transports.md) — HTTPまたはWebSocketエンドポイントの選択、Reactでの選択方法、および再接続の挙動
-- [ミドルウェア](./middleware.md) — 3段階パイプライン、組み込みミドルウェア、カスタムミドルウェア
-- [キャッシュ](./caching.md) — LRUキャッシュ、stale-while-revalidate、タグベースの無効化
-- [認証マネージャー](./auth.md) — トークンローテーション、タブ間同期、非アクティブタイムアウト
+- [トランスポート](./transports.md) — HTTP または WebSocket エンドポイントの選択、React での選択方法、再接続の動作
+- [ミドルウェア](./middleware.md) — 3 段階パイプライン、組み込みミドルウェア、カスタムミドルウェア
+- [キャッシュ](./caching.md) — LRU キャッシュ、stale-while-revalidate、タグによる無効化
+- [認証マネージャー](./auth.md) — トークンローテーション、タブ間同期、無操作タイムアウト
 - [マルチバックエンド](./multi-backend.md) — `MultiBackendProvider`、ルーティング、バックエンドごとのフック
 - [エラーハンドリング](./errors.md) — 型付きエラー、リトライ分類、サーキットブレーカー
 - [テスト](./testing.md) — TestNetronProvider、統合パターン
@@ -107,9 +107,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -126,6 +126,6 @@ function Component() {
 
 ## 関連項目 {#see-also}
 
-- [Prism / Netron統合](../prism/index.md#netron-integration--omnitron-devprismnetron) — Prism経由の再エクスポートヘルパー
+- [Prism / Netron 統合](../prism/index.md#netron-integration--omnitron-devprismnetron) — Prism 経由の再エクスポートヘルパー
 - [Titan / Netron](../../titan/netron.md) — サーバー側
-- [アーキテクチャ](../../titan/concepts/architecture.md) — フルスタック全体像
+- [アーキテクチャ](../../titan/concepts/architecture.md) — スタック全体の構成

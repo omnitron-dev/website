@@ -5,20 +5,20 @@ title: "titan-redis 模块"
 description: "在 Titan 应用中配置 Redis 连接并管理其生命周期。"
 locale: "zh"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3804f3e3df70b890"
+canonicalSha256: "9be0376790e35876"
 ---
 
-# titan-redis {#titan-redis}
+# titan-redis 模块 {#titan-redis}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-redis</span>
 
-支持集群（Cluster）、Sentinel、TLS、多命名实例及可插拔 Lua 脚本的 Redis 连接管理模块。`titan-lock` 和 `titan-discovery` 依赖此模块；`titan-ratelimit` 可使用其默认客户端。L2 缓存需要 `IL2CacheAdapter`；通知传输器/工作器则接收显式传入的 Redis 客户端。导入此模块并不会自动安装这些集成。
+提供支持集群（Cluster）、哨兵（Sentinel）、TLS、多命名实例及可插拔 Lua 脚本的 Redis 连接管理。`titan-lock` 和 `titan-discovery` 依赖此模块；`titan-ratelimit` 可以使用其默认客户端。L2 缓存需要 `IL2CacheAdapter`；通知传输器与工作器接收显式的 Redis 客户端。这些集成不会仅通过导入此模块自动安装。
 
 ```bash
 pnpm add @omnitron-dev/titan-redis
 ```
 
-## 快速入门 {#quickstart}
+## 快速开始 {#quickstart}
 
 ### 单客户端 {#single-client}
 
@@ -67,7 +67,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Sentinel（哨兵） {#sentinel}
+### 哨兵 {#sentinel}
 
 ```typescript
 RedisModule.forRoot({
@@ -91,7 +91,7 @@ RedisModule.forRoot({
 })
 ```
 
-### 异步配置与特性模块注册 {#async-configuration}
+### 异步配置与特性注册 {#async-configuration}
 
 ```typescript
 RedisModule.forRootAsync({
@@ -105,7 +105,7 @@ RedisModule.forRootAsync({
 })
 ```
 
-`forRootAsync` 还支持使用实现 `RedisOptionsFactory`（`createRedisOptions()`）的 `useClass` 和 `useExisting`。特性模块可以通过 `TitanRedisModule.forFeature(['cache', 'queue'])` 暴露指定的命名客户端令牌。
+`forRootAsync` 还支持实现了 `RedisOptionsFactory`（`createRedisOptions()`）的 `useClass` 与 `useExisting`。特性模块可以通过 `TitanRedisModule.forFeature(['cache', 'queue'])` 暴露选定的命名客户端令牌。
 
 ## `RedisModuleOptions` {#redismoduleoptions}
 
@@ -113,10 +113,10 @@ RedisModule.forRootAsync({
 | ----------------- | ----------------------------------------------------------------- |
 | `config` | `IRedisClientOptions` — 单客户端配置 |
 | `clients` | `IRedisClientOptions[]` — 多个命名客户端 |
-| `commonOptions` | `Partial<IRedisClientOptions>` — 应用于每个客户端的通用配置 |
-| `closeClient` | `boolean` — 在模块关闭时关闭连接（默认值：`true`） |
-| `shutdownTimeout` | `number` — QUIT 确认超时预算，单位为毫秒（默认值：`5000`；`0` 表示立即断开连接） |
-| `readyLog` | `boolean` — 每个客户端触发 `'ready'` 事件时记录日志 |
+| `commonOptions` | `Partial<IRedisClientOptions>` — 应用于每个客户端 |
+| `closeClient` | `boolean` — 模块关闭时关闭连接（默认值：`true`） |
+| `shutdownTimeout` | `number` — QUIT 确认等待预算，单位为毫秒（默认值：`5000`；`0` 表示立即断开） |
+| `readyLog` | `boolean` — 当每个客户端触发 'ready' 事件时记录日志 |
 | `errorLog` | `boolean` — 发生连接错误时记录日志 |
 | `logger` | `ILogger` — 覆盖默认日志记录器 |
 | `onError` | `(error, client) => void` — 全局错误回调 |
@@ -124,7 +124,7 @@ RedisModule.forRootAsync({
 | `onClientDestroyed` | `(namespace) => void` |
 | `healthCheck` | `{ enabled?, timeout?, interval? }` |
 | `scripts` | `Array<{ name, path?, content? }>` — 需要预加载的 Lua 脚本 |
-| `pool` | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` |
+| `pool` | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（已声明/保留；在 `v0.4.46` 中未使用） |
 | `isGlobal` | `boolean` |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
@@ -139,12 +139,12 @@ RedisModule.forRootAsync({
 | `path` | `string` — Unix 套接字路径（替代 host/port） | — |
 | `password` | `string` | — |
 | `username` | `string` — Redis 6+ ACL 用户名 | — |
-| `name` | `string` — 在 `CLIENT LIST` 中显示的连接名称 | — |
-| `lazyConnect` | `boolean` — 延迟到执行第一条命令时再连接 | `true` |
-| `enableReadyCheck` | `boolean` — 等待 `'ready'` 状态后再返回 | `true` |
-| `enableOfflineQueue` | `boolean` — 断开连接期间缓冲命令 | `true` |
-| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — 透传给 ioredis 的选项 | — |
-| `connectTimeout` | `number`（毫秒；启动就绪等待时间会回退至 `healthCheck.timeout`，在非测试环境下为 `15_000` / 测试环境下为 `10_000`） | `10_000` |
+| `name` | `string` — 在 `CLIENT LIST` 中可见的连接名称 | — |
+| `lazyConnect` | `boolean` — 延迟到首个命令时再建立连接 | `true` |
+| `enableReadyCheck` | `boolean` — 等待 'ready' 状态后再返回 | `true` |
+| `enableOfflineQueue` | `boolean` — 在断开连接期间缓存命令 | `true` |
+| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — 透传的 ioredis 选项 | — |
+| `connectTimeout` | `number`（毫秒；启动就绪等待会回退到 `healthCheck.timeout`，在非测试环境下再回退到 `15_000` / 测试环境下为 `10_000`） | `10_000` |
 | `commandTimeout` | `number`（毫秒） | — |
 | `keepAlive` | `number`（毫秒） | — |
 | `maxRetriesPerRequest` | `number \| null` | `3` |
@@ -155,13 +155,13 @@ RedisModule.forRootAsync({
 | `sentinelName` | `string` | — |
 | `tls` | `IRedisTlsOptions` | — |
 
-（`protocol?: 2 | 3` 已在 `IRedisClientOptions` 中声明，但在 `v0.4.46` 中标记为 `NOT IMPLEMENTED`。）
+（`protocol?: 2 | 3` 已在 `IRedisClientOptions` 上声明，但在 `v0.4.46` 中标记为 `NOT IMPLEMENTED`。）
 
-选项透传会忽略未提供的字段（兼容 `exactOptionalPropertyTypes`），因此未设置的选项绝不会覆盖 `commonOptions` 或驱动默认值；而显式设置的 `false`、`0` 或 `null`（例如 `maxRetriesPerRequest: null`）则会原样保留，Cluster 节点的默认配置会路由到 `redisOptions` 下。
+选项透传会忽略未提供的字段（兼容 `exactOptionalPropertyTypes`），因此未指定的选项绝不会覆盖 `commonOptions` 或驱动默认值；而显式设置的 `false`、`0` 或 `null`（例如 `maxRetriesPerRequest: null`）则会原样保留，且集群（Cluster）节点默认值会路由至 `redisOptions` 下。
 
-## `RedisService` —— 高层 API {#redisservice--the-high-level-api}
+## `RedisService` — 高层 API {#redisservice--the-high-level-api}
 
-通过依赖注入使用的默认服务，无需手动管理客户端即可完成单行操作。
+注入的默认服务，无需直接管理客户端即可执行单行操作。
 
 ```typescript
 import { RedisService, REDIS_MANAGER } from '@omnitron-dev/titan-redis';
@@ -182,13 +182,13 @@ class CartService {
 | 方法 | 用途 |
 | --------------------------------------------------- | ------------------------------------------------ |
 | `getClient(namespace?)` | 按命名空间获取客户端 |
-| `getOrThrow(namespace?)` | 获取客户端，若不存在则抛出 `TitanError`（`ErrorCode.NOT_FOUND`） |
-| `getOrNil(namespace?)` | 获取客户端，若不存在则返回 `null` |
+| `getOrThrow(namespace?)` | 获取客户端，不存在时抛出 `TitanError`（`ErrorCode.NOT_FOUND`） |
+| `getOrNil(namespace?)` | 获取客户端，不存在时返回 `null` |
 | `ping(namespace?)` | 健康检查；返回 `boolean` |
-| `isReady(namespace?)` | 同步检查客户端是否处于就绪状态 |
-| `pipeline(namespace?)` / `multi(namespace?)` | 批量流水线（pipeline）/ 事务（multi） |
-| `createSubscriber(namespace?)` | 复制客户端用于发布/订阅（pub/sub） |
-| `publish(channel, message, namespace?)` | 向指定频道发布消息 |
+| `isReady(namespace?)` | 同步就绪状态检查 |
+| `pipeline(namespace?)` / `multi(namespace?)` | 批量流水线 / 事务 |
+| `createSubscriber(namespace?)` | 为发布/订阅（pub/sub）复制客户端 |
+| `publish(channel, message, namespace?)` | 向频道发布消息 |
 
 ### 字符串、计数器与过期时间 {#strings-counters-expiry}
 
@@ -202,22 +202,11 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 
 ### 哈希 / 集合 / 列表 / 有序集合 / 流 {#hashes--sets--lists--sorted-sets--streams}
 
-`RedisService` 直接代理了所有常见的 ioredis 方法：`hget`、
-`hset`、`hgetall`、`hdel`、`hexists`、`hincrby`、`hincrbyfloat`、`hlen`、
-`hkeys`、`hvals`、`hmset`、`hmget`；`sadd`、`srem`、`smembers`、`sismember`；
-`lpush`、`rpush`、`lpop`、`rpop`、`lrange`、`llen`、`ltrim`；`zadd`、
-`zrem`、`zrange`、`zrevrange`、`zcard`、`zscore`、`zincrby`、
-`zrangebyscore`、`zrevrangebyscore`、`zremrangebyscore`、`zcount`、
-`zremrangebyrank`、`zrank`、`zrevrank`；`xadd`（支持可选的 `trim?: XAddTrim`）、
-`xgroup`、`xreadgroup`、`xack`、`xlen`、`xrange`、`xread`、`xtrim`；以及
-`scan`、`eval`、`evalsha`、`flushdb`、`flushall`，还有发布/订阅辅助方法
-`subscribeClient`、`unsubscribeClient`、`psubscribeClient` 和
-`punsubscribeClient`。上述每个方法都在末尾接受一个可选的 `namespace?` 参数，
-用于指定非默认客户端。
+`RedisService` 直接代理了所有常见的 ioredis 方法：`hget`、`hset`、`hgetall`、`hdel`、`hexists`、`hincrby`、`hincrbyfloat`、`hlen`、`hkeys`、`hvals`、`hmset`、`hmget`；`sadd`、`srem`、`smembers`、`sismember`；`lpush`、`rpush`、`lpop`、`rpop`、`lrange`、`llen`、`ltrim`；`zadd`、`zrem`、`zrange`、`zrevrange`、`zcard`、`zscore`、`zincrby`、`zrangebyscore`、`zrevrangebyscore`、`zremrangebyscore`、`zcount`、`zremrangebyrank`、`zrank`、`zrevrank`；`xadd`（支持可选的 `trim?: XAddTrim`）、`xgroup`、`xreadgroup`、`xack`、`xlen`、`xrange`、`xread`、`xtrim`；以及 `scan`、`eval`、`evalsha`、`flushdb`、`flushall` 和发布/订阅辅助方法 `subscribeClient`、`unsubscribeClient`、`psubscribeClient` 与 `punsubscribeClient`。每个方法均接受一个可选的末尾 `namespace?` 参数，用于指定非默认客户端。
 
 ### Lua 脚本 {#lua-scripts}
 
-对于动态加载的脚本，`loadScript(name, content, namespace?)` 会将脚本加载到 Redis 并返回其 SHA 值，而不会在 `RedisManager` 的命名脚本映射表中注册 `name`——请使用 `evalsha(sha, keys, args)` 调用它：
+对于动态加载的脚本，`loadScript(name, content, namespace?)` 会将脚本加载到 Redis 并返回其 SHA，而不会将 `name` 注册到 `RedisManager` 的命名脚本映射表中——请使用 `evalsha(sha, keys, args)` 调用它：
 
 ```typescript
 const sha = await this.redis.loadScript(
@@ -227,25 +216,25 @@ const sha = await this.redis.loadScript(
 const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-在 `RedisModule.forRoot({ scripts: [...] })` 中预声明的脚本会按名称注册并在启动时预加载；对于这些预声明的脚本，请调用 `runScript(name, keys, args)`（如果 Redis 淘汰了该 SHA 并返回 `NOSCRIPT`，`runScript()` 会自动重新加载）。
+在 `RedisModule.forRoot({ scripts: [...] })` 中预先声明的脚本会按名称注册并在启动时预加载；对于这些预声明的脚本，请调用 `runScript(name, keys, args)`（如果 Redis 因 `NOSCRIPT` 驱逐了该 SHA，`runScript()` 会自动重新加载）。
 
 ### 运维工具函数 {#operational-utilities}
 
-`@omnitron-dev/titan-redis` 还导出了用于安全键遍历、流水线结果校验、重试策略及连接检查的辅助函数：
+`@omnitron-dev/titan-redis` 还导出了用于安全键迭代、流水线校验、重试策略和连接检查的辅助函数：
 
-| 导出成员 | 用途 |
+| 导出项 | 用途 |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | 非阻塞游标 `SCAN` 异步生成器，按页产出 `string[]`（适用于单机/Sentinel 客户端；在 Cluster 上会抛出异常） |
-| `escapeRedisGlob(literal)` | 在构造 `SCAN` 匹配模式前转义 glob 元字符（`*`、`?`、`[`、`]`、`\`） |
-| `assertRedisPipelineResults(results, expectedCount)` | TypeScript 类型断言函数，用于校验 `pipeline.exec()` / `multi.exec()` 批次中的每条命令是否均执行成功（返回 `void`，必须传入 `expectedCount`） |
-| `createRetryStrategy(options?, maxDelay?)` | 构建指数退避重试策略（默认参数 `retries: 10`、`minDelay: 100`、`maxDelay: 10_000`、`factor: 2`；`RedisManager` 默认使用 `retries: Infinity`） |
-| `getClientNamespace(options)` | 解析客户端的有效命名空间 |
-| `waitForConnection(client, timeoutMs?)` | 带显式截止时间地等待连接进入 `'ready'` 状态 |
-| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | 公开的同步连接状态与拓扑判断守卫函数 |
+| `scanRedisKeys(client, pattern, count?)` | 非阻塞游标 `SCAN` 异步生成器，按页产出 `string[]`（适用于单机/哨兵客户端；在 Cluster 上会抛出异常） |
+| `escapeRedisGlob(literal)` | 在构造 `SCAN` 模式之前转义 glob 元字符（`*`、`?`、`[`、`]`、`\`） |
+| `assertRedisPipelineResults(results, expectedCount)` | TypeScript 断言，用于校验 `pipeline.exec()` / `multi.exec()` 批次中的每条命令均执行成功（返回 `void`，必须提供 `expectedCount`） |
+| `createRetryStrategy(options?, maxDelay?)` | 构建指数退避重试策略（默认 `retries: 10`、`minDelay: 100`、`maxDelay: 10_000`、`factor: 2`；`RedisManager` 默认 `retries: Infinity`） |
+| `getClientNamespace(options)` | 解析有效客户端命名空间 |
+| `waitForConnection(client, timeoutMs?)` | 带显式超时期限地等待 `'ready'` 状态 |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | 公开的同步连接与拓扑状态守卫函数 |
 
-## `RedisManager` —— 底层 API {#redismanager--low-level-api}
+## `RedisManager` — 底层 API {#redismanager--low-level-api}
 
-通过 `@Inject(REDIS_MANAGER)` 注入，适用于需要直接操作原始 ioredis 客户端的场景（如 `RedisService` 类型接口未覆盖的高级命令、自定义连接管理或动态创建客户端）。
+通过 `@Inject(REDIS_MANAGER)` 注入，适用于需要访问原始 ioredis 客户端的场景（未包含在 `RedisService` 类型表面中的高级命令、自定义连接管理、动态创建客户端）。
 
 ```typescript
 @Service({ name: 'analytics' })
@@ -262,16 +251,16 @@ class AnalyticsService {
 
 | 方法 | 用途 |
 | --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)` | 获取公开的 `IRedisClient` 实例 |
-| `getInternalClient(namespace?)` | 内部方法——获取完整的 ioredis 接口（包含 `.call()`） |
+| `getClient(namespace?)` | 获取公开的 `IRedisClient` |
+| `getInternalClient(namespace?)` | 内部方法——完整的 ioredis 接口表面（包括 `.call()`） |
 | `getClients()` | 获取所有已注册的客户端 |
 | `hasClient(namespace?)` | 检查客户端是否存在 |
 | `createClient(options)` | 动态创建新的命名客户端 |
-| `destroyClient(namespace)` | 销毁指定客户端 |
-| `ping(namespace?)` | 对指定客户端执行 Ping 检测 |
+| `destroyClient(namespace)` | 销毁客户端 |
+| `ping(namespace?)` | 对指定客户端执行 Ping |
 | `isHealthy(namespace?)` | 健康检查 |
-| `healthCheck()` | 获取所有客户端的健康状态与延迟 |
-| `getScriptSha(scriptName, namespace?)` | 读取预声明脚本已加载的 SHA 值 |
+| `healthCheck()` | 所有客户端的健康状态与延迟 |
+| `getScriptSha(scriptName, namespace?)` | 读取预声明脚本已加载的 SHA |
 | `runScript<T>(scriptName, keys, args, namespace?)` | 执行预声明的命名 Lua 脚本 |
 
 ## 装饰器 {#decorators}
@@ -296,10 +285,7 @@ class SessionsService {
 
 ### `@RedisCache(options?)` — 方法装饰器 {#rediscacheoptions--method}
 
-> **装配要求（适用于所有三个方法装饰器）：** `@RedisCache`、
-> `@RedisLock` 和 `@RedisRateLimit` 会读取类实例上的
-> `this.redisManager ?? this.redisService ?? this.redis`。如果 `this` 上不存在这些属性，
-> 装饰器会静默跳过缓存、加锁或限流逻辑，并直接调用原方法。
+> **装配要求（适用于全部三个方法装饰器）：** `@RedisCache`、`@RedisLock` 和 `@RedisRateLimit` 会读取类实例上的 `this.redisManager ?? this.redisService ?? this.redis`。如果 `this` 上不存在这些属性中的任何一个，装饰器将静默跳过缓存、加锁或限流逻辑，并直接调用原方法。
 
 ```typescript
 @Public()
@@ -307,14 +293,11 @@ class SessionsService {
 async findById(id: string) { /* … */ }
 ```
 
-选项：`ttl`（秒）、`namespace`、`key`（字符串或函数）、
-`keyFn`（别名）、`condition`（为 `false` 时跳过）、`refresh`（始终重新计算，跳过读取）。
+选项：`ttl`（秒）、`namespace`、`key`（字符串或函数）、`keyFn`（别名）、`condition`（为 false 时跳过）、`refresh`（始终重新计算，绕过读取）。
 
 ### `@RedisLock(options?)` — 方法装饰器 {#redislockoptions--method}
 
-适用于简单场景的轻量级内联锁（默认值：`ttl: 10` 秒、
-`retries: 10`、`retryDelay: 100` 毫秒）。请注意，`@RedisLock` 通过非原子的
-`GET` + `DEL` 操作组合释放锁——如需基于 Lua 原子比较并删除的所有权校验与租约续期，请使用 [`titan-lock`](./lock.mdx)。
+适用于简单场景的轻量级内联锁（默认值：`ttl: 10` 秒、`retries: 10`、`retryDelay: 100` 毫秒）。请注意，`@RedisLock` 使用非原子的 `GET` + `DEL` 组合来释放锁——如果需要基于 Lua 脚本的原子比较并删除所有权校验以及租约续期，请使用 [`titan-lock`](./lock.mdx)。
 
 ```typescript
 @Public()
@@ -330,51 +313,49 @@ async charge(id: string) { /* … */ }
 async search(q: string) { /* … */ }
 ```
 
-如需分层或滑动窗口策略，请使用
-[`titan-ratelimit`](./ratelimit.mdx)。
+对于基于分层或滑动窗口的限流策略，请使用 [`titan-ratelimit`](./ratelimit.mdx)。
 
 ## 令牌 {#tokens}
 
 | 令牌                                   | 用途                                          |
 | -------------------------------------- | --------------------------------------------- |
 | `REDIS_MANAGER`                        | `RedisManager` 实例                           |
-| `REDIS_MODULE_OPTIONS`                 | 已解析的配置选项包                            |
+| `REDIS_MODULE_OPTIONS`                 | 解析后的选项集合                              |
 | `REDIS_DEFAULT_NAMESPACE`              | 默认命名空间常量（`'default'`）               |
 | `getRedisClientToken(namespace?)`      | 命名客户端的令牌                              |
 
 ## 生命周期 {#lifecycle}
 
-模块的提供者工厂会在使用方获取管理器之前调用 `RedisManager.init()`。它会初始化非延迟加载的客户端，并预加载已声明的 Lua 脚本。`TitanRedisModule.onStop()` 会在依赖模块停止后调用 `destroy()`。使用该模块的应用无需再注册第二个关闭钩子。管理器还公开了 `onModuleInit()` 和 `onModuleDestroy()`，以供显式调用这些兼容方法的宿主使用。
+该模块的提供者工厂会在消费者获取管理器之前调用 `RedisManager.init()`。它会初始化非惰性客户端并预加载声明的 Lua 脚本。`TitanRedisModule.onStop()` 会在依赖模块停止后调用 `destroy()`。使用该模块的应用无需注册第二个关闭钩子。管理器还暴露了 `onModuleInit()` 和 `onModuleDestroy()`，以供显式调用这些兼容性方法的宿主使用。
 
-关闭流程仅向处于就绪状态的客户端发送 `QUIT`，并在 `shutdownTimeout` 时间内等待其确认响应。对于延迟加载、正在连接或正在重连的客户端，会立即断开连接，从而确保应用停止过程中不会建立新的 Redis 连接。该超时限制独立应用于并行关闭的各个客户端。若发生超时或确认失败，系统会连同其命名空间一起记录日志，随后关闭套接字和重连循环。这限定了关闭过程的耗时上限，但并不保证未收到确认的命令已成功到达服务端。
+关闭流程仅向已就绪的客户端发送 `QUIT`，并在最多 `shutdownTimeout` 时间内等待其确认。处于惰性、连接中或重连中的客户端会立即断开连接，从而确保停止应用时不会发起新的 Redis 连接。该超时期限独立应用于并行关闭的各个客户端。若发生超时或确认失败，系统会连同其命名空间记录日志，随后关闭套接字和重连循环。这限制了关闭阶段的耗时上限，但并不证明未确认的命令已到达服务端。
 
-`destroyClient(namespace)` 使用相同的关闭路径，并且即使关闭失败也会移除注册记录，同时将失败异常抛给调用方。`destroy()` 会尝试关闭所有受管客户端，并记录单个客户端的关闭失败信息。若设置 `closeClient: false`，调用方仍需对连接负责，并必须显式关闭它们。仅当明确需要立即断开连接时才设置 `shutdownTimeout: 0`；否则请使用不超过 `2147483647` 的有限非负整数。
+`destroyClient(namespace)` 使用相同的关闭路径，即使关闭失败也会移除注册信息；调用方会收到该失败结果。`destroy()` 会尝试关闭每个由其持有的客户端，并记录单个客户端的失败信息。当配置 `closeClient: false` 时，调用方仍负责管理连接，必须显式关闭它们。仅在打算立即断开连接时设置 `shutdownTimeout: 0`；否则请使用不超过 `2147483647` 的有限非负整数。
 
-## 数据库索引隔离模式 {#db-index-isolation-pattern}
+## DB 索引隔离模式 {#db-index-isolation-pattern}
 
-当你在同一个 Redis 实例上共存多个子系统时，应按命名客户端通过数据库索引进行隔离，而不是共用同一个索引。典型布局如下：
+当您将多个子系统共置在同一个 Redis 实例上时，请按命名客户端通过 DB 索引进行隔离，而不要共用同一个索引。典型布局如下：
 
 | DB | 示例用途                                     |
 | -- | -------------------------------------------- |
 | 0  | 默认应用数据                                 |
-| 1  | 缓存（`titan-cache` 的二级缓存 L2）          |
+| 1  | 缓存（`titan-cache` 的 L2 层）               |
 | 2  | 队列 / 消息传递                              |
 | 3  | 会话                                         |
 | 4  | 限流桶                                       |
 
-请使用为每个命名空间显式配置 `db` 的命名客户端，而不要在运行时切换 `SELECT`——运行时的 `SELECT` 作用于单个连接，在连接池动态变化的情况下极难排查和推导状态。
+请为每个命名空间使用显式配置了 `db` 的命名客户端，而不要在运行时切换 `SELECT`——运行时的 `SELECT` 作用于单条连接，在连接池动态变化的情况下极难推理和维护。
 
 ## 反模式 {#anti-patterns}
 
-- **在集群 `multi()` 中执行跨槽位操作。** Cluster 模式禁止跨槽位事务。请通过 `{hashtag}` 将键固定到同一槽位，或使用仅操作单个键的 Lua 脚本。
-- **所有场景共用一个客户端。** 发布/订阅（Pub/Sub）会阻塞订阅客户端上的命令流水线。请使用 `createSubscriber()` 处理发布/订阅，并将默认客户端保留用于常规命令。
-- **在 Sentinel / 集群模式中遗漏 `password`。** 除了数据面密码外，Sentinel 节点通常还需要配置其自身的密码。
-- **在高频循环中不使用流水线。** 对 N 次小型写入分别发起 N 次往返请求会消耗 N×RTT 的延迟。请使用 `pipeline()` 或 `multi()` 进行批量操作。
-- **在关键的多步骤任务中使用 `@RedisLock`。** 它只是一个便捷封装。如需基于 Lua 的安全所有权校验与 TTL 续期，请使用 [`titan-lock`](./lock.mdx)。
+- **在集群 `multi()` 中执行跨槽操作。** 集群模式禁止多槽事务。请通过 `{hashtag}` 将键固定到同一槽位，或使用仅操作单个键的 Lua 脚本。
+- **所有用途共用一个客户端。** 发布/订阅（Pub/sub）会阻塞订阅客户端上的命令流水线。请使用 `createSubscriber()` 处理发布/订阅，并将默认客户端保留用于常规命令。
+- **在 Sentinel/集群配置中遗漏 `password`。** 除了数据面密码之外，Sentinel 节点通常还需要各自独立的密码。
+- **在高频循环中未使用流水线。** N 次小规模写入若发起 N 次往返，会产生 N×RTT 的开销。批量操作请使用 `pipeline()` 或 `multi()`。
+- **将 `@RedisLock` 用于关键的多步骤任务。** 它只是一个便捷封装。如需确保 Lua 原子级所有权校验和 TTL 续期，请使用 [`titan-lock`](./lock.mdx)。
 
 ## 另请参阅 {#see-also}
 
-- [`titan-cache`](./cache.mdx) — 基于本模块的二级缓存（L2）后端
+- [`titan-cache`](./cache.mdx) — 通过此模块提供 L2 缓存后端支持
 - [`titan-lock`](./lock.mdx) — 健壮的分布式锁
-- [`titan-discovery`](./discovery.mdx)、[`titan-ratelimit`](./ratelimit.mdx)、
-  [`titan-notifications`](./notifications.mdx) — 均基于本模块构建
+- [`titan-discovery`](./discovery.mdx)、[`titan-ratelimit`](./ratelimit.mdx)、[`titan-notifications`](./notifications.mdx) — 均基于此模块构建

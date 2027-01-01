@@ -3,15 +3,18 @@ sidebar_position: 7
 id: "pt-br/titan/di/middleware"
 slug: "/pt-br/docs/titan/di/middleware"
 title: "Middleware de DI"
-description: "Envolva a própria resolução do contêiner — retentativas, cache, limitação de taxa, circuit breaker, registro de logs, validação e transações."
+description: "Envolva a própria resolução do contêiner — retentativas, cache, limitação de taxa, circuit breaker, logs, validação e transações."
 locale: "pt-br"
 canonicalId: "titan/di/middleware"
-canonicalSha256: "2c2b58316a4fa4aa"
+canonicalSha256: "8e3aeea84facba20"
 ---
 
 # Middleware de DI {#di-middleware}
 
-O middleware de DI envolve a **resolução do contêiner**. Ele é executado em tempo de construção, não em tempo de chamada. Use-o para adicionar comportamentos transversais à forma como os provedores são construídos, e não à forma como seus métodos são chamados.
+O middleware de DI envolve a **resolução do contêiner**. Ele é executado em
+tempo de construção, não em tempo de chamada. Use-o para adicionar comportamentos
+transversais à forma como os provedores são construídos, e não à forma como
+seus métodos são chamados.
 
 ```typescript
 import {
@@ -34,7 +37,7 @@ import {
 ```
 
 > **Middleware de DI ≠ middleware do Netron.** Esta página aborda o
-> envolvimento da resolução de provedores. Para envolver o despacho RPC
+> encapsulamento da resolução de provedores. Para envolver o despacho de RPC
 > por chamada, consulte [Middleware do Netron](../netron/middleware.md).
 
 ## A interface `Middleware` {#the-middleware-interface}
@@ -49,17 +52,17 @@ interface Middleware<T = unknown> {
 }
 ```
 
-`context` transporta:
+`context` carrega:
 
 - `token` — o token que está sendo resolvido.
 - `scope` — o escopo de resolução atual.
-- `parent` — a resolução que disparou esta (rastreamento de
-  profundidade + ciclos).
+- `parent` — a resolução que disparou esta (rastreamento de profundidade +
+  ciclos).
 
 `next()` resolve o provedor; chame-o exatamente uma vez e retorne o
 valor.
 
-## Middleware integrado {#built-in-middleware}
+## Middlewares integrados {#built-in-middleware}
 
 ```mermaid
 flowchart LR
@@ -73,24 +76,24 @@ flowchart LR
 
 | Middleware                 | Finalidade                                                |
 | -------------------------- | --------------------------------------------------------- |
-| `RetryMiddleware`          | Tentar novamente a construção caso ela lance uma exceção  |
-| `LoggingMiddleware`        | Registrar cada resolução com medição de tempo (usa `createNullLogger()` — silencioso, a menos que seja substituído por um middleware de logging personalizado) |
-| `CachingMiddleware`        | Armazenar em cache instâncias resolvidas pelo nome do token quando um `Map` estiver anexado a `(container as any).__middlewareCache` (caso contrário, não faz nada) |
-| `RateLimitMiddleware`      | Rejeitar resoluções que excedam um limite (**assíncrono** — requer `resolveAsync()`) |
-| `ValidationMiddleware`     | Validar a instância resolvida contra um esquema           |
-| `TransactionMiddleware`    | Envolver a resolução em uma transação (contextos com suporte a banco de dados) |
-| `CircuitBreakerMiddleware` | Abrir um circuito após falhas consecutivas de resolução   |
+| `RetryMiddleware`          | Tenta novamente a construção caso ela lance uma exceção   |
+| `LoggingMiddleware`        | Registra cada resolução com tempo de execução (usa `createNullLogger()` — silencioso a menos que seja substituído por um middleware de log personalizado) |
+| `CachingMiddleware`        | Armazena em cache as instâncias resolvidas pelo nome do token quando um `Map` está anexado a `(container as any).__middlewareCache` (caso contrário, não faz nada) |
+| `RateLimitMiddleware`      | Rejeita resoluções que excedam um limite (**assíncrono** — requer `resolveAsync()`) |
+| `ValidationMiddleware`     | Valida a instância resolvida em relação a um schema       |
+| `TransactionMiddleware`    | Envolve a resolução em uma transação (contextos com suporte a banco de dados) |
+| `CircuitBreakerMiddleware` | Abre um circuito após falhas consecutivas de resolução    |
 
-Eles vêm em duas variantes. `LoggingMiddleware`, `CachingMiddleware`,
+Eles vêm em dois formatos. `LoggingMiddleware`, `CachingMiddleware`,
 `RetryMiddleware`, `ValidationMiddleware` e `TransactionMiddleware`
 são **objetos de middleware pré-construídos** (`export const … = createMiddleware(…)`)
 — adicione-os diretamente. `CircuitBreakerMiddleware` e
 `RateLimitMiddleware` são **classes** que você instancia com `new`
 (por exemplo, `new RateLimitMiddleware(100, 60000)`).
 
-## Aplicando middleware {#applying-middleware}
+## Aplicando middlewares {#applying-middleware}
 
-Os middlewares são adicionados um de cada vez via `container.addMiddleware()`,
+O middleware é adicionado um por vez via `container.addMiddleware()`,
 que retorna o contêiner para encadeamento:
 
 ```typescript
@@ -105,19 +108,19 @@ container.addMiddleware(new CircuitBreakerMiddleware({ threshold: 5 }));
 container.addMiddleware(new RateLimitMiddleware(100, 60000)); // 100/min
 ```
 
-> **Middleware síncrono vs. assíncrono:** Qualquer middleware cuja função `execute`
-> retorne uma `Promise` (incluindo `RateLimitMiddleware` e qualquer middleware
-> personalizado `async`) só pode ser executado com `await container.resolveAsync(token)`.
-> Chamar `container.resolve(token)` de forma síncrona enquanto houver middleware
-> assíncrono registrado lança `TitanError('Middleware async/sync mismatch: ...')`.
-> Escreva funções `execute` síncronas quando os chamadores utilizarem `container.resolve()`.
+> **Middleware síncrono vs. assíncrono:** Qualquer middleware cuja função `execute` retorne
+> uma `Promise` (incluindo `RateLimitMiddleware` e qualquer middleware personalizado
+> `async`) só pode ser executado sob `await container.resolveAsync(token)`. Chamar
+> o método síncrono `container.resolve(token)` enquanto um middleware assíncrono estiver registrado
+> lança `TitanError('Middleware async/sync mismatch: ...')`. Escreva
+> funções `execute` síncronas quando os chamadores usarem `container.resolve()`.
 
 A ordem de execução é definida pelo campo `priority` de cada middleware
-(a prioridade mais alta é executada primeiro); o contêiner ordena na inserção.
-Não há ordenação por posição no array — defina `priority` explicitamente quando
-a ordem importar.
+(prioridade mais alta executa primeiro); o contêiner ordena na inserção. Não
+há ordenação por posição no array — defina `priority` explicitamente quando a ordem
+for importante.
 
-## Middleware personalizado via `createMiddleware` {#custom-middleware-via-createmiddleware}
+## Middleware personalizado com `createMiddleware` {#custom-middleware-via-createmiddleware}
 
 ```typescript
 import { createMiddleware, getTokenName } from '@omnitron-dev/titan/nexus';
@@ -144,20 +147,23 @@ const InstrumentationMiddleware = createMiddleware({
 container.addMiddleware(InstrumentationMiddleware);
 ```
 
-## Compondo middleware {#composing-middleware}
+## Compondo middlewares {#composing-middleware}
 
 `composeMiddleware(...middlewares)` recebe middlewares como argumentos rest
 e produz um único middleware que os encadeia. Isso é útil para agrupar
-middlewares relacionados como uma única unidade e, em seguida, adicionar a
-composição com uma única chamada a `addMiddleware()`.
+middlewares relacionados como uma única unidade e, em seguida, adicionar a composição com uma única
+chamada a `addMiddleware()`. Observe que `composeMiddleware` sempre retorna um
+middleware **`async`** — uma vez adicionado a um contêiner, os chamadores devem resolver
+os tokens via `await container.resolveAsync(token)` (a chamada síncrona
+`container.resolve()` lança `Middleware async/sync mismatch`).
 
-`MiddlewarePipeline` é a classe que conduz a execução; o contêiner cria uma
-internamente, mas você mesmo pode instanciar uma se precisar testar um
-middleware de forma isolada.
+`MiddlewarePipeline` é a classe que conduz a execução; o
+contêiner cria uma internamente, mas você pode construir uma
+por conta própria se precisar testar middlewares isoladamente.
 
 ## Execução condicional {#conditional-execution}
 
-Um middleware pode ser ignorado por resolução por meio de `condition`:
+Um middleware pode optar por não ser executado em uma resolução via `condition`:
 
 ```typescript
 const ExpensiveMiddleware: Middleware = {
@@ -167,39 +173,38 @@ const ExpensiveMiddleware: Middleware = {
 };
 ```
 
-Quando `condition(ctx)` retorna false, o middleware é ignorado nessa
+Quando `condition(ctx)` retorna `false`, o middleware é ignorado para aquela
 resolução e `next()` é executado diretamente.
 
 ## Middleware por token {#per-token-middleware}
 
-O Nexus não possui um filtro `tokens` integrado nos construtores de middleware
-nem um campo `middleware:` nas definições de provedor. Restrinja um middleware
-a tokens específicos usando `condition: (ctx) => ctx.token === MY_TOKEN` (ou
+O Nexus não possui um filtro `tokens` integrado nos construtores de middleware nem um
+campo `middleware:` nas definições de provedores. Restrinja o escopo de um middleware a tokens
+específicos usando `condition: (ctx) => ctx.token === MY_TOKEN` (ou
 `condition: (ctx) => TARGET_TOKENS.has(ctx.token)`), conforme mostrado acima.
 
 ## Quando escrever middleware de DI {#when-to-write-di-middleware}
 
-Middleware de DI personalizado é *raro*. Os middlewares integrados cobrem a maioria dos casos.
+Middlewares de DI personalizados são *raros*. Os integrados cobrem a maioria dos casos.
 Escreva o seu próprio quando precisar de:
 
-- **Telemetria específica do projeto** — emitir dados para um backend de
-  métricas que os middlewares integrados não conhecem.
+- **Telemetria específica do projeto** — enviar dados para um backend de métricas que
+  os middlewares integrados não conhecem.
 - **Validação transversal** — garantir que todo provedor resolvido
-  corresponda a um esquema.
-- **Instrumentação de tracing** — anexar um span a cada resolução.
-- **Middleware apenas para testes** — capturar o grafo de resolução para
-  uma asserção de teste.
+  corresponda a um schema.
+- **Instrumentação de rastreamento** — anexar um span a cada resolução.
+- **Middleware exclusivo para testes** — capturar o grafo de resolução para uma
+  asserção de teste.
 
-A maior parte do código de aplicação não precisa de middleware de DI algum.
+A maior parte do código de aplicação não precisa de middleware de DI.
 
 ## Antipadrões {#anti-patterns}
 
-- **Colocar lógica de negócio em middleware de DI.** Ele é executado em
-  tempo de construção, não por chamada. Preocupações de chamada de método
-  pertencem ao middleware do Netron.
-- **Efeitos colaterais no middleware.** O middleware deve observar e
-  decorar, não mutar a aplicação. Um middleware que registra mais
-  provedores é um mau cheiro no código.
-- **Trabalho assíncrono que deveria estar em `onStart`.** Configurações
-  pesadas pertencem aos hooks de ciclo de vida, onde o framework pode
-  sequenciá-las.
+- **Colocar lógica de negócios em middleware de DI.** Ele é executado em
+  tempo de construção, não por chamada. Preocupações de chamada de método pertencem ao
+  middleware do Netron.
+- **Efeitos colaterais em middleware.** O middleware deve observar e
+  decorar, não modificar o estado da aplicação. Um middleware que
+  registra mais provedores é um mau sinal.
+- **Trabalho assíncrono que deveria estar em `onStart`.** Configurações pesadas pertencem
+  aos hooks de ciclo de vida, onde o framework consegue sequenciá-las.

@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "zh/tutorial/tests"
 slug: "/zh/docs/tutorial/tests"
 title: "5. 测试"
-description: "为你构建的技术栈提供单元测试 / 模块测试 / 集成测试 / 端到端测试覆盖。"
+description: "为你构建的技术栈提供单元 / 模块 / 集成 / E2E 测试覆盖。"
 locale: "zh"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # 第 5 步 — 测试 {#step-5-tests}
 
-完成本步后，应用将在[测试金字塔](../testing/index.md)的各个层级都具备测试覆盖。
+完成本步后，应用将在[测试金字塔](../testing/index.md)的各个层级都具备完整测试。
 
 ## 添加 Vitest {#add-vitest}
 
@@ -27,7 +27,7 @@ cd ../..
 
 ## 编译后端装饰器 {#compile-backend-decorators}
 
-Titan 的构造函数注入需要输出装饰器元数据。请针对 TypeScript 编译后的产物运行后端测试，而不是依赖 Vitest 默认的 TypeScript 转换。
+Titan 的构造函数注入需要 TypeScript 生成的装饰器元数据。运行后端测试时，应基于 TypeScript 编译输出执行，而不要依赖 Vitest 默认的 TypeScript 转译。
 
 `apps/api/tsconfig.test.json`：
 
@@ -48,7 +48,7 @@ export default defineConfig({
 });
 ```
 
-将 API 的测试脚本设为 `"test": "tsc6 -p tsconfig.test.json && vitest run"`，并将 `.test-build/` 添加到 `.gitignore`。在运行仓储测试或集成测试前，请将 `DATABASE_URL` 指向一个临时数据库；下面的测试不会回滚其写入操作。
+将 API 的测试脚本设为 `"test": "tsc6 -p tsconfig.test.json && vitest run"`，并将 `.test-build/` 添加到 `.gitignore`。在运行仓储测试或集成测试前，请将 `DATABASE_URL` 指向一个临时数据库；下面的测试不会自动回滚写入操作。
 
 ## 仓储集成测试（api） {#repository-integration-test-api}
 
@@ -90,9 +90,9 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` 本身没有事务模式：隔离性由仓储自行处理。`@omnitron-dev/titan-database` 提供了 `withTransaction`，因此你可以用它包裹测试主体并在结束后回滚，或者将测试指向一个事后删除的 schema——`app.addCleanup(fn)` 会在 `close()` 时执行清理。
+`TestApplication` 本身不提供事务模式：数据隔离由仓储层自行负责。`@omnitron-dev/titan-database` 提供了 `withTransaction`，你可以用它包裹测试主体以自动回滚，或者将测试指向一个独立 Schema 并在测试后删除——`app.addCleanup(fn)` 会在 `close()` 时执行清理逻辑。
 
-## 使用 Mock 的服务测试 {#service-test-with-mocks}
+## 带 Mock 的服务测试 {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`：
 
@@ -116,17 +116,17 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-纯依赖注入测试——不涉及真实数据库，也不启动真实 Application。
+纯依赖注入（DI）测试——无需真实数据库，也无需真实 Application。
 
 ## 集成测试（通过网络调用真实 api） {#integration-test-real-api-over-the-wire}
 
-此示例用于测试第 2 步中的公开服务。在第 3 步添加认证后，先使用预置的测试账号登录并附加其令牌，再发起受保护的调用。请使用临时测试数据库。
+该示例会测试第 2 步中实现的公开服务。在第 3 步添加身份认证后，需要先使用预置测试账号登录并附加其令牌，再发起受保护的调用。请使用临时测试数据库。
 
 `apps/api/test/users.integration.test.ts`：
 
@@ -142,7 +142,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -173,12 +176,12 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-真实的传输格式、真实的序列化以及真实的错误往返传递。能够捕获单元测试容易遗漏的一类缺陷。
+真实的传输格式、真实的序列化、真实的错误往返传递。能够捕获单元测试容易遗漏的一类缺陷。
 
 ## 前端组件测试 {#frontend-component-test}
 
@@ -235,7 +238,7 @@ export default defineConfig({
 });
 ```
 
-## 端到端测试（Playwright） {#e2e-test-playwright}
+## E2E 测试（Playwright） {#e2e-test-playwright}
 
 ```bash
 cd apps/web
@@ -289,7 +292,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-运行：
+运行测试：
 
 ```bash
 pnpm exec playwright test
@@ -312,7 +315,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-通过适配器即可在 Node + Bun + Deno 上运行（在 Vitest 下运行 `loadRuntimeAdapter()` 时，请在对应包的 Vitest 配置中启用 `globals: true`）。
+可通过适配器在 Node + Bun + Deno 上运行（在 Vitest 下运行 `loadRuntimeAdapter()` 时，请在对应包的 Vitest 配置中启用 `globals: true`）。
 
 ## CI 工作流 {#ci-workflow}
 
@@ -357,15 +360,15 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## 涵盖内容 {#what-we-covered}
+## 覆盖范围 {#what-we-covered}
 
-| 层级 | 内容 | 速度 |
-| ---- | ---- | ---- |
+| 层级 | 测试内容 | 速度 |
+| ---- | -------- | ---- |
 | 单元测试 | 使用 Mock 仓储的 `UsersService.findById` | 毫秒级 |
-| 仓储测试 | 使用临时数据库的 `UserRepo` | 数十毫秒 |
-| 集成测试 | 完整应用 + Netron 客户端 | 数百毫秒 |
-| 组件测试 | 使用 Mock 服务的 `<UsersPage>` | 数十毫秒 |
-| 端到端测试 | 真实浏览器 → 真实 api | 秒级 |
+| 仓储测试 | 接入临时数据库的 `UserRepo` | 数十毫秒级 |
+| 集成测试 | 完整应用 + Netron 客户端 | 数百毫秒级 |
+| 组件测试 | 使用 Mock 服务的 `<UsersPage>` | 数十毫秒级 |
+| E2E 测试 | 真实浏览器 → 真实 api | 秒级 |
 
 运行测试套件：
 
@@ -386,7 +389,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | 现象 | 解决方法 |
 | ---- | -------- |
-| 测试中报错 `cannot find module '@my-platform/api-contracts'` | 检查添加工作区依赖后是否已运行 `pnpm install` |
-| Vitest 挂起无响应 | 等待客户端断开连接并关闭应用；释放测试创建的任何数据库连接 |
-| Playwright 启动服务器失败 | 检查 `webServer.url` 是否与实际情况一致 |
-| React 测试中出现 `act()` 警告 | 使用异步的 `findBy*` 替代同步的 `getBy*` |
+| 测试中提示 `cannot find module '@my-platform/api-contracts'` | 检查添加工作区依赖后是否执行了 `pnpm install` |
+| Vitest 挂起不退出 | 确保等待客户端断开连接并关闭应用；释放测试中创建的所有数据库连接 |
+| Playwright 启动服务器失败 | 检查 `webServer.url` 是否与实际地址匹配 |
+| React 测试中出现 `act()` 警告 | 使用 `findBy*`（异步）替代 `getBy*`（同步） |

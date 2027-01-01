@@ -6,23 +6,23 @@ title: "キャッシュ"
 description: "LRU キャッシュ、stale-while-revalidate、タグによる無効化。"
 locale: "ja"
 canonicalId: "frontend/netron/caching"
-canonicalSha256: "120690cbb5026590"
+canonicalSha256: "40adc27c19c96b56"
 ---
 
 # キャッシュ {#caching}
 
-netron-browser は**流暢な（fluent）HTTP インターフェース**（`HttpCacheManager`）を通じて HTTP レスポンスをキャッシュします。netron-react はその上に React に対応したサブスクリプションを備えたクエリキャッシュを重ねます。
+netron-browser は **fluent HTTP インターフェース**（`HttpCacheManager`）を通じて HTTP レスポンスをキャッシュし、netron-react はその上に React を意識したサブスクリプション機能を備えたクエリキャッシュを重ねます。
 
 ## 2つのキャッシュレイヤー {#two-cache-layers}
 
 | レイヤー | 使用する場面 |
-| ------- | ----------- |
-| **netron-browser fluent キャッシュ** (`HttpCacheManager`) | Vanilla JS / Web Worker / React 以外の HTTP クライアント |
-| **netron-react QueryCache** | React アプリ（`useQuery` で使用） |
+| ------- | ------------ |
+| **netron-browser fluent キャッシュ**（`HttpCacheManager`） | バニラ JS / Web Worker / React 以外の HTTP クライアント |
+| **netron-react QueryCache** | React アプリ — `useQuery` で使用 |
 
-どちらも同じ TTL / stale-while-revalidate / タグ無効化のセマンティクスを共有します。二重キャッシュは避け、どちらか一方を選択してください。
+どちらも同じ TTL / stale-while-revalidate / タグ無効化のセマンティクスを共有しています。二重キャッシュを避けるため、どちらか一方を選択してください。
 
-> fluent キャッシュは、`peer.queryFluentInterface(...)` を介して取得したサービスに対する呼び出しごとのオプトイン（`.cache(...)`）です。基本的な `createClient()` / `HttpClient` パスはキャッシュを**行いません** — その `http.caching` / `http.cacheTTL` オプションは現在無効です。
+> fluent キャッシュは、`peer.queryFluentInterface(...)` で取得したサービスに対する呼び出しごとのオプトイン（`.cache(...)`）です。基本的な `createClient()` / `HttpClient` のパスではキャッシュ**されません**（`NetronClientOptions.http` にはキャッシュオプションがなく、マルチバックエンドの `HttpBackendOptions` にのみ、機能しないレガシーフィールドの `caching`/`cacheTTL`/`batching` が残っています）。
 
 ## netron-react の QueryCache {#netron-react-querycache}
 
@@ -39,15 +39,14 @@ const { data, isLoading, isStale } = users.getUser.useQuery([userId], {
 ```
 
 | オプション | デフォルト | 意味 |
-| --------- | ---------- | ---- |
-| `staleTime` | `0` | データが新鮮とみなされる時間（ミリ秒）。新鮮な間は購読時に再フェッチしません |
-| `cacheTime` | `5 * 60_000` | 最後のサブスクライバーがアンマウントされてからキャッシュから削除するまでの時間（ミリ秒） |
-| `refetchOnMount` | `true` | このキーを購読するコンポーネントがマウントされたときに再フェッチします |
+| ---------- | ---------- | ---- |
+| `staleTime` | `0` | データが N ミリ秒間フレッシュ（新鮮）とみなされ、その間はマウントやサブスクライブ時に再フェッチしません |
+| `cacheTime` | `5 * 60_000` | 最後のサブスクライバーがアンマウントされてから N ミリ秒後にキャッシュから削除します |
 | `refetchOnWindowFocus` | `true` | タブが再びフォーカスを得たときに再フェッチします |
-| `refetchOnReconnect` | `true` | WS またはネットワークが再接続されたときに再フェッチします |
-| `refetchInterval` | `false` | 定期的な再フェッチ間隔（ミリ秒）（オブザーバー間で `(cache, delay, queryKey)` ごとに1つのタイマーを共有します。実行中・キュー待ち・バックオフ中のティックや無効な値・`> 2_147_483_647` ミリ秒の値はスキップします） |
+| `refetchOnReconnect` | `true` | WS またはネットワークが再接続したときに再フェッチします |
+| `refetchInterval` | `false` | ミリ秒単位の定期的な再フェッチ（オブザーバー間で `(cache, delay, queryKey)` ごとに1つのタイマーを共有し、実行中・キュー待ち・バックオフ中のティックや無効な値・`> 2_147_483_647` ms の値はスキップします） |
 | `refetchIntervalInBackground` | `false` | タブが非表示（`document.hidden`）の間も定期ポーリングを継続します |
-| `enabled` | `true` | `false` の場合はクエリをスキップします |
+| `enabled` | `true` | `false` のときはクエリをスキップします |
 | `placeholderData` | — | 初回フェッチ前の初期値 |
 | `select` | — | サブスクリプションごとに `data` を変換します |
 
@@ -65,7 +64,7 @@ users.getUser.useQuery(['u_42']);
 users.getUser.useQuery(['u_43']);
 ```
 
-引数は深い同値性（deep-equal）で比較されるため、`{a:1, b:2}` と `{b:2, a:1}` は一致します。低レベルのキー照合およびバッチ処理ヘルパー（`hashQueryKey`、`matchQueryKey`、`matchQueryFilters`、`batchUpdates`、`deepEqual`、`calculateRetryDelay`、`createAbortSignal`）も `@omnitron-dev/netron-react/cache` から直接インポートできます。
+引数はディープイコール（deep-equal）で比較されるため、`{a:1, b:2}` と `{b:2, a:1}` は一致します。低レベルのキー照合やバッチ処理のヘルパー（`hashQueryKey`、`matchQueryKey`、`matchQueryFilters`、`batchUpdates`、`deepEqual`、`calculateRetryDelay`、`createAbortSignal`）も、`@omnitron-dev/netron-react/cache` から直接インポートできます。
 
 ### プログラムによるキャッシュアクセス {#programmatic-cache-access}
 
@@ -84,7 +83,7 @@ function CacheManager() {
       <Button onClick={() => client.removeQueries({ queryKey: ['users', 'getUser', 'u_42'] })}>
         Drop one specific
       </Button>
-      <Button onClick={() => cache.set(['users', 'getUser', 'u_42'], updatedUser)}>
+      <Button onClick={() => client.setQueryData(['users', 'getUser', 'u_42'], updatedUser)}>
         Patch cached value
       </Button>
       <Button onClick={() => client.clear()}>
@@ -95,48 +94,48 @@ function CacheManager() {
 }
 ```
 
-TanStack スタイルのフィルターメソッドは **client** にあり、低レベルの読み取り / 書き込みメソッドは **QueryCache**（`client.getQueryCache()`）にあります。
+TanStack スタイルのフィルターメソッドは**クライアント**上にあり、低レベルの読み書きメソッドは **QueryCache**（`client.getQueryCache()`）上にあります。
 
-| メソッド | 配置場所 | 効果 |
-| -------- | -------- | ---- |
-| `getQueryCache().get(key)` | cache | 購読せずにキャッシュ済みデータを読み取ります |
-| `getQueryCache().set(key, data)` | cache | キャッシュに直接書き込み、そのキーに対する実行中の読み取りを上書きします |
+| メソッド | 定義先 | 効果 |
+| -------- | ------ | ---- |
+| `getQueryCache().get(key)` | cache | サブスクライブせずにキャッシュ済みデータを読み取ります |
+| `getQueryCache().set(key, data)` | cache | キャッシュに直接書き込み、そのキーで実行中の読み取りを置き換えます |
 | `getQueryCache().setError(key, error)` | cache | クエリエントリに明示的なエラー状態を記録します |
 | `getQueryCache().getReadStats()` | cache | 読み取りアドミッションの集計カウンター（`active`、`queued`、`peak`、`peakQueued`、`started`、`joined`、`rejected`、`cancelled`、`retries`）を取得します（キー、ユーザー、ペイロードは含まれません） |
-| `invalidateQueries(filters)` | client | 一致する通常クエリおよび無限クエリを古い状態（stale）としてマークしつつキャッシュ値は表示したままにし、アクティブなサブスクライバーを再フェッチします（無限クエリは保持されたページを順番に更新してまとめてコミットします） |
+| `invalidateQueries(filters)` | client | 一致する通常クエリおよび無限クエリを stale としてマークしつつ、キャッシュ済みの値は表示したままにします。アクティブなサブスクライバーは再フェッチします（無限クエリは保持されているページを順番に更新し、まとめてコミットします） |
 | `removeQueries(filters)` | client | キャッシュから削除します |
 | `cancelQueries(filters)` | client | フィルターに一致する実行中のクエリを中止します |
-| `prefetchQuery(key, (signal) => ..., opts?)` | client | レンダリングせずにキャッシュをウォームアップします。キューが満杯でもすでに保留中の読み取りには合流し、それ以外で飽和している場合はキャッシュ状態を割り当てずにスキップします |
-| `resetQueryScope()` | client | クエリスコープのリビジョン（`getQueryScopeRevision()`）をインクリメントし、クエリキャッシュとミューテーションキャッシュをクリアしてプロバイダーに通知します |
+| `prefetchQuery(key, (signal) => ..., opts?)` | client | レンダリングせずにキャッシュをウォームアップします。キューが満杯であってもすでに保留中の読み取りには合流し、飽和状態の新規リクエストはキャッシュ状態を確保せずにスキップします |
+| `resetQueryScope()` | client | クエリスコープのリビジョン（`getQueryScopeRevision()`）をインクリメントし、クエリおよびミューテーションキャッシュをクリアしてプロバイダーに通知します |
 | `clear()` | client | すべてを削除します |
 
-直接書き込み（`set`）と無効化（invalidation）は実行中の読み取りを置き換えてキャンセルを通知するため、以前のリクエストからの遅延レスポンスが新しい状態を上書きすることはありません。すべてのクエリスナップショットは `QueryRead`（`lastReadRevision: number` と `isReadConfirmed: boolean`）を追跡します。`lastReadRevision` はオブザーバー全体で受け入れられたキャッシュ読み取りごとに1回ずつ単調増加する一方、ローカル書き込み（`set`/`update`）、`invalidate`、`setError`、リトライバックオフ（`onBackoff`）、および SSR ハイドレーションは `lastReadRevision` をロールバックせずに `isReadConfirmed` を `false` にクリアします。保持されたデータと記録されたエラーがある状態で再マウントすると、失敗したバックグラウンド読み取りを隠すのではなく `'error'` ステータスが表示されます。通常クエリと無限クエリは別々のキャッシュエントリを格納しますが、クライアントのフィルターメソッド（`invalidateQueries`、`removeQueries`、`cancelQueries`）は同じ `QueryFilters` で両方に一致します。
+直接書き込み（`set`）と無効化（invalidation）は、実行中の読み取りを置き換えてキャンセルシグナルを送るため、以前のリクエストの遅延レスポンスが新しい状態を上書きすることはありません。すべてのクエリスナップショットは `QueryRead`（`lastReadRevision: number` および `isReadConfirmed: boolean`）を追跡します。`lastReadRevision` はオブザーバー間で受理されたキャッシュ読み取りごとに単調増加し、ローカル書き込み（`set`/`update`）、`invalidate`、`setError`、リトライバックオフ（`onBackoff`）、および SSR ハイドレーションは `lastReadRevision` を巻き戻すことなく `isReadConfirmed` を `false` にクリアします。保持されたデータと記録されたエラーがある状態で再マウントすると、失敗したバックグラウンド読み取りを隠すのではなく `'error'` ステータスが表示されます。通常クエリと無限クエリは別々のキャッシュエントリを保持しますが、クライアントのフィルターメソッド（`invalidateQueries`、`removeQueries`、`cancelQueries`）は同じ `QueryFilters` で両方に一致します。
 
 ### アカウントと権限の境界 {#account-and-permission-boundaries}
 
-トランスポートがトークンリフレッシュを完了した後、最終的な `401` または `403` が返されると、その正確なクエリキーに対する通常エントリと無限エントリの両方（保持されたページとカーソルを含む）がクリアされ、`keepPreviousData` 経由で表示されていたコピーもすべて破棄されます。一時的な障害では最後に成功したレスポンスを表示したままにできますが、一度アクセスが拒否されると、その後の障害発生時も結果は空のままになります。
+トランスポートがトークンのリフレッシュを完了した後、最終的な `401` または `403` レスポンスを受け取ると、その完全一致のクエリキーに対する通常エントリと無限エントリの両方（保持されたページおよびカーソルを含む）がクリアされ、`keepPreviousData` によって表示されていたコピーもすべて破棄されます。一時的な通信障害では最後に成功したレスポンスを表示したままにできますが、一度アクセスが拒否されると、その後の障害発生時にも結果は空のまま維持されます。
 
-次の読み取りの前にサーバーからアクセス取り消しイベントがプッシュされた場合は、影響を受けるキーを即座にマークします。
+次の読み取りの前にサーバーからアクセス取り消しイベントがプッシュされた場合は、該当するキーを即座にマークしてください。
 
 ```typescript
 const key = ['documents', workspaceId, documentId] as const;
 client.getQueryCache().setError(key, Object.assign(new Error('Forbidden'), { code: 'FORBIDDEN' }));
 ```
 
-`setError` はそのキーに対する保留中の読み取りをキャンセルするため、遅延レスポンスがキャッシュを再設定することはありません。また、拒否がキャッシュされている間、オブザーバーは後続の成功した読み取りまたは明示的な書き込みが行われるまで `initialData` および `placeholderData` を無視します。
+`setError` はそのキーに対する保留中の読み取りをキャンセルするため、遅延レスポンスによってデータが再設定されることはありません。また、その後の読み取りの成功または明示的な書き込みによって解消されるまで、拒否状態がキャッシュされている間はオブザーバーが `initialData` と `placeholderData` を無視します。
 
-Omnitron 0.4.42 以降、`NetronReactClient` は `watchAuthScope`（クライアントがメモリに保持されないよう `WeakRef` を使用）を通じて設定済みの `AuthenticationClient` を自動的に監視し、認証済みスコープ（ユーザー ID、セッション ID、ロール、権限、スコープ、トークン種別 / 発行者 / 対象者、不透明トークン、または空でないコンテキストメタデータ）が変更されるたびにクエリキャッシュとミューテーションキャッシュをリセットします。同じ検証済みスコープを保持する通常のトークンリフレッシュでは、キャッシュはそのまま維持されます。
+Omnitron 0.4.42 以降、`NetronReactClient` は `watchAuthScope` を通じて設定された `AuthenticationClient` を自動的に監視し（クライアントがメモリに保持されないよう `WeakRef` を使用）、認証済みスコープ（ユーザー ID、セッション ID、ロール、権限、スコープ、トークン種別/発行者/対象者、不透明トークン、または空でないコンテキストメタデータ）が変更されるたびにクエリキャッシュとミューテーションキャッシュをリセットします。検証済みの同じスコープを維持する通常のトークンリフレッシュでは、キャッシュはそのまま保持されます。
 
-アプリケーションが認証トークン自体以外の認可境界（たとえばアクティブなワークスペース、テナント、または組織など）を切り替える場合は、トランスポート接続を切断せずにキャッシュスコープを明示的にリセットしてください。
+アプリケーションが認証トークン自体の外側で認可境界を切り替える場合（たとえばアクティブなワークスペース、テナント、組織の切り替えなど）は、トランスポート接続を切断せずにキャッシュスコープを明示的にリセットしてください。
 
-- 単一バックエンドの `NetronReactClient` で `client.resetQueryScope()` を呼び出します（`<NetronProvider>` はコンテキストサブツリーを `getQueryScopeRevision()` でキー付けするため、トランスポートの所有権をキー境界の外側に保ったままオブザーバーがクリーンに再マウントされます）。
-- `<MultiBackendProvider cacheScope={scopeRevision}>` に不透明な `cacheScope` プロパティ（トークンではなく、テナント / 組織 / 権限のリビジョン）を渡します。
-- クエリキーにアクティブなワークスペースまたはテナントを含め、認可境界を越えるときは `keepPreviousData` を無効にします。
-- `pagehide`、タブの非表示、またはウィンドウのブラー時に同期的に取り下げる必要があるビューには [`useSensitiveQuery`](./react.md#usesensitivequery) を使用してください。センシティブなバリアントは通常の `useQuery` エントリから分離されたプライベートキャッシュ名前空間に格納され（かつ `dehydrate()` からも除外され）、最後のオブザーバーがアンマウントされると即座に失効し、パブリックな `remove(queryKey)`、`invalidate(queryKey)`、`cancelAll`、および 401/403 アクセス拒否によっても引き続き取り消されます。
+- 単一バックエンドの `NetronReactClient` では `client.resetQueryScope()` を呼び出します（`<NetronProvider>` はコンテキストサブツリーを `getQueryScopeRevision()` でキー付けするため、トランスポートの所有権をキー境界の外に保ったままオブザーバーがクリーンに再マウントされます）。
+- `<MultiBackendProvider cacheScope={scopeRevision}>` に不透明な `cacheScope` prop（トークンではなく、テナント/組織/権限のリビジョン）を渡します。
+- クエリキーにアクティブなワークスペースまたはテナントを含め、認可境界をまたぐときは `keepPreviousData` を無効にします。
+- `pagehide`、タブの非表示、またはウィンドウのブラー時に同期的に表示を取り下げる必要があるビューには、[`useSensitiveQuery`](./react.md#usesensitivequery) を使用してください。センシティブなバリアントは通常の `useQuery` エントリから分離されたプライベートキャッシュ名前空間に格納され（`dehydrate()` からも除外されます）、最後のオブザーバーがアンマウントされると即座に失効し、パブリックな `remove(queryKey)`、`invalidate(queryKey)`、`cancelAll`、および 401/403 アクセス拒否によっても引き続き取り消されます。
 
-### 制限付き共有読み取りとキャンセル {#bounded-shared-reads-and-cancellation}
+### 上限付きの共有読み取りとキャンセル {#bounded-shared-reads-and-cancellation}
 
-各 `QueryCache` は、クエリキーの統合（coalescing）後、RPC ディスパッチ前にキャッシュごとの `QueryScheduler` を適用します。`NetronReactClient`（`cache: { maxConcurrent, maxQueued }`）または `<MultiBackendProvider cacheOptions={{ maxConcurrent, maxQueued }}>` の `QueryLimits` で制限を設定します。
+各 `QueryCache` は、クエリキーの統合（coalescing）後、RPC ディスパッチ前にキャッシュごとの `QueryScheduler` を適用します。制限は `NetronReactClient` の `QueryLimits`（`cache: { maxConcurrent, maxQueued }`）または `<MultiBackendProvider cacheOptions={{ maxConcurrent, maxQueued }}>` で設定します。
 
 ```typescript
 import {
@@ -167,18 +166,20 @@ try {
 }
 ```
 
-無効な制限値を指定すると `RangeError` がスローされます。FIFO キューを超える個別の読み取りは `QueryCapacityError`（`retryable === false`）で拒否されますが、リトライは同じアドミッションスロットを保持します。`QueryCache` はアクティブな有効リーダーを受動的なリスナーとは別に追跡します。最後に残った有効なオブザーバーがアンマウントまたは無効化されると、非保持のバックグラウンド読み取りはマイクロタスク後に中止されます（React StrictMode および兄弟コンポーネントによる再購読は維持されます）。明示的な `refetch()`、`prefetchQuery()`、および `suspense: true` のフェッチはアンマウント後も保持されます。
+無効な制限値を指定すると `RangeError` がスローされます。FIFO キューの上限を超える個別の読み取りは `QueryCapacityError`（`retryable === false`）で拒否されますが、リトライは同じアドミッションスロットを保持します。`QueryCache` はまた、アクティブで有効なリーダーをパッシブリスナーとは別に追跡しています。最後の有効なオブザーバーがアンマウントまたは無効化されると、保持対象外のバックグラウンド読み取りは 1 マイクロタスク後に中止されます（React StrictMode や兄弟コンポーネントの再サブスクライブを保護するため）。明示的な `refetch()`、`prefetchQuery()`、および `suspense: true` のフェッチはアンマウント後も保持されます。
 
-キャッシュされた値を関数的にパッチするには、読み取り後に設定（read-then-set）を行います。
+キャッシュされた値を直接読み取ったり関数的にパッチを適用したりするには、`client.getQueryData(queryKey)` と `client.setQueryData(queryKey, updater)` を使用します（これによりアクティブなオブザーバーに `'queryUpdated'` が発行されます）。
 
 ```tsx
-const prev = cache.get(['users', 'getUser', 'u_42']);
-cache.set(['users', 'getUser', 'u_42'], { ...prev, ...patch });
+const prev = client.getQueryData<User>(['users', 'getUser', 'u_42']);
+client.setQueryData<User>(['users', 'getUser', 'u_42'], (cur) =>
+  cur ? { ...cur, ...patch } : prev,
+);
 ```
 
 ### フィルターパターン {#filter-patterns}
 
-クライアントのフィルターメソッドは、`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` という形式の `QueryFilters` オブジェクトを受け取ります。`queryKey` はデフォルトでプレフィックス一致ですが、完全一致にするには `exact: true` を追加します。
+クライアントのフィルターメソッドは `QueryFilters` オブジェクト — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }` を受け取ります。`queryKey` はデフォルトで前方一致（プレフィックス一致）ですが、完全一致にするには `exact: true` を追加します。
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                  // every users.* query
@@ -187,7 +188,7 @@ client.invalidateQueries({ queryKey: ['users', 'getUser', 'u_42'], exact: true }
 client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'users' && q.state.dataUpdatedAt < Date.now() - 60_000 });
 ```
 
-関数形式の `predicate` を使用すると、経過時間、状態、または任意のカスタム条件で無効化できます。
+関数形式の `predicate` を使うと、経過時間、状態、その他任意のカスタム条件で無効化できます。
 
 ## Stale-while-revalidate {#stale-while-revalidate}
 
@@ -198,7 +199,7 @@ users.getUser.useQuery([userId], {
 });
 ```
 
-コンポーネントマウント時のフローは次のとおりです。
+コンポーネントがマウントされたときのフロー：
 
 ```mermaid
 flowchart LR
@@ -245,16 +246,16 @@ const updateProfile = users.updateProfile.useMutation({
 });
 ```
 
-パターンは次のとおりです。
+パターン：
 1. **キャンセル（Cancel）** — 実行中のフェッチとの競合を防ぎます。
 2. **スナップショット（Snapshot）** — ロールバック用に保存します。
-3. **楽観的書き込み（Optimistic write）** — 即座に UI フィードバックを返します。
+3. **楽観的書き込み（Optimistic write）** — UI に即座にフィードバックを返します。
 4. **エラー時のロールバック（Rollback on error）** — スナップショットを復元します。
-5. **完了時の無効化（Invalidate on settled）** — サーバーの最新の状態と再同期します。
+5. **完了時の無効化（Invalidate on settled）** — サーバーの最新の真の状態と再同期します。
 
 ## タグベースの無効化 {#tag-based-invalidation}
 
-React 以外の HTTP クライアントでは、ピアに `HttpCacheManager` をアタッチし、fluent な `.cache({ tags })` を通じて呼び出しにタグを付けます。
+React 以外の HTTP クライアントでは、peer に `HttpCacheManager` をアタッチし、fluent な `.cache({ tags })` を通じて呼び出しにタグを付けます。
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -282,16 +283,16 @@ cache.invalidate(['user:u_42']);
 cache.invalidate(['tier:pro']);
 ```
 
-タグは任意の文字列です。一般的なパターンは次のとおりです。
+タグは任意の文字列です。典型的なパターンは以下のとおりです。
 
-- `user:<id>` — 1人のユーザーのクエリを無効化します
-- `tenant:<id>` — 1つのテナントのクエリを無効化します
-- `entity:<type>` — 1つのコレクションを無効化します
-- `feature:<flag>` — フラグが切り替わったときに無効化します
+- `user:<id>` — 1 人のユーザーのクエリを無効化
+- `tenant:<id>` — 1 つのテナントのクエリを無効化
+- `entity:<type>` — 1 つのコレクションを無効化
+- `feature:<flag>` — フラグが切り替わったときに無効化
 
-1つのキャッシュエントリに複数のタグを付与でき、いずれか1つを無効化するとそのエントリが削除され、一致する実行中の保留読み取りも切り離されます。`cache.invalidate()` は、パターンベースの無効化のためにキーの `RegExp` または `'prefix*'` 文字列も受け入れます。
+1 つのキャッシュエントリに複数のタグを付けることができ、いずれか 1 つを無効化するとエントリが削除され、一致する実行中の保留読み取りも切り離されます。`cache.invalidate()` はパターンベースの無効化のために、キーの `RegExp` または `'prefix*'` 文字列も受け付けます。
 
-`HttpCacheManager` はさらに、`clear()` 時にローテーションされる `scope` オブジェクト（実行中の充填を取り消し、重複排除スコープをリセットします）、一致するキャッシュポリシーとソート済みタグを共有する同時キャッシュミスを統合する `getShared(key, fetcher, options, onEntry?, signal?)`、および `maxEntries` と `maxSizeBytes` を組み合わせた書き込み順エビクション（サイズ超過エントリはストレージをバイパスし、無関係なエントリをエビクトすることなくそのキーの古い値をクリアします）も公開します。`QueryBuilder` では、`.dedupe(intentId)` が実行中の重複排除を `(transport, cacheManager.scope, service, method, intent, optimistic)` にスコープし（楽観的書き込みは明示的な `.dedupe(intentId)` がある場合にのみ重複排除されます）、`.optimistic()` と `.background()` は併用できず、`.invalidateOn(tags)` は元の `cacheManager.scope` 内で成功時に1回だけタグを無効化します。
+`HttpCacheManager` はさらに、`clear()` 時にローテーションされる `scope` オブジェクト（実行中のキャッシュ充填を取り消し、重複排除スコープをリセットします）、一致するキャッシュポリシーとソート済みタグを共有する同時キャッシュミスを統合する `getShared(key, fetcher, options, onEntry?, signal?)`、および `maxEntries` と `maxSizeBytes` を組み合わせた書き込み順の追い出し（サイズ超過エントリはストレージをバイパスし、無関係なエントリを追い出すことなくそのキーの古い値をクリアします）も提供します。`QueryBuilder` では、`.dedupe(intentId)` が実行中の重複排除のスコープを `(transport, cacheManager.scope, service, method, intent, optimistic)` に設定し（楽観的書き込みは明示的な `.dedupe(intentId)` がある場合のみ重複排除されます）、`.optimistic()` と `.background()` は併用できず、`.invalidateOn(tags)` は元の `cacheManager.scope` 内で成功時に一度だけタグを無効化します。
 
 ## プリフェッチ {#prefetching}
 
@@ -317,11 +318,11 @@ function ProjectLink({ id }: { id: string }) {
 }
 ```
 
-ユーザーがリンクにホバーした際に対象データをプリフェッチしておくと、遷移先を瞬時にレンダリングできます。`fetcher` は `AbortSignal` を受け取ります。`prefetchQuery` は、読み取りキューが満杯であっても同じキーに対する保留中の読み取りがすでにあれば合流し、それ以外でキャパシティが飽和している場合はキャッシュ状態を割り当てずにスキップします（`getReadStats().rejected` をインクリメントします）。
+ユーザーがリンクにホバーしたときに遷移先のデータをプリフェッチしておくことで、遷移先を即座にレンダリングできます。`fetcher` は `AbortSignal` を受け取ります。`prefetchQuery` は、読み取りキューが満杯であっても同じキーですでに保留中の読み取りがあればそれに合流し、キャパシティが飽和している新規の読み取りはキャッシュ状態を確保せずにスキップします（`getReadStats().rejected` がインクリメントされます）。
 
 ## キャッシュ統計 {#cache-stats}
 
-fluent な `HttpCacheManager` はヒット / ミス統計を公開します。
+fluent な `HttpCacheManager` はヒット/ミスの統計情報を公開します。
 
 ```typescript
 const stats = cache.getStats();
@@ -329,35 +330,37 @@ const stats = cache.getStats();
 //   { entries, hits, misses, hitRate, sizeBytes, activeRevalidations }
 ```
 
-開発ツール（devtools）やメトリクスダッシュボードに表示できます。
+devtools やメトリクスダッシュボードに表示して活用できます。
 
 ## React Query との互換性 {#react-query-parity}
 
-netron-react の QueryCache API は、高レベルにおいて意図的に TanStack Query 互換に設計されています。React Query を使ったことがあれば、そのメンタルモデルをそのまま活かせます。違いは次の点です。
+netron-react の QueryCache API は、高レベルにおいて意図的に TanStack Query と互換性を持つように設計されているため、React Query の経験があればそのメンタルモデルをそのまま活かせます。違いは以下のとおりです。
 
 - キャッシュキーは自由形式ではなく `[service, method, args]` です。
-- 生の fetch ではなく netron-browser によって支えられています。
-- `useService` / `useQuery` フック経由で購読します（形状は同じです）。
+- 素の fetch ではなく netron-browser がバックエンドを支えます。
+- `useService` / `useQuery` フック経由でサブスクライブしますが、形状は同じです。
 
 ## ベストプラクティス {#best-practices}
 
-- ほとんどの読み取りクエリでは **`staleTime` ≥ 30 秒** に設定します — 不要な再フェッチを省けます。
-- ダッシュボードや管理画面では **`refetchOnWindowFocus: true`** に設定します — タブに戻った後にデータを最新の状態に保てます。
-- 高速なフィードバックが必要なミューテーションには**楽観的更新**を使用します — ただし、サーバーの真値に収束させるため完了時（on settled）には必ず無効化してください。
-- ミューテーション後は**妥当な範囲で最も広いキーで無効化**します — ユーザー作成後に `['users']` を無効化すれば、`list`、`count`、`getUser` の各呼び出し元にまとめて対応できます。
-- **React 以外のクライアントではタグを使用**します — キーパターンよりも把握しやすくなります。
-- **ミューテーション呼び出しはキャッシュしないでください。** `delete` / `update` がキャッシュから読み取ることは決してあってはなりません。
+- ほとんどの読み取りクエリでは **`staleTime` ≥ 30 秒** に設定する — 不要な再フェッチを省けます。
+- ダッシュボードや管理画面では **`refetchOnWindowFocus: true`** にする — タブに戻った後にデータを最新の状態に保てます。
+- レスポンスの速いフィードバックには**楽観的更新**を使う — ただし、サーバーの正しい状態と一致させるため、完了時（settled）には必ず無効化してください。
+- ミューテーション後は**妥当な範囲で最も広いキーで無効化**する — ユーザー作成後に `['users']` を無効化すれば、`list` + `count` + `getUser` の呼び出し元をまとめて更新できます。
+- **React 以外のクライアントではタグを使う** — キーパターンよりも把握しやすくなります。
+- **ミューテーション呼び出しはキャッシュしない。** `delete` / `update` がキャッシュから読み取るべきではありません。
 
 ## アンチパターン {#anti-patterns}
 
-- **すべての場所で `staleTime: 0` を指定すること。** キャッシュの意味がなくなり、マウントのたびに再フェッチが発生します。
-- **`cacheTime: Infinity` を指定すること。** キャッシュが際限なく増大します。また、ページをリロードした後の最初の呼び出しはいずれにせよコールド状態になります。
-- **複数のコンポーネントから手動でキャッシュに書き込むこと。** 無効化（invalidation）を使用してください。手動書き込みは不整合の原因になります。
-- **ページ情報を考慮したキーを使わずにページネーションされたリストをキャッシュすること。** `[users, list, {page: 1}]` と `[users, list, {page: 2}]` は別のキーにする必要があります。
-- **キー入力のたびに無効化すること。** デバウンス（debounce）を行うか、`onBlur` に移動してください。
+- **すべての場所で `staleTime: 0` にする。** キャッシュの意味がなくなり、マウントのたびに再フェッチが発生します。
+- **`cacheTime: Infinity` にする。** キャッシュが際限なく増大します。また、ページをリロードした後の最初の呼び出しはどのみちコールドスタートになります。
+- **複数のコンポーネントから手動でキャッシュへ書き込む。** 無効化（invalidation）を使用してください。手動での書き込みは状態のずれを引き起こします。
+- **ページを考慮したキーを使わずにページネーションされたリストをキャッシュする。**
+  `[users, list, {page: 1}]` と `[users, list, {page: 2}]`
+  は別のキーにする必要があります。
+- **キー入力のたびに無効化する。** デバウンス処理を行うか、`onBlur` へ移行してください。
 
 ## 関連項目 {#see-also}
 
-- [ブラウザクライアント](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — フルーエントな `HttpCacheManager` / `.cache()`
+- [ブラウザー クライアント](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — フルーエントな `HttpCacheManager` / `.cache()`
 - [netron-react](./react.md) — `useQuery` / `useMutation`
 - [マルチバックエンド](./multi-backend.md) — バックエンド間で共有されるキャッシュ

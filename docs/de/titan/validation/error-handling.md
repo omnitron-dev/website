@@ -3,24 +3,56 @@ sidebar_position: 3
 id: "de/titan/validation/error-handling"
 slug: "/de/docs/titan/validation/error-handling"
 title: "Fehlerbehandlung bei der Validierung"
-description: "Was Clients sehen, wenn die Validierung fehlschlägt – und wie Sie die Ausgabe anpassen."
+description: "Was Clients sehen, wenn eine Validierung fehlschlägt – und wie Sie das Fehlerformat gestalten."
 locale: "de"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "48a521823c61380a"
+canonicalSha256: "70f48231769aff08"
 ---
 
 # Fehlerbehandlung bei der Validierung {#validation-error-handling}
 
-Wenn die Validierung fehlschlägt, wirft das Framework einen `ValidationError`. Der
-Client erhält über das Netzwerk dieselbe Klasse mit derselben Payload.
-Diese Seite beschreibt den Aufbau des Fehlers und wie Sie die
-Client-seitige Darstellung anpassen können.
+Validierungsfehler nehmen eine von zwei Fehlerformen an, je nachdem, welche Schicht ausgeführt wurde:
+
+- **Automatische Netron-RPC-`@Contract`-Eingabevalidierung (`validateMethodInput`)**
+  wirft einen `TitanError` mit `code: ErrorCode.INVALID_ARGUMENT` (`400`),
+  `message: 'Input validation failed'` und einem **nur** bei
+  `NODE_ENV === 'development'` gefüllten `details.fields` (minimale Details in
+  der Produktion verhindern eine Offenlegung des Schemas).
+- **`ValidationEngine` / `ValidationMiddleware` (expliziter Wrapper um
+  `@Validate` oder `@Contract`)** wirft einen `ValidationError` (Status `422`)
+  mit strukturierten Fehlern pro Feld.
+
+Diese Seite behandelt beide Fehlerformen und zeigt, wie Sie clientseitige
+Validierungsmeldungen anpassen können.
 
 ## Standard-Fehlerformat {#default-error-shape}
 
+### Automatischer Netron-RPC-`@Contract`-Fehler (`400 INVALID_ARGUMENT`) {#automatic-netron-rpc-contract-failure-400-invalidargument}
+
+Wenn der integrierte RPC-Dispatcher von Netron ein ungültiges `@Contract`-`input`-Argument
+ablehnt, erhalten Clients einen `TitanError` (`400`) anstelle eines `ValidationError`
+(`422`):
+
+```typescript
+{
+  name:       'TitanError',
+  code:       400,                       // ErrorCode.INVALID_ARGUMENT
+  httpStatus: 400,
+  message:    'Input validation failed',
+  details: {
+    message: 'Invalid input',
+    // fields is included ONLY when NODE_ENV === 'development'
+    fields:  [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }],
+  },
+}
+```
+
+### `ValidationError` (`422`) aus `@omnitron-dev/titan/errors` und `ValidationMiddleware` {#validationerror-422-from-omnitron-dev-titan-errors-and-validationmiddleware}
+
 Der kanonische `ValidationError` (aus `@omnitron-dev/titan/errors`)
-erbt von `TitanError` und trägt daher wie jeder andere Fehler `code` / `httpStatus` / `details`. Die Validierungsprobleme befinden sich in `details.errors`, und
-die Position jedes Problems ist ein **mit Punkten getrennter `path`-String**:
+erbt von `TitanError`, sodass er wie jeder andere `code` / `httpStatus` / `details`
+enthält. Die Validierungsprobleme befinden sich in `details.errors`, und
+der Ort jedes Problems ist ein **mit Punkten getrennter String `path`**:
 
 ```typescript
 {
@@ -40,19 +72,24 @@ die Position jedes Problems ist ein **mit Punkten getrennter `path`-String**:
 
 > Der leichtgewichtige `ValidationError` aus
 > `@omnitron-dev/titan/validation` (verwendet von `ValidationEngine`)
-> unterscheidet sich hiervon: Dort ist `code` der String `'VALIDATION_ERROR'` und
-> `statusCode` ist `422`, und seine `toJSON()`-Methode gibt `{ code, message,
-> errors }` aus. Beide stellen die Probleme über ein `errors`-Array bereit, nicht
-> über `fields`.
+> unterscheidet sich: Dort ist `code` der String `'VALIDATION_ERROR'` und
+> `statusCode` ist `422`, und sein `toJSON()` gibt `{ code, message,
+> errors }` aus. Beide stellen die Probleme unter einem `errors`-Array bereit,
+> nicht unter `fields`.
 
 Der Statuscode `422` folgt der REST-Konvention für „syntaktisch gültig, aber
-semantisch fehlerhaft“. Für Anfragen, die überhaupt nicht geparst werden können (fehlerhaftes
-msgpack, unbekannter Service), verwendet das Framework `400`.
+semantisch falsch“. Für Anfragen, die überhaupt nicht geparst werden können
+(fehlerhaftes msgpack, unbekannter Service), verwendet das Framework `400`.
 
 ## Auf der Client-Seite {#on-the-client-side}
 
+Prüfen Sie sowohl auf `ValidationError` (`422`, wenn Ihr Service einen
+kanonischen `ValidationError` wirft oder mit `ValidationMiddleware` umschließt)
+als auch auf `ErrorCode.INVALID_ARGUMENT` (`400`, wenn Netrons automatische
+`@Contract`-Eingabeprüfung einen Aufruf ablehnt):
+
 ```typescript
-import { ValidationError } from '@omnitron-dev/titan/errors';
+import { ErrorCode, TitanError, ValidationError } from '@omnitron-dev/titan/errors';
 
 try {
   await users.create(input);
@@ -61,39 +98,44 @@ try {
     for (const err of e.validationErrors) {       // also at e.details.errors
       console.log(`field=${err.path}: ${err.message}`);
     }
+  } else if (e instanceof TitanError && e.code === ErrorCode.INVALID_ARGUMENT) {
+    console.log('Invalid RPC input:', e.message);
   }
 }
 ```
 
-Der Fehler bleibt über das Netzwerk hinweg erhalten – Netron serialisiert den
-`TitanError` und rehydriert ihn wieder als dieselbe Klasse (die Hierarchie wird
-über `@omnitron-dev/netron-protocol` geteilt), sodass `code`, `httpStatus`
-und `details` unverändert erhalten bleiben.
+Wenn ein Service den kanonischen `ValidationError` aus
+`@omnitron-dev/titan/errors` (oder `TitanError` aus Netrons automatischer
+`@Contract`-Prüfung) wirft, serialisiert Netron den `TitanError` und
+rehydriert ihn auf binären Peers (und bildet ihn bei HTTP auf HTTP-Status +
+JSON-Body ab), wobei `code`, `httpStatus` und `details` erhalten bleiben.
 
-:::caution{title="In-Process-Falle durch zwei Klassen"}
-Wenn Sie Validierungsfehler **in-process** (außerhalb der Netron-Wire-Deserialisierung) abfangen, werfen `ValidationEngine`, `@Validate` und `@Contract` den
-leichtgewichtigen `ValidationError` aus `@omnitron-dev/titan/validation` – **nicht**
-die `TitanError`-Unterklasse aus `@omnitron-dev/titan/errors`. Die Prüfung
-`e instanceof ValidationError` gegen die Klasse aus `/errors` gibt in-process `false`
-zurück; importieren Sie den passenden `ValidationError` aus
-`@omnitron-dev/titan/validation` oder prüfen Sie
-`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
+:::caution{title="Falle durch zwei Klassen im selben Prozess"}
+Wenn Sie Validierungsfehler **im selben Prozess** von `ValidationEngine` oder
+`ValidationMiddleware` (als Wrapper um `@Validate` / `@Contract`) abfangen, ist
+das geworfene Objekt der leichtgewichtige `ValidationError` aus
+`@omnitron-dev/titan/validation` – **nicht** die `TitanError`-Unterklasse aus
+`@omnitron-dev/titan/errors`. Ein Test `e instanceof ValidationError` gegen die
+Klasse aus `/errors` gibt im selben Prozess `false` zurück; importieren Sie den
+passenden `ValidationError` aus `@omnitron-dev/titan/validation` oder prüfen
+Sie `e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
 :::
 
 ## Strukturierte Feldfehler {#structured-field-errors}
 
 Jeder Eintrag in `validationErrors` (gespiegelt unter `details.errors`):
 
-| Feld       | Typ        | Bedeutung                                      |
-| ---------- | ---------- | ---------------------------------------------- |
-| `path`     | `string`   | Punktgetrennter Pfad zum fehlerhaften Feld (`'address.zip'`) |
-| `message`  | `string`   | Menschenlesbare Meldung (von Zod oder Überschreibung) |
-| `code`     | `string`   | Zod-Issue-Code (`invalid_format`, `too_small`) |
-| `expected` | `unknown?` | Was erwartet wurde (sofern zutreffend)         |
-| `received` | `unknown?` | Was empfangen wurde (sofern zutreffend)        |
+| Feld       | Typ        | Bedeutung                                                            |
+| ---------- | ---------- | -------------------------------------------------------------------- |
+| `path`     | `string`   | Mit Punkten getrennter Pfad zum fehlerhaften Feld (`'address.zip'`)  |
+| `message`  | `string`   | Menschenlesbare Meldung (von Zod oder überschrieben)                 |
+| `code`     | `string`   | Zod-Problemcode (`invalid_format`, `too_small`)                      |
+| `expected` | `unknown?` | Was erwartet wurde (falls zutreffend)                                |
+| `received` | `unknown?` | Was empfangen wurde (falls zutreffend)                               |
 
-`path` wird durch Verknüpfen des Zod-Issue-Pfads mit `.` erstellt – verschachtelte
-Felder sehen daher beispielsweise wie `'address.zip'` aus. Frontend-Formulare können dies direkt verwenden:
+`path` wird gebildet, indem der Zod-Problempfad mit `.` verbunden wird –
+verschachtelte Felder lauten also beispielsweise `'address.zip'`.
+Frontend-Formulare können ihn direkt verwenden:
 
 ```typescript
 catch (e) {
@@ -107,7 +149,7 @@ catch (e) {
 
 ## Meldungen anpassen {#customising-messages}
 
-Feldspezifische Meldungen über Zod:
+Meldungen pro Feld über Zod:
 
 ```typescript
 const Schema = z.object({
@@ -134,8 +176,8 @@ z.setErrorMap((issue) => {
 
 ## In Client-Formate übersetzen {#translating-to-client-formats}
 
-Der kanonische `ValidationError` bietet Hilfsmethoden für gängige
-Formate und feldspezifische Abfragen:
+Der kanonische `ValidationError` bietet Hilfsmethoden für gängige Formate
+und Abfragen pro Feld:
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -150,22 +192,25 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-(`getSimpleFormat` / `getDetailedFormat` eignen sich außerdem direkt für die
-Rückgabe in einem API-Response-Body.)
+(`getSimpleFormat` / `getDetailedFormat` eignen sich ebenfalls direkt für
+einen API-Response-Body.)
 
-## Validierungs- vs. Domänenfehler {#validation-vs-domain-errors}
+## Validierungsfehler vs. Domänenfehler {#validation-vs-domain-errors}
 
 Zwei Fehlerkategorien werden leicht verwechselt:
 
-- **`ValidationError`** — die Eingabe entspricht nicht dem Schema. Status
+- **`ValidationError`** – die Eingabe entspricht nicht dem Schema. Status
   422. Der Client sollte die Eingabe korrigieren.
-- **Ein Konflikt- / Domänenfehler** — die Eingabe entspricht dem Schema, kann aber
-  nicht angewendet werden (E-Mail bereits vergeben, Bestellung bereits versandt).
-  Status 409, geworfen über `Errors.conflict(...)` (ein `TitanError` mit
-  `ErrorCode.CONFLICT`) oder einen `DomainError`. Der Client sollte es mit
-  einer anderen Eingabe erneut versuchen oder eine Domänenmeldung anzeigen.
+- **Ein Konflikt- / Domänenfehler** – die Eingabe entspricht dem Schema,
+  kann aber nicht angewendet werden (E-Mail bereits vergeben, Bestellung
+  bereits versandt). Status 409, geworfen über `Errors.conflict(...)` (ein
+  `TitanError` mit `ErrorCode.CONFLICT`) oder einen `DomainError`. Der Client
+  sollte es mit einer anderen Eingabe erneut versuchen oder eine
+  Domänenmeldung anzeigen.
 
-Verwenden Sie die richtige Kategorie. Wenn Sie bei „E-Mail bereits vergeben“ einen `ValidationError` werfen, signalisieren Sie dem Client „Ihre E-Mail ist fehlerhaft formatiert“, was nicht stimmt.
+Verwenden Sie den richtigen Fehlertyp. Einen `ValidationError` für „E-Mail
+bereits vergeben“ zu werfen, signalisiert dem Client „Ihre E-Mail ist
+ungültig formatiert“, was falsch ist.
 
 ```typescript
 @Public()
@@ -179,29 +224,33 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 ## Anti-Patterns {#anti-patterns}
 
-- **`ValidationError` abfangen und als `Error` erneut werfen.** Entfernt
-  die strukturierten Details; der Client sieht einen nichtssagenden 500-Fehler.
-- **Im Methodenkörper manuell validieren.** Macht den
-  Performance-Vorteil des vorkompilierten Validators zunichte und dupliziert das
-  Schema. Verwenden Sie `@Validate` oder `@Contract`.
-- **Validierungsfehler als Erfolgswerte zurückgeben.** Eine 200-Antwort
-  mit einem `errors`-Array zwingt den Client dazu, sowohl den HTTP-Status
-  als auch den Body zu prüfen. Werfen Sie den Fehler; überlassen Sie dem Framework die Fehlersignalisierung.
+- **`ValidationError` abfangen und erneut als `Error` werfen.** Entfernt
+  die strukturierten Details; der Client sieht einen nichtssagenden
+  500-Fehler.
+- **Im Methodenkörper manuell validieren.** Macht den Performance-Vorteil des
+  vorkompilierten Validators zunichte und dupliziert das Schema. Verwenden
+  Sie `@Validate` oder `@Contract`.
+- **Validierungsfehler als Erfolgswerte zurückgeben.** Eine 200-Antwort mit
+  einem `errors`-Array zwingt den Client dazu, sowohl den HTTP-Status als auch
+  den Body zu prüfen. Werfen Sie den Fehler und lassen Sie das Framework den
+  Fehlschlag signalisieren.
 
 → Zurück zur [Validierungsübersicht](./overview.md).
 
 ## Abgelehnte HTTP-Uploads {#rejected-http-uploads}
 
-Der native Node-HTTP-Transport gibt ein korreliertes `413` zurück, bevor ein
-Service aufgerufen wird, wenn entweder die deklarierte Länge oder der gestreamte Body
-`maxRequestSize` überschreitet. Er verwirft die verbleibende Eingabe, ohne deren Chunks zwischenzuspeichern.
-Das sofortige Schließen des Sockets nach dem Senden der Ablehnung kann einen noch
-laufenden Upload abbrechen, wodurch ein Client `EPIPE` oder `ECONNRESET` anstelle des
-HTTP-Ergebnisses sieht. Der Transport lässt daher sowohl die Response- als auch die Request-Richtung
-abschließen, bevor ein angefordertes Schließen erfolgt.
+Der native Node-HTTP-Transport gibt vor dem Aufruf eines Services ein
+korreliertes `413` zurück, wenn entweder die deklarierte Länge oder der
+gestreamte Body `maxRequestSize` überschreitet. Er verwirft die verbleibende
+Eingabe, ohne deren Chunks im Speicher zu behalten. Ein sofortiges Schließen
+des Sockets nach dem Senden der Ablehnung kann einen noch laufenden Upload
+zurücksetzen, sodass der Client anstelle des HTTP-Ergebnisses `EPIPE` oder
+`ECONNRESET` erhält. Der Transport lässt daher sowohl die Antwort- als auch die
+Anfragerichtung abschließen, bevor eine angeforderte Schließung erfolgt.
 
 Abgelehnte Uploads bleiben durch `requestTimeout` begrenzt; falls die reguläre
-Anfrageausführung dieses Timeout explizit deaktiviert hat, begrenzt weiterhin der übliche
-Standardwert von 30 Sekunden das Verwerfen eines abgelehnten Bodys. Ein Client, der den
-Upload nie abschließt, kann diese abgelehnte Anfrage also nicht unbegrenzt offenhalten. Zulassungsgrenzen
-und Service-Validierung bleiben voneinander unabhängig.
+Anfrageausführung dieses Timeout explizit deaktiviert hat, begrenzt weiterhin
+der normale Standardwert von 30 Sekunden das Verwerfen eines abgelehnten Bodys.
+Ein Client, der den Upload nie abschließt, kann diese abgelehnte Anfrage nicht
+unbegrenzt offenhalten. Zulassungsgrenzen und Service-Validierung bleiben
+unabhängig voneinander.

@@ -6,16 +6,21 @@ title: "Penanganan Error"
 description: "Melempar error yang tepat, di tempat yang tepat, untuk pemanggil yang tepat."
 locale: "id"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Penanganan Error {#error-handling}
 
 Tiga aturan dan beberapa pola.
 
-## Aturan 1 — Lempar error bertipe di batas layanan {#rule-1--throw-typed-errors-at-the-boundary}
+## Aturan 1 — Lempar error bertipe di batas aplikasi {#rule-1--throw-typed-errors-at-the-boundary}
 
-Setiap metode `@Public` harus melempar `TitanError` (melalui namespace `Errors` atau subkelasnya) untuk kegagalan yang terlihat oleh klien. `Error` bawaan menjadi `INTERNAL_ERROR` (status 500) — klien Anda hanya melihat error server yang tidak jelas.
+Setiap metode `@Public` harus melempar `TitanError` (melalui namespace
+`Errors` atau subkelasnya) untuk kegagalan yang terlihat oleh klien. Melalui
+HTTP, `Error` bawaan akan menjadi `500 INTERNAL_ERROR` yang buram; melalui
+transport biner (WebSocket, TCP, Unix), pesan mentahnya dikirim melintasi
+jaringan via msgpack ext `126`. Melempar `TitanError` memberi klien kontrak
+yang konsisten dan disengaja di setiap transport.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -27,9 +32,11 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Framework ini mempertahankan kode, status, dan detail melalui wire. Klien dapat melakukan `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` dan bertindak berdasarkan error bertipe tersebut.
+Framework mempertahankan kode, status, dan detail melintasi jaringan.
+Klien dapat memeriksa `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+dan mengambil tindakan berdasarkan error bertipe tersebut.
 
-## Aturan 2 — Jangan tangkap apa yang tidak bisa Anda tangani {#rule-2--dont-catch-what-you-cant-handle}
+## Aturan 2 — Jangan menangkap apa yang tidak bisa Anda tangani {#rule-2--dont-catch-what-you-cant-handle}
 
 ```typescript
 // Wrong — catches and silences.
@@ -41,7 +48,8 @@ try {
 }
 ```
 
-Pemanggil kini melihat `null` karena dua alasan berbeda (tidak ada data, atau terjadi kegagalan). Kegagalan di hulu menjadi tidak terlihat.
+Pemanggil kini melihat `null` karena dua alasan berbeda (tidak ada data, atau
+terjadi kegagalan). Kegagalan di hulu menjadi tidak terlihat.
 
 Lebih baik:
 
@@ -65,11 +73,13 @@ try {
 }
 ```
 
-Tangkap apa yang dapat Anda tangani. Lempar ulang apa yang tidak bisa Anda tangani.
+Tangkap apa yang bisa Anda tangani. Lempar ulang apa yang tidak bisa Anda tangani.
 
 ## Aturan 3 — Mode kegagalan harus eksplisit {#rule-3--failure-modes-should-be-explicit}
 
-Metode yang dapat gagal dengan cara berbeda harus menandainya dengan nilai `ErrorCode` yang berbeda. Pemanggil bercabang berdasarkan kode tersebut, bukan dengan mengurai pesan error.
+Metode yang dapat gagal dengan cara berbeda harus menandainya dengan nilai
+`ErrorCode` yang berbeda. Pemanggil bercabang berdasarkan kode, bukan dengan
+mem-parse pesan.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -113,13 +123,17 @@ class BillingAccounts {
 }
 ```
 
-Klien memeriksa kode error (atau menggunakan `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) untuk membedakannya.
+Klien memeriksa kode error (atau menggunakan
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) untuk
+membedakannya.
 
 ## Pola {#patterns}
 
 ### Bungkus error pihak ketiga {#wrap-third-party-errors}
 
-Pustaka eksternal melempar kelas error miliknya sendiri. Bungkus error tersebut di batas layanan agar sisa kode Anda (dan klien Anda) melihat error Titan:
+Pustaka eksternal melempar kelas error mereka sendiri. Bungkus error tersebut
+di batas aplikasi agar kode Anda yang lain (dan klien Anda) melihat error
+Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -136,9 +150,11 @@ async findById(id: string) {
 }
 ```
 
-### Gunakan bidang cause {#use-the-cause-field}
+### Gunakan field cause {#use-the-cause-field}
 
-Error JavaScript modern mendukung `cause`. `Errors.internal` menerima error asli sebagai argumen keduanya, sehingga Anda dapat merangkai kegagalan tanpa kehilangan penyebab dasarnya:
+Error JavaScript modern mendukung `cause`. `Errors.internal` menerima error
+asli sebagai argumen keduanya, sehingga Anda dapat merangkai kegagalan tanpa
+kehilangan penyebab dasarnya:
 
 ```typescript
 try {
@@ -148,11 +164,12 @@ try {
 }
 ```
 
-### Bedakan error validasi dari error bisnis {#differentiate-validation-from-business-errors}
+### Bedakan validasi dari error bisnis {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -163,7 +180,7 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-Keduanya terlihat seperti "kesalahan pengguna", tetapi memiliki arti yang berbeda.
+Keduanya terlihat seperti "kesalahan pengguna" tetapi memiliki arti yang berbeda.
 
 ### Pusatkan error domain {#centralise-domain-errors}
 
@@ -188,7 +205,8 @@ throw usersErrors.notFound(id);
 
 ## Mencatat log error {#logging-errors}
 
-Catat error di batas tempat Anda memutuskan tindakan yang harus dilakukan terhadapnya — bukan di setiap tingkat call stack.
+Catat log error di batas tempat Anda memutuskan tindakan terhadapnya —
+bukan di setiap tingkat call stack.
 
 ```typescript
 // Service — does not log; throws.
@@ -199,30 +217,41 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Catat satu kali per error. Beberapa baris log untuk satu error mengaburkan proses investigasi.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Catat log sekali per error. Banyak baris log per error akan mengaburkan
+investigasi.
 
 ## Anti-pola (ringkasan) {#anti-patterns-consolidated}
 
-- **`Error` generik.** Tidak ada kode, tidak ada status, tidak ada struktur — menjadi status 500. Selalu gunakan namespace `Errors`.
-- **Tangkap-dan-telan.** Menyembunyikan kegagalan dan menghasilkan bug data salah secara diam-diam. Lempar ulang apa yang tidak dapat Anda tangani.
-- **Tangkap-lalu-log-lalu-lempar-ulang.** Menggandakan output log dan tidak memberi nilai tambah. Catat log di tingkat paling luar, lempar di bagian dalam.
-- **Nilai kembali polimorfik.** `Promise<User | Error>` memaksa pemanggil memeriksa tipe hasil. Lempar error-nya; biarkan framework menandakan kegagalan.
+- **`Error` generik.** Tanpa kode, tanpa status, tanpa struktur — berubah
+  menjadi 500. Selalu gunakan namespace `Errors`.
+- **Catch-and-swallow (tangkap dan telan).** Menyembunyikan kegagalan dan
+  menimbulkan bug data salah yang senyap. Lempar ulang apa yang tidak bisa
+  Anda tangani.
+- **Catch-and-log-and-rethrow (tangkap, catat log, lalu lempar ulang).**
+  Menggandakan keluaran log dan tidak memberi nilai tambah. Catat log di
+  tingkat terluar, lempar di bagian dalam.
+- **Nilai kembalian polimorfik.** `Promise<User | Error>` memaksa pemanggil
+  memeriksa tipe hasilnya. Lempar error-nya; biarkan framework yang memberi
+  sinyal kegagalan.

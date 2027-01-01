@@ -3,31 +3,33 @@ sidebar_position: 4
 id: "vi/titan/testing/modules"
 slug: "/vi/docs/titan/testing/modules"
 title: "Kiểm thử các module"
-description: "Cách mock từng module trong hệ sinh thái khi viết unit test và integration test."
+description: "Cách mock từng module trong hệ sinh thái cho unit test và integration test."
 locale: "vi"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "e79be9c2d6a74279"
+canonicalSha256: "88745bd128c4eec4"
 ---
 
 # Kiểm thử các module {#testing-modules}
 
-Các trang ở cấp độ framework đã trình bày về kim tự tháp kiểm thử ([Tổng quan](./overview.md))
-và cách mock dựa trên DI ([Ghi đè DI](./di-overrides.md)). Trang này đi vào chi tiết
-từng module: mock nhỏ nhất giúp đoạn mã cần kiểm thử của bạn chạy được mà
-không cần backend thực.
+Các trang ở cấp độ framework trình bày về tháp kiểm thử ([Tổng quan](./overview.md))
+và việc mock thông qua DI ([Ghi đè DI](./di-overrides.md)). Trang này đi
+vào từng module cụ thể: phần mock tối giản nhất giúp mã nguồn cần kiểm thử
+của bạn chạy được mà không cần backend thật.
 
 Nguyên tắc chung vẫn giữ nguyên: unit test khởi tạo trực tiếp class
-với các dependency giả lập; integration test khởi chạy một `Application`
-thực sự với phần hạ tầng nặng được ghi đè thông qua mảng tuple `providers:`
-trên `Application.create` (xem
-[Ghi đè DI](./di-overrides.md) — không có tùy chọn `overrides:`).
+với các dependency mock; integration test khởi chạy một `Application` thật
+với phần hạ tầng nặng được thay thế qua một test module,
+`app.register(token, def, { override: true })`, hoặc `createTestModule`
+(xem [Ghi đè DI](./di-overrides.md) — `Application.create({ providers })`
+thêm các root provider mà không có `{ override: true }` và sẽ ném ra
+`DuplicateRegistrationError` đối với các token đã được đăng ký bởi một module).
 
 ## Các module tích hợp sẵn {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-Hầu hết các bài kiểm thử chỉ cần giá trị cấu hình. Hãy bỏ qua trình nạp thực tế; cung cấp
-trực tiếp các giá trị:
+Hầu hết các bài test chỉ cần giá trị cấu hình. Hãy bỏ qua trình tải thật; cung cấp
+trực tiếp các giá trị đó:
 
 ```typescript
 import { ConfigService } from '@omnitron-dev/titan/module/config';
@@ -45,7 +47,7 @@ const mockConfig = {
 } as unknown as ConfigService;
 ```
 
-Đối với integration test sử dụng `ConfigModule` thực, hãy dùng
+Đối với integration test sử dụng `ConfigModule` thật, hãy dùng
 nguồn `'object'`:
 
 ```typescript
@@ -56,7 +58,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-Framework cung cấp sẵn `createNullLogger()` cho đúng trường hợp này:
+Framework cung cấp sẵn `createNullLogger()` cho chính trường hợp này:
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -64,7 +66,7 @@ import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 const logger = createNullLogger();   // discards everything
 ```
 
-Đối với các bài kiểm thử cần kiểm tra các lời gọi log, hãy dùng spying logger:
+Đối với các bài test cần kiểm tra các lời gọi log, hãy dùng một spying logger:
 
 ```typescript
 import { vi } from 'vitest';
@@ -85,7 +87,7 @@ expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ id: 'u_42' })
 
 ### titan-auth {#titan-auth}
 
-Mock `JWTService` để bỏ qua quá trình ký thực tế:
+Mock `JWTService` để bỏ qua quá trình ký thật:
 
 ```typescript
 import type { IJWTService, IAuthContext, IJWTPayload } from '@omnitron-dev/titan-auth';
@@ -108,25 +110,25 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="Ba auth context khác nhau dùng chung các tên này"}
+:::caution{title="Có ba auth context khác nhau dùng chung các tên này"}
 
 Bản giả lập ở trên được định kiểu theo `IAuthContext` từ
 `@omnitron-dev/titan-auth`: `{ userId, role, tenantId, isServiceRole,
-claims }`, tất cả đều bắt buộc. Có hai kiểu khác nữa tồn tại và không thể thay thế cho nhau:
+claims }`, tất cả đều bắt buộc. Có hai kiểu khác cũng tồn tại và không thể thay thế cho nhau:
 
-| Kiểu | Nơi định nghĩa | Cấu trúc |
-| ---- | -------------- | -------- |
-| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, cộng với `tenantId`, `isServiceRole`, `claims` — tất cả đều bắt buộc |
+| Kiểu | Nơi khai báo | Cấu trúc |
+| ---- | ------------ | -------- |
+| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, cùng `tenantId`, `isServiceRole`, `claims` — tất cả đều bắt buộc |
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — tất cả đều tùy chọn |
-| `AuthContext` | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
+| `AuthContext`  | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
-Một phiên bản cũ hơn của ví dụ này từng viết `{ userId, roles: ['user'] }`
+Một phiên bản trước đây của ví dụ này đã viết `{ userId, roles: ['user'] }`
 — đúng với các cấu trúc của netron, nhưng sai với kiểu mà nó đã import. Nếu một
-object literal context không qua được bước kiểm tra kiểu, hãy kiểm tra xem bạn đang dùng kiểu nào trong ba kiểu trên
-trước khi thêm ép kiểu; ép kiểu chính là nguyên nhân khiến sự sai lệch lọt vào runtime.
+context literal không vượt qua bước kiểm tra kiểu, hãy kiểm tra xem bạn đang dùng kiểu nào trong ba kiểu trên
+trước khi thêm ép kiểu; chính việc ép kiểu là nguyên nhân khiến sự sai lệch này lọt xuống runtime.
 :::
 
-Đối với các bài kiểm thử decorator `@RequireAuth`, hãy cung cấp một mock middleware:
+Đối với các bài test decorator `@RequireAuth`, hãy cung cấp một mock middleware:
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -163,8 +165,8 @@ class FakeCache<T> {
 }
 ```
 
-Để kiểm thử cơ chế cache dùng decorator (`@Cacheable`), một integration
-test với cache trong bộ nhớ (in-memory) sẽ gọn gàng hơn so với việc mock:
+Để kiểm thử caching dựa trên decorator (`@Cacheable`), một integration
+test dùng in-memory cache sẽ gọn gàng hơn so với việc mock:
 
 ```typescript
 const app = await Application.create({
@@ -190,8 +192,8 @@ const fakeRedis = {
 };
 ```
 
-Đối với integration test kiểm tra ngữ nghĩa của Redis (Lua,
-clustering), hãy dùng `ioredis-mock` hoặc dựng Redis trong Docker qua
+Đối với integration test kiểm tra các ngữ nghĩa của Redis (Lua,
+clustering), hãy dùng `ioredis-mock` hoặc khởi chạy Redis trong Docker qua
 `pnpm test:up`.
 
 ### titan-lock {#titan-lock}
@@ -221,20 +223,20 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-Đối với các bài kiểm thử decorator `@WithDistributedLock`, hãy inject mock dưới
-tên `__lockService__`:
+Đối với các bài test decorator `@WithDistributedLock`, hãy inject bản mock dưới khóa
+`__lockService__`:
 
 ```typescript
 const service = new MyScheduledTasks();
 (service as any).__lockService__ = fakeLockUnlocked;
-(service as any).loggerModule   = { getLogger: () => fakeLogger };
+(service as any).loggerModule   = { logger: fakeLogger, child: () => fakeLogger };
 await service.myJob();   // runs the body
 ```
 
 ### titan-database {#titan-database}
 
-Các bài kiểm thử nên chạm vào một cơ sở dữ liệu **thực** — ngay cả một SQLite tạm thời —
-vì phần lớn lỗi nằm trong câu lệnh SQL, chứ không phải ở phần mã xung quanh.
+Các bài test nên kết nối tới một cơ sở dữ liệu **thật** — dù chỉ là một SQLite tạm thời —
+vì hầu hết lỗi nằm trong câu lệnh SQL, chứ không phải mã xung quanh.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -246,7 +248,7 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-Chạy migration trong `beforeAll`; đặt lại trạng thái giữa các bài kiểm thử bằng một tệp DB mới
+Chạy migration trong `beforeAll`; đặt lại trạng thái giữa các bài test bằng một tệp DB mới
 hoặc dọn dẹp theo kiểu `TRUNCATE`.
 
 Để unit-test một service phụ thuộc vào repository, hãy mock trực tiếp
@@ -265,8 +267,8 @@ const service = new UsersService(fakeRepo);
 
 ### titan-events {#titan-events}
 
-`EventsService` hoạt động tốt trong kiểm thử với một thực thể in-process
-mới — không cần mock:
+`EventsService` hoạt động tốt trong các bài test với một instance mới ngay trong tiến trình
+— không cần mock:
 
 ```typescript
 import { EventsModule } from '@omnitron-dev/titan-events';
@@ -286,7 +288,7 @@ await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-Sử dụng `events.waitFor(name, timeout)` để có các assertion mang tính xác định:
+Dùng `events.waitFor(name, timeout)` cho các assertion có tính xác định:
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -319,7 +321,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-Đối với kiểm thử, một metrics service dạng no-op thường là đủ:
+Đối với kiểm thử, một metrics service không thực hiện thao tác (no-op) thường đã đủ:
 
 ```typescript
 const fakeMetrics = {
@@ -332,7 +334,7 @@ const fakeMetrics = {
 };
 ```
 
-Đối với các bài kiểm thử cần kiểm tra các lời gọi metric:
+Đối với các bài test kiểm tra lời gọi metric:
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
@@ -354,7 +356,7 @@ NotificationsModule.forRoot({
 })
 ```
 
-Các mock channel ghi lại mọi lần gửi để bạn có thể kiểm tra (assert) trong bài kiểm thử:
+Các mock channel ghi lại mọi lượt gửi để bạn có thể kiểm tra trong bài test:
 
 ```typescript
 const emailMock = new MockEmailChannel();
@@ -365,8 +367,8 @@ expect(emailMock.deliveries[0].to).toBe('ada@example.com');
 
 ### titan-pm {#titan-pm}
 
-Đặt `testing.useMockSpawner: true` để tráo spawner thực bằng một
-mock chạy các worker class trong cùng tiến trình:
+Đặt `testing.useMockSpawner: true` để hoán đổi spawner thật sang một
+bản mock chạy các worker class trong cùng tiến trình:
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -375,8 +377,8 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-Mock spawner chạy các class gắn decorator `@Process` ngay trong tiến trình (in-process) để
-các bài kiểm thử không phải trả chi phí khởi tạo worker-thread.
+Mock spawner chạy các class được trang trí `@Process` ngay trong tiến trình để
+các bài test không phải chịu chi phí của worker thread.
 
 ### titan-ratelimit {#titan-ratelimit}
 
@@ -391,7 +393,7 @@ const fakeRate = {
 };
 ```
 
-Đối với integration test với giới hạn tần suất thực tế, hãy dùng `storageType: 'memory'`
+Đối với integration test với cơ chế giới hạn thật, hãy dùng `storageType: 'memory'`
 và tùy chọn cửa sổ thời gian nhỏ để tránh phải chờ đợi:
 
 ```typescript
@@ -427,7 +429,7 @@ hoặc `ioredis-mock`).
 
 ### titan-scheduler {#titan-scheduler}
 
-Scheduler chấp nhận tùy chọn `disabled: true` cho từng job để đăng ký
+Scheduler chấp nhận tùy chọn `disabled: true` trên từng job để đăng ký
 mà không tự động khởi chạy:
 
 ```typescript
@@ -435,7 +437,7 @@ mà không tự động khởi chạy:
 async myJob() { /* … */ }
 ```
 
-Trong bài kiểm thử, hãy gọi thủ công job đã đăng ký:
+Trong các bài test, hãy gọi thủ công job đã đăng ký:
 
 ```typescript
 const job = scheduler.getJob('TaskService.myJob');
@@ -447,7 +449,7 @@ ngăn cản việc gọi trực tiếp.
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
-Sử dụng chế độ `'aggregator'` cùng với một `TelemetryAggregator` trong bộ nhớ
+Dùng chế độ `'aggregator'` với một `TelemetryAggregator` trong bộ nhớ
 để thực hiện các assertion:
 
 ```typescript
@@ -472,44 +474,47 @@ expect(agg.entries).toHaveLength(1);
 
 ## Các mẫu chung {#generic-patterns}
 
-### Một mock cho mỗi bài kiểm thử, không dùng chung {#one-mock-per-test-not-shared}
+### Một mock cho mỗi test, không dùng chung {#one-mock-per-test-not-shared}
 
-Một `FakeCache` dùng chung giữa các bài kiểm thử sẽ nhìn thấy dữ liệu của nhau. Hãy sử dụng
-`beforeEach` để cấp cho mỗi bài kiểm thử một bản giả lập mới.
+Một `FakeCache` dùng chung giữa các bài test sẽ nhìn thấy dữ liệu của nhau. Hãy dùng
+`beforeEach` để cấp cho mỗi bài test một bản giả lập mới.
 
-### `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
+### `processHandlers: false` và `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-Integration test khởi chạy nhiều thực thể `Application`. Nếu không có cờ này,
-mỗi bài kiểm thử sẽ cài đặt các trình xử lý SIGTERM — chúng sẽ ghi đè lên
-nhau.
+Integration test khởi chạy nhiều instance `Application`. Hãy đặt
+`processHandlers: false` để các app test không gắn các handler trên phạm vi toàn tiến trình cho
+`SIGTERM`/`SIGINT`/`SIGHUP` và fatal-error (nếu không chúng sẽ giẫm lên
+nhau), và tùy chọn đặt `disableGracefulShutdown: true` để bỏ qua
+việc khởi tạo sẵn các tác vụ shutdown mặc định của Titan:
 
 ```typescript
 const app = await Application.create({
-  modules: [/* … */],
+  modules:                 [/* … */],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
 ### Kiểm thử đa runtime {#cross-runtime-testing}
 
-`@omnitron-dev/testing` bao quát các vấn đề đa runtime (Node / Bun /
-Deno). Nếu module của bạn cần phát hành cho cả ba môi trường, hãy chạy cùng một tệp kiểm thử
-trên từng runtime thông qua harness của gói này.
+`@omnitron-dev/testing` bao phủ các vấn đề đa runtime (Node / Bun /
+Deno). Nếu module của bạn cần phát hành cho cả ba, hãy chạy cùng một tệp test
+trên từng runtime thông qua harness của package.
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Các phản mẫu {#anti-patterns}
 
-- **Mock tất cả mọi thứ.** Một bài kiểm thử mà mọi dependency đều bị mock thực chất chỉ đang kiểm thử
-  bài kiểm thử đó, chứ không phải mã nguồn. Chỉ mock những thứ chậm / bên ngoài / không ổn định;
-  hãy dùng thực thể thật cho phần còn lại.
-- **Dùng chung trạng thái giả lập giữa các bài kiểm thử.** Dùng `beforeEach` để đặt lại.
-- **Chạy Redis / Postgres thực cho mỗi unit test.** Chỉ khởi tạo một lần cho mỗi test
-  suite (`beforeAll`); đặt lại dữ liệu giữa các bài kiểm thử.
+- **Mock mọi thứ.** Một bài test mà mọi dependency đều bị mock chỉ kiểm thử
+  chính bài test đó, chứ không phải mã nguồn. Hãy mock những thứ chậm / bên ngoài / không ổn định;
+  dùng instance thật cho phần còn lại.
+- **Dùng chung trạng thái giả lập giữa các bài test.** Hãy dùng `beforeEach` để đặt lại.
+- **Khởi tạo Redis / Postgres thật cho mỗi unit test.** Chỉ khởi chạy một lần cho mỗi test
+  suite (`beforeAll`); đặt lại dữ liệu giữa các bài test.
 - **Kiểm thử framework.** "`@Inject` có hoạt động không?" là việc của
   framework. Hãy kiểm thử hành vi mã nguồn của bạn thông qua nó.
 
 ## Xem thêm {#see-also}
 
-- [Kiểm thử / Tổng quan](./overview.md) — kim tự tháp kiểm thử
+- [Kiểm thử / Tổng quan](./overview.md) — tháp kiểm thử
 - [Kiểm thử / Ghi đè DI](./di-overrides.md) — thay thế các provider
-- [Kiểm thử / Kiểm thử tích hợp](./integration.md) — `Application` thực tế
-  với các bản giả lập chọn lọc
+- [Kiểm thử / Kiểm thử tích hợp](./integration.md) — `Application` thật
+  với các bản giả lập có chọn lọc

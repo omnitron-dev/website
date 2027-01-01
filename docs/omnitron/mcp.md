@@ -75,7 +75,7 @@ When a dependency is unavailable, the corresponding tool names remain visible as
 | `kb.search_symbols` | Search for classes / interfaces / types by name or kind |
 | `kb.dependencies` | Dependency graph for a module — depends-on + dependents |
 | `kb.index` | Trigger an (incremental or full) reindex from the agent |
-| `kb.status` | Index health, entry counts, last-indexed timestamp |
+| `kb.status` | Index health and entry counts |
 
 Agents typically lead with `kb.repo_map` (orient), then
 `kb.query` (find), then `kb.get_api` (verify signature) before
@@ -167,7 +167,7 @@ See [bounded monitoring evidence](./observability.md#bounded-queries-and-agent-e
 ```bash
 omnitron kb index              # incremental reindex (default)
 omnitron kb index --full       # full reindex (ignore manifest cache)
-omnitron kb status             # index health, entry counts, last-indexed timestamp
+omnitron kb status             # index health and entry counts
 omnitron kb query "<question>" # one-shot query (test the index)
 ```
 

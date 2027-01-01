@@ -3,17 +3,15 @@ sidebar_position: 2
 id: "it/titan/modules/module-map"
 slug: "/it/docs/titan/modules/module-map"
 title: "Mappa dei moduli"
-description: "Dipendenze dei pacchetti, adattatori opzionali e confini di integrazione gestiti dall'applicazione."
+description: "Dipendenze dei pacchetti, adattatori opzionali e confini di integrazione di competenza dell'applicazione."
 locale: "it"
 canonicalId: "titan/modules/module-map"
-canonicalSha256: "6ab48a58e6cb3f46"
+canonicalSha256: "850a8b38e094dc99"
 ---
 
 # Mappa dei moduli {#module-map}
 
-Una visione d'insieme di ogni modulo nell'ecosistema Titan: chi
-dipende da chi, chi può sostituire chi e quali
-combinazioni compaiono nei backend reali.
+Una vista d'insieme su ogni modulo dell'ecosistema Titan: chi dipende da chi, chi può sostituire chi e quali combinazioni si incontrano nei backend reali.
 
 ## Grafo delle dipendenze {#dependency-graph}
 
@@ -30,18 +28,11 @@ flowchart LR
   Mailer[titan-mailer] -. notifications entry .-> Notify
 ```
 
-Questo diagramma nomina la connessione o l'arco tra pacchetti. Non implica che una
-funzionalità si avvii automaticamente. La cache dei token di JWT è interna a `titan-auth`;
-non utilizza `titan-cache`. Le preferenze di notifica utilizzano uno store Redis oppure un'interfaccia
-`IPreferenceStore` dell'applicazione, non un modulo di database implicito. Health accetta
-connessioni tramite le proprie opzioni. Il relay accetta trasporti/sink forniti dall'applicazione.
+Questo diagramma indica i collegamenti o gli archi di dipendenza tra i pacchetti, ma non implica che una funzionalità si avvii automaticamente. La cache dei token JWT è interna a `titan-auth` e non utilizza `titan-cache`. Le preferenze di notifica utilizzano uno store Redis oppure un `IPreferenceStore` dell'applicazione, non un modulo database implicito. Health accetta le connessioni tramite le proprie opzioni. Il relay accetta trasporti e sink forniti dall'applicazione.
 
-## Ingombro di installazione {#install-footprint}
+## Impronta di installazione {#install-footprint}
 
-La tabella elenca le **dipendenze di runtime di terze parti dichiarate da ciascun pacchetto**,
-escludendo i pacchetti interni di Omnitron e i pacchetti di dichiarazione TypeScript. Non
-attesta la presenza di un connettore per ogni libreria elencata. Le versioni provengono dalla release
-del workspace e dal lockfile selezionati.
+La tabella elenca le **dipendenze di runtime di terze parti dichiarate da ciascun pacchetto**, escludendo i pacchetti interni di Omnitron e i pacchetti di dichiarazioni TypeScript. Ciò non implica la presenza di un connettore per ogni libreria elencata. Le versioni provengono dalla release del workspace e dal lockfile selezionati.
 
 | Pacchetto | Librerie di runtime |
 | --- | --- |
@@ -63,61 +54,42 @@ del workspace e dal lockfile selezionati.
 | `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
 | `titan-telemetry-relay` | — |
 
-Il core di Titan utilizza Pino per il logging, Zod per la validazione, `ws` per il trasporto WebSocket,
-`yaml` per la configurazione YAML e i pacchetti interni Netron/codec. I decoratori
-RLS integrati utilizzano Kysera RLS. `titan-auth` utilizza `jose` e la propria cache dei token;
-`titan-metrics` non ha alcuna libreria esterna di metriche a runtime.
+Il core di Titan utilizza Pino per il logging, Zod per la validazione, `ws` per il trasporto WebSocket, `yaml` per la configurazione YAML e i pacchetti interni Netron/codec. I decoratori RLS integrati utilizzano Kysera RLS. `titan-auth` usa `jose` e una propria cache dei token; `titan-metrics` non ha alcuna libreria esterna di metriche a runtime.
 
-Le peer dependency sono separate: la maggior parte dei pacchetti richiede Titan. I driver di database (`pg`, `mysql2`,
-`better-sqlite3`) e Kysely per lo storage SQL delle metriche dipendono dal backend selezionato.
-Il pacchetto delle notifiche dichiara peer dependency opzionali per librerie email/SMS/push, ma il suo
-entry point principale fornisce basi astratte, non integrazioni pronte per Twilio/FCM/SMTP.
-Usa `titan-mailer/notifications` per il canale Nodemailer concreto.
+Le peer dependency sono separate: la maggior parte dei pacchetti richiede Titan. I driver per database (`pg`, `mysql2`, `better-sqlite3`) e Kysely per lo storage SQL delle metriche dipendono dal backend selezionato. Il pacchetto notifications dichiara peer opzionali per librerie email/SMS/push, ma il suo entrypoint principale fornisce classi base astratte, non integrazioni Twilio/FCM/SMTP pronte all'uso. Usa `titan-mailer/notifications` per il canale concreto basato su Nodemailer.
 
 ## Stack comuni {#common-stacks}
 
-### Servizio API Web {#web-api-service}
+### Servizio Web API {#web-api-service}
 
-Inizia con Config e Logger, poi seleziona auth, database, cache, health o metrics
-in base alle esigenze dell'applicazione. Una cache in memoria e la verifica JWT non richiedono Redis.
-Aggiungi un adattatore L2 configurato solo quando è necessario il caching condiviso.
+Parti da Config e Logger, poi seleziona auth, database, cache, health o metrics in base alle esigenze dell'applicazione. Una cache in memoria e la verifica JWT non richiedono Redis. Aggiungi un adattatore L2 configurato solo quando è necessario il caching condiviso.
 
 ### Flotta di worker {#worker-fleet}
 
-Usa `titan-pm` per i worker, `titan-scheduler` per l'esecuzione temporizzata e un
-provider di lock collegato esplicitamente per attivare lo scheduler in modo coordinato. I lock non rendono gli effetti
-esterni exactly-once. Persisti l'idempotenza e i risultati di business al confine
-transazionale dell'operazione. Vedi [Flotta di worker](../recipes/worker-fleet.md).
+Usa `titan-pm` per i worker, `titan-scheduler` per il dispatch temporizzato e un provider di lock collegato esplicitamente per coordinare l'esecuzione dello scheduler. I lock non garantiscono che gli effetti esterni avvengano esattamente una volta (exactly-once). Persisti l'idempotenza e i risultati di business al confine transazionale dell'operazione. Vedi [Flotta di worker](../recipes/worker-fleet.md).
 
 ### Gateway di notifica {#notification-gateway}
 
-Usa `titan-notifications` per le operazioni di trasporto/canale e il percorso eventi separato
-`NotificationPublisher` / `NotificationWorkerService` quando memorizzi
-le notifiche e segnali i client. Per una consegna SMTP durevole, usa il worker
-SQL outbox del mailer. Questi percorsi hanno payload e requisiti di ciclo di vita diversi.
+Usa `titan-notifications` per le operazioni di trasporto e canale e il percorso eventi separato `NotificationPublisher` / `NotificationWorkerService` quando devi salvare le notifiche e segnalare i client. Per una consegna SMTP durevole, usa il worker SQL outbox del mailer. Questi percorsi hanno payload e requisiti di ciclo di vita differenti.
 
 ### Applicazione multi-istanza {#multi-instance-app}
 
-Aggiungi `titan-discovery` quando i peer necessitano di un registro Redis. Il modulo può appoggiarsi a una
-connessione Redis gestita o aprirne una esplicita. Verifica che l'integrazione Netron
-sia effettivamente inizializzata prima di fare affidamento sugli indirizzi rilevati.
+Aggiungi `titan-discovery` quando i peer hanno bisogno di un registro Redis. Il modulo può appoggiarsi a una connessione Redis gestita oppure aprirne una esplicita. Verifica che l'integrazione con Netron sia stata effettivamente inizializzata prima di fare affidamento sugli indirizzi rilevati.
 
 ### Nodo edge / offline {#edge--offline-node}
 
-Un relay di telemetria con un WAL persistente ritenta i batch trattenuti. L'applicazione
-gestisce l'autenticazione, i commit sul sink e la deduplicazione. L'ammissione in memoria e la ritenzione
-limitata del WAL lasciano finestre di perdita; vedi [consegna e ripristino](./telemetry-relay.mdx#delivery-and-recovery).
+Un relay di telemetria con WAL persistente ritenta l'invio dei batch trattenuti. L'applicazione è responsabile di autenticazione, commit sui sink e deduplicazione. L'ammissione in memoria e la retention limitata del WAL lasciano possibili finestre di perdita dei dati; vedi [consegna e ripristino](./telemetry-relay.mdx#delivery-and-recovery).
 
-## Moduli simili — quale usare e quando? {#similar-modules--when-which}
+## Moduli simili: quale scegliere? {#similar-modules--when-which}
 
 | Esigenza | Superficie | Confine |
 | --- | --- | --- |
-| Eventi in-process | `titan-events` | Cronologia in memoria, nessun broker durevole tra processi |
-| Trasporto delle notifiche | `titan-notifications` | Redis Streams/Rotif per impostazione predefinita; configura canali e consumer |
+| Eventi in-process | `titan-events` | Cronologia in memoria, nessun broker durevole cross-process |
+| Trasporto notifiche | `titan-notifications` | Redis Streams/Rotif per impostazione predefinita; configura canali e consumer |
 | Email transazionali | `titan-mailer` | Accettazione SMTP; l'outbox SQL durevole è un percorso separato |
 | Esecuzione temporizzata | `titan-scheduler` | Registra gli handler a ogni avvio; le closure serializzate non possono essere ripristinate |
-| Supervisione dei processi | `titan-pm` | Gestione esplicita di spawn/pool/shutdown |
-| Cronologia delle metriche | `titan-metrics` | Registry più cronologia separata in coda/persistente |
+| Supervisione dei processi | `titan-pm` | Gestione esplicita di spawn, pool e shutdown |
+| Storico delle metriche | `titan-metrics` | Registro più storico separato in coda o persistente |
 | Consegna generica di telemetria | `titan-telemetry-relay` | Trasporto e sink forniti dal chiamante |
 | Byte degli oggetti | `titan-storage` | L'applicazione gestisce l'autorizzazione e le transazioni sui metadati |
 | Servizi documentali | `titan-lumen` | Configura esplicitamente l'accesso ai documenti e lo storage di authoring |
@@ -127,51 +99,37 @@ limitata del WAL lasciano finestre di perdita; vedi [consegna e ripristino](./te
 | Confronto | Cosa cambia |
 | --- | --- |
 | Cache vs Redis | Cache aggiunge eviction, serializzazione e livelli locali; Redis da solo non crea un adattatore di cache |
-| Eventi vs notifiche | Handler/cronologia locali vs trasporto e consegna sui canali |
-| Scheduler vs lock | I timer scelgono quando invocare; i lock coordinano un lease, non il completamento durevole |
-| Metrics vs `prom-client` | Titan gestisce lo storage delle serie temporali e un registry separato; l'output testuale opzionale non equivale a compatibilità API |
-| Health vs probe HTTP | Health restituisce i risultati; un listener HTTP deve instradarli |
-| Mailer vs base email delle notifiche | Mailer implementa la consegna SMTP; la base delle notifiche è un punto di estensione |
+| Events vs notifications | Handler e cronologia locali contro trasporto e consegna su canali |
+| Scheduler vs locks | I timer stabiliscono quando eseguire l'invocazione; i lock coordinano un lease, non il completamento durevole |
+| Metrics vs `prom-client` | Titan gestisce lo storage delle serie temporali e un registro separato; l'output testuale opzionale non equivale alla compatibilità API |
+| Health vs probe HTTP | Health restituisce i risultati; spetta a un listener HTTP esporli tramite routing |
+| Mailer vs classe base email di notification | Mailer implementa la consegna SMTP; la classe base di notification è un punto di estensione |
 
-## Dove si colloca Redis {#where-redis-sits}
+## Il ruolo di Redis {#where-redis-sits}
 
 | Consumer | Comportamento della connessione |
 | --- | --- |
 | Lock | Seleziona `redisClientName` tramite `REDIS_MANAGER` |
-| Discovery | Usa il client interno del manager a meno che `redisUrl` / `redisOptions` non creino una connessione standalone |
-| Rate limit | Risolve il token del client predefinito quando si usa Redis; attualmente la factory asincrona lo inietta anche per le opzioni in memoria |
-| Notifications | Un `redis` esplicito ha la precedenza; altrimenti deriva le connessioni Rotif dalle impostazioni del client gestito; in assenza di entrambi il trasporto usa localhost per impostazione predefinita |
-| Cache | Richiede un adattatore L2 fornito; `ioredis` grezzo non implementa quel contratto di adattatore |
+| Discovery | Utilizza il client interno del manager a meno che `redisUrl` / `redisOptions` non creino una connessione standalone |
+| Rate limit | Risolve il token del client predefinito quando utilizza Redis (`forRootAsync` lo inietta come opzionale, quindi le configurazioni asincrone solo in memoria funzionano senza `TitanRedisModule`) |
+| Notifications | `redis` esplicito ha la precedenza; altrimenti deriva le connessioni Rotif dalle impostazioni del client gestito; in assenza di entrambi, il trasporto usa localhost come predefinito |
+| Cache | Richiede un adattatore L2 fornito dall'esterno; `ioredis` puro non implementa quel contratto di adattamento |
 | Scheduler | `RedisPersistenceProvider` riceve il proprio client dall'applicazione |
 
-Configura i client con nome in `TitanRedisModule.forRoot({ clients: [...] })`.
-`forFeature(['name'])` espone i token per i client che il manager conosce già;
-non crea server configurati separatamente né selezioni di database. Usa
-prefissi delle chiavi e ACL del server in modo intenzionale. Una ricetta basata su DB numerati non è portabile
-su Redis Cluster e non isola i canali pub/sub.
+Configura i client con nome in `TitanRedisModule.forRoot({ clients: [...] })`. `forFeature(['name'])` espone i token per i client già noti al manager; non crea server configurati separatamente né selezioni di database. Usa in modo intenzionale prefissi di chiave e ACL lato server. Uno schema basato su database numerati non è portabile su Redis Cluster e non isola i canali pub/sub.
 
-## Ordine del ciclo di vita — dal primo all'ultimo {#lifecycle-order--first-to-last}
+## Ordine del ciclo di vita: dall'inizio alla fine {#lifecycle-order--first-to-last}
 
-Titan ordina le dipendenze dichiarate dei moduli e rilascia i provider tracciati. Non
-può inferire una dipendenza creata da una closure, da una variabile globale o da una chiamata
-manuale al costruttore. Non esiste un ordine universale come cache-prima-di-auth o
-metrics-prima-di-relay: quei pacchetti non dichiarano tali archi.
+Titan ordina le dipendenze dichiarate tra moduli e rilascia i provider tracciati. Non può inferire una dipendenza creata da una closure, da una variabile globale o da una chiamata manuale a un costruttore. Non esiste un ordine universale come cache-prima-di-auth o metrics-prima-di-relay: quei pacchetti non dichiarano tali archi di dipendenza.
 
-Leggi il [riferimento sul ciclo di vita](./lifecycle-reference.mdx). Per worker e adattatori gestiti
-manualmente, ferma i producer, attendi il lavoro in corso, poi esegui il flush e chiudi i relativi
-store e connessioni.
+Consulta il [riferimento sul ciclo di vita](./lifecycle-reference.mdx). Per worker e adattatori gestiti manualmente, arresta i producer, attendi il completamento del lavoro in corso, quindi esegui il flush e chiudi i relativi store e connessioni.
 
 ## Scegliere il livello giusto {#picking-the-right-tier}
 
-Built-in identifica gli entry point forniti con Titan; official identifica i pacchetti
-mantenuti in questo workspace; community identifica i pacchetti di terze parti. Seleziona
-in base all'API implementata e al contratto del backend. I badge di origine non costituiscono una certificazione
-di stabilità, prestazioni o durabilità.
+Built-in identifica gli entrypoint distribuiti insieme a Titan; official identifica i pacchetti mantenuti in questo workspace; community identifica i pacchetti di terze parti. Scegli in base all'API implementata e al contratto del backend. I badge di origine non costituiscono una certificazione di stabilità, prestazioni o durabilità.
 
 ## Vedi anche {#see-also}
 
 - [Indice dei moduli](./index.mdx) — elenco lineare per livello
-- [Creare un modulo](../modules-system/authoring-modules.md) —
-  convenzioni seguite da ogni modulo ufficiale
-- [Ricette](../recipes/index.md) — combinazioni concrete che risolvono
-  problemi reali
+- [Creare un modulo](../modules-system/authoring-modules.md) — convenzioni seguite da ogni modulo ufficiale
+- [Ricette](../recipes/index.md) — combinazioni concrete che risolvono problemi reali

@@ -8,12 +8,43 @@ description: What clients see when validation fails — and how to shape it.
 
 # Validation Error Handling
 
-When validation fails, the framework throws a `ValidationError`. The
-client receives the same class with the same payload over the wire.
-This page covers what's in the error and how to customise the
-client-facing shape.
+Validation failures take one of two error shapes depending on which layer ran:
+
+- **Automatic Netron RPC `@Contract` input validation (`validateMethodInput`)**
+  throws a `TitanError` with `code: ErrorCode.INVALID_ARGUMENT` (`400`),
+  `message: 'Input validation failed'`, and `details.fields` populated **only**
+  when `NODE_ENV === 'development'` (minimal details in production prevent
+  schema disclosure).
+- **`ValidationEngine` / `ValidationMiddleware` (explicitly wrapping `@Validate`
+  or `@Contract`)** throws `ValidationError` (status `422`) with structured
+  per-field errors.
+
+This page covers both error shapes and how to customise client-facing
+validation messages.
 
 ## Default error shape {#default-error-shape}
+
+### Automatic Netron RPC `@Contract` failure (`400 INVALID_ARGUMENT`)
+
+When Netron's built-in RPC dispatcher rejects an invalid `@Contract` `input`
+argument, clients receive a `TitanError` (`400`) rather than `ValidationError`
+(`422`):
+
+```typescript
+{
+  name:       'TitanError',
+  code:       400,                       // ErrorCode.INVALID_ARGUMENT
+  httpStatus: 400,
+  message:    'Input validation failed',
+  details: {
+    message: 'Invalid input',
+    // fields is included ONLY when NODE_ENV === 'development'
+    fields:  [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }],
+  },
+}
+```
+
+### `ValidationError` (`422`) from `@omnitron-dev/titan/errors` and `ValidationMiddleware`
 
 The canonical `ValidationError` (from `@omnitron-dev/titan/errors`)
 extends `TitanError`, so it carries `code` / `httpStatus` / `details`
@@ -49,8 +80,13 @@ msgpack, unknown service), the framework uses `400`.
 
 ## On the client side {#on-the-client-side}
 
+Check both `ValidationError` (`422`, when your service throws a canonical
+`ValidationError` or wraps with `ValidationMiddleware`) and
+`ErrorCode.INVALID_ARGUMENT` (`400`, when Netron's automatic `@Contract` input
+check rejects a call):
+
 ```typescript
-import { ValidationError } from '@omnitron-dev/titan/errors';
+import { ErrorCode, TitanError, ValidationError } from '@omnitron-dev/titan/errors';
 
 try {
   await users.create(input);
@@ -59,20 +95,23 @@ try {
     for (const err of e.validationErrors) {       // also at e.details.errors
       console.log(`field=${err.path}: ${err.message}`);
     }
+  } else if (e instanceof TitanError && e.code === ErrorCode.INVALID_ARGUMENT) {
+    console.log('Invalid RPC input:', e.message);
   }
 }
 ```
 
-The error is preserved across the wire — Netron serialises the
-`TitanError` and rehydrates it as the same class (the hierarchy is
-shared via `@omnitron-dev/netron-protocol`), so `code`, `httpStatus`,
-and `details` survive intact.
+When a service throws the canonical `ValidationError` from
+`@omnitron-dev/titan/errors` (or `TitanError` from Netron's automatic
+`@Contract` check), Netron serialises the `TitanError` and rehydrates it on
+binary peers (and maps it to HTTP status + JSON body on HTTP), preserving
+`code`, `httpStatus`, and `details`.
 
 :::caution{title="In-process dual-class trap"}
-When catching validation errors **in-process** (outside Netron wire
-deserialization), `ValidationEngine`, `@Validate` and `@Contract` throw the
-lightweight `ValidationError` from `@omnitron-dev/titan/validation` — **not**
-the `TitanError` subclass from `@omnitron-dev/titan/errors`. Testing
+When catching validation errors **in-process** from `ValidationEngine` or
+`ValidationMiddleware` (wrapping `@Validate` / `@Contract`), the thrown object
+is the lightweight `ValidationError` from `@omnitron-dev/titan/validation` —
+**not** the `TitanError` subclass from `@omnitron-dev/titan/errors`. Testing
 `e instanceof ValidationError` against the `/errors` class returns `false`
 in-process; import the matching `ValidationError` from
 `@omnitron-dev/titan/validation` or check

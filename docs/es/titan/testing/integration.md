@@ -3,23 +3,17 @@ sidebar_position: 3
 id: "es/titan/testing/integration"
 slug: "/es/docs/titan/testing/integration"
 title: "Pruebas de integración"
-description: "Inicie una Application real con infraestructura simulada."
+description: "Inicia una Application real con infraestructura simulada."
 locale: "es"
 canonicalId: "titan/testing/integration"
-canonicalSha256: "8214c6829901c034"
+canonicalSha256: "564355d2937bd5e6"
 ---
 
 # Pruebas de integración {#integration-tests}
 
-Una prueba de integración inicia una `Application` de Titan real con infraestructura
-simulada de forma selectiva. Detecta errores de cableado, ciclo de vida y composición
-de módulos que las pruebas unitarias puras no pueden detectar.
+Una prueba de integración inicia una `Application` de Titan real con infraestructura simulada de forma selectiva. Detecta errores de conexión, ciclo de vida y composición de módulos que las pruebas unitarias puras no pueden encontrar.
 
-Los simuladores se inyectan mediante la opción `providers` — un arreglo de
-tuplas `[token, providerDefinition]` que `Application.create`
-registra después de sus módulos, por lo que prevalecen sobre los proveedores
-propios de los módulos. Consulte [Anulación de DI](./di-overrides.md) para ver el mecanismo
-completo.
+Reemplaza los proveedores de infraestructura antes de `app.start()` usando `new Application(...)` + `app.registerModule(AppModule)` + `app.register(token, def, { override: true })` (o intercambia el módulo de infraestructura en un `TestAppModule`). Ten en cuenta que `Application.create({ providers })` registra proveedores raíz adicionales **sin** `{ override: true }` y lanza `DuplicateRegistrationError` si un módulo ya registró ese token. Consulta [Sobrescrituras de DI](./di-overrides.md) para ver el mecanismo completo.
 
 ## El patrón {#the-pattern}
 
@@ -31,16 +25,15 @@ describe('UsersModule (integration)', () => {
   let users: UsersService;
 
   beforeAll(async () => {
-    app = await Application.create({
-      modules:   [AppModule],
-      providers: [
-        [Database, { useClass: FakeDatabase }],
-        [REDIS,    { useValue: fakeRedis     }],
-      ],
+    app = new Application({
+      processHandlers:         false,
       disableGracefulShutdown: true,
     });
+    await app.registerModule(AppModule);
+    app.register(Database, { useClass: FakeDatabase }, { override: true });
+    app.register(REDIS,    { useValue: fakeRedis },     { override: true });
     await app.start();
-    users = await app.resolve(UsersService);
+    users = app.resolve(UsersService);
   });
 
   afterAll(async () => {
@@ -48,7 +41,7 @@ describe('UsersModule (integration)', () => {
   });
 
   beforeEach(async () => {
-    await (await app.resolve(Database)).reset();   // FakeDatabase impl
+    await (app.resolve(Database) as FakeDatabase).reset();   // FakeDatabase impl
   });
 
   it('creates a user and finds it', async () => {
@@ -59,26 +52,19 @@ describe('UsersModule (integration)', () => {
 });
 ```
 
-## Qué obtiene de una Application real {#what-you-get-from-a-real-application}
+## Lo que obtienes de una Application real {#what-you-get-from-a-real-application}
 
-- **El ciclo de vida** se ejecuta. `onInit` y `onStart` para cada proveedor.
-  Detecta errores del tipo "olvidé hacer await de `connect()`".
-- **El cableado** es real. El contenedor resuelve proveedores de sus
-  módulos, no de la configuración de su prueba. Detecta exportaciones faltantes o mal
-  tipadas.
-- **Los decoradores** se aplican. `@Cache`, `@RateLimit`, `@Auth`, `@Validate`
-  se ejecutan todos. Detecta errores de orden de decoradores.
-- **Los eventos** se disparan. Los suscriptores reciben `module:initialized`,
-  eventos del ciclo de vida. Detecta manejadores que fallan al suscribirse.
+- **El ciclo de vida** se ejecuta: `onInit` / `onDestroy` de los proveedores y `onStart` / `onStop` de `@Module`. Detecta errores del tipo «olvidé hacer `await` en `connect()`».
+- **La conexión** es real. El contenedor resuelve los proveedores desde tus módulos, no desde la configuración de tus pruebas. Detecta exportaciones faltantes o mal tipadas.
+- **Los decoradores** se aplican: los interceptores envolventes (`@Retry`, `@Timeout`, `@Memoize`) y los metadatos de DI están activos (ten en cuenta que las comprobaciones de la capa RPC `@Auth` y `@Contract` se ejecutan en llamadas por red de Netron, y `@RateLimit`/`@Cache` de `@omnitron-dev/titan/decorators` son solo metadatos).
+- **Los eventos** se emiten. Los suscriptores reciben `module:registered`, `module:started`, `module:stopped` y eventos del ciclo de vida. Detecta manejadores que fallan al suscribirse.
 
-Lo que omite:
+Lo que omites:
 
-- El transporte. Las llamadas van directamente a través del contenedor, no por
-  la red.
-- Backends reales (base de datos, redis, APIs de terceros). Simúlelos
-  mediante el arreglo de tuplas `providers`.
+- El transporte. Las llamadas pasan directamente por el contenedor, no por la red.
+- Backends reales (base de datos, Redis, APIs de terceros). Reemplázalos con implementaciones falsas mediante `app.register(..., { override: true })` o un módulo de prueba.
 
-## Tiempo de vida del fixture {#fixture-lifetime}
+## Tiempo de vida de los fixtures {#fixture-lifetime}
 
 Tres patrones:
 
@@ -90,8 +76,7 @@ afterAll(...);           // shut down once
 beforeEach(...);         // reset state per test
 ```
 
-Bueno cuando la mayoría de las pruebas comparten la misma configuración. Riesgo: fugas de estado
-entre pruebas si olvida un reinicio en `beforeEach`.
+Es útil cuando la mayoría de las pruebas comparten la misma configuración. Riesgo: se filtra estado entre pruebas si olvidas reiniciar en un `beforeEach`.
 
 ### Por prueba — el más seguro {#per-test--safest}
 
@@ -106,8 +91,7 @@ afterEach(async () => {
 });
 ```
 
-Más lento (arranque por prueba), pero sin fugas de estado. Úselo cuando las pruebas necesiten
-configuraciones distintas.
+Es más lento (arranca en cada prueba), pero no hay filtración de estado. Úsalo cuando las pruebas necesiten configuraciones distintas.
 
 ### Híbrido {#hybrid}
 
@@ -118,12 +102,9 @@ beforeEach(...);         // reset light stuff (database, cache) per test
 
 El equilibrio adecuado para la mayoría de las suites.
 
-## Auxiliares {#helpers}
+## Helpers {#helpers}
 
-La configuración común de pruebas merece un auxiliar. La opción `providers` está tipada
-como `Array<[InjectionToken<unknown>, Provider<unknown>]>`
-(`CreateOptions`, `IModuleOptions.imports` en `packages/titan/src/application/application.ts`),
-por lo que un iniciador por suite simplemente propaga cualquier tupla adicional:
+La configuración común de pruebas merece un helper que registre `AppModule` y aplique sobrescrituras con `{ override: true }` antes de `start()`:
 
 ```typescript
 // test/setup.ts
@@ -131,34 +112,31 @@ import { Application } from '@omnitron-dev/titan';
 import type { InjectionToken, Provider } from '@omnitron-dev/titan/nexus';
 
 export async function bootTestApp(
-  extraProviders: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
+  overrides: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
 ) {
-  const app = await Application.create({
-    modules:   [AppModule],
-    providers: [
-      [Database, { useClass: FakeDatabase }],
-      ...extraProviders,
-    ],
+  const app = new Application({
+    processHandlers:         false,
     disableGracefulShutdown: true,
   });
+  await app.registerModule(AppModule);
+  app.register(Database, { useClass: FakeDatabase }, { override: true });
+  for (const [token, provider] of overrides) {
+    app.container.register(token, provider, { override: true });
+  }
   await app.start();
   return app;
 }
 ```
 
-Reduce el código repetitivo por archivo de prueba:
+Reduce el código repetitivo por cada archivo de pruebas:
 
 ```typescript
 const app = await bootTestApp([[REDIS, { useValue: fakeRedis }]]);
 ```
 
-Para mocks, espías y registro de interacciones a nivel de contenedor
-sin iniciar todo el ciclo de vida, recurra a los auxiliares de
-`@omnitron-dev/testing/titan` (`createTestModule`,
-`MockProvider`, `createMockProvider`) documentados en
-[Anulación de DI](./di-overrides.md).
+Para hacer mocking, spying y registro de interacciones a nivel de contenedor sin iniciar el ciclo de vida completo, utiliza los helpers de `@omnitron-dev/testing/titan` (`createTestModule`, `MockProvider`, `createMockProvider`) documentados en [Sobrescrituras de DI](./di-overrides.md).
 
-## Pruebas de hooks del ciclo de vida {#testing-lifecycle-hooks}
+## Pruebas de hooks de ciclo de vida {#testing-lifecycle-hooks}
 
 ```typescript
 it('calls onInit in dependency order', async () => {
@@ -177,7 +155,10 @@ it('calls onInit in dependency order', async () => {
   @Module({ providers: [A, B] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
+  const app = await Application.create(TestModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
   await app.start();
 
   expect(order).toEqual(['A', 'B']);
@@ -186,10 +167,12 @@ it('calls onInit in dependency order', async () => {
 });
 ```
 
-## Pruebas de fallos de inicio asíncronos {#testing-async-startup-failures}
+## Pruebas de fallos de inicio asíncrono {#testing-async-startup-failures}
+
+Debido a que `Application.create()` ejecuta `container.eagerlyInitialize()`, un método `onInit()` de un proveedor eager que lance un error rechaza la propia llamada a `Application.create()`. Un método `onStart()` de `@Module` que lance un error rechaza `app.start()` y deja `app.state === 'failed'`:
 
 ```typescript
-it('aborts start when onInit throws', async () => {
+it('rejects Application.create when eager onInit throws', async () => {
   @Injectable()
   class Broken implements OnInit {
     async onInit() { throw new Error('boom'); }
@@ -198,8 +181,25 @@ it('aborts start when onInit throws', async () => {
   @Module({ providers: [Broken] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
-  await expect(app.start()).rejects.toThrow('boom');
+  await expect(
+    Application.create(TestModule, {
+      processHandlers:         false,
+      disableGracefulShutdown: true,
+    }),
+  ).rejects.toThrow('boom');
+});
+
+it('aborts start and sets failed state when module onStart throws', async () => {
+  @Module({})
+  class BrokenStartModule {
+    async onStart() { throw new Error('start boom'); }
+  }
+
+  const app = await Application.create(BrokenStartModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
+  await expect(app.start()).rejects.toThrow('start boom');
 
   // Failed start rolls back started modules and disposes the
   // container; the app settles in ApplicationState.Failed ('failed').
@@ -209,14 +209,9 @@ it('aborts start when onInit throws', async () => {
 
 ## Antipatrones {#anti-patterns}
 
-- **Compartir una aplicación entre todas las suites.** El aislamiento de pruebas se rompe.
-  Cada suite tiene la suya; o use una y reiníciela rigurosamente.
-- **Olvidar `disableGracefulShutdown`.** Sin ello, cada
-  aplicación de prueba instala manejadores SIGTERM; múltiples aplicaciones de prueba se pisan
-  entre sí.
-- **Usar backends reales.** Las pruebas se vuelven lentas e inestables. Use simuladores;
-  reserve las pruebas con backends reales para una suite separada y menos frecuente.
-- **Probar el cableado de un método.** Ese es trabajo de una prueba unitaria.
-  Las pruebas de integración deben cubrir interacciones a nivel de módulo.
+- **Compartir una única app entre todas las suites.** Se rompe el aislamiento de las pruebas. Cada suite debe tener la suya; o bien usa una sola y reiníciala rigurosamente.
+- **Olvidar `processHandlers: false`.** Sin `processHandlers: false`, cada app de prueba vincula manejadores de `SIGTERM`/`SIGINT`/`SIGHUP` y de errores fatales en `process`, por lo que múltiples apps de prueba interfieren entre sí. (Combínalo con `disableGracefulShutdown: true` cuando también quieras omitir las tareas de apagado predeterminadas.)
+- **Usar backends reales.** Las pruebas se vuelven lentas e inestables. Usa implementaciones falsas; reserva las pruebas contra backends reales para una suite separada y menos frecuente.
+- **Probar la conexión de un único método.** Ese es el trabajo de una prueba unitaria. Las pruebas de integración deben cubrir interacciones a nivel de módulo.
 
-→ Volver a [Resumen de pruebas](./overview.md).
+→ Volver al [Resumen de pruebas](./overview.md).

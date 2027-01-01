@@ -155,7 +155,7 @@ import { createClient } from '@omnitron-dev/netron-browser';
 
 const client = createClient({
   url:       'https://api.example.com',
-  transport: 'http',                       // 'http' | 'websocket' | 'auto'
+  transport: 'http',                       // 'http' | 'websocket'
 });
 
 await client.connect();
@@ -169,7 +169,7 @@ const user  = await users.findById('u_42');
 Carries:
 
 - HTTP + WebSocket transports with auto-reconnect.
-- Middleware pipeline (auth, retry, cache, circuit breaker, tracing).
+- Middleware pipeline (auth, auth-error, CSRF, logging, timing, error-transform).
 - `AuthenticationClient` with token refresh, cross-tab sync.
 - `BackendPool` for multi-backend routing.
 - LRU cache with stale-while-revalidate.
@@ -186,7 +186,7 @@ Subpaths:
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` standalone HTTP transport client |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` standalone WebSocket transport client |
 | `@omnitron-dev/netron-browser/middleware` | All built-in middleware and `errorStatus` |
-| `@omnitron-dev/netron-browser/errors` | Typed error hierarchy (`RefusalError`, `NetronError`, `TitanError`, `ErrorCode`) |
+| `@omnitron-dev/netron-browser/errors` | Typed error hierarchy (`NetronError`, `TitanError`, `ErrorCode`, `Errors`, `toTitanError`; `HttpRefusalError` is exported as a type from root and `/client`) |
 | `@omnitron-dev/netron-browser/packet` | Wire packet encoders/decoders and types |
 | `@omnitron-dev/netron-browser/types` | Client, auth, transport and multi-backend TypeScript types |
 | `@omnitron-dev/netron-browser/utils` | Browser client helpers |

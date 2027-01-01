@@ -3,36 +3,47 @@ sidebar_position: 1
 id: "pt-br/titan/validation/overview"
 slug: "/pt-br/docs/titan/validation/overview"
 title: "Validação"
-description: "Validação de entradas orientada por esquemas na fronteira do serviço."
+description: "Validação de entrada baseada em schemas na fronteira do serviço."
 locale: "pt-br"
 canonicalId: "titan/validation/overview"
-canonicalSha256: "ce52c913af4b15cd"
+canonicalSha256: "7c3b1fb5a1c2706a"
 ---
 
 # Validação {#validation}
 
-O trabalho de um serviço é confiar em suas entradas. Para isso, o framework precisa conhecer o *formato* que as entradas devem ter. O sistema de validação do Titan usa esquemas Zod na fronteira do serviço — declarativo, rápido e type-safe.
+O trabalho de um serviço é confiar nas suas entradas. Para isso, o framework
+precisa saber o *formato* que as entradas devem ter. O sistema de validação do
+Titan usa schemas Zod na fronteira do serviço — declarativo, rápido e com
+segurança de tipos.
 
 ## O que o Titan valida {#what-titan-validates}
 
-Por padrão, **apenas o que você solicitar**. O Titan não valida automaticamente todos os parâmetros — isso forçaria cada método a ter um esquema mesmo quando o sistema de tipos já oferece essa garantia.
+Por padrão, **apenas o que você pedir**. O Titan não valida automaticamente
+todos os parâmetros — isso forçaria cada método a ter um schema mesmo
+quando o sistema de tipos já oferece essa garantia.
 
 Onde a validação vale a pena:
 
-| Fronteira                                                       | Validar  |
-| --------------------------------------------------------------- | -------- |
-| Método `@Public` chamado a partir de um cliente Netron          | Sim      |
-| Método interno chamado a partir de outro `@Service` em processo | Opcional |
-| Auxiliar privado dentro de uma classe                           | Não      |
-| Parâmetros do construtor                                        | Não      |
+| Fronteira                                                            | Validar  |
+| -------------------------------------------------------------------- | -------- |
+| Método `@Public` chamado a partir de um cliente Netron               | Sim      |
+| Método interno chamado a partir de outro `@Service` no mesmo processo | Opcional |
+| Auxiliar privado dentro de uma classe                                | Não      |
+| Parâmetros de construtor                                             | Não      |
 
-A regra geral: valide nas *fronteiras de confiança*. Um método `@Public` é a fronteira de confiança canônica; o que trafega pela rede não é confiável até que seja analisado contra um esquema.
+A regra geral: valide nas *fronteiras de confiança*. Um método `@Public`
+é a fronteira de confiança canônica; tudo o que trafega pela rede não é
+confiável até ser analisado contra um schema.
 
 ## O exemplo mínimo {#the-minimal-example}
 
+O despacho automático de RPC do Netron valida **schemas `input` declarados
+por meio de um `@Contract(...)` no nível da classe** posicionado **acima** de
+`@Service(...)` (ou passado como `@Service({ name, version, contract })`):
+
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate } from '@omnitron-dev/titan/decorators';
+import { z, contract } from '@omnitron-dev/titan/validation';
+import { Service, Public, Contract } from '@omnitron-dev/titan/decorators';
 
 const CreateUserSchema = z.object({
   email: z.string().email(),
@@ -40,60 +51,110 @@ const CreateUserSchema = z.object({
   age:   z.number().int().min(13).optional(),
 });
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
+@Contract(UsersContract)          // must appear ABOVE @Service (or pass via @Service({ contract }))
 @Service('users@1.0.0')
 class UsersService {
-  // @Validate is a METHOD decorator taking a MethodContract
-  // ({ input, output?, options? }) — not a parameter decorator.
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: z.infer<typeof CreateUserSchema>) {
-    // The first argument is parsed and trusted here.
+    // The first argument is validated against CreateUserSchema before this runs.
     // The TypeScript type matches the schema exactly.
     return this.repo.create(input);
   }
 }
 ```
 
-`@Validate` valida o **primeiro argumento** do método contra `input`. Os atalhos `@ValidateInput(schema, options?)` e `@ValidateOutput(schema, options?)` existem para os casos comuns.
+Quando a validação automática de entrada via `@Contract` falha em uma chamada
+RPC do Netron, o corpo do método não é executado e o Netron lança um `TitanError`
+com o código `INVALID_ARGUMENT` (`400`, com os detalhes dos campos incluídos
+apenas quando `NODE_ENV === 'development'` para evitar a exposição do schema).
 
-O corpo de `create` só é executado se a entrada passar pela validação. Caso contrário, o chamador recebe um `ValidationError` tipado com as mensagens de erro por campo do esquema.
+### `@Validate` no nível de método e `ValidationMiddleware` {#method-level-validate-and-validationmiddleware}
 
-## Como a validação funciona {#how-validation-runs}
+Os decoradores de método `@Validate({ input?, output?, options? })`,
+`@ValidateInput(schema, options?)` e `@ValidateOutput(schema, options?)`
+registram metadados de validação no método, mas **o despacho RPC do Netron não
+invoca `ValidationMiddleware` automaticamente na `v0.4.46`**. Para aplicar
+`@Validate`, `@ValidateInput`, `@ValidateOutput` ou a validação de `output` /
+`stream` do contrato (que lança `ValidationError`, status `422`), instancie
+`new ValidationMiddleware(new ValidationEngine())` de
+`@omnitron-dev/titan/validation` e chame `applyToInstance(instance)` /
+`wrapService(instance, contract)` (ou `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`
+para métodos que usam apenas `@Validate`):
+
+```typescript
+import {
+  ValidationEngine,
+  ValidationMiddleware,
+  z,
+} from '@omnitron-dev/titan/validation';
+import { Validate } from '@omnitron-dev/titan/decorators';
+
+const CreateUserInput = z.object({ email: z.string().email() });
+
+class UsersLocalService {
+  @Validate({ input: CreateUserInput })
+  async create(input: z.infer<typeof CreateUserInput>) {
+    return input;
+  }
+}
+
+const service = new UsersLocalService();
+const validation = new ValidationMiddleware(new ValidationEngine());
+const createValidated = validation.wrapMethod(
+  service,
+  'create',
+  validation.getMethodContract(service, 'create'),
+);
+```
+
+## Como a validação é executada {#how-validation-runs}
 
 ```mermaid
 flowchart LR
   Wire[Bytes arrive] --> Decode[msgpack decode]
   Decode --> Lookup[Service descriptor lookup]
-  Lookup --> Validate{"@Validate / @Contract"}
+  Lookup --> Validate{"@Contract input check"}
   Validate -- valid --> Body[Method body runs]
-  Validate -- invalid --> Err[ValidationError 422]
+  Validate -- invalid --> Err["TitanError 400<br/>(INVALID_ARGUMENT)"]
   Body --> Output[Result]
   Output --> Encode[msgpack encode]
   Err --> Encode
   Encode --> WireOut[Bytes sent]
 ```
 
-A validação acontece **antes** do corpo do método, como parte do despacho de chamadas do Netron:
+No despacho automático de RPC do Netron:
 
 1. O transporte recebe os bytes.
-2. O msgpack decodifica para o objeto de argumentos da chamada.
-3. `@Validate({ input })` (ou um `@Contract` no nível da classe) executa o esquema contra o primeiro argumento do método.
-4. Em caso de sucesso: o valor analisado (e possivelmente transformado) substitui a entrada bruta. O corpo do método é executado com o valor confiável.
-5. Em caso de falha: um `ValidationError` é enviado de volta ao cliente. O corpo do método não é executado.
+2. O msgpack decodifica os bytes na lista de argumentos da chamada.
+3. O Netron busca a entrada `@Contract` no nível da classe correspondente ao método
+   (`validateMethodInput`) e analisa o primeiro argumento contra `contract.input`.
+4. Em caso de sucesso: o valor analisado é passado ao corpo do método.
+5. Em caso de falha: o Netron lança `TitanError` (`ErrorCode.INVALID_ARGUMENT` / `400`).
+   O corpo do método não é executado.
 
-O esquema é **pré-compilado** no momento do decorator, não a cada chamada. A sobrecarga de validação por chamada é da ordem de microssegundos para esquemas típicos.
+Se você também quiser executar decoradores `@Validate`, schemas `output` ou
+validação de chunks `stream`, envolva o serviço com
+`new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+(ou `wrapService(instance, contract)` / `wrapMethod(...)`) — esse wrapper
+valida antes/depois do corpo do método e lança `ValidationError` (`422`).
+O `ValidationEngine` armazena em cache os validadores compilados incondicionalmente após o primeiro uso.
 
 ## O que você pode expressar {#what-you-can-express}
 
-O Zod oferece o conjunto completo de ferramentas:
+O Zod oferece o conjunto completo de recursos:
 
 - Tipos primitivos (`string`, `number`, `boolean`, `date`).
 - Tipos compostos (`object`, `array`, `tuple`, `union`, `intersection`).
 - Refinamentos (`min`, `max`, `regex`, `email`, predicados personalizados).
 - Transformações (`trim`, `toLowerCase`, mapeamentos personalizados).
 - Uniões discriminadas (`z.discriminatedUnion`).
-- Esquemas recursivos (`z.lazy`).
-- Tipos com marca (`.brand<'UserId'>`).
+- Schemas recursivos (`z.lazy`).
+- Tipos com marcação nominal (`.brand<'UserId'>`).
 
 ```typescript
 const OrderSchema = z.object({
@@ -110,11 +171,13 @@ const OrderSchema = z.object({
 });
 ```
 
-O tipo TypeScript `z.infer<typeof OrderSchema>` é o tipo que o corpo do seu método enxerga.
+O tipo TypeScript `z.infer<typeof OrderSchema>` é o tipo que o corpo
+do seu método enxerga.
 
 ## Opções de resultado da validação {#validation-result-options}
 
-O comportamento é controlado pelas `options` (`ValidationOptions`) do contrato. O campo `mode` decide como chaves desconhecidas são tratadas:
+O comportamento é controlado pelas `options` (`ValidationOptions`) do contrato.
+O campo `mode` decide como chaves desconhecidas são tratadas:
 
 ```typescript
 @Validate({ input: Schema, options: { mode: 'strip' } })        // unknown keys dropped
@@ -122,11 +185,18 @@ O comportamento é controlado pelas `options` (`ValidationOptions`) do contrato.
 @Validate({ input: Schema, options: { mode: 'strict' } })       // unknown keys rejected
 ```
 
-Outras `ValidationOptions` incluem `abortEarly`, `coerce`, `errorFormat` (`'simple' | 'detailed'`), `errorMap` e `cacheValidators`. O padrão exato depende do esquema (um `z.object` simples remove chaves desconhecidas a menos que `.strict()`/`.passthrough()` seja aplicado); para APIs de produção, seja explícito.
+Outros campos ativos de `ValidationOptions` incluem `abortEarly`, `coerce` e
+`errorFormat` (`'simple' | 'detailed'`). Na `v0.4.46`, `cacheValidators`,
+`lazyCompilation` e `errorMap` por chamada existem no tipo, mas não têm efeito em
+tempo de execução — validadores compilados são armazenados em cache incondicionalmente,
+e mapas de erro personalizados devem ser registrados globalmente com `z.setErrorMap(...)`.
+O comportamento padrão exato para chaves desconhecidas depende do schema (um
+`z.object` simples remove chaves desconhecidas a menos que `.strict()` / `.passthrough()`
+seja aplicado); para APIs de produção, seja explícito.
 
-## Leia mais {#read-on}
+## Continue lendo {#read-on}
 
-| Página                                     | Quando ler                                            |
-| ------------------------------------------ | ----------------------------------------------------- |
-| [Contratos](./contracts.md)                | Esquemas de entrada + saída por método como contratos |
-| [Tratamento de Erros](./error-handling.md) | O que os clientes veem quando a validação falha       |
+| Página                                            | Quando ler                                           |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| [Contratos](./contracts.md)                       | Schemas de entrada e saída por método como contratos |
+| [Tratamento de erros](./error-handling.md)        | O que os clientes veem quando a validação falha      |

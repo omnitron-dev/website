@@ -6,7 +6,7 @@ title: "Tratamento de erros"
 description: "Lançando o erro certo, no lugar certo, para o chamador certo."
 locale: "pt-br"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Tratamento de erros {#error-handling}
@@ -16,9 +16,11 @@ Três regras e diversos padrões.
 ## Regra 1 — Lance erros tipados na fronteira {#rule-1--throw-typed-errors-at-the-boundary}
 
 Todo método `@Public` deve lançar um `TitanError` (por meio do namespace
-`Errors` ou de suas subclasses) para falhas visíveis ao cliente. Um
-`Error` nativo se torna um `INTERNAL_ERROR` (status 500) — seu cliente vê
-um erro opaco do servidor.
+`Errors` ou de suas subclasses) para falhas visíveis ao cliente. Sobre HTTP, um
+`Error` nativo se torna um `500 INTERNAL_ERROR` opaco; sobre transportes binários
+(WebSocket, TCP, Unix), sua mensagem bruta trafega pela rede via msgpack ext `126`.
+Lançar `TitanError` oferece aos clientes um contrato consistente e intencional em
+todos os transportes.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -47,7 +49,7 @@ try {
 ```
 
 O chamador agora vê `null` por dois motivos diferentes (ausência de dados ou
-uma falha). A falha a montante (upstream) torna-se invisível.
+uma falha). A falha a montante se torna invisível.
 
 Melhor:
 
@@ -76,8 +78,8 @@ Capture o que você consegue tratar. Relance o que não consegue.
 ## Regra 3 — Modos de falha devem ser explícitos {#rule-3--failure-modes-should-be-explicit}
 
 Um método que pode falhar de maneiras diferentes deve sinalizá-las com
-valores de `ErrorCode` distintos. Os chamadores ramificam com base no código, não
-interpretando a mensagem.
+valores diferentes de `ErrorCode`. Os chamadores ramificam a lógica pelo código, e não
+fazendo parsing da mensagem.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -127,11 +129,11 @@ discriminar a falha.
 
 ## Padrões {#patterns}
 
-### Encapsule erros de terceiros {#wrap-third-party-errors}
+### Envolva erros de terceiros {#wrap-third-party-errors}
 
-Bibliotecas externas lançam suas próprias classes de erro. Encapsule-as na
-fronteira para que o restante do seu código (e seus clientes) vejam erros do
-Titan:
+Bibliotecas externas lançam suas próprias classes de erro. Envolva-os na
+fronteira para que o restante do seu código (e seus clientes) veja erros
+do Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -150,8 +152,8 @@ async findById(id: string) {
 
 ### Use o campo cause {#use-the-cause-field}
 
-Erros modernos em JavaScript suportam `cause`. `Errors.internal` aceita o
-erro original como seu segundo argumento, permitindo encadear falhas
+Erros modernos do JavaScript oferecem suporte a `cause`. `Errors.internal` aceita o
+erro original como segundo argumento, permitindo encadear falhas
 sem perder a causa subjacente:
 
 ```typescript
@@ -162,11 +164,12 @@ try {
 }
 ```
 
-### Diferencie erros de validação de erros de negócio {#differentiate-validation-from-business-errors}
+### Diferencie validação de erros de negócio {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -200,10 +203,10 @@ Lance de qualquer lugar:
 throw usersErrors.notFound(id);
 ```
 
-## Registrando erros em log {#logging-errors}
+## Registro de erros em log {#logging-errors}
 
 Registre erros em log na fronteira onde você decide o que fazer com eles —
-e não em cada nível da pilha de chamadas.
+não em cada nível da pilha de chamadas.
 
 ```typescript
 // Service — does not log; throws.
@@ -214,36 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Registre uma única vez por erro. Múltiplas linhas de log por erro dificultam a
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Registre apenas uma vez por erro. Múltiplas linhas de log para o mesmo erro poluem a
 investigação.
 
-## Antipadrões (consolidados) {#anti-patterns-consolidated}
+## Antipadrões (consolidado) {#anti-patterns-consolidated}
 
-- **`Error` genérico.** Sem código, sem status, sem estrutura — torna-se
+- **`Error` genérico.** Sem código, sem status, sem estrutura — vira
   um 500. Sempre use o namespace `Errors`.
-- **Capturar e engolir (catch-and-swallow).** Oculta a falha e produz bugs
-  silenciosos de dados incorretos. Relance o que você não consegue tratar.
-- **Capturar, registrar em log e relançar.** Duplica a saída de log e não agrega
-  nenhum valor. Registre em log no nível mais externo e lance internamente.
+- **Capturar e engolir (catch-and-swallow).** Oculta a falha e gera bugs silenciosos
+  de dados incorretos. Relance o que você não consegue tratar.
+- **Capturar, registrar e relançar (catch-and-log-and-rethrow).** Duplica a saída de log e não agrega
+  valor. Registre no nível mais externo e lance internamente.
 - **Retornos polimórficos.** `Promise<User | Error>` obriga os chamadores
-  a verificarem o tipo do resultado. Lance o erro; deixe o framework
+  a fazer verificação de tipo no resultado. Lance o erro; deixe o framework
   sinalizar a falha.

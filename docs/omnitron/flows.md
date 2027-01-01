@@ -81,16 +81,19 @@ Each component declares its version, fields and output ports. Developers can ins
   "version": 1,
   "components": [
     {
-      "name": "disk.reserve",
-      "version": 1,
-      "title": "Disk reserve",
+      "type": "operations.disk-reserve@1",
+      "label": "Disk reserve",
       "fields": [
-        { "name": "below", "type": "number", "required": true },
-        { "name": "rearmAt", "type": "number", "required": true }
+        { "key": "below", "label": "Low threshold (bytes)", "type": "number" },
+        { "key": "rearmAt", "label": "Recovery threshold (bytes)", "type": "number" }
       ],
       "steps": [
-        { "use": "transform.pick@1", "bind": { "fields": ["freeBytes"] } },
-        { "use": "logic.threshold@1", "bind": { "field": "freeBytes", "below": "$field:below", "rearmAt": "$field:rearmAt" } }
+        { "type": "data.select@1", "config": { "fields": ["freeBytes"] } },
+        {
+          "type": "logic.threshold@1",
+          "config": { "field": "freeBytes" },
+          "bind": { "below": "below", "rearmAt": "rearmAt" }
+        }
       ]
     }
   ]

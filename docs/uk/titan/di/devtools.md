@@ -2,43 +2,48 @@
 sidebar_position: 9
 id: "uk/titan/di/devtools"
 slug: "/uk/docs/titan/di/devtools"
-title: "Інструменти розробника DevTools"
+title: "Інструменти розробника"
 description: "Інспектування контейнера під час виконання — граф залежностей, продуктивність, знімки стану."
 locale: "uk"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "b14f09195ff66a28"
+canonicalSha256: "6e492726af153a58"
 ---
 
 # Інтроспекція контейнера {#container-introspection}
 
 > **Історична довідка.** Експериментальний зневаджувач `DevToolsServer` / `DevToolsPlugin`
 > (із власним мережевим протоколом) колись містився в
-> `src/nexus/devtools.ts`. Він не мав жодного споживача й був **видалений**
-> (NX-5); `NEXUS_FEATURES.DEVTOOLS` має значення `false`. Підшляху
-> `@omnitron-dev/titan/nexus/devtools` не існує. Те, що збереглося — і
-> що описує ця сторінка — це експорт графа залежностей і система спостерігачів
-> життєвого циклу, обидва з яких постачаються з основного
-> бареля `@omnitron-dev/titan/nexus`.
+> `src/nexus/devtools.ts`. Він не мав жодного споживача і був **видалений**
+> (NX-5); значення `NEXUS_FEATURES.DEVTOOLS` — `false`. Підшляху
+> `@omnitron-dev/titan/nexus/devtools` не існує. Те, що збереглося — і про що
+> розповідає ця сторінка — це експорт графа залежностей та система
+> спостерігачів життєвого циклу, обидва з яких постачаються з основного
+> модуля експорту `@omnitron-dev/titan/nexus`.
 
 Ви все одно можете інспектувати запущений контейнер: які провайдери
-зареєстровані, що від чого залежить, скільки триває розв'язання залежностей
-та як виглядає граф у пам'яті.
+зареєстровано, що від чого залежить, скільки часу займає розв'язання
+залежностей, як виглядає граф у пам'яті.
 
-## Дві речі, які можна інспектувати {#two-things-you-can-inspect}
+## Дві речі, які ви можете інспектувати {#two-things-you-can-inspect}
 
 1. **Граф залежностей** — `Container.exportGraph()` повертає граф
    провайдерів і залежностей, який можна візуалізувати у форматах DOT, Mermaid або JSON.
 2. **Події життєвого циклу** — система спостерігачів надає дані про час
-   розв'язання, пам'ять і журнал аудиту.
+   розв'язання залежностей, використання пам'яті та журнал аудиту.
 
 ## Граф залежностей — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
 
 Контейнер безпосередньо надає метод `exportGraph(options?)`. Він обходить
-реєстрації контейнера та повертає стабільний `DependencyGraph`
+реєстрації контейнера та повертає стабільний об'єкт `DependencyGraph`
 (визначений у `src/nexus/dependency-graph.ts`):
 
 ```typescript
-import { exportToMermaid, exportToDot, exportToJson } from '@omnitron-dev/titan/nexus';
+import {
+  exportToMermaid,
+  exportToDot,
+  exportToJson,
+  focusGraph,
+} from '@omnitron-dev/titan/nexus';
 
 const graph = container.exportGraph();        // { includeParent?: boolean }
 
@@ -49,73 +54,82 @@ interface DependencyGraph {
   leaves?: string[];
 }
 
-console.log(exportToMermaid(graph));          // also: exportToDot, exportToJson
+// Optionally slice the graph around one provider ('ancestors' | 'descendants' | 'both'):
+const focused = focusGraph(graph, 'OrdersService', 'both');
+
+console.log(exportToMermaid(focused));        // also: exportToDot, exportToJson
 ```
 
-Цей самий експорт лежить в основі команди `omnitron inspect <app> --graph`. Усі три
-форматери (`exportToDot` / `exportToMermaid` / `exportToJson`) експортуються
-з бареля nexus, тож ви можете візуалізувати граф за допомогою
-Graphviz, Mermaid або передати JSON куди завгодно.
+Цей самий експорт лежить в основі команди `omnitron inspect <app> --graph`.
+Три форматувальники (`exportToDot` / `exportToMermaid` / `exportToJson`)
+експортуються з головного модуля nexus, тож ви можете візуалізувати граф
+за допомогою Graphviz, Mermaid або передати JSON куди завгодно.
 
 ## Спостерігачі {#observers}
 
-Інструменти діагностики спираються на систему спостереження за життєвим циклом Nexus. У `nexus/lifecycle.ts` постачаються три
-вбудовані спостерігачі:
+Інструменти розробника спираються на систему спостереження за життєвим
+циклом у Nexus. Три вбудовані спостерігачі постачаються в `nexus/lifecycle.ts`:
 
 | Спостерігач             | Призначення                                              |
 | ----------------------- | -------------------------------------------------------- |
 | `AuditObserver`         | Аудит кожної події життєвого циклу провайдера            |
-| `MemoryObserver`        | Відстеження зростання пам'яті для кожного провайдера     |
+| `MemoryObserver`        | Відстеження зростання споживання пам'яті на провайдера   |
 | `PerformanceObserver`   | Відстеження часу розв'язання залежностей                 |
 
-Підключайте спостерігачів через `LifecycleManager`:
+Прикріплюйте хуки розв'язання безпосередньо до активного `Container` за
+допомогою `container.on(event, hook)` / `container.off(event, hook)` (або
+`container.addLifecycleHook(...)`):
 
 ```typescript
 import {
-  LifecycleManager,
-  AuditObserver,
-  PerformanceObserver,
   LifecycleEvent,
   type LifecycleEventData,
-  type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';
 
-const manager = new LifecycleManager();
-manager.addObserver(new AuditObserver());
-manager.addObserver(new PerformanceObserver());
+const onBeforeResolve = (data: LifecycleEventData) => {
+  // inspect data.token / data.metadata / data.timestamp
+};
 
-manager.on(LifecycleEvent.BeforeResolve, (data: LifecycleEventData) => {
-  // …
-});
+container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
+// Later:
+container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-Події розв'язання — це `BeforeResolve` (`'resolve:before'`),
+> **`LifecycleManager` є автономним:** Кожен `Container` володіє приватним
+> екземпляром `LifecycleManager` і у версії `v0.4.46` не відкриває методи
+> `getLifecycleManager()` або `addObserver()`. Створення окремого
+> `new LifecycleManager()` зі спостерігачами `AuditObserver` / `MemoryObserver` /
+> `PerformanceObserver` **не** отримуватиме автоматично події від
+> наявного `Container`, якщо ви не пересилатимете події з `container.on(...)` до
+> нього.
+
+Подіями розв'язання є `BeforeResolve` (`'resolve:before'`),
 `AfterResolve` (`'resolve:after'`) та `ResolveFailed`
-(`'resolve:failed'`); повну карту `LifecycleEvent` у
-`src/nexus/lifecycle.ts` для подій контейнера, екземплярів, модулів, кешу,
-областей видимості та middleware дивіться у відповідному файлі.
+(`'resolve:failed'`) — дивіться повну карту `LifecycleEvent` у
+`src/nexus/lifecycle.ts` для подій контейнера, екземпляра, модуля, кешу,
+області видимості та проміжного ПЗ.
 
 ## Рекомендації для продакшену {#production-guidance}
 
 Вмикайте спостерігачів лише тоді, коли:
 
-- Діагностуєте конкретну проблему (повільний запуск, підозра на витік пам'яті,
-  незрозуміле розв'язання залежності).
-- Працюєте в контрольованому середовищі із запасом ресурсів.
-- Потрібно зібрати дані протягом обмеженого часу, після чого вимкнути їх.
+- Діагностуєте конкретну проблему (повільний запуск, підозра на витік
+  пам'яті, незрозуміле розв'язання залежності).
+- Виконуєте застосунок у контрольованому середовищі із запасом ресурсів.
+- На обмежений проміжок часу, після чого вимикайте їх.
 
-Спостерігачі додають навантаження на кожне розв'язання та зберігають дані про події, тому
-накладні витрати не є нульовими. Довготривалі продакшен-процеси з підключеними детальними
-спостерігачами поступово накопичуватимуть пам'ять — підключайте їх на
-обмежений проміжок часу, а потім видаляйте.
+Спостерігачі додають накладні витрати на кожне розв'язання та зберігають
+дані про події, тому їхній вплив не є нульовим. Тривалі продакшен-процеси з
+підключеними детальними спостерігачами поступово накопичуватимуть пам'ять —
+підключайте їх на обмежене вікно часу, а потім відключайте.
 
 ## Антипатерни {#anti-patterns}
 
-- **Залишення детальних спостерігачів увімкненими в продакшені за замовчуванням.**
-  Це інструмент діагностики, а не вимога для середовища виконання.
-- **Використання даних інтроспекції для прийняття рішень під час виконання.** Граф
-  і дані спостерігачів призначені для *діагностики людьми*, а не для читання кодом.
-  Якщо вашому застосунку потрібно знати про власний DI-граф під час виконання,
-  імовірно, ви винайшли конфігурацію в гіршій формі.
+- **Залишати детальних спостерігачів увімкненими в продакшені за замовчуванням.**
+  Це діагностичний інструмент, а не вимога середовища виконання.
+- **Використання даних інтроспекції для ухвалення рішень під час виконання.** Граф
+  і дані спостерігачів призначені *для діагностики людьми*, а не для програмного
+  зчитування. Якщо вашому застосунку потрібно знати про власний DI-граф під час
+  виконання, ви, ймовірно, заново винайшли конфігурацію в гіршому вигляді.
 
-→ Повернутися до [Огляду DI](./overview.md).
+→ Назад до [Огляду DI](./overview.md).

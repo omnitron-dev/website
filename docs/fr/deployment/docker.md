@@ -3,17 +3,15 @@ sidebar_position: 2
 id: "fr/deployment/docker"
 slug: "/fr/docs/deployment/docker"
 title: "Déploiement avec Docker Compose"
-description: "Déployez une pile supervisée par Omnitron à l'aide d'un seul fichier docker-compose."
+description: "Déployez une pile supervisée par Omnitron dans un unique fichier docker-compose."
 locale: "fr"
 canonicalId: "deployment/docker"
-canonicalSha256: "f1d45b3be7786dbb"
+canonicalSha256: "3a4ff959231b73cc"
 ---
 
 # Déploiement avec Docker Compose {#docker-compose}
 
-Le chemin le plus rapide entre `pnpm dev` et une exécution « en production sur un serveur ».
-Adapté aux environnements de préproduction, à la production sur un hôte unique,
-aux environnements de démonstration et à la parité avec le développement.
+La voie la plus rapide pour passer de `pnpm dev` à une exécution sur serveur. Adapté aux environnements de préproduction, de production sur hôte unique, de démonstration et de parité avec le développement.
 
 ## Le fichier Compose minimal {#the-minimal-compose-file}
 
@@ -86,21 +84,9 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` maintient le démon attaché au
-premier plan du conteneur afin que la politique de redémarrage de Docker fonctionne.
+`omnitron up --foreground` maintient le démon attaché au premier plan du conteneur afin que la politique de redémarrage de Docker fonctionne correctement.
 
-> **L'interface Console (port 9800) est servie par un conteneur
-> `omnitron-nginx` distinct que le démon provisionne via l'API
-> Docker**, et non par le processus du démon lui-même. Les ports
-> propres au démon sont : `9700` (RPC TCP de flotte), `9801` (RPC HTTP Netron),
-> `9802` (WebSocket Netron), `9803` (`/metrics` + `/healthz`).
-> Nginx redirige `9800 → 9801/9802` via `host.docker.internal`. Si
-> vous exécutez le démon dans ce conteneur et souhaitez qu'il gère
-> les conteneurs d'infrastructure ou de console voisins, montez le socket Docker
-> (`/var/run/docker.sock`) et joignez le démon sur l'hôte. De nombreux
-> déploiements monoconteneur exécutent plutôt le démon avec
-> `--no-infra` et placent leur propre instance nginx en frontal (le service `nginx`
-> ci-dessous).
+> **L'interface Console (port 9800) est servie par un conteneur `omnitron-nginx` distinct que le démon provisionne via l'API Docker**, et non par le processus du démon lui-même. Les ports propres au démon sont : `9700` (RPC de flotte TCP), `9801` (RPC HTTP Netron), `9802` (WebSocket Netron), `9803` (`/metrics` + `/healthz`). Nginx redirige `9800 → 9801/9802` via `host.docker.internal`. Si vous exécutez le démon à l'intérieur de ce conteneur et souhaitez qu'il gère les conteneurs d'infrastructure ou de console voisins, montez le socket Docker (`/var/run/docker.sock`) et accédez au démon sur l'hôte. De nombreux déploiements sur conteneur unique exécutent plutôt le démon avec `--no-infra` et le placent derrière leur propre instance Nginx (le service `nginx` ci-dessous).
 
 ## Le Dockerfile {#the-dockerfile}
 
@@ -129,7 +115,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps
@@ -150,19 +138,14 @@ CMD ["pnpm", "omnitron", "up", "--foreground"]
 
 Choix clés :
 
-- **Multi-stage** : les artefacts de build restent dans l'étape builder ;
-  l'image d'exécution reste légère (~150 Mo).
-- **`tini` en PID 1** : récupère les processus zombies issus des workers forkés ;
-  transmet correctement les signaux au démon.
-- **Utilisateur non-root** : durcissement standard.
+- **Multi-étapes** : les artefacts de compilation restent dans l'étape `builder` ; l'image d'exécution demeure légère (~150 Mo).
+- **`tini` en PID 1** : récupère les processus zombies issus des workers forkés ; transmet correctement les signaux au démon.
+- **Utilisateur non-root** : durcissement standard de la sécurité.
 - **Pas de `npm install` à l'exécution** : image prévisible.
 
 ## Fichier `.env` {#env-file}
 
-Générez des secrets aléatoires dans votre shell et écrivez les valeurs littérales dans `.env`
-(Docker Compose n'exécute **pas** les substitutions shell `$(...)` dans les fichiers `.env` —
-placer `$(openssl ...)` dans `.env` définirait la chaîne de commande littérale
-comme mot de passe) :
+Générez des secrets aléatoires dans votre shell et écrivez les valeurs littérales dans `.env` (Docker Compose n'exécute **pas** les substitutions shell `$(...)` dans les fichiers `.env` — mettre `$(openssl ...)` dans `.env` définirait la chaîne de commande littérale comme mot de passe) :
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -172,22 +155,19 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
   "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` charge automatiquement `.env` depuis le répertoire de travail.
-Pour des déploiements réels, récupérez les secrets depuis un gestionnaire de secrets et
-injectez-les comme variables d'environnement au démarrage du conteneur.
+`docker compose` charge automatiquement `.env` depuis le répertoire de travail. Pour de véritables déploiements, récupérez les secrets depuis un gestionnaire de secrets et injectez-les comme variables d'environnement au démarrage du conteneur.
 
 ## Volumes {#volumes}
 
 Trois volumes persistants :
 
 | Volume | Point de montage | Rôle |
-| ------ | ---------------- | ---- |
+| ------ | ----- | ------- |
 | `pg-data` | `/var/lib/postgresql/data` | Données Postgres |
 | `redis-data` | `/data` | Instantanés Redis |
 | `omnitron-data` | `/var/lib/omnitron` | État du démon (`OMNITRON_HOME`) : état SQLite dans `data/daemon-state.db`, secrets, journaux |
 
-**Sauvegardez `pg-data` régulièrement** — c'est le seul volume dont la
-perte est catastrophique. Le reste peut être reconstruit.
+**Sauvegardez `pg-data` régulièrement** — c'est le seul volume dont la perte est catastrophique. Le reste peut être reconstruit.
 
 ```bash
 # Backup
@@ -197,7 +177,7 @@ docker compose exec postgres pg_dumpall -U platform > backup.sql
 docker compose exec app omnitron backup create
 ```
 
-## Construire et déployer {#build--ship}
+## Compiler et déployer {#build--ship}
 
 ```bash
 # Build local:
@@ -213,7 +193,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## Contrôles de santé {#health-checks}
 
-Le `healthcheck` Compose pour le conteneur de l'application :
+Le `healthcheck` Compose pour le conteneur applicatif :
 
 ```yaml
 services:
@@ -226,12 +206,11 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-`omnitron ping` renvoie 0 lorsque le démon est joignable.
+`omnitron ping` retourne 0 lorsque le démon est joignable.
 
 ## Journalisation {#logging}
 
-Les journaux d'application sont envoyés sur stdout (JSON pino) ; Compose les transmet à son
-pilote de journalisation :
+Les journaux de l'application vont sur stdout (JSON pino) ; Compose les transmet à son pilote de journalisation :
 
 ```yaml
 services:
@@ -243,8 +222,7 @@ services:
         max-file: '10'
 ```
 
-Pour la production, envoyez-les vers Loki / Datadog / Cloudwatch via le
-pilote de journalisation Docker :
+Pour la production, envoyez les journaux vers Loki, Datadog ou Cloudwatch via le pilote de journalisation Docker :
 
 ```yaml
 services:
@@ -270,12 +248,11 @@ services:
           memory: 512M
 ```
 
-`docker compose up` respecte ces valeurs comme limites souples ; `docker swarm
-deploy` les impose de manière stricte.
+`docker compose up` respecte ces valeurs comme des limites souples ; `docker swarm deploy` les impose strictement.
 
 ## Mettre à jour la pile {#updating-the-stack}
 
-Mise à jour progressive sans interruption de service sur un hôte unique :
+Mise à jour progressive sans interruption sur un hôte unique :
 
 ```bash
 # Pull the new image:
@@ -285,18 +262,13 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Pour remplacer les workers sans interruption de service ni redémarrage du conteneur, ciblez une
-application spécifique en mode bootstrap avec `omnitron reload <app>` :
+Pour remplacer des workers sans interruption et sans redémarrer le conteneur, ciblez une application spécifique en mode bootstrap avec `omnitron reload <app>` :
 
 ```bash
 docker compose exec app omnitron reload my-api
 ```
 
-Passer un `<app>` spécifique appelle `reloadApp`, qui effectue un rechargement progressif
-des workers pour les applications en mode bootstrap (avec drainage sans interruption sur les pools
-multi-instances) et bascule vers un redémarrage standard en mode classique. Omettre `<app>` (ou
-passer `all`) appelle `restartAll()`, ce qui redémarre toutes les applications au lieu d'effectuer
-un rechargement progressif.
+Passer un nom `<app>` spécifique invoque `reloadApp`, qui effectue un rechargement progressif des workers pour les applications en mode bootstrap (avec drainage sans interruption sur les pools multi-instances) et se rabat sur un redémarrage standard en mode classique. Omettre `<app>` (ou passer `all`) invoque `restartAll()`, ce qui redémarre toutes les applications plutôt que d'effectuer un rechargement progressif.
 
 ## Compose pour le développement {#compose-for-dev}
 
@@ -330,20 +302,14 @@ docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## Ce que cette approche ne fournit pas {#what-this-doesnt-give-you}
+## Ce que cela ne fournit pas {#what-this-doesnt-give-you}
 
-- **Multi-hôte** — pour cela, utilisez `docker swarm deploy` ou passez à
-  Kubernetes.
-- **Autoscaling par application** basé sur les métriques CPU/mémoire —
-  l'autoscaler d'Omnitron fonctionne à l'intérieur du démon, et non au niveau
-  du conteneur.
-- **TLS / DNS gérés** — placez nginx-proxy / Caddy / Traefik
-  en frontal, ou utilisez un répartiteur de charge géré.
-- **Multi-région** — déployez par région ; coordonnez via DNS ou le
-  mode cluster d'Omnitron.
+- **Multi-hôte** — pour cela, utilisez `docker swarm deploy` ou migrez vers Kubernetes.
+- **Mise à l'échelle automatique par application** selon les métriques CPU/mémoire — l'autoscaler d'Omnitron fonctionne à l'intérieur du démon, et non au niveau du conteneur.
+- **TLS / DNS gérés** — placez nginx-proxy, Caddy ou Traefik en frontal, ou utilisez un répartiteur de charge managé.
+- **Multi-région** — déployez par région et coordonnez via DNS ou le mode cluster d'Omnitron.
 
-Pour ces besoins, consultez [Kubernetes](./kubernetes.md) ou
-[Cluster et flotte](./../omnitron/cluster.md).
+Pour ces besoins, consultez [Kubernetes](./kubernetes.md) ou [Cluster + Flotte](./../omnitron/cluster.md).
 
 ## Voir aussi {#see-also}
 

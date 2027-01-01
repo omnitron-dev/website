@@ -3,19 +3,20 @@ sidebar_position: 2
 id: "zh-tw/titan/modules-system/dynamic-modules"
 slug: "/zh-tw/docs/titan/modules-system/dynamic-modules"
 title: "動態模組"
-description: "接受設定的模組 — forRoot、forFeature 與非同步工廠函式。"
+description: "接收設定的模組 — forRoot、forFeature 與非同步工廠函式。"
 locale: "zh-tw"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "e9197e46911211b8"
+canonicalSha256: "9cd1e09fcb47e308"
 ---
 
 # 動態模組 {#dynamic-modules}
 
-動態模組是由函式所產生的模組。當模組的提供者（provider）相依於呼叫端所提供的設定時，請使用動態模組。
+動態模組是由函式所產生的模組。當模組的 providers 依賴於
+呼叫端所提供的設定時，請使用動態模組。
 
 ## 結構形式 {#the-shape}
 
-動態模組會回傳一個 `DynamicModule` 描述物件：
+動態模組會回傳一個 `DynamicModule` 描述子：
 
 ```typescript
 import { type DynamicModule, Module } from '@omnitron-dev/titan';
@@ -36,14 +37,17 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` 是一個執行時期的值；類別上的靜態 `@Module({})` 裝飾器僅用來讓該類別被識別為模組。
+`DynamicModule` 是一個執行時期的值；類別上的靜態 `@Module({})`
+裝飾器僅用於讓該類別被識別為模組。
 
-## `forRoot` 與 `forFeature` 的比較 {#forroot-vs-forfeature}
+## `forRoot` 與 `forFeature` {#forroot-vs-forfeature}
 
-一項廣為採用的慣例：
+一個廣泛採用的慣例：
 
-- **`forRoot(options)`** — 每個應用程式在根模組中呼叫一次，用來全域設定該模組。
-- **`forFeature(options)`** — 可呼叫多次，回傳針對特定功能的片段，其作用域限定於匯入該模組的模組內。
+- **`forRoot(options)`** — 每個應用程式在根模組中呼叫一次。
+  用於全域設定該模組。
+- **`forFeature(options)`** — 可呼叫多次。回傳一個限定於匯入模組範圍內的
+  功能專屬切片。
 
 ```typescript
 @Module({
@@ -65,11 +69,13 @@ export class AppModule {}
 export class UsersModule {}
 ```
 
-並非每個動態模組都需要同時提供這兩種方法。在大多數情況下，僅使用 `forRoot` 就已足夠。
+並非每個動態模組都需要同時提供這兩者。大多數情況下，
+僅提供 `forRoot` 就足夠了。
 
 ## 非同步動態模組 — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-當設定本身來自非同步來源（例如遠端設定服務、密鑰管理員或特定環境的設定檔）時使用：
+當設定本身來自非同步來源（遠端設定服務、密鑰管理器、
+依環境而定的設定檔案）時使用：
 
 ```typescript
 @Module({})
@@ -92,7 +98,7 @@ export class CacheModule {
 }
 ```
 
-呼叫端寫法：
+呼叫端：
 
 ```typescript
 @Module({
@@ -110,11 +116,13 @@ export class CacheModule {
 export class AppModule {}
 ```
 
-`useFactory` 會在啟動（bootstrap）期間被呼叫一次，並傳入解析後的 `inject` 相依項目。它的回傳值會成為繫結至 `CACHE_OPTIONS` 的設定值。
+`useFactory` 會在啟動引導期間使用已解析的 `inject` 相依項目呼叫一次。
+它回傳的任何內容都會成為繫結至 `CACHE_OPTIONS` 的值。
 
 ## 全域模組 {#global-modules}
 
-在 `DynamicModule` 上設定 `global: true`，會使其匯出項目對應用程式中的每個模組都可見，無需額外加入 `imports`：
+在 `DynamicModule` 上設定 `global: true`，會使其匯出內容對
+應用程式中的每個模組都可見，無需額外加入 `imports`：
 
 ```typescript
 return {
@@ -125,11 +133,13 @@ return {
 };
 ```
 
-請謹慎使用 — 全域模組應保留給框架基礎設施（例如 `ConfigModule`、`LoggerModule`）。領域模組則應要求明確匯入。
+請謹慎使用——全域模組屬於框架基礎設施（如 `ConfigModule`、`LoggerModule`）。
+領域模組應該要求明確匯入。
 
 ## 跨 `forRoot` 呼叫組合選項 {#composing-options-across-forroot-calls}
 
-部分模組需要選項組合（例如多個 JWT 密鑰、多個資料庫連線）。其模式為呼叫一次 `forRoot`，再多次呼叫 `forFeature`：
+某些模組需要組合能力（例如多個 JWT 密鑰、多個資料庫連線）。
+其模式為呼叫一次 `forRoot`，並多次呼叫 `forFeature`：
 
 ```typescript
 DatabaseModule.forRoot({ default: 'postgres' })
@@ -138,14 +148,14 @@ DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
 DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
 ```
 
-實作方式通常如下：
+實作方式通常為：
 
-- `forRoot` 註冊*預設*連線與連線登錄表（registry）。
-- `forFeature` 在登錄表中註冊*額外*的連線，並公開一個在該功能作用域內使用此連線的服務。
+- `forRoot` 註冊*預設*連線與連線登錄檔（connection registry）。
+- `forFeature` 在登錄檔中註冊*額外*的連線，並公開一個使用該連線的功能範圍服務。
 
 ## 撰寫動態模組 {#authoring-a-dynamic-module}
 
-標準範本如下：
+標準範本：
 
 ```typescript
 import { Module, type DynamicModule } from '@omnitron-dev/titan';
@@ -203,10 +213,21 @@ export class MyService {
 }
 ```
 
-這個範本具有良好的擴展性：`@omnitron-dev/titan-*` 中的每個生態系模組都是以相同的骨架建構而成。
+此範本具有良好的擴展性：`@omnitron-dev/titan-*` 中的每個生態系模組
+都是基於相同的骨架建構而成。
+
+> **型別安全的 provider 與模組輔助函式：** `@omnitron-dev/titan/nexus` 也匯出了
+> `defineFactory`、`defineClass`、`defineValue`、`defineExisting`、
+> `defineProviders`、`createAsyncOptionsProvider`、`createServiceProvider`、
+> `createAliasProvider`，以及 `ModuleBuilder` / `moduleBuilder`，用於在無需手動撰寫樣板程式碼的情況下建構強型別的 provider 陣列與動態模組。
 
 ## 反模式 {#anti-patterns}
 
-- **將設定放在模組層級的常數中。** 如果你的模組在載入檔案時就讀取 `process.env.X`，就會失去動態模組帶來的可設定性。請在 `forRoot` 內部讀取設定（讓呼叫端能夠覆寫），或透過 `ConfigService` 取得。
-- **在呼叫 `forRoot` 之後修改選項物件。** 選項會成為 `useValue` 提供者，並在註冊時即被凍結。若要變更設定，請使用 [設定](../configuration/overview.md) 模組的熱重載（hot-reload）功能。
-- **混用 `forRoot` 與 `forFeature` 的語意。** 如果你的模組不需要針對特定功能的設定，請勿硬是加上 `forFeature` — 這只會無謂增加 API 介面複雜度。
+- **將設定放在模組層級的常數中。** 如果您的模組在檔案載入時就讀取
+  `process.env.X`，您就失去了動態模組所賦予的可設定性。請在
+  `forRoot` 內部讀取設定（讓呼叫端可以覆寫），或透過 `ConfigService` 讀取。
+- **在 `forRoot` 之後修改選項。** 選項會成為一個 `useValue`
+  provider；它們在註冊時即已凍結。若要變更設定，請使用
+  [設定](../configuration/overview.md)模組的熱重載功能。
+- **混淆 `forRoot` 與 `forFeature` 的語意。** 如果您的模組
+  不需要功能範圍的設定，請不要自行發明一個 `forFeature`——這只會增加 API 介面卻毫無益處。

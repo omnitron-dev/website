@@ -17,14 +17,15 @@ helpers.
 
 ## How overriding works {#how-overriding-works}
 
-A Nexus container keys registrations by token, and **the last
-registration for a token wins**. Overriding is therefore just
-re-registering a token with a different provider definition after the
-original is in place.
+A Nexus container keys registrations by token and **rejects duplicate
+registrations by default** (`DuplicateRegistrationError`) unless you pass
+`{ override: true }`. Overriding therefore requires either registering with
+`{ override: true }` before the dependent singleton is resolved, or swapping
+the module that registers the token.
 
 A provider definition is the standard Nexus shape (one of `useClass`,
 `useValue`, `useFactory`, `useToken`, or a bare constructor — see
-`Provider` in `Provider` in `packages/titan/src/nexus/types.ts`):
+`Provider` in `packages/titan/src/nexus/types.ts`):
 
 ```typescript
 import { Container } from '@omnitron-dev/titan/nexus';
@@ -36,7 +37,7 @@ container.register(USERS_SERVICE, { useClass: UsersService });
 // UsersService resolves with FakeDatabase as its `database` dep.
 ```
 
-To force a re-registration over an existing one, pass
+To replace an existing registration on a container or `Application`, pass
 `{ override: true }`:
 
 ```typescript
@@ -48,52 +49,63 @@ container.register(DATABASE, { useClass: FakeDatabase }, { override: true });
 `Application` exposes the same surface as `app.register(token,
 provider, { override: true })`.
 
-## Overriding through `Application.create` {#overriding-through-applicationcreate}
+## Overriding on `Application` vs `Application.create({ providers })` {#overriding-through-applicationcreate}
 
-When you boot a full app for an integration test, pass the
-`providers` option — an array of `[token, providerDefinition]`
-**tuples**:
+:::caution{title="`Application.create({ providers })` adds providers — it does NOT override module tokens"}
+`Application.create({ modules: [AppModule], providers: [...] })` registers each
+`[token, providerDefinition]` tuple **without `{ override: true }`**
+(`packages/titan/src/application/application.ts`). If `AppModule` (or any
+imported module) already registered `Database`, passing
+`providers: [[Database, { useClass: FakeDatabase }]]` throws
+`DuplicateRegistrationError`.
+:::
+
+To override a provider that a module already registers in an integration test,
+use one of these three patterns:
+
+1. **Pre-start `app.register(..., { override: true })`** on `new Application(...)`:
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
 
+const app = new Application({
+  processHandlers:         false,
+  disableGracefulShutdown: true,
+});
+await app.registerModule(AppModule);
+app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+await app.start();
+```
+
+2. **Module-level test swap** (`FakeDatabaseModule` imported by `TestAppModule`
+   instead of `DatabaseModule`, passed to `Application.create(TestAppModule, ...)`
+   — see [Module-level overrides](#module-level-overrides) below).
+3. **`createTestModule(...)`** from `@omnitron-dev/testing/titan` (for container-level
+   tests with `.override(token).useClass(...)` / `.mock(...)` — see below).
+
+Use `Application.create({ modules: [UsersModule], providers: [[token, def]] })`
+when supplying **unregistered** root-level dependencies (tokens that `UsersModule`
+expects but does not register itself):
+
+```typescript
+// CreateOptions.providers shape:
+// providers?: Array<[InjectionToken<unknown>, Provider<unknown>]>;
 const app = await Application.create({
-  modules:   [AppModule],
+  modules: [UsersModule], // expects Database, Clock, Cache — does not register them
   providers: [
-    [Database, { useClass: FakeDatabase }],
-    [REDIS,    { useValue: fakeRedis     }],
+    [Database, { useClass: FakeDatabase }],          // construct a fake
+    [Clock,    { useValue: { now: () => 0 } }],       // pin a value
+    [Cache,    { useFactory: () => new MapCache() }], // build per resolution
   ],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
-The shape of `providers` is defined by `CreateOptions` in
-`IModuleOptions.imports` in `packages/titan/src/application/application.ts`:
-
-```typescript
-providers?: Array<[InjectionToken<unknown>, Provider<unknown>]>;
-```
-
-`create()` registers these into the container **after** the modules
-are wired (`Application.create`–288 — modules at lines 269–274,
-`providers` immediately after), so each tuple's definition wins over
-whatever the module declared for the same token. There is no
-`overrides` option — `providers` is the override mechanism.
-
-Each tuple's provider definition uses the standard Nexus shape:
-
-```typescript
-providers: [
-  [Database, { useClass: FakeDatabase }],          // construct a fake
-  [Clock,    { useValue: { now: () => 0 } }],       // pin a value
-  [Cache,    { useFactory: () => new MapCache() }], // build per resolution
-]
-```
-
-After all modules and providers are registered, `create()` calls
-`container.eagerlyInitialize()` (`Application.create`), so singleton
-providers — including your fakes — are constructed before `create()`
-resolves.
+After all modules and providers are registered, `Application.create()` calls
+`container.eagerlyInitialize()`, so singleton providers — including your fakes
+— are constructed before `create()` resolves.
 
 ## Fake vs mock vs stub {#fake-vs-mock-vs-stub}
 
@@ -136,14 +148,15 @@ export class FakeDatabase implements Database {
 }
 ```
 
-Wire it through `providers`, then reset it in `beforeEach`:
+Wire it with `{ override: true }` before `start()`, then reset it in `beforeEach`:
 
 ```typescript
-const app = await Application.create({
-  modules:   [AppModule],
-  providers: [[Database, { useClass: FakeDatabase }]],
+const app = new Application({
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
+await app.registerModule(AppModule);
+app.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 
 beforeEach(() => {
@@ -225,8 +238,10 @@ Method reference (`TestModuleBuilder.mock`–159):
 > attaches the test container, but **does not call `start()`** — it
 > is for container-resolution tests, not lifecycle tests. To exercise
 > the real lifecycle (`onStart`, module ordering, hooks), boot with
-> `Application.create({ ..., providers: [...] })` and call
-> `app.start()` yourself (see [Integration](./integration.md)).
+> `new Application({ processHandlers: false, disableGracefulShutdown: true })`
+> + `app.registerModule(...)` + `app.register(..., { override: true })` (or a
+> test module in `Application.create`) and call `app.start()` yourself (see
+> [Integration](./integration.md)).
 
 ### `MockProvider` and `createMockProvider` {#mockprovider-and-createmockprovider}
 
@@ -244,11 +259,13 @@ const mailer = new MockProvider({
   flush: () => {},
 });
 
-const app = await Application.create({
-  modules:   [AppModule],
-  providers: [[MAILER, { useValue: mailer }]],
+const app = new Application({
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
+await app.registerModule(AppModule);
+app.register(MAILER, { useValue: mailer }, { override: true });
+await app.start();
 
 // `mailer.send` is a vi.fn — assert on it directly:
 expect(mailer.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'ada@x.com' }));
@@ -268,11 +285,13 @@ const dbMock = createMockProvider({
   value: new FakeDatabase(),
 });
 
-const app = await Application.create({
-  modules:   [AppModule],
-  providers: [[DATABASE, dbMock.getProvider()]],  // → { useValue: ... }
+const app = new Application({
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
+await app.registerModule(AppModule);
+app.register(DATABASE, dbMock.getProvider(), { override: true }); // → { useValue: ... }
+await app.start();
 ```
 
 With `autoMock: true` (and no `value`/`factory`), the provider is a
@@ -301,6 +320,7 @@ class FakeDatabaseModule {}
 class TestAppModule {}
 
 const app = await Application.create(TestAppModule, {
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
@@ -316,12 +336,15 @@ Sometimes you want to observe calls without changing behaviour:
 
 ```typescript
 import { vi } from 'vitest';
+import { LOGGER_TOKEN } from '@omnitron-dev/titan/module/logger';
 
-const real = app.resolve(LoggerService);
+// Resolve LOGGER_TOKEN (`ILogger`) — LoggerModule does not register the
+// LoggerService class token, and LoggerService itself has no `.info()` method.
+const real = app.resolve(LOGGER_TOKEN);
 const spy  = vi.spyOn(real, 'info');
 
 // run code that should log
-expect(spy).toHaveBeenCalledWith('ready', expect.objectContaining({ port: 3000 }));
+expect(spy).toHaveBeenCalledWith(expect.objectContaining({ port: 3000 }), 'ready');
 ```
 
 The spy wraps the implementation; it doesn't replace it. The
@@ -331,12 +354,14 @@ container.
 ## The "two real, one fake" pattern {#the-two-real-one-fake-pattern}
 
 A common integration setup — real logger, real config, fake database,
-real services:
+real services (when `UsersModule` does not register `Database` itself,
+`providers` supplies it directly):
 
 ```typescript
 const app = await Application.create({
-  modules:   [LoggerModule, ConfigModule.forRoot({ /* ... */ }), UsersModule],
-  providers: [[Database, { useClass: FakeDatabase }]],
+  modules:                 [LoggerModule, ConfigModule.forRoot({ /* ... */ }), UsersModule],
+  providers:               [[Database, { useClass: FakeDatabase }]],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```

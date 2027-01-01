@@ -18,7 +18,7 @@ the call boundary.
 | `computeBackoff` | Compute delay between attempts                       | shared in [Retry](./retry.md)     |
 | `retry()`       | Re-attempt a failed operation                         | [Retry](./retry.md)               |
 | `CircuitBreaker` class | Stop calling a backend after failures          | [Circuit Breaker](./circuit-breaker.md) |
-| `withTimeout()` | Abandon a call that takes too long (`raceWithDeadline` for deadline races) | [Timeout](./timeout.md) |
+| `withTimeout()` | Abandon a call that takes too long | [Timeout](./timeout.md) |
 | `FailureTracker` | Consecutive-failure streak state machine for log-spam suppression (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | source: `utils/failure-tracker.ts` |
 | `PeriodicProbe` | Scheduled background health / state probe with bounded lifecycle | source: `utils/periodic-probe.ts` |
 | `ResilientHandle` | Self-healing cached handle to a flaky external resource (auto-recreate on fatal error) | source: `utils/resilience.ts` |
@@ -27,6 +27,12 @@ the call boundary.
 for simple fixed-delay retries, and `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
 for exponential backoff with an error classifier. For composable retry +
 circuit-breaker + timeout chains, use the primitives from `@omnitron-dev/titan/utils`.
+
+> **Other `@omnitron-dev/titan/utils` exports:** Beyond resilience primitives,
+> the same subpath exports `LRUCache`, `WheelTimer` / `HierarchicalWheelTimer` /
+> `createCacheWheelTimer`, `dependencyBatches` / `DependencyGraphError`,
+> `getAvailablePort` / `isPortAvailable` / `waitForPort`, `safeJsonParse*` /
+> `tryJsonParse` / `safeJsonStringify*`, `isProcessAlive`, and `fallbackLog`.
 
 ## When you need each {#when-you-need-each}
 

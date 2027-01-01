@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "ko/titan/modules/module-map"
 slug: "/ko/docs/titan/modules/module-map"
 title: "모듈 맵"
-description: "패키지 의존성, 선택적 어댑터 및 애플리케이션 소유의 통합 경계입니다."
+description: "패키지 의존성, 선택적 어댑터 및 애플리케이션 소유의 통합 경계."
 locale: "ko"
 canonicalId: "titan/modules/module-map"
-canonicalSha256: "6ab48a58e6cb3f46"
+canonicalSha256: "850a8b38e094dc99"
 ---
 
 # 모듈 맵 {#module-map}
 
-Titan 생태계에 있는 모든 모듈을 한눈에 살펴봅니다. 어떤 모듈이 어떤 모듈에 의존하는지, 무엇이 무엇을 대체할 수 있는지, 그리고 실제 백엔드에서 어떤 조합으로 사용되는지 정리합니다.
+Titan 생태계의 모든 모듈에 대한 전체 개요입니다. 어떤 모듈이 무엇에 의존하는지, 어떤 모듈을 서로 대체할 수 있는지, 실제 백엔드에서 어떤 조합이 사용되는지 살펴봅니다.
 
 ## 의존성 그래프 {#dependency-graph}
 
@@ -28,11 +28,11 @@ flowchart LR
   Mailer[titan-mailer] -. notifications entry .-> Notify
 ```
 
-이 다이어그램은 연결 관계나 패키지 간 의존성(edge)을 나타냅니다. 특정 기능이 자동으로 시작된다는 의미는 아닙니다. JWT의 토큰 캐시는 `titan-auth` 내부에 있으며 `titan-cache`를 사용하지 않습니다. 알림 기본 설정은 암묵적인 데이터베이스 모듈이 아니라 Redis 저장소 또는 애플리케이션의 `IPreferenceStore`를 사용합니다. Health 모듈은 옵션을 통해 연결을 전달받으며, 릴레이는 애플리케이션이 제공하는 전송(transport)과 싱크(sink)를 사용합니다.
+이 다이어그램은 연결 또는 패키지 간 의존 엣지를 나타냅니다. 기능이 자동으로 시작된다는 의미는 아닙니다. JWT의 토큰 캐시는 `titan-auth` 내부에 있으며 `titan-cache`를 사용하지 않습니다. 알림 환경설정은 암묵적인 데이터베이스 모듈이 아니라 Redis 스토어나 애플리케이션의 `IPreferenceStore`를 사용합니다. Health는 옵션을 통해 연결을 전달받습니다. 릴레이는 애플리케이션의 트랜스포트/싱크를 전달받습니다.
 
-## 설치 풋프린트 {#install-footprint}
+## 설치 구성 {#install-footprint}
 
-아래 표는 내부 Omnitron 패키지와 TypeScript 선언 패키지를 제외하고 **각 패키지가 선언한 서드파티 런타임 의존성**을 나열합니다. 목록에 있는 모든 라이브러리에 대한 커넥터를 제공한다는 의미는 아닙니다. 버전은 선택한 워크스페이스 릴리스와 lockfile을 따릅니다.
+아래 표는 내부 Omnitron 패키지와 TypeScript 선언 패키지를 제외하고 **각 패키지가 선언한 서드파티 런타임 의존성**을 나열합니다. 나열된 모든 라이브러리에 대한 커넥터가 제공된다는 의미는 아닙니다. 버전은 선택된 워크스페이스 릴리스와 락파일을 따릅니다.
 
 | 패키지 | 런타임 라이브러리 |
 | --- | --- |
@@ -54,81 +54,81 @@ flowchart LR
 | `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
 | `titan-telemetry-relay` | — |
 
-Titan 코어는 로깅에 Pino, 검증에 Zod, WebSocket 전송에 `ws`, YAML 설정에 `yaml`, 그리고 내부 Netron/코덱 패키지를 사용합니다. 내장 RLS 데코레이터는 Kysera RLS를 사용합니다. `titan-auth`는 `jose`와 자체 토큰 캐시를 사용하며, `titan-metrics`에는 외부 런타임 메트릭 라이브러리가 없습니다.
+Titan 코어는 로깅에 Pino, 유효성 검사에 Zod, WebSocket 트랜스포트에 `ws`, YAML 설정에 `yaml` 및 내부 Netron/코덱 패키지를 사용합니다. 내장 RLS 데코레이터는 Kysera RLS를 사용합니다. `titan-auth`는 `jose`와 자체 토큰 캐시를 사용하며, `titan-metrics`는 외부 런타임 메트릭 라이브러리를 사용하지 않습니다.
 
-피어 의존성(peer dependency)은 별개입니다. 대부분의 패키지는 Titan을 필요로 합니다. 데이터베이스 드라이버(`pg`, `mysql2`, `better-sqlite3`)와 메트릭 SQL 저장소용 Kysely는 선택한 백엔드에 따라 달라집니다. 알림 패키지는 선택적 이메일/SMS/푸시 라이브러리 피어 의존성을 선언하지만, 루트 진입점은 추상 기본 클래스만 제공하며 바로 사용할 수 있는 Twilio/FCM/SMTP 통합을 제공하지는 않습니다. 구체적인 Nodemailer 채널을 사용하려면 `titan-mailer/notifications`를 사용하십시오.
+피어 의존성은 별도입니다. 대부분의 패키지는 Titan을 필요로 합니다. 데이터베이스 드라이버(`pg`, `mysql2`, `better-sqlite3`)와 메트릭 SQL 스토리지용 Kysely는 선택된 백엔드에 따라 달라집니다. 알림 패키지는 선택적 이메일/SMS/푸시 라이브러리 피어 의존성을 선언하지만, 루트 엔트리는 바로 사용할 수 있는 Twilio/FCM/SMTP 통합이 아니라 추상 기반 클래스를 제공합니다. 구체적인 Nodemailer 채널을 사용하려면 `titan-mailer/notifications`를 사용하십시오.
 
-## 일반적인 스택 구성 {#common-stacks}
+## 일반적인 스택 조합 {#common-stacks}
 
 ### 웹 API 서비스 {#web-api-service}
 
-Config와 Logger로 시작한 다음, 애플리케이션의 요구 사항에 따라 auth, database, cache, health 또는 metrics를 선택하십시오. 메모리 캐시와 JWT 검증에는 Redis가 필요하지 않습니다. 공유 캐싱이 필요한 경우에만 구성된 L2 어댑터를 추가하십시오.
+Config와 Logger로 시작한 뒤, 애플리케이션의 요구 사항에 맞게 auth, database, cache, health 또는 metrics를 선택하십시오. 메모리 캐시와 JWT 검증에는 Redis가 필요하지 않습니다. 공유 캐싱이 필요한 경우에만 구성된 L2 어댑터를 추가하십시오.
 
 ### 워커 플릿 {#worker-fleet}
 
-워커에는 `titan-pm`을, 예약된 작업 실행(timed dispatch)에는 `titan-scheduler`를 사용하고, 스케줄러 실행을 조율하기 위해 명시적으로 연결된 락(lock) 프로바이더를 사용하십시오. 락이 외부 부수 효과의 정확히 한 번(exactly-once) 실행을 보장하지는 않습니다. 작업의 트랜잭션 경계에서 멱등성(idempotency)과 비즈니스 결과를 영구 저장하십시오. 자세한 내용은 [워커 플릿](../recipes/worker-fleet.md)을 참고하십시오.
+워커에는 `titan-pm`, 예약된 디스패치에는 `titan-scheduler`, 조율된 스케줄러 실행에는 명시적으로 연결된 락 프로바이더를 사용하십시오. 락이 외부 부수 효과의 정확히 한 번(exactly-once) 실행을 보장하지는 않습니다. 멱등성과 비즈니스 결과는 작업의 트랜잭션 경계에서 영속화하십시오. [워커 플릿](../recipes/worker-fleet.md)을 참고하십시오.
 
 ### 알림 게이트웨이 {#notification-gateway}
 
-전송 및 채널 작업에는 `titan-notifications`를 사용하고, 알림을 저장하고 클라이언트에 신호를 보낼 때는 별도의 `NotificationPublisher` / `NotificationWorkerService` 이벤트 경로를 사용하십시오. 내구성 있는 SMTP 전송에는 메일러의 SQL 아웃박스(outbox) 워커를 사용하십시오. 이 경로들은 서로 다른 페이로드와 라이프사이클 요구 사항을 가집니다.
+트랜스포트/채널 작업에는 `titan-notifications`를 사용하고, 알림을 저장하고 클라이언트에 시그널을 보낼 때는 별도의 `NotificationPublisher` / `NotificationWorkerService` 이벤트 경로를 사용하십시오. 내구성 있는 SMTP 전송에는 메일러의 SQL 아웃박스 워커를 사용하십시오. 이 경로들은 페이로드와 수명 주기 요구 사항이 서로 다릅니다.
 
 ### 다중 인스턴스 앱 {#multi-instance-app}
 
-피어가 Redis 레지스트리를 필요로 할 때 `titan-discovery`를 추가하십시오. 이 모듈은 관리되는 Redis 연결에 브리지하거나 명시적 연결을 열 수 있습니다. 탐색된 주소에 의존하기 전에 Netron 통합이 실제로 초기화되었는지 확인하십시오.
+피어 간에 Redis 레지스트리가 필요할 때 `titan-discovery`를 추가하십시오. 이 모듈은 관리형 Redis 연결에 브리지하거나 명시적인 연결을 열 수 있습니다. 탐색된 주소를 신뢰하기 전에 Netron 통합이 실제로 초기화되었는지 확인하십시오.
 
 ### 엣지 / 오프라인 노드 {#edge--offline-node}
 
-영구 WAL을 갖춘 텔레메트리 릴레이는 보관된 배치를 재시도합니다. 인증, 싱크 커밋 및 중복 제거는 애플리케이션이 담당합니다. 메모리 수용(admission) 및 제한된 WAL 보관 정책으로 인해 손실 구간이 발생할 수 있으므로, [전송 및 복구](./telemetry-relay.mdx#delivery-and-recovery)를 참고하십시오.
+영구 WAL을 사용하는 텔레메트리 릴레이는 보관된 배치를 재시도합니다. 인증, 싱크 커밋 및 중복 제거는 애플리케이션이 소유합니다. 메모리 수락(admission)과 제한된 WAL 보존 기간으로 인해 손실 구간이 발생할 수 있으므로 [전송 및 복구](./telemetry-relay.mdx#delivery-and-recovery)를 참고하십시오.
 
-## 유사한 모듈 — 언제 무엇을 사용할까? {#similar-modules--when-which}
+## 유사한 모듈 — 언제 무엇을 사용할까요? {#similar-modules--when-which}
 
-| 요구 사항 | 인터페이스 | 경계 |
+| 필요 사항 | 인터페이스 | 경계 |
 | --- | --- | --- |
-| 프로세스 내 이벤트 | `titan-events` | 메모리 기반 이력이며, 내구성 있는 프로세스 간 브로커가 아님 |
-| 알림 전송 | `titan-notifications` | 기본적으로 Redis Streams/Rotif 사용; 채널과 컨슈머를 구성해야 함 |
-| 트랜잭션 이메일 | `titan-mailer` | SMTP 수락 처리; 내구성 있는 SQL 아웃박스는 별도 경로 |
-| 예약 실행 | `titan-scheduler` | 매 부팅 시 핸들러를 등록해야 함; 직렬화된 클로저는 복원할 수 없음 |
-| 프로세스 감독 | `titan-pm` | 명시적인 생성(spawn)/풀(pool)/종료 소유권 |
-| 메트릭 이력 | `titan-metrics` | 레지스트리 및 별도의 대기열/영구 이력 |
-| 범용 텔레메트리 전송 | `titan-telemetry-relay` | 호출자가 제공하는 전송(transport) 및 싱크(sink) |
-| 객체 바이트 저장 | `titan-storage` | 애플리케이션이 권한 부여 및 메타데이터 트랜잭션을 소유 |
-| 문서 서비스 | `titan-lumen` | 문서 접근 및 작성 저장소를 명시적으로 구성해야 함 |
+| 프로세스 내 이벤트 | `titan-events` | 메모리 이력, 프로세스 간 내구성 브로커 없음 |
+| 알림 트랜스포트 | `titan-notifications` | 기본값은 Redis Streams/Rotif; 채널 및 컨슈머 설정 필요 |
+| 트랜잭션 이메일 | `titan-mailer` | SMTP 수락; 내구성 있는 SQL 아웃박스는 별도 경로 |
+| 예약 실행 | `titan-scheduler` | 매 부팅 시 핸들러 등록 필요; 직렬화된 클로저는 복원 불가 |
+| 프로세스 감독 | `titan-pm` | 명시적인 스폰/풀/종료 소유권 |
+| 메트릭 이력 | `titan-metrics` | 레지스트리 및 별도의 큐/영구 이력 |
+| 범용 텔레메트리 전송 | `titan-telemetry-relay` | 호출자가 제공하는 트랜스포트 및 싱크 |
+| 오브젝트 바이트 | `titan-storage` | 권한 부여 및 메타데이터 트랜잭션은 애플리케이션 소유 |
+| 문서 서비스 | `titan-lumen` | 문서 접근 및 저작 스토리지를 명시적으로 구성 |
 
-## 대체 및 중복 비교 매트릭스 {#replacement--overlap-matrix}
+## 대체 / 중복 매트릭스 {#replacement--overlap-matrix}
 
-| 비교 항목 | 차이점 |
+| 비교 | 차이점 |
 | --- | --- |
-| Cache vs Redis | Cache는 축출(eviction), 직렬화 및 로컬 티어를 추가하며, Redis만으로는 캐시 어댑터가 생성되지 않음 |
-| Events vs notifications | 로컬 핸들러/이력 vs 전송 계층 및 채널 전달 |
-| Scheduler vs locks | 타이머는 호출 시점을 결정하며, 락은 내구성 있는 완료가 아니라 임대(lease)를 조율함 |
-| Metrics vs `prom-client` | Titan이 시계열 저장소와 별도의 레지스트리를 소유하며, 선택적 텍스트 출력은 API 동등성을 의미하지 않음 |
-| Health vs HTTP probes | Health는 결과를 반환하며, HTTP 리스너가 이를 라우팅해야 함 |
-| Mailer vs notification email base | Mailer는 SMTP 전송을 구현하며, notification 기본 클래스는 확장 지점임 |
+| Cache vs Redis | Cache는 제거(eviction), 직렬화 및 로컬 계층을 추가합니다; Redis만으로는 캐시 어댑터가 생성되지 않습니다 |
+| Events vs notifications | 로컬 핸들러/이력 vs 트랜스포트 및 채널 전송 |
+| Scheduler vs locks | 타이머는 호출 시점을 결정하고, 락은 내구성 있는 완료가 아니라 리스(lease)를 조율합니다 |
+| Metrics vs `prom-client` | Titan은 시계열 스토리지와 별도의 레지스트리를 소유합니다; 선택적 텍스트 출력은 API 동등성을 의미하지 않습니다 |
+| Health vs HTTP probes | Health는 결과를 반환하며, HTTP 리스너가 이를 라우팅해야 합니다 |
+| Mailer vs notification email base | Mailer는 SMTP 전송을 구현하며, notification 기반 클래스는 확장 지점입니다 |
 
-## Redis가 사용되는 위치 {#where-redis-sits}
+## Redis의 위치 {#where-redis-sits}
 
 | 컨슈머 | 연결 동작 |
 | --- | --- |
-| Lock | `REDIS_MANAGER`를 통해 `redisClientName`을 선택함 |
-| Discovery | `redisUrl` / `redisOptions`로 독립 실행형 연결을 생성하지 않는 한 매니저의 내부 클라이언트를 사용함 |
-| Rate limit | Redis를 사용할 때 기본 클라이언트 토큰을 해석함; 현재 비동기 팩토리는 메모리 옵션에서도 이를 주입함 |
-| Notifications | 명시적 `redis` 설정이 우선하며, 그렇지 않으면 관리되는 클라이언트 설정에서 Rotif 연결을 파생함; 둘 다 없으면 전송 대상이 localhost로 기본 설정됨 |
-| Cache | 제공된 L2 어댑터가 필요하며, 순수 `ioredis`는 해당 어댑터 계약을 구현하지 않음 |
+| Lock | `REDIS_MANAGER`를 통해 `redisClientName` 선택 |
+| Discovery | `redisUrl` / `redisOptions`로 독립 연결을 생성하지 않는 한 매니저 내부 클라이언트 사용 |
+| Rate limit | Redis 사용 시 기본 클라이언트 토큰을 해석(`forRootAsync`는 이를 선택 사항으로 주입하므로 메모리 전용 비동기 설정은 `TitanRedisModule` 없이도 동작) |
+| Notifications | 명시적 `redis`가 우선하며, 그렇지 않으면 관리형 클라이언트 설정에서 Rotif 연결을 파생; 둘 다 없으면 트랜스포트 기본값은 localhost |
+| Cache | 제공된 L2 어댑터 필요; 순수 `ioredis`는 해당 어댑터 계약을 구현하지 않음 |
 | Scheduler | `RedisPersistenceProvider`는 애플리케이션으로부터 클라이언트를 전달받음 |
 
-`TitanRedisModule.forRoot({ clients: [...] })`에서 명명된 클라이언트를 구성하십시오. `forFeature(['name'])`은 매니저가 이미 알고 있는 클라이언트의 토큰을 노출할 뿐, 별도로 구성된 서버나 데이터베이스 선택을 생성하지 않습니다. 키 접두사와 서버 ACL을 의도적으로 사용하십시오. 번호가 지정된 DB 구성 방식은 Redis Cluster로 이식할 수 없으며 pub/sub 채널을 격리하지도 못합니다.
+이름이 지정된 클라이언트는 `TitanRedisModule.forRoot({ clients: [...] })`에서 구성하십시오. `forFeature(['name'])`는 매니저가 이미 알고 있는 클라이언트의 토큰을 노출할 뿐, 별도로 구성된 서버나 데이터베이스 선택을 생성하지 않습니다. 키 접두사와 서버 ACL을 의도적으로 사용하십시오. 번호가 매겨진 DB 방식은 Redis Cluster로 이식할 수 없으며 pub/sub 채널을 격리하지도 못합니다.
 
-## 라이프사이클 순서 — 시작부터 종료까지 {#lifecycle-order--first-to-last}
+## 수명 주기 순서 — 시작부터 종료까지 {#lifecycle-order--first-to-last}
 
-Titan은 선언된 모듈 의존성의 순서를 정하고 추적되는 프로바이더를 해제(dispose)합니다. 클로저, 전역 변수 또는 수동 생성자 호출로 만들어진 의존성은 추론할 수 없습니다. cache-before-auth나 metrics-before-relay와 같은 보편적인 순서는 존재하지 않습니다. 해당 패키지들이 그러한 의존성 간선(edge)을 선언하지 않기 때문입니다.
+Titan은 선언된 모듈 의존성의 순서를 정하고 추적되는 프로바이더를 정리(dispose)합니다. 클로저, 전역 변수 또는 수동 생성자 호출로 만들어진 의존성은 추론할 수 없습니다. auth보다 cache가 먼저이거나 relay보다 metrics가 먼저라는 식의 보편적인 순서는 존재하지 않습니다. 해당 패키지들은 그러한 의존 엣지를 선언하지 않습니다.
 
-[라이프사이클 레퍼런스](./lifecycle-reference.mdx)를 읽어 보십시오. 수동으로 소유하는 워커와 어댑터의 경우, 프로듀서를 중지하고 진행 중인 작업이 완료될 때까지 대기한 다음 저장소와 연결을 플러시하고 닫으십시오.
+[수명 주기 레퍼런스](./lifecycle-reference.mdx)를 읽어보십시오. 수동으로 소유하는 워커와 어댑터의 경우 프로듀서를 중지하고, 진행 중인 작업이 완료될 때까지 대기한 다음, 스토어와 연결을 플러시하고 닫으십시오.
 
-## 올바른 티어 선택하기 {#picking-the-right-tier}
+## 적절한 티어 선택 {#picking-the-right-tier}
 
-Built-in은 Titan과 함께 제공되는 진입점을 나타내며, official은 이 워크스페이스에서 유지 관리되는 패키지를, community는 서드파티 패키지를 식별합니다. 구현된 API와 백엔드 계약을 기준으로 선택하십시오. 출처 배지는 안정성, 성능 또는 내구성에 대한 인증이 아닙니다.
+Built-in은 Titan과 함께 제공되는 엔트리 포인트를, official은 이 워크스페이스에서 유지 관리되는 패키지를, community는 서드파티 패키지를 의미합니다. 구현된 API와 백엔드 계약을 기준으로 선택하십시오. 출처 배지는 안정성, 성능 또는 내구성 인증이 아닙니다.
 
-## 함께 보기 {#see-also}
+## 참고 항목 {#see-also}
 
 - [모듈 인덱스](./index.mdx) — 티어별 전체 목록
 - [모듈 작성하기](../modules-system/authoring-modules.md) — 모든 공식 모듈이 따르는 규칙

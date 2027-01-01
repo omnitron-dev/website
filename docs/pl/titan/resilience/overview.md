@@ -2,50 +2,54 @@
 sidebar_position: 1
 id: "pl/titan/resilience/overview"
 slug: "/pl/docs/titan/resilience/overview"
-title: "Odporność"
-description: "Ochrona przed częściowymi awariami — ponawianie prób, wyłącznik automatyczny, limit czasu i opóźnienie wykładnicze."
+title: "Odporność na awarie"
+description: "Ochrona przed częściowymi awariami — ponawianie prób, wyłącznik obwodu (circuit breaker), limit czasu (timeout), narastające opóźnienie (backoff)."
 locale: "pl"
 canonicalId: "titan/resilience/overview"
-canonicalSha256: "eefc46a29748e286"
+canonicalSha256: "71115f2637b13ed6"
 ---
 
-# Odporność {#resilience}
+# Odporność na awarie {#resilience}
 
-Titan dostarcza niewielki zestaw prymitywów odpornościowych w
+Titan dostarcza niewielki zestaw prymitywów odporności na awarie w pakiecie
 `@omnitron-dev/titan/utils`. Są to **funkcje i klasy**, a nie
-dekoratory — zaprojektowane tak, aby komponować je wewnątrz metod serwisowych
-na granicy wywołania.
+dekoratory — zaprojektowane do komponowania wewnątrz metod serwisów na
+granicy wywołania.
 
-| Prymityw        | Do czego służy                                        | Strona                            |
-| --------------- | ----------------------------------------------------- | --------------------------------- |
-| `computeBackoff` | Obliczanie opóźnienia między próbami                  | wspólna w [Ponawianie prób](./retry.md) |
-| `retry()`       | Ponowne wykonanie operacji zakończonej błędem         | [Ponawianie prób](./retry.md)     |
-| Klasa `CircuitBreaker` | Wstrzymanie wywołań backendu po serii błędów   | [Wyłącznik automatyczny](./circuit-breaker.md) |
-| `withTimeout()` | Przerwanie wywołania trwającego zbyt długo (`raceWithDeadline` do wyścigów z terminem) | [Limit czasu](./timeout.md) |
-| `FailureTracker` | Maszyna stanów dla serii kolejnych błędów ograniczająca spam w logach (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | źródło: `utils/failure-tracker.ts` |
-| `PeriodicProbe` | Zaplanowana sonda stanu / kondycji w tle z ograniczonym cyklem życia | źródło: `utils/periodic-probe.ts` |
-| `ResilientHandle` | Samonaprawiający się buforowany uchwyt do niestabilnego zasobu zewnętrznego (automatyczne odtwarzanie po błędzie krytycznym) | źródło: `utils/resilience.ts` |
+| Prymityw | Działanie | Strona |
+| -------- | --------- | ------ |
+| `computeBackoff` | Oblicza opóźnienie między kolejnymi próbami | współdzielone w [Ponawianie prób](./retry.md) |
+| `retry()` | Ponawia nieudaną operację | [Ponawianie prób](./retry.md) |
+| klasa `CircuitBreaker` | Przerywa wywoływanie backendu po serii błędów | [Wyłącznik obwodu](./circuit-breaker.md) |
+| `withTimeout()` | Przerywa wywołanie, które trwa zbyt długo | [Limit czasu](./timeout.md) |
+| `FailureTracker` | Maszyna stanów dla serii kolejnych błędów zapobiegająca spamowaniu logów (`first` / `continuing` / `persistent` / `suppress` / `recovery`) | źródło: `utils/failure-tracker.ts` |
+| `PeriodicProbe` | Zaplanowana sonda stanu / kondycji w tle o ograniczonym cyklu życia | źródło: `utils/periodic-probe.ts` |
+| `ResilientHandle` | Samonaprawiający się buforowany uchwyt do niestabilnego zasobu zewnętrznego (automatyczne odtworzenie po błędzie krytycznym) | źródło: `utils/resilience.ts` |
 
-`@omnitron-dev/titan/decorators` eksportuje również dwa dekoratory metod: `@Retry`
+Pakiet `@omnitron-dev/titan/decorators` eksportuje również dwa dekoratory metod: `@Retry`
 do prostego ponawiania ze stałym opóźnieniem oraz `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })`
-do wykładniczego opóźnienia (backoff) z klasyfikatorem błędów. Dla komponowalnych
-łańcuchów ponawiania + wyłącznika automatycznego + limitu czasu użyj prymitywów
-z `@omnitron-dev/titan/utils`.
+do wykładniczego narastania opóźnień (exponential backoff) z klasyfikatorem błędów. Aby tworzyć komponowalne łańcuchy
+ponawiania + wyłącznika obwodu + limitu czasu, użyj prymitywów z `@omnitron-dev/titan/utils`.
 
-## Kiedy używać poszczególnych mechanizmów {#when-you-need-each}
+> **Pozostałe eksporty `@omnitron-dev/titan/utils`:** Poza prymitywami odporności na awarie
+> ta sama ścieżka podrzędna eksportuje również `LRUCache`, `WheelTimer` / `HierarchicalWheelTimer` /
+> `createCacheWheelTimer`, `dependencyBatches` / `DependencyGraphError`,
+> `getAvailablePort` / `isPortAvailable` / `waitForPort`, `safeJsonParse*` /
+> `tryJsonParse` / `safeJsonStringify*`, `isProcessAlive` oraz `fallbackLog`.
 
-- **Ponawianie (Retry)** — dla błędów przejściowych: błędów sieciowych,
-  kodów 503, przekroczeń limitu czasu. Użyj `isOperationalError(e)` do klasyfikacji.
-- **Wyłącznik automatyczny (Circuit breaker)** — gdy ponawianie zawodzącej
-  zależności pogarsza problem. Otwórz obwód i pozwól usłudze ostygnąć.
-- **Limit czasu (Timeout)** — dla każdego wywołania zewnętrznego. Wywołanie
-  bez limitu czasu może zawisnąć na zawsze, blokując slot żądania.
-- **FailureTracker** — gdy cykliczna operacja w tle może wielokrotnie
-  kończyć się błędem i potrzebujesz uporządkowanych przejść serii błędów
-  (`first`, `continuing`, `persistent`, `suppress`, `recovery`), aby zapobiec
-  spamowi w logach.
+## Kiedy którego użyć {#when-you-need-each}
 
-Mechanizmy te można komponować. Typowy wzorzec „wywołania wychodzącego”:
+- **Ponawianie prób (Retry)** — przy awariach przejściowych: błędach sieci, odpowiedziach 503,
+  przekroczeniach limitu czasu. Do klasyfikacji użyj `isOperationalError(e)`.
+- **Wyłącznik obwodu (Circuit breaker)** — gdy ponawianie wywołań zawodzącej zależności
+  pogarsza problem. Otwórz obwód i daj mu czas na ostygnięcie.
+- **Limit czasu (Timeout)** — dla każdego wywołania zewnętrznego. Wywołanie bez limitu czasu może
+  zawisnąć w nieskończoność, blokując slot żądania.
+- **FailureTracker** — gdy cykliczna operacja w tle może wielokrotnie zawodzić
+  i potrzebujesz ustrukturyzowanych przejść serii błędów (`first`, `continuing`,
+  `persistent`, `suppress`, `recovery`), aby zapobiec spamowaniu logów.
+
+Prymitywy te można ze sobą komponować. Typowy wzorzec „wywołania wychodzącego”:
 
 ```mermaid
 flowchart LR
@@ -61,18 +65,16 @@ flowchart LR
   R -- exhausted --> Fail3[last error]
 ```
 
-- Limit czasu na samym zewnątrz — nawet ponowne próby nie powinny wydłużać
-  terminu wykonania.
-- Wyłącznik automatyczny jako kolejny — jeśli jest otwarty, zawiedź szybko
-  (bez ponownych prób).
-- Ponawianie — ponowna próba przy błędach przejściowych.
+- Limit czasu na zewnątrz — nawet ponowne próby nie powinny wydłużać całkowitego terminu realizacji.
+- Następnie wyłącznik obwodu — jeśli jest otwarty, kończy się szybkim błędem (bez ponawiania prób).
+- Ponawianie prób — ponawia wykonanie przy przejściowych awariach.
 
 Komponuj prymitywy bezpośrednio (tak jak w poniższym przykładzie). Zauważ,
-że `ResilientHandle` **nie** jest zestawem ponawianie+wyłącznik+limit czasu —
-jest to samonaprawiająca się pamięć podręczna dla pojedynczego zasobu zewnętrznego
-(klienta Redis, procesu pomocniczego esbuild, kanału gRPC), która odtwarza
-instancję poprzez `factory`, gdy wywołanie rzuci błąd krytyczny. Zobacz
-`utils/resilience.ts`, aby poznać jego API.
+że `ResilientHandle` **nie** jest gotowym pakietem łączącym retry, wyłącznik obwodu i limit czasu —
+to samonaprawiająca się pamięć podręczna dla pojedynczego zasobu zewnętrznego (klienta Redis,
+procesu pomocniczego esbuild, kanału gRPC), która odtwarza
+instancję za pomocą funkcji `factory`, gdy wywołanie rzuci błąd krytyczny. Zobacz
+`utils/resilience.ts`, aby zapoznać się z jego API.
 
 ## Minimalny przykład {#the-minimal-example}
 
@@ -102,8 +104,7 @@ class PaymentsService {
 
 ## Czytaj dalej {#read-on}
 
-- [Ponawianie prób](./retry.md) — strategie opóźnień (backoff), funkcja `retry()`,
+- [Ponawianie prób](./retry.md) — strategie narastania opóźnień (backoff), funkcja `retry()`,
   dekorator `@Retry`.
-- [Wyłącznik automatyczny](./circuit-breaker.md) — semantyka klasy
-  `CircuitBreaker`.
-- [Limit czasu](./timeout.md) — `withTimeout()`, sygnały przerwania (abort signals).
+- [Wyłącznik obwodu](./circuit-breaker.md) — semantyka klasy `CircuitBreaker`.
+- [Limit czasu](./timeout.md) — funkcja `withTimeout()`, sygnały przerwania.

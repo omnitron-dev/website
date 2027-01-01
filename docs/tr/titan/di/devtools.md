@@ -3,29 +3,47 @@ sidebar_position: 9
 id: "tr/titan/di/devtools"
 slug: "/tr/docs/titan/di/devtools"
 title: "Geliştirici Araçları"
-description: "Çalışma zamanında konteyneri inceleyin — bağımlılık grafiği, performans, durum anlık görüntüleri."
+description: "Kapsayıcıyı çalışma zamanında inceleyin — bağımlılık grafı, performans, durum anlık görüntüleri."
 locale: "tr"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "b14f09195ff66a28"
+canonicalSha256: "6e492726af153a58"
 ---
 
-# Konteyner İncelemesi {#container-introspection}
+# Kapsayıcı İçgözlemi {#container-introspection}
 
-> **Tarihçe.** Kendi iletişim protokolüne sahip deneysel bir `DevToolsServer` / `DevToolsPlugin` hata ayıklayıcısı bir zamanlar `src/nexus/devtools.ts` içinde yer alıyordu. Hiçbir tüketicisi olmadığı için **kaldırıldı** (NX-5); `NEXUS_FEATURES.DEVTOOLS` değeri `false` olarak ayarlıdır. Artık `@omnitron-dev/titan/nexus/devtools` alt yolu bulunmamaktadır. Geriye kalan — ve bu sayfanın belgelediği — şey, her ikisi de ana `@omnitron-dev/titan/nexus` giriş noktasından dışa aktarılan bağımlılık grafiği dışa aktarımı ile yaşam döngüsü gözlemcisi sistemidir.
+> **Geçmiş.** Bir zamanlar `src/nexus/devtools.ts` dosyasında (kendi
+> iletişim protokolüne sahip) deneysel bir `DevToolsServer` / `DevToolsPlugin`
+> hata ayıklayıcısı bulunuyordu. Hiçbir tüketicisi olmadığı için **kaldırıldı**
+> (NX-5); `NEXUS_FEATURES.DEVTOOLS` değeri `false` olarak ayarlanmıştır.
+> `@omnitron-dev/titan/nexus/devtools` alt yolu artık mevcut değildir.
+> Geriye kalan — ve bu sayfanın belgelediği — kısım ise her ikisi de ana
+> `@omnitron-dev/titan/nexus` barrel modülünden sunulan bağımlılık grafı
+> dışa aktarımı ile yaşam döngüsü gözlemci sistemidir.
 
-Çalışan bir konteyneri yine de inceleyebilirsiniz: hangi sağlayıcıların kayıtlı olduğu, neyin neye bağımlı olduğu, çözümlemelerin ne kadar sürdüğü ve bellek içi grafiğin nasıl göründüğü.
+Çalışan bir kapsayıcıyı hâlâ inceleyebilirsiniz: hangi sağlayıcıların (provider)
+kayıtlı olduğunu, neyin neye bağımlı olduğunu, çözümlemelerin ne kadar sürdüğünü
+ve bellek içi grafın nasıl göründüğünü görebilirsiniz.
 
 ## İnceleyebileceğiniz iki şey {#two-things-you-can-inspect}
 
-1. **Bağımlılık grafiği** — `Container.exportGraph()`, DOT, Mermaid veya JSON olarak işlenebilen sağlayıcı/bağımlılık grafiğini döndürür.
-2. **Yaşam döngüsü olayları** — gözlemci (observer) sistemi çözümleme sürelerini, belleği ve bir denetim izini ortaya çıkarır.
+1. **Bağımlılık grafı** — `Container.exportGraph()`, DOT, Mermaid veya
+   JSON olarak işlenebilen sağlayıcı/bağımlılık grafını döndürür.
+2. **Yaşam döngüsü olayları** — gözlemci sistemi çözümleme sürelerini,
+   bellek kullanımını ve bir denetim kaydını (audit trail) ortaya çıkarır.
 
-## Bağımlılık grafiği — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
+## Bağımlılık grafı — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
 
-Konteyner doğrudan `exportGraph(options?)` metodunu sunar. Konteynerin kayıtlarını dolaşır ve kararlı bir `DependencyGraph` (`src/nexus/dependency-graph.ts` içinde tanımlanmıştır) döndürür:
+Kapsayıcı, `exportGraph(options?)` metodunu doğrudan dışa açar. Kapsayıcının
+kayıtlarını dolaşır ve kararlı bir `DependencyGraph` nesnesi döndürür
+(`src/nexus/dependency-graph.ts` içinde tanımlıdır):
 
 ```typescript
-import { exportToMermaid, exportToDot, exportToJson } from '@omnitron-dev/titan/nexus';
+import {
+  exportToMermaid,
+  exportToDot,
+  exportToJson,
+  focusGraph,
+} from '@omnitron-dev/titan/nexus';
 
 const graph = container.exportGraph();        // { includeParent?: boolean }
 
@@ -36,57 +54,82 @@ interface DependencyGraph {
   leaves?: string[];
 }
 
-console.log(exportToMermaid(graph));          // also: exportToDot, exportToJson
+// Optionally slice the graph around one provider ('ancestors' | 'descendants' | 'both'):
+const focused = focusGraph(graph, 'OrdersService', 'both');
+
+console.log(exportToMermaid(focused));        // also: exportToDot, exportToJson
 ```
 
-Aynı dışa aktarım `omnitron inspect <app> --graph` komutuna da güç verir. Üç biçimlendirici (`exportToDot` / `exportToMermaid` / `exportToJson`) nexus giriş noktasından dışa aktarılır; böylece grafiği Graphviz veya Mermaid ile işleyebilir ya da JSON çıktısını istediğiniz yere aktarabilirsiniz.
+Aynı dışa aktarım `omnitron inspect <app> --graph` komutunun da temelini oluşturur.
+Üç biçimlendirici (`exportToDot` / `exportToMermaid` / `exportToJson`) nexus
+barrel modülünden dışa aktarılır; böylece grafı Graphviz veya Mermaid ile
+görselleştirebilir ya da JSON çıktısını istediğiniz yere aktarabilirsiniz.
 
 ## Gözlemciler {#observers}
 
-DevTools, Nexus'un yaşam döngüsü gözlemleme sistemi üzerine kuruludur. `nexus/lifecycle.ts` içinde üç yerleşik gözlemci sunulur:
+Geliştirici araçları, Nexus'un yaşam döngüsü gözlemleme sistemi üzerine
+kuruludur. `nexus/lifecycle.ts` içinde üç yerleşik gözlemci sunulur:
 
-| Gözlemci                | Amaç                                                   |
-| ----------------------- | ------------------------------------------------------ |
-| `AuditObserver`         | Her sağlayıcı yaşam döngüsü olayını denetler           |
-| `MemoryObserver`        | Sağlayıcı başına bellek büyümesini izler               |
-| `PerformanceObserver`   | Çözümleme sürelerini izler                             |
+| Gözlemci                | Amaç                                                 |
+| ----------------------- | ---------------------------------------------------- |
+| `AuditObserver`         | Her sağlayıcı yaşam döngüsü olayını denetler         |
+| `MemoryObserver`        | Sağlayıcı başına bellek artışını takip eder          |
+| `PerformanceObserver`   | Çözümleme sürelerini takip eder                      |
 
-Gözlemcileri `LifecycleManager` aracılığıyla ekleyin:
+Çözümleme kancalarını `container.on(event, hook)` / `container.off(event, hook)`
+(veya `container.addLifecycleHook(...)`) ile doğrudan çalışan bir `Container`
+örneğine bağlayın:
 
 ```typescript
 import {
-  LifecycleManager,
-  AuditObserver,
-  PerformanceObserver,
   LifecycleEvent,
   type LifecycleEventData,
-  type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';
 
-const manager = new LifecycleManager();
-manager.addObserver(new AuditObserver());
-manager.addObserver(new PerformanceObserver());
+const onBeforeResolve = (data: LifecycleEventData) => {
+  // inspect data.token / data.metadata / data.timestamp
+};
 
-manager.on(LifecycleEvent.BeforeResolve, (data: LifecycleEventData) => {
-  // …
-});
+container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
+// Later:
+container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-Çözümleme olayları `BeforeResolve` (`'resolve:before'`), `AfterResolve` (`'resolve:after'`) ve `ResolveFailed` (`'resolve:failed'`) şeklindedir — konteyner, örnek, modül, önbellek, kapsam ve ara yazılım olayları için `src/nexus/lifecycle.ts` içindeki tam `LifecycleEvent` haritasına bakın.
+> **`LifecycleManager` bağımsızdır:** Her `Container`, özel bir
+> `LifecycleManager` örneğine sahiptir ve `v0.4.46` sürümünde
+> `getLifecycleManager()` ya da `addObserver()` metotlarını dışa açmaz.
+> `AuditObserver` / `MemoryObserver` / `PerformanceObserver` ile bağımsız bir
+> `new LifecycleManager()` oluşturmak, olayları `container.on(...)` üzerinden
+> içine yönlendirmediğiniz sürece mevcut bir `Container` örneğinden
+> **otomatik olarak olay almayacaktır**.
+
+Çözümleme olayları `BeforeResolve` (`'resolve:before'`), `AfterResolve`
+(`'resolve:after'`) ve `ResolveFailed` (`'resolve:failed'`) olaylarıdır —
+kapsayıcı, örnek (instance), modül, önbellek (cache), kapsam (scope) ve
+ara katman (middleware) olayları için `src/nexus/lifecycle.ts` dosyasındaki
+tam `LifecycleEvent` eşlemesine bakın.
 
 ## Üretim ortamı rehberi {#production-guidance}
 
 Gözlemcileri yalnızca şu durumlarda etkinleştirin:
 
-- Belirli bir sorunu teşhis ederken (yavaş başlangıç, şüpheli bellek sızıntısı, gizemli çözümleme).
-- Ekstra kaynak boşluğuna sahip kontrollü bir ortamda çalışırken.
-- Sınırlı bir süre için, ardından devre dışı bırakmak üzere.
+- Belirli bir sorunu teşhis ederken (yavaş başlangıç, bellek sızıntısı şüphesi,
+  belirsiz çözümleme).
+- Ek kaynak payına sahip kontrollü bir ortamda çalışırken.
+- Sınırlı bir süre boyunca; ardından devre dışı bırakın.
 
-Gözlemciler çözümleme başına ek iş yükü ekler ve olay verilerini tutar; bu nedenle ek yük sıfır değildir. Ayrıntılı gözlemcilerin takılı olduğu uzun süre çalışan üretim süreçleri zamanla yavaşça bellek biriktirir — onları sınırlı bir zaman aralığı için ekleyin, ardından kaldırın.
+Gözlemciler her çözümleme başına ek iş yükü getirir ve olay verilerini tutar;
+bu nedenle ek yükleri sıfır değildir. Ayrıntılı gözlemcilerin bağlı olduğu uzun
+süreli üretim süreçleri zamanla bellek biriktirecektir — bunları yalnızca belirli
+bir zaman aralığı için bağlayın ve ardından kaldırın.
 
-## Kaçınılması gereken pratikler {#anti-patterns}
+## Kaçınılması gereken yaklaşımlar {#anti-patterns}
 
-- **Üretim ortamında ayrıntılı gözlemcileri varsayılan olarak açık bırakmak.** Bunlar bir çalışma zamanı gereksinimi değil, tanılama araçlarıdır.
-- **Çalışma zamanı kararlarını yönlendirmek için inceleme verilerini kullanmak.** Grafik ve gözlemci verileri kodun okuması için değil, *insanların tanı koyması* içindir. Uygulamanızın çalışma zamanında kendi DI grafiğini bilmesi gerekiyorsa, muhtemelen yapılandırmayı daha kötü bir biçimde yeniden icat etmişsinizdir.
+- **Üretim ortamında ayrıntılı gözlemcileri varsayılan olarak açık bırakmak.**
+  Bunlar teşhis araçlarıdır, çalışma zamanı gereksinimi değildir.
+- **Çalışma zamanı kararlarını içgözlem verilerine dayandırmak.** Graf ve
+  gözlemci verileri kodun okuması için değil, *insanların teşhis koyması* içindir.
+  Uygulamanızın çalışma zamanında kendi DI grafını bilmesi gerekiyorsa,
+  muhtemelen yapılandırmayı daha kötü bir biçimde yeniden icat etmişsinizdir.
 
 → [DI Genel Bakış](./overview.md) sayfasına dönün.

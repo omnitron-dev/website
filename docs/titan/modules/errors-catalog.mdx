@@ -70,9 +70,11 @@ What each module raises most often:
 | `titan-notifications` | notFound (1)                                                                            |    1   |
 | `titan-auth`          | — (uses bespoke subclasses below)                                                       |    0   |
 | `titan-cache`         | — (uses bespoke subclasses below)                                                       |    0   |
-| `titan-lock`          | — (uses FailureTracker windows + log)                                                  |    0   |
+| `titan-lock`          | — (`withLock` throws `Error` when `skipOnLockFailure: false`; tracks via `FailureTracker`) |    0   |
+| `titan-mailer`        | — (bespoke `MailDeliveryError`)                                                         |    0   |
 | `titan-metrics`       | — (records and continues, doesn't throw)                                                |    0   |
-| `titan-ratelimit`     | — (bespoke `RateLimitExceededError`)                                                   |    0   |
+| `titan-ratelimit`     | — (bespoke `RateLimitExceededError`)                                                    |    0   |
+| `titan-storage`       | — (bespoke `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`)                     |    0   |
 | `titan-telemetry-relay` | — (relays observability; doesn't throw user-visible)                                  |    0   |
 
 *Counts are static `throw Errors.X(...)` callsites in source; per-
@@ -125,7 +127,7 @@ try {
 | `LeaseLostError`               | `PostgresLeaseStore` observed lease expiry or preemption (`@omnitron-dev/titan-database/coordination`) |
 | `PluginValidationError`        | Kysera plugin configuration or execution rejected (`@omnitron-dev/titan-database/plugins`) |
 
-Both signal "don't proceed with the deploy" — the operator must
+The migration errors signal "don't proceed with the deploy" — the operator must
 investigate before retry.
 
 ### `titan-pm` {#titan-pm}
@@ -166,6 +168,8 @@ try {
 | `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Missing or invalid row-level-security tenant context |
 | `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Circular or unsatisfiable DI dependency graph |
 | `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Classified SMTP/outbox failure (`retryable` boolean; redacted details) |
+| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Diagnostic alert delivery failed across configured channels |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` | Ambiguous or unacknowledged S3 object write outcome; verify object state before retrying |
 | `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Browser lacks Web Locks / BroadcastChannel for multi-tab election |
 
 ### `titan-ratelimit` {#titan-ratelimit}

@@ -3,15 +3,17 @@ sidebar_position: 2
 id: "vi/deployment/docker"
 slug: "/vi/docs/deployment/docker"
 title: "Triển khai với Docker Compose"
-description: "Triển khai một stack do Omnitron giám sát bằng một tệp docker-compose duy nhất."
+description: "Triển khai một stack do Omnitron giám sát dưới dạng một tệp docker-compose duy nhất."
 locale: "vi"
 canonicalId: "deployment/docker"
-canonicalSha256: "f1d45b3be7786dbb"
+canonicalSha256: "3a4ff959231b73cc"
 ---
 
 # Triển khai với Docker Compose {#docker-compose}
 
-Con đường nhanh nhất từ `pnpm dev` đến "chạy trên máy chủ". Phù hợp cho môi trường staging, production trên một máy chủ đơn lẻ (single-host), môi trường demo và đồng bộ môi trường dev (dev parity).
+Con đường nhanh nhất từ `pnpm dev` đến "chạy trên máy chủ".
+Phù hợp cho môi trường staging, production trên một máy chủ đơn lẻ,
+môi trường demo và đồng bộ môi trường dev.
 
 ## Tệp compose tối giản {#the-minimal-compose-file}
 
@@ -84,9 +86,21 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` giữ daemon gắn với foreground của container để chính sách khởi động lại (restart policy) của Docker hoạt động.
+`omnitron up --foreground` giữ cho daemon gắn với tiến trình
+foreground của container để chính sách khởi động lại của Docker hoạt động.
 
-> **Giao diện Console UI (cổng 9800) được phục vụ bởi một container `omnitron-nginx` riêng biệt do daemon cấp phát qua Docker API**, chứ không phải bởi chính tiến trình daemon. Các cổng riêng của daemon là: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC), `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`). Nginx proxy `9800 → 9801/9802` thông qua `host.docker.internal`. Nếu bạn chạy daemon bên trong container này và muốn nó quản lý các container hạ tầng/console cùng cấp (sibling), hãy mount Docker socket (`/var/run/docker.sock`) và kết nối tới daemon trên host. Thay vào đó, nhiều bản triển khai đơn container chạy daemon với `--no-infra` và đặt nginx riêng của họ ở phía trước (dịch vụ `nginx` bên dưới).
+> **Console UI (cổng 9800) được phục vụ bởi một container
+> `omnitron-nginx` riêng biệt do daemon cấp phát thông qua
+> Docker API**, chứ không phải bởi chính tiến trình daemon. Các cổng riêng
+> của daemon là: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
+> `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
+> Nginx proxy `9800 → 9801/9802` thông qua `host.docker.internal`. Nếu
+> bạn chạy daemon bên trong container này và muốn nó quản lý các
+> container hạ tầng/console ngang hàng, hãy gắn Docker socket
+> (`/var/run/docker.sock`) và truy cập daemon trên máy chủ host. Thay vào đó,
+> nhiều bản triển khai trên một container chạy daemon với
+> `--no-infra` và đặt nginx riêng của họ ở phía trước (dịch vụ `nginx`
+> bên dưới).
 
 ## Tệp Dockerfile {#the-dockerfile}
 
@@ -115,7 +129,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps
@@ -136,14 +152,19 @@ CMD ["pnpm", "omnitron", "up", "--foreground"]
 
 Các lựa chọn chính:
 
-- **Đa giai đoạn (Multi-stage)**: các build artefact được giữ lại ở giai đoạn builder; image runtime vẫn nhỏ gọn (~150 MB).
-- **`tini` ở PID 1**: thu dọn (reap) các tiến trình zombie từ worker được fork; chuyển tiếp tín hiệu (signal) đúng cách tới daemon.
-- **Người dùng không có quyền root (Non-root user)**: tăng cường bảo mật (hardening) tiêu chuẩn.
-- **Không chạy `npm install` lúc runtime**: đảm bảo image có tính nhất quán và dự đoán được.
+- **Multi-stage**: các tạo phẩm build được giữ lại ở stage
+  builder; runtime image giữ kích thước nhỏ (~150 MB).
+- **`tini` PID 1**: thu dọn các tiến trình zombie từ các worker được fork;
+  chuyển tiếp tín hiệu chính xác đến daemon.
+- **Người dùng non-root**: tăng cường bảo mật tiêu chuẩn.
+- **Không chạy `npm install` lúc runtime**: image có tính dự đoán cao.
 
 ## Tệp `.env` {#env-file}
 
-Tạo các chuỗi bí mật (secret) ngẫu nhiên trong shell của bạn và ghi các giá trị nguyên văn vào `.env` (Docker Compose **không** thực thi các phép thế shell `$(...)` bên trong tệp `.env` — việc đặt `$(openssl ...)` vào `.env` sẽ khiến chuỗi lệnh nguyên văn đó trở thành mật khẩu của bạn):
+Tạo các secret ngẫu nhiên trong shell của bạn và ghi các giá trị thực tế vào `.env`
+(Docker Compose **không** thực thi các phép thế shell `$(...)` bên trong tệp `.env`
+— việc đặt `$(openssl ...)` vào `.env` sẽ gán chính chuỗi lệnh đó
+làm mật khẩu của bạn):
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -153,19 +174,22 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
   "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` tự động nạp `.env` từ thư mục làm việc. Đối với các bản triển khai thực tế, hãy lấy giá trị từ trình quản lý secret (secret manager) và truyền dưới dạng biến môi trường khi khởi động container.
+`docker compose` tự động tải `.env` từ thư mục làm việc.
+Đối với các bản triển khai thực tế, hãy lấy từ một trình quản lý secret và truyền vào
+dưới dạng biến môi trường khi khởi động container.
 
 ## Các volume {#volumes}
 
-Ba volume bền vững (persistent volume):
+Ba volume lưu trữ bền vững:
 
-| Volume | Điểm gắn (Mount) | Mục đích |
+| Volume | Điểm gắn | Mục đích |
 | ------ | ----- | ------- |
 | `pg-data` | `/var/lib/postgresql/data` | Dữ liệu Postgres |
-| `redis-data` | `/data` | Các bản snapshot Redis |
-| `omnitron-data` | `/var/lib/omnitron` | Trạng thái daemon (`OMNITRON_HOME`): trạng thái SQLite tại `data/daemon-state.db`, secrets, logs |
+| `redis-data` | `/data` | Các bản snapshot của Redis |
+| `omnitron-data` | `/var/lib/omnitron` | Trạng thái daemon (`OMNITRON_HOME`): trạng thái SQLite tại `data/daemon-state.db`, các secret, log |
 
-**Hãy sao lưu `pg-data` thường xuyên** — đó là volume duy nhất mà việc mất dữ liệu sẽ gây ra thảm họa. Phần còn lại có thể được tái tạo.
+**Sao lưu `pg-data` thường xuyên** — đó là volume duy nhất mà việc
+mất dữ liệu sẽ gây ra thảm họa. Phần còn lại có thể được tái tạo.
 
 ```bash
 # Backup
@@ -175,7 +199,7 @@ docker compose exec postgres pg_dumpall -U platform > backup.sql
 docker compose exec app omnitron backup create
 ```
 
-## Build + đóng gói triển khai {#build--ship}
+## Build + triển khai {#build--ship}
 
 ```bash
 # Build local:
@@ -189,7 +213,7 @@ docker push registry.example.com/platform:$(git rev-parse --short HEAD)
 ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 ```
 
-## Kiểm tra sức khỏe (Health checks) {#health-checks}
+## Kiểm tra tình trạng (Health checks) {#health-checks}
 
 Cấu hình `healthcheck` trong compose cho container ứng dụng:
 
@@ -206,9 +230,10 @@ services:
 
 `omnitron ping` trả về 0 khi có thể kết nối tới daemon.
 
-## Ghi nhật ký (Logging) {#logging}
+## Ghi log {#logging}
 
-Log của ứng dụng đi ra stdout (định dạng pino JSON); compose chuyển tiếp tới logging driver của nó:
+Log ứng dụng đi ra stdout (pino JSON); compose chuyển tiếp tới
+logging driver của nó:
 
 ```yaml
 services:
@@ -220,7 +245,8 @@ services:
         max-file: '10'
 ```
 
-Đối với môi trường production, hãy đẩy log tới Loki / Datadog / Cloudwatch thông qua docker logging driver:
+Đối với môi trường production, hãy chuyển tiếp tới Loki / Datadog / Cloudwatch thông qua
+docker logging driver:
 
 ```yaml
 services:
@@ -246,11 +272,12 @@ services:
           memory: 512M
 ```
 
-`docker compose up` tôn trọng các giá trị này như giới hạn mềm (soft limit); `docker swarm deploy` thực thi chúng một cách nghiêm ngặt.
+`docker compose up` áp dụng các thông số này như giới hạn mềm; `docker swarm
+deploy` thực thi bắt buộc chúng.
 
 ## Cập nhật stack {#updating-the-stack}
 
-Cập nhật cuốn chiếu không gián đoạn (zero-downtime rolling update) trên một máy chủ đơn lẻ:
+Cập nhật cuốn chiếu không thời gian chết trên một máy chủ đơn lẻ:
 
 ```bash
 # Pull the new image:
@@ -260,13 +287,18 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Để thay thế worker không gián đoạn mà không cần khởi động lại container, hãy nhắm tới một ứng dụng cụ thể ở chế độ bootstrap bằng lệnh `omnitron reload <app>`:
+Để thay thế worker không thời gian chết mà không cần khởi động lại container, hãy nhắm tới một
+ứng dụng ở chế độ bootstrap cụ thể bằng lệnh `omnitron reload <app>`:
 
 ```bash
 docker compose exec app omnitron reload my-api
 ```
 
-Việc truyền một `<app>` cụ thể sẽ gọi `reloadApp`, thực hiện tải lại worker cuốn chiếu cho các ứng dụng ở chế độ bootstrap (với cơ chế rút kết nối không gián đoạn — zero-downtime draining — trên các pool nhiều instance) và quay về khởi động lại tiêu chuẩn trong chế độ classic. Việc bỏ qua `<app>` (hoặc truyền `all`) sẽ gọi `restartAll()`, khởi động lại mọi ứng dụng thay vì thực hiện tải lại cuốn chiếu.
+Việc truyền một `<app>` cụ thể sẽ gọi `reloadApp`, thực hiện tải lại worker
+cuốn chiếu cho các ứng dụng ở chế độ bootstrap (với cơ chế rút kết nối không thời gian chết trên các pool
+đa thực thể) và quay về khởi động lại tiêu chuẩn trong chế độ classic. Bỏ qua `<app>` (hoặc
+truyền `all`) sẽ gọi `restartAll()`, khởi động lại mọi ứng dụng thay vì thực hiện
+tải lại cuốn chiếu.
 
 ## Compose cho môi trường dev {#compose-for-dev}
 
@@ -300,17 +332,23 @@ docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## Những gì phương án này chưa cung cấp {#what-this-doesnt-give-you}
+## Những gì giải pháp này không cung cấp {#what-this-doesnt-give-you}
 
-- **Đa máy chủ (Multi-host)** — cho nhu cầu đó, hãy dùng `docker swarm deploy` hoặc chuyển sang Kubernetes.
-- **Tự động co giãn (autoscaling) theo từng ứng dụng** dựa trên chỉ số CPU/bộ nhớ — bộ tự động co giãn của Omnitron hoạt động bên trong daemon, không phải ở cấp độ container.
-- **TLS / DNS được quản lý** — hãy đặt nginx-proxy / Caddy / Traefik ở phía trước, hoặc dùng một trình cân bằng tải (LB) được quản lý.
-- **Đa vùng (Multi-region)** — triển khai theo từng vùng; điều phối qua DNS hoặc chế độ cluster của Omnitron.
+- **Đa máy chủ (Multi-host)** — cho nhu cầu đó, hãy dùng `docker swarm deploy` hoặc chuyển sang
+  Kubernetes.
+- **Tự động mở rộng theo từng ứng dụng** dựa trên các chỉ số CPU/bộ nhớ —
+  bộ tự động mở rộng của Omnitron hoạt động bên trong daemon, không phải ở
+  cấp độ container.
+- **TLS / DNS được quản lý** — hãy đặt nginx-proxy / Caddy / Traefik
+  ở phía trước, hoặc dùng một bộ cân bằng tải (LB) được quản lý.
+- **Đa vùng (Multi-region)** — triển khai theo từng vùng; điều phối thông qua DNS hoặc
+  chế độ cluster của Omnitron.
 
-Đối với các nhu cầu đó, hãy xem [Kubernetes](./kubernetes.md) hoặc [Cụm (Cluster) + Fleet](./../omnitron/cluster.md).
+Đối với các nhu cầu đó, hãy xem [Kubernetes](./kubernetes.md) hoặc
+[Cluster + Fleet](./../omnitron/cluster.md).
 
 ## Xem thêm {#see-also}
 
 - [Tổng quan về triển khai](./index.md)
-- [Các thực hành tốt nhất](./../omnitron/best-practices.md)
-- [Cấu hình](./../omnitron/configuration.md) — tài liệu tham khảo `omnitron.config.ts`
+- [Các phương pháp hay nhất](./../omnitron/best-practices.md)
+- [Cấu hình](./../omnitron/configuration.md) — tài liệu tham chiếu `omnitron.config.ts`

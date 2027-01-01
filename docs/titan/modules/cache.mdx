@@ -101,7 +101,7 @@ TitanCacheModule.forRootAsync({
 | `maxSize`               | `number` (must be `> 0`; `LRUCache`/`LFUCache` throw `RangeError` otherwise) | `1_000`       |
 | `evictionPolicy`        | `'lru' \| 'lfu'` implemented; other declared values select LRU                             | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms)                                                               | —             |
+| `statsInterval`         | `number` (ms — declared as `NOT IMPLEMENTED` in `v0.4.46`)                  | —             |
 | `partitions`            | `ICachePartition[]`                                                         | —             |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — declared option; not automatically run                                                   | —             |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |
@@ -109,7 +109,7 @@ TitanCacheModule.forRootAsync({
 | `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; declared `lz4` currently uses deflate                        | `'none'`      |
 | `ttlCleanupInterval`    | `number` (ms — wheel-timer bucket size)                                     | —             |
 | `wheelTimerBuckets`     | `number`                                                                    | —             |
-| `staleWhileRevalidate`  | `number` — declared but not consumed                                             | —             |
+| `staleWhileRevalidate`  | `number` — declared as `NOT IMPLEMENTED` (along with `ICacheGetOptions.onExpire` and `IMultiTierCacheOptions.readStrategy`) | — |
 | `backgroundRefresh`     | `boolean` — declared but not consumed                                                                   | —             |
 | `isGlobal`              | `boolean`                                                                   | `false`       |
 
@@ -378,6 +378,8 @@ stampede suppression, custom L2 backends and serialization:
 | --- | --- |
 | `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Build `titan-health` indicators reporting hit rate, size and L2 availability |
 | `Singleflight` / `AsyncMutex` | Deduplicate concurrent cache-miss loaders per key and serialize critical sections |
+| `CacheAdapter` / `createTtlCalculator` | Adapter bridging a named cache to `ICacheAdapter` (`CACHE_ADAPTER_TOKEN`, `CACHE_ADAPTER_OPTIONS_TOKEN`, `DEFAULT_CACHE_NAME`) and dynamic TTL calculator helper |
+| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Register feature-scoped named cache tokens (`CacheModule` is exported as an alias for `TitanCacheModule`) |
 | `MemoryL2Adapter` / `LFUCache` | In-process L2 adapter (useful in multi-tier tests) and LFU eviction strategy |
 | `createMessagePackSerializer` | Compact MessagePack serializer for L2 storage |
 | `WheelTimer` / `HierarchicalWheelTimer` | Low-overhead TTL expiration wheels |
@@ -403,6 +405,9 @@ stampede suppression, custom L2 backends and serialization:
 | `CACHE_SERVICE_TOKEN`          | Resolve `ICacheService`                          |
 | `CACHE_DEFAULT_TOKEN`          | Resolve the default `ICache` instance directly   |
 | `CACHE_OPTIONS_TOKEN`          | Resolved options bundle                          |
+| `CACHE_ADAPTER_TOKEN`          | Resolve `CacheAdapter`                           |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`  | Resolved `ICacheAdapterOptions`                  |
+| `DEFAULT_CACHE_NAME`           | Default cache name constant (`'default'`)        |
 | `getCacheToken(name)`          | Token for a named cache (advanced injection)     |
 
 ## Lifecycle {#lifecycle}

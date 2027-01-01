@@ -6,14 +6,14 @@ title: "Registro de logs"
 description: "Registro de logs estruturado baseado em pino com loggers filhos, transportes e processadores."
 locale: "pt-br"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
 # Registro de logs {#logging}
 
-`LoggerModule` é um dos dois módulos principais carregados automaticamente com toda
-aplicação Titan (o outro é `ConfigModule`). Desabilite com
-`disableCoreModules: true` se você precisar fornecer o seu próprio.
+O `LoggerModule` é um dos serviços principais carregados automaticamente com toda
+aplicação Titan (junto com o `ConfigModule` e o singleton `Netron` de `NETRON_TOKEN`).
+Desabilite com `disableCoreModules: true` se você precisar fornecer o seu próprio.
 
 ```typescript
 import {
@@ -72,7 +72,7 @@ interface ILogger {
 > estruturados **primeiro** e depois a mensagem: `logger.info({ userId }, 'login')`.
 > Uma chamada apenas com string também funciona: `logger.info('login')`.
 
-## Uso mínimo {#the-minimal-usage}
+## O uso mínimo {#the-minimal-usage}
 
 ```typescript
 import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
@@ -92,7 +92,7 @@ class UsersService {
 }
 ```
 
-Saída (JSON, com formatação pino):
+Saída (JSON, com formatação do pino):
 
 ```json
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
@@ -105,11 +105,11 @@ Três motivos:
 1. **Capacidade de busca.** Uma linha de log é um objeto JSON com campos
    nomeados. `level=error service=users method=findById userId=u_42`
    pode ser consultado; uma string de texto livre, não.
-2. **Propagação de contexto.** Um logger filho herda o contexto de seu
+2. **Propagação de contexto.** Um logger filho herda o contexto do seu
    pai. Um logger com escopo de requisição marca automaticamente cada log
-   com o ID de rastreamento, o ID de usuário e o ID de chamada.
+   com o ID de rastreamento (trace ID), o ID do usuário e o ID da chamada.
 3. **Desempenho.** O Pino é assíncrono e evita serialização JSON
-   no caminho crítico.
+   no caminho crítico (hot path).
 
 ## Definindo o nível {#setting-the-level}
 
@@ -119,19 +119,19 @@ LoggerModule.forRoot({
 })
 ```
 
-Sobrescritas de nível por contexto por meio de loggers filhos (`child` aceita
-um conjunto de opções que inclui `level` no pino).
+Substituições de nível por contexto por meio de loggers filhos (`child` aceita
+um objeto de opções que inclui `level` no pino).
 
-## Formato de saída (JSON ou formatado em dev) {#output-format-json-or-pretty-in-dev}
+## Formato de saída (JSON, ou formatado em desenvolvimento) {#output-format-json-or-pretty-in-dev}
 
 Por padrão, o logger escreve **JSON estruturado**, um registro por linha —
-o que coletores de logs (Loki, ELK, Datadog) esperam. Mantenha isso em produção.
+o que os coletores de logs (Loki, ELK, Datadog) esperam. Mantenha isso em produção.
 
-Para uma saída local mais legível para humanos, defina `prettyPrint` (ou o alias
-`pretty`, ou a chave `logger.prettyPrint` do ConfigService). O logger então
+Para uma saída local legível por humanos, defina `prettyPrint` (ou o alias
+`pretty`, ou a chave ConfigService `logger.prettyPrint`). O logger então
 usa [`pino-pretty`](https://github.com/pinojs/pino-pretty) — uma dependência
 declarada — como destino de stdout, produzindo linhas coloridas e
-legíveis. O pino-pretty escreve diretamente no fd 1:
+legíveis por humanos. O pino-pretty escreve diretamente no fd 1:
 
 ```typescript
 LoggerModule.forRoot({
@@ -145,12 +145,14 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` escolhe a saída formatada quando `prettyPrint === true`, quando
-o alias `pretty` é verdadeiro ou quando o ambiente é `development` e
-nenhuma das flags está explicitamente definida como `false`; caso contrário, permanece em
-JSON estruturado (a ramificação `prettyPrint` de `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Deixe desativado (JSON) em produção para que os coletores de logs possam analisar cada linha.
+O `LoggerService` escolhe a saída formatada (`prettyDecision()`) **apenas quando stdout
+é um TTY (`process.stdout.isTTY === true`)** e `prettyPrint === true`,
+`pretty === true` ou `environment === 'development'` (sem nenhuma das flags definida como
+`false`). Quando stdout **não** é um TTY (pipes, daemons, contêineres Docker
+sem um TTY), o `LoggerService` sempre recusa a saída formatada e mantém
+JSON estruturado (registrando um aviso único caso a saída formatada tenha sido solicitada
+explicitamente). Os timestamps formatados usam UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Deixe a saída formatada desativada em produção para que os coletores de logs possam analisar cada linha.
 
 Você ainda pode redirecionar a saída JSON pelo `pino-pretty` externamente se
 preferir (`node dist/main.js | npx pino-pretty`), já que o JSON do logger
@@ -163,7 +165,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -175,10 +177,16 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` resolve `LOGGER_SERVICE_TOKEN` **de forma preguiçosa (lazily)** por meio da
+referência reversa ao contêiner no primeiro acesso à propriedade e vincula `name || this.constructor.name`.
+Se a propriedade for lida dentro do construtor *antes* que o contêiner seja anexado
+à instância, ele retorna um null logger não armazenado em cache (leituras subsequentes pós-construção
+resolvem e armazenam em cache o logger filho real).
+
 ## Integração com rastreamento {#integration-with-tracing}
 
-Se um contexto de rastreamento estiver ativo, cada linha de log no mesmo
-escopo assíncrono pode carregar `traceId` e `spanId`. Conecte isso por meio de um
+Se um contexto de rastreamento estiver ativo, cada linha de log no mesmo escopo
+assíncrono poderá carregar `traceId` e `spanId`. Conecte isso por meio de um
 `ILogProcessor` que lê `currentTrace()`:
 
 ```typescript
@@ -199,13 +207,13 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Correlacione logs entre serviços pelo `traceId` no seu agregador de logs.
+Correlacione logs entre serviços por `traceId` no seu agregador de logs.
 
-## Utilitários {#helpers}
+## Auxiliares {#helpers}
 
 - `createNullLogger()` — retorna um `ILogger` que descarta
   tudo. Útil em testes.
-- `isLogger(value)` — type guard.
+- `isLogger(value)` — guarda de tipo (type guard).
 
 ## Tokens {#tokens}
 
@@ -213,12 +221,12 @@ Correlacione logs entre serviços pelo `traceId` no seu agregador de logs.
 | ------------------------------ | ------------------------------------ |
 | `LOGGER_TOKEN`                 | O `ILogger` padrão                   |
 | `LOGGER_SERVICE_TOKEN`         | O wrapper `LoggerService`            |
-| `LOGGER_OPTIONS_TOKEN`         | Conjunto de opções resolvidas        |
+| `LOGGER_OPTIONS_TOKEN`         | Pacote de opções resolvidas          |
 | `LOGGER_TRANSPORTS_TOKEN`      | Transportes registrados              |
 | `LOGGER_PROCESSORS_TOKEN`      | Processadores registrados            |
 
 ## Leia mais {#read-on}
 
-- [Transportes](./transports.md) — destinos plugáveis.
-- [Processadores](./processors.md) — pipeline de transformação / filtragem.
+- [Transportes](./transports.md) — destinos conectáveis.
+- [Processadores](./processors.md) — pipeline de transformação e filtragem.
 - [Loggers filhos](./child-loggers.md) — contexto vinculado.

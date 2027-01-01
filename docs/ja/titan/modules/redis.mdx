@@ -5,14 +5,14 @@ title: "titan-redis モジュール"
 description: "Titan アプリケーション内で Redis 接続を設定し、そのライフサイクルを管理します。"
 locale: "ja"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "3804f3e3df70b890"
+canonicalSha256: "9be0376790e35876"
 ---
 
 # titan-redis {#titan-redis}
 
 <span class="module-badge">公式 · @omnitron-dev/titan-redis</span>
 
-クラスタリング、Sentinel、TLS、複数の名前付きインスタンス、およびプラグイン可能な Lua スクリプトに対応した Redis 接続管理モジュールです。`titan-lock` および `titan-discovery` はこのモジュールを利用し、`titan-ratelimit` はデフォルトクライアントを使用できます。L2 キャッシュには `IL2CacheAdapter` が必要であり、通知トランスポートやワーカーには明示的な Redis クライアントが渡されます。これらの統合機能は、このモジュールをインポートするだけではインストールされません。
+クラスタリング、Sentinel、TLS、複数の名前付きインスタンス、およびプラグイン可能な Lua スクリプトに対応した Redis 接続管理モジュールです。`titan-lock` と `titan-discovery` はこのモジュールを利用し、`titan-ratelimit` はデフォルトクライアントを使用できます。L2 キャッシュには `IL2CacheAdapter` が必要であり、通知トランスポート／ワーカーは明示的な Redis クライアントを受け取ります。これらの統合機能は、このモジュールをインポートするだけではインストールされません。
 
 ```bash
 pnpm add @omnitron-dev/titan-redis
@@ -91,7 +91,7 @@ RedisModule.forRoot({
 })
 ```
 
-### 非同期設定と機能モジュール登録 {#async-configuration}
+### 非同期設定と機能登録 {#async-configuration}
 
 ```typescript
 RedisModule.forRootAsync({
@@ -105,63 +105,63 @@ RedisModule.forRootAsync({
 })
 ```
 
-`forRootAsync` は、`RedisOptionsFactory`（`createRedisOptions()`）を実装する `useClass` および `useExisting` もサポートしています。機能モジュールでは、`TitanRedisModule.forFeature(['cache', 'queue'])` を使用して選択した名前付きクライアントトークンを公開できます。
+`forRootAsync` は、`RedisOptionsFactory`（`createRedisOptions()`）を実装する `useClass` と `useExisting` もサポートしています。機能モジュールでは、`TitanRedisModule.forFeature(['cache', 'queue'])` を使用して、選択した名前付きクライアントトークンを公開できます。
 
 ## `RedisModuleOptions` {#redismoduleoptions}
 
-| オプション          | 型                                                                  |
-| ----------------- | ------------------------------------------------------------------- |
-| `config`          | `IRedisClientOptions` — 単一クライアント設定                        |
-| `clients`         | `IRedisClientOptions[]` — 複数の名前付きクライアント                |
-| `commonOptions`   | `Partial<IRedisClientOptions>` — すべてのクライアントに適用         |
-| `closeClient`     | `boolean` — モジュール終了時に接続を閉じる（デフォルト: `true`）    |
-| `shutdownTimeout` | `number` — QUIT 確認応答のタイムアウト（ミリ秒、デフォルト: `5000`、`0` で即時切断） |
-| `readyLog`        | `boolean` — 各クライアントが 'ready' を発行した際にログ出力         |
-| `errorLog`        | `boolean` — 接続エラー時にログ出力                                  |
-| `logger`          | `ILogger` — デフォルトロガーを上書き                                |
-| `onError`         | `(error, client) => void` — グローバルエラーコールバック            |
-| `onClientCreated` | `(client) => void`                                                  |
-| `onClientDestroyed` | `(namespace) => void`                                             |
-| `healthCheck`     | `{ enabled?, timeout?, interval? }`                                 |
-| `scripts`         | `Array<{ name, path?, content? }>` — プリロードする Lua スクリプト  |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`         |
-| `isGlobal`        | `boolean`                                                           |
+| オプション | 型 |
+| --- | --- |
+| `config` | `IRedisClientOptions` — 単一クライアント設定 |
+| `clients` | `IRedisClientOptions[]` — 複数の名前付きクライアント |
+| `commonOptions` | `Partial<IRedisClientOptions>` — すべてのクライアントに適用 |
+| `closeClient` | `boolean` — モジュール終了時にクローズするかどうか（デフォルト: `true`） |
+| `shutdownTimeout` | `number` — QUIT 確認応答のタイムアウト（ミリ秒、デフォルト: `5000`、`0` で即座に切断） |
+| `readyLog` | `boolean` — 各クライアントが `'ready'` を発行した際にログ出力 |
+| `errorLog` | `boolean` — 接続エラー時にログ出力 |
+| `logger` | `ILogger` — デフォルトロガーを上書き |
+| `onError` | `(error, client) => void` — グローバルエラーコールバック |
+| `onClientCreated` | `(client) => void` |
+| `onClientDestroyed` | `(namespace) => void` |
+| `healthCheck` | `{ enabled?, timeout?, interval? }` |
+| `scripts` | `Array<{ name, path?, content? }>` — 事前ロードする Lua スクリプト |
+| `pool` | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }`（宣言・予約済み、`v0.4.46` では未使用） |
+| `isGlobal` | `boolean` |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
 
-| オプション              | 型                                                                | デフォルト    |
-| ----------------------- | ----------------------------------------------------------------- | ------------- |
-| `namespace`             | `string`                                                          | `'default'`   |
-| `url`                   | `string` — 接続 URI（`redis://` / `rediss://`）                   | —             |
-| `host`                  | `string`                                                          | `'localhost'` |
-| `port`                  | `number`                                                          | `6379`        |
-| `db`                    | `number` — DB インデックス                                        | `0`           |
-| `path`                  | `string` — Unix ソケットパス（host/port の代替）                  | —             |
-| `password`              | `string`                                                          | —             |
-| `username`              | `string` — Redis 6+ ACL ユーザー名                                | —             |
-| `name`                  | `string` — `CLIENT LIST` に表示される接続名                       | —             |
-| `lazyConnect`           | `boolean` — 最初のコマンド実行まで接続を遅延                      | `true`        |
-| `enableReadyCheck`      | `boolean` — 'ready' になるまで待機してから返却                    | `true`        |
-| `enableOfflineQueue`    | `boolean` — 切断中にコマンドをバッファリング                      | `true`        |
-| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — ioredis へ転送されるオプション | — |
-| `connectTimeout`        | `number`（ミリ秒。起動時の準備完了待機は `healthCheck.timeout`、次にテスト外では `15_000` / テスト内では `10_000` にフォールバック） | `10_000` |
-| `commandTimeout`        | `number`（ミリ秒）                                                | —             |
-| `keepAlive`             | `number`（ミリ秒）                                                | —             |
-| `maxRetriesPerRequest`  | `number \| null`                                                  | `3`           |
-| `retryStrategy`         | `(times) => number \| null`                                       | 指数バックオフ |
-| `onClientCreated`       | `(client) => void` — クライアントごとのフック                     | —             |
-| `cluster`               | `IRedisClusterOptions`（`clusterRetryStrategy`、`scaleReads: 'master' \| 'slave' \| 'all'` をサポート） | — |
-| `sentinels`             | `Array<{ host, port }>`                                           | —             |
-| `sentinelName`          | `string`                                                          | —             |
-| `tls`                   | `IRedisTlsOptions`                                                | —             |
+| オプション | 型 | デフォルト |
+| --- | --- | --- |
+| `namespace` | `string` | `'default'` |
+| `url` | `string` — 接続 URI（`redis://` / `rediss://`） | — |
+| `host` | `string` | `'localhost'` |
+| `port` | `number` | `6379` |
+| `db` | `number` — DB インデックス | `0` |
+| `path` | `string` — Unix ソケットパス（host/port の代替） | — |
+| `password` | `string` | — |
+| `username` | `string` — Redis 6 以降の ACL ユーザー名 | — |
+| `name` | `string` — `CLIENT LIST` に表示される接続名 | — |
+| `lazyConnect` | `boolean` — 最初のコマンド実行まで接続を遅延 | `true` |
+| `enableReadyCheck` | `boolean` — `'ready'` になるまで待機してから返却 | `true` |
+| `enableOfflineQueue` | `boolean` — 切断中にコマンドをバッファリング | `true` |
+| `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — 転送される ioredis オプション | — |
+| `connectTimeout` | `number`（ms。起動時の準備完了待機は `healthCheck.timeout` にフォールバックし、その後テスト外では `15_000`、テスト内では `10_000` になります） | `10_000` |
+| `commandTimeout` | `number`（ms） | — |
+| `keepAlive` | `number`（ms） | — |
+| `maxRetriesPerRequest` | `number \| null` | `3` |
+| `retryStrategy` | `(times) => number \| null` | 指数バックオフ |
+| `onClientCreated` | `(client) => void` — クライアントごとのフック | — |
+| `cluster` | `IRedisClusterOptions`（`clusterRetryStrategy`、`scaleReads: 'master' \| 'slave' \| 'all'` をサポート） | — |
+| `sentinels` | `Array<{ host, port }>` | — |
+| `sentinelName` | `string` | — |
+| `tls` | `IRedisTlsOptions` | — |
 
-（`protocol?: 2 | 3` は `IRedisClientOptions` に宣言されていますが、`v0.4.46` 時点では `NOT IMPLEMENTED` とマークされています。）
+（`protocol?: 2 | 3` は `IRedisClientOptions` で宣言されていますが、`v0.4.46` では `NOT IMPLEMENTED` とマークされています。）
 
-オプションの転送では未指定のフィールドが省略されるため（`exactOptionalPropertyTypes` との互換性あり）、省略されたオプションが `commonOptions` やドライバのデフォルト値を上書きすることはありません。一方、明示的な `false`、`0`、または `null` の設定（例: `maxRetriesPerRequest: null`）はそのまま保持され、Cluster ノードのデフォルト値は `redisOptions` 配下にルーティングされます。
+オプションの転送では未指定のフィールドが省略されるため（`exactOptionalPropertyTypes` と互換）、省略されたオプションが `commonOptions` やドライバーのデフォルト値を上書きすることはありません。一方、明示的な `false`、`0`、または `null` の設定（たとえば `maxRetriesPerRequest: null`）はそのまま保持され、Cluster ノードのデフォルト値は `redisOptions` 配下にルーティングされます。
 
 ## `RedisService` — 高レベル API {#redisservice--the-high-level-api}
 
-クライアントを直接管理することなく 1 行で操作を実行できる、デフォルトで注入されるサービスです。
+クライアントを直接管理せずに 1 行で操作を実行するための、インジェクトされるデフォルトサービスです。
 
 ```typescript
 import { RedisService, REDIS_MANAGER } from '@omnitron-dev/titan-redis';
@@ -179,16 +179,16 @@ class CartService {
 
 ### 接続ヘルパー {#connection-helpers}
 
-| メソッド                                            | 目的                                             |
-| --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | 名前空間でクライアントを取得                     |
-| `getOrThrow(namespace?)`                            | クライアントを取得、または `TitanError`（`ErrorCode.NOT_FOUND`）をスロー |
-| `getOrNil(namespace?)`                              | クライアントを取得、または `null` を返却         |
-| `ping(namespace?)`                                  | ヘルスチェック（`boolean` を返却）               |
-| `isReady(namespace?)`                               | 同期的な準備完了チェック                         |
-| `pipeline(namespace?)` / `multi(namespace?)`        | バッチパイプライン / トランザクション            |
-| `createSubscriber(namespace?)`                      | Pub/Sub 用にクライアントを複製                   |
-| `publish(channel, message, namespace?)`             | チャンネルへメッセージを発行                     |
+| メソッド | 用途 |
+| --- | --- |
+| `getClient(namespace?)` | 名前空間を指定してクライアントを取得 |
+| `getOrThrow(namespace?)` | クライアントを取得、存在しない場合は `TitanError`（`ErrorCode.NOT_FOUND`）をスロー |
+| `getOrNil(namespace?)` | クライアントを取得、存在しない場合は `null` を返却 |
+| `ping(namespace?)` | ヘルスチェック（`boolean` を返却） |
+| `isReady(namespace?)` | 同期的な準備完了チェック |
+| `pipeline(namespace?)` / `multi(namespace?)` | バッチパイプライン / トランザクション |
+| `createSubscriber(namespace?)` | Pub/Sub 用にクライアントを複製 |
+| `publish(channel, message, namespace?)` | チャンネルへパブリッシュ |
 
 ### 文字列、カウンター、有効期限 {#strings-counters-expiry}
 
@@ -202,11 +202,11 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 
 ### ハッシュ / セット / リスト / ソート済みセット / ストリーム {#hashes--sets--lists--sorted-sets--streams}
 
-`RedisService` は一般的なすべての ioredis メソッドを直接プロキシします：`hget`、`hset`、`hgetall`、`hdel`、`hexists`、`hincrby`、`hincrbyfloat`、`hlen`、`hkeys`、`hvals`、`hmset`、`hmget`、`sadd`、`srem`、`smembers`、`sismember`、`lpush`、`rpush`、`lpop`、`rpop`、`lrange`、`llen`、`ltrim`、`zadd`、`zrem`、`zrange`、`zrevrange`、`zcard`、`zscore`、`zincrby`、`zrangebyscore`、`zrevrangebyscore`、`zremrangebyscore`、`zcount`、`zremrangebyrank`、`zrank`、`zrevrank`、`xadd`（オプションの `trim?: XAddTrim` をサポート）、`xgroup`、`xreadgroup`、`xack`、`xlen`、`xrange`、`xread`、`xtrim`、さらに `scan`、`eval`、`evalsha`、`flushdb`、`flushall`、および Pub/Sub ヘルパーの `subscribeClient`、`unsubscribeClient`、`psubscribeClient`、`punsubscribeClient` を提供します。各メソッドは、デフォルト以外のクライアントを対象とするためのオプションの末尾引数 `namespace?` を受け取ります。
+`RedisService` は、一般的なすべての ioredis メソッドを直接プロキシします。対象は `hget`、`hset`、`hgetall`、`hdel`、`hexists`、`hincrby`、`hincrbyfloat`、`hlen`、`hkeys`、`hvals`、`hmset`、`hmget`、`sadd`、`srem`、`smembers`、`sismember`、`lpush`、`rpush`、`lpop`、`rpop`、`lrange`、`llen`、`ltrim`、`zadd`、`zrem`、`zrange`、`zrevrange`、`zcard`、`zscore`、`zincrby`、`zrangebyscore`、`zrevrangebyscore`、`zremrangebyscore`、`zcount`、`zremrangebyrank`、`zrank`、`zrevrank`、`xadd`（オプションの `trim?: XAddTrim` 付き）、`xgroup`、`xreadgroup`、`xack`、`xlen`、`xrange`、`xread`、`xtrim` に加え、`scan`、`eval`、`evalsha`、`flushdb`、`flushall`、さらに Pub/Sub ヘルパーの `subscribeClient`、`unsubscribeClient`、`psubscribeClient`、`punsubscribeClient` です。各メソッドは、デフォルト以外のクライアントを対象とするために末尾にオプションの `namespace?` 引数を受け付けます。
 
 ### Lua スクリプト {#lua-scripts}
 
-動的に読み込むスクリプトの場合、`loadScript(name, content, namespace?)` はスクリプトを Redis に読み込み、`RedisManager` の名前付きスクリプトマップに `name` を登録せずにその SHA を返します。呼び出しには `evalsha(sha, keys, args)` を使用します：
+動的にロードされるスクリプトでは、`loadScript(name, content, namespace?)` を使うと、`RedisManager` の名前付きスクリプトマップに `name` を登録せずにスクリプトを Redis へロードして SHA を返します。実行するには `evalsha(sha, keys, args)` を呼び出します。
 
 ```typescript
 const sha = await this.redis.loadScript(
@@ -216,25 +216,25 @@ const sha = await this.redis.loadScript(
 const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-`RedisModule.forRoot({ scripts: [...] })` で事前宣言されたスクリプトは名前で登録され、起動時にプリロードされます。これらの事前宣言済みスクリプトを実行するには `runScript(name, keys, args)` を呼び出してください（Redis が `NOSCRIPT` で SHA をエビクションした場合、`runScript()` は自動的に再読み込みします）。
+`RedisModule.forRoot({ scripts: [...] })` で事前宣言されたスクリプトは、名前で登録されて起動時に事前ロードされます。これらの事前宣言済みスクリプトには `runScript(name, keys, args)` を呼び出してください（Redis が `NOSCRIPT` により SHA を破棄した場合、`runScript()` は自動的に再ロードします）。
 
 ### 運用ユーティリティ {#operational-utilities}
 
-`@omnitron-dev/titan-redis` は、安全なキーの反復処理、パイプラインの検証、リトライ戦略、および接続チェックのためのヘルパー関数もエクスポートしています：
+`@omnitron-dev/titan-redis` は、安全なキー反復、パイプライン検証、リトライ戦略、および接続チェックのためのヘルパー関数もエクスポートしています。
 
-| エクスポート | 目的 |
+| エクスポート | 用途 |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | `string[]` ページを生成するノンブロッキングのカーソル `SCAN` 非同期ジェネレーター（スタンドアロン / Sentinel クライアント向け、Cluster ではスロー） |
+| `scanRedisKeys(client, pattern, count?)` | `string[]` ページを yield するノンブロッキングのカーソル `SCAN` 非同期ジェネレーター（スタンドアロン / Sentinel クライアント向け、Cluster ではスロー） |
 | `escapeRedisGlob(literal)` | `SCAN` パターンを構築する前に glob メタ文字（`*`、`?`、`[`、`]`、`\`）をエスケープ |
-| `assertRedisPipelineResults(results, expectedCount)` | `pipeline.exec()` / `multi.exec()` バッチ内のすべてのコマンドが成功したことを検証する TypeScript アサーション（`void` を返却、`expectedCount` が必須） |
-| `createRetryStrategy(options?, maxDelay?)` | 指数バックオフによるリトライ戦略を構築（デフォルトは `retries: 10`、`minDelay: 100`、`maxDelay: 10_000`、`factor: 2`、`RedisManager` のデフォルトは `retries: Infinity`） |
+| `assertRedisPipelineResults(results, expectedCount)` | `pipeline.exec()` / `multi.exec()` バッチ内のすべてのコマンドが成功したことを検証する TypeScript アサーション（`void` を返し、`expectedCount` が必須） |
+| `createRetryStrategy(options?, maxDelay?)` | 指数バックオフのリトライ戦略を構築（デフォルトは `retries: 10`、`minDelay: 100`、`maxDelay: 10_000`、`factor: 2`、`RedisManager` のデフォルトは `retries: Infinity`） |
 | `getClientNamespace(options)` | 有効なクライアント名前空間を解決 |
-| `waitForConnection(client, timeoutMs?)` | 明示的なデッドライン付きで `'ready'` ステータスを待機 |
-| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | パブリックな同期接続およびトポロジーガード |
+| `waitForConnection(client, timeoutMs?)` | 明示的な期限付きで `'ready'` ステータスを待機 |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | 公開されている同期的な接続・トポロジガード |
 
 ## `RedisManager` — 低レベル API {#redismanager--low-level-api}
 
-生の ioredis クライアントが必要な場合（`RedisService` の型付きサーフェスに含まれない高度なコマンド、カスタム接続管理、動的なクライアント作成）に `@Inject(REDIS_MANAGER)` 経由で注入します。
+生の ioredis クライアントが必要な場合（`RedisService` の型付きサーフェスにない高度なコマンド、カスタム接続管理、動的なクライアント作成）に `@Inject(REDIS_MANAGER)` 経由でインジェクトします。
 
 ```typescript
 @Service({ name: 'analytics' })
@@ -249,19 +249,19 @@ class AnalyticsService {
 }
 ```
 
-| メソッド                                            | 目的                                             |
-| --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | パブリックな `IRedisClient`                      |
-| `getInternalClient(namespace?)`                     | 内部用 — フル ioredis サーフェス（`.call()` を含む） |
-| `getClients()`                                      | 登録されているすべてのクライアント               |
-| `hasClient(namespace?)`                             | 存在チェック                                     |
-| `createClient(options)`                             | 新しい名前付きクライアントを動的に作成           |
-| `destroyClient(namespace)`                          | クライアントを破棄                               |
-| `ping(namespace?)`                                  | 特定のクライアントに ping を送信                 |
-| `isHealthy(namespace?)`                             | ヘルスチェック                                   |
-| `healthCheck()`                                     | すべてのクライアントのヘルスとレイテンシを確認   |
-| `getScriptSha(scriptName, namespace?)`              | 事前宣言されたスクリプトの読み込み済み SHA を読み取り |
-| `runScript<T>(scriptName, keys, args, namespace?)`  | 事前宣言された名前付き Lua スクリプトを実行      |
+| メソッド | 用途 |
+| --- | --- |
+| `getClient(namespace?)` | 公開 `IRedisClient` |
+| `getInternalClient(namespace?)` | 内部用 — 完全な ioredis サーフェス（`.call()` を含む） |
+| `getClients()` | 登録済みのすべてのクライアント |
+| `hasClient(namespace?)` | 存在チェック |
+| `createClient(options)` | 新しい名前付きクライアントを動的に作成 |
+| `destroyClient(namespace)` | クライアントを破棄 |
+| `ping(namespace?)` | 特定のクライアントに ping を送信 |
+| `isHealthy(namespace?)` | ヘルスチェック |
+| `healthCheck()` | すべてのクライアントのヘルスとレイテンシ |
+| `getScriptSha(scriptName, namespace?)` | 事前宣言済みスクリプトのロード済み SHA を読み取り |
+| `runScript<T>(scriptName, keys, args, namespace?)` | 事前宣言済みの名前付き Lua スクリプトを実行 |
 
 ## デコレーター {#decorators}
 
@@ -285,11 +285,12 @@ class SessionsService {
 
 ### `@RedisCache(options?)` — メソッド {#rediscacheoptions--method}
 
-> **配線要件（3 つのメソッドデコレーター共通）:** `@RedisCache`、
-> `@RedisLock`、および `@RedisRateLimit` は、クラスインスタンス上の `this.redisManager ?? this.redisService ?? this.redis`
-> を参照します。`this` にこれらのプロパティがいずれも存在しない場合、
-> デコレーターはキャッシュ、ロック、またはレート制限を暗黙的にスキップし、
-> メソッドを直接呼び出します。
+> **ワイヤリング要件（3 つのメソッドデコレーターすべて）:** `@RedisCache`、
+> `@RedisLock`、および `@RedisRateLimit` は、クラスインスタンス上の
+> `this.redisManager ?? this.redisService ?? this.redis` を読み取ります。
+> これらのプロパティがいずれも `this` に存在しない場合、デコレーターは
+> キャッシュ、ロック、またはレート制限を暗黙的にスキップし、メソッドを
+> 直接呼び出します。
 
 ```typescript
 @Public()
@@ -297,16 +298,17 @@ class SessionsService {
 async findById(id: string) { /* … */ }
 ```
 
-オプション: `ttl`（秒）、`namespace`、`key`（文字列または関数）、
-`keyFn`（エイリアス）、`condition`（false の場合はスキップ）、`refresh`（読み取りをバイパスして
-常に再計算）。
+オプション：`ttl`（秒）、`namespace`、`key`（文字列または関数）、
+`keyFn`（エイリアス）、`condition`（false の場合はスキップ）、`refresh`（常に
+再計算し、読み取りをバイパス）。
 
 ### `@RedisLock(options?)` — メソッド {#redislockoptions--method}
 
-シンプルなケース向けの軽量なインラインロックです（デフォルト: `ttl: 10` 秒、
-`retries: 10`、`retryDelay: 100` ms）。`@RedisLock` は非アトミックな `GET` + `DEL`
-のペアでロックを解放する点にご注意ください。Lua によるアトミックな比較・削除の所有権管理や
-リース更新が必要な場合は、[`titan-lock`](./lock.mdx) をご使用ください。
+シンプルなケース向けの軽量なインラインロックです（デフォルト：`ttl: 10` 秒、
+`retries: 10`、`retryDelay: 100` ミリ秒）。`@RedisLock` は非アトミックな
+`GET` + `DEL` のペアでロックを解放する点にご注意ください。Lua による
+アトミックな比較・削除の所有権管理やリース延長が必要な場合は、
+[`titan-lock`](./lock.mdx) をご使用ください。
 
 ```typescript
 @Public()
@@ -322,7 +324,7 @@ async charge(id: string) { /* … */ }
 async search(q: string) { /* … */ }
 ```
 
-階層ベースやスライディングウィンドウ戦略には
+ティアベースやスライディングウィンドウ戦略には
 [`titan-ratelimit`](./ratelimit.mdx) をご使用ください。
 
 ## トークン {#tokens}
@@ -330,68 +332,72 @@ async search(q: string) { /* … */ }
 | トークン                               | 用途                                          |
 | -------------------------------------- | --------------------------------------------- |
 | `REDIS_MANAGER`                        | `RedisManager` インスタンス                   |
-| `REDIS_MODULE_OPTIONS`                 | 解決済みのオプションバンドル                  |
+| `REDIS_MODULE_OPTIONS`                 | 解決済みオプションバンドル                    |
 | `REDIS_DEFAULT_NAMESPACE`              | デフォルトの名前空間定数（`'default'`）       |
 | `getRedisClientToken(namespace?)`      | 名前付きクライアント用のトークン              |
 
 ## ライフサイクル {#lifecycle}
 
-モジュールのプロバイダーファクトリーは、コンシューマーがマネージャーを受け取る前に `RedisManager.init()` を呼び出します。
-これにより非遅延（non-lazy）クライアントが初期化され、宣言された Lua スクリプトが事前ロードされます。
-`TitanRedisModule.onStop()` は、依存モジュールが停止した後に `destroy()` を呼び出します。
-このモジュールを使用するアプリケーションでは、別途シャットダウンフックを追加する必要はありません。
-また、互換メソッドを明示的に呼び出すホスト向けに、マネージャーは `onModuleInit()` および `onModuleDestroy()` も公開しています。
+モジュールのプロバイダーファクトリーは、コンシューマーがマネージャーを受け取る前に
+`RedisManager.init()` を呼び出します。これにより非レイジーなクライアントが
+初期化され、宣言された Lua スクリプトがプリロードされます。`TitanRedisModule.onStop()` は、
+依存モジュールが停止した後に `destroy()` を呼び出します。このモジュールを使用する
+アプリケーションでは、追加のシャットダウンフックは不要です。また、マネージャーはこれらの
+互換メソッドを明示的に呼び出すホスト向けに `onModuleInit()` および `onModuleDestroy()` も
+公開しています。
 
-シャットダウン時には、準備完了（ready）状態のクライアントにのみ `QUIT` を送信し、その応答確認を最大 `shutdownTimeout`
-まで待機します。遅延（lazy）、接続中（connecting）、または再接続中（reconnecting）のクライアントは
-即座に切断されるため、アプリケーションの停止処理によって新しい Redis 接続が開始されることはありません。
-この制限時間は、並列で閉じられる各クライアントに個別に適用されます。
-タイムアウトまたは応答確認の失敗が発生した場合は名前空間とともにログに記録され、その後
-ソケットと再接続ループが閉じられます。これはシャットダウン時間に上限を設けるものであり、
-未確認のコマンドがサーバーに到達したことを保証するものではありません。
+シャットダウン時は、準備完了状態のクライアントにのみ `QUIT` を送信し、その確認応答を最大
+`shutdownTimeout` まで待機します。レイジー状態、接続中、または再接続中のクライアントは
+即座に切断されるため、アプリケーションの停止時に新しい Redis 接続が開始されることはありません。
+このタイムアウト期限は、並列にクローズされる各クライアントに個別に適用されます。
+タイムアウトや確認応答の失敗はその名前空間とともにログに記録され、その後ソケットと
+再接続ループが閉じられます。これによりシャットダウン時間の上限は保証されますが、未確認の
+コマンドがサーバーに到達したことを証明するものではありません。
 
-`destroyClient(namespace)` は同じクローズ処理を使用し、クローズに失敗した場合でも登録を削除して、
-呼び出し元に失敗を返します。`destroy()` は所有しているすべてのクライアントを閉じようとし、
-個別の失敗をログに記録します。`closeClient: false` が指定されている場合、
-呼び出し元が接続の管理責任を保持するため、明示的に接続を閉じる必要があります。
-`shutdownTimeout: 0` は即時切断を意図する場合にのみ設定し、それ以外の場合は `2147483647` 以下の有限の非負整数をご使用ください。
+`destroyClient(namespace)` も同じクローズ経路を使用し、クローズに失敗した場合でも
+登録を削除して、呼び出し元に失敗を返します。`destroy()` は所有しているすべての
+クライアントをクローズしようと試み、個別の失敗をログに記録します。`closeClient: false` の場合、
+呼び出し元が接続の管理責任を保持するため、明示的にクローズする必要があります。
+即座の切断を意図する場合にのみ `shutdownTimeout: 0` を設定し、それ以外の場合は
+`2147483647` 以下の有限な非負整数を指定してください。
 
 ## DB インデックス分離パターン {#db-index-isolation-pattern}
 
-同じ Redis インスタンス上に複数のサブシステムを同居させる場合は、
-1 つのインデックスを共有するのではなく、名前付きクライアントごとに DB インデックスで分離してください。
-一般的な構成例は次のとおりです。
+複数のサブシステムを同じ Redis インスタンス上に同居させる場合は、1 つのインデックスを
+共有するのではなく、名前付きクライアントごとに DB インデックスで分離してください。
+典型的な構成は次のとおりです。
 
 | DB | 用途例                                       |
 | -- | -------------------------------------------- |
-| 0  | デフォルトのアプリケーションデータ             |
-| 1  | キャッシュ（`titan-cache` 用の L2）          |
+| 0  | デフォルトのアプリケーションデータ           |
+| 1  | キャッシュ（`titan-cache` の L2）            |
 | 2  | キュー / メッセージング                      |
 | 3  | セッション                                   |
 | 4  | レート制限バケット                           |
 
-実行時に `SELECT` を切り替えるのではなく、名前空間ごとに明示的な `db` を指定した
-名前付きクライアントをご使用ください。実行時の `SELECT` は接続単位で適用されるため、
-コネクションプールの入れ替わりがある環境では挙動を把握しづらくなります。
+実行時に `SELECT` を切り替えるのではなく、名前空間ごとに明示的な `db` を設定した
+名前付きクライアントを使用してください。実行時の `SELECT` は接続単位で適用されるため、
+コネクションプールの入れ替わりがある状況では挙動の把握が困難になります。
 
 ## アンチパターン {#anti-patterns}
 
 - **クラスターの `multi()` におけるクロススロット操作。** クラスターモードでは
-  マルチスロットのトランザクションが禁止されています。`{hashtag}` を使ってキーを 1 つのスロットに固定するか、
-  単一のキーのみを扱う Lua スクリプトをご使用ください。
-- **すべてに 1 つのクライアントを使うこと。** Pub/Sub は購読側のクライアントで
+  マルチスロットのトランザクションが禁止されています。`{hashtag}` でキーを 1 つの
+  スロットに固定するか、1 つのキーのみを扱う Lua スクリプトを使用してください。
+- **すべてを 1 つのクライアントで処理すること。** Pub/Sub は購読中のクライアント上で
   コマンドパイプラインをブロックします。Pub/Sub には `createSubscriber()` を使用し、
-  通常のコマンドにはデフォルトのクライアントをそのままお使いください。
-- **Sentinel/クラスターでの `password` の指定漏れ。** Sentinel では通常、
+  デフォルトのクライアントはコマンド専用に保ってください。
+- **Sentinel やクラスターでの `password` の設定忘れ。** 一般的に Sentinel には、
   データプレーン用のパスワードに加えて Sentinel 独自のパスワードが必要になります。
-- **パイプラインなしのホットループ。** N 回の小さな書き込みを個別に往復させると
-  N×RTT のコストがかかります。バッチ処理には `pipeline()` または `multi()` をご使用ください。
-- **重要なマルチステップ処理での `@RedisLock` の使用。** これは簡易的なラッパーです。
-  Lua による安全な所有権管理や TTL 延長が必要な場合は、[`titan-lock`](./lock.mdx) をご使用ください。
+- **パイプラインを使わないホットループ。** N 回の小さな書き込みに N 回のラウンドトリップを
+  行うと、N×RTT のコストがかかります。バッチ処理には `pipeline()` または `multi()` を使用してください。
+- **重要なマルチステップ処理への `@RedisLock` の使用。** `@RedisLock` は簡易的な
+  ラッパーです。Lua による安全な所有権管理と TTL 延長には [`titan-lock`](./lock.mdx) を
+  使用してください。
 
 ## 関連項目 {#see-also}
 
-- [`titan-cache`](./cache.mdx) — このモジュールを L2 バックエンドとして使用
+- [`titan-cache`](./cache.mdx) — 本モジュールを介した L2 バッキング
 - [`titan-lock`](./lock.mdx) — 堅牢な分散ロック
 - [`titan-discovery`](./discovery.mdx)、[`titan-ratelimit`](./ratelimit.mdx)、
-  [`titan-notifications`](./notifications.mdx) — いずれもこのモジュールを基盤として構築
+  [`titan-notifications`](./notifications.mdx) — いずれも本モジュールを基盤として構築されています

@@ -3,15 +3,15 @@ sidebar_position: 1
 id: "tr/titan/application/bootstrap"
 slug: "/tr/docs/titan/application/bootstrap"
 title: "Önyükleme"
-description: "Application.create ve start süreçlerinin gerçekte nasıl çalıştığı."
+description: "Application.create + start sürecinin gerçekte nasıl çalıştığı."
 locale: "tr"
 canonicalId: "titan/application/bootstrap"
-canonicalSha256: "889eca110e40f07d"
+canonicalSha256: "03a8dc7481c1acf4"
 ---
 
 # Önyükleme {#bootstrap}
 
-Önyükleme, "Elimde bir sınıf var" ile "Çalışan bir servisim var" arasındaki köprüdür. Bu sırayla üç adımdan oluşur.
+Önyükleme, "elimde bir sınıf var" noktası ile "çalışan bir servisim var" noktası arasındaki köprüdür. Bu sırayla üç adımdan oluşur.
 
 ```mermaid
 sequenceDiagram
@@ -60,34 +60,40 @@ createAndStartApp   // create + start in one call (see Step 2)
 ```
 
 > **`createApp`, `Application.create` değildir.** Hem paket kökü hem de
-> `@omnitron-dev/titan/application`, yapıcı metot (`new Application(options)`)
-> üzerinde aynı ince senkron `createApp` sarmalayıcısını dışa aktarır. Ana
-> modülü veya çekirdek modülleri kaydetmez ya da otomatik keşif çalıştırmaz —
-> bunlar asenkron `Application.create` fabrikası içinde (veya `start()` sırasında
-> tembel olarak) gerçekleşir. Tüm bağlantıları baştan kurmak istediğinizde
-> `Application.create({ modules: [...] })` kullanın.
+> `@omnitron-dev/titan/application`, yapıcı (`new Application(options)`)
+> üzerinde aynı ince senkron `createApp` sarmalayıcısını dışa aktarır.
+> Ana modülü veya çekirdek modülleri kaydetmez ya da otomatik keşif
+> çalıştırmaz — bunlar asenkron `Application.create` fabrikasının içinde
+> (veya `start()` sırasında tembel olarak) gerçekleşir. Tüm bağlantıları
+> en baştan kurmak istediğinizde `Application.create({ modules: [...] })` kullanın.
 
-`create` içinde gerçekleşen adımlar:
+`create` içinde gerçekleşenler:
 
-1. **Application örneği** — `new Application(options)`, kapsayıcısı (container),
-   yaşam döngüsü durum makinesi, modül kayıt defteri ve kapatma koordinatörü ile
-   birlikte örneği oluşturur.
-2. **Ana modül kaydı** — ilk argüman olarak bir modül sınıfı geçirdiyseniz
+1. **Application örneği** — `new Application(options)`, örneği kendi
+   konteyneri, yaşam döngüsü durum makinesi, modül kayıt defteri ve
+   kapatma koordinatörü ile oluşturur.
+2. **Ana modül kaydı** — ilk argüman olarak bir modül sınıfı verdiyseniz
    kaydedilir.
-3. **Çekirdek modüller** — `disableCoreModules: true` belirtilmediği sürece
-   `ConfigModule` ve `LoggerModule` kaydedilir.
+3. **Çekirdek servisler** — `disableCoreModules: true` belirtilmediği sürece
+   `ConfigModule`, `LoggerModule` **ve** tekil (singleton) bir `Netron` örneği
+   (`NETRON_TOKEN`, `config.netron` üzerinden yapılandırılır) kaydedilir.
 4. **Otomatik keşif** — `autoDiscovery: true` veya `scanPaths` ayarlanmışsa
    modüller dosya sisteminden keşfedilir (varsayılan olarak kapalıdır).
-5. **Ek modüller** — `options.modules` içindeki her şey ardından kaydedilir;
-   `options.imports` içindeki her şey ise token üzerinden içe aktarılır.
-6. **Kök düzeyinde sağlayıcılar (providers)** — `options.providers` ayarlanmışsa
-   yapay bir kök modül bunları sarmalar ve her birini kapsayıcıya kaydeder.
-7. **Erken tekil (eager singleton) başlatma** — `container.eagerlyInitialize()`
-   çalışır; böylece yaşam döngüsü kancaları (hooks) tetiklendiğinde modüller arası
-   bağımlılıklar çözümlenebilir durumda olur.
+5. **Ek modüller** — `options.modules` içindekiler sıradaki adımda kaydedilir;
+   `options.imports` içindekiler ise token ile içe aktarılır.
+6. **Kök düzeyinde sağlayıcılar** — `options.providers` ayarlanmışsa
+   her `[token, providerDef]` demeti doğrudan konteynere kaydedilir
+   (`{ override: true }` olmadan; dolayısıyla mevcut bir modül token'ı ile
+   çakışması `DuplicateRegistrationError` hatası fırlatır).
+7. **Erken tekil başlatma (eager singleton init)** — `container.eagerlyInitialize()`
+   çalışır ve erken tekilleri çözümler (`@PostConstruct` / `onInit()` kancalarını
+   tam burada çalıştırır — erken bir sağlayıcının `onInit()` metodu hata
+   fırlatırsa `app.start()` aşamasına ulaşılmadan `Application.create()`
+   doğrudan reddedilir).
 
-`create` döndükten sonra kapsayıcının tüm bağlantıları kurulmuş olur ancak
-**henüz hiçbir yaşam döngüsü kancası tetiklenmemiştir**. Durum `Created` olur.
+`create` döndükten sonra konteyner bağlanmış ve erken sağlayıcılar
+başlatılmış olur; modül `onStart` kancaları ise henüz tetiklenmemiştir.
+Durum `Created` olur.
 
 ## Adım 2 — `app.start()` {#step-2--appstart}
 
@@ -99,50 +105,49 @@ Sırasıyla gerçekleşenler:
 
 1. **Durum geçişi** — `Created → Starting`. Yaşam döngüsü durum makinesi
    kontrolü devralır.
-2. **`onInit` aşaması (sağlayıcılar)** — `OnInit` uygulayan (veya
-   `@PostConstruct` metoduna sahip olan) her sağlayıcı **bağımlılık sırasıyla**
-   çalışır.
+2. **`onInit` aşaması (sağlayıcılar)** — `OnInit` arayüzünü uygulayan (veya
+   `@PostConstruct` metoduna sahip) her sağlayıcı **bağımlılık sırasına** göre çalışır.
 3. **`onStart` aşaması (modüller ve uygulama kancaları)** — `onStart(app)`
-   uygulayan her kayıtlı `@Module` sınıfı modül bağımlılık sırasıyla çalışır,
-   ardından `app.onStart()` geri çağrıları (callbacks) yürütülür. (Nexus DI,
-   tekil `@Injectable()` / `@Service()` sağlayıcıları üzerinde `onStart()`
-   çağırmaz — bkz. [Yaşam Döngüsü](./lifecycle.md).)
+   metodunu uygulayan kayıtlı her `@Module` sınıfı modül bağımlılık sırasına
+   göre çalışır; ardından `app.onStart()` geri çağrıları (callback) çalıştırılır.
+   (Nexus DI, bireysel `@Injectable()` / `@Service()` sağlayıcılarında
+   `onStart()` çağırmaz — bkz. [Yaşam Döngüsü](./lifecycle.md).)
 4. **Durum geçişi** — `Starting → Started`.
 
-`start` çözümlendikten sonra sağlayıcılar `onInit`, modüller ise `onStart`
-çalıştırmış olur. Uygulama artık **canlıdır**.
+`start` çözümlendikten sonra sağlayıcılar `onInit` ve modüller `onStart`
+kancalarını çalıştırmış olur. Uygulama **yayındadır**.
 
-> **Uygulama notu.** Yukarıdaki aşamalar çerçevenin garanti ettiği
-> *sözleşmedir*, `_doStart` içindeki çağrı sırasının birebir 1:1 karşılığı
-> değildir. Pratikte Nexus kapsayıcısı çoğu sağlayıcı `onInit` / `@PostConstruct`
-> kancasını `Application.create` içinde çalışan erken tekil başlatma sırasında
-> (ve `start` sonundaki son bir `container.initialize()` taramasında) tetiklerken,
-> modül `onStart` kancaları `start` sırasında çalışır. Güvenebileceğiniz garanti
-> şudur: bir sağlayıcının `onInit` aşaması kendi `onStart` aşamasından önce
-> tamamlanır ve her ikisi de bağımlılık sırasına uyar. İlgisiz sağlayıcıların
-> aşamalarının mutlak zaman içindeki iç içe geçme sırasına bel bağlamayın.
+> **Uygulama notu.** Yukarıdaki aşamalar çerçevenin garanti ettiği *sözleşmedir*;
+> `_doStart` içindeki çağrı sırasının birebir 1:1 karşılığı değildir. Pratikte
+> Nexus konteyneri, sağlayıcı `onInit` / `@PostConstruct` kancalarının çoğunu
+> `Application.create` içinde çalışan erken tekil başlatma sırasında (ve
+> `start` sonunda yapılan son bir `container.initialize()` taramasında)
+> tetiklerken modül `onStart` kancaları `start` sırasında çalışır.
+> Güvenebileceğiniz garanti şudur: bir sağlayıcının `onInit` aşaması kendi
+> `onStart` aşamasından önce tamamlanır ve her ikisi de bağımlılık sırasına
+> uyar. İlişkisiz sağlayıcıların aşamalarının mutlak zamanlama bakımından
+> iç içe geçme sırasına bağlı kalmayın.
 
-Herhangi bir aşamadaki bir hata başlatmayı iptal eder, `onStart` aşamasına
-ulaşmış modülleri (ters sırada) `onStop` metotları aracılığıyla geri alır,
-kapsayıcıyı elden çıkarır (dispose), durumu `Failed` olarak değiştirir ve özgün
-hatayla reddeder (reject).
+Herhangi bir aşamadaki hata başlatmayı durdurur, `onStart` aşamasına ulaşmış
+modülleri `onStop` aracılığıyla (ters sırada) geri alır, konteyneri elden
+çıkarır (dispose), `Failed` durumuna geçer ve özgün hata ile reddedilir.
 
 ## Adım 3 — çalışma {#step-3--running}
 
-`start` ile `stop` arasında uygulama kendi başına neredeyse hiçbir şey yapmaz.
-Çekirdek (kernel) şunları dinleyerek bekler:
+`start` ile `stop` arasında uygulamanın kendisi neredeyse hiçbir şey
+yapmaz. Çekirdek (kernel) aşağıdakileri dinleyerek bekler:
 
 - Bir `stop()` çağrısı.
 - Bağlı bir işletim sistemi sinyali (`SIGTERM`, `SIGINT`, `SIGHUP`).
-- Yakalanmamış bir istisna (uncaught exception) veya işlenmemiş bir promise reddi
+- Yakalanmamış bir istisna (uncaught exception) veya işlenmemiş bir ret
   (unhandled rejection) (yapılandırılabilir).
 
-Bunlardan biri tetiklendiğinde çekirdek `Stopping` durumuna geçer ve kapatma
-koordinatörünü çalıştırır (bkz. [Kapatma](./shutdown.md)).
+Bunlardan biri tetiklendiğinde çekirdek `Stopping` durumuna geçer ve
+kapatma koordinatörünü çalıştırır (bkz. [Kapatma](./shutdown.md)).
 
-## Faydalı varyantlar {#useful-variants}
+## Kullanışlı varyantlar {#useful-variants}
 
-### `createAndStartApp` — iki çağrıyı birden istediğinizde {#createandstartapp--when-you-want-both-calls-together}
+### `createAndStartApp` — her iki çağrıyı birlikte istediğinizde {#createandstartapp--when-you-want-both-calls-together}
 
 ```typescript
 import { createAndStartApp } from '@omnitron-dev/titan';
@@ -165,16 +170,15 @@ createAndStartApp(options?: {
 }): Promise<IApplication>;
 ```
 
-Bu fonksiyon `createApp(...)` çağrısı yapar, listedeki tüm modülleri `app.use()`
-aracılığıyla kaydeder ve ardından `app.start()` işlemini bekler. Ara `Created`
-durumuna ihtiyaç duymadığınızda kullanın.
+Bu işlev `createApp(...)` çağrısını yapar, listedeki tüm modülleri
+`app.use()` ile kaydeder ve ardından `app.start()` çağrısını bekler.
+Ara `Created` durumuna ihtiyacınız olmadığında kullanın.
 
 ### `titan()` — en basit giriş noktası {#titan--the-simplest-entry-point}
 
-`@omnitron-dev/titan/application` içindeki Basit API
-(`@omnitron-dev/titan/application` modülünün varsayılan dışa aktarımıdır;
-`@omnitron-dev/titan` paket kökünün varsayılan dışa aktarımı yoktur) her şeyi
-sarmalar:
+`@omnitron-dev/titan/application` içindeki Basit API (`@omnitron-dev/titan/application`
+alt yolunun varsayılan dışa aktarımıdır; `@omnitron-dev/titan` paket kökünün
+varsayılan dışa aktarımı yoktur) her şeyi sarmalar:
 
 ```typescript
 import titan from '@omnitron-dev/titan/application';
@@ -186,27 +190,30 @@ const app = await titan(AppModule);
 const appFromConfig = await titan({ port: 3000, redis: 'localhost:6379' });
 ```
 
-Akıllı varsayılanlar: geliştirme ortamında okunaklı günlükleme, üretim ortamında
+Akıllı varsayılanlar: geliştirmede okunaklı (pretty) günlükleme, üretimde
 JSON, zarif kapatma (graceful shutdown) etkin, tarama yolları ayarlı.
-Prototipler ve küçük uygulamalar için kullanın; üretim yığınları için
-yapılandırmanın görünür olması amacıyla `Application.create` metodunu açıkça
-kullanın.
+Prototipler ve küçük uygulamalar için kullanın; üretim yığınları
+için yapılandırmanın görünür olması adına `Application.create` yöntemini
+açıkça kullanın.
 
-## Önyükleme tanılama {#bootstrap-diagnostics}
+## Önyükleme tanılaması {#bootstrap-diagnostics}
 
-Yapılandırılmış günlükte (structured log) her aşamayı görmek için `debug: true`
-veya `logging: { level: 'debug' }` ayarlayın. Yaşam döngüsü sırasını izlemek
-için `phase` ve `provider` alanlarına bakın.
+Yapılandırılmış günlükte (structured log) her aşamayı görmek için
+`debug: true` veya `logging: { level: 'debug' }` ayarlayın. Yaşam döngüsü
+sıralamasını izlemek için `phase` ve `provider` alanlarına bakın.
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **`start` metodunu iki kez çağırmak.** İlk başarılı başlatmadan sonra etkisiz
-  (no-op) kalır, ancak eşgüçlülüğe (idempotency) güvenmek hataları gizler.
-- **Yapıcı metotlardan (constructor) günlük kaydı yazmak.** Yapıcı metotlar,
-  `LoggerModule` henüz tam olarak başlamadan önce kapsayıcı çözümlemesi
+- **`start` metodunu iki kez çağırmak.** `app.state === 'started'`
+  olduğunda ikinci bir `app.start()` çağrısı `Conflict` (`409` —
+  `'Application is already started or starting'`) hatası fırlatır;
+  yalnızca uygulama hâlâ `Starting` durumundayken yapılan eşzamanlı
+  çağrılar devam eden başlatma vaadinde (promise) birleştirilir.
+- **Yapıcılardan (constructor) günlük kaydı yazmak.** Yapıcılar,
+  `LoggerModule` tam olarak başlamadan önce konteyner çözümlemesi
   sırasında çalışır. Bunun yerine `onInit` veya `onStart` kullanın.
-- **Yapıcı metotlarda bağlantı açmak.** Yapıcı metotlar hafif olmalıdır.
-  Maliyetli kaynakları `onStart` içinde açın.
-- **`start` hatalarını yakalayıp devam etmek.** Başarısız olan bir `start`
-  çağrısı uygulamayı `Failed` durumunda bırakır. Hatayı yeniden fırlatın ve
+- **Yapıcılarda bağlantı açmak.** Yapıcılar hafif olmalıdır. Maliyetli
+  kaynakları `onStart` içinde açın.
+- **`start` hatalarını yakalayıp devam etmek.** Başarısız bir `start`
+  uygulamayı `Failed` durumunda bırakır. Hatayı yeniden fırlatın ve
   süreci denetleyicinin (supervisor) yeniden başlatmasına izin verin.

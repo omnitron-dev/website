@@ -20,7 +20,7 @@ Choose **Prepare** or **Verify**, or use the button to move between them. The se
 
 <PrismExample example="doc-layout" hydrate="visible" />
 
-The example's source panel shows the same TSX module that renders the preview. Reset remounts the component. This connection between implementation and displayed code is part of the website's example wrapper, using Prism's `ComponentExample`.
+The example's source panel shows the same TSX module that renders the preview. Reset remounts the component. This connection between implementation and displayed code is part of the website's example wrapper, using Lumen UI's `ComponentExample` (`@omnitron-dev/lumen-ui/blocks`).
 
 ## Edit a local document
 

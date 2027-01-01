@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "ja/titan/tracing"
 slug: "/ja/docs/titan/tracing"
 title: "トレーシング"
-description: "依存関係ゼロで実現する、W3C 互換のトレースコンテキスト伝播。"
+description: "依存関係ゼロの W3C 互換トレースコンテキスト伝播。"
 locale: "ja"
 canonicalId: "titan/tracing"
-canonicalSha256: "75c40e3c1c6758ac"
+canonicalSha256: "6563aa71251bb62d"
 ---
 
 # トレーシング {#tracing}
 
-Titan には、`AsyncLocalStorage` を介して W3C `traceparent` 互換のコンテキストを非同期スコープ間で受け渡す、最小限のトレーシングレイヤーが組み込まれています。OpenTelemetry SDK は不要です。
+Titan には、`AsyncLocalStorage` を介して非同期スコープ間で W3C `traceparent` 互換コンテキストを伝播する最小限のトレーシングレイヤーが組み込まれています。OpenTelemetry SDK は不要です。
 
-これは基盤となる仕組みです。完全な可観測性（コレクタへのスパンのエクスポート、Exemplar、サンプリングなど）が必要な場合は、この上に [`titan-telemetry-relay`](./modules/telemetry-relay) または独自の OTel 統合を組み合わせてください。
+これは基盤となるレイヤーです。完全な可観測性（コレクターへのスパンのエクスポート、エクゼンプラー、サンプリングなど）が必要な場合は、この上に [`titan-telemetry-relay`](./modules/telemetry-relay) または独自の OTel 統合を重ねて構築してください。
 
-## パブリック API {#public-surface}
+## パブリックサーフェス {#public-surface}
 
 ```typescript
 import {
@@ -51,7 +51,7 @@ interface TraceContext {
 }
 ```
 
-フィールド名は（`traceFlags` ではなく）`flags` であり、`traceState` フィールドは**存在しません**。この型は W3C トレースコンテキストの識別子部分のみを保持します。イミュータブルであるため、変更するのではなく `startSpan()` を使って子コンテキストを生成してください。
+フィールド名は `flags`（`traceFlags` ではありません）であり、`traceState` フィールドは**存在しません** — この型は W3C トレースコンテキストの識別子部分のみを提供します。イミュータブルであるため、変更するのではなく `startSpan()` を使用して子コンテキストを生成してください。
 
 定数:
 
@@ -83,7 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` は `AsyncLocalStorage` を介して `fn`（同期または非同期）の実行中に `ctx` を設定し、完了後に元のコンテキストを復元します。`makeTraceContext` は、`flags` のデフォルト値を `SAMPLED` としたコンテキストリテラルを構築するための便利なヘルパーです。
+`withTrace(ctx, fn)` は `AsyncLocalStorage` を介して `fn`（同期または非同期）の実行中 `ctx` を設定し、終了後に以前のコンテキストを復元します。`makeTraceContext` は、`flags` のデフォルト値を `SAMPLED` としてコンテキストリテラルを構築するための便利なヘルパーです。
 
 ## スパンの開始 {#starting-a-span}
 
@@ -100,25 +100,26 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` は新しい `TraceContext` を返します。`traceId` は同じで、新しい `spanId` が生成され、`parentSpanId` には継承元のスパンが設定されます。親（および現在のトレース）が存在しない場合は、新しいルートトレースを生成します。ここにはスパンのライフサイクル、属性、または `end()` は**存在しません** — このモジュールはコンテキスト伝播専用です。スパンの計測時間・属性・エクスポートは、上位のテレメトリレイヤー（リレーモジュールまたは OTel シンク）が担います。
+`startSpan(parent?)` は新しい `TraceContext` を返します。同じ `traceId`、新しい `spanId`、および継承されたスパンが設定された `parentSpanId` を持ちます。親（および現在のトレース）が存在しない場合は、新しいルートトレースを生成します。ここにはスパンのライフサイクル、属性、`end()` は**存在しません** — このモジュールは伝播専用です。スパンの計測時間・属性・エクスポートは、上位のテレメトリレイヤー（リレーモジュールまたは OTel シンク）が担います。
 
 ## W3C `traceparent` ヘッダー {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron は内部でこれらのヘルパーを使用して、RPC 呼び出し間でトレースコンテキストを伝播します。
+`v0.4.46` において、`@omnitron-dev/titan/tracing` はスタンドアロンの伝播プリミティブです — Netron は RPC 呼び出し間で `traceparent` ヘッダーを自動的に抽出・注入**しません**。プロセス境界を越えてトレースを伝播する場合は、HTTP ミドルウェアで `extractTraceparent(req.headers)` + `withTrace` を接続し、送信呼び出しに `formatTraceparent(currentTrace())` を付与してください。
 
 ## 手動伝播 {#manual-propagation}
 
-`AsyncLocalStorage` はワーカースレッド、キューの境界、および一部の Promise プール実装をまたいで伝播しません。このような場合は手動でキャプチャと復元を行ってください。
+`AsyncLocalStorage` はワーカースレッド、キュー境界、および一部の Promise プール実装を越えて伝播しません。次のように手動でキャプチャして復元してください:
 
 ```typescript
 const captured = currentTrace();
@@ -135,8 +136,8 @@ worker.on('message', async ({ work, trace }) => {
 ## アンチパターン {#anti-patterns}
 
 - **ビジネスロジック内でトレースコンテキストを手動で読み取ること。**
-  本来の目的が失われます。フレームワークの伝播機構に任せ、トレースコンテキストがログや下流の呼び出しに自動的に付与されるようにしてください。
-- **エラーペイロードにトレース ID を含めること。** エラーには独自の構造があります。トレースの相関付けは、エラー内に ID を渡すのではなく、ログアグリゲータ上で `traceId` によって行います。
-- **非同期境界で `withTrace` を省略すること。** ワーカースレッドをまたいでトレースコンテキストが伝播されないと、下流の処理の相関が失われます。必ずキャプチャして復元してください。
+  本来の目的が損なわれます。ビジネス側のメソッドがトレースを意識せずに済むよう、入力境界で一度だけ `extractTraceparent` / `withTrace` を接続し、送信トランスポートラッパーで `formatTraceparent(currentTrace())` を設定してください。
+- **エラーペイロードにトレース ID を含めること。** エラーには独自の構造があります。トレースの相関付けはエラーに ID を渡すのではなく、ログ集約システム側で `traceId` によって行います。
+- **非同期境界を越える際に `withTrace` を省略すること。** ワーカースレッドを越えて伝播されないトレースコンテキストは、後続の処理を未相関のままにします。必ずキャプチャして復元してください。
 
-→ [Titan 概要](./overview.md) に戻る。
+→ [Titan の概要](./overview.md)に戻る。

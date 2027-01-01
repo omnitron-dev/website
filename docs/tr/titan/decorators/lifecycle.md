@@ -6,18 +6,23 @@ title: "Yaşam Döngüsü Dekoratörleri"
 description: "PostConstruct, PreDestroy — ve arayüzlerin ne zaman tercih edileceği."
 locale: "tr"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "2d3d86a0072e66b8"
+canonicalSha256: "4af71983f1b328a7"
 ---
 
 # Yaşam Döngüsü Dekoratörleri {#lifecycle-decorators}
 
-Yaşam döngüsü işleri iki şekilde tanımlanabilir: `OnInit` / `OnDestroy` (`@omnitron-dev/titan` ve `@omnitron-dev/titan/application` paketlerinden dışa aktarılır) ve `OnStart` / `OnStop` (kök giriş noktasından değil, `@omnitron-dev/titan/application` paketinden dışa aktarılır) arayüzlerini uygulayarak veya metotları `@PostConstruct` / `@PreDestroy` ile dekore ederek.
+Yaşam döngüsü işlemleri iki şekilde bildirilebilir: `@omnitron-dev/titan` ve
+`@omnitron-dev/titan/application` üzerinden dışa aktarılan `OnInit` / `OnDestroy` ile
+`@omnitron-dev/titan/application` üzerinden dışa aktarılan (kök girişten değil)
+`OnStart` / `OnStop` arayüzlerini uygulayarak veya metotları `@PostConstruct` / `@PreDestroy`
+dekoratörleriyle süsleyerek.
 
-Framework ikisini de aynı şekilde ele alır. Niyetinize göre seçim yapın.
+Çatı her ikisini de aynı şekilde ele alır. Niyetinize göre seçim yapın.
 
 ## `@PostConstruct()` {#postconstruct}
 
-Container örneği oluşturduktan sonra, bağımlılık sırasına göre çalışan `onInit` aşamasında çalışır. `OnInit.onInit()` metodunu uygulamaya eşdeğerdir.
+Konteyner örneği oluşturduktan sonra, bağımlılık sırasına göre işleyen `onInit`
+aşamasında çalışır. `OnInit.onInit()` metodunu uygulamaya eşdeğerdir.
 
 ```typescript
 import { Service, PostConstruct } from '@omnitron-dev/titan';
@@ -31,11 +36,12 @@ class UsersService {
 }
 ```
 
-Tek bir sınıftaki birden fazla `@PostConstruct` metodu bildirim sırasına göre çalışır.
+Tek bir sınıftaki birden fazla `@PostConstruct` metodu bildirim sırasıyla çalışır.
 
 ## `@PreDestroy()` {#predestroy}
 
-Kapanış sırasında `onDestroy` aşamasında çalışır. `OnDestroy.onDestroy()` metodunu uygulamaya eşdeğerdir.
+Kapanış sırasında `onDestroy` aşamasında çalışır. `OnDestroy.onDestroy()`
+metodunu uygulamaya eşdeğerdir.
 
 ```typescript
 import { Service, PreDestroy } from '@omnitron-dev/titan';
@@ -49,34 +55,56 @@ class UsersService {
 }
 ```
 
-Tek bir sınıftaki birden fazla `@PreDestroy` metodu bildirim sırasına göre çalışır. (Tersine çevrilen şey tek bir sınıf içindeki birden fazla `@PreDestroy` metodu değil, *örnekler/modüller arasındaki* imha sırasıdır — bağımlı bileşenler bağımlılıklarından önce sonlandırılır.)
+Tek bir sınıftaki birden fazla `@PreDestroy` metodu bildirim sırasıyla çalışır.
+(Tersine çevrilen şey tek bir sınıf içindeki birden fazla `@PreDestroy` metodu değil,
+*örnekler/modüller arasındaki* yok etme sırasıdır — bağımlı bileşenler kendi
+bağımlılıklarından önce sonlandırılır.)
 
 ## Arayüz biçimi ne zaman tercih edilmeli {#when-to-prefer-the-interface-form}
 
 Arayüz biçimi (`implements OnInit`) şu durumlarda önerilir:
 
-- **Tek amaçlı yaşam döngüsü işi** — aşama başına tek metot ve tip sisteminin zorunlu kıldığı bir imza.
-- **Genel (public) API** — sınıf, tip imzasında yaşam döngüsüne katılımını bildirerek bunu okuyucular için açık hale getirir.
-- **Araç desteği** — IDE'ler ve framework arayüzü algılayabilir ve daha iyi otomatik tamamlama / hızlı düzeltme önerileri sunabilir.
+- **Tek amaçlı yaşam döngüsü işleri** — tür sisteminin zorunlu kıldığı
+  bir imzayla, aşama başına tek bir metot.
+- **Genel API** — sınıf, yaşam döngüsüne katılımını kendi tür imzasında
+  bildirerek okuyucular için açık hale getirir.
+- **Araç desteği** — IDE'ler ve çatı bu arayüzü algılayıp daha iyi
+  otomatik tamamlama / hızlı düzeltme önerileri sunabilir.
 
 ```typescript
-import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { Module, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { IApplication } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
+// Providers run OnInit / OnDestroy (or @PostConstruct / @PreDestroy):
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
+class UsersService implements OnInit, OnDestroy {
   async onInit()    { await this.cache.warm(); }
-  async onStart()   { /* open listeners or background loops */ }
-  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
+
+// Modules (and app.onStart / app.onStop) run onStart / onStop:
+@Module({ providers: [UsersService] })
+class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+  async onStart(_app: IApplication) { /* open listeners or background loops */ }
+  async onStop(_app: IApplication)  { /* stop accepting work */ }
+}
 ```
+
+> **Sağlayıcılar `onStart` / `onStop` çalıştırmaz:** Nexus DI, `@Service` ve
+> `@Injectable` sağlayıcılarında yalnızca `onInit()` / `initialize()` / `@PostConstruct`
+> ve `dispose()` / `onDestroy()` / `@PreDestroy` metotlarını çağırır. `onStart` /
+> `onStop` kancalarını `@Module` sınıflarına (`IModule`) yerleştirin veya
+> `app.onStart()` / `app.onStop()` üzerinden kaydedin.
 
 ## Dekoratörler ne zaman tercih edilmeli {#when-to-prefer-decorators}
 
 Dekoratör biçimi şu durumlarda kullanışlıdır:
 
-- **Aynı türden birden fazla yaşam döngüsü metodu** — okunabilirlik için ayrı tutulmuş iki işlemin `onInit` aşamasında gerçekleşmesini istediğinizde:
+- **Aynı türden birden fazla yaşam döngüsü metodu** — okunabilirliği artırmak
+  amacıyla, `onInit` aşamasında gerçekleşmesini istediğiniz iki işi birbirinden
+  ayırmak istediğinizde:
 
   ```typescript
   @PostConstruct()
@@ -86,23 +114,33 @@ Dekoratör biçimi şu durumlarda kullanışlıdır:
   async loadDictionary() { await this.dict.load(); }
   ```
 
-- **Mixin kalıpları** — bir temel sınıf, alt sınıfları bir arayüz uygulamaya zorlamadan yaşam döngüsü davranışı istediğinde.
+- **Mixin kalıpları** — bir temel sınıf, alt sınıfları bir arayüz uygulamaya
+  zorlamadan yaşam döngüsü davranışı eklemek istediğinde.
 
-## Yaşam döngüsü aşamalarıyla eşleme {#mapping-to-lifecycle-phases}
+## Yaşam döngüsü aşamalarıyla eşleştirme {#mapping-to-lifecycle-phases}
 
-| Dekoratör         | Eşdeğer arayüz          | Aşama       |
-| ----------------- | ----------------------- | ----------- |
-| `@PostConstruct`  | `OnInit.onInit()`       | `onInit`    |
-| —                 | `OnStart.onStart()`     | `onStart`   |
-| —                 | `OnStop.onStop()`       | `onStop`    |
-| `@PreDestroy`     | `OnDestroy.onDestroy()` | `onDestroy` |
+| Dekoratör         | Eşdeğer arayüz       | Sahip | Aşama |
+| ----------------- | -------------------- | ----- | ----- |
+| `@PostConstruct`  | `OnInit.onInit()`    | Sağlayıcılar (`@Injectable` / `@Service`) | `onInit` |
+| —                 | `IModule.onStart(app)` / `app.onStart()` | `@Module` sınıfları ve `Application` | `onStart` |
+| —                 | `IModule.onStop(app)` / `app.onStop()`   | `@Module` sınıfları ve `Application` | `onStop` |
+| `@PreDestroy`     | `OnDestroy.onDestroy()` / `dispose()`    | Sağlayıcılar (`@Injectable` / `@Service`) | `onDestroy` |
 
-`onStart` / `onStop` için dekoratör eşdeğeri yoktur çünkü `onInit`/`onStart` ile `onStop`/`onDestroy` arasındaki ayrım anlamsal olarak önemlidir — framework seçimi aşamaya göre yapmanızı ister ve arayüz bu seçimi zorunlu kılar.
-
-`onStart` / `onStop` işleri için arayüzü uygulayın.
+`onStart` / `onStop` için dekoratör eşdeğeri yoktur; çünkü bu kancalar tekil DI
+sağlayıcılarına değil, `@Module` sınıflarına (`IModule`) ve `Application`
+(`app.onStart` / `app.onStop`) nesnesine aittir. Modül sınıfında `IModule`
+arayüzünü uygulayın veya `app.onStart()` / `app.onStop()` kancalarını kaydedin.
 
 ## Anti-kalıplar {#anti-patterns}
 
-- **Aynı sınıfta dekoratörleri ve arayüzleri karıştırmak.** Başlatma (`init`) aşaması için bu ikisi *birikimli* değildir: bir sınıfta herhangi bir `@PostConstruct` metodu varsa, container bunları çalıştırır ve `onInit()` metodunu **atlar**. İkisinin birden tetiklenmesine güvenmeyin — sınıf başına tek bir stil seçin.
-- **Private metotlar üzerinde yaşam döngüsü dekoratörleri.** Çalışırlar — ancak niyet belirsizdir. Yaşam döngüsü işi, metot private olsa bile sınıfın genel sözleşmesinin bir parçasıdır.
-- **Normal metotların içinde yaşam döngüsü işi yapmak.** Yapıcıdan (constructor) veya ertelenmiş bir `setImmediate` içinden `await this.warmCache()` çağırmak framework'ün sıralama garantilerini atlar. Uygun yaşam döngüsü kancasını kullanın.
+- **Aynı sınıfta dekoratörleri ve arayüzleri karıştırmak.** Başlatma (`init`)
+  aşaması için bu ikisi birikimli *değildir*: bir sınıfta herhangi bir
+  `@PostConstruct` metodu varsa konteyner bunları çalıştırır ve `onInit()`
+  metodunu **atlar**. Her ikisinin de tetiklenmesine güvenmeyin — sınıf başına
+  tek bir stil seçin.
+- **Özel (private) metotlarda yaşam döngüsü dekoratörleri kullanmak.** Teknik
+  olarak çalışırlar; ancak niyet belirsiz kalır. Metot özel olsa bile yaşam
+  döngüsü çalışması sınıfın genel sözleşmesinin bir parçasıdır.
+- **Sıradan metotlarda yaşam döngüsü işi yapmak.** Yapıcıdan veya ertelenmiş bir
+  `setImmediate` içinden `await this.warmCache()` çağırmak, çatının sıralama
+  garantilerini devre dışı bırakır. Bunun yerine uygun kancayı kullanın.

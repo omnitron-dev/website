@@ -6,12 +6,12 @@ title: "5. Pruebas"
 description: "Cobertura unitaria, de módulos, de integración y E2E para el stack que construiste."
 locale: "es"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Paso 5 — Pruebas {#step-5-tests}
 
-Al final: la aplicación tiene pruebas en cada nivel de la
+Al finalizar: la aplicación cuenta con pruebas en todos los niveles de la
 [pirámide de pruebas](../testing/index.md).
 
 ## Agregar Vitest {#add-vitest}
@@ -26,9 +26,9 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Compilar decoradores del backend {#compile-backend-decorators}
+## Compilar los decoradores del backend {#compile-backend-decorators}
 
-La inyección por constructor de Titan necesita metadatos de decoradores emitidos. Ejecuta las
+La inyección por constructor de Titan necesita los metadatos emitidos de los decoradores. Ejecuta las
 pruebas del backend sobre la salida compilada de TypeScript en lugar de depender de la
 transformación de TypeScript predeterminada de Vitest.
 
@@ -54,7 +54,7 @@ export default defineConfig({
 Configura el script de pruebas de la API como
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` y agrega `.test-build/`
 a `.gitignore`. Establece `DATABASE_URL` hacia una base de datos desechable antes de ejecutar
-las pruebas de repositorio o de integración; las pruebas siguientes no revierten sus escrituras.
+las pruebas de repositorio o de integración; las siguientes pruebas no revierten sus escrituras.
 
 ## Prueba de integración de repositorio (api) {#repository-integration-test-api}
 
@@ -96,11 +96,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` no tiene un modo de transacción propio: el aislamiento
+`TestApplication` no tiene un modo transaccional propio: el aislamiento
 es responsabilidad del repositorio. `@omnitron-dev/titan-database`
-te ofrece `withTransaction`, así que envuelve el cuerpo y deja que haga rollback,
-o apunta la prueba a un esquema que elimines después;
-`app.addCleanup(fn)` ejecuta la limpieza en `close()`.
+ofrece `withTransaction`, así que envuelve el cuerpo y deja que haga rollback,
+o apunta la prueba a un esquema que elimines después:
+`app.addCleanup(fn)` ejecuta la limpieza dentro de `close()`.
 
 ## Prueba de servicio con mocks {#service-test-with-mocks}
 
@@ -126,15 +126,15 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Prueba pura de DI: sin base de datos real ni Application real.
+Prueba pura de inyección de dependencias: sin base de datos real ni Application real.
 
-## Prueba de integración (API real por red) {#integration-test-real-api-over-the-wire}
+## Prueba de integración (api real a través de la red) {#integration-test-real-api-over-the-wire}
 
 Este ejemplo ejercita el servicio público del paso 2. Después de agregar
 la autenticación en el paso 3, inicia sesión con una cuenta de prueba inicializada y adjunta
@@ -154,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -185,12 +188,12 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Formato de red real, serialización real e ida y vuelta de errores reales.
+Formato real de transporte, serialización real e ida y vuelta real de errores.
 Detecta una clase de errores que las pruebas unitarias pasan por alto.
 
 ## Prueba de componente frontend {#frontend-component-test}
@@ -310,7 +313,7 @@ pnpm exec playwright test
 
 ## Prueba multi-runtime (una utilidad) {#cross-runtime-test-a-utility}
 
-Si publicas una utilidad consumida por usuarios de Bun / Deno:
+Si publicas una utilidad consumida por usuarios de Bun o Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -326,7 +329,7 @@ t.test('User type is structural', () => {
 ```
 
 Se ejecuta en Node + Bun + Deno mediante el adaptador (habilita `globals: true` en la
-configuración de Vitest del paquete cuando ejecutes `loadRuntimeAdapter()` bajo Vitest).
+configuración de Vitest del paquete al ejecutar `loadRuntimeAdapter()` bajo Vitest).
 
 ## Flujo de trabajo de CI {#ci-workflow}
 
@@ -371,17 +374,17 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## Qué cubrimos {#what-we-covered}
+## Lo que cubrimos {#what-we-covered}
 
 | Capa | Qué | Velocidad |
-| ---- | --- | --------- |
+| ----- | ---- | ----- |
 | Unitaria | `UsersService.findById` con repositorio simulado | ms |
 | Repositorio | `UserRepo` con una base de datos desechable | decenas de ms |
 | Integración | Aplicación completa + cliente Netron | cientos de ms |
 | Componente | `<UsersPage>` con servicios simulados | decenas de ms |
-| E2E | Navegador real → API real | segundos |
+| E2E | Navegador real → api real | segundos |
 
-Ejecuta la suite:
+Ejecuta el conjunto de pruebas:
 
 ```bash
 pnpm test                  # all packages
@@ -399,8 +402,8 @@ git commit -m "step 5: tests across the pyramid"
 ## Solución de problemas {#troubleshooting}
 
 | Síntoma | Solución |
-| ------- | -------- |
-| `cannot find module '@my-platform/api-contracts'` en las pruebas | Verifica que `pnpm install` se haya ejecutado después de agregar la dependencia del workspace |
-| Vitest se queda colgado | Espera la desconexión del cliente y el cierre de la aplicación; libera cualquier conexión de base de datos creada por la prueba |
-| Playwright no logra iniciar los servidores | Verifica que `webServer.url` coincida con la realidad |
+| ------- | --- |
+| `cannot find module '@my-platform/api-contracts'` en las pruebas | Verifica que se haya ejecutado `pnpm install` después de agregar la dependencia del workspace |
+| Vitest se queda colgado | Espera con `await` a la desconexión del cliente y al cierre de la aplicación; libera cualquier conexión a la base de datos creada por la prueba |
+| Playwright no logra iniciar los servidores | Verifica que `webServer.url` coincida con la URL real |
 | Advertencias de `act()` en pruebas de React | Usa `findBy*` (asíncrono) en lugar de `getBy*` (síncrono) |

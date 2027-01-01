@@ -8,9 +8,11 @@ description: How modules are found, loaded, and ordered.
 
 # Module Discovery
 
-Module discovery is **explicit**. Titan does not scan the filesystem
-for modules at boot. Every module the application loads is reachable
-from the root module's `imports` graph.
+Module discovery is **explicit by default** in `Application.create(...)`.
+Every module the application loads is reachable from the root module's
+`imports` graph unless you opt into filesystem discovery via
+`autoDiscovery: true` / `scanPaths` or `app.discoverModules()` (note that the
+`titan()` simple API enables `autoDiscovery: true` by default).
 
 ## The discovery walk {#the-discovery-walk}
 
@@ -82,8 +84,9 @@ Some applications want to load modules on demand (admin features that
 ship in production but should not run on every boot, optional
 integrations enabled by feature flag).
 
-Titan does not have built-in lazy module loading at runtime. The
-preferred patterns are:
+For post-start dynamic module registration, `Application` exposes
+`app.registerDynamic(module)`. For boot-time selection, the preferred
+patterns are:
 
 - **Conditional imports.** Build the root module's `imports` array
   conditionally at boot:

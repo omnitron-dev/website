@@ -3,25 +3,25 @@ sidebar_position: 5
 id: "uk/frontend/netron/middleware"
 slug: "/uk/docs/frontend/netron/middleware"
 title: "Проміжне ПЗ"
-description: "Трьохетапний конвеєр проміжного ПЗ, вбудовані модулі та власне проміжне ПЗ."
+description: "Триетапний конвеєр проміжного ПЗ, вбудовані рішення та власне проміжне ПЗ."
 locale: "uk"
 canonicalId: "frontend/netron/middleware"
-canonicalSha256: "dac719923927a666"
+canonicalSha256: "01f93642297bb9e7"
 ---
 
 # Проміжне ПЗ {#middleware}
 
 Конвеєр проміжного ПЗ виконується навколо кожного RPC-виклику —
 автентифікація, логування, вимірювання часу, перетворення помилок, CSRF, власні хуки.
-Три етапи з пріоритезацією всередині кожного.
+Три етапи, впорядковані за пріоритетом у межах кожного.
 
-Проміжне ПЗ в `@omnitron-dev/netron-browser` — це **фабричні
-функції, які повертають `MiddlewareFunction`** — класів
-проміжного ПЗ немає. Ви реєструєте їх в `HttpClient` або
-`WebSocketClient` (не в `NetronClient` — див.
+Проміжне ПЗ у `@omnitron-dev/netron-browser` — це **фабричні
+функції, що повертають `MiddlewareFunction`**; класів проміжного ПЗ
+тут немає. Ви реєструєте їх на екземплярі `HttpClient` або
+`WebSocketClient` (не на `NetronClient` — див.
 [Реєстрація проміжного ПЗ](#registering-middleware)).
 
-## Трьохетапний конвеєр {#three-stage-pipeline}
+## Триетапний конвеєр {#three-stage-pipeline}
 
 ```mermaid
 flowchart LR
@@ -34,33 +34,33 @@ flowchart LR
 ```
 
 | Етап | Константа | Коли виконується | Типові сценарії використання |
-| ----- | -------- | ---- | ------------ |
-| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Перед викликом транспорту | Додавання заголовка автентифікації, додавання CSRF-токена, старт вимірювання часу |
-| `post-response` | `MiddlewareStage.POST_RESPONSE` | Після успішного виклику транспорту | Логування/вимірювання відповіді, зчитування заголовків відповіді |
-| `error` | `MiddlewareStage.ERROR` | Після викидання помилки транспортом | Оновлення токена та повторна спроба (автентифікація), перетворення помилок |
+| ---- | --------- | ---------------- | ---------------------------- |
+| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Перед викликом транспорту | Додавання заголовка автентифікації, додавання CSRF-токена, початок відліку часу |
+| `post-response` | `MiddlewareStage.POST_RESPONSE` | Після успішного виклику транспорту | Логування/вимірювання відповіді, читання заголовків відповіді |
+| `error` | `MiddlewareStage.ERROR` | Після того як транспорт викидає помилку | Оновлення токена й повторна спроба (автентифікація), перетворення помилок |
 
-У межах етапу проміжне ПЗ із меншим значенням `priority` виконується першим (за замовчуванням `100`). `HttpClient` і
-`WebSocketClient` виконують `PRE_REQUEST`, виклик транспорту, `POST_RESPONSE`
-та `ERROR` як **окремі** проходи конвеєра — проміжне ПЗ етапу `PRE_REQUEST` не
+У межах етапу першим виконується проміжне ПЗ з меншим значенням `priority` (за замовчуванням `100`). `HttpClient` і
+`WebSocketClient` виконують `PRE_REQUEST`, транспортний виклик, `POST_RESPONSE`
+і `ERROR` як **окремі** проходи конвеєра — проміжне ПЗ на етапі `PRE_REQUEST` не
 обгортає мережевий запит у `try { await next(); } catch`, а на етапі
-`ERROR` поле `ctx.error` уже заповнене, тоді як `next()` не викидає винятків
-(винятки, викинуті всередині проміжного ПЗ етапу `ERROR`, перехоплює `HttpClient`,
-щоб зберегти початкову помилку транспорту). На HTTP-транспорті проміжне ПЗ етапу `ERROR`, яке сигналізує про повторну спробу автентифікації,
-запускає щонайбільше **одне** повторне надсилання запиту, якщо сесія `auth:revision`
-не змінилася **і** або сервер повернув явну обгортку Titan
-401 до RPC (без `id`, `success` чи `data`), або виклик було позначено як
+`ERROR` поле `ctx.error` уже заповнене, тоді як `next()` не викидає винятку
+(винятки, викинуті всередині проміжного ПЗ на етапі `ERROR`, перехоплюються в `HttpClient`, щоб
+зберегти вихідну транспортну помилку). На HTTP-транспорті проміжне ПЗ етапу `ERROR`, яке сигналізує про повторну спробу автентифікації,
+ініціює щонайбільше **одне** повторне надсилання запиту, якщо сесія `auth:revision`
+не змінилася **і** сервер повернув явну пре-RPC обгортку Titan
+401 (без `id`, `success` або `data`) або виклик був позначений як
 `idempotent: true`. Порожня відповідь HTTP 401 або збій RPC вимагають
-`idempotent: true`, а помилка, викинута в проміжному ПЗ етапу `POST_RESPONSE`, ніколи
-не відтворює повторно успішний RPC-виклик (див.
+`idempotent: true`, а помилка, викинута в проміжному ПЗ на етапі `POST_RESPONSE`, ніколи
+не повторює успішний RPC-виклик (див.
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
-> Повторні спроби, кешування та запобіжник (circuit-breaking) **не** є
-> проміжним ПЗ у цьому пакеті — див. [Не проміжне ПЗ](#not-middleware).
+> Повторні спроби, кешування та розривання ланцюга (circuit-breaking) у цьому пакеті **не є** проміжним ПЗ —
+> див. [Що не є проміжним ПЗ](#not-middleware).
 
 ## Структура проміжного ПЗ {#middleware-shape}
 
 Проміжне ПЗ — це звичайна функція: `(ctx, next) => …`. Викличте
-`await next()`, щоб виконати решту ланцюжка.
+`await next()`, щоб виконати решту ланцюга.
 
 ```typescript
 import type {
@@ -114,8 +114,8 @@ interface ClientMiddlewareContext {
 }
 ```
 
-Конфігурація для конкретного проміжного ПЗ, що передається до `client.use(mw, config?, stage?)`, має тип
-`Partial<MiddlewareConfig>` (усі поля, включно з `name`, є необов'язковими):
+Конфігурація окремого проміжного ПЗ, що передається у `client.use(mw, config?, stage?)`, має тип
+`Partial<MiddlewareConfig>` (кожне поле, включно з `name`, є необов'язковим):
 
 ```typescript
 interface MiddlewareConfig {
@@ -131,8 +131,8 @@ interface MiddlewareConfig {
 ## Реєстрація проміжного ПЗ {#registering-middleware}
 
 `client.use(middleware, config?, stage?)` реєструє проміжне ПЗ
-і повертає `this` (підтримує ланцюжкові виклики). Доступний в `HttpClient` і
-`WebSocketClient`. За замовчуванням `stage` має значення
+і повертає `this` (підтримує ланцюжкові виклики). Доступно в `HttpClient` і
+`WebSocketClient`. Значення `stage` за замовчуванням —
 `MiddlewareStage.PRE_REQUEST`.
 
 ```typescript
@@ -153,9 +153,9 @@ client
   .use(createLoggingMiddleware({ logRequestPayload: true }));
 ```
 
-Або сформуйте конвеєр заздалегідь і передайте його під час створення. Опція `middleware`
-приймає **один** об'єкт `IMiddlewareManager` (екземпляр `MiddlewarePipeline`)
-— **не масив**:
+Або створіть конвеєр заздалегідь і передайте його під час ініціалізації. Опція `middleware` —
+це **єдиний** об'єкт `IMiddlewareManager` (екземпляр `MiddlewarePipeline`),
+а **не масив**:
 
 ```typescript
 import {
@@ -174,24 +174,24 @@ const client = new HttpClient({
 });
 ```
 
-**`createClient()` / `NetronClient` не мають опції для проміжного ПЗ.**
-Високорівневий API `createClient()` / `NetronClient` **не** надає
-опції для проміжного ПЗ. Щоб зареєструвати проміжне ПЗ, створіть
-`HttpClient` або `WebSocketClient` безпосередньо та використайте `.use(...)` (або
-опцію конвеєра `middleware`, описану вище).
+**`createClient()` / `NetronClient` не мають опції для проміжного ПЗ.** Високорівневий
+API `createClient()` / `NetronClient` **не надає**
+опції `middleware`. Щоб зареєструвати проміжне ПЗ, створіть
+`HttpClient` або `WebSocketClient` напряму та скористайтеся `.use(...)` (або
+опцією конвеєра `middleware`, показаною вище).
 
 ## Вбудоване проміжне ПЗ {#built-in-middleware}
 
 Більшість фабрик можна імпортувати з кореня пакета
-(`@omnitron-dev/netron-browser`). Два допоміжні модулі **помилок** автентифікації
-доступні лише на підшляху `/middleware` — це зазначено безпосередньо в тексті.
+(`@omnitron-dev/netron-browser`). Два допоміжні обробники **помилок** автентифікації
+містяться лише в підшляху `/middleware` — це зазначено безпосередньо в їхньому описі.
 
 ### `createAuthMiddleware` {#createauthmiddleware}
 
 Додає токен автентифікації до вихідних запитів на етапі **pre-request**.
 Параметр `tokenProvider` є обов'язковим; усе інше — необов'язкове.
-Стратегію `transport` (bearer / cookie / hybrid) можна передати
-для режиму cookie згідно з T#176; якщо її не вказано, bearer-транспорт
+Можна передати стратегію `transport` (bearer / cookie / hybrid)
+для режиму cookie згідно з T#176; якщо її не вказано, транспорт типу bearer
 синтезується із застарілих опцій `headerName` / `tokenPrefix`.
 
 ```typescript
@@ -211,37 +211,38 @@ client.use(createAuthMiddleware({
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
-| `tokenProvider` | — | **Обов'язковий.** `{ getToken(): string \| null \| Promise<string \| null>; getTokenType?(): string }` |
+| ----- | ---------------- | -------- |
+| `tokenProvider` | — | **Обов'язкова.** `{ getToken(): string \| null \| Promise<string \| null>; getTokenType?(): string }` |
 | `transport` | bearer (синтезований) | Стратегія `IClientTokenTransport`; режими cookie/hybrid встановлюють `credentials: 'include'` |
 | `headerName` | `'Authorization'` | Застаріла опція лише для bearer; ігнорується, якщо передано `transport` |
 | `tokenPrefix` | `'Bearer '` | Застаріла опція лише для bearer; ігнорується, якщо передано `transport` |
-| `skipServices` | `[]` | Імена сервісів, які слід пропускати |
-| `skipMethods` | `[]` | Пари `service.method`, які слід пропускати |
+| `skipServices` | `[]` | Імена сервісів, які потрібно пропускати |
+| `skipMethods` | `[]` | Пари `service.method`, які потрібно пропускати |
 
 Допоміжні провайдери токенів:
 
 - `SimpleTokenProvider(token | () => string | null)` — обгортає
-  статичний рядок або функцію-геттер.
+  статичний рядок або функцію-гетер.
 - `StorageTokenProvider(storage, key)` — зчитує токен із
   `localStorage` / `sessionStorage`.
 
 ### `createAuthErrorMiddleware` {#createautherrormiddleware}
 
 > Імпортуйте з **підшляху `/middleware`** —
-> `@omnitron-dev/netron-browser/middleware`. Ці два допоміжні модулі
+> `@omnitron-dev/netron-browser/middleware`. Ці два допоміжні методи
 > не реекспортуються з кореня пакета.
 
-Проміжне ПЗ етапу **error**, яке обробляє помилки автентифікації: при отриманні 401
-воно перевіряє, що `auth:revision` усе ще відповідає `authClient.getSessionRevision()`
-як до, так і після `refreshToken()` (щоб застаріла помилка 401 з попередньої сесії
-ніколи не очищала нову сесію та не запускала повторні спроби в ній), і сигналізує про повторну спробу. HTTP-транспорт
-надсилає запит повторно один раз лише тоді, коли збій був явною обгорткою Titan 401
-до RPC або виклик має `idempotent: true` (порожні відповіді HTTP 401
-та помилки RPC вимагають `idempotent: true`, а збої `POST_RESPONSE` ніколи не
-відтворюють уже виконаний виклик). Помилки 403 і 429 передаються через колбеки (із використанням
-розпізнаного інтервалу `retryAfterMs` / `Retry-After` для 429/503). Реєструйте його на
-етапі `ERROR`.
+Проміжне ПЗ етапу **error**, яке обробляє збої автентифікації: у разі коду 401
+воно перевіряє, чи `auth:revision` досі збігається з `authClient.getSessionRevision()`
+як до, так і після `refreshToken()` (щоб застарілий 401 із попередньої сесії
+ніколи не очищав новішу сесію і не повторював запит у її межах), і сигналізує про повторну спробу. HTTP-транспорт
+повторює запит лише один раз і тільки тоді, коли збій був явною пре-RPC обгорткою Titan 401
+або виклик має `idempotent: true` (порожні відповіді HTTP 401
+та помилки RPC вимагають `idempotent: true`, а збої на етапі `POST_RESPONSE` ніколи
+не повторюють уже зафіксований виклик). Код 403 викликає `onAccessDenied`, а 429 —
+`onRateLimited` (зчитуючи `error.details?.retryAfter` у секундах або
+`ctx.response?.headers?.['retry-after']`, за замовчуванням `60` с; не спрацьовує
+на `503` і не зчитує `error.retryAfterMs`). Реєструйте його на етапі `ERROR`.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -266,16 +267,16 @@ client.use(
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
-| `authClient` | — | **Обов'язковий.** `AuthenticationClient`, що використовується для оновлення |
-| `onSessionExpired` | — | Викликається при 401, коли оновлення не вдалося |
+| ----- | ---------------- | -------- |
+| `authClient` | — | **Обов'язкова.** `AuthenticationClient`, що використовується для оновлення токена |
+| `onSessionExpired` | — | Викликається при 401, якщо оновлення токена не вдалося |
 | `onAccessDenied` | — | Викликається при 403 з `{ service, method, userId?, requiredPermissions?, details? }` |
-| `onRateLimited` | — | Викликається при 429 зі значенням `retryAfter` у секундах |
-| `maxRetries` | `1` | Максимальна кількість спроб оновлення та повтору |
-| `retryStatusCodes` | `[401]` | Коди, що запускають оновлення + повтор |
+| `onRateLimited` | — | Викликається при 429 із значенням `retryAfter` у секундах |
+| `maxRetries` | `1` | Максимальна кількість спроб оновлення й повтору |
+| `retryStatusCodes` | `[401]` | Коди статусу, які запускають оновлення + повтор |
 | `emitEvents` | `true` | Генерувати події в клієнті автентифікації |
 
-Також є скорочений варіант:
+Також є скорочена форма:
 
 ```typescript
 import { createSimpleAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
@@ -292,17 +293,17 @@ client.use(
 Підшлях `/middleware` також експортує допоміжні функції класифікації
 `errorStatus(error)` (яка перевіряє `TitanError.responseStatus` перед зіставленим
 `httpStatus`), `isAuthError(error)` та `isRateLimitError(error)`
-(`errorStatus` та `isAuthError` також реекспортуються з
+(`errorStatus` і `isAuthError` також реекспортуються з
 `@omnitron-dev/prism/netron`), а також константи імен подій `AuthErrorEvents`,
-які генеруються, коли `emitEvents: true`.
+що генеруються, коли `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Логує метадані запитів, відповіді або помилки залежно від етапу, на якому його
-зареєстровано. Оскільки `PRE_REQUEST`, відправлення транспортом, `POST_RESPONSE` і
-`ERROR` виконуються як окремі проходи конвеєра, реєстрація в `PRE_REQUEST` логує
-перед надсиланням (і не охоплює затримку транспорту); реєструйте окремі
-обробники або передавайте його в `POST_RESPONSE` / `ERROR` за потреби.
+Логує метадані запитів, відповіді або помилки залежно від етапу, на якому
+зареєстровано це проміжне ПЗ. Оскільки `PRE_REQUEST`, відправлення транспортом, `POST_RESPONSE` і
+`ERROR` виконуються як окремі проходи конвеєра, реєстрація на етапі `PRE_REQUEST` виконує логування
+до передачі запиту (і не охоплює затримку транспорту); за потреби реєструйте окремі
+обробники або передайте його до `POST_RESPONSE` / `ERROR`.
 
 ```typescript
 import {
@@ -318,7 +319,7 @@ client.use(createLoggingMiddleware({
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
+| ----- | ---------------- | -------- |
 | `logger` | `new ConsoleLogger()` | Будь-який `Logger` (`debug`/`info`/`warn`/`error`) |
 | `requestLogLevel` | `'info'` | `LogLevel` |
 | `responseLogLevel` | `'info'` | `LogLevel` |
@@ -332,10 +333,10 @@ client.use(createLoggingMiddleware({
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-Вимірює виконання етапу проміжного ПЗ за допомогою `performance` API, записує до
-колектора та може позначати повільні тривалості. Оскільки виконання транспорту відбувається між
-проходами `PRE_REQUEST` і `POST_RESPONSE`, а не всередині
-`next()` етапу `PRE_REQUEST`, використовуйте `ctx.timing.start` в обробнику `POST_RESPONSE` для вимірювання
+Вимірює час виконання етапу проміжного ПЗ через API `performance`, записує дані до
+колектора та може позначати повільні виклики. Оскільки виконання транспорту відбувається між
+проходами `PRE_REQUEST` і `POST_RESPONSE`, а не всередині `next()` етапу `PRE_REQUEST`,
+використовуйте `ctx.timing.start` в обробнику `POST_RESPONSE` для вимірювання
 наскрізної затримки транспорту.
 
 ```typescript
@@ -358,65 +359,69 @@ collector.getSlowestCalls(10);
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
+| ----- | ---------------- | -------- |
 | `collector` | — | `MetricsCollector`; надається `InMemoryMetricsCollector` |
 | `onMeasure` | — | `(metrics: PerformanceMetrics) => void` для кожного виклику |
-| `slowThreshold` | — | Поріг у мс для колбеку повільного виклику |
+| `slowThreshold` | — | Поріг у мс для зворотного виклику повільного запиту |
 | `onSlowRequest` | console.warn | Викликається, коли `duration > slowThreshold` |
 | `skipServices` / `skipMethods` | `[]` | Списки винятків |
 
-Також експортуються: типи `MetricsCollector` / `PerformanceMetrics` та
-`InMemoryMetricsCollector` (корінь пакета). Для спостереження за створеними
-записами `performance.measure` також є `createPerformanceObserver(cb)`,
-який експортується лише з підшляху `/middleware`
+Також експортуються: типи `MetricsCollector` / `PerformanceMetrics` і
+`InMemoryMetricsCollector` (корінь пакета). Для спостереження за згенерованими
+записами `performance.measure` також існує функція `createPerformanceObserver(cb)`,
+яка експортується лише з підшляху `/middleware`
 (`@omnitron-dev/netron-browser/middleware`), а не з кореня пакета.
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-Допоміжний модуль етапу **error**, який нормалізує помилки до узгодженої
-структури `NormalizedError` і (опціонально) зіставляє коди зі зрозумілими користувачеві повідомленнями.
-Реєструйте його на етапі `MiddlewareStage.ERROR` (зверніть увагу, що `HttpClient` і
-`WebSocketClient` запускають `ERROR` як окремий прохід, де `ctx.error` уже встановлено,
-замість викидання з `next()`, тому перевіряйте `ctx.error` безпосередньо під час
-написання власного проміжного ПЗ етапу помилок):
+Допоміжний засіб у стилі обгортки, що нормалізує викинуті помилки всередині `try { return await next(); } catch (error)` до узгодженої структури `NormalizedError` і (необов'язково) зіставляє коди зі зрозумілими для користувача повідомленнями.
+
+:::warning{title="Лише для конвеєрів у стилі обгортки"}
+`createErrorTransformMiddleware` перехоплює помилки, викинуті викликом `next()`, і **не** зчитує `ctx.error`. Оскільки `HttpClient` і `WebSocketClient` виконують `MiddlewareStage.ERROR` як окремий прохід із уже заповненим `ctx.error` (відкидаючи помилки, викинуті обробниками `ERROR`, і повторно викидаючи вихідну транспортну помилку), реєстрація `createErrorTransformMiddleware` на `HttpClient` або `WebSocketClient` не дає жодного ефекту. На таких клієнтах напишіть обробник `MiddlewareStage.ERROR`, який напряму зчитує `ctx.error` (наприклад, для надсилання звіту в Sentry), і викличте `defaultErrorTransformer(ctx.error, { service: ctx.service, method: ctx.method, transport: ctx.transport })`.
+:::
 
 ```typescript
 import {
-  createErrorTransformMiddleware,
+  defaultErrorTransformer,
   CommonErrorMessages,
   MiddlewareStage,
+  type MiddlewareFunction,
 } from '@omnitron-dev/netron-browser';
 
-client.use(
-  createErrorTransformMiddleware({
-    errorMessages: CommonErrorMessages,
-    includeStack:  false,
-    onError: (normalized) => Sentry.captureException(normalized),
-  }),
-  undefined,
-  MiddlewareStage.ERROR,
-);
+const reportNormalizedError: MiddlewareFunction = async (ctx, next) => {
+  if (ctx.error) {
+    const normalized = defaultErrorTransformer(ctx.error, {
+      service: ctx.service,
+      method: ctx.method,
+      transport: ctx.transport,
+    });
+    Sentry.captureException(normalized);
+  }
+  await next();
+};
+
+client.use(reportNormalizedError, { name: 'error-report', priority: 100 }, MiddlewareStage.ERROR);
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
+| ----- | ---------------- | -------- |
 | `transformer` | `defaultErrorTransformer` | `(error, { service, method, transport }) => NormalizedError \| Error` |
 | `onError` | — | Викликається з нормалізованою помилкою |
 | `includeStack` | `true` | Включати `error.stack` |
 | `includeContext` | `true` | Включати `service` / `method` |
-| `errorMessages` | `{}` | Відображення код помилки → повідомлення |
+| `errorMessages` | `{}` | Мапа «код помилки → повідомлення» |
 | `skipServices` / `skipMethods` | `[]` | Списки винятків |
 
-Також експортуються: `defaultErrorTransformer`, `CommonErrorMessages`,
-а також предикати-захисники `isRetryableError`, `isClientError`,
+Також експортуються: `defaultErrorTransformer`, `CommonErrorMessages`
+і захисники типів `isRetryableError`, `isClientError`,
 `isServerError`.
 
 ### `createCsrfMiddleware` {#createcsrfmiddleware}
 
-Проміжне ПЗ етапу pre-request для автентифікації в режимі cookie (T#176). Зчитує
+Проміжне ПЗ етапу pre-request для cookie-режиму автентифікації (T#176). Зчитує
 CSRF-cookie та дублює його в заголовку `X-CSRF-Token`
-(double-submit). Не виконує жодних дій поза браузером або до встановлення
-cookie.
+(double-submit). Нічого не робить поза браузером або до того, як cookie
+буде встановлено.
 
 ```typescript
 import { createCsrfMiddleware } from '@omnitron-dev/netron-browser';
@@ -429,18 +434,18 @@ client.use(createCsrfMiddleware({
 ```
 
 | Опція | За замовчуванням | Примітки |
-| ------ | ------- | ----- |
+| ----- | ---------------- | -------- |
 | `cookieName` | `'omni_csrf'` | CSRF-cookie для зчитування |
 | `headerName` | `'X-CSRF-Token'` | Заголовок для дублювання значення |
-| `skipMethods` | `[]` | Пари `service.method`, звільнені сервером |
+| `skipMethods` | `[]` | Пари `service.method`, які сервер звільнив від перевірки |
 
-Реєструйте його разом із `createAuthMiddleware` під час використання
-транспорту токенів через cookie; у режимі bearer воно не потрібне.
+Реєструйте це проміжне ПЗ разом із `createAuthMiddleware`, коли використовуєте
+cookie-транспорт токенів; для режиму bearer воно не потрібне.
 
 ## Власне проміжне ПЗ {#custom-middleware}
 
-Підійде будь-яка функція `(ctx, next)`. Зчитуйте або змінюйте `ctx.request.headers`
-перед `next()`; перевіряйте `ctx.response` / `ctx.error` після.
+Підійде будь-яка функція вигляду `(ctx, next)`. Зчитуйте й записуйте `ctx.request.headers`
+до виклику `next()`; перевіряйте `ctx.response` / `ctx.error` після нього.
 
 ```typescript
 import type { MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -455,7 +460,7 @@ const tenantMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(tenantMiddleware, { name: 'tenant', priority: 50 });
 ```
 
-### Корисні патерни {#useful-patterns}
+### Корисні шаблони {#useful-patterns}
 
 **Пропуск транспорту при влучанні в кеш** (встановіть `skipRemaining` і
 заповніть `ctx.response`):
@@ -473,9 +478,9 @@ const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-**Тегування помилок для Sentry** (зареєструйте на етапі `ERROR` і перевіряйте
-`ctx.error` безпосередньо — помилки транспорту передаються через `ctx.error`, а не
-викидаються з `next()`):
+**Тегування помилок для Sentry** (реєструйте на етапі `ERROR` і перевіряйте
+`ctx.error` напряму — транспортні помилки передаються через `ctx.error`, а не
+викидаються викликом `next()`):
 
 ```typescript
 import { MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -495,8 +500,8 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-**Обмеження конкретними сервісами/методами** через конфігурацію (`methods` зіставляється з
-коротким іменем методу `ctx.method`, а не з `service.method`):
+**Обмеження для конкретних сервісів/методів** через конфігурацію (`methods` зіставляється з
+простою назвою методу `ctx.method`, а не з `service.method`):
 
 ```typescript
 client.use(myMiddleware, {
@@ -507,37 +512,39 @@ client.use(myMiddleware, {
 
 ## Правила впорядкування {#ordering-rules}
 
-У межах етапу проміжне ПЗ із меншим значенням `priority` виконується першим (за замовчуванням `100`).
-Проміжне ПЗ рівня сервісів і методів об'єднується з глобальним
-проміжним ПЗ, і весь набір повторно сортується за пріоритетом. Типовий
+У межах одного етапу першим виконується middleware з меншим значенням `priority` (за замовчуванням `100`).
+Middleware рівня сервісу та методу об'єднуються з глобальними
+middleware, після чого весь набір повторно сортується за пріоритетом. Типовий
 порядок:
 
-| Етап | Пріоритет | Проміжне ПЗ | Призначення |
-| ----- | -------- | ---------- | --- |
-| pre-request | 10 | Auth | Додавання токена перед транспортом |
-| pre-request | 20 | CSRF | Додавання CSRF-заголовка (режим cookie) |
-| pre-request | 30 | Timing (start) | Позначення початку виклику |
-| pre-request | 50 | Tenant / context | Інші атрибути запиту |
-| post-response | 30 | Logging | Підсумковий запис у лог |
-| post-response | 50 | Timing (record) | Фіксація затримки |
-| error | 10 | Auth error handler | Оновлення + повтор при 401 |
-| error | 100 | Error transform | Нормалізація викинутої помилки |
-| error | 200 | Sentry | Надсилання звіту та повторне викидання |
+| Етап | Пріоритет | Middleware | Призначення |
+| ---- | --------- | ---------- | ----------- |
+| pre-request | 10 | Автентифікація | Додати токен перед передачею транспортом |
+| pre-request | 20 | CSRF | Додати заголовок CSRF (режим cookie) |
+| pre-request | 30 | Вимірювання часу (початок) | Зафіксувати межі виклику |
+| pre-request | 50 | Орендар / контекст | Інші атрибути запиту |
+| post-response | 30 | Логування | Фінальний запис у лог |
+| post-response | 50 | Вимірювання часу (запис) | Зафіксувати затримку |
+| error | 10 | Обробник помилок автентифікації | Оновити токен і повторити при 401 |
+| error | 100 | Трансформація помилки | Нормалізувати викинуту помилку |
+| error | 200 | Sentry | Надіслати звіт і повторно викинути помилку |
 
-## Не є middleware {#not-middleware}
+## Що не є middleware {#not-middleware}
 
-Деякі можливості, що *виглядають* як middleware, налаштовуються
-в інших місцях цього пакета — не шукайте для них фабрики
+Деякі можливості, які *виглядають* як middleware, налаштовуються
+в інших частинах цього пакета — не шукайте для них фабрик
 middleware.
 
-### Повторні спроби — опція `HttpClient` {#retry--an-httpclient-option}
+### Повторні спроби — параметр `HttpClient` {#retry--an-httpclient-option}
 
-Повторні спроби запитів — це **не** middleware. Це вбудована
-опція `HttpClient`: встановіть `retry: true` і `maxRetries`, а також позначте кожен
-придатний до повтору виклик за допомогою `{ idempotent: true }` (`HttpClient` ніколи не повторює
-неідемпотентний виклик автоматично). Затримка зростає експоненційно
-(`2^n × 1000ms`), враховує заголовок HTTP `429` / `503` `Retry-After` (`retryAfterMs`)
-і застосовується **лише до HTTP-транспорту**.
+Повторне виконання запиту — це **не** middleware. Це вбудований
+параметр `HttpClient`: укажіть `retry: true` та `maxRetries` і позначте кожен
+виклик, придатний до повторення, за допомогою `{ idempotent: true }` (`HttpClient` ніколи не повторює
+неідемпотентний виклик автоматично). `HttpClient` повторює **лише збої
+`fetch()` мережевого рівня** з експоненційною затримкою (`Math.min(2 ** attempt * 1000, 30_000)` мс);
+він не повторює відповіді HTTP `429`/`503` і не зчитує `retryAfterMs`. Для
+повторних спроб з урахуванням статусів `429`/`503` і мінімальних затримок `Retry-After` (`retryAfterMs`) використовуйте
+гнучкий HTTP-інтерфейс (`RetryManager` / `.retry({ ... })`), описаний нижче.
 
 ```typescript
 const client = new HttpClient({
@@ -550,45 +557,46 @@ const client = new HttpClient({
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Повний перелік опцій клієнта див. у розділі [Браузерний клієнт](./browser.md).
+Повний перелік параметрів клієнта дивіться в розділі [Браузерний клієнт](./browser.md).
 
-### Запобіжник та кешування — плинний HTTP-інтерфейс {#circuit-breaking--caching--the-fluent-http-interface}
+### Запобіжник та кешування — гнучкий HTTP-інтерфейс {#circuit-breaking--caching--the-fluent-http-interface}
 
-Запобіжник (circuit breaking) і кешування відповідей знаходяться в **розширеному
-плинному HTTP-інтерфейсі** (`HttpRemotePeer` / `FluentInterface`,
-та сама поверхня API, що й у `@omnitron-dev/netron-http-core`), а не в
+Механізм запобіжника (circuit breaking) і кешування відповідей реалізовані в **розширеному
+гнучкому HTTP-інтерфейсі** (`HttpRemotePeer` / `FluentInterface` —
+той самий API, що й у `@omnitron-dev/netron-http-core`), а не в
 конвеєрі middleware:
 
-- **Кешування** — `HttpCacheManager`, `CacheOptions` (і плинний
-  конструктор `.cache({ ... })` на рівні окремого виклику).
+- **Кешування** — `HttpCacheManager`, `CacheOptions` (і
+  покликовий гнучкий конструктор `.cache({ ... })`).
 - **Запобіжник (circuit breaking)** — `CircuitBreakerOptions`.
-- **Повторні спроби в плинному інтерфейсі** — `RetryOptions` із полем `attempts`
-  (наприклад, `.retry({ attempts: 3 })`). Зверніть увагу, що це поле `attempts` є
-  опцією *плинних* повторних спроб — воно не пов'язане з
-  опціями `retry`/`maxRetries` у `HttpClient` вище, і middleware
-  для повторних спроб не існує.
+- **Гнучкі повторні спроби** — `RetryOptions` із полем `attempts`
+  (наприклад, `.retry({ attempts: 3 })`). Зауважте, що це поле `attempts` є
+  параметром *гнучкого* механізму повторних спроб — воно не пов'язане з
+  параметрами `retry`/`maxRetries` клієнта `HttpClient`, наведеними вище, а окремого
+  middleware для повторних спроб не існує.
 
-Вони експортуються з кореня пакета для розширеного використання
+Ці сутності експортуються з кореня пакета для розширеного використання
 (`HttpCacheManager`, `RetryManager`, `FluentInterface`,
-`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Їх
-задокументовано разом із плинним інтерфейсом, а не тут.
+`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Вони
+задокументовані разом із гнучким інтерфейсом, а не тут.
 
 ## Найкращі практики {#best-practices}
 
-- **Завжди викликайте `await next()`.** Режим «вистрілив і забув» порушує порядок виконання та
+- **Завжди викликайте `await next()`.** Запуск без очікування порушує порядок виконання та
   призводить до втрати відповіді або помилки.
-- **Ініціалізуйте `ctx.request.headers` перед записом.** Обидва значення можуть бути
+- **Ініціалізуйте `ctx.request.headers` перед записом.** Обидва поля можуть бути
   `undefined` (`ctx.request ??= {}; ctx.request.headers ??= {}`).
-- **Повторно прокидайте помилку в error middleware**, якщо ви насправді не відновлюєте виконання —
-  проковтування помилки приховує збої.
-- **Надавайте імена вашим middleware.** `config.name` відображається в
+- **Спостерігайте за `ctx.error` у `MiddlewareStage.ERROR`, не очікуючи заміни помилки.**
+  `HttpClient` та `WebSocketClient` відкидають помилки, викинуті middleware етапу `ERROR`,
+  і повторно викидають початкову транспортну помилку після завершення етапу.
+- **Надавайте імена своїм middleware.** Значення `config.name` відображається в
   метриках конвеєра для кожного middleware (`getMetrics()`).
-- **Не логуйте корисні навантаження в продакшені.** Тримайте `logRequestPayload`
-  вимкненим або використовуйте `skipServices` / `skipMethods` для чутливих викликів.
+- **Не логуйте корисне навантаження в продакшені.** Залишайте `logRequestPayload`
+  вимкненим або використовуйте `skipServices` / `skipMethods` для конфіденційних викликів.
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
-- [Браузерний клієнт](./browser.md) — опції `HttpClient`, зокрема `retry` / `maxRetries`
+- [Браузерний клієнт](./browser.md) — параметри `HttpClient`, зокрема `retry` / `maxRetries`
 - [Автентифікація](./auth.md) — `AuthenticationClient`, транспорти токенів, режим cookie
 - [Обробка помилок](./errors.md) — типи та коди помилок
 - [Транспорти](./transports.md) — що саме обгортає middleware

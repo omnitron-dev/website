@@ -3,58 +3,58 @@ sidebar_position: 9
 id: "ko/titan/modules/decorators-catalog"
 slug: "/ko/docs/titan/modules/decorators-catalog"
 title: "데코레이터 카탈로그"
-description: "모든 모듈에서 내보내는 데코레이터의 전체 목록과 역할, 임포트 경로를 안내합니다."
+description: "모든 모듈에서 내보내는 모든 데코레이터의 역할과 출처를 정리한 레퍼런스입니다."
 locale: "ko"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "69273c6abbd366f4"
+canonicalSha256: "db4c804166943184"
 ---
 
 # 데코레이터 카탈로그 {#decorators-catalog}
 
-Titan과 그 에코시스템은 매우 많은 데코레이터를 제공합니다. 이 페이지는 각 데코레이터의 역할, 어떤 패키지에서 임포트해야 하는지, 그리고 여러 패키지에서 동일한 이름을 공유하는 데코레이터가 무엇인지(실수로 잘못된 데코레이터를 임포트하지 않도록) 확인할 수 있는 단일 진실 공급원(SSOT) 레퍼런스입니다.
+Titan과 그 생태계는 매우 다양한 데코레이터를 제공합니다. 이 문서는 각 데코레이터의 역할, 가져와야 하는 패키지, 그리고 패키지 간에 이름이 겹치는 데코레이터(실수로 잘못된 패키지의 데코레이터를 가져오지 않도록 하기 위함)를 한눈에 확인할 수 있는 단일 진실 공급원(SSOT) 레퍼런스입니다.
 
-아래의 모든 항목은 수작업이 아닌 스크립트를 통해 패키지의 실제 export와 대조하여 검증됩니다. 수작업 검사는 확인한 당일에만 정확할 뿐 시간이 지나면 조용히 낡아 버리기 때문입니다. 웹사이트 저장소 루트에서 다음 명령을 실행하되, 예시 경로는 별도로 받아 둔 Omni 소스 체크아웃 경로로 바꾸어 실행하시기 바랍니다:
+아래의 모든 항목은 수작업이 아니라 스크립트를 통해 패키지의 실제 내보내기(export)와 대조하여 검증됩니다. 수작업 검증은 확인한 당일만 유효하며 이후에는 조용히 어긋나기 쉽기 때문입니다. 웹사이트 저장소 루트에서 샘플 경로를 별도로 확보한 Omni 소스 체크아웃 경로로 바꾸어 다음 명령을 실행하세요:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-자세한 내용은 [소스 체크아웃 안내](../../community/contributing.md#work-on-the-documentation)를 참고하시기 바랍니다.
+[소스 체크아웃 안내](../../community/contributing.md#work-on-the-documentation)를 참고하세요.
 
-이 페이지에 어느 패키지에서도 내보내지 않는 데코레이터 이름이 포함되어 있거나, 패키지 루트가 다시 내보내는(re-export) 데코레이터 집합이 위에서 나열한 정확히 9개와 달라지면 스크립트는 0이 아닌 종료 코드로 종료됩니다.
+이 문서에 어떤 패키지에서도 내보내지 않는 데코레이터 이름이 포함되어 있거나, 패키지 루트에서 다시 내보내는(re-export) 데코레이터 집합이 위에 나열된 정확히 9개가 아니게 되면 스크립트는 0이 아닌 종료 코드로 종료됩니다.
 
-## 목적별 빠른 찾기 {#quick-lookup-by-purpose}
+## 목적별 빠른 조회 {#quick-lookup-by-purpose}
 
 | 원하는 작업 | 사용할 데코레이터 |
 | --------------------------------------------- | -------------------------------------------------------- |
-| 클래스를 DI 주입 가능(injectable) 대상으로 표시 | `@Injectable()` *(코어)* |
+| 클래스를 DI 주입 가능 대상으로 표시 | `@Injectable()` *(코어)* |
 | 클래스를 RPC 서비스로 노출 | `@Service('name@version')` *(코어)* |
-| 메서드를 네트워크(wire)에 노출 | `@Public()` *(코어)* |
-| 메서드의 인자 및 반환값 검증 | `@Validate({ input: schema })` *(코어)* |
+| 메서드를 네트워크(와이어)에 노출 | `@Public()` *(코어)* |
+| 메서드 인자 / 반환값 검증 | `@Validate({ input: schema })` *(코어)* |
 | 인증된 호출자 요구 | `@RequireAuth()` *(titan-auth)* |
-| 특정 메서드에 대한 인증 건너뛰기 | `@Public()` *(titan-auth — 인증 제외)* |
-| 멱등성(idempotent) 메서드의 결과 메모이제이션 | `@Cacheable()` *(titan-cache)* |
-| 키별 호출 속도 제한(스로틀링) | `@RateLimit({ key, limit })` *(titan-ratelimit)* |
-| cron 일정에 따라 실행 | `@Cron('0 * * * *')` *(titan-scheduler)* |
+| 단일 메서드에서 인증 건너뛰기 | `@Public()` *(titan-auth — 인증 제외)* |
+| 멱등성 메서드 메모이제이션 | `@Cacheable()` *(titan-cache)* |
+| 키별 호출 속도 제한(스로틀링) | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
+| Cron 일정에 따라 실행 | `@Cron('0 * * * *')` *(titan-scheduler)* |
 | 일정 간격으로 반복 실행 | `@Interval(60_000)` *(titan-scheduler)* |
-| 타입이 지정된 이벤트 구독 | `@OnEvent('user.created')` *(titan-events)* |
-| 메서드 실행 시 이벤트 자동 발행 | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
-| 분산 락으로 메서드 감싸기 | `@WithDistributedLock(key, ttl)` *(titan-lock)* |
-| RPC 카운터와 지연 시간 메트릭 계측 | `@Metrics(metricName?)` *(titan-metrics)* |
+| 타입이 지정된 이벤트 구독 | `@OnEvent({ event: 'user.created' })` *(titan-events)* |
+| 메서드에서 이벤트 자동 발행 | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
+| 메서드를 분산 락으로 감싸기 | `@WithDistributedLock(key, ttl)` *(titan-lock)* |
+| 메서드에 RPC 카운터와 지연 시간 계측 추가 | `@Metrics(metricName?)` *(titan-metrics)* |
 | 워커 프로세스 클래스 정의 | `@Process()` *(titan-pm)* |
-| 감시(supervisor) 계층 구조 정의 | `@Supervisor()` + `@Child()` *(titan-pm)* |
-| 클래스를 설정(config) 하위 트리에 바인딩 | `@Configuration('cache')` *(config 내장)* |
+| 감독(Supervisor) 계층 구조 정의 | `@Supervisor()` + `@Child()` *(titan-pm)* |
+| 클래스를 설정 하위 트리에 바인딩 | `@Configuration('cache')` *(config 내장)* |
 | 단일 설정 값 읽기 | `@Config('cache.ttlMs', 60_000)` *(config 내장)* |
-| 리포지토리에 행 수준 보안(RLS) 적용 | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
-| 리포지토리의 행 소프트 삭제(soft delete) | `@SoftDelete()` *(titan-database)* |
+| 리포지토리에 RLS 적용 | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
+| 리포지토리 행 소프트 삭제(Soft-delete) | `@SoftDelete()` *(titan-database)* |
 | `created_at`/`updated_at` 자동 추가 | `@Timestamps()` *(titan-database)* |
-| 행 변경 이력 감사(audit) | `@Audit()` *(titan-database)* |
+| 행 변경 이력 감사(Audit) | `@Audit()` *(titan-database)* |
 
 ## 코어 데코레이터 {#core-decorators}
 
 <span class="module-badge">내장 · @omnitron-dev/titan</span>
 
-모든 코어 데코레이터를 내보내는 `@omnitron-dev/titan/decorators`에서 임포트합니다. 패키지 **루트**에서는 `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` 등 정확히 9개만 다시 내보내며 그 외의 항목은 내보내지 않습니다. 따라서 `@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache` 및 아래의 나머지 데코레이터는 반드시 `@omnitron-dev/titan/decorators`에서 임포트해야 합니다. 애플리케이션 코드 전반에서 해당 하위 경로를 일관되게 사용하시기 바랍니다.
+이 데코레이터들은 모두 `@omnitron-dev/titan/decorators`에서 내보내므로 해당 경로에서 가져옵니다. 패키지 **루트**에서는 `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` 이렇게 정확히 9개만 다시 내보내며(re-export) 그 외에는 내보내지 않습니다. 따라서 `@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache` 및 아래의 나머지 데코레이터들은 반드시 `@omnitron-dev/titan/decorators`에서 가져와야 합니다. 애플리케이션 코드 전반에서 이 하위 경로를 일관되게 사용하세요.
 
 ### DI {#di}
 
@@ -62,42 +62,42 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
 | `@Injectable(opts?)` | 클래스 | 클래스를 DI 프로바이더로 표시합니다 |
 | `@Service(name)` | 클래스 | 클래스를 Netron RPC 서비스로 표시합니다 |
-| `@Inject(token)` | 파라미터 / 프로퍼티 | 컨테이너에서 토큰을 해석(resolve)하여 주입합니다 |
-| `@Optional()` | 파라미터 / 프로퍼티 | 토큰이 등록되지 않은 경우 undefined를 허용합니다 |
-| `@Global()` | 클래스 (Module에 적용) | 모듈의 export를 모든 곳에서 사용할 수 있게 합니다 |
+| `@Inject(token)` | 매개변수 / 프로퍼티 | 컨테이너에서 토큰을 해석(resolve)해 주입합니다 |
+| `@Optional()` | 매개변수 / 프로퍼티 | 토큰이 등록되지 않은 경우 `undefined`를 허용합니다 |
+| `@Global()` | 클래스(Module 대상) | 모듈의 내보내기를 전역에서 참조할 수 있게 합니다 |
 
 ### RPC 인터페이스 {#rpc-surface}
 
 | 데코레이터 | 대상 | 효과 |
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Public(opts?)` | 메서드 / 프로퍼티 | 메서드를 네트워크(wire)에 노출합니다 |
+| `@Public(opts?)` | 메서드 / 프로퍼티 | 메서드를 네트워크(와이어)에 노출합니다 |
 | `@Contract(class)` | 클래스 | Zod 기반 입력/출력 계약을 바인딩합니다 |
 | `@Validate({input, output})` | 메서드 | 호출 전후로 Zod 스키마 검증을 실행합니다 |
-| `@NoValidation()` | 메서드 | 클래스 수준의 검증에서 제외합니다 |
+| `@NoValidation()` | 메서드 | 클래스 수준 검증에서 제외합니다 |
 | `@WithValidationOptions(opts)` | 클래스 | 클래스의 기본 검증 동작을 설정합니다 |
-| `@ValidateInput(schema)` | 메서드 | 입력만 검증합니다 |
-| `@ValidateOutput(schema)` | 메서드 | 출력만 검증합니다 |
+| `@ValidateInput(schema)` | 메서드 | 입력 전용 검증을 수행합니다 |
+| `@ValidateOutput(schema)` | 메서드 | 출력 전용 검증을 수행합니다 |
 
-> 코어의 `@Public()`은 메서드를 외부에 노출하고, *titan-auth*의 `@Public()`은 해당 메서드를 인증 우회 대상으로 추가 표시합니다. 두 데코레이터는 조합할 수 있으며, 외부에 노출되지만 인증으로 보호되는 메서드에는 `@Public() @RequireAuth()` 패턴을 주로 사용합니다.
+> 코어의 `@Public()`은 메서드를 외부에 노출하고, *titan-auth*의 `@Public()`은 해당 메서드를 인증 우회 대상으로 추가 표시합니다. 두 데코레이터는 함께 조합할 수 있으며, 외부에 노출되지만 인증으로 보호되는 메서드를 구현할 때 `@Public() @RequireAuth()`를 함께 사용하는 것이 일반적인 패턴입니다.
 
-코어는 `@Public()`과 함께 사용할 수 있도록 설계된 세 가지 경량 **조합 가능 애너테이션(composable annotations)** 도 제공합니다. 이들은 동작을 직접 구현하는 대신 트랜스포트나 모듈이 읽을 수 있는 메타데이터를 기록합니다:
+코어는 또한 `@Public()`과 함께 사용할 수 있는 세 가지 경량 **조합 가능 애너테이션(composable annotations)**을 제공합니다. 이들은 동작을 직접 구현하는 대신 트랜스포트나 모듈이 읽을 수 있는 메타데이터를 기록합니다:
 
 | 데코레이터 | 대상 | 효과 |
 | ---------------- | ------- | --------------------------------------------------- |
-| `@Auth(opts?)` | 메서드 | 인증이 필요한 메서드로 표시합니다 |
-| `@RateLimit(opts?)` | 메서드 | 메서드에 속도 제한(rate-limit) 메타데이터를 첨부합니다 |
-| `@Cache(opts?)` | 메서드 | 메서드에 캐시 메타데이터를 첨부합니다 |
+| `@Auth(opts?)` | 메서드 | 메서드에 인증이 필요함을 표시합니다 |
+| `@RateLimit(opts?)` | 메서드 | 메서드에 속도 제한(rate-limit) 메타데이터를 연결합니다 |
+| `@Cache(opts?)` | 메서드 | 메서드에 캐시 메타데이터를 연결합니다 |
 
-> 이들은 위성 패키지의 데코레이터(`titan-ratelimit.@RateLimit`, `titan-pm.@Cache` 등)와 이름을 공유합니다. 코어 패키지의 데코레이터는 순수 메타데이터 애너테이션입니다. 아래의 이름 충돌 표를 참고하시기 바랍니다.
+> 이 데코레이터들은 위성 패키지의 데코레이터(`titan-ratelimit.@RateLimit`, `titan-pm.@Cache` 등)와 이름이 같습니다. 코어 버전은 순수 메타데이터 애너테이션입니다. 자세한 내용은 아래의 이름 충돌 표를 참고하세요.
 
 ### 생명주기 {#lifecycle}
 
 | 데코레이터 | 대상 | 효과 |
 | --------------------- | ---------- | ----------------------------------------------- |
-| `@PostConstruct()` | 메서드 | 인스턴스 생성 후 `onInit` 이전에 실행합니다 |
+| `@PostConstruct()` | 메서드 | 생성 직후, `onInit` 이전에 실행합니다 |
 | `@PreDestroy()` | 메서드 | `onDestroy` 중에 실행합니다 |
 
-전체 생명주기 훅(`onInit`, `onStart`, `onStop`, `onDestroy`)을 사용하려면 데코레이터 대신 인터페이스를 구현하시기 바랍니다. 인터페이스가 데코레이터보다 코드상에서 찾고 파악하기가 더 쉽습니다. 자세한 내용은 [생명주기 레퍼런스](./lifecycle-reference.mdx)를 참고하시기 바랍니다.
+전체 생명주기 훅(`onInit`, `onStart`, `onStop`, `onDestroy`)을 사용하려면 데코레이터 대신 인터페이스를 구현하세요. 인터페이스가 데코레이터보다 탐색성과 가독성이 더 좋습니다. 자세한 내용은 [생명주기 레퍼런스](./lifecycle-reference.mdx)를 참고하세요.
 
 ### 메서드 유틸리티 {#method-utilities}
 
@@ -105,15 +105,15 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 | 데코레이터 | 효과 |
 | ------------------------------------------ | ------------------------------------------------------------ |
-| `@Memoize` | 인자 지문(fingerprint)을 기준으로 함수의 결과를 인메모리에 캐싱합니다 |
-| `@Retry({ attempts, delay })` | 예외 발생 시 선형 지연 시간으로 재시도합니다 |
-| `@Retryable({...})` | 보다 세밀한 설정이 가능한 재시도(백오프 곡선, 조건 술어 등) |
-| `@Timeout({ ms })` | 메서드가 `ms` 밀리초 이내에 완료(resolve)되지 않으면 거부(reject)합니다 |
+| `@Memoize` | 인자 핑거프린트(fingerprint)를 기준으로 함수 결과를 인메모리에 캐시합니다 |
+| `@Retry({ attempts, delay })` | 예외 발생 시 선형 지연 시간을 두고 재시도합니다 |
+| `@Retryable({...})` | 더 세밀하게 설정 가능한 재시도(백오프 곡선, 조건식 등)를 수행합니다 |
+| `@Timeout({ ms })` | `ms` 이내에 메서드가 완료(resolve)되지 않으면 거부(reject)합니다 |
 | `@Log({...})` | 진입 / 종료 / 오류를 로깅합니다 |
 | `@Monitor({...})` | 호출 전후로 메트릭 샘플을 발행합니다 |
-| `@Deprecated({ message, version })` | 호출자에게 경고를 알리고 도구용 메타데이터를 제공합니다 |
+| `@Deprecated({ message, version })` | 호출자에게 경고를 알리고 도구를 위한 메타데이터를 제공합니다 |
 
-> 코어의 `@Timeout`은 `titan-scheduler.@Timeout`과 이름이 충돌하므로 임포트 경로(`@omnitron-dev/titan/decorators` vs `@omnitron-dev/titan-scheduler`)로 구분해야 합니다.
+> 코어의 `@Timeout`은 `titan-scheduler.@Timeout`과 이름이 충돌하므로 가져오기 경로(`@omnitron-dev/titan/decorators` vs `@omnitron-dev/titan-scheduler`)로 구분해야 합니다.
 
 ## 내장 모듈 데코레이터 {#built-in-module-decorators}
 
@@ -121,29 +121,49 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 <span class="module-badge">내장 · @omnitron-dev/titan/module/config</span>
 
-| 데코레이터 | 대상 | 효과 |
-| -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Config(path, default?)` | 프로퍼티 | 점(.)으로 구분된 경로의 단일 설정 값을 주입합니다 |
-| `@InjectConfig()` | 프로퍼티 | 전체 `ConfigService`를 주입합니다 |
-| `@Configuration(prefix?)` | 클래스 | 클래스를 설정 하위 트리의 타입이 지정된 뷰로 바인딩합니다 |
-| `@ConfigSchema(schema)` | 클래스 | 바인딩된 하위 트리에 대한 클래스 수준의 Zod 스키마를 지정합니다 |
-| `@ConfigWatch(path)` | 메서드 | 감시 중인 경로의 값이 변경될 때 메서드를 실행합니다 |
-| `@ConfigDefaults({...})` | 클래스 | 클래스 수준의 기본값을 제공합니다 |
-| `@ConfigProvider(name)` | 클래스 | 커스텀 설정 프로바이더 클래스를 지정합니다 |
+`v0.4.46`에서는 `@InjectConfig()`가 `ConfigService`를 주입하는 반면,
+`@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`,
+`@ConfigProvider`는 메타데이터만 기록합니다(또한 `@Config`는
+`ConfigModule.forRoot`에 의해 자동 연결되지 않습니다). 대신
+`@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()` 및 `config.onChange(...)`를
+사용하는 것을 권장합니다.
 
-```typescript
-@Configuration('cache')
-class CacheConfig {
-  @Config('ttlMs', 60_000)  ttlMs!: number;
-  @Config('maxItems', 1024) maxItems!: number;
-}
-```
+| 데코레이터 | 적용 대상 | `v0.4.46`에서의 동작 |
+| -------------------------- | -------------------- | ------------------------------------------------------------ |
+| `@InjectConfig()` | 매개변수 / 프로퍼티 | 전체 `ConfigService`를 주입합니다 |
+| `@Config(path, default?)` | 프로퍼티 / 매개변수 | 메타데이터 / `this.__configService`를 읽는 getter (자동 연결되지 않음) |
+| `@Configuration(prefix?)` | 클래스 | 메타데이터 전용 (자동 바인딩 `NOT IMPLEMENTED`) |
+| `@ConfigSchema(schema)` | 클래스 | 메타데이터 전용 클래스 스키마 어노테이션 |
+| `@ConfigWatch(path)` | 메서드 | 메타데이터 전용 (`NOT IMPLEMENTED`; `config.onChange` 사용) |
+| `@ConfigDefaults({...})` | 클래스 | 메타데이터 전용 기본값 어노테이션 |
+| `@ConfigProvider(name)` | 메서드 | 메타데이터 전용 커스텀 프로바이더 어노테이션 |
 
 ### `logger` {#logger}
 
 <span class="module-badge">내장 · @omnitron-dev/titan/module/logger</span>
 
-로거 모듈은 데코레이터를 내보내지 않으며, 인스턴스는 토큰 또는 인터페이스(`LOGGER_SERVICE_TOKEN`, `LOGGER_TOKEN`)를 통해 주입합니다. 자세한 내용은 [`logger`](./logger.mdx)를 참고하시기 바랍니다.
+| 데코레이터 | 적용 대상 | 동작 |
+| -------------------- | -------- | ---------------------------------------------------------------------------- |
+| `@Logger(name?)` | 프로퍼티 | 클래스 범위의 `ILogger`를 지연 해결합니다 (`name \|\| this.constructor.name`) |
+| `@Log(opts?)` | 메서드 | 메서드 진입, 종료 및 오류를 로깅합니다 |
+| `@Monitor(opts?)` | 메서드 | 느린 실행 및 성능 경고를 로깅합니다 |
+
+생성자 주입을 사용하려면 `LOGGER_TOKEN`(`ILogger`) 또는
+`LOGGER_SERVICE_TOKEN`(`LoggerService`)을 주입하세요. [`logger`](./logger.mdx)를 참고하세요.
+
+### `rls` {#rls}
+
+<span class="module-badge">내장 · @omnitron-dev/titan/module/rls</span>
+
+| 데코레이터 | 적용 대상 | 동작 |
+| ----------------------------- | ------- | ------------------------------------------------------------------------- |
+| `@RequireRlsContext(opts?)` | 메서드 | 활성 RLS 컨텍스트가 필요합니다(`.some()`을 통해 `permissions` 중 **하나 이상(ANY-of)**을 확인) |
+| `@RequireUser()` | 메서드 | RLS 컨텍스트에 인증된 사용자 ID가 필요합니다 |
+| `@RequireTenant()` | 메서드 | RLS 컨텍스트에 테넌트 ID가 필요합니다 |
+| `@RequireRole(roles)` | 메서드 | RLS 컨텍스트에 나열된 역할 중 하나가 필요합니다 |
+| `@RequirePermission(perms)` | 메서드 | RLS 컨텍스트에 나열된 권한 중 하나가 필요합니다 |
+| `@RequireAdmin()` | 메서드 | RLS 컨텍스트에 관리자 역할이 필요합니다 |
+| `@RlsProtected(opts?)` | 클래스 | 클래스가 RLS 컨텍스트를 필요로 함을 표시합니다 |
 
 ## 공식 모듈 데코레이터 {#official-module-decorators}
 
@@ -151,237 +171,240 @@ class CacheConfig {
 
 <span class="module-badge">공식 · @omnitron-dev/titan-auth</span>
 
-| 데코레이터                         | 대상            | 효과                                                         |
+| 데코레이터 | 적용 대상 | 동작 |
 | ---------------------------------- | --------------- | ------------------------------------------------------------ |
-| `@RequireAuth(opts?)`              | 메서드          | 호출자가 유효한 JWT를 제시해야 합니다                        |
-| `@RequireServiceAuth()`            | 메서드          | 호출자가 `service` 역할을 보유해야 합니다                    |
-| `@RequireAdminAuth()`              | 메서드          | 호출자가 `admin` 역할을 보유해야 합니다                      |
-| `@RequireRole(roles[], message?)`  | 메서드          | 호출자가 나열된 역할 중 하나 이상을 보유해야 합니다          |
-| `@Public()`                        | 클래스 / 메서드 | 인증 우회 — 익명 접근 허용을 명시적으로 표시합니다           |
+| `@RequireAuth(opts?)` | 메서드 | 호출자가 유효한 JWT를 제시해야 합니다 |
+| `@RequireServiceAuth()` | 메서드 | 호출자가 `service_role` 역할을 보유해야 합니다 |
+| `@RequireAdminAuth()` | 메서드 | 호출자가 `admin` 또는 `service_role`을 보유해야 합니다 |
+| `@RequireRole(roles[], message?)` | 메서드 | 호출자가 나열된 역할 중 하나 이상을 보유해야 합니다 |
+| `@Public()` | 클래스 / 메서드 | 인증 우회 — 익명 접근을 허용하도록 명시적으로 표시합니다 |
 
 > **두 개의 `@Public()` 데코레이터가 존재합니다.** 코어 데코레이터는
-> Netron에 메서드를 노출합니다. titan-auth 데코레이터는 인증 대상에서 제외합니다.
-> 어느 것이 적용되는지는 임포트 경로로 결정됩니다: `@omnitron-dev/titan/decorators`
-> (노출) vs `@omnitron-dev/titan-auth` (인증 우회).
+> 메서드를 Netron에 노출합니다. titan-auth 데코레이터는 인증에서 제외합니다.
+> 어떤 것이 적용되는지는 임포트 경로에 따라 결정됩니다: `@omnitron-dev/titan/decorators`
+> (노출) vs `@omnitron-dev/titan-auth`(인증 우회).
 
 ### `titan-cache` {#titan-cache}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-cache</span>
 
-| 데코레이터                         | 대상                | 효과                                                         |
+| 데코레이터 | 적용 대상 | 동작 |
 | ---------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `@Cacheable(opts?)`                | 메서드              | 반환값을 메모이제이션합니다. 키는 인자에서 파생됩니다        |
-| `@CachePut(opts?)`                 | 메서드              | 항상 메서드를 실행하되, 결과로 캐시를 갱신합니다             |
-| `@CacheInvalidate(opts?)`          | 메서드              | 메서드 실행 후 캐시 항목 / 키 패턴을 제거합니다              |
-| `@CacheKey()`                      | 매개변수            | 하나의 매개변수를 캐시 키 시드로 지정합니다                  |
-| `@InjectCacheService()`            | 프로퍼티            | `ICacheService`를 직접 주입합니다                            |
-| `@InjectCacheLogger()`             | 프로퍼티            | 캐시 범위 로거를 주입합니다                                  |
+| `@Cacheable(opts?)` | 메서드 | 반환값을 메모이제이션합니다. 키는 인자에서 파생됩니다 |
+| `@CachePut(opts?)` | 메서드 | 메서드를 항상 실행하되, 결과로 캐시를 갱신합니다 |
+| `@CacheInvalidate(opts?)` | 메서드 | 메서드 실행 후 캐시 항목 / 키 패턴을 제거합니다 |
+| `@CacheKey()` | 매개변수 | 하나의 매개변수를 캐시 키 시드로 지정합니다 |
+| `@InjectCacheService()` | 프로퍼티 | `ICacheService`를 직접 주입합니다 |
+| `@InjectCacheLogger()` | 프로퍼티 | 캐시 범위 로거를 주입합니다 |
 
 ### `titan-database` {#titan-database}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-database</span>
 
-| 데코레이터                                      | 대상            | 효과                                                         |
+| 데코레이터 | 적용 대상 | 동작 |
 | ----------------------------------------------- | --------------- | ------------------------------------------------------------ |
-| `@InjectConnection(name?)`                      | 매개변수        | 지정된 이름의 데이터베이스 연결을 주입합니다                 |
-| `@InjectDatabaseManager()`                      | 매개변수        | 전역 `DatabaseManager`를 주입합니다                          |
-| `@SoftDelete(config?)`                          | 클래스          | Kysera 소프트 삭제 플러그인을 적용합니다                     |
-| `@Timestamps(config?)`                          | 클래스          | Kysera 타임스탬프 플러그인을 적용합니다                      |
-| `@Audit(config?)`                               | 클래스          | Kysera 감사 플러그인을 적용합니다                            |
-| `@Policy(config?)`                              | 클래스          | 리포지토리에 대한 RLS 정책을 선언합니다                      |
-| `@Allow(rule)`                                  | 메서드          | 접근을 허용(ALLOW)하는 RLS 규칙입니다                        |
-| `@Deny(rule)`                                   | 메서드          | 접근을 거부(DENY)하는 RLS 규칙입니다                         |
-| `@Filter(filter?)`                              | 메서드          | RLS 행 수준 필터입니다                                       |
-| `@BypassRLS()`                                  | 메서드          | 관리자 전용 작업을 위해 RLS를 건너뜁니다                     |
-| `@AutoTransactional(opts?)`                     | 메서드          | 메서드를 트랜잭션 내에서 실행하고 성공 시 커밋합니다         |
+| `@InjectConnection(name?)` | 매개변수 | 이름이 지정된 데이터베이스 연결을 주입합니다 |
+| `@InjectDatabaseManager()` | 매개변수 | 전역 `DatabaseManager`를 주입합니다 |
+| `@InjectRepository(entity)` | 매개변수 | 엔티티/클래스별로 등록된 리포지토리를 주입합니다 |
+| `@Repository(entity?)` | 클래스 | 클래스를 리포지토리로 표시합니다 |
+| `@Migration(opts?)` | 클래스 | 마이그레이션 메타데이터를 연결합니다(명시적 실행 필요) |
+| `@SoftDelete(config?)` | 클래스 | Kysera 소프트 삭제 플러그인을 적용합니다 |
+| `@Timestamps(config?)` | 클래스 | Kysera 타임스탬프 플러그인을 적용합니다 |
+| `@Audit(config?)` | 클래스 | Kysera 감사 플러그인을 적용합니다 |
+| `@Policy(config?)` | 클래스 | 리포지토리에 대한 RLS 정책을 선언합니다 |
+| `@Allow(rule)` | 메서드 | 접근을 허용(ALLOW)하는 RLS 규칙 |
+| `@Deny(rule)` | 메서드 | 접근을 거부(DENY)하는 RLS 규칙 |
+| `@Filter(filter?)` | 메서드 | RLS 행 수준 필터 |
+| `@BypassRLS()` | 메서드 | 관리자 전용 작업을 위해 RLS를 건너뜁니다 |
+| `@AutoTransactional(opts?)` | 메서드 | 트랜잭션 내에서 메서드를 실행하고, 성공 시 커밋합니다 |
 
 ### `titan-discovery` {#titan-discovery}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-discovery</span>
 
-`titan-discovery`는 데코레이터를 내보내지 않습니다. 대신 모듈의
+`titan-discovery`는 데코레이터를 내보내지 않습니다 — 모듈의
 `enableNetronIntegration` 옵션을 통해 Netron과 투명하게 통합됩니다.
-서비스 등록 및 조회는 자동으로 이루어집니다.
+서비스 알림(announce) / 조회(lookup)는 자동으로 이루어집니다.
 
 ### `titan-events` {#titan-events}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-events</span>
 
-| 데코레이터                                 | 대상      | 효과                                                         |
+| 데코레이터 | 적용 대상 | 동작 |
 | ------------------------------------------ | --------- | ------------------------------------------------------------ |
-| `@OnEvent(event, opts?)`                   | 메서드    | 지정된 이름의 이벤트를 구독합니다                            |
-| `@OnceEvent(event, opts?)`                 | 메서드    | 한 번만 구독한 후 구독을 해제합니다                          |
-| `@OnAnyEvent(opts?)`                       | 메서드    | 모든 이벤트를 구독합니다 (전체 수신이므로 주의해서 사용하세요) |
-| `@OnModuleEvent(module, event, opts?)`     | 메서드    | 모듈 경계를 넘어 이벤트를 구독합니다                         |
-| `@EmitEvent({ event, mapResult?, mapError? })` | 메서드 | 반환 시 `<event>.success`를, 예외 발생 시 `<event>.error`를 발행합니다 |
-| `@ScheduleEvent(event, opts?)`             | 메서드    | 일정에 따라 이벤트를 발행합니다 (이 모듈의 스케줄러를 통한 cron 방식) |
-| `@BatchEvents(event, opts?)`               | 메서드    | 배치 핸들러 — 배치당 한 번 호출됩니다                        |
-| `@EventEmitter(opts?)`                     | 클래스    | 클래스를 타입이 지정된 이벤트 소스로 표시합니다              |
+| `@OnEvent({ event, ... })` | 메서드 | 지정된 이벤트를 구독합니다(단일 옵션 객체) |
+| `@OnceEvent({ event, ... })` | 메서드 | 한 번만 구독한 뒤 구독을 해제합니다(단일 옵션 객체) |
+| `@OnAnyEvent(opts?)` | 메서드 | 모든 이벤트를 구독합니다(파이어호스 — 주의해서 사용하세요) |
+| `@OnModuleEvent({ event, filter? })` | 메서드 | 모듈 경계를 넘어 구독합니다(단일 옵션 객체) |
+| `@EmitEvent({ event, mapResult?, mapError? })` | 메서드 | 반환 후 `<event>.success`를, 예외 발생 시 `<event>.error`를 발행합니다 |
+| `@ScheduleEvent({ event, ... })` | 메서드 | 일정에 따라 이벤트를 발행합니다(단일 옵션 객체) |
+| `@BatchEvents({ event, maxSize, maxWait })` | 메서드 | 배치 핸들러 — 배치당 한 번씩 호출됩니다(단일 옵션 객체) |
+| `@EventEmitter({ namespace?, ... }?)` | 클래스 | 클래스를 타입이 지정된 이벤트 소스로 표시합니다 |
 
 ### `titan-health` {#titan-health}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-health</span>
 
-`titan-health`는 데코레이터를 내보내지 않습니다. 상태 표시기는
-`forFeature([...])`를 통해 클래스로 등록합니다.
+`titan-health`는 데코레이터를 내보내지 않습니다 — 상태 표시기는
+`forFeature([...])`를 통해 클래스로 등록됩니다.
 
 ### `titan-lock` {#titan-lock}
 
 <span class="module-badge">공식 · @omnitron-dev/titan-lock</span>
 
-| 데코레이터                                      | 대상      | 효과                                                         |
+| 데코레이터 | 적용 대상 | 동작 |
 | ----------------------------------------------- | --------- | ------------------------------------------------------------ |
-| `@WithDistributedLock(key, ttlMs?)`             | 메서드    | 호출 전후로 분산 Redis 잠금을 획득합니다                     |
-| `@Lock(key, ttlMs?)`                            | 메서드    | `@WithDistributedLock`의 별칭입니다                          |
+| `@WithDistributedLock(key, ttlMs?)` | 메서드 | 호출 전후로 분산 Redis 잠금을 획득합니다 |
+| `@Lock(key, ttlMs?)` | 메서드 | `@WithDistributedLock`의 별칭입니다 |
 
-이 데코레이터는 예외가 발생하더라도 `finally` 블록에서 잠금을 해제합니다.
+이 데코레이터는 예외가 발생하더라도 `finally`에서 잠금을 해제합니다.
 
 ### `titan-metrics` {#titan-metrics}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-metrics</span>
+<span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-| 데코레이터                                                      | 대상    | 효과                                                    |
+| 데코레이터 | 대상 | 효과 |
 | --------------------------------------------------------------- | ------- | ------------------------------------------------------- |
-| `@Metrics(metricName?)`                                         | 메서드  | 레지스트리의 요청/오류 카운터와 지연 시간을 갱신합니다. 인자는 `method` 레이블을 재정의합니다 |
+| `@Metrics(metricName?)` | 메서드 | 레지스트리의 요청/오류 카운터와 지연 시간(latency)을 업데이트합니다. 인수는 `method` 레이블을 재정의합니다 |
 
-`@Metrics`를 사용하려면 `attachMetricsService(instance, service)`가 필요합니다. 어떤 모듈
-부트스트랩도 이를 자동으로 연결하지 않으며, 관측 데이터는 히스토리 큐가 아니라 레지스트리를 갱신합니다.
-히스토리가 필요한 경우 `recordTyped`를 사용하세요.
+`@Metrics`를 사용하려면 `attachMetricsService(instance, service)`가 필요합니다. 어떤 모듈 부트스트랩도
+이를 자동으로 연결하지 않으며, 관측 결과는 히스토리 큐가 아니라 레지스트리를 업데이트합니다.
+히스토리가 필요한 경우에는 `recordTyped`를 사용하십시오.
 
 ### `titan-notifications` {#titan-notifications}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-notifications</span>
+<span class="module-badge">official · @omnitron-dev/titan-notifications</span>
 
-| 데코레이터                               | 대상    | 효과                                                         |
+| 데코레이터 | 대상 | 효과 |
 | ---------------------------------------- | ------- | ------------------------------------------------------------ |
-| `@OnNotification(pattern, opts?)`        | 메서드  | 명시적 등록을 위해 알림 핸들러 메타데이터를 연결합니다       |
+| `@OnNotification(pattern, opts?)` | 메서드 | 명시적 등록을 위해 알림 핸들러 메타데이터를 연결합니다 |
 
-데코레이트된 알림 인스턴스는 `NotificationsModule.registerHandlers`로 등록하고
-종료 시 등록 해제하세요. 이 메타데이터는 EventService 수명 주기 토픽과 별개이며
-알림 워커를 시작하지 않습니다.
+데코레이션된 알림 인스턴스는 `NotificationsModule.registerHandlers`로 등록하고
+종료 시 등록을 해제하십시오. 이 메타데이터는 EventService
+수명 주기 토픽과 별개이며 알림 워커를 시작하지 않습니다.
 
 ### `titan-pm` {#titan-pm}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-pm</span>
+<span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| 데코레이터                               | 대상            | 효과                                                         |
+| 데코레이터 | 대상 | 효과 |
 | ---------------------------------------- | --------------- | ------------------------------------------------------------ |
-| `@Process(opts?)`                        | 클래스          | 클래스를 생성 가능한 워커 프로세스로 표시합니다              |
-| `@Public(opts?)`                         | 메서드/프로퍼티 | 프로세스 슈퍼바이저 / IPC에 메서드를 노출합니다              |
-| `@RateLimit(opts)`                       | 메서드          | 워커 런타임 속도 제한기 (pm 내부용)                          |
-| `@Cache(opts?)`                          | 메서드          | 워커 런타임 캐시 (pm 내부용)                                 |
-| `@Validate(opts)`                        | 메서드          | 워커 런타임 유효성 검사 (pm 내부용)                          |
-| `@Trace()`                               | 메서드          | 메서드 주변에 추적 스팬을 추가합니다                         |
-| `@Metric(name?)`                         | 메서드          | 호출당 메트릭을 발행합니다                                   |
-| `@Supervisor(opts?)`                     | 클래스          | 슈퍼바이저 계층 구조를 설명하는 클래스입니다                 |
-| `@Child(opts?)`                          | 프로퍼티        | 슈퍼바이저 내에 자식을 선언합니다                            |
-| `@Workflow()`                            | 클래스          | 워크플로 오케스트레이션 클래스입니다                         |
-| `@Stage(opts?)`                          | 메서드          | 워크플로 내의 하나의 스테이지입니다                          |
-| `@Compensate(stageName)`                 | 메서드          | 스테이지 실패 시 실행할 보상 작업입니다                      |
-| `@Actor(opts?)`                          | 클래스          | 액터 스타일의 상태 유지 엔티티입니다                         |
-| `@CircuitBreaker(opts)`                  | 메서드          | 외부 호출 주변의 서킷 브레이커입니다                         |
-| `@Idempotent({ key, ttl? })`             | 메서드          | 멱등성 키 기반 중복 제거입니다                               |
-| `@HealthCheck(opts?)`                    | 메서드          | 메서드를 프로세스의 상태 확인으로 표시합니다                 |
-| `@OnShutdown(opts?)`                     | 메서드          | 정상적인 워커 종료 중에 메서드를 실행합니다                  |
+| `@Process(opts?)` | 클래스 | 클래스를 생성(spawn) 가능한 워커 프로세스로 표시합니다 |
+| `@Public(opts?)` | 메서드/프로퍼티 | 프로세스 슈퍼바이저 / IPC에 메서드를 노출합니다 |
+| `@RateLimit(opts)` | 메서드 | 메타데이터 전용(워커 런타임에서는 `NOT IMPLEMENTED`; `titan-ratelimit`을 사용하십시오) |
+| `@Cache(opts?)` | 메서드 | 메타데이터 전용(워커 런타임에서는 `NOT IMPLEMENTED`) |
+| `@Validate(opts)` | 메서드 | 메타데이터 전용(워커 런타임에서는 `NOT IMPLEMENTED`) |
+| `@Trace()` | 메서드 | 메타데이터 전용(워커 런타임에서는 `NOT IMPLEMENTED`) |
+| `@Metric(name?)` | 메서드 | 메타데이터 전용(`NOT IMPLEMENTED`; `name`을 무시합니다) |
+| `@Supervisor(opts?)` | 클래스 | 감독(supervised) 계층 구조를 설명하는 클래스입니다 |
+| `@Child(opts?)` | 프로퍼티 | 슈퍼바이저 내의 자식(child)을 선언합니다 |
+| `@Workflow()` | 클래스 | 워크플로 오케스트레이션 클래스입니다 |
+| `@Stage(opts?)` | 메서드 | 워크플로 내의 단계(stage)입니다 |
+| `@Compensate(stageName)` | 메서드 | 단계 실패 시 수행할 보상(compensating) 작업입니다 |
+| `@Actor(opts?)` | 클래스 | 호환성 메타데이터 전용(`NOT IMPLEMENTED`) |
+| `@CircuitBreaker(opts)` | 메서드 | 외부 호출에 대한 서킷 브레이커를 적용합니다 |
+| `@Idempotent({ key, ttl? })` | 메서드 | 멱등성(idempotency) 키 기반 중복 제거를 수행합니다 |
+| `@HealthCheck(opts?)` | 메서드 | 메서드를 프로세스의 상태 확인(health check)으로 표시합니다 |
+| `@OnShutdown(opts?)` | 메서드 | 정상적인(graceful) 워커 종료 시 메서드를 실행합니다 |
 
 > `titan-pm`은 **워커 런타임**을 위해 여러 데코레이터 이름(`@Public`,
-> `@RateLimit`, `@Cache`, `@Validate`)을 다시 내보냅니다.
-> 이들은 슈퍼바이저의 Netron 인터페이스가 아니라 워커 프로세스 내부에서 동작합니다.
-> `@omnitron-dev/titan` / `titan-ratelimit` / `titan-cache`에 있는
-> 동명의 데코레이터와 혼동하지 마세요.
+> `@RateLimit`, `@Cache`, `@Validate`)을 다시 내보냅니다(re-export).
+> 이들은 슈퍼바이저의 Netron 표면(surface)이 아니라 워커 프로세스 내부에서 동작합니다.
+> `@omnitron-dev/titan` / `titan-ratelimit` /
+> `titan-cache`에 있는 같은 이름의 데코레이터와 혼동하지 마십시오.
 
-> 자가 치유 구성은 현재 구현되어 있지 않습니다. 자동 프로세스 복구를 위해서는
-> 문서화된 재시작 정책을 사용하세요.
+> 자가 치유(self-healing) 구성은 현재 구현되어 있지 않습니다.
+> 자동 프로세스 복구에는 문서화된 재시작 정책(restart policy)을 사용하십시오.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-ratelimit</span>
+<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| 데코레이터                               | 대상    | 효과                                                         |
+| 데코레이터 | 대상 | 효과 |
 | ---------------------------------------- | ------- | ------------------------------------------------------------ |
-| `@RateLimit(opts?)`                      | 메서드  | 메서드에 속도 제한(rate limit) 적용 (opts에서 파생된 키 사용) |
-| `@Throttle(rps)`                         | 메서드  | "초당 N회 요청"을 위한 편의 데코레이터                       |
+| `@RateLimit(opts?)` | 메서드 | 메서드에 속도 제한(rate limit)을 적용합니다(`opts`에서 파생된 키 사용) |
+| `@Throttle(rps)` | 메서드 | "초당 N개 요청"을 간편하게 지정합니다 |
 
 ### `titan-redis` {#titan-redis}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-redis</span>
+<span class="module-badge">official · @omnitron-dev/titan-redis</span>
 
-`titan-redis`는 주입 데코레이터만 제공합니다. 기본 클라이언트용 `@InjectRedis()`와
-매니저용 `@InjectRedisManager()`가 포함됩니다(`@RedisCache` / `@RedisLock` /
-`@RedisRateLimit` 헬퍼 포함). 토큰 기반 주입에는 `REDIS_MANAGER` 또는
-`getRedisClientToken(name)`을 사용하세요. [`titan-redis`](./redis.mdx)를 참고하세요.
+`titan-redis`는 주입(injection) 데코레이터만 제공합니다. 기본 클라이언트용 `@InjectRedis()`와
+매니저용 `@InjectRedisManager()`가 있으며(추가로 `@RedisCache` / `@RedisLock` / `@RedisRateLimit` 헬퍼 포함),
+토큰 기반 주입에는 `REDIS_MANAGER` 또는 `getRedisClientToken(name)`을 사용하십시오.
+자세한 내용은 [`titan-redis`](./redis.mdx)를 참조하십시오.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-scheduler</span>
+<span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
 
-| 데코레이터                               | 대상    | 효과                                                         |
+| 데코레이터 | 대상 | 효과 |
 | ---------------------------------------- | ------- | ------------------------------------------------------------ |
-| `@Cron(expression, opts?)`               | 메서드  | cron 스케줄에 따라 실행                                      |
-| `@Interval(ms, opts?)`                   | 메서드  | `ms`밀리초마다 실행                                          |
-| `@Timeout(ms, opts?)`                    | 메서드  | `ms`밀리초 후 한 번 실행                                     |
-| `@Schedulable()`                         | 클래스  | 스케줄러 탐색 대상으로 클래스 표시 (자동으로 탐색되지 않을 때 사용) |
+| `@Cron(expression, opts?)` | 메서드 | cron 일정에 따라 실행합니다 |
+| `@Interval(ms, opts?)` | 메서드 | `ms`밀리초마다 실행합니다 |
+| `@Timeout(ms, opts?)` | 메서드 | `ms`밀리초 후 한 번 실행합니다 |
+| `@Schedulable()` | 클래스 | 스케줄러 탐색 대상으로 클래스를 표시합니다(자동 탐색되지 않는 경우) |
 
-> `titan-scheduler.@Timeout`은 **일회성 지연 호출(one-shot deferred call)**을 예약합니다.
+> `titan-scheduler.@Timeout`은 **단발성 지연 호출**을 예약합니다.
 > 코어 `@Timeout`은 메서드가 제한 시간 내에 반환되지 않으면 실행을 *중단(abort)*합니다.
-> 이름은 같지만 서로 다른 데코레이터이므로 import 경로로 구분하세요.
+> 이름은 같지만 서로 다른 데코레이터이므로 import 경로로 구분하십시오.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-<span class="module-badge">공식 · @omnitron-dev/titan-telemetry-relay</span>
+<span class="module-badge">official · @omnitron-dev/titan-telemetry-relay</span>
 
-데코레이터가 없습니다. `TelemetryRelayService`를 인스턴스화하여
-직접 연결하세요.
+데코레이터가 없습니다. `TelemetryRelayService`를 직접 인스턴스화하여
+연결(wire)하십시오.
 
-## 이름 충돌 — 어떤 것을 import해야 할까요 {#name-collisions--which-one-to-import}
+## 이름 충돌 — 어떤 것을 import할지 결정하기 {#name-collisions--which-one-to-import}
 
-동일한 데코레이터 이름이 여러 패키지에 존재할 때는 import 경로로
-모호성을 해결합니다. 요약 표는 다음과 같습니다:
+동일한 데코레이터 이름이 여러 패키지에 존재하는 경우 import
+경로로 모호성을 해소합니다. 요약 표는 다음과 같습니다.
 
-| 이름             | 제공 위치                                                                   | 기본 선택 기준                                 |
+| 이름 | 제공 위치 | 기본 용도 |
 | ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| `@Public`        | `@omnitron-dev/titan/decorators` (외부 노출) + `titan-auth` (인증 우회) + `titan-pm` (워커 IPC) | 목적에 따라 선택, 필요 시 조합                 |
-| `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                               | Netron 메서드는 코어, 워커는 pm 사용           |
-| `@Timeout`       | `@omnitron-dev/titan/decorators` (중단) + `titan-scheduler` (일회성 실행)   | 동작의 의미 구분 — 중단 vs 지연 실행           |
-| `@RateLimit`     | `@omnitron-dev/titan/decorators` (조합 가능) + `titan-ratelimit` + `titan-pm` | 서비스 메서드에는 titan-ratelimit 사용         |
-| `@Cache`         | `@omnitron-dev/titan/decorators` (조합 가능) + `titan-pm` (워커)            | titan-cache의 `@Cacheable`과 비교하여 선택     |
+| `@Public` | `@omnitron-dev/titan/decorators` (노출) + `titan-auth` (인증 우회) + `titan-pm` (워커 IPC) | 목적에 따라 선택하고, 필요 시 조합하십시오 |
+| `@Validate` | `@omnitron-dev/titan/decorators` + `titan-pm` | Netron 메서드는 코어, 워커는 pm을 사용합니다 |
+| `@Timeout` | `@omnitron-dev/titan/decorators` (중단) + `titan-scheduler` (단발성 실행) | 동작(중단 vs 지연 실행)을 구분하십시오 |
+| `@RateLimit` | `@omnitron-dev/titan/decorators` (조합 가능) + `titan-ratelimit` + `titan-pm` | 서비스 메서드에는 titan-ratelimit을 사용하십시오 |
+| `@Cache` | `@omnitron-dev/titan/decorators` (조합 가능) + `titan-pm` (메타데이터 전용) | titan-cache의 `@Cacheable`과 비교하십시오 |
+| `@RequireRole` | `@omnitron-dev/titan-auth` (요청 인증) + `@omnitron-dev/titan/module/rls` (RLS 컨텍스트) | 경계(인증 가드 vs RLS 컨텍스트)에 따라 선택하십시오 |
 
-확실하지 않을 때는 import 경로가 최종 기준입니다.
+확신이 서지 않을 때는 import 경로가 기준이 됩니다.
 
 ## 조합 규칙 {#composability-rules}
 
 데코레이터 조합 방식은 각 구현에 따라 다릅니다. 레거시 TypeScript 메서드
-데코레이터는 아래에서 위로 적용되며, 래퍼(wrapper)는 전달받은 함수를
-호출합니다. 메타데이터 전용 데코레이터는 런타임 호출 프레임을 추가하지 않습니다.
-모든 패키지를 자동으로 결합하는 프레임워크 전역 순서는 존재하지 않습니다.
+데코레이터는 아래에서 위로 적용되며, 래퍼(wrapper)는 전달받은 함수를 호출합니다.
+메타데이터 전용 데코레이터는 런타임 호출 프레임을 추가하지 않습니다.
+모든 패키지를 자동으로 결합하는 프레임워크 전역 순서는 없습니다.
 
-래퍼를 조합하기 전에 인증 컨텍스트, 속도 제한 서비스, 캐시 프로바이더,
-메트릭 연결, 잠금 서비스와 같은 연결 계약을 먼저 충족해야 합니다. 연산의
-성격에 따라 순서를 정하세요. 거부된 요청을 측정할지 여부, 캐시된 결과에도
-인가가 필요한지 여부, 임대(lease)가 어떤 작업을 보호하는지 등을 고려해야 합니다.
-거부 및 정리(cleanup) 과정을 포함해 실제 메서드 실행 경로를 테스트하세요.
+래퍼를 조합하기 전에 인증 컨텍스트, 속도 제한 서비스, 캐시 공급자,
+메트릭 연결 및 잠금(lock) 서비스와 같은 연결 계약을 충족해야 합니다.
+거부된 요청을 측정할지 여부, 캐시된 결과에 인가(authorization)가 필요한지 여부,
+리스(lease)가 어떤 작업을 보호하는지 등 연산 특성에 따라 순서를 선택하십시오.
+거부 및 정리(cleanup) 경로를 포함해 실제 메서드 실행 경로를 테스트하십시오.
 
 ## 안티패턴 {#anti-patterns}
 
-- **부수 효과(side effect)가 있는 메서드에 `@Cacheable` 사용.** 캐시 히트 시 메서드가
-  건너뛰어지며, 미스(miss), 만료(expiry), 축출(eviction) 시에는 메서드가 다시 실행됩니다.
-  명시적인 쓰기 및 무효화 로직을 사용하세요.
-- **호출자별 키 없는 `@RateLimit` 사용.** 모든 호출자가 하나의 버킷을 공유하게
-  됩니다. 키 템플릿에 사용자 / IP / api-key를 포함하세요.
-- **잠금(lock)이 무제한 작업 시간을 보장한다고 가정.** 이 데코레이터는 기본 TTL이
-  60초이며 자동으로 갱신되지 않습니다. 적절한 임대(lease) 시간 예산을 정하고,
-  임대 상실 이후에도 계속 실행되는 작업으로부터 외부 쓰기를 보호하세요.
+- **`@Cacheable`을 부수 효과(side-effect)가 있는 메서드에 사용하는 경우.** 캐시 히트 시 메서드가
+  건너뛰어지며, 미스, 만료 및 축출(eviction) 시 다시 실행됩니다. 명시적인 쓰기 및 무효화 로직을 사용하십시오.
+- **호출자별 키 없이 `@RateLimit`을 사용하는 경우.** 모든 호출자가 하나의
+  버킷을 공유하게 됩니다. 키 템플릿에 사용자 / IP / api-key를 포함하십시오.
+- **잠금(lock)이 무제한 작업을 보호한다고 가정하는 경우.** 이 데코레이터의 기본 TTL은
+  60초이며 자동으로 갱신되지 않습니다. 적절한 리스(lease) 예산을 선택하고
+  리스 만료 후에도 계속 실행되는 작업으로부터 외부 쓰기를 보호하십시오.
 - **예외를 던지는 `@OnEvent` 핸들러.** 기본적으로 예외는 이벤트 버스를 통해
-  전파되지 않으며, 버스가 로그만 남기고 계속 진행할 수 있습니다. 복구를
-  보장해야 한다면 try/catch로 감싸세요.
-- **동일한 메서드에 두 개의 `@Public()` 데코레이터 사용.** 각각 다른 패키지에서
-  온 경우 충돌하지는 않지만 중복된 노이즈가 됩니다. 하나만 선택(명시적으로
-  import한 것)하거나 re-export 별칭(alias)으로 import하세요.
+  전파되지 않으며, 버스가 로그만 남기고 계속 진행할 수 있습니다.
+  복구를 보장해야 한다면 try/catch로 감싸십시오.
+- **동일한 메서드에 두 개의 `@Public()` 데코레이터를 사용하는 경우.** 서로 다른
+  패키지에서 가져온 경우 충돌하지는 않지만 중복으로 인해 혼잡해집니다.
+  하나(명시적으로 import한 것)만 선택하거나 re-export 별칭(alias)으로 import하십시오.
 
 ## 참고 자료 {#see-also}
 
 - [데코레이터 / 개요](../decorators/index.md) — 프레임워크 수준 가이드
-- [데코레이터 / 생명주기](../decorators/lifecycle.md)
+- [데코레이터 / 수명 주기](../decorators/lifecycle.md)
 - [데코레이터 / 메서드 특성](../decorators/method-traits.md)
-- [토큰 및 RPC 레퍼런스](./tokens-reference.mdx) — DI 토큰 관련 참고 자료
+- [토큰 및 RPC 레퍼런스](./tokens-reference.mdx) — DI 토큰 조회용 보조 문서
 - [옵션 패턴](./options-patterns.mdx) — 모듈 구성 레시피

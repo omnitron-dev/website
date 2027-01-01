@@ -3,18 +3,17 @@ sidebar_position: 11
 id: "vi/frontend/netron/ssr"
 slug: "/vi/docs/frontend/netron/ssr"
 title: "Kết xuất phía máy chủ (SSR)"
-description: "Kết xuất phía máy chủ (SSR) — cơ chế dehydrate / hydrate và tính an toàn khi hydration."
+description: "Kết xuất phía máy chủ — dehydrate / hydrate và đảm bảo an toàn khi hydrate."
 locale: "vi"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "d39da7ff6cfb0f07"
+canonicalSha256: "3682854134d75f40"
 ---
 
 # Kết xuất phía máy chủ (SSR) {#ssr}
 
-netron-react hỗ trợ kết xuất phía máy chủ (SSR) bằng cách tuần tự hóa
-QueryCache trên máy chủ và khôi phục lại (rehydrate) ở phía máy khách.
+netron-react hỗ trợ kết xuất phía máy chủ bằng cách tuần tự hóa QueryCache trên máy chủ và khôi phục lại (rehydrate) trên máy khách.
 
-## Mẫu triển khai — phong cách Next.js / Remix {#pattern--nextjs--remix-style}
+## Mô hình — phong cách Next.js / Remix {#pattern--nextjs--remix-style}
 
 ```tsx
 // server-side route loader:
@@ -26,11 +25,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 
@@ -56,21 +57,14 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Phương thức `dehydrate()` phía máy chủ trả về một bản chụp (snapshot) dạng plain-object của
-bộ nhớ đệm (thực thi đồng bộ — không cần `await`). Phương thức `hydrate()` phía máy khách
-sẽ nạp dữ liệu vào bộ nhớ đệm mới của máy khách từ bản chụp đó.
+Phương thức `dehydrate()` trên máy chủ trả về một bản chụp (snapshot) dạng plain-object của bộ nhớ đệm (đồng bộ — không cần `await`). Phương thức `hydrate()` trên máy khách sẽ nạp dữ liệu vào bộ nhớ đệm mới của máy khách từ bản chụp đó.
 
-## Ngữ nghĩa hydration {#hydration-semantics}
+## Ngữ nghĩa của quá trình hydrate {#hydration-semantics}
 
 Sau khi hydrate:
-- Các query đã lưu trong bộ nhớ đệm từ máy chủ **không** tự động fetch lại khi mount
-  (cho đến khi chúng trở nên cũ theo `staleTime`). `DehydratedState` bỏ qua `QueryRead`
-  và `hydrate()` khởi tạo mọi mục với `lastReadRevision: 0` cùng
-  `isReadConfirmed: false` — các bản chụp SSR đã hydrate không bao giờ khẳng định trạng thái
-  xác nhận đọc ở phía máy khách.
-- Các subscription không được chuyển tiếp sang — chúng sẽ đăng ký lại ở phía
-  máy khách.
-- Trạng thái mutation không được dehydrate (nó chỉ tồn tại cục bộ trong phạm vi request).
+- Các truy vấn đã lưu trong bộ nhớ đệm từ máy chủ **sẽ không** tự động tải lại khi mount (cho đến khi chúng hết hạn theo `staleTime`). `DehydratedState` lược bỏ `QueryRead`, và `hydrate()` khởi tạo mọi mục với `lastReadRevision: 0` cùng `isReadConfirmed: false` — các bản chụp SSR sau khi hydrate không bao giờ mặc định xác nhận đã đọc ở phía máy khách.
+- Các subscription không được chuyển tiếp — chúng sẽ đăng ký lại ở phía máy khách.
+- Trạng thái của mutation không được dehydrate (chúng chỉ tồn tại cục bộ trong phạm vi yêu cầu).
 
 ```tsx
 useQuery({
@@ -83,9 +77,7 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()` trả về `{ isHydrating, markHydrated }` (`HydrationContextValue`),
-chứ không phải một giá trị boolean. Khi quá trình kết xuất phía máy khách cần **rẽ nhánh** dựa trên việc
-hydration đã hoàn tất hay chưa, hãy destructure `isHydrating`:
+`useHydration()` trả về `{ isHydrating, markHydrated }` (`HydrationContextValue`), chứ không phải một giá trị boolean. Khi việc kết xuất phía máy khách cần **rẽ nhánh** dựa trên việc quá trình hydrate đã hoàn tất hay chưa, hãy tách lấy `isHydrating`:
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -102,11 +94,9 @@ function ColorMode() {
 }
 ```
 
-Hữu ích cho bất kỳ giao diện nào phụ thuộc vào trạng thái chỉ có trên trình duyệt (localStorage,
-`window.matchMedia`, v.v.) — hãy render `null` cho đến khi quá trình hydrate hoàn tất để
-tránh sai lệch giữa SSR và máy khách.
+Hữu ích cho bất kỳ giao diện nào phụ thuộc vào trạng thái chỉ có trên trình duyệt (localStorage, `window.matchMedia`, v.v.) — hãy kết xuất `null` cho đến khi quá trình hydrate hoàn tất để tránh sự sai khác giữa SSR và máy khách.
 
-## SSR truyền phát (Streaming SSR) {#streaming-ssr}
+## Streaming SSR {#streaming-ssr}
 
 ```tsx
 // Next.js 13+ / React 19 server components:
@@ -117,15 +107,11 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-Đối với streaming, hãy ưu tiên sử dụng ranh giới `<Suspense>` bao quanh các phần
-gắn với dữ liệu; truyền `{ suspense: true }` vào `useQuery` để tích hợp
-một cách mượt mà.
+Với mô hình streaming, nên ưu tiên đặt các ranh giới `<Suspense>` bao quanh những phần gắn với dữ liệu; hãy truyền `{ suspense: true }` vào `useQuery` để tích hợp mượt mà.
 
 ## Dehydrate theo từng người dùng {#per-user-dehydration}
 
-Sử dụng bộ nhớ đệm theo phạm vi request cho dữ liệu đã xác thực. Đối với dịch vụ upstream
-chấp nhận thông tin xác thực bearer, hãy đặt token trên HTTP client thực hiện
-lời gọi. Giữ URL gốc của upstream trong cấu hình máy chủ đáng tin cậy.
+Hãy sử dụng bộ nhớ đệm theo phạm vi yêu cầu (request-scoped) cho dữ liệu đã xác thực. Đối với dịch vụ upstream chấp nhận thông tin xác thực bearer, hãy gắn token vào HTTP client thực hiện lời gọi. Giữ URL gốc của upstream trong cấu hình máy chủ đáng tin cậy.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -150,16 +136,11 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-Chỉ đưa vào trang những dữ liệu mà người dùng đang gửi request được phép nhận.
+Chỉ đưa vào trang những dữ liệu mà người dùng gửi yêu cầu được phép nhận.
 
-## Loại trừ query khỏi quá trình dehydrate {#excluding-queries-from-dehydration}
+## Loại trừ truy vấn khỏi quá trình dehydrate {#excluding-queries-from-dehydration}
 
-`dehydrate()` không nhận tham số — nó tự động chỉ dehydrate
-các query thông thường đã **thành công**. Các query bị lỗi / đang xử lý và tất cả
-các mục [`useSensitiveQuery`](./react.md#usesensitivequery) (trả về trạng thái idle
-trong quá trình SSR và nằm trong các namespace bộ nhớ đệm riêng tư) đều được tự động loại trừ,
-còn trạng thái mutation chỉ tồn tại cục bộ theo request. Để giữ thêm các mục bộ nhớ đệm
-thông thường khác không lọt vào bản chụp, hãy xóa chúng trước khi dehydrate:
+`dehydrate()` không nhận tham số nào — nó tự động chỉ dehydrate các truy vấn thông thường đã **thành công**. Các truy vấn bị lỗi / đang thực thi và tất cả các mục [`useSensitiveQuery`](./react.md#usesensitivequery) (vốn trả về trạng thái nhàn rỗi trong lúc SSR và nằm trong các namespace bộ nhớ đệm riêng tư) đều được tự động loại trừ, còn trạng thái mutation thì chỉ tồn tại cục bộ trong yêu cầu. Để loại bỏ thêm các mục bộ nhớ đệm thông thường khác khỏi bản chụp, hãy xóa chúng trước khi gọi dehydrate:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -169,44 +150,31 @@ client.removeQueries({ queryKey: ['tokens'] });
 const dehydratedState = client.dehydrate();
 ```
 
-## Lưu ý về kích thước bundle {#bundle-size-considerations}
+## Cân nhắc về kích thước gói (bundle size) {#bundle-size-considerations}
 
-Trình duyệt và SSR sử dụng cùng một điểm vào (entry point) của gói. Việc chọn
-`transport: 'http'` sẽ chạy theo luồng HTTP và tránh mở socket trên máy chủ.
-Kích thước bundle phụ thuộc vào các lệnh import và đầu ra của bundler.
+Trình duyệt và SSR sử dụng chung một điểm vào (entry point) của gói. Việc chọn `transport: 'http'` sẽ chạy theo luồng HTTP và tránh mở kết nối socket trên máy chủ. Kích thước gói phụ thuộc vào các phần được import và đầu ra của công cụ đóng gói (bundler).
 
-## Các điểm cần lưu ý {#caveats}
+## Lưu ý quan trọng {#caveats}
 
-- **Subscription không được duy trì.** Ở phía máy chủ, chúng không được
-  khởi tạo; phía máy khách sẽ đảm nhận việc này.
-- **Các optimistic mutation** đang thực thi tại thời điểm dehydrate sẽ bị
-  mất — hãy đợi chúng hoàn tất trước.
-- **Dữ liệu nhạy cảm với thời gian** (đồng hồ, "X phút trước") cần
-  `suppressHydrationWarning` trên phần tử bọc ngoài hoặc
-  kết xuất có điều kiện thông qua `useHydration`.
+- **Subscription không được duy trì.** Ở phía máy chủ, chúng không được khởi tạo; máy khách sẽ đảm nhận việc này.
+- **Các mutation lạc quan (optimistic mutations)** đang thực thi tại thời điểm dehydrate sẽ bị mất — hãy để chúng hoàn tất trước.
+- **Dữ liệu nhạy cảm với thời gian** (đồng hồ, "X phút trước") cần thuộc tính `suppressHydrationWarning` trên phần tử bọc ngoài hoặc kết xuất có điều kiện qua `useHydration`.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Prefetch dữ liệu hiển thị ngay (above-the-fold).** Đừng dehydrate toàn bộ
-  ứng dụng — hãy chọn những query phục vụ cho lần kết xuất đầu tiên.
-- **Client riêng cho từng người dùng.** Không tái sử dụng client phía máy chủ
-  giữa các request khác nhau.
-- **`staleTime > 0` cho các query đã dehydrate.** Nếu không,
-  máy khách sẽ fetch lại ngay lập tức, làm mất đi ý nghĩa của SSR.
-- **`useHydration` cho giao diện chỉ có trên trình duyệt.** Nút chuyển giao diện sáng/tối, định vị địa lý,
-  feature flag — hãy bảo vệ chúng bằng cờ hydration.
+- **Tìm nạp trước (prefetch) dữ liệu trong màn hình đầu tiên (above-the-fold).** Đừng dehydrate toàn bộ ứng dụng — chỉ chọn những truy vấn cần cho lần kết xuất ban đầu.
+- **Client riêng cho từng người dùng.** Không tái sử dụng client phía máy chủ qua nhiều yêu cầu khác nhau.
+- **Đặt `staleTime > 0` cho các truy vấn được dehydrate.** Nếu không, máy khách sẽ tải lại ngay lập tức, làm mất đi tác dụng của SSR.
+- **Dùng `useHydration` cho giao diện chỉ có trên trình duyệt.** Nút chuyển giao diện (theme toggle), định vị địa lý, feature flag — hãy kiểm soát chúng bằng hook này.
 
-## Các mẫu cần tránh (Anti-patterns) {#anti-patterns}
+## Các mô hình cần tránh (Anti-patterns) {#anti-patterns}
 
-- **Dùng chung bộ nhớ đệm đã dehydrate giữa nhiều người dùng.** Gây rò rỉ dữ liệu.
-- **Truyền phát WebSocket trên máy chủ.** WS không hoạt động
-  trước khi hydrate; bộ nhớ đệm được rehydrate, nhưng các subscription trực tiếp
-  chỉ bắt đầu ở phía máy khách.
-- **`client.hydrate()` mà không có prefetch tương ứng ở máy chủ.** Bộ nhớ đệm
-  bị trống; bạn chỉ tăng thêm độ phức tạp một cách vô ích.
+- **Chia sẻ bộ nhớ đệm đã dehydrate giữa các người dùng.** Gây rò rỉ dữ liệu.
+- **Truyền phát WebSocket trên máy chủ.** WS không hoạt động trước khi hydrate; bộ nhớ đệm được khôi phục lại, nhưng các subscription trực tiếp chỉ bắt đầu trên máy khách.
+- **Gọi `client.hydrate()` mà không có bước tìm nạp trước tương ứng trên máy chủ.** Bộ nhớ đệm sẽ trống rỗng; bạn chỉ đang làm hệ thống phức tạp thêm một cách vô ích.
 
 ## Xem thêm {#see-also}
 
-- [Bộ nhớ đệm (Caching)](./caching.md) — `dehydrate` / `prefetchQuery`
+- [Bộ nhớ đệm](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — ngữ nghĩa SSR của `useQuery`
-- [Cơ chế truyền tải (Transports)](./transports.md) — HTTP cho các edge runtime
+- [Cơ chế truyền tải](./transports.md) — HTTP cho các edge runtime

@@ -219,6 +219,12 @@ export class MyService {
 This template scales: every ecosystem module in `@omnitron-dev/titan-*`
 is built from the same skeleton.
 
+> **Type-safe provider & module helpers:** `@omnitron-dev/titan/nexus` also
+> exports `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
+> `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`,
+> `createAliasProvider`, and `ModuleBuilder` / `moduleBuilder` for building
+> strongly typed provider arrays and dynamic modules without manual boilerplate.
+
 ## Anti-patterns {#anti-patterns}
 
 - **Configuration in module-level constants.** If your module reads

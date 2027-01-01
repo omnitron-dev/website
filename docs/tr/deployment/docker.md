@@ -3,17 +3,17 @@ sidebar_position: 2
 id: "tr/deployment/docker"
 slug: "/tr/docs/deployment/docker"
 title: "Docker Compose ile Dağıtım"
-description: "Omnitron denetimindeki bir yığını tek bir docker-compose dosyası olarak dağıtın."
+description: "Omnitron gözetimindeki bir yığını tek bir docker-compose dosyası olarak dağıtın."
 locale: "tr"
 canonicalId: "deployment/docker"
-canonicalSha256: "f1d45b3be7786dbb"
+canonicalSha256: "3a4ff959231b73cc"
 ---
 
 # Docker Compose ile Dağıtım {#docker-compose}
 
-`pnpm dev` aşamasından "sunucuda çalıştırma" aşamasına geçmenin en hızlı yolu.
-Staging, tek sunuculu üretim (production), demo ortamları ve geliştirme ortamı
-eşleniği (dev parity) için uygundur.
+`pnpm dev` aşamasından "sunucuda çalışma" aşamasına giden en hızlı yol.
+Hazırlık (staging), tek sunuculu üretim, demo ortamları ve geliştirme
+eşitliği için uygundur.
 
 ## En sade compose dosyası {#the-minimal-compose-file}
 
@@ -86,20 +86,22 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` komutu, Docker'ın yeniden başlatma politikasının
-çalışabilmesi için daemon'ı konteynerin ön planına (foreground) bağlı tutar.
+`omnitron up --foreground`, Docker'ın yeniden başlatma politikasının
+çalışabilmesi için arka plan servisini (daemon) konteynerin ön planına
+bağlı tutar.
 
-> **Console arayüzü (9800 numaralı port), daemon sürecinin kendisi tarafından
-> değil, daemon'ın Docker API üzerinden sağladığı ayrı bir `omnitron-nginx`
-> konteyneri tarafından sunulur.** Daemon'ın kendi portları şunlardır: `9700`
-> (TCP filo RPC), `9801` (Netron HTTP RPC), `9802` (Netron WebSocket), `9803`
-> (`/metrics` + `/healthz`). Nginx, `host.docker.internal` üzerinden
-> `9800 → 9801/9802` yönlendirmesi yapar. Daemon'ı bu konteyner içinde
-> çalıştırıyor ve eş düzeydeki altyapı/Console konteynerlerini yönetmesini
-> istiyorsanız, Docker soketini (`/var/run/docker.sock`) bağlayın (mount) ve
-> ana makine üzerindeki daemon'a erişin. Birçok tek konteynerli dağıtımda
-> bunun yerine daemon `--no-infra` ile çalıştırılır ve önüne kendi nginx
-> servisleri (aşağıdaki `nginx` servisi) konur.
+> **Console arayüzü (9800 portu), arka plan servisi sürecinin kendisi
+> tarafından değil, arka plan servisinin Docker API üzerinden sağladığı
+> ayrı bir `omnitron-nginx` konteyneri tarafından sunulur.** Arka plan
+> servisinin kendi portları şunlardır: `9700` (TCP filo RPC), `9801`
+> (Netron HTTP RPC), `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
+> Nginx, `host.docker.internal` üzerinden `9800 → 9801/9802` yönlendirmesini
+> yapar. Arka plan servisini bu konteynerin içinde çalıştırıyor ve kardeş
+> altyapı/Console konteynerlerini yönetmesini istiyorsanız, Docker soketini
+> (`/var/run/docker.sock`) bağlayın (mount) ve ana makine üzerinden arka plan
+> servisine erişin. Birçok tek konteynerli dağıtımda ise bunun yerine arka
+> plan servisi `--no-infra` ile çalıştırılır ve önüne kendi nginx'i
+> (aşağıdaki `nginx` servisi) konur.
 
 ## Dockerfile {#the-dockerfile}
 
@@ -128,7 +130,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps
@@ -149,19 +153,19 @@ CMD ["pnpm", "omnitron", "up", "--foreground"]
 
 Temel tercihler:
 
-- **Çok aşamalı (Multi-stage)**: Derleme çıktıları builder aşamasında kalır;
-  çalışma zamanı imajı küçük (~150 MB) tutulur.
-- **`tini` PID 1**: Çatallanan (forked) worker'lardan kalan zombi süreçleri
-  temizler; sinyalleri daemon'a doğru şekilde iletir.
-- **Root olmayan kullanıcı**: Standart güvenlik sıkılaştırması.
-- **Çalışma zamanında `npm install` yok**: Öngörülebilir bir imaj sağlar.
+- **Çok aşamalı (Multi-stage)**: derleme çıktıları builder aşamasında
+  bırakılır; çalışma zamanı imajı küçük kalır (~150 MB).
+- **`tini` PID 1**: çatallanan (fork) worker süreçlerinden kalan zombi
+  süreçleri temizler; sinyalleri arka plan servisine doğru şekilde iletir.
+- **Root olmayan kullanıcı**: standart güvenlik sıkılaştırması.
+- **Çalışma zamanında `npm install` yok**: öngörülebilir imaj.
 
 ## `.env` dosyası {#env-file}
 
-Kabuğunuzda rastgele gizli anahtarlar üretin ve gerçek değerleri `.env`
-dosyasına yazın (Docker Compose, `.env` dosyaları içinde `$(...)` kabuk
-ikamelerini **çalıştırmaz** — `.env` içine `$(openssl ...)` yazmak, komut
-dizgesinin kendisini parola olarak atar):
+Kabuğunuzda rastgele gizli anahtarlar (secret) oluşturun ve gerçek değerleri
+`.env` dosyasına yazın (Docker Compose, `.env` dosyaları içinde `$(...)`
+kabuk ikamelerini **çalıştırmaz** — `.env` içine `$(openssl ...)` yazmak,
+parolanız olarak komutun düz metnini atayacaktır):
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -180,13 +184,13 @@ alın ve konteyner başlatılırken ortam değişkeni olarak enjekte edin.
 Üç kalıcı birim:
 
 | Birim | Bağlama Noktası | Amaç |
-| ------ | ----- | ------- |
+| ----- | --------------- | ---- |
 | `pg-data` | `/var/lib/postgresql/data` | Postgres verileri |
-| `redis-data` | `/data` | Redis anlık görüntüleri (snapshots) |
-| `omnitron-data` | `/var/lib/omnitron` | Daemon durumu (`OMNITRON_HOME`): `data/daemon-state.db` konumundaki SQLite durumu, gizli anahtarlar, günlükler |
+| `redis-data` | `/data` | Redis anlık görüntüleri |
+| `omnitron-data` | `/var/lib/omnitron` | Arka plan servisi durumu (`OMNITRON_HOME`): `data/daemon-state.db` konumundaki SQLite durumu, gizli anahtarlar, günlükler |
 
-**`pg-data` birimini düzenli olarak yedekleyin** — kaybı telafi
-edilemeyecek tek birim budur. Diğerleri yeniden oluşturulabilir.
+**`pg-data` birimini düzenli olarak yedekleyin** — kaybı telafi edilemez
+olan tek birim budur. Geri kalanlar yeniden oluşturulabilir.
 
 ```bash
 # Backup
@@ -196,7 +200,7 @@ docker compose exec postgres pg_dumpall -U platform > backup.sql
 docker compose exec app omnitron backup create
 ```
 
-## Derleme ve yayınlama {#build--ship}
+## Derleme ve dağıtım {#build--ship}
 
 ```bash
 # Build local:
@@ -225,12 +229,12 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-`omnitron ping` komutu, daemon erişilebilir olduğunda 0 döndürür.
+Arka plan servisine erişilebildiğinde `omnitron ping` 0 döndürür.
 
-## Günlükleme {#logging}
+## Günlükleme (Logging) {#logging}
 
 Uygulama günlükleri stdout'a (pino JSON) yazılır; compose bunları kendi
-günlükleme sürücüsüne iletir:
+günlük sürücüsüne iletir:
 
 ```yaml
 services:
@@ -242,8 +246,8 @@ services:
         max-file: '10'
 ```
 
-Üretim ortamında günlükleri Docker günlükleme sürücüsü üzerinden Loki / Datadog /
-Cloudwatch'a gönderin:
+Üretim ortamında Docker günlük sürücüsü aracılığıyla Loki / Datadog /
+Cloudwatch sistemlerine gönderin:
 
 ```yaml
 services:
@@ -270,11 +274,11 @@ services:
 ```
 
 `docker compose up` bunları esnek sınırlar (soft limits) olarak dikkate alır;
-`docker swarm deploy` ise zorunlu kılar.
+`docker swarm deploy` ise bunları zorunlu kılar.
 
 ## Yığını güncelleme {#updating-the-stack}
 
-Tek bir sunucuda kesintisiz kademeli güncelleme (zero-downtime rolling update):
+Tek ana makinede kesintisiz kademeli güncelleme (rolling update):
 
 ```bash
 # Pull the new image:
@@ -284,23 +288,23 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Konteyneri yeniden başlatmadan kesintisiz worker değişimi için, bootstrap
+Konteyneri yeniden başlatmadan kesintisiz worker değişimi için bootstrap
 modundaki belirli bir uygulamayı `omnitron reload <app>` ile hedefleyin:
 
 ```bash
 docker compose exec app omnitron reload my-api
 ```
 
-Belirli bir `<app>` değeri geçmek `reloadApp` işlevini çağırır; bu işlev
-bootstrap modundaki uygulamalar için kademeli worker yeniden yüklemesi (çoklu
-örnek havuzlarında kesintisiz boşaltma ile) gerçekleştirir ve klasik modda
-standart yeniden başlatmaya geri döner. `<app>` parametresini atlamak (veya
-`all` geçmek), kademeli yeniden yükleme yapmak yerine `restartAll()`
-işlevini çağırarak tüm uygulamaları yeniden başlatır.
+Belirli bir `<app>` geçmek, bootstrap modundaki uygulamalar için kademeli
+worker yeniden yüklemesi (çok örnekli havuzlarda kesintisiz boşaltma/draining
+ile) gerçekleştiren ve klasik modda standart yeniden başlatmaya geri dönen
+`reloadApp` işlevini çağırır. `<app>` değerini atlamak (veya `all` geçmek),
+kademeli yeniden yükleme yerine her uygulamayı yeniden başlatan `restartAll()`
+işlevini çağırır.
 
 ## Geliştirme için Compose {#compose-for-dev}
 
-Ayrı bir `docker-compose.dev.yml` dosyası:
+Ayrı bir `docker-compose.dev.yml`:
 
 ```yaml
 version: '3.9'
@@ -330,23 +334,23 @@ docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## Bu yaklaşımın sağlamadığı özellikler {#what-this-doesnt-give-you}
+## Bu yaklaşımın sağlamadıkları {#what-this-doesnt-give-you}
 
-- **Çoklu sunucu (Multi-host)** — bunun için `docker swarm deploy` kullanın veya
-  Kubernetes'e geçin.
+- **Çoklu ana makine (Multi-host)** — bunun için `docker swarm deploy`
+  kullanın veya Kubernetes'e geçin.
 - **CPU/bellek metriklerine dayalı uygulama bazlı otomatik ölçeklendirme** —
-  Omnitron'un otomatik ölçekleyicisi konteyner düzeyinde değil, daemon içinde
-  çalışır.
-- **Yönetilen TLS / DNS** — önüne nginx-proxy / Caddy / Traefik ya da yönetilen
-  bir yük dengeleyici (LB) koyun.
-- **Çoklu bölge (Multi-region)** — her bölgeye ayrı dağıtım yapın; koordinasyonu
-  DNS veya Omnitron küme (cluster) modu üzerinden sağlayın.
+  Omnitron'un otomatik ölçekleyicisi konteyner düzeyinde değil, arka plan
+  servisi içinde çalışır.
+- **Yönetilen TLS / DNS** — önüne nginx-proxy / Caddy / Traefik veya
+  yönetilen bir yük dengeleyici (LB) koyun.
+- **Çoklu bölge (Multi-region)** — bölge başına dağıtım yapın; DNS veya
+  Omnitron küme (cluster) modu aracılığıyla koordine edin.
 
 Bunlar için [Kubernetes](./kubernetes.md) veya
-[Küme + Filo (Cluster + Fleet)](./../omnitron/cluster.md) belgelerine bakın.
+[Küme + Filo](./../omnitron/cluster.md) belgelerine bakın.
 
 ## Ayrıca bakınız {#see-also}
 
 - [Dağıtıma genel bakış](./index.md)
 - [En iyi uygulamalar](./../omnitron/best-practices.md)
-- [Yapılandırma](./../omnitron/configuration.md) — `omnitron.config.ts` referansı
+- [Yapılandırma](./../omnitron/configuration.md) — `omnitron.config.ts` başvuru kılavuzu

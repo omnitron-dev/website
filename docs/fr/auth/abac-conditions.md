@@ -3,23 +3,23 @@ sidebar_position: 3
 id: "fr/auth/abac-conditions"
 slug: "/fr/docs/auth/abac-conditions"
 title: "Conditions ABAC"
-description: "Évaluez des politiques d'accès contextuelles (plages horaires, règles IP, limitation de débit, indicateurs de fonctionnalité et prédicats personnalisés) avec PolicyEngine et @Auth."
+description: "Évaluez des politiques d'accès contextuelles (plages horaires, règles IP, limites de débit, drapeaux de fonctionnalités et prédicats personnalisés) avec PolicyEngine et @Auth."
 locale: "fr"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "c71033c0234586c0"
+canonicalSha256: "3577fdc22ccf1124"
 ---
 
 # Conditions ABAC {#abac-conditions}
 
 `PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` et `@Auth({ policies })`
 sont implémentés et appliqués dans `@omnitron-dev/titan/netron/auth`. Lorsqu'une
-vérification basée uniquement sur les rôles et les permissions ne suffit plus —
-lorsque l'accès dépend également du **moment**, du **lieu** ou de la **récence
-de l'authentification** de l'appelant — enregistrez une politique ABAC intégrée
-ou personnalisée dans `PolicyEngine`.
+vérification de rôle et de permission ne suffit pas — lorsque l'accès dépend
+également du **moment**, du **lieu** ou de **l'ancienneté de l'authentification**
+de l'appelant — enregistrez une politique ABAC intégrée ou personnalisée auprès
+du `PolicyEngine`.
 
-Une `PolicyDefinition` est une fonction asynchrone nommée et sans effet de bord
-qui reçoit le `ExecutionContext` de la requête et retourne une `PolicyDecision`.
+Une `PolicyDefinition` est une fonction nommée, asynchrone et sans effet de bord
+qui prend l'`ExecutionContext` de la requête et retourne une `PolicyDecision`.
 
 ```ts
 interface PolicyDefinition {
@@ -46,27 +46,27 @@ interface PolicyDecision {
 | Fabrique                                         | Nom de politique généré / objectif                             |
 |--------------------------------------------------|----------------------------------------------------------------|
 | `requireAuth()`                                  | Rejeter les appelants anonymes                                 |
-| `requireRole(role)`                              | Rôle unique requis                                             |
+| `requireRole(role)`                              | Un seul rôle requis                                            |
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Combiner plusieurs rôles                                       |
-| `requirePermission(perm)`                        | Permission unique requise (prend en charge les caractères génériques) |
-| `requireAnyPermission([…])`                      | Au moins une permission parmi la liste                         |
+| `requirePermission(perm)`                        | Une seule permission requise (compatible avec les jokers)      |
+| `requireAnyPermission([…])`                      | Au moins une parmi la liste                                    |
 | `requirePermissionPattern(pattern)`              | Faire correspondre les permissions de l'appelant à un motif glob/regex |
 | `requireResourceOwner()`                         | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`             | Plage horaire journalière (`cacheable: false`)                 |
-| `requireBusinessHours(config)`                   | Plage de jours et d'heures ouvrés (`cacheable: false`)         |
-| `requireIP([…])` / `blockIP([…])`                | Listes d'autorisation (`ip:whitelist:...`) / de blocage (`ip:blacklist:...`) d'IP |
-| `requireIPRange(cidr)`                           | Autoriser les appelants appartenant à une plage CIDR           |
-| `requireAttribute(path, value)`                  | Correspondance sur un chemin pointé arbitraire dans `ExecutionContext` (par ex. `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`   | Portée OAuth2/OIDC                                             |
-| `rateLimit(maxRequests, windowMs)`               | Limitation de débit en mémoire par appelant (`cacheable: false`) |
-| `requireRateLimit(logger, config)`               | Limitation de débit configurable adossée à un logger (`cacheable: false`) |
-| `requireTenantIsolation()`                       | Invariant multi-locataire : le locataire de l'acteur === le locataire de la ressource |
+| `requireTimeWindow(start, end, tz?)`             | Plage horaire dans la journée (`cacheable: false`)             |
+| `requireBusinessHours(config)`                   | Plage de jours et d'heures ouvrables (`cacheable: false`)      |
+| `requireIP([…])` / `blockIP([…])`                | Listes d'autorisation (`ip:whitelist:...`) et de blocage (`ip:blacklist:...`) d'adresses IP |
+| `requireIPRange(cidr)`                           | Autoriser les appelants appartenant à un bloc CIDR             |
+| `requireAttribute(path, value)`                  | Correspondance arbitraire sur un chemin pointé dans l'`ExecutionContext` (par exemple `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`   | Scope OAuth2/OIDC                                              |
+| `rateLimit(maxRequests, windowMs)`               | Limite de débit en mémoire par appelant (`cacheable: false`)   |
+| `requireRateLimit(logger, config)`               | Limite de débit configurable adossée à un logger (`cacheable: false`) |
+| `requireTenantIsolation()`                       | Invariant multi-locataire : locataire de l'acteur === locataire de la ressource |
 | `requireEnvironment(env)`                        | Autoriser uniquement dans un environnement de déploiement spécifique |
-| `requireFeatureFlag(flag, enabled?)`             | Conditionner à un indicateur de fonctionnalité (`feature:<flag>:<enabled>`) |
+| `requireFeatureFlag(flag, enabled?)`             | Conditionner l'accès à un drapeau de fonctionnalité (`feature:<flag>:<enabled>`) |
 
 ## Politiques personnalisées {#custom-policies}
 
-Une politique personnalisée est un simple objet — enregistrez-la dans
+Une politique personnalisée est un simple objet — enregistrez-la sur le
 PolicyEngine et référencez-la par son nom depuis `@Auth` :
 
 ```ts
@@ -113,8 +113,12 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
-@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
+// Direct blacklist — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+// (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
+@Auth({ policies: ['ip:blacklist:203.0.113.10'] })
+
+// NOT — negate an allow-policy (e.g. deny in production)
+@Auth({ policies: { not: 'env:production' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -129,30 +133,32 @@ class Transfers {
 
 > **Définissez `cacheable: false` sur les politiques personnalisées sensibles au temps et au débit.**
 > `PolicyEngine` met en cache les décisions de politique pendant 60 secondes par défaut, sauf si
-> `policy.cacheable === false`. Les fabriques intégrées de plage horaire et de limitation de débit
+> `policy.cacheable === false`. Les fabriques intégrées de plages horaires et de limitation de débit
 > définissent `cacheable: false` automatiquement ; l'omettre sur une politique personnalisée
-> d'authentification multifacteur renforcée ou limitée dans le temps laisserait passer une vérification expirée pendant jusqu'à 60 s.
+> d'authentification MFA renforcée ou limitée dans le temps permettrait à une vérification expirée
+> de continuer à réussir pendant jusqu'à 60 s.
 
-Le moteur court-circuite dès la première branche décisive — AND
-échoue dès qu'une feuille refuse, OR réussit dès qu'une feuille
-autorise.
+`or` / `evaluateAny` court-circuite séquentiellement dès qu'une branche autorise l'accès ;
+`and` / `evaluateAll` exécute toutes les branches de manière concurrente via `Promise.all` (il ne
+court-circuite **pas**).
 
 ## Sémantique d'échec {#failure-semantics}
 
 `enforceMethodAuthorization` construit une `TitanError` (`ErrorCode.FORBIDDEN`)
 dont le `message` est `PolicyDecision.reason || 'Access denied by policy'`, et
 le transport HTTP sérialise ce message directement dans la réponse JSON HTTP `403`.
-Veillez à ce que `PolicyDecision.reason` reste générique et sûr pour les appelants — ne placez jamais
-de diagnostics internes, d'horodatages, de seuils secrets ou d'états de compte dans
-`reason`. Placez les détails réservés aux opérateurs dans `PolicyDecision.metadata` et dans votre
-journal d'audit (voir [Piste d'audit](./audit-trail.md)).
+Gardez `PolicyDecision.reason` générique et sûr pour les appelants — n'incluez jamais
+de diagnostics internes, d'horodatages, de seuils secrets ou d'état de compte dans
+`reason`. Placez les détails réservés aux opérateurs dans `PolicyDecision.metadata`
+et dans votre journal d'audit (voir [Piste d'audit](./audit-trail.md)).
 
 ## Configuration par appel {#per-call-configuration}
 
-Certaines politiques intégrées acceptent des paramètres propres au contrôle d'accès.
-`@Auth({ policies })` résout des **chaînes de noms de politiques** dans le registre
-de `PolicyEngine` — il n'accepte pas d'objets de politique en ligne — donc enregistrez
-la fabrique paramétrée une seule fois au démarrage, puis référencez-la par le nom que la fabrique génère :
+Certaines politiques intégrées acceptent des paramètres propres au point de contrôle.
+`@Auth({ policies })` résout des **chaînes de noms de politiques** dans le
+registre du `PolicyEngine` — il n'accepte pas d'objets de politique en ligne —
+enregistrez donc la fabrique paramétrée une fois au démarrage, puis
+référencez-la par le nom généré par la fabrique :
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -173,14 +179,14 @@ policyEngine.registerPolicies([
 ```
 
 Chaque fabrique dérive son `name` de manière déterministe à partir de ses
-arguments (voir le code source de `BuiltInPolicies`), de sorte que l'instance
+arguments (voir le code source de `BuiltInPolicies`), afin que l'instance
 enregistrée et la référence `@Auth` restent synchronisées.
 
 ## Voir aussi {#see-also}
 
 - [Permissions](./permissions.md) — le contrôle plus simple basé uniquement
   sur les permissions, qui couvre environ 80 % des cas.
-- [Dérogations par utilisateur](./overrides.md) — des droits supplémentaires ajoutés
-  aux permissions dérivées des rôles.
+- [Dérogations par utilisateur](./overrides.md) — attributions additives en
+  complément des permissions dérivées des rôles.
 - [Piste d'audit](./audit-trail.md) — chaque décision de politique est
-  journalisée dans l'audit avec la raison du refus.
+  journalisée dans l'audit avec le motif de refus.

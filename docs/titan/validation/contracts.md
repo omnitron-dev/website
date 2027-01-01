@@ -15,8 +15,8 @@ metadata) for a whole service. `@Contract` applies it to the service
 ## Basic shape {#basic-shape}
 
 ```typescript
-import { contract } from '@omnitron-dev/titan/validation';
-import { Contract } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service } from '@omnitron-dev/titan/decorators';
 
 // A contract is a map of method-name → MethodContract, plus metadata.
 const UsersContract = contract(
@@ -29,8 +29,8 @@ const UsersContract = contract(
   { name: 'users', version: '1.0.0', description: 'User service' },
 );
 
+@Contract(UsersContract)          // place ABOVE @Service, or pass @Service({ name: 'users', version: '1.0.0', contract: UsersContract })
 @Service('users@1.0.0')
-@Contract(UsersContract)          // class-level, not per-method
 class UsersService {
   @Public()
   async findById(input: { id: string }) {
@@ -39,40 +39,59 @@ class UsersService {
 }
 ```
 
+:::caution{title="Decorator order matters on WebSocket / TCP / Unix"}
+TypeScript executes class decorators bottom-up, and `@Contract` merges into
+`'netron:service'` metadata only when `'netron:service'` already exists. Placing
+`@Contract(...)` **below** `@Service(...)` lets `@Service` overwrite
+`'netron:service'` with `contract: undefined`: HTTP falls back to
+`'validation:contract'`, but WebSocket, TCP, and Unix (`RemotePeer`) read only
+`stub.definition.meta` and will silently skip validation. Always place
+`@Contract(...)` **above** `@Service(...)` or pass
+`@Service({ name, version, contract })`.
+:::
+
 Each `MethodContract` may declare `input`, `output`,
 `errors` (a `Record<httpStatus, ZodSchema>`), `stream`, `options`
 (`ValidationOptions`), and an `http` extension
 (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-What happens when the contract is applied — the `ValidationMiddleware`
-wraps each method whose contract declares an `input` or `output`
-(`src/validation/validation-middleware.ts`):
+Runtime enforcement splits across two layers in `v0.4.46`:
 
-1. **Input validation.** The first argument is parsed against the
-   method's `input` before the method body runs. Failures throw
-   `ValidationError` (status 422).
-2. **Output validation.** The return value is parsed against
-   `output` after the method body runs. Failures throw the same
-   `ValidationError` — output validation runs through the identical
-   `validateAsync` path as input. For a `stream` method, each yielded
-   item is validated against `output`.
-3. **Metadata exposure.** The decorator stores the contract in
-   reflection metadata (`validation:contract`) and merges it into the
-   service's `netron:service` metadata, so clients (and the Omnitron
-   console) can introspect it.
+1. **Automatic Netron RPC input validation (`validateMethodInput`).** On every
+   incoming HTTP, WebSocket, TCP, and Unix RPC call, Netron parses the first
+   argument against the method's `input` schema before invoking the handler.
+   Failures throw `TitanError` with `ErrorCode.INVALID_ARGUMENT` (status `400`,
+   with `details.fields` included only when `NODE_ENV === 'development'`).
+   Netron does **not** run `output` or `stream` validation automatically.
+2. **Full `ValidationMiddleware` enforcement (`applyToInstance` / `wrapService`).**
+   Wrapping a service instance with
+   `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+   (or `wrapService(instance, UsersContract)`) from
+   `@omnitron-dev/titan/validation` enforces `input`, `output`, and `stream`
+   chunk validation (and `wrapMethod(instance, method, middleware.getMethodContract(instance, method))`
+   enforces method-level `@Validate` decorators), throwing `ValidationError`
+   (status `422`) on failure.
+3. **Server-side metadata exposure.** `@Contract` stores the contract in
+   `validation:contract` and merges it into `netron:service` for server-side
+   dispatch and HTTP OpenAPI generation. Because Zod schemas are not
+   msgpack-serializable, `publicServiceMetadata` explicitly strips `contract`
+   before sending service definitions over the binary Netron wire.
 
 ## Why contracts, not just schemas {#why-contracts-not-just-schemas}
 
-A method-level `@Validate(mc)` validates one method in place. A
-class-level `@Contract` adds:
+A method-level `@Validate(mc)` records metadata for `ValidationMiddleware` on
+one method in place. A class-level `@Contract` adds:
 
+- **Automatic Netron RPC input validation.** Wired directly into HTTP,
+  WebSocket, TCP, and Unix dispatch without wrapping the instance manually.
 - **One contract object for the whole service.** Define every method's
   `input`/`output` in a single map, import it, reuse it on the client.
-- **Output validation at the boundary.** Catches "I returned
-  `undefined` when I promised a `User`" bugs before the value leaves
-  the service. (Runs in dev and prod alike — see below.)
-- **Wire-format introspection.** Because the contract is stored in the
-  service's metadata, the Omnitron console can render it for any
-  registered service.
+- **Optional output validation with `ValidationMiddleware`.** When wrapped via
+  `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+  (or `wrapService(instance, contract)`), catches "I returned `undefined`
+  when I promised a `User`" bugs before the value leaves the service.
+- **Server-side OpenAPI & introspection metadata.** Stored on the service
+  definition server-side (stripped from binary Netron wire definitions since
+  Zod schemas are not msgpack-serializable).
 - **Versioning.** A contract carries metadata including `version`,
   alongside the service version.
 - **Per-status error schemas.** A `MethodContract`'s `errors` map
@@ -201,34 +220,37 @@ doesn't match the schema is a compile-time error.
 ## When to use `@Validate` vs `@Contract` {#when-to-use-validate-vs-contract}
 
 Both decorators carry the **same `MethodContract` shape** — `@Validate`
-takes one `MethodContract` and `@Contract` takes a map of them. So the
-choice is not about *which validation features* you get (both support
-`input`, `output`, `errors`, `stream`, `options`); it is about *where
-the schema lives* and whether you want a single named, versioned,
-introspectable contract object.
+takes one `MethodContract` and `@Contract` takes a map of them. In `v0.4.46`,
+however, only class-level **`@Contract`** is enforced automatically by Netron
+RPC dispatch (for `input` only); method-level **`@Validate`**, `@ValidateInput`,
+`@ValidateOutput`, and `output`/`stream` checks require wrapping with
+`new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` /
+`wrapService` / `wrapMethod`).
 
 | Use `@Validate(mc)` (method) when …                 | Use `@Contract(c)` (class) when …               |
 | --------------------------------------------------- | ----------------------------------------------- |
+| You wrap the service with `ValidationMiddleware`    | You want automatic Netron RPC input validation  |
 | You want to annotate one method in place            | You want one contract covering many methods     |
-| The schema is local to that method                  | You want a single reusable contract object       |
-| You don't need a named/versioned contract           | The contract is stable and worth versioning      |
-| The contract surface is small / ad hoc              | Clients/console should introspect the whole API  |
+| The schema is local to that method                  | You want a single reusable, versioned contract  |
+| You also need `output` or `stream` validation       | You want server-side HTTP OpenAPI metadata      |
 
 `@Validate` is the per-method method decorator; `@Contract` is the
-service-wide class decorator. When both are present, the method-level
-`@Validate` wins for that method (the middleware checks
-`validation:method` before the class contract). Convenience aliases
+service-wide class decorator. When `ValidationMiddleware` runs and both are
+present, the method-level `@Validate` wins for that method (the middleware
+checks `validation:method` before the class contract). Convenience aliases
 `@ValidateInput(schema)` and `@ValidateOutput(schema)` wrap `@Validate`
 for the input-only / output-only cases.
 
 ## Output validation {#output-validation}
 
-When a `MethodContract` declares `output`, the return value is
-validated (in dev and prod alike). The cost is small but non-zero
-(~1µs per object). There is no built-in per-environment toggle field
-on the contract; gate it yourself (e.g. omit `output` outside dev, or
-via `options`) if profiling shows it matters. Output validation
-catches bugs that would otherwise ship as wire-incompatible responses.
+When a `MethodContract` declares `output` **and** the service is wrapped with
+`new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)`
+(or `wrapService(instance, contract)`), the return value is validated (in dev
+and prod alike; Netron RPC dispatch itself validates `input` only). The cost is
+small but non-zero (~1µs per object). There is no built-in per-environment
+toggle field on the contract; gate it yourself (e.g. omit `output` outside dev,
+or via `options`) if profiling shows it matters. Output validation catches bugs
+that would otherwise ship as wire-incompatible responses.
 
 ## Anti-patterns {#anti-patterns}
 

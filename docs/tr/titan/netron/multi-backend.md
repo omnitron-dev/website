@@ -3,20 +3,15 @@ sidebar_position: 6
 id: "tr/titan/netron/multi-backend"
 slug: "/tr/docs/titan/netron/multi-backend"
 title: "Çoklu Arka Uç"
-description: "Tek istemci, çoklu sunucu — havuzlar, yük devretme, yöntem düzeyinde yönlendirme."
+description: "Tek istemci, çok sayıda sunucu — havuzlar, yük devretme, metot düzeyinde yönlendirme."
 locale: "tr"
 canonicalId: "titan/netron/multi-backend"
-canonicalSha256: "41bf6f735bdfec3f"
+canonicalSha256: "180e046dab0a9da1"
 ---
 
 # Çoklu Arka Uç {#multi-backend}
 
-`MultiBackendClient`, istekleri birden fazla sunucuya dağıtan bir Netron
-istemcisidir. Tek arka uçlu bir istemciyle aynı arayüzü sunar; arka uç
-seçimi dahili olarak yürütülür. `@omnitron-dev/titan/netron/multi-backend`
-modülünden dışa aktarılır ve seçenek yapısı
-`packages/titan/src/netron/multi-backend/types.ts` dosyasındaki
-`MultiBackendClientOptions` arayüzü ile tanımlanır.
+`MultiBackendClient`, birden fazla sunucuya istek dağıtan bir Netron istemcisidir. Tek arka uçlu istemciyle aynı arayüzü sunar; arka uç seçimi dahili olarak yapılır. `@omnitron-dev/titan/netron/multi-backend` altından dışa aktarılır ve seçenek yapısı `packages/titan/src/netron/multi-backend/types.ts` dosyasındaki `MultiBackendClientOptions` arayüzüdür.
 
 ```mermaid
 flowchart LR
@@ -32,23 +27,19 @@ flowchart LR
   Router -->|matched rule| Pool
   Pool -->|pick by strategy| B1
   Pool -.->|round-robin| B2
-  Pool -.->|sticky / weighted| B3
+  Pool -.->|least-connections / weighted| B3
   Pool -.->|fail → retry| Pool
 ```
 
-Şu senaryolarda kullanın:
+Şu durumlarda kullanın:
 
-- **Okuma replikaları.** Okuma isteklerini replikalar arasında round-robin
-  yöntemiyle dağıtın; yazma istekleri birincil sunucuya gider.
-- **Parçalanmış (sharded) arka uçlar.** İstek anahtarına (kullanıcı kimliği,
-  kiracı kimliği) göre yönlendirme yapın.
-- **Yük devretme hedefleri.** Sağlıklı arka uçlar trafiğe hizmet verir;
-  sağlıksız olanlar devreden çıkarılır ve yoklamalar başarılı olduğunda
-  yeniden devreye alınır.
+- **Okuma replikaları.** Okumaları replikalar arasında round-robin ile dağıtırken yazmaları birincil sunucuya gönderin.
+- **Parçalanmış (sharded) arka uçlar.** İstek anahtarına (kullanıcı kimliği, kiracı kimliği) göre yönlendirme yapın.
+- **Yük devretme hedefleri.** Sağlıklı arka uçlar trafiği karşılar; sağlıksız olanlar devreden çıkar ve yoklamalar başarılı olduğunda tekrar devreye girer.
 
 ## En basit örnek {#the-minimal-example}
 
-Her arka ucun benzersiz bir `id` değerine ve bir `url` adresine ihtiyacı vardır:
+Her arka ucun benzersiz bir `id` ve `url` değerine ihtiyacı vardır:
 
 ```typescript
 import { MultiBackendClient } from '@omnitron-dev/titan/netron/multi-backend';
@@ -72,43 +63,26 @@ const users = client.service<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');     // routed to one of the three
 ```
 
-`MultiBackendClient` üzerindeki yaşam döngüsü ve topoloji yöntemleri arasında
-`connect()`, `disconnect()`, `addBackend(config)`, `removeBackend(id)`,
-`setBackendDraining(id, draining)`, `getMetrics()` ve `getBackendStatuses()`
-yer alır (her `BackendStatus` nesnesi `draining` ve `inFlight` alanlarını sunar).
-İstemci `'backendConnect'`, `'backendDisconnect'`, `'backendHealthChange'`,
-`'backendError'` ve `'failover'` olaylarını yayar.
+`MultiBackendClient` üzerindeki yaşam döngüsü ve topoloji metotları arasında `connect()`, `disconnect()`, `addBackend(config)`, `removeBackend(id)`, `setBackendDraining(id, draining)`, `getMetrics()` ve `getBackendStatuses()` (her `BackendStatus`, `draining` ve `inFlight` alanlarını sunar) yer alır. İstemci `'backendConnect'`, `'backendDisconnect'`, `'backendHealthChange'`, `'backendError'` ve `'failover'` olaylarını yayar.
 
-Varsayılan olarak her çağrı (`client.service<T>()` üzerinden yapılanlar dahil),
-`failover` değeri `true` olsa bile yalnızca **tek bir deneme** yapar. Yük devretme
-yalnızca `failover: true` olduğunda **ve** ilgili çağrı `hints: { idempotent: true }`
-ile açıkça etkinleştirildiğinde (`hints.noFailover: true` olmaksızın), en fazla
-`maxFailoverAttempts` (varsayılan 2) kez çalışır.
+Varsayılan olarak, `failover` değeri `true` olsa bile her çağrı (`client.service<T>()` üzerinden yapılan çağrılar dahil) **tek bir deneme** yapar. Yük devretme yalnızca `failover: true` olduğunda **ve** ilgili çağrı `hints: { idempotent: true }` seçeneğiyle (ve `hints.noFailover: true` olmadan) katıldığında, `maxFailoverAttempts` (varsayılan 2) sınırına kadar çalışır.
 
 ## Stratejiler {#strategies}
 
-Yük dengeleme stratejisi, bir rota üzerinde (`router.routes[].strategy`) veya
-`router.defaultStrategy` (varsayılan `round-robin`) olarak ayarlanan bir
-`LoadBalancingStrategy` (`types.ts` içindeki `LoadBalancingStrategy`) değeridir.
-Yönlendirici seçimi `ServiceRouter.selectBackend` içinde buna göre yapar:
+Yük dengeleme stratejisi bir `LoadBalancingStrategy` (`types.ts` içindeki `LoadBalancingStrategy`) değeridir ve bir rota üzerinde (`router.routes[].strategy`) veya `router.defaultStrategy` (varsayılan `round-robin`) olarak ayarlanır. Yönlendirici dağıtımı `ServiceRouter.selectBackend` içinde buna göre yapar:
 
 | Strateji             | Davranış                                               |
 | -------------------- | ------------------------------------------------------ |
-| `round-robin`        | Arka uçlar arasında eşit sırayla döner (varsayılan)    |
+| `round-robin`        | Arka uçlar arasında sırayla eşit dağıtım yapar (varsayılan) |
 | `random`             | Rastgele bir arka uç seçer                             |
-| `least-connections`  | En az etkin bağlantıya sahip arka uca gönderir         |
-| `weighted`           | `BackendConfig.weight` kullanarak ağırlıklı rastgele seçim yapar (`BackendStatus.weight` üzerinde taşınır; belirtilmezse varsayılan `1` olur, açıkça `<= 0` verilirse ağırlık `0` ile trafiği boşaltır, yalnızca toplam ağırlık `<= 0` ise tekdüze rastgele seçime döner) |
+| `least-connections`  | En az aktif bağlantıya sahip arka uca gönderir         |
+| `weighted`           | `BackendConfig.weight` (`BackendStatus.weight` üzerinde taşınır; ayarlanmazsa varsayılan `1`, açıkça `<= 0` verilirse `0` ağırlığıyla trafiği boşaltır, yalnızca toplam ağırlık `<= 0` ise tekdüze rastgele seçime döner) kullanarak ağırlıklı rastgele seçim yapar |
 
-Tür tanımı ve yönlendirme mekanizması yalnızca bu dört değere izin verir.
-`sticky`, `least-busy` veya `primary` stratejileri ve `stickyKey`/`sessionAffinity`
-kancası yoktur. "Birincil/yedek" anlamı bir strateji adıyla değil, rotanın
-`backends` ve `fallback` listeleriyle (`ServiceRouter` içindeki rota
-`backends`/`fallback` işleyişiyle) ifade edilir.
+Türün ve dağıtımın izin verdiği tek değerler bu dördüdür. `sticky`, `least-busy` veya `primary` stratejisi ya da `stickyKey`/`sessionAffinity` kancası yoktur. "Birincil/yedek" (primary/fallback) semantiği, bir strateji adıyla değil, bir rotanın `backends` ve `fallback` listeleri (`ServiceRouter` içindeki rota `backends`/`fallback` işleyişi) üzerinden ifade edilir.
 
 ## Servis düzeyinde yönlendirme kuralları {#service-level-routing-rules}
 
-Yönlendirme yöntem adına göre değil, **servis adına** göre (`*` joker karakterleriyle)
-eşleşme yapar. Yapılandırmasını `router.routes` altında yapın:
+Yönlendirme, metot adına göre değil **servis adına** göre (`*` joker karakterleriyle) eşleşir. Bunu `router.routes` altında yapılandırın:
 
 ```typescript
 new MultiBackendClient({
@@ -128,22 +102,11 @@ new MultiBackendClient({
 });
 ```
 
-Bir rota arka uç **kimliklerini** (`id`) hedefler. Birincil `backends` listesi
-kullanılamadığında `fallback` kimlikleri denenir; açıkça tanımlanmış bir rotanın
-birincil ve yedek listeleri tükendiğinde `defaultBackends` listesine düşmek yerine
-`null` döner. Bölgeler arası yönlendirmeye geçmeden önce yerel arka uçları tercih
-etmek için `router.localityAware: true` ayarını `router.clientRegion` ve arka uç
-başına `BackendConfig.region` ile birlikte kullanın. Tek başına `context.backendId`
-geçmek rota izin listesi içinde bir **tercih** belirtir; ilgili arka ucu kesin
-olarak zorunlu kılmak (kullanılamıyorsa gönderim öncesinde hata vermek) için
-`context.backendId` ile `hints: { noFailover: true }` seçeneğini birleştirin.
-Okuma ve yazma işlemlerini yönteme göre ayırmak için bunları ayrı servisler
-(örneğin `orders` ve `orders-read`) olarak sunun ve her servisi ayrı yönlendirin.
+Bir rota, arka uç **kimliklerini** (`id`) hedefler. Birincil `backends` listesi kullanılamadığında `fallback` kimlikleri denenir; açıkça tanımlanmış bir rotanın hem birincil hem de yedek listelerinin tükenmesi `defaultBackends` listesine dönmek yerine `null` döndürür. Bölgeler arası yük devretmeden önce yerel arka uçları tercih etmek için `router.localityAware: true` ile birlikte `router.clientRegion` ve arka uç başına `BackendConfig.region` değerlerini ayarlayın. Tek başına `context.backendId` geçmek rota izin listesi içinde bir **tercih** belirtir; o arka ucu kesin olarak zorunlu kılmak için (kullanılamıyorsa dağıtımdan önce hata verecek şekilde) `context.backendId` ile `hints: { noFailover: true }` seçeneğini birleştirin. Okuma ve yazma işlemlerini metoda göre ayırmak için bunları ayrı servisler olarak (ör. `orders` ve `orders-read`) sunun ve servis bazında yönlendirin.
 
 ## Sağlık izleme {#health-monitoring}
 
-Sağlık denetimi seçenekleri iç içe bir `health` nesnesi değil, **düz** üst düzey
-alanlardır (`types.ts` içindeki `MultiBackendClientOptions`):
+Sağlık denetimi seçenekleri iç içe bir `health` nesnesi değil, **düz** üst düzey alanlardır (`types.ts` içindeki `MultiBackendClientOptions`):
 
 ```typescript
 new MultiBackendClient({
@@ -155,16 +118,11 @@ new MultiBackendClient({
 });
 ```
 
-Denetim başına `timeoutMs` alanı yoktur. Yönlendirici, seçim yapmadan önce
-`health` durumu `'unhealthy'` olan tüm arka uçları filtreler (`ServiceRouter`
-içinde, seçim öncesinde); böylece sağlıksız arka uçlar rotasyondan çıkarılır.
-Havuz bu arka uçları yoklamaya devam eder ve ardışık başarı sayısı
-`healthyThreshold` eşiğine ulaştığında yeniden devreye alınırlar.
+Denetim başına bir `timeoutMs` alanı yoktur. Yönlendirici, seçim yapmadan önce (`ServiceRouter` içinde, seçimden önce) `health` değeri `'unhealthy'` olan tüm arka uçları eler; böylece sağlıksız arka uçlar rotasyondan çıkarılır. Havuz bunları yoklamaya devam eder ve art arda `healthyThreshold` sayıda başarılı denetim gerçekleştiğinde yeniden devreye alınırlar.
 
 ## Yük devretme {#failover}
 
-`failover` bir seçenek nesnesi değil bir **boolean** değeridir (varsayılan `true`),
-`maxFailoverAttempts` (varsayılan 2) ise ek yeniden deneme sayısını sınırlar:
+`failover` bir seçenek nesnesi değil **boolean** bir değerdir (varsayılan `true`) ve `maxFailoverAttempts` (varsayılan 2) ek yeniden denemeleri sınırlar:
 
 ```typescript
 new MultiBackendClient({
@@ -174,32 +132,19 @@ new MultiBackendClient({
 });
 ```
 
-**Yük devretme çağrı başına tercihe bağlıdır ve hata sınıflandırmasına tabidir.**
-Her çağrı (`client.service<T>()` vekilleri dahil) **varsayılan olarak tek bir deneme**
-yapar. Yük devretme yalnızca şu koşullarda gerçekleşir:
+**Yük devretme çağrı başına isteğe bağlıdır ve hata sınıflandırmasına tabidir.** Her çağrı (`client.service<T>()` üzerinden alınan vekiller dahil) **varsayılan olarak tek bir deneme** yapar. Yük devretme yalnızca şu koşullarda gerçekleşir:
 
 1. İstemcide `failover: true` ve `maxFailoverAttempts > 0` ayarlıdır.
-2. Çağrı `hints: { idempotent: true }` iletilerek yapılır ve `hints.noFailover: true` ayarlanmaz.
-3. Hata, `retryDelayFloorMs(error) === 0` koşulunu sağlayan yeniden denenebilir bir `TitanError` (`error.isRetryable()`) hatasıdır — HTTP `401`/`403` yetkilendirme retleri ve sıfırdan büyük `Retry-After` gecikmesi taşıyan yanıtlar için asla yük devretme yapılmaz; ayrıca `401`/`403` yanıtları veya çağıran iptali (`hints.signal`) devre kesicileri ya da arka uç hata sayaçlarını tetiklemez.
+2. Çağrı `hints: { idempotent: true }` geçirir ve `hints.noFailover: true` ayarlamaz.
+3. Hata, `retryDelayFloorMs(error) === 0` olan yeniden denenebilir bir `TitanError` (`error.isRetryable()`) hatasıdır — HTTP `401`/`403` kimlik doğrulama retleri ve sıfırdan büyük `Retry-After` gecikmesi taşıyan yanıtlar asla yük devretmez; ayrıca `401`/`403` yanıtları veya çağıran iptali (`hints.signal`) devre kesicileri ya da arka uç hata sayaçlarını tetiklemez.
 
-Tüm yönlendirme, yük devretme dinleyicileri ve denemeler, varsa üst çağrı zaman
-sınırı ve `min(client.timeout, hints.timeout)` ile sınırlanan tek bir uçtan uca
-teslim süresini (deadline) paylaşır (çağıran iptali için `hints.signal` geçin).
-Doğrudan HTTP `/netron/invoke` POST istekleri `redirect: 'error'` uygular.
+Tüm yönlendirme, yük devretme dinleyicileri ve denemeler, üst çağrı son süresi ve `min(client.timeout, hints.timeout)` ile sınırlanan tek bir uçtan uca son süreyi paylaşır (çağıran iptali için `hints.signal` geçin). Doğrudan HTTP `/netron/invoke` POST istekleri `redirect: 'error'` uygular.
 
-### Boşaltma ve hata inceleme {#draining-and-failure-inspection}
+### Trafik boşaltma ve hata incelemesi {#draining-and-failure-inspection}
 
-Sağlık yoklamalarını etkin tutarken ve devam eden çağrıların tamamlanmasına izin
-verirken (`BackendStatus.draining` ve `BackendStatus.inFlight`) bir arka ucu yeni
-yönlendirmelerin (`getHealthyBackends()`, `hasAvailableBackend()`, `ServiceRouter`
-ve doğrudan `BackendClient.invoke`) dışında bırakmak için `BackendConfig` üzerinde
-`draining: true` ayarlayın veya `client.setBackendDraining(backendId, true)` çağrısı
-yapın. `removeBackend(id)` önce arka ucu boşaltır ve `backendRemoved` olayında
-yönlendirici/devre kesici durumunu eşzamanlı olarak temizler.
+Sağlık yoklamalarını etkin tutup devam eden çağrıların tamamlanmasına izin verirken (`BackendStatus.draining` ve `BackendStatus.inFlight`) bir arka ucu yeni yönlendirmelerin (`getHealthyBackends()`, `hasAvailableBackend()`, `ServiceRouter` ve doğrudan `BackendClient.invoke`) dışında bırakmak için `BackendConfig` üzerinde `draining: true` ayarlayın veya `client.setBackendDraining(backendId, true)` çağrısı yapın. `removeBackend(id)` önce arka ucun trafiğini boşaltır ve `backendRemoved` olayında yönlendirici/devre kesici durumunu eşzamanlı olarak temizler.
 
-Başarısız olan herhangi bir çağrıda yerel gönderim kanıtlarını incelemek için hatayı
-`@omnitron-dev/titan/netron/multi-backend` içindeki `getBackendCallFailure(error)`
-işlevine geçirin:
+Başarısız olan herhangi bir çağrıda yerel dağıtım kanıtlarını incelemek için hatayı `@omnitron-dev/titan/netron/multi-backend` altındaki `getBackendCallFailure(error)` işlevine geçirin:
 
 ```typescript
 import {
@@ -213,10 +158,7 @@ export function describeFailure(error: unknown): BackendCallFailure | undefined 
 }
 ```
 
-Hata *yalıtımı* için **devre kesiciyi** (`types.ts` içindeki `circuitBreaker`)
-yapılandırın — sorunlu bir arka ucu devre dışı bırakmanın asıl mekanizması budur.
-Arka uç başına hataları izler ve kapalı → açık → yarı açık durumları arasında
-geçiş yapar (`recordFailure` / `isCircuitClosed`):
+Hata *yalıtımı* için **devre kesiciyi** (`types.ts` içindeki `circuitBreaker`) yapılandırın — sorunlu bir arka ucu devre dışı bırakmanın asıl mekanizması budur. Arka uç başına hataları izler ve kapalı → açık → yarı açık geçişlerini (`recordFailure` / `isCircuitClosed`) yönetir:
 
 ```typescript
 circuitBreaker: {
@@ -227,24 +169,15 @@ circuitBreaker: {
 }
 ```
 
-Yalnızca `window` süresi içindeki hatalar `threshold` eşiğine dahil edilir; daha
-eskiler zaman aşımıyla düşer. Yarı açık durumdayken gerçekleşen tek bir başarı
-devreyi kapatır ve geçmişi temizler. Dolayısıyla devre kesici bir hata *oranını*
-ölçer — 60 saniyelik bir pencerede birer dakika arayla yaşanan üç hata hiçbir zaman
-aynı pencereye denk gelmez ve devre kapalı kalır.
+Yalnızca `window` aralığındaki hatalar `threshold` eşiğine dahil edilir; daha eskiler zaman aşımına uğrayarak düşer. Yarı açık durumdayken alınan tek bir başarı devreyi kapatır ve geçmişi temizler. Dolayısıyla devre kesici bir hata *oranını* ölçer — 60 saniyelik bir pencerede birer dakika arayla oluşan üç hata hiçbir zaman çakışmaz ve devre kapalı kalır.
 
 ## Bağlantı modeli {#connection-model}
 
-Boyutlandırılmış bir bağlantı havuzu yoktur. `BackendPool` her arka uç kimliği için
-bir `BackendClient` tutar (`BackendPool`) ve her `BackendClient`, arka ucun `transport`
-alanına göre seçilen en fazla bir aktarım katmanı — tek bir `HttpTransportClient`
-*veya* tek bir `WebSocketConnection` (`BackendClient`) — barındırır. Arka uç başına
-`pool: { min, max, idleTimeoutMs }` gerçek bir seçenek değildir.
+Boyutlandırılmış bir bağlantı havuzu yoktur. `BackendPool`, arka uç kimliği başına bir `BackendClient` (`BackendPool`) tutar ve her `BackendClient`, arka ucun `transport` alanına göre seçilen en fazla bir aktarım — tek bir `HttpTransportClient` *veya* tek bir `WebSocketConnection` (`BackendClient`) — barındırır. Arka uç başına `pool: { min, max, idleTimeoutMs }` gerçek bir seçenek değildir.
 
 ## Gözlemlenebilirlik {#observability}
 
-Çağrı başına gecikmeyi ve seçilen arka ucu izleyin (tam metrik yapısı kendi
-metrik katmanınıza bağlıdır — örnek amaçlıdır):
+Çağrı başına gecikmeyi ve seçilen arka ucu izleyin (kesin metrik yapısı kendi metrik katmanınıza bağlıdır — örnekleme amaçlıdır):
 
 ```typescript
 metrics.recordTyped('histogram', 'rpc_duration_ms', {
@@ -255,34 +188,16 @@ metrics.recordTyped('histogram', 'rpc_duration_ms', {
 }, duration);
 ```
 
-Dengesiz trafiği, yavaş arka uçları veya gözden kaçan yük devretme olaylarını
-yakalamak için kullanışlıdır.
+Dengesiz trafiği, yavaş arka uçları veya gözden kaçan yük devretme olaylarını yakalamak için faydalıdır.
 
 ## MultiBackend ne zaman kullanılmamalıdır {#when-not-to-use-multibackend}
 
-- **Tek arka uç.** Tek bir eşe bağlanın (`netron.connect(url)` → `queryInterface`)
-  — daha basittir.
-- **Bölgeler arası yönlendirme.** Bir bölgedeki istemcinin farklı bölgelere
-  yönlendirme yapması, bölgesel bir yük dengeleyicinin daha iyi gizleyebileceği
-  gidiş-dönüş gecikmesi ekler. Çoklu arka uç mantığını yük dengeleyici katmanına
-  taşıyın.
-- **Durumlu oturumlar.** WebSocket bağlantıları oturum verisi taşır. Çoklu arka
-  uç istemcisi oturum sırasında isteği başka bir sunucuya yönlendirebilir ve bu
-  da oturum bütünlüğünü sekteye uğratır. Durumlu oturumlar için tek bir arka uca
-  sabitleme yapın.
+- **Tek arka uç.** Tek bir eşe bağlanın (`netron.connect(url)` → `queryInterface`) — daha basittir.
+- **Bölgeler arası yönlendirme.** Bir bölgedeki istemcinin bölgeler arası yönlendirme yapması, bölgesel bir yük dengeleyicinin daha iyi gizleyebileceği gidiş-dönüş gecikmesi ekler. Çoklu arka uç mantığını yük dengeleyiciye koyun.
+- **Durum tutan oturumlar.** WebSocket bağlantıları oturum bilgisi taşır. Çoklu arka uç istemcisi işlem ortasında farklı bir sunucuya yönlendirme yapabilir; bu da mevcut durumu geçersiz kılar. Durum tutan bağlantılar için tek bir arka uca sabitleyin.
 
 ## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **Yoğun bir servisin tamamını tek bir arka uca yönlendirmek.** Yüksek trafikli
-  bir servisi tek bir arka uç kimliğine sabitleyen bir rota, yük dağıtımından
-  feragat eder. Yoğun servislere `round-robin` / `least-connections` ile birden
-  fazla arka uç sağlayın.
-- **Agresif `unhealthyThreshold` ayarı.** Tek bir hatadan sonra bir arka ucu
-  sağlıksız olarak işaretlemek geçici gürültülere karşı kırılgandır. Üç
-  (varsayılan) iyi bir başlangıç noktasıdır; çok kararsız ağlarda bu değeri artırın.
-- **Yan etkili yazma işlemlerinde `hints.idempotent: true` ayarlamak.** Yük
-  devretme yalnızca `idempotent: true` olarak işaretlenen çağrıları yeniden dener
-  ve `401`/`403` ile `Retry-After` yanıtlarını atlar; `idempotent: true` seçeneğini
-  kesinlikle yalnızca okuma işlemleri veya idempotency anahtarlı yazma işlemleri
-  için kullanın ve bir mutasyonu yeniden denemeden önce `outcome === 'unknown'`
-  durumunda `getBackendCallFailure(error)` sonucunu inceleyin.
+- **Yoğun bir servisin tamamını tek bir arka uca yönlendirmek.** Yüksek trafikli bir servisi tek bir arka uç kimliğine sabitleyen bir rota, yük dağılımını ortadan kaldırır. Yoğun servislere `round-robin` / `least-connections` ile birden fazla arka uç verin.
+- **Agresif `unhealthyThreshold`.** Tek bir hatadan sonra arka ucu sağlıksız işaretlemek gürültüye karşı kırılgandır. Üç (varsayılan) iyi bir başlangıç değeridir; çok kararsız ağlarda bunu artırın.
+- **Yan etkili yazma işlemlerinde `hints.idempotent: true` ayarlamak.** Yük devretme yalnızca `idempotent: true` olarak işaretlenen çağrıları yeniden dener ve `401`/`403` ile `Retry-After` yanıtlarını atlar; `idempotent: true` değerini kesinlikle yalnızca okumalar veya idempotency anahtarlı yazmalar için ayırın ve bir mutasyonu yeniden denemeden önce `outcome === 'unknown'` olduğunda `getBackendCallFailure(error)` çıktısını inceleyin.

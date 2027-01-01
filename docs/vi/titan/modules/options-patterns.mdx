@@ -2,16 +2,16 @@
 sidebar_position: 4
 id: "vi/titan/modules/options-patterns"
 slug: "/vi/docs/titan/modules/options-patterns"
-title: "Các mẫu options"
-description: "forRoot / forRootAsync / forFeature / forWorker trên toàn bộ các module."
+title: "Các mẫu tùy chọn"
+description: "forRoot / forRootAsync / forFeature / forWorker trên mọi module."
 locale: "vi"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "67e2a10bd23faa9e"
+canonicalSha256: "d241fc8cd55c3b73"
 ---
 
-# Các mẫu options {#options-patterns}
+# Các mẫu tùy chọn {#options-patterns}
 
-Các factory của module dùng chung tên gọi, nhưng không có cấu trúc options hay hành vi vòng đời giống hệt nhau. Ma trận này ghi lại những factory nào đang tồn tại; hãy tham khảo tài liệu của từng module sở hữu để biết các provider bắt buộc và các side effect đi kèm. Riêng relay được khởi tạo trực tiếp.
+Các factory của module có tên gọi giống nhau, nhưng không có cấu trúc tùy chọn hay hành vi vòng đời giống hệt nhau. Ma trận này ghi lại các factory nào tồn tại; hãy tham khảo tài liệu của module sở hữu để biết các provider bắt buộc và tác dụng phụ. Relay được khởi tạo trực tiếp.
 
 ## Ma trận hỗ trợ {#support-matrix}
 
@@ -26,9 +26,9 @@ Các factory của module dùng chung tên gọi, nhưng không có cấu trúc 
 | `titan-events`                |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-health`                |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-lock`                  |     ✓     |       ✓        |       —      |       —     |
-| `titan-lumen`                 |     ✓     |       ✓        |       —      |       —     |
-| `titan-mailer`                |     ✓     |       ✓        |       —      |       —     |
-| `titan-storage`               |     ✓     |       —        |       —      |       —     |
+| `titan-lumen` | ✓ | ✓ | — | — |
+| `titan-mailer` | ✓ | ✓ | — | — |
+| `titan-storage` | ✓ | — | — | — |
 | `titan-metrics`               |     ✓     |       ✓        |       —      |       —     |
 | `titan-notifications`         |     ✓     |       ✓        |       —      |       ✓     |
 | `titan-pm`                    |     ✓     |       ✓        |       —      |       —     |
@@ -39,11 +39,11 @@ Các factory của module dùng chung tên gọi, nhưng không có cấu trúc 
 
 > `titan-telemetry-relay` **không** cung cấp lớp Module. Hãy dùng trực tiếp
 > `new TelemetryRelayService(options)` và đấu nối thông qua một
-> provider `useValue` khi cần tích hợp với DI.
+> provider `useValue` khi muốn tích hợp DI.
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan · config + logger</span>
 
-Các module tích hợp sẵn tuân theo cùng mẫu này:
+Các module tích hợp sẵn tuân theo cùng một mẫu:
 
 | Module     | `forRoot` | `forRootAsync` | `forFeature` |
 | ---------- | :-------: | :------------: | :----------: |
@@ -51,12 +51,12 @@ Các module tích hợp sẵn tuân theo cùng mẫu này:
 | `logger`   |     ✓     |       ✓        |       —      |
 
 `ConfigModule.forFeature(name, schema?)` export một provider cho nhánh con
-cấu hình được đặt tên và kiểm tra tính hợp lệ của nhánh đó khi có cung cấp schema. Phương thức này không
-nạp một nguồn cấu hình riêng biệt.
+cấu hình được đặt tên và xác thực nó khi có schema đi kèm. Phương thức này không
+tải một nguồn cấu hình riêng biệt.
 
 ## `forRoot(options)` — cấu hình đồng bộ {#forrootoptions--synchronous-configuration}
 
-Đây là dạng đơn giản nhất. Các options đã được biết sẵn tại thời điểm khởi động.
+Dạng đơn giản nhất. Các tùy chọn đã được biết tại thời điểm khởi động.
 
 ```typescript
 @Module({
@@ -74,13 +74,13 @@ class AppModule {}
 ```
 
 Sử dụng khi:
-- Các options đến từ một object literal hoặc được đọc từ `process.env`.
-- Không cần service của module khác để tính toán các options.
+- Các tùy chọn đến từ một literal object hoặc đọc từ `process.env`.
+- Không cần service của module khác để tính toán các tùy chọn.
 
 ## `forRootAsync({ useFactory, inject?, imports? })` — dựa trên DI {#forrootasync-usefactory-inject-imports---di-driven}
 
-Khi các options phụ thuộc vào service của một module khác — thường gặp nhất là
-`ConfigService` — hãy sử dụng biến thể bất đồng bộ.
+Khi các tùy chọn phụ thuộc vào service của một module khác — thường gặp nhất là
+`ConfigService` — hãy dùng biến thể bất đồng bộ.
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -104,21 +104,21 @@ import { CONFIG_SERVICE_TOKEN, ConfigService }
 class AppModule {}
 ```
 
-Hàm factory:
+Factory này:
 - Nhận các dependency được inject theo đúng thứ tự đã khai báo trong `inject`.
 - Trả về cùng cấu trúc `options` như `forRoot()`.
 - Có thể đồng bộ hoặc bất đồng bộ (`async (config) => {...}` đều hợp lệ).
 
 ### Import thêm module vào phạm vi factory {#importing-extra-modules-into-the-factory-scope}
 
-Nếu factory của bạn phụ thuộc vào các service không được export ở mức toàn cục,
+Nếu factory của bạn phụ thuộc vào các service không được export toàn cục,
 hãy import module chứa chúng:
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),
@@ -140,13 +140,13 @@ NotificationsModule.forRootAsync({
 ```
 
 Hãy tham khảo trang tài liệu của từng module — `useClass` và `useExisting` được
-`titan-notifications` hỗ trợ nhưng không đồng nhất trên mọi
-module.
+`titan-notifications` hỗ trợ nhưng không phải tất cả các module đều hỗ trợ
+đồng nhất.
 
-## `forFeature(...)` — đăng ký thêm tài nguyên {#forfeature--register-additional-resources}
+## `forFeature(...)` — đăng ký tài nguyên bổ sung {#forfeature--register-additional-resources}
 
-`forFeature` dùng để *bổ sung* cấu hình theo từng tính năng **sau khi**
-module toàn cục đã được ràng buộc. Cấu trúc tham số khác nhau tùy theo từng module.
+`forFeature` dùng để *thêm* cấu hình theo từng tính năng **sau khi**
+module toàn cục đã được gắn kết. Cấu trúc tham số khác nhau tùy theo từng module.
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -162,8 +162,8 @@ module toàn cục đã được ràng buộc. Cấu trúc tham số khác nhau 
 class UsersModule {}
 ```
 
-Mỗi repository có thể được inject thông qua tham chiếu class; kết nối
-`Database` nền tảng chính là kết nối đã được đăng ký bởi
+Mỗi repository trở nên có thể inject bằng tham chiếu class; kết nối
+`Database` bên dưới chính là kết nối đã được đăng ký bởi
 `TitanDatabaseModule.forRoot(...)` toàn cục.
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
@@ -181,14 +181,14 @@ class CacheLayerModule {}
 ```
 
 Mỗi tên sẽ phân giải cấu hình cache riêng của nó. Việc dùng chung một backend L2 đòi hỏi
-các options adapter tường minh; các cache đặt tên riêng không tự động dùng chung một store.
+tùy chọn adapter tường minh; các cache đặt tên riêng không tự động dùng chung một store.
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
 Chữ ký thực tế là `EventsModule.forFeature({ events?, schemas? })`. Phương thức này
-đăng ký các symbol cục bộ theo tính năng chứa các giá trị đó, nhưng các service discovery
-và validation hiện tại không tiêu thụ chúng. Đây không phải là một API khám phá provider.
-Hãy đăng ký các lớp listener như các provider thông thường và đăng ký/kiểm tra hợp lệ schema
+đăng ký các symbol cục bộ theo tính năng chứa các giá trị đó, nhưng các service
+discovery và xác thực hiện tại không tiêu thụ chúng. Đây không phải là API khám phá provider.
+Hãy đăng ký các lớp listener như những provider thông thường và đăng ký/xác thực schema
 một cách tường minh thông qua `EventValidationService`.
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
@@ -209,7 +209,7 @@ class FeatureModule {}
 
 ### `titan-redis.forFeature(clients)` {#titan-redisforfeatureclients}
 
-Bổ sung các Redis client được đặt tên:
+Thêm các Redis client được đặt tên:
 
 ```typescript
 @Module({
@@ -234,35 +234,35 @@ constructor(
 ### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
 
 Đăng ký thêm các provider sở hữu các phương thức `@Cron` / `@Interval` /
-`@Timeout`, đảm bảo scheduler phát hiện được chúng.
+`@Timeout`, đảm bảo scheduler khám phá được chúng.
 
-## `forWorker(...)` — runtime tách biệt {#forworker--separate-runtime}
+## `forWorker(...)` — runtime riêng biệt {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` ràng buộc các token target resolver, persister và
-realtime signaler của ứng dụng đồng thời đăng ký `NotificationWorkerService`. Phương thức này không
-tạo transport, không khởi chạy consumer và cũng không triển khai việc gửi qua SMTP/SMS/push.
+`NotificationsModule.forWorker` gắn kết các token target resolver, persister và
+realtime signaler của ứng dụng rồi đăng ký `NotificationWorkerService`. Phương thức này không
+tạo transport, không khởi chạy consumer hay triển khai việc gửi qua SMTP/SMS/push.
 
 Ứng dụng gọi `worker.start(rawRedis, options?)` sau khi các dependency của nó
-đã sẵn sàng và await `worker.stop()` trước khi đóng kết nối do bên gọi sở hữu đó.
+đã sẵn sàng và chờ `worker.stop()` trước khi đóng kết nối do bên gọi sở hữu đó.
 Worker này tiêu thụ schema `NotificationEvent` được phát hành bởi
-`NotificationPublisher`; đây không phải là phiên bản trì hoãn của `NotificationsService.send`.
-Xem [hướng dẫn notification worker](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
+`NotificationPublisher`; nó không phải là phiên bản trì hoãn của `NotificationsService.send`.
+Xem [hướng dẫn worker thông báo](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
 
 ## Module toàn cục và module theo phạm vi {#global-vs-scoped-modules}
 
 Hầu hết các module đều chấp nhận `isGlobal: true` (hoặc `global: true` trên
-`DynamicModule` trả về) — khi được thiết lập, các export của module sẽ
+`DynamicModule` trả về) — khi được bật, các export của module sẽ
 hiển thị với mọi module khác mà không cần import lại tường minh.
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| Khi nào                                                  | Khuyến nghị                         |
-| -------------------------------------------------------- | ----------------------------------- |
-| Hạ tầng (`config`, `logger`, `redis`, `database`)        | `isGlobal: true`                    |
-| Các module tính năng (logic nghiệp vụ của bạn)           | giữ theo phạm vi (scoped)           |
-| Môi trường kiểm thử                                      | theo phạm vi — dễ ghi đè hơn        |
+| Khi nào                                           | Khuyến nghị                         |
+| ------------------------------------------------- | ----------------------------------- |
+| Hạ tầng (config, logger, redis, database)         | `isGlobal: true`                    |
+| Module tính năng (logic nghiệp vụ của bạn)        | để theo phạm vi (scoped)            |
+| Môi trường kiểm thử                               | theo phạm vi (scoped) — dễ ghi đè hơn |
 
 ## Vòng đời bất đồng bộ của `forRootAsync` {#async-lifecycle-of-forrootasync}
 
@@ -282,42 +282,42 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-Hàm factory được gọi **một lần** cho mỗi lần khởi động ứng dụng, sau khi các
-dependency khai báo trong `inject:` đã được phân giải. Các options sau khi phân giải sẽ
+Factory được gọi **một lần** cho mỗi lần khởi động ứng dụng, sau khi các
+dependency khai báo trong `inject:` được phân giải. Các tùy chọn đã phân giải sau đó
 được dùng để khởi tạo các service của module.
 
-## Những lỗi thường gặp {#common-gotchas}
+## Các lỗi thường gặp {#common-gotchas}
 
-- **Thứ tự `inject:` phải khớp với các tham số của factory.** Một mảng sắp xếp
+- **Thứ tự `inject:` phải khớp với các tham số của factory.** Một mảng
   sai thứ tự sẽ âm thầm truyền nhầm service vào nhầm tham số.
-  Nên ưu tiên destructuring theo tên kết hợp định kiểu tuple:
+  Nên ưu tiên destructuring có tên + định kiểu tuple:
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **`forFeature` trước `forRoot`** — module toàn cục phải được ràng buộc
-  trước, nếu không `forFeature` sẽ không tìm thấy đối tượng để gắn vào.
+- **`forFeature` trước `forRoot`** — module toàn cục phải được
+  gắn kết trước, nếu không `forFeature` sẽ không tìm thấy đối tượng để gắn vào.
   `Application.create({ modules: [GlobalModule, FeatureModule] })`
-  tự phân giải thứ tự từ đồ thị phụ thuộc, nhưng nếu bạn nạp
-  chúng vào `imports: []` thủ công, hãy liệt kê `forRoot` trước.
-- **Mặc định rằng một lần đăng ký Redis sẽ nối dây cho mọi module.** Lock và discovery
-  có thể dùng manager, notifications có thể tạo các kết nối riêng, còn cache
-  thì cần một adapter. Hãy tuân theo hợp đồng kết nối của từng module.
+  tự phân giải thứ tự từ đồ thị phụ thuộc, nhưng nếu bạn đang nạp
+  chúng thủ công trong `imports: []`, hãy liệt kê `forRoot` trước.
+- **Mặc định rằng một lần đăng ký Redis sẽ đấu nối cho mọi module.** Lock và discovery
+  có thể dùng manager, notifications có thể tạo các kết nối riêng, và cache
+  cần một adapter. Hãy tuân theo hợp đồng kết nối của từng module.
 - **Gọi `forRoot` hai lần.** Các factory có thể đăng ký cùng các token; đừng
-  dựa vào một quy tắc bất thành văn kiểu gọi-sau-thắng. Hãy dùng các tài nguyên có tên được
-  package hỗ trợ và các cơ chế ghi đè tường minh cho kiểm thử.
-- **Factory của `forRootAsync` ném lỗi.** Việc ném lỗi sẽ hủy quá trình khởi động — lỗi
-  lan truyền ra khỏi quá trình phân giải bất đồng bộ của container (tầng
-  DI Nexus phát sinh `ResolutionError` / `AsyncResolutionError`
-  khi phân giải thất bại). Đừng log rồi nuốt lỗi; hãy để tiến trình dừng hẳn để
+  dựa vào một quy tắc không có tài liệu kiểu lời gọi sau cùng sẽ thắng. Hãy dùng các tài nguyên có tên được hỗ trợ bởi
+  gói và các cơ chế ghi đè kiểm thử tường minh.
+- **Factory của `forRootAsync` ném lỗi.** Một lỗi được ném ra sẽ hủy quá trình khởi động — lỗi
+  lan truyền ra khỏi quá trình phân giải bất đồng bộ của container (lớp
+  Nexus DI sẽ ném `ResolutionError` / `AsyncResolutionError`
+  cho các lỗi phân giải). Đừng ghi log rồi nuốt lỗi; hãy để nó dừng chương trình để
   người vận hành nhìn thấy sai sót cấu hình.
 
 ## Mẹo chuyển đổi — từ đồng bộ sang bất đồng bộ {#migration-tip--sync-to-async}
 
 Hãy bắt đầu với `forRoot({...})`. Ngay khi bạn cần một giá trị từ
-`ConfigService` (hoặc bất kỳ service nào khác), hãy đổi lời gọi sang
-`forRootAsync({useFactory, inject})`. Cấu trúc của object options
-vẫn giữ nguyên — chỉ có lớp bọc bên ngoài thay đổi.
+`ConfigService` (hoặc bất kỳ service nào khác), hãy chuyển lời gọi sang
+`forRootAsync({useFactory, inject})`. Cấu trúc của đối tượng tùy chọn
+vẫn giữ nguyên hoàn toàn — chỉ có lớp bọc bên ngoài thay đổi.
 
 ```typescript
 // Before
@@ -333,9 +333,9 @@ TitanRedisModule.forRootAsync({
 ## Xem thêm {#see-also}
 
 - [Bản đồ module](./module-map.mdx) — đồ thị phụ thuộc trực quan
-- [Tham chiếu Tokens & RPC](./tokens-reference.mdx) — những gì cần đặt
+- [Tham chiếu token & RPC](./tokens-reference.mdx) — những gì cần đưa
   vào `inject:`
-- [Hệ thống module / Module động](../modules-system/dynamic-modules.md) —
-  cơ chế `DynamicModule` nền tảng mà toàn bộ phần này dựa trên
-- [Viết một module](../modules-system/authoring-modules.md) —
-  cách triển khai các mẫu này khi tự xây dựng module riêng
+- [Hệ thống module / Dynamic module](../modules-system/dynamic-modules.md) —
+  cơ chế `DynamicModule` nền tảng mà tất cả những thứ này dựa trên
+- [Xây dựng một module](../modules-system/authoring-modules.md) —
+  cách triển khai các mẫu này khi tự xây dựng module của riêng bạn

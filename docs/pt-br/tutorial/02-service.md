@@ -3,15 +3,16 @@ sidebar_position: 3
 id: "pt-br/tutorial/service"
 slug: "/pt-br/docs/tutorial/service"
 title: "2. Serviço com banco de dados"
-description: "Substitua o serviço de saudação por um serviço real com Postgres."
+description: "Substitua o serviço hello por um serviço real respaldado pelo Postgres."
 locale: "pt-br"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Passo 2 — Um serviço real {#step-2-a-real-service}
 
-Ao final: um `UsersService` com `findById` / `create` / `list`, persistindo no Postgres via `titan-database`.
+Ao final: um `UsersService` com `findById` / `create` /
+`list`, persistindo no Postgres por meio do `titan-database`.
 
 ## Adicione o módulo de banco de dados {#add-the-database-module}
 
@@ -21,7 +22,12 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` e `LoggerModule` não precisam de instalação — eles já vêm dentro de `@omnitron-dev/titan`, que você já possui, e são importados a partir de seus subcaminhos `./module/config` e `./module/logger`. Um subcaminho não é um pacote: `pnpm add @omnitron-dev/titan/module/config` solicita ao registro um pacote com esse nome e falha.
+`ConfigModule` e `LoggerModule` não precisam de instalação — eles vêm
+dentro de `@omnitron-dev/titan`, que você já possui, e são
+importados de seus subcaminhos `./module/config` e `./module/logger`.
+Um subcaminho não é um pacote: `pnpm add
+@omnitron-dev/titan/module/config` solicita ao registro um
+pacote com esse nome e falha.
 
 Suba o Postgres localmente:
 
@@ -29,7 +35,7 @@ Suba o Postgres localmente:
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
-## Schema {#schema}
+## Esquema {#schema}
 
 `apps/api/src/db/schema.ts`:
 
@@ -209,7 +215,7 @@ console.log('api ready');
 // Application owns signal handling and shutdown.
 ```
 
-Execute e teste:
+Execute + teste:
 
 ```bash
 pnpm dev
@@ -239,20 +245,21 @@ try {
 JS
 ```
 
-A ida e volta exercita o banco de dados através do transporte HTTP. Use um proxy de serviço tipado, como no [guia de início rápido](../getting-started/quickstart.md), ao chamar a partir do TypeScript.
+A chamada de ida e volta exercita o banco de dados através do transporte HTTP. Use um proxy de serviço tipado, como no [guia de início rápido](../getting-started/quickstart.md), ao chamar a partir do TypeScript.
 
 ## O que mudou {#what-changed}
 
 | Parte | O que faz |
 | ----- | --------- |
 | `TitanDatabaseModule.forRoot({...})` | Inicializa uma instância do Kysely conectada ao seu banco de dados |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Injeta via DI o query builder tipado |
-| `UserRepo` | Camada de acesso a dados — repositórios lidam com SQL |
-| `UsersService` | Camada de negócio — serviços compõem repositórios + preocupações transversais |
-| `@Validate({ input: schema })` | Valida o primeiro argumento contra o schema antes de executar o método |
-| `Errors.notFound(...)` | Retorna um erro tipado `NOT_FOUND` na rede — o cliente vê um `TitanError` com `code: 'NOT_FOUND'` |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Injeta via DI o construtor de consultas tipado |
+| `UserRepo` | Camada de acesso a banco de dados — repositórios lidam com SQL |
+| `UsersService` | Camada de negócios — serviços compõem repositórios + preocupações transversais |
+| `@Validate({ input: schema })` | Anexa metadados de validação ao método (aplicados quando envolvido com `ValidationMiddleware`; use `@Contract` no nível da classe acima de `@Service` para validação automática de entrada do Netron) |
+| `Errors.notFound(...)` | Lança um `TitanError` com `code: ErrorCode.NOT_FOUND` numérico (`404`); via HTTP `createClient`, os chamadores recebem um `HttpRefusalError` com `status: 404` e `code: '404'` |
 
-A separação entre repositório e serviço é o padrão canônico — mais fácil de testar e com responsabilidades mais claras.
+A separação entre repositório + serviço é o padrão canônico — mais fácil de testar,
+responsabilidades mais claras.
 
 ## Commit {#commit}
 
@@ -263,8 +270,8 @@ git commit -m "step 2: real users service with Postgres"
 
 ## Solução de problemas {#troubleshooting}
 
-| Sintoma | Solução |
-| ------- | ------- |
+| Sintoma | Correção |
+| ------- | -------- |
 | `ECONNREFUSED 5432` | Postgres não está em execução; `docker start pg` |
 | `password authentication failed` | `DATABASE_URL` incorreta; verifique as variáveis de ambiente |
 | `relation "users" does not exist` | A migração não foi executada; execute novamente o comando psql |

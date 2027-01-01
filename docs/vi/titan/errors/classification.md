@@ -3,19 +3,19 @@ sidebar_position: 4
 id: "vi/titan/errors/classification"
 slug: "/vi/docs/titan/errors/classification"
 title: "Phân loại lỗi"
-description: "Phân loại lỗi để đưa ra quyết định về telemetry, thử lại và cảnh báo."
+description: "Phân loại lỗi để phục vụ quyết định telemetry, thử lại và cảnh báo."
 locale: "vi"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "4627a2900d88ee32"
+canonicalSha256: "9a6923c73c35b95c"
 ---
 
 # Phân loại lỗi {#error-classification}
 
-Mỗi loại lỗi cần một cách xử lý khác nhau. Lỗi 404 không phải là 500. Lỗi quá thời gian (timeout) không phải là lỗi xác thực. Titan cung cấp các hàm trợ giúp phân loại ở hai nơi.
+Các loại lỗi khác nhau đòi hỏi cách xử lý khác nhau. Lỗi 404 không giống lỗi 500. Timeout không phải lỗi xác thực. Titan cung cấp các helper phân loại ở hai nơi.
 
 ## Phân loại dựa trên `ErrorCode` {#errorcode-driven-classification}
 
-Cách phân loại nhanh nhất là dùng chính mã lỗi. Với một `ErrorCode` đã biết:
+Cách phân loại nhanh nhất là dựa vào chính mã lỗi. Với một `ErrorCode` đã biết:
 
 ```typescript
 import {
@@ -39,7 +39,7 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Các hàm trợ giúp này chỉ hoạt động trên mã lỗi — không cần đối tượng lỗi đầy đủ (các export đi kèm gồm `toHttpStatus` và `ERROR_METADATA`). Điều này rất hữu ích trong middleware và telemetry khi bạn chỉ có mã lỗi. Lưu ý rằng `isRetryableError(code)` trả về `true` cho các mã `408`, `429`, `500`, `502`, `503`, `504`, `507` và `511` — bao gồm cả `500 INTERNAL_SERVER_ERROR`.
+Các helper này chỉ hoạt động trên mã lỗi — không cần toàn bộ instance lỗi (các export đi kèm bao gồm `toHttpStatus` và `ERROR_METADATA`). Điều này hữu ích trong middleware và telemetry khi bạn chỉ có mã lỗi. Lưu ý rằng `isRetryableError(code)` trả về `true` cho `408`, `429`, `500`, `502`, `503`, `504`, `507` và `511` — bao gồm cả `500 INTERNAL_SERVER_ERROR`.
 
 ## Enum `ErrorCategory` {#errorcategory-enum}
 
@@ -55,11 +55,11 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-Việc ánh xạ từ `ErrorCode` sang `ErrorCategory` thuộc trách nhiệm của phần triển khai (`getErrorCategory(code)`); enum chỉ đóng vai trò là tập từ vựng.
+Việc ánh xạ từ `ErrorCode` sang `ErrorCategory` thuộc trách nhiệm của phần triển khai (`getErrorCategory(code)`); còn enum đóng vai trò là bộ từ vựng chuẩn.
 
-## `isOperationalError(error)` — phục vụ quyết định thử lại {#isoperationalerrorerror--for-retry-decisions}
+## `isOperationalError(error)` — cho quyết định thử lại {#isoperationalerrorerror--for-retry-decisions}
 
-Lỗi vận hành (operational error) là những lỗi do hệ thống bên ngoài gây ra (mạng, ổ đĩa, cơ sở dữ liệu, API bên thứ ba) — khác với lỗi lập trình (programming bug). Các lỗi này thường có thể thử lại được.
+Lỗi vận hành (operational error) là những lỗi do hệ thống bên ngoài gây ra (mạng, ổ đĩa, cơ sở dữ liệu, API bên thứ ba) — khác với lỗi lập trình (programming bug). Chúng thường có thể thử lại được.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -71,14 +71,14 @@ if (isOperationalError(e)) {
 }
 ```
 
-Bộ phân loại kiểm tra `code` / `errno` (và kiểm tra đệ quy `cause`) dựa trên hai tập hợp được export:
+Trình phân loại kiểm tra `code` / `errno` (và đệ quy qua `cause`) dựa trên hai tập hợp được export:
 
-- `OPERATIONAL_PG_SQLSTATES` — các mã `SQLSTATE` của Postgres nằm trong tập lỗi vận hành (lỗi kết nối, timeout, serialization, v.v.).
+- `OPERATIONAL_PG_SQLSTATES` — các mã `SQLSTATE` của Postgres dành cho sự cố kết nối và tắt máy chủ (các ngoại lệ kết nối `08000`–`08007`, tắt do admin/sự cố/không thể kết nối `57P01`–`57P03`, và quá nhiều kết nối `53300`). Lưu ý rằng `40001` (lỗi tuần tự hóa) và `57014` (`query_canceled` / hết thời gian câu lệnh) **không** nằm trong tập này — hãy khớp chúng một cách tường minh nếu chính sách thử lại của bạn bao phủ các lỗi đó.
 - `OPERATIONAL_NET_CODES` — các mã lỗi mạng (`ECONNREFUSED`, `ETIMEDOUT`, `EHOSTUNREACH`, `ENETUNREACH`, …).
 
-Để phát hiện bão lỗi vận hành kéo dài, hãy dùng `createOperationalErrorRecorder({ windowMs?, maxErrors? })` (từ `@omnitron-dev/titan/utils`), hàm này trả về một bộ đếm cửa sổ trượt `() => boolean` (mặc định `25` lỗi trong mỗi `60_000` ms) — nó theo dõi mức độ leo thang của bão lỗi thay vì mở rộng các tập mã lỗi vận hành.
+Để phát hiện bão lỗi vận hành kéo dài, hãy dùng `createOperationalErrorRecorder({ windowMs?, maxErrors? })` (từ `@omnitron-dev/titan/utils`), hàm này trả về một bộ đếm cửa sổ trượt `() => boolean` (mặc định `25` lỗi trong `60_000` ms) — nó theo dõi mức độ leo thang của bão lỗi thay vì mở rộng các tập mã lỗi vận hành.
 
-## Kết hợp sử dụng {#putting-it-together}
+## Kết hợp lại {#putting-it-together}
 
 Một mẫu thử lại / telemetry điển hình:
 
@@ -105,9 +105,9 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
 }
 ```
 
-Để dùng các cơ chế phục hồi có sẵn, hãy sử dụng `retry()` và `CircuitBreaker` từ `@omnitron-dev/titan/utils` — xem [Khả năng phục hồi](../resilience/overview.md).
+Để có khả năng phục hồi dựng sẵn, hãy sử dụng `retry()` và `CircuitBreaker` từ `@omnitron-dev/titan/utils` — xem [Khả năng phục hồi](../resilience/overview.md).
 
-## Phân tách telemetry {#telemetry-partitioning}
+## Phân vùng telemetry {#telemetry-partitioning}
 
 ```typescript
 catch (e) {
@@ -122,7 +122,7 @@ catch (e) {
 }
 ```
 
-Giờ đây dashboard của bạn có thể hiển thị riêng biệt "lỗi client" và "lỗi server" — nhóm đầu thường là lỗi từ phía client; nhóm sau thường báo hiệu sự cố ở phía hệ thống của bạn.
+Giờ đây, các dashboard của bạn có thể hiển thị riêng "client errors" và "server errors" — nhóm đầu thường là lỗi phía client; nhóm sau thường báo hiệu có vấn đề ở phía bạn.
 
 ## Chính sách cảnh báo {#alerting-policy}
 
@@ -142,8 +142,8 @@ app.on(ApplicationEvent.Error, (data) => {
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Thử lại dựa trên `instanceof Error`.** Cách này bắt tất cả mọi lỗi, bao gồm cả lỗi lập trình (vốn sẽ tiếp tục thất bại) và lỗi kiểm tra dữ liệu (vốn không tự thay đổi). Hãy phân loại trước khi thử lại.
-- **So khớp chuỗi thông báo lỗi.** Rất dễ vỡ. Nếu nội dung thông báo thay đổi (do đa ngôn ngữ i18n, nâng cấp thư viện), việc phân loại sẽ hỏng âm thầm. Hãy dùng mã lỗi.
-- **Thử lại mù quáng lỗi `500 INTERNAL_ERROR`.** Vì `isRetryableError(500)` trả về `true` (tập mã có thể thử lại là `408, 429, 500, 502, 503, 504, 507, 511`), hãy loại trừ tường minh `ErrorCode.INTERNAL_ERROR` trong hàm điều kiện (predicate) khi thử lại các lời gọi không có tính bất biến (non-idempotent) hoặc khi mã 500 biểu thị lỗi ứng dụng thay vì lỗi hạ tầng tạm thời.
+- **Thử lại dựa trên `instanceof Error`.** Cách này bắt mọi thứ, bao gồm cả lỗi lập trình (sẽ tiếp tục thất bại) và lỗi xác thực dữ liệu (kết quả sẽ không thay đổi). Hãy phân loại trước khi thử lại.
+- **So khớp chuỗi thông báo lỗi.** Rất dễ vỡ. Nếu thông báo thay đổi (do i18n, nâng cấp thư viện), việc phân loại sẽ hỏng âm thầm. Hãy dùng mã lỗi.
+- **Thử lại mù quáng `500 INTERNAL_ERROR`.** Vì `isRetryableError(500)` trả về `true` (tập có thể thử lại là `408, 429, 500, 502, 503, 504, 507, 511`), hãy loại trừ tường minh `ErrorCode.INTERNAL_ERROR` trong predicate của bạn khi thử lại các lời gọi không có tính bất biến (non-idempotent) hoặc khi mã 500 phản ánh lỗi ứng dụng thay vì sự cố hạ tầng tạm thời.
 
 → Quay lại [Tổng quan về lỗi](./overview.md).

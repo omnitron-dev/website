@@ -244,16 +244,17 @@ separate metrics agent to deploy.
 ## Webapp (Omnitron Console) {#webapp-omnitron-console}
 
 The console is a React + Vite + MUI SPA that lives at
-`apps/omnitron/webapp/` and talks to the daemon via the
-`@omnitron-dev/netron-react` integration and browser client. It gives you:
+`apps/omnitron/webapp/` and talks to the daemon via
+`@omnitron-dev/prism/netron` (`createMultiBackendClient`). It gives you:
 
 - Project + stack view with per-app status cards
 - Live log streams with filtering
 - Metric charts (CPU / RSS / event-loop lag / RPC latency)
 - Health probes and restart history
 - Infrastructure inventory (Docker containers)
-- Secret editor (against the daemon's encrypted store)
 - Fleet view across remote daemons
+
+(Encrypted vault secrets are managed through `omnitron secret` in the CLI or local MCP rather than a browser editor.)
 
 The published package includes Console assets. `omnitron webapp start`
 reconciles the serving gateway; `omnitron webapp open` opens the configured

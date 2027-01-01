@@ -3,54 +3,54 @@ sidebar_position: 4
 id: "vi/titan/modules-system/authoring-modules"
 slug: "/vi/docs/titan/modules-system/authoring-modules"
 title: "Viết một module"
-description: "Cách xây dựng, đóng gói và phát hành một module Titan để chia sẻ với cộng đồng."
+description: "Cách xây dựng, đóng gói và xuất bản một Titan module để chia sẻ với cộng đồng."
 locale: "vi"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "e4fe0b46b191a153"
+canonicalSha256: "55a4b1dbad4d9ab9"
 ---
 
 # Viết một module {#authoring-a-module}
 
-Đây là hướng dẫn chuẩn để xây dựng một module Titan. Mọi gói
+Đây là công thức chuẩn để xây dựng một Titan module. Mọi gói
 `titan-*` chính thức đều được xây dựng từ mẫu này, và bất kỳ
-module cộng đồng nào đáng tin cậy cũng tuân theo cùng một cấu trúc.
+module cộng đồng nào đáng tin cậy để sử dụng cũng tuân theo cấu trúc tương tự.
 
-Mục tiêu là **một module có giao diện và hành vi giống như một module chính thức**:
-tùy chọn `forRoot` có kiểu dữ liệu rõ ràng, các service nhận biết vòng đời,
-các token được xuất ra, được viết tài liệu theo cùng cấu trúc, sẵn sàng đưa vào
-một ứng dụng hiện có mà không gây bất ngờ.
+Mục tiêu là tạo ra **một module trông giống và hoạt động như một module chính thức**:
+có tùy chọn `forRoot` được định kiểu đầy đủ, các service nhận biết vòng đời, các token được export,
+tài liệu theo cùng cấu trúc và sẵn sàng tích hợp vào một ứng dụng hiện có
+mà không gây bất ngờ.
 
 ## "Một module" có nghĩa là gì trong Titan {#what-a-module-means-in-titan}
 
-Một module là một lớp có decorator `@Module` thực hiện các việc sau:
+Một module là một lớp có decorator `@Module` thực hiện các nhiệm vụ sau:
 
-1. **Khai báo các provider** — các service mà nó đóng góp vào container.
-2. **Khai báo các export** — các provider hiển thị cho các bên import.
-3. **Tùy chọn cung cấp một factory tĩnh `forRoot` (và `forRootAsync`)**
+1. **Khai báo providers** — các service mà module đóng góp vào container.
+2. **Khai báo exports** — các provider hiển thị cho các nơi import sử dụng.
+3. **Tùy chọn cung cấp `forRoot` (và `forRootAsync`)** — các factory tĩnh
    trả về một `DynamicModule`, cấu hình các provider của nó
    từ các tùy chọn do bên gọi truyền vào.
 
-Mẫu này cho phép mỗi ứng dụng Titan kết hợp tập hợp các module
-với cấu hình mà nó cần — cùng một mã nguồn, nhưng các binding khác nhau.
+Mẫu thiết kế này cho phép mỗi ứng dụng Titan kết hợp tập hợp các module của mình
+với cấu hình cần thiết — cùng một mã nguồn, nhưng các ràng buộc khác nhau.
 
-## Cấu trúc khung gói {#package-skeleton}
+## Khung sườn gói {#package-skeleton}
 
-Bắt đầu từ bố cục sau:
+Bắt đầu từ cấu trúc thư mục sau:
 
 :::filetree{title="my-titan-foo/"}
 - `src/`
   - `foo.module.ts` — lớp @Module + forRoot
-  - `foo.service.ts` — service chính được cung cấp cho bên sử dụng
+  - `foo.service.ts` — service chính cung cấp cho người dùng
   - `foo.types.ts` — các kiểu công khai (tùy chọn, interface)
   - `foo.tokens.ts` — các DI token cho mọi export
   - `foo.decorators.ts` — tùy chọn: các decorator nếu cần
-  - `index.ts` — barrel công khai
+  - `index.ts` — tệp barrel công khai
 - `package.json`
 - `tsconfig.json`
 - `README.md`
 :::
 
-### Các mục thiết yếu trong `package.json` {#packagejson-essentials}
+### Những điểm cốt yếu trong `package.json` {#packagejson-essentials}
 
 ```json
 {
@@ -71,13 +71,13 @@ Bắt đầu từ bố cục sau:
 }
 ```
 
-**Luôn luôn** khai báo `@omnitron-dev/titan` dưới dạng `peerDependency` —
-không bao giờ khai báo là dependency thông thường. Nếu không, bên sử dụng sẽ
-có hai bản sao của framework và DI sẽ bị lỗi âm thầm.
+**Luôn luôn** khai báo `@omnitron-dev/titan` là một `peerDependency` —
+không bao giờ khai báo là dependency thông thường. Nếu không, người dùng cuối sẽ gặp tình trạng
+có hai bản sao của framework và DI sẽ âm thầm bị lỗi.
 
 ## Bước 1 — định nghĩa interface tùy chọn {#step-1--define-the-options-interface}
 
-Phương thức `forRoot` của mỗi module nhận vào một đối tượng tùy chọn duy nhất. Đặt
+Phương thức `forRoot` của mọi module đều nhận vào một đối tượng tùy chọn duy nhất. Đặt
 interface này trong `*.types.ts`:
 
 ```typescript
@@ -108,8 +108,8 @@ export interface IFooModuleAsyncOptions {
 Quy ước đặt tên:
 
 - Tên interface = `I` + tên module + `ModuleOptions`
-- Biến thể bất đồng bộ = như trên + `Async`
-- Mọi trường đều được ghi chú tài liệu bằng JSDoc
+- Biến thể bất đồng bộ = giống trên + `Async`
+- Mọi trường đều được viết tài liệu bằng JSDoc
 - Các trường tùy chọn kết thúc bằng `?`; các trường bắt buộc thì không
 
 ## Bước 2 — định nghĩa các DI token {#step-2--define-the-di-tokens}
@@ -125,7 +125,7 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-Các token được đặt trong tệp riêng để bên sử dụng có thể import chúng mà không
+Các token được đặt trong tệp riêng để người dùng có thể import chúng mà không
 kéo theo phần triển khai.
 
 ## Bước 3 — viết service {#step-3--write-the-service}
@@ -147,7 +147,7 @@ export class FooService {
     @Inject(FOO_OPTIONS_TOKEN)        private readonly options: IFooModuleOptions,
     @Inject(LOGGER_SERVICE_TOKEN)     loggerModule: ILoggerModule,
   ) {
-    this.logger = loggerModule.getLogger().child({ context: 'FooService' });
+    this.logger = loggerModule.child({ context: 'FooService' });
   }
 
   async fetch(path: string): Promise<unknown> {
@@ -171,12 +171,13 @@ export class FooService {
 
 **Các quy ước chính:**
 
-- `@Injectable()` để container có thể phân giải nó.
+- Dùng `@Injectable()` để container có thể phân giải được service.
 - Inject gói tùy chọn thông qua token chuyên dụng; **không bao giờ**
   inject trực tiếp `IFooModuleOptions`.
-- Inject logger để bên sử dụng có thể quan sát module của bạn đang làm gì.
-- Triển khai các interface vòng đời (`OnInit`, `OnStart`, `OnStop`,
-  `OnDestroy`) nếu service của bạn nắm giữ tài nguyên.
+- Inject logger để người dùng có thể theo dõi những gì module của bạn đang thực hiện.
+- Triển khai các hook vòng đời của provider (`OnInit`, `OnDestroy` / `dispose`) trên
+  các service nếu chúng nắm giữ tài nguyên, và các hook của module (`onStart`, `onStop`)
+  trên lớp `@Module` (`IModule`) khi module quản lý các vòng đời bên ngoài.
 
 ## Bước 4 — viết lớp module {#step-4--write-the-module-class}
 
@@ -228,9 +229,9 @@ export class TitanFooModule {
 }
 ```
 
-**`@Module({})` được để trống có chủ đích** trên lớp — các phương thức
-`forRoot`/`forRootAsync` tạo ra một `DynamicModule` tại thời điểm gọi
-chứa danh sách provider thực tế.
+**`@Module({})` được cố tình để trống** trên lớp — các phương thức
+`forRoot`/`forRootAsync` sẽ tạo ra một `DynamicModule` tại thời điểm gọi,
+trong đó chứa danh sách provider thực tế.
 
 ## Bước 5 — viết tệp barrel công khai {#step-5--write-the-public-barrel}
 
@@ -252,11 +253,11 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-Chỉ xuất những gì thực sự công khai. Các hàm hỗ trợ nội bộ không được xuất ra ngoài.
+Chỉ export những gì thực sự công khai. Các hàm hỗ trợ nội bộ giữ nguyên trạng thái không export.
 
-## Bước 6 — viết README cho người dùng {#step-6--write-the-consumer-facing-readme}
+## Bước 6 — viết README dành cho người dùng {#step-6--write-the-consumer-facing-readme}
 
-README là giao ước công khai. Hãy sử dụng bộ khung này (cùng
+README chính là giao ước công khai. Hãy sử dụng khung sườn này (cùng
 cấu trúc mà mọi module chính thức đều dùng):
 
 ```markdown
@@ -306,7 +307,7 @@ class AppModule {}
 ## Tùy chọn — các mẫu tùy chọn bất đồng bộ {#optional--async-options-patterns}
 
 Đối với các module có tùy chọn cần được nạp từ `ConfigModule` hoặc
-một nguồn bất đồng bộ khác, `forRootAsync` hỗ trợ nhiều factory khác nhau:
+một nguồn bất đồng bộ khác, `forRootAsync` hỗ trợ nhiều loại factory:
 
 ### `useFactory` (phổ biến nhất) {#usefactory-most-common}
 
@@ -346,10 +347,10 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-## Tùy chọn — decorator {#optional--decorators}
+## Tùy chọn — các decorator {#optional--decorators}
 
-Nếu module của bạn hưởng lợi từ việc có một decorator (ví dụ: `@FooCache`,
-`@FooLog`), hãy đặt nó trong `src/foo.decorators.ts`:
+Nếu module của bạn hưởng lợi từ việc có thêm decorator (ví dụ: `@FooCache`,
+`@FooLog`), hãy đặt chúng trong `src/foo.decorators.ts`:
 
 ```typescript
 // src/foo.decorators.ts
@@ -363,10 +364,10 @@ export const InjectFoo = () => Inject(FOO_SERVICE_TOKEN);
 Hoặc đối với các decorator cấp phương thức, hãy tuân theo mẫu `createMethodInterceptor`
 từ `@omnitron-dev/titan/decorators`.
 
-## Tùy chọn — chỉ báo sức khỏe {#optional--health-indicator}
+## Tùy chọn — bộ chỉ báo sức khỏe {#optional--health-indicator}
 
-Nếu module của bạn giao tiếp với một dependency bên ngoài, hãy cung cấp kèm một chỉ báo
-sức khỏe (health indicator) để bên sử dụng có thể đăng ký nó với
+Nếu module của bạn giao tiếp với một dependency bên ngoài, hãy cung cấp kèm một bộ chỉ báo sức khỏe (health indicator)
+để người dùng có thể đăng ký nó với
 [`titan-health`](../modules/health.mdx):
 
 ```typescript
@@ -393,29 +394,28 @@ export class FooHealthIndicator implements IHealthIndicator {
 }
 ```
 
-Xuất nó dưới dạng `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`.
+Export nó dưới dạng `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`.
 
 ## Danh sách kiểm tra quy ước module {#module-conventions-checklist}
 
 Khi module của bạn đã sẵn sàng để chia sẻ, hãy kiểm tra lại:
 
 - [ ] `@omnitron-dev/titan` là một `peerDependency` (không phải `dependency`)
-- [ ] Lớp module được đặt tên là `TitanFooModule` (khớp với quy ước đặt tên chính thức)
-- [ ] `forRoot(options)` trả về `DynamicModule` với `providers` / `exports` tường minh
+- [ ] Lớp module được đặt tên là `TitanFooModule` (khớp với cách đặt tên chính thức)
+- [ ] `forRoot(options)` trả về `DynamicModule` với `providers` / `exports` rõ ràng
 - [ ] Có `forRootAsync(options)` nếu các tùy chọn có thể đến từ một module khác
-- [ ] Mọi export công khai đều nằm trong `index.ts`; không rò rỉ qua deep import
-- [ ] Mọi DI token đều có kiểu rõ ràng (`createToken<T>(name)`)
+- [ ] Mọi export công khai đều nằm trong `index.ts`; không có gì bị rò rỉ qua deep import
+- [ ] Mọi DI token đều được định kiểu (`createToken<T>(name)`)
 - [ ] Service chính có `@Injectable()`
-- [ ] Các hook vòng đời (`onInit`/`onStart`/`onStop`/`onDestroy`)
-  được triển khai khi trạng thái yêu cầu
-- [ ] Interface tùy chọn được ghi chú tài liệu đầy đủ bằng JSDoc
+- [ ] Các hook vòng đời (`onInit` / `onDestroy` trên provider; `onStart` / `onStop` trên lớp `@Module`) được triển khai ở những nơi trạng thái yêu cầu
+- [ ] Interface tùy chọn được viết tài liệu đầy đủ với JSDoc
 - [ ] README tuân theo cấu trúc của module chính thức
-- [ ] Chỉ báo sức khỏe được xuất ra nếu module sở hữu một dependency bên ngoài
-- [ ] Bộ kiểm thử bao phủ luồng chính + vòng đời + các trường hợp lỗi
+- [ ] Đã export bộ chỉ báo sức khỏe nếu module sở hữu một dependency bên ngoài
+- [ ] Bộ kiểm thử bao phủ đầy đủ luồng thành công + vòng đời + các trường hợp lỗi
 
-## Phát hành {#publishing}
+## Xuất bản {#publishing}
 
-Kiểm tra nội dung gói trước khi phát hành module của riêng bạn. Chọn một registry nơi bạn kiểm soát được scope. [Người đọc Omnitron](../../getting-started/package-registry.md#access) chỉ có quyền tải xuống.
+Kiểm tra nội dung gói trước khi xuất bản module của riêng bạn. Chọn một registry nơi bạn kiểm soát được scope. [Tài khoản đọc Omnitron](../../getting-started/package-registry.md#access) chỉ có quyền tải xuống.
 
 ```bash
 pnpm build
@@ -424,14 +424,14 @@ npm pack --dry-run
 
 Để được đưa vào tài liệu của Titan:
 
-1. Thêm một mục trong [Module cộng đồng](../modules/community.mdx)
-   kèm URL gói + mô tả mục đích trong một dòng.
-2. Mở một PR vào `omnitron-dev/omni` dẫn chiếu đến repo của bạn,
-   cam kết bảo trì và liên kết tới tài liệu / kiểm thử.
+1. Thêm một mục vào [Module cộng đồng](../modules/community.mdx)
+   kèm URL của gói + mô tả mục đích trên một dòng.
+2. Mở một PR tới `omnitron-dev/omni` dẫn chiếu tới repo của bạn,
+   cam kết bảo trì và các liên kết tới tài liệu / kiểm thử.
 
-## Ví dụ hoàn chỉnh — `titan-foo` đầy đủ {#worked-example--complete-titan-foo}
+## Ví dụ thực tế — hoàn chỉnh `titan-foo` {#worked-example--complete-titan-foo}
 
-Tổng hợp mọi thứ lại với nhau:
+Tổng hợp tất cả lại với nhau:
 
 ```typescript
 // src/index.ts (final state)
@@ -454,7 +454,7 @@ export type {
 export { InjectFoo } from './foo.decorators.js';
 ```
 
-Bên sử dụng:
+Phía người dùng:
 
 ```typescript
 import { TitanFooModule, InjectFoo, type FooService } from '@your-scope/titan-foo';
@@ -475,15 +475,15 @@ class MyService {
 }
 ```
 
-Người dùng sử dụng module của bạn không nên nhận ra sự khác biệt giữa module
-chính thức hay module cộng đồng. Đó là tiêu chuẩn cần đạt.
+Người dùng sử dụng module của bạn sẽ không thể phân biệt được đó là module
+chính thức hay từ cộng đồng. Đó chính là tiêu chuẩn cần đạt.
 
 ## Xem thêm {#see-also}
 
-- [Hệ thống module / Định nghĩa module](./defining-modules.md) — kiến thức
-  nền tảng về module
-- [Hệ thống module / Module động](./dynamic-modules.md) —
-  các mẫu forRoot / forRootAsync
+- [Hệ thống module / Định nghĩa module](./defining-modules.md) — các khái niệm
+  cơ bản về module
+- [Hệ thống module / Dynamic module](./dynamic-modules.md) —
+  các mẫu `forRoot` / `forRootAsync`
 - [Module cộng đồng](../modules/community.mdx) — cách đăng ký
   module của bạn vào danh mục
 - [Kiểm thử / Module](../testing/modules.md) — viết các bài kiểm thử cho

@@ -3,29 +3,29 @@ sidebar_position: 1
 id: "uk/frontend/overview"
 slug: "/uk/docs/frontend/overview"
 title: "Огляд фронтенду"
-description: "Три пакети, які охоплюють усе на боці браузера в застосунку Titan."
+description: "Три пакети, які покривають усе на боці браузера у застосунку Titan."
 locale: "uk"
 canonicalId: "frontend/overview"
-canonicalSha256: "a3b250199e984b5c"
+canonicalSha256: "7be3ba5e6bfd9848"
 ---
 
 # Огляд фронтенду {#frontend-overview}
 
-> **Серверна** частина Netron працює безпосередньо всередині Titan
+> **Серверна частина** Netron міститься всередині самого Titan
 > (`@omnitron-dev/titan/netron`, включно з усіма чотирма
-> транспортами). Цей розділ присвячено **клієнтській частині в браузері**.
+> транспортами). Цей розділ охоплює **браузерну частину**.
 
 Пакети для браузера:
 
-| Пакет | Призначення | Фреймворк | Розмір |
-| ----- | ----------- | --------- | ------ |
-| [`@omnitron-dev/netron-browser`](./netron/browser.md) | RPC-транспорт (HTTP + WebSocket), проміжне ПЗ, автентифікація, пул із кількома бекендами | **Незалежний від фреймворку** — чистий JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
-| [`@omnitron-dev/netron-react`](./netron/react.md) | React-хуки, кеш запитів і мутацій, захист маршрутів для автентифікації, інструменти розробника | **Лише для React** — опційний шар поверх netron-browser | ~15 kB gz |
-| [`@omnitron-dev/prism`](./prism/index.md) | Дизайн-система: компоненти MUI v9, блоки, макети, форми, хуки | **Лише для React** (MUI v9 працює з React) — опційний | Залежить від вибраних компонентів і peer-залежностей; невикористані модулі відкидаються |
+| Пакет | Роль | Фреймворк | Розмір |
+| ----- | ---- | --------- | ------ |
+| [`@omnitron-dev/netron-browser`](./netron/browser.md) | RPC-транспорт (HTTP + WebSocket), middleware, автентифікація, пул із кількох бекендів | **Не залежить від фреймворку** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
+| [`@omnitron-dev/netron-react`](./netron/react.md) | React-хуки, кеш запитів і мутацій, захисники автентифікації, інструменти розробника | **Лише для React** — опційний шар поверх netron-browser | ~15 kB gz |
+| [`@omnitron-dev/prism`](./prism/index.md) | Дизайн-система: компоненти MUI v9, блоки, макети, форми, хуки | **Лише для React** (MUI v9 працює з React) — опційно | Залежить від вибраних компонентів і peer-залежностей; невикористані модулі відкидаються |
 
 `netron-browser` працює будь-де. Додавайте `netron-react` + `prism`
 **лише** для React-застосунків. Для Vue / Svelte / Solid / Angular / Lit
-використовуйте `netron-browser` напряму та обгортайте виклики в примітиви
+використовуйте `netron-browser` напряму й обгортайте виклики в примітиви
 реактивності вашого фреймворку.
 
 ## Як вони поєднуються {#how-they-compose}
@@ -71,10 +71,10 @@ function UsersPage() {
 
 Три пакети, один екран, жодної генерації коду.
 
-## Наскрізна типізація {#end-to-end-types}
+## Наскрізні типи {#end-to-end-types}
 
 Тут немає файлу схеми, етапу генерації коду чи ручної синхронізації. Єдиним
-джерелом істини є компілятор TypeScript:
+джерелом істини виступає компілятор TypeScript:
 
 ```typescript
 // Shared package — the contract:
@@ -88,20 +88,23 @@ const { data } = users.findById.useQuery([id]);
 //      ^? User | null | undefined
 ```
 
-Зміна сигнатури методу на сервері призводить до помилки збірки в кожному
-місці виклику за той самий прохід `tsc`.
+Зміна сигнатури методу на сервері призводить до помилки збірки у
+кожному місці виклику за той самий прохід `tsc`.
 
-## Налаштування застосунку з нуля {#wiring-an-app-from-scratch}
+## Підключення застосунку з нуля {#wiring-an-app-from-scratch}
 
 ```tsx
-import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
-import { AuthProvider }                        from '@omnitron-dev/netron-react/auth';
-import { PrismProvider, ProviderStack }        from '@omnitron-dev/prism/core';
-import { RouterProvider }                      from 'react-router-dom';
+import { NetronReactClient, NetronProvider }       from '@omnitron-dev/netron-react';
+import { AuthenticationClient, MemoryTokenStorage } from '@omnitron-dev/netron-browser';
+import { AuthProvider }                             from '@omnitron-dev/netron-react/auth';
+import { PrismProvider, ProviderStack }             from '@omnitron-dev/prism/core';
+import { RouterProvider }                           from 'react-router-dom';
 
+const auth = new AuthenticationClient({ storage: new MemoryTokenStorage() });
 const client = new NetronReactClient({
   url:       import.meta.env.VITE_API_URL,
   transport: 'http',
+  auth:      { client: auth },
 });
 
 // signIn calls the project's authentication service and returns an AuthResult.
@@ -110,7 +113,7 @@ function App() {
     <ProviderStack
       providers={[
         [NetronProvider, { client }],
-        [AuthProvider, { config: { storage: 'memory' }, onLogin: signIn }],
+        [AuthProvider, { client: auth, onLogin: signIn }],
         [PrismProvider, { defaultSettings: { mode: 'dark' } }],
       ]}
     >
@@ -120,14 +123,14 @@ function App() {
 }
 ```
 
-Маршрутизатор рендерить вибрану сторінку всередині провайдерів мережі, автентифікації та теми. `useService` викликає сервіси, опубліковані підключеним бекендом. API автентифікації надає `login` / `logout`
-(із `useAuth()`) разом із захисниками маршрутів `<AuthGuard>` / `<GuestGuard>` /
-`<RoleGuard>` / `<PermissionGuard>` — повний перелік дивіться в
+Маршрутизатор рендерить вибрану сторінку всередині провайдерів мережі, автентифікації та теми. `useService` викликає сервіси, опубліковані підключеним бекендом. API автентифікації складається з `login` / `logout`
+(із `useAuth()`) та захисників маршрутів `<AuthGuard>` / `<GuestGuard>` /
+`<RoleGuard>` / `<PermissionGuard>` — повний опис інтерфейсу дивіться в
 [netron-react / Автентифікація](./netron/auth.md).
 
-## Підтримка кількох бекендів із коробки {#multi-backend-out-of-the-box}
+## Підтримка кількох бекендів «з коробки» {#multi-backend-out-of-the-box}
 
-Потрібно працювати з кількома серверами Netron? Замініть `NetronProvider` на
+Потрібно звертатися до кількох серверів Netron? Замініть `NetronProvider` на
 `MultiBackendProvider`:
 
 ```tsx
@@ -145,9 +148,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'reports.', backend: 'analytics' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'reports', backend: 'analytics' },
     ],
   },
 });
@@ -162,16 +165,16 @@ const users = useBackendService<UserService>('auth', 'users');
 
 → [netron-react / Кілька бекендів](./netron/react.md#multi-backend-support).
 
-## Що де розташовано {#what-lives-where}
+## Що де знаходиться {#what-lives-where}
 
-| Що вам потрібно… | Що використовувати |
-| ---------------- | ------------------ |
+| Вам потрібно… | Використовуйте |
+| ------------- | -------------- |
 | Тема, кольори, типографіка | `@omnitron-dev/prism/theme` |
-| Оболонка дашборду / автентифікації / таблиці даних | `@omnitron-dev/prism/blocks` |
+| Каркас дашборду / автентифікації / таблиці даних | `@omnitron-dev/prism/blocks` |
 | Макет із бічною панеллю та верхньою панеллю | `@omnitron-dev/prism/layouts` |
 | Card / Table / Drawer / поле форми | `@omnitron-dev/prism` або `@omnitron-dev/prism/components` |
-| Форми з урахуванням схеми | `@omnitron-dev/prism/forms` |
-| Збережений стан UI (відкрита бічна панель, темний режим) | `@omnitron-dev/prism/state` |
+| Форми з підтримкою схем | `@omnitron-dev/prism/forms` |
+| Збережений стан UI (відкрита бічна панель, темна тема) | `@omnitron-dev/prism/state` |
 | Звичайні React-хуки (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
 | Типобезпечний RPC-виклик усередині компонента | `useService` з `@omnitron-dev/netron-react` |
 | Дані в реальному часі через WebSocket | `useSubscription` з `@omnitron-dev/netron-react` |
@@ -181,34 +184,34 @@ const users = useBackendService<UserService>('auth', 'users');
 | Синхронізація автентифікації між вкладками | `AuthenticationClient` з `@omnitron-dev/netron-browser` |
 | Кеш, повторні спроби, автоматичний запобіжник (circuit breaker) | `@omnitron-dev/netron-browser` (fluent HTTP-інтерфейс) / `@omnitron-dev/netron-http-core` |
 
-## Стратегія формування бандла {#bundle-strategy}
+## Стратегія формування бандлу {#bundle-strategy}
 
-| Етап | Ціль бандла |
+| Етап | Мета бандлу |
 | ---- | ----------- |
-| Перше відмалювання (екран автентифікації) | Завантажити екран автентифікації та його провайдери |
+| Перше відтворення (екран автентифікації) | Завантажити екран автентифікації та його провайдери |
 | Автентифікована оболонка | Додати макет дашборду та спільну навігацію після автентифікації |
-| Сторінка на рівні маршруту | Завантажувати ліниво через `React.lazy()` і вимірювати згенеровані чанки маршрутів |
-| Діаграми / редактор / мапи | Завантажувати рушії та стилі разом із маршрутами, які їх використовують |
+| Сторінка на маршрут | Ліниво завантажувати через `React.lazy()` та вимірювати згенеровані чанки маршрутів |
+| Графіки / редактор / карти | Завантажувати рушії та стилі разом із маршрутами, які їх використовують |
 
 Іменовані імпорти з кореня та `@omnitron-dev/prism/components` відкидають невикористані
-модулі. Публічні підшляхи, такі як `components/card`, `components/chart`,
-`components/map`, `components/editor` і `components/emoji-picker`, також
-доступні для явної композиції та лінивого завантаження. Публічними є лише оголошені експорти;
-автоматичного зіставлення за шаблоном для всіх каталогів вихідного коду немає.
+модулі. Для явної композиції та лінивого завантаження також доступні публічні підшляхи,
+такі як `components/card`, `components/chart`,
+`components/map`, `components/editor` і `components/emoji-picker`. Публічними є лише
+оголошені експорти; зіставлення через підстановку (wildcard) для кожного вихідного каталогу відсутнє.
 
-Імпортуйте задокументований CSS-файл кожного компонента, коли це потрібно. CSS залишається у
-продакшн-збірці. Перевірка архіву пакета підтверджує, що простий споживач `Card`
-не утримує опційних рушіїв, а вибрані залежності календаря, мапи та
+За потреби імпортуйте задокументовану точку входу CSS для кожного компонента. CSS залишається в
+продакшен-виводі. Перевірка архіву пакета засвідчує, що простий споживач `Card`
+не утримує опційні рушії, а вибрані залежності календаря, карти та
 таблиць стилів зберігаються. Вона не дає гарантії щодо розміру всього застосунку:
-вимірюйте початкові запити, чанки маршрутів і спільні peer-залежності в реальній
-продакшн-збірці.
+вимірюйте початкові запити, чанки маршрутів і спільні peer-залежності у фактичній
+продакшен-збірці.
 
-## Приклад у продакшені {#production-reference}
+## Робочий приклад у продакшені {#production-reference}
 
-Omnitron Console (`apps/omnitron/webapp/`) повністю побудована
-на цих трьох пакетах. ~20 сторінок, підтримка кількох бекендів, повний RBAC,
-підписки в реальному часі, інструменти розробника — дивіться
-[Console](../omnitron/console.md), щоб ознайомитися з картою маршрутів.
+Консоль Omnitron (`apps/omnitron/webapp/`) повністю побудована
+на основі цих трьох пакетів. ~20 сторінок, підтримка кількох бекендів, повний RBAC,
+підписки в реальному часі, інструменти розробника — карту маршрутів дивіться в
+[Консоль](../omnitron/console.md).
 
 ## Читайте далі {#read-on}
 

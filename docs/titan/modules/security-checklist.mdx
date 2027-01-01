@@ -29,12 +29,15 @@ or a 50-pod fleet.
 | `titan-events`             | Event payload deserialization                        | PII leakage, untrusted handlers                |
 | `titan-health`             | `/healthz/full` JSON (stack info)                    | Information disclosure                         |
 | `titan-lock`               | Lock keys in Redis                                   | Lock pinning, ownership spoofing               |
+| `titan-lumen`              | Published docs, live-edit RPC, MCP tools             | Unauthorized draft access, oversized patches   |
+| `titan-mailer`             | SMTP transport, transactional outbox                 | Header injection, STARTTLS downgrade, PII logs |
 | `titan-metrics`            | `/metrics` exposition + storage                      | Cardinality abuse, label PII                   |
 | `titan-notifications`      | Outbound webhooks, channel queue                     | Webhook forgery, template injection            |
 | `titan-pm`                 | Child process spawn parameters                       | Argv-leaked secrets, file-descriptor inherit   |
 | `titan-ratelimit`          | Per-key state                                        | IP spoofing without trusted proxy              |
 | `titan-redis`              | Direct Redis client                                  | Plaintext AUTH, shared keyspaces               |
 | `titan-scheduler`          | Stored cron expressions                              | Untrusted cron → forced load                   |
+| `titan-storage`            | Local filesystem root, S3 endpoint & signed URLs     | Path traversal, destination drift, key leaks   |
 | `titan-telemetry-relay`    | WAL file, transport messages                         | File permissions, unsigned transport           |
 | `config` (built-in)        | Config sources                                       | Secrets in committed defaults                  |
 | `logger` (built-in)        | Log sinks                                            | PII in structured logs                         |
@@ -129,8 +132,10 @@ or a 50-pod fleet.
   not dead.
 - [ ] **`clientMode: true` for read-only consumers.** Any pod that
   doesn't host services shouldn't be able to register fake nodes.
-- [ ] **Don't expose `discovery@…` over public RPC.** Internal
-  topology is sensitive information.
+- [ ] **Restrict discovery Redis access and custom RPC wrappers.**
+  `titan-discovery` does not expose a built-in Netron RPC service; if you wrap
+  `DiscoveryService` in your own RPC endpoints, gate them to operators/admins
+  because internal topology is sensitive information.
 
 ### `titan-events` {#titan-events}
 
@@ -143,8 +148,8 @@ or a 50-pod fleet.
 - [ ] **Bounded handler concurrency.** A slow handler shouldn't
   back-pressure the entire bus — use the per-handler concurrency
   option.
-- [ ] **History TTL bounded.** `enableHistory: true` with no TTL
-  is an unbounded memory growth path.
+- [ ] **History TTL bounded.** `history: { enabled: true, ttl }` with no TTL
+  or `maxSize` cap is an unbounded memory growth path.
 
 ### `titan-health` {#titan-health}
 
@@ -236,8 +241,42 @@ or a 50-pod fleet.
   `requestTimeout`.
 - [ ] **No untrusted command paths.** `command` must resolve to
   a known binary — never to a user-supplied path.
-- [ ] **Audit `pm@1.0.0` if exposed.** PM control = code
-  execution. Admin role minimum, mutual TLS preferred.
+- [ ] **Gate any RPC wrapper around `ProcessManager`.** `titan-pm` does not
+  expose a built-in `pm@1.0.0` RPC service; if your app exposes process control
+  over Netron, require `admin` (and mutual TLS / private transport) because PM
+  control equals code execution.
+
+### `titan-lumen` {#titan-lumen}
+
+<span class="module-badge">official · @omnitron-dev/titan-lumen</span>
+
+- [ ] **Bind `LumenService` to an explicit access policy.** Never expose
+  internal or draft collections anonymously; enforce `AccessFilterService` on
+  both RPC and MCP surfaces.
+- [ ] **Keep patch and document byte limits bounded.** Retain default
+  `DEFAULT_MAX_PATCH_BYTES` (`256 KiB`) and `DEFAULT_MAX_DOCUMENT_BYTES`
+  (`2 MiB`) or lower them to match your workload.
+
+### `titan-mailer` {#titan-mailer}
+
+<span class="module-badge">official · @omnitron-dev/titan-mailer</span>
+
+- [ ] **Enforce TLS / STARTTLS.** Do not disable certificate verification in
+  production SMTP transport configuration.
+- [ ] **Keep authentication recovery responses uniform.** Use opaque delivery
+  IDs and keyed subject references rather than logging raw emails or leaking
+  account existence.
+
+### `titan-storage` {#titan-storage}
+
+<span class="module-badge">official · @omnitron-dev/titan-storage</span>
+
+- [ ] **Pin S3 destinations for sensitive or automated jobs.** Use
+  `S3Adapter.createVerified` / `assertDestination` with an explicit HTTP/HTTPS
+  origin so configuration drift cannot redirect reads or writes.
+- [ ] **Resolve authorization before calling the adapter.** Enforce ownership,
+  key prefix rules and upload limits in application code, and give local
+  storage an exclusive root directory outside sealed runtimes.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 

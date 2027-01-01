@@ -3,23 +3,23 @@ sidebar_position: 3
 id: "de/auth/abac-conditions"
 slug: "/de/docs/auth/abac-conditions"
 title: "ABAC-Bedingungen"
-description: "Werten Sie kontextbezogene Zugriffsrichtlinien (Zeitfenster, IP-Regeln, Rate-Limits, Feature-Flags und benutzerdefinierte Prädikate) mit PolicyEngine und @Auth aus."
+description: "Kontextabhängige Zugriffsrichtlinien (Zeitfenster, IP-Regeln, Rate-Limits, Feature-Flags und benutzerdefinierte Prädikate) mit PolicyEngine und @Auth auswerten."
 locale: "de"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "c71033c0234586c0"
+canonicalSha256: "3577fdc22ccf1124"
 ---
 
 # ABAC-Bedingungen {#abac-conditions}
 
 `PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` und `@Auth({ policies })`
-werden in `@omnitron-dev/titan/netron/auth` implementiert und durchgesetzt. Wenn eine
-Rollen- und Berechtigungsprüfung nicht ausreicht – wenn der Zugriff also auch davon abhängt,
-**wann**, **wo** oder **wie kürzlich** sich der Aufrufer authentifiziert hat –, registrieren Sie eine
-integrierte oder benutzerdefinierte ABAC-Richtlinie in der `PolicyEngine`.
+werden in `@omnitron-dev/titan/netron/auth` implementiert und durchgesetzt. Wenn eine Prüfung auf Rolle
++ Berechtigung nicht ausreicht – wenn der Zugriff also auch davon abhängt, **wann**,
+**wo** oder **wie kürzlich sich der Aufrufer authentifiziert hat** –, registrieren Sie eine
+integrierte oder benutzerdefinierte ABAC-Richtlinie bei der `PolicyEngine`.
 
-Eine `PolicyDefinition` ist eine benannte, asynchrone, seiteneffektfreie
-Funktion, die den `ExecutionContext` der Anfrage entgegennimmt und eine
-`PolicyDecision` zurückgibt.
+Eine `PolicyDefinition` ist eine benannte, asynchrone und seiteneffektfreie
+Funktion, die den `ExecutionContext` der Anfrage entgegennimmt und
+eine `PolicyDecision` zurückgibt.
 
 ```ts
 interface PolicyDefinition {
@@ -41,33 +41,33 @@ interface PolicyDecision {
 
 ## Integrierte Richtlinien {#built-in-policies}
 
-`BuiltInPolicies` liefert die gängigen Muster mit:
+`BuiltInPolicies` stellt die gängigen Varianten bereit:
 
 | Factory                                          | Generierter Richtlinienname / Zweck                            |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                  | Anonyme Aufrufer ablehnen                                      |
-| `requireRole(role)`                              | Einzelne Rolle erforderlich                                    |
+| `requireAuth()`                                   | Anonyme Aufrufer ablehnen                                      |
+| `requireRole(role)`                               | Einzelne Rolle erforderlich                                    |
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Mehrere Rollen kombinieren                                     |
-| `requirePermission(perm)`                        | Einzelne Berechtigung erforderlich (Wildcard-fähig)            |
-| `requireAnyPermission([…])`                      | Mindestens eine erforderlich (Any-of)                          |
-| `requirePermissionPattern(pattern)`              | Berechtigungen des Aufrufers gegen ein Glob-/Regex-Muster abgleichen |
-| `requireResourceOwner()`                         | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`             | Tageszeitfenster (`cacheable: false`)                          |
-| `requireBusinessHours(config)`                   | Werktags- und Geschäftszeitenfenster (`cacheable: false`)      |
-| `requireIP([…])` / `blockIP([…])`                | IP-Zulassungs- (`ip:whitelist:...`) / IP-Sperrlisten (`ip:blacklist:...`) |
-| `requireIPRange(cidr)`                           | Aufrufer innerhalb eines CIDR-Blocks zulassen                  |
-| `requireAttribute(path, value)`                  | Beliebiger Abgleich per Punktnotation gegen den `ExecutionContext` (z. B. `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`   | OAuth2/OIDC-Scope                                              |
-| `rateLimit(maxRequests, windowMs)`               | In-Memory-Rate-Limit pro Aufrufer (`cacheable: false`)         |
-| `requireRateLimit(logger, config)`               | Logger-gestütztes konfigurierbares Rate-Limit (`cacheable: false`) |
-| `requireTenantIsolation()`                       | Mandanten-Invariante: Mandant des Akteurs === Mandant der Ressource |
-| `requireEnvironment(env)`                        | Nur in einer bestimmten Deployment-Umgebung zulassen           |
-| `requireFeatureFlag(flag, enabled?)`             | Durch ein Feature-Flag absichern (`feature:<flag>:<enabled>`)  |
+| `requirePermission(perm)`                         | Einzelne Berechtigung erforderlich (mit Wildcard-Unterstützung) |
+| `requireAnyPermission([…])`                       | Mindestens eine der angegebenen Berechtigungen                 |
+| `requirePermissionPattern(pattern)`               | Berechtigungen des Aufrufers gegen ein Glob-/Regex-Muster prüfen |
+| `requireResourceOwner()`                          | `auth.userId === resource.owner`                               |
+| `requireTimeWindow(start, end, tz?)`              | Tageszeitfenster (`cacheable: false`)                          |
+| `requireBusinessHours(config)`                    | Werktag- und Geschäftszeitenfenster (`cacheable: false`)       |
+| `requireIP([…])` / `blockIP([…])`                 | IP-Zulassungs- (`ip:whitelist:...`) / Sperrlisten (`ip:blacklist:...`) |
+| `requireIPRange(cidr)`                            | Aufrufer innerhalb eines CIDR-Blocks zulassen                  |
+| `requireAttribute(path, value)`                   | Beliebiger Abgleich über Punktnotation gegen den `ExecutionContext` (z. B. `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`    | OAuth2/OIDC-Scope                                              |
+| `rateLimit(maxRequests, windowMs)`                | Aufruferbezogenes In-Memory-Rate-Limit (`cacheable: false`)    |
+| `requireRateLimit(logger, config)`                | Logger-gestütztes konfigurierbares Rate-Limit (`cacheable: false`) |
+| `requireTenantIsolation()`                        | Multi-Tenant-Invariante: Mandant des Akteurs === Mandant der Ressource |
+| `requireEnvironment(env)`                         | Nur in einer bestimmten Deployment-Umgebung zulassen           |
+| `requireFeatureFlag(flag, enabled?)`              | Hinter einem Feature-Flag absichern (`feature:<flag>:<enabled>`) |
 
 ## Benutzerdefinierte Richtlinien {#custom-policies}
 
-Eine benutzerdefinierte Richtlinie ist ein einfaches Objekt – registrieren Sie es in der
-PolicyEngine und referenzieren Sie es über seinen Namen in `@Auth`:
+Eine benutzerdefinierte Richtlinie ist ein einfaches Objekt – registrieren Sie es bei der
+PolicyEngine und referenzieren Sie es namentlich über `@Auth`:
 
 ```ts
 // my-policies.ts
@@ -113,8 +113,12 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
-@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
+// Direct blacklist — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+// (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
+@Auth({ policies: ['ip:blacklist:203.0.113.10'] })
+
+// NOT — negate an allow-policy (e.g. deny in production)
+@Auth({ policies: { not: 'env:production' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -128,32 +132,32 @@ class Transfers {
 ```
 
 > **Setzen Sie `cacheable: false` bei zeit- und ratensensitiven benutzerdefinierten Richtlinien.**
-> `PolicyEngine` speichert Richtlinienentscheidungen standardmäßig 60 Sekunden lang im Cache, sofern
-> nicht `policy.cacheable === false` gesetzt ist. Integrierte Factories für Zeitfenster und Rate-Limits
-> setzen `cacheable: false` automatisch; wenn Sie dies bei einer benutzerdefinierten Step-up-MFA- oder
-> zeitgebundenen Richtlinie weglassen, könnte eine abgelaufene Prüfung bis zu 60 Sekunden lang weiterhin erfolgreich bleiben.
+> `PolicyEngine` speichert Richtlinienentscheidungen standardmäßig 60 Sekunden lang im Cache, sofern nicht
+> `policy.cacheable === false` gesetzt ist. Integrierte Zeitfenster- und Rate-Limit-Factories
+> setzen `cacheable: false` automatisch; wird dies bei einer benutzerdefinierten Step-up-MFA- oder
+> zeitgebundenen Richtlinie weggelassen, könnte eine abgelaufene Prüfung noch bis zu 60 s lang weiterhin bestehen.
 
-Die Engine wendet beim ersten entscheidenden Zweig Short-Circuiting an – AND
-schlägt fehl, sobald ein Blatt den Zugriff verweigert, und OR ist erfolgreich, sobald ein Blatt
-ihn erlaubt.
+`or` / `evaluateAny` bricht sequenziell per Short-Circuit ab, sobald ein Zweig den Zugriff erlaubt;
+`and` / `evaluateAll` führt alle Zweige gleichzeitig über `Promise.all` aus (es nutzt
+**kein** Short-Circuiting).
 
 ## Fehlersemantik {#failure-semantics}
 
 `enforceMethodAuthorization` erstellt einen `TitanError` (`ErrorCode.FORBIDDEN`),
-dessen `message` dem Wert `PolicyDecision.reason || 'Access denied by policy'` entspricht, und
-der HTTP-Transport serialisiert diese Meldung direkt in die HTTP-`403`-JSON-Antwort.
-Halten Sie `PolicyDecision.reason` allgemein und sicher für Aufrufer – fügen Sie niemals
-interne Diagnosedaten, Zeitstempel, geheime Schwellenwerte oder den Kontostatus in
-`reason` ein. Hinterlegen Sie Details, die nur für Betreiber bestimmt sind, in `PolicyDecision.metadata` und Ihrem
-Audit-Log (siehe [Audit-Trail](./audit-trail.md)).
+dessen `message` gleich `PolicyDecision.reason || 'Access denied by policy'` ist, und
+der HTTP-Transport serialisiert diese Nachricht direkt in die HTTP-`403`-JSON-Antwort.
+Halten Sie `PolicyDecision.reason` generisch und unbedenklich für Aufrufer – legen Sie niemals
+interne Diagnosedaten, Zeitstempel, geheime Schwellenwerte oder Kontostatus in
+`reason` ab. Details nur für Betreiber gehören in `PolicyDecision.metadata` und in Ihr
+Audit-Protokoll (siehe [Audit-Protokoll](./audit-trail.md)).
 
 ## Konfiguration pro Aufruf {#per-call-configuration}
 
-Einige der integrierten Richtlinien akzeptieren Parameter, die spezifisch für den jeweiligen Gate-Punkt sind.
-`@Auth({ policies })` löst **Richtliniennamen-Strings** gegen die
-`PolicyEngine`-Registry auf – Inline-Richtlinienobjekte werden nicht akzeptiert –,
-registrieren Sie die parametrisierte Factory daher einmalig beim Bootstrap und
-referenzieren Sie sie anschließend über den Namen, den die Factory generiert:
+Einige der integrierten Richtlinien nehmen Parameter entgegen, die spezifisch für den jeweiligen Guard sind.
+`@Auth({ policies })` löst **Richtliniennamen als Strings** gegen die
+Registry der `PolicyEngine` auf – es akzeptiert keine Inline-Richtlinienobjekte –
+registrieren Sie die parametrisierte Factory also einmal beim Bootstrap und
+referenzieren Sie sie anschließend über den von der Factory generierten Namen:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -173,15 +177,15 @@ policyEngine.registerPolicies([
 })
 ```
 
-Jede Factory leitet ihr `name`-Feld deterministisch aus ihren
+Jede Factory leitet ihren `name` deterministisch aus ihren
 Argumenten ab (siehe den Quellcode von `BuiltInPolicies`), sodass die registrierte
 Instanz und die `@Auth`-Referenz synchron bleiben.
 
 ## Siehe auch {#see-also}
 
-- [Berechtigungen](./permissions.md) – das einfachere, rein berechtigungsbasierte
-  Gate, das rund 80 % aller Anwendungsfälle abdeckt.
-- [Benutzerspezifische Überschreibungen](./overrides.md) – additive Berechtigungen
-  zusätzlich zu rollenbasierten Berechtigungen.
-- [Audit-Trail](./audit-trail.md) – jede Richtlinienentscheidung wird
-  zusammen mit dem Ablehnungsgrund im Audit-Log protokolliert.
+- [Berechtigungen](./permissions.md) – der einfachere rein berechtigungsbasierte
+  Guard, der ca. 80 % der Fälle abdeckt.
+- [Benutzerbezogene Überschreibungen](./overrides.md) – additive Freigaben zusätzlich
+  zu rollenbasierten Berechtigungen.
+- [Audit-Protokoll](./audit-trail.md) – jede Richtlinienentscheidung wird
+  zusammen mit dem Ablehnungsgrund im Audit-Protokoll erfasst.

@@ -40,6 +40,14 @@ class UsersServiceV2 { /* new */ }
 class AppModule {}
 ```
 
+> **Class-token requirement for auto-exposure:** `ServiceExposer` checks
+> `container.has(serviceClass)` when binding `@Service` classes to `LocalPeer`.
+> Register every auto-exposed `@Service` class under its own class token (for
+> example `providers: [UsersServiceV1]`) — if it is registered **only** under a
+> symbol token (`{ provide: USERS_TOKEN, useClass: UsersServiceV1 }`), automatic
+> exposure skips it. If you also want a symbol token, alias it with
+> `useExisting: UsersServiceV1`.
+
 This is the canonical way to do API versioning. Clients pin to the
 version they were written for; servers can run multiple versions
 side-by-side until clients migrate.

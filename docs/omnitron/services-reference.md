@@ -45,7 +45,7 @@ The check reads each service class and its own `@Public` methods from the daemon
 | `node-manager.rpc-service.ts` | `OmnitronNodes` | 49 | Viewer inventory, operator bundle operations, admin repair, drills and system transitions |
 | `owner-recovery/rpc-service.ts` | `OmnitronOwnerRecovery` | 9 | Each operation checks its enrolled identity, signature or ceremony-specific proof. [Owner recovery](./auth-rbac.md#installation-owner-recovery) |
 | `pipeline.rpc-service.ts` | `OmnitronPipelines` | 15 | admin + live human session / trusted local CLI |
-| `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and reviews, operator starts/stops, administrator manages registrations, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
+| `project.rpc-service.ts` | `OmnitronProject` | 91 | Viewer reads and stop reviews; operator lifecycle, start reviews and release checks; administrator manages registrations, host/migration/placement reviews, local gateway reloads, prepared release migrations, reviewed additive PostgreSQL migrations and machine-credential recipient protocol |
 | `release.rpc-service.ts` | `OmnitronRelease` | 13 | Viewer inventory, operator test preview, logs, build and attestation, admin pruning and overrides |
 | `services/retained-bindings.rpc-service.ts` | `OmnitronRetainedBindings` | 4 | Instance administrator over the private local Unix socket. |
 | `studio/studio.rpc-service.ts` | `OmnitronStudio` | 18 | Operator room actions, turn-scoped tools and locally connected adapters. |
@@ -105,10 +105,16 @@ const projects = await project.listProjects();
 ```
 
 The CLI and webapp do exactly this under the hood. Typed client
-interfaces are published from the `@omnitron-dev/omnitron/dto/services`
-subpath (`IDaemonService`, `IProjectRpcService`, `IOmnitronAuthService`,
-`IOmnitronLogsService`, `IInfraService`); other services can be queried
-untyped via `queryInterface(serviceId)`.
+interfaces for the daemon services are published from
+`@omnitron-dev/omnitron/dto/services` (including `IDaemonService`,
+`IProjectRpcService`, `IOmnitronAuthService`, `IOmnitronLogsService`,
+`IOmnitronInfraService`, `IOmnitronDeployService`, `IOmnitronNodesService`,
+`IOmnitronReleaseService`, `IOmnitronPipelinesService`, `IOmnitronAlertsService`,
+`IOmnitronFleetService`, `IOmnitronMetricsService`, `IOmnitronFlowsService`,
+`IOmnitronStudioService`, `IOmnitronFilesService`, `ITelemetryResetService`,
+and others); private internal daemon/guardian IPC services on dedicated local
+Unix sockets (`OmnitronBackendControl`, `OmnitronExecution`, `OmnitronSupervisor`,
+`OmnitronPreservedDataOwner`) are not exposed on the public daemon bus.
 
 ## Per-service summary {#per-service-summary}
 
@@ -128,7 +134,7 @@ exceeds value, app crashed N times, etc.).
 | `updateRule({id, expectedRevision?, ...})` | Patch a rule (optional `expectedRevision` guards concurrent edits) |
 | `deleteRule({id, expectedRevision?})` | Remove a rule (`AlertRuleTarget` with optional `expectedRevision`) |
 | `getEvents({ruleId?, status?, limit?})` | Fired-alert events |
-| `acknowledgeAlert({alertId, acknowledgedBy})` | Mark as acknowledged |
+| `acknowledgeAlert({alertId})` | Mark as acknowledged (acknowledger is derived from the authenticated session) |
 | `getActiveAlerts({limit?, inboxFor?})` | Currently firing, unresolved alerts (pass `inboxFor` to project per-user read state) |
 | `markNotificationsRead({inboxFor, ids})` | Persist per-user alert inbox read receipts (`viewer`+) |
 | `getSummary()` | Aggregate counts (open / acknowledged / resolved) |
@@ -297,11 +303,11 @@ Provisioned infrastructure inventory, container control and host-owned ingress.
 | Method | Effect |
 | ------ | ------ |
 | `getState()` | Full infrastructure state (containers, env, networks) |
-| `listContainers()` | All managed containers |
-| `getConnectionInfo({service})` | Resolved host / port / creds for a logical service |
-| `getContainerLogs({container, tail?})` | Tail one container's logs |
+| `listContainers({owner?}?)` | All managed containers (optional `owner` filter) |
+| `getConnectionInfo({service, project?, stack?})` | Resolved host / port / creds for a logical service |
+| `getContainerLogs({container, expectedContainerId?, tail?})` | Tail one container's logs |
 | `startContainer({container, expectedContainerId?})` | Start a managed container (`ManagedContainerTarget`) |
-| `stopContainer({container, expectedContainerId?})` | Stop a managed container (`ManagedContainerTarget`) |
+| `stopContainer({container, expectedContainerId?, timeout?})` | Stop a managed container (`ManagedContainerTarget`) |
 | `removeContainer({container, expectedContainerId?})` | Remove a managed container (`ManagedContainerTarget`) |
 | `reviewStack` | Inspect an existing stack infrastructure for preservation without reconciling it |
 | `provisionStack` / `inspectHostServices` | Reconcile or inspect infrastructure on the executing host |
@@ -345,10 +351,10 @@ Log query + streaming.
 
 | Method | Effect |
 | ------ | ------ |
-| `queryLogs({app?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filter logs |
+| `queryLogs({app?, appPrefixes?, nodeId?, level?, search?, labels?, traceId?, from?, to?, limit?, offset?})` | Filter logs |
 | `getLogStats()` | Per-app log size + rotation stats |
 | `getIngestionStats()` | Ingested / dropped totals and buffer depth |
-| `streamLogs({app?, level?, search?, tail?, since?})` | Last `tail` entries, oldest-first (default 100) |
+| `streamLogs({app?, appPrefixes?, nodeId?, labels?, level?, search?, tail?, since?})` | Last `tail` entries, oldest-first (default 100) |
 | `readLocalLaunchLogs({app, ...})` | Read local stdout/stderr launch files (`service_role`) |
 
 `omnitron logs` calls `queryLogs` or `streamLogs`. Note the
@@ -387,8 +393,8 @@ Xec and shell automation, shared by Console, CLI and local MCP. From Omnitron 0.
 | ------ | ------ |
 | `createPipeline(definition)` | Define a pipeline |
 | `updatePipeline({id, definition, expectedRevision})` | Conditionally replace the reviewed definition, preserving its ID and run history |
-| `getPipeline({id})` | Read one pipeline, its revision and conditional-update capability |
-| `listPipelines()` | List all registered definitions |
+| `getPipeline({id, workspace?})` | Read one pipeline, its revision and conditional-update capability |
+| `listPipelines(query?)` | List registered definitions (optional pagination/filter query) |
 | `listWorkspace({project, stack?, limit?})` | Return the definitions and historical run summaries for the selected workspace. Definitions use their current targets and runs use the targets recorded at admission. |
 | `deletePipeline({id})` | Drop a pipeline |
 | `prepareRun({runId, id, expectedRevision, params?})` | Persist a stable request without executing it |
@@ -515,7 +521,7 @@ cluster mode).
 | `drainBuffer({limit?, storageAlertVersion?, criticalAlertVersion?})` | Pull pending sync data |
 | `issueAlertDrill()` | Queue a marked test incident on the worker for the authenticated controller |
 | `inspectAlertDrill(ticket)` | Read worker evidence for the original ticket. Both drill methods require `service_role`. |
-| `ackDrained({ids})` | Acknowledge what the caller has durably taken |
+| `ackDrained({ids, receipt?})` | Acknowledge what the caller has durably taken |
 | `getSyncStatus()` | Current sync state |
 | `readUnverifiedMetrics({after?, through?, epoch?, limit?})` | Read a bounded page of retained historical metrics; admin or service identity |
 | `acknowledgeReconciliation({proofs})` | Settle retained evidence against payload-bound database proofs (service identity only) |
@@ -621,7 +627,7 @@ import { Netron } from '@omnitron-dev/titan/netron';
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 import type {
   IProjectRpcService,
-  IDaemonService,
+  IOmnitronDeployService,
 } from '@omnitron-dev/omnitron/dto/services';
 
 // `Netron` takes a logger — pass your application's, or
@@ -633,8 +639,7 @@ const peer   = await netron.connect('unix://~/.omnitron/daemon.sock');
 const project = await peer.queryInterface<IProjectRpcService>('OmnitronProject');
 const projects = await project.listProjects();
 
-// Services without a published interface are queried untyped:
-const deploy = await peer.queryInterface('OmnitronDeploy');
+const deploy = await peer.queryInterface<IOmnitronDeployService>('OmnitronDeploy');
 const legacyOperations = await deploy.getHistory({ app: 'sample/test/api', limit: 20 });
 ```
 
@@ -700,10 +705,10 @@ changes and their outcomes.
 | `OmnitronMetrics` (7) | `getSnapshot`, `querySeries`, `getPrometheusText`, `getStorageStatus`, `flush`, `cleanup`, `evictApp` |
 | `OmnitronOwnerRecovery` (9) | `enrollmentChallenge`, `enroll`, `begin`, `getChallenge`, `approve`, `claim`, `acknowledge`, `status`, `cancel` |
 | `OmnitronRetainedBindings` (4) | `identity`, `approve`, `apply`, `revoke` |
-| `OmnitronFlows` (13) | `catalog`, `preview`, `list`, `get`, `save`, `submitProposal`, `activate`, `deactivate`, `submitEvent`, `history`, `retryDelivery`, `notifications`, `markNotificationsRead` |
+| `OmnitronFlows` (13) | `catalog`, `preview`, `list`, `get`, `save`, `submitProposal`, `activate`, `deactivate`, `submit`, `history`, `retryDelivery`, `notifications`, `markNotificationsRead` |
 | `OmnitronFlowReviews` (5) | `prepare`, `invite`, `revoke`, `incomingReceipt`, `deliver` |
 | `OmnitronFlowReviewPeer` (2) | `probe`, `receive` |
-| `OmnitronStudio` (18) | `list`, `thread`, `send`, `createTeam`, `configureTeam`, `addMember`, `retireMember`, `post`, `writeNote`, `flowProposal`, `teamTool`, `cancel`, `adapters`, `connectAdapter`, `nextTurn`, `heartbeat`, `finishTurn`, `disconnectAdapter` |
+| `OmnitronStudio` (18) | `workspace`, `thread`, `send`, `createTeam`, `configureTeam`, `addMember`, `retireMember`, `post`, `writeNote`, `flowProposal`, `teamTool`, `cancel`, `review`, `connectAdapter`, `nextTurn`, `heartbeat`, `finishTurn`, `disconnectAdapter` |
 
 
 ## File workspace services {#file-workspace-services}

@@ -3,18 +3,18 @@ sidebar_position: 6
 id: "ru/tutorial/tests"
 slug: "/ru/docs/tutorial/tests"
 title: "5. Тесты"
-description: "Покрытие юнит-, модульными, интеграционными и E2E-тестами для созданного вами стека."
+description: "Модульное, интеграционное и сквозное (E2E) тестовое покрытие для созданного вами стека."
 locale: "ru"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Шаг 5 — Тесты {#step-5-tests}
 
-В результате у приложения появятся тесты на каждом уровне
+К концу этого шага у приложения будут тесты на каждом уровне
 [пирамиды тестирования](../testing/index.md).
 
-## Добавление Vitest {#add-vitest}
+## Добавьте Vitest {#add-vitest}
 
 ```bash
 # In each app:
@@ -26,9 +26,11 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Компиляция декораторов бэкенда {#compile-backend-decorators}
+## Компилируйте декораторы бэкенда {#compile-backend-decorators}
 
-Для внедрения зависимостей через конструктор в Titan требуются сгенерированные метаданные декораторов. Запускайте тесты бэкенда на скомпилированном выводе TypeScript, не полагаясь на стандартное преобразование TypeScript в Vitest.
+Внедрение зависимостей через конструктор в Titan требует сгенерированных метаданных декораторов. Запускайте
+тесты бэкенда на скомпилированном выводе TypeScript, а не полагайтесь на
+стандартное преобразование TypeScript в Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -49,9 +51,9 @@ export default defineConfig({
 });
 ```
 
-Укажите для API скрипт тестирования
+Задайте для скрипта тестирования API значение
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` и добавьте `.test-build/`
-в `.gitignore`. Перед запуском тестов репозитория или интеграционных тестов задайте в `DATABASE_URL` временную базу данных — приведённые ниже тесты не откатывают выполненные записи.
+в `.gitignore`. Перед запуском тестов репозиториев или интеграционных тестов задайте в `DATABASE_URL` одноразовую базу данных: приведённые ниже тесты не откатывают свои записи.
 
 ## Интеграционный тест репозитория (api) {#repository-integration-test-api}
 
@@ -93,7 +95,11 @@ describe('UserRepo', () => {
 });
 ```
 
-У `TestApplication` нет собственного режима транзакций: за изоляцию отвечает репозиторий. В `@omnitron-dev/titan-database` есть функция `withTransaction` — оберните в неё тело теста, чтобы изменения откатывались, либо направьте тест на отдельную схему, которую затем удалите: `app.addCleanup(fn)` выполняет очистку в методе `close()`.
+У `TestApplication` нет собственного режима транзакций: изоляция —
+задача репозитория. `@omnitron-dev/titan-database`
+предоставляет `withTransaction`, поэтому оберните тело теста, чтобы транзакция откатилась,
+либо направьте тест на схему, которую вы удалите после завершения —
+`app.addCleanup(fn)` выполняет очистку в `close()`.
 
 ## Тест сервиса с моками {#service-test-with-mocks}
 
@@ -119,17 +125,19 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Чистый тест DI — без реальной БД и без реального экземпляра Application.
+Чистый DI-тест — без реальной БД и без реального Application.
 
-## Интеграционный тест (реальный API по сети) {#integration-test-real-api-over-the-wire}
+## Интеграционный тест (реальный api по сети) {#integration-test-real-api-over-the-wire}
 
-В этом примере проверяется публичный сервис из шага 2. После добавления аутентификации на шаге 3 войдите под предварительно созданной тестовой учётной записью и прикрепите её токен перед выполнением защищённых вызовов. Используйте временную тестовую базу данных.
+Этот пример проверяет публичный сервис из шага 2. После добавления
+аутентификации на шаге 3 войдите под предварительно созданной тестовой учётной записью и прикрепите
+её токен перед выполнением защищённых вызовов. Используйте одноразовую тестовую базу данных.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -145,7 +153,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -176,14 +187,15 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Реальный сетевой формат, реальная сериализация и реальная передача ошибок в обе стороны. Это позволяет отлавливать целый класс ошибок, который упускают юнит-тесты.
+Реальный сетевой формат, реальная сериализация, реальный полный цикл обработки ошибок.
+Выявляет целый класс багов, которые упускают модульные тесты.
 
-## Тест компонента фронтенда {#frontend-component-test}
+## Тест фронтенд-компонента {#frontend-component-test}
 
 `apps/web/src/UsersPage.test.tsx`:
 
@@ -298,9 +310,9 @@ test('signs in and sees users', async ({ page }) => {
 pnpm exec playwright test
 ```
 
-## Кросс-рантайм-тест (утилита) {#cross-runtime-test-a-utility}
+## Кросс-рантаймовый тест (утилита) {#cross-runtime-test-a-utility}
 
-Если вы публикуете утилиту, которую используют в Bun или Deno:
+Если вы публикуете утилиту, которую используют пользователи Bun / Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -315,9 +327,10 @@ t.test('User type is structural', () => {
 });
 ```
 
-Выполняется в Node + Bun + Deno через адаптер (включите `globals: true` в конфигурации Vitest пакета при запуске `loadRuntimeAdapter()` под Vitest).
+Выполняется на Node + Bun + Deno через адаптер (включите `globals: true` в
+конфигурации Vitest пакета при запуске `loadRuntimeAdapter()` под Vitest).
 
-## Конвейер CI {#ci-workflow}
+## Рабочий процесс CI {#ci-workflow}
 
 `.github/workflows/test.yml`:
 
@@ -360,17 +373,17 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## Что мы охватили {#what-we-covered}
+## Что мы покрыли тестами {#what-we-covered}
 
-| Уровень | Что проверяется | Скорость |
+| Уровень | Что тестируется | Скорость |
 | ------- | --------------- | -------- |
-| Юнит-тесты | `UsersService.findById` с моком репозитория | мс |
-| Репозиторий | `UserRepo` с временной базой данных | десятки мс |
-| Интеграция | Полное приложение + клиент Netron | сотни мс |
-| Компоненты | `<UsersPage>` с моками сервисов | десятки мс |
-| E2E | Реальный браузер → реальный API | секунды |
+| Модульный | `UsersService.findById` с моком репозитория | мс |
+| Репозиторий | `UserRepo` с одноразовой базой данных | десятки мс |
+| Интеграционный | Полное приложение + клиент Netron | сотни мс |
+| Компонентный | `<UsersPage>` с моками сервисов | десятки мс |
+| E2E | Реальный браузер → реальный api | секунды |
 
-Запуск всего набора тестов:
+Запустите набор тестов:
 
 ```bash
 pnpm test                  # all packages
@@ -378,7 +391,7 @@ pnpm -F api test           # just api
 pnpm -F web exec playwright test    # E2E
 ```
 
-## Фиксация изменений {#commit}
+## Коммит {#commit}
 
 ```bash
 git add .
@@ -389,7 +402,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Симптом | Решение |
 | ------- | ------- |
-| `cannot find module '@my-platform/api-contracts'` в тестах | Убедитесь, что `pnpm install` был выполнен после добавления зависимости рабочего пространства |
+| `cannot find module '@my-platform/api-contracts'` в тестах | Проверьте, что после добавления зависимости рабочего пространства была выполнена команда `pnpm install` |
 | Vitest зависает | Дождитесь отключения клиента и закрытия приложения; освободите все подключения к базе данных, созданные в тесте |
 | Playwright не может запустить серверы | Проверьте, что `webServer.url` соответствует реальному адресу |
-| Предупреждения `act()` в тестах React | Используйте `findBy*` (асинхронный) вместо `getBy*` (синхронного) |
+| Предупреждения `act()` в тестах React | Используйте `findBy*` (асинхронный) вместо `getBy*` (синхронный) |

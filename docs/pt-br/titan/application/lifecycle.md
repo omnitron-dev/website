@@ -3,47 +3,50 @@ sidebar_position: 2
 id: "pt-br/titan/application/lifecycle"
 slug: "/pt-br/docs/titan/application/lifecycle"
 title: "Ciclo de vida"
-description: "OnInit, OnStart, OnStop, OnDestroy — quando cada um é disparado, em que ordem e o que colocar em cada um."
+description: "OnInit, OnStart, OnStop, OnDestroy — quando cada um é disparado, em qual ordem e o que colocar em cada um."
 locale: "pt-br"
 canonicalId: "titan/application/lifecycle"
-canonicalSha256: "a667f3c504f9638b"
+canonicalSha256: "fec13d8a70aa1a8c"
 ---
 
 # Ciclo de vida {#lifecycle}
 
-Providers e módulos participam do ciclo de vida da aplicação por meio de
+Provedores e módulos participam do ciclo de vida da aplicação por meio de
 contratos de hooks distintos:
 
-- **Providers (`@Injectable()` / `@Service()`)** — O Nexus DI invoca
+- **Provedores (`@Injectable()` / `@Service()`)** — O Nexus DI invoca
   `onInit()` / `initialize()` / `@PostConstruct` na inicialização e
-  `onDestroy()` / `dispose()` / `@PreDestroy` na desmontagem (se um provider
+  `onDestroy()` / `dispose()` / `@PreDestroy` na desmontagem (se um provedor
   definir tanto `dispose()` quanto `onDestroy()`, **apenas `dispose()` é executado**).
-  O Nexus DI **não** invoca `onStart()` nem `onStop()` em providers.
+  O Nexus DI **não** invoca `onStart()` nem `onStop()` em provedores.
 - **Módulos (`@Module` / `IModule`) e `Application`** — O Titan invoca
-  `onRegister(app)`, `onStart(app)` e `onStop(app)` em classes `@Module`
+  `onRegister(app)`, `onStart(app)` e `onStop(app)` nas classes `@Module`
   registradas, bem como callbacks registrados via `app.onStart()` e `app.onStop()`.
 
 ## Os quatro hooks {#the-four-hooks}
 
-| Interface / Hook | Método | Responsável | Quando é disparado |
-| ---------------- | ------ | ----------- | ------------------ |
-| `OnInit` | `onInit()` / `initialize()` | Providers (`@Injectable` / `@Service`) | Após o container resolver o provider; antes do `onStart` do módulo |
-| `IModule` (`OnStart`) | `onStart(app)` | Classes `@Module` e `app.onStart()` | Após o `onInit` dos providers eager; assim que a aplicação entra no estado em execução (`onRegister(app)` é executado antes, durante o registro) |
-| `IModule` (`OnStop`) | `onStop(app)` | Classes `@Module` e `app.onStop()` | Quando `app.stop()` é executado; em ordem **inversa** de dependência de módulos |
-| `OnDestroy` | `onDestroy()` / `dispose()` | Providers (`@Injectable` / `@Service`) | Fase final de descarte do container de DI; após `onStop` |
+| Interface / Hook | Método | Proprietário | Quando é disparado |
+| ---------------- | ------ | ------------ | ------------------ |
+| `OnInit` | `onInit()` / `initialize()` | Provedores (`@Injectable` / `@Service`) | Após o contêiner resolver o provedor (singletons eager são executados durante `Application.create()`); antes do `onStart` do módulo |
+| `IModule` (`OnStart`) | `onStart(app)` | Classes `@Module` e `app.onStart()` | Sequencialmente na ordem de dependência dos módulos durante `app.start()` (`onRegister(app)` é executado antes, durante o registro) |
+| `OnDestroy` | `onDestroy()` / `dispose()` | Provedores (`@Injectable` / `@Service`) | Durante `app.stop()` **antes** de `onStop` / `onDestroy` do módulo (para que os provedores drenem enquanto os pools pertencentes ao módulo ainda estão abertos) |
+| `IModule` (`OnStop`) | `onStop(app)` | Classes `@Module` e `app.onStop()` | Durante `app.stop()` **após** a liberação dos provedores (`destroyInstances()`), sequencialmente na ordem **reversa** de dependência dos módulos, seguido pela parada e limpeza do Netron |
 
 O diagrama abaixo mostra as fases dos hooks em relação ao eixo público
 `ApplicationState` (`created → starting → started → stopping →
-stopped`, além de `failed`). `onInit` é executado dentro da transição
-`starting` (principalmente durante a inicialização eager — consulte [Inicialização](./bootstrap.md)):
+stopped`, além de `failed`). O `onInit` de provedores eager é executado durante
+`Application.create()` (com qualquer inicialização restante concluída durante `start()`), e
+durante `stop()` o Titan executa os hooks `app.onStop` → tarefas de encerramento →
+`onDestroy` / `dispose` de provedores → `onStop` / `onDestroy` de módulos → parada do Netron →
+limpeza:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Created: Application.create()
+  [*] --> Created: Application.create() (eager onInit)
   Created --> Starting: app.start()
-  Starting --> Started: onInit then onStart (dep order)
+  Starting --> Started: module onStart (dep order) + app.onStart
   Started --> Stopping: app.stop() | signal
-  Stopping --> Stopped: onStop (reverse) + onDestroy
+  Stopping --> Stopped: app.onStop → provider onDestroy → module onStop (reverse)
   Stopped --> [*]
   Starting --> Failed: hook throws
   Started --> Failed: uncaught
@@ -54,27 +57,27 @@ stateDiagram-v2
 import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/application';
 ```
 
-Implemente apenas os hooks de que você precisa. Um provider sem hooks
-não tem problema — ele é construído e usado; nenhum código de ciclo de vida é executado para ele.
+Implemente apenas os que você precisar. Um provedor sem hooks funciona perfeitamente —
+ele é construído e utilizado; nenhum código de ciclo de vida é executado para ele.
 
 ## Quando usar cada um {#when-to-use-which}
 
-- **`onInit` (provider)** — trabalho que produz estado do qual os *consumidores
-  do seu construtor* dependem. Aquecimento de cache, validação de schema,
-  pré-compilação de decodificador. É executado antes que qualquer provider que dependa de você
-  possa concluir *o próprio* `onInit`.
-- **`onStart` (`@Module` / `app.onStart`)** — trabalho que abre recursos
-  externos ou inicia atividades em segundo plano depois que a conexão de DI é concluída.
-  Pool de conexões de banco de dados, cliente Redis, registro de tarefas agendadas,
+- **`onInit` (provedor)** — trabalho que produz estado do qual os *consumidores
+  do seu construtor* dependem. Aquecimento de cache, validação de esquema,
+  pré-compilação de decodificador. É executado antes que qualquer provedor que dependa
+  de você possa concluir o *próprio* `onInit`.
+- **`onStart` (`@Module` / `app.onStart`)** — trabalho que abre recursos externos
+  ou inicia atividades em segundo plano após a conclusão da injeção de dependências.
+  Pool de conexões de banco de dados, cliente redis, registro de tarefas agendadas,
   observador de arquivos.
-- **`onStop` (`@Module` / `app.onStop`)** — fechar o que `onStart` abriu.
-  Drenar trabalhos em andamento. Cancelar temporizadores.
-- **`onDestroy` / `dispose` (provider)** — limpeza final de recursos durante
-  o descarte do container. Descarregar buffers, fechar handles. **Não inicie novas tarefas aqui.**
+- **`onStop` (`@Module` / `app.onStop`)** — fecha o que `onStart` abriu.
+  Drena trabalhos em andamento. Cancela temporizadores.
+- **`onDestroy` / `dispose` (provedor)** — limpeza final de recursos durante a
+  liberação do contêiner. Descarrega buffers, fecha handles. **Não inicie novos trabalhos aqui.**
 
 ## Assinaturas dos hooks {#hook-signatures}
 
-Providers implementam `onInit()` / `onDestroy()` (ou `@PostConstruct` /
+Os provedores implementam `onInit()` / `onDestroy()` (ou `@PostConstruct` /
 `@PreDestroy`):
 
 ```typescript
@@ -111,9 +114,9 @@ export class UsersModule implements IModule {
 }
 ```
 
-Todos os métodos de hook podem ser `async`. O framework aguarda cada um deles. Hooks de provider não recebem
-argumentos; hooks de módulo `onRegister` / `onStart` / `onStop` recebem a
-instância de `IApplication`.
+Todos os métodos de hook podem ser `async`. O framework aguarda cada um deles. Os hooks de provedor não recebem
+argumentos; os hooks de módulo `onRegister` / `onStart` / `onStop` recebem a
+instância `IApplication`.
 
 ## Hooks marcados com decorators {#decorator-marked-hooks}
 
@@ -133,12 +136,12 @@ export class UsersService {
 }
 ```
 
-`@PostConstruct` é equivalente a `OnInit.onInit()`; `@PreDestroy`
-é equivalente a `OnDestroy.onDestroy()` (lembre-se: se um provider definir
-`dispose()`, o Nexus DI chama `dispose()` em vez de `onDestroy()`). Para as fases
-de início/parada de módulo, implemente `onStart(app)` / `onStop(app)` na sua classe `@Module`
+`@PostConstruct` equivale a `OnInit.onInit()`; `@PreDestroy`
+equivale a `OnDestroy.onDestroy()` (lembre-se: se um provedor definir
+`dispose()`, o Nexus DI chamará `dispose()` em vez de `onDestroy()`). Para as fases de
+início/parada de módulos, implemente `onStart(app)` / `onStop(app)` na sua classe `@Module`
 (ou registre `app.onStart()` / `app.onStop()`) — não há decorators
-equivalentes, e `onStart` / `onStop` em providers `@Injectable()` ou `@Service()`
+equivalentes, e `onStart` / `onStop` em provedores `@Injectable()` ou `@Service()`
 não são invocados pelo Nexus DI.
 
 ## Garantias de ordem de dependência {#dependency-order-guarantees}
@@ -154,37 +157,37 @@ D   depends on A
 
 A ordem do ciclo de vida é:
 
-| Fase      | Ordem                                                          |
+| Fase     | Ordem                                                          |
 | --------- | -------------------------------------------------------------- |
-| `onInit`  | `A`, depois `B` e `D` em paralelo, depois `C`                  |
-| `onStart` | Igual ao `onInit`                                              |
-| `onStop`  | `C`, depois `B` e `D` em paralelo, depois `A`                  |
-| `onDestroy` | Ordem inversa; coordenação em fases — consulte [Encerramento](./shutdown.md) |
+| `onInit` (provedores) | Ordem topológica de dependências (`A`, depois `B` e `D` após `A`, depois `C` após `B`) |
+| `onStart` (módulos)  | Ordem topológica **sequencial** de módulos (`A`, depois `B`, `D`, `C`) |
+| `onDestroy` / `dispose` (provedores) | Executado **antes** do `onStop` do módulo para que provedores em drenagem ainda possam usar pools pertencentes ao módulo |
+| `onStop` / `onDestroy` (módulos) | Ordem topológica reversa **sequencial** de módulos (`C`, `D`, `B`, depois `A`) |
 
-**Garantia.** O seu `onInit` não será chamado até que todos os providers
-dos quais o seu construtor depende tenham concluído `onInit`. O seu `onStop` será
-chamado antes que qualquer provider do qual o seu construtor depende tenha o seu
-`onStop` chamado.
+**Garantia.** O `onInit` do seu provedor não será chamado até que todos os provedores
+dos quais o seu construtor depende tenham concluído `onInit`. Durante o encerramento, os
+provedores de DI são liberados antes que os módulos executem `onStop` em ordem reversa de dependência,
+e os hooks de módulo são executados sequencialmente (nunca competindo entre módulos irmãos).
 
 ## Semântica de falhas {#failure-semantics}
 
 - **Falha em `onInit` ou `onStart`** — a inicialização é abortada. Módulos
-  que já concluíram `onStart` são revertidos por meio de seus `onStop`
-  em ordem inversa, o container é descartado, a aplicação faz a transição para
-  `Failed` e `start()` é rejeitada com o erro de origem (falhas de módulo
+  que já concluíram `onStart` são revertidos via seus respectivos `onStop`
+  em ordem reversa, o contêiner é liberado, a aplicação faz a transição para
+  `Failed` e `start()` rejeita com o erro original (falhas de módulo
   são encapsuladas com o nome do módulo e a fase que falhou).
 - **Falha em `onStop`** — o encerramento continua. A falha é
-  registrada em log com o nome do provider que falhou; o `onStop` do próximo provider
-  é executado. Um `onStop` com falha não deve deixar retidos recursos mantidos
-  por outros providers.
-- **Falha em `onDestroy`** — igual a `onStop`. O encerramento
-  em fases tem um timeout rígido de qualquer forma; consulte
+  registrada no log com o nome do provedor que falhou; o `onStop` do próximo provedor
+  é executado. Uma falha em `onStop` não deve deixar recursos retidos
+  por outros provedores sem liberação.
+- **Falha em `onDestroy`** — o mesmo que `onStop`. De toda forma, o encerramento
+  em fases possui um tempo limite rígido; consulte
   [Encerramento](./shutdown.md).
 
 ## Hooks de ciclo de vida no nível da aplicação {#application-level-lifecycle-hooks}
 
-A interface `IApplication` também expõe métodos de registro simples
-para hooks avulsos (não vinculados a um provider):
+A interface `IApplication` também expõe métodos simples de registro
+para hooks ad-hoc (não vinculados a um provedor):
 
 ```typescript
 app.onStart(async () => { /* runs during start */ });
@@ -197,21 +200,21 @@ módulo específico (por exemplo, vincular um SDK de terceiros).
 
 ## Antipadrões {#anti-patterns}
 
-- **Loops de sleep em hooks de ciclo de vida.** Se você se pegar escrevendo
+- **Loops com sleep em hooks de ciclo de vida.** Se você se pegar escrevendo
   `while (!this.ready) await sleep(100)`, você está invertendo a
-  dependência. Faça com que o que estiver produzindo a prontidão seja uma dependência
-  deste provider; o framework fará o sequenciamento para você.
-- **Estado entre providers em `onInit`.** Ler o estado de outro provider
-  durante `onInit` é um comportamento indefinido — o outro provider
-  pode ainda não ter concluído o próprio `onInit`. Use `onStart` para
-  estado entre providers, se necessário.
+  dependência. Faça com que o que quer que esteja produzindo a prontidão seja uma dependência
+  deste provedor; o framework fará o sequenciamento para você.
+- **Estado entre provedores no `onInit`.** Ler o estado de outro provedor
+  durante `onInit` é comportamento indefinido — o outro provedor
+  pode ainda não ter terminado seu próprio `onInit`. Se for necessário usar estado entre provedores,
+  use `onStart`.
 - **Lançar exceções para condições passíveis de nova tentativa.** Um erro lançado aborta
-  a inicialização. Se um banco de dados estiver brevemente indisponível na inicialização, você deve fazer
-  `onStart` tentar novamente com backoff (use o helper `computeBackoff`
+  a inicialização. Se um banco de dados estiver brevemente indisponível no boot, você deve fazer com que
+  `onStart` tente novamente com backoff (use o auxiliar `computeBackoff`
   em `@omnitron-dev/titan/utils`), e não derrubar o processo.
-- **Coordenação de encerramento autônoma.** Ao executar workers fora de `Application`,
+- **Coordenação de encerramento independente.** Ao executar workers fora de `Application`,
   use `LifecycleController` de `@omnitron-dev/titan/lifecycle` diretamente — consulte
   [Encerramento gracioso](./shutdown.md#standalone-lifecycle-controller).
-- **Esquecer `onStop`.** Tudo o que você abriu em `onStart` precisa ser
-  fechado em `onStop`. O framework não pode liberar descritores de arquivo,
+- **Esquecer o `onStop`.** Tudo o que você abriu em `onStart` deve ser
+  fechado em `onStop`. O framework não consegue liberar descritores de arquivo,
   sockets ou handles de temporizadores para você.

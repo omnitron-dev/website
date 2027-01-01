@@ -3,57 +3,92 @@ sidebar_position: 6
 id: "tr/titan/identifiers"
 slug: "/tr/docs/titan/identifiers"
 title: "Tanımlayıcılar"
-description: "Hangi ID üretecinin tercih edileceği ve varsayılanın neden zamana göre sıralı olduğu."
+description: "Hangi kimlik (ID) üreticisini seçmeniz gerektiği ve varsayılanın neden zamana göre sıralı olduğu."
 locale: "tr"
 canonicalId: "titan/identifiers"
-canonicalSha256: "a6d40fd7ca7ac7f2"
+canonicalSha256: "6bdf5d9e12963497"
 ---
 
 # Tanımlayıcılar {#identifiers}
 
-`@omnitron-dev/titan/utils` sekiz adet ID üreteci sunar. Bunlar sundukları garantiler açısından farklılık gösterir ve bu farklar en çok ID bir veritabanı anahtarına dönüştüğünde önem kazanır.
+`@omnitron-dev/titan/utils` sekiz adet kimlik (ID) üreticisi sunar. Sundukları
+garantiler açısından farklılık gösterirler ve bu farklar en çok kimliğin bir
+veritabanı anahtarına dönüştüğü yerlerde önem kazanır.
 
 ```typescript
 import { generateUuidV7 } from '@omnitron-dev/titan/utils';
 ```
 
-## `generateUuidV7()` — kalıcı satırlar için varsayılan {#generateuuidv7--the-default-for-stored-rows}
+## `generateUuidV7()` — depolanan satırlar için varsayılan {#generateuuidv7--the-default-for-stored-rows}
 
-Bir RFC 9562 UUIDv7: 48 bitlik bir milisaniye zaman damgası, ardından 12 bitlik bir sayaç ve sonra 74 bitlik rastgelelik. Bundan iki özellik doğar ve ikisi de sahip olmaya değerdir.
+RFC 9562 standardında bir UUIDv7: 48 bitlik milisaniye zaman damgası, 4 bitlik
+sürüm, 12 bitlik sayaç, 2 bitlik varyant ve 62 bitlik rastgelelik (toplamda 128
+bit). Bunun sonucunda iki önemli özellik ortaya çıkar ve ikisi de sahip olmaya
+değerdir.
 
-**String olarak oluşturulma zamanına göre sıralanır.** `01a07bd1-66a7-7c7a-…` — baştaki onaltılık kısım zaman damgasıdır; dolayısıyla sözlükbilimsel sıra kronolojik sıradır. Bunun üzerine anahtarlanmış bir B-tree rastgele sayfalara yazmak yerine tek bir uca ekleme yapar; bu da sıcak bir yaprak sayfası ile dağınık bir indeks arasındaki farktır. Bir UUIDv4 birincil anahtarı bu yerelliği hiçbir karşılık almadan feda eder.
+**Dize olarak oluşturulma zamanına göre sıralanır.** `01a07bd1-66a7-7c7a-…` —
+baştaki onaltılık (hex) kısım zaman damgasıdır, dolayısıyla sözlüksel (lexical)
+sıra kronolojik sırayla aynıdır. Bu değerle anahtarlanan bir B-tree, rastgele
+sayfalara yazmak yerine tek bir uca ekleme yapar; bu da sıcak bir yaprak sayfası
+(hot leaf page) ile dağınık bir indeks arasındaki farkı oluşturur. UUIDv4
+birincil anahtarı, bu yerellik (locality) avantajından boş yere vazgeçer.
 
-**Bir süreç içinde monotoniktir.** Aynı milisaniyede sayaç artar (ms başına 4096). Sayaç taşmasında zaman damgası tekrarlamak yerine bir ileri alınır — böylece saatten daha hızlı ani yük patlamalarında bile sıralama korunur.
+**Bir süreç içinde monotoniktir.** Aynı milisaniye içinde sayaç artar (ms başına
+4096). Sayaç taştığında zaman damgası yinelenmek yerine bir artırılır — böylece
+saatten daha hızlı gelen bir yük patlaması altında bile sıralama korunur.
 
-Çıkarım değil, ölçülmüş sonuç: art arda 20 000 çağrı, hiç kopya olmadan zaten sıralı şekilde çıkar.
+Çıkarım değil, ölçülmüş veri: Ardışık 20 000 çağrı, yineleme olmadan zaten
+sıralanmış olarak çıkar.
 
-Rastgelelik `node:crypto` üzerinden gelir ve her ~64 ID'de bir yeniden doldurulan 640 baytlık bir havuzdan çekilir; bu sayede bir yük patlaması altmış dört yerine tek bir sistem çağrısı maliyeti öder.
+Rastgelelik `node:crypto` üzerinden sağlanır ve yaklaşık her 64 kimlikte bir
+yeniden doldurulan 640 baytlık bir havuzdan çekilir; böylece bir yük patlaması
+altmış dört yerine yalnızca bir sistem çağrısı (syscall) maliyeti öder.
 
-`generateUuid()` bunun için bir takma addır. Açık adı tercih edin — tek başına `Uuid` çoğu kişiye "v4" gibi gelir, oysa burada asıl mesele sürümdür.
+`generateUuid()`, bu işlev için bir takma addır (alias). Açık olan adı tercih
+edin — tek başına `Uuid` çoğu kişiye "v4"ü çağrıştırır, oysa burada asıl mesele
+sürümdür.
 
 ## Diğerleri {#the-rest}
 
-| İşlev                        | Biçim                          | Kullanım Amacı                                           |
-| ---------------------------- | ------------------------------ | -------------------------------------------------------- |
-| `generateResolutionId()`     | `res_` + 32 hex (bir v7'den)   | tek bir DI çözümlemesi — bu da zamana göre sıralı        |
-| `generateConnectionId()`     | `conn_` + 16 hex               | bir aktarım bağlantısı                                   |
-| `generateTraceId()`          | 32 hex                         | W3C Trace Context trace-id                               |
-| `generateSpanId()`           | 16 hex                         | W3C Trace Context span-id                                |
-| `generateLockValue()`        | 32 hex                         | dağıtık bir kilidin koruma (fencing) değeri              |
-| `generatePrefixedId(prefix)` | `<prefix>_` + 16 hex           | okunabilir bir etiket gerektiren diğer her şey           |
+| İşlev                       | Biçim                          | Kullanım amacı                                   |
+| --------------------------- | ------------------------------ | ------------------------------------------------ |
+| `generateResolutionId()`    | `res_` + 32 hex (v7'den türetilir) | bir DI çözümlemesi — bu da zamana göre sıralıdır |
+| `generateConnectionId()`    | `conn_` + 16 hex               | bir aktarım (transport) bağlantısı               |
+| `generateTraceId()`         | 32 hex                         | W3C Trace Context trace-id                       |
+| `generateSpanId()`          | 16 hex                         | W3C Trace Context span-id                        |
+| `generateLockValue()`       | 32 hex                         | dağıtık bir kilidin koruma (fencing) değeri      |
+| `generatePrefixedId(prefix)`| `<prefix>_` + 16 hex           | okunabilir bir etiket isteyen diğer her şey      |
 
-Trace ve span genişlikleri bir stil tercihi değildir: W3C Trace Context bunları sırasıyla 16 ve 8 bayt olarak sabitler; dolayısıyla başka herhangi bir uzunluktaki değer, başlığı okuyan her tüketici tarafından reddedilir.
+İz (trace) ve aralık (span) genişlikleri bir stil tercihi değildir: W3C Trace
+Context bunları 16 ve 8 bayt olarak sabitler; bu nedenle başka uzunluktaki bir
+değer, başlığı tüketen her bileşen tarafından reddedilir.
 
-`generateLockValue()` kasıtlı olarak zamana göre sıralı değil, rastgeledir. Kilit serbest bırakılırken kilit değeri eşitlik açısından karşılaştırılır — amaç kimsenin onu tahmin edememesi veya yeniden oluşturamamasıdır; sıralı olması ise bunu denemeye davetiye çıkarırdı.
+`generateLockValue()` bilinçli olarak zamana göre sıralı değil rastgeledir. Bir
+kilit değeri, kilit serbest bırakılırken eşitlik açısından karşılaştırılır —
+amaç kimsenin bu değeri tahmin edememesi ya da yeniden oluşturamamasıdır ve
+sıralı olması bunu denemeye davetiye çıkaracaktır.
 
 ## Seçim {#choosing}
 
-Bir tabloya yazılan her şey için `generateUuidV7()` kullanın. Bellekte veya bir günlük satırında yaşayan ve okuyan bir insanın ne tür bir şey olduğunu görmesinin fayda sağlayacağı öğeler için ön ekli onaltılık bir ID kullanın. Trace ve span yardımcılarını ise yalnızca kendi protokolleri için kullanın.
+Bir tabloya yazılacak her şey için `generateUuidV7()` kullanın. Bellekte veya
+bir günlük (log) satırında yaşayan ve okuyan bir insanın bunun ne tür bir öğe
+olduğunu görmekten fayda sağlayacağı durumlar için ön ekli bir onaltılık kimlik
+kullanın. İz ve aralık yardımcılarını ise yalnızca kendi protokolleri için
+kullanın.
 
-UUID'den daha kısa, URL uyumlu ID'ler — bir paylaşım bağlantısı, herkese açık bir tanıtıcı — için [`@omnitron-dev/cuid`](../utilities/cuid.md) sayfasına bakın: UUID'nin 36 karakterine karşılık 16 base36 karakterden oluşur ve kaçış gerektirecek ya da çift tıklamada kaybolacak tireler içermez.
+Bir UUID'den daha kısa, URL güvenli kimlikler için — bir paylaşım bağlantısı,
+herkese açık bir tanıtıcı — [`@omnitron-dev/cuid`](../utilities/cuid.md)
+paketine bakın: Bir UUID'nin 36 karakterine karşılık 16 base36 karakteri sunar
+ve kaçış gerektirecek ya da çift tıklamada kaybolacak tireler içermez.
 
-Vazgeçtiğiniz şey sıralamadır ve bunun nedenini net ifade etmekte fayda var. Bir cuid gerçekten de base36 bir zaman damgası gömer — ancak baştaki rastgele bir harfin arkasında olduğu için ardışık ID'ler kronolojik olarak sıralanmaz. Ölçülen sonuç: art arda 5 000 tanesi sırasız çıkarken, 20 000 UUIDv7 zaten sıralı çıkar.
+Vazgeçtiğiniz şey sıralamadır ve nedenini tam olarak bilmek önemlidir. Bir cuid
+içinde base36 bir zaman damgası *gerçekten* barındırır — ancak bu damga rastgele
+bir başlangıç harfinin arkasında yer alır, dolayısıyla ardışık kimlikler
+kronolojik olarak sıralanmaz. Ölçülen sonuç: Ardışık 5 000 tanesi sırasız
+çıkarken, 20 000 UUIDv7 zaten sıralı olarak çıkar.
 
-Ayrıca *biçimden* de vazgeçersiniz: Postgres'te bir `uuid` sütunu ve bu yapıyı tanıyan tüm araçlar.
+Ayrıca *biçimden* de vazgeçmiş olursunuz: Postgres'teki bir `uuid` sütunundan
+ve bu yapıyı tanıyan tüm araçlardan.
 
-Özetle: ID'nin bir insan tarafından okunduğu veya yazıldığı yerlerde cuid, bir anahtar olduğu yerlerde ise `generateUuidV7()`.
+Özetle: Kimlik bir insan tarafından okunuyor veya yazılıyorsa cuid, bir anahtar
+olarak kullanılıyorsa `generateUuidV7()`.

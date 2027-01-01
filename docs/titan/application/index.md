@@ -97,6 +97,7 @@ const app = await Application.create({
   debug:     false,
   logging:   { level: 'info' },
   gracefulShutdownTimeout: 30_000,
+  processHandlers:         true,
   disableGracefulShutdown: false,
   disableCoreModules:      false,
 
@@ -118,15 +119,17 @@ no-args call returns a usable (if empty) application.
 ## Core modules {#core-modules}
 
 When `disableCoreModules` is `false` (the default), the framework
-auto-loads two modules:
+auto-loads three core services:
 
 - `ConfigModule` — typed configuration with file/env/object/argv
   sources. See [Configuration](../configuration/overview.md).
 - `LoggerModule` — structured pino-based logging. See
   [Logging](../logging/overview.md).
+- `Netron` (`NETRON_TOKEN`) — a singleton Netron RPC instance configured from
+  `config.netron`. See [Netron RPC](../netron.md).
 
-Pass `disableCoreModules: true` if you provide your own config and
-logger sources.
+Pass `disableCoreModules: true` if you provide your own config,
+logger, and Netron bindings.
 
 ## The application as a DI participant {#the-application-as-a-di-participant}
 

@@ -3,23 +3,24 @@ sidebar_position: 3
 id: "tr/titan/modules/tokens-reference"
 slug: "/tr/docs/titan/modules/tokens-reference"
 title: "Token ve RPC referansı"
-description: "Her modülün dışa aktardığı tüm enjeksiyon token'ları ve sunduğu RPC servisleri."
+description: "Tüm modüller genelindeki tüm enjeksiyon token'ları ve dışa açılan RPC servisleri."
 locale: "tr"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "bfa59ea2cb93b2d9"
+canonicalSha256: "4f2de7c8f6f3b820"
 ---
 
 # Token ve RPC referansı {#tokens-rpc-reference}
 
-Bir Titan modülünün dışa aktardığı her DI token'ını ve bir modülün kaydettiği
-her Netron RPC servisini tek sayfada bulabileceğiniz başvuru kaynağıdır.
-Hangi token'ı enjekte etmeniz gerektiğini hatırlayamadığınızda ya da
-güvenlik/denetim amacıyla bir uygulamanın harici RPC yüzeyini incelerken
-oldukça kullanışlıdır.
+Bir Titan modülünün dışa aktardığı her DI token'ını ve bir modülün
+kaydettiği her Netron RPC servisini tek sayfada bulabileceğiniz başvuru
+kaynağı. Hangi token'ı enjekte etmeniz gerektiğini hatırlayamadığınızda
+veya bir uygulamanın harici RPC yüzeyini güvenlik/denetim amacıyla
+incelerken kullanışlıdır.
 
-Token listesi, doğrulanmış olduğu varsayılmak yerine bir betik aracılığıyla
-paketlere göre denetlenir. Web sitesi depo kök dizininden, ayrı olarak edindiğiniz
-Omni kaynak kodunun mutlak yolunu argüman olarak geçirin:
+Token listesi, doğrulanmış olduğu varsayılmak yerine bir betik tarafından
+paketlere karşı kontrol edilir. Web sitesi deposunun kök dizininden, ayrı
+olarak edindiğiniz Omni kaynak kod kopyasının mutlak yolunu argüman
+olarak geçin:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
@@ -28,8 +29,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 Örnek yolu kendi yolunuzla değiştirin; bkz.
 [kaynak kodu edinme talimatları](../../community/contributing.md#work-on-the-documentation).
 
-Bu sayfa hiçbir Titan paketinin dışa aktarmadığı bir token adı içeriyorsa
-betik sıfır olmayan bir çıkış koduyla sonlanır.
+Bu sayfada hiçbir Titan paketinin dışa aktarmadığı bir token adı geçiyorsa betik sıfır olmayan bir çıkış koduyla sonlanır.
 
 ## Yerleşik modül token'ları {#built-in-module-tokens}
 
@@ -86,11 +86,14 @@ betik sıfır olmayan bir çıkış koduyla sonlanır.
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
 | `DATABASE_CONNECTION`                   | `Kysely` (varsayılan bağlantı) |
+| `DATABASE_DEFAULT_CONNECTION`           | Varsayılan bağlantı adı (`'default'`) |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+| `getDatabaseConnectionToken(name?)`     | Adlandırılmış bağlantı token üreteci |
+| `getRepositoryToken(target)`            | Repository başına token üreteci |
 
 Token'lar `Symbol.for('titan:…')` sembolleridir; ancak `DatabaseManager`
-ve `DatabaseHealthIndicator` kendi sınıf referanslarına karşı da kaydedildiği
-için her iki yöntemle de enjeksiyon yapabilirsiniz:
+ve `DatabaseHealthIndicator` sınıf referanslarıyla da kayıtlıdır,
+bu yüzden her iki yolla da enjekte edebilirsiniz:
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
@@ -107,14 +110,14 @@ repository sınıf adından üretilir. `forFeature` kalıpları için
 | `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
-| `REDIS_TOKEN` (modül içi)              | `Redis`                       |
+| `REDIS_TOKEN` (modüle özgü)            | `Redis`                       |
 | `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery` **kendi** `REDIS_TOKEN` sembolünü
-> (`createToken('TitanDiscovery:Redis')`) dışa aktarır — bu,
+> `titan-discovery`, **kendi** `REDIS_TOKEN`
+> (`createToken('TitanDiscovery:Redis')`) sembolünü dışa aktarır — bu,
 > `titan-redis` içindeki `REDIS_MANAGER` ile aynı sembol değildir.
 > Bu token için bir istemci sağlayın veya modülün kendi seçeneklerinden
-> bir istemci oluşturmasına izin verin.
+> bir tane oluşturmasına izin verin.
 
 ### `titan-events` {#titan-events}
 
@@ -127,11 +130,11 @@ repository sınıf adından üretilir. `forFeature` kalıpları için
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
-| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_DISCOVERY_SERVICE_TOKEN` dahili olarak mevcuttur ancak paket
-> barrel dosyasından yeniden dışa **aktarılmaz**. Yukarıdaki sekiz token
-> herkese açık DI yüzeyini oluşturur.
+> `EVENT_METADATA_SERVICE_TOKEN` ve `EVENT_DISCOVERY_SERVICE_TOKEN`
+> dahili olarak mevcuttur ancak paketin ana giriş dosyasından (barrel)
+> yeniden dışa **aktarılmaz**. Yukarıdaki yedi token, herkese açık DI
+> yüzeyini oluşturur.
 
 ### `titan-health` {#titan-health}
 
@@ -152,7 +155,7 @@ repository sınıf adından üretilir. `forFeature` kalıpları için
 | -------------------------------- | ----------------------------- |
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient` (adlandırılmış Redis geçersiz kılma) |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (adlandırılmış Redis geçersiz kılması) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -164,7 +167,7 @@ repository sınıf adından üretilir. `forFeature` kalıpları için
 | `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
 
 `LumenService`, `AccessFilterService` ve `LiveEditService`, `LumenModule`
-içinde sınıf token'ı ile kaydedilir. Bkz. [`titan-lumen`](./lumen.mdx).
+içinde sınıf token'ı ile kayıtlıdır. Bkz. [`titan-lumen`](./lumen.mdx).
 
 ### `titan-mailer` {#titan-mailer}
 
@@ -189,8 +192,8 @@ içinde sınıf token'ı ile kaydedilir. Bkz. [`titan-lumen`](./lumen.mdx).
 
 ### `titan-notifications` {#titan-notifications}
 
-Bu paketin adlandırma kuralında sondaki `_TOKEN` ekinin **çıkarıldığına**
-dikkat edin — semboller yalın haldedir:
+Bu paketin adlandırma kuralında sondaki `_TOKEN` ekinin
+**çıkarıldığına** dikkat edin — semboller yalındır:
 
 | Token                                       | Tür                                     |
 | ------------------------------------------- | --------------------------------------- |
@@ -209,6 +212,7 @@ dikkat edin — semboller yalın haldedir:
 | `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
 | `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
 | `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+| `DIAGNOSTIC_NOTIFICATION_SINK`              | `IDiagnosticNotificationSink`           |
 
 ### `titan-pm` {#titan-pm}
 
@@ -235,15 +239,15 @@ dikkat edin — semboller yalın haldedir:
 | ----------------------------------------- | ----------------------------- |
 | `REDIS_MANAGER`                           | `RedisManager`                |
 | `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
-| `getRedisClientToken(namespace?)` fabrikası | `IRedisClient` (adlandırılmış örnek) |
+| `getRedisClientToken(namespace?)` üreteci | `IRedisClient` (adlandırılmış örnek) |
 
-Varsayılan istemci `@InjectRedis()` dekoratörüyle enjekte edilir;
-`getRedisClientToken(namespace)` ise çoklu istemci kurulumları için kullanılan
-ad alanı (namespace) başına token'dır. (`titan-redis` bir `REDIS_TOKEN` dışa
-aktarmaz — yönetici token'ı `REDIS_MANAGER`'dır. `titan-discovery`'nin enjekte
-ettiği istemci için kendi `REDIS_TOKEN` token'ını *gerçekten* dışa aktardığını
-unutmayın; ikisi birbiriyle ilgisizdir, bu yüzden içe aktarmanın hangi
-paketten geldiğini kontrol edin.)
+Varsayılan istemci `@InjectRedis()` dekoratörü ile enjekte edilir;
+`getRedisClientToken(namespace)` ise çoklu istemci kurulumlarında kullanılan
+ad alanı (namespace) başına token'dır. (`titan-redis` herhangi bir `REDIS_TOKEN`
+dışa aktarmaz — yönetici token'ı `REDIS_MANAGER`'dır. Buna karşılık `titan-discovery`,
+enjekte ettiği istemci için kendine ait bir `REDIS_TOKEN` *dışa aktarır*;
+ikisi birbiriyle ilişkisizdir, bu nedenle içe aktarmanın hangi paketten
+geldiğini kontrol edin.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -261,21 +265,22 @@ import { getRedisClientToken, type IRedisClient }
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
 | `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
 | `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
 | `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 `titan-telemetry-relay` DI token'ları **tanımlamaz**.
-`TelemetryRelayService`'i doğrudan yapılandırmayla örnekleyin;
-DI tarzı enjeksiyon istiyorsanız bunu container'a bir `useValue`
-sağlayıcısı olarak bağlayın.
+`TelemetryRelayService`'i doğrudan yapılandırma ile örnekleyin;
+DI tarzı enjeksiyon istiyorsanız kapsayıcıya `useValue` sağlayıcısı
+olarak bağlayın.
 
 ## Token'ları içe aktarma — kural {#importing-tokens--the-convention}
 
-Her modül hem token'ı hem de türünü paket kökünden dışa aktarır,
+Her modül hem token'ı hem de türünü paket kökünden dışa aktarır;
 böylece ikisini tek satırda içe aktarabilirsiniz:
 
 ```typescript
@@ -291,38 +296,37 @@ class UsersService {
 }
 ```
 
-> **Neden sınıflar yerine adlandırılmış token'lar?** Token'lar *sözleşmeyi*
-> *uygulamadan* ayırır. Test kodu, üretim sınıfından alt sınıf türetmeye gerek
-> kalmadan aynı token'a karşı sahte bir `CacheService` kaydedebilir.
+> **Neden sınıflar yerine adlandırılmış token'lar?** Token'lar, *sözleşmeyi*
+> *uygulamadan* ayırır. Test kodu, üretim sınıfından alt sınıf
+> türetmeden aynı token'a sahte bir `CacheService` kaydedebilir.
 
-## RPC servisleri — ağ üzerinden erişilebilir olanlar {#rpc-services--whats-reachable-from-the-wire}
+## RPC servisleri — ağ üzerinden neler erişilebilir {#rpc-services--whats-reachable-from-the-wire}
 
-Çoğu modül API'sini yalnızca aynı işlem (process) içinde DI aracılığıyla sunar.
-Üç modül ise Omnitron CLI, web konsolu veya başka bir uzak eşin (peer)
-bunları çağırabilmesi için bir Netron `@Service` sınıfı içerir.
+Çoğu modül API'sini yalnızca aynı süreç içinde DI aracılığıyla sunar. Dört modül ise Omnitron CLI'ın, web konsolunun veya başka bir uzak eşin (peer) çağırabilmesi için bir Netron `@Service` sınıfı içerir.
 
-| Modül | RPC servis adı | Ne zaman |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx) | `Health@1.0.0` | `enableRpcService: true` (varsayılan) olduğunda `HealthRpcService` **modül tarafından sağlanır** |
-| [`titan-lumen`](./lumen.mdx) | `Lumen` | `LumenService` **modül tarafından sağlanır** ve Netron eşiniz üzerinde `await peer.exposeService(app.container.resolve(LumenService))` ile dışa açılır |
-| [`titan-metrics`](./metrics.mdx) | `OmnitronMetrics` | `MetricsRpcService` **dışa aktarılır ancak otomatik sağlanmaz** — kaydını kendiniz yapın (Omnitron daemon bunu yapar) |
+| Modül                                   | RPC servis adı           | Ne zaman                                            |
+| --------------------------------------- | ------------------------ | --------------------------------------------------- |
+| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService` (`@omnitron-dev/titan-auth/preset/session-authority`), oturumlar servisler arasında paylaşıldığında açıkça kaydedilir |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `HealthRpcService`, `enableRpcService: true` (varsayılan) olduğunda **modül tarafından sağlanır** |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService` **modül tarafından sağlanır** ve `await peer.exposeService(app.container.resolve(LumenService))` ile Netron eşiniz üzerinde dışa açılır |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService` **dışa aktarılır, otomatik olarak sağlanmaz** — kendiniz kaydedersiniz (Omnitron daemon'ı kaydeder) |
 
-Diğer tüm modüller (`titan-auth`, `titan-cache`, `titan-database`,
-`titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
+Diğer tüm modüller (`titan-cache`, `titan-database`, `titan-discovery`,
+`titan-events`, `titan-lock`, `titan-mailer`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **herhangi bir RPC yüzeyi sunmaz**. Ağ sözleşmesinin
-sahibi kendi `@Service` sınıflarınızdır; bu modüller DI üzerinden tüketilen
-altyapıyı sağlar.
+`titan-storage`, `titan-telemetry-relay`) **bir RPC yüzeyi sağlamaz**. Ağ
+sözleşmesinin sahibi kendi `@Service` sınıflarınızdır; modüller DI
+üzerinden tüketilen altyapıyı sağlar.
 
-**`titan-pm` hakkında not** — bir `pm@…` servisi dışa açmaz; worker
+**`titan-pm` hakkında not** — bir `pm@…` servisi sunmaz; worker
 örnekleriniz başlatıldığında onlar üzerinde `netron.peer.exposeService(...)`
 çağrısı yapar. Dışa açılan servisler sizin yazdığınız servislerdir.
 
 **`titan-discovery` hakkında not** — `registerService` metodu bir RPC
-uç noktası değil, Redis kayıt defterine girdi eklemek için kullanılan dahili
-bir API'dir. Keşif (discovery) sorguları işlem içinde DI üzerinden gerçekleşir.
+uç noktası değil, Redis kayıt defterine girdi eklemek için kullanılan
+dahili bir API'dir. Keşif aramaları süreç içinde DI üzerinden gerçekleşir.
 
-**Sağlık (health) RPC yüzeyini devre dışı bırakma** — `enableRpcService: false` geçin:
+**Sağlık RPC yüzeyini devre dışı bırakma** — `enableRpcService: false` geçin:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -331,12 +335,12 @@ TitanHealthModule.forRoot({
 ```
 
 `OmnitronMetrics` yalnızca `MetricsRpcService` sınıfını kendiniz
-kaydettiyseniz erişilebilir olur — herhangi bir modül özellik bayrağı yoktur.
-Ağ üzerinden erişilmesini istemiyorsanız kaydetmemeniz yeterlidir (veya
-erişimi aktarım katmanında kontrol edin: Netron portunu dışarıya açmayın
-ya da önüne yalnızca kimlik doğrulamalı bir ara katman (middleware) koyun).
+kaydettiyseniz erişilebilirdir — modül düzeyinde bir özellik bayrağına
+sahip değildir. Ağ üzerinden erişilmesini istemiyorsanız basitçe
+kaydetmeyin (veya erişimi aktarım katmanında kontrol edin: Netron portunu
+dışarıya açmayın ya da önüne yalnızca kimlik doğrulamalı ara katman koyun).
 
-## Health RPC metotları {#health-rpc-surface--health100}
+## Sağlık RPC metotları {#health-rpc-surface--health100}
 
 Tam rapor, canlılık (liveness) veya hazırlık (readiness) durumu için `Health@1.0.0` servisini sorgulayın. Hangi metotların anonim çağrıları kabul ettiği [servis uygulamasında](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts) bildirilir.
 
@@ -348,19 +352,19 @@ await health.live();    // liveness
 await health.ready();   // readiness
 ```
 
-## Sıkılaştırma kontrol listesi {#hardening-checklist}
+## Güvenlik sıkılaştırma kontrol listesi {#hardening-checklist}
 
 Netron portunu küme dışına açmadan önce:
 
 - [ ] `titan-auth` modülünü güçlü bir JWT gizli anahtarı / JWKS uç noktası ile yapılandırın.
-- [ ] Duruma (state) dokunan her `@Public()` metodu üzerine `@Auth(...)` uygulayın.
-- [ ] Portun önüne TLS sonlandırma (aktarım seçenekleri) koyun.
+- [ ] Duruma dokunan her `@Public()` metoduna `@Auth(...)` uygulayın.
+- [ ] Portun önüne TLS sonlandırma ekleyin (aktarım seçenekleri).
 - [ ] Netron üzerinde `titan-ratelimit` ara katmanını global olarak çalıştırın.
-- [ ] Problar düz HTTP rotaları üzerinden sunuluyorsa ve JSON uç noktasının
-      RPC olarak erişilebilir olmasını istemiyorsanız `titan-health` üzerinde
-      `enableRpcService: false` ayarlayın.
-- [ ] *Kendi* yazdığınız her `@Service` sınıfını gözden geçirin — asıl dış
-      yüzey bunlardır.
+- [ ] Problar düz HTTP rotaları üzerinden sunuluyorsa ve JSON uç
+      noktasının RPC olarak erişilebilir olmasını istemiyorsanız
+      `titan-health` üzerinde `enableRpcService: false` ayarlayın.
+- [ ] *Sizin* yazdığınız her `@Service` sınıfını gözden geçirin — asıl
+      dış yüzey bunlardır.
 
 ## Ayrıca bakınız {#see-also}
 

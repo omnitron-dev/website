@@ -3,28 +3,28 @@ sidebar_position: 1
 id: "ja/titan/decorators/index"
 slug: "/ja/docs/titan/decorators"
 title: "デコレーター"
-description: "Titan が提供するすべてのデコレーター — 機能、使用タイミング、インポート元を解説します。"
+description: "Titan が提供するすべてのデコレーターについて、その機能、使いどころ、インポート元を解説します。"
 locale: "ja"
 canonicalId: "titan/decorators/index"
-canonicalSha256: "238700796648601c"
+canonicalSha256: "cf2d63b2190b7d89"
 ---
 
 # デコレーター {#decorators}
 
-Titan のデコレーターは 2 つの場所から提供されています。
+Titan のデコレーターは 2 つのインポートパスから提供されています。
 
-| インポートパス | 提供範囲 |
+| インポートパス                         | 提供範囲                                                    |
 | -------------------------------------- | ----------------------------------------------------------- |
-| `@omnitron-dev/titan` | コアセット: `Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy` |
-| `@omnitron-dev/titan/decorators` | フルセット: 上記すべてに加えて、`Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Lazy`、`InjectAll`、`InjectMany`、`ConditionalInject`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`WithValidationOptions`、`contract`、`Timeout`、`TimeoutError`、`Retryable`、`Log`、`Monitor`、およびカスタムデコレーターヘルパー（`createDecorator`、`createMethodInterceptor`、`createPropertyInterceptor`、`createParameterizedDecorator`、`combineDecorators`、`getCustomMetadata`、`getAllCustomMetadata`、`hasDecorator`、`getDecoratorOptions`） |
+| `@omnitron-dev/titan`                  | コアセット: `Service`、`Injectable`、`Inject`、`Optional`、`Singleton`、`Transient`、`Module`、`PostConstruct`、`PreDestroy` |
+| `@omnitron-dev/titan/decorators`       | フルセット: 上記のすべてに加え、`Public`、`Auth`、`RateLimit`、`Cache`、`Scoped`、`Request`、`Global`、`Lazy`、`InjectAll`、`InjectMany`、`ConditionalInject`、`Value`、`InjectEnv`、`InjectConfig`、`Memoize`、`Retry`、`Deprecated`、`Validate`、`Contract`、`NoValidation`、`ValidateInput`、`ValidateOutput`、`WithValidationOptions`、`contract`、`Contracts`、`contractBuilder`、`Timeout`、`TimeoutError`、`Retryable`、`Log`、`Monitor`、およびカスタムデコレーターヘルパー（`createDecorator`、`createMethodInterceptor`、`createPropertyInterceptor`、`createParameterizedDecorator`、`combineDecorators`、`getCustomMetadata`、`getAllCustomMetadata`、`hasDecorator`、`getDecoratorOptions` — なお `v0.4.46` では `CustomDecoratorConfig.hooks.onResolve` はランタイムに実装されていません） |
 
-日常的なコードでは、メインエントリーからコアセットをインポートしてください。追加機能が必要な場合に `/decorators` サブパスを使用します。
+日常的なコードではメインエントリーからコアセットをインポートしてください。追加の機能が必要な場合に `/decorators` サブパスを使用します。
 
 ## クラスレベル {#class-level}
 
 ### `@Module(options)` {#moduleoptions}
 
-クラスをモジュールとしてマークします。これがないと、そのクラスはモジュールレジストリから認識されません。
+クラスをモジュールとしてマークします。このデコレーターがない場合、クラスはモジュールレジストリから認識されません。
 
 ```typescript
 @Module({
@@ -39,7 +39,7 @@ export class UsersModule {}
 
 ### `@Injectable(options?)` {#injectableoptions}
 
-クラスを DI 解決可能としてマークします。コンテナはそのクラスをインスタンス化でき、コンストラクターパラメーターは依存関係として解決されます。
+クラスを DI で解決可能としてマークします。コンテナがインスタンスを構築でき、コンストラクターパラメーターは依存関係として解決されます。
 
 ```typescript
 @Injectable()
@@ -48,7 +48,7 @@ export class UsersRepository {
 }
 ```
 
-`@Service` には `@Injectable()` が含まれます。サービス以外のヘルパー（リポジトリ、マッパー、内部ユーティリティ）には `@Injectable()` を使用してください。
+`@Service` には `@Injectable()` が暗黙的に含まれます。サービス以外のヘルパー（リポジトリ、マッパー、内部ユーティリティなど）には `@Injectable()` を使用してください。
 
 → [プロバイダー](../di/providers.md)
 
@@ -78,9 +78,9 @@ class UsersService {}
 class UsersService {}
 ```
 
-修飾識別子は `name@version` の形式になります。名前は `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` に一致する必要があります — ラテン文字、数字、ドット（名前空間用のドット）のみ使用できます。バージョンを指定する場合は、有効な semver である必要があります。
+修飾された識別子は `name@version` です。名前は `/^[a-zA-Z0-9]+(\.[a-zA-Z0-9]+)*$/` に一致する必要があります — ラテン文字、数字、ドットのみ（ドットは名前空間用）使用できます。バージョンを指定する場合は、有効な semver である必要があります。
 
-`@Service` には `@Injectable()` が含まれます。
+`@Service` には `@Injectable()` が暗黙的に含まれます。
 
 → [Netron サービス](../netron/services.md)
 
@@ -105,7 +105,7 @@ class RequestContext {}
 
 ### `@Global()` {#global}
 
-モジュールをグローバルとしてマークします。そのエクスポートは、明示的なインポートなしでアプリケーション内のすべてのモジュールから参照できるようになります。
+モジュールをグローバルとしてマークします — 明示的なインポートなしで、そのエクスポートがアプリケーション内のすべてのモジュールから参照可能になります。
 
 ```typescript
 @Global()
@@ -124,7 +124,7 @@ class LoggerModule {}
 
 メソッド（またはプロパティ）を Netron 経由で公開します。オプションオブジェクトには `auth`、`transports`、`readonly`、`holds`、およびメタデータ専用スロット（`rateLimit`、`cache`、`audit`、`prefetch`）を指定できます。`@Public` のないメソッドはプロセス内からは参照可能ですが、RPC 呼び出しはできません。
 
-> **実行時に強制されるフィールドとメタデータ専用フィールド:** 実行時に Netron が強制するのは `auth`、`transports`、`readonly`、`holds`（`holds: true` はロングポーリングの待機時間を HTTP レイテンシウィンドウから除外します）です。`rateLimit`、`cache`、`audit`、`prefetch` フィールドは Reflect メタデータを記録するのみで、Titan/Netron はこれらのフィールドからレート制限、レスポンスキャッシュ、監査、プリフェッチを自動的には**強制しません**。実行時の強制が必要な場合は、`TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`、`@omnitron-dev/titan-cache`、または Netron ミドルウェアを使用してください。
+> **実行時に強制されるフィールドとメタデータ専用フィールド:** ランタイムにおいて、Netron は `auth`、`transports`、`readonly`、および `holds`（`holds: true` はロングポーリングの待機時間を HTTP レイテンシウィンドウから除外します）を強制します。`rateLimit`、`cache`、`audit`、`prefetch` フィールドは Reflect メタデータを記録するのみであり、Titan/Netron はこれらのフィールドからレート制限、レスポンスキャッシュ、監査、プリフェッチを**自動的には強制しません**。ランタイムでの強制が必要な場合は、`TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit`、`@omnitron-dev/titan-cache`、または Netron ミドルウェアを使用してください。
 
 ```typescript
 @Service('users@1.0.0')
@@ -145,14 +145,13 @@ class UsersService {
 }
 ```
 
-`@Public` は**オプトイン**です。デフォルトは内部専用であり、プロセス内で問題なく見えるメソッドが明示的な判断なしに暗黙的に RPC 呼び出し可能になってはなりません。
+`@Public` は**オプトイン**です。デフォルトは内部向けであり、プロセス内で問題なく見えるメソッドが明示的な判断なしに暗黙的に RPC 呼び出し可能になってしまわないようにしています。
 
-メンバーの `transports` リストはサービス自身のリストを絞り込むものであり、広げることはできません。省略した場合は制限なしとなり、`[]` を指定するとすべてのリモートトランスポートが拒否されます。同じルールがメソッドとプロパティ、HTTP トランスポートと永続トランスポートに適用されます。[トランスポートの境界](../netron/transports.md#configuring-transports)を参照してください。
-`@Public({ transports: [...] })` と個別の `@Auth(...)` はどちらのデコレーター順でも組み合わせることができ、トランスポートオプションが認可要件を上書きして消去することはありません。
+メンバーの `transports` リストはサービス自身のリストを絞り込むものであり、広げることはできません。省略された場合は無制限を意味し、`[]` はすべてのリモートトランスポートを拒否します。この同じルールはメソッドとプロパティ、および HTTP と永続トランスポートの両方に適用されます。[トランスポート境界](../netron/transports.md#configuring-transports)を参照してください。`@Public({ transports: [...] })` と別の `@Auth(...)` はどちらのデコレーター順序でも合成でき、トランスポートオプションが認可要件を打ち消すことはありません。
 
 ### `@Auth(config)` {#authconfig}
 
-メソッドの認証と認可を設定します。関心をより明確に分離するために、`@Public()` と併用してください。`AuthConfig` の構造は次のとおりです。
+メソッドの認証と認可を設定します。関心をより明確に分離するために `@Public()` と併用してください。`AuthConfig` の構造は次のとおりです:
 
 ```typescript
 @Public()
@@ -174,7 +173,7 @@ async findById(id: string) { /* … */ }
 
 ### `@RateLimit(config)` {#ratelimitconfig}
 
-`@omnitron-dev/titan/netron/auth` の `RateLimitConfig` を使用して、メソッドに Reflect レート制限メタデータ（`method:rateLimit`）を記録します。
+`@omnitron-dev/titan/netron/auth` の `RateLimitConfig` を使用して、メソッドに Reflect のレート制限メタデータ（`method:rateLimit`）を記録します:
 
 ```typescript
 @Public()
@@ -188,15 +187,15 @@ async findById(id: string) { /* … */ }
 async searchDocuments(query: string) { /* … */ }
 ```
 
-`RateLimitConfig` にはトップレベルの `limit` プロパティはありません — 制限は `defaultTier` と `tiers` を通じて設定します（各 `RateLimitTier` には `name: string` が必要です）。
+`RateLimitConfig` にはトップレベルの `limit` プロパティはありません — 制限は `defaultTier` と `tiers` を通じて設定します（各 `RateLimitTier` には `name: string` が必須です）。
 
-> **メタデータのみ:** `@omnitron-dev/titan/decorators` の `@RateLimit` は Reflect メタデータを付与するだけで、Netron はディスパッチ時にこれを自動的に**強制しません**。実行時にレート制限を強制するには、トランスポート上で `TransportRequestLimiter` を使用するか、Netron HTTP レート制限ミドルウェア、または `@omnitron-dev/titan-ratelimit` からエクスポートされるラッパー版 `@RateLimit` デコレーター（`window` の代わりに `windowMs` を受け取ります）を使用してください。
+> **メタデータのみ:** `@omnitron-dev/titan/decorators` の `@RateLimit` は Reflect メタデータを付与するだけであり、Netron はディスパッチ時にこれを**自動的に強制しません**。ランタイムでレート制限を強制するには、トランスポート上で `TransportRequestLimiter` を使用するか、Netron HTTP レート制限ミドルウェア、または `@omnitron-dev/titan-ratelimit` からエクスポートされるラップ型の `@RateLimit` デコレーター（`window` の代わりに `windowMs` を受け取ります）を使用してください。
 
 → [titan-ratelimit](../modules/ratelimit.mdx)
 
 ### `@Cache(config)` {#cacheconfig}
 
-メソッドに Reflect キャッシュメタデータ（`method:cache`）を記録します。
+メソッドに Reflect のキャッシュメタデータ（`method:cache`）を記録します:
 
 ```typescript
 @Public()
@@ -209,37 +208,50 @@ async searchDocuments(query: string) { /* … */ }
 async findById(id: string) { /* … */ }
 ```
 
-> **メタデータのみ:** `@omnitron-dev/titan/decorators` の `@Cache` はメソッド呼び出し自体をラップしたりキャッシュしたり**しません** — カスタムインターセプターやツーリング向けのメタデータを保存するだけです。実際のキャッシュを行うには、`@omnitron-dev/titan-cache` から `CacheService` を注入するか、インスタンス単位のインメモリメモ化に `@Memoize()` を使用してください。
+> **メタデータのみ:** `@omnitron-dev/titan/decorators` の `@Cache` はメソッド呼び出し自体をラップまたはキャッシュ**しません** — カスタムインターセプターやツール向けのメタデータを保存するだけです。実際にキャッシュを行うには、`@omnitron-dev/titan-cache` から `CacheService` をインジェクトするか、インスタンス単位のインメモリメモ化に `@Memoize()` を使用してください。
 
 → [titan-cache](../modules/cache.mdx)
 
 ### `@Validate({ input, output })` と `@Contract(contract)` {#validateschema-options-and-contractcontract}
 
-Zod スキーマに対して入力（およびオプションで出力）を検証します。
+サービスクラス（`@Contract`）または個々のメソッド（`@Validate`、`@ValidateInput`、`@ValidateOutput`）に Zod スキーマを付与します:
 
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service, Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
 
-@Public()
-@Validate({ input: CreateUserSchema })
-async create(input: z.infer<typeof CreateUserSchema>) {
-  // input is parsed and trusted here.
+const UsersContract = contract(
+  {
+    create:   { input: CreateUserSchema },
+    findById: { input: FindByIdInput, output: UserSchema },
+  },
+  { name: 'users', version: '1.0.0' },
+);
+
+// Place @Contract ABOVE @Service (or pass @Service({ name, version, contract })).
+// Netron RPC dispatch automatically validates `contract.input` (failing with 400 INVALID_ARGUMENT).
+@Contract(UsersContract)
+@Service('users@1.0.0')
+class UsersService {
+  @Public()
+  async create(input: z.infer<typeof CreateUserSchema>) {
+    // input has been validated against UsersContract.methods.create.input.
+  }
+
+  // @Validate / @ValidateInput / @ValidateOutput record method metadata;
+  // enforce them (and `output` / `stream` schemas, throwing 422 ValidationError)
+  // via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+  @ValidateInput(CreateUserSchema)
+  async createLocal(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+
+  @Validate({ input: FindByIdInput, output: UserSchema })
+  async findByIdLocal(input: { id: string }) { /* … */ }
 }
-
-// Input-only shorthand — equivalent to @Validate({ input: schema })
-@Public()
-@ValidateInput(CreateUserSchema)
-async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
-
-@Public()
-@Validate({ input: FindByIdInput, output: UserSchema })
-async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` は**メソッド**デコレーターです。単体のスキーマやパラメーターデコレーターではなく、Zod スキーマで構成される `MethodContract` オプションオブジェクト（`{ input?, output?, errors?, stream?, options? }`）を受け取ります。
+> **自動 RPC ディスパッチと `ValidationMiddleware` の違い:** `v0.4.46` では、Netron RPC ディスパッチが自動的に強制するのはクラスレベルの `@Contract(...)` の `input` スキーマ**のみ**です（違反時は `TitanError` `400 INVALID_ARGUMENT` をスローします）。WebSocket / TCP / Unix トランスポートがコントラクトメタデータを受け取れるよう、`@Contract` は `@Service` の**上**に配置するか、`@Service({ name, version, contract })` 内に `contract` を渡してください。メソッドデコレーター（`@Validate`、`@ValidateInput`、`@ValidateOutput`、`@NoValidation`、`@WithValidationOptions`）および `output` / `stream` のチェックは、`@omnitron-dev/titan/validation` の `new ValidationMiddleware(new ValidationEngine())`（`applyToInstance` / `wrapService` / `wrapMethod`）でラップされた場合にのみ実行されます。
 
-`@omnitron-dev/titan/decorators` からのその他のバリデーション関連エクスポート: `ValidateInput`、`ValidateOutput`、`NoValidation`、`WithValidationOptions`、`Contract`（クラスレベルデコレーター）、`contract`（ビルダー）、および `Contracts`（`Contracts.crud(...)` などのコントラクトテンプレートの名前空間）。
+`@Validate` は、裸のスキーマでもパラメーターデコレーターでもなく、`MethodContract` オブジェクト（`{ input?, output?, errors?, stream?, options? }`）を受け取る**メソッド**デコレーターです。`@omnitron-dev/titan/decorators` からのその他のバリデーション関連エクスポートには、`ValidateInput`、`ValidateOutput`、`NoValidation`、`WithValidationOptions`、`Contract`、`contract`、`contractBuilder`、および `Contracts`（`Contracts.crud(...)` などのテンプレートの名前空間）があります。
 
 → [バリデーション](../validation/overview.md)
 
@@ -247,7 +259,7 @@ async findById(input: { id: string }) { /* input and output validated */ }
 
 ### `@Memoize()` {#memoize}
 
-引数の `JSON.stringify` をキーとした、メソッド結果のインスタンス単位のメモ化を行います。インメモリのみで、インスタンスの生存期間中有効です。
+引数の `JSON.stringify` をキーとして、メソッドの結果をインスタンス単位でメモ化します。インメモリのみであり、インスタンスの生存期間中有効です。
 
 ```typescript
 @Memoize()
@@ -263,11 +275,11 @@ private computeHash(input: string) { /* … */ }
 async fetchUpstream() { /* … */ }
 ```
 
-指数バックオフや述語フィルタリングをデコレーターとして直接使用する場合は、`@omnitron-dev/titan/decorators` の `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` を使用するか、`@omnitron-dev/titan/utils` の `computeBackoff` と独自のリトライループを組み合わせてください。[レジリエンス / リトライ](../resilience/retry.md)を参照してください。
+デコレーターとして直接エクスポネンシャルバックオフや述語フィルタリングを使用する場合は、`@omnitron-dev/titan/decorators` の `@Retryable({ attempts?, delay?, maxDelay?, backoff?, retryOn? })` を使用するか、`@omnitron-dev/titan/utils` の `computeBackoff` を独自のリトライループと組み合わせてください。[レジリエンス / リトライ](../resilience/retry.md)を参照してください。
 
 ### `@Deprecated({ message?, version? })` {#deprecated-message-version-}
 
-メソッドを非推奨としてマークし、**呼び出しごとに警告をログ出力**します（インスタンスの `logger` / `_logger` / `log` 経由、またはフォールバックのコンソール警告として出力されます）。
+メソッドを非推奨としてマークし、**呼び出しごとに警告をログ出力します**（インスタンスの `logger` / `_logger` / `log`、またはフォールバックのコンソール警告を使用）。
 
 ```typescript
 @Deprecated({ message: 'Use findById instead', version: '2.0.0' })
@@ -276,13 +288,13 @@ async getUser(id: string) { /* … */ }
 
 ### `@Timeout({ ms })`、`@Retryable(...)`、`@Log({...})`、`@Monitor({...})` {#timeout-ms--retryable-log-monitor}
 
-`@omnitron-dev/titan/decorators` からエクスポートされる追加のユーティリティメソッドインターセプター（および `TimeoutError`）です。メタデータ専用の RPC デコレーターとは異なり、これらは実行時に `descriptor.value` をラップします。
+`@omnitron-dev/titan/decorators` からエクスポートされる追加のユーティリティメソッドインターセプター（および `TimeoutError`）です。メタデータ専用の RPC デコレーターとは異なり、これらはランタイムに `descriptor.value` をラップします。
 
 ## パラメーターレベル {#parameter-level}
 
 ### `@Inject(token)` {#injecttoken}
 
-このパラメーターの DI トークンを指定します。シンボル・トークンやマルチトークンの場合は必須で、クラストークンの場合は省略可能です（コンストラクターメタデータから自動検出されます）。
+このパラメーターの DI トークンを指定します。シンボルトークンとマルチトークンでは必須です。クラストークンの場合は省略可能です（コンストラクターのメタデータから自動検出されます）。
 
 ```typescript
 constructor(
@@ -293,7 +305,7 @@ constructor(
 
 ### `@Optional()` {#optional}
 
-依存関係をオプショナルにします。プロバイダーが登録されていない場合、パラメーターには `undefined` が渡されます。
+依存関係をオプショナルにします。プロバイダーが登録されていない場合、パラメーターは `undefined` を受け取ります。
 
 ```typescript
 constructor(
@@ -303,15 +315,15 @@ constructor(
 
 ### `@InjectAll(token)`、`@InjectMany(token)` {#injectalltoken-injectmanytoken}
 
-マルチトークンに対して登録されているすべてのプロバイダーを注入します。
+マルチトークンに対して登録されているすべてのプロバイダーをインジェクトします。
 
 ### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
 
-`condition(context)` が成り立つ場合に `token` を注入し、そうでなければ `fallback` にフォールバックします。
+引数なしの述語 `condition(): boolean` が `true` を返した場合に条件付きで `token` をインジェクトし、それ以外の場合は `fallback` にフォールバックします。
 
 ### `@Value(path, default?)`、`@InjectEnv(key, default?)`、`@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
-設定ソースから値を注入します。`@Value` は設定ツリー経由で解決し、`@InjectEnv` は `process.env` を読み取り、`@InjectConfig` は `ConfigService` 経由で読み取ります（[設定](../configuration/overview.md)を参照）。
+設定ソースから値をインジェクトします。`@Value` は設定ツリーから解決し、`@InjectEnv` は `process.env` を読み取り、`@InjectConfig` は `ConfigService` を通じて読み取ります（[設定](../configuration/overview.md)を参照）。
 
 ## プロパティレベル {#property-level}
 
@@ -337,12 +349,12 @@ async drain() { /* … */ }
 
 `OnInit` / `OnDestroy` インターフェースを実装するのと同等です。[ライフサイクルデコレーター](./lifecycle.md)を参照してください。
 
-## デコレーターの適用順序 {#decorator-order}
+## デコレーターの順序 {#decorator-order}
 
-**メタデータデコレーター**と**ラッパーインターセプター**を区別してください。
+**メタデータデコレーター**と**ラッピングインターセプター**を区別してください:
 
-- `@Public`、`@Auth`、`@RateLimit`、`@Cache`、`@Validate` は `Reflect.defineMetadata(...)` を呼び出すだけです。どの順序で重ねてもまったく同じメタデータが生成され、呼び出し時の実行順序は宣言順序ではなく Netron のリクエストパイプラインによって決まります。
-- `createMethodInterceptor` で構築されたラッパーインターセプター（`@Memoize`、`@Retry`、`@Retryable`、`@Timeout`、`@Log`、`@Monitor`、`@Deprecated`）は `descriptor.value` をラップするため、最も外側のラッパーが入口で最初に実行され、戻り時に最後に実行されます。
+- `@Public`、`@Auth`、`@RateLimit`、`@Cache`、`@Validate` は `Reflect.defineMetadata(...)` を呼び出すだけです。メソッドのメタデータデコレーターをどのような順序で重ねてもまったく同じメタデータが生成されます。呼び出し時の実行順序は宣言順序ではなく Netron のリクエストパイプラインによって決まります。（クラスレベルのバリデーションでは、クラスデコレーターが下から上に評価され、`@Contract` が既存の `'netron:service'` メタデータにマージされるため、`@Contract(...)` を `@Service(...)` の**上**に配置するか、`@Service({ name, version, contract })` 内に `contract` を渡してください。）
+- `createMethodInterceptor` で構築されたラッピングインターセプター（`@Memoize`、`@Retry`、`@Retryable`、`@Timeout`、`@Log`、`@Monitor`、`@Deprecated`）は `descriptor.value` をラップするため、最も外側のラッパーがエントリ時に最初に実行され、リターン時に最後に実行されます。
 
 ```typescript
 @Public()
@@ -352,11 +364,11 @@ async drain() { /* … */ }
 async dangerousOp(input: Input) { /* … */ }
 ```
 
-→ 重ね方のガイドラインについては[メソッドトレイト](./method-traits.md)を参照してください。
+→ 重ね方のガイダンスについては[メソッドトレイト](./method-traits.md)を参照してください。
 
 ## アンチパターン {#anti-patterns}
 
-- **プライベートメソッドに `@Public` を付与する。** プライベートメソッドは外部から呼び出されることを意図していません。これらを RPC 呼び出し可能にすることはセキュリティリスクになります。
-- **`@omnitron-dev/titan/decorators` の `@RateLimit` や `@Cache` が実行時の制限やキャッシュを強制すると期待する。** これらは Reflect メタデータを書き込むだけです。実行時の強制には `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` や `@omnitron-dev/titan-cache` を使用してください。
-- **インスタンスをまたぐキャッシュに `@Memoize` を使用する。** メモ化はインスタンス単位です。呼び出しやインスタンス間で共有するキャッシュには、`@omnitron-dev/titan-cache` から `CacheService` を注入してください。
-- **コンストラクターにデコレーターを付与する。** Titan ではコンストラクター上のデコレーターは何も行いません — フレームワークが読み取るのはクラスレベルのデコレーターであり、コンストラクターレベルではありません。メタデータはクラスに移動してください。
+- **プライベートメソッドを `@Public` でデコレートする。** プライベートメソッドは外部から呼び出されることを意図していません。これらを RPC 呼び出し可能にすることはセキュリティ上のリスクになります。
+- **`@omnitron-dev/titan/decorators` の `@RateLimit` や `@Cache` がランタイムの制限やキャッシュを強制すると期待する。** これらは Reflect メタデータを書き込むだけです。ランタイムでの強制には `TransportRequestLimiter` / `@omnitron-dev/titan-ratelimit` および `@omnitron-dev/titan-cache` を使用してください。
+- **インスタンスをまたいだキャッシュに `@Memoize` を使用する。** メモ化はインスタンス単位です。呼び出し間およびインスタンス間で共有キャッシュを行うには、`@omnitron-dev/titan-cache` から `CacheService` をインジェクトしてください。
+- **コンストラクターをデコレートする。** Titan ではコンストラクター上のデコレーターは何も行いません — フレームワークが読み取るのはクラスレベルのデコレーターであり、コンストラクターレベルではありません。メタデータはクラスに移動してください。

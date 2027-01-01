@@ -3,37 +3,43 @@ sidebar_position: 2
 id: "zh/titan/application/lifecycle"
 slug: "/zh/docs/titan/application/lifecycle"
 title: "生命周期"
-description: "OnInit、OnStart、OnStop、OnDestroy —— 各自的触发时机、执行顺序以及适用职责。"
+description: "OnInit、OnStart、OnStop、OnDestroy —— 各自何时触发、执行顺序以及每个钩子中应放入什么逻辑。"
 locale: "zh"
 canonicalId: "titan/application/lifecycle"
-canonicalSha256: "a667f3c504f9638b"
+canonicalSha256: "fec13d8a70aa1a8c"
 ---
 
 # 生命周期 {#lifecycle}
 
-提供者（Provider）与模块（Module）通过不同的钩子契约参与应用生命周期：
+提供者与模块通过各自不同的钩子契约参与应用生命周期：
 
-- **提供者（`@Injectable()` / `@Service()`）** — Nexus DI 会在初始化阶段调用 `onInit()` / `initialize()` / `@PostConstruct`，并在销毁阶段调用 `onDestroy()` / `dispose()` / `@PreDestroy`（如果提供者同时定义了 `dispose()` 和 `onDestroy()`，**则仅执行 `dispose()`**）。Nexus DI **不会**调用提供者上的 `onStart()` 或 `onStop()`。
-- **模块（`@Module` / `IModule`）与 `Application`** — Titan 会调用已注册 `@Module` 类上的 `onRegister(app)`、`onStart(app)` 和 `onStop(app)`，以及通过 `app.onStart()` 和 `app.onStop()` 注册的回调。
+- **提供者（`@Injectable()` / `@Service()`）**—— Nexus DI 在初始化时调用
+  `onInit()` / `initialize()` / `@PostConstruct`，在销毁阶段调用
+  `onDestroy()` / `dispose()` / `@PreDestroy`（如果提供者同时定义了
+  `dispose()` 和 `onDestroy()`，则**仅运行 `dispose()`**）。
+  Nexus DI **不会**在提供者上调用 `onStart()` 或 `onStop()`。
+- **模块（`@Module` / `IModule`）与 `Application`**—— Titan 会在已注册的
+  `@Module` 类上调用 `onRegister(app)`、`onStart(app)` 和 `onStop(app)`，
+  并调用通过 `app.onStart()` 和 `app.onStop()` 注册的回调。
 
-## 四个核心钩子 {#the-four-hooks}
+## 四个生命周期钩子 {#the-four-hooks}
 
-| 接口 / 钩子 | 方法 | 所属对象 | 触发时机 |
+| 接口 / 钩子 | 方法 | 所属方 | 触发时机 |
 | ---------------- | ------ | ----- | ---------- |
-| `OnInit` | `onInit()` / `initialize()` | 提供者（`@Injectable` / `@Service`） | 容器解析提供者之后；模块 `onStart` 之前 |
-| `IModule`（`OnStart`） | `onStart(app)` | `@Module` 类与 `app.onStart()` | 急切初始化提供者的 `onInit` 完成后；应用进入运行状态时（`onRegister(app)` 更早运行于注册阶段） |
-| `IModule`（`OnStop`） | `onStop(app)` | `@Module` 类与 `app.onStop()` | 执行 `app.stop()` 时；按模块依赖的**逆序**执行 |
-| `OnDestroy` | `onDestroy()` / `dispose()` | 提供者（`@Injectable` / `@Service`） | 最终 DI 容器销毁阶段；`onStop` 之后 |
+| `OnInit` | `onInit()` / `initialize()` | 提供者（`@Injectable` / `@Service`） | 容器解析提供者之后（预加载单例在 `Application.create()` 期间运行）；在模块 `onStart` 之前 |
+| `IModule` (`OnStart`) | `onStart(app)` | `@Module` 类与 `app.onStart()` | 在 `app.start()` 期间按模块依赖顺序依次执行（`onRegister(app)` 更早于注册阶段运行） |
+| `OnDestroy` | `onDestroy()` / `dispose()` | 提供者（`@Injectable` / `@Service`） | 在 `app.stop()` 期间且**早于**模块 `onStop` / `onDestroy` 运行（使提供者在模块持有的连接池仍保持开启时完成排空） |
+| `IModule` (`OnStop`) | `onStop(app)` | `@Module` 类与 `app.onStop()` | 在 `app.stop()` 期间且**晚于**提供者销毁（`destroyInstances()`）运行，按模块依赖的**逆序**依次执行，随后停止 Netron 并执行清理 |
 
-下图展示了各钩子阶段与公开 `ApplicationState` 状态轴（`created → starting → started → stopping → stopped`，以及 `failed`）的对应关系。`onInit` 运行在 `starting` 转换过程中（主要在急切初始化期间 —— 参见[引导与启动](./bootstrap.md)）：
+下图展示了各钩子阶段与公开 `ApplicationState` 状态轴（`created → starting → started → stopping → stopped`，以及 `failed`）的对应关系。预加载提供者的 `onInit` 在 `Application.create()` 期间运行（其余未执行的初始化会在 `start()` 期间补齐）；在 `stop()` 期间，Titan 依次执行 `app.onStop` 钩子 → 关停任务 → 提供者 `onDestroy` / `dispose` → 模块 `onStop` / `onDestroy` → 停止 Netron → 资源清理：
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Created: Application.create()
+  [*] --> Created: Application.create() (eager onInit)
   Created --> Starting: app.start()
-  Starting --> Started: onInit then onStart (dep order)
+  Starting --> Started: module onStart (dep order) + app.onStart
   Started --> Stopping: app.stop() | signal
-  Stopping --> Stopped: onStop (reverse) + onDestroy
+  Stopping --> Stopped: app.onStop → provider onDestroy → module onStop (reverse)
   Stopped --> [*]
   Starting --> Failed: hook throws
   Started --> Failed: uncaught
@@ -44,18 +50,18 @@ stateDiagram-v2
 import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/application';
 ```
 
-只需实现你需要的钩子即可。未定义任何钩子的提供者同样完全合法 —— 它会被正常构造并使用，只是不会执行生命周期代码。
+只需按需实现所需钩子即可。不实现任何钩子的提供者完全没有问题——它会正常构造并被使用，不会运行任何生命周期代码。
 
-## 各钩子的适用场景 {#when-to-use-which}
+## 适用场景 {#when-to-use-which}
 
-- **`onInit`（提供者）** — 用于生成*构造函数调用方*所依赖的状态。例如缓存预热、Schema 校验、解码器预编译。它会在任何依赖当前提供者的其他提供者完成*自身* `onInit` 之前运行。
-- **`onStart`（`@Module` / `app.onStart`）** — 在 DI 依赖装配完成后，用于打开外部资源或启动后台活动。例如数据库连接池、Redis 客户端、定时任务注册、文件监听器。
-- **`onStop`（`@Module` / `app.onStop`）** — 关闭在 `onStart` 中打开的资源。排空在途工作。取消定时器。
-- **`onDestroy` / `dispose`（提供者）** — 在容器销毁期间进行最终的资源清理。刷新缓冲区、关闭句柄。**切勿在此阶段启动新的工作。**
+- **`onInit`（提供者）**—— 生成**构造函数的依赖方**所需状态的工作，例如缓存预热、Schema 校验、解码器预编译。它会在任何依赖于当前提供者的其他提供者完成**自身** `onInit` 之前运行。
+- **`onStart`（`@Module` / `app.onStart`）**—— 在 DI 装配完成后打开外部资源或启动后台活动的工作，例如数据库连接池、Redis 客户端、定时任务注册、文件监听器。
+- **`onStop`（`@Module` / `app.onStop`）**—— 关闭在 `onStart` 中打开的资源。排空进行中的任务，取消定时器。
+- **`onDestroy` / `dispose`（提供者）**—— 容器销毁期间的最终资源清理，例如刷新缓冲区、关闭句柄。**切勿在此阶段启动新的工作。**
 
 ## 钩子签名 {#hook-signatures}
 
-提供者实现 `onInit()` / `onDestroy()`（或使用 `@PostConstruct` / `@PreDestroy`）：
+提供者可实现 `onInit()` / `onDestroy()`（或使用 `@PostConstruct` / `@PreDestroy`）：
 
 ```typescript
 import { Module, Service } from '@omnitron-dev/titan';
@@ -91,11 +97,11 @@ export class UsersModule implements IModule {
 }
 ```
 
-所有钩子方法都可以是 `async` 异步方法，框架会逐一 `await`。提供者钩子不接收任何参数；模块的 `onRegister` / `onStart` / `onStop` 钩子会接收 `IApplication` 实例。
+所有钩子方法都可以是 `async` 的，框架会逐一 `await`。提供者钩子不接受参数；模块的 `onRegister` / `onStart` / `onStop` 钩子会接收 `IApplication` 实例。
 
-## 装饰器标记的钩子 {#decorator-marked-hooks}
+## 基于装饰器的钩子 {#decorator-marked-hooks}
 
-`OnInit` 和 `OnDestroy` 对应的装饰器形式为 `@PostConstruct` 和 `@PreDestroy`：
+`OnInit` 和 `OnDestroy` 对应的装饰器形式分别是 `@PostConstruct` 和 `@PreDestroy`：
 
 ```typescript
 import { Service, PostConstruct, PreDestroy } from '@omnitron-dev/titan';
@@ -110,7 +116,7 @@ export class UsersService {
 }
 ```
 
-`@PostConstruct` 等价于 `OnInit.onInit()`；`@PreDestroy` 等价于 `OnDestroy.onDestroy()`（请记住：如果提供者定义了 `dispose()`，Nexus DI 会调用 `dispose()` 而非 `onDestroy()`）。对于模块的启动/停止阶段，请在 `@Module` 类上实现 `onStart(app)` / `onStop(app)`（或注册 `app.onStart()` / `app.onStop()`）—— 它们没有对应的装饰器形式，且 Nexus DI 不会调用 `@Injectable()` 或 `@Service()` 提供者上的 `onStart` / `onStop`。
+`@PostConstruct` 等价于 `OnInit.onInit()`；`@PreDestroy` 等价于 `OnDestroy.onDestroy()`（请注意：如果提供者定义了 `dispose()`，Nexus DI 会调用 `dispose()` 而非 `onDestroy()`）。对于模块的启动/停止阶段，请在 `@Module` 类上实现 `onStart(app)` / `onStop(app)`（或注册 `app.onStart()` / `app.onStop()`）—— 没有对应的装饰器形式，且 Nexus DI 不会调用 `@Injectable()` 或 `@Service()` 提供者上的 `onStart` / `onStop`。
 
 ## 依赖顺序保证 {#dependency-order-guarantees}
 
@@ -123,22 +129,22 @@ C   depends on B
 D   depends on A
 ```
 
-生命周期执行顺序如下：
+则生命周期执行顺序为：
 
 | 阶段 | 执行顺序 |
 | --------- | -------------------------------------------------------------- |
-| `onInit` | 先执行 `A`，随后并行执行 `B` 和 `D`，最后执行 `C` |
-| `onStart` | 与 `onInit` 相同 |
-| `onStop` | 先执行 `C`，随后并行执行 `B` 和 `D`，最后执行 `A` |
-| `onDestroy` | 逆序执行；分阶段协调 —— 参见[优雅停机](./shutdown.md) |
+| `onInit`（提供者） | 拓扑依赖顺序（先 `A`，然后在 `A` 之后执行 `B` 和 `D`，最后在 `B` 之后执行 `C`） |
+| `onStart`（模块） | **串行**拓扑模块顺序（`A`，然后 `B`、`D`、`C`） |
+| `onDestroy` / `dispose`（提供者） | 在模块 `onStop` **之前**运行，使正在排空的提供者仍可使用模块持有的连接池 |
+| `onStop` / `onDestroy`（模块） | **串行**逆向拓扑模块顺序（`C`、`D`、`B`，最后 `A`） |
 
-**保证承诺。** 在你构造函数所依赖的每一个提供者完成 `onInit` 之前，你的 `onInit` 不会被调用。在你构造函数所依赖的任何提供者的 `onStop` 被调用之前，你的 `onStop` 会先行被调用。
+**保证：** 在您构造函数的每一个依赖提供者都完成 `onInit` 之前，当前提供者的 `onInit` 不会被调用。在关停阶段，DI 提供者会先被销毁，随后模块按逆向依赖顺序执行 `onStop`，并且模块钩子会串行执行（绝不会与同级模块产生竞态）。
 
 ## 失败语义 {#failure-semantics}
 
-- **`onInit` 或 `onStart` 失败** — 启动过程将被中止。已完成 `onStart` 的模块会按逆序通过其 `onStop` 进行回滚，容器会被销毁，应用转换至 `Failed` 状态，且 `start()` 会以原始错误 reject（模块失败会附带模块名称与失败阶段信息进行包装）。
-- **`onStop` 失败** — 停机流程会继续执行。框架会记录失败信息及出错提供者的名称，并继续执行下一个提供者的 `onStop`。单个 `onStop` 失败不应导致其他提供者持有的资源滞留未释放。
-- **`onDestroy` 失败** — 处理方式与 `onStop` 相同。无论如何，分阶段停机都设有硬超时限制；参见[优雅停机](./shutdown.md)。
+- **`onInit` 或 `onStart` 失败** —— 启动会被中止。已完成 `onStart` 的模块会按逆序通过各自的 `onStop` 回滚，容器随后被销毁，应用状态转为 `Failed`，并且 `start()` 会以原始错误拒绝（模块失败会附带模块名称和失败阶段的包装信息）。
+- **`onStop` 失败** —— 关停流程继续执行。失败信息会连同出错提供者的名称一起记录到日志中，并继续执行下一个提供者的 `onStop`。单个 `onStop` 的失败不应导致其他提供者持有的资源滞留未释放。
+- **`onDestroy` 失败** —— 处理方式与 `onStop` 相同。无论如何，分阶段关停都设有硬性超时限制；请参阅[关停](./shutdown.md)。
 
 ## 应用级生命周期钩子 {#application-level-lifecycle-hooks}
 
@@ -150,12 +156,12 @@ app.onStop(async () => { /* runs during stop */ });
 app.onError((err) => { /* observe lifecycle errors */ });
 ```
 
-这些方法适用于不属于任何单一模块的应用级初始化配置（例如绑定第三方 SDK）。
+这些方法适用于不属于任何单个模块的应用级初始化配置（例如绑定第三方 SDK）。
 
 ## 反模式 {#anti-patterns}
 
-- **在生命周期钩子中使用休眠轮询。** 如果你发现自己写了 `while (!this.ready) await sleep(100)`，说明你把依赖关系弄反了。应当把产生就绪状态的组件声明为当前提供者的依赖；框架会自动为你编排执行顺序。
-- **在 `onInit` 中读取跨提供者状态。** 在 `onInit` 期间读取其他提供者的状态属于未定义行为 —— 对方可能尚未完成自身的 `onInit`。如果确实需要访问跨提供者状态，请使用 `onStart`。
-- **对可重试条件直接抛出异常。** 抛出异常会中止启动过程。如果数据库在启动瞬间短暂不可用，你应当在 `onStart` 中配合退避策略进行重试（使用 `@omnitron-dev/titan/utils` 中的 `computeBackoff` 辅助函数），而不是让进程崩溃。
-- **独立的停机协调。** 当在 `Application` 之外运行工作进程时，请直接使用 `@omnitron-dev/titan/lifecycle` 中的 `LifecycleController` —— 参见[优雅停机](./shutdown.md#standalone-lifecycle-controller)。
-- **遗漏 `onStop`。** 所有在 `onStart` 中打开的资源都必须在 `onStop` 中关闭。框架无法替你释放文件描述符、套接字或定时器句柄。
+- **在生命周期钩子中使用休眠轮询。** 如果您发现自己写出了 `while (!this.ready) await sleep(100)`，说明您把依赖关系写反了。请将产生就绪状态的组件作为当前提供者的依赖项，框架会自动为您排好执行顺序。
+- **在 `onInit` 中访问跨提供者状态。** 在 `onInit` 期间读取另一个提供者的状态属于未定义行为——另一个提供者可能尚未完成自身的 `onInit`。如果确需处理跨提供者状态，请使用 `onStart`。
+- **因可重试情况抛出异常。** 抛出错误会中止启动。如果数据库在启动时短暂不可用，您应当在 `onStart` 中采用退避策略进行重试（可使用 `@omnitron-dev/titan/utils` 中的 `computeBackoff` 辅助函数），而不是让进程崩溃。
+- **独立的关停协调。** 在 `Application` 之外运行工作进程时，请直接使用 `@omnitron-dev/titan/lifecycle` 中的 `LifecycleController`——请参阅[优雅关停](./shutdown.md#standalone-lifecycle-controller)。
+- **遗漏 `onStop`。** 在 `onStart` 中打开的任何资源都必须在 `onStop` 中关闭。框架无法代您释放文件描述符、套接字或定时器句柄。

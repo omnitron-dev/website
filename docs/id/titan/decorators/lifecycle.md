@@ -6,7 +6,7 @@ title: "Dekorator Siklus Hidup"
 description: "PostConstruct, PreDestroy — dan kapan sebaiknya memilih antarmuka."
 locale: "id"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "2d3d86a0072e66b8"
+canonicalSha256: "4af71983f1b328a7"
 ---
 
 # Dekorator Siklus Hidup {#lifecycle-decorators}
@@ -14,14 +14,14 @@ canonicalSha256: "2d3d86a0072e66b8"
 Tugas siklus hidup dapat dideklarasikan dengan dua cara: mengimplementasikan
 antarmuka `OnInit` / `OnDestroy` (diekspor dari `@omnitron-dev/titan` dan
 `@omnitron-dev/titan/application`) serta `OnStart` / `OnStop` (diekspor dari
-`@omnitron-dev/titan/application`, bukan entri root), atau mendekorasi
-metode dengan `@PostConstruct` / `@PreDestroy`.
+`@omnitron-dev/titan/application`, bukan dari entri root), atau
+mendekorasi metode dengan `@PostConstruct` / `@PreDestroy`.
 
-Framework memperlakukan keduanya secara identik. Pilih berdasarkan tujuan Anda.
+Kerangka kerja memperlakukan keduanya secara identik. Pilih sesuai maksud penggunaannya.
 
 ## `@PostConstruct()` {#postconstruct}
 
-Berjalan setelah kontainer membangun instance, pada fase `onInit` yang
+Berjalan setelah kontainer mengonstruksi instans, pada fase `onInit` yang
 diurutkan berdasarkan dependensi. Setara dengan mengimplementasikan
 `OnInit.onInit()`.
 
@@ -42,7 +42,7 @@ deklarasi.
 
 ## `@PreDestroy()` {#predestroy}
 
-Berjalan saat penutupan (shutdown), pada fase `onDestroy`. Setara dengan
+Berjalan saat shutdown, pada fase `onDestroy`. Setara dengan
 mengimplementasikan `OnDestroy.onDestroy()`.
 
 ```typescript
@@ -57,34 +57,48 @@ class UsersService {
 }
 ```
 
-Beberapa metode `@PreDestroy` pada satu kelas berjalan sesuai urutan
-deklarasi. (Yang dibalik adalah urutan pelepasan *antar instance/modul* —
-dependen dibongkar sebelum dependensinya — bukan beberapa metode
-`@PreDestroy` di dalam satu kelas.)
+Beberapa metode `@PreDestroy` pada satu kelas berjalan sesuai urutan deklarasi.
+(Urutan pembersihan *antar instans/modul*-lah yang dibalik —
+dependen dibongkar sebelum dependensinya — bukan beberapa
+metode `@PreDestroy` di dalam satu kelas yang sama.)
 
 ## Kapan sebaiknya memilih bentuk antarmuka {#when-to-prefer-the-interface-form}
 
 Bentuk antarmuka (`implements OnInit`) direkomendasikan untuk:
 
 - **Tugas siklus hidup tujuan tunggal** — satu metode per fase, dengan
-  tanda tangan (signature) yang ditegakkan oleh sistem tipe.
+  signature yang ditegakkan oleh sistem tipe.
 - **API publik** — kelas mendeklarasikan partisipasi siklus hidup dalam
-  tanda tangan tipenya, sehingga jelas bagi pembaca.
-- **Dukungan perkakas** — IDE dan framework dapat mendeteksi antarmuka
-  dan menawarkan pelengkapan otomatis / perbaikan cepat yang lebih baik.
+  signature tipenya, sehingga eksplisit bagi pembaca.
+- **Dukungan perkakas** — IDE dan kerangka kerja dapat mendeteksi
+  antarmuka tersebut serta menawarkan pelengkapan otomatis / perbaikan cepat yang lebih baik.
 
 ```typescript
-import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { Module, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { IApplication } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
+// Providers run OnInit / OnDestroy (or @PostConstruct / @PreDestroy):
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
+class UsersService implements OnInit, OnDestroy {
   async onInit()    { await this.cache.warm(); }
-  async onStart()   { /* open listeners or background loops */ }
-  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
+
+// Modules (and app.onStart / app.onStop) run onStart / onStop:
+@Module({ providers: [UsersService] })
+class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+  async onStart(_app: IApplication) { /* open listeners or background loops */ }
+  async onStop(_app: IApplication)  { /* stop accepting work */ }
+}
 ```
+
+> **Provider tidak menjalankan `onStart` / `onStop`:** Nexus DI hanya memanggil
+> `onInit()` / `initialize()` / `@PostConstruct` dan `dispose()` / `onDestroy()`
+> / `@PreDestroy` pada provider `@Service` dan `@Injectable`. Letakkan `onStart` /
+> `onStop` pada kelas `@Module` (`IModule`) atau daftarkan melalui
+> `app.onStart()` / `app.onStop()`.
 
 ## Kapan sebaiknya memilih dekorator {#when-to-prefer-decorators}
 
@@ -102,34 +116,32 @@ Bentuk dekorator berguna ketika:
   ```
 
 - **Pola mixin** — kelas dasar menginginkan perilaku siklus hidup
-  tanpa memaksa subkelas mengimplementasikan antarmuka.
+  tanpa memaksa subkelas untuk mengimplementasikan sebuah antarmuka.
 
 ## Pemetaan ke fase siklus hidup {#mapping-to-lifecycle-phases}
 
-| Dekorator         | Antarmuka yang setara   | Fase        |
-| ----------------- | ----------------------- | ----------- |
-| `@PostConstruct`  | `OnInit.onInit()`       | `onInit`    |
-| —                 | `OnStart.onStart()`     | `onStart`   |
-| —                 | `OnStop.onStop()`       | `onStop`    |
-| `@PreDestroy`     | `OnDestroy.onDestroy()` | `onDestroy` |
+| Dekorator         | Antarmuka yang setara | Pemilik | Fase |
+| ----------------- | --------------------- | ------- | ---- |
+| `@PostConstruct`  | `OnInit.onInit()`     | Provider (`@Injectable` / `@Service`) | `onInit` |
+| —                 | `IModule.onStart(app)` / `app.onStart()` | Kelas `@Module` & `Application` | `onStart` |
+| —                 | `IModule.onStop(app)` / `app.onStop()`   | Kelas `@Module` & `Application` | `onStop` |
+| `@PreDestroy`     | `OnDestroy.onDestroy()` / `dispose()`    | Provider (`@Injectable` / `@Service`) | `onDestroy` |
 
-Tidak ada dekorator yang setara untuk `onStart` / `onStop` karena
-perbedaan antara `onInit`/`onStart` dan `onStop`/`onDestroy` penting
-secara semantik — framework ingin Anda memilih berdasarkan fase, dan
-antarmuka memaksa pilihan tersebut.
-
-Untuk tugas `onStart` / `onStop`, implementasikan antarmukanya.
+Tidak ada dekorator yang setara untuk `onStart` / `onStop` karena hook tersebut
+dimiliki oleh kelas `@Module` (`IModule`) dan `Application` (`app.onStart` /
+`app.onStop`), bukan provider DI individual. Implementasikan `IModule` pada kelas
+modul atau daftarkan hook `app.onStart()` / `app.onStop()`.
 
 ## Anti-pola {#anti-patterns}
 
-- **Mencampur dekorator dan antarmuka pada kelas yang sama.** Untuk fase
-  init keduanya *tidak* bersifat aditif: jika sebuah kelas memiliki metode
-  `@PostConstruct` apa pun, kontainer akan menjalankan metode tersebut dan
-  **melewati** `onInit()`. Jangan mengandalkan keduanya berjalan — pilih
-  satu gaya per kelas.
-- **Dekorator siklus hidup pada metode privat.** Cara ini memang berfungsi —
-  tetapi tujuannya tidak jelas. Tugas siklus hidup adalah bagian dari kontrak
-  publik kelas, meskipun metodenya bersifat privat.
-- **Tugas siklus hidup dalam metode biasa.** Memanggil `await this.warmCache()`
-  dari konstruktor atau dari `setImmediate` yang ditunda akan melewati
-  jaminan pengurutan framework. Gunakan hook yang semestinya.
+- **Mencampur dekorator dan antarmuka pada kelas yang sama.** Untuk
+  fase init, keduanya *tidak* bersifat aditif: jika sebuah kelas memiliki
+  metode `@PostConstruct` apa pun, kontainer menjalankan metode tersebut dan **melewati**
+  `onInit()`. Jangan mengandalkan keduanya terpanggil — pilih satu gaya per kelas.
+- **Dekorator siklus hidup pada metode privat.** Cara ini memang berfungsi — tetapi
+  maksudnya tidak jelas. Tugas siklus hidup adalah bagian dari kontrak publik
+  kelas, meskipun metodenya bersifat privat.
+- **Tugas siklus hidup di dalam metode biasa.** Memanggil `await
+  this.warmCache()` dari konstruktor atau dari `setImmediate` yang ditunda
+  melewati jaminan pengurutan kerangka kerja. Gunakan
+  hook yang tepat.

@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "vi/tutorial/frontend"
 slug: "/vi/docs/tutorial/frontend"
-title: "4. Giao diện Frontend"
-description: "Vite + React + Prism + netron-react với kiểu dữ liệu end-to-end."
+title: "4. Giao diện người dùng (Frontend)"
+description: "Vite + React + Prism + netron-react với kiểu dữ liệu xuyên suốt từ đầu đến cuối."
 locale: "vi"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
 # Bước 4 — Giao diện Frontend {#step-4-frontend}
 
-Kết quả đạt được: một ứng dụng React cho phép đăng nhập và liệt kê danh sách người dùng bằng hợp đồng dịch vụ backend — không cần sinh mã tự động.
+Kết quả đạt được: một ứng dụng React hỗ trợ đăng nhập và hiển thị danh sách người dùng sử dụng hợp đồng service (service contract) từ backend — không cần sinh mã (codegen).
 
-## Khởi tạo frontend {#scaffold-the-frontend}
+## Khởi tạo cấu trúc frontend {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,17 +22,16 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — thêm các gói phụ thuộc (lưu ý rằng `@omnitron-dev/prism` yêu cầu
-React 19 làm peer dependency):
+`apps/web/package.json` — thêm các gói phụ thuộc (lưu ý rằng `@omnitron-dev/prism` yêu cầu React 19 làm peer dependency):
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
 cd ../..
 ```
 
-## Chia sẻ các kiểu dịch vụ {#share-the-service-types}
+## Chia sẻ kiểu dữ liệu của service {#share-the-service-types}
 
-Chia sẻ các hợp đồng ứng dụng trong một package thuộc workspace. Màn hình danh sách cần id, tên và email của mỗi người dùng. Phản hồi đăng nhập cần mang thêm thông tin vai trò của người gọi.
+Chia sẻ các hợp đồng của ứng dụng trong một workspace package. Màn hình danh sách cần biết id, tên và email của mỗi người dùng. Phản hồi đăng nhập cần mang thêm danh sách vai trò (roles) của người gọi.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -73,14 +72,14 @@ export interface UsersService {
 }
 ```
 
-Thêm các khai báo kiểu vào cả hai ứng dụng từ thư mục gốc của workspace.
+Thêm khai báo kiểu vào cả hai ứng dụng từ thư mục gốc của workspace.
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-Trong `apps/api/`, giữ lại các phương thức từ bước 2 và kiểm tra lớp dựa trên hợp đồng dùng chung.
+Trong `apps/api/`, giữ nguyên các phương thức từ bước 2 và kiểm tra lớp triển khai đối chiếu với hợp đồng dùng chung.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -92,20 +91,15 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Máy chủ phát triển Vite và API sử dụng các cổng khác nhau. Trong
-`apps/web/vite.config.ts`, hãy thêm trường này vào đối tượng `defineConfig`
-hiện có. Trình duyệt gửi yêu cầu đến origin của ứng dụng web và Vite chuyển tiếp
-đường dẫn Netron tới máy chủ cục bộ.
+Máy chủ phát triển Vite và API sử dụng các cổng (port) khác nhau. Trong `apps/web/vite.config.ts`, thêm trường này vào đối tượng `defineConfig` hiện có. Trình duyệt sẽ gửi yêu cầu tới origin của web và Vite sẽ chuyển tiếp đường dẫn Netron sang máy chủ cục bộ.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Khai báo `server` phía trên cấu hình và đưa nó vào cùng với
-plugin React trong `defineConfig({ plugins: [react()], server })`. Phần
-[triển khai](./06-deploy.md) thiết lập `VITE_API_URL` với đường dẫn production.
+Khai báo `server` phía trên phần cấu hình và đưa nó vào cùng với React plugin trong `defineConfig({ plugins: [react()], server })`. Phần [triển khai](./06-deploy.md) sẽ thiết lập `VITE_API_URL` với đường dẫn của môi trường production.
 
-## Client {#the-client}
+## Tạo client {#the-client}
 
 `apps/web/src/client.ts`:
 
@@ -236,7 +230,7 @@ export function UsersPage() {
 }
 ```
 
-## Định tuyến {#routes}
+## Định tuyến (Routes) {#routes}
 
 `apps/web/src/App.tsx`:
 
@@ -265,7 +259,7 @@ export default function App() {
 
 ## Chạy ứng dụng {#run}
 
-Trong hai terminal:
+Mở hai cửa sổ terminal:
 
 ```bash
 # api:
@@ -278,10 +272,10 @@ cd apps/web && pnpm dev
 Mở `http://localhost:5173/`:
 
 1. Được chuyển hướng tới `/sign-in`.
-2. Nhập `admin@example.com` và mật khẩu bạn đã seed ở bước 3.
+2. Nhập `admin@example.com` và mật khẩu bạn đã khởi tạo (seed) ở bước 3.
 3. Được chuyển hướng về `/` — danh sách người dùng được hiển thị.
 
-## Theo dõi luồng kiểu dữ liệu {#note-the-type-flow}
+## Lưu ý về luồng kiểu dữ liệu {#note-the-type-flow}
 
 Khi bạn gọi:
 
@@ -291,29 +285,24 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` có kiểu `User[] | undefined` — được định kiểu từ hợp đồng dùng chung.
-Xóa `email` khỏi interface `User` dùng chung và `u.email` trong danh sách
-sẽ báo lỗi kiểm tra kiểu. Khôi phục lại trường này và chạy lại bản build web.
+`data` có kiểu `User[] | undefined` — được suy luận trực tiếp từ hợp đồng dùng chung. Hãy thử xóa trường `email` khỏi interface `User` dùng chung, lúc đó `u.email` trong danh sách sẽ báo lỗi kiểm tra kiểu (type checking). Khôi phục lại trường đó và chạy lại bản build của web.
 
-## Kiểm tra phân quyền xác thực {#verify-auth-gating}
+## Kiểm chứng cơ chế kiểm soát truy cập {#verify-auth-gating}
 
-Thay thế `admin@example.com` bằng một người dùng không phải admin; bạn sẽ thấy
-lỗi `FORBIDDEN` từ backend, hiển thị qua `error` trong
-hook `useQuery`. Đối với khách truy cập chưa có phiên đăng nhập, fallback của `AuthGuard` sẽ render
-`Navigate` để mở `/sign-in`. API tự thực thi kiểm tra vai trò một cách độc lập.
+Thay thế `admin@example.com` bằng một người dùng không có quyền quản trị (non-admin); bạn sẽ thấy lỗi `FORBIDDEN` từ backend, được hiển thị qua `error` trong hook `useQuery`. Đối với khách truy cập chưa có phiên đăng nhập, phần fallback của `AuthGuard` sẽ render `Navigate` để mở `/sign-in`. API cũng thực thi việc kiểm tra vai trò một cách độc lập.
 
-## Commit thay đổi {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
 git commit -m "step 4: React UI with end-to-end types"
 ```
 
-## Xử lý sự cố {#troubleshooting}
+## Khắc phục sự cố {#troubleshooting}
 
 | Triệu chứng | Cách khắc phục |
 | ----------- | -------------- |
-| Lỗi CORS | Phục vụ cả client và API từ cùng một origin hoặc cấu hình `cors.origin` của HTTP transport cho đúng origin của ứng dụng web. |
+| Lỗi CORS | Phục vụ cả client và API từ cùng một origin hoặc cấu hình `cors.origin` của giao vận HTTP cho đúng chính xác origin của ứng dụng web. |
 | `data` có kiểu `unknown` | Kiểm tra xem `@my-platform/api-contracts` đã được cài đặt trong `apps/web` chưa |
-| `useService` bị undefined | Kiểm tra `<NetronProvider client={client}>` có bọc ngoài `<App>` không |
-| Đăng nhập thành công nhưng danh sách trả về 401 | Auth manager chưa đính kèm token; kiểm tra thứ tự `AuthProvider` trong các provider |
+| `useService` trả về `undefined` | Kiểm tra xem `<NetronProvider client={client}>` đã bọc ngoài `<App>` chưa |
+| Đăng nhập thành công nhưng lấy danh sách bị lỗi 401 | Trình quản lý xác thực không đính kèm token; hãy dùng chung một instance `AuthenticationClient` giữa `NetronReactClient({ auth: { client: auth } })` và `<AuthProvider client={auth}>` |

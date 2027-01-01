@@ -137,7 +137,7 @@ WAL retention leave loss windows; see [delivery and recovery](./telemetry-relay.
 | --- | --- |
 | Lock | Selects `redisClientName` through `REDIS_MANAGER` |
 | Discovery | Uses manager internal client unless `redisUrl` / `redisOptions` creates a standalone connection |
-| Rate limit | Resolves the default client token when using Redis; async factory currently also injects it for memory options |
+| Rate limit | Resolves the default client token when using Redis (`forRootAsync` injects it as optional, so memory-only async configs work without `TitanRedisModule`) |
 | Notifications | Explicit `redis` wins; otherwise derives Rotif connections from managed client settings; without either transport defaults to localhost |
 | Cache | Requires a supplied L2 adapter; raw `ioredis` does not implement that adapter contract |
 | Scheduler | `RedisPersistenceProvider` receives its client from the application |

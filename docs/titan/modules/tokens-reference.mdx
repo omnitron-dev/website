@@ -82,7 +82,10 @@ It exits non-zero if this page names a token no Titan package exports.
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
 | `DATABASE_CONNECTION`                   | `Kysely` (default connection) |
+| `DATABASE_DEFAULT_CONNECTION`           | Default connection name (`'default'`) |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+| `getDatabaseConnectionToken(name?)`     | Named connection token factory |
+| `getRepositoryToken(target)`            | Per-repository token factory  |
 
 The tokens are `Symbol.for('titan:…')` symbols, but `DatabaseManager`
 and `DatabaseHealthIndicator` are also registered against their class
@@ -122,11 +125,10 @@ tokens are generated from the repository class name. See the
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
-| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_DISCOVERY_SERVICE_TOKEN` exists internally but is **not**
-> re-exported from the package barrel. The eight tokens above are the
-> public DI surface.
+> `EVENT_METADATA_SERVICE_TOKEN` and `EVENT_DISCOVERY_SERVICE_TOKEN` exist
+> internally but are **not** re-exported from the package barrel. The seven
+> tokens above are the public DI surface.
 
 ### `titan-health` {#titan-health}
 
@@ -204,6 +206,7 @@ convention — symbols are bare:
 | `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
 | `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
 | `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+| `DIAGNOSTIC_NOTIFICATION_SINK`              | `IDiagnosticNotificationSink`           |
 
 ### `titan-pm` {#titan-pm}
 
@@ -255,10 +258,11 @@ import { getRedisClientToken, type IRedisClient }
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
 | `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
 | `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
 | `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
@@ -292,19 +296,20 @@ class UsersService {
 ## RPC services — what's reachable from the wire {#rpc-services--whats-reachable-from-the-wire}
 
 Most modules expose their API only via DI inside the same process.
-Three modules ship a Netron `@Service` class so the Omnitron CLI,
+Four modules ship a Netron `@Service` class so the Omnitron CLI,
 web console or another remote peer can call them.
 
-| Module                                  | RPC service name      | When                                                |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | `HealthRpcService` is **provided by the module** when `enableRpcService: true` (default) |
-| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | `LumenService` is **provided by the module** and exposed on your Netron peer with `await peer.exposeService(app.container.resolve(LumenService))` |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` is **exported, not auto-provided** — register it yourself (the Omnitron daemon does) |
+| Module                                  | RPC service name         | When                                                |
+| --------------------------------------- | ------------------------ | --------------------------------------------------- |
+| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService` (`@omnitron-dev/titan-auth/preset/session-authority`), registered explicitly when sharing sessions across services |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `HealthRpcService` is **provided by the module** when `enableRpcService: true` (default) |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService` is **provided by the module** and exposed on your Netron peer with `await peer.exposeService(app.container.resolve(LumenService))` |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService` is **exported, not auto-provided** — register it yourself (the Omnitron daemon does) |
 
-Everything else (`titan-auth`, `titan-cache`, `titan-database`,
-`titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
+Everything else (`titan-cache`, `titan-database`, `titan-discovery`,
+`titan-events`, `titan-lock`, `titan-mailer`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`) **does not contribute an RPC surface**. It's
+`titan-storage`, `titan-telemetry-relay`) **does not contribute an RPC surface**. It's
 your own `@Service` classes that own the wire contract; the modules
 provide infrastructure consumed via DI.
 

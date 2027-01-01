@@ -6,13 +6,12 @@ title: "2. Veritabanlı servis"
 description: "Merhaba servisini Postgres destekli gerçek bir servisle değiştirin."
 locale: "tr"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Adım 2 — Gerçek bir servis {#step-2-a-real-service}
 
-Sonunda: `titan-database` aracılığıyla Postgres üzerinde kalıcı olarak saklanan,
-`findById` / `create` / `list` metotlarına sahip bir `UsersService`.
+Sonunda: `titan-database` aracılığıyla Postgres'e kalıcı kayıt yapan `findById` / `create` / `list` metotlarına sahip bir `UsersService`.
 
 ## Veritabanı modülünü ekleyin {#add-the-database-module}
 
@@ -22,13 +21,9 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` ve `LoggerModule` için kurulum gerekmez — bunlar halihazırda sahip
-olduğunuz `@omnitron-dev/titan` paketinin içinde gelir ve onun `./module/config` ile `./module/logger`
-alt yollarından içe aktarılır. Alt yol bir paket değildir: `pnpm add
-@omnitron-dev/titan/module/config` komutu kayıt defterinden bu adda bir
-paket ister ve başarısız olur.
+`ConfigModule` ve `LoggerModule` kurulum gerektirmez — halihazırda sahip olduğunuz `@omnitron-dev/titan` paketinin içinde gelirler ve `./module/config` ile `./module/logger` alt yollarından içe aktarılırlar. Bir alt yol bir paket değildir: `pnpm add @omnitron-dev/titan/module/config` komutu kayıt defterinden bu adda bir paket ister ve başarısız olur.
 
-Postgres'i yerelde ayağa kaldırın:
+Postgres'i yerel olarak başlatın:
 
 ```bash
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
@@ -53,7 +48,7 @@ export interface Database {
 }
 ```
 
-## Migrasyon {#migration}
+## Geçiş (Migration) {#migration}
 
 `apps/api/migrations/001_users.sql`:
 
@@ -72,7 +67,7 @@ CREATE TABLE users (
 PGPASSWORD=dev psql -U postgres -h localhost -d platform < apps/api/migrations/001_users.sql
 ```
 
-## Repository katmanı {#repository}
+## Repository {#repository}
 
 `apps/api/src/users/user.repo.ts`:
 
@@ -214,7 +209,7 @@ console.log('api ready');
 // Application owns signal handling and shutdown.
 ```
 
-Çalıştırın + test edin:
+Çalıştırın ve test edin:
 
 ```bash
 pnpm dev
@@ -244,7 +239,7 @@ try {
 JS
 ```
 
-Bu gidiş-dönüş (round trip), HTTP aktarımı üzerinden veritabanını çalıştırır. TypeScript'ten çağrı yaparken [hızlı başlangıç](../getting-started/quickstart.md) rehberindeki gibi tipli bir servis proxy'si kullanın.
+Bu gidiş-dönüş çağrısı, HTTP aktarımı üzerinden veritabanını test eder. TypeScript'ten çağrı yaparken [hızlı başlangıç](../getting-started/quickstart.md) rehberindeki gibi tipli bir servis vekili kullanın.
 
 ## Neler değişti {#what-changed}
 
@@ -252,15 +247,14 @@ Bu gidiş-dönüş (round trip), HTTP aktarımı üzerinden veritabanını çal�
 | ----- | -------- |
 | `TitanDatabaseModule.forRoot({...})` | Veritabanınıza karşı bir Kysely örneği başlatır |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Tipli sorgu oluşturucuyu DI ile enjekte eder |
-| `UserRepo` | Veritabanı erişim katmanı — SQL sorgularını repo'lar yönetir |
-| `UsersService` | İş mantığı katmanı — servisler repo'ları ve kesişen ilgileri (cross-cutting concerns) bir araya getirir |
-| `@Validate({ input: schema })` | Metodu çalıştırmadan önce ilk argümanı şemaya göre doğrular |
-| `Errors.notFound(...)` | Ağ üzerinden tipli bir `NOT_FOUND` hatası döndürür — istemci `code: 'NOT_FOUND'` alanına sahip bir `TitanError` görür |
+| `UserRepo` | Veritabanı erişim katmanı — SQL işlemlerini repo'lar yönetir |
+| `UsersService` | İş mantığı katmanı — servisler repo'ları ve kesişen ilgileri birleştirir |
+| `@Validate({ input: schema })` | Metot doğrulama üstverisini ekler (`ValidationMiddleware` ile sarmalandığında zorunlu tutulur; otomatik Netron girdi doğrulaması için `@Service` üstünde sınıf düzeyinde `@Contract` kullanın) |
+| `Errors.notFound(...)` | Sayısal `code: ErrorCode.NOT_FOUND` (`404`) ile bir `TitanError` fırlatır; HTTP `createClient` üzerinden çağrıldığında, çağıranlar `status: 404` ve `code: '404'` içeren bir `HttpRefusalError` alır |
 
-Repo + servis ayrımı kurallı kalıptır — test etmesi daha kolay,
-sorumluluklar daha nettir.
+Repo + servis ayrımı standart kalıptır — test etmesi daha kolaydır, sorumluluklar daha nettir.
 
-## Değişiklikleri commit etme {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -273,5 +267,5 @@ git commit -m "step 2: real users service with Postgres"
 | ------- | ----- |
 | `ECONNREFUSED 5432` | Postgres çalışmıyor; `docker start pg` |
 | `password authentication failed` | Yanlış `DATABASE_URL`; ortam değişkenlerini kontrol edin |
-| `relation "users" does not exist` | Migrasyon çalışmadı; psql komutunu tekrar çalıştırın |
+| `relation "users" does not exist` | Geçiş (migration) çalışmamış; psql komutunu yeniden çalıştırın |
 | `Errors.notFound is not a function` | İçe aktarma yolu: `import { Errors } from '@omnitron-dev/titan/errors';` |

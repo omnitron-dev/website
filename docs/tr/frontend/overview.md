@@ -2,30 +2,31 @@
 sidebar_position: 1
 id: "tr/frontend/overview"
 slug: "/tr/docs/frontend/overview"
-title: "Frontend'e genel bakış"
-description: "Bir Titan uygulamasında tarayıcı tarafındaki her şeyi kapsayan üç paket."
+title: "Frontend genel bakışı"
+description: "Bir Titan uygulamasındaki tarayıcı tarafı her şeyi kapsayan üç paket."
 locale: "tr"
 canonicalId: "frontend/overview"
-canonicalSha256: "a3b250199e984b5c"
+canonicalSha256: "7be3ba5e6bfd9848"
 ---
 
-# Frontend'e genel bakış {#frontend-overview}
+# Frontend genel bakışı {#frontend-overview}
 
-> **Sunucu tarafındaki** Netron, doğrudan Titan'ın içinde yer alır
-> (dört aktarım katmanının tümünü içeren `@omnitron-dev/titan/netron`). Bu bölüm **tarayıcı tarafını** ele alır.
+> **Sunucu tarafı** Netron, Titan'ın kendi içinde yaşar
+> (`@omnitron-dev/titan/netron`, dört aktarımın tamamı dahil).
+> Bu bölüm **tarayıcı tarafını** kapsar.
 
 Tarayıcı tarafı paketleri:
 
-| Paket | Rol | Çatı | Boyut |
-| ----- | --- | ---- | ----- |
-| [`@omnitron-dev/netron-browser`](./netron/browser.md) | RPC aktarımı (HTTP + WebSocket), ara katman (middleware), kimlik doğrulama, çoklu arka uç havuzu | **Çatıdan bağımsız** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
+| Paket | Görev | Framework | Boyut |
+| ----- | ----- | --------- | ----- |
+| [`@omnitron-dev/netron-browser`](./netron/browser.md) | RPC aktarımı (HTTP + WebSocket), ara yazılım, kimlik doğrulama, çoklu arka uç havuzu | **Framework'ten bağımsız** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
 | [`@omnitron-dev/netron-react`](./netron/react.md) | React hook'ları, sorgu/mutasyon önbelleği, kimlik doğrulama korumaları, geliştirici araçları | **Yalnızca React** — netron-browser üzerinde isteğe bağlı katman | ~15 kB gz |
-| [`@omnitron-dev/prism`](./prism/index.md) | Tasarım sistemi: MUI v9 bileşenleri, bloklar, yerleşimler, formlar, hook'lar | **Yalnızca React** (MUI v9 React tabanlıdır) — isteğe bağlı | Seçilen bileşenlere ve eş bağımlılıklara bağlıdır; kullanılmayan modüller atılır |
+| [`@omnitron-dev/prism`](./prism/index.md) | Tasarım sistemi: MUI v9 bileşenleri, bloklar, düzenler, formlar, hook'lar | **Yalnızca React** (MUI v9 React tabanlıdır) — isteğe bağlı | Seçilen bileşenlere ve eş bağımlılıklara bağlıdır; kullanılmayan modüller elenir |
 
 `netron-browser` her yerde çalışır. `netron-react` + `prism` paketlerini
-**yalnızca** React uygulamaları için ekleyin. Vue / Svelte / Solid / Angular / Lit için
-doğrudan `netron-browser` kullanın ve çağrıları kendi çatınızın
-reaktivite yapı taşlarıyla sarmalayın.
+**yalnızca** React uygulamaları için ekleyin. Vue / Svelte / Solid / Angular / Lit
+için doğrudan `netron-browser` kullanın ve çağrıları framework'ünüzün
+reaktivite ilkelleriyle sarmalayın.
 
 ## Nasıl bir araya gelirler {#how-they-compose}
 
@@ -68,11 +69,11 @@ function UsersPage() {
 }
 ```
 
-Üç paket, tek ekran, kod üretimi yok.
+Üç paket, tek ekran, kod üretimi (codegen) yok.
 
 ## Uçtan uca tipler {#end-to-end-types}
 
-Şema dosyası yok, kod üretimi adımı yok, elle senkronizasyon yok.
+Şema dosyası yok, kod üretimi adımı yok, manuel senkronizasyon yok.
 Tek doğruluk kaynağı TypeScript derleyicisidir:
 
 ```typescript
@@ -87,20 +88,23 @@ const { data } = users.findById.useQuery([id]);
 //      ^? User | null | undefined
 ```
 
-Sunucu tarafındaki bir metot imzası değişikliği, aynı `tsc` geçişinde
-tüm çağırıcılarda derlemenin başarısız olmasına neden olur.
+Sunucudaki bir metot imzası değişikliği, aynı `tsc` geçişinde
+her çağıranda derlemenin başarısız olmasına neden olur.
 
-## Sıfırdan bir uygulamayı bağlama {#wiring-an-app-from-scratch}
+## Sıfırdan bir uygulama bağlama {#wiring-an-app-from-scratch}
 
 ```tsx
-import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
-import { AuthProvider }                        from '@omnitron-dev/netron-react/auth';
-import { PrismProvider, ProviderStack }        from '@omnitron-dev/prism/core';
-import { RouterProvider }                      from 'react-router-dom';
+import { NetronReactClient, NetronProvider }       from '@omnitron-dev/netron-react';
+import { AuthenticationClient, MemoryTokenStorage } from '@omnitron-dev/netron-browser';
+import { AuthProvider }                             from '@omnitron-dev/netron-react/auth';
+import { PrismProvider, ProviderStack }             from '@omnitron-dev/prism/core';
+import { RouterProvider }                           from 'react-router-dom';
 
+const auth = new AuthenticationClient({ storage: new MemoryTokenStorage() });
 const client = new NetronReactClient({
   url:       import.meta.env.VITE_API_URL,
   transport: 'http',
+  auth:      { client: auth },
 });
 
 // signIn calls the project's authentication service and returns an AuthResult.
@@ -109,7 +113,7 @@ function App() {
     <ProviderStack
       providers={[
         [NetronProvider, { client }],
-        [AuthProvider, { config: { storage: 'memory' }, onLogin: signIn }],
+        [AuthProvider, { client: auth, onLogin: signIn }],
         [PrismProvider, { defaultSettings: { mode: 'dark' } }],
       ]}
     >
@@ -119,7 +123,10 @@ function App() {
 }
 ```
 
-Yönlendirici, seçilen sayfayı ağ, kimlik doğrulama ve tema sağlayıcılarının içinde işler. `useService`, bağlı arka uç tarafından yayımlanan servisleri çağırır. Kimlik doğrulama API'si, `<AuthGuard>` / `<GuestGuard>` / `<RoleGuard>` / `<PermissionGuard>` rota korumalarıyla birlikte `login` / `logout` (`useAuth()` üzerinden) şeklindedir — tüm API yüzeyi için [netron-react / Kimlik Doğrulama](./netron/auth.md) sayfasına bakın.
+Yönlendirici (router), seçilen sayfayı ağ, kimlik doğrulama ve tema sağlayıcılarının içinde işler. `useService`, bağlı arka uç tarafından yayımlanan servisleri çağırır. Kimlik doğrulama API'si,
+`<AuthGuard>` / `<GuestGuard>` / `<RoleGuard>` / `<PermissionGuard>`
+rota korumalarıyla birlikte `login` / `logout` (`useAuth()` üzerinden) şeklindedir —
+tam yüzey için [netron-react / Kimlik Doğrulama](./netron/auth.md) sayfasına bakın.
 
 ## Kutudan çıktığı haliyle çoklu arka uç {#multi-backend-out-of-the-box}
 
@@ -141,9 +148,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'reports.', backend: 'analytics' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'reports', backend: 'analytics' },
     ],
   },
 });
@@ -158,15 +165,15 @@ const users = useBackendService<UserService>('auth', 'users');
 
 → [netron-react / Çoklu arka uç](./netron/react.md#multi-backend-support).
 
-## Neyin nerede yer aldığı {#what-lives-where}
+## Ne nerede bulunur {#what-lives-where}
 
-| İhtiyacınız… | Başvurun |
-| ------------ | -------- |
+| İhtiyacınız olan… | Kullanacağınız |
+| ----------------- | -------------- |
 | Tema, renkler, tipografi | `@omnitron-dev/prism/theme` |
-| Pano / kimlik doğrulama / veri ızgarası kabuğu | `@omnitron-dev/prism/blocks` |
-| Kenar çubuğu + üst çubuk yerleşimi | `@omnitron-dev/prism/layouts` |
-| Card / Table / Drawer / Form alanı | `@omnitron-dev/prism` veya `@omnitron-dev/prism/components` |
-| Şema duyarlı formlar | `@omnitron-dev/prism/forms` |
+| Gösterge paneli / kimlik doğrulama / veri tablosu kabuğu | `@omnitron-dev/prism/blocks` |
+| Kenar çubuğu + üst çubuk düzeni | `@omnitron-dev/prism/layouts` |
+| Kart / Tablo / Çekmece / Form alanı | `@omnitron-dev/prism` veya `@omnitron-dev/prism/components` |
+| Şema farkında formlar | `@omnitron-dev/prism/forms` |
 | Kalıcı arayüz durumu (kenar çubuğu açık, karanlık mod) | `@omnitron-dev/prism/state` |
 | Düz React hook'ları (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
 | Bileşen içinde tip güvenli RPC çağrısı | `@omnitron-dev/netron-react` içinden `useService` |
@@ -177,31 +184,32 @@ const users = useBackendService<UserService>('auth', 'users');
 | Sekmeler arası kimlik doğrulama senkronizasyonu | `@omnitron-dev/netron-browser` içinden `AuthenticationClient` |
 | Önbellek, yeniden deneme, devre kesici | `@omnitron-dev/netron-browser` (akıcı HTTP arayüzü) / `@omnitron-dev/netron-http-core` |
 
-## Paketleme stratejisi {#bundle-strategy}
+## Bundle stratejisi {#bundle-strategy}
 
-| Aşama | Paket hedefi |
-| ----- | ------------ |
-| İlk çizim (kimlik doğrulama ekranı) | Kimlik doğrulama ekranını ve sağlayıcılarını yükleyin |
-| Kimliği doğrulanmış kabuk | Kimlik doğrulama sonrasında pano yerleşimini ve paylaşılan gezinmeyi ekleyin |
-| Rota başına sayfa | `React.lazy()` ile tembel yükleyin ve üretilen rota parçalarını ölçün |
-| Grafikler / düzenleyici / haritalar | Motorları ve stilleri yalnızca onları kullanan rotalarla birlikte yükleyin |
+| Aşama | Bundle hedefi |
+| ----- | ------------- |
+| İlk boyama (kimlik doğrulama ekranı) | Kimlik doğrulama ekranını ve sağlayıcılarını yükle |
+| Kimliği doğrulanmış kabuk | Kimlik doğrulamadan sonra gösterge paneli düzenini ve paylaşılan gezinmeyi ekle |
+| Rota başına sayfa | `React.lazy()` ile tembel yükleme yap ve üretilen rota parçalarını ölç |
+| Grafikler / düzenleyici / haritalar | Motorları ve stilleri yalnızca onları kullanan rotalarla birlikte yükle |
 
-Kökten ve `@omnitron-dev/prism/components` alt yolundan yapılan adlandırılmış içe aktarmalar
-kullanılmayan modülleri eler. `components/card`, `components/chart`,
-`components/map`, `components/editor` ve `components/emoji-picker` gibi açık alt yollar da
-açık bileşim ve tembel yükleme için kullanılabilir. Yalnızca bildirilen dışa aktarmalar
-herkese açıktır; her kaynak dizini için joker karakter eşlemesi yoktur.
+Kök modülden ve `@omnitron-dev/prism/components` yolundan yapılan adlandırılmış
+içe aktarmalar, kullanılmayan modülleri eler. `components/card`, `components/chart`,
+`components/map`, `components/editor` ve `components/emoji-picker` gibi herkese açık
+alt yollar da açık bileşim ve tembel yükleme için kullanılabilir. Yalnızca bildirilen
+dışa aktarmalar herkese açıktır; her kaynak dizininden joker karakterli (wildcard) bir eşleme yapılmaz.
 
-Gerektiğinde her bileşenin belgelenmiş CSS girişini içe aktarın. CSS,
-üretim çıktısında kalır. Paket arşivi denetimi, basit bir `Card`
-tüketicisinin isteğe bağlı motorları tutmadığını ve seçilen takvim, harita ve
-stil sayfası bağımlılıklarının korunduğunu doğrular. Uygulama genelinde bir boyut garantisi vermez:
-gerçek üretim derlemesinde başlangıç isteklerini, rota parçalarını ve paylaşılan eş bağımlılıkları ölçün.
+Gerekli olduğunda her bileşenin belgelenmiş CSS girişini içe aktarın. CSS,
+üretim çıktısında kalır. Paket arşivi kontrolü, basit bir `Card` tüketicisinin
+isteğe bağlı motorları tutmadığını ve seçilen takvim, harita ve stil sayfası
+bağımlılıklarının korunduğunu doğrular. Uygulama genelinde bir boyut vaadinde
+bulunmaz: gerçek üretim derlemesinde ilk istekleri, rota parçalarını ve paylaşılan
+eş bağımlılıkları ölçün.
 
 ## Üretim referansı {#production-reference}
 
-Omnitron Console (`apps/omnitron/webapp/`), tamamen
-bu üç paket üzerine inşa edilmiştir. ~20 sayfa, çoklu arka uç, tam RBAC,
+Omnitron Console (`apps/omnitron/webapp/`) tamamen bu üç paketten
+oluşturulmuştur. ~20 sayfa, çoklu arka uç, tam RBAC,
 gerçek zamanlı abonelikler, geliştirici araçları — rota haritası için
 [Console](../omnitron/console.md) sayfasına bakın.
 

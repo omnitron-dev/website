@@ -2,19 +2,19 @@
 sidebar_position: 5
 id: "pt-br/tutorial/frontend"
 slug: "/pt-br/docs/tutorial/frontend"
-title: "4. Aplicação Frontend"
+title: "4. Interface frontend"
 description: "Vite + React + Prism + netron-react com tipagem de ponta a ponta."
 locale: "pt-br"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
-# Etapa 4 — Frontend {#step-4-frontend}
+# Passo 4 — Interface frontend {#step-4-frontend}
 
 Ao final: uma aplicação React que faz login e lista usuários usando o
 contrato de serviço do backend — sem geração de código.
 
-## Crie a estrutura do frontend {#scaffold-the-frontend}
+## Crie a estrutura inicial do frontend {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -33,7 +33,7 @@ cd ../..
 
 ## Compartilhe os tipos do serviço {#share-the-service-types}
 
-Compartilhe os contratos da aplicação em um pacote do workspace. A visualização em lista precisa do id, nome e e-mail de cada usuário. A resposta de login carrega adicionalmente as funções (roles) do chamador.
+Compartilhe os contratos da aplicação em um pacote do workspace. A visualização de lista precisa do id, nome e e-mail de cada usuário. A resposta de login carrega adicionalmente os papéis (roles) do chamador.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -74,14 +74,14 @@ export interface UsersService {
 }
 ```
 
-Adicione as declarações de tipos em ambas as aplicações a partir da raiz do workspace.
+Adicione as declarações de tipo às duas aplicações a partir da raiz do workspace.
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-Em `apps/api/`, mantenha os métodos da etapa 2 e verifique a classe em relação ao contrato compartilhado.
+Em `apps/api/`, mantenha os métodos do passo 2 e verifique a classe em relação ao contrato compartilhado.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -93,7 +93,7 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-O servidor de desenvolvimento Vite e a API usam portas diferentes. Em
+O servidor de desenvolvimento do Vite e a API usam portas diferentes. Em
 `apps/web/vite.config.ts`, adicione este campo ao objeto `defineConfig`
 existente. O navegador envia requisições para a origem da web e o Vite encaminha
 o caminho do Netron para o servidor local.
@@ -102,8 +102,8 @@ o caminho do Netron para o servidor local.
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-Declare `server` acima da configuração e inclua-o junto ao
-plugin do React em `defineConfig({ plugins: [react()], server })`. A etapa de
+Declare `server` acima da configuração e inclua-o junto com o
+plugin do React em `defineConfig({ plugins: [react()], server })`. A
 [implantação](./06-deploy.md) define `VITE_API_URL` com o caminho de produção.
 
 ## O cliente {#the-client}
@@ -279,7 +279,7 @@ cd apps/web && pnpm dev
 Abra `http://localhost:5173/`:
 
 1. Redirecionado para `/sign-in`.
-2. Digite `admin@example.com` e a senha que você cadastrou no seed da etapa 3.
+2. Digite `admin@example.com` e a senha que você cadastrou no passo 3.
 3. Redirecionado para `/` — a lista de usuários é renderizada.
 
 ## Observe o fluxo de tipos {#note-the-type-flow}
@@ -292,18 +292,18 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` é `User[] | undefined` — tipado a partir do contrato compartilhado.
-Remova `email` da interface compartilhada `User` e `u.email` na lista
-falhará na verificação de tipos. Restaure o campo e execute o build da web novamente.
+`data` tem o tipo `User[] | undefined` — tipado a partir do contrato compartilhado.
+Remova `email` da interface `User` compartilhada e `u.email` na lista
+falhará na verificação de tipos. Restaure o campo e execute a compilação da web novamente.
 
 ## Verifique o controle de autenticação {#verify-auth-gating}
 
 Substitua `admin@example.com` por um usuário não administrador; você verá
-`FORBIDDEN` do backend, exposto como `error` no
+`FORBIDDEN` vindo do backend, exibido como `error` no
 hook `useQuery`. Para visitantes sem sessão, o fallback de `AuthGuard` renderiza
-`Navigate` para abrir `/sign-in`. A API impõe a função (role) de forma independente.
+`Navigate` para abrir `/sign-in`. A API impõe o papel de forma independente.
 
-## Faça o commit {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -312,9 +312,9 @@ git commit -m "step 4: React UI with end-to-end types"
 
 ## Solução de problemas {#troubleshooting}
 
-| Sintoma | Solução |
-| ------- | ------- |
-| Erro de CORS | Sirva tanto os clientes quanto a API a partir da mesma origem ou configure `cors.origin` do transporte HTTP para a origem exata da aplicação web. |
+| Sintoma | Correção |
+| ------- | -------- |
+| Erro de CORS | Sirva os clientes e a API a partir da mesma origem ou configure `cors.origin` do transporte HTTP para a origem exata da aplicação web. |
 | `data` tipado como `unknown` | Verifique se `@my-platform/api-contracts` está instalado em `apps/web` |
 | `useService` indefinido | Verifique se `<NetronProvider client={client}>` envolve `<App>` |
-| O login tem sucesso, mas a listagem retorna 401 | O gerenciador de autenticação não está anexando o token; verifique a ordem de `AuthProvider` nos provedores |
+| Login tem sucesso, mas listagem retorna 401 | Gerenciador de autenticação não está anexando o token; compartilhe uma única instância de `AuthenticationClient` entre `NetronReactClient({ auth: { client: auth } })` e `<AuthProvider client={auth}>` |

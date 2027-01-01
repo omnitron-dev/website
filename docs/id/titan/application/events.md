@@ -3,15 +3,15 @@ sidebar_position: 5
 id: "id/titan/application/events"
 slug: "/id/docs/titan/application/events"
 title: "Event Aplikasi"
-description: "Event bus framework — event apa saja yang dipicu, apa yang perlu disubscribe, dan apa yang harus diabaikan."
+description: "Event bus framework — event apa saja yang dipicu, mana yang perlu Anda subscribe, dan mana yang sebaiknya diabaikan."
 locale: "id"
 canonicalId: "titan/application/events"
-canonicalSha256: "d561ccfb09d44367"
+canonicalSha256: "62090be699f21db4"
 ---
 
 # Event Aplikasi {#application-events}
 
-Kernel memicu sekumpulan event bertipe melalui event bus `Application`. Lakukan subscribe saat Anda perlu mengamati perilaku framework atau melakukan instrumentasi pada runtime.
+Kernel memancarkan sekumpulan event bertipe melalui event bus `Application`. Lakukan subscribe saat Anda perlu mengamati perilaku framework atau menginstrumentasi runtime.
 
 ## API {#api}
 
@@ -24,37 +24,36 @@ app.once(ApplicationEvent.Started, (data) => { /* … */ });
 app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
 ```
 
-`on`, `once`, dan `off` diketikkan pada nilai enum `ApplicationEvent` (sedangkan `emit` dan `emitAsync` menerima `ApplicationEvent | string`). Handler menerima `(data, meta?)` dengan `meta` membawa metadata event. Nilai kembalian handler akan diabaikan.
+`on`, `once`, dan `off` bertipe nilai enum `ApplicationEvent` (sedangkan `emit` dan `emitAsync` menerima `ApplicationEvent | string`). Handler menerima `(data, meta?)` di mana `meta` membawa metadata event. Nilai kembalian handler diabaikan.
 
-## Event yang dipicu oleh framework {#framework-emitted-events}
+## Event yang dipicu framework {#framework-emitted-events}
 
-| Enum                              | Nilai string             | Payload (seperti yang dipicu oleh kernel)        |
-| --------------------------------- | ------------------------ | ------------------------------------------------ |
-| `ApplicationEvent.Starting`       | `'starting'`             | _(tidak ada)_                                    |
-| `ApplicationEvent.Started`        | `'started'`              | _(tidak ada)_                                    |
-| `ApplicationEvent.Stopping`       | `'stopping'`             | _(tidak ada)_                                    |
-| `ApplicationEvent.Stopped`        | `'stopped'`              | _(tidak ada)_                                    |
-| `ApplicationEvent.Error`          | `'error'`                | `Error` mentah (atau `{ error }` dari bus)       |
-| `ApplicationEvent.ModuleRegistered` | `'module:registered'`  | `{ module }`                                     |
-| `ApplicationEvent.ModuleStarted`  | `'module:started'`       | `{ module }`                                     |
-| `ApplicationEvent.ModuleStopped`  | `'module:stopped'`       | `{ module }`                                     |
-| `ApplicationEvent.ConfigChanged`  | `'config:changed'`       | `{ config }` (rekonfigurasi penuh) atau `{ key, value }` (`setConfig`) |
-| `ApplicationEvent.HealthCheck`    | `'health:check'`         | _(dicadangkan; tidak dipicu oleh kernel itu sendiri)_ |
-| `ApplicationEvent.Signal`         | `'signal'`               | `{ signal }`                                     |
-| `ApplicationEvent.UncaughtException` | `'uncaughtException'` | `{ error }` (atau `{ error, recovered: true }`)    |
-| `ApplicationEvent.UnhandledRejection` | `'unhandledRejection'` | `{ reason, promise }`                          |
-| `ApplicationEvent.StateSave`      | `'state:save'`           | _(tidak ada)_                                    |
-| `ApplicationEvent.ShutdownStart`  | `'shutdown:start'`       | `{ reason, details }`                            |
-| `ApplicationEvent.ShutdownComplete` | `'shutdown:complete'`  | `{ reason, success }`                            |
-| `ApplicationEvent.ShutdownError`  | `'shutdown:error'`       | `{ reason, error }`                              |
-| `ApplicationEvent.ShutdownTaskComplete` | `'shutdown:task:complete'` | `{ task }`                               |
-| `ApplicationEvent.ShutdownTaskError` | `'shutdown:task:error'` | `{ task, error }`                               |
-| `ApplicationEvent.LifecyclePhaseEvent` | `'lifecycle:phase'`   | `LifecyclePhaseEvent` (`{ phase, kind, taskName?, error?, … }`) |
-| `ApplicationEvent.ProcessExit`    | `'process:exit'`         | `{ code }`                                       |
-| `ApplicationEvent.Custom`         | `'custom'`               | bergantung pada pemanggil (emitter)              |
+| Enum                                   | Nilai string               | Payload (seperti yang dipancarkan oleh kernel)                     |
+| -------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
+| `ApplicationEvent.Starting`            | `'starting'`               | _(tidak ada)_                                                      |
+| `ApplicationEvent.Started`             | `'started'`                | _(tidak ada)_                                                      |
+| `ApplicationEvent.Stopping`            | `'stopping'`               | _(tidak ada)_                                                      |
+| `ApplicationEvent.Stopped`             | `'stopped'`                | _(tidak ada)_                                                      |
+| `ApplicationEvent.Error`               | `'error'`                  | `Error` mentah (atau `{ error }` dari bus)                         |
+| `ApplicationEvent.ModuleRegistered`    | `'module:registered'`      | `{ module }`                                                       |
+| `ApplicationEvent.ModuleStarted`       | `'module:started'`         | `{ module }`                                                       |
+| `ApplicationEvent.ModuleStopped`       | `'module:stopped'`         | `{ module }`                                                       |
+| `ApplicationEvent.ConfigChanged`       | `'config:changed'`         | `{ config }` (konfigurasi ulang penuh) atau `{ key, value }` (`setConfig`) |
+| `ApplicationEvent.HealthCheck`         | `'health:check'`           | _(dicadangkan; tidak dipancarkan oleh kernel itu sendiri)_         |
+| `ApplicationEvent.Signal`              | `'signal'`                 | `{ signal }`                                                       |
+| `ApplicationEvent.UncaughtException`   | `'uncaughtException'`      | `{ error }` (atau `{ error, recovered: true }`)                    |
+| `ApplicationEvent.UnhandledRejection`  | `'unhandledRejection'`     | `{ reason, promise }` (atau `{ reason, promise, recovered: true }` untuk rejection operasional yang berhasil dipulihkan) |
+| `ApplicationEvent.StateSave`           | `'state:save'`             | _(tidak ada)_                                                      |
+| `ApplicationEvent.ShutdownStart`       | `'shutdown:start'`         | `{ reason, details }`                                              |
+| `ApplicationEvent.ShutdownComplete`    | `'shutdown:complete'`      | `{ reason, success }`                                              |
+| `ApplicationEvent.ShutdownError`       | `'shutdown:error'`         | `{ reason, error }`                                                |
+| `ApplicationEvent.ShutdownTaskComplete`| `'shutdown:task:complete'` | `{ task }`                                                         |
+| `ApplicationEvent.ShutdownTaskError`   | `'shutdown:task:error'`    | `{ task, error }`                                                  |
+| `ApplicationEvent.LifecyclePhaseEvent` | `'lifecycle:phase'`        | `LifecyclePhaseEvent` (`{ phase, kind, taskName?, error?, … }`)    |
+| `ApplicationEvent.ProcessExit`         | `'process:exit'`           | `{ code }`                                                         |
+| `ApplicationEvent.Custom`              | `'custom'`                 | bergantung pada emitter                                            |
 
-Enum lengkap diekspor sebagai `ApplicationEvent` dari
-`@omnitron-dev/titan/application` atau melalui root barrel.
+Enum lengkap diekspor sebagai `ApplicationEvent` dari `@omnitron-dev/titan/application` atau melalui root barrel.
 
 ## Handler bertipe {#typed-handlers}
 
@@ -68,11 +67,11 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 });
 ```
 
-Tipe data tersebut adalah apa yang sebenarnya dipicu oleh kernel untuk event tersebut; bentuk field yang persis dapat berubah di antara versi minor, sehingga handler yang membaca field bersarang sebaiknya bersifat defensif (gunakan optional chaining).
+Tipe data tersebut adalah tipe yang benar-benar dipancarkan oleh kernel untuk event tersebut; bentuk field pastinya dapat berubah antar versi minor, sehingga handler yang membaca field bersarang dalam sebaiknya bersifat defensif (gunakan optional chaining).
 
 ## Event kustom {#custom-events}
 
-Modul dapat memicu payload kustom pada `ApplicationEvent.Custom` (atau melakukan cast nama event string kustom ke `ApplicationEvent` saat melakukan subscribe, karena `on` / `once` / `off` membatasi tipe parameternya ke `ApplicationEvent` sedangkan `emit` / `emitAsync` menerima `ApplicationEvent | string`):
+Modul dapat memancarkan payload kustom pada `ApplicationEvent.Custom` (atau melakukan cast nama event string kustom ke `ApplicationEvent` saat melakukan subscribe, karena `on` / `once` / `off` membatasi tipe parameternya ke `ApplicationEvent` sementara `emit` / `emitAsync` menerima `ApplicationEvent | string`):
 
 ```typescript
 app.emit(ApplicationEvent.Custom, { type: 'user.created', id, email });
@@ -83,17 +82,13 @@ app.emit('user.created', { id, email });
 app.on('user.created' as ApplicationEvent, (data) => { /* … */ });
 ```
 
-Gunakan secara hemat. Untuk event domain antar layanan, utamakan modul
-[`titan-events`](../modules/events) — modul ini memberi Anda validasi skema,
-pengiriman terjadwal, dan komposisi handler terstruktur.
-Event bus aplikasi ditujukan untuk pensinyalan *tingkat framework* dan
-notifikasi ringan yang bersifat ad-hoc, bukan untuk alur kerja bisnis.
+Gunakan seperlunya saja. Untuk domain event antar layanan, pilih modul [`titan-events`](../modules/events) — modul ini memberi Anda validasi skema, pengiriman terjadwal, dan komposisi handler yang terstruktur. Event bus aplikasi ditujukan untuk pensinyalan *tingkat framework* dan notifikasi ringan ad-hoc, bukan untuk alur kerja bisnis.
 
 ## Subscription umum {#common-subscriptions}
 
-### Waktu boot {#boot-timing}
+### Pencatatan waktu boot {#boot-timing}
 
-`Started` tidak membawa payload — baca `app.uptime` (ms sejak mulai) pada saat event dipicu:
+`Started` tidak membawa payload — baca `app.uptime` (ms sejak mulai) tepat saat event dipicu:
 
 ```typescript
 app.on(ApplicationEvent.Started, () => {
@@ -136,24 +131,25 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 ## Jaminan urutan event {#event-ordering-guarantees}
 
 - Event framework untuk fase yang sama dipicu sesuai urutan dependensi
-  (sama seperti hook itu sendiri).
-- Event yang dipicu dari dalam sebuah handler akan diantrekan; event tersebut berjalan setelah
-  handler saat ini selesai dieksekusi.
-- `emit` **tidak** menunggu (await) handler. Untuk koordinasi sinkron,
+  (sama seperti hook-nya sendiri).
+- Event yang dipancarkan dari dalam sebuah handler dikirim secara **sinkron
+  dan re-entrant** (tidak ada antrean internal — listener untuk event bersarang
+  langsung berjalan sebelum `emit()` kembali ke handler luar).
+- `emit` **tidak** melakukan await terhadap handler. Untuk koordinasi sinkron,
   gunakan lifecycle hook sebagai gantinya.
 
 ## Anti-pattern {#anti-patterns}
 
 - **Mengubah state aplikasi dari dalam handler.** Handler adalah
-  observer. Jika Anda mendapati diri Anda memulai / menghentikan provider
-  dari sebuah handler, kemungkinan besar yang Anda butuhkan adalah lifecycle hook.
-- **Pekerjaan asinkron berdurasi panjang di dalam handler.** Handler tidak
-  ditunggu (awaited). Handler `async` yang melakukan pekerjaan berat akan tetap berjalan, tetapi
-  event bus tidak akan menunda event berikutnya untuk menunggunya. Untuk pekerjaan
-  yang memakan waktu lama, gunakan job terjadwal dan picu job tersebut dari dalam handler.
-- **Memperlakukan event pengguna sebagai mekanisme transport.** Event bus
-  aplikasi bersifat dalam proses (in-process) dan tidak memiliki jaminan pengiriman. Untuk
+  observer. Jika Anda mendapati diri Anda menyalakan / menghentikan provider
+  dari dalam handler, kemungkinan besar yang Anda butuhkan adalah lifecycle hook.
+- **Pekerjaan asinkron berdurasi lama di dalam handler.** Handler tidak
+  ditunggu (awaited). Handler `async` yang melakukan pekerjaan berat akan tetap berjalan,
+  tetapi event bus tidak akan menunda event berikutnya untuk menunggunya. Untuk
+  pekerjaan yang memakan waktu lama, gunakan pekerjaan terjadwal dan picu dari handler.
+- **Memperlakukan event pengguna sebagai transport.** Event bus aplikasi
+  bersifat in-process dan tidak memiliki jaminan pengiriman. Untuk
   event lintas proses, gunakan `titan-events` melalui redis atau modul
   notifikasi.
 
-[Mendefinisikan modul](../modules-system/defining-modules.md) menjelaskan di mana harus mendaftarkan provider yang memicu dan menangani event.
+[Mendefinisikan modul](../modules-system/defining-modules.md) menjelaskan di mana mendaftarkan provider yang memancarkan dan menangani event.

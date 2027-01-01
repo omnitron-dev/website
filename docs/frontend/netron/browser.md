@@ -168,25 +168,23 @@ events and retry policies. For per-read caching and deduplication see the
 
 ```typescript
 interface UserService {
-  findById(id: string):                    Promise<User>;
-  list(filter: UserFilter):                Promise<User[]>;
-  create(input: CreateUser):               Promise<User>;
-  subscribe(filter: UserFilter):           AsyncIterable<UserEvent>;
+  findById(id: string):      Promise<User>;
+  list(filter: UserFilter):  Promise<User[]>;
+  create(input: CreateUser): Promise<User>;
 }
 
 const users = client.service<UserService>('users');
 
 await users.findById('u_42');           // Promise<User>
 await users.create({ email: '...' });   // Promise<User>
-
-for await (const evt of users.subscribe({ tier: 'pro' })) {
-  console.log(evt);                       // streamed over WS
-}
 ```
 
 The proxy is a `Proxy` that resolves any property access into an
-RPC call against the named service. No code generation required —
-your shared `.d.ts` is enough.
+RPC `invoke(...)` call returning a `Promise` against the named service
+(it does not return an `AsyncIterable` — for server-pushed subscriptions over
+WebSocket, use `WebSocketClient.runTask(CORE_TASK_SUBSCRIBE, ...)`,
+`WebSocketPeer`, or `useSubscription` from `@omnitron-dev/netron-react`). No
+code generation required — your shared `.d.ts` is enough.
 
 To avoid repeating string service names and generics across server and client,
 pass a shared `ServiceDescriptor.of<T>(name, version?)` from
@@ -214,7 +212,7 @@ export async function readCatalogItem(url: string, id: string) {
 
 ```typescript
 const desc = await client.getServiceDescriptor('users');
-// desc.methods, desc.subscriptions, desc.types, ...
+// desc.name, desc.version, desc.methods
 ```
 
 Useful for building generic UIs that inspect a service at
@@ -368,10 +366,11 @@ peer.setCacheManager(cache);
 cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
-> **Note:** `createClient`'s `http.caching` / `http.cacheTTL`
-> options are currently inert — the basic `HttpClient` does not
-> cache. Use the fluent interface (or netron-react's query cache —
-> see [Caching](./caching.md)) for response caching.
+> **Note:** `NetronClientOptions.http` (`createClient`) has no built-in
+> caching options (`{ redirect?, retry?, maxRetries? }` only); only multi-backend
+> `HttpBackendOptions` retains inert legacy `caching`/`cacheTTL`/`batching` fields.
+> Use the fluent interface (`HttpCacheManager`) or `netron-react`'s query cache
+> (see [Caching](./caching.md)) for response caching.
 
 `LRUCache` (from `@omnitron-dev/netron-browser/utils`) is a
 general-purpose bounded cache utility — not a request cache
@@ -544,28 +543,30 @@ auth, and the React provider.
 
 ## Errors {#errors}
 
-Server-side `TitanError` subclasses arrive as the same class on
-the client — wire format preserves the constructor name and
-`code`:
+Error shapes depend on the transport layer you use:
+
+- **Default `HttpClient`** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })`, and HTTP `MultiBackendClient`) throws a plain `Error` typed as the interface `HttpRefusalError` (`{ status?, code?, details?, retryAfterMs? }`, exported as a type only — not a runtime class) for server rejections, and plain `Error` with `code: 'TIMEOUT'` or `code: 'NETWORK_ERROR'` for client timeouts and network failures. Over HTTP RPC, `code` is either a string HTTP status (`'404'`, `'401'`) or a business `details.errorCode`.
+- **Binary `WebSocketClient`** and the lower-level fluent **`HttpRemotePeer` / `HttpConnection`** reconstruct `TitanError` instances (with numeric `ErrorCode`) and throw `NetworkError` / `TimeoutError`.
+
+Use `errorStatus(e)` from `@omnitron-dev/netron-browser/middleware` (or check `(e as HttpRefusalError).status` alongside `e instanceof TitanError`) so code works across both HTTP and WebSocket transports:
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
 
 try {
   await users.findById('missing');
 } catch (e) {
-  if (!(e instanceof TitanError)) throw e;
-
-  switch (e.code) {
-    case ErrorCode.NOT_FOUND:        return null;
-    case ErrorCode.UNAUTHORIZED:     return triggerReauth();
+  switch (errorStatus(e)) {
+    case ErrorCode.NOT_FOUND:         return null;
+    case ErrorCode.UNAUTHORIZED:      return triggerReauth();
     case ErrorCode.TOO_MANY_REQUESTS: return scheduleRetry(e);
     default:                          throw e;
   }
 }
 ```
 
-→ See [Titan / Errors catalog](../../titan/modules/errors-catalog.mdx)
+→ See [Error handling](./errors.md) and [Titan / Errors catalog](../../titan/modules/errors-catalog.mdx)
 for the full code reference.
 
 ## Subpaths {#subpaths}
@@ -605,14 +606,10 @@ can ship just the transport you use (HTTP-only: ~12 kB).
 
 ## Examples {#examples}
 
-The package ships runnable examples at
-`packages/netron-browser/examples/` covering:
-
-- Basic HTTP usage
-- WebSocket subscriptions
-- Authentication flow
-- Multi-backend routing
-- Custom middleware
+`packages/netron-browser/examples/readable-stream-example.ts` demonstrates
+binary WebSocket `ReadableStream` consumption; see [Transports](./transports.md),
+[Auth](./auth.md), [Multi-backend](./multi-backend.md) and
+[Middleware](./middleware.md) for HTTP, authentication and routing recipes.
 
 ## Best practices {#best-practices}
 

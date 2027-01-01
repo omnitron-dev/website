@@ -151,9 +151,10 @@ load balancers, and the Omnitron orchestrator.
 
 Phased graceful shutdown. Tasks declare a priority, a timeout, and a
 critical flag; the priority is bucketed into one of three phases
-(`pre-stop → stop-runtime → dispose`). The coordinator runs each phase
-to completion (or timeout), then proceeds to the next. Hard exit after
-the last phase.
+(`pre-stop → stop-runtime → dispose`). If any phase or task deadline expires,
+`LifecycleController` aborts shutdown immediately with `LifecycleTimeoutError`
+rather than proceeding to subsequent phases, while the global watchdog enforces
+a hard exit.
 
 → Reference: [Shutdown](../application/shutdown.md)
 
@@ -161,8 +162,10 @@ the last phase.
 
 Binds OS signals (`SIGTERM`, `SIGINT`, `SIGHUP`), sets up uncaught
 exception / unhandled rejection handlers, and exposes runtime metrics
-(`uptime`, `memoryUsage`, `cpuUsage`, `pid`). Disable with
-`disableGracefulShutdown: true` if you embed Titan in a larger process.
+(`uptime`, `memoryUsage`, `cpuUsage`, `pid`). Disable OS signal and fatal-error
+binding with `processHandlers: false` if you embed Titan in a larger process or
+test harness (`disableGracefulShutdown: true` is separate and only skips seeding
+default shutdown tasks).
 
 ### Service Exposer {#service-exposer}
 
@@ -194,8 +197,9 @@ depending on what it needs.
 
 | Concern                             | Subpath                                   |
 | ----------------------------------- | ----------------------------------------- |
-| Application + lifecycle             | `@omnitron-dev/titan/application`         |
-| Lifecycle interfaces                | `@omnitron-dev/titan/lifecycle`           |
+| Application + lifecycle hooks (`OnInit`, `OnStart`, `OnStop`, `OnDestroy`) | `@omnitron-dev/titan/application` |
+| Phased shutdown & prepared-work gating (`LifecycleController`, `LifecycleTimeoutError`, `bucketOf`, `PreparedWork`) | `@omnitron-dev/titan/lifecycle` |
+| Shared core interfaces (`ILifecycle`, `IApplication`, `IApplicationOptions`) | `@omnitron-dev/titan/types` |
 | DI container (Nexus)                | `@omnitron-dev/titan/nexus`               |
 | Decorators                          | `@omnitron-dev/titan/decorators`          |
 | Validation                          | `@omnitron-dev/titan/validation`          |
@@ -206,8 +210,10 @@ depending on what it needs.
 | Multi-backend                       | `…/netron/multi-backend`                  |
 | Config module                       | `@omnitron-dev/titan/module/config`       |
 | Logger module                       | `@omnitron-dev/titan/module/logger`       |
+| RLS module & guards                 | `@omnitron-dev/titan/module/rls`          |
+| Diagnostics                         | `@omnitron-dev/titan/diagnostics`         |
 | Tracing                             | `@omnitron-dev/titan/tracing`             |
-| Resilience helpers                  | `@omnitron-dev/titan/utils`               |
+| Resilience & runtime utilities      | `@omnitron-dev/titan/utils`               |
 
 These subpaths are stable. The root (no subpath) re-exports a
 deliberately small surface — the DI decorators, `Application`,

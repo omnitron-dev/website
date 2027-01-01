@@ -6,35 +6,43 @@ title: "Lista de verificación de seguridad"
 description: "Guía de endurecimiento por módulo para despliegues en producción."
 locale: "es"
 canonicalId: "titan/modules/security-checklist"
-canonicalSha256: "dfbcd716808eb9da"
+canonicalSha256: "c715ff24721bbe4e"
 ---
 
 # Lista de verificación de seguridad {#security-checklist}
 
-Una lista de verificación de auditoría por módulo centrada en lo que un atacante o un operador descuidado podría explotar. Úsala antes de exponer un backend de Titan públicamente, durante la preparación de una prueba de penetración o como evidencia de cumplimiento.
+Una lista de verificación de auditoría por módulo centrada en lo que un atacante o
+un operador descuidado podría explotar. Úsala antes de exponer un backend de
+Titan públicamente, durante la preparación de una prueba de penetración o como
+evidencia de cumplimiento.
 
-La lista de verificación a continuación trata cada módulo como independientemente hostil: la casilla se marca igual tanto si estás protegiendo un único pod de API como una flota de 50 pods.
+La lista de verificación a continuación trata cada módulo como hostil de forma independiente:
+la casilla se marca igual tanto si estás asegurando un único pod de API
+como una flota de 50 pods.
 
-## Resumen de la superficie de ataque {#surface-area-overview}
+## Descripción general de la superficie de ataque {#surface-area-overview}
 
 | Módulo                     | Superficie de ataque externa                         | Riesgo principal                               |
 | -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
 | `titan-auth`               | Endpoint de verificación de JWT, URL de JWKS         | Confusión de algoritmos, rotación de claves    |
 | `titan-cache`              | Ninguna directamente (lecturas L1/L2)                | Persistencia de datos sensibles en L2 (Redis)  |
-| `titan-database`           | Ruta de ejecución SQL                                | Inyección, falta de RLS, DSN filtrado          |
+| `titan-database`           | Ruta de ejecución SQL                                | Inyección, falta de RLS, filtración de DSN     |
 | `titan-discovery`          | Escrituras en el registro mediante Redis             | Registro suplantado, contaminación del registro |
-| `titan-events`             | Deserialización de cargas útiles de eventos          | Fuga de PII, manejadores no confiables         |
-| `titan-health`             | JSON de `/healthz/full` (información de la pila)     | Divulgación de información                     |
-| `titan-lock`               | Claves de bloqueo en Redis                           | Bloqueo fijado, suplantación de propiedad      |
+| `titan-events`             | Deserialización de cargas útiles de eventos          | Filtración de PII, manejadores no confiables   |
+| `titan-health`             | JSON de `/healthz/full` (información del stack)      | Divulgación de información                     |
+| `titan-lock`               | Claves de bloqueo en Redis                           | Bloqueo permanente, suplantación de propiedad  |
+| `titan-lumen`              | Documentación publicada, RPC de edición en vivo, herramientas MCP | Acceso no autorizado a borradores, parches sobredimensionados |
+| `titan-mailer`             | Transporte SMTP, outbox transaccional                | Inyección de cabeceras, degradación de STARTTLS, registros con PII |
 | `titan-metrics`            | Exposición de `/metrics` + almacenamiento            | Abuso de cardinalidad, PII en etiquetas        |
-| `titan-notifications`      | Webhooks salientes, cola de canales                  | Falsificación de webhooks, inyección en plantillas |
+| `titan-notifications`      | Webhooks salientes, cola de canales                  | Falsificación de webhooks, inyección de plantillas |
 | `titan-pm`                 | Parámetros de creación de procesos hijos             | Secretos filtrados en argv, herencia de descriptores de archivo |
-| `titan-ratelimit`          | Estado por clave                                     | Suplantación de IP sin proxy de confianza      |
+| `titan-ratelimit`          | Estado por clave                                     | Suplantación de IP sin proxy confiable         |
 | `titan-redis`              | Cliente directo de Redis                             | AUTH en texto plano, espacios de claves compartidos |
 | `titan-scheduler`          | Expresiones cron almacenadas                         | Cron no confiable → carga forzada              |
+| `titan-storage`            | Raíz del sistema de archivos local, endpoint S3 y URL firmadas | Traversal de rutas, desvío de destino, filtración de claves |
 | `titan-telemetry-relay`    | Archivo WAL, mensajes de transporte                  | Permisos de archivo, transporte sin firmar     |
-| `config` (integrado)       | Orígenes de configuración                            | Secretos en valores predeterminados confirmados |
-| `logger` (integrado)       | Sumideros de registros                               | PII en registros estructurados                 |
+| `config` (integrado)       | Fuentes de configuración                             | Secretos en valores predeterminados confirmados en el repositorio |
+| `logger` (integrado)       | Destinos de registro (sinks)                         | PII en registros estructurados                 |
 
 ## Endurecimiento por módulo {#per-module-hardening}
 
@@ -42,34 +50,34 @@ La lista de verificación a continuación trata cada módulo como independientem
 
 <span class="module-badge">oficial · @omnitron-dev/titan-auth</span>
 
-- [ ] **Algoritmo fijado explícitamente.** Nunca aceptes lo que
-  declare el JWT entrante; configura `algorithm: 'RS256'` (o
-  `'ES256'` / `'HS256'`) y hazlo cumplir. La historia de la especificación JWT
-  está plagada de CVE por confusión de algoritmos.
+- [ ] **Algoritmo fijado explícitamente.** Nunca aceptes lo que declare el
+  JWT entrante; configura `algorithm: 'RS256'` (o
+  `'ES256'` / `'HS256'`) y hazlo cumplir. La historia de la especificación JWT está
+  plagada de CVE por confusión de algoritmos.
 - [ ] **Longitud y origen del secreto JWT.** Secretos HS256 ≥ 32 bytes,
-  cargados desde un gestor de secretos; nunca desde un archivo confirmado en el repositorio ni
+  cargados desde un gestor de secretos — nunca desde un archivo confirmado ni desde
   un valor predeterminado.
 - [ ] **Rotación de JWKS compatible.** Para RS256/ES256, configura
   `jwksUrl` con un TTL de caché corto (≤ 1 h) para que las claves revocadas
   se propaguen.
-- [ ] **Registro `verificationKeys` para la rotación de HS256.** Agrega nuevas
-  claves antes de emitir tokens con ellas; elimina las claves antiguas solo después de que
-  expiren todos los tokens en tránsito.
+- [ ] **Registro `verificationKeys` para rotación HS256.** Añade las claves
+  nuevas antes de emitir tokens con ellas; elimina las claves antiguas solo después de
+  que expiren todos los tokens en curso.
 - [ ] **TTL de caché de tokens ≤ vida útil del token.** Las verificaciones en caché
-  omiten la obtención de JWKS; nunca almacenes en caché más tiempo que el `exp` del token.
-- [ ] **Desfase de reloj acotado.** `clockTolerance` (segundos, o una cadena
-  de jose como `'5s'`) tiene un valor predeterminado de **0** —no se permite ningún desfase—, por lo que
-  un token de un servidor cuyo reloj esté ligeramente adelantado falla su
-  comprobación `nbf`/`iat` y uno que expire en este instante falla `exp`. Configúralo
-  solo tan amplio como lo requiera la disciplina de reloj de la flota: esa ventana es
+  omiten la consulta a JWKS; nunca almacenes en caché más allá del `exp` del token.
+- [ ] **Desviación de reloj acotada.** `clockTolerance` (segundos, o una cadena
+  de jose como `'5s'`) tiene por defecto el valor **0** — no se permite ninguna desviación en absoluto, por lo que
+  un token procedente de un servidor cuyo reloj va ligeramente adelantado falla su
+  comprobación `nbf`/`iat` y uno que expira en este instante falla `exp`. Ajústalo
+  solo tan amplio como requiera la disciplina de reloj de la flota: la ventana es
   también el tiempo durante el cual un token expirado sigue siendo utilizable.
 - [ ] **`audience` e `issuer` exigidos.** Ambas opciones deben estar
   pobladas; de lo contrario, cualquier token bien firmado de cualquier servicio
   se autentica.
-- [ ] **`InvalidTokenError` / `TokenExpiredError` sin registrar
+- [ ] **`InvalidTokenError` / `TokenExpiredError` no registrados con
   el cuerpo del token.** Registra únicamente `code` y `kid`.
-- [ ] **Sin JWT en las URL.** Usa el encabezado `Authorization: Bearer`.
-  Las URL terminan en registros de proxy, historial del navegador y encabezados referer.
+- [ ] **Sin JWT en URLs.** Usa la cabecera `Authorization: Bearer`.
+  Las URLs terminan en registros de proxies, historial del navegador y cabeceras referer.
 
 ### `titan-cache` {#titan-cache}
 
@@ -78,16 +86,16 @@ La lista de verificación a continuación trata cada módulo como independientem
 - [ ] **Define la retención de datos en caché.** L2 es el adaptador configurado, no
   necesariamente Redis. Verifica su persistencia, copias de seguridad y controles de acceso antes de
   colocar datos sensibles allí. El estado de autenticación necesita un almacén autoritativo,
-  no solo una caché propensa a expulsiones.
+  no solo una caché propensa a desalojos.
 - [ ] **Espacios de nombres de claves por inquilino.** `users:{tenantId}:{userId}` —
-  nunca un `users:{userId}` sin calificar si tienes datos multiinquilino.
+  nunca un simple `users:{userId}` si tienes datos multi-inquilino.
 - [ ] **TTL siempre configurado.** Configura `defaultTtl`; las claves sin límite
   permanecen indefinidamente.
-- [ ] **Protección contra estampidas de caché.** Reutiliza `createCacheGetOrSet(cache)` o un
+- [ ] **Protección contra estampida de caché.** Reutiliza `createCacheGetOrSet(cache)` o un
   método `getOrSet` multinivel. El vuelo único (single-flight) es local al proceso; no
   coordina efectos secundarios externos entre réplicas.
-- [ ] **Sin claves de caché a partir de entradas del usuario sin hash ni límite de longitud.**
-  Las claves de varios MB son un vector de DoS contra la propia caché.
+- [ ] **Sin claves de caché procedentes de entrada del usuario sin hash ni límite de longitud.**
+  Las claves de varios MB son un vector de denegación de servicio (DoS) contra la propia caché.
 
 ### `titan-database` {#titan-database}
 
@@ -95,99 +103,101 @@ La lista de verificación a continuación trata cada módulo como independientem
 
 - [ ] **Solo consultas parametrizadas.** El constructor de consultas Kysely está
   parametrizado por defecto. Si recurres a `sql.raw()`,
-  valida las entradas mediante una lista blanca.
-- [ ] **RLS habilitado en tablas multiinquilino.** Usa
-  `defineRLSSchema` + `rlsPlugin`; no confíes en cláusulas WHERE en la capa de aplicación
-  para hacer cumplir el aislamiento.
+  usa una lista blanca para las entradas.
+- [ ] **RLS habilitado en tablas multi-inquilino.** Usa
+  `defineRLSSchema` + `rlsPlugin` — no dependas de cláusulas WHERE en la capa
+  de aplicación para hacer cumplir el aislamiento.
 - [ ] **`validateColumnNames` en consultas dinámicas.** Cuando los nombres de
-  columna provengan de una solicitud, usa
-  [`validateColumnNames`](./database.mdx) para bloquear inyecciones.
-- [ ] **DSN desde un gestor de secretos.** `connectionString` debe
+  columnas provengan de una petición, usa
+  [`validateColumnNames`](./database.mdx) para bloquear la inyección.
+- [ ] **DSN desde gestor de secretos.** `connectionString` debe
   resolverse mediante `ConfigService` desde una fuente de secretos, no como un literal
   en el código.
-- [ ] **Usuario de base de datos con privilegios mínimos.** La aplicación se conecta como un rol con
-  solo los privilegios que necesita; las migraciones se ejecutan como un rol separado.
+- [ ] **Usuario de BD con mínimos privilegios.** La aplicación se conecta con un rol que
+  solo tiene los privilegios que necesita; las migraciones se ejecutan con un rol separado.
 - [ ] **`enableDatabaseIndicator: true`** en `titan-health` para que la
-  sonda detecte una base de datos caída antes de que el balanceador de carga siga enrutando tráfico.
-- [ ] **Cifrado de copias de seguridad.** Fuera del alcance aquí, pero: claves de cifrado
-  rotadas, copias fuera del sitio y simulacros de restauración.
+  sonda detecte una BD caída antes de que el balanceador de carga siga enrutando tráfico.
+- [ ] **Cifrado de copias de seguridad.** Fuera del alcance aquí, pero: claves de
+  cifrado rotadas, copias fuera del sitio, simulacros de restauración.
 
 ### `titan-discovery` {#titan-discovery}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-discovery</span>
 
 - [ ] **ACL de Redis en el prefijo de descubrimiento.** El usuario de Redis del pod
-  tiene `HSET`/`EXPIRE`/`PUBLISH` únicamente en `titan:discovery:*` —sin
+  solo tiene `HSET`/`EXPIRE`/`PUBLISH` en `titan:discovery:*` — sin
   acceso a todo el espacio de claves.
 - [ ] **Segmentación de red.** El Redis de descubrimiento es
   interno al clúster; nunca accesible desde la red pública.
-- [ ] **TTL del latido (heartbeat) ≥ 3 × intervalo.** La expulsión prematura del
-  registro provoca reconexiones masivas cuando un pod está lento,
-  no muerto.
+- [ ] **TTL de latido (heartbeat) ≥ 3 × intervalo.** Una expulsión prematura del
+  registro provoca reconexiones en avalancha cuando un pod va lento,
+  no cuando está muerto.
 - [ ] **`clientMode: true` para consumidores de solo lectura.** Ningún pod que
   no aloje servicios debería poder registrar nodos falsos.
-- [ ] **No expongas `discovery@…` por RPC público.** La topología interna
-  es información sensible.
+- [ ] **Restringe el acceso a Redis de descubrimiento y los envoltorios RPC personalizados.**
+  `titan-discovery` no expone un servicio Netron RPC integrado; si envuelves
+  `DiscoveryService` en tus propios endpoints RPC, restríngelos a operadores/administradores
+  porque la topología interna es información sensible.
 
 ### `titan-events` {#titan-events}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-events</span>
 
-- [ ] **Validación de esquemas en cada canal de eventos.** Las cargas útiles sin tipado
-  de un servicio a otro constituyen una superficie de ataque amplia.
-- [ ] **Sin PII en los eventos.** Los eventos suelen registrarse o persistirse
-  en el historial; asume que cualquier carga útil puede terminar en un SIEM.
-- [ ] **Concurrencia acotada por manejador.** Un manejador lento no debería
-  generar contrapresión en todo el bus; usa la opción de concurrencia por manejador.
-- [ ] **TTL del historial acotado.** `enableHistory: true` sin TTL
-  es una vía de crecimiento ilimitado de memoria.
+- [ ] **Validación de esquema en cada canal de eventos.** Las cargas útiles sin tipar
+  de un servicio a otro constituyen una amplia superficie de ataque.
+- [ ] **Sin PII en eventos.** Los eventos suelen registrarse o persistirse
+  en el historial — asume que cualquier carga útil puede terminar en un SIEM.
+- [ ] **Concurrencia de manejadores acotada.** Un manejador lento no debería
+  generar contrapresión sobre todo el bus — usa la opción de concurrencia por manejador.
+- [ ] **TTL de historial acotado.** `history: { enabled: true, ttl }` sin límite de TTL
+  o `maxSize` es una vía de crecimiento de memoria sin límite.
 
 ### `titan-health` {#titan-health}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-health</span>
 
-- [ ] **`/healthz` y `/readyz` expuestos; JSON completo restringido.** La salida
-  detallada de `check()` revela nombres de componentes, mensajes de error
-  y la topología: solo para operadores.
-- [ ] **`enableRpcService: false`** si sirves las sondas por HTTP
-  y no quieres inspección por RPC.
-- [ ] **Tiempo de espera del indicador configurado.** Un indicador colgado bloquea
-  toda la sonda; configura `timeout` ≤ período de la sonda (5 s por defecto).
-- [ ] **Sin secretos en los mensajes de los indicadores.** No devuelvas el DSN
+- [ ] **`/healthz` y `/readyz` expuestos; JSON completo restringido.** La
+  salida detallada de `check()` revela nombres de componentes, mensajes de
+  error y la topología — solo para operadores.
+- [ ] **`enableRpcService: false`** si sirves sondas por HTTP
+  y no deseas inspección por RPC.
+- [ ] **Tiempo de espera de indicadores configurado.** Un indicador bloqueado detiene
+  toda la sonda — establece `timeout` ≤ período de la sonda (por defecto 5 s).
+- [ ] **Sin secretos en mensajes de indicadores.** No devuelvas el DSN
   en un mensaje de «database unhealthy».
 
 ### `titan-lock` {#titan-lock}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-lock</span>
 
-- [ ] **TTL siempre configurado.** Un titular que falle no debe dejar el bloqueo
-  fijado para siempre. Configura el TTL al tiempo de trabajo creíble más largo + margen.
-- [ ] **UUID de propiedad exigido.** `acquireLock(key, ttlMs)` devuelve
-  un `lockId` (UUID) generado; devuélvelo a `releaseLock(key,
+- [ ] **TTL siempre configurado.** Un titular que falle no debería mantener el bloqueo
+  fijo para siempre. Establece el TTL al mayor tiempo de trabajo creíble + margen.
+- [ ] **UUID de propiedad obligatorio.** `acquireLock(key, ttlMs)` devuelve
+  un `lockId` (UUID) generado; pásalo de vuelta a `releaseLock(key,
   lockId)` / `extendLock(key, lockId, ttlMs)`. Los scripts Lua incluidos
-  verifican el `lockId` al liberar. Nunca liberes directamente con
-  `DEL key`. Prefiere `withLock(key, fn)` para que la liberación sea
+  verifican el `lockId` al liberar. Nunca liberes con
+  `DEL key` directamente. Prefiere `withLock(key, fn)` para que la liberación sea
   automática.
 - [ ] **Extiende, no reinicies.** Usa `extendLock(key, lockId, ttlMs)`
-  para prolongar el TTL periódicamente mientras sigues teniendo el bloqueo; no
-  liberes y vuelvas a adquirir, ya que provoca condiciones de carrera.
-- [ ] **Granularidad del bloqueo.** Un único bloqueo global por recurso es
-  más limpio que una jerarquía; las cadenas profundas de bloqueos invitan a interbloqueos (deadlocks).
+  para prolongar el TTL periódicamente mientras aún mantienes el bloqueo; no
+  liberes y vuelvas a adquirir, ya que es propenso a condiciones de carrera.
+- [ ] **Granularidad de bloqueos.** Un único bloqueo global por recurso es
+  más limpio que una jerarquía; las cadenas profundas de bloqueos propician interbloqueos (deadlocks).
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-metrics</span>
 
 - [ ] **Política de acceso para cualquier ruta de métricas.** Si la aplicación expone métricas
-  en texto por HTTP, restringe el acceso a lectores operacionales. El módulo suministra la
-  salida de texto, pero no instala un endpoint `/metrics`.
-- [ ] **Sin PII en los valores de etiquetas.** `{ userId }` crea una serie
-  nueva por usuario: tanto una explosión de cardinalidad como una fuga de PII.
-  Mantén las etiquetas en `tier`, `region`, `status`.
+  en texto sobre HTTP, restringe el acceso a lectores operacionales. El módulo proporciona
+  salida en texto pero no instala un endpoint `/metrics`.
+- [ ] **Sin PII en valores de etiquetas.** `{ userId }` crea una
+  serie nueva por usuario — tanto una explosión de cardinalidad como una filtración de PII.
+  Limita las etiquetas a `tier`, `region`, `status`.
 - [ ] **`appName` del recopilador y `labels.app` personalizado configurados.** Las métricas sin etiquetar de múltiples servicios
   colisionan.
-- [ ] **Acceso controlado al backend de almacenamiento.** Las métricas respaldadas por Postgres
-  dan a quien tenga acceso a la base de datos visibilidad histórica completa.
+- [ ] **Acceso controlado al backend de almacenamiento.** Las métricas respaldadas por
+  Postgres otorgan visibilidad histórica completa a quien tenga acceso a la BD.
 
 ### `titan-notifications` {#titan-notifications}
 
@@ -195,72 +205,106 @@ La lista de verificación a continuación trata cada módulo como independientem
 
 - [ ] **Secreto de firma de webhook rotado.** Configura
   `webhookConfig.signatureSecret` y verifícalo en el receptor.
-- [ ] **Tiempo de espera de webhook acotado.** 5 s por defecto; nunca esperes
-  indefinidamente a un endpoint de terceros.
+- [ ] **Tiempo de espera de webhook acotado.** Por defecto 5 s; nunca esperes
+  indefinidamente en un endpoint de terceros.
 - [ ] **Entrada del motor de plantillas escapada.** Las plantillas reciben
   datos controlados por el atacante mediante `payload.data`; asegúrate de que el
   motor de plantillas escape según el contexto (HTML para correo electrónico,
   texto plano para SMS).
-- [ ] **Límite de frecuencia por destinatario.** Configura
+- [ ] **Límite de tasa por destinatario.** Configura
   `rateLimiterConfig.defaultLimits` para que una cuenta comprometida no pueda
-  enviar spam al mundo a través de tu servicio.
+  enviar spam masivo a través de tu servicio.
 - [ ] **Preferencias respetadas antes del envío.** `IPreferenceStore`
-  debe comprobar las cancelaciones de suscripción / ventanas de «no molestar» (DND) antes de la entrega, no
+  debe comprobar bajas / ventanas de no molestar (DND) antes de la entrega, no
   después.
-- [ ] **Acceso controlado a la DLQ.** `subscribeToDLQ()` /
-  `requeueFromDLQ()` exponen cargas útiles no entregadas: solo para operadores.
+- [ ] **Acceso a DLQ controlado.** `subscribeToDLQ()` /
+  `requeueFromDLQ()` exponen cargas útiles no entregadas — solo para operadores.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-pm</span>
 
-- [ ] **Secretos mediante env, no argv.** Los argumentos de proceso aparecen en
-  `ps`, `/proc/<pid>/cmdline` y en los volcados de fallos. Pasa los secretos mediante
+- [ ] **Secretos mediante variables de entorno, no `argv`.** Los argumentos de los procesos aparecen en
+  `ps`, `/proc/<pid>/cmdline` y volcados de fallos. Pasa los secretos mediante
   `env: { SECRET: '...' }`.
-- [ ] **`stdio` ignorado o redirigido mediante pipe, nunca `'inherit'` para procesos hijos
-  que manejen secretos.** La herencia filtra la salida del hijo hacia el
-  stdout del padre.
+- [ ] **`stdio` ignorado o redirigido por tubería, nunca `'inherit'` para procesos hijos
+  que manejan secretos.** La herencia filtra la salida del hijo hacia el
+  `stdout` del padre.
 - [ ] **Límites de reinicio configurados.** Sin `maxRestarts`, un bucle de fallos
-  constituye un vector de DoS de CPU contra el supervisor.
+  constituye un vector de denegación de servicio (DoS) de CPU contra el supervisor.
 - [ ] **Comando de comprobación de estado acotado.** No existe
-  `healthCheckTimeout`. La monitorización por proceso acepta
+  `healthCheckTimeout`. La supervisión por proceso acepta
   `health: { interval, timeout, retries }` (tiempo de espera predeterminado de 5000 ms);
-  la propia comprobación del pool no tiene un campo de tiempo de espera propio y, en su lugar,
-  está acotada por el `requestTimeout` del proxy de servicio (30000 ms por defecto),
-  que limita cada RPC. Configura ambos de forma deliberada: el pool serializa sus
-  comprobaciones, por lo que un worker lento retrasa todo el barrido hasta un máximo de
+  la propia comprobación del pool no tiene un campo de tiempo de espera propio y, en su
+  lugar, queda acotada por el `requestTimeout` del proxy de servicio (valor predeterminado: 30000 ms),
+  que limita cada llamada RPC. Configura ambos de forma deliberada: el pool serializa sus
+  comprobaciones, por lo que un worker lento retrasa todo el barrido hasta
   `requestTimeout`.
 - [ ] **Sin rutas de comando no confiables.** `command` debe resolverse a
-  un binario conocido; nunca a una ruta proporcionada por el usuario.
-- [ ] **Audita `pm@1.0.0` si está expuesto.** Control de PM = ejecución de
-  código. Rol de administrador como mínimo; se prefiere TLS mutuo.
+  un binario conocido, nunca a una ruta proporcionada por el usuario.
+- [ ] **Restringe cualquier envoltorio RPC alrededor de `ProcessManager`.** `titan-pm` no
+  expone un servicio RPC `pm@1.0.0` integrado; si tu aplicación expone el control de procesos
+  a través de Netron, exige `admin` (y TLS mutuo / transporte privado), ya que controlar
+  el gestor de procesos equivale a ejecutar código.
+
+### `titan-lumen` {#titan-lumen}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-lumen</span>
+
+- [ ] **Vincula `LumenService` a una política de acceso explícita.** Nunca expongas
+  colecciones internas o en borrador de forma anónima; aplica `AccessFilterService`
+  tanto en la superficie RPC como en la MCP.
+- [ ] **Mantén acotados los límites de bytes para parches y documentos.** Conserva los valores predeterminados
+  `DEFAULT_MAX_PATCH_BYTES` (`256 KiB`) y `DEFAULT_MAX_DOCUMENT_BYTES`
+  (`2 MiB`), o redúcelos según tu carga de trabajo.
+
+### `titan-mailer` {#titan-mailer}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-mailer</span>
+
+- [ ] **Exige TLS / STARTTLS.** No deshabilites la verificación de certificados en la
+  configuración del transporte SMTP de producción.
+- [ ] **Mantén uniformes las respuestas de recuperación de autenticación.** Usa identificadores
+  de entrega opacos y referencias de asunto con clave en lugar de registrar correos electrónicos sin procesar o revelar
+  la existencia de cuentas.
+
+### `titan-storage` {#titan-storage}
+
+<span class="module-badge">oficial · @omnitron-dev/titan-storage</span>
+
+- [ ] **Fija los destinos S3 para tareas sensibles o automatizadas.** Usa
+  `S3Adapter.createVerified` / `assertDestination` con un origen HTTP/HTTPS
+  explícito para que la desviación de configuración no pueda redirigir lecturas ni escrituras.
+- [ ] **Resuelve la autorización antes de llamar al adaptador.** Aplica las reglas de propiedad,
+  prefijos de clave y límites de subida en el código de la aplicación, y asigna al almacenamiento
+  local un directorio raíz exclusivo fuera de los entornos de ejecución sellados.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-ratelimit</span>
 
-- [ ] **Claves por IP detrás de un proxy de confianza.** Usa la IP de cliente
-  proporcionada por el proxy (por ejemplo, `X-Forwarded-For` analizada por un
-  middleware de proxies de confianza), no el par del socket.
-- [ ] **La clave incluye usuario o clave de API cuando hay autenticación.** Una clave
-  basada únicamente en IP penaliza las NAT compartidas.
-- [ ] **`queueEnabled: false` para endpoints sin autenticación.**
-  Poner solicitudes en cola convierte los rechazos en trabajo: un amplificador de DoS.
-- [ ] **Respaldado por Redis en despliegues multipod.** Los límites en memoria son
-  por pod; rotar entre pods permite al atacante reiniciar el contador.
+- [ ] **Claves por IP detrás de un proxy de confianza.** Usa la
+  IP del cliente proporcionada por el proxy (por ejemplo, `X-Forwarded-For` analizada por un
+  middleware de proxies de confianza), no la dirección del par del socket.
+- [ ] **La clave incluye el usuario / clave de API cuando está autenticado.** Una clave
+  basada únicamente en IP penaliza las redes NAT compartidas.
+- [ ] **`queueEnabled: false` para endpoints no autenticados.**
+  Encolar peticiones convierte los rechazos en trabajo pendiente, lo que amplifica ataques DoS.
+- [ ] **Respaldado por Redis en entornos multipod.** Los límites en memoria son
+  por pod; la rotación de pods permite al atacante reiniciar los contadores.
 - [ ] **Espacios de claves distintos por aplicación.** Configura `keyPrefix` para que
-  los distintos servicios no compartan contadores.
+  distintos servicios no compartan contadores.
 
 ### `titan-redis` {#titan-redis}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-redis</span>
 
-- [ ] **TLS hacia Redis gestionado.** Configura `tls: {}` en las opciones del
-  cliente; verifica el certificado.
+- [ ] **TLS hacia Redis gestionado.** Configura `tls: {}` en las opciones del cliente;
+  verifica el certificado.
 - [ ] **Contraseña `AUTH` configurada y rotada.** Obtenida de un gestor de secretos, nunca
   codificada de forma fija.
 - [ ] **Separación de base de datos por responsabilidad.** Caché, colas, límites de tasa, bloqueos,
-  descubrimiento: utiliza índices `db:` separados (consulta la tabla del
+  descubrimiento: índices `db:` separados (consulta la tabla del
   [mapa de módulos](./module-map.mdx#where-redis-sits)).
 - [ ] **`enableReadyCheck` y `lazyConnect` alineados con la
   política de reconexión.**
@@ -268,9 +312,9 @@ La lista de verificación a continuación trata cada módulo como independientem
   `commandQueueMaxLength`, ni en este módulo ni en ioredis.
   Lo que evita el desbordamiento de memoria mientras Redis no es accesible es
   `enableOfflineQueue: false` (hacer que los comandos fallen de inmediato en lugar de
-  almacenarlos en búfer) y `maxRetriesPerRequest`, ambos reenviados a
+  almacenarlos en búfer) y `maxRetriesPerRequest`, ambos pasados directamente a
   ioredis.
-- [ ] **Desactiva comandos peligrosos.** Usa `rename-command` en el servidor
+- [ ] **Deshabilita comandos peligrosos.** Usa `rename-command` en el servidor
   para `FLUSHALL`, `FLUSHDB`, `KEYS` y `CONFIG` en entornos
   compartidos.
 
@@ -278,58 +322,58 @@ La lista de verificación a continuación trata cada módulo como independientem
 
 <span class="module-badge">oficial · @omnitron-dev/titan-scheduler</span>
 
-- [ ] **Sin expresiones cron proporcionadas por el usuario.** Las cadenas `@Cron` las
+- [ ] **Sin expresiones cron proporcionadas por el usuario.** Las cadenas de `@Cron` las
   define el desarrollador. Si aceptas programaciones de usuarios (SaaS
-  multi-tenant), valídalas contra una lista blanca de patrones.
+  multiinquilino), valídalas contra una lista de patrones permitidos.
 - [ ] **Tiempo de ejecución de tareas acotado.** Las tareas de larga duración sin
-  tiempo de espera acumulan ejecuciones omitidas; configura `timeout` por tarea.
-- [ ] **Acceso al backend de persistencia controlado.** Las mismas reglas de acceso
-  que la base de datos: las filas de tareas persistidas revelan qué se ejecuta y
+  tiempo de espera acumulan ejecuciones omitidas; configura `timeout` para cada tarea.
+- [ ] **Acceso controlado al backend de persistencia.** Misma política de
+  acceso que la base de datos: las filas de tareas persistidas revelan qué se ejecuta y
   cuándo.
-- [ ] **Manejadores `@Cron` idempotentes.** La semántica de reproducción de ejecuciones
-  omitidas provoca que algunas tareas se ejecuten dos veces; diseña para ello.
+- [ ] **Manejadores `@Cron` idempotentes.** La semántica de repetición de ejecuciones
+  omitidas hace que algunas tareas se ejecuten dos veces; diseña pensando en ello.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 <span class="module-badge">oficial · @omnitron-dev/titan-telemetry-relay</span>
 
-- [ ] **Permisos de archivo WAL en `0600`.** El WAL contiene cargas útiles de
-  métricas y registros en búfer: WAL legible = observabilidad legible.
+- [ ] **Permisos `0600` en el archivo WAL.** El WAL contiene cargas útiles de
+  métricas y registros en búfer: un WAL legible equivale a observabilidad expuesta.
 - [ ] **Transporte firmado entre productor y agregador.** Ejecútalo
-  sobre un transporte TLS de Netron o un canal con autenticación
+  sobre un transporte Netron con TLS o un canal con autenticación
   mutua.
 - [ ] **Acceso al agregador controlado.** Quien pueda leer el
-  almacenamiento del agregador puede leer la telemetría de todos.
+  almacenamiento del agregador podrá leer la telemetría de todos.
 
 ### `config` (integrado) {#config-built-in}
 
 <span class="module-badge">integrado · @omnitron-dev/titan/module/config</span>
 
 - [ ] **Sin secretos en archivos confirmados en el repositorio.** `config/default.yaml` contiene
-  valores predeterminados; `config/local.yaml` está ignorado en Git; los secretos provienen de
+  valores predeterminados; `config/local.yaml` está ignorado por Git; los secretos provienen de
   variables de entorno o de un gestor de secretos.
-- [ ] **El esquema cubre todas las claves obligatorias.** Una mala configuración debe
-  fallar en el arranque, no en la primera llamada dependiente.
+- [ ] **El esquema cubre todas las claves obligatorias.** Una configuración errónea debe
+  fallar al arrancar, no en la primera llamada dependiente.
 - [ ] **`watchForChanges: false` en producción para cadenas de
-  conexión.** Recargar en caliente una URL de base de datos no volverá a enlazar un pool abierto;
+  conexión.** Recargar en caliente una URL de base de datos no volverá a vincular un pool abierto;
   reserva la recarga en caliente para valores seguros de intercambiar (nivel de registro, indicadores).
-- [ ] **Lee a través de `ConfigService`, nunca `process.env`
-  directamente.** Omite las fuentes en capas y rompe las pruebas.
+- [ ] **Lee a través de `ConfigService`, nunca de `process.env`
+  directamente.** Hacerlo omite las fuentes en capas y rompe las pruebas.
 
 ### `logger` (integrado) {#logger-built-in}
 
 <span class="module-badge">integrado · @omnitron-dev/titan/module/logger</span>
 
 - [ ] **Procesador de censura de PII habilitado.** Configura el
-  procesador de censura para campos que puedan contener datos de correo electrónico, teléfono o
+  procesador de censura para los campos que puedan contener datos de correo electrónico, teléfono o
   tarjeta.
 - [ ] **Nivel de registro adecuado para producción.** `info` o `warn` en
   producción; `debug` solo para investigaciones acotadas en el tiempo.
 - [ ] **Sin secretos sin procesar en `error.message`.** Los errores se capturan
-  y registran; asegúrate de sanear los mensajes con secretos antes de
+  y registran; asegúrate de sanitizar los mensajes que contengan secretos antes de
   lanzarlos.
 - [ ] **Destino configurado para transporte a prueba de manipulaciones.** Transportes firmados
-  y de solo adición para escenarios de cumplimiento normativo.
+  y de solo anexión para escenarios de cumplimiento normativo.
 
 ## Aspectos transversales {#cross-cutting}
 
@@ -337,35 +381,35 @@ La lista de verificación a continuación trata cada módulo como independientem
 
 - [ ] **Puerto de Netron no expuesto públicamente** sin autenticación + TLS.
 - [ ] **Servicios internos del clúster fijados a una VPC privada.**
-- [ ] **Tráfico de salida controlado.** Webhooks salientes y obtención de JWKS
-  en lista blanca.
+- [ ] **Tráfico de salida controlado.** Webhooks salientes y obtenciones de JWKS
+  incluidos en una lista de permitidos.
 
 ### Gestión de secretos {#secrets-management}
 
-- [ ] **Todos los secretos mediante gestor de secretos** (AWS Secrets Manager,
-  Vault, etc.). Nunca en variables de entorno en reposo dentro de imágenes de contenedor.
+- [ ] **Todos los secretos mediante un gestor de secretos** (AWS Secrets Manager,
+  Vault, etc.). No en variables de entorno almacenadas en reposo en imágenes de contenedor.
 - [ ] **Manual operativo de rotación de secretos probado.** Rotar sin
   tiempo de inactividad requiere el soporte multiclave de `titan-auth`,
-  el renombrado de ACL de `titan-redis` y la recarga de `ConfigService`.
+  el cambio de nombre de ACL en `titan-redis` y la recarga de `ConfigService`.
 
 ### Registro de auditoría {#audit-logging}
 
-- [ ] **Acciones de administración registradas con actor y resultado.** Liberación forzada de
-  bloqueos, RPC de administración de PM, envíos manuales de notificaciones, activación del
-  programador.
-- [ ] **Los registros se envían a un destino de solo adición.** Los archivos locales por sí solos son
+- [ ] **Acciones de administración registradas con actor + resultado.** Liberación forzada de
+  bloqueos, RPC de administración de PM, envíos manuales de notificaciones, disparadores
+  del programador.
+- [ ] **Los registros se envían a un destino de solo anexión.** Los archivos locales por sí solos son
   insuficientes para el cumplimiento normativo.
 
 ### Higiene de dependencias {#dependency-hygiene}
 
 - [ ] **`pnpm audit` limpio.** CVE conocidos en dependencias transitivas
   parcheados dentro del SLA.
-- [ ] **Módulos fijados a versiones conocidas.** Los rangos `^` son aceptables
-  en desarrollo; congela mediante el archivo de bloqueo en CI.
+- [ ] **Módulos fijados a versiones conocidas.** Los rangos `^` están bien
+  para desarrollo; congela las versiones con el archivo de bloqueo en CI.
 
-## Consulta también {#see-also}
+## Véase también {#see-also}
 
 - [Buenas prácticas / Observabilidad](../best-practices/observability.md) — complementa esta lista de verificación
 - [Referencia de tokens y RPC](./tokens-reference.mdx#hardening-checklist) — detalles específicos de la superficie RPC
 - [Netron / Autenticación](../netron/authentication.md)
-- [Referencia del ciclo de vida](./lifecycle-reference.mdx) — saber qué se ejecuta y cuándo facilita la auditoría
+- [Referencia del ciclo de vida](./lifecycle-reference.mdx) — saber qué se ejecuta y cuándo ayuda en las auditorías

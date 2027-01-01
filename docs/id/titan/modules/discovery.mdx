@@ -5,18 +5,18 @@ title: "Penemuan Layanan titan-discovery"
 description: "Daftarkan instans layanan dan temukan endpoint yang tersedia melalui registri berbasis Redis."
 locale: "id"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "d275040b8c7360c8"
+canonicalSha256: "9cd7da644c7ddf14"
 ---
 
 # titan-discovery {#titan-discovery}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-discovery</span>
 
-Penemuan layanan berbasis Redis dengan heartbeat berbasis TTL, penyiaran
-event pub/sub, integrasi Netron otomatis agar klien dapat meresolusi
-layanan tanpa URL yang di-hardcode, pendaftaran skrip Lua atomik untuk
-menghindari race condition, serta percobaan ulang exponential backoff
-saat heartbeat gagal.
+Penemuan layanan (service discovery) berbasis Redis dengan heartbeat berbasis TTL,
+penyiaran event pub/sub, integrasi Netron otomatis agar klien dapat me-resolve
+layanan tanpa URL yang di-hardcode, registrasi skrip Lua atomik untuk menghindari
+race condition, serta percobaan ulang (retry) dengan exponential backoff saat
+heartbeat gagal.
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
@@ -24,14 +24,14 @@ pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- **Topologi layanan dinamis.** Pod datang dan pergi (autoscaling,
-  rolling deploy); discovery menjaga tabel perutean tetap mutakhir.
-- **Resolusi layanan-ke-layanan.** Pemanggil melakukan kueri
-  `users@1.0.0` tanpa perlu mengetahui pod mana yang menampungnya.
-- **Perutean sadar kesehatan.** Node yang tidak sehat keluar dari registri
-  secara otomatis saat heartbeat berhenti dan TTL kedaluwarsa.
+- **Topologi layanan yang dinamis.** Pod datang dan pergi (autoscaling,
+  rolling deploy); discovery menjaga tabel perutean (routing table) tetap mutakhir.
+- **Resolusi layanan-ke-layanan.** Pemanggil melakukan query ke
+  `users@1.0.0` tanpa perlu mengetahui pod mana yang menjalankannya.
+- **Perutean sadar-kesehatan (health-aware routing).** Node yang tidak sehat
+  otomatis keluar dari registri ketika heartbeat berhenti dan TTL berakhir.
 
-## Panduan Cepat {#quickstart}
+## Panduan singkat {#quickstart}
 
 ```typescript
 import { DiscoveryModule } from '@omnitron-dev/titan-discovery';
@@ -62,31 +62,32 @@ class AppModule {}
 (field heartbeat / pub-sub) dengan tiga field penghubung modul
 (`redisUrl`, `redisOptions`, `enableNetronIntegration`).
 
-| Opsi                         | Tipe                                              | Default                            |
-| ---------------------------- | ------------------------------------------------- | ---------------------------------- |
-| `heartbeatInterval`          | `number` (ms)                                     | `5_000`                            |
-| `heartbeatTTL`               | `number` (ms)                                     | `15_000`                           |
-| `pubSubEnabled`              | `boolean`                                         | `false`                            |
-| `pubSubChannel`              | `string`                                          | `'titan:discovery:events'`         |
-| `clientMode`                 | `boolean` (tidak mendaftar, hanya mengonsumsi)    | `false`                            |
-| `redisPrefix`                | `string`                                          | `'titan:discovery'`                |
-| `maxRetries`                 | `number`                                          | `3`                                |
-| `retryDelay`                 | `number` (ms)                                     | `1_000`                            |
-| `redisUrl`                   | `string`                                          | —                                  |
-| `redisOptions`               | `any`                                             | —                                  |
-| `enableNetronIntegration`    | `boolean`                                         | `true`                             |
-| `registerExisting`           | `boolean` — daftarkan layanan yang sudah terekspos di Netron saat startup | `true` |
+| Opsi                         | Tipe                                         | Default                            |
+| ---------------------------- | -------------------------------------------- | ---------------------------------- |
+| `heartbeatInterval`          | `number` (ms)                                | `5_000`                            |
+| `heartbeatTTL`               | `number` (ms)                                | `15_000`                           |
+| `pubSubEnabled`              | `boolean`                                    | `false`                            |
+| `pubSubChannel`              | `string`                                     | `'titan:discovery:events'`         |
+| `clientMode`                 | `boolean` (tanpa daftar, hanya konsumsi)     | `false`                            |
+| `redisPrefix`                | `string`                                     | `'titan:discovery'`                |
+| `maxRetries`                 | `number`                                     | `3`                                |
+| `retryDelay`                 | `number` (ms)                                | `1_000`                            |
+| `redisUrl`                   | `string`                                     | —                                  |
+| `redisOptions`               | `any`                                        | —                                  |
+| `enableNetronIntegration`    | `boolean`                                    | `true`                             |
+| `registerExisting`           | `boolean` — daftarkan layanan yang sudah diekspos di Netron saat startup | `true` |
 
 Gunakan `createDiscoveryModule(options)` atau `DiscoveryModuleToken` saat menyusun
-atau menyuntikkan modul dinamis secara terprogram. Perlu dicatat bahwa
-`DiscoveryModule.forRoot` tidak menyediakan opsi `forRootAsync` maupun `isGlobal`,
+atau menyuntikkan modul dinamis secara terprogram. Perhatikan bahwa
+`DiscoveryModule.forRoot` tidak menyediakan opsi `forRootAsync` atau `isGlobal`,
 `pubSubChannel` dikonfigurasi secara independen dari `redisPrefix`, dan klien
-Redis mandiri yang dibuat dari `redisUrl` / `redisOptions` (alih-alih klien
-`titan-redis` terkelola) tidak ditutup secara otomatis pada `onStop()`.
+Redis mandiri yang dibuat dari `redisUrl` / `redisOptions` dibungkus dengan
+`onDestroy()` sehingga Nexus memutus koneksinya secara otomatis saat shutdown (termasuk
+rollback startup), sementara klien `TitanRedisModule` milik pemanggil tetap terbuka.
 
-> `heartbeatTTL` harus ≥ `3 × heartbeatInterval`. Rasio 3 heartbeat
-> terlewat memberikan keseimbangan antara pengeluaran dini
-> (`TTL < 2×`) dan pemulihan lambat (`TTL > 5×`).
+> `heartbeatTTL` harus ≥ `3 × heartbeatInterval`. Rasio heartbeat yang
+> terlewat sebesar 3 memberikan keseimbangan antara pengeluaran node terlalu dini
+> (`TTL < 2×`) dan pemulihan yang lambat (`TTL > 5×`).
 
 ## `DiscoveryService` — API {#discoveryservice--the-api}
 
@@ -105,30 +106,30 @@ class AdminService {
 }
 ```
 
-### Pendaftaran {#registration}
+### Registrasi {#registration}
 
 | Metode                                                                            | Tujuan                                           |
 | --------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `registerNode(nodeId, address, services)`                                         | Daftarkan node ini secara manual (`IDiscoveryService`) |
-| `deregisterNode(nodeId)`                                                          | Batalkan pendaftaran node secara manual (`IDiscoveryService`) |
-| `registerService(service)`                                                        | Umumkan layanan baru yang dihosting node ini (`IDiscoveryService`) |
+| `deregisterNode(nodeId)`                                                          | Batalkan pendaftaran secara manual (`IDiscoveryService`) |
+| `registerService(service)`                                                        | Umumkan layanan baru yang di-host node ini (`IDiscoveryService`) |
 | `unregisterService(serviceName)`                                                  | Hapus layanan dari node ini (`IDiscoveryService`) |
 | `updateNodeAddress(nodeId, address)`                                              | Ubah URL yang dapat dijangkau (`IDiscoveryService`) |
-| `updateNodeServices(nodeId, services)`                                            | Ganti daftar layanan (`IDiscoveryService`) |
-| `updateAddress(address)`                                                          | Pembaruan mandiri menggunakan `this.nodeId` (khusus `DiscoveryService`) |
-| `updateServices(services)`                                                        | Pembaruan layanan mandiri (khusus `DiscoveryService`) |
+| `updateNodeServices(nodeId, services)`                                            | Ganti daftar layanan (`IDiscoveryService`)       |
+| `updateAddress(address)`                                                          | Pembaruan mandiri menggunakan `this.nodeId` (hanya `DiscoveryService`) |
+| `updateServices(services)`                                                        | Pembaruan layanan mandiri (hanya `DiscoveryService`) |
 
 ### Penemuan {#discovery}
 
-| Metode                                       | Nilai Kembalian                  |
+| Metode                                       | Mengembalikan                    |
 | -------------------------------------------- | -------------------------------- |
-| `getActiveNodes()`                           | `Promise<NodeInfo[]>` (`IDiscoveryService`; membersihkan node yang kedaluwarsa) |
+| `getActiveNodes()`                           | `Promise<NodeInfo[]>` (`IDiscoveryService`; membersihkan node kedaluwarsa) |
 | `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>` (`IDiscoveryService`) |
-| `findNodes()`                                | `Promise<NodeInfo[]>` (khusus `DiscoveryService` — tanpa argumen, melewati `cleanupInactiveNodes`, mengembalikan `[]` jika terjadi error Redis) |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>` (khusus `DiscoveryService` — termasuk yang kedaluwarsa) |
+| `findNodes()`                                | `Promise<NodeInfo[]>` (hanya `DiscoveryService` — tanpa argumen, melewati `cleanupInactiveNodes`, mengembalikan `[]` pada error Redis) |
+| `getAllNodes()`                              | `Promise<NodeInfo[]>` (hanya `DiscoveryService` — termasuk kedaluwarsa) |
 | `isNodeActive(nodeId)`                       | `Promise<boolean>` (`IDiscoveryService`) |
-| `nodeExists(nodeId)`                         | `Promise<boolean>` (khusus `DiscoveryService`) |
-| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (khusus `DiscoveryService`) |
+| `nodeExists(nodeId)`                         | `Promise<boolean>` (hanya `DiscoveryService`) |
+| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>` (hanya `DiscoveryService`) |
 
 `DiscoveryService` konkret juga mengekspos getter state sinkron:
 `getNodeId()`, `getAddress()`, `getServices()`, dan `isRegistered()`.
@@ -143,11 +144,10 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-Saat `pubSubEnabled: true`, event pendaftaran / pembaruan menyebar
-**segera** melalui pub/sub Redis. Jika pub/sub dinonaktifkan, peer hanya
-melihat perubahan pada pemanggilan `getActiveNodes` / `findNodesByService`
-berikutnya — cukup baik untuk sinkronisasi berkala, tetapi terlalu lambat
-untuk failover cepat.
+Ketika `pubSubEnabled: true`, event registrasi / pembaruan menyebar
+**secara langsung** melalui pub/sub Redis. Dengan pub/sub dinonaktifkan, peer melihat
+perubahan hanya pada pemanggilan `getActiveNodes` / `findNodesByService`
+berikutnya — cukup baik untuk sinkronisasi berkala, terlalu lambat untuk failover cepat.
 
 ## Tata letak kunci Redis {#redis-key-layout}
 
@@ -156,15 +156,15 @@ Modul ini memiliki empat namespace di bawah `redisPrefix` (default
 
 | Kunci                                    | Tipe   | Tujuan                                                     |
 | ---------------------------------------- | ------ | ---------------------------------------------------------- |
-| `titan:discovery:nodes:{nodeId}`         | Hash   | Metadata node: alamat, layanan, stempel waktu              |
+| `titan:discovery:nodes:{nodeId}`         | Hash   | Metadata node: alamat, layanan, timestamp                  |
 | `titan:discovery:heartbeat:{nodeId}`     | String | Penanda berkunci TTL — keberadaannya berarti "node hidup"  |
-| `titan:discovery:index:nodes`            | Set    | Indeks seluruh nodeId yang diketahui (dibersihkan saat kedaluwarsa) |
+| `titan:discovery:index:nodes`            | Set    | Indeks semua nodeId yang dikenal (dibersihkan saat kedaluwarsa) |
 | `titan:discovery:events` (pub/sub)       | —      | Saluran notifikasi untuk `pubSubEnabled: true`             |
 
-Sebuah node dianggap aktif jika dan hanya jika kunci `heartbeat:{nodeId}`
-miliknya masih ada. Skrip Lua yang memublikasikan heartbeat memperbarui
-hash node sekaligus penanda heartbeat secara atomik dengan TTL yang
-sama — tanpa state setengah jadi.
+Sebuah node dianggap aktif jika dan hanya jika kunci `heartbeat:{nodeId}` miliknya masih
+ada. Skrip Lua yang memublikasikan heartbeat memperbarui
+hash node dan penanda heartbeat secara atomik dengan
+TTL yang sama — tanpa status setengah matang.
 
 ## Cara kerjanya {#how-it-works}
 
@@ -193,57 +193,56 @@ sequenceDiagram
   Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
 ```
 
-Skrip Lua membuat pendaftaran bersifat atomik:
+Skrip Lua membuat registrasi bersifat atomik:
 `HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`
-berhasil bersamaan atau tidak sama sekali. **Tidak ada state parsial
-di dalam registri.**
+berhasil bersama-sama atau tidak sama sekali. **Tidak ada status parsial di dalam
+registri.**
 
-## Perilaku percobaan ulang heartbeat {#heartbeat-retry-behaviour}
+## Perilaku retry heartbeat {#heartbeat-retry-behaviour}
 
-Ketika heartbeat gagal (gangguan sementara Redis, kedipan jaringan),
-layanan mencoba ulang dengan exponential backoff:
+Ketika heartbeat gagal (gangguan Redis, gangguan jaringan sesaat), layanan
+mencoba ulang dengan exponential backoff:
 
-| Percobaan | Jeda sebelum percobaan ulang                |
+| Percobaan | Jeda sebelum retry                          |
 | --------- | ------------------------------------------- |
-| 1         | `retryDelay × 1` (default 1 dtk)            |
+| 1         | `retryDelay × 1` (1 dtk secara default)     |
 | 2         | `retryDelay × 2` (2 dtk)                    |
 | 3         | `retryDelay × 4` (4 dtk)                    |
-| ...       | `retryDelay × 2^(attempt-1)`                |
+| ...       | `retryDelay × 2^(attempt-1)`               |
 
-Setelah `maxRetries` habis, heartbeat dibatalkan dan peringatan dicatat
-ke log. Heartbeat berkala diserialisasikan melalui `PeriodicProbe`
-(di-unref, mengabaikan tick yang tumpang tindih); perubahan pendaftaran eksplisit
+Setelah `maxRetries` habis, heartbeat dibuang dan sebuah
+peringatan dicatat ke log. Heartbeat berkala diserialisasi melalui `PeriodicProbe`
+(di-unref, membuang tick yang tumpang tindih); perubahan registrasi eksplisit
 (`registerNode`, `registerService`, `unregisterService`, `setServices`,
-`setAddress`) memajukan `heartbeatRevision` dan membangunkan retry backoff
-sehingga balasan yang sedang berjalan (in-flight) dan sudah usang setelah shutdown
-atau perubahan pendaftaran yang lebih baru tidak dapat mendaftarkan node atau
-memancarkan event usang. Shutdown juga membersihkan pendaftaran awal yang tertunda
-sebelum balasan pertamanya selesai. Tick berkala berikutnya (secara default 5 detik kemudian)
-akan mencoba lagi — sehingga gangguan Redis yang berkepanjangan menyebabkan node
-dikeluarkan setelah TTL berlalu tanpa pembaruan yang berhasil.
+`setAddress`) memajukan `heartbeatRevision` dan membangunkan backoff retry sehingga balasan
+in-flight yang basi setelah shutdown atau perubahan registrasi yang lebih baru tidak dapat mendaftarkan
+node atau memancarkan event basi. Shutdown juga membersihkan registrasi awal yang tertunda
+sebelum balasan pertamanya selesai. Tick berkala berikutnya (5 dtk kemudian secara default)
+mencoba lagi — sehingga gangguan Redis yang berkepanjangan menyebabkan pengeluaran node
+setelah TTL berlalu tanpa pembaruan yang berhasil.
 
 ## Panduan penyetelan TTL {#ttl-tuning-guide}
 
-| Skenario                                   | `heartbeatInterval` | `heartbeatTTL` | Mengapa                                                |
-| ------------------------------------------ | :-----------------: | :------------: | ------------------------------------------------------ |
-| Default (penggunaan umum)                  | 5 dtk               | 15 dtk         | Mendeteksi pod yang mati dalam 15 dtk                  |
-| Failover cepat (mis., trading)             | 1 dtk               | 3 dtk          | Pengeluaran 3 dtk; ~3× operasi Redis/dtk/pod           |
-| Armada IoT yang tenang                     | 30 dtk              | 120 dtk        | Menoleransi jaringan lambat; kehilangan node butuh 2 mnt |
-| Autoscaling agresif                        | 2 dtk               | 6 dtk          | Keputusan scale-down mencerminkan topologi dalam 6 dtk |
-| Redis terkelola yang lambat (p99 tinggi)   | 10 dtk              | 60 dtk         | Bertahan dari lonjakan latensi Redis tanpa pengeluaran |
+| Skenario                              | `heartbeatInterval` | `heartbeatTTL` | Alasan                                             |
+| ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
+| Default (penggunaan umum)             | 5 dtk               | 15 dtk         | Mendeteksi pod mati dalam 15 dtk                   |
+| Failover cepat (mis., trading)        | 1 dtk               | 3 dtk          | Pengeluaran 3 dtk; ~3× operasi Redis/dtk/pod       |
+| Armada IoT yang tenang                | 30 dtk              | 120 dtk        | Menoleransi jaringan lambat; kehilangan node butuh 2 mnt |
+| Autoscaling agresif                   | 2 dtk               | 6 dtk          | Keputusan scale-down mencerminkan topologi dalam 6 dtk |
+| Managed Redis lambat (p99 tinggi)     | 10 dtk              | 60 dtk         | Bertahan dari lonjakan latensi Redis tanpa pengeluaran |
 
 Aturan praktis:
 
 - **`heartbeatTTL ≥ 3 × heartbeatInterval`** — nilai yang lebih ketat
-  mengeluarkan node sehat saat terjadi gangguan Redis tunggal.
+  akan mengeluarkan node yang sehat saat terjadi satu gangguan sesaat pada Redis.
 - **`heartbeatTTL ≤ 10 × heartbeatInterval`** — nilai yang lebih longgar
-  hampir tidak lebih baik daripada tanpa heartbeat sama sekali.
-- **Pod × `1 / heartbeatInterval` = operasi Redis/dtk dasar.** Dengan
-  100 pod pada interval 5 dtk, itu berarti 20 op/dtk — sangat ringan. Dengan 100
-  pod pada interval 1 dtk, menjadi 100 op/dtk — masih murah, tetapi rencanakan
-  kapasitas ukuran Redis.
+  hampir tidak ada bedanya dengan tanpa heartbeat sama sekali.
+- **Pod × `1 / heartbeatInterval` = baseline operasi Redis/dtk.** Dengan
+  100 pod pada interval 5 dtk, itu 20 ops/dtk — sangat ringan. Dengan 100
+  pod pada interval 1 dtk, itu 100 ops/dtk — masih murah namun rencanakan
+  kapasitas ukuran Redis Anda.
 
-## Topologi multi-region {#multi-region-topology}
+## Topologi multi-wilayah {#multi-region-topology}
 
 ```mermaid
 flowchart LR
@@ -264,28 +263,27 @@ flowchart LR
   R_EU -. cross-region replication .-> R_US
 ```
 
-Untuk multi-region, ada dua pola yang efektif:
+Untuk multi-wilayah, dua pola berikut dapat digunakan:
 
-1. **Satu Redis per region, tanpa replikasi silang.** Setiap region
-   memiliki registri discovery sendiri. Klien di dalam satu region hanya melihat
-   layanan lokal. Pemanggilan lintas-region melewati ingress eksplisit,
-   bukan discovery. Lebih sederhana, latensi lebih rendah, dan radius dampak
-   lebih kecil.
-2. **Redis tereplikasi lintas-region (atau Redis Global terkelola).**
-   Setiap region melihat setiap node. Waspadai perbedaan jam (clock skew) —
-   `timestamp` pada `NodeInfo` menjadi kurang akurat lintas region; gunakan
+1. **Satu Redis per wilayah, tanpa replikasi silang.** Setiap wilayah
+   memiliki registri discovery sendiri. Klien di dalam suatu wilayah hanya melihat
+   layanan lokal. Panggilan lintas wilayah melewati ingress
+   eksplisit, bukan discovery. Lebih sederhana, latensi lebih rendah, radius dampak lebih kecil.
+2. **Redis tereplikasi lintas wilayah (atau managed Redis Global).**
+   Setiap wilayah melihat setiap node. Waspadai penyimpangan jam (clock skew) —
+   `timestamp` pada `NodeInfo` menjadi tidak akurat lintas wilayah; gunakan
    `findNodesByService`, bukan pengurutan "terbaru lebih dulu".
 
 Pola (1) hampir selalu merupakan jawaban yang tepat kecuali Anda memiliki
 alasan kuat untuk menginginkan satu tampilan global tunggal.
 
-## Mode Sentinel / cluster {#sentinel--cluster-mode}
+## Mode sentinel / cluster {#sentinel--cluster-mode}
 
-`titan-discovery` mengonsumsi klien `Redis` apa pun yang disediakan
+`titan-discovery` menggunakan klien `Redis` apa pun yang disediakan
 `titan-redis` — mode sentinel dan cluster bekerja secara
-transparan. Skrip Lua dan saluran pub/sub dirutekan dengan benar
-dalam mode cluster karena keempat kunci/saluran tersebut berbagi
-awalan yang sama (`titan:discovery:*`) dan oleh karena itu berbagi slot hash yang sama saat
+transparan. Skrip Lua dan saluran pub/sub diarahkan dengan benar
+dalam mode cluster karena keempat kunci/saluran berbagi prefiks
+yang sama (`titan:discovery:*`) dan oleh karena itu berada pada hash slot yang sama ketika
 hashtag digunakan.
 
 Jika Anda beroperasi dalam mode cluster, konfigurasikan `redisPrefix` dengan
@@ -297,22 +295,19 @@ DiscoveryModule.forRoot({
 });
 ```
 
-Hal ini menjamin atomisitas multi-kunci skrip Lua tetap terjaga dalam
+Ini menjamin atomisitas multi-kunci skrip Lua tetap berlaku dalam
 mode cluster.
 
 ## Integrasi Netron {#netron-integration}
 
-Ketika `enableNetronIntegration: true` (default), modul
-mendaftarkan layanan `NetronDiscoveryIntegration` yang berlangganan ke
-dua event Netron:
+Saat `enableNetronIntegration: true` (default), modul ini mendaftarkan layanan `NetronDiscoveryIntegration` yang berlangganan dua event Netron:
 
 | Event Netron                  | Tindakan discovery                            |
 | ----------------------------- | --------------------------------------------- |
 | `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
 | `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
 
-Ini berarti **Anda tidak perlu memanggil `registerService` secara manual** pada
-aplikasi normal — mengekspos `@Service` melalui Netron akan mengumumkannya secara otomatis.
+Artinya **Anda tidak memanggil `registerService` secara manual** pada aplikasi biasa — mengekspos `@Service` melalui Netron akan mengumumkannya secara otomatis.
 
 ```typescript
 @Service('users@1.0.0')
@@ -327,15 +322,11 @@ await app.expose(usersService);
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-Integrasi ini juga mendaftarkan ulang layanan yang sudah ada saat dirinya sendiri
-memulai (`registerExisting: true`, default), dan mengekspos `setEnabled()`,
-`isEnabled()`, `isActive()`, serta `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata`
-dideklarasikan tetapi ditandai `NOT IMPLEMENTED` di `v0.4.46`.)
+Integrasi ini juga mendaftarkan ulang layanan yang sudah ada saat dirinya dimulai (`registerExisting: true`, default), serta mengekspos `setEnabled()`, `isEnabled()`, `isActive()`, dan `resyncServices()`. (`NetronDiscoveryIntegrationOptions.includeMetadata` telah dideklarasikan tetapi ditandai `NOT IMPLEMENTED` pada `v0.4.46`.)
 
 ## Mode klien {#client-mode}
 
-Untuk pod yang hanya mengonsumsi registri (tidak meng-host layanan —
-gateway, UI admin, penjadwal):
+Untuk pod yang hanya mengonsumsi registri (tidak menghosting layanan — gateway, UI admin, penjadwal):
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -345,23 +336,22 @@ DiscoveryModule.forRoot({
 ```
 
 Dalam mode klien:
-- Tidak ada heartbeat yang diterbitkan; pod tidak pernah muncul di registri.
+- Tidak ada publikasi heartbeat; pod tidak pernah muncul di dalam registri.
 - Subscriber pub/sub tetap berjalan — event diterima seperti biasa.
 - Pencarian (`findNodesByService`, `getActiveNodes`) bekerja seperti biasa.
-- `registerNode` / `registerService` tidak menimbulkan error, tetapi tidak melakukan apa pun
-  yang terlihat oleh peer.
+- `registerNode` / `registerService` tidak memunculkan error tetapi tidak melakukan apa pun yang dapat diamati oleh peer.
 
 ## Skenario kegagalan — apa yang terjadi, apa yang perlu diberi peringatan {#failure-scenarios--what-happens-what-to-alert-on}
 
-| Skenario                              | Perilaku discovery                                          | Hal yang perlu diberi peringatan           |
-| ------------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| Pod crash                             | Heartbeat berhenti; TTL kedaluwarsa setelah `heartbeatTTL`; akhirnya dikeluarkan | Eviksi pada log `cleanupInactiveNodes`     |
-| Pod hang (tidak ada loop kerja heartbeat) | Sama seperti crash                                      | Liveness probe tingkat proses              |
-| Redis tidak tersedia sementara        | Heartbeat mencoba ulang dengan backoff; biasanya pulih      | Peringatan `heartbeat failed` terus-menerus |
-| Gangguan Redis berkepanjangan > TTL   | Semua pod dikeluarkan dari tampilan masing-masing           | Event pager kritis                         |
-| Pemisahan kluster (partisi jaringan)  | Setiap sisi mengeluarkan sisi lainnya; pulih ketika partisi berakhir | Penurunan ukuran registri secara tiba-tiba |
-| Kanal pub/sub salah konfigurasi       | Event tidak tersebar; discovery tetap bekerja melalui polling | Ketidakcocokan `pubSubEnabled` pada konfigurasi |
-| Banyak pod, `heartbeatInterval` lambat | Registri kedaluwarsa; pod baru butuh waktu lama untuk terlihat | Atur `heartbeatInterval` < `5_000`        |
+| Skenario                              | Perilaku discovery                                    | Hal yang perlu diberi peringatan       |
+| ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
+| Pod crash                             | Heartbeat berhenti; TTL kedaluwarsa setelah `heartbeatTTL`; akhirnya dikeluarkan | Pengeluaran pada log `cleanupInactiveNodes` |
+| Pod hang (tidak ada loop kerja heartbeat) | Sama seperti crash                                | Liveness probe tingkat proses          |
+| Redis tidak tersedia sesaat           | Heartbeat mencoba ulang dengan backoff; biasanya pulih | Peringatan `heartbeat failed` yang berkelanjutan |
+| Gangguan Redis berkepanjangan > TTL   | Semua pod dikeluarkan dari tampilan satu sama lain    | Event pager kritis                     |
+| Pemisahan klaster (partisi jaringan)  | Masing-masing sisi mengeluarkan sisi lain; pulih saat partisi sembuh | Penurunan ukuran registri secara tiba-tiba |
+| Kanal pub/sub salah konfigurasi       | Event tidak merambat; discovery tetap bekerja melalui polling | Ketidakcocokan `pubSubEnabled` pada konfigurasi |
+| Banyak pod, `heartbeatInterval` lambat | Registri usang; pod baru butuh waktu lama untuk terlihat | Tetapkan `heartbeatInterval` < `5_000` |
 
 ## Token {#tokens}
 
@@ -372,73 +362,43 @@ Dalam mode klien:
 | `REDIS_TOKEN` (token khusus discovery `TitanDiscovery:Redis`, tidak diekspor ulang dari `titan-redis`) |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
 
-> Ekspor ulang `LOGGER_TOKEN` dari `discovery/types.ts` bersifat **internal
-> saja** untuk menghindari dependensi melingkar. Selalu impor `LOGGER_TOKEN` dari
-> `@omnitron-dev/titan/module/logger`.
+> Ekspor ulang `LOGGER_TOKEN` dari `discovery/types.ts` **hanya untuk internal** guna menghindari dependensi melingkar. Selalu impor `LOGGER_TOKEN` dari `@omnitron-dev/titan/module/logger`.
 
 ## Siklus hidup {#lifecycle}
 
 `DiscoveryModule` mengimplementasikan:
 
-- `async onStart(app)` — `DiscoveryService.onStart()` membuka
-  pub/sub jika diaktifkan, mendaftarkan node ini, dan memulai heartbeat;
-  `NetronDiscoveryIntegration` mengikat diri ke event Netron.
-- `async onStop(app)` — `DiscoveryService.onStop()` menghentikan heartbeat,
-  membatalkan pendaftaran node ini (upaya terbaik), dan menutup pub/sub.
+- `async onStart(app)` — `DiscoveryService.onStart()` membuka pub/sub jika diaktifkan, mendaftarkan node ini, memulai heartbeat; `NetronDiscoveryIntegration` terikat pada event Netron.
+- `async onStop(app)` — `DiscoveryService.onStop()` menghentikan heartbeat, membatalkan pendaftaran node ini (upaya terbaik), menutup pub/sub.
 
-Hook tingkat layanan (berjalan dalam urutan dependensi dari hook modul):
+Hook tingkat layanan (berjalan sesuai urutan dependensi dari hook modul):
 
-- `onInit()` — mencatat inisialisasi debug (penyiapan tanpa operasi).
-- `onStart()` — membuka pub/sub, mendaftarkan node, memulai timer heartbeat (tidak dapat dimulai ulang: memanggil `onStart()` setelah `onStop()` akan melempar `Errors.conflict`).
-- `onStop()` — shutdown yang teratur: menghentikan timer, mencoba membatalkan pendaftaran,
-  berhenti berlangganan.
-- `onDestroy()` — pembersihan akhir. Ketika `DiscoveryModule.forRoot` membuat
-  klien Redis mandiri dari `redisUrl` atau `redisOptions`, Nexus hanya memutus koneksi
-  klien milik modul tersebut (termasuk saat rollback startup) tanpa menutup
-  klien `TitanRedisModule` milik pemanggil.
+- `onInit()` — mencatat log debug inisialisasi (pengaturan no-op).
+- `onStart()` — membuka pub/sub, mendaftarkan node, memulai timer heartbeat (tidak dapat dimulai ulang: memanggil `onStart()` setelah `onStop()` melemparkan `Errors.conflict`).
+- `onStop()` — shutdown teratur: menghentikan timer, mencoba membatalkan pendaftaran, berhenti berlangganan.
+- `onDestroy()` — pembersihan akhir. Saat `DiscoveryModule.forRoot` membuat klien Redis mandiri dari `redisUrl` atau `redisOptions`, Nexus hanya memutus koneksi klien milik modul tersebut (termasuk saat rollback startup) tanpa menutup klien `TitanRedisModule` milik pemanggil.
 
-Dalam `clientMode: true`, `onStart` tetap membuka pub/sub (sehingga event
-tetap diterima) tetapi melewati pendaftaran dan heartbeat.
+Pada `clientMode: true`, `onStart` tetap membuka pub/sub (sehingga event tetap masuk) tetapi melewati pendaftaran dan heartbeat.
 
 ## Catatan performa {#performance-notes}
 
-- **Biaya heartbeat.** Satu skrip Lua EVAL per pod per
-  `heartbeatInterval`. Pada nilai default 5 dtk, 100 pod → 20 EVAL/dtk
-  di seluruh kluster. Setiap skrip menyentuh tiga key.
-- **Biaya pencarian.** `findNodesByService` membaca `index:nodes` (SMEMBERS)
-  lalu `getNodeInfo` untuk masing-masing (HGETALL). Cache hasilnya di sisi
-  klien jika Anda memanggilnya di jalur panas — registri tidak
-  berubah pada setiap permintaan.
-- **Biaya pub/sub.** Setiap event pendaftaran/pembaruan adalah satu PUBLISH
-  + N callback SUBSCRIBE dengan N adalah jumlah pod yang berlangganan.
-  Dapat diabaikan pada skala ratusan pod.
+- **Biaya heartbeat.** Satu EVAL skrip Lua per pod per `heartbeatInterval`. Pada nilai default 5 dtk, 100 pod → 20 EVAL/dtk di seluruh klaster. Setiap skrip menyentuh tiga key.
+- **Biaya pencarian.** `findNodesByService` membaca `index:nodes` (SMEMBERS) lalu `getNodeInfo` untuk masing-masing (HGETALL). Simpan hasil ke cache di sisi klien jika Anda memanggilnya pada hot path — registri tidak berubah di setiap permintaan.
+- **Biaya pub/sub.** Setiap event pendaftaran/pembaruan adalah satu PUBLISH + N callback SUBSCRIBE dengan N adalah jumlah pod yang berlangganan. Dapat diabaikan pada skala ratusan pod.
 
 ## Anti-pola {#anti-patterns}
 
-- **`heartbeatInterval` yang panjang.** Deteksi kehilangan node menjadi lambat. Pilih
-  interval sedemikian rupa sehingga `heartbeatTTL = 3 × heartbeatInterval`.
-- **Menaruh state bisnis di dalam `services`.** Daftar `ServiceInfo`
-  adalah metadata identitas / versi. Jangan memasukkan jumlah permintaan,
-  feature flag, atau metadata per permintaan ke dalamnya.
-- **Memperlakukan discovery sebagai otoritas utama untuk perutean.** Discovery
-  memberi tahu Anda *siapa yang ada*; load balancer / klien multi-backend
-  yang menentukan *mana yang akan dipanggil*. Padukan dengan
-  [Netron multi-backend](../netron/multi-backend.md).
-- **Memanggil `registerNode` secara manual dari kode aplikasi.** Integrasi Netron
-  sudah menanganinya. Pendaftaran manual hanya untuk topologi yang tidak biasa (pendaftar
-  sidecar, node yang dimediasi gateway).
-- **Berbagi Redis dengan keyspace ber-kardinalitas tinggi yang tidak terkait.**
-  Discovery hanya menyentuh sekumpulan kecil key tetap. Jika Redis utama aplikasi
-  Anda sibuk, dedikasikan indeks DB terpisah untuk discovery agar
-  keyspace tetap bersih.
-- **`heartbeatTTL` diatur kurang dari 2 × interval.** Satu gangguan singkat
-  pada Redis akan mengeluarkan node yang sehat — tepat pada saat aplikasi Anda paling
-  membutuhkan registri.
+- **`heartbeatInterval` yang panjang.** Deteksi kehilangan node menjadi lambat. Pilih interval sedemikian rupa sehingga `heartbeatTTL = 3 × heartbeatInterval`.
+- **Menaruh state bisnis di dalam `services`.** Daftar `ServiceInfo` adalah metadata identitas / versi. Jangan memasukkan jumlah permintaan, feature flag, atau metadata per permintaan ke dalamnya.
+- **Memperlakukan discovery sebagai otoritas untuk perutean.** Discovery memberi tahu Anda *siapa yang ada*; load balancer / klien multi-backend yang memutuskan *mana yang dipanggil*. Pasangkan dengan [Netron multi-backend](../netron/multi-backend.md).
+- **`registerNode` manual dari kode aplikasi.** Integrasi Netron sudah menanganinya. Pendaftaran manual ditujukan untuk topologi yang tidak biasa (pendaftar sidecar, node yang dimediasi gateway).
+- **Berbagi Redis dengan keyspace berkardinalitas tinggi yang tidak terkait.** Discovery menyentuh sekumpulan kecil key yang tetap. Jika Redis utama aplikasi Anda sibuk, dedikasikan indeks DB terpisah untuk discovery agar keyspace tetap bersih.
+- **`heartbeatTTL` ditetapkan kurang dari 2 × interval.** Satu gangguan singkat Redis akan mengeluarkan node yang sehat — tepat di saat aplikasi Anda paling membutuhkan registri.
 
 ## Lihat juga {#see-also}
 
 - [Netron / Multi-backend](../netron/multi-backend.md) — berpasangan dengan discovery
 - [`titan-redis`](./redis.mdx) — penyimpanan pendukung
-- [`titan-health`](./health.mdx) — kesehatan menggerakkan heartbeat
+- [`titan-health`](./health.mdx) — kesehatan mendorong heartbeat
 - [Peta modul](./module-map.mdx#where-redis-sits) — rekomendasi pemisahan DB Redis
-- [Matriks observabilitas](./observability-matrix.mdx#titan-discovery) — apa yang dipancarkan dan dicatat oleh discovery
+- [Matriks observabilitas](./observability-matrix.mdx#titan-discovery) — apa yang dipancarkan dan dicatat log oleh discovery

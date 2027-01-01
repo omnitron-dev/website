@@ -226,8 +226,8 @@ to return 503 with maintenance page without restart.
 ## M {#m}
 
 **MCP** — Model Context Protocol. Standard for AI agents to
-discover and call tools. Omnitron's MCP server exposes 60 typed tools
-(49 daemon tools + 11 KB tools).
+discover and call tools. Omnitron's MCP server exposes 62 typed tools
+(51 daemon tools + 11 KB tools).
 → [MCP](../omnitron/mcp.md)
 
 **MessagePack** — Binary serialisation format. Netron's default

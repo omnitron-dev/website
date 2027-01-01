@@ -3,22 +3,24 @@ sidebar_position: 2
 id: "tr/titan/best-practices/error-handling"
 slug: "/tr/docs/titan/best-practices/error-handling"
 title: "Hata Yönetimi"
-description: "Doğru hatayı, doğru yerde ve doğru çağıran için fırlatma."
+description: "Doğru çağıran için, doğru yerde, doğru hatayı fırlatma."
 locale: "tr"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Hata Yönetimi {#error-handling}
 
-Üç kural ve çeşitli desenler.
+Üç kural ve çeşitli örüntüler.
 
-## Kural 1 — Sınırda tipli hatalar fırlatın {#rule-1--throw-typed-errors-at-the-boundary}
+## Kural 1 — Sınırda tiplenmiş hatalar fırlatın {#rule-1--throw-typed-errors-at-the-boundary}
 
-Her `@Public` metot, istemci tarafından görülebilen hatalar için (`Errors`
-ad alanı veya alt sınıfları aracılığıyla) bir `TitanError` fırlatmalıdır.
-Yerleşik `Error`, bir `INTERNAL_ERROR` (durum 500) hâline gelir —
-istemciniz opak bir sunucu hatası görür.
+Her `@Public` metod, istemci tarafından görülebilen başarısızlıklarda (`Errors`
+ad alanı veya alt sınıfları aracılığıyla) bir `TitanError` fırlatmalıdır. HTTP
+üzerinden yerel bir `Error`, opak bir `500 INTERNAL_ERROR` hatasına dönüşür;
+ikili aktarımlarda (WebSocket, TCP, Unix) ise ham mesajı msgpack ext `126`
+üzerinden ağa iletilir. `TitanError` fırlatmak, istemcilere her aktarımda
+tutarlı ve kasıtlı bir sözleşme sunar.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -30,9 +32,9 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Çatı, hata kodunu, durumunu ve ayrıntıları aktarım boyunca korur.
-İstemciler `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
-kontrolü yapabilir ve tipli hataya göre işlem yürütebilir.
+Framework; hata kodunu, durumu ve ayrıntıları ağ boyunca korur. İstemciler
+`instanceof TitanError && e.code === ErrorCode.NOT_FOUND` kontrolü yaparak
+tiplenmiş hataya göre hareket edebilir.
 
 ## Kural 2 — Ele alamayacağınız hatayı yakalamayın {#rule-2--dont-catch-what-you-cant-handle}
 
@@ -46,8 +48,8 @@ try {
 }
 ```
 
-Çağıran artık iki farklı nedenle (veri yok veya bir hata oluştu)
-`null` görür. Üst akış hatası görünmez hâle gelir.
+Çağıran artık iki farklı nedenle (veri yok veya bir başarısızlık) `null` görür.
+Üst akıştaki başarısızlık görünmez hale gelir.
 
 Daha iyisi:
 
@@ -55,7 +57,7 @@ Daha iyisi:
 return await this.upstream.fetch();   // let the error propagate
 ```
 
-Ya da bir yedek değere ihtiyacınız varsa:
+Veya bir geri dönüş (fallback) değerine ihtiyacınız varsa:
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -73,11 +75,11 @@ try {
 
 Ele alabildiğinizi yakalayın. Ele alamadığınızı yeniden fırlatın.
 
-## Kural 3 — Hata modları açık olmalıdır {#rule-3--failure-modes-should-be-explicit}
+## Kural 3 — Başarısızlık modları açık olmalıdır {#rule-3--failure-modes-should-be-explicit}
 
-Farklı şekillerde başarısız olabilen bir metot, bunları farklı
-`ErrorCode` değerleriyle bildirmelidir. Çağıranlar mesajı ayrıştırarak
-değil, hata koduna göre dallanır.
+Farklı şekillerde başarısız olabilen bir metod, bunları farklı `ErrorCode`
+değerleriyle bildirmelidir. Çağıranlar mesajı ayrıştırarak değil, hata koduna
+göre dallanır.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -121,16 +123,15 @@ class BillingAccounts {
 }
 ```
 
-İstemci ayırt etmek için hata kodunu kontrol eder (veya
+İstemci, ayrım yapmak için hata kodunu kontrol eder (veya
 `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')` kullanır).
 
-## Desenler {#patterns}
+## Örüntüler {#patterns}
 
 ### Üçüncü taraf hataları sarmalayın {#wrap-third-party-errors}
 
-Harici kütüphaneler kendi hata sınıflarını fırlatır. Kodunuzun geri
-kalanının (ve istemcilerinizin) Titan hatalarını görmesi için bunları
-sınırda sarmalayın:
+Harici kütüphaneler kendi hata sınıflarını fırlatır. Kodunuzun geri kalanının
+(ve istemcilerinizin) Titan hatalarını görmesi için bunları sınırda sarmalayın:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -147,11 +148,11 @@ async findById(id: string) {
 }
 ```
 
-### `cause` alanını kullanın {#use-the-cause-field}
+### cause alanını kullanın {#use-the-cause-field}
 
 Modern JavaScript hataları `cause` alanını destekler. `Errors.internal`,
-ikinci argüman olarak özgün hatayı alır; böylece altta yatan nedeni
-kaybetmeden hataları zincirleyebilirsiniz:
+ikinci argümanı olarak özgün hatayı alır; böylece altta yatan nedeni kaybetmeden
+başarısızlıkları zincirleyebilirsiniz:
 
 ```typescript
 try {
@@ -164,8 +165,9 @@ try {
 ### Doğrulama hatalarını iş mantığı hatalarından ayırın {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -201,8 +203,8 @@ throw usersErrors.notFound(id);
 
 ## Hataları günlükleme {#logging-errors}
 
-Hataları çağrı yığınının her seviyesinde değil, onlarla ne yapacağınıza
-karar verdiğiniz sınırda günlükleyin.
+Hataları çağrı yığınının her seviyesinde değil, onlarla ne yapılacağına
+karar verdiğiniz sınırda günlükleyin (loglayın).
 
 ```typescript
 // Service — does not log; throws.
@@ -213,36 +215,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Hata başına bir kez günlük kaydı oluşturun. Hata başına birden fazla
-günlük satırı incelemeyi bulanıklaştırır.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
 
-## Karşıt desenler (özet) {#anti-patterns-consolidated}
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
 
-- **Genel `Error`.** Kodu, durumu, yapısı yoktur — 500'e dönüşür. Her
-  zaman `Errors` ad alanını kullanın.
-- **Yakala-ve-yut.** Hatayı gizler ve sessiz yanlış veri hatalarına yol
-  açar. Ele alamadığınızı yeniden fırlatın.
-- **Yakala-günlükle-ve-yeniden-fırlat.** Günlük çıktısını iki katına
-  çıkarır ve değer katmaz. En dış katmanda günlükleyin, içeride fırlatın.
-- **Çok biçimli dönüşler.** `Promise<User | Error>` çağıranları sonuç
-  üzerinde tip kontrolü yapmaya zorlar. Hatayı fırlatın; başarısızlığı
-  çatının bildirmesine izin verin.
+Her hata için bir kez günlük kaydı oluşturun. Hata başına birden fazla günlük
+satırı incelemeyi bulandırır.
+
+## Anti-örüntüler (özetlenmiş) {#anti-patterns-consolidated}
+
+- **Genel `Error`.** Kodu yok, durumu yok, yapısı yok — 500 hatasına dönüşür.
+  Her zaman `Errors` ad alanını kullanın.
+- **Yakala ve yut.** Başarısızlığı gizler ve sessiz hatalı veri bug'larına
+  yol açar. Ele alamadığınızı yeniden fırlatın.
+- **Yakala, günlükle ve yeniden fırlat.** Günlük çıktısını iki katına çıkarır
+  ve hiçbir değer katmaz. En dış seviyede günlükleyin, içeride fırlatın.
+- **Polimorfik dönüşler.** `Promise<User | Error>`, çağıranları sonucu tür
+  kontrolünden geçirmeye zorlar. Hatayı fırlatın; başarısızlığı framework'ün
+  bildirmesine izin verin.

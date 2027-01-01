@@ -110,8 +110,12 @@ class Transfers {
 // OR
 @Auth({ policies: { any: ['role:admin', 'role:security'] } })
 
-// NOT — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
-@Auth({ policies: { not: 'ip:blacklist:203.0.113.10' } })
+// Direct blacklist — BuiltInPolicies.blockIP(['203.0.113.10']) generates 'ip:blacklist:203.0.113.10'
+// (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
+@Auth({ policies: ['ip:blacklist:203.0.113.10'] })
+
+// NOT — negate an allow-policy (e.g. deny in production)
+@Auth({ policies: { not: 'env:production' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -130,9 +134,9 @@ class Transfers {
 > set `cacheable: false` automatically; omitting it on a custom step-up MFA or
 > time-bound policy would let an expired check keep passing for up to 60s.
 
-The engine short-circuits on the first decisive branch — AND
-fails as soon as one leaf denies, OR succeeds as soon as one
-allows.
+`or` / `evaluateAny` short-circuits sequentially as soon as one branch allows;
+`and` / `evaluateAll` runs all branches concurrently via `Promise.all` (it does
+**not** short-circuit).
 
 ## Failure semantics {#failure-semantics}
 

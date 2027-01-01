@@ -3,43 +3,44 @@ sidebar_position: 4
 id: "uk/auth/rls-bridge"
 slug: "/uk/docs/auth/rls-bridge"
 title: "Міст RLS"
-description: "Проєктне рішення для передавання дозволів застосунку в політику безпеки на рівні рядків PostgreSQL."
+description: "Архітектурна пропозиція щодо передачі дозволів застосунку в політику безпеки на рівні рядків PostgreSQL."
 locale: "uk"
 canonicalId: "auth/rls-bridge"
-canonicalSha256: "a77bcb064481429e"
+canonicalSha256: "44ca43323cde0b20"
 ---
 
 # Міст RLS {#rls-bridge}
 
-:::caution{title="Вбудовані примітиви та архітектура застосунку"}
-Низькорівневі примітиви моста RLS **уже постачаються** в
+:::caution{title="Поставлені примітиви та архітектура застосунку"}
+Низькорівневі примітиви мосту RLS **уже постачаються** в
 `@omnitron-dev/titan/netron/auth` і `@omnitron-dev/titan-database/rls`:
 `mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
-`withSystemRLSContext`, `getCurrentRLSAuthContext`, а також декоратори захисників
+`withSystemRLSContext`, а також `getCurrentRLSAuthContext` (експортується
+лише з `@omnitron-dev/titan/netron/auth`) і декоратори-охоронці
 `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
-`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` і `RlsGuardError`
-(зверніть увагу: `@RequireRlsContext({ permissions })` перевіряє наявність **БУДЬ-ЯКОГО** з дозволів через
-`.some(...)`, на відміну від `@Auth({ permissions })` у Netron, який перевіряє **УСІ** дозволи).
-Показана нижче високорівнева обгортка рівня застосунку (`createRlsInvocationWrapper`,
-примусова перевірка `permVer` у Redis і скидач `touchUserActivity`) — це
-еталонна архітектура, яку ви компонуєте у власному пакеті автентифікації застосунку.
+`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` та `RlsGuardError`
+(примітка: `@RequireRlsContext({ permissions })` перевіряє наявність **будь-якого з** дозволів через
+`.some(...)`, на відміну від Netron `@Auth({ permissions })`, який перевіряє наявність **усіх** дозволів).
+Високорівнева обгортка застосунку (`createRlsInvocationWrapper`, перевірка
+`permVer` через Redis і скидання даних у `touchUserActivity`), наведена нижче, — це
+еталонна архітектура, яку ви складаєте у власному пакеті автентифікації застосунку.
 :::
 
-Описаний вище шар автентифікації контролює доступ до **викликів**. `@kysera/rls` контролює доступ до
-**рядків**. Вони використовують одну й ту саму ідентичність — `AuthContext`
-користувача, — передану через міст з обгортки виклику Netron
-у область дії AsyncLocalStorage у @kysera RLS.
+Шар автентифікації вище контролює доступ до **викликів**. `@kysera/rls` контролює доступ до
+**рядків**. Вони використовують ту саму ідентичність — `AuthContext`
+користувача — що передається з обгортки викликів Netron
+у область видимості AsyncLocalStorage для @kysera RLS.
 
-На цій сторінці розглянуто обгортку, формат написання політик, а також
-позапитну перевірку версії дозволів (`permVer`), яка
-поділяє з обгорткою гарячий шлях виконання.
+На цій сторінці розглянуто обгортку, структуру написання політик і
+перевірку версії дозволів (`permVer`) на кожному запиті, яка
+використовує той самий гарячий шлях обгортки.
 
 ## Спільна обгортка {#the-shared-wrapper}
 
-Кожен бекенд у кластері (наприклад, `main`, `accounting`, `storage`,
-`messaging`, `analytics`) підключає ОДНУ Й ТУ САМУ функцію
-`createRlsInvocationWrapper` з `@yourorg/auth-utils`. Ця
-обгортка виконує **чотири** дії під час кожного автентифікованого RPC-виклику:
+Кожен бекенд у парку сервісів (наприклад, `main`, `accounting`, `storage`,
+`messaging`, `analytics`) підключає ТУ САМУ
+`createRlsInvocationWrapper` із `@yourorg/auth-utils`. Обгортка
+виконує **чотири** дії під час кожного автентифікованого RPC-виклику:
 
 ```ts
 // packages/auth-utils/src/rls-invocation-wrapper.ts
@@ -75,7 +76,7 @@ export function createRlsInvocationWrapper(options) {
 }
 ```
 
-У файлі `bootstrap.ts`:
+У `bootstrap.ts`:
 
 ```ts
 auth: {
@@ -88,32 +89,32 @@ auth: {
 ```
 
 Посилання `deferredPermVerRedis` заповнюється в `afterCreate`,
-щойно Redis стає доступним із DI-контейнера; той самий
-базовий клієнт виконує подвійну роль — як сховище для перевірки permVer, так і
-приймач позначок активності.
+щойно Redis стає доступним із контейнера DI; той самий
+базовий клієнт виконує роль як сховища для пошуку permVer, так і
+приймача позначок активності.
 
 ### Активність користувачів {#user-activity}
 
-Допоміжна функція `touchUserActivity` виконує атомарну команду
+Допоміжна функція `touchUserActivity` виконує атомарну операцію
 `SET omni:activity:dirty:{userId} <iso-now> NX EX 60` — щонайбільше
 один запис у Redis на користувача кожні 60 секунд, незалежно від обсягу
-запитів у всіх п'яти бекендах. Виділений сервіс
-`UserActivityFlusherService` у `main` запускається з інтервалом у 30 секунд,
-щоб виконати SCAN простору імен змінених ключів, пакетно оновити
-`users.last_active_at` за допомогою UPDATE FROM VALUES з обмеженням `GREATEST()`
-(монотонно й ідемпотентно), а потім видалити ключі через UNLINK.
+запитів у всіх п'яти бекендах. Окремий сервіс
+`UserActivityFlusherService` у `main` запускається з інтервалом
+у 30 секунд, щоб сканувати простір імен «брудних» ключів (SCAN), пакетно оновлювати
+`users.last_active_at` за допомогою UPDATE FROM VALUES із обмеженням через `GREATEST()`
+(монотонно та ідемпотентно), а потім видаляти ключі через UNLINK.
 
-Найгірша затримка між тим, як «користувач виконав дію», і моментом, коли
-«`users.last_active_at` оновиться», становить `windowSeconds + flushIntervalMs` ≈ 90 секунд.
-Додатковий міжбекендний RPC-трафік не створюється — кожен бекенд пише у
-спільний простір імен Redis; читає з нього лише `main`.
+Найгірша затримка між подією «користувач виконав дію» та оновленням
+«`users.last_active_at` просунулося вперед» становить `windowSeconds + flushIntervalMs` ≈ 90 секунд.
+Жодного нового міжбекендного RPC-трафіку — кожен бекенд записує у
+спільний простір імен Redis; читає лише `main`.
 
 ## Політики RLS {#rls-policies}
 
-Політика — це правило allow/deny/filter для окремої таблиці, яке виконується всередині
-плагіна ПЕРЕД кожною операцією SELECT / INSERT / UPDATE / DELETE. Конструктори
-`defineRLSSchema`, `allow`, `deny`, `filter` є
-справжнім API `@kysera/rls`, реекспортованим із
+Політика — це правило allow/deny/filter для окремої таблиці, що виконується всередині
+плагіна ПЕРЕД кожним SELECT / INSERT / UPDATE / DELETE. Конструктори
+`defineRLSSchema`, `allow`, `deny`, `filter` є реальним
+API `@kysera/rls`, реекспортованим з
 `@omnitron-dev/titan-database/rls`. Функція умови
 отримує `PolicyEvaluationContext`: `ctx.auth` для ідентичності та
 `ctx.row` (читання/оновлення/видалення) або `ctx.data` (створення) для
@@ -140,16 +141,16 @@ export const platformRLSSchema = defineRLSSchema<Database>({
 });
 ```
 
-`ctx.auth` (об'єкт `RLSAuthContext`) містить `userId`, `roles`,
+`ctx.auth` (типу `RLSAuthContext`) містить `userId`, `roles`,
 `permissions`, `tenantId`, `attributes` і `isSystem` — міст
-заповнює його з `AuthContext` застосунку, тож шар
-БД бачить ту саму ідентичність, яку перевіряють обмежувачі на стороні виклику.
+заповнює його з `AuthContext` застосунку, тож шар БД
+бачить ту саму ідентичність, яку перевіряють обмеження на стороні виклику.
 
 ## Рівні плагіна STRICT і PERMISSIVE {#strict-vs-permissive-plugin-tiers}
 
-Єдиний екземпляр плагіна з параметром `allowUnfilteredQueries: true`
-історично зводить RLS до рекомендаційної підказки. Схему
-розділено на два рівні за допомогою двох екземплярів плагіна:
+Один екземпляр плагіна з `allowUnfilteredQueries: true`
+історично зводить RLS до рекомендаційної підказки. Схема
+розділяється на два рівні за допомогою двох екземплярів плагіна:
 
 ```ts
 // modules/rbac/rls-plugins.ts
@@ -171,50 +172,50 @@ for (const t of STRICT_RLS_TABLES) registerTablePlugins(t, […existing, strict]
 for (const t of PERMISSIVE_RLS_TABLES) registerTablePlugins(t, […existing, permissive]);
 ```
 
-| Рівень      | Таблиці                                                                    | Поведінка                                                                |
-|-------------|----------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Запити без контексту автентифікації → 0 рядків / відмова. Аварійний вихід `'system'`. |
+| Рівень      | Таблиці                                                                    | Поведінка                                                                 |
+|-------------|----------------------------------------------------------------------------|---------------------------------------------------------------------------|
+| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Запити без контексту автентифікації → 0 рядків / відмова. Аварійний обхід `'system'`. |
 | PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Анонімне публічне читання працює. Політики застосовуються до автентифікованих клієнтів. |
 
-У кожну політику вбудовано виняток `'system'` через skipFor як легітимний
-обхідний шлях для міграцій, фонових воркерів і явних
+Пропуск `skipFor` для `'system'` вбудовано в кожну політику як легітимний
+вихід для міграцій, фонових обробників і явних
 транзакцій сервісного шару.
 
 ## Лічильник permVer {#permver-counter}
 
-Ключ Redis `perm-v:{userId}` інкрементується будь-якою гілкою коду,
-яка змінює ефективний набір дозволів користувача:
+Ключ Redis `perm-v:{userId}` збільшується будь-яким шляхом коду,
+що змінює ефективний набір дозволів користувача:
 
 ```ts
 authService.bumpPermissionVersion(userId)     // single bump (INCR + EXPIRE)
 authService.bumpPermissionVersionMany(userIds) // batched pipeline
 ```
 
-Місця інкрементації (продакшн):
+Місця збільшення (у продакшені):
 
-| Зміна                                             | Джерело виклику                                   |
+| Зміна                                             | Ініціатор виклику                                 |
 |---------------------------------------------------|---------------------------------------------------|
-| Зміна платформної ролі (`adminUpdateRole`)        | `UsersService.adminUpdateRole`                    |
+| Зміна ролі платформи (`adminUpdateRole`)          | `UsersService.adminUpdateRole`                    |
 | Надання / відкликання платформного перевизначення для користувача | `UserPermissionService.{grant,revoke,replaceAll}` |
-| Надання / відкликання перевизначення організації для працівника | `EmployeePermissionService.{grant,revoke,replaceAll}` |
+| Надання / відкликання організаційного перевизначення для співробітника | `EmployeePermissionService.{grant,revoke,replaceAll}` |
 | Примусова передача права власності на організацію | `OrganizationsService.forceTransferOwnership`     |
 
-JWT зберігає знімок лічильника в полі `pv`. Обгортка виклику
-кожного бекенда перевіряє актуальний лічильник під час кожного запиту —
-невідповідність ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ оновлення токена клієнтом
+JWT містить знімок у claim `pv`. Обгортка викликів кожного бекенда
+перевіряє актуальний лічильник під час кожного виклику —
+невідповідність ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ оновлення клієнтом
 випускає новий JWT з актуальним набором дозволів.
 
-## Режим fail-open для Redis {#redis-fail-open}
+## Відкритий режим відмови Redis {#redis-fail-open}
 
-Перевірка permVer працює за принципом найкращих зусиль: у разі збою Redis під час GET-операції
-запит пропускається (fail-open) із тегом журналу `auth.permver.fail_open`, аналогічно до
-`auth.session.fail_open` (MED-2). Механізм відкликання сесії на боці БД
+Перевірка permVer виконується за принципом найкращих зусиль (best-effort): збій Redis під час GET
+переходить у відкритий режим із тегом журналу `auth.permver.fail_open`, повторюючи поведінку
+`auth.session.fail_open` (MED-2). Шлях відкликання сесії на стороні БД
 залишається авторитетним аварійним вимикачем.
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
-- [Індивідуальні перевизначення для користувачів](./overrides.md) — що спричиняє інкрементацію.
-- [Журнал аудиту](./audit-trail.md) — кожна інкрементація записується в журнал аудиту
-  разом зі зміною, яка її спричинила.
-- Оригінальна документація `@kysera/rls` — подробиці написання схем
-  поза межами описаного вище моста.
+- [Перевизначення для окремих користувачів](./overrides.md) — що запускає збільшення лічильника.
+- [Журнал аудиту](./audit-trail.md) — кожне збільшення фіксується в журналі аудиту
+  разом зі зміною, що його спричинила.
+- Офіційна документація `@kysera/rls` — деталі написання схем
+  поза межами описаного вище мосту.

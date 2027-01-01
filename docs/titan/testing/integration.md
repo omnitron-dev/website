@@ -12,11 +12,13 @@ An integration test boots a real Titan `Application` with selectively
 faked infrastructure. It catches wiring, lifecycle, and module-
 composition bugs that pure unit tests cannot.
 
-Fakes are injected through the `providers` option — an array of
-`[token, providerDefinition]` tuples that `Application.create`
-registers after your modules, so they win over the modules' own
-providers. See [DI Overrides](./di-overrides.md) for the full
-mechanism.
+Replace infrastructure providers before `app.start()` using
+`new Application(...)` + `app.registerModule(AppModule)` +
+`app.register(token, def, { override: true })` (or swap the infrastructure
+module in a `TestAppModule`). Note that `Application.create({ providers })`
+registers additional root providers **without** `{ override: true }` and throws
+`DuplicateRegistrationError` if a module already registered that token. See
+[DI Overrides](./di-overrides.md) for the full mechanism.
 
 ## The pattern {#the-pattern}
 
@@ -28,16 +30,15 @@ describe('UsersModule (integration)', () => {
   let users: UsersService;
 
   beforeAll(async () => {
-    app = await Application.create({
-      modules:   [AppModule],
-      providers: [
-        [Database, { useClass: FakeDatabase }],
-        [REDIS,    { useValue: fakeRedis     }],
-      ],
+    app = new Application({
+      processHandlers:         false,
       disableGracefulShutdown: true,
     });
+    await app.registerModule(AppModule);
+    app.register(Database, { useClass: FakeDatabase }, { override: true });
+    app.register(REDIS,    { useValue: fakeRedis },     { override: true });
     await app.start();
-    users = await app.resolve(UsersService);
+    users = app.resolve(UsersService);
   });
 
   afterAll(async () => {
@@ -45,7 +46,7 @@ describe('UsersModule (integration)', () => {
   });
 
   beforeEach(async () => {
-    await (await app.resolve(Database)).reset();   // FakeDatabase impl
+    await (app.resolve(Database) as FakeDatabase).reset();   // FakeDatabase impl
   });
 
   it('creates a user and finds it', async () => {
@@ -58,22 +59,25 @@ describe('UsersModule (integration)', () => {
 
 ## What you get from a real Application {#what-you-get-from-a-real-application}
 
-- **Lifecycle** runs. `onInit` and `onStart` for every provider.
-  Catches "I forgot to await `connect()`" bugs.
+- **Lifecycle** runs: provider `onInit` / `onDestroy` and `@Module`
+  `onStart` / `onStop`. Catches "I forgot to await `connect()`" bugs.
 - **Wiring** is real. The container resolves providers from your
   modules, not your test setup. Catches missing or mis-typed
   exports.
-- **Decorators** apply. `@Cache`, `@RateLimit`, `@Auth`, `@Validate`
-  all run. Catches order-of-decorators bugs.
-- **Events** fire. Subscribers receive `module:initialized`,
-  lifecycle events. Catches handlers that crash on subscription.
+- **Decorators** apply: wrapping interceptors (`@Retry`, `@Timeout`, `@Memoize`)
+  and DI metadata are active (note that RPC-layer `@Auth` and `@Contract`
+  checks run on Netron wire calls, and `@RateLimit`/`@Cache` from
+  `@omnitron-dev/titan/decorators` are metadata-only).
+- **Events** fire. Subscribers receive `module:registered`, `module:started`,
+  `module:stopped`, and lifecycle events. Catches handlers that crash on
+  subscription.
 
 What you skip:
 
 - The transport. Calls go directly through the container, not over
   the wire.
-- Real backends (database, redis, third-party APIs). Fake those
-  through the `providers` tuple array.
+- Real backends (database, redis, third-party APIs). Replace those
+  with fakes via `app.register(..., { override: true })` or a test module.
 
 ## Fixture lifetime {#fixture-lifetime}
 
@@ -117,10 +121,8 @@ The right balance for most suites.
 
 ## Helpers {#helpers}
 
-Common test setup deserves a helper. The `providers` option is typed
-as `Array<[InjectionToken<unknown>, Provider<unknown>]>`
-(`CreateOptions`, `IModuleOptions.imports` in `packages/titan/src/application/application.ts`),
-so a per-suite booter just spreads in any extra tuples:
+Common test setup deserves a helper that registers `AppModule` and applies
+overrides with `{ override: true }` before `start()`:
 
 ```typescript
 // test/setup.ts
@@ -128,16 +130,17 @@ import { Application } from '@omnitron-dev/titan';
 import type { InjectionToken, Provider } from '@omnitron-dev/titan/nexus';
 
 export async function bootTestApp(
-  extraProviders: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
+  overrides: Array<[InjectionToken<unknown>, Provider<unknown>]> = [],
 ) {
-  const app = await Application.create({
-    modules:   [AppModule],
-    providers: [
-      [Database, { useClass: FakeDatabase }],
-      ...extraProviders,
-    ],
+  const app = new Application({
+    processHandlers:         false,
     disableGracefulShutdown: true,
   });
+  await app.registerModule(AppModule);
+  app.register(Database, { useClass: FakeDatabase }, { override: true });
+  for (const [token, provider] of overrides) {
+    app.container.register(token, provider, { override: true });
+  }
   await app.start();
   return app;
 }
@@ -174,7 +177,10 @@ it('calls onInit in dependency order', async () => {
   @Module({ providers: [A, B] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
+  const app = await Application.create(TestModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
   await app.start();
 
   expect(order).toEqual(['A', 'B']);
@@ -185,8 +191,12 @@ it('calls onInit in dependency order', async () => {
 
 ## Testing async startup failures {#testing-async-startup-failures}
 
+Because `Application.create()` runs `container.eagerlyInitialize()`, a throwing
+eager provider `onInit()` rejects `Application.create()` itself. A throwing
+`@Module` `onStart()` rejects `app.start()` and leaves `app.state === 'failed'`:
+
 ```typescript
-it('aborts start when onInit throws', async () => {
+it('rejects Application.create when eager onInit throws', async () => {
   @Injectable()
   class Broken implements OnInit {
     async onInit() { throw new Error('boom'); }
@@ -195,8 +205,25 @@ it('aborts start when onInit throws', async () => {
   @Module({ providers: [Broken] })
   class TestModule {}
 
-  const app = await Application.create(TestModule, { disableGracefulShutdown: true });
-  await expect(app.start()).rejects.toThrow('boom');
+  await expect(
+    Application.create(TestModule, {
+      processHandlers:         false,
+      disableGracefulShutdown: true,
+    }),
+  ).rejects.toThrow('boom');
+});
+
+it('aborts start and sets failed state when module onStart throws', async () => {
+  @Module({})
+  class BrokenStartModule {
+    async onStart() { throw new Error('start boom'); }
+  }
+
+  const app = await Application.create(BrokenStartModule, {
+    processHandlers:         false,
+    disableGracefulShutdown: true,
+  });
+  await expect(app.start()).rejects.toThrow('start boom');
 
   // Failed start rolls back started modules and disposes the
   // container; the app settles in ApplicationState.Failed ('failed').
@@ -208,9 +235,11 @@ it('aborts start when onInit throws', async () => {
 
 - **Sharing one app across all suites.** Test isolation breaks.
   Each suite gets its own; or use one and reset rigorously.
-- **Forgetting `disableGracefulShutdown`.** Without it, every
-  test app installs SIGTERM handlers; multiple test apps stomp
-  on each other.
+- **Forgetting `processHandlers: false`.** Without `processHandlers: false`,
+  every test app binds `SIGTERM`/`SIGINT`/`SIGHUP` and fatal-error handlers on
+  `process`, so multiple test apps stomp on each other. (Combine with
+  `disableGracefulShutdown: true` when you also want to skip default shutdown
+  tasks.)
 - **Using real backends.** Tests become slow and flaky. Use fakes;
   reserve real-backend tests for a separate, less frequent suite.
 - **Testing one method's wiring.** That's a unit test's job.

@@ -3,17 +3,17 @@ sidebar_position: 4
 id: "pl/titan/errors/classification"
 slug: "/pl/docs/titan/errors/classification"
 title: "Klasyfikacja błędów"
-description: "Kategoryzacja błędów na potrzeby telemetrii, ponawiania prób oraz alertowania."
+description: "Kategoryzuj błędy na potrzeby telemetrii, ponawiania prób i decyzji alertowych."
 locale: "pl"
 canonicalId: "titan/errors/classification"
-canonicalSha256: "4627a2900d88ee32"
+canonicalSha256: "9a6923c73c35b95c"
 ---
 
 # Klasyfikacja błędów {#error-classification}
 
 Różne rodzaje awarii wymagają różnych reakcji. Błąd 404 to nie to samo
-co 500. Przekroczenie limitu czasu to nie błąd uwierzytelniania. Titan
-udostępnia funkcje pomocnicze klasyfikatora w dwóch miejscach.
+co 500. Przekroczenie limitu czasu to nie błąd uwierzytelniania. Titan udostępnia
+pomocnicze funkcje klasyfikujące w dwóch miejscach.
 
 ## Klasyfikacja oparta na `ErrorCode` {#errorcode-driven-classification}
 
@@ -42,12 +42,11 @@ getErrorName(code);       // 'SERVICE_UNAVAILABLE'
 getDefaultMessage(code);  // 'The service is temporarily unavailable'
 ```
 
-Te funkcje pomocnicze działają wyłącznie na samym kodzie — nie ma potrzeby
-posiadania pełnej instancji błędu (powiązane eksporty obejmują `toHttpStatus`
-oraz `ERROR_METADATA`). Jest to przydatne w oprogramowaniu pośredniczącym
-(middleware) i telemetrii, gdzie dostępny jest tylko kod. Zauważ, że
-`isRetryableError(code)` zwraca `true` dla kodów `408`, `429`, `500`, `502`,
-`503`, `504`, `507` oraz `511` — w tym `500 INTERNAL_SERVER_ERROR`.
+Te funkcje pomocnicze działają na samym kodzie — bez potrzeby posiadania pełnej
+instancji błędu (powiązane eksporty obejmują `toHttpStatus` oraz `ERROR_METADATA`).
+Przydaje się to w middleware i telemetrii, gdzie dostępny jest wyłącznie kod. Zwróć uwagę, że
+`isRetryableError(code)` zwraca `true` dla `408`, `429`, `500`, `502`, `503`,
+`504`, `507` oraz `511` — w tym dla `500 INTERNAL_SERVER_ERROR`.
 
 ## Wyliczenie `ErrorCategory` {#errorcategory-enum}
 
@@ -63,15 +62,15 @@ ErrorCategory.SUCCESS      // 2xx
 ErrorCategory.CUSTOM       // 600+
 ```
 
-Mapowanie z `ErrorCode` na `ErrorCategory` leży po stronie
-implementacji (`getErrorCategory(code)`); samo wyliczenie (enum) stanowi
-słownik kategorii.
+Mapowanie z `ErrorCode` na `ErrorCategory` należy do
+implementacji (`getErrorCategory(code)`); samo
+wyliczenie stanowi słownik kategorii.
 
 ## `isOperationalError(error)` — do decyzji o ponawianiu {#isoperationalerrorerror--for-retry-decisions}
 
-Błędy operacyjne to te wywołane przez systemy zewnętrzne (sieć,
-dysk, baza danych, zewnętrzne API) — w odróżnieniu od błędów programistycznych.
-Zazwyczaj kwalifikują się one do ponowienia próby.
+Błędy operacyjne to błędy powodowane przez systemy zewnętrzne (sieć,
+dysk, bazę danych, zewnętrzne API) — w odróżnieniu od błędów programistycznych.
+Zazwyczaj kwalifikują się do ponowienia.
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -83,22 +82,25 @@ if (isOperationalError(e)) {
 }
 ```
 
-Klasyfikator sprawdza `code` / `errno` (oraz rekurencyjnie `cause`) względem
-dwóch wyeksportowanych zbiorów:
+Klasyfikator sprawdza `code` / `errno` (oraz rekurencyjnie `cause`) względem dwóch
+eksportowanych zbiorów:
 
-- `OPERATIONAL_PG_SQLSTATES` — kody `SQLSTATE` bazy Postgres należące do
-  zbioru błędów operacyjnych (błąd połączenia, przekroczenie limitu czasu,
-  serializacja itd.).
+- `OPERATIONAL_PG_SQLSTATES` — kody `SQLSTATE` bazy Postgres dla błędów połączenia
+  oraz wyłączania serwera (`08000`–`08007` wyjątki połączenia,
+  `57P01`–`57P03` wyłączenie przez administratora / awaria / brak możliwości połączenia oraz `53300` zbyt wiele
+  połączeń). Zwróć uwagę, że `40001` (błąd serializacji) i `57014`
+  (`query_canceled` / przekroczenie czasu zapytania) **nie** należą do tego zbioru — dopasuj je
+  jawnie, jeśli Twoja polityka ponawiania je obejmuje.
 - `OPERATIONAL_NET_CODES` — sieciowe kody błędów (`ECONNREFUSED`, `ETIMEDOUT`,
   `EHOSTUNREACH`, `ENETUNREACH`, …).
 
 Aby wykrywać długotrwałe fale błędów operacyjnych, użyj
 `createOperationalErrorRecorder({ windowMs?, maxErrors? })` (z
-`@omnitron-dev/titan/utils`), które zwraca licznik z przesuwnym oknem
-typu `() => boolean` (domyślnie `25` błędów na `60_000` ms) — śledzi ono
-eskalację fali błędów zamiast rozszerzać zbiory kodów operacyjnych.
+`@omnitron-dev/titan/utils`), który zwraca licznik z oknem przesuwnym `() => boolean`
+(domyślnie `25` błędów na `60_000` ms) — śledzi on eskalację lawiny błędów,
+zamiast rozszerzać zbiory kodów operacyjnych.
 
-## Łączenie wszystkiego razem {#putting-it-together}
+## Łączenie w całość {#putting-it-together}
 
 Typowy wzorzec ponawiania / telemetrii:
 
@@ -125,8 +127,8 @@ async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 3): Promise<
 }
 ```
 
-Aby uzyskać gotowe mechanizmy odporności, użyj `retry()` i `CircuitBreaker`
-z `@omnitron-dev/titan/utils` — zobacz
+Aby uzyskać gotowe mechanizmy odporności, użyj `retry()` oraz `CircuitBreaker` z
+`@omnitron-dev/titan/utils` — zobacz
 [Odporność](../resilience/overview.md).
 
 ## Partycjonowanie telemetrii {#telemetry-partitioning}
@@ -144,9 +146,9 @@ catch (e) {
 }
 ```
 
-Teraz Twoje dashboardy mogą wyświetlać „błędy klienta” oddzielnie od
-„błędów serwera” — te pierwsze to zazwyczaj błędy po stronie klienta,
-natomiast te drugie zwykle wskazują na problem po Twojej stronie.
+Teraz Twoje dashboardy mogą wyświetlać „błędy klienta” oddzielnie od „błędów
+serwera” — te pierwsze to zazwyczaj błędy po stronie klienta; te drugie zwykle
+wskazują na problem po Twojej stronie.
 
 ## Polityka alertowania {#alerting-policy}
 
@@ -167,15 +169,15 @@ app.on(ApplicationEvent.Error, (data) => {
 ## Antywzorce {#anti-patterns}
 
 - **Ponawianie na podstawie `instanceof Error`.** Przechwytuje wszystko,
-  w tym błędy programistyczne (które znów zakończą się niepowodzeniem) oraz
-  błędy walidacji (które się nie zmienią). Klasyfikuj przed ponowieniem.
-- **Dopasowywanie komunikatów błędów jako ciągów znaków.** Kruche podejście.
-  Jeśli komunikat się zmieni (i18n, aktualizacja biblioteki), klasyfikacja
-  przestanie działać po cichu. Używaj kodów.
+  włącznie z błędami programistycznymi (które zawiodą ponownie) oraz błędami
+  walidacji (które się nie zmienią). Sklasyfikuj błąd przed ponowieniem.
+- **Dopasowywanie ciągów znaków w komunikatach błędów.** Jest kruche. Jeśli komunikat
+  ulegnie zmianie (i18n, aktualizacja biblioteki), klasyfikacja przestanie działać po cichu.
+  Używaj kodów.
 - **Ślepe ponawianie `500 INTERNAL_ERROR`.** Ponieważ `isRetryableError(500)`
-  zwraca `true` (zbiór kodów podlegających ponowieniu to `408, 429, 500, 502, 503, 504, 507, 511`),
-  jawnie wyklucz `ErrorCode.INTERNAL_ERROR` w swoim predykacie podczas
-  ponawiania wywołań nieidempotentnych lub gdy błędy 500 wskazują na błędy
-  aplikacji, a nie przejściowe usterki infrastruktury.
+  zwraca `true` (zbiór błędów kwalifikujących się do ponowienia to `408, 429, 500, 502, 503, 504, 507, 511`),
+  jawnie wyklucz `ErrorCode.INTERNAL_ERROR` w swoim predykacie podczas ponawiania
+  wywołań nieidempotentnych lub gdy kody 500 wskazują na błędy aplikacji, a nie
+  chwilowe awarie infrastruktury.
 
-→ Powrót do [Przegląd błędów](./overview.md).
+→ Powrót do [Przeglądu błędów](./overview.md).

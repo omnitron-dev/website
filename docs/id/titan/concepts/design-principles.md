@@ -6,14 +6,14 @@ title: "Prinsip Desain"
 description: "Tujuh keputusan rekayasa yang membentuk setiap API di Titan."
 locale: "id"
 canonicalId: "titan/concepts/design-principles"
-canonicalSha256: "f03494cb9d62041c"
+canonicalSha256: "c26af7e112795a5f"
 ---
 
 # Prinsip Desain {#design-principles}
 
-Setiap framework memiliki beberapa keputusan mendasar yang menopang seluruh arsitekturnya. Titan memiliki tujuh keputusan. Keputusan-keputusan tersebut tidak dapat dinegosiasikan di dalam framework — begitulah cara framework ini dirancang, alasan mengapa API-nya terlihat seperti sekarang, dan apa yang berubah saat Anda membangun di atasnya.
+Setiap framework memiliki beberapa keputusan mendasar yang menopang seluruh arsitekturnya. Titan memiliki tujuh keputusan tersebut. Keputusan ini tidak dapat ditawar di dalam framework — begitulah cara framework ini dirancang, alasan mengapa API-nya berbentuk seperti sekarang, dan hal yang berubah saat Anda membangun di atasnya.
 
-## 1. Kejelasan lebih diutamakan daripada perilaku implisit {#1-explicitness-over-magic}
+## 1. Eksplisit daripada magis {#1-explicitness-over-magic}
 
 Daftarkan provider dan impor aplikasi secara eksplisit:
 
@@ -24,21 +24,21 @@ import { Module } from '@omnitron-dev/titan';
 export class AppModule {}
 ```
 
-Beberapa API juga menggunakan penemuan (discovery) dan konvensi: decorator scheduler/event memindai provider yang terdaftar, penemuan modul dapat memuat path yang dikonfigurasi, dan decorator metode tertentu membaca field instance konvensional atau fallback ambien. Periksa kontrak pengkabelan (wiring) setiap decorator daripada berasumsi bahwa injeksi konstruktor adalah satu-satunya sumber dependensi.
+Beberapa API juga menggunakan penemuan otomatis (discovery) dan konvensi: dekorator penjadwal/event memindai provider yang terdaftar, penemuan modul dapat memuat path yang dikonfigurasi, dan dekorator metode tertentu membaca field instance konvensional atau fallback ambien. Periksa kontrak pengkabelan masing-masing dekorator alih-alih berasumsi bahwa injeksi konstruktor adalah satu-satunya sumber dependensi.
 
-## 2. Bayar hanya untuk apa yang Anda gunakan {#2-pay-only-for-what-you-use}
+## 2. Bayar hanya untuk yang Anda gunakan {#2-pay-only-for-what-you-use}
 
-Modul Titan adalah paket workspace terpisah, tetapi inti Titan sudah bergantung pada Pino, Zod, dukungan WebSocket, dan pustaka runtime lainnya. Config dan Logger dimuat secara default kecuali modul inti dinonaktifkan. Integrasi yang tidak digunakan dapat menghindari inisialisasi tanpa menghapus paketnya dari graf instalasi.
+Modul Titan adalah paket workspace yang terpisah, tetapi inti Titan sudah bergantung pada Pino, Zod, dukungan WebSocket, dan pustaka runtime lainnya. Config dan Logger dimuat secara default kecuali modul inti dinonaktifkan. Integrasi yang tidak digunakan dapat menghindari inisialisasi tanpa menghapus paketnya dari grafik instalasi.
 
-Gunakan [inventaris dependensi modul](../modules/module-map.mdx#install-footprint) dan manifes paket untuk memahami biaya instalasi. Pemisahan paket saja tidak menjamin jejak runtime yang lebih kecil atau kompatibilitas versi yang independen.
+Gunakan [inventaris dependensi modul](../modules/module-map.mdx#install-footprint) dan manifes paket untuk memahami biaya instalasi. Pemisahan paket saja tidak menghasilkan jejak runtime yang lebih kecil atau kompatibilitas versi yang independen.
 
 ## 3. Primitif yang sama mengoperasikan sistem {#3-the-same-primitives-operate-the-system}
 
-Omnitron dibangun di atas siklus hidup (lifecycle), DI, dan Netron RPC milik Titan. CLI dan Console menggunakan layanan daemon yang dipublikasikan. Layanan Titan mandiri tetap memerlukan pengkabelan (wiring), autentikasi, dan instrumentasinya sendiri; layanan tersebut tidak otomatis mendapatkan server metrik HTTP milik daemon atau bridge orkestrator hanya dengan mengimpor sebuah modul.
+Omnitron dibangun di atas siklus hidup Titan, DI, dan Netron RPC. CLI dan Console menggunakan layanan daemon yang dipublikasikan. Layanan Titan yang berdiri sendiri tetap memerlukan pengkabelan, autentikasi, dan instrumentasinya sendiri; layanan tersebut tidak memperoleh server metrik HTTP daemon atau jembatan orkestrator dengan mengimpor sebuah modul.
 
-RPC kesehatan (health RPC) dan probe HTTP adalah titik masuk yang berbeda. Telusuri rute atau metode layanan aktual yang digunakan oleh operator sebelum mengaitkan perilakunya pada suatu modul.
+RPC kesehatan dan probe HTTP merupakan titik masuk yang berbeda. Telusuri rute atau metode layanan aktual yang digunakan oleh operator sebelum mengaitkan perilakunya pada suatu modul.
 
-## 4. Kontraknya adalah tipe TypeScript {#4-the-contract-is-a-typescript-type}
+## 4. Kontrak adalah tipe TypeScript {#4-the-contract-is-a-typescript-type}
 
 Kontrak wire antara server dan pemanggil mana pun — browser, seluler, layanan-ke-layanan, CLI — adalah **antarmuka layanan TypeScript itu sendiri**. Tidak ada langkah codegen. Tidak ada spesifikasi OpenAPI yang harus terus disinkronkan. Tidak ada kompilasi protobuf.
 
@@ -56,11 +56,11 @@ const user  = await users.findById('u_42');
 //    ^? User | null   — the *server's* return type
 ```
 
-Perubahan signature di server akan menggagalkan build pada setiap pemanggil dalam pemanggilan `tsc` yang sama. Ketidakselarasan (drift) menjadi error kompilasi, bukan panggilan darurat produksi pukul 3 pagi.
+Perubahan tanda tangan pada server akan menggagalkan build pada setiap pemanggil dalam pemanggilan `tsc` yang sama. Ketidaksesuaian kontrak (drift) adalah kesalahan kompilasi, bukan panggilan darurat produksi pada pukul 3 pagi.
 
 ## 5. Error adalah nilai {#5-errors-are-values}
 
-Metode layanan yang dapat gagal melempar error bertipe (`TitanError` dan subkelasnya), yang masing-masing membawa status bergaya HTTP, payload `details` terstruktur, dan `code` yang stabil. Klien menerima error bertipe yang sama dengan payload yang sama.
+Metode layanan yang dapat gagal melempar error bertipe (`TitanError` dan subkelasnya), masing-masing membawa status bergaya HTTP, payload `details` yang terstruktur, dan `code` yang stabil. Klien menerima error bertipe yang sama dengan payload yang sama.
 
 ```typescript
 // Server — typed failure.
@@ -86,46 +86,46 @@ try {
 }
 ```
 
-Instance `Error` bawaan yang muncul keluar dari kode Anda akan dibungkus dengan `ErrorCode.INTERNAL_ERROR` (status 500) dan dicatat di server bersama stack trace aslinya. Klien tidak akan pernah melihat 500 yang buram tanpa struktur.
+Melalui transport **HTTP**, instance `Error` bawaan yang muncul keluar dari kode Anda dikonversi melalui `toTitanError` menjadi `ErrorCode.INTERNAL_ERROR` (status `500`) dan dicatat di server. Melalui **transport Netron biner** (WebSocket, TCP, Unix), subkelas `Error` standar diserialisasi melalui msgpack ext `126` dengan identitas kelas dan pesannya tetap utuh (stack trace dihilangkan secara default). Lempar instance `TitanError` secara eksplisit dengan pesan yang disengaja untuk error yang ditujukan ke klien alih-alih membiarkan pesan `Error` mentah melintasi jaringan.
 
 ## 6. Siklus hidup dapat diamati {#6-lifecycle-is-observable}
 
-Setiap layanan dapat mendeklarasikan `onInit`, `onStart`, `onStop`, `onDestroy`. Kontainer memanggilnya dalam **urutan dependensi** — layanan dengan lebih banyak dependensi diinisialisasi setelah dependensinya, dan dimatikan sebelum dependensinya. Kegagalan di fase mana pun membatalkan transisi terkait dengan error bertipe. Tidak ada kondisi "setengah terinisialisasi" di mana sebagian layanan siap dan sebagian lagi tidak.
+Provider mendeklarasikan `onInit` dan `onDestroy` (atau `@PostConstruct` / `@PreDestroy`), sedangkan kelas `@Module` mendeklarasikan `onStart(app)` dan `onStop(app)`. Titan menjalankan start dan stop modul sesuai urutan dependensi / kebalikan urutan dependensi dan membuang instance provider DI sebelum pembongkaran modul. Kegagalan saat startup membatalkan transisi dan melakukan rollback pada modul yang sudah dimulai sehingga tidak ada status berjalan yang "setengah terinisialisasi".
 
 ```typescript
 @Service('users@1.0.0')
-export class UsersService implements OnInit, OnStop {
+export class UsersService implements OnInit, OnDestroy {
   async onInit() { await this.cache.warm(); }
-  async onStop() { await this.queue.flush(); }
+  async onDestroy() { await this.queue.flush(); }
 }
 ```
 
-Proses shutdown menjalankan hook siklus hidup dalam urutan terbalik dengan watchdog global `gracefulShutdownTimeout`. Penghentian paksa (hard exit) menjamin tidak ada proses zombie.
+Shutdown menjalankan hook siklus hidup dalam urutan terbalik dengan watchdog `gracefulShutdownTimeout` global. Hard exit menjamin tidak ada proses zombie.
 
-## 7. Kontainer adalah satu-satunya sumber kebenaran {#7-the-container-is-the-single-source-of-truth}
+## 7. Container adalah satu-satunya sumber kebenaran {#7-the-container-is-the-single-source-of-truth}
 
-Setiap objek yang dikelola Titan dimiliki oleh kontainer Nexus. Kontainer menyelesaikan dependensi, mengelola cakupan (scope), menerapkan middleware, dan memicu hook siklus hidup. Tiga konsekuensi logisnya:
+Setiap objek yang dikelola Titan dimiliki oleh container Nexus. Container menyelesaikan dependensi, mengelola cakupan (scope), menerapkan middleware, dan memicu hook siklus hidup. Tiga konsekuensi logisnya:
 
-- **Tanpa variabel global.** "Layanan global" adalah provider bercakupan singleton di dalam kontainer.
-- **Tanpa kebocoran instance.** Pengujian menginstansiasi kontainer baru per pengujian; tidak ada yang terbawa antar pengujian.
-- **Satu tempat untuk memeriksa.** Saat Anda bertanya "apa saja yang ada di aplikasi ini?", jawabannya adalah "segala sesuatu yang disimpan kontainer, dalam topologi yang dideklarasikan oleh modul."
+- **Tanpa global.** "Layanan global" adalah provider bercakupan singleton di dalam container.
+- **Tanpa kebocoran instance.** Pengujian menginstansiasi container baru untuk setiap pengujian; tidak ada yang terbawa antar pengujian.
+- **Satu tempat untuk memeriksa.** Ketika Anda bertanya "apa saja isi aplikasi ini?", jawabannya adalah "semua yang disimpan oleh container, dalam topologi yang dideklarasikan oleh modul."
 
-## Bentuk yang dihasilkan dari keputusan ini {#the-shape-these-decisions-produce}
+## Bentuk yang dihasilkan oleh keputusan ini {#the-shape-these-decisions-produce}
 
-Sebuah aplikasi Titan, jika dilihat dari luar, adalah:
+Aplikasi Titan, jika dilihat dari luar, adalah:
 
 - Satu objek `Application` tunggal yang memiliki segalanya.
-- Pohon modul dengan imports / exports / providers yang dideklarasikan.
+- Sebuah pohon modul dengan impor / ekspor / provider yang dideklarasikan.
 - Sekumpulan layanan yang diekspos melalui Netron.
 - Sekumpulan modul ekosistem opsional (config, logger, db, cache, dll.).
-- Nol state ambien.
+- Nol status ambien.
 
-Sebuah aplikasi Titan, jika dilihat dari dalam metode layanan, adalah:
+Aplikasi Titan, jika dilihat dari dalam metode layanan, adalah:
 
-- `this` adalah instance layanan, yang menerima dependensinya melalui injeksi konstruktor.
-- Parameter metode divalidasi terhadap skema yang Anda deklarasikan.
-- Konteks trace terpasang ke cakupan asinkron (async scope) saat ini.
-- Logger yang dapat diakses melalui `this.logger` terikat pada nama layanan.
-- Error yang dilempar menjadi respons bertipe di jaringan.
+- `this` adalah instance layanan, dengan dependensinya diinjeksikan melalui konstruktor.
+- Argumen input divalidasi secara otomatis ketika `@Contract` tingkat kelas dideklarasikan di atas `@Service` (atau validasi input/output penuh melalui `ValidationMiddleware`).
+- Saat dikabelkan di middleware ingress (`extractTraceparent` + `withTrace`), konteks trace W3C tetap terikat ke cakupan asinkron saat ini melalui `@omnitron-dev/titan/tracing`.
+- Logging terstruktur diinjeksikan melalui `LOGGER_TOKEN` (`ILogger`) atau `@Logger()`.
+- Error yang dilempar menjadi respons terstruktur di jaringan (`TitanError` di semua transport; HTTP membungkus `Error` biasa sebagai `500 INTERNAL_ERROR`).
 
 Itulah keseluruhan framework ini. Lanjutkan membaca untuk memahami mekanismenya.

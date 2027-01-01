@@ -148,7 +148,10 @@ container.addMiddleware(InstrumentationMiddleware);
 `composeMiddleware(...middlewares)` takes middleware as rest arguments
 and produces a single middleware that chains them. Useful for grouping
 related middleware as a single unit, then adding the composite with one
-`addMiddleware()` call.
+`addMiddleware()` call. Note that `composeMiddleware` always returns an
+**`async`** middleware — once added to a container, callers must resolve
+tokens via `await container.resolveAsync(token)` (synchronous
+`container.resolve()` throws `Middleware async/sync mismatch`).
 
 `MiddlewarePipeline` is the class that drives execution; the
 container creates one internally, but you can construct one

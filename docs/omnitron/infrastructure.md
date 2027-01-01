@@ -397,10 +397,11 @@ stacks: {
 
 `IServiceOverride` shape:
 
-- `external: { host, ports }` — disable provisioning, point at an
+- `external: { host, ports, secrets?: Record<string, string | SecretRef> }` — disable provisioning, point at an
   existing server.
 - `docker: { ... }` — override the Docker config.
 - `bareMetal: { ... }` — override the bare-metal config.
+- `startupTimeout?: number` — override startup readiness deadline (ms).
 - `disabled: true` — skip this service entirely for this stack.
 
 Overrides can also be app-scoped using `<appName>/<serviceName>`
@@ -806,7 +807,8 @@ interface IServiceHealthCheck {
     port: string;
     method: string;
     path?: string;
-    auth?: { user: string; password: string };
+    auth?: { type?: 'digest' | 'basic'; user: string; password: string } | { type: 'cookie'; file: string };
+    report?: string[];               // fields surfaced by `omnitron infra inspect`
     boundedProbe?: boolean;          // opt-in: exec curl budgeted inside Docker timeout
     requireResult?: boolean;         // requires boundedProbe + curl 8.4+ + jq
     probeNetrcFile?: string;         // absolute container path to read-only localhost netrc
@@ -860,7 +862,8 @@ both directions (`--infrastructure preserve` refuses spec mismatches):
 
 When `gateway` is configured (preset or custom), Omnitron
 materialises an OpenResty config from your `configDir` plus
-auto-generated upstream maps. The `gateway-generator.ts` does this.
+auto-generated upstream maps (rendered by `gateway-render.ts` and
+`presets/gateway-openresty.ts`).
 
 ```mermaid
 flowchart LR
@@ -1101,7 +1104,7 @@ bilateral Ed25519 + X25519 ECDH-ES/A256GCM sealing:
 | `omnitron infra logs [service] [-f] [-n N]` | Tail container logs |
 | `omnitron infra psql [database] [--stack project/stack] [-c sql]` | Open the local stack’s PostgreSQL shell or run SQL once. The command returns the client exit status. |
 | `omnitron infra redis-cli [--stack project/stack] [--db index] [command...]` | Open the local stack’s Redis shell or execute a Redis command in the selected database. |
-| `omnitron infra migrate [app] [--dry-run]` | Resolve and run workspace package migration scripts in dependency order. Use `--dry-run` to inspect the packages. |
+| `omnitron infra migrate [app] [--stack <project>/<stack>] [--release <id> --ledger <file>] [--dry-run] [--review <sha256> --request-id <uuid>] [--status <uuid>]` | Review, execute or inspect migrations for a registered stack (including prepared local release migrations with `--release --ledger`) or run standalone workspace migration scripts in dependency order. See [Database migrations](./migrations.md#preview-and-diagnosis). |
 | `omnitron infra reset --yes` | Recreate owned standalone containers and reuse their existing volumes. |
 
 When several stacks have the same service on one host, select the owning stack explicitly. The CLI matches the project and stack labels and opens the inspected container by ID. A missing scoped application database ends the command with an error. For a remote stack, open a terminal on its node and run the command there.

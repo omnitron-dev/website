@@ -32,7 +32,7 @@ trade is worth it.
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
 | `console.log` / `winston` / `pino`   | Built-in `LoggerService` (pino under the hood)       |
 | `helmet` / `cors` / `compression`    | Transport-level options or per-method middleware     |
-| `joi` / `ajv` / `class-validator`    | Zod schemas + `@Validate({ input: schema })`                    |
+| `joi` / `ajv` / `class-validator`    | Zod schemas + class-level `@Contract(...)` (automatic RPC input validation) or `@Validate` with `ValidationMiddleware` |
 | `error-handler` middleware           | `TitanError` subclasses (auto-serialised)            |
 | `node-cron`                          | `titan-scheduler` `@Cron(...)` decorator             |
 | `prom-client`                        | `titan-metrics` counters / gauges / histograms       |
@@ -76,23 +76,28 @@ app.listen(3000);
 
 ```typescript
 // Titan — equivalent
-import { Application, Module, Service, Injectable, Inject }
+import { Application, Module, Service, Injectable }
   from '@omnitron-dev/titan';
-import { Public, Validate } from '@omnitron-dev/titan/decorators';
-import { z } from '@omnitron-dev/titan/validation';
+import { Contract, Public } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
 
 const CreateUserSchema = z.object({ email: z.string().email() });
 type  CreateUser       = z.infer<typeof CreateUserSchema>;
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
 @Injectable()
 class UserRepo { /* ... */ }
 
+@Contract(UsersContract)          // place above @Service for automatic RPC input validation
 @Service('users@1.0.0')
 class UsersService {
   constructor(private readonly repo: UserRepo) {}
 
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: CreateUser) {
     return this.repo.create(input);
   }

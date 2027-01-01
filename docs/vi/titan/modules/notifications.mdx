@@ -1,31 +1,31 @@
 ---
 id: "vi/titan/modules/notifications"
 slug: "/vi/docs/titan/modules/notifications"
-title: "Thông báo (titan-notifications)"
-description: "Lựa chọn các kênh thông báo, điều phối thông điệp và kiểm tra kết quả gửi."
+title: "Mô-đun titan-notifications"
+description: "Chọn kênh thông báo, điều phối gửi tin nhắn và kiểm tra kết quả phân phối."
 locale: "vi"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "3748e8ae0ca385bb"
+canonicalSha256: "818619ce8a22565f"
 ---
 
-# titan-notifications {#titan-notifications}
+# Mô-đun titan-notifications {#titan-notifications}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-notifications</span>
 
-Gửi thông báo đa kênh (trong ứng dụng, webhook, cùng các lớp trừu tượng mở rộng cho email / SMS / push) tích hợp sẵn template engine, giới hạn tần suất (rate limiting) dùng Redis, tùy chọn theo từng người dùng, định tuyến kênh, gửi theo lịch và gửi quảng bá (broadcast), cùng **chế độ worker** riêng biệt để tiêu thụ các bản ghi `NotificationEvent` từ Rotif. `NotificationsService.send` thực hiện publish và có thể gửi trực tiếp qua các kênh cục bộ ngay trong phía gọi; lệnh này không tự động chuyển sang worker đó.
+Hệ thống phân phối thông báo đa kênh (trong ứng dụng, webhook, cùng các lớp trừu tượng mở rộng cho email / SMS / push) đi kèm template engine, giới hạn tần suất (rate limiting) dựa trên Redis, tùy chọn theo từng người dùng, định tuyến kênh, gửi theo lịch và gửi hàng loạt (broadcast), cùng một **chế độ worker** riêng biệt để xử lý các bản ghi `NotificationEvent` từ Rotif. `NotificationsService.send` sẽ xuất bản (publish) và có thể phân phối trực tiếp qua các kênh cục bộ ngay trong tiến trình gọi; nó không tự động đẩy công việc sang worker đó.
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-Đối với email SMTP, hãy dùng [titan-mailer](./mailer.mdx): một kênh Nodemailer cụ thể với TLS nghiêm ngặt, template có kiểu dữ liệu chặt chẽ, pool giới hạn kích thước và outbox worker bền vững chạy trên tầng vận chuyển Redis của module này. Các thay đổi trạng thái nghiệp vụ và email được đưa vào hàng đợi sẽ được commit cùng lúc; chỉ có các ID gửi mờ (opaque delivery ID) đi qua Redis. Việc máy chủ SMTP chấp nhận thư không đồng nghĩa với bảo đảm gửi đúng một lần (exactly-once) hay thư chắc chắn vào hộp thư đến.
+Đối với email SMTP, hãy sử dụng [titan-mailer](./mailer.mdx): một kênh Nodemailer cụ thể với TLS nghiêm ngặt, template định kiểu chặt chẽ (typed templates), các pool giới hạn kích thước và một outbox worker bền vững chạy trên transport Redis của mô-đun này. Các thay đổi trạng thái nghiệp vụ và email được xếp hàng chờ được commit cùng nhau; chỉ các ID phân phối mờ (opaque delivery IDs) mới đi qua Redis. Việc SMTP chấp nhận thư không đồng nghĩa với bảo đảm gửi đúng một lần (exactly-once) hoặc gửi tới hộp thư đến.
 
-## Khi nào bạn cần dùng {#when-you-need-it}
+## Khi nào cần sử dụng {#when-you-need-it}
 
-- **Gửi đa kênh.** Cùng một payload, nhưng gửi qua các kênh khác nhau tùy từng người dùng (email + push cho một số người, chỉ trong ứng dụng cho những người khác).
-- **Thông điệp theo template.** Render một lần, gửi qua bất kỳ kênh nào.
-- **Quy trình tôn trọng tùy chọn người dùng.** Người dùng có thể từ chối nhận (opt out) ở một số kênh nhất định; giới hạn tần suất giúp ngăn việc gửi dồn dập (spam).
-- **Tách biệt producer/worker.** Pod API thực hiện publish, pod worker tiêu thụ và gửi đi — `forRoot` và `forWorker` bao phủ cả hai đầu.
+- **Phân phối đa kênh.** Cùng một payload, nhưng gửi qua các kênh khác nhau tùy theo từng người dùng (email + push cho một số người, chỉ thông báo trong ứng dụng cho những người khác).
+- **Tin nhắn theo mẫu (Templated messages).** Render một lần, gửi qua bất kỳ kênh nào.
+- **Quy trình tôn trọng tùy chọn người dùng.** Người dùng có thể từ chối nhận thông báo ở một số kênh nhất định; cơ chế giới hạn tần suất giúp bạn tránh gửi spam.
+- **Tách biệt Producer/worker.** API pod xuất bản thông báo, worker pod tiêu thụ và thực hiện phân phối — `forRoot` và `forWorker` đáp ứng cả hai đầu.
 
 ## Bắt đầu nhanh — producer (ứng dụng phát thông báo) {#quickstart--producer-the-app-that-emits-notifications}
 
@@ -51,7 +51,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## Bắt đầu nhanh — worker (pod tiêu thụ và gửi thông báo) {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## Bắt đầu nhanh — worker (pod tiêu thụ và phân phối thông báo) {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,13 +74,13 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` chỉ đăng ký các provider. Ứng dụng chủ (host) phải resolve `NotificationWorkerService` và gọi `await worker.start(rawRedis, options?)`; `NotificationWorkerService` cài đặt hook `onDestroy()` của Titan (ủy quyền cho `stop()`), và các host tự đóng trực tiếp Redis client do phía gọi sở hữu cũng nên `await worker.stop()` trước khi đóng kết nối đó. `stop()` chặn ngay các lời gọi `start()` tiếp theo, xả nốt quá trình khởi động, các lượt quét autoclaim/janitor tuần tự của `PeriodicProbe` và vòng lặp tiêu thụ (consume loop), đồng thời **reject** nếu quá trình xả vượt quá mười giây trong khi vẫn giữ trạng thái chặn `start()` cho đến khi các lệnh gọi Redis đang chờ hoàn tất (các kết quả `XREADGROUP` / `XAUTOCLAIM` đến muộn sau khi dừng vẫn giữ trạng thái pending trong stream để phục hồi). Hãy dùng một client riêng cho các thao tác đọc đồng bộ chặn (blocking reads). Worker này tiêu thụ schema `NotificationEvent` do `NotificationPublisher` sử dụng (mẫu stream mặc định `notify.*`), phân giải người nhận, lưu trữ bản ghi và gọi bộ phát tín hiệu realtime của ứng dụng. Nó không tiêu thụ các envelope của `NotificationsService.send` như một bộ điều phối email/SMS/push tổng quát.
+`forWorker` chỉ đăng ký các provider. Hệ thống chủ (host) phải resolve `NotificationWorkerService` và gọi `await worker.start(rawRedis, options?)`; `NotificationWorkerService` triển khai hook `onDestroy()` của Titan (ủy quyền cho `stop()`), và các host đóng trực tiếp một Redis client do bên gọi sở hữu cũng nên `await worker.stop()` trước khi đóng kết nối đó. `stop()` ngay lập tức chặn các lần gọi `start()` tiếp theo, rút cạn quá trình khởi động, các lượt quét autoclaim/janitor được tuần tự hóa của `PeriodicProbe` và vòng lặp tiêu thụ (consume loop), đồng thời **reject** nếu quá trình rút cạn vượt quá mười giây trong khi vẫn giữ trạng thái chặn `start()` cho đến khi các lệnh Redis đang chờ xử lý hoàn tất (các kết quả `XREADGROUP` / `XAUTOCLAIM` đến muộn sau khi dừng vẫn nằm ở trạng thái pending trong stream để phục hồi). Hãy sử dụng một client chuyên dụng cho các thao tác đọc chặn (blocking reads) của worker. Nó tiêu thụ schema `NotificationEvent` được `NotificationPublisher` sử dụng (mẫu stream mặc định là `notify.*`), phân giải người nhận, lưu trữ bản ghi và gọi bộ phát tín hiệu thời gian thực (realtime signaler) của ứng dụng. Nó không tiêu thụ các envelope của `NotificationsService.send` như một bộ điều phối email/SMS/push tổng quát.
 
-Worker tạo một Redis consumer group nhưng không đăng ký pattern của nó vào registry active-pattern của Rotif. `NotificationPublisher.publish` bỏ qua kết quả không có pattern khớp ở tầng dưới. Do đó, trên một Redis instance sạch, sự kết hợp này chưa phải là một thiết lập gửi thông báo hoàn chỉnh từ producer tới worker. Hãy kiểm chứng rõ ràng việc định tuyến và dữ liệu lưu trữ đầu ra; chỉ import cả hai API là chưa đủ.
+Worker tạo một Redis consumer group nhưng không đăng ký pattern của mình vào registry active-pattern của Rotif. `NotificationPublisher.publish` bỏ qua kết quả không có pattern khớp ở tầng dưới. Do đó, trên một instance Redis sạch, sự kết hợp này chưa phải là một thiết lập phân phối từ producer đến worker hoàn chỉnh. Hãy xác minh rõ ràng việc định tuyến và đầu ra được lưu trữ; chỉ import cả hai API là chưa đủ.
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
-| Tùy chọn                  | Kiểu                                                                                  |
+| Tùy chọn                  | Kiểu dữ liệu                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------- |
 | `transport`               | `{ useTransport?: MessagingTransport, rotif?: RotifTransportOptions }`                |
 | `redis`                   | `RedisOptions \| string`                                                              |
@@ -90,7 +90,7 @@ Worker tạo một Redis consumer group nhưng không đăng ký pattern của n
 | `defaultChannels`         | `string[]` — danh sách kênh dự phòng được dùng khi bỏ qua `options.channels` trong `send()` |
 | `deliveryScope`           | `string` (mặc định `'default'`) — phân tách namespace cho hàng đợi gửi theo lịch và tra cứu hủy bỏ |
 | `channels`                | `NotificationChannel[]`                                                               |
-| `enableInApp`             | `boolean` (mặc định `true`; cần có Redis)                                             |
+| `enableInApp`             | `boolean` (mặc định `true`; cần Redis)                                                |
 | `enableWebhook`           | `boolean` (mặc định `true`)                                                           |
 | `inAppConfig`             | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }`              |
 | `webhookConfig`           | `{ timeout?, retries?, signatureSecret?, signatureHeader? }`                          |
@@ -129,21 +129,21 @@ class NotifyService {
 | `schedule(recipient, payload, scheduledAt, options?)`                    | `Promise<ScheduleResult>`  |
 | `cancel(notificationId)`                                                 | `Promise<boolean>`         |
 | `getStatus(notificationId)`                                              | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Middleware vận chuyển & các hàm hỗ trợ kiểm tra sẵn sàng (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Các hàm hỗ trợ hộp thư trong ứng dụng (cùng các hàm hỗ trợ kiểm tra/chạy lại DLQ) |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()`                 | Middleware cho transport & các hàm hỗ trợ kiểm tra trạng thái sẵn sàng (`getTransport()`, `getChannelRegistry()`, `getChannelsHealth()`) |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | Các hàm hỗ trợ hộp thư đến trong ứng dụng (cùng các hàm hỗ trợ kiểm tra/phát lại DLQ) |
 
-`NotificationPayload` yêu cầu các trường `type`, `title` và `message`. Không có trường `template` trên đó — xem phần bên dưới. `SendOptions` cũng hỗ trợ `fallbackChannels`; `SendResult` báo cáo `status` của từng lượt gửi và mọi `accountingErrors` nếu có.
+`NotificationPayload` yêu cầu `type`, `title` và `message`. Không có trường `template` trên đó — xem bên dưới. `SendOptions` cũng hỗ trợ `fallbackChannels`; `SendResult` báo cáo `status` cho từng lần phân phối và mọi `accountingErrors` (nếu có).
 
-Luồng `dispatch()` của service:
-1. Kiểm tra tùy chọn của người dùng và `globalMute`.
+Luồng xử lý `dispatch()` của service:
+1. Kiểm tra tùy chọn người dùng và `globalMute`.
 2. Chọn các kênh từ `options.channels ?? moduleOptions.defaultChannels` (được định tuyến qua `IChannelRouter` nếu đã đăng ký; cơ chế inject là `@Optional()`).
-3. Lọc bỏ các kênh mà người nhận đã từ chối nhận (opt out) thông qua `IPreferenceStore`.
-4. Kiểm tra giới hạn tần suất (rate limit) theo từng kênh cho từng người nhận và ghi nhận lượt gửi.
-5. Chuyển giao cho các triển khai kênh đã đăng ký và tầng vận chuyển (transport).
+3. Loại bỏ các kênh mà người nhận đã từ chối thông qua `IPreferenceStore`.
+4. Kiểm tra giới hạn tần suất theo từng kênh và từng người nhận, sau đó ghi nhận lượt gửi.
+5. Bàn giao cho các triển khai kênh và transport đã đăng ký.
 
-### Template là tính năng tùy chọn và do phía gọi chủ động điều khiển {#templates-are-opt-in-and-caller-driven}
+### Template là tính năng tùy chọn và do bên gọi chủ động kích hoạt {#templates-are-opt-in-and-caller-driven}
 
-`send()` không tự render template. `TemplateEngine` là một service riêng biệt được export dưới token `NOTIFICATIONS_TEMPLATE_ENGINE`; không có thành phần nào bên trong gói gọi đến nó. Bạn tự áp dụng nó và truyền kết quả vào:
+`send()` không tự render template. `TemplateEngine` là một service riêng biệt được export dưới token `NOTIFICATIONS_TEMPLATE_ENGINE`; không có thành phần nào bên trong package tự gọi nó. Bạn tự áp dụng nó và truyền kết quả tiếp theo:
 
 ```typescript
 import {
@@ -171,9 +171,9 @@ class NotifyService {
 }
 ```
 
-`applyToPayload` ghi đè `title`/`message` đã render lên payload và lưu toàn bộ kết quả render trong `data._rendered`. Khối `templates` trong tùy chọn module dùng để cấu hình engine đó (bộ nhớ đệm, TTL) — nó không bật tính năng render bên trong `send()`.
+`applyToPayload` ghi đè `title`/`message` đã render lên payload và lưu toàn bộ kết quả render vào `data._rendered`. Khối cấu hình `templates` trong tùy chọn mô-đun chỉ dùng để cấu hình engine đó (caching, TTL) — nó không bật tính năng render bên trong `send()`.
 
-### `NotificationRecipient.id` là trường bắt buộc duy nhất và mang tính sống còn {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id` là trường bắt buộc duy nhất và đóng vai trò cốt lõi {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-Mọi bước ở trên đều lấy `id` làm khóa: bucket giới hạn tần suất (`checkLimit(recipient.id, …)`), bước tra cứu tùy chọn người dùng, kênh realtime mà thông báo được publish tới (`notifications.{type}.{recipient.id}`), và bước kiểm tra `canDeliver` của chính kênh trong ứng dụng — thực chất chỉ là `!!recipient.id`.
+Mọi bước ở trên đều lấy `id` làm khóa: bucket giới hạn tần suất (`checkLimit(recipient.id, …)`), tra cứu tùy chọn người dùng, kênh thời gian thực mà thông báo được xuất bản tới (`notifications.{type}.{recipient.id}`), và chính phép kiểm tra `canDeliver` của kênh in-app — vốn chỉ đơn giản là `!!recipient.id`.
 
-Điều đó khiến một khóa bị gõ sai — chẳng hạn `userId` — thất bại âm thầm thay vì báo lỗi: lời gọi gửi vẫn resolve, việc gửi trong ứng dụng bị bỏ qua vì không đạt `canDeliver`, và mọi thứ khác được publish tới `notifications.welcome.undefined`, nơi không có subscriber nào lắng nghe. Không có ngoại lệ nào được ném ra. TypeScript là thứ duy nhất bắt được lỗi này, vì vậy đừng mở rộng tham số này thành `any`.
+Điều đó khiến một key bị viết sai chính tả — chẳng hạn `userId` — thất bại một cách âm thầm thay vì báo lỗi rõ ràng: lệnh gửi vẫn resolve thành công, việc phân phối trong ứng dụng bị bỏ qua do không đạt `canDeliver`, và mọi thứ khác được xuất bản tới `notifications.welcome.undefined`, nơi không có subscriber nào lắng nghe. Không có ngoại lệ nào được ném ra. TypeScript là công cụ duy nhất bắt được lỗi này, vì vậy đừng nới lỏng kiểu của tham số này thành `any`.
 
-## Các kênh {#channels}
+## Các kênh (Channels) {#channels}
 
-Các triển khai có sẵn + các lớp cơ sở (base) có thể mở rộng:
+Các triển khai có sẵn + các lớp cơ sở có thể mở rộng:
 
 | Lớp kênh                     | Mục đích                                           |
 | ---------------------------- | -------------------------------------------------- |
-| `InAppChannel`               | Hộp thư trong ứng dụng; danh sách lưu trên Redis theo từng người dùng |
-| `WebhookChannel`             | HTTP POST có chữ ký HMAC (`validateSSL: false` sẽ ném lỗi; chỉ thử lại trên HTTP `425`/`429`; các lỗi 5xx/408/mạng đặt `unconfirmed: true`; xác minh chữ ký bằng `verifyWebhookSignature(body, sig, secret, alg?)`) |
-| `AbstractEmailChannel`       | Lớp cơ sở — kế thừa và cài đặt `sendEmail()`       |
-| `AbstractSMSChannel`         | Lớp cơ sở — kế thừa và cài đặt `sendSMS()`         |
-| `AbstractPushChannel`        | Lớp cơ sở — kế thừa và cài đặt `sendPush()`        |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Các bản giả lập dùng cho kiểm thử |
+| `InAppChannel`               | Hộp thư đến trong ứng dụng; danh sách theo người dùng lưu trên Redis |
+| `WebhookChannel`             | HTTP POST có chữ ký HMAC (`validateSSL: false` sẽ ném lỗi; chỉ thử lại với HTTP `425`/`429`; các lỗi 5xx/408/mạng đặt `unconfirmed: true`; xác minh chữ ký bằng `verifyWebhookSignature(body, sig, secret, alg?)`) |
+| `AbstractEmailChannel`       | Lớp cơ sở — kế thừa và triển khai `sendEmail()`    |
+| `AbstractSMSChannel`         | Lớp cơ sở — kế thừa và triển khai `sendSMS()`      |
+| `AbstractPushChannel`        | Lớp cơ sở — kế thừa và triển khai `sendPush()`     |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | Các bản giả lập dùng cho kiểm thử (test doubles) |
 
-Các kênh tùy chỉnh cài đặt `NotificationChannel` cần triển khai trực tiếp `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)`, và `send(recipient, content)` (cùng với `initialize()` và `shutdown()` tùy chọn). Các export ở gốc gói cũng bao gồm `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn`, và `generateUuid`.
+Các kênh tùy chỉnh triển khai trực tiếp `NotificationChannel` cần cài đặt `isAvailable()`, `healthCheck()`, `validateRecipient(recipient)`, `formatContent(notification)`, và `send(recipient, content)` (cùng tùy chọn `initialize()` và `shutdown()`). Các export gốc của package cũng bao gồm `RotifTransport` (`getManager()`), `DEFAULT_TEMPLATES`, `ChannelType`, `ChannelRegistry`, `NotificationsEventEmitter`, `NOTIFICATIONS_EVENTS`, `NotificationPublisher`, `getNotificationHandlers`, `hasNotificationHandlers`, `NOTIFICATIONS_REDIS_RATE_LIMITER`, `NOTIFICATIONS_REDIS_PREFERENCE_STORE`, `RetryStrategies`, `createRetryDelayFn`, và `generateUuid`.
 
 ## Template {#templates}
 
-`TemplateEngine` là một service riêng biệt. Hãy bật nó bằng `templates`, sau đó đăng ký hoặc render một template và tạo payload bắt buộc `{ type, title, message }` trước khi gọi `send`. Xem [ví dụ template tường minh](#templates-are-opt-in-and-caller-driven). Không có trường `template` trên `NotificationPayload` và không có cơ chế render ngầm bên trong `send`. Đối tượng người nhận yêu cầu `id`, không phải `userId`.
+`TemplateEngine` là một service riêng biệt. Hãy bật nó với `templates`, sau đó đăng ký hoặc render một template và tạo payload `{ type, title, message }` bắt buộc trước khi gọi `send`. Xem [ví dụ sử dụng template tường minh](#templates-are-opt-in-and-caller-driven). Không có trường `template` trên `NotificationPayload` và không có cơ chế render ngầm bên trong `send`. Các đối tượng người nhận yêu cầu `id`, không phải `userId`.
 
-`schedule(recipient, payload, scheduledAt, options?)` ủy quyền cho `transport.scheduledDelivery.schedule(deliveryScope, ...)` khi transport được cấu hình hỗ trợ gửi theo lịch; khi có các kênh cục bộ được cấu hình trên một transport không hỗ trợ gửi theo lịch, hàm trả về `status: 'failed'` (`'Transport does not support scheduling registered channels'`) thay vì kích hoạt ngay các kênh cục bộ. `cancel(notificationId)` ủy quyền cho `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
+`schedule(recipient, payload, scheduledAt, options?)` ủy quyền cho `transport.scheduledDelivery.schedule(deliveryScope, ...)` khi transport được cấu hình hỗ trợ gửi theo lịch; khi các kênh cục bộ được cấu hình trên một transport không hỗ trợ gửi theo lịch, hàm trả về `status: 'failed'` (`'Transport does not support scheduling registered channels'`) thay vì kích hoạt các kênh cục bộ ngay lập tức. `cancel(notificationId)` ủy quyền cho `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`.
 
 ## Giới hạn tần suất và tùy chọn người dùng {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` thực thi các giới hạn theo phút / theo giờ / theo ngày trên toàn cục hoặc theo từng kênh; `RedisPreferenceStore` theo dõi trạng thái bật/tắt (opt-in/out) theo từng kênh của mỗi người dùng. Được đấu nối tự động khi `redis:` được thiết lập — hoặc khi bỏ qua `options.redis` và ứng dụng có đăng ký `TitanRedisModule`, trong trường hợp đó `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, và `RedisPreferenceStore` tự động dùng lại client `titan-redis` được quản lý.
+`RedisRateLimiter` thực thi giới hạn theo phút / theo giờ / theo ngày trên toàn cục hoặc theo từng kênh; `RedisPreferenceStore` theo dõi trạng thái bật/tắt (opt-in/out) theo từng kênh của mỗi người dùng. Tự động kết nối khi cấu hình `redis:` — hoặc khi bỏ qua `options.redis` và ứng dụng có đăng ký `TitanRedisModule`, trong trường hợp đó `RotifTransport`, `InAppChannel`, `RedisRateLimiter`, và `RedisPreferenceStore` sẽ tự động tái sử dụng client `titan-redis` được quản lý.
 
 ```typescript
 rateLimiterConfig: {
@@ -238,7 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-Đây là các hợp đồng thông điệp tách biệt. Event worker không render template, không chạy quy trình gửi theo kênh và cũng không tự động kế thừa tùy chọn người dùng hay giới hạn tần suất của `NotificationsService`. Khi khởi động, nó cũng để việc đăng ký pattern cho host đảm nhiệm như đã lưu ý ở trên. Hãy sử dụng một consumer đã được xác thực của ứng dụng hoặc [outbox worker của mailer](./mailer.mdx) khi việc gửi ra bên ngoài cần chạy tách khỏi luồng xử lý request.
+Đây là các hợp đồng thông điệp (message contracts) tách biệt. Event worker không render template, không chạy phân phối qua kênh hoặc tự động kế thừa tùy chọn người dùng và giới hạn tần suất của `NotificationsService`. Quá trình khởi động của nó cũng để lại việc đăng ký pattern cho host đảm nhiệm, như đã lưu ý ở trên. Hãy sử dụng một consumer đã xác minh của ứng dụng hoặc [outbox worker của mailer](./mailer.mdx) khi việc phân phối ra bên ngoài phải chạy tách khỏi quá trình xử lý request.
 
 ## Decorator `@OnNotification` {#onnotification-decorator}
 
@@ -260,46 +260,51 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-Decorator này lưu trữ metadata; phía host phải tự đăng ký và hủy đăng ký các handler.
-Các pattern của nó chính là các kênh transport. Các tên trong `NOTIFICATIONS_EVENTS` là những
-topic vòng đời trên `titan-events` và không được tự động phát lại sang Rotif. Hãy đăng ký
-theo dõi event bus đó để quan sát các sự kiện vòng đời. Các tùy chọn như `exactlyOnce` đề cập
-đến chính sách chống trùng lặp ở tầng transport, chứ không đảm bảo side effect bên ngoài chỉ thực thi đúng một lần.
+Decorator lưu trữ metadata; host phải tự đăng ký và hủy đăng ký các handler.
+Các pattern của nó là các kênh transport. Các tên `NOTIFICATIONS_EVENTS` là các topic
+vòng đời trên `titan-events` và không tự động được publish lại sang Rotif. Hãy subscribe
+vào event bus đó để quan sát vòng đời. Các tùy chọn như `exactlyOnce` đề cập đến
+chính sách khử trùng lặp (deduplication) của transport, chứ không phải side effect bên ngoài đúng một lần (exactly-once). Lưu ý
+rằng `SubscribeOptions.autoAck` và `prefetchCount` hiện ở trạng thái `NOT IMPLEMENTED` (bị bỏ qua
+bởi `RotifTransport.subscribe`), và cấu hình `DigestConfig` / tùy chọn người dùng `digest`
+chỉ mang tính lưu trữ trong `v0.4.46` (được lưu bởi `RedisPreferenceStore` mà không có
+bộ lập lịch digest tích hợp sẵn).
 
-## Chỉ báo trạng thái (Health indicator) {#health-indicator}
+## Chỉ báo sức khỏe {#health-indicator}
 
-Module cung cấp `NotificationsHealthIndicator` dưới token `NOTIFICATIONS_HEALTH`.
-Hãy resolve instance đó và đăng ký tường minh bằng `HealthService.registerIndicator`.
-Việc nạp cả hai module không tự động kết nối registry kiểm tra trạng thái của chúng với nhau.
+Module cung cấp `NotificationsHealthIndicator` thông qua token `NOTIFICATIONS_HEALTH`.
+Hãy resolve instance đó và đăng ký tường minh với `HealthService.registerIndicator`.
+Việc nạp cả hai module không tự động kết nối health registry của chúng với nhau.
 
-Các lỗi từ observer cũng xuất hiện trong báo cáo trạng thái. Các listener vòng đời bất đồng bộ
-được chờ hoàn tất; lỗi sẽ được ghi log và lưu giữ cho đến khi cùng sự kiện đó thành công trở lại.
-Lỗi của observer không gửi lại thông báo đã tới được transport. Khi không có module Events,
-việc phát sự kiện vòng đời bị tắt và được báo cáo đúng như vậy trong chi tiết trạng thái.
+Các lỗi của observer cũng sẽ xuất hiện trong báo cáo sức khỏe. Các listener vòng đời bất đồng bộ
+sẽ được await; lỗi được ghi log và lưu giữ cho đến khi cùng sự kiện đó thực thi thành công.
+Lỗi ở observer sẽ không gửi lại thông báo đã đến được transport của nó.
+Nếu không có module Events, việc phát sự kiện vòng đời sẽ bị tắt và được báo cáo
+đúng như vậy trong chi tiết trạng thái sức khỏe.
 
 ## Chẩn đoán vận hành {#operational-diagnostics}
 
 `@omnitron-dev/titan-notifications/diagnostics` cung cấp
-`DiagnosticNotificationSink` và `DiagnosticNotificationsModule`. Chúng sử dụng các cơ chế
-hàng đợi, chống trùng lặp, thử lại và DLQ của transport đã cấu hình. Việc thiếu consumer
-sẽ khiến quá trình gửi bị từ chối; việc broker chấp nhận thông điệp không đồng nghĩa với việc người nhận đã xác nhận.
-Xem thêm [hợp đồng, cách nối dây module và outbox bridge](../../omnitron/diagnostics.md).
+`DiagnosticNotificationSink` và `DiagnosticNotificationsModule`. Chúng sử dụng
+các cơ chế hàng đợi, khử trùng lặp, thử lại (retry) và DLQ của transport đã cấu hình. Nếu thiếu
+consumer, việc gửi sẽ bị từ chối; việc broker chấp nhận không đồng nghĩa với việc người nhận đã xác nhận (acknowledgement).
+Xem thêm [contract, đấu nối module và outbox bridge](../../omnitron/diagnostics.md).
 
-## API stream Rotif trực tiếp — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
+## API luồng Rotif trực tiếp — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
 Các service cần fan-out trực tiếp qua Redis Streams, quản lý dead-letter queue
-hoặc middleware thử lại tùy chỉnh mà không cần toàn bộ lớp bọc DI của `NotificationsModule`
-có thể import các thành phần nguyên thủy của transport Rotif từ
+hoặc middleware retry tùy chỉnh mà không cần lớp bọc DI đầy đủ của `NotificationsModule`
+có thể import các thành phần nguyên thủy của Rotif transport từ
 `@omnitron-dev/titan-notifications/rotif`:
 
-| Export | Vai trò |
+| Thành phần export | Vai trò |
 | --- | --- |
-| `NotificationManager` | Trình quản lý pub/sub Redis Streams cốt lõi (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
+| `NotificationManager` | Trình quản lý pub/sub cốt lõi trên Redis Streams (`RotifConfig`, `PublishOptions`, `PublishResult`, `SubscribeOptions`, `Subscription`, `SubscriptionStats`, `RotifMessage`) |
 | `DLQManager` | Kiểm tra, phát lại (replay) và dọn dẹp dead-letter queue (`DLQCleanupConfig`, `DLQMessageInfo`, `DLQStats`) |
 | `MiddlewareManager` | Pipeline middleware xử lý thông điệp theo thứ tự (`Middleware`, `MiddlewareContext`) |
 | `createRetryDelayFn` / `RetryStrategies` | Các hàm tính độ trễ backoff có thể cấu hình (`RetryStrategyConfig`, `RetryStrategyType`, `RetryDelayFn`) |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | Phân tích mảng trường Redis Stream ít cấp phát bộ nhớ và cơ chế object pooling (`ParsedFields`) |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Khớp glob-pattern có cache và các hàm hỗ trợ xử lý đồng thời theo lô có giới hạn |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | Phân tích mảng trường (field-array) của Redis Stream ít cấp phát bộ nhớ và object pooling (`ParsedFields`) |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | Các helper khớp glob-pattern có cache và xử lý đồng thời theo lô có giới hạn |
 
 ```typescript
 import {
@@ -322,7 +327,7 @@ await processWithConcurrency(
 );
 ```
 
-## Các token tiêu biểu {#tokens-selection}
+## Các token (tiêu biểu) {#tokens-selection}
 
 | Token                                          |
 | ---------------------------------------------- |
@@ -342,35 +347,35 @@ await processWithConcurrency(
 
 ## Vòng đời {#lifecycle}
 
-Các factory của transport và kênh khởi tạo các dependency cần thiết. `NotificationsService.onStart()`
-chờ transport sẵn sàng và khởi chạy consumer gửi theo lịch khi được hỗ trợ;
-`onStop()` hủy đăng ký consumer theo lịch đó (`unsubscribe(true)`).
-`onDestroy()` tắt các kênh và hủy transport. Ứng dụng phải ngừng nhận các lượt gửi mới
-và chờ các tác vụ đang xử lý hoàn tất trước thời điểm này.
+Các factory của transport và kênh sẽ khởi tạo các dependency. `NotificationsService.onStart()`
+chờ cho đến khi transport sẵn sàng và khởi động consumer gửi theo lịch trình khi được
+hỗ trợ; `onStop()` hủy đăng ký consumer theo lịch trình đó (`unsubscribe(true)`).
+`onDestroy()` tắt các kênh và hủy transport. Ứng dụng
+phải ngừng gửi các thông báo mới và chờ các tác vụ đang xử lý (in-flight) hoàn tất trước thời điểm này.
 
-`NotificationWorkerService` có các phương thức tường minh `start(rawRedis, options?)` và `stop()`
-(`forWorker` không gọi `start()`; khi Titan container dọn dẹp và tắt, nó gọi
-`onDestroy()`, phương thức này ủy quyền sang `stop()`). Chính sách thử lại của nó cuối cùng sẽ xác nhận
-các thông điệp độc hại (poison message) sau `maxDeliveries` lần; luồng worker này không giống với
+`NotificationWorkerService` có các phương thức `start(rawRedis, options?)` và `stop()`
+tường minh (`forWorker` không gọi `start()`; quá trình teardown container của Titan gọi
+`onDestroy()`, và phương thức này ủy quyền cho `stop()`). Chính sách retry của nó cuối cùng sẽ xác nhận (acknowledge)
+các poison message sau số lần `maxDeliveries`; luồng worker này không giống với
 luồng DLQ có thể cấu hình của transport.
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Cho rằng `send` chỉ đẩy vào hàng đợi.** Các kênh đã đăng ký có thể chạy trực tiếp trong luồng gọi.
-  Hãy dùng consumer/outbox tường minh cho việc gửi chậm; đối với SMTP, xem `titan-mailer`.
-- **Bỏ qua tùy chọn người dùng.** Gửi thông báo cho người dùng đã từ chối nhận là
-  rủi ro tuân thủ pháp lý tại nhiều khu vực pháp lý. Luôn kết nối
+- **Cho rằng `send` chỉ đưa vào hàng đợi.** Các kênh đã đăng ký có thể chạy trực tiếp trong ngữ cảnh của caller.
+  Hãy dùng một consumer/outbox tường minh cho việc gửi chậm; đối với SMTP, xem `titan-mailer`.
+- **Bỏ qua tùy chọn người dùng (preferences).** Việc gửi thông báo tới những người dùng đã từ chối nhận (opt-out) là một
+  rủi ro tuân thủ pháp lý ở nhiều khu vực pháp lý. Luôn đấu nối
   `preferenceStore`.
-- **Tạo template riêng cho từng người dùng.** Template là phần nội dung khung; dữ liệu riêng của từng người dùng nằm
-  trong payload `data`. Hãy render trước bằng template engine, đừng ghép chuỗi trong code.
-- **Không giới hạn tần suất.** Nếu không có giới hạn, một vòng lặp mất kiểm soát có thể spam mọi
-  người dùng trong cơ sở dữ liệu chỉ trong vài phút.
+- **Tạo template riêng cho từng người dùng.** Template là phần nội dung; dữ liệu riêng của từng người dùng nằm
+  trong payload `data`. Hãy render trước bằng template engine thay vì xử lý thủ công trong code.
+- **Không giới hạn tần suất (rate limit).** Nếu không có giới hạn, một vòng lặp mất kiểm soát có thể spam toàn bộ
+  người dùng trong cơ sở dữ liệu của bạn chỉ trong vài phút.
 
 ## Xem thêm {#see-also}
 
-- [`titan-events`](./events.mdx) — các sự kiện trong tiến trình; module này
-  bắc cầu chúng sang cơ chế gửi đa kênh
-- [`titan-redis`](./redis.mdx) — làm nền tảng lưu trữ cho rate limiter, preference
-  store và Rotif
-- [`titan-ratelimit`](./ratelimit.mdx) — rate limiter dạng plugin
+- [`titan-events`](./events.mdx) — các sự kiện trong tiến trình (in-process); module này
+  làm cầu nối đưa chúng tới việc gửi đa kênh
+- [`titan-redis`](./redis.mdx) — làm nền tảng lưu trữ cho bộ giới hạn tần suất (rate limiter), kho tùy chọn (preference
+  store) và Rotif
+- [`titan-ratelimit`](./ratelimit.mdx) — bộ giới hạn tần suất có thể cắm thêm (pluggable)
   cho phía producer

@@ -6,85 +6,89 @@ title: "Modül Keşfi"
 description: "Modüllerin nasıl bulunduğu, yüklendiği ve sıralandığı."
 locale: "tr"
 canonicalId: "titan/modules-system/module-discovery"
-canonicalSha256: "eaa0af1eed0e4d59"
+canonicalSha256: "e7e1f87b73607e59"
 ---
 
 # Modül Keşfi {#module-discovery}
 
-Modül keşfi **açıkça (explicit)** yapılır. Titan, başlatma sırasında modüller için
-dosya sistemini taramaz. Uygulamanın yüklediği her modüle, kök modülün `imports`
-grafiğinden ulaşılabilir.
+`Application.create(...)` içinde modül keşfi **varsayılan olarak açıkça tanımlıdır**.
+`autoDiscovery: true` / `scanPaths` veya `app.discoverModules()` aracılığıyla
+dosya sistemi keşfini özellikle etkinleştirmediğiniz sürece, uygulamanın yüklediği
+her modüle kök modülün `imports` grafiğinden ulaşılır (`titan()` basit API'sinin
+varsayılan olarak `autoDiscovery: true` seçeneğini etkinleştirdiğini unutmayın).
 
-## Keşif yürüyüşü {#the-discovery-walk}
+## Keşif taraması {#the-discovery-walk}
 
 `Application.create(RootModule)` çalıştığında:
 
 1. Kök modül kayıt defterine eklenir.
-2. Kök modülün her bir `import` öğesi taranır.
-3. İçe aktarılan her modül için kendi `import` öğeleri taranır.
-4. Keşif, yeni bir modül kalmayana kadar genişlik öncelikli olarak devam eder.
+2. Kök modülün her bir `import` girdisi taranır.
+3. İçe aktarılan her modül için kendi `import` girdileri taranır.
+4. Keşif, yeni bir modül kalmayana kadar genişlik öncelikli (breadth-first) olarak devam eder.
 5. Her benzersiz modül tam olarak bir kez kaydedilir.
 
-Sonuç, topolojik olarak sıralanmış bir modül listesidir. Sağlayıcılar,
-bağımlılıkların bağımlı öğelerden önce gelmesi için kapsayıcıya bu sırayla kaydedilir.
+Sonuç, topolojik olarak sıralanmış bir modül listesidir. Bağımlılıkların
+kendilerine bağımlı olan bileşenlerden önce gelmesi için sağlayıcılar (providers)
+kapsayıcıya bu sırayla kaydedilir.
 
 ## Neden açıkça belirtilir {#why-this-is-explicit}
 
-Alternatif yaklaşım olan otomatik dosya sistemi taramasının üç ciddi sorunu vardır:
+Alternatif yaklaşım olan otomatik dosya sistemi taramasının üç ciddi
+sorunu vardır:
 
-- **Sürpriz davranışlar.** Yanlış dizine bir dosya eklemek, kodun sessizce
-  yüklenmesine neden olur. Bir dosyanın adını değiştirmek, çalışma zamanını `git diff`
-  çıktısında görünmeyen şekillerde değiştirir.
-- **Test kırılganlığı.** Kısmi bir modül kümesi yükleyen testler, başlatma anında
-  üretim ortamından sapar.
-- **Yavaş başlangıç.** Dosya sistemi taramaları kötü ölçeklenir; açık içe aktarmalar
-  O(depo-boyutu) değil, O(gerçekten-yüklenen-modüller) karmaşıklığındadır.
+- **Sürprizler.** Yanlış dizine bir dosya eklemek kodu sessizce yükler.
+  Bir dosyayı yeniden adlandırmak, çalışma zamanını `git diff` çıktısında
+  görünmeyen şekillerde değiştirir.
+- **Test kırılganlığı.** Kısmi bir modül kümesi yükleyen testler,
+  başlatma sırasında üretim ortamından farklılaşır.
+- **Yavaş başlatma.** Dosya sistemi taramaları kötü ölçeklenir; açık
+  içe aktarmalar O(repo-boyutu) değil, O(gerçekte-yüklenen-modüller) karmaşıklığındadır.
 
-Açık grafik, tam olarak kodunuzun söylediği gibi çalışan bir çalışma zamanı
-karşılığında yalnızca birkaç ekstra `imports: [...]` satırı anlamına gelir.
+Açık grafik, tam olarak kodunuzun söylediği şekilde çalışan bir çalışma
+zamanı karşılığında yalnızca birkaç ekstra `imports: [...]` satırıdır.
 
 ## Kayıtlı küme {#the-registered-set}
 
 Keşiften sonra kayıt defteri şunları tutar:
 
-| Özellik                                            | Tür          |
-| -------------------------------------------------- | ------------ |
-| Modül sınıfı referansı                             | `Function`   |
-| Modül adı (varsayılan olarak sınıf adı)            | `string`     |
-| Modül sürümü (isteğe bağlı)                        | `string`     |
-| Statik veya dinamik bayrağı                        | `boolean`    |
-| Çözümlenmiş içe aktarmalar (tekilleştirme sonrası) | `IModule[]`  |
-| Çözümlenmiş sağlayıcılar                           | `Provider[]` |
-| Çözümlenmiş dışa aktarmalar                        | `Token[]`    |
+| Özellik                                           | Tür           |
+| ------------------------------------------------- | ------------- |
+| Modül sınıf referansı                             | `Function`    |
+| Modül adı (varsayılan olarak sınıf adı)           | `string`      |
+| Modül sürümü (isteğe bağlı)                       | `string`      |
+| Statik veya dinamik bayrağı                       | `boolean`     |
+| Çözümlenen içe aktarmalar (tekilleştirme sonrası) | `IModule[]`   |
+| Çözümlenen sağlayıcılar                           | `Provider[]`  |
+| Çözümlenen dışa aktarmalar                        | `Token[]`     |
 
-`module:registered` olayı aracılığıyla veya programatik olarak `app.modules`
-üzerinden inceleyebilirsiniz.
+Bunları `module:registered` olayı üzerinden veya programatik olarak
+`app.modules` aracılığıyla inceleyebilirsiniz.
 
-## Döngüleri algılama {#detecting-cycles}
+## Döngülerin tespiti {#detecting-cycles}
 
-Keşif yürüyüşü, modüller arasındaki döngüleri algılar. Bir döngü, başlatma
-sırasında tam döngü yoluyla birlikte hata fırlatır:
+Keşif taraması modüller arasındaki döngüleri tespit eder. Bir döngü,
+başlatma sırasında tam döngü yoluyla birlikte hata fırlatır:
 
 ```
 Circular module dependency detected: AuthModule -> SessionModule -> UsersModule -> AuthModule
 ```
 
 (Modül içe aktarma döngüleri `TitanError` olarak ortaya çıkar. DI kapsayıcısı
-içindeki sağlayıcı düzeyindeki bağımlılık döngüleri ise Nexus kaynaklı ayrı bir
-`CircularDependencyError` hatasıdır.)
+içindeki sağlayıcı düzeyindeki bağımlılık döngüleri ise Nexus'tan gelen
+ayrı bir `CircularDependencyError` hatasıdır.)
 
-Çözüm yapısaldır — paylaşılan parçayı üçüncü bir modüle çıkarın veya bağımlılıklardan
-birini tersine çevirin (genellikle bir geri çağırma işlevi veya arayüz aracılığıyla).
-Bkz. [Döngüsel Bağımlılıklar](../di/circular-dependencies.md).
+Çözüm yapısaldır — paylaşılan parçayı üçüncü bir modüle çıkarın veya
+bağımlılıklardan birini tersine çevirin (genellikle bir geri çağırım veya
+arayüz aracılığıyla). Bkz. [Döngüsel Bağımlılıklar](../di/circular-dependencies.md).
 
-## Gecikmeli yükleme {#lazy-loading}
+## Tembel yükleme {#lazy-loading}
 
-Bazı uygulamalar modülleri isteğe bağlı olarak yüklemek ister (üretim ortamına
-gönderilen ancak her başlatmada çalışmaması gereken yönetici özellikleri veya özellik
-bayrağıyla etkinleştirilen isteğe bağlı entegrasyonlar gibi).
+Bazı uygulamalar modülleri isteğe bağlı olarak yüklemek ister (üretimde
+yer alan ancak her başlatmada çalışmaması gereken yönetici özellikleri,
+özellik bayrağıyla etkinleştirilen isteğe bağlı entegrasyonlar gibi).
 
-Titan, çalışma zamanında yerleşik gecikmeli modül yükleme desteğine sahip değildir.
-Tercih edilen desenler şunlardır:
+Başlatma sonrası dinamik modül kaydı için `Application`, `app.registerDynamic(module)`
+metodunu sunar. Başlatma zamanında seçim için tercih edilen kalıplar şunlardır:
 
 - **Koşullu içe aktarmalar.** Kök modülün `imports` dizisini başlatma sırasında
   koşullu olarak oluşturun:
@@ -97,8 +101,8 @@ Tercih edilen desenler şunlardır:
   export class AppModule {}
   ```
 
-- **Koşullu sağlayıcılar.** Bir modül içinde, yalnızca bir yapılandırma bayrağı
-  ayarlıysa Nexus'taki `ConditionalProvider` türünü kullanarak sağlayıcıları
+- **Koşullu sağlayıcılar.** Bir modül içinde, Nexus'tan gelen `ConditionalProvider`
+  türünü kullanarak yalnızca bir yapılandırma bayrağı ayarlanmışsa sağlayıcıları
   kaydedin:
 
   ```typescript
@@ -115,13 +119,13 @@ Tercih edilen desenler şunlardır:
   export class BillingModule {}
   ```
 
-  Koşullu alanlar `condition` (`ResolutionContext` üzerinde çalışan bir koşul işlevi)
-  ve `fallback` (koşul yanlış olduğunda kullanılan sağlayıcı) alanlarıdır.
-  `@omnitron-dev/titan/nexus` içindeki `createConditionalProvider` yardımcı işlevi
-  aynı yapıyı üretir.
+  Koşullu alanlar `condition` (`ResolutionContext` üzerinde çalışan bir koşul
+  fonksiyonu) ve `fallback` (koşul yanlış olduğunda kullanılan sağlayıcı)
+  alanlarıdır. `@omnitron-dev/titan/nexus` içindeki `createConditionalProvider`
+  yardımcısı da aynı yapıyı üretir.
 
-Bunlara `Application.create` aşamasında karar verilir. Çalışma zamanında gerçek
-anlamda dinamik yükleme/kaldırma ise çoklu uygulama kapsamına girer; bunun için
-Omnitron orkestratörünü kullanın.
+Bunlara `Application.create` zamanında karar verilir. Çalışma zamanında gerçek
+anlamda dinamik yükleme/kaldırma ise çoklu uygulama düzeyinde bir konudur;
+bunun için Omnitron orkestratörünü kullanın.
 
 Sağlayıcı kaydı ve çözümlemesi için [bağımlılık enjeksiyonu](../di/overview.md) bölümüne bakın.

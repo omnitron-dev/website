@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "de/tutorial/service"
 slug: "/de/docs/tutorial/service"
 title: "2. Service mit Datenbank"
-description: "Ersetzen Sie den Hello-Service durch einen echten Service mit Postgres-Anbindung."
+description: "Ersetzen Sie den Hello-Service durch einen echten Service mit Postgres-Backend."
 locale: "de"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Schritt 2 — Ein echter Service {#step-2-a-real-service}
 
-Am Ende steht ein `UsersService` mit `findById` / `create` / `list`, der Daten über `titan-database` in Postgres persistiert.
+Am Ende dieses Schritts steht ein `UsersService` mit `findById` / `create` / `list`, der Daten über `titan-database` in Postgres persistiert.
 
-## Datenbankmodul hinzufügen {#add-the-database-module}
+## Das Datenbankmodul hinzufügen {#add-the-database-module}
 
 ```bash
 cd apps/api
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` und `LoggerModule` müssen nicht separat installiert werden – sie sind in `@omnitron-dev/titan` enthalten, das Sie bereits installiert haben, und werden über die Subpaths `./module/config` und `./module/logger` importiert. Ein Subpath ist kein eigenes Paket: `pnpm add @omnitron-dev/titan/module/config` fragt die Registry nach einem Paket mit diesem Namen und schlägt fehl.
+`ConfigModule` und `LoggerModule` müssen nicht installiert werden – sie sind in `@omnitron-dev/titan` enthalten, das Sie bereits haben, und werden über die Subpfade `./module/config` und `./module/logger` importiert. Ein Subpfad ist kein eigenes Paket: `pnpm add @omnitron-dev/titan/module/config` sucht in der Registry nach einem Paket dieses Namens und schlägt fehl.
 
 Starten Sie Postgres lokal:
 
@@ -209,7 +209,7 @@ console.log('api ready');
 // Application owns signal handling and shutdown.
 ```
 
-Starten und testen:
+Starten + testen:
 
 ```bash
 pnpm dev
@@ -239,7 +239,7 @@ try {
 JS
 ```
 
-Der Round-Trip testet die Datenbank über den HTTP-Transport. Verwenden Sie beim Aufruf aus TypeScript einen typisierten Service-Proxy, wie im [Schnellstart](../getting-started/quickstart.md) beschrieben.
+Dieser Durchlauf testet die Datenbank über den HTTP-Transport. Verwenden Sie bei Aufrufen aus TypeScript einen typisierten Service-Proxy, wie im [Schnellstart](../getting-started/quickstart.md) beschrieben.
 
 ## Was sich geändert hat {#what-changed}
 
@@ -247,14 +247,14 @@ Der Round-Trip testet die Datenbank über den HTTP-Transport. Verwenden Sie beim
 | ----------- | ------- |
 | `TitanDatabaseModule.forRoot({...})` | Initialisiert eine Kysely-Instanz für Ihre Datenbank |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Injiziert den typisierten Query-Builder per DI |
-| `UserRepo` | Datenzugriffsschicht – Repositories übernehmen SQL |
-| `UsersService` | Geschäftslogikschicht – Services kombinieren Repositories und Querschnittsfunktionen |
-| `@Validate({ input: schema })` | Validiert das erste Argument gegen das Schema, bevor die Methode ausgeführt wird |
-| `Errors.notFound(...)` | Gibt einen typisierten `NOT_FOUND`-Fehler über das Netzwerk zurück – der Client erhält einen `TitanError` mit `code: 'NOT_FOUND'` |
+| `UserRepo` | Datenbankzugriffsschicht – Repositories übernehmen SQL |
+| `UsersService` | Geschäftslogik-Schicht – Services kombinieren Repositories + Querschnittsaufgaben |
+| `@Validate({ input: schema })` | Hängt Validierungs-Metadaten an die Methode an (wird erzwungen, wenn sie mit `ValidationMiddleware` umschlossen ist; verwenden Sie `@Contract` auf Klassenebene oberhalb von `@Service` für automatische Netron-Eingabevalidierung) |
+| `Errors.notFound(...)` | Wirft einen `TitanError` mit numerischem `code: ErrorCode.NOT_FOUND` (`404`); über den HTTP-`createClient` erhalten Aufrufer einen `HttpRefusalError` mit `status: 404` und `code: '404'` |
 
-Die Trennung in Repository und Service ist das empfohlene Standardmuster – einfacher zu testen, klarere Zuständigkeiten.
+Die Aufteilung in Repository und Service ist das kanonische Muster – einfacher zu testen und mit klareren Zuständigkeiten.
 
-## Commit erstellen {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -265,7 +265,7 @@ git commit -m "step 2: real users service with Postgres"
 
 | Symptom | Lösung |
 | ------- | ------ |
-| `ECONNREFUSED 5432` | Postgres läuft nicht; `docker start pg` |
-| `password authentication failed` | Falsche `DATABASE_URL`; Umgebungsvariablen prüfen |
-| `relation "users" does not exist` | Migration wurde nicht ausgeführt; `psql`-Befehl erneut ausführen |
-| `Errors.notFound is not a function` | Importpfad: `import { Errors } from '@omnitron-dev/titan/errors';` |
+| `ECONNREFUSED 5432` | Postgres läuft nicht; führen Sie `docker start pg` aus |
+| `password authentication failed` | Falsche `DATABASE_URL`; prüfen Sie die Umgebungsvariablen |
+| `relation "users" does not exist` | Migration wurde nicht ausgeführt; führen Sie den psql-Befehl erneut aus |
+| `Errors.notFound is not a function` | Importpfad prüfen: `import { Errors } from '@omnitron-dev/titan/errors';` |

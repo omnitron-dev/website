@@ -2,31 +2,31 @@
 id: "id/titan/modules/auth"
 slug: "/id/docs/titan/modules/auth"
 title: "Modul titan-auth"
-description: "Konfigurasikan verifikasi JWT dan hubungkan identitas terautentikasi ke panggilan layanan Titan."
+description: "Konfigurasikan verifikasi JWT dan hubungkan identitas terautentikasi ke pemanggilan layanan Titan."
 locale: "id"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "bafc9a40f46876a5"
+canonicalSha256: "3a26e1d94b9bfedf"
 ---
 
 # Modul titan-auth {#titan-auth}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-auth</span>
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
 :::info
 Halaman ini membahas verifikasi JWT, pemilihan kunci, caching, dan token sumber daya
-bertanda tangan. Login akun umum dan penerbitan sesi merupakan bagian dari aplikasi atau preset. Untuk cakupan **otorisasi**
+yang ditandatangani. Login akun umum dan penerbitan sesi menjadi tanggung jawab aplikasi atau preset. Untuk permukaan **otorisasi**
 (izin, peran, ABAC, override per pengguna, jembatan RLS,
 audit), mulailah dari bagian [Autentikasi & Otorisasi](../../auth/index.md)
-— `titan-auth` adalah fondasi tempat fitur tersebut dibangun.
+— `titan-auth` adalah fondasi tempat bagian tersebut dibangun.
 
-Untuk bermigrasi dari deployment pra-klaim-`pv`, lihat
+Untuk bermigrasi dari deployment sebelum adanya klaim `pv`, lihat
 [panduan migrasi Auth v1 → v2](../migrations/auth-1-to-2.md).
 :::
 
 Autentikasi JWT dengan dukungan HS256 / RS256 / ES256, JWKS jarak jauh,
 rotasi multi-kunci melalui header `kid`, cache token LRU, layanan URL
-bertanda tangan, serta middleware Bearer/API-key. Verifikasi dan token sumber daya bertanda tangan menggunakan `jose`. Peta kunci verifikasi
-menerima beberapa rahasia HS256; aplikasi menyediakan kunci dan kebijakan rotasi.
+bertanda tangan, serta middleware Bearer/kunci API. Verifikasi dan token sumber daya bertanda tangan menggunakan `jose`. Peta kunci verifikasi
+menerima beberapa rahasia HS256; aplikasi menyediakan kunci dan kebijakan rotasinya.
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
@@ -35,17 +35,17 @@ pnpm add @omnitron-dev/titan-auth
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
 - **Autentikasi API masuk.** Memvalidasi token Bearer atau kunci API pada setiap
-  panggilan RPC tanpa melakukan dekode ulang pada jalur panas (hot path).
-- **Antar-layanan internal.** Menggunakan jalur service-key untuk
-  klien mesin tepercaya.
+  pemanggilan RPC tanpa mendekode ulang pada jalur panas.
+- **Komunikasi internal antar-layanan.** Menggunakan jalur kunci layanan untuk
+  klien mesin yang tepercaya.
 - **URL bertanda tangan.** URL unduhan / webhook bertanda tangan dengan batas waktu yang
   tidak memerlukan pencarian sesi di sisi server.
-- **Rotasi kunci tanpa henti (zero-downtime).** Mengganti kunci penandatanganan tanpa memaksa
+- **Rotasi kunci tanpa henti.** Mengganti kunci penandatanganan tanpa memaksa
   login ulang melalui registri header `kid`.
 
-## Pemulihan pemilik untuk aplikasi terpasang {#owner-recovery-protocol}
+## Pemulihan pemilik untuk aplikasi yang dipasangkan {#owner-recovery-protocol}
 
-Gunakan tipe protokol bertanda tangan dan fungsi verifikasi dari `@omnitron-dev/titan-auth/owner-recovery` saat mengintegrasikan aplikasi dengan pengontrol yang telah ditugaskan (commissioned controller). `RecoveryIntent` mengidentifikasi instalasi, aplikasi, akun, dan operasi (dengan `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` dan jendela maksimum `RECOVERY_LIFETIME_MS`, 5 menit). Periksa grant terhadap otoritas yang dipasangkan, intent asli, dan revisi kredensial akun saat ini.
+Gunakan tipe protokol bertanda tangan dan fungsi verifikasi dari `@omnitron-dev/titan-auth/owner-recovery` saat mengintegrasikan aplikasi dengan controller yang telah di-commissioning. Sebuah `RecoveryIntent` mengidentifikasi instalasi, aplikasi, akun, dan operasi (dengan `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'` dan jendela waktu maksimum `RECOVERY_LIFETIME_MS`, yaitu 5 menit). Periksa grant terhadap otoritas yang dipasangkan, intent asli, dan revisi kredensial akun saat ini.
 
 ```typescript
 import {
@@ -78,15 +78,15 @@ export function verifyPairedGrant(
 | Ekspor | Tujuan |
 | --- | --- |
 | `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | Literal metode protokol dan jendela validitas maksimum 5 menit (`300_000` ms) |
-| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Memvalidasi `RecoveryIntent` dan menghitung digest hex SHA-256 kanonisnya |
-| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Penandatanganan dan verifikasi Ed25519 terpisah berdasarkan domain di seluruh nilai `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, dll.) |
-| `parseRecoveryReceipt(value, intent)` | Memverifikasi `RecoveryReceipt` `'applied' \| 'fenced'` yang tahan lama terhadap `RecoveryIntent` asalnya |
+| `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | Memvalidasi `RecoveryIntent` dan menghitung digest heksadesimal SHA-256 kanonisnya |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | Penandatanganan dan verifikasi Ed25519 terpisah per domain di seluruh nilai `RecoveryDomain` (`'grant'`, `'receipt'`, `'begin'`, `'claim'`, `'cancel'`, `'pair'`, dll.) |
+| `parseRecoveryReceipt(value, intent)` | Memverifikasi `RecoveryReceipt` persisten berstatus `'applied' \| 'fenced'` terhadap `RecoveryIntent` asalnya |
 
-Simpan pembaruan kredensial, pencabutan sesi, dan tanda terima akhir dalam satu transaksi basis data yang dibagi oleh semua replika aplikasi. Ketika balasan hilang, cari tanda terima menggunakan operasi asli. Netron mengecualikan payload pemulihan dari jejak auditnya. Handler yang menghadap browser dapat menggunakan `readRequestOrigin` dari `@omnitron-dev/titan/netron/auth` untuk memeriksa origin permintaan yang sebenarnya. [Alur kerja pemilik](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol dan kriteria penerimaan](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+Simpan pembaruan kredensial, pencabutan sesi, dan tanda terima akhir dalam satu transaksi basis data yang dibagi oleh seluruh replika aplikasi. Ketika balasan hilang, cari tanda terima menggunakan operasi asli. Netron mengecualikan payload pemulihan dari jejak auditnya. Handler yang menghadap browser dapat menggunakan `readRequestOrigin` dari `@omnitron-dev/titan/netron/auth` untuk memeriksa asal permintaan yang sebenarnya. [Alur kerja pemilik](../../omnitron/auth-rbac.md#installation-owner-recovery) · [Protokol dan kriteria penerimaan](https://github.com/omnitron-dev/omni/blob/v0.4.46/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
 ## Pembacaan HTTP server-ke-server {#server-to-server-http-reads}
 
-Untuk pembacaan RPC HTTP mesin-ke-mesin yang terarah antar layanan, gunakan subpath khusus Node
+Untuk pembacaan RPC HTTP mesin-ke-mesin yang terbatasi antar-layanan, gunakan subjalur khusus Node
 `@omnitron-dev/titan-auth/preset/service-token` (`ServiceTokenPolicy`,
 `issueServiceToken`, `createServiceTokenAuthManager`):
 
@@ -117,13 +117,13 @@ export async function setupServiceToken(privateKey: CryptoKey, publicKey: Crypto
 Token berupa JWT ES256 (`typ: 'netron-service+jwt'`) yang ditandatangani dengan kunci asimetris
 khusus, memiliki masa berlaku 120 detik, UUID `jti` baru, satu peran
 `service_role`, dan satu izin baca-saja (`permission` menolak
-wildcard, spasi putih, dan nilai lebih dari 512 karakter).
+wildcard, spasi, dan nilai lebih dari 512 karakter).
 `createServiceTokenAuthManager` menolak kunci non-publik, memberlakukan
-`tokenCache: { enabled: false }`, dan memvalidasi target HTTP yang diresolusi server
-(`target.transport === 'http'`, `serviceName` dan `methodName` persis sama), serta menolak
-panggilan tanpa target atau non-HTTP. Klien tidak boleh mengulang penolakan `401`/`403`.
+`tokenCache: { enabled: false }`, serta memvalidasi target HTTP yang diresolusi server
+(`target.transport === 'http'`, `serviceName` dan `methodName` persis), sambil menolak
+pemanggilan tanpa target atau non-HTTP. Klien tidak boleh mencoba ulang penolakan `401`/`403`.
 
-## Mulai cepat {#quickstart}
+## Memulai cepat {#quickstart}
 
 ### HS256 (simetris — paling sederhana) {#hs256-symmetric--simplest}
 
@@ -157,7 +157,7 @@ TitanAuthModule.forRoot({
 })
 ```
 
-JWKS diambil secara lazy pada verifikasi pertama lalu disimpan dalam cache.
+JWKS diambil secara malas pada verifikasi pertama dan disimpan dalam cache.
 
 Konfigurasi asinkron melalui `forRootAsync(...)`; `AuthModule` diekspor sebagai alias untuk
 `TitanAuthModule`.
@@ -185,16 +185,16 @@ TitanAuthModule.forRootAsync({
 | `jwksUrl`           | `string`                              | —             |
 | `issuer`            | `string`                              | —             |
 | `audience`          | `string`                              | —             |
-| `clockTolerance`    | `number \| string` — toleransi selisih `nbf`/`exp` JWT (detik atau string durasi) | `0` |
+| `clockTolerance`    | `number \| string` — toleransi selisih waktu `nbf`/`exp` JWT (detik atau string durasi) | `0` |
 | `serviceKey`        | `string` — kunci API tingkat layanan  | —             |
 | `anonKey`           | `string` — kunci API anonim           | —             |
 | `verificationKeys`  | `Record<string, string>` — registri `kid` → rahasia untuk rotasi HS256 | — |
-| `requireKid`        | `boolean` — tolak token HS256 tanpa header `kid` | `false` |
+| `requireKid`        | `boolean` — menolak token HS256 tanpa header `kid` | `false` |
 | `defaultTenantId`   | `string`                              | `'default'`   |
 | `cacheEnabled`      | `boolean`                             | `true`        |
 | `cacheMaxSize`      | `number`                              | `1_000`       |
 | `cacheTTL`          | `number` (ms)                         | `300_000`     |
-| `urlSigningKey`     | `string` (fallback ke `jwtSecret`)    | —             |
+| `urlSigningKey`     | `string` (jatuh kembali ke `jwtSecret`) | —             |
 | `isGlobal`          | `boolean`                             | `false`       |
 
 ## `JWTService` {#jwtservice}
@@ -218,16 +218,16 @@ class AdminService {
 
 ### Verifikasi token {#token-verification}
 
-| Metode                          | Nilai kembali                       | Catatan                                        |
+| Metode                          | Mengembalikan                       | Catatan                                        |
 | ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | Cek cache terlebih dahulu; menetapkan klaim `role` yang kosong ke `'user'`; melempar `TokenExpiredError` / `InvalidTokenError` (`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`) |
-| `createContext(token)`          | `Promise<IAuthContext>`             | Pintasan — verifikasi + bungkus ke dalam konteks autentikasi |
+| `verify(token)`                 | `Promise<IJWTPayload>`              | Cache terlebih dahulu; menetapkan klaim `role` yang hilang ke `'user'` secara default; melempar `TokenExpiredError` / `InvalidTokenError` (`.code`: `'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`) |
+| `createContext(token)`          | `Promise<IAuthContext>`             | Kemudahan — verifikasi + bungkus menjadi konteks autentikasi |
 | `clearCache()`                  | `void`                              | Menghapus semua token yang tersimpan di cache  |
 | `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
 
 ### URL bertanda tangan {#signed-urls}
 
-| Metode                                            | Nilai kembali         |
+| Metode                                            | Mengembalikan         |
 | ------------------------------------------------- | --------------------- |
 | `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
 | `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
@@ -245,11 +245,11 @@ const token = await this.jwt.createSignedToken(
 const url = `https://api.example.com/files/${fileId}?token=${token}`;
 ```
 
-`ISignedTokenPayload` memerlukan `{ resourceId, resourcePath, operation: 'read' | 'write', transform? }`. Setiap pemanggilan `createSignedToken` memberikan UUID `jti` yang unik sehingga pemanggil dapat melacak atau mencabut tautan bertanda tangan secara individual.
+`ISignedTokenPayload` memerlukan `{ resourceId, resourcePath, operation: 'read' | 'write', transform? }`. Setiap pemanggilan `createSignedToken` memberikan UUID `jti` unik sehingga pemanggil dapat melacak atau mencabut tautan bertanda tangan secara individual.
 
 ## `AuthMiddleware` {#authmiddleware}
 
-Mengekstrak kredensial dari permintaan masuk, memvalidasinya, dan
+Mengekstrak kredensial dari permintaan yang masuk, memvalidasinya, dan
 mengembalikan `IAuthContext`.
 
 ```typescript
@@ -271,17 +271,17 @@ class UsersService {
 }
 ```
 
-| Metode                                 | Nilai kembali                       | Catatan                                                |
+| Metode                                 | Mengembalikan                        | Catatan                                                |
 | -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| `authenticate(request)`                | `Promise<IAuthContext>`              | Fallback ke anonim jika tidak ada kredensial           |
+| `authenticate(request)`                | `Promise<IAuthContext>`              | Jatuh kembali ke anonim jika tidak ada kredensial       |
 | `authenticateRequired(request)`        | `Promise<IAuthContext>`              | Melempar `UnauthorizedError` jika tidak ada kredensial yang valid |
 | `extractToken(request)`                | `string \| null`                     | Mengambil token Bearer dari header                     |
-| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Perbandingan waktu-konstan — melindungi dari serangan timing |
+| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | Perbandingan waktu konstan — melindungi dari serangan waktu |
 
 Rantai autentikasi: token Bearer (JWT) → kunci API service-key → kunci API
 anon-key → konteks anonim. Header `x-tenant-id` dihormati **hanya** ketika
 diautentikasi melalui `serviceKey` (tidak pernah untuk token Bearer atau `anonKey`). Untuk pipeline
-transportasi HTTP, bungkus middleware dengan
+transport HTTP, bungkus middleware dengan
 `createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })`.
 
 Ekspor utilitas tambahan dari `@omnitron-dev/titan-auth`: `constantTimeCompare`,
@@ -293,16 +293,16 @@ Ekspor utilitas tambahan dari `@omnitron-dev/titan-auth`: `constantTimeCompare`,
 
 ### Guard & transport token cookie/komposit {#guards-and-token-transports}
 
-`@omnitron-dev/titan-auth` menyediakan guard komposabel yang mengimplementasikan `IGuard`
+`@omnitron-dev/titan-auth` menyediakan guard yang dapat dikomposisikan yang mengimplementasikan `IGuard`
 (`canActivate(context: IGuardContext): Promise<boolean>`) — masing-masing guard
 (`AuthGuard`, `RoleGuard`, `ApiKeyGuard`) juga mengekspos `.execute(context): Promise<IGuardResult>` —
-bersama dengan transport cookie dan komposit Bearer+Cookie:
+bersama dengan transport token cookie dan komposit Bearer+Cookie:
 
 | Ekspor | Tujuan |
 | --- | --- |
-| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Autentikasi komposabel, peran kumulatif, kunci API yang divalidasi pemanggil (`validateKey(key)`; gunakan `AuthMiddleware.validateApiKey()` atau `constantTimeCompare()` untuk pemeriksaan waktu-konstan), dan evaluator multi-guard (`new CompositeGuard(guards, mode = 'all' \| 'any')`) |
-| `createOmniCookieTransport(options)` | Mengembalikan `{ transport, csrf, accessCookieName }` dengan prefiks `__Host-` otomatis dan penghubungan `CsrfManager` (`refreshPath` default ke `'/'`; melempar error jika `NODE_ENV === 'production'` dan `secure: false`) |
-| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Mengembalikan `{ transport, csrf, accessCookieName }` yang menerima cookie sesi khusus HTTP (browser) atau header `Bearer` (CLI / seluler / layanan) |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | Autentikasi yang dapat dikomposisikan, peran kumulatif, kunci API yang divalidasi pemanggil (`validateKey(key)`; gunakan `AuthMiddleware.validateApiKey()` atau `constantTimeCompare()` untuk pemeriksaan waktu konstan), dan evaluator multi-guard (`new CompositeGuard(guards, mode = 'all' \| 'any')`) |
+| `createOmniCookieTransport(options)` | Mengembalikan `{ transport, csrf, accessCookieName }` dengan awalan `__Host-` otomatis dan pengkabelan `CsrfManager` (`refreshPath` secara default bernilai `'/'`; melempar galat saat `NODE_ENV === 'production'` dan `secure: false`) |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | Mengembalikan `{ transport, csrf, accessCookieName }` yang menerima baik cookie sesi khusus HTTP (browser) maupun header `Bearer` (CLI / seluler / layanan) |
 
 ```typescript
 import {
@@ -340,42 +340,49 @@ import {
 
 ### `@RequireAuth(options?)` {#requireauthoptions}
 
+:::warning{title="Tabrakan nama `@Public()` dengan Netron"}
+`@Public()` milik `@omnitron-dev/titan-auth` menetapkan `PUBLIC_METADATA_KEY = true` dan
+menyebabkan `AuthGuard` / `RoleGuard` **melewati autentikasi**. Jangan pernah menumpuk
+`@Public()` milik `titan-auth` pada metode `@RequireAuth(...)` — jika Anda juga memerlukan
+eksposur RPC Netron pada metode yang sama, impor dekorator Netron dengan
+alias (`import { Public as NetronPublic } from '@omnitron-dev/titan/decorators'`).
+:::
+
 ```typescript
-@Public()
 @RequireAuth({ roles: ['admin'], allowAnonymous: false })
 async deleteUser(request: IRequestLike, userId: string) {
   // this.__authContext__ is set by the decorator after successful auth
 }
 ```
 
-| Opsi             | Tipe       | Default         |
+| Opsi             | Tipe       | Bawaan          |
 | ---------------- | ---------- | --------------- |
 | `roles`          | `string[]` | —               |
 | `allowAnonymous` | `boolean`  | `false`         |
-| `message`        | `string`   | (default 401)   |
+| `message`        | `string`   | (bawaan 401)    |
 
-Dekorator mencari middleware pada instance di bawah
-`__authMiddleware__`; injeksikan di sana. Dekorator ini memerlukan argumen mirip permintaan `{ headers }`,
-melempar `Error` dengan `name = 'ForbiddenError'` saat peran tidak cocok,
-dan menulis konteks yang telah diresolusi ke instance sebagai `this.__authContext__`
-(hindari memutasi status singleton bersama di seluruh permintaan bersamaan — lebih baik gunakan
-`@Auth` per-pemanggilan milik Netron dan `getCurrentInvocationContext()` pada
+Dekorator ini mencari middleware pada instans di bawah
+`__authMiddleware__`; injeksikan middleware tersebut di sana. Dekorator ini memerlukan argumen mirip permintaan `{ headers }`,
+melempar `Error` dengan `name = 'ForbiddenError'` saat terjadi ketidakcocokan peran,
+dan menulis konteks yang diselesaikan ke instans sebagai `this.__authContext__`
+(hindari mengubah state singleton bersama di berbagai permintaan bersamaan — sebaiknya gunakan
+`@Auth` per pemanggilan milik Netron dan `getCurrentInvocationContext()` pada
 layanan konkuren). Helper metadata dekorator `AUTH_METADATA_KEY`,
 `PUBLIC_METADATA_KEY`, `getAuthRequirements`, dan `isPublic` juga diekspor.
 
 ### Pintasan {#shorthands}
 
-| Dekorator                 | Ekuivalen                                               |
-| ------------------------- | ------------------------------------------------------- |
-| `@RequireServiceAuth()`   | `@RequireAuth({ roles: ['service_role'] })`             |
-| `@RequireAdminAuth()`     | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
-| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`               |
-| `@Public()`               | Lewati autentikasi pada metode atau kelas ini           |
+| Dekorator                   | Ekuivalen                                               |
+| --------------------------- | ------------------------------------------------------- |
+| `@RequireServiceAuth()`     | `@RequireAuth({ roles: ['service_role'] })`             |
+| `@RequireAdminAuth()`       | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
+| `@RequireRole(roles, msg?)` | `@RequireAuth({ roles, message: msg })`                 |
+| `@Public()`                 | Lewati autentikasi pada metode atau kelas ini           |
 
 ## Rotasi multi-kunci (HS256) {#multi-key-rotation-hs256}
 
-Rotasikan secret penandatanganan tanpa memaksa login ulang dengan
-mendaftarkan beberapa kunci yang diindeks berdasarkan `kid`:
+Rotasi rahasia penandatanganan tanpa memaksa login ulang dengan mendaftarkan
+beberapa kunci yang diindeks oleh `kid`:
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -392,12 +399,12 @@ TitanAuthModule.forRoot({
 Urutan resolusi saat verifikasi:
 
 1. RS256/ES256 melalui JWKS jika `jwksUrl` dikonfigurasi.
-2. HS256 dengan header `kid` → cari di `verificationKeys`. `kid` yang tidak
-   dikenal akan ditolak.
-3. HS256 tanpa `kid` → jalur secret tunggal lama, kecuali jika
+2. HS256 dengan header `kid` → cari di `verificationKeys`. `kid`
+   yang tidak dikenal akan ditolak.
+3. HS256 tanpa `kid` → jalur rahasia tunggal lawas, kecuali jika
    `requireKid: true`.
 
-Setelah seluruh token aktif kedaluwarsa, hapus kunci yang dipensiunkan dari
+Setelah setiap token aktif kedaluwarsa, hapus kunci yang dipensiunkan dari
 `verificationKeys` untuk menyelesaikan rotasi.
 
 ## Alur autentikasi {#auth-flow}
@@ -420,51 +427,47 @@ flowchart LR
 
 ## Token {#tokens}
 
-| Token                       | Tujuan                                                      |
-| --------------------------- | ----------------------------------------------------------- |
-| `JWT_SERVICE_TOKEN`         | `JWTService`                                                |
-| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                            |
-| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (instans yang sama, antarmuka lebih sempit)    |
-| `AUTH_OPTIONS_TOKEN`        | Bundel opsi hasil resolusi                                  |
+| Token                       | Tujuan                                             |
+| --------------------------- | -------------------------------------------------- |
+| `JWT_SERVICE_TOKEN`         | `JWTService`                                       |
+| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                                   |
+| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService` (instans yang sama, antarmuka lebih sempit) |
+| `AUTH_OPTIONS_TOKEN`        | Bundel opsi yang telah diselesaikan                |
 
 ## Siklus hidup {#lifecycle}
 
-Kedua layanan tidak mengimplementasikan hook siklus hidup eksplisit. JWKS
-dimuat secara lazy; cache token berada di dalam memori dan memangkas dirinya
-sendiri melalui eviksi LRU.
+Kedua layanan tidak mengimplementasikan lifecycle hook eksplisit. JWKS
+dimuat secara lazy; cache token berada di memori dan memangkas dirinya sendiri melalui eviksi
+LRU.
 
 ## Anti-pola {#anti-patterns}
 
-- **Menganggap kedaluwarsa cache sebagai pencabutan (revocation).** Verifikasi
-  JWT polos tidak memiliki penyimpanan pencabutan: membersihkan cache tetap
-  menerima token bertanda tangan yang valid. Gunakan preset shared-session
-  atau pemeriksaan otoritas eksplisit untuk pencabutan.
-- **Membaca `jwtSecret` dari konfigurasi yang di-commit ke repositori.**
-  Selalu injeksikan melalui variabel lingkungan (env) atau secret manager.
-- **Melewatkan klaim `issuer` dan `audience`.** Tanpanya, token yang
-  diterbitkan untuk satu tenant dapat tervalidasi pada tenant lain. Selalu
-  sematkan keduanya.
-- **Menggunakan `serviceKey` dari browser.** Kunci layanan (service key)
-  melewati kebijakan yang dibatasi oleh pengguna. Khususkan hanya untuk klien
-  mesin yang tepercaya.
+- **Menganggap kedaluwarsa cache sebagai pencabutan.** Verifikasi JWT biasa tidak memiliki
+  penyimpanan pencabutan: membersihkan cache tetap menerima token bertanda tangan yang valid. Gunakan
+  preset sesi bersama atau pemeriksaan otoritas eksplisit untuk pencabutan.
+- **Membaca `jwtSecret` dari konfigurasi yang di-commit.** Selalu injeksikan
+  melalui env atau pengelola rahasia.
+- **Melewatkan klaim `issuer` dan `audience`.** Tanpa keduanya, token yang
+  diterbitkan untuk satu tenant akan tervalidasi terhadap tenant lain. Selalu tetapkan keduanya.
+- **Menggunakan `serviceKey` dari browser.** Kunci layanan melewati
+  kebijakan yang dibatasi pengguna. Khususkan hanya untuk klien mesin tepercaya.
 
 ## Sesi bersama lintas backend {#shared-sessions-across-backends}
 
-[Preset shared-session](./shared-session.md) bawaan mengonfigurasi validasi
-klaim JWT, pemeriksaan registri sesi, dan fallback penyimpanan kanonis opsional.
-Baca bagian tersebut sebelum menyusun sistem autentikasi multi-backend.
+[Preset sesi bersama](./shared-session.md) yang disertakan mengonfigurasi validasi klaim
+JWT, pemeriksaan registri sesi, dan fallback penyimpanan kanonik opsional.
+Baca dokumentasi tersebut sebelum menyusun sistem autentikasi multi-backend.
 
 ## Kebijakan peran dan izin portabel {#portable-role-and-permission-policy}
 
-Gunakan [`@omnitron-dev/access`](../../auth/access-policy.md) untuk kebijakan
-bersama antara browser/server tanpa memasang infrastruktur JWT.
-`titan-auth/access` tetap menjadi fasad kompatibilitas. Modul JWT dan preset
-shared-session merupakan adapter opsional.
+Gunakan [`@omnitron-dev/access`](../../auth/access-policy.md) untuk kebijakan browser/server
+bersama tanpa memasang infrastruktur JWT. `titan-auth/access` tetap menjadi
+fasad kompatibilitas. Modul JWT dan preset sesi bersama adalah adaptor opsional.
 
 ## Lihat juga {#see-also}
 
-- [Autentikasi Netron](../netron/authentication.md) — kerangka kerja kebijakan
-  (`BuiltInPolicies`, `PolicyEngine`) untuk otorisasi berbutir halus
-  (fine-grained)
+- [Autentikasi Netron](../netron/authentication.md) — kerangka kerja
+  kebijakan (`BuiltInPolicies`, `PolicyEngine`) untuk otorisasi
+  terperinci
 - [`@RequireAuth`](#requireauthoptions) — dibandingkan `@Public({ auth: …  })`
-  (bentuk inline pada `@Public`)
+  (bentuk sebaris pada `@Public`)

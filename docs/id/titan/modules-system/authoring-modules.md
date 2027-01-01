@@ -6,29 +6,29 @@ title: "Membuat modul"
 description: "Cara membangun, mengemas, dan memublikasikan modul Titan untuk dibagikan kepada komunitas."
 locale: "id"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "e4fe0b46b191a153"
+canonicalSha256: "55a4b1dbad4d9ab9"
 ---
 
 # Membuat modul {#authoring-a-module}
 
-Ini adalah panduan kanonik untuk membangun modul Titan. Setiap paket resmi
-`titan-*` dibangun dari templat ini, dan setiap modul komunitas yang layak
-diadopsi mengikuti bentuk yang sama.
+Ini adalah panduan kanonik untuk membangun sebuah modul Titan. Setiap
+paket resmi `titan-*` dibangun dari templat ini, dan modul komunitas
+mana pun yang layak diadopsi mengikuti bentuk yang sama.
 
 Tujuannya adalah **modul yang terlihat dan berperilaku seperti modul resmi**:
-opsi `forRoot` bertipe, service yang sadar akan siklus hidup (*lifecycle*),
-token yang diekspor, didokumentasikan dengan bentuk yang sama, dan siap
-dipasang ke aplikasi yang sudah ada tanpa kejutan.
+opsi `forRoot` bertipe kuat, layanan yang sadar siklus hidup, token yang diekspor,
+didokumentasikan dalam format yang sama, dan siap dipasang ke aplikasi yang ada
+tanpa kejutan.
 
 ## Apa arti "modul" di Titan {#what-a-module-means-in-titan}
 
-Modul adalah kelas dengan dekorator `@Module` yang:
+Sebuah modul adalah kelas dengan dekorator `@Module` yang:
 
-1. **Mendeklarasikan provider** — service yang disumbangkannya ke container.
-2. **Mendeklarasikan ekspor** — provider yang terlihat oleh pengimpor (*importer*).
+1. **Mendeklarasikan provider** — layanan yang disumbangkannya ke kontainer.
+2. **Mendeklarasikan ekspor** — provider yang terlihat oleh pengimpor.
 3. **Secara opsional menyediakan factory statis `forRoot` (dan `forRootAsync`)**
-   yang mengembalikan `DynamicModule`, mengonfigurasi provider-nya dari opsi
-   yang diberikan pemanggil.
+   yang mengembalikan `DynamicModule`, mengonfigurasi provider-nya
+   dari opsi yang diberikan oleh pemanggil.
 
 Pola ini memungkinkan setiap aplikasi Titan menyusun rangkaian modulnya
 dengan konfigurasi yang dibutuhkan — kode yang sama, binding yang berbeda.
@@ -40,7 +40,7 @@ Mulai dari tata letak berikut:
 :::filetree{title="my-titan-foo/"}
 - `src/`
   - `foo.module.ts` — kelas @Module + forRoot
-  - `foo.service.ts` — service utama yang diekspos ke pengguna
+  - `foo.service.ts` — layanan utama yang diekspos ke konsumen
   - `foo.types.ts` — tipe publik (opsi, antarmuka)
   - `foo.tokens.ts` — token DI untuk setiap ekspor
   - `foo.decorators.ts` — opsional: dekorator jika diperlukan
@@ -72,13 +72,13 @@ Mulai dari tata letak berikut:
 ```
 
 **Selalu** deklarasikan `@omnitron-dev/titan` sebagai `peerDependency` —
-jangan pernah sebagai dependensi biasa. Jika tidak, pengguna akan memiliki
-dua salinan framework dan DI akan rusak secara diam-diam.
+jangan pernah sebagai dependensi reguler. Jika tidak, konsumen akan berakhir
+memiliki dua salinan kerangka kerja dan DI rusak secara diam-diam.
 
-## Langkah 1 — mendefinisikan antarmuka opsi {#step-1--define-the-options-interface}
+## Langkah 1 — definisikan antarmuka opsi {#step-1--define-the-options-interface}
 
-Metode `forRoot` setiap modul menerima satu objek opsi. Letakkan
-antarmukanya di `*.types.ts`:
+Setiap `forRoot` modul menerima satu objek opsi. Letakkan
+antarmuka tersebut di `*.types.ts`:
 
 ```typescript
 // src/foo.types.ts
@@ -109,10 +109,10 @@ Konvensi penamaan:
 
 - Nama antarmuka = `I` + nama modul + `ModuleOptions`
 - Varian asinkron = sama + `Async`
-- Setiap field didokumentasikan dengan JSDoc
-- Field opsional diakhiri dengan `?`; field wajib tidak
+- Setiap bidang didokumentasikan dengan JSDoc
+- Bidang opsional diakhiri `?`; bidang wajib tidak
 
-## Langkah 2 — mendefinisikan token DI {#step-2--define-the-di-tokens}
+## Langkah 2 — definisikan token DI {#step-2--define-the-di-tokens}
 
 ```typescript
 // src/foo.tokens.ts
@@ -125,10 +125,10 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-Token diletakkan di berkasnya sendiri agar pengguna dapat mengimpornya tanpa
-ikut menarik implementasinya.
+Token diletakkan di berkasnya sendiri agar konsumen dapat mengimpornya
+tanpa ikut menarik implementasinya.
 
-## Langkah 3 — menulis service {#step-3--write-the-service}
+## Langkah 3 — tulis layanan {#step-3--write-the-service}
 
 ```typescript
 // src/foo.service.ts
@@ -147,7 +147,7 @@ export class FooService {
     @Inject(FOO_OPTIONS_TOKEN)        private readonly options: IFooModuleOptions,
     @Inject(LOGGER_SERVICE_TOKEN)     loggerModule: ILoggerModule,
   ) {
-    this.logger = loggerModule.getLogger().child({ context: 'FooService' });
+    this.logger = loggerModule.child({ context: 'FooService' });
   }
 
   async fetch(path: string): Promise<unknown> {
@@ -171,14 +171,15 @@ export class FooService {
 
 **Konvensi utama:**
 
-- `@Injectable()` agar container dapat me-resolve-nya.
+- `@Injectable()` agar kontainer dapat me-resolve layanan tersebut.
 - Suntikkan bundel opsi melalui token khusus; **jangan pernah**
   menyuntikkan `IFooModuleOptions` secara langsung.
-- Suntikkan logger agar pengguna dapat melihat apa yang dilakukan modul Anda.
-- Implementasikan antarmuka siklus hidup (`OnInit`, `OnStart`, `OnStop`,
-  `OnDestroy`) jika service Anda memegang sumber daya.
+- Suntikkan logger agar konsumen dapat melihat apa yang sedang dilakukan modul Anda.
+- Implementasikan hook siklus hidup provider (`OnInit`, `OnDestroy` / `dispose`) pada
+  layanan Anda jika layanan memegang sumber daya, serta hook modul (`onStart`, `onStop`)
+  pada kelas `@Module` Anda (`IModule`) saat modul mengelola siklus hidup eksternal.
 
-## Langkah 4 — menulis kelas modul {#step-4--write-the-module-class}
+## Langkah 4 — tulis kelas modul {#step-4--write-the-module-class}
 
 ```typescript
 // src/foo.module.ts
@@ -229,10 +230,10 @@ export class TitanFooModule {
 ```
 
 **`@Module({})` sengaja dikosongkan** pada kelas — metode
-`forRoot`/`forRootAsync` menghasilkan `DynamicModule` saat pemanggilan yang
-berisi daftar provider sebenarnya.
+`forRoot`/`forRootAsync` menghasilkan `DynamicModule` saat dipanggil
+yang berisi daftar provider yang sebenarnya.
 
-## Langkah 5 — menulis barrel publik {#step-5--write-the-public-barrel}
+## Langkah 5 — tulis barrel publik {#step-5--write-the-public-barrel}
 
 ```typescript
 // src/index.ts
@@ -252,12 +253,12 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-Hanya ekspor apa yang benar-benar publik. Helper internal tetap tidak diekspor.
+Ekspor hanya apa yang benar-benar bersifat publik. Helper internal tetap tidak diekspor.
 
-## Langkah 6 — menulis README untuk pengguna {#step-6--write-the-consumer-facing-readme}
+## Langkah 6 — tulis README untuk konsumen {#step-6--write-the-consumer-facing-readme}
 
-README adalah kontrak publik. Gunakan kerangka ini (bentuk yang sama yang
-digunakan setiap modul resmi):
+README adalah kontrak publik. Gunakan kerangka ini (bentuk yang sama
+seperti yang digunakan setiap modul resmi):
 
 ```markdown
 # @your-scope/titan-foo
@@ -305,8 +306,8 @@ class AppModule {}
 
 ## Opsional — pola opsi asinkron {#optional--async-options-patterns}
 
-Untuk modul yang opsinya perlu dimuat dari `ConfigModule` atau sumber
-asinkron lainnya, `forRootAsync` mendukung beberapa factory:
+Untuk modul yang opsinya perlu dimuat dari `ConfigModule` atau
+sumber asinkron lain, `forRootAsync` mendukung beberapa factory:
 
 ### `useFactory` (paling umum) {#usefactory-most-common}
 
@@ -320,7 +321,7 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-### `useClass` — untuk factory yang memiliki dependensinya sendiri {#useclass--for-factories-with-their-own-dependencies}
+### `useClass` — untuk factory dengan dependensinya sendiri {#useclass--for-factories-with-their-own-dependencies}
 
 ```typescript
 @Injectable()
@@ -338,7 +339,7 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-### `useExisting` — saat kelas factory sudah disediakan {#useexisting--when-the-factory-class-is-already-provided}
+### `useExisting` — ketika kelas factory sudah disediakan {#useexisting--when-the-factory-class-is-already-provided}
 
 ```typescript
 TitanFooModule.forRootAsync({
@@ -348,7 +349,7 @@ TitanFooModule.forRootAsync({
 
 ## Opsional — dekorator {#optional--decorators}
 
-Jika modul Anda mendapat manfaat dari dekorator (misalnya `@FooCache`,
+Jika modul Anda terbantu dengan adanya dekorator (misalnya `@FooCache`,
 `@FooLog`), letakkan di `src/foo.decorators.ts`:
 
 ```typescript
@@ -365,8 +366,8 @@ dari `@omnitron-dev/titan/decorators`.
 
 ## Opsional — indikator kesehatan {#optional--health-indicator}
 
-Jika modul Anda berkomunikasi dengan dependensi eksternal, sertakan
-indikator kesehatan agar pengguna dapat mendaftarkannya dengan
+Jika modul Anda berkomunikasi dengan dependensi eksternal, sertakan indikator
+kesehatan agar konsumen dapat mendaftarkannya ke
 [`titan-health`](../modules/health.mdx):
 
 ```typescript
@@ -397,42 +398,40 @@ Ekspor sebagai `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`.
 
 ## Daftar periksa konvensi modul {#module-conventions-checklist}
 
-Saat modul Anda siap dibagikan, pastikan:
+Saat modul Anda siap dibagikan, periksa:
 
 - [ ] `@omnitron-dev/titan` adalah `peerDependency` (bukan `dependency`)
 - [ ] Kelas modul bernama `TitanFooModule` (sesuai penamaan resmi)
 - [ ] `forRoot(options)` mengembalikan `DynamicModule` dengan
   `providers` / `exports` yang eksplisit
 - [ ] `forRootAsync(options)` tersedia jika opsi dapat berasal dari modul lain
-- [ ] Setiap ekspor publik ada di `index.ts`; tidak ada yang bocor melalui
-  impor dalam (*deep imports*)
+- [ ] Setiap ekspor publik berada di `index.ts`; tidak ada yang bocor melalui impor mendalam
 - [ ] Setiap token DI bertipe (`createToken<T>(name)`)
-- [ ] Service utama diberi dekorator `@Injectable()`
-- [ ] Hook siklus hidup (`onInit`/`onStart`/`onStop`/`onDestroy`)
-  diimplementasikan saat state memerlukannya
+- [ ] Layanan utama diberi `@Injectable()`
+- [ ] Hook siklus hidup (`onInit` / `onDestroy` pada provider; `onStart` /
+  `onStop` pada kelas `@Module`) diimplementasikan apabila state membutuhkannya
 - [ ] Antarmuka opsi didokumentasikan sepenuhnya dengan JSDoc
 - [ ] README mengikuti bentuk modul resmi
 - [ ] Indikator kesehatan diekspor jika modul memiliki dependensi eksternal
-- [ ] Rangkaian pengujian mencakup *happy path* + siklus hidup + kasus error
+- [ ] Rangkaian pengujian mencakup jalur normal + siklus hidup + kasus kesalahan
 
 ## Publikasi {#publishing}
 
-Periksa isi paket sebelum memublikasikan modul Anda sendiri. Pilih registri
-tempat Anda mengontrol cakupan (*scope*). [Pembaca Omnitron](../../getting-started/package-registry.md#access) hanya memiliki akses unduh.
+Periksa isi paket sebelum memublikasikan modul Anda sendiri. Pilih registri tempat Anda mengontrol scope-nya. [Pembaca Omnitron](../../getting-started/package-registry.md#access) hanya memiliki akses unduh.
 
 ```bash
 pnpm build
 npm pack --dry-run
 ```
 
-Untuk penyertaan di dokumentasi Titan:
+Untuk pencantuman dalam dokumentasi Titan:
 
 1. Tambahkan entri di bawah [Modul Komunitas](../modules/community.mdx)
-   dengan URL paket + tujuan satu baris.
+   berisi URL paket + tujuan dalam satu baris.
 2. Buka PR terhadap `omnitron-dev/omni` yang merujuk pada repositori Anda,
    komitmen pemeliharaan, serta tautan ke dokumentasi / pengujian.
 
-## Contoh lengkap — `titan-foo` utuh {#worked-example--complete-titan-foo}
+## Contoh lengkap — `titan-foo` {#worked-example--complete-titan-foo}
 
 Menggabungkan semuanya:
 
@@ -457,7 +456,7 @@ export type {
 export { InjectFoo } from './foo.decorators.js';
 ```
 
-Pengguna:
+Konsumen:
 
 ```typescript
 import { TitanFooModule, InjectFoo, type FooService } from '@your-scope/titan-foo';
@@ -478,8 +477,8 @@ class MyService {
 }
 ```
 
-Pengguna yang memakai modul Anda seharusnya tidak dapat membedakan apakah
-modul tersebut resmi atau komunitas. Itulah standarnya.
+Konsumen yang menggunakan modul Anda seharusnya tidak dapat membedakan apakah modul itu
+resmi atau komunitas. Itulah standarnya.
 
 ## Lihat juga {#see-also}
 
@@ -487,7 +486,7 @@ modul tersebut resmi atau komunitas. Itulah standarnya.
   modul
 - [Sistem modul / Modul dinamis](./dynamic-modules.md) —
   pola forRoot / forRootAsync
-- [Modul komunitas](../modules/community.mdx) — cara mendaftarkan modul Anda
-  di katalog
-- [Pengujian / Modul](../testing/modules.md) — menulis pengujian untuk modul
-  Anda yang dapat diandalkan oleh pengguna
+- [Modul komunitas](../modules/community.mdx) — cara mendaftarkan
+  modul Anda di katalog
+- [Pengujian / Modul](../testing/modules.md) — menulis pengujian untuk
+  modul Anda yang dapat diandalkan oleh konsumen

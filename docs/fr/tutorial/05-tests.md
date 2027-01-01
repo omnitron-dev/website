@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "fr/tutorial/tests"
 slug: "/fr/docs/tutorial/tests"
 title: "5. Les tests"
-description: "Couverture unitaire / modulaire / d'intégration / E2E pour la pile que vous avez construite."
+description: "Couverture unitaire, par module, d’intégration et E2E pour la stack que vous avez construite."
 locale: "fr"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
-# Étape 5 — Tests {#step-5-tests}
+# Étape 5 — Les tests {#step-5-tests}
 
-À la fin de cette étape : l'application dispose de tests à chaque niveau de la
+À la fin de cette étape : l’application dispose de tests à chaque niveau de la
 [pyramide des tests](../testing/index.md).
 
 ## Ajouter Vitest {#add-vitest}
@@ -28,9 +28,9 @@ cd ../..
 
 ## Compiler les décorateurs du backend {#compile-backend-decorators}
 
-L'injection par constructeur de Titan nécessite l'émission des métadonnées de décorateurs. Exécutez les
-tests du backend sur le code compilé par TypeScript plutôt que de vous appuyer sur
-la transformation TypeScript par défaut de Vitest.
+L’injection par constructeur de Titan nécessite l’émission des métadonnées de décorateurs.
+Exécutez les tests backend sur la sortie compilée par TypeScript plutôt que de vous
+appuyer sur la transformation TypeScript par défaut de Vitest.
 
 `apps/api/tsconfig.test.json` :
 
@@ -51,12 +51,13 @@ export default defineConfig({
 });
 ```
 
-Définissez le script de test de l'API sur
+Définissez le script de test de l’API sur
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` et ajoutez `.test-build/`
-à `.gitignore`. Définissez `DATABASE_URL` vers une base de données jetable avant d'exécuter
-les tests de dépôt ou d'intégration ; les tests ci-dessous n'annulent pas leurs écritures.
+à `.gitignore`. Définissez `DATABASE_URL` vers une base de données jetable avant
+d’exécuter les tests de repository ou d’intégration ; les tests ci-dessous n’annulent
+pas leurs écritures.
 
-## Test d'intégration de dépôt (api) {#repository-integration-test-api}
+## Test d’intégration de repository (api) {#repository-integration-test-api}
 
 `apps/api/src/users/user.repo.test.ts` :
 
@@ -96,11 +97,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` ne possède pas de mode transactionnel propre : l'isolation
-relève de la responsabilité du dépôt. `@omnitron-dev/titan-database`
-vous fournit `withTransaction` : enveloppez donc le corps du test et laissez-le effectuer un rollback,
-ou faites pointer le test vers un schéma que vous supprimerez ensuite —
-`app.addCleanup(fn)` exécute le nettoyage dans `close()`.
+`TestApplication` ne dispose pas de mode transactionnel propre : l’isolation
+relève de la responsabilité du repository. `@omnitron-dev/titan-database`
+met à votre disposition `withTransaction` : enveloppez donc le corps du test
+et laissez-le effectuer un rollback, ou pointez le test vers un schéma que vous
+supprimerez ensuite — `app.addCleanup(fn)` exécute le nettoyage dans `close()`.
 
 ## Test de service avec mocks {#service-test-with-mocks}
 
@@ -126,19 +127,20 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Test d'injection de dépendances pur — aucune base de données réelle, aucune Application réelle.
+Test d’injection de dépendances pur — aucune vraie base de données, aucune vraie Application.
 
-## Test d'intégration (véritable API sur le réseau) {#integration-test-real-api-over-the-wire}
+## Test d’intégration (véritable API sur le réseau) {#integration-test-real-api-over-the-wire}
 
-Cet exemple sollicite le service public de l'étape 2. Après avoir ajouté
-l'authentification à l'étape 3, connectez-vous avec un compte de test initialisé et joignez
-son jeton avant d'effectuer des appels protégés. Utilisez une base de données de test jetable.
+Cet exemple sollicite le service public de l’étape 2. Après avoir ajouté
+l’authentification à l’étape 3, connectez-vous avec un compte de test prérempli
+et joignez son jeton avant d’effectuer des appels protégés. Utilisez une base de
+données de test jetable.
 
 `apps/api/test/users.integration.test.ts` :
 
@@ -154,7 +156,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -185,13 +190,13 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Véritable format réseau, véritable sérialisation, véritable aller-retour d'erreur.
-Permet de détecter toute une catégorie de bogues qui échappent aux tests unitaires.
+Format réseau réel, sérialisation réelle, aller-retour d’erreurs réel.
+Permet de détecter toute une catégorie de bugs que les tests unitaires laissent passer.
 
 ## Test de composant frontend {#frontend-component-test}
 
@@ -231,7 +236,7 @@ describe('<UsersPage>', () => {
 });
 ```
 
-Configuration Vitest pour l'application web :
+Configuration Vitest pour l’application web :
 
 `apps/web/vitest.config.ts` :
 
@@ -302,7 +307,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Exécution :
+Exécutez :
 
 ```bash
 pnpm exec playwright test
@@ -325,8 +330,8 @@ t.test('User type is structural', () => {
 });
 ```
 
-S'exécute sur Node + Bun + Deno via l'adaptateur (activez `globals: true` dans la
-configuration Vitest du paquet lors de l'exécution de `loadRuntimeAdapter()` sous Vitest).
+S’exécute sur Node + Bun + Deno via l’adaptateur (activez `globals: true` dans la
+configuration Vitest du package lorsque vous exécutez `loadRuntimeAdapter()` sous Vitest).
 
 ## Workflow CI {#ci-workflow}
 
@@ -373,15 +378,15 @@ jobs:
 
 ## Ce que nous avons couvert {#what-we-covered}
 
-| Couche | Contenu | Rapidité |
-| ------ | ------- | -------- |
-| Unitaire | `UsersService.findById` avec dépôt simulé | ms |
-| Dépôt | `UserRepo` avec une base de données jetable | dizaines de ms |
+| Couche | Contenu | Vitesse |
+| ------ | ------- | ------- |
+| Unitaire | `UsersService.findById` avec repo mocké | ms |
+| Repository | `UserRepo` avec une base de données jetable | dizaines de ms |
 | Intégration | Application complète + client Netron | centaines de ms |
-| Composant | `<UsersPage>` avec services simulés | dizaines de ms |
-| E2E | Véritable navigateur → véritable API | secondes |
+| Composant | `<UsersPage>` avec services mockés | dizaines de ms |
+| E2E | Vrai navigateur → véritable API | secondes |
 
-Exécuter la suite de tests :
+Exécutez la suite de tests :
 
 ```bash
 pnpm test                  # all packages
@@ -400,7 +405,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Symptôme | Solution |
 | -------- | -------- |
-| `cannot find module '@my-platform/api-contracts'` dans les tests | Vérifiez que `pnpm install` a été exécuté après l'ajout de la dépendance du workspace |
-| Vitest reste bloqué | Attendez la déconnexion du client et la fermeture de l'application ; libérez toute connexion à la base de données créée par le test |
-| Playwright ne parvient pas à démarrer les serveurs | Vérifiez que `webServer.url` correspond à la réalité |
+| `cannot find module '@my-platform/api-contracts'` dans les tests | Vérifiez que `pnpm install` a bien été exécuté après l’ajout de la dépendance du workspace |
+| Vitest reste bloqué | Attendez la déconnexion du client et la fermeture de l’application avec `await` ; libérez toute connexion à la base de données créée par le test |
+| Playwright ne parvient pas à démarrer les serveurs | Vérifiez que `webServer.url` correspond bien à la réalité |
 | Avertissements `act()` dans les tests React | Utilisez `findBy*` (asynchrone) au lieu de `getBy*` (synchrone) |

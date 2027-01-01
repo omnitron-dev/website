@@ -2,17 +2,16 @@
 sidebar_position: 3
 id: "pl/tutorial/service"
 slug: "/pl/docs/tutorial/service"
-title: "2. Usługa z bazą danych"
-description: "Zastąp usługę powitalną prawdziwą usługą opartą na Postgresie."
+title: "2. Serwis z bazą danych"
+description: "Zastąp serwis powitalny prawdziwym serwisem opartym na Postgresie."
 locale: "pl"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
-# Krok 2 — Prawdziwa usługa {#step-2-a-real-service}
+# Krok 2 — Prawdziwy serwis {#step-2-a-real-service}
 
-Na koniec: usługa `UsersService` z metodami `findById` / `create` /
-`list`, utrwalająca dane w Postgresie za pomocą `titan-database`.
+Na koniec: serwis `UsersService` z metodami `findById` / `create` / `list`, zapisujący dane w Postgresie za pomocą `titan-database`.
 
 ## Dodaj moduł bazy danych {#add-the-database-module}
 
@@ -22,12 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` i `LoggerModule` nie wymagają instalacji — są
-dostarczane wewnątrz `@omnitron-dev/titan`, który już masz, i są
-importowane z jego podścieżek `./module/config` oraz `./module/logger`.
-Podścieżka nie jest osobnym pakietem: `pnpm add
-@omnitron-dev/titan/module/config` odpyta rejestr o pakiet o takiej
-nazwie i zakończy się błędem.
+`ConfigModule` i `LoggerModule` nie wymagają instalacji — są dostarczane wewnątrz pakietu `@omnitron-dev/titan`, który już posiadasz, i importuje się je z jego podścieżek `./module/config` oraz `./module/logger`. Podścieżka nie jest osobnym pakietem: polecenie `pnpm add @omnitron-dev/titan/module/config` pyta rejestr o pakiet o takiej nazwie i kończy się błędem.
 
 Uruchom Postgresa lokalnie:
 
@@ -35,7 +29,7 @@ Uruchom Postgresa lokalnie:
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
-## Schemat {#schema}
+## Schemat bazy danych {#schema}
 
 `apps/api/src/db/schema.ts`:
 
@@ -122,7 +116,7 @@ export class UserRepo {
 }
 ```
 
-## Usługa {#service}
+## Serwis {#service}
 
 `apps/api/src/users/users.service.ts`:
 
@@ -245,21 +239,20 @@ try {
 JS
 ```
 
-Wykonanie pełnego żądania sprawdza bazę danych przez transport HTTP. Podczas wywoływania z TypeScriptu użyj typowanego proxy usługi, tak jak w [szybkim starcie](../getting-started/quickstart.md).
+To wywołanie testuje bazę danych przez transport HTTP. Podczas wywoływania z TypeScriptu użyj typowanego proxy serwisu, tak jak w [szybkim starcie](../getting-started/quickstart.md).
 
 ## Co się zmieniło {#what-changed}
 
-| Element | Co robi |
-| ----- | ------------ |
+| Element | Za co odpowiada |
+| ------- | --------------- |
 | `TitanDatabaseModule.forRoot({...})` | Inicjalizuje instancję Kysely dla Twojej bazy danych |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Wstrzykuje przez DI typowany kreator zapytań |
-| `UserRepo` | Warstwa dostępu do bazy danych — repozytoria obsługują SQL |
-| `UsersService` | Warstwa biznesowa — usługi łączą repozytoria i aspekty przekrojowe |
-| `@Validate({ input: schema })` | Waliduje pierwszy argument względem schematu przed wykonaniem metody |
-| `Errors.notFound(...)` | Zwraca przez sieć typowany błąd `NOT_FOUND` — klient otrzymuje `TitanError` z `code: 'NOT_FOUND'` |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Wstrzykuje przez DI typowany query builder |
+| `UserRepo` | Warstwa dostępu do bazy danych — repozytoria obsługują zapytania SQL |
+| `UsersService` | Warstwa biznesowa — serwisy łączą repozytoria i aspekty przekrojowe |
+| `@Validate({ input: schema })` | Dołącza metadane walidacji metody (egzekwowane przy opakowaniu w `ValidationMiddleware`; użyj `@Contract` na poziomie klasy nad `@Service`, aby uzyskać automatyczną walidację danych wejściowych w Netron) |
+| `Errors.notFound(...)` | Rzuca `TitanError` z numerycznym kodem `code: ErrorCode.NOT_FOUND` (`404`); po stronie HTTP `createClient` wywołujący otrzymują `HttpRefusalError` z `status: 404` oraz `code: '404'` |
 
-Podział na repozytorium i usługę to wzorzec kanoniczny — łatwiejszy do
-testowania i zapewniający wyraźniejszy podział odpowiedzialności.
+Podział na repozytorium i serwis to kanoniczny wzorzec — ułatwia testowanie i jasno rozdziela odpowiedzialności.
 
 ## Zatwierdź zmiany {#commit}
 
@@ -271,8 +264,8 @@ git commit -m "step 2: real users service with Postgres"
 ## Rozwiązywanie problemów {#troubleshooting}
 
 | Objaw | Rozwiązanie |
-| ------- | --- |
+| ----- | ----------- |
 | `ECONNREFUSED 5432` | Postgres nie działa; uruchom `docker start pg` |
 | `password authentication failed` | Niepoprawny `DATABASE_URL`; sprawdź zmienne środowiskowe |
-| `relation "users" does not exist` | Migracja nie została wykonana; uruchom ponownie polecenie psql |
+| `relation "users" does not exist` | Migracja nie została uruchomiona; uruchom ponownie polecenie `psql` |
 | `Errors.notFound is not a function` | Ścieżka importu: `import { Errors } from '@omnitron-dev/titan/errors';` |

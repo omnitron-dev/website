@@ -196,7 +196,7 @@ module can contribute an indicator without changing the consumer:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import { createToken } from '@omnitron-dev/titan/nexus';
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
 

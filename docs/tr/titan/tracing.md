@@ -3,22 +3,17 @@ sidebar_position: 1
 id: "tr/titan/tracing"
 slug: "/tr/docs/titan/tracing"
 title: "İzleme"
-description: "Sıfır bağımlılıkla W3C uyumlu iz bağlamı yayılımı."
+description: "Sıfır bağımlılıkla W3C uyumlu izleme bağlamı yayılımı."
 locale: "tr"
 canonicalId: "titan/tracing"
-canonicalSha256: "75c40e3c1c6758ac"
+canonicalSha256: "6563aa71251bb62d"
 ---
 
 # İzleme {#tracing}
 
-Titan, `AsyncLocalStorage` aracılığıyla asenkron kapsamlar boyunca W3C `traceparent`
-uyumlu bir bağlam taşıyan minimal bir izleme katmanı sunar.
-Herhangi bir OpenTelemetry SDK gerekmez.
+Titan, `AsyncLocalStorage` aracılığıyla asenkron kapsamlar arasında W3C `traceparent` uyumlu bir bağlam taşıyan minimal bir izleme katmanıyla birlikte gelir. OpenTelemetry SDK gerekmez.
 
-Bu temel katmandır. Tam gözlemlenebilirlik (bir toplayıcıya aktarılan span'ler,
-exemplar'lar, örnekleme) için bunun üzerine
-[`titan-telemetry-relay`](./modules/telemetry-relay) modülünü veya kendi
-OTel entegrasyonunuzu katmanlandırın.
+Bu temel katmandır. Tam gözlemlenebilirlik (bir toplayıcıya aktarılan span'ler, örnekler, örnekleme) için bunun üzerine [`titan-telemetry-relay`](./modules/telemetry-relay) modülünü veya kendi OTel entegrasyonunuzu ekleyin.
 
 ## Genel API yüzeyi {#public-surface}
 
@@ -56,9 +51,7 @@ interface TraceContext {
 }
 ```
 
-Alan adı `flags`'dir (`traceFlags` değil) ve `traceState` alanı **yoktur** —
-bu tür yalnızca W3C iz bağlamının tanımlayıcı kısmını taşır. Değiştirilemez bir yapıdadır;
-üzerinde değişiklik yapmak yerine `startSpan()` ile alt bağlamlar üretin.
+Alan adı `flags` şeklindedir (`traceFlags` değil) ve **hiçbir** `traceState` alanı yoktur — bu tip, W3C izleme bağlamının yalnızca tanımlayıcı kısmını taşır. Değiştirilemez (immutable) yapıdadır; üzerinde değişiklik yapmak yerine `startSpan()` ile alt bağlamlar üretin.
 
 Sabitler:
 
@@ -75,7 +68,7 @@ TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-Geçerli asenkron kapsamda etkin bir iz yoksa `undefined` döndürür.
+Geçerli asenkron kapsamda etkin bir izleme yoksa `undefined` döndürür.
 
 ## Bağlam oluşturma {#establishing-a-context}
 
@@ -90,10 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)`, `AsyncLocalStorage` aracılığıyla `fn` (senkron veya
-asenkron) süresince `ctx` bağlamını kurar, ardından önceki bağlamı geri yükler.
-`makeTraceContext`, `flags` değeri varsayılan olarak `SAMPLED` ayarlı bir bağlam nesnesi
-oluşturmak için kullanılan bir kolaylık fonksiyonudur.
+`withTrace(ctx, fn)`, `AsyncLocalStorage` aracılığıyla `fn` (senkron veya asenkron) süresi boyunca `ctx` bağlamını kurar, ardından önceki bağlamı geri yükler. `makeTraceContext`, `flags` değeri varsayılan olarak `SAMPLED` ayarlanmış bir bağlam nesnesi oluşturmak için kolaylık sağlar.
 
 ## Span başlatma {#starting-a-span}
 
@@ -110,33 +100,26 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` yeni bir `TraceContext` döndürür: aynı `traceId`,
-yeni bir `spanId` ve devralınan span'e ayarlı `parentSpanId`. Üst span
-(ve geçerli bir iz) yoksa yeni bir kök iz oluşturur.
-Burada span yaşam döngüsü, öznitelikler veya `end()` **yoktur** — bu
-modül yalnızca bağlam yayılımı içindir. Span zamanlaması, öznitelikler ve dışa aktarım
-bunun üzerindeki bir telemetri katmanına (relay modülü veya bir OTel alıcısı) aittir.
+`startSpan(parent?)` yeni bir `TraceContext` döndürür: aynı `traceId`, yeni bir `spanId` ve devralınan span'e ayarlanmış `parentSpanId`. Üst bağlam (ve geçerli bir izleme) yoksa yeni bir kök izleme oluşturur. Burada span yaşam döngüsü, öznitelikler veya `end()` **yoktur** — bu modül yalnızca yayılım amaçlıdır. Span zamanlaması, öznitelikleri ve dışa aktarımı bunun üzerine eklenen bir telemetri katmanına (relay modülü veya bir OTel sink) aittir.
 
-## W3C `traceparent` başlığı {#w3c-traceparent-header}
+## W3C `traceparent` üstbilgisi {#w3c-traceparent-header}
 
 ```typescript
-// Parse incoming header
-const trace = extractTraceparent('00-T-S-01');     // returns TraceContext
-// or:
-const trace = parseTraceparent('00-T-S-01');
+// Extract from an incoming headers object / Headers instance:
+const traceFromHeaders = extractTraceparent(req.headers);
 
-// Serialise for outgoing
-const header = formatTraceparent(trace);            // '00-T-S-01'
+// Or parse a raw traceparent header string directly:
+const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+// Serialise for an outgoing request header:
+const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-Netron, RPC çağrıları boyunca iz bağlamını yaymak için bu yardımcıları
-dahili olarak kullanır.
+`v0.4.46` sürümünde `@omnitron-dev/titan/tracing` bağımsız bir yayılım temelidir — Netron, RPC çağrıları boyunca `traceparent` üstbilgilerini otomatik olarak çıkarmaz veya enjekte **etmez**. İzlemeleri süreç sınırları ötesine yayarken HTTP ara yazılımınızda `extractTraceparent(req.headers)` + `withTrace` bağlantısını kurun ve giden çağrılara `formatTraceparent(currentTrace())` ekleyin.
 
 ## Manuel yayılım {#manual-propagation}
 
-`AsyncLocalStorage`, worker thread'ler, kuyruk sınırları veya bazı Promise havuzu
-uygulamaları boyunca yayılmaz. Bağlamı manuel olarak yakalayıp
-geri yükleyin:
+`AsyncLocalStorage`; worker iş parçacıkları, kuyruk sınırları veya bazı Promise havuzu uygulamaları arasında yayılmaz. Manuel olarak yakalayıp geri yükleyin:
 
 ```typescript
 const captured = currentTrace();
@@ -150,16 +133,15 @@ worker.on('message', async ({ work, trace }) => {
 });
 ```
 
-## Anti-pattern'ler {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **İş mantığı içinde iz bağlamını manuel olarak okumak.**
-  Amacını boşa çıkarır. Çatının yayılım mekanizmasına güvenin; iz
-  bağlamının günlüklere ve alt çağrılara otomatik olarak eklenmesine izin verin.
-- **Hata yüklerinde iz kimlikleri.** Hatalar kendi
-  yapısını taşır. İz korelasyonu, kimliği hatanın içinde geçirerek değil,
-  günlük toplayıcıda `traceId` üzerinden yapılır.
-- **Asenkron sınırlar boyunca `withTrace` kullanmamak.** Bir worker thread
-  boyunca yayılmayan iz bağlamı, alt işleri ilişkisiz
-  bırakır. Yakalayın ve geri yükleyin.
+- **İş mantığı içinde izleme bağlamını manuel olarak okumak.**
+  Amacı ortadan kaldırır. İş metotlarının izlemeden bağımsız kalması için giriş sınırında bir kez `extractTraceparent` / `withTrace` ve giden aktarım sarmalayıcınızda `formatTraceparent(currentTrace())` bağlantısını kurun.
+- **Hata yüklerinde izleme kimlikleri taşımak.** Hatalar kendi
+  yapısını taşır. İzleme korelasyonu, kimliği hatanın içinde geçirerek
+  değil, günlük toplayıcıda `traceId` üzerinden gerçekleşir.
+- **Asenkron sınırlar arasında `withTrace` kullanımını atlamak.** Bir
+  worker iş parçacığına yayılmayan izleme bağlamı, alt akıştaki
+  işi ilişkisiz bırakır. Yakalayın ve geri yükleyin.
 
 → [Titan Genel Bakış](./overview.md) sayfasına dönün.

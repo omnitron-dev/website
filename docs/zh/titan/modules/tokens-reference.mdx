@@ -3,25 +3,25 @@ sidebar_position: 3
 id: "zh/titan/modules/tokens-reference"
 slug: "/zh/docs/titan/modules/tokens-reference"
 title: "令牌与 RPC 参考"
-description: "涵盖各个模块的所有注入令牌与暴露的 RPC 服务。"
+description: "所有模块的注入令牌与公开 RPC 服务。"
 locale: "zh"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "bfa59ea2cb93b2d9"
+canonicalSha256: "4f2de7c8f6f3b820"
 ---
 
 # 令牌与 RPC 参考 {#tokens-rpc-reference}
 
-单页速查表，列出 Titan 模块导出的每一个 DI 令牌以及模块注册的每一个 Netron RPC 服务。当您不记得需要注入哪个令牌，或出于安全/审计目的审查应用的外部 RPC 接口面时非常有用。
+单页速查表，汇集了 Titan 模块导出的每一个 DI 令牌以及模块注册的每一个 Netron RPC 服务。当你记不清需要注入哪个令牌，或出于安全与审计目的审查应用的外部 RPC 暴露面时，此页面非常实用。
 
-令牌列表是通过脚本对照各个包进行检查的，而非仅作人工已验证声明。在网站仓库根目录中，传入您单独获取的 Omni 源码检出目录的绝对路径：
+令牌列表由脚本对照各代码包进行检查，而非仅依赖人工核验。在网站仓库根目录下，传入你单独获取的 Omni 源码检出目录的绝对路径：
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-请将示例路径替换为您自己的路径；请参阅[源码检出说明](../../community/contributing.md#work-on-the-documentation)。
+请将示例路径替换为你自己的实际路径；参见[源码检出说明](../../community/contributing.md#work-on-the-documentation)。
 
-如果本页面中列出的某个令牌未被任何 Titan 包导出，该脚本将以非零状态码退出。
+如果本页列出了任何未被 Titan 代码包导出的令牌，脚本将以非零状态码退出。
 
 ## 内置模块令牌 {#built-in-module-tokens}
 
@@ -43,7 +43,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | 令牌                        | 类型                              |
 | --------------------------- | --------------------------------- |
 | `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
-| `LOGGER_TOKEN`              | `ILogger`（根日志器实例）         |
+| `LOGGER_TOKEN`              | `ILogger`（根日志记录器实例）     |
 | `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                  |
 | `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                    |
 | `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                 |
@@ -54,7 +54,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `titan-auth` {#titan-auth}
 
-| 令牌                             | 类型                          |
+| 令牌 | 类型 |
 | -------------------------------- | ----------------------------- |
 | `AUTH_OPTIONS_TOKEN`             | `IAuthModuleOptions`          |
 | `AUTH_MIDDLEWARE_TOKEN`          | `IAuthMiddleware`             |
@@ -63,7 +63,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `titan-cache` {#titan-cache}
 
-| 令牌                             | 类型                                |
+| 令牌 | 类型 |
 | -------------------------------- | ----------------------------------- |
 | `CACHE_SERVICE_TOKEN`            | `ICacheService`                     |
 | `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`               |
@@ -73,24 +73,29 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `titan-database` {#titan-database}
 
-| 令牌                                    | 类型                          |
+| 令牌 | 类型 |
 | --------------------------------------- | ----------------------------- |
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
 | `DATABASE_CONNECTION`                   | `Kysely`（默认连接）          |
+| `DATABASE_DEFAULT_CONNECTION`           | 默认连接名称（`'default'`）   |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+| `getDatabaseConnectionToken(name?)`     | 命名连接令牌工厂              |
+| `getRepositoryToken(target)`            | 每个仓储的令牌工厂            |
 
-这些令牌是 `Symbol.for('titan:…')` 符号，但 `DatabaseManager` 和 `DatabaseHealthIndicator` 也同时以其类引用进行了注册，因此你可以采用任一方式进行注入：
+这些令牌是 `Symbol.for('titan:…')` 符号，但 `DatabaseManager` 和
+`DatabaseHealthIndicator` 也使用其类引用进行了注册，因此你可以采用任意一种方式注入：
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-对于 `forFeature(...)` 仓储注册，每个仓储的令牌会根据仓储类名自动生成。有关 `forFeature` 的用法模式，请参阅 [`titan-database`](./database.mdx) 页面。
+对于 `forFeature(...)` 仓储注册，每个仓储的令牌会根据仓储类名生成。有关
+`forFeature` 模式，请参阅 [`titan-database`](./database.mdx) 页面。
 
 ### `titan-discovery` {#titan-discovery}
 
-| 令牌                                   | 类型                          |
+| 令牌 | 类型 |
 | -------------------------------------- | ----------------------------- |
 | `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
@@ -98,11 +103,13 @@ constructor(private readonly db: DatabaseManager) {}
 | `REDIS_TOKEN`（模块局部）              | `Redis`                       |
 | `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery` 导出了它**自己的** `REDIS_TOKEN`（`createToken('TitanDiscovery:Redis')`）——它与 `titan-redis` 的 `REDIS_MANAGER` 并不是同一个符号。请针对该令牌提供客户端，或让模块根据其选项自行创建客户端。
+> `titan-discovery` 导出**自己的** `REDIS_TOKEN`
+> （`createToken('TitanDiscovery:Redis')`）——它与 `titan-redis` 的
+> `REDIS_MANAGER` 不是同一个符号。请针对该令牌提供客户端，或者让模块根据其选项自行创建。
 
 ### `titan-events` {#titan-events}
 
-| 令牌                                   | 类型                          |
+| 令牌 | 类型 |
 | -------------------------------------- | ----------------------------- |
 | `EVENTS_SERVICE_TOKEN`                 | `EventsService`               |
 | `EVENT_OPTIONS_TOKEN`                  | `IEventEmitterOptions`        |
@@ -111,13 +118,13 @@ constructor(private readonly db: DatabaseManager) {}
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
-| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_DISCOVERY_SERVICE_TOKEN` 仅存在于内部，**不会**从包的入口文件（barrel）中重新导出。以上八个令牌构成公开的 DI 接口面。
+> `EVENT_METADATA_SERVICE_TOKEN` 和 `EVENT_DISCOVERY_SERVICE_TOKEN` 仅在内部存在，
+> **不会**从包入口文件重新导出。上述七个令牌即为公开的 DI 接口。
 
 ### `titan-health` {#titan-health}
 
-| 令牌                                    | 类型                          |
+| 令牌 | 类型 |
 | --------------------------------------- | ----------------------------- |
 | `HEALTH_SERVICE_TOKEN`                  | `IHealthService`              |
 | `HEALTH_MODULE_OPTIONS_TOKEN`           | `HealthModuleOptions`         |
@@ -130,39 +137,40 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-lock` {#titan-lock}
 
-| 令牌                             | 类型                          |
+| 令牌 | 类型 |
 | -------------------------------- | ----------------------------- |
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient`（具名 Redis 覆盖） |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient`（命名 Redis 覆盖） |
 
 ### `titan-lumen` {#titan-lumen}
 
-| 令牌 / 常量                  | 类型 / 值                                   |
+| 令牌 / 常量 | 类型 / 值 |
 | ---------------------------- | ------------------------------------------- |
 | `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
 | `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
-| `DEFAULT_MAX_PATCH_BYTES`    | `262_144`（256 KiB）                        |
-| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152`（2 MiB）                        |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
 
-`LumenService`、`AccessFilterService` 和 `LiveEditService` 在 `LumenModule` 中以类令牌方式注册。请参阅 [`titan-lumen`](./lumen.mdx)。
+`LumenService`、`AccessFilterService` 和 `LiveEditService` 在 `LumenModule` 中
+通过类令牌注册。请参阅 [`titan-lumen`](./lumen.mdx)。
 
 ### `titan-mailer` {#titan-mailer}
 
-| 令牌             | 类型            |
+| 令牌 | 类型 |
 | ---------------- | --------------- |
 | `MAILER`         | `MailerService` |
 | `MAILER_OPTIONS` | `MailerOptions` |
 
 ### `titan-storage` {#titan-storage}
 
-| 令牌              | 类型             |
+| 令牌 | 类型 |
 | ----------------- | ---------------- |
 | `STORAGE_ADAPTER` | `StorageAdapter` |
 
 ### `titan-metrics` {#titan-metrics}
 
-| 令牌                        | 类型                          |
+| 令牌 | 类型 |
 | --------------------------- | ----------------------------- |
 | `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
 | `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
@@ -170,9 +178,9 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-notifications` {#titan-notifications}
 
-请注意，该包的命名约定**省略了**末尾的 `_TOKEN`——符号均为裸名称：
+请注意，此包的命名约定**省略**了末尾的 `_TOKEN`——符号均为裸名称：
 
-| 令牌                                        | 类型                                    |
+| 令牌 | 类型 |
 | ------------------------------------------- | --------------------------------------- |
 | `NOTIFICATIONS_SERVICE`                     | `NotificationsService`                  |
 | `NOTIFICATIONS_MODULE_OPTIONS`              | `NotificationsModuleOptions`            |
@@ -189,10 +197,11 @@ constructor(private readonly db: DatabaseManager) {}
 | `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
 | `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
 | `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+| `DIAGNOSTIC_NOTIFICATION_SINK`              | `IDiagnosticNotificationSink`           |
 
 ### `titan-pm` {#titan-pm}
 
-| 令牌                             | 类型                          |
+| 令牌 | 类型 |
 | -------------------------------- | ----------------------------- |
 | `PM_CONFIG_TOKEN`                | `IProcessManagerConfig`       |
 | `PM_MANAGER_TOKEN`               | `ProcessManager`              |
@@ -203,7 +212,7 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-| 令牌                           | 类型                          |
+| 令牌 | 类型 |
 | ------------------------------ | ----------------------------- |
 | `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
 | `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
@@ -211,13 +220,13 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-redis` {#titan-redis}
 
-| 符号                                      | 类型                          |
+| 符号 | 类型 |
 | ----------------------------------------- | ----------------------------- |
 | `REDIS_MANAGER`                           | `RedisManager`                |
 | `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
-| `getRedisClientToken(namespace?)` 工厂函数 | `IRedisClient`（具名实例）    |
+| `getRedisClientToken(namespace?)` 工厂    | `IRedisClient`（命名实例）    |
 
-默认客户端通过 `@InjectRedis()` 装饰器注入；`getRedisClientToken(namespace)` 是用于多客户端场景的按命名空间划分的令牌。（`titan-redis` 不导出 `REDIS_TOKEN`——其管理器令牌为 `REDIS_MANAGER`。请注意，`titan-discovery` *确实*导出了一个它自己的 `REDIS_TOKEN` 用于注入客户端；两者互不相关，因此请务必检查导入来源的包。）
+默认客户端通过 `@InjectRedis()` 装饰器注入；`getRedisClientToken(namespace)` 是用于多客户端配置的按命名空间划分的令牌。（`titan-redis` 不导出 `REDIS_TOKEN`——其管理器令牌为 `REDIS_MANAGER`。请注意，`titan-discovery` *确实*导出了它自己的 `REDIS_TOKEN`，用于其注入的客户端；两者互不相关，因此请检查导入来自哪个包。）
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -229,24 +238,27 @@ import { getRedisClientToken, type IRedisClient }
 
 ### `titan-scheduler` {#titan-scheduler}
 
-| 令牌                                    | 类型                          |
+| 令牌 | 类型 |
 | --------------------------------------- | ----------------------------- |
 | `SCHEDULER_SERVICE_TOKEN`               | `SchedulerService`            |
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
 | `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
 | `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
 | `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`titan-telemetry-relay` **不**定义 DI 令牌。请使用配置直接实例化 `TelemetryRelayService`；如果需要 DI 风格的注入，可将其作为 `useValue` 提供者接入容器。
+`titan-telemetry-relay` **不**定义 DI 令牌。请直接使用配置实例化
+`TelemetryRelayService`；如果需要 DI 风格的注入，请将其作为 `useValue`
+提供者接入容器。
 
 ## 导入令牌——约定 {#importing-tokens--the-convention}
 
-每个模块都会从包根路径同时导出令牌及其类型，以便你在同一行中完成引入：
+每个模块都会从包根路径同时导出令牌及其类型，因此你可以在一行中同时引入它们：
 
 ```typescript
 import {
@@ -261,25 +273,27 @@ class UsersService {
 }
 ```
 
-> **为什么使用具名令牌而非类？** 令牌将*契约*与*实现*解耦。测试代码可以针对同一个令牌注册一个模拟的 `CacheService`，而无需继承生产类。
+> **为什么使用命名令牌而非类？** 令牌将*契约*与*实现*解耦。
+> 测试代码可以针对同一个令牌注册一个模拟的 `CacheService`，而无需继承生产类。
 
-## RPC 服务 — 可通过网络访问的内容 {#rpc-services--whats-reachable-from-the-wire}
+## RPC 服务 — 可通过网络访问的服务 {#rpc-services--whats-reachable-from-the-wire}
 
-大多数模块仅在同一进程内通过 DI 暴露其 API。有三个模块自带 Netron `@Service` 类，以便 Omnitron CLI、Web 控制台或其他远程对等节点调用它们。
+大多数模块仅在同一进程内通过 DI 暴露其 API。其中有四个模块自带 Netron `@Service` 类，以便 Omnitron CLI、Web 控制台或其他远程节点调用。
 
-| 模块                                    | RPC 服务名称          | 生效条件                                            |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`        | 当 `enableRpcService: true`（默认）时，**由模块提供** `HealthRpcService` |
-| [`titan-lumen`](./lumen.mdx)            | `Lumen`               | **由模块提供** `LumenService`，并通过 `await peer.exposeService(app.container.resolve(LumenService))` 暴露在你的 Netron 对等节点上 |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`     | `MetricsRpcService` **已导出但不会自动提供** — 需自行注册（Omnitron 守护进程会执行此操作） |
+| 模块 | RPC 服务名称 | 生效条件 |
+| ---- | ------------ | -------- |
+| [`titan-auth`](./shared-session.md) | `SessionAuthority@1.0.0` | 跨服务共享会话时显式注册 `SessionAuthorityService`（`@omnitron-dev/titan-auth/preset/session-authority`） |
+| [`titan-health`](./health.mdx) | `Health@1.0.0` | 当 `enableRpcService: true`（默认值）时，**由模块提供** `HealthRpcService` |
+| [`titan-lumen`](./lumen.mdx) | `Lumen` | **由模块提供** `LumenService`，并通过 `await peer.exposeService(app.container.resolve(LumenService))` 暴露到你的 Netron 节点上 |
+| [`titan-metrics`](./metrics.mdx) | `OmnitronMetrics` | `MetricsRpcService` **仅导出、不自动提供**——需要自行注册（Omnitron 守护进程会自动注册它） |
 
-其余所有模块（`titan-auth`、`titan-cache`、`titan-database`、`titan-discovery`、`titan-events`、`titan-lock`、`titan-notifications`、`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、`titan-telemetry-relay`）**均不提供 RPC 接口**。网络通信契约由你自己编写的 `@Service` 类负责，而这些模块提供通过 DI 使用的基础设施。
+其他所有模块（`titan-cache`、`titan-database`、`titan-discovery`、`titan-events`、`titan-lock`、`titan-mailer`、`titan-notifications`、`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、`titan-storage`、`titan-telemetry-relay`）**均不提供 RPC 暴露面**。网络契约由你自己的 `@Service` 类定义；这些模块仅提供通过 DI 消费的基础设施。
 
-**关于 `titan-pm` 的说明** — 它不会暴露 `pm@…` 服务；它会在你的工作进程实例启动时对其调用 `netron.peer.exposeService(...)`。最终暴露的服务就是你自己编写的那些服务。
+**关于 `titan-pm` 的说明** — 它不会暴露 `pm@…` 服务；而是在你的工作实例启动时对其调用 `netron.peer.exposeService(...)`。实际暴露的服务是你自己编写的那些服务。
 
-**关于 `titan-discovery` 的说明** — 它的 `registerService` 方法是用于向 Redis 注册表添加条目的内部 API，而不是 RPC 端点。服务发现查询在进程内通过 DI 进行。
+**关于 `titan-discovery` 的说明** — 它的 `registerService` 方法是用于向 Redis 注册表添加条目的内部 API，而非 RPC 端点。服务发现查询在进程内通过 DI 完成。
 
-**禁用健康检查 RPC 接口** — 传入 `enableRpcService: false`：
+**禁用健康检查 RPC 暴露面** — 传入 `enableRpcService: false`：
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -287,11 +301,11 @@ TitanHealthModule.forRoot({
 })
 ```
 
-只有在你自行注册了 `MetricsRpcService` 的情况下，`OmnitronMetrics` 才可通过网络访问 — 它没有模块特性开关。如果你不希望它暴露在网络上，只需不注册它即可（或者在传输层控制暴露范围：不要将 Netron 端口暴露给外部，或在前面加上仅限认证访问的中间件）。
+`OmnitronMetrics` 仅在你自行注册了 `MetricsRpcService` 时才可访问——它没有对应的模块功能开关。如果你不希望它在网络上暴露，只需不要注册它即可（或在传输层控制暴露：不要对外暴露 Netron 端口，或在其前端配置仅限认证访问的中间件）。
 
-## Health RPC 方法 {#health-rpc-surface--health100}
+## 健康检查 RPC 方法 {#health-rpc-surface--health100}
 
-查询 `Health@1.0.0` 以获取完整报告、存活状态（liveness）或就绪状态（readiness）。[服务实现](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts)中声明了哪些方法允许匿名调用。
+通过 `Health@1.0.0` 查询完整报告、存活状态（liveness）或就绪状态（readiness）。哪些方法允许匿名调用详见[服务实现](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts)。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -301,19 +315,19 @@ await health.live();    // liveness
 await health.ready();   // readiness
 ```
 
-## 安全加固检查清单 {#hardening-checklist}
+## 加固检查清单 {#hardening-checklist}
 
 在将 Netron 端口暴露到集群外部之前：
 
-- [ ] 使用高强度的 JWT 密钥 / JWKS 端点配置 `titan-auth`。
-- [ ] 对所有涉及状态变更的 `@Public()` 方法应用 `@Auth(...)`。
-- [ ] 在端口前端配置 TLS 终止（传输选项）。
+- [ ] 为 `titan-auth` 配置高强度的 JWT 密钥 / JWKS 端点。
+- [ ] 为每个会修改状态的 `@Public()` 方法添加 `@Auth(...)`。
+- [ ] 在端口前端配置 TLS 终止（通过 transport options）。
 - [ ] 在 Netron 上全局运行 `titan-ratelimit` 中间件。
-- [ ] 如果探针通过普通 HTTP 路由提供服务且你不希望 JSON 端点作为 RPC 访问，请在 `titan-health` 上设置 `enableRpcService: false`。
-- [ ] 审查*你自己*编写的每一个 `@Service` — 这些才是实际对外暴露的接口。
+- [ ] 如果探针通过普通 HTTP 路由提供，且你不希望 JSON 端点作为 RPC 被访问，请在 `titan-health` 上设置 `enableRpcService: false`。
+- [ ] 审查*你*编写的每一个 `@Service`——它们才是真正对外的暴露面。
 
 ## 另请参阅 {#see-also}
 
 - [Netron / 身份认证](../netron/authentication.md)
-- [最佳实践 / 安全性](../best-practices/observability.md)
+- [最佳实践 / 安全](../best-practices/observability.md)
 - [模块映射](./module-map.mdx) — 可视化依赖关系图

@@ -337,7 +337,11 @@ The decorator stores metadata; the host must register and unregister handlers.
 Its patterns are transport channels. `NOTIFICATIONS_EVENTS` names are lifecycle
 topics on `titan-events` and are not automatically republished to Rotif. Subscribe
 to that event bus for lifecycle observations. Options such as `exactlyOnce` refer
-to transport deduplication policy, not exactly-once external side effects.
+to transport deduplication policy, not exactly-once external side effects. Note
+that `SubscribeOptions.autoAck` and `prefetchCount` are `NOT IMPLEMENTED` (ignored
+by `RotifTransport.subscribe`), and `DigestConfig` / `digest` user preferences
+are storage-only in `v0.4.46` (persisted by `RedisPreferenceStore` without a
+built-in digest scheduler).
 
 ## Health indicator {#health-indicator}
 

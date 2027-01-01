@@ -44,7 +44,7 @@ ignored.
 | `ApplicationEvent.HealthCheck`    | `'health:check'`         | _(reserved; not emitted by the kernel itself)_   |
 | `ApplicationEvent.Signal`         | `'signal'`               | `{ signal }`                                     |
 | `ApplicationEvent.UncaughtException` | `'uncaughtException'` | `{ error }` (or `{ error, recovered: true }`)    |
-| `ApplicationEvent.UnhandledRejection` | `'unhandledRejection'` | `{ reason, promise }`                          |
+| `ApplicationEvent.UnhandledRejection` | `'unhandledRejection'` | `{ reason, promise }` (or `{ reason, promise, recovered: true }` for recovered operational rejections) |
 | `ApplicationEvent.StateSave`      | `'state:save'`           | _(none)_                                         |
 | `ApplicationEvent.ShutdownStart`  | `'shutdown:start'`       | `{ reason, details }`                            |
 | `ApplicationEvent.ShutdownComplete` | `'shutdown:complete'`  | `{ reason, success }`                            |
@@ -146,8 +146,9 @@ app.on(ApplicationEvent.ShutdownComplete, ({ reason, success }) => {
 
 - Framework events for the same phase fire in dependency order
   (same as the hooks themselves).
-- Events emitted from inside a handler are queued; they run after
-  the current handler returns.
+- Events emitted from inside a handler are dispatched **synchronously
+  and re-entrantly** (there is no internal queue — listeners for the nested
+  event run immediately before `emit()` returns to the outer handler).
 - `emit` does **not** await handlers. For synchronous coordination,
   use the lifecycle hooks instead.
 

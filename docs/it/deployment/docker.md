@@ -3,17 +3,17 @@ sidebar_position: 2
 id: "it/deployment/docker"
 slug: "/it/docs/deployment/docker"
 title: "Distribuzione con Docker Compose"
-description: "Distribuisci uno stack supervisionato da Omnitron come singolo file docker-compose."
+description: "Distribuisci uno stack gestito da Omnitron come singolo file docker-compose."
 locale: "it"
 canonicalId: "deployment/docker"
-canonicalSha256: "f1d45b3be7786dbb"
+canonicalSha256: "3a4ff959231b73cc"
 ---
 
 # Distribuzione con Docker Compose {#docker-compose}
 
-Il percorso più rapido da `pnpm dev` a "in esecuzione su un server".
-Adatto per ambienti di staging, produzione su singolo host,
-ambienti demo e parità con l'ambiente di sviluppo.
+Il percorso più rapido da `pnpm dev` a «in esecuzione su un server».
+Adatto per staging, produzione su singolo host, ambienti demo
+e parità con l'ambiente di sviluppo.
 
 ## Il file compose minimale {#the-minimal-compose-file}
 
@@ -86,19 +86,19 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` mantiene il daemon collegato al
-foreground del container affinché la policy di riavvio di Docker funzioni correttamente.
+`omnitron up --foreground` mantiene il demone collegato in foreground
+nel container in modo che la policy di riavvio di Docker funzioni.
 
-> **La Console UI (porta 9800) è servita da un container
-> `omnitron-nginx` separato che il daemon provisiona tramite la
-> Docker API**, non dal processo del daemon stesso. Le porte proprie
-> del daemon sono: `9700` (TCP fleet RPC), `9801` (Netron HTTP RPC),
-> `9802` (Netron WebSocket), `9803` (`/metrics` + `/healthz`).
-> Nginx effettua il proxy di `9800 → 9801/9802` tramite `host.docker.internal`. Se
-> esegui il daemon all'interno di questo container e vuoi che gestisca
-> container di infrastruttura o console adiacenti, monta il socket Docker
-> (`/var/run/docker.sock`) e raggiungi il daemon sull'host. Molte
-> distribuzioni su singolo container eseguono invece il daemon con
+> **La Console UI (porta 9800) viene servita da un container
+> `omnitron-nginx` separato di cui il demone effettua il provisioning tramite
+> l'API Docker**, non dal processo del demone stesso. Le porte proprie del
+> demone sono: `9700` (RPC TCP del fleet), `9801` (RPC HTTP di Netron),
+> `9802` (WebSocket di Netron), `9803` (`/metrics` + `/healthz`).
+> Nginx effettua il proxy `9800 → 9801/9802` tramite `host.docker.internal`. Se
+> esegui il demone all'interno di questo container e vuoi che gestisca
+> i container infra/console adiacenti, monta il socket Docker
+> (`/var/run/docker.sock`) e raggiungi il demone sull'host. Molte
+> distribuzioni a singolo container eseguono invece il demone con
 > `--no-infra` e lo espongono tramite un proprio nginx (il servizio `nginx`
 > mostrato sotto).
 
@@ -129,7 +129,9 @@ WORKDIR /app
 
 RUN apk add --no-cache tini && corepack enable && corepack prepare pnpm@12.31.0 --activate
 
-# Copy built artefacts only
+# Copy built artefacts and workspace manifests (required by `pnpm omnitron`)
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages      ./packages
 COPY --from=builder /app/apps          ./apps
@@ -148,21 +150,21 @@ ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["pnpm", "omnitron", "up", "--foreground"]
 ```
 
-Scelte principali:
+Scelte chiave:
 
-- **Multi-stage**: gli artefatti di build restano nello stage builder;
-  l'immagine di runtime rimane leggera (~150 MB).
-- **`tini` come PID 1**: raccoglie i processi zombie dai worker creati tramite fork
-  e inoltra correttamente i segnali al daemon.
+- **Multi-stage**: gli artefatti di build restano nello stage
+  builder; l'immagine runtime rimane leggera (~150 MB).
+- **`tini` come PID 1**: raccoglie i processi zombie dei worker forkati;
+  inoltra correttamente i segnali al demone.
 - **Utente non-root**: hardening standard.
 - **Nessun `npm install` a runtime**: immagine prevedibile.
 
-## Il file `.env` {#env-file}
+## File `.env` {#env-file}
 
-Genera i segreti casuali nella shell e scrivi i valori letterali in `.env`
-(Docker Compose **non** esegue le sostituzioni di shell `$(...)` all'interno dei file
-`.env` — inserire `$(openssl ...)` in `.env` imposterebbe la stringa letterale del
-comando come password):
+Genera segreti casuali nella tua shell e scrivi i valori letterali in `.env`
+(Docker Compose **non** esegue sostituzioni di shell `$(...)` all'interno dei file
+`.env` — inserire `$(openssl ...)` in `.env` imposterebbe la stringa letterale del comando
+come password):
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -173,7 +175,7 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
 ```
 
 `docker compose` carica automaticamente `.env` dalla directory di lavoro.
-Per distribuzioni reali, preleva i valori da un secret manager e iniettali come
+Per distribuzioni reali, recupera i valori da un secret manager e iniettali come
 variabili d'ambiente all'avvio del container.
 
 ## Volumi {#volumes}
@@ -184,10 +186,10 @@ Tre volumi persistenti:
 | ------ | ----- | ----- |
 | `pg-data` | `/var/lib/postgresql/data` | Dati di Postgres |
 | `redis-data` | `/data` | Snapshot di Redis |
-| `omnitron-data` | `/var/lib/omnitron` | Stato del daemon (`OMNITRON_HOME`): stato SQLite in `data/daemon-state.db`, segreti, log |
+| `omnitron-data` | `/var/lib/omnitron` | Stato del demone (`OMNITRON_HOME`): stato SQLite in `data/daemon-state.db`, segreti, log |
 
 **Esegui regolarmente il backup di `pg-data`** — è l'unico volume la cui
-perdita è catastrofica. Tutto il resto può essere ricostruito.
+perdita è catastrofica. Il resto può essere ricostruito.
 
 ```bash
 # Backup
@@ -211,9 +213,9 @@ docker push registry.example.com/platform:$(git rev-parse --short HEAD)
 ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 ```
 
-## Controlli di integrità (health check) {#health-checks}
+## Health check {#health-checks}
 
-La direttiva `healthcheck` di compose per il container dell'applicazione:
+Il `healthcheck` di compose per il container dell'app:
 
 ```yaml
 services:
@@ -226,12 +228,12 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-`omnitron ping` restituisce 0 quando il daemon è raggiungibile.
+`omnitron ping` restituisce 0 quando il demone è raggiungibile.
 
-## Gestione dei log {#logging}
+## Logging {#logging}
 
-I log dell'applicazione vengono scritti su stdout (pino JSON); compose li inoltra al
-proprio driver di logging:
+I log dell'app vengono inviati su stdout (JSON pino); compose li inoltra al proprio
+driver di logging:
 
 ```yaml
 services:
@@ -243,7 +245,7 @@ services:
         max-file: '10'
 ```
 
-In produzione, invia i log a Loki / Datadog / Cloudwatch tramite il
+Per la produzione, invia i log a Loki / Datadog / Cloudwatch tramite il
 driver di logging di Docker:
 
 ```yaml
@@ -255,7 +257,7 @@ services:
         loki-url: 'https://loki.example.com/loki/api/v1/push'
 ```
 
-## Limiti delle risorse {#resource-limits}
+## Limiti di risorse {#resource-limits}
 
 ```yaml
 services:
@@ -270,12 +272,12 @@ services:
           memory: 512M
 ```
 
-`docker compose up` rispetta questi valori come limiti soft; `docker swarm
-deploy` li applica in modo rigoroso.
+`docker compose up` li rispetta come limiti soft; `docker swarm
+deploy` li impone rigorosamente.
 
 ## Aggiornamento dello stack {#updating-the-stack}
 
-Aggiornamento rolling senza tempi di inattività su un singolo host:
+Rolling update senza downtime su un singolo host:
 
 ```bash
 # Pull the new image:
@@ -285,17 +287,17 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-Per sostituire i worker senza tempi di inattività e senza riavviare il container, specifica
-un'applicazione in modalità bootstrap con `omnitron reload <app>`:
+Per la sostituzione dei worker senza downtime e senza riavviare il container, indica una
+specifica app in bootstrap-mode con `omnitron reload <app>`:
 
 ```bash
 docker compose exec app omnitron reload my-api
 ```
 
-Specificando un `<app>` viene invocato `reloadApp`, che esegue un ricaricamento rolling
-dei worker per le app in modalità bootstrap (con draining senza tempi di inattività sui pool
-multi-istanza) e ripiega su un riavvio standard in modalità classica. Omettendo `<app>` (o
-passando `all`) viene invocato `restartAll()`, riavviando tutte le app anziché eseguire
+Specificare un `<app>` invoca `reloadApp`, che esegue un ricaricamento rolling dei worker
+per le app in bootstrap-mode (con draining senza downtime su pool multi-istanza)
+e ricorre a un riavvio standard in classic mode. Omettere `<app>` (o
+passare `all`) invoca `restartAll()`, riavviando tutte le app anziché eseguire
 un ricaricamento rolling.
 
 ## Compose per lo sviluppo {#compose-for-dev}
@@ -332,21 +334,21 @@ pnpm dev                                # app runs on host
 
 ## Cosa non offre questa configurazione {#what-this-doesnt-give-you}
 
-- **Multi-host** — per questo caso, usa `docker swarm deploy` oppure passa a
+- **Multi-host** — per questo, usa `docker swarm deploy` o passa a
   Kubernetes.
-- **Autoscaling per singola app** basato su metriche di CPU/memoria —
-  l'autoscaler di Omnitron opera all'interno del daemon, non a livello di
+- **Autoscaling per singola app** basato su metriche CPU/memoria —
+  l'autoscaler di Omnitron opera all'interno del demone, non a livello di
   container.
-- **TLS / DNS gestiti** — anteponi nginx-proxy / Caddy / Traefik
-  oppure un load balancer gestito.
-- **Multi-region** — distribuisci per singola region; coordina tramite DNS o
+- **TLS / DNS gestiti** — posiziona nginx-proxy / Caddy / Traefik
+  davanti, oppure usa un load balancer gestito.
+- **Multi-regione** — distribuisci per regione; coordina tramite DNS o
   la modalità cluster di Omnitron.
 
-Per questi scenari, consulta [Kubernetes](./kubernetes.md) o
+Per queste esigenze, consulta [Kubernetes](./kubernetes.md) o
 [Cluster + Fleet](./../omnitron/cluster.md).
 
 ## Vedi anche {#see-also}
 
 - [Panoramica della distribuzione](./index.md)
 - [Best practice](./../omnitron/best-practices.md)
-- [Configurazione](./../omnitron/configuration.md) — riferimento per `omnitron.config.ts`
+- [Configurazione](./../omnitron/configuration.md) — riferimento di `omnitron.config.ts`

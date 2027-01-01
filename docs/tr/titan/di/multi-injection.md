@@ -3,19 +3,17 @@ sidebar_position: 5
 id: "tr/titan/di/multi-injection"
 slug: "/tr/docs/titan/di/multi-injection"
 title: "Çoklu enjeksiyon"
-description: "Tek token, birden fazla sağlayıcı — eklentiler, doğrulayıcılar ve ara katman zincirleri için standart örüntü."
+description: "Tek bir token, birden fazla sağlayıcı — eklentiler, doğrulayıcılar ve ara yazılım zincirleri için standart desen."
 locale: "tr"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "eae7cd9002252d86"
+canonicalSha256: "0ef9d58757f4e4ac"
 ---
 
 # Çoklu enjeksiyon {#multi-injection}
 
-Çoklu enjeksiyon, birden fazla sağlayıcıya sahip tek bir token demektir. Token
-çözümlendiğinde tüm sağlayıcılardan oluşan bir dizi döner. Titan'daki her eklenti
-veya kayıt defteri örüntüsünün temelini oluşturur.
+Çoklu enjeksiyon, tek bir token'a karşılık birden fazla sağlayıcının (provider) tanımlanmasıdır. Token çözümlendiğinde tüm sağlayıcılardan oluşan bir dizi döndürülür. Titan'daki tüm eklenti ve kayıt defteri (registry) desenlerinin temelini oluşturur.
 
-## Temel örüntü {#the-basic-pattern}
+## Temel desen {#the-basic-pattern}
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
@@ -53,12 +51,9 @@ class PasswordValidator implements IValidator {
 class ValidationModule {}
 ```
 
-(`useExisting` çalışma zamanında `defineExisting` / `@Module` aracılığıyla da
-kabul edilirken, `ProviderWithToken` takma ad özelliğini `useToken` olarak tipler.)
+(`useExisting` de çalışma zamanında `defineExisting` / `@Module` üzerinden kabul edilir; `ProviderWithToken` ise takma ad özelliğini `useToken` olarak tipler.)
 
-Bir tüketici, diziyi `@omnitron-dev/titan/decorators` içindeki `@InjectAll`
-(veya `@InjectMany`) ile enjekte eder — yalnızca ilk sağlayıcıyı çözümleyen
-`@Inject` ile **değil**:
+Tüketici (consumer), bu diziyi `@omnitron-dev/titan/decorators` içinden gelen `@InjectAll` (veya `@InjectMany`) ile enjekte eder — yalnızca ilk sağlayıcıyı çözümleyen `@Inject` ile **değil**:
 
 ```typescript
 @Service('signup@1.0.0')
@@ -75,48 +70,28 @@ class SignupService {
 }
 ```
 
-Dizi, `VALIDATORS` için kayıtlı her sağlayıcıyı kayıt edildikleri sırayla
-içerir. Transient olmayan çoklu sağlayıcı kayıtları özel `Symbol` önbellek
-anahtarları alır; böylece aynı token üzerindeki (veya ata konteynerler arasındaki)
-birden fazla sağlayıcı `instances` ya da `scopedInstances` içinde asla çakışmaz.
-`resolveAll` ve `resolveMany`, singleton'ları kayıt yapan konteynerde tutarken
-alt konteynerlere devralınan scoped/request kaynaklarının sahipliğini verir.
-Yeni modüllerdeki yeni doğrulayıcılar, tüketiciyi değiştirmeden doğrudan sisteme dahil olur.
+Dizi, `VALIDATORS` için kaydedilmiş her sağlayıcıyı kayıt sırasına göre içerir. Geçici (transient) olmayan çoklu sağlayıcı kayıtları özel `Symbol` önbellek anahtarları alır; böylece aynı token üzerindeki (veya üst kapsayıcılar arasındaki) birden fazla sağlayıcı `instances` ya da `scopedInstances` içinde asla çakışmaz. `resolveAll` ve `resolveMany`, singleton örnekleri kayıt yapan kapsayıcıda tutarken, alt kapsayıcılara miras alınan scoped/request kaynaklarının sahipliğini verir. Yeni modüllerdeki yeni doğrulayıcılar, tüketicide hiçbir değişiklik yapmadan sisteme dahil olur.
 
-> **`@Inject` / `resolve` değil, `@InjectAll` / `resolveAll` kullanın:**
-> `@InjectAll(token)` ve `@InjectMany(token)` dekoratörleri
-> `@omnitron-dev/titan/decorators` tarafından dışa aktarılır (`@omnitron-dev/titan` kökünden değil).
-> Programatik olarak `container.resolveAll(VALIDATORS)` çağrısını kullanın — düz
-> `container.resolve(VALIDATORS)` çağrısı **yalnızca ilk** kayıtlı sağlayıcıyı
-> çözümler. Çoklu olmayan bir token'a programatik kayıt yaparken
-> `container.register(token, provider, { multi: true })` çağrısına üçüncü argüman olarak
-> `{ multi: true }` geçirin (veya token'ı `createMultiToken<T>(name)` ile oluşturun).
+> **`@Inject` / `resolve` yerine `@InjectAll` / `resolveAll` kullanın:**
+> `@InjectAll(token)` ve `@InjectMany(token)`, `@omnitron-dev/titan/decorators` üzerinden dışa aktarılır (`@omnitron-dev/titan` kökünden değil). Programatik kullanımda `container.resolveAll(VALIDATORS)` çağrısı yapın — düz `container.resolve(VALIDATORS)` **yalnızca ilk** kayıtlı sağlayıcıyı çözümler. Çoklu olmayan bir token üzerine programatik kayıt yaparken `container.register(token, provider, { multi: true })` çağrısına üçüncü argüman olarak `{ multi: true }` geçin (veya token'ı `createMultiToken<T>(name)` ile oluşturun).
 
-## Bu neden önemlidir {#why-this-matters}
+## Bu neden önemli {#why-this-matters}
 
-Alternatif yaklaşım — yani tüketicinin kendisinin yönettiği bir kayıt defteri —
-tüketici ile katkıda bulunan modülü birbirine sıkı sıkıya bağlar. Yeni bir
-doğrulayıcı eklemek, tüketiciyi düzenlemeyi gerektirir. Çoklu enjeksiyonda ise
-tüketici bir token'a bağımlıdır; katkıda bulunanlar da aynı token'a bağımlıdır.
-İkisi birbirini doğrudan tanımaz.
+Alternatif yaklaşım olan tüketicinin kendi kayıt defterini yönetmesi, tüketici ile katkı sağlayan modülleri birbirine sıkı sıkıya bağlar. Yeni bir doğrulayıcı eklemek tüketiciyi düzenlemeyi gerektirir. Çoklu enjeksiyonda ise tüketici bir token'a bağımlıdır; katkı sağlayanlar da aynı token'a bağımlıdır. İkisi doğrudan hiç karşılaşmaz.
 
-Titan'daki her genişletilebilirlik noktasının temelinde bu yapı yatar:
+Titan'daki her genişletilebilirlik noktasının temelinde bu mekanizma yatar:
 
-- **Sağlık göstergeleri** — modüller katkıda bulunur, toplayıcı
-  tüketir.
-- **DI ara katmanları** — modüller katkıda bulunur, konteyner tüketir.
-- **Netron RPC ara katmanları** — modüller katkıda bulunur, Netron tüketir.
-- **Yaşam döngüsü faz görevleri** — modüller katkıda bulunur, koordinatör
-  tüketir.
-- **Özel olay işleyicileri** — modüller katkıda bulunur, olay veri yolu tüketir.
+- **Sağlık göstergeleri** — modüller katkıda bulunur, toplayıcı (aggregator) tüketir.
+- **DI ara yazılımları (middleware)** — modüller katkıda bulunur, kapsayıcı (container) tüketir.
+- **Netron RPC ara yazılımları** — modüller katkıda bulunur, Netron tüketir.
+- **Yaşam döngüsü aşama görevleri** — modüller katkıda bulunur, koordinatör tüketir.
+- **Özel olay işleyicileri (event handlers)** — modüller katkıda bulunur, olay veri yolu (bus) tüketir.
 
 Bunların tümü arka planda çoklu enjeksiyon kullanır.
 
 ## Modüller arası çoklu token'lar {#cross-module-multi-tokens}
 
-Çoklu token'lar modüller arasında birleşir. A modülü iki sağlayıcı,
-B modülü bir sağlayıcı kaydederse, her ikisini de içe aktaran bir tüketici
-üçünü birden alır:
+Çoklu token'lar modüller arasında birleşir. A modülü iki sağlayıcı, B modülü bir sağlayıcı kaydederse, her ikisini de içe aktaran bir tüketici üçünü birden alır:
 
 ```typescript
 @Module({
@@ -145,17 +120,11 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-Bu birikim, `imports` yapısının çalışma zamanındaki bileşimidir. Kök modülden
-`ExtraValidatorsModule` modülünü çıkardığınızda `SignupService` yalnızca
-çekirdek doğrulayıcıları görür — başka hiçbir kod değişikliği gerekmez.
+Bu birikim, `imports` yapısının çalışma zamanındaki bileşimidir. Kök modülden `ExtraValidatorsModule` çıkarıldığında, başka hiçbir kod değişikliğine gerek kalmadan `SignupService` yalnızca çekirdek doğrulayıcıları görür.
 
 ## Sıralama {#order}
 
-Sağlayıcılar, modüllerinin keşfedilme sırasına göre kaydedilir ve bu sıra
-`imports` grafiğini izler. Bir modül içinde ise kayıt işlemi `providers`
-içindeki sırayı takip eder. Sonuç deterministiktir ancak içe aktarma sırasına
-bağlıdır; bu nedenle sıralama önemliyse (örneğin ara katman zincirlerinde)
-bunu açıkça belirtin:
+Sağlayıcılar, `imports` grafiğini izleyen modül keşif sırasına göre kaydedilir. Bir modül içinde ise kayıt, `providers` dizisindeki sırayı takip eder. Sonuç deterministiktir ancak içe aktarma sırasına bağlıdır; bu nedenle sıralamanın önemli olduğu durumlarda (örneğin ara yazılım zincirlerinde) bunu açıkça belirtin:
 
 ```typescript
 interface IMiddleware {
@@ -173,10 +142,7 @@ class OrdersService {
 
 ## İsteğe bağlı boş diziler {#optional-empty-arrays}
 
-`VALIDATORS` için hiçbir sağlayıcı kayıtlı değilse, `container.resolveAll(VALIDATORS)`
-boş bir `[]` dizisi döndürür (oysa `container.resolve(VALIDATORS)` `DependencyNotFoundError`
-hatası fırlatır). Katkıda bulunan olmayan durumun sorunsuz çalışması için her zaman
-`resolveAll` / `@InjectAll` kullanın:
+`VALIDATORS` için hiçbir sağlayıcı kaydedilmemişse `container.resolveAll(VALIDATORS)` boş bir dizi `[]` döndürür (oysa `container.resolve(VALIDATORS)` çağrısı `DependencyNotFoundError` fırlatır). Katkı sağlayan olmadığı durumun sorunsuz çalışması için her zaman `resolveAll` / `@InjectAll` kullanın:
 
 ```typescript
 const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
@@ -185,21 +151,15 @@ for (const v of validators) v.validate(input);         // loop is a no-op
 
 ## Çoklu ve tekli kayıtları karıştırma {#mixing-multi-and-single}
 
-Halihazırda tekli kaydı bulunan bir token'a `multi: true` ile bir sağlayıcı kaydetmek,
-o token'ın kaydını hem özgün sağlayıcıyı hem de yenisini içeren bir çoklu sağlayıcı
-listesine dönüştürür (hata fırlatmaz). `multi: true` olmadan (ve `{ override: true }`
-olmadan) *ikinci* bir tekli sağlayıcı kaydetmek ise `DuplicateRegistrationError` hatası
-fırlatır. Belirsizlikten kaçınmak için her token'ı tutarlı biçimde ya tekli ya da
-çoklu (`createMultiToken<T>`) olarak tutun.
+Halihazırda tekli bir kayda sahip bir token üzerine `multi: true` ile yeni bir sağlayıcı kaydetmek, o token'ın kaydını hem orijinal sağlayıcıyı hem de yenisini içeren çoklu sağlayıcı listesine dönüştürür (hata fırlatmaz). `multi: true` (ve `{ override: true }`) olmadan *ikinci* bir tekli sağlayıcı kaydetmek ise `DuplicateRegistrationError` fırlatır. Belirsizliği önlemek için her token'ı tutarlı biçimde ya tekli ya da çoklu (`createMultiToken<T>`) olarak kullanın.
 
 ## Gerçek bir örnek — sağlık göstergeleri {#a-real-example--health-indicators}
 
-`titan-health` ekosistem modülü, herhangi bir modülün tüketiciyi değiştirmeden
-gösterge ekleyebilmesi için çoklu enjeksiyon kullanır:
+`titan-health` ekosistem modülü, herhangi bir modülün tüketiciyi değiştirmeden bir gösterge ekleyebilmesi için çoklu enjeksiyon kullanır:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
-import { createToken } from '@omnitron-dev/titan/nexus';
+import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
 const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
 
@@ -218,23 +178,12 @@ class StripeHealth implements IHealthIndicator {
 class PaymentsModule {}
 ```
 
-`PaymentsModule` modülünü kök modüle eklemek göstergeyi sağlık toplayıcısına
-ekler. Modülü kaldırmak göstergeyi kaldırır. Başka hiçbir kod değişikliği gerekmez.
+`PaymentsModule` kök modüle eklendiğinde gösterge de sağlık toplayıcısına eklenir. Modül kaldırıldığında gösterge de kalkar. Başka hiçbir kod değişmez.
 
-Kesin token adı ve yapısı `titan-health` modülüne aittir; yukarıda gösterilen
-örüntü ise genel çoklu enjeksiyon yaklaşımıdır.
+Kesin token adı ve yapısı `titan-health` tarafından belirlenir; yukarıda gösterilen desen ise genel çoklu enjeksiyon reçetesidir.
 
-## Anti-örüntüler {#anti-patterns}
+## Kaçınılması gereken desenler {#anti-patterns}
 
-- **`multi: true` seçeneğini unutmak.** `multi: true` olmadan (veya
-  `container.register` üzerinde açık `{ multi: true }` ile `createMultiToken`
-  kullanılmadan), `{ override: true }` geçilmediği sürece ikinci bir kayıt
-  `DuplicateRegistrationError` hatası fırlatır.
-- **Çoklu token üzerinde `@Inject` / `container.resolve` kullanmak.** Her ikisi
-  de yalnızca ilk sağlayıcıyı döndürür (ve boş olduğunda `resolve` hata fırlatır);
-  her zaman `@InjectAll` (`@omnitron-dev/titan/decorators` içinden) ve
-  `container.resolveAll` kullanın.
-- **Açık sıralama olmadan sıraya bağımlı davranış kurmak.** `resolveAll` her
-  çağrıda kayıt sırasına göre dizilmiş yeni bir dizi döndürür. Tüketiciniz
-  belirli bir sıra varsayıyorsa, bu sırayı sağlayıcıların kendisinde tanımlayın
-  (`priority` alanı, sıralama adımı) — içe aktarma sırasının rastlantısına güvenmeyin.
+- **`multi: true` seçeneğini unutmak.** `multi: true` (veya `container.register` üzerinde açık `{ multi: true }` ile `createMultiToken`) olmadan yapılan ikinci kayıt, `{ override: true }` geçilmediği sürece `DuplicateRegistrationError` fırlatır.
+- **Çoklu bir token üzerinde `@Inject` / `container.resolve` kullanmak.** Her ikisi de yalnızca ilk sağlayıcıyı döndürür (ayrıca boş olduğunda `resolve` hata fırlatır); her zaman (`@omnitron-dev/titan/decorators` içindeki) `@InjectAll` ve `container.resolveAll` kullanın.
+- **Açık sıralama olmadan sıraya bağımlı davranış.** `resolveAll` her çağrıda kayıt sırasına göre yeni bir dizi döndürür. Tüketiciniz belirli bir sıra varsayıyorsa, bu sırayı sağlayıcıların kendi içinde tanımlayın (`priority` alanı, sıralama adımı) — içe aktarma sırası tesadüfüne güvenmeyin.

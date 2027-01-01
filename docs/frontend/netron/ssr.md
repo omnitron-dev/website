@@ -23,11 +23,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 

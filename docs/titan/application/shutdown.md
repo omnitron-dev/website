@@ -49,7 +49,7 @@ order, then enforces a final hard-exit guarantee.
 | `await app.stop()`         | Programmatic; reason = `ShutdownReason.Manual`              |
 | `SIGTERM`                  | Standard orchestrator stop; reason = `SIGTERM`              |
 | `SIGINT`                   | Ctrl-C; reason = `SIGINT`                                   |
-| `SIGHUP`                   | Reload; reason = `SIGHUP`                                   |
+| `SIGHUP`                   | Reload; reason = `ShutdownReason.Reload` on `Application` (standalone `LifecycleController` uses `'SIGHUP'`) |
 | Uncaught exception         | reason = `UncaughtException`                                |
 | Unhandled rejection        | reason = `UnhandledRejection`                               |
 
@@ -195,8 +195,9 @@ export async function stopWorker() {
 }
 ```
 
-Use `setExitOverride(fn)` in tests so `LifecycleController` reports its exit
-code instead of terminating the test runner process.
+Pass `exitOverride: (code) => false` to `new LifecycleController({ exitOverride: (code) => false })`
+in tests so `LifecycleController` reports its exit code instead of terminating
+the test runner process.
 
 ### Prepared work gating (`PreparedWork`) {#prepared-work-gating}
 
@@ -254,8 +255,10 @@ alive forever.
 If you embed Titan inside a larger Node.js process (test harness,
 another framework, an Electron renderer), set `processHandlers: false` so Titan
 does not bind `SIGTERM` / `SIGINT` / `SIGHUP` or fatal-error handlers (you call
-`app.stop()` yourself). `disableGracefulShutdown: true` is separate: it only
-skips seeding Titan's default shutdown tasks (`flushLogs` and `StateSave`).
+`app.stop()` yourself). `disableGracefulShutdown: true` is separate: it only skips seeding Titan's three
+default shutdown tasks (`flush-logs` at `ShutdownPriority.Last`,
+`close-connections` at `ShutdownPriority.High`, and `save-state` at
+`ShutdownPriority.VeryHigh`).
 
 ```typescript
 const app = await Application.create({

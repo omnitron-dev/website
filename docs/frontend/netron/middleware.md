@@ -236,9 +236,10 @@ never clears or retries into a newer session) and signals a retry. The HTTP
 transport re-sends once only when the failure was an explicit pre-RPC Titan 401
 envelope or the invocation carries `idempotent: true` (empty HTTP 401 responses
 and RPC errors require `idempotent: true`, and `POST_RESPONSE` failures never
-replay a committed call). 403 and 429 surface through callbacks (using the
-parsed `retryAfterMs` / `Retry-After` window on 429/503). Register it on the
-`ERROR` stage.
+replay a committed call). 403 invokes `onAccessDenied`, and 429 invokes
+`onRateLimited` (reading `error.details?.retryAfter` in seconds or
+`ctx.response?.headers?.['retry-after']`, defaulting to `60` s; it does not fire
+on `503` or read `error.retryAfterMs`). Register it on the `ERROR` stage.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -370,29 +371,33 @@ which is exported only from the `/middleware` subpath
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-An **error**-stage helper that normalises errors into a consistent
-`NormalizedError` shape and (optionally) maps codes to user-facing messages.
-Register it on `MiddlewareStage.ERROR` (note that `HttpClient` and
-`WebSocketClient` run `ERROR` as a separate pass with `ctx.error` already set
-rather than throwing from `next()`, so inspect `ctx.error` directly when
-writing custom error-stage middleware):
+A wrapper-style helper that normalises thrown errors inside `try { return await next(); } catch (error)` into a consistent `NormalizedError` shape and (optionally) maps codes to user-facing messages.
+
+:::warning{title="Wrapper-style pipelines only"}
+`createErrorTransformMiddleware` catches errors thrown by `next()` and does **not** read `ctx.error`. Because `HttpClient` and `WebSocketClient` execute `MiddlewareStage.ERROR` as a separate pass with `ctx.error` already populated (discarding errors thrown by `ERROR` handlers and re-throwing the original transport error), registering `createErrorTransformMiddleware` on `HttpClient` or `WebSocketClient` is a no-op. On those clients, write a `MiddlewareStage.ERROR` handler that reads `ctx.error` directly (for example, to report to Sentry) and call `defaultErrorTransformer(ctx.error, { service: ctx.service, method: ctx.method, transport: ctx.transport })`.
+:::
 
 ```typescript
 import {
-  createErrorTransformMiddleware,
+  defaultErrorTransformer,
   CommonErrorMessages,
   MiddlewareStage,
+  type MiddlewareFunction,
 } from '@omnitron-dev/netron-browser';
 
-client.use(
-  createErrorTransformMiddleware({
-    errorMessages: CommonErrorMessages,
-    includeStack:  false,
-    onError: (normalized) => Sentry.captureException(normalized),
-  }),
-  undefined,
-  MiddlewareStage.ERROR,
-);
+const reportNormalizedError: MiddlewareFunction = async (ctx, next) => {
+  if (ctx.error) {
+    const normalized = defaultErrorTransformer(ctx.error, {
+      service: ctx.service,
+      method: ctx.method,
+      transport: ctx.transport,
+    });
+    Sentry.captureException(normalized);
+  }
+  await next();
+};
+
+client.use(reportNormalizedError, { name: 'error-report', priority: 100 }, MiddlewareStage.ERROR);
 ```
 
 | Option | Default | Notes |
@@ -532,9 +537,11 @@ for them.
 Request retry is **not** middleware. It is a built-in
 `HttpClient` option: set `retry: true` and `maxRetries`, and mark each
 retryable call with `{ idempotent: true }` (`HttpClient` never retries a
-non-idempotent invocation automatically). Backoff is exponential
-(`2^n × 1000ms`), respects HTTP `429` / `503` `Retry-After` (`retryAfterMs`),
-and applies to the **HTTP transport only**.
+non-idempotent invocation automatically). `HttpClient` retries **network-level
+`fetch()` failures only** with exponential backoff (`Math.min(2 ** attempt * 1000, 30_000)` ms);
+it does not retry HTTP `429`/`503` responses or read `retryAfterMs`. For
+status-aware `429`/`503` retry and `Retry-After` (`retryAfterMs`) floors, use
+the fluent HTTP interface (`RetryManager` / `.retry({ ... })`) below.
 
 ```typescript
 const client = new HttpClient({
@@ -576,8 +583,9 @@ documented with the fluent interface, not here.
   loses the response/error.
 - **Initialise `ctx.request.headers` before writing.** Both may be
   `undefined` (`ctx.request ??= {}; ctx.request.headers ??= {}`).
-- **Re-throw in error middleware** unless you genuinely recover —
-  swallowing the error hides failures.
+- **Observe `ctx.error` in `MiddlewareStage.ERROR` without expecting replacement.**
+  `HttpClient` and `WebSocketClient` discard errors thrown by `ERROR` middleware
+  and re-throw the original transport error after the stage completes.
 - **Name your middleware.** `config.name` shows up in the
   pipeline's per-middleware metrics (`getMetrics()`).
 - **Don't log payloads in production.** Keep `logRequestPayload`

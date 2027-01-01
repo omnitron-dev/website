@@ -13,9 +13,11 @@ Three rules and several patterns.
 ## Rule 1 — Throw typed errors at the boundary {#rule-1--throw-typed-errors-at-the-boundary}
 
 Every `@Public` method should throw a `TitanError` (via the `Errors`
-namespace or its subclasses) for client-visible failures. Native
-`Error` becomes an `INTERNAL_ERROR` (status 500) — your client sees
-an opaque server error.
+namespace or its subclasses) for client-visible failures. Over HTTP, a native
+`Error` becomes an opaque `500 INTERNAL_ERROR`; over binary transports
+(WebSocket, TCP, Unix), its raw message crosses the wire via msgpack ext `126`.
+Throwing `TitanError` gives clients a consistent, intentional contract across
+every transport.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -162,8 +164,9 @@ try {
 ### Differentiate validation from business errors {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -211,23 +214,26 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
+```
 
-// Middleware / interceptor — logs the error and lets it propagate
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
 // to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
   }
-}
+};
+pipeline.use(errorLoggingMiddleware);
 ```
 
 Log once per error. Multiple log lines per error muddy the

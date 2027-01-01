@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "id/tutorial/tests"
 slug: "/id/docs/tutorial/tests"
 title: "5. Pengujian"
-description: "Cakupan pengujian unit / modul / integrasi / E2E untuk stack yang Anda bangun."
+description: "Cakupan pengujian unit / modul / integrasi / E2E untuk stack yang telah Anda bangun."
 locale: "id"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # Langkah 5 — Pengujian {#step-5-tests}
 
-Pada akhirnya: aplikasi memiliki pengujian di setiap tingkat
+Di akhir langkah ini: aplikasi memiliki pengujian di setiap tingkat
 [piramida pengujian](../testing/index.md).
 
 ## Tambahkan Vitest {#add-vitest}
@@ -29,7 +29,7 @@ cd ../..
 ## Kompilasi dekorator backend {#compile-backend-decorators}
 
 Injeksi konstruktor Titan memerlukan metadata dekorator yang dihasilkan saat kompilasi. Jalankan
-pengujian backend terhadap keluaran kompilasi TypeScript daripada mengandalkan
+pengujian backend terhadap hasil kompilasi TypeScript daripada mengandalkan
 transformasi TypeScript bawaan Vitest.
 
 `apps/api/tsconfig.test.json`:
@@ -97,10 +97,10 @@ describe('UserRepo', () => {
 ```
 
 `TestApplication` tidak memiliki mode transaksinya sendiri: isolasi
-adalah tanggung jawab repositori. `@omnitron-dev/titan-database`
-menyediakan `withTransaction`, jadi bungkus bagian isi dengan fungsi tersebut dan biarkan melakukan rollback,
-atau arahkan pengujian ke skema yang Anda hapus setelahnya —
-`app.addCleanup(fn)` menjalankan pembersihan di dalam `close()`.
+merupakan tanggung jawab repositori. `@omnitron-dev/titan-database`
+menyediakan `withTransaction`, jadi bungkus isi pengujian dengannya agar di-rollback,
+atau arahkan pengujian ke skema yang akan Anda hapus setelahnya —
+`app.addCleanup(fn)` menjalankan teardown di dalam `close()`.
 
 ## Pengujian layanan dengan mock {#service-test-with-mocks}
 
@@ -126,19 +126,19 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-Pengujian DI murni — tanpa DB nyata, tanpa Application nyata.
+Pengujian DI murni — tanpa DB sungguhan, tanpa Application sungguhan.
 
-## Pengujian integrasi (api nyata melalui jaringan) {#integration-test-real-api-over-the-wire}
+## Pengujian integrasi (api sungguhan melalui jaringan) {#integration-test-real-api-over-the-wire}
 
 Contoh ini menguji layanan publik dari langkah 2. Setelah menambahkan
-autentikasi di langkah 3, masuklah dengan akun uji yang telah di-seed dan lampirkan
-tokennya sebelum melakukan panggilan yang dilindungi. Gunakan basis data pengujian sementara.
+autentikasi pada langkah 3, masuklah dengan akun pengujian yang sudah di-seed dan lampirkan
+tokennya sebelum memanggil endpoint yang dilindungi. Gunakan basis data pengujian sementara.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -154,7 +154,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -185,12 +188,12 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-Format wire nyata, serialisasi nyata, perjalanan bolak-balik galat nyata.
+Format protokol jaringan sungguhan, serialisasi sungguhan, dan perjalanan bolak-balik error sungguhan.
 Menangkap kelas bug yang terlewat oleh pengujian unit.
 
 ## Pengujian komponen frontend {#frontend-component-test}
@@ -308,7 +311,7 @@ Jalankan:
 pnpm exec playwright test
 ```
 
-## Pengujian lintas-runtime (sebuah utilitas) {#cross-runtime-test-a-utility}
+## Pengujian lintas runtime (utilitas) {#cross-runtime-test-a-utility}
 
 Jika Anda menerbitkan utilitas yang digunakan oleh pengguna Bun / Deno:
 
@@ -325,7 +328,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-Berjalan di Node + Bun + Deno melalui adaptor (aktifkan `globals: true` di
+Berjalan di Node + Bun + Deno melalui adapter (aktifkan `globals: true` pada
 konfigurasi Vitest paket saat menjalankan `loadRuntimeAdapter()` di bawah Vitest).
 
 ## Alur kerja CI {#ci-workflow}
@@ -373,15 +376,15 @@ jobs:
 
 ## Apa yang telah kita bahas {#what-we-covered}
 
-| Lapisan | Apa yang diuji | Kecepatan |
-| ------- | -------------- | --------- |
+| Lapisan | Cakupan | Kecepatan |
+| ------- | ------- | --------- |
 | Unit | `UsersService.findById` dengan repo yang di-mock | ms |
 | Repositori | `UserRepo` dengan basis data sementara | puluhan ms |
 | Integrasi | Aplikasi penuh + klien Netron | ratusan ms |
 | Komponen | `<UsersPage>` dengan layanan yang di-mock | puluhan ms |
-| E2E | Peramban nyata → api nyata | detik |
+| E2E | Browser sungguhan → api sungguhan | detik |
 
-Jalankan rangkaian pengujian:
+Jalankan seluruh rangkaian pengujian:
 
 ```bash
 pnpm test                  # all packages
@@ -398,9 +401,9 @@ git commit -m "step 5: tests across the pyramid"
 
 ## Pemecahan masalah {#troubleshooting}
 
-| Gejala | Perbaikan |
-| ------ | --------- |
-| `cannot find module '@my-platform/api-contracts'` di pengujian | Periksa apakah `pnpm install` telah dijalankan setelah menambahkan dependensi workspace |
-| Vitest macet | Tunggu pemutusan koneksi klien dan penutupan aplikasi (`await`); lepaskan semua koneksi basis data yang dibuat oleh pengujian |
+| Gejala | Solusi |
+| ------ | ------ |
+| `cannot find module '@my-platform/api-contracts'` saat pengujian | Periksa apakah `pnpm install` sudah dijalankan setelah menambahkan dependensi workspace |
+| Vitest macet | Pastikan pemutusan koneksi klien dan penutupan aplikasi di-await; lepaskan semua koneksi basis data yang dibuat oleh pengujian |
 | Playwright gagal memulai server | Periksa apakah `webServer.url` sesuai dengan kondisi sebenarnya |
-| Peringatan `act()` di pengujian React | Gunakan `findBy*` (asinkron) sebagai pengganti `getBy*` (sinkron) |
+| Peringatan `act()` pada pengujian React | Gunakan `findBy*` (asinkron) alih-alih `getBy*` (sinkron) |

@@ -3,28 +3,27 @@ sidebar_position: 3
 id: "vi/titan/best-practices/observability"
 slug: "/vi/docs/titan/best-practices/observability"
 title: "Khả năng quan sát"
-description: "Logs, metrics và traces — ba trụ cột và cách sử dụng từng trụ cột."
+description: "Logs, metrics, traces — ba trụ cột và cách sử dụng từng loại."
 locale: "vi"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "3aaf409da85e542b"
+canonicalSha256: "95dce026dfa349d4"
 ---
 
 # Khả năng quan sát {#observability}
 
 Ba trụ cột, ba mục đích:
 
-| Trụ cột | Câu hỏi trả lời | Chi phí mỗi sự kiện |
-| ------- | --------------------------------------------------------------------------- | ------------------- |
-| Logs    | "Chuyện gì đã xảy ra?" — ngữ cảnh chính xác cho một sự kiện                 | Cao nhất            |
-| Metrics | "Bao nhiêu, thường xuyên thế nào?" — tổng hợp trên nhiều sự kiện            | Thấp nhất           |
-| Traces  | "Công việc đã luân chuyển như thế nào?" — mối quan hệ giữa các sự kiện      | Trung bình          |
+| Trụ cột | Trả lời câu hỏi                                                        | Chi phí trên mỗi sự kiện |
+| ------- | ---------------------------------------------------------------------- | ------------------------ |
+| Logs    | "Chuyện gì đã xảy ra?" — ngữ cảnh chính xác cho một sự kiện           | Cao nhất                 |
+| Metrics | "Bao nhiêu, tần suất thế nào?" — tổng hợp trên nhiều sự kiện          | Thấp nhất                |
+| Traces  | "Công việc diễn ra theo luồng nào?" — mối quan hệ giữa các sự kiện    | Trung bình               |
 
-Mỗi trụ cột trả lời một câu hỏi mà các trụ cột khác không thể trả lời. Bạn cần cả ba.
+Mỗi trụ cột trả lời một câu hỏi mà hai trụ cột còn lại không thể. Bạn cần cả ba.
 
 ## Nhật ký (Logs) {#logs}
 
-Dành cho mọi sự kiện mà một ngày nào đó bạn có thể cần điều tra. Có cấu trúc,
-đầy đủ ngữ cảnh và phù hợp với mức độ (level).
+Dành cho mọi sự kiện mà một ngày nào đó bạn có thể cần điều tra. Có cấu trúc, đầy đủ ngữ cảnh và đúng mức độ (level).
 
 ```typescript
 this.logger.info({
@@ -37,16 +36,15 @@ this.logger.info({
 
 Không nên:
 
-- Ghi log trong các vòng lặp chặt (tight loop) mà không lấy mẫu.
-- Ghi log các thông tin bí mật (hãy dùng `RedactionProcessor`).
-- Ghi log các đối tượng không giới hạn kích thước — chúng có thể phình to tới hàng megabyte.
+- Ghi log trong các vòng lặp chặt (tight loop) mà không lấy mẫu (sampling).
+- Ghi log thông tin bí mật (hãy dùng `RedactionProcessor`).
+- Ghi log các object không giới hạn kích thước — chúng sẽ phình to đến hàng megabyte.
 
-→ Xem [Ghi log (Logging)](../logging/overview.md).
+→ Xem [Ghi nhật ký (Logging)](../logging/overview.md).
 
 ## Chỉ số (Metrics) {#metrics}
 
-Dành cho mọi đại lượng bạn muốn vẽ biểu đồ, thiết lập cảnh báo hoặc truy vấn
-tổng hợp.
+Dành cho mọi đại lượng bạn muốn vẽ biểu đồ, thiết lập cảnh báo hoặc truy vấn tổng hợp.
 
 ```typescript
 metrics.histogram('order.processing.ms', { tier: order.tier }, durationMs);
@@ -56,20 +54,17 @@ metrics.gauge('cache.size', {}, this.cache.size);
 
 Ba loại metric:
 
-- **Counter** — tăng đơn điệu. Tổng số lượng sự kiện.
+- **Counter** — tăng đơn điệu. Tổng số lần xảy ra sự kiện.
 - **Gauge** — giá trị tại một thời điểm. Kích thước hiện tại, số kết nối hiện tại.
-- **Histogram** — phân phối của các giá trị. Độ trễ, kích thước.
+- **Histogram** — phân phối của các giá trị. Độ trễ (latency), kích thước.
 
-Cardinality (số lượng giá trị phân biệt) rất quan trọng: mỗi tổ hợp duy nhất của các giá trị nhãn
-sẽ tạo ra một chuỗi thời gian (time series) riêng biệt. `tier=basic|pro|enterprise` thì ổn
-(3 chuỗi); còn `userId=…` thì không (hàng triệu chuỗi).
+Số lượng giá trị phân biệt (cardinality) rất quan trọng: mỗi tổ hợp duy nhất của các giá trị nhãn (label) sẽ tạo ra một chuỗi thời gian (time series) riêng biệt. `tier=basic|pro|enterprise` là ổn (3 series); còn `userId=…` thì không (hàng triệu series).
 
 → Xem [titan-metrics](../modules/metrics).
 
 ## Truy vết (Traces) {#traces}
 
-Dành cho việc tìm xem lời gọi nào tới dịch vụ nào đã gây ra tình trạng chậm hoặc
-lỗi. Một trace cho mỗi request, các span cho những tác vụ con.
+Dùng để tìm xem lời gọi nào tới service nào đã gây ra sự chậm trễ hoặc lỗi. Mỗi request có một trace, còn các thao tác con sử dụng span.
 
 ```typescript
 import { startSpan, withTrace } from '@omnitron-dev/titan/tracing';
@@ -82,73 +77,58 @@ const span = startSpan();
 return await withTrace(span, () => this.fetch());
 ```
 
-Không cần tạo span cho mọi lời gọi hàm. Hãy tạo span cho:
+Đừng tạo span cho mọi lời gọi hàm. Chỉ tạo span cho:
 
-- Các lời gọi RPC đi vào (Netron tự động làm việc này).
-- Các lời gọi HTTP / DB đi ra (trách nhiệm của bạn).
-- Các đơn vị công việc dài có khả năng thất bại.
+- Các lời gọi RPC / HTTP đi vào (gắn `extractTraceparent(req.headers)` + `withTrace` trong ingress middleware của bạn — Netron chưa tự động trích xuất `traceparent` ở phiên bản `v0.4.46`).
+- Các lời gọi HTTP / DB / RPC đi ra (chủ động chèn `formatTraceparent(currentTrace())`).
+- Các tác vụ kéo dài có khả năng xảy ra lỗi.
 
 → Xem [Truy vết (Tracing)](../tracing.md).
 
-## Cần đo lường những gì {#what-to-instrument}
+## Những gì cần gắn đo lường (instrument) {#what-to-instrument}
 
-Một dịch vụ chuẩn thường cung cấp các tín hiệu sau:
+Một service chuẩn thường cung cấp:
 
-| Tín hiệu                                       | Loại      | Lý do                                              |
-| ---------------------------------------------- | --------- | -------------------------------------------------- |
-| `rpc_requests_total{method,status}`            | Counter   | Thông lượng, tỷ lệ lỗi                             |
-| `rpc_request_duration_seconds{method}`         | Histogram | Phân phối độ trễ                                   |
-| `db.query.duration_ms{table}`                  | Histogram | Độ trễ đuôi (tail latency) của cơ sở dữ liệu       |
-| `outbound.duration_ms{provider}`               | Histogram | Hiệu năng của bên thứ ba                           |
-| `cache.hit_rate{cache}`                        | Gauge     | Hiệu quả của bộ nhớ đệm (cache)                    |
-| `app.active_connections{transport}`            | Gauge     | Mức độ sử dụng tài nguyên                          |
-| `lifecycle.boot_ms`                            | Histogram | SLA khởi động                                      |
+| Tín hiệu                                       | Loại      | Mục đích                            |
+| ---------------------------------------------- | --------- | ----------------------------------- |
+| `rpc_requests_total{method,status}`            | Counter   | Thông lượng (throughput), tỉ lệ lỗi |
+| `rpc_request_duration_seconds{method}`         | Histogram | Phân phối độ trễ                    |
+| `db.query.duration_ms{table}`                  | Histogram | Độ trễ đuôi (tail latency) của CSDL |
+| `outbound.duration_ms{provider}`               | Histogram | Hiệu năng của bên thứ ba            |
+| `cache.hit_rate{cache}`                        | Gauge     | Hiệu quả của cache                  |
+| `app.active_connections{transport}`            | Gauge     | Mức độ sử dụng tài nguyên           |
+| `lifecycle.boot_ms`                            | Histogram | SLA khởi động                       |
 
-Cặp `rpc_requests_total` / `rpc_request_duration_seconds` được
-`titan-metrics` tự động phát (lưu ý: thời lượng được tính bằng **giây**,
-theo quy ước của Prometheus). Các tên còn lại là ví dụ minh họa cho
-những tín hiệu bạn tự kết nối theo từng dịch vụ. Custom metrics dành cho
-các đại lượng đặc thù của nghiệp vụ.
+Cặp `rpc_requests_total` / `rpc_request_duration_seconds` được `titan-metrics` tự động phát ra (lưu ý: thời lượng được tính bằng **giây**, theo quy ước của Prometheus). Các tín hiệu còn lại là tên minh họa cho những tín hiệu bạn tự thiết lập cho từng service. Các metric tùy chỉnh dùng cho những đại lượng đặc thù theo nghiệp vụ (domain).
 
 ## Chính sách cảnh báo {#alerting-policy}
 
-Cảnh báo khi:
+Cảnh báo dựa trên:
 
-- **Tỷ lệ lỗi** — `rpc_requests_total{status=error}` chia cho
-  `rpc_requests_total` vượt quá ngưỡng cho phép.
-- **Độ trễ** — p99 của `rpc_request_duration_seconds` > SLO.
+- **Tỉ lệ lỗi (Error rate)** — `rpc_requests_total{status=error}` chia cho `rpc_requests_total` vượt quá ngưỡng.
+- **Độ trễ (Latency)** — `rpc_request_duration_seconds` p99 > SLO.
 - **Cạn kiệt tài nguyên** — connection pool đầy, độ sâu hàng đợi (queue depth) cao.
-- **Tình trạng (Health)** — trạng thái sẵn sàng (readiness) chuyển sang `unhealthy`.
+- **Sức khỏe hệ thống (Health)** — trạng thái readiness chuyển sang `unhealthy`.
 
 Không cảnh báo dựa trên:
 
-- Từng dòng log riêng lẻ (hãy dùng log để điều tra, không phải để cảnh báo).
-- Các thay đổi tốc độ counter không phải lỗi (thay đổi ở mức info không
-  cần phải gọi trực).
-- Các sai lệch nhỏ mang tính hình thức (độ trễ tăng 5% chỉ là nhiễu thông thường).
+- Từng dòng log riêng lẻ (dùng log để điều tra, không dùng để cảnh báo).
+- Sự thay đổi tốc độ của counter không phải lỗi (những thay đổi ở mức info không cần gọi trực xử lý).
+- Các sai lệch nhỏ không đáng kể (độ trễ tăng 5% chỉ là nhiễu bình thường).
 
 ## Tương quan dữ liệu {#correlation}
 
 Ba trụ cột liên kết với nhau thông qua các định danh dùng chung:
 
-- **`traceId`** — giống nhau trên mọi dòng log và mọi span trong cùng một
-  trace.
-- **`service` / `method`** — làm nhãn trên metric, làm trường trên log.
-- **`userId` / `requestId`** — làm trường trên log và thuộc tính của span.
+- **`traceId`** — giống nhau trên mọi dòng log và mọi span trong cùng một trace.
+- **`service` / `method`** — là các label trên metric và các trường (field) trên log.
+- **`userId` / `requestId`** — là các trường trên log và thuộc tính (attribute) của span.
 
-Trong thực tế: một request chậm trên bảng điều khiển (metric) sẽ có một
-`traceId`; kéo trace (các span) ra để xem thời gian bị tiêu tốn ở đâu; truy vấn
-log theo `traceId` để xem chuyện gì đã xảy ra trong từng span.
+Trong thực tế: một request chậm trên dashboard (metric) sẽ gắn kèm một `traceId`; lấy trace đó (các span) để xem thời gian bị tiêu tốn ở đâu; truy xuất các dòng log theo `traceId` để xem chuyện gì đã xảy ra trong từng span.
 
 ## Các phản mẫu (Anti-patterns) {#anti-patterns}
 
-- **Chỉ dùng một trụ cột.** Chỉ có logs: không thể tổng hợp. Chỉ có metrics:
-  không thể điều tra chi tiết. Chỉ có traces: không thể định lượng. Hãy dùng cả ba.
-- **Dùng logs làm metrics.** Đếm bằng `grep error /var/log/app.log` vừa
-  chậm, vừa dễ vỡ, lại dễ mất dữ liệu. Hãy phát ra một counter; cảnh báo dựa trên counter đó.
-- **Dùng metrics làm logs.** Một metric có nhãn `userId` sẽ tạo ra
-  chuỗi thời gian có cardinality cực cao làm quá tải hệ thống lưu trữ metrics.
-  Hãy dùng logs cho dữ liệu theo từng người dùng.
-- **Tracing không lấy mẫu.** Mọi span đều đổ về collector;
-  chi phí thực tế rất lớn. Hãy lấy mẫu khi vận hành ở quy mô lớn (relay sẽ
-  xử lý việc này).
+- **Chỉ dùng một trụ cột.** Chỉ có log: không thể tổng hợp. Chỉ có metric: không thể điều tra chi tiết. Chỉ có trace: không thể định lượng. Hãy sử dụng cả ba.
+- **Dùng log thay cho metric.** Đếm bằng `grep error /var/log/app.log` vừa chậm, vừa dễ hỏng lại dễ mất dữ liệu. Hãy phát ra một counter và cảnh báo trên counter đó.
+- **Dùng metric thay cho log.** Một metric có label `userId` sẽ tạo ra chuỗi thời gian có cardinality quá lớn, làm quá tải hệ thống lưu trữ metric. Hãy dùng log cho dữ liệu theo từng người dùng.
+- **Truy vết không lấy mẫu (sampling).** Mọi span đều đi vào collector; chi phí là rất thực tế. Hãy lấy mẫu khi hệ thống ở quy mô lớn (relay sẽ xử lý việc này).

@@ -20,7 +20,7 @@ not automatically registered by another module.
 | --- | --- | --- |
 | `titan-auth` | JWT verification result/errors, `getCacheStats()` | No automatic metric exporter |
 | `titan-cache` | Per-cache/global stats and cache events; health helper classes | Register/bridge explicitly |
-| `titan-database` | Connection/query failures and configured instrumentation | Database health indicator is in `titan-health` |
+| `titan-database` | Connection/query failures and configured instrumentation | Exports its own `DatabaseHealthIndicator` (`DATABASE_HEALTH_INDICATOR`) in addition to `titan-health`'s; register explicitly with `HealthService` |
 | `titan-discovery` | Discovery events and heartbeat/registration logs | Pub/sub must be enabled; integration startup can fail independently |
 | `titan-events` | `getStatistics()`, configured emitter history | In-process observations |
 | `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Pull-based; no health-change event or HTTP listener |
@@ -121,9 +121,11 @@ No metric exporter is installed.
 ### `titan-database` {#titan-database}
 
 Query failures propagate through the database API. Logging and query/transaction
-instrumentation depend on the manager configuration and selected path. Use the
-`DatabaseHealthIndicator` exported by `titan-health` with the actual connection;
-it is not an export or automatic provider of `titan-database`.
+instrumentation depend on the manager configuration and selected path. Both
+`titan-database` (via `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR`,
+registered as a singleton provider) and `titan-health` export a
+`DatabaseHealthIndicator`, but neither auto-registers into `HealthService` —
+wire the indicator explicitly with your connection.
 
 A successful connectivity check does not establish schema readiness, a migration
 result or a business transaction's durable outcome. Use the database readiness

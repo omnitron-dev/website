@@ -35,7 +35,12 @@ container's registrations and returns a stable `DependencyGraph`
 (defined in `src/nexus/dependency-graph.ts`):
 
 ```typescript
-import { exportToMermaid, exportToDot, exportToJson } from '@omnitron-dev/titan/nexus';
+import {
+  exportToMermaid,
+  exportToDot,
+  exportToJson,
+  focusGraph,
+} from '@omnitron-dev/titan/nexus';
 
 const graph = container.exportGraph();        // { includeParent?: boolean }
 
@@ -46,7 +51,10 @@ interface DependencyGraph {
   leaves?: string[];
 }
 
-console.log(exportToMermaid(graph));          // also: exportToDot, exportToJson
+// Optionally slice the graph around one provider ('ancestors' | 'descendants' | 'both'):
+const focused = focusGraph(graph, 'OrdersService', 'both');
+
+console.log(exportToMermaid(focused));        // also: exportToDot, exportToJson
 ```
 
 The same export backs `omnitron inspect <app> --graph`. The three
@@ -65,26 +73,32 @@ built-in observers ship in `nexus/lifecycle.ts`:
 | `MemoryObserver`        | Track memory growth per provider                     |
 | `PerformanceObserver`   | Track resolution timing                              |
 
-Attach observers via `LifecycleManager`:
+Attach resolution hooks directly on a live `Container` with
+`container.on(event, hook)` / `container.off(event, hook)` (or
+`container.addLifecycleHook(...)`):
 
 ```typescript
 import {
-  LifecycleManager,
-  AuditObserver,
-  PerformanceObserver,
   LifecycleEvent,
   type LifecycleEventData,
-  type LifecycleObserver,
 } from '@omnitron-dev/titan/nexus';
 
-const manager = new LifecycleManager();
-manager.addObserver(new AuditObserver());
-manager.addObserver(new PerformanceObserver());
+const onBeforeResolve = (data: LifecycleEventData) => {
+  // inspect data.token / data.metadata / data.timestamp
+};
 
-manager.on(LifecycleEvent.BeforeResolve, (data: LifecycleEventData) => {
-  // …
-});
+container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
+// Later:
+container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
+
+> **`LifecycleManager` is standalone:** Each `Container` owns a private
+> `LifecycleManager` and does not expose `getLifecycleManager()` or
+> `addObserver()` in `v0.4.46`. Constructing a standalone
+> `new LifecycleManager()` with `AuditObserver` / `MemoryObserver` /
+> `PerformanceObserver` will **not** automatically receive events from an
+> existing `Container` unless you forward events from `container.on(...)` into
+> it.
 
 The resolution events are `BeforeResolve` (`'resolve:before'`),
 `AfterResolve` (`'resolve:after'`), and `ResolveFailed`

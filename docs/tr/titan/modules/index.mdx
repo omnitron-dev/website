@@ -3,75 +3,85 @@ sidebar_position: 1
 id: "tr/titan/modules/index"
 slug: "/tr/docs/titan/modules"
 title: "Modüller"
-description: "Yerleşik veya ayrı olarak kurulabilen bir Titan modülü seçin ve yapılandırma ile yaşam döngüsü referansına ulaşın."
+description: "Yerleşik veya ayrı olarak kurulabilen bir Titan modülü seçin; yapılandırma ve yaşam döngüsü referansına ulaşın."
 locale: "tr"
 canonicalId: "titan/modules/index"
-canonicalSha256: "33f5a20652422ce6"
+canonicalSha256: "f45d31a7d80b3fe4"
 ---
 
 # Titan Modülleri {#titan-modules}
 
-Titan, yerleşik modüller ve ayrı olarak kurulabilen paketler sunar. Kaynak rozeti paketin sahibini belirtir; teslimat, dayanıklılık veya belirli bir dağıtım entegrasyonu garantisi vermez.
+Titan, yerleşik modüller ve ayrı olarak kurulabilen paketler sunar. Kaynak
+rozeti paket sahibini belirtir; teslimat, kalıcılık veya belirli bir dağıtım
+entegrasyonu garantisi değildir.
 
-| Katman         | Kaynak   | Bulunduğu yer                                     | Garantiler                                                |
-| -------------- | -------- | ------------------------------------------------- | --------------------------------------------------------- |
-| **Yerleşik**   | Yerleşik | `@omnitron-dev/titan/module/*`                    | Çatı ile birlikte gelir; aynı sürüm döngüsüne sahiptir    |
-| **Resmi**      | Resmi    | `omnitron-dev` monoreposundaki `packages/titan-*` | Omnitron çalışma alanında bakımı yapılır                  |
-| **Topluluk**   | Topluluk | Üçüncü taraf npm paketleri                        | Kullanmadan önce denetleyin; bakım taahhüdü yoktur        |
+| Katman         | Kaynak   | Bulunduğu yer                                      | Garantiler                                                       |
+| -------------- | -------- | -------------------------------------------------- | ---------------------------------------------------------------- |
+| **Yerleşik**   | Yerleşik | `@omnitron-dev/titan/module/*`                     | Çatı (framework) ile birlikte gelir; aynı sürüm döngüsüne sahiptir |
+| **Resmi**      | Resmi    | `omnitron-dev` monorepo içindeki `packages/titan-*` | Omnitron çalışma alanında bakımı yapılır                         |
+| **Topluluk**   | Topluluk | Üçüncü taraf npm paketleri                         | Benimsemeden önce denetleyin; bakım taahhüdü yoktur              |
 
-Bu bölümdeki her modül sayfası, katmanını yansıtan bir `<span class="module-badge"></span>` etiketiyle başlar.
+Bu bölümdeki her modül sayfası, katmanını yansıtan bir `<span class="module-badge"></span>`
+etiketiyle başlar.
 
-> Modüllerin birbirine nasıl bağlandığını — kimin
-> kime bağımlı olduğunu, hangi kombinasyonların yaygın yığınlar oluşturduğunu, benzer modüller arasında
-> ne zaman birini diğerine tercih etmek gerektiğini görmek ister misiniz? **[Modül haritası](./module-map.mdx)** sayfasını okuyun.
+> Modüllerin birbirine nasıl bağlandığını — kimin kime bağımlı olduğunu, hangi
+> kombinasyonların yaygın yığınlar oluşturduğunu ve benzer modüller arasından
+> hangisinin ne zaman tercih edileceğini — görmek ister misiniz? **[Modül haritasını](./module-map.mdx)** okuyun.
 
 ## Yerleşik modüller {#built-in-modules}
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan · /module/*</span>
 
-Config ve Logger, `@omnitron-dev/titan` içinde yer alır ve `disableCoreModules: true` geçilmediği sürece **otomatik olarak yüklenir**. RLS korumaları ise açıkça içe aktarılır. Bu giriş noktaları için ek bir Titan paketine gerek yoktur.
+Config ve Logger `@omnitron-dev/titan` içinde gelir ve `disableCoreModules: true`
+iletmediğiniz sürece **otomatik olarak yüklenir**. RLS korumaları ise açıkça
+içe aktarılır. Bu giriş noktaları için ek bir Titan paketine gerek yoktur.
 
-| Modül                         | Alt yol          | Amaç                                                                   |
-| ----------------------------- | ---------------- | ---------------------------------------------------------------------- |
-| [`ConfigModule`](./config.mdx) | `/module/config` | Katmanlı, doğrulanan, çalışırken yeniden yüklenebilen yapılandırma     |
-| [`LoggerModule`](./logger.mdx) | `/module/logger` | Aktarıcılar ve işlemcilerle pino tabanlı yapılandırılmış günlükleme    |
-| [RLS korumaları](./rls.md)    | `/module/rls`    | Bağlam koruma dekoratörleri; modül kaydı gerekmez                      |
+| Modül                          | Alt yol          | Amaç                                                                   |
+| ------------------------------ | ---------------- | ---------------------------------------------------------------------- |
+| [`ConfigModule`](./config.mdx) | `/module/config` | Katmanlı, doğrulanmış, çalışırken yeniden yüklenebilir (hot-reloadable) yapılandırma |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | Aktarım (transport) ve işlemci (processor) destekli, pino tabanlı yapılandırılmış günlükleme |
+| [RLS korumaları](./rls.md)     | `/module/rls`    | Bağlam koruma dekoratörleri; modül kaydı gerekmez                      |
 
 ## Resmi modüller (`titan-*` paketleri) {#official-modules-titan--packages}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-*</span>
 
-Aşağıdaki paketler kaynak çalışma alanında mevcuttur. Bildirilen eş (peer) bağımlılıklarını ve seçilen arka ucun gerektirdiği sürücüyü kurun. Paket sınırları bağımsız sürüm uyumluluğu anlamına gelmez; çalışma alanı sürümlerini birbiriyle uyumlu tutun.
+Aşağıdaki paketler kaynak çalışma alanında yer alır. Bildirilen eş
+bağımlılıklarını (peer dependencies) ve seçilen arka uç için gereken sürücüyü
+kurun. Paket sınırları bağımsız sürüm uyumluluğu anlamına gelmez; çalışma alanı
+sürümlerini birbiriyle uyumlu tutun.
 
-| Modül                                            | Paket                                | Amaç                                                                                                       |
-| ------------------------------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| [`TitanAuthModule`](./auth.mdx)                  | `@omnitron-dev/titan-auth`           | JWT kimlik doğrulama (HS256 / RS256 / ES256), JWKS, belirteç önbelleği                                     |
-| [`TitanCacheModule`](./cache.mdx)                | `@omnitron-dev/titan-cache`          | LRU / LFU önbellekleri, çağıran tarafından sağlanan L2 bağdaştırıcılı çok katmanlı yapı                    |
-| [`TitanDatabaseModule`](./database.mdx)          | `@omnitron-dev/titan-database`       | Kysely + migrasyonlar + RLS, çoklu lehçe desteği                                                           |
-| [`DiscoveryModule`](./discovery.mdx)             | `@omnitron-dev/titan-discovery`      | Redis destekli servis keşfi + Netron entegrasyonu                                                          |
-| [`EventsModule`](./events.mdx)                   | `@omnitron-dev/titan-events`         | Tipli olay veriyolu, joker karakter eşleme, zamanlama, geçmiş                                              |
-| [`TitanHealthModule`](./health.mdx)              | `@omnitron-dev/titan-health`         | Sağlık göstergeleri (bellek, olay döngüsü, disk, veritabanı, redis)                                        |
-| [`LumenModule`](./lumen.mdx)                     | `@omnitron-dev/titan-lumen`          | Titan tarafından barındırılan belge servisleri, erişim filtreleme, canlı düzenleme ve MCP bağdaştırıcısı    |
-| [`MailerModule`](./mailer.mdx)                   | `@omnitron-dev/titan-mailer`         | Nodemailer SMTP yaşam döngüsü, şablonlar ve isteğe bağlı dayanıklı e-posta çalışanı                        |
-| [`StorageModule`](./storage.md)                  | `@omnitron-dev/titan-storage`        | Yerel dosya sistemi ve S3 nesne bağdaştırıcıları                                                           |
-| [`TitanLockModule`](./lock.mdx)                  | `@omnitron-dev/titan-lock`           | UUID sahipliği + Lua betikleriyle dağıtık Redis kilitleri                                                  |
-| [`TitanMetricsModule`](./metrics.mdx)            | `@omnitron-dev/titan-metrics`        | Sayaçlar / göstergeler / histogramlar, takılabilir depolama                                                |
-| [`NotificationsModule`](./notifications.mdx)     | `@omnitron-dev/titan-notifications`  | Çok kanallı teslimat + şablonlar + DLQ                                                                    |
-| [`ProcessManagerModule`](./pm.mdx)               | `@omnitron-dev/titan-pm`             | Süreç gözetimi, çalışan havuzları, IPC                                                                     |
-| [`TitanRateLimitModule`](./ratelimit.mdx)        | `@omnitron-dev/titan-ratelimit`      | Token-bucket, kayan pencere, sabit pencere stratejileri                                                    |
-| [`TitanRedisModule`](./redis.mdx)                | `@omnitron-dev/titan-redis`          | Redis istemcisi (kümeleme, sentinel, TLS, adlandırılmış örnekler)                                          |
-| [`SchedulerModule`](./scheduler.mdx)             | `@omnitron-dev/titan-scheduler`      | Kalıcılık destekli cron + aralık + zaman aşımı                                                             |
-| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Depola-ve-ilet telemetri ardışık düzeni (modül içermez)                                                   |
+| Modül                                            | Paket                                | Amaç                                                                            |
+| ------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------- |
+| [`TitanAuthModule`](./auth.mdx)                  | `@omnitron-dev/titan-auth`           | JWT kimlik doğrulama (HS256 / RS256 / ES256), JWKS, belirteç (token) önbelleği  |
+| [`TitanCacheModule`](./cache.mdx)                | `@omnitron-dev/titan-cache`          | LRU / LFU önbellekleri, çağıran tarafından sağlanan L2 bağdaştırıcısı ile çok katmanlı |
+| [`TitanDatabaseModule`](./database.mdx)          | `@omnitron-dev/titan-database`       | Kysely + geçişler (migrations) + RLS, çoklu lehçe (multi-dialect)               |
+| [`DiscoveryModule`](./discovery.mdx)             | `@omnitron-dev/titan-discovery`      | Redis destekli servis keşfi + Netron entegrasyonu                                |
+| [`EventsModule`](./events.mdx)                   | `@omnitron-dev/titan-events`         | Tipli olay veri yolu, joker karakter (wildcard), zamanlama, geçmiş              |
+| [`TitanHealthModule`](./health.mdx)              | `@omnitron-dev/titan-health`         | Sağlık göstergeleri (bellek, olay döngüsü, disk, db, redis)                     |
+| [`LumenModule`](./lumen.mdx)                     | `@omnitron-dev/titan-lumen`          | Titan tarafından barındırılan belge servisleri, erişim filtreleme, canlı düzenleme ve MCP bağdaştırıcısı |
+| [`MailerModule`](./mailer.mdx)                   | `@omnitron-dev/titan-mailer`         | Nodemailer SMTP yaşam döngüsü, şablonlar ve isteğe bağlı kalıcı e-posta işçisi (worker) |
+| [`StorageModule`](./storage.md)                  | `@omnitron-dev/titan-storage`        | Yerel dosya sistemi ve S3 nesne bağdaştırıcıları                                |
+| [`TitanLockModule`](./lock.mdx)                  | `@omnitron-dev/titan-lock`           | UUID sahipliği + Lua betikleri ile dağıtık Redis kilitleri                      |
+| [`TitanMetricsModule`](./metrics.mdx)            | `@omnitron-dev/titan-metrics`        | Sayaçlar / göstergeler / histogramlar, takılabilir (pluggable) depolama         |
+| [`NotificationsModule`](./notifications.mdx)     | `@omnitron-dev/titan-notifications`  | Çok kanallı teslimat + şablonlar + DLQ                                         |
+| [`ProcessManagerModule`](./pm.mdx)               | `@omnitron-dev/titan-pm`             | Süreç gözetimi, işçi havuzları, IPC                                             |
+| [`TitanRateLimitModule`](./ratelimit.mdx)        | `@omnitron-dev/titan-ratelimit`      | Belirteç kovası (token-bucket), kayan pencere (sliding-window), sabit pencere (fixed-window) stratejileri |
+| [`TitanRedisModule`](./redis.mdx)                | `@omnitron-dev/titan-redis`          | Redis istemcisi (kümeleme, sentinel, TLS, adlandırılmış örnekler)               |
+| [`SchedulerModule`](./scheduler.mdx)             | `@omnitron-dev/titan-scheduler`      | Kalıcılık destekli cron + aralık (interval) + zaman aşımı (timeout)             |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Depola-ve-ilet (store-and-forward) telemetri hattı (modül içermez)              |
 
 ## Topluluk modülleri {#community-modules}
 
 <span class="module-badge">topluluk · @your-scope/titan-*</span>
 
-Henüz kayıtlı üçüncü taraf modül yok. Nelerin bu kapsama girdiğini, güvenli bir şekilde nasıl benimseneceğini ve kendi modülünüzü nasıl yayımlayacağınızı görmek için [Topluluk Modülleri](./community.mdx) sayfasına bakın.
+Henüz kayıtlı üçüncü taraf modül yok. Nelerin topluluk modülü sayıldığı, güvenli
+bir şekilde nasıl benimseneceği ve kendi modülünüzü nasıl yayımlayacağınız için
+[Topluluk Modülleri](./community.mdx) sayfasına bakın.
 
 ## Bileşim {#composition}
 
-Gerçekte kullandığınız sağlayıcıların gerektirdiği içe aktarımları bildirin:
+Gerçekten kullandığınız sağlayıcıların gerektirdiği içe aktarmaları bildirin:
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -89,33 +99,42 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Config ve Logger varsayılan olarak çekirdek modüllerdir. Bir SQL arka ucu, L2 önbellek bağdaştırıcısı, Redis istemcisi veya aktarım taşıyıcısı kendi bağlantısının kurulmasını gerektirir. Bir modülü içe aktarmak, her paketin o bağlantıyı otomatik olarak kullanmasını sağlamaz.
+Config ve Logger varsayılan olarak çekirdek modüllerdir. Bir SQL arka ucu,
+önbellek L2 bağdaştırıcısı, Redis istemcisi veya aktarım (relay) taşıyıcısı
+kendi bağlantısını gerektirir. Bir modülü içe aktarmak, her paketin o bağlantıyı
+otomatik olarak kullanmasını sağlamaz.
 
 ## Resmi modüller arasında Redis bağımlılığı {#redis-dependency-among-official-modules}
 
-| Tüketici | Redis'i nasıl alır |
-| --- | --- |
-| `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
-| `titan-discovery` | Paylaşılan yöneticinin dahili istemcisi veya `redisUrl` / `redisOptions` üzerinden kendi bağlantısı |
-| `titan-ratelimit` | Redis depolaması için varsayılan Redis istemci belirteci; kılavuzundaki async-factory uyarısına bakın |
+| Tüketici              | Redis'i nasıl edinir |
+| --------------------- | -------------------- |
+| `titan-lock`          | `REDIS_MANAGER.getClient(redisClientName)` |
+| `titan-discovery`     | Paylaşılan yöneticinin dahili istemcisi veya `redisUrl` / `redisOptions` üzerinden kendi bağlantısı |
+| `titan-ratelimit`     | Redis depolaması için varsayılan Redis istemci belirteci (`forRootAsync` içinde isteğe bağlı olarak enjekte edilir; bu nedenle yalnızca bellek tabanlı asenkron yapılandırmalar `TitanRedisModule` gerektirmez) |
 | `titan-notifications` | Açıkça belirtilen `redis`, aksi durumda isteğe bağlı yönetilen istemci; Rotif bu seçeneklerden özel bağlantılar oluşturur |
-| `titan-cache` | Çağıran `l2.client` içinde bir `IL2CacheAdapter` sağlar; otomatik Redis araması yapılmaz |
-| `titan-scheduler` | Çağıran uyumlu bir istemciyle `RedisPersistenceProvider` oluşturur |
+| `titan-cache`         | Çağıran `l2.client` içinde bir `IL2CacheAdapter` sağlar; otomatik Redis araması yapılmaz |
+| `titan-scheduler`     | Çağıran, uyumlu bir istemci ile `RedisPersistenceProvider` örneği oluşturur |
 
-Bağlantı sahipliği için [modül haritasına](./module-map.mdx#where-redis-sits) bakın. Redis kalıcılığı, Streams saklama süresi ve kilitleme garantileri birbirinden ayrı konulardır.
+Bağlantı sahipliği için [modül haritasına](./module-map.mdx#where-redis-sits)
+bakın. Redis kalıcılığı, Streams saklama süresi ve kilitleme garantileri ayrı
+konulardır.
 
 ## Modül seçimi {#choosing-modules}
 
-Çoğu arka uç küçük bir küme ile başlar:
+Çoğu arka uç küçük bir modül kümesiyle başlar:
 
 - **Web API servisi**: yerleşik config + logger; auth + database +
   cache + health + metrics.
-- **Çalışan servisi**: yerleşik config + logger; database + lock +
+- **İşçi (Worker) servisi**: yerleşik config + logger; database + lock +
   scheduler + metrics + health.
 - **Bildirim ağ geçidi**: yerleşik config + logger;
   notifications + ratelimit + metrics.
-- **Çok örnekli uygulama**: yukarıdakilere discovery ekleyin.
+- **Çok örnekli (Multi-instance) uygulama**: yukarıdakilere discovery ekleyin.
 
-→ Yerleşik yapılandırma için [`ConfigModule`](./config.mdx) ile başlayın veya en sık kullanılan resmi modül için doğrudan [`TitanAuthModule`](./auth.mdx) sayfasına geçin.
+→ Yerleşik yapılandırma için [`ConfigModule`](./config.mdx) ile başlayın veya
+en çok kullanılan resmi modül için [`TitanAuthModule`](./auth.mdx) sayfasına
+geçin.
 
-→ Kendi modülünüzü mü oluşturmak istiyorsunuz? Her resmi `titan-*` paketinin izlediği adım adım tarif için [Modül yazma](../modules-system/authoring-modules.md) kılavuzunu okuyun.
+→ Kendi modülünüzü mü geliştirmek istiyorsunuz? Her resmi `titan-*` paketinin
+izlediği adım adım rehber için [Modül geliştirme](../modules-system/authoring-modules.md)
+sayfasını okuyun.

@@ -3,27 +3,27 @@ sidebar_position: 5
 id: "ja/frontend/prism/forms"
 slug: "/ja/docs/frontend/prism/forms"
 title: "フォーム"
-description: "react-hook-form、zod、および Prism の Field を用いたスキーマ認識フォームです。"
+description: "react-hook-form + zod + Prism Field によるスキーマ対応フォーム"
 locale: "ja"
 canonicalId: "frontend/prism/forms"
-canonicalSha256: "60ed7f4dcd7488ee"
+canonicalSha256: "3e8bbad2dce88ade"
 ---
 
 # フォーム {#forms}
 
-Prism のフォームレイヤーは、**react-hook-form** + **zod** に加え、RHF にバインドされた入力コンポーネントの名前空間である `Field` と、ローカライズされたバリデーションメッセージ用のオプションの i18n プロバイダー（`SchemaProvider`）で構成されています。
+Prism のフォームレイヤーは、**react-hook-form** + **zod** に加え、RHF にバインドされた入力コンポーネントの名前空間である `Field` と、ローカライズされたバリデーションメッセージ用の任意の i18n プロバイダー（`SchemaProvider`）で構成されています。
 
-スキーマ駆動のフィールド推論は**行われません**。zod スキーマを記述し、`zodResolver` 経由で `useForm` に接続し、`name` で指定した `Field.*` コンポーネントを配置します。バリデーションはリゾルバーを通じて実行され、各 `Field` は react-hook-form の状態から自身のエラーを読み取り、インラインで描画します。
+スキーマ駆動のフィールド推論は**ありません**。zod スキーマを記述し、`zodResolver` を介して `useForm` に接続し、`name` で指定した `Field.*` コンポーネントを配置します。バリデーションはリゾルバーを通じて実行され、各 `Field` は react-hook-form の状態から自身のエラーを読み取ってインラインで描画します。
 
 ## 構成要素 {#the-pieces}
 
 <PrismExample example="field" hydrate="visible" locale="ja" />
 
-1. **zod スキーマ** — 構造とバリデーションの信頼できる唯一の情報源（Single Source of Truth）であり、`zodResolver` 経由で接続します。
-2. **react-hook-form** — `useForm` + `FormProvider` がフォームの状態を管理します。`Field.*` コンポーネントは内部で `useFormContext()` を呼び出すため、`<FormProvider>` の内部でレンダリングする必要があります。
-3. **`Field.*` コンポーネント** — `Field` 名前空間から提供される RHF バインド済みの入力コンポーネントで、`name` によって指定します。
+1. **zod スキーマ** — 構造とバリデーションの信頼できる唯一の情報源（Single Source of Truth）であり、`zodResolver` を介して接続します。
+2. **react-hook-form** — `useForm` + `FormProvider` がフォーム状態を管理します。`Field.*` コンポーネントは内部で `useFormContext()` を呼び出すため、`<FormProvider>` の内側で描画する必要があります。
+3. **`Field.*` コンポーネント** — `Field` 名前空間に属する RHF バインド済みの入力コンポーネントで、`name` によって対象を指定します。
 
-`Field` はパッケージのルートおよび `components` サブパスからエクスポートされています。`zodResolver` は `@hookform/resolvers/zod` から提供されます。Prism の依存関係に含まれていますが再エクスポートは**されない**ため、直接インポートしてください（これは Prism 自身のブロックで使用しているインポートと同じです）。
+`Field` はパッケージルートおよび `components` サブパスからエクスポートされます。`zodResolver` は `@hookform/resolvers/zod` から提供されます — これは Prism の依存パッケージですが再エクスポートは**されていない**ため、直接インポートしてください（これは Prism 自身のブロックでも使用しているのと同じインポート方法です）。
 
 ```tsx
 import { Field } from '@omnitron-dev/prism/components';
@@ -67,12 +67,12 @@ function SignInForm() {
 ```
 
 :::note{title="FormAlert はメッセージを children として受け取ります"}
-`<FormAlert>` は `error` prop を受け取りません。メッセージは `children` として渡します。react-hook-form のエラーは `FieldError` オブジェクトであるため、エラーオブジェクトそのものではなく、`errors.root.message`（文字列）を渡してください。詳細は以下の[エラー表示](#error-display)を参照してください。
+`<FormAlert>` は `error` prop を受け取りません。メッセージはその `children` として渡します。react-hook-form のエラーは `FieldError` オブジェクトであるため、エラーオブジェクトそのものではなく `errors.root.message`（文字列）を渡してください。詳細は以下の[エラー表示](#error-display)を参照してください。
 :::
 
-## ローカライズされたバリデーションメッセージ（任意） {#localized-validation-messages-optional}
+## バリデーションメッセージのローカライズ（任意） {#localized-validation-messages-optional}
 
-`SchemaProvider` は `schema` prop を受け取らず、フィールドのレンダリングも制御**しません**。翻訳関数 `t`、`locale`、および任意の `messages` オーバーライドといった i18n コンテキストを提供し、あらかじめ翻訳された zod スキーマビルダーのセットを生成します。これらを `useSchema()`（`{ t, locale, schema }` を返します）で取得し、`schema.*` ヘルパーからフォームスキーマを構成することで、バリデーションエラーがローカライズされた状態で出力されます。
+`SchemaProvider` は `schema` prop を**受け取らず**、フィールドの描画も制御**しません**。翻訳関数 `t`、`locale`、および任意の `messages` オーバーライドを含む i18n コンテキストを提供し、事前翻訳済みの zod スキーマビルダー一式を生成します。`{ t, locale, schema }` を返す `useSchema()` でこれらを読み取り、`schema.*` ヘルパーからフォームスキーマを構成することで、バリデーションエラーがローカライズされた状態で出力されます。
 
 ```tsx
 import { SchemaProvider, useSchema } from '@omnitron-dev/prism/forms';
@@ -97,7 +97,7 @@ function useSignInSchema() {
 }
 ```
 
-`schema` ヘルパーは `email()`、`phone()`、`date()` / `dateOptional()`、`boolean()` / `booleanOptional()`、`editor()`、`file()` / `fileOptional()` / `files()`、`url()` / `urlOptional()`、`password()`、`required()`、`sliderRange()`、`nullableInput()`、`confirm()` などのビルダーを公開しており、それぞれ呼び出しごとのメッセージオーバーライドを受け付けます。i18n ライブラリを使用しない場合でも、スタンドアロンファクトリを介してデフォルトの英語メッセージを取得できます。
+`schema` ヘルパーは、`email()`、`phone()`、`date()` / `dateOptional()`、`boolean()` / `booleanOptional()`、`editor()`、`file()` / `fileOptional()` / `files()`、`url()` / `urlOptional()`、`password()`、`required()`、`sliderRange()`、`nullableInput()`、`confirm()` などのビルダーを公開しており、それぞれ呼び出しごとにメッセージのオーバーライドを受け付けます。i18n ライブラリがない場合でも、スタンドアロンのファクトリー経由でデフォルトの英語メッセージを取得できます。
 
 ```ts
 import { createSchemaUtils } from '@omnitron-dev/prism/forms';
@@ -106,11 +106,11 @@ const schema = createSchemaUtils();          // English defaults
 const userSchema = z.object({ email: schema.email() });
 ```
 
-`useSchemaOptional()` は例外をスローしないバリアントで、プロバイダー外では `null` を返します。どちらの状況でもレンダリングされる可能性のあるコンポーネントに適しています。
+`useSchemaOptional()` は例外をスローしないバリアントで、プロバイダー外では `null` を返します。どちらの環境でも描画される可能性があるコンポーネント向けです。
 
 ## フィールドの種類 {#field-types}
 
-各コントロールは `Field` 名前空間のメンバーです。すべてのフィールドは `name`（RHF パス）を受け取り、react-hook-form からエラーを読み取り、コントロールの下にエラーメッセージをインラインで描画します。ほとんどのコンポーネントは追加の props を基になる MUI コンポーネントへそのまま渡します。テキスト系のフィールドでは、インラインバリデーション用のオプションの `rules` prop（react-hook-form の `RegisterOptions`）も受け付けます。
+各コントロールは `Field` 名前空間のメンバーです。すべてのフィールドは `name`（RHF のパス）を受け取り、react-hook-form からエラーを読み取ってコントロールの直下にインラインでエラーメッセージを描画します。ほとんどは追加の props を基となる MUI コンポーネントへそのまま渡します。テキスト系のフィールドでは、インラインバリデーション用の任意の `rules` prop（react-hook-form の `RegisterOptions`）も受け付けます。
 
 ```tsx
 <Field.Text   name="title"    label="Title" />
@@ -135,39 +135,39 @@ const userSchema = z.object({ email: schema.email() });
 <Field.Upload name="avatar" />
 ```
 
-名前空間の全体（`packages/prism/src/components/field/index.ts`）は以下のとおりです。
+完全な名前空間（`packages/prism/src/components/field/index.ts`）は以下のとおりです。
 
 | メンバー | コンポーネント | 備考 |
-| -------- | -------------- | ---- |
-| `Field.Text` | テキスト入力 | MUI `TextField`; `type`、`multiline`、`rows` をそのまま渡します |
-| `Field.Number` | 数値入力 | `min`/`max`/`decimals`/`allowNegative`; `number` を格納します |
+| ------ | --------- | ----- |
+| `Field.Text` | テキスト入力 | MUI `TextField`。`type`、`multiline`、`rows` をそのまま渡します |
+| `Field.Number` | 数値入力 | `min` / `max` / `decimals` / `allowNegative`。`number` を格納します |
 | `Field.Select` | ドロップダウン | `options: { value, label, disabled? }[]` + `placeholder` |
 | `Field.Checkbox` | チェックボックス | `label`、`helperText`、`indeterminate` |
-| `Field.Switch` | トグルスイッチ | `label`、`labelPlacement` |
+| `Field.Switch` | トグル | `label`、`labelPlacement` |
 | `Field.Radio` | ラジオグループ | `options: { value, label, disabled? }[]`、`row` |
-| `Field.Autocomplete` | 検索可能なセレクト | `options`、`loading`、`noOptionsText`、さらに `disablePortal` および `slotProps`（モーダルダイアログのアクセシビリティツリー内にポップアップを保持するための `slotProps={{ popper: { container: () => paperRef.current } }}` など; `@omnitron-dev/prism/components` から `FieldAutocomplete` として直接インポートすることも可能） |
+| `Field.Autocomplete` | 検索可能な選択 | `options`、`loading`、`noOptionsText` に加え、`disablePortal` と `slotProps`（例: モーダルダイアログのアクセシビリティツリー内にポップアップを保持するための `slotProps={{ popper: { container: () => paperRef.current } }}`）に対応。`@omnitron-dev/prism/components` から `FieldAutocomplete` として直接インポートすることもできます |
 | `Field.MultiSelect` | チップ付き複数選択 | `options`、`maxSelections`、`limitTags` |
 | `Field.Rating` | 星評価 | `showValue` |
 | `Field.Slider` | 範囲スライダー | `showValue`、`unit`、`formatValue` |
-| `Field.DatePicker` | 日付ピッカー（MUI X） | ISO 文字列を格納; `minDate`/`maxDate`/`disablePast`（`PrismDatePicker`/`PrismTimePicker`/`PrismDateTimePicker` はフォーカスを戻す前にモバイルダイアログの終了を待機し、遅延した閉じるビュー変更を無視し、古い `onValidityChange` 判定を防ぎます） |
+| `Field.DatePicker` | 日付ピッカー（MUI X） | ISO 文字列を格納。`minDate` / `maxDate` / `disablePast`（`PrismDatePicker` / `PrismTimePicker` / `PrismDateTimePicker` はフォーカスを戻す前にモバイルダイアログの終了を待機し、遅延した終了時のビュー変更を無視し、古い `onValidityChange` の判定を防ぎます） |
 | `Field.TimePicker` | 時刻ピッカー（MUI X） | |
 | `Field.DateTimePicker` | 日時ピッカー（MUI X） | |
 | `Field.MultiCheckbox` | チェックボックスグループ | |
 | `Field.MultiSwitch` | スイッチグループ | |
 | `Field.Code` | OTP / PIN 入力 | `length`、`type` |
-| `Field.Upload` | ドロップゾーンアップロード | `multiple`、`thumbnail`; 値は `File`/`File[]`/URL です。有効な `File` ごとに 1 つのオブジェクト URL を管理し（差し替え・削除・アンマウント時に失効）、フォーム/フィールド/値/disabled の変更後に届いた古い非同期ドロップを破棄します。日付・時刻ピッカーやエディターバンドルを除外するには、`@omnitron-dev/prism/components/field/upload` から `FieldUpload`、`FieldUploadBox`、`FieldUploadAvatar` をインポートしてください。 |
-| `Field.UploadBox` | コンパクトなアップロードボックス | 同じオブジェクト URL ライフサイクルおよび古いドロップの保護を共有します |
-| `Field.UploadAvatar` | 円形アバターアップロード | 同じオブジェクト URL ライフサイクルおよび古いドロップの保護を共有します |
+| `Field.Upload` | ドロップゾーンアップロード | `multiple`、`thumbnail`。値は `File` / `File[]` / URL です。有効な `File` ごとに 1 つのオブジェクト URL を管理し（置換・削除・アンマウント時に失効）、フォーム・フィールド・値・無効状態の変更後に発生した古い非同期ドロップを破棄します。日付/時刻ピッカーやエディターバンドルを除外するには、`@omnitron-dev/prism/components/field/upload` から `FieldUpload`、`FieldUploadBox`、`FieldUploadAvatar` をインポートしてください |
+| `Field.UploadBox` | コンパクトなアップロードボックス | 同じオブジェクト URL ライフサイクルと古いドロップの保護を共有します |
+| `Field.UploadAvatar` | 円形アバターアップロード | 同じオブジェクト URL ライフサイクルと古いドロップの保護を共有します |
 | `Field.Phone` | 国際電話番号 | `defaultCountry`、`preferredCountries` |
-| `Field.CountrySelect` | 国セレクター | |
+| `Field.CountrySelect` | 国選択 | |
 | `Field.Editor` | リッチテキストエディター | テキストエリアフォールバックまたはカスタム |
 | `Field.CustomEditor` | ヘッドレスエディター | render-prop |
 
-幅の狭いヘッダーでは、フィールドに境界幅とアクセシブルなラベルを指定してください。Prism 0.4.13 以降、テーマはどちらの書字方向でも長い選択値をシェブロン（矢印）の手前で切り詰めます。メニュー側には引き続き完全な選択肢が表示されます。トリガーが行レイアウトを維持できるよう、カスタム値用のアイコンやチップは専用の子要素内に配置してください。
+幅の狭いヘッダーでは、フィールドに制限付きの幅とアクセシブルなラベルを指定してください。Prism 0.4.13 以降、テーマはどちらの書字方向でもシェブロンの手前で長い選択値を省略表示します。メニュー内では引き続き完全な選択肢が表示されます。トリガーの行レイアウトを維持するため、カスタム値用のアイコンやチップは独自の子要素内に配置してください。
 
-（Select / Radio / MultiSelect / Autocomplete は `options` 配列を受け取り、`<MenuItem>` の children は受け取り**ません**。）
+（Select / Radio / MultiSelect / Autocomplete は `options` 配列を受け取ります。`<MenuItem>` を子要素として受け取ることは**ありません**。）
 
-`Field.*` ラッパーが存在しない入力については、`<Controller>`（または `useController`）を使用して手動でフィールドを接続してください。
+`Field.*` ラッパーのない入力では、`<Controller>`（または `useController`）を使用して手動でフィールドを接続します。
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -209,10 +209,10 @@ useForm({
 });
 ```
 
-推奨事項:
-- **`onSubmit`** — 短いフォーム、摩擦の少ない UX 向け
+推奨事項：
+- **`onSubmit`** — 短いフォームや摩擦の少ない UX 向け
 - **`onTouched`** — 最も汎用的な設定。ユーザーがフィールドを操作した後にのみエラーが表示されます
-- **`onChange`** — パスワード強度メーターやライブプレビューなどの場合のみ使用
+- **`onChange`** — パスワード強度メーターやライブプレビューのようなケースにのみ使用します
 
 ## エラー表示 {#error-display}
 
@@ -220,11 +220,11 @@ useForm({
 
 ### フィールドごとのインライン表示 {#inline-per-field}
 
-すべての `Field.*` コンポーネントは、`form.formState.errors[name]` が設定されると入力欄の下にエラーメッセージを自動的に表示します。内部の `<Controller>` から `fieldState.error` を読み取り、MUI コントロールの `helperText` にメッセージを渡します（`error`、`aria-invalid`、`aria-describedby` も接続されます）。追加のマークアップは不要です。
+すべての `Field.*` コンポーネントは、`form.formState.errors[name]` が設定されると入力欄の下にエラーメッセージを自動的に描画します。内部の `<Controller>` から `fieldState.error` を読み取り、MUI コントロールの `helperText` にメッセージを渡します（`error`、`aria-invalid`、`aria-describedby` も接続されます）。追加のマークアップは不要です。
 
 ### フォームレベル {#form-level}
 
-ルートエラー（サーバー側での拒否、ビジネスルールの失敗）には `<FormAlert>` を使用します。これはフォームレベルのエラーに対するプラットフォームの標準インラインサーフェスです（Error-UX ポリシーに準拠し、フォームの失敗は `FormAlert` によるインライン表示、バックグラウンドイベントはトースト表示とします）。メッセージは **children** として渡します。
+ルートエラー（サーバー側の拒否、ビジネスルール違反）には `<FormAlert>` を使用します。これはフォームレベルのエラーに対するプラットフォーム標準のインライン表示サーフェスです（Error-UX ポリシーに準拠：フォームの失敗は `FormAlert` によるインライン表示、バックグラウンドイベントはトースト通知）。メッセージは **children** として渡します。
 
 ```tsx
 import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -233,8 +233,7 @@ const submit = async (data: SignInInput) => {
   try {
     await authService.signIn(data);
   } catch (e) {
-    const isAuthFailure =
-      e instanceof TitanError && e.code === ErrorCode.UNAUTHORIZED;
+    const isAuthFailure = errorStatus(e) === ErrorCode.UNAUTHORIZED;
     form.setError('root', {
       type:    'server',
       message: isAuthFailure ? 'Invalid credentials' : (e instanceof Error ? e.message : 'Request failed'),
@@ -254,33 +253,36 @@ return (
 );
 ```
 
-`<FormAlert>` の props（`packages/prism/src/components/alert/alert.tsx`）:
+`<FormAlert>` の props（`packages/prism/src/components/alert/alert.tsx`）：
 
 | Prop | 型 | デフォルト | 備考 |
-| ---- | -- | ---------- | ---- |
-| `children` | `ReactNode` | — | アラート本文 — エラーメッセージをここに渡します |
+| ---- | ---- | ------- | ----- |
+| `children` | `ReactNode` | — | アラート本体 — エラーメッセージをここに渡します |
 | `severity` | `'error' \| 'warning' \| 'info' \| 'success'` | `'error'` | |
-| `title` | `ReactNode` | — | メッセージの上に表示する任意の見出し |
-| `onClose` | `() => void` | — | 閉じる（×）ボタンを表示します。エラーをクリアする処理を指定してください |
-| `autoScroll` | `boolean` | `true` | マウント時にアラートが画面内に入るようスクロールします |
+| `title` | `ReactNode` | — | メッセージの上部に表示する任意の見出し |
+| `onClose` | `() => void` | — | 閉じる（×）ボタンを描画します。エラーをクリアする処理を渡してください |
+| `autoScroll` | `boolean` | `true` | マウント時にアラートがビュー内に入るようスクロールします |
 | `sx` | `SxProps` | — | スタイルのオーバーライド |
 
-`role="alert"` + `aria-live="assertive"` が設定されるため、スクリーンリーダーが即座にメッセージを読み上げます。また、表示領域外にあるエラーを見逃さないよう自動的にスクロールして表示します。
+スクリーンリーダーがメッセージを即座に読み上げられるように `role="alert"` + `aria-live="assertive"` を設定し、スクロール位置より下のエラーが見逃されないようにビュー内へ自動スクロールします。
 
-**トーストではなくインラインのフォームエラーを使用する** — トーストは消えてしまいますが、ユーザーはフィールドを修正している間エラーを確認し続ける必要があります。
+**トーストではなくインラインのフォームエラーを使用する** — トーストは消えてしまいますが、ユーザーはフィールドを修正している間ずっとエラーを確認できる必要があります。
 
-### サーバーバリデーションの統合 {#server-validation-merging}
+### サーバーバリデーションのマージ {#server-validation-merging}
 
-ブラウザの RPC エラーは `TitanError` / `NetronError` として届きます（`code`、`httpStatus`、および `details` を持ち、サーバーバリデーションエラーの場合は `{ path, message, code }` 項目の配列である `details.validationErrors` を含みます）。
+HTTP 経由では、`HttpClient` は `HttpRefusalError` インターフェース（`{ status?, code?, details? }`）に一致するプレーンな `Error` で reject します。一方、`WebSocketClient` / `HttpRemotePeer` は `TitanError` を再構築します（どちらも `details.errors` 配下に `{ path, message, code }` 項目の配列としてフィールドの問題を公開します）。HTTP と WebSocket の両方のトランスポートでハンドラーが動作するように、`@omnitron-dev/netron-browser/middleware` の `errorStatus(e)` を使用してください。
 
 ```tsx
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+import type { HttpRefusalError } from '@omnitron-dev/netron-browser/client';
 
 catch (e) {
+  const details = (e as HttpRefusalError)?.details as
+    | { errors?: Array<{ path: string; message: string }> }
+    | undefined;
   const validationErrors =
-    e instanceof TitanError && e.code === ErrorCode.VALIDATION_ERROR
-      ? (e.details?.validationErrors as Array<{ path: string; message: string }> | undefined)
-      : undefined;
+    errorStatus(e) === ErrorCode.VALIDATION_ERROR ? details?.errors : undefined;
 
   if (validationErrors?.length) {
     for (const issue of validationErrors) {
@@ -292,7 +294,7 @@ catch (e) {
 }
 ```
 
-フィールドごとのサーバーエラーは、クライアント側のエラーとまったく同じように対応する `Field.*` に反映されます。特別な UI パスは不要で、フィールドがインラインで描画します。
+フィールドごとのサーバーエラーはクライアント側のエラーとまったく同じように対応する `Field.*` に反映されます — 特別な UI パスは不要で、フィールドがインラインで描画します。
 
 ## 送信状態 {#submit-state}
 
@@ -309,13 +311,13 @@ const { formState: { isSubmitting, isValid, isDirty } } = form;
 ```
 
 | 状態 | 意味 |
-| ---- | ---- |
-| `isSubmitting` | 送信処理中 |
+| ----- | ------- |
+| `isSubmitting` | 送信処理を実行中 |
 | `isValid` | 現在の値がスキーマを満たしている |
-| `isDirty` | デフォルト値から少なくとも 1 つのフィールドが変更された |
+| `isDirty` | 少なくとも 1 つのフィールドがデフォルト値から変更されている |
 | `isSubmitted` | フォームが少なくとも 1 回送信された |
-| `isSubmitSuccessful` | 最後の送信で例外が発生しなかった |
-| `submitCount` | 合計送信回数 |
+| `isSubmitSuccessful` | 直近の送信で例外がスローされなかった |
+| `submitCount` | 送信の合計回数 |
 
 ## 動的フォーム {#dynamic-forms}
 
@@ -336,7 +338,7 @@ const role = form.watch('role');
 </>
 ```
 
-スキーマは条件付きの構造を受け入れる必要があります。`z.discriminatedUnion` を使うと明快に記述できます。
+スキーマは条件付きの構造を受け入れる必要があります。`z.discriminatedUnion` を使うと綺麗に記述できます。
 
 ```typescript
 const Schema = z.discriminatedUnion('role', [
@@ -432,13 +434,13 @@ function Wizard() {
 }
 ```
 
-`form.trigger(name)` はサブセットのみをバリデーションするため、全体を送信せずに「次へ」の進行制御を行えます。（ステップコンポーネントは `useFormContext()` 経由で状態を読み取るため、`form` prop は不要です。）
+`form.trigger(name)` は一部のフィールドのみをバリデーションするため、完全な送信を確定せずに「次へ」の進行制御を行えます。（ステップコンポーネントは `useFormContext()` 経由で状態を読み取るため、`form` prop は不要です。）
 
 ## パターン {#patterns}
 
 ### パスワードの表示切り替え {#password-visibility-toggle}
 
-`usePasswordVisibility()` は `{ visible, toggle, show, hide, type }` を返します。これは状態とハンドラーのみを提供し、ボタン自体は描画**しません**。フィールドの `endAdornment` に独自の `IconButton` を配置し、フックの `type` で入力タイプを制御してください。
+`usePasswordVisibility()` は `{ visible, toggle, show, hide, type }` を返します — 状態とハンドラーのみを提供し、ボタン自体は描画**しません**。フィールドの `endAdornment` に独自の `IconButton` を配置し、入力の `type` をこのフックから駆動してください。
 
 ```tsx
 import { usePasswordVisibility } from '@omnitron-dev/prism/hooks';
@@ -474,7 +476,7 @@ function PasswordField() {
 
 ### 非同期フィールドバリデーション {#async-field-validation}
 
-「このメールアドレスはすでに使用されていますか？」といったチェックを行う場合:
+「このメールアドレスはすでに使用されているか」といったチェック向けです。
 
 ```typescript
 const Schema = z.object({
@@ -485,7 +487,7 @@ const Schema = z.object({
 });
 ```
 
-`mode: 'onBlur'` を使用してください。キー入力ごとに実行するとサーバーに過剰な負荷がかかります。
+`mode: 'onBlur'` を使用してください — すべてのキー入力でチェックするとサーバーに過剰な負荷がかかります。
 
 ### 楽観的送信 {#optimistic-submit}
 
@@ -504,30 +506,30 @@ const submit = async (data: ProfileInput) => {
 
 ## アクセシビリティ {#accessibility}
 
-すべての `Field.*` は以下の仕様を備えています。
-- プログラム的に関連付けられた `<label>` を持ちます（MUI の `TextField` / `FormControlLabel` 経由）。
-- エラー状態では `aria-invalid` を設定します。
-- ヘルパーテキストやエラーメッセージへリンクする `aria-describedby` を設定します。
-- `required` が渡された場合は `aria-required` を設定します。
-- キーボードナビゲーションをネイティブにサポートします。
+すべての `Field.*` は以下を備えています。
+- プログラム的に関連付けられた `<label>`（MUI の `TextField` / `FormControlLabel` 経由）。
+- エラー状態時の `aria-invalid` の設定。
+- ヘルパーメッセージやエラーメッセージと紐付ける `aria-describedby` の設定。
+- `required` が渡された場合の `aria-required` の設定。
+- ネイティブのキーボードナビゲーションのサポート。
 
-`<Controller>` 経由で接続するカスタムコントロールについても、同じ契約に従い、ARIA 属性にマッピングされる `error` + `helperText` props を渡してください。
+`<Controller>` 経由で接続するカスタムコントロールでも同じ契約に従ってください — ARIA 属性にマッピングされる `error` + `helperText` props を渡します。
 
 ## アンチパターン {#anti-patterns}
 
-- **制御コンポーネントと非制御コンポーネントの混在。** どちらか一方を選び（`Field.*` は react-hook-form によって制御されます）、統一してください。
-- **すべてに `mode: 'onChange'` を使用する。** 入力を終える前にエラーが表示され、UX を損ねます。`onTouched` または `onSubmit` を使用してください。
-- **フォームエラーにトーストを使用する。** `<FormAlert>` をインラインで使用してください（メッセージは children で渡します）。
-- **`<FormAlert>` に `error` オブジェクトを渡す。** `error` prop は存在しません。メッセージ文字列を children として渡してください。
-- **`SchemaProvider` がフィールドのバリデーションやレンダリングを行うと想定する。** ローカライズされたメッセージを提供するだけであり、バリデーションは引き続き `zodResolver` が担います。
-- **zod に加えてカスタムの HTML5 バリデーションを重ねる。** zod に統一してください。スキーマ由来の HTML5 属性はあくまで操作性向上のためのものです。
-- **キー入力のたびに非同期の再バリデーションを行う。** デバウンスするか、`onBlur` に移行してください。
-- **フォーム状態をグローバルストアに保存する。** フォーム状態には react-hook-form を使用し、最終的に送信された値のみを上位へ渡してください。
+- **制御コンポーネントと非制御コンポーネントの混在。** どちらか一方（`Field.*` は react-hook-form により制御されます）を選び、統一してください。
+- **すべてに `mode: 'onChange'` を使うこと。** UX を損ねます。入力し終える前にユーザーへエラーが表示されてしまいます。`onTouched` または `onSubmit` を使用してください。
+- **フォームエラーにトーストを使うこと。** インラインの `<FormAlert>` を使用してください（メッセージは children で渡します）。
+- **`<FormAlert>` に `error` オブジェクトを渡すこと。** `error` prop は存在しません — メッセージ文字列を children として渡してください。
+- **`SchemaProvider` がバリデーションやフィールド描画を行うと期待すること。** `SchemaProvider` はローカライズされたメッセージを提供するだけであり、バリデーションは引き続き `zodResolver` が担当します。
+- **zod に加えてカスタムの HTML5 バリデーションを重ねること。** zod に統一してください。スキーマに由来する HTML5 属性はあくまで操作性向上のためのものです。
+- **キー入力のたびに非同期の再バリデーションを実行すること。** デバウンスするか `onBlur` へ移行してください。
+- **フォーム状態をグローバルストアに保存すること。** フォーム状態には react-hook-form を使用し、送信後の最終的な値のみを上位へ持ち上げてください。
 
 ## 関連項目 {#see-also}
 
 - [コンポーネントカタログ / Field](./components.md#field) — `Field` API
 - [フックカタログ](./hooks-catalog.md) — `usePasswordVisibility`、`useFocusTrap` など
-- [ブロック / AuthBlock](./blocks.md#authblock) — 構築済みサインインフロー
-- [zod ドキュメント](https://zod.dev/) — スキーマ作成ガイド
+- [Blocks / AuthBlock](./blocks.md#authblock) — ビルド済みのサインインフロー
+- [zod ドキュメント](https://zod.dev/) — スキーマの作成方法
 - [react-hook-form](https://react-hook-form.com/) — フォーム状態管理

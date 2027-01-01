@@ -6,7 +6,7 @@ title: "Rendering Sisi Server (SSR)"
 description: "Rendering sisi server — dehydrate / hydrate, keamanan hidrasi."
 locale: "id"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "d39da7ff6cfb0f07"
+canonicalSha256: "3682854134d75f40"
 ---
 
 # Rendering Sisi Server (SSR) {#ssr}
@@ -26,11 +26,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 
@@ -56,7 +58,7 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-Fungsi `dehydrate()` di server mengembalikan snapshot objek biasa dari
+Metode `dehydrate()` di server mengembalikan snapshot plain-object dari
 cache (secara sinkron — tanpa `await`). Metode `hydrate()` di klien
 mengisi cache klien yang baru dari snapshot tersebut.
 
@@ -66,11 +68,11 @@ Setelah hidrasi:
 - Query yang di-cache dari server **tidak** melakukan refetch saat mount
   (hingga menjadi stale sesuai `staleTime`). `DehydratedState` mengecualikan `QueryRead`
   dan `hydrate()` menginisialisasi setiap entri dengan `lastReadRevision: 0` dan
-  `isReadConfirmed: false` — snapshot SSR yang terhidrasi tidak pernah menegaskan konfirmasi
-  pembacaan di sisi klien.
-- Subscription tidak terbawa — subscription akan berlangganan ulang di sisi
-  klien.
-- State mutasi tidak di-dehydrate (sifatnya lokal per permintaan).
+  `isReadConfirmed: false` — snapshot SSR yang terhidrasi tidak pernah menyatakan
+  konfirmasi pembacaan sisi klien.
+- Subscription tidak terbawa — subscription akan melakukan re-subscribe di
+  sisi klien.
+- State mutasi tidak ikut di-dehydrate (bersifat lokal terhadap request).
 
 ```tsx
 useQuery({
@@ -84,7 +86,7 @@ useQuery({
 ## `useHydration` {#usehydration}
 
 `useHydration()` mengembalikan `{ isHydrating, markHydrated }` (`HydrationContextValue`),
-bukan boolean. Ketika rendering sisi klien perlu **melakukan percabangan** berdasarkan apakah
+bukan sebuah boolean. Ketika rendering sisi klien perlu **bercabang** berdasarkan apakah
 hidrasi telah selesai, lakukan destrukturisasi pada `isHydrating`:
 
 ```tsx
@@ -104,9 +106,9 @@ function ColorMode() {
 
 Berguna untuk UI apa pun yang bergantung pada state khusus browser (localStorage,
 `window.matchMedia`, dll.) — render `null` hingga terhidrasi untuk
-menghindari ketidaksesuaian antara SSR dan klien.
+menghindari perbedaan antara SSR dan klien.
 
-## SSR Streaming {#streaming-ssr}
+## Streaming SSR {#streaming-ssr}
 
 ```tsx
 // Next.js 13+ / React 19 server components:
@@ -117,15 +119,15 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-Untuk streaming, utamakan batas `<Suspense>` di sekitar bagian yang terikat
-data; teruskan `{ suspense: true }` ke `useQuery` agar
-terintegrasi dengan rapi.
+Untuk streaming, prioritaskan penggunaan boundary `<Suspense>` di sekitar bagian
+yang terikat data; teruskan `{ suspense: true }` ke `useQuery` dan fitur ini
+akan terintegrasi dengan rapi.
 
 ## Dehidrasi per pengguna {#per-user-dehydration}
 
-Gunakan cache dengan cakupan permintaan (*request-scoped*) untuk data yang terautentikasi. Untuk layanan upstream
+Gunakan cache yang dibatasi per request untuk data terautentikasi. Untuk layanan upstream
 yang menerima kredensial bearer, tempatkan token pada klien HTTP yang melakukan
-panggilan. Simpan URL dasar upstream dalam konfigurasi server tepercaya.
+panggilan. Simpan URL dasar upstream di dalam konfigurasi server yang tepercaya.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -150,16 +152,16 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-Hanya sertakan data yang memang boleh diterima oleh pengguna yang meminta halaman tersebut.
+Hanya sertakan data yang boleh diterima oleh pengguna yang meminta halaman tersebut.
 
 ## Mengecualikan query dari dehidrasi {#excluding-queries-from-dehydration}
 
-`dehydrate()` tidak menerima argumen — metode ini secara otomatis men-dehydrate
-hanya query reguler yang **berhasil**. Query yang error / sedang berjalan dan semua
+`dehydrate()` tidak menerima argumen — fungsi ini secara otomatis melakukan dehidrasi
+hanya pada query reguler yang **berhasil**. Query yang error / sedang berjalan dan seluruh
 entri [`useSensitiveQuery`](./react.md#usesensitivequery) (yang mengembalikan idle
 selama SSR dan berada di namespace cache privat) dikecualikan secara otomatis,
-dan state mutasi bersifat lokal per permintaan. Untuk menjaga agar entri cache biasa lainnya
-tidak masuk ke dalam snapshot, hapus entri tersebut sebelum melakukan dehidrasi:
+serta state mutasi bersifat lokal terhadap request. Untuk mengeluarkan entri cache
+biasa lainnya dari snapshot, hapus entri tersebut sebelum melakukan dehidrasi:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -171,39 +173,39 @@ const dehydratedState = client.dehydrate();
 
 ## Pertimbangan ukuran bundle {#bundle-size-considerations}
 
-Browser dan SSR menggunakan titik masuk paket yang sama. Memilih
-`transport: 'http'` menjalankan jalur HTTP dan menghindari pembukaan socket di server.
-Ukuran bundle bergantung pada impor dan keluaran bundler.
+Browser dan SSR menggunakan entry point paket yang sama. Memilih
+`transport: 'http'` akan menjalankan jalur HTTP dan menghindari pembukaan socket di server.
+Ukuran bundle bergantung pada impor dan output bundler.
 
-## Hal yang perlu diperhatikan {#caveats}
+## Catatan penting {#caveats}
 
-- **Subscription tidak bertahan.** Di sisi server subscription tidak
-  dimulai; klien yang mengambil alih.
-- **Mutasi optimistik** yang sedang berjalan pada saat dehidrasi akan
+- **Subscription tidak bertahan.** Di sisi server, subscription tidak
+  dimulai; klien yang akan mengambil alih.
+- **Mutasi optimistik** yang sedang berjalan saat waktu dehidrasi akan
   hilang — biarkan mutasi tersebut selesai terlebih dahulu.
 - **Data yang sensitif terhadap waktu** (jam, "X menit yang lalu") memerlukan
   `suppressHydrationWarning` pada elemen pembungkus atau
-  rendering yang dijaga oleh `useHydration`.
+  rendering yang dibatasi oleh `useHydration`.
 
 ## Praktik terbaik {#best-practices}
 
-- **Prefetch data above-the-fold.** Jangan men-dehydrate seluruh
-  aplikasi — pilih query yang mengisi tampilan awal.
+- **Lakukan prefetch pada data above-the-fold.** Jangan melakukan dehidrasi pada seluruh
+  aplikasi — pilih query yang mengisi render awal.
 - **Klien per pengguna.** Jangan menggunakan kembali klien sisi server
-  di beberapa permintaan.
+  di lintas request.
 - **`staleTime > 0` untuk query yang di-dehydrate.** Jika tidak,
   klien akan langsung melakukan refetch, sehingga menghilangkan manfaat SSR.
-- **`useHydration` untuk UI khusus browser.** Pengalih tema, geolokasi,
-  feature flag — lindungi komponen tersebut.
+- **`useHydration` untuk UI khusus browser.** Tombol tema, geolokasi,
+  feature flag — batasi dengan hook ini.
 
 ## Anti-pola {#anti-patterns}
 
-- **Berbagi cache yang di-dehydrate antar pengguna.** Ini membocorkan data.
-- **Melakukan streaming WebSocket di server.** WS tidak berfungsi
+- **Berbagi cache yang telah di-dehydrate antar pengguna.** Ini membocorkan data.
+- **Streaming WebSocket di server.** WS tidak berfungsi
   sebelum hidrasi; cache memang terhidrasi ulang, tetapi subscription langsung
   dimulai di klien.
-- **`client.hydrate()` tanpa prefetch server yang sesuai.**
-  Cache menjadi kosong; Anda hanya menambah kompleksitas tanpa hasil.
+- **`client.hydrate()` tanpa prefetch server yang sesuai.** Cache
+  tetap kosong; Anda hanya menambah kompleksitas tanpa hasil.
 
 ## Lihat juga {#see-also}
 

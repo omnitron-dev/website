@@ -3,80 +3,79 @@ sidebar_position: 1
 id: "vi/titan/modules/index"
 slug: "/vi/docs/titan/modules"
 title: "Các module"
-description: "Chọn một module Titan tích hợp sẵn hoặc cài đặt riêng và tra cứu tài liệu tham khảo về cấu hình cũng như vòng đời của nó."
+description: "Chọn một module Titan tích hợp sẵn hoặc cài đặt riêng và tra cứu tài liệu tham khảo về cấu hình cũng như vòng đời của module đó."
 locale: "vi"
 canonicalId: "titan/modules/index"
-canonicalSha256: "33f5a20652422ce6"
+canonicalSha256: "f45d31a7d80b3fe4"
 ---
 
 # Các module Titan {#titan-modules}
 
-Titan cung cấp các module tích hợp sẵn và các gói có thể cài đặt riêng. Nhãn nguồn gốc
-xác định đơn vị sở hữu gói; nhãn này không phải là cam kết về khả năng cung cấp, độ bền vững
-hay một tích hợp triển khai cụ thể nào.
+Titan cung cấp các module tích hợp sẵn và các gói cài đặt riêng. Huy hiệu nguồn
+gốc xác định chủ sở hữu gói; huy hiệu này không phải là cam kết về khả năng phân
+phối, độ bền vững hay một phương thức tích hợp triển khai cụ thể nào.
 
-| Cấp độ | Nguồn gốc | Vị trí lưu trữ | Cam kết |
+| Cấp độ | Nguồn gốc | Vị trí lưu trữ | Bảo đảm |
 | ------------ | ------------ | --------------------------------------------- | --------------------------------------------------- |
-| **Tích hợp sẵn** | Tích hợp sẵn | `@omnitron-dev/titan/module/*` | Đi kèm với framework; cùng chu kỳ phát hành |
+| **Tích hợp sẵn** | Tích hợp sẵn | `@omnitron-dev/titan/module/*` | Đi kèm với framework; cùng nhịp phát hành |
 | **Chính thức** | Chính thức | `packages/titan-*` trong monorepo `omnitron-dev` | Được bảo trì trong workspace Omnitron |
-| **Cộng đồng** | Cộng đồng | Các gói npm bên thứ ba | Cần kiểm tra kỹ trước khi sử dụng; không có cam kết bảo trì |
+| **Cộng đồng** | Cộng đồng | Các gói npm của bên thứ ba | Cần kiểm tra kỹ trước khi sử dụng; không có cam kết bảo trì |
 
-Mỗi trang module trong phần này đều bắt đầu bằng một thẻ `<span class="module-badge"></span>`
-thể hiện cấp độ của module đó.
+Mỗi trang module trong phần này đều bắt đầu bằng một chip `<span class="module-badge"></span>`
+phản ánh cấp độ của module đó.
 
 > Bạn muốn xem cách các module kết nối với nhau — module nào
-> phụ thuộc vào module nào, những tổ hợp nào tạo nên các stack phổ biến, khi nào nên
-> ưu tiên dùng module này thay cho module tương tự? Hãy đọc **[Bản đồ module](./module-map.mdx)**.
+> phụ thuộc vào module nào, những tổ hợp nào tạo thành các stack phổ biến, khi nào nên
+> ưu tiên một module thay vì một module tương tự? Hãy đọc **[Sơ đồ module](./module-map.mdx)**.
 
 ## Các module tích hợp sẵn {#built-in-modules}
 
 <span class="module-badge">built-in · @omnitron-dev/titan · /module/*</span>
 
 Config và Logger được đóng gói sẵn bên trong `@omnitron-dev/titan` và được **tự động nạp**
-trừ khi bạn truyền vào `disableCoreModules: true`. Các RLS guard được import tường minh.
-Không cần thêm gói Titan nào khác cho các điểm truy cập này.
+trừ khi bạn truyền `disableCoreModules: true`. Các guard RLS được import một cách tường minh.
+Không cần thêm gói Titan nào khác cho các điểm vào này.
 
 | Module | Đường dẫn con | Mục đích |
 | ----------------------------- | ------------------------ | ---------------------------------------------------------------------- |
-| [`ConfigModule`](./config.mdx) | `/module/config` | Cấu hình phân tầng, có kiểm định hợp lệ và hỗ trợ hot-reload |
-| [`LoggerModule`](./logger.mdx) | `/module/logger` | Ghi log có cấu trúc dựa trên pino với các transport + processor |
-| [RLS guards](./rls.md) | `/module/rls` | Các decorator bảo vệ ngữ cảnh; không cần đăng ký module |
+| [`ConfigModule`](./config.mdx) | `/module/config` | Cấu hình phân lớp, có kiểm tra hợp lệ và hỗ trợ hot-reload |
+| [`LoggerModule`](./logger.mdx) | `/module/logger` | Ghi log có cấu trúc dựa trên pino cùng các transport và processor |
+| [Guard RLS](./rls.md) | `/module/rls` | Các decorator guard theo ngữ cảnh; không cần đăng ký module |
 
 ## Các module chính thức (các gói `titan-*`) {#official-modules-titan--packages}
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-Các gói sau đây hiện có trong workspace mã nguồn. Hãy cài đặt các peer dependency
-được khai báo và driver cần thiết cho backend đã chọn. Ranh giới giữa các gói không
-đồng nghĩa với khả năng tương thích phát hành độc lập; hãy giữ các phiên bản trong workspace đồng bộ với nhau.
+Các gói sau đây hiện có trong workspace mã nguồn. Hãy cài đặt các peer
+dependency đã khai báo và driver cần thiết cho backend mà bạn chọn. Ranh giới giữa các gói không
+đồng nghĩa với tính tương thích phát hành độc lập; hãy giữ các phiên bản phát hành trong workspace luôn đồng bộ.
 
 | Module | Gói | Mục đích |
 | ----------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
 | [`TitanAuthModule`](./auth.mdx) | `@omnitron-dev/titan-auth` | Xác thực JWT (HS256 / RS256 / ES256), JWKS, bộ nhớ đệm token |
 | [`TitanCacheModule`](./cache.mdx) | `@omnitron-dev/titan-cache` | Bộ nhớ đệm LRU / LFU, đa tầng với adapter L2 do bên gọi cung cấp |
-| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + migration + RLS, hỗ trợ đa dialect |
+| [`TitanDatabaseModule`](./database.mdx) | `@omnitron-dev/titan-database` | Kysely + migration + RLS, đa dialect |
 | [`DiscoveryModule`](./discovery.mdx) | `@omnitron-dev/titan-discovery` | Khám phá dịch vụ dựa trên Redis + tích hợp Netron |
-| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | Event bus định kiểu chặt chẽ, wildcard, lập lịch, lịch sử |
+| [`EventsModule`](./events.mdx) | `@omnitron-dev/titan-events` | Event bus có định kiểu, wildcard, lập lịch và lịch sử |
 | [`TitanHealthModule`](./health.mdx) | `@omnitron-dev/titan-health` | Các chỉ báo sức khỏe (bộ nhớ, event-loop, ổ đĩa, db, redis) |
-| [`LumenModule`](./lumen.mdx) | `@omnitron-dev/titan-lumen` | Dịch vụ tài liệu do Titan lưu trữ, lọc quyền truy cập, chỉnh sửa trực tiếp và adapter MCP |
-| [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Vòng đời SMTP Nodemailer, mẫu email và worker gửi thư bền vững tùy chọn |
+| [`LumenModule`](./lumen.mdx) | `@omnitron-dev/titan-lumen` | Các dịch vụ tài liệu lưu trữ trên Titan, lọc quyền truy cập, chỉnh sửa trực tiếp và adapter MCP |
+| [`MailerModule`](./mailer.mdx) | `@omnitron-dev/titan-mailer` | Vòng đời SMTP với Nodemailer, template và mail worker bền vững tùy chọn |
 | [`StorageModule`](./storage.md) | `@omnitron-dev/titan-storage` | Các adapter hệ thống tệp cục bộ và đối tượng S3 |
-| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | Khóa phân tán trên Redis với quyền sở hữu UUID + các script Lua |
-| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | Counter / gauge / histogram, lưu trữ có thể thay thế |
-| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | Gửi thông báo đa kênh + mẫu nội dung + DLQ |
+| [`TitanLockModule`](./lock.mdx) | `@omnitron-dev/titan-lock` | Khóa phân tán Redis với quyền sở hữu UUID + script Lua |
+| [`TitanMetricsModule`](./metrics.mdx) | `@omnitron-dev/titan-metrics` | Bộ đếm / gauge / histogram, lưu trữ có thể cắm thêm |
+| [`NotificationsModule`](./notifications.mdx) | `@omnitron-dev/titan-notifications` | Gửi thông báo đa kênh + template + DLQ |
 | [`ProcessManagerModule`](./pm.mdx) | `@omnitron-dev/titan-pm` | Giám sát tiến trình, worker pool, IPC |
 | [`TitanRateLimitModule`](./ratelimit.mdx) | `@omnitron-dev/titan-ratelimit` | Các chiến lược token-bucket, sliding-window, fixed-window |
-| [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Client Redis (clustering, sentinel, TLS, các instance được đặt tên) |
-| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | Cron + interval + timeout có lưu trữ bền vững |
-| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Pipeline telemetry dạng lưu trữ và chuyển tiếp (không phải module) |
+| [`TitanRedisModule`](./redis.mdx) | `@omnitron-dev/titan-redis` | Redis client (cluster, sentinel, TLS, các instance đặt tên) |
+| [`SchedulerModule`](./scheduler.mdx) | `@omnitron-dev/titan-scheduler` | Cron + interval + timeout có cơ chế lưu trữ bền vững |
+| [`TelemetryRelayService`](./telemetry-relay.mdx) | `@omnitron-dev/titan-telemetry-relay` | Pipeline telemetry lưu-và-chuyển tiếp (không phải module) |
 
 ## Các module cộng đồng {#community-modules}
 
 <span class="module-badge">community · @your-scope/titan-*</span>
 
-Hiện chưa có module bên thứ ba nào được đăng ký. Xem [Các module
-cộng đồng](./community.mdx) để biết tiêu chí được công nhận, cách áp dụng an toàn và
-cách xuất bản module của riêng bạn.
+Chưa có module của bên thứ ba nào được đăng ký. Xem [Các module cộng đồng](./community.mdx)
+để biết tiêu chí được công nhận, cách áp dụng an toàn và cách tự xuất bản module của riêng bạn.
 
 ## Kết hợp module {#composition}
 
@@ -98,9 +97,9 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Config và Logger mặc định là các module lõi. Một backend SQL, adapter cache L2,
-Redis client hoặc relay transport đều yêu cầu cấu hình kết nối riêng. Việc import một module không
-tự động làm cho mọi gói khác đều dùng chung kết nối của nó.
+Config và Logger mặc định là các core module. Một backend SQL, adapter cache L2,
+Redis client hoặc relay transport đều cần phần kết nối riêng. Việc import một module không
+tự động khiến mọi gói khác đều dùng chung kết nối của nó.
 
 ## Phụ thuộc Redis giữa các module chính thức {#redis-dependency-among-official-modules}
 
@@ -108,13 +107,13 @@ tự động làm cho mọi gói khác đều dùng chung kết nối của nó.
 | --- | --- |
 | `titan-lock` | `REDIS_MANAGER.getClient(redisClientName)` |
 | `titan-discovery` | Client nội bộ của manager dùng chung, hoặc kết nối riêng từ `redisUrl` / `redisOptions` |
-| `titan-ratelimit` | Token Redis client mặc định cho lưu trữ Redis; xem lưu ý về async-factory trong tài liệu hướng dẫn của module |
-| `titan-notifications` | Truyền `redis` tường minh, nếu không sẽ dùng client được quản lý tùy chọn; Rotif tạo các kết nối riêng từ các tùy chọn đó |
+| `titan-ratelimit` | Token Redis client mặc định cho lưu trữ Redis (được inject tùy chọn trong `forRootAsync`, nên các cấu hình bất đồng bộ chỉ dùng bộ nhớ không cần `TitanRedisModule`) |
+| `titan-notifications` | `redis` chỉ định tường minh, nếu không sẽ dùng client được quản lý tùy chọn; Rotif tạo các kết nối riêng từ các tùy chọn đó |
 | `titan-cache` | Bên gọi cung cấp một `IL2CacheAdapter` trong `l2.client`; không tự động tra cứu Redis |
 | `titan-scheduler` | Bên gọi khởi tạo `RedisPersistenceProvider` với một client tương thích |
 
-Xem [bản đồ module](./module-map.mdx#where-redis-sits) để biết quyền sở hữu kết nối.
-Tính bền vững của Redis, thời gian lưu giữ Streams và các cam kết về khóa là những vấn đề tách biệt nhau.
+Xem [sơ đồ module](./module-map.mdx#where-redis-sits) để biết quyền sở hữu kết nối.
+Cơ chế lưu trữ bền vững của Redis, thời gian lưu giữ Streams và các bảo đảm khóa phân tán là những mối quan tâm tách biệt nhau.
 
 ## Lựa chọn module {#choosing-modules}
 
@@ -124,13 +123,13 @@ Hầu hết các backend đều bắt đầu với một tập hợp nhỏ:
   cache + health + metrics.
 - **Dịch vụ Worker**: config + logger tích hợp sẵn; database + lock +
   scheduler + metrics + health.
-- **Cổng thông báo (Notification gateway)**: config + logger tích hợp sẵn;
+- **Cổng thông báo**: config + logger tích hợp sẵn;
   notifications + ratelimit + metrics.
 - **Ứng dụng đa instance**: bổ sung discovery vào các thành phần trên.
 
-→ Bắt đầu với [`ConfigModule`](./config.mdx) để tìm hiểu cấu hình tích hợp sẵn hoặc
-chuyển sang [`TitanAuthModule`](./auth.mdx) cho module chính thức được sử dụng nhiều nhất.
+→ Bắt đầu với [`ConfigModule`](./config.mdx) cho cấu hình tích hợp sẵn hoặc
+chuyển sang [`TitanAuthModule`](./auth.mdx) cho module chính thức được dùng nhiều nhất.
 
 → Bạn muốn tự xây dựng module riêng? Hãy đọc
-[Tự viết một module](../modules-system/authoring-modules.md) — hướng dẫn từng bước
-mà mọi gói `titan-*` chính thức đều tuân theo.
+[Viết một module](../modules-system/authoring-modules.md) — hướng dẫn
+từng bước mà mọi gói `titan-*` chính thức đều tuân theo.

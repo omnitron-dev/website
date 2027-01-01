@@ -3,28 +3,28 @@ sidebar_position: 5
 id: "vi/titan/modules/lifecycle-reference"
 slug: "/vi/docs/titan/modules/lifecycle-reference"
 title: "Tham chiếu vòng đời"
-description: "Những gì mỗi module thực hiện trong onInit / onStart / onStop / onDestroy."
+description: "Những gì từng module thực hiện trong onInit / onStart / onStop / onDestroy."
 locale: "vi"
 canonicalId: "titan/modules/lifecycle-reference"
-canonicalSha256: "c4fd5676ebf6f61f"
+canonicalSha256: "eeebb5fb29a05c43"
 ---
 
 # Tham chiếu vòng đời {#lifecycle-reference}
 
-Các hook của module, cơ chế hủy provider và các phương thức service tường minh là những cơ chế khác nhau. Trang này nêu rõ điểm đầu vào được triển khai và thành phần sở hữu nó. Một phương thức có tên `start`, `shutdown` hay `onModuleDestroy` không tự động trở thành một hook của Titan.
+Các hook của module, cơ chế giải phóng provider và các phương thức service tường minh là những cơ chế khác nhau. Trang này chỉ rõ điểm vào đã được triển khai và thành phần sở hữu nó. Một phương thức có tên `start`, `shutdown` hoặc `onModuleDestroy` không tự động là một hook của Titan.
 
-## Bốn giai đoạn {#the-four-phases}
+## Bốn pha vòng đời {#the-four-phases}
 
 Tóm tắt từ [Vòng đời ứng dụng](../application/lifecycle.md):
 
-| Giai đoạn       | Kích hoạt khi                                                         |
-| --------------- | --------------------------------------------------------------------- |
-| `onInit`        | Sau khi khởi tạo, trước khi bất kỳ `onStart` nào chạy                 |
-| `onStart`       | Sau khi mọi `onInit` đã hoàn tất; theo thứ tự phụ thuộc               |
-| `onStop`        | Khi gọi `app.stop()`; theo thứ tự phụ thuộc **ngược lại**             |
-| `onDestroy`     | Giai đoạn dọn dẹp cuối cùng sau `onStop`                              |
+| Pha         | Kích hoạt khi                                                   |
+| ----------- | --------------------------------------------------------------- |
+| `onInit`    | Sau khi khởi tạo đối tượng, trước khi bất kỳ `onStart` nào chạy |
+| `onStart`   | Sau khi mọi `onInit` hoàn tất; theo thứ tự phụ thuộc            |
+| `onStop`    | Khi gọi `app.stop()`; theo thứ tự phụ thuộc **ngược lại**       |
+| `onDestroy` | Pha dọn dẹp cuối cùng sau `onStop`                              |
 
-Các module không bắt buộc phải triển khai cả bốn giai đoạn — phần lớn chỉ dùng một hoặc hai. Bảng dưới đây cho thấy từng module chính thức thực sự làm gì.
+Các module không bắt buộc phải triển khai cả bốn pha — hầu hết chỉ dùng một hoặc hai pha. Bảng dưới đây trình bày những gì từng module chính thức thực sự thực hiện.
 
 ## Hành vi vòng đời theo từng module {#lifecycle-behaviour-by-module}
 
@@ -32,92 +32,92 @@ Các module không bắt buộc phải triển khai cả bốn giai đoạn — 
 
 ### `titan-auth` {#titan-auth}
 
-| Hook         | Chức năng thực hiện                                         |
-| ------------ | ----------------------------------------------------------- |
-| `onInit`     | —                                                           |
-| `onStart`    | —                                                           |
-| `onStop`     | —                                                           |
-| `onDestroy`  | —                                                           |
+| Hook        | Tác vụ thực hiện |
+| ----------- | ---------------- |
+| `onInit`    | —                |
+| `onStart`   | —                |
+| `onStop`    | —                |
+| `onDestroy` | —                |
 
-`titan-auth` là module **thụ động về vòng đời**. Service JWT không có tài nguyên dài hạn nào cần thiết lập hay giải phóng ngoài HTTP client cho JWKS được mở theo cơ chế lazy ở lần sử dụng đầu tiên.
+`titan-auth` **không chủ động tham gia vòng đời**. JWT service không có tài nguyên sống lâu nào cần thiết lập hay giải phóng ngoài HTTP client JWKS được mở lười ở lần sử dụng đầu tiên.
 
 ### `titan-cache` {#titan-cache}
 
-`CacheService` tạo bộ nhớ đệm mặc định ngay trong constructor. Nó không có hook `onStop`; Titan theo dõi phương thức bất đồng bộ `dispose()` của nó để giải phóng khi container dừng. Quá trình hủy sẽ chờ dọn dẹp cache, hoàn tất các tác vụ write-back đang chờ, hủy đăng ký invalidation và gọi `dispose()` tùy chọn của adapter L2. Adapter sẽ quyết định xem nó sở hữu hay mượn kết nối Redis. Bên gọi tạo service trực tiếp phải await `dispose()`.
+`CacheService` tạo cache mặc định của nó trong constructor. Nó không có hook `onStop`; Titan theo dõi phương thức bất đồng bộ `dispose()` của nó để dọn dẹp khi container dừng. Quá trình giải phóng sẽ chờ dọn dẹp cache, các thao tác write-back đang chờ, hủy đăng ký invalidation và `dispose()` tùy chọn của adapter L2. Adapter tự quyết định liệu nó sở hữu hay mượn một kết nối Redis. Bên gọi tự khởi tạo trực tiếp service này phải `await` `dispose()`.
 
 ### `titan-database` {#titan-database}
 
-Các factory cấu hình `DatabaseManager`; việc khởi tạo kết nối do các provider của nó đảm nhiệm. `TitanDatabaseModule.onStop(app)` phân giải manager và gọi `closeAll()`. Module bắt các lỗi đóng kết nối trong quá trình tắt, vì vậy riêng hook này không phải là bằng chứng cho thấy mọi thao tác ghi đã được commit. Các kết nối được khởi tạo trực tiếp vẫn thuộc trách nhiệm của bên gọi.
+Các factory cấu hình `DatabaseManager`; việc khởi tạo kết nối do các provider của nó đảm nhiệm. `TitanDatabaseModule.onStop(app)` phân giải manager và gọi `closeAll()`. Module bắt các lỗi đóng kết nối trong quá trình tắt, do đó riêng hook này không phải là bằng chứng cho thấy mọi thao tác ghi đã được commit. Các kết nối được khởi tạo trực tiếp vẫn thuộc trách nhiệm của bên gọi.
 
 ### `titan-discovery` {#titan-discovery}
 
-Phương thức `onStart(app)` của module khởi chạy `DiscoveryService` và thử tích hợp Netron (tùy chọn). Lỗi khởi tạo tích hợp được ghi log ở mức debug và không làm hủy quá trình khởi động. Service chỉ mở pub/sub khi `pubSubEnabled` là true và chỉ bắt đầu gửi heartbeat khi không ở trong `clientMode`.
+`onStart(app)` của module khởi chạy `DiscoveryService` và thử tích hợp Netron tùy chọn. Lỗi khởi tạo tích hợp được ghi log ở mức debug và không làm gián đoạn quá trình khởi động. Service chỉ mở pub/sub khi `pubSubEnabled` là true và chỉ chạy heartbeat khi không ở chế độ `clientMode`.
 
-`onStop` dừng các heartbeat (được tuần tự hóa qua `PeriodicProbe`, trong đó các thay đổi đăng ký mới sẽ ghi đè các phản hồi đang xử lý đã lỗi thời), dọn dẹp mọi đăng ký ban đầu đang chờ, thử hủy đăng ký và hủy subscribe; `onDestroy` cũng chờ cùng luồng dừng này. Khi `DiscoveryModule.forRoot` tạo một Redis client độc lập từ `redisUrl` / `redisOptions`, nó bọc client đó bằng `onDestroy()` để Nexus chỉ ngắt các kết nối do module sở hữu (bao gồm cả khi rollback lúc khởi động) mà không đóng các client `TitanRedisModule` do bên gọi sở hữu. Bản thân `clientMode` không tự bật pub/sub. Service sẽ ở trạng thái kết thúc hoàn toàn sau khi dừng.
+`onStop` dừng các heartbeat (được tuần tự hóa qua `PeriodicProbe`, với các thay đổi đăng ký ghi đè lên các phản hồi đang xử lý đã lỗi thời), dọn dẹp mọi đăng ký ban đầu đang chờ, thử hủy đăng ký và hủy theo dõi; `onDestroy` cũng chờ trên cùng luồng dừng này. Khi `DiscoveryModule.forRoot` tạo một Redis client độc lập từ `redisUrl` / `redisOptions`, nó bọc client đó bằng `onDestroy()` để Nexus chỉ ngắt kết nối các kết nối do module sở hữu (bao gồm cả khi rollback lúc khởi động) mà không đóng các client `TitanRedisModule` thuộc sở hữu của bên gọi. `clientMode` tự nó không bật pub/sub. Service không thể tái sử dụng sau khi đã dừng.
 
 ### `titan-events` {#titan-events}
 
-Các service sự kiện khởi tạo trạng thái trong bộ nhớ và cơ chế discovery trong quá trình khởi động. `EventsService.onStart()` và `onStop()` hiện chỉ ghi log; `onStop` không chặn các lệnh emit mới hoặc chờ toàn bộ công việc của handler ứng dụng hoàn tất. `onDestroy()` xóa các subscription, tham chiếu listener và số liệu thống kê. Các service con về scheduler/history có cơ chế giải phóng riêng. Hãy dừng và chờ các producer sự kiện của bạn trước khi giải phóng container; không có đảm bảo về phát lại bền vững hay xả hết hàng đợi khi tắt.
+Các service sự kiện khởi tạo trạng thái trong bộ nhớ và discovery trong quá trình khởi động. `EventsService.onStart()` và `onStop()` hiện chỉ ghi log; `onStop` không chặn các lần emit mới hoặc chờ toàn bộ công việc của các handler ứng dụng. `onDestroy()` xóa các subscription, tham chiếu listener và số liệu thống kê. Các service con về scheduler/history có quy trình dọn dẹp riêng. Hãy dừng và chờ các producer sự kiện của bạn trước khi giải phóng container; không có đảm bảo phát lại bền vững hay xả hết hàng đợi khi tắt.
 
 ### `titan-health` {#titan-health}
 
-Các factory đăng ký các indicator. `HealthService` không có vòng lặp polling hay hook vòng đời nào; bên gọi tự kích hoạt các bước kiểm tra. Kết quả cache chỉ được tái sử dụng sau khi một lần kiểm tra đã hoàn tất. Các lệnh gọi đồng thời khi chưa có cache sẽ không được gộp lại. Các route HTTP probe thuộc quyền sở hữu của host; service Netron RPC tùy chọn là một giao diện tách biệt.
+Các factory đăng ký các indicator. `HealthService` không có vòng lặp polling hay hook vòng đời nào; bên gọi tự kích hoạt các lần kiểm tra. Khi bật caching, các lời gọi `check()` và `checkOne()` đồng thời sẽ gộp lại theo từng thế hệ cache (`cache.report` / `cache.reads`). Các route HTTP probe thuộc quyền sở hữu của host; Netron RPC service tùy chọn là một bề mặt tách biệt.
 
 ### `titan-lock` {#titan-lock}
 
-Lock service không có `onStop`, hook giải phóng tất cả hay sổ đăng ký mọi lease đã cấp. `withLock` tự giải phóng lease của nó trong khối `finally`; bên gọi ở mức thấp phải ghép đôi `acquireLock` với `releaseLock`. Hết hạn TTL là cơ chế khôi phục sau khi tiến trình chết. Lỗi gia hạn không thể cưỡng ép hủy bỏ mã ứng dụng tùy ý.
+Lock service không có `onStop`, hook giải phóng tất cả, hay danh sách đăng ký toàn bộ các lease đã cấp. `withLock` giải phóng lease của riêng nó trong khối `finally`; các bên gọi ở tầng thấp phải tự ghép cặp `acquireLock` với `releaseLock`. Hết hạn TTL là cơ chế phục hồi sau khi tiến trình chết. Lỗi gia hạn không thể cưỡng ép hủy bỏ mã ứng dụng tùy ý.
 
 ### `titan-metrics` {#titan-metrics}
 
-Factory của module gọi `MetricsService.start()` khi tạo provider. Nó khởi chạy thu thập dữ liệu tiến trình, flush định kỳ và các bộ đếm thời gian lưu trữ (retention). Cần truyền tường minh một orchestrator để thu thập dữ liệu của tiến trình con; các cờ RPC/custom không bổ sung thêm hook.
+Factory của module gọi `MetricsService.start()` khi khởi tạo provider. Nó bắt đầu thu thập chỉ số tiến trình, xả định kỳ và các bộ định thời lưu giữ (retention timers). Cần truyền tường minh một orchestrator để thu thập ở tiến trình con; các cờ RPC/tùy chỉnh không tự thêm hook.
 
-`onDestroy()` của provider sẽ await `stop()`: các bộ đếm thời gian dừng lại, collector được xả hết, các thao tác ghi trong hàng đợi được flush và các thao tác ghi bền vững đang chạy hoàn tất. `stop()` không chạy dọn dẹp theo chính sách retention. Một service được khởi tạo trực tiếp cần gọi và await `stop()` tường minh trước khi đóng kết nối lưu trữ.
+`onDestroy()` của provider chờ `stop()`: các bộ định thời dừng lại, collector được xả hết, các thao tác ghi đang xếp hàng được đẩy đi và các thao tác ghi bền vững đang chạy hoàn tất. `stop()` không chạy dọn dẹp retention. Một service được khởi tạo trực tiếp cần gọi `stop()` và `await` tường minh trước khi kết nối lưu trữ của nó đóng lại.
 
 ### `titan-notifications` {#titan-notifications}
 
-Các factory của provider xây dựng transport và sổ đăng ký kênh. `NotificationsService.onStart()` chờ transport sẵn sàng. `onStop()` của nó để trống; đừng mặc định rằng nó sẽ chặn các lệnh gửi mới hoặc chờ bên gọi hoàn tất. `onDestroy()` đóng các kênh, sau đó hủy transport.
+Các factory của provider dựng transport và registry kênh. `NotificationsService.onStart()` chờ transport sẵn sàng. `NotificationsService.onStop()` chờ `this.scheduledConsumer` và gọi `consumer?.unsubscribe(true)` (nó không chặn các lượt gửi mới hay xả các bên gọi tùy ý). `onDestroy()` tắt các kênh, rồi hủy transport.
 
-`forWorker()` chỉ đăng ký `NotificationWorkerService` và các cổng ứng dụng của nó. Host phải gọi `start(rawRedis, options?)`. `NotificationWorkerService` triển khai `onDestroy(): Promise<void>` ủy quyền cho `stop()` (phương thức này chặn `start()`, xả các lượt quét `PeriodicProbe` đã tuần tự hóa và vòng lặp consume, đồng thời reject sau 10 giây trong khi vẫn giữ khóa `start()` cho đến khi các lệnh gọi Redis đang chờ hoàn tất); các host quản lý Redis client thô bên ngoài DI vẫn nên await `stop()` trước khi đóng kết nối đó.
+`forWorker()` chỉ đăng ký `NotificationWorkerService` và các application port của nó. Host phải gọi `start(rawRedis, options?)`. `NotificationWorkerService` triển khai `onDestroy(): Promise<void>` ủy quyền cho `stop()` (phương thức này chặn `start()`, xả các lượt quét `PeriodicProbe` đã tuần tự hóa và vòng lặp tiêu thụ, và reject sau 10 giây trong khi vẫn giữ `start()` ở trạng thái bị chặn cho đến khi các lời gọi Redis đang chờ hoàn tất); các host quản lý trực tiếp Redis client thô bên ngoài DI vẫn nên `await` `stop()` trước khi đóng kết nối đó.
 
 ### `titan-pm` {#titan-pm}
 
-Constructor của `ProcessManager` khởi tạo các thành phần và bắt đầu vòng quét kiểm tra trạng thái sống. Công việc bắt đầu thông qua các thao tác `spawn`, `pool` và supervisor; module không có danh sách tiến trình tự động hay hook `onStart`.
+Constructor của `ProcessManager` khởi tạo các thành phần và bắt đầu vòng quét kiểm tra trạng thái sống. Công việc được bắt đầu thông qua các thao tác `spawn`, `pool` và supervisor; module không có danh sách tiến trình tự động hay hook `onStart`.
 
-Host phải await `ProcessManager.shutdown()` trong quá trình tắt. Hiện tại cả module lẫn manager đều chưa triển khai cầu nối `onStop`/`onDestroy` của Titan. Việc xử lý tín hiệu tiến trình là tùy chọn bật thông qua `handleSignals: true`; mặc định là tắt để ứng dụng toàn quyền kiểm soát tín hiệu. Quá trình tắt sẽ chặn công việc mới và xả/kết thúc các tài nguyên đang theo dõi. Cơ chế giám sát và tiếp nhận spawn được mô tả trong [PM](./pm.mdx).
+Host phải `await` `ProcessManager.shutdown()` trong quá trình tắt. Hiện tại cả module lẫn manager đều chưa triển khai cầu nối `onStop`/`onDestroy` của Titan. Việc xử lý tín hiệu tiến trình là tùy chọn bật qua `handleSignals: true`; mặc định tắt để ứng dụng có thể tự quản lý tín hiệu. `shutdown` chặn công việc mới và xả/chấm dứt các tài nguyên đang theo dõi. Cơ chế giám sát và tiếp nhận spawn được mô tả trong [PM](./pm.mdx).
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage` sở hữu một bộ đếm thời gian dọn dẹp dữ liệu hết hạn. `RateLimitService.destroy()` gọi `destroy()` của storage khi khả dụng; hãy gọi nó một cách tường minh để dọn dẹp. `onDestroy()` của service trong Titan hiện chỉ rút lại tham chiếu decorator ngữ cảnh chứ không gọi `destroy()`.
+`MemoryRateLimitStorage` sở hữu một bộ định thời dọn dẹp dữ liệu hết hạn. `RateLimitService.destroy()` gọi `destroy()` của storage khi có sẵn; hãy gọi tường minh để dọn dẹp. Hook `onDestroy()` của service trong Titan gọi `stopWaiting()` (từ chối các waiter đang xếp hàng qua `queue.destroy()` và rút tham chiếu decorator ngữ cảnh), nhưng vẫn không gọi `storage.destroy()`.
 
-Bộ lưu trữ Redis mượn client của nó và không tự đóng kết nối. Thành phần sở hữu client sẽ xử lý việc đóng kết nối. Đừng suy diễn cách dọn dẹp của Redis từ phương thức của bộ lưu trữ bộ nhớ.
+Redis storage mượn client của nó và không tự đóng kết nối đó. Bên sở hữu client chịu trách nhiệm đóng kết nối. Đừng suy diễn hành vi dọn dẹp của Redis từ phương thức của memory-storage.
 
 ### `titan-redis` {#titan-redis}
 
-Factory của provider trong module sẽ await `RedisManager.init()` để tạo các client và nạp script. `TitanRedisModule.onStop(app)` gọi `manager.destroy()` và đóng các client đã đăng ký thông qua luồng đóng có giới hạn thời gian của manager.
+Factory provider của module `await` `RedisManager.init()` để tạo các client và nạp script. `TitanRedisModule.onStop(app)` gọi `manager.destroy()` và đóng các client đã đăng ký thông qua đường dẫn đóng có giới hạn của manager.
 
-`RedisManager.onModuleInit` / `onModuleDestroy` tồn tại dành cho các host gọi tường minh các tên này. Titan không coi chúng là bí danh cho vòng đời riêng của mình; factory của module và `onStop` mới là luồng chuẩn của Titan.
+`RedisManager.onModuleInit` / `onModuleDestroy` tồn tại dành cho các host gọi tường minh các tên đó. Titan không coi chúng là bí danh cho vòng đời của riêng mình; factory của module và `onStop` mới là luồng chuẩn của Titan.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.onInit()` nạp các bản ghi bền vững có thể khôi phục, tìm kiếm các handler gắn decorator và gọi `onStart()` trừ khi `enabled: false`. Do đó các bộ đếm thời gian có thể được kích hoạt ngay trong quá trình khởi tạo. Một bản ghi đã tuần tự hóa nhưng không có handler khả dụng sẽ bị bỏ qua; cơ chế lưu trữ bền vững không tái tạo lại các closure JavaScript.
+`SchedulerService.onInit()` nạp các bản ghi đã lưu có thể khôi phục, phát hiện các handler được gắn decorator và gọi `onStart()` trừ khi `enabled: false`. Do đó các bộ định thời có thể được kích hoạt ngay trong pha khởi tạo. Một bản ghi đã tuần tự hóa không có handler gọi được sẽ bị bỏ qua; cơ chế lưu trữ bền vững không tái tạo lại các closure JavaScript.
 
-`onStop()` xóa các bộ đếm thời gian, yêu cầu hủy, chờ tối đa đến `shutdownTimeout` và flush dữ liệu lưu trữ bền vững. `onDestroy()` chờ dừng hoàn toàn rồi hủy các service lưu trữ/metrics. Việc hủy mang tính hợp tác: một tác vụ phớt lờ tín hiệu hủy có thể tiếp tục chạy quá thời gian chờ.
+`onStop()` xóa các bộ định thời, yêu cầu hủy, chờ tối đa `shutdownTimeout` và xả trạng thái lưu trữ bền vững. `onDestroy()` chờ quá trình dừng hoàn tất và hủy các service persistence/metrics. Cơ chế hủy mang tính hợp tác: một job phớt lờ tín hiệu hủy có thể tiếp tục chạy quá thời gian chờ.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Relay được khởi tạo trực tiếp. Host gọi `start()` để bật cơ chế flush theo bộ đệm và phát lại WAL, và await `stop()` sau khi đã dừng các producer telemetry. Lệnh dừng sẽ giải phóng bộ đệm, chờ gửi xong dữ liệu, ngắt kết nối transport và giải phóng WAL. Nó không đóng aggregator do bên gọi cung cấp hay thiết lập các subscription. Sau khi dừng, relay ở trạng thái kết thúc hoàn toàn; hãy tạo một thể hiện mới để khởi động lại.
+Relay được khởi tạo trực tiếp. Host gọi `start()` để bật đẩy dữ liệu theo buffer và phát lại WAL, và `await` `stop()` sau khi đã dừng các producer telemetry. `stop` giải phóng buffer, chờ quá trình gửi hoàn tất, ngắt kết nối transport và giải phóng WAL. Nó không đóng aggregator do bên gọi cung cấp hay cài đặt các subscription. Sau khi dừng, relay kết thúc vòng đời và không thể khởi động lại; hãy tạo một instance mới nếu muốn chạy lại.
 
 ### `titan-mailer` {#titan-mailer}
 
-Các factory của mailer khởi tạo service SMTP và tùy chọn xác minh kết nối. `MailerService.onDestroy()` ngừng tiếp nhận mới, xả các thao tác đã chấp nhận và đóng pool kết nối. Một mail worker tường minh phải dừng trước outbox, mailer và transport của nó.
+Các factory của mailer khởi tạo SMTP service và tùy chọn xác minh kết nối. `MailerService.onDestroy()` ngừng tiếp nhận tác vụ mới, xả hết các thao tác đã chấp nhận và đóng pool kết nối của nó. Một mail worker tường minh phải dừng trước outbox, mailer và transport của nó.
 
 ### `titan-storage` {#titan-storage}
 
-Titan gọi hàm khởi tạo của adapter đã chọn. Việc tạo thư mục gốc cục bộ được hoãn lại đến thao tác đầu tiên. Khởi tạo S3 sẽ tạo một client; `onDestroy()` sẽ hủy client đó. Việc dùng constructor trực tiếp đòi hỏi bên gọi tự quản lý vòng đời.
+Titan gọi bước khởi tạo của adapter được chọn. Việc tạo thư mục gốc cục bộ được trì hoãn đến thao tác đầu tiên. Khởi tạo S3 tạo một client; `onDestroy()` hủy client đó. Việc khởi tạo trực tiếp qua constructor đòi hỏi bên gọi tự quản lý vòng đời.
 
 ### `titan-lumen` {#titan-lumen}
 
-Module đăng ký `LumenService`, bộ lọc quyền truy cập và các provider chỉnh sửa trực tiếp. Service đọc tập dữ liệu (corpus) đã cấu hình theo yêu cầu; nó không có trình theo dõi chạy nền hay hook vòng đời nào do module quản lý. Tính năng lưu trữ biên soạn tùy chọn sử dụng database manager được inject. Xem [Lumen](../../lumen/overview.md).
+Module đăng ký `LumenService`, bộ lọc truy cập và các provider chỉnh sửa trực tiếp. Service đọc tập tài liệu đã cấu hình theo yêu cầu; nó không có trình theo dõi nền hay hook vòng đời do module quản lý. Tính năng lưu trữ biên soạn tùy chọn sử dụng database manager được inject vào. Xem [Lumen](../../lumen/overview.md).
 
 ## Các module tích hợp sẵn {#built-in-modules}
 
@@ -125,13 +125,13 @@ Module đăng ký `LumenService`, bộ lọc quyền truy cập và các provide
 
 ### `config` {#config}
 
-`ConfigService.onInit()` nạp các nguồn cấu hình, kiểm tra hợp lệ khi `validateOnStartup` được bật, và cài đặt trình theo dõi tệp khi `watchForChanges` được bật. `onStart()` chỉ ghi log. `onStop()` gỡ bỏ các trình theo dõi; `onDestroy()` gỡ lại lần nữa và xóa cache cùng các listener theo dõi thay đổi. Lỗi kiểm tra hợp lệ là một lỗi bad-request của Titan kèm chi tiết xác thực, không phải hợp đồng ngoại lệ Zod thô.
+`ConfigService.onInit()` nạp các nguồn cấu hình, kiểm tra hợp lệ khi bật `validateOnStartup`, và cài đặt trình theo dõi tệp khi bật `watchForChanges`. `onStart()` chỉ ghi log. `onStop()` gỡ bỏ các trình theo dõi; `onDestroy()` gỡ bỏ chúng một lần nữa và xóa cache/các listener thay đổi. Lỗi kiểm tra hợp lệ là một lỗi bad-request của Titan kèm chi tiết xác thực, không phải là ngoại lệ Zod thô.
 
 ### `logger` {#logger}
 
-`LoggerService` khởi tạo Pino, các processor và các transport đã cấu hình ngay trong constructor. Nó không có các hook `onInit`/`onStop`/`onDestroy`. Tác vụ tắt mặc định của `Application` sẽ gọi hàm bất đồng bộ `flush()` của nó; các logger được sở hữu trực tiếp cần gọi flush tường minh. Một sink vẫn có thể gặp lỗi hoặc chứa các thao tác ghi chưa được xác nhận, và hàm flush sẽ báo cáo điều này. Luồng stdout bất đồng bộ có cơ chế flush riêng khi tiến trình thoát. Việc buộc dừng đột ngột không thể đảm bảo truyền hết dữ liệu trong bộ đệm hay đóng các handle transport thuộc sở hữu của ứng dụng.
+`LoggerService` khởi tạo Pino, các bộ xử lý và các transport đã cấu hình ngay trong constructor. Nó không có hook `onInit`/`onStop`/`onDestroy`. Tác vụ tắt mặc định của `Application` gọi phương thức bất đồng bộ `flush()` của nó; các logger được sở hữu trực tiếp đòi hỏi phải gọi `flush` tường minh. Một sink vẫn có thể gặp lỗi hoặc chứa các thao tác ghi chưa được xác nhận, điều mà `flush` sẽ báo cáo lại. `stdout` bất đồng bộ có cơ chế flush khi thoát tiến trình riêng. Việc chấm dứt tiến trình cưỡng bức không thể đảm bảo phân phối hết buffer hoặc đóng các handle transport thuộc sở hữu của ứng dụng.
 
-## Tổng hợp lại — dòng thời gian khởi động và tắt đầy đủ {#putting-it-together--full-bootshutdown-timeline}
+## Tổng hợp lại — dòng thời gian khởi động/tắt đầy đủ {#putting-it-together--full-bootshutdown-timeline}
 
 ```mermaid
 sequenceDiagram
@@ -147,19 +147,19 @@ sequenceDiagram
   App->>Store: provider/module cleanup at declared boundary
 ```
 
-Sơ đồ trên thể hiện trình tự sở hữu, không phải thứ tự gói cố định. Các hook tắt ứng dụng phải await tường minh các tài nguyên được quản lý thủ công trong khi kết nối của chúng vẫn còn khả dụng.
+Sơ đồ trên thể hiện trình tự quyền sở hữu, không phải thứ tự cố định giữa các package. Các hook tắt ứng dụng phải `await` tường minh các tài nguyên tự quản lý trong khi kết nối của chúng vẫn còn sử dụng được.
 
-## Nguyên tắc thực hành {#practical-rules}
+## Các nguyên tắc thực hành {#practical-rules}
 
-- Đăng ký các cạnh phụ thuộc một cách tường minh; không thể suy diễn thứ tự chỉ từ văn bản mô tả.
-- Dừng các producer trước khi dừng các store và transport của chúng.
-- Await tường minh các thao tác `stop`, `shutdown`, `dispose` hoặc `flush` ở những nơi gói không có cầu nối vòng đời.
+- Đăng ký các cạnh phụ thuộc một cách tường minh; không thể suy diễn thứ tự từ mô tả bằng văn bản.
+- Dừng các producer trước khi dừng store và transport của chúng.
+- `await` tường minh các thao tác `stop`, `shutdown`, `dispose` hoặc `flush` ở những nơi package không có cầu nối vòng đời.
 - Coi việc hủy, việc một phương thức trả về và việc commit bền vững là những sự kiện khác nhau.
-- Kiểm thử quá trình tắt thông qua `Application`, bao gồm cả các thao tác ghi thất bại và công việc còn tồn đọng; việc gọi riêng lẻ một hook của service không xác minh được luồng xử lý của ứng dụng sở hữu.
+- Kiểm thử quá trình tắt thông qua `Application`, bao gồm cả các thao tác ghi lỗi và công việc còn tồn đọng; việc gọi riêng lẻ một hook của service không xác minh được luồng chạy của ứng dụng sở hữu.
 
 ## Xem thêm {#see-also}
 
-- [Ứng dụng / Vòng đời](../application/lifecycle.md) — giải thích ở cấp độ framework
-- [Ứng dụng / Tắt ứng dụng](../application/shutdown.md) — tín hiệu, timeout, xả tác vụ an toàn
+- [Application / Lifecycle](../application/lifecycle.md) — giải thích ở cấp độ framework
+- [Application / Shutdown](../application/shutdown.md) — tín hiệu, timeout, xả nhẹ nhàng
 - [Bản đồ module](./module-map.mdx) — thứ tự phụ thuộc quyết định thứ tự vòng đời
 - [Các mẫu tùy chọn](./options-patterns.mdx) — thời điểm các factory `onInit` chạy

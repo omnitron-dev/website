@@ -2,16 +2,17 @@
 sidebar_position: 1
 id: "it/titan/application/bootstrap"
 slug: "/it/docs/titan/application/bootstrap"
-title: "Avvio (Bootstrap)"
-description: "Come vengono eseguiti concretamente Application.create e start."
+title: "Avvio"
+description: "Come vengono eseguiti concretamente Application.create + start."
 locale: "it"
 canonicalId: "titan/application/bootstrap"
-canonicalSha256: "889eca110e40f07d"
+canonicalSha256: "03a8dc7481c1acf4"
 ---
 
-# Avvio (Bootstrap) {#bootstrap}
+# Avvio {#bootstrap}
 
-Il bootstrap è il ponte tra "ho una classe" e "ho un servizio in esecuzione". Tre passaggi, in quest'ordine.
+L'avvio (bootstrap) è il ponte tra "ho una classe" e "ho un servizio in
+esecuzione". Tre passaggi, in questo ordine.
 
 ```mermaid
 sequenceDiagram
@@ -60,36 +61,43 @@ createAndStartApp   // create + start in one call (see Step 2)
 ```
 
 > **`createApp` non è `Application.create`.** Sia la root del pacchetto sia
-> `@omnitron-dev/titan/application` esportano lo stesso sottile wrapper sincrono `createApp`
-> attorno al costruttore (`new Application(options)`). Non registra alcun modulo
-> principale, alcun modulo core né esegue l'auto-discovery — tali operazioni avvengono
-> all'interno della factory asincrona `Application.create` (oppure in modo lazy durante `start()`).
-> Utilizzare `Application.create({ modules: [...] })` quando si desidera il collegamento completo
-> fin da subito.
+> `@omnitron-dev/titan/application` esportano lo stesso wrapper sincrono sottile
+> `createApp` sopra il costruttore (`new Application(options)`). **Non**
+> registra un modulo principale, né moduli core, né esegue l'auto-discovery:
+> queste operazioni avvengono all'interno della factory asincrona `Application.create`
+> (oppure in modo lazy durante `start()`). Usa `Application.create({ modules: [...] })`
+> quando vuoi il wiring completo fin dall'inizio.
 
-Cosa accade all'interno di `create`:
+Cosa succede all'interno di `create`:
 
-1. **Istanza di `Application`** — `new Application(options)` costruisce
-   l'istanza con il relativo container, la macchina a stati del ciclo di vita, il
-   registro dei moduli e il coordinatore di shutdown.
-2. **Registrazione del modulo principale** — se è stata passata una classe modulo
-   come primo argomento, questa viene registrata.
-3. **Moduli core** — a meno che non sia impostato `disableCoreModules: true`,
-   vengono registrati `ConfigModule` e `LoggerModule`.
-4. **Auto-discovery** — se è impostato `autoDiscovery: true` o `scanPaths`,
-   i moduli vengono individuati dal filesystem (disattivato per impostazione predefinita).
-5. **Moduli aggiuntivi** — tutto ciò che si trova in `options.modules` viene
-   registrato successivamente; tutto ciò che si trova in `options.imports` viene importato
-   tramite token.
-6. **Provider a livello root** — se `options.providers` è impostato, un
-   modulo root sintetico li avvolge e registra ciascuno nel
-   container.
-7. **Inizializzazione eager dei singleton** — viene eseguito `container.eagerlyInitialize()`
-   in modo che le dipendenze cross-modulo siano risolvibili quando gli hook del ciclo di vita
-   vengono attivati.
+1. **Istanza di Application** — `new Application(options)` costruisce
+   l'istanza con il relativo container, la macchina a stati del ciclo di
+   vita, il registro dei moduli e il coordinatore di arresto.
+2. **Registrazione del modulo principale** — se hai passato una classe di
+   modulo come primo argomento, questa viene registrata.
+3. **Servizi core** — a meno che `disableCoreModules: true` non sia
+   impostato, vengono registrati `ConfigModule`, `LoggerModule` **e**
+   un'istanza singleton di `Netron` (`NETRON_TOKEN`, configurata da
+   `config.netron`).
+4. **Auto-discovery** — se `autoDiscovery: true` o `scanPaths` è impostato,
+   i moduli vengono individuati dal filesystem (disattivato per impostazione
+   predefinita).
+5. **Moduli aggiuntivi** — tutto ciò che è presente in `options.modules`
+   viene registrato subito dopo; tutto ciò che è presente in
+   `options.imports` viene importato tramite token.
+6. **Provider a livello root** — se `options.providers` è impostato, ogni
+   tupla `[token, providerDef]` viene registrata direttamente nel container
+   (senza `{ override: true }`, quindi la collisione con un token di modulo
+   esistente genera `DuplicateRegistrationError`).
+7. **Inizializzazione eager dei singleton** — viene eseguito
+   `container.eagerlyInitialize()`, che risolve i singleton eager (eseguendo
+   subito i loro hook `@PostConstruct` / `onInit()`: se `onInit()` di un
+   provider eager lancia un'eccezione, `Application.create()` stessa viene
+   rifiutata prima che si arrivi a `app.start()`).
 
-Dopo che `create` restituisce il risultato, il container è completamente cablato ma **nessun
-hook del ciclo di vita è stato ancora eseguito**. Lo stato è `Created`.
+Dopo che `create` ha restituito il risultato, il container è collegato e i
+provider eager sono inizializzati, mentre gli hook `onStart` dei moduli non
+sono ancora stati eseguiti. Lo stato è `Created`.
 
 ## Passaggio 2 — `app.start()` {#step-2--appstart}
 
@@ -97,49 +105,53 @@ hook del ciclo di vita è stato ancora eseguito**. Lo stato è `Created`.
 await app.start();
 ```
 
-Cosa accade, in ordine:
+Cosa succede, in ordine:
 
-1. **Transizione di stato** — `Created → Starting`. La macchina a stati del ciclo di vita
-   assume il controllo.
+1. **Transizione di stato** — `Created → Starting`. La macchina a stati del
+   ciclo di vita assume il controllo.
 2. **Fase `onInit` (provider)** — ogni provider che implementa `OnInit`
-   (o dispone di un metodo `@PostConstruct`) viene eseguito in **ordine di dipendenza**.
-3. **Fase `onStart` (moduli e hook dell'app)** — ogni classe `@Module` registrata
-   che implementa `onStart(app)` viene eseguita in ordine di dipendenza dei moduli, seguita
-   dalle callback `app.onStart()`. (Nexus DI **non** chiama `onStart()` sui
-   singoli provider `@Injectable()` / `@Service()` — consultare
-   [Ciclo di vita](./lifecycle.md).)
+   (o ha un metodo `@PostConstruct`) viene eseguito in **ordine di
+   dipendenza**.
+3. **Fase `onStart` (moduli e hook dell'app)** — ogni classe `@Module`
+   registrata che implementa `onStart(app)` viene eseguita nell'ordine di
+   dipendenza dei moduli, seguita dalle callback `app.onStart()`. (Nexus DI
+   **non** invoca `onStart()` sui singoli provider `@Injectable()` /
+   `@Service()` — consulta [Ciclo di vita](./lifecycle.md).)
 4. **Transizione di stato** — `Starting → Started`.
 
-Dopo la risoluzione di `start`, i provider hanno eseguito `onInit` e i moduli hanno eseguito
-`onStart`. L'applicazione è **attiva**.
+Dopo che `start` si è risolta, i provider hanno eseguito `onInit` e i moduli
+hanno eseguito `onStart`. L'applicazione è **attiva**.
 
-> **Nota implementativa.** Le fasi precedenti costituiscono il *contratto* garantito
-> dal framework, non una corrispondenza letterale 1:1 dell'ordine delle chiamate all'interno di
-> `_doStart`. In pratica il container Nexus attiva la maggior parte degli hook
-> `onInit` / `@PostConstruct` dei provider durante l'inizializzazione eager dei singleton
-> eseguita all'interno di `Application.create` (oltre a un passaggio finale di
-> `container.initialize()` in coda a `start`), mentre gli hook `onStart` dei moduli
-> vengono eseguiti durante `start`. Ciò su cui si può fare affidamento: l'`onInit` di un provider
-> si completa prima del proprio `onStart`, ed entrambi rispettano l'ordine delle
-> dipendenze. Non dipendere dall'intercalazione temporale assoluta (wall-clock)
-> delle fasi di provider non correlati.
+> **Nota implementativa.** Le fasi sopra descritte rappresentano il *contratto*
+> garantito dal framework, non una corrispondenza letterale 1:1 dell'ordine
+> di chiamata all'interno di `_doStart`. In pratica, il container Nexus esegue
+> la maggior parte degli hook `onInit` / `@PostConstruct` dei provider durante
+> l'inizializzazione eager dei singleton eseguita all'interno di
+> `Application.create` (oltre a un passaggio finale di
+> `container.initialize()` alla fine di `start`), mentre gli hook `onStart`
+> dei moduli vengono eseguiti durante `start`. Ciò su cui puoi fare
+> affidamento è che `onInit` di un provider si completa prima del proprio
+> `onStart`, ed entrambi rispettano l'ordine di dipendenza. Non fare
+> affidamento sull'interleaving temporale assoluto tra le fasi di provider
+> non correlati.
 
-Un errore in qualsiasi fase interrompe l'avvio, esegue il rollback dei moduli che
-hanno raggiunto `onStart` (in ordine inverso) tramite il rispettivo `onStop`, effettua il dispose del
-container, passa allo stato `Failed` e rigetta con l'errore
-originale.
+Un errore in qualsiasi fase interrompe l'avvio, esegue il rollback dei moduli
+che hanno raggiunto `onStart` (in ordine inverso) tramite il rispettivo
+`onStop`, rilascia il container, effettua la transizione a `Failed` e rigetta
+la promise con l'errore originale.
 
-## Passaggio 3 — in esecuzione {#step-3--running}
+## Passaggio 3 — esecuzione {#step-3--running}
 
-Tra `start` e `stop`, l'applicazione non compie quasi nulla
-autonomamente. Il kernel resta in attesa, in ascolto di:
+Tra `start` e `stop`, l'applicazione di per sé non fa quasi nulla. Il kernel
+rimane in attesa, in ascolto di:
 
 - Una chiamata a `stop()`.
-- Un segnale OS associato (`SIGTERM`, `SIGINT`, `SIGHUP`).
-- Un'eccezione non catturata o una rejection non gestita (configurabile).
+- Un segnale del sistema operativo associato (`SIGTERM`, `SIGINT`, `SIGHUP`).
+- Un'eccezione non catturata o una promise rejection non gestita (configurabile).
 
-Quando uno di questi eventi si verifica, il kernel passa allo stato `Stopping` ed
-esegue il coordinatore di shutdown (vedere [Shutdown](./shutdown.md)).
+Quando si verifica uno di questi eventi, il kernel effettua la transizione a
+`Stopping` ed esegue il coordinatore di arresto (consulta
+[Arresto](./shutdown.md)).
 
 ## Varianti utili {#useful-variants}
 
@@ -166,15 +178,15 @@ createAndStartApp(options?: {
 }): Promise<IApplication>;
 ```
 
-La funzione chiama `createApp(...)`, registra tutti i moduli nell'elenco
-tramite `app.use()`, quindi attende `app.start()`. Da usare quando non
-serve lo stato intermedio `Created`.
+La funzione invoca `createApp(...)`, registra eventuali moduli nell'elenco
+tramite `app.use()`, quindi attende `app.start()`. Usala quando non hai
+bisogno dello stato intermedio `Created`.
 
 ### `titan()` — il punto di ingresso più semplice {#titan--the-simplest-entry-point}
 
 La Simple API in `@omnitron-dev/titan/application` (l'export predefinito di
-`@omnitron-dev/titan/application`; la root del pacchetto `@omnitron-dev/titan` non ha
-alcun export predefinito) incapsula tutto:
+`@omnitron-dev/titan/application`; la root del pacchetto `@omnitron-dev/titan`
+non ha un export predefinito) racchiude tutto:
 
 ```typescript
 import titan from '@omnitron-dev/titan/application';
@@ -186,26 +198,30 @@ const app = await titan(AppModule);
 const appFromConfig = await titan({ port: 3000, redis: 'localhost:6379' });
 ```
 
-Valori predefiniti intelligenti: logging leggibile (pretty) in sviluppo, JSON in produzione,
-graceful shutdown abilitato, percorsi di scansione configurati. Ideale per prototipi e piccole app;
-per gli stack di produzione, utilizzare esplicitamente `Application.create` affinché la
-configurazione sia visibile.
+Valori predefiniti intelligenti: logging leggibile in sviluppo, JSON in
+produzione, graceful shutdown abilitato, percorsi di scansione configurati.
+Usala per prototipi e piccole applicazioni; per gli stack di produzione,
+utilizza esplicitamente `Application.create` così che la configurazione sia
+ben visibile.
 
-## Diagnostica di bootstrap {#bootstrap-diagnostics}
+## Diagnostica di avvio {#bootstrap-diagnostics}
 
-Impostare `debug: true` o `logging: { level: 'debug' }` per visualizzare ciascuna fase
-nei log strutturati. Cercare i campi `phase` e `provider` per
+Imposta `debug: true` oppure `logging: { level: 'debug' }` per vedere
+ciascuna fase nel log strutturato. Cerca i campi `phase` e `provider` per
 tracciare l'ordine del ciclo di vita.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Chiamare `start` due volte.** Dopo il primo avvio riuscito è una no-op,
-  ma fare affidamento sull'idempotenza nasconde i bug.
-- **Eseguire logging dai costruttori.** I costruttori vengono eseguiti durante la risoluzione
-  del container, prima che `LoggerModule` sia stato completamente avviato. Utilizzare invece `onInit`
-  o `onStart`.
-- **Aprire connessioni nei costruttori.** I costruttori devono essere
-  leggeri. Aprire le risorse costose in `onStart`.
-- **Catturare gli errori di `start` e continuare.** Un `start` fallito
-  lascia l'app nello stato `Failed`. Rilanciare l'errore e lasciare che sia il supervisor
-  a riavviare il processo.
+- **Chiamare `start` due volte.** Una volta che `app.state === 'started'`,
+  una seconda chiamata a `app.start()` lancia `Conflict` (`409` —
+  `'Application is already started or starting'`); solo le chiamate
+  concorrenti effettuate mentre l'app è ancora in `Starting` confluiscono
+  sulla promise di avvio in corso.
+- **Eseguire logging dai costruttori.** I costruttori vengono eseguiti
+  durante la risoluzione del container, prima che `LoggerModule` sia
+  completamente avviato. Usa invece `onInit` o `onStart`.
+- **Aprire connessioni nei costruttori.** I costruttori dovrebbero essere
+  leggeri. Apri le risorse costose in `onStart`.
+- **Catturare gli errori di `start` e proseguire.** Un `start` fallito
+  lascia l'app nello stato `Failed`. Rilancia l'errore e lascia che il
+  supervisore riavvii il processo.

@@ -6,12 +6,14 @@ title: "4. Interface frontend"
 description: "Vite + React + Prism + netron-react avec typage de bout en bout."
 locale: "fr"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
 # Étape 4 — Interface frontend {#step-4-frontend}
 
-À la fin de cette étape : une application React qui gère la connexion et liste les utilisateurs à l'aide du contrat de service du backend — sans génération de code.
+À l'issue de cette étape : une application React qui connecte les utilisateurs et
+en affiche la liste en utilisant le contrat de service backend — sans génération
+de code.
 
 ## Initialiser le frontend {#scaffold-the-frontend}
 
@@ -22,7 +24,8 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — ajoutez les dépendances (notez que `@omnitron-dev/prism` nécessite React 19 en tant que dépendance paire) :
+`apps/web/package.json` — ajoutez les dépendances (notez que `@omnitron-dev/prism`
+requiert React 19 comme dépendance paire) :
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
@@ -31,7 +34,10 @@ cd ../..
 
 ## Partager les types de service {#share-the-service-types}
 
-Partagez les contrats de l'application dans un paquet du workspace. La vue en liste a besoin de l'identifiant, du nom et de l'adresse e-mail de chaque utilisateur. La réponse de connexion transporte en plus les rôles de l'appelant.
+Partagez les contrats de l'application dans un paquet du workspace. La vue de
+liste a besoin de l'identifiant (`id`), du nom (`name`) et de l'adresse e-mail
+(`email`) de chaque utilisateur. La réponse de connexion transporte en plus les
+rôles de l'appelant.
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -72,14 +78,16 @@ export interface UsersService {
 }
 ```
 
-Ajoutez les déclarations de types aux deux applications depuis la racine du workspace.
+Ajoutez les déclarations de types aux deux applications depuis la racine du
+workspace.
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-Dans `apps/api/`, conservez les méthodes de l'étape 2 et vérifiez la conformité de la classe avec le contrat partagé.
+Dans `apps/api/`, conservez les méthodes de l'étape 2 et vérifiez la classe par
+rapport au contrat partagé.
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -92,9 +100,9 @@ export class UsersService implements UsersServiceContract {
 ```
 
 Le serveur de développement Vite et l'API utilisent des ports différents. Dans
-`apps/web/vite.config.ts`, ajoutez ce champ à l'objet `defineConfig`
-existant. Le navigateur envoie les requêtes vers l'origine web et Vite
-transmet le chemin Netron au serveur local.
+`apps/web/vite.config.ts`, ajoutez ce champ à l'objet `defineConfig` existant.
+Le navigateur envoie les requêtes vers l'origine web et Vite transmet le chemin
+Netron au serveur local.
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
@@ -102,7 +110,8 @@ const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 
 Déclarez `server` au-dessus de la configuration et incluez-le aux côtés du
 plugin React dans `defineConfig({ plugins: [react()], server })`. Le
-[déploiement](./06-deploy.md) définit `VITE_API_URL` avec le chemin de production.
+[déploiement](./06-deploy.md) définit `VITE_API_URL` avec le chemin de
+production.
 
 ## Le client {#the-client}
 
@@ -120,7 +129,7 @@ export const client = new NetronReactClient({
 });
 ```
 
-## Fournisseurs {#providers}
+## Fournisseurs (Providers) {#providers}
 
 `apps/web/src/main.tsx` :
 
@@ -280,7 +289,7 @@ Ouvrez `http://localhost:5173/` :
 2. Saisissez `admin@example.com` et le mot de passe initialisé à l'étape 3.
 3. Vous êtes redirigé vers `/` — la liste des utilisateurs s'affiche.
 
-## Observer la propagation des types {#note-the-type-flow}
+## Observer le flux des types {#note-the-type-flow}
 
 Lorsque vous appelez :
 
@@ -290,18 +299,18 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` est de type `User[] | undefined` — typé à partir du contrat partagé.
-Supprimez `email` de l'interface partagée `User` et `u.email` dans la liste
-échouera à la vérification de type. Restaurez le champ et relancez le build web.
+`data` est typé `User[] | undefined` — déduit du contrat partagé. Supprimez
+`email` de l'interface partagée `User` et `u.email` dans la liste échouera à la
+vérification de types. Restaurez le champ et relancez le build web.
 
 ## Vérifier le contrôle d'accès {#verify-auth-gating}
 
-Remplacez `admin@example.com` par un utilisateur non administrateur ; vous verrez
-`FORBIDDEN` renvoyé par le backend, exposé en tant qu'`error` dans le
-hook `useQuery`. Pour les visiteurs sans session, le fallback d'`AuthGuard` rend
-`Navigate` pour ouvrir `/sign-in`. L'API applique le rôle indépendamment.
+Remplacez `admin@example.com` par un utilisateur non administrateur ; le backend
+renverra `FORBIDDEN`, remonté sous forme d'`error` dans le hook `useQuery`. Pour
+les visiteurs sans session, le composant de repli de `AuthGuard` rend `Navigate`
+pour ouvrir `/sign-in`. L'API applique le contrôle du rôle indépendamment.
 
-## Valider les changements {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -313,6 +322,6 @@ git commit -m "step 4: React UI with end-to-end types"
 | Symptôme | Solution |
 | -------- | -------- |
 | Erreur CORS | Servez les clients et l'API depuis une même origine ou configurez `cors.origin` du transport HTTP avec l'origine exacte de l'application web. |
-| `data` typé en `unknown` | Vérifiez que `@my-platform/api-contracts` est installé dans `apps/web` |
-| `useService` indéfini | Vérifiez que `<NetronProvider client={client}>` englobe `<App>` |
-| La connexion réussit mais la liste renvoie une erreur 401 | Le gestionnaire d'authentification ne joint pas le jeton ; vérifiez l'ordre d'`AuthProvider` dans les fournisseurs |
+| `data` typé comme `unknown` | Vérifiez que `@my-platform/api-contracts` est installé dans `apps/web` |
+| `useService` non défini | Vérifiez que `<NetronProvider client={client}>` enveloppe `<App>` |
+| La connexion réussit mais la liste renvoie 401 | Le gestionnaire d'authentification n'attache pas le jeton ; partagez une seule instance `AuthenticationClient` entre `NetronReactClient({ auth: { client: auth } })` et `<AuthProvider client={auth}>` |

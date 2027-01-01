@@ -13,7 +13,7 @@ Titan's decorators come from two locations:
 | Import path                            | Surface                                                     |
 | -------------------------------------- | ----------------------------------------------------------- |
 | `@omnitron-dev/titan`                  | Core set: `Service`, `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`, `Module`, `PostConstruct`, `PreDestroy` |
-| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, and custom decorator helpers (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions`) |
+| `@omnitron-dev/titan/decorators`       | Full set: all of the above plus `Public`, `Auth`, `RateLimit`, `Cache`, `Scoped`, `Request`, `Global`, `Lazy`, `InjectAll`, `InjectMany`, `ConditionalInject`, `Value`, `InjectEnv`, `InjectConfig`, `Memoize`, `Retry`, `Deprecated`, `Validate`, `Contract`, `NoValidation`, `ValidateInput`, `ValidateOutput`, `WithValidationOptions`, `contract`, `Contracts`, `contractBuilder`, `Timeout`, `TimeoutError`, `Retryable`, `Log`, `Monitor`, and custom decorator helpers (`createDecorator`, `createMethodInterceptor`, `createPropertyInterceptor`, `createParameterizedDecorator`, `combineDecorators`, `getCustomMetadata`, `getAllCustomMetadata`, `hasDecorator`, `getDecoratorOptions` — note `CustomDecoratorConfig.hooks.onResolve` is not implemented at runtime in `v0.4.46`) |
 
 For day-to-day code, import the core set from the main entry. Reach
 for the `/decorators` subpath when you need the extras.
@@ -252,36 +252,59 @@ async findById(id: string) { /* … */ }
 
 ### `@Validate({ input, output })` and `@Contract(contract)` {#validateschema-options-and-contractcontract}
 
-Validate input (and optionally output) against Zod schemas.
+Attach Zod schemas to a service class (`@Contract`) or individual methods
+(`@Validate`, `@ValidateInput`, `@ValidateOutput`):
 
 ```typescript
-import { z } from '@omnitron-dev/titan/validation';
-import { Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service, Validate, ValidateInput } from '@omnitron-dev/titan/decorators';
 
-@Public()
-@Validate({ input: CreateUserSchema })
-async create(input: z.infer<typeof CreateUserSchema>) {
-  // input is parsed and trusted here.
+const UsersContract = contract(
+  {
+    create:   { input: CreateUserSchema },
+    findById: { input: FindByIdInput, output: UserSchema },
+  },
+  { name: 'users', version: '1.0.0' },
+);
+
+// Place @Contract ABOVE @Service (or pass @Service({ name, version, contract })).
+// Netron RPC dispatch automatically validates `contract.input` (failing with 400 INVALID_ARGUMENT).
+@Contract(UsersContract)
+@Service('users@1.0.0')
+class UsersService {
+  @Public()
+  async create(input: z.infer<typeof CreateUserSchema>) {
+    // input has been validated against UsersContract.methods.create.input.
+  }
+
+  // @Validate / @ValidateInput / @ValidateOutput record method metadata;
+  // enforce them (and `output` / `stream` schemas, throwing 422 ValidationError)
+  // via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
+  @ValidateInput(CreateUserSchema)
+  async createLocal(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+
+  @Validate({ input: FindByIdInput, output: UserSchema })
+  async findByIdLocal(input: { id: string }) { /* … */ }
 }
-
-// Input-only shorthand — equivalent to @Validate({ input: schema })
-@Public()
-@ValidateInput(CreateUserSchema)
-async createAlt(input: z.infer<typeof CreateUserSchema>) { /* … */ }
-
-@Public()
-@Validate({ input: FindByIdInput, output: UserSchema })
-async findById(input: { id: string }) { /* input and output validated */ }
 ```
 
-`@Validate` is a **method** decorator. It takes a `MethodContract`
-options object (`{ input?, output?, errors?, stream?, options? }`)
-of Zod schemas — not a bare schema, and not a parameter decorator.
+> **Automatic RPC dispatch vs `ValidationMiddleware`:** In `v0.4.46`, Netron RPC
+> dispatch enforces **only** class-level `@Contract(...)` `input` schemas
+> (throwing `TitanError` `400 INVALID_ARGUMENT`). Place `@Contract` **above**
+> `@Service` (or pass `contract` inside `@Service({ name, version, contract })`)
+> so WebSocket / TCP / Unix transports receive the contract metadata. Method
+> decorators (`@Validate`, `@ValidateInput`, `@ValidateOutput`, `@NoValidation`,
+> `@WithValidationOptions`) and `output`/`stream` checks run only when wrapped
+> via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` /
+> `wrapService` / `wrapMethod`) from `@omnitron-dev/titan/validation`.
 
-Other validation exports from `@omnitron-dev/titan/decorators`: `ValidateInput`,
-`ValidateOutput`, `NoValidation`, `WithValidationOptions`, `Contract`
-(class-level decorator), `contract` (builder), and `Contracts` (namespace of
-contract templates such as `Contracts.crud(...)`).
+`@Validate` is a **method** decorator taking a `MethodContract` object
+(`{ input?, output?, errors?, stream?, options? }`) — not a bare schema and not
+a parameter decorator. Other validation exports from
+`@omnitron-dev/titan/decorators`: `ValidateInput`, `ValidateOutput`,
+`NoValidation`, `WithValidationOptions`, `Contract`, `contract`,
+`contractBuilder`, and `Contracts` (namespace of templates such as
+`Contracts.crud(...)`).
 
 → [Validation](../validation/overview.md)
 
@@ -361,8 +384,8 @@ Inject all providers registered against a multi-token.
 
 ### `@ConditionalInject(token, condition, fallback?)` {#conditionalinject}
 
-Conditionally injects `token` when `condition(context)` holds, otherwise falling
-back to `fallback`.
+Conditionally injects `token` when the zero-argument predicate
+`condition(): boolean` returns `true`, otherwise falling back to `fallback`.
 
 ### `@Value(path, default?)`, `@InjectEnv(key, default?)`, `@InjectConfig(path)` {#valuepath-default-injectenvkey-default-injectconfigpath}
 
@@ -403,9 +426,13 @@ Equivalent to implementing `OnInit` / `OnDestroy` interfaces. See
 Distinguish **metadata decorators** from **wrapping interceptors**:
 
 - `@Public`, `@Auth`, `@RateLimit`, `@Cache`, and `@Validate` only call
-  `Reflect.defineMetadata(...)`. Stacking them in any order produces the exact
-  same metadata; call-time execution order is determined by Netron's request
-  pipeline, not by declaration order.
+  `Reflect.defineMetadata(...)`. Stacking method metadata decorators in any
+  order produces the exact same metadata; call-time execution order is
+  determined by Netron's request pipeline, not by declaration order. (For
+  class-level validation, place `@Contract(...)` **above** `@Service(...)` — or
+  pass `contract` in `@Service({ name, version, contract })` — because class
+  decorators evaluate bottom-up and `@Contract` merges into existing
+  `'netron:service'` metadata.)
 - Wrapping interceptors built with `createMethodInterceptor` (`@Memoize`,
   `@Retry`, `@Retryable`, `@Timeout`, `@Log`, `@Monitor`, `@Deprecated`) wrap
   `descriptor.value`, so the outermost wrapper runs first on entry and last on

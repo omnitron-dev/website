@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "it/titan/logging/overview"
 slug: "/it/docs/titan/logging/overview"
 title: "Sistema di logging"
-description: "Logging strutturato basato su pino con logger figli, trasporti e processori."
+description: "Logging strutturato basato su pino con child logger, transport e processor."
 locale: "it"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "5fa5c172ad32410a"
+canonicalSha256: "1c3df92c5ea9f048"
 ---
 
 # Sistema di logging {#logging}
 
-`LoggerModule` è uno dei due moduli core caricati automaticamente con ogni
-app Titan (l'altro è `ConfigModule`). Disabilitalo con
-`disableCoreModules: true` se devi fornire il tuo.
+`LoggerModule` è uno dei servizi core caricati automaticamente con ogni
+applicazione Titan (insieme a `ConfigModule` e al singleton `Netron` `NETRON_TOKEN`).
+Disabilitalo con `disableCoreModules: true` se hai bisogno di fornire un'implementazione personalizzata.
 
 ```typescript
 import {
@@ -64,15 +64,15 @@ interface ILogger {
 }
 ```
 
-> **Sei livelli.** `ILogger` espone il set completo di Pino —
+> **Sei livelli.** `ILogger` espone l'intero set di Pino —
 > `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` è
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
 > **Firme object-first.** Seguendo Pino v9, passa **prima** i dati
-> strutturati, poi il messaggio: `logger.info({ userId }, 'login')`.
-> Funziona anche una chiamata con una semplice stringa: `logger.info('login')`.
+> strutturati e poi il messaggio: `logger.info({ userId }, 'login')`.
+> Funziona anche una chiamata con sola stringa: `logger.info('login')`.
 
-## Utilizzo minimo {#the-minimal-usage}
+## L'utilizzo minimale {#the-minimal-usage}
 
 ```typescript
 import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
@@ -98,18 +98,18 @@ Output (JSON, con formattazione pino):
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
 ```
 
-## Perché un logger strutturato {#why-a-structured-logger}
+## Perché usare un logger strutturato {#why-a-structured-logger}
 
 Tre motivi:
 
 1. **Ricercabilità.** Una riga di log è un oggetto JSON con campi
-   con nome. `level=error service=users method=findById userId=u_42`
-   è interrogabile; una stringa di testo libero non lo è.
-2. **Propagazione del contesto.** Un logger figlio eredita il contesto
-   del padre. Un logger con scope di richiesta etichetta automaticamente ogni log
-   con il trace ID, lo user ID e il call ID.
-3. **Prestazioni.** Pino è asincrono ed evita la serializzazione
-   JSON nell'hot path.
+   nominati. `level=error service=users method=findById userId=u_42`
+   è interrogabile tramite query; una stringa di testo libero no.
+2. **Propagazione del contesto.** Un child logger eredita il contesto
+   del genitore. Un logger con scope di richiesta etichetta automaticamente
+   ogni log con il trace ID, lo user ID e il call ID.
+3. **Prestazioni.** Pino è asincrono ed evita la serializzazione JSON
+   nel percorso critico.
 
 ## Impostazione del livello {#setting-the-level}
 
@@ -119,18 +119,18 @@ LoggerModule.forRoot({
 })
 ```
 
-Sovrascritture del livello per singolo contesto tramite logger figli (`child` accetta
-un oggetto di opzioni che include `level` su pino).
+Sovrascritture del livello per singolo contesto tramite child logger (`child` accetta
+un oggetto di opzioni che in pino include `level`).
 
-## Formato di output (JSON, o pretty in sviluppo) {#output-format-json-or-pretty-in-dev}
+## Formato di output (JSON o pretty in sviluppo) {#output-format-json-or-pretty-in-dev}
 
 Per impostazione predefinita il logger scrive **JSON strutturato**, un record per riga —
-ciò che si aspettano i log shipper (Loki, ELK, Datadog). Mantieni questa impostazione in produzione.
+esattamente ciò che si aspettano i log shipper (Loki, ELK, Datadog). Mantieni questa impostazione in produzione.
 
 Per un output locale più leggibile, imposta `prettyPrint` (o l'alias `pretty`,
-oppure la chiave ConfigService `logger.prettyPrint`). Il logger utilizzerà quindi
+oppure la chiave `logger.prettyPrint` di ConfigService). Il logger utilizzerà quindi
 [`pino-pretty`](https://github.com/pinojs/pino-pretty) — una dipendenza
-dichiarata — come destinazione stdout, producendo righe colorate e
+dichiarata — come destinazione su stdout, producendo righe colorate e
 leggibili. pino-pretty scrive direttamente su fd 1:
 
 ```typescript
@@ -145,15 +145,17 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` sceglie l'output pretty quando `prettyPrint === true`, quando
-l'alias `pretty` è true, oppure quando l'ambiente è `development` e
-nessuno dei due flag è esplicitamente `false`; altrimenti rimane su JSON
-strutturato (il ramo `prettyPrint` di `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`).
-Lascialo disattivato (JSON) in produzione in modo che i log shipper possano analizzare ogni riga.
+`LoggerService` sceglie l'output pretty (`prettyDecision()`) **solo quando stdout
+è un TTY (`process.stdout.isTTY === true`)** e `prettyPrint === true`,
+`pretty === true` oppure `environment === 'development'` (con nessuno dei due flag impostato a
+`false`). Quando stdout **non** è un TTY (pipe, daemon, container Docker
+senza TTY), `LoggerService` rifiuta sempre l'output pretty e mantiene il
+JSON strutturato (registrando un avviso una tantum se l'output pretty era stato richiesto
+esplicitamente). I timestamp in modalità pretty usano UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Lascia disattivato l'output pretty in produzione affinché i log shipper possano analizzare ogni riga.
 
-Puoi comunque reindirizzare l'output JSON tramite pipe attraverso `pino-pretty` esternamente se
-preferisci (`node dist/main.js | npx pino-pretty`), poiché il JSON del logger
+Se preferisci, puoi comunque reindirizzare l'output JSON attraverso `pino-pretty` esternamente
+(`node dist/main.js | npx pino-pretty`), poiché il JSON prodotto dal logger
 è compatibile con `pino-pretty`.
 
 ## Decoratori {#decorators}
@@ -163,7 +165,7 @@ import { Logger, Log, Monitor } from '@omnitron-dev/titan/module/logger';
 
 @Service({ name: 'users' })
 class UsersService {
-  @Logger() private readonly logger!: ILogger;          // property injection
+  @Logger() private readonly logger!: ILogger;          // lazy property injection
 
   @Public()
   @Log()                                                 // auto-log entry/exit
@@ -175,10 +177,16 @@ class UsersService {
 }
 ```
 
+`@Logger(name?)` risolve `LOGGER_SERVICE_TOKEN` **in modo lazy** tramite il riferimento inverso
+al container al primo accesso alla proprietà e associa `name || this.constructor.name`.
+Se la proprietà viene letta all'interno del costruttore *prima* che il container venga associato
+all'istanza, restituisce un null logger non memorizzato nella cache (le letture successive alla costruzione
+risolvono e memorizzano nella cache il vero child logger).
+
 ## Integrazione con il tracing {#integration-with-tracing}
 
-Se è attivo un contesto di traccia, ogni riga di log nello stesso scope
-asincrono può includere `traceId` e `spanId`. Configuralo tramite un
+Se è attivo un contesto di trace, ogni riga di log nello stesso scope
+asincrono può includere `traceId` e `spanId`. Collega questa funzionalità tramite un
 `ILogProcessor` che legge `currentTrace()`:
 
 ```typescript
@@ -199,7 +207,7 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Correla i log tra i servizi tramite `traceId` nel tuo aggregatore di log.
+Correla i log tra i diversi servizi tramite `traceId` nel tuo aggregatore di log.
 
 ## Helper {#helpers}
 
@@ -213,12 +221,12 @@ Correla i log tra i servizi tramite `traceId` nel tuo aggregatore di log.
 | ------------------------------ | ------------------------------------ |
 | `LOGGER_TOKEN`                 | L'`ILogger` predefinito              |
 | `LOGGER_SERVICE_TOKEN`         | Il wrapper `LoggerService`           |
-| `LOGGER_OPTIONS_TOKEN`         | Pacchetto di opzioni risolte         |
-| `LOGGER_TRANSPORTS_TOKEN`      | Trasporti registrati                 |
-| `LOGGER_PROCESSORS_TOKEN`      | Processori registrati                |
+| `LOGGER_OPTIONS_TOKEN`         | Il bundle di opzioni risolte         |
+| `LOGGER_TRANSPORTS_TOKEN`      | I transport registrati               |
+| `LOGGER_PROCESSORS_TOKEN`      | I processor registrati               |
 
 ## Approfondimenti {#read-on}
 
-- [Trasporti](./transports.md) — destinazioni collegabili.
-- [Processori](./processors.md) — pipeline di trasformazione / filtro.
-- [Logger figli](./child-loggers.md) — contesto associato.
+- [Transport](./transports.md) — destinazioni collegabili.
+- [Processor](./processors.md) — pipeline di trasformazione / filtro.
+- [Child Logger](./child-loggers.md) — contesto associato.

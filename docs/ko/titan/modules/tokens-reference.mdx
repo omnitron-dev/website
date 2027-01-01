@@ -3,25 +3,26 @@ sidebar_position: 3
 id: "ko/titan/modules/tokens-reference"
 slug: "/ko/docs/titan/modules/tokens-reference"
 title: "토큰 및 RPC 레퍼런스"
-description: "모든 모듈에 걸친 주입 토큰과 노출된 RPC 서비스 전체 목록입니다."
+description: "모든 모듈에서 제공하는 전체 주입 토큰 및 노출된 RPC 서비스 목록입니다."
 locale: "ko"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "bfa59ea2cb93b2d9"
+canonicalSha256: "4f2de7c8f6f3b820"
 ---
 
 # 토큰 및 RPC 레퍼런스 {#tokens-rpc-reference}
 
-Titan 모듈이 내보내는 모든 DI 토큰과 모듈이 등록하는 모든 Netron RPC 서비스를 한 페이지에서 조회할 수 있는 레퍼런스입니다. 주입해야 하는 토큰이 기억나지 않거나, 보안 및 감사 목적으로 앱의 외부 RPC 노출 범위를 검토할 때 유용합니다.
+Titan 모듈이 내보내는 모든 DI 토큰과 모듈이 등록하는 모든 Netron RPC 서비스를 한 페이지에서 조회할 수 있는 레퍼런스입니다. 주입해야 할 토큰이 기억나지 않거나, 보안 및 감사 목적으로 애플리케이션의 외부 RPC 노출 범위를 검토할 때 유용합니다.
 
-이 토큰 목록은 검증을 마쳤다고 단정하는 대신 스크립트를 통해 패키지와 대조하여 확인합니다. 웹사이트 저장소 루트에서 별도로 확보한 Omni 소스 체크아웃의 절대 경로를 전달하면 됩니다:
+토큰 목록은 검증 완료로 단정하는 대신 스크립트를 통해 각 패키지와 대조하여 확인합니다. 웹사이트 저장소 루트에서 별도로 확보한 Omni 소스 체크아웃의 절대 경로를 다음과 같이 전달합니다:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-예시 경로를 실제 경로로 변경하여 입력합니다. 자세한 내용은 [소스 체크아웃 안내](../../community/contributing.md#work-on-the-documentation)를 참고하시기 바랍니다.
+예시 경로를 실제 환경의 경로로 교체하십시오. 자세한 내용은
+[소스 체크아웃 안내](../../community/contributing.md#work-on-the-documentation)를 참고하십시오.
 
-이 페이지에 어떤 Titan 패키지도 내보내지 않는 토큰이 명시되어 있으면 스크립트가 0이 아닌 종료 코드로 종료됩니다.
+이 페이지에 명시된 토큰 중 어떤 Titan 패키지에서도 내보내지 않는 토큰이 있으면 0이 아닌 종료 코드로 종료됩니다.
 
 ## 내장 모듈 토큰 {#built-in-module-tokens}
 
@@ -29,7 +30,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `config` (`@omnitron-dev/titan/module/config`) {#config-omnitron-devtitanmoduleconfig}
 
-| 토큰                              | 타입                              |
+| 토큰                               | 타입                              |
 | ---------------------------------- | --------------------------------- |
 | `CONFIG_SERVICE_TOKEN`             | `ConfigService`                   |
 | `CONFIG_OPTIONS_TOKEN`             | `IConfigModuleOptions`            |
@@ -40,7 +41,7 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
 
-| 토큰                       | 타입                              |
+| 토큰                        | 타입                              |
 | --------------------------- | --------------------------------- |
 | `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                   |
 | `LOGGER_TOKEN`              | `ILogger` (루트 로거 인스턴스)    |
@@ -78,19 +79,22 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | `DATABASE_MANAGER`                      | `DatabaseManager`             |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`       |
 | `DATABASE_CONNECTION`                   | `Kysely` (기본 연결)          |
+| `DATABASE_DEFAULT_CONNECTION`           | 기본 연결 이름 (`'default'`)  |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`     |
+| `getDatabaseConnectionToken(name?)`     | 이름 기반 연결 토큰 팩토리    |
+| `getRepositoryToken(target)`            | 리포지토리별 토큰 팩토리      |
 
 이 토큰들은 `Symbol.for('titan:…')` 심볼이지만, `DatabaseManager`와
-`DatabaseHealthIndicator`는 클래스 참조로도 등록되어 있으므로 두 가지 방식
-중 하나로 주입할 수 있습니다:
+`DatabaseHealthIndicator`는 클래스 참조로도 등록되므로 어느 방식으로든
+주입할 수 있습니다.
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-`forFeature(...)` 리포지토리 등록의 경우, 리포지토리별 토큰은 리포지토리 클래스
-이름에서 생성됩니다. `forFeature` 패턴은 [`titan-database`](./database.mdx)
-페이지를 참고하세요.
+`forFeature(...)` 리포지토리 등록의 경우, 리포지토리별 토큰은
+리포지토리 클래스 이름으로부터 생성됩니다. `forFeature` 패턴에 대해서는
+[`titan-database`](./database.mdx) 페이지를 참고하세요.
 
 ### `titan-discovery` {#titan-discovery}
 
@@ -99,13 +103,12 @@ constructor(private readonly db: DatabaseManager) {}
 | `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
 | `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
 | `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
-| `REDIS_TOKEN` (모듈 내부 전용)         | `Redis`                       |
+| `REDIS_TOKEN` (모듈 로컬)              | `Redis`                       |
 | `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery`는 **자체** `REDIS_TOKEN`
-> (`createToken('TitanDiscovery:Redis')`)을 내보내며, 이는 `titan-redis`의
-> `REDIS_MANAGER`와 동일한 심볼이 아닙니다. 이 토큰에 클라이언트를 직접
-> 제공하거나, 모듈이 옵션에서 클라이언트를 생성하도록 두세요.
+> `titan-discovery`는 **자체** `REDIS_TOKEN`(`createToken('TitanDiscovery:Redis')`)을
+> 내보내며, 이는 `titan-redis`의 `REDIS_MANAGER`와 동일한 심볼이 아닙니다.
+> 이 토큰에 클라이언트를 직접 제공하거나 모듈이 옵션에서 클라이언트를 생성하도록 하세요.
 
 ### `titan-events` {#titan-events}
 
@@ -118,10 +121,10 @@ constructor(private readonly db: DatabaseManager) {}
 | `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
 | `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
 | `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
-| `EVENT_METADATA_SERVICE_TOKEN`         | `EventMetadataService`        |
 
-> `EVENT_DISCOVERY_SERVICE_TOKEN`은 내부적으로 존재하지만 패키지 배럴(barrel)에서
-> 다시 내보내지 **않습니다**. 위의 여덟 개 토큰이 공개 DI 인터페이스입니다.
+> `EVENT_METADATA_SERVICE_TOKEN`과 `EVENT_DISCOVERY_SERVICE_TOKEN`은
+> 내부적으로 존재하지만 패키지 배럴(barrel)에서 **다시 내보내지 않습니다**.
+> 위의 일곱 개 토큰이 공개 DI 인터페이스입니다.
 
 ### `titan-health` {#titan-health}
 
@@ -138,11 +141,11 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-lock` {#titan-lock}
 
-| 토큰                             | 타입                                   |
-| -------------------------------- | -------------------------------------- |
-| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`              |
-| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                   |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient` (이름이 지정된 Redis 재정의) |
+| 토큰                             | 타입                          |
+| -------------------------------- | ----------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
+| `LOCK_REDIS_TOKEN`               | `IRedisClient` (이름 지정 Redis 재정의) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -153,7 +156,7 @@ constructor(private readonly db: DatabaseManager) {}
 | `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
 | `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
 
-`LumenService`, `AccessFilterService`, `LiveEditService`는 `LumenModule`에
+`LumenService`, `AccessFilterService` 및 `LiveEditService`는 `LumenModule`에
 클래스 토큰으로 등록됩니다. [`titan-lumen`](./lumen.mdx)을 참고하세요.
 
 ### `titan-mailer` {#titan-mailer}
@@ -179,8 +182,8 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-notifications` {#titan-notifications}
 
-이 패키지의 명명 규칙에서는 접미사 `_TOKEN`이 **생략**되며 심볼이 그대로
-사용된다는 점에 유의하세요:
+이 패키지의 명명 규칙에서는 끝의 `_TOKEN`이 **생략**되어 접미사 없는
+심볼을 사용한다는 점에 유의하세요.
 
 | 토큰                                        | 타입                                    |
 | ------------------------------------------- | --------------------------------------- |
@@ -198,7 +201,8 @@ constructor(private readonly db: DatabaseManager) {}
 | `NOTIFICATIONS_HEALTH`                      | `NotificationsHealthIndicator`          |
 | `NOTIFICATION_PERSISTER`                    | `INotificationPersister`                |
 | `NOTIFICATION_REALTIME_SIGNALER`            | `INotificationRealtimeSignaler`         |
-| `NOTIFICATION_TARGET_RESOLVER`              | `INotificationTargetResolver`           |
+| `NOTIFICATION_TARGET_RESOLVER`            | `INotificationTargetResolver`           |
+| `DIAGNOSTIC_NOTIFICATION_SINK`              | `IDiagnosticNotificationSink`           |
 
 ### `titan-pm` {#titan-pm}
 
@@ -221,18 +225,18 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-redis` {#titan-redis}
 
-| 심볼                                      | 타입                              |
-| ----------------------------------------- | --------------------------------- |
-| `REDIS_MANAGER`                           | `RedisManager`                    |
-| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`              |
-| `getRedisClientToken(namespace?)` 팩토리  | `IRedisClient` (이름이 지정된 인스턴스) |
+| 심볼                                      | 타입                          |
+| ----------------------------------------- | ----------------------------- |
+| `REDIS_MANAGER`                           | `RedisManager`                |
+| `REDIS_MODULE_OPTIONS`                    | `RedisModuleOptions`          |
+| `getRedisClientToken(namespace?)` 팩토리  | `IRedisClient` (이름 지정 인스턴스) |
 
 기본 클라이언트는 `@InjectRedis()` 데코레이터로 주입하며,
-`getRedisClientToken(namespace)`는 다중 클라이언트 구성에 사용되는 네임스페이스별
-토큰입니다. (`titan-redis`는 `REDIS_TOKEN`을 내보내지 않으며, 매니저 토큰은
-`REDIS_MANAGER`입니다. `titan-discovery`가 주입할 클라이언트용으로 자체
-`REDIS_TOKEN`을 내보내기는 하지만 둘은 서로 무관하므로, 임포트가 어느 패키지에서
-오는지 확인하세요.)
+`getRedisClientToken(namespace)`는 다중 클라이언트 구성에서 사용하는
+네임스페이스별 토큰입니다. (`titan-redis`는 `REDIS_TOKEN`을 내보내지 않으며
+매니저 토큰은 `REDIS_MANAGER`입니다. 반면 `titan-discovery`는 주입할
+클라이언트용으로 자체 `REDIS_TOKEN`을 *내보냅니다*. 두 토큰은 서로 무관하므로
+어느 패키지에서 가져오는지 확인하세요.)
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -250,21 +254,22 @@ import { getRedisClientToken, type IRedisClient }
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
 | `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
 | `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `ISchedulerPersistence`       |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
 | `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsCollector`   |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`titan-telemetry-relay`는 DI 토큰을 정의하지 **않습니다**. 설정을 전달해
-`TelemetryRelayService`를 직접 인스턴스화하고, DI 스타일의 주입을 원한다면
-컨테이너에 `useValue` 프로바이더로 연결하세요.
+`titan-telemetry-relay`는 DI 토큰을 정의하지 **않습니다**. 설정과 함께
+`TelemetryRelayService`를 직접 인스턴스화하세요. DI 방식의 주입을 원한다면
+컨테이너에 `useValue` 프로바이더로 연결하면 됩니다.
 
-## 토큰 임포트하기 — 규칙 {#importing-tokens--the-convention}
+## 토큰 가져오기 — 기본 규칙 {#importing-tokens--the-convention}
 
-모든 모듈은 패키지 루트에서 토큰과 해당 타입을 모두 내보내므로 한 줄로
-가져올 수 있습니다:
+모든 모듈은 패키지 루트에서 토큰과 해당 타입을 모두 내보내므로
+한 줄로 함께 가져올 수 있습니다.
 
 ```typescript
 import {
@@ -279,37 +284,32 @@ class UsersService {
 }
 ```
 
-> **클래스 대신 이름이 지정된 토큰을 사용하는 이유는 무엇인가요?** 토큰은
-> *구현*으로부터 *계약(contract)*을 분리합니다. 테스트 코드는 프로덕션 클래스를
+> **왜 클래스가 아니라 이름 있는 토큰을 사용하나요?** 토큰은 *계약(contract)*과
+> *구현(implementation)*을 분리합니다. 테스트 코드에서는 프로덕션 클래스를
 > 상속하지 않고도 동일한 토큰에 가짜 `CacheService`를 등록할 수 있습니다.
 
-## RPC 서비스 — 네트워크에서 호출 가능한 대상 {#rpc-services--whats-reachable-from-the-wire}
+## RPC 서비스 — 네트워크에서 접근 가능한 항목 {#rpc-services--whats-reachable-from-the-wire}
 
-대부분의 모듈은 같은 프로세스 내에서 DI를 통해서만 API를 노출합니다.
-세 개의 모듈은 Omnitron CLI, 웹 콘솔 또는 다른 원격 피어가 호출할 수 있도록 Netron `@Service` 클래스를 제공합니다.
+대부분의 모듈은 동일한 프로세스 내에서 DI를 통해서만 API를 노출합니다.
+4개의 모듈은 Omnitron CLI, 웹 콘솔 또는 다른 원격 피어가 호출할 수 있도록 Netron `@Service` 클래스를 제공합니다.
 
-| 모듈 | RPC 서비스 이름 | 제공 조건 |
-| --------------------------------------- | --------------------- | --------------------------------------------------- |
-| [`titan-health`](./health.mdx) | `Health@1.0.0` | `enableRpcService: true`(기본값)일 때 `HealthRpcService`가 **모듈에 의해 제공됨** |
-| [`titan-lumen`](./lumen.mdx) | `Lumen` | `LumenService`가 **모듈에 의해 제공되며** `await peer.exposeService(app.container.resolve(LumenService))`로 Netron 피어에 노출됨 |
-| [`titan-metrics`](./metrics.mdx) | `OmnitronMetrics` | `MetricsRpcService`는 **내보내지지만 자동 제공되지는 않음** — 직접 등록해야 함(Omnitron 데몬은 직접 등록함) |
+| 모듈                                    | RPC 서비스 이름          | 제공 시점                                           |
+| --------------------------------------- | ------------------------ | --------------------------------------------------- |
+| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService` (`@omnitron-dev/titan-auth/preset/session-authority`), 서비스 간 세션을 공유할 때 명시적으로 등록합니다 |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `enableRpcService: true`(기본값)일 때 `HealthRpcService`가 **모듈에 의해 제공됩니다** |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService`가 **모듈에 의해 제공되며** `await peer.exposeService(app.container.resolve(LumenService))`를 통해 Netron 피어에 노출됩니다 |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService`는 **내보내지지만(exported) 자동 제공되지는 않습니다** — 직접 등록해야 합니다(Omnitron 데몬은 직접 등록합니다) |
 
-그 외의 모든 모듈(`titan-auth`, `titan-cache`, `titan-database`,
-`titan-discovery`, `titan-events`, `titan-lock`, `titan-notifications`,
+나머지 모든 모듈(`titan-cache`, `titan-database`, `titan-discovery`,
+`titan-events`, `titan-lock`, `titan-mailer`, `titan-notifications`,
 `titan-pm`, `titan-ratelimit`, `titan-redis`, `titan-scheduler`,
-`titan-telemetry-relay`)은 **RPC 노출면을 제공하지 않습니다**. 네트워크
-계약을 소유하는 것은 사용자가 작성한 `@Service` 클래스이며, 이 모듈들은
-DI를 통해 소비되는 인프라만 제공합니다.
+`titan-storage`, `titan-telemetry-relay`)은 **RPC 표면을 제공하지 않습니다**. 네트워크 계약을 소유하는 것은 사용자가 직접 작성한 `@Service` 클래스이며, 모듈은 DI를 통해 소비되는 인프라만 제공합니다.
 
-**`titan-pm` 참고 사항** — `pm@…` 서비스를 노출하지 않으며, 워커 인스턴스가
-부팅될 때 워커 인스턴스에서 `netron.peer.exposeService(...)`를 호출합니다.
-노출되는 서비스는 사용자가 직접 작성한 서비스입니다.
+**`titan-pm` 참고 사항** — `pm@…` 서비스를 노출하지 않으며, 워커 인스턴스가 부팅될 때 워커 인스턴스에서 `netron.peer.exposeService(...)`를 호출합니다. 노출되는 서비스는 사용자가 직접 작성한 서비스입니다.
 
-**`titan-discovery` 참고 사항** — `registerService` 메서드는 RPC 엔드포인트가
-아니라 Redis 레지스트리에 항목을 추가하기 위한 내부 API입니다. 디스커버리
-조회는 프로세스 내에서 DI를 통해 이루어집니다.
+**`titan-discovery` 참고 사항** — `registerService` 메서드는 RPC 엔드포인트가 아니라 Redis 레지스트리에 항목을 추가하기 위한 내부 API입니다. 디스커버리 조회는 프로세스 내에서 DI를 통해 이루어집니다.
 
-**헬스 RPC 노출 비활성화** — `enableRpcService: false`를 전달합니다:
+**헬스 RPC 표면 비활성화** — `enableRpcService: false`를 전달하세요:
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -317,15 +317,11 @@ TitanHealthModule.forRoot({
 })
 ```
 
-`OmnitronMetrics`는 사용자가 `MetricsRpcService`를 직접 등록한 경우에만
-접근할 수 있으며, 별도의 모듈 기능 플래그가 없습니다. 네트워크에 노출하고
-싶지 않다면 등록하지 않으면 됩니다(또는 전송 계층에서 Netron 포트를
-외부에 노출하지 않거나 인증 전용 미들웨어를 앞단에 배치하여 노출을
-제어할 수 있습니다).
+`OmnitronMetrics`는 `MetricsRpcService`를 직접 등록한 경우에만 접근할 수 있으며, 모듈 기능 플래그가 따로 없습니다. 네트워크상에 노출하고 싶지 않다면 단순히 등록하지 않거나(또는 전송 계층에서 노출을 제어하세요: Netron 포트를 외부에 노출하지 않거나 인증 전용 미들웨어를 앞단에 배치하세요).
 
 ## 헬스 RPC 메서드 {#health-rpc-surface--health100}
 
-전체 리포트, 라이브니스(liveness) 또는 레디니스(readiness)를 확인하려면 `Health@1.0.0`에 쿼리합니다. 어떤 메서드가 익명 호출을 허용하는지는 [서비스 구현](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts)에 선언되어 있습니다.
+전체 리포트, 라이브니스(liveness) 또는 레디니스(readiness)를 확인하려면 `Health@1.0.0`에 쿼리하세요. 어떤 메서드가 익명 호출을 허용하는지는 [서비스 구현체](https://github.com/omnitron-dev/omni/blob/v0.4.46/packages/titan-health/src/health.rpc-service.ts)에 선언되어 있습니다.
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -337,19 +333,16 @@ await health.ready();   // readiness
 
 ## 보안 강화 체크리스트 {#hardening-checklist}
 
-클러스터 외부에 Netron 포트를 노출하기 전에 다음 항목을 확인합니다:
+Netron 포트를 클러스터 외부로 노출하기 전에 다음 사항을 확인하세요:
 
-- [ ] 강력한 JWT 시크릿 또는 JWKS 엔드포인트로 `titan-auth`를 구성합니다.
-- [ ] 상태를 변경하거나 접근하는 모든 `@Public()` 메서드에 `@Auth(...)`를 적용합니다.
-- [ ] 포트 앞단에 TLS 종단(전송 옵션)을 구성합니다.
-- [ ] Netron에 `titan-ratelimit` 미들웨어를 전역으로 실행합니다.
-- [ ] 프로브를 일반 HTTP 라우트로 제공하고 JSON 엔드포인트가 RPC로
-      노출되는 것을 원하지 않는다면 `titan-health`에서 `enableRpcService: false`를
-      설정합니다.
-- [ ] *사용자가 직접* 작성한 모든 `@Service`를 검토합니다 — 이것이 실제
-      외부 노출면입니다.
+- [ ] 강력한 JWT 시크릿 / JWKS 엔드포인트로 `titan-auth`를 구성하세요.
+- [ ] 상태를 변경하는 모든 `@Public()` 메서드에 `@Auth(...)`를 적용하세요.
+- [ ] 포트 앞단에 TLS 종단(전송 옵션)을 구성하세요.
+- [ ] Netron에 `titan-ratelimit` 미들웨어를 전역으로 실행하세요.
+- [ ] 프로브(probe)가 일반 HTTP 라우트를 통해 제공되고 JSON 엔드포인트가 RPC로 접근되는 것을 원하지 않는 경우 `titan-health`에서 `enableRpcService: false`를 설정하세요.
+- [ ] *직접* 작성한 모든 `@Service`를 검토하세요 — 해당 서비스들이 실제 외부 노출 표면입니다.
 
-## 참고 자료 {#see-also}
+## 관련 문서 {#see-also}
 
 - [Netron / 인증](../netron/authentication.md)
 - [모범 사례 / 보안](../best-practices/observability.md)

@@ -38,30 +38,36 @@ builds the root Pino logger in one of these shapes:
   through `multistream` over the stdout stream **plus** every
   `destinations` stream **plus** (when any transport is registered) a
   single fan-out stream that drives the `ITransport` sinks. Each
-  user-supplied `destinations` stream is wrapped in an async forwarder
-  so a slow or fully-synchronous consumer can't stall Pino's hot path
-  or its sibling streams.
+  user-supplied `destinations` stream is wrapped in **`LogSinkGuard`**
+  (`packages/titan/src/modules/logger/sink-guard.ts`), which supports
+  `delivery?: 'sync' | 'async'`, caps pending buffered data at **1 MiB**
+  (`MAX_PENDING_BYTES`), enforces a **30 s** write acknowledgement timeout,
+  and isolates stream errors so a slow or failing sink never puts the wrapper
+  into `Writable`'s errored state or stalls sibling streams.
 
 Source: the stream-selection branch in `LoggerService.initialize`
-(`packages/titan/src/modules/logger/logger.service.ts`) and the
-`wrapAsyncStream` forwarder in the same file.
+(`packages/titan/src/modules/logger/logger.service.ts`) and `LogSinkGuard`
+(`packages/titan/src/modules/logger/sink-guard.ts`).
 
 ### Fanning out to extra streams with `destinations` {#fanning-out-to-extra-streams-with-destinations}
 
 `destinations` is the raw-stream way to send the same JSON log lines to
 somewhere besides stdout — a file, a socket, a second sink. Each entry
-is either a raw `WritableStream` or `{ stream, level }`, and it receives
-Pino-formatted JSON as a chunk:
+is either a raw `WritableStream` or `{ stream, level?, delivery?: 'sync' | 'async' }`,
+and it receives Pino-formatted JSON as a chunk:
 
 ```typescript
 import { createWriteStream } from 'node:fs';
 
 LoggerModule.forRoot({
   destinations: [
-    { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info' },
+    { stream: createWriteStream('/var/log/myapp/app.log'), level: 'info', delivery: 'async' },
   ],
 })
 ```
+
+Inspect per-sink buffering, drops, and errors at runtime via
+`loggerService.getSinkHealth(): LogSinkHealth[]`.
 
 The stdout stream is always included as the first stream; your entries
 are added alongside it. Use `pino.destination()` or
@@ -112,10 +118,11 @@ with these guarantees (`LoggerService.createTransportFanout`):
 - **Off the hot path.** Delivery is deferred a macrotask
   (`setImmediate`), so a slow or synchronous `transport.write` can
   never block Pino's hot path (the `setImmediate` in `createTransportFanout`).
-- **Error-isolated.** Each transport runs in its own try/catch, and
-  rejected promises are swallowed — a throwing or rejecting transport
-  can never break logging or affect sibling transports
-  (the per-transport try/catch in `createTransportFanout`).
+- **Bounded & error-isolated.** Each transport runs through `deliverTransport()`
+  in its own try/catch with a **5 s** acknowledgement timeout (dropping writes
+  during in-flight/backoff windows rather than growing unbounded queues);
+  rejected promises are recorded on sink health without crashing logging or
+  affecting sibling transports.
 
 ```typescript
 import type { ITransport } from '@omnitron-dev/titan/module/logger';
@@ -147,9 +154,12 @@ LoggerModule.forRoot({
 
 ### `flush()` {#flush}
 
-`LoggerService.flush()` awaits `flush()` across every registered
-transport that defines one (`LoggerService.flush`). Call it on
-shutdown to drain anything a transport has buffered.
+`LoggerService.flush()` confirms all guarded `destinations` and awaits
+`flush()` across every registered transport that defines one
+(`LoggerService.flush`). If any destination or transport has unconfirmed
+bytes, dropped bytes, or recorded delivery errors, **`flush()` throws an
+`AggregateError`** rather than silently succeeding. Inspect sink counters at
+any time via `loggerService.getSinkHealth(): LogSinkHealth[]`.
 
 ### Caveat: configure transports at `forRoot` {#caveat-configure-transports-at-forroot}
 
@@ -201,9 +211,9 @@ Both fan records out; they differ in what they receive and how they run:
 | --- | --- | --- |
 | Receives | raw serialised JSON chunk (`Buffer`) | parsed record **object** |
 | Wiring | a Pino `multistream` branch | a fan-out stream → `write(record)` |
-| Scheduling | Pino's multistream (user streams async-wrapped) | always deferred a macrotask |
-| Error handling | a throwing `_write` surfaces as a stream error | isolated per-transport try/catch |
-| Lifecycle | `flushSync()` on exit (async stdout only) | `flush()` awaited by `LoggerService.flush()` |
+| Scheduling | Pino's multistream wrapped in `LogSinkGuard` (`delivery?: 'sync' \| 'async'`, 1 MiB cap, 30 s ack timeout) | Deferred macrotask with 5 s ack timeout and in-flight/backoff dropping |
+| Error handling | Isolated by `LogSinkGuard` (never enters `Writable` errored state; tracked in `getSinkHealth()`) | Isolated per-transport try/catch (tracked in `getSinkHealth()`) |
+| Lifecycle | `flushSync()` on exit (async stdout) + confirmed by `LoggerService.flush()` (throws `AggregateError` on drops/errors) | `flush()` awaited by `LoggerService.flush()` (throws `AggregateError` on drops/errors) |
 | Dynamic add | n/a (set at `forRoot`) | `addTransport()` works **iff** ≥1 transport at init |
 | Best for | high-throughput raw byte sinks (files, sockets) | structured sinks needing the parsed object + error isolation |
 

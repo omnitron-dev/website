@@ -8,36 +8,43 @@ description: Typed errors across the wire, retry classification, recovery patter
 
 # Error handling
 
-Remote failures use `TitanError` and a stable numeric `code`. Binary RPC can
-restore a registered constructor; HTTP clients do not promise the original
-server-side subclass. Branch on `code`, not a constructor name or message.
+Remote error shapes differ between the default browser `HttpClient` and binary/peer transports:
 
-## TitanError {#titanerror}
+- **Default `HttpClient`** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })`, HTTP `MultiBackendClient`) throws a plain `Error` matching the `HttpRefusalError` interface (`{ status?, code?, details?, retryAfterMs? }`, exported as a **type only**, not a runtime class) for server rejections, with string `code` (the HTTP status string such as `'404'` or business `details.errorCode`). Timeouts and fetch failures throw plain `Error` with `code: 'TIMEOUT'` or `code: 'NETWORK_ERROR'`.
+- **Binary `WebSocketClient`** and lower-level **`HttpRemotePeer` / `HttpConnection`** reconstruct `TitanError` instances (carrying numeric `ErrorCode`) and raise `NetworkError` / `TimeoutError`.
+
+Branch on HTTP status (`errorStatus(e)` from `@omnitron-dev/netron-browser/middleware`) or check `code` rather than assuming `instanceof TitanError` on HTTP clients.
+
+## TitanError and `errorStatus` {#titanerror}
 
 `TitanError` and `ErrorCode` come from the `/errors` subpath, not
 the package root. The root exports the transport-level errors
-(`NetronError`, `ConnectionError`, `TimeoutError`, …) — the ones
-raised by the client itself — while `/errors` carries what the
-server sent, including `ErrorCode`, the `Errors` factory and
-`toTitanError`.
+(`NetronError`, `ConnectionError`, `TimeoutError`, …) used by
+`WebSocketClient` and `HttpRemotePeer`, while `/errors` carries
+`TitanError`, `ErrorCode`, the `Errors` factory and `toTitanError`.
+
+Using `errorStatus(e)` works identically across both `HttpClient`
+(`HttpRefusalError`) and `WebSocketClient` / `HttpRemotePeer` (`TitanError`):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+import type { HttpRefusalError } from '@omnitron-dev/netron-browser/client';
 
 try {
   await users.findById('missing');
 } catch (e) {
-  if (!(e instanceof TitanError)) throw e;
+  const details = (e as HttpRefusalError)?.details as { errors?: unknown[] } | undefined;
 
-  switch (e.code) {
-    case ErrorCode.NOT_FOUND:         return null;
-    case ErrorCode.UNAUTHORIZED:      return reauth();
-    case ErrorCode.FORBIDDEN:         return showAccessDenied();
-    case ErrorCode.TOO_MANY_REQUESTS: return scheduleRetry(e);
-    case ErrorCode.VALIDATION_ERROR:  return showFieldErrors(e.details?.errors);
+  switch (errorStatus(e)) {
+    case ErrorCode.NOT_FOUND:           return null;
+    case ErrorCode.UNAUTHORIZED:        return reauth();
+    case ErrorCode.FORBIDDEN:           return showAccessDenied();
+    case ErrorCode.TOO_MANY_REQUESTS:   return scheduleRetry(e);
+    case ErrorCode.VALIDATION_ERROR:    return showFieldErrors(details?.errors);
     case ErrorCode.SERVICE_UNAVAILABLE: return showOutage();
-    case ErrorCode.REQUEST_TIMEOUT:   return showTimeout();
-    default:                          throw e;
+    case ErrorCode.REQUEST_TIMEOUT:     return showTimeout();
+    default:                            throw e;
   }
 }
 ```
@@ -61,11 +68,12 @@ rate-limit code inside an HTTP 503 payload cannot masquerade as a pre-execution
 `details.retryAfter`; `retryDelayFloorMs(error)` computes the combined millisecond
 floor (returning `Infinity` on malformed or negative values so retry callers never
 schedule an immediate timer), and `TitanError.getRetryStrategy()` refuses delays
-above `2_147_483_647` ms. `HttpClient` also exports `HttpRefusalError` (from
-`@omnitron-dev/netron-browser` and `/client`), accepting uncorrelated HTTP
-`429`/`503` gateway refusals (`{ success: false, error }` without
-`id`/`data`/`result`) with optional `retryAfterMs` while strictly rejecting
-mixed RPC envelopes with `InvalidResponseError`.
+above `2_147_483_647` ms. `HttpClient` also exports the `HttpRefusalError` TypeScript interface (from
+`@omnitron-dev/netron-browser` and `/client`), representing plain `Error`
+rejections including uncorrelated HTTP `429`/`503` gateway refusals
+(`{ success: false, error }` without `id`/`data`/`result`) with optional
+`retryAfterMs` while strictly rejecting mixed RPC envelopes with
+`InvalidResponseError`.
 Malformed codes fall back to a failure category, never `NaN` or a success status.
 `X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` and `X-Span-Id` remain available on
 the error for diagnostics, including authentication and rate-limit failures.
@@ -98,21 +106,22 @@ Netron error classes (`NetronError`, `ProtocolError`,
 > `"Circuit breaker is open"`) — check the code, not a class.
 
 ```typescript
-import { NetworkError, TimeoutError, ConnectionError }
-  from '@omnitron-dev/netron-browser';
-import { TitanError, ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { NetworkError, TimeoutError } from '@omnitron-dev/netron-browser';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
 
 try {
   await users.findById(id);
 } catch (e) {
-  if (e instanceof NetworkError) {
+  const code = (e as { code?: unknown })?.code;
+  if (e instanceof NetworkError || code === 'NETWORK_ERROR') {
     return showOfflineBanner();
   }
-  if (e instanceof TimeoutError) {
+  if (e instanceof TimeoutError || code === 'TIMEOUT') {
     return showSlowNetworkWarning();
   }
-  // Circuit breaker open (fluent HTTP interface):
-  if (e instanceof TitanError && e.code === ErrorCode.SERVICE_UNAVAILABLE) {
+  // Circuit breaker open (fluent HTTP interface) or 503 outage:
+  if (errorStatus(e) === ErrorCode.SERVICE_UNAVAILABLE) {
     return showServiceUnavailable();
   }
   throw e;
@@ -127,7 +136,7 @@ Errors land on `error`:
 const { data, error, isError } = users.getUser.useQuery([id]);
 
 if (isError) {
-  if (error instanceof TitanError && error.code === ErrorCode.NOT_FOUND) {
+  if (errorStatus(error) === ErrorCode.NOT_FOUND) {
     return <NotFoundCard />;
   }
   return <ErrorCard error={error} onRetry={() => refetch()} />;
@@ -139,8 +148,11 @@ For mutations:
 ```tsx
 const invite = users.invite.useMutation({
   onError: (error) => {
-    if (error instanceof TitanError && error.code === ErrorCode.VALIDATION_ERROR) {
-      for (const fieldErr of error.details?.errors ?? []) {
+    const fieldErrors = (error as HttpRefusalError)?.details?.errors as
+      | Array<{ path: string; message: string }>
+      | undefined;
+    if (errorStatus(error) === ErrorCode.VALIDATION_ERROR && fieldErrors) {
+      for (const fieldErr of fieldErrors) {
         form.setError(fieldErr.path, { type: 'server', message: fieldErr.message });
       }
     } else {
@@ -152,8 +164,11 @@ const invite = users.invite.useMutation({
 
 ## Server-side validation errors {#server-side-validation-errors}
 
-When the server's `@Validate({ input: schema })` rejects, the error
-carries field-level details:
+When a service wrapped in `ValidationMiddleware` rejects with `ValidationError`
+(`422`), the error carries field-level details under `details.errors` (note that
+built-in Netron `@Contract` input validation without `ValidationMiddleware`
+returns `400 INVALID_ARGUMENT` with a minimal message — see
+[Titan / Validation](../../titan/validation/overview.md)):
 
 ```typescript
 {
@@ -172,8 +187,11 @@ Map these onto form fields:
 
 ```tsx
 catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.VALIDATION_ERROR) {
-    for (const err of e.details?.errors ?? []) {
+  const fieldErrors = (e as HttpRefusalError)?.details?.errors as
+    | Array<{ path: string; message: string }>
+    | undefined;
+  if (errorStatus(e) === ErrorCode.VALIDATION_ERROR && fieldErrors) {
+    for (const err of fieldErrors) {
       form.setError(err.path as any, { type: 'server', message: err.message });
     }
     return;
@@ -288,9 +306,8 @@ announces as empty — silence where the failure should be.
 ### Page-level error (query failure) {#page-level-error-query-failure}
 
 ```tsx
-if (error instanceof TitanError && error.code === ErrorCode.NOT_FOUND) {
+if (errorStatus(error) === ErrorCode.NOT_FOUND) {
   return <EmptyContent
-    illustration="error-404"
     title="Not found"
     description="The thing you're looking for doesn't exist."
     action={<Button onClick={() => navigate('/')}>Home</Button>}
@@ -299,7 +316,6 @@ if (error instanceof TitanError && error.code === ErrorCode.NOT_FOUND) {
 
 if (error) {
   return <EmptyContent
-    illustration="error-500"
     title="Something broke"
     description={error.message}
     action={<Button onClick={() => refetch()}>Try again</Button>}
@@ -312,7 +328,7 @@ if (error) {
 ```tsx
 const save = useMutation({
   onError: (error) => {
-    toast.error(`Save failed: ${error instanceof TitanError ? error.message : 'unknown'}`);
+    toast.error(`Save failed: ${error instanceof Error ? error.message : 'unknown'}`);
   },
 });
 ```
@@ -348,15 +364,28 @@ go through the standard `useQuery` `error` flow.
 
 ## Global error handling {#global-error-handling}
 
+`NetronClient` and `HttpClient` do not expose an `.on('error', ...)` listener
+(and `WebSocketClient` / `NetronReactClient` emit `'error'` only for socket
+connection errors without RPC context). To observe RPC failures globally across
+all calls, register a `MiddlewareStage.ERROR` handler (or
+`createAuthErrorMiddleware` for 401/403/429 handling):
+
 ```typescript
-client.on('error', (error, ctx) => {
-  if (error instanceof TitanError && error.code === ErrorCode.UNAUTHORIZED) {
+import { MiddlewareStage, type MiddlewareFunction } from '@omnitron-dev/netron-browser';
+import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
+import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
+
+const globalErrorObserver: MiddlewareFunction = async (ctx, next) => {
+  if (errorStatus(ctx.error) === ErrorCode.UNAUTHORIZED) {
     auth.clearAuth();
     navigate('/sign-in');
-    return;
+  } else if (ctx.error) {
+    reportToSentry(ctx.error, { service: ctx.service, method: ctx.method });
   }
-  reportToSentry(error, { service: ctx.service, method: ctx.method });
-});
+  await next();
+};
+
+client.use(globalErrorObserver, { name: 'global-errors', priority: 150 }, MiddlewareStage.ERROR);
 ```
 
 Use sparingly — most errors should be handled at the call site
@@ -389,8 +418,7 @@ they're not bugs.
 
 ## Anti-patterns {#anti-patterns}
 
-- **Catching `Error` generically.** Loses the typed identity;
-  always check `instanceof TitanError`.
+- **Catching `Error` generically without inspecting status/code.** Use `errorStatus(e)` (or check `e instanceof TitanError` on binary/peer transports and `(e as HttpRefusalError).status` on `HttpClient`) so 401/403/404/422/503 are routed accurately.
 - **Mapping every error to "Something went wrong".** Users get
   no actionable info; check `code` and route accordingly.
 - **Retry on `4xx`.** Won't help; logs the user out of all

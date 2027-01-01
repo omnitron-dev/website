@@ -3,18 +3,15 @@ sidebar_position: 4
 id: "pl/titan/modules/options-patterns"
 slug: "/pl/docs/titan/modules/options-patterns"
 title: "Wzorce opcji"
-description: "forRoot / forRootAsync / forFeature / forWorker w każdym module."
+description: "forRoot / forRootAsync / forFeature / forWorker we wszystkich modułach."
 locale: "pl"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "67e2a10bd23faa9e"
+canonicalSha256: "d241fc8cd55c3b73"
 ---
 
 # Wzorce opcji {#options-patterns}
 
-Fabryki modułów mają wspólne nazwy, ale nie identyczne struktury opcji ani
-zachowanie w cyklu życia. Poniższa macierz zestawia dostępne fabryki;
-szczegóły dotyczące wymaganych providerów i efektów ubocznych sprawdzaj w
-dokumentacji danego modułu. Relay jest tworzony bezpośrednio.
+Fabryki modułów dzielą wspólne nazwy, ale nie mają identycznych struktur opcji ani zachowania w cyklu życia. Poniższa macierz pokazuje, które fabryki istnieją w poszczególnych modułach; szczegółowe informacje o wymaganych dostawcach i efektach ubocznych znajdziesz w dokumentacji danego modułu. Przekaźnik (`relay`) jest tworzony bezpośrednio.
 
 ## Macierz wsparcia {#support-matrix}
 
@@ -40,8 +37,8 @@ dokumentacji danego modułu. Relay jest tworzony bezpośrednio.
 | `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
 
-> `titan-telemetry-relay` **nie** udostępnia klasy Module. Użyj bezpośrednio
-> `new TelemetryRelayService(options)` i podepnij go przez provider
+> `titan-telemetry-relay` **nie** udostępnia klasy modułu. Użyj bezpośrednio
+> `new TelemetryRelayService(options)` i podepnij go przez dostawcę
 > `useValue`, jeśli potrzebujesz integracji z DI.
 
 <span class="module-badge">wbudowane · @omnitron-dev/titan · config + logger</span>
@@ -53,13 +50,11 @@ Wbudowane moduły stosują ten sam wzorzec:
 | `config`   |     ✓     |       ✓        |       ✓      |
 | `logger`   |     ✓     |       ✓        |       —      |
 
-`ConfigModule.forFeature(name, schema?)` eksportuje provider dla nazwanego
-poddrzewa konfiguracji i waliduje je, gdy przekazano schemat. Nie ładuje
-osobnego źródła konfiguracji.
+`ConfigModule.forFeature(name, schema?)` eksportuje dostawcę dla wskazanego poddrzewa konfiguracji i waliduje je, gdy przekazano schemat. Nie ładuje osobnego źródła konfiguracji.
 
 ## `forRoot(options)` — konfiguracja synchroniczna {#forrootoptions--synchronous-configuration}
 
-Najprostsza forma. Opcje są znane już podczas uruchamiania aplikacji.
+Najprostsza forma. Opcje są znane w momencie uruchamiania aplikacji.
 
 ```typescript
 @Module({
@@ -76,14 +71,14 @@ Najprostsza forma. Opcje są znane już podczas uruchamiania aplikacji.
 class AppModule {}
 ```
 
-Użyj jej, gdy:
-- Opcje pochodzą z literału obiektowego lub odczytu `process.env`.
-- Do obliczenia opcji nie są potrzebne usługi z żadnego innego modułu.
+Stosuj, gdy:
+- Opcje pochodzą z literału obiektu lub odczytu `process.env`.
+- Do obliczenia opcji nie są potrzebne serwisy żadnego innego modułu.
 
-## `forRootAsync({ useFactory, inject?, imports? })` — konfiguracja przez DI {#forrootasync-usefactory-inject-imports---di-driven}
+## `forRootAsync({ useFactory, inject?, imports? })` — sterowana przez DI {#forrootasync-usefactory-inject-imports---di-driven}
 
-Gdy opcje zależą od usługi innego modułu — najczęściej `ConfigService` —
-użyj wariantu asynchronicznego.
+Gdy opcje zależą od serwisu z innego modułu — najczęściej
+`ConfigService` — użyj wariantu asynchronicznego.
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -109,19 +104,19 @@ class AppModule {}
 
 Fabryka:
 - Otrzymuje wstrzyknięte zależności w kolejności zadeklarowanej w `inject`.
-- Zwraca ten sam kształt obiektu `options`, co `forRoot()`.
+- Zwraca ten sam kształt obiektu `options` co `forRoot()`.
 - Może być synchroniczna lub asynchroniczna (`async (config) => {...}` jest jak najbardziej poprawne).
 
 ### Importowanie dodatkowych modułów do zakresu fabryki {#importing-extra-modules-into-the-factory-scope}
 
-Jeśli Twoja fabryka zależy od usług, które nie są eksportowane globalnie,
+Jeśli fabryka zależy od serwisów, które nie są eksportowane globalnie,
 zaimportuj ich moduł macierzysty:
 
 ```typescript
-TitanCacheModule.forRootAsync({
+TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    redis: { url: secrets.get('REDIS_URL') },
+    url: secrets.get('REDIS_URL'),
   }),
   inject: [SecretsService],
 }),
@@ -129,7 +124,7 @@ TitanCacheModule.forRootAsync({
 
 ### Warianty `useClass` / `useExisting` {#useclass--useexisting-variants}
 
-Niektóre moduły akceptują również warianty providerów oparte na klasach:
+Niektóre moduły akceptują również warianty dostawców oparte na klasach:
 
 ```typescript
 NotificationsModule.forRootAsync({
@@ -143,13 +138,13 @@ NotificationsModule.forRootAsync({
 ```
 
 Sprawdź dokumentację poszczególnych modułów — `useClass` i `useExisting` są
-wspierane przez `titan-notifications`, ale nie jednolicie przez wszystkie
+wspierane przez `titan-notifications`, ale niekoniecznie przez wszystkie
 moduły.
 
 ## `forFeature(...)` — rejestracja dodatkowych zasobów {#forfeature--register-additional-resources}
 
-`forFeature` służy do *dodawania* konfiguracji na poziomie funkcji **po**
-powiązaniu modułu globalnego. Struktura argumentów zależy od konkretnego modułu.
+`forFeature` służy do *dodawania* konfiguracji specyficznej dla danej funkcji **po**
+powiązaniu modułu globalnego. Kształt argumentów zależy od modułu.
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -165,9 +160,7 @@ powiązaniu modułu globalnego. Struktura argumentów zależy od konkretnego mod
 class UsersModule {}
 ```
 
-Każde repozytorium staje się dostępne do wstrzykiwania przez referencję do
-klasy; bazowe połączenie `Database` to połączenie zarejestrowane przez
-globalny `TitanDatabaseModule.forRoot(...)`.
+Każde repozytorium staje się dostępne do wstrzyknięcia przez referencję do klasy; bazowe połączenie `Database` pochodzi z globalnej rejestracji `TitanDatabaseModule.forRoot(...)`.
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
 
@@ -183,18 +176,16 @@ globalny `TitanDatabaseModule.forRoot(...)`.
 class CacheLayerModule {}
 ```
 
-Każda nazwa rozwiązuje własną konfigurację pamięci podręcznej. Współdzielenie
-backendu L2 wymaga jawnych opcji adaptera; nazwane instancje cache nie dzielą
-automatycznie jednego magazynu.
+Każda nazwa rozwiązuje własną konfigurację pamięci podręcznej. Współdzielenie backendu L2 wymaga
+jawnych opcji adaptera; nazwane instancje cache nie współdzielą automatycznie jednego magazynu.
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
-Rzeczywista sygnatura to `EventsModule.forFeature({ events?, schemas? })`.
-Rejestruje ona lokalne dla funkcji symbole przechowujące te wartości, jednak
-obecne usługi wykrywania i walidacji z nich nie korzystają. Nie jest to API
-do automatycznego wykrywania providerów. Rejestruj klasy nasłuchujące jako
-zwykłe providery, a schematy rejestruj i waliduj jawnie poprzez
-`EventValidationService`.
+Rzeczywista sygnatura to `EventsModule.forFeature({ events?, schemas? })`. Rejestruje ona
+lokalne dla funkcji symbole zawierające te wartości, ale obecne serwisy wykrywania
+i walidacji z nich nie korzystają. Nie jest to API do automatycznego wykrywania dostawców.
+Rejestruj klasy nasłuchujące jako zwykłych dostawców, a schematy rejestruj i waliduj
+jawnie poprzez `EventValidationService`.
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
@@ -225,7 +216,7 @@ Dodaje nazwane klienty Redis:
 class MultiClientModule {}
 ```
 
-Wstrzykuj je za pomocą fabryki tokenów:
+Wstrzykuj za pomocą fabryki tokenów:
 
 ```typescript
 import { getRedisClientToken } from '@omnitron-dev/titan-redis';
@@ -238,38 +229,34 @@ constructor(
 
 ### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
 
-Rejestruje dodatkowe providery posiadające metody `@Cron` / `@Interval` /
-`@Timeout`, zapewniając ich wykrycie przez harmonogram.
+Rejestruje dodatkowych dostawców posiadających metody `@Cron` / `@Interval` /
+`@Timeout`, zapewniając, że harmonogram je wykryje.
 
 ## `forWorker(...)` — osobne środowisko uruchomieniowe {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` wiąże tokeny aplikacji dla resolvera celów,
-persystencji oraz sygnalizatora czasu rzeczywistego i rejestruje
-`NotificationWorkerService`. Nie tworzy transportu, nie uruchamia konsumenta
-ani nie implementuje dostarczania przez SMTP/SMS/push.
+`NotificationsModule.forWorker` wiąże tokeny aplikacji dla funkcji rozwiązującej cele, warstwy zapisu i sygnalizatora czasu rzeczywistego oraz rejestruje `NotificationWorkerService`. Nie tworzy transportu, nie uruchamia konsumenta ani nie implementuje dostarczania przez SMTP/SMS/push.
 
-Aplikacja wywołuje `worker.start(rawRedis, options?)` po gotowości swoich
-zależności i oczekuje na `worker.stop()` przed zamknięciem połączenia
-należącego do wywołującego. Ten worker konsumuje schemat `NotificationEvent`
-publikowany przez `NotificationPublisher`; nie jest to opóźniona wersja
-`NotificationsService.send`.
+Aplikacja wywołuje `worker.start(rawRedis, options?)` po gotowości jej zależności
+i oczekuje na `worker.stop()` przed zamknięciem tego połączenia należącego do wywołującego.
+Ten worker przetwarza schemat `NotificationEvent` publikowany przez
+`NotificationPublisher`; nie jest to odroczona wersja `NotificationsService.send`.
 Zobacz [przewodnik po workerze powiadomień](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
 
-## Moduły globalne a moduły lokalne (scoped) {#global-vs-scoped-modules}
+## Moduły globalne a moduły o ograniczonym zakresie {#global-vs-scoped-modules}
 
-Większość modułów akceptuje `isGlobal: true` (lub `global: true` w zwracanym
-`DynamicModule`) — po ustawieniu tej opcji eksporty modułu są widoczne dla
-każdego innego modułu bez konieczności ponownego jawnego importu.
+Większość modułów akceptuje `isGlobal: true` (lub `global: true` w
+zwracanym `DynamicModule`) — po ustawieniu eksporty modułu są
+widoczne dla każdego innego modułu bez konieczności ponownego importowania.
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| Sytuacja                                          | Zalecenie                             |
-| ------------------------------------------------- | ------------------------------------- |
-| Infrastruktura (config, logger, redis, database)  | `isGlobal: true`                      |
-| Moduły funkcyjne (logika biznesowa)               | pozostaw lokalne (scoped)             |
-| Środowiska testowe                                | lokalne (scoped) — łatwiejsze do nadpisania |
+| Kiedy                                               | Zalecenie                                      |
+| --------------------------------------------------- | ---------------------------------------------- |
+| Infrastruktura (config, logger, redis, database)    | `isGlobal: true`                               |
+| Moduły domenowe (logika biznesowa aplikacji)        | pozostaw o ograniczonym zakresie               |
+| Środowiska testowe                                  | o ograniczonym zakresie — łatwiej nadpisywać   |
 
 ## Asynchroniczny cykl życia `forRootAsync` {#async-lifecycle-of-forrootasync}
 
@@ -289,45 +276,42 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-Fabryka jest wywoływana **raz** przy starcie aplikacji, po rozwiązaniu
-zadeklarowanych zależności z `inject:`. Rozwiązane opcje służą następnie
-do utworzenia instancji usług modułu.
+Fabryka jest wywoływana **raz** na uruchomienie aplikacji, po rozwiązaniu
+zadeklarowanych w `inject:` zależności. Rozwiązane opcje są następnie
+używane do utworzenia instancji serwisów modułu.
 
-## Częste pułapki {#common-gotchas}
+## Typowe pułapki {#common-gotchas}
 
-- **Kolejność w `inject:` musi odpowiadać argumentom fabryki.** Błędnie
-  uporządkowana tablica po cichu przekaże niewłaściwą usługę do niewłaściwego
-  parametru. Preferuj nazwaną destrukturyzację + typowanie krotek:
+- **Kolejność w `inject:` musi odpowiadać argumentom fabryki.** Błędna kolejność
+  w tablicy po cichu przekaże niewłaściwy serwis do niewłaściwego parametru.
+  Preferuj nazwaną destrukturyzację oraz typowanie krotek:
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **`forFeature` przed `forRoot`** — moduł globalny musi zostać powiązany
-  jako pierwszy, w przeciwnym razie `forFeature` nie znajdzie obiektu, do
-  którego ma się podpiąć.
-  `Application.create({ modules: [GlobalModule, FeatureModule] })` ustala
-  kolejność na podstawie grafu zależności, ale jeśli ładujesz je ręcznie w
-  `imports: []`, umieść `forRoot` na początku.
-- **Zakładanie, że jedna rejestracja Redis konfiguruje każdy moduł.** Lock i
-  discovery mogą używać menedżera, notifications może tworzyć dedykowane
-  połączenia, a cache wymaga adaptera. Stosuj się do kontraktu połączeń
-  każdego modułu.
-- **Dwukrotne wywołanie `forRoot`.** Fabryki mogą rejestrować te same tokeny;
-  nie polegaj na nieudokumentowanej regule „ostatnie wywołanie wygrywa”.
-  Korzystaj z nazwanych zasobów wspieranych przez pakiet oraz jawnych
-  nadpisań testowych.
-- **Rzucenie wyjątku przez fabrykę `forRootAsync`.** Wyjątek przerywa start —
-  błąd propaguje się poza asynchroniczne rozwiązywanie kontenera (warstwa DI
-  Nexus zgłasza `ResolutionError` / `AsyncResolutionError` przy błędach
-  rozwiązywania). Nie loguj i nie tłum błędu; pozwól aplikacji przerwać
-  działanie, aby operator od razu zauważył błąd konfiguracji.
+- **`forFeature` przed `forRoot`** — moduł globalny musi zostać
+  powiązany jako pierwszy, w przeciwnym razie `forFeature` nie znajdzie obiektu, do którego ma się podpiąć.
+  `Application.create({ modules: [GlobalModule, FeatureModule] })`
+  rozwiązuje kolejność na podstawie grafu zależności, ale jeśli ładujesz
+  moduły ręcznie w `imports: []`, wymień `forRoot` jako pierwszy.
+- **Zakładanie, że jedna rejestracja Redis konfiguruje każdy moduł.** Blokady (`lock`) i wykrywanie (`discovery`)
+  mogą korzystać z menedżera, powiadomienia mogą tworzyć dedykowane połączenia, a pamięć podręczna (`cache`)
+  wymaga adaptera. Przestrzegaj kontraktu połączeń każdego modułu.
+- **Dwukrotne wywołanie `forRoot`.** Fabryki mogą rejestrować te same tokeny; nie
+  polegaj na nieudokumentowanej regule wygrywania ostatniego wywołania. Używaj nazwanych zasobów wspieranych przez
+  pakiet oraz jawnych nadpisań w testach.
+- **Rzucenie wyjątku przez fabrykę `forRootAsync`.** Wyjątek przerywa uruchamianie — błąd
+  propaguje się poza asynchroniczne rozwiązywanie w kontenerze (warstwa DI
+  Nexus zgłasza `ResolutionError` / `AsyncResolutionError`
+  w przypadku błędów rozwiązywania). Nie loguj i nie tłum błędu; pozwól aplikacji przerwać działanie, aby
+  operator od razu zobaczył pomyłkę w konfiguracji.
 
-## Wskazówka migracyjna — od wersji synchronicznej do asynchronicznej {#migration-tip--sync-to-async}
+## Wskazówka migracyjna — tryb synchroniczny na asynchroniczny {#migration-tip--sync-to-async}
 
-Zacznij od `forRoot({...})`. W chwili, gdy będziesz potrzebować wartości z
-`ConfigService` (lub dowolnej innej usługi), zamień wywołanie na
-`forRootAsync({useFactory, inject})`. Kształt obiektu opcji pozostaje
-identyczny — zmienia się tylko opakowanie.
+Zacznij od `forRoot({...})`. W chwili, gdy potrzebujesz wartości z
+`ConfigService` (lub dowolnego innego serwisu), zamień wywołanie na
+`forRootAsync({useFactory, inject})`. Kształt obiektu opcji
+pozostaje identyczny — zmienia się jedynie opakowanie.
 
 ```typescript
 // Before
@@ -340,12 +324,12 @@ TitanRedisModule.forRootAsync({
 })
 ```
 
-## Zobacz też {#see-also}
+## Zobacz także {#see-also}
 
 - [Mapa modułów](./module-map.mdx) — wizualny graf zależności
-- [Dokumentacja tokenów i RPC](./tokens-reference.mdx) — co przekazać
+- [Dokumentacja tokenów i RPC](./tokens-reference.mdx) — co przekazywać
   w `inject:`
 - [System modułów / Moduły dynamiczne](../modules-system/dynamic-modules.md) —
-  bazowy mechanizm `DynamicModule`, na którym to wszystko się opiera
-- [Tworzenie własnego modułu](../modules-system/authoring-modules.md) —
-  jak zaimplementować te wzorce podczas budowy własnych modułów
+  bazowy mechanizm `DynamicModule`, na którym wszystko się opiera
+- [Tworzenie modułu](../modules-system/authoring-modules.md) —
+  jak zaimplementować te wzorce przy tworzeniu własnych modułów

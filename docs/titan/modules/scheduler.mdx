@@ -108,19 +108,19 @@ see [Distributed coordination](#distributed-coordination) below.
 | Option              | Type                                                                          | Default       |
 | ------------------- | ----------------------------------------------------------------------------- | ------------- |
 | `enabled`           | `boolean`                                                                     | `true`        |
-| `timezone`          | `string`                                                                      | —             |
-| `persistence`       | `{ enabled, provider?, options? }`                                            | —             |
-| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | —             |
-| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }`        | —             |
-| `retry`             | `IRetryOptions` — global retry policy                                         | —             |
-| `maxConcurrent`     | `number`                                                                      | —             |
-| `queueSize`         | `number`                                                                      | —             |
+| `timezone`          | `string`                                                                      | `'UTC'`       |
+| `persistence`       | `{ enabled, provider?, options? }`                                            | `{ enabled: false, provider: 'memory' }` |
+| `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | `{ enabled: true, interval: 60_000, includeDetails: false }` |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` (`nodeId` is `NOT IMPLEMENTED`) | `{ enabled: false, lockProvider: 'redis', lockTTL: 30_000 }` |
+| `retry`             | `IRetryOptions` — global retry policy                                         | `{ maxAttempts: 3, delay: 1_000, backoff: 2, maxDelay: 30_000 }` |
+| `maxConcurrent`     | `number`                                                                      | `10`          |
+| `queueSize`         | `number`                                                                      | `100`         |
 | `queueTimeout`      | `number` (ms)                                                                 | —             |
 | `observerTimeout`   | `number` (ms) — shared per-phase deadline for job listeners and `onSuccess`/`onError` (`1..2_147_483_647`, throws `BadRequest` otherwise) | `5_000` |
 | `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; inspect via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
-| `debug`             | `boolean`                                                                     | —             |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.46`)               | `false`       |
 | `shutdownTimeout`   | `number` (ms) — grace window                                                  | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }`                                                          | —             |
+| `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — global listeners                                           | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — required when `distributed.enabled` (SC-1)         | —             |
 | `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — override the built-in providers      | —             |
@@ -328,7 +328,6 @@ SchedulerModule.forRootAsync({
     distributed: {
       enabled: true,
       lockTTL: 60_000,
-      nodeId:  process.env.HOSTNAME,
     },
     lockProvider: locks,    // ISchedulerLockProvider (DistributedLockService is compatible)
   }),

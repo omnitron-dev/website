@@ -3,30 +3,32 @@ sidebar_position: 4
 id: "tr/titan/testing/modules"
 slug: "/tr/docs/titan/testing/modules"
 title: "Modülleri test etme"
-description: "Birim ve entegrasyon testlerinde her ekosistem modülünün nasıl mock'lanacağı."
+description: "Birim ve entegrasyon testlerinde her ekosistem modülünün nasıl taklit (mock) edileceği."
 locale: "tr"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "e79be9c2d6a74279"
+canonicalSha256: "88745bd128c4eec4"
 ---
 
 # Modülleri test etme {#testing-modules}
 
 Çerçeve düzeyindeki sayfalar test piramidini ([Genel Bakış](./overview.md))
-ve DI tabanlı mock'lamayı ([DI Geçersiz Kılmaları](./di-overrides.md)) ele alır. Bu sayfa
+ve DI tabanlı taklit etmeyi ([DI Geçersiz Kılmaları](./di-overrides.md)) kapsar. Bu sayfa
 modül bazında ilerler: test edilen kodunuzun gerçek arka uç olmadan
-çalışmasını sağlayan en küçük mock yapısını sunar.
+çalışmasını sağlayan en küçük taklidi (mock) ele alır.
 
-Temel kural aynı kalır: birim testleri sınıfı mock bağımlılıklarla
-örnekler; entegrasyon testleri ise ağır altyapının `Application.create`
-üzerindeki `providers:` tuple dizisi aracılığıyla geçersiz kılındığı gerçek bir
-`Application` başlatır (bkz.
-[DI Geçersiz Kılmaları](./di-overrides.md) — `overrides:` seçeneği yoktur).
+Temel kural aynı kalır: birim testleri sınıfı sahte (mock) bağımlılıklarla
+örnekler; entegrasyon testleri ise ağır altyapının bir test modülü,
+`app.register(token, def, { override: true })` veya `createTestModule`
+aracılığıyla değiştirildiği gerçek bir `Application` başlatır
+(bkz. [DI Geçersiz Kılmaları](./di-overrides.md) — `Application.create({ providers })`
+kök sağlayıcıları `{ override: true }` olmadan ekler ve bir modül tarafından
+zaten kayıtlı olan token'lar üzerinde `DuplicateRegistrationError` fırlatır).
 
 ## Yerleşik modüller {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-Çoğu test yalnızca yapılandırma değerlerine ihtiyaç duyar. Gerçek yükleyiciyi atlayın;
+Çoğu test yalnızca yapılandırma değerlerini ister. Gerçek yükleyiciyi atlayın;
 değerleri doğrudan sağlayın:
 
 ```typescript
@@ -45,8 +47,8 @@ const mockConfig = {
 } as unknown as ConfigService;
 ```
 
-Gerçek bir `ConfigModule` ile yapılan entegrasyon testleri için
-`'object'` kaynağını kullanın:
+Gerçek bir `ConfigModule` ile yapılan entegrasyon testleri için `'object'`
+kaynağını kullanın:
 
 ```typescript
 ConfigModule.forRoot({
@@ -64,7 +66,8 @@ import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 const logger = createNullLogger();   // discards everything
 ```
 
-Günlük çağrıları üzerinde doğrulama (assert) yapan testler için casus (spying) bir logger kullanın:
+Günlük çağrıları üzerinde doğrulama (assertion) yapan testler için casus (spying)
+bir günlükleyici kullanın:
 
 ```typescript
 import { vi } from 'vitest';
@@ -85,7 +88,7 @@ expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ id: 'u_42' })
 
 ### titan-auth {#titan-auth}
 
-Gerçek imzalamayı atlamak için `JWTService`'i mock'layın:
+Gerçek imzalamayı atlamak için `JWTService` bileşenini taklit edin:
 
 ```typescript
 import type { IJWTService, IAuthContext, IJWTPayload } from '@omnitron-dev/titan-auth';
@@ -108,11 +111,11 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="Üç farklı auth bağlamı bu adları paylaşır"}
+:::caution{title="Üç farklı kimlik doğrulama bağlamı bu adları paylaşır"}
 
-Yukarıdaki sahte nesne, `@omnitron-dev/titan-auth` içindeki `IAuthContext`
-türüne göre yazılmıştır: `{ userId, role, tenantId, isServiceRole,
-claims }`, tümü zorunludur. İki tür daha vardır ve bunlar birbirinin yerine kullanılamaz:
+Yukarıdaki sahte nesne (fake), `@omnitron-dev/titan-auth` içindeki `IAuthContext`
+türüne göre tiplenmiştir: `{ userId, role, tenantId, isServiceRole,
+claims }`, tümü zorunludur. İki farklı tür daha mevcuttur ve birbirlerinin yerine kullanılamazlar:
 
 | Tür | Nerede | Yapı |
 | ---- | ----- | ----- |
@@ -120,13 +123,14 @@ claims }`, tümü zorunludur. İki tür daha vardır ve bunlar birbirinin yerine
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — tümü isteğe bağlı |
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
-Bu örneğin daha önceki bir sürümünde `{ userId, roles: ['user'] }` yazılmıştı
-— netron yapıları için doğruydu ancak içe aktardığı tür için yanlıştı. Bir
-bağlam değişmezinin tür denetimi başarısız olursa, cast eklemeden önce
-üçünden hangisine sahip olduğunuzu kontrol edin; uyumsuzluk çalışma zamanına bu cast üzerinden taşınır.
+Bu örneğin daha eski bir sürümü `{ userId, roles: ['user'] }` şeklinde yazılmıştı
+— bu netron yapıları için doğru, içe aktardığı tür içinse yanlıştı. Bir bağlam
+değişmezi (literal) tip denetiminden geçmiyorsa, tip dönüşümü (cast) eklemeden
+önce bu üçünden hangisine sahip olduğunuzu kontrol edin; uyumsuzluğun çalışma
+zamanına taşınmasına neden olan şey tip dönüşümüdür.
 :::
 
-`@RequireAuth` dekoratör testleri için bir mock ara yazılımı (middleware) sağlayın:
+`@RequireAuth` dekoratör testleri için sahte bir ara katman (middleware) sağlayın:
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -142,8 +146,8 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-Önbelleğe bağımlı servisler için `Map` destekli bir sahte nesne çoğu
-durumu kapsar:
+Bir önbelleğe bağımlı servisler için `Map` destekli bir sahte nesne
+çoğu durumu kapsar:
 
 ```typescript
 class FakeCache<T> {
@@ -163,8 +167,8 @@ class FakeCache<T> {
 }
 ```
 
-Dekoratör tabanlı önbelleklemeyi (`@Cacheable`) test etmek için bellek içi önbellekli
-bir entegrasyon testi, mock'lamaktan daha temizdir:
+Dekoratör güdümlü önbelleğe almayı (`@Cacheable`) test etmek için bellek içi
+önbellekle yapılan bir entegrasyon testi, taklit etmekten daha temizdir:
 
 ```typescript
 const app = await Application.create({
@@ -175,7 +179,7 @@ const app = await Application.create({
 
 ### titan-redis {#titan-redis}
 
-Birim testleri için kodunuzun kullandığı küçük arayüzü stub'layın:
+Birim testleri için kodunuzun kullandığı küçük yüzeyi taslaklayın (stub):
 
 ```typescript
 const fakeRedis = {
@@ -190,13 +194,13 @@ const fakeRedis = {
 };
 ```
 
-Redis semantiğini (Lua, kümeleme) çalıştıran entegrasyon testleri için
-`ioredis-mock` kullanın veya `pnpm test:up` aracılığıyla Docker'da Redis başlatın.
+Redis semantiğini (Lua, kümeleme) test eden entegrasyon testleri için
+`ioredis-mock` kullanın veya `pnpm test:up` ile Docker içinde Redis ayağa kaldırın.
 
 ### titan-lock {#titan-lock}
 
-En yaygın kalıp: `withLock` işlevini geri çağrıyı çalıştıracak veya
-atlayacak şekilde stub'lamak.
+En yaygın kalıp: `withLock` yöntemini geri çağrıyı (callback) çalıştıracak
+veya atlayacak şekilde taslaklamaktır (stub).
 
 ```typescript
 import type { IDistributedLockService } from '@omnitron-dev/titan-lock';
@@ -220,20 +224,20 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-`@WithDistributedLock` dekoratör testleri için mock'u
+`@WithDistributedLock` dekoratör testleri için sahte nesneyi
 `__lockService__` altında enjekte edin:
 
 ```typescript
 const service = new MyScheduledTasks();
 (service as any).__lockService__ = fakeLockUnlocked;
-(service as any).loggerModule   = { getLogger: () => fakeLogger };
+(service as any).loggerModule   = { logger: fakeLogger, child: () => fakeLogger };
 await service.myJob();   // runs the body
 ```
 
 ### titan-database {#titan-database}
 
-Testler **gerçek** bir veritabanına — geçici bir SQLite bile olsa — bağlanmalıdır;
-çünkü çoğu hata çevreleyen kodda değil SQL'in kendisinde bulunur.
+Testler — geçici bir SQLite bile olsa — **gerçek** bir veritabanına
+erişmelidir, çünkü çoğu hata çevreleyen kodda değil SQL'de bulunur.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -245,11 +249,11 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-Migration'ları `beforeAll` içinde çalıştırın; testler arasında temiz bir DB
-dosyası veya `TRUNCATE` tarzı temizlik ile sıfırlama yapın.
+Taşıma (migration) işlemlerini `beforeAll` içinde çalıştırın; testler arasında
+yeni bir DB dosyası veya `TRUNCATE` tarzı temizleme ile sıfırlayın.
 
-Bir repository'ye bağımlı servisi birim testine tabi tutmak için
-repository'yi doğrudan mock'layın:
+Bir depoya (repository) bağımlı olan bir servisi birim testine tabi tutmak için
+depoyu doğrudan taklit edin:
 
 ```typescript
 const fakeRepo = {
@@ -264,8 +268,8 @@ const service = new UsersService(fakeRepo);
 
 ### titan-events {#titan-events}
 
-`EventsService`, testlerde süreç içi yeni bir örnekle sorunsuz
-çalışır — mock gerekmez:
+`EventsService` testlerde süreç içi (in-process) yeni bir örnekle
+sorunsuz çalışır — taklide gerek yoktur:
 
 ```typescript
 import { EventsModule } from '@omnitron-dev/titan-events';
@@ -285,7 +289,7 @@ await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-Deterministik doğrulamalar için `events.waitFor(name, timeout)` kullanın:
+Belirlenimci (deterministic) doğrulamalar için `events.waitFor(name, timeout)` kullanın:
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -296,7 +300,7 @@ expect(payload.id).toBeDefined();
 
 ### titan-health {#titan-health}
 
-Kontrol edilebilir bir durum döndüren mock bir gösterge kaydedin:
+Kontrol edilebilir bir durum döndüren sahte bir gösterge (indicator) kaydedin:
 
 ```typescript
 class FakeHealthIndicator implements IHealthIndicator {
@@ -318,7 +322,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-Testler için işlem yapmayan (no-op) bir metrik servisi genellikle yeterlidir:
+Testler için genellikle işlem yapmayan (no-op) bir metrik servisi yeterlidir:
 
 ```typescript
 const fakeMetrics = {
@@ -341,7 +345,7 @@ expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
 
 ### titan-notifications {#titan-notifications}
 
-Modülün halihazırda dışa aktardığı mock kanalları kullanın:
+Modülün halihazırda dışa aktardığı sahte kanalları kullanın:
 
 ```typescript
 import { MockEmailChannel, MockSMSChannel, MockPushChannel }
@@ -353,7 +357,7 @@ NotificationsModule.forRoot({
 })
 ```
 
-Mock kanallar her teslimatı kaydeder; böylece testlerde doğrulama yapabilirsiniz:
+Sahte kanallar her teslimatı kaydeder, böylece testlerde doğrulama yapabilirsiniz:
 
 ```typescript
 const emailMock = new MockEmailChannel();
@@ -364,8 +368,8 @@ expect(emailMock.deliveries[0].to).toBe('ada@example.com');
 
 ### titan-pm {#titan-pm}
 
-Gerçek spawner'ı, worker sınıflarını aynı süreçte çalıştıran bir
-mock ile değiştirmek için `testing.useMockSpawner: true` ayarlayın:
+Gerçek başlatıcıyı (spawner), işçi (worker) sınıflarını aynı süreçte çalıştıran
+bir sahte başlatıcıyla değiştirmek için `testing.useMockSpawner: true` ayarını yapın:
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -374,12 +378,12 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-Mock spawner, `@Process` dekoratörlü sınıfları süreç içinde çalıştırır; böylece
-testler worker-thread maliyetine katlanmaz.
+Sahte başlatıcı `@Process` ile dekore edilmiş sınıfları süreç içinde çalıştırır,
+böylece testler işçi iş parçacığı (worker-thread) maliyetini ödemez.
 
 ### titan-ratelimit {#titan-ratelimit}
 
-Birim testleri için `consume` / `enforce` yöntemlerini stub'layın:
+Birim testleri için `consume` / `enforce` yöntemlerini taslaklayın (stub):
 
 ```typescript
 const fakeRate = {
@@ -390,8 +394,8 @@ const fakeRate = {
 };
 ```
 
-Gerçek sınırlamalı entegrasyon testleri için `storageType: 'memory'`
-ve beklemekten kaçınmak amacıyla küçük pencere seçeneğini kullanın:
+Gerçek sınırlama ile yapılan entegrasyon testleri için `storageType: 'memory'`
+ve beklemekten kaçınmak adına küçük pencere (small-window) seçeneğini kullanın:
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -409,7 +413,7 @@ expect(r.allowed).toBe(false);
 
 ### titan-discovery {#titan-discovery}
 
-Birim testleri için servisi stub'layın:
+Birim testleri için servisi taslaklayın (stub):
 
 ```typescript
 const fakeDiscovery = {
@@ -421,12 +425,12 @@ const fakeDiscovery = {
 };
 ```
 
-Entegrasyon testleri için geçici bir Redis'e (Docker compose
-veya `ioredis-mock`) yönlendirin.
+Entegrasyon testleri için geçici bir Redis'e (Docker compose veya
+`ioredis-mock`) yönlendirin.
 
 ### titan-scheduler {#titan-scheduler}
 
-Zamanlayıcı, otomatik başlatma olmadan kayıt yapabilmek için iş başına
+Zamanlayıcı (scheduler), otomatik başlatma olmadan kayıt yapmak için iş başına
 `disabled: true` seçeneğini kabul eder:
 
 ```typescript
@@ -441,13 +445,13 @@ const job = scheduler.getJob('TaskService.myJob');
 await job!.handler();   // invoke without waiting for cron
 ```
 
-Veya temelindeki yöntemi doğrudan çağırın — dekoratör doğrudan
-çağrıları engellemez.
+Veya temel yöntemi doğrudan çağırın — dekoratör doğrudan çağrıları
+engellemez.
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
-Doğrulamalar için bellek içi bir `TelemetryAggregator` ile
-`'aggregator'` modunu kullanın:
+Doğrulamalar için bellek içi bir `TelemetryAggregator` ile `'aggregator'`
+modunu kullanın:
 
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
@@ -471,42 +475,47 @@ expect(agg.entries).toHaveLength(1);
 
 ## Genel kalıplar {#generic-patterns}
 
-### Paylaşılan değil, test başına bir mock {#one-mock-per-test-not-shared}
+### Test başına bir taklit, paylaşılan değil {#one-mock-per-test-not-shared}
 
-Testler arasında paylaşılan bir `FakeCache`, birbirinin verilerini görecektir.
-Her teste temiz bir sahte nesne vermek için `beforeEach` kullanın.
+Testler arasında paylaşılan bir `FakeCache` birbirlerinin verilerini görür.
+Her teste yeni bir sahte nesne vermek için `beforeEach` kullanın.
 
-### `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
+### `processHandlers: false` ve `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-Entegrasyon testleri çok sayıda `Application` örneği başlatır. Bu bayrak
-olmadan her test SIGTERM işleyicileri kurar — birbirlerinin üzerine yazarlar.
+Entegrasyon testleri birçok `Application` örneği başlatır. Test uygulamalarının
+süreç genelindeki `SIGTERM`/`SIGINT`/`SIGHUP` ve ölümcül hata işleyicilerini
+bağlamaması için (aksi takdirde birbirlerini ezerler) `processHandlers: false`
+ayarını yapın ve isteğe bağlı olarak Titan'ın varsayılan kapatma görevlerini
+eklemeyi atlamak için `disableGracefulShutdown: true` ayarlayın:
 
 ```typescript
 const app = await Application.create({
-  modules: [/* … */],
+  modules:                 [/* … */],
+  processHandlers:         false,
   disableGracefulShutdown: true,
 });
 ```
 
-### Çapraz çalışma zamanı testleri {#cross-runtime-testing}
+### Çapraz çalışma zamanı testi {#cross-runtime-testing}
 
-`@omnitron-dev/testing`, çapraz çalışma zamanı konularını (Node / Bun /
-Deno) kapsar. Modülünüzün her üçüne de dağıtılması gerekiyorsa, aynı test
-dosyasını paketin test koşucusu (harness) aracılığıyla her çalışma zamanına karşı çalıştırın.
+`@omnitron-dev/testing` çapraz çalışma zamanı (Node / Bun /
+Deno) gereksinimlerini kapsar. Modülünüzün üçüne de dağıtılması gerekiyorsa,
+aynı test dosyasını paketin test koşucusu (harness) aracılığıyla her çalışma
+zamanında çalıştırın.
 
-## Anti-kalıplar {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
-- **Her şeyi mock'lamak.** Her bağımlılığın mock'landığı bir test,
-  kodu değil testi test eder. Yavaş / harici / güvenilmez olanları mock'layın;
+- **Her şeyi taklit etmek.** Her bağımlılığın taklit edildiği bir test,
+  kodu değil testi test eder. Yavaş / harici / güvenilmez olanları taklit edin;
   geri kalanı için gerçek örnekleri kullanın.
 - **Testler arasında paylaşılan sahte durum.** Sıfırlamak için `beforeEach` kullanın.
-- **Birim testi başına gerçek Redis / Postgres.** Test paketi başına
-  bir kez başlatın (`beforeAll`); testler arasında sıfırlayın.
-- **Çerçeveyi test etmek.** "`@Inject` çalışıyor mu?" sorusu çerçevenin
-  işidir. Kendi kodunuzun davranışını onun üzerinden test edin.
+- **Birim testi başına gerçek Redis / Postgres.** Test paketi başına bir kez
+  başlatın (`beforeAll`); testler arasında sıfırlayın.
+- **Çerçeveyi test etmek.** "`@Inject` çalışıyor mu?" çerçevenin işidir.
+  Kendi kodunuzun davranışını bunun üzerinden test edin.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Testler / Genel Bakış](./overview.md) — test piramidi
-- [Testler / DI Geçersiz Kılmaları](./di-overrides.md) — sağlayıcıları değiştirme
-- [Testler / Entegrasyon](./integration.md) — seçici sahtelerle gerçek `Application`
+- [Test Etme / Genel Bakış](./overview.md) — test piramidi
+- [Test Etme / DI Geçersiz Kılmaları](./di-overrides.md) — sağlayıcıları değiştirme
+- [Test Etme / Entegrasyon](./integration.md) — seçici sahte nesnelerle gerçek `Application`

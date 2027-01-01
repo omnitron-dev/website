@@ -3,26 +3,56 @@ sidebar_position: 3
 id: "fr/titan/validation/error-handling"
 slug: "/fr/docs/titan/validation/error-handling"
 title: "Gestion des erreurs de validation"
-description: "Ce que reçoivent les clients lorsque la validation échoue — et comment personnaliser ce format."
+description: "Ce que les clients reçoivent lorsque la validation échoue — et comment le mettre en forme."
 locale: "fr"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "48a521823c61380a"
+canonicalSha256: "70f48231769aff08"
 ---
 
 # Gestion des erreurs de validation {#validation-error-handling}
 
-Lorsque la validation échoue, le framework lève une `ValidationError`. Le
-client reçoit la même classe avec la même charge utile sur le réseau.
-Cette page explique ce que contient l'erreur et comment personnaliser sa
-forme côté client.
+Les échecs de validation prennent l'une des deux formes d'erreur suivantes selon la couche exécutée :
+
+- **La validation automatique des entrées `@Contract` de Netron RPC (`validateMethodInput`)**
+  lève une `TitanError` avec `code: ErrorCode.INVALID_ARGUMENT` (`400`),
+  `message: 'Input validation failed'`, et `details.fields` renseigné **uniquement**
+  lorsque `NODE_ENV === 'development'` (des détails minimaux en production évitent
+  d'exposer le schéma).
+- **`ValidationEngine` / `ValidationMiddleware` (encapsulant explicitement `@Validate`
+  ou `@Contract`)** lève une `ValidationError` (statut `422`) contenant des erreurs
+  structurées par champ.
+
+Cette page présente ces deux formes d'erreur ainsi que la manière de personnaliser
+les messages de validation destinés aux clients.
 
 ## Forme d'erreur par défaut {#default-error-shape}
 
-La classe canonique `ValidationError` (issue de `@omnitron-dev/titan/errors`)
-étend `TitanError` ; elle transporte donc `code`, `httpStatus` et `details`
-comme n'importe quelle autre erreur. Les anomalies de validation se trouvent dans
-`details.errors`, et l'emplacement de chaque anomalie est un
-**`path` sous forme de chaîne pointée** :
+### Échec automatique de `@Contract` Netron RPC (`400 INVALID_ARGUMENT`) {#automatic-netron-rpc-contract-failure-400-invalidargument}
+
+Lorsque le répartiteur RPC intégré de Netron rejette un argument `input` `@Contract`
+invalide, les clients reçoivent une `TitanError` (`400`) plutôt qu'une `ValidationError`
+(`422`) :
+
+```typescript
+{
+  name:       'TitanError',
+  code:       400,                       // ErrorCode.INVALID_ARGUMENT
+  httpStatus: 400,
+  message:    'Input validation failed',
+  details: {
+    message: 'Invalid input',
+    // fields is included ONLY when NODE_ENV === 'development'
+    fields:  [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }],
+  },
+}
+```
+
+### `ValidationError` (`422`) depuis `@omnitron-dev/titan/errors` et `ValidationMiddleware` {#validationerror-422-from-omnitron-dev-titan-errors-and-validationmiddleware}
+
+La `ValidationError` canonique (provenant de `@omnitron-dev/titan/errors`)
+étend `TitanError` ; elle transporte donc `code` / `httpStatus` / `details`
+comme toute autre erreur. Les problèmes de validation se trouvent dans
+`details.errors`, et l'emplacement de chaque problème est un **`path` sous forme de chaîne séparée par des points** :
 
 ```typescript
 {
@@ -40,21 +70,25 @@ comme n'importe quelle autre erreur. Les anomalies de validation se trouvent dan
 }
 ```
 
-> La classe légère `ValidationError` de
-> `@omnitron-dev/titan/validation` (utilisée par `ValidationEngine`)
-> diffère : ici, `code` est la chaîne `'VALIDATION_ERROR'`,
-> `statusCode` vaut `422` et son `toJSON()` émet `{ code, message,
-> errors }`. Les deux exposent les anomalies dans un tableau `errors`, et non
-> `fields`.
+> La `ValidationError` légère de `@omnitron-dev/titan/validation`
+> (utilisée par `ValidationEngine`) diffère : dans celle-ci, `code`
+> est la chaîne `'VALIDATION_ERROR'`, `statusCode` vaut `422`, et son
+> `toJSON()` émet `{ code, message, errors }`. Les deux exposent les
+> problèmes dans un tableau `errors`, et non `fields`.
 
-Le code de statut `422` suit la convention REST pour « syntaxiquement valide mais
-sémantiquement incorrect ». Pour les requêtes qui échouent complètement à
-l'analyse (msgpack malformé, service inconnu), le framework utilise `400`.
+Le code de statut `422` suit la convention REST signifiant « syntaxiquement
+valide mais sémantiquement incorrect ». Pour les requêtes impossibles à analyser
+(msgpack malformé, service inconnu), le framework utilise `400`.
 
 ## Côté client {#on-the-client-side}
 
+Vérifiez à la fois `ValidationError` (`422`, lorsque votre service lève une
+`ValidationError` canonique ou utilise `ValidationMiddleware`) et
+`ErrorCode.INVALID_ARGUMENT` (`400`, lorsque la vérification automatique
+d'entrée `@Contract` de Netron rejette un appel) :
+
 ```typescript
-import { ValidationError } from '@omnitron-dev/titan/errors';
+import { ErrorCode, TitanError, ValidationError } from '@omnitron-dev/titan/errors';
 
 try {
   await users.create(input);
@@ -63,42 +97,44 @@ try {
     for (const err of e.validationErrors) {       // also at e.details.errors
       console.log(`field=${err.path}: ${err.message}`);
     }
+  } else if (e instanceof TitanError && e.code === ErrorCode.INVALID_ARGUMENT) {
+    console.log('Invalid RPC input:', e.message);
   }
 }
 ```
 
-L'erreur est préservée sur le réseau — Netron sérialise la
-`TitanError` et la réhydrate sous la même classe (la hiérarchie est
-partagée via `@omnitron-dev/netron-protocol`), si bien que `code`, `httpStatus`
-et `details` restent intacts.
+Lorsqu'un service lève la `ValidationError` canonique de
+`@omnitron-dev/titan/errors` (ou une `TitanError` issue de la vérification
+automatique `@Contract` de Netron), Netron sérialise la `TitanError` et la
+réhydrate sur les pairs binaires (et la transpose en statut HTTP + corps JSON
+sur HTTP), en préservant `code`, `httpStatus` et `details`.
 
-:::caution{title="Piège de la double classe en interne"}
-Lorsque vous interceptez des erreurs de validation **au sein du même processus**
-(en dehors de la désérialisation réseau de Netron), `ValidationEngine`,
-`@Validate` et `@Contract` lèvent la classe légère `ValidationError` issue de
-`@omnitron-dev/titan/validation` — **et non** la sous-classe de `TitanError`
-issue de `@omnitron-dev/titan/errors`. Tester `e instanceof ValidationError`
-avec la classe de `/errors` renvoie `false` au sein du même processus ;
-importez la classe `ValidationError` correspondante depuis
-`@omnitron-dev/titan/validation` ou vérifiez
+:::caution{title="Piège de la double classe en processus"}
+Lorsque vous interceptez des erreurs de validation **en processus** (*in-process*)
+provenant de `ValidationEngine` ou `ValidationMiddleware` (encapsulant
+`@Validate` / `@Contract`), l'objet levé est la `ValidationError` légère de
+`@omnitron-dev/titan/validation` — et **non** la sous-classe de `TitanError` issue
+de `@omnitron-dev/titan/errors`. Tester `e instanceof ValidationError` avec la
+classe de `/errors` renvoie `false` en processus ; importez la `ValidationError`
+correspondante depuis `@omnitron-dev/titan/validation` ou vérifiez
 `e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
 :::
 
-## Erreurs de champ structurées {#structured-field-errors}
+## Erreurs structurées par champ {#structured-field-errors}
 
 Chaque entrée dans `validationErrors` (reflétée dans `details.errors`) :
 
-| Champ      | Type       | Signification                                                 |
-| ---------- | ---------- | ------------------------------------------------------------- |
-| `path`     | `string`   | Chemin pointé vers le champ invalide (`'address.zip'`)        |
-| `message`  | `string`   | Message lisible par l'utilisateur (issu de Zod ou personnalisé) |
-| `code`     | `string`   | Code d'anomalie Zod (`invalid_format`, `too_small`)           |
-| `expected` | `unknown?` | Ce qui était attendu (le cas échéant)                         |
-| `received` | `unknown?` | Ce qui a été reçu (le cas échéant)                            |
+| Champ      | Type       | Signification                                             |
+| ---------- | ---------- | --------------------------------------------------------- |
+| `path`     | `string`   | Chemin pointé vers le champ invalide (`'address.zip'`)    |
+| `message`  | `string`   | Message lisible par un humain (issu de Zod ou surchargé)  |
+| `code`     | `string`   | Code de problème Zod (`invalid_format`, `too_small`)      |
+| `expected` | `unknown?` | Ce qui était attendu (le cas échéant)                     |
+| `received` | `unknown?` | Ce qui a été reçu (le cas échéant)                        |
 
-`path` est construit en joignant le chemin de l'anomalie Zod avec `.` — ainsi,
-les champs imbriqués s'écrivent par exemple `'address.zip'`. Les formulaires
-frontend peuvent l'utiliser directement :
+`path` est construit en joignant les segments du chemin de problème Zod avec
+`.` — ainsi, les champs imbriqués s'écrivent par exemple `'address.zip'`.
+Les formulaires front-end peuvent l'utiliser directement :
 
 ```typescript
 catch (e) {
@@ -110,7 +146,7 @@ catch (e) {
 }
 ```
 
-## Personnaliser les messages {#customising-messages}
+## Personnalisation des messages {#customising-messages}
 
 Messages par champ via Zod :
 
@@ -121,7 +157,7 @@ const Schema = z.object({
 });
 ```
 
-Ou globalement via une table d'erreurs personnalisée :
+Ou globalement via une table d'erreurs personnalisée (*error map*) :
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -139,8 +175,8 @@ z.setErrorMap((issue) => {
 
 ## Conversion vers des formats clients {#translating-to-client-formats}
 
-La classe canonique `ValidationError` propose des méthodes utilitaires pour
-les formats courants et les requêtes par champ :
+La `ValidationError` canonique dispose de méthodes utilitaires pour les formats
+courants et les requêtes par champ :
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -155,24 +191,24 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-(`getSimpleFormat` et `getDetailedFormat` sont également les méthodes
-adaptées à inclure dans le corps d'une réponse API.)
+(`getSimpleFormat` / `getDetailedFormat` sont également les formats adaptés
+à inclure dans le corps d'une réponse API.)
 
 ## Erreurs de validation vs erreurs métier {#validation-vs-domain-errors}
 
 Deux catégories d'erreurs sont faciles à confondre :
 
-- **`ValidationError`** — l'entrée ne correspond pas au schéma. Statut
-  422. Le client doit corriger son entrée.
-- **Une erreur de conflit ou erreur métier** — l'entrée correspond au schéma
-  mais ne peut pas être appliquée (adresse e-mail déjà utilisée, commande déjà
-  expédiée). Statut 409, levée via `Errors.conflict(...)` (une `TitanError`
-  avec `ErrorCode.CONFLICT`) ou une `DomainError`. Le client doit réessayer
-  avec une autre entrée ou afficher un message métier.
+- **`ValidationError`** — l'entrée ne correspond pas au schéma. Statut 422.
+  Le client doit corriger l'entrée.
+- **Une erreur de conflit / métier** — l'entrée correspond au schéma mais ne
+  peut pas être appliquée (adresse e-mail déjà utilisée, commande déjà expédiée).
+  Statut 409, levée via `Errors.conflict(...)` (une `TitanError` avec
+  `ErrorCode.CONFLICT`) ou une `DomainError`. Le client doit réessayer avec
+  une autre entrée ou afficher un message métier.
 
-Utilisez la bonne erreur. Lever une `ValidationError` pour « adresse e-mail
-déjà utilisée » indique au client « votre adresse e-mail est malformée », ce qui
-est incorrect.
+Utilisez la bonne catégorie. Lever une `ValidationError` pour « adresse e-mail
+déjà utilisée » indique au client « votre adresse e-mail est mal formée », ce
+qui est faux.
 
 ```typescript
 @Public()
@@ -184,12 +220,12 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 }
 ```
 
-## Anti-modèles {#anti-patterns}
+## Anti-patrons {#anti-patterns}
 
 - **Intercepter `ValidationError` et la relancer en tant qu'`Error`.** Cela
   supprime les détails structurés ; le client reçoit une erreur 500 opaque.
-- **Valider manuellement dans le corps de la méthode.** Cela annule le gain
-  de performance du validateur précompilé et duplique le schéma. Utilisez
+- **Valider manuellement dans le corps de la méthode.** Cela annule le gain de
+  performance du validateur précompilé et duplique le schéma. Utilisez
   `@Validate` ou `@Contract`.
 - **Renvoyer les erreurs de validation comme des valeurs de succès.** Une
   réponse 200 contenant un tableau `errors` oblige le client à vérifier à la
@@ -198,20 +234,19 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 → Retour à la [Vue d'ensemble de la validation](./overview.md).
 
-## Téléversements HTTP rejetés {#rejected-http-uploads}
+## Envois HTTP rejetés {#rejected-http-uploads}
 
-Le transport HTTP natif de Node renvoie un code `413` corrélé avant
-d'invoquer un service lorsque la longueur déclarée ou le corps transmis en
-flux dépasse `maxRequestSize`. Il ignore le reste des données entrantes sans
-conserver leurs fragments. Fermer le socket immédiatement après l'envoi du
-refus peut réinitialiser un téléversement toujours en cours, amenant le client
-à recevoir `EPIPE` ou `ECONNRESET` au lieu du résultat HTTP. Le transport
-laisse donc les flux de réponse et de requête se terminer avant d'effectuer la
-fermeture demandée.
+Le transport HTTP natif de Node renvoie un statut `413` corrélé avant d'invoquer
+un service lorsque la taille déclarée ou le corps diffusé en continu dépasse
+`maxRequestSize`. Il ignore le reste des données entrantes sans en conserver
+les fragments. Fermer le socket immédiatement après l'envoi du refus peut
+réinitialiser un envoi encore en cours, ce qui provoque une erreur `EPIPE` ou
+`ECONNRESET` côté client au lieu du résultat HTTP. Le transport laisse donc les
+flux de réponse et de requête se terminer avant d'effectuer la fermeture demandée.
 
-Les téléversements rejetés restent bornés par `requestTimeout` ; si
-l'exécution normale des requêtes a explicitement désactivé ce délai
-d'expiration, la valeur par défaut habituelle de 30 secondes continue de
-borner l'élimination d'un corps refusé. Un client qui ne termine jamais le
-téléversement ne peut pas maintenir indéfiniment cette requête rejetée en vie.
-Les limites d'admission et la validation des services restent indépendantes.
+Les envois rejetés restent bornés par `requestTimeout` ; si l'exécution normale
+des requêtes a explicitement désactivé ce délai d'expiration, la valeur par défaut
+habituelle de 30 secondes continue de borner l'élimination d'un corps refusé. Un
+client qui ne termine jamais son envoi ne peut pas maintenir cette requête rejetée
+active indéfiniment. Les limites d'admission et la validation au niveau du service
+restent indépendantes.

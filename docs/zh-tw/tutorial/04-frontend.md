@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "zh-tw/tutorial/frontend"
 slug: "/zh-tw/docs/tutorial/frontend"
-title: "4. 前端"
-description: "結合 Vite + React + Prism + netron-react 的端對端型別實作。"
+title: "4. 前端應用"
+description: "使用 Vite + React + Prism + netron-react 打造具備端對端型別的應用。"
 locale: "zh-tw"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
-# 步驟 4 — 前端 {#step-4-frontend}
+# 步驟 4 — 前端應用 {#step-4-frontend}
 
-完成本步驟後，你將擁有一個能使用後端服務合約進行登入並列出使用者的 React 應用程式——無需任何程式碼產生（codegen）。
+完成後，您將擁有一個可直接利用後端服務合約進行登入與列出使用者的 React 應用程式——完全不需要程式碼產生器（codegen）。
 
-## 建立前端鷹架 {#scaffold-the-frontend}
+## 建立前端專案鷹架 {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -31,7 +31,7 @@ cd ../..
 
 ## 共用服務型別 {#share-the-service-types}
 
-將應用程式合約放在工作區套件中共用。列表檢視需要每位使用者的 id、名稱與電子郵件，而登入回應則會額外夾帶呼叫者的角色資訊。
+在工作區套件中共用應用程式合約。清單檢視需要每位使用者的 id、name 與 email；登入回應則額外攜帶呼叫者的角色資訊。
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -72,14 +72,14 @@ export interface UsersService {
 }
 ```
 
-從工作區根目錄將此型別宣告加入兩個應用程式中。
+從工作區根目錄將型別宣告加入兩個應用程式中。
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-在 `apps/api/` 中，保留步驟 2 的方法，並對照共用合約檢查該類別的實作。
+在 `apps/api/` 中，保留步驟 2 的方法並依據共用合約檢查該類別。
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,13 +91,13 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Vite 開發伺服器與 API 使用不同的連接埠。請在 `apps/web/vite.config.ts` 既有的 `defineConfig` 物件中加入以下欄位。瀏覽器會將請求發送至 Web 來源，再由 Vite 將 Netron 路徑轉發至本機伺服器。
+Vite 開發伺服器與 API 使用不同的連接埠。在 `apps/web/vite.config.ts` 中，將此欄位加入現有的 `defineConfig` 物件。瀏覽器會將請求傳送至 Web 來源，再由 Vite 將 Netron 路徑轉發至本機伺服器。
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-在設定上方宣告 `server`，並將其與 React 外掛程式一起傳入 `defineConfig({ plugins: [react()], server })`。[部署指南](./06-deploy.md)會將 `VITE_API_URL` 設定為正式環境路徑。
+在設定檔上方宣告 `server`，並將其與 React 外掛程式一同納入 `defineConfig({ plugins: [react()], server })`。[部署](./06-deploy.md)章節會設定正式環境路徑的 `VITE_API_URL`。
 
 ## 用戶端 {#the-client}
 
@@ -203,7 +203,7 @@ export function SignInPage() {
 }
 ```
 
-## 使用者列表頁面 {#users-list-page}
+## 使用者清單頁面 {#users-list-page}
 
 `apps/web/src/UsersPage.tsx`：
 
@@ -259,7 +259,7 @@ export default function App() {
 
 ## 執行 {#run}
 
-開啟兩個終端機視窗分別執行：
+在兩個終端機中分別執行：
 
 ```bash
 # api:
@@ -271,13 +271,13 @@ cd apps/web && pnpm dev
 
 開啟 `http://localhost:5173/`：
 
-1. 自動重新導向至 `/sign-in`。
-2. 輸入 `admin@example.com` 與你在步驟 3 建立的種子密碼。
-3. 重新導向至 `/` — 畫面顯示使用者列表。
+1. 自動導向至 `/sign-in`。
+2. 輸入 `admin@example.com` 以及您在步驟 3 中植入的密碼。
+3. 自動導向至 `/` — 畫面隨即渲染使用者清單。
 
-## 觀察型別流動 {#note-the-type-flow}
+## 留意型別流向 {#note-the-type-flow}
 
-當你呼叫：
+當您呼叫：
 
 ```tsx
 const users = useService<UsersService>('users@1.0.0');
@@ -285,11 +285,11 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` 的型別為 `User[] | undefined` — 這是直接從共用合約推導出來的型別。若你從共用的 `User` 介面中移除 `email`，列表中的 `u.email` 就會在型別檢查時失敗。將該欄位復原後，再重新執行一次 Web 建置。
+`data` 的型別為 `User[] | undefined`——直接由共用合約推導而來。若從共用的 `User` 介面移除 `email`，清單中的 `u.email` 就會在型別檢查時失敗。將該欄位復原後，即可再次成功執行 Web 建置。
 
-## 驗證權限控管 {#verify-auth-gating}
+## 驗證權限控制 {#verify-auth-gating}
 
-將 `admin@example.com` 換成非管理員使用者；你會看到後端回傳 `FORBIDDEN`，並以 `error` 的形式呈現在 `useQuery` hook 中。對於尚未建立工作階段（session）的訪客，`AuthGuard` 的後備畫面會渲染 `Navigate` 以導向 `/sign-in`。API 端也會獨立強制驗證角色權限。
+將 `admin@example.com` 替換為非管理員使用者；您將會看到後端回傳 `FORBIDDEN`，並以 `error` 的形式呈現在 `useQuery` hook 中。對於尚未登入的訪客，`AuthGuard` 的 fallback 會渲染 `Navigate` 並開啟 `/sign-in`。API 端亦會獨立強制驗證角色權限。
 
 ## 提交變更 {#commit}
 
@@ -300,9 +300,9 @@ git commit -m "step 4: React UI with end-to-end types"
 
 ## 疑難排解 {#troubleshooting}
 
-| 症狀 | 解決方法 |
-| ---- | -------- |
-| CORS 錯誤 | 將兩個用戶端與 API 部署在同一來源下，或在 HTTP 傳輸層中將 `cors.origin` 設定為 Web 應用程式的確切來源。 |
-| `data` 的型別為 `unknown` | 確認 `apps/web` 已安裝 `@my-platform/api-contracts` |
-| `useService` 為 undefined | 檢查 `<NetronProvider client={client}>` 是否已包覆 `<App>` |
-| 登入成功但列表請求回傳 401 | 驗證管理員尚未附加權杖；請檢查 Provider 元件中的 `AuthProvider` 順序 |
+| 狀況 | 解決方式 |
+| ------- | --- |
+| CORS 錯誤 | 將用戶端與 API 部署於同一個來源（origin），或在 HTTP 傳輸的 `cors.origin` 中設定 Web 應用程式的確切來源。 |
+| `data` 的型別為 `unknown` | 確認 `apps/web` 中已安裝 `@my-platform/api-contracts` |
+| `useService` 為 undefined | 檢查 `<NetronProvider client={client}>` 是否已包住 `<App>` |
+| 登入成功但清單請求回傳 401 | 驗證管理員未附加 Token；請在 `NetronReactClient({ auth: { client: auth } })` 與 `<AuthProvider client={auth}>` 之間共用同一個 `AuthenticationClient` 實例 |

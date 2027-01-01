@@ -3,38 +3,38 @@ sidebar_position: 3
 id: "ja/titan/migrations/from-express"
 slug: "/ja/docs/titan/migrations/from-express"
 title: "Express からの移行"
-description: "素の Node Express サービスを Titan へ移行する方法を解説します。"
+description: "素の Node.js 上の Express サービスを Titan へ移行します。"
 locale: "ja"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "324429efd3ca29f4"
+canonicalSha256: "b773cbb24145eefe"
 ---
 
 # Express からの移行 {#from-express}
 
-Express サービスは、一定の決まった構成になりがちです。アプリオブジェクト、一連のミドルウェア、1〜2 個のルーターファイル、`process.env` を介した場当たり的なプロセスレベルの設定、そして可観測性のための `console.log` などです。これら自体は決して誤りではありませんが、Titan はこうした手動の配線を、規約に基づいたコンテナへと置き換えます。
+Express サービスには共通した典型的な構成があります。app オブジェクト、ミドルウェアのスタック、1〜2 個のルーターファイル、`process.env` を介したアドホックなプロセスレベルの設定、そして可観測性のための `console.log` です。これらが間違っているわけではありません。Titan は単に、こうした手動の配線作業を、明確な設計方針を持つコンテナへと置き換えるものです。
 
-このページの目的は、なぜフレームワークが優れているかを説くことではありません。Express で書いていたコードと、それに対応する Titan での実装との間の**最小限の具体的な対応関係**を示し、そのトレードオフに見合う価値があるかを判断していただくことにあります。
+このページの目的は、なぜフレームワークが優れているかを説くことではありません。Express で書いていたコードと、Titan における同等のコードとの間の**最小限の具体的な対応関係**を示し、そのトレードオフに見合う価値があるかを判断できるようにすることです。
 
 ## 概要比較 {#at-a-glance}
 
 | Express                              | Titan                                                |
 | ------------------------------------ | ---------------------------------------------------- |
 | `express()` アプリ                   | `Application.create({ modules: [...] })`             |
-| `app.use(mw)` ミドルウェア           | HTTP `MiddlewarePipeline` を介した Netron RPC ミドルウェア |
-| `app.get('/path', handler)`          | `@Public()` を付与した `@Service` メソッド           |
-| `req.body` / `req.query` / `req.params` | 通常のメソッド引数                                |
-| `req.headers`                        | RPC `ExecutionContext`（認証、トレーシング）         |
+| `app.use(mw)` ミドルウェア           | HTTP `MiddlewarePipeline` 経由の Netron RPC ミドルウェア |
+| `app.get('/path', handler)`          | `@Public()` を付与した `@Service` メソッド            |
+| `req.body` / `req.query` / `req.params` | 通常のメソッド引数                                 |
+| `req.headers`                        | RPC `ExecutionContext`（認証、トレーシング）          |
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
-| `console.log` / `winston` / `pino`   | 組み込みの `LoggerService`（内部は pino）            |
+| `console.log` / `winston` / `pino`   | 組み込みの `LoggerService`（内部で pino を使用）      |
 | `helmet` / `cors` / `compression`    | トランスポートレベルのオプションまたはメソッド単位のミドルウェア |
-| `joi` / `ajv` / `class-validator`    | Zod スキーマ + `@Validate({ input: schema })`        |
-| `error-handler` ミドルウェア         | `TitanError` サブクラス（自動シリアライズ）          |
-| `node-cron`                          | `titan-scheduler` `@Cron(...)` デコレーター          |
-| `prom-client`                        | `titan-metrics` のカウンター / ゲージ / ヒストグラム |
+| `joi` / `ajv` / `class-validator`    | Zod スキーマ + クラスレベルの `@Contract(...)`（RPC 入力の自動バリデーション）、または `ValidationMiddleware` を伴う `@Validate` |
+| `error-handler` ミドルウェア         | `TitanError` サブクラス（自動シリアライズ）            |
+| `node-cron`                          | `titan-scheduler` の `@Cron(...)` デコレータ         |
+| `prom-client`                        | `titan-metrics` のカウンター / ゲージ / ヒストグラム  |
 | `winston-loki` / ファイルローテーション | ロガートランスポート（宣言的に設定）                |
 | `bull` / `bullmq` キュー             | `titan-notifications`（rotif）または `titan-scheduler` |
-| 手動での `redis` 接続                | `titan-redis`（クラスター、Sentinel、名前付きインスタンス） |
-| 手動でのグレースフルシャットダウンハンドラー | 組み込みのライフサイクル（プロバイダーの `OnDestroy`、`@Module` の `onStop` / `app.onStop`） |
+| 手動の `redis` 接続                  | `titan-redis`（クラスター、Sentinel、名前付きインスタンス） |
+| 手動のグレースフルシャットダウンハンドラー | 組み込みライフサイクル（プロバイダーの `OnDestroy`、`@Module` の `onStop` / `app.onStop`） |
 
 ## 具体的な比較例 {#a-side-by-side-concrete-example}
 
@@ -71,23 +71,28 @@ app.listen(3000);
 
 ```typescript
 // Titan — equivalent
-import { Application, Module, Service, Injectable, Inject }
+import { Application, Module, Service, Injectable }
   from '@omnitron-dev/titan';
-import { Public, Validate } from '@omnitron-dev/titan/decorators';
-import { z } from '@omnitron-dev/titan/validation';
+import { Contract, Public } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
 
 const CreateUserSchema = z.object({ email: z.string().email() });
 type  CreateUser       = z.infer<typeof CreateUserSchema>;
 
+const UsersContract = contract(
+  { create: { input: CreateUserSchema } },
+  { name: 'users', version: '1.0.0' },
+);
+
 @Injectable()
 class UserRepo { /* ... */ }
 
+@Contract(UsersContract)          // place above @Service for automatic RPC input validation
 @Service('users@1.0.0')
 class UsersService {
   constructor(private readonly repo: UserRepo) {}
 
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: CreateUser) {
     return this.repo.create(input);
   }
@@ -100,14 +105,14 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-自分で書く必要がなくなるものは次のとおりです。
+自分で書く必要がなくなるもの:
 
-- **ボディのパース:** トランスポート層が型付きの引数を渡してくれます。
-- **ハンドラーごとの try/catch:** 型付きエラーをスローすれば、フレームワークがネットワーク送信向けにシリアライズします。
-- **ステータスコードのマッピング:** `Errors.notFound(...)` や `Errors.validation(...)` がそれぞれに対応する HTTP ステータスコードを保持しています。
-- **リッスン / ポート管理:** Netron トランスポート上で宣言的に設定します。
+- **ボディのパース。** トランスポート層が型付きの引数を渡してくれます。
+- **ハンドラーごとの try/catch。** 型付きエラーをスローするだけで、フレームワークが通信経路向けにシリアライズします。
+- **ステータスコードのマッピング。** `Errors.notFound(...)` や `Errors.validation(...)` は、それぞれに対応する HTTP ステータスコード相当の情報を自身に保持しています。
+- **リッスン / ポート管理。** Netron トランスポート上で宣言的に設定します。
 
-## ミドルウェアの対応関係 {#mapping-middleware}
+## ミドルウェアの対応 {#mapping-middleware}
 
 ### 認証 {#authentication}
 
@@ -141,9 +146,9 @@ class UsersService {
 }
 ```
 
-### CORS / Helmet / Compression {#cors--helmet--compression}
+### CORS / Helmet / 圧縮 {#cors--helmet--compression}
 
-これらはサービスではなく HTTP **トランスポート**に属します。Netron HTTP トランスポートで直接設定してください。
+これらはサービスではなく HTTP **トランスポート**に属する機能です。Netron HTTP トランスポートで直接設定します。
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -161,13 +166,13 @@ netron.registerTransportServer('http', {
 
 ### リクエストのロギング {#logging-requests}
 
-Express の場合:
+Express:
 
 ```typescript
 app.use(morgan('combined'));
 ```
 
-Titan の場合: 組み込みロガーを有効にし、HTTP サーバーの `MiddlewarePipeline` にリクエストロギング用ミドルウェア関数を登録します。
+Titan: 組み込みロガーを有効にし、HTTP サーバーの `MiddlewarePipeline` にリクエストロギング用のミドルウェア関数を登録します。
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -182,11 +187,11 @@ const requestLogging: MiddlewareFunction = async (ctx, next) => {
 pipeline.use(requestLogging);
 ```
 
-→ ミドルウェアの完全な仕様については、[Netron / ミドルウェア](../netron/middleware.md)を参照してください。
+→ ミドルウェアの完全なコントラクトについては、[Netron / ミドルウェア](../netron/middleware.md)を参照してください。
 
 ## 設定 {#configuration}
 
-場当たり的な `process.env` の読み取りを、検証済みのスキーマに置き換えます。型安全性と信頼できる唯一の情報源（Single Source of Truth）を得られます。
+アドホックな `process.env` の読み取りを、バリデーション付きのスキーマに置き換えます。型安全性と信頼できる唯一の情報源（Single Source of Truth）が得られます。
 
 ```typescript
 // Express — typical
@@ -215,7 +220,7 @@ ConfigModule.forRoot({
 
 ## ロギング {#logging}
 
-`console.log` や `winston` は不要になります。
+`console.log` や `winston` を置き換えます。
 
 ```typescript
 // Express
@@ -242,7 +247,7 @@ class UsersService {
 
 ## グレースフルシャットダウン {#graceful-shutdown}
 
-Express では手動での `SIGTERM` / `SIGINT` ハンドラーと `server.close()` の調整が必要です。Titan はこれらを自動的に処理します。
+Express では `SIGTERM` / `SIGINT` ハンドラーや `server.close()` のオーケストレーションを手動で実装する必要があります。Titan はこれを自動的に処理します。
 
 ```typescript
 // Express
@@ -258,52 +263,53 @@ class FlushBuffersOnShutdown implements OnDestroy {
 }
 ```
 
-`Application` がシグナルハンドラーを登録し、`app.onStop()` とモジュールの `onStop` フックを実行し、`onDestroy()` によってプロバイダーを破棄して、クリーンに終了します。
+`Application` がシグナルハンドラーを登録し、`app.onStop()` やモジュールの `onStop` フックを実行し、`onDestroy()` を通じてプロバイダーを破棄したうえで、クリーンに終了します。
 
 → [Application / シャットダウン](../application/shutdown.md)
 
 ## バックグラウンド処理（cron、キュー） {#background-work-cron-queues}
 
-| Express 構成                             | Titan での対応機能                         |
+| Express 構成                             | Titan での対応                             |
 | ---------------------------------------- | ------------------------------------------ |
-| `node-cron` + 手動ハンドラー             | `titan-scheduler` `@Cron('0 * * * *')`     |
-| `bullmq` キュー + ワーカープロセス       | `titan-notifications` rotif バックボーン   |
+| `node-cron` + 手動ハンドラー             | `titan-scheduler` の `@Cron('0 * * * *')`  |
+| `bullmq` キュー + ワーカープロセス       | `titan-notifications` の rotif バックボーン |
 | 手動の setInterval                       | `@Interval(60_000)`                        |
 | `setTimeout` + 状態管理                  | `@Timeout(5_000)`                          |
 
 → [`SchedulerModule`](../modules/scheduler.mdx)
-および [`NotificationsModule`](../modules/notifications.mdx) を参照してください。
+および [`NotificationsModule`](../modules/notifications.mdx)。
 
 ## 推奨される移行手順 {#migration-order--recommended}
 
-1. **ブートストラップ:** `express()` アプリを、`Application` シェルの内側で並行して動作するようにラップし、エンドポイントを段階的に移行します。
-2. **設定とロガー:** `process.env` の読み取りと `console.log` の呼び出しを置き換えます。型安全性と構造化ログというメリットがすぐに得られます。
-3. **1 つのエンドポイント:** リスクの低いエンドポイントを 1 つ選び、`@Public()` を付与した `@Service` に変換します。必要に応じて、前面に薄い Express プロキシを配置します。
+1. **ブートストラップ。** `express()` アプリを、並行して動作する Application シェルの中にラップし、エンドポイントを段階的に移行します。
+2. **設定とロガー。** `process.env` の読み取りと `console.log` の呼び出しを置き換えます。すぐにメリット（型安全性と構造化ログ）が得られます。
+3. **1 つのエンドポイントから移行。** リスクの低いエンドポイントを 1 つ選び、`@Public()` を付けた `@Service` に変換します。必要に応じて、その前面に薄い Express プロキシを配置します。
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **横断的関心事:** ミドルウェア（認証、レート制限、メトリクス）を 1 つずつ Titan モジュールに置き換えます。
-5. **バックグラウンド処理:** cron やキューを scheduler / notifications モジュールへ移行します。
-6. **切り離し:** すべてのエンドポイントの変換が完了したら、Express プロキシを削除し、Netron HTTP トランスポートを直接使用します。
+4. **横断的関心事。** ミドルウェア（認証、レート制限、メトリクス）を 1 つずつ Titan モジュールに置き換えます。
+5. **バックグラウンド処理。** cron やキューを scheduler / notifications モジュールに移行します。
+6. **完全切り替え。** すべてのエンドポイントの変換が完了したら、Express プロキシを削除し、Netron HTTP トランスポートを直接使用します。
 
 ## 得られるメリット {#what-you-gain}
 
-- **バリデーション、エラー処理、ロギング、メトリクスがファーストクラス機能として備わる:** 後付けではありません。
-- **トランスポートの柔軟性:** ハンドラーを書き換えることなく、同じサービスを HTTP、WS、TCP、Unix ソケット上で動作させられます。
-- **本格的な DI:** テストが容易になり、関心の分離が明確になり、マルチテナントシナリオ向けのコンテキスト単位のオーバーライドが可能になります。
-- **運用性:** 組み込みのグレースフルシャットダウン、ヘルスプローブ、メトリクスエンドポイント、追跡可能な ID を備えています。
+- **バリデーション、エラー、ロギング、メトリクスがファーストクラスの機能** — 後付けではありません。
+- **トランスポートの柔軟性。** ハンドラーを書き換えることなく、同じサービスを HTTP、WS、TCP、Unix 上で動作させられます。
+- **本格的な DI。** テストが容易になり、関心事の分離が明確になります。マルチテナントシナリオ向けのコンテキストごとのオーバーライドも可能です。
+- **運用性。** グレースフルシャットダウン、ヘルスプローブ、メトリクスエンドポイント、トレーサブルな ID が組み込まれています。
 
-## トレードオフ（失うもの） {#what-you-give-up}
+## 手放すもの（トレードオフ） {#what-you-give-up}
 
-- **「1 ファイル、1 アプリ」の手軽さ:** Titan アプリケーションは構造化されています。Express で 200 行未満の小さなサービスであれば、記述性向上の恩恵は限定的です。
-- **リクエスト / レスポンスサイクルの直接制御:** 必要になる場面はめったにありませんが、どうしても必要な場合（例: マルチパートアップロードをバイト単位でストリーミングする等）は、トランスポートレベルの回避策を使うことになります。
-- **デコレーターを多用するコードスタイル:** チームがデコレーターを好まない場合、Titan は重厚に感じられることがあります。
+- **「1 ファイル、1 アプリ」の手軽さ。** Titan アプリケーションは構造化されています。Express のコードが 200 行未満の小さなサービスであれば、開発体験上の恩恵は限定的です。
+- **リクエスト / レスポンスサイクルの直接制御。** 必要になることは稀ですが、もし必要な場合（マルチパートアップロードをバイト単位でストリーミングするなど）は、トランスポートレベルの逃げ道を使用することになります。
+- **デコレータを多用するコードスタイル。** チームがデコレータを好まない場合、Titan は重厚に感じられるでしょう。
 
 ## 関連項目 {#see-also}
 
-- [レシピ / Webhook レシーバー](../recipes/webhook-receiver.md) — 小規模な Express サービスに最も近い直接的な実装例
+- [レシピ / Webhook レシーバー](../recipes/webhook-receiver.md) —
+  小規模な Express サービスに最も近い直接的な構成例
 - [コンセプト / メンタルモデル](../concepts/mental-model.md)
 - [`titan-metrics`](../modules/metrics.mdx) — `prom-client` から移行するサービス向けのカウンター、ゲージ、ヒストグラム

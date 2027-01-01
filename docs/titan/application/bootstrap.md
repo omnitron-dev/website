@@ -72,22 +72,26 @@ What happens inside `create`:
    registry, and shutdown coordinator.
 2. **Main module registration** — if you passed a module class as
    the first argument, it's registered.
-3. **Core modules** — unless `disableCoreModules: true`,
-   `ConfigModule` and `LoggerModule` are registered.
+3. **Core services** — unless `disableCoreModules: true`,
+   `ConfigModule`, `LoggerModule`, **and** a singleton `Netron` instance
+   (`NETRON_TOKEN`, configured from `config.netron`) are registered.
 4. **Auto-discovery** — if `autoDiscovery: true` or `scanPaths` is
    set, modules are discovered from the filesystem (off by default).
 5. **Additional modules** — anything in `options.modules` is
    registered next; anything in `options.imports` is imported by
    token.
-6. **Root-level providers** — if `options.providers` is set, a
-   synthetic root module wraps them and registers each in the
-   container.
+6. **Root-level providers** — if `options.providers` is set, each
+   `[token, providerDef]` tuple is registered directly in the container
+   (without `{ override: true }`, so colliding with an existing module token
+   throws `DuplicateRegistrationError`).
 7. **Eager singleton init** — `container.eagerlyInitialize()` runs
-   so cross-module dependencies are resolvable when lifecycle hooks
-   fire.
+   and resolves eager singletons (running their `@PostConstruct` / `onInit()`
+   hooks right here — if an eager provider's `onInit()` throws,
+   `Application.create()` itself rejects before `app.start()` is reached).
 
-After `create` returns, the container is fully wired but **no
-lifecycle hook has fired**. The state is `Created`.
+After `create` returns, the container is wired and eager providers are
+initialised, while module `onStart` hooks have not yet fired. The state is
+`Created`.
 
 ## Step 2 — `app.start()` {#step-2--appstart}
 
@@ -197,8 +201,10 @@ trace lifecycle ordering.
 
 ## Anti-patterns {#anti-patterns}
 
-- **Calling `start` twice.** It is a no-op after the first
-  successful start, but a reliance on idempotency hides bugs.
+- **Calling `start` twice.** Once `app.state === 'started'`, a second
+  `app.start()` call throws `Conflict` (`409` —
+  `'Application is already started or starting'`); only concurrent calls while
+  the app is still in `Starting` coalesce on the in-flight start promise.
 - **Logging from constructors.** Constructors run during container
   resolution, before `LoggerModule` has fully started. Use `onInit`
   or `onStart` instead.

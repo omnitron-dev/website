@@ -3,43 +3,45 @@ sidebar_position: 4
 id: "tr/auth/rls-bridge"
 slug: "/tr/docs/auth/rls-bridge"
 title: "RLS Köprüsü"
-description: "Uygulama izinlerini bir PostgreSQL satır düzeyi güvenlik (row-level security) politikasına taşımaya yönelik tasarım önerisi."
+description: "Uygulama izinlerini bir PostgreSQL satır düzeyi güvenlik ilkesine taşımaya yönelik tasarım önerisi."
 locale: "tr"
 canonicalId: "auth/rls-bridge"
-canonicalSha256: "a77bcb064481429e"
+canonicalSha256: "44ca43323cde0b20"
 ---
 
 # RLS Köprüsü {#rls-bridge}
 
-:::caution{title="Hazır temel bileşenler ve uygulama mimarisi"}
-Düşük seviyeli RLS köprüsü temel bileşenleri
-`@omnitron-dev/titan/netron/auth` ve `@omnitron-dev/titan-database/rls` paketlerinde **halihazırda sunulmaktadır**:
+:::caution{title="Yerleşik yapı taşları ve uygulama mimarisi"}
+Düşük seviyeli RLS köprü yapı taşları `@omnitron-dev/titan/netron/auth` ve
+`@omnitron-dev/titan-database/rls` içinde **halihazırda sunulmaktadır**:
 `mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
-`withSystemRLSContext`, `getCurrentRLSAuthContext` işlevlerinin yanı sıra
+`withSystemRLSContext`, ayrıca (yalnızca `@omnitron-dev/titan/netron/auth`
+üzerinden dışa aktarılan) `getCurrentRLSAuthContext` ile
 `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
-`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` koruma dekoratörleri ve `RlsGuardError`
-(not: `@RequireRlsContext({ permissions })`, tüm izinleri kontrol eden (**ALL-of**)
-Netron `@Auth({ permissions })` dekoratörünün aksine `.some(...)` aracılığıyla
-izinlerden **HERHANGİ BİRİNİ** (**ANY-of**) kontrol eder).
-Aşağıda gösterilen daha üst düzey uygulama sarmalayıcısı (`createRlsInvocationWrapper`, Redis
-`permVer` zorunluluğu ve `touchUserActivity` aktarıcısı), kendi uygulama kimlik doğrulama
-paketinizde oluşturacağınız bir referans mimaridir.
+`@RequirePermission`, `@RequireAdmin`, `@RlsProtected` koruma dekoratörleri
+ve `RlsGuardError` (not: `@RequireRlsContext({ permissions })`, **TÜMÜNÜ**
+denetleyen Netron `@Auth({ permissions })` dekoratörünün aksine
+`.some(...)` aracılığıyla **HERHANGİ BİRİNİ** denetler). Aşağıda gösterilen
+daha üst seviyedeki uygulama sarmalayıcısı (`createRlsInvocationWrapper`,
+Redis `permVer` zorunluluğu ve `touchUserActivity` temizleyicisi), kendi
+uygulama kimlik doğrulama paketinizde bir araya getireceğiniz bir
+referans mimaridir.
 :::
 
 Yukarıdaki kimlik doğrulama katmanı **çağrıları** denetler. `@kysera/rls` ise
 **satırları** denetler. Her ikisi de Netron çağrı sarmalayıcısından
-@kysera RLS AsyncLocalStorage kapsamına köprülenen aynı kimliği — kullanıcının
-`AuthContext` bilgisini — kullanır.
+@kysera RLS AsyncLocalStorage kapsamına köprülenen aynı kimliği —
+kullanıcının `AuthContext` bağlamını — kullanır.
 
-Bu sayfa sarmalayıcıyı, politika yazım biçimini ve
-sarmalayıcının sıcak yolunu paylaşan istek başına izin sürümü (`permVer`)
-denetimini ele almaktadır.
+Bu sayfa; sarmalayıcıyı, ilke yazım biçimini ve sarmalayıcının sıcak
+yolunu paylaşan istek başına izin sürümü (`permVer`) zorunluluğunu
+ele alır.
 
 ## Paylaşılan sarmalayıcı {#the-shared-wrapper}
 
-Filodaki her arka uç (ör. `main`, `accounting`, `storage`,
-`messaging`, `analytics`), `@yourorg/auth-utils` paketindeki AYNI
-`createRlsInvocationWrapper` sarmalayıcısını bağlar. Bu sarmalayıcı,
+Filodaki her arka uç (ör. `main`, `accounting`, `storage`, `messaging`,
+`analytics`), `@yourorg/auth-utils` içindeki AYNI
+`createRlsInvocationWrapper` sarmalayıcısını bağlar. Sarmalayıcı,
 kimliği doğrulanmış her RPC çağrısında **dört** işlem gerçekleştirir:
 
 ```ts
@@ -88,35 +90,37 @@ auth: {
 }
 ```
 
-`deferredPermVerRedis` referansı, Redis DI kapsayıcısından
-çözümlenebilir hale geldiğinde `afterCreate` içinde doldurulur; altta yatan
-aynı istemci hem permVer araması hem de
-etkinlik kaydı hedefi olarak ikili görev görür.
+`deferredPermVerRedis` referansı, Redis DI kapsayıcısından çözümlenebilir
+hale geldiğinde `afterCreate` içinde doldurulur; aynı temel istemci hem
+permVer araması hem de etkinlik kaydı hedefi olarak çift görev görür.
 
 ### Kullanıcı etkinliği {#user-activity}
 
 `touchUserActivity` yardımcısı atomik bir
-`SET omni:activity:dirty:{userId} <iso-now> NX EX 60` işlemi gerçekleştirir —
-beş arka uçtaki istek hacminden bağımsız olarak kullanıcı başına 60 saniyede
-en fazla bir Redis yazma işlemi yapılır. `main` içindeki özel
-`UserActivityFlusherService`, kirli ad alanını SCAN ile taramak,
-`users.last_active_at` alanını `GREATEST()` ile sınırlandırılmış UPDATE FROM
-VALUES (monotonik ve idempotent) kullanarak toplu güncellemek ve ardından
-anahtarları UNLINK ile kaldırmak için 30 saniyelik aralıklarla çalışır.
+`SET omni:activity:dirty:{userId} <iso-now> NX EX 60` komutu çalıştırır —
+beş arka ucun tamamındaki istek hacminden bağımsız olarak, 60 saniyede
+kullanıcı başına en fazla bir Redis yazma işlemi yapılır. `main` içindeki
+özel bir `UserActivityFlusherService`, 30 saniyelik aralıklarla çalışarak
+kirli ad alanını SCAN ile tarar, `GREATEST()` ile sınırlandırılmış bir
+UPDATE FROM VALUES sorgusuyla (monoton ve idempotent)
+`users.last_active_at` sütununu toplu günceller ve ardından anahtarları
+UNLINK ile siler.
 
-"Kullanıcı bir işlem yaptı" anı ile "`users.last_active_at`
-güncellendi" anı arasındaki en kötü durum gecikmesi `windowSeconds + flushIntervalMs` ≈ 90 saniyedir.
-Arka uçlar arasında yeni bir RPC trafiği oluşmaz — her arka uç paylaşılan
-Redis ad alanına yazar; yalnızca `main` okur.
+"Kullanıcı bir işlem yaptı" anından "`users.last_active_at` ilerledi"
+anına kadarki en kötü durum gecikmesi `windowSeconds + flushIntervalMs` ≈ 90
+saniyedir. Yeni bir arka uçlar arası RPC trafiği oluşmaz — her arka uç
+paylaşılan Redis ad alanına yazar; yalnızca `main` okur.
 
-## RLS politikaları {#rls-policies}
+## RLS ilkeleri {#rls-policies}
 
-Bir politika, her SELECT / INSERT / UPDATE / DELETE işleminden ÖNCE
-eklenti içinde çalışan tablo bazlı bir izin verme/reddetme/filtreleme kuralıdır.
+İlke, her SELECT / INSERT / UPDATE / DELETE işleminden ÖNCE eklenti
+içinde çalışan tablo bazlı bir allow/deny/filter kuralıdır.
 `defineRLSSchema`, `allow`, `deny`, `filter` oluşturucuları,
-`@omnitron-dev/titan-database/rls` üzerinden yeniden dışa aktarılan gerçek `@kysera/rls` API'sidir.
-Koşul işlevi bir `PolicyEvaluationContext` alır: kimlik için `ctx.auth` ve
-değerlendirilen kayıt için `ctx.row` (okuma/güncelleme/silme) veya `ctx.data` (oluşturma):
+`@omnitron-dev/titan-database/rls` üzerinden yeniden dışa aktarılan
+gerçek `@kysera/rls` API'sidir. Koşul işlevi bir
+`PolicyEvaluationContext` alır: kimlik için `ctx.auth` ve
+değerlendirilen kayıt için `ctx.row` (okuma/güncelleme/silme) veya
+`ctx.data` (oluşturma):
 
 ```ts
 // rls-schema.ts
@@ -139,16 +143,16 @@ export const platformRLSSchema = defineRLSSchema<Database>({
 });
 ```
 
-`ctx.auth` (bir `RLSAuthContext`), `userId`, `roles`,
-`permissions`, `tenantId`, `attributes` ve `isSystem` alanlarını taşır —
-köprü bu nesneyi uygulamanın `AuthContext` bilgisinden doldurur; böylece
-veritabanı katmanı, çağrı tarafındaki kapıların kontrol ettiği kimliğin aynısını görür.
+`ctx.auth` (bir `RLSAuthContext`), `userId`, `roles`, `permissions`,
+`tenantId`, `attributes` ve `isSystem` alanlarını taşır — köprü bunu
+uygulamanın `AuthContext` bağlamından doldurur; böylece DB katmanı da
+çağrı tarafındaki kapıların denetlediği aynı kimliği görür.
 
 ## STRICT ve PERMISSIVE eklenti katmanları {#strict-vs-permissive-plugin-tiers}
 
-`allowUnfilteredQueries: true` ayarına sahip tek bir eklenti örneği,
-RLS'i yalnızca tavsiye niteliğinde bir ipucuna indirger.
-Şema, iki eklenti örneği aracılığıyla iki katmana ayrılmıştır:
+`allowUnfilteredQueries: true` ayarlı tek bir eklenti örneği, tarihsel
+olarak RLS'yi yalnızca tavsiye niteliğinde bir ipucuna indirger. Şema,
+iki eklenti örneği aracılığıyla iki katmana ayrılır:
 
 ```ts
 // modules/rbac/rls-plugins.ts
@@ -170,13 +174,14 @@ for (const t of STRICT_RLS_TABLES) registerTablePlugins(t, […existing, strict]
 for (const t of PERMISSIVE_RLS_TABLES) registerTablePlugins(t, […existing, permissive]);
 ```
 
-| Katman      | Tablolar                                                                   | Davranış                                                                 |
-|-------------|----------------------------------------------------------------------------|--------------------------------------------------------------------------|
-| STRICT      | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles` | Kimlik doğrulama bağlamı olmayan sorgular → 0 satır / reddedilir. `'system'` kaçış yolu. |
-| PERMISSIVE  | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Anonim herkese açık okumalar çalışır. Politikalar kimliği doğrulanmış çağırıcılara uygulanır. |
+| Katman     | Tablolar                                                                                                   | Davranış                                                                                       |
+|------------|------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| STRICT     | `audit_logs`, `platform_roles`, `users`, `user_sessions`, `organization_roles`                             | Kimlik doğrulama bağlamı olmayan sorgular → 0 satır / reddedilir. `'system'` kaçış kapısı.     |
+| PERMISSIVE | `posts`, `comments`, `organizations`, `employees`, `shops`, `products`, `orders`, `notifications`, `disputes` | Anonim herkese açık okumalar çalışır. İlkeler kimliği doğrulanmış çağrıcılara uygulanır.        |
 
-Geçişler, arka plan çalışanları ve açık servis katmanı işlemleri için meşru
-kaçış yolu olarak her politikaya `'system'` skipFor kuralı yerleştirilmiştir.
+Her ilkeye; migrasyonlar, arka plan çalışanları ve açık servis katmanı
+işlemleri için meşru kaçış yolu olarak bir `'system'` skipFor kuralı
+yerleşik olarak eklenir.
 
 ## permVer sayacı {#permver-counter}
 
@@ -188,31 +193,32 @@ authService.bumpPermissionVersion(userId)     // single bump (INCR + EXPIRE)
 authService.bumpPermissionVersionMany(userIds) // batched pipeline
 ```
 
-Artırma noktaları (üretim):
+Artırım noktaları (üretim):
 
-| Değişiklik                                        | Çağıran                                           |
-|---------------------------------------------------|---------------------------------------------------|
-| Platform rolü değişikliği (`adminUpdateRole`)     | `UsersService.adminUpdateRole`                    |
-| Kullanıcı bazlı platform geçersiz kılma verme / geri alma | `UserPermissionService.{grant,revoke,replaceAll}` |
-| Çalışan bazlı organizasyon geçersiz kılma verme / geri alma | `EmployeePermissionService.{grant,revoke,replaceAll}` |
-| Organizasyon sahipliğini zorla devretme            | `OrganizationsService.forceTransferOwnership`     |
+| Değişiklik                                                   | Çağrıcı                                               |
+|--------------------------------------------------------------|-------------------------------------------------------|
+| Platform rolü değişikliği (`adminUpdateRole`)                | `UsersService.adminUpdateRole`                        |
+| Kullanıcı bazlı platform geçersiz kılma verme / geri alma    | `UserPermissionService.{grant,revoke,replaceAll}`     |
+| Çalışan bazlı organizasyon geçersiz kılma verme / geri alma  | `EmployeePermissionService.{grant,revoke,replaceAll}` |
+| Organizasyon sahipliğini zorla devretme                      | `OrganizationsService.forceTransferOwnership`         |
 
-JWT, bu anlık görüntüyü `pv` talebinde taşır. Her arka ucun
-çağrı sarmalayıcısı her çağrıda canlı sayaca danışır —
-uyuşmazlık ⇒ `PERMISSION_VERSION_STALE` (401) ⇒ istemci yenilemesi
-güncel izin kümesiyle yeni bir JWT üretir.
+JWT, anlık görüntüyü `pv` talebinde (claim) taşır. Her arka ucun çağrı
+sarmalayıcısı, her çağrıda canlı sayacı kontrol eder — uyuşmazlık ⇒
+`PERMISSION_VERSION_STALE` (401) ⇒ istemci yenilemesi güncel kümeye sahip
+yeni bir JWT oluşturur.
 
-## Redis fail-open davranışı {#redis-fail-open}
+## Redis kesintisinde açık kalma (fail-open) {#redis-fail-open}
 
-permVer kontrolü en iyi çaba (best-effort) esasına dayanır: GET sırasındaki
-bir Redis kesintisi, `auth.session.fail_open` (MED-2) davranışını yansıtacak şekilde
-`auth.permver.fail_open` günlük etiketiyle fail-open durumuna geçer.
-Veritabanı tarafındaki oturum iptali yolu yetkili acil durdurma mekanizması olarak kalmaya devam eder.
+permVer denetimi en iyi çaba (best-effort) esasına dayanır: GET
+işlemindeki bir Redis kesintisi, `auth.session.fail_open` (MED-2)
+davranışını yansıtarak `auth.permver.fail_open` günlük etiketiyle açık
+kalır (fail open). DB tarafındaki oturum iptali yolu ise yetkili
+sonlandırma anahtarı olmaya devam eder.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Kullanıcı bazlı geçersiz kılmalar](./overrides.md) — artırmayı neyin tetiklediği.
-- [Denetim izi](./audit-trail.md) — her artırma, kendisini tetikleyen
+- [Kullanıcı bazlı geçersiz kılmalar](./overrides.md) — artırımı neyin tetiklediği.
+- [Denetim izi](./audit-trail.md) — her artırım, kendisini tetikleyen
   değişiklikle birlikte denetim günlüğüne kaydedilir.
-- `@kysera/rls` kaynak belgeleri — yukarıdaki köprünün ötesindeki şema
-  yazım ayrıntıları.
+- `@kysera/rls` kaynak dokümantasyonu — yukarıdaki köprünün ötesindeki
+  şema yazım ayrıntıları.

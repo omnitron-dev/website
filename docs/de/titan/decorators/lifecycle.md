@@ -3,21 +3,27 @@ sidebar_position: 2
 id: "de/titan/decorators/lifecycle"
 slug: "/de/docs/titan/decorators/lifecycle"
 title: "Lifecycle-Dekoratoren"
-description: "PostConstruct, PreDestroy — und wann Interfaces vorzuziehen sind."
+description: "PostConstruct, PreDestroy – und wann Interfaces vorzuziehen sind."
 locale: "de"
 canonicalId: "titan/decorators/lifecycle"
-canonicalSha256: "2d3d86a0072e66b8"
+canonicalSha256: "4af71983f1b328a7"
 ---
 
 # Lifecycle-Dekoratoren {#lifecycle-decorators}
 
-Lifecycle-Aufgaben lassen sich auf zwei Arten deklarieren: Entweder durch Implementieren der Interfaces `OnInit` / `OnDestroy` (exportiert aus `@omnitron-dev/titan` und `@omnitron-dev/titan/application`) sowie `OnStart` / `OnStop` (exportiert aus `@omnitron-dev/titan/application`, nicht aus dem Root-Einstiegspunkt) oder durch Dekorieren von Methoden mit `@PostConstruct` / `@PreDestroy`.
+Lifecycle-Aufgaben lassen sich auf zwei Arten deklarieren: durch das Implementieren der
+Interfaces `OnInit` / `OnDestroy` (exportiert aus `@omnitron-dev/titan` und
+`@omnitron-dev/titan/application`) sowie `OnStart` / `OnStop` (exportiert aus
+`@omnitron-dev/titan/application`, nicht aus dem Root-Entry) oder
+durch das Dekorieren von Methoden mit `@PostConstruct` / `@PreDestroy`.
 
-Das Framework behandelt beide Varianten identisch. Entscheiden Sie nach Ihrer Absicht.
+Das Framework behandelt beide Varianten identisch. Wählen Sie je nach Absicht.
 
 ## `@PostConstruct()` {#postconstruct}
 
-Wird ausgeführt, nachdem der Container die Instanz erstellt hat, in der nach Abhängigkeiten geordneten `onInit`-Phase. Entspricht der Implementierung von `OnInit.onInit()`.
+Wird ausgeführt, nachdem der Container die Instanz erstellt hat – in der nach Abhängigkeiten
+geordneten `onInit`-Phase. Entspricht der Implementierung von
+`OnInit.onInit()`.
 
 ```typescript
 import { Service, PostConstruct } from '@omnitron-dev/titan';
@@ -31,11 +37,13 @@ class UsersService {
 }
 ```
 
-Mehrere `@PostConstruct`-Methoden in einer Klasse werden in der Deklarationsreihenfolge ausgeführt.
+Mehrere `@PostConstruct`-Methoden in einer Klasse werden in der Reihenfolge ihrer
+Deklaration ausgeführt.
 
 ## `@PreDestroy()` {#predestroy}
 
-Wird beim Herunterfahren in der `onDestroy`-Phase ausgeführt. Entspricht der Implementierung von `OnDestroy.onDestroy()`.
+Wird beim Herunterfahren in der `onDestroy`-Phase ausgeführt. Entspricht der
+Implementierung von `OnDestroy.onDestroy()`.
 
 ```typescript
 import { Service, PreDestroy } from '@omnitron-dev/titan';
@@ -49,34 +57,55 @@ class UsersService {
 }
 ```
 
-Mehrere `@PreDestroy`-Methoden in einer Klasse werden in der Deklarationsreihenfolge ausgeführt. (Umgekehrt ist die Bereinigungsreihenfolge *über Instanzen/Module hinweg* — abhängige Komponenten werden vor ihren Abhängigkeiten abgebaut —, nicht die Reihenfolge mehrerer `@PreDestroy`-Methoden innerhalb einer einzelnen Klasse.)
+Mehrere `@PreDestroy`-Methoden in einer Klasse werden in der Reihenfolge ihrer
+Deklaration ausgeführt. (Umgekehrt ist lediglich die Reihenfolge der Freigabe *über Instanzen und Module hinweg* –
+abhängige Komponenten werden vor ihren Abhängigkeiten abgebaut –, nicht die Reihenfolge mehrerer
+`@PreDestroy`-Methoden innerhalb derselben Klasse.)
 
 ## Wann die Interface-Form vorzuziehen ist {#when-to-prefer-the-interface-form}
 
 Die Interface-Form (`implements OnInit`) empfiehlt sich für:
 
-- **Klar abgegrenzte Lifecycle-Aufgaben** — eine Methode pro Phase mit einer vom Typsystem erzwungenen Signatur.
-- **Öffentliche API** — die Klasse deklariert die Lifecycle-Beteiligung in ihrer Typsignatur und macht sie für Lesende explizit.
-- **Tooling-Unterstützung** — IDEs und das Framework können das Interface erkennen und bessere Autovervollständigung sowie Quick-Fixes anbieten.
+- **Eindeutige Lifecycle-Aufgaben** – eine Methode pro Phase, mit einer
+  Signatur, die das Typsystem erzwingt.
+- **Öffentliche API** – die Klasse deklariert ihre Lifecycle-Beteiligung in
+  ihrer Typsignatur und macht sie für Lesende explizit sichtbar.
+- **Tooling-Unterstützung** – IDEs und das Framework können das
+  Interface erkennen und bessere Autovervollständigung sowie Quick-Fixes anbieten.
 
 ```typescript
-import { Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
-import type { OnStart, OnStop } from '@omnitron-dev/titan/application';
+import { Module, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import type { IApplication } from '@omnitron-dev/titan/application';
+import type { IModule } from '@omnitron-dev/titan/nexus';
 
+// Providers run OnInit / OnDestroy (or @PostConstruct / @PreDestroy):
 @Service('users@1.0.0')
-class UsersService implements OnInit, OnStart, OnStop, OnDestroy {
+class UsersService implements OnInit, OnDestroy {
   async onInit()    { await this.cache.warm(); }
-  async onStart()   { /* open listeners or background loops */ }
-  async onStop()    { /* stop accepting work */ }
   async onDestroy() { await this.queue.drain(); }
 }
+
+// Modules (and app.onStart / app.onStop) run onStart / onStop:
+@Module({ providers: [UsersService] })
+class UsersModule implements IModule {
+  readonly name = 'UsersModule';
+  async onStart(_app: IApplication) { /* open listeners or background loops */ }
+  async onStop(_app: IApplication)  { /* stop accepting work */ }
+}
 ```
+
+> **Provider führen kein `onStart` / `onStop` aus:** Nexus DI ruft auf
+> `@Service`- und `@Injectable`-Providern nur `onInit()` / `initialize()` / `@PostConstruct`
+> sowie `dispose()` / `onDestroy()` / `@PreDestroy` auf. Platzieren Sie `onStart` /
+> `onStop` in `@Module`-Klassen (`IModule`) oder registrieren Sie sie über
+> `app.onStart()` / `app.onStop()`.
 
 ## Wann Dekoratoren vorzuziehen sind {#when-to-prefer-decorators}
 
 Die Dekorator-Form ist nützlich, wenn:
 
-- **Mehrere Lifecycle-Methoden derselben Art** — Sie möchten, dass bei `onInit` zwei Dinge passieren, die aus Gründen der Lesbarkeit getrennt sind:
+- **Mehrere Lifecycle-Methoden derselben Art** – Sie möchten, dass bei `onInit`
+  zwei Dinge geschehen, die der Lesbarkeit halber getrennt sind:
 
   ```typescript
   @PostConstruct()
@@ -86,23 +115,33 @@ Die Dekorator-Form ist nützlich, wenn:
   async loadDictionary() { await this.dict.load(); }
   ```
 
-- **Mixin-Muster** — eine Basisklasse möchte Lifecycle-Verhalten bereitstellen, ohne Unterklassen zur Implementierung eines Interfaces zu zwingen.
+- **Mixin-Patterns** – eine Basisklasse benötigt Lifecycle-Verhalten,
+  ohne Unterklassen zur Implementierung eines Interfaces zu zwingen.
 
 ## Zuordnung zu Lifecycle-Phasen {#mapping-to-lifecycle-phases}
 
-| Dekorator         | Entsprechendes Interface | Phase       |
-| ----------------- | ------------------------ | ----------- |
-| `@PostConstruct`  | `OnInit.onInit()`        | `onInit`    |
-| —                 | `OnStart.onStart()`      | `onStart`   |
-| —                 | `OnStop.onStop()`        | `onStop`    |
-| `@PreDestroy`     | `OnDestroy.onDestroy()`  | `onDestroy` |
+| Dekorator         | Entsprechendes Interface | Eigentümer | Phase |
+| ----------------- | ------------------------ | ---------- | ----- |
+| `@PostConstruct`  | `OnInit.onInit()`    | Provider (`@Injectable` / `@Service`) | `onInit` |
+| —                 | `IModule.onStart(app)` / `app.onStart()` | `@Module`-Klassen & `Application` | `onStart` |
+| —                 | `IModule.onStop(app)` / `app.onStop()`   | `@Module`-Klassen & `Application` | `onStop` |
+| `@PreDestroy`     | `OnDestroy.onDestroy()` / `dispose()`    | Provider (`@Injectable` / `@Service`) | `onDestroy` |
 
-Für `onStart` / `onStop` gibt es kein Dekorator-Äquivalent, da die Unterscheidung zwischen `onInit`/`onStart` und `onStop`/`onDestroy` semantisch wichtig ist — das Framework erwartet, dass Sie sich gezielt für eine Phase entscheiden, und das Interface erzwingt diese Wahl.
-
-Implementieren Sie für `onStart`- / `onStop`-Aufgaben das jeweilige Interface.
+Für `onStart` / `onStop` gibt es kein Dekorator-Äquivalent, da diese Hooks zu
+`@Module`-Klassen (`IModule`) und `Application` (`app.onStart` /
+`app.onStop`) gehören und nicht zu einzelnen DI-Providern. Implementieren Sie `IModule` in der
+Modulklasse oder registrieren Sie `app.onStart()`- / `app.onStop()`-Hooks.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Mischen von Dekoratoren und Interfaces in derselben Klasse.** In der Init-Phase wirken die beiden *nicht* additiv: Besitzt eine Klasse mindestens eine `@PostConstruct`-Methode, führt der Container diese aus und **überspringt** `onInit()`. Verlassen Sie sich nicht darauf, dass beide ausgeführt werden — wählen Sie einen Stil pro Klasse.
-- **Lifecycle-Dekoratoren auf privaten Methoden.** Sie funktionieren zwar — aber die Absicht bleibt unklar. Lifecycle-Aufgaben sind Teil des öffentlichen Vertrags der Klasse, selbst wenn die Methode privat ist.
-- **Lifecycle-Aufgaben in regulären Methoden.** Der Aufruf von `await this.warmCache()` aus einem Konstruktor oder einem verzögerten `setImmediate` umgeht die Reihenfolge-Garantien des Frameworks. Verwenden Sie den vorgesehenen Hook.
+- **Dekoratoren und Interfaces in derselben Klasse mischen.** Für die
+  Init-Phase sind beide *nicht* additiv: Besitzt eine Klasse mindestens eine
+  `@PostConstruct`-Methode, führt der Container diese aus und **überspringt**
+  `onInit()`. Verlassen Sie sich nicht darauf, dass beide ausgelöst werden – wählen Sie pro Klasse einen Stil.
+- **Lifecycle-Dekoratoren auf privaten Methoden.** Das funktioniert zwar – aber die
+  Absicht bleibt unklar. Lifecycle-Aufgaben sind Teil des öffentlichen Vertrags der Klasse,
+  selbst wenn die Methode privat ist.
+- **Lifecycle-Aufgaben in regulären Methoden.** Der Aufruf von `await
+  this.warmCache()` aus einem Konstruktor oder einem verzögerten
+  `setImmediate` umgeht die Reihenfolgegarantien des Frameworks. Verwenden Sie
+  den passenden Hook.

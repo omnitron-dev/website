@@ -2,16 +2,16 @@
 sidebar_position: 3
 id: "vi/tutorial/service"
 slug: "/vi/docs/tutorial/service"
-title: "2. Dịch vụ kết nối cơ sở dữ liệu"
-description: "Thay thế dịch vụ hello bằng một dịch vụ thực tế sử dụng Postgres."
+title: "2. Service kết nối cơ sở dữ liệu"
+description: "Thay thế service xin chào bằng một service thực tế dùng Postgres."
 locale: "vi"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
-# Bước 2 — Xây dựng một dịch vụ thực tế {#step-2-a-real-service}
+# Bước 2 — Một service thực tế {#step-2-a-real-service}
 
-Mục tiêu cuối bước này: một `UsersService` với các phương thức `findById` / `create` / `list`, lưu trữ dữ liệu vào Postgres thông qua `titan-database`.
+Kết quả đạt được: một `UsersService` với các phương thức `findById` / `create` / `list`, lưu trữ dữ liệu vào Postgres thông qua `titan-database`.
 
 ## Thêm module cơ sở dữ liệu {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` và `LoggerModule` không cần cài đặt riêng — chúng nằm sẵn bên trong `@omnitron-dev/titan` mà bạn đã có, và được import từ các subpath `./module/config` và `./module/logger`. Một subpath không phải là một gói riêng: lệnh `pnpm add @omnitron-dev/titan/module/config` sẽ hỏi registry tìm gói có tên đó và bị lỗi.
+`ConfigModule` và `LoggerModule` không cần cài đặt riêng — chúng được tích hợp sẵn bên trong `@omnitron-dev/titan` mà bạn đã cài đặt, và được import từ các đường dẫn con `./module/config` và `./module/logger`. Đường dẫn con (subpath) không phải là một gói riêng: lệnh `pnpm add @omnitron-dev/titan/module/config` sẽ hỏi registry một gói có tên như vậy và sẽ thất bại.
 
 Khởi chạy Postgres cục bộ:
 
@@ -29,7 +29,7 @@ Khởi chạy Postgres cục bộ:
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
-## Schema {#schema}
+## Lược đồ (Schema) {#schema}
 
 `apps/api/src/db/schema.ts`:
 
@@ -61,7 +61,7 @@ CREATE TABLE users (
 );
 ```
 
-Chạy tệp migration này:
+Chạy tệp migration:
 
 ```bash
 PGPASSWORD=dev psql -U postgres -h localhost -d platform < apps/api/migrations/001_users.sql
@@ -239,20 +239,20 @@ try {
 JS
 ```
 
-Chu trình khép kín này kiểm tra kết nối cơ sở dữ liệu thông qua HTTP transport. Hãy sử dụng service proxy có định kiểu chặt chẽ, như trong [hướng dẫn nhanh](../getting-started/quickstart.md), khi gọi từ TypeScript.
+Vòng lặp gọi kiểm thử này thực thi trực tiếp tới cơ sở dữ liệu thông qua giao vận HTTP. Hãy sử dụng service proxy có định kiểu (typed), như trong [hướng dẫn bắt đầu nhanh](../getting-started/quickstart.md), khi gọi từ TypeScript.
 
 ## Những gì đã thay đổi {#what-changed}
 
 | Thành phần | Chức năng |
 | ---------- | --------- |
-| `TitanDatabaseModule.forRoot({...})` | Khởi tạo một instance Kysely kết nối tới cơ sở dữ liệu của bạn |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Tiêm (DI) trình tạo truy vấn có kiểu dữ liệu tĩnh |
-| `UserRepo` | Tầng truy cập cơ sở dữ liệu — các repo chịu trách nhiệm xử lý SQL |
-| `UsersService` | Tầng nghiệp vụ — các service kết hợp repo + các mối quan tâm cắt ngang (cross-cutting concerns) |
-| `@Validate({ input: schema })` | Xác thực tham số đầu tiên theo schema trước khi thực thi phương thức |
-| `Errors.notFound(...)` | Trả về một lỗi `NOT_FOUND` có kiểu rõ ràng qua đường truyền — phía client sẽ nhận được một `TitanError` với `code: 'NOT_FOUND'` |
+| `TitanDatabaseModule.forRoot({...})` | Khởi tạo một instance Kysely kết nối tới DB của bạn |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Tiêm (DI) query builder có định kiểu |
+| `UserRepo` | Tầng truy cập cơ sở dữ liệu — các repo xử lý câu lệnh SQL |
+| `UsersService` | Tầng nghiệp vụ — các service kết hợp repo cùng các tác vụ xuyên suốt (cross-cutting concerns) |
+| `@Validate({ input: schema })` | Gắn metadata kiểm tra hợp lệ cho phương thức (được thực thi khi bọc với `ValidationMiddleware`; dùng `@Contract` ở cấp lớp phía trên `@Service` để Netron tự động kiểm tra đầu vào) |
+| `Errors.notFound(...)` | Ném ra một `TitanError` với mã số `code: ErrorCode.NOT_FOUND` (`404`); qua giao vận HTTP `createClient`, phía gọi sẽ nhận được `HttpRefusalError` với `status: 404` và `code: '404'` |
 
-Việc tách biệt Repo + Service là mô hình chuẩn mực — giúp dễ kiểm thử hơn và phân tách trách nhiệm rõ ràng hơn.
+Tách biệt repo và service là mô hình chuẩn mực — dễ kiểm thử hơn và phân tách trách nhiệm rõ ràng hơn.
 
 ## Commit {#commit}
 
@@ -261,11 +261,11 @@ git add .
 git commit -m "step 2: real users service with Postgres"
 ```
 
-## Xử lý sự cố {#troubleshooting}
+## Khắc phục sự cố {#troubleshooting}
 
 | Triệu chứng | Cách khắc phục |
 | ----------- | -------------- |
 | `ECONNREFUSED 5432` | Postgres chưa chạy; chạy `docker start pg` |
-| `password authentication failed` | Sai `DATABASE_URL`; kiểm tra biến môi trường |
-| `relation "users" does not exist` | Migration chưa được chạy; chạy lại lệnh psql |
-| `Errors.notFound is not a function` | Đường dẫn import: `import { Errors } from '@omnitron-dev/titan/errors';` |
+| `password authentication failed` | Sai `DATABASE_URL`; kiểm tra lại biến môi trường |
+| `relation "users" does not exist` | Migration chưa chạy; chạy lại lệnh psql ở trên |
+| `Errors.notFound is not a function` | Sai đường dẫn import: `import { Errors } from '@omnitron-dev/titan/errors';` |

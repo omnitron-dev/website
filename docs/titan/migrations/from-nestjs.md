@@ -40,7 +40,7 @@ explicitly so you don't fight the framework.
 | `BullModule` / `BullMQModule`       | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | Different decomposition       |
 | Guards (`@UseGuards`)               | `@Auth(...)` or middleware via Netron              | Auth-specific surface                |
 | Interceptors                        | RPC middleware (per-call) + DI middleware (per-resolution) | Two distinct layers          |
-| Pipes (`@UsePipes`)                 | `@Validate({ input: schema })` / `@Contract(...)`             | Zod schemas, not class-validator     |
+| Pipes (`@UsePipes`)                 | Class-level `@Contract(...)` (automatic RPC input validation) / `@Validate` with `ValidationMiddleware` | Zod schemas, not class-validator |
 | Filters (`@UseFilters`)             | Error class hierarchy + middleware                 | Errors are values, not events        |
 
 ## The biggest delta — controllers vs services {#the-biggest-delta--controllers-vs-services}
@@ -62,14 +62,16 @@ class UsersController {
   async create(@Body() input: CreateUserDto) { return this.repo.create(input); }
 }
 
-// Titan
+// Titan — place @Contract above @Service for automatic Netron RPC input validation
+const UsersContract = contract({ create: { input: CreateUserSchema } });
+
+@Contract(UsersContract)
 @Service('users@1.0.0')
 class UsersService {
   @Public()
   async findById(id: string) { return this.repo.find(id); }
 
   @Public()
-  @Validate({ input: CreateUserSchema })
   async create(input: CreateUser) { return this.repo.create(input); }
 }
 ```
@@ -124,9 +126,18 @@ const CreateUserSchema = z.object({
   name:  z.string().min(1).max(120),
 });
 
-@Public()
-@Validate({ input: CreateUserSchema })
-async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+const UsersContract = contract({
+  create: { input: CreateUserSchema },
+});
+
+@Contract(UsersContract)          // automatic Netron RPC input validation (400 INVALID_ARGUMENT)
+@Service('users@1.0.0')
+class UsersService {
+  @Public()
+  async create(input: z.infer<typeof CreateUserSchema>) { /* … */ }
+}
+// For @Validate or output validation (422 ValidationError), wrap the service
+// via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 ```
 
 The schema **is** the type. No separate DTO class; no decorator
@@ -214,10 +225,12 @@ pipeline.use(rateLimitMiddlewareFn);
 ## Module helpers {#module-helpers}
 
 NestJS has helpers like `Test.createTestingModule()` for tests.
-Titan overrides a provider by registering it **last** — pass the
-`providers` tuple array to `Application.create`; entries are wired
-after the modules' own providers, so the last registration for a
-token wins:
+In Titan, override a provider already registered by a module using
+`app.register(token, def, { override: true })` before `app.start()`, a test
+module, or `createTestModule` from `@omnitron-dev/testing/titan` (note that
+`Application.create({ providers })` adds root providers without
+`{ override: true }` and throws `DuplicateRegistrationError` on tokens already
+registered by `modules`):
 
 ```typescript
 // NestJS
@@ -225,13 +238,14 @@ const module = await Test.createTestingModule({
   providers: [UsersService],
 }).overrideProvider(Database).useClass(FakeDatabase).compile();
 
-// Titan — providers are [token, providerDefinition] tuples
-const app = await Application.create({
-  modules:                 [UsersModule],
-  providers:               [[Database, { useClass: FakeDatabase }]],
+// Titan — register module, then override before start()
+const app = new Application({
   processHandlers:         false,
   disableGracefulShutdown: true,
 });
+await app.registerModule(UsersModule);
+app.register(Database, { useClass: FakeDatabase }, { override: true });
+await app.start();
 ```
 
 → [Testing / DI Overrides](../testing/di-overrides.md)

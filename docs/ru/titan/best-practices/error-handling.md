@@ -3,10 +3,10 @@ sidebar_position: 2
 id: "ru/titan/best-practices/error-handling"
 slug: "/ru/docs/titan/best-practices/error-handling"
 title: "Обработка ошибок"
-description: "Как выбрасывать нужную ошибку в нужном месте и для нужного вызывающего кода."
+description: "Выброс нужной ошибки в нужном месте и для нужного вызывающего кода."
 locale: "ru"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Обработка ошибок {#error-handling}
@@ -15,7 +15,12 @@ canonicalSha256: "66ddaf849fd68c89"
 
 ## Правило 1 — Выбрасывайте типизированные ошибки на границе {#rule-1--throw-typed-errors-at-the-boundary}
 
-Каждый метод с декоратором `@Public` должен выбрасывать `TitanError` (через пространство имён `Errors` или его подклассы) при сбоях, видимых клиенту. Обычный `Error` превращается в `INTERNAL_ERROR` (статус 500) — клиент увидит лишь непрозрачную ошибку сервера.
+Каждый метод `@Public` при сбоях, видимых клиенту, должен выбрасывать
+`TitanError` (через пространство имён `Errors` или его подклассы). По HTTP
+нативный `Error` превращается в непрозрачный ответ `500 INTERNAL_ERROR`; по
+бинарным транспортам (WebSocket, TCP, Unix) его необработанное сообщение
+передаётся по сети через msgpack ext `126`. Выброс `TitanError` даёт
+клиентам предсказуемый и явный контракт на любом транспорте.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -27,7 +32,9 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Фреймворк сохраняет код, статус и детали при передаче по сети. Клиенты могут проверять `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` и обрабатывать типизированную ошибку.
+Фреймворк сохраняет код, статус и детали при передаче по сети. Клиенты
+могут выполнить проверку `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+и реагировать на типизированную ошибку.
 
 ## Правило 2 — Не перехватывайте то, что не можете обработать {#rule-2--dont-catch-what-you-cant-handle}
 
@@ -41,7 +48,8 @@ try {
 }
 ```
 
-Теперь вызывающий код получает `null` по двум разным причинам (нет данных или произошёл сбой). Вышестоящий сбой становится невидимым.
+Теперь вызывающий код получает `null` по двум разным причинам (нет данных
+или произошёл сбой). Вышестоящая ошибка становится невидимой.
 
 Лучше:
 
@@ -69,7 +77,9 @@ try {
 
 ## Правило 3 — Сценарии сбоев должны быть явными {#rule-3--failure-modes-should-be-explicit}
 
-Метод, который может завершиться с ошибкой по разным причинам, должен сигнализировать о них с помощью разных значений `ErrorCode`. Вызывающий код ветвится по коду ошибки, а не по разбору текста сообщения.
+Метод, который может завершиться сбоем по разным причинам, должен
+сигнализировать о них разными значениями `ErrorCode`. Вызывающий код
+ветвится по коду ошибки, а не разбирает текст сообщения.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -113,13 +123,17 @@ class BillingAccounts {
 }
 ```
 
-Клиент проверяет код ошибки (или использует `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`), чтобы различить причины.
+Клиент проверяет код ошибки (или использует
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`), чтобы различить
+причину.
 
 ## Паттерны {#patterns}
 
-### Оборачивайте ошибки сторонних библиотек {#wrap-third-party-errors}
+### Оборачивайте сторонние ошибки {#wrap-third-party-errors}
 
-Внешние библиотеки выбрасывают собственные классы ошибок. Оборачивайте их на границе, чтобы остальной ваш код (и ваши клиенты) видели ошибки Titan:
+Внешние библиотеки выбрасывают собственные классы ошибок. Оборачивайте их на
+границе, чтобы остальная часть вашего кода (и ваши клиенты) видела ошибки
+Titan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -138,7 +152,9 @@ async findById(id: string) {
 
 ### Используйте поле cause {#use-the-cause-field}
 
-Современные ошибки JavaScript поддерживают поле `cause`. `Errors.internal` принимает исходную ошибку вторым аргументом, позволяя связывать сбои в цепочку без потери первопричины:
+Современные ошибки JavaScript поддерживают `cause`. `Errors.internal`
+принимает исходную ошибку вторым аргументом, позволяя связывать сбои в
+цепочку без потери первопричины:
 
 ```typescript
 try {
@@ -148,11 +164,12 @@ try {
 }
 ```
 
-### Разделяйте ошибки валидации и бизнес-логики {#differentiate-validation-from-business-errors}
+### Различайте ошибки валидации и бизнес-ошибки {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -167,7 +184,7 @@ if (input.endDate < input.startDate) {
 
 ### Централизуйте доменные ошибки {#centralise-domain-errors}
 
-Определения ошибок на уровне модуля сокращают дублирование:
+Определение ошибок на уровне модуля уменьшает дублирование:
 
 ```typescript
 // users/errors.ts
@@ -188,7 +205,8 @@ throw usersErrors.notFound(id);
 
 ## Логирование ошибок {#logging-errors}
 
-Логируйте ошибки на той границе, где вы принимаете решение, что с ними делать — а не на каждом уровне стека вызовов.
+Логируйте ошибки на той границе, где вы принимаете решение, что с ними
+делать — а не на каждом уровне стека вызовов.
 
 ```typescript
 // Service — does not log; throws.
@@ -199,30 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Логируйте ошибку один раз. Несколько записей в логе для одной ошибки затрудняют расследование.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Пишите одну запись в лог на одну ошибку. Множественные строки логов для
+одной и той же ошибки запутывают расследование.
 
 ## Антипаттерны (сводка) {#anti-patterns-consolidated}
 
-- **Обычный `Error`.** Нет кода, статуса и структуры — превращается в 500. Всегда используйте пространство имён `Errors`.
-- **Перехватить и проглотить.** Скрывает сбой и порождает незаметные баги с некорректными данными. Пробрасывайте дальше то, что не можете обработать.
-- **Перехватить, залогировать и пробросить.** Дублирует вывод в лог и не приносит пользы. Логируйте на самом внешнем уровне, а внутри просто выбрасывайте ошибку.
-- **Полиморфные возвращаемые значения.** `Promise<User | Error>` вынуждает вызывающий код проверять тип результата. Выбрасывайте ошибку; пусть фреймворк сам сигнализирует о сбое.
+- **Обычный `Error`.** Ни кода, ни статуса, ни структуры — превращается
+  в 500. Всегда используйте пространство имён `Errors`.
+- **Перехват и проглатывание.** Скрывает сбой и порождает незаметные баги
+  с некорректными данными. Пробрасывайте дальше то, что не можете обработать.
+- **Перехват, логирование и повторный выброс.** Удваивает объём логов и не
+  приносит пользы. Логируйте на самом внешнем уровне, выбрасывайте внутри.
+- **Полиморфные возвращаемые значения.** `Promise<User | Error>` вынуждает
+  вызывающий код проверять тип результата. Выбрасывайте ошибку; пусть
+  фреймворк сам сигнализирует о сбое.

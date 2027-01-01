@@ -6,19 +6,21 @@ title: "Gestion des erreurs"
 description: "Lever la bonne erreur, au bon endroit, pour le bon appelant."
 locale: "fr"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # Gestion des erreurs {#error-handling}
 
-Trois règles et plusieurs modèles de conception.
+Trois règles et plusieurs modèles.
 
 ## Règle 1 — Lever des erreurs typées à la frontière {#rule-1--throw-typed-errors-at-the-boundary}
 
-Chaque méthode `@Public` doit lever une `TitanError` (via l'espace de
-noms `Errors` ou ses sous-classes) pour les échecs visibles par le
-client. Une `Error` native devient une `INTERNAL_ERROR` (statut 500) —
-votre client reçoit alors une erreur serveur opaque.
+Chaque méthode `@Public` doit lever une `TitanError` (via l'espace de noms
+`Errors` ou ses sous-classes) pour les défaillances visibles par le client. Sur HTTP, une
+`Error` native devient une erreur opaque `500 INTERNAL_ERROR` ; sur les transports binaires
+(WebSocket, TCP, Unix), son message brut transite sur le réseau via l'extension msgpack `126`.
+Lever une `TitanError` offre aux clients un contrat cohérent et explicite sur
+chaque transport.
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -30,8 +32,8 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-Le framework préserve le code, le statut et les détails sur le réseau.
-Les clients peuvent tester `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+Le framework préserve le code, le statut et les détails à travers le
+réseau. Les clients peuvent effectuer `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
 et réagir en fonction de l'erreur typée.
 
 ## Règle 2 — N'interceptez pas ce que vous ne pouvez pas traiter {#rule-2--dont-catch-what-you-cant-handle}
@@ -46,9 +48,8 @@ try {
 }
 ```
 
-L'appelant reçoit désormais `null` pour deux raisons différentes
-(absence de données ou échec). La défaillance en amont devient
-invisible.
+L'appelant reçoit désormais `null` pour deux raisons différentes (absence de données ou
+échec). L'échec en amont devient invisible.
 
 Mieux :
 
@@ -56,7 +57,7 @@ Mieux :
 return await this.upstream.fetch();   // let the error propagate
 ```
 
-Ou, si vous avez besoin d'une valeur de repli :
+Ou, si vous avez besoin d'une solution de repli :
 
 ```typescript
 import { isOperationalError } from '@omnitron-dev/titan/utils';
@@ -72,14 +73,13 @@ try {
 }
 ```
 
-Interceptez ce que vous savez traiter. Relancez ce que vous ne savez pas
-gérer.
+Interceptez ce que vous pouvez traiter. Relancez ce que vous ne pouvez pas gérer.
 
 ## Règle 3 — Les modes d'échec doivent être explicites {#rule-3--failure-modes-should-be-explicit}
 
-Une méthode pouvant échouer de différentes manières doit les signaler
-avec des valeurs d'`ErrorCode` distinctes. Les appelants s'appuient sur
-le code, et non sur l'analyse du message.
+Une méthode pouvant échouer de différentes manières doit les signaler avec
+des valeurs `ErrorCode` distinctes. Les appelants branchent leur logique sur le code, et non sur
+l'analyse du message.
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -124,16 +124,16 @@ class BillingAccounts {
 ```
 
 Le client vérifie le code d'erreur (ou utilise
-`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) pour différencier
-les cas.
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`) pour
+les distinguer.
 
-## Modèles courants {#patterns}
+## Modèles {#patterns}
 
 ### Encapsuler les erreurs tierces {#wrap-third-party-errors}
 
-Les bibliothèques externes lèvent leurs propres classes d'erreur.
-Encapsulez-les à la frontière afin que le reste de votre code (et vos
-clients) voie des erreurs Titan :
+Les bibliothèques externes lèvent leurs propres classes d'erreurs. Encapsulez-les à la
+frontière afin que le reste de votre code (et vos clients) voie des erreurs
+Titan :
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -152,10 +152,9 @@ async findById(id: string) {
 
 ### Utiliser le champ cause {#use-the-cause-field}
 
-Les erreurs JavaScript modernes prennent en charge `cause`.
-`Errors.internal` accepte l'erreur d'origine en deuxième argument, ce qui
-vous permet de chaîner les défaillances sans perdre la cause
-sous-jacente :
+Les erreurs JavaScript modernes prennent en charge `cause`. `Errors.internal` accepte
+l'erreur d'origine comme second argument, ce qui vous permet de chaîner les défaillances
+sans perdre la cause sous-jacente :
 
 ```typescript
 try {
@@ -168,8 +167,9 @@ try {
 ### Différencier les erreurs de validation des erreurs métier {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -180,12 +180,11 @@ if (input.endDate < input.startDate) {
 }
 ```
 
-Les deux ressemblent à une « erreur utilisateur », mais ont des
-significations distinctes.
+Les deux ressemblent à une « erreur utilisateur », mais elles n'ont pas la même signification.
 
-### Centraliser les erreurs métier {#centralise-domain-errors}
+### Centraliser les erreurs de domaine {#centralise-domain-errors}
 
-Définir les erreurs par module réduit la répétition :
+Les définitions d'erreurs par module réduisent les répétitions :
 
 ```typescript
 // users/errors.ts
@@ -204,9 +203,9 @@ Levez-les depuis n'importe où :
 throw usersErrors.notFound(id);
 ```
 
-## Journaliser les erreurs {#logging-errors}
+## Journalisation des erreurs {#logging-errors}
 
-Journalisez les erreurs à la frontière où vous décidez de leur traitement —
+Journalisez les erreurs à la frontière où vous décidez comment les traiter —
 et non à chaque niveau de la pile d'appels.
 
 ```typescript
@@ -218,38 +217,39 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-Ne journalisez qu'une seule fois par erreur. Multiplier les lignes de log
-pour une même erreur complique l'investigation.
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+Journalisez une seule fois par erreur. Multiplier les lignes de journal pour une même erreur
+brouille l'analyse.
 
 ## Anti-modèles (récapitulatif) {#anti-patterns-consolidated}
 
-- **`Error` générique.** Pas de code, pas de statut, pas de structure —
-  devient une erreur 500. Utilisez toujours l'espace de noms `Errors`.
-- **Intercepter et avaler l'erreur.** Masque la défaillance et provoque
-  des bugs silencieux avec des données erronées. Relancez ce que vous ne
-  savez pas traiter.
-- **Intercepter, journaliser et relancer.** Double le volume de logs sans
-  valeur ajoutée. Journalisez au niveau le plus externe et levez l'erreur
-  à l'intérieur.
-- **Retours polymorphes.** `Promise<User | Error>` oblige les appelants à
+- **`Error` générique.** Ni code, ni statut, ni structure — devient
+  une erreur 500. Utilisez toujours l'espace de noms `Errors`.
+- **Intercepter et avaler l'erreur.** Masque la défaillance et provoque des
+  bogues silencieux liés à des données erronées. Relancez ce que vous ne pouvez pas traiter.
+- **Intercepter, journaliser et relancer.** Double le volume de journaux sans
+  valeur ajoutée. Journalisez au niveau le plus externe, levez à l'intérieur.
+- **Retours polymorphiques.** `Promise<User | Error>` oblige les appelants à
   vérifier le type du résultat. Levez l'erreur ; laissez le framework
   signaler l'échec.

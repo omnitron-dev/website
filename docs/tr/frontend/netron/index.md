@@ -3,28 +3,28 @@ sidebar_position: 1
 id: "tr/frontend/netron/index"
 slug: "/tr/docs/frontend/netron"
 title: "Genel Bakış"
-description: "Tarayıcı taraflı Netron RPC — netron-browser + netron-react."
+description: "Tarayıcı tarafı Netron RPC — netron-browser + netron-react."
 locale: "tr"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # Tarayıcıda Netron {#netron-in-the-browser}
 
-> **Sunucu taraflı Netron hakkında not:** Sunucu, dört aktarım türünün
-> tamamıyla (HTTP / WebSocket / TCP / Unix) birlikte doğrudan Titan
-> içinde `@omnitron-dev/titan/netron` altında yer alır. Sunucu için ayrı
-> bir paket kurmanız gerekmez. Bu bölüm yalnızca **tarayıcı taraflı**
-> istemcileri kapsar.
+> **Sunucu tarafı Netron hakkında not:** sunucu, dört aktarımın tamamı
+> (HTTP / WebSocket / TCP / Unix) dahil olmak üzere Titan'ın kendi içinde,
+> `@omnitron-dev/titan/netron` konumunda yer alır. Sunucu için ayrı bir paket
+> kurmazsınız. Bu bölüm yalnızca **tarayıcı tarafı** istemcileri kapsar.
 
 Netron RPC'nin tarayıcı tarafını iki paket kapsar:
 
-| Paket | Rol | Çatı |
-| ----- | --- | ---- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | Aktarım katmanı — HTTP, WebSocket, ara yazılım (middleware), kimlik doğrulama, çoklu arka uç | **Çatıdan bağımsız** — saf JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | React'e özgü kancalar (hooks), sağlayıcılar, önbellek, devtools | **Yalnızca React** |
+| Paket | Rol | Framework |
+| ----- | --- | --------- |
+| [`@omnitron-dev/netron-browser`](./browser.md) | Aktarım katmanı — HTTP, WebSocket, middleware, kimlik doğrulama, çoklu arka uç | **Framework bağımsız** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | React'e özgü hook'lar, sağlayıcılar, önbellek, geliştirici araçları | **Yalnızca React** |
 
-React uygulamaları için her ikisini de kurun. React olmayan uygulamalar için yalnızca `netron-browser` kurun:
+React uygulamaları için ikisini de kurarsınız. React dışındaki uygulamalar için
+yalnızca `netron-browser` kurmanız yeterlidir:
 
 ```bash
 # React apps:
@@ -34,7 +34,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## İlişkileri {#how-they-relate}
+## Nasıl ilişkilidirler {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -49,22 +49,26 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` temeldir** ve her JavaScript ortamında çalışır. **`netron-react` isteğe bağlı bir katmandır** ve React entegrasyonunu ekler: önbellek, suspense, sağlayıcılar, devtools, çoklu arka uç kancaları. Vue / Svelte / Solid / Angular / Lit uygulamaları için `netron-browser` çağrılarını doğrudan kendi çatınızın reaktivite ilkeleriyle sarmalayın.
+**`netron-browser` temel katmandır** ve her JavaScript ortamında çalışır.
+**`netron-react` ise isteğe bağlı bir katmandır** ve React entegrasyonunu
+ekler: önbellek, suspense, sağlayıcılar, geliştirici araçları ve çoklu arka uç
+hook'ları. Vue / Svelte / Solid / Angular / Lit uygulamalarında `netron-browser`
+çağrılarını doğrudan framework'ünüzün reaktivite ilkeleriyle sarmalayın.
 
 ## Derinlemesine incelemeler {#deep-dives}
 
 Konu odaklı referanslar:
 
 - [Aktarımlar](./transports.md) — HTTP veya WebSocket uç noktası seçimi, React seçimi ve yeniden bağlanma davranışı
-- [Ara yazılım](./middleware.md) — üç aşamalı ardışık düzen, yerleşik ara yazılımlar, özel ara yazılım
-- [Önbellekleme](./caching.md) — LRU önbelleği, stale-while-revalidate, etiket geçersiz kılma
-- [Kimlik doğrulama yöneticisi](./auth.md) — belirteç (token) rotasyonu, sekmeler arası senkronizasyon, hareketsizlik zaman aşımı
-- [Çoklu arka uç](./multi-backend.md) — `MultiBackendProvider`, yönlendirme, arka uç başına kancalar
+- [Middleware](./middleware.md) — üç aşamalı veri hattı, yerleşik middleware'ler, özel middleware
+- [Önbellekleme](./caching.md) — LRU önbellek, stale-while-revalidate, etiket geçersiz kılma
+- [Kimlik doğrulama yöneticisi](./auth.md) — token rotasyonu, sekmeler arası senkronizasyon, hareketsizlik zaman aşımı
+- [Çoklu arka uç](./multi-backend.md) — `MultiBackendProvider`, yönlendirme, arka uç başına hook'lar
 - [Hata yönetimi](./errors.md) — tiplenmiş hatalar, yeniden deneme sınıflandırması, devre kesici (circuit breaker)
-- [Test etme](./testing.md) — TestNetronProvider, entegrasyon örüntüleri
+- [Test](./testing.md) — TestNetronProvider, entegrasyon örüntüleri
 - [SSR](./ssr.md) — dehidrasyon / hidrasyon
 
-## Hızlı başlangıç — tekil arka uç {#quick-start--single-backend}
+## Hızlı başlangıç — tek arka uç {#quick-start--single-backend}
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -111,9 +115,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -130,6 +134,8 @@ function Component() {
 
 ## Ayrıca bakınız {#see-also}
 
-- [Prism / Netron entegrasyonu](../prism/index.md#netron-integration--omnitron-devprismnetron) — Prism üzerinden yeniden dışa aktarma yardımcıları
+- [Prism / Netron entegrasyonu](../prism/index.md#netron-integration--omnitron-devprismnetron) —
+  Prism üzerinden yeniden dışa aktarma yardımcıları
 - [Titan / Netron](../../titan/netron.md) — sunucu tarafı
-- [Mimari](../../titan/concepts/architecture.md) — tam yığınlar arası genel görünüm
+- [Mimari](../../titan/concepts/architecture.md) — tüm yığının
+  bütünsel görünümü

@@ -6,16 +6,20 @@ title: "錯誤處理"
 description: "在正確的位置，為正確的呼叫端拋出正確的錯誤。"
 locale: "zh-tw"
 canonicalId: "titan/best-practices/error-handling"
-canonicalSha256: "66ddaf849fd68c89"
+canonicalSha256: "14bbfe9226cecb5a"
 ---
 
 # 錯誤處理 {#error-handling}
 
-三項原則與數種常見模式。
+三項規則與數種模式。
 
-## 規則 1 — 在邊界拋出具型別的錯誤 {#rule-1--throw-typed-errors-at-the-boundary}
+## 規則 1 — 在邊界拋出型別化錯誤 {#rule-1--throw-typed-errors-at-the-boundary}
 
-每個 `@Public` 方法在發生用戶端可見的失敗時，都應該拋出 `TitanError`（透過 `Errors` 命名空間或其子類別）。原生的 `Error` 會被轉換為 `INTERNAL_ERROR`（狀態碼 500）——您的用戶端只會看到一個不透明的伺服器錯誤。
+每個 `@Public` 方法對於用戶端可見的失敗，都應該拋出 `TitanError`
+（透過 `Errors` 命名空間或其子類別）。透過 HTTP 傳輸時，原生的
+`Error` 會變成不透明的 `500 INTERNAL_ERROR`；透過二進位傳輸協定
+（WebSocket、TCP、Unix）時，其原始訊息會經由 msgpack ext `126` 傳送。
+拋出 `TitanError` 能讓用戶端在各種傳輸協定上獲得一致且明確的契約。
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -27,9 +31,11 @@ throw new Error('user not found');
 throw Errors.notFound('user', id);
 ```
 
-框架會在傳輸過程中保留錯誤碼、狀態碼與詳細資訊。用戶端可以透過 `instanceof TitanError && e.code === ErrorCode.NOT_FOUND` 來判斷並針對該具型別錯誤採取對應處理。
+框架會在網路傳輸過程中保留錯誤代碼、狀態與詳細資訊。
+用戶端可以透過 `instanceof TitanError && e.code === ErrorCode.NOT_FOUND`
+來針對型別化錯誤採取對應處理。
 
-## 規則 2 — 不要攔截無法處理的錯誤 {#rule-2--dont-catch-what-you-cant-handle}
+## 規則 2 — 不要捕捉無法處理的錯誤 {#rule-2--dont-catch-what-you-cant-handle}
 
 ```typescript
 // Wrong — catches and silences.
@@ -41,9 +47,10 @@ try {
 }
 ```
 
-此時呼叫端收到 `null` 可能有兩種完全不同的原因（沒有資料，或發生了失敗）。上游的失敗會因此變得無聲無息。
+呼叫端現在會因為兩種不同的原因（沒有資料，或是發生失敗）
+而看到 `null`。上游的失敗就這樣變得無從察覺。
 
-更好的寫法：
+更好的做法：
 
 ```typescript
 return await this.upstream.fetch();   // let the error propagate
@@ -65,11 +72,12 @@ try {
 }
 ```
 
-攔截您能處理的錯誤，重新拋出您無法處理的錯誤。
+捕捉您能處理的錯誤；重新拋出您無法處理的錯誤。
 
-## 規則 3 — 失敗模式應明確定義 {#rule-3--failure-modes-should-be-explicit}
+## 規則 3 — 失敗模式應該明確定義 {#rule-3--failure-modes-should-be-explicit}
 
-一個可能因不同原因而失敗的方法，應該以不同的 `ErrorCode` 值來發出訊號。呼叫端應依據錯誤碼進行分支處理，而不是解析錯誤訊息字串。
+一個可能以不同方式失敗的方法，應該用不同的 `ErrorCode` 值來表示。
+呼叫端是根據錯誤代碼進行分支判斷，而不是去解析錯誤訊息。
 
 ```typescript
 import { Errors, DomainError, defineDomainCodes } from '@omnitron-dev/titan/errors';
@@ -113,13 +121,15 @@ class BillingAccounts {
 }
 ```
 
-用戶端可檢查錯誤碼（或使用 `isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`）來區分失敗類型。
+用戶端會檢查錯誤代碼（或使用
+`isDomainCode(e, BillingCodes, 'INSUFFICIENT_FUNDS')`）來進行區分。
 
-## 常見模式 {#patterns}
+## 模式 {#patterns}
 
-### 封裝第三方錯誤 {#wrap-third-party-errors}
+### 包裝第三方錯誤 {#wrap-third-party-errors}
 
-外部函式庫會拋出各自的錯誤類別。請在邊界將它們封裝起來，讓其餘的程式碼（以及您的用戶端）看到的是 Titan 錯誤：
+外部函式庫會拋出它們自己的錯誤類別。請在邊界處將它們包裝起來，
+讓您其餘的程式碼（以及您的用戶端）只會看到 Titan 錯誤：
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -138,7 +148,8 @@ async findById(id: string) {
 
 ### 使用 cause 欄位 {#use-the-cause-field}
 
-現代 JavaScript 錯誤物件支援 `cause` 屬性。`Errors.internal` 接受原始錯誤作為第二個引數，讓您可以串連失敗原因而不遺失底層的根本問題：
+現代 JavaScript 錯誤支援 `cause`。`Errors.internal` 可接收
+原始錯誤作為第二個參數，讓您能夠串接失敗資訊而不會遺失底層原因：
 
 ```typescript
 try {
@@ -148,11 +159,12 @@ try {
 }
 ```
 
-### 區分驗證錯誤與業務錯誤 {#differentiate-validation-from-business-errors}
+### 區分驗證錯誤與商業邏輯錯誤 {#differentiate-validation-from-business-errors}
 
 ```typescript
-// Schema validation — input is malformed (422).
-@Validate({ input: InputSchema })    // throws via the framework
+// Schema validation — input is malformed:
+// - Automatic Netron RPC `@Contract` (placed above `@Service`) throws `400 INVALID_ARGUMENT`
+// - `@Validate({ input: InputSchema })` wrapped with `ValidationMiddleware` throws `422 ValidationError`
 
 // Business validation — input is well-formed but invalid in context (409).
 if (input.endDate < input.startDate) {
@@ -167,7 +179,7 @@ if (input.endDate < input.startDate) {
 
 ### 集中管理領域錯誤 {#centralise-domain-errors}
 
-為每個模組定義專屬錯誤可減少重複程式碼：
+以每個模組為單位定義錯誤可減少重複：
 
 ```typescript
 // users/errors.ts
@@ -180,15 +192,16 @@ export const usersErrors = {
 };
 ```
 
-可在任何地方拋出：
+從任何地方拋出：
 
 ```typescript
 throw usersErrors.notFound(id);
 ```
 
-## 記錄錯誤日誌 {#logging-errors}
+## 記錄錯誤 {#logging-errors}
 
-在您決定如何處置錯誤的邊界處記錄日誌——而不是在呼叫堆疊的每一層都記錄。
+在您決定如何處理錯誤的邊界處記錄錯誤——
+而非在呼叫堆疊的每一層都記錄。
 
 ```typescript
 // Service — does not log; throws.
@@ -199,30 +212,37 @@ async create(input: CreateInput) {
   }
   return this.repo.create(input);
 }
-
-// Middleware / interceptor — logs the error and lets it propagate
-// to the client.
-class ErrorLoggingInterceptor {
-  async handle(ctx, next) {
-    try {
-      return await next();
-    } catch (e) {
-      this.logger.error({
-        service: ctx.service,
-        method:  ctx.method,
-        err:     e,
-      }, 'rpc.error');
-      throw e;
-    }
-  }
-}
 ```
 
-每個錯誤只記錄一次。針對同一個錯誤輸出多筆日誌只會干擾問題排查。
+```typescript
+// Netron HTTP middleware — logs the error and lets it propagate
+// to the client.
+import type { MiddlewareFunction } from '@omnitron-dev/titan/netron/transport/http';
+
+const errorLoggingMiddleware: MiddlewareFunction = async (ctx, next) => {
+  try {
+    return await next();
+  } catch (e) {
+    logger.error({
+      service: ctx.serviceName,
+      method:  ctx.methodName,
+      err:     e,
+    }, 'rpc.error');
+    throw e;
+  }
+};
+pipeline.use(errorLoggingMiddleware);
+```
+
+每個錯誤只記錄一次。同一個錯誤產生多筆日誌會干擾問題排查。
 
 ## 反模式（彙整） {#anti-patterns-consolidated}
 
-- **泛型 `Error`。** 沒有錯誤碼、沒有狀態碼、沒有結構——最終會變成 500 錯誤。請一律使用 `Errors` 命名空間。
-- **攔截並吞掉錯誤（Catch-and-swallow）。** 這會隱藏失敗並造成難以察覺的錯誤資料問題。請重新拋出無法處理的錯誤。
-- **攔截、記錄並重新拋出（Catch-and-log-and-rethrow）。** 這會產生雙倍的日誌輸出且毫無幫助。請在最外層記錄日誌，在內部直接拋出。
-- **多型回傳值。** `Promise<User | Error>` 會迫使呼叫端對結果進行型別檢查。請直接拋出錯誤，交由框架發出失敗訊號。
+- **泛型 `Error`。** 沒有代碼、沒有狀態、沒有結構——會變成
+  500 錯誤。請一律使用 `Errors` 命名空間。
+- **捕捉並吞掉錯誤（Catch-and-swallow）。** 隱藏失敗並導致靜默的
+  錯誤資料問題。請重新拋出您無法處理的錯誤。
+- **捕捉、記錄又重新拋出（Catch-and-log-and-rethrow）。** 使日誌輸出加倍且
+  毫無價值。請在最外層記錄，在內部只負責拋出。
+- **多型回傳值。** `Promise<User | Error>` 會強迫呼叫端
+  對結果進行型別檢查。請直接拋出錯誤，讓框架負責傳達失敗。

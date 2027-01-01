@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "ja/tutorial/tests"
 slug: "/ja/docs/tutorial/tests"
 title: "5. テスト"
-description: "構築したスタックに対するユニット / モジュール / 統合 / E2E テストのカバレッジ。"
+description: "構築したスタックに対するユニット / モジュール / 結合 / E2E テストカバレッジです。"
 locale: "ja"
 canonicalId: "tutorial/tests"
-canonicalSha256: "93214b02e84bab11"
+canonicalSha256: "58a5efe0e8dfa346"
 ---
 
 # ステップ 5 — テスト {#step-5-tests}
 
-このステップの終わりまでに、アプリケーションは[テストピラミッド](../testing/index.md)のすべてのレベルでテストを備えるようになります。
+最終的に、アプリは[テストピラミッド](../testing/index.md)のあらゆるレベルでテストを備えることになります。
 
 ## Vitest の追加 {#add-vitest}
 
@@ -25,9 +25,9 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## バックエンドのデコレータのコンパイル {#compile-backend-decorators}
+## バックエンドのデコレーターのコンパイル {#compile-backend-decorators}
 
-Titan のコンストラクタインジェクションには、出力されたデコレータメタデータが必要です。Vitest のデフォルトの TypeScript トランスフォームに頼るのではなく、TypeScript でコンパイルされた出力に対してバックエンドテストを実行してください。
+Titan のコンストラクターインジェクションには、出力されたデコレーターメタデータが必要です。Vitest のデフォルトの TypeScript 変換に頼るのではなく、TypeScript のコンパイル済み出力に対してバックエンドテストを実行してください。
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,9 +48,9 @@ export default defineConfig({
 });
 ```
 
-API の test スクリプトを `"test": "tsc6 -p tsconfig.test.json && vitest run"` に設定し、`.test-build/` を `.gitignore` に追加します。リポジトリテストや統合テストを実行する前に、`DATABASE_URL` に使い捨てのデータベースを設定してください。以下のテストは書き込みをロールバックしません。
+API のテストスクリプトを `"test": "tsc6 -p tsconfig.test.json && vitest run"` に設定し、`.gitignore` に `.test-build/` を追加します。リポジトリテストや結合テストを実行する前に、`DATABASE_URL` を使い捨てのデータベースに設定してください。以下のテストでは書き込みのロールバックを行いません。
 
-## リポジトリの統合テスト（api） {#repository-integration-test-api}
+## リポジトリ結合テスト（api） {#repository-integration-test-api}
 
 `apps/api/src/users/user.repo.test.ts`:
 
@@ -90,7 +90,7 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` 自体にはトランザクションモードがないため、分離はリポジトリ側の責務になります。`@omnitron-dev/titan-database` は `withTransaction` を提供しているので、テスト本体をラップしてロールバックさせるか、テスト終了後に削除するスキーマを指定してください。`app.addCleanup(fn)` は `close()` 時にティアダウンを実行します。
+`TestApplication` には独自のトランザクションモードがありません。分離はリポジトリ側の責務です。`@omnitron-dev/titan-database` には `withTransaction` が用意されているため、本体をラップしてロールバックさせるか、後で削除するスキーマをテストの接続先に指定してください。`app.addCleanup(fn)` は `close()` 時にティアダウンを実行します。
 
 ## モックを使用したサービステスト {#service-test-with-mocks}
 
@@ -116,17 +116,17 @@ describe('UsersService', () => {
     const service = await container.resolveAsync(UsersService);
 
     await expect(service.findById('missing')).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      code: 404, // ErrorCode.NOT_FOUND
     });
   });
 });
 ```
 
-純粋な DI テストであり、実際の DB も実際の Application も不要です。
+純粋な DI テストです。実際の DB も実際の Application も使用しません。
 
-## 統合テスト（実際の api との通信） {#integration-test-real-api-over-the-wire}
+## 結合テスト（実際の API との通信） {#integration-test-real-api-over-the-wire}
 
-この例では、ステップ 2 のパブリックサービスをテストします。ステップ 3 で認証を追加した後は、シード済みのテストアカウントでサインインし、保護された呼び出しを行う前にそのトークンを付与してください。使い捨てのテストデータベースを使用してください。
+この例では、ステップ 2 で作成したパブリックサービスを実行します。ステップ 3 で認証を追加した後は、保護された呼び出しを行う前に、シード済みのテストアカウントでサインインし、そのトークンを付与してください。使い捨てのテストデータベースを使用してください。
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -142,7 +142,10 @@ describe('users service end-to-end', () => {
   let client: ReturnType<typeof createClient>;
 
   beforeAll(async () => {
-    app = await Application.create(AppModule, { disableGracefulShutdown: true });
+    app = await Application.create(AppModule, {
+      processHandlers: false,
+      disableGracefulShutdown: true,
+    });
     if (!app.netron) throw new Error('Netron is unavailable');
     app.netron.registerTransport('http', () => new HttpTransport());
     app.netron.registerTransportServer('http', {
@@ -173,13 +176,12 @@ describe('users service end-to-end', () => {
 
   it('rejects missing user with NOT_FOUND', async () => {
     await expect(client.invoke('users@1.0.0', 'findById', ['missing']))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .rejects.toMatchObject({ status: 404, code: '404' });
   });
 });
 ```
 
-実際のワイヤーフォーマット、実際のシリアライズ、実際のエラーラウンドトリップでテストします。
-ユニットテストでは見逃されがちなバグのクラスを検出できます。
+実際の通信フォーマット、実際のシリアライズ、実際のエラーラウンドトリップでテストします。ユニットテストでは見逃されがちな種類のバグを検出できます。
 
 ## フロントエンドコンポーネントテスト {#frontend-component-test}
 
@@ -219,7 +221,7 @@ describe('<UsersPage>', () => {
 });
 ```
 
-Web アプリ用の Vitest 設定:
+Web アプリ用の Vitest 設定です:
 
 `apps/web/vitest.config.ts`:
 
@@ -290,7 +292,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-実行コマンド:
+実行:
 
 ```bash
 pnpm exec playwright test
@@ -298,7 +300,7 @@ pnpm exec playwright test
 
 ## クロスランタイムテスト（ユーティリティ） {#cross-runtime-test-a-utility}
 
-Bun / Deno ユーザー向けのユーティリティを公開する場合:
+Bun / Deno ユーザーによって利用されるユーティリティを公開する場合:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -358,17 +360,17 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## カバーした内容 {#what-we-covered}
+## カバーした範囲 {#what-we-covered}
 
-| レイヤー | 対象 | 速度 |
-| -------- | ---- | ---- |
-| ユニット | モック化したリポジトリを用いた `UsersService.findById` | ms |
-| リポジトリ | 使い捨てデータベースを用いた `UserRepo` | 数十 ms |
-| 統合 | アプリ全体 + Netron クライアント | 数百 ms |
-| コンポーネント | モック化したサービスを用いた `<UsersPage>` | 数十 ms |
-| E2E | 実際のブラウザ → 実際の api | 数秒 |
+| レイヤー | 内容 | 速度 |
+| ----- | ---- | ----- |
+| ユニット | モック化したリポジトリを使用した `UsersService.findById` | 数ミリ秒 |
+| リポジトリ | 使い捨てデータベースを使用した `UserRepo` | 数十ミリ秒 |
+| 結合 | フルアプリ + Netron クライアント | 数百ミリ秒 |
+| コンポーネント | モック化したサービスを使用した `<UsersPage>` | 数十ミリ秒 |
+| E2E | 実際のブラウザー → 実際の API | 数秒 |
 
-テストスイートの実行:
+スイートを実行します:
 
 ```bash
 pnpm test                  # all packages
@@ -386,8 +388,8 @@ git commit -m "step 5: tests across the pyramid"
 ## トラブルシューティング {#troubleshooting}
 
 | 症状 | 対処法 |
-| ---- | ------ |
+| ------- | --- |
 | テストで `cannot find module '@my-platform/api-contracts'` が発生する | ワークスペース依存関係を追加した後に `pnpm install` を実行したか確認してください |
-| Vitest がハングする | クライアントの切断とアプリケーションのクローズを `await` し、テストで作成したデータベース接続をすべて解放してください |
-| Playwright がサーバーの起動に失敗する | `webServer.url` が実際の状況と一致しているか確認してください |
-| React テストで `act()` の警告が出る | `getBy*`（同期）の代わりに `findBy*`（非同期）を使用してください |
+| Vitest がハングする | クライアントの切断とアプリケーションのクローズを await し、テストで作成したデータベース接続をすべて解放してください |
+| Playwright がサーバーの起動に失敗する | `webServer.url` が実際の値と一致しているか確認してください |
+| React テストで `act()` 警告が出る | （同期の）`getBy*` の代わりに（非同期の）`findBy*` を使用してください |

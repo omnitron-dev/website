@@ -3,29 +3,29 @@ sidebar_position: 1
 id: "uk/frontend/netron/index"
 slug: "/uk/docs/frontend/netron"
 title: "Огляд"
-description: "Браузерний Netron RPC — netron-browser + netron-react."
+description: "Браузерна частина Netron RPC — netron-browser + netron-react."
 locale: "uk"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # Netron у браузері {#netron-in-the-browser}
 
-> **Примітка щодо серверного Netron:** сервер розміщений безпосередньо всередині
-> самого Titan у `@omnitron-dev/titan/netron` — включно з усіма
-> чотирма транспортами (HTTP / WebSocket / TCP / Unix). Вам не потрібно
-> встановлювати окремий пакет для сервера. Цей розділ
+> **Примітка щодо серверної частини Netron:** сервер розташований безпосередньо в
+> Titan за шляхом `@omnitron-dev/titan/netron` — включно з усіма
+> чотирма транспортами (HTTP / WebSocket / TCP / Unix). Встановлювати
+> окремий пакет для сервера не потрібно. Цей розділ
 > охоплює лише **браузерні** клієнти.
 
 Браузерну частину Netron RPC забезпечують два пакети:
 
-| Пакет | Роль | Фреймворк |
-| ------- | ---- | --------- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | Транспортний шар — HTTP, WebSocket, проміжне ПЗ (middleware), автентифікація, підтримка кількох бекендів | **Не залежить від фреймворку** — чистий JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | Специфічні для React хуки, провайдери, кеш, інструменти розробника | **Лише React** |
+| Пакет | Призначення | Фреймворк |
+| ----- | ----------- | --------- |
+| [`@omnitron-dev/netron-browser`](./browser.md) | Транспортний шар — HTTP, WebSocket, middleware, автентифікація, мультибекенд | **Незалежний від фреймворку** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | Хуки, провайдери, кеш та інструменти розробника для React | **Лише React** |
 
-Для React-застосунків ви встановлюєте обидва пакети. Для застосунків без React встановіть
-лише `netron-browser`:
+Для React-застосунків встановіть обидва пакети. Для застосунків без React
+встановіть лише `netron-browser`:
 
 ```bash
 # React apps:
@@ -35,7 +35,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## Як вони пов'язані {#how-they-relate}
+## Як вони пов’язані {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -50,21 +50,22 @@ flowchart LR
   App --> Hook --> Cache --> Client --> MW --> Wire --> Server
 ```
 
-**`netron-browser` є основою** і працює в будь-якому
-середовищі JavaScript. **`netron-react` — це необов'язковий шар**,
-який додає інтеграцію з React: кеш, Suspense, провайдери, інструменти розробника,
-хуки для кількох бекендів. Для застосунків на Vue / Svelte / Solid / Angular / Lit
-обгортайте виклики `netron-browser` безпосередньо в примітиви реактивності вашого фреймворку.
+**`netron-browser` — це основа**, яка працює в будь-якому
+середовищі JavaScript. **`netron-react` — це опційний шар**,
+що додає інтеграцію з React: кеш, Suspense, провайдери, інструменти розробника,
+мультибекенд-хуки. Для застосунків на Vue / Svelte / Solid / Angular / Lit
+обгортайте виклики `netron-browser` безпосередньо в примітиви
+реактивності вашого фреймворку.
 
 ## Детальні огляди {#deep-dives}
 
 Тематичні довідники:
 
-- [Транспорти](./transports.md) — вибір кінцевої точки HTTP або WebSocket, вибір у React і поведінка повторного підключення
-- [Проміжне ПЗ (middleware)](./middleware.md) — триетапний конвеєр, вбудоване проміжне ПЗ, власне проміжне ПЗ
-- [Кешування](./caching.md) — LRU-кеш, stale-while-revalidate, інвалідація за тегами
-- [Менеджер автентифікації](./auth.md) — ротація токенів, синхронізація між вкладками, тайм-аут неактивності
-- [Кілька бекендів](./multi-backend.md) — `MultiBackendProvider`, маршрутизація, хуки для кожного бекенда
+- [Транспорти](./transports.md) — вибір кінцевої точки HTTP або WebSocket, вибір у React та поведінка повторного підключення
+- [Middleware](./middleware.md) — триетапний конвеєр, вбудовані та власні middleware
+- [Кешування](./caching.md) — LRU-кеш, стратегія stale-while-revalidate, інвалідація за тегами
+- [Менеджер автентифікації](./auth.md) — ротація токенів, синхронізація між вкладками, таймаут неактивності
+- [Мультибекенд](./multi-backend.md) — `MultiBackendProvider`, маршрутизація, хуки для окремих бекендів
 - [Обробка помилок](./errors.md) — типізовані помилки, класифікація повторних спроб, запобіжник (circuit breaker)
 - [Тестування](./testing.md) — TestNetronProvider, патерни інтеграції
 - [SSR](./ssr.md) — дегідратація / гідратація
@@ -99,7 +100,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-## Швидкий старт — кілька бекендів {#quick-start--multi-backend}
+## Швидкий старт — мультибекенд {#quick-start--multi-backend}
 
 ```tsx
 import { createMultiBackendClient }
@@ -116,9 +117,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -133,10 +134,10 @@ function Component() {
 }
 ```
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
 - [Інтеграція Prism / Netron](../prism/index.md#netron-integration--omnitron-devprismnetron) —
   допоміжні реекспорти через Prism
 - [Titan / Netron](../../titan/netron.md) — серверна частина
 - [Архітектура](../../titan/concepts/architecture.md) — повна
-  картина всього стека
+  картина всього стеку

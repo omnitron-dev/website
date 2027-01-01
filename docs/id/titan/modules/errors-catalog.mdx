@@ -3,46 +3,46 @@ sidebar_position: 8
 id: "id/titan/modules/errors-catalog"
 slug: "/id/docs/titan/modules/errors-catalog"
 title: "Katalog error"
-description: "Apa yang dilemparkan setiap modul, kode error, dan pola penanganannya."
+description: "Apa yang dilempar oleh setiap modul, kode error, dan pola penanganannya."
 locale: "id"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "5fc6d3f92259cf1c"
+canonicalSha256: "b89e5984b3d386f7"
 ---
 
 # Katalog error {#errors-catalog}
 
-Katalog per modul untuk error yang mungkin dipancarkan oleh layanan Titan, kode yang dibawa di jaringan, serta pola penanganan yang direkomendasikan. Berguna saat merancang middleware penanganan error atau menulis logika retry / fallback.
+Katalog per modul untuk error yang dapat dipancarkan oleh layanan Titan, kode yang dibawanya melalui jaringan, dan pola penanganan yang direkomendasikan. Berguna saat merancang middleware penanganan error atau menulis logika coba ulang / fallback.
 
-Semua klaim di sini telah diverifikasi terhadap kode sumber modul (pencarian grep di `packages/titan-*/src` untuk `Errors.X(`, `throw new XError`, dan deklarasi kelas).
+Semua klaim di sini telah diverifikasi terhadap kode sumber modul (hasil grep di `packages/titan-*/src` untuk `Errors.X(`, `throw new XError`, dan deklarasi kelas).
 
 ## Dua jenis error {#two-flavours-of-error}
 
 | Sumber                              | Bentuk                                                    | Ramah jaringan |
 | ----------------------------------- | --------------------------------------------------------- | :------------: |
-| `Errors.X(...)` dari `@omnitron-dev/titan/errors` | `TitanError` dengan enum `code: ErrorCode`     |       ✓        |
+| `Errors.X(...)` dari `@omnitron-dev/titan/errors` | `TitanError` dengan enum `code: ErrorCode` |       ✓        |
 | Subkelas khusus per modul           | `class FooError extends Error` (terkadang `TitanError`)   |   bervariasi   |
 
-Framework ini lebih mengutamakan namespace `Errors` — error tersebut diserialisasi di seluruh transport Netron dengan nama kelas dan kode yang tetap terjaga. Subkelas khusus dicadangkan untuk kasus ketika field tambahan (misalnya `retryAfter` pada `RateLimitExceededError`) membuat API lebih jelas.
+Framework ini lebih mengutamakan namespace `Errors` — error tersebut diserialisasi di seluruh transport Netron dengan nama kelas dan kode yang tetap terjaga. Subkelas khusus disediakan untuk kasus ketika field tambahan (misalnya, `retryAfter` pada `RateLimitExceededError`) membuat API lebih jelas.
 
-## Lembar ringkas `ErrorCode` {#errorcode-cheat-sheet}
+## Panduan ringkas `ErrorCode` {#errorcode-cheat-sheet}
 
-Kode yang paling sering dilemparkan di semua modul:
+Kode yang paling sering dilempar di seluruh modul:
 
-| Kode                          | Numerik | Kapan digunakan                            |
-| ----------------------------- | :-----: | ------------------------------------------ |
-| `BAD_REQUEST`                 |   400   | Input dari pemanggil tidak valid           |
-| `UNAUTHORIZED`                |   401   | Kredensial tidak ada atau tidak valid      |
-| `FORBIDDEN`                   |   403   | Terautentikasi tetapi tidak diizinkan      |
-| `NOT_FOUND`                   |   404   | Pengenal target tidak ditemukan            |
-| `CONFLICT`                    |   409   | Status resource bertentangan dengan permintaan |
-| `TOO_MANY_REQUESTS`           |   429   | Batas laju / kuota terlampaui              |
-| `INTERNAL_ERROR`              |   500   | Tidak terduga; perlu diinvestigasi         |
-| `NOT_IMPLEMENTED`             |   501   | Feature flag mati / varian tidak tersedia  |
-| `SERVICE_UNAVAILABLE`         |   503   | Sementara — dependensi hilir gagal         |
-| `REQUEST_TIMEOUT`             |   408   | Operasi melebihi batas waktu konfigurasi   |
-| `VALIDATION_ERROR`            |   422   | Validasi skema gagal                       |
+| Kode                          | Numerik | Kapan digunakan                                  |
+| ----------------------------- | :-----: | ------------------------------------------------ |
+| `BAD_REQUEST`                 |   400   | Input dari pemanggil tidak valid                 |
+| `UNAUTHORIZED`                |   401   | Kredensial tidak ada atau tidak valid            |
+| `FORBIDDEN`                   |   403   | Terautentikasi tetapi tidak diizinkan            |
+| `NOT_FOUND`                   |   404   | Pengenal target tidak ada                        |
+| `CONFLICT`                    |   409   | State sumber daya bertentangan dengan permintaan |
+| `TOO_MANY_REQUESTS`           |   429   | Batas laju / kuota terlampaui                    |
+| `INTERNAL_ERROR`              |   500   | Tidak terduga; perlu diinvestigasi               |
+| `NOT_IMPLEMENTED`             |   501   | Feature flag nonaktif / varian tidak ada         |
+| `SERVICE_UNAVAILABLE`         |   503   | Sementara — dependensi hilir gagal               |
+| `REQUEST_TIMEOUT`             |   408   | Operasi melampaui batas waktu yang dikonfigurasi |
+| `VALIDATION_ERROR`            |   422   | Validasi skema gagal                             |
 
-Kode-kode ini berperilaku seperti kode status HTTP di jaringan, tetapi bersifat agnostik terhadap transport — kode yang sama melewati TCP / Unix / WS / HTTP.
+Kode-kode ini berperilaku seperti kode status HTTP melalui jaringan, tetapi bersifat agnostik terhadap transport — kode yang sama berjalan di atas TCP / Unix / WS / HTTP.
 
 ## Jumlah agregat per modul {#aggregate-count-per-module}
 
@@ -50,7 +50,7 @@ Error yang paling sering dimunculkan oleh setiap modul:
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-| Modul                 | Error utama yang dimunculkan                            | Jumlah* |
+| Modul                 | Error teratas yang dimunculkan                          | Jumlah* |
 | --------------------- | ------------------------------------------------------- | :-----: |
 | `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |   50    |
 | `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |   19    |
@@ -62,12 +62,14 @@ Error yang paling sering dimunculkan oleh setiap modul:
 | `titan-notifications` | notFound (1)                                                                            |    1    |
 | `titan-auth`          | — (menggunakan subkelas khusus di bawah)                                                |    0    |
 | `titan-cache`         | — (menggunakan subkelas khusus di bawah)                                                |    0    |
-| `titan-lock`          | — (menggunakan jendela FailureTracker + log)                                            |    0    |
-| `titan-metrics`       | — (mencatat dan melanjutkan, tidak melempar error)                                      |    0    |
+| `titan-lock`          | — (`withLock` melempar `Error` saat `skipOnLockFailure: false`; melacak melalui `FailureTracker`) |    0    |
+| `titan-mailer`        | — (`MailDeliveryError` khusus)                                                          |    0    |
+| `titan-metrics`       | — (mencatat lalu melanjutkan, tidak melempar error)                                     |    0    |
 | `titan-ratelimit`     | — (`RateLimitExceededError` khusus)                                                     |    0    |
-| `titan-telemetry-relay` | — (meneruskan observabilitas; tidak melempar error yang terlihat pengguna)             |    0    |
+| `titan-storage`       | — (`S3PutOutcomeUnknownError`, `S3PutAcknowledgementError` khusus)                      |    0    |
+| `titan-telemetry-relay` | — (meneruskan observabilitas; tidak melempar error yang terlihat pengguna)              |    0    |
 
-*Jumlah merupakan lokasi pemanggilan statis `throw Errors.X(...)` di kode sumber; tingkat error per permintaan sepenuhnya bergantung pada input.
+*Jumlah merupakan callsite statis `throw Errors.X(...)` dalam kode sumber; tingkat error per permintaan bergantung sepenuhnya pada input.
 
 ## Kelas error khusus per modul {#bespoke-error-classes-per-module}
 
@@ -77,12 +79,12 @@ Beberapa modul mengekspor subkelas `Error` khusus untuk kasus ketika field tamba
 
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
-| Kelas                          | Induk               | Kapan dilemparkan                                        |
-| ------------------------------ | ------------------- | -------------------------------------------------------- |
-| `InvalidTokenError`            | `Error`             | Verifikasi JWT gagal (tanda tangan buruk, format salah)  |
-| `TokenExpiredError`            | `InvalidTokenError` | Nilai `exp` token sudah lewat                            |
-| `UnauthorizedError`            | `Error`             | Middleware berjalan tetapi tidak ada kredensial yang diberikan |
-| `SessionRevokedAuthError`†     | `Error`             | Preset shared-session mendeteksi pencabutan sesi         |
+| Kelas                          | Induk               | Kapan dilempar                                                |
+| ------------------------------ | ------------------- | ------------------------------------------------------------- |
+| `InvalidTokenError`            | `Error`             | Verifikasi JWT gagal (tanda tangan tidak valid, format rusak) |
+| `TokenExpiredError`            | `InvalidTokenError` | `exp` token sudah lewat                                       |
+| `UnauthorizedError`            | `Error`             | Middleware berjalan tetapi tidak ada kredensial yang disertakan |
+| `SessionRevokedAuthError`†     | `Error`             | Preset shared-session mendeteksi pencabutan sesi              |
 | `InvalidTokenClaimError`†      | `Error`             | Token berhasil didekode tetapi klaim tidak sesuai bentuk yang diharapkan |
 
 † `SessionRevokedAuthError` dan `InvalidTokenClaimError` diekspor dari subpath `@omnitron-dev/titan-auth/preset/shared-session`, bukan dari root paket. Tiga kelas lainnya merupakan ekspor root.
@@ -104,30 +106,30 @@ try {
 
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-| Kelas                          | Kapan dilemparkan                                                 |
-| ------------------------------ | ----------------------------------------------------------------- |
+| Kelas                          | Kapan dilempar                                                       |
+| ------------------------------ | -------------------------------------------------------------------- |
 | `MigrationLockError`           | Migrasi tidak dapat memperoleh advisory lock (pod lain sedang berjalan) |
-| `MigrationChecksumError`       | Checksum file migrasi tidak cocok dengan yang telah diterapkan     |
+| `MigrationChecksumError`       | Checksum file migrasi tidak cocok dengan yang telah diterapkan       |
 | `MigrationHookError`           | Hook online `afterMigration` / `afterMigrationPrefix` gagal (`@omnitron-dev/titan-database/migration`) |
 | `SchemaReadinessError`         | `requirePostgresSchema` mendeteksi tabel/kolom/FK yang hilang (`@omnitron-dev/titan-database/readiness`) |
-| `LeaseLostError`               | `PostgresLeaseStore` mengamati masa berlaku lease habis atau terpreempt (`@omnitron-dev/titan-database/coordination`) |
+| `LeaseLostError`               | `PostgresLeaseStore` mendeteksi kedaluwarsa atau pengambilalihan lease (`@omnitron-dev/titan-database/coordination`) |
 | `PluginValidationError`        | Konfigurasi atau eksekusi plugin Kysera ditolak (`@omnitron-dev/titan-database/plugins`) |
 
-Keduanya menandakan "jangan lanjutkan deploy" — operator harus melakukan investigasi sebelum mencoba ulang.
+Error migrasi menandakan "jangan lanjutkan deploy" — operator harus melakukan investigasi sebelum mencoba ulang.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| Kelas                          | Kapan dilemparkan                                                 |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `PoolBackpressureError`        | Antrean pool penuh; pemanggil harus melakukan back off            |
-| `ControllerFencedError`        | Resident owner menolak epoch controller yang usang                |
-| `HandoffBusyError`             | Serah terima execution-owner lain sedang berlangsung              |
-| `LifecyclePreempted`           | Transisi siklus hidup proses yang mengantre terpreempt            |
-| `WorkflowStageUncertainError`  | Tahap workflow gagal dengan efek eksternal yang tidak pasti       |
+| Kelas                          | Kapan dilempar                                                       |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `PoolBackpressureError`        | Antrean pool penuh; pemanggil harus melakukan back off               |
+| `ControllerFencedError`        | Pemilik residen menolak epoch controller yang kedaluwarsa            |
+| `HandoffBusyError`             | Pengalihan execution-owner lain sudah sedang berlangsung             |
+| `LifecyclePreempted`           | Transisi siklus hidup proses yang diantrekan telah diambil alih      |
+| `WorkflowStageUncertainError`  | Tahap alur kerja gagal dengan efek eksternal yang tidak pasti       |
 
-> `PoolBackpressureError` **tidak diekspor ulang** dari barrel `@omnitron-dev/titan-pm`, sehingga Anda tidak dapat menggunakan `instanceof` dari root paket — sebagai gantinya, persempit tipe menggunakan `error.name === 'PoolBackpressureError'`.
+> `PoolBackpressureError` **tidak diekspor ulang** dari barrel `@omnitron-dev/titan-pm`, sehingga Anda tidak dapat menggunakan `instanceof` dari root paket — sebagai gantinya, lakukan narrowing pada `error.name === 'PoolBackpressureError'`.
 
 ```typescript
 try {
@@ -145,37 +147,39 @@ try {
 
 | Paket / subpath | Kelas error | Arti |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Fase shutdown atau siklus hidup melebihi tenggat waktunya |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Shutdown atau fase siklus hidup melampaui batas waktunya |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Penyimpanan sesi atau identitas otoritatif tidak dapat dijangkau (`503`) |
-| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Konteks tenant row-level-security hilang atau tidak valid |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Grafik dependensi DI melingkar atau tidak dapat dipenuhi |
-| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Kegagalan SMTP/outbox yang terklasifikasi (boolean `retryable`; detail disensor) |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Konteks tenant row-level-security tidak ada atau tidak valid |
+| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Graf dependensi DI melingkar atau tidak dapat dipenuhi |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Kegagalan SMTP/outbox terklasifikasi (boolean `retryable`; detail disensor) |
+| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Pengiriman peringatan diagnostik gagal di seluruh kanal yang dikonfigurasi |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` | Hasil penulisan objek S3 ambigu atau tidak terkonfirmasi; verifikasi status objek sebelum mencoba ulang |
 | `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Browser tidak memiliki Web Locks / BroadcastChannel untuk pemilihan multi-tab |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| Kelas                          | Kapan dilemparkan                                                 |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `RateLimitExceededError`       | `enforce(key)` ditolak — pemanggil melampaui batas                |
+| Kelas                          | Kapan dilempar                                                       |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `RateLimitExceededError`       | `enforce(key)` ditolak — pemanggil melampaui batas                   |
 
-Membawa `IRateLimitResult` pada properti `.result`-nya (field berada di dalam `error.result`, bukan langsung pada objek error):
+Membawa `IRateLimitResult` pada properti `.result`-nya (field-field tersebut bersarang di bawah `error.result`, bukan langsung pada objek error):
 
-| Field `error.result` | Tipe    | Arti                                         |
-| -------------------- | ------- | -------------------------------------------- |
-| `retryAfter`         | `number` (detik) | Saran waktu tunggu sebelum percobaan berikutnya |
-| `remaining`          | `number`     | Sisa kapasitas saat error terjadi        |
-| `limit`              | `number`     | Maksimum permintaan yang diizinkan dalam jendela |
-| `resetAt`            | `number`     | Unix ms saat jendela direset             |
+| Field `error.result` | Tipe               | Arti                                            |
+| -------------------- | ------------------ | ----------------------------------------------- |
+| `retryAfter`         | `number` (detik)   | Saran jeda back-off sebelum percobaan berikutnya |
+| `remaining`          | `number`           | Sisa kapasitas saat error terjadi               |
+| `limit`              | `number`           | Jumlah maksimum permintaan yang diizinkan dalam jendela waktu |
+| `resetAt`            | `number`           | Waktu Unix ms saat jendela waktu direset        |
 
-Sampaikan error ini ke klien sebagai status 429 dengan header `Retry-After` (`error.result.retryAfter`).
+Tampilkan ini ke klien sebagai status 429 dengan header `Retry-After` (`error.result.retryAfter`).
 
 ## Pola umum per jenis error {#common-patterns-per-error-kind}
 
 ### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
 
-Keluarga error yang paling sering dilempar. Handler yang umum digunakan:
+Keluarga error yang paling sering dilempar. Handler umumnya:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -190,69 +194,47 @@ try {
 }
 ```
 
-Modul yang melemparnya: `titan-pm` (proses tidak ditemukan),
-`titan-scheduler` (job tidak ditemukan), `titan-redis` (namespace key
-tidak dikonfigurasi), `titan-database` (nama koneksi tidak ada),
-`titan-health` (nama indikator tidak ada), `titan-discovery` (ID node),
-`titan-events` (entri riwayat), `titan-notifications`
-(template / channel).
+Modul yang melemparnya: `titan-pm` (proses tidak ditemukan), `titan-scheduler` (job tidak ditemukan), `titan-redis` (namespace key belum dikonfigurasi), `titan-database` (nama koneksi tidak ada), `titan-health` (nama indikator tidak ada), `titan-discovery` (id node), `titan-events` (entri riwayat), `titan-notifications` (templat / kanal).
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-Perubahan state ditolak karena sesuatu sudah ada atau berada dalam
-state yang tidak kompatibel. Tidak dapat dicoba ulang tanpa menyelesaikan
-konfliknya.
+Perubahan state ditolak karena sesuatu sudah ada atau berada dalam state yang tidak kompatibel. Tidak dapat dicoba ulang tanpa menyelesaikan konflik tersebut.
 
-Sumber yang umum: `titan-pm` (proses sudah berjalan), `titan-discovery`
-(pelanggaran siklus hidup — `Cannot start a stopped DiscoveryService`),
-`titan-health` (tabrakan nama indikator), `titan-scheduler` (job sudah
-terdaftar), `titan-redis` (klien bernama tersebut sudah ada).
+Sumber umum: `titan-pm` (proses sudah berjalan), `titan-discovery` (pelanggaran siklus hidup — `Cannot start a stopped DiscoveryService`), `titan-health` (tabrakan nama indikator), `titan-scheduler` (job sudah terdaftar), `titan-redis` (klien bernama sudah ada).
 
 ### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-Operasi melampaui batas waktu yang dikonfigurasi. **Terkadang dapat
-dicoba ulang** (jika pekerjaannya idempoten) — biasanya diteruskan ke
-pemanggil.
+Operasi melampaui batas waktu yang dikonfigurasi. **Terkadang dapat dicoba ulang** (jika pekerjaannya bersifat idempoten) — biasanya diteruskan ke pemanggil.
 
-Sumber: `titan-pm` (timeout `exec()`, timeout health-check),
-`titan-events` (timeout handler), `titan-scheduler` (timeout job),
-`titan-redis` (timeout skrip).
+Sumber: `titan-pm` (timeout `exec()`, timeout pemeriksaan kesehatan), `titan-events` (timeout handler), `titan-scheduler` (timeout job), `titan-redis` (timeout skrip).
 
 ### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
 
 Kegagalan dependensi sementara. Coba ulang dengan exponential backoff.
 
-Sumber: `titan-database` (pool habis / koneksi terputus),
-`titan-pm` (worker pool kosong untuk class tersebut).
+Sumber: `titan-database` (pool habis / koneksi terputus), `titan-pm` (pool worker kosong untuk kelas tersebut).
 
 ### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
-Batas laju / kuota terlampaui. Selalu patuhi `retryAfter` jika disediakan.
+Batas laju / kuota terlampaui. Selalu patuhi `retryAfter` jika tersedia.
 
-Sumber: `titan-events` (kuota langganan), `titan-redis`
-(backoff koneksi).
+Sumber: `titan-events` (kuota langganan), `titan-redis` (backoff koneksi).
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-Tidak terduga — biasanya berupa bug atau anomali lingkungan. Catat di log
-secara jelas, tampilkan sebagai 500.
+Tidak terduga — biasanya berupa bug atau anomali lingkungan. Catat di log dengan jelas, teruskan sebagai 500.
 
-Sumber: `titan-health` (penguraian output indikator — misalnya, output
-`df` / `wmic`), `titan-pm` (state internal supervisor),
-`titan-events` (kegagalan internal dispatch handler).
+Sumber: `titan-health` (penguraian output indikator — misalnya, output `df` / `wmic`), `titan-pm` (state internal supervisor), `titan-events` (kegagalan internal pengiriman handler).
 
 ### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
-Kesalahan di sisi pemanggil. Jangan pernah mencoba ulang; perbaiki
-pemanggilnya.
+Kesalahan di sisi pemanggil. Jangan pernah mencoba ulang; perbaiki pemanggilnya.
 
-Sumber: setiap modul — paling umum `titan-database` (dialek tidak valid,
-nama skema salah), `titan-pm` (opsi spawn salah), `titan-scheduler`
-(ekspresi cron tidak valid).
+Sumber: setiap modul — paling sering `titan-database` (dialek tidak valid, nama skema tidak valid), `titan-pm` (opsi spawn tidak valid), `titan-scheduler` (ekspresi cron tidak valid).
 
 ## Menangani error secara generik {#handling-errors-generically}
 
-Kelas `TitanError` adalah bentuk pemersatu:
+Kelas `TitanError` adalah bentuk pemersatunya:
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -274,7 +256,7 @@ try {
 }
 ```
 
-Metadata error per panggilan dikirimkan melalui `e.details`:
+Metadata error per pemanggilan dikirimkan melalui `e.details`:
 
 ```typescript
 catch (e) {
@@ -286,8 +268,7 @@ catch (e) {
 
 ## Melempar error Anda sendiri {#throwing-your-own}
 
-Pada layanan Anda sendiri, utamakan penggunaan namespace `Errors`
-dibandingkan subkelas khusus, kecuali Anda membutuhkan field tambahan:
+Di layanan Anda sendiri, utamakan namespace `Errors` daripada subkelas khusus kecuali Anda memerlukan field tambahan:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -297,54 +278,41 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-Serialisasi lintas jaringan, identitas kelas, dan perutean berbasis kode
-semuanya berfungsi langsung secara bawaan.
+Serialisasi lintas jaringan, identitas kelas, dan perutean berbasis kode semuanya langsung berfungsi tanpa konfigurasi tambahan.
 
-## Matriks kelayakan percobaan ulang {#retryability-matrix}
+## Matriks kelayakan coba ulang {#retryability-matrix}
 
-Panduan praktis untuk middleware percobaan ulang Anda:
+Panduan praktis untuk middleware coba ulang Anda:
 
-| Kode                          | Dapat dicoba ulang? | Backoff                   |
-| ----------------------------- | :-----------------: | ------------------------- |
-| `BAD_REQUEST`                 |          ✗          | —                         |
-| `UNAUTHORIZED`                |          ✗          | —                         |
-| `FORBIDDEN`                   |          ✗          | —                         |
-| `NOT_FOUND`                   |          ✗          | —                         |
-| `CONFLICT`                    |          ✗          | selesaikan state dahulu   |
-| `VALIDATION_ERROR`            |          ✗          | —                         |
-| `TOO_MANY_REQUESTS`           |          ✓          | patuhi `retryAfter`       |
-| `REQUEST_TIMEOUT`             |          ⚠          | hanya jika idempoten      |
-| `SERVICE_UNAVAILABLE`         |          ✓          | eksponensial              |
-| `INTERNAL_ERROR`              |          ⚠          | dengan budget             |
-| `NOT_IMPLEMENTED`             |          ✗          | —                         |
+| Kode                          | Dapat dicoba ulang? | Backoff               |
+| ----------------------------- | :-----------------: | --------------------- |
+| `BAD_REQUEST`                 |          ✗          | —                     |
+| `UNAUTHORIZED`                |          ✗          | —                     |
+| `FORBIDDEN`                   |          ✗          | —                     |
+| `NOT_FOUND`                   |          ✗          | —                     |
+| `CONFLICT`                    |          ✗          | selesaikan state dulu |
+| `VALIDATION_ERROR`            |          ✗          | —                     |
+| `TOO_MANY_REQUESTS`           |          ✓          | patuhi `retryAfter`   |
+| `REQUEST_TIMEOUT`             |          ⚠          | hanya jika idempoten  |
+| `SERVICE_UNAVAILABLE`         |          ✓          | eksponensial          |
+| `INTERNAL_ERROR`              |          ⚠          | dengan anggaran       |
+| `NOT_IMPLEMENTED`             |          ✗          | —                     |
 
-`@omnitron-dev/titan/utils` menyediakan primitif
-[retry](../resilience/retry.md) dan
-[circuit-breaker](../resilience/circuit-breaker.md) siap pakai
-(`retry()`, `CircuitBreaker`, `withTimeout()`) yang sudah mengkodekan
-matriks ini — hubungkan salah satunya alih-alih membuatnya sendiri
-secara manual.
+`@omnitron-dev/titan/utils` menyediakan primitif [retry](../resilience/retry.md) dan [circuit-breaker](../resilience/circuit-breaker.md) siap pakai (`retry()`, `CircuitBreaker`, `withTimeout()`) yang sudah mengodekan matriks ini — hubungkan salah satunya daripada menulis sendiri dari awal.
 
 ## Anti-pola {#anti-patterns}
 
-- **Menangkap `Error` lalu mengabaikannya.** Menghilangkan identitas
-  error bertipe. Selalu persempit tipe ke `TitanError` dan periksa `code`.
-- **Memetakan setiap error ke 500.** Tujuan utama kode bertipe adalah
-  agar klien mendapatkan status yang dapat ditindaklanjuti. Teruskan `code`.
-- **Melempar `Errors.internal` untuk kesalahan pengguna.** Input yang
-  salah adalah `badRequest` atau `validation`, bukan `internal`. `internal`
-  seharusnya berarti *developer terkejut*.
-- **Mencatat token lengkap pada `InvalidTokenError`.** Catat `kid` /
-  `code` saja; token tersebut mungkin dapat digunakan kembali di tempat lain.
-- **Memperlakukan `MigrationLockError` sebagai sementara.** Ini biasanya
-  berarti proses deploy lain sedang berlangsung; selesaikan secara manual,
-  jangan coba ulang.
+- **Menangkap `Error` dan menelannya.** Menghilangkan identitas error bertipe. Selalu persempit ke `TitanError` dan periksa `code`.
+- **Memetakan setiap error ke 500.** Tujuan utama kode bertipe adalah agar klien mendapatkan status yang dapat ditindaklanjuti. Teruskan `code`.
+- **Melempar `Errors.internal` untuk kesalahan pengguna.** Input yang salah adalah `badRequest` atau `validation`, bukan `internal`. `internal` seharusnya berarti *developer terkejut oleh kondisi tersebut*.
+- **Mencatat token lengkap pada `InvalidTokenError`.** Catat `kid` / `code` saja; token tersebut mungkin masih dapat digunakan kembali di tempat lain.
+- **Menganggap `MigrationLockError` bersifat sementara.** Hal itu biasanya berarti ada deploy lain yang sedang berlangsung; selesaikan secara manual, jangan dicoba ulang.
 
 ## Lihat juga {#see-also}
 
-- [Error / Ikhtisar](../errors/overview.md) — panduan tingkat framework
+- [Error / Ringkasan](../errors/overview.md) — panduan tingkat kerangka kerja
 - [Error / Hierarki](../errors/hierarchy.md) — grafik kelas
 - [Error / Factory](../errors/factories.md) — referensi lengkap `Errors.*`
 - [Error / Klasifikasi](../errors/classification.md) — dapat dicoba ulang vs tidak
-- [Ketahanan / Percobaan Ulang](../resilience/retry.md) — penanganan otomatis
+- [Ketahanan / Coba ulang](../resilience/retry.md) — penanganan otomatis
 - [Matriks observabilitas](./observability-matrix.mdx) — bagaimana error muncul sebagai event

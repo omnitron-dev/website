@@ -2,19 +2,18 @@
 sidebar_position: 3
 id: "es/tutorial/service"
 slug: "/es/docs/tutorial/service"
-title: "2. Servicio con base de datos"
+title: "2. Servicio con una base de datos"
 description: "Reemplaza el servicio de saludo por uno real respaldado por Postgres."
 locale: "es"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Paso 2 — Un servicio real {#step-2-a-real-service}
 
-Al final: un `UsersService` con `findById` / `create` /
-`list`, con persistencia en Postgres mediante `titan-database`.
+Al finalizar: un `UsersService` con `findById` / `create` / `list`, que persiste en Postgres mediante `titan-database`.
 
-## Añadir el módulo de base de datos {#add-the-database-module}
+## Agregar el módulo de base de datos {#add-the-database-module}
 
 ```bash
 cd apps/api
@@ -22,14 +21,9 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` y `LoggerModule` no requieren instalación — vienen
-incluidos dentro de `@omnitron-dev/titan`, que ya tienes, y se
-importan desde sus subrutas `./module/config` y `./module/logger`.
-Una subruta no es un paquete: `pnpm add
-@omnitron-dev/titan/module/config` solicita al registro un
-paquete con ese nombre y falla.
+`ConfigModule` y `LoggerModule` no necesitan instalación — vienen incluidos dentro de `@omnitron-dev/titan`, que ya tienes, y se importan desde sus subrutas `./module/config` y `./module/logger`. Una subruta no es un paquete: `pnpm add @omnitron-dev/titan/module/config` solicita al registro un paquete con ese nombre y falla.
 
-Levanta Postgres localmente:
+Inicia Postgres localmente:
 
 ```bash
 docker run -d --name pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=platform -p 127.0.0.1:5432:5432 postgres:16-alpine
@@ -245,7 +239,7 @@ try {
 JS
 ```
 
-El recorrido completo ejercita la base de datos a través del transporte HTTP. Utiliza un proxy de servicio tipado, como en la [guía de inicio rápido](../getting-started/quickstart.md), al realizar llamadas desde TypeScript.
+El recorrido completo ejercita la base de datos a través del transporte HTTP. Usa un proxy de servicio tipado, como en la [guía de inicio rápido](../getting-started/quickstart.md), cuando realices llamadas desde TypeScript.
 
 ## Qué cambió {#what-changed}
 
@@ -253,14 +247,14 @@ El recorrido completo ejercita la base de datos a través del transporte HTTP. U
 | ----- | -------- |
 | `TitanDatabaseModule.forRoot({...})` | Inicializa una instancia de Kysely contra tu base de datos |
 | `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Inyecta mediante DI el constructor de consultas tipado |
-| `UserRepo` | Capa de acceso a datos — los repositorios manejan el SQL |
-| `UsersService` | Capa de negocio — los servicios combinan repositorios y aspectos transversales |
-| `@Validate({ input: schema })` | Valida el primer argumento contra el esquema antes de ejecutar el método |
-| `Errors.notFound(...)` | Devuelve un `NOT_FOUND` tipado por la red — el cliente recibe un `TitanError` con `code: 'NOT_FOUND'` |
+| `UserRepo` | Capa de acceso a base de datos — los repositorios manejan el SQL |
+| `UsersService` | Capa de negocio — los servicios componen repositorios y aspectos transversales |
+| `@Validate({ input: schema })` | Adjunta metadatos de validación de métodos (se aplican cuando se envuelven con `ValidationMiddleware`; usa `@Contract` a nivel de clase encima de `@Service` para validación automática de entradas en Netron) |
+| `Errors.notFound(...)` | Lanza un `TitanError` con `code: ErrorCode.NOT_FOUND` numérico (`404`); sobre HTTP `createClient`, los llamadores reciben un `HttpRefusalError` con `status: 404` y `code: '404'` |
 
-La separación entre repositorio y servicio es el patrón canónico: más fácil de probar y con responsabilidades más claras.
+La separación entre repositorio y servicio es el patrón canónico — más fácil de probar y con responsabilidades más claras.
 
-## Confirmar cambios {#commit}
+## Hacer commit {#commit}
 
 ```bash
 git add .
@@ -272,6 +266,6 @@ git commit -m "step 2: real users service with Postgres"
 | Síntoma | Solución |
 | ------- | -------- |
 | `ECONNREFUSED 5432` | Postgres no está en ejecución; `docker start pg` |
-| `password authentication failed` | `DATABASE_URL` incorrecta; comprueba las variables de entorno |
-| `relation "users" does not exist` | La migración no se ejecutó; vuelve a ejecutar el comando `psql` |
+| `password authentication failed` | `DATABASE_URL` incorrecto; revisa las variables de entorno |
+| `relation "users" does not exist` | La migración no se ejecutó; vuelve a ejecutar el comando psql |
 | `Errors.notFound is not a function` | Ruta de importación: `import { Errors } from '@omnitron-dev/titan/errors';` |

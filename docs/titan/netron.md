@@ -53,8 +53,9 @@ const users = await peer.queryInterface<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');
 ```
 
-That is the core API surface. Versioning, routing, serialisation,
-error mapping, and trace propagation all happen behind it.
+That is the core API surface. Versioning, routing, serialisation, and error
+mapping all happen behind it (for distributed trace propagation, wire
+`@omnitron-dev/titan/tracing` explicitly in middleware and outbound callers).
 
 > The in-browser client is a separate package
 > (`@omnitron-dev/netron-browser`) with its own connection API; this

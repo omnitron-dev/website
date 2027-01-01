@@ -6,20 +6,18 @@ title: "Contratti"
 description: "Contratti di metodo — associa schemi di input e output in un'unica dichiarazione."
 locale: "it"
 canonicalId: "titan/validation/contracts"
-canonicalSha256: "effc5e2ffd288602"
+canonicalSha256: "f54ad809f9515db2"
 ---
 
 # Contratti {#contracts}
 
-Un `Contract` raggruppa gli schemi di input/output per singolo metodo (oltre a
-metadati opzionali) per un intero servizio. `@Contract` lo applica alla
-**classe** del servizio, mappando il nome di ciascun metodo al relativo `{ input, output, … }`.
+Un `Contract` raggruppa gli schemi di input/output per singolo metodo (più metadati opzionali) per un intero servizio. `@Contract` lo applica alla **classe** del servizio, associando ogni nome di metodo al proprio `{ input, output, … }`.
 
 ## Struttura di base {#basic-shape}
 
 ```typescript
-import { contract } from '@omnitron-dev/titan/validation';
-import { Contract } from '@omnitron-dev/titan/decorators';
+import { contract, z } from '@omnitron-dev/titan/validation';
+import { Contract, Public, Service } from '@omnitron-dev/titan/decorators';
 
 // A contract is a map of method-name → MethodContract, plus metadata.
 const UsersContract = contract(
@@ -32,8 +30,8 @@ const UsersContract = contract(
   { name: 'users', version: '1.0.0', description: 'User service' },
 );
 
+@Contract(UsersContract)          // place ABOVE @Service, or pass @Service({ name: 'users', version: '1.0.0', contract: UsersContract })
 @Service('users@1.0.0')
-@Contract(UsersContract)          // class-level, not per-method
 class UsersService {
   @Public()
   async findById(input: { id: string }) {
@@ -42,49 +40,30 @@ class UsersService {
 }
 ```
 
-Ogni `MethodContract` può dichiarare `input`, `output`,
-`errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options`
-(`ValidationOptions`) e un'estensione `http`
-(`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`).
-Cosa succede quando il contratto viene applicato — `ValidationMiddleware`
-avvolge ogni metodo il cui contratto dichiara un `input` o un `output`
-(`src/validation/validation-middleware.ts`):
+:::caution{title="L'ordine dei decoratori è importante su WebSocket / TCP / Unix"}
+TypeScript esegue i decoratori di classe dal basso verso l'alto e `@Contract` effettua il merge nei metadati `'netron:service'` solo quando `'netron:service'` esiste già. Posizionare `@Contract(...)` **sotto** `@Service(...)` permette a `@Service` di sovrascrivere `'netron:service'` con `contract: undefined`: HTTP ripiega su `'validation:contract'`, ma WebSocket, TCP e Unix (`RemotePeer`) leggono solo `stub.definition.meta` e salteranno silenziosamente la validazione. Posiziona sempre `@Contract(...)` **sopra** `@Service(...)` oppure passa `@Service({ name, version, contract })`.
+:::
 
-1. **Validazione dell'input.** Il primo argomento viene analizzato rispetto
-   all'`input` del metodo prima che il corpo del metodo venga eseguito. I fallimenti generano
-   `ValidationError` (stato 422).
-2. **Validazione dell'output.** Il valore restituito viene analizzato rispetto
-   a `output` dopo l'esecuzione del corpo del metodo. I fallimenti generano lo stesso
-   `ValidationError` — la validazione dell'output segue lo stesso identico
-   percorso `validateAsync` dell'input. Per un metodo `stream`, ogni elemento
-   prodotto viene validato rispetto a `output`.
-3. **Esposizione dei metadati.** Il decoratore memorizza il contratto nei
-   metadati di reflection (`validation:contract`) e lo fonde nei
-   metadati `netron:service` del servizio, così che i client (e la console
-   Omnitron) possano ispezionarlo.
+Ogni `MethodContract` può dichiarare `input`, `output`, `errors` (un `Record<httpStatus, ZodSchema>`), `stream`, `options` (`ValidationOptions`) e un'estensione `http` (`{ status?, contentType?, streaming?, responseHeaders?, openapi? }`). L'applicazione a runtime si suddivide su due livelli nella `v0.4.46`:
+
+1. **Validazione automatica dell'input RPC di Netron (`validateMethodInput`).** Su ogni chiamata RPC in ingresso via HTTP, WebSocket, TCP e Unix, Netron analizza il primo argomento rispetto allo schema `input` del metodo prima di invocare l'handler. In caso di errore viene lanciato un `TitanError` con `ErrorCode.INVALID_ARGUMENT` (stato `400`, con `details.fields` incluso solo quando `NODE_ENV === 'development'`). Netron **non** esegue automaticamente la validazione di `output` o `stream`.
+2. **Applicazione completa tramite `ValidationMiddleware` (`applyToInstance` / `wrapService`).** Avvolgere un'istanza del servizio con `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (o `wrapService(instance, UsersContract)`) da `@omnitron-dev/titan/validation` applica la validazione di `input`, `output` e dei chunk di `stream` (e `wrapMethod(instance, method, middleware.getMethodContract(instance, method))` applica i decoratori `@Validate` a livello di metodo), lanciando un `ValidationError` (stato `422`) in caso di errore.
+3. **Esposizione dei metadati lato server.** `@Contract` memorizza il contratto in `validation:contract` e lo unisce a `netron:service` per il dispatch lato server e la generazione HTTP OpenAPI. Poiché gli schemi Zod non sono serializzabili in msgpack, `publicServiceMetadata` rimuove esplicitamente `contract` prima di inviare le definizioni dei servizi sul wire binario di Netron.
 
 ## Perché usare i contratti, non solo gli schemi {#why-contracts-not-just-schemas}
 
-Un decoratore `@Validate(mc)` a livello di metodo valida un singolo metodo sul posto. Un
-`@Contract` a livello di classe aggiunge:
+Un `@Validate(mc)` a livello di metodo registra i metadati per `ValidationMiddleware` direttamente su un singolo metodo. Un `@Contract` a livello di classe aggiunge:
 
-- **Un unico oggetto contratto per l'intero servizio.** Definisci `input`/`output` di ogni metodo
-  in un'unica mappa, importalo e riutilizzalo sul client.
-- **Validazione dell'output al confine.** Intercetta bug del tipo "Ho restituito
-  `undefined` quando avevo promesso un `User`" prima che il valore lasci
-  il servizio. (Viene eseguita sia in dev che in prod — vedi sotto.)
-- **Introspezione del formato wire.** Poiché il contratto è memorizzato nei
-  metadati del servizio, la console Omnitron può visualizzarlo per qualsiasi
-  servizio registrato.
-- **Versioning.** Un contratto trasporta metadati incluso `version`,
-  insieme alla versione del servizio.
-- **Schemi di errore per singolo stato.** La mappa `errors` di un `MethodContract`
-  associa uno schema Zod a ciascuno stato HTTP che il metodo può restituire.
+- **Validazione automatica dell'input RPC di Netron.** Integrata direttamente nel dispatch HTTP, WebSocket, TCP e Unix senza dover avvolgere manualmente l'istanza.
+- **Un unico oggetto contratto per l'intero servizio.** Definisci `input`/`output` di ogni metodo in una singola mappa, importala e riutilizzala sul client.
+- **Validazione opzionale dell'output con `ValidationMiddleware`.** Quando il servizio è avvolto tramite `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (o `wrapService(instance, contract)`), intercetta bug del tipo "ho restituito `undefined` quando avevo promesso un `User`" prima che il valore lasci il servizio.
+- **Metadati OpenAPI e di introspezione lato server.** Memorizzati nella definizione del servizio lato server (rimossi dalle definizioni binarie sul wire Netron poiché gli schemi Zod non sono serializzabili in msgpack).
+- **Versionamento.** Un contratto trasporta metadati che includono `version`, parallelamente alla versione del servizio.
+- **Schemi di errore per stato HTTP.** La mappa `errors` di un `MethodContract` associa uno schema Zod a ogni stato HTTP che il metodo può restituire.
 
-## Versioning {#versioning}
+## Versionamento {#versioning}
 
-La `version` di un contratto risiede nei suoi metadati, indipendentemente dalla
-versione del servizio:
+La proprietà `version` di un contratto risiede nei suoi metadati, indipendentemente dalla versione del servizio:
 
 ```typescript
 const UsersContractV2 = contract(
@@ -98,13 +77,9 @@ const UsersContractV2 = contract(
 );
 ```
 
-## Compatibilità di rollout delle risposte (`checkResponseCompatibility`) {#response-rollout-compatibility}
+## Compatibilità del rollout delle risposte (`checkResponseCompatibility`) {#response-rollout-compatibility}
 
-Prima di distribuire o eseguire il rollback di una modifica allo schema di risposta tra
-lettori e provider distribuiti in modo indipendente, verifica l'ordine di rollout con
-`checkResponseCompatibility({ current, next })` da
-`@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`,
-`ResponseCompatibility`):
+Prima di distribuire (rollout) o ripristinare (rollback) una modifica allo schema di risposta tra reader e provider distribuiti in modo indipendente, verifica l'ordine di rilascio con `checkResponseCompatibility({ current, next })` da `@omnitron-dev/titan/validation` (`ResponseSamples`, `ResponseOrder`, `ResponseCompatibility`):
 
 ```typescript
 import { z, checkResponseCompatibility } from '@omnitron-dev/titan/validation';
@@ -129,13 +104,9 @@ export async function verifyUserRollout() {
 }
 ```
 
-Ogni campione viene clonato tramite `structuredClone` prima della validazione in modo che gli schemi non possano
-mutare le fixture; uno schema che rifiuta i campioni della propria versione genera immediatamente
-un errore. Usa `result.rollout` e `result.rollback` nei gate di rilascio per
-confermare se debbano essere distribuiti prima i lettori o i provider, oppure se una modifica sia
-`blocked` e richieda un'espansione in più passaggi.
+Ogni campione viene clonato tramite `structuredClone` prima della validazione in modo che gli schemi non possano mutare le fixture; uno schema che rifiuta i campioni della propria versione lancia immediatamente un errore. Usa `result.rollout` e `result.rollback` nei release gate per confermare se devono essere distribuiti prima i reader o i provider, oppure se una modifica è `blocked` e richiede un'espansione in più passaggi.
 
-## Modelli di contratto predefiniti {#predefined-contract-templates}
+## Template di contratti predefiniti {#predefined-contract-templates}
 
 Il namespace `Contracts` fornisce strutture pronte all'uso:
 
@@ -155,14 +126,11 @@ const FeedContract = Contracts.streaming(PostSchema);
 const CalcContract = Contracts.rpc(InputSchema, OutputSchema);
 ```
 
-Per un contratto completamente personalizzato è disponibile anche il builder fluido `contractBuilder()`:
-`contractBuilder().method(name, mc).withMetadata({ … }).build()`.
+Per un contratto completamente personalizzato è disponibile anche l'API fluente `contractBuilder()`: `contractBuilder().method(name, mc).withMetadata({ … }).build()`.
 
-## Schemi di errore per singolo stato {#per-status-error-schemas}
+## Schemi di errore per stato HTTP {#per-status-error-schemas}
 
-Un `MethodContract` può dichiarare il payload di errore per ciascuno stato (il
-campo `errors` è `Record<number, ZodSchema>` — stato HTTP → schema
-del payload):
+Un `MethodContract` può dichiarare il payload di errore per ciascuno stato (il campo `errors` è `Record<number, ZodSchema>` — stato HTTP → schema del payload):
 
 ```typescript
 const UsersContract = contract({
@@ -176,11 +144,7 @@ const UsersContract = contract({
 });
 ```
 
-Questi schemi sono *contratti tipizzati per gli errori che emetti*, non un
-interceptor automatico. Lancia un errore validato dal contratto con
-`ContractError.create(contract, method, status, payload)` — cerca
-lo schema per quel metodo+stato e analizza `payload` rispetto a esso,
-così un payload di errore malformato fallisce subito all'origine:
+Questi schemi sono *contratti tipizzati per gli errori che emetti*, non un intercettore automatico. Lancia un errore validato dal contratto con `ContractError.create(contract, method, status, payload)` — cerca lo schema corrispondente a quel metodo+stato e analizza `payload` rispetto a esso, così un payload di errore malformato fallisce subito all'origine:
 
 ```typescript
 import { ContractError } from '@omnitron-dev/titan/errors';
@@ -197,47 +161,26 @@ async create(input: CreateUser) {
 }
 ```
 
-Il tipo statico di `payload` viene inferito dal contratto tramite
-`ContractTypes.Errors`, quindi uno stato non elencato o un payload che non
-corrisponde allo schema costituisce un errore a tempo di compilazione.
+Il tipo statico di `payload` viene inferito dal contratto tramite `ContractTypes.Errors`, quindi uno stato non elencato o un payload che non corrisponde allo schema produce un errore a tempo di compilazione.
 
 ## Quando usare `@Validate` vs `@Contract` {#when-to-use-validate-vs-contract}
 
-Entrambi i decoratori utilizzano la **stessa struttura `MethodContract`** — `@Validate`
-accetta un singolo `MethodContract` e `@Contract` ne accetta una mappa. Quindi la
-scelta non riguarda *quali funzionalità di validazione* ottieni (entrambi supportano
-`input`, `output`, `errors`, `stream`, `options`); riguarda *dove
-risiede lo schema* e se desideri un unico oggetto contratto nominato, versionato e
-ispezionabile.
+Entrambi i decoratori utilizzano la **stessa struttura `MethodContract`** — `@Validate` accetta un singolo `MethodContract` e `@Contract` accetta una mappa di essi. Nella `v0.4.46`, tuttavia, solo **`@Contract`** a livello di classe viene applicato automaticamente dal dispatch RPC di Netron (solo per `input`); **`@Validate`** a livello di metodo, `@ValidateInput`, `@ValidateOutput` e i controlli su `output`/`stream` richiedono di avvolgere il servizio con `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 
-| Usa `@Validate(mc)` (metodo) quando …                | Usa `@Contract(c)` (classe) quando …                 |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| Vuoi annotare un singolo metodo sul posto            | Vuoi un unico contratto che copra molti metodi       |
-| Lo schema è locale a quel metodo                     | Vuoi un singolo oggetto contratto riutilizzabile     |
-| Non ti serve un contratto nominato/versionato        | Il contratto è stabile e merita il versioning        |
-| La superficie del contratto è ridotta / ad hoc       | I client/la console devono ispezionare l'intera API  |
+| Usa `@Validate(mc)` (metodo) quando …                | Usa `@Contract(c)` (classe) quando …                     |
+| ---------------------------------------------------- | -------------------------------------------------------- |
+| Avvolgi il servizio con `ValidationMiddleware`       | Vuoi la validazione automatica dell'input RPC di Netron  |
+| Vuoi annotare un singolo metodo sul posto            | Vuoi un unico contratto che copra più metodi             |
+| Lo schema è locale a quel metodo                     | Vuoi un singolo contratto riutilizzabile e versionato    |
+| Ti serve anche la validazione di `output` o `stream` | Vuoi metadati HTTP OpenAPI lato server                   |
 
-`@Validate` è il decoratore per singolo metodo; `@Contract` è il
-decoratore di classe a livello di servizio. Quando entrambi sono presenti,
-`@Validate` a livello di metodo prevale per quel metodo (il middleware controlla
-`validation:method` prima del contratto di classe). Gli alias di comodo
-`@ValidateInput(schema)` e `@ValidateOutput(schema)` incapsulano `@Validate`
-per i casi solo input / solo output.
+`@Validate` è il decoratore di metodo per il singolo metodo; `@Contract` è il decoratore di classe per l'intero servizio. Quando `ValidationMiddleware` è in esecuzione e sono presenti entrambi, per quel metodo prevale `@Validate` a livello di metodo (il middleware controlla `validation:method` prima del contratto di classe). Gli alias di utilità `@ValidateInput(schema)` e `@ValidateOutput(schema)` avvolgono `@Validate` per i casi solo-input / solo-output.
 
 ## Validazione dell'output {#output-validation}
 
-Quando un `MethodContract` dichiara `output`, il valore restituito viene
-validato (sia in dev che in prod). Il costo è ridotto ma non nullo
-(~1µs per oggetto). Non esiste un campo toggle per ambiente integrato
-nel contratto; gestiscilo manualmente (ad es. omettendo `output` fuori da dev, oppure
-tramite `options`) se il profiling mostra che fa la differenza. La validazione dell'output
-intercetta bug che altrimenti verrebbero rilasciati come risposte incompatibili sul formato wire.
+Quando un `MethodContract` dichiara `output` **e** il servizio è avvolto con `new ValidationMiddleware(new ValidationEngine()).applyToInstance(instance)` (o `wrapService(instance, contract)`), il valore restituito viene validato (sia in sviluppo sia in produzione; il dispatch RPC di Netron da solo valida unicamente `input`). Il costo è ridotto ma non nullo (~1µs per oggetto). Non esiste un campo di attivazione per ambiente integrato nel contratto; gestiscilo tu stesso (es. omettendo `output` fuori dallo sviluppo, oppure tramite `options`) se la profilazione mostra che incide. La validazione dell'output intercetta bug che altrimenti verrebbero inviati come risposte incompatibili sul wire.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Schemi inline su ogni metodo.** Definisci gli schemi una volta sola (in un
-  file `schemas.ts`) e importali. Gli schemi inline portano a divergenze
-  tra server e client.
-- **Validare gli output di ogni metodo.** Riserva gli schemi di output ai
-  metodi `@Public`. I metodi interni sono tipizzati da TypeScript;
-  la validazione a runtime lì è solo overhead senza alcun beneficio.
+- **Schemi inline su ogni metodo.** Definisci gli schemi una sola volta (in un file `schemas.ts`) e importali. Gli schemi inline portano a disallineamenti tra server e client.
+- **Validare gli output di ogni metodo.** Riserva gli schemi di output ai metodi `@Public`. I metodi interni sono tipizzati da TypeScript; la validazione a runtime in quel caso introduce overhead senza alcun beneficio.

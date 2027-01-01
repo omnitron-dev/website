@@ -2,16 +2,16 @@
 sidebar_position: 11
 id: "zh-tw/frontend/netron/ssr"
 slug: "/zh-tw/docs/frontend/netron/ssr"
-title: "伺服器端渲染 (SSR)"
-description: "伺服器端渲染 — 脫水／注水與注水安全性。"
+title: "SSR 伺服器端渲染"
+description: "伺服器端渲染 — dehydrate / hydrate 與水合安全性。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "d39da7ff6cfb0f07"
+canonicalSha256: "3682854134d75f40"
 ---
 
-# 伺服器端渲染 (SSR) {#ssr}
+# SSR 伺服器端渲染 {#ssr}
 
-`netron-react` 透過在伺服器上序列化 `QueryCache`，並在用戶端重新注水（rehydrate）來支援伺服器端渲染。
+netron-react 透過在伺服器端序列化 QueryCache，並在用戶端進行再水合（rehydrate），來支援伺服器端渲染。
 
 ## 模式 — Next.js / Remix 風格 {#pattern--nextjs--remix-style}
 
@@ -25,11 +25,13 @@ export async function loader(req) {
   });
   await client.connect();
 
-  // Prefetch everything the page needs:
-  const users    = client.service<UserService>('users');
-  const projects = client.service<ProjectService>('projects');
-  await client.prefetchQuery(['users', 'list', { filter: 'active' }], () => users.list.call({ filter: 'active' }));
-  await client.prefetchQuery(['projects', 'getMine'], () => projects.getMine.call());
+  // Prefetch everything the page needs via client.invoke():
+  await client.prefetchQuery(['users', 'list', { filter: 'active' }], (signal) =>
+    client.invoke('users', 'list', [{ filter: 'active' }], { signal }),
+  );
+  await client.prefetchQuery(['projects', 'getMine'], (signal) =>
+    client.invoke('projects', 'getMine', [], { signal }),
+  );
 
   const dehydratedState = client.dehydrate();
 
@@ -55,14 +57,14 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 }
 ```
 
-伺服器的 `dehydrate()` 會傳回快取的純物件（plain-object）快照（同步執行，無需 `await`）。用戶端的 `hydrate()` 方法則會從該快照填充全新建立的用戶端快取。
+伺服器端的 `dehydrate()` 會（同步地，無需 `await`）傳回快取的純物件快照。用戶端的 `hydrate()` 方法則會從該快照填入全新用戶端的快取。
 
-## 注水語意 {#hydration-semantics}
+## 水合語意 {#hydration-semantics}
 
-完成注水後：
-- 來自伺服器的快取查詢在掛載（mount）時**不會**重新擷取（直到依據 `staleTime` 變為過時為止）。`DehydratedState` 會省略 `QueryRead`，且 `hydrate()` 會將每個項目初始化為 `lastReadRevision: 0` 與 `isReadConfirmed: false` — 經過注水的 SSR 快照永遠不會斷言用戶端的讀取確認狀態。
-- 訂閱（Subscription）不會跨端保留 — 它們會在用戶端重新建立訂閱。
-- 變更（Mutation）狀態不會進行脫水（它是請求本地端專屬的狀態）。
+水合之後：
+- 來自伺服器的已快取查詢**不會**在掛載時重新擷取（直到依據 `staleTime` 過期為止）。`DehydratedState` 會省略 `QueryRead`，且 `hydrate()` 會將每個項目初始化為 `lastReadRevision: 0` 與 `isReadConfirmed: false` — 經水合的 SSR 快照絕不會斷言用戶端的讀取確認狀態。
+- 訂閱不會延續 — 它們會在用戶端重新建立訂閱。
+- 變更（mutation）狀態不會被脫水（它是請求區域性的）。
 
 ```tsx
 useQuery({
@@ -75,7 +77,7 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()` 傳回的是 `{ isHydrating, markHydrated }`（`HydrationContextValue`），而非布林值。當用戶端渲染需要依據注水是否完成來進行**分支判斷**時，請解構出 `isHydrating`：
+`useHydration()` 會傳回 `{ isHydrating, markHydrated }`（`HydrationContextValue`），而非布林值。當用戶端渲染需要依據水合是否已完成進行**分支判斷**時，請解構 `isHydrating`：
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -92,7 +94,7 @@ function ColorMode() {
 }
 ```
 
-這對於任何依賴瀏覽器專屬狀態的 UI（例如 `localStorage`、`window.matchMedia` 等）非常有用 — 在完成注水前先渲染 `null`，即可避免 SSR 與用戶端之間的不一致。
+這對於任何依賴瀏覽器專屬狀態（localStorage、`window.matchMedia` 等）的 UI 非常有用 — 在完成水合前先渲染 `null`，以避免 SSR 與用戶端產生差異。
 
 ## 串流 SSR {#streaming-ssr}
 
@@ -105,11 +107,11 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-進行串流渲染時，建議在綁定資料的區塊周圍使用 `<Suspense>` 邊界；將 `{ suspense: true }` 傳遞給 `useQuery`，即可順暢整合。
+若使用串流渲染，建議在資料綁定區塊外層加上 `<Suspense>` 邊界；將 `{ suspense: true }` 傳入 `useQuery` 即可順暢整合。
 
-## 依使用者區分的快取脫水 {#per-user-dehydration}
+## 每位使用者的個別脫水處理 {#per-user-dehydration}
 
-針對需要驗證的資料，請使用請求範圍（request-scoped）的快取。對於接受 Bearer 憑證的上游服務，請將 Token 設定在發出呼叫的 HTTP 用戶端上，並將上游基礎 URL 保存在受信任的伺服器設定中。
+針對已驗證資料請使用請求範圍的快取。對於接受 Bearer 憑證的上游服務，請將權杖放在發出呼叫的 HTTP 用戶端上，並將上游基礎 URL 保存在受信任的伺服器設定中。
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -134,11 +136,11 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-頁面中僅應包含發出請求的使用者有權限接收的資料。
+頁面中僅納入請求使用者有權接收的資料。
 
-## 從脫水中排除查詢 {#excluding-queries-from-dehydration}
+## 從脫水快照中排除查詢 {#excluding-queries-from-dehydration}
 
-`dehydrate()` 不接受任何參數 — 它會自動只對**成功**的一般查詢進行脫水。發生錯誤或進行中的查詢，以及所有 [`useSensitiveQuery`](./react.md#usesensitivequery) 項目（這些項目在 SSR 期間會傳回閒置狀態，並存放在私有的快取命名空間中）都會自動排除，且變更（Mutation）狀態屬於請求本地端。若要將其他一般快取項目排除在快照之外，請在脫水前將其移除：
+`dehydrate()` 不接受任何參數 — 它會自動只脫水**成功**的一般查詢。發生錯誤或進行中的查詢，以及所有 [`useSensitiveQuery`](./react.md#usesensitivequery) 項目（在 SSR 期間會傳回閒置狀態並位於私有快取命名空間中）都會自動被排除，而變更狀態則是請求區域性的。若要將其他一般快取項目排除在快照之外，請在脫水前將它們移除：
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -150,29 +152,29 @@ const dehydratedState = client.dehydrate();
 
 ## 套件大小考量 {#bundle-size-considerations}
 
-瀏覽器與 SSR 使用相同的套件進入點。選擇 `transport: 'http'` 會執行 HTTP 路徑，並避免在伺服器上開啟 Socket。最終的套件大小取決於匯入項目與打包工具的輸出。
+瀏覽器與 SSR 使用相同的套件進入點。選擇 `transport: 'http'` 會走 HTTP 路徑，並避免在伺服器上開啟 Socket。套件大小取決於匯入項目與打包工具的輸出結果。
 
 ## 注意事項 {#caveats}
 
-- **訂閱不會持久保留。** 伺服器端不會啟動訂閱；改由用戶端接手建立。
-- **樂觀更新變更（Optimistic mutations）** 若在脫水時仍處於進行中將會遺失 — 請先等待它們完成。
-- **時間敏感資料**（如時鐘、「X 分鐘前」）需要在包裝元素上加上 `suppressHydrationWarning`，或採用由 `useHydration` 閘控的條件渲染。
+- **訂閱不會持續保留。** 伺服器端不會啟動訂閱；將由用戶端接手。
+- **樂觀變更（Optimistic mutations）** 若在脫水當下仍在進行中將會遺失 — 請先讓它們完成。
+- **時間敏感資料**（時鐘、「X 分鐘前」）需要在包裝元素上加上 `suppressHydrationWarning`，或使用受 `useHydration` 閘控的渲染。
 
 ## 最佳實務 {#best-practices}
 
-- **預先擷取首屏（above-the-fold）資料。** 不要對整個應用程式進行脫水 — 只挑選填滿初始渲染畫面的查詢即可。
-- **依使用者建立專屬用戶端。** 不要跨請求重複使用伺服器端用戶端。
-- **為脫水查詢設定 `staleTime > 0`。** 否則用戶端會立即重新擷取資料，使 SSR 失去意義。
-- **使用 `useHydration` 處理瀏覽器專屬 UI。** 主題切換、地理位置、功能旗標等都應加以閘控。
+- **預先擷取首屏（above-the-fold）資料。** 不要脫水整個應用程式 — 挑選填充初始渲染所需的查詢即可。
+- **每位使用者獨立的用戶端。** 不要跨請求重複使用伺服器端用戶端。
+- **為脫水查詢設定 `staleTime > 0`。** 否則用戶端會立即重新擷取，失去 SSR 的意義。
+- **為瀏覽器專屬 UI 使用 `useHydration`。** 主題切換、地理位置、功能旗標 — 請為它們加上閘控。
 
 ## 反模式 {#anti-patterns}
 
-- **跨使用者共用脫水快取。** 這會導致資料外洩。
-- **在伺服器上串流 WebSocket。** WebSocket 在注水前無法運作；快取會重新注水，但即時訂閱是在用戶端啟動的。
-- **呼叫 `client.hydrate()` 卻沒有對應的伺服器預先擷取。** 快取是空的，這麼做只會徒增複雜度。
+- **跨使用者共用脫水快取。** 這會洩漏資料。
+- **在伺服器上串流傳輸 WebSocket。** WS 在水合前無法運作；快取會進行再水合，但即時訂閱會在用戶端啟動。
+- **沒有對應伺服器預先擷取就呼叫 `client.hydrate()`。** 快取是空的；這只是徒增複雜度。
 
 ## 延伸閱讀 {#see-also}
 
 - [快取機制](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — `useQuery` SSR 語意
-- [傳輸層](./transports.md) — 適用於邊緣執行時期（Edge Runtime）的 HTTP 傳輸
+- [傳輸層](./transports.md) — 適用於邊緣執行時期的 HTTP

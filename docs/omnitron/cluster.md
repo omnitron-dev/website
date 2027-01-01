@@ -636,9 +636,9 @@ can interrupt a switch that is already in progress.
 On the recipient, `omnitron service system-delivery` checks the enrolled
 endpoint, account and physical instance before receiving files.
 `omnitron service system-preview` reads both retained runtime previews under the
-service account, and `omnitron service system-transition` (`prepare`, `apply`,
-`recover`, `observe-prepare`, `observe`) supervises a reviewed systemd pair
-transition. Host-side reconciliation can inspect an interrupted operation.
+service account, and `omnitron service system-transition` (`prepare`, `apply`, `recover`,
+`observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`,
+`verify-forward`) supervises a reviewed systemd pair transition. Host-side reconciliation can inspect an interrupted operation.
 Forward boot after external replacement requires a separate `review-forward`
 digest. `omnitron service system-transition-worker` is a hidden worker
 launched by the transition machinery. Do not invoke it manually.

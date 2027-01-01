@@ -40,10 +40,10 @@ above.
 | Require authenticated caller                  | `@RequireAuth()` *(titan-auth)*                          |
 | Skip auth for one method                      | `@Public()` *(titan-auth — opts out of auth)*            |
 | Memoise an idempotent method                  | `@Cacheable()` *(titan-cache)*                           |
-| Throttle calls per key                        | `@RateLimit({ key, limit })` *(titan-ratelimit)*         |
+| Throttle calls per key                        | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
 | Run at a cron schedule                        | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
 | Run on an interval                            | `@Interval(60_000)` *(titan-scheduler)*                  |
-| Subscribe to a typed event                    | `@OnEvent('user.created')` *(titan-events)*              |
+| Subscribe to a typed event                    | `@OnEvent({ event: 'user.created' })` *(titan-events)*   |
 | Auto-emit an event from a method              | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
 | Wrap a method in a distributed lock           | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
 | Instrument a method with RPC counters + latency | `@Metrics(metricName?)` *(titan-metrics)*               |
@@ -145,31 +145,48 @@ freely with other decorators.
 
 <span class="module-badge">built-in · @omnitron-dev/titan/module/config</span>
 
-| Decorator                  | Targets               | Effect                                                       |
-| -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Config(path, default?)`  | property              | Inject one config value at a dotted path                     |
-| `@InjectConfig()`          | property              | Inject the whole `ConfigService`                             |
-| `@Configuration(prefix?)`  | class                 | Bind the class as a typed view of a config subtree           |
-| `@ConfigSchema(schema)`    | class                 | Class-level Zod schema for the bound subtree                 |
-| `@ConfigWatch(path)`       | method                | Method runs when the watched path changes                    |
-| `@ConfigDefaults({...})`   | class                 | Provide class-level defaults                                 |
-| `@ConfigProvider(name)`    | class                 | Custom config provider class                                 |
+In `v0.4.46`, `@InjectConfig()` injects `ConfigService`, while
+`@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, and
+`@ConfigProvider` record metadata only (and `@Config` is not auto-wired by
+`ConfigModule.forRoot`); prefer `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
+and `config.onChange(...)`.
 
-```typescript
-@Configuration('cache')
-class CacheConfig {
-  @Config('ttlMs', 60_000)  ttlMs!: number;
-  @Config('maxItems', 1024) maxItems!: number;
-}
-```
+| Decorator                  | Targets              | Effect in `v0.4.46`                                          |
+| -------------------------- | -------------------- | ------------------------------------------------------------ |
+| `@InjectConfig()`          | param / property     | Inject the whole `ConfigService`                             |
+| `@Config(path, default?)`  | property / param     | Metadata / getter reading `this.__configService` (not auto-wired) |
+| `@Configuration(prefix?)`  | class                | Metadata-only (`NOT IMPLEMENTED` auto-binding)               |
+| `@ConfigSchema(schema)`    | class                | Metadata-only class schema annotation                        |
+| `@ConfigWatch(path)`       | method               | Metadata-only (`NOT IMPLEMENTED`; use `config.onChange`)     |
+| `@ConfigDefaults({...})`   | class                | Metadata-only defaults annotation                            |
+| `@ConfigProvider(name)`    | method               | Metadata-only custom provider annotation                     |
 
 ### `logger` {#logger}
 
 <span class="module-badge">built-in · @omnitron-dev/titan/module/logger</span>
 
-The logger module exports no decorators — instances are injected
-via token / interface (`LOGGER_SERVICE_TOKEN`, `LOGGER_TOKEN`).
-See [`logger`](./logger.mdx).
+| Decorator            | Targets  | Effect                                                                       |
+| -------------------- | -------- | ---------------------------------------------------------------------------- |
+| `@Logger(name?)`     | property | Lazily resolves a class-scoped `ILogger` (`name \|\| this.constructor.name`) |
+| `@Log(opts?)`        | method   | Logs method entry, exit and errors                                           |
+| `@Monitor(opts?)`    | method   | Logs slow execution and performance warnings                                 |
+
+For constructor injection, inject `LOGGER_TOKEN` (`ILogger`) or
+`LOGGER_SERVICE_TOKEN` (`LoggerService`). See [`logger`](./logger.mdx).
+
+### `rls` {#rls}
+
+<span class="module-badge">built-in · @omnitron-dev/titan/module/rls</span>
+
+| Decorator                     | Targets | Effect                                                                    |
+| ----------------------------- | ------- | ------------------------------------------------------------------------- |
+| `@RequireRlsContext(opts?)`   | method  | Requires an active RLS context (checks **ANY-of** `permissions` via `.some()`) |
+| `@RequireUser()`              | method  | Requires an authenticated user ID in RLS context                          |
+| `@RequireTenant()`            | method  | Requires a tenant ID in RLS context                                       |
+| `@RequireRole(roles)`         | method  | Requires one of the listed roles in RLS context                           |
+| `@RequirePermission(perms)`   | method  | Requires one of the listed permissions in RLS context                     |
+| `@RequireAdmin()`             | method  | Requires admin role in RLS context                                        |
+| `@RlsProtected(opts?)`        | class   | Marks a class as requiring RLS context                                    |
 
 ## Official module decorators {#official-module-decorators}
 
@@ -180,8 +197,8 @@ See [`logger`](./logger.mdx).
 | Decorator                          | Targets         | Effect                                                       |
 | ---------------------------------- | --------------- | ------------------------------------------------------------ |
 | `@RequireAuth(opts?)`              | method          | Caller must present a valid JWT                              |
-| `@RequireServiceAuth()`            | method          | Caller must hold the `service` role                          |
-| `@RequireAdminAuth()`              | method          | Caller must hold the `admin` role                            |
+| `@RequireServiceAuth()`            | method          | Caller must hold the `service_role` role                     |
+| `@RequireAdminAuth()`              | method          | Caller must hold `admin` or `service_role`                   |
 | `@RequireRole(roles[], message?)`  | method          | Caller must hold at least one of the listed roles            |
 | `@Public()`                        | class / method  | Auth bypass — explicitly mark as anonymous-allowed           |
 
@@ -211,6 +228,9 @@ See [`logger`](./logger.mdx).
 | ----------------------------------------------- | --------------- | ------------------------------------------------------------ |
 | `@InjectConnection(name?)`                      | parameter       | Inject a named database connection                           |
 | `@InjectDatabaseManager()`                      | parameter       | Inject the global `DatabaseManager`                          |
+| `@InjectRepository(entity)`                     | parameter       | Inject a registered repository by entity/class               |
+| `@Repository(entity?)`                          | class           | Mark a class as a repository                                 |
+| `@Migration(opts?)`                             | class           | Attach migration metadata (explicit execution required)      |
 | `@SoftDelete(config?)`                          | class           | Apply Kysera soft-delete plugin                              |
 | `@Timestamps(config?)`                          | class           | Apply Kysera timestamps plugin                               |
 | `@Audit(config?)`                               | class           | Apply Kysera audit plugin                                    |
@@ -235,14 +255,14 @@ option. Service announce / lookup is automatic.
 
 | Decorator                                  | Targets   | Effect                                                       |
 | ------------------------------------------ | --------- | ------------------------------------------------------------ |
-| `@OnEvent(event, opts?)`                   | method    | Subscribe to a named event                                   |
-| `@OnceEvent(event, opts?)`                 | method    | Subscribe once, then unsubscribe                             |
+| `@OnEvent({ event, ... })`                 | method    | Subscribe to a named event (single options object)           |
+| `@OnceEvent({ event, ... })`               | method    | Subscribe once, then unsubscribe (single options object)     |
 | `@OnAnyEvent(opts?)`                       | method    | Subscribe to every event (firehose — use with care)          |
-| `@OnModuleEvent(module, event, opts?)`     | method    | Subscribe across module boundaries                           |
+| `@OnModuleEvent({ event, filter? })`       | method    | Subscribe across module boundaries (single options object)   |
 | `@EmitEvent({ event, mapResult?, mapError? })` | method | Emits `<event>.success` after a return, `<event>.error` on a throw |
-| `@ScheduleEvent(event, opts?)`             | method    | Emit on a schedule (cron-like, via this module's scheduler)  |
-| `@BatchEvents(event, opts?)`               | method    | Batch handler — invoked once per batch                       |
-| `@EventEmitter(opts?)`                     | class     | Marks the class as a typed event source                      |
+| `@ScheduleEvent({ event, ... })`           | method    | Emit on a schedule (single options object)                   |
+| `@BatchEvents({ event, maxSize, maxWait })`| method    | Batch handler — invoked once per batch (single options object)|
+| `@EventEmitter({ namespace?, ... }?)`      | class     | Marks the class as a typed event source                      |
 
 ### `titan-health` {#titan-health}
 
@@ -294,17 +314,17 @@ lifecycle topics and does not start a notification worker.
 | ---------------------------------------- | --------------- | ------------------------------------------------------------ |
 | `@Process(opts?)`                        | class           | Marks the class as a spawnable worker process                |
 | `@Public(opts?)`                         | method/property | Expose method to the process supervisor / IPC                |
-| `@RateLimit(opts)`                       | method          | Worker-runtime rate limiter (pm-internal)                    |
-| `@Cache(opts?)`                          | method          | Worker-runtime cache (pm-internal)                           |
-| `@Validate(opts)`                        | method          | Worker-runtime validation (pm-internal)                      |
-| `@Trace()`                               | method          | Add tracing span around method                               |
-| `@Metric(name?)`                         | method          | Emit a metric per call                                       |
+| `@RateLimit(opts)`                       | method          | Metadata-only (`NOT IMPLEMENTED` in worker runtime; use `titan-ratelimit`) |
+| `@Cache(opts?)`                          | method          | Metadata-only (`NOT IMPLEMENTED` in worker runtime)          |
+| `@Validate(opts)`                        | method          | Metadata-only (`NOT IMPLEMENTED` in worker runtime)          |
+| `@Trace()`                               | method          | Metadata-only (`NOT IMPLEMENTED` in worker runtime)          |
+| `@Metric(name?)`                         | method          | Metadata-only (`NOT IMPLEMENTED`; ignores `name`)            |
 | `@Supervisor(opts?)`                     | class           | Class describing a supervised hierarchy                      |
 | `@Child(opts?)`                          | property        | Declare a child within a supervisor                          |
 | `@Workflow()`                            | class           | Workflow orchestration class                                 |
 | `@Stage(opts?)`                          | method          | A stage within a workflow                                    |
 | `@Compensate(stageName)`                 | method          | Compensating action if a stage fails                         |
-| `@Actor(opts?)`                          | class           | Actor-style stateful entity                                  |
+| `@Actor(opts?)`                          | class           | Compatibility metadata only (`NOT IMPLEMENTED`)              |
 | `@CircuitBreaker(opts)`                  | method          | Circuit-breaker around external calls                        |
 | `@Idempotent({ key, ttl? })`             | method          | Idempotency key-based deduplication                          |
 | `@HealthCheck(opts?)`                    | method          | Marks a method as the process's health check                 |
@@ -372,7 +392,8 @@ path resolves the ambiguity. Quick table:
 | `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                                          | Core for Netron methods; pm for workers        |
 | `@Timeout`       | `@omnitron-dev/titan/decorators` (abort) + `titan-scheduler` (one-shot)                | Read the verb — abort vs defer                 |
 | `@RateLimit`     | `@omnitron-dev/titan/decorators` (composable) + `titan-ratelimit` + `titan-pm`         | Use titan-ratelimit for service methods        |
-| `@Cache`         | `@omnitron-dev/titan/decorators` (composable) + `titan-pm` (worker)                    | Compare with `@Cacheable` from titan-cache     |
+| `@Cache`         | `@omnitron-dev/titan/decorators` (composable) + `titan-pm` (metadata-only)             | Compare with `@Cacheable` from titan-cache     |
+| `@RequireRole`   | `@omnitron-dev/titan-auth` (request auth) + `@omnitron-dev/titan/module/rls` (RLS context) | Pick by boundary — auth guard vs RLS context |
 
 When in doubt, the import path is authoritative.
 

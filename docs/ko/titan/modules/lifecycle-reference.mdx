@@ -3,31 +3,32 @@ sidebar_position: 5
 id: "ko/titan/modules/lifecycle-reference"
 slug: "/ko/docs/titan/modules/lifecycle-reference"
 title: "라이프사이클 레퍼런스"
-description: "각 모듈이 onInit / onStart / onStop / onDestroy에서 수행하는 작업을 설명합니다."
+description: "각 모듈이 onInit / onStart / onStop / onDestroy 단계에서 수행하는 동작을 정리합니다."
 locale: "ko"
 canonicalId: "titan/modules/lifecycle-reference"
-canonicalSha256: "c4fd5676ebf6f61f"
+canonicalSha256: "eeebb5fb29a05c43"
 ---
 
 # 라이프사이클 레퍼런스 {#lifecycle-reference}
 
-모듈 훅, 프로바이더 해제(disposal), 명시적 서비스 메서드는 서로 다른 메커니즘입니다.
-이 페이지에서는 구현된 진입점과 그 소유자를 명시합니다. `start`, `shutdown` 또는
-`onModuleDestroy`라는 이름의 메서드가 자동으로 Titan 훅이 되는 것은 아닙니다.
+모듈 훅(hook), 프로바이더 정리(disposal), 명시적 서비스 메서드는 서로 다른
+메커니즘입니다. 이 문서에서는 구현된 진입점과 그 소유 주체를 명시합니다. `start`,
+`shutdown`, `onModuleDestroy`라는 이름의 메서드가 자동으로 Titan 훅으로 동작하지는
+않습니다.
 
 ## 네 가지 단계 {#the-four-phases}
 
 [애플리케이션 라이프사이클](../application/lifecycle.md) 요약:
 
-| 단계            | 실행 시점                                                             |
-| --------------- | --------------------------------------------------------------------- |
-| `onInit`        | 생성 직후, 모든 `onStart`가 실행되기 전                               |
-| `onStart`       | 모든 `onInit` 완료 후, 의존성 순서대로 실행                           |
-| `onStop`        | `app.stop()` 호출 시, 의존성의 **역순**으로 실행                      |
-| `onDestroy`     | `onStop` 이후의 최종 정리 단계                                        |
+| 단계        | 실행 시점                                                  |
+| ----------- | ---------------------------------------------------------- |
+| `onInit`    | 인스턴스 생성 후, 모든 `onStart` 실행 전                   |
+| `onStart`   | 모든 `onInit` 완료 후, 의존성 순서대로 실행                |
+| `onStop`    | `app.stop()` 호출 시, 의존성 **역순**으로 실행             |
+| `onDestroy` | `onStop` 이후의 최종 정리 단계                             |
 
-모듈이 네 가지 훅을 모두 구현해야 하는 것은 아니며, 대부분은 한두 개만 사용합니다.
-아래 표는 각 공식 모듈이 실제로 수행하는 작업을 보여줍니다.
+모듈이 네 가지 단계를 모두 구현할 필요는 없으며, 대부분 한두 가지만 사용합니다.
+아래 표에서는 각 공식 모듈이 실제로 수행하는 동작을 보여줍니다.
 
 ## 모듈별 라이프사이클 동작 {#lifecycle-behaviour-by-module}
 
@@ -35,172 +36,189 @@ canonicalSha256: "c4fd5676ebf6f61f"
 
 ### `titan-auth` {#titan-auth}
 
-| 훅           | 수행 작업                                                   |
-| ------------ | ----------------------------------------------------------- |
-| `onInit`     | —                                                           |
-| `onStart`    | —                                                           |
-| `onStop`     | —                                                           |
-| `onDestroy`  | —                                                           |
+| 훅          | 수행 동작 |
+| ----------- | --------- |
+| `onInit`    | —         |
+| `onStart`   | —         |
+| `onStop`    | —         |
+| `onDestroy` | —         |
 
-`titan-auth`는 **라이프사이클 수동적(lifecycle-passive)**입니다. JWT 서비스는
-최초 사용 시 지연 초기화로 여는 JWKS HTTP 클라이언트 외에 설정하거나 해제할
-장기 리소스가 없습니다.
+`titan-auth`는 **라이프사이클 수동형(lifecycle-passive)**입니다. JWT 서비스는
+최초 사용 시 지연 초기화(lazy open)하는 JWKS HTTP 클라이언트 외에 별도로
+설정하거나 정리해야 할 장기 유지 리소스를 가지지 않습니다.
 
 ### `titan-cache` {#titan-cache}
 
-`CacheService`는 생성자에서 기본 캐시를 생성합니다. `onStop` 훅은 없으며, Titan은
-컨테이너 해제를 위해 비동기 `dispose()`를 추적합니다. 해제 시 캐시 정리, 대기 중인
-라이트백(write-back), 무효화 구독 해제 및 선택적 L2 어댑터 `dispose()`가 완료될 때까지
-대기합니다. Redis 연결을 소유할지 빌려 쓸지는 어댑터가 결정합니다. 서비스를 직접
-생성하는 호출자는 반드시 `dispose()`를 `await`해야 합니다.
+`CacheService`는 생성자에서 기본 캐시를 생성합니다. `onStop` 훅은 없으며, Titan이
+컨테이너 정리(teardown) 시 비동기 `dispose()`를 추적하여 호출합니다. 정리
+과정에서는 캐시 정리, 대기 중인 write-back, 무효화(invalidation) 구독 해제 및
+선택적 L2 어댑터의 `dispose()`가 완료될 때까지 대기합니다. Redis 연결을 직접
+소유할지 빌려 사용할지는 어댑터가 결정합니다. 서비스를 직접 생성한 호출자는
+반드시 `dispose()`를 await해야 합니다.
 
 ### `titan-database` {#titan-database}
 
-팩토리가 `DatabaseManager`를 구성하며, 연결 초기화는 해당 프로바이더가 처리합니다.
-`TitanDatabaseModule.onStop(app)`은 매니저를 조회해 `closeAll()`을 호출합니다.
-모듈은 종료 중 발생하는 닫기 오류를 포착하므로, 이 훅만으로는 모든 쓰기가 커밋되었음을
-보장하지 않습니다. 직접 생성한 연결은 호출자의 책임으로 남습니다.
+팩토리가 `DatabaseManager`를 구성하며, 연결 초기화는 해당 프로바이더가
+담당합니다. `TitanDatabaseModule.onStop(app)`은 매니저를 해석(resolve)한 뒤
+`closeAll()`을 호출합니다. 모듈은 종료 중 발생하는 연결 종료 오류를 내부에서
+포착(catch)하므로, 이 훅이 실행되었다는 사실만으로는 모든 쓰기 작업이
+커밋되었음을 보장하지 않습니다. 직접 생성한 연결은 호출자가 책임지고 관리해야
+합니다.
 
 ### `titan-discovery` {#titan-discovery}
 
-모듈의 `onStart(app)`은 `DiscoveryService`를 시작하고 선택적인 Netron 통합을 시도합니다.
-통합 초기화 실패는 디버그 레벨로 기록되며 시작을 중단하지 않습니다. 이 서비스는
-`pubSubEnabled`가 true일 때만 pub/sub을 열고, `clientMode`가 아닐 때만 하트비트를
-시작합니다.
+모듈의 `onStart(app)`은 `DiscoveryService`를 시작하고 선택적 Netron 통합을
+시도합니다. 통합 초기화 실패는 디버그(debug) 수준으로 로깅되며 시작 과정을
+중단시키지 않습니다. 서비스는 `pubSubEnabled`가 true일 때만 pub/sub을 열고,
+`clientMode`가 아닐 때만 하트비트(heartbeat)를 시작합니다.
 
 `onStop`은 하트비트를 중지하고(`PeriodicProbe`를 통해 직렬화되며, 등록 변경이
-진행 중이던 오래된 응답을 대체함), 대기 중인 초기 등록을 정리하며, 등록 해제와
-구독 해제를 시도합니다. `onDestroy` 역시 동일한 중지 경로를 대기합니다.
-`DiscoveryModule.forRoot`가 `redisUrl` / `redisOptions`로부터 독립 실행형 Redis
-클라이언트를 생성할 때는 해당 클라이언트를 `onDestroy()`로 감싸, Nexus가 호출자 소유의
-`TitanRedisModule` 클라이언트를 닫지 않고 모듈 소유의 연결만(시작 롤백 시 포함)
-연결 해제하도록 합니다. `clientMode` 자체만으로는 pub/sub이 활성화되지 않습니다.
-서비스는 중지 후 종료 상태(terminal)가 됩니다.
+발생하면 오래된 진행 중 응답을 대체함), 대기 중인 초기 등록을 정리하며, 등록
+해제를 시도하고 구독을 해제합니다. `onDestroy` 역시 동일한 중지 경로를
+await합니다. `DiscoveryModule.forRoot`가 `redisUrl` / `redisOptions`로 독립형
+Redis 클라이언트를 생성할 때는 해당 클라이언트를 `onDestroy()`로 래핑하므로,
+Nexus는 호출자가 소유한 `TitanRedisModule` 클라이언트를 닫지 않고 모듈이 소유한
+연결만(시작 롤백 시 포함) 해제합니다. `clientMode` 자체만으로는 pub/sub이
+활성화되지 않습니다. 중지 후에는 서비스가 종료 상태(terminal)가 됩니다.
 
 ### `titan-events` {#titan-events}
 
-이벤트 서비스는 시작 시 인메모리 상태와 디스커버리를 초기화합니다.
-`EventsService.onStart()` 및 `onStop()`은 현재 로그만 기록하며, `onStop`은 새로운
-emit을 차단하거나 모든 애플리케이션 핸들러 작업을 기다리지 않습니다. `onDestroy()`는
-구독, 리스너 참조 및 통계를 제거합니다. 스케줄러/히스토리 하위 서비스에는 자체 해제
-로직이 있습니다. 컨테이너를 해제하기 전에 이벤트 프로듀서를 중지하고 완료를 기다려야
-합니다. 지속적 재실행(durable replay)이나 종료 시 드레인(drain)은 보장되지 않습니다.
+이벤트 서비스는 시작 시 인메모리 상태와 디스커버리를 초기화합니다. 현재
+`EventsService.onStart()`와 `EventsService.onStop()`은 로그만 기록하며,
+`onStop`은 새로운 이벤트 발행(emit)을 차단하거나 모든 애플리케이션 핸들러
+작업이 끝날 때까지 대기하지 않습니다. `onDestroy()`는 구독, 리스너 참조 및
+통계를 제거합니다. 스케줄러 및 이력(history) 하위 서비스는 자체적인 정리 절차를
+가집니다. 컨테이너를 정리하기 전에 이벤트 프로듀서를 먼저 중지하고 완료될 때까지
+await해야 하며, 영속적 재실행(durable replay)이나 종료 시
+드레인(shutdown-drain)은 보장되지 않습니다.
 
 ### `titan-health` {#titan-health}
 
-팩토리가 인디케이터를 등록합니다. `HealthService`에는 폴링 루프나 라이프사이클 훅이
-없으며, 호출자가 검사를 실행합니다. 캐시된 결과는 검사가 완료된 후에만 재사용됩니다.
-동시 다발적인 콜드 콜(cold call)은 병합되지 않습니다. HTTP 프로브 라우트는 호스트가
-소유하며, 선택적 Netron RPC 서비스는 별도의 인터페이스입니다.
+팩토리가 헬스 인디케이터(indicator)를 등록합니다. `HealthService`에는 폴링
+루프나 라이프사이클 훅이 없으며, 호출자가 직접 상태 점검(check)을 호출합니다.
+캐싱이 활성화된 경우 동시 `check()` 및 `checkOne()` 호출은 캐시 세대별로
+병합(coalesce)됩니다(`cache.report` / `cache.reads`). HTTP 프로브(probe) 라우트는
+호스트가 소유하며, 선택적 Netron RPC 서비스는 별도의 인터페이스로 제공됩니다.
 
 ### `titan-lock` {#titan-lock}
 
-락 서비스에는 `onStop`, 전체 해제 훅 또는 획득한 모든 리스(lease)의 레지스트리가
-없습니다. `withLock`은 `finally`에서 자체 리스를 해제하며, 저수준 호출자는
-`acquireLock`과 `releaseLock`을 반드시 짝지어 호출해야 합니다. 프로세스 비정상 종료
-후의 복구 경로는 TTL 만료입니다. 갱신 실패가 임의의 애플리케이션 코드를 강제로
-취소할 수는 없습니다.
+잠금(lock) 서비스에는 `onStop`, 일괄 해제 훅 또는 획득한 모든 리스(lease)에
+대한 레지스트리가 없습니다. `withLock`은 `finally` 블록에서 자체 리스를 해제하며,
+저수준 호출자는 반드시 `acquireLock`과 `releaseLock`을 쌍으로 호출해야 합니다.
+프로세스 비정상 종료 후의 복구 경로는 TTL 만료에 의존합니다. 갱신(renewal)
+실패가 임의의 애플리케이션 코드를 강제로 취소할 수는 없습니다.
 
 ### `titan-metrics` {#titan-metrics}
 
-모듈 팩토리는 프로바이더 생성 시 `MetricsService.start()`를 호출합니다. 이를 통해
-프로세스 수집, 주기적 플러시(flush) 및 보존(retention) 타이머가 시작됩니다. 자식
-수집을 위해서는 오케스트레이터를 명시적으로 전달해야 하며, RPC/커스텀 플래그는
-훅을 추가하지 않습니다.
+모듈 팩토리는 프로바이더 생성 시 `MetricsService.start()`를 호출하여 프로세스
+메트릭 수집, 주기적 플러시(flush) 및 보존(retention) 타이머를 시작합니다. 자식
+프로세스 수집을 위해서는 오케스트레이터를 명시적으로 전달해야 하며, RPC/커스텀
+플래그는 별도의 훅을 추가하지 않습니다.
 
-프로바이더의 `onDestroy()`는 `stop()`을 대기합니다. 타이머가 중지되고, 수집기가
-드레인되며, 대기열에 있던 쓰기가 플러시되고 진행 중인 영구 쓰기가 완료됩니다.
-`stop()`은 보존 정리를 실행하지 않습니다. 직접 생성된 서비스는 스토리지 연결이
-닫히기 전에 명시적으로 중지를 호출하고 대기해야 합니다.
+프로바이더의 `onDestroy()`는 `stop()`을 await합니다. 이 과정에서 타이머가
+중지되고, 컬렉터가 드레인되며, 대기열의 쓰기 작업이 플러시되고, 진행 중인 영속
+쓰기 작업이 완료됩니다. `stop()`은 보존 정리를 실행하지 않습니다. 서비스를 직접
+생성한 경우에는 스토리지 연결을 닫기 전에 명시적으로 `stop()`을 호출하고
+await해야 합니다.
 
 ### `titan-notifications` {#titan-notifications}
 
-프로바이더 팩토리가 전송(transport)과 채널 레지스트리를 구성합니다.
-`NotificationsService.onStart()`는 전송 준비가 완료될 때까지 대기합니다. `onStop()`은
-비어 있으므로, 새로운 전송을 차단하거나 호출자를 드레인한다고 가정해서는 안 됩니다.
-`onDestroy()`는 채널을 종료한 뒤 전송을 해제합니다.
+프로바이더 팩토리가 전송(transport) 계층과 채널 레지스트리를 구성합니다.
+`NotificationsService.onStart()`는 전송 계층이 준비될 때까지 await합니다.
+`NotificationsService.onStop()`은 `this.scheduledConsumer`를 await한 뒤
+`consumer?.unsubscribe(true)`를 호출합니다(새로운 전송 요청을 차단하거나 임의의
+호출자를 드레인하지는 않습니다). `onDestroy()`는 채널을 종료한 후 전송 계층을
+파기합니다.
 
-`forWorker()`는 `NotificationWorkerService`와 해당 애플리케이션 포트만 등록합니다.
-호스트는 반드시 `start(rawRedis, options?)`를 호출해야 합니다. `NotificationWorkerService`는
-`stop()`에 위임하는 `onDestroy(): Promise<void>`를 구현합니다(이는 `start()`를 차단하고,
-직렬화된 `PeriodicProbe` 스윕과 소비 루프를 드레인하며, 진행 중인 Redis 호출이
-완료될 때까지 `start()`를 차단된 상태로 유지한 채 10초 후 reject합니다). DI 외부에서
-원시 Redis 클라이언트를 관리하는 호스트는 연결을 닫기 전에 여전히 `stop()`을 대기해야
-합니다.
+`forWorker()`는 `NotificationWorkerService`와 해당 애플리케이션 포트만
+등록합니다. 호스트는 직접 `start(rawRedis, options?)`를 호출해야 합니다.
+`NotificationWorkerService`는 `stop()`에 위임하는 `onDestroy(): Promise<void>`를
+구현합니다(`stop()`은 `start()` 호출을 차단하고, 직렬화된 `PeriodicProbe` 스윕과
+소비 루프를 드레인하며, 10초가 지나면 거부하되 대기 중인 Redis 호출이 완료될
+때까지 `start()` 차단을 유지합니다). DI 외부에서 raw Redis 클라이언트를 직접
+관리하는 호스트는 여전히 해당 연결을 닫기 전에 `stop()`을 await해야 합니다.
 
 ### `titan-pm` {#titan-pm}
 
 `ProcessManager` 생성자는 구성 요소를 초기화하고 활성 상태(liveness) 스윕을
-시작합니다. 작업은 `spawn`, `pool` 및 슈퍼바이저 연산을 통해 시작되며, 모듈에는
-자동 프로세스 목록이나 `onStart` 훅이 없습니다.
+시작합니다. 작업은 `spawn`, `pool` 및 슈퍼바이저(supervisor) 작업을 통해
+시작되며, 모듈에는 자동 프로세스 목록이나 `onStart` 훅이 없습니다.
 
-호스트는 종료 시 `ProcessManager.shutdown()`을 반드시 대기해야 합니다. 현재 모듈과
-매니저 모두 Titan `onStop`/`onDestroy` 브리지를 구현하지 않습니다. 프로세스 시그널
-처리는 `handleSignals: true`를 통한 옵트인(opt-in) 방식이며, 애플리케이션이 시그널을
-소유할 수 있도록 기본값은 꺼져 있습니다. 종료 시 새 작업을 차단하고 추적 중인 리소스를
-드레인/종료합니다. 슈퍼비전 및 스폰 허용(spawn admission)은 [PM](./pm.mdx)에서
-설명합니다.
+호스트는 종료 시 반드시 `ProcessManager.shutdown()`을 await해야 합니다. 현재
+모듈과 매니저 모두 Titan의 `onStop`/`onDestroy` 브리지를 구현하지 않습니다.
+프로세스 시그널 처리는 `handleSignals: true`를 통한 선택적(opt-in) 기능이며,
+애플리케이션이 시그널을 직접 제어할 수 있도록 기본값은 비활성화되어 있습니다.
+종료 시에는 신규 작업을 차단하고 추적 중인 리소스를 드레인/종료합니다.
+슈퍼비전 및 스폰 허용(admission)에 대한 자세한 내용은 [PM](./pm.mdx)을
+참고하세요.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage`는 만료 정리 타이머를 소유합니다. `RateLimitService.destroy()`는
-사용 가능한 경우 스토리지의 `destroy()`를 호출하므로 정리를 위해 명시적으로 호출하세요.
-서비스의 Titan `onDestroy()`는 현재 주변(ambient) 데코레이터 참조만 회수하고
-`destroy()`를 호출하지는 않습니다.
+`MemoryRateLimitStorage`는 만료 정리 타이머를 소유합니다.
+`RateLimitService.destroy()`는 사용 가능한 경우 스토리지의 `destroy()`를
+호출하므로 정리를 위해 이를 명시적으로 호출해야 합니다. 서비스의 Titan
+`onDestroy()`는 `stopWaiting()`을 호출하지만(`queue.destroy()`를 통해 대기 중인
+대기자들을 거부하고 앰비언트 데코레이터 참조를 철회함), 여전히
+`storage.destroy()`는 호출하지 않습니다.
 
-Redis 스토리지는 클라이언트를 빌려 쓰며 직접 닫지 않습니다. 클라이언트의 소유자가
-연결 종료를 처리합니다. 메모리 스토리지 메서드를 보고 Redis 정리 방식을 유추하지
-마세요.
+Redis 스토리지는 클라이언트를 빌려 사용하므로 직접 닫지 않습니다. 연결 종료는
+클라이언트 소유자가 처리해야 하며, 메모리 스토리지 메서드의 동작으로부터 Redis
+정리 방식을 유추하지 마세요.
 
 ### `titan-redis` {#titan-redis}
 
-모듈의 프로바이더 팩토리는 `RedisManager.init()`을 대기하여 클라이언트를 생성하고
-스크립트를 로드합니다. `TitanRedisModule.onStop(app)`은 `manager.destroy()`를
-호출하고 매니저의 제한된 닫기 경로(bounded close path)를 통해 등록된 클라이언트를
-닫습니다.
+모듈의 프로바이더 팩토리는 `RedisManager.init()`을 await하여 클라이언트를
+생성하고 스크립트를 로드합니다. `TitanRedisModule.onStop(app)`은
+`manager.destroy()`를 호출하여 매니저의 제한된(bounded) 종료 경로를 통해 등록된
+클라이언트를 닫습니다.
 
-`RedisManager.onModuleInit` / `onModuleDestroy`는 해당 이름을 명시적으로 호출하는
-호스트를 위해 존재합니다. Titan은 이를 자체 라이프사이클의 별칭으로 취급하지 않으며,
-모듈 팩토리와 `onStop`이 일반적인 Titan 경로입니다.
+`RedisManager.onModuleInit` / `onModuleDestroy`는 해당 메서드를 명시적으로
+호출하는 호스트를 위해 존재합니다. Titan은 이를 자체 라이프사이클의 별칭으로
+취급하지 않으며, 모듈 팩토리와 `onStop`이 일반적인 Titan 경로입니다.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.onInit()`은 복구 가능한 영구 레코드를 로드하고, 데코레이팅된
-핸들러를 탐색하며, `enabled: false`가 아닌 한 `onStart()`를 호출합니다. 따라서
-초기화 중에 타이머가 설정될 수 있습니다. 호출 가능한 핸들러가 없는 직렬화된 레코드는
-건너뜁니다. 영속성 계층은 JavaScript 클로저를 재구성하지 않습니다.
+`SchedulerService.onInit()`은 복구 가능한 영속 레코드를 불러오고, 데코레이터가
+적용된 핸들러를 탐색하며, `enabled: false`가 아닌 한 `onStart()`를 호출합니다.
+따라서 초기화 단계에서 타이머가 설정될 수 있습니다. 호출 가능한 핸들러가 없는
+직렬화된 레코드는 건너뛰며, 영속화 계층은 JavaScript 클로저를 재구성하지
+않습니다.
 
-`onStop()`은 타이머를 지우고, 취소를 요청하며, 최대 `shutdownTimeout`까지 대기한 뒤
-영속 데이터를 플러시합니다. `onDestroy()`는 중지를 대기하고 영속성/메트릭 서비스를
-해제합니다. 취소는 협력적(cooperative)이므로, 취소를 무시하는 작업은 대기 시간보다
-오래 실행될 수 있습니다.
+`onStop()`은 타이머를 해제하고 취소를 요청한 뒤 최대 `shutdownTimeout`까지
+대기하며 영속 상태를 플러시합니다. `onDestroy()`는 중지를 await하고
+영속성/메트릭 서비스를 파기합니다. 취소는 협력적(cooperative)이므로 취소를
+무시하는 작업은 대기 시간을 초과해 계속 실행될 수 있습니다.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-릴레이는 직접 생성합니다. 호스트는 버퍼링된 플러시와 WAL 재실행을 활성화하기 위해
-`start()`를 호출하고, 텔레메트리 프로듀서를 중지한 후 `stop()`을 대기합니다.
-중지 시 버퍼를 해제하고, 전송 완료를 기다리며, 전송 계층 연결을 끊고 WAL을 해제합니다.
-호출자가 제공한 어그리게이터를 닫거나 구독을 설치하지는 않습니다. 중지된 후 릴레이는
-종료 상태(terminal)가 되므로 다시 시작하려면 새 인스턴스를 생성해야 합니다.
+릴레이(relay)는 직접 생성됩니다. 호스트는 버퍼링된 플러시와 WAL
+재실행(replay)을 활성화하기 위해 `start()`를 호출하고, 텔레메트리 프로듀서를
+중지한 후 `stop()`을 await합니다. 중지 시 버퍼를 정리하고, 전송 완료를
+await하며, 전송 계층 연결을 끊고 WAL을 정리합니다. 호출자가 제공한
+애그리게이터(aggregator)를 닫거나 구독을 설치하지는 않습니다. 중지 후에는
+릴레이가 종료 상태가 되므로 다시 시작하려면 새 인스턴스를 생성해야 합니다.
 
 ### `titan-mailer` {#titan-mailer}
 
-메일러 팩토리는 SMTP 서비스를 생성하고 선택적으로 이를 검증합니다.
-`MailerService.onDestroy()`는 수락을 중지하고, 수락된 작업을 드레인한 뒤 풀을
-닫습니다. 명시적 메일 워커는 아웃박스, 메일러 및 전송 계층보다 먼저 중지되어야 합니다.
+메일러(mailer) 팩토리는 SMTP 서비스를 생성하고 선택적으로 검증을 수행합니다.
+`MailerService.onDestroy()`는 신규 요청 수락을 중단하고, 이미 수락된 작업을
+드레인한 뒤 연결 풀을 닫습니다. 명시적 메일 워커는 아웃박스(outbox), 메일러 및
+전송 계층보다 먼저 중지되어야 합니다.
 
 ### `titan-storage` {#titan-storage}
 
-Titan은 선택된 어댑터의 초기화를 호출합니다. 로컬 루트 디렉터리 생성은 첫 번째
-작업 시점으로 지연됩니다. S3 초기화는 클라이언트를 생성하며, `onDestroy()`가 이를
-해제합니다. 생성자를 직접 호출하는 경우 호출자가 라이프사이클을 소유해야 합니다.
+Titan은 선택된 어댑터의 초기화를 호출합니다. 로컬 루트 디렉터리 생성은 첫
+번째 작업 시점까지 지연됩니다. S3 초기화는 클라이언트를 생성하며,
+`onDestroy()`에서 이를 파기합니다. 생성자를 직접 호출하는 경우 라이프사이클
+관리는 호출자가 직접 책임져야 합니다.
 
 ### `titan-lumen` {#titan-lumen}
 
-이 모듈은 `LumenService`, 접근 필터링 및 실시간 편집 프로바이더를 등록합니다.
-서비스는 구성된 코퍼스를 온디맨드로 읽으며, 모듈이 관리하는 백그라운드 워처나
-라이프사이클 훅은 없습니다. 선택적인 저작(authoring) 영속성은 주입된 데이터베이스
-매니저를 사용합니다. [Lumen](../../lumen/overview.md)을 참고하세요.
+모듈은 `LumenService`, 접근 필터링 및 라이브 편집 프로바이더를 등록합니다.
+서비스는 요청 시(on demand) 설정된 코퍼스(corpus)를 읽으며, 모듈이 관리하는
+백그라운드 워처나 라이프사이클 훅은 없습니다. 선택적인 작성(authoring) 영속화
+기능은 주입된 데이터베이스 매니저를 사용합니다. 자세한 내용은
+[Lumen](../../lumen/overview.md)을 참고하세요.
 
 ## 내장 모듈 {#built-in-modules}
 
@@ -209,21 +227,23 @@ Titan은 선택된 어댑터의 초기화를 호출합니다. 로컬 루트 디�
 ### `config` {#config}
 
 `ConfigService.onInit()`은 소스를 로드하고, `validateOnStartup`이 설정된 경우
-검증을 수행하며, `watchForChanges`가 설정된 경우 파일 워처를 설치합니다. `onStart()`는
-로그만 기록합니다. `onStop()`은 워처를 제거하며, `onDestroy()`는 워처를 다시
-제거하고 캐시/변경 리스너를 지웁니다. 검증 실패는 원시 Zod 예외 계약이 아니라
-검증 세부 정보가 포함된 Titan bad-request 오류로 반환됩니다.
+유효성을 검증하며, `watchForChanges`가 설정된 경우 파일 워처(watcher)를
+설치합니다. `onStart()`는 로그만 기록합니다. `onStop()`은 워처를 제거하며,
+`onDestroy()`는 워처를 다시 한 번 제거하고 캐시 및 변경 리스너를 비웁니다.
+유효성 검증 실패 시 원시(raw) Zod 예외 규약이 아니라 검증 상세 정보가 포함된
+Titan 잘못된 요청(bad-request) 오류가 발생합니다.
 
 ### `logger` {#logger}
 
-`LoggerService`는 생성자에서 Pino, 프로세서 및 구성된 전송(transport)을 초기화합니다.
-`onInit`/`onStop`/`onDestroy` 훅은 없습니다. `Application`의 기본 종료 작업은
-비동기 `flush()`를 호출하며, 직접 소유한 로거는 명시적 플러시가 필요합니다. 싱크(sink)는
-여전히 실패하거나 미확인 쓰기를 포함할 수 있으며, 플러시가 이를 보고합니다. 비동기
-stdout에는 별도의 프로세스 종료 플러시 메커니즘이 있습니다. 강제 종료 시에는 버퍼링된
-전달이나 애플리케이션 소유의 전송 핸들 닫기를 보장할 수 없습니다.
+`LoggerService`는 생성자에서 Pino, 프로세서 및 구성된 전송(transport)을
+초기화합니다. `onInit`/`onStop`/`onDestroy` 훅은 없습니다. `Application`의 기본
+종료 작업이 비동기 `flush()`를 호출하며, 직접 소유한 로거는 명시적으로 플러시를
+호출해야 합니다. 싱크(sink)는 여전히 실패하거나 미확인 쓰기를 포함할 수 있으며,
+플러시 시 이를 보고합니다. 비동기 stdout에는 별도의 프로세스 종료 시 플러시
+메커니즘이 있습니다. 강제 종료 시에는 버퍼링된 로그 전달이나 애플리케이션 소유
+전송 핸들 종료를 보장할 수 없습니다.
 
-## 전체 정리 — 부팅/종료 전체 타임라인 {#putting-it-together--full-bootshutdown-timeline}
+## 전체 흐름 정리 — 전체 부팅 및 종료 타임라인 {#putting-it-together--full-bootshutdown-timeline}
 
 ```mermaid
 sequenceDiagram
@@ -239,22 +259,25 @@ sequenceDiagram
   App->>Store: provider/module cleanup at declared boundary
 ```
 
-위 다이어그램은 고정된 패키지 순서가 아니라 소유권 순서입니다. 애플리케이션 종료 훅은
-연결이 아직 사용 가능한 동안 수동으로 소유한 리소스를 명시적으로 대기해야 합니다.
+위 다이어그램은 고정된 패키지 순서가 아니라 소유권 순서를 나타냅니다.
+애플리케이션 종료 훅은 수동으로 소유한 리소스의 연결이 아직 유효한 상태에서
+해당 리소스를 명시적으로 await해야 합니다.
 
-## 실용적인 규칙 {#practical-rules}
+## 실무 원칙 {#practical-rules}
 
-- 의존성 엣지를 명시적으로 등록하세요. 순서는 설명 문장만으로 추론할 수 없습니다.
-- 프로듀서를 스토어와 전송 계층보다 먼저 중지하세요.
-- 패키지에 라이프사이클 브리지가 없는 경우 명시적인 `stop`, `shutdown`, `dispose` 또는
-  `flush` 작업을 대기하세요.
-- 취소 요청, 메서드의 반환, 영구 커밋을 서로 다른 이벤트로 취급하세요.
-- 실패한 쓰기와 남은 작업을 포함해 `Application`을 통해 종료를 테스트하세요. 서비스
-  훅을 단독으로 호출하는 것만으로는 소유 애플리케이션의 종료 경로를 검증할 수 없습니다.
+- 의존성 간선(edge)을 명시적으로 등록하세요. 실행 순서는 설명 문구만으로
+  추론되지 않습니다.
+- 스토어와 전송 계층보다 프로듀서를 먼저 중지하세요.
+- 패키지에 라이프사이클 브리지가 없는 경우 명시적인 `stop`, `shutdown`,
+  `dispose` 또는 `flush` 작업을 await하세요.
+- 취소 요청, 메서드 반환, 영속 커밋은 각각 서로 다른 이벤트로 취급하세요.
+- 쓰기 실패와 미완료 작업을 포함해 `Application`을 통해 종료를 테스트하세요.
+  서비스 훅만 단독으로 호출해서는 소유 애플리케이션의 종료 경로를 검증할 수
+  없습니다.
 
-## 관련 문서 {#see-also}
+## 참고 문서 {#see-also}
 
 - [애플리케이션 / 라이프사이클](../application/lifecycle.md) — 프레임워크 수준 설명
-- [애플리케이션 / 종료](../application/shutdown.md) — 시그널, 타임아웃, 정상 드레인(graceful drain)
-- [모듈 맵](./module-map.mdx) — 의존성 순서가 라이프사이클 순서를 결정합니다
-- [옵션 패턴](./options-patterns.mdx) — `onInit` 팩토리가 실행되는 시점
+- [애플리케이션 / 종료](../application/shutdown.md) — 시그널, 타임아웃, 우아한 드레인(graceful drain)
+- [모듈 맵](./module-map.mdx) — 의존성 순서가 라이프사이클 순서를 결정하는 방식
+- [옵션 패턴](./options-patterns.mdx) — `onInit` 팩토리 실행 시점

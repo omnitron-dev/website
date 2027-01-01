@@ -3,10 +3,10 @@ sidebar_position: 1
 id: "tr/titan/netron/services"
 slug: "/tr/docs/titan/netron/services"
 title: "Servisler"
-description: "@Service, @Public, servis tanımlayıcıları ve peer'lar."
+description: "@Service, @Public, servis tanımlayıcıları ve eşler."
 locale: "tr"
 canonicalId: "titan/netron/services"
-canonicalSha256: "28f576d92a033162"
+canonicalSha256: "786eb59d2b697944"
 ---
 
 # Servisler {#services}
@@ -22,9 +22,14 @@ class UsersService {
 }
 ```
 
-Tanımlayıcı `name@semver` biçimindedir. Bunlar birlikte servisin *genel kimliğini* (public identity) oluşturur — istemcilerin `queryInterface` çağrısına geçirdiği değer budur.
+Tanımlayıcı `name@semver` biçimindedir. İkisi birlikte servisin
+*genel kimliğini* (public identity) — yani istemcilerin `queryInterface`
+çağrısına geçirdiği değeri — oluşturur.
 
-Sürüm, bir uygulama ayrıntısı değil, kimliğin bir parçasıdır. `users@1.0.0` ve `users@2.0.0`, aynı uygulama üzerinde bir arada bulunabilen, farklı metot imzaları sunabilen ve istemciler tarafından birine veya diğerine sabitlenerek çağrılabilen **ayrı servislerdir**.
+Sürüm, bir uygulama ayrıntısı değil kimliğin ayrılmaz bir parçasıdır.
+`users@1.0.0` ve `users@2.0.0` aynı uygulama üzerinde bir arada bulunabilen,
+farklı metot imzaları sunabilen ve birine ya da diğerine sabitlenmiş (pinned)
+istemciler tarafından çağrılabilen **farklı servislerdir**.
 
 ```typescript
 @Service('users@1.0.0')
@@ -38,11 +43,23 @@ class UsersServiceV2 { /* new */ }
 class AppModule {}
 ```
 
-API sürümlemesi yapmanın kurallı yolu budur. İstemciler yazıldıkları sürüme sabitlenir; sunucular ise istemciler geçiş yapana kadar birden fazla sürümü yan yana çalıştırabilir.
+> **Otomatik dışa açma için sınıf belirteci (class-token) gereksinimi:** `ServiceExposer`,
+> `@Service` sınıflarını `LocalPeer`'a bağlarken `container.has(serviceClass)`
+> kontrolü yapar. Otomatik olarak dışa açılan her `@Service` sınıfını kendi sınıf
+> belirteci altında kaydedin (örneğin `providers: [UsersServiceV1]`) — sınıf
+> **yalnızca** bir sembol belirteci altında kaydedilirse (`{ provide: USERS_TOKEN, useClass: UsersServiceV1 }`),
+> otomatik dışa açma bu sınıfı atlar. Ayrıca bir sembol belirteci de kullanmak
+> istiyorsanız, bunu `useExisting: UsersServiceV1` ile takma ad (alias) olarak
+> tanımlayın.
 
-## `@Public()` — açık onayla dışa açma {#public--opt-in-exposure}
+Bu, API sürümlendirmenin standart yoludur. İstemciler yazıldıkları
+sürüme sabitlenir; sunucular ise istemciler geçiş yapana kadar birden fazla
+sürümü yan yana çalıştırabilir.
 
-Metotlar varsayılan olarak süreç içine özeldir. `@Public()`, bir metodu RPC ile çağrılabilir olarak işaretler.
+## `@Public()` — isteğe bağlı dışa açma {#public--opt-in-exposure}
+
+Metotlar varsayılan olarak sürece özeldir (private). `@Public()` bir
+metodu RPC ile çağrılabilir olarak işaretler.
 
 ```typescript
 @Service('users@1.0.0')
@@ -57,11 +74,17 @@ class UsersService {
 }
 ```
 
-Bu *kasıtlı* bir sürtünme noktasıdır. Pek çok çerçeve her genel (public) metodu otomatik olarak dışa açar; Netron bunu yapmaz. Nedeni şudur: Süreç içinde sorunsuz görünen metotlar (yalnızca dahili işlemler, doğrulamayı atlayan yardımcı metotlar, kullanımdan kaldırılmış rotalar) dışa açıldığında tehlikeli olabilir. `@Public()`, her metot için açık bir karar verilmesini gerektirir.
+Bu *bilinçli* bir sürtünme noktasıdır. Pek çok çerçeve her public
+metodu otomatik olarak dışa açar; Netron açmaz. Nedeni şudur: süreç
+içinde sorunsuz görünen metotlar dışa açıldığında tehlikeli olabilir
+(yalnızca dahili işlemler, doğrulamayı atlayan yardımcı metotlar,
+kullanımdan kaldırılmış rotalar). `@Public()` her metot için açık bir
+karar verilmesini gerektirir.
 
 ## Servis tanımlayıcıları {#service-descriptors}
 
-Bir `@Service` sınıfını kaydettiğinizde Netron, `reflect-metadata` tasarım tiplerinden oluşturulan bir kayıt olan *servis üst verisini* (service metadata) çıkarır:
+Bir `@Service` sınıfı kaydettiğinizde Netron, `reflect-metadata` tasarım
+tiplerinden oluşturulan bir kayıt olan *servis meta verilerini* çıkarır:
 
 ```typescript
 {
@@ -78,11 +101,18 @@ Bir `@Service` sınıfını kaydettiğinizde Netron, `reflect-metadata` tasarım
 }
 ```
 
-(Yansıma, tam şemaları değil çalışma zamanı *tip adlarını* kaydeder — örneğin `Promise`, `String`, `Object`. Generic tip argümanları silinir.)
+(Reflection tam şemaları değil, çalışma zamanı *tip adlarını*
+kaydeder — örneğin `Promise`, `String`, `Object`. Generic tip
+argümanları silinir.)
 
-`queryInterface<T>()` çağrısının çözümlediği şey bu üst veridir. `<T>` generic'i istemci tarafında sağlanan TypeScript arayüzünüzdür; ağ üzerinden ise yukarıdaki üst veri taşınır.
+Bu meta veri, `queryInterface<T>()` çağrısının çözümleme yaptığı
+temeldir. Generic `<T>` istemci tarafında sağlanan kendi TypeScript
+arayüzünüzdür; ağ üzerinden taşınan ise yukarıdaki meta veridir.
 
-Tanımlayıcı üst verisi `@Service` dekoratörü tarafından (`reflect-metadata` aracılığıyla) sınıfa damgalanır ve servis dışa açıldığında geri okunur. Yerel peer'a çalışan `Netron` örneği üzerinden ulaşılabilir:
+Tanımlayıcı meta verisi `@Service` dekoratörü tarafından
+(`reflect-metadata` aracılığıyla) sınıfın üzerine işlenir ve servis
+dışa açıldığında geri okunur. Yerel eşe (local peer) çalışan `Netron`
+örneği üzerinden ulaşılabilir:
 
 ```typescript
 const peer = app.netron?.getLocalPeer();   // app.netron may be undefined before start()
@@ -91,7 +121,11 @@ const names = peer?.getServiceNames();      // qualified names of exposed servic
 
 ### Paylaşılan tipli sözleşmeler — `ServiceDescriptor.of<T>` {#shared-service-descriptor}
 
-Her iki uçta da string adları ve istemci tarafı generic'lerini tekrarlamak yerine, `@omnitron-dev/netron-protocol` kullanarak bir sözleşme paketinde tek bir paylaşılan `ServiceDescriptor` tanımlayın ve bunu sunucuda `@Service(...)` dekoratörüne, tarayıcı ve React istemcilerinde ise `client.service(...)` / `client.invoke(...)` çağrılarına geçirin:
+Her iki uçta da string adlarını ve istemci tarafı generic tiplerini tekrarlamak
+yerine, `@omnitron-dev/netron-protocol` kullanarak bir sözleşme paketinde tek
+bir paylaşılan `ServiceDescriptor` tanımlayın ve bunu sunucuda `@Service(...)`
+dekoratörüne, tarayıcı ve React istemcilerinde ise `client.service(...)` /
+`client.invoke(...)` çağrılarına geçirin:
 
 ```typescript
 import { ServiceDescriptor } from '@omnitron-dev/netron-protocol';
@@ -115,28 +149,47 @@ export class CatalogService implements CatalogContract {
 }
 ```
 
-Herhangi bir `@Public()` işleyicisinin içinde, parametre dekoratörleri icat etmeden etkin `serviceName`, `methodName`, `requestId`, `peerId`, `transport` ve doğrulanmış `auth` bağlamını incelemek için `@omnitron-dev/titan/netron` içinden `getCurrentInvocationContext()` fonksiyonunu çağırın.
+Herhangi bir `@Public()` işleyicisinin içinde, parametre dekoratörleri icat
+etmeye gerek kalmadan etkin `serviceName`, `methodName`, `requestId`, `peerId`,
+`transport` ve doğrulanmış `auth` bağlamını incelemek için
+`@omnitron-dev/titan/netron` paketinden `getCurrentInvocationContext()`
+fonksiyonunu çağırın.
 
-Omnitron konsolu, operatör servisi aracılığıyla aynı üst veriyi sunar.
+Omnitron konsolu da aynı meta veriyi operatör servisi aracılığıyla sunar.
 
 ## Servis sürümü seçimi {#selecting-a-service-version}
 
-HTTP ve kalıcı Netron aktarım katmanları adları aynı şekilde çözümler. İstemci `orders` istediğinde, `orders` gibi tam ve sürümsüz bir yayın `orders@2.0.0` yayınına göre öncelik alır. Sürümsüz bir yayın yoksa, nitelenmemiş bir istek geçerli en yüksek anlamsal sürümü (semantic version) seçer. `orders@1.0.0` için yapılan açık bir istek tam olarak o yayını gerektirir; hiçbir zaman başka bir sürüme geri düşmez. Kayıt sırası bu kararı değiştirmez. Bir yayının kaldırılması diğer sürümleri erişilebilir bırakır. Bir uygulama belirli bir ağ sözleşmesine bağımlı olduğunda açık sürümler kullanın.
+HTTP ve kalıcı (persistent) Netron aktarımları adları birebir aynı şekilde
+çözümler. Çağıran `orders` istediğinde, `orders` gibi sürümsüz tam bir yayın
+`orders@2.0.0` sürümüne göre öncelik alır. Sürümsüz bir yayın yoksa,
+nitelendirilmemiş bir istek geçerli en yüksek semantik sürümü seçer.
+`orders@1.0.0` için yapılan açık bir istek ise tam olarak o yayını gerektirir;
+hiçbir zaman başka bir sürüme geri dönmez (fallback). Kayıt sırası bu kararı
+değiştirmez. Bir yayının kaldırılması diğer sürümleri kullanılabilir durumda
+bırakır. Bir uygulama belirli bir ağ sözleşmesine bağımlı olduğunda açık
+sürümler kullanın.
 
-## Peer'lar {#peers}
+## Eşler {#peers}
 
-Netron'un çalışma zamanı modelinde iki peer türü vardır:
+Netron'ın çalışma zamanı modelinde iki eş (peer) türü vardır:
 
-- **`LocalPeer`** — mevcut süreci temsil eder. Kayıtlı servis kümesinin sahibidir. Her `Application` başına bir tane bulunur.
-- **`RemotePeer`** — başka bir sürece yönelik bir vekildir (proxy). Vekil üzerindeki çağrılar RPC paketleri olarak serileştirilir.
+- **`LocalPeer`** — mevcut süreci temsil eder. Kayıtlı servisler
+  kümesinin sahibidir. Her `Application` için bir tane bulunur.
+- **`RemotePeer`** — başka bir sürece açılan bir vekildir (proxy). Bu
+  vekil üzerindeki çağrılar RPC paketleri olarak serileştirilir (marshal edilir).
 
-Uygulamanın `LocalPeer` örneğine `app.netron?.getLocalPeer()` üzerinden erişilebilir. Onunla doğrudan nadiren etkileşime geçersiniz — çerçeve servisleri onun adına bağlar.
+Uygulamanın `LocalPeer` örneğine `app.netron?.getLocalPeer()` üzerinden
+erişilebilir. Bununla doğrudan nadiren etkileşime geçersiniz — çerçeve
+servisleri onun adına bağlar.
 
-`RemotePeer` ise istemci tarafı görünümdür. `netron.connect(address)` bir `RemotePeer` döndürür; tipli vekili onun `queryInterface<T>('name@version')` metoduyla alırsınız.
+`RemotePeer` ise istemci tarafı görünümdür. `netron.connect(address)`
+bir `RemotePeer` döndürür; tipli vekili bunun
+`queryInterface<T>('name@version')` metodu üzerinden alırsınız.
 
 ## Yerel ve uzak çağrılar — aynı kod {#local-vs-remote-calls--the-same-code}
 
-Aynı süreçteki bir servis normal bir metot gibi çağrılabilir — RPC devreye girmez:
+Aynı süreçteki bir servis, normal bir metot gibi çağrılabilir — arada
+RPC yoktur:
 
 ```typescript
 @Service('orders@1.0.0')
@@ -152,21 +205,36 @@ class OrdersService {
 }
 ```
 
-Çerçeve `users` servisinin yerel bir sağlayıcı olduğunu algılar ve çağrıları doğrudan yönlendirir. Serileştirme yok, aktarım katmanı yok, ara katman (middleware) yok. Sürecin dışından gelen aynı kod ise ağ üzerinden geçer.
+Çerçeve, `users` sağlayıcısının yerel olduğunu algılar ve çağrıları
+doğrudan yönlendirir. Serileştirme yok, aktarım yok, ara katman yok.
+Süreç dışından yapılan aynı kod çağrısı ise ağ üzerinden geçer.
 
-Bu, **servisleri nereden çağrıldıklarından bağımsız olarak aynı şekilde yazdığınız** anlamına gelir. Ağ veya yerel çağrı optimizasyonu görünmezdir.
+Bu da **servisleri nereden çağrıldıklarından bağımsız olarak aynı şekilde
+yazdığınız** anlamına gelir. Ağ-karşı-yerel optimizasyonu görünmezdir.
 
-## Tek sınıfta birden fazla servis? Hayır. {#multiple-services-per-class-no}
+## Tek sınıfta birden fazla servis mi? Hayır. {#multiple-services-per-class-no}
 
-Tek sınıf = tek servis = tek tanımlayıcı. Bir sınıfta farklı servislere ait metotlar varsa, sınıfı iki sınıfa ayırın.
+Bir sınıf = bir servis = bir tanımlayıcı. Bir sınıfta farklı servislere
+ait metotlar varsa, onu iki sınıfa bölün.
 
-Bu kasıtlıdır. İlgisiz metotları tek bir serviste toplamak ağ sözleşmesinin tutarlılığını azaltır ve sürümlemeyi karmaşıklaştırır.
+Bu bilinçli bir tercihtir. İlgisiz metotları tek bir serviste toplamak
+ağ sözleşmesinin tutarlılığını azaltır ve sürümlendirmeyi zorlaştırır.
 
 ## Servis düzeyinde ve metot düzeyinde yetkilendirme {#service-level-decorators}
 
-`@Service`, `@Public()` örnek alanlarını içe aktarma zamanında sınıfı örneklemeden prototip üst verisinden (`netron:public-fields`) keşfeder ve alt sınıflar üst sınıflarını değiştirmeden alan üst verilerini devralabilir ve geçersiz kılabilir. Çekirdek Netron ağ görevleri (`CORE_TASK_*`), küçültmenin (minification) yönlendirmeyi asla bozmaması için açık ağ adlarıyla (`TaskManager.addTask(fn, wireName)`) kaydedilir.
+`@Service`, `@Public()` örnek alanlarını (instance fields) sınıfı içe aktarma
+anında örneklemeden prototip meta verilerinden (`netron:public-fields`)
+keşfeder; alt sınıflar üst sınıflarını değiştirmeden alan meta verilerini
+miras alır ve geçersiz kılabilir. Çekirdek Netron ağ görevleri (`CORE_TASK_*`),
+küçültmenin (minification) yönlendirmeyi asla bozmaması için açık ağ adlarıyla
+(`TaskManager.addTask(fn, wireName)`) kaydedilir.
 
-`@Auth(...)`, `v0.4.46` sürümünde **yalnızca metot düzeyinde bir dekoratördür** — bir sınıf bildirimi üzerinde derlenmez ve Netron'un metot yetkilendiricisi sınıf düzeyindeki `@Auth` üst verilerini (veya `AuthConfig.inherit` / `override` ayarlarını) hiçbir zaman okumaz. Dışa açılan her `@Public()` metodu üzerinde `@Auth(...)` (veya `@Public({ auth: ... })`) bildirin:
+`@Auth(...)`, `v0.4.46` sürümünde **yalnızca metot düzeyinde bir
+dekoratördür** — bir sınıf bildirimi üzerinde derlenmez ve Netron'ın metot
+yetkilendiricisi sınıf düzeyindeki `@Auth` meta verilerini (veya
+`AuthConfig.inherit` / `override` ayarlarını) asla okumaz. `@Auth(...)`
+(veya `@Public({ auth: ... })`) bildirimini dışa açılan her `@Public()`
+metodu üzerinde tanımlayın:
 
 ```typescript
 import { Service, Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -187,13 +255,33 @@ class OrdersService {
 }
 ```
 
-Her metot genelinde servis çapında varsayılan kurallar için (`methodACL.__override` aracılığıyla isteğe bağlı metot bazlı geçersiz kılmalarla birlikte), `AuthorizationManager` üzerinde bir servis ACL'si kaydedin ve açık bir politika veya ACL'si eksik olan herhangi bir metodun kapalı durumda başarısız olması (fail closed) için `authDefaultDeny: true` ayarını etkinleştirin. Bkz. [Kimlik Doğrulama](./authentication.md#class-level-vs-method-level).
+Her metot genelinde geçerli servis çapında varsayılan kurallar için
+(`methodACL.__override` ile isteğe bağlı metot bazlı geçersiz kılmalarla
+birlikte), `AuthorizationManager` üzerinde bir servis ACL'si kaydedin ve açık
+bir politika veya ACL eksik olan her metodun güvenli biçimde reddedilmesi
+(fail closed) için `authDefaultDeny: true` ayarını etkinleştirin. Bkz.
+[Kimlik Doğrulama](./authentication.md#class-level-vs-method-level).
 
-> `@RateLimit`, `@Cache` ve `@Public` seçenekleri de yalnızca metot düzeyindedir (ve `@omnitron-dev/titan/decorators` içindeki `@RateLimit` / `@Cache` dekoratörlerinin yalnızca üst veri sakladığını unutmayın — bkz. [RPC Ara Katmanı](./middleware.md#per-method-policy-via-decorators)).
+> `@RateLimit`, `@Cache` ve `@Public` seçenekleri de yalnızca metot
+> düzeyindedir (ayrıca `@omnitron-dev/titan/decorators` paketindeki
+> `@RateLimit` / `@Cache` dekoratörlerinin yalnızca meta veri sakladığını
+> unutmayın — bkz. [RPC Ara Katmanı](./middleware.md#per-method-policy-via-decorators)).
 
-## Anti-pattern'ler {#anti-patterns}
+## Anti-kalıplar {#anti-patterns}
 
-- **Değiştirilebilir servis durumu.** Tekil (singleton) servisler çağrılar arasında paylaşılır. `this` içinde saklanan durum paylaşılan durumdur ve bunun getirdiği tüm eşzamanlılık tehlikelerini taşır. Servis örneği durumunu yalnızca referanslarla (veritabanı, önbellek, yapılandırma) sınırlı tutun; çağrı bazlı durum metot içi yerel değişkenlere veya `Request` kapsamlı bir bağlama aittir.
-- **Özel (private) metotları `@Public` ile dekore etmek.** Özel metotlar dışarıdan çağrılmak için tasarlanmamıştır. Genel bir metoda ihtiyacınız varsa, adını değiştirin ve onu sözleşmenin bir parçası haline getirin.
-- **Tek sınıfta servis kimliklerini karıştırmak.** "UsersService" ve "AdminService", yardımcı metotları paylaşsalar bile iki ayrı sınıf olmalıdır. Ağ sözleşmesi sınıf bazındadır.
-- **Sürümü atlamak.** `@Service('users')` sürümü **boş** bırakır (nitelenmiş ad `users@1.0.0` değil, yalnızca `users` olur). Bu geçerli bir kimliktir, ancak bu durumda istemciler `'users'` adını sürüm sabitlemesi olmadan çözümler. Her zaman açık sürümü yazın.
+- **Değiştirilebilir (mutable) servis durumu.** Tekil (singleton) servisler
+  çağrılar arasında paylaşılır. `this` içinde tutulan durum paylaşılan
+  durumdur ve beraberinde tüm eşzamanlılık tehlikelerini getirir. Servis
+  örneği durumunu yalnızca referanslarla (veritabanı, önbellek,
+  yapılandırma) sınırlı tutun; çağrı başına durum metot içi yerel
+  değişkenlere veya `Request` kapsamlı bir bağlama aittir.
+- **Private metotları `@Public` ile süslemek.** Private metotlar
+  dışarıdan çağrılmak üzere tasarlanmamıştır. Genel bir metoda ihtiyacınız
+  varsa, onu yeniden adlandırın ve sözleşmenin bir parçası haline getirin.
+- **Tek bir sınıfta servis kimliklerini karıştırmak.** Ortak yardımcıları
+  paylaşsalar bile "UsersService" ve "AdminService" iki ayrı sınıf
+  olmalıdır. Ağ sözleşmesi sınıf bazındadır.
+- **Sürümü atlamak.** `@Service('users')` sürümü **boş** bırakır
+  (nitelendirilmiş ad `users@1.0.0` değil, yalnızca `users` olur). Bu
+  geçerli bir kimliktir, ancak istemciler `'users'` adını sürüm
+  sabitlemesi olmadan çözümler. Her zaman açık sürüm yazın.

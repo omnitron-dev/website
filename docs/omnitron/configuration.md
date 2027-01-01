@@ -110,9 +110,9 @@ credential-redacted reason and cause. Import output does not contaminate CLI JSO
 | `stacks`       | `Record<StackName, IStackConfig>`                          |          | —                                    |
 | `infrastructure` | `InfrastructureConfig`                                   |          | —                                    |
 | `gateway`      | `{ port?, configDir?, image? }`                            |          | port `8080`, image `openresty/openresty:alpine` |
-| `supervision`  | `{ strategy, maxRestarts, window, backoff }`               |    ✓     | one_for_one / 5 / 60 000 ms / expo  |
-| `monitoring`   | `{ healthCheck, metrics }`                                 |    ✓     | 15 s / 5 s                           |
-| `logging`      | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |    ✓     | info / 50 MB / 10 / true / 14 days   |
+| `supervision`  | `{ strategy, maxRestarts, window, backoff }`               |          | one_for_one / 5 / 60 000 ms / expo (optional in `defineEcosystem`, populated on resolved `IEcosystemConfig`) |
+| `monitoring`   | `{ healthCheck, metrics }`                                 |          | 15 s / 5 s (optional in `defineEcosystem`, populated on resolved `IEcosystemConfig`) |
+| `logging`      | `{ level, maxSize, maxFiles, compress, databaseRetentionDays }` |          | info / 50 MB / 10 / true / 14 days (optional in `defineEcosystem`, populated on resolved `IEcosystemConfig`) |
 
 `StackName` is `'dev' | 'test' | 'staging' | 'prod' | string`.
 
@@ -675,17 +675,17 @@ interface IDaemonConfig {
   role:        'master' | 'slave';
   master?:     { host: string; port: number };
   sync?:       ISyncConfig;
-  cluster?:    { enabled, discovery?: 'postgres', clusterId?, recipientId?, leaseTtlMs?, heartbeatInterval? };
+  cluster?:    { enabled, discovery?: 'postgres' | 'redis' | 'static', clusterId?, recipientId?, leaseTtlMs?, heartbeatInterval? };
   secrets?:    { provider: 'file'|'env'; path?; passphrase? };
   auth?:       { jwtSecret? };
   wsMaxPayload?: number;   // max inbound WebSocket frame size in bytes (default 8 MiB)
   ownerRecovery?: { authorityFile: string }; // path to mode-0600 commissioned owner-recovery authority JSON (master only)
-  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? };
-  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled? }; // legacy alias
+  requestRateLimit?: { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled?, whitelist?: string[] };
+  httpRateLimit?:    { windowMs?, maxRequests?, globalMaxRequests?, trustProxy?, enabled?, whitelist?: string[] }; // legacy alias
   releaseBuildConcurrency?: number;
   executionHost?:    { enabled: boolean; directory?: string }; // resident execution owner toggle and state dir
   files?:            { enabled?: boolean; roots?: Array<{ id: string; label: string; path: string; readOnly?: boolean }> };
-  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? };
+  healthMonitor?: { intervalMs?, concurrency?, offlineTimeoutMs?, startupTimeoutMs?, ...retentionDays? }; // intervalMs defaults to 60 000 ms in DEFAULT_DAEMON_CONFIG
   applicationReadiness?: Record<string, AppReadinessConfig>; // qualified app names, HTTP fallback
   backups?: { databaseTimeoutMs?: number; scheduledDatabaseExclusions?: string[] };
   terminal?: Partial<TerminalPolicy>; // programmatic IDaemonConfig startup policy
@@ -779,7 +779,7 @@ interface ProcessInfoDto {
   port:       number | null;
   mode:       'classic' | 'bootstrap';
   critical:   boolean;
-  workspace?: string;
+  workspace?: RuntimeStackScope | null; // { project: string; stack: string } | null
   release?:   unknown;
   generation?: string;
   watch?:      SourceWatchReading;   // build state, attempt, accepted & sanitized issue

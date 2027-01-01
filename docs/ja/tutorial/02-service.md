@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "ja/tutorial/service"
 slug: "/ja/docs/tutorial/service"
 title: "2. データベースを備えたサービス"
-description: "hello サービスを Postgres をバックエンドとする本格的なサービスに置き換えます。"
+description: "hello サービスを Postgres をバックエンドとする実際のサービスに置き換えます。"
 locale: "ja"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
-# ステップ 2 — 本格的なサービス {#step-2-a-real-service}
+# ステップ 2 — 実際のサービス {#step-2-a-real-service}
 
-このステップを終えると、`titan-database` を使って Postgres にデータを永続化し、`findById` / `create` / `list` を備えた `UsersService` が完成します。
+完了時のゴール: `titan-database` を使用して Postgres に永続化する、`findById` / `create` / `list` を備えた `UsersService`。
 
 ## データベースモジュールの追加 {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` と `LoggerModule` はインストール不要です。これらはすでに導入済みの `@omnitron-dev/titan` 内に同梱されており、`./module/config` および `./module/logger` サブパスからインポートします。サブパスはパッケージではないため、`pnpm add @omnitron-dev/titan/module/config` を実行するとレジストリにその名前のパッケージを要求して失敗します。
+`ConfigModule` と `LoggerModule` はインストール不要です — すでに導入済みの `@omnitron-dev/titan` 内に同梱されており、それぞれのサブパス `./module/config` と `./module/logger` からインポートします。サブパスはパッケージではないため、`pnpm add @omnitron-dev/titan/module/config` を実行するとレジストリにその名前のパッケージを問い合わせて失敗します。
 
 ローカルで Postgres を起動します:
 
@@ -209,7 +209,7 @@ console.log('api ready');
 // Application owns signal handling and shutdown.
 ```
 
-実行とテスト:
+起動してテストします:
 
 ```bash
 pnpm dev
@@ -239,20 +239,20 @@ try {
 JS
 ```
 
-この往復通信では、HTTP トランスポート経由でデータベースにアクセスします。TypeScript から呼び出す場合は、[クイックスタート](../getting-started/quickstart.md)と同様に型付きサービスプロキシを使用してください。
+この往復呼び出しにより、HTTP トランスポート経由でデータベースの動作を確認できます。TypeScript から呼び出す場合は、[クイックスタート](../getting-started/quickstart.md)にあるような型付きサービスプロキシを使用してください。
 
-## 変更された点 {#what-changed}
+## 変更点 {#what-changed}
 
 | 要素 | 役割 |
 | ----- | ------------ |
-| `TitanDatabaseModule.forRoot({...})` | データベースに対する Kysely インスタンスをブートストラップ |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 型付きクエリビルダーを DI 注入 |
-| `UserRepo` | データベースアクセス層 — リポジトリが SQL を担当 |
-| `UsersService` | ビジネス層 — サービスがリポジトリと横断的関心事を組み合わせる |
-| `@Validate({ input: schema })` | メソッド実行前に第 1 引数をスキーマに対して検証 |
-| `Errors.notFound(...)` | 型付きの `NOT_FOUND` をネットワーク越しに返す — クライアント側では `code: 'NOT_FOUND'` を持つ `TitanError` として受け取る |
+| `TitanDatabaseModule.forRoot({...})` | DB に対する Kysely インスタンスをブートストラップします |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | 型付きクエリビルダーを DI します |
+| `UserRepo` | データベースアクセス層 — リポジトリが SQL を処理します |
+| `UsersService` | ビジネス層 — サービスがリポジトリと横断的関心事を構成します |
+| `@Validate({ input: schema })` | メソッドのバリデーションメタデータを付与します（`ValidationMiddleware` でラップされた場合に適用されます。自動的な Netron 入力バリデーションには `@Service` の上にクラスレベルの `@Contract` を使用してください） |
+| `Errors.notFound(...)` | 数値 `code: ErrorCode.NOT_FOUND`（`404`）を持つ `TitanError` をスローします。HTTP `createClient` 経由では、呼び出し元は `status: 404` と `code: '404'` を持つ `HttpRefusalError` を受け取ります |
 
-リポジトリとサービスの分離は標準的なパターンであり、テストが容易になり責務も明確になります。
+リポジトリとサービスの分割は標準的なパターンです — テストが容易になり、責務が明確になります。
 
 ## コミット {#commit}
 
@@ -267,5 +267,5 @@ git commit -m "step 2: real users service with Postgres"
 | ------- | --- |
 | `ECONNREFUSED 5432` | Postgres が起動していません。`docker start pg` を実行してください |
 | `password authentication failed` | `DATABASE_URL` が誤っています。環境変数を確認してください |
-| `relation "users" does not exist` | マイグレーションが実行されていません。`psql` コマンドを再実行してください |
+| `relation "users" does not exist` | マイグレーションが実行されていません。psql コマンドを再実行してください |
 | `Errors.notFound is not a function` | インポートパスを確認してください: `import { Errors } from '@omnitron-dev/titan/errors';` |

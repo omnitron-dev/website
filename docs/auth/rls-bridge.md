@@ -12,7 +12,8 @@ description: "Design proposal for carrying application permissions into a Postgr
 The low-level RLS bridge primitives **already ship** in
 `@omnitron-dev/titan/netron/auth` and `@omnitron-dev/titan-database/rls`:
 `mapAuthToRLSAuthContext`, `mapAuthToRLSContext`, `withAuthRLSContext`,
-`withSystemRLSContext`, `getCurrentRLSAuthContext`, plus the guard decorators
+`withSystemRLSContext`, plus `getCurrentRLSAuthContext` (exported from
+`@omnitron-dev/titan/netron/auth` only) and the guard decorators
 `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`,
 `@RequirePermission`, `@RequireAdmin`, `@RlsProtected` and `RlsGuardError`
 (note: `@RequireRlsContext({ permissions })` checks **ANY-of** permissions via

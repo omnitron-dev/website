@@ -2,21 +2,22 @@
 id: "id/titan/modules/events"
 slug: "/id/docs/titan/modules/events"
 title: "Modul titan-events"
-description: "Publikasikan dan tangani event aplikasi bertipe dengan bus event Titan."
+description: "Publikasikan dan tangani event aplikasi bertipe dengan event bus Titan."
 locale: "id"
 canonicalId: "titan/modules/events"
-canonicalSha256: "ef18c94a1f76c7a3"
+canonicalSha256: "b0b4e2ac41a8caa9"
 ---
 
-# Modul titan-events {#titan-events}
+# titan-events {#titan-events}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-events</span>
+<span class="module-badge">official · @omnitron-dev/titan-events</span>
 
-Bus event bertipe (*typed event bus*) dengan pola wildcard / namespace,
-listener berbasis dekorator, mode emit async / serial / reduce, riwayat event
-dengan replay, transaksi, validasi skema, event tertunda dan terjadwal cron,
-serta statistik dalam proses (*in-process*). State riwayat dan event terjadwal
-bersifat volatil; tidak ada replay berbasis basis data atau eksportir metrik eksternal.
+Event bus bertipe (*typed*) dengan pola wildcard / ber-namespace, listener berbasis
+dekorator, mode emit async / serial / reduce, riwayat event dengan
+pemutaran ulang (*replay*), transaksi, validasi skema, event tertunda dan
+terjadwal cron, serta statistik dalam proses (*in-process*). Status riwayat dan
+event terjadwal bersifat volatil; tidak ada pemutaran ulang berbasis database atau
+pengekspor metrik eksternal.
 
 ```bash
 pnpm add @omnitron-dev/titan-events
@@ -24,20 +25,20 @@ pnpm add @omnitron-dev/titan-events
 
 ## Kapan Anda membutuhkannya {#when-you-need-it}
 
-- **Event domain dalam proses.** Pisahkan keterkaitan (*decouple*) antar-layanan
-  yang harus saling bereaksi (misalnya, `user.created` → kirim email selamat
-  datang → perbarui analitik) tanpa pemanggilan langsung.
+- **Event domain dalam proses (*in-process*).** Pisahkan layanan yang harus
+  saling bereaksi (misalnya, `user.created` → kirim email selamat datang →
+  perbarui analitik) tanpa pemanggilan langsung.
 - **Fan-out wildcard.** Berlangganan ke `order.*` untuk menangkap setiap
   event siklus hidup pesanan dengan satu handler.
-- **Orkestrasi lintas modul.** Sebuah alur kerja mendengarkan event dari
-  banyak modul tanpa menjadi dependensi keras bagi modul mana pun di antaranya.
-- **Replay bergaya pub/sub.** Konsumen yang bergabung belakangan menarik
-  riwayat event terkini dan mengejar ketertinggalannya.
+- **Orkestrasi lintas modul.** Sebuah alur kerja mendengarkan event dari beberapa
+  modul tanpa menjadi dependensi keras bagi modul mana pun.
+- **Replay bergaya pub/sub.** Konsumen yang bergabung belakangan mengambil
+  riwayat event terbaru dan mengejar ketertinggalan.
 
-> Untuk pengiriman lintas proses gunakan [`titan-notifications`](./notifications.mdx)
-> melalui Rotif atau message broker sungguhan. `titan-events` bekerja di dalam proses.
+> Untuk pengiriman lintas proses, gunakan [`titan-notifications`](./notifications.mdx)
+> melalui Rotif atau message broker yang sesungguhnya. `titan-events` berjalan dalam satu proses (*in-process*).
 
-## Mulai cepat {#quickstart}
+## Memulai cepat {#quickstart}
 
 ```typescript
 import { EventsModule } from '@omnitron-dev/titan-events';
@@ -88,13 +89,13 @@ class WelcomeMailer {
 | ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard`          | `boolean` — aktifkan pola `*` / `**`                              | `true`        |
 | `delimiter`         | `string` — pemisah namespace                                      | `'.'`         |
-| `maxListeners`      | `number`                                                          | `100`         |
-| `verboseMemoryLeak` | `boolean`                                                         | —             |
+| `maxListeners`      | `number` (dideklarasikan pada opsi; tidak diteruskan ke `setMaxListeners` oleh `EnhancedEventEmitter` di `v0.4.46`) | `100` |
+| `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` di `v0.4.46`)                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
 | `onError`           | `(error, event, data) => void`                                    | —             |
 | `schemas`           | `Record<string, ZodSchema>` — skema payload event                 | —             |
-| `concurrency`       | `number` — batas maksimum handler async yang berjalan bersamaan   | `10`          |
+| `concurrency`       | `number` — jumlah maksimum handler asinkron bersamaan             | `10`          |
 | `isGlobal`          | `boolean`                                                         | `true`        |
 
 Juga diekspor: `forRootAsync({ useFactory, inject? })`.
@@ -117,38 +118,35 @@ const serialResults = await this.events.emitSerial('user.created', payload);
 const final = await this.events.emitReduce('user.transform', input, initialValue);
 ```
 
-| Metode                                                  | Nilai kembalian                                           |
-| ------------------------------------------------------- | --------------------------------------------------------- |
-| `emit<T>(event, data?, options?)`                       | `boolean`                                                 |
-| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — nilai kembalian handler                |
-| `emitAcknowledged<T>(event, data, { metadata }?)`       | `Promise<void>` setelah pengiriman lokal diterima (0.4.38+) |
-| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                          |
-| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                              |
+| Metode                                                  | Nilai kembalian                                          |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| `emit<T>(event, data?, options?)`                       | `boolean`                                                |
+| `emitAsync<T>(event, data?, options?)`                  | `Promise<any[]>` — nilai kembalian handler               |
+| `emitAcknowledged<T>(event, data, { metadata }?)` | `Promise<void>` setelah pengiriman lokal diterima (0.4.38+) |
+| `emitSerial<T>(event, data?, options?)`                 | `Promise<any[]>`                                         |
+| `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>`                                             |
 
 `emitAsync` meneruskan kegagalan dari handler reguler dan wildcard, termasuk
-lemparan (*throw*) sinkron. Beberapa grup yang gagal menghasilkan `AggregateError`.
-Kebijakan error handler tetap berlaku. Tunggu (`await`) dan tangani promise ini
-di batas operasi; pengiriman event tidak membatalkan (*roll back*) efek domain
-yang telah di-commit.
+pengecualian (*throw*) sinkron. Beberapa grup yang gagal menghasilkan `AggregateError`.
+Kebijakan kesalahan handler tetap berlaku. Gunakan `await` dan tangani promise ini di
+batas operasi; pengiriman event tidak membatalkan (*roll back*) efek domain yang sudah di-commit.
 
-### Kapan produser dapat mengakui sebuah event? {#acknowledged-delivery}
+### Kapan produser dapat mengakui (acknowledge) sebuah event? {#acknowledged-delivery}
 
 Mulai versi 0.4.38, gunakan `emitAcknowledged` ketika pemrosesan baris outbox
-mengharuskan konsumen lokal selesai terlebih dahulu. Metode ini mengambil
-snapshot handler langsung yang cocok **setelah** interceptor `before` async
-selesai (sehingga penggantian listener di dalam hook `before` berlaku untuk
-pengiriman tersebut, sedangkan perubahan selama eksekusi listener berlaku
-pada pengiriman berikutnya) dan menunggu mereka satu per satu, dimulai dari
-prioritas tertinggi terlebih dahulu. Langganan wildcard yang cocok dan
-dekorator yang ditemukan ikut berpartisipasi.
+mengharuskan konsumen lokal selesai terlebih dahulu. Metode ini mengambil snapshot
+handler langsung (*immediate*) yang cocok **setelah** interceptor `before` asinkron
+selesai (sehingga penggantian listener di dalam hook `before` berlaku untuk pengiriman
+tersebut, sedangkan perubahan selama eksekusi listener berlaku pada pengiriman berikutnya)
+dan menjalankannya dengan `await` satu per satu, dimulai dari prioritas tertinggi.
+Langganan wildcard yang cocok dan dekorator yang ditemukan turut berpartisipasi.
 
 Contoh berikut berjalan sepenuhnya dalam satu proses. Pasang versi yang cocok
-dari `@omnitron-dev/titan-events` dan `@omnitron-dev/eventemitter` secara bersamaan:
-`EventsService` dan `EventDiscoveryService` memvalidasi protokol pengakuan
-emitter pemiliknya (`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`)
-dan melempar `TypeError` jika versi tidak cocok atau ada pembungkus (*wrapper*)
-yang merusaknya. Dalam aplikasi Titan, gunakan `EventsService` yang diinjeksi
-dari bagian mulai cepat.
+antara `@omnitron-dev/titan-events` dan `@omnitron-dev/eventemitter` secara bersamaan:
+`EventsService` dan `EventDiscoveryService` memvalidasi protokol acknowledgement milik
+emitter pemiliknya (`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`) dan
+melempar `TypeError` jika versi tidak cocok atau ada pembungkus (*wrapper*) yang merusaknya.
+Dalam aplikasi Titan, gunakan `EventsService` yang diinjeksikan dari panduan memulai cepat.
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -170,21 +168,20 @@ await events.onDestroy();
 
 | Apa yang terjadi | Apa yang diamati produser |
 | --- | --- |
-| Setidaknya satu listener menerima event dan semuanya selesai | Promise terselesaikan (*resolved*). Produser dapat mengakui baris secara kondisional. |
-| Tidak ada listener yang cocok, atau setiap filter melewati event tersebut | Promise ditolak (*rejected*). Pertahankan baris agar tetap tersedia untuk pemulihan. |
+| Setidaknya satu listener menerima event dan semuanya selesai | Promise terpenuhi (*resolve*). Produser dapat melakukan acknowledge baris secara kondisional. |
+| Tidak ada listener yang cocok, atau setiap filter melewatkan event | Promise ditolak (*reject*). Biarkan baris tetap tersedia untuk pemulihan. |
 | Satu handler yang cocok gagal | Listener yang tersisa tetap berjalan. Promise ditolak setelah semuanya selesai. Beberapa kegagalan menghasilkan `AggregateError`. |
-| Pengiriman bergantung pada batching, throttling, debouncing, listener berwaktu, atau bubbling | Pengakuan ditolak. Gunakan handler langsung untuk jalur ini. |
+| Pengiriman bergantung pada batching, throttling, debouncing, listener berwaktu (*timed*), atau bubbling | Acknowledgement ditolak. Gunakan handler langsung (*immediate*) untuk jalur ini. |
 
-Pada outbox yang tahan lama (*durable outbox*), simpan penguncian baris, efek
-basis data, dan pengakuan kondisional dalam satu transaksi basis data. Periksa
-bahwa tepat satu baris yang berubah. Biarkan outbox yang menangani percobaan ulang
-(*retry*) dan gunakan kembali `metadata.id` yang sama.
-Crash setelah pemanggilan eksternal dapat menyebabkan percobaan lain, sehingga
-sistem penerima harus melakukan deduplikasi berdasarkan ID tersebut.
+Dalam outbox yang persisten (*durable*), pertahankan kunci baris (*row lock*), efek
+database, dan acknowledgement kondisional dalam satu transaksi database. Pastikan tepat
+satu baris yang berubah. Biarkan outbox yang mengelola percobaan ulang dan gunakan kembali
+`metadata.id` yang sama. Crash setelah pemanggilan eksternal dapat memicu percobaan lain,
+sehingga sistem penerima harus melakukan deduplikasi berdasarkan ID tersebut.
 
-Untuk payload sensitif, konfigurasikan `history: { enabled: true, metadataOnly: true }`.
-Ini mempertahankan topik, ID event, waktu, dan status kegagalan. Payload, metadata
-tambahan, dan teks error dihilangkan. Rekaman ini tidak dapat di-replay.
+Untuk payload yang sensitif, konfigurasikan `history: { enabled: true, metadataOnly: true }`.
+Pengaturan ini menyimpan topik, ID event, waktu, dan status kegagalan. Payload,
+metadata tambahan, dan teks kesalahan dihilangkan. Rekaman ini tidak dapat diputar ulang (*replay*).
 
 ### Berlangganan / berhenti berlangganan {#subscribe--unsubscribe}
 
@@ -200,23 +197,23 @@ tambahan, dan teks error dihilangkan. Rekaman ini tidak dapat di-replay.
 
 ### Introspeksi / pola {#introspection--patterns}
 
-| Metode                                  | Tujuan                                                  |
-| --------------------------------------- | ------------------------------------------------------- |
-| `getListenerCount(event)`               | Jumlah listener pada suatu event                        |
-| `getEventNames()`                       | Semua nama event yang diketahui                         |
-| `hasListeners(event)`                   | Pemeriksaan keberadaan                                  |
-| `getStatistics(event?)`                 | Statistik per event atau seluruh bus                    |
-| `getEventsInNamespace(namespace)`       | Event di bawah `namespace.*`                            |
-| `filterEventsByPattern(pattern)`        | Cocokkan event terhadap glob                            |
-| `getListenersByPattern(pattern)`        | Listener yang cocok dengan suatu pola                   |
-| `emitToPattern<T>(pattern, data?, options?)` | Emit ke setiap event yang cocok dengan pola        |
-| `removeListenersByPattern(pattern)`     | Berhenti berlangganan massal berdasarkan pola           |
+| Metode                                  | Kegunaan                                                 |
+| --------------------------------------- | -------------------------------------------------------- |
+| `getListenerCount(event)`               | Jumlah listener pada sebuah event                        |
+| `getEventNames()`                       | Semua nama event yang diketahui                          |
+| `hasListeners(event)`                   | Pemeriksaan keberadaan                                   |
+| `getStatistics(event?)`                 | Statistik per event atau seluruh bus                     |
+| `getEventsInNamespace(namespace)`       | Event di bawah `namespace.*`                             |
+| `filterEventsByPattern(pattern)`        | Mencocokkan event dengan glob                            |
+| `getListenersByPattern(pattern)`        | Listener yang cocok dengan suatu pola                    |
+| `emitToPattern<T>(pattern, data?, options?)` | Mengirim (*emit*) ke setiap event yang cocok dengan pola |
+| `removeListenersByPattern(pattern)`     | Berhenti berlangganan massal berdasarkan pola            |
 
 ### Transaksi {#transactions}
 
-Pada **0.4.39**, `beginTransaction()` membuat batch dalam memori sekali pakai.
-Gunakan ketika event berikutnya bergantung pada [pengiriman terakui](#acknowledged-delivery)
-dari event sebelumnya. Daftarkan listener sebelum melakukan commit batch.
+Pada versi **0.4.39**, `beginTransaction()` membuat batch dalam memori yang hanya dapat digunakan satu kali.
+Gunakan metode ini ketika event berikutnya bergantung pada [pengiriman yang diakui (*acknowledged delivery*)](#acknowledged-delivery)
+dari event sebelumnya. Daftarkan listener sebelum melakukan commit pada batch.
 
 ```typescript
 import type { EventsService } from '@omnitron-dev/titan-events';
@@ -232,28 +229,27 @@ export async function announceReport(events: EventsService, approved: boolean) {
 }
 ```
 
-`emit` menampung setiap payload beserta opsinya berdasarkan referensi. Jaga
-keduanya tetap tidak berubah hingga pengiriman selesai. Hanya `metadata` yang
-diterima di dalam opsi. `emit` yang terselesaikan berarti item tersebut telah
-dimasukkan ke antrean. Belum ada handler yang berjalan.
+`emit` menyiapkan (*stage*) setiap payload dan opsinya berdasarkan referensi. Pastikan
+keduanya tidak berubah hingga pengiriman selesai. Hanya `metadata` yang diterima dalam opsi.
+`emit` yang terpenuhi (*resolve*) berarti item telah dimasukkan ke antrean. Belum ada handler yang berjalan.
 
-| Keputusan atau hasil | Apa yang berjalan | Apa yang dapat dilakukan pemanggil |
+| Keputusan atau hasil | Apa yang dijalankan | Apa yang dapat dilakukan pemanggil |
 | --- | --- | --- |
 | Persetujuan ditolak | `rollback()` membuang ketiga event | Mulai batch baru nanti. |
-| Setiap event diakui | `commit()` mengirimkan ketiga event secara berurutan | Lanjutkan setelah promise terselesaikan. |
-| Event kedua tidak memiliki konsumen atau handler gagal | Event pertama selesai. Event kedua dapat memiliki efek parsial. Event ketiga tidak pernah dimulai. | Tangani penolakan dan rekonsiliasi pekerjaan yang telah selesai. |
+| Setiap event diakui (*acknowledged*) | `commit()` mengirimkan ketiga event secara berurutan | Lanjutkan setelah promise terpenuhi (*resolve*). |
+| Event kedua tidak memiliki konsumen atau sebuah handler gagal | Event pertama selesai. Event kedua dapat memiliki efek parsial. Event ketiga tidak pernah dimulai. | Tangani penolakan (*rejection*) dan rekonsiliasi pekerjaan yang telah selesai. |
 
-Baik `commit` maupun `rollback` langsung menutup batch, bahkan sebelum listener
-sempat memanggil kembali ke dalamnya. Setelah commit yang gagal, pemanggilan
-`commit`, `rollback`, atau `emit` berikutnya akan ditolak. Tidak ada pembatalan
-(*undo*) atas efek sebelumnya. Untuk pemulihan lintas restart, simpan event dalam
-outbox transaksional dan lakukan deduplikasi berdasarkan ID event pada setiap konsumen.
+Baik `commit` maupun `rollback` segera menutup batch, bahkan sebelum listener dapat
+memanggil kembali ke dalamnya. Setelah commit gagal, pemanggilan `commit`, `rollback`,
+atau `emit` berikutnya akan ditolak. Tidak ada pembatalan (*undo*) terhadap efek sebelumnya.
+Untuk pemulihan lintas restart, simpan event dalam outbox transaksional dan lakukan
+deduplikasi berdasarkan ID event di setiap konsumen.
 
-**Peningkatan dari 0.4.38.** Buffer sebelumnya dapat menolak payload dengan
-field `fail` bernilai truthy setelah mengantrekannya. `commit`-nya menggunakan
-`emit` biasa, membiarkan buffer tetap utuh, dan tidak menunggu pengiriman
-asinkron. Hapus commit berulang dan pastikan setiap event yang ditampung memiliki
-konsumen langsung sebelum mengadopsi perilaku baru ini.
+**Peningkatan dari 0.4.38.** Buffer sebelumnya dapat menolak payload dengan field
+`fail` bernilai truthy setelah memasukkannya ke antrean. Metode `commit`-nya menggunakan
+`emit` biasa, membiarkan buffer tetap utuh, dan tidak menunggu pengiriman asinkron. Hapus
+commit berulang dan pastikan setiap event yang di-stage memiliki konsumen langsung
+(*immediate*) sebelum mengadopsi perilaku baru ini.
 
 ## Dekorator {#decorators}
 
@@ -282,7 +278,7 @@ async warmCaches() { /* … */ }
 
 ### `@OnAnyEvent()` — penangkap semua wildcard {#onanyevent--wildcard-catch-all}
 
-### `@EmitEvent(options)` — emit saat metode berjalan {#emiteventoptions--emit-when-a-method-runs}
+### `@EmitEvent(options)` — emit saat metode dijalankan {#emiteventoptions--emit-when-a-method-runs}
 
 ```typescript
 @EmitEvent({
@@ -293,26 +289,22 @@ async warmCaches() { /* … */ }
 async create(input: CreateInput) { /* … */ }
 ```
 
-Interceptor berjalan **setelah** metode: saat berhasil ia meng-emit
+Interceptor berjalan **setelah** metode: saat berhasil, ia meng-emit
 `<event>.success` (payload = `mapResult(result)` jika disediakan, jika tidak
-hasil mentahnya); saat melempar error ia meng-emit `<event>.error` (payload =
-`mapError(error)` jika disediakan, jika tidak error-nya) dan melempar ulang error
-tersebut. Opsi yang tersedia hanya `event`, `mapResult?`, dan `mapError?`.
+maka hasil mentahnya); saat melempar error, ia meng-emit `<event>.error` (payload =
+`mapError(error)` jika disediakan, jika tidak maka error-nya) lalu melempar ulang error tersebut.
+Opsi yang tersedia hanya `event`, `mapResult?`, dan `mapError?`.
 
-Ada dua hal tentang dekorator ini yang sering mengejutkan pengguna, dan keduanya
-terjadi secara diam-diam.
+Dua hal tentang ini sering mengejutkan pengguna, dan keduanya terjadi secara diam-diam.
 
-**Pelanggan harus menggunakan nama berakhiran (*suffixed*).** `event: 'user.created'`
-tidak pernah meng-emit `user.created`; berlangganan ke nama polos tersebut tidak
-akan menerima apa pun.
+**Subscriber harus menggunakan nama berakhiran (*suffixed*).** `event: 'user.created'` tidak pernah
+meng-emit `user.created`; berlangganan ke nama polos tersebut tidak akan menerima apa pun.
 
-**Emitter ditemukan berdasarkan konvensi, bukan diinjeksi.** Dekorator membaca
-`this.__eventEmitter__`, lalu `this.eventEmitter`. Pada instance yang tidak
-memiliki keduanya, dekorator tetap menjalankan metode dan tidak meng-emit apa
-pun — tanpa peringatan, tanpa error. Layanan yang menyimpan emitter sebagai
-`events`, misalnya, tidak akan meng-emit melalui dekorator ini. Ekspos emitter
-sebagai `eventEmitter` atau `__eventEmitter__`; nama properti tersebut adalah
-bagian dari kontrak.
+**Emitter ditemukan berdasarkan konvensi, bukan diinjeksikan.** Dekorator membaca
+`this.__eventEmitter__`, lalu `this.eventEmitter`. Pada instance yang tidak memiliki keduanya,
+metode tetap berjalan dan tidak meng-emit apa pun — tanpa peringatan, tanpa error. Layanan
+yang menyimpan emitter sebagai `events`, misalnya, tidak akan meng-emit melalui dekorator ini.
+Ekspos sebagai `eventEmitter` atau `__eventEmitter__`; nama properti tersebut merupakan bagian dari kontrak.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
@@ -329,13 +321,13 @@ Opsi: `event` (wajib), ditambah salah satu dari `delay` (ms), `cron`, atau
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
-Gabungkan banyak emit menjadi satu pengiriman — berguna ketika loop yang rapat
-akan memicu ribuan event identik. Opsi: `event`, `maxSize`, dan `maxWait` (ms)
-semuanya wajib.
+Gabungkan banyak emit menjadi satu pengiriman — berguna ketika loop ketat
+berpotensi menembakkan ribuan event yang identik. Opsi: `event`, `maxSize`,
+dan `maxWait` (ms) semuanya wajib diisi.
 
 ### `@OnModuleEvent({ event, filter? })` — dengarkan event modul framework {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter(namespace?)` — pengikatan emitter tingkat kelas {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — pengikatan emitter tingkat kelas {#eventemitternamespace--class-level-emitter-binding}
 
 ## Semantik wildcard {#wildcard-semantics}
 
@@ -348,8 +340,8 @@ Dengan `wildcard: true`:
 ```
 
 Pencarian pola di-cache jika didukung, tetapi pengiriman tetap bergantung pada
-jumlah langganan yang cocok dan pekerjaan handler. Tidak ada jaminan emit
-end-to-end dengan waktu konstan (*constant-time*).
+jumlah langganan yang cocok dan beban kerja handler. Tidak ada jaminan emit
+end-to-end dalam waktu konstan.
 
 ## Layanan lain yang diekspos {#other-services-exposed}
 
@@ -357,29 +349,31 @@ end-to-end dengan waktu konstan (*constant-time*).
 | ----------------------------- | ------------------------------------ | -------------------------------------- |
 | `EventsService`               | `EVENTS_SERVICE_TOKEN`               | API utama (di atas)                    |
 | `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | Bus antar-modul                        |
-| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Kueri + putar ulang riwayat            |
-| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Penjadwalan tertunda / cron (`cancelJob` dan `dispose` membatalkan semua timer percobaan ulang yang tertunda dan memanggil `destroy()` pada tugas cron yang sudah pensiun/dihentikan agar registri global `node-cron` tidak bocor; `schedule()` setelah `dispose()` dan `executeJobNow()` pada pekerjaan `cancelled`/`running` melempar `BadRequest`; pembatalan dari dalam listener menghentikan percobaan ulang lebih lanjut) |
+| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | Kueri + pemutaran ulang riwayat        |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Penjadwalan tertunda / cron (`cancelJob` dan `dispose` membatalkan semua timer percobaan ulang yang tertunda dan memanggil `destroy()` pada tugas cron yang dihentikan/diistirahatkan agar registri global `node-cron` tidak bocor; `schedule()` setelah `dispose()` dan `executeJobNow()` pada pekerjaan `cancelled`/`running` melemparkan `BadRequest`; membatalkan dari dalam listener akan menghentikan percobaan ulang lebih lanjut) |
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Validasi skema                         |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Emitter dasar mentah                   |
-| `EVENT_METADATA_SERVICE_TOKEN`| —                                    | Propagasi metadata                     |
+| `EVENT_OPTIONS_TOKEN`         | —                                    | Opsi modul yang telah diselesaikan     |
 | `EventsHealthIndicator`       | —                                    | Indikator kesehatan (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
 
+(Ke-7 token di atas adalah ekspor DI root publik dari `@omnitron-dev/titan-events`; `EVENT_METADATA_SERVICE_TOKEN` dan `EVENT_DISCOVERY_SERVICE_TOKEN` bersifat internal dan tidak diekspor ulang dari root paket.)
+
 `EventValidationService.registerSchema(name, schema)` menerima skema Zod,
-JSON Schema, dan implementasi `ISchemaValidator` kustom. Factory emitter
-dinamis `forRoot` / `forRootAsync` saat ini belum menerapkan opsi
-`schemas` yang dideklarasikan; daftarkan skema secara eksplisit dan panggil validasi pada
-jalur pilihan Anda. `forFeature({ events, schemas })` mendaftarkan nilai yang tidak dikonsumsi oleh
-layanan penemuan/validasi saat ini. Teruskan objek Zod
-secara langsung; layanan ini mengadaptasi hasil penguraiannya ke kontrak validasinya.
-`validateData(name, payload)` mengembalikan nilai boolean; `validate(name, payload)`
-mengembalikan hasil validasi, termasuk kesalahan field.
+JSON Schema, dan implementasi `ISchemaValidator` kustom. Pabrik emitter
+dinamis `forRoot` / `forRootAsync` saat ini tidak menerapkan opsi `schemas`
+yang dideklarasikan; daftarkan skema secara eksplisit dan panggil validasi pada
+jalur yang Anda pilih. `forFeature({ events, schemas })` mendaftarkan nilai yang
+saat ini tidak dikonsumsi oleh layanan penemuan/validasi. Teruskan objek Zod
+secara langsung; layanan mengadaptasi hasil penguraiannya ke kontrak validasinya.
+`validateData(name, payload)` mengembalikan boolean; `validate(name, payload)`
+mengembalikan hasil validasi, termasuk kesalahan bidang.
 
 ## Siklus hidup {#lifecycle}
 
 `EventsService` mengimplementasikan `onInit`, `onStart`, `onStop`,
 `onDestroy`. `onStart` dan `onStop` hanya mencatat log; keduanya tidak menguras
-handler yang sedang berjalan. `onDestroy` membersihkan langganan dan state dalam memori. Hentikan produser
-dan tunggu pekerjaan yang sudah Anda mulai sebelum kontainer dibongkar.
+handler yang sedang berjalan. `onDestroy` menghapus langganan dan status dalam memori.
+Hentikan produser dan tunggu pekerjaan yang telah Anda mulai sebelum pembongkaran kontainer.
 
 ```mermaid
 flowchart LR
@@ -395,23 +389,23 @@ flowchart LR
 
 ## Anti-pola {#anti-patterns}
 
-- **Menganggap event dalam proses bersifat persisten.** Tidak demikian. Restart →
-  handler yang sedang berjalan hilang. Untuk pengiriman at-least-once, gunakan
+- **Memperlakukan event dalam proses sebagai tahan lama (durable).** Padahal tidak. Mulai ulang →
+  handler yang sedang berjalan hilang. Untuk pengiriman minimal sekali (at-least-once), gunakan
   `titan-notifications` melalui Rotif.
-- **Pekerjaan berat di dalam `emit` sinkron.** Emit sinkron memblokir penerbit.
-  Gunakan `emitAsync` untuk handler yang terikat I/O; cadangkan mode sinkron untuk
+- **Pekerjaan berat pada `emit` sinkron.** Emit sinkron memblokir penerbit.
+  Gunakan `emitAsync` untuk handler yang terikat I/O; cadangkan sinkron untuk
   efek samping bergaya metrik/audit.
-- **Event tanpa skema pada skala besar.** Kesalahan ketik pada nama event akan
-  mengabaikan listener secara diam-diam. Daftarkan skema event yang kritis untuk produksi melalui
+- **Event tanpa skema pada skala besar.** Salah ketik pada nama event secara diam-diam
+  mengabaikan listener. Daftarkan skema event yang krusial bagi produksi melalui
   `EventValidationService.registerSchema(name, schema)` dan validasikan sebelum
   menerbitkan.
 - **`subscribeAll` untuk analitik.** Menangkap setiap event dalam
-  proses — mudah terlewat tetap berjalan dan menghabiskan anggaran listener.
+  proses — mudah dibiarkan tetap berjalan dan menghabiskan anggaran listener.
   Lebih baik gunakan pola yang tercakup (scoped).
 
 ## Lihat juga {#see-also}
 
-- [`titan-notifications`](./notifications.mdx) — untuk pengiriman
-  persisten lintas proses
+- [`titan-notifications`](./notifications.mdx) — untuk pengiriman tahan lama
+  lintas proses
 - [`titan-scheduler`](./scheduler.mdx) — untuk semantik cron/interval
   lengkap (modul events memiliki emisi terjadwal yang lebih ringan)

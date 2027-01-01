@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "ru/tutorial/service"
 slug: "/ru/docs/tutorial/service"
 title: "2. Сервис с базой данных"
-description: "Замените приветственный сервис на реальный сервис с поддержкой Postgres."
+description: "Замените тестовый сервис реальным сервисом на базе Postgres."
 locale: "ru"
 canonicalId: "tutorial/service"
-canonicalSha256: "c07464c8dc15f4cb"
+canonicalSha256: "b3ec8d445c7f4c20"
 ---
 
 # Шаг 2 — Реальный сервис {#step-2-a-real-service}
 
-К концу шага у вас будет `UsersService` с методами `findById` / `create` / `list`, сохраняющий данные в Postgres через `titan-database`.
+По завершении: сервис `UsersService` с методами `findById` / `create` / `list`, сохраняющий данные в Postgres через `titan-database`.
 
 ## Добавление модуля базы данных {#add-the-database-module}
 
@@ -21,7 +21,7 @@ pnpm add --save-exact @omnitron-dev/titan-database@0.4.46 @omnitron-dev/cuid@0.4
 cd ../..
 ```
 
-`ConfigModule` и `LoggerModule` не требуют отдельной установки — они поставляются внутри `@omnitron-dev/titan`, который у вас уже есть, и импортируются из подпутей `./module/config` и `./module/logger`. Подпуть не является отдельным пакетом: команда `pnpm add @omnitron-dev/titan/module/config` запросит у реестра пакет с таким именем и завершится ошибкой.
+`ConfigModule` и `LoggerModule` не требуют установки — они поставляются внутри `@omnitron-dev/titan`, который у вас уже есть, и импортируются из его подпутей `./module/config` и `./module/logger`. Подпуть не является отдельным пакетом: команда `pnpm add @omnitron-dev/titan/module/config` запросит у реестра пакет с таким именем и завершится ошибкой.
 
 Запустите Postgres локально:
 
@@ -209,7 +209,7 @@ console.log('api ready');
 // Application owns signal handling and shutdown.
 ```
 
-Запуск и тестирование:
+Запуск и проверка:
 
 ```bash
 pnpm dev
@@ -239,20 +239,20 @@ try {
 JS
 ```
 
-Полный цикл запроса проверяет работу с базой данных через HTTP-транспорт. При вызове из TypeScript используйте типизированный прокси сервиса, как показано в [быстром старте](../getting-started/quickstart.md).
+Этот запрос проверяет работу с базой данных через HTTP-транспорт. При вызове из TypeScript используйте типизированный прокси сервиса, как показано в [быстром старте](../getting-started/quickstart.md).
 
 ## Что изменилось {#what-changed}
 
-| Компонент | Что он делает |
-| ----- | ------------ |
+| Компонент | Назначение |
+| --------- | ---------- |
 | `TitanDatabaseModule.forRoot({...})` | Инициализирует экземпляр Kysely для вашей БД |
-| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Внедряет типизированный построитель запросов через DI |
-| `UserRepo` | Уровень доступа к базе данных — репозитории отвечают за SQL |
-| `UsersService` | Бизнес-уровень — сервисы объединяют репозитории и сквозную функциональность |
-| `@Validate({ input: schema })` | Проверяет первый аргумент по схеме перед выполнением метода |
-| `Errors.notFound(...)` | Возвращает типизированную ошибку `NOT_FOUND` по сети — клиент получает `TitanError` с `code: 'NOT_FOUND'` |
+| `@Inject(DATABASE_CONNECTION) db: Kysely<Database>` | Внедряет типизированный конструктор запросов через DI |
+| `UserRepo` | Слой доступа к базе данных — репозитории работают с SQL |
+| `UsersService` | Бизнес-слой — сервисы объединяют репозитории и сквозную логику |
+| `@Validate({ input: schema })` | Прикрепляет метаданные валидации метода (применяется при обёртывании в `ValidationMiddleware`; используйте `@Contract` на уровне класса над `@Service` для автоматической валидации входных данных в Netron) |
+| `Errors.notFound(...)` | Выбрасывает `TitanError` с числовым `code: ErrorCode.NOT_FOUND` (`404`); при использовании HTTP-клиента `createClient` вызывающая сторона получает `HttpRefusalError` со `status: 404` и `code: '404'` |
 
-Разделение на репозиторий и сервис — канонический паттерн: так код проще тестировать и зоны ответственности становятся чётче.
+Разделение на репозиторий и сервис — канонический паттерн: он упрощает тестирование и делает распределение ответственности более чётким.
 
 ## Коммит {#commit}
 
@@ -264,8 +264,8 @@ git commit -m "step 2: real users service with Postgres"
 ## Устранение неполадок {#troubleshooting}
 
 | Симптом | Решение |
-| ------- | --- |
+| ------- | ------- |
 | `ECONNREFUSED 5432` | Postgres не запущен; выполните `docker start pg` |
 | `password authentication failed` | Неверный `DATABASE_URL`; проверьте переменные окружения |
-| `relation "users" does not exist` | Миграция не была выполнена; выполните команду `psql` повторно |
+| `relation "users" does not exist` | Миграция не была выполнена; запустите команду `psql` повторно |
 | `Errors.notFound is not a function` | Путь импорта: `import { Errors } from '@omnitron-dev/titan/errors';` |

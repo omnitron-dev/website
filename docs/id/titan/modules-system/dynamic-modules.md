@@ -6,13 +6,14 @@ title: "Modul Dinamis"
 description: "Modul yang menerima konfigurasi — forRoot, forFeature, dan factory asinkron."
 locale: "id"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "e9197e46911211b8"
+canonicalSha256: "9cd1e09fcb47e308"
 ---
 
 # Modul Dinamis {#dynamic-modules}
 
-Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan modul ini ketika
-provider modul bergantung pada konfigurasi yang diberikan oleh pemanggil.
+Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan modul
+dinamis ketika provider modul bergantung pada konfigurasi yang diberikan oleh
+pemanggil.
 
 ## Bentuknya {#the-shape}
 
@@ -37,18 +38,17 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` adalah nilai runtime; dekorator statis `@Module({})`
-pada kelas hanya ada agar kelas tersebut dikenali sebagai sebuah
-modul.
+`DynamicModule` adalah nilai runtime; dekorator statis `@Module({})` pada kelas
+hanya ada agar kelas tersebut dikenali sebagai modul.
 
 ## `forRoot` vs `forFeature` {#forroot-vs-forfeature}
 
-Konvensi yang banyak diikuti:
+Konvensi yang diikuti secara luas:
 
 - **`forRoot(options)`** — dipanggil sekali per aplikasi, di modul root.
   Mengonfigurasi modul secara global.
-- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan bagian
-  khusus fitur, dengan cakupan terbatas pada modul yang mengimpornya.
+- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan irisan
+  khusus fitur yang cakupannya terbatas pada modul pengimpor.
 
 ```typescript
 @Module({
@@ -70,13 +70,13 @@ export class AppModule {}
 export class UsersModule {}
 ```
 
-Tidak semua modul dinamis membutuhkan keduanya. `forRoot` saja sudah cukup
-untuk sebagian besar kasus.
+Tidak semua modul dinamis memerlukan keduanya. `forRoot` saja sudah cukup untuk
+sebagian besar kasus.
 
 ## Modul dinamis asinkron — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
 Gunakan ketika konfigurasi itu sendiri berasal dari sumber asinkron (layanan
-konfigurasi jarak jauh, pengelola rahasia, atau berkas khusus lingkungan):
+konfigurasi jarak jauh, secret manager, file khusus lingkungan):
 
 ```typescript
 @Module({})
@@ -99,7 +99,7 @@ export class CacheModule {
 }
 ```
 
-Sisi pemanggil:
+Di sisi pemanggil:
 
 ```typescript
 @Module({
@@ -117,14 +117,14 @@ Sisi pemanggil:
 export class AppModule {}
 ```
 
-`useFactory` dipanggil sekali saat bootstrap dengan dependensi `inject`
-yang telah diselesaikan. Apa pun yang dikembalikannya menjadi nilai yang diikat
-ke `CACHE_OPTIONS`.
+`useFactory` dipanggil sekali saat bootstrap dengan dependensi `inject` yang
+telah diselesaikan. Apa pun yang dikembalikannya menjadi nilai yang diikat ke
+`CACHE_OPTIONS`.
 
 ## Modul global {#global-modules}
 
-Menetapkan `global: true` pada `DynamicModule` membuat ekspornya terlihat
-oleh setiap modul dalam aplikasi, tanpa memerlukan `imports`:
+Mengatur `global: true` pada `DynamicModule` membuat ekspornya terlihat oleh
+setiap modul di dalam aplikasi tanpa memerlukan `imports`:
 
 ```typescript
 return {
@@ -135,15 +135,14 @@ return {
 };
 ```
 
-Gunakan seperlunya saja — modul global diperuntukkan bagi infrastruktur framework
-(`ConfigModule`, `LoggerModule`). Modul domain sebaiknya mewajibkan impor
-secara eksplisit.
+Gunakan secara hemat — modul global adalah infrastruktur framework
+(`ConfigModule`, `LoggerModule`). Modul domain sebaiknya tetap mewajibkan
+impor eksplisit.
 
-## Menyusun opsi di seluruh pemanggilan `forRoot` {#composing-options-across-forroot-calls}
+## Menggabungkan opsi di beberapa pemanggilan `forRoot` {#composing-options-across-forroot-calls}
 
-Beberapa modul memerlukan komposisi (misalnya beberapa secret JWT, beberapa
-koneksi database). Polanya adalah `forRoot` sekali, dan `forFeature`
-berkali-kali:
+Sebagian modul memerlukan komposisi (misalnya beberapa secret JWT, beberapa
+koneksi basis data). Polanya adalah `forRoot` sekali, `forFeature` berkali-kali:
 
 ```typescript
 DatabaseModule.forRoot({ default: 'postgres' })
@@ -154,10 +153,9 @@ DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
 
 Implementasinya biasanya:
 
-- `forRoot` mendaftarkan koneksi *default* dan registri
-  koneksi.
-- `forFeature` mendaftarkan koneksi *tambahan* di dalam registri
-  dan mengekspos layanan bercakupan fitur yang menggunakannya.
+- `forRoot` mendaftarkan koneksi *default* dan registri koneksi.
+- `forFeature` mendaftarkan koneksi *tambahan* di registri dan mengekspos
+  layanan bercakupan fitur yang menggunakannya.
 
 ## Membuat modul dinamis {#authoring-a-dynamic-module}
 
@@ -222,15 +220,21 @@ export class MyService {
 Templat ini mudah diskalakan: setiap modul ekosistem di `@omnitron-dev/titan-*`
 dibangun dari kerangka yang sama.
 
+> **Helper modul & provider aman-tipe (type-safe):** `@omnitron-dev/titan/nexus`
+> juga mengekspor `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
+> `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`,
+> `createAliasProvider`, serta `ModuleBuilder` / `moduleBuilder` untuk membangun
+> array provider dan modul dinamis bertipe kuat tanpa boilerplate manual.
+
 ## Anti-pola {#anti-patterns}
 
 - **Konfigurasi dalam konstanta tingkat modul.** Jika modul Anda membaca
-  `process.env.X` saat berkas dimuat, Anda kehilangan kemampuan konfigurasi
-  yang diberikan oleh modul dinamis. Baca konfigurasi di dalam `forRoot` (agar
+  `process.env.X` saat file dimuat, Anda kehilangan kemampuan konfigurasi
+  yang diberikan modul dinamis. Baca konfigurasi di dalam `forRoot` (agar
   pemanggil dapat menimpanya) atau melalui `ConfigService`.
 - **Mengubah opsi setelah `forRoot`.** Opsi menjadi provider `useValue`;
-  nilainya dibekukan saat pendaftaran. Untuk mengubah konfigurasi,
-  gunakan hot-reload dari modul [Konfigurasi](../configuration/overview.md).
+  nilainya dibekukan pada waktu pendaftaran. Untuk mengubah konfigurasi,
+  gunakan fitur hot-reload dari modul [Konfigurasi](../configuration/overview.md).
 - **Mencampuradukkan semantik `forRoot` dan `forFeature`.** Jika modul Anda
-  tidak memerlukan konfigurasi bercakupan fitur, jangan membuat-buat
+  tidak memerlukan konfigurasi bercakupan fitur, jangan mengada-ada membuat
   `forFeature` — itu hanya menambah permukaan API tanpa manfaat.

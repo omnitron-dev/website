@@ -3,28 +3,28 @@ sidebar_position: 5
 id: "zh-tw/titan/modules/lifecycle-reference"
 slug: "/zh-tw/docs/titan/modules/lifecycle-reference"
 title: "生命週期參考"
-description: "各模組在 onInit / onStart / onStop / onDestroy 中執行的操作。"
+description: "每個模組在 onInit / onStart / onStop / onDestroy 中的行為說明。"
 locale: "zh-tw"
 canonicalId: "titan/modules/lifecycle-reference"
-canonicalSha256: "c4fd5676ebf6f61f"
+canonicalSha256: "eeebb5fb29a05c43"
 ---
 
 # 生命週期參考 {#lifecycle-reference}
 
-模組掛鉤、提供者處置（provider disposal）與明確的服務方法是不同的機制。本頁列出已實作的進入點及其擁有者。名為 `start`、`shutdown` 或 `onModuleDestroy` 的方法並不會自動成為 Titan 掛鉤。
+模組勾點（hook）、提供者（provider）釋放與明確的服務方法是不同的機制。本頁列出已實作的進入點及其擁有者。名為 `start`、`shutdown` 或 `onModuleDestroy` 的方法並不會自動成為 Titan 勾點。
 
 ## 四個階段 {#the-four-phases}
 
-回顧 [應用程式生命週期](../application/lifecycle.md)：
+回顧[應用程式生命週期](../application/lifecycle.md)：
 
 | 階段            | 觸發時機                                                              |
 | --------------- | --------------------------------------------------------------------- |
-| `onInit`        | 在建構完成後、任何 `onStart` 觸發之前                                 |
-| `onStart`       | 在所有 `onInit` 完成後；依相依順序執行                                |
-| `onStop`        | 於 `app.stop()` 時；依**反向**相依順序執行                            |
-| `onDestroy`     | 於 `onStop` 之後的最終清理階段                                        |
+| `onInit`        | 建構完成後，於任何 `onStart` 觸發之前                                 |
+| `onStart`       | 所有 `onInit` 完成後；依相依性順序執行                                |
+| `onStop`        | 呼叫 `app.stop()` 時；依**反向**相依性順序執行                        |
+| `onDestroy`     | `onStop` 之後的最終清理階段                                           |
 
-模組無需實作全部四個階段 — 大多數只使用其中一或兩個。下表說明各官方模組實際執行的行為。
+模組不需要實作全部四個階段——大多數模組只會用到其中一兩個。下表說明各官方模組實際上的行為。
 
 ## 各模組的生命週期行為 {#lifecycle-behaviour-by-module}
 
@@ -32,92 +32,92 @@ canonicalSha256: "c4fd5676ebf6f61f"
 
 ### `titan-auth` {#titan-auth}
 
-| 掛鉤         | 執行內容                                                    |
+| 勾點         | 執行內容                                                    |
 | ------------ | ----------------------------------------------------------- |
 | `onInit`     | —                                                           |
 | `onStart`    | —                                                           |
 | `onStop`     | —                                                           |
 | `onDestroy`  | —                                                           |
 
-`titan-auth` 屬於**生命週期被動型（lifecycle-passive）**。除了在首次使用時延遲開啟的 JWKS HTTP 用戶端之外，JWT 服務沒有需要建立或釋放的長期資源。
+`titan-auth` 為**生命週期被動型**（lifecycle-passive）。除了在首次使用時延遲開啟的 JWKS HTTP 用戶端之外，JWT 服務沒有需要設定或拆解的長生命週期資源。
 
 ### `titan-cache` {#titan-cache}
 
-`CacheService` 會在建構函式中建立預設快取。它沒有 `onStop` 掛鉤；Titan 會追蹤其非同步 `dispose()` 以進行容器釋放。處置過程會等待快取清理、待處理的回寫（write-back）、失效取消訂閱，以及選用的 L2 配接器 `dispose()`。配接器決定它是擁有還是借用 Redis 連線。直接建立該服務的呼叫端必須等待 `dispose()` 完成。
+`CacheService` 會在建構函式中建立預設快取。它沒有 `onStop` 勾點；Titan 會追蹤其非同步 `dispose()` 以進行容器拆解。釋放過程會等待快取清理、待處理的回寫（write-back）、取消訂閱失效通知以及選用的 L2 配接器 `dispose()`。配接器會自行決定是否擁有或借用 Redis 連線。直接建立此服務的呼叫端必須 `await dispose()`。
 
 ### `titan-database` {#titan-database}
 
-工廠函式會設定 `DatabaseManager`；連線初始化由其提供者負責處理。`TitanDatabaseModule.onStop(app)` 會解析管理員並呼叫 `closeAll()`。模組會在關閉期間捕捉關閉錯誤，因此僅憑此掛鉤並無法證明所有寫入均已提交。直接建構的連線仍由呼叫端自行負責。
+工廠函式會設定 `DatabaseManager`；連線初始化由其提供者處理。`TitanDatabaseModule.onStop(app)` 會解析管理員並呼叫 `closeAll()`。模組會在關閉期間捕捉關閉錯誤，因此單靠這個勾點並不能保證所有寫入皆已提交。直接建構的連線仍由呼叫端負責管理。
 
 ### `titan-discovery` {#titan-discovery}
 
-此模組的 `onStart(app)` 會啟動 `DiscoveryService` 並嘗試選用的 Netron 整合。整合初始化失敗會以 debug 等級記錄，且不會中止啟動流程。該服務僅在 `pubSubEnabled` 為 true 時開啟 pub/sub，且僅在非 `clientMode` 下啟動心跳（heartbeat）。
+模組的 `onStart(app)` 會啟動 `DiscoveryService` 並嘗試選用的 Netron 整合。整合初始化失敗會以 debug 層級記錄，且不會中止啟動。該服務僅在 `pubSubEnabled` 為 true 時開啟 pub/sub，且僅在非 `clientMode` 下啟動心跳（heartbeat）。
 
-`onStop` 會停止心跳（透過 `PeriodicProbe` 序列化處理，註冊變更會覆寫過時的進行中回應）、清理任何待處理的初始註冊、嘗試取消註冊並取消訂閱；`onDestroy` 亦會等待相同的停止路徑。當 `DiscoveryModule.forRoot` 從 `redisUrl` / `redisOptions` 建立獨立的 Redis 用戶端時，會以 `onDestroy()` 包裝該用戶端，使 Nexus 僅中斷模組擁有的連線（包括在啟動回滾時），而不會關閉呼叫端擁有的 `TitanRedisModule` 用戶端。`clientMode` 本身不會啟用 pub/sub。服務在停止後即進入終止狀態。
+`onStop` 會停止心跳（透過 `PeriodicProbe` 序列化執行，並以註冊變更取代過時的進行中回覆）、清理任何待處理的初始註冊、嘗試取消註冊並取消訂閱；`onDestroy` 也會等待相同的停止路徑。當 `DiscoveryModule.forRoot` 從 `redisUrl` / `redisOptions` 建立獨立的 Redis 用戶端時，會以 `onDestroy()` 包裝該用戶端，讓 Nexus 只中斷模組擁有的連線（包括在啟動回復時），而不會關閉呼叫端擁有的 `TitanRedisModule` 用戶端。`clientMode` 本身不會啟用 pub/sub。服務在停止後即進入終止狀態。
 
 ### `titan-events` {#titan-events}
 
-事件服務會在啟動期間初始化其記憶體內狀態與探索機制。`EventsService.onStart()` 與 `onStop()` 目前僅記錄日誌；`onStop` 不會阻擋新的發送（emit），也不會等待所有應用程式處理常式的工作完成。`onDestroy()` 會移除訂閱、監聽器參照與統計資訊。排程器／歷史記錄子服務各有其釋放流程。請在處置容器前先停止並等待您的事件生產者完成；此處不提供持久重播或關閉排空（shutdown-drain）保證。
+事件服務會在啟動期間初始化其記憶體內狀態與探索機制。`EventsService.onStart()` 與 `onStop()` 目前僅記錄日誌；`onStop` 不會阻擋新的事件發射，也不會等待所有應用程式處理常式的工作完成。`onDestroy()` 會移除訂閱、監聽器參照與統計資料。排程器／歷史記錄子服務各有其拆解邏輯。請在釋放容器之前停止並等待您的事件生產者完成；系統不提供持久化重播或關閉排空（shutdown-drain）保證。
 
 ### `titan-health` {#titan-health}
 
-工廠函式會註冊健康指標。`HealthService` 沒有輪詢迴圈或生命週期掛鉤；由呼叫端主動觸發檢查。僅在檢查完成後才會重複使用快取結果。並行冷呼叫（concurrent cold calls）不會被合併。HTTP 探測路由由主應用程式擁有；選用的 Netron RPC 服務則是獨立的介面。
+工廠函式負責註冊健康指標。`HealthService` 沒有輪詢迴圈或生命週期勾點；由呼叫端主動觸發檢查。啟用快取時，並行呼叫 `check()` 與 `checkOne()` 會依快取世代（`cache.report` / `cache.reads`）合併執行。HTTP 探測路由由宿主擁有；選用的 Netron RPC 服務則為獨立的介面。
 
 ### `titan-lock` {#titan-lock}
 
-鎖定服務沒有 `onStop`、全部釋放掛鉤，也沒有所有已取得租約的登錄表。`withLock` 會在 `finally` 中釋放自己的租約；低階呼叫端必須將 `acquireLock` 與 `releaseLock` 成對使用。TTL 到期是處理程序終止後的復原路徑。續約失敗無法強制取消任意應用程式程式碼。
+鎖定服務沒有 `onStop`、全部釋放勾點，也沒有記錄所有已取得租約（lease）的登錄表。`withLock` 會在 `finally` 區塊中釋放自己的租約；底層呼叫端必須將 `acquireLock` 與 `releaseLock` 成對呼叫。TTL 到期是處理程序終止後的復原路徑。續約失敗無法強制取消任意的應用程式程式碼。
 
 ### `titan-metrics` {#titan-metrics}
 
-模組工廠會在建立提供者時呼叫 `MetricsService.start()`。它會啟動處理程序指標收集、定期排清（flush）與保留計時器。若要進行子程序收集，必須明確傳入協調器（orchestrator）；RPC／自訂旗標不會額外新增掛鉤。
+模組工廠會在建立提供者時呼叫 `MetricsService.start()`，進而啟動處理程序指標收集、週期性寫出（flush）與保留計時器。若要收集子處理程序指標，必須明確傳入協調器（orchestrator）；RPC／自訂旗標不會額外新增勾點。
 
-提供者的 `onDestroy()` 會等待 `stop()` 完成：計時器停止、收集器排空、佇列中的寫入完成排清，且進行中的持久寫入完成落盤。`stop()` 不會執行保留清理。直接建構的服務在關閉其儲存連線前，必須明確等待停止完成。
+提供者的 `onDestroy()` 會等待 `stop()` 完成：計時器停止、收集器排空、佇列中的寫入送出，且進行中的持久化寫入完成落地。`stop()` 不會執行保留清理。直接建構的服務必須在其儲存連線關閉前明確執行並等待 `stop()`。
 
 ### `titan-notifications` {#titan-notifications}
 
-提供者工廠會建置傳輸層與通道登錄表。`NotificationsService.onStart()` 會等待傳輸層就緒。其 `onStop()` 為空實作；請勿假設它會阻擋新的發送或排空呼叫端。`onDestroy()` 會先關閉通道，再銷毀傳輸層。
+提供者工廠會建立傳輸層與頻道登錄表。`NotificationsService.onStart()` 會等待傳輸層就緒。`NotificationsService.onStop()` 會等待 `this.scheduledConsumer` 並呼叫 `consumer?.unsubscribe(true)`（不會阻擋新的發送請求，也不會排空任意呼叫端）。`onDestroy()` 會先關閉各頻道，再銷毀傳輸層。
 
-`forWorker()` 僅註冊 `NotificationWorkerService` 及其應用程式連接埠。主應用程式必須呼叫 `start(rawRedis, options?)`。`NotificationWorkerService` 實作了 `onDestroy(): Promise<void>` 並委派給 `stop()`（這會封鎖 `start()`、排空序列化的 `PeriodicProbe` 掃描與消費迴圈，並在 10 秒後拒絕，同時在待處理的 Redis 呼叫結束前維持對 `start()` 的封鎖）；在 DI 外部管理原始 Redis 用戶端的主應用程式，仍應在關閉該連線前等待 `stop()` 完成。
+`forWorker()` 僅會註冊 `NotificationWorkerService` 及其應用程式連接埠（port）。宿主必須自行呼叫 `start(rawRedis, options?)`。`NotificationWorkerService` 實作了 `onDestroy(): Promise<void>` 並委派給 `stop()`（該方法會圍欄阻擋新的 `start()`、排空序列化的 `PeriodicProbe` 掃描與消費迴圈，並在 10 秒後拒絕同時保持對 `start()` 的阻擋，直到待處理的 Redis 呼叫結束）；在 DI 之外管理原始 Redis 用戶端的宿主，仍應在關閉該連線前等待 `stop()` 完成。
 
 ### `titan-pm` {#titan-pm}
 
-`ProcessManager` 建構函式會初始化元件並啟動存活檢查掃描。工作會透過 `spawn`、`pool` 與監管器（supervisor）操作啟動；此模組沒有自動處理程序清單或 `onStart` 掛鉤。
+`ProcessManager` 建構函式會初始化元件並啟動存活性掃描（liveness sweep）。工作是透過 `spawn`、`pool` 與監管器（supervisor）操作啟動；此模組沒有自動處理程序清單或 `onStart` 勾點。
 
-主應用程式必須在關閉期間等待 `ProcessManager.shutdown()`。目前模組與管理員皆未實作 Titan 的 `onStop`/`onDestroy` 橋接。處理程序訊號處理需透過 `handleSignals: true` 選擇啟用；預設為關閉，以便應用程式自行掌控訊號。關閉程序會阻擋新工作並排空／終止受追蹤的資源。監管機制與生成准入（spawn admission）說明於 [PM](./pm.mdx)。
+宿主在關閉期間必須 `await ProcessManager.shutdown()`。目前模組與管理員皆未實作 Titan 的 `onStop`/`onDestroy` 橋接。處理程序訊號處理需透過 `handleSignals: true` 選擇啟用；預設為關閉，讓應用程式可以自行管理訊號。關閉程序會阻擋新工作，並排空／終止追蹤中的資源。關於監管與生成準入控制，請參閱 [PM](./pm.mdx)。
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage` 擁有一個過期清理計時器。`RateLimitService.destroy()` 會在可用時呼叫儲存體的 `destroy()`；請明確呼叫它以進行清理。該服務的 Titan `onDestroy()` 目前僅撤回環境裝飾器參照，並不會呼叫 `destroy()`。
+`MemoryRateLimitStorage` 擁有一個過期清理計時器。當儲存層提供 `destroy()` 時，`RateLimitService.destroy()` 會呼叫它；請明確呼叫該方法以進行清理。該服務的 Titan `onDestroy()` 會呼叫 `stopWaiting()`（透過 `queue.destroy()` 拒絕佇列中的等待者，並撤回環境裝飾器參照），但仍不會呼叫 `storage.destroy()`。
 
-Redis 儲存體會借用其用戶端且不會將其關閉。由該用戶端的擁有者負責關閉連線。請勿依據記憶體儲存體的方法來推斷 Redis 的清理行為。
+Redis 儲存層會借用其用戶端且不會關閉它，連線關閉應由用戶端的擁有者處理。請勿從記憶體儲存層的方法推論 Redis 也會進行清理。
 
 ### `titan-redis` {#titan-redis}
 
-模組的提供者工廠會等待 `RedisManager.init()` 完成以建立用戶端並載入指令碼。`TitanRedisModule.onStop(app)` 會呼叫 `manager.destroy()`，並透過管理員的有界關閉路徑（bounded close path）關閉已註冊的用戶端。
+此模組的提供者工廠會等待 `RedisManager.init()` 以建立用戶端並載入腳本。`TitanRedisModule.onStop(app)` 會呼叫 `manager.destroy()`，並透過管理員的有界關閉路徑（bounded close path）關閉已註冊的用戶端。
 
-`RedisManager.onModuleInit` / `onModuleDestroy` 是為明確呼叫這些名稱的主應用程式而存在。Titan 不會將其視為自身生命週期的別名；模組工廠與 `onStop` 才是常規的 Titan 路徑。
+`RedisManager.onModuleInit` / `onModuleDestroy` 是為明確呼叫這些名稱的宿主而存在。Titan 不會將它們視為自身生命週期的別名；模組工廠與 `onStop` 才是標準的 Titan 路徑。
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.onInit()` 會載入可復原的持久化記錄、探索帶有裝飾器的處理常式，並在未設定 `enabled: false` 時呼叫 `onStart()`。因此計時器可能會在初始化期間即被啟用。沒有可呼叫處理常式的序列化記錄會被略過；持久化機制不會重建 JavaScript 閉包。
+`SchedulerService.onInit()` 會載入可復原的持久化記錄、探索帶有裝飾器的處理常式，並在未設定 `enabled: false` 時呼叫 `onStart()`。因此計時器可能會在初始化期間即被啟動。沒有可呼叫處理常式的序列化記錄會被略過；持久化機制不會重建 JavaScript 閉包（closure）。
 
-`onStop()` 會清除計時器、請求取消、最多等待 `shutdownTimeout` 並排清持久化資料。`onDestroy()` 會等待停止完成並銷毀持久化／指標服務。取消機制為協作式：忽略取消訊號的工作可能會在等待結束後仍繼續執行。
+`onStop()` 會清除計時器、請求取消任務、最多等待 `shutdownTimeout` 時間，並寫出持久化資料。`onDestroy()` 會等待停止完成並銷毀持久化／指標服務。取消機制為協作式（cooperative）：忽略取消訊號的工作可能會持續執行超過等待時間。
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-中繼器（relay）是直接建構的。主應用程式呼叫 `start()` 以啟用緩衝區排清與 WAL 重播，並在停止遙測生產者後等待 `stop()` 完成。停止過程會處置緩衝區、等待傳送完成、中斷傳輸層連線並處置 WAL。它不會關閉呼叫端提供的聚合器（aggregator）或安裝訂閱。停止後中繼器即進入終止狀態；若需重新啟動，請建立新的執行個體。
+此中繼器（relay）是直接建構的。宿主會呼叫 `start()` 以啟用緩衝區寫出與 WAL 重播，並在停止遙測生產者之後 `await stop()`。停止過程會釋放緩衝區、等待傳送完成、中斷傳輸層連線並釋放 WAL；但不會關閉由呼叫端提供的彙總器（aggregator）或安裝訂閱。停止後中繼器即進入終止狀態；若需重新啟動，請建立新的實例。
 
 ### `titan-mailer` {#titan-mailer}
 
-Mailer 工廠會建構 SMTP 服務並可選擇進行驗證。`MailerService.onDestroy()` 會停止接收新工作、排空已接收的操作並關閉其連線池。明確建立的郵件背景工作者必須在其寄件匣（outbox）、mailer 與傳輸層之前停止。
+郵件工廠會建構 SMTP 服務並選擇性地進行驗證。`MailerService.onDestroy()` 會停止接收新操作、排空已接收的操作並關閉其連線池。明確建立的郵件工作程序（mail worker）必須在其寄件匣（outbox）、郵件服務與傳輸層之前停止。
 
 ### `titan-storage` {#titan-storage}
 
-Titan 會呼叫所選配接器的初始化函式。本機根目錄的建立會延後至首次操作時執行。S3 初始化會建立一個用戶端；`onDestroy()` 會將其銷毀。直接使用建構函式時，生命週期須由呼叫端自行管理。
+Titan 會呼叫所選配接器的初始化程序。本機根目錄的建立會延遲至第一次操作時進行。S3 初始化會建立用戶端；`onDestroy()` 則會將其銷毀。直接使用建構函式時，其生命週期需由呼叫端自行管理。
 
 ### `titan-lumen` {#titan-lumen}
 
-此模組會註冊 `LumenService`、存取過濾與即時編輯提供者。該服務會依需求讀取已設定的語料庫；它沒有由模組管理的背景監看器或生命週期掛鉤。選用的編輯持久化功能會使用注入的資料庫管理員。請參閱 [Lumen](../../lumen/overview.md)。
+此模組會註冊 `LumenService`、存取過濾與即時編輯提供者。該服務會依需求讀取已設定的語料庫（corpus）；它沒有由模組管理的背景監看器或生命週期勾點。選用的編輯持久化功能會使用注入的資料庫管理員。請參閱 [Lumen](../../lumen/overview.md)。
 
 ## 內建模組 {#built-in-modules}
 
@@ -125,13 +125,13 @@ Titan 會呼叫所選配接器的初始化函式。本機根目錄的建立會�
 
 ### `config` {#config}
 
-`ConfigService.onInit()` 會載入設定來源，若設有 `validateOnStartup` 則進行驗證，並在設有 `watchForChanges` 時安裝檔案監看器。`onStart()` 僅記錄日誌。`onStop()` 會移除監看器；`onDestroy()` 會再次移除監看器並清除快取／變更監聽器。驗證失敗會產生帶有驗證詳細資訊的 Titan 錯誤請求（bad-request）錯誤，而非原始 Zod 例外契約。
+`ConfigService.onInit()` 會載入設定來源，在設定 `validateOnStartup` 時進行驗證，並在設定 `watchForChanges` 時安裝檔案監看器。`onStart()` 僅記錄日誌。`onStop()` 會移除監看器；`onDestroy()` 會再次移除監看器並清除快取／變更監聽器。驗證失敗時會拋出帶有驗證詳細資訊的 Titan bad-request 錯誤，而非原始的 Zod 例外契約。
 
 ### `logger` {#logger}
 
-`LoggerService` 會在建構函式中初始化 Pino、處理器與已設定的傳輸層。它沒有 `onInit`/`onStop`/`onDestroy` 掛鉤。`Application` 的預設關閉任務會呼叫其非同步 `flush()`；直接擁有的記錄器則需要明確呼叫 flush。輸出端（sink）仍可能發生失敗或包含未確認的寫入，flush 會回報此情況。非同步 stdout 具有獨立的處理程序結束排清機制。強制終止無法保證緩衝區中的資料完成傳送，也無法關閉應用程式擁有的傳輸層控制代碼（handle）。
+`LoggerService` 會在建構函式中初始化 Pino、處理器與已設定的傳輸層。它沒有 `onInit`/`onStop`/`onDestroy` 勾點。`Application` 的預設關閉任務會呼叫其非同步 `flush()`；直接持有的日誌記錄器則需要明確呼叫 flush。輸出端（sink）仍可能失敗或包含未確認的寫入，flush 會回報這些狀況。非同步 stdout 具有獨立的處理程序結束寫出機制。強制終止無法保證緩衝資料的傳送，也無法關閉由應用程式擁有的傳輸層控制代碼。
 
-## 整體流程 — 完整啟動／關閉時間軸 {#putting-it-together--full-bootshutdown-timeline}
+## 整合總覽 — 完整啟動與關閉時間軸 {#putting-it-together--full-bootshutdown-timeline}
 
 ```mermaid
 sequenceDiagram
@@ -147,19 +147,19 @@ sequenceDiagram
   App->>Store: provider/module cleanup at declared boundary
 ```
 
-此圖表呈現的是擁有權順序，而非固定的套件順序。應用程式的關閉掛鉤必須在連線仍可使用時，明確等待手動擁有的資源完成關閉。
+此圖呈現的是擁有權順序，而非固定的套件順序。應用程式的關閉勾點必須在連線仍可使用時，明確等待手動擁有的資源完成關閉。
 
 ## 實務準則 {#practical-rules}
 
-- 明確註冊相依邊；執行順序無法從文字說明中推斷。
-- 在停止儲存體與傳輸層之前，先停止生產者。
-- 在套件沒有生命週期橋接的情況下，明確等待 `stop`、`shutdown`、`dispose` 或 `flush` 操作完成。
-- 將取消、方法回傳與持久提交視為不同的事件。
-- 透過 `Application` 測試關閉流程，包括失敗的寫入與尚未完成的工作；單獨呼叫服務掛鉤無法驗證所屬應用程式的實際路徑。
+- 請明確註冊相依性邊（dependency edge）；執行順序無法從文字敘述推論而得。
+- 在停止儲存層與傳輸層之前，先停止生產者。
+- 當套件沒有生命週期橋接時，請明確等待 `stop`、`shutdown`、`dispose` 或 `flush` 操作完成。
+- 請將「取消請求」、「方法返回」與「持久化提交」視為不同的事件。
+- 請透過 `Application` 測試關閉流程，包含寫入失敗與未完成工作的狀況；單獨呼叫服務勾點並無法驗證所屬應用程式的完整路徑。
 
 ## 延伸閱讀 {#see-also}
 
-- [Application / 生命週期](../application/lifecycle.md) — 框架層級說明
-- [Application / 關閉](../application/shutdown.md) — 訊號、逾時、優雅排空
-- [模組地圖](./module-map.mdx) — 相依順序決定生命週期順序
-- [選項模式](./options-patterns.mdx) — `onInit` 工廠何時執行
+- [Application / Lifecycle](../application/lifecycle.md) — 框架層級的說明
+- [Application / Shutdown](../application/shutdown.md) — 訊號、逾時與優雅排空
+- [Module map](./module-map.mdx) — 相依性順序如何決定生命週期順序
+- [Options patterns](./options-patterns.mdx) — `onInit` 工廠函式何時執行

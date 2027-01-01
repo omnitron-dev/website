@@ -2,17 +2,17 @@
 sidebar_position: 1
 id: "id/frontend/overview"
 slug: "/id/docs/frontend/overview"
-title: "Ikhtisar Frontend"
-description: "Tiga paket yang mencakup seluruh sisi peramban dalam aplikasi Titan."
+title: "Ikhtisar frontend"
+description: "Tiga paket yang mencakup seluruh kebutuhan sisi peramban dalam aplikasi Titan."
 locale: "id"
 canonicalId: "frontend/overview"
-canonicalSha256: "a3b250199e984b5c"
+canonicalSha256: "7be3ba5e6bfd9848"
 ---
 
-# Ikhtisar Frontend {#frontend-overview}
+# Ikhtisar frontend {#frontend-overview}
 
-> Netron **sisi server** berada di dalam Titan itu sendiri
-> (`@omnitron-dev/titan/netron`, mencakup keempat
+> **Sisi server** Netron berada di dalam Titan itu sendiri
+> (`@omnitron-dev/titan/netron`, termasuk keempat
 > transport). Bagian ini membahas **sisi peramban**.
 
 Paket sisi peramban:
@@ -20,15 +20,15 @@ Paket sisi peramban:
 | Paket | Peran | Framework | Ukuran |
 | ----- | ----- | --------- | ------ |
 | [`@omnitron-dev/netron-browser`](./netron/browser.md) | Transport RPC (HTTP + WebSocket), middleware, autentikasi, pool multi-backend | **Agnostik framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers | ~25 kB gz |
-| [`@omnitron-dev/netron-react`](./netron/react.md) | React hooks, cache query/mutasi, guard autentikasi, devtools | **Khusus React** — lapisan opsional di atas netron-browser | ~15 kB gz |
-| [`@omnitron-dev/prism`](./prism/index.md) | Sistem desain: komponen MUI v9, blok, tata letak, formulir, hooks | **Khusus React** (MUI v9 adalah React) — opsional | Bergantung pada komponen dan peer yang dipilih; modul yang tidak digunakan dibuang |
+| [`@omnitron-dev/netron-react`](./netron/react.md) | Hook React, cache query/mutasi, penjaga autentikasi, devtools | **Khusus React** — lapisan opsional di atas netron-browser | ~15 kB gz |
+| [`@omnitron-dev/prism`](./prism/index.md) | Sistem desain: komponen MUI v9, blok, tata letak, formulir, hook | **Khusus React** (MUI v9 adalah React) — opsional | Bergantung pada komponen dan peer yang dipilih; modul yang tidak terpakai dibuang |
 
-`netron-browser` bekerja di mana saja. Tambahkan `netron-react` + `prism`
+`netron-browser` dapat digunakan di mana saja. Tambahkan `netron-react` + `prism`
 **hanya** untuk aplikasi React. Untuk Vue / Svelte / Solid / Angular / Lit,
 gunakan `netron-browser` secara langsung dan bungkus pemanggilan dalam primitif
 reaktivitas framework Anda.
 
-## Cara kerjanya bersama {#how-they-compose}
+## Cara ketiganya bergabung {#how-they-compose}
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
   Comp --> Hook --> Client --> Wire --> Server
 ```
 
-Layar pada umumnya:
+Tampilan layar pada umumnya:
 
 ```tsx
 import { DataGridBlock } from '@omnitron-dev/prism/blocks';
@@ -73,8 +73,8 @@ Tiga paket, satu layar, tanpa codegen.
 
 ## Tipe end-to-end {#end-to-end-types}
 
-Tidak ada berkas skema, tidak ada langkah codegen, tidak ada sinkronisasi manual. Kompilator
-TypeScript adalah satu-satunya sumber kebenaran:
+Tidak ada file skema, tidak ada langkah codegen, dan tidak ada sinkronisasi manual.
+Kompilator TypeScript adalah sumber kebenarannya:
 
 ```typescript
 // Shared package — the contract:
@@ -88,20 +88,23 @@ const { data } = users.findById.useQuery([id]);
 //      ^? User | null | undefined
 ```
 
-Perubahan tanda tangan metode di server menggagalkan build pada
+Perubahan tanda tangan metode di server akan menggagalkan build pada
 setiap pemanggil dalam proses `tsc` yang sama.
 
-## Menyusun aplikasi dari awal {#wiring-an-app-from-scratch}
+## Merangkai aplikasi dari awal {#wiring-an-app-from-scratch}
 
 ```tsx
-import { NetronReactClient, NetronProvider }   from '@omnitron-dev/netron-react';
-import { AuthProvider }                        from '@omnitron-dev/netron-react/auth';
-import { PrismProvider, ProviderStack }        from '@omnitron-dev/prism/core';
-import { RouterProvider }                      from 'react-router-dom';
+import { NetronReactClient, NetronProvider }       from '@omnitron-dev/netron-react';
+import { AuthenticationClient, MemoryTokenStorage } from '@omnitron-dev/netron-browser';
+import { AuthProvider }                             from '@omnitron-dev/netron-react/auth';
+import { PrismProvider, ProviderStack }             from '@omnitron-dev/prism/core';
+import { RouterProvider }                           from 'react-router-dom';
 
+const auth = new AuthenticationClient({ storage: new MemoryTokenStorage() });
 const client = new NetronReactClient({
   url:       import.meta.env.VITE_API_URL,
   transport: 'http',
+  auth:      { client: auth },
 });
 
 // signIn calls the project's authentication service and returns an AuthResult.
@@ -110,7 +113,7 @@ function App() {
     <ProviderStack
       providers={[
         [NetronProvider, { client }],
-        [AuthProvider, { config: { storage: 'memory' }, onLogin: signIn }],
+        [AuthProvider, { client: auth, onLogin: signIn }],
         [PrismProvider, { defaultSettings: { mode: 'dark' } }],
       ]}
     >
@@ -120,14 +123,14 @@ function App() {
 }
 ```
 
-Router merender halaman yang dipilih di dalam provider jaringan, autentikasi, dan tema. `useService` memanggil layanan yang dipublikasikan oleh backend yang terhubung. API autentikasinya adalah `login` / `logout`
-(dari `useAuth()`) dengan guard rute `<AuthGuard>` / `<GuestGuard>` /
+Router me-render halaman yang dipilih di dalam provider jaringan, autentikasi, dan tema. `useService` memanggil layanan yang dipublikasikan oleh backend yang terhubung. API autentikasinya adalah `login` / `logout`
+(dari `useAuth()`) dengan penjaga rute `<AuthGuard>` / `<GuestGuard>` /
 `<RoleGuard>` / `<PermissionGuard>` — lihat
-[netron-react / Auth](./netron/auth.md) untuk permukaan API selengkapnya.
+[netron-react / Autentikasi](./netron/auth.md) untuk permukaan API lengkapnya.
 
-## Multi-backend bawaan {#multi-backend-out-of-the-box}
+## Multi-backend siap pakai {#multi-backend-out-of-the-box}
 
-Berkomunikasi dengan beberapa server Netron? Tukar `NetronProvider` dengan
+Berbicara dengan beberapa server Netron? Tukar `NetronProvider` dengan
 `MultiBackendProvider`:
 
 ```tsx
@@ -145,9 +148,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'reports.', backend: 'analytics' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'reports', backend: 'analytics' },
     ],
   },
 });
@@ -162,56 +165,55 @@ const users = useBackendService<UserService>('auth', 'users');
 
 → [netron-react / Multi-backend](./netron/react.md#multi-backend-support).
 
-## Lokasi setiap fitur {#what-lives-where}
+## Apa berada di mana {#what-lives-where}
 
-| Yang Anda inginkan… | Gunakan |
-| -------------------- | ------- |
+| Anda menginginkan… | Gunakan |
+| ------------------ | ------- |
 | Tema, warna, tipografi | `@omnitron-dev/prism/theme` |
 | Kerangka dasbor / autentikasi / data-grid | `@omnitron-dev/prism/blocks` |
-| Tata letak sidebar + topbar | `@omnitron-dev/prism/layouts` |
-| Card / Table / Drawer / Form field | `@omnitron-dev/prism` atau `@omnitron-dev/prism/components` |
+| Tata letak bilah samping + bilah atas | `@omnitron-dev/prism/layouts` |
+| Kartu / Tabel / Drawer / Bidang formulir | `@omnitron-dev/prism` atau `@omnitron-dev/prism/components` |
 | Formulir berbasis skema | `@omnitron-dev/prism/forms` |
-| State UI persisten (sidebar terbuka, mode gelap) | `@omnitron-dev/prism/state` |
-| React hooks standar (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
+| State UI yang persisten (bilah samping terbuka, mode gelap) | `@omnitron-dev/prism/state` |
+| Hook React biasa (`useArray`, `useFocusTrap`, …) | `@omnitron-dev/prism/hooks` |
 | Pemanggilan RPC type-safe di dalam komponen | `useService` dari `@omnitron-dev/netron-react` |
 | Data langsung melalui WebSocket | `useSubscription` dari `@omnitron-dev/netron-react` |
-| Alur masuk + guard rute | `@omnitron-dev/netron-react/auth` + `<AuthGuard>` |
-| Pengaturan multi-backend | `MultiBackendProvider` dari `@omnitron-dev/netron-react` |
+| Alur masuk + penjaga rute | `@omnitron-dev/netron-react/auth` + `<AuthGuard>` |
+| Penyiapan multi-backend | `MultiBackendProvider` dari `@omnitron-dev/netron-react` |
 | Klien RPC mentah (tanpa React) | `createClient` dari `@omnitron-dev/netron-browser` |
-| Sinkronisasi autentikasi lintas tab | `AuthenticationClient` dari `@omnitron-dev/netron-browser` |
-| Cache, percobaan ulang, circuit breaker | `@omnitron-dev/netron-browser` (antarmuka HTTP fluent) / `@omnitron-dev/netron-http-core` |
+| Sinkronisasi autentikasi lintas-tab | `AuthenticationClient` dari `@omnitron-dev/netron-browser` |
+| Cache, coba ulang, circuit breaker | `@omnitron-dev/netron-browser` (antarmuka HTTP fluent) / `@omnitron-dev/netron-http-core` |
 
 ## Strategi bundel {#bundle-strategy}
 
 | Tahap | Tujuan bundel |
 | ----- | ------------- |
-| First paint (layar autentikasi) | Memuat layar autentikasi beserta provider-nya |
-| Shell terautentikasi | Menambahkan tata letak dasbor dan navigasi bersama setelah autentikasi |
+| Render awal (layar autentikasi) | Muat layar autentikasi beserta provider-nya |
+| Kerangka terautentikasi | Tambahkan tata letak dasbor dan navigasi bersama setelah autentikasi |
 | Halaman per rute | Lazy-load dengan `React.lazy()` dan ukur chunk rute yang dihasilkan |
-| Grafik / editor / peta | Memuat engine dan gaya bersama rute yang menggunakannya |
+| Bagan / editor / peta | Muat mesin dan gaya bersama rute yang menggunakannya |
 
-Named import dari root dan `@omnitron-dev/prism/components` membuang modul
-yang tidak digunakan. Subpath publik seperti `components/card`, `components/chart`,
+Impor bernama dari root dan `@omnitron-dev/prism/components` membuang modul
+yang tidak terpakai. Subpath publik seperti `components/card`, `components/chart`,
 `components/map`, `components/editor`, dan `components/emoji-picker` juga
-tersedia untuk komposisi eksplisit dan lazy loading. Hanya ekspor yang dideklarasikan
-yang bersifat publik; tidak ada pemetaan wildcard dari setiap direktori sumber.
+tersedia untuk komposisi eksplisit dan pemuatan lambat (*lazy loading*). Hanya ekspor
+yang dideklarasikan yang bersifat publik; tidak ada pemetaan wildcard dari setiap direktori sumber.
 
-Impor entri CSS terdokumentasi milik setiap komponen bila diperlukan. CSS tetap berada
-di output produksi. Pemeriksaan arsip paket memverifikasi bahwa konsumen `Card`
-sederhana tidak mempertahankan engine opsional dan bahwa dependensi kalender, peta,
-serta stylesheet yang dipilih tetap ada. Pemeriksaan ini tidak menetapkan jaminan ukuran
-di seluruh aplikasi: ukur permintaan awal, chunk rute, dan peer dependency bersama
-pada build produksi yang sebenarnya.
+Impor entri CSS yang terdokumentasi untuk setiap komponen bila diperlukan. CSS tetap
+berada di output produksi. Pemeriksaan arsip paket memverifikasi bahwa konsumen `Card`
+sederhana tidak mempertahankan mesin opsional dan bahwa dependensi kalender, peta,
+serta stylesheet yang dipilih tetap ada. Ini tidak memberikan jaminan ukuran di seluruh aplikasi:
+ukur permintaan awal, chunk rute, dan dependensi peer bersama pada build produksi yang sebenarnya.
 
 ## Referensi produksi {#production-reference}
 
 Omnitron Console (`apps/omnitron/webapp/`) dibangun sepenuhnya
 dari ketiga paket ini. ~20 halaman, multi-backend, RBAC penuh,
-langganan waktu nyata, devtools — lihat
-[Console](../omnitron/console.md) untuk peta rute.
+langganan real-time, devtools — lihat
+[Console](../omnitron/console.md) untuk peta rutenya.
 
 ## Bacaan lanjutan {#read-on}
 
 - [Prism](./prism/index.md) — sistem desain secara mendalam
 - [netron-browser](./netron/browser.md) — klien transport
-- [netron-react](./netron/react.md) — React hooks
+- [netron-react](./netron/react.md) — hook React

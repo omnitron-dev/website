@@ -2,91 +2,94 @@
 sidebar_position: 3
 id: "it/titan/modules-system/module-discovery"
 slug: "/it/docs/titan/modules-system/module-discovery"
-title: "Individuazione dei moduli"
+title: "Rilevamento dei moduli"
 description: "Come i moduli vengono individuati, caricati e ordinati."
 locale: "it"
 canonicalId: "titan/modules-system/module-discovery"
-canonicalSha256: "eaa0af1eed0e4d59"
+canonicalSha256: "e7e1f87b73607e59"
 ---
 
-# Individuazione dei moduli {#module-discovery}
+# Rilevamento dei moduli {#module-discovery}
 
-L'individuazione dei moduli è **esplicita**. Titan non scansiona il filesystem
-alla ricerca di moduli all'avvio. Ogni modulo caricato dall'applicazione
-è raggiungibile dal grafo degli `imports` del modulo radice.
+Il rilevamento dei moduli è **esplicito per impostazione predefinita** in `Application.create(...)`.
+Ogni modulo caricato dall'applicazione è raggiungibile dal grafo `imports`
+del modulo radice, a meno che non si attivi il rilevamento sul filesystem tramite
+`autoDiscovery: true` / `scanPaths` o `app.discoverModules()` (nota che l'API
+semplice `titan()` abilita `autoDiscovery: true` per impostazione predefinita).
 
-## Il percorso di individuazione {#the-discovery-walk}
+## Il percorso di rilevamento {#the-discovery-walk}
 
 Quando viene eseguito `Application.create(RootModule)`:
 
 1. Il modulo radice viene aggiunto al registro.
-2. Ogni `import` del modulo radice viene attraversato.
-3. Per ciascun modulo importato, vengono attraversati i relativi `import`.
-4. L'individuazione procede in ampiezza (breadth-first) finché non compaiono nuovi moduli.
+2. Viene esplorato ogni `import` del modulo radice.
+3. Per ogni modulo importato, vengono esplorati i relativi `import`.
+4. Il rilevamento prosegue in ampiezza finché non compaiono nuovi moduli.
 5. Ogni modulo univoco viene registrato esattamente una volta.
 
 Il risultato è un elenco di moduli ordinato topologicamente. I provider vengono
-registrati nel container in questo ordine in modo che le dipendenze precedano
-i componenti che ne dipendono.
+registrati nel container in questo ordine, così che le dipendenze precedano
+i dipendenti.
 
-## Perché è esplicita {#why-this-is-explicit}
+## Perché è esplicito {#why-this-is-explicit}
 
-L'alternativa — la scansione automatica del filesystem — presenta tre seri
+L'alternativa — la scansione automatica del filesystem — presenta tre gravi
 problemi:
 
-- **Sorprese.** Aggiungere un file nella directory sbagliata carica il codice
-  silenziosamente. Rinominare un file modifica il runtime in modi che `git diff`
+- **Sorprese.** Aggiungere un file nella directory sbagliata carica codice
+  silenziosamente. Rinominare un file altera il runtime in modi che `git diff`
   non mostra.
-- **Fragilità dei test.** I test che caricano un sottoinsieme parziale di moduli
-  divergono dalla produzione già all'avvio.
-- **Avvio lento.** L'attraversamento del filesystem scala male; gli import espliciti
-  hanno complessità O(moduli-effettivamente-caricati), non O(dimensione-del-repository).
+- **Fragilità dei test.** I test che caricano un insieme parziale di moduli
+  divergono dalla produzione all'avvio.
+- **Avvio lento.** Le esplorazioni del filesystem scalano male; gli import espliciti
+  sono O(moduli-effettivamente-caricati), non O(dimensione-del-repo).
 
-Il grafo esplicito richiede solo qualche riga in più di `imports: [...]` in
-cambio di un runtime che corrisponde esattamente a ciò che è scritto nel codice.
+Il grafo esplicito richiede solo poche righe in più di `imports: [...]` in
+cambio di un runtime che corrisponde esattamente a ciò che dice il codice.
 
 ## L'insieme registrato {#the-registered-set}
 
-Al termine dell'individuazione, il registro contiene:
+Dopo il rilevamento, il registro contiene:
 
-| Proprietà                                        | Tipo                  |
-| ------------------------------------------------ | --------------------- |
-| Riferimento alla classe del modulo               | `Function`            |
-| Nome del modulo (predefinito: nome della classe) | `string`              |
-| Versione del modulo (opzionale)                  | `string`              |
-| Flag statico o dinamico                          | `boolean`             |
-| Import risolti (dopo la deduplicazione)          | `IModule[]`           |
-| Provider risolti                                 | `Provider[]`          |
-| Export risolti                                   | `Token[]`             |
+| Proprietà                                        | Tipo         |
+| ------------------------------------------------ | ------------ |
+| Riferimento alla classe del modulo               | `Function`   |
+| Nome del modulo (predefinito: nome della classe) | `string`     |
+| Versione del modulo (opzionale)                  | `string`     |
+| Flag statico o dinamico                          | `boolean`    |
+| Import risolti (dopo la deduplicazione)          | `IModule[]`  |
+| Provider risolti                                 | `Provider[]` |
+| Export risolti                                   | `Token[]`    |
 
-È possibile ispezionarlo tramite l'evento `module:registered` oppure programmaticamente
-attraverso `app.modules`.
+È possibile ispezionarlo tramite l'evento `module:registered` oppure a livello
+programmatico attraverso `app.modules`.
 
 ## Rilevamento dei cicli {#detecting-cycles}
 
-Il percorso di individuazione rileva i cicli tra moduli. Un ciclo genera un'eccezione
-all'avvio mostrando il percorso completo del ciclo:
+Il percorso di rilevamento individua i cicli tra i moduli. Un ciclo genera
+un'eccezione all'avvio con il percorso completo del ciclo:
 
 ```
 Circular module dependency detected: AuthModule -> SessionModule -> UsersModule -> AuthModule
 ```
 
-(I cicli negli import dei moduli emergono come `TitanError`. I cicli di
-dipendenza a livello di provider all'interno del container DI generano invece un
-`CircularDependencyError` distinto da Nexus.)
+(I cicli di importazione tra moduli emergono come `TitanError`. I cicli di
+dipendenze a livello di provider all'interno del container DI sono un distinto
+`CircularDependencyError` proveniente da Nexus.)
 
-La soluzione è strutturale: estrai la parte condivisa in un terzo modulo
-oppure inverti una delle dipendenze (spesso tramite una callback o un'interfaccia).
+La soluzione è strutturale: estrarre la parte condivisa in un terzo modulo,
+oppure invertire una delle dipendenze (spesso tramite una callback o un'interfaccia).
 Consulta [Dipendenze circolari](../di/circular-dependencies.md).
 
 ## Caricamento lazy {#lazy-loading}
 
-Alcune applicazioni richiedono di caricare i moduli su richiesta (funzionalità di
-amministrazione distribuite in produzione che non devono essere eseguite a ogni avvio,
-integrazioni opzionali abilitate tramite feature flag).
+Alcune applicazioni richiedono di caricare i moduli su richiesta (funzionalità
+di amministrazione distribuite in produzione ma che non devono essere eseguite
+a ogni avvio, integrazioni opzionali abilitate tramite feature flag).
 
-Titan non dispone di un caricamento lazy integrato dei moduli a runtime. I
-pattern consigliati sono:
+Per la registrazione dinamica dei moduli dopo l'avvio, `Application` espone
+`app.registerDynamic(module)`. Per la selezione in fase di avvio, i pattern
+consigliati sono:
 
 - **Import condizionali.** Costruisci l'array `imports` del modulo radice
   in modo condizionale all'avvio:
@@ -100,8 +103,8 @@ pattern consigliati sono:
   ```
 
 - **Provider condizionali.** All'interno di un modulo, registra i provider
-  solo se è impostato un flag di configurazione, utilizzando il tipo `ConditionalProvider`
-  di Nexus:
+  solo se è impostato un flag di configurazione, utilizzando il tipo
+  `ConditionalProvider` di Nexus:
 
   ```typescript
   @Module({
@@ -117,13 +120,13 @@ pattern consigliati sono:
   export class BillingModule {}
   ```
 
-  I campi condizionali sono `condition` (un predicato su
+  I campi condizionali sono `condition` (un predicato sul
   `ResolutionContext`) e `fallback` (un provider utilizzato quando la
-  condizione è falsa). L'helper `createConditionalProvider` di
+  condizione è falsa). L'helper `createConditionalProvider` da
   `@omnitron-dev/titan/nexus` produce la stessa struttura.
 
-Queste scelte vengono determinate al momento della chiamata a `Application.create`. Il
-caricamento e lo scaricamento realmente dinamici a runtime sono una responsabilità multi-app;
-per questo scopo utilizza l'orchestratore Omnitron.
+Queste decisioni vengono prese al momento di `Application.create`. Il vero
+caricamento/scaricamento dinamico a runtime è una responsabilità multi-app;
+per quello utilizza l'orchestratore Omnitron.
 
-Consulta la sezione sulla [dependency injection](../di/overview.md) per la registrazione e la risoluzione dei provider.
+Consulta la [dependency injection](../di/overview.md) per la registrazione e la risoluzione dei provider.

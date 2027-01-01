@@ -49,7 +49,7 @@ A widget names a component in the site's trusted registry and passes serializabl
 <PrismExample example="doc-layout" hydrate="visible" />
 ```
 
-`PrismExample` is this website's wrapper around Prism's `ComponentExample`; it is not a built-in Lumen tag available in every project. Its source and preview come from the same example module. See [authoring](./authoring.md) for registration and source-display details.
+`PrismExample` is this website's wrapper around Lumen UI's `ComponentExample` (`@omnitron-dev/lumen-ui/blocks`); it is not a built-in Lumen tag available in every project. Its source and preview come from the same example module. See [authoring](./authoring.md) for registration and source-display details.
 
 ## The graph connects documents
 

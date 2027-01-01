@@ -3,49 +3,51 @@ sidebar_position: 2
 id: "tr/titan/application/lifecycle"
 slug: "/tr/docs/titan/application/lifecycle"
 title: "Yaşam Döngüsü"
-description: "OnInit, OnStart, OnStop, OnDestroy — her birinin ne zaman, hangi sırada tetiklendiği ve içine ne yazılması gerektiği."
+description: "OnInit, OnStart, OnStop, OnDestroy — her birinin ne zaman, hangi sırada tetiklendiği ve içlerine nelerin konacağı."
 locale: "tr"
 canonicalId: "titan/application/lifecycle"
-canonicalSha256: "a667f3c504f9638b"
+canonicalSha256: "fec13d8a70aa1a8c"
 ---
 
 # Yaşam Döngüsü {#lifecycle}
 
-Sağlayıcılar ve modüller, uygulama yaşam döngüsüne farklı kanca (hook)
-sözleşmeleri aracılığıyla katılır:
+Sağlayıcılar ve modüller, ayrı kanca (hook) sözleşmeleri aracılığıyla uygulama yaşam döngüsüne katılır:
 
-- **Sağlayıcılar (`@Injectable()` / `@Service()`)** — Nexus DI, başlatma
-  sırasında `onInit()` / `initialize()` / `@PostConstruct` ve sonlandırma
-  sırasında `onDestroy()` / `dispose()` / `@PreDestroy` kancalarını çağırır
-  (bir sağlayıcı hem `dispose()` hem de `onDestroy()` tanımlıyorsa **yalnızca
-  `dispose()` çalışır**). Nexus DI, sağlayıcılar üzerinde `onStart()` veya
-  `onStop()` **çağırmaz**.
+- **Sağlayıcılar (`@Injectable()` / `@Service()`)** — Nexus DI, başlatma sırasında
+  `onInit()` / `initialize()` / `@PostConstruct` kancalarını ve sonlandırma
+  sırasında `onDestroy()` / `dispose()` / `@PreDestroy` kancalarını çağırır (bir
+  sağlayıcı hem `dispose()` hem de `onDestroy()` tanımlarsa **yalnızca `dispose()`
+  çalışır**). Nexus DI, sağlayıcılar üzerinde `onStart()` veya `onStop()`
+  kancalarını **çağırmaz**.
 - **Modüller (`@Module` / `IModule`) ve `Application`** — Titan, kayıtlı
-  `@Module` sınıfları üzerinde `onRegister(app)`, `onStart(app)` ve
-  `onStop(app)` yöntemlerinin yanı sıra `app.onStart()` ve `app.onStop()` ile
-  kaydedilen geri çağrıları çalıştırır.
+  `@Module` sınıfları üzerinde `onRegister(app)`, `onStart(app)` ve `onStop(app)`
+  yöntemlerini; ayrıca `app.onStart()` ve `app.onStop()` ile kaydedilen geri
+  çağırma (callback) işlevlerini çağırır.
 
 ## Dört kanca {#the-four-hooks}
 
 | Arayüz / Kanca | Yöntem | Sahibi | Ne zaman tetiklenir |
-| -------------- | ------ | ------ | ------------------- |
-| `OnInit` | `onInit()` / `initialize()` | Sağlayıcılar (`@Injectable` / `@Service`) | Kapsayıcı sağlayıcıyı çözümledikten sonra; modül `onStart` öncesinde |
-| `IModule` (`OnStart`) | `onStart(app)` | `@Module` sınıfları ve `app.onStart()` | Erken (eager) sağlayıcı `onInit` aşamasından sonra; uygulama çalışıyor durumuna geçtiğinde (`onRegister(app)` daha önce kayıt sırasında çalışır) |
-| `IModule` (`OnStop`) | `onStop(app)` | `@Module` sınıfları ve `app.onStop()` | `app.stop()` çalıştığında; **ters** modül bağımlılık sırasıyla |
-| `OnDestroy` | `onDestroy()` / `dispose()` | Sağlayıcılar (`@Injectable` / `@Service`) | Son DI kapsayıcısı sonlandırma aşaması; `onStop` sonrasında |
+| ---------------- | ------ | ----- | ---------- |
+| `OnInit` | `onInit()` / `initialize()` | Sağlayıcılar (`@Injectable` / `@Service`) | Kapsayıcı (container) sağlayıcıyı çözümledikten sonra (erken singleton'lar `Application.create()` sırasında çalışır); modül `onStart` kancasından önce |
+| `IModule` (`OnStart`) | `onStart(app)` | `@Module` sınıfları ve `app.onStart()` | `app.start()` sırasında modül bağımlılık sırasıyla ardışık olarak (`onRegister(app)` daha önce kayıt sırasında çalışır) |
+| `OnDestroy` | `onDestroy()` / `dispose()` | Sağlayıcılar (`@Injectable` / `@Service`) | `app.stop()` sırasında modül `onStop` / `onDestroy` kancalarından **önce** (böylece modül sahipliğindeki havuzlar açıkken sağlayıcılar işlerini boşaltabilir) |
+| `IModule` (`OnStop`) | `onStop(app)` | `@Module` sınıfları ve `app.onStop()` | `app.stop()` sırasında sağlayıcı imhasından (`destroyInstances()`) **sonra**, **ters** modül bağımlılık sırasıyla ardışık olarak; ardından Netron durdurma ve temizleme işlemleri gelir |
 
-Aşağıdaki diyagram, kanca aşamalarını genel `ApplicationState` eksenine göre
-(`created → starting → started → stopping → stopped` ve ek olarak `failed`)
-gösterir. `onInit`, `starting` geçişi içinde çalışır (çoğunlukla erken
-başlatma sırasında — bkz. [Önyükleme](./bootstrap.md)):
+Aşağıdaki diyagram, kanca aşamalarını herkese açık `ApplicationState` ekseni
+(`created → starting → started → stopping → stopped` ve ayrıca `failed`)
+üzerinde göstermektedir. Erken (eager) sağlayıcı `onInit` kancası
+`Application.create()` sırasında çalışır (kalan başlatmalar `start()` sırasında
+tamamlanır); `stop()` sırasında ise Titan şu sırayı izler: `app.onStop`
+kancaları → kapatma görevleri → sağlayıcı `onDestroy` / `dispose` → modül
+`onStop` / `onDestroy` → Netron durdurma → temizlik:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Created: Application.create()
+  [*] --> Created: Application.create() (eager onInit)
   Created --> Starting: app.start()
-  Starting --> Started: onInit then onStart (dep order)
+  Starting --> Started: module onStart (dep order) + app.onStart
   Started --> Stopping: app.stop() | signal
-  Stopping --> Stopped: onStop (reverse) + onDestroy
+  Stopping --> Stopped: app.onStop → provider onDestroy → module onStop (reverse)
   Stopped --> [*]
   Starting --> Failed: hook throws
   Started --> Failed: uncaught
@@ -57,29 +59,30 @@ import type { OnInit, OnStart, OnStop, OnDestroy } from '@omnitron-dev/titan/app
 ```
 
 Yalnızca ihtiyacınız olanları uygulayın. Hiçbir kancası olmayan bir sağlayıcı
-sorun değildir — oluşturulur ve kullanılır; onun için herhangi bir yaşam
-döngüsü kodu çalışmaz.
+da sorunsuz çalışır — oluşturulur ve kullanılır; onun için herhangi bir yaşam
+döngüsü kodu çalıştırılmaz.
 
 ## Hangisini ne zaman kullanmalı {#when-to-use-which}
 
-- **`onInit` (sağlayıcı)** — *yapıcınızın (constructor) tüketicilerinin*
-  bağımlı olduğu durumu üreten işler. Önbellek ısıtma, şema doğrulama,
-  çözücü (decoder) ön derlemesi. Size bağımlı olan herhangi bir sağlayıcı
-  *kendi* `onInit` aşamasını tamamlayamadan önce çalışır.
+- **`onInit` (sağlayıcı)** — *yapıcınızı (constructor) tüketen bileşenlerin*
+  bağımlı olduğu durumu üreten işler. Önbellek ısıtma, şema doğrulama, çözücü
+  (decoder) ön derleme. Size bağımlı olan herhangi bir sağlayıcı *kendi*
+  `onInit` aşamasını tamamlamadan önce çalışır.
 - **`onStart` (`@Module` / `app.onStart`)** — DI bağlantıları tamamlandıktan
-  sonra harici kaynakları açan veya arka plan etkinliğini başlatan işler.
-  Veritabanı bağlantı havuzu, redis istemcisi, zamanlanmış görev kaydı,
-  dosya izleyici.
-- **`onStop` (`@Module` / `app.onStop`)** — `onStart` aşamasının açtıklarını
-  kapatın. Devam eden (in-flight) işleri boşaltın. Zamanlayıcıları iptal edin.
-- **`onDestroy` / `dispose` (sağlayıcı)** — kapsayıcı sonlandırılırken
-  yapılan son kaynak temizliği. Tamponları boşaltın, tanıtıcıları (handles)
-  kapatın. **Burada yeni iş başlatmayın.**
+  sonra harici kaynakları açan veya arka plan etkinliklerini başlatan işler.
+  Veritabanı bağlantı havuzu, Redis istemcisi, zamanlanmış görev kaydı, dosya
+  izleyici.
+- **`onStop` (`@Module` / `app.onStop`)** — `onStart` aşamasında açılanları
+  kapatın. Devam eden işleri tamamlayıp boşaltın (drain). Zamanlayıcıları iptal
+  edin.
+- **`onDestroy` / `dispose` (sağlayıcı)** — kapsayıcı imhası sırasında son
+  kaynak temizliği. Tamponları (buffer) boşaltın, tanıtıcıları (handle) kapatın.
+  **Burada yeni bir iş başlatmayın.**
 
 ## Kanca imzaları {#hook-signatures}
 
-Sağlayıcılar `onInit()` / `onDestroy()` (veya `@PostConstruct` /
-`@PreDestroy`) uygular:
+Sağlayıcılar `onInit()` / `onDestroy()` (veya `@PostConstruct` / `@PreDestroy`)
+uygular:
 
 ```typescript
 import { Module, Service } from '@omnitron-dev/titan';
@@ -115,14 +118,14 @@ export class UsersModule implements IModule {
 }
 ```
 
-Tüm kanca yöntemleri `async` olabilir. Çatı her birini bekler. Sağlayıcı
-kancaları argüman almaz; modülün `onRegister` / `onStart` / `onStop` kancaları
-`IApplication` örneğini alır.
+Tüm kanca yöntemleri `async` olabilir. Çatı (framework) her birini bekler.
+Sağlayıcı kancaları argüman almaz; modül `onRegister` / `onStart` / `onStop`
+kancaları ise `IApplication` örneğini alır.
 
-## Dekoratör ile işaretlenen kancalar {#decorator-marked-hooks}
+## Dekoratörle işaretlenmiş kancalar {#decorator-marked-hooks}
 
-`OnInit` ve `OnDestroy` için dekoratör karşılıkları `@PostConstruct` ve
-`@PreDestroy` şeklindedir:
+`OnInit` ve `OnDestroy` arayüzlerinin dekoratör karşılıkları `@PostConstruct` ve
+`@PreDestroy` dekoratörleridir:
 
 ```typescript
 import { Service, PostConstruct, PreDestroy } from '@omnitron-dev/titan';
@@ -137,18 +140,18 @@ export class UsersService {
 }
 ```
 
-`@PostConstruct`, `OnInit.onInit()` ile eşdeğerdir; `@PreDestroy`,
+`@PostConstruct`, `OnInit.onInit()` ile eşdeğerdir; `@PreDestroy` ise
 `OnDestroy.onDestroy()` ile eşdeğerdir (unutmayın: bir sağlayıcı `dispose()`
-tanımlıyorsa Nexus DI, `onDestroy()` yerine `dispose()` yöntemini çağırır).
-Modül başlatma/durdurma aşamaları için `@Module` sınıfınızda `onStart(app)` /
-`onStop(app)` uygulayın (veya `app.onStart()` / `app.onStop()` kaydedin) —
-bunların dekoratör karşılıkları yoktur ve `@Injectable()` ya da `@Service()`
-sağlayıcılarındaki `onStart` / `onStop` yöntemleri Nexus DI tarafından
-çağrılmaz.
+tanımlarsa Nexus DI, `onDestroy()` yerine `dispose()` yöntemini çağırır). Modül
+başlatma/durdurma aşamaları için `@Module` sınıfınızda `onStart(app)` /
+`onStop(app)` yöntemlerini uygulayın (veya `app.onStart()` / `app.onStop()`
+kaydedin) — bunların dekoratör karşılıkları yoktur ve `@Injectable()` veya
+`@Service()` sağlayıcılarındaki `onStart` / `onStop` yöntemleri Nexus DI
+tarafından çağrılmaz.
 
 ## Bağımlılık sırası garantileri {#dependency-order-guarantees}
 
-Verilen yapı için:
+Şu yapı verildiğinde:
 
 ```
 A   (no deps)
@@ -161,34 +164,36 @@ Yaşam döngüsü sırası şöyledir:
 
 | Aşama | Sıra |
 | ----- | ---- |
-| `onInit` | `A`, ardından paralel olarak `B` ve `D`, ardından `C` |
-| `onStart` | `onInit` ile aynı |
-| `onStop` | `C`, ardından paralel olarak `B` ve `D`, ardından `A` |
-| `onDestroy` | Ters sıra; aşamalı koordinasyon — bkz. [Kapatma](./shutdown.md) |
+| `onInit` (sağlayıcılar) | Topolojik bağımlılık sırası (önce `A`, ardından `A`'dan sonra `B` ve `D`, sonra `B`'den sonra `C`) |
+| `onStart` (modüller) | **Ardışık** topolojik modül sırası (`A`, sonra `B`, `D`, `C`) |
+| `onDestroy` / `dispose` (sağlayıcılar) | Modül `onStop` kancasından **önce** çalışır; böylece işlerini boşaltan sağlayıcılar modül sahipliğindeki havuzları hâlâ kullanabilir |
+| `onStop` / `onDestroy` (modüller) | **Ardışık** ters topolojik modül sırası (`C`, `D`, `B`, sonra `A`) |
 
-**Garanti.** Yapıcınızın bağımlı olduğu her sağlayıcı `onInit` aşamasını
-tamamlamadan sizin `onInit` kancanız çağrılmaz. Yapıcınızın bağımlı olduğu
-herhangi bir sağlayıcının `onStop` kancası çağrılmadan önce sizin `onStop`
-kancanız çağrılır.
+**Garanti.** Sağlayıcınızın `onInit` kancası, yapıcınızın (constructor) bağımlı
+olduğu tüm sağlayıcılar kendi `onInit` aşamalarını tamamlayana kadar çağrılmaz.
+Kapanış sırasında, modüller ters bağımlılık sırasıyla `onStop` kancasını
+çalıştırmadan önce DI sağlayıcıları imha edilir ve modül kancaları ardışık
+olarak yürütülür (kardeş modüller hiçbir zaman birbiriyle yarış durumuna
+girmez).
 
 ## Hata semantiği {#failure-semantics}
 
 - **`onInit` veya `onStart` içinde hata** — başlatma iptal edilir. `onStart`
-  aşamasını zaten tamamlamış olan modüller ters sırada `onStop` aracılığıyla
-  geri alınır, kapsayıcı sonlandırılır, uygulama `Failed` durumuna geçer ve
-  `start()` kaynak hatayla reddedilir (modül hataları, modül adı ve başarısız
+  aşamasını hâlihazırda tamamlamış modüller ters sırada kendi `onStop` kancaları
+  üzerinden geri alınır, kapsayıcı imha edilir, uygulama `Failed` durumuna geçer
+  ve `start()` kaynak hatayla reddedilir (modül hataları, modül adı ve başarısız
   olan aşama ile sarmalanır).
-- **`onStop` içinde hata** — kapatma devam eder. Hata, başarısız olan
+- **`onStop` içinde hata** — kapanış devam eder. Hata, başarısız olan
   sağlayıcının adıyla günlüğe kaydedilir; bir sonraki sağlayıcının `onStop`
-  kancası çalışır. Başarısız bir `onStop`, diğer sağlayıcılar tarafından
-  tutulan kaynakları sahipsiz bırakmamalıdır.
-- **`onDestroy` içinde hata** — `onStop` ile aynıdır. Aşamalı kapatma her
-  koşulda kesin bir zaman aşımına sahiptir; bkz. [Kapatma](./shutdown.md).
+  kancası çalıştırılır. Başarısız bir `onStop`, diğer sağlayıcıların tuttuğu
+  kaynakları ortada bırakmamalıdır.
+- **`onDestroy` içinde hata** — `onStop` ile aynıdır. Aşamalı kapanış her
+  durumda kesin bir zaman aşımına sahiptir; bkz. [Kapanış](./shutdown.md).
 
 ## Uygulama düzeyinde yaşam döngüsü kancaları {#application-level-lifecycle-hooks}
 
-`IApplication` arayüzü ayrıca özel amaçlı kancalar (bir sağlayıcıya bağlı
-olmayan) için basit kayıt yöntemleri de sunar:
+`IApplication` arayüzü ayrıca (bir sağlayıcıya bağlı olmayan) duruma özel
+kancalar için basit kayıt yöntemleri sunar:
 
 ```typescript
 app.onStart(async () => { /* runs during start */ });
@@ -196,29 +201,29 @@ app.onStop(async () => { /* runs during stop */ });
 app.onError((err) => { /* observe lifecycle errors */ });
 ```
 
-Bunlar, tek bir modüle ait olmayan uygulama düzeyindeki kurulumlar (ör.
+Bunlar, tek bir modüle ait olmayan uygulama düzeyindeki kurulumlar (örneğin
 üçüncü taraf bir SDK bağlamak) için kullanışlıdır.
 
-## Anti-kalıplar {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
 - **Yaşam döngüsü kancalarında uyku (sleep) döngüleri.** Kendinizi
   `while (!this.ready) await sleep(100)` yazarken buluyorsanız bağımlılığı
   tersine çeviriyorsunuz demektir. Hazır olma durumunu üreten bileşeni bu
-  sağlayıcının bir bağımlılığı yapın; çatı sıralamayı sizin yerinize
-  halledecektir.
+  sağlayıcının bir bağımlılığı hâline getirin; çatı sıralamayı sizin yerinize
+  yapacaktır.
 - **`onInit` içinde sağlayıcılar arası durum erişimi.** `onInit` sırasında
-  başka bir sağlayıcının durumunu okumak tanımsız davranıştır — diğer
-  sağlayıcı henüz kendi `onInit` aşamasını bitirmemiş olabilir. Zorunluysa
-  sağlayıcılar arası durum için `onStart` kullanın.
-- **Yeniden denenebilir koşullar için hata fırlatma.** Fırlatılan bir hata
-  başlatmayı iptal eder. Açılışta bir veritabanı kısa süreliğine erişilemez
-  durumdaysa, sürecin çökmesi yerine `onStart` içinde geri çekilme (backoff)
-  ile yeniden deneme yapmalısınız (`@omnitron-dev/titan/utils` içindeki
+  başka bir sağlayıcının durumunu okumak tanımsız davranıştır — diğer sağlayıcı
+  kendi `onInit` aşamasını henüz tamamlamamış olabilir. Sağlayıcılar arası
+  durum gerekiyorsa `onStart` kullanın.
+- **Yeniden denenebilir koşullar için hata fırlatmak.** Fırlatılan bir hata
+  başlatmayı iptal eder. Başlangıçta bir veritabanına kısa süreli erişilemiyorsa
+  sürecin çökmesini değil, `onStart` içinde geri çekilmeli (backoff) yeniden
+  deneme yapılmasını istersiniz (`@omnitron-dev/titan/utils` içindeki
   `computeBackoff` yardımcısını kullanın).
-- **Bağımsız kapatma koordinasyonu.** Çalışanları (workers) `Application`
-  dışında çalıştırırken doğrudan `@omnitron-dev/titan/lifecycle` içindeki
+- **Bağımsız kapanış koordinasyonu.** İşçileri (worker) `Application` dışında
+  çalıştırırken doğrudan `@omnitron-dev/titan/lifecycle` içindeki
   `LifecycleController` sınıfını kullanın — bkz.
-  [Düzgün Kapatma](./shutdown.md#standalone-lifecycle-controller).
-- **`onStop` aşamasını unutmak.** `onStart` içinde açtığınız her şey `onStop`
-  içinde kapatılmalıdır. Çatı dosya tanımlayıcılarını (file descriptors),
-  soketleri veya zamanlayıcı tanıtıcılarını sizin yerinize serbest bırakamaz.
+  [Düzgün Kapanış](./shutdown.md#standalone-lifecycle-controller).
+- **`onStop` kancasını unutmak.** `onStart` içinde açtığınız her şey `onStop`
+  içinde kapatılmalıdır. Çatı dosya tanımlayıcılarını, soketleri veya
+  zamanlayıcı tanıtıcılarını sizin yerinize serbest bırakamaz.

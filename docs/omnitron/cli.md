@@ -89,8 +89,8 @@ when piped into another process. Check both the JSON result and the exit status.
 | ----- | -------- |
 | **Daemon lifecycle** | `up`, `down`, `ping`, `kill` |
 | **Backend installation and replacement** | `backend status`, `backend install`, `backend installation`, `backend launcher`, `backend select`, `backend upgrade`, `backend abort`, `backend recover`, `backend schema`, `backend guardian`, `backend owner-reconcile prepare`, `backend owner-reconcile acknowledge` |
-| **Local runtime updates** | `runtime verify`, `runtime update prepare`, `runtime update apply`, `runtime update status`, `runtime update reconcile`, `runtime update recover`, `runtime update reserve`, `runtime update discard` |
-| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition` |
+| **Local runtime updates** | `runtime verify`, `runtime update prepare`, `runtime update apply`, `runtime update status`, `runtime update reconcile`, `runtime update recover`, `runtime update resume-apps`, `runtime update reserve`, `runtime update discard` |
+| **OS supervision** | `service install`, `service uninstall`, `service status`, `service publish-system-plan`, `service system-pair`, `service system-delivery`, `service system-preview`, `service system-transition`, `service inspect-stage-fence`, `service recover-stage-fence`, `service recover-installation` |
 | **Controller builds & releases** | `release build`, `release plan-build`, `release builds [project]`, `release job <id> --follow`, `release stop-build <id>`, `release list`, `release status`, `release show`, `release attest`, `release push`, `release pull`, `release prune`, `release capture-source`, `release preflight` |
 | **Release admission** | `stack check-release <project> <stack> <id>` |
 | **Development SDK** | `sdk init`, `sdk dev`, `sdk status`, `sdk reattest`, `sdk prepare`, `sdk reconcile`, `sdk adopt`, `sdk registry`, `sdk vendored`, `sdk recover` |
@@ -109,7 +109,7 @@ when piped into another process. Check both the JSON result and the exit status.
 | **Secrets** | `secret set`, `secret get`, `secret list`, `secret delete`, `secret generate`, `secret copy`, `secret rotate-rpcauth`, `secret sync-probe-netrc` |
 | **Deployment** | `deploy [project]`, `deploy build` |
 | **Infrastructure & ingress** | `infra up`, `infra down`, `infra status` (`ps`), `infra logs`, `infra psql`, `infra redis-cli`, `infra migrate`, `infra reset`, `infra inspect`, `infra ingress`, `host-config`, `retained-bindings` |
-| **Pipelines** | `pipeline check`, `pipeline list`, `pipeline show`, `pipeline save`, `pipeline prepare`, `pipeline start`, `pipeline resume`, `pipeline reconcile`, `pipeline run`, `pipeline status`, `pipeline cancel`, `pipeline physical-restore`, `pipeline qualify-recovery` |
+| **Pipelines** | `pipeline check`, `pipeline list`, `pipeline show`, `pipeline save`, `pipeline start`, `pipeline resume`, `pipeline reconcile`, `pipeline run` (`--prepare`), `pipeline status`, `pipeline cancel`, `pipeline physical-restore`, `pipeline qualify-recovery` |
 | **Backup** | `backup create`, `backup full`, `backup artifact`, `backup list`, `backup restore`, `backup schedule`, `backup schedules`, `backup unschedule`, `backup operations`, `backup reconcile`, `backup cancel`, `backup acknowledge` |
 | **Kubernetes** | `k8s pods`, `k8s deploy scale` |
 | **Nodes** | `node list`, `node add`, `node update`, `node remove`, `node check`, `node reconcile`, `node ssh-keys`, [`node alert-drill`](./observability.md#alert-drill) |
@@ -154,22 +154,23 @@ unknown or mismatched. Direct `up` and `down` require a standalone installation.
 ## Backend replacement {#backend-replacement}
 
 `backend status --json` reports whether the running daemon supports resident
-execution. `backend upgrade <sealed-dist> --check` validates a candidate and
+execution. `backend upgrade <sealed-dist> [--from-check <file>] --check` validates a candidate and
 rollback artifact. Without `--check` it replaces only a resident-mode backend.
 `backend abort <checkpoint>` cancels preparation before retirement;
 `backend recover <checkpoint>` refuses to preempt an unrelated live backend; it can reconcile a verified successor when startup-selection publication was interrupted.
 Pass `--check` (`omnitron --json backend recover <checkpoint> --check`) for a
 read-only inspection of an interrupted activation while the public backend API is
 unavailable; `--check` never grants control, writes receipts or starts a backend.
-For a managed macOS user installation whose restored prepared source published a
-ready certificate and then exited under an `unconfirmed` hold, run
-`omnitron --json backend recover --certified-source --check` to inspect the
-certified record and `omnitron --json backend recover --certified-source --review <sha256>`
-to authorize same-release continuation without combining it with a checkpoint
-argument or other recovery flags. Passing `--review` with a positional checkpoint
-is rejected so an inspection cannot accidentally execute recovery.
+Executing a reviewed recovery (`--review <sha256>`) requires an explicit mode:
+`--certified-source` (no checkpoint; for a managed macOS user installation whose
+restored prepared source published a ready certificate and then exited under an
+`unconfirmed` hold), `--current-state` (no checkpoint), or
+`--certified-candidate` (which requires both a positional `<checkpoint>` and
+either `--check` or `--review <sha256>`). Passing `--review` with a bare
+positional `<checkpoint>` without `--certified-candidate` is rejected so an
+inspection cannot accidentally execute recovery.
 
-`omnitron backend install <sealed-runtime>` copies a verified release into permanent storage without activation. `omnitron backend installation --json` reports its startup selection and unfinished activation. `omnitron backend select <sha256>` selects an installed release only while the backend and execution owner are stopped. Running installations use `backend upgrade`; it commits the selection after readiness and preserves the rollback. The stable launcher is `$OMNITRON_HOME/runtime/bin/omnitron`.
+`omnitron backend install <sealed-runtime>` copies a verified release into permanent storage without activation. `omnitron backend installation [--recovery] --json` reports its startup selection, unfinished activation, and (with `--recovery`) recovery records. `omnitron backend select <sha256>` selects an installed release only while the backend and execution owner are stopped. Running installations use `backend upgrade`; it commits the selection after readiness and preserves the rollback. The stable launcher is `$OMNITRON_HOME/runtime/bin/omnitron`.
 
 The launcher follows the selected CLI while retaining the separate management bootstrap for recovery. If a previous update left the launcher on an older release, run `omnitron backend launcher --json` with the current CLI. This verifies the selected installed runtime and atomically refreshes the launcher under the installation lock. It does not select a different backend or restart services or applications, and refuses an unfinished activation. Routine help and version calls read the private selection without repeating full backend artifact admission; backend starts and transitions still verify the complete sealed runtime.
 
@@ -195,7 +196,7 @@ A standalone upgrade takes a fresh admission in that command; a separate `--chec
 is inspection, not a persistent approval. Fleet and local-sync plans retain their
 reviewed authority across calls.
 
-For supported independent services, `omnitron backend guardian prepare <sealed-runtime>` records a private transition plan. `omnitron backend guardian apply <plan>` applies or resumes it while retaining the execution owner and application processes. The existing backend release is restored under the updated guardian.
+For supported independent services, `omnitron backend guardian prepare <sealed-runtime> [--recovery-checkpoint <file>]` records a private transition plan. `omnitron backend guardian apply <plan> [--check]` validates or applies/resumes it while retaining the execution owner and application processes. The existing backend release is restored under the updated guardian.
 
 `omnitron backend schema prepare <sealed-runtime>` reads the master database and saves a plan for explicitly reviewed compatible additions. `omnitron backend schema apply <plan>` applies or resumes it under the shared migration lock. After rollback, `prepare <sealed-runtime> --from-plan <applied-plan>` binds the same already-applied expansion to a corrected candidate, checking the original runtimes and exact database history. `omnitron backend upgrade <sealed-dist> --schema-plan <plan>` requires that exact applied plan for an upgrade or rollback between its two sealed releases. Legacy bridges, changed definitions, foreign databases and local node schema transitions are refused.
 
@@ -275,8 +276,9 @@ owns a reviewed transition of local supervision, Console and the recorded stacks
 | `omnitron runtime update status [digest]` | Read the durable receipt offline. Supplying a digest also checks the installed candidate. |
 | `omnitron runtime update reconcile <digest>` | Accept a fully observed serving candidate without stopping, starting or replaying an operation |
 | `omnitron runtime update recover <digest>` | Release interrupted admission before shutdown, or restore and inspect the previous installation after a process transition |
-| `omnitron runtime update reserve <directory>` | Register a temporary build workspace under the local cleanup lock before building |
-| `omnitron runtime update discard <directory>` | Release and remove a registered temporary build workspace once no longer needed |
+| `omnitron runtime update resume-apps <digest> <project> <stack> [--review <sha256>]` | Preview or resume applications deferred after a runtime update against its recorded plan digest |
+| `omnitron runtime update reserve` | Preallocate the candidate Console container without stopping running services |
+| `omnitron runtime update discard` | Release an unused Console container reservation recorded by this instance |
 
 Set `OMNITRON_UPDATE_PROGRESS=1` to emit newline-delimited progress events on
 stderr during `omnitron --json runtime update`. For an unchanged development
@@ -533,7 +535,7 @@ exits nonzero on refusal.
 | --- | --- |
 | `--infrastructure <mode>` | `preserve`: review an application restart on the same owner and retained containers |
 | `--add-application <name>` | With `--infrastructure preserve`, review adding one independent application (no startup dependencies or migrations) on a recipient supporting `stoppedStackReconciliation` |
-| `--return-expansion <digest>` | With `--infrastructure preserve` and `--deployment-review`, review returning from a single-application expansion |
+| `--return-expansion <digest>` | With `--infrastructure preserve`, review returning from a single-application expansion (pass the resulting review to `stack start --deployment-review <digest>`) |
 | `--prepared <digest>` | Recheck an exact prepared replacement source |
 | `--recovery-release <id>` | Review a return release qualified for writes on the migrated schema |
 | `--recovery-run <uuid>` | Native qualification run ID for the recovery release |
@@ -568,7 +570,9 @@ separate responsibilities.
 | `omnitron service publish-system-plan <previous-record> <target-record>` | The dedicated Linux service account publishes its checked supervision record and retains the predecessor. |
 | `omnitron service system-pair <action>` | The host administrator reviews, installs or starts the dedicated systemd pair. Install and start require the exact review. |
 | `omnitron service system-preview --account <name> --instance <path> --state <path> --baseline <digest> --target <digest> --project <name> --stack <name>` | Reads both retained runtime previews under the dedicated Linux service identity. |
-| `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`); `--recovery-review` also accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator. |
+| `omnitron service system-transition <operation>` | Supervises a reviewed systemd pair transition (`prepare`, `apply`, `recover`, `observe-prepare`, `observe`, `reconcile`, `review-forward`, `resume-forward`, `verify-forward`); `--recovery-review` also accepts the SHA-256 of a preceding `prepared.json` when replacing an incompatible refused direct operator. |
+| `omnitron service inspect-stage-fence` / `recover-stage-fence` | Inspect or recover a legacy passive staging fence during a Linux system delivery transition |
+| `omnitron service recover-installation` | Inspect or recover an interrupted OS service installation |
 | `omnitron service uninstall` | Stop the supervised daemon and remove the service |
 | `omnitron service status` | Whether the OS is supervising, and what it reports |
 
@@ -832,7 +836,7 @@ loaded configuration; reload it after editing project configuration files.
 | `omnitron host-config attest <profile>` and `omnitron host-config receive <ticket>` | Attest an installed private configuration and authorize a short-lived passive installation on the Linux recipient. |
 | `omnitron stack install-host-configs <project> <stack>` | Install the reviewed host configurations using the recipient’s ticket. |
 | `omnitron stack verify-wallet-addresses <project> <stack>` | Check issued Monero mainnet subaddresses against a wallet using salted fingerprints read from standard input. |
-| `omnitron stack select-placement <project> <stack> [--from-node <id>] [--preflight] [--previous-declaration-commit <sha>] [--restore-registration]` | Review a stopped stack’s release and recipient. Passing the returned digest to `--review` records that placement (confirm launches with `stack confirm-start --journal-run <ids...>`). |
+| `omnitron stack select-placement <project> <stack> --from-node <id> [--release <id>] [--prepared <digest>] [--preflight] [--previous-declaration-commit <sha>] [--restore-registration]` | Review a stopped stack’s release and recipient. Passing the returned digest to `--review` records that placement (confirm launches with `stack confirm-start --journal-run <ids...>`). |
 
 A placement decision identifies the destination. Verify runtime health and application data after launch. [Release lifecycle](./releases.md)
 
@@ -925,6 +929,7 @@ Tail logs. Omit `[app]` to read the daemon's own log.
 | `-l, --level <lvl>` | A minimum severity for `trace`, `debug`, `info`, `warn`, `error` or `fatal`. Use `unknown` or an application-defined level for an exact match. |
 | `-g, --grep <pattern>` | Filter by message regex |
 | `--file` | Read from log files (auto-fallback when daemon offline) |
+| `--status` | Show local capture, durable queue and database commit status |
 | `--node <name-or-id>` | Read replicated records from one registered remote node; never falls back to local files |
 
 Use the full application handle for production diagnostics:
@@ -1314,11 +1319,11 @@ Direct infrastructure mutations require a standalone installation. For projects 
 | `omnitron pipeline list` | List all pipelines |
 | `omnitron pipeline show <id>` | Inspect one definition and its current revision |
 | `omnitron pipeline save <file> [--id <id> --expected-revision <sha256>]` | Create a JSON definition, or replace its reviewed revision without overwriting concurrent edits |
-| `omnitron pipeline prepare <id> --run-id <uuid> [--params-file <file>]` | Persist a stable reviewed request without executing it |
+| `omnitron pipeline run <id> --prepare [--run-id <uuid>] [--expected-revision <sha256>] [--params-file <file>]` | Persist a stable reviewed request without executing it |
 | `omnitron pipeline start <runId> --expected-digest <sha256>` | Claim and start a prepared request once |
 | `omnitron pipeline resume <runId> --expected-digest <sha256>` | Continue a reviewed checkpoint without replaying completed work |
 | `omnitron pipeline reconcile <runId>` | Inspect remote launch receipts without dispatching new work |
-| `omnitron pipeline run <id> [--params-file <file>]` | Read the current revision and submit it for execution |
+| `omnitron pipeline run <id> [--run-id <uuid>] [--expected-revision <sha256>] [--params-file <file>]` | Read the current revision and submit it for execution |
 | `omnitron pipeline status <runId> [--json] [--output] [--shell-receipt [sha256]]` | Inspect steps, attempts, status, retained output and optional shell receipt verification |
 | `omnitron pipeline cancel <runId>` | Request cancellation and await the owned execution |
 
@@ -1638,9 +1643,8 @@ outcome is not a rollback. Inspect `omnitron --json webapp status` before retryi
 | Code | Meaning |
 | ---- | ------- |
 | `0`  | Success |
-| `1`  | General failure (RPC error, config error, failed gate or blocker) |
-| `2`  | Daemon not reachable, `JSON_OUTPUT_UNSUPPORTED`, `migrate verify` checksum mismatch, or incomplete `stack diagnose` / `release status` evidence |
-| `3`  | Authorization failed |
+| `1`  | General failure (daemon unreachable, authorization/RPC error, config error, failed gate or blocker) |
+| `2`  | `JSON_OUTPUT_UNSUPPORTED`, `migrate verify` checksum mismatch, unavailable `OmnitronCluster` on `cluster status`, or incomplete `stack diagnose` / `release status` evidence |
 | `130` | Interrupted by `Ctrl+C` (`SIGINT`) |
 
 Combined with `--json` output, this is enough to drive any CI or
@@ -1694,10 +1698,11 @@ The operation is available to viewers and bounded by node, archive and time limi
 | `omnitron fleet rollout apply <id>` | Starts the reviewed managed backend update in the planned order. |
 | `omnitron fleet rollout status [id]` | Reads the saved plan and each server's result. Use `--wait` to follow it. |
 | `omnitron fleet rollout reconcile <id> [--superseded-by <commit>]` | Checks an uncertain result against current node evidence (use `--superseded-by` when reconciling against a newer sealed commit). |
+| `omnitron fleet rollout import-receiver-catalog\|import-receiver\|receiver\|delivery-import\|delivery\|delivery-recipient\|inspect-stage-fence\|recover-stage-fence` | Enrolled Linux system delivery, receiver admission and passive stage-fence recovery commands. See [Linux system delivery](./cluster.md#linux-system-delivery). |
 | `omnitron fleet publish-assets [node-id] [--local] --request <file>` | Retains immutable static asset pools across releases on a remote node or locally (`--local`). See [Immutable static asset pools](./releases.md#immutable-static-asset-pools). |
 | `omnitron retained-bindings identity\|approve\|apply\|revoke` | Local Unix-socket custodian workflow for bilateral Ed25519 + X25519 approval of legacy infrastructure bindings. See [Retained infrastructure bindings](./infrastructure.md#retained-infrastructure-bindings). |
 | `omnitron studio doctor [--provider <name>] [--binary <path>]` | Inspect locally installed Agent Studio provider CLIs and adapter readiness. |
-| `omnitron studio connect [project] [--planning] [--account <id>] [--provider <name>] [--binary <path>] [--model-policy <file>] [--jobs <1-8>]` | Connect a local subscription adapter to a project workspace or planning room. See [Agent Studio](./studio.md). |
+| `omnitron studio connect [project] --account <id> --provider <name> [--planning] [--binary <path>] [--model-policy <file>] [--jobs <1-8>]` | Connect a local subscription adapter to a project workspace or planning room. See [Agent Studio](./studio.md). |
 | `omnitron fleet upgrade [nodes...]` | Builds and installs Omnitron on registered nodes. Start with `--dry-run`; `--keep` controls retained versions. A dirty working tree requires `--allow-dirty`. |
 | `omnitron secret generate <key>` | Generates a vault secret without printing its value. `--bytes` accepts 16–1024, default 32; `--encoding` accepts base64, base64url or hex. |
 | `omnitron secret copy <from> <to>` | Copies a value between vault keys without printing it. |

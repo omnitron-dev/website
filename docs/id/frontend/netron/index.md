@@ -6,26 +6,26 @@ title: "Ikhtisar"
 description: "Netron RPC sisi browser — netron-browser + netron-react."
 locale: "id"
 canonicalId: "frontend/netron/index"
-canonicalSha256: "579c6809dbf9b4da"
+canonicalSha256: "c10bfa3163c828e5"
 ---
 
 # Netron di browser {#netron-in-the-browser}
 
 > **Catatan tentang Netron sisi server:** server berada di dalam
-> Titan sendiri di `@omnitron-dev/titan/netron` — termasuk keempat
+> Titan sendiri pada `@omnitron-dev/titan/netron` — termasuk keempat
 > transport (HTTP / WebSocket / TCP / Unix). Anda tidak perlu
-> menginstal paket terpisah untuk server. Bagian ini hanya
-> membahas klien **sisi browser**.
+> menginstal paket terpisah untuk server. Bagian ini hanya membahas
+> klien **sisi browser**.
 
-Dua paket mencakup sisi browser dari Netron RPC:
+Dua paket menangani sisi browser dari Netron RPC:
 
 | Paket | Peran | Framework |
 | ----- | ----- | --------- |
-| [`@omnitron-dev/netron-browser`](./browser.md) | Lapisan transport — HTTP, WebSocket, middleware, auth, multi-backend | **Agnotik framework** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
-| [`@omnitron-dev/netron-react`](./react.md) | Hook, provider, cache, devtools khusus React | **Khusus React** |
+| [`@omnitron-dev/netron-browser`](./browser.md) | Lapisan transport — HTTP, WebSocket, middleware, autentikasi, multi-backend | **Framework-agnostic** — vanilla JS, Vue, Svelte, Solid, Angular, Lit, React, Web Workers, Electron |
+| [`@omnitron-dev/netron-react`](./react.md) | Hook khusus React, provider, cache, devtools | **Khusus React** |
 
-Untuk aplikasi React, Anda menginstal keduanya. Untuk aplikasi non-React, instal
-hanya `netron-browser`:
+Untuk aplikasi React, Anda menginstal keduanya. Untuk aplikasi non-React,
+instal `netron-browser` saja:
 
 ```bash
 # React apps:
@@ -35,7 +35,7 @@ pnpm add @omnitron-dev/netron-browser @omnitron-dev/netron-react
 pnpm add @omnitron-dev/netron-browser
 ```
 
-## Hubungan keduanya {#how-they-relate}
+## Bagaimana keduanya saling terkait {#how-they-relate}
 
 ```mermaid
 flowchart LR
@@ -52,25 +52,25 @@ flowchart LR
 
 **`netron-browser` adalah fondasinya** dan bekerja di lingkungan
 JavaScript apa pun. **`netron-react` adalah lapisan opsional**
-yang menambahkan perekat React: cache, suspense, provider, devtools,
+yang menambahkan integrasi React: cache, suspense, provider, devtools,
 dan hook multi-backend. Untuk aplikasi Vue / Svelte / Solid / Angular / Lit,
-bungkus pemanggilan `netron-browser` langsung di dalam primitif reaktivitas
+bungkus pemanggilan `netron-browser` langsung dalam primitif reaktivitas
 framework Anda.
 
 ## Pembahasan mendalam {#deep-dives}
 
-Referensi yang berfokus pada topik:
+Referensi berdasarkan topik:
 
-- [Transport](./transports.md) — memilih endpoint HTTP atau WebSocket, pemilihan React, dan perilaku penyambungan ulang
+- [Transport](./transports.md) — memilih endpoint HTTP atau WebSocket, pemilihan di React, dan perilaku rekoneksi
 - [Middleware](./middleware.md) — pipeline tiga tahap, middleware bawaan, middleware kustom
-- [Caching](./caching.md) — cache LRU, *stale-while-revalidate*, invalidasi tag
-- [Manajer auth](./auth.md) — rotasi token, sinkronisasi lintas tab, batas waktu ketidakaktifan
-- [Multi-backend](./multi-backend.md) — `MultiBackendProvider`, perutean, hook per-backend
-- [Penanganan error](./errors.md) — error bertipe, klasifikasi percobaan ulang (*retry*), *circuit breaker*
+- [Caching](./caching.md) — cache LRU, stale-while-revalidate, invalidasi tag
+- [Manajer autentikasi](./auth.md) — rotasi token, sinkronisasi lintas tab, batas waktu ketidakaktifan
+- [Multi-backend](./multi-backend.md) — `MultiBackendProvider`, perutean, hook per backend
+- [Penanganan error](./errors.md) — error bertipe, klasifikasi coba ulang, circuit breaker
 - [Pengujian](./testing.md) — TestNetronProvider, pola integrasi
 - [SSR](./ssr.md) — dehidrasi / hidrasi
 
-## Mulai cepat — backend tunggal {#quick-start--single-backend}
+## Mulai cepat — satu backend {#quick-start--single-backend}
 
 ```tsx
 import { NetronReactClient, NetronProvider, useService }
@@ -117,9 +117,9 @@ const client = createMultiBackendClient({
   },
   routing: {
     patterns: [
-      { pattern: 'users.',   backend: 'auth' },
-      { pattern: 'objects.', backend: 'media' },
-      { pattern: 'events.',  backend: 'streams' },
+      { pattern: 'users',   backend: 'auth' },
+      { pattern: 'objects', backend: 'media' },
+      { pattern: 'events',  backend: 'streams' },
     ],
   },
 });
@@ -137,7 +137,7 @@ function Component() {
 ## Lihat juga {#see-also}
 
 - [Integrasi Prism / Netron](../prism/index.md#netron-integration--omnitron-devprismnetron) —
-  ekspor ulang helper melalui Prism
+  helper re-ekspor melalui Prism
 - [Titan / Netron](../../titan/netron.md) — sisi server
 - [Arsitektur](../../titan/concepts/architecture.md) — gambaran lengkap
-  lintas stack
+  lintas tumpukan

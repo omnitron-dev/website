@@ -25,8 +25,7 @@ environment, secret, deploy target. ConfigModule provides:
   rather than at the first dependent service call.
 - **Hot reload** — change file-based config without restarting (use
   for log levels, feature flags, anything safe to swap live).
-- **Typed injection** — `@Config('database.url')` returns the
-  schema's type, not `string | undefined`.
+- **Typed reads** — `config.get<T>('database.url')` and `config.getTyped(schema, path)` return validated values instead of untyped `string | undefined`.
 - **Atomic reload** — if reload's validation fails, the old config
   stays in place; no half-updated state.
 
@@ -141,6 +140,17 @@ class UsersService {
 
 ## Decorators {#decorators}
 
+:::warning{title="Metadata-only decorators in `v0.4.46`"}
+Use `@Inject(CONFIG_SERVICE_TOKEN)` or `@InjectConfig()` (parameter/property
+injection of `ConfigService`) plus `config.onChange(...)` for live reads and
+hot-reload subscriptions. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
+and `@ConfigProvider` (a **method** decorator) record Reflect metadata only and
+have no runtime DI/watcher consumer in `v0.4.46`; similarly `@Config(path)`
+reads `this.__configService` / `Config:<path>` tokens that are not auto-wired
+by `ConfigModule.forRoot` (see
+[Configuration / Overview](../configuration/overview.md)).
+:::
+
 ```typescript
 import {
   Config, InjectConfig, ConfigSchema, Configuration,
@@ -148,48 +158,44 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Effect                                                  |
-| -------------------------- | ------------------------------------------------------- |
-| `@Config(path, default?)`  | Inject a single value                                   |
-| `@InjectConfig()`          | Inject the full `ConfigService`                         |
-| `@ConfigSchema(schema)`    | Class-level Zod schema for this class's config subtree  |
-| `@Configuration(prefix?)`  | Bind a class as a typed view of a config subtree        |
-| `@ConfigWatch(path)`       | Method runs when the watched path changes               |
-| `@ConfigDefaults({...})`   | Provide class-level defaults                            |
-| `@ConfigProvider(name)`    | Custom config provider class                            |
+| Decorator                  | Target   | Effect in `v0.4.46`                                     |
+| -------------------------- | -------- | ------------------------------------------------------- |
+| `@InjectConfig()`          | param / prop | Inject `ConfigService` (`CONFIG_SERVICE_TOKEN`)      |
+| `@Config(path, default?)`  | prop / param | Metadata / getter reading `this.__configService` (not auto-wired) |
+| `@ConfigSchema(schema)`    | class    | Records class-level schema metadata (metadata-only)     |
+| `@Configuration(prefix?)`  | class    | Records prefix metadata (metadata-only; not auto-bound) |
+| `@ConfigWatch(path)`       | method   | Records watch metadata (metadata-only; use `config.onChange(...)`) |
+| `@ConfigDefaults({...})`   | class    | Records defaults metadata (metadata-only)               |
+| `@ConfigProvider(name)`    | method   | Records custom provider metadata (metadata-only)        |
 
 ```typescript
+import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
 @Service('users@1.0.0')
-class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
+class UsersService implements OnInit, OnDestroy {
+  private unsubscribe?: () => void;
 
-  @InjectConfig()
-  private readonly config!: ConfigService;
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
-  @ConfigWatch('cache.ttlMs')
-  async onCacheTtlChange(newTtl: number) {
-    this.cache.setDefaultTtl(newTtl);
+  onInit() {
+    this.unsubscribe = this.config.onChange((event) => {
+      if (event.path === 'cache.ttlMs') {
+        // apply updated setting
+      }
+    });
+  }
+
+  onDestroy() {
+    this.unsubscribe?.();
   }
 }
 ```
 
 ### Bound configuration class {#bound-configuration-class}
 
-```typescript
-@Configuration('cache')
-class CacheConfig {
-  @Config('ttlMs', 60_000)    ttlMs!: number;
-  @Config('maxItems', 10_000) maxItems!: number;
-}
-
-// Inject the typed view directly:
-constructor(private readonly cache: CacheConfig) {}
-```
-
-`@Configuration` is the most ergonomic pattern for a service that
-needs many config values — the typed class doubles as documentation
-of what config it consumes.
+To expose a validated subtree as a DI class, register a factory provider that
+reads `config.getTyped(schema, 'cache')` (or use `ConfigModule.forFeature('cache', CacheSchema)` and inject `createToken('Config:cache')`) rather than relying on `@Configuration` auto-binding.
 
 ## Tokens {#tokens}
 
@@ -431,7 +437,7 @@ sequenceDiagram
   alt validation passes
     S->>S: replace config
     S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
-    L->>L: @ConfigWatch handlers fire
+    L->>L: config.onChange(...) listeners fire
   else validation fails
     S->>S: rollback to oldConfig
     S->>S: throw badRequest
@@ -445,8 +451,8 @@ save with multiple write events) coalesces to one reload.
 
 | Hook        | What it does                                                |
 | ----------- | ----------------------------------------------------------- |
-| `onInit`    | Load all sources in order; deep-merge; validate             |
-| `onStart`   | If `watchForChanges`, start file watchers                   |
+| `onInit`    | Load all sources in order; deep-merge; validate; if `watchForChanges`, start file watchers |
+| `onStart`   | No-op (watchers are already active from `onInit`)           |
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | `watcher.unwatch()` again (idempotent)                      |
 

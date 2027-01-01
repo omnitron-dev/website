@@ -1039,16 +1039,18 @@ optional `subheader` and an `items` array (active state is
 derived from the router automatically):
 
 ```tsx
+import { MenuIcon, FilterIcon } from '@omnitron-dev/prism/icons';
+
 <NavSection
   data={[
     {
       subheader: 'Main',
       items: [
-        { title: 'Dashboard', path: '/', icon: 'home' },
+        { title: 'Dashboard', path: '/', icon: <MenuIcon /> },
         {
           title: 'Settings',
           path:  '/settings',
-          icon:  'cog',
+          icon:  <FilterIcon />,
           children: [
             { title: 'Profile',  path: '/settings/profile' },
             { title: 'Security', path: '/settings/security' },
@@ -1059,6 +1061,10 @@ derived from the router automatically):
   ]}
 />
 ```
+
+Pass React icon elements directly, or pass string icon keys together with a
+`render={{ navIcon: { home: <MenuIcon />, settings: <FilterIcon /> } }}` map (without
+`render.navIcon`, string keys render as literal text).
 
 `NavSectionVertical` / `NavSectionHorizontal` / `NavSectionMini`
 are the explicit layout variants.

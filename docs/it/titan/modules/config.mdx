@@ -1,36 +1,28 @@
 ---
 id: "it/titan/modules/config"
 slug: "/it/docs/titan/modules/config"
-title: "Modulo ConfigModule"
-description: "Carica le sorgenti di configurazione, ne valida i valori e gestisce le modifiche con il ConfigModule integrato."
+title: "Modulo di configurazione (ConfigModule)"
+description: "Carica le sorgenti di configurazione, validane i valori e gestisci le modifiche con il ConfigModule integrato."
 locale: "it"
 canonicalId: "titan/modules/config"
-canonicalSha256: "21c397267e85d9e3"
+canonicalSha256: "22164926f211842f"
 ---
 
 # ConfigModule {#configmodule}
 
 <span class="module-badge">integrato · @omnitron-dev/titan · /module/config</span>
 
-Configurazione a livelli, validata e con hot reload. **Caricato automaticamente**
-come modulo core da ogni applicazione Titan (a meno che `disableCoreModules:
-true`). Non richiede installazioni aggiuntive — è incluso in `@omnitron-dev/titan`.
+Configurazione a livelli, validata e ricaricabile a caldo (hot-reload). **Caricato automaticamente** come modulo core da ogni applicazione Titan (a meno che `disableCoreModules: true` non sia impostato). Non richiede installazioni aggiuntive — è incluso in `@omnitron-dev/titan`.
 
-## Quando ti serve {#when-you-need-it}
+## Quando serve {#when-you-need-it}
 
-Ogni backend non banale ha una configurazione che varia per ambiente,
-segreti e target di deploy. ConfigModule fornisce:
+Ogni backend non banale dispone di una configurazione che varia in base all'ambiente, ai secret e al target di deploy. ConfigModule offre:
 
-- **Sorgenti a livelli** — file predefiniti sotto override di ambiente,
-  sotto override da variabili d'ambiente, sotto override da riga di comando.
-- **Validazione dello schema all'avvio** — un errore di configurazione fallisce
-  immediatamente anziché alla prima chiamata a un servizio dipendente.
-- **Hot reload** — modifica la configurazione basata su file senza riavviare
-  (usalo per livelli di log, feature flag e tutto ciò che è sicuro aggiornare a caldo).
-- **Iniezione tipizzata** — `@Config('database.url')` restituisce il tipo
-  dello schema, non `string | undefined`.
-- **Reload atomico** — se la validazione del reload fallisce, la vecchia
-  configurazione rimane attiva; nessuno stato aggiornato a metà.
+- **Sorgenti a livelli** — file di default sovrascritti da override per ambiente, a loro volta sovrascritti da variabili d'ambiente e da argomenti da riga di comando.
+- **Validazione dello schema all'avvio** — un errore di configurazione fallisce immediatamente invece che alla prima chiamata al servizio dipendente.
+- **Hot reload** — modifica la configurazione basata su file senza riavviare (utile per livelli di log, feature flag e tutto ciò che può essere sostituito a caldo in sicurezza).
+- **Letture tipizzate** — `config.get<T>('database.url')` e `config.getTyped(schema, path)` restituiscono valori validati anziché un `string | undefined` non tipizzato.
+- **Reload atomico** — se la validazione del reload fallisce, la configurazione precedente rimane attiva; nessuno stato aggiornato a metà.
 
 ## Avvio rapido {#quickstart}
 
@@ -63,26 +55,26 @@ class AppModule {}
 
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
-| Opzione             | Tipo                                                              |
-| ------------------- | ----------------------------------------------------------------- |
-| `sources`           | `ConfigSource[]` (priorità — vince l'ultima)                      |
-| `schema`            | `AnyZodSchema`                                                    |
-| `environment`       | `string` (predefinito: `process.env.NODE_ENV`)                    |
-| `validateOnStartup` | `boolean`                                                         |
-| `watchForChanges`   | `boolean`                                                         |
-| `cache`             | `{ enabled, ttl? }` — TTL in ms                                   |
-| `strict`            | `boolean` — lancia un'eccezione per valori obbligatori mancanti   |
-| `logger`            | `any`                                                             |
-| `global`            | `boolean`                                                         |
+| Opzione             | Tipo                                                |
+| ------------------- | --------------------------------------------------- |
+| `sources`           | `ConfigSource[]` (priorità — vince l'ultimo)        |
+| `schema`            | `AnyZodSchema`                                      |
+| `environment`       | `string` (predefinito: `process.env.NODE_ENV`)      |
+| `validateOnStartup` | `boolean`                                           |
+| `watchForChanges`   | `boolean`                                           |
+| `cache`             | `{ enabled, ttl? }` — TTL in ms                     |
+| `strict`            | `boolean` — lancia un'eccezione se mancano valori obbligatori |
+| `logger`            | `any`                                               |
+| `global`            | `boolean`                                           |
 
-> **L'ordine di priorità conta.** Le sorgenti vengono elaborate dalla prima
-> all'ultima; le sorgenti successive sovrascrivono quelle precedenti durante il
-> deep merge. Metti per primi i valori predefiniti committati, poi gli override
-> di sviluppo e per ultimi i segreti provenienti dall'ambiente.
+> **L'ordine di priorità conta.** Le sorgenti vengono elaborate dalla prima all'ultima;
+> le sorgenti successive sovrascrivono quelle precedenti durante il deep merge. Inserisci
+> per primi i default committati, poi gli override di sviluppo e per ultimi
+> i secret provenienti dall'ambiente.
 
 ## Unione `ConfigSource` {#configsource-union}
 
-I cinque tipi di sorgente hanno ciascuno una forma esplicita:
+Ciascuno dei cinque tipi di sorgente ha una struttura esplicita:
 
 ```typescript
 type ConfigSource =
@@ -93,21 +85,21 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-I file rilevano automaticamente il formato dall'estensione (`json`, `yaml`,
-`toml`, `ini`, `env`). Le variabili d'ambiente diventano percorsi annidati
-tramite `separator` (predefinito `'__'`).
+I file rilevano automaticamente il formato dall'estensione (`json`, `yaml`, `toml`,
+`ini`, `env`). Le variabili d'ambiente diventano percorsi annidati tramite `separator`
+(predefinito `'__'`).
 
-→ Consulta [Configurazione / Sorgenti](../configuration/sources.md) per il
-riferimento completo per ogni sorgente.
+→ Consulta [Configurazione / Sorgenti](../configuration/sources.md) per
+il riferimento completo di ogni sorgente.
 
 ## Servizi {#services}
 
-| Classe                     | Scopo                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| `ConfigService`            | API principale — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
-| `ConfigLoaderService`      | Carica dalle sorgenti all'avvio                                                          |
-| `ConfigValidatorService`   | Esegue lo schema o gli schemi                                                            |
-| `ConfigWatcherService`     | Watcher per l'hot reload (quando `watchForChanges: true`)                               |
+| Classe                      | Scopo                                                  |
+| --------------------------- | ------------------------------------------------------ |
+| `ConfigService`             | API principale — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
+| `ConfigLoaderService`       | Carica dalle sorgenti all'avvio                        |
+| `ConfigValidatorService`    | Esegue gli schemi di validazione                       |
+| `ConfigWatcherService`      | Watcher per hot-reload (quando `watchForChanges: true`) |
 
 ### API di `ConfigService` {#configservice-api}
 
@@ -128,20 +120,31 @@ class UsersService {
 }
 ```
 
-| Metodo                          | Scopo                                                                             |
-| ------------------------------- | --------------------------------------------------------------------------------- |
-| `get<T>(path, defaultValue?)`   | Legge un valore tipizzato al percorso puntato                                     |
-| `set(path, value)`              | Scrive a runtime (non persistito)                                                 |
-| `has(path)`                     | Verifica l'esistenza                                                              |
-| `getAll()`                      | Snapshot dell'intero oggetto di configurazione                                    |
-| `getTyped<T>(schema, path?)`    | Lettura validata — esegue lo schema sul sottoalbero `path`                        |
-| `validate(schema?)`             | Valida rispetto a uno schema (restituisce `IConfigValidationResult`)              |
-| `reload()`                      | Forza il ricaricamento di tutte le sorgenti; esegue il rollback se la validazione fallisce |
-| `onChange(listener)`            | Si sottoscrive alle modifiche; restituisce la funzione `unsubscribe`              |
-| `getMetadata()`                 | Attribuzione delle sorgenti, timestamp di caricamento                             |
-| `environment` (getter)          | La stringa dell'ambiente configurato                                              |
+| Metodo                          | Scopo                                                    |
+| ------------------------------- | -------------------------------------------------------- |
+| `get<T>(path, defaultValue?)`   | Legge un valore tipizzato al percorso puntato            |
+| `set(path, value)`              | Scrive a runtime (non persistito)                        |
+| `has(path)`                     | Verifica l'esistenza                                     |
+| `getAll()`                      | Snapshot dell'intero oggetto di configurazione           |
+| `getTyped<T>(schema, path?)`    | Lettura validata — esegue lo schema sul sottoalbero `path` |
+| `validate(schema?)`             | Valida rispetto a uno schema (restituisce `IConfigValidationResult`) |
+| `reload()`                      | Forza il ricaricamento di tutte le sorgenti; esegue il rollback in caso di errore di validazione |
+| `onChange(listener)`            | Si sottoscrive alle modifiche; restituisce la funzione `unsubscribe` |
+| `getMetadata()`                 | Attribuzione della sorgente, timestamp di caricamento    |
+| `environment` (getter)          | La stringa dell'ambiente configurato                     |
 
 ## Decoratori {#decorators}
+
+:::warning{title="Decoratori solo metadati in `v0.4.46`"}
+Usa `@Inject(CONFIG_SERVICE_TOKEN)` o `@InjectConfig()` (iniezione su parametro/proprietà
+di `ConfigService`) insieme a `config.onChange(...)` per letture live e
+sottoscrizioni hot-reload. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`
+e `@ConfigProvider` (un decoratore di **metodo**) registrano soltanto metadati Reflect e
+non hanno alcun consumer DI/watcher a runtime nella `v0.4.46`; allo stesso modo `@Config(path)`
+legge i token `this.__configService` / `Config:<path>` che non vengono collegati automaticamente
+da `ConfigModule.forRoot` (vedi
+[Configurazione / Panoramica](../configuration/overview.md)).
+:::
 
 ```typescript
 import {
@@ -150,61 +153,57 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decoratore                 | Effetto                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `@Config(path, default?)`  | Inietta un singolo valore                                                         |
-| `@InjectConfig()`          | Inietta l'intero `ConfigService`                                                  |
-| `@ConfigSchema(schema)`    | Schema Zod a livello di classe per il sottoalbero di configurazione della classe  |
-| `@Configuration(prefix?)`  | Associa una classe come vista tipizzata di un sottoalbero di configurazione       |
-| `@ConfigWatch(path)`       | Il metodo viene eseguito quando cambia il percorso osservato                      |
-| `@ConfigDefaults({...})`   | Fornisce valori predefiniti a livello di classe                                   |
-| `@ConfigProvider(name)`    | Classe provider di configurazione personalizzata                                  |
+| Decoratore                 | Target   | Effetto nella `v0.4.46`                                 |
+| -------------------------- | -------- | ------------------------------------------------------- |
+| `@InjectConfig()`          | param / prop | Inietta `ConfigService` (`CONFIG_SERVICE_TOKEN`)    |
+| `@Config(path, default?)`  | prop / param | Metadati / getter che legge `this.__configService` (non collegato automaticamente) |
+| `@ConfigSchema(schema)`    | classe   | Registra metadati di schema a livello di classe (solo metadati) |
+| `@Configuration(prefix?)`  | classe   | Registra metadati di prefisso (solo metadati; non associato automaticamente) |
+| `@ConfigWatch(path)`       | metodo   | Registra metadati di watch (solo metadati; usa `config.onChange(...)`) |
+| `@ConfigDefaults({...})`   | classe   | Registra metadati dei default (solo metadati)           |
+| `@ConfigProvider(name)`    | metodo   | Registra metadati del provider personalizzato (solo metadati) |
 
 ```typescript
+import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
+import { ConfigService, CONFIG_SERVICE_TOKEN } from '@omnitron-dev/titan/module/config';
+
 @Service('users@1.0.0')
-class UsersService {
-  @Config('cache.ttlMs', 60_000)
-  private readonly cacheTtl!: number;
+class UsersService implements OnInit, OnDestroy {
+  private unsubscribe?: () => void;
 
-  @InjectConfig()
-  private readonly config!: ConfigService;
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
-  @ConfigWatch('cache.ttlMs')
-  async onCacheTtlChange(newTtl: number) {
-    this.cache.setDefaultTtl(newTtl);
+  onInit() {
+    this.unsubscribe = this.config.onChange((event) => {
+      if (event.path === 'cache.ttlMs') {
+        // apply updated setting
+      }
+    });
+  }
+
+  onDestroy() {
+    this.unsubscribe?.();
   }
 }
 ```
 
 ### Classe di configurazione associata {#bound-configuration-class}
 
-```typescript
-@Configuration('cache')
-class CacheConfig {
-  @Config('ttlMs', 60_000)    ttlMs!: number;
-  @Config('maxItems', 10_000) maxItems!: number;
-}
-
-// Inject the typed view directly:
-constructor(private readonly cache: CacheConfig) {}
-```
-
-`@Configuration` è il pattern più ergonomico per un servizio che necessita di
-molti valori di configurazione — la classe tipizzata funge anche da
-documentazione della configurazione che consuma.
+Per esporre un sottoalbero validato come classe DI, registra un factory provider che
+legge `config.getTyped(schema, 'cache')` (oppure usa `ConfigModule.forFeature('cache', CacheSchema)` e inietta `createToken('Config:cache')`) invece di affidarti al binding automatico di `@Configuration`.
 
 ## Token {#tokens}
 
-| Token                              | Scopo                                  |
-| ---------------------------------- | -------------------------------------- |
-| `CONFIG_SERVICE_TOKEN`             | Inietta `ConfigService`                |
-| `CONFIG_LOADER_SERVICE_TOKEN`      | Inietta `ConfigLoaderService`          |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Inietta `ConfigValidatorService`       |
-| `CONFIG_WATCHER_SERVICE_TOKEN`     | Inietta `ConfigWatcherService`         |
-| `CONFIG_OPTIONS_TOKEN`             | Bundle delle opzioni risolte           |
-| `CONFIG_SCHEMA_TOKEN`              | Schema globale                         |
+| Token                              | Scopo                                |
+| ---------------------------------- | ------------------------------------ |
+| `CONFIG_SERVICE_TOKEN`             | Inietta `ConfigService`              |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | Inietta `ConfigLoaderService`        |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Inietta `ConfigValidatorService`     |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | Inietta `ConfigWatcherService`       |
+| `CONFIG_OPTIONS_TOKEN`             | Bundle delle opzioni risolte         |
+| `CONFIG_SCHEMA_TOKEN`              | Schema globale                       |
 
-## Pipeline di merge delle sorgenti e validazione {#source-merge--validation-pipeline}
+## Pipeline di merge e validazione delle sorgenti {#source-merge--validation-pipeline}
 
 ```mermaid
 flowchart LR
@@ -222,12 +221,11 @@ flowchart LR
   Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
 ```
 
-### Semantica del reload atomico {#atomic-reload-semantics}
+### Semantica di reload atomico {#atomic-reload-semantics}
 
 `reload()` è **atomico**: quando la validazione fallisce dopo un reload, il
-servizio esegue il rollback allo snapshot di configurazione precedente e lancia
-un'eccezione. Non vedrai mai una configurazione aggiornata a metà dentro
-`ConfigService.get` durante una chiamata.
+servizio ripristina lo snapshot di configurazione precedente e lancia un'eccezione. Non
+vedrai mai una configurazione aggiornata a metà all'interno di una chiamata a `ConfigService.get`.
 
 ```typescript
 try {
@@ -241,17 +239,17 @@ try {
 
 ## Struttura multi-ambiente {#multi-environment-scaffold}
 
-Un layout di produzione comune per la configurazione a livelli:
+Un layout comune in produzione per la configurazione a livelli:
 
 :::filetree{title="config/"}
-- `default.yaml` — committato, valori predefiniti condivisi
+- `default.yaml` — committato, default condivisi
 - `development.yaml` — committato, override di sviluppo
 - `staging.yaml` — committato, override di staging
 - `production.yaml` — committato, valori non segreti sicuri per la produzione
 - `local.yaml` — ignorato da git, per singolo sviluppatore
 :::
 
-Collega il tutto:
+Configuralo:
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -271,9 +269,9 @@ ConfigModule.forRoot({
 });
 ```
 
-Priorità (bassa → alta): valori predefiniti → specifico per ambiente → locale
-di sviluppo → variabili d'ambiente del processo → argv da CLI. I segreti
-provengono sempre da `env` o `argv`, mai da alcun file committato.
+Priorità (bassa → alta): default → specifica per ambiente → sviluppo locale →
+variabili d'ambiente del processo → argv da CLI. I secret provengono sempre da `env` o `argv`,
+mai da alcun file committato.
 
 ## Sorgente di configurazione remota {#remote-config-source}
 
@@ -291,17 +289,18 @@ sources: [
 ],
 ```
 
-Il loader riprova automaticamente in caso di errori transitori:
+Il loader ritenta automaticamente in caso di errori transitori:
 - Fino a **3 tentativi** totali per sorgente remota.
-- Backoff esponenziale con jitter del ±30% (base di 200 ms, limite massimo di 2 s).
-- Vengono ritentati solo i fallimenti **riprovabili** (5xx, 408/429, errno di
-  rete, `AbortError` per timeout della richiesta); un 4xx o un 2xx con corpo
-  non valido falliscono immediatamente senza riprovare.
-- Esauriti i tentativi, lancia un'eccezione — l'avvio si interrompe.
+- Backoff esponenziale con jitter del ±30% (base 200 ms, limite massimo 2 s).
+- Solo gli errori **riprovabili** vengono ritentati (5xx, 408/429, errno di rete,
+  `AbortError` per timeout della richiesta); un 4xx o un 2xx con corpo non valido
+  fallisce subito senza ritentare.
+- Esauriti i tentativi, lancia un'eccezione — l'avvio viene interrotto.
 
-> La politica di retry (numero di tentativi e backoff) è **fissa nel loader**,
-> non configurabile per singola sorgente. `IRemoteConfigSource` include un campo
-> opzionale `retry?: number`, ma il loader attuale non lo legge.
+> La policy di retry (numero di tentativi e backoff) è **fissa nel
+> loader**, non configurabile per singola sorgente. `IRemoteConfigSource` include
+> un campo opzionale `retry?: number`, ma il loader attuale non
+> lo legge.
 
 Per i consumer che potrebbero risultare isolati dal server di configurazione,
 combina una sorgente remota con un fallback su file:
@@ -313,13 +312,12 @@ sources: [
 ],
 ```
 
-Quando `optional: true`, il fallimento di una sorgente remota viene registrato
-nei log e l'avvio prosegue con i soli valori predefiniti da file.
+Quando `optional: true`, un errore della sorgente remota viene registrato nei log e
+l'avvio prosegue usando soltanto i default da file.
 
-`optional` ha un significato più ristretto per una sorgente **file**: il file
-può essere assente, ma un file che esiste e non può essere analizzato o letto
-lancia comunque un'eccezione. Vedi
-[cosa perdona `optional`](../configuration/sources.md#what-optional-forgives).
+`optional` ha un significato più ristretto per una sorgente **file**: il file può essere
+assente, ma un file che esiste e non può essere analizzato o letto lancia comunque un'eccezione. Vedi
+[cosa tollera `optional`](../configuration/sources.md#what-optional-forgives).
 
 ## UX degli errori di validazione {#validation-error-ux}
 
@@ -335,7 +333,7 @@ interface ConfigValidationError {
 }
 ```
 
-Per una diagnostica di avvio leggibile dagli operatori, intercetta e formatta:
+Per una diagnostica all'avvio chiara per gli operatori, intercetta e formatta:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -355,21 +353,21 @@ try {
 }
 ```
 
-## Casi limite del deep merge {#deep-merge-edge-cases}
+## Casi limite del deep-merge {#deep-merge-edge-cases}
 
 Il merger è ricorsivo ma prevedibile:
 
-| Caso                                | Comportamento                                                       |
-| ----------------------------------- | ------------------------------------------------------------------- |
-| Object × Object                     | Merge ricorsivo, vince l'ultima scrittura per chiave                |
-| Array × Array                       | **Sostituisce**, non concatena (evita di accumulare valori predefiniti) |
-| Primitive × undefined               | Mantiene la primitiva                                               |
-| Primitive × null                    | Vince `null` — semantica esplicita di «rimozione»                   |
-| Object × Primitive                  | La primitiva sostituisce l'oggetto (il cambio di tipo è consentito) |
-| Chiavi vietate (`__proto__` ecc.)   | Ignorate silenziosamente — protezione da prototype pollution        |
+| Caso                                | Comportamento                                            |
+| ----------------------------------- | -------------------------------------------------------- |
+| Object × Object                     | Merge ricorsivo, per ciascuna chiave vince l'ultima scrittura |
+| Array × Array                       | **Sostituzione**, non concatenazione (evita l'accumulo dei default) |
+| Primitivo × undefined               | Mantiene il primitivo                                    |
+| Primitivo × null                    | Vince `null` — semantica esplicita di "rimozione"        |
+| Object × Primitivo                  | Il primitivo sostituisce l'oggetto (il cambio di tipo è consentito) |
+| Chiavi vietate (`__proto__` ecc.)   | Ignorate silenziosamente — protezione da prototype-pollution |
 
 La protezione per le chiavi vietate non è configurabile; le chiavi sono
-`__proto__`, `constructor`, `prototype`. Qualsiasi sorgente che provi a
+`__proto__`, `constructor`, `prototype`. Qualsiasi sorgente che tenti di
 impostarle viene ignorata.
 
 ## Semantica della cache {#cache-semantics}
@@ -381,15 +379,14 @@ ConfigModule.forRoot({
 });
 ```
 
-Quando abilitata, i risultati di `get(path)` vengono messi in cache per `ttl`
-ms — utile quando molti componenti leggono lo stesso valore a ogni richiesta.
-La cache viene svuotata a ogni `reload()` riuscito e su `set()` per il percorso
-interessato.
+Quando abilitata, i risultati di `get(path)` vengono memorizzati in cache per `ttl` ms — utile
+quando molti componenti leggono lo stesso valore a ogni richiesta. La
+cache viene svuotata a ogni `reload()` riuscito e su `set()`
+per il percorso interessato.
 
 Evita la cache per i percorsi che cambiano spesso tramite `set()` — lo
-svuotamento in scrittura colpisce l'intera cache, non solo il percorso
-modificato, quindi un thrashing a ogni scrittura può vanificare
-l'ottimizzazione.
+svuotamento in scrittura colpisce l'intera cache, non solo il percorso modificato,
+quindi il thrashing per singola scrittura può annullare l'ottimizzazione.
 
 ## Modalità strict {#strict-mode}
 
@@ -398,11 +395,11 @@ ConfigModule.forRoot({ strict: true });
 ```
 
 Quando `strict: true`, `get(path)` senza un `defaultValue` lancia un'eccezione
-su un percorso mancante anziché restituire `undefined`. Si combina bene con
-`validateOnStartup: true` per rendere evidente all'avvio ogni valore
-obbligatorio mancante invece di lasciarlo silenzioso fino al primo utilizzo.
+su un percorso mancante invece di restituire `undefined`. Si combina bene
+con `validateOnStartup: true` per rendere esplicito all'avvio ogni valore obbligatorio mancante
+anziché fallire silenziosamente al primo utilizzo.
 
-## Layout convenzionale {#conventional-layout}
+## Struttura convenzionale {#conventional-layout}
 
 ```typescript
 ConfigModule.forRoot({
@@ -419,8 +416,8 @@ ConfigModule.forRoot({
 
 ## Cascata del watcher {#watcher-cascade}
 
-Quando `watchForChanges: true`, il `ConfigWatcherService` apre un fs-watch su
-ogni sorgente di tipo file. Alla modifica:
+Quando `watchForChanges: true`, `ConfigWatcherService` apre un
+fs-watch su ogni sorgente file. Alla modifica:
 
 ```mermaid
 sequenceDiagram
@@ -435,55 +432,51 @@ sequenceDiagram
   alt validation passes
     S->>S: replace config
     S->>L: notifyChangeListeners({path, oldValue, newValue, source: 'reload'})
-    L->>L: @ConfigWatch handlers fire
+    L->>L: config.onChange(...) listeners fire
   else validation fails
     S->>S: rollback to oldConfig
     S->>S: throw badRequest
   end
 ```
 
-Il watcher applica un debounce interno — una raffica di modifiche (ad es. un
-salvataggio dell'editor con più eventi di scrittura) viene accorpata in un
-unico reload.
+Il watcher applica un debounce interno — una raffica di modifiche (es. salvataggio
+dell'editor con più eventi di scrittura) viene accorpata in un singolo reload.
 
 ## Ciclo di vita {#lifecycle}
 
-| Hook        | Cosa fa                                                       |
-| ----------- | ------------------------------------------------------------- |
-| `onInit`    | Carica tutte le sorgenti in ordine; esegue il deep merge; valida |
-| `onStart`   | Se `watchForChanges`, avvia i watcher dei file                |
-| `onStop`    | `watcher.unwatch()`                                           |
-| `onDestroy` | `watcher.unwatch()` di nuovo (idempotente)                    |
+| Hook        | Cosa fa                                                     |
+| ----------- | ----------------------------------------------------------- |
+| `onInit`    | Carica tutte le sorgenti in ordine; esegue deep-merge; valida; se `watchForChanges`, avvia i file watcher |
+| `onStart`   | No-op (i watcher sono già attivi da `onInit`)               |
+| `onStop`    | `watcher.unwatch()`                                         |
+| `onDestroy` | `watcher.unwatch()` di nuovo (idempotente)                  |
 
-Se la validazione fallisce in `onInit`, l'applicazione interrompe l'avvio con
-l'errore sottostante incapsulato — nessun avvio parziale.
+Se la validazione fallisce in `onInit`, l'applicazione interrompe l'avvio incapsulando
+l'errore sottostante — nessun avvio parziale.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Segreti nei file sottoposti a commit.** `default.yaml` non dovrebbe
-  contenere segreti di produzione. Usa variabili d'ambiente o un
-  secret manager.
-- **Assenza di schema.** Senza uno schema, gli errori di
-  configurazione emergono alla prima chiamata al servizio dipendente —
-  tipicamente in produzione, in un ramo di codice raro. Valida lo
-  schema all'avvio.
-- **Hot-reload delle stringhe di connessione.** La sostituzione a
-  caldo di un URL del database non può ricollegare un connection pool
-  già aperto. Riserva l'hot-reload ai livelli di log, ai feature flag
-  e a valori simili sicuri da sostituire.
-- **Lettura di `process.env` nei servizi.** Vanifica il merge
-  stratificato delle sorgenti e compromette i test. Leggi tramite
-  `ConfigService` / `@Config`.
-- **Modifica diretta dell'output di `getAll()`.** È uno snapshot —
-  le modifiche non si propagano e colgono di sorpresa il lettore
-  successivo. Usa `set(path, value)` per le scritture a runtime.
-- **`watchForChanges: true` in container in cui i file non cambiano.**
-  Il watcher del filesystem resta in esecuzione a vuoto all'infinito
-  senza fare nulla. Disabilitalo in produzione a meno che tu non
-  distribuisca effettivamente la configurazione sul filesystem del pod.
-- **Trattare `set()` come persistente.** Modifica solo la
-  configurazione in memoria. Il successivo `reload()` la ripristina.
-  Per modifiche persistenti, modifica il file sorgente.
+- **Segreti nei file sottoposti a commit.** `default.yaml` non deve
+  contenere segreti di produzione. Usa le variabili d'ambiente o un secret manager.
+- **Assenza di uno schema.** Senza uno schema, un errore di configurazione emerge alla
+  prima chiamata al servizio dipendente — tipicamente in produzione, in un
+  percorso di codice raro. Esegui la validazione tramite schema all'avvio.
+- **Hot-reload delle stringhe di connessione.** La sostituzione a caldo dell'URL del database
+  non può ricollegare un pool di connessioni già aperto. Riserva l'hot-reload a
+  livelli di log, feature flag e valori simili sicuri da sostituire.
+- **Lettura di `process.env` nei servizi.** Annulla il merge stratificato
+  delle sorgenti e compromette i test. Leggi tramite `ConfigService` /
+  `@Config`.
+- **Mutazione dell'output di `getAll()`.** È uno snapshot: le modifiche
+  non si propagano e colgono di sorpresa il lettore successivo. Usa `set(path,
+  value)` per le scritture a runtime.
+- **`watchForChanges: true` nei container in cui i file non
+  cambiano.** Il watcher del filesystem rimane in esecuzione a vuoto senza fare nulla.
+  Disabilitalo in produzione, a meno che non distribuisca effettivamente la configurazione sul
+  filesystem del pod.
+- **Trattare `set()` come persistente.** Modifica solo la configurazione
+  in memoria. Il `reload()` successivo la ripristina. Per modifiche
+  persistenti, modifica il file sorgente.
 
 ## Vedi anche {#see-also}
 
@@ -494,8 +487,7 @@ l'errore sottostante incapsulato — nessun avvio parziale.
 - [Configurazione / Validazione](../configuration/validation.md) —
   pattern di schema e gestione degli errori
 - [Configurazione / Hot Reload](../configuration/hot-reload.md) —
-  flusso degli eventi `config:changed`
-- [Pattern delle opzioni](./options-patterns.mdx) — collegamento di
-  altri moduli tramite `ConfigService` con `forRootAsync`
-- [Riferimento token e RPC](./tokens-reference.mdx) — inventario dei
-  token
+  flusso dell'evento `config:changed`
+- [Pattern delle opzioni](./options-patterns.mdx) — collegamento di altri moduli
+  tramite `ConfigService` con `forRootAsync`
+- [Riferimento token e RPC](./tokens-reference.mdx) — inventario dei token

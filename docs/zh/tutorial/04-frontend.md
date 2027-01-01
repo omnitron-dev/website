@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "zh/tutorial/frontend"
 slug: "/zh/docs/tutorial/frontend"
-title: "4. 前端"
+title: "4. 前端开发"
 description: "使用 Vite + React + Prism + netron-react 实现端到端类型安全。"
 locale: "zh"
 canonicalId: "tutorial/frontend"
-canonicalSha256: "cf02c02436e75801"
+canonicalSha256: "9148c11e81bef13f"
 ---
 
-# 第 4 步 — 前端 {#step-4-frontend}
+# 第 4 步 —— 前端 {#step-4-frontend}
 
-学完本步后，你将拥有一个能够登录并列出用户的 React 应用，直接使用后端服务契约——无需代码生成。
+完成本步后，你将拥有一个可直接基于后端服务契约进行登录和列出用户的 React 应用——无需代码生成。
 
-## 初始化前端脚手架 {#scaffold-the-frontend}
+## 初始化前端项目 {#scaffold-the-frontend}
 
 ```bash
 cd apps
@@ -22,7 +22,7 @@ cd web
 pnpm install
 ```
 
-`apps/web/package.json` — 添加依赖（注意 `@omnitron-dev/prism` 需要 React 19 作为对等依赖）：
+`apps/web/package.json` —— 添加依赖（注意 `@omnitron-dev/prism` 需要 React 19 作为对等依赖）：
 
 ```bash
 pnpm add --save-exact @omnitron-dev/netron-browser@0.4.46 @omnitron-dev/netron-react@0.4.46 @omnitron-dev/prism@0.4.46 react-router-dom@7
@@ -31,7 +31,7 @@ cd ../..
 
 ## 共享服务类型 {#share-the-service-types}
 
-在工作区包中共享应用契约。列表视图需要每个用户的 id、name 和 email。登录响应还会额外携带调用者的角色。
+在工作区包中共享应用契约。列表视图需要每个用户的 id、name 和 email；登录响应则额外携带调用方的角色信息。
 
 ```bash
 mkdir -p packages/api-contracts/src
@@ -72,14 +72,14 @@ export interface UsersService {
 }
 ```
 
-从工作区根目录将类型声明添加到两个应用中。
+在工作区根目录下将类型声明包添加到两个应用中。
 
 ```bash
 pnpm --dir apps/api add -D '@my-platform/api-contracts@workspace:*'
 pnpm --dir apps/web add -D '@my-platform/api-contracts@workspace:*'
 ```
 
-在 `apps/api/` 中，保留第 2 步的方法，并对照共享契约检查该类。
+在 `apps/api/` 中保留第 2 步的方法，并对照共享契约检查该类。
 
 ```typescript
 // apps/api/src/users/users.service.ts
@@ -91,15 +91,15 @@ export class UsersService implements UsersServiceContract {
 }
 ```
 
-Vite 开发服务器和 API 使用不同的端口。在 `apps/web/vite.config.ts` 中，将此字段添加到现有的 `defineConfig` 对象中。浏览器向 Web 源发送请求，Vite 会将 Netron 路径转发到本地服务器。
+Vite 开发服务器与 API 使用不同的端口。在 `apps/web/vite.config.ts` 中，向现有的 `defineConfig` 对象添加此字段。浏览器将请求发送至 Web 源，Vite 会将 Netron 路径转发至本地服务器。
 
 ```typescript
 const server = { proxy: { '/netron': 'http://127.0.0.1:3001' } };
 ```
 
-在配置上方声明 `server`，并将其与 React 插件一起包含在 `defineConfig({ plugins: [react()], server })` 中。[部署](./06-deploy.md)阶段会为 `VITE_API_URL` 设置生产环境路径。
+在配置上方声明 `server`，并将其与 React 插件一起放入 `defineConfig({ plugins: [react()], server })`。[部署](./06-deploy.md)章节会设置生产环境路径 `VITE_API_URL`。
 
-## 客户端 {#the-client}
+## 客户端配置 {#the-client}
 
 `apps/web/src/client.ts`：
 
@@ -115,7 +115,7 @@ export const client = new NetronReactClient({
 });
 ```
 
-## Provider 配置 {#providers}
+## 上下文提供器 {#providers}
 
 `apps/web/src/main.tsx`：
 
@@ -154,7 +154,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 ```
 
-## 登录页 {#sign-in-page}
+## 登录页面 {#sign-in-page}
 
 `apps/web/src/SignInPage.tsx`：
 
@@ -203,7 +203,7 @@ export function SignInPage() {
 }
 ```
 
-## 用户列表页 {#users-list-page}
+## 用户列表页面 {#users-list-page}
 
 `apps/web/src/UsersPage.tsx`：
 
@@ -230,7 +230,7 @@ export function UsersPage() {
 }
 ```
 
-## 路由 {#routes}
+## 路由配置 {#routes}
 
 `apps/web/src/App.tsx`：
 
@@ -271,11 +271,11 @@ cd apps/web && pnpm dev
 
 打开 `http://localhost:5173/`：
 
-1. 自动重定向到 `/sign-in`。
-2. 输入 `admin@example.com` 以及你在第 3 步中设置的种子密码。
-3. 重定向到 `/` —— 渲染出用户列表。
+1. 自动重定向至 `/sign-in`。
+2. 输入 `admin@example.com` 以及你在第 3 步中初始化的密码。
+3. 重定向至 `/` —— 渲染出用户列表。
 
-## 留意类型流转 {#note-the-type-flow}
+## 注意类型流动 {#note-the-type-flow}
 
 当你调用：
 
@@ -285,11 +285,11 @@ const { data } = users.list.useQuery([]);
 //      ^? User[] | undefined
 ```
 
-`data` 的类型为 `User[] | undefined` —— 直接派生自共享契约。从共享的 `User` 接口中移除 `email`，列表中的 `u.email` 就会在类型检查时报错。恢复该字段并再次运行 Web 构建。
+`data` 的类型为 `User[] | undefined` —— 直接派生自共享契约。若从共享的 `User` 接口中移除 `email`，列表中的 `u.email` 就会在类型检查时报错。恢复该字段后重新运行 Web 构建即可通过。
 
 ## 验证权限控制 {#verify-auth-gating}
 
-将 `admin@example.com` 替换为非管理员用户；你会看到后端返回 `FORBIDDEN`，并在 `useQuery` Hook 中以 `error` 的形式呈现。对于没有会话的访客，`AuthGuard` 的后备渲染会通过 `Navigate` 跳转到 `/sign-in`。API 会独立强制校验角色权限。
+将 `admin@example.com` 替换为非管理员用户后，后端会返回 `FORBIDDEN`，并在 `useQuery` Hook 中作为 `error` 暴露出来。对于未建立会话的访客，`AuthGuard` 的回退逻辑会渲染 `Navigate` 跳转至 `/sign-in`。API 层会独立强制校验角色权限。
 
 ## 提交更改 {#commit}
 
@@ -302,7 +302,7 @@ git commit -m "step 4: React UI with end-to-end types"
 
 | 现象 | 解决方法 |
 | ------- | --- |
-| CORS 错误 | 将两个客户端和 API 部署在同一源下，或为 HTTP 传输层的 `cors.origin` 配置 Web 应用的精确源地址。 |
-| `data` 的类型被推断为 `unknown` | 检查 `apps/web` 中是否已安装 `@my-platform/api-contracts` |
-| `useService` 未定义 | 检查 `<NetronProvider client={client}>` 是否包裹了 `<App>` |
-| 登录成功但列表请求返回 401 | 认证管理器未附加令牌；检查 Provider 嵌套中 `AuthProvider` 的顺序 |
+| CORS 错误 | 将客户端与 API 部署在同一源下，或在 HTTP 传输层中将 `cors.origin` 配置为 Web 应用的精确源。 |
+| `data` 类型推导为 `unknown` | 检查 `apps/web` 中是否正确安装了 `@my-platform/api-contracts` |
+| `useService` 为 `undefined` | 检查 `<NetronProvider client={client}>` 是否包裹在 `<App>` 外层 |
+| 登录成功但列表接口返回 401 | 认证管理器未附加令牌；请在 `NetronReactClient({ auth: { client: auth } })` 与 `<AuthProvider client={auth}>` 之间共享同一个 `AuthenticationClient` 实例 |
