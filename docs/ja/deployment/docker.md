@@ -2,18 +2,19 @@
 sidebar_position: 2
 id: "ja/deployment/docker"
 slug: "/ja/docs/deployment/docker"
-title: "Docker Compose によるデプロイ"
-description: "Omnitron で管理されるスタックを単一の docker-compose ファイルとしてデプロイします。"
+title: "Docker Compose でのデプロイ"
+description: "Omnitron が監視するスタックを単一の docker-compose ファイルとしてデプロイします。"
 locale: "ja"
 canonicalId: "deployment/docker"
-canonicalSha256: "3a4ff959231b73cc"
+canonicalSha256: "e62d957f61d2eab9"
 ---
 
-# Docker Compose によるデプロイ {#docker-compose}
+# Docker Compose でのデプロイ {#docker-compose}
 
-`pnpm dev` から「サーバー上での稼働」への最短経路です。ステージング環境、シングルホストの本番環境、デモ環境、および開発環境とのパリティ確保に適しています。
+`pnpm dev` から「サーバー上での稼働」への最短ルートです。
+ステージング環境、単一ホストの本番環境、デモ環境、および開発環境とのパリティ維持に適しています。
 
-## 最小限の Compose ファイル {#the-minimal-compose-file}
+## 最小構成の compose ファイル {#the-minimal-compose-file}
 
 ```yaml
 # docker-compose.yml
@@ -25,19 +26,22 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
-      REDIS_URL:    redis://redis:6379
-      JWT_SECRET:    ${JWT_SECRET}
-      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
+      DATABASE_URL:          postgres://platform:${DB_PASS}@postgres:5432/platform
+      OMNITRON_DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
+      REDIS_URL:             redis://redis:6379
+      JWT_SECRET:            ${JWT_SECRET}
+      OMNITRON_HOME:         /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
       - '3001:3001'      # api HTTP (per-app Netron transport)
-      - '9801:9801'      # daemon Netron HTTP RPC
+      # Daemon RPC (9801) binds 127.0.0.1 by default; only publish '9801:9801'
+      # after rotating the seeded admin password and setting "host": "0.0.0.0"
+      # in /var/lib/omnitron/config.json.
     depends_on:
       postgres: { condition: service_healthy }
       redis:    { condition: service_healthy }
-    command: ['omnitron', 'up', '--foreground']
+    command: ['pnpm', 'omnitron', 'up', '--foreground', '--master', '--no-infra']
 
   postgres:
     image: postgres:16-alpine
@@ -84,9 +88,10 @@ volumes:
   omnitron-data:
 ```
 
-`omnitron up --foreground` はデーモンをコンテナのフォアグラウンドに接続したままにするため、Docker の再起動ポリシーが機能します。
+`omnitron up --foreground` はデーモンをコンテナのフォアグラウンドにアタッチしたままにするため、Docker の再起動ポリシーが正しく機能します。
 
-> **Console UI（ポート 9800）は、デーモンプロセス自体ではなく、デーモンが Docker API 経由でプロビジョニングする別の `omnitron-nginx` コンテナによって提供されます。** デーモン自身のポートは、`9700`（TCP フリート RPC）、`9801`（Netron HTTP RPC）、`9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）です。Nginx は `host.docker.internal` 経由で `9800 → 9801/9802` をプロキシします。このコンテナ内でデーモンを実行し、兄弟関係にあるインフラ／Console コンテナを管理させたい場合は、Docker ソケット（`/var/run/docker.sock`）をマウントしてホスト上のデーモンに接続してください。多くの単一コンテナデプロイでは、代わりに `--no-infra` を指定してデーモンを実行し、独自の nginx（下記の `nginx` サービス）を前面に配置します。
+> **Console UI（ポート 9800）は、デーモンプロセス自体ではなく、デーモンが Docker API 経由でプロビジョニングする別の `omnitron-nginx` コンテナによって提供されます。** デーモン自身のポートは、`9700`（TCP フリート RPC）、`9801`（Netron HTTP RPC）、`9802`（Netron WebSocket）、`9803`（`/metrics` + `/healthz`）です。
+> Nginx は `host.docker.internal` を介して `9800 → 9801/9802` をプロキシします。このコンテナ内でデーモンを実行し、兄弟関係にあるインフラ／コンソールコンテナを管理させたい場合は、Docker ソケット（`/var/run/docker.sock`）をマウントし、ホスト上のデーモンにアクセスしてください。多くの単一コンテナデプロイでは、代わりに `--no-infra` を付けてデーモンを実行し、独自の nginx（下記の `nginx` サービス）を前面に配置します。
 
 ## Dockerfile {#the-dockerfile}
 
@@ -133,19 +138,19 @@ ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["pnpm", "omnitron", "up", "--foreground"]
+CMD ["pnpm", "omnitron", "up", "--foreground", "--master", "--no-infra"]
 ```
 
-主な設計上の選択：
+設計上のポイント：
 
-- **マルチステージ**: ビルド成果物は builder ステージに残されるため、ランタイムイメージは小さく保たれます（約 150 MB）。
-- **`tini` PID 1**: フォークされたワーカーからのゾンビプロセスを回収し、シグナルをデーモンへ適切に転送します。
-- **非 root ユーザー**: 標準的なハードニング（堅牢化）です。
-- **実行時の `npm install` なし**: 予測可能なイメージになります。
+- **マルチステージビルド**：ビルド成果物はビルダーのステージに残され、ランタイムイメージは小さく（約 150 MB）保たれます。
+- **`tini` PID 1**：フォークされたワーカーのゾンビプロセスを回収し、シグナルをデーモンへ適切に転送します。
+- **非 root ユーザー**：標準的なセキュリティ強化（ハードニング）です。
+- **実行時の `npm install` 不要**：予測可能で再現性の高いイメージになります。
 
 ## `.env` ファイル {#env-file}
 
-シェルでランダムなシークレットを生成し、リテラル値を `.env` に書き込みます（Docker Compose は `.env` ファイル内で `$(...)` シェル置換を実行**しません** — `.env` に `$(openssl ...)` を記述すると、コマンド文字列そのものがパスワードとして設定されてしまいます）：
+シェルでランダムなシークレットを生成し、リテラル値を `.env` に書き込んでください（Docker Compose は `.env` ファイル内の `$(...)` シェル置換を実行**しません** — `.env` に `$(openssl ...)` を記述すると、コマンド文字列そのものがパスワードとして設定されてしまいます）：
 
 ```bash
 # Run once in your shell to create a gitignored .env with real random values:
@@ -155,7 +160,8 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
   "$(openssl rand -hex 48)" > .env
 ```
 
-`docker compose` は作業ディレクトリから `.env` を自動的に読み込みます。実際のデプロイでは、シークレットマネージャーから取得し、コンテナ起動時に環境変数として注入してください。
+`docker compose` は作業ディレクトリから `.env` を自動的に読み込みます。
+実際の本番デプロイでは、シークレットマネージャーから取得し、コンテナ起動時に環境変数として注入してください。
 
 ## ボリューム {#volumes}
 
@@ -167,17 +173,17 @@ printf 'DB_PASS=%s\nJWT_SECRET=%s\n' \
 | `redis-data` | `/data` | Redis スナップショット |
 | `omnitron-data` | `/var/lib/omnitron` | デーモン状態（`OMNITRON_HOME`）：`data/daemon-state.db` の SQLite 状態、シークレット、ログ |
 
-**`pg-data` は定期的にバックアップしてください** — これが失われると致命的な影響が出る唯一のボリュームです。残りは再構築できます。
+**`pg-data` は定期的にバックアップしてください** — 失われた場合に致命的となるのはこのボリュームだけです。残りは再構築できます。
 
 ```bash
 # Backup
 docker compose exec postgres pg_dumpall -U platform > backup.sql
 
 # Or use the built-in:
-docker compose exec app omnitron backup create
+docker compose exec app pnpm omnitron backup create
 ```
 
-## ビルドと配布 {#build--ship}
+## ビルドとデプロイ {#build--ship}
 
 ```bash
 # Build local:
@@ -193,7 +199,7 @@ ssh server "cd /srv/platform && docker compose pull && docker compose up -d"
 
 ## ヘルスチェック {#health-checks}
 
-アプリコンテナ用の Compose `healthcheck` は次のとおりです：
+アプリコンテナ用の compose `healthcheck`：
 
 ```yaml
 services:
@@ -206,11 +212,11 @@ services:
       start_period: 30s     # grace for cold start
 ```
 
-デーモンに到達可能な場合、`omnitron ping` は 0 を返します。
+`omnitron ping` はデーモンに到達可能な場合に 0 を返します。
 
 ## ロギング {#logging}
 
-アプリのログは stdout（pino JSON）に出力され、Compose がロギングドライバーに転送します：
+アプリログは stdout（pino JSON）に出力され、compose がロギングドライバーへ転送します：
 
 ```yaml
 services:
@@ -222,7 +228,7 @@ services:
         max-file: '10'
 ```
 
-本番環境では、Docker ロギングドライバー経由で Loki / Datadog / Cloudwatch に送信してください：
+本番環境では、docker ロギングドライバー経由で Loki / Datadog / Cloudwatch へ送信してください：
 
 ```yaml
 services:
@@ -248,11 +254,11 @@ services:
           memory: 512M
 ```
 
-`docker compose up` はこれらをソフトリミットとして扱い、`docker swarm deploy` はこれらを強制適用します。
+`docker compose up` はこれらをソフトリミットとして扱い、`docker swarm deploy` はこれらを強制します。
 
 ## スタックの更新 {#updating-the-stack}
 
-単一ホストでのゼロダウンタイムのローリングアップデート：
+単一ホストでのゼロダウンタイムローリングアップデート：
 
 ```bash
 # Pull the new image:
@@ -262,17 +268,17 @@ docker compose pull app
 docker compose up -d --no-deps app
 ```
 
-コンテナを再起動せずにゼロダウンタイムでワーカーを置き換えるには、`omnitron reload <app>` で特定の bootstrap モードのアプリを対象にします：
+コンテナを再起動せずにゼロダウンタイムでワーカーを置き換えるには、`omnitron reload <app>` で特定の bootstrap モードアプリを対象にします：
 
 ```bash
-docker compose exec app omnitron reload my-api
+docker compose exec app pnpm omnitron reload my-api
 ```
 
-特定の `<app>` を渡すと `reloadApp` が呼び出され、bootstrap モードのアプリに対してローリングワーカーリロード（複数インスタンスプール全体でのゼロダウンタイムのドレイニング）を実行し、classic モードでは通常の再起動にフォールバックします。`<app>` を省略（または `all` を指定）すると `restartAll()` が呼び出され、ローリングリロードではなくすべてのアプリが再起動されます。
+特定の `<app>` を渡すと `reloadApp` が呼び出され、bootstrap モードのアプリに対してローリングワーカーリロードを実行し（マルチインスタンスプール全体でゼロダウンタイムのドレインを行います）、classic モードでは標準の再起動にフォールバックします。`<app>` を省略する（または `all` を渡す）と `restartAll()` が呼び出され、ローリングリロードではなくすべてのアプリが再起動されます。
 
 ## 開発用 Compose {#compose-for-dev}
 
-別の `docker-compose.dev.yml`：
+別途用意する `docker-compose.dev.yml`：
 
 ```yaml
 version: '3.9'
@@ -302,14 +308,14 @@ docker compose -f docker-compose.dev.yml up -d
 pnpm dev                                # app runs on host
 ```
 
-## この構成では実現できないこと {#what-this-doesnt-give-you}
+## この構成でカバーされないこと {#what-this-doesnt-give-you}
 
-- **マルチホスト** — これが必要な場合は、`docker swarm deploy` を使用するか、Kubernetes に移行してください。
-- **CPU/メモリメトリクスに基づくアプリ単位のオートスケーリング** — Omnitron のオートスケーラーはコンテナレベルではなくデーモン内部で動作します。
+- **マルチホスト** — マルチホスト構成には、`docker swarm deploy` を使用するか Kubernetes へ移行してください。
+- **CPU/メモリメトリクスに基づくアプリごとのオートスケーリング** — Omnitron のオートスケーラーはコンテナレベルではなく、デーモン内部で動作します。
 - **マネージド TLS / DNS** — 前面に nginx-proxy / Caddy / Traefik を配置するか、マネージドロードバランサーを使用してください。
 - **マルチリージョン** — リージョンごとにデプロイし、DNS または Omnitron クラスターモードで連携させてください。
 
-これらについては、[Kubernetes](./kubernetes.md) または [Cluster + Fleet](./../omnitron/cluster.md) を参照してください。
+これらについては、[Kubernetes](./kubernetes.md) または [クラスターとフリート](./../omnitron/cluster.md) を参照してください。
 
 ## 関連項目 {#see-also}
 

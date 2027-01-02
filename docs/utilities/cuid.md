@@ -125,16 +125,18 @@ same key — server deduplicates.
 ### Database default {#database-default}
 
 ```typescript
-// titan-database / Kysera repository
-class UsersTable {
-  id:        Generated<string>;   // defaults via cuid()
-  email:     string;
-  createdAt: Generated<Date>;
-}
+// Application-generated URL-safe string primary key (not built into titan-database)
+await db.insertInto('share_links').values({
+  id:    cuid(),
+  email: 'ada@example.com',
+}).execute();
 ```
 
-Most repositories default ID columns to cuid; you almost never
-generate them manually for inserts.
+`@omnitron-dev/titan-database` does not depend on `@omnitron-dev/cuid` — its
+built-in database ID helper is PostgreSQL `UUID_V7_DEFAULT` (`uuid_v7()`)
+paired with `generateUuidV7()` from `@omnitron-dev/titan/utils`. Generate
+`cuid()` values explicitly in application code when you want short, URL-safe
+string identifiers.
 
 ## Performance {#performance}
 
@@ -159,6 +161,6 @@ lock contention across calls.
 ## See also {#see-also}
 
 - [common](./common.md) — sibling utility (predicates, promises, …)
-- [titan-database](../titan/modules/database.mdx) — primary use case for cuid
+- [titan-database](../titan/modules/database.mdx) — database primary keys (uses `UUID_V7_DEFAULT` / `generateUuidV7()`)
 - [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) —
   cryptographic alternative when collision-resistance isn't enough

@@ -1,11 +1,11 @@
 ---
 id: "es/titan/modules/pm"
 slug: "/es/docs/titan/modules/pm"
-title: "titan-pm — Gestión de procesos"
-description: "Supervisa workers de aplicación, comunica entre procesos y gestiona el ciclo de vida de los workers."
+title: "Módulo titan-pm"
+description: "Supervisa workers de aplicación, comunícate entre procesos y gestiona ciclos de vida de workers."
 locale: "es"
 canonicalId: "titan/modules/pm"
-canonicalSha256: "4b96038de983da99"
+canonicalSha256: "e9de458262c5cd00"
 ---
 
 # titan-pm {#titan-pm}
@@ -14,8 +14,8 @@ canonicalSha256: "4b96038de983da99"
 
 Supervisión de procesos con pools de workers, IPC (Unix / TCP / WebSocket),
 patrones de supervisor, políticas de reinicio con retroceso exponencial,
-recursos de creación configurables, API de métricas y estado de salud, un proxy de servicio
-transparente que hace que cada proceso se comporte como un servicio Netron local,
+recursos de creación configurables, APIs de métricas y salud, un proxy de servicios
+transparente que hace que cada proceso se comporte como un servicio local de Netron
 y decoradores para flujos de trabajo en proceso y resiliencia.
 
 ```bash
@@ -24,15 +24,15 @@ pnpm add @omnitron-dev/titan-pm
 
 ## Cuándo lo necesitas {#when-you-need-it}
 
-- **Trabajo intensivo de CPU.** Procesamiento de imágenes, inferencia de ML, análisis sintáctico:
-  aíslalos del bucle de eventos principal.
-- **Aislamiento de fallos.** El fallo de un worker no debería derribar toda la aplicación.
-  Los supervisores reinician según la política y el retroceso configurados.
-- **Pools de workers.** Múltiples workers en paralelo distribuidos entre CPU con balanceo
+- **Trabajo intensivo de CPU.** Procesamiento de imágenes, inferencia de ML, análisis sintáctico —
+  aíslalo del bucle de eventos principal.
+- **Aislamiento ante fallos.** La caída de un worker no debe derribar toda la
+  aplicación. Los supervisores reinician con retroceso y políticas configuradas.
+- **Pools de workers.** Múltiples workers en paralelo distribuidos entre CPUs con balanceo
   de carga.
-- **Trabajo en múltiples pasos.** Etapas ordenadas por dependencias con compensación explícita.
+- **Trabajo de múltiples pasos.** Etapas ordenadas por dependencias con compensación explícita.
   El estado del flujo de trabajo reside en memoria; la pérdida del proceso o del host requiere un contrato
-  externo duradero de operación y recuperación.
+  externo de operación duradera y recuperación.
 
 ## Inicio rápido {#quickstart}
 
@@ -79,14 +79,16 @@ Configuración asíncrona mediante `forRootAsync({ useFactory, inject?, useExist
 | `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
 | `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
 | `testing`         | `{ useMockSpawner }`                                                                                |
-| `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
+| `livenessSweepIntervalMs` | `number` (ms) — intervalo de barrido de vitalidad de nivel superior                         |
+| `handleSignals`   | `boolean` — manejador de señales del SO opcional de nivel superior (por defecto `false`)            |
+| `advanced`        | `{ tempDir?, gracefulShutdownTimeout? }`                                                            |
 
-Los valores predeterminados se obtienen de `DEFAULT_PM_CONFIG`. `resources.maxCpu` está declarado
-y tiene un valor predeterminado, pero no cuenta con ningún consumidor en tiempo de ejecución; no aplica una cuota de CPU.
+Los valores por defecto se obtienen de `DEFAULT_PM_CONFIG`. `resources.maxCpu` está declarado
+y tiene un valor por defecto, pero no tiene consumidor en tiempo de ejecución; no aplica una cuota de CPU.
 Valida los controles de recursos efectivos para el spawner y el host elegidos.
 
 El gestor no tiene ningún hook de apagado de Titan. Detén los productores de la aplicación y espera
-explícitamente a `ProcessManager.shutdown()` durante la limpieza del propietario. `advanced.handleSignals`
+explícitamente a `ProcessManager.shutdown()` durante la limpieza del propietario. `handleSignals`
 es false por defecto; importar el módulo no instala manejadores de señales.
 
 ## `ProcessManager` — la API {#processmanager--the-api}
@@ -123,27 +125,27 @@ class MediaService {
 }
 ```
 
-`spawn()` acepta una **clase** de proceso o una **cadena con la ruta del módulo**
-(para aislamiento por fork o proceso donde el worker se ejecuta en un módulo separado).
+`spawn()` acepta tanto una **clase** de proceso como una **cadena de ruta de módulo**
+(para aislamiento por fork/proceso donde el worker se ejecuta en un módulo separado).
 
-Las opciones del proceso siguen un único contrato desde el gestor hasta el worker pasando por el spawner nativo.
-Se preservan `cwd`, el entorno, el registro, los presupuestos de inicio y apagado, el
+Las opciones de proceso utilizan un único contrato desde el gestor, pasando por el spawner nativo, hasta
+el worker. Se preservan `cwd`, el entorno, el registro, los presupuestos de inicio y apagado, el
 `requestTimeout` de RPC y la visibilidad explícita de métodos. Sin
-`allMethodsPublic: true`, los métodos sin decorador permanecen inaccesibles a través de RPC.
+`allMethodsPublic: true`, los métodos sin decorador permanecen inaccesibles por RPC.
 
-Usa `cwd` con aislamiento de procesos hijo para definir un directorio de trabajo específico de la aplicación.
-Los hilos worker comparten el directorio del padre y rechazan un `cwd` distinto;
-nunca modifican el directorio del proceso padre. Los pools heredan las
-`spawnOptions` comunes; `spawnOptionsFactory(index)` proporciona anulaciones por worker.
+Usa `cwd` con aislamiento de proceso hijo para un directorio de trabajo específico de la aplicación.
+Los worker threads comparten el directorio del proceso padre y rechazan un `cwd` diferente;
+nunca cambian el directorio del padre. Los pools heredan las `spawnOptions` comunes;
+`spawnOptionsFactory(index)` proporciona sobrescrituras por worker.
 Mantén el estado mutable de la aplicación fuera de los directorios de ejecución sellados.
 
-Usa `beforeSpawn` para la admisión asíncrona en el lado del proceso padre, como verificar un
-ejecutable instalado antes de iniciarlo. El gestor espera su resolución antes de registrar
-o lanzar un proceso, incluidos los reinicios de supervisor y los reemplazos en pools. Un
-rechazo impide ese lanzamiento; la función nunca se serializa hacia el worker.
-El pool también vuelve a comprobar la intención de apagado tras la admisión, de modo que una comprobación pendiente no pueda
-crear un worker después de que comience el drenado. Este hook no sustituye la preparación
-de la aplicación ni demuestra que el proceso haya permanecido saludable posteriormente.
+Usa `beforeSpawn` para la admisión asíncrona en el lado del padre, como verificar un
+ejecutable instalado antes de que se inicie. El gestor lo espera antes de registrar
+o crear un proceso, incluidos los reinicios de supervisor y los reemplazos de pool. Un
+rechazo impide esa creación; la función nunca se serializa hacia el worker.
+El pool también vuelve a comprobar la intención de apagado después de la admisión, de modo que una comprobación pendiente no pueda
+crear un worker una vez iniciado el drenaje. Este hook no sustituye la preparación de la
+aplicación ni garantiza que el proceso haya permanecido saludable posteriormente.
 
 | Método                                                                  | Devuelve                                      |
 | ----------------------------------------------------------------------- | --------------------------------------------- |
@@ -159,7 +161,7 @@ de la aplicación ni demuestra que el proceso haya permanecido saludable posteri
 | `getHealth(processId)`                                                  | `Promise<IHealthStatus \| null>`              |
 
 El `ServiceProxy` devuelto por `spawn()` expone cada método `@Public`
-de la clase del proceso como una llamada remota tipada: los detalles del transporte
+de la clase de proceso como una llamada remota tipada — los detalles del transporte
 quedan ocultos.
 
 ### Pools de workers {#worker-pools}
@@ -169,41 +171,41 @@ const pool = await this.pm.pool(ImageWorker, {
   size: 2,
   autoScale: { enabled: true, min: 2, max: 8 },
 });
-const result = await pool.execute('resize', input, width);
+const result = await pool.resize(input, width);
 ```
 
-El pool enruta la llamada a un worker libre, la encola si todos los workers
-están ocupados y respeta la política de balanceo de carga del pool. El proxy
-devuelto por `pool()` también permite invocar directamente los métodos `@Public`
-(`pool.resize(input, width)`).
+`IProcessPool<T>` es un `ServiceProxy<T>` tipado (no existe un método `pool.execute(...)`)
+— invoca los métodos `@Public` del worker directamente sobre el proxy del pool. El pool
+enruta cada llamada a un worker libre, la encola si todos los workers están ocupados y respeta
+la política de balanceo de carga del pool.
 
 `membershipChanging` indica si el pool está creando, reemplazando, retirando
-o drenando workers. `pool:membership-settled` notifica a los observadores después de que un intento de
-redimensionado o reemplazo salga de la cola del ciclo de vida, incluso si el intento falla.
-Lee el indicador actual y las identidades de los workers al manejarlo: es posible que ya haya un sucesor
-en cola en ejecución. El evento no significa que se haya alcanzado el tamaño solicitado
-ni que todos los workers estén saludables.
+o drenando workers. `pool:membership-settled` notifica a los observadores después de que un intento de redimensionamiento
+o reemplazo sale de la cola de ciclo de vida, incluido un intento fallido.
+Lee el indicador actual y las identidades de los workers al manejarlo: un sucesor encolado
+podría estar ya en ejecución. El evento no significa que se haya alcanzado el tamaño solicitado
+ni que cada worker esté saludable.
 
-El retiro de un worker excluye al proxy anterior tanto de las peticiones directas como de las encoladas
-antes de comenzar la terminación. Primero se prepara un reemplazo; las llamadas ya admitidas
-finalizan dentro de `requestTimeout` (30 segundos cuando está deshabilitado). Si un drenado planificado
-no puede completarse, se rechaza y mantiene el worker bajo su propiedad para reintentarlo. La destrucción
+El retiro de un worker excluye al proxy anterior tanto de las llamadas directas como de las encoladas
+antes de que comience la terminación. Un reemplazo queda listo primero; las llamadas ya admitidas
+finalizan dentro de `requestTimeout` (30 segundos cuando está deshabilitado). Si un drenaje
+planificado no puede finalizar, se rechaza y mantiene el worker bajo su propiedad para reintentarlo. La destrucción
 explícita del pool conserva su política de apagado acotado. Una terminación fallida nunca
-vuelve a habilitar el proxy anterior. Las peticiones no se reejecutan automáticamente, ya que un
+vuelve a habilitar el proxy anterior. Las solicitudes no se reejecutan automáticamente, porque un
 resultado desconocido podría haber modificado ya el estado de la aplicación.
 
-Solo los workers saludables e inactivos aceptan nuevas llamadas. Las peticiones esperan en la cola acotada
-mientras todos los workers están ocupados, no saludables o en proceso de retiro, y se reanudan cuando se recupera
-la capacidad o el estado de salud. El reciclado normal puede cambiar los PID de los workers sin reiniciar la
+Solo los workers saludables e inactivos aceptan nuevas llamadas. Las solicitudes esperan en la cola acotada
+mientras todos los workers están ocupados, no saludables o en retiro, y se reanudan cuando se recupera la capacidad o la
+salud. El reciclaje normal puede cambiar los PIDs de los workers sin reiniciar la
 aplicación ni reemplazar su endpoint de topología.
 
 Los latidos del pool (`IProcessPoolOptions.heartbeat`: `enabled`, `interval` por defecto
-`10_000` ms, `timeout` por defecto `5_000` ms, `maxMissed` por defecto `3`) rastrean los latidos
+`10_000` ms, `timeout` por defecto `5_000` ms, `maxMissed` por defecto `3`) registran los latidos
 perdidos de forma independiente a `healthCheck.unhealthyThreshold` y al retroceso de salud:
 cualquier respuesta RPC de salud (incluso `'unhealthy'`) reinicia la racha de latidos perdidos,
-mientras que la inaccesibilidad de RPC o el agotamiento del tiempo de espera del latido la incrementan. Las llamadas
-concurrentes a `ServiceProxy.__getHealth()` comparten una única RPC en curso sin almacenar en caché
-los resultados ya resueltos. Los cálculos de retroceso (`computeBackoff`, `BackoffConfig`,
+mientras que la inaccesibilidad por RPC o el agotamiento del tiempo de espera del latido la incrementa. Las llamadas concurrentes
+`ServiceProxy.__getHealth()` comparten una única RPC en curso sin almacenar en caché los
+resultados resueltos. Los cálculos de retroceso (`computeBackoff`, `BackoffConfig`,
 `BackoffType`) se comparten directamente con `@omnitron-dev/titan/utils`.
 
 ### Supervisores {#supervisors}
@@ -227,66 +229,66 @@ supervisor.on('child:recovery-stopped', (name, error) => logger.error({ name, er
 await supervisor.start();
 ```
 
-Importa `SupervisionStrategy` desde `@omnitron-dev/titan-pm`. Tanto los fallos de inicio inicial no críticos como los fallos durante un reinicio tras caída consumen el mismo presupuesto de reintentos y retroceso configurado. `maxRestarts: 0` desactiva los reintentos automáticos. Un hijo crítico obligatorio sigue haciendo fallar de inmediato el inicio inicial del supervisor; una vez que el supervisor está en ejecución, su recuperación sigue la política configurada.
+Importa `SupervisionStrategy` desde `@omnitron-dev/titan-pm`. Tanto los fallos de arranque inicial no críticos como los fallos durante un reinicio tras una caída consumen el mismo presupuesto de reintentos y retroceso configurado. `maxRestarts: 0` desactiva los reintentos automáticos. Un hijo crítico requerido sigue haciendo fallar el arranque inicial del supervisor de inmediato; una vez que el supervisor está en ejecución, su recuperación sigue la política.
 
-La recuperación se serializa por supervisor. `ONE_FOR_ONE` preserva a los hermanos no afectados; `ONE_FOR_ALL` y `REST_FOR_ONE` mantienen el orden de declaración, incluidos los hijos cuyo inicio anterior falló. `stop()` cancela los reintentos en espera y se une a cualquier lanzamiento ya en curso antes de detener su resultado. Ningún reinicio diferido puede resucitar a un supervisor detenido. Cuando un hijo o hilo worker fallido no puede confirmar su salida durante el inicio, `ProcessManager` conserva su identificador para permitir reintentos de `kill()` fuera del descubrimiento (ignorando los mensajes `'ready'` tardíos), mientras que `ProcessSupervisor` rastrea los inicios fallidos sin confirmar y confirma su salida antes de tocar a los hermanos saludables durante un reemplazo, escalado o detención, coordina los reemplazos de grupo con llamadas concurrentes a `restartChild()`/`stop()` y rechaza `start()` mientras se está deteniendo o está parcialmente iniciado.
+La recuperación se serializa por supervisor. `ONE_FOR_ONE` preserva a los hermanos no afectados; `ONE_FOR_ALL` y `REST_FOR_ONE` mantienen el orden de declaración, incluidos los hijos cuyo arranque anterior falló. `stop()` cancela los reintentos en espera y espera a cualquier creación ya en curso antes de detener su resultado. Ningún reinicio diferido puede resucitar a un supervisor detenido. Cuando un hijo o worker thread fallido no puede confirmar su salida durante el arranque, `ProcessManager` retiene su identificador para un `kill()` reintentable fuera del descubrimiento (ignorando mensajes `'ready'` tardíos), mientras que `ProcessSupervisor` rastrea los arranques fallidos sin confirmar y confirma su salida antes de tocar a los hermanos saludables durante el reemplazo, la escalación o la detención, coordina los reemplazos de grupo con `restartChild()`/`stop()` concurrentes y rechaza `start()` mientras se está deteniendo o está parcialmente iniciado.
 
-Usa `child:start-failed` para la causa original, `child:restart` para los intentos y `child:started` para indicar disponibilidad. `child:recovery-stopped` significa que la política rechazó más intentos o falló por sí misma; el agotamiento de un hijo crítico emite `escalate`. Una llamada explícita a `restartChild(name)` puede reintentar una declaración fallida. Omnitron conserva el último fallo hasta que toda la aplicación está en línea e informa cuando la política detiene la recuperación.
+Usa `child:start-failed` para la causa original, `child:restart` para los intentos y `child:started` para la preparación. `child:recovery-stopped` significa que la política rechazó más intentos o falló por sí misma; el agotamiento crítico emite `escalate`. Llamar explícitamente a `restartChild(name)` puede reintentar una declaración fallida. Omnitron preserva el último fallo hasta que toda la aplicación esté en línea e informa cuando la política detiene la recuperación.
 
 ## Decoradores {#decorators}
 
-El amplio conjunto de decoradores es lo que hace que los procesos se sientan como servicios locales. Los procesos anotados pueden declarar el ciclo de vida, la observabilidad, la resiliencia y la compensación de flujos de trabajo de forma declarativa.
+El amplio conjunto de decoradores es lo que hace que los procesos se comporten como servicios locales. Los procesos anotados pueden declarar su ciclo de vida, observabilidad, resiliencia y compensación de flujos de trabajo de forma declarativa.
 
 ### Nivel de clase {#class-level}
 
 | Decorador         | Propósito                                                                  |
 | ----------------- | -------------------------------------------------------------------------- |
 | `@Process(opts?)` | Marca una clase como un proceso ejecutable                                 |
-| `@Workflow()`     | Flujo de trabajo en proceso ordenado por dependencias                      |
-| `@Actor()`        | Solo metadatos de compatibilidad; sin runtime de actores ni buzón serial   |
+| `@Workflow()`     | Flujo de trabajo dentro del proceso ordenado por dependencias              |
+| `@Actor()`        | Solo metadatos de compatibilidad; sin entorno de ejecución de actores ni buzón serial |
 | `@Supervisor(opts?)` | Supervisor para procesos hijos                                          |
 
 ### Nivel de método — exposición y ciclo de vida {#method-level--exposure-and-lifecycle}
 
-| Decorador            | Propósito                                                                  |
-| -------------------- | -------------------------------------------------------------------------- |
-| `@Public()`          | Expone el método por IPC                                                   |
-| `@Stage()`           | Etapa del flujo de trabajo                                                 |
-| `@Compensate(stage)` | Compensa una etapa completada tras un fallo conocido del flujo de trabajo  |
-| `@HealthCheck()`     | Marca el método como la comprobación de estado                             |
-| `@OnShutdown()`      | Hook de limpieza antes de que el proceso finalice                          |
+| Decorador            | Propósito                                                                   |
+| -------------------- | --------------------------------------------------------------------------- |
+| `@Public()`          | Expone el método a través de IPC                                            |
+| `@Stage()`           | Etapa del flujo de trabajo                                                  |
+| `@Compensate(stage)` | Compensa una etapa completada después de un fallo conocido del flujo de trabajo |
+| `@HealthCheck()`     | Marca el método como la verificación de salud                                |
+| `@OnShutdown()`      | Gancho de limpieza antes de que el proceso finalice                         |
 
 ### Nivel de propiedad — supervisión {#property-level--supervision}
 
-| Decorador | Propósito                                                                      |
-| --------- | ------------------------------------------------------------------------------ |
+| Decorador | Propósito                                                                  |
+| --------- | -------------------------------------------------------------------------- |
 | `@Child()` | Decorador de propiedad en una clase `@Supervisor` que declara un hijo supervisado |
 
 ### Nivel de método — observabilidad (solo metadatos) {#method-level--observability}
 
-:::warning{title="Decoradores de solo metadatos en `v0.4.48`"}
+:::warning{title="Decoradores solo de metadatos en `v0.4.48`"}
 `@Trace()`, `@Metric()`, `@Validate()`, `@Cache()`, `@RateLimit()` y
 `@Actor()` en `@omnitron-dev/titan-pm` solo registran metadatos (`NOT IMPLEMENTED`
-en el runtime del worker — el worker lee únicamente `@Public`, `@HealthCheck` y
-`@OnShutdown`, y `@Metric(name?)` ignora `name`). Nunca importes `@RateLimit`
-desde `@omnitron-dev/titan-pm` esperando que aplique límites; utiliza
+en el entorno de ejecución del worker: el worker solo lee `@Public`, `@HealthCheck` y
+`@OnShutdown`, y `@Metric(name?)` ignora `name`). Nunca importe `@RateLimit`
+de `@omnitron-dev/titan-pm` esperando que aplique límites; utilice
 `@omnitron-dev/titan-ratelimit` en su lugar.
 :::
 
-| Decorador            | Propósito                                                        |
-| -------------------- | ---------------------------------------------------------------- |
-| `@Trace()`           | Solo metadatos (`NOT IMPLEMENTED` en el runtime del worker)      |
-| `@Metric(name?)`     | Solo metadatos (`NOT IMPLEMENTED`; ignora `name`)                |
-| `@Validate(options)` | Solo metadatos (`NOT IMPLEMENTED` en el runtime del worker)      |
-| `@Cache(options?)`   | Solo metadatos (`NOT IMPLEMENTED` en el runtime del worker)      |
+| Decorador            | Propósito                                                              |
+| -------------------- | ---------------------------------------------------------------------- |
+| `@Trace()`           | Solo metadatos (`NOT IMPLEMENTED` en el entorno de ejecución del worker) |
+| `@Metric(name?)`     | Solo metadatos (`NOT IMPLEMENTED`; ignora `name`)                      |
+| `@Validate(options)` | Solo metadatos (`NOT IMPLEMENTED` en el entorno de ejecución del worker) |
+| `@Cache(options?)`   | Solo metadatos (`NOT IMPLEMENTED` en el entorno de ejecución del worker) |
 
 ### Nivel de método — resiliencia {#method-level--resilience}
 
-| Decorador               | Propósito                                                                                                                                            |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@CircuitBreaker(opts)` | Aplica un circuit breaker al método (`{ threshold?, timeout?, fallback? }`)                                                                          |
-| `@RateLimit(opts)`      | Solo metadatos (`NOT IMPLEMENTED` en el runtime del worker — usa `@omnitron-dev/titan-ratelimit` para aplicarlo)                                     |
-| `@Idempotent(opts)`     | Deduplica en proceso por clave (`{ key, ttl? }` — `key` lee `args[0][key]` en un argumento de tipo objeto; `ttl` acepta solo `s`/`m`/`h`/`d` y rechaza `ms`) |
+| Decorador               | Propósito                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@CircuitBreaker(opts)` | Aplica un disyuntor al método (`{ threshold?, timeout?, fallback? }`)                                          |
+| `@RateLimit(opts)`      | Solo metadatos (`NOT IMPLEMENTED` en el entorno de ejecución del worker; utilice `@omnitron-dev/titan-ratelimit` para aplicarlo) |
+| `@Idempotent(opts)`     | Deduplica dentro del proceso por clave (`{ key, ttl? }`: `key` lee `args[0][key]` en un argumento de objeto; `ttl` solo acepta `s`/`m`/`h`/`d` y rechaza `ms`) |
 
 ### Ejemplo combinado — una clase worker {#combined-example--a-worker-class}
 
@@ -325,15 +327,15 @@ class ImageWorker {
 
 ## Primitivas operativas y de supervisión {#operational-and-supervision-primitives}
 
-Más allá de `ProcessManager` y `ProcessSupervisor`, `@omnitron-dev/titan-pm` exporta
-las primitivas de bajo nivel que Omnitron utiliza para la propiedad de ejecución residente:
+Además de `ProcessManager` y `ProcessSupervisor`, `@omnitron-dev/titan-pm` exporta
+las primitivas de bajo nivel que utiliza Omnitron para la propiedad de ejecución residente:
 
-| Exportación | Rol |
+| Exportación | Función |
 | --- | --- |
-| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Traspaso monotónico con aislamiento por época del propietario de ejecución entre controladores |
-| `ProcessLifecycleQueue` / `LifecyclePreempted` | Cola serializada por proceso de inicio/detención/reinicio con desplazamiento explícito |
-| `OutputCapture` / `RestartWindow` | Captura en búfer circular acotado de stdout/stderr y contabilidad de ventana deslizante de fallos |
-| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | Inspección y terminación de procesos con verificación de identidad de PID (protege contra la reutilización de PID) |
+| `ControllerHandoff` / `ControllerFencedError` / `HandoffBusyError` | Transferencia monótona de propiedad de ejecución cercada por época entre controladores |
+| `ProcessLifecycleQueue` / `LifecyclePreempted` | Cola serializada de inicio/detención/reinicio por proceso con apropiación explícita |
+| `OutputCapture` / `RestartWindow` | Captura en anillo acotada de stdout/stderr y contabilidad de ventana deslizante de fallos |
+| `discoverManagedProcesses` / `getLiveness` / `isAlive` / `verifyPidIdentity` / `killChildAndVerify` | Inspección y terminación de procesos con identidad de PID verificada (protege contra la reutilización de PID) |
 | `isChildToParent` / `isParentToChild` / `HEARTBEAT_INTERVAL_MS` / `HEARTBEAT_TIMEOUT_MS` | Guardas tipados de mensajes IPC padre↔hijo (`ChildReadyMessage`, `ParentDrainMessage`, etc.) y constantes de latido |
 
 ## Arquitectura {#architecture}
@@ -355,14 +357,14 @@ flowchart TB
   Sweep -- detect dead PID --> Sup
 ```
 
-El **barrido de actividad (liveness sweep)** actúa como defensa en profundidad: incluso si un proceso finaliza
+El **barrido de actividad** (*liveness sweep*) es una defensa en profundidad: incluso si un proceso finaliza
 sin emitir su señal de salida, el barrido detecta el PID muerto
 (cada `livenessSweepIntervalMs`, por defecto 30 s) e indica al
-supervisor que reinicie según la política. `ProcessHealthChecker` aísla cada
+supervisor que lo reinicie según la política. `ProcessHealthChecker` aísla cada
 generación de monitoreo con su propio `AbortController` y serializa la sonda inicial
-junto con los ticks periódicos de intervalo, de modo que `stopMonitoring()` o `destroy()`
-aborten de inmediato las sondas pendientes y los retrasos de retroceso, y las comprobaciones retiradas no puedan
-registrar estado de salud ni fallos en un monitor detenido o de reemplazo.
+junto con los pulsos periódicos del intervalo, de modo que `stopMonitoring()` o `destroy()`
+abortan de inmediato las sondas pendientes y los retrasos de retroceso, y las comprobaciones retiradas no pueden
+registrar salud ni fallos en un monitor detenido o de reemplazo.
 
 ## Tokens {#tokens}
 
@@ -377,111 +379,110 @@ registrar estado de salud ni fallos en un monitor detenido o de reemplazo.
 
 ## Ciclo de vida {#lifecycle}
 
-`ProcessManager` está registrado como un servicio singleton, pero **no** implementa
-los hooks de ciclo de vida `onStop`, `onDestroy` ni `dispose` de Titan. Quienes lo llamen deben
-esperar explícitamente con `await` a `pm.shutdown({ timeout?, force? })` en un hook de cierre de la aplicación
-(respetando `gracefulShutdownTimeout`) para terminar los procesos generados y
-los pools.
+`ProcessManager` se registra como un servicio singleton, pero **no** implementa
+los ganchos de ciclo de vida `onStop`, `onDestroy` o `dispose` de Titan. Los llamadores deben
+esperar explícitamente con `await` a `pm.shutdown({ timeout?, force? })` en un gancho de apagado de la aplicación
+(respetando `gracefulShutdownTimeout`) para terminar los procesos y grupos generados.
 
-El cierre del gestor es terminal: cierra de inmediato la admisión de nuevos procesos/pools y
-toma posesión de las inicializaciones ya en curso. Las llamadas concurrentes y repetidas comparten la
-misma promesa y resultado; un argumento `force` posterior no reemplaza la política de la primera
-llamada. Se intenta la limpieza de cada pool y worker dentro del tiempo límite, recopilando
-los errores en lugar de ocultarlos. Un tiempo límite excedido o un drenaje/terminación fallido rechaza la promesa
-y permanece rechazado incluso si un worker finaliza más tarde. Inspecciona la propiedad retenida y
-la evidencia de procesos nativos antes de recuperar; otra llamada a `shutdown()` no es prueba
+El apagado del gestor es terminal: cierra de inmediato la admisión de nuevos procesos o grupos y
+asume la propiedad de la inicialización que ya esté en curso. Las llamadas concurrentes y repetidas comparten la
+misma promesa y el mismo resultado; un argumento `force` posterior no reemplaza la política de la primera
+llamada. Se intenta limpiar cada grupo y cada worker dentro del tiempo límite,
+recopilando los errores en lugar de ocultarlos. Un plazo vencido o un drenaje/terminación fallido rechaza la operación
+y permanece rechazado incluso si un worker finaliza más tarde. Inspeccione la propiedad retenida y
+la evidencia del proceso nativo antes de la recuperación; otra llamada a `shutdown()` no es prueba
 de una salida limpia.
 
-`stopAll` de la aplicación Omnitron es una operación separada y reversible: detiene
+La operación `stopAll` de la aplicación de Omnitron es una operación separada y reversible: detiene
 los manejadores de aplicación e informa los fallos agregados mientras mantiene el gestor
-disponible para un inicio explícito posterior. El cierre terminal del gestor pertenece al
+disponible para un inicio explícito posterior. El apagado terminal del gestor pertenece al
 propietario de ejecución residente o al ciclo de vida de la aplicación de Titan.
 
 ## Modos de aislamiento {#isolation-modes}
 
 | Aislamiento | Respaldado por       | Ideal para                                                                    |
 | ----------- | -------------------- | ----------------------------------------------------------------------------- |
-| `worker`    | `worker_threads`     | Trabajo intensivo de CPU, baja latencia IPC; opción de memoria compartida (predeterminado) |
-| `child`     | `child_process.fork` | Fuerte aislamiento, capacidad de fallar sin derribar a sus pares              |
-| `none`      | El proceso llamante  | Pruebas. No se crea ningún cliente de gestión Netron para el worker.          |
+| `worker`    | `worker_threads`     | Trabajo intensivo de CPU, baja latencia de IPC; opción de memoria compartida (predeterminado) |
+| `child`     | `child_process.fork` | Fuerte aislamiento, capacidad de fallar sin derribar a los pares              |
+| `none`      | El proceso llamador  | Pruebas. No se crea ningún cliente de gestión de Netron para el worker.       |
 
-`execArgv` fuerza `child` incluso cuando `isolation` es `'worker'`: los worker threads
-no aceptan flags de CLI de Node.
+`execArgv` fuerza `child` incluso cuando `isolation` es `'worker'`: los hilos de trabajo (*worker threads*)
+no aceptan banderas de CLI de Node.
 
-El sandboxing es una opción independiente, `security.isolation`, en un spawn
-(`'none' | 'vm' | 'container'`). No selecciona una estrategia de spawn. Ni
-`'vm'` ni `'container'` están implementados — ambos generan un proceso hijo ordinario
-que comparte el sistema de archivos y la red del padre, y lo advierten mediante un aviso al
-momento del spawn. No confíes en ninguno como límite de seguridad.
+El aislamiento en entorno seguro (*sandboxing*) es una opción independiente, `security.isolation` en un inicio
+(`'none' | 'vm' | 'container'`). No selecciona una estrategia de creación de procesos. Ni
+`'vm'` ni `'container'` están implementados: ambos generan un proceso hijo ordinario
+que comparte el sistema de archivos y la red del padre, y lo advierten en un mensaje en
+el momento de la creación. No confíe en ninguno de los dos como frontera de seguridad.
 
 ## Elección de transporte {#transport-choice}
 
-| Transporte | Ideal para                                                     |
-| ---------- | -------------------------------------------------------------- |
-| `unix`     | IPC local; menor latencia en el mismo host                     |
-| `tcp`      | Workers entre hosts; cifra con TLS si es necesario             |
-| `ws`       | Workers de larga duración detrás de un proxy                   |
+| Transporte | Ideal para                                         |
+| ---------- | -------------------------------------------------- |
+| `unix`     | IPC local; menor latencia en el mismo host         |
+| `tcp`      | Workers entre hosts; cifre con TLS si es necesario |
+| `ws`       | Workers de larga duración detrás de un proxy       |
 
 ## Antipatrones {#anti-patterns}
 
-- **Tareas diminutas con aislamiento `child`.** Hacer fork de un proceso tiene un costo
-  de arranque de ~50 ms. Resérvalo para trabajo de larga duración o pools precalentados.
-- **Sin política de reinicio.** Un worker que falla sigue reiniciándose a máxima
-  velocidad sin `restartPolicy: { backoff }`. Configura siempre
-  retroceso exponencial con un límite superior.
-- **Sin `@OnShutdown`.** Los workers terminados a mitad de tarea pierden trabajo en curso.
-  Drena las colas en el hook de cierre.
-- **Compartir estado mutable por IPC.** IPC es para mensajes, no para
-  estado mutable compartido. Si necesitas estado compartido, guárdalo en Redis
+- **Tareas diminutas en aislamiento `child`.** La bifurcación de procesos tiene un
+  costo de inicio de ~50 ms. Resérvelo para trabajo de larga duración o grupos precalentados.
+- **Sin política de reintentos.** Un worker que falla sigue reiniciándose a
+  toda velocidad sin `restartPolicy: { backoff }`. Configure siempre un
+  retroceso exponencial con un límite máximo.
+- **Sin `@OnShutdown`.** Los workers terminados a mitad de tarea pierden el trabajo en curso.
+  Drene las colas en el gancho de apagado.
+- **Compartir estado mutable a través de IPC.** IPC es para mensajes, no para
+  estado mutable compartido. Si necesita estado compartido, colóquelo en Redis
   o en una base de datos.
 
-## Fallos y recuperación de flujos de trabajo {#workflow-failure-and-recovery}
+## Fallo y recuperación del flujo de trabajo {#workflow-failure-and-recovery}
 
 `@Workflow()`, `@Stage({ dependsOn, timeout, retries })` y `@Compensate(stageName)`
 son ejecutados por Titan PM. La validación de dependencias utiliza la utilidad compartida
-`dependencyBatches` de Titan, también utilizada en el arranque de aplicaciones Omnitron. Los requisitos previos
-faltantes, los nombres de etapa duplicados y los ciclos se rechazan antes de que comiencen los efectos.
-El orden de declaración de la compensación no importa; los metadatos de subclase no mutan
+`dependencyBatches` de Titan, también utilizada por el inicio de aplicaciones de Omnitron. Los
+requisitos previos faltantes, los nombres de etapa duplicados y los ciclos se rechazan antes de que comiencen los efectos.
+El orden de declaración de la compensación no importa; los metadatos de subclases no mutan
 su flujo de trabajo padre.
 
-Una instancia se ejecuta una vez a la vez. Utiliza instancias separadas para ejecuciones concurrentes
+Una instancia se ejecuta una vez a la vez. Utilice instancias separadas para ejecuciones concurrentes
 independientes. Cada ejecución posterior recibe un nuevo ID de ejecución y resultados de etapa nuevos. Una etapa
-paralela fallida espera a que sus hermanas activas terminen antes de compensar las etapas completadas
-en orden inverso de dependencia. Los resultados de la compensación son visibles en
+paralela fallida espera a que sus etapas hermanas activas concluyan antes de compensar las etapas
+completadas en orden inverso de dependencias. Los resultados de la compensación son visibles en
 `getContext().stages`; una compensación fallida devuelve un `AggregateError` que contiene
 tanto el fallo original como los fallos de recuperación, y bloquea la reutilización de esa instancia.
 
-Un tiempo límite excedido no cancela un manejador JavaScript arbitrario. Titan informa
+Un tiempo de espera agotado no cancela un manejador arbitrario de JavaScript. Titan informa
 `WorkflowStageUncertainError` (exportado por `@omnitron-dev/titan-pm`) y el estado de etapa
 `unknown`, y luego bloquea el reintento automático, la compensación y la reutilización de la instancia. El manejador
-aún puede completarse externamente. Reconcilia sus efectos reales antes de iniciar un nuevo
-flujo de trabajo. Los reintentos explícitos tras fallos ordinarios requieren manejadores idempotentes o seguros
-para reintentos. Las configuraciones inválidas de tiempo límite o reintentos se rechazan antes de la ejecución.
+aún puede completarse externamente. Reconcilie sus efectos reales antes de iniciar un nuevo
+flujo de trabajo. Los reintentos explícitos después de fallos ordinarios requieren manejadores idempotentes o
+seguros para reintentar. Las configuraciones inválidas de tiempo de espera o reintentos se rechazan antes de la ejecución.
 
-Esto no es ejecución persistente de flujos de trabajo ni efectos externos de exactamente una vez. Para
-operaciones de infraestructura, utiliza el diario, los recibos de efectos y los contratos de reconciliación
-en el [diseño de plano de control resiliente](../../omnitron/resilient-control-plane.md).
+Esto no es una ejecución persistente de flujos de trabajo ni efectos externos exactamente una vez. Para
+operaciones de infraestructura, utilice el diario, los recibos de efectos y los contratos de reconciliación
+en el [diseño del plano de control resiliente](../../omnitron/resilient-control-plane.md).
 El decorador de compatibilidad `@Actor()` solo registra metadatos; no crea un
 buzón de actores, no serializa mensajes ni proporciona supervisión distribuida de actores.
 
 ## Terminación confirmada de procesos {#confirmed-process-termination}
 
-`kill()` resuelve `true` tras la terminación y limpieza, y `false` únicamente cuando el
-proceso no está registrado. Una salida no confirmada rechaza la promesa y retiene el manejador del worker
-para un reintento. Enviar una señal, un canal IPC cerrado o un plazo transcurrido
-no es prueba de salida. `SIGKILL` selecciona un cierre forzado inmediato; un
-`shutdownTimeout` opcional alcanza la misma ruta de limpieza del gestor para hijos supervisados.
+`kill()` resuelve a `true` tras la terminación y limpieza, y a `false` solo cuando el
+proceso no está registrado. Una salida no confirmada rechaza la operación y conserva el manejador
+del worker para un reintento. Enviar una señal, un canal IPC cerrado o un plazo transcurrido
+no es prueba de salida. `SIGKILL` selecciona un apagado forzado inmediato; un
+`shutdownTimeout` opcional alcanza la misma ruta de limpieza del gestor para los hijos del supervisor.
 
-La detención del supervisor y la destrucción del pool intentan detener cada hijo de su propiedad e informan fallos
-agregados. Los hijos detenidos con éxito se eliminan de la propiedad; los supervivientes permanecen
-registrados, con la recuperación automática deshabilitada durante el desmontaje. La destrucción del pool
-también se une a los spawns ya admitidos, evitando que workers tardíos escapen de una detención.
-Reintenta la operación tras resolver la causa informada; no interpretes un tiempo límite excedido
+La detención del supervisor y la destrucción del grupo intentan actuar sobre cada hijo propio e informan los fallos
+agregados. Los hijos detenidos correctamente se eliminan de la propiedad; los supervivientes permanecen
+registrados, con la recuperación automática desactivada durante el desmontaje. La destrucción del grupo
+también espera a los inicios ya admitidos, evitando que los workers tardíos escapen a una detención.
+Reintente la operación después de resolver la causa informada; no interprete un tiempo de espera agotado
 como permiso para lanzar un reemplazo sobre un proceso no confirmado.
 
 ## Véase también {#see-also}
 
-- [Resiliencia / Reintentos](../resilience/retry.md), [Circuit Breaker](../resilience/circuit-breaker.md)
+- [Resiliencia / Reintento](../resilience/retry.md), [Disyuntor](../resilience/circuit-breaker.md)
 - [`titan-metrics`](./metrics.mdx) — recopila métricas de procesos
   cuando `monitoring.metrics: true`
-- [`titan-events`](./events.mdx) — entrega de eventos entre procesos
+- [`titan-events`](./events.mdx) — entrega de eventos dentro del proceso (use [`titan-notifications`](./notifications.mdx) / Rotif para entrega entre procesos)

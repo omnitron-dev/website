@@ -2,16 +2,16 @@
 sidebar_position: 2
 id: "zh/titan/modules/module-map"
 slug: "/zh/docs/titan/modules/module-map"
-title: "模块关系图"
+title: "模块映射图"
 description: "包依赖关系、可选适配器以及由应用自身负责的集成边界。"
 locale: "zh"
 canonicalId: "titan/modules/module-map"
-canonicalSha256: "850a8b38e094dc99"
+canonicalSha256: "4f36326a05a7e182"
 ---
 
-# 模块关系图 {#module-map}
+# 模块映射图 {#module-map}
 
-俯瞰 Titan 生态中的所有模块——它们之间如何相互依赖、哪些模块可以相互替代，以及实际后端中常见的组合方式。
+全景概览 Titan 生态系统中的各个模块——谁依赖谁、谁可以替代谁，以及实际后端中常见的模块组合。
 
 ## 依赖关系图 {#dependency-graph}
 
@@ -28,11 +28,11 @@ flowchart LR
   Mailer[titan-mailer] -. notifications entry .-> Notify
 ```
 
-该图仅标明连接或包之间的依赖边，并不意味着某项功能会自动启动。JWT 的令牌缓存位于 `titan-auth` 内部，不使用 `titan-cache`。通知偏好设置使用 Redis 存储或应用提供的 `IPreferenceStore`，而非隐式的数据库模块。Health 通过其选项接收连接。Relay 接收应用提供的传输器（transport）和接收端（sink）。
+该图仅标明连接或包之间的依赖边，并不意味着相关功能会自动启动。JWT 的令牌缓存位于 `titan-auth` 内部，并不使用 `titan-cache`。通知偏好设置使用 Redis 存储或应用提供的 `IPreferenceStore`，而不是隐式的数据库模块。Health 通过其配置选项接收连接。Relay 则接收应用提供的传输层与接收端（sink）。
 
-## 安装占用 {#install-footprint}
+## 安装依赖概览 {#install-footprint}
 
-下表列出了**各包声明的第三方运行时依赖**，不包含 Omnitron 内部包及 TypeScript 类型声明包。这并不意味着每个列出的库都配有对应的连接器。具体版本取决于所选的工作区（workspace）发行版和锁文件（lockfile）。
+下表列出了**各个包声明的第三方运行时依赖**，不包括 Omnitron 内部包和 TypeScript 声明包。这并不意味着列出的每个库都配有对应的连接器。具体版本取决于所选的工作区发行版和 lockfile。
 
 | 包 | 运行时库 |
 | --- | --- |
@@ -54,82 +54,82 @@ flowchart LR
 | `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
 | `titan-telemetry-relay` | — |
 
-Titan 核心使用 Pino 处理日志、Zod 进行校验、`ws` 实现 WebSocket 传输、`yaml` 解析 YAML 配置，以及内部的 Netron/编解码包。内置的 RLS 装饰器使用 Kysera RLS。`titan-auth` 使用 `jose` 及自身的令牌缓存；`titan-metrics` 不依赖外部运行时指标库。
+Titan 核心使用 Pino 记录日志、使用 Zod 进行校验、使用 `ws` 进行 WebSocket 传输、使用 `yaml` 解析 YAML 配置，并使用内部的 Netron/codec 包。内置的 RLS 装饰器使用 Kysera RLS。`titan-auth` 使用 `jose` 及其自身的令牌缓存；`titan-metrics` 不依赖外部运行时指标库。
 
-对等依赖（peer dependency）单独计算：大多数包都要求安装 Titan。数据库驱动（`pg`、`mysql2`、`better-sqlite3`）以及用于指标 SQL 存储的 Kysely 取决于所选的后端。notifications 包声明了可选的邮件/短信/推送库作为对等依赖，但其根入口只提供抽象基类，不提供开箱即用的 Twilio/FCM/SMTP 集成。如需具体的 Nodemailer 通道，请使用 `titan-mailer/notifications`。
+对等依赖（peer dependencies）是独立的：大多数包都要求安装 Titan。数据库驱动（`pg`、`mysql2`、`better-sqlite3`）以及用于指标 SQL 存储的 Kysely 取决于所选的后端。通知包声明了可选的邮件/推送/AMQP 库对等依赖（`nodemailer`、`firebase-admin`、`amqplib`），但其根入口提供的是抽象基类，而非开箱即用的 Twilio/FCM/SMTP 集成。如需使用具体的 Nodemailer 通道，请使用 `titan-mailer/notifications`。
 
 ## 常见技术栈组合 {#common-stacks}
 
 ### Web API 服务 {#web-api-service}
 
-从 Config 和 Logger 起步，然后根据应用需求选择 auth、database、cache、health 或 metrics。内存缓存和 JWT 校验无需 Redis。仅在需要共享缓存时，才添加已配置的 L2 适配器。
+从 Config 和 Logger 起步，然后根据应用需求选择 auth、database、cache、health 或 metrics。内存缓存与 JWT 验证不需要 Redis。仅在需要共享缓存时，才添加已配置的 L2 适配器。
 
 ### Worker 集群 {#worker-fleet}
 
-使用 `titan-pm` 管理 worker，使用 `titan-scheduler` 进行定时调度，并显式接入锁提供程序（lock provider）以协调调度器的触发。锁并不能保证外部副作用恰好执行一次（exactly-once）。请在操作的事务边界处持久化幂等键和业务结果。参见 [Worker 集群](../recipes/worker-fleet.md)。
+使用 `titan-pm` 管理 Worker，使用 `titan-scheduler` 进行定时调度，并显式接入一个锁提供程序以协调调度器的触发。锁并不能保证外部副作用的“精确一次”（exactly once）执行。请在操作的事务边界处持久化幂等性与业务结果。参阅 [Worker 集群](../recipes/worker-fleet.md)。
 
 ### 通知网关 {#notification-gateway}
 
-使用 `titan-notifications` 处理传输与通道操作；在需要存储通知并向客户端发送信号时，使用独立的 `NotificationPublisher` / `NotificationWorkerService` 事件路径。对于可靠的持久化 SMTP 投递，请使用 mailer 的 SQL 发件箱（outbox）worker。这些路径具有不同的负载结构和生命周期要求。
+使用 `titan-notifications` 处理传输/通道操作；在需要存储通知并向客户端发送信号时，使用独立的 `NotificationPublisher` / `NotificationWorkerService` 事件路径。对于持久化 SMTP 投递，请使用邮件模块（mailer）的 SQL 发件箱（outbox）Worker。这些路径具有不同的负载结构与生命周期要求。
 
 ### 多实例应用 {#multi-instance-app}
 
-当对等节点需要基于 Redis 的服务注册表时，添加 `titan-discovery`。该模块既可以桥接到受管的 Redis 连接，也可以显式打开一个独立连接。在依赖服务发现的地址之前，请确认 Netron 集成已实际完成初始化。
+当对等节点需要 Redis 注册中心时，添加 `titan-discovery`。该模块可以桥接到托管的 Redis 连接，也可以自行开启一个显式连接。在依赖已发现的地址之前，请确认 Netron 集成确实已完成初始化。
 
 ### 边缘 / 离线节点 {#edge--offline-node}
 
-带有持久化预写日志（WAL）的遥测中继（telemetry relay）会重试保留的批次。认证、接收端提交以及去重均由应用自身负责。内存准入限制和有界的 WAL 保留策略会留下数据丢失窗口；参见[投递与恢复](./telemetry-relay.mdx#delivery-and-recovery)。
+带有持久化 WAL 的遥测中继（telemetry relay）会重试保留的批次数据。应用自身负责身份验证、接收端（sink）提交和去重。内存准入限制与有限的 WAL 保留容量仍可能存在数据丢失窗口；请参阅[投递与恢复](./telemetry-relay.mdx#delivery-and-recovery)。
 
-## 相似模块对比与选型 {#similar-modules--when-which}
+## 相似模块——何时选用哪一个？ {#similar-modules--when-which}
 
-| 需求 | 模块入口 | 边界说明 |
+| 需求 | 模块接口 | 边界 |
 | --- | --- | --- |
-| 进程内事件 | `titan-events` | 仅内存历史记录，无持久化跨进程代理 |
-| 通知传输 | `titan-notifications` | 默认基于 Redis Streams/Rotif；需配置通道与消费者 |
-| 事务性邮件 | `titan-mailer` | 负责 SMTP 接收投递；持久化 SQL 发件箱为独立路径 |
-| 定时执行 | `titan-scheduler` | 每次启动需注册处理函数；无法恢复序列化的闭包 |
-| 进程监管 | `titan-pm` | 显式控制进程派生、进程池与关闭生命周期 |
-| 指标历史 | `titan-metrics` | 指标注册表加独立的队列化/持久化历史存储 |
-| 通用遥测投递 | `titan-telemetry-relay` | 由调用方提供传输器与接收端 |
-| 对象字节存储 | `titan-storage` | 应用负责鉴权与元数据事务 |
+| 进程内事件 | `titan-events` | 内存历史记录，无跨进程持久化代理 |
+| 通知传输 | `titan-notifications` | 默认使用 Redis Streams/Rotif；需配置通道与消费者 |
+| 事务性邮件 | `titan-mailer` | SMTP 接收；持久化 SQL 发件箱为独立路径 |
+| 定时执行 | `titan-scheduler` | 每次启动时注册处理器；序列化的闭包无法被恢复 |
+| 进程监管 | `titan-pm` | 显式的进程派生、进程池与优雅关闭归属控制 |
+| 指标历史 | `titan-metrics` | 注册表以及独立的队列化/持久化历史存储 |
+| 通用遥测投递 | `titan-telemetry-relay` | 由调用方提供传输层与接收端（sink） |
+| 对象字节存储 | `titan-storage` | 应用自身负责鉴权与元数据事务 |
 | 文档服务 | `titan-lumen` | 需显式配置文档访问与编写存储 |
 
-## 替代与重叠关系矩阵 {#replacement--overlap-matrix}
+## 替代与重叠对比矩阵 {#replacement--overlap-matrix}
 
-| 对比项 | 核心差异 |
+| 对比项 | 差异所在 |
 | --- | --- |
-| Cache 与 Redis | Cache 增加了淘汰策略、序列化与本地层级；仅使用 Redis 并不会自动创建缓存适配器 |
-| Events 与 notifications | 本地处理函数/历史记录 与 传输及通道投递的区别 |
-| Scheduler 与 locks | 定时器决定何时触发调用；锁用于协调租约，而非保证持久化完成 |
-| Metrics 与 `prom-client` | Titan 拥有独立的时序存储和注册表；可选的文本格式输出并不等同于 API 兼容 |
-| Health 与 HTTP 探针 | Health 负责返回检查结果；需由 HTTP 监听器将其路由对外暴露 |
-| Mailer 与通知邮件基类 | Mailer 实现了 SMTP 投递；通知基类仅作为一个扩展点 |
+| Cache 与 Redis | Cache 增加了淘汰策略、序列化与本地分层；仅凭 Redis 无法构成缓存适配器 |
+| Events 与 Notifications | 本地处理器/历史记录 vs 传输层与通道投递 |
+| Scheduler 与 Locks | 定时器决定何时调用；锁用于协调租约，并不保证持久完成 |
+| Metrics 与 `prom-client` | Titan 拥有自己的时间序列存储和独立注册表；可选的文本输出并不等同于 API 等价 |
+| Health 与 HTTP 探针 | Health 返回检查结果；必须由 HTTP 监听器对其路由暴露 |
+| Mailer 与通知邮件基类 | Mailer 实现 SMTP 投递；通知基类则是一个扩展点 |
 
-## Redis 的定位与连接方式 {#where-redis-sits}
+## Redis 的定位 {#where-redis-sits}
 
-| 使用方 | 连接行为 |
+| 消费者 | 连接行为 |
 | --- | --- |
 | Lock | 通过 `REDIS_MANAGER` 选择 `redisClientName` |
-| Discovery | 使用管理器的内部客户端，除非通过 `redisUrl` / `redisOptions` 创建了独立连接 |
-| Rate limit | 使用 Redis 时解析默认客户端令牌（`forRootAsync` 会将其作为可选依赖注入，因此纯内存的异步配置无需 `TitanRedisModule` 即可工作） |
-| Notifications | 显式传入的 `redis` 优先；否则从受管客户端配置派生 Rotif 连接；两者皆无时，传输层默认连接 localhost |
-| Cache | 需要传入一个 L2 适配器；原生的 `ioredis` 实例并未实现该适配器契约 |
-| Scheduler | `RedisPersistenceProvider` 从应用处接收其客户端实例 |
+| Discovery | 使用管理器的内部客户端，除非通过 `redisUrl` / `redisOptions` 创建独立连接 |
+| Rate limit | 使用 Redis 时解析默认客户端令牌（`forRootAsync` 将其作为可选依赖注入，因此纯内存的异步配置无需 `TitanRedisModule` 即可运行） |
+| Notifications | 显式传入的 `redis` 优先；否则从托管客户端配置派生 Rotif 连接；若两者皆无，传输层默认连接至 localhost |
+| Cache | 需要提供 L2 适配器；原生的 `ioredis` 并未实现该适配器契约 |
+| Scheduler | `RedisPersistenceProvider` 从应用接收其客户端实例 |
 
-请在 `TitanRedisModule.forRoot({ clients: [...] })` 中配置命名客户端。`forFeature(['name'])` 会为管理器已知的客户端暴露令牌，它不会创建单独配置的服务器或切换数据库编号。请有意识地使用键前缀和服务端 ACL。基于数字编号数据库（numbered-DB）的方案无法移植到 Redis Cluster，也无法隔离 pub/sub 频道。
+在 `TitanRedisModule.forRoot({ clients: [...] })` 中配置命名客户端。`forFeature(['name'])` 用于暴露管理器已知客户端的令牌；它不会创建单独配置的服务器或数据库选择。请有意识地使用键前缀与服务端 ACL。基于数字编号数据库（numbered-DB）的方案无法迁移至 Redis Cluster，也无法隔离发布/订阅（pub/sub）通道。
 
-## 生命周期顺序——从启动到销毁 {#lifecycle-order--first-to-last}
+## 生命周期顺序——从先到后 {#lifecycle-order--first-to-last}
 
-Titan 会对已声明的模块依赖进行排序，并释放受追踪的提供者（provider）。它无法推断通过闭包、全局变量或手动调用构造函数建立的依赖关系。并不存在诸如“cache 先于 auth”或“metrics 先于 relay”之类的通用顺序：这些包之间并未声明此类依赖边。
+Titan 会对已声明的模块依赖进行排序并销毁受追踪的提供者（provider）。它无法推断由闭包、全局变量或手动构造函数调用所产生的依赖关系。不存在诸如“cache 先于 auth”或“metrics 先于 relay”之类的通用顺序：这些包并未声明此类依赖边。
 
-请参阅[生命周期参考](./lifecycle-reference.mdx)。对于由应用手动管理的 worker 和适配器，应先停止生产者，等待在途任务（in-flight work）完成，然后再刷新并关闭其存储和连接。
+请阅读[生命周期参考](./lifecycle-reference.mdx)。对于手动管理的 Worker 和适配器，请先停止生产者、等待在途任务完成，然后再刷新并关闭其存储和连接。
 
-## 选择合适的模块层级 {#picking-the-right-tier}
+## 选择合适的层级 {#picking-the-right-tier}
 
-“Built-in”（内置）标识随 Titan 一同发布的入口；“official”（官方）标识在此工作区中维护的包；“community”（社区）标识第三方包。请根据实际实现的 API 和后端契约来选型。来源徽章并不代表稳定性、性能或持久性认证。
+“Built-in”（内置）标识随 Titan 一同发布的入口点；“Official”（官方）标识在此工作区中维护的包；“Community”（社区）标识第三方包。请根据实际实现的 API 与后端契约进行选择。来源标识徽章并非稳定性、性能或持久性认证。
 
 ## 另请参阅 {#see-also}
 
-- [模块索引](./index.mdx) — 按层级平铺的模块列表
-- [编写模块](../modules-system/authoring-modules.md) — 所有官方模块共同遵循的规范
-- [实战指南](../recipes/index.md) — 解决实际问题的具体模块组合
+- [模块索引](./index.mdx) — 按层级列出的扁平清单
+- [编写模块](../modules-system/authoring-modules.md) — 所有官方模块均遵循的约定
+- [实用方案](../recipes/index.md) — 解决实际问题的具体组合

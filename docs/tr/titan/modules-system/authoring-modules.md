@@ -2,28 +2,41 @@
 sidebar_position: 4
 id: "tr/titan/modules-system/authoring-modules"
 slug: "/tr/docs/titan/modules-system/authoring-modules"
-title: "Modül yazma"
-description: "Toplulukla paylaşmak üzere bir Titan modülünün nasıl geliştirileceği, paketleneceği ve yayımlanacağı."
+title: "Modül geliştirme"
+description: "Toplulukla paylaşmak üzere bir Titan modülünün nasıl oluşturulacağı, paketleneceği ve yayınlanacağı."
 locale: "tr"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "48270133ead9aeb2"
+canonicalSha256: "3680136bef8e7c38"
 ---
 
-# Modül yazma {#authoring-a-module}
+# Modül geliştirme {#authoring-a-module}
 
-Bu belge, bir Titan modülü geliştirmek için kurallı (canonical) tariftir. Her resmi `titan-*` paketi bu şablondan oluşturulur ve benimsenmeye değer her topluluk modülü de aynı yapıyı izler.
+Bu, bir Titan modülü oluşturmak için standart reçetedir. Her
+resmî `titan-*` paketi bu şablondan oluşturulur ve benimsenmeye
+değer her topluluk modülü de aynı yapıyı izler.
 
-Amaç, **resmi bir modül gibi görünen ve davranan bir modül** ortaya çıkarmaktır: tiplenmiş `forRoot` seçenekleri, yaşam döngüsünün farkında servisler, dışa aktarılan token'lar ve aynı biçimde belgelenmiş, mevcut bir uygulamaya sürpriz yaratmadan doğrudan eklenmeye hazır bir yapı.
+Amaç, **resmî bir modül gibi görünen ve davranan bir modül**
+geliştirmektir: tiplenmiş `forRoot` seçenekleri, yaşam döngüsünün
+farkında servisler, dışa aktarılan token'lar, aynı biçimde
+belgelendirilmiş ve mevcut bir uygulamaya sürprizsiz biçimde
+entegre edilmeye hazır bir yapı.
 
 ## Titan'da "modül" ne anlama gelir {#what-a-module-means-in-titan}
 
-Modül, `@Module` dekoratörüne sahip olan ve şu işlevleri yerine getiren bir sınıftır:
+Modül, `@Module` dekoratörüne sahip olan ve şu görevleri yerine
+getiren bir sınıftır:
 
-1. **Sağlayıcıları (providers) bildirir** — konteynere katkıda bulunduğu servisler.
-2. **Dışa aktarımları (exports) bildirir** — modülü içe aktaranlara görünür olan sağlayıcılar.
-3. **İsteğe bağlı olarak bir `forRoot` (ve `forRootAsync`)** statik fabrika metodu sunar; bu metot, çağırıcının sağladığı seçeneklerden sağlayıcılarını yapılandırarak bir `DynamicModule` döndürür.
+1. **Sağlayıcıları bildirir** — kapsayıcıya (container) katkıda
+   bulunduğu servisler.
+2. **Dışa aktarımları bildirir** — modülü içe aktaranlar
+   tarafından görülebilen sağlayıcılar.
+3. **İsteğe bağlı olarak bir `forRoot` (ve `forRootAsync`)** statik
+   fabrika metodu sunar; bu metot, çağıranın sağladığı seçeneklere
+   göre sağlayıcılarını yapılandıran bir `DynamicModule` döndürür.
 
-Bu kalıp, her Titan uygulamasının ihtiyaç duyduğu yapılandırmayla kendi modül kümesini bir araya getirmesini sağlar — aynı kod, farklı bağlamalar (bindings).
+Bu desen, her Titan uygulamasının ihtiyaç duyduğu yapılandırmayla
+kendi modül kümesini bir araya getirmesine olanak tanır — aynı kod,
+farklı bağlamalar.
 
 ## Paket iskeleti {#package-skeleton}
 
@@ -35,7 +48,7 @@ Bu kalıp, her Titan uygulamasının ihtiyaç duyduğu yapılandırmayla kendi m
   - `foo.service.ts` — tüketicilere sunulan ana servis
   - `foo.types.ts` — genel tipler (seçenekler, arayüzler)
   - `foo.tokens.ts` — her dışa aktarım için DI token'ları
-  - `foo.decorators.ts` — isteğe bağlı: gerektiğinde dekoratörler
+  - `foo.decorators.ts` — isteğe bağlı: gerekirse dekoratörler
   - `index.ts` — genel barrel dosyası
 - `package.json`
 - `tsconfig.json`
@@ -63,11 +76,15 @@ Bu kalıp, her Titan uygulamasının ihtiyaç duyduğu yapılandırmayla kendi m
 }
 ```
 
-**Her zaman** `@omnitron-dev/titan` paketini bir `peerDependency` olarak bildirin — asla normal bir `dependency` olarak eklemeyin. Aksi takdirde tüketicide framework'ün iki kopyası oluşur ve DI sessizce bozulur.
+`@omnitron-dev/titan` paketini **her zaman** `peerDependency` olarak
+tanımlayın — asla normal bir `dependency` olarak eklemeyin. Aksi
+takdirde tüketici tarafında framework'ün iki kopyası oluşur ve DI
+sessizce bozulur.
 
 ## Adım 1 — seçenek arayüzünü tanımlama {#step-1--define-the-options-interface}
 
-Her modülün `forRoot` metodu tek bir seçenek nesnesi alır. Arayüzü `*.types.ts` dosyasına koyun:
+Her modülün `forRoot` metodu tek bir seçenek nesnesi kabul eder.
+Arayüzü `*.types.ts` dosyasına koyun:
 
 ```typescript
 // src/foo.types.ts
@@ -99,8 +116,8 @@ Standart adlandırma kuralları:
 
 - Arayüz adı = `I` + modül adı + `ModuleOptions`
 - Asenkron varyant = aynı ad + `Async`
-- Her alan JSDoc ile belgelenmelidir
-- İsteğe bağlı alanlar `?` ile biter; zorunlu alanlarda `?` bulunmaz
+- Her alan JSDoc ile belgelendirilir
+- İsteğe bağlı alanlar `?` ile biter; zorunlu alanlarda bulunmaz
 
 ## Adım 2 — DI token'larını tanımlama {#step-2--define-the-di-tokens}
 
@@ -115,7 +132,8 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-Token'lar kendi dosyasında yer alır; böylece tüketiciler asıl implementasyonu içeri çekmeden token'ları içe aktarabilir.
+Token'lar kendi dosyalarında yer alır; böylece tüketiciler gerçek
+uygulama kodunu içeri çekmeden bunları içe aktarabilir.
 
 ## Adım 3 — servisi yazma {#step-3--write-the-service}
 
@@ -160,10 +178,15 @@ export class FooService {
 
 **Temel kurallar:**
 
-- Konteynerin çözebilmesi için `@Injectable()` kullanın.
-- Seçenek paketini özel token üzerinden enjekte edin; **asla** `IFooModuleOptions` arayüzünü doğrudan enjekte etmeyin.
-- Tüketicilerin modülünüzün ne yaptığını görebilmesi için logger'ı enjekte edin.
-- Servisleriniz kaynak tutuyorsa üzerlerinde sağlayıcı yaşam döngüsü kancalarını (`OnInit`, `OnDestroy` / `dispose`), modül harici yaşam döngülerini yönetiyorsa `@Module` sınıfınız (`IModule`) üzerinde modül kancalarını (`onStart`, `onStop`) uygulayın.
+- Kapsayıcının (container) çözümleyebilmesi için `@Injectable()` ekleyin.
+- Seçenek paketini özel token aracılığıyla enjekte edin; **asla**
+  `IFooModuleOptions` arayüzünü doğrudan enjekte etmeyin.
+- Tüketicilerin modülünüzün ne yaptığını görebilmesi için logger
+  enjekte edin.
+- Kaynak tutan servislerinizde sağlayıcı yaşam döngüsü kancalarını
+  (`OnInit`, `OnDestroy` / `dispose`), modül harici yaşam döngülerini
+  yönettiğinde ise `@Module` sınıfınızda (`IModule`) modül kancalarını
+  (`onStart`, `onStop`) uygulayın.
 
 ## Adım 4 — modül sınıfını yazma {#step-4--write-the-module-class}
 
@@ -212,7 +235,9 @@ export class TitanFooModule {
 }
 ```
 
-**Sınıf üzerindeki `@Module({})` kasıtlı olarak boştur** — `forRoot`/`forRootAsync` metotları, çağrı anında gerçek sağlayıcı listesini içeren bir `DynamicModule` üretir.
+Sınıf üzerindeki **`@Module({})` kasıtlı olarak boştur** —
+`forRoot`/`forRootAsync` metotları, çağrı anında gerçek sağlayıcı
+listesini içeren bir `DynamicModule` üretir.
 
 ## Adım 5 — genel barrel dosyasını yazma {#step-5--write-the-public-barrel}
 
@@ -234,11 +259,13 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-Yalnızca gerçekten genel (public) olanları dışa aktarın. Dahili yardımcılar dışa aktarılmamış olarak kalmalıdır.
+Yalnızca gerçekten genel olması gerekenleri dışa aktarın. Dahili
+yardımcılar dışa aktarılmadan kalmalıdır.
 
-## Adım 6 — tüketiciye yönelik README yazma {#step-6--write-the-consumer-facing-readme}
+## Adım 6 — kullanıcıya yönelik README yazma {#step-6--write-the-consumer-facing-readme}
 
-README, genel sözleşmedir. Şu iskeleti kullanın (her resmi modülün kullandığı biçimle aynıdır):
+README, genel sözleşmedir. Şu iskeleti kullanın (her resmî modülün
+kullandığı aynı yapı):
 
 ```markdown
 # @your-scope/titan-foo
@@ -284,9 +311,11 @@ class AppModule {}
 …
 ```
 
-## İsteğe bağlı — asenkron seçenek kalıpları {#optional--async-options-patterns}
+## İsteğe bağlı — asenkron seçenek desenleri {#optional--async-options-patterns}
 
-Seçeneklerinin `ConfigModule` veya başka bir asenkron kaynaktan yüklenmesi gereken modüller için `forRootAsync` çeşitli fabrikaları destekler:
+Seçeneklerinin `ConfigModule` veya başka bir asenkron kaynaktan
+yüklenmesi gereken modüller için `forRootAsync` birkaç farklı fabrika
+desenini destekler:
 
 ### `useFactory` (en yaygın) {#usefactory-most-common}
 
@@ -296,16 +325,16 @@ TitanFooModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     apiKey: config.get('foo.apiKey'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
-### `useClass` — kendi bağımlılıklarına sahip fabrikalar için {#useclass--for-factories-with-their-own-dependencies}
+### `useClass` — kendi bağımlılıklarına sahip fabrika sınıfları için {#useclass--for-factories-with-their-own-dependencies}
 
 ```typescript
 @Injectable()
 export class FooOptionsFactory implements IFooOptionsFactory {
-  constructor(private readonly config: ConfigService) {}
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   createOptions(): IFooModuleOptions {
     return { apiKey: this.config.get('foo.apiKey') };
@@ -318,7 +347,7 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-### `useExisting` — fabrika sınıfı zaten sağlanmış olduğunda {#useexisting--when-the-factory-class-is-already-provided}
+### `useExisting` — fabrika sınıfı zaten sağlandığında {#useexisting--when-the-factory-class-is-already-provided}
 
 ```typescript
 TitanFooModule.forRootAsync({
@@ -328,7 +357,8 @@ TitanFooModule.forRootAsync({
 
 ## İsteğe bağlı — dekoratörler {#optional--decorators}
 
-Modülünüz bir dekoratörden (ör. `@FooCache`, `@FooLog`) fayda sağlıyorsa bunu `src/foo.decorators.ts` dosyasına koyun:
+Modülünüz bir dekoratörden (ör. `@FooCache`, `@FooLog`) yararlanıyorsa
+bunu `src/foo.decorators.ts` dosyasına koyun:
 
 ```typescript
 // src/foo.decorators.ts
@@ -339,11 +369,15 @@ import { FOO_SERVICE_TOKEN } from './foo.tokens.js';
 export const InjectFoo = () => Inject(FOO_SERVICE_TOKEN);
 ```
 
-Veya metot düzeyinde dekoratörler için `@omnitron-dev/titan/decorators` içindeki `createMethodInterceptor` kalıbını izleyin.
+Alternatif olarak metot düzeyindeki dekoratörler için
+`@omnitron-dev/titan/decorators` içindeki `createMethodInterceptor`
+desenini izleyin.
 
 ## İsteğe bağlı — sağlık göstergesi {#optional--health-indicator}
 
-Modülünüz harici bir bağımlılıkla iletişim kuruyorsa, tüketicilerin bunu [`titan-health`](../modules/health.mdx) ile kaydedebilmesi için bir sağlık göstergesi (health indicator) sunun:
+Modülünüz harici bir bağımlılıkla iletişim kuruyorsa, tüketicilerin
+bunu [`titan-health`](../modules/health.mdx) ile kaydedebilmesi için
+bir sağlık göstergesi (health indicator) sunun:
 
 ```typescript
 // src/foo.health.ts
@@ -369,28 +403,32 @@ export class FooHealthIndicator implements IHealthIndicator {
 }
 ```
 
-Bunu `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN` olarak dışa aktarın.
+Bunu `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN` olarak
+dışa aktarın.
 
 ## Modül kuralları kontrol listesi {#module-conventions-checklist}
 
-Modülünüz paylaşılmaya hazır olduğunda şunları doğrulayın:
+Modülünüz paylaşıma hazır olduğunda şunları doğrulayın:
 
 - [ ] `@omnitron-dev/titan` bir `peerDependency` olarak tanımlı (`dependency` değil)
-- [ ] Modül sınıfı `TitanFooModule` olarak adlandırılmış (resmi adlandırmayla uyumlu)
-- [ ] `forRoot(options)`, açık `providers` / `exports` içeren bir `DynamicModule` döndürüyor
+- [ ] Modül sınıfı `TitanFooModule` olarak adlandırılmış (resmî adlandırmayla uyumlu)
+- [ ] `forRoot(options)` açık `providers` / `exports` içeren bir `DynamicModule` döndürüyor
 - [ ] Seçenekler başka bir modülden gelebiliyorsa `forRootAsync(options)` mevcut
-- [ ] Her genel dışa aktarım `index.ts` içinde; derin içe aktarmalar (deep imports) üzerinden hiçbir şey sızmıyor
+- [ ] Her genel dışa aktarım `index.ts` içinde; derin içe aktarımlarla (deep imports) dışarı sızan hiçbir şey yok
 - [ ] Her DI token'ı tiplenmiş (`createToken<T>(name)`)
 - [ ] Ana servis `@Injectable()` ile işaretlenmiş
-- [ ] Durumun gerektirdiği yerlerde yaşam döngüsü kancaları (sağlayıcılarda `onInit` / `onDestroy`; `@Module` sınıflarında `onStart` / `onStop`) uygulanmış
-- [ ] Seçenekler arayüzü JSDoc ile eksiksiz belgelenmiş
-- [ ] README resmi modül biçimini izliyor
+- [ ] Durum gerektirdiğinde yaşam döngüsü kancaları (sağlayıcılarda `onInit` / `onDestroy`; `@Module` sınıflarında `onStart` / `onStop`) uygulanmış
+- [ ] Seçenek arayüzü JSDoc ile eksiksiz belgelenmiş
+- [ ] README resmî modül yapısını izliyor
 - [ ] Modül harici bir bağımlılığa sahipse sağlık göstergesi dışa aktarılmış
-- [ ] Test paketi olağan akışı (happy path) + yaşam döngüsünü + hata durumlarını kapsıyor
+- [ ] Test paketi olağan akışı, yaşam döngüsünü ve hata durumlarını kapsıyor
 
-## Yayımlama {#publishing}
+## Yayınlama {#publishing}
 
-Kendi modülünüzü yayımlamadan önce paket içeriğini inceleyin. Kapsamını (scope) kontrol ettiğiniz bir kayıt defteri (registry) seçin. [Omnitron okuyucuları](../../getting-started/package-registry.md#access) yalnızca indirme erişimine sahiptir.
+Kendi modülünüzü yayınlamadan önce paket içeriğini inceleyin.
+Kapsamını (scope) kontrol ettiğiniz bir kayıt defteri (registry) seçin.
+[Omnitron okuyucuları](../../getting-started/package-registry.md#access)
+yalnızca indirme erişimine sahiptir.
 
 ```bash
 pnpm build
@@ -399,12 +437,14 @@ npm pack --dry-run
 
 Titan belgelerine dahil edilmek için:
 
-1. [Topluluk Modülleri](../modules/community.mdx) altına paket URL'si + tek satırlık amaç içeren bir girdi ekleyin.
-2. `omnitron-dev/omni` deposuna; deponuza atıfta bulunan, bakım taahhüdünü ve belgelere/testlere bağlantıları içeren bir PR açın.
+1. Paket URL'si + tek satırlık amaç açıklamasıyla birlikte
+   [Topluluk Modülleri](../modules/community.mdx) altına bir kayıt ekleyin.
+2. Deponuza, bakım taahhüdünüze ve belgelere / testlere yönelik
+   bağlantılara atıfta bulunarak `omnitron-dev/omni` deposuna bir PR açın.
 
 ## Uygulamalı örnek — eksiksiz `titan-foo` {#worked-example--complete-titan-foo}
 
-Her şeyi bir araya getirdiğimizde:
+Her şeyi bir araya getirelim:
 
 ```typescript
 // src/index.ts (final state)
@@ -448,11 +488,16 @@ class MyService {
 }
 ```
 
-Modülünüzü kullanan bir tüketici onun resmi mi yoksa topluluk modülü mü olduğunu ayırt edememelidir. Hedeflenen standart budur.
+Modülünüzü kullanan bir tüketici, bunun resmî mi yoksa topluluk
+modülü mü olduğunu ayırt edememelidir. Hedeflenen standart budur.
 
 ## Ayrıca bkz. {#see-also}
 
-- [Modül sistemi / Modül tanımlama](./defining-modules.md) — modül temelleri
-- [Modül sistemi / Dinamik modüller](./dynamic-modules.md) — `forRoot` / `forRootAsync` kalıpları
-- [Topluluk modülleri](../modules/community.mdx) — modülünüzü kataloğa nasıl kaydedeceğiniz
-- [Test / Modüller](../testing/modules.md) — modülünüz için tüketicilerin güvenebileceği testler yazma
+- [Modül sistemi / Modül tanımlama](./defining-modules.md) — modül
+  temelleri
+- [Modül sistemi / Dinamik modüller](./dynamic-modules.md) —
+  forRoot / forRootAsync desenleri
+- [Topluluk modülleri](../modules/community.mdx) — modülünüzü
+  katalogda nasıl yayınlayacağınız
+- [Test / Modüller](../testing/modules.md) — tüketicilerin
+  güvenebileceği modül testleri yazma

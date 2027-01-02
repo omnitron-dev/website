@@ -5,24 +5,24 @@ title: "ConfigModule 配置模块"
 description: "使用内置的 ConfigModule 加载配置源、校验配置值并管理配置变更。"
 locale: "zh"
 canonicalId: "titan/modules/config"
-canonicalSha256: "c06bd11845a33552"
+canonicalSha256: "b166fad2ba5b3061"
 ---
 
-# ConfigModule {#configmodule}
+# ConfigModule 配置模块 {#configmodule}
 
 <span class="module-badge">内置 · @omnitron-dev/titan · /module/config</span>
 
-支持分层、校验和热重载的配置管理。作为核心模块，它会被每个 Titan 应用**自动加载**（除非设置了 `disableCoreModules: true`）。无需额外安装，已内置于 `@omnitron-dev/titan` 中。
+分层、可校验且支持热重载的配置管理模块。每个 Titan 应用都会将其作为核心模块**自动加载**（除非设置了 `disableCoreModules: true`）。无需额外安装——已内置于 `@omnitron-dev/titan` 中。
 
-## 适用场景 {#when-you-need-it}
+## 何时使用 {#when-you-need-it}
 
-任何有一定复杂度的后端应用，其配置都会因运行环境、密钥和部署目标而异。ConfigModule 提供以下能力：
+每个有一定规模的后端服务都包含随环境、密钥和部署目标而变化的配置。ConfigModule 提供以下能力：
 
-- **分层配置源** — 文件默认配置依次被环境覆盖配置、环境变量和命令行参数覆盖。
-- **启动时架构校验** — 配置有误会在启动阶段立即失败，而不会等到首次调用依赖服务时才暴露问题。
-- **热重载** — 无需重启即可更改基于文件的配置（适用于日志级别、功能开关等可安全动态切换的配置）。
-- **类型化读取** — `config.get<T>('database.url')` 和 `config.getTyped(schema, path)` 返回经过校验的强类型值，而非无类型的 `string | undefined`。
-- **原子化重载** — 如果重载时的校验失败，旧配置会保持不变，不会出现半更新状态。
+- **分层配置源**——文件默认配置位于底层，依次被环境特定配置、环境变量覆盖以及命令行参数覆盖。
+- **启动时 Schema 校验**——配置错误会在启动阶段立即失败，而不会拖到首次调用依赖服务时才暴露。
+- **热重载**——无需重启即可修改基于文件的配置（适用于日志级别、功能开关或任何可安全在线替换的配置）。
+- **类型化读取**——`config.get<T>('database.url')` 和 `config.getTyped(schema, path)` 返回经过校验的值，而非无类型的 `string | undefined`。
+- **原子重载**——若重载时的校验失败，原有配置将保持不变，绝不会出现部分更新的中间状态。
 
 ## 快速开始 {#quickstart}
 
@@ -55,19 +55,19 @@ class AppModule {}
 
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
-| 选项 | 类型 |
+| 选项                | 类型                                                |
 | ------------------- | --------------------------------------------------- |
-| `sources` | `ConfigSource[]`（按优先级，后者覆盖前者） |
-| `schema` | `AnyZodSchema` |
-| `environment` | `string`（默认：`process.env.NODE_ENV`） |
-| `validateOnStartup` | `boolean` |
-| `watchForChanges` | `boolean` |
-| `cache` | `{ enabled, ttl? }` — TTL 单位为毫秒 |
-| `strict` | `boolean` — 缺少必填值时抛出异常 |
-| `logger` | `any` |
-| `global` | `boolean` |
+| `sources`           | `ConfigSource[]`（按优先级排序——后者覆盖前者）       |
+| `schema`            | `AnyZodSchema`                                      |
+| `environment`       | `string`（默认值：`process.env.NODE_ENV`）           |
+| `validateOnStartup` | `boolean`                                           |
+| `watchForChanges`   | `boolean`                                           |
+| `cache`             | `{ enabled, ttl? }`——TTL 单位为毫秒                 |
+| `strict`            | `boolean`——缺少必填值时抛出异常                      |
+| `logger`            | `any`                                               |
+| `global`            | `boolean`                                           |
 
-> **优先级顺序至关重要。** 配置源会按从前到后的顺序处理；在深度合并期间，靠后的配置源会覆盖靠前的配置源。建议将已提交的默认配置放在最前面，开发环境覆盖配置放在中间，从环境变量获取的密钥放在最后。
+> **优先级顺序至关重要。** 配置源按从前到后的顺序依次处理；在深度合并过程中，后面的配置源会覆盖前面的配置源。请将已提交到代码库的默认配置放在最前面，开发环境覆盖放在中间，来自环境变量的密钥放在最后。
 
 ## `ConfigSource` 联合类型 {#configsource-union}
 
@@ -82,18 +82,18 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-文件会根据扩展名自动检测格式（`json`、`yaml`、`toml`、`ini`、`env`）。环境变量通过 `separator`（默认为 `'__'`）转换为嵌套路径。
+文件会根据扩展名自动检测格式（支持 `json`、`yaml` / `yml`、`env`、`properties`——不支持 `toml` 和 `ini`）。环境变量会通过 `separator`（默认为 `'__'`）转换为嵌套路径。
 
-→ 完整的各配置源参考说明请参阅[配置 / 配置源](../configuration/sources.md)。
+→ 完整配置源参考请参见[配置 / 配置源](../configuration/sources.md)。
 
 ## 服务 {#services}
 
-| 类 | 用途 |
+| 类名                        | 用途                                                   |
 | --------------------------- | ------------------------------------------------------ |
-| `ConfigService` | 核心 API — `get`、`set`、`has`、`getAll`、`getTyped`、`onChange`、`reload`、`validate` 等 |
-| `ConfigLoaderService` | 在启动时从配置源加载配置 |
-| `ConfigValidatorService` | 运行模式校验 |
-| `ConfigWatcherService` | 热重载监听器（当 `watchForChanges: true` 时启用） |
+| `ConfigService`             | 主 API——`get`、`set`、`has`、`getAll`、`getTyped`、`onChange`、`reload`、`validate` 等 |
+| `ConfigLoaderService`       | 在启动时从配置源加载配置                               |
+| `ConfigValidatorService`    | 运行 Schema 校验                                       |
+| `ConfigWatcherService`      | 热重载监听器（当 `watchForChanges: true` 时启用）       |
 
 ### `ConfigService` API {#configservice-api}
 
@@ -114,23 +114,23 @@ class UsersService {
 }
 ```
 
-| 方法 | 用途 |
+| 方法                            | 用途                                                     |
 | ------------------------------- | -------------------------------------------------------- |
-| `get<T>(path, defaultValue?)` | 读取点分路径处的类型化值 |
-| `set(path, value)` | 在运行时写入值（不会持久化） |
-| `has(path)` | 检查路径是否存在 |
-| `getAll()` | 获取完整配置对象的快照 |
-| `getTyped<T>(schema, path?)` | 校验后读取 — 对 `path` 子树运行架构校验 |
-| `validate(schema?)` | 根据架构进行校验（返回 `IConfigValidationResult`） |
-| `reload()` | 强制重新加载所有配置源；校验失败时自动回滚 |
-| `onChange(listener)` | 订阅配置变更；返回 `unsubscribe` 取消订阅函数 |
-| `getMetadata()` | 获取配置源归属信息及加载时间戳 |
-| `environment` (getter) | 已配置的环境名称字符串 |
+| `get<T>(path, defaultValue?)`   | 按点分隔路径读取类型化值                                 |
+| `set(path, value)`              | 在运行时写入值（不会持久化）                             |
+| `has(path)`                     | 检查路径是否存在                                         |
+| `getAll()`                      | 获取完整配置对象的快照                                   |
+| `getTyped<T>(schema, path?)`    | 校验后读取——针对 `path` 子树运行 Schema 校验             |
+| `validate(schema?)`             | 根据指定 Schema 执行校验（返回 `IConfigValidationResult`） |
+| `reload()`                      | 强制重新加载所有配置源；校验失败时自动回滚               |
+| `onChange(listener)`            | 订阅配置变更；返回一个 `unsubscribe` 取消订阅函数         |
+| `getMetadata()`                 | 获取配置源归属信息及加载时间戳                           |
+| `environment` (getter)          | 获取当前配置的环境名称字符串                             |
 
 ## 装饰器 {#decorators}
 
-:::warning{title="`v0.4.48` 中仅记录元数据的装饰器"}
-请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入），配合 `config.onChange(...)` 实现实时读取和热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）仅记录 Reflect 元数据，在 `v0.4.48` 中没有运行时的依赖注入或监听消费逻辑；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，这些令牌不会由 `ConfigModule.forRoot` 自动连线注入（参见[配置 / 概览](../configuration/overview.md)）。
+:::warning{title="`v0.4.48` 中仅作元数据的装饰器"}
+请使用 `@Inject(CONFIG_SERVICE_TOKEN)` 或 `@InjectConfig()`（用于 `ConfigService` 的参数/属性注入）配合 `config.onChange(...)` 来实现实时读取与热重载订阅。`@Configuration`、`@ConfigWatch`、`@ConfigDefaults` 以及 `@ConfigProvider`（**方法**装饰器）在 `v0.4.48` 中仅记录 Reflect 元数据，目前没有运行时的 DI 或监听器消费者；同样，`@Config(path)` 读取的是 `this.__configService` / `Config:<path>` 令牌，而 `ConfigModule.forRoot` 并不会自动装配这些令牌（参见[配置 / 概览](../configuration/overview.md)）。
 :::
 
 ```typescript
@@ -140,15 +140,15 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 装饰器 | 目标 | 在 `v0.4.48` 中的作用 |
-| -------------------------- | -------- | ------------------------------------------------------- |
-| `@InjectConfig()` | 参数 / 属性 | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`） |
-| `@Config(path, default?)` | 属性 / 参数 | 记录元数据 / 读取 `this.__configService` 的 getter（不会自动连线） |
-| `@ConfigSchema(schema)` | 类 | 记录类级架构元数据（仅元数据） |
-| `@Configuration(prefix?)` | 类 | 记录前缀元数据（仅元数据；不会自动绑定） |
-| `@ConfigWatch(path)` | 方法 | 记录监听元数据（仅元数据；请改用 `config.onChange(...)`） |
-| `@ConfigDefaults({...})` | 类 | 记录默认值元数据（仅元数据） |
-| `@ConfigProvider(name)` | 方法 | 记录自定义提供者元数据（仅元数据） |
+| 装饰器                     | 目标类型     | 在 `v0.4.48` 中的效果                                   |
+| -------------------------- | ------------ | ------------------------------------------------------- |
+| `@InjectConfig()`          | 参数 / 属性  | 注入 `ConfigService`（`CONFIG_SERVICE_TOKEN`）          |
+| `@Config(path, default?)`  | 属性 / 参数  | 读取 `this.__configService` 的元数据/getter（未自动装配） |
+| `@ConfigSchema(schema)`    | 类           | 记录类级 Schema 元数据（仅作元数据）                    |
+| `@Configuration(prefix?)`  | 类           | 记录前缀元数据（仅作元数据；未自动绑定）                |
+| `@ConfigWatch(path)`       | 方法         | 记录监听元数据（仅作元数据；请改用 `config.onChange(...)`） |
+| `@ConfigDefaults({...})`   | 类           | 记录默认值元数据（仅作元数据）                          |
+| `@ConfigProvider(name)`    | 方法         | 记录自定义提供者元数据（仅作元数据）                    |
 
 ```typescript
 import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
@@ -162,8 +162,11 @@ class UsersService implements OnInit, OnDestroy {
 
   onInit() {
     this.unsubscribe = this.config.onChange((event) => {
-      if (event.path === 'cache.ttlMs') {
-        // apply updated setting
+      // File reloads emit event.source === 'reload' with event.path === '';
+      // imperative config.set(path, value) emits the specific path.
+      if (event.source === 'reload' || event.path === 'cache.ttlMs') {
+        const ttlMs = this.config.get<number>('cache.ttlMs');
+        // apply updated setting (ttlMs)
       }
     });
   }
@@ -176,20 +179,20 @@ class UsersService implements OnInit, OnDestroy {
 
 ### 绑定配置类 {#bound-configuration-class}
 
-若要将经过校验的配置子树暴露为可依赖注入的类，请注册一个调用 `config.getTyped(schema, 'cache')` 的工厂提供者（或使用 `ConfigModule.forFeature('cache', CacheSchema)` 并注入 `createToken('Config:cache')`），而不要依赖 `@Configuration` 的自动绑定。
+若要将经过校验的配置子树暴露为 DI 类，请注册一个读取 `config.getTyped(schema, 'cache')` 的工厂提供者（或者使用 `ConfigModule.forFeature('cache', CacheSchema)` 并注入 `createToken('Config:cache')`），而不要依赖 `@Configuration` 自动绑定。
 
-## 令牌（Tokens） {#tokens}
+## 令牌（Token） {#tokens}
 
-| 令牌 | 用途 |
+| 令牌                               | 用途                                 |
 | ---------------------------------- | ------------------------------------ |
-| `CONFIG_SERVICE_TOKEN` | 注入 `ConfigService` |
-| `CONFIG_LOADER_SERVICE_TOKEN` | 注入 `ConfigLoaderService` |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN` | 注入 `ConfigValidatorService` |
-| `CONFIG_WATCHER_SERVICE_TOKEN` | 注入 `ConfigWatcherService` |
-| `CONFIG_OPTIONS_TOKEN` | 解析后的选项集合 |
-| `CONFIG_SCHEMA_TOKEN` | 全局校验架构 |
+| `CONFIG_SERVICE_TOKEN`             | 注入 `ConfigService`                 |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | 注入 `ConfigLoaderService`           |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | 注入 `ConfigValidatorService`        |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | 注入 `ConfigWatcherService`          |
+| `CONFIG_OPTIONS_TOKEN`             | 已解析的选项包                       |
+| `CONFIG_SCHEMA_TOKEN`              | 全局 Schema                          |
 
-## 配置源合并与校验管道 {#source-merge--validation-pipeline}
+## 配置源合并与校验流水线 {#source-merge--validation-pipeline}
 
 ```mermaid
 flowchart LR
@@ -207,9 +210,9 @@ flowchart LR
   Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
 ```
 
-### 原子化重载语义 {#atomic-reload-semantics}
+### 原子重载语义 {#atomic-reload-semantics}
 
-`reload()` 具有**原子性**：当重载后的校验失败时，服务会回滚到先前的配置快照并抛出异常。在调用期间，您永远不会通过 `ConfigService.get` 读到半更新状态的配置。
+`reload()` 具有**原子性**：当重载后的校验失败时，服务会回滚到上一个配置快照并抛出异常。在调用 `ConfigService.get` 的过程中，永远不会读到部分更新的配置状态。
 
 ```typescript
 try {
@@ -223,17 +226,17 @@ try {
 
 ## 多环境目录结构 {#multi-environment-scaffold}
 
-分层配置的常见生产环境目录布局：
+分层配置在生产环境中的常见目录布局：
 
 :::filetree{title="config/"}
-- `default.yaml` — 已提交至版本库，共享默认配置
-- `development.yaml` — 已提交至版本库，开发环境覆盖配置
-- `staging.yaml` — 已提交至版本库，预发布环境覆盖配置
-- `production.yaml` — 已提交至版本库，生产环境安全的非敏感配置
-- `local.yaml` — 已被 Git 忽略，开发者个人本地配置
+- `default.yaml` — 已提交，共享默认配置
+- `development.yaml` — 已提交，开发环境覆盖配置
+- `staging.yaml` — 已提交，预发环境覆盖配置
+- `production.yaml` — 已提交，生产环境安全的非敏感配置
+- `local.yaml` — 已加入 git 忽略列表，开发者本地个人配置
 :::
 
-将其装配起来：
+将其装配到模块中：
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -246,14 +249,14 @@ ConfigModule.forRoot({
     { type: 'file', path: `config/${env}.yaml`,  optional: false },
     { type: 'file', path: 'config/local.yaml',    optional: true },
     { type: 'env',  prefix: 'APP_' },
-    { type: 'argv', prefix: 'app-' },
+    { type: 'argv', prefix: '--app-' },
   ],
   validateOnStartup: true,
   watchForChanges:   env !== 'production',
 });
 ```
 
-优先级（从低到高）：默认配置 → 环境特定配置 → 本地开发配置 → 进程环境变量 → CLI 参数。密钥应始终来自 `env` 或 `argv`，绝不能保存在任何已提交的文件中。
+优先级（从低到高）：默认配置 → 环境特定配置 → 本地开发配置 → 进程环境变量 → CLI 命令行参数。密钥应始终来自 `env` 或 `argv`，绝不要写入任何已提交的配置文件。
 
 ## 远程配置源 {#remote-config-source}
 
@@ -272,29 +275,29 @@ sources: [
 ```
 
 加载器会在遇到瞬时故障时自动重试：
-- 每个远程配置源最多尝试 **3 次**。
-- 采用带 ±30% 抖动的指数退避（基础间隔 200 ms，上限 2 s）。
-- 仅对**可重试**的故障进行重试（5xx、408/429、网络错误码 errno、请求超时 `AbortError`）；遇到 4xx 或响应体格式错误的 2xx 会快速失败而不重试。
-- 重试次数耗尽后会抛出异常并中止启动。
+- 每个远程配置源最多尝试 `source.retry` 次（正整数，默认为 **3**）。
+- 采用带 ±30% 抖动的指数退避（基础延迟 200 ms，上限 2 s）。
+- 仅对**可重试**的故障执行重试（5xx、408/429、网络 errno 错误、请求超时 `AbortError`）；遇到 4xx 或响应体解析失败的 2xx 时会快速失败，不进行重试。
+- 重试耗尽后抛出异常——应用启动中止。
 
-> 重试策略（尝试次数和退避时间）在**加载器中是固定写死的**，无法按单个配置源进行配置。`IRemoteConfigSource` 虽然包含一个可选的 `retry?: number` 字段，但当前加载器并未读取它。
+> `source.retry` 用于配置尝试次数（正整数，默认 `3`），而退避时间参数（`200 ms` 基础延迟、`2 s` 上限、±30% 抖动）则固定内置在加载器中。
 
-对于可能与配置服务器发生网络分区隔离的消费者，可以将远程配置源与文件兜底配置结合使用：
+对于可能与配置服务器发生网络分区的消费者，可将远程配置源与文件回退配置源结合使用：
 
 ```typescript
 sources: [
   { type: 'file',   path: 'config/default.yaml' },
-  { type: 'remote', url, optional: true },     // skipped on failure
+  { type: 'remote', url, optional: true },     // skipped on connectivity/HTTP failure
 ],
 ```
 
-当设置 `optional: true` 时，远程配置源失败会被记录日志，随后启动过程会仅使用文件默认配置继续运行。
+当设置 `optional: true` 时，远程连接或 HTTP 失败会被静默跳过且不记录日志，启动流程会继续使用文件默认配置；但格式错误的远程响应（例如解析失败的 `2xx` 响应体）仍会抛出异常。
 
-对于**文件**配置源，`optional` 的含义更为严格：它只允许文件不存在，但如果文件存在却无法解析或读取，仍然会抛出异常。参见[`optional` 允许忽略的情况](../configuration/sources.md#what-optional-forgives)。
+对于**文件**配置源，`optional` 的含义更为严格：文件可以不存在，但如果文件存在却无法解析或读取，仍会抛出异常。参见[`optional` 所允许忽略的情况](../configuration/sources.md#what-optional-forgives)。
 
 ## 校验错误体验 {#validation-error-ux}
 
-启动时架构校验失败会抛出 `Errors.badRequest('Configuration validation failed', { errors: [...] })`，其中每个错误对象的结构为：
+启动时 Schema 校验失败会抛出 `Errors.badRequest('Configuration validation failed', { errors: [...] })`，其中每个错误对象结构如下：
 
 ```typescript
 interface ConfigValidationError {
@@ -305,40 +308,39 @@ interface ConfigValidationError {
 }
 ```
 
-为了向运维人员提供友好的启动诊断信息，可以捕获并格式化输出：
+为了在启动阶段提供对运维更友好的快速失败诊断信息，请在调用 `Application.create(AppModule)` 之后显式执行校验（在 `v0.4.48` 中，`initializeCoreModules()` 会捕获核心 `ConfigService.onInit()` 的错误并打印警告，而不是直接中止启动；而 `eagerlyInitialize()` 期间异步提供者的初始化错误会被包装为 `ErrorCode.INTERNAL_ERROR`；调用 `config.validate()` 或捕获 `config.reload()` 抛出的 `Errors.badRequest` 即可获取结构化的错误列表）：
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { Application } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 
-try {
-  await Application.create({ modules: [AppModule] });
-} catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
-    console.error('Configuration is invalid:');
-    for (const err of e.details.errors as ConfigValidationError[]) {
-      console.error(`  ${err.path}: ${err.message}`
-        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
-    }
-    process.exit(1);
+const app = await Application.create(AppModule);
+const config = app.resolve(CONFIG_SERVICE_TOKEN) as ConfigService;
+const check = config.validate();
+if (!check.success) {
+  console.error('Configuration is invalid:');
+  for (const err of check.errors ?? []) {
+    console.error(`  ${err.path}: ${err.message}`
+      + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
   }
-  throw e;
+  process.exit(1);
 }
 ```
 
 ## 深度合并边界情况 {#deep-merge-edge-cases}
 
-合并器采用递归合并策略，且行为完全可预测：
+合并器采用递归策略，行为清晰可预测：
 
-| 场景 | 行为 |
+| 情况                                | 行为                                                     |
 | ----------------------------------- | -------------------------------------------------------- |
-| Object × Object | 递归合并，每个键遵循后写入优先（last-write-wins） |
-| Array × Array | **直接替换**，而非拼接（避免累积默认值） |
-| Primitive × undefined | 保留原始基本类型值 |
-| Primitive × null | `null` 胜出 — 表示显式的“移除”语义 |
-| Object × Primitive | 基本类型值替换整个对象（允许类型变更） |
-| 禁用键名（`__proto__` 等） | 静默跳过 — 防止原型链污染的防护机制 |
+| Object × Object                     | 递归合并，每个键按后写入覆盖先写入原则                   |
+| Array × Array                       | **直接替换**，而非拼接（避免默认数组元素不断累积）       |
+| Primitive × undefined               | 显式的 `undefined` 自有属性会覆盖原有原始值              |
+| Primitive × null                    | `null` 胜出——表示显式的“移除”语义                        |
+| Object × Primitive                  | 原始值替换整个对象（允许类型变更）                       |
+| 禁用键（`__proto__` 等）            | 静默跳过——原型链污染防护                                 |
 
-禁用键名防护不可配置；被禁用的键名包括 `__proto__`、`constructor` 和 `prototype`。任何试图设置这些键名的配置源都会被忽略。
+禁用键防护不可配置，受保护的键包括 `__proto__`、`constructor` 和 `prototype`。任何试图设置这些键的配置源都会被忽略。
 
 ## 缓存语义 {#cache-semantics}
 
@@ -349,19 +351,13 @@ ConfigModule.forRoot({
 });
 ```
 
-启用后，`get(path)` 的结果会缓存 `ttl` 毫秒——当许多组件在每次请求时都要读取相同配置值时非常有用。每次成功的 `reload()` 以及针对受影响路径调用 `set()` 时，缓存都会被清除。
-
-对于通过 `set()` 频繁变更的路径，请跳过缓存——写入清除机制会清空整个缓存，而不仅仅是变更的路径，因此频繁写入造成的缓存抖动反而会抵消优化效果。
+启用缓存后，`get(path)` 的结果会缓存 `ttl` 毫秒——当众多组件在每次请求时都读取同一配置值时非常有用。每次成功执行 `reload()` 后，缓存都会被完整清空；而 `set(path, value)` 仅删除该精确 `path` 对应的缓存条目（已缓存的祖先键或后代键不会被 `set()` 淘汰，直到 TTL 过期或执行 `reload()`）。
 
 ## 严格模式 {#strict-mode}
 
-```typescript
-ConfigModule.forRoot({ strict: true });
-```
+`strict?: boolean` 虽然已在 `IConfigModuleOptions` 中声明，但在 `v0.4.48` 中**尚未实现**——无论 `strict` 取何值，`get(path)` 在路径缺失时始终返回 `undefined`（或 `defaultValue`）。请使用 `schema` 配合 `config.validate()`（或 `config.getTyped(schema)`）来显式强制校验必填键。
 
-当 `strict: true` 时，未提供 `defaultValue` 的 `get(path)` 在路径缺失时会抛出异常，而不是返回 `undefined`。与 `validateOnStartup: true` 结合使用效果极佳，能让所有缺失的必填配置在启动时就明确报错，而不是在首次使用时才静默出错。
-
-## 约定目录结构 {#conventional-layout}
+## 约定目录布局 {#conventional-layout}
 
 ```typescript
 ConfigModule.forRoot({
@@ -376,9 +372,9 @@ ConfigModule.forRoot({
 })
 ```
 
-## 监听级联 {#watcher-cascade}
+## 监听器级联流程 {#watcher-cascade}
 
-当 `watchForChanges: true` 时，`ConfigWatcherService` 会为每个文件配置源开启文件系统监听。当文件发生变更时：
+当设置 `watchForChanges: true` 时，`ConfigWatcherService` 会为每个文件配置源开启一个 fs-watch 监听。当文件发生变更时：
 
 ```mermaid
 sequenceDiagram
@@ -400,34 +396,34 @@ sequenceDiagram
   end
 ```
 
-监听内部自带防抖处理——短时间内的连续变更（例如编辑器保存触发多次写入事件）会合并为一次重载。
+`ConfigWatcherService` 会在每次收到 `fs.watch` 的 `'change'` 事件时直接调用 `reload()`，内部没有防抖定时器（编辑器的多次写入保存可能会触发多次重载）。
 
 ## 生命周期 {#lifecycle}
 
-| 钩子 | 执行内容 |
+| 钩子        | 职责说明                                                    |
 | ----------- | ----------------------------------------------------------- |
-| `onInit` | 按顺序加载所有配置源；深度合并；执行校验；如果启用了 `watchForChanges`，启动文件监听器 |
-| `onStart` | 无操作（监听器已在 `onInit` 阶段激活） |
-| `onStop` | 调用 `watcher.unwatch()` |
-| `onDestroy` | 再次调用 `watcher.unwatch()`（幂等操作） |
+| `onInit`    | 按顺序加载所有配置源；深度合并；执行校验；若启用 `watchForChanges`，则启动文件监听器 |
+| `onStart`   | 无操作（监听器已在 `onInit` 阶段激活）                      |
+| `onStop`    | `watcher.unwatch()`                                         |
+| `onDestroy` | 再次执行 `watcher.unwatch()`（幂等操作）                    |
 
-如果在 `onInit` 阶段校验失败，应用会包装底层错误并中止启动——不会出现部分启动的情况。
+在 `v0.4.48` 中，如果核心 `ConfigService.onInit()` 抛出异常，`initializeCoreModules()` 会捕获该异常并记录警告日志（而不会中止启动）；如果需要在配置无效时于启动阶段快速失败，请在 `Application.create()` 之后显式调用 `config.validate()`。
 
 ## 反模式 {#anti-patterns}
 
-- **将密钥写入提交的文件中。** `default.yaml` 不应包含生产环境密钥。请使用环境变量或密钥管理器。
-- **不使用 Schema。** 没有 Schema 时，配置错误会在首次调用依赖服务时才暴露出来——通常是在生产环境的某个罕见代码路径中。请在启动时进行 Schema 校验。
-- **热重载连接字符串。** 运行时切换数据库 URL 无法重新绑定已打开的连接池。请将热重载仅用于日志级别、功能开关以及类似的可安全替换的值。
-- **在服务中直接读取 `process.env`。** 这会绕过分层配置源合并机制，并导致测试失效。请通过 `ConfigService` / `@Config` 读取配置。
-- **修改 `getAll()` 的返回值。** 它只是一个快照——对其进行的修改不会传播，还会让下一个读取者遇到意外结果。如需在运行时写入，请使用 `set(path, value)`。
-- **在文件不会变更的容器中设置 `watchForChanges: true`。** 文件系统监听器会一直空转却什么也不做。除非你确实会将配置文件部署到 Pod 的文件系统中，否则请在生产环境中禁用该选项。
-- **将 `set()` 视为持久化操作。** 它仅修改内存中的配置，下一次 `reload()` 会将其还原。如需持久化更改，请编辑源文件。
+- **在提交的文件中存放密钥。** `default.yaml` 不应包含生产环境密钥。请使用环境变量或密钥管理器。
+- **未定义 Schema。** 如果没有 Schema，配置错误会在首次调用依赖服务时才暴露出来——通常是在生产环境中的冷门代码路径上。请在启动时进行 Schema 校验。
+- **热重载连接字符串。** 运行时动态替换数据库 URL 无法重新绑定已经打开的连接池。热重载应仅用于日志级别、特性开关及类似可安全切换的配置值。
+- **在服务中直接读取 `process.env`。** 这会绕过分层配置源的合并机制并破坏测试。请通过 `ConfigService` / `@Config` 读取配置。
+- **修改 `getAll()` 的返回值。** 它返回的是配置快照——对其修改不会生效，还会让后续读取者感到困惑。运行时写入请使用 `set(path, value)`。
+- **在文件不会变更的容器环境中设置 `watchForChanges: true`。** 文件系统监听器会一直空转而无所作为。除非确实将配置文件部署到 Pod 的文件系统中，否则请在生产环境中禁用该选项。
+- **将 `set()` 视为持久化修改。** 它仅修改内存中的配置，下一次调用 `reload()` 时就会恢复原状。如需持久化更改，请直接编辑配置源文件。
 
 ## 另请参阅 {#see-also}
 
-- [配置 / 概述](../configuration/overview.md) —— 概念指南
-- [配置 / 配置源](../configuration/sources.md) —— 各配置源的结构与合并顺序
-- [配置 / 校验](../configuration/validation.md) —— Schema 模式与错误处理
-- [配置 / 热重载](../configuration/hot-reload.md) —— `config:changed` 事件流
-- [选项模式](./options-patterns.mdx) —— 通过 `forRootAsync` 借助 `ConfigService` 装配其他模块
-- [Token 与 RPC 参考](./tokens-reference.mdx) —— Token 清单
+- [配置 / 概述](../configuration/overview.md) — 概念指南
+- [配置 / 配置源](../configuration/sources.md) — 各配置源结构与合并顺序
+- [配置 / 校验](../configuration/validation.md) — Schema 模式与错误处理
+- [配置 / 热重载](../configuration/hot-reload.md) — `config:changed` 事件流
+- [选项模式](./options-patterns.mdx) — 通过 `forRootAsync` 使用 `ConfigService` 装配其他模块
+- [Token 与 RPC 参考](./tokens-reference.mdx) — Token 清单

@@ -2,28 +2,28 @@
 sidebar_position: 3
 id: "ja/titan/modules/tokens-reference"
 slug: "/ja/docs/titan/modules/tokens-reference"
-title: "トークン & RPC リファレンス"
-description: "すべてのモジュールにおけるすべてのインジェクショントークンと公開 RPC サービスの一覧です。"
+title: "トークンと RPC リファレンス"
+description: "すべてのモジュールにわたるすべてのインジェクショントークンと公開 RPC サービスの一覧です。"
 locale: "ja"
 canonicalId: "titan/modules/tokens-reference"
-canonicalSha256: "a999aa7d11f08d77"
+canonicalSha256: "6ba99d1e77b3d632"
 ---
 
-# トークン & RPC リファレンス {#tokens-rpc-reference}
+# トークンと RPC リファレンス {#tokens-rpc-reference}
 
-Titan モジュールがエクスポートするすべての DI トークンと、モジュールが登録するすべての Netron RPC サービスを 1 ページで参照できるリファレンスです。どのトークンをインジェクトすべきか思い出せない場合や、セキュリティ／監査の目的でアプリの外部 RPC サーフェスを確認する場合に役立ちます。
+Titan モジュールがエクスポートするすべての DI トークンと、モジュールが登録するすべての Netron RPC サービスを 1 ページで確認できるリファレンスです。どのトークンをインジェクトすべきか思い出せない場合や、セキュリティ／監査の目的でアプリの外部 RPC サーフェスを確認する場合に便利です。
 
-トークン一覧は、検証済みとみなすのではなく、スクリプトによって各パッケージと照合されます。Web サイトリポジトリのルートから、別途取得した Omni ソースのチェックアウト先の絶対パスを渡してください。
+トークン一覧は、検証済みであると主張するのではなく、スクリプトによってパッケージと照合して確認されています。Web サイトリポジトリのルートから、別途取得した Omni ソースチェックアウトへの絶対パスを渡してください:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-サンプルのパスはご自身の環境に合わせて置き換えてください。詳細は[ソースのチェックアウト手順](../../community/contributing.md#work-on-the-documentation)を参照してください。
+サンプルパスはご自身の環境に合わせて置き換えてください。詳細は[ソースチェックアウト手順](../../community/contributing.md#work-on-the-documentation)を参照してください。
 
-このページに記載されているトークンのうち、どの Titan パッケージからもエクスポートされていないものがある場合、スクリプトはゼロ以外の終了コードで終了します。
+このページにどの Titan パッケージもエクスポートしていないトークンが記載されている場合、スクリプトはゼロ以外の終了コードで終了します。
 
-## 組み込みモジュールトークン {#built-in-module-tokens}
+## 組み込みモジュールのトークン {#built-in-module-tokens}
 
 <span class="module-badge">組み込み · @omnitron-dev/titan</span>
 
@@ -40,13 +40,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `logger` (`@omnitron-dev/titan/module/logger`) {#logger-omnitron-devtitanmodulelogger}
 
-| トークン                    | 型                                       |
-| --------------------------- | ---------------------------------------- |
-| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                          |
-| `LOGGER_TOKEN`              | `ILogger` (ルートロガーインスタンス)     |
-| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                         |
-| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                           |
-| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                        |
+| トークン                    | 型                                   |
+| --------------------------- | ------------------------------------ |
+| `LOGGER_SERVICE_TOKEN`      | `ILoggerModule`                      |
+| `LOGGER_TOKEN`              | `ILogger` (ルートロガーインスタンス) |
+| `LOGGER_OPTIONS_TOKEN`      | `ILoggerOptions`                     |
+| `LOGGER_TRANSPORTS_TOKEN`   | `ITransport[]`                       |
+| `LOGGER_PROCESSORS_TOKEN`   | `ILogProcessor[]`                    |
 
 ## 公式モジュールのトークン {#official-module-tokens}
 
@@ -63,13 +63,13 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 ### `titan-cache` {#titan-cache}
 
-| トークン                         | 型                                       |
-| -------------------------------- | ---------------------------------------- |
-| `CACHE_SERVICE_TOKEN`            | `ICacheService`                          |
-| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`                    |
+| トークン                         | 型                                        |
+| -------------------------------- | ----------------------------------------- |
+| `CACHE_SERVICE_TOKEN`            | `ICacheService`                           |
+| `CACHE_OPTIONS_TOKEN`            | `ICacheModuleOptions`                     |
 | `CACHE_DEFAULT_TOKEN`            | `ICache`（デフォルトのキャッシュインスタンス） |
-| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                           |
-| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`                   |
+| `CACHE_ADAPTER_TOKEN`            | `CacheAdapter`                            |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`    | `ICacheAdapterOptions`                    |
 
 ### `titan-database` {#titan-database}
 
@@ -77,66 +77,66 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 | --------------------------------------- | ---------------------------------- |
 | `DATABASE_MANAGER`                      | `DatabaseManager`                  |
 | `DATABASE_MODULE_OPTIONS`               | `DatabaseModuleOptions`            |
-| `DATABASE_CONNECTION`                   | `Kysely`（デフォルト接続）          |
-| `DATABASE_DEFAULT_CONNECTION`           | デフォルト接続名（`'default'`）      |
+| `DATABASE_CONNECTION`                   | `Kysely`（デフォルトの接続）       |
+| `DATABASE_DEFAULT_CONNECTION`           | デフォルトの接続名（`'default'`）  |
 | `DATABASE_HEALTH_INDICATOR`             | `DatabaseHealthIndicator`          |
-| `getDatabaseConnectionToken(name?)`     | 名前付き接続のトークンファクトリ     |
-| `getRepositoryToken(target)`            | リポジトリごとのトークンファクトリ   |
+| `getDatabaseConnectionToken(name?)`     | 名前付き接続トークンのファクトリ   |
+| `getRepositoryToken(target)`            | リポジトリごとのトークンのファクトリ |
 
-これらのトークンは `Symbol.for('titan:…')` シンボルですが、`DatabaseManager` と `DatabaseHealthIndicator` はクラス参照に対しても登録されているため、どちらの方法でも注入できます。
+これらのトークンは `Symbol.for('titan:…')` のシンボルですが、`DatabaseManager` と `DatabaseHealthIndicator` はクラス参照に対しても登録されているため、どちらの方法でも注入できます。
 
 ```typescript
 constructor(private readonly db: DatabaseManager) {}
 ```
 
-`forFeature(...)` によるリポジトリ登録では、リポジトリごとのトークンがリポジトリクラス名から生成されます。`forFeature` のパターンについては、[`titan-database`](./database.mdx) ページを参照してください。
+`forFeature(...)` によるリポジトリ登録では、リポジトリクラス名からリポジトリごとのトークンが生成されます。`forFeature` のパターンについては、[`titan-database`](./database.mdx) ページをご覧ください。
 
 ### `titan-discovery` {#titan-discovery}
 
-| トークン                               | 型                           |
-| -------------------------------------- | ---------------------------- |
-| `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`          |
-| `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`           |
-| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration` |
-| `REDIS_TOKEN`（モジュールローカル）      | `Redis`                      |
-| `DiscoveryModuleToken`                 | `DiscoveryModule`            |
+| トークン                               | 型                            |
+| -------------------------------------- | ----------------------------- |
+| `DISCOVERY_SERVICE_TOKEN`              | `IDiscoveryService`           |
+| `DISCOVERY_OPTIONS_TOKEN`              | `DiscoveryOptions`            |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   | `NetronDiscoveryIntegration`  |
+| `REDIS_TOKEN`（モジュールローカル）    | `Redis`                       |
+| `DiscoveryModuleToken`                 | `DiscoveryModule`             |
 
-> `titan-discovery` は**独自の** `REDIS_TOKEN`（`createToken('TitanDiscovery:Redis')`）をエクスポートします。これは `titan-redis` の `REDIS_MANAGER` と同じシンボルではありません。このトークンに対してクライアントを提供するか、オプションからモジュールにクライアントを生成させてください。
+> `titan-discovery` は**独自の** `REDIS_TOKEN`（`createToken('TitanDiscovery:Redis')`）をエクスポートしています。これは `titan-redis` の `REDIS_MANAGER` と同じシンボルではありません。このトークンに対してクライアントを提供するか、モジュールのオプションから作成させてください。
 
 ### `titan-events` {#titan-events}
 
-| トークン                               | 型                        |
-| -------------------------------------- | ------------------------- |
-| `EVENTS_SERVICE_TOKEN`                 | `EventsService`           |
-| `EVENT_OPTIONS_TOKEN`                  | `IEventEmitterOptions`    |
-| `EVENT_EMITTER_TOKEN`                  | `EnhancedEventEmitter`    |
-| `EVENT_BUS_SERVICE_TOKEN`              | `EventBusService`         |
-| `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`     |
-| `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`   |
-| `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`  |
+| トークン                               | 型                            |
+| -------------------------------------- | ----------------------------- |
+| `EVENTS_SERVICE_TOKEN`                 | `EventsService`               |
+| `EVENT_OPTIONS_TOKEN`                  | `IEventEmitterOptions`        |
+| `EVENT_EMITTER_TOKEN`                  | `EnhancedEventEmitter`        |
+| `EVENT_BUS_SERVICE_TOKEN`              | `EventBusService`             |
+| `EVENT_HISTORY_SERVICE_TOKEN`          | `EventHistoryService`         |
+| `EVENT_SCHEDULER_SERVICE_TOKEN`        | `EventSchedulerService`       |
+| `EVENT_VALIDATION_SERVICE_TOKEN`       | `EventValidationService`      |
 
-> `EVENT_METADATA_SERVICE_TOKEN` と `EVENT_DISCOVERY_SERVICE_TOKEN` は内部的には存在しますが、パッケージのバレルからは再エクスポート**されません**。上記の 7 つのトークンが公開 DI サーフェスです。
+> `EVENT_METADATA_SERVICE_TOKEN` および `EVENT_DISCOVERY_SERVICE_TOKEN` は内部的に存在しますが、パッケージのバレルからは**再エクスポートされていません**。上記の 7 つのトークンがパブリックな DI サーフェスです。
 
 ### `titan-health` {#titan-health}
 
-| トークン                                | 型                         |
-| --------------------------------------- | -------------------------- |
-| `HEALTH_SERVICE_TOKEN`                  | `IHealthService`           |
-| `HEALTH_MODULE_OPTIONS_TOKEN`           | `HealthModuleOptions`      |
-| `HEALTH_RPC_SERVICE_TOKEN`              | `HealthRpcService`         |
-| `MEMORY_HEALTH_INDICATOR_TOKEN`         | `MemoryHealthIndicator`    |
-| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN`     | `EventLoopHealthIndicator` |
-| `DISK_HEALTH_INDICATOR_TOKEN`           | `DiskHealthIndicator`      |
-| `DATABASE_HEALTH_INDICATOR_TOKEN`       | `DatabaseHealthIndicator`  |
-| `REDIS_HEALTH_INDICATOR_TOKEN`          | `RedisHealthIndicator`     |
+| トークン                                | 型                            |
+| --------------------------------------- | ----------------------------- |
+| `HEALTH_SERVICE_TOKEN`                  | `IHealthService`              |
+| `HEALTH_MODULE_OPTIONS_TOKEN`           | `HealthModuleOptions`         |
+| `HEALTH_RPC_SERVICE_TOKEN`              | `HealthRpcService`            |
+| `MEMORY_HEALTH_INDICATOR_TOKEN`         | `MemoryHealthIndicator`       |
+| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN`     | `EventLoopHealthIndicator`    |
+| `DISK_HEALTH_INDICATOR_TOKEN`           | `DiskHealthIndicator`         |
+| `DATABASE_HEALTH_INDICATOR_TOKEN`       | `DatabaseHealthIndicator`     |
+| `REDIS_HEALTH_INDICATOR_TOKEN`          | `RedisHealthIndicator`        |
 
 ### `titan-lock` {#titan-lock}
 
-| トークン                         | 型                                        |
-| -------------------------------- | ----------------------------------------- |
-| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`                 |
-| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                      |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient`（名前付き Redis オーバーライド） |
+| トークン                         | 型                                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`                                                         |
+| `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`                                                              |
+| `LOCK_REDIS_TOKEN`               | `Token<unknown>`（`@omnitron-dev/titan-redis` からの名前付き `IRedisClient` のオーバーライド） |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -144,10 +144,10 @@ constructor(private readonly db: DatabaseManager) {}
 | ---------------------------- | ------------------------------------------- |
 | `LUMEN_OPTIONS_TOKEN`        | `LumenModuleOptions`                        |
 | `DEFAULT_DOCS_DIR`           | `'docs'`                                    |
-| `DEFAULT_MAX_PATCH_BYTES`    | `262_144` (256 KiB)                         |
-| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152` (2 MiB)                         |
+| `DEFAULT_MAX_PATCH_BYTES`    | `262_144`（256 KiB）                        |
+| `DEFAULT_MAX_DOCUMENT_BYTES` | `2_097_152`（2 MiB）                        |
 
-`LumenService`、`AccessFilterService`、`LiveEditService` は、`LumenModule` 内でクラストークンによって登録されます。[`titan-lumen`](./lumen.mdx) を参照してください。
+`LumenService`、`AccessFilterService`、および `LiveEditService` は、`LumenModule` 内でクラストークンによって登録されます。[`titan-lumen`](./lumen.mdx) をご覧ください。
 
 ### `titan-mailer` {#titan-mailer}
 
@@ -164,15 +164,15 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-metrics` {#titan-metrics}
 
-| トークン                    | 型                      |
-| --------------------------- | ----------------------- |
-| `METRICS_SERVICE_TOKEN`     | `IMetricsService`       |
-| `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions` |
-| `METRICS_STORAGE_TOKEN`     | `IMetricsStorage`       |
+| トークン                    | 型                            |
+| --------------------------- | ----------------------------- |
+| `METRICS_SERVICE_TOKEN`     | `IMetricsService`             |
+| `METRICS_OPTIONS_TOKEN`     | `IMetricsModuleOptions`       |
+| `METRICS_STORAGE_TOKEN`     | `IMetricsStorage`             |
 
 ### `titan-notifications` {#titan-notifications}
 
-このパッケージの命名規則では末尾の `_TOKEN` が**省略**されており、シンボルはそのままの名前になっている点に注意してください。
+このパッケージの命名規則では末尾の `_TOKEN` が**省略**されており、シンボルは修飾なしの名前になっている点にご注意ください。
 
 | トークン                                    | 型                                      |
 | ------------------------------------------- | --------------------------------------- |
@@ -195,32 +195,32 @@ constructor(private readonly db: DatabaseManager) {}
 
 ### `titan-pm` {#titan-pm}
 
-| トークン                         | 型                       |
-| -------------------------------- | ------------------------ |
-| `PM_CONFIG_TOKEN`                | `IProcessManagerConfig`  |
-| `PM_MANAGER_TOKEN`               | `ProcessManager`         |
-| `PM_REGISTRY_TOKEN`              | `ProcessRegistry`        |
-| `PM_SPAWNER_TOKEN`               | `ProcessSpawnerFactory`  |
-| `PM_HEALTH_TOKEN`                | `ProcessHealthChecker`   |
-| `PM_METRICS_TOKEN`               | `ProcessMetricsCollector`|
+| トークン                         | 型                            |
+| -------------------------------- | ----------------------------- |
+| `PM_CONFIG_TOKEN`                | `IProcessManagerConfig`       |
+| `PM_MANAGER_TOKEN`               | `ProcessManager`              |
+| `PM_REGISTRY_TOKEN`              | `ProcessRegistry`             |
+| `PM_SPAWNER_TOKEN`               | `ProcessSpawnerFactory`       |
+| `PM_HEALTH_TOKEN`                | `ProcessHealthChecker`        |
+| `PM_METRICS_TOKEN`               | `ProcessMetricsCollector`     |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-| トークン                       | 型                        |
-| ------------------------------ | ------------------------- |
-| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`       |
-| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions` |
-| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`       |
+| トークン                       | 型                            |
+| ------------------------------ | ----------------------------- |
+| `RATE_LIMIT_SERVICE_TOKEN`     | `IRateLimitService`           |
+| `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
+| `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
 
 ### `titan-redis` {#titan-redis}
 
-| シンボル                                      | 型                                  |
-| --------------------------------------------- | ----------------------------------- |
-| `REDIS_MANAGER`                               | `RedisManager`                      |
-| `REDIS_MODULE_OPTIONS`                        | `RedisModuleOptions`                |
+| シンボル                                      | 型                                    |
+| --------------------------------------------- | ------------------------------------- |
+| `REDIS_MANAGER`                               | `RedisManager`                        |
+| `REDIS_MODULE_OPTIONS`                        | `RedisModuleOptions`                  |
 | `getRedisClientToken(namespace?)` ファクトリ  | `IRedisClient`（名前付きインスタンス） |
 
-デフォルトクライアントは `@InjectRedis()` デコレータで注入されます。`getRedisClientToken(namespace)` はマルチクライアント構成で使用される名前空間ごとのトークンです。（`titan-redis` は `REDIS_TOKEN` をエクスポートせず、マネージャートークンは `REDIS_MANAGER` です。なお、`titan-discovery` は注入するクライアント用に独自の `REDIS_TOKEN` をエクスポート*します*。この 2 つは無関係であるため、どのパッケージからのインポートかを確認してください。）
+デフォルトのクライアントは `@InjectRedis()` デコレータで注入されます。`getRedisClientToken(namespace)` は、マルチクライアント構成で使用される名前空間ごとのトークンです（`titan-redis` は `REDIS_TOKEN` をエクスポートしておらず、そのマネージャートークンは `REDIS_MANAGER` です。`titan-discovery` は注入するクライアント用に独自の `REDIS_TOKEN` を*エクスポートしている*ことに注意してください。この 2 つは無関係であるため、インポート元のパッケージを必ず確認してください）。
 
 ```typescript
 import { getRedisClientToken, type IRedisClient }
@@ -232,25 +232,25 @@ import { getRedisClientToken, type IRedisClient }
 
 ### `titan-scheduler` {#titan-scheduler}
 
-| トークン                                | 型                                              |
-| --------------------------------------- | ----------------------------------------------- |
-| `SCHEDULER_SERVICE_TOKEN`               | `SchedulerService`                              |
-| `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`                              |
-| `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`                             |
-| `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`                             |
-| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
-| `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`                            |
-| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`                       |
-| `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`                                |
-| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`                        |
+| トークン                                | 型                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `SCHEDULER_SERVICE_TOKEN`               | `SchedulerService`                                                  |
+| `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`                                                  |
+| `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry` *（内部用。パッケージルートからはエクスポートされません）* |
+| `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor` *（内部用。パッケージやモジュールからはエクスポートされません）* |
+| `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider`                     |
+| `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery` *（内部用。パッケージやモジュールからはエクスポートされません）* |
+| `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`                                           |
+| `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`                                                    |
+| `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`                                            |
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-`titan-telemetry-relay` は DI トークンを定義**しません**。設定を渡して `TelemetryRelayService` を直接インスタンス化し、DI スタイルの注入を行いたい場合は `useValue` プロバイダーとしてコンテナに組み込んでください。
+`titan-telemetry-relay` は DI トークンを**定義しません**。設定を渡して `TelemetryRelayService` を直接インスタンス化してください。DI スタイルのインジェクションが必要な場合は、`useValue` プロバイダとしてコンテナに接続してください。
 
 ## トークンのインポート — 規約 {#importing-tokens--the-convention}
 
-すべてのモジュールはパッケージルートからトークンとその型の両方をエクスポートしているため、1 行でまとめてインポートできます。
+パブリックなサービストークンの場合、通常モジュールはトークンとそのサービス型の両方をパッケージルートからエクスポートしているため、1 行でまとめてインポートできます（`LOCK_REDIS_TOKEN`、`SCHEDULER_EXECUTOR_TOKEN`、あるいは Redis / イベントエミッタのプリミティブなど、基になる型がピアパッケージや内部クラスにあるトークンについては、代わりに所有元のパッケージから型をインポートしてください）。
 
 ```typescript
 import {
@@ -265,26 +265,27 @@ class UsersService {
 }
 ```
 
-> **クラスではなく名前付きトークンを使う理由** トークンを使うことで、*コントラクト*と*実装*を切り離せます。テストコードでは、本番クラスをサブクラス化することなく、同じトークンに対してフェイクの `CacheService` を登録できます。
+> **クラスではなく名前付きトークンを使う理由** トークンは*コントラクト*を*実装*から分離します。テストコードでは、本番クラスをサブクラス化することなく、同じトークンに対して偽の `CacheService` を登録できます。
 
-## RPCサービス — ネットワーク経由でアクセス可能なもの {#rpc-services--whats-reachable-from-the-wire}
+## RPC サービス — ネットワーク越しにアクセス可能なもの {#rpc-services--whats-reachable-from-the-wire}
 
-ほとんどのモジュールは、同一プロセス内のDI経由でのみAPIを公開します。Omnitron CLI、Webコンソール、または他のリモートピアから呼び出せるように、4つのモジュールがNetronの `@Service` クラスを提供しています。
+ほとんどのモジュールは、同一プロセス内の DI 経由でのみ API を公開します。
+以下の 4 つのモジュールは Netron の `@Service` クラスを提供しており、Omnitron CLI、Web コンソール、または他のリモートピアから呼び出すことができます。
 
-| モジュール                              | RPCサービス名            | 条件                                                |
+| モジュール                              | RPC サービス名           | 条件                                                |
 | --------------------------------------- | ------------------------ | --------------------------------------------------- |
-| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService`（`@omnitron-dev/titan-auth/preset/session-authority`）。サービス間でセッションを共有する際に明示的に登録します |
-| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `enableRpcService: true`（デフォルト）の場合、`HealthRpcService` が**モジュールによって提供されます** |
-| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService` は**モジュールによって提供され**、`await peer.exposeService(app.container.resolve(LumenService))` によってNetronピア上に公開されます |
-| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService` は**エクスポートされますが、自動提供されません** — ご自身で登録してください（Omnitronデーモンは登録を行います） |
+| [`titan-auth`](./shared-session.md)     | `SessionAuthority@1.0.0` | `SessionAuthorityService`（`@omnitron-dev/titan-auth/preset/session-authority`）。サービス間でセッションを共有する際に明示的に登録されます |
+| [`titan-health`](./health.mdx)          | `Health@1.0.0`           | `enableRpcService: true`（デフォルト）の場合、`HealthRpcService` は**モジュールによって自動提供されます** |
+| [`titan-lumen`](./lumen.mdx)            | `Lumen`                  | `LumenService` は**モジュールによって提供され**、`await peer.exposeService(app.container.resolve(LumenService))` を使用して Netron ピア上に公開されます |
+| [`titan-metrics`](./metrics.mdx)        | `OmnitronMetrics`        | `MetricsRpcService` は**エクスポートされますが、自動提供はされません** — ご自身で登録する必要があります（Omnitron デーモンはこれを登録しています） |
 
-それ以外のモジュール（`titan-cache`、`titan-database`、`titan-discovery`、`titan-events`、`titan-lock`、`titan-mailer`、`titan-notifications`、`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、`titan-storage`、`titan-telemetry-relay`）は、**RPCサーフェスを提供しません**。ネットワーク上のコントラクトを所有するのはご自身の `@Service` クラスであり、各モジュールはDI経由で利用されるインフラストラクチャを提供します。
+その他のモジュール（`titan-cache`、`titan-database`、`titan-discovery`、`titan-events`、`titan-lock`、`titan-mailer`、`titan-notifications`、`titan-pm`、`titan-ratelimit`、`titan-redis`、`titan-scheduler`、`titan-storage`、`titan-telemetry-relay`）は **RPC サーフェスを提供しません**。ネットワーク上のコントラクトを所有するのはユーザー自身が作成した `@Service` クラスであり、これらのモジュールは DI 経由で利用されるインフラストラクチャを提供します。
 
-**`titan-pm` に関する注意** — `pm@…` サービスは公開されません。ワーカーインスタンスの起動時に `netron.peer.exposeService(...)` を呼び出します。公開されるサービスは、ご自身が記述したものです。
+**`titan-pm` に関する注意** — `pm@…` のようなサービスを公開するわけではなく、ワーカーインスタンスの起動時に `netron.peer.exposeService(...)` を呼び出します。公開されるのは、ユーザー自身が記述したサービスです。
 
-**`titan-discovery` に関する注意** — `registerService` メソッドはRedisレジストリにエントリを追加するための内部APIであり、RPCエンドポイントではありません。ディスカバリのルックアップはDI経由でプロセス内にて行われます。
+**`titan-discovery` に関する注意** — `registerService` メソッドは Redis レジストリにエントリを追加するための内部 API であり、RPC エンドポイントではありません。ディスカバリのルックアップは DI 経由でプロセス内で行われます。
 
-**ヘルスRPCサーフェスの無効化** — `enableRpcService: false` を渡します。
+**ヘルスチェック RPC サーフェスの無効化** — `enableRpcService: false` を渡します：
 
 ```typescript
 TitanHealthModule.forRoot({
@@ -292,11 +293,11 @@ TitanHealthModule.forRoot({
 })
 ```
 
-`OmnitronMetrics` は、`MetricsRpcService` をご自身で登録した場合にのみアクセス可能になります。モジュールの機能フラグはありません。ネットワーク上に公開したくない場合は、単にそれを登録しないようにしてください（またはトランスポート層で公開を制御します。Netronポートを外部に公開しないか、認証専用ミドルウェアを前段に配置してください）。
+`OmnitronMetrics` は、`MetricsRpcService` をご自身で登録した場合にのみアクセス可能になります。モジュールの機能フラグはありません。ネットワーク上に公開したくない場合は、単にこれを登録しないようにしてください（またはトランスポート層で公開を制御します：Netron ポートを外部に公開しないか、認証専用のミドルウェアを前段に配置してください）。
 
-## ヘルスRPCメソッド {#health-rpc-surface--health100}
+## ヘルスチェック RPC メソッド {#health-rpc-surface--health100}
 
-完全なレポート、liveness、またはreadinessを取得するには `Health@1.0.0` に問い合わせます。どのメソッドが匿名呼び出しを受け付けるかは、[サービス実装](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts)で宣言されています。
+完全なレポート、Liveness（生存確認）、または Readiness（準備完了確認）について `Health@1.0.0` にクエリを実行します。どのメソッドが匿名呼び出しを受け付けるかは、[サービス実装](https://github.com/omnitron-dev/omni/blob/v0.4.48/packages/titan-health/src/health.rpc-service.ts)で宣言されています。
 
 ```typescript
 const health = await peer.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -308,14 +309,14 @@ await health.ready();   // readiness
 
 ## セキュリティ強化チェックリスト {#hardening-checklist}
 
-Netronポートをクラスター外に公開する前に、以下を確認してください。
+Netron ポートをクラスター外部に公開する前に、以下を確認してください：
 
-- [ ] `titan-auth` に強力なJWTシークレット / JWKSエンドポイントを設定する。
+- [ ] 強力な JWT シークレット / JWKS エンドポイントを使用して `titan-auth` を設定する。
 - [ ] 状態を変更するすべての `@Public()` メソッドに `@Auth(...)` を適用する。
-- [ ] ポートの前段にTLS終端（トランスポートオプション）を配置する。
-- [ ] Netron上で `titan-ratelimit` ミドルウェアをグローバルに実行する。
-- [ ] プローブがプレーンなHTTPルート経由で提供されており、JSONエンドポイントをRPCとして公開したくない場合は、`titan-health` で `enableRpcService: false` を設定する。
-- [ ] *ご自身*で記述したすべての `@Service` をレビューする — それらが実際の外部公開サーフェスとなります。
+- [ ] ポートの前段に TLS 終端（トランスポートオプション）を配置する。
+- [ ] Netron 上で `titan-ratelimit` ミドルウェアをグローバルに実行する。
+- [ ] プローブが通常の HTTP ルート経由で提供されており、JSON エンドポイントを RPC としてアクセス可能にしたくない場合は、`titan-health` で `enableRpcService: false` を設定する。
+- [ ] ご自身が作成したすべての `@Service` をレビューする — これらが実際の外部公開サーフェスとなります。
 
 ## 関連項目 {#see-also}
 

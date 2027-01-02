@@ -64,9 +64,12 @@ const timing: MiddlewareFunction = async (ctx, next) => {
 The HTTP-specific `HttpMiddlewareContext` extends this with `request`,
 `response`, `route`, `params`, `query`, `body`, `cookies`.
 
-`next()` invokes the next middleware (or dispatch). It returns
-`Promise<void>` — there is no result to return; read/write `ctx.result`
-instead.
+`next()` invokes the next middleware within the **same stage** only —
+`HttpServer` executes `PRE_PROCESS`, `PRE_INVOKE`, method dispatch,
+`POST_INVOKE`, `POST_PROCESS`, and `ERROR` as separate pipeline passes, so
+`next()` never wraps method dispatch. It returns `Promise<void>` (for HTTP
+response payloads, `HttpServer` serializes `(ctx as { output?: unknown }).output`,
+not `ctx.result`).
 
 ## Registering middleware {#registering-middleware}
 
@@ -113,28 +116,31 @@ heavy parse) by giving them a lower `priority`.
 ```typescript
 import { type MiddlewareFunction, MiddlewareStage } from '@omnitron-dev/titan/netron/transport/http/middleware';
 
-const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
-  const t0 = performance.now();
-  try {
-    await next();
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'ok',
-    }, performance.now() - t0);
-  } catch (e) {
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'error',
-    }, performance.now() - t0);
-    throw e;
-  }
+// Because each MiddlewareStage runs as a separate pass (next() does not wrap
+// dispatch), measure end-to-end call duration using ctx.timing.start across
+// POST_INVOKE (success) and ERROR (failure):
+const recordSuccessTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'ok',
+  }, performance.now() - ctx.timing.start);
+  await next();
 };
 
-pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
+const recordErrorTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'error',
+  }, performance.now() - ctx.timing.start);
+  await next();
+};
+
+pipeline.use(recordSuccessTiming, { name: 'timing-ok', priority: 5 }, MiddlewareStage.POST_INVOKE);
+pipeline.use(recordErrorTiming,   { name: 'timing-err', priority: 5 }, MiddlewareStage.ERROR);
 ```
 
 Titan also ships ready-made middleware factories on `NetronBuiltinMiddleware`
@@ -196,61 +202,64 @@ stage (honoured by the pipeline at `ctx.skipRemaining` in `MiddlewarePipeline`).
 
 ## Modifying the request {#modifying-the-request}
 
-Middleware can mutate `ctx.input` before calling `next()` — for
-example, normalising input or injecting derived data:
+In `v0.4.48`, `HttpServer.invokeMethod` validates `message.input` after
+`PRE_PROCESS` and `PRE_INVOKE`, overwrites `ctx.input`, and passes the validated
+payload to the service handler — so mutating `ctx.input` in middleware does
+**not** reach the service method. To pass derived per-request data down the
+pipeline, attach it to `ctx.metadata`; to normalize or trim RPC arguments,
+apply a Zod `.transform(...)` schema on the contract or normalize inside the
+handler:
 
 ```typescript
-const trim: MiddlewareFunction = async (ctx, next) => {
-  if (Array.isArray(ctx.input)) {
-    ctx.input = ctx.input.map(a => typeof a === 'string' ? a.trim() : a);
-  }
+const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
+  ctx.metadata.set('receivedAt', Date.now());
   await next();
 };
-```
 
-Mutate sparingly. Per-method validation is a better fit for
-content rules; middleware should handle cross-cutting transforms
-(normalisation, trimming, conversion to canonical form).
+pipeline.use(attachRequestMeta, { name: 'request-meta' }, MiddlewareStage.PRE_INVOKE);
+```
 
 ## Modifying the response {#modifying-the-response}
 
-`next()` runs dispatch and populates `ctx.result`; transform it after:
+Register response-shaping middleware in `MiddlewareStage.POST_INVOKE` (or
+`POST_PROCESS`). `HttpServer` serializes `(ctx as { output?: unknown }).output`
+into the HTTP response (not `ctx.result`):
 
 ```typescript
 const stamp: MiddlewareFunction = async (ctx, next) => {
-  await next();
-  if (typeof ctx.result === 'object' && ctx.result !== null) {
-    ctx.result = { ...ctx.result, _serverTimeMs: Date.now() };
+  const httpCtx = ctx as { output?: unknown };
+  if (typeof httpCtx.output === 'object' && httpCtx.output !== null) {
+    httpCtx.output = { ...httpCtx.output, _serverTimeMs: Date.now() };
   }
+  await next();
 };
+
+pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 ```
 
 Useful for response envelopes, version stamping, redaction.
 
 ## Error interception {#error-interception}
 
-Dispatch errors surface as a throw from `next()` (and are also set on
-`ctx.error`). Common pattern:
+Because `PRE_INVOKE` completes before dispatch, `try { await next(); } catch`
+in `PRE_INVOKE` does not catch handler throws. Instead, `HttpServer` assigns
+the caught `TitanError` to `ctx.error` and runs `MiddlewareStage.ERROR` for
+logging, metrics, and alerting (the HTTP response is still formatted from the
+original caught `TitanError`, so `MiddlewareStage.ERROR` observes errors rather
+than remapping the response body in `v0.4.48`):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
 
-const mapErrors: MiddlewareFunction = async (ctx, next) => {
-  try {
-    await next();
-  } catch (e) {
-    if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
-      // Convert framework NOT_FOUND error to project-specific shape.
-      throw new ProjectNotFoundError(e.message, { /* … */ });
-    }
-    throw e;
+const observeErrors: MiddlewareFunction = async (ctx, next) => {
+  if (ctx.error instanceof TitanError && ctx.error.code === ErrorCode.NOT_FOUND) {
+    logger.warn({ service: ctx.serviceName, method: ctx.methodName }, ctx.error.message);
   }
+  await next();
 };
-```
 
-Avoid swallowing. Errors that middleware suppresses become silent
-failures; the client sees a successful response that has no real
-result.
+pipeline.use(observeErrors, { name: 'observe-errors' }, MiddlewareStage.ERROR);
+```
 
 ## Anti-patterns {#anti-patterns}
 

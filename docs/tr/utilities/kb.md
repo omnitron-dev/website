@@ -2,11 +2,11 @@
 sidebar_position: 6
 id: "tr/utilities/kb"
 slug: "/tr/docs/utilities/kb"
-title: "Bilgi Tabanı"
-description: "Bilgi tabanı çatısı — kod zekâsı + anlamsal arama."
+title: "Bilgi Tabanı (kb)"
+description: "Bilgi tabanı çerçevesi — kod zekâsı + anlamsal arama."
 locale: "tr"
 canonicalId: "utilities/kb"
-canonicalSha256: "380f5816a1e01d3f"
+canonicalSha256: "7d5d37fce2df8cbd"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -15,17 +15,22 @@ canonicalSha256: "380f5816a1e01d3f"
 pnpm add @omnitron-dev/kb
 ```
 
-TypeScript kod tabanlarından yapılandırılmış bilgi çıkarmak, indekslemek ve sorgulamak için kullanılan bir bilgi tabanı çatısıdır. Ajanların kod tabanı üzerinde yığının geri kalanıyla aynı temel yapıları kullanarak akıl yürütebilmesi için Omnitron'un MCP sunucusuna (`omnitron kb mcp`) güç verir.
+TypeScript kod tabanlarından yapılandırılmış bilgi çıkarmak, indekslemek ve
+sorgulamak için geliştirilmiş bir bilgi tabanı çerçevesi. Omnitron'un MCP
+sunucusuna (`omnitron kb mcp`) güç vererek ajanların, yığının geri kalanının
+kullandığı temel yapı taşlarıyla kod tabanı hakkında akıl yürütmesini sağlar.
 
 `packages/kb/src/` ile doğrulanmıştır.
 
 ## Ne yapar {#what-it-does}
 
-- TypeScript paketlerinden yapılandırılmış bilgiyi (semboller, modüller, örüntüler, tuzaklar, dokümanlar) **çıkarır**.
-- Çıkarılan verileri hibrit bir tam metin + anlamsal depoya **indeksler**.
+- TypeScript paketlerinden yapılandırılmış bilgiyi (semboller, modüller,
+  örüntüler, kritik tuzaklar, belgeler) **çıkarır**.
+- Çıkarılan verileri hibrit tam metin + anlamsal bir depoda **indeksler**.
 - Doğal dil soruları ve kesin sembol/örüntü aramalarıyla **sorgular**.
 
-Uçtan uca: diskteki `.ts` dosyalarından milisaniyeler içinde "X'i yapmanın standart yolunu bul" yanıtlarına.
+Uçtan uca: diskteki `.ts` dosyalarından milisaniyeler içinde "X'i yapmanın
+standart yolunu bul" yanıtlarına.
 
 ## Mimari {#architecture}
 
@@ -52,20 +57,21 @@ flowchart LR
 
 ## Kayıt türleri {#entry-types}
 
-| Tür | Nedir | Örnek |
-| --- | ----- | ----- |
-| **Sembol (Symbol)** | Sınıf, arayüz, tip, fonksiyon, enum | `TitanError`, `IUserService`, `cuid()` |
-| **Modül (Module)** | Paket veya özellik modülü | `titan-auth`, `omnitron/orchestrator` |
-| **Örüntü (Pattern)** | Standart geliştirme tarifi | "service-rpc-module", "preset-infrastructure" |
-| **Tuzak (Gotcha)** | Bilinen tuzak + kritik uyarı | "@PostConstruct içinde await kullanmayın" |
-| **Şartname (Spec)** | Teknik şartname belgesi | "Ödeme motoru şartnamesi v0.2" |
-| **Doküman (Doc)** | Uzun biçimli markdown | README, CONTRIBUTING, tasarım dokümanları |
+| Tür | Açıklama | Örnek |
+| --- | -------- | ----- |
+| **Symbol** | Sınıf, arayüz, tür, fonksiyon, enum | `TitanError`, `IUserService`, `cuid()` |
+| **Module** | Paket veya özellik modülü | `titan-auth`, `omnitron/orchestrator` |
+| **Pattern** | Standart geliştirme tarifi | "service-rpc-module", "preset-infrastructure" |
+| **Gotcha** | Bilinen tuzak + kritik uyarı | "@PostConstruct içinde await kullanmayın" |
+| **Spec** | Teknik şartname belgesi | "Ödeme motoru teknik şartnamesi v0.2" |
+| **CodeChunk** (`chunk`) | Arama/gömme (embedding) için kaynak kod parçası | Çıkarılmış dosya/bölüm kesiti |
 
-Her kaydın şu alanları vardır: id, type, name, summary, body, related (çapraz referanslar), source-location (dosya + satır).
+Sorgulanabilir `IKnowledgeEntry` kayıtları şunları içerir: `id`, `kind` (`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`), `module`, `title`, `content`, `tags` ve `tokens` (`filePath` ve `line` alanları `ISymbolDoc` üzerinde saklanır).
 
 ## Paket bazlı yapılandırma — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
-Her paket kendi veri çıkarma kurallarını bir `kb/kb.config.ts` dosyası üzerinden sağlar:
+Her paket, kendi çıkarma kurallarını bir `kb/kb.config.ts` dosyası üzerinden
+tanımlar:
 
 ```typescript
 // packages/titan/kb/kb.config.ts
@@ -84,7 +90,12 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge`, makul varsayılanları (`symbols: true`, standart bir dekoratör kümesi, `entryPoints: ['src/index.ts']`, `specs: './specs'`) doldurur. (`relationships` yapılandırma tipinde yer alır ancak `v0.4.48` sürümünde keşif veya indeksleme tarafından okunmaz.) Keşif mekanizması tüm çalışma alanında `kb/kb.config.ts` dosyalarını tarar ve indeksleyici sonuçları merkezi depoda birleştirir.
+`defineKnowledge` makul varsayılanları doldurur (`symbols: true`, standart bir
+dekoratör kümesi, `entryPoints: ['src/index.ts']`, `specs: './specs'`).
+(`relationships` yapılandırma türünde mevcuttur ancak `v0.4.48` sürümünde keşif
+veya indeksleme tarafından okunmaz.) Keşif mekanizması çalışma alanındaki tüm
+`kb/kb.config.ts` dosyalarını tarar ve indeksleyici sonuçları merkezi depoda
+birleştirir.
 
 ## CLI {#cli}
 
@@ -103,9 +114,13 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Not: `--watch` CLI seçenek ayrıştırıcısı tarafından kabul edilir ve tipte `IKbModuleConfig.watchMode` mevcuttur, ancak izleme modu `v0.4.48` sürümünde henüz uygulanmamıştır — `omnitron kb index` tek seferlik bir yeniden indeksleme çalıştırır ve sonlanır.)*
+*(Not: `--watch` seçeneği CLI argüman ayrıştırması tarafından kabul edilir ve
+`IKbModuleConfig.watchMode` tür üzerinde tanımlıdır; ancak `v0.4.48` sürümünde
+izleme modu uygulanmamıştır — `omnitron kb index` tek bir yeniden indeksleme
+çalıştırır ve sonlanır.)*
 
-→ [Omnitron MCP sayfası](../omnitron/mcp.md) ajan entegrasyonunu ayrıntılı olarak ele alır.
+→ [Omnitron MCP sayfası](../omnitron/mcp.md), ajan entegrasyonunu tüm
+ayrıntılarıyla ele alır.
 
 ## Programatik API {#programmatic-api}
 
@@ -129,8 +144,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -139,19 +154,26 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de kabul eder. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının tiplerde tanımlandığını ancak `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak işaretlendiğini unutmayın. Kök dışa aktarımlar ayrıca `SpecsManager` ve `SpecsParser` bileşenlerini de içerir.
+`KnowledgeBaseConfig` ayrıca `builtinSpecs` ve `usePrebuilt` seçeneklerini de
+kabul eder. `IQueryOptions.includeScores`, `IQueryResult.scores`,
+`IKbModuleConfig.watchMode` ve `IKbModuleConfig.additionalSpecs` alanlarının
+türlerde tanımlandığını ancak `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak
+işaretlendiğini unutmayın. Kök dışa aktarımlar arasında `SpecsManager` ve
+`SpecsParser` da yer alır.
 
-Dönüş yapıları MCP araç yanıtlarını birebir yansıtır — bkz. [Omnitron MCP](../omnitron/mcp.md#kb-tools).
+Dönüş yapıları MCP araç yanıtlarıyla birebir örtüşür — bkz.
+[Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
-## Depo arka uçları {#store-backends}
+## Depolama arka uçları {#store-backends}
 
-| Arka Uç | Ne Zaman | Notlar |
+| Arka uç | Ne zaman | Notlar |
 | ------- | -------- | ------ |
-| **SurrealKV** (varsayılan) | Yerel tek kullanıcı | Dosya tabanlıdır; yeniden başlatmalarda korunur |
-| **SurrealDB** (uzak) | Paylaşımlı ekip indeksi | Çalışan bir SurrealDB örneği gerektirir |
-| **In-memory** (Bellek içi) | CI / testler | Geçicidir |
+| **SurrealKV** (varsayılan) | Yerel tek kullanıcı | Dosya tabanlı; yeniden başlatmalarda kalıcıdır |
+| **SurrealDB** (uzak) | Paylaşılan ekip indeksi | Çalışan bir SurrealDB örneği gerektirir |
+| **In-memory** | CI / testler | Geçici |
 
-Depo arayüzü (`IKbStore`) tak-çalıştır (pluggable) yapıdadır — türe özgü upsert metotları ve hibrit bir `query` metodu sunar:
+Depo arayüzü (`IKbStore`) takılabilir yapıdadır — türe özgü upsert yöntemleri
+ile birlikte hibrit bir `query` sunar:
 
 ```typescript
 interface IKbStore {
@@ -176,11 +198,19 @@ interface IKbStore {
 }
 ```
 
-`SurrealKbStore` (`@omnitron-dev/kb/surreal` içinden) paketle birlikte sunulan tek gerçeklemedir (`surrealdb` isteğe bağlı bir eş bağımlılıktır — `SurrealKbStore` kullanırken onu kurun); `kb`'yi tercih ettiğiniz herhangi bir arka uç depoya yönlendirmek için `IKbStore` arayüzünü uygulayabilirsiniz. `@omnitron-dev/kb/surreal`, SurrealDB şemasını doğrudan başlatırken veya incelerken kullanılmak üzere `KB_SCHEMA` ve `getVectorIndexSchema(dimensions)` dışa aktarımlarını da sağlar.
+`SurrealKbStore` (`@omnitron-dev/kb/surreal` içinden), paketle birlikte sunulan
+tek gerçeklemedir (`surrealdb` isteğe bağlı bir eş bağımlılıktır —
+`SurrealKbStore` kullanırken yükleyin); kb'yi tercih ettiğiniz herhangi bir arka
+uç depoya yönlendirmek için `IKbStore` arayüzünü uygulayabilirsiniz.
+`@omnitron-dev/kb/surreal`, SurrealDB şemasını doğrudan başlatmak veya incelemek
+için `KB_SCHEMA` ve `getVectorIndexSchema(dimensions)` bileşenlerini de dışa
+aktarır.
 
 ## Titan DI entegrasyonu ve alt yol dışa aktarımları {#titan-di-and-subpaths}
 
-Titan üzerinde çalışan uygulamalar, `@omnitron-dev/kb/titan` token'ları (`KB_CONFIG`, `KB_STORE`, `KB_SERVICE`) aracılığıyla bir `KnowledgeBase` veya `KnowledgeBaseService` örneği kaydedebilir:
+Titan üzerinde çalışan uygulamalar, `@omnitron-dev/kb/titan` belirteçleri
+(`KB_CONFIG`, `KB_STORE`, `KB_SERVICE`) aracılığıyla bir `KnowledgeBase` veya
+`KnowledgeBaseService` örneği kaydedebilir:
 
 ```typescript
 import os from 'node:os';
@@ -204,12 +234,21 @@ export class KbAppModule {}
 ```
 
 :::note{title="`v0.4.48` sürümünde `KnowledgeBaseModule.forRoot` uyumluluğu"}
-`@omnitron-dev/kb/titan` ayrıca `module: 'KnowledgeBaseModule'` (bir dize) değerini bir sınıf yapıcısı yerine atayan `KnowledgeBaseModule.forRoot(...)` metodunu da dışa aktarır. Titan'ın `ModuleRegistry` bileşeni `DynamicModule.module` üzerinde bir sınıf yapıcısı gerektirir (Nexus `{ provide, useValue }` sağlayıcı nesnelerini desteklese de); bu nedenle yukarıda gösterildiği gibi `KnowledgeBase` / `SurrealKbStore` bileşenlerini doğrudan `[TOKEN, { useValue }]` ile kaydedin.
+`@omnitron-dev/kb/titan` ayrıca `KnowledgeBaseModule.forRoot(...)` yöntemini de
+dışa aktarır; bu yöntem `module` alanını bir sınıf yapıcısı yerine
+`'KnowledgeBaseModule'` (bir dize) olarak ayarlar. Titan'ın `ModuleRegistry`
+bileşeni `DynamicModule.module` üzerinde bir sınıf yapıcısı gerektirir (Nexus
+`{ provide, useValue }` sağlayıcı nesnelerini desteklese de); bu nedenle
+yukarıda gösterildiği gibi `KnowledgeBase` / `SurrealKbStore` bileşenlerini
+doğrudan `[TOKEN, { useValue }]` ile kaydedin.
 :::
 
-Paket ayrıca `kb-extract` CLI ikili dosyasını da içerir ve paket kökünden `KnowledgeBase` ile birlikte `Indexer`, `SpecsManager` ve `SpecsParser` bileşenlerini dışa aktarır.
+Paket ayrıca `kb-extract` CLI ikili dosyasını içerir ve `KnowledgeBase` ile
+birlikte paket kökünden `Indexer`, `SpecsManager` ve `SpecsParser` sınıflarını
+dışa aktarır.
 
-Daha alt seviye veri çıkarma ve şartname araçları özel alt yollarda sunulur:
+Daha düşük seviyeli çıkarma ve teknik şartname araçları özel alt yollar
+üzerinden sunulur:
 
 | Giriş noktası | Temel dışa aktarımlar |
 | --- | --- |
@@ -222,21 +261,33 @@ Daha alt seviye veri çıkarma ve şartname araçları özel alt yollarda sunulu
 
 ## Hibrit arama {#hybrid-search}
 
-Kayıt başına iki indeks:
+`SurrealKbStore.query()` içindeki iki arama yolu:
 
-| İndeks | Sürücü | Kullanım alanı |
-| ------ | ------ | -------------- |
-| **BM25 tam metin** | SurrealKV yerel | Tam / kısmi ad eşleşmeleri; anahtar kelime sorguları |
-| **Anlamsal embedding'ler** | İsteğe bağlı (yapılandırılan modele bağlıdır) | Açık uçlu sorular, farklı ifadelerle aramalar |
+| Arama yolu | Sürücü | Kullanım senaryosu |
+| ----------- | ------ | ------------------ |
+| **Alt dize filtresi** | `spec`, `symbol`, `gotcha`, `pattern` üzerinde `string::contains` | Büyük/küçük harf duyarsız anahtar kelime ve tam/kısmi sembol eşleşmeleri |
+| **Anlamsal gömmeler** | `spec` üzerinde isteğe bağlı HNSW kosinüs KNN (`SurrealKbStore` üzerinde `embeddingDimension` gerektirir) | Açık uçlu sorular, farklı ifadelerle aramalar |
 
-Varsayılan sorgu her ikisini de çalıştırır ve birleşik sıralama yapar. Yalnızca anahtar kelimeye dayalı sorgular embedding olmadan çalışır; anlamsal farkındalığa sahip sorgular için bağlı bir embedding modeli gerekir.
+Varsayılan olarak `query()`, `spec`, `symbol`, `gotcha` ve `pattern` üzerinde
+(`chunk` hariç) büyük/küçük harf duyarsız alt dize eşleştirmesi çalıştırır;
+ardından birleşik puan yeniden sıralaması olmadan `spec` üzerinden
+tekilleştirilmiş HNSW kosinüs benzerliği eşleşmelerini isteğe bağlı olarak ekler
+(`v0.4.48` sürümünde BM25 tam metin indeksi yoktur). Salt anahtar kelime
+sorguları gömme olmadan da çalışır; anlamsal eşleşmeler ise hem bir gömme
+sağlayıcısı hem de `SurrealKbStore` üzerinde eşleşen bir `embeddingDimension`
+değeri gerektirir.
 
-### Embedding modeli kurulumu {#embedding-model-setup}
+### Gömme modeli kurulumu {#embedding-model-setup}
 
-`KnowledgeBase` varsayılan olarak `NullEmbeddingProvider` kullanır (anlamsal vektör üretilmez). Anlamsal aramayı etkinleştirmek için gerçek bir sağlayıcı verin — embedding sağlayıcıları `@omnitron-dev/kb/embeddings` alt yolunda bulunur:
+`KnowledgeBase` varsayılan olarak `NullEmbeddingProvider` kullanır (anlamsal
+vektör üretmez). Anlamsal aramayı etkinleştirmek için `@omnitron-dev/kb/embeddings`
+altından gerçek bir sağlayıcı geçin **ve** `store.initialize()` çağrısının HNSW
+vektör indeksini oluşturabilmesi için `SurrealKbStore` üzerinde
+`embeddingDimension` değerini ayarlayın:
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -244,10 +295,19 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
-Paketle birlikte gelen sağlayıcılar: `NullEmbeddingProvider` (varsayılan, paket kökünden de dışa aktarılır), `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider` ve `VoyageEmbeddingProvider`. Gerçek bir sağlayıcı olmadan anlamsal arama etkisiz (no-op) kalır — tam metin araması ise çalışmaya devam eder.
+Paketle birlikte gelen sağlayıcılar: `NullEmbeddingProvider` (varsayılan, paket
+kökünden de dışa aktarılır), `OllamaEmbeddingProvider`,
+`OpenAIEmbeddingProvider` ve `VoyageEmbeddingProvider`. Gerçek bir sağlayıcı
+olmadan anlamsal arama etkisiz kalır — tam metin araması ise çalışmaya devam
+eder.
 
 ## Keşif {#discovery}
 
@@ -259,14 +319,19 @@ const sources   = await discovery.discover(process.cwd());
 // → IKbSource[] — every package with a kb/kb.config.ts, plus built-in specs
 ```
 
-`KnowledgeBase` bunu `reindex()` sırasında dahili olarak çalıştırır. Yapıcı metot yerleşik kesişen (cross-cutting) şartnamelerin yolunu alır; `discover(workspaceRoot)` metodu ise çalışma alanındaki tüm `kb/kb.config.ts` dosyalarını sizin manuel olarak listelemenize gerek kalmadan bulur.
+`KnowledgeBase` bunu `reindex()` sırasında dahili olarak çalıştırır. Yapıcı
+metot yerleşik kesişen teknik şartnamelerin yolunu alır; `discover(workspaceRoot)`
+yöntemi ise manuel olarak listelemenize gerek kalmadan çalışma alanındaki her
+`kb/kb.config.ts` dosyasını bulur.
 
 ## Doğrudan ne zaman kullanılır {#when-youd-use-this-directly}
 
-- Standart kb tabanı üzerine projeye özel araçlarla **özel bir MCP sunucusu oluşturmak**.
+- Standart kb tabanı üzerine projeye özel araçlarla **özel bir MCP sunucusu
+  oluşturmak**.
 - KB kayıtlarından programatik olarak **dokümantasyon üretmek**.
-- **Dahili arama arayüzü** — kb sorgularını bir arama kutusuna yönlendirmek.
-- **Mimari raporlar** — bağımlılık grafikleri oluşturmak için "titan-auth paketine neler bağımlı" şeklinde sorgular çalıştırmak.
+- **Dahili arama arayüzü** — kb sorgularını bir arama kutusuna bağlamak.
+- **Mimari raporlar** — bağımlılık grafikleri oluşturmak için
+  "titan-auth'a neler bağımlı" gibi sorgular çalıştırmak.
 
 Çoğu kullanıcı için `omnitron kb mcp` CLI komutu yeterlidir.
 
@@ -275,13 +340,13 @@ const sources   = await discovery.discover(process.cwd());
 | İşlem | Süre |
 | ----- | ---- |
 | 1.000 kaynak dosyasını indeksleme (tam) | ~10–30 sn |
-| Değişen 1 dosyanın artımlı yeniden indekslenmesi | ~50–200 ms |
+| Değişen 1 dosyayı artımlı yeniden indeksleme | ~50–200 ms |
 | Tam metin sorgusu | 10 ms altı |
-| Anlamsal sorgu (embedding ile) | soğuk başlangıçta ~50–200 ms; sıcak durumda 50 ms altı |
-| MCP sunucusu açılışı (soğuk) | ~1–3 sn |
+| Anlamsal sorgu (gömmelerle) | ~50–200 ms soğuk; 50 ms altı sıcak |
+| MCP sunucu başlatma (soğuk) | ~1–3 sn |
 | MCP araç çağrısı (sıcak) | ~10–50 ms |
 
-Baskın maliyet embedding modelidir; geri kalanı neredeyse maliyetsizdir.
+Baskın maliyet gömme modelidir; geri kalanı neredeyse sıfır maliyetlidir.
 
 ## Yığındaki yeri {#where-it-sits-in-the-stack}
 
@@ -296,10 +361,13 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-Depo hem insan hem de ajan sorgularına hizmet eden aynı yapıdır — ayrı bir "ajan API'si" yoktur.
+Depo, hem insan hem de ajan sorgularına hizmet veren aynı yapıdır — ayrı bir
+"ajan API'si" yoktur.
 
 ## Ayrıca bkz. {#see-also}
 
-- [Omnitron / MCP](../omnitron/mcp.md) — bu paket üzerine inşa edilen ajan entegrasyonu
-- [Omnitron / CLI bilgi tabanı](../omnitron/cli.md#knowledge-base-mcp) — `omnitron kb ...` komutları
+- [Omnitron / MCP](../omnitron/mcp.md) — bu paket üzerine kurulu ajan
+  enteegrasyonu
+- [Omnitron / CLI bilgi tabanı](../omnitron/cli.md#knowledge-base-mcp) —
+  `omnitron kb ...` komutları
 - [common](./common.md) — kb'nin dahili olarak kullandığı yardımcı temel yapılar

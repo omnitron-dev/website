@@ -375,8 +375,10 @@ in the webapp.
 
 ## V {#v}
 
-**`@Validate({ input: schema })`** — Decorator running a zod schema before
-the method body. Bad input throws `Errors.validation`.
+**`@Validate({ input: schema })`** — Method decorator attaching Zod validation
+metadata consumed by `ValidationMiddleware` (which throws `ValidationError`
+from `@omnitron-dev/titan/validation`). Automatic Netron wire validation uses
+class-level `@Contract(...)` and throws `TitanError` (`ErrorCode.INVALID_ARGUMENT`).
 
 **Viewer** — Lowest RBAC role. Read-only: list / inspect /
 status / metrics / health / logs.

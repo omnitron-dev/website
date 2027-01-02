@@ -6,14 +6,16 @@ title: "Modul Dinamis"
 description: "Modul yang menerima konfigurasi — forRoot, forFeature, dan factory asinkron."
 locale: "id"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "284b7e07cbc9ec47"
+canonicalSha256: "e82eba5fdb790f86"
 ---
 
 # Modul Dinamis {#dynamic-modules}
 
-Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan modul ini ketika provider modul bergantung pada konfigurasi yang diberikan oleh pemanggil.
+Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan
+modul dinamis ketika provider di dalam modul bergantung pada konfigurasi
+yang diberikan oleh pemanggil.
 
-## Struktur {#the-shape}
+## Bentuk {#the-shape}
 
 Sebuah modul dinamis mengembalikan deskriptor `DynamicModule`:
 
@@ -36,14 +38,19 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` adalah nilai runtime; dekorator statis `@Module({})` pada kelas hanya ada agar kelas tersebut dikenali sebagai sebuah modul.
+`DynamicModule` merupakan nilai pada saat runtime; dekorator statis
+`@Module({})` pada kelas hanya ada agar kelas tersebut dikenali sebagai
+sebuah modul.
 
 ## `forRoot` vs `forFeature` {#forroot-vs-forfeature}
 
-Konvensi yang umum diikuti:
+Konvensi yang diikuti secara luas:
 
-- **`forRoot(options)`** — dipanggil sekali per aplikasi, di modul root. Mengonfigurasi modul secara global.
-- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan bagian khusus fitur, yang cakupannya terbatas pada modul yang mengimpornya.
+- **`forRoot(options)`** — dipanggil satu kali per aplikasi, di dalam
+  modul root. Mengonfigurasi modul secara global.
+- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan
+  bagian khusus fitur, dengan cakupan (*scope*) terbatas pada modul
+  yang mengimpornya.
 
 ```typescript
 @Module({
@@ -67,11 +74,14 @@ export class AppModule {}
 export class UsersModule {}
 ```
 
-Tidak setiap modul dinamis membutuhkan keduanya. `forRoot` saja sudah cukup untuk sebagian besar kasus.
+Tidak setiap modul dinamis membutuhkan keduanya. `forRoot` saja sudah
+cukup untuk sebagian besar kasus.
 
 ## Modul dinamis asinkron — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Gunakan saat konfigurasi itu sendiri berasal dari sumber asinkron (layanan konfigurasi jarak jauh, pengelola rahasia, atau file khusus lingkungan):
+Gunakan saat konfigurasi itu sendiri berasal dari sumber asinkron
+(layanan konfigurasi jarak jauh, pengelola rahasia, atau berkas khusus
+lingkungan):
 
 ```typescript
 @Module({})
@@ -101,7 +111,7 @@ Di sisi pemanggil:
   imports: [
     CacheModule.forRootAsync({
       imports: [ConfigModule],
-      inject:  [ConfigService],
+      inject:  [CONFIG_SERVICE_TOKEN],
       useFactory: (config: ConfigService) => ({
         tier: config.get('cache.tier'),
         max:  config.get('cache.max'),
@@ -112,11 +122,14 @@ Di sisi pemanggil:
 export class AppModule {}
 ```
 
-`useFactory` dipanggil sekali saat bootstrap dengan dependensi `inject` yang telah diselesaikan. Apa pun yang dikembalikannya menjadi nilai yang diikat ke `CACHE_OPTIONS`.
+`useFactory` dipanggil satu kali selama bootstrap dengan dependensi
+`inject` yang telah diselesaikan. Apa pun yang dikembalikannya menjadi
+nilai yang diikat ke `CACHE_OPTIONS`.
 
 ## Modul global {#global-modules}
 
-Menetapkan `global: true` pada `DynamicModule` membuat ekspornya terlihat oleh setiap modul dalam aplikasi, tanpa perlu `imports`:
+Menetapkan `global: true` pada sebuah `DynamicModule` membuat ekspornya
+terlihat oleh setiap modul dalam aplikasi, tanpa perlu `imports`:
 
 ```typescript
 return {
@@ -127,11 +140,18 @@ return {
 };
 ```
 
-Gunakan seperlunya — modul global adalah infrastruktur kerangka kerja (`ConfigModule`, `LoggerModule`). Modul domain sebaiknya tetap memerlukan impor secara eksplisit.
+Gunakan secara hemat — modul global diperuntukkan bagi infrastruktur
+framework (`ConfigModule`, `LoggerModule`). Modul domain sebaiknya tetap
+memerlukan impor eksplisit.
 
-## Menyusun opsi di beberapa pemanggilan `forRoot` {#composing-options-across-forroot-calls}
+## Menyusun opsi di seluruh pemanggilan `forRoot` {#composing-options-across-forroot-calls}
 
-Beberapa modul mendeklarasikan sumber daya bernama secara bersamaan di `forRoot` dan mengikat bagian fitur di `forFeature`. Untuk `DatabaseModule`, beberapa koneksi bernama dideklarasikan di `forRoot({ connections })` (dialek yang didukung adalah `'postgres'`, `'mysql'`, dan `'sqlite'`), sementara `forFeature([...])` mendaftarkan kelas `@Repository` ke koneksi tersebut:
+Beberapa modul mendeklarasikan resource bernama secara bersamaan di
+`forRoot` dan mengikat bagian fitur di `forFeature`. Untuk
+`DatabaseModule`, beberapa koneksi bernama dideklarasikan di
+`forRoot({ connections })` (dialek yang didukung adalah `'postgres'`,
+`'mysql'`, dan `'sqlite'`), sedangkan `forFeature([...])` mendaftarkan
+kelas `@Repository` ke koneksi-koneksi tersebut:
 
 ```typescript
 DatabaseModule.forRoot({
@@ -147,8 +167,10 @@ DatabaseModule.forFeature([ReportsRepository])
 
 Implementasinya biasanya:
 
-- `forRoot` mendaftarkan koneksi *default* (serta semua koneksi bernama) di registri koneksi.
-- `forFeature` mendaftarkan koneksi *tambahan* di registri dan mengekspos layanan dengan cakupan fitur yang menggunakannya.
+- `forRoot` mendaftarkan koneksi *default* (serta koneksi bernama
+  lainnya) ke dalam registri koneksi.
+- `forFeature` mendaftarkan koneksi *tambahan* ke dalam registri dan
+  mengekspos layanan bercakupan fitur yang menggunakannya.
 
 ## Membuat modul dinamis {#authoring-a-dynamic-module}
 
@@ -210,12 +232,28 @@ export class MyService {
 }
 ```
 
-Templat ini dapat diskalakan: setiap modul ekosistem di `@omnitron-dev/titan-*` dibangun dari kerangka yang sama.
+Templat ini dapat diskalakan: setiap modul ekosistem di
+`@omnitron-dev/titan-*` dibangun menggunakan kerangka yang sama.
 
-> **Helper provider & modul yang aman secara tipe:** `@omnitron-dev/titan/nexus` juga mengekspor `defineFactory`, `defineClass`, `defineValue`, `defineExisting`, `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`, `createAliasProvider`, serta `ModuleBuilder` / `moduleBuilder` untuk membangun array provider bertipe ketat dan modul dinamis tanpa boilerplate manual.
+> **Helper provider & modul yang aman secara tipe (*type-safe*):**
+> `@omnitron-dev/titan/nexus` juga mengekspor `defineFactory`,
+> `defineClass`, `defineValue`, `defineExisting`, `defineProviders`,
+> `createAsyncOptionsProvider`, `createServiceProvider`,
+> `createAliasProvider`, serta `ModuleBuilder` / `moduleBuilder` untuk
+> membangun array provider bertipe kuat (*strongly typed*) dan modul
+> dinamis tanpa boilerplate manual.
 
 ## Anti-pola {#anti-patterns}
 
-- **Konfigurasi dalam konstanta tingkat modul.** Jika modul Anda membaca `process.env.X` saat file dimuat, Anda kehilangan kemampuan konfigurasi yang diberikan oleh modul dinamis. Baca konfigurasi di dalam `forRoot` (agar pemanggil dapat menimpanya) atau melalui `ConfigService`.
-- **Memutasi opsi setelah `forRoot`.** Opsi menjadi provider `useValue`; opsi tersebut dibekukan saat pendaftaran. Untuk mengubah konfigurasi, gunakan hot-reload dari modul [Konfigurasi](../configuration/overview.md).
-- **Mencampuradukkan semantik `forRoot` dan `forFeature`.** Jika modul Anda tidak membutuhkan konfigurasi dengan cakupan fitur, jangan membuat `forFeature` — hal itu hanya menambah permukaan API tanpa manfaat.
+- **Konfigurasi dalam konstanta tingkat modul.** Jika modul Anda
+  membaca `process.env.X` saat berkas dimuat, Anda kehilangan
+  kemampuan konfigurasi yang ditawarkan oleh modul dinamis. Baca
+  konfigurasi di dalam `forRoot` (sehingga pemanggil dapat menimpanya)
+  atau melalui `ConfigService`.
+- **Memutasi opsi setelah `forRoot`.** Opsi menjadi provider `useValue`;
+  nilainya dibekukan pada waktu pendaftaran. Untuk mengubah konfigurasi,
+  gunakan hot-reload milik modul
+  [Konfigurasi](../configuration/overview.md).
+- **Mencampuradukkan semantik `forRoot` dan `forFeature`.** Jika modul
+  Anda tidak memerlukan konfigurasi bercakupan fitur, jangan membuat
+  `forFeature` — hal itu hanya menambah permukaan API tanpa manfaat.

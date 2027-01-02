@@ -2,11 +2,11 @@
 sidebar_position: 6
 id: "ko/utilities/kb"
 slug: "/ko/docs/utilities/kb"
-title: "kb 지식 베이스"
-description: "지식 베이스 프레임워크 — 코드 인텔리전스 및 시맨틱 검색."
+title: "지식 베이스 (kb)"
+description: "지식 베이스 프레임워크 — 코드 인텔리전스 및 시맨틱 검색"
 locale: "ko"
 canonicalId: "utilities/kb"
-canonicalSha256: "380f5816a1e01d3f"
+canonicalSha256: "7d5d37fce2df8cbd"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -15,24 +15,17 @@ canonicalSha256: "380f5816a1e01d3f"
 pnpm add @omnitron-dev/kb
 ```
 
-TypeScript 코드베이스에서 구조화된 인텔리전스를 추출하고, 인덱싱하며,
-질의하기 위한 지식 베이스 프레임워크입니다.
-Omnitron의 MCP 서버(`omnitron kb mcp`)를 구동하여 에이전트가
-스택의 나머지 부분과 동일한 프리미티브를 사용해 코드베이스를
-추론할 수 있도록 합니다.
+TypeScript 코드베이스에서 구조화된 인텔리전스를 추출, 인덱싱 및 조회하는 지식 베이스 프레임워크입니다. Omnitron의 MCP 서버(`omnitron kb mcp`)를 구동하여, 에이전트가 스택의 나머지 부분과 동일한 기본 요소를 사용해 코드베이스를 추론할 수 있도록 합니다.
 
 `packages/kb/src/` 기준으로 검증되었습니다.
 
 ## 주요 기능 {#what-it-does}
 
-- TypeScript 패키지에서 구조화된 지식(심볼, 모듈, 패턴,
-  주의사항, 문서)을 **추출**합니다.
-- 추출한 내용을 하이브리드 전문(full-text) + 시맨틱 저장소에
-  **인덱싱**합니다.
-- 자연어 질문과 정밀한 심볼/패턴 조회로 **질의**합니다.
+- TypeScript 패키지에서 구조화된 지식(심볼, 모듈, 패턴, 주의사항, 문서)을 **추출**합니다.
+- 추출된 결과를 하이브리드 전문(full-text) + 시맨틱 스토어에 **인덱싱**합니다.
+- 자연어 질문 및 정밀한 심볼/패턴 조회로 **질의**합니다.
 
-디스크의 `.ts` 파일에서부터 "X를 수행하는 표준 방법 찾기"와 같은 답변까지
-밀리초 단위로 엔드 투 엔드(end-to-end) 처리합니다.
+디스크의 `.ts` 파일에서 "X를 수행하는 표준 방법 찾기"에 대한 답변까지 밀리초 단위로 엔드투엔드 처리됩니다.
 
 ## 아키텍처 {#architecture}
 
@@ -61,20 +54,18 @@ flowchart LR
 
 | 유형 | 설명 | 예시 |
 | ---- | ---- | ------- |
-| **Symbol** | 클래스, 인터페이스, 타입, 함수, 열거형(enum) | `TitanError`, `IUserService`, `cuid()` |
-| **Module** | 패키지 또는 기능 모듈 | `titan-auth`, `omnitron/orchestrator` |
-| **Pattern** | 표준 개발 레시피 | "service-rpc-module", "preset-infrastructure" |
-| **Gotcha** | 알려진 함정 및 중요 경고 | "Don't await inside @PostConstruct" |
-| **Spec** | 명세(specification) 문서 | "Payments engine spec v0.2" |
-| **Doc** | 장문 마크다운 문서 | README, CONTRIBUTING, 설계 문서 |
+| **Symbol (심볼)** | 클래스, 인터페이스, 타입, 함수, 열거형(enum) | `TitanError`, `IUserService`, `cuid()` |
+| **Module (모듈)** | 패키지 또는 기능 모듈 | `titan-auth`, `omnitron/orchestrator` |
+| **Pattern (패턴)** | 표준 개발 레시피 | "service-rpc-module", "preset-infrastructure" |
+| **Gotcha (주의사항)** | 알려진 함정 및 주요 경고 | "Don't await inside @PostConstruct" |
+| **Spec (명세)** | 명세(Specification) 문서 | "Payments engine spec v0.2" |
+| **CodeChunk** (`chunk`) | 검색/임베딩용 소스 코드 청크 | 추출된 파일/섹션 스니펫 |
 
-각 엔트리는 id, type, name, summary, body, related(상호 참조),
-source-location(파일 + 줄 번호)을 가집니다.
+조회 가능한 `IKnowledgeEntry` 레코드는 `id`, `kind`(`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`), `module`, `title`, `content`, `tags`, `tokens`를 포함합니다(`filePath`와 `line`은 `ISymbolDoc`에 저장됩니다).
 
 ## 패키지별 설정 — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
-각 패키지는 `kb/kb.config.ts` 파일에서 자체 추출 규칙을
-제공합니다.
+각 패키지는 `kb/kb.config.ts` 파일을 통해 자체 추출 규칙을 제공합니다.
 
 ```typescript
 // packages/titan/kb/kb.config.ts
@@ -93,12 +84,7 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge`는 합리적인 기본값(`symbols: true`,
-표준 데코레이터 세트, `entryPoints: ['src/index.ts']`,
-`specs: './specs'`)을 채워 넣습니다. (`relationships`는 설정 타입에 존재하지만
-`v0.4.48`의 탐색 또는 인덱싱 과정에서는 읽지 않습니다.) 탐색(discovery)은 워크스페이스를 순회하며
-모든 `kb/kb.config.ts`를 찾고, 인덱서는 그 결과를 중앙 저장소에
-병합합니다.
+`defineKnowledge`는 합리적인 기본값(`symbols: true`, 표준 데코레이터 세트, `entryPoints: ['src/index.ts']`, `specs: './specs'`)을 채워 넣습니다. (`relationships`는 설정 타입에 정의되어 있지만 `v0.4.48`에서는 탐색이나 인덱싱 과정에서 읽히지 않습니다.) 탐색기(Discovery)는 워크스페이스 전체를 순회하며 모든 `kb/kb.config.ts`를 찾고, 인덱서는 그 결과를 중앙 스토어에 병합합니다.
 
 ## CLI {#cli}
 
@@ -117,14 +103,11 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(참고: CLI 옵션 파싱에서 `--watch`가 허용되고 타입에 `IKbModuleConfig.watchMode`가
-존재하지만, `v0.4.48`에서는 감시 모드가 구현되어 있지 않습니다 — `omnitron kb index`는
-단일 재인덱싱을 실행하고 종료합니다.)*
+*(참고: CLI 옵션 파싱에서 `--watch`를 허용하고 타입에 `IKbModuleConfig.watchMode`가 존재하지만, `v0.4.48`에서는 감시 모드가 구현되어 있지 않습니다. `omnitron kb index`는 단일 재인덱싱을 실행한 후 종료됩니다.)*
 
-→ [Omnitron MCP 페이지](../omnitron/mcp.md)에서 에이전트
-통합 전체 내용을 다룹니다.
+→ [Omnitron MCP 페이지](../omnitron/mcp.md)에서 에이전트 통합에 대한 전체 내용을 확인할 수 있습니다.
 
-## 프로그래밍 방식 API {#programmatic-api}
+## 프로그래밍 API {#programmatic-api}
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
@@ -146,8 +129,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -156,25 +139,19 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig`는 `builtinSpecs`와 `usePrebuilt`도 받습니다.
-`IQueryOptions.includeScores`, `IQueryResult.scores`,
-`IKbModuleConfig.watchMode`, `IKbModuleConfig.additionalSpecs`는 타입에 선언되어 있지만
-`v0.4.48`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는
-`SpecsManager`와 `SpecsParser`도 포함됩니다.
+`KnowledgeBaseConfig`는 `builtinSpecs` 및 `usePrebuilt`도 허용합니다. `IQueryOptions.includeScores`, `IQueryResult.scores`, `IKbModuleConfig.watchMode`, `IKbModuleConfig.additionalSpecs`는 타입에 선언되어 있으나 `v0.4.48`에서는 `NOT IMPLEMENTED`로 표시되어 있습니다. 루트 내보내기에는 `SpecsManager`와 `SpecsParser`도 포함됩니다.
 
-반환 형태는 MCP 도구 응답과 동일합니다 —
-[Omnitron MCP](../omnitron/mcp.md#kb-tools)를 참고하세요.
+반환 형태는 MCP 도구 응답과 동일합니다. 자세한 내용은 [Omnitron MCP](../omnitron/mcp.md#kb-tools)를 참조하세요.
 
-## 저장소 백엔드 {#store-backends}
+## 스토어 백엔드 {#store-backends}
 
 | 백엔드 | 사용 시점 | 비고 |
 | ------- | ---- | ----- |
-| **SurrealKV** (기본값) | 로컬 단일 사용자 | 파일 기반; 재시작 후에도 유지됨 |
+| **SurrealKV** (기본값) | 로컬 단일 사용자 | 파일 기반; 재시작 후에도 데이터 유지 |
 | **SurrealDB** (원격) | 공유 팀 인덱스 | 실행 중인 SurrealDB 인스턴스 필요 |
 | **In-memory** | CI / 테스트 | 휘발성 |
 
-저장소 인터페이스(`IKbStore`)는 교체 가능하며 — 유형별
-upsert 메서드와 하이브리드 `query`를 제공합니다.
+스토어 인터페이스(`IKbStore`)는 교체 가능한 구조이며, 타입별 upsert 메서드와 하이브리드 `query`를 제공합니다.
 
 ```typescript
 interface IKbStore {
@@ -199,17 +176,11 @@ interface IKbStore {
 }
 ```
 
-`@omnitron-dev/kb/surreal`의 `SurrealKbStore`가 기본 제공되는
-유일한 구현체입니다(`surrealdb`는 선택적 피어 의존성이므로 `SurrealKbStore`를
-사용할 때 설치하세요). 원하는 다른 백엔드 저장소를 연결하려면 `IKbStore`를 구현하면 됩니다.
-`@omnitron-dev/kb/surreal`은 SurrealDB 스키마를 직접 초기화하거나 검사할 때 사용할 수 있도록
-`KB_SCHEMA`와 `getVectorIndexSchema(dimensions)`도 내보냅니다.
+기본으로 제공되는 유일한 구현체는 `@omnitron-dev/kb/surreal`의 `SurrealKbStore`입니다(`surrealdb`는 선택적 피어 의존성이므로 `SurrealKbStore`를 사용할 때 설치해야 합니다). 원하는 백킹 스토어에 kb를 연결하려면 `IKbStore`를 구현하세요. `@omnitron-dev/kb/surreal`은 SurrealDB 스키마를 직접 초기화하거나 검사할 때 사용할 수 있는 `KB_SCHEMA` 및 `getVectorIndexSchema(dimensions)`도 내보냅니다.
 
-## Titan DI 통합 및 서브패스 내보내기 {#titan-di-and-subpaths}
+## Titan DI 통합 및 하위 경로 내보내기 {#titan-di-and-subpaths}
 
-Titan에서 실행되는 애플리케이션은 `@omnitron-dev/kb/titan` 토큰(`KB_CONFIG`,
-`KB_STORE`, `KB_SERVICE`)을 통해 `KnowledgeBase` 또는
-`KnowledgeBaseService` 인스턴스를 등록할 수 있습니다.
+Titan에서 실행되는 애플리케이션은 `@omnitron-dev/kb/titan` 토큰(`KB_CONFIG`, `KB_STORE`, `KB_SERVICE`)을 통해 `KnowledgeBase` 또는 `KnowledgeBaseService` 인스턴스를 등록할 수 있습니다.
 
 ```typescript
 import os from 'node:os';
@@ -233,19 +204,12 @@ export class KbAppModule {}
 ```
 
 :::note{title="`v0.4.48`에서의 `KnowledgeBaseModule.forRoot` 호환성"}
-`@omnitron-dev/kb/titan`은 `KnowledgeBaseModule.forRoot(...)`도 내보내지만,
-이는 클래스 생성자가 아니라 `module: 'KnowledgeBaseModule'`(문자열)을 설정합니다.
-Titan의 `ModuleRegistry`는 `DynamicModule.module`에 클래스 생성자를 요구하므로
-(Nexus는 `{ provide, useValue }` 프로바이더 객체를 지원하지만), 위와 같이
-`[TOKEN, { useValue }]`를 사용해 `KnowledgeBase` / `SurrealKbStore`를 직접 등록하세요.
+`@omnitron-dev/kb/titan`은 `KnowledgeBaseModule.forRoot(...)`도 내보내지만, 이는 클래스 생성자 대신 `module: 'KnowledgeBaseModule'`(문자열)을 설정합니다. Titan의 `ModuleRegistry`는 `DynamicModule.module`에 클래스 생성자를 요구하므로(단, Nexus는 `{ provide, useValue }` 프로바이더 객체를 지원함), 위와 같이 `[TOKEN, { useValue }]`를 사용해 `KnowledgeBase` / `SurrealKbStore`를 직접 등록하세요.
 :::
 
-이 패키지는 `kb-extract` CLI 바이너리도 함께 제공하며, 패키지 루트에서
-`KnowledgeBase`와 함께 `Indexer`, `SpecsManager`, `SpecsParser`를
-내보냅니다.
+이 패키지는 `kb-extract` CLI 바이너리도 함께 제공하며, 패키지 루트에서 `KnowledgeBase`와 함께 `Indexer`, `SpecsManager`, `SpecsParser`를 내보냅니다.
 
-저수준 추출 및 명세 도구는 전용 서브패스로
-제공됩니다.
+저수준 추출 및 명세 도구는 전용 하위 경로를 통해 제공됩니다.
 
 | 진입점 | 주요 내보내기 |
 | --- | --- |
@@ -258,26 +222,22 @@ Titan의 `ModuleRegistry`는 `DynamicModule.module`에 클래스 생성자를 �
 
 ## 하이브리드 검색 {#hybrid-search}
 
-엔트리당 두 가지 인덱스가 유지됩니다.
+`SurrealKbStore.query()`에는 두 가지 검색 경로가 있습니다.
 
-| 인덱스 | 드라이버 | 사용 사례 |
-| ----- | ------ | -------- |
-| **BM25 전문(full-text)** | SurrealKV 네이티브 | 정확/부분 이름 일치, 키워드 질의 |
-| **시맨틱 임베딩** | 선택 사항(설정한 모델에 따라 다름) | 개방형 질문, 의역(paraphrase) 검색 |
+| 검색 경로 | 드라이버 | 사용 사례 |
+| ----------- | ------ | -------- |
+| **부분 문자열 필터** | `spec`, `symbol`, `gotcha`, `pattern`에 대한 `string::contains` | 대소문자를 구분하지 않는 키워드 및 정확/부분 심볼 일치 검색 |
+| **시맨틱 임베딩** | `spec`에 대한 선택적 HNSW 코사인 KNN(`SurrealKbStore`에 `embeddingDimension` 필요) | 개방형 질문, 의역된 질의 |
 
-기본 질의는 두 가지를 모두 실행해 점수를 합산 순위화합니다. 순수 키워드
-질의는 임베딩 없이도 동작하며, 의미 기반 질의를 위해서는
-임베딩 모델을 연결해야 합니다.
+기본적으로 `query()`는 `spec`, `symbol`, `gotcha`, `pattern`(`chunk` 제외) 전반에 걸쳐 대소문자를 구분하지 않는 부분 문자열 매칭을 실행한 다음, 선택적으로 결합 점수 재순위 지정(re-ranking) 없이 `spec`에서 중복 제거된 HNSW 코사인 유사도 일치 항목을 추가합니다(`v0.4.48`에는 BM25 전문 인덱스가 없습니다). 순수 키워드 질의는 임베딩 없이도 작동하며, 시맨틱 매칭에는 임베딩 프로바이더와 `SurrealKbStore`의 일치하는 `embeddingDimension` 설정이 모두 필요합니다.
 
 ### 임베딩 모델 설정 {#embedding-model-setup}
 
-`KnowledgeBase`는 기본적으로 `NullEmbeddingProvider`(시맨틱 벡터 없음)를
-사용합니다. 시맨틱 검색을 활성화하려면 실제 프로바이더를 전달하세요 —
-임베딩 프로바이더는 `@omnitron-dev/kb/embeddings`
-서브패스에 있습니다.
+`KnowledgeBase`는 기본적으로 `NullEmbeddingProvider`(시맨틱 벡터 없음)를 사용합니다. 시맨틱 검색을 활성화하려면 `@omnitron-dev/kb/embeddings`의 실제 프로바이더를 전달**하고** `SurrealKbStore`에 `embeddingDimension`을 설정하여 `store.initialize()`가 HNSW 벡터 인덱스를 생성하도록 하세요.
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -285,15 +245,17 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
-기본 제공 프로바이더: `NullEmbeddingProvider`(기본값, 패키지 루트에서도
-내보냄), `OllamaEmbeddingProvider`,
-`OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider`. 실제 프로바이더가
-없으면 시맨틱 검색은 아무 동작도 하지 않으며(no-op) — 전문 검색은 계속 작동합니다.
+기본 제공 프로바이더로는 `NullEmbeddingProvider`(기본값이며 패키지 루트에서도 내보냄), `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider`가 있습니다. 실제 프로바이더가 없으면 시맨틱 검색은 아무 동작도 하지 않지만, 전문 검색은 계속 작동합니다.
 
-## 탐색 {#discovery}
+## 탐색 (Discovery) {#discovery}
 
 ```typescript
 import { KnowledgeDiscovery } from '@omnitron-dev/kb';
@@ -303,19 +265,14 @@ const sources   = await discovery.discover(process.cwd());
 // → IKbSource[] — every package with a kb/kb.config.ts, plus built-in specs
 ```
 
-`KnowledgeBase`는 `reindex()` 실행 중에 이를 내부적으로 호출합니다.
-생성자는 내장된 횡단(cross-cutting) 명세 경로를 받으며,
-`discover(workspaceRoot)` 메서드는 수동으로 나열하지 않아도
-워크스페이스 내의 모든 `kb/kb.config.ts`를 찾아냅니다.
+`KnowledgeBase`는 `reindex()` 실행 중 내부적으로 이를 수행합니다. 생성자는 내장된 횡단(cross-cutting) 명세 경로를 인수로 받으며, `discover(workspaceRoot)` 메서드는 사용자가 수동으로 나열하지 않아도 워크스페이스 내의 모든 `kb/kb.config.ts`를 자동으로 찾아냅니다.
 
-## 직접 사용해야 하는 경우 {#when-youd-use-this-directly}
+## 직접 사용하는 경우 {#when-youd-use-this-directly}
 
-- **커스텀 MCP 서버 구축** — 표준 kb 베이스 위에 프로젝트별 도구를
-  추가할 때.
-- **문서 생성** — KB 엔트리로부터 프로그래밍 방식으로 문서를 생성할 때.
-- **내부 검색 UI** — kb 질의를 검색창에 연결할 때.
-- **아키텍처 보고서** — "titan-auth에 의존하는 항목은 무엇인가"를 질의해
-  의존성 그래프를 생성할 때.
+- 표준 kb 베이스 위에 프로젝트별 도구를 추가하여 **커스텀 MCP 서버 구축**
+- KB 엔트리에서 프로그래밍 방식으로 **문서 생성**
+- **내부 검색 UI** — kb 질의를 검색창에 연결
+- **아키텍처 보고서** — "what depends on titan-auth" 등을 질의하여 의존성 그래프 생성
 
 대부분의 사용자에게는 `omnitron kb mcp` CLI만으로 충분합니다.
 
@@ -325,14 +282,14 @@ const sources   = await discovery.discover(process.cwd());
 | -- | ---- |
 | 1,000개 소스 파일 인덱싱(전체) | ~10–30초 |
 | 변경된 1개 파일의 증분 재인덱싱 | ~50–200 ms |
-| 전문(full-text) 질의 | 10 ms 미만 |
-| 시맨틱 질의(임베딩 포함) | 콜드 ~50–200 ms, 웜 50 ms 미만 |
+| 전문(Full-text) 질의 | 10 ms 미만 |
+| 시맨틱 질의(임베딩 포함) | 콜드 상태 ~50–200 ms; 웜 상태 50 ms 미만 |
 | MCP 서버 부팅(콜드) | ~1–3초 |
 | MCP 도구 호출(웜) | ~10–50 ms |
 
-임베딩 모델이 대부분의 비용을 차지하며, 나머지는 거의 비용이 들지 않습니다.
+임베딩 모델이 주된 비용을 차지하며, 나머지는 거의 비용이 들지 않습니다.
 
-## 스택에서의 위치 {#where-it-sits-in-the-stack}
+## 스택 내 위치 {#where-it-sits-in-the-stack}
 
 ```mermaid
 flowchart LR
@@ -345,13 +302,10 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-이 저장소는 사람과 에이전트의 질의를 모두 처리하는 동일한 아티팩트이며 —
-별도의 "에이전트 API"는 존재하지 않습니다.
+이 스토어는 사람과 에이전트의 질의를 모두 처리하는 동일한 아티팩트이며, 별도의 "에이전트 전용 API"는 없습니다.
 
-## 참고 항목 {#see-also}
+## 참고 문서 {#see-also}
 
-- [Omnitron / MCP](../omnitron/mcp.md) — 이 패키지 위에 구축된
-  에이전트 통합
-- [Omnitron / CLI 지식 베이스](../omnitron/cli.md#knowledge-base-mcp) —
-  `omnitron kb ...` 명령어
-- [common](./common.md) — kb가 내부적으로 사용하는 유틸리티 프리미티브
+- [Omnitron / MCP](../omnitron/mcp.md) — 이 패키지를 기반으로 구축된 에이전트 통합
+- [Omnitron / CLI 지식 베이스](../omnitron/cli.md#knowledge-base-mcp) — `omnitron kb ...` 명령어
+- [common](./common.md) — kb가 내부적으로 사용하는 유틸리티 기본 요소

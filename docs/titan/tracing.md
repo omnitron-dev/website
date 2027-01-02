@@ -12,10 +12,11 @@ Titan ships a minimal tracing layer that carries a W3C `traceparent`-
 compatible context across async scopes via `AsyncLocalStorage`.
 No OpenTelemetry SDK is required.
 
-This is the foundation. For full observability (spans exported to a
-collector, exemplars, sampling), layer the
-[`titan-telemetry-relay`](./modules/telemetry-relay) or your own
-OTel integration on top.
+This is the foundation. For full distributed tracing (spans exported to a
+collector, span attributes, exemplars, sampling), layer an OpenTelemetry SDK
+and exporter on top (note that
+[`titan-telemetry-relay`](./modules/telemetry-relay) relays logs, metrics,
+events, health, and alerts rather than trace spans).
 
 ## Public surface {#public-surface}
 
@@ -113,8 +114,10 @@ await withTrace(span, async () => {
 a new `spanId`, and `parentSpanId` set to the inherited span. If no
 parent (and no current trace) exists, it mints a new root trace.
 There is **no** span lifecycle, attributes, or `end()` here — this
-module is propagation-only. Span timing/attributes/export belong to
-a telemetry layer (the relay module or an OTel sink) on top.
+module is propagation-only. Span timing, attributes, sampling, and collector
+export belong to an OpenTelemetry SDK/exporter layered on top
+(`titan-telemetry-relay` handles logs, metrics, events, health, and alerts,
+not trace spans).
 
 ## W3C `traceparent` header {#w3c-traceparent-header}
 

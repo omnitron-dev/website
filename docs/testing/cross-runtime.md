@@ -8,8 +8,9 @@ description: One test source running unchanged on Node, Bun, and Deno.
 
 # Cross-runtime testing
 
-The platform's utility packages (`common`, `cuid`, `eventemitter`,
-`msgpack`) and Titan itself target three runtimes:
+Core utility packages (`common`, `eventemitter`, `msgpack`) and Titan itself
+target multiple runtimes (Node 22+, Bun 1.2+, and Deno 2.x for `common`,
+`eventemitter`, and `titan`; Vitest + Bun for `msgpack`):
 
 | Runtime | Test runner |
 | ------- | ----------- |
@@ -270,13 +271,15 @@ work; Node wins ecosystem maturity; Deno wins startup time.
 
 ## Where the platform itself uses this {#where-the-platform-itself-uses-this}
 
-The utility packages (`common`, `cuid`, `eventemitter`, `msgpack`) run
-cross-runtime test suites via `test/*.spec.ts` (and
-`test/runtime/{bun,deno}-all.test.ts` in `common` and `eventemitter`) across the
-CI matrices.
+In `v0.4.48`, cross-runtime test runners live in `common`
+(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
+(`test/runtime/bun-all.test.ts` and `test/runtime/deno.test.ts`), `titan`
+(`test/runtime/{bun,deno}-all.test.ts`), and `msgpack` (Vitest + `bun test`, no
+Deno suite).
 
-Titan + Omnitron target Node only (Bun + Deno work for the
-runtime; the daemon assumes Node's child_process model).
+Titan declares `engines` for Node 22+ and Bun 1.2+ (with Bun and Deno runtime
+suites), whereas the Omnitron daemon is Node-only (it assumes Node's
+`child_process` and supervision model).
 
 ## Best practices {#best-practices}
 

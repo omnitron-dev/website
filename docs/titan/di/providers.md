@@ -87,7 +87,7 @@ container.register(DB_POOL, {
       max: config.get('database.pool.max'),
     });
   },
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
   scope:  Scope.Singleton,
 });
 ```
@@ -102,7 +102,7 @@ container.register(REDIS_CLIENT, {
     await client.connect();
     return client;
   },
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
   async:  true,
   scope:  Scope.Singleton,
 });

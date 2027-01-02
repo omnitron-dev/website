@@ -1,22 +1,18 @@
 ---
 id: "tr/titan/modules/cache"
 slug: "/tr/docs/titan/modules/cache"
-title: "Titan Önbellek (titan-cache)"
-description: "Titan'da bir önbellek deposu seçin ve anahtar süre dolumu, tahliye (eviction) ve geçersiz kılma davranışlarını inceleyin."
+title: "titan-cache Önbellek Modülü"
+description: "Bir önbellek deposu seçin ve Titan içinde anahtar süre dolumu, tahliye ve geçersiz kılma işlemlerini inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "fbb3a76359613761"
+canonicalSha256: "a3e755d03ed37cfc"
 ---
 
-# Titan Önbellek (titan-cache) {#titan-cache}
+# titan-cache {#titan-cache}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-cache</span>
 
-LRU/LFU bellek içi önbellekler ve çağıran tarafından sağlanan bir L2
-bağdaştırıcısı, TTL, etiketler, isteğe bağlı sıkıştırma ve bölüm (partition)
-görünümleri sunan çok katmanlı bir önbellek. Tek uçuşlu (single-flight)
-yardımcılar aynı süreç içindeki eşzamanlı işleri birleştirir; bunlar dağıtık
-eşetkililik (idempotency) veya bir işlem (transaction) sınırı değildir.
+Çağıran tarafından sağlanan bir L2 bağdaştırıcısı, TTL, etiketler, isteğe bağlı sıkıştırma ve bölüm görünümleri ile LRU/LFU bellek içi önbellekler ve çok katmanlı bir önbellek. Tek uçuşlu (single-flight) yardımcılar, tek bir süreç içindeki eşzamanlı işleri birleştirir; bunlar dağıtık eşetkililik (idempotency) veya bir işlem sınırı değildir.
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
@@ -24,15 +20,11 @@ pnpm add @omnitron-dev/titan-cache
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-- Sınırlı bir süreç içi LRU veya LFU ile maliyetli okuma işlemlerini önbelleğe almak için.
-- Saklanan değerleri açıkça yapılandırılmış bir L2 bağdaştırıcısı üzerinden paylaşmak için.
-- `createCacheGetOrSet` veya çok katmanlı önbelleğin `getOrSet` yöntemiyle
-  tekrarlayan eşzamanlı okumaları azaltmak için. Bu koordinasyon yalnızca
-  ilgili örnek (instance) içinde geçerlidir, pod'lar arasında çalışmaz.
+- Pahalı okumaları süreç başına sınırlı bir LRU veya LFU ile önbelleğe almak.
+- Depolanan değerleri açıkça yapılandırılmış bir L2 bağdaştırıcısı aracılığıyla paylaşmak.
+- `createCacheGetOrSet` veya çok katmanlı bir önbelleğin `getOrSet` yöntemi ile tekrarlanan eşzamanlı okumaları azaltmak. Bu koordinasyon pod'lar arasında değil, örnek (instance) düzeyinde yereldir.
 
-İş yükünüz için isabet (hit) oranını ve veritabanı yükünü ölçün; modül sabit
-bir hızlanma vadetmez. Önbellek ıskalamaları (miss), tahliyeler (eviction) ve
-arka uç kesintileri olağan durumlardır.
+İş yükünüz için isabet oranını ve veritabanı yükünü ölçün; modül sabit bir hızlanma vadetmez. Önbellek ıskaları (miss), tahliyeler (eviction) ve arka uç kesintileri olağan durumlardır.
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -70,58 +62,52 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-Seçtiğiniz arka uç etrafında L2 sözleşmesini (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`,
-`keys`, `ttl`, isteğe bağlı `expiresAt(key, expected?)`, `flush` vb.) uygulayın. Ham bir Redis bağlantısı
-bu sözleşmeyi karşılamaz. Bir L2 istemcisi verilmediğinde çok katmanlı yapıcı
-bellek içi bir L2 (`MemoryL2Adapter`) kullanır; bu bağdaştırıcı `expiresAt` yöntemini uygular ve
-üzerine yazılmamış `mset` toplu işlemlerini tek bir turda eşzamanlı olarak işler. Yayın tabanlı geçersiz kılma (broadcast invalidation)
-için ayrıca bağdaştırıcının isteğe bağlı `publishInvalidation` ve
-`subscribeInvalidation` yöntemleri gerekir.
+Seçilen arka uç etrafında L2 sözleşmesini (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`, `keys`, `ttl`, isteğe bağlı `expiresAt(key, expected?)`, `flush`, vb.) uygulayın. Ham bir Redis bağlantısı bu sözleşme değildir. Bir L2 istemcisi olmadığında çok katmanlı yapıcı, bellek içi bir L2 (`MemoryL2Adapter`; `expiresAt` uygular ve geçersiz kılınmamış `mset` toplu işlemlerini tek bir dönüşte eşzamanlı olarak işler) kullanır. Yayınlı geçersiz kılma (broadcast invalidation) ayrıca bağdaştırıcının isteğe bağlı `publishInvalidation` ve `subscribeInvalidation` yöntemlerini gerektirir.
 
-Okuma işlemleri L1'den L2'ye düşer ve L1'i geri doldurabilir (backfill); modül tarafından oluşturulan önbellekler
-her iki katmana da yazar (write-through). Bu, pod'lar arası işlemsel (transactional) bir tutarlılık değildir: L2 hataları
-ıskalama (miss) olarak ele alınabilir veya yazma/silme işlemlerinde yoksayılabilir.
+Okumalar L1'den L2'ye düşer ve L1'i geriye dönük doldurabilir (backfill); modül tarafından oluşturulan önbellekler her iki katmana da doğrudan yazar (write-through). Bu, işlemsel (transactional) bir pod'lar arası tutarlılık değildir: L2 hataları ıska olarak değerlendirilebilir veya mutasyon işlemleri tarafından yok sayılabilir.
 
 ### Asenkron yapılandırma {#async-configuration}
 
 ```typescript
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
 TitanCacheModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     multiTier: config.get('cache.multiTier'),
     l1: { maxSize: config.get('cache.l1.size'), ttl: config.get('cache.l1.ttl') },
     l2: { client: redisAdapter, ttl: config.get('cache.l2.ttl') },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| Seçenek                 | Tür                                                                         | Varsayılan    |
-| ----------------------- | --------------------------------------------------------------------------- | ------------- |
-| `multiTier`             | `boolean`                                                                   | `false`       |
-| `l1`                    | `{ maxSize, ttl }`                                                          | —             |
-| `l2`                    | `{ client, ttl, prefix }`                                                   | —             |
-| `defaultTtl`            | `number` (saniye)                                                           | `300`         |
-| `maxSize`               | `number` (`> 0` olmalıdır; aksi halde `LRUCache`/`LFUCache` `RangeError` fırlatır) | `1_000` |
-| `evictionPolicy`        | `'lru' \| 'lfu'` uygulanmıştır; bildirilen diğer değerler LRU'yu seçer      | `'lru'`       |
-| `enableStats`           | `boolean`                                                                   | `true`        |
-| `statsInterval`         | `number` (ms — `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak bildirilmiştir) | —             |
-| `partitions`            | `ICachePartition[]`                                                         | —             |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — bildirilen seçenek; otomatik olarak çalıştırılmaz | —           |
-| `useWeakRef`            | `boolean`                                                                   | `false`       |
-| `compressionThreshold`  | `number` (bayt)                                                             | `1_024`       |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; bildirilen `lz4` şu anda deflate kullanır | `'none'` |
-| `ttlCleanupInterval`    | `number` (ms — wheel-timer kova boyutu)                                     | —             |
-| `wheelTimerBuckets`     | `number`                                                                    | —             |
-| `staleWhileRevalidate`  | `number` — (`ICacheGetOptions.onExpire` ve `IMultiTierCacheOptions.readStrategy` ile birlikte) `NOT IMPLEMENTED` olarak bildirilmiştir | — |
-| `backgroundRefresh`     | `boolean` — bildirilmiştir ancak kullanılmaz                                | —             |
-| `isGlobal`              | `boolean`                                                                   | `false`       |
+| Seçenek                 | Tür                                                                                                                  | Varsayılan |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `multiTier`             | `boolean`                                                                                                            | `false`    |
+| `l1`                    | `{ maxSize, ttl }`                                                                                                   | —          |
+| `l2`                    | `{ client, ttl, prefix }`                                                                                            | —          |
+| `defaultTtl`            | `number` (saniye)                                                                                                    | `300`      |
+| `maxSize`               | `number` (`> 0` olmalıdır; aksi halde `LRUCache`/`LFUCache` `RangeError` fırlatır)                                   | `1_000`    |
+| `evictionPolicy`        | `'lru' \| 'lfu'` uygulanmıştır; bildirilen diğer değerler LRU'yu seçer                                               | `'lru'`    |
+| `enableStats`           | `boolean`                                                                                                            | `true`     |
+| `statsInterval`         | `number` (ms — `v0.4.48` sürümünde `NOT IMPLEMENTED` olarak bildirilmiştir)                                          | —          |
+| `partitions`            | `ICachePartition[]` — bildirilen seçenek; modül tarafından kullanılmaz (çalışma zamanında `cache.partition(name)` kullanın) | —          |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — bildirilen seçenek; otomatik olarak çalıştırılmaz                                        | —          |
+| `useWeakRef`            | `boolean`                                                                                                            | `false`    |
+| `compressionThreshold`  | `number` (bayt)                                                                                                      | `1_024`    |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; bildirilen `lz4` şu anda deflate kullanır                               | `'none'`   |
+| `ttlCleanupInterval`    | `number` (ms — wheel-timer kova boyutu)                                                                              | —          |
+| `wheelTimerBuckets`     | `number`                                                                                                             | —          |
+| `staleWhileRevalidate`  | `number` — (`ICacheSetOptions.onExpire` ve `MultiTierCacheOptions.readStrategy` ile birlikte) `NOT IMPLEMENTED` olarak bildirilmiştir | — |
+| `backgroundRefresh`     | `boolean` — bildirilmiştir ancak kullanılmaz                                                                         | —          |
+| `isGlobal`              | `boolean`                                                                                                            | `false`    |
 
 ## `CacheService` {#cacheservice}
 
-DI aracılığıyla sunulan en üst düzey servis. Adlandırılmış önbellekleri çözümler;
-çalışma zamanında anlık (ad-hoc) önbellekler oluşturur; yaşam döngüsü olaylarını yayar ve dinler.
+DI aracılığıyla dışa aktarılan en üst düzey hizmet. Adlandırılmış önbellekleri çözümler; çalışma zamanında geçici (ad-hoc) önbellekler oluşturur; yaşam döngüsü olaylarını yayar ve gözlemler.
 
 ```typescript
 import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
@@ -134,16 +120,16 @@ class UsersService {
 
 | Yöntem                                                  | Amaç                                             |
 | ------------------------------------------------------- | ------------------------------------------------ |
-| `getCache<T>(name?)`                                    | Önbelleği ada göre alır (varsayılan: `'default'`) |
+| `getCache<T>(name?)`                                    | Ada göre önbelleği alır (varsayılan: `'default'`) |
 | `createCache<T>(name, options?)`                        | Yeni bir adlandırılmış önbellek oluşturur        |
-| `getOrCreateCache<T>(name, options?)`                   | Atomik olarak alır veya oluşturur                |
-| `listCaches()`                                          | Tüm önbellek adlarını listeler                   |
+| `getOrCreateCache<T>(name, options?)`                   | Atomik alma veya oluşturma                       |
+| `listCaches()`                                          | Tüm önbellek adları                              |
 | `deleteCache(name)`                                     | Bir önbelleği kaldırır                           |
-| `getGlobalStats()`                                      | Tüm önbellekler genelinde birleştirilmiş istatistikler |
-| `on(event, listener)` / `off(event, listener)`          | Abone olur / aboneliği kaldırır                  |
-| `dispose()`                                             | Tüm önbelleklerin asenkron temizliği             |
+| `getGlobalStats()`                                      | Her önbellek genelinde toplanmış istatistikler   |
+| `on(event, listener)` / `off(event, listener)`          | Abone ol / abonelikten çık                       |
+| `dispose()`                                             | Tüm önbelleklerin asenkron temizlenmesi          |
 
-## `ICache<T>` — önbellek başına arayüz {#icachet--the-per-cache-surface}
+## `ICache<T>` — önbellek başına API yüzeyi {#icachet--the-per-cache-surface}
 
 ```typescript
 import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
@@ -153,30 +139,26 @@ const getUser = createCacheGetOrSet(users); // create once; reuse its single-fli
 const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
 ```
 
-| Yöntem                                              | Amaç                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------- |
-| `get(key, options?)`                                | Okur; ıskalamada `undefined` döndürür                         |
-| `set(key, value, options?)`                         | İsteğe bağlı TTL / etiketler / sıkıştırma ile yazar           |
-| `has(key)`                                          | Varlık kontrolü — **aşağıdaki TOCTOU notuna bakın**           |
-| `getOrSet(key, factory, options?)`                  | `ICache` üzerinde isteğe bağlıdır; `MultiTierCache` tarafından uygulanır, LRU/LFU tarafından değil |
-| `delete(key)`                                       | Bir anahtarı kaldırır                                         |
-| `clear(pattern?)`                                   | Tümünü veya dize / RegExp desenine göre temizler (durum tutan `/g` ve `/y` RegExp'lerini anahtar başına `lastIndex = 0` ile klonlar) |
-| `invalidateByTags(tags[])`                          | Bu etiketlerden herhangi biriyle etiketlenmiş tüm kayıtları düşürür |
-| `getMany(keys[])` / `setMany(map, options?)`        | Toplu okuma / yazma                                           |
-| `getStats()` / `resetStats()`                       | Önbellek başına istatistikler                                 |
-| `getEntry(key)`                                     | Değeri + üst veriyi (created, hits, tags) okur                |
-| `keys(pattern?)` / `size()`                         | Anahtarları sıralar / sayar                                   |
-| `warm(strategies?)`                                 | Yapılandırılmış ısıtma stratejilerinden ön yükleme yapar      |
-| `partition(name)`                                   | Bir bölüm (partition) görünümü alır (yalıtılmış anahtar ad alanı) |
-| `dispose()`                                         | Önbellek başına asenkron temizlik                             |
+| Yöntem                                              | Amaç                                                                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `get(key, options?)`                                | Okuma; bulunamadığında `undefined` döndürür                                                                                |
+| `set(key, value, options?)`                         | İsteğe bağlı TTL / etiketler / sıkıştırma ile yazma                                                                        |
+| `has(key)`                                          | Varlık kontrolü — **aşağıdaki TOCTOU notuna bakın**                                                                        |
+| `getOrSet(key, factory, options?)`                  | `ICache` üzerinde isteğe bağlıdır; LRU/LFU tarafından değil `MultiTierCache` tarafından uygulanır                          |
+| `delete(key)`                                       | Bir anahtarı kaldırır                                                                                                      |
+| `clear(pattern?)`                                   | Tümünü veya dize / RegExp desenine göre temizler (anahtar başına `lastIndex = 0` olacak şekilde durumlu `/g` ve `/y` RegExp'lerini klonlar) |
+| `invalidateByTags(tags[])`                          | Bu etiketlerden herhangi biriyle etiketlenmiş her girdiyi düşürür                                                          |
+| `getMany(keys[])` / `setMany(map, options?)`        | Toplu okuma / yazma                                                                                                        |
+| `getStats()` / `resetStats()`                       | Önbellek başına istatistikler                                                                                              |
+| `getEntry(key)`                                     | Değer + üst veriyi okur (oluşturulma, isabetler, etiketler)                                                                |
+| `keys(pattern?)` / `size()`                         | Listeleme / sayım                                                                                                          |
+| `warm(strategies?)`                                 | Yapılandırılmış ısıtma stratejilerinden önceden yükler                                                                     |
+| `partition(name)`                                   | Bir bölüm görünümü alır (izole edilmiş anahtar ad alanı)                                                                   |
+| `dispose()`                                         | Önbellek başına asenkron temizleme                                                                                         |
 
-### `has()` hakkında TOCTOU notu {#toctou-note-on-has}
+### `has()` üzerine TOCTOU notu {#toctou-note-on-has}
 
-`has` ile `get` arasında bir anahtarın süresi dolabilir veya anahtar tahliye edilebilir. `get` ile okuyup
-`undefined` durumunu ele alın veya yerel tek uçuş (single-flight) için bir `createCacheGetOrSet(cache)` sarmalayıcısını
-yeniden kullanın. `ICache.getOrSet` isteğe bağlıdır: tek katmanlı bir `CacheService` tarafından döndürülen
-LRU/LFU örnekleri bunu uygulamaz. Hiçbir önbellek yöntemi bir yan etkinin
-süreçler arasında tam olarak bir kez çalışacağını garanti etmez.
+Bir anahtar `has` ile `get` arasında süresi dolabilir veya tahliye edilebilir. `get` ile okuyup `undefined` durumunu ele alın veya yerel tek uçuş (single-flight) için bir `createCacheGetOrSet(cache)` sarmalayıcısını yeniden kullanın. `ICache.getOrSet` isteğe bağlıdır: tek katmanlı bir `CacheService` tarafından döndürülen LRU/LFU örnekleri bunu uygulamaz. Hiçbir önbellek yöntemi bir yan etkinin süreçler arasında tam olarak bir kez çalışacağını garanti etmez.
 
 ## Çok katmanlı API — `IMultiTierCache<T>`, `ICache<T>` arayüzünü genişletir {#multi-tier-api--imultitiercachet-extends-icachet}
 
@@ -190,44 +172,23 @@ flowchart LR
   L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
 ```
 
-Çok katmanlı önbellekteki ek yöntemler:
+Çok katmanlı bir önbellekteki ek yöntemler:
 
-| Yöntem                       | Etki                                         |
-| ---------------------------- | -------------------------------------------- |
-| `getL1()` / `getL2()`        | Gelişmiş işlemler için katman başına önbelleğe erişir |
-| `promote(key)`               | Kaydı zorla L1'e alır (tahliye sonrası ön yükleme; L1 TTL değerini `min(l1Ttl, l2Deadline)` ile sınırlar ve eşzamanlı yerel değişiklikte veya yayın tabanlı geçersiz kılmada bekleyen L1 yazmalarını iptal eder) |
-| `demote(key)`                | Kaydı zorla L1'den çıkarır (yalnızca L2'de tutar; `trackL2Tags` altında etiketler rezerve edilemezse `false` döndürür) |
-| `sync()`                     | Geri yazma (write-back) arabelleğini L2'ye boşaltır (hazırlanan yazmaları bekler, tek seferde bir toplu işlemi sıraya koyar ve `onWriteBackFlush` içinden özyinelemeli olarak çağrılırsa hemen hata fırlatır) |
-| `getTierStats(tier)`         | Katman başına istatistikler — isabet oranı ayarı için kullanışlıdır |
-| `getL2TagStats()`            | `trackL2Tags` defteri için `{ pairs, reserved, limit, l1OnlyWrites }` raporlar |
+| Yöntem                       | Etki                                                                                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getL1()` / `getL2()`        | Gelişmiş işlemler için katman başına önbelleğe erişir                                                                                                                            |
+| `promote(key)`               | Girdiyi L1'e zorla alır (tahliye sonrası ön yükleme; L1 TTL'sini `min(l1Ttl, l2Deadline)` ile sınırlar ve eşzamanlı yerel değişiklik veya yayınlı geçersiz kılma durumunda bekleyen L1 yazmalarını iptal eder) |
+| `demote(key)`                | Girdiyi L1'den zorla çıkarır (yalnızca L2'de tutar; `trackL2Tags` altında etiketler ayrılamazsa `false` döndürür)                                                                |
+| `sync()`                     | Geri yazma (write-back) arabelleğini L2'ye boşaltır (hazırlanan yazmaları bekler, tek seferde bir toplu işlemi sıralar ve `onWriteBackFlush` içinden özyinelemeli olarak çağrılırsa hemen hata fırlatır) |
+| `getTierStats(tier)`         | Katman başına istatistikler — isabet oranı ayarı için kullanışlıdır                                                                                                              |
+| `getL2TagStats()`            | `trackL2Tags` defteri için `{ pairs, reserved, limit, l1OnlyWrites }` bilgisini raporlar                                                                                         |
 
-**Tutarlılık, yükseltme ve geri yazma garantileri:**
+**Tutarlılık, yükseltme (promotion) ve geri yazma (write-back) garantileri:**
 
-- **Yükseltme koruması (fencing) ve `expiresAt`:** İsteğe bağlı
-  `IL2CacheAdapter.expiresAt(key, expected?)` yöntemini uygulayan bağdaştırıcılar, tekil ve `getMany`
-  yükseltmeleri için nesne kimliğini ve milisaniye cinsinden kesin son kullanma zamanını doğrular. `expiresAt` olmadan
-  tekil yükseltmeler `ttl(key)` değerine danışır (`0`/eksik/hata durumunda yükseltmeyi atlar)
-  ve `getMany`, `N` adet fazladan gidiş-dönüşten kaçınmak için otomatik L1 yükseltmesini atlar.
-- **Üzerine yazan işlemler ve tek uçuş (single-flight):** `MultiTierCache.getOrSet` çağıran başına L1'i
-  kontrol eder, L2 ıskalamalarını birleştirir ve eşzamanlı değişiklikler veya geçersiz kılmalar sonrasında
-  geç gelen doldurmaları bastırır; sonradan kabul edilen `set`/`setMany`/`delete`/`clear`/
-  `invalidateByTags` işlemleri bekleyen ve henüz gönderilmemiş yazmaların yerini alır (L1 sıkıştırması
-  beklerken bile). `CacheAdapter`, `set`, `del` ve `invalidatePattern` işlemlerinin bayat yüklemeleri
-  ayırabilmesi için temel alınan `ICache` başına uçuş içi (inflight) haritaları paylaşır.
-- **Serileştirilmiş geri yazma ve mutlak son tarihler:** Geri yazma (write-back) modunda `sync()`
-  ve `dispose()` boşaltmaları tek seferde bir toplu işlem olacak şekilde sıraya koyar (meşgulken periyodik tikler
-  atlanır; `onWriteBackFlush` içinde özyinelemeli `sync()`/`dispose()` çağrısı hemen hata
-  fırlatır). Sonlu TTL değerleri yerel yazma anında başlar (`deadline = Date.now() + ttl * 1000`)
-  ve arabellekte beklerken veya yeniden denenirken asla sıfırlanmaz: toplu işlemler son tarihe göre gruplanır ve
-  `l2Adapter.mset` yöntemine `(entries, remainingSeconds, deadlineMs)` geçirilir; süresi dolmuş kayıtlar
-  ölümsüz bir TTL yazmak yerine önceki tüm L2 değerlerini siler ve okumalar, süresi dolmuş
-  arabellek anahtarlarının bayat L2 verilerini açığa çıkarmasını gizler.
-- **Tek katmanlı sertleştirme (`LRUCache` / `LFUCache`):** TTL'li bir kaydın üzerine
-  TTL olmadan yazmak wheel timer'ını iptal eder, `resetStats()` `memoryUsage` değerini korur,
-  `getEntry()` asenkron açma (decompression) öncesinde üst verinin anlık görüntüsünü alır, `LFUCache`
-  `minFrequency > frequencyMap.size` olduğunda bile güvenilir biçimde tahliye yapar ve `useWeakRef: true` ayarlı
-  `LRUCache`, değiştirilen bir kaydın GC işleminin daha yeni bir değeri tahliye edememesi için
-  `FinalizationRegistry` belirteçlerini yazma başına kapsamlandırır.
+- **Yükseltme çitleme (fencing) ve `expiresAt`:** İsteğe bağlı `IL2CacheAdapter.expiresAt(key, expected?)` yöntemini uygulayan bağdaştırıcılar, tekil ve `getMany` yükseltmeleri için nesne kimliğini ve tam milisaniye bazında süre dolumunu doğrular. `expiresAt` olmadan, tekil yükseltmeler `ttl(key)` değerine danışır (`0`/eksik/hata durumunda yükseltmeyi atlar) ve `getMany`, `N` adet fazladan gidiş-dönüşten kaçınmak için otomatik L1 yükseltmesini atlar.
+- **Üzerine yazan (superseding) yazmalar ve tek uçuş (single-flight):** `MultiTierCache.getOrSet` çağıran başına L1'i kontrol eder, L2 ıskalarını birleştirir ve eşzamanlı mutasyonlar veya geçersiz kılmalar sonrası geç dolumları bastırır; sonradan kabul edilen `set`/`setMany`/`delete`/`clear`/`invalidateByTags` işlemleri bekleyen gönderilmemiş yazmaların yerini alır (L1 sıkıştırması beklemeye geçerken bile). `CacheAdapter`, `set`, `del` ve `invalidatePattern` işlemlerinin bayat yüklemeleri ayırabilmesi için temel alınan `ICache` başına uçuş içi (inflight) haritaları paylaşır.
+- **Sıralı geri yazma ve mutlak son tarihler:** Geri yazma (write-back) modunda `sync()` ve `dispose()`, boşaltmaları tek seferde bir toplu işlem olacak şekilde sıralar (periyodik tıklamalar meşgulken atlanır; `onWriteBackFlush` içindeki özyinelemeli `sync()`/`dispose()` çağrıları hemen hata fırlatır). Sonlu TTL'ler yerel yazma anında başlar (`deadline = Date.now() + ttl * 1000`) ve arabelleğe alınırken veya yeniden denenirken asla sıfırlanmaz: toplu işlemler son tarihe göre gruplanır ve `l2Adapter.mset` yöntemine `(entries, remainingSeconds, deadlineMs)` geçirir; süresi dolmuş girdiler sonsuz bir TTL yazmak yerine önceki L2 değerini siler ve okumalar süresi dolmuş arabellekteki anahtarların bayat L2 verilerini ortaya çıkarmasını engeller.
+- **Tek katmanlı sertleştirme (`LRUCache` / `LFUCache`):** TTL içeren bir girdinin TTL olmadan üzerine yazılması wheel timer'ını iptal eder, `resetStats()` `memoryUsage` değerini korur, `getEntry()` asenkron açma (decompression) öncesinde üst verinin anlık görüntüsünü alır, `LFUCache` `minFrequency > frequencyMap.size` olduğunda bile güvenilir biçimde tahliye yapar ve `useWeakRef: true` ayarlı `LRUCache`, değiştirilen bir girdinin GC işleminin daha yeni bir değeri tahliye edememesi için `FinalizationRegistry` belirteçlerini yazma başına kapsamlandırır.
 
 ## Dekoratörler {#decorators}
 
@@ -243,61 +204,53 @@ async findById(@CacheKey() id: string): Promise<User> {
 }
 ```
 
-| Alan           | Tür                                                   |
-| -------------- | ----------------------------------------------------- |
-| `cacheName?`   | `string` — kullanılacak önbellek                      |
-| `keyPrefix?`   | `string`                                              |
-| `keyGenerator?`| `(...args) => string`                                 |
-| `ttl?`         | `number` (saniye)                                     |
-| `tags?`        | `string[] \| ((...args) => string[])`                 |
+| Alan           | Tür                                                       |
+| -------------- | --------------------------------------------------------- |
+| `cacheName?`   | `string` — hangi önbelleğin kullanılacağı                 |
+| `keyPrefix?`   | `string`                                                  |
+| `keyGenerator?`| `(...args) => string`                                     |
+| `ttl?`         | `number` (saniye)                                         |
+| `tags?`        | `string[] \| ((...args) => string[])`                     |
 | `condition?`   | `(...args) => boolean` — `false` ise önbelleğe almayı atla |
-| `unless?`      | `(result) => boolean` — belirli sonuçları önbelleğe alma |
-| `compress?`    | `boolean` — boyuttan bağımsız olarak sıkıştırmayı zorla |
+| `unless?`      | `(result) => boolean` — belirli sonuçları önbelleğe alma  |
+| `compress?`    | `boolean` — boyuttan bağımsız olarak sıkıştırmayı zorla   |
 
-### `@CacheInvalidate(options)` — değişiklikte geçersiz kılma {#cacheinvalidateoptions--bust-on-mutation}
+### `@CacheInvalidate(options)` — mutasyonda geçersiz kılma {#cacheinvalidateoptions--bust-on-mutation}
 
 ```typescript
 @CacheInvalidate({ cacheName: 'users', tags: ['users'] })
 async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
-| Alan              | Tür                                                        |
-| ----------------- | ---------------------------------------------------------- |
-| `cacheName?`      | `string`                                                   |
-| `keyPattern?`     | `string` — `{0}`, `{1}` yer tutucu ikamesini destekler     |
-| `tags?`           | `string[] \| ((...args) => string[])`                      |
-| `allEntries?`     | `boolean` — tüm önbelleği temizle                          |
-| `beforeInvocation?` | `boolean` — metottan önce geçersiz kıl (varsayılan: sonra) |
-| `keyGenerator?`   | `(...args) => string[]`                                    |
+| Alan                | Tür                                                           |
+| ------------------- | ------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                      |
+| `keyPattern?`       | `string` — `{0}`, `{1}` yer tutucu ikamesini destekler        |
+| `tags?`             | `string[] \| ((...args) => string[])`                         |
+| `allEntries?`       | `boolean` — tüm önbelleği temizle                             |
+| `beforeInvocation?` | `boolean` — metottan önce geçersiz kıl (varsayılan: sonra)    |
+| `keyGenerator?`     | `(...args) => string[]`                                       |
 
 ### `@CachePut(options)` — write-through önbellek {#cacheputoptions--write-through-cache}
 
-`@Cacheable` seçeneklerini genişletir; önce metodu çalıştırır ve döndürülen
-değeri önbelleğe yazar. Metodun kendisi kanonik kaynak olduğunda kullanılır.
+`@Cacheable` seçeneklerini genişletir; önce metodu çalıştırır ve döndürülen değeri önbelleğe yazar. Metodun kendisi kanonik kaynak olduğunda kullanılır.
 
-`@Cacheable`, eşzamanlı önbellek ıskalamalarını her `(backingCache, method, key)`
-için birleştirir (DI konteynerleri arasında izoledir). `@CachePut` ve
-`@CacheInvalidate`, aynı önbelleği paylaşan **tüm** dekore edilmiş metotlardaki
-bekleyen yüklemeleri ayırır ve yalnızca halihazırda gönderilmiş önbellek yazmalarını
-bekler (yükleyicileri asla beklemez); boş olmayan etiket geçersiz kılma işlemi,
-dinamik etiket işlevleri kullanan bekleyen yüklemeleri ihtiyatlı şekilde ayırır.
+`@Cacheable`, eşzamanlı ıskalamaları `(backingCache, method, key)` başına birleştirir (DI konteynerleri arasında izoledir). `@CachePut` ve `@CacheInvalidate`, aynı önbelleği paylaşan **tüm** dekore edilmiş metotlardaki bekleyen yüklemeleri ayırır ve yalnızca halihazırda gönderilmiş önbellek yazmalarını bekler (yükleyicileri asla beklemez); boş olmayan etiket geçersiz kılma işlemi, dinamik etiket fonksiyonları kullanan bekleyen yüklemeleri ihtiyatlı bir şekilde ayırır.
 
 ### `@CacheKey()` — parametre işaretleyicisi {#cachekey--parameter-marker}
 
-**Herhangi** bir parametre `@CacheKey()` ile işaretlendiğinde, yalnızca işaretli
-parametreler otomatik oluşturulan anahtara katkıda bulunur. Metodun anahtarda yer
-almasını istemediğiniz yardımcı argümanları (logger, span) olduğunda kullanışlıdır.
+**Herhangi bir** parametre `@CacheKey()` ile işaretlendiğinde, otomatik oluşturulan anahtara yalnızca işaretli parametreler katkıda bulunur. Metot, anahtarda yer almasını istemediğiniz yardımcı argümanlara (logger, span) sahip olduğunda kullanışlıdır.
 
 ### Özellik enjeksiyonu yardımcıları {#property-injection-helpers}
 
-| Dekoratör                  | Etki                                                      |
-| -------------------------- | --------------------------------------------------------- |
+| Dekoratör                  | Etki                                                                 |
+| -------------------------- | -------------------------------------------------------------------- |
 | `@InjectCacheService()`    | Özellik dekoratörü — dekoratör keşfi için özelliği önbellek servisi olarak işaretler |
 | `@InjectCacheLogger()`     | Özellik dekoratörü — hata raporlaması için özelliği logger olarak işaretler |
 
 ## Etiket tabanlı geçersiz kılma {#tags-based-invalidation}
 
-Etiketler, "`u_42` kullanıcısıyla ilgili her şeyi düşür" işlemi için doğru yapı taşıdır:
+Etiketler, "`u_42` kullanıcısıyla ilgili her şeyi düşür" senaryosu için doğru yapı taşıdır:
 
 ```typescript
 @Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
@@ -307,27 +260,11 @@ async findById(id: string) { /* … */ }
 async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
-`invalidateByTags(['user:u_42'])` eşleşen yerel girdileri kaldırır. L2 silme işlemi için
-`trackL2Tags` seçeneğini etkinleştirin; etiket indeksi yalnızca o önbellek örneği
-tarafından yazılan anahtarları bilir ve canlı + ayrılmış `(tag, key)` çiftleri için
-`50,000` sabit üst sınır uygular (`getL2TagStats()` ile izlenebilir). Kapasite
-dolduğunda canlı etiket kovalarını düşürmek yerine, sığmayan bir yazma işlemi önceki
-L2 değerini siler (`delete` `false` döndürdüğünde yokluğu `exists` ile doğrular),
-**yalnızca L1'e** yazar ve `l1OnlyWrites` sayacını artırır (çakışan bir yazma/geri
-yazma bekliyorsa, L2 kaldırma doğrulanamıyorsa veya L2 kullanılamıyorsa L1'i
-yayınlamadan önce başarısız olur; açıkça belirtilen `skipL2`, `l1OnlyWrites`
-sayacını artırmaz).
-Diğer süreçlerin L1 geçersiz kılma işlemleri için ayrıca `broadcastInvalidations`
-seçeneğini etkinleştirin ve adaptörün pub/sub metotlarını sağlayın. Etiketler genel
-bir L2 indeksi olarak kalıcı hale getirilmez ve hatalar/bağlantı kesintileri, TTL
-süreleri dolana kadar bayat kopyaların kalmasına yol açabilir.
+`invalidateByTags(['user:u_42'])` eşleşen yerel girdileri kaldırır. L2 silme işlemi için `trackL2Tags` seçeneğini etkinleştirin; etiket indeksi yalnızca o önbellek örneği tarafından yazılan anahtarları bilir ve etkin + ayrılmış toplam `50,000` `(tag, key)` çifti için kesin bir üst sınır uygular (`getL2TagStats()` ile izleyebilirsiniz). Kapasite dolduğunda etkin etiket kovalarını düşürmek yerine, sığmayan bir yazma işlemi önceki L2 değerini siler (`delete` `false` döndürdüğünde `exists` aracılığıyla yokluğunu doğrulayarak), **yalnızca L1'e** yazar ve `l1OnlyWrites` sayacını artırır (çakışan bir yazma veya geri yazma bekliyorsa, L2 kaldırma işlemi doğrulanamıyorsa ya da L2 kullanılamıyorsa L1'i yayınlamadan önce başarısız olur; açık `skipL2` kullanımı `l1OnlyWrites` sayacını artırmaz). Diğer süreçlerin L1 geçersiz kılması için ayrıca `broadcastInvalidations` seçeneğini etkinleştirin ve adaptörün pub/sub metotlarını sağlayın. Etiketler küresel bir L2 indeksi olarak kalıcı hale getirilmez ve hatalar veya bağlantı kesintileri TTL süreleri dolana kadar bayat kopyalar bırakabilir.
 
 ## Sıkıştırma {#compression}
 
-Sıkıştırma, her önbellek için `compressionAlgorithm` ve `compressionThreshold`
-ile seçilir. LRU/LFU verileri JSON olarak serileştirir ve yalnızca yeterince
-küçüldüğünde sıkıştırılmış baytları saklar. Uygun olduğunda `gzip`, `deflate`
-veya `brotli` kullanın.
+Sıkıştırma, her önbellek için `compressionAlgorithm` ve `compressionThreshold` ile seçilir. LRU/LFU verileri JSON olarak serileştirir ve sıkıştırılmış baytları yalnızca yeterince küçüldüğünde saklar. Uygun olduğunda `gzip`, `deflate` veya `brotli` kullanın.
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -335,9 +272,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
 ```
 
-Tür `lz4` değerini kabul eder, ancak mevcut uygulama deflate ile kodlar ve inflate
-ile çözer. LZ4 verisi üretmez. Dekoratörün `compress` seçeneği iletilir ancak
-LRU/LFU tarafından yazma başına bir geçersiz kılma olarak dikkate alınmaz.
+Tür tanımı `lz4` değerini kabul eder ancak mevcut uygulama deflate ile kodlar ve inflate ile çözer; LZ4 verisi üretmez. Dekoratörün `compress` seçeneği iletilir fakat LRU/LFU tarafından yazma başına bir geçersiz kılma olarak dikkate alınmaz.
 
 ## Önbellek ısıtma {#warming}
 
@@ -351,16 +286,11 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-Modülün `warmingStrategies` seçeneği başlatma veya cron yürütmesine bağlı değildir.
-Argümansız `warm()` çağrısı hiçbir şey yapmaz. Zamanlama için zamanlayıcıyı veya
-bir uygulama kancasını kullanın. Çok katmanlı `warm` yalnızca L1'i doldurur.
+Modülün `warmingStrategies` seçeneği açılış veya cron yürütmesine bağlı değildir. Argümansız `warm()` çağrısı hiçbir şey yapmaz. Zamanlama için zamanlayıcıyı veya bir uygulama kancasını kullanın. Çok katmanlı `warm` yalnızca L1'i doldurur.
 
 ## Bölümler {#partitions}
 
-Bölüm görünümleri sıradan anahtar işlemlerine ön ek ekler. Bunlar bir yetkilendirme
-veya tam kiracı izolasyon sınırı değildir: etiket geçersiz kılma, istatistikler ve
-ısıtma üst önbellekle paylaşılır. Çok katmanlı `partition()` yalnızca bir L1 görünümü
-döndürür:
+Bölüm görünümleri, sıradan anahtar işlemlerinin başına önek ekler. Bunlar bir yetkilendirme veya tam kiracı izolasyon sınırı değildir: etiket geçersiz kılma, istatistikler ve ısıtma işlemleri üst önbellek ile paylaşılır. Çok katmanlı `partition()` yalnızca bir L1 görünümü döndürür:
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -372,74 +302,57 @@ await tenantUsers.get('u_42');     // isolated from other tenants
 
 ```typescript
 const stats = users.getStats();
-// { hits, misses, hitRate, size, bytes, evictions, ... }
+// { hits, misses, hitRate, size, memoryUsage, evictions, ... }
 ```
 
-Önbellek başına ve genel olarak tutulur. Bir ısıtma veya dağıtımdan sonra
-`resetStats()` ile sıfırlayın.
+Önbellek başına ve küresel düzeydedir. Bir ısıtma veya dağıtım sonrasında `resetStats()` ile sıfırlayın.
 
 ## Sağlık göstergeleri, eşzamanlılık ve adaptörler {#health-indicators-and-adapters}
 
-`@omnitron-dev/titan-cache` ayrıca sağlık kontrolleri, izdiham (stampede) önleme,
-özel L2 arka uçları ve serileştirme için üretime hazır yardımcılar da dışa aktarır:
+`@omnitron-dev/titan-cache` ayrıca sağlık yoklamaları, yığılma (stampede) önleme, özel L2 arka uçları ve serileştirme için üretim ortamı yardımcıları dışa aktarır:
 
-| Dışa Aktarım | Rol |
+| Dışa Aktarım | Görev |
 | --- | --- |
-| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | İsabet oranını, boyutu ve L2 erişilebilirliğini raporlayan `titan-health` göstergeleri oluşturur |
+| `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | İsabet oranı, boyut ve L2 erişilebilirliğini raporlayan `titan-health` göstergeleri oluşturur |
 | `Singleflight` / `AsyncMutex` | Anahtar başına eşzamanlı önbellek ıskalaması yükleyicilerini tekilleştirir ve kritik bölümleri sıralar |
 | `CacheAdapter` / `createTtlCalculator` | Adlandırılmış bir önbelleği `ICacheAdapter` arayüzüne bağlayan adaptör (`CACHE_ADAPTER_TOKEN`, `CACHE_ADAPTER_OPTIONS_TOKEN`, `DEFAULT_CACHE_NAME`) ve dinamik TTL hesaplayıcı yardımcısı |
-| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Özellik kapsamlı adlandırılmış önbellek token'larını kaydeder (`CacheModule`, `TitanCacheModule` için bir takma ad olarak dışa aktarılır) |
+| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Özellik kapsamlı adlandırılmış önbellek belirteçlerini kaydeder (`CacheModule`, `TitanCacheModule` için bir takma ad olarak dışa aktarılır) |
 | `MemoryL2Adapter` / `LFUCache` | Süreç içi L2 adaptörü (çok katmanlı testlerde kullanışlıdır) ve LFU tahliye stratejisi |
 | `createMessagePackSerializer` | L2 depolama için kompakt MessagePack serileştiricisi |
-| `WheelTimer` / `HierarchicalWheelTimer` | Düşük ek yüklü TTL süre sonu zamanlama tekerlekleri |
+| `WheelTimer` / `HierarchicalWheelTimer` | Düşük ek yüklü TTL sona erme zamanlayıcı tekerlekleri |
 
 ## Kaçınılması gereken pratikler {#anti-patterns}
 
-- **Her şeyi önbelleğe almak.** Soğuk yollarda hiçbir fayda sağlamadan
-  geçersiz kılma yüzeyini büyütür. Yalnızca sıcak olduğunu ölçtüğünüz
-  verileri önbelleğe alın.
-- **`has + get` deseni.** Her önbelleğin bu metoda sahip olduğunu varsaymak
-  yerine, `get` çağrısından dönen ıskalamayı ele alın veya paylaşılan
-  `createCacheGetOrSet` sarmalayıcısını kullanın.
-- **`tags` kullanmayıp `clear()` metoduna güvenmek.** `clear()` ayrım
-  gözetmeksizin her şeyi siler — etiketler ise yalnızca gerçekten
-  düşürmek istediklerinizi hedefler.
-- **Bir `Singleton` önbelleğe `Request` kapsamlı anahtarlar koymak.** Kullanıcıya
-  özel veriler, süreç başına anahtarlar değil, kullanıcı başına anahtarlar
-  (`user:${id}`) gerektirir.
-- **`defaultTtl` değerini unutmak.** Sınırsız girdiler tahliye politikası
-  devreye girene kadar büyür. Verilerinizin değişkenliğine uygun bir TTL
-  her zaman belirleyin.
+- **Her şeyi önbelleğe almak.** Soğuk yollarda hiçbir fayda sağlamadan geçersiz kılma yüzeyini büyütür. Yalnızca sıcak olduğunu ölçtüğünüz verileri önbelleğe alın.
+- **`has + get` kalıbı.** Her önbelleğin bu metoda sahip olduğunu varsaymak yerine, `get` çağrısından dönen ıskalamayı ele alın veya paylaşılan `createCacheGetOrSet` sarmalayıcısını kullanın.
+- **`tags` kullanmayı atlayıp `clear()` metoduna güvenmek.** `clear()` bir halı bombardımanı gibidir — etiketler ise yalnızca gerçekten düşürmek istediğiniz verileri hedefler.
+- **`Singleton` bir önbelleğe `Request` kapsamlı anahtarlar koymak.** Kullanıcıya özel veriler, süreç başına anahtarlar değil, kullanıcı başına anahtarlar (`user:${id}`) gerektirir.
+- **`defaultTtl` ayarlamayı unutmak.** Sınırlandırılmamış girdiler, tahliye politikası devreye girene kadar büyür. Her zaman verilerinizin değişkenliğine uygun bir TTL belirleyin.
 
-## Token'lar {#tokens}
+## Belirteçler {#tokens}
 
-| Token                          | Amaç                                             |
+| Belirteç                       | Amaç                                             |
 | ------------------------------ | ------------------------------------------------ |
-| `CACHE_SERVICE_TOKEN`          | `ICacheService` çözümle                          |
-| `CACHE_DEFAULT_TOKEN`          | Varsayılan `ICache` örneğini doğrudan çözümle    |
-| `CACHE_OPTIONS_TOKEN`          | Çözümlenmiş seçenekler paketi                    |
-| `CACHE_ADAPTER_TOKEN`          | `CacheAdapter` çözümle                           |
+| `CACHE_SERVICE_TOKEN`          | `ICacheService` çözümlemesi                      |
+| `CACHE_DEFAULT_TOKEN`          | Varsayılan `ICache` örneğini doğrudan çözümleme  |
+| `CACHE_OPTIONS_TOKEN`          | Çözümlenmiş seçenek paketi                       |
+| `CACHE_ADAPTER_TOKEN`          | `CacheAdapter` çözümlemesi                       |
 | `CACHE_ADAPTER_OPTIONS_TOKEN`  | Çözümlenmiş `ICacheAdapterOptions`               |
 | `DEFAULT_CACHE_NAME`           | Varsayılan önbellek adı sabiti (`'default'`)     |
-| `getCacheToken(name)`          | Adlandırılmış bir önbellek için token (ileri düzey enjeksiyon) |
+| `getCacheToken(name)`          | Adlandırılmış bir önbellek için belirteç (gelişmiş enjeksiyon) |
 
 ## Yaşam döngüsü {#lifecycle}
 
-`CacheService` açıkça `OnInit` / `OnDestroy` uygulamaz — temizleme işlemi,
-framework'ün konteyner sonlandırma sırasında çağırdığı async `dispose()` metodu
-üzerinden çalışır. Dinamik olarak önbellek oluşturursanız, işiniz bittiğinde
-`deleteCache(name)` metodunu çağırın.
+`CacheService` açık bir `OnInit` / `OnDestroy` uygulamaz — temizlik, konteyner kapatılırken çatı tarafından çağrılan asenkron `dispose()` üzerinden yürütülür. Dinamik olarak önbellek oluşturursanız, işiniz bittiğinde `deleteCache(name)` metodunu çağırın.
 
 ## Modüller arası bağımlılıklar {#inter-module-dependencies}
 
 - Önbellek yaşam döngüsü olayları için `@omnitron-dev/eventemitter` kullanır.
-- İsteğe bağlı L2 genellikle [`titan-redis`](./redis.mdx) üzerine kurulu
-  bir adaptör kullanır; önbellek modülünün kendisi doğrudan Redis'e
-  bağımlı değildir.
+- İsteğe bağlı L2 katmanı genellikle [`titan-redis`](./redis.mdx) üzerine kurulu bir adaptör kullanır; önbellek modülünün kendisi doğrudan Redis'e bağımlı değildir.
 - Node'un yerleşik `zlib` modülü veya takılabilir bir adaptör ile sıkıştırma yapar.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [`titan-redis`](./redis.mdx) — tipik L2 arka ucu
-- [`titan-lock`](./lock.mdx) — `getOrSet` dışında izdiham yazmalarını önleyin
+- [`titan-lock`](./lock.mdx) — `getOrSet` dışındaki izdiham yazmalarını önleyin
 - [En İyi Uygulamalar / Performans](../best-practices/performance.md)

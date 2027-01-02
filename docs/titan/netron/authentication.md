@@ -344,10 +344,10 @@ The credential verifier can resolve an opaque session against a database; a JWT
 is not required. `AuthenticationManager` caches verified tokens by default
 (`60_000` ms TTL, `10_000` entries), shallow-clones `AuthContext` per admission
 (`bindToken`) so two tokens or devices sharing one principal stay independent in
-`contextTokens`, passes server-resolved `{ transport, serviceName, methodName }`
-to `validateToken(token, target)` for method-scoped service tokens, and returns
-`AuthenticationUnavailableError` (HTTP `503`) if a cache invalidation races with
-an in-flight check. After revoking a session at its source, invalidate the local
+`contextTokens`, invokes `validateToken(token)` with the raw token string, and
+returns `AuthenticationUnavailableError` (HTTP `503`) if a cache invalidation
+races with an in-flight check. After revoking a session at its source,
+invalidate the local
 cache on **every** serving instance (`netron.revokeToken` /
 `netron.revokeUserSessions`, committing the source change before invalidating) —
 or disable the authentication token cache if revocation must take effect on the

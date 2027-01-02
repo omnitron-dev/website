@@ -2,38 +2,38 @@
 id: "zh-tw/titan/modules/auth"
 slug: "/zh-tw/docs/titan/modules/auth"
 title: "titan-auth 驗證模組"
-description: "設定 JWT 驗證並將已驗證的身分資訊連結至 Titan 服務呼叫。"
+description: "設定 JWT 驗證並將已驗證的身分資訊連接至 Titan 服務呼叫。"
 locale: "zh-tw"
 canonicalId: "titan/modules/auth"
-canonicalSha256: "421a7a26f37cdd78"
+canonicalSha256: "8fec949cc857f706"
 ---
 
-# titan-auth 驗證模組 {#titan-auth}
+# titan-auth {#titan-auth}
 
-<span class="module-badge">官方 · @omnitron-dev/titan-auth</span>
+<span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
 :::info
-本頁涵蓋 JWT 驗證、金鑰選擇、快取與已簽章資源權杖（signed resource token）。一般的帳號登入與工作階段（session）核發屬於應用程式或預設組態的職責。若需了解**授權（authorisation）**層面（權限、角色、ABAC、個別使用者覆寫、RLS 橋接、稽核），請先參閱[驗證與授權](../../auth/index.md)章節 —— `titan-auth` 正是其建構的基礎。
+本頁涵蓋 JWT 驗證、金鑰選擇、快取機制與已簽署資源權杖（signed resource tokens）。一般的帳號登入與工作階段核發屬於應用程式或預設設定（preset）的職責。若需了解**授權（authorisation）**層面（權限、角色、ABAC、個別使用者覆寫、RLS 橋接與稽核），請從[驗證與授權](../../auth/index.md)章節開始閱讀——`titan-auth` 正是其建構的基礎。
 
-若要從尚未導入 `pv` 宣告（claim）的部署環境進行遷移，請參閱 [Auth v1 → v2 遷移指南](../migrations/auth-1-to-2.md)。
+若要從尚未包含 `pv` 宣告（claim）的部署環境進行遷移，請參閱 [Auth v1 → v2 遷移指南](../migrations/auth-1-to-2.md)。
 :::
 
-提供支援 HS256 / RS256 / ES256 的 JWT 驗證、遠端 JWKS、透過 `kid` 標頭進行多金鑰輪替、LRU 權杖快取、簽章 URL 服務，以及 Bearer/API 金鑰中介軟體。驗證與已簽章資源權杖皆使用 `jose`。驗證金鑰對映表可接受多組 HS256 密鑰；金鑰與輪替原則由應用程式提供。
+提供支援 HS256 / RS256 / ES256 的 JWT 驗證、遠端 JWKS、透過 `kid` 標頭進行的多金鑰輪替、LRU 權杖快取、簽署 URL 服務，以及 Bearer／API 金鑰中介軟體。驗證與已簽署資源權杖皆使用 `jose`。驗證金鑰對應表可接受多個 HS256 密鑰；並由應用程式提供金鑰與輪替策略。
 
 ```bash
 pnpm add @omnitron-dev/titan-auth
 ```
 
-## 適用情境 {#when-you-need-it}
+## 何時使用 {#when-you-need-it}
 
-- **入站 API 驗證。** 在每次 RPC 呼叫中驗證 Bearer 權杖或 API 金鑰，無需在熱路徑（hot path）上重複解碼。
-- **內部服務對服務通訊。** 為受信任的機器用戶端使用服務金鑰（service-key）路徑。
-- **簽章 URL。** 具有時效性且經過簽章的下載或 Webhook URL，無需查詢伺服器端工作階段。
-- **零停機金鑰輪替。** 透過 `kid` 標頭登錄檔輪替簽章金鑰，無需強制使用者重新登入。
+- **傳入 API 驗證。** 在每次 RPC 呼叫上驗證 Bearer 權杖或 API 金鑰，避免在熱路徑（hot path）上重複解碼。
+- **內部服務對服務通訊。** 針對受信任的機器用戶端使用服務金鑰（service-key）路徑。
+- **簽署 URL。** 具時效性且經過簽署的下載／Webhook URL，無需在伺服器端查詢工作階段。
+- **零停機金鑰輪替。** 透過 `kid` 標頭登錄表輪替簽署金鑰，無須強制使用者重新登入。
 
 ## 已配對應用程式的擁有者復原機制 {#owner-recovery-protocol}
 
-當將應用程式整合至已啟用的控制器（commissioned controller）時，請使用 `@omnitron-dev/titan-auth/owner-recovery` 提供的已簽章通訊協定型別與驗證函式。`RecoveryIntent` 用於識別安裝執行個體、應用程式、帳號與操作（使用 `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'`，且最大有效時間窗為 `RECOVERY_LIFETIME_MS`，即 5 分鐘）。請根據已配對的授權機構、原始意圖以及帳號目前的憑證修訂版來檢查授權許可（grant）。
+將應用程式與已啟用（commissioned）的控制器整合時，請使用 `@omnitron-dev/titan-auth/owner-recovery` 提供的已簽署協定型別與驗證函式。`RecoveryIntent` 用於識別安裝執行個體、應用程式、帳號與操作（其中 `RECOVERY_METHOD = 'ApplicationOwnerRecovery@1.replaceOwnPassword'`，最大有效視窗為 `RECOVERY_LIFETIME_MS`，即 5 分鐘）。請依據已配對的授權單位（authority）、原始意圖以及帳號目前的憑證修訂版本來檢查授權憑證（grant）。
 
 ```typescript
 import {
@@ -65,16 +65,16 @@ export function verifyPairedGrant(
 
 | 匯出項目 | 用途 |
 | --- | --- |
-| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | 通訊協定方法常值與 5 分鐘（`300_000` 毫秒）最大有效時間窗 |
+| `RECOVERY_METHOD` / `RECOVERY_LIFETIME_MS` | 協定方法常值與 5 分鐘（`300_000` 毫秒）最大有效視窗 |
 | `parseRecoveryIntent(value)` / `recoveryIntentDigest(intent)` | 驗證 `RecoveryIntent` 並計算其標準 SHA-256 十六進位摘要 |
-| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | 針對各個 `RecoveryDomain` 值（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` 等）進行網域隔離的 Ed25519 簽章與驗證 |
-| `parseRecoveryReceipt(value, intent)` | 根據原始 `RecoveryIntent` 驗證持久化的 `'applied' \| 'fenced'` `RecoveryReceipt` |
+| `signRecoveryEnvelope(domain, payload, privateKey)` / `verifyRecoveryEnvelope(domain, envelope, publicKey)` | 跨 `RecoveryDomain` 值（`'grant'`、`'receipt'`、`'begin'`、`'claim'`、`'cancel'`、`'pair'` 等）的網域隔離（domain-separated）Ed25519 簽署與驗證 |
+| `parseRecoveryReceipt(value, intent)` | 針對原始 `RecoveryIntent` 驗證持久化的 `'applied' \| 'fenced'` `RecoveryReceipt` |
 
-請將憑證更新、工作階段撤銷與最終收據保留在所有應用程式複本共用的同一個資料庫交易中。當回覆遺失時，請使用原始操作來查詢收據。Netron 會從其稽核軌跡中省略復原酬載（payload）。面向瀏覽器的處理常式可以使用 `@omnitron-dev/titan/netron/auth` 中的 `readRequestOrigin` 來檢查實際的請求來源。[擁有者工作流程](../../omnitron/auth-rbac.md#installation-owner-recovery) · [通訊協定與驗收標準](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
+請將憑證更新、工作階段撤銷與最終收據（receipt）保留在所有應用程式副本共用的單一資料庫交易中。當回覆遺失時，請使用原始操作來查詢收據。Netron 會在其稽核軌跡中省略復原酬載（payload）。面向瀏覽器的處理常式可使用 `@omnitron-dev/titan/netron/auth` 中的 `readRequestOrigin` 來檢查實際的請求來源（origin）。[擁有者工作流程](../../omnitron/auth-rbac.md#installation-owner-recovery) · [協定與驗收準則](https://github.com/omnitron-dev/omni/blob/v0.4.48/apps/omnitron/OWNER-ACCESS-RECOVERY.md)
 
-## 伺服器間 HTTP 讀取 {#server-to-server-http-reads}
+## 伺服器對伺服器 HTTP 讀取 {#server-to-server-http-reads}
 
-若要在服務之間進行狹義的機器對機器 HTTP RPC 讀取，請使用僅限 Node 環境的 `@omnitron-dev/titan-auth/preset/service-token` 子路徑（`ServiceTokenPolicy`、`issueServiceToken`、`createServiceTokenAuthManager`）：
+對於服務之間受限的機器對機器（machine-to-machine）HTTP RPC 讀取，請使用僅限 Node 環境的 `@omnitron-dev/titan-auth/preset/service-token` 子路徑（`ServiceTokenPolicy`、`issueServiceToken`、`createServiceTokenAuthManager`）：
 
 ```typescript
 import {
@@ -100,11 +100,11 @@ export async function setupServiceToken(privateKey: CryptoKey, publicKey: Crypto
 }
 ```
 
-這些權杖是使用專用非對稱金鑰簽章的 ES256 JWT（`typ: 'netron-service+jwt'`），具有 120 秒的有效期、全新的 UUID `jti`、單一 `service_role` 角色以及單一唯讀權限（`permission` 會拒絕萬用字元、空白字元及超過 512 個字元的值）。`createServiceTokenAuthManager` 會拒絕非公開金鑰、強制設定 `tokenCache: { enabled: false }`，並驗證由伺服器解析的 HTTP 目標（`target.transport === 'http'`、精確比對 `serviceName` 與 `methodName`），拒絕未指定目標或非 HTTP 的呼叫。用戶端不應重試 `401`/`403` 拒絕回應。
+權杖為使用專用非對稱金鑰簽署的 ES256 JWT（`typ: 'netron-service+jwt'`），具有 120 秒生命週期、全新的 UUID `jti`、單一 `service_role` 角色以及一項唯讀權限（`permission` 會拒絕萬用字元、空白字元與超過 512 個字元的值）。`createServiceTokenAuthManager` 會拒絕非公開金鑰、強制執行 `tokenCache: { enabled: false }`，並驗證伺服器解析後的 HTTP 目標（`target.transport === 'http'`、精確的 `serviceName` 與 `methodName`），同時拒絕未指定目標或非 HTTP 的呼叫。用戶端不應重試 `401`/`403` 拒絕回應。
 
 ## 快速開始 {#quickstart}
 
-### HS256（對稱式——最簡便） {#hs256-symmetric--simplest}
+### HS256（對稱式 — 最簡單） {#hs256-symmetric--simplest}
 
 ```typescript
 import { TitanAuthModule } from '@omnitron-dev/titan-auth';
@@ -136,13 +136,16 @@ TitanAuthModule.forRoot({
 })
 ```
 
-JWKS 會在首次驗證時延遲擷取（lazy-fetch）並進行快取。
+JWKS 會在首次驗證時延遲擷取（lazy-fetched）並快取。
 
 透過 `forRootAsync(...)` 進行非同步設定；`AuthModule` 作為 `TitanAuthModule` 的別名匯出。
 
 ### 非同步設定 {#async-configuration}
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
 TitanAuthModule.forRootAsync({
   imports:    [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -150,34 +153,34 @@ TitanAuthModule.forRootAsync({
     jwtSecret: config.get('auth.jwtSecret'),
     issuer:    config.get('auth.issuer'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
 ## `IAuthModuleOptions` {#iauthmoduleoptions}
 
-| 選項                | 型別                                  | 預設值        |
-| ------------------- | ------------------------------------- | ------------- |
-| `algorithm`         | `'HS256' \| 'RS256' \| 'ES256'`       | `'HS256'`     |
-| `jwtSecret`         | `string`                              | —             |
-| `jwksUrl`           | `string`                              | —             |
-| `issuer`            | `string`                              | —             |
-| `audience`          | `string`                              | —             |
-| `clockTolerance`    | `number \| string` — JWT `nbf`/`exp` 時間偏移容許值（秒數或持續時間字串） | `0` |
-| `serviceKey`        | `string` — 服務層級 API 金鑰          | —             |
-| `anonKey`           | `string` — 匿名 API 金鑰              | —             |
-| `verificationKeys`  | `Record<string, string>` — 用於 HS256 輪替的 `kid` → 密鑰登錄檔 | — |
-| `requireKid`        | `boolean` — 拒絕缺少 `kid` 標頭的 HS256 權杖 | `false` |
-| `defaultTenantId`   | `string`                              | `'default'`   |
-| `cacheEnabled`      | `boolean`                             | `true`        |
-| `cacheMaxSize`      | `number`                              | `1_000`       |
-| `cacheTTL`          | `number`（毫秒）                      | `300_000`     |
-| `urlSigningKey`     | `string`（未設定時退回使用 `jwtSecret`） | —          |
-| `isGlobal`          | `boolean`                             | `false`       |
+| 選項 | 型別 | 預設值 |
+| --- | --- | --- |
+| `algorithm` | `'HS256' \| 'RS256' \| 'ES256'` | `'HS256'` |
+| `jwtSecret` | `string` | — |
+| `jwksUrl` | `string` | — |
+| `issuer` | `string` | — |
+| `audience` | `string` | — |
+| `clockTolerance` | `number \| string` — JWT `nbf`/`exp` 時鐘偏差容許值（秒數或時間長度字串） | `0` |
+| `serviceKey` | `string` — 服務層級 API 金鑰 | — |
+| `anonKey` | `string` — 匿名 API 金鑰 | — |
+| `verificationKeys` | `Record<string, string>` — 用於 HS256 金鑰輪替的 `kid` → 密鑰登錄表 | — |
+| `requireKid` | `boolean` — 拒絕缺少 `kid` 標頭的 HS256 權杖（僅於 `verificationKeys` 非空時套用） | `false` |
+| `defaultTenantId` | `string` | `'default'` |
+| `cacheEnabled` | `boolean` | `true` |
+| `cacheMaxSize` | `number` | `1_000` |
+| `cacheTTL` | `number`（毫秒） | `300_000` |
+| `urlSigningKey` | `string`（若未設定則退回使用 `jwtSecret`） | — |
+| `isGlobal` | `boolean` | `false` |
 
 ## `JWTService` {#jwtservice}
 
-用於驗證、建立上下文（context）以及核發簽章 URL 的注入服務。
+用於進行驗證、建立驗證情境（context）以及核發已簽署 URL 的注入服務。
 
 ```typescript
 import { JWT_SERVICE_TOKEN, type IJWTService } from '@omnitron-dev/titan-auth';
@@ -195,22 +198,29 @@ class AdminService {
 
 ### 權杖驗證 {#token-verification}
 
-| 方法                            | 回傳型別                            | 說明                                           |
-| ------------------------------- | ----------------------------------- | ---------------------------------------------- |
-| `verify(token)`                 | `Promise<IJWTPayload>`              | 快取優先；缺少 `role` 宣告時預設為 `'user'`；擲出 `TokenExpiredError` / `InvalidTokenError`（`.code`：`'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`） |
-| `createContext(token)`          | `Promise<IAuthContext>`             | 便利方法 —— 驗證並包裝為驗證上下文             |
-| `clearCache()`                  | `void`                              | 清除所有已快取的權杖                           |
-| `getCacheStats()`               | `ITokenCacheStats`                  | `{ size, maxSize, hits, misses, hitRate }`     |
+| 方法 | 回傳值 | 備註 |
+| --- | --- | --- |
+| `verify(token)` | `Promise<IJWTPayload>` | 優先讀取快取；缺少 `role` 宣告時預設為 `'user'`；會擲出 `TokenExpiredError` / `InvalidTokenError`（`.code`：`'INVALID_TOKEN' \| 'UNKNOWN_KID' \| 'KID_REQUIRED'`） |
+| `createContext(token)` | `Promise<IAuthContext>` | 便利方法 — 驗證並包裝為驗證情境 |
+| `clearCache()` | `void` | 清除所有已快取的權杖 |
+| `getCacheStats()` | `ITokenCacheStats` | `{ size, maxSize, hits, misses, hitRate }` |
 
-### 簽章 URL {#signed-urls}
+### 簽署 URL {#signed-urls}
 
-| 方法                                              | 回傳型別              |
-| ------------------------------------------------- | --------------------- |
-| `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
-| `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
+`createSignedToken` 與 `verifySignedToken` 宣告於 `ISignedUrlService`（透過 `SIGNED_URL_SERVICE_TOKEN` 注入；亦實作於具體的 `JWTService` 類別上，但未包含於 `IJWTService`）：
+
+| 方法 | 回傳值 |
+| --- | --- |
+| `createSignedToken(payload, expiresInSeconds)` | `Promise<string>` |
+| `verifySignedToken(token)` | `Promise<ISignedTokenPayload>` |
 
 ```typescript
-const token = await this.jwt.createSignedToken(
+import { Inject } from '@omnitron-dev/titan';
+import { SIGNED_URL_SERVICE_TOKEN, type ISignedUrlService } from '@omnitron-dev/titan-auth';
+
+// Inject SIGNED_URL_SERVICE_TOKEN (or concrete JWTService):
+// constructor(@Inject(SIGNED_URL_SERVICE_TOKEN) private readonly signedUrls: ISignedUrlService) {}
+const token = await this.signedUrls.createSignedToken(
   {
     resourceId: bucketId,
     resourcePath: fileId,
@@ -222,7 +232,7 @@ const token = await this.jwt.createSignedToken(
 const url = `https://api.example.com/files/${fileId}?token=${token}`;
 ```
 
-`ISignedTokenPayload` 需要包含 `{ resourceId, resourcePath, operation: 'read' | 'write', transform? }`。每次呼叫 `createSignedToken` 都會指派一個唯一的 `jti` UUID，讓呼叫端能夠追蹤或撤銷個別的簽章連結。
+`ISignedTokenPayload` 需要包含 `{ resourceId, resourcePath, operation: 'read' | 'write', transform? }`。每次呼叫 `createSignedToken` 都會指派一個唯一的 `jti` UUID，以便呼叫端追蹤或撤銷個別的已簽署連結。
 
 ## `AuthMiddleware` {#authmiddleware}
 
@@ -247,26 +257,26 @@ class UsersService {
 }
 ```
 
-| 方法                                   | 回傳型別                             | 說明                                                   |
-| -------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| `authenticate(request)`                | `Promise<IAuthContext>`              | 若未提供憑證則退回為匿名身分                           |
-| `authenticateRequired(request)`        | `Promise<IAuthContext>`              | 若無有效憑證則擲出 `UnauthorizedError`                 |
-| `extractToken(request)`                | `string \| null`                     | 從標頭中擷取 Bearer 權杖                               |
-| `validateApiKey(apiKey)`               | `{ valid, type?, context? }`         | 常數時間比對（constant-time comparison）—— 防範時序攻擊 |
+| 方法 | 回傳值 | 備註 |
+| --- | --- | --- |
+| `authenticate(request)` | `Promise<IAuthContext>` | 若無憑證則退回至匿名情境 |
+| `authenticateRequired(request)` | `Promise<IAuthContext>` | 若無有效憑證則擲出 `UnauthorizedError` |
+| `extractToken(request)` | `string \| null` | 從標頭中擷取 Bearer 權杖 |
+| `validateApiKey(apiKey)` | `{ valid, type?, context? }` | 常數時間比較（constant-time comparison）— 防禦時序攻擊（timing attacks） |
 
-驗證鏈順序：Bearer 權杖（JWT）→ 服務金鑰（service-key）API 金鑰 → 匿名金鑰（anon-key）API 金鑰 → 匿名上下文。**僅在**透過 `serviceKey` 驗證時才會採納 `x-tenant-id` 標頭（絕不套用於 Bearer 權杖或 `anonKey`）。對於 HTTP 傳輸管線，請使用 `createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })` 來包裝此中介軟體。
+驗證鏈順序為：Bearer 權杖（JWT）→ 服務金鑰（service-key）API 金鑰 → 匿名金鑰（anon-key）API 金鑰 → 匿名情境。**僅當**透過 `serviceKey` 進行驗證時，才會採信 `x-tenant-id` 標頭（對於 Bearer 權杖或 `anonKey` 絕對不會採信）。針對 HTTP 傳輸管線，請使用 `createHttpAuthMiddleware(authMiddleware, { required?, allowedRoles?, onUnauthorized? })` 包裝該中介軟體。
 
-`@omnitron-dev/titan-auth` 另提供以下工具匯出項目：`constantTimeCompare`、`getHeader`、`extractBearerToken`、`extractApiKey`、`extractTenantId`、`createServiceContext`、`createAnonymousContext`、`createContextFromPayload`、`hasRole`（`service_role` 永遠評估為 `true`）、`isServiceRole`、`isAnonymous`、`BearerTokenTransport`、`CookieTokenTransport`、`CsrfManager`、`InvalidTokenError`、`TokenExpiredError` 以及 `UnauthorizedError`。
+`@omnitron-dev/titan-auth` 的其他工具匯出包含：`constantTimeCompare`、`getHeader`、`extractBearerToken`、`extractApiKey`、`extractTenantId`、`createServiceContext`、`createAnonymousContext`、`createContextFromPayload`、`hasRole`（`service_role` 一律評估為 `true`）、`isServiceRole`、`isAnonymous`、`BearerTokenTransport`、`CookieTokenTransport`、`CsrfManager`、`InvalidTokenError`、`TokenExpiredError` 與 `UnauthorizedError`。
 
-### 守衛與 Cookie／複合權杖傳輸 {#guards-and-token-transports}
+### Guard 與 Cookie／複合式權杖傳輸層 {#guards-and-token-transports}
 
-`@omnitron-dev/titan-auth` 隨附實作 `IGuard`（`canActivate(context: IGuardContext): Promise<boolean>`）的可組合守衛 —— 個別守衛（`AuthGuard`、`RoleGuard`、`ApiKeyGuard`）亦公開 `.execute(context): Promise<IGuardResult>` —— 以及 Cookie 與複合式 Bearer+Cookie 傳輸：
+`@omnitron-dev/titan-auth` 提供實作 `IGuard`（`canActivate(context: IGuardContext): Promise<boolean>`）的可組合 Guard —— 個別 Guard（`AuthGuard`、`RoleGuard`、`ApiKeyGuard`）亦公開了 `.execute(context): Promise<IGuardResult>` —— 並隨附 Cookie 與複合式 Bearer+Cookie 傳輸層：
 
 | 匯出項目 | 用途 |
 | --- | --- |
-| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | 可組合的驗證守衛、累積角色守衛、呼叫端驗證的 API 金鑰守衛（`validateKey(key)`；請使用 `AuthMiddleware.validateApiKey()` 或 `constantTimeCompare()` 進行常數時間檢查），以及多守衛評估器（`new CompositeGuard(guards, mode = 'all' \| 'any')`） |
-| `createOmniCookieTransport(options)` | 回傳 `{ transport, csrf, accessCookieName }`，具備自動 `__Host-` 前綴與 `CsrfManager` 接線（`refreshPath` 預設為 `'/'`；當 `NODE_ENV === 'production'` 且 `secure: false` 時會擲出錯誤） |
-| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | 回傳 `{ transport, csrf, accessCookieName }`，可同時接受 HTTP-only 工作階段 Cookie（瀏覽器）或 `Bearer` 標頭（CLI / 行動裝置 / 服務） |
+| `AuthGuard` / `RoleGuard` / `ApiKeyGuard` / `CompositeGuard` | 可組合的身分驗證、累加式角色檢查、呼叫端驗證的 API 金鑰（`validateKey(key)`；請使用 `AuthMiddleware.validateApiKey()` 或 `constantTimeCompare()` 進行常數時間檢查），以及多重 Guard 評估器（`new CompositeGuard(guards, mode = 'all' \| 'any')`） |
+| `createOmniCookieTransport(options)` | 回傳 `{ transport, csrf, accessCookieName }`，具備自動 `__Host-` 前綴與 `CsrfManager` 連線設定（`refreshPath` 預設為 `'/'`；當 `NODE_ENV === 'production'` 且 `secure: false` 時會擲出錯誤） |
+| `createOmniCompositeCookieBearer(options)` / `CompositeTokenTransport` | 回傳 `{ transport, csrf, accessCookieName }`，可同時接受僅限 HTTP 存取（HTTP-only）的工作階段 Cookie（瀏覽器）或 `Bearer` 標頭（CLI／行動裝置／服務） |
 
 ```typescript
 import {
@@ -305,7 +315,7 @@ import {
 ### `@RequireAuth(options?)` {#requireauthoptions}
 
 :::warning{title="`@Public()` 與 Netron 的名稱衝突"}
-`@omnitron-dev/titan-auth` 的 `@Public()` 會設定 `PUBLIC_METADATA_KEY = true`，並導致 `AuthGuard` / `RoleGuard` **略過驗證**。切勿將 `titan-auth` 的 `@Public()` 疊加在 `@RequireAuth(...)` 方法上 —— 如果您同時需要在同一個方法上進行 Netron RPC 公開，請使用別名匯入 Netron 的裝飾器（`import { Public as NetronPublic } from '@omnitron-dev/titan/decorators'`）。
+`@omnitron-dev/titan-auth` 的 `@Public()` 會設定 `PUBLIC_METADATA_KEY = true`，並導致 `AuthGuard` / `RoleGuard` **略過驗證**。切勿在 `@RequireAuth(...)` 方法上同時疊加 `titan-auth` 的 `@Public()`——如果您需要在同一個方法上公開 Netron RPC，請為 Netron 的裝飾器設定別名後再匯入（`import { Public as NetronPublic } from '@omnitron-dev/titan/decorators'`）。
 :::
 
 ```typescript
@@ -319,13 +329,13 @@ async deleteUser(request: IRequestLike, userId: string) {
 | ---------------- | ---------- | --------------- |
 | `roles`          | `string[]` | —               |
 | `allowAnonymous` | `boolean`  | `false`         |
-| `message`        | `string`   | （預設 401）    |
+| `message`        | `string`   | `'Insufficient permissions'`（僅適用於 403 角色不符；不會自訂 401 未驗證回應） |
 
-此裝飾器會在實例上的 `__authMiddleware__` 屬性尋找中介軟體；請將其注入該位置。它需要一個類似請求的 `{ headers }` 參數，在角色不符時會拋出 `name = 'ForbiddenError'` 的 `Error`，並將解析後的上下文寫入實例的 `this.__authContext__`（在並行請求中請避免變動共用的單例狀態 —— 在並行服務中建議優先使用 Netron 每次調用專屬的 `@Auth` 與 `getCurrentInvocationContext()`）。同時也匯出了裝飾器中繼資料輔助函式 `AUTH_METADATA_KEY`、`PUBLIC_METADATA_KEY`、`getAuthRequirements` 與 `isPublic`。
+此裝飾器會在實例上的 `__authMiddleware__` 屬性尋找中介軟體；請將其注入該位置。它需要一個類似請求的 `{ headers }` 引數，在角色不符時會拋出 `name = 'ForbiddenError'` 的 `Error`，並將解析後的上下文寫入實例的 `this.__authContext__`（請避免在並行請求之間修改共用的單例狀態——在並行服務中建議優先使用 Netron 每次調用的 `@Auth` 與 `getCurrentInvocationContext()`）。此外也匯出了裝飾器中繼資料輔助函式與常數 `AUTH_METADATA_KEY`、`PUBLIC_METADATA_KEY`、`getAuthRequirements` 和 `isPublic`。
 
-### 簡寫形式 {#shorthands}
+### 簡寫裝飾器 {#shorthands}
 
-| 裝飾器                      | 等價寫法                                                |
+| 裝飾器                      | 等效寫法                                                |
 | --------------------------- | ------------------------------------------------------- |
 | `@RequireServiceAuth()`     | `@RequireAuth({ roles: ['service_role'] })`             |
 | `@RequireAdminAuth()`       | `@RequireAuth({ roles: ['admin', 'service_role'] })`    |
@@ -334,7 +344,7 @@ async deleteUser(request: IRequestLike, userId: string) {
 
 ## 多金鑰輪替（HS256） {#multi-key-rotation-hs256}
 
-透過註冊以 `kid` 為鍵的多個金鑰，即可在不強制重新登入的情況下輪替簽章密鑰：
+透過註冊以 `kid` 為鍵值的多組金鑰，您可以在不強制使用者重新登入的情況下輪替簽章密鑰：
 
 ```typescript
 TitanAuthModule.forRoot({
@@ -350,11 +360,11 @@ TitanAuthModule.forRoot({
 
 驗證時的解析順序：
 
-1. 若已設定 `jwksUrl`，則透過 JWKS 處理 RS256/ES256。
-2. 帶有 `kid` 標頭的 HS256 → 查詢 `verificationKeys`。未知的 `kid` 將會被拒絕。
-3. 不帶 `kid` 的 HS256 → 沿用舊版單一密鑰路徑，除非設定了 `requireKid: true`。
+1. 若已設定 `jwksUrl`，則透過 JWKS 進行 RS256/ES256 驗證。
+2. 帶有 `kid` 標頭的 HS256 → 查詢 `verificationKeys`。未知的 `kid` 會被拒絕。
+3. 未帶 `kid` 的 HS256 → 沿用舊版單一密鑰路徑，除非 `verificationKeys` 非空**且** `requireKid: true`（當省略 `verificationKeys` 或其為空時，不會評估 `requireKid`）。
 
-在所有有效權杖皆過期後，從 `verificationKeys` 中移除已淘汰的金鑰即可完成輪替。
+待所有使用中的權杖均過期後，從 `verificationKeys` 移除已汰換的金鑰即可完成輪替。
 
 ## 驗證流程 {#auth-flow}
 
@@ -374,35 +384,35 @@ flowchart LR
   AnonFallback -- required --> Err1[UnauthorizedError]
 ```
 
-## 權杖 {#tokens}
+## 注入權杖 {#tokens}
 
-| 權杖                        | 用途                                       |
-| --------------------------- | ------------------------------------------ |
-| `JWT_SERVICE_TOKEN`         | `JWTService`                               |
-| `AUTH_MIDDLEWARE_TOKEN`     | `AuthMiddleware`                           |
-| `SIGNED_URL_SERVICE_TOKEN`  | `JWTService`（相同實例，較精簡的介面）     |
-| `AUTH_OPTIONS_TOKEN`        | 已解析的選項組合                           |
+| 權杖                       | 用途                                       |
+| -------------------------- | ------------------------------------------ |
+| `JWT_SERVICE_TOKEN`        | `JWTService`                               |
+| `AUTH_MIDDLEWARE_TOKEN`    | `AuthMiddleware`                           |
+| `SIGNED_URL_SERVICE_TOKEN` | `JWTService`（同一實例，較精簡的介面）     |
+| `AUTH_OPTIONS_TOKEN`       | 解析後的選項集合                           |
 
 ## 生命週期 {#lifecycle}
 
-這兩個服務皆未實作明確的生命週期勾點（lifecycle hooks）。JWKS 採用延遲載入；權杖快取位於記憶體中，並透過 LRU 驅逐機制自動修剪。
+兩個服務均未實作明確的生命週期勾點（lifecycle hooks）。JWKS 採延遲載入（lazy-loaded）；權杖快取位於記憶體中，並透過 LRU 淘汰機制自動清理。
 
 ## 反模式 {#anti-patterns}
 
-- **誤以為快取過期即代表撤銷。** 純 JWT 驗證沒有撤銷儲存庫：清除快取後，系統仍會接受有效的已簽章權杖。若需撤銷功能，請使用共享工作階段預設組態（shared-session preset）或明確的授權檢查。
-- **從已提交版控的設定檔讀取 `jwtSecret`。** 請務必透過環境變數或密鑰管理器注入。
-- **略過 `issuer` 與 `audience` 聲明。** 若缺少這兩項聲明，為某個租戶簽發的權杖將能通過另一個租戶的驗證。請務必同時固定這兩項。
-- **在瀏覽器中使用 `serviceKey`。** 服務金鑰會繞過使用者範圍的原則（user-scoped policies）。請僅將其保留給受信任的機器用戶端使用。
+- **誤以為快取過期等於撤銷權杖。** 純粹的 JWT 驗證沒有撤銷儲存機制：即使清除快取，合法簽署的權杖仍會被接受。若需要撤銷機制，請使用共用工作階段預設設定（shared-session preset）或明確的授權檢查。
+- **從已提交至版本控制的設定檔讀取 `jwtSecret`。** 請務必透過環境變數或密鑰管理器注入。
+- **省略 `issuer` 與 `audience` 宣告（claims）。** 若未設定這兩項，為某個租戶核發的權杖可能會通過另一個租戶的驗證。請務必同時固定這兩者。
+- **在瀏覽器中使用 `serviceKey`。** 服務金鑰會繞過使用者範圍的原則。請僅將其保留給受信任的機器用戶端使用。
 
-## 跨後端的共享工作階段 {#shared-sessions-across-backends}
+## 跨後端共用工作階段 {#shared-sessions-across-backends}
 
-內建的[共享工作階段預設組態](./shared-session.md)會設定 JWT 聲明驗證、工作階段登錄檢查以及選用的標準儲存庫（canonical-store）備援機制。在建置多後端驗證系統前，請先閱讀該文件。
+內建提供的[共用工作階段預設設定](./shared-session.md)會配置 JWT 宣告驗證、工作階段登錄檢查以及選用的標準儲存區備援（canonical-store fallback）。在組建多後端驗證系統前，請先閱讀該文件。
 
 ## 可攜式角色與權限原則 {#portable-role-and-permission-policy}
 
-使用 [`@omnitron-dev/access`](../../auth/access-policy.md) 即可在不安裝 JWT 基礎設施的情況下共用瀏覽器與伺服器原則。`titan-auth/access` 仍作為相容性外觀（compatibility facade）保留。JWT 模組與共享工作階段預設組態均為選用的配接器。
+使用 [`@omnitron-dev/access`](../../auth/access-policy.md) 即可在不安裝 JWT 基礎架構的情況下，實現瀏覽器與伺服器共用的原則。`titan-auth/access` 仍作為相容性外觀層（facade）保留。JWT 模組與共用工作階段預設設定皆為選用的配接器（adapter）。
 
 ## 延伸閱讀 {#see-also}
 
-- [Netron 驗證](../netron/authentication.md) —— 用於精細授權的原則框架（`BuiltInPolicies`、`PolicyEngine`）
-- [`@RequireAuth`](#requireauthoptions) —— 與 `@Public({ auth: …  })`（`@Public` 上的行內形式）之比較
+- [Netron 驗證](../netron/authentication.md) — 用於細粒度授權的原則框架（`BuiltInPolicies`、`PolicyEngine`）
+- [`@RequireAuth`](#requireauthoptions) — 與 `@Public({ auth: …  })`（`@Public` 的內嵌形式）之比較

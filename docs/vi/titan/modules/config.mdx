@@ -1,28 +1,28 @@
 ---
 id: "vi/titan/modules/config"
 slug: "/vi/docs/titan/modules/config"
-title: "Mô-đun cấu hình ConfigModule"
-description: "Nạp các nguồn cấu hình, kiểm tra tính hợp lệ của giá trị và quản lý thay đổi với ConfigModule tích hợp sẵn."
+title: "Mô-đun ConfigModule"
+description: "Tải các nguồn cấu hình, xác thực giá trị và quản lý thay đổi với ConfigModule tích hợp sẵn."
 locale: "vi"
 canonicalId: "titan/modules/config"
-canonicalSha256: "c06bd11845a33552"
+canonicalSha256: "b166fad2ba5b3061"
 ---
 
-# ConfigModule {#configmodule}
+# Mô-đun ConfigModule {#configmodule}
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan · /module/config</span>
 
-Cấu hình phân lớp, được kiểm tra hợp lệ và hỗ trợ tải lại nóng (hot-reload). Được **tự động nạp** như một module lõi bởi mọi ứng dụng Titan (trừ khi `disableCoreModules: true`). Không cần cài đặt thêm — được đóng gói sẵn bên trong `@omnitron-dev/titan`.
+Hệ thống cấu hình phân lớp, có xác thực và hỗ trợ nạp lại nóng (hot-reload). **Tự động nạp** như một mô-đun lõi bởi mọi ứng dụng Titan (trừ khi đặt `disableCoreModules: true`). Không cần cài đặt thêm — được đóng gói sẵn bên trong `@omnitron-dev/titan`.
 
-## Khi nào bạn cần sử dụng {#when-you-need-it}
+## Khi nào bạn cần {#when-you-need-it}
 
-Mọi hệ thống backend phức tạp đều có cấu hình thay đổi theo môi trường, secret và đích triển khai. ConfigModule cung cấp:
+Mọi backend có độ phức tạp nhất định đều có cấu hình thay đổi theo môi trường, secret và mục tiêu triển khai. ConfigModule cung cấp:
 
-- **Nguồn cấu hình phân lớp** — giá trị mặc định từ tệp nằm dưới lớp ghi đè theo môi trường, lớp ghi đè từ biến môi trường và lớp ghi đè từ dòng lệnh.
-- **Kiểm tra schema khi khởi động** — lỗi cấu hình sai sẽ báo lỗi ngay lập tức thay vì đến tận lần gọi service phụ thuộc đầu tiên.
-- **Tải lại nóng (Hot reload)** — thay đổi cấu hình dựa trên tệp mà không cần khởi động lại (dùng cho mức log, feature flag, hoặc bất kỳ thứ gì an toàn khi hoán đổi trực tiếp).
-- **Đọc dữ liệu có kiểu** — `config.get<T>('database.url')` và `config.getTyped(schema, path)` trả về các giá trị đã được kiểm tra hợp lệ thay vì `string | undefined` không định kiểu.
-- **Tải lại nguyên tử (Atomic reload)** — nếu quá trình kiểm tra hợp lệ khi tải lại thất bại, cấu hình cũ vẫn được giữ nguyên; không bao giờ xảy ra trạng thái cập nhật nửa vời.
+- **Nguồn phân lớp** — giá trị mặc định từ tệp bị ghi đè bởi cấu hình theo môi trường, rồi ghi đè bởi biến môi trường, và cuối cùng là tham số dòng lệnh.
+- **Xác thực schema khi khởi động** — cấu hình sai sẽ báo lỗi ngay lập tức thay vì chờ đến lần gọi service phụ thuộc đầu tiên.
+- **Nạp lại nóng (Hot reload)** — thay đổi cấu hình dựa trên tệp mà không cần khởi động lại (dùng cho mức log, feature flag, hoặc bất kỳ cấu hình nào an toàn để thay đổi trực tiếp).
+- **Đọc dữ liệu có kiểu** — `config.get<T>('database.url')` và `config.getTyped(schema, path)` trả về các giá trị đã được xác thực thay vì kiểu `string | undefined` không tường minh.
+- **Nạp lại nguyên tử (Atomic reload)** — nếu quá trình xác thực khi nạp lại thất bại, cấu hình cũ vẫn được giữ nguyên; không xảy ra trạng thái cập nhật dở dang.
 
 ## Bắt đầu nhanh {#quickstart}
 
@@ -55,26 +55,23 @@ class AppModule {}
 
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
-| Tùy chọn              | Kiểu                                                |
-| --------------------- | --------------------------------------------------- |
-| `sources`             | `ConfigSource[]` (thứ tự ưu tiên — nguồn sau ghi đè nguồn trước) |
-| `schema`              | `AnyZodSchema`                                      |
-| `environment`         | `string` (mặc định: `process.env.NODE_ENV`)         |
-| `validateOnStartup`   | `boolean`                                           |
-| `watchForChanges`     | `boolean`                                           |
-| `cache`               | `{ enabled, ttl? }` — TTL tính bằng ms              |
-| `strict`              | `boolean` — ném lỗi khi thiếu các giá trị bắt buộc  |
-| `logger`              | `any`                                               |
-| `global`              | `boolean`                                           |
+| Tùy chọn            | Kiểu                                                       |
+| ------------------- | ---------------------------------------------------------- |
+| `sources`           | `ConfigSource[]` (độ ưu tiên — nguồn sau ghi đè nguồn trước) |
+| `schema`            | `AnyZodSchema`                                             |
+| `environment`       | `string` (mặc định: `process.env.NODE_ENV`)                |
+| `validateOnStartup` | `boolean`                                                  |
+| `watchForChanges`   | `boolean`                                                  |
+| `cache`             | `{ enabled, ttl? }` — TTL tính bằng ms                     |
+| `strict`            | `boolean` — ném lỗi khi thiếu giá trị bắt buộc             |
+| `logger`            | `any`                                                      |
+| `global`            | `boolean`                                                  |
 
-> **Thứ tự ưu tiên rất quan trọng.** Các nguồn được xử lý từ đầu đến cuối;
-> các nguồn sau sẽ ghi đè lên các nguồn trước trong quá trình gộp sâu (deep merge).
-> Hãy đặt các giá trị mặc định đã commit lên đầu, các bản ghi đè cho dev ở thứ hai,
-> và các secret lấy từ môi trường ở cuối cùng.
+> **Thứ tự ưu tiên rất quan trọng.** Các nguồn được xử lý từ đầu đến cuối; các nguồn sau sẽ ghi đè các nguồn trước trong quá trình gộp sâu (deep merge). Hãy đặt các giá trị mặc định đã commit lên đầu, các giá trị ghi đè cho môi trường dev ở thứ hai, và các secret lấy từ biến môi trường ở cuối.
 
-## Kiểu hợp nhất `ConfigSource` {#configsource-union}
+## Kiểu union `ConfigSource` {#configsource-union}
 
-Năm loại nguồn đều có cấu trúc rõ ràng:
+Năm loại nguồn đều có cấu trúc tường minh:
 
 ```typescript
 type ConfigSource =
@@ -85,23 +82,20 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-Các tệp tự động nhận diện định dạng theo phần mở rộng (`json`, `yaml`, `toml`,
-`ini`, `env`). Biến môi trường trở thành đường dẫn lồng nhau thông qua `separator`
-(mặc định `'__'`).
+Các tệp tự động nhận diện định dạng theo phần mở rộng (`json`, `yaml` / `yml`, `env`, `properties` — không hỗ trợ `toml` và `ini`). Biến môi trường được chuyển thành đường dẫn lồng nhau thông qua `separator` (mặc định `'__'`).
 
-→ Xem [Cấu hình / Nguồn cấu hình](../configuration/sources.md) để biết
-tài liệu tham chiếu đầy đủ cho từng loại nguồn.
+→ Xem [Cấu hình / Nguồn cấu hình](../configuration/sources.md) để biết tài liệu tham chiếu đầy đủ cho từng loại nguồn.
 
 ## Các Service {#services}
 
-| Lớp                         | Mục đích                                               |
-| --------------------------- | ------------------------------------------------------ |
+| Lớp                         | Mục đích                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------- |
 | `ConfigService`             | API chính — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
-| `ConfigLoaderService`       | Nạp cấu hình từ các nguồn khi khởi động                |
-| `ConfigValidatorService`    | Chạy các schema kiểm tra hợp lệ                        |
-| `ConfigWatcherService`      | Trình theo dõi tải lại nóng (khi `watchForChanges: true`) |
+| `ConfigLoaderService`       | Nạp cấu hình từ các nguồn khi khởi động                                               |
+| `ConfigValidatorService`    | Chạy các schema xác thực                                                              |
+| `ConfigWatcherService`      | Trình theo dõi nạp lại nóng (khi `watchForChanges: true`)                             |
 
-### API của `ConfigService` {#configservice-api}
+### API `ConfigService` {#configservice-api}
 
 ```typescript
 import { Inject, Service } from '@omnitron-dev/titan';
@@ -120,30 +114,23 @@ class UsersService {
 }
 ```
 
-| Phương thức                     | Mục đích                                                 |
-| ------------------------------- | -------------------------------------------------------- |
-| `get<T>(path, defaultValue?)`   | Đọc giá trị có kiểu tại đường dẫn phân tách bằng dấu chấm |
-| `set(path, value)`              | Ghi giá trị tại runtime (không lưu trữ bền vững)         |
-| `has(path)`                     | Kiểm tra sự tồn tại                                      |
-| `getAll()`                      | Bản chụp (snapshot) của toàn bộ đối tượng cấu hình       |
-| `getTyped<T>(schema, path?)`    | Đọc có kiểm tra hợp lệ — chạy schema trên cây con tại `path` |
-| `validate(schema?)`             | Kiểm tra hợp lệ theo một schema (trả về `IConfigValidationResult`) |
-| `reload()`                      | Buộc nạp lại tất cả nguồn; khôi phục lại trạng thái cũ nếu kiểm tra hợp lệ thất bại |
-| `onChange(listener)`            | Đăng ký lắng nghe thay đổi; trả về hàm `unsubscribe`      |
-| `getMetadata()`                 | Thông tin nguồn gốc, dấu thời gian lúc nạp               |
-| `environment` (getter)          | Chuỗi môi trường đã cấu hình                             |
+| Phương thức                     | Mục đích                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `get<T>(path, defaultValue?)`   | Đọc giá trị có kiểu tại đường dẫn phân tách bằng dấu chấm                    |
+| `set(path, value)`              | Ghi giá trị ở runtime (không lưu trữ bền vững)                               |
+| `has(path)`                     | Kiểm tra sự tồn tại                                                          |
+| `getAll()`                      | Bản chụp (snapshot) của toàn bộ đối tượng cấu hình                           |
+| `getTyped<T>(schema, path?)`    | Đọc có xác thực — chạy schema trên nhánh con tại `path`                      |
+| `validate(schema?)`             | Xác thực theo một schema (trả về `IConfigValidationResult`)                  |
+| `reload()`                      | Buộc nạp lại tất cả nguồn; khôi phục lại nếu xác thực thất bại               |
+| `onChange(listener)`            | Đăng ký lắng nghe thay đổi; trả về hàm `unsubscribe`                         |
+| `getMetadata()`                 | Thông tin nguồn gốc và dấu thời gian nạp                                     |
+| `environment` (getter)          | Chuỗi tên môi trường đã cấu hình                                             |
 
 ## Các Decorator {#decorators}
 
 :::warning{title="Các decorator chỉ lưu metadata trong `v0.4.48`"}
-Hãy sử dụng `@Inject(CONFIG_SERVICE_TOKEN)` hoặc `@InjectConfig()` (tiêm `ConfigService`
-qua tham số/thuộc tính) kết hợp với `config.onChange(...)` cho việc đọc trực tiếp và
-đăng ký tải lại nóng. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
-và `@ConfigProvider` (một decorator cấp **phương thức**) chỉ ghi nhận metadata qua Reflect và
-chưa có thành phần DI/watcher xử lý ở runtime trong `v0.4.48`; tương tự, `@Config(path)`
-đọc `this.__configService` / các token `Config:<path>` vốn không được kết nối tự động
-bởi `ConfigModule.forRoot` (xem
-[Cấu hình / Tổng quan](../configuration/overview.md)).
+Hãy sử dụng `@Inject(CONFIG_SERVICE_TOKEN)` hoặc `@InjectConfig()` (tiêm tham số/thuộc tính của `ConfigService`) kết hợp với `config.onChange(...)` để đọc giá trị trực tiếp và đăng ký theo dõi nạp lại nóng. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` và `@ConfigProvider` (một decorator cấp **phương thức**) chỉ ghi nhận metadata Reflect và không có thành phần DI/watcher xử lý ở runtime trong `v0.4.48`; tương tự, `@Config(path)` đọc các token `this.__configService` / `Config:<path>` vốn không được tự động nối kết bởi `ConfigModule.forRoot` (xem [Cấu hình / Tổng quan](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -153,15 +140,15 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Decorator                  | Mục tiêu     | Tác dụng trong `v0.4.48`                                |
-| -------------------------- | ------------ | ------------------------------------------------------- |
-| `@InjectConfig()`          | param / prop | Tiêm `ConfigService` (`CONFIG_SERVICE_TOKEN`)           |
-| `@Config(path, default?)`  | prop / param | Metadata / getter đọc `this.__configService` (không tự động kết nối) |
-| `@ConfigSchema(schema)`    | class        | Ghi nhận metadata schema ở cấp class (chỉ lưu metadata) |
-| `@Configuration(prefix?)`  | class        | Ghi nhận metadata tiền tố (chỉ lưu metadata; không tự động ràng buộc) |
-| `@ConfigWatch(path)`       | method       | Ghi nhận metadata theo dõi (chỉ lưu metadata; hãy dùng `config.onChange(...)`) |
-| `@ConfigDefaults({...})`   | class        | Ghi nhận metadata giá trị mặc định (chỉ lưu metadata)   |
-| `@ConfigProvider(name)`    | method       | Ghi nhận metadata provider tùy chỉnh (chỉ lưu metadata) |
+| Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.48`                                                                 |
+| -------------------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+| `@InjectConfig()`          | tham số / thuộc tính | Tiêm `ConfigService` (`CONFIG_SERVICE_TOKEN`)                                            |
+| `@Config(path, default?)`  | thuộc tính / tham số | Metadata / getter đọc `this.__configService` (không tự động nối kết)                     |
+| `@ConfigSchema(schema)`    | lớp                  | Ghi nhận metadata schema ở cấp lớp (chỉ lưu metadata)                                    |
+| `@Configuration(prefix?)`  | lớp                  | Ghi nhận metadata tiền tố (chỉ lưu metadata; không tự động ràng buộc)                    |
+| `@ConfigWatch(path)`       | phương thức          | Ghi nhận metadata theo dõi (chỉ lưu metadata; hãy dùng `config.onChange(...)`)           |
+| `@ConfigDefaults({...})`   | lớp                  | Ghi nhận metadata giá trị mặc định (chỉ lưu metadata)                                    |
+| `@ConfigProvider(name)`    | phương thức          | Ghi nhận metadata provider tùy chỉnh (chỉ lưu metadata)                                  |
 
 ```typescript
 import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
@@ -175,8 +162,11 @@ class UsersService implements OnInit, OnDestroy {
 
   onInit() {
     this.unsubscribe = this.config.onChange((event) => {
-      if (event.path === 'cache.ttlMs') {
-        // apply updated setting
+      // File reloads emit event.source === 'reload' with event.path === '';
+      // imperative config.set(path, value) emits the specific path.
+      if (event.source === 'reload' || event.path === 'cache.ttlMs') {
+        const ttlMs = this.config.get<number>('cache.ttlMs');
+        // apply updated setting (ttlMs)
       }
     });
   }
@@ -189,20 +179,20 @@ class UsersService implements OnInit, OnDestroy {
 
 ### Lớp cấu hình được ràng buộc {#bound-configuration-class}
 
-Để hiển thị một cây con đã được kiểm tra hợp lệ dưới dạng một lớp DI, hãy đăng ký một factory provider đọc `config.getTyped(schema, 'cache')` (hoặc dùng `ConfigModule.forFeature('cache', CacheSchema)` và tiêm `createToken('Config:cache')`) thay vì dựa vào việc tự động ràng buộc của `@Configuration`.
+Để cung cấp một nhánh con cấu hình đã xác thực dưới dạng lớp DI, hãy đăng ký một factory provider đọc `config.getTyped(schema, 'cache')` (hoặc dùng `ConfigModule.forFeature('cache', CacheSchema)` và tiêm `createToken('Config:cache')`) thay vì dựa vào khả năng tự động ràng buộc của `@Configuration`.
 
 ## Các Token {#tokens}
 
-| Token                              | Mục đích                             |
-| ---------------------------------- | ------------------------------------ |
-| `CONFIG_SERVICE_TOKEN`             | Tiêm `ConfigService`                 |
-| `CONFIG_LOADER_SERVICE_TOKEN`      | Tiêm `ConfigLoaderService`           |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Tiêm `ConfigValidatorService`        |
-| `CONFIG_WATCHER_SERVICE_TOKEN`     | Tiêm `ConfigWatcherService`          |
-| `CONFIG_OPTIONS_TOKEN`             | Gói tùy chọn đã phân giải            |
-| `CONFIG_SCHEMA_TOKEN`              | Schema toàn cục                      |
+| Token                              | Mục đích                                |
+| ---------------------------------- | --------------------------------------- |
+| `CONFIG_SERVICE_TOKEN`             | Tiêm `ConfigService`                    |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | Tiêm `ConfigLoaderService`              |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | Tiêm `ConfigValidatorService`           |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | Tiêm `ConfigWatcherService`             |
+| `CONFIG_OPTIONS_TOKEN`             | Gói tùy chọn đã được phân giải          |
+| `CONFIG_SCHEMA_TOKEN`              | Schema toàn cục                         |
 
-## Quy trình gộp nguồn + kiểm tra hợp lệ {#source-merge--validation-pipeline}
+## Quy trình gộp nguồn + xác thực {#source-merge--validation-pipeline}
 
 ```mermaid
 flowchart LR
@@ -220,11 +210,9 @@ flowchart LR
   Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
 ```
 
-### Ngữ nghĩa tải lại nguyên tử {#atomic-reload-semantics}
+### Ngữ nghĩa nạp lại nguyên tử {#atomic-reload-semantics}
 
-`reload()` mang tính **nguyên tử (atomic)**: khi quá trình kiểm tra hợp lệ thất bại sau khi tải lại,
-service sẽ khôi phục về bản chụp cấu hình trước đó và ném lỗi. Bạn
-không bao giờ thấy một cấu hình bị cập nhật nửa vời bên trong `ConfigService.get` giữa chừng lời gọi.
+`reload()` có tính **nguyên tử (atomic)**: khi quá trình xác thực thất bại sau khi nạp lại, service sẽ khôi phục về bản chụp cấu hình trước đó và ném lỗi. Bạn sẽ không bao giờ thấy trạng thái cấu hình cập nhật nửa vời bên trong lời gọi `ConfigService.get`.
 
 ```typescript
 try {
@@ -236,19 +224,19 @@ try {
 }
 ```
 
-## Cấu trúc mẫu đa môi trường {#multi-environment-scaffold}
+## Cấu trúc đa môi trường {#multi-environment-scaffold}
 
-Một bố cục thực tế phổ biến cho cấu hình phân lớp:
+Bố cục phổ biến trong môi trường production cho cấu hình phân lớp:
 
 :::filetree{title="config/"}
 - `default.yaml` — đã commit, các giá trị mặc định dùng chung
-- `development.yaml` — đã commit, các bản ghi đè cho dev
-- `staging.yaml` — đã commit, các bản ghi đè cho staging
-- `production.yaml` — đã commit, các cấu hình không chứa secret an toàn cho prod
-- `local.yaml` — nằm trong git-ignore, dành riêng cho từng lập trình viên
+- `development.yaml` — đã commit, giá trị ghi đè cho môi trường dev
+- `staging.yaml` — đã commit, giá trị ghi đè cho môi trường staging
+- `production.yaml` — đã commit, các giá trị không phải secret an toàn cho production
+- `local.yaml` — bỏ qua trong git, cấu hình riêng của từng lập trình viên
 :::
 
-Kết nối chúng lại:
+Kết nối các tệp cấu hình:
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -261,20 +249,18 @@ ConfigModule.forRoot({
     { type: 'file', path: `config/${env}.yaml`,  optional: false },
     { type: 'file', path: 'config/local.yaml',    optional: true },
     { type: 'env',  prefix: 'APP_' },
-    { type: 'argv', prefix: 'app-' },
+    { type: 'argv', prefix: '--app-' },
   ],
   validateOnStartup: true,
   watchForChanges:   env !== 'production',
 });
 ```
 
-Thứ tự ưu tiên (thấp → cao): mặc định → theo môi trường → local-dev →
-biến môi trường của tiến trình → tham số dòng lệnh CLI argv. Secret luôn đến từ `env` hoặc `argv`,
-không bao giờ từ bất kỳ tệp nào đã commit.
+Thứ tự ưu tiên (thấp → cao): giá trị mặc định → cấu hình theo môi trường → cấu hình dev cục bộ → biến môi trường tiến trình → tham số dòng lệnh argv. Secret luôn đến từ `env` hoặc `argv`, tuyệt đối không đặt trong bất kỳ tệp nào được commit.
 
 ## Nguồn cấu hình từ xa {#remote-config-source}
 
-Nguồn `'remote'` lấy dữ liệu từ một endpoint HTTP khi khởi động:
+Nguồn `'remote'` tải cấu hình từ một HTTP endpoint khi khởi động:
 
 ```typescript
 sources: [
@@ -289,39 +275,29 @@ sources: [
 ```
 
 Trình nạp tự động thử lại khi gặp lỗi tạm thời:
-- Tối đa **3 lần thử** tổng cộng cho mỗi nguồn từ xa.
-- Lùi thời gian theo hàm mũ (exponential backoff) với độ nhiễu (jitter) ±30% (cơ sở 200 ms, giới hạn tối đa ở 2 s).
-- Chỉ các lỗi **có thể thử lại** mới được thử lại (5xx, 408/429, mã lỗi mạng
-  errno, `AbortError` do hết thời gian chờ yêu cầu); lỗi 4xx hoặc 2xx nhưng nội dung phản hồi không hợp lệ
-  sẽ thất bại ngay lập tức mà không thử lại.
-- Sau khi hết số lần thử, ném lỗi — quá trình khởi động bị hủy bỏ.
+- Tối đa `source.retry` lần thử (số nguyên dương, mặc định **3**) cho mỗi nguồn từ xa.
+- Exponential backoff với jitter ±30% (cơ sở 200 ms, giới hạn tối đa 2 s).
+- Chỉ thử lại với các lỗi **có thể thử lại** (5xx, 408/429, mã lỗi mạng errno, `AbortError` do hết thời gian chờ request); lỗi 4xx hoặc phản hồi 2xx có nội dung không hợp lệ sẽ báo lỗi ngay mà không thử lại.
+- Sau khi hết số lần thử, ném lỗi — quá trình khởi động bị hủy.
 
-> Chính sách thử lại (số lần thử và thời gian chờ lùi) được **cố định trong
-> trình nạp**, không thể cấu hình cho từng nguồn. `IRemoteConfigSource` có
-> trường tùy chọn `retry?: number`, nhưng trình nạp hiện tại không
-> đọc trường này.
+> `source.retry` cấu hình số lần thử (số nguyên dương, mặc định `3`), trong khi các khoảng thời gian backoff (cơ sở `200 ms`, giới hạn `2 s`, jitter ±30%) được cố định trong trình nạp.
 
-Đối với các consumer có thể bị ngắt kết nối khỏi máy chủ cấu hình,
-hãy kết hợp nguồn từ xa với một tệp dự phòng:
+Đối với các thành phần tiêu thụ có thể bị tách biệt khỏi máy chủ cấu hình, hãy kết hợp nguồn từ xa với nguồn tệp dự phòng:
 
 ```typescript
 sources: [
   { type: 'file',   path: 'config/default.yaml' },
-  { type: 'remote', url, optional: true },     // skipped on failure
+  { type: 'remote', url, optional: true },     // skipped on connectivity/HTTP failure
 ],
 ```
 
-Khi `optional: true`, lỗi ở nguồn từ xa sẽ được ghi log và
-quá trình khởi động vẫn tiếp tục chỉ với các giá trị mặc định từ tệp.
+Khi `optional: true`, các lỗi kết nối từ xa hoặc lỗi HTTP sẽ được bỏ qua âm thầm mà không ghi log và quá trình khởi động tiếp tục với các giá trị mặc định từ tệp; các phản hồi từ xa sai định dạng (chẳng hạn như nội dung `2xx` không thể phân tích cú pháp) vẫn ném lỗi.
 
-`optional` mang ý nghĩa hẹp hơn đối với nguồn **tệp**: tệp có thể
-vắng mặt, nhưng một tệp có tồn tại mà không thể phân tích cú pháp (parse) hoặc đọc được thì vẫn ném lỗi. Xem
-[những trường hợp `optional` bỏ qua lỗi](../configuration/sources.md#what-optional-forgives).
+`optional` mang ý nghĩa hẹp hơn đối với nguồn **tệp**: tệp có thể không tồn tại, nhưng nếu tệp tồn tại mà không thể phân tích cú pháp hoặc đọc được thì vẫn ném lỗi. Xem [những trường hợp `optional` bỏ qua lỗi](../configuration/sources.md#what-optional-forgives).
 
-## Trải nghiệm lỗi kiểm tra hợp lệ {#validation-error-ux}
+## Trải nghiệm xử lý lỗi xác thực {#validation-error-ux}
 
-Lỗi schema khi khởi động sẽ phát sinh `Errors.badRequest('Configuration
-validation failed', { errors: [...] })` trong đó mỗi lỗi có dạng:
+Lỗi schema khi khởi động sẽ ném `Errors.badRequest('Configuration validation failed', { errors: [...] })` trong đó mỗi lỗi có dạng:
 
 ```typescript
 interface ConfigValidationError {
@@ -332,42 +308,39 @@ interface ConfigValidationError {
 }
 ```
 
-Để có chẩn đoán lúc khởi động thân thiện với người vận hành, hãy bắt lỗi và định dạng lại:
+Để có chẩn đoán lỗi khởi động nhanh chóng và thân thiện với người vận hành, hãy xác thực tường minh sau `Application.create(AppModule)` (trong `v0.4.48`, `initializeCoreModules()` bắt và cảnh báo các lỗi từ `ConfigService.onInit()` lõi thay vì hủy quá trình khởi động, và các lỗi khởi tạo provider bất đồng bộ trong `eagerlyInitialize()` được bọc thành `ErrorCode.INTERNAL_ERROR`; việc gọi `config.validate()` hoặc bắt `Errors.badRequest` từ `config.reload()` sẽ trả về danh sách lỗi có cấu trúc):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { Application } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 
-try {
-  await Application.create({ modules: [AppModule] });
-} catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
-    console.error('Configuration is invalid:');
-    for (const err of e.details.errors as ConfigValidationError[]) {
-      console.error(`  ${err.path}: ${err.message}`
-        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
-    }
-    process.exit(1);
+const app = await Application.create(AppModule);
+const config = app.resolve(CONFIG_SERVICE_TOKEN) as ConfigService;
+const check = config.validate();
+if (!check.success) {
+  console.error('Configuration is invalid:');
+  for (const err of check.errors ?? []) {
+    console.error(`  ${err.path}: ${err.message}`
+      + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
   }
-  throw e;
+  process.exit(1);
 }
 ```
 
-## Các trường hợp biên khi gộp sâu (Deep-merge) {#deep-merge-edge-cases}
+## Các trường hợp biên khi gộp sâu (deep-merge) {#deep-merge-edge-cases}
 
-Trình gộp hoạt động đệ quy nhưng có thể dự đoán được:
+Bộ gộp hoạt động đệ quy nhưng có thể dự đoán trước:
 
-| Trường hợp                         | Hành vi                                                  |
-| ---------------------------------- | -------------------------------------------------------- |
-| Object × Object                    | Gộp đệ quy, giá trị ghi sau thắng theo từng khóa         |
-| Array × Array                      | **Thay thế**, không nối thêm (tránh tích lũy các giá trị mặc định) |
-| Primitive × undefined              | Giữ nguyên giá trị nguyên thủy (primitive)               |
-| Primitive × null                   | `null` thắng — ngữ nghĩa "xóa bỏ" tường minh             |
-| Object × Primitive                 | Giá trị nguyên thủy thay thế object (cho phép đổi kiểu dữ liệu) |
-| Các khóa bị cấm (`__proto__`, v.v.) | Âm thầm bỏ qua — cơ chế bảo vệ chống ô nhiễm prototype (prototype-pollution) |
+| Trường hợp                       | Hành vi                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------- |
+| Object × Object                  | Gộp đệ quy, khóa ghi sau thắng                                                     |
+| Array × Array                    | **Thay thế**, không nối thêm (tránh tích tụ các giá trị mặc định)                  |
+| Primitive × undefined            | Thuộc tính riêng có giá trị `undefined` tường minh sẽ ghi đè giá trị nguyên thủy   |
+| Primitive × null                 | `null` thắng — ngữ nghĩa "xóa bỏ" tường minh                                       |
+| Object × Primitive               | Giá trị nguyên thủy thay thế object (cho phép thay đổi kiểu)                       |
+| Khóa bị cấm (`__proto__`, v.v.)  | Bỏ qua âm thầm — cơ chế bảo vệ chống prototype-pollution                           |
 
-Cơ chế bảo vệ khóa bị cấm không thể cấu hình; các khóa đó là
-`__proto__`, `constructor`, `prototype`. Bất kỳ nguồn nào cố gắng
-thiết lập chúng đều bị bỏ qua.
+Cơ chế bảo vệ khóa bị cấm không thể cấu hình lại; các khóa bị cấm gồm `__proto__`, `constructor`, `prototype`. Mọi nguồn cố gắng thiết lập các khóa này đều bị bỏ qua.
 
 ## Ngữ nghĩa bộ nhớ đệm (Cache) {#cache-semantics}
 
@@ -378,27 +351,13 @@ ConfigModule.forRoot({
 });
 ```
 
-Khi được bật, kết quả của `get(path)` sẽ được lưu đệm trong `ttl` ms — hữu ích
-khi nhiều thành phần đọc cùng một giá trị trên mỗi yêu cầu. Bộ nhớ
-đệm được xóa sau mỗi lần `reload()` thành công và khi gọi `set()`
-tới đường dẫn bị ảnh hưởng.
-
-Hãy bỏ qua bộ nhớ đệm đối với các đường dẫn thường xuyên thay đổi qua `set()` — thao tác
-xóa khi ghi sẽ xóa toàn bộ bộ nhớ đệm chứ không chỉ đường dẫn vừa thay đổi,
-vì vậy việc xóa liên tục theo từng lần ghi có thể làm mất tác dụng tối ưu hóa.
+Khi được bật, kết quả của `get(path)` được lưu vào cache trong `ttl` ms — hữu ích khi nhiều thành phần cùng đọc một giá trị trên mỗi request. Cache được xóa toàn bộ sau mỗi lần `reload()` thành công, trong khi `set(path, value)` chỉ xóa đúng mục `path` đó (các khóa cha hoặc khóa con đã cache không bị xóa bởi `set()` cho đến khi hết TTL hoặc gọi `reload()`).
 
 ## Chế độ nghiêm ngặt (Strict mode) {#strict-mode}
 
-```typescript
-ConfigModule.forRoot({ strict: true });
-```
+`strict?: boolean` được khai báo trên `IConfigModuleOptions` nhưng **`CHƯA ĐƯỢC TRIỂN KHAI`** trong `v0.4.48` — `get(path)` luôn trả về `undefined` (hoặc `defaultValue`) khi thiếu đường dẫn bất kể giá trị `strict`. Hãy dùng `schema` + `config.validate()` (hoặc `config.getTyped(schema)`) để bắt buộc các khóa cần thiết một cách tường minh.
 
-Khi `strict: true`, lệnh `get(path)` không có `defaultValue` sẽ ném lỗi
-nếu thiếu đường dẫn thay vì trả về `undefined`. Kết hợp rất tốt
-với `validateOnStartup: true` để làm mọi giá trị bắt buộc bị thiếu
-hiện rõ lỗi ngay lúc khởi động thay vì âm thầm lỗi ở lần sử dụng đầu tiên.
-
-## Bố cục theo quy ước {#conventional-layout}
+## Bố cục quy ước {#conventional-layout}
 
 ```typescript
 ConfigModule.forRoot({
@@ -413,10 +372,9 @@ ConfigModule.forRoot({
 })
 ```
 
-## Chuỗi phản ứng của Watcher {#watcher-cascade}
+## Chuỗi sự kiện trình theo dõi (Watcher) {#watcher-cascade}
 
-Khi `watchForChanges: true`, `ConfigWatcherService` sẽ mở một
-trình theo dõi hệ thống tệp (fs-watch) trên mọi nguồn tệp. Khi có thay đổi:
+Khi `watchForChanges: true`, `ConfigWatcherService` mở một `fs-watch` trên mọi nguồn tệp. Khi có thay đổi:
 
 ```mermaid
 sequenceDiagram
@@ -438,59 +396,56 @@ sequenceDiagram
   end
 ```
 
-Trình theo dõi được chống dội (debounce) ở bên trong — một loạt các thay đổi liên tiếp (ví dụ: trình soạn thảo
-lưu tệp với nhiều sự kiện ghi) được gộp lại thành một lần tải lại duy nhất.
+`ConfigWatcherService` gọi trực tiếp `reload()` trên mỗi sự kiện `'change'` của `fs.watch` mà không có bộ đếm debounce nội bộ (các lần lưu ghi nhiều bước của trình soạn thảo có thể kích hoạt nhiều lần nạp lại).
 
 ## Vòng đời {#lifecycle}
 
-| Hook        | Nhiệm vụ thực hiện                                          |
+| Hook        | Chức năng                                                   |
 | ----------- | ----------------------------------------------------------- |
-| `onInit`    | Nạp tất cả các nguồn theo thứ tự; gộp sâu; kiểm tra hợp lệ; nếu `watchForChanges`, khởi động các trình theo dõi tệp |
-| `onStart`   | Không làm gì (các trình theo dõi đã hoạt động từ `onInit`)  |
+| `onInit`    | Tải tất cả nguồn theo thứ tự; hợp nhất sâu (deep-merge); xác thực; nếu bật `watchForChanges`, khởi động trình theo dõi tệp |
+| `onStart`   | Không làm gì (các trình theo dõi đã hoạt động từ `onInit`)   |
 | `onStop`    | `watcher.unwatch()`                                         |
-| `onDestroy` | `watcher.unwatch()` một lần nữa (tính lũy đẳng - idempotent) |
+| `onDestroy` | `watcher.unwatch()` lần nữa (lũy đẳng)                      |
 
-Nếu quá trình kiểm tra hợp lệ thất bại trong `onInit`, ứng dụng sẽ hủy bỏ việc khởi động kèm theo
-lỗi gốc được bọc lại — không có trạng thái khởi động một phần.
+Ở phiên bản `v0.4.48`, `initializeCoreModules()` bắt lỗi và ghi log cảnh báo nếu
+`ConfigService.onInit()` lõi ném ra ngoại lệ (mà không hủy quá trình khởi động); hãy gọi tường minh
+`config.validate()` sau `Application.create()` nếu quá trình khởi động phải dừng ngay (fail fast) khi
+cấu hình không hợp lệ.
 
-## Các anti-pattern {#anti-patterns}
+## Các mẫu cần tránh {#anti-patterns}
 
-- **Để secret trong các tệp được commit.** `default.yaml` không nên
-  chứa secret của môi trường production. Hãy dùng biến môi trường hoặc
-  trình quản lý secret.
-- **Không có schema.** Nếu không có schema, lỗi cấu hình sai sẽ chỉ
-  bộc lộ ở lần gọi service phụ thuộc đầu tiên — thường là trên
-  production, trong một nhánh mã ít chạy tới. Hãy kiểm tra hợp lệ bằng
-  schema ngay khi khởi động.
-- **Hot-reload chuỗi kết nối.** Việc hoán đổi URL cơ sở dữ liệu trực
-  tiếp không thể gắn lại một connection pool đang mở. Chỉ nên dùng
-  hot-reload cho mức log, feature flag và các giá trị an toàn để hoán
-  đổi tương tự.
-- **Đọc `process.env` trong các service.** Điều này vô hiệu hóa cơ chế
-  hợp nhất nguồn theo lớp và làm hỏng các bài kiểm thử. Hãy đọc thông
-  qua `ConfigService` / `@Config`.
-- **Sửa đổi trực tiếp dữ liệu trả về của `getAll()`.** Đây là một bản
-  chụp (snapshot) — các thay đổi sẽ không lan truyền và gây bất ngờ
-  cho bên đọc tiếp theo. Hãy dùng `set(path, value)` cho các thao tác
-  ghi tại runtime.
-- **Bật `watchForChanges: true` trong các container nơi tệp không thay
-  đổi.** Trình theo dõi hệ thống tệp (fs watcher) sẽ chạy nhàn rỗi mãi
-  mãi mà không làm gì. Hãy tắt trên production trừ khi bạn thực sự
-  triển khai cấu hình lên hệ thống tệp của pod.
-- **Coi `set()` là lưu trữ bền vững.** Phương thức này chỉ sửa đổi cấu
-  hình trong bộ nhớ. Lần `reload()` tiếp theo sẽ hoàn nguyên lại. Để
-  thay đổi lâu dài, hãy chỉnh sửa tệp nguồn.
+- **Lưu bí mật (secret) trong các tệp được commit.** `default.yaml` không nên
+  chứa bí mật môi trường production. Hãy dùng biến môi trường hoặc trình quản lý bí mật.
+- **Không có schema.** Nếu thiếu schema, cấu hình sai sẽ chỉ lộ ra ở
+  lần gọi service phụ thuộc đầu tiên — thường là trên production, ở một
+  nhánh mã hiếm khi chạy. Hãy xác thực schema ngay lúc khởi động.
+- **Hot-reload chuỗi kết nối (connection string).** Việc hoán đổi URL cơ sở dữ liệu trực tiếp
+  không thể gắn lại vào một connection pool đang mở. Chỉ nên dùng hot-reload cho
+  mức log (log level), feature flag và các giá trị an toàn khi thay đổi nóng tương tự.
+- **Đọc trực tiếp `process.env` trong các service.** Điều này phá vỡ cơ chế hợp nhất
+  nguồn theo lớp và làm hỏng các bài kiểm thử. Hãy đọc thông qua `ConfigService` /
+  `@Config`.
+- **Thay đổi (mutate) dữ liệu trả về của `getAll()`.** Đó là một bản chụp (snapshot) — các thay đổi
+  không lan truyền và sẽ gây bất ngờ cho nơi đọc tiếp theo. Hãy dùng `set(path,
+  value)` cho các thao tác ghi trong lúc chạy (runtime).
+- **Bật `watchForChanges: true` trong các container nơi tệp không bao giờ
+  thay đổi.** Trình theo dõi hệ thống tệp sẽ chạy không tải mãi mãi mà chẳng làm gì.
+  Hãy tắt trên production trừ khi bạn thực sự triển khai cấu hình trực tiếp vào
+  hệ thống tệp của pod.
+- **Coi `set()` là lưu trữ bền vững.** Nó chỉ sửa đổi cấu hình trong bộ nhớ.
+  Lần gọi `reload()` tiếp theo sẽ hoàn tác thay đổi đó. Để thay đổi bền vững,
+  hãy chỉnh sửa tệp nguồn.
 
 ## Xem thêm {#see-also}
 
-- [Cấu hình / Tổng quan](../configuration/overview.md) — hướng dẫn khái
-  niệm
-- [Cấu hình / Nguồn cấu hình](../configuration/sources.md) — cấu trúc
-  từng nguồn và thứ tự hợp nhất
-- [Cấu hình / Kiểm tra hợp lệ](../configuration/validation.md) — các mẫu
-  schema và xử lý lỗi
-- [Cấu hình / Hot Reload](../configuration/hot-reload.md) — luồng sự
-  kiện `config:changed`
+- [Cấu hình / Tổng quan](../configuration/overview.md) —
+  hướng dẫn khái niệm
+- [Cấu hình / Nguồn](../configuration/sources.md) — cấu trúc từng
+  nguồn và thứ tự hợp nhất
+- [Cấu hình / Xác thực](../configuration/validation.md) —
+  các mẫu schema và xử lý lỗi
+- [Cấu hình / Hot Reload](../configuration/hot-reload.md) —
+  luồng sự kiện `config:changed`
 - [Các mẫu Options](./options-patterns.mdx) — kết nối các module khác
-  thông qua `ConfigService` bằng `forRootAsync`
+  qua `ConfigService` bằng `forRootAsync`
 - [Tham chiếu Token & RPC](./tokens-reference.mdx) — danh mục token

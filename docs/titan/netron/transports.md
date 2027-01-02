@@ -10,8 +10,9 @@ description: HTTP, WebSocket, TCP, Unix — how to choose and how to configure.
 
 A transport is the wire protocol Netron speaks. Four are built in;
 each is opt-in. The same `@Service` class is reachable over any
-transport you bind, with the same calling convention and the same
-middleware stack.
+transport you bind, with the same calling convention, invocation
+authorization, and error mapping (HTTP additionally runs
+`MiddlewarePipeline`).
 
 ## The four transports {#the-four-transports}
 
@@ -154,7 +155,7 @@ All transports extend a shared `TransportOptions` base
 | `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Hard ceiling on an inbound packet, checked before decode |
 | `connectTimeout`    | `10_000`               | Transport establishment and peer greeting deadline, on client and server |
 | `requestTimeout`    | `5_000` (base); `30_000` on `HttpNativeServer` (`0` disables) | Per-request timeout |
-| `streamTimeout`     | `30_000`               | Idle-stream timeout                             |
+| `streamTimeout`     | `60_000` (on `NetronOptions`) | Idle-stream timeout (`NetronReadableStream` reads `NetronOptions.streamTimeout`, not per-transport `TransportOptions`) |
 | `keepAlive`         | `{ enabled?, interval?, timeout? }` | Keepalive config object            |
 | `compression`       | `false`                | Enable message compression                      |
 
@@ -265,9 +266,9 @@ filesystem permissions.
 
 ## Same service, multiple transports — what changes? {#same-service-multiple-transports--what-changes}
 
-Nothing in the service code. Same dispatch logic, same middleware
-stack, same error mapping. The transport is invisible to the method
-body.
+Nothing in the service code. Same dispatch logic, same invocation
+authorization, and same error mapping (HTTP additionally executes
+`MiddlewarePipeline`). The transport is invisible to the method body.
 
 A few client-side differences:
 

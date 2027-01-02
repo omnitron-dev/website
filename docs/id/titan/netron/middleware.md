@@ -6,16 +6,31 @@ title: "Middleware RPC"
 description: "Pembungkusan per panggilan untuk kebutuhan lintas-aspek."
 locale: "id"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "1850507527fd9815"
+canonicalSha256: "e85bbfabd38ec128"
 ---
 
 # Middleware RPC {#rpc-middleware}
 
-Middleware RPC membungkus panggilan Netron melalui HTTP. Middleware ini berjalan di sisi server, di sekitar dispatch. Gunakan untuk kebutuhan lintas-aspek yang berlaku secara seragam — pemeriksaan autentikasi, rate limiting, tracing, logging, dan metrik.
+Middleware RPC membungkus panggilan Netron melalui HTTP. Middleware ini berjalan di sisi
+server, di sekitar proses dispatch. Gunakan untuk kebutuhan lintas-aspek (*cross-cutting concerns*)
+yang berlaku secara seragam — pemeriksaan autentikasi, pembatasan laju (*rate limiting*), penelusuran (*tracing*), pencatatan log (*logging*), dan metrik.
 
-Middleware adalah **fitur transport HTTP**. Pipeline tersebut berada di `netron/transport/http/middleware/`, dan antarmuka aslinya adalah kelas `MiddlewarePipeline` (`MiddlewarePipeline` di `netron/transport/http/middleware/pipeline.ts`) — tidak ada antarmuka `INetronMiddleware` maupun metode `netron.use()`. Transport persisten (WebSocket / TCP / Unix) **tidak** menginstansiasi pipeline ini. Mereka memanggil fungsi otorisasi pemanggilan yang sama pada dispatch paket seperti yang digunakan oleh middleware autentikasi HTTP: ACL terdaftar, persyaratan metode yang dideklarasikan, dan opsi default-deny. Pembungkus pemanggilan menerima konteks otoritas yang dihasilkan. Jadi, pola-pola pada halaman ini berlaku saat Anda melayani permintaan melalui HTTP. (Tipe *context* yang agnostik terhadap transport yang digunakan di bawah ini, `NetronMiddlewareContext`, didefinisikan satu kali di `NetronMiddlewareContext` dalam `netron/transport/http/middleware/types.ts` dan digunakan kembali oleh ekstensi khusus HTTP.)
+Middleware adalah **fitur transpor HTTP**. Pipeline-nya berada di
+`netron/transport/http/middleware/`, dan permukaan API yang sebenarnya adalah kelas
+`MiddlewarePipeline` (`MiddlewarePipeline` di `netron/transport/http/middleware/pipeline.ts`) — tidak ada
+antarmuka `INetronMiddleware` maupun metode `netron.use()`.
+Transpor persisten (WebSocket / TCP / Unix) **tidak** menginstansiasi
+pipeline ini. Transpor tersebut memanggil fungsi otorisasi pemanggilan (*invocation authorization*) yang sama saat
+dispatch paket seperti yang digunakan middleware autentikasi HTTP: ACL terdaftar, persyaratan metode yang dideklarasikan,
+dan *default-deny* opsional. Pembungkus pemanggilan menerima
+konteks otoritas yang dihasilkan. Jadi, pola-pola di halaman ini berlaku saat Anda melayani permintaan
+melalui HTTP. (Tipe *konteks* agnostik-transpor yang digunakan di bawah ini,
+`NetronMiddlewareContext`, didefinisikan satu kali di
+`NetronMiddlewareContext` dalam `netron/transport/http/middleware/types.ts` dan digunakan kembali oleh ekstensi khusus HTTP.)
 
-> Jangan tertukar dengan **middleware DI**, yang membungkus resolusi container. Lihat [Middleware DI](../di/middleware.md) untuk perbedaannya.
+> Jangan tertukar dengan **middleware DI**, yang membungkus resolusi
+> kontainer. Lihat [Middleware DI](../di/middleware.md) untuk mengetahui
+> perbedaannya.
 
 ## Fungsi middleware {#the-middleware-function}
 
@@ -38,21 +53,31 @@ const timing: MiddlewareFunction = async (ctx, next) => {
 `ctx` (`NetronMiddlewareContext`) membawa:
 
 - `peer` — `LocalPeer | RemotePeer` yang menangani panggilan.
-- `serviceName` / `methodName` — apa yang sedang dipanggil.
-- `input` — input panggilan; `result` — nilai kembalian (ditetapkan di sekitar `next()`).
-- `error` — ditetapkan jika dispatch melempar error.
-- `metadata` — `Map<string, unknown>` untuk data per panggilan; konteks autentikasi dan header otorisasi berada di sini (`ctx.metadata.get('authContext')`).
+- `serviceName` / `methodName` — layanan dan metode yang sedang dipanggil.
+- `input` — input panggilan; `result` — nilai kembalian (diatur di sekitar `next()`).
+- `error` — diatur jika dispatch melempar galat (*throw*).
+- `metadata` — `Map<string, unknown>` untuk data per panggilan; konteks
+  autentikasi dan header otorisasi berada di sini
+  (`ctx.metadata.get('authContext')`).
 - `timing` — `{ start, middlewareTimes }`.
-- `signal` / `deadline` — `AbortSignal` opsional dan batas waktu pemanggilan `performance.now()` lokal yang dibagikan dengan `getCurrentInvocationContext()`.
-- `skipRemaining` — tetapkan `true` untuk memotong jalur (*short-circuit*) sisa tahap saat ini.
+- `signal` / `deadline` — `AbortSignal` opsional dan batas waktu pemanggilan `performance.now()`
+  lokal yang dibagikan dengan `getCurrentInvocationContext()`.
+- `skipRemaining` — atur ke `true` untuk menghentikan (*short-circuit*) sisa tahapan.
 
-`HttpMiddlewareContext` yang spesifik untuk HTTP memperluas ini dengan `request`, `response`, `route`, `params`, `query`, `body`, `cookies`.
+`HttpMiddlewareContext` yang khusus HTTP memperluasnya dengan `request`,
+`response`, `route`, `params`, `query`, `body`, dan `cookies`.
 
-`next()` memanggil middleware berikutnya (atau dispatch). Fungsi ini mengembalikan `Promise<void>` — tidak ada nilai hasil untuk dikembalikan; baca/tulis `ctx.result` sebagai gantinya.
+`next()` hanya memanggil middleware berikutnya di dalam **tahapan yang sama** —
+`HttpServer` mengeksekusi `PRE_PROCESS`, `PRE_INVOKE`, dispatch metode,
+`POST_INVOKE`, `POST_PROCESS`, dan `ERROR` sebagai lintasan pipeline yang terpisah, sehingga
+`next()` tidak pernah membungkus dispatch metode. Fungsi ini mengembalikan `Promise<void>` (untuk muatan respons HTTP,
+`HttpServer` melakukan serialisasi terhadap `(ctx as { output?: unknown }).output`,
+bukan `ctx.result`).
 
 ## Mendaftarkan middleware {#registering-middleware}
 
-Middleware didaftarkan pada `MiddlewarePipeline` milik server HTTP (`httpServer.globalPipeline`), bukan pada `Netron`. Pipeline mengekspos:
+Middleware didaftarkan pada `MiddlewarePipeline` milik server HTTP
+(`httpServer.globalPipeline`), bukan pada `Netron`. Pipeline menyediakan:
 
 ```typescript
 pipeline.use(fn, config?, stage?);                    // global
@@ -60,66 +85,91 @@ pipeline.useForService('users@1.0.0', fn, config?);   // one service
 pipeline.useForMethod('users@1.0.0', 'findById', fn); // one method
 ```
 
-Setiap pendaftaran menerima `MiddlewareConfig` opsional (`{ name, priority?, condition?, onError?, services?, methods? }`) dan `MiddlewareStage`. Dalam praktiknya, server HTTP merangkai bawaannya sendiri (request-id, ekstraksi token, `NetronAuthMiddleware`); kode bootstrap aplikasi menambahkan middleware kustom di tempat ia mengonstruksi transport.
+Setiap pendaftaran menerima `MiddlewareConfig` opsional
+(`{ name, priority?, condition?, onError?, services?, methods? }`) dan
+sebuah `MiddlewareStage`. Dalam praktiknya, server HTTP merangkai bawaannya sendiri
+(request-id, ekstraksi token, serta `NetronAuthMiddleware`);
+kode bootstrap aplikasi menambahkan middleware kustom di tempat ia mengonstruksi
+transpor.
 
-## Tahap dan urutan {#stages-and-order}
+## Tahapan dan urutan {#stages-and-order}
 
-Pipeline berjalan dalam lima **tahap** (`MiddlewareStage`), dan di dalam suatu tahap, middleware diurutkan berdasarkan `priority` (angka lebih rendah berjalan lebih dulu, default `100`):
+Pipeline berjalan dalam lima **tahapan** (`MiddlewareStage`), dan di dalam sebuah
+tahapan, middleware diurutkan berdasarkan `priority` (nilai lebih kecil berjalan lebih dulu, default
+`100`):
 
 ```
 PRE_PROCESS → PRE_INVOKE → [dispatch] → POST_INVOKE → POST_PROCESS
                                                           ↘ ERROR (on throw)
 ```
 
-- **`PRE_PROCESS`** — paling awal; server HTTP mendaftarkan request-id dan ekstraksi token di sini.
-- **`PRE_INVOKE`** — sebelum metode berjalan; autentikasi/otorisasi (`NetronAuthMiddleware`), rate limiting, dan validasi ditempatkan di sini.
-- **`POST_INVOKE` / `POST_PROCESS`** — setelah dispatch; pembentukan respons, kompresi, dan logging.
-- **`ERROR`** — berjalan ketika suatu tahap melempar error.
+- **`PRE_PROCESS`** — paling awal; server HTTP mendaftarkan request-id
+  dan ekstraksi token di sini.
+- **`PRE_INVOKE`** — sebelum metode berjalan; autentikasi/otorisasi
+  (`NetronAuthMiddleware`), pembatasan laju, dan validasi ditempatkan di sini.
+- **`POST_INVOKE` / `POST_PROCESS`** — setelah dispatch; pembentukan
+  respons, kompresi, dan pencatatan log.
+- **`ERROR`** — berjalan saat suatu tahapan melempar galat.
 
-Tempatkan pemeriksaan yang lebih ringan sebelum yang lebih berat (misalnya pencarian rate-limit sebelum parsing yang berat) dengan memberikannya `priority` yang lebih rendah.
+Tempatkan pemeriksaan yang lebih ringan sebelum pemeriksaan yang lebih berat (pencarian batas laju sebelum
+penguraian yang berat) dengan memberinya nilai `priority` yang lebih rendah.
 
 ## Middleware kustom — pengukuran waktu {#a-custom-middleware--timing}
 
 ```typescript
 import { type MiddlewareFunction, MiddlewareStage } from '@omnitron-dev/titan/netron/transport/http/middleware';
 
-const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
-  const t0 = performance.now();
-  try {
-    await next();
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'ok',
-    }, performance.now() - t0);
-  } catch (e) {
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'error',
-    }, performance.now() - t0);
-    throw e;
-  }
+// Because each MiddlewareStage runs as a separate pass (next() does not wrap
+// dispatch), measure end-to-end call duration using ctx.timing.start across
+// POST_INVOKE (success) and ERROR (failure):
+const recordSuccessTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'ok',
+  }, performance.now() - ctx.timing.start);
+  await next();
 };
 
-pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
+const recordErrorTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'error',
+  }, performance.now() - ctx.timing.start);
+  await next();
+};
+
+pipeline.use(recordSuccessTiming, { name: 'timing-ok', priority: 5 }, MiddlewareStage.POST_INVOKE);
+pipeline.use(recordErrorTiming,   { name: 'timing-err', priority: 5 }, MiddlewareStage.ERROR);
 ```
 
-Titan juga menyediakan factory middleware siap pakai pada `NetronBuiltinMiddleware` dan `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
+Titan juga menyediakan *factory* middleware siap pakai pada `NetronBuiltinMiddleware`
+dan `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
 
 | Namespace | Helper middleware siap pakai |
 | --- | --- |
-| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (ditambah alias `*Middleware`) |
+| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (beserta alias `*Middleware`) |
 | `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
 ## Kebijakan per metode melalui dekorator {#per-method-policy-via-decorators}
 
-Dekorator metode (`@Auth`, `@RateLimit`, `@Cache`) dari `@omnitron-dev/titan/decorators` **bukanlah** kelas middleware — mereka menempelkan `reflect-metadata` ke metode (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
+Dekorator metode (`@Auth`, `@RateLimit`, `@Cache`) dari
+`@omnitron-dev/titan/decorators` **bukanlah** kelas middleware — dekorator ini menempelkan
+`reflect-metadata` ke metode (`METHOD_AUTH`, `METHOD_RATE_LIMIT`,
+`METHOD_CACHE`).
 
-- **`@Auth` (dan `@Public({ auth })`)** DITERAPKAN secara otomatis oleh middleware autentikasi HTTP Netron dan oleh jalur dispatch inline pada WebSocket / TCP / Unix.
-- **`@RateLimit` dan `@Cache` dari `@omnitron-dev/titan/decorators`** hanya melampirkan metadata di `v0.4.48` — dispatcher Netron **tidak** menerapkannya secara otomatis. Untuk rate limiting per metode, gunakan `@RateLimit` dari [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) atau `BuiltInPolicies.rateLimit` di dalam `@Auth({ policies })`; untuk kuota permintaan di seluruh listener, konfigurasikan `TransportRequestLimiter` / `options.rateLimit` pada server transport.
+- **`@Auth` (dan `@Public({ auth })`)** DITERAPKAN secara otomatis oleh
+  middleware autentikasi HTTP Netron dan oleh jalur dispatch sebaris (*inline*) pada WebSocket / TCP / Unix.
+- **`@RateLimit` dan `@Cache` dari `@omnitron-dev/titan/decorators`** hanya
+  melampirkan metadata di `v0.4.48` — dispatcher Netron **tidak**
+  menerapkannya secara otomatis. Untuk pembatasan laju per metode, gunakan `@RateLimit`
+  dari [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) atau
+  `BuiltInPolicies.rateLimit` di dalam `@Auth({ policies })`; untuk anggaran permintaan
+  di seluruh listener, konfigurasikan `TransportRequestLimiter` / `options.rateLimit` pada
+  server transpor.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -131,11 +181,14 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async dangerousOp() { /* … */ }
 ```
 
-Kebijakan otorisasi juga dapat dinyatakan secara inline pada `@Public` itu sendiri (`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
+Kebijakan otorisasi juga dapat dinyatakan secara sebaris pada `@Public` itu sendiri
+(`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
 
 ## Membatasi cakupan middleware ke metode tertentu {#scoping-middleware-to-specific-methods}
 
-Tidak ada dekorator `@Skip`. Untuk membatasi (atau mengecualikan) middleware, gunakan filter pendaftaran pada `MiddlewareConfig` — `services` / `methods` (daftar string atau `RegExp`) dan `condition`:
+Tidak ada dekorator `@Skip`. Untuk membatasi (atau mengecualikan) middleware, gunakan
+filter pendaftaran pada `MiddlewareConfig` — `services` /
+`methods` (daftar string atau `RegExp`) dan `condition`:
 
 ```typescript
 pipeline.use(authMiddleware, {
@@ -144,63 +197,84 @@ pipeline.use(authMiddleware, {
 });
 ```
 
-Middleware autentikasi bawaan (`createAuthMiddleware` / `NetronAuthMiddleware`) juga menerima opsi `skipServices` / `skipMethods` (`AuthMiddlewareOptions`), dan middleware mana pun dapat menetapkan `ctx.skipRemaining` untuk memotong jalur sisa tahapnya (dipatuhi oleh pipeline pada `ctx.skipRemaining` di `MiddlewarePipeline`).
+Middleware autentikasi bawaan (`createAuthMiddleware` /
+`NetronAuthMiddleware`) juga menerima
+opsi `skipServices` / `skipMethods` (`AuthMiddlewareOptions`), dan setiap
+middleware dapat mengatur `ctx.skipRemaining` untuk menghentikan (*short-circuit*) sisa
+tahapannya (dihormati oleh pipeline pada `ctx.skipRemaining` di `MiddlewarePipeline`).
 
 ## Memodifikasi permintaan {#modifying-the-request}
 
-Middleware dapat memutasi `ctx.input` sebelum memanggil `next()` — misalnya, menormalisasi input atau menyuntikkan data turunan:
+Pada `v0.4.48`, `HttpServer.invokeMethod` memvalidasi `message.input` setelah
+`PRE_PROCESS` dan `PRE_INVOKE`, menimpa `ctx.input`, dan meneruskan muatan yang telah divalidasi
+ke handler layanan — sehingga memodifikasi `ctx.input` di dalam middleware **tidak** akan
+sampai ke metode layanan. Untuk meneruskan data turunan per permintaan ke bagian pipeline
+berikutnya, lampirkan ke `ctx.metadata`; untuk menormalisasi atau memangkas argumen RPC,
+terapkan skema Zod `.transform(...)` pada kontrak atau lakukan normalisasi di dalam
+handler:
 
 ```typescript
-const trim: MiddlewareFunction = async (ctx, next) => {
-  if (Array.isArray(ctx.input)) {
-    ctx.input = ctx.input.map(a => typeof a === 'string' ? a.trim() : a);
-  }
+const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
+  ctx.metadata.set('receivedAt', Date.now());
   await next();
 };
-```
 
-Lakukan mutasi seperlunya saja. Validasi per metode lebih cocok untuk aturan konten; middleware sebaiknya menangani transformasi lintas-aspek (normalisasi, pemangkasan spasi/trimming, konversi ke bentuk kanonik).
+pipeline.use(attachRequestMeta, { name: 'request-meta' }, MiddlewareStage.PRE_INVOKE);
+```
 
 ## Memodifikasi respons {#modifying-the-response}
 
-`next()` menjalankan dispatch dan mengisi `ctx.result`; ubah nilainya setelah itu:
+Daftarkan middleware pembentuk respons di `MiddlewareStage.POST_INVOKE` (atau
+`POST_PROCESS`). `HttpServer` melakukan serialisasi terhadap `(ctx as { output?: unknown }).output`
+ke dalam respons HTTP (bukan `ctx.result`):
 
 ```typescript
 const stamp: MiddlewareFunction = async (ctx, next) => {
-  await next();
-  if (typeof ctx.result === 'object' && ctx.result !== null) {
-    ctx.result = { ...ctx.result, _serverTimeMs: Date.now() };
+  const httpCtx = ctx as { output?: unknown };
+  if (typeof httpCtx.output === 'object' && httpCtx.output !== null) {
+    httpCtx.output = { ...httpCtx.output, _serverTimeMs: Date.now() };
   }
+  await next();
 };
+
+pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 ```
 
 Berguna untuk amplop respons (*response envelope*), penandaan versi, dan penyensoran data (*redaction*).
 
-## Intersepsi error {#error-interception}
+## Intersepsi galat {#error-interception}
 
-Error dispatch muncul sebagai lemparan (*throw*) dari `next()` (dan juga ditetapkan pada `ctx.error`). Pola yang umum digunakan:
+Karena `PRE_INVOKE` selesai sebelum dispatch, `try { await next(); } catch`
+di dalam `PRE_INVOKE` tidak menangkap galat yang dilempar handler. Sebaliknya, `HttpServer` menetapkan
+`TitanError` yang tertangkap ke `ctx.error` dan menjalankan `MiddlewareStage.ERROR` untuk
+pencatatan log, metrik, dan peringatan (respons HTTP tetap diformat dari
+`TitanError` asli yang tertangkap, sehingga `MiddlewareStage.ERROR` mengamati galat alih-alih
+memetakan ulang isi respons di `v0.4.48`):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
 
-const mapErrors: MiddlewareFunction = async (ctx, next) => {
-  try {
-    await next();
-  } catch (e) {
-    if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
-      // Convert framework NOT_FOUND error to project-specific shape.
-      throw new ProjectNotFoundError(e.message, { /* … */ });
-    }
-    throw e;
+const observeErrors: MiddlewareFunction = async (ctx, next) => {
+  if (ctx.error instanceof TitanError && ctx.error.code === ErrorCode.NOT_FOUND) {
+    logger.warn({ service: ctx.serviceName, method: ctx.methodName }, ctx.error.message);
   }
+  await next();
 };
-```
 
-Hindari menelan error secara diam-diam. Error yang ditekan oleh middleware menjadi kegagalan senyap; klien melihat respons sukses yang tidak memiliki hasil sebenarnya.
+pipeline.use(observeErrors, { name: 'observe-errors' }, MiddlewareStage.ERROR);
+```
 
 ## Anti-pola {#anti-patterns}
 
-- **Memanggil `next()` lebih dari sekali.** Hasilnya tidak terdefinisi. Sebagian middleware dalam rantai akan berjalan dua kali; klien mungkin menerima dua respons atau respons yang rusak.
-- **Melewatkan `next()` berdasarkan suatu kondisi.** Jika Anda melewati eksekusi metode, Anda harus menghasilkan nilai kembalian. Melewati eksekusi adalah pola yang tepat untuk middleware caching (mengembalikan nilai dari cache); untuk guard, lemparkan error sebagai gantinya.
-- **Pekerjaan asinkron yang berjalan lama.** Setiap middleware memperpanjang durasi panggilan. Jaga agar middleware tetap cepat atau jalankan secara asinkron setelah `next()` kembali (misalnya logging asinkron).
-- **Berbagi state antar middleware melalui variabel global.** Gunakan `ctx.metadata` — properti ini bersifat per panggilan dan terisolasi.
+- **Memanggil `next()` lebih dari sekali.** Hasilnya tidak terdefinisi.
+  Sebagian middleware dalam rantai akan berjalan dua kali; klien dapat menerima
+  dua respons atau respons yang rusak.
+- **Melewati `next()` berdasarkan suatu kondisi.** Jika Anda memotong jalur (*bypass*)
+  metode, Anda harus menghasilkan nilai kembalian. Memotong jalur adalah pola
+  yang tepat untuk middleware caching (mengembalikan nilai dari cache); untuk
+  penjaga (*guard*), lempar galat saja.
+- **Pekerjaan asinkron berdurasi lama.** Setiap middleware memperpanjang durasi
+  panggilan. Jaga agar middleware tetap cepat atau jalankan secara asinkron setelah
+  `next()` kembali (misalnya pencatatan log asinkron).
+- **Berbagi state antar-middleware melalui variabel global.** Gunakan
+  `ctx.metadata` — sifatnya per panggilan dan terisolasi.

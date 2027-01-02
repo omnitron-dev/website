@@ -24,19 +24,22 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
-      REDIS_URL:    redis://redis:6379
-      JWT_SECRET:    ${JWT_SECRET}
-      OMNITRON_HOME: /var/lib/omnitron   # persistent controller state directory
+      DATABASE_URL:          postgres://platform:${DB_PASS}@postgres:5432/platform
+      OMNITRON_DATABASE_URL: postgres://platform:${DB_PASS}@postgres:5432/platform
+      REDIS_URL:             redis://redis:6379
+      JWT_SECRET:            ${JWT_SECRET}
+      OMNITRON_HOME:         /var/lib/omnitron   # persistent controller state directory
     volumes:
       - omnitron-data:/var/lib/omnitron
     ports:
       - '3001:3001'      # api HTTP (per-app Netron transport)
-      - '9801:9801'      # daemon Netron HTTP RPC
+      # Daemon RPC (9801) binds 127.0.0.1 by default; only publish '9801:9801'
+      # after rotating the seeded admin password and setting "host": "0.0.0.0"
+      # in /var/lib/omnitron/config.json.
     depends_on:
       postgres: { condition: service_healthy }
       redis:    { condition: service_healthy }
-    command: ['omnitron', 'up', '--foreground']
+    command: ['pnpm', 'omnitron', 'up', '--foreground', '--master', '--no-infra']
 
   postgres:
     image: postgres:16-alpine
@@ -144,7 +147,7 @@ ENV NODE_ENV=production OMNITRON_HOME=/var/lib/omnitron
 EXPOSE 3001 9801 9802 9803
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["pnpm", "omnitron", "up", "--foreground"]
+CMD ["pnpm", "omnitron", "up", "--foreground", "--master", "--no-infra"]
 ```
 
 Key choices:
@@ -193,7 +196,7 @@ loss is catastrophic. The rest can be reconstructed.
 docker compose exec postgres pg_dumpall -U platform > backup.sql
 
 # Or use the built-in:
-docker compose exec app omnitron backup create
+docker compose exec app pnpm omnitron backup create
 ```
 
 ## Build + ship {#build--ship}
@@ -288,7 +291,7 @@ For zero-downtime worker replacement without restarting the container, target a
 specific bootstrap-mode app with `omnitron reload <app>`:
 
 ```bash
-docker compose exec app omnitron reload my-api
+docker compose exec app pnpm omnitron reload my-api
 ```
 
 Passing a specific `<app>` invokes `reloadApp`, which performs a rolling worker

@@ -1,30 +1,30 @@
 ---
 id: "zh-tw/titan/modules/health"
 slug: "/zh-tw/docs/titan/modules/health"
-title: "titan-health 健康檢查"
-description: "公開存活（liveness）與就緒（readiness）探針，並解讀已設定健康指標的檢查結果。"
+title: "titan-health 健康檢查模組"
+description: "公開存活與就緒探針，並解讀已設定健康指標的檢查結果。"
 locale: "zh-tw"
 canonicalId: "titan/modules/health"
-canonicalSha256: "7c08d408e23b9801"
+canonicalSha256: "279ca078de5a8eed"
 ---
 
 # titan-health {#titan-health}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-health</span>
 
-集中式健康檢查系統，提供內建指標（記憶體、事件迴圈、磁碟、資料庫、Redis）、Kubernetes 風格的探針（存活、就緒、完整檢查）、TTL 快取、具逾時保護的執行機制，以及用於遠端檢視的 Netron RPC 端點。
+集中式健康檢查系統，提供內建指標（記憶體、事件迴圈、磁碟、資料庫、Redis）、Kubernetes 風格探針（live、ready、full）、TTL 快取、具逾時保護的執行機制，以及用於遠端檢視的 Netron RPC 端點。
 
 ```bash
 pnpm add @omnitron-dev/titan-health
 ```
 
-## 使用時機 {#when-you-need-it}
+## 適用情境 {#when-you-need-it}
 
-- **Kubernetes 存活／就緒探針。** 區分「處理程序是否存活」、「是否準備好接收流量」以及「所有相依服務是否皆正常運作」。
-- **維運人員儀表板。** 透過單一端點回傳各個指標的狀態，供網頁主控台／CLI 呈現。
-- **就緒決策。** 輪詢 `isReady()` 或 `check()`，讓您的主機或協調器（orchestrator）依據結果採取行動。此模組不提供 `health:changed` 事件。
+- **Kubernetes 存活 / 就緒探針（liveness / readiness probes）。** 區分「行程是否存活」、「是否已就緒可接收流量」以及「所有相依服務是否正常運作」。
+- **維運人員儀表板。** 透過單一端點回傳各個指標的狀態，供 Web 主控台或 CLI 呈現。
+- **就緒狀態決策。** 輪詢 `isReady()` 或 `check()`，讓主機或編排器依據結果採取行動。此模組不會發出 `health:changed` 事件。
 
-## 快速開始 {#quickstart}
+## 快速入門 {#quickstart}
 
 ```typescript
 import { TitanHealthModule } from '@omnitron-dev/titan-health';
@@ -52,12 +52,12 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-透過 `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` 進行非同步設定（請注意，`enableRpcService` 會在 `useFactory` 執行前的模組註冊階段進行評估；`HealthModule` 亦同時匯出作為 `TitanHealthModule` 的別名）。
+透過 `forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` 進行非同步設定（請注意，`enableRpcService` 會在 `useFactory` 執行前於模組註冊階段評估；此外，`HealthModule` 亦作為 `TitanHealthModule` 的別名匯出）。
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
 | 選項 | 型別 | 預設值 |
-| ---------------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| --- | --- | --- |
 | `enableMemoryIndicator` | `boolean` | `true` |
 | `enableEventLoopIndicator` | `boolean` | `true` |
 | `enableDiskIndicator` | `boolean` | `false` |
@@ -65,21 +65,21 @@ class AppModule {}
 | `databaseConnection` | `{ execute?, raw?, query? }` | — |
 | `enableRedisIndicator` | `boolean` | `false` |
 | `redisClient` | `{ ping(), info?, status?, isReady? }` | — |
-| `timeout` | `number`（ms） | `5_000` |
+| `timeout` | `number`（毫秒） | `5_000` |
 | `enableCaching` | `boolean` | `false` |
-| `cacheTtl` | `number`（ms） | `1_000` |
+| `cacheTtl` | `number`（毫秒） | `1_000` |
 | `enableRpcService` | `boolean` — 公開 Netron RPC | `true` |
-| `detailRpcRoles` | 用於詳細 Netron 呼叫的非空角色陣列（支援於 `forRoot` 傳入，以及從 `forRootAsync` 的 `useFactory` 回傳） | 未設定 |
+| `detailRpcRoles` | 用於存取詳細 Netron 呼叫的非空角色清單（支援透過 `forRoot` 傳入，亦可由 `forRootAsync` 的 `useFactory` 回傳） | 未設定 |
 | `version` | `string` | — |
 | `isGlobal` | `boolean` | `false` |
 | `indicators` | `Array<new (...args) => IHealthIndicator>` — 自訂指標類別 | — |
 | `memoryThresholds` | `{ heapDegradedThreshold, heapUnhealthyThreshold }`（0..1 比例） | — |
-| `eventLoopThresholds` | `{ lagDegradedThreshold, lagUnhealthyThreshold }`（ms） | — |
+| `eventLoopThresholds` | `{ lagDegradedThreshold, lagUnhealthyThreshold }`（毫秒） | — |
 | `diskThresholds` | `DiskThresholds` | — |
 | `databaseOptions` | `DatabaseIndicatorOptions` | — |
 | `redisOptions` | `RedisIndicatorOptions` | — |
 
-## `HealthService` — API {#healthservice--the-api}
+## `HealthService` API {#healthservice--the-api}
 
 ```typescript
 import { HEALTH_SERVICE_TOKEN, type HealthService } from '@omnitron-dev/titan-health';
@@ -98,43 +98,43 @@ class AdminService {
 ### 彙總健康狀態 {#aggregate-health}
 
 | 方法 | 回傳值 | 使用情境 |
-| ------------------------------- | ------------------------------------------------ | --------------------------------------- |
+| --- | --- | --- |
 | `check()` | `Promise<HealthCheckResult>`（完整報告） | `/healthz` 完整 JSON |
 | `isHealthy()` | `Promise<boolean>` | 一般檢查 |
 | `isAlive()` | `Promise<boolean>` | Kubernetes **存活（liveness）**探針 |
 | `isReady()` | `Promise<boolean>` | Kubernetes **就緒（readiness）**探針 |
 | `checkOne(name)` | `Promise<HealthIndicatorResult>` | 單一指標檢視 |
-| `getUptime()` | `number`（ms） | 維運指標 |
+| `getUptime()` | `number`（毫秒） | 維運指標 |
 | `invalidateCache()` | `void` | 強制重新檢查（略過 TTL 快取） |
 
-### 指標註冊表 {#indicator-registry}
+### 指標登錄管理 {#indicator-registry}
 
 | 方法 | 用途 |
-| ------------------------------------- | ------------------------------------------------ |
-| `registerIndicator(indicator)` | 在執行時期新增指標 |
-| `unregisterIndicator(name)` | 移除 |
-| `getIndicators()` | 所有已註冊的名稱 |
-| `getIndicator(name)` | 依名稱查詢 |
-| `hasIndicator(name)` | 存在性檢查 |
-| `getIndicatorCount()` | 數量 |
-| `clearIndicators()` | 移除全部 |
+| --- | --- |
+| `registerIndicator(indicator)` | 於執行時期新增指標 |
+| `unregisterIndicator(name)` | 移除指標 |
+| `getIndicators()` | 取得所有已登錄的指標名稱 |
+| `getIndicator(name)` | 依名稱查詢指標 |
+| `hasIndicator(name)` | 檢查指標是否存在 |
+| `getIndicatorCount()` | 取得指標數量 |
+| `clearIndicators()` | 移除所有指標 |
 
 ## 內建指標 {#built-in-indicators}
 
-| 類別 | 檢查內容 |
-| ------------------------------ | --------------------------------------------------------------- |
-| `MemoryHealthIndicator` | 堆積記憶體使用量相對於 `heapDegradedThreshold` / `heapUnhealthyThreshold` |
-| `EventLoopHealthIndicator` | 事件迴圈延遲（ms） |
+| 類別 | 檢查項目 |
+| --- | --- |
+| `MemoryHealthIndicator` | 堆積記憶體使用量相對於 `heapDegradedThreshold` / `heapUnhealthyThreshold` 的比例 |
+| `EventLoopHealthIndicator` | 事件迴圈延遲（毫秒） |
 | `DiskHealthIndicator` | 可用磁碟空間 |
-| `DatabaseHealthIndicator` | 透過 `execute`/`raw`/`query` 檢查資料庫連線；`check(signal?)` 會遵循指標逾時與 `HealthService` 中止訊號，並依用戶端實例隔離未完成的擱置探測 |
-| `RedisHealthIndicator` | 透過 `.ping()`（以及選用的 `INFO memory`）檢查 Redis 連線；`check(signal?)` 會遵循指標逾時與 `HealthService` 中止訊號，並分別追蹤 `PING` 與 `INFO` |
-| `CompositeHealthIndicator` | 結合多個指標並採用最差狀態優先（worst-status wins）策略 |
+| `DatabaseHealthIndicator` | 透過 `execute` / `raw` / `query` 檢查資料庫連線能力；`check(signal?)` 會遵循指標逾時與 `HealthService` 中止訊號，並依用戶端隔離尚未結束的棄置探測 |
+| `RedisHealthIndicator` | 透過 `.ping()`（以及選用的 `INFO memory`）檢查 Redis 連線能力；`check(signal?)` 會遵循指標逾時與 `HealthService` 中止訊號，並分開追蹤 `PING` 與 `INFO` |
+| `CompositeHealthIndicator` | 合併多個指標，採用最差狀態優先（worst-status wins）原則 |
 
-當資料庫或 Redis 驅動程式探測逾時或被中止，且底層驅動程式的 Promise 尚未結束（settled）時，`DatabaseHealthIndicator` 與 `RedisHealthIndicator` 會依用戶端實例隔離該次已放棄的呼叫：後續針對該指標與用戶端的檢查會立即以 `status: 'unhealthy'`（`'A previous health check is still pending'`）快速失敗，而不會堆積重複的查詢。切換為替代用戶端即可立即恢復，且 `RedisHealthIndicator` 會將 `INFO memory` 與 `PING` 分開追蹤，因此卡住的 `INFO` 絕不會阻礙存活偵測的 ping。若驅動程式永久卡死，仍需仰賴驅動程式層級的逾時設定或更換用戶端。
+當資料庫或 Redis 驅動程式探測在底層驅動程式 Promise 尚未結算時發生逾時或遭到中止，`DatabaseHealthIndicator` 與 `RedisHealthIndicator` 會依據個別用戶端執行個體隔離這筆已棄置的呼叫：後續針對該指標與該用戶端的檢查會立即失敗，回傳 `status: 'unhealthy'`（`'A previous health check is still pending'`），以避免重複查詢不斷堆積。切換至替代用戶端執行個體即可立即恢復正常；此外，`RedisHealthIndicator` 會將 `INFO memory` 與 `PING` 分開追蹤，因此即使 `INFO` 停滯，也絕不會阻擋存活 ping。不過，若驅動程式本身永久卡住，仍需依賴驅動程式層級的逾時設定或更換用戶端。
 
 ## 自訂指標 {#custom-indicators}
 
-對於具有相依項目的檢查，請建構指標並註冊該實例：
+若檢查項目帶有相依性，請自行建構指標並登錄該執行個體：
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -158,7 +158,7 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` 與 `forFeature([...])` 會在不帶引數的情況下呼叫指標建構函式；它們不會透過依賴注入（DI）來解析建構函式的相依項目。請僅針對無引數的指標使用這些選項。由其他套件（例如通知套件）匯出的指標也必須明確註冊。
+`forRoot({ indicators: [...] })` 與 `forFeature([...])` 在呼叫指標建構函式時不會傳入任何引數；它們不會透過依賴注入（DI）解析建構函式的相依項目。這些選項僅適用於無引數建構函式的指標。由其他套件（例如通知模組）匯出的指標也必須明確登錄。
 
 ## 彙總規則 {#aggregation-rule}
 
@@ -176,10 +176,10 @@ flowchart LR
 ```
 
 - 全部為 `healthy` → `healthy`
-- 任一為 `degraded` 且無 `unhealthy` → `degraded`
+- 任一為 `degraded` 且沒有 `unhealthy` → `degraded`
 - 任一為 `unhealthy` → `unhealthy`
 
-## Kubernetes 探針 — 常見接線方式 {#kubernetes-probes--typical-wiring}
+## Kubernetes 探針 — 典型接線方式 {#kubernetes-probes--typical-wiring}
 
 ```yaml
 livenessProbe:
@@ -193,11 +193,11 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-應用程式必須自行提供這些 HTTP 路由；此模組不會開啟 HTTP 伺服器。`/healthz` → `isAlive()`；`/readyz` → `isReady()`。詳細的 JSON 報告通常會透過 `/healthz/full` 或 Netron RPC 端點提供。
+應用程式必須自行提供這些 HTTP 路由；此模組不會開啟任何 HTTP 伺服器。`/healthz` → `isAlive()`；`/readyz` → `isReady()`。詳細的 JSON 報告通常會透過 `/healthz/full` 或 Netron RPC 端點提供。
 
 ## `HealthRpcService` {#healthrpcservice}
 
-當 `enableRpcService: true`（預設值）時，會自動註冊一個 Netron 服務：
+當 `enableRpcService: true`（預設值）時，系統會自動登錄一個 Netron 服務：
 
 ```typescript
 const healthSvc = await client.queryInterface<HealthRpcService>('Health@1.0.0');
@@ -207,20 +207,20 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-將 `detailRpcRoles: ['viewer', 'operator', 'admin']` 傳入 `forRoot`，或從 `forRootAsync` 的工廠函式回傳，即可保護 `check`、`checkIndicator`、`listIndicators`、`uptime` 與 `isHealthy`。套用此原則後，匿名的 `live` 與 `ready` 探針（以及精簡的匿名 `check()`）將僅包含狀態與量測時間戳記（`result.timestamp.toISOString()`，保留快取的量測時間而非回應格式化的時間）。每次模組註冊皆擁有各自獨立的原則。當省略此選項時，模組會維持原有的公開診斷資訊行為。Omnitron 會明確設定其控制平面讀取角色，包含其通過驗證的服務身分識別。
+將 `detailRpcRoles: ['viewer', 'operator', 'admin']` 傳入 `forRoot`，或從 `forRootAsync` 工廠函式回傳此設定，即可保護 `check`、`checkIndicator`、`listIndicators`、`uptime` 與 `isHealthy`。套用此原則後，僅有 `live` 與 `ready` 保持匿名存取（`check` 會拒絕匿名呼叫端）：`ready()`（以及已授權的 `check()`）會回傳 `result.timestamp.toISOString()`（保留快取的量測時間，而非回應格式化時間），而 `live()` 則會回傳 `new Date().toISOString()`。每個模組註冊皆擁有各自獨立的原則。若省略此選項，模組會維持既有的公開診斷存取權限。Omnitron 會明確設定其控制平面讀取角色，包含其已驗證的服務身分。
 
 ## TTL 快取 {#ttl-caching}
 
-設定 `enableCaching: true` 與 `cacheTtl > 0`（例如 `1000` ms），即可在該 TTL 期間內重複使用已完成的報告，**並且**在目前作用中的快取世代內合併並發的進行中讀取作業：
+將 `enableCaching: true` 與 `cacheTtl > 0`（例如 `1000` 毫秒）搭配設定，即可在該 TTL 期間重複使用已完成的報告，**並**在作用中的快取世代內合併並行進行中的讀取請求：
 
-- 並發的 `check()` 呼叫會共用同一份待完成的健康報告，而不會展開執行重複的指標檢查。
-- `checkOne(name)` 會與 `check()` 共用進行中的指標檢查，無須等待無關的指標完成（也不會寫入完整報告快取）。
-- `invalidateCache()`、`registerIndicator()`、`unregisterIndicator()` 與 `clearIndicators()` 會立即分離目前的快取世代：已在等待的呼叫端會以其原本的 Promise 結算，而新的呼叫端則會啟動全新的檢查，且其結果不會被過時的回應覆寫。
+- 並行的 `check()` 呼叫會共用同一份待處理的健康報告，而不會發散執行重複的指標檢查。
+- `checkOne(name)` 會與 `check()` 共用進行中的指標檢查，無需等待無關的指標完成（且不會寫入完整報告快取）。
+- `invalidateCache()`、`registerIndicator()`、`unregisterIndicator()` 與 `clearIndicators()` 會立即分離目前的快取世代：已在等待中的呼叫端會依原本的 Promise 結算，而新的呼叫端則會啟動全新的檢查，且其結果不會被過時的回覆覆寫。
 
-## Token {#tokens}
+## 注入權杖（Tokens） {#tokens}
 
-| Token |
-| --------------------------------------- |
+| 權杖 |
+| --- |
 | `HEALTH_SERVICE_TOKEN` |
 | `HEALTH_MODULE_OPTIONS_TOKEN` |
 | `HEALTH_RPC_SERVICE_TOKEN` |
@@ -232,17 +232,17 @@ await healthSvc.ready();   // ReadinessResponse
 
 ## 生命週期 {#lifecycle}
 
-此模組會直接管理指標設定；`HealthService` 本身並未嚴格綁定生命週期。RPC 服務則作為標準 Netron 公開機制的一部分進行註冊。
+此模組會直接管理指標設定；`HealthService` 本身並不嚴格綁定於生命週期。RPC 服務則作為標準 Netron 公開流程的一部分進行登錄。
 
 ## 反模式 {#anti-patterns}
 
-- **過於繁重的探針。** 指標會頻繁執行（每隔數秒一次）。請將其維持為低成本的偵測呼叫（`SELECT 1`、`PING`、`process.memoryUsage`）。
-- **將所有相依服務都視為關鍵項目。** 快取變慢並不會阻擋讀取。請對非致命的短暫異常使用 `degraded`。
-- **未設定 `timeout`。** 卡住的指標會阻塞整個探針。請設定 `timeout` ≤ 探針週期。
-- **混淆存活與就緒檢查。** 啟動緩慢 → 存活檢查失敗 → Pod 在暖機完成前就被重新啟動。務必將兩者分開。
+- **過於沉重的探測。** 指標會頻繁執行（每隔幾秒一次）。請將其維持為低成本的 ping（`SELECT 1`、`PING`、`process.memoryUsage`）。
+- **將所有相依項目都視為關鍵項目。** 快取回應變慢並不會阻斷讀取。對於非致命性的短暫異常，請使用 `degraded`。
+- **未設定 `timeout`。** 任何卡住的指標都會阻塞整個探針檢查。請設定小於或等於探針週期的 `timeout`。
+- **混用存活（liveness）與就緒（readiness）。** 啟動過慢 → 存活檢查失敗 → Pod 在暖機完成前就被重新啟動。務必將兩者分開處理。
 
 ## 延伸閱讀 {#see-also}
 
-- [應用程式／健康檢查](../application/health.md) — 概念指南
+- [應用程式 / 健康檢查](../application/health.md) — 概念指南
 - [`titan-database`](./database.mdx) — 提供 `DatabaseHealthIndicator`
-- [`titan-redis`](./redis.mdx) — 提供由 `titan-health` 唯一的 `RedisHealthIndicator` 所使用的受管 Redis 用戶端
+- [`titan-redis`](./redis.mdx) — 提供由 `titan-health` 唯一 `RedisHealthIndicator` 使用的受管 Redis 用戶端

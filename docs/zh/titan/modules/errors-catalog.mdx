@@ -6,88 +6,89 @@ title: "错误目录"
 description: "各模块抛出的错误、错误码及处理模式。"
 locale: "zh"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "3c144890d6d15b09"
+canonicalSha256: "9ee82b94d31d488f"
 ---
 
 # 错误目录 {#errors-catalog}
 
-Titan 服务可能按模块发出的错误目录、这些错误在线路上传输时携带的错误码，以及推荐的处理模式。在设计错误处理中间件或编写重试/回退逻辑时非常有用。
+按模块整理的错误目录，列出了 Titan 服务可能发出的错误、它们在网络传输中携带的错误码以及推荐的处理模式。在设计错误处理中间件或编写重试/回退逻辑时非常有用。
 
-此处的所有说明均已对照模块源码核实（通过在 `packages/titan-*/src` 中检索 `Errors.X(`、`throw new XError` 以及类声明）。
+此处的所有说明均已对照模块源码（在 `packages/titan-*/src` 中搜索 `Errors.X(`、`throw new XError` 以及类声明）完成验证。
 
 ## 两种错误形式 {#two-flavours-of-error}
 
-| 来源                                              | 形态                                                       | 传输友好 |
-| ------------------------------------------------- | ---------------------------------------------------------- | :------: |
-| 来自 `@omnitron-dev/titan/errors` 的 `Errors.X(...)` | 带有 `code: ErrorCode` 枚举的 `TitanError`                 |    ✓     |
-| 各模块专用子类                                    | `class FooError extends Error`（有时为 `TitanError`）      | 视情况而定 |
+| 来源 | 形态 | 传输友好 |
+| ----------------------------------- | --------------------------------------------------------- | :-----------: |
+| 来自 `@omnitron-dev/titan/errors` 的 `Errors.X(...)` | 带有 `code: ErrorCode` 枚举的 `TitanError` | ✓ |
+| 各模块专用子类 | `class FooError extends Error`（有时继承自 `TitanError`） | 视情况而定 |
 
-框架优先使用 `Errors` 命名空间——这些错误在通过 Netron 传输通道序列化时会保留类名和错误码。定制子类仅保留用于需要额外字段（例如 `RateLimitExceededError` 上的 `retryAfter`）以使 API 更清晰的场景。
+框架优先使用 `Errors` 命名空间——这些错误能够跨 Netron 传输层序列化，并保留类名和错误码。专用子类则保留给需要额外字段（例如 `RateLimitExceededError` 上的 `retryAfter`）以使 API 更清晰的场景。
 
 ## `ErrorCode` 速查表 {#errorcode-cheat-sheet}
 
 所有模块中最常抛出的错误码：
 
-| 错误码                | 数值  | 使用场景                         |
-| --------------------- | :---: | -------------------------------- |
-| `BAD_REQUEST`         |  400  | 调用方传入的输入无效             |
-| `UNAUTHORIZED`        |  401  | 缺少凭据或凭据无效               |
-| `FORBIDDEN`           |  403  | 已通过身份验证但无权限           |
-| `NOT_FOUND`           |  404  | 目标标识符不存在                 |
-| `CONFLICT`            |  409  | 资源状态与请求冲突               |
-| `TOO_MANY_REQUESTS`   |  429  | 超出速率限制或配额               |
-| `INTERNAL_ERROR`      |  500  | 意外错误；需排查                 |
-| `NOT_IMPLEMENTED`     |  501  | 功能开关关闭或缺少对应变体       |
-| `SERVICE_UNAVAILABLE` |  503  | 瞬态错误——下游依赖失败           |
-| `REQUEST_TIMEOUT`     |  408  | 操作超出配置的超时时间           |
-| `VALIDATION_ERROR`    |  422  | 模式校验失败                     |
+| 错误码 | 数值 | 使用场景 |
+| ----------------------------- | :-----: | ------------------------------------------ |
+| `BAD_REQUEST` | 400 | 调用方提供的输入无效 |
+| `UNAUTHORIZED` | 401 | 缺少凭据或凭据无效 |
+| `FORBIDDEN` | 403 | 已通过身份验证但无权限 |
+| `NOT_FOUND` | 404 | 目标标识符不存在 |
+| `CONFLICT` | 409 | 资源状态与请求冲突 |
+| `TOO_MANY_REQUESTS` | 429 | 超出速率限制 / 配额 |
+| `INTERNAL_ERROR` | 500 | 意外错误；需要排查 |
+| `NOT_IMPLEMENTED` | 501 | 功能开关未开启 / 缺少变体实现 |
+| `SERVICE_UNAVAILABLE` | 503 | 瞬时故障——下游依赖失败 |
+| `REQUEST_TIMEOUT` | 408 | 操作超出配置的超时时间 |
+| `VALIDATION_ERROR` | 422 | 模式校验失败 |
 
-这些错误码在线路上的行为类似于 HTTP 状态码，但与具体传输协议无关——TCP / Unix / WS / HTTP 均承载相同的错误码。
+这些错误码在网络传输上的行为类似于 HTTP 状态码，但与传输协议无关——相同的错误码可通过 TCP / Unix / WS / HTTP 传输。
 
-## 按模块统计的错误数量 {#aggregate-count-per-module}
+## 各模块错误汇总统计 {#aggregate-count-per-module}
 
 各模块最常抛出的错误：
 
-<span class="module-badge">official · @omnitron-dev/titan-*</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-*</span>
 
-| 模块                    | 最常抛出的错误                                                                      | 数量* |
-| ----------------------- | ----------------------------------------------------------------------------------- | :---: |
-| `titan-pm`              | conflict (19)、timeout (9)、notFound (9)、internal (5)、badRequest (5)、unavailable (3) |  50   |
-| `titan-database`        | badRequest (8)、notFound (6)、unavailable (4)、timeout (1)                          |  19   |
-| `titan-scheduler`       | notFound (7)、badRequest (3)、timeout (2)、conflict (2)                             |  14   |
-| `titan-events`          | timeout (3)、badRequest (3)、notFound (2)、internal (2)、tooManyRequests (1)        |  11   |
-| `titan-redis`           | notFound (5)、tooManyRequests (2)、timeout (2)、conflict (1)、badRequest (1)        |  11   |
-| `titan-health`          | internal (6)、notFound (1)、conflict (1)、badRequest (1)                            |   9   |
-| `titan-discovery`       | conflict (1)、badRequest (1)                                                        |   2   |
-| `titan-notifications`   | notFound (1)                                                                        |   1   |
-| `titan-auth`            | —（使用下方的定制子类）                                                             |   0   |
-| `titan-cache`           | —（使用下方的定制子类）                                                             |   0   |
-| `titan-lock`            | —（当 `skipOnLockFailure: false` 时 `withLock` 抛出 `Error`；通过 `FailureTracker` 追踪） |   0   |
-| `titan-mailer`          | —（定制 `MailDeliveryError`）                                                       |   0   |
-| `titan-metrics`         | —（记录并继续执行，不抛出错误）                                                     |   0   |
-| `titan-ratelimit`       | —（定制 `RateLimitExceededError`）                                                  |   0   |
-| `titan-storage`         | —（定制 `S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`S3DeleteVersionOutcomeUnknownError`） |   0   |
-| `titan-telemetry-relay` | —（中继可观测性数据；不抛出用户可见的错误）                                         |   0   |
+| 模块 | 最常抛出的错误 | 数量* |
+| --------------------- | ------------------------------------------------------- | :----: |
+| `titan-lumen` | 在文档与实时编辑 RPC 中抛出 badRequest / forbidden / notFound / conflict / internal | 157 |
+| `titan-pm` | conflict、timeout、notFound、internal、badRequest、unavailable | 49 |
+| `titan-database` | badRequest、notFound、unavailable、timeout、conflict | 27 |
+| `titan-scheduler` | notFound、badRequest、timeout、conflict | 18 |
+| `titan-redis` | notFound、tooManyRequests、timeout、conflict、badRequest | 14 |
+| `titan-health` | internal、notFound、conflict、badRequest | 10 |
+| `titan-events` | timeout、badRequest、notFound、internal、tooManyRequests | 9 |
+| `titan-discovery` | conflict (1)、badRequest (1) | 2 |
+| `titan-notifications` | notFound (1) | 1 |
+| `titan-auth` | internal（会话权威，1），以及下方的专用子类 | 1 |
+| `titan-cache` | —（抛出标准 `Error` / `RangeError` 实例） | 0 |
+| `titan-lock` | —（当 `skipOnLockFailure: false` 时 `withLock` 抛出 `Error`；通过 `FailureTracker` 追踪） | 0 |
+| `titan-mailer` | —（专用 `MailDeliveryError`） | 0 |
+| `titan-metrics` | —（在样本无效、指标类型冲突或写入失败时抛出 `TypeError` / `RangeError` / `Error`） | 0 |
+| `titan-ratelimit` | —（专用 `RateLimitExceededError`） | 0 |
+| `titan-storage` | —（专用 `S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`S3DeleteVersionOutcomeUnknownError`） | 0 |
+| `titan-telemetry-relay` | —（在 `receive()` 身份不匹配、`stop()` 后调用 `start()`、缓冲区/WAL 限制无效或 WAL 记录损坏时抛出 `Error`） | 0 |
 
-*数量统计的是源码中静态的 `throw Errors.X(...)` 调用点；每次请求的实际错误率完全取决于输入。
+*数量为源码中静态 `throw Errors.X(...)` 调用点的统计值；单次请求的实际错误率完全取决于输入。
 
-## 各模块的定制错误类 {#bespoke-error-classes-per-module}
+## 各模块专用错误类 {#bespoke-error-classes-per-module}
 
-部分模块导出了专用的 `Error` 子类，用于提供有助于编程式处理的额外字段。
+部分模块会导出专用的 `Error` 子类，用于通过额外字段辅助程序化处理。
 
 ### `titan-auth` {#titan-auth}
 
-<span class="module-badge">official · @omnitron-dev/titan-auth</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-auth</span>
 
-| 类                         | 父类                | 抛出时机                                           |
-| -------------------------- | ------------------- | -------------------------------------------------- |
-| `InvalidTokenError`        | `Error`             | JWT 校验失败（签名无效、格式错误）                 |
-| `TokenExpiredError`        | `InvalidTokenError` | 令牌的 `exp` 已过期                                |
-| `UnauthorizedError`        | `Error`             | 中间件已运行但未提供任何凭据                       |
-| `SessionRevokedAuthError`† | `Error`             | 共享会话预设检测到会话已吊销                       |
-| `InvalidTokenClaimError`†  | `Error`             | 令牌已解码，但声明（claims）不符合预期结构         |
+| 类名 | 父类 | 抛出时机 |
+| ------------------------------ | ----------------- | -------------------------------------------------------- |
+| `InvalidTokenError` | `Error` | JWT 校验失败（签名无效、格式错误） |
+| `TokenExpiredError` | `InvalidTokenError` | 令牌的 `exp` 已过期 |
+| `UnauthorizedError` | `Error` | 中间件已执行，但未提供任何凭据 |
+| `SessionRevokedAuthError`† | `Error` | 共享会话预设检测到会话已吊销 |
+| `InvalidTokenClaimError`† | `Error` | 令牌已解码，但声明（claims）不符合预期结构 |
 
-† `SessionRevokedAuthError` 和 `InvalidTokenClaimError` 从 `@omnitron-dev/titan-auth/preset/shared-session` 子路径导出，而非包根目录。其余三个为根路径导出。
+† `SessionRevokedAuthError` 和 `InvalidTokenClaimError` 从 `@omnitron-dev/titan-auth/preset/shared-session` 子路径导出，而非包根目录。其余三个为根导出。
 
 ```typescript
 import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
@@ -104,32 +105,32 @@ try {
 
 ### `titan-database` {#titan-database}
 
-<span class="module-badge">official · @omnitron-dev/titan-database</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-database</span>
 
-| 类                       | 抛出时机                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `MigrationLockError`     | 迁移无法获取咨询锁（另一个 Pod 正在运行）                                                          |
-| `MigrationChecksumError` | 迁移文件的校验和与已应用记录不匹配                                                                 |
-| `MigrationHookError`     | 在线 `afterMigration` / `afterMigrationPrefix` 钩子执行失败（`@omnitron-dev/titan-database/migration`） |
-| `SchemaReadinessError`   | `requirePostgresSchema` 检测到缺失的表、列或外键（`@omnitron-dev/titan-database/readiness`）       |
-| `LeaseLostError`         | `PostgresLeaseStore` 检测到租约过期或被抢占（`@omnitron-dev/titan-database/coordination`）         |
-| `PluginValidationError`  | Kysera 插件配置或执行被拒绝（`@omnitron-dev/titan-database/plugins`）                              |
+| 类名 | 抛出时机 |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `MigrationLockError` | 迁移无法获取咨询锁（advisory lock，另一个 Pod 正在运行） |
+| `MigrationChecksumError` | 迁移文件的校验和与已应用记录不匹配 |
+| `MigrationHookError` | 在线 `afterMigration` / `afterMigrationPrefix` 钩子执行失败（`@omnitron-dev/titan-database/migration`） |
+| `SchemaReadinessError` | `requirePostgresSchema` 检测到缺失的表、列或外键（`@omnitron-dev/titan-database/readiness`） |
+| `LeaseLostError` | `PostgresLeaseStore` 观测到租约过期或被抢占（`@omnitron-dev/titan-database/coordination`） |
+| `PluginValidationError` | Kysera 插件配置或执行被拒绝（`@omnitron-dev/titan-database/plugins`） |
 
-迁移错误表示“不要继续部署”——运维人员必须在重试前进行排查。
+迁移错误意味着“不要继续部署”——运维人员必须在重试前进行排查。
 
 ### `titan-pm` {#titan-pm}
 
-<span class="module-badge">official · @omnitron-dev/titan-pm</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-pm</span>
 
-| 类                            | 抛出时机                                         |
-| ----------------------------- | ------------------------------------------------ |
-| `PoolBackpressureError`       | 池队列已满；调用方必须退避                       |
-| `ControllerFencedError`       | 常驻所有者拒绝了过期的控制器纪元（epoch）        |
-| `HandoffBusyError`            | 另一个执行所有者交接（handoff）已在进行中        |
-| `LifecyclePreempted`          | 队列中的进程生命周期转换被抢占                   |
-| `WorkflowStageUncertainError` | 工作流阶段失败且外部副作用状态不确定             |
+| 类名 | 抛出时机 |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `PoolBackpressureError` | 池队列已满；调用方必须退避（back off） |
+| `ControllerFencedError` | 常驻所有者拒绝了过期的控制器纪元（epoch） |
+| `HandoffBusyError` | 另一个执行所有者交接（handoff）已在进行中 |
+| `LifecyclePreempted` | 排队中的进程生命周期转换被抢占 |
+| `WorkflowStageUncertainError` | 工作流阶段失败，且外部副作用状态不确定 |
 
-> `PoolBackpressureError` **未**从 `@omnitron-dev/titan-pm` 入口桶文件重新导出，因此无法从包根目录对其使用 `instanceof`——请改为通过 `error.name === 'PoolBackpressureError'` 进行类型收窄。
+> `PoolBackpressureError` **未从** `@omnitron-dev/titan-pm` 根桶文件重新导出，因此无法从包根目录对其使用 `instanceof`——请改用 `error.name === 'PoolBackpressureError'` 进行类型收窄。
 
 ```typescript
 try {
@@ -143,41 +144,41 @@ try {
 }
 ```
 
-### 其他定制错误类 {#additional-bespoke-error-classes}
+### 其他专用错误类 {#additional-bespoke-error-classes}
 
 | 包 / 子路径 | 错误类 | 含义 |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | 关停或生命周期阶段超出截止时间 |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | 停机或生命周期阶段超出截止时间 |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | 权威会话或身份存储不可达（`503`） |
-| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | 缺少或无效的行级安全（RLS）租户上下文 |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | 存在循环或无法满足的 DI 依赖图 |
-| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | 已分类的 SMTP/发件箱故障（含 `retryable` 布尔值；详细信息已脱敏） |
-| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | 诊断告警在已配置的渠道中投递失败 |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | 单次 S3 PUT 或带版本号 DELETE 的结果不明确或未收到确认；在重试或释放配额前请先对账对象/版本状态 |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | 缺失或无效的行级安全（RLS）租户上下文 |
+| `@omnitron-dev/titan/utils` | `DependencyGraphError` | `dependencyBatches()` 图校验错误（`duplicate-node` / `missing-dependency` / `cycle`）；Nexus DI 使用 `CircularDependencyError` / `DependencyNotFoundError` |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | 已分类的 SMTP/发件箱失败（含 `retryable` 布尔值及脱敏详情） |
+| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | 诊断告警通过已配置渠道投递失败 |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | 单次尝试 S3 PUT 或带版本 DELETE 结果不明确或未获确认；请在重试或释放配额前核对对象/版本状态 |
 | `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | 浏览器缺少用于多标签页选举的 Web Locks / BroadcastChannel |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-<span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-ratelimit</span>
 
-| 类                       | 抛出时机                               |
-| ------------------------ | -------------------------------------- |
+| 类名 | 抛出时机 |
+| ------------------------------ | ----------------------------------------------------------------- |
 | `RateLimitExceededError` | `enforce(key)` 拒绝请求——调用方超出限制 |
 
-该错误在其 `.result` 属性上携带一个 `IRateLimitResult`（字段嵌套在 `error.result` 下，而非直接挂在错误对象上）：
+该错误在其 `.result` 属性上携带一个 `IRateLimitResult` 对象（相关字段嵌套在 `error.result` 下，而非直接挂载在错误对象上）：
 
-| `error.result` 字段 | 类型               | 含义                           |
-| ------------------- | ------------------ | ------------------------------ |
-| `retryAfter`        | `number`（秒）     | 建议在下次尝试前的退避时间     |
-| `remaining`         | `number`           | 错误发生时的剩余可用配额       |
-| `limit`             | `number`           | 时间窗口内允许的最大请求数     |
-| `resetAt`           | `number`           | 窗口重置的 Unix 毫秒时间戳     |
+| `error.result` 字段 | 类型 | 含义 |
+| -------------------- | ------- | ------------------------------------------- |
+| `retryAfter` | `number`（秒） | 建议在下次尝试前的退避时间 |
+| `remaining` | `number` | 报错时的剩余配额 |
+| `limit` | `number` | 时间窗口内允许的最大请求数 |
+| `resetAt` | `number` | 时间窗口重置的 Unix 毫秒时间戳 |
 
-请将其作为带有 `Retry-After` 请求头（`error.result.retryAfter`）的 429 响应返回给客户端。
+请将其作为 429 响应返回给客户端，并附带 `Retry-After` 响应头（`error.result.retryAfter`）。
 
-## 各类错误的常见模式 {#common-patterns-per-error-kind}
+## 按错误类型划分的常见模式 {#common-patterns-per-error-kind}
 
-### `notFound`（404 / `NOT_FOUND`） {#notfound-404--not_found}
+### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
 
 最常被抛出的错误族。典型处理方式：
 
@@ -194,47 +195,47 @@ try {
 }
 ```
 
-抛出该错误的模块：`titan-pm`（未找到进程）、`titan-scheduler`（未找到任务）、`titan-redis`（未配置键命名空间）、`titan-database`（缺少连接名称）、`titan-health`（缺少指标名称）、`titan-discovery`（节点 ID）、`titan-events`（历史记录条目）、`titan-notifications`（模板/渠道）。
+会抛出该错误的模块：`titan-pm`（未找到进程）、`titan-scheduler`（未找到任务）、`titan-redis`（未配置键命名空间）、`titan-database`（缺少连接名称）、`titan-health`（缺少健康检查指标名称）、`titan-events`（历史记录条目）、`titan-notifications`（模板 / 通知渠道）、`titan-lumen`（文档 / 草稿 / 评审）。
 
-### `conflict`（409 / `CONFLICT`） {#conflict-409--conflict}
+### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-由于资源已存在或处于不兼容状态，状态变更被拒绝。在解决冲突之前不可重试。
+由于目标已存在或处于不兼容状态，状态变更被拒绝。在解决冲突之前不可重试。
 
-常见来源：`titan-pm`（进程已在运行）、`titan-discovery`（违反生命周期约束——`Cannot start a stopped DiscoveryService`）、`titan-health`（指标名称冲突）、`titan-scheduler`（任务已注册）、`titan-redis`（命名客户端已存在）。
+典型来源：`titan-pm`（进程已在运行）、`titan-discovery`（违反生命周期规则 —— `Cannot start a stopped DiscoveryService`）、`titan-health`（健康检查指标名称冲突）、`titan-scheduler`（任务已注册）、`titan-redis`（命名客户端已存在）。
 
-### `timeout`（408 / `REQUEST_TIMEOUT`） {#timeout-408--request_timeout}
+### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-操作超出了配置的超时时间。**有时可重试**（前提是操作具有幂等性）——通常直接上报给调用方。
+操作超出了配置的超时时间。**有时可重试**（前提是该操作具有幂等性）—— 通常直接向上层调用方暴露。
 
-来源：`titan-pm`（`exec()` 超时、健康检查超时）、`titan-events`（处理器超时）、`titan-scheduler`（任务超时）、`titan-redis`（脚本超时）。
+来源：`titan-pm`（`exec()` 超时、健康检查超时）、`titan-events`（处理器超时）、`titan-scheduler`（任务超时）、`titan-redis`（脚本执行超时）。
 
-### `unavailable`（503 / `SERVICE_UNAVAILABLE`） {#unavailable-503--service_unavailable}
+### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
 
-瞬态依赖故障。请使用指数退避策略进行重试。
+依赖项发生瞬时故障。请使用指数退避策略进行重试。
 
-来源：`titan-database`（连接池耗尽 / 连接丢失）、`titan-pm`（该类别的工作进程池为空）。
+来源：`titan-database`（连接池耗尽 / 连接丢失）、`titan-pm`（对应类别的工作进程池为空）。
 
-### `tooManyRequests`（429 / `TOO_MANY_REQUESTS`） {#toomanyrequests-429--too_many_requests}
+### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
-超出速率或配额限制。如果提供了 `retryAfter`，请务必遵循该值等待后再重试。
+超出速率或配额限制。如果提供了 `retryAfter`，请务必遵循其等待时间。
 
-来源：`titan-events`（订阅配额）、`titan-redis`（连接退避）。
+来源：`titan-events`（订阅配额）、`titan-redis`（`@RedisRateLimit`）。
 
-### `internal`（500 / `INTERNAL_ERROR`） {#internal-500--internal_error}
+### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-非预期错误——通常意味着代码缺陷或环境异常。应高调记录日志，并以 500 状态码向上抛出。
+非预期错误 —— 通常是代码缺陷或环境异常。请完整记录高优先级日志，并以 500 状态码向上层返回。
 
-来源：`titan-health`（指标输出解析——例如 `df` / `wmic` 输出）、`titan-pm`（监控器内部状态）、`titan-events`（处理器分发内部失败）。
+来源：`titan-health`（健康检查指标输出解析 —— 例如 `df` / `wmic` 输出）、`titan-pm`（监控器内部状态异常）、`titan-events`（处理器分发内部失败）。
 
-### `badRequest`（400 / `BAD_REQUEST`） {#badrequest-400--bad_request}
+### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
-调用方错误。切勿重试；请修复调用方代码。
+调用方错误。切勿重试；请修正调用方逻辑。
 
-来源：所有模块——最常见的是 `titan-database`（无效的方言、错误的模式名称）、`titan-pm`（错误的启动选项）、`titan-scheduler`（无效的 cron 表达式）。
+来源：所有模块 —— 最常见于 `titan-database`（无效的方言、错误的模式名称）、`titan-pm`（错误的进程派生选项）、`titan-scheduler`（无效的 cron 表达式）。
 
 ## 通用错误处理 {#handling-errors-generically}
 
-`TitanError` 类是所有错误的统一基类形式：
+`TitanError` 类提供了统一的错误形态：
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -268,7 +269,7 @@ catch (e) {
 
 ## 抛出自定义错误 {#throwing-your-own}
 
-在你自己的服务中，除非需要额外字段，否则应优先使用 `Errors` 命名空间，而不是自行编写子类：
+在你自己的服务中，除非需要额外字段，否则请优先使用 `Errors` 命名空间，而不是自定义子类：
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -278,41 +279,41 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-跨网络序列化、类标识以及基于错误码的路由均开箱即用。
+在网络传输过程中，Netron 会保留 `TitanError` 的错误标识、`error.name`、`error.code`、`details` 以及自身的可枚举属性（在二进制或浏览器端反序列化时不会还原子类 `instanceof` 原型 —— 请根据 `e.code` 或 `e.name` 进行分支判断）。
 
 ## 可重试性矩阵 {#retryability-matrix}
 
-重试中间件的实用参考指南：
+供重试中间件参考的实战指南：
 
-| 错误码                        | 是否可重试？ | 退避策略            |
+| 错误码 | 是否可重试？ | 退避策略 |
 | ----------------------------- | :--------: | ------------------- |
-| `BAD_REQUEST`                 |     ✗      | —                   |
-| `UNAUTHORIZED`                |     ✗      | —                   |
-| `FORBIDDEN`                   |     ✗      | —                   |
-| `NOT_FOUND`                   |     ✗      | —                   |
-| `CONFLICT`                    |     ✗      | 需先解决状态冲突    |
-| `VALIDATION_ERROR`            |     ✗      | —                   |
-| `TOO_MANY_REQUESTS`           |     ✓      | 遵循 `retryAfter`   |
-| `REQUEST_TIMEOUT`             |     ⚠      | 仅限幂等操作        |
-| `SERVICE_UNAVAILABLE`         |     ✓      | 指数退避            |
-| `INTERNAL_ERROR`              |     ⚠      | 在重试预算内        |
-| `NOT_IMPLEMENTED`             |     ✗      | —                   |
+| `BAD_REQUEST` | ✗ | — |
+| `UNAUTHORIZED` | ✗ | — |
+| `FORBIDDEN` | ✗ | — |
+| `NOT_FOUND` | ✗ | — |
+| `CONFLICT` | ✗ | 先解决状态冲突 |
+| `VALIDATION_ERROR` | ✗ | — |
+| `TOO_MANY_REQUESTS` | ✓ | 遵循 `retryAfter` |
+| `REQUEST_TIMEOUT` | ⚠ | 仅当操作幂等时 |
+| `SERVICE_UNAVAILABLE` | ✓ | 指数退避 |
+| `INTERNAL_ERROR` | ⚠ | 在重试预算内 |
+| `NOT_IMPLEMENTED` | ✗ | — |
 
-`@omnitron-dev/titan/utils` 内置了[重试](../resilience/retry.md)和[熔断器](../resilience/circuit-breaker.md)原语（`retry()`、`CircuitBreaker`、`withTimeout()`），其中已经内置了上述矩阵逻辑——请直接接入这些原语，而不要重复手写实现。
+`@omnitron-dev/titan/utils` 内置了[重试](../resilience/retry.md)与[熔断器](../resilience/circuit-breaker.md)原语（`retry()`、`CircuitBreaker`、`withTimeout()`），它们已经封装了上述矩阵规则 —— 请直接接入这些现成工具，避免手写重试逻辑。
 
 ## 反模式 {#anti-patterns}
 
-- **捕获 `Error` 并直接吞掉。** 会丢失类型化的错误标识。务必收窄判断为 `TitanError` 并检查 `code`。
-- **将所有错误都映射为 500。** 引入类型化错误码的初衷就是让客户端获得可操作的状态信息。请透传 `code`。
-- **对用户错误抛出 `Errors.internal`。** 无效输入属于 `badRequest` 或 `validation`，而非 `internal`。`internal` 应当表示*开发者感到意外的内部异常*。
-- **在 `InvalidTokenError` 中记录完整令牌。** 仅记录 `kid` / `code`；令牌本身可能在其他地方仍可复用。
-- **将 `MigrationLockError` 视为瞬态错误。** 它通常意味着另一次部署正在进行中；请手动排查解决，不要重试。
+- **捕获 `Error` 后直接吞掉。** 这会丢失强类型错误标识。务必将错误收窄为 `TitanError` 并检查 `code`。
+- **将所有错误都映射为 500。** 类型化错误码的核心价值在于让客户端获得可操作的状态信息。请直接透传 `code`。
+- **对用户误操作抛出 `Errors.internal`。** 错误的输入应使用 `badRequest` 或 `validation`，而不是 `internal`。`internal` 应当仅用于表示*超出开发者预期的内部异常*。
+- **在 `InvalidTokenError` 中记录完整令牌。** 仅记录 `kid` / `code` 即可；该令牌可能在其他地方仍可复用。
+- **将 `MigrationLockError` 视为瞬时故障。** 它通常意味着另一次部署正在进行中；请手动排查解决，不要自动重试。
 
 ## 另请参阅 {#see-also}
 
-- [错误 / 概述](../errors/overview.md) — 框架级指南
-- [错误 / 继承体系](../errors/hierarchy.md) — 类图结构
-- [错误 / 工厂函数](../errors/factories.md) — 完整的 `Errors.*` 参考文档
-- [错误 / 分类](../errors/classification.md) — 可重试与不可重试错误区分
-- [弹性容错 / 重试](../resilience/retry.md) — 自动处理机制
-- [可观测性矩阵](./observability-matrix.mdx) — 错误如何作为事件上报
+- [错误 / 概览](../errors/overview.md) — 框架级指南
+- [错误 / 继承体系](../errors/hierarchy.md) — 错误类层次图
+- [错误 / 工厂函数](../errors/factories.md) — 完整 `Errors.*` 参考
+- [错误 / 分类](../errors/classification.md) — 可重试与不可重试错误
+- [弹性容错 / 重试](../resilience/retry.md) — 自动重试处理
+- [可观测性矩阵](./observability-matrix.mdx) — 错误如何以事件形式呈现

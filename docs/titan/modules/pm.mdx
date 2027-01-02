@@ -77,14 +77,16 @@ Async config via `forRootAsync({ useFactory, inject?, useExisting? })`.
 | `resources`       | `{ maxMemory, maxCpu, timeout }`                                                                    |
 | `monitoring`      | `{ healthCheck: { interval, timeout }, metrics, tracing }`                                          |
 | `testing`         | `{ useMockSpawner }`                                                                                |
-| `advanced`        | `{ gracefulShutdownTimeout, livenessSweepIntervalMs, handleSignals }`                              |
+| `livenessSweepIntervalMs` | `number` (ms) — top-level liveness sweep interval                                           |
+| `handleSignals`   | `boolean` — top-level opt-in OS signal handler (default `false`)                                    |
+| `advanced`        | `{ tempDir?, gracefulShutdownTimeout? }`                                                            |
 
 Defaults are pulled from `DEFAULT_PM_CONFIG`. `resources.maxCpu` is declared
 and defaulted but has no runtime consumer; it does not enforce a CPU quota.
 Validate effective resource controls for the chosen spawner and host.
 
 The manager has no Titan shutdown hook. Stop application producers and explicitly
-await `ProcessManager.shutdown()` during owner cleanup. `advanced.handleSignals`
+await `ProcessManager.shutdown()` during owner cleanup. `handleSignals`
 is false by default; importing the module does not install signal handlers.
 
 ## `ProcessManager` — the API {#processmanager--the-api}
@@ -167,13 +169,13 @@ const pool = await this.pm.pool(ImageWorker, {
   size: 2,
   autoScale: { enabled: true, min: 2, max: 8 },
 });
-const result = await pool.execute('resize', input, width);
+const result = await pool.resize(input, width);
 ```
 
-The pool routes the call to a free worker, queues if all workers
-are busy, and respects the pool's load-balancing policy. The proxy
-returned by `pool()` also lets you call `@Public` methods directly
-(`pool.resize(input, width)`).
+`IProcessPool<T>` is a typed `ServiceProxy<T>` (there is no `pool.execute(...)`
+method) — invoke `@Public` worker methods directly on the pool proxy. The pool
+routes each call to a free worker, queues if all workers are busy, and respects
+the pool's load-balancing policy.
 
 `membershipChanging` reports whether the pool is spawning, replacing, retiring
 or draining workers. `pool:membership-settled` notifies observers after a resize
@@ -484,4 +486,4 @@ as permission to launch a replacement over an unconfirmed process.
 - [Resilience / Retry](../resilience/retry.md), [Circuit Breaker](../resilience/circuit-breaker.md)
 - [`titan-metrics`](./metrics.mdx) — collects process metrics
   when `monitoring.metrics: true`
-- [`titan-events`](./events.mdx) — inter-process event delivery
+- [`titan-events`](./events.mdx) — in-process event delivery (use [`titan-notifications`](./notifications.mdx) / Rotif for cross-process delivery)

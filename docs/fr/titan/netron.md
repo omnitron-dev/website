@@ -6,33 +6,28 @@ title: "RPC Netron"
 description: "Un plan RPC indépendant du transport — la même surface de service sur HTTP, WebSocket, TCP et Unix."
 locale: "fr"
 canonicalId: "titan/netron"
-canonicalSha256: "2c1ba40b81d4213b"
+canonicalSha256: "e7f0a9b5c103a74f"
 ---
 
 # RPC Netron {#netron-rpc}
 
-Netron est le plan RPC fourni par Titan. Il ne fait qu'une seule chose :
-prendre une classe TypeScript, exposer ses méthodes sur le réseau et
-répartir les appels entrants vers ces méthodes. Le format de transport
-binaire est msgpack ; le contrat est l'interface TypeScript.
+Netron est le plan RPC fourni avec Titan. Il remplit une fonction précise : prendre une classe TypeScript, exposer ses méthodes sur le réseau et acheminer les appels entrants vers ces méthodes. Les transports persistants par paquets (WebSocket, TCP, Unix) utilisent le format binaire msgpack tandis que HTTP utilise JSON ; le contrat repose sur l'interface TypeScript.
 
-Cette page constitue le point d'entrée de Netron. Les mécanismes détaillés
-sont couverts dans :
+Cette page constitue le point d'entrée de Netron. Les mécanismes détaillés sont répartis dans les pages suivantes :
 
-| Page                                              | Sujet                                                                |
-| ------------------------------------------------- | -------------------------------------------------------------------- |
-| [Services](./netron/services.md)                  | Définition des classes `@Service`, descripteurs et pairs             |
-| [Transports](./netron/transports.md)              | HTTP / WebSocket / TCP / Unix — quand choisir lequel                 |
-| [Middleware](./netron/middleware.md)              | Enveloppe par appel (authentification, limitation de débit, traçage) |
-| [Authentification](./netron/authentication.md)    | Identité, revendications, politiques                                 |
-| [Streaming](./netron/streaming.md)                | Méthodes `AsyncIterable`, contre-pression                            |
-| [Multi-backend](./netron/multi-backend.md)        | Client → plusieurs serveurs, basculement, équilibrage de charge      |
-| [Sérialisation](./netron/serialization.md)        | Format réseau, msgpack, codecs personnalisés                         |
+| Page                                           | Sujet                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------------- |
+| [Services](./netron/services.md)               | Définition des classes `@Service`, descripteurs et pairs                   |
+| [Transports](./netron/transports.md)           | HTTP / WebSocket / TCP / Unix — quel transport choisir                     |
+| [Middleware](./netron/middleware.md)           | Encapsulation par appel (authentification, limitation de débit, traçage)   |
+| [Authentification](./netron/authentication.md) | Identité, revendications et politiques                                     |
+| [Streaming](./netron/streaming.md)             | Méthodes AsyncIterable et contre-pression                                  |
+| [Multi-backend](./netron/multi-backend.md)     | Client → plusieurs serveurs, basculement et équilibrage de charge          |
+| [Sérialisation](./netron/serialization.md)     | Format réseau, msgpack et codecs personnalisés                             |
 
-## Visite rapide {#the-short-tour}
+## Tour d'horizon rapide {#the-short-tour}
 
-Côté serveur — définissez le service, puis associez un serveur de
-transport sur l'instance `Netron` en cours d'exécution :
+Côté serveur — définissez le service, puis liez un serveur de transport sur l'instance `Netron` en cours d'exécution :
 
 ```typescript
 import { Service, Public } from '@omnitron-dev/titan/decorators';
@@ -49,8 +44,7 @@ app.netron!.registerTransportServer('http', { name: 'api', options: { host: '127
 await app.start();
 ```
 
-Côté client — connectez-vous pour obtenir un `RemotePeer`, puis résolvez
-un proxy typé :
+Côté client — connectez-vous pour obtenir un `RemotePeer`, puis résolvez un proxy typé :
 
 ```typescript
 const peer  = await app.netron!.connect('http://127.0.0.1:3000');
@@ -58,69 +52,38 @@ const users = await peer.queryInterface<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');
 ```
 
-Voilà l'essentiel de l'API. Le versionnement, le routage, la sérialisation
-et le mappage des erreurs s'exécutent en arrière-plan (pour la propagation
-des traces distribuées, câblez explicitement `@omnitron-dev/titan/tracing`
-dans les middlewares et les appelants sortants).
+Voilà l'essentiel de la surface d'API. Le versionnement, le routage, la sérialisation et la correspondance des erreurs s'effectuent en arrière-plan (pour la propagation du traçage distribué, câblez explicitement `@omnitron-dev/titan/tracing` dans les middlewares et les appelants sortants).
 
-> Le client côté navigateur est un paquet distinct
-> (`@omnitron-dev/netron-browser`) disposant de sa propre API de connexion ;
-> cette page couvre l'environnement d'exécution `@omnitron-dev/titan/netron`
-> côté serveur.
+> Le client navigateur est un paquet distinct (`@omnitron-dev/netron-browser`) disposant de sa propre API de connexion ; cette page couvre le runtime côté serveur `@omnitron-dev/titan/netron`.
 
 ## Ce qu'est Netron {#what-netron-is}
 
-Quelques éléments précis, chacun avec un périmètre délibéré :
+Netron regroupe plusieurs briques précises, chacune dotée d'un périmètre délibérément ciblé :
 
-- **Un système de descripteurs de service.** `@Service` enregistre un
-  contrat typé ; les clients le résolvent par nom et par version.
-- **Une abstraction de transport.** Quatre transports intégrés, partageant
-  tous la même surface de service ; extensible pour des transports
-  personnalisés.
-- **Un pipeline de middleware (transport HTTP).** Enveloppe par appel pour
-  les préoccupations transversales — authentification, limitation de débit,
-  traçage, journalisation. Les transports persistants (WS/TCP/Unix)
-  appliquent l'authentification en ligne lors du dispatch plutôt que via
-  le pipeline.
-- **Un framework de politiques d'authentification.** L'authentification et
-  l'autorisation sont des préoccupations distinctes avec des politiques
-  composables via `BuiltInPolicies` (`requireRole`, `requireAnyRole`,
-  `requirePermission`, …).
-- **Un client multi-backend.** Un seul client peut router vers plusieurs
-  serveurs avec basculement sensible à l'état de santé, disjoncteur et
-  règles de routage par service.
-- **Une primitive de streaming.** `NetronReadableStream` /
-  `NetronWritableStream` (flux Node en mode objet via `readable-stream`)
-  transportent des données de longue durée sur WebSocket / TCP / Unix. Une
-  méthode génératrice `async *` est automatiquement encapsulée dans un flux
-  pour les appelants distants.
+- **Un système de descripteurs de services.** `@Service` enregistre un contrat typé ; les clients le résolvent par nom et par version.
+- **Une abstraction de transport.** Quatre transports sont intégrés, partageant tous la même surface de service ; l'architecture est extensible pour des transports personnalisés.
+- **Un pipeline de middlewares (transport HTTP).** Encapsulation par appel pour les préoccupations transversales : authentification, limitation de débit, traçage, journalisation. Les transports persistants (WS/TCP/Unix) appliquent l'authentification directement lors de la distribution plutôt que via le pipeline.
+- **Un cadre de politiques d'authentification.** L'authentification et l'autorisation sont des préoccupations distinctes avec des politiques composables via `BuiltInPolicies` (`requireRole`, `requireAnyRole`, `requirePermission`, …).
+- **Un client multi-backend.** Un même client peut router vers plusieurs serveurs avec basculement tenant compte de l'état de santé, disjoncteur et règles de routage par service.
+- **Une primitive de streaming.** `NetronReadableStream` / `NetronWritableStream` (des flux Node en mode objet via `readable-stream`) transportent des données de longue durée sur WebSocket / TCP / Unix. Une méthode génératrice `async *` est automatiquement encapsulée dans un flux pour les appelants distants.
 
 ## Ce que Netron n'est pas {#what-netron-is-not}
 
-- **Pas un maillage de services.** La découverte, le mTLS et le contrôle
-  du trafic à l'échelle du cluster sont hors périmètre. Utilisez un
-  véritable mesh (Linkerd, Istio, Consul Connect) pour cela.
-- **Pas une file d'attente.** Les appels Netron suivent le modèle
-  requête/réponse ; la réponse peut être un flux. Pour des traitements
-  découplés, utilisez [`titan-events`](./modules/events) ou
-  [`titan-notifications`](./modules/notifications).
-- **Pas un langage de schéma.** L'interface TypeScript constitue le
-  schéma. Aucun fichier `.proto`, aucun YAML OpenAPI.
+- **Pas un maillage de services (service mesh).** La découverte, le mTLS et la régulation du trafic à l'échelle d'un cluster ne sont pas couverts. Utilisez un véritable maillage (Linkerd, Istio, Consul Connect) pour cela.
+- **Pas une file d'attente.** Les appels Netron suivent un modèle requête/réponse ; la réponse peut toutefois être un flux. Pour des traitements découplés, utilisez [`titan-events`](./modules/events) ou [`titan-notifications`](./modules/notifications).
+- **Pas un langage de schéma.** L'interface TypeScript fait office de schéma. Aucun fichier `.proto`, aucun YAML OpenAPI.
 
 ## Caractéristiques de performance {#performance-characteristics}
 
-Coût par appel sur une connexion préchauffée (HTTP/1.1, localhost,
-sans middleware) :
+Coût par appel sur une connexion déjà établie (HTTP/1.1 avec JSON, localhost, sans middleware — l'encodage/décodage binaire msgpack sur WebSocket/TCP/Unix prend environ 5–10 µs) :
 
 | Opération                           | Coût approximatif |
 | ----------------------------------- | ----------------- |
-| Encodage msgpack (petite charge)    | 5–10 µs           |
-| Recherche du descripteur de service | <1 µs             |
+| Encodage JSON (petite charge utile) | 5–15 µs           |
+| Recherche de descripteur de service | <1 µs             |
 | Validation (schéma typique)         | 1–5 µs            |
 | Invocation de méthode (votre code)  | variable          |
-| Décodage msgpack                    | 5–10 µs           |
-| Encapsulation HTTP                  | 50–200 µs         |
+| Décodage JSON                       | 5–15 µs           |
+| Cadrage HTTP                        | 50–200 µs         |
 
-Pour un débit soutenu, utilisez WebSocket (sans coût d'encapsulation HTTP
-par appel) ou TCP. Pour des clients éphémères à trafic en rafales, HTTP
-convient parfaitement et fonctionne à travers n'importe quel proxy inverse.
+Pour un débit soutenu, privilégiez WebSocket (sans coût de cadrage HTTP par appel) ou TCP. Pour des clients éphémères à trafic sporadique, HTTP convient parfaitement et traverse n'importe quel proxy inverse.

@@ -3,10 +3,10 @@ sidebar_position: 6
 id: "id/utilities/kb"
 slug: "/id/docs/utilities/kb"
 title: "Basis Pengetahuan (kb)"
-description: "Kerangka kerja basis pengetahuan — inteligensi kode + pencarian semantik."
+description: "Framework basis pengetahuan — kecerdasan kode + pencarian semantik."
 locale: "id"
 canonicalId: "utilities/kb"
-canonicalSha256: "380f5816a1e01d3f"
+canonicalSha256: "7d5d37fce2df8cbd"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -15,24 +15,24 @@ canonicalSha256: "380f5816a1e01d3f"
 pnpm add @omnitron-dev/kb
 ```
 
-Kerangka kerja basis pengetahuan untuk mengekstrak, mengindeks, dan
-melakukan kueri inteligensi terstruktur dari basis kode TypeScript.
-Menjalankan server MCP Omnitron (`omnitron kb mcp`) sehingga agen dapat
-menalar basis kode menggunakan primitif yang sama dengan yang digunakan oleh bagian lain dari
-stack.
+Framework basis pengetahuan untuk mengekstrak, mengindeks, dan
+melakukan kueri kecerdasan terstruktur dari codebase TypeScript.
+Mendukung server MCP Omnitron (`omnitron kb mcp`) sehingga agen dapat
+bernalar tentang codebase menggunakan primitif yang sama dengan yang
+digunakan oleh seluruh stack lainnya.
 
 Diverifikasi terhadap `packages/kb/src/`.
 
-## Apa yang dilakukannya {#what-it-does}
+## Apa fungsinya {#what-it-does}
 
 - **Mengekstrak** pengetahuan terstruktur (simbol, modul, pola,
-  jebakan umum/*gotcha*, dokumentasi) dari paket TypeScript.
+  gotcha, dokumen) dari paket TypeScript.
 - **Mengindeks** hasil ekstraksi ke dalam penyimpanan hibrida teks penuh + semantik.
 - **Melakukan kueri** dengan pertanyaan bahasa alami serta pencarian
   simbol/pola yang presisi.
 
-Ujung-ke-ujung: dari berkas `.ts` di disk hingga jawaban "temukan cara kanonik
-untuk melakukan X" dalam hitungan milidetik.
+End-to-end: dari file `.ts` di disk hingga jawaban "temukan cara
+kanonis untuk melakukan X" dalam hitungan milidetik.
 
 ## Arsitektur {#architecture}
 
@@ -57,23 +57,22 @@ flowchart LR
   Q --> MCP
 ```
 
-## Jenis entri {#entry-types}
+## Tipe entri {#entry-types}
 
-| Jenis | Apa | Contoh |
-| ----- | --- | ------ |
+| Tipe | Deskripsi | Contoh |
+| ---- | ---- | ------- |
 | **Symbol** | Class, interface, type, function, enum | `TitanError`, `IUserService`, `cuid()` |
 | **Module** | Paket atau modul fitur | `titan-auth`, `omnitron/orchestrator` |
-| **Pattern** | Resep pengembangan kanonik | "service-rpc-module", "preset-infrastructure" |
-| **Gotcha** | Jebakan yang diketahui + peringatan kritis | "Jangan `await` di dalam `@PostConstruct`" |
-| **Spec** | Dokumen spesifikasi | "Spesifikasi mesin pembayaran v0.2" |
-| **Doc** | Markdown bentuk panjang | README, CONTRIBUTING, dokumen desain |
+| **Pattern** | Resep pengembangan kanonis | "service-rpc-module", "preset-infrastructure" |
+| **Gotcha** | Jebakan umum + peringatan kritis | "Don't await inside @PostConstruct" |
+| **Spec** | Dokumen spesifikasi | "Payments engine spec v0.2" |
+| **CodeChunk** (`chunk`) | Potongan kode sumber untuk pencarian/embedding | Cuplikan file/bagian yang diekstrak |
 
-Setiap entri memiliki: id, type, name, summary, body, related (referensi
-silang), source-location (berkas + baris).
+Rekaman `IKnowledgeEntry` yang dapat dikueri memiliki: `id`, `kind` (`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`), `module`, `title`, `content`, `tags`, dan `tokens` (`filePath` dan `line` disimpan pada `ISymbolDoc`).
 
 ## Konfigurasi per paket — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
-Setiap paket menyumbangkan aturan ekstraksinya sendiri dari berkas
+Setiap paket menyumbangkan aturan ekstraksinya sendiri dari file
 `kb/kb.config.ts`:
 
 ```typescript
@@ -93,11 +92,11 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` mengisi nilai bawaan yang masuk akal (`symbols: true`,
-set dekorator standar, `entryPoints: ['src/index.ts']`,
+`defineKnowledge` mengisi default yang masuk akal (`symbols: true`,
+set decorator standar, `entryPoints: ['src/index.ts']`,
 `specs: './specs'`). (`relationships` ada pada tipe konfigurasi tetapi tidak
-dibaca oleh penemuan (*discovery*) atau pengindeksan di `v0.4.48`.) Penemuan menelusuri ruang kerja untuk mencari
-setiap `kb/kb.config.ts` dan pengindeks menggabungkan hasilnya ke dalam penyimpanan
+dibaca oleh discovery atau pengindeksan di `v0.4.48`.) Discovery menelusuri workspace untuk
+setiap `kb/kb.config.ts` dan indexer menggabungkan hasilnya ke dalam penyimpanan
 pusat.
 
 ## CLI {#cli}
@@ -118,13 +117,13 @@ omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
 *(Catatan: `--watch` diterima oleh penguraian opsi CLI dan `IKbModuleConfig.watchMode`
-ada pada tipe tersebut, tetapi mode pantau (*watch mode*) tidak diimplementasikan di `v0.4.48` — `omnitron kb index`
+ada pada tipe, tetapi mode watch belum diimplementasikan di `v0.4.48` — `omnitron kb index`
 menjalankan satu kali pengindeksan ulang lalu keluar.)*
 
-→ [Halaman MCP Omnitron](../omnitron/mcp.md) membahas integrasi
-agen secara lengkap.
+→ [Halaman Omnitron MCP](../omnitron/mcp.md) membahas integrasi agen
+secara lengkap.
 
-## API Terprogram {#programmatic-api}
+## API Programatik {#programmatic-api}
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
@@ -146,8 +145,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -160,17 +159,17 @@ await kb.close();
 `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode`, dan `IKbModuleConfig.additionalSpecs` dideklarasikan
 pada tipe tetapi ditandai `NOT IMPLEMENTED` di `v0.4.48`. Ekspor root juga
-menyertakan `SpecsManager` dan `SpecsParser`.
+mencakup `SpecsManager` dan `SpecsParser`.
 
-Bentuk nilai kembaliannya mencerminkan respons alat MCP — lihat
-[MCP Omnitron](../omnitron/mcp.md#kb-tools).
+Bentuk nilai kembalian mencerminkan respons alat MCP — lihat
+[Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
 ## Backend penyimpanan {#store-backends}
 
-| Backend | Kapan | Catatan |
-| ------- | ----- | ------- |
-| **SurrealKV** (bawaan) | Lokal pengguna tunggal | Berbasis berkas; bertahan saat restart |
-| **SurrealDB** (jarak jauh) | Indeks tim bersama | Memerlukan instans SurrealDB yang berjalan |
+| Backend | Kapan digunakan | Catatan |
+| ------- | ---- | ----- |
+| **SurrealKV** (default) | Lokal pengguna tunggal | Berbasis file; bertahan setelah restart |
+| **SurrealDB** (remote) | Indeks tim bersama | Membutuhkan instance SurrealDB yang berjalan |
 | **In-memory** | CI / pengujian | Volatil |
 
 Antarmuka penyimpanan (`IKbStore`) bersifat pluggable — metode upsert
@@ -200,15 +199,15 @@ interface IKbStore {
 ```
 
 `SurrealKbStore` (dari `@omnitron-dev/kb/surreal`) adalah satu-satunya
-implementasi yang disertakan (`surrealdb` adalah dependensi peer opsional — pasang
+implementasi yang disertakan (`surrealdb` adalah peer dependency opsional — instal
 saat menggunakan `SurrealKbStore`); implementasikan `IKbStore` untuk mengarahkan kb ke
-penyimpanan pendukung mana pun yang Anda pilih. `@omnitron-dev/kb/surreal` juga mengekspor `KB_SCHEMA`
+backing store mana pun yang Anda pilih. `@omnitron-dev/kb/surreal` juga mengekspor `KB_SCHEMA`
 dan `getVectorIndexSchema(dimensions)` saat menginisialisasi atau memeriksa skema
 SurrealDB secara langsung.
 
 ## Integrasi Titan DI dan ekspor subpath {#titan-di-and-subpaths}
 
-Aplikasi yang berjalan di Titan dapat mendaftarkan instans `KnowledgeBase` atau
+Aplikasi yang berjalan di atas Titan dapat mendaftarkan instance `KnowledgeBase` atau
 `KnowledgeBaseService` melalui token `@omnitron-dev/kb/titan` (`KB_CONFIG`,
 `KB_STORE`, `KB_SERVICE`):
 
@@ -236,49 +235,54 @@ export class KbAppModule {}
 :::note{title="Kompatibilitas `KnowledgeBaseModule.forRoot` di `v0.4.48`"}
 `@omnitron-dev/kb/titan` juga mengekspor `KnowledgeBaseModule.forRoot(...)`, yang
 mengatur `module: 'KnowledgeBaseModule'` (sebuah string) alih-alih konstruktor kelas.
-`ModuleRegistry` milik Titan memerlukan konstruktor kelas pada `DynamicModule.module`
-(meskipun Nexus mendukung objek penyedia `{ provide, useValue }`), jadi daftarkan
+`ModuleRegistry` Titan membutuhkan konstruktor kelas pada `DynamicModule.module`
+(meskipun Nexus mendukung objek provider `{ provide, useValue }`), jadi daftarkan
 `KnowledgeBase` / `SurrealKbStore` secara langsung dengan `[TOKEN, { useValue }]` seperti
 yang ditunjukkan di atas.
 :::
 
 Paket ini juga menyertakan biner CLI `kb-extract` dan mengekspor `Indexer`,
-`SpecsManager`, dan `SpecsParser` dari root paket bersama
+`SpecsManager`, serta `SpecsParser` dari root paket bersama
 `KnowledgeBase`.
 
-Perkakas ekstraksi dan spesifikasi tingkat yang lebih rendah diekspos pada
+Perkakas ekstraksi dan spesifikasi tingkat lebih rendah diekspos pada
 subpath khusus:
 
 | Titik masuk | Ekspor utama |
 | --- | --- |
 | `@omnitron-dev/kb/titan` | `KnowledgeBaseModule`, `KnowledgeBaseService`, `KB_CONFIG`, `KB_SERVICE`, `KB_STORE` |
 | `@omnitron-dev/kb/surreal` | `SurrealKbStore`, `SurrealKbStoreConfig`, `KB_SCHEMA`, `getVectorIndexSchema` |
-| `@omnitron-dev/kb/discovery` | `KnowledgeDiscovery` dan pembantu penemuan manifes paket |
+| `@omnitron-dev/kb/discovery` | `KnowledgeDiscovery` dan helper penemuan manifes paket |
 | `@omnitron-dev/kb/extractors` | `TsMorphExtractor`, `SymbolExtractor`, `DecoratorExtractor`, `DependencyExtractor`, `RepoMapGenerator` |
 | `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
 | `@omnitron-dev/kb/embeddings` | `Chunker`, `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
 ## Pencarian hibrida {#hybrid-search}
 
-Dua indeks per entri:
+Dua jalur pencarian di `SurrealKbStore.query()`:
 
-| Indeks | Driver | Kasus penggunaan |
-| ------ | ------ | ---------------- |
-| **Teks penuh BM25** | SurrealKV native | Kecocokan nama persis / parsial; kueri kata kunci |
-| **Embedding semantik** | Opsional (bergantung pada model yang dikonfigurasi) | Pertanyaan terbuka, parafrase |
+| Jalur pencarian | Driver | Kasus penggunaan |
+| ----------- | ------ | -------- |
+| **Filter substring** | `string::contains` pada `spec`, `symbol`, `gotcha`, `pattern` | Pencocokan kata kunci tidak peka huruf besar/kecil dan simbol tepat/sebagian |
+| **Embedding semantik** | HNSW cosine KNN opsional pada `spec` (memerlukan `embeddingDimension` pada `SurrealKbStore`) | Pertanyaan terbuka, parafrase |
 
-Kueri bawaan menjalankan keduanya dan menggabungkan peringkatnya. Kueri kata kunci murni
-berfungsi tanpa embedding; kueri yang sadar semantik memerlukan
-model embedding yang terhubung.
+Secara default, `query()` menjalankan pencocokan substring tidak peka huruf besar/kecil pada `spec`,
+`symbol`, `gotcha`, dan `pattern` (bukan `chunk`), lalu secara opsional menambahkan
+kecocokan kemiripan kosinus HNSW yang telah dideduplikasi dari `spec` tanpa pemeringkatan ulang skor
+gabungan (belum ada indeks teks penuh BM25 di `v0.4.48`). Kueri kata kunci murni bekerja
+tanpa embedding; kecocokan semantik memerlukan baik penyedia embedding maupun
+`embeddingDimension` yang cocok pada `SurrealKbStore`.
 
-### Penyiapan model embedding {#embedding-model-setup}
+### Pengaturan model embedding {#embedding-model-setup}
 
-`KnowledgeBase` menggunakan `NullEmbeddingProvider` secara bawaan (tanpa vektor
-semantik). Untuk mengaktifkan pencarian semantik, berikan penyedia nyata — penyedia
-embedding berada pada subpath `@omnitron-dev/kb/embeddings`:
+`KnowledgeBase` secara default menggunakan `NullEmbeddingProvider` (tanpa vektor
+semantik). Untuk mengaktifkan pencarian semantik, teruskan penyedia nyata dari
+`@omnitron-dev/kb/embeddings` **dan** atur `embeddingDimension` pada
+`SurrealKbStore` agar `store.initialize()` membuat indeks vektor HNSW:
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -286,13 +290,18 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
-Penyedia yang disertakan: `NullEmbeddingProvider` (bawaan, juga diekspor
+Penyedia yang disertakan: `NullEmbeddingProvider` (default, juga diekspor
 dari root paket), `OllamaEmbeddingProvider`,
 `OpenAIEmbeddingProvider`, dan `VoyageEmbeddingProvider`. Tanpa
-penyedia nyata, pencarian semantik tidak melakukan apa-apa — pencarian teks penuh tetap berfungsi.
+penyedia nyata, pencarian semantik tidak melakukan apa pun (no-op) — teks penuh tetap berfungsi.
 
 ## Penemuan {#discovery}
 
@@ -305,9 +314,9 @@ const sources   = await discovery.discover(process.cwd());
 ```
 
 `KnowledgeBase` menjalankan ini secara internal selama `reindex()`.
-Konstruktor menerima jalur ke spesifikasi lintas bagian bawaan; metode
+Konstruktor menerima path ke spesifikasi lintas-paket bawaan; metode
 `discover(workspaceRoot)` menemukan setiap `kb/kb.config.ts` di
-ruang kerja tanpa Anda harus mendaftarkannya secara manual.
+workspace tanpa Anda perlu mendaftarkannya secara manual.
 
 ## Kapan Anda menggunakannya secara langsung {#when-youd-use-this-directly}
 
@@ -323,17 +332,17 @@ Bagi sebagian besar pengguna, CLI `omnitron kb mcp` sudah cukup.
 ## Performa {#performance}
 
 | Operasi | Waktu |
-| ------- | ----- |
-| Indeks 1.000 berkas sumber (penuh) | ~10–30 dtk |
-| Pengindeksan ulang inkremental 1 berkas yang berubah | ~50–200 md |
+| -- | ---- |
+| Indeks 1.000 file sumber (penuh) | ~10–30 detik |
+| Indeks ulang inkremental 1 file yang berubah | ~50–200 md |
 | Kueri teks penuh | di bawah 10 md |
 | Kueri semantik (dengan embedding) | ~50–200 md dingin; di bawah 50 md hangat |
-| Boot server MCP (dingin) | ~1–3 dtk |
+| Boot server MCP (dingin) | ~1–3 detik |
 | Pemanggilan alat MCP (hangat) | ~10–50 md |
 
-Model embedding adalah biaya yang paling dominan; sisanya hampir gratis.
+Model embedding adalah biaya dominan; sisanya hampir gratis.
 
-## Posisinya di dalam stack {#where-it-sits-in-the-stack}
+## Posisinya dalam stack {#where-it-sits-in-the-stack}
 
 ```mermaid
 flowchart LR
@@ -346,13 +355,13 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-Penyimpanan tersebut adalah artefak yang sama yang melayani kueri manusia dan
-agen — tidak ada "API agen" yang terpisah.
+Penyimpanan ini adalah artefak yang sama yang melayani kueri manusia maupun
+agen — tidak ada "agent API" terpisah.
 
 ## Lihat juga {#see-also}
 
 - [Omnitron / MCP](../omnitron/mcp.md) — integrasi agen
   yang dibangun di atas paket ini
-- [Omnitron / Basis pengetahuan CLI](../omnitron/cli.md#knowledge-base-mcp) —
+- [Omnitron / CLI knowledge base](../omnitron/cli.md#knowledge-base-mcp) —
   perintah `omnitron kb ...`
 - [common](./common.md) — primitif utilitas yang digunakan kb secara internal

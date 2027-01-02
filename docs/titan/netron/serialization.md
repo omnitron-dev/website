@@ -64,7 +64,7 @@ The Titan wire layer
 
 | Type              | Code  | Notes                                              |
 | ----------------- | ----- | -------------------------------------------------- |
-| `TitanError`      | `110` | Full structured error, preserving class + code     |
+| `TitanError`      | `110` | Structured `TitanError`, preserving `name`, `code`, `details` and own fields (base `TitanError` prototype on decode) |
 | `Definition`      | `109` | Service definition metadata (internal)             |
 | `Reference`       | `108` | Service reference (internal proxy wiring)           |
 | `StreamReference` | `107` | Stream handle (internal; see [Streaming](./streaming.md)) |
@@ -73,10 +73,11 @@ The Titan wire layer
 wire intact. It is registered **before** the common types
 (`packages/titan/src/netron/packet/serializer.ts`) precisely so its handler is checked ahead of the
 generic `Error` handler (`126`) — `TitanError` extends `Error`, so the
-more specific codec must win. On decode it reconstructs the matching
-error with its `code`, `message`, tracing fields, `cause` chain, and
-any subclass-specific fields (`serviceId`, `requiredPermission`,
-`retryAfter`, …). Stack traces are **omitted on the wire by default**
+more specific codec must win. On decode it reconstructs a base `TitanError`
+carrying the original `name`, `code`, `message`, tracing fields, `cause` chain,
+and own enumerable subclass fields (`serviceId`, `requiredPermission`,
+`retryAfter`, …) — subclass `instanceof` prototypes are not restored across
+the wire, so receivers should branch on `e.code` (or `e.name`). Stack traces are **omitted on the wire by default**
 (`includeStackTraces` in `packages/titan/src/netron/packet/serializer.ts`, security policy T#38) to avoid leaking
 server-internal paths. The internal `getSerializerErrorOptions()` and
 `setSerializerErrorOptions({ includeStackTraces: true })` helpers exist in
@@ -153,9 +154,10 @@ rejects on the *declared* length before reading the body
 (`TcpTransport`).
 
 Each transport also has its own body/frame cap layered on top: the
-HTTP transport caps request bodies (default **10 MB**; the public
-option `maxRequestSize` accepts either a byte `number` or a human string like
-`'10mb'` — `transport/types.ts`), and WebSocket has its own numeric
+HTTP transport caps request bodies (default **10 MB**; `TransportOptions.maxRequestSize`
+is typed as a human-readable size `string` such as `'10mb'`, `'512kb'`, or
+`'1024b'` in `transport/types.ts`, though `server.ts` also parses numeric bytes
+at runtime), and WebSocket has its own numeric
 `maxPayload` (`websocket/types.ts`). There is no `maxPayloadBytes`
 option.
 
@@ -191,5 +193,7 @@ For collections that exceed the transport's packet limit, return a stream.
 - **String IDs as `BigInt`.** msgpack `BigInt` encoding is a
   string conversion both ways. If the value fits in a `Number`
   (within `Number.isSafeInteger`), use `number`; if it's a 64-bit DB ID, use `string`.
-- **Encoding errors as plain objects.** Strips class identity. Use
-  `TitanError` subclasses; the framework's codec preserves them.
+- **Encoding errors as plain objects.** Strips `TitanError` structure, `code`,
+  and `name`. Throw `TitanError` (or its subclasses) so the codec preserves
+  `name`, `code`, `details`, and own enumerable fields (discriminate by `e.code`
+  or `e.name` on the receiving side).

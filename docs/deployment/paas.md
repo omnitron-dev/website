@@ -43,7 +43,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, bound to loopback by default.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -65,8 +65,8 @@ fly postgres attach platform-pg
 fly redis create --name platform-redis --region fra
 fly redis attach platform-redis
 
-# Secrets:
-fly secrets set JWT_SECRET=$(openssl rand -hex 48)
+# Secrets (also set OMNITRON_DATABASE_URL to the attached Postgres URL for master boot):
+fly secrets set JWT_SECRET=$(openssl rand -hex 48) OMNITRON_DATABASE_URL="<postgres-url>"
 
 # Deploy:
 fly deploy
@@ -97,7 +97,7 @@ coordination (`cluster.discovery: 'postgres'`, `clusterId`, `recipientId` and
   "$schema": "https://railway.app/railway.schema.json",
   "build":   { "builder": "DOCKERFILE" },
   "deploy": {
-    "startCommand":         "pnpm omnitron up --foreground",
+    "startCommand":         "pnpm omnitron up --foreground --master --no-infra",
     "healthcheckPath":      "/health",
     "healthcheckTimeout":   30,
     "restartPolicyType":    "ON_FAILURE",
@@ -116,7 +116,7 @@ Workflow:
 1. Push the repo to GitHub.
 2. `railway up` or connect via dashboard.
 3. Add Postgres + Redis from Railway templates (one click each).
-4. Set `JWT_SECRET` via the dashboard.
+4. Set `JWT_SECRET` and `OMNITRON_DATABASE_URL` (using the linked Postgres connection string) via the dashboard.
 5. Railway auto-detects the Dockerfile and deploys.
 
 Env vars (auto-injected):
@@ -151,6 +151,7 @@ services:
       - { key: OMNITRON_HOME, value: /var/lib/omnitron }   # persistent controller state directory
       - { key: JWT_SECRET, generateValue: true }
       - { fromDatabase: { name: platform-pg, property: connectionString }, key: DATABASE_URL }
+      - { fromDatabase: { name: platform-pg, property: connectionString }, key: OMNITRON_DATABASE_URL }
       - { fromService:  { name: platform-redis, type: redis, property: connectionString }, key: REDIS_URL }
     disk:
       name: omnitron-state
@@ -182,19 +183,23 @@ secret on first deploy.
 Always:
 
 ```bash
-pnpm omnitron up --foreground
+pnpm omnitron up --foreground --master --no-infra
 ```
 
 `--foreground` keeps Node attached so the PaaS supervisor sees a
-running process; the daemon takes over signal handling.
+running process and the daemon owns signal handling; `--master`
+prevents non-TTY first-run exit on a fresh `OMNITRON_HOME` volume;
+`--no-infra` skips local Docker provisioning when managed Postgres
+(supplied via `OMNITRON_DATABASE_URL`) and Redis are attached.
 
 ### Health check path {#health-check-path}
 
 For a check against the **published app port**, use `/health` —
 the Titan HTTP transport returns `200` `{"status":"online"}`
 there. The Prometheus-style `/healthz` (plain `200 ok`) lives
-only on the **daemon's metrics port** (`9803`); target it with a
-port-aware check (Fly `[checks]`) if your PaaS allows one.
+only on the **daemon's metrics port** (`9803`), which is hardcoded
+to loopback (`127.0.0.1`) in `v0.4.48` and therefore unreachable by
+external PaaS port checks — always target the app's `/health` route.
 Neither `/readyz` nor an HTTP readiness route exists out of the
 box — see the [k8s note](./kubernetes.md#per-app-deployment) for
 adding one via `customRoutes`.

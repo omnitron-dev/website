@@ -1,28 +1,28 @@
 ---
 id: "ko/titan/modules/config"
 slug: "/ko/docs/titan/modules/config"
-title: "설정 모듈 (ConfigModule)"
-description: "내장 ConfigModule을 사용하여 설정 소스를 불러오고, 값을 검증하며, 변경 사항을 관리합니다."
+title: "ConfigModule (설정 모듈)"
+description: "내장된 ConfigModule을 사용하여 설정 소스를 로드하고, 값을 검증하며, 변경 사항을 관리합니다."
 locale: "ko"
 canonicalId: "titan/modules/config"
-canonicalSha256: "c06bd11845a33552"
+canonicalSha256: "b166fad2ba5b3061"
 ---
 
-# 설정 모듈 (ConfigModule) {#configmodule}
+# ConfigModule (설정 모듈) {#configmodule}
 
 <span class="module-badge">내장 · @omnitron-dev/titan · /module/config</span>
 
-계층화되고 검증 가능하며 핫 리로드(hot-reload)를 지원하는 설정 시스템입니다. 모든 Titan 애플리케이션에서 코어 모듈로 **자동 로드**됩니다(`disableCoreModules: true`로 설정한 경우 제외). 별도의 설치 없이 `@omnitron-dev/titan`에 기본 포함되어 있습니다.
+계층화되고 검증 가능하며 핫 리로드(hot-reload)를 지원하는 설정 모듈입니다. 모든 Titan 애플리케이션에서 코어 모듈로 **자동 로드**됩니다(`disableCoreModules: true`를 설정한 경우 제외). 별도의 설치가 필요 없으며 `@omnitron-dev/titan`에 기본 포함되어 있습니다.
 
-## 언제 필요한가요 {#when-you-need-it}
+## 필요한 경우 {#when-you-need-it}
 
-어느 정도 규모가 있는 백엔드라면 환경, 시크릿, 배포 대상에 따라 달라지는 설정이 반드시 필요합니다. ConfigModule은 다음과 같은 기능을 제공합니다.
+규모가 있는 모든 백엔드에는 환경, 시크릿, 배포 대상에 따라 달라지는 설정이 존재합니다. ConfigModule은 다음 기능을 제공합니다.
 
-- **계층화된 소스** — 파일 기본값 위에 환경별 오버라이드, 그 위에 환경 변수 오버라이드, 그 위에 CLI 인자 오버라이드를 순서대로 덮어씁니다.
-- **부팅 시 스키마 검증** — 잘못된 설정이 있으면 의존 서비스가 처음 호출될 때가 아니라 애플리케이션 시작 시 즉시 실패합니다.
-- **핫 리로드** — 재시작 없이 파일 기반 설정을 변경할 수 있습니다(로그 레벨, 기능 플래그 등 실시간으로 교체해도 안전한 값에 활용하세요).
-- **타입이 지정된 조회** — `config.get<T>('database.url')` 및 `config.getTyped(schema, path)`를 사용하면 타입이 없는 `string | undefined` 대신 검증된 값을 반환합니다.
-- **원자적 리로드** — 리로드 중 검증에 실패하면 기존 설정이 그대로 유지되므로 반만 업데이트된 상태가 발생하지 않습니다.
+- **계층화된 소스** — 파일 기본값 위에 환경별 재정의(override), 그 위에 환경 변수 재정의, 그 위에 커맨드 라인 재정의를 순서대로 적용합니다.
+- **부팅 시 스키마 검증** — 잘못된 설정이 있을 경우 첫 번째 의존 서비스 호출 시점이 아니라 부팅 시 즉시 실패 처리합니다.
+- **핫 리로드** — 애플리케이션을 재시작하지 않고 파일 기반 설정을 변경할 수 있습니다(로그 레벨, 기능 플래그 등 실시간으로 교체해도 안전한 항목에 사용하세요).
+- **타입이 지정된 읽기** — `config.get<T>('database.url')` 및 `config.getTyped(schema, path)`를 사용하면 타입이 없는 `string | undefined` 대신 검증된 값을 반환합니다.
+- **원자적 리로드(Atomic reload)** — 리로드 중 검증에 실패하면 이전 설정이 그대로 유지되므로 절반만 업데이트된 상태가 발생하지 않습니다.
 
 ## 빠른 시작 {#quickstart}
 
@@ -55,21 +55,21 @@ class AppModule {}
 
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
-| 옵션 | 타입 |
+| 옵션                | 타입                                                |
 | ------------------- | --------------------------------------------------- |
-| `sources` | `ConfigSource[]` (우선순위 — 마지막 항목이 우선) |
-| `schema` | `AnyZodSchema` |
-| `environment` | `string` (기본값: `process.env.NODE_ENV`) |
-| `validateOnStartup` | `boolean` |
-| `watchForChanges` | `boolean` |
-| `cache` | `{ enabled, ttl? }` — 밀리초(ms) 단위 TTL |
-| `strict` | `boolean` — 필수 값이 누락되면 예외 발생 |
-| `logger` | `any` |
-| `global` | `boolean` |
+| `sources`           | `ConfigSource[]` (우선순위 — 마지막 소스가 우선)     |
+| `schema`            | `AnyZodSchema`                                      |
+| `environment`       | `string` (기본값: `process.env.NODE_ENV`)           |
+| `validateOnStartup` | `boolean`                                           |
+| `watchForChanges`   | `boolean`                                           |
+| `cache`             | `{ enabled, ttl? }` — TTL(밀리초 단위)              |
+| `strict`            | `boolean` — 필수 값 누락 시 예외 발생               |
+| `logger`            | `any`                                               |
+| `global`            | `boolean`                                           |
 
-> **우선순위 순서가 중요합니다.** 소스는 첫 번째부터 마지막 순서대로 처리되며,
-> 깊은 병합(deep merge) 과정에서 뒤쪽 소스가 앞쪽 소스를 덮어씁니다.
-> 저장소에 커밋되는 기본값을 가장 먼저, 개발 환경 오버라이드를 그다음에,
+> **우선순위 순서가 중요합니다.** 소스는 첫 번째부터 마지막 순서로 처리되며,
+> 딥 머지(deep merge) 과정에서 나중 소스가 이전 소스를 덮어씁니다.
+> 저장소에 커밋된 기본값을 맨 앞에 두고, 개발 환경 재정의 설정을 그다음에,
 > 환경에서 주입되는 시크릿을 가장 마지막에 배치하세요.
 
 ## `ConfigSource` 유니온 {#configsource-union}
@@ -85,18 +85,21 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-파일 소스는 확장자(`json`, `yaml`, `toml`, `ini`, `env`)로 포맷을 자동 감지합니다. 환경 변수는 `separator`(기본값 `'__'`)를 기준으로 중첩 경로로 변환됩니다.
+파일 소스는 확장자를 기준으로 포맷을 자동 감지합니다(`json`, `yaml` / `yml`, `env`,
+`properties` — `toml` 및 `ini`는 지원되지 않습니다). 환경 변수는 `separator`(기본값 `'__'`)를
+통해 중첩 경로로 변환됩니다.
 
-→ 소스별 전체 레퍼런스는 [설정 / 소스](../configuration/sources.md)를 참고하세요.
+→ 각 소스에 대한 전체 레퍼런스는 [설정 / 소스](../configuration/sources.md)를
+참고하세요.
 
 ## 서비스 {#services}
 
-| 클래스 | 역할 |
+| 클래스                      | 용도                                                   |
 | --------------------------- | ------------------------------------------------------ |
-| `ConfigService` | 주요 API — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
-| `ConfigLoaderService` | 시작 시 소스에서 설정을 불러옴 |
-| `ConfigValidatorService` | 스키마를 실행하여 검증 |
-| `ConfigWatcherService` | 핫 리로드 감시자(`watchForChanges: true`일 때 동작) |
+| `ConfigService`             | 메인 API — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
+| `ConfigLoaderService`       | 시작 시 소스에서 설정 로드                             |
+| `ConfigValidatorService`    | 스키마 검증 실행                                       |
+| `ConfigWatcherService`      | 핫 리로드 워처(`watchForChanges: true`일 때)           |
 
 ### `ConfigService` API {#configservice-api}
 
@@ -117,23 +120,29 @@ class UsersService {
 }
 ```
 
-| 메서드 | 역할 |
+| 메서드                          | 용도                                                     |
 | ------------------------------- | -------------------------------------------------------- |
-| `get<T>(path, defaultValue?)` | 점(`.`)으로 구분된 경로에서 타입이 지정된 값 조회 |
-| `set(path, value)` | 런타임에 값 쓰기(영구 저장되지 않음) |
-| `has(path)` | 존재 여부 확인 |
-| `getAll()` | 전체 설정 객체의 스냅샷 반환 |
-| `getTyped<T>(schema, path?)` | 검증된 조회 — `path` 하위 트리에 대해 스키마 실행 |
-| `validate(schema?)` | 스키마를 기준으로 검증(`IConfigValidationResult` 반환) |
-| `reload()` | 모든 소스를 강제로 다시 불러옴; 검증 실패 시 롤백 |
-| `onChange(listener)` | 변경 사항 구독; `unsubscribe` 함수 반환 |
-| `getMetadata()` | 소스 출처, 로드 시각 타임스탬프 반환 |
-| `environment` (getter) | 설정된 환경 문자열 반환 |
+| `get<T>(path, defaultValue?)`   | 점(.)으로 구분된 경로의 타입 지정 값 읽기                |
+| `set(path, value)`              | 런타임에 값 쓰기(영구 저장되지 않음)                     |
+| `has(path)`                     | 존재 여부 확인                                           |
+| `getAll()`                      | 전체 설정 객체의 스냅샷 반환                             |
+| `getTyped<T>(schema, path?)`    | 검증된 읽기 — `path` 하위 트리에 대해 스키마 검증 실행   |
+| `validate(schema?)`             | 스키마 검증 실행(`IConfigValidationResult` 반환)         |
+| `reload()`                      | 모든 소스를 강제로 다시 로드(검증 실패 시 롤백)          |
+| `onChange(listener)`            | 변경 사항 구독(`unsubscribe` 함수 반환)                  |
+| `getMetadata()`                 | 소스 출처, 로드 타임스탬프 조회                          |
+| `environment` (getter)          | 구성된 환경 문자열 반환                                  |
 
 ## 데코레이터 {#decorators}
 
 :::warning{title="`v0.4.48`의 메타데이터 전용 데코레이터"}
-실시간 조회 및 핫 리로드 구독에는 `@Inject(CONFIG_SERVICE_TOKEN)` 또는 `@InjectConfig()`(`ConfigService`의 파라미터/프로퍼티 주입)와 `config.onChange(...)`를 함께 사용하세요. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`, 그리고 **메서드** 데코레이터인 `@ConfigProvider`는 Reflect 메타데이터만 기록하며 `v0.4.48`에서는 런타임 DI 또는 감시자 소비자가 없습니다. 마찬가지로 `@Config(path)`도 `ConfigModule.forRoot`에 의해 자동으로 연결되지 않는 `this.__configService` / `Config:<path>` 토큰을 참조합니다([설정 / 개요](../configuration/overview.md) 참고).
+실시간 읽기 및 핫 리로드 구독을 위해서는 `@Inject(CONFIG_SERVICE_TOKEN)` 또는
+`@InjectConfig()`(`ConfigService`의 매개변수/프로퍼티 주입)와 `config.onChange(...)`를
+함께 사용하세요. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults`,
+그리고 `@ConfigProvider`(**메서드** 데코레이터)는 Reflect 메타데이터만 기록할 뿐
+`v0.4.48`에서는 런타임 DI/워처 컨슈머가 존재하지 않습니다. 마찬가지로 `@Config(path)`도
+`ConfigModule.forRoot`에 의해 자동 연결되지 않는 `this.__configService` /
+`Config:<path>` 토큰을 읽습니다([설정 / 개요](../configuration/overview.md) 참고).
 :::
 
 ```typescript
@@ -143,15 +152,15 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| 데코레이터 | 대상 | `v0.4.48`에서의 동작 |
-| -------------------------- | -------- | ------------------------------------------------------- |
-| `@InjectConfig()` | param / prop | `ConfigService`(`CONFIG_SERVICE_TOKEN`) 주입 |
-| `@Config(path, default?)` | prop / param | `this.__configService`를 읽는 메타데이터/게터(자동 연결 안 됨) |
-| `@ConfigSchema(schema)` | class | 클래스 수준 스키마 메타데이터 기록(메타데이터 전용) |
-| `@Configuration(prefix?)` | class | 접두사 메타데이터 기록(메타데이터 전용; 자동 바인딩 안 됨) |
-| `@ConfigWatch(path)` | method | 감시 메타데이터 기록(메타데이터 전용; `config.onChange(...)` 사용 권장) |
-| `@ConfigDefaults({...})` | class | 기본값 메타데이터 기록(메타데이터 전용) |
-| `@ConfigProvider(name)` | method | 커스텀 프로바이더 메타데이터 기록(메타데이터 전용) |
+| 데코레이터                 | 대상         | `v0.4.48`에서의 동작                                    |
+| -------------------------- | ------------ | ------------------------------------------------------- |
+| `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) 주입           |
+| `@Config(path, default?)`  | prop / param | `this.__configService`를 읽는 메타데이터 / getter(자동 연결 안 됨) |
+| `@ConfigSchema(schema)`    | class        | 클래스 수준 스키마 메타데이터 기록(메타데이터 전용)     |
+| `@Configuration(prefix?)`  | class        | 접두사(prefix) 메타데이터 기록(메타데이터 전용; 자동 바인딩 안 됨) |
+| `@ConfigWatch(path)`       | method       | 감시 메타데이터 기록(메타데이터 전용; `config.onChange(...)` 사용 권장) |
+| `@ConfigDefaults({...})`   | class        | 기본값 메타데이터 기록(메타데이터 전용)                 |
+| `@ConfigProvider(name)`    | method       | 커스텀 프로바이더 메타데이터 기록(메타데이터 전용)      |
 
 ```typescript
 import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
@@ -165,8 +174,11 @@ class UsersService implements OnInit, OnDestroy {
 
   onInit() {
     this.unsubscribe = this.config.onChange((event) => {
-      if (event.path === 'cache.ttlMs') {
-        // apply updated setting
+      // File reloads emit event.source === 'reload' with event.path === '';
+      // imperative config.set(path, value) emits the specific path.
+      if (event.source === 'reload' || event.path === 'cache.ttlMs') {
+        const ttlMs = this.config.get<number>('cache.ttlMs');
+        // apply updated setting (ttlMs)
       }
     });
   }
@@ -179,18 +191,20 @@ class UsersService implements OnInit, OnDestroy {
 
 ### 바인딩된 설정 클래스 {#bound-configuration-class}
 
-검증된 하위 트리를 DI 클래스로 노출하려면 `@Configuration` 자동 바인딩에 의존하지 말고, `config.getTyped(schema, 'cache')`를 읽는 팩토리 프로바이더를 등록하세요(또는 `ConfigModule.forFeature('cache', CacheSchema)`를 사용하고 `createToken('Config:cache')`를 주입하세요).
+검증된 하위 트리를 DI 클래스로 노출하려면 `@Configuration`의 자동 바인딩에 의존하지 말고,
+`config.getTyped(schema, 'cache')`를 읽는 팩토리 프로바이더를 등록하세요
+(또는 `ConfigModule.forFeature('cache', CacheSchema)`를 사용하고 `createToken('Config:cache')`를 주입하세요).
 
 ## 토큰 {#tokens}
 
-| 토큰 | 용도 |
+| 토큰                               | 용도                                 |
 | ---------------------------------- | ------------------------------------ |
-| `CONFIG_SERVICE_TOKEN` | `ConfigService` 주입 |
-| `CONFIG_LOADER_SERVICE_TOKEN` | `ConfigLoaderService` 주입 |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN` | `ConfigValidatorService` 주입 |
-| `CONFIG_WATCHER_SERVICE_TOKEN` | `ConfigWatcherService` 주입 |
-| `CONFIG_OPTIONS_TOKEN` | 해석된 옵션 번들 |
-| `CONFIG_SCHEMA_TOKEN` | 전역 스키마 |
+| `CONFIG_SERVICE_TOKEN`             | `ConfigService` 주입                 |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | `ConfigLoaderService` 주입           |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | `ConfigValidatorService` 주입        |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | `ConfigWatcherService` 주입          |
+| `CONFIG_OPTIONS_TOKEN`             | 해석된(resolved) 옵션 번들           |
+| `CONFIG_SCHEMA_TOKEN`              | 전역 스키마                          |
 
 ## 소스 병합 및 검증 파이프라인 {#source-merge--validation-pipeline}
 
@@ -210,9 +224,11 @@ flowchart LR
   Reload -- invalid --> Rollback[restore previous config<br/>throw badRequest]
 ```
 
-### 원자적 리로드 시맨틱 {#atomic-reload-semantics}
+### 원자적 리로드 동작 방식 {#atomic-reload-semantics}
 
-`reload()`는 **원자적(atomic)**으로 동작합니다. 리로드 후 검증에 실패하면 서비스가 이전 설정 스냅샷으로 롤백하고 예외를 던집니다. 호출 도중 `ConfigService.get`에서 절반만 업데이트된 설정이 노출되는 일은 없습니다.
+`reload()`는 **원자적(atomic)**입니다. 리로드 후 검증에 실패하면 서비스는
+이전 설정 스냅샷으로 롤백하고 예외를 발생시킵니다. 호출 도중에
+`ConfigService.get`에서 절반만 업데이트된 설정이 조회되는 일은 발생하지 않습니다.
 
 ```typescript
 try {
@@ -224,19 +240,19 @@ try {
 }
 ```
 
-## 다중 환경 스캐폴드 {#multi-environment-scaffold}
+## 다중 환경 구성 예시 {#multi-environment-scaffold}
 
-계층화된 설정을 위한 일반적인 프로덕션 디렉터리 구성입니다.
+계층화된 설정을 위한 일반적인 프로덕션 디렉터리 구성은 다음과 같습니다.
 
 :::filetree{title="config/"}
-- `default.yaml` — 저장소에 커밋되는 공용 기본값
-- `development.yaml` — 저장소에 커밋되는 개발 환경 오버라이드
-- `staging.yaml` — 저장소에 커밋되는 스테이징 환경 오버라이드
-- `production.yaml` — 저장소에 커밋되는 프로덕션용 비민감(non-secret) 설정
-- `local.yaml` — `.gitignore`에 포함된 개발자별 로컬 설정
+- `default.yaml` — 커밋되는 공통 기본값
+- `development.yaml` — 커밋되는 개발 환경 재정의 설정
+- `staging.yaml` — 커밋되는 스테이징 환경 재정의 설정
+- `production.yaml` — 커밋되는 프로덕션용 비민감(non-secret) 설정
+- `local.yaml` — Git에서 무시되는 개발자별 로컬 설정
 :::
 
-설정을 연결합니다.
+다음과 같이 연결합니다.
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -249,14 +265,16 @@ ConfigModule.forRoot({
     { type: 'file', path: `config/${env}.yaml`,  optional: false },
     { type: 'file', path: 'config/local.yaml',    optional: true },
     { type: 'env',  prefix: 'APP_' },
-    { type: 'argv', prefix: 'app-' },
+    { type: 'argv', prefix: '--app-' },
   ],
   validateOnStartup: true,
   watchForChanges:   env !== 'production',
 });
 ```
 
-우선순위(낮음 → 높음): 기본값 → 환경별 설정 → 로컬 개발 설정 → 프로세스 환경 변수 → CLI argv. 시크릿은 절대 커밋된 파일에 두지 말고 항상 `env` 또는 `argv`에서 가져와야 합니다.
+우선순위(낮음 → 높음): 기본값 → 환경별 설정 → 로컬 개발 설정 →
+프로세스 환경 변수 → CLI argv. 시크릿은 항상 `env` 또는 `argv`에서 가져와야 하며,
+커밋되는 파일에는 절대 포함하지 마세요.
 
 ## 원격 설정 소스 {#remote-config-source}
 
@@ -274,30 +292,37 @@ sources: [
 ],
 ```
 
-로더는 일시적인 장애가 발생하면 자동으로 재시도합니다.
-- 원격 소스당 총 최대 **3회 시도**합니다.
-- ±30% 지터(jitter)가 적용된 지수 백오프를 사용합니다(기본 200ms, 최대 2초).
-- **재시도 가능한** 실패(5xx, 408/429, 네트워크 errno, 요청 타임아웃 `AbortError`)만 재시도합니다. 4xx 응답이나 잘못된 본문을 포함한 2xx 응답은 재시도 없이 즉시 실패합니다.
-- 시도 횟수를 모두 소진하면 예외를 던지고 부팅을 중단합니다.
+로더는 일시적인 장애 발생 시 자동으로 재시도합니다.
+- 원격 소스당 최대 `source.retry`회(양의 정수, 기본값 **3**)까지 시도합니다.
+- ±30% 지터(jitter)가 적용된 지수 백오프(기본 200 ms, 최대 2 s)를 사용합니다.
+- **재시도 가능한** 실패(5xx, 408/429, 네트워크 errno, 요청 타임아웃 `AbortError`)만
+  재시도하며, 4xx 응답이나 잘못된 본문을 포함한 2xx 응답은 재시도 없이 즉시 실패(fast-fail)합니다.
+- 재시도 횟수를 모두 소진하면 예외를 발생시키며 부팅이 중단됩니다.
 
-> 재시도 정책(시도 횟수 및 백오프)은 **로더에 고정**되어 있으며 소스별로 설정할 수 없습니다. `IRemoteConfigSource`에는 선택적 `retry?: number` 필드가 있지만, 현재 로더는 이 필드를 읽지 않습니다.
+> `source.retry`는 시도 횟수(양의 정수, 기본값 `3`)를 설정하며,
+> 백오프 타이밍(`200 ms` 기본, `2 s` 상한, ±30% 지터)은 로더 내부에 고정되어 있습니다.
 
-설정 서버와 네트워크가 단절될 수 있는 환경에서는 원격 소스와 파일 폴백(fallback)을 함께 구성하세요.
+설정 서버와 네트워크가 단절될 수 있는 컨슈머의 경우,
+원격 소스와 파일 폴백(fallback)을 함께 구성하세요.
 
 ```typescript
 sources: [
   { type: 'file',   path: 'config/default.yaml' },
-  { type: 'remote', url, optional: true },     // skipped on failure
+  { type: 'remote', url, optional: true },     // skipped on connectivity/HTTP failure
 ],
 ```
 
-`optional: true`로 설정하면 원격 소스 로드 실패 시 로그만 남기고 파일 기본값만으로 부팅을 계속 진행합니다.
+`optional: true`로 설정하면 원격 연결 오류나 HTTP 실패는 로그를 남기지 않고 조용히
+건너뛰며 파일 기본값으로 부팅을 계속합니다. 단, 파싱에 실패하는 `2xx` 응답 본문 등
+잘못된 형식의 원격 응답은 여전히 예외를 발생시킵니다.
 
-**파일** 소스에서 `optional`은 더 좁은 의미를 가집니다. 파일이 존재하지 않는 것은 허용되지만, 파일이 존재하는데 파싱하거나 읽을 수 없는 경우에는 여전히 예외가 발생합니다. 자세한 내용은 [`optional`이 허용하는 범위](../configuration/sources.md#what-optional-forgives)를 참고하세요.
+**파일** 소스에서의 `optional`은 더 제한적인 의미를 가집니다. 파일이 존재하지 않는 것은
+허용되지만, 파일이 존재하는데 파싱하거나 읽을 수 없는 경우에는 여전히 예외가 발생합니다.
+자세한 내용은 [`optional`이 허용하는 범위](../configuration/sources.md#what-optional-forgives)를 참고하세요.
 
-## 검증 오류 UX {#validation-error-ux}
+## 검증 오류 처리 UX {#validation-error-ux}
 
-부팅 시 스키마 검증에 실패하면 `Errors.badRequest('Configuration validation failed', { errors: [...] })`가 발생하며, 각 오류 객체의 형태는 다음과 같습니다.
+부팅 시 스키마 검증에 실패하면 `Errors.badRequest('Configuration validation failed', { errors: [...] })`가 발생하며, 각 오류 항목의 구조는 다음과 같습니다.
 
 ```typescript
 interface ConfigValidationError {
@@ -308,42 +333,49 @@ interface ConfigValidationError {
 }
 ```
 
-운영자가 부팅 문제를 쉽게 진단할 수 있도록 오류를 잡아 포맷팅하세요.
+운영자가 문제를 파악하기 쉬운 빠른 실패(fail-fast) 부팅 진단을 원한다면
+`Application.create(AppModule)` 이후에 명시적으로 검증을 수행하세요(`v0.4.48`에서는
+`initializeCoreModules()`가 코어 `ConfigService.onInit()` 오류를 부팅 중단 대신
+catch하여 경고 로그로 남기며, `eagerlyInitialize()` 중 발생하는 비동기 프로바이더
+초기화 오류는 `ErrorCode.INTERNAL_ERROR`로 래핑됩니다. `config.validate()`를 직접
+호출하거나 `config.reload()`에서 발생하는 `Errors.badRequest`를 catch하면
+구조화된 오류 목록을 확인할 수 있습니다).
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { Application } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 
-try {
-  await Application.create({ modules: [AppModule] });
-} catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
-    console.error('Configuration is invalid:');
-    for (const err of e.details.errors as ConfigValidationError[]) {
-      console.error(`  ${err.path}: ${err.message}`
-        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
-    }
-    process.exit(1);
+const app = await Application.create(AppModule);
+const config = app.resolve(CONFIG_SERVICE_TOKEN) as ConfigService;
+const check = config.validate();
+if (!check.success) {
+  console.error('Configuration is invalid:');
+  for (const err of check.errors ?? []) {
+    console.error(`  ${err.path}: ${err.message}`
+      + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
   }
-  throw e;
+  process.exit(1);
 }
 ```
 
-## 깊은 병합 엣지 케이스 {#deep-merge-edge-cases}
+## 딥 머지(Deep-merge) 엣지 케이스 {#deep-merge-edge-cases}
 
-병합기(merger)는 재귀적으로 동작하지만 예측 가능한 규칙을 따릅니다.
+병합 로직은 재귀적이면서도 예측 가능하게 동작합니다.
 
-| 경우 | 동작 |
+| 사례                                | 동작                                                     |
 | ----------------------------------- | -------------------------------------------------------- |
-| Object × Object | 재귀적으로 병합하며 키 단위로 마지막 쓰기 우선(last-write-wins) |
-| Array × Array | 이어 붙이지 않고 **대체**(기본값이 누적되는 것을 방지) |
-| Primitive × undefined | 기존 원시 값 유지 |
-| Primitive × null | `null`이 우선 — 명시적 "제거" 시맨틱 |
-| Object × Primitive | 원시 값이 객체를 대체(타입 변경 허용) |
-| 금지된 키 (`__proto__` 등) | 조용히 건너뜀 — 프로토타입 오염(prototype-pollution) 방지 |
+| Object × Object                     | 재귀적 병합, 키별로 마지막 쓰기 우선(last-write-wins)    |
+| Array × Array                       | 이어 붙이지(concat) 않고 **대체**(기본값 누적 방지)      |
+| Primitive × undefined               | 명시적인 `undefined` 자체 프로퍼티가 기본형 값을 덮어씀  |
+| Primitive × null                    | `null` 우선 — 명시적 "제거" 의미                         |
+| Object × Primitive                  | 기본형 값이 객체를 대체함(타입 변경 허용)                |
+| 금지된 키 (`__proto__` 등)          | 조용히 건너뜀 — 프로토타입 오염(prototype-pollution) 방어 |
 
-금지된 키 방어 기능은 설정으로 끌 수 없으며, 대상 키는 `__proto__`, `constructor`, `prototype`입니다. 이 키들을 설정하려는 소스는 모두 무시됩니다.
+금지된 키 방어는 설정으로 변경할 수 없으며, 대상 키는
+`__proto__`, `constructor`, `prototype`입니다. 이 키들을 설정하려는
+모든 소스의 시도는 무시됩니다.
 
-## 캐시 시맨틱 {#cache-semantics}
+## 캐시 동작 방식 {#cache-semantics}
 
 ```typescript
 ConfigModule.forRoot({
@@ -352,19 +384,21 @@ ConfigModule.forRoot({
 });
 ```
 
-캐시를 활성화하면 `get(path)` 결과가 `ttl` ms 동안 캐시됩니다. 많은 컴포넌트가 매 요청마다 동일한 값을 읽을 때 유용합니다. 캐시는 `reload()`가 성공할 때마다, 그리고 영향을 받는 경로에 `set()`을 호출할 때 초기화됩니다.
+활성화되면 `get(path)` 결과가 `ttl` ms 동안 캐시됩니다. 이는 많은 컴포넌트가
+매 요청마다 동일한 값을 읽을 때 유용합니다. 캐시는 `reload()`가 성공할 때마다
+전체가 비워지지만, `set(path, value)`는 해당 정확한 `path` 항목만 삭제합니다
+(캐시된 상위 또는 하위 경로 키는 TTL이 만료되거나 `reload()`가 호출되기 전까지
+`set()`에 의해 제거되지 않습니다).
 
-`set()`을 통해 자주 변경되는 경로에는 캐시를 사용하지 마세요. 쓰기 시 캐시 초기화는 변경된 경로만 지우는 것이 아니라 전체 캐시를 비우므로, 쓰기마다 캐시가 무효화되어 최적화 효과가 사라질 수 있습니다.
+## 엄격 모드(Strict mode) {#strict-mode}
 
-## 엄격 모드 {#strict-mode}
+`strict?: boolean`은 `IConfigModuleOptions`에 선언되어 있으나 `v0.4.48`에서는
+**`구현되지 않음(NOT IMPLEMENTED)`** 상태입니다. `strict` 설정 여부와 관계없이
+존재하지 않는 경로에 대해 `get(path)`는 항상 `undefined`(또는 `defaultValue`)를 반환합니다.
+필수 키를 명시적으로 강제하려면 `schema` + `config.validate()`(또는
+`config.getTyped(schema)`)를 사용하세요.
 
-```typescript
-ConfigModule.forRoot({ strict: true });
-```
-
-`strict: true`일 때 `defaultValue` 없이 `get(path)`를 호출하면 누락된 경로에 대해 `undefined`를 반환하는 대신 예외를 던집니다. `validateOnStartup: true`와 함께 사용하면 누락된 필수 값이 처음 사용될 때 조용히 문제를 일으키는 대신 부팅 시점에 즉시 드러나도록 할 수 있습니다.
-
-## 관례적 디렉터리 구조 {#conventional-layout}
+## 권장 디렉터리 구조 {#conventional-layout}
 
 ```typescript
 ConfigModule.forRoot({
@@ -379,9 +413,10 @@ ConfigModule.forRoot({
 })
 ```
 
-## 감시자 캐스케이드 {#watcher-cascade}
+## 워처(Watcher) 연쇄 동작 {#watcher-cascade}
 
-`watchForChanges: true`인 경우 `ConfigWatcherService`가 모든 파일 소스에 대해 파일 시스템 감시(fs-watch)를 엽니다. 변경이 감지되면 다음과 같이 동작합니다.
+`watchForChanges: true`일 때 `ConfigWatcherService`는 모든 파일 소스에 대해
+`fs.watch`를 엽니다. 파일이 변경되면 다음 순서로 동작합니다.
 
 ```mermaid
 sequenceDiagram
@@ -403,34 +438,36 @@ sequenceDiagram
   end
 ```
 
-감시자는 내부적으로 디바운스(debounce) 처리되므로, 짧은 시간에 여러 번의 변경(예: 에디터 저장 시 여러 번의 쓰기 이벤트 발생)이 일어나더라도 한 번의 리로드로 합쳐집니다.
+`ConfigWatcherService`는 내부 디바운스 타이머 없이 각 `fs.watch` `'change'`
+이벤트마다 `reload()`를 직접 호출합니다(에디터의 다중 쓰기 저장 시 여러 번
+리로드가 트리거될 수 있습니다).
 
-## 수명 주기 {#lifecycle}
+## 라이프사이클 {#lifecycle}
 
-| 훅 | 동작 내용 |
-| ----------- | ----------------------------------------------------------- |
-| `onInit` | 모든 소스를 순서대로 로드 → 깊은 병합 → 검증 → `watchForChanges`가 켜져 있으면 파일 감시자 시작 |
-| `onStart` | 아무 작업 안 함(감시자는 이미 `onInit`에서 활성화됨) |
-| `onStop` | `watcher.unwatch()` 호출 |
-| `onDestroy` | `watcher.unwatch()` 재호출(멱등성 보장) |
+| 훅          | 동작                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `onInit`    | 모든 소스를 순서대로 로드하고 딥 머지(deep-merge) 및 유효성 검사를 수행하며, `watchForChanges`가 true이면 파일 워처를 시작합니다 |
+| `onStart`   | No-op (`onInit` 단계에서 워처가 이미 활성화되어 있습니다)                                                        |
+| `onStop`    | `watcher.unwatch()`                                                                                              |
+| `onDestroy` | `watcher.unwatch()`를 다시 호출합니다 (멱등성 보장)                                                              |
 
-`onInit`에서 검증이 실패하면 원본 오류를 감싼 채 애플리케이션 부팅을 중단하며, 부분적으로만 시작되는 상태는 발생하지 않습니다.
+`v0.4.48`에서는 코어 `ConfigService.onInit()`가 예외를 던지더라도 `initializeCoreModules()`가 이를 잡아 부팅을 중단하지 않고 경고 로그만 남깁니다. 잘못된 설정이 있을 때 시작 단계에서 즉시 실패(fail fast)해야 한다면 `Application.create()` 이후에 `config.validate()`를 명시적으로 호출하세요.
 
 ## 안티패턴 {#anti-patterns}
 
-- **커밋된 파일에 시크릿 포함.** `default.yaml`에는 운영 환경의 시크릿을 포함하지 않아야 합니다. 환경 변수나 시크릿 매니저를 사용하세요.
-- **스키마 미사용.** 스키마가 없으면 설정 오류가 의존하는 첫 서비스 호출 시점에야 드러납니다. 보통 운영 환경의 드문 코드 경로에서 발생합니다. 부팅 시 스키마 검증을 수행하세요.
-- **연결 문자열 핫 리로드.** 실행 중인 데이터베이스 URL을 교체하더라도 이미 열린 연결 풀을 다시 바인딩할 수 없습니다. 핫 리로드는 로그 레벨, 기능 플래그 등 안전하게 교체할 수 있는 값에만 사용하세요.
-- **서비스 내부에서 `process.env` 직접 읽기.** 계층형 소스 병합을 무력화하고 테스트를 깨뜨립니다. `ConfigService` 또는 `@Config`를 통해 값을 읽으세요.
-- **`getAll()` 반환값 변경.** 이는 스냅샷이므로 변경 사항이 전파되지 않으며 다음으로 읽는 코드에 예기치 않은 동작을 유발할 수 있습니다. 런타임 쓰기에는 `set(path, value)`를 사용하세요.
-- **파일이 변경되지 않는 컨테이너에서의 `watchForChanges: true`.** 파일 시스템 워처가 아무 일도 하지 않은 채 유휴 상태로 계속 실행됩니다. 파드(pod)의 파일 시스템에 설정을 실제로 배포하는 경우가 아니라면 운영 환경에서는 비활성화하세요.
-- **`set()`을 영구 저장으로 취급.** 인메모리 설정만 수정합니다. 다음 `reload()`가 실행되면 원래대로 되돌아갑니다. 영구적인 변경이 필요하면 원본 파일을 수정하세요.
+- **커밋된 파일에 시크릿 포함.** `default.yaml`에는 운영 환경 시크릿이 포함되지 않아야 합니다. 환경 변수나 시크릿 매니저를 사용하세요.
+- **스키마 미정의.** 스키마가 없으면 설정 오류가 해당 서비스에 의존하는 첫 호출 시점(주로 운영 환경의 드문 코드 경로)에서야 드러납니다. 부팅 시점에 스키마 유효성 검사를 수행하세요.
+- **연결 문자열(connection string) 핫 리로드.** 실행 중인 상태에서 데이터베이스 URL을 교체해도 이미 열린 커넥션 풀은 다시 바인딩되지 않습니다. 핫 리로드는 로그 레벨, 피처 플래그 등 안전하게 교체할 수 있는 값에만 사용하세요.
+- **서비스에서 `process.env` 직접 읽기.** 계층화된 소스 병합을 무력화하고 테스트를 깨뜨립니다. `ConfigService` 또는 `@Config`를 통해 읽으세요.
+- **`getAll()` 반환값 변경(mutating).** 반환값은 스냅샷이므로 값을 변경해도 전파되지 않으며 다음 조회자에게 혼란을 줍니다. 런타임 쓰기에는 `set(path, value)`를 사용하세요.
+- **파일이 변경되지 않는 컨테이너에서 `watchForChanges: true` 사용.** 파일 시스템 워처가 아무 일도 하지 않은 채 유휴 상태로 계속 실행됩니다. 실제로 파드(pod)의 파일 시스템에 설정 파일을 배포하는 경우가 아니라면 운영 환경에서는 비활성화하세요.
+- **`set()`을 영구 저장으로 취급.** `set()`은 인메모리 설정만 수정합니다. 다음 `reload()`가 실행되면 원래대로 되돌아갑니다. 영구적으로 변경하려면 소스 파일을 수정하세요.
 
-## 관련 문서 {#see-also}
+## 함께 보기 {#see-also}
 
 - [설정 / 개요](../configuration/overview.md) — 개념 가이드
 - [설정 / 소스](../configuration/sources.md) — 소스별 구조 및 병합 순서
-- [설정 / 검증](../configuration/validation.md) — 스키마 패턴 및 오류 처리
+- [설정 / 유효성 검사](../configuration/validation.md) — 스키마 패턴 및 오류 처리
 - [설정 / 핫 리로드](../configuration/hot-reload.md) — `config:changed` 이벤트 흐름
-- [옵션 패턴](./options-patterns.mdx) — `forRootAsync`를 통해 `ConfigService`로 다른 모듈 연결
+- [옵션 패턴](./options-patterns.mdx) — `forRootAsync`를 통해 다른 모듈을 `ConfigService`와 연결하는 방법
 - [토큰 및 RPC 레퍼런스](./tokens-reference.mdx) — 토큰 목록

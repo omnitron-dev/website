@@ -6,16 +6,23 @@ title: "Kimlik Doğrulama"
 description: "AuthenticationManager, AuthorizationManager, BuiltInPolicies ve AuthConfig referansı."
 locale: "tr"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "8db9496d94a979fd"
+canonicalSha256: "43135a27f71c842e"
 ---
 
 # Kimlik Doğrulama {#authentication}
 
 :::info
-Bu sayfa `AuthConfig`, PolicyEngine ve `BuiltInPolicies` kütüphanesi için Netron katmanı referansıdır. Uçtan uca yetkilendirme yüzeyi (izin dilbilgisi, kullanıcı bazlı geçersiz kılmalar, RLS köprüsü, denetim) için [Kimlik Doğrulama ve Yetkilendirme](../../auth/index.md) sayfasından başlayın. Aşağıdaki `@Auth({policies})` biçimine derlenen üst düzey cephe (façade) dekoratörleri için bkz. [İzinler → Kapsamlar](../../auth/permissions.md#scopes).
+Bu sayfa `AuthConfig`, PolicyEngine ve `BuiltInPolicies` kütüphanesi için
+Netron katmanı referansıdır. Uçtan uca yetkilendirme yüzeyi (izin dilbilgisi,
+kullanıcı bazlı geçersiz kılmalar, RLS köprüsü, denetim) için
+[Kimlik Doğrulama ve Yetkilendirme](../../auth/index.md) sayfasından başlayın.
+Aşağıdaki `@Auth({policies})` biçimine derlenen daha üst düzey cephe (façade)
+dekoratörleri için bkz. [İzinler → Kapsamlar](../../auth/permissions.md#scopes).
 :::
 
-Netron, **kimlik doğrulamayı** (çağrıyı yapan kim?) **yetkilendirmeden** (çağrıyı yapanın bunu yapmasına izin var mı?) ayırır. İki yönetici, tek bir paylaşılan ilke motoru ve birleştirilebilir ilkeler sunar.
+Netron, **kimlik doğrulamayı** (çağıran kim?) **yetkilendirmeden**
+(bu çağıranın bunu yapmasına izin var mı?) ayırır. İki yönetici,
+tek bir paylaşılan politika motoru, birleştirilebilir politikalar.
 
 İçe aktarma yolu:
 
@@ -30,10 +37,10 @@ import {
 
 ## İki yönetici {#the-two-managers}
 
-| Yönetici                 | Görevi                                                         |
-| ------------------------ | -------------------------------------------------------------- |
-| `AuthenticationManager`  | Kimlik bilgilerini doğrular, bir kimlik doğrulama bağlamı üretir |
-| `AuthorizationManager`   | İlkeleri kimlik doğrulama bağlamına göre değerlendirir         |
+| Yönetici                 | Görev                                                       |
+| ------------------------ | ----------------------------------------------------------- |
+| `AuthenticationManager`  | Kimlik bilgilerini doğrular, bir auth bağlamı üretir        |
+| `AuthorizationManager`   | Politikaları auth bağlamına göre değerlendirir              |
 
 ```mermaid
 flowchart LR
@@ -46,25 +53,46 @@ flowchart LR
   Authz -->|denied| F2[TitanError<br/>FORBIDDEN / 403]
 ```
 
-Uygulama başlangıcında kimlik doğrulama ve yetkilendirme yöneticilerini `netron.configureAuth` metoduna iletin. [Oturum eğitimi](../../tutorial/03-auth.md#wire-the-module), paylaşılan oturum ön ayarını PostgreSQL'e bağlar ve HTTP dinleyicisi başlamadan önce her iki yöneticiyi de ekler.
+Uygulama başlangıcında kimlik doğrulama ve yetkilendirme yöneticilerini `netron.configureAuth` metoduna geçirin. [Oturum öğreticisi](../../tutorial/03-auth.md#wire-the-module), paylaşılan oturum ön ayarını PostgreSQL'e bağlar ve HTTP dinleyicisi başlamadan önce her iki yöneticiyi de ekler.
 
-## Taşıma katmanları genelinde tek çağrı kararı {#one-invocation-decision-across-transports}
+## Taşımalar genelinde tek çağrı kararı {#one-invocation-decision-across-transports}
 
-HTTP ve kalıcı Netron taşıma katmanları aynı yetkilendirme kararını kullanır: önce kayıtlı servis ACL'leri, ardından bildirilen metot gereksinimleri ve son olarak isteğe bağlı `authDefaultDeny`. Eksik bir kimlik doğrulama veya yetkilendirme yöneticisi, açıkça korunmuş bir metodu asla devre dışı bırakmaz. Gerekli kimlik ve ilke sağlayıcılarını yapılandırın; yeterli yetkiye sahip olmayan istekler metot yürütülmeden önce reddedilir.
+HTTP ve kalıcı Netron taşımaları aynı yetkilendirme kararını kullanır:
+kayıtlı servis ACL'leri, ardından bildirilen metot gereksinimleri, sonra da isteğe bağlı
+`authDefaultDeny`. Eksik bir kimlik doğrulama veya yetkilendirme yöneticisi, açıkça
+korunan bir metodu asla devre dışı bırakmaz. Gerekli kimlik ve politika sağlayıcılarını
+yapılandırın; yeterli yetkisi olmayan istekler metot yürütülmeden önce reddedilir.
 
-`authDefaultDeny: true` ile yayımlanan bir metodun bir ACL'ye veya açık bir yetkilendirme bildirimine ihtiyacı vardır. Yalın bir `@Public()` dekoratörü yalnızca erişime açma anlamına gelir, izin değildir. Kasıtlı anonim erişimi açıkça bildirin. Kullanılamayan bir servis örneği veya eksik yetkilendirme üst verisi, kontrolleri atlamak yerine servisin kullanılamadığına dair bir hata üretir. Başarısız kontrollerin normal tanılama yoluna sahip olması için HTTP ardışık düzeni yapılandırma sırasında eş günlükleyiciyi (peer logger) gerektirir.
+`authDefaultDeny: true` ile, yayımlanan bir metodun bir ACL'ye veya açık bir
+yetkilendirme bildirimine ihtiyacı vardır. Yalın bir `@Public()` yalnızca erişime açmadır,
+izin değildir. Kasıtlı anonim erişimi açıkça bildirin. Kullanılamayan bir servis örneği
+veya eksik yetkilendirme üst verisi, denetimleri atlamak yerine servis kullanılamıyor
+hatası üretir. Başarısız denetimlerin normal tanılama yoluna sahip olması için HTTP
+ardışık düzeni yapılandırma sırasında eş (peer) günlükçüyü gerektirir.
 
-Servis seçimi yetkilendirmeden önce gerçekleşir. Toplu HTTP çağrıları da dahil olmak üzere ACL ve ilke değerlendirmesinde yayımlanan servisin tam kimliği kullanılır. Bir sürümün seçilmesi asla başka bir sürümün izinlerini değerlendirmez.
+Servis seçimi yetkilendirmeden önce gerçekleşir. Toplu HTTP çağrıları dahil olmak üzere
+ACL ve politika değerlendirmesi için tam olarak yayımlanan servis kimliği kullanılır.
+Bir sürümü seçmek asla başka bir sürümün izinlerini değerlendirmez.
 
 ## Bir ağ geçidi üzerinden yönlendirme {#forwarding-through-a-gateway}
 
-Uzak bir `Interface`'i başka bir Netron uç noktasında yayımlamak bir yetki devri sınırı oluşturur. İletilen servis veya metot için o ağ geçidinde bir `AuthorizationManager` ACL'si kaydedin. Netron, yönlendirmeden önce gelen gerçek çağırıcıyı bu ACL'ye göre kontrol eder; ağ geçidinin yukarı akış (upstream) kimlik bilgileri istemcilerine erişim izni vermez. Eksik ACL'ler anonim istekler ve HTTP kimlik doğrulama muafiyetleri dahil olmak üzere isteği reddeder. ACL iptali, mevcut bağlantılardaki sonraki çağrılara ve özellik işlemlerine uygulanır.
+Uzak bir `Interface`'i başka bir Netron uç noktasında yayımlamak bir yetki devri
+sınırı oluşturur. Yönlendirilen servis veya metot için o ağ geçidinde bir
+`AuthorizationManager` ACL'si kaydedin. Netron, yönlendirmeden önce gelen gerçek
+çağıranı bu ACL'ye karşı denetler; ağ geçidinin yukarı akış (upstream) kimlik
+bilgileri kendi istemcilerine erişim izni vermez. Eksik ACL'ler, anonim istekler ve
+HTTP kimlik doğrulama muafiyetleri dahil olmak üzere isteği reddeder. ACL iptali,
+mevcut bağlantılardaki sonraki çağrılara ve özellik işlemlerine uygulanır.
 
-Yukarı akış servisi kendi korumalarını uygulamaya devam eder. Tanımlar yürütülebilir yetkilendirme ilkeleri değil taşıma kısıtlamaları taşır; bu nedenle ağ geçidi kendi yetki devri ilkesini bildirmelidir. Bir arayüz üzerinden yapılan güvenilir yerel çağrılar süreç içi sözleşmelerini korur. Dar kapsamlı metot yetkilerini ve açık servis sürümlerini tercih edin.
+Yukarı akış servisi kendi korumalarını uygulamaya devam eder. Tanımlar yürütülebilir
+yetkilendirme politikalarını değil taşıma kısıtlamalarını taşır; bu nedenle ağ geçidi
+kendi yetki devri politikasını bildirmelidir. Bir arayüz üzerinden yapılan güvenilir yerel
+çağrılar süreç içi sözleşmelerini korur. Dar kapsamlı metot izinlerini ve açık servis
+sürümlerini tercih edin.
 
-## Kimlik doğrulama bağlamı {#auth-context}
+## Auth bağlamı {#auth-context}
 
-Kimliği doğrulanmış her çağrı şu alanları içeren bir kimlik doğrulama bağlamı taşır:
+Kimliği doğrulanmış her çağrı şunları içeren bir auth bağlamı taşır:
 
 ```typescript
 {
@@ -78,11 +106,13 @@ Kimliği doğrulanmış her çağrı şu alanları içeren bir kimlik doğrulama
 }
 ```
 
-`AuthConfig` ilkeleri bu alanlara göre eşleştirme yapar. (`userId`, `roles` ve `permissions` zorunludur; `scopes`, `claims`, `token` ve `metadata` isteğe bağlıdır.)
+`AuthConfig` politikalarının eşleştirdiği yapı budur. (`userId`, `roles`
+ve `permissions` zorunludur; `scopes`, `claims`, `token` ve `metadata`
+isteğe bağlıdır.)
 
 ## `@Auth(config)` — bir metodu yapılandırma {#authconfig--configuring-a-method}
 
-`AuthConfig` (`@omnitron-dev/titan/decorators` paketinden):
+`AuthConfig` (`@omnitron-dev/titan/decorators` içinden):
 
 ```typescript
 interface AuthConfig {
@@ -130,9 +160,10 @@ async list() { /* … */ }
 
 Proje başına bir stil seçin.
 
-## `BuiltInPolicies` — yeniden kullanılabilir ilke tanımları {#builtinpolicies--reusable-policy-definitions}
+## `BuiltInPolicies` — yeniden kullanılabilir politika tanımları {#builtinpolicies--reusable-policy-definitions}
 
-`BuiltInPolicies` ad alanı, ilke motoruna kaydedebileceğiniz ilke tanımları üretir:
+`BuiltInPolicies` ad alanı, politika motoruna kaydedebileceğiniz politika
+tanımları üretir:
 
 ```typescript
 import { BuiltInPolicies } from '@omnitron-dev/titan/netron/auth';
@@ -153,18 +184,20 @@ const policies = [
 policyEngine.registerPolicies(policies);   // array form; single: registerPolicy(p)
 ```
 
-`AuthConfig` içinde ada göre başvurun:
+`AuthConfig` içinde adıyla referans verin:
 
 ```typescript
 @Auth({ policies: ['role:admin'] })
 async deleteAll() { /* … */ }
 ```
 
-İlke adı yardımcı fonksiyonda gösterilen kuralı izler (`role:admin`, `role:any:admin,support` vb.) — kayıt, adı yardımcı fonksiyonun mantığına göre belirler.
+Politika adı yardımcı fonksiyonda gösterilen kuralı izler
+(`role:admin`, `role:any:admin,support` vb.) — kayıt işlemi adı
+yardımcı fonksiyonun mantığına göre belirler.
 
-## Özel ilkeler {#custom-policies}
+## Özel politikalar {#custom-policies}
 
-Bir ilke, bir `PolicyDefinition` nesnesidir:
+Bir politika bir `PolicyDefinition` nesnesidir:
 
 ```typescript
 import type { PolicyDefinition } from '@omnitron-dev/titan/netron/auth';
@@ -194,29 +227,52 @@ class Orders {
 }
 ```
 
-`evaluate` metoduna iletilen bağlam bir `ExecutionContext` nesnesidir (`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`). Bağlamda `context.args` alanının **bulunmadığına** (`context.method?.args` kullanın) ve DI kancasının **olmadığına** dikkat edin — ilkenizin ihtiyaç duyduğu bağımlılıkları closure ile yakalayın. Herhangi bir `@Public()` servis metodunun içinde, mevcut çağrının doğrulanmış kimlik doğrulama ve istek üst verilerini `@omnitron-dev/titan/netron` içindeki `getCurrentInvocationContext()` aracılığıyla okuyun.
+`evaluate` fonksiyonuna geçirilen bağlam bir `ExecutionContext` nesnesidir
+(`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`).
+**Hiçbir** `context.args` olmadığını (`context.method?.args` kullanın) ve
+bağlamda **hiçbir** DI kancası bulunmadığını unutmayın — politikanızın ihtiyaç
+duyduğu bağımlılıkları closure içine alın. Herhangi bir `@Public()` servis metodunun
+içinde, mevcut çağrının doğrulanmış auth ve istek üst verilerini
+`@omnitron-dev/titan/netron` içindeki `getCurrentInvocationContext()` aracılığıyla okuyun.
 
-## Denetim günlükleme, oturumlar, kaynak kontrolleri ve WebSocket kimlik doğrulaması {#audit-sessions-origin-and-ws-auth}
+## Denetim günlüğü, oturumlar, kaynak denetimleri ve WebSocket kimlik doğrulaması {#audit-sessions-origin-and-ws-auth}
 
-İlke motorunun ötesinde, `@omnitron-dev/titan/netron/auth` ve `@omnitron-dev/titan/netron/transport/websocket` tamamlayıcı güvenlik yapı taşlarını dışa aktarır:
+Politika motorunun ötesinde, `@omnitron-dev/titan/netron/auth` ve
+`@omnitron-dev/titan/netron/transport/websocket` yardımcı güvenlik yapı
+taşlarını dışa aktarır:
 
-| Dışa Aktarım | Giriş noktası | Görev |
+| Dışa Aktarım | Giriş noktası | Rol |
 | --- | --- | --- |
-| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Dosya veya bellek içi havuzlarla yapılandırılmış kimlik doğrulama/RPC denetim günlüklemesi |
-| `SessionManager` | `@omnitron-dev/titan/netron/auth` | Sunucu tarafı oturum takibi ve iptal kontrolleri |
+| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Dosya veya bellek içi hedeflerle yapılandırılmış auth/RPC denetim günlüğü |
+| `SessionManager` | `@omnitron-dev/titan/netron/auth` | Sunucu tarafı oturum takibi ve iptal denetimleri |
 | `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Çerezle kimliği doğrulanan tarayıcı istekleri için birebir `Origin` doğrulaması |
-| `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Yalnızca HTTP çerezlerini veya `Authorization: Bearer` belirteçlerini kabul eder |
-| `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Yükseltme (upgrade) el sıkışmalarının kimliğini doğrular ve çağrı başına WS kimlik bilgilerini yeniden doğrular |
-| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | Güvenilir bir yerel taşıma katmanına (örneğin `0600` Unix soketi) sabit bir ortam `AuthContext`'i bağlar |
-| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | RLS koruma dekoratörleri ve kimlik doğrulamadan RLS bağlamına eşleyiciler |
+| `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Hem HTTP-only çerezleri hem de `Authorization: Bearer` belirteçlerini kabul eder |
+| `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Yükseltme el sıkışmalarının kimliğini doğrular ve çağrı başına WS kimlik bilgilerini yeniden doğrular |
+| `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | Güvenilir bir yerel taşımaya (örneğin `0600` Unix soketi) sabit bir ortam `AuthContext` bağlar |
+| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | RLS koruma dekoratörleri ve auth-to-RLS bağlam eşleyicileri |
 
-## Servis düzeyinde ACL'ler ve metot düzeyinde `@Auth` {#class-level-vs-method-level}
+## Servis düzeyinde ACL'ler vs metot düzeyinde `@Auth` {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` `v0.4.48` sürümünde yalnızca metot düzeyindedir"}
-`@Service` sınıf bildirimine `@Auth(...)` **koymayın**: `@Auth` bir metot dekoratörü olarak tiplenmiştir ve Netron'un yetkilendiricisi yalnızca metot düzeyindeki `METHOD_AUTH` üst verisini inceler (sınıf düzeyindeki `@Auth` veya `AuthConfig.inherit` / `override` alanlarını asla okumaz).
+:::warning{title="`@Auth`, `v0.4.48` sürümünde yalnızca metot düzeyindedir"}
+`@Auth(...)` dekoratörünü bir `@Service` sınıf bildirimine **koymayın**: `@Auth`
+bir metot dekoratörü olarak tiplenmiştir ve Netron'un yetkilendiricisi yalnızca
+metot düzeyindeki `METHOD_AUTH` üst verisini inceler (sınıf düzeyindeki `@Auth`
+veya `AuthConfig.inherit` / `override` değerlerini asla okumaz).
 :::
 
-Bir servisin her metodunda varsayılan bir ilke uygularken tekil metotları geçersiz kılmak için `AuthorizationManager` üzerine bir servis ACL'si kaydedin (servis varsayılanını değiştirmek amacıyla bir metot ACL'sinde `__override: true` kullanarak) ve `NetronOptions` içinde `authDefaultDeny: true` seçeneğini etkinleştirin — `new Netron(logger, { authDefaultDeny: true })` veya `Application.create({ config: { netron: { authDefaultDeny: true } } })` yoluyla (not: `netron.configureAuth(...)` yalnızca `{ tokenTransport?, allowedOrigins?, httpSecurity? }` kabul eder ve `authDefaultDeny` almaz). `Netron` dışındaki tek başına ACL kontrolleri için `{ authDefaultDeny: true }` seçeneğini doğrudan `new AuthorizationManager(logger, { authDefaultDeny: true })` yapıcısına iletin (süper yönetici atlamasından önce eşleşen bir ACL gerektirir; tek başına `AuthorizationManager` metot dekoratörlerini incelemez):
+Tekil metotları geçersiz kılarken bir servisin her metodunda varsayılan bir politika
+uygulamak için `AuthorizationManager` üzerinde bir servis ACL'si kaydedin (servis
+varsayılanını değiştirmek için bir metot ACL'sinde `__override: true` kullanarak)
+ve `NetronOptions` içinde `authDefaultDeny: true` seçeneğini etkinleştirin —
+`new Netron(logger, { authDefaultDeny: true })` veya
+`Application.create({ config: { netron: { authDefaultDeny: true } } })`
+aracılığıyla (not: `netron.configureAuth(...)` yalnızca
+`{ tokenTransport?, allowedOrigins?, httpSecurity? }` kabul eder ve
+`authDefaultDeny` kabul etmez). `Netron` dışındaki tek başına ACL denetimleri için
+`{ authDefaultDeny: true }` seçeneğini doğrudan
+`new AuthorizationManager(logger, { authDefaultDeny: true })` içine geçirin
+(süper yönetici atlamasından önce eşleşen bir ACL gerektirir; tek başına
+`AuthorizationManager` metot dekoratörlerini incelemez):
 
 ```typescript
 authorizationManager.registerServiceACL('orders@1.0.0', {
@@ -242,9 +298,11 @@ class OrdersService {
 }
 ```
 
-## Dinlemeden önce HTTP yetki mekanizmasını kurun {#install-http-authority-before-listening}
+## Dinlemeden önce HTTP yetkisini kurun {#install-http-authority-before-listening}
 
-HTTP taşıma katmanını başlatmadan önce yerel kimlik doğrulamayı ve çerez güvenliğini yapılandırın. Bir `afterStart` kancasından taşıma katmanının özel ara yazılım ardışık düzenine müdahale etmeyin: soket o noktada zaten istek kabul ediyor olabilir.
+HTTP taşımasını başlatmadan önce yerel kimlik doğrulama ve çerez güvenliğini
+yapılandırın. Bir `afterStart` kancasından taşımanın özel ara katman (middleware)
+ardışık düzenine müdahale etmeyin: soket o noktada zaten istek kabul ediyor olabilir.
 
 ```typescript
 import { CookieTokenTransport, CsrfManager } from '@omnitron-dev/titan/netron/auth';
@@ -266,19 +324,56 @@ netron.configureAuth(authenticationManager, authorizationManager, {
 });
 ```
 
-HTTP sunucusu bu kapıları hem tekil hem de toplu çağrılar için `listen` öncesinde, eş bağlama (peer binding) sırasında kurar. Taşıma katmanı başlatıldıktan sonra HTTP güvenliğini yapılandırmak reddedilir. İlk oturum açma işlemini double-submit CSRF kontrolünden muaf tutmak, onu Origin kapısından muaf tutmaz.
+HTTP sunucusu bu kapıları hem tekli hem de toplu çağrılar için `listen` öncesinde,
+eş bağlama (peer binding) sırasında kurar. Taşıma başlatıldıktan sonra HTTP güvenliğinin
+yapılandırılması reddedilir. İlk oturum açmayı çift gönderimli (double-submit) CSRF'den
+muaf tutmak, onu Origin kapısından muaf tutmaz.
 
-`httpSecurity.authenticateEndpoint`, yerleşik `/netron/authenticate` uç noktasını denetler. Mevcut istemciler için varsayılan değeri `'enabled'` şeklindedir. Kendi yerel oturum açma servisine sahip uygulamalar bunu `'disabled'` olarak ayarlamalıdır: bu durumda yerleşik rota, kimlik bilgisi sağlayıcısını yürütmeden veya bir kimlik doğrulama bağlamı döndürmeden 404 döndürür. Etkinleştirildiğinde, çerez gönderilmediğinde bile yapılandırılmış Origin ilkesini uygular. RPC CSRF muafiyet listesi bu uç noktayı Origin doğrulamasından muaf tutmaz.
+`httpSecurity.authenticateEndpoint`, yerleşik `/netron/authenticate` uç noktasını
+denetler. Mevcut istemciler için varsayılan değeri `'enabled'` şeklindedir. Kendi
+yerel oturum açma servisine sahip uygulamalar bunu `'disabled'` olarak ayarlamalıdır:
+bu durumda yerleşik rota, kimlik bilgisi sağlayıcısını yürütmeden veya bir auth
+bağlamı döndürmeden 404 döndürür. Etkinleştirildiğinde, hiç çerez gönderilmese bile
+yapılandırılan Origin politikasını uygular. RPC CSRF muafiyet listesi bu uç noktayı
+Origin doğrulamasından muaf tutmaz.
 
-Node HTTP taşıma katmanı, `maxRequestSize` sınırının üzerindeki bildirilen veya akış halinde gelen istek gövdelerini bir servisi çağırmadan önce HTTP 413 ile reddeder. Reddetme işlemi Node istek geri çağrısından dışarı taşmamalı veya sunucuyu sonlandırmamalıdır. İstemci bağlantısının kesilmesi de, bağlantı kapandıktan sonra yanıt hazır hale geldiğinde dahi bekleyen bir yanıt akışını iptal eder.
+Node HTTP taşıması, `maxRequestSize` değerinin üzerindeki bildirilen veya akışlı
+istek gövdelerini bir servisi çağırmadan önce HTTP 413 ile reddeder. Reddetme
+işlemi Node istek geri çağırmasından dışarı sızmamalı veya sunucuyu sonlandırmamalıdır.
+İstemci bağlantısının kesilmesi, yanıt bağlantı kapandıktan sonra hazır hale gelse bile
+bekleyen bir yanıt akışını da iptal eder.
 
-Kimlik bilgisi doğrulayıcısı, opak bir oturumu bir veritabanına karşı çözümleyebilir; JWT gerekli değildir. `AuthenticationManager`, doğrulanmış belirteçleri varsayılan olarak önbelleğe alır (`60_000` ms TTL, `10_000` giriş), aynı asıl kimliği (principal) paylaşan iki belirtecin veya cihazın `contextTokens` içinde bağımsız kalması için kabul başına (`bindToken`) `AuthContext`'i sığ olarak klonlar (shallow-clone), metot kapsamlı servis belirteçleri için sunucu tarafından çözümlenen `{ transport, serviceName, methodName }` bilgisini `validateToken(token, target)` metoduna iletir ve bir önbellek geçersiz kılma işlemi devam eden bir kontrolle yarışırsa `AuthenticationUnavailableError` (HTTP `503`) döndürür. Bir oturumu kaynağında iptal ettikten sonra, hizmet veren **her** örnekteki yerel önbelleği geçersiz kılın (`netron.revokeToken` / `netron.revokeUserSessions`, geçersiz kılmadan önce kaynak değişikliğini kalıcı hale getirerek) — ya da iptalin örnekler arası geçersiz kılma olmadan hemen bir sonraki HTTP veya canlı WebSocket çağrısında geçerli olması gerekiyorsa kimlik doğrulama belirteci önbelleğini devre dışı bırakın. Hassas durum geçişleri, kimlik bilgisini değiştiren aynı işlem (transaction) içinde oturum sahipliğini yeniden kontrol etmelidir.
+Kimlik bilgisi doğrulayıcı opak bir oturumu bir veritabanına karşı çözümleyebilir;
+JWT zorunlu değildir. `AuthenticationManager`, doğrulanan belirteçleri varsayılan
+olarak önbelleğe alır (`60_000` ms TTL, `10_000` girdi), bir sorumluyu (principal)
+paylaşan iki belirtecin veya cihazın `contextTokens` içinde bağımsız kalması için
+kabul başına (`bindToken`) `AuthContext`'in sığ kopyasını (shallow-clone) alır,
+`validateToken(token)` fonksiyonunu ham belirteç dizesiyle çağırır ve bir önbellek
+geçersiz kılma işlemi devam eden bir denetimle yarış durumuna girerse
+`AuthenticationUnavailableError` (HTTP `503`) döndürür. Bir oturumu kaynağında
+iptal ettikten sonra, **her** hizmet veren örnekteki yerel önbelleği geçersiz kılın
+(`netron.revokeToken` / `netron.revokeUserSessions`, geçersiz kılmadan önce kaynak
+değişikliğini işleyerek) — ya da iptalin çapraz örnek geçersiz kılması olmadan bir
+sonraki HTTP veya canlı WebSocket çağrısında hemen etkili olması gerekiyorsa kimlik
+doğrulama belirteci önbelleğini devre dışı bırakın. Hassas durum geçişleri, kimlik
+bilgisini değiştiren aynı işlem (transaction) içinde oturum sahipliğini yeniden
+denetlemelidir.
 
-`issueTokens` ve `clearTokens`, çerezleri yerel istek kapsamı üzerinden yayımlar. İstemciden asla belirteç düzenleme üst verisi veya `authContext` kabul etmeyin. HTTP taşıma katmanı, yetkiyi doğrulanan kimlik bilgisinden yeniden oluşturur. `withAuthRLSContext` kullanan bir servis, mevcut sunucu kapsamını `getCurrentRLSAuthContext()` üzerinden okuyabilir; anonim çağrılar, kapsayan bir aktörü miras almak yerine kendi boş kapsamlarını almalıdır.
+`issueTokens` ve `clearTokens`, belirteçleri yerel istek kapsamı üzerinden çerez
+olarak yayımlar. Bir istemciden asla belirteç verme üst verisi veya `authContext`
+kabul etmeyin. HTTP taşıması yetkiyi doğrulanmış kimlik bilgisinden yeniden oluşturur.
+`withAuthRLSContext` kullanan bir servis, geçerli sunucu kapsamını
+`getCurrentRLSAuthContext()` aracılığıyla okuyabilir; anonim çağrılar kapsayan bir
+aktörü devralmak yerine kendi boş kapsamlarını almalıdır.
 
-## Doğrulama hatasına karşı servis hatası {#verification-failure-versus-service-failure}
+## Doğrulama başarısızlığına karşılık servis başarısızlığı {#verification-failure-versus-service-failure}
 
-Reddedilen bir kimlik bilgisi ile kullanılamayan bir kimlik bilgisi doğrulayıcısı farklı anlamlara gelir. Doğrulayıcının başarıyla kontrol edip reddettiği bir belirteç için olağan geçersiz kimlik bilgisi sonucunu döndürün. Veritabanı, kimlik sağlayıcısı veya eşdeğer bir doğrulama altyapısı hatası için `AuthenticationUnavailableError` fırlatın. Yerel kimlik doğrulama zaman aşımı da aynı kullanılamıyor sonucunu kullanır.
+Reddedilen bir kimlik bilgisi ile kullanılamayan bir kimlik bilgisi doğrulayıcısının
+farklı anlamları vardır. Doğrulayıcının başarıyla denetlediği ve reddettiği bir
+belirteç için olağan geçersiz kimlik bilgisi sonucunu döndürün. Veritabanı, kimlik
+sağlayıcısı veya eşdeğeri bir doğrulama altyapısı arızası için
+`AuthenticationUnavailableError` fırlatın. Yerel kimlik doğrulama zaman aşımı da aynı
+kullanılamıyor sonucunu kullanır.
 
 ```typescript
 import { AuthenticationUnavailableError } from '@omnitron-dev/titan/netron/auth';
@@ -294,37 +389,41 @@ async function validateToken(token: string) {
 }
 ```
 
-Kullanılamayan bir doğrulayıcı, kararlı `authentication_unavailable` hata koduyla HTTP 503 döndürür; anonim bir işleyici yürütmez veya çerezleri temizlemez. Bu ayrım tekil isteklerde ve hem sıralı hem de paralel toplu işlemlerde korunur. Bu sayede bir düzenleyici, önbelleğe alınmış bir tarayıcı kimliğinden yetki vermeksizin bir kesinti sırasında taslağını koruyabilir. Herkese açık yanıt, altta yatan veritabanı/sağlayıcı hatasını dışarıda bırakır.
+Kullanılamayan bir doğrulayıcı, kararlı `authentication_unavailable` hata koduyla
+HTTP 503 döndürür; anonim bir işleyici yürütmez veya çerezleri temizlemez. Bu ayrım
+tekli isteklerde ve hem sıralı hem de paralel toplu işlemlerde korunur. Bu, bir
+düzenleyicinin bir kesinti sırasında önbelleğe alınmış bir tarayıcı kimliğinden yetki
+vermeden taslağını koruyabilmesini sağlar. Herkese açık yanıt, altta yatan
+veritabanı/sağlayıcı hatasını içermez.
 
 ## Hata semantiği {#failure-semantics}
 
-Netron denetim yolu, bir hata **kodu** taşıyan yalın bir `TitanError`
-fırlatır (`AuthError`/`PermissionError` alt sınıflarını değil):
+Netron denetim yolu, (`AuthError`/`PermissionError` alt sınıflarını değil)
+bir hata **kodu** taşıyan düz bir `TitanError` fırlatır:
 
-| Hata                                      | Fırlatılan                                   | Kod / Durum                  |
-| ----------------------------------------- | -------------------------------------------- | ---------------------------- |
-| Kimlik bilgisi yok                        | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Geçersiz token                            | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Kimlik doğrulandı ancak politika reddetti | `TitanError`                                 | `FORBIDDEN` / 403            |
+| Hata                                          | Fırlatılan   | Kod / Durum          |
+| --------------------------------------------- | ------------ | -------------------- |
+| Kimlik bilgisi yok                            | `TitanError` | `UNAUTHORIZED` / 401 |
+| Geçersiz token                                | `TitanError` | `UNAUTHORIZED` / 401 |
+| Kimliği doğrulanmış ancak ilke reddedilmiş    | `TitanError` | `FORBIDDEN` / 403    |
 
-Ayrımı sınıfa göre değil, **koda** göre yapın — örn.
-`err.code === ErrorCode.UNAUTHORIZED` ile `ErrorCode.FORBIDDEN` arasında
-(veya 401/403 HTTP durumu). `AuthError` / `PermissionError` sınıfları
-errors modülünde gerçekten mevcuttur (her ikisi de `TitanError`'dan
-türeyen `HttpError`'ı genişletir), ancak kimlik doğrulama katmanı bunları
-örneklememektedir; bu nedenle `instanceof AuthError`, fırlatılan bir
-kimlik doğrulama hatasıyla eşleşmez.
+Ayrımı sınıfa göre değil **koda** göre yapın — örneğin
+`err.code === ErrorCode.UNAUTHORIZED` ve `ErrorCode.FORBIDDEN` ayrımı
+(veya 401/403 HTTP durum kodu). `AuthError` / `PermissionError` sınıfları
+hatalar modülünde gerçekten mevcuttur (her ikisi de `TitanError`'ı genişleten
+`HttpError` sınıfını genişletir), ancak kimlik doğrulama katmanı bunları
+örneklemez; bu nedenle `instanceof AuthError`, fırlatılan bir kimlik
+doğrulama hatasıyla eşleşmeyecektir.
 
 ## Anti-pattern'ler {#anti-patterns}
 
-- **Metot gövdelerinde kimlik doğrulama kontrolleri.** Politika çatısının
-  amacını boşa çıkarır. `@Auth(...)` kullanın. Satır içi kontroller
-  politikayı kopyalar ve kod tabanının geri kalanından sapar.
-- **Tek bir süper kapsam (`'admin'`).** Düz bir kapsam modeli büyüme
-  altında çöker. En az ayrıcalık ilkesiyle yetki verebilmek için
-  hiyerarşik kapsamları (`orders:*`, `orders:read`, `orders:write`)
-  tercih edin.
-- **Tek kontrol olarak kimlik doğrulama.** Kimlik doğrulama *kimin*
-  çağrı yapabileceğini söyler. *Girdinin geçerli olup olmadığını* veya
-  *kaynağın doğru durumda olup olmadığını* söylemez. `@Validate` ve
-  alan (domain) kontrolleriyle birleştirin.
+- **Metot gövdelerinde kimlik doğrulama kontrolleri.** İlke çerçevesini
+  amacından saptırır. `@Auth(...)` kullanın. Satır içi kontroller ilkeyi
+  tekrarlar ve kod tabanının geri kalanından sapmasına yol açar.
+- **Tek süper kapsam (`'admin'`).** Düz bir kapsam modeli büyüdükçe çöker.
+  En az ayrıcalık ilkesini uygulayabilmek için hiyerarşik kapsamları
+  (`orders:*`, `orders:read`, `orders:write`) tercih edin.
+- **Tek kontrol olarak kimlik doğrulama.** Kimlik doğrulama *kimin* çağrı
+  yapabileceğini belirtir. *Girdinin geçerli olup olmadığını* veya
+  *kaynağın doğru durumda olup olmadığını* söylemez. `@Validate` ve alan
+  (domain) kontrolleriyle birlikte kullanın.

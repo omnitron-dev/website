@@ -6,88 +6,89 @@ title: "エラーカタログ"
 description: "各モジュールがスローするエラー、エラーコード、およびハンドリングパターンを解説します。"
 locale: "ja"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "3c144890d6d15b09"
+canonicalSha256: "9ee82b94d31d488f"
 ---
 
 # エラーカタログ {#errors-catalog}
 
-Titan サービスが送出する可能性のあるエラー、ネットワーク上で伝送されるエラーコード、および推奨されるハンドリングパターンをモジュールごとにまとめたカタログです。エラーハンドリング用ミドルウェアの設計や、リトライおよびフォールバックのロジックを実装する際に役立ちます。
+Titan サービスが送出する可能性のあるエラー、ネットワーク上で伝送されるエラーコード、および推奨されるハンドリングパターンのモジュール別カタログです。エラーハンドリング用ミドルウェアの設計や、リトライ / フォールバックロジックの作成時に役立ちます。
 
-ここに記載されているすべての内容は、各モジュールのソースコード（`packages/titan-*/src` 内での `Errors.X(`、`throw new XError`、およびクラス宣言の grep 検索）と照合して検証されています。
+ここに記載されているすべての内容は、モジュールのソースコード（`packages/titan-*/src` における `Errors.X(`、`throw new XError`、およびクラス宣言の grep 結果）と照合して検証済みです。
 
-## エラーの 2 つの形式 {#two-flavours-of-error}
+## 2種類のエラー形式 {#two-flavours-of-error}
 
-| 発生源 | 構造 | ワイヤー転送適性 |
-| ----------------------------------- | --------------------------------------------------------- | :-----------: |
-| `@omnitron-dev/titan/errors` の `Errors.X(...)` | `code: ErrorCode` 列挙型を持つ `TitanError` |       ✓       |
-| モジュールごとの専用サブクラス | `class FooError extends Error`（場合によっては `TitanError`） |   場合による   |
+| 発生元 | 形式 | ワイヤー転送対応 |
+| --- | --- | :---: |
+| `@omnitron-dev/titan/errors` の `Errors.X(...)` | `code: ErrorCode` 列挙型を持つ `TitanError` | ✓ |
+| モジュール固有のサブクラス | `class FooError extends Error`（場合によっては `TitanError`） | 場合による |
 
-フレームワークでは `Errors` 名前空間の使用が推奨されています。これらのエラーはクラス名とコードを保持したまま Netron トランスポート経由でシリアライズされます。専用サブクラスは、追加フィールド（たとえば `RateLimitExceededError` の `retryAfter` など）によって API がより明確になるケースに限定して使用されます。
+フレームワークでは `Errors` 名前空間の使用が推奨されています。これらのエラーはクラス名とコードを保持したまま Netron トランスポート経由でシリアライズされます。独自サブクラスは、追加フィールド（たとえば `RateLimitExceededError` の `retryAfter` など）によって API がより明確になる場合にのみ使用されます。
 
 ## `ErrorCode` チートシート {#errorcode-cheat-sheet}
 
-すべてのモジュールを通じて最も頻繁にスローされるコードは次のとおりです。
+全モジュールで最もよくスローされるコードの一覧です：
 
 | コード | 数値 | 使用される場面 |
-| ----------------------------- | :-----: | ------------------------------------------ |
-| `BAD_REQUEST`                 |   400   | 呼び出し元が渡した入力が無効な場合 |
-| `UNAUTHORIZED`                |   401   | 認証情報がないか無効な場合 |
-| `FORBIDDEN`                   |   403   | 認証済みだが権限が許可されていない場合 |
-| `NOT_FOUND`                   |   404   | 対象の識別子が存在しない場合 |
-| `CONFLICT`                    |   409   | リソースの状態がリクエストと矛盾する場合 |
-| `TOO_MANY_REQUESTS`           |   429   | レート制限またはクォータを超過した場合 |
-| `INTERNAL_ERROR`              |   500   | 予期しないエラー（要調査） |
-| `NOT_IMPLEMENTED`             |   501   | 機能フラグがオフ、またはバリアントが未実装の場合 |
-| `SERVICE_UNAVAILABLE`         |   503   | 一時的な障害 — ダウンストリーム依存先が失敗した場合 |
-| `REQUEST_TIMEOUT`             |   408   | 操作が設定されたタイムアウトを超過した場合 |
-| `VALIDATION_ERROR`            |   422   | スキーマ検証に失敗した場合 |
+| --- | :---: | --- |
+| `BAD_REQUEST` | 400 | 呼び出し元が指定した入力が無効 |
+| `UNAUTHORIZED` | 401 | 認証情報がないか無効 |
+| `FORBIDDEN` | 403 | 認証済みだが権限がない |
+| `NOT_FOUND` | 404 | 対象の識別子が存在しない |
+| `CONFLICT` | 409 | リソースの状態がリクエストと矛盾している |
+| `TOO_MANY_REQUESTS` | 429 | レート制限 / クォータ超過 |
+| `INTERNAL_ERROR` | 500 | 予期しないエラー（調査が必要） |
+| `NOT_IMPLEMENTED` | 501 | 機能フラグがオフ / バリアントが欠落 |
+| `SERVICE_UNAVAILABLE` | 503 | 一時的な障害 — ダウンストリームの依存先が失敗 |
+| `REQUEST_TIMEOUT` | 408 | 操作が設定されたタイムアウトを超過 |
+| `VALIDATION_ERROR` | 422 | スキーマバリデーションに失敗 |
 
-これらはネットワーク上では HTTP ステータスコードと同様に機能しますが、トランスポートには依存しません。TCP / Unix / WS / HTTP のいずれの経路でも同じコードが使用されます。
+これらはワイヤー上では HTTP ステータスコードのように振る舞いますが、トランスポートに依存しません。TCP / Unix / WS / HTTP のいずれでも同じコードが伝送されます。
 
-## モジュールごとの集計数 {#aggregate-count-per-module}
+## モジュール別の集計数 {#aggregate-count-per-module}
 
-各モジュールで最も頻繁に発生するエラーは次のとおりです。
+各モジュールが最も頻繁に送出するエラー：
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-| モジュール | 主に発生するエラー | 件数* |
-| --------------------- | ------------------------------------------------------- | :----: |
-| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |   50   |
-| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |   19   |
-| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |   14   |
-| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |   11   |
-| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |   11   |
-| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                |    9   |
-| `titan-discovery`     | conflict (1), badRequest (1)                                                            |    2   |
-| `titan-notifications` | notFound (1)                                                                            |    1   |
-| `titan-auth`          | —（後述の専用サブクラスを使用） |    0   |
-| `titan-cache`         | —（後述の専用サブクラスを使用） |    0   |
-| `titan-lock`          | —（`skipOnLockFailure: false` の場合に `withLock` が `Error` をスローし、`FailureTracker` で追跡） |    0   |
-| `titan-mailer`        | —（専用の `MailDeliveryError`） |    0   |
-| `titan-metrics`       | —（記録して処理を続行し、スローしません） |    0   |
-| `titan-ratelimit`     | —（専用の `RateLimitExceededError`） |    0   |
-| `titan-storage`       | —（専用の `S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`S3DeleteVersionOutcomeUnknownError`） |    0   |
-| `titan-telemetry-relay` | —（オブザーバビリティを中継するため、ユーザーに見えるエラーはスローしません） |    0   |
+| モジュール | 主に送出されるエラー | 件数* |
+| --- | --- | :---: |
+| `titan-lumen` | ドキュメントおよびライブ編集 RPC 全体での badRequest / forbidden / notFound / conflict / internal | 157 |
+| `titan-pm` | conflict、timeout、notFound、internal、badRequest、unavailable | 49 |
+| `titan-database` | badRequest、notFound、unavailable、timeout、conflict | 27 |
+| `titan-scheduler` | notFound、badRequest、timeout、conflict | 18 |
+| `titan-redis` | notFound、tooManyRequests、timeout、conflict、badRequest | 14 |
+| `titan-health` | internal、notFound、conflict、badRequest | 10 |
+| `titan-events` | timeout、badRequest、notFound、internal、tooManyRequests | 9 |
+| `titan-discovery` | conflict (1)、badRequest (1) | 2 |
+| `titan-notifications` | notFound (1) | 1 |
+| `titan-auth` | internal（セッションオーソリティ、1）、および下記の独自サブクラス | 1 |
+| `titan-cache` | —（標準の `Error` / `RangeError` インスタンスをスロー） | 0 |
+| `titan-lock` | —（`skipOnLockFailure: false` の場合、`withLock` が `Error` をスロー。`FailureTracker` 経由で追跡） | 0 |
+| `titan-mailer` | —（独自の `MailDeliveryError`） | 0 |
+| `titan-metrics` | —（無効なサンプル、メトリクス型の競合、または書き込み失敗時に `TypeError` / `RangeError` / `Error` をスロー） | 0 |
+| `titan-ratelimit` | —（独自の `RateLimitExceededError`） | 0 |
+| `titan-storage` | —（独自の `S3PutOutcomeUnknownError`、`S3PutAcknowledgementError`、`S3DeleteVersionOutcomeUnknownError`） | 0 |
+| `titan-telemetry-relay` | —（`receive()` での ID 不一致、`stop()` 後の `start()`、無効なバッファ/WAL 制限、または破損した WAL レコードで `Error` をスロー） | 0 |
 
-*件数はソースコード内の静的な `throw Errors.X(...)` の呼び出し箇所を数えたものであり、リクエストごとの実際のエラー発生率は入力内容に完全に依存します。
+*件数はソースコード内の静的な `throw Errors.X(...)` 呼び出し箇所の数です。リクエストごとの実際のエラー発生率は入力に完全に依存します。
 
-## モジュールごとの専用エラークラス {#bespoke-error-classes-per-module}
+## モジュール別の独自エラークラス {#bespoke-error-classes-per-module}
 
-一部のモジュールでは、追加フィールドによってプログラム上のハンドリングが容易になるケース向けに、専用の `Error` サブクラスをエクスポートしています。
+一部のモジュールでは、プログラムによるハンドリングを容易にする追加フィールドが必要な場合に、専用の `Error` サブクラスをエクスポートしています。
 
 ### `titan-auth` {#titan-auth}
 
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
 | クラス | 親クラス | スローされる条件 |
-| ------------------------------ | ----------------- | -------------------------------------------------------- |
-| `InvalidTokenError`            | `Error`           | JWT の検証に失敗した場合（署名の不正、形式エラーなど） |
-| `TokenExpiredError`            | `InvalidTokenError` | トークンの `exp` が過去の日時である場合 |
-| `UnauthorizedError`            | `Error`           | ミドルウェアが実行されたが認証情報が提示されていない場合 |
-| `SessionRevokedAuthError`†     | `Error`           | 共有セッションプリセットが失効を検出した場合 |
-| `InvalidTokenClaimError`†      | `Error`           | トークンはデコードできたが、クレームが期待される構造と一致しない場合 |
+| --- | --- | --- |
+| `InvalidTokenError` | `Error` | JWT の検証に失敗した場合（署名不正、形式不正） |
+| `TokenExpiredError` | `InvalidTokenError` | トークンの `exp` が過去の日時である場合 |
+| `UnauthorizedError` | `Error` | ミドルウェアが実行されたが認証情報が提示されなかった場合 |
+| `SessionRevokedAuthError`† | `Error` | 共有セッションプリセットが失効を検出した場合 |
+| `InvalidTokenClaimError`† | `Error` | トークンはデコードできたが、クレームが期待される形式と一致しない場合 |
 
-† `SessionRevokedAuthError` および `InvalidTokenClaimError` は、パッケージルートではなく `@omnitron-dev/titan-auth/preset/shared-session` サブパスからエクスポートされます。残りの 3 つはルートエクスポートです。
+† `SessionRevokedAuthError` と `InvalidTokenClaimError` は、パッケージルートではなく `@omnitron-dev/titan-auth/preset/shared-session` サブパスからエクスポートされます。他の 3 つはルートからエクスポートされます。
 
 ```typescript
 import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
@@ -107,31 +108,29 @@ try {
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
 | クラス | スローされる条件 |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `MigrationLockError`           | マイグレーションがアドバイザリロックを取得できない場合（別の Pod が実行中） |
-| `MigrationChecksumError`       | マイグレーションファイルのチェックサムが適用済みのものと一致しない場合 |
-| `MigrationHookError`           | オンラインの `afterMigration` / `afterMigrationPrefix` フックが失敗した場合（`@omnitron-dev/titan-database/migration`） |
-| `SchemaReadinessError`         | `requirePostgresSchema` が不足しているテーブル・カラム・外部キーを検出した場合（`@omnitron-dev/titan-database/readiness`） |
-| `LeaseLostError`               | `PostgresLeaseStore` がリースの期限切れまたはプリエンプションを検出した場合（`@omnitron-dev/titan-database/coordination`） |
-| `PluginValidationError`        | Kysera プラグインの設定または実行が拒否された場合（`@omnitron-dev/titan-database/plugins`） |
+| --- | --- |
+| `MigrationLockError` | マイグレーションがアドバイザリロックを取得できない場合（別の Pod が実行中） |
+| `MigrationChecksumError` | マイグレーションファイルのチェックサムが適用済みのものと一致しない場合 |
+| `MigrationHookError` | オンラインの `afterMigration` / `afterMigrationPrefix` フックが失敗した場合（`@omnitron-dev/titan-database/migration`） |
+| `SchemaReadinessError` | `requirePostgresSchema` がテーブル/カラム/外部キー（FK）の欠落を検出した場合（`@omnitron-dev/titan-database/readiness`） |
+| `LeaseLostError` | `PostgresLeaseStore` がリースの期限切れまたはプリエンプションを検出した場合（`@omnitron-dev/titan-database/coordination`） |
+| `PluginValidationError` | Kysera プラグインの設定または実行が拒否された場合（`@omnitron-dev/titan-database/plugins`） |
 
-マイグレーション関連のエラーは「デプロイを続行しないこと」を示しています。オペレーターは再試行する前に原因を調査する必要があります。
+マイグレーションエラーは「デプロイを続行してはいけない」ことを示しています。オペレーターは再試行する前に原因を調査する必要があります。
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
 | クラス | スローされる条件 |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `PoolBackpressureError`        | プールキューが満杯の場合。呼び出し元はバックオフする必要があります |
-| `ControllerFencedError`        | 常駐オーナーが古いコントローラーエポックを拒否した場合 |
-| `HandoffBusyError`             | 別の実行オーナー引き継ぎがすでに進行中である場合 |
-| `LifecyclePreempted`           | キューに入れられたプロセスのライフサイクル遷移がプリエンプトされた場合 |
-| `WorkflowStageUncertainError`  | ワークフローステージが外部への影響が不確定なまま失敗した場合 |
+| --- | --- |
+| `PoolBackpressureError` | プールキューが満杯のため、呼び出し元はバックオフする必要がある場合 |
+| `ControllerFencedError` | 常駐オーナーが古いコントローラーエポックを拒否した場合 |
+| `HandoffBusyError` | 別の実行オーナーのハンドオフがすでに進行中である場合 |
+| `LifecyclePreempted` | キューに入っていたプロセスのライフサイクル遷移がプリエンプトされた場合 |
+| `WorkflowStageUncertainError` | ワークフローステージが外部への影響が不明確な状態で失敗した場合 |
 
-> `PoolBackpressureError` は `@omnitron-dev/titan-pm` のバレルから**再エクスポートされない**ため、
-> パッケージルートから `instanceof` で判定することはできません。
-> 代わりに `error.name === 'PoolBackpressureError'` で型を絞り込んでください。
+> `PoolBackpressureError` は `@omnitron-dev/titan-pm` バレルから**再エクスポートされない**ため、パッケージルートから `instanceof` で判定することはできません。代わりに `error.name === 'PoolBackpressureError'` で型を絞り込んでください。
 
 ```typescript
 try {
@@ -145,37 +144,37 @@ try {
 }
 ```
 
-### その他の専用エラークラス {#additional-bespoke-error-classes}
+### その他の独自エラークラス {#additional-bespoke-error-classes}
 
 | パッケージ / サブパス | エラークラス | 意味 |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | シャットダウンまたはライフサイクルフェーズが期限を超過した場合 |
-| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | 信頼できるセッションストアまたは ID ストアに到達できない場合（`503`） |
-| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | 行レベルセキュリティ（RLS）のテナントコンテキストが不足または無効な場合 |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | DI の依存関係グラフに循環があるか、解決不能な場合 |
-| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | 分類済みの SMTP / アウトボックス配信失敗（`retryable` 真偽値、機微情報はマスク済み） |
-| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | 設定されたチャネル全体で診断アラートの配信に失敗した場合 |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | 単一試行の S3 PUT またはバージョン指定 DELETE の結果が曖昧または未確認の場合。再試行やクォータ解放の前にオブジェクトまたはバージョンの状態を調整してください |
-| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | ブラウザーがマルチタブ選出用の Web Locks / BroadcastChannel に対応していない場合 |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | シャットダウンまたはライフサイクルフェーズが期限を超過した |
+| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | 権威あるセッションストアまたは ID ストアに到達できない（`503`） |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | 行レベルセキュリティ（RLS）のテナントコンテキストが欠落しているか無効である |
+| `@omnitron-dev/titan/utils` | `DependencyGraphError` | `dependencyBatches()` のグラフ検証エラー（`duplicate-node` / `missing-dependency` / `cycle`）。Nexus DI では `CircularDependencyError` / `DependencyNotFoundError` を使用 |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | 分類された SMTP/アウトボックス障害（`retryable` ブール値、マスクされた詳細情報を含む） |
+| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | 設定されたチャネル全体で診断アラートの配信に失敗した |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | 単一試行の S3 PUT またはバージョン付き DELETE の結果が不明確または未確認。リトライやクォータ解放の前にオブジェクト/バージョンの状態を整合させる必要がある |
+| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | ブラウザがマルチタブ選出用の Web Locks / BroadcastChannel をサポートしていない |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
 | クラス | スローされる条件 |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `RateLimitExceededError`       | `enforce(key)` が拒否された場合 — 呼び出し元が制限を超過しています |
+| --- | --- |
+| `RateLimitExceededError` | `enforce(key)` が拒否された場合 — 呼び出し元が制限を超過した |
 
-このエラーは `.result` プロパティに `IRateLimitResult` を保持しています（各フィールドはエラーオブジェクト直下ではなく、`error.result` の配下にネストされています）。
+このエラーは `.result` プロパティに `IRateLimitResult` を保持します（各フィールドはエラーオブジェクト直下ではなく、`error.result` の配下にネストされています）：
 
 | `error.result` フィールド | 型 | 意味 |
-| -------------------- | ------- | ------------------------------------------- |
-| `retryAfter`         | `number`（秒） | 次の試行までの推奨バックオフ時間 |
-| `remaining`          | `number`     | エラー発生時点での残り許容量 |
-| `limit`              | `number`     | ウィンドウ内で許可される最大リクエスト数 |
-| `resetAt`            | `number`     | ウィンドウがリセットされる Unix ミリ秒 |
+| --- | --- | --- |
+| `retryAfter` | `number`（秒） | 次回試行までの推奨バックオフ時間 |
+| `remaining` | `number` | エラー発生時点での残余キャパシティ |
+| `limit` | `number` | ウィンドウ内で許可される最大リクエスト数 |
+| `resetAt` | `number` | ウィンドウがリセットされる Unix ミリ秒 |
 
-これをクライアントへ返す際は、`Retry-After` ヘッダー（`error.result.retryAfter`）付きの 429 レスポンスとして通知してください。
+これをクライアントに返す際は、`Retry-After` ヘッダー（`error.result.retryAfter`）を付与した 429 レスポンスとして返してください。
 
 ## エラー種別ごとの一般的なパターン {#common-patterns-per-error-kind}
 
@@ -196,17 +195,17 @@ try {
 }
 ```
 
-このエラーをスローするモジュール: `titan-pm`（プロセスが見つからない）、`titan-scheduler`（ジョブが見つからない）、`titan-redis`（キー名前空間が未設定）、`titan-database`（接続名が不足している）、`titan-health`（インジケーター名が不足している）、`titan-discovery`（ノード ID）、`titan-events`（履歴エントリ）、`titan-notifications`（テンプレート / チャネル）。
+これをスローするモジュール: `titan-pm`（プロセスが見つからない）、`titan-scheduler`（ジョブが見つからない）、`titan-redis`（キーの名前空間が未設定）、`titan-database`（接続名が見つからない）、`titan-health`（インジケーター名が見つからない）、`titan-events`（履歴エントリ）、`titan-notifications`（テンプレート / チャネル）、`titan-lumen`（ドキュメント / 下書き / レビュー）。
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-対象がすでに存在するか、互換性のない状態にあるため、状態変更が拒否されました。競合を解消しない限りリトライできません。
+対象がすでに存在しているか、互換性のない状態にあるため状態変更が拒否されました。競合を解消しない限りリトライできません。
 
 主な発生元: `titan-pm`（プロセスがすでに実行中）、`titan-discovery`（ライフサイクル違反 — `Cannot start a stopped DiscoveryService`）、`titan-health`（インジケーター名の衝突）、`titan-scheduler`（ジョブがすでに登録済み）、`titan-redis`（名前付きクライアントがすでに存在）。
 
 ### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-処理が設定されたタイムアウトを超過しました。**状況によってはリトライ可能**（処理がべき等な場合）ですが、通常は呼び出し元にそのまま返します。
+操作が設定されたタイムアウトを超過しました。**状況によってはリトライ可能**（処理がべき等な場合）ですが、通常は呼び出し元へそのまま返します。
 
 発生元: `titan-pm`（`exec()` タイムアウト、ヘルスチェックタイムアウト）、`titan-events`（ハンドラータイムアウト）、`titan-scheduler`（ジョブタイムアウト）、`titan-redis`（スクリプトタイムアウト）。
 
@@ -214,29 +213,29 @@ try {
 
 依存先の一時的な障害です。指数バックオフを用いてリトライしてください。
 
-発生元: `titan-database`（プールの枯渇 / 接続断）、`titan-pm`（該当クラスのワーカープールが空）。
+発生元: `titan-database`（プール枯渇 / 接続切断）、`titan-pm`（該当クラスのワーカープールが空）。
 
 ### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
-レート制限またはクォータを超過しました。`retryAfter` が指定されている場合は必ずそれに従ってください。
+レート制限またはクォータの上限を超過しました。`retryAfter` が指定されている場合は、必ずその値に従ってください。
 
-発生元: `titan-events`（サブスクリプションクォータ）、`titan-redis`（接続バックオフ）。
+発生元: `titan-events`（サブスクリプションクォータ）、`titan-redis`（`@RedisRateLimit`）。
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-予期しないエラーです。通常はバグまたは環境面の異常を示します。明確にログを記録し、500 として返してください。
+予期しないエラーです。通常はバグまたは環境上の異常が原因です。明確にログへ出力し、500 として返してください。
 
-発生元: `titan-health`（インジケーター出力の解析 — 例: `df` / `wmic` の出力）、`titan-pm`（スーパーバイザーの内部状態）、`titan-events`（ハンドラーディスパッチの内部障害）。
+発生元: `titan-health`（インジケーター出力の解析 — 例: `df` / `wmic` の出力）、`titan-pm`（スーパーバイザーの内部状態）、`titan-events`（ハンドラーディスパッチの内部失敗）。
 
 ### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
-呼び出し側の誤りです。リトライは行わず、呼び出し側の実装を修正してください。
+呼び出し側の誤りです。リトライせず、呼び出し側を修正してください。
 
-発生元: すべてのモジュール — 特に多いのは `titan-database`（無効なダイアレクト、不正なスキーマ名）、`titan-pm`（不正な spawn オプション）、`titan-scheduler`（無効な cron 式）です。
+発生元: すべてのモジュール — 特に `titan-database`（無効なダイアレクト、不正なスキーマ名）、`titan-pm`（不正な spawn オプション）、`titan-scheduler`（無効な cron 式）でよく発生します。
 
 ## エラーの汎用的な処理 {#handling-errors-generically}
 
-`TitanError` クラスは、これらを統一的に扱うための共通型です。
+`TitanError` クラスが統一された形式を提供します。
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -268,9 +267,9 @@ catch (e) {
 }
 ```
 
-## 独自のエラーをスローする {#throwing-your-own}
+## 独自エラーのスロー {#throwing-your-own}
 
-独自のサービスでは、追加のフィールドが必要でない限り、専用のサブクラスを作るよりも `Errors` 名前空間を使用することを推奨します。
+独自のサービスでは、追加のフィールドが必要な場合を除き、カスタムサブクラスよりも `Errors` 名前空間の使用を推奨します。
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -280,41 +279,41 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-ネットワーク越しのシリアライズ、クラス識別、およびコードベースのルーティングは、すべて追加設定なしでそのまま動作します。
+ネットワーク越しの通信において、Netron は `TitanError` としての識別情報、`error.name`、`error.code`、`details`、および自身の列挙可能なプロパティを保持します（バイナリ／ブラウザでのデシリアライズ時にサブクラスの `instanceof` プロトタイプは復元されないため、`e.code` または `e.name` で分岐してください）。
 
 ## リトライ可否マトリクス {#retryability-matrix}
 
-リトライミドルウェアを実装する際の実践的なリファレンスです。
+リトライミドルウェアを実装する際の実践的な指針です。
 
-| コード                        | リトライ可能? | バックオフ             |
-| ----------------------------- | :-----------: | ---------------------- |
-| `BAD_REQUEST`                 |      ✗        | —                      |
-| `UNAUTHORIZED`                |      ✗        | —                      |
-| `FORBIDDEN`                   |      ✗        | —                      |
-| `NOT_FOUND`                   |      ✗        | —                      |
-| `CONFLICT`                    |      ✗        | 先に状態を解決する     |
-| `VALIDATION_ERROR`            |      ✗        | —                      |
-| `TOO_MANY_REQUESTS`           |      ✓        | `retryAfter` に従う    |
-| `REQUEST_TIMEOUT`             |      ⚠        | べき等な場合のみ       |
-| `SERVICE_UNAVAILABLE`         |      ✓        | 指数バックオフ         |
-| `INTERNAL_ERROR`              |      ⚠        | バジェットの範囲内で   |
-| `NOT_IMPLEMENTED`             |      ✗        | —                      |
+| コード | リトライ可否 | バックオフ |
+| ----------------------------- | :--------: | ------------------- |
+| `BAD_REQUEST`                 |     ✗      | —                   |
+| `UNAUTHORIZED`                |     ✗      | —                   |
+| `FORBIDDEN`                   |     ✗      | —                   |
+| `NOT_FOUND`                   |     ✗      | —                   |
+| `CONFLICT`                    |     ✗      | 先に状態を解消      |
+| `VALIDATION_ERROR`            |     ✗      | —                   |
+| `TOO_MANY_REQUESTS`           |     ✓      | `retryAfter` に従う |
+| `REQUEST_TIMEOUT`             |     ⚠      | べき等な場合のみ    |
+| `SERVICE_UNAVAILABLE`         |     ✓      | 指数バックオフ      |
+| `INTERNAL_ERROR`              |     ⚠      | バジェットの範囲内  |
+| `NOT_IMPLEMENTED`             |     ✗      | —                   |
 
-`@omnitron-dev/titan/utils` には、このマトリクスをすでに組み込んだ[リトライ](../resilience/retry.md)および[サーキットブレーカー](../resilience/circuit-breaker.md)のプリミティブ（`retry()`、`CircuitBreaker`、`withTimeout()`）が用意されています。自前で実装する代わりに、これらを組み込んで利用してください。
+`@omnitron-dev/titan/utils` には、このマトリクスをあらかじめ組み込んだ[リトライ](../resilience/retry.md)および[サーキットブレーカー](../resilience/circuit-breaker.md)のプリミティブ（`retry()`、`CircuitBreaker`、`withTimeout()`）が用意されています。独自に実装する代わりに、これらを組み込んで利用してください。
 
 ## アンチパターン {#anti-patterns}
 
 - **`Error` をキャッチして握りつぶすこと。** 型付きエラーの識別情報が失われます。必ず `TitanError` に絞り込み、`code` を確認してください。
-- **すべてのエラーを 500 にマッピングすること。** 型付きコードを使う目的は、クライアントが対処可能なステータスを受け取れるようにすることです。`code` をそのまま引き継いでください。
-- **ユーザーの誤りに対して `Errors.internal` をスローすること。** 不正な入力は `internal` ではなく `badRequest` または `validation` です。`internal` は、*開発者にとって想定外の事態*を意味するべきです。
-- **`InvalidTokenError` でトークン全体をログに出力すること。** トークンが別の場所で再利用される可能性があるため、`kid` や `code` のみを記録してください。
-- **`MigrationLockError` を一時的なエラーとして扱うこと。** 通常は別のデプロイが進行中であることを意味します。リトライせず、手動で解決してください。
+- **すべてのエラーを 500 にマッピングすること。** 型付きコードの最大の目的は、クライアントが対処可能なステータスを受け取れるようにすることです。`code` をそのまま転送してください。
+- **ユーザーの誤りに対して `Errors.internal` をスローすること。** 不正な入力は `internal` ではなく `badRequest` または `validation` です。`internal` は「*開発者が想定していない事態*」を意味するべきです。
+- **`InvalidTokenError` でトークン全体をログに出力すること。** トークンが他の場所で再利用可能である可能性があるため、`kid` や `code` のみを記録してください。
+- **`MigrationLockError` を一時的なエラーとして扱うこと。** 通常は別のデプロイが進行中であることを意味するため、リトライせずに手動で解決してください。
 
 ## 関連項目 {#see-also}
 
-- [エラー / 概要](../errors/overview.md) — フレームワークレベルのガイド
-- [エラー / 階層構造](../errors/hierarchy.md) — クラス構成図
-- [エラー / ファクトリ](../errors/factories.md) — `Errors.*` の完全なリファレンス
-- [エラー / 分類](../errors/classification.md) — リトライ可否の区分
-- [レジリエンス / リトライ](../resilience/retry.md) — 自動リトライ処理
-- [可観測性マトリクス](./observability-matrix.mdx) — エラーがイベントとしてどのように表面化するか
+- [Errors / 概要](../errors/overview.md) — フレームワークレベルのガイド
+- [Errors / 階層](../errors/hierarchy.md) — クラス構成図
+- [Errors / ファクトリ](../errors/factories.md) — `Errors.*` の完全なリファレンス
+- [Errors / 分類](../errors/classification.md) — リトライ可否の区分
+- [Resilience / リトライ](../resilience/retry.md) — 自動ハンドリング
+- [オブザーバビリティマトリクス](./observability-matrix.mdx) — エラーがイベントとして出力される仕組み

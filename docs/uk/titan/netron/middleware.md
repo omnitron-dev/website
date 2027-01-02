@@ -2,20 +2,20 @@
 sidebar_position: 3
 id: "uk/titan/netron/middleware"
 slug: "/uk/docs/titan/netron/middleware"
-title: "Проміжне ПЗ RPC"
+title: "Проміжне ПЗ для RPC"
 description: "Обгортання кожного виклику для наскрізних завдань."
 locale: "uk"
 canonicalId: "titan/netron/middleware"
-canonicalSha256: "1850507527fd9815"
+canonicalSha256: "e85bbfabd38ec128"
 ---
 
-# Проміжне ПЗ RPC {#rpc-middleware}
+# Проміжне ПЗ для RPC {#rpc-middleware}
 
-Проміжне ПЗ RPC обгортає виклики Netron поверх HTTP. Воно виконується на боці сервера навколо диспетчеризації. Використовуйте його для наскрізних завдань, що застосовуються однаково до всіх викликів, — перевірок автентифікації, обмеження частоти запитів, трасування, журналювання та метрик.
+Проміжне ПЗ для RPC обгортає виклики Netron через HTTP. Воно виконується на стороні сервера навколо диспетчеризації. Використовуйте його для наскрізних завдань, що застосовуються уніфіковано — перевірки автентифікації, обмеження частоти запитів, трасування, журналювання, збирання метрик.
 
-Проміжне ПЗ є **можливістю HTTP-транспорту**. Конвеєр міститься в `netron/transport/http/middleware/`, а фактичний програмний інтерфейс надає клас `MiddlewarePipeline` (`MiddlewarePipeline` у `netron/transport/http/middleware/pipeline.ts`) — інтерфейсу `INetronMiddleware` та методу `netron.use()` не існує. Постійні транспорти (WebSocket / TCP / Unix) **не** створюють екземпляри цього конвеєра. Під час диспетчеризації пакетів вони викликають ту саму функцію авторизації виклику, яку використовує HTTP-проміжне ПЗ автентифікації: зареєстровані списки ACL, оголошені вимоги до методів та опційну заборону за замовчуванням. Обгортка виклику отримує сформований контекст повноважень. Отже, патерни на цій сторінці застосовуються тоді, коли ви обслуговуєте запити через HTTP. (Незалежний від транспорту тип *контексту*, що використовується нижче, `NetronMiddlewareContext`, визначений одноразово як `NetronMiddlewareContext` у `netron/transport/http/middleware/types.ts` і повторно використовується в HTTP-специфічному розширенні.)
+Проміжне ПЗ є **можливістю HTTP-транспорту**. Конвеєр міститься в `netron/transport/http/middleware/`, а фактичним інтерфейсом є клас `MiddlewarePipeline` (`MiddlewarePipeline` у `netron/transport/http/middleware/pipeline.ts`) — інтерфейсу `INetronMiddleware` та методу `netron.use()` не існує. Постійні транспорти (WebSocket / TCP / Unix) **не** створюють екземпляр цього конвеєра. Під час диспетчеризації пакетів вони викликають ту саму функцію авторизації виклику, яку використовує проміжне ПЗ автентифікації HTTP: зареєстровані ACL, оголошені вимоги методів та необов'язкову заборону за замовчуванням (default-deny). Обгортка виклику отримує результуючий контекст повноважень. Отже, наведені на цій сторінці патерни застосовуються під час обслуговування через HTTP. (Незалежний від транспорту тип *контексту*, що використовується нижче, `NetronMiddlewareContext`, визначено один раз як `NetronMiddlewareContext` у `netron/transport/http/middleware/types.ts` і повторно використано в HTTP-специфічному розширенні.)
 
-> Не плутайте з **проміжним ПЗ DI**, яке обгортає розв'язання залежностей контейнера. Щоб дізнатися про різницю, див. [Проміжне ПЗ DI](../di/middleware.md).
+> Не плутайте з **проміжним ПЗ DI**, яке обгортає розв'язання залежностей у контейнері. Докладніше про відмінність див. у розділі [Проміжне ПЗ DI](../di/middleware.md).
 
 ## Функція проміжного ПЗ {#the-middleware-function}
 
@@ -37,22 +37,22 @@ const timing: MiddlewareFunction = async (ctx, next) => {
 
 `ctx` (`NetronMiddlewareContext`) містить:
 
-- `peer` — об'єкт `LocalPeer | RemotePeer`, який обробляє виклик.
-- `serviceName` / `methodName` — що саме викликається.
-- `input` — вхідні дані виклику; `result` — значення, що повертається (встановлюється навколо `next()`).
-- `error` — встановлюється, якщо під час диспетчеризації було викинуто виняток.
-- `metadata` — структура `Map<string, unknown>` для даних окремого виклику; тут зберігаються контекст автентифікації та заголовок авторизації (`ctx.metadata.get('authContext')`).
+- `peer` — екземпляр `LocalPeer | RemotePeer`, що обробляє виклик.
+- `serviceName` / `methodName` — назва сервісу та методу, що викликаються.
+- `input` — вхідні дані виклику; `result` — повернуте значення (встановлюється навколо `next()`).
+- `error` — встановлюється, якщо під час диспетчеризації було викинуто помилку.
+- `metadata` — структура `Map<string, unknown>` для даних конкретного виклику; тут зберігаються контекст автентифікації та заголовок авторизації (`ctx.metadata.get('authContext')`).
 - `timing` — `{ start, middlewareTimes }`.
-- `signal` / `deadline` — опційний `AbortSignal` та локальний крайній термін виконання виклику за `performance.now()`, спільний із `getCurrentInvocationContext()`.
-- `skipRemaining` — встановіть `true`, щоб достроково завершити решту поточного етапу.
+- `signal` / `deadline` — необов'язковий `AbortSignal` та локальний дедлайн виклику `performance.now()`, спільні з `getCurrentInvocationContext()`.
+- `skipRemaining` — установіть `true`, щоб передчасно завершити виконання решти поточного етапу.
 
 HTTP-специфічний тип `HttpMiddlewareContext` розширює цей контекст полями `request`, `response`, `route`, `params`, `query`, `body`, `cookies`.
 
-`next()` викликає наступний обробник проміжного ПЗ (або диспетчеризацію). Він повертає `Promise<void>` — безпосереднього результату немає; натомість зчитуйте та записуйте `ctx.result`.
+`next()` викликає наступне проміжне ПЗ лише в межах **того самого етапу** — `HttpServer` виконує `PRE_PROCESS`, `PRE_INVOKE`, диспетчеризацію методу, `POST_INVOKE`, `POST_PROCESS` і `ERROR` як окремі проходи конвеєра, тому `next()` ніколи не обгортає безпосередню диспетчеризацію методу. Функція повертає `Promise<void>` (для корисного навантаження HTTP-відповіді `HttpServer` серіалізує `(ctx as { output?: unknown }).output`, а не `ctx.result`).
 
 ## Реєстрація проміжного ПЗ {#registering-middleware}
 
-Проміжне ПЗ реєструється в `MiddlewarePipeline` HTTP-сервера (`httpServer.globalPipeline`), а не в `Netron`. Конвеєр надає такі методи:
+Проміжне ПЗ реєструється в об'єкті `MiddlewarePipeline` HTTP-сервера (`httpServer.globalPipeline`), а не в `Netron`. Конвеєр надає такі методи:
 
 ```typescript
 pipeline.use(fn, config?, stage?);                    // global
@@ -60,66 +60,69 @@ pipeline.useForService('users@1.0.0', fn, config?);   // one service
 pipeline.useForMethod('users@1.0.0', 'findById', fn); // one method
 ```
 
-Кожна реєстрація приймає опційний об'єкт `MiddlewareConfig` (`{ name, priority?, condition?, onError?, services?, methods? }`) і значення `MiddlewareStage`. На практиці HTTP-сервер підключає власні стандартні обробники (ідентифікатор запиту, вилучення токена, `NetronAuthMiddleware`); код початкового завантаження застосунку додає користувацьке проміжне ПЗ там, де конструюється транспорт.
+Кожна реєстрація приймає необов'язковий об'єкт `MiddlewareConfig` (`{ name, priority?, condition?, onError?, services?, methods? }`) та значення `MiddlewareStage`. На практиці HTTP-сервер підключає власні стандартні компоненти (ідентифікатор запиту, видобування токена, `NetronAuthMiddleware`); код ініціалізації застосунку додає власне проміжне ПЗ там, де конструюється транспорт.
 
 ## Етапи та порядок виконання {#stages-and-order}
 
-Конвеєр виконується у п'ять **етапів** (`MiddlewareStage`), а в межах одного етапу обробники впорядковуються за `priority` (менше значення виконується першим, за замовчуванням `100`):
+Конвеєр виконується у п'ять **етапів** (`MiddlewareStage`), а в межах етапу проміжне ПЗ впорядковується за `priority` (менше значення виконується раніше, за замовчуванням `100`):
 
 ```
 PRE_PROCESS → PRE_INVOKE → [dispatch] → POST_INVOKE → POST_PROCESS
                                                           ↘ ERROR (on throw)
 ```
 
-- **`PRE_PROCESS`** — найперший етап; HTTP-сервер реєструє тут генерацію ідентифікатора запиту та вилучення токена.
-- **`PRE_INVOKE`** — перед запуском методу; сюди належать автентифікація й авторизація (`NetronAuthMiddleware`), обмеження частоти запитів та валідація.
+- **`PRE_PROCESS`** — найперший етап; тут HTTP-сервер реєструє генерацію ідентифікатора запиту та видобування токена.
+- **`PRE_INVOKE`** — перед виконанням методу; сюди належать автентифікація/авторизація (`NetronAuthMiddleware`), обмеження частоти запитів та валідація.
 - **`POST_INVOKE` / `POST_PROCESS`** — після диспетчеризації; формування відповіді, стиснення, журналювання.
-- **`ERROR`** — виконується, коли на якомусь етапі виникає виняток.
+- **`ERROR`** — виконується, коли на одному з етапів виникає виняток.
 
-Розташовуйте дешевші перевірки перед ресурсомісткими (наприклад, перевірку обмеження частоти перед складним розбором даних), призначаючи їм менше значення `priority`.
+Розміщуйте легші перевірки перед ресурсомісткими (наприклад, перевірку обмеження частоти запитів перед складним парсингом), призначаючи їм нижче значення `priority`.
 
 ## Власне проміжне ПЗ — вимірювання часу {#a-custom-middleware--timing}
 
 ```typescript
 import { type MiddlewareFunction, MiddlewareStage } from '@omnitron-dev/titan/netron/transport/http/middleware';
 
-const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
-  const t0 = performance.now();
-  try {
-    await next();
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'ok',
-    }, performance.now() - t0);
-  } catch (e) {
-    metrics.recordTyped('histogram', 'rpc_duration_ms', {
-      app:     'my-api',
-      service: ctx.serviceName,
-      method:  ctx.methodName,
-      outcome: 'error',
-    }, performance.now() - t0);
-    throw e;
-  }
+// Because each MiddlewareStage runs as a separate pass (next() does not wrap
+// dispatch), measure end-to-end call duration using ctx.timing.start across
+// POST_INVOKE (success) and ERROR (failure):
+const recordSuccessTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'ok',
+  }, performance.now() - ctx.timing.start);
+  await next();
 };
 
-pipeline.use(timingMiddleware, { name: 'timing', priority: 5 }, MiddlewareStage.PRE_INVOKE);
+const recordErrorTiming: MiddlewareFunction = async (ctx, next) => {
+  metrics.recordTyped('histogram', 'rpc_duration_ms', {
+    app:     'my-api',
+    service: ctx.serviceName,
+    method:  ctx.methodName,
+    outcome: 'error',
+  }, performance.now() - ctx.timing.start);
+  await next();
+};
+
+pipeline.use(recordSuccessTiming, { name: 'timing-ok', priority: 5 }, MiddlewareStage.POST_INVOKE);
+pipeline.use(recordErrorTiming,   { name: 'timing-err', priority: 5 }, MiddlewareStage.ERROR);
 ```
 
-Titan також постачає готові фабрики проміжного ПЗ у `NetronBuiltinMiddleware` та `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
+Titan також постачає готові фабрики проміжного ПЗ у просторах імен `NetronBuiltinMiddleware` та `HttpBuiltinMiddleware` (`@omnitron-dev/titan/netron/transport/http`):
 
-| Простір імен | Готові допоміжні засоби проміжного ПЗ |
+| Простір імен | Готові допоміжні функції проміжного ПЗ |
 | --- | --- |
-| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (плюс псевдоніми `*Middleware`) |
+| `NetronBuiltinMiddleware` | `requestId`, `logging`, `metrics`, `tracingMiddleware`, `validationMiddleware`, `rateLimit`, `circuitBreaker`, `timeoutMiddleware`, `retryMiddleware`, `cachingMiddleware`, `authenticationMiddleware`, `authorizationMiddleware`, `compressionMiddleware` (а також псевдоніми `*Middleware`) |
 | `HttpBuiltinMiddleware` | `cors`, `compression`, `bodyParserMiddleware`, `securityHeadersMiddleware`, `requestIdMiddleware`, `requestLoggingMiddleware` |
 
 ## Політика на рівні методу через декоратори {#per-method-policy-via-decorators}
 
-Декоратори методів (`@Auth`, `@RateLimit`, `@Cache`) з `@omnitron-dev/titan/decorators` **не** є класами проміжного ПЗ — вони записують метадані `reflect-metadata` на метод (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
+Декоратори методів (`@Auth`, `@RateLimit`, `@Cache`) з `@omnitron-dev/titan/decorators` **не** є класами проміжного ПЗ — вони записують `reflect-metadata` безпосередньо в метод (`METHOD_AUTH`, `METHOD_RATE_LIMIT`, `METHOD_CACHE`).
 
-- **`@Auth` (та `@Public({ auth })`)** застосовується автоматично за допомогою HTTP-проміжного ПЗ автентифікації Netron і вбудованого шляху диспетчеризації у WebSocket / TCP / Unix.
-- **`@RateLimit` і `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.48` лише прикріплюють метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти викликів на рівні методу використовуйте `@RateLimit` з [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` всередині `@Auth({ policies })`; для спільних бюджетів запитів на рівні слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
+- **`@Auth` (і `@Public({ auth })`)** застосовується автоматично проміжним ПЗ автентифікації HTTP у Netron та вбудованим шляхом диспетчеризації для WebSocket / TCP / Unix.
+- **`@RateLimit` та `@Cache` з `@omnitron-dev/titan/decorators`** у версії `v0.4.48` лише додають метадані — диспетчер Netron **не** застосовує їх автоматично. Для обмеження частоти запитів на рівні окремого методу використовуйте `@RateLimit` із [`@omnitron-dev/titan-ratelimit`](../modules/ratelimit.mdx) або `BuiltInPolicies.rateLimit` усередині `@Auth({ policies })`; для лімітів на рівні всього слухача налаштуйте `TransportRequestLimiter` / `options.rateLimit` на транспортному сервері.
 
 ```typescript
 import { Public, Auth } from '@omnitron-dev/titan/decorators';
@@ -131,11 +134,11 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async dangerousOp() { /* … */ }
 ```
 
-Політику авторизації також можна вказати безпосередньо в `@Public` (`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
+Політику авторизації також можна вказати безпосередньо в самому декораторі `@Public` (`@Public({ auth: { roles: ['admin'], scopes: ['write:users'] } })`).
 
 ## Обмеження дії проміжного ПЗ певними методами {#scoping-middleware-to-specific-methods}
 
-Декоратора `@Skip` немає. Щоб обмежити (або виключити) дію проміжного ПЗ, використовуйте фільтри реєстрації в `MiddlewareConfig` — `services` / `methods` (список рядків або `RegExp`) та `condition`:
+Декоратора `@Skip` не існує. Щоб обмежити (або виключити) дію проміжного ПЗ, використовуйте фільтри реєстрації в `MiddlewareConfig` — `services` / `methods` (список рядків або `RegExp`) та `condition`:
 
 ```typescript
 pipeline.use(authMiddleware, {
@@ -144,63 +147,59 @@ pipeline.use(authMiddleware, {
 });
 ```
 
-Вбудоване проміжне ПЗ автентифікації (`createAuthMiddleware` / `NetronAuthMiddleware`) також приймає параметри `skipServices` / `skipMethods` (`AuthMiddlewareOptions`), а будь-яке проміжне ПЗ може встановити `ctx.skipRemaining`, щоб достроково завершити решту свого етапу (це враховується конвеєром через `ctx.skipRemaining` у `MiddlewarePipeline`).
+Вбудоване проміжне ПЗ автентифікації (`createAuthMiddleware` / `NetronAuthMiddleware`) також приймає параметри `skipServices` / `skipMethods` (`AuthMiddlewareOptions`), а будь-яке проміжне ПЗ може встановити `ctx.skipRemaining`, щоб передчасно завершити виконання решти свого етапу (перевіряється конвеєром через `ctx.skipRemaining` у `MiddlewarePipeline`).
 
 ## Модифікація запиту {#modifying-the-request}
 
-Проміжне ПЗ може змінювати `ctx.input` перед викликом `next()` — наприклад, для нормалізації вхідних даних або додавання похідних даних:
+У версії `v0.4.48` метод `HttpServer.invokeMethod` валідує `message.input` після завершення `PRE_PROCESS` і `PRE_INVOKE`, перезаписує `ctx.input` і передає провалідовані дані обробнику сервісу — тому зміна `ctx.input` у проміжному ПЗ **не** потрапить до методу сервісу. Щоб передати похідні дані запиту далі конвеєром, додайте їх у `ctx.metadata`; щоб нормалізувати або обрізати пробіли в аргументах RPC, застосуйте схему Zod `.transform(...)` у контракті або виконайте нормалізацію всередині обробника:
 
 ```typescript
-const trim: MiddlewareFunction = async (ctx, next) => {
-  if (Array.isArray(ctx.input)) {
-    ctx.input = ctx.input.map(a => typeof a === 'string' ? a.trim() : a);
-  }
+const attachRequestMeta: MiddlewareFunction = async (ctx, next) => {
+  ctx.metadata.set('receivedAt', Date.now());
   await next();
 };
-```
 
-Змінюйте дані обережно. Для правил щодо вмісту краще підходить валідація на рівні методу; проміжне ПЗ має виконувати наскрізні перетворення (нормалізацію, обрізання пробілів, приведення до канонічної форми).
+pipeline.use(attachRequestMeta, { name: 'request-meta' }, MiddlewareStage.PRE_INVOKE);
+```
 
 ## Модифікація відповіді {#modifying-the-response}
 
-`next()` запускає диспетчеризацію та заповнює `ctx.result`; після цього результат можна перетворити:
+Реєструйте проміжне ПЗ для формування відповіді на етапі `MiddlewareStage.POST_INVOKE` (або `POST_PROCESS`). `HttpServer` серіалізує в HTTP-відповідь поле `(ctx as { output?: unknown }).output` (а не `ctx.result`):
 
 ```typescript
 const stamp: MiddlewareFunction = async (ctx, next) => {
-  await next();
-  if (typeof ctx.result === 'object' && ctx.result !== null) {
-    ctx.result = { ...ctx.result, _serverTimeMs: Date.now() };
+  const httpCtx = ctx as { output?: unknown };
+  if (typeof httpCtx.output === 'object' && httpCtx.output !== null) {
+    httpCtx.output = { ...httpCtx.output, _serverTimeMs: Date.now() };
   }
+  await next();
 };
+
+pipeline.use(stamp, { name: 'stamp' }, MiddlewareStage.POST_INVOKE);
 ```
 
-Корисно для обгорток відповідей, додавання версії чи приховування чутливих даних.
+Це корисно для обгорток відповіді, додавання версії та приховування конфіденційних даних.
 
 ## Перехоплення помилок {#error-interception}
 
-Помилки диспетчеризації проявляються як виняток із `next()` (а також записуються в `ctx.error`). Поширений патерн:
+Оскільки етап `PRE_INVOKE` завершується до диспетчеризації, конструкція `try { await next(); } catch` у `PRE_INVOKE` не перехоплює винятки обробника. Натомість `HttpServer` записує перехоплену помилку `TitanError` у `ctx.error` та запускає етап `MiddlewareStage.ERROR` для журналювання, метрик і сповіщень (HTTP-відповідь усе одно формується з початкової перехопленої `TitanError`, тому у версії `v0.4.48` етап `MiddlewareStage.ERROR` лише спостерігає за помилками, а не змінює тіло відповіді):
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
 
-const mapErrors: MiddlewareFunction = async (ctx, next) => {
-  try {
-    await next();
-  } catch (e) {
-    if (e instanceof TitanError && e.code === ErrorCode.NOT_FOUND) {
-      // Convert framework NOT_FOUND error to project-specific shape.
-      throw new ProjectNotFoundError(e.message, { /* … */ });
-    }
-    throw e;
+const observeErrors: MiddlewareFunction = async (ctx, next) => {
+  if (ctx.error instanceof TitanError && ctx.error.code === ErrorCode.NOT_FOUND) {
+    logger.warn({ service: ctx.serviceName, method: ctx.methodName }, ctx.error.message);
   }
+  await next();
 };
-```
 
-Уникайте поглинання помилок. Помилки, приглушені проміжним ПЗ, стають тихими збоями: клієнт отримує успішну відповідь без реального результату.
+pipeline.use(observeErrors, { name: 'observe-errors' }, MiddlewareStage.ERROR);
+```
 
 ## Антипатерни {#anti-patterns}
 
-- **Виклик `next()` більше одного разу.** Результат невизначений. Деякі обробники в ланцюжку виконаються двічі; клієнт може отримати дві відповіді або пошкоджену відповідь.
-- **Пропуск `next()` за умовою.** Якщо ви оминаєте виконання методу, потрібно сформувати значення, що повертається. Обхід — правильний патерн для проміжного ПЗ кешування (повернення кешованого значення); для захисників (guards) натомість викидайте помилку.
-- **Тривалі асинхронні операції.** Кожне проміжне ПЗ збільшує тривалість виклику. Залишайте його швидким або запускайте роботу асинхронно після повернення `next()` (наприклад, асинхронне журналювання).
-- **Спільне використання стану між обробниками через глобальні змінні.** Використовуйте `ctx.metadata` — це сховище прив'язане до конкретного виклику й ізольоване.
+- **Виклик `next()` більше одного разу.** Результат є невизначеним. Частина проміжного ПЗ у ланцюжку виконається двічі; клієнт може отримати дві відповіді або пошкоджену відповідь.
+- **Пропуск `next()` за умовою.** Якщо ви обходите виконання методу, необхідно сформувати повернуте значення. Обхід є правильним патерном для проміжного ПЗ кешування (повернення кешованого значення); для перевірок доступу (guards) натомість викидайте помилку.
+- **Тривала асинхронна робота.** Кожне проміжне ПЗ збільшує тривалість виклику. Робіть проміжне ПЗ швидким або виконуйте роботу асинхронно після повернення `next()` (наприклад, асинхронне журналювання).
+- **Спільне використання стану між проміжним ПЗ через глобальні змінні.** Використовуйте `ctx.metadata` — воно ізольоване та прив'язане до конкретного виклику.

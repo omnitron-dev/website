@@ -96,6 +96,9 @@ RedisModule.forRoot({
 ### Async configuration and feature registration {#async-configuration}
 
 ```typescript
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { RedisModule } from '@omnitron-dev/titan-redis';
+
 RedisModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     config: {
@@ -103,7 +106,7 @@ RedisModule.forRootAsync({
       port: config.get('redis.port'),
     },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -253,8 +256,8 @@ iteration, pipeline validation, retry strategies and connection checks:
 | `assertRedisPipelineResults(results, expectedCount)` | TypeScript assertion verifying every command in a `pipeline.exec()` / `multi.exec()` batch succeeded (returns `void`, requires `expectedCount`) |
 | `createRetryStrategy(options?, maxDelay?)` | Build an exponential backoff retry strategy (defaults `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` defaults to `retries: Infinity`) |
 | `getClientNamespace(options)` | Resolve effective client namespace |
-| `waitForConnection(client, timeoutMs?)` | Await `'ready'` status with an explicit deadline |
-| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | Public synchronous connection and topology guards |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` | Public synchronous connection guards for `IRedisClient` |
+| `waitForConnection(client, timeoutMs?)` / `getClientStatus` / `isCluster` | Internal helpers taking `InternalRedisClient` (from `manager.getInternalClient(...)`, not public `IRedisClient`) |
 
 ## `RedisManager` — low-level API {#redismanager--low-level-api}
 
@@ -356,7 +359,7 @@ For tier-based / sliding-window strategies use
 | Token                                  | Purpose                                       |
 | -------------------------------------- | --------------------------------------------- |
 | `REDIS_MANAGER`                        | The `RedisManager` instance                   |
-| `REDIS_MODULE_OPTIONS`                 | Resolved options bundle                       |
+| `REDIS_MODULE_OPTIONS`                 | Internal async-factory options token (not registered by `forRoot()` and not exported to consumer modules) |
 | `REDIS_DEFAULT_NAMESPACE`              | Default namespace constant (`'default'`)      |
 | `getRedisClientToken(namespace?)`      | Token for a named client                      |
 

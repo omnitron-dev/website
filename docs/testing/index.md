@@ -133,16 +133,16 @@ import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    const app = await Application.create({
-      modules:                 [AppModule],
-      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = new Application({
       disableGracefulShutdown: true,
       processHandlers:         false,
     });
+    await app.registerModule(AppModule);
+    app.register(MAILER_TOKEN, { useClass: FakeMailer }, { override: true });
     await app.start();
 
     try {
-      const users  = app.resolve(UsersService);
+      const users  = app.container.resolve(UsersService);
       const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });

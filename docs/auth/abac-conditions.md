@@ -8,8 +8,9 @@ description: "Evaluate contextual access policies (time windows, IP rules, rate 
 
 # ABAC Conditions
 
-`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` and `@Auth({ policies })`
-are implemented and enforced in `@omnitron-dev/titan/netron/auth`. When a role
+`PolicyEngine`, `PolicyDefinition`, and `BuiltInPolicies` are implemented in
+`@omnitron-dev/titan/netron/auth`, while the `@Auth`, `@Public`, and `@Service`
+decorators come from `@omnitron-dev/titan/decorators`. When a role
 + permission check isn't enough — when access also depends on **when**,
 **where**, or **how recently authenticated** the caller is — register a
 built-in or custom ABAC policy on the `PolicyEngine`.
@@ -47,8 +48,8 @@ interface PolicyDecision {
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Combine multiple roles                                          |
 | `requirePermission(perm)`                         | Single permission required (wildcard-aware)                     |
 | `requireAnyPermission([…])`                       | Any-of                                                          |
-| `requirePermissionPattern(pattern)`               | Match caller permissions against a glob/regex pattern           |
-| `requireResourceOwner()`                          | `auth.userId === resource.owner`                                |
+| `requirePermissionPattern(pattern)`               | Match caller permissions against colon-delimited `*` segment wildcards (`[^:]*`, max 5 wildcards; regex metacharacters escaped) |
+| `requireResourceOwner()`                          | `auth.userId === resource.owner` (manual `ExecutionContext` via `policyEngine.evaluate()` only — Netron RPC does not populate `context.resource`) |
 | `requireTimeWindow(start, end, tz?)`              | Time-of-day window (`cacheable: false`)                         |
 | `requireBusinessHours(config)`                    | Business-day and hour window (`cacheable: false`)               |
 | `requireIP([…])` / `blockIP([…])`                 | IP allow (`ip:whitelist:...`) / block (`ip:blacklist:...`) lists |
@@ -57,8 +58,8 @@ interface PolicyDecision {
 | `requireScope(scope)` / `requireAnyScope([…])`    | OAuth2/OIDC scope                                                |
 | `rateLimit(maxRequests, windowMs)`                | Per-caller in-memory rate limit (`cacheable: false`)            |
 | `requireRateLimit(logger, config)`                | Logger-backed configurable rate limit (`cacheable: false`)      |
-| `requireTenantIsolation()`                        | Multi-tenant invariant: actor's tenant === resource's tenant    |
-| `requireEnvironment(env)`                         | Only allow in a specific deploy environment                     |
+| `requireTenantIsolation()`                        | Multi-tenant invariant: actor's tenant === resource's tenant (manual `ExecutionContext` via `policyEngine.evaluate()` only — Netron RPC does not populate `context.resource`) |
+| `requireEnvironment(env)`                         | Only allow in a specific deploy environment (manual `ExecutionContext` via `policyEngine.evaluate()` only — Netron RPC does not populate `context.environment.env`) |
 | `requireFeatureFlag(flag, enabled?)`              | Gate behind a feature flag (`feature:<flag>:<enabled>`)         |
 
 ## Custom policies {#custom-policies}
@@ -93,7 +94,10 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
 // app bootstrap
 policyEngine.registerPolicy(requireRecentMfa(300));
 
+// Import `Auth`, `Public`, `Service` from '@omnitron-dev/titan/decorators'
+@Service('transfers@1.0.0')
 class Transfers {
+  @Public()
   @Auth({ policies: ['recent-mfa:300s'] })
   async transferLargeAmount(request: TransferRequest) {
     return ledger.submit(request);
@@ -114,8 +118,11 @@ class Transfers {
 // (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
 @Auth({ policies: ['ip:blacklist:203.0.113.10'] })
 
-// NOT — negate an allow-policy (e.g. deny in production)
-@Auth({ policies: { not: 'env:production' } })
+// NOT — negate an allow-policy built from Netron-populated fields
+// (Do NOT use `env:*`, `requireResourceOwner()`, or `requireTenantIsolation()` directly in `@Auth`:
+// Netron RPC does not populate `context.environment.env` or `context.resource`, so `{ not: 'env:production' }`
+// would evaluate to allowed everywhere, including in production.)
+@Auth({ policies: { not: 'role:guest' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -184,5 +191,7 @@ instance and the `@Auth` reference stay in sync.
   gate that covers ~80% of cases.
 - [Per-user overrides](./overrides.md) — additive grants on
   top of role-derived permissions.
-- [Audit trail](./audit-trail.md) — every policy decision is
-  audit-logged with the deny reason.
+- [Audit trail](./audit-trail.md) — policy decisions are
+  audit-logged via `auditLogger.logAuth(...)` (including the deny
+  reason) when an `AuditLogger` instance is supplied to
+  `PolicyEngine`.

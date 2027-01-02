@@ -2,29 +2,29 @@
 sidebar_position: 2
 id: "zh-tw/titan/netron/transports"
 slug: "/zh-tw/docs/titan/netron/transports"
-title: "傳輸層"
+title: "傳輸協定"
 description: "HTTP、WebSocket、TCP、Unix — 如何選擇與設定。"
 locale: "zh-tw"
 canonicalId: "titan/netron/transports"
-canonicalSha256: "20c1e87cf940b905"
+canonicalSha256: "fda5b2ac3cad52a5"
 ---
 
-# 傳輸層 {#transports}
+# 傳輸協定 {#transports}
 
-傳輸層是 Netron 所使用的線路通訊協定。系統內建四種傳輸層，每種皆為選擇性啟用。只要是您已繫結的任何傳輸層，都能存取相同的 `@Service` 類別，並使用相同的呼叫慣例與相同的中介軟體堆疊。
+傳輸協定（transport）是 Netron 所使用的線路通訊協定。系統內建四種傳輸協定，每種皆為選用啟用（opt-in）。同一個 `@Service` 類別可透過你繫結的任意傳輸協定存取，並具備相同的呼叫慣例、呼叫授權與錯誤對應（HTTP 還會額外執行 `MiddlewarePipeline`）。
 
-## 四種傳輸層 {#the-four-transports}
+## 四種傳輸協定 {#the-four-transports}
 
-| 傳輸層 | 最適用情境 | 延遲 | 吞吐量 | 串流 |
-| ------ | ---------- | ---- | ------ | ---- |
-| HTTP | 瀏覽器、REST 整合、反向代理環境 | 中 | 低–中 | 否 |
-| WebSocket | 瀏覽器訂閱、持續性用戶端工作階段 | 低 | 高 | 是 |
-| TCP | 叢集內部的服務對服務通訊 | 最低 | 最高 | 是 |
-| Unix | Sidecar、CLI ↔ 守護行程、低開銷本機 IPC | 最低 | 最高 | 是 |
+| 傳輸協定   | 最適合場景                                          | 延遲   | 吞吐量   | 串流 |
+| ---------- | --------------------------------------------------- | ------ | -------- | ---- |
+| HTTP       | 瀏覽器、REST 整合、反向代理環境                     | 中     | 低至中   | 否   |
+| WebSocket  | 瀏覽器訂閱、持續性用戶端連線階段                    | 低     | 高       | 是   |
+| TCP        | 叢集內部的服務對服務通訊                            | 最低   | 最高     | 是   |
+| Unix       | Sidecar、CLI ↔ 常駐程式、低負荷本機 IPC             | 最低   | 最高     | 是   |
 
-## 設定傳輸層 {#configuring-transports}
+## 設定傳輸協定 {#configuring-transports}
 
-請在**啟動之前**於應用程式的 `Netron` 執行個體上註冊傳輸層。`registerTransportServer` 會儲存伺服器設定，而 `app.start()` 則會啟動已註冊的監聽器：
+請在**啟動前**於應用程式的 `Netron` 執行個體上註冊傳輸協定。`registerTransportServer` 會儲存伺服器設定；`app.start()` 則會啟動已註冊的接聽器：
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -43,7 +43,7 @@ netron.registerTransportServer('unix',      { name: 'sock', options: { path: '/t
 await app.start();
 ```
 
-`registerTransportServer(name, { name, options })` 接受一個傳輸層鍵值、一個伺服器標籤，以及一個 `options` 物件（`{ host?, port?, path?, … }`）。只有您實際啟動的傳輸層會進行繫結。未受限制的已發布服務可透過每個已繫結的傳輸層進行存取。若要限制其遠端介面，請於服務或成員宣告中設定：
+`registerTransportServer(name, { name, options })` 接收一個傳輸協定鍵值、一個伺服器標籤，以及一個 `options` 設定物件（`{ host?, port?, path?, … }`）。只有你啟動的傳輸協定才會進行繫結。未受限制的已發佈服務可透過每一個已繫結的傳輸協定存取。你可以在服務或成員宣告處限制其遠端公開範圍：
 
 ```typescript
 @Service({ name: 'orders', transports: [new HttpTransport()] })
@@ -53,82 +53,82 @@ class OrdersService {
 }
 ```
 
-實際生效的介面為服務限制與成員限制的交集。省略 `transports` 代表不加限制；設定為 `[]` 則會拒絕所有遠端傳輸層。`ws` 會正規化為 `websocket`。自訂傳輸層會使用其實作中的 `name`，而非監聽器標籤。無效的宣告會在發布期間失敗。這些限制不會啟動監聽器，也不能取代驗證與權限控管。
+實際生效的公開範圍為服務限制與成員限制的交集。省略 `transports` 不會新增任何限制；`[]` 則會拒絕所有遠端傳輸協定。`ws` 會正規化為 `websocket`。自訂傳輸協定使用的是其實作的 `name`，而非接聽器標籤。無效的宣告會在發佈期間失敗。這些限制不會啟動接聽器，也不能取代驗證與權限控管。
 
-伺服器會決定入站傳輸層。要求標頭或 RPC 引數無法自行選擇其他傳輸層身分。HTTP 呼叫與批次請求、持續性方法呼叫以及屬性操作都會強制執行相同的邊界。服務探索、OpenAPI 以及回傳的巢狀服務介面都會顯示對應的介面；即使呼叫已知的服務名稱或定義 ID 也無法繞過此限制。受信任的同處理序呼叫仍維持為本機操作。
+進入（ingress）傳輸協定由伺服器端決定。請求標頭或 RPC 引數無法選擇其他傳輸協定身分。HTTP 呼叫與批次請求、持續性方法呼叫以及屬性操作都會強制執行相同的邊界。服務探索（Discovery）、OpenAPI 與回傳的巢狀服務介面皆會顯示對應的公開範圍；呼叫已知的服務名稱或定義 ID 也無法繞過此限制。受信任的行程內（in-process）呼叫則維持為本機操作。
 
-若介面探索因傳輸層限制而遭到拒絕，用戶端會收到與未知服務相同的「找不到服務」回應。伺服器會記錄一筆包含所請求服務、對等節點 ID 與實際入站傳輸層的警告日誌，讓維運人員能區分遭拒絕的路由與遺失的發布項目，同時不會向呼叫端洩漏私有服務的存在。
+若介面探索因傳輸協定限制而遭拒，用戶端會收到與未知服務相同的「找不到服務」回應。伺服器會記錄一則包含所請求服務、對等端 ID 與實際進入傳輸協定的警告日誌，讓維運人員能夠區分是被拒絕的路由還是遺漏發佈的服務，同時不會向呼叫端洩漏私有服務的資訊。
 
-轉發的定義可附帶選用的傳輸層限制。閘道器無法放寬這些限制；來自較舊發布者且未包含這些欄位的定義，則不受傳輸層限制。遠端轉發亦需要明確的[閘道器 ACL](./authentication.md#forwarding-through-a-gateway)。
+轉發的定義可攜帶選用的傳輸協定限制。閘道無法放寬這些限制；來自較舊發佈者且不含這些欄位的定義，則維持不受傳輸協定限制。遠端轉發同時也需要明確的[閘道 ACL](./authentication.md#forwarding-through-a-gateway)。
 
-## 選擇時機 {#when-to-choose-what}
+## 如何選擇傳輸協定 {#when-to-choose-what}
 
 ### HTTP {#http}
 
-在以下情況下選擇 HTTP：
+在以下情況選擇 HTTP：
 
-- 瀏覽器直接呼叫您的服務。（僅在需要串流或長生命週期工作階段時才使用 WebSocket。）
-- 用戶端與伺服器之間存在反向代理（NGINX、Cloud Load Balancer、K8s Ingress）。HTTP/1.1 無須特殊設定即可穿透這些代理。
-- 您希望端點能透過 curl 進行除錯。
+- 瀏覽器直接呼叫你的服務。（只有在需要串流或長生命週期連線階段時才使用 WebSocket。）
+- 用戶端與伺服器之間存在反向代理（NGINX、雲端負載平衡器、K8s Ingress）。HTTP/1.1 無需特殊設定即可穿透這些代理。
+- 你需要可直接用 curl 偵錯的端點。
 
-成本：每次呼叫的 HTTP 訊框開銷（約 50–200 µs）。對於人為觸發的流量而言可忽略不計；但對服務對服務的熱路徑而言則相當可觀。在 Node.js 上，`HttpNativeServer` 會將 `AbortController` 繫結至 `res.once('close', ...)`（若用戶端在讀取主體期間中斷連線，會以狀態碼 `499` 結算速率限制器），不經複製直接重複使用無主體的 `Request` 執行個體，並將小型的 HTTP `200` `application/json` `/netron/invoke` 回應（`<= 4096` 個字元，且不含 `content-encoding`）搭配背壓排空直接寫入 `ServerResponse`，而非將其包裝在 Web `ReadableStream` 中。
+成本：每次呼叫皆有 HTTP 框架封裝負荷（約 50–200 µs）。對於人為觸發的流量幾乎可忽略；但對服務對服務的熱路徑（hot path）影響顯著。在 Node.js 上，`HttpNativeServer` 會將 `AbortController` 繫結至 `res.once('close', ...)`（若用戶端在讀取主體期間中斷連線，會以狀態碼 `499` 結算速率限制器），不經複製即重複使用無主體的 `Request` 執行個體，並將小型的 HTTP `200` `application/json` `/netron/invoke` 回覆（`<= 4096` 字元且無 `content-encoding`）搭配背壓排空（backpressure draining）直接寫入 `ServerResponse`，而非將其包裝在 Web `ReadableStream` 中。
 
 ### WebSocket {#websocket}
 
-在以下情況下選擇 WebSocket：
+在以下情況選擇 WebSocket：
 
-- 您需要伺服器推播（訂閱、長生命週期事件）。
-- 您需要持續性工作階段（每個連線僅需進行一次驗證設定，並在多次呼叫間重複使用）。
-- 您希望從瀏覽器端呼叫時能享有較低的單次呼叫開銷。
+- 你需要伺服器推播（訂閱、長生命週期事件）。
+- 你需要持續性連線階段（每個連線僅需進行一次驗證設定，即可在多次呼叫中重複使用）。
+- 你希望從瀏覽器發起呼叫時擁有低單次呼叫負荷。
 
-成本：伺服器上的連線狀態。WebSocket 屬於有狀態通訊協定；每個 Pod 皆適用連線數量上限。
+成本：伺服器端需維護連線狀態。WebSocket 屬於有狀態協定，會受到每個 Pod 的連線數上限限制。
 
 ### TCP {#tcp}
 
-在以下情況下選擇 TCP：
+在以下情況選擇 TCP：
 
-- 位於私人網路後方、叢集內部的伺服器對伺服器通訊。
-- 您需要盡可能最低的延遲。
-- 您不需要反向代理（TCP 無法穿透大多數僅支援 HTTP 的代理伺服器）。
+- 位於私有網路後方、叢集內部的伺服器對伺服器通訊。
+- 你需要盡可能低的延遲。
+- 你不需要反向代理（TCP 無法穿透大多數僅支援 HTTP 的代理伺服器）。
 
-成本：每對對等節點之間建立一條持續性 TCP 連線。RPC 呼叫會在該連線上進行多工處理，因此不需要額外的連線池。
+成本：每對對等端之間建立一條持續性 TCP 連線。RPC 呼叫會在該連線上多工處理，不需要額外的連線集區。
 
-### Unix Socket {#unix-sockets}
+### Unix sockets {#unix-sockets}
 
-在以下情況下選擇 Unix：
+在以下情況選擇 Unix：
 
-- 同一主機上的兩個處理序需要進行通訊（Sidecar 模式、CLI ↔ 守護行程）。
-- 您希望透過檔案系統權限來進行作業系統層級的存取控制。
-- 您希望達成零 TCP/TLS 開銷。
+- 同一主機上的兩個行程需要通訊（sidecar 模式、CLI ↔ 常駐程式）。
+- 你希望透過檔案系統權限實現作業系統層級的存取控制。
+- 你希望達到零 TCP/TLS 負荷。
 
-限制：僅限同一主機。Omnitron CLI 即是使用 Unix socket 與本機監督程式通訊。
+限制：僅限同一主機使用。Omnitron CLI 即是使用 Unix socket 與本機監督程式（supervisor）通訊。
 
-## 傳輸層選項 — 通用 {#transport-options--common}
+## 傳輸協定選項 — 通用 {#transport-options--common}
 
-所有傳輸層皆繼承自共用的 `TransportOptions` 基底介面（`netron/transport/types.ts`）。最常使用的欄位如下：
+所有傳輸協定皆繼承共用的 `TransportOptions` 基底（`netron/transport/types.ts`）。最常用的欄位如下：
 
-| 選項 | 預設值 | 作用 |
-| ---- | ------ | ---- |
-| `port` / `path` | — | 監聽位置（透過伺服器的 `options` 設定） |
-| `host` | `'0.0.0.0'`（TCP/WS）、`'localhost'`（HTTP） | 要繫結的網路介面 |
-| `maxPacketSize` | `16 * 1024 * 1024`（16 MiB） | 入站封包的硬性上限，於解碼前檢查 |
-| `connectTimeout` | `10_000` | 用戶端與伺服器端的傳輸層建立及對等節點問候逾時時間 |
-| `requestTimeout` | `5_000`（基底）；`HttpNativeServer` 為 `30_000`（設為 `0` 則停用） | 單次請求逾時時間 |
-| `streamTimeout` | `30_000` | 閒置串流逾時時間 |
-| `keepAlive` | `{ enabled?, interval?, timeout? }` | 保持連線設定物件 |
-| `compression` | `false` | 啟用訊息壓縮 |
+| 選項                | 預設值                 | 效果                                            |
+| ------------------- | ---------------------- | ----------------------------------------------- |
+| `port` / `path`     | —                      | 接聽位置（透過伺服器的 `options` 設定）         |
+| `host`              | `'0.0.0.0'` (TCP/WS)、`'localhost'` (HTTP) | 要繫結的介面                      |
+| `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | 傳入封包的硬性上限，於解碼前檢查             |
+| `connectTimeout`    | `10_000`               | 傳輸連線建立與對等端問候（greeting）的截止時間，適用於用戶端與伺服器端 |
+| `requestTimeout`    | `5_000` (基底)；`HttpNativeServer` 上為 `30_000` (`0` 表示停用) | 單次請求逾時 |
+| `streamTimeout`     | `60_000` (於 `NetronOptions`) | 閒置串流逾時（`NetronReadableStream` 讀取 `NetronOptions.streamTimeout`，而非個別傳輸協定的 `TransportOptions`） |
+| `keepAlive`         | `{ enabled?, interval?, timeout? }` | Keepalive 設定物件               |
+| `compression`       | `false`                | 啟用訊息壓縮                                    |
 
-各傳輸層特有的選項會疊加於上述通用選項之上：
+特定傳輸協定的選項會疊加於其上：
 
 - **WebSocket** — `maxPayload`、`perMessageDeflate`、`handshakeTimeout`、`protocols`、`pathPrefix`。
 - **TCP** — `noDelay`（停用 Nagle 演算法）、`keepAliveDelay`、`allowHalfOpen`。
 - **HTTP** — `cors`、`maxRequestSize`（例如 `'10mb'`）、`keepAliveTimeout`、`customRoutes`、`maxAsyncGeneratorItems`、`pathPrefix`。
 
-並**不存在**統一的 `maxPayloadBytes` / `keepAliveMs` / `connectionTimeoutMs` 選項 — 這些名稱並不存在；請使用上述實際的選項名稱。
+系統中**沒有**統一的 `maxPayloadBytes` / `keepAliveMs` / `connectionTimeoutMs` 選項 —— 這些名稱並不存在；請使用上述實際的選項名稱。
 
-## 在 HTTP 與 WebSocket 之間共享請求配額 {#share-a-request-budget-across-http-and-websocket}
+## 在 HTTP 與 WebSocket 之間共用請求配額 {#share-a-request-budget-across-http-and-websocket}
 
-每個處理序建立一個限制器，並將相同的物件傳遞給服務同一批用戶端的監聽器。每個用戶端鍵值在兩種傳輸層之間共用同一個固定時間視窗。限制器同時也為所有用戶端維護一個全域固定時間視窗。每個時間視窗皆於接受第一個請求時開始計算，並在經過 `windowMs` 後重設。
+每個行程建立一個限制器，並將同一個物件傳遞給服務相同用戶端的接聽器。單一用戶端鍵值在兩種傳輸協定之間共用同一個固定視窗（fixed window）。該限制器也為所有用戶端維護一個全域固定視窗。每個視窗皆於接受第一個請求時開始計時，並在 `windowMs` 後重設。
 
 ```typescript
 import { TransportRequestLimiter } from '@omnitron-dev/titan/netron';
@@ -144,15 +144,15 @@ netron.registerTransportServer('websocket', {
 });
 ```
 
-HTTP 會在讀取請求主體前先保留 1 個配額單位。包含 N 個呼叫的批次請求在第一個處理常式執行前，還需要額外 N−1 個單位。若批次請求超出剩餘配額，該入站請求仍會計入配額消耗，且不會執行任何處理常式。開啟 WebSocket 連線以及發起呼叫或任務，各自會消耗 1 個單位。當時間視窗已滿時，已處於處理中狀態的請求仍可完成並回傳回應。
+HTTP 會在讀取請求主體前先保留 1 個單位。包含 N 次呼叫的批次請求，則會在第一個處理常式執行前額外需要 N−1 個單位。若批次大小超過剩餘配額，該進入請求仍會計入配額中，且不會執行任何處理常式。開啟 WebSocket 連線以及發起呼叫或任務，各自都會消耗 1 個單位。當視窗已滿時，已處於處理中（in-flight）的請求其回應仍可正常完成。
 
-預設的鍵值為遠端 socket 位址。僅當監聽器只能透過受信任的代理伺服器存取（且該代理會在一般請求與升級請求上覆寫轉發標頭）時，才應啟用 `trustProxy`。配額耗盡的 HTTP 請求或升級請求會收到 `429` 狀態碼與以秒為單位的 `Retry-After` 標頭（`HttpClient` 會將其解析為 `retryAfterMs` 而不會再次派送請求；由於處理常式可能在提交寫入後才回傳 `429`，共用的 `RetryManager` 預設原則要求必須設定 `idempotent: true` 才會自動重試 HTTP `429`）。當每用戶端時間視窗與全域時間視窗同時耗盡時，限制器會在不消耗任一方配額的情況下，將該次拒絕計入 `clientRefusals` 一次、回報 `limit: maxRequests`，並計算 `resetAt = Math.max(client.resetAt, global.resetAt)`，以確保 `retryAfter` 涵蓋兩個時間視窗。
+預設的鍵值為遠端 socket 位址。請僅在只能透過受信任代理存取、且該代理會在一般請求與升級（upgrade）請求上覆寫轉發標頭的接聽器上啟用 `trustProxy`。配額耗盡的 HTTP 請求或升級請求會收到 `429` 狀態碼以及以秒為單位的 `Retry-After`（`HttpClient` 會將其剖析為 `retryAfterMs` 而不會發送第二次派送；共用的 `RetryManager` 預設原則要求必須設定 `idempotent: true` 才會自動重試 HTTP `429`，因為處理常式有可能在提交寫入後才回傳 `429`）。當個別用戶端視窗與全域視窗同時耗盡時，限制器會將該次拒絕計入 `clientRefusals` 一次而不扣減任一配額，回報 `limit: maxRequests`，並計算 `resetAt = Math.max(client.resetAt, global.resetAt)` 以確保 `retryAfter` 涵蓋兩個視窗。
 
-呼叫 `requestLimiter.getStats()` 可檢視 `totals` 下的即時準入統計資料：`{ admitted, refunded, clientRefusals, globalRefusals }`（統計自建立或上次呼叫 `destroy()` 以來所准許／退還的成本單位數與拒絕次數；呼叫 `destroy()` 會將這四個計數器重設為 `0`）。在已建立的 WebSocket 上，呼叫端會收到一個 Netron 速率限制錯誤。無法傳遞下一個訊框的串流，或在拒絕狀態尚未結算時仍持續發送資料的對等節點，將會以 WebSocket 狀態碼 1013 關閉連線。請搭配具上限的重連退避機制來處理該類關閉事件。位於選用 `whitelist` 中的鍵值可繞過上述兩項上限。各自獨立的守護行程會維護互不干擾的獨立時間視窗。方法授權檢查仍會在傳輸層準入通過後執行。
+呼叫 `requestLimiter.getStats()` 可在 `totals` 下檢查即時准入統計總數：`{ admitted, refunded, clientRefusals, globalRefusals }`（統計自建立或上次呼叫 `destroy()` 以來所准入／退還的成本單位與拒絕次數，`destroy()` 會將這四個計數器全部重設為 `0`）。在已建立的 WebSocket 連線上，呼叫端會收到 Netron 速率限制錯誤。無法傳遞下一個訊框（frame）的串流，或是當拒絕回應仍在擱置時仍持續發送訊息的對等端，將會以 WebSocket 狀態碼 1013 關閉連線。處理此類關閉時請採用有上限的重新連線退避（bounded reconnect backoff）。列於選用 `whitelist` 中的鍵值會繞過這兩項上限。彼此獨立的常駐程式行程各自維護獨立的視窗。在通過傳輸層准入後，仍會套用方法授權檢查。
 
 ## 連線限制與生命週期 {#connection-limits-and-lifecycle}
 
-`Netron` 透過單一連線管理器強制執行 `maxTotalConnections`（預設為 **100**）與 `maxConnectionsPerPeer`（預設為 **10**）。待處理的入站問候訊息亦會佔用連線容量。出站 HTTP 對等節點控制代碼同樣計入上限；入站 HTTP 請求則使用其傳輸層中介軟體限制。在從僅發出警告的舊版建置升級之前，請先依據實測尖峰並行數設定相關限制。
+`Netron` 透過單一連線管理器強制執行 `maxTotalConnections`（預設為 **100**）與 `maxConnectionsPerPeer`（預設為 **10**）。待處理的連入問候訊息（greeting）會佔用容量。對外連線的 HTTP 對等端點（peer）控制代碼也會計入；連入的 HTTP 請求則使用其傳輸中介軟體的限制。在從僅對這些設定發出警告的舊版組建升級之前，請先依據實測的峰值並行數來設定限制。
 
 ```typescript
 const netron = new Netron(logger, {
@@ -161,37 +161,37 @@ const netron = new Netron(logger, {
 });
 ```
 
-`netron.connectionManager.getStats()` 會回報實際連線數、各對等節點連線數以及傳輸層位元組總量。當發生中斷連線、交握遭拒或系統關閉時（包含從未啟動監聽伺服器的用戶端），佔用的插槽皆會被釋放。
+`netron.connectionManager.getStats()` 會回報實際連線數、每個對等端點的連線數與傳輸位元組總計。在中斷連線、交握（handshake）遭拒以及關閉時（包含從未啟動監聽伺服器的用戶端），連線配額（slot）都會被釋放。
 
-對等節點 ID 是一種路由識別身分，**而非驗證機制**。入站問候訊息無法取代已處於連線狀態的識別身分。請為每個並行且已通過驗證的主體使用獨立的 `Netron` 執行個體；若要在同一伺服器上重複使用其識別身分，請先中斷舊的連線。ID 長度限制為 256 個字元，且不得包含空白字元或控制字元。問候訊息大小必須在 4096 位元組以內，且須於 `connectTimeout` 內完成。
+對等端點 ID 是路由識別碼，**而非驗證**。連入的問候訊息無法取代已經連線的識別身分。請為每個並行驗證的主體（principal）使用獨立的 `Netron` 執行個體；在同一個伺服器上重複使用其識別身分之前，請先中斷舊的連線。ID 上限為 256 個字元，且不得包含空白或控制字元。問候訊息必須在 4096 位元組以內，並在 `connectTimeout` 時間內完成。
 
-Netron 會連同對等節點交握一起掌管重新連線機制。由其管理的 socket 會停用底層傳輸層的自動重連，以避免相互競爭的復原迴圈。停止 Netron 時會取消待處理的交握與重連動作；延遲完成的結果將會被關閉。
+Netron 會連同對等端點交握一起掌管重新連線。對於其擁有的 socket，原始傳輸層的重新連線會被停用，以防止彼此競爭的復原迴圈。停止 Netron 會取消待處理的交握與重新連線；延遲傳回的結果則會被關閉。
 
-唯有當每個已設定的伺服器傳輸層皆可用且成功啟動時，啟動程序才會視為成功。若有任何監聽器失敗，Netron 會等待其他工廠函式完成結算，接著透過與 `stop()` 相同的清理路徑關閉所有已建立的監聽器與連線。延遲完成的工廠函式無法在失敗的啟動後遺留 socket。WebSocket 就緒狀態會等待原生監聽器準備完成，包含主機解析與外部 HTTP 伺服器。繫結錯誤會直接拒絕啟動，而非回傳一個已就緒的配接器。在選項或 `ws://host:0` 位址中指定連接埠 `0`，代表向作業系統請求一個空閒連接埠，絕不會自動選取通訊協定預設連接埠。並行呼叫的 `stop()` 會加入該生命週期程序；在清理執行期間，新的 `start()` 或 `connect()` 呼叫會遭到拒絕，而設定仍會保留以供重試。
+唯有在所有已設定的伺服器傳輸層都可用且已啟動時，啟動才會成功。若有任何監聽器失敗，Netron 會等待其他工廠函式（factory）穩定下來，接著透過與 `stop()` 相同的清理路徑關閉所有已建立的監聽器與連線。延遲完成的工廠函式無法在失敗的啟動之後遺留任何 socket。WebSocket 的就緒狀態會等待原生監聽器完成，包含主機名稱解析與外部 HTTP 伺服器。繫結錯誤會拒絕啟動，而非回傳就緒的配接器（adapter）。無論是在選項中或 `ws://host:0` 位址中指定連接埠 `0`，皆會向作業系統請求一個空閒的連接埠；它永遠不會選用通訊協定的預設連接埠。並行呼叫的 `stop()` 會加入該生命週期；在清理執行期間，新的 `start()` 或 `connect()` 會遭到拒絕。原有設定會保留以供重試。
 
-關閉失敗將會被回報，而非被視為正常停止。其他資源仍會被釋放；失敗的監聽器會維持註冊狀態，以便 `stop()` 進行重試。若先前清理不完整而遺留監聽器，`start()` 無法宣告已就緒。重試前請先檢查原始的啟動錯誤與任何清理錯誤。
+關閉失敗會被回報，而不會被視為正常停止。其他資源仍會被釋放；失敗的監聽器會保持註冊狀態，以便 `stop()` 可以重試。對於未完整清理所遺留的監聽器，`start()` 無法宣告就緒。在重試之前，請先檢查原始的啟動錯誤以及任何清理錯誤。
 
-持續性 RPC 連線會維持租用狀態直到中斷連線。連線池大小、閒置清理與連線池心跳偵測選項僅適用於直接透過 `connectionManager` 管理的未租用備用連線；這些選項既不會建立額外的 RPC socket，也不會驅逐原本處於閒置狀態的持續性對等節點。`ConnectionManager` 會在簽出／取得／錯誤／關閉時取消過時的健康狀態探測、序列化傳輸層關閉作業（在 `stop()` 中等待正在關閉的連線）、於 `connection:idle` 後重新檢查閒置候選連線，並隔離監聽器例外狀況。當沒有額外監聽器時，`BaseConnection` 會將解碼後的二進位封包直接交給唯一的 `BinaryTransportAdapter` → `RemotePeer` 監聽器，無須重新編碼；同時只要有註冊額外監聽器，仍會依序派送 `'packet'` / `'message'` 事件。傳輸層的保持連線（keepalive）機制會自行負責其存活性偵測。
+持續性 RPC 連線會保持租用狀態直到中斷連線為止。連線池大小、閒置清理與連線池心跳（heartbeat）選項僅適用於直接透過 `connectionManager` 管理的未租用備用連線；它們既不會建立額外的 RPC socket，也不會驅逐處於閒置狀態的持續性對等端點。`ConnectionManager` 會在簽出（checkout）／取得（acquire）／發生錯誤／關閉時取消過時的健康狀態探測、序列化傳輸關閉操作（在 `stop()` 中等待正在關閉的連線）、在 `connection:idle` 之後重新檢查閒置候選連線，並隔離監聽器例外狀況。`BaseConnection` 會將解碼後的二進位封包直接交給唯一的 `BinaryTransportAdapter` → `RemotePeer` 監聽器，無須重新編碼；同時只要有註冊額外的監聽器，仍會依序傳遞 `'packet'` / `'message'` 事件。傳輸層的保持連線（keepalive）機制會自行負責其存活性（liveness）。
 
 ## TLS {#tls}
 
-Netron 傳輸層目前尚未提供內建的 TLS/`tls` 選項。請在行程前端的負載平衡器、Ingress 或反向代理上終止 TLS——HTTP 與 WebSocket 都能順暢穿透這些代理。若要在主機之間使用 TCP，請透過私有網路或通道（tunnel）執行。
+Netron 傳輸層目前未公開內建的 TLS/`tls` 選項。請在處理程序前端的負載平衡器、Ingress 或反向代理伺服器終止 TLS —— HTTP 與 WebSocket 皆可順暢穿透這些設備。若為主機之間的 TCP 通訊，請透過私人網路或通道（tunnel）執行。
 
-Unix Socket 不需要傳輸加密；其存取控制由檔案系統權限負責。
+Unix socket 不需要傳輸加密；其存取控制由檔案系統權限負責。
 
-## 相同服務、多種傳輸協定——有哪些差異？ {#same-service-multiple-transports--what-changes}
+## 相同服務，多種傳輸層 —— 有何差異？ {#same-service-multiple-transports--what-changes}
 
-服務程式碼完全不需更動。分派邏輯相同、中介軟體堆疊相同、錯誤對應也相同。方法本體完全感知不到底層使用的是哪種傳輸協定。
+服務程式碼完全不需變更。分派邏輯相同、呼叫授權相同，錯誤對應也相同（HTTP 會額外執行 `MiddlewarePipeline`）。傳輸層對方法主體而言是完全透明的。
 
-用戶端則有幾項差異：
+用戶端有幾項差異：
 
 - **瀏覽器**只能使用 HTTP 與 WebSocket。
-- **串流方法**（回傳 `AsyncIterable<T>`）需要 WS、TCP 或 Unix——HTTP 無法進行串流。
-- **WS 連線狀態**會在多次呼叫之間持續保留。初始憑證會在每次呼叫前重新驗證；憑證撤銷與角色變更並不會在建立連線時就固定不變。HTTP 則是針對每個請求個別進行驗證。
+- **串流方法**（回傳 `AsyncIterable<T>`）需要 WS、TCP 或 Unix —— HTTP 無法進行串流。
+- **WS 連線狀態**會在多次呼叫之間持續保留。初始憑證會在每次呼叫前重新驗證；權限撤銷與角色變更不會在連線建立時就被凍結。HTTP 則針對每個請求進行驗證。
 
 ## 傳輸層登錄表 {#the-transport-registry}
 
-傳輸協定是可插拔的。**每個 `Netron` 執行個體都擁有自己的登錄表**（在建構子中建立 `new TransportRegistry()`），並會自動登錄 `tcp`、`ws`/`websocket` 與 `unix`。若要新增自訂傳輸協定，請實作傳輸層介面並將其登錄**在該執行個體上**：
+傳輸層採用可插拔設計。**每個 `Netron` 執行個體都擁有自己的登錄表**（於建構函式中執行 `new TransportRegistry()`），其中會自動註冊 `tcp`、`ws`/`websocket` 與 `unix`。若要新增自訂傳輸層，請實作傳輸層介面並將其註冊**在該執行個體上**：
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -226,11 +226,11 @@ netron.registerTransport('quic', () => new QuicTransport());
 netron.registerTransportServer('quic', { name: 'quic', options: { port: 4433 } });
 ```
 
-若該名稱尚未先行登錄，`registerTransportServer` 會擲出 `NotFound` 錯誤，因此這兩次呼叫具有順序性。
+除非先註冊了該名稱，否則 `registerTransportServer` 會擲回 `NotFound`，因此這兩次呼叫具有先後順序。
 
-請在每個提供該傳輸服務的 Netron 執行個體上登錄自訂傳輸協定。每個執行個體各自擁有其傳輸層登錄表。
+請在每個提供自訂傳輸層服務的 Netron 執行個體上進行註冊。傳輸層登錄表歸各執行個體所有。
 
-## 跨執行時期的傳輸協定可用性 {#cross-runtime-transport-availability}
+## 跨執行時期的傳輸層可用性 {#cross-runtime-transport-availability}
 
 | 執行時期 | HTTP | WebSocket | TCP | Unix |
 | -------- | ---- | --------- | --- | ---- |
@@ -239,7 +239,7 @@ netron.registerTransportServer('quic', { name: 'quic', options: { port: 4433 } }
 | Deno     | ✓    | ✓         | ✓   | ✓    |
 | 瀏覽器   | ✓    | ✓         | —   | —    |
 
-全新建立的 `Netron` 執行個體已經內建登錄了 `tcp`、`ws`/`websocket` 與 `unix`。**HTTP 絕不會自動登錄**——請在啟動 HTTP 伺服器之前，先將其登錄至該執行個體：
+新建的 `Netron` 執行個體已內建 `tcp`、`ws`/`websocket` 與 `unix`。**HTTP 絕不會自動註冊** —— 在啟動 HTTP 伺服器之前，請先將其註冊至該執行個體：
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -248,17 +248,17 @@ netron.registerTransport('http', () => new HttpTransport());
 netron.registerTransportServer('http', { name: 'http', options: { port: 8081 } });
 ```
 
-針對瀏覽器環境，請使用 [Netron 瀏覽器用戶端](../../frontend/netron/browser.md)。
+若要在瀏覽器中使用，請參閱[Netron 瀏覽器用戶端](../../frontend/netron/browser.md)。
 
-## HTTP 失敗處理與截止時間 {#http-failures-and-deadlines}
+## HTTP 失敗處理與期限 {#http-failures-and-deadlines}
 
-Titan 與瀏覽器用戶端會透過相同的 `netron-protocol` 合約來解碼 HTTP 錯誤。無論是在對等節點（peer）、直接連線還是個別請求提示（per-request-hint）的路徑上，數值、十進位字串與共用符號代碼都會保留其錯誤類別。未知的應用程式符號會保留在 `details.errorCode` 中，並以 HTTP 失敗狀態作為其類別。請求、關聯（correlation）與追蹤（trace）標頭在解碼後仍會保留。401/403 拒絕回應絕不可被轉換為內部錯誤或可重試的中斷故障。
+Titan 與瀏覽器用戶端皆透過相同的 `netron-protocol` 合約解碼 HTTP 錯誤。數值、十進位字串與共用的符號錯誤碼，在對等端點、直接連線與單次請求提示（per-request-hint）路徑上都會保留其類別。未知的應用程式符號會保留在 `details.errorCode` 中，並以 HTTP 失敗狀態碼作為類別。請求、關聯（correlation）與追蹤（trace）標頭在解碼後仍會保留。401/403 拒絕回應絕不可被轉換為內部錯誤或可重試的服務中斷。
 
-請求的截止時間涵蓋回應標頭與本文（body）的讀取消耗。在 HTTP 伺服器上，實際生效的呼叫截止時間為 `requestTimeout` 與呼叫端 `hints.timeout` 兩者中較小的正值（上限為 `2_147_483_647` 毫秒；`requestTimeout: 0` 會停用伺服器上限，但呼叫端傳入的正值提示依然適用）。循序批次項目會各自從批次開始時起算截止時間，並在逾時的前一個項目進行清理回退（unwind）時維持原有順序。快速路徑（fast-path）與中介軟體呼叫都會在 `getCurrentInvocationContext()` 與 `NetronMiddlewareContext` 上公開 `signal`（`AbortSignal`）與 `deadline`（本機 `performance.now()` 時鐘），並在中介軟體、處理常式及非同步產生器（async-generator）的 yield 前後檢查取消狀態；遭到中斷的處理常式會繼續保留在 `finishing` 中追蹤，讓 `HttpServer.drain()` 等待它們完成（直到耗盡逾時為止）。Node 的 Netron HTTP 用戶端（`HttpTransportClient`、`HttpConnection`、`HttpRemotePeer`）會自動繼承父呼叫的 `signal`/`deadline`，在網路傳輸時僅傳送剩餘的相對 `hints.timeout`，並對 `/netron/invoke` 的 POST 請求強制執行 `redirect: 'error'`。每個並行請求都有自己專屬的取消控制器；關閉連線將會取消所有待處理的請求。透過 `connection.send()` 傳送的有效請求會將傳輸失敗與遠端拒絕傳遞回呼叫端。逾時僅代表尚未收到確認回應，並不代表遠端狀態變更已被復原。
+請求期限（deadline）涵蓋回應標頭與主體（body）的讀取過程。在 HTTP 伺服器上，有效的呼叫期限取 `requestTimeout` 與呼叫端 `hints.timeout` 兩者中較小的正值（上限為 `2_147_483_647` ms；設定 `requestTimeout: 0` 可停用伺服器上限，同時正值的呼叫端提示仍會生效）。循序批次項目各自從批次開始時計算其期限，並在前一個項目逾時退回（unwind）期間維持順序。快速路徑（fast-path）與中介軟體呼叫皆會在 `getCurrentInvocationContext()` 與 `NetronMiddlewareContext` 上公開 `signal`（`AbortSignal`）與 `deadline`（本地 `performance.now()` 時鐘），並在中介軟體、處理常式（handler）與非同步產生器產出（yield）前後檢查取消狀態；遭中斷的處理常式會持續在 `finishing` 中追蹤，以便 `HttpServer.drain()` 等待它們完成（最多至排空逾時時間）。Node Netron HTTP 用戶端（`HttpTransportClient`、`HttpConnection`、`HttpRemotePeer`）會自動繼承父呼叫的 `signal`/`deadline`，在網路傳輸上僅傳送剩餘的相對 `hints.timeout`，並對 `/netron/invoke` 的 POST 請求強制執行 `redirect: 'error'`。每個並行請求都有自己專屬的取消控制器；關閉連線會取消所有待處理的請求。透過 `connection.send()` 傳送的有效請求，會將傳輸失敗與遠端拒絕回應傳遞給其呼叫端。逾時僅代表未收到確認，並不代表遠端的變更已被復原。
 
 ## 反模式 {#anti-patterns}
 
-- **預設繫結全部四種傳輸協定。** 每開啟一種傳輸協定就多一個連接埠與攻擊面。請僅繫結實際需要的傳輸協定。
-- **在服務間的高頻熱路徑上使用 HTTP。** 每次呼叫的訊框（framing）封裝成本會佔據主導地位。在叢集內部請改用 TCP 或 WS。
-- **為短生命週期的用戶端使用 WebSocket。** 建立連線、執行一次呼叫隨即中斷連線的短生命週期用戶端，會一再重複支付建立連線的額外開銷。使用 HTTP 會更簡單。
-- **將封包上限維持在預設的 16 MiB。** 請將 `maxPacketSize`（以及 HTTP 的 `maxRequestSize`）調降至符合您合約實際需求的大小——這有助於防範在未受信任的對等節點傳輸上發生非預期的記憶體放大（memory amplification）。
+- **預設繫結全部四種傳輸層。** 每個開啟的傳輸層都是一個連接埠與一個攻擊面。請僅繫結實際需要的傳輸層。
+- **在服務對服務的熱門路徑（hot path）中使用 HTTP。** 每次呼叫的訊框（framing）開銷會佔據主導地位。在叢集內部請使用 TCP 或 WS。
+- **對短生命週期用戶端使用 WebSocket。** 連線後僅進行一次呼叫即中斷連線的短生命週期用戶端，會一再付出建立連線的成本。此時使用 HTTP 會更簡單。
+- **將封包上限維持在預設的 16 MiB。** 請將 `maxPacketSize`（以及 HTTP 的 `maxRequestSize`）調降至合約實際所需的大小 —— 這能防範不受信任對等端點傳輸上的意外記憶體放大問題。

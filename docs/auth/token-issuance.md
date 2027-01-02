@@ -197,11 +197,14 @@ you must wire explicitly:
    sign-in, refresh, and sign-out) explicitly if they must accept requests
    before a CSRF cookie exists.
 
-A request whose `Request` object is missing gets an empty header set rather
-than a bypass; verification failure throws `FORBIDDEN` and logs
-`auth.csrf_violation` with the origin and no token bytes. It skips only bearer
-transports, explicitly `exempt` methods, and requests arriving with no matching
-access cookie (bearer or anonymous callers).
+With the default `alwaysEnforce: false`, a request whose `Request` object is
+missing receives an empty header set (and therefore no matching access cookie),
+so it takes the non-cookie bypass path alongside bearer and anonymous callers;
+set `alwaysEnforce: true` so a missing `Request` fails closed with `FORBIDDEN`
+and logs `auth.csrf_violation` (with the origin and no token bytes). When an
+access cookie is present (or `alwaysEnforce: true`), verification failure
+throws `FORBIDDEN` and skips only bearer transports and explicitly `exempt`
+methods.
 
 ## What each mode assumes of the client {#what-each-mode-assumes-of-the-client}
 

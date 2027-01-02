@@ -188,7 +188,7 @@ bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, tt
 
 bus.emitEnhanced('user.created', user);
 
-await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
+await bus.getHistory({ event: /^user\./ });   // EventFilter: { event?: string (substring) | RegExp, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
@@ -200,7 +200,7 @@ you want to wire history up by hand. Setting `metadataOnly: true` on
 `enableHistory` is sticky once enabled and omits event payloads from stored
 entries (calling `replay()` then throws `'Cannot replay metadata-only history'`).
 Note also that `EmitOptions.propagate`, `WildcardOptions.maxListeners`,
-`ListenerOptions.priority`, `ListenerOptions.circuitBreaker`, and
+`ListenerOptions.priority`, `ListenerOptions.circuit`, and
 `ErrorHandlingOptions` are declared on the types as `NOT IMPLEMENTED` in `v0.4.48`.
 
 ## Metrics {#metrics}

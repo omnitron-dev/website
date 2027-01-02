@@ -2,25 +2,26 @@
 sidebar_position: 4
 id: "pt-br/testing/cross-runtime"
 slug: "/pt-br/docs/testing/cross-runtime"
-title: "Testes entre runtimes"
-description: "Um único código-fonte de teste rodando sem alterações no Node, Bun e Deno."
+title: "Testes multi-runtime"
+description: "Uma única fonte de testes executada sem alterações no Node, Bun e Deno."
 locale: "pt-br"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "e9d61808011cf27d"
+canonicalSha256: "4e18ae13042bf415"
 ---
 
-# Testes entre runtimes {#cross-runtime-testing}
+# Testes multi-runtime {#cross-runtime-testing}
 
-Os pacotes utilitários da plataforma (`common`, `cuid`, `eventemitter`,
-`msgpack`) e o próprio Titan têm como alvo três runtimes:
+Os pacotes utilitários principais (`common`, `eventemitter`, `msgpack`) e o próprio Titan
+têm como alvo múltiplos runtimes (Node 22+, Bun 1.2+ e Deno 2.x para `common`,
+`eventemitter` e `titan`; Vitest + Bun para `msgpack`):
 
 | Runtime | Executor de testes |
-| ------- | ------------------ |
+| ------- | ----------- |
 | Node 22+ | Vitest |
 | Bun 1.x | `bun test` (compatível com vitest) |
 | Deno 2.x | `Deno.test` |
 
-O mesmo código-fonte de teste roda nos três quando escrito por meio do
+A mesma fonte de testes é executada nos três quando escrita usando o
 adaptador de runtime de `@omnitron-dev/testing`.
 
 ## Por que se preocupar {#why-bother}
@@ -28,12 +29,12 @@ adaptador de runtime de `@omnitron-dev/testing`.
 | Por quê | Quando |
 | --- | ---- |
 | **Detectar divergências entre runtimes** em recursos de TS (decorators, top-level await, resolução ESM) | Autores de bibliotecas |
-| **Validar caminhos de desempenho específicos do Bun** sem suposições exclusivas do Node | Código crítico para desempenho |
-| **Executar no modelo com permissões do Deno** para expor acessos implícitos a arquivos ou rede | Código crítico para segurança |
+| **Validar caminhos de desempenho específicos do Bun** sem suposições exclusivas do Node | Código crítico de desempenho |
+| **Executar no modelo de permissões do Deno** para revelar acessos implícitos a arquivos ou rede | Código crítico de segurança |
 
-Para código de aplicação (um app Titan rodando apenas no Node), um único
-runtime é suficiente. Para **bibliotecas** consumidas pelos três, a
-camada de testes entre runtimes é a rede de segurança.
+Para código de aplicação (uma aplicação Titan executada apenas no Node), um
+runtime basta. Para **bibliotecas** consumidas pelos três, a
+camada de testes multi-runtime é a rede de segurança.
 
 ## O adaptador {#the-adapter}
 
@@ -78,7 +79,7 @@ t.test('uses correct platform API', () => {
 
 ## Executando a suíte {#running-the-suite}
 
-O mesmo arquivo, três comandos:
+Mesmo arquivo, três comandos:
 
 ```bash
 # Node + Vitest:
@@ -112,30 +113,30 @@ Node + Bun + Deno oferecem suporte a ESM, mas com diferenças sutis:
 
 | Recurso | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
-| prefixo `node:` | obrigatório | opcional | obrigatório |
-| prefixo `npm:` | n/a | n/a | obrigatório para npm |
+| Prefixo `node:` | obrigatório | opcional | obrigatório |
+| Prefixo `npm:` | n/a | n/a | obrigatório para npm |
 | TypeScript diretamente | com flag | sim | sim |
 | Top-level await | sim | sim | sim |
 
-Mantenha o uso de importações com o prefixo `node:` para módulos nativos:
+Mantenha os imports com prefixo `node:` para módulos nativos:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-Evite `'path'` sem prefixo — funciona no Node + Bun, mas falha no Deno.
+Evite `'path'` sem prefixo — funciona no Node + Bun, falha no Deno.
 
 ### Acesso ao sistema de arquivos {#file-system-access}
 
-O Deno exige `--allow-read` / `--allow-write` explicitamente. Testes
+O Deno exige explicitamente `--allow-read` / `--allow-write`. Testes
 que acessam o sistema de arquivos precisam de:
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-Ou com escopo limitado:
+Ou delimite o escopo:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
@@ -158,7 +159,7 @@ O Deno precisa de `--allow-env` para leituras de `process.env`.
 ### APIs de Performance {#performance-apis}
 
 `performance.now()` funciona nos três; `process.hrtime` é
-exclusivo do Node. Use `performance` para medições de tempo entre runtimes:
+exclusivo do Node. Use `performance` para medição de tempo multi-runtime:
 
 ```typescript
 const start = performance.now();
@@ -179,7 +180,7 @@ Web Crypto é o caminho universal.
 
 O adaptador de runtime do Deno exporta `t.test` como uma função simples sem os métodos `.skip`
 ou `.skipIf`. Para manter uma suíte portável entre Node, Bun e Deno,
-proteja testes específicos de runtime com `RUNTIME` antes de registrá-los ou dentro do
+proteja testes específicos de um runtime com `RUNTIME` antes de registrar ou dentro do
 corpo do teste:
 
 ```typescript
@@ -199,9 +200,9 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-Documente em um comentário **por que** um runtime está sendo excluído. Pulos sem explicação apodrecem com o tempo.
+Documente **por que** um runtime foi excluído em um comentário. Pulos sem explicação apodrecem.
 
-## Configuração em nível de suíte {#suite-level-configuration}
+## Configuração no nível da suíte {#suite-level-configuration}
 
 ### Vitest {#vitest}
 
@@ -266,37 +267,39 @@ console.log(RUNTIME, {
 ```
 
 Compare um percentil em vez de uma única execução ou de uma média: um atraso de
-agendamento altera a média, mas não altera a mediana, e em uma máquina carregada
+escalonamento desloca a média e não desloca a mediana, e em uma máquina carregada
 essa é a diferença entre medir o código e medir o
-host. Execute nos três runtimes e compare — o Bun geralmente vence em trabalho bruto
-de JS; o Node vence em maturidade do ecossistema; o Deno vence em tempo de inicialização.
+host. Execute nos três runtimes e compare — o Bun geralmente vence em trabalho
+bruto de JS; o Node vence em maturidade do ecossistema; o Deno vence em tempo de inicialização.
 
 ## Onde a própria plataforma usa isso {#where-the-platform-itself-uses-this}
 
-Os pacotes utilitários (`common`, `cuid`, `eventemitter`, `msgpack`) executam
-suítes de testes entre runtimes via `test/*.spec.ts` (e
-`test/runtime/{bun,deno}-all.test.ts` em `common` e `eventemitter`) nas
-matrizes de CI.
+Na `v0.4.48`, os executores de testes multi-runtime ficam em `common`
+(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
+(`test/runtime/bun-all.test.ts` e `test/runtime/deno.test.ts`), `titan`
+(`test/runtime/{bun,deno}-all.test.ts`) e `msgpack` (Vitest + `bun test`, sem
+suíte Deno).
 
-Titan + Omnitron têm como alvo apenas o Node (Bun + Deno funcionam para o
-runtime; o daemon assume o modelo child_process do Node).
+O Titan declara `engines` para Node 22+ e Bun 1.2+ (com suítes de runtime
+Bun e Deno), enquanto o daemon do Omnitron é exclusivo do Node (ele assume o
+`child_process` e o modelo de supervisão do Node).
 
 ## Boas práticas {#best-practices}
 
-- **Adote testes entre runtimes por padrão** para pacotes de biblioteca.
-- **Apenas Node** para código de aplicação, a menos que o app tenha
-  explicitamente o Bun ou o Deno como alvo.
+- **Use multi-runtime como padrão** para pacotes de biblioteca.
+- **Apenas Node** para código de aplicação, a menos que a aplicação tenha como alvo
+  explícito o Bun/Deno.
 - **Use prefixos `node:`** para módulos nativos em todos os lugares.
-- **Prefira padrões da Web** (Web Crypto, `fetch`, `performance`,
-  `URL`) em vez de APIs específicas do Node quando ambos existirem.
+- **Prefira padrões Web** (Web Crypto, `fetch`, `performance`,
+  `URL`) em vez de APIs específicas do Node quando ambas existirem.
 - **Documente pulos** com `// skipIf bun: reason`.
 
 ## Antipadrões {#anti-patterns}
 
-- Verificações **`process.platform === 'darwin'`** em testes que
-  deveriam ser portáveis. Mova a lógica específica de plataforma para o
-  módulo sob teste e, em seguida, faça asserções sobre o comportamento de forma genérica.
-- **API exclusiva do Bun em testes entre runtimes** sem guarda de pulo —
+- **Verificações `process.platform === 'darwin'`** em testes que
+  deveriam ser portáveis. Empurre a lógica específica de plataforma para o
+  módulo sob teste e então valide o comportamento de forma genérica.
+- **API exclusiva do Bun em testes multi-runtime** sem guarda de pulo —
   falha oculta no Node.
 - **`__dirname` / `__filename`.** Substitua por
   `fileURLToPath(import.meta.url)`.

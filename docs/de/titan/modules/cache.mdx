@@ -2,17 +2,17 @@
 id: "de/titan/modules/cache"
 slug: "/de/docs/titan/modules/cache"
 title: "Titan-Cache-Modul"
-description: "Wählen Sie einen Cache-Store aus und prüfen Sie den Ablauf von Schlüsseln, die Eviction und die Invalidierung in Titan."
+description: "Wählen Sie einen Cache-Store aus und prüfen Sie Ablauf, Eviction und Invalidierung von Keys in Titan."
 locale: "de"
 canonicalId: "titan/modules/cache"
-canonicalSha256: "fbb3a76359613761"
+canonicalSha256: "a3e755d03ed37cfc"
 ---
 
-# titan-cache {#titan-cache}
+# Titan-Cache {#titan-cache}
 
-<span class="module-badge">offiziell · @omnitron-dev/titan-cache</span>
+<span class="module-badge">official · @omnitron-dev/titan-cache</span>
 
-LRU/LFU-In-Memory-Caches und ein mehrstufiger Cache mit einem vom Aufrufer bereitgestellten L2-Adapter, TTL, Tags, optionaler Komprimierung und Partitionsansichten. Single-Flight-Helper fassen nebenläufige Arbeit innerhalb eines Prozesses zusammen; sie stellen keine verteilte Idempotenz und keine Transaktionsgrenze dar.
+LRU-/LFU-In-Memory-Caches sowie ein Multi-Tier-Cache mit einem vom Aufrufer bereitgestellten L2-Adapter, TTL, Tags, optionaler Kompression und Partitionsansichten. Single-Flight-Hilfsfunktionen bündeln gleichzeitige Vorgänge innerhalb eines Prozesses; sie stellen weder verteilte Idempotenz noch eine Transaktionsgrenze dar.
 
 ```bash
 pnpm add @omnitron-dev/titan-cache
@@ -20,15 +20,15 @@ pnpm add @omnitron-dev/titan-cache
 
 ## Wann Sie es benötigen {#when-you-need-it}
 
-- Aufwendige Lesevorgänge mit einem begrenzten LRU- oder LFU-Cache pro Prozess zwischenspeichern.
-- Gespeicherte Werte über einen explizit konfigurierten L2-Adapter teilen.
-- Wiederholte nebenläufige Lesevorgänge mit `createCacheGetOrSet` oder `getOrSet` eines mehrstufigen Caches reduzieren. Diese Koordination erfolgt lokal in der Instanz, nicht podübergreifend.
+- Zwischenspeichern teurer Lesevorgänge mit einem begrenzten prozesslokalen LRU- oder LFU-Cache.
+- Gemeinsame Nutzung gespeicherter Werte über einen explizit konfigurierten L2-Adapter.
+- Reduzierung wiederholter gleichzeitiger Lesezugriffe mit `createCacheGetOrSet` oder `getOrSet` eines Multi-Tier-Caches. Diese Koordination gilt lokal für die jeweilige Instanz, nicht über Pods hinweg.
 
-Messen Sie die Trefferquote und die Datenbanklast für Ihren Workload; das Modul garantiert keine feste Beschleunigung. Cache-Misses, Evictions und Backend-Ausfälle sind reguläre Betriebsfälle.
+Messen Sie Hit-Ratio und Datenbanklast für Ihren Workload; das Modul garantiert keine feste Beschleunigung. Cache-Misses, Evictions und Backend-Ausfälle sind normale Betriebsfälle.
 
 ## Schnellstart {#quickstart}
 
-### Einstufiger In-Memory-Cache {#single-tier-in-memory}
+### Einstufiges In-Memory-Caching {#single-tier-in-memory}
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -46,7 +46,7 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 class AppModule {}
 ```
 
-### Mehrstufiger Cache mit einem L2-Adapter {#multi-tier-l1-in-memory--l2-redis}
+### Multi-Tier-Cache mit einem L2-Adapter {#multi-tier-l1-in-memory--l2-redis}
 
 ```typescript
 import { TitanCacheModule, type IL2CacheAdapter } from '@omnitron-dev/titan-cache';
@@ -62,49 +62,61 @@ export function sharedCache(adapter: IL2CacheAdapter) {
 }
 ```
 
-Implementieren Sie den L2-Vertrag (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`, `keys`, `ttl`, optional `expiresAt(key, expected?)`, `flush` usw.) rund um das gewählte Backend. Eine rohe Redis-Verbindung erfüllt diesen Vertrag nicht. Ohne einen L2-Client verwendet der Multi-Tier-Konstruktor ein In-Memory-L2 (`MemoryL2Adapter`, der `expiresAt` implementiert und nicht überschriebene `mset`-Batches synchron in einem Durchlauf festschreibt). Für eine Broadcast-Invalidierung sind zusätzlich die optionalen Adapter-Methoden `publishInvalidation` und `subscribeInvalidation` erforderlich.
+Implementieren Sie den L2-Vertrag (`get`, `set`, `mget`, `mset(entries, ttlSeconds?, deadlineMs?)`, `delete`, `exists`,
+`keys`, `ttl`, optional `expiresAt(key, expected?)`, `flush` usw.) rund um das gewählte Backend. Eine rohe Redis-Verbindung
+erfüllt diesen Vertrag nicht. Ohne L2-Client verwendet der Multi-Tier-Konstruktor ein
+In-Memory-L2 (`MemoryL2Adapter`, das `expiresAt` implementiert und nicht überschriebene
+`mset`-Batches synchron in einem Durchgang festschreibt). Broadcast-Invalidierung
+erfordert zusätzlich die optionalen Adapter-Methoden `publishInvalidation` und
+`subscribeInvalidation`.
 
-Lesevorgänge fallen von L1 auf L2 zurück und können L1 nachträglich befüllen (Backfill); vom Modul erstellte Caches schreiben durch beide Stufen (Write-Through). Dies ist keine transaktionale podübergreifende Kohärenz: L2-Fehler können bei Mutationsoperationen als Misses behandelt oder ignoriert werden.
+Lesezugriffe fallen von L1 auf L2 durch und können L1 nachträglich befüllen (Backfill); vom Modul erstellte Caches schreiben
+durch beide Stufen (Write-Through). Dies stellt keine transaktionale Pod-übergreifende Kohärenz dar: L2-Fehler
+können als Cache-Misses behandelt oder von Mutationsoperationen ignoriert werden.
 
 ### Asynchrone Konfiguration {#async-configuration}
 
 ```typescript
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
 TitanCacheModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     multiTier: config.get('cache.multiTier'),
     l1: { maxSize: config.get('cache.l1.size'), ttl: config.get('cache.l1.ttl') },
     l2: { client: redisAdapter, ttl: config.get('cache.l2.ttl') },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
 ## `ICacheModuleOptions` {#icachemoduleoptions}
 
-| Option                  | Typ                                                                                                                                    | Standard |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `multiTier`             | `boolean`                                                                                                                              | `false`  |
-| `l1`                    | `{ maxSize, ttl }`                                                                                                                     | —        |
-| `l2`                    | `{ client, ttl, prefix }`                                                                                                              | —        |
-| `defaultTtl`            | `number` (Sekunden)                                                                                                                    | `300`    |
-| `maxSize`               | `number` (muss `> 0` sein; `LRUCache`/`LFUCache` werfen andernfalls `RangeError`)                                                      | `1_000`  |
-| `evictionPolicy`        | `'lru' \| 'lfu'` implementiert; andere deklarierte Werte wählen LRU                                                                    | `'lru'`  |
-| `enableStats`           | `boolean`                                                                                                                              | `true`   |
-| `statsInterval`         | `number` (ms — in `v0.4.48` als `NOT IMPLEMENTED` deklariert)                                                                          | —        |
-| `partitions`            | `ICachePartition[]`                                                                                                                    | —        |
-| `warmingStrategies`     | `ICacheWarmingStrategy[]` — deklarierte Option; wird nicht automatisch ausgeführt                                                      | —        |
-| `useWeakRef`            | `boolean`                                                                                                                              | `false`  |
-| `compressionThreshold`  | `number` (Bytes)                                                                                                                       | `1_024`  |
-| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; deklariertes `lz4` verwendet derzeit Deflate                                              | `'none'` |
-| `ttlCleanupInterval`    | `number` (ms — Bucket-Größe des Wheel-Timers)                                                                                          | —        |
-| `wheelTimerBuckets`     | `number`                                                                                                                               | —        |
-| `staleWhileRevalidate`  | `number` — als `NOT IMPLEMENTED` deklariert (zusammen mit `ICacheGetOptions.onExpire` und `IMultiTierCacheOptions.readStrategy`)        | —        |
-| `backgroundRefresh`     | `boolean` — deklariert, wird aber nicht ausgewertet                                                                                    | —        |
-| `isGlobal`              | `boolean`                                                                                                                              | `false`  |
+| Option                  | Typ                                                                         | Standard      |
+| ----------------------- | --------------------------------------------------------------------------- | ------------- |
+| `multiTier`             | `boolean`                                                                   | `false`       |
+| `l1`                    | `{ maxSize, ttl }`                                                          | —             |
+| `l2`                    | `{ client, ttl, prefix }`                                                   | —             |
+| `defaultTtl`            | `number` (Sekunden)                                                         | `300`         |
+| `maxSize`               | `number` (muss `> 0` sein; `LRUCache`/`LFUCache` werfen sonst `RangeError`) | `1_000`       |
+| `evictionPolicy`        | `'lru' \| 'lfu'` implementiert; andere deklarierte Werte wählen LRU         | `'lru'`       |
+| `enableStats`           | `boolean`                                                                   | `true`        |
+| `statsInterval`         | `number` (ms — in `v0.4.48` als `NOT IMPLEMENTED` deklariert)               | —             |
+| `partitions`            | `ICachePartition[]` — deklarierte Option; wird vom Modul nicht ausgewertet (verwenden Sie `cache.partition(name)` zur Runtime) | — |
+| `warmingStrategies`     | `ICacheWarmingStrategy[]` — deklarierte Option; wird nicht automatisch ausgeführt | — |
+| `useWeakRef`            | `boolean`                                                                   | `false`       |
+| `compressionThreshold`  | `number` (Bytes)                                                            | `1_024`       |
+| `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; deklariertes `lz4` verwendet derzeit Deflate | `'none'` |
+| `ttlCleanupInterval`    | `number` (ms — Bucket-Größe des Wheel-Timers)                               | —             |
+| `wheelTimerBuckets`     | `number`                                                                    | —             |
+| `staleWhileRevalidate`  | `number` — als `NOT IMPLEMENTED` deklariert (zusammen mit `ICacheSetOptions.onExpire` und `MultiTierCacheOptions.readStrategy`) | — |
+| `backgroundRefresh`     | `boolean` — deklariert, aber nicht ausgewertet                              | —             |
+| `isGlobal`              | `boolean`                                                                   | `false`       |
 
 ## `CacheService` {#cacheservice}
 
-Der über DI bereitgestellte Top-Level-Service. Löst benannte Caches auf, erstellt Ad-hoc-Caches zur Runtime und gibt Lebenszyklus-Events aus bzw. beobachtet sie.
+Der über DI bereitgestellte Top-Level-Service. Löst benannte Caches auf, erstellt
+Ad-hoc-Caches zur Runtime und emittiert bzw. beobachtet Lifecycle-Events.
 
 ```typescript
 import { CACHE_SERVICE_TOKEN, type ICacheService } from '@omnitron-dev/titan-cache';
@@ -117,16 +129,16 @@ class UsersService {
 
 | Methode                                                 | Zweck                                            |
 | ------------------------------------------------------- | ------------------------------------------------ |
-| `getCache<T>(name?)`                                    | Cache anhand des Namens abrufen (Standard: `'default'`) |
+| `getCache<T>(name?)`                                    | Cache nach Name abrufen (Standard: `'default'`)  |
 | `createCache<T>(name, options?)`                        | Neuen benannten Cache erstellen                  |
-| `getOrCreateCache<T>(name, options?)`                   | Atomares Abrufen oder Erstellen                  |
+| `getOrCreateCache<T>(name, options?)`                   | Atomares Get-or-Create                           |
 | `listCaches()`                                          | Alle Cache-Namen                                 |
-| `deleteCache(name)`                                     | Cache entfernen                                  |
+| `deleteCache(name)`                                     | Einen Cache entfernen                            |
 | `getGlobalStats()`                                      | Aggregierte Statistiken über alle Caches hinweg  |
-| `on(event, listener)` / `off(event, listener)`          | Abonnieren / Abbestellen                         |
+| `on(event, listener)` / `off(event, listener)`          | Abonnieren / Abmelden                            |
 | `dispose()`                                             | Asynchrone Bereinigung aller Caches              |
 
-## `ICache<T>` – die Schnittstelle pro Cache {#icachet--the-per-cache-surface}
+## `ICache<T>` — die Schnittstelle pro Cache {#icachet--the-per-cache-surface}
 
 ```typescript
 import { createCacheGetOrSet } from '@omnitron-dev/titan-cache';
@@ -136,28 +148,32 @@ const getUser = createCacheGetOrSet(users); // create once; reuse its single-fli
 const user = await getUser(`u:${id}`, () => repository.findById(id), { ttl: 60 });
 ```
 
-| Methode                                             | Zweck                                                                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `get(key, options?)`                                | Lesen; gibt bei einem Miss `undefined` zurück                                                                 |
-| `set(key, value, options?)`                         | Schreiben mit optionaler TTL, Tags oder Komprimierung                                                         |
-| `has(key)`                                          | Existenzprüfung — **siehe TOCTOU-Hinweis unten**                                                              |
-| `getOrSet(key, factory, options?)`                  | Optional auf `ICache`; von `MultiTierCache` implementiert, nicht von LRU/LFU                                  |
-| `delete(key)`                                       | Schlüssel entfernen                                                                                           |
-| `clear(pattern?)`                                   | Alle Einträge oder per String-/RegExp-Muster verwerfen (klont zustandsbehaftete `/g`- und `/y`-RegExps pro Schlüssel mit `lastIndex = 0`) |
-| `invalidateByTags(tags[])`                          | Jeden Eintrag verwerfen, der mit mindestens einem dieser Tags versehen ist                                    |
-| `getMany(keys[])` / `setMany(map, options?)`        | Batch-Lesen / -Schreiben                                                                                      |
-| `getStats()` / `resetStats()`                       | Statistiken pro Cache                                                                                         |
-| `getEntry(key)`                                     | Wert + Metadaten lesen (Erstellungszeit, Treffer, Tags)                                                       |
-| `keys(pattern?)` / `size()`                         | Aufzählen / Zählen                                                                                            |
-| `warm(strategies?)`                                 | Aus konfigurierten Warming-Strategien vorladen                                                                |
-| `partition(name)`                                   | Partitionsansicht abrufen (isolierter Schlüssel-Namespace)                                                    |
-| `dispose()`                                         | Asynchrone Bereinigung pro Cache                                                                              |
+| Methode                                             | Zweck                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| `get(key, options?)`                                | Lesen; gibt bei einem Miss `undefined` zurück                 |
+| `set(key, value, options?)`                         | Schreiben mit optionaler TTL / Tags / Kompression             |
+| `has(key)`                                          | Existenzprüfung — **siehe TOCTOU-Hinweis unten**              |
+| `getOrSet(key, factory, options?)`                  | Optional auf `ICache`; implementiert von `MultiTierCache`, nicht von LRU/LFU |
+| `delete(key)`                                       | Einen Key entfernen                                           |
+| `clear(pattern?)`                                   | Alle Einträge oder nach String- / RegExp-Muster verwerfen (klont zustandsbehaftete `/g`- und `/y`-RegExps mit `lastIndex = 0` pro Key) |
+| `invalidateByTags(tags[])`                          | Jeden Eintrag verwerfen, der mit einem dieser Tags versehen ist |
+| `getMany(keys[])` / `setMany(map, options?)`        | Batch-Lesen / -Schreiben                                      |
+| `getStats()` / `resetStats()`                       | Statistiken pro Cache                                         |
+| `getEntry(key)`                                     | Wert + Metadaten lesen (Erstellungszeitpunkt, Treffer, Tags)  |
+| `keys(pattern?)` / `size()`                         | Auflisten / Zählen                                            |
+| `warm(strategies?)`                                 | Vorladen aus konfigurierten Warming-Strategien                |
+| `partition(name)`                                   | Partitionsansicht abrufen (isolierter Key-Namensraum)         |
+| `dispose()`                                         | Asynchrone Bereinigung pro Cache                              |
 
 ### TOCTOU-Hinweis zu `has()` {#toctou-note-on-has}
 
-Ein Schlüssel kann zwischen `has` und `get` ablaufen oder verdrängt werden. Lesen Sie mit `get` und behandeln Sie `undefined`, oder verwenden Sie einen `createCacheGetOrSet(cache)`-Wrapper für lokales Single-Flight erneut. `ICache.getOrSet` ist optional: Die von einem einstufigen `CacheService` zurückgegebenen LRU/LFU-Instanzen implementieren es nicht. Keine Cache-Methode garantiert, dass ein Nebeneffekt prozessübergreifend genau einmal ausgeführt wird.
+Ein Key kann zwischen `has` und `get` ablaufen oder verdrängt werden. Lesen Sie mit `get` und behandeln Sie
+`undefined`, oder verwenden Sie einen `createCacheGetOrSet(cache)`-Wrapper für lokales
+Single-Flight. `ICache.getOrSet` ist optional: Die von einem einstufigen
+`CacheService` zurückgegebenen LRU-/LFU-Instanzen implementieren diese Methode nicht. Keine Cache-Methode garantiert, dass ein
+Seiteneffekt prozessübergreifend genau einmal ausgeführt wird.
 
-## Multi-Tier-API – `IMultiTierCache<T>` erweitert `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
+## Multi-Tier-API — `IMultiTierCache<T>` erweitert `ICache<T>` {#multi-tier-api--imultitiercachet-extends-icachet}
 
 ```mermaid
 flowchart LR
@@ -169,23 +185,44 @@ flowchart LR
   L2 -- no --> Factory[run factory] --> WriteBoth[write L1+L2] --> Return
 ```
 
-Zusätzliche Methoden eines mehrstufigen Caches:
+Zusätzliche Methoden auf einem Multi-Tier-Cache:
 
-| Methode                      | Wirkung                                                                                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getL1()` / `getL2()`        | Auf den Cache der jeweiligen Stufe für erweiterte Operationen zugreifen                                                                                           |
-| `promote(key)`               | Eintrag in L1 erzwingen (nach Eviction vorladen; begrenzt L1-TTL auf `min(l1Ttl, l2Deadline)` und widerruft ausstehende L1-Schreibvorgänge bei gleichzeitiger lokaler Mutation oder Broadcast-Invalidierung) |
-| `demote(key)`                | Eintrag aus L1 entfernen (nur in L2 behalten; gibt `false` zurück, wenn Tags unter `trackL2Tags` nicht reserviert werden können)                                  |
-| `sync()`                     | Write-Back-Puffer in L2 leeren (wartet auf gestaffelte Schreibvorgänge, serialisiert jeweils einen Batch und wirft sofort einen Fehler, wenn er rekursiv aus `onWriteBackFlush` aufgerufen wird) |
-| `getTierStats(tier)`         | Statistiken pro Stufe — nützlich zur Optimierung der Trefferquote                                                                                                 |
-| `getL2TagStats()`            | `{ pairs, reserved, limit, l1OnlyWrites }` für das `trackL2Tags`-Ledger melden                                                                                    |
+| Methode                      | Wirkung                                      |
+| ---------------------------- | -------------------------------------------- |
+| `getL1()` / `getL2()`        | Zugriff auf den Cache pro Stufe für erweiterte Operationen |
+| `promote(key)`               | Eintrag in L1 erzwingen (Vorladen nach Eviction; begrenzt L1-TTL auf `min(l1Ttl, l2Deadline)` und widerruft ausstehende L1-Schreibvorgänge bei gleichzeitiger lokaler Mutation oder Broadcast-Invalidierung) |
+| `demote(key)`                | Eintrag aus L1 entfernen (nur in L2 behalten; gibt `false` zurück, wenn Tags unter `trackL2Tags` nicht reserviert werden können) |
+| `sync()`                     | Write-Back-Puffer in L2 leeren (wartet auf Staging-Schreibvorgänge, serialisiert jeweils einen Batch und wirft sofort, wenn rekursiv aus `onWriteBackFlush` aufgerufen) |
+| `getTierStats(tier)`         | Statistiken pro Stufe — nützlich zur Optimierung der Hit-Ratio |
+| `getL2TagStats()`            | Meldet `{ pairs, reserved, limit, l1OnlyWrites }` für das `trackL2Tags`-Ledger |
 
-**Konsistenz-, Promotion- und Write-Back-Garantien:**
+**Garantien für Konsistenz, Promotion und Write-Back:**
 
-- **Promotion-Fencing & `expiresAt`:** Adapter, die das optionale `IL2CacheAdapter.expiresAt(key, expected?)` implementieren, prüfen Objektidentität und exakten Ablauf auf Millisekundenebene für einzelne und `getMany`-Promotions. Ohne `expiresAt` fragen einzelne Promotions `ttl(key)` ab (und überspringen die Promotion bei `0`/fehlendem Schlüssel/Fehler), während `getMany` die automatische L1-Promotion überspringt, um `N` zusätzliche Roundtrips zu vermeiden.
-- **Vorrangige Schreibvorgänge & Single-Flight:** `MultiTierCache.getOrSet` prüft L1 pro Aufrufer, führt L2-Misses zusammen und unterdrückt verspätete Befüllungen nach nebenläufigen Mutationen oder Invalidierungen; später zugelassene `set`/`setMany`/`delete`/`clear`/`invalidateByTags`-Aufrufe verdrängen ausstehende, noch nicht gesendete Schreibvorgänge (auch während die L1-Komprimierung pausiert). `CacheAdapter` teilt Inflight-Maps pro zugrunde liegendem `ICache`, sodass `set`, `del` und `invalidatePattern` veraltete Ladevorgänge abtrennen.
-- **Serialisiertes Write-Back & absolute Fristen:** Im Write-Back-Modus serialisieren `sync()` und `dispose()` Flushes jeweils einen Batch nach dem anderen (periodische Ticks werden übersprungen, solange ein Flush aktiv ist; rekursive `sync()`/`dispose()`-Aufrufe innerhalb von `onWriteBackFlush` werfen sofort einen Fehler). Endliche TTLs beginnen beim lokalen Schreibvorgang (`deadline = Date.now() + ttl * 1000`) und werden während der Pufferung oder bei Wiederholungsversuchen nie zurückgesetzt: Batches werden nach Frist gruppiert und übergeben `(entries, remainingSeconds, deadlineMs)` an `l2Adapter.mset`, abgelaufene Einträge löschen jeden vorherigen L2-Wert, anstatt eine unbegrenzte TTL zu schreiben, und Lesevorgänge verbergen abgelaufene gepufferte Schlüssel, damit keine veralteten L2-Daten sichtbar werden.
-- **Härtung der einstufigen Caches (`LRUCache` / `LFUCache`):** Das Überschreiben eines TTL-Eintrags ohne TTL bricht dessen Wheel-Timer ab, `resetStats()` behält `memoryUsage` bei, `getEntry()` erstellt vor der asynchronen Dekomprimierung einen Snapshot der Metadaten, `LFUCache` verdrängt selbst dann zuverlässig, wenn `minFrequency > frequencyMap.size` gilt, und `LRUCache` mit `useWeakRef: true` begrenzt `FinalizationRegistry`-Tokens pro Schreibvorgang, sodass die Garbage Collection eines ersetzten Eintrags keinen neueren Wert verdrängen kann.
+- **Promotion-Fencing & `expiresAt`:** Adapter, die das optionale
+  `IL2CacheAdapter.expiresAt(key, expected?)` implementieren, prüfen Objektidentität und exakten
+  Ablauf auf Millisekundenebene für einzelne Promotions und `getMany`-Promotions. Ohne `expiresAt`
+  fragen einzelne Promotions `ttl(key)` ab (und überspringen die Promotion bei `0`/Fehlen/Fehler),
+  und `getMany` überspringt die automatische L1-Promotion, um `N` zusätzliche Round-Trips zu vermeiden.
+- **Verdrängende Schreibvorgänge (Superseding Writes) & Single-Flight:** `MultiTierCache.getOrSet` prüft L1
+  pro Aufrufer, führt L2-Misses zusammen und unterdrückt verspätete Befüllungen nach gleichzeitigen
+  Mutationen oder Invalidierungen; spätere zugelassene `set`/`setMany`/`delete`/`clear`/
+  `invalidateByTags`-Aufrufe ersetzen ausstehende, noch nicht gesendete Schreibvorgänge (selbst während die L1-Kompression
+  pausiert). `CacheAdapter` teilt Inflight-Maps pro zugrunde liegendem `ICache`, sodass `set`,
+  `del` und `invalidatePattern` veraltete Ladevorgänge abtrennen.
+- **Serialisiertes Write-Back & absolute Deadlines:** Im Write-Back-Modus serialisieren `sync()`
+  und `dispose()` Flushes jeweils batchweise (periodische Ticks überspringen
+  bei Auslastung; ein rekursiver Aufruf von `sync()`/`dispose()` innerhalb von `onWriteBackFlush` wirft
+  sofort). Endliche TTLs beginnen beim lokalen Schreibvorgang (`deadline = Date.now() + ttl * 1000`)
+  und werden während Pufferung oder Wiederholungsversuchen nie zurückgesetzt: Batches werden nach Deadline gruppiert und übergeben
+  `(entries, remainingSeconds, deadlineMs)` an `l2Adapter.mset`, abgelaufene Einträge
+  löschen jeden vorherigen L2-Wert anstatt eine unbegrenzte TTL zu schreiben, und Lesevorgänge verbergen
+  abgelaufene gepufferte Keys, damit keine veralteten L2-Daten sichtbar werden.
+- **Härtung der Einzelstufe (`LRUCache` / `LFUCache`):** Das Überschreiben eines TTL-Eintrags
+  ohne TTL bricht dessen Wheel-Timer ab, `resetStats()` bewahrt `memoryUsage`,
+  `getEntry()` erstellt einen Snapshot der Metadaten vor der asynchronen Dekompression, `LFUCache` verdrängt
+  zuverlässig selbst wenn `minFrequency > frequencyMap.size`, und `LRUCache` mit
+  `useWeakRef: true` bindet `FinalizationRegistry`-Tokens an den jeweiligen Schreibvorgang, sodass die GC eines
+  ersetzten Eintrags keinen neueren Wert verdrängen kann.
 
 ## Dekoratoren {#decorators}
 
@@ -201,16 +238,16 @@ async findById(@CacheKey() id: string): Promise<User> {
 }
 ```
 
-| Feld           | Typ                                                   |
-| -------------- | ----------------------------------------------------- |
-| `cacheName?`   | `string` — welcher Cache verwendet werden soll        |
-| `keyPrefix?`   | `string`                                              |
-| `keyGenerator?`| `(...args) => string`                                 |
-| `ttl?`         | `number` (Sekunden)                                   |
-| `tags?`        | `string[] \| ((...args) => string[])`                 |
+| Feld           | Typ                                                      |
+| -------------- | -------------------------------------------------------- |
+| `cacheName?`   | `string` — welcher Cache verwendet wird                  |
+| `keyPrefix?`   | `string`                                                 |
+| `keyGenerator?`| `(...args) => string`                                    |
+| `ttl?`         | `number` (Sekunden)                                      |
+| `tags?`        | `string[] \| ((...args) => string[])`                    |
 | `condition?`   | `(...args) => boolean` — Caching überspringen, wenn `false` |
 | `unless?`      | `(result) => boolean` — bestimmte Ergebnisse nicht cachen |
-| `compress?`    | `boolean` — Komprimierung unabhängig von der Größe erzwingen |
+| `compress?`    | `boolean` — Kompression unabhängig von der Größe erzwingen |
 
 ### `@CacheInvalidate(options)` — Invalidierung bei Mutation {#cacheinvalidateoptions--bust-on-mutation}
 
@@ -219,46 +256,46 @@ async findById(@CacheKey() id: string): Promise<User> {
 async update(id: string, patch: Partial<User>): Promise<User> { /* … */ }
 ```
 
-| Feld                | Typ                                                       |
-| ------------------- | --------------------------------------------------------- |
-| `cacheName?`        | `string`                                                  |
-| `keyPattern?`       | `string` — unterstützt Platzhalter-Ersetzung mit `{0}`, `{1}` |
-| `tags?`             | `string[] \| ((...args) => string[])`                     |
-| `allEntries?`       | `boolean` — den gesamten Cache leeren                     |
-| `beforeInvocation?` | `boolean` — vor der Methode invalidieren (Standard: danach) |
-| `keyGenerator?`     | `(...args) => string[]`                                   |
+| Feld                | Typ                                                              |
+| ------------------- | ---------------------------------------------------------------- |
+| `cacheName?`        | `string`                                                         |
+| `keyPattern?`       | `string` — unterstützt Platzhalterersetzung mit `{0}`, `{1}`     |
+| `tags?`             | `string[] \| ((...args) => string[])`                            |
+| `allEntries?`       | `boolean` — gesamten Cache leeren                                |
+| `beforeInvocation?` | `boolean` — vor der Methode invalidieren (Standard: danach)      |
+| `keyGenerator?`     | `(...args) => string[]`                                          |
 
 ### `@CachePut(options)` — Write-Through-Cache {#cacheputoptions--write-through-cache}
 
-Erweitert die Optionen von `@Cacheable`; führt zuerst die Methode aus und schreibt den
-zurückgegebenen Wert in den Cache. Wird verwendet, wenn die Methode selbst die
-kanonische Quelle ist.
+Erweitert die Optionen von `@Cacheable`; führt zuerst die Methode aus und
+schreibt den zurückgegebenen Wert in den Cache. Wird verwendet, wenn die
+Methode selbst die kanonische Quelle ist.
 
 `@Cacheable` fasst gleichzeitige Cache-Misses pro `(backingCache, method, key)`
 zusammen (isoliert über DI-Container hinweg). `@CachePut` und `@CacheInvalidate`
-entkoppeln ausstehende Ladevorgänge über **alle** dekorierten Methoden hinweg, die
-denselben Cache gemeinsam nutzen, und warten nur auf bereits abgesetzte
-Cache-Schreibvorgänge (niemals auf Loader); eine nicht-leere Tag-Invalidierung
-entkoppelt konservativ ausstehende Ladevorgänge, die dynamische Tag-Funktionen
-verwenden.
+entkoppeln ausstehende Ladevorgänge über **alle** dekorierten Methoden hinweg,
+die denselben Cache nutzen, und warten nur auf bereits abgesetzte
+Cache-Schreibvorgänge (niemals auf Loader); eine nicht leere Tag-Invalidierung
+entkoppelt ausstehende Ladevorgänge, die dynamische Tag-Funktionen verwenden,
+konservativ.
 
-### `@CacheKey()` — Parameter-Markierung {#cachekey--parameter-marker}
+### `@CacheKey()` — Parametermarkierung {#cachekey--parameter-marker}
 
 Wenn **mindestens ein** Parameter mit `@CacheKey()` markiert ist, fließen nur
 markierte Parameter in den automatisch generierten Schlüssel ein. Nützlich, wenn
-die Methode Hilfsargumente (Logger, Span) hat, die nicht im Schlüssel enthalten
-sein sollen.
+die Methode Hilfsargumente (Logger, Span) besitzt, die nicht im Schlüssel
+enthalten sein sollen.
 
-### Hilfsfunktionen für Property-Injection {#property-injection-helpers}
+### Hilfsdekoratoren für Property-Injection {#property-injection-helpers}
 
-| Dekorator                  | Wirkung                                                   |
-| -------------------------- | --------------------------------------------------------- |
-| `@InjectCacheService()`    | Property-Dekorator — markiert die Eigenschaft als Cache-Service für die Dekorator-Erkennung |
-| `@InjectCacheLogger()`     | Property-Dekorator — markiert die Eigenschaft als Logger für die Fehlerberichterstattung |
+| Dekorator               | Wirkung                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| `@InjectCacheService()` | Property-Dekorator — markiert die Property als Cache-Service für die Dekorator-Erkennung |
+| `@InjectCacheLogger()`  | Property-Dekorator — markiert die Property als Logger für die Fehlerberichterstattung    |
 
 ## Tag-basierte Invalidierung {#tags-based-invalidation}
 
-Tags sind das richtige Primitiv für „alles löschen, was zu Benutzer `u_42` gehört“:
+Tags sind das passende Primitiv für „alles verwerfen, was zu Benutzer `u_42` gehört“:
 
 ```typescript
 @Cacheable({ cacheName: 'users', tags: (id) => [`user:${id}`] })
@@ -268,28 +305,29 @@ async findById(id: string) { /* … */ }
 async updateProfile(id: string, patch: ProfilePatch) { /* … */ }
 ```
 
-`invalidateByTags(['user:u_42'])` entfernt passende lokale Einträge. Aktivieren Sie
-für das Löschen im L2 `trackL2Tags`; der Tag-Index kennt nur Schlüssel, die von
-dieser Cache-Instanz geschrieben wurden, und erzwingt eine harte Obergrenze von
-`50,000` aktiven + reservierten `(tag, key)`-Paaren (überwachbar über
-`getL2TagStats()`). Anstatt bei Erreichen der Kapazität aktive Tag-Buckets zu
-verwerfen, löscht ein Schreibvorgang, der nicht mehr hineinpasst, seinen
-vorherigen L2-Wert (und bestätigt dessen Abwesenheit über `exists`, wenn `delete`
-`false` zurückgibt), schreibt **nur in L1** und erhöht `l1OnlyWrites` (schlägt vor
-der Veröffentlichung in L1 fehl, wenn ein widersprüchlicher Schreib-/Write-Back-Vorgang
-aussteht, die L2-Entfernung nicht bestätigt werden kann oder L2 nicht verfügbar ist;
-explizites `skipL2` erhöht `l1OnlyWrites` nicht).
-Für die L1-Invalidierung anderer Prozesse aktivieren Sie außerdem
-`broadcastInvalidations` und stellen die Pub/Sub-Methoden des Adapters bereit.
-Tags werden nicht als globaler L2-Index persistiert, und Fehler oder
+`invalidateByTags(['user:u_42'])` entfernt passende lokale Einträge. Aktivieren
+Sie für das Löschen im L2 `trackL2Tags`; der Tag-Index kennt nur Schlüssel, die
+von dieser Cache-Instanz geschrieben wurden, und erzwingt eine harte Obergrenze
+von `50,000` aktiven + reservierten `(tag, key)`-Paaren (überwachbar über
+`getL2TagStats()`). Anstatt aktive Tag-Buckets bei erreichter Kapazität zu
+verwerfen, löscht ein Schreibvorgang, der nicht mehr passt, seinen vorherigen
+L2-Wert (und bestätigt die Abwesenheit über `exists`, wenn `delete` `false`
+zurückgibt), schreibt **nur in L1** und erhöht `l1OnlyWrites` (wobei er vor
+der Veröffentlichung in L1 fehlschlägt, wenn ein widersprüchlicher
+Schreib-/Write-Back-Vorgang aussteht, das Entfernen aus L2 nicht bestätigt
+werden kann oder L2 nicht verfügbar ist; ein explizites `skipL2` erhöht
+`l1OnlyWrites` nicht).
+Aktivieren Sie für die L1-Invalidierung in anderen Prozessen zusätzlich
+`broadcastInvalidations` und stellen Sie die Pub/Sub-Methoden des Adapters
+bereit. Tags werden nicht als globaler L2-Index persistiert, und Fehler oder
 Verbindungsabbrüche können veraltete Kopien zurücklassen, bis deren TTL abläuft.
 
-## Komprimierung {#compression}
+## Kompression {#compression}
 
-Die Komprimierung wird pro Cache über `compressionAlgorithm` und
-`compressionThreshold` ausgewählt. LRU/LFU serialisieren als JSON und behalten
-komprimierte Bytes nur dann bei, wenn sie hinreichend kleiner sind. Verwenden Sie
-bei Bedarf `gzip`, `deflate` oder `brotli`.
+Die Kompression wird pro Cache über `compressionAlgorithm` und
+`compressionThreshold` konfiguriert. LRU/LFU serialisieren als JSON und
+behalten komprimierte Bytes nur bei, wenn diese ausreichend kleiner sind.
+Verwenden Sie bei Bedarf `gzip`, `deflate` oder `brotli`.
 
 ```typescript
 import { TitanCacheModule } from '@omnitron-dev/titan-cache';
@@ -297,10 +335,10 @@ import { TitanCacheModule } from '@omnitron-dev/titan-cache';
 TitanCacheModule.forRoot({ compressionAlgorithm: 'gzip', compressionThreshold: 4_096 });
 ```
 
-Der Typ akzeptiert zwar `lz4`, aber die aktuelle Implementierung kodiert mit
-Deflate und dekodiert mit Inflate. Es werden keine LZ4-Daten erzeugt. Die Option
-`compress` des Dekorators wird zwar weitergereicht, jedoch von LRU/LFU nicht als
-Überschreibung pro Schreibvorgang berücksichtigt.
+Der Typ akzeptiert zwar `lz4`, die aktuelle Implementierung kodiert jedoch mit
+Deflate und dekodiert mit Inflate. Sie erzeugt keine LZ4-Daten. Die Option
+`compress` des Dekorators wird zwar durchgereicht, aber von LRU/LFU nicht als
+Überschreibung pro Schreibvorgang ausgewertet.
 
 ## Cache-Warming {#warming}
 
@@ -314,17 +352,18 @@ await cache.warm([{ name: 'startup', loader: async () => new Map([['status', 're
 await cache.dispose();
 ```
 
-Die Option `warmingStrategies` des Moduls ist nicht mit dem Startvorgang oder
-einer Cron-Ausführung verdrahtet. `warm()` ohne Argument bewirkt nichts. Verwenden
-Sie für das Timing den Scheduler oder einen Anwendungs-Hook. Multi-Tier-`warm`
-füllt nur L1.
+Die Moduloption `warmingStrategies` ist weder mit dem Systemstart noch mit
+einer Cron-Ausführung verdrahtet. `warm()` ohne Argument hat keine Wirkung.
+Nutzen Sie für die zeitliche Steuerung den Scheduler oder einen Anwendungs-Hook.
+Beim Multi-Tier-Caching befüllt `warm` nur L1.
 
 ## Partitionen {#partitions}
 
-Partitions-Views stellen gewöhnlichen Schlüsseloperationen ein Präfix voran. Sie
-stellen keine Autorisierungs- oder vollständige Mandanten-Isolationsgrenze dar:
-Tag-Invalidierung, Statistiken und Warming werden mit dem übergeordneten Cache
-geteilt. Multi-Tier-`partition()` gibt ausschließlich eine L1-View zurück:
+Partitionsansichten versehen gewöhnliche Schlüsseloperationen mit einem Präfix.
+Sie stellen keine Autorisierungs- oder vollständige Mandantenisolationsgrenze
+dar: Tag-Invalidierung, Statistiken und Warming werden mit dem übergeordneten
+Cache geteilt. `partition()` gibt beim Multi-Tier-Caching nur eine L1-Ansicht
+zurück:
 
 ```typescript
 const users = this.cache.getCache('users');
@@ -336,11 +375,11 @@ await tenantUsers.get('u_42');     // isolated from other tenants
 
 ```typescript
 const stats = users.getStats();
-// { hits, misses, hitRate, size, bytes, evictions, ... }
+// { hits, misses, hitRate, size, memoryUsage, evictions, ... }
 ```
 
-Pro Cache und global. Setzen Sie sie nach einem Warmup oder Deployment mit
-`resetStats()` zurück.
+Pro Cache und global verfügbar. Setzen Sie die Werte nach einem Warmup oder
+Deployment mit `resetStats()` zurück.
 
 ## Health-Indikatoren, Nebenläufigkeit und Adapter {#health-indicators-and-adapters}
 
@@ -352,58 +391,59 @@ Serialisierung:
 | --- | --- |
 | `createCacheHealthIndicator` / `createMultiTierCacheHealthIndicator` | Erstellt `titan-health`-Indikatoren, die Trefferrate, Größe und L2-Verfügbarkeit melden |
 | `Singleflight` / `AsyncMutex` | Dedupliziert gleichzeitige Cache-Miss-Loader pro Schlüssel und serialisiert kritische Abschnitte |
-| `CacheAdapter` / `createTtlCalculator` | Adapter, der einen benannten Cache mit `ICacheAdapter` verbindet (`CACHE_ADAPTER_TOKEN`, `CACHE_ADAPTER_OPTIONS_TOKEN`, `DEFAULT_CACHE_NAME`), sowie ein Hilfsprogramm zur dynamischen TTL-Berechnung |
-| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Registriert Feature-bezogene benannte Cache-Tokens (`CacheModule` wird als Alias für `TitanCacheModule` exportiert) |
-| `MemoryL2Adapter` / `LFUCache` | In-Process-L2-Adapter (nützlich für Multi-Tier-Tests) und LFU-Verdrängungsstrategie |
-| `createMessagePackSerializer` | Kompakter MessagePack-Serialisierer für L2-Speicher |
-| `WheelTimer` / `HierarchicalWheelTimer` | Effiziente Timing-Wheels für den TTL-Ablauf mit geringem Overhead |
+| `CacheAdapter` / `createTtlCalculator` | Adapter, der einen benannten Cache an `ICacheAdapter` anbindet (`CACHE_ADAPTER_TOKEN`, `CACHE_ADAPTER_OPTIONS_TOKEN`, `DEFAULT_CACHE_NAME`), sowie ein Hilfsprogramm zur dynamischen TTL-Berechnung |
+| `TitanCacheModule.forFeature(caches)` / `CacheModule` | Registriert feature-bezogene, benannte Cache-Tokens (`CacheModule` wird als Alias für `TitanCacheModule` exportiert) |
+| `MemoryL2Adapter` / `LFUCache` | In-Process-L2-Adapter (nützlich in Multi-Tier-Tests) und LFU-Verdrängungsstrategie |
+| `createMessagePackSerializer` | Kompakter MessagePack-Serializer für die L2-Speicherung |
+| `WheelTimer` / `HierarchicalWheelTimer` | Ressourcenarme Timing-Wheels für den TTL-Ablauf |
 
 ## Anti-Patterns {#anti-patterns}
 
 - **Alles cachen.** Vergrößert die Invalidierungsfläche ohne Nutzen auf kalten
-  Pfaden. Cachen Sie nur das, was nachweislich häufig abgerufen wird.
-- **`has + get`-Muster.** Behandeln Sie einen Miss direkt über `get`, oder
-  verwenden Sie den gemeinsamen Wrapper `createCacheGetOrSet`, statt anzunehmen,
-  dass jeder Cache über diese Methode verfügt.
-- **Auf `tags` verzichten und sich auf `clear()` verlassen.** `clear()` löscht
-  pauschal alles — Tags zielen genau auf das, was Sie tatsächlich verwerfen möchten.
-- **`Request`-bezogene Schlüssel in einem `Singleton`-Cache ablegen.**
+  Pfaden. Cachen Sie nur das, was sich in Messungen als „Hot Path“ erwiesen
+  hat.
+- **`has + get`-Muster.** Behandeln Sie einen Cache-Miss direkt anhand von
+  `get` oder nutzen Sie den gemeinsamen `createCacheGetOrSet`-Wrapper, statt
+  davon auszugehen, dass jeder Cache diese Methode besitzt.
+- **Auf `tags` verzichten und sich auf `clear()` verlassen.** `clear()` wirkt
+  wie ein Flächenbombardement — Tags zielen gezielt nur auf das ab, was Sie
+  tatsächlich verwerfen möchten.
+- **`Request`-gebundene Schlüssel in einem `Singleton`-Cache ablegen.**
   Benutzerbezogene Daten benötigen benutzerbezogene Schlüssel (`user:${id}`),
   keine prozessbezogenen Schlüssel.
-- **`defaultTtl` vergessen.** Unbegrenzte Einträge wachsen so lange, bis die
-  Verdrängungsstrategie greift. Legen Sie immer eine TTL fest, die zur
+- **`defaultTtl` vergessen.** Unbegrenzte Einträge wachsen so lange an, bis die
+  Verdrängungsrichtlinie greift. Setzen Sie stets eine TTL, die zur
   Volatilität Ihrer Daten passt.
 
 ## Tokens {#tokens}
 
-| Token                          | Zweck                                            |
-| ------------------------------ | ------------------------------------------------ |
-| `CACHE_SERVICE_TOKEN`          | Löst `ICacheService` auf                         |
-| `CACHE_DEFAULT_TOKEN`          | Löst die Standardinstanz von `ICache` direkt auf |
-| `CACHE_OPTIONS_TOKEN`          | Aufgelöstes Options-Bündel                       |
-| `CACHE_ADAPTER_TOKEN`          | Löst `CacheAdapter` auf                          |
-| `CACHE_ADAPTER_OPTIONS_TOKEN`  | Aufgelöste `ICacheAdapterOptions`                |
-| `DEFAULT_CACHE_NAME`           | Konstante für den Standard-Cachenamen (`'default'`) |
-| `getCacheToken(name)`          | Token für einen benannten Cache (erweiterte Injection) |
+| Token                          | Zweck                                                   |
+| ------------------------------ | ------------------------------------------------------- |
+| `CACHE_SERVICE_TOKEN`          | `ICacheService` auflösen                                |
+| `CACHE_DEFAULT_TOKEN`          | Die Standard-`ICache`-Instanz direkt auflösen           |
+| `CACHE_OPTIONS_TOKEN`          | Aufgelöstes Options-Bundle                              |
+| `CACHE_ADAPTER_TOKEN`          | `CacheAdapter` auflösen                                 |
+| `CACHE_ADAPTER_OPTIONS_TOKEN`  | Aufgelöste `ICacheAdapterOptions`                       |
+| `DEFAULT_CACHE_NAME`           | Konstante für den Standard-Cache-Namen (`'default'`)    |
+| `getCacheToken(name)`          | Token für einen benannten Cache (erweiterte Injection)  |
 
 ## Lebenszyklus {#lifecycle}
 
 `CacheService` implementiert kein explizites `OnInit` / `OnDestroy` — die
-Bereinigung läuft über die asynchrone Methode `dispose()`, die das Framework
-beim Abbau des Containers aufruft. Wenn Sie Caches dynamisch erstellen, rufen
-Sie anschließend `deleteCache(name)` auf.
+Bereinigung erfolgt über das asynchrone `dispose()`, das das Framework beim
+Herunterfahren des Containers aufruft. Wenn Sie Caches dynamisch erstellen,
+rufen Sie anschließend `deleteCache(name)` auf.
 
 ## Modulübergreifende Abhängigkeiten {#inter-module-dependencies}
 
 - Verwendet `@omnitron-dev/eventemitter` für Cache-Lebenszyklusereignisse.
-- Ein optionales L2 verwendet typischerweise einen Adapter auf Basis von
+- Optionaler L2 nutzt typischerweise einen Adapter auf Basis von
   [`titan-redis`](./redis.mdx); das Cache-Modul selbst hat keine harte
   Abhängigkeit zu Redis.
-- Komprimiert mit dem integrierten `zlib` von Node oder einem austauschbaren
-  Adapter.
+- Komprimiert mit Node.js `zlib` (integriert) oder einem austauschbaren Adapter.
 
 ## Siehe auch {#see-also}
 
 - [`titan-redis`](./redis.mdx) — typisches L2-Backend
-- [`titan-lock`](./lock.mdx) — Thundering-Herd-Schreibvorgänge außerhalb von `getOrSet` verhindern
+- [`titan-lock`](./lock.mdx) — verhindert Thundering-Herd-Schreibvorgänge außerhalb von `getOrSet`
 - [Best Practices / Performance](../best-practices/performance.md)

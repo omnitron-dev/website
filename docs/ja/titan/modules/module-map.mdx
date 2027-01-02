@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "ja/titan/modules/module-map"
 slug: "/ja/docs/titan/modules/module-map"
 title: "モジュールマップ"
-description: "パッケージ間の依存関係、オプションのアダプター、およびアプリケーション側で所有する統合境界について説明します。"
+description: "パッケージの依存関係、オプションのアダプター、およびアプリケーション側が所有する統合境界。"
 locale: "ja"
 canonicalId: "titan/modules/module-map"
-canonicalSha256: "850a8b38e094dc99"
+canonicalSha256: "4f36326a05a7e182"
 ---
 
 # モジュールマップ {#module-map}
 
-Titan エコシステム内のすべてのモジュールを俯瞰します。どのモジュールがどれに依存するか、どれが相互に代替可能か、そして実際のバックエンドでどのような組み合わせが使われるかをまとめています。
+Titan エコシステム内のすべてのモジュールの全体像です。どのモジュールがどれに依存し、どれが代替可能で、実際のバックエンドではどのような組み合わせが使われるかを俯瞰します。
 
 ## 依存関係グラフ {#dependency-graph}
 
@@ -28,11 +28,11 @@ flowchart LR
   Mailer[titan-mailer] -. notifications entry .-> Notify
 ```
 
-この図は、接続やパッケージ間の依存関係を示しています。機能が自動的に起動することを意味するものではありません。JWT のトークンキャッシュは `titan-auth` の内部に実装されており、`titan-cache` は使用しません。通知設定は暗黙的なデータベースモジュールではなく、Redis ストアまたはアプリケーション側の `IPreferenceStore` を使用します。ヘルスチェックはオプションを通じて接続を受け取ります。リレーはアプリケーション側のトランスポートおよびシンクを受け取ります。
+この図は、接続関係やパッケージ間の依存エッジを示しています。機能が自動的に起動することを意味するものではありません。JWT のトークンキャッシュは `titan-auth` の内部で管理されており、`titan-cache` は使用しません。通知設定は Redis ストアまたはアプリケーションの `IPreferenceStore` を使用し、暗黙的なデータベースモジュールには依存しません。Health はオプション経由で接続を受け取ります。リレー（relay）はアプリケーションのトランスポート／シンクを受け取ります。
 
-## インストール構成 {#install-footprint}
+## インストールフットプリント {#install-footprint}
 
-以下の表は、**各パッケージが宣言しているサードパーティ製のランタイム依存関係**をまとめたものです（Omnitron の内部パッケージおよび TypeScript の型宣言パッケージは除外しています）。記載されたすべてのライブラリに対してコネクタが用意されていることを主張するものではありません。バージョンは、選択されたワークスペースのリリースおよびロックファイルに基づきます。
+この表では、内部の Omnitron パッケージおよび TypeScript 型宣言パッケージを除き、**各パッケージが宣言しているサードパーティ製のランタイム依存関係**を一覧にしています。記載されたすべてのライブラリに対してコネクターが提供されていることを示すものではありません。バージョンは、選択されたワークスペースのリリースおよびロックファイルに準拠します。
 
 | パッケージ | ランタイムライブラリ |
 | --- | --- |
@@ -54,79 +54,79 @@ flowchart LR
 | `titan-storage` | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@smithy/core`, `@smithy/node-http-handler` |
 | `titan-telemetry-relay` | — |
 
-Titan コアは、ロギングに Pino、バリデーションに Zod、WebSocket トランスポートに `ws`、YAML 設定に `yaml`、および内部の Netron/codec パッケージを使用します。組み込みの RLS デコレーターは Kysera RLS を使用します。`titan-auth` は `jose` と独自のトークンキャッシュを使用し、`titan-metrics` には外部のランタイムメトリクスライブラリはありません。
+Titan コアは、ロギングに Pino、バリデーションに Zod、WebSocket トランスポートに `ws`、YAML 設定に `yaml`、および内部の Netron／codec パッケージを使用します。組み込みの RLS デコレーターは Kysera RLS を使用します。`titan-auth` は `jose` と独自のトークンキャッシュを使用し、`titan-metrics` には外部のランタイムメトリクスライブラリはありません。
 
-ピア依存関係は別個に扱われます。ほとんどのパッケージは Titan を必要とします。データベースドライバー（`pg`、`mysql2`、`better-sqlite3`）およびメトリクスの SQL ストレージ用 Kysely は、選択するバックエンドに依存します。通知パッケージはメール、SMS、プッシュ通知用のオプションライブラリをピア依存として宣言していますが、ルートエントリーが提供するのは抽象基底クラスのみであり、すぐ使える Twilio/FCM/SMTP 統合ではありません。具体的な Nodemailer チャネルには `titan-mailer/notifications` を使用してください。
+ピア依存関係（peer dependencies）は別扱いとなり、ほとんどのパッケージは Titan を必要とします。データベースドライバー（`pg`、`mysql2`、`better-sqlite3`）およびメトリクス SQL ストレージ用の Kysely は、選択するバックエンドによって異なります。notifications パッケージは、メール／プッシュ通知／AMQP ライブラリのオプションのピア依存関係（`nodemailer`、`firebase-admin`、`amqplib`）を宣言していますが、ルートエントリーが提供するのは既製の Twilio／FCM／SMTP 統合ではなく抽象基底クラスです。具体的な Nodemailer チャネルには `titan-mailer/notifications` を使用してください。
 
-## 一般的なスタック {#common-stacks}
+## よく使われるスタック構成 {#common-stacks}
 
 ### Web API サービス {#web-api-service}
 
-まず Config と Logger から始め、アプリケーションの要件に応じて認証、データベース、キャッシュ、ヘルスチェック、メトリクスを選択します。メモリキャッシュと JWT 検証には Redis は不要です。共有キャッシュが必要な場合にのみ、設定済みの L2 アダプターを追加してください。
+Config と Logger から始め、アプリケーションの要件に応じて auth、database、cache、health、または metrics を選択します。メモリキャッシュと JWT 検証には Redis は不要です。共有キャッシュが必要な場合にのみ、設定済みの L2 アダプターを追加してください。
 
 ### ワーカーフリート {#worker-fleet}
 
-ワーカーには `titan-pm`、定時ディスパッチには `titan-scheduler` を使用し、スケジューラの起動を調整するために明示的に接続したロックプロバイダーを組み合わせます。ロックは外部への副作用を厳密に 1 回（exactly-once）にするものではありません。べき等性と業務処理の結果は、操作のトランザクション境界で永続化してください。[ワーカーフリート](../recipes/worker-fleet.md)を参照してください。
+ワーカーには `titan-pm`、定時ディスパッチには `titan-scheduler`、そしてスケジューラーの協調実行には明示的に組み込んだロックプロバイダーを使用します。ロックによって外部への副作用が厳密に 1 回（exactly once）のみ実行されるわけではありません。冪等性キーと業務結果は、操作のトランザクション境界で永続化してください。詳細は[ワーカーフリート](../recipes/worker-fleet.md)を参照してください。
 
 ### 通知ゲートウェイ {#notification-gateway}
 
-トランスポートやチャネルの操作には `titan-notifications` を使用し、通知の保存とクライアントへの通知シグナル送信には別経路の `NotificationPublisher` / `NotificationWorkerService` イベントパスを使用します。永続的な SMTP 配信には、メーラーの SQL アウトボックスワーカーを使用してください。これらのパスはペイロードとライフサイクル要件が異なります。
+トランスポート／チャネル操作には `titan-notifications` を使用し、通知の保存やクライアントへのシグナル送信を行う場合は、独立した `NotificationPublisher` / `NotificationWorkerService` イベントパスを使用してください。永続的な SMTP 配信には、mailer の SQL アウトボックスワーカーを使用します。これらのパスはペイロードとライフサイクル要件が異なります。
 
-### マルチインスタンスアプリ {#multi-instance-app}
+### マルチインスタンスアプリケーション {#multi-instance-app}
 
-ピア間で Redis レジストリが必要な場合は `titan-discovery` を追加します。このモジュールは、マネージド Redis 接続にブリッジすることも、明示的な接続を新規に開くこともできます。検出されたアドレスに依存する前に、Netron 統合が実際に初期化されたことを確認してください。
+ピアが Redis レジストリを必要とする場合は `titan-discovery` を追加します。このモジュールは、マネージド Redis 接続にブリッジすることも、明示的な接続を新規に開くこともできます。検出されたアドレスを利用する前に、Netron 統合が実際に初期化されていることを確認してください。
 
-### エッジ / オフラインノード {#edge--offline-node}
+### エッジ／オフラインノード {#edge--offline-node}
 
-永続 WAL を備えたテレメトリリレーは、保持されているバッチを再試行します。認証、シンクへのコミット、および重複排除はアプリケーション側で所有します。メモリ受け入れと上限付き WAL 保持には欠損ウィンドウが残るため、[配信とリカバリ](./telemetry-relay.mdx#delivery-and-recovery)を参照してください。
+永続 WAL を備えたテレメトリリレーは、保持されているバッチを再試行します。認証、シンクへのコミット、および重複排除はアプリケーション側が担います。メモリの受け入れ制限と上限付きの WAL 保持によりデータ欠損が発生し得る期間（loss window）が残るため、詳細は[配信とリカバリ](./telemetry-relay.mdx#delivery-and-recovery)を参照してください。
 
-## 類似モジュール — どれを選ぶべきか？ {#similar-modules--when-which}
+## 類似モジュールの使い分け {#similar-modules--when-which}
 
-| 用途 | 対象モジュール | 境界 |
+| 用途 | モジュール／機能面 | 責務の境界 |
 | --- | --- | --- |
-| プロセス内イベント | `titan-events` | メモリ履歴のみ。永続的なクロスプロセスブローカーはなし |
-| 通知トランスポート | `titan-notifications` | デフォルトで Redis Streams/Rotif を使用。チャネルとコンシューマーを設定 |
-| トランザクションメール | `titan-mailer` | SMTP 受け付けを担当。永続 SQL アウトボックスは別経路 |
-| 定時実行 | `titan-scheduler` | 起動ごとにハンドラーを登録。シリアライズされたクロージャは復元不可 |
-| プロセス監視 | `titan-pm` | 明示的な spawn/pool/shutdown の所有権 |
-| メトリクス履歴 | `titan-metrics` | レジストリと、別個のキューイング／永続化履歴 |
-| 汎用テレメトリ配信 | `titan-telemetry-relay` | 呼び出し側がトランスポートとシンクを提供 |
-| オブジェクトバイト列 | `titan-storage` | 認可とメタデータトランザクションはアプリケーション側で所有 |
-| ドキュメントサービス | `titan-lumen` | ドキュメントアクセスとオーサリング用ストレージを明示的に設定 |
+| プロセス内イベント | `titan-events` | メモリ上の履歴管理のみで、プロセスをまたぐ永続ブローカーはありません |
+| 通知トランスポート | `titan-notifications` | デフォルトでは Redis Streams/Rotif を使用。チャネルとコンシューマーを設定します |
+| トランザクションメール | `titan-mailer` | SMTP への受け渡しを担当。永続的な SQL アウトボックスは別パスです |
+| 定時実行 | `titan-scheduler` | 起動ごとにハンドラーを登録します。シリアライズされたクロージャーは復元できません |
+| プロセス監視・管理 | `titan-pm` | 生成・プール・シャットダウンの明示的な所有権を持ちます |
+| メトリクス履歴 | `titan-metrics` | レジストリに加え、独立したキュー／永続履歴を提供します |
+| 汎用テレメトリ配信 | `titan-telemetry-relay` | 呼び出し元がトランスポートとシンクを提供します |
+| オブジェクトバイトデータ | `titan-storage` | 認可とメタデータのトランザクションはアプリケーション側が所有します |
+| ドキュメントサービス | `titan-lumen` | ドキュメントへのアクセスとオーサリング用ストレージを明示的に設定します |
 
 ## 代替・重複マトリクス {#replacement--overlap-matrix}
 
-| 比較 | 違い |
+| 比較対象 | 相違点 |
 | --- | --- |
-| Cache vs Redis | Cache はエビクション、シリアライズ、ローカル階層を追加します。Redis 単体ではキャッシュアダプターは作成されません |
-| Events vs notifications | ローカルのハンドラー／履歴と、トランスポートおよびチャネル配信の違い |
-| Scheduler vs locks | タイマーはいつ呼び出すかを決め、ロックはリースを調整しますが、永続的な完了までは保証しません |
-| Metrics vs `prom-client` | Titan は時系列ストレージと独立したレジストリを所有します。オプションのテキスト出力は API の同等性を意味しません |
-| Health vs HTTP probes | Health は結果を返すのみです。HTTP リスナー側でルーティングする必要があります |
+| Cache vs Redis | Cache はエビクション、シリアライズ、ローカル層を追加します。Redis 単体ではキャッシュアダプターは生成されません |
+| Events vs notifications | ローカルのハンドラー／履歴管理か、トランスポートおよびチャネル経由の配信かの違いです |
+| Scheduler vs locks | タイマーはいつ呼び出すかを決め、ロックはリースを調整します（永続的な完了保証ではありません） |
+| Metrics vs `prom-client` | Titan は時系列ストレージと独立したレジストリを所有します。オプションのテキスト出力は API の互換性を意味しません |
+| Health vs HTTP probes | Health は結果を返しますが、それをルーティングする HTTP リスナーが別途必要です |
 | Mailer vs notification email base | Mailer は SMTP 配信を実装し、notification の基底クラスは拡張ポイントを提供します |
 
 ## Redis の位置づけ {#where-redis-sits}
 
-| 利用側 | 接続の振る舞い |
+| 利用側 | 接続の挙動 |
 | --- | --- |
-| Lock | `REDIS_MANAGER` を通じて `redisClientName` を選択 |
-| Discovery | `redisUrl` / `redisOptions` でスタンドアロン接続を作成しない限り、マネージャーの内部クライアントを使用 |
-| Rate limit | Redis 使用時にデフォルトのクライアントトークンを解決（`forRootAsync` はオプショナルとして注入するため、メモリのみの非同期設定は `TitanRedisModule` なしで動作） |
-| Notifications | 明示的な `redis` が優先。それ以外はマネージドクライアント設定から Rotif 接続を導出。どちらもない場合、トランスポートはデフォルトで localhost を使用 |
-| Cache | 外部から渡す L2 アダプターが必要。生の `ioredis` はそのアダプター契約を実装しない |
-| Scheduler | `RedisPersistenceProvider` はアプリケーションからクライアントを受け取る |
+| Lock | `REDIS_MANAGER` を通じて `redisClientName` を選択します |
+| Discovery | `redisUrl` / `redisOptions` でスタンドアロン接続を作成しない限り、マネージャーの内部クライアントを使用します |
+| Rate limit | Redis を使用する場合にデフォルトのクライアントトークンを解決します（`forRootAsync` はこれをオプションとして注入するため、メモリのみの非同期設定は `TitanRedisModule` なしで動作します） |
+| Notifications | 明示的な `redis` 設定が優先されます。それ以外の場合はマネージドクライアント設定から Rotif 接続を導出します。どちらもない場合、トランスポートはデフォルトで localhost になります |
+| Cache | 提供された L2 アダプターが必要です。生の `ioredis` はそのアダプター契約を実装していません |
+| Scheduler | `RedisPersistenceProvider` はアプリケーションからクライアントを受け取ります |
 
-名前付きクライアントは `TitanRedisModule.forRoot({ clients: [...] })` で設定します。`forFeature(['name'])` はマネージャーがすでに認識しているクライアントのトークンを公開するだけで、個別に設定されたサーバーやデータベース選択を作成するわけではありません。キープレフィックスとサーバー ACL を意図的に使い分けてください。番号付き DB を使う手法は Redis Cluster への移植性がなく、pub/sub チャネルを分離することもできません。
+名前付きクライアントは `TitanRedisModule.forRoot({ clients: [...] })` で設定します。`forFeature(['name'])` はマネージャーがすでに認識しているクライアント用のトークンを公開するものであり、個別に設定されたサーバーやデータベース選択を新たに作成するものではありません。キーのプレフィックスやサーバー ACL を意図的に活用してください。番号付き DB による構成は Redis Cluster への移植性がなく、pub/sub チャネルも分離されません。
 
 ## ライフサイクルの順序 — 最初から最後まで {#lifecycle-order--first-to-last}
 
-Titan は宣言されたモジュール依存関係を順序付けし、追跡対象のプロバイダーを破棄します。クロージャ、グローバル変数、または手動のコンストラクタ呼び出しによって作成された依存関係は推論できません。auth の前に cache、あるいは relay の前に metrics といった普遍的な順序はありません。それらのパッケージはそのような依存エッジを宣言していないためです。
+Titan は宣言されたモジュール依存関係を順序付け、追跡対象のプロバイダーを破棄します。クロージャー、グローバル変数、または手動のコンストラクター呼び出しによって生じた依存関係は推論できません。cache を auth より先にする、metrics を relay より先にする、といった普遍的な順序は存在しません。それらのパッケージはそのような依存エッジを宣言していないためです。
 
-[ライフサイクルリファレンス](./lifecycle-reference.mdx)をお読みください。手動で所有するワーカーやアダプターについては、プロデューサーを停止し、処理中の作業（in-flight work）の完了を待ってから、ストアと接続をフラッシュ／クローズしてください。
+詳細は[ライフサイクルリファレンス](./lifecycle-reference.mdx)を参照してください。手動で所有するワーカーやアダプターについては、プロデューサーを停止し、処理中の作業（in-flight work）の完了を待ってから、ストアと接続をフラッシュ／クローズしてください。
 
 ## 適切なティアの選択 {#picking-the-right-tier}
 
-Built-in は Titan に同梱されているエントリーポイントを、official はこのワークスペースで保守されているパッケージを、community はサードパーティ製のパッケージを示します。実装されている API とバックエンド契約に基づいて選択してください。提供元のバッジは、安定性、パフォーマンス、または永続性の認定ではありません。
+Built-in は Titan に同梱されているエントリーポイントを、official はこのワークスペースでメンテナンスされているパッケージを、community はサードパーティ製パッケージをそれぞれ指します。選択する際は、実装されている API とバックエンド契約を基準にしてください。提供元を示すバッジは、安定性、パフォーマンス、または永続性の保証ではありません。
 
 ## 関連項目 {#see-also}
 

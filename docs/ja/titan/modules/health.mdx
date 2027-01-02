@@ -1,28 +1,28 @@
 ---
 id: "ja/titan/modules/health"
 slug: "/ja/docs/titan/modules/health"
-title: "titan-health（ヘルスチェック）"
-description: "生存性（liveness）と準備完了状態（readiness）を公開し、設定されたヘルスインジケーターの結果を解釈します。"
+title: "titan-health モジュール"
+description: "Liveness（生存確認）と Readiness（準備完了確認）を公開し、設定されたヘルスインジケーターの結果を解釈します。"
 locale: "ja"
 canonicalId: "titan/modules/health"
-canonicalSha256: "7c08d408e23b9801"
+canonicalSha256: "279ca078de5a8eed"
 ---
 
-# titan-health {#titan-health}
+# titan-health モジュール {#titan-health}
 
-<span class="module-badge">official · @omnitron-dev/titan-health</span>
+<span class="module-badge">公式 · @omnitron-dev/titan-health</span>
 
-組み込みインジケーター（メモリ、イベントループ、ディスク、データベース、Redis）、Kubernetes スタイルのプローブ（live、ready、full）、TTL キャッシュ、タイムアウト保護付き実行、およびリモート検査用の Netron RPC エンドポイントを備えた、一元化されたヘルスチェックシステムです。
+組み込みインジケーター（メモリ、イベントループ、ディスク、データベース、Redis）、Kubernetes スタイルのプローブ（live、ready、full）、TTL キャッシュ、タイムアウト保護付き実行、およびリモート検査用の Netron RPC エンドポイントを備えた集中型ヘルスチェックシステムです。
 
 ```bash
 pnpm add @omnitron-dev/titan-health
 ```
 
-## 必要になる場面 {#when-you-need-it}
+## 必要となる場面 {#when-you-need-it}
 
-- **Kubernetes の liveness / readiness プローブ。** 「プロセスが生きている」状態、「トラフィックを受け入れる準備ができている」状態、「すべての依存関係が稼働している」状態を区別します。
-- **運用者向けダッシュボード。** 単一のエンドポイントから、Web コンソールや CLI で描画できるインジケーター単位のステータスを返します。
-- **Readiness の判断。** `isReady()` または `check()` をポーリングし、ホストやオーケストレーターが結果に応じてアクションを実行できるようにします。なお、`health:changed` イベントはありません。
+- **Kubernetes の Liveness / Readiness プローブ。** 「プロセスが生存しているか」「トラフィックを受け入れる準備ができているか」「すべての依存サービスが稼働しているか」を区別します。
+- **運用ダッシュボード。** 単一のエンドポイントから、Web コンソールや CLI が描画できるインジケーターごとのステータスを返します。
+- **Readiness（準備完了）の判断。** `isReady()` または `check()` をポーリングし、ホストやオーケストレーターがその結果に基づいて処理を行います。なお、`health:changed` イベントは存在しません。
 
 ## クイックスタート {#quickstart}
 
@@ -52,34 +52,34 @@ import { TitanHealthModule } from '@omnitron-dev/titan-health';
 class AppModule {}
 ```
 
-`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` を使用した非同期設定もサポートしています（`enableRpcService` は `useFactory` が実行される前のモジュール登録時に評価される点にご注意ください。また、`HealthModule` は `TitanHealthModule` のエイリアスとしてもエクスポートされています）。
+`forRootAsync({ useFactory, inject?, imports?, isGlobal?, enableRpcService? })` を用いた非同期設定も可能です（`enableRpcService` は `useFactory` の実行前、モジュール登録時に評価される点にご注意ください。また、`HealthModule` も `TitanHealthModule` のエイリアスとしてエクスポートされています）。
 
 ## `HealthModuleOptions` {#healthmoduleoptions}
 
-| オプション | 型 | デフォルト |
+| オプション                       | 型                                                                                    | デフォルト       |
 | ---------------------------- | ------------------------------------------------------------------------------------- | ------------- |
-| `enableMemoryIndicator` | `boolean` | `true` |
-| `enableEventLoopIndicator` | `boolean` | `true` |
-| `enableDiskIndicator` | `boolean` | `false` |
-| `enableDatabaseIndicator` | `boolean` | `false` |
-| `databaseConnection` | `{ execute?, raw?, query? }` | — |
-| `enableRedisIndicator` | `boolean` | `false` |
-| `redisClient` | `{ ping(), info?, status?, isReady? }` | — |
-| `timeout` | `number` (ms) | `5_000` |
-| `enableCaching` | `boolean` | `false` |
-| `cacheTtl` | `number` (ms) | `1_000` |
-| `enableRpcService` | `boolean` — Netron RPC を公開するかどうか | `true` |
-| `detailRpcRoles` | 詳細な Netron 呼び出し用の空でないロール配列（`forRoot` でサポートされており、`forRootAsync` の `useFactory` からも返却可能） | 未設定 |
-| `version` | `string` | — |
-| `isGlobal` | `boolean` | `false` |
-| `indicators` | `Array<new (...args) => IHealthIndicator>` — カスタムインジケータークラス | — |
-| `memoryThresholds` | `{ heapDegradedThreshold, heapUnhealthyThreshold }` (0..1 の比率) | — |
-| `eventLoopThresholds` | `{ lagDegradedThreshold, lagUnhealthyThreshold }` (ms) | — |
-| `diskThresholds` | `DiskThresholds` | — |
-| `databaseOptions` | `DatabaseIndicatorOptions` | — |
-| `redisOptions` | `RedisIndicatorOptions` | — |
+| `enableMemoryIndicator`      | `boolean`                                                                             | `true`        |
+| `enableEventLoopIndicator`   | `boolean`                                                                             | `true`        |
+| `enableDiskIndicator`        | `boolean`                                                                             | `false`       |
+| `enableDatabaseIndicator`    | `boolean`                                                                             | `false`       |
+| `databaseConnection`         | `{ execute?, raw?, query? }`                                                          | —             |
+| `enableRedisIndicator`       | `boolean`                                                                             | `false`       |
+| `redisClient`                | `{ ping(), info?, status?, isReady? }`                                                | —             |
+| `timeout`                    | `number`（ms）                                                                        | `5_000`       |
+| `enableCaching`              | `boolean`                                                                             | `false`       |
+| `cacheTtl`                   | `number`（ms）                                                                        | `1_000`       |
+| `enableRpcService`           | `boolean` — Netron RPC を公開する                                                     | `true`        |
+| `detailRpcRoles` | 詳細な Netron 呼び出しを許可する空でないロール一覧（`forRoot` でサポートされ、`forRootAsync` の `useFactory` の戻り値としても指定可能） | 未設定 |
+| `version`                    | `string`                                                                              | —             |
+| `isGlobal`                   | `boolean`                                                                             | `false`       |
+| `indicators`                 | `Array<new (...args) => IHealthIndicator>` — カスタムインジケータークラス             | —             |
+| `memoryThresholds`           | `{ heapDegradedThreshold, heapUnhealthyThreshold }`（0..1 の比率）                    | —             |
+| `eventLoopThresholds`        | `{ lagDegradedThreshold, lagUnhealthyThreshold }`（ms）                               | —             |
+| `diskThresholds`             | `DiskThresholds`                                                                      | —             |
+| `databaseOptions`            | `DatabaseIndicatorOptions`                                                            | —             |
+| `redisOptions`               | `RedisIndicatorOptions`                                                               | —             |
 
-## `HealthService` — API リファレンス {#healthservice--the-api}
+## `HealthService` — API {#healthservice--the-api}
 
 ```typescript
 import { HEALTH_SERVICE_TOKEN, type HealthService } from '@omnitron-dev/titan-health';
@@ -97,44 +97,44 @@ class AdminService {
 
 ### 集約ヘルスチェック {#aggregate-health}
 
-| メソッド | 戻り値 | ユースケース |
+| メソッド                        | 戻り値                                           | ユースケース                            |
 | ------------------------------- | ------------------------------------------------ | --------------------------------------- |
-| `check()` | `Promise<HealthCheckResult>`（完全なレポート） | `/healthz` の完全な JSON |
-| `isHealthy()` | `Promise<boolean>` | 汎用チェック |
-| `isAlive()` | `Promise<boolean>` | Kubernetes の **liveness** プローブ |
-| `isReady()` | `Promise<boolean>` | Kubernetes の **readiness** プローブ |
-| `checkOne(name)` | `Promise<HealthIndicatorResult>` | インジケーター単位の検査 |
-| `getUptime()` | `number` (ms) | 運用メトリクス |
-| `invalidateCache()` | `void` | 再チェックの強制（TTL キャッシュをスキップ） |
+| `check()`                       | `Promise<HealthCheckResult>`（完全なレポート）   | `/healthz` 用の完全な JSON              |
+| `isHealthy()`                   | `Promise<boolean>`                               | 汎用チェック                            |
+| `isAlive()`                     | `Promise<boolean>`                               | Kubernetes **liveness** プローブ        |
+| `isReady()`                     | `Promise<boolean>`                               | Kubernetes **readiness** プローブ       |
+| `checkOne(name)`                | `Promise<HealthIndicatorResult>`                 | インジケーター単位の検査                |
+| `getUptime()`                   | `number`（ms）                                   | 運用メトリクス                          |
+| `invalidateCache()`             | `void`                                           | 再チェックの強制（TTL キャッシュをスキップ） |
 
 ### インジケーターレジストリ {#indicator-registry}
 
-| メソッド | 目的 |
+| メソッド                              | 目的                                             |
 | ------------------------------------- | ------------------------------------------------ |
-| `registerIndicator(indicator)` | 実行時にインジケーターを追加 |
-| `unregisterIndicator(name)` | 削除 |
-| `getIndicators()` | 登録済みの全インジケーター名を取得 |
-| `getIndicator(name)` | 名前による検索 |
-| `hasIndicator(name)` | 存在確認 |
-| `getIndicatorCount()` | 登録数を取得 |
-| `clearIndicators()` | すべて削除 |
+| `registerIndicator(indicator)`        | 実行時にインジケーターを追加                     |
+| `unregisterIndicator(name)`           | 削除                                             |
+| `getIndicators()`                     | 登録済みの全インジケーター名を取得               |
+| `getIndicator(name)`                  | 名前で検索                                       |
+| `hasIndicator(name)`                  | 存在確認                                         |
+| `getIndicatorCount()`                 | 登録数の取得                                     |
+| `clearIndicators()`                   | すべて削除                                       |
 
 ## 組み込みインジケーター {#built-in-indicators}
 
-| クラス | チェック内容 |
+| クラス                         | チェック内容                                                    |
 | ------------------------------ | --------------------------------------------------------------- |
-| `MemoryHealthIndicator` | `heapDegradedThreshold` / `heapUnhealthyThreshold` に対するヒープ使用量 |
-| `EventLoopHealthIndicator` | イベントループの遅延（ms） |
-| `DiskHealthIndicator` | 空きディスク容量 |
-| `DatabaseHealthIndicator` | `execute`/`raw`/`query` を介したデータベース接続性。`check(signal?)` はインジケーターのタイムアウトと `HealthService` のアボートを尊重し、中断されたインフライトプローブをクライアントごとに封じ込めます |
-| `RedisHealthIndicator` | `.ping()`（およびオプションの `INFO memory`）を介した Redis 接続性。`check(signal?)` はインジケーターのタイムアウトと `HealthService` のアボートを尊重し、`PING` と `INFO` を個別に追跡します |
-| `CompositeHealthIndicator` | 最悪ステータス優先ルールで複数のインジケーターを統合 |
+| `MemoryHealthIndicator`        | `heapDegradedThreshold` / `heapUnhealthyThreshold` に対するヒープ使用量 |
+| `EventLoopHealthIndicator`     | イベントループの遅延（ms）                                      |
+| `DiskHealthIndicator`          | 空きディスク容量                                                |
+| `DatabaseHealthIndicator`      | `execute`/`raw`/`query` によるデータベース接続確認。`check(signal?)` はインジケーターのタイムアウトと `HealthService` の abort に従い、放棄された実行中プローブをクライアントごとに隔離します |
+| `RedisHealthIndicator`         | `.ping()`（およびオプションの `INFO memory`）による Redis 接続確認。`check(signal?)` はインジケーターのタイムアウトと `HealthService` の abort に従い、`PING` と `INFO` を個別に追跡します |
+| `CompositeHealthIndicator`     | 複数のインジケーターを組み合わせ、最も悪いステータスを優先して採用します |
 
-基盤となるドライバーの Promise がまだ完了していない状態でデータベースまたは Redis ドライバーのプローブがタイムアウトまたはアボートされた場合、`DatabaseHealthIndicator` および `RedisHealthIndicator` は放棄された呼び出しをクライアントインスタンスごとに封じ込めます。そのインジケーターとクライアントに対する後続のチェックは、重複するクエリを積み上げるのではなく、`status: 'unhealthy'`（`'A previous health check is still pending'`）で即座に失敗します。代替クライアントに切り替えると即座に回復し、また `RedisHealthIndicator` は `INFO memory` を `PING` とは独立して追跡するため、停滞した `INFO` が liveness ping を抑制することはありません。完全にハングしたドライバーに対しては、ドライバーレベルのタイムアウト設定やクライアントの置き換えが引き続き必要です。
+基盤となるドライバーの Promise がまだ settle していない状態でデータベースや Redis ドライバーのプローブがタイムアウトまたは中断された場合、`DatabaseHealthIndicator` と `RedisHealthIndicator` は放棄された呼び出しをクライアントインスタンス単位で隔離します。そのため、同じインジケーターとクライアントに対する後続のチェックでは重複したクエリを積み上げる代わりに、`status: 'unhealthy'`（`'A previous health check is still pending'`）で即座に失敗（fail fast）します。代替クライアントに切り替えると即座に復旧し、`RedisHealthIndicator` は `INFO memory` を `PING` とは独立して追跡するため、停滞した `INFO` によって liveness ping が抑制されることはありません。ただし、ドライバーが完全にハングした状態から回復するには、ドライバーレベルのタイムアウト設定またはクライアントの差し替えが必要です。
 
 ## カスタムインジケーター {#custom-indicators}
 
-依存関係を持つチェックを行う場合は、インジケーターをインスタンス化して登録します。
+依存関係を持つチェックを行う場合は、インジケーターをインスタンス化してそのインスタンスを登録します。
 
 ```typescript
 import { HealthService, type IHealthIndicator, type HealthIndicatorResult }
@@ -158,7 +158,7 @@ export function registerDependency(health: HealthService, probe: () => Promise<v
 }
 ```
 
-`forRoot({ indicators: [...] })` および `forFeature([...])` はインジケーターのコンストラクターを引数なしで呼び出し、DI を通じたコンストラクター依存関係の解決は行いません。これらのオプションは引数なしのインジケーターにのみ使用してください。通知機能など他のパッケージからエクスポートされるインジケーターについても、明示的に登録する必要があります。
+`forRoot({ indicators: [...] })` および `forFeature([...])` はインジケーターのコンストラクタを引数なしで呼び出すため、DI を介したコンストラクタ依存関係の解決は行いません。これらのオプションは引数なしのインジケーターにのみ使用してください。通知機能など他のパッケージからエクスポートされるインジケーターについても、明示的に登録する必要があります。
 
 ## 集約ルール {#aggregation-rule}
 
@@ -176,7 +176,7 @@ flowchart LR
 ```
 
 - すべて `healthy` → `healthy`
-- いずれかが `degraded` で、`unhealthy` がなし → `degraded`
+- いずれかが `degraded` で、`unhealthy` が 0 件 → `degraded`
 - いずれかが `unhealthy` → `unhealthy`
 
 ## Kubernetes プローブ — 典型的な構成 {#kubernetes-probes--typical-wiring}
@@ -193,8 +193,8 @@ readinessProbe:
   periodSeconds:       3
 ```
 
-アプリケーション側でこれらの HTTP ルートを提供する必要があります。このモジュール自体は HTTP サーバーを起動しません。
-`/healthz` → `isAlive()`、`/readyz` → `isReady()` となります。詳細な JSON レポートは通常 `/healthz/full` 配下、または Netron RPC エンドポイント経由で提供されます。
+アプリケーション側でこれらの HTTP ルートを提供する必要があります。本モジュール自体は HTTP サーバーを起動しません。
+`/healthz` → `isAlive()`、`/readyz` → `isReady()` とします。詳細な JSON レポートは通常 `/healthz/full` 配下、または Netron RPC エンドポイント経由で提供されます。
 
 ## `HealthRpcService` {#healthrpcservice}
 
@@ -208,42 +208,42 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-`check`、`checkIndicator`、`listIndicators`、`uptime`、および `isHealthy` を保護するには、`forRoot` に `detailRpcRoles: ['viewer', 'operator', 'admin']` を渡すか、`forRootAsync` のファクトリから返却してください。このポリシーを有効にすると、匿名の `live` および `ready` プローブ（ならびに最小限の匿名 `check()`）には、ステータスと計測タイムスタンプ（レスポンスのフォーマット時刻ではなく、キャッシュされた計測時刻を保持する `result.timestamp.toISOString()`）のみが含まれます。各モジュール登録は独自のポリシーを保持します。このオプションを省略した場合、モジュールは既存のパブリック診断情報を維持します。Omnitron は、認証されたサービス ID を含め、コントロールプレーンの読み取りロールを明示的に設定します。
+`forRoot` に `detailRpcRoles: ['viewer', 'operator', 'admin']` を渡すか、`forRootAsync` のファクトリから返すことで、`check`、`checkIndicator`、`listIndicators`、`uptime`、`isHealthy` を保護できます。このポリシーが有効な場合、`live` と `ready` のみが匿名呼び出しを許可され、`check` は匿名呼び出しを拒否します。`ready()`（および認可された `check()`）は `result.timestamp.toISOString()`（レスポンスのフォーマット時刻ではなく、キャッシュされた計測時刻を保持）を返し、`live()` は `new Date().toISOString()` を返します。モジュール登録ごとに独自のポリシーを持ちます。このオプションを省略した場合、モジュールは既存のパブリックな診断挙動を維持します。Omnitron は認証済みのサービスアイデンティティを含め、コントロールプレーンの読み取りロールを明示的に設定します。
 
 ## TTL キャッシュ {#ttl-caching}
 
-`enableCaching: true` と `cacheTtl > 0`（例: `1000` ms）を設定すると、完了したレポートをその TTL の間再利用し、**さらに**アクティブなキャッシュ世代内の同時インフライト読み取りを統合（coalesce）します。
+`enableCaching: true` と `cacheTtl > 0`（例: `1000` ms）を設定すると、完了したレポートを指定された TTL の間再利用し、**さらに**アクティブなキャッシュ世代内で同時に発生した実行中の読み取りを統合（coalesce）します。
 
-- 同時に呼び出された `check()` は、インジケーター実行を重複してファンアウトする代わりに、1 つの保留中ヘルスレポートを共有します。
-- `checkOne(name)` は、無関係なインジケーターを待つことなく（また完全なレポートキャッシュに書き込むことなく）、`check()` とインフライトのインジケーターチェックを共有します。
-- `invalidateCache()`、`registerIndicator()`、`unregisterIndicator()`、および `clearIndicators()` は、現在のキャッシュ世代を即座に切り離します。すでに待機中の呼び出し元は元の Promise で完了し、新しい呼び出し元は古い応答によって上書きされない新しいチェックを開始します。
+- 同時に発生した `check()` 呼び出しは、インジケーターを重複実行してファンアウトする代わりに、1 つの保留中ヘルスレポートを共有します。
+- `checkOne(name)` は、無関係なインジケーターの完了を待つことなく（また、完全レポートのキャッシュに書き込むことなく）、`check()` と実行中のインジケーターチェックを共有します。
+- `invalidateCache()`、`registerIndicator()`、`unregisterIndicator()`、および `clearIndicators()` は、現在のキャッシュ世代を即座に切り離します。すでに待機中の呼び出し元は元の Promise で settle され、新しい呼び出し元は古い応答によって結果が上書きされない新しいチェックを開始します。
 
 ## トークン {#tokens}
 
-| トークン |
+| トークン                                |
 | --------------------------------------- |
-| `HEALTH_SERVICE_TOKEN` |
-| `HEALTH_MODULE_OPTIONS_TOKEN` |
-| `HEALTH_RPC_SERVICE_TOKEN` |
-| `MEMORY_HEALTH_INDICATOR_TOKEN` |
-| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN` |
-| `DISK_HEALTH_INDICATOR_TOKEN` |
-| `DATABASE_HEALTH_INDICATOR_TOKEN` |
-| `REDIS_HEALTH_INDICATOR_TOKEN` |
+| `HEALTH_SERVICE_TOKEN`                  |
+| `HEALTH_MODULE_OPTIONS_TOKEN`           |
+| `HEALTH_RPC_SERVICE_TOKEN`              |
+| `MEMORY_HEALTH_INDICATOR_TOKEN`         |
+| `EVENT_LOOP_HEALTH_INDICATOR_TOKEN`     |
+| `DISK_HEALTH_INDICATOR_TOKEN`           |
+| `DATABASE_HEALTH_INDICATOR_TOKEN`       |
+| `REDIS_HEALTH_INDICATOR_TOKEN`          |
 
 ## ライフサイクル {#lifecycle}
 
-このモジュールはインジケーターのセットアップを直接管理します。`HealthService` 自体はライフサイクルに厳密には縛られません。RPC サービスは標準の Netron 公開の一部として登録されます。
+モジュールはインジケーターのセットアップを直接管理します。`HealthService` 自体はライフサイクルに厳密に紐づいていません。RPC サービスは標準的な Netron 公開の一環として登録されます。
 
 ## アンチパターン {#anti-patterns}
 
-- **重いプローブ。** インジケーターは高頻度（数秒ごと）で実行されます。軽量な ping（`SELECT 1`、`PING`、`process.memoryUsage`）に留めてください。
-- **すべての依存関係をクリティカルとして扱うこと。** キャッシュが遅くても読み取りはブロックされません。致命的ではない一時的な不調には `degraded` を使用してください。
-- **`timeout` を設定しないこと。** ハングしたインジケーターがプローブ全体をブロックしてしまいます。プローブ周期以下の `timeout` を設定してください。
-- **liveness と readiness を混同すること。** 起動が遅い → liveness が失敗する → ウォームアップ完了前に Pod が再起動する、という事態を招きます。両者は常に分離してください。
+- **重いプローブ。** インジケーターは数秒ごとなど頻繁に実行されます。`SELECT 1`、`PING`、`process.memoryUsage` のような軽量な ping に留めてください。
+- **すべての依存関係をクリティカルとして扱うこと。** キャッシュが遅くても読み取り自体がブロックされるわけではありません。致命的ではない一時的な遅延には `degraded` を使用してください。
+- **`timeout` の未設定。** ハングしたインジケーターはプローブ全体をブロックします。`timeout` はプローブ周期以下（≤）に設定してください。
+- **liveness と readiness の混同。** 起動が遅い場合に liveness が失敗すると、ウォームアップが完了する前に Pod が再起動してしまいます。この 2 つは必ず分離してください。
 
 ## 関連項目 {#see-also}
 
-- [Application / Health](../application/health.md) — コンセプトガイド
-- [`titan-database`](./database.mdx) — `DatabaseHealthIndicator` を提供
-- [`titan-redis`](./redis.mdx) — `titan-health` 唯一の `RedisHealthIndicator` が利用するマネージド Redis クライアントを提供
+- [アプリケーション / ヘルス](../application/health.md) — 概念ガイド
+- [`titan-database`](./database.mdx) — `DatabaseHealthIndicator` を提供します
+- [`titan-redis`](./redis.mdx) — `titan-health` 唯一の `RedisHealthIndicator` が利用するマネージド Redis クライアントを提供します

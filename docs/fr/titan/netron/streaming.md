@@ -2,18 +2,18 @@
 sidebar_position: 5
 id: "fr/titan/netron/streaming"
 slug: "/fr/docs/titan/netron/streaming"
-title: "Flux en continu"
-description: "Méthodes AsyncIterable, envoi serveur et contre-pression."
+title: "Diffusion en continu"
+description: "Méthodes AsyncIterable, push serveur, contre-pression."
 locale: "fr"
 canonicalId: "titan/netron/streaming"
-canonicalSha256: "bf6f932dfffa92aa"
+canonicalSha256: "cebcc69b44fcc0f5"
 ---
 
-# Flux en continu {#streaming}
+# Diffusion en continu {#streaming}
 
-Netron prend en charge les méthodes de streaming côté serveur. Côté serveur, vous écrivez un générateur `async *` (ou vous retournez directement un `NetronReadableStream`). Lorsqu'une méthode retourne un générateur asynchrone et que l'appelant est distant, le stub de service enveloppe le générateur dans un `NetronWritableStream` et le raccorde (`stream.pipeFrom(generator)`), en retournant une `StreamReference` sur le réseau (la branche `isAsyncGenerator` de `ServiceStub.call`). Le pair récepteur reconstruit l'autre moitié sous forme de `NetronReadableStream` (`TYPE_STREAM` dans `RemotePeer.handlePacket`).
+Netron prend en charge les méthodes de diffusion en continu côté serveur (server-streaming). Côté serveur, vous écrivez un générateur `async *` (ou vous retournez directement un `NetronReadableStream`). Lorsqu'une méthode retourne un générateur asynchrone et que l'appelant est distant, le stub de service enveloppe le générateur dans un `NetronWritableStream` et le redirige (`stream.pipeFrom(generator)`), retournant ainsi une `StreamReference` sur le réseau (la branche `isAsyncGenerator` de `ServiceStub.call`). Le pair récepteur reconstruit l'autre extrémité sous la forme d'un `NetronReadableStream` (`TYPE_STREAM` dans `RemotePeer.handlePacket`).
 
-Les primitives de flux reposent sur le **paquet `readable-stream`** (l'implémentation userland des flux Node.js), et non sur l'API WHATWG Web Streams ni sur les itérables asynchrones natifs : `NetronReadableStream extends Readable` et `NetronWritableStream extends Writable`, tous deux en `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts` ; `@omnitron-dev/titan/netron` exporte également le garde `isNetronStream(value)`). Comme le flux reçu est un `Readable`, vous pouvez le consommer soit avec des événements de flux (`.on('data')` / `.on('end')`), soit avec `for await` — un `Readable` étant itérable de manière asynchrone. Les exemples ci-dessous utilisent `for await` par souci de concision.
+Les primitives de flux reposent sur le **paquet `readable-stream`** (l'implémentation en espace utilisateur des flux Node.js), et non sur l'API WHATWG Web Streams ni sur les itérables asynchrones natifs : `NetronReadableStream extends Readable` et `NetronWritableStream extends Writable`, tous deux en `objectMode` (`netron/streams/readable-stream.ts`, `netron/streams/writable-stream.ts` ; `@omnitron-dev/titan/netron` exporte également le garde de type `isNetronStream(value)`). Comme le flux reçu est un `Readable`, vous pouvez le consommer soit avec les événements de flux (`.on('data')` / `.on('end')`), soit avec `for await` — un `Readable` est itérable de manière asynchrone. Les exemples ci-dessous utilisent `for await` par souci de concision.
 
 ```mermaid
 sequenceDiagram
@@ -38,9 +38,9 @@ sequenceDiagram
   end
 ```
 
-Le streaming nécessite un transport WebSocket, TCP ou Unix. Le transport HTTP n'ouvre pas de canal de streaming — à la place, il **collecte un générateur `async *` dans un tableau** avant d'envoyer la réponse (`collectAsyncGeneratorValues` dans `netron/transport/http/server.ts`). La collecte est bornée par `maxAsyncGeneratorItems` (une option serveur, par défaut `10000`, la constante `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Lorsque le générateur dépasse cette limite, le serveur lève une `TitanError` avec le code `PAYLOAD_TOO_LARGE` (depuis cette même méthode) ; les autres échecs d'itération (autres que `TitanError`) retournent les résultats partiels collectés jusque-là plutôt que de faire échouer l'ensemble de la requête. Ainsi, sur HTTP, vous obtenez un lot borné, et non un flux en direct — utilisez WS/TCP/Unix pour un véritable streaming, ou paginez.
+La diffusion en continu nécessite un transport WebSocket, TCP ou Unix. Le transport HTTP n'ouvre pas de canal de diffusion en continu — à la place, il **collecte un générateur `async *` dans un tableau** avant d'envoyer la réponse (`collectAsyncGeneratorValues` dans `netron/transport/http/server.ts`). La collecte est bornée par `maxAsyncGeneratorItems` (une option du serveur, valant `10000` par défaut, soit la constante `DEFAULT_MAX_ASYNC_GENERATOR_ITEMS`). Lorsque le générateur dépasse cette limite, le serveur lève une `TitanError` avec le code `PAYLOAD_TOO_LARGE` (depuis cette même méthode) ; les autres échecs d'itération (qui ne sont pas des `TitanError`) retournent les résultats partiels collectés jusque-là plutôt que de faire échouer l'ensemble de la requête. Ainsi, sur HTTP, vous obtenez un lot borné et non un flux en direct : utilisez WS/TCP/Unix pour une véritable diffusion en continu, ou paginez.
 
-## Définir une méthode de streaming {#defining-a-streaming-method}
+## Définir une méthode de diffusion en continu {#defining-a-streaming-method}
 
 ```typescript
 @Service('orders@1.0.0')
@@ -61,20 +61,22 @@ La méthode est un générateur asynchrone (`async *`). Chaque `yield` devient u
 ```typescript
 const orders = await client.queryInterface<OrdersService>('orders@1.0.0');
 
-for await (const order of orders.watchAll()) {
+// Proxied service methods return a Promise<NetronReadableStream>; await it first:
+const stream = await orders.watchAll();
+for await (const order of stream) {
   console.log(order);
 }
 ```
 
-La boucle `for await` s'exécute tant que le serveur produit des valeurs avec `yield`. Lorsque le générateur du serveur se termine (`return`), la boucle prend fin. Si le serveur lève une erreur, la boucle lève une erreur.
+La boucle `for await` s'exécute tant que le serveur émet des valeurs avec `yield`. Lorsque le générateur du serveur se termine, la boucle prend fin. Si le serveur lève une erreur, la boucle lève cette erreur.
 
 ## Contre-pression {#backpressure}
 
-La contre-pression est réelle. Le producteur est enveloppé dans un `NetronWritableStream`, qui utilise la boucle standard `write()` → `await once('drain')` ; comme `sendPacket` attend également le callback d'envoi sur socket pour les paquets de flux (corrigé dans T#43), le producteur ressent une véritable congestion de la socket et le générateur `async *` se met effectivement en pause sur `yield`.
+La contre-pression est réelle. Le producteur est enveloppé dans un `NetronWritableStream`, qui utilise la boucle standard `write()` → `await once('drain')` ; comme `sendPacket` attend également le callback d'envoi du socket pour les paquets de flux (corrigé dans T#43), le producteur ressent une véritable congestion du socket et le générateur `async *` se met effectivement en pause au niveau du `yield`.
 
-Il *existe* toutefois des tampons bornés : la file de réordonnancement et de lecteur en pause côté lecture est bornée **à la fois** à `10,000` paquets (`MAX_BUFFER_SIZE`) et à `16 MiB` (`DEFAULT_MAX_PACKET_SIZE`), **détruisant le flux** avec une erreur de contre-pression si l'une ou l'autre limite est dépassée, et reprend le drainage dans `_read()` lorsque la demande du lecteur revient. Les paquets dupliqués ou retransmis sont ignorés sans réinitialiser les délais d'expiration, et les index invalides, les charges utiles nulles non finales ou les terminaisons incohérentes sont rejetés. `streamTimeout` est appliqué aux écarts de trames manquantes même pour les flux `isLive: true` (les flux en direct contigus peuvent toujours rester inactifs indéfiniment, et les paquets ultérieurs ne peuvent pas prolonger un délai de trame manquante antérieur). `close()` et `forceClose()` détruisent le flux avec une erreur `streamClosed` si des trames sont encore manquantes ou non remises, et `StreamReference.to` réutilise un récepteur anticipé existant lorsque des fragments arrivent avant le résultat RPC. Il existe également des plafonds du nombre de flux par pair, de sorte que le débordement est un mode de défaillance géré, et non une impossibilité.
+Il existe toutefois des tampons bornés : la file de réordonnancement et de lecteur en pause côté lecture est bornée **à la fois** par `10,000` paquets (`MAX_BUFFER_SIZE`) et par `16 MiB` (`DEFAULT_MAX_PACKET_SIZE`), **détruisant le flux** avec une erreur de contre-pression si l'une ou l'autre limite est dépassée, et reprenant le vidage dans `_read()` lorsque la demande du lecteur revient. Les paquets dupliqués ou retransmis sont ignorés sans réinitialiser les échéances, et les index invalides, les charges utiles nulles non finales ou les terminaisons incohérentes sont rejetés. `streamTimeout` est appliqué aux interruptions dues à des trames manquantes même pour les flux `isLive: true` (les flux en direct contigus peuvent toujours rester inactifs indéfiniment, et les paquets ultérieurs ne peuvent pas prolonger l'échéance d'une trame manquante antérieure). `closeStream()` vide les paquets mis en tampon contigus et détruit le flux avec `streamClosed` si des trames manquent dans un intervalle, tandis que `forceClose()` détruit avec `streamClosed` s'il reste des trames en tampon non délivrées ; et `StreamReference.to` réutilise un récepteur anticipé existant lorsque des fragments arrivent avant le résultat RPC. Il existe également des plafonds du nombre de flux par pair : le dépassement est donc un mode d'échec géré, et non une impossibilité.
 
-Cela signifie qu'un client lent peut ralentir un producteur rapide. Si vous avez besoin d'un drainage côté producteur (par exemple, si le producteur est une file d'attente qui risque de déborder), implémentez une logique explicite de rejet ou de déconnexion :
+Cela signifie qu'un client lent peut ralentir un producteur rapide. Si vous avez besoin d'un vidage côté producteur (par exemple si le producteur est une file d'attente qui risque de déborder), implémentez une logique explicite d'abandon ou de déconnexion :
 
 ```typescript
 @Public()
@@ -91,13 +93,13 @@ async *watchAll(): AsyncIterable<Order> {
 
 ## Annulation {#cancellation}
 
-L'annulation est **unidirectionnelle sur le réseau**, et le sens importe.
+L'annulation est **unidirectionnelle sur le réseau**, et le sens a son importance.
 
-Le sens **producteur → consommateur** est câblé. `NetronReadableStreamOptions` et `NetronWritableStreamOptions` acceptent tous deux un `signal?: AbortSignal` optionnel (levant une erreur s'il est déjà annulé). Lorsque le `NetronWritableStream` du serveur se termine (`end()`), il envoie un fragment final de fin de flux ; lorsqu'il est détruit (`destroy()`) ou annulé, il envoie un paquet explicite `TYPE_STREAM_CLOSE` (`NetronWritableStream.finalizing`), et `pipeFrom` annule immédiatement les attentes bloquées sur `iterator.next()` et `'drain'` — en appelant `source.destroy()` ou `iterator.return()` sans bloquer le démontage sur une source figée — tandis que le flux en lecture du consommateur se ferme de force (`TYPE_STREAM_CLOSE` dans `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Les deux mécanismes sont mutuellement exclusifs — une fin normale utilise le fragment EOS, une destruction utilise le paquet de fermeture (le garde `finalizing` dans `writable-stream.ts` empêche d'émettre les deux).
+Le sens **producteur → consommateur** est raccordé. `NetronReadableStreamOptions` et `NetronWritableStreamOptions` acceptent tous deux une option facultative `signal?: AbortSignal` (levant une exception s'il est déjà annulé). Lorsque le `NetronWritableStream` du serveur se termine (`end()`), il envoie un fragment final de fin de flux ; lorsqu'il est détruit (`destroy()`) ou annulé, il envoie un paquet explicite `TYPE_STREAM_CLOSE` (`NetronWritableStream.finalizing`), et `pipeFrom` annule immédiatement les attentes bloquées sur `iterator.next()` et `'drain'` — en appelant `source.destroy()` ou `iterator.return()` sans bloquer l'arrêt sur une source coincée — tandis que le flux lisible du consommateur se ferme de force (`TYPE_STREAM_CLOSE` dans `RemotePeer.handlePacket` → `stream.forceClose(reason)`). Les deux mécanismes sont mutuellement exclusifs : une fin normale utilise le fragment EOS, une destruction utilise le paquet de fermeture (la garde `finalizing` dans `writable-stream.ts` empêche d'émettre les deux).
 
-Le sens **consommateur → producteur** n'est *pas* câblé. Le flux reçu est un `NetronReadableStream`, et son `destroy()` (`NetronReadableStream.destroy`) n'effectue qu'un démontage local — il n'envoie **aucun** paquet en retour au producteur. Il n'existe aucun chemin de code où un flux en lecture rompu ou détruit notifie le flux en écriture en amont. Ainsi, une sortie propre par `break` côté client hors de la boucle `for await` ne signale **pas** le serveur : le générateur continue d'être sollicité jusqu'à ce que l'écriture `sendStreamChunk` suivante échoue sur la socket morte (ou que la connexion soit coupée), moment auquel `pipeFrom` intercepte l'erreur et détruit le flux en écriture. Ne comptez pas sur un arrêt rapide côté serveur à la suite d'un `break` client — considérez l'arrêt comme éventuel, déclenché par l'échec d'écriture, et non immédiat.
+Le sens **consommateur → producteur** n'est *pas* raccordé. Le flux reçu est un `NetronReadableStream`, et son appel à `destroy()` (`NetronReadableStream.destroy`) n'effectue l'arrêt que localement — il n'envoie **aucun** paquet en retour au producteur. Il n'existe aucun chemin d'exécution où un flux lisible cassé ou détruit notifie le flux inscriptible en amont. Ainsi, un `break` propre côté client hors de la boucle `for await` ne signale **pas** le serveur : le générateur continue d'être sollicité jusqu'à ce que la prochaine écriture `sendStreamChunk` échoue sur le socket mort (ou que la connexion tombe), moment auquel `pipeFrom` intercepte l'erreur et détruit le flux inscriptible. Ne comptez pas sur un arrêt immédiat côté serveur suite à un `break` client : considérez l'arrêt comme différé, déclenché par l'échec d'écriture, et non immédiat.
 
-Comme le générateur *se déroule* effectivement lorsque le côté écriture échoue (ou que la connexion est coupée), libérez toujours les ressources dans un bloc `finally` :
+Parce que le générateur *finit* par se dérouler lorsque le côté écriture échoue (ou que la connexion est perdue), libérez toujours vos ressources dans un bloc `finally` :
 
 ```typescript
 @Public()
@@ -113,13 +115,13 @@ async *watchAll(): AsyncIterable<Order> {
 }
 ```
 
-Pour une annulation déterministe, fournissez au client une méthode explicite « unsubscribe » / « stop » sur le service plutôt que de vous reposer sur le démontage de l'itérateur.
+Pour une annulation déterministe, fournissez au client une méthode explicite « unsubscribe » / « stop » sur le service plutôt que de vous reposer sur l'arrêt de l'itérateur.
 
 ## Reconnexion {#reconnection}
 
-WebSocket se reconnecte automatiquement (configurable via le client). À la reconnexion, **les flux ne reprennent pas** — le client doit se réabonner. C'est intentionnel : le serveur ne peut pas savoir ce que le client a manqué.
+WebSocket se reconnecte automatiquement (configurable via le client). Lors de la reconnexion, **les flux ne reprennent pas** — le client doit se réabonner. C'est intentionnel : le serveur ne peut pas savoir ce que le client a manqué.
 
-Pour des flux reprenables, votre contrat doit accepter un point de reprise :
+Pour des flux reprenables, votre contrat doit accepter un point de contrôle :
 
 ```typescript
 @Public()
@@ -134,13 +136,14 @@ async *watchAll(since?: string): AsyncIterable<Order> {
 }
 ```
 
-Le client transmet le dernier identifiant vu pour reprendre :
+Le client transmet le dernier ID vu pour reprendre :
 
 ```typescript
 let lastSeen: string | undefined;
 while (true) {
   try {
-    for await (const order of orders.watchAll(lastSeen)) {
+    const stream = await orders.watchAll(lastSeen);
+    for await (const order of stream) {
       lastSeen = order.id;
       handle(order);
     }
@@ -151,13 +154,13 @@ while (true) {
 }
 ```
 
-## Streaming bidirectionnel {#bidirectional-streaming}
+## Diffusion bidirectionnelle {#bidirectional-streaming}
 
-Il n'existe pas de sucre syntaxique *duplex* sur une seule méthode — une méthode ne retourne pas un unique canal bidirectionnel. Mais les primitives pour du full-duplex existent : un `NetronWritableStream` diffuse en flux **client→serveur**, et un flux (en lecture ou en écriture) peut être **passé comme argument de méthode** — Netron le sérialise sous forme de référence de flux et reconstruit un flux actif à l'autre extrémité.
+Il n'existe pas de sucre syntaxique *duplex* à méthode unique — une méthode ne retourne pas un canal bidirectionnel unique. Mais les primitives pour le full-duplex existent : un `NetronWritableStream` diffuse en continu **client → serveur**, et un flux (lisible ou inscriptible) peut être **passé en argument d'une méthode** — Netron le sérialise sous forme de référence de flux et reconstruit un flux actif à l'autre extrémité.
 
-Ainsi, pour les protocoles full-duplex (édition collaborative, jeux multijoueurs), vous composez des flux unidirectionnels : retournez un flux serveur→client et/ou passez un flux client→serveur en argument.
+Ainsi, pour des protocoles full-duplex (édition collaborative, jeux multijoueurs), vous composez des flux unidirectionnels : retournez un flux serveur → client et/ou passez un flux client → serveur en argument.
 
-## Performance {#performance}
+## Performances {#performance}
 
 Chaque flux dispose de :
 
@@ -165,11 +168,11 @@ Chaque flux dispose de :
 - Un identifiant de corrélation de message par flux.
 - Un itérateur asynchrone de chaque côté.
 
-Le coût par `yield` est identique à celui d'un appel unaire — encodage msgpack + écriture. Le débit est borné par le transport.
+Le coût par `yield` est le même que pour un appel unaire : encodage msgpack + écriture. Le débit est limité par le transport.
 
-## Anti-modèles {#anti-patterns}
+## Anti-patrons {#anti-patterns}
 
-- **Retourner un flux de valeurs triviales.** Un flux de chaînes de caractères, une par `yield`, est coûteux — le surcoût par message dépasse la charge utile. Regroupez en tableaux autant que possible.
-- **Absence de `finally` pour la libération des ressources.** Chaque flux doit nettoyer ses ressources en cas d'annulation. L'oublier provoque des fuites qui s'accumulent au fil des reconnexions.
-- **Tampons non bornés.** Ne mettez pas de valeurs en tampon sans contre-pression. Produisez directement depuis l'itérateur source avec `yield` et laissez le transport appliquer la contre-pression.
-- **Utiliser le streaming là où l'interrogation périodique suffit.** Un flux qui produit une valeur toutes les 30 secondes n'est que du polling, avec plus d'état. Utilisez plutôt une méthode unaire appelée sur un minuteur.
+- **Retourner un flux de valeurs triviales.** Un flux de chaînes de caractères, une par `yield`, est coûteux — le surcoût par message dépasse la charge utile. Regroupez-les dans des tableaux lorsque c'est possible.
+- **Absence de `finally` pour libérer les ressources.** Chaque flux doit nettoyer ses ressources lors de l'annulation. L'oublier provoque des fuites qui s'accumulent au fil des reconnexions.
+- **Tampons non bornés.** Ne mettez pas de valeurs en tampon sans contre-pression. Émettez directement depuis l'itérateur source avec `yield` et laissez le transport appliquer la contre-pression.
+- **Diffuser en continu là où du polling suffirait.** Un flux qui émet une valeur toutes les 30 secondes n'est que du polling avec davantage d'état. Utilisez une méthode unaire appelée via un minuteur.

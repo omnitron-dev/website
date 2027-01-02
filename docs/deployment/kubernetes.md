@@ -160,15 +160,19 @@ spec:
       containers:
         - name: omnitron
           image: registry.example.com/platform-omnitron:v1.4.2
+          args: ['omnitron', 'up', '--foreground', '--master', '--no-infra']
           ports:
-            - { name: tcp,     containerPort: 9700 }   # fleet RPC
-            - { name: http,    containerPort: 9801 }   # Netron HTTP RPC
-            - { name: ws,      containerPort: 9802 }   # Netron WebSocket
-            - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
+            - { name: tcp,  containerPort: 9700 }      # fleet RPC
+            - { name: http, containerPort: 9801 }      # Netron HTTP RPC
+            - { name: ws,   containerPort: 9802 }      # Netron WebSocket
           env:
             # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
             - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
+            # Master control-plane PostgreSQL (required when not provisioning local Docker pg).
+            - name: OMNITRON_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: omnitron-secrets, key: database-url }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
           resources:
@@ -189,13 +193,17 @@ metadata:
 spec:
   selector: { app: omnitron }
   ports:
-    - { name: tcp,     port: 9700, targetPort: tcp }
-    - { name: http,    port: 9801, targetPort: http }
-    - { name: ws,      port: 9802, targetPort: ws }
-    - { name: metrics, port: 9803, targetPort: metrics }
+    - { name: tcp,  port: 9700, targetPort: tcp }
+    - { name: http, port: 9801, targetPort: http }
+    - { name: ws,   port: 9802, targetPort: ws }
 ```
 
-The daemon does **not** serve the Console UI itself — that's the
+Passing `--master --no-infra --foreground` with `OMNITRON_DATABASE_URL` avoids
+interactive first-run exit and local Docker provisioning on a fresh PVC. By
+default, the daemon binds `9700`, `9801`, and `9802` to `127.0.0.1`; before
+cross-pod traffic (such as `webapp` or fleet slaves) can reach `svc/omnitron`,
+rotate the seeded administrator password and set `"host": "0.0.0.0"` in
+`$OMNITRON_HOME/config.json`. The daemon does **not** serve the Console UI itself — that's the
 separate [`webapp` Deployment](#webapp-deployment) (an nginx
 container that proxies to the daemon's `9801`/`9802`). To reach
 the daemon's RPC directly, operators can
@@ -401,28 +409,26 @@ This mirrors what `omnitron webapp` does on a single host: an
 `/usr/share/nginx/html` and proxying `/netron/`, `/ws`,
 `/api/health`, `/api/metrics` to the daemon. In k8s, point its
 upstream at the `omnitron` Service (`9801` HTTP, `9802` WS)
-instead of `host.docker.internal`.
+instead of `host.docker.internal` (once `"host": "0.0.0.0"` is
+configured in `$OMNITRON_HOME/config.json` after rotating the
+seeded admin password).
 
 ## Observability {#observability}
 
 - **Logs** → stdout → cluster log aggregator (Loki / Datadog /
   ELK).
-- **Metrics** → scrape the **daemon's** Prometheus endpoint on
-  port `9803` (`/metrics`), which aggregates per-app gauges:
-  ```yaml
-  # On the omnitron StatefulSet pod template:
-  annotations:
-    prometheus.io/scrape: 'true'
-    prometheus.io/port:   '9803'
-    prometheus.io/path:   '/metrics'
-  ```
-  The per-app HTTP transport port (e.g. `3001`) also has a
-  `/metrics` route, but it returns **JSON transport stats and is
-  bearer-token gated** — it is not Prometheus exposition text, so
-  don't point a scrape config at it. Bind the daemon metrics port
-  to `0.0.0.0` and set a bearer token if Prometheus runs off-host.
-- **Traces** → OTel collector as DaemonSet; apps export to it (via
-  `titan-telemetry-relay`).
+- **Metrics** → the **daemon's** Prometheus endpoint on port `9803`
+  (`/metrics`) aggregates per-app gauges, but in `v0.4.48` it is
+  hardcoded to loopback (`127.0.0.1`) with no bind-host or
+  bearer-token option. To scrape it from cluster Prometheus, run a
+  same-pod scrape/proxy sidecar (or query `OmnitronMetrics` over
+  authenticated Netron RPC). The per-app HTTP transport port (e.g.
+  `3001`) also has a `/metrics` route, but it returns **JSON
+  transport stats and is bearer-token gated** — it is not
+  Prometheus exposition text, so don't point a scrape config at it.
+- **Traces** → OTel collector as DaemonSet; apps export spans via
+  an OpenTelemetry SDK/exporter (for logs, metrics, events, health
+  and alerts, use `titan-telemetry-relay`).
 - **Alerts** → `OmnitronAlerts` + PrometheusRules.
 
 ## Disaster recovery {#disaster-recovery}

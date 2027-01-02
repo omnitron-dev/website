@@ -6,36 +6,32 @@ title: "Créer un module"
 description: "Comment concevoir, empaqueter et publier un module Titan pour le partager avec la communauté."
 locale: "fr"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "48270133ead9aeb2"
+canonicalSha256: "3680136bef8e7c38"
 ---
 
 # Créer un module {#authoring-a-module}
 
-Voici la méthode de référence pour concevoir un module Titan. Chaque
-paquet officiel `titan-*` est bâti sur ce modèle, et tout module
-communautaire digne d'être adopté suit la même structure.
+Voici la recette canonique pour concevoir un module Titan. Chaque
+paquet officiel `titan-*` est construit à partir de ce modèle, et tout
+module communautaire digne d'être adopté suit la même structure.
 
-L'objectif est d'obtenir **un module qui ressemble à un module officiel et
-se comporte comme tel** : des options `forRoot` typées, des services
-sensibles au cycle de vie, des jetons exportés, le tout documenté selon
-le même format et prêt à être intégré dans une application existante sans
-mauvaise surprise.
+L'objectif est d'obtenir **un module qui ressemble à un module officiel et se comporte comme tel** :
+des options `forRoot` typées, des services sensibles au cycle de vie, des jetons exportés,
+documenté selon la même forme et prêt à être intégré dans une application
+existante sans surprise.
 
-## Ce que signifie « un module » dans Titan {#what-a-module-means-in-titan}
+## Ce que « module » signifie dans Titan {#what-a-module-means-in-titan}
 
 Un module est une classe munie d'un décorateur `@Module` qui :
 
-1. **Déclare des fournisseurs (`providers`)** — les services qu'il
-   apporte au conteneur.
-2. **Déclare des exports (`exports`)** — les fournisseurs visibles par
-   les modules qui l'importent.
-3. **Fournit éventuellement une méthode statique `forRoot` (et
-   `forRootAsync`)** qui retourne un `DynamicModule`, configurant ses
-   fournisseurs à partir d'options passées par l'appelant.
+1. **Déclare des fournisseurs** — les services qu'il apporte au conteneur.
+2. **Déclare des exports** — les fournisseurs visibles par les modules importateurs.
+3. **Fournit éventuellement une méthode statique `forRoot` (et `forRootAsync`)**
+   qui retourne un `DynamicModule`, configurant ses fournisseurs
+   à partir d'options passées par l'appelant.
 
-Ce modèle permet à chaque application Titan de composer son ensemble de
-modules avec la configuration dont elle a besoin — même code, liaisons
-différentes.
+Ce modèle permet à chaque application Titan de composer son ensemble de modules
+avec la configuration dont elle a besoin — même code, liaisons différentes.
 
 ## Squelette du paquet {#package-skeleton}
 
@@ -43,18 +39,18 @@ Partez de cette arborescence :
 
 :::filetree{title="my-titan-foo/"}
 - `src/`
-  - `foo.module.ts` — la classe @Module + forRoot
+  - `foo.module.ts` — la classe `@Module` + `forRoot`
   - `foo.service.ts` — le service principal exposé aux consommateurs
   - `foo.types.ts` — les types publics (options, interfaces)
-  - `foo.tokens.ts` — les jetons d'injection de dépendances pour chaque export
-  - `foo.decorators.ts` — optionnel : les décorateurs si nécessaire
-  - `index.ts` — le fichier barrel public
+  - `foo.tokens.ts` — les jetons DI pour chaque export
+  - `foo.decorators.ts` — optionnel : décorateurs si nécessaire
+  - `index.ts` — barrel public
 - `package.json`
 - `tsconfig.json`
 - `README.md`
 :::
 
-### L'essentiel de `package.json` {#packagejson-essentials}
+### Essentiels de `package.json` {#packagejson-essentials}
 
 ```json
 {
@@ -75,15 +71,14 @@ Partez de cette arborescence :
 }
 ```
 
-Déclarez **toujours** `@omnitron-dev/titan` en tant que `peerDependency` —
-jamais en tant que dépendance classique. Sinon, le consommateur se
-retrouve avec deux exemplaires du framework et l'injection de dépendances
-échoue silencieusement.
+Déclarez **toujours** `@omnitron-dev/titan` comme une `peerDependency` —
+jamais comme une dépendance classique. Sinon, le consommateur se retrouve avec
+deux exemplaires du framework et l'injection de dépendances échoue silencieusement.
 
-## Étape 1 — définir l'interface d'options {#step-1--define-the-options-interface}
+## Étape 1 — définir l'interface des options {#step-1--define-the-options-interface}
 
-La méthode `forRoot` de chaque module accepte un unique objet d'options.
-Placez cette interface dans `*.types.ts` :
+La méthode `forRoot` de chaque module accepte un unique objet d'options. Placez
+l'interface dans `*.types.ts` :
 
 ```typescript
 // src/foo.types.ts
@@ -114,11 +109,11 @@ export interface IFooModuleAsyncOptions extends ModuleAsyncOptions<IFooModuleOpt
 Conventions de nommage :
 
 - Nom de l'interface = `I` + nom du module + `ModuleOptions`
-- Variante asynchrone = même nom + `Async`
+- Variante asynchrone = identique + `Async`
 - Chaque champ documenté avec JSDoc
 - Les champs optionnels se terminent par `?` ; les champs obligatoires n'en ont pas
 
-## Étape 2 — définir les jetons d'injection de dépendances {#step-2--define-the-di-tokens}
+## Étape 2 — définir les jetons DI {#step-2--define-the-di-tokens}
 
 ```typescript
 // src/foo.tokens.ts
@@ -131,8 +126,8 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-Les jetons sont placés dans leur propre fichier afin que les
-consommateurs puissent les importer sans embarquer l'implémentation.
+Les jetons vont dans leur propre fichier afin que les consommateurs puissent les importer sans
+embarquer l'implémentation.
 
 ## Étape 3 — écrire le service {#step-3--write-the-service}
 
@@ -177,16 +172,13 @@ export class FooService {
 
 **Conventions clés :**
 
-- `@Injectable()` pour que le conteneur puisse le résoudre.
-- Injectez le groupe d'options via le jeton dédié ; n'injectez
-  **jamais** `IFooModuleOptions` directement.
-- Injectez le logger afin que les consommateurs puissent suivre ce que
-  fait votre module.
-- Implémentez les hooks de cycle de vie des fournisseurs (`OnInit`,
-  `OnDestroy` / `dispose`) sur vos services s'ils détiennent des
-  ressources, ainsi que les hooks de module (`onStart`, `onStop`) sur
-  votre classe `@Module` (`IModule`) lorsque le module gère des cycles de
-  vie externes.
+- `@Injectable()` afin que le conteneur puisse le résoudre.
+- Injectez le bloc d'options via le jeton dédié ; n'injectez **jamais**
+  `IFooModuleOptions` directement.
+- Injectez le logger afin que les consommateurs puissent voir ce que fait votre module.
+- Implémentez les hooks de cycle de vie des fournisseurs (`OnInit`, `OnDestroy` / `dispose`) sur
+  vos services s'ils détiennent des ressources, et les hooks de module (`onStart`, `onStop`)
+  sur votre classe `@Module` (`IModule`) lorsque le module gère des cycles de vie externes.
 
 ## Étape 4 — écrire la classe du module {#step-4--write-the-module-class}
 
@@ -235,11 +227,11 @@ export class TitanFooModule {
 }
 ```
 
-**`@Module({})` est volontairement vide** sur la classe — les méthodes
-`forRoot`/`forRootAsync` produisent un `DynamicModule` au moment de
-l'appel, contenant la liste effective des fournisseurs.
+**`@Module({})` est volontairement vide** sur la classe — les
+méthodes `forRoot`/`forRootAsync` produisent un `DynamicModule` au moment
+de l'appel contenant la liste réelle des fournisseurs.
 
-## Étape 5 — écrire le fichier barrel public {#step-5--write-the-public-barrel}
+## Étape 5 — écrire le barrel public {#step-5--write-the-public-barrel}
 
 ```typescript
 // src/index.ts
@@ -259,13 +251,12 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-N'exportez que ce qui est réellement public. Les utilitaires internes
-restent non exportés.
+N'exportez que ce qui est véritablement public. Les utilitaires internes restent non exportés.
 
-## Étape 6 — rédiger le README destiné aux utilisateurs {#step-6--write-the-consumer-facing-readme}
+## Étape 6 — rédiger le README destiné aux consommateurs {#step-6--write-the-consumer-facing-readme}
 
-Le README constitue le contrat public. Utilisez ce squelette (le même
-format que celui utilisé par tous les modules officiels) :
+Le README constitue le contrat public. Utilisez ce squelette (la même
+structure que celle utilisée par chaque module officiel) :
 
 ```markdown
 # @your-scope/titan-foo
@@ -313,9 +304,8 @@ class AppModule {}
 
 ## Optionnel — modèles d'options asynchrones {#optional--async-options-patterns}
 
-Pour les modules dont les options doivent être chargées depuis
-`ConfigModule` ou une autre source asynchrone, `forRootAsync` prend en
-charge plusieurs fabriques :
+Pour les modules dont les options doivent être chargées depuis `ConfigModule` ou
+une autre source asynchrone, `forRootAsync` prend en charge plusieurs fabriques :
 
 ### `useFactory` (le plus courant) {#usefactory-most-common}
 
@@ -325,7 +315,7 @@ TitanFooModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     apiKey: config.get('foo.apiKey'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -334,7 +324,7 @@ TitanFooModule.forRootAsync({
 ```typescript
 @Injectable()
 export class FooOptionsFactory implements IFooOptionsFactory {
-  constructor(private readonly config: ConfigService) {}
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   createOptions(): IFooModuleOptions {
     return { apiKey: this.config.get('foo.apiKey') };
@@ -357,7 +347,7 @@ TitanFooModule.forRootAsync({
 
 ## Optionnel — décorateurs {#optional--decorators}
 
-Si votre module tire parti d'un décorateur (par exemple `@FooCache`,
+Si votre module bénéficie d'un décorateur (par ex. `@FooCache`,
 `@FooLog`), placez-le dans `src/foo.decorators.ts` :
 
 ```typescript
@@ -369,14 +359,14 @@ import { FOO_SERVICE_TOKEN } from './foo.tokens.js';
 export const InjectFoo = () => Inject(FOO_SERVICE_TOKEN);
 ```
 
-Ou pour des décorateurs au niveau des méthodes, suivez le modèle
-`createMethodInterceptor` issu de `@omnitron-dev/titan/decorators`.
+Ou pour les décorateurs au niveau des méthodes, suivez le modèle `createMethodInterceptor`
+de `@omnitron-dev/titan/decorators`.
 
 ## Optionnel — indicateur de santé {#optional--health-indicator}
 
-Si votre module communique avec une dépendance externe, fournissez un
-indicateur de santé afin que les consommateurs puissent l'enregistrer
-avec [`titan-health`](../modules/health.mdx) :
+Si votre module communique avec une dépendance externe, livrez un indicateur de santé
+afin que les consommateurs puissent l'enregistrer avec
+[`titan-health`](../modules/health.mdx) :
 
 ```typescript
 // src/foo.health.ts
@@ -402,46 +392,43 @@ export class FooHealthIndicator implements IHealthIndicator {
 }
 ```
 
-Exportez-le sous le nom `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`.
+Exportez-le en tant que `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN`.
 
-## Liste de vérification des conventions de module {#module-conventions-checklist}
+## Liste de contrôle des conventions de module {#module-conventions-checklist}
 
-Lorsque votre module est prêt à être partagé, vérifiez les points suivants :
+Lorsque votre module est prêt à être partagé, vérifiez :
 
 - [ ] `@omnitron-dev/titan` est une `peerDependency` (et non une `dependency`)
-- [ ] La classe du module s'appelle `TitanFooModule` (conforme au nommage officiel)
-- [ ] `forRoot(options)` retourne un `DynamicModule` avec des `providers` /
-  `exports` explicites
+- [ ] La classe du module se nomme `TitanFooModule` (conforme au nommage officiel)
+- [ ] `forRoot(options)` retourne un `DynamicModule` avec des
+  `providers` / `exports` explicites
 - [ ] `forRootAsync(options)` existe si les options peuvent provenir d'un autre module
 - [ ] Chaque export public figure dans `index.ts` ; rien ne fuite via des
   imports profonds
-- [ ] Chaque jeton d'injection de dépendances est typé (`createToken<T>(name)`)
-- [ ] Le service principal est décoré avec `@Injectable()`
-- [ ] Les hooks de cycle de vie (`onInit` / `onDestroy` sur les fournisseurs ;
-  `onStart` / `onStop` sur les classes `@Module`) sont implémentés là où l'état l'exige
-- [ ] L'interface d'options est entièrement documentée avec JSDoc
-- [ ] Le README respecte la structure d'un module officiel
-- [ ] Un indicateur de santé est exporté si le module gère une dépendance externe
+- [ ] Chaque jeton DI est typé (`createToken<T>(name)`)
+- [ ] Le service principal porte `@Injectable()`
+- [ ] Les hooks de cycle de vie (`onInit` / `onDestroy` sur les fournisseurs ; `onStart` /
+  `onStop` sur les classes `@Module`) sont implémentés là où l'état l'exige
+- [ ] L'interface des options est entièrement documentée avec JSDoc
+- [ ] Le README suit la structure d'un module officiel
+- [ ] Un indicateur de santé est exporté si le module possède une dépendance externe
 - [ ] La suite de tests couvre le cas nominal + le cycle de vie + les cas d'erreur
 
 ## Publication {#publishing}
 
-Inspectez le contenu du paquet avant de publier votre propre module.
-Choisissez un registre dont vous contrôlez le scope. Les [lecteurs Omnitron](../../getting-started/package-registry.md#access)
-disposent uniquement d'un accès en téléchargement.
+Inspectez le contenu du paquet avant de publier votre propre module. Choisissez un registre dont vous contrôlez la portée. Les [lecteurs d'Omnitron](../../getting-started/package-registry.md#access) ne disposent que d'un accès en téléchargement.
 
 ```bash
 pnpm build
 npm pack --dry-run
 ```
 
-Pour figurer dans la documentation Titan :
+Pour figurer dans la documentation de Titan :
 
 1. Ajoutez une entrée dans [Modules communautaires](../modules/community.mdx)
-   avec l'URL du paquet et son rôle en une ligne.
-2. Ouvrez une PR sur `omnitron-dev/omni` en mentionnant votre dépôt,
-   l'engagement de maintenance ainsi que des liens vers la documentation
-   et les tests.
+   avec l'URL du paquet + une description en une ligne.
+2. Ouvrez une PR sur `omnitron-dev/omni` en référençant votre dépôt,
+   l'engagement de maintenance et les liens vers la documentation et les tests.
 
 ## Exemple complet — `titan-foo` {#worked-example--complete-titan-foo}
 
@@ -468,7 +455,7 @@ export type {
 export { InjectFoo } from './foo.decorators.js';
 ```
 
-Côté consommateur :
+Consommateur :
 
 ```typescript
 import { TitanFooModule, InjectFoo, type FooService } from '@your-scope/titan-foo';
@@ -489,17 +476,16 @@ class MyService {
 }
 ```
 
-Un consommateur utilisant votre module ne devrait pas pouvoir faire la
-différence entre un module officiel et un module communautaire. C'est le
-niveau d'exigence attendu.
+Un consommateur utilisant votre module ne devrait pas pouvoir faire la différence entre un module
+officiel et un module communautaire. C'est le niveau d'exigence attendu.
 
 ## Voir aussi {#see-also}
 
-- [Système de modules / Définir des modules](./defining-modules.md) — les
-  fondamentaux des modules
-- [Système de modules / Modules dynamiques](./dynamic-modules.md) — les
-  modèles `forRoot` / `forRootAsync`
-- [Modules communautaires](../modules/community.mdx) — comment référencer
+- [Système de modules / Définir des modules](./defining-modules.md) — les fondamentaux
+  des modules
+- [Système de modules / Modules dynamiques](./dynamic-modules.md) —
+  les modèles `forRoot` / `forRootAsync`
+- [Modules communautaires](../modules/community.mdx) — comment enregistrer
   votre module dans le catalogue
 - [Tests / Modules](../testing/modules.md) — écrire des tests pour votre
   module sur lesquels les consommateurs peuvent compter

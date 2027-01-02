@@ -64,10 +64,9 @@ flowchart LR
 | **Pattern** | Canonical development recipe | "service-rpc-module", "preset-infrastructure" |
 | **Gotcha** | Known pitfall + critical warning | "Don't await inside @PostConstruct" |
 | **Spec** | Specification document | "Payments engine spec v0.2" |
-| **Doc** | Long-form markdown | README, CONTRIBUTING, design docs |
+| **CodeChunk** (`chunk`) | Source-code chunk for search/embedding | Extracted file/section snippet |
 
-Each entry has: id, type, name, summary, body, related (cross-
-references), source-location (file + line).
+Queryable `IKnowledgeEntry` records carry: `id`, `kind` (`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`), `module`, `title`, `content`, `tags`, and `tokens` (`filePath` and `line` are stored on `ISymbolDoc`).
 
 ## Per-package configuration — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
@@ -144,8 +143,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -258,26 +257,30 @@ subpaths:
 
 ## Hybrid search {#hybrid-search}
 
-Two indexes per entry:
+Two search paths in `SurrealKbStore.query()`:
 
-| Index | Driver | Use case |
-| ----- | ------ | -------- |
-| **BM25 full-text** | SurrealKV native | Exact / partial name matches; keyword queries |
-| **Semantic embeddings** | Optional (depends on configured model) | Open-ended questions, paraphrases |
+| Search path | Driver | Use case |
+| ----------- | ------ | -------- |
+| **Substring filter** | `string::contains` on `spec`, `symbol`, `gotcha`, `pattern` | Case-insensitive keyword and exact/partial symbol matches |
+| **Semantic embeddings** | Optional HNSW cosine KNN on `spec` (requires `embeddingDimension` on `SurrealKbStore`) | Open-ended questions, paraphrases |
 
-The default query runs both and ranks-combined. Pure-keyword
-queries work without embeddings; semantic-aware queries need an
-embedding model wired up.
+By default, `query()` runs case-insensitive substring matching across `spec`,
+`symbol`, `gotcha`, and `pattern` (not `chunk`), then optionally appends
+deduplicated HNSW cosine-similarity matches from `spec` without combined score
+re-ranking (no BM25 full-text index in `v0.4.48`). Pure-keyword queries work
+without embeddings; semantic matches need both an embedding provider and a
+matching `embeddingDimension` on `SurrealKbStore`.
 
 ### Embedding model setup {#embedding-model-setup}
 
 `KnowledgeBase` defaults to `NullEmbeddingProvider` (no semantic
-vectors). To enable semantic search, pass a real provider — the
-embedding providers live on the `@omnitron-dev/kb/embeddings`
-subpath:
+vectors). To enable semantic search, pass a real provider from
+`@omnitron-dev/kb/embeddings` **and** set `embeddingDimension` on
+`SurrealKbStore` so `store.initialize()` creates the HNSW vector index:
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -285,7 +288,12 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
 Shipped providers: `NullEmbeddingProvider` (default, also exported

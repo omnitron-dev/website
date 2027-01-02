@@ -60,22 +60,23 @@ What each module raises most often:
 
 | Module                | Top errors raised                                       | Count* |
 | --------------------- | ------------------------------------------------------- | :----: |
-| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |   50   |
-| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |   19   |
-| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |   14   |
-| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |   11   |
-| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |   11   |
-| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                |    9   |
+| `titan-lumen`         | badRequest / forbidden / notFound / conflict / internal across docs & live-edit RPCs    |  157   |
+| `titan-pm`            | conflict, timeout, notFound, internal, badRequest, unavailable                          |   49   |
+| `titan-database`      | badRequest, notFound, unavailable, timeout, conflict                                    |   27   |
+| `titan-scheduler`     | notFound, badRequest, timeout, conflict                                                 |   18   |
+| `titan-redis`         | notFound, tooManyRequests, timeout, conflict, badRequest                                |   14   |
+| `titan-health`        | internal, notFound, conflict, badRequest                                                |   10   |
+| `titan-events`        | timeout, badRequest, notFound, internal, tooManyRequests                                |    9   |
 | `titan-discovery`     | conflict (1), badRequest (1)                                                            |    2   |
 | `titan-notifications` | notFound (1)                                                                            |    1   |
-| `titan-auth`          | — (uses bespoke subclasses below)                                                       |    0   |
-| `titan-cache`         | — (uses bespoke subclasses below)                                                       |    0   |
+| `titan-auth`          | internal (session authority, 1), plus bespoke subclasses below                          |    1   |
+| `titan-cache`         | — (throws standard `Error` / `RangeError` instances)                                    |    0   |
 | `titan-lock`          | — (`withLock` throws `Error` when `skipOnLockFailure: false`; tracks via `FailureTracker`) |    0   |
 | `titan-mailer`        | — (bespoke `MailDeliveryError`)                                                         |    0   |
-| `titan-metrics`       | — (records and continues, doesn't throw)                                                |    0   |
+| `titan-metrics`       | — (throws `TypeError` / `RangeError` / `Error` on invalid samples, metric type conflicts, or write failures) |    0   |
 | `titan-ratelimit`     | — (bespoke `RateLimitExceededError`)                                                    |    0   |
 | `titan-storage`       | — (bespoke `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`) |    0   |
-| `titan-telemetry-relay` | — (relays observability; doesn't throw user-visible)                                  |    0   |
+| `titan-telemetry-relay` | — (throws `Error` on identity mismatch in `receive()`, `start()` after `stop()`, invalid buffer/WAL limits, or corrupt WAL records) |    0   |
 
 *Counts are static `throw Errors.X(...)` callsites in source; per-
 request error rate depends entirely on input.
@@ -166,7 +167,7 @@ try {
 | `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Shutdown or lifecycle phase exceeded its deadline |
 | `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Authoritative session or identity store unreachable (`503`) |
 | `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Missing or invalid row-level-security tenant context |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Circular or unsatisfiable DI dependency graph |
+| `@omnitron-dev/titan/utils` | `DependencyGraphError` | `dependencyBatches()` graph validation error (`duplicate-node` / `missing-dependency` / `cycle`); Nexus DI uses `CircularDependencyError` / `DependencyNotFoundError` |
 | `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Classified SMTP/outbox failure (`retryable` boolean; redacted details) |
 | `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Diagnostic alert delivery failed across configured channels |
 | `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Ambiguous or unacknowledged single-attempt S3 PUT or versioned DELETE outcome; reconcile object/version state before retrying or releasing quota |
@@ -215,9 +216,9 @@ try {
 Modules that throw it: `titan-pm` (process not found), `titan-
 scheduler` (job not found), `titan-redis` (key namespace not
 configured), `titan-database` (connection name missing), `titan-
-health` (indicator name missing), `titan-discovery` (node id),
-`titan-events` (history entry), `titan-notifications`
-(template / channel).
+health` (indicator name missing), `titan-events` (history entry),
+`titan-notifications` (template / channel), `titan-lumen` (document /
+draft / review).
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
@@ -251,7 +252,7 @@ Sources: `titan-database` (pool exhausted / connection lost),
 Rate / quota exceeded. Always honour `retryAfter` if provided.
 
 Sources: `titan-events` (subscription quota), `titan-redis`
-(connection backoff).
+(`@RedisRateLimit`).
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
@@ -317,8 +318,10 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-Cross-the-wire serialisation, class identity, and code-based
-routing all work out of the box.
+Across the wire, Netron preserves `TitanError` identity, `error.name`,
+`error.code`, `details`, and own enumerable properties (subclass `instanceof`
+prototypes are not restored on binary/browser deserialization — route on
+`e.code` or `e.name`).
 
 ## Retryability matrix {#retryability-matrix}
 

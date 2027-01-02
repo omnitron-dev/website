@@ -229,7 +229,7 @@ await healthSvc.live();    // LivenessResponse
 await healthSvc.ready();   // ReadinessResponse
 ```
 
-Pass `detailRpcRoles: ['viewer', 'operator', 'admin']` to `forRoot` or return it from the `forRootAsync` factory to protect `check`, `checkIndicator`, `listIndicators`, `uptime` and `isHealthy`. With this policy the anonymous `live` and `ready` probes (and minimal anonymous `check()`) contain only status and the measurement timestamp (`result.timestamp.toISOString()`, preserving cached measurement time rather than response formatting time). Each module registration has its own policy. When the option is omitted, the module keeps its existing public diagnostics. Omnitron sets its control-plane read roles explicitly, including its authenticated service identity.
+Pass `detailRpcRoles: ['viewer', 'operator', 'admin']` to `forRoot` or return it from the `forRootAsync` factory to protect `check`, `checkIndicator`, `listIndicators`, `uptime` and `isHealthy`. With this policy, only `live` and `ready` remain anonymous (`check` rejects anonymous callers): `ready()` (and authorized `check()`) return `result.timestamp.toISOString()` (preserving cached measurement time rather than response formatting time), while `live()` returns `new Date().toISOString()`. Each module registration has its own policy. When the option is omitted, the module keeps its existing public diagnostics. Omnitron sets its control-plane read roles explicitly, including its authenticated service identity.
 
 ## TTL caching {#ttl-caching}
 

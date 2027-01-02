@@ -237,9 +237,9 @@ Provides:
 - `useQuery` / `useMutation` / `useSubscription` /
   `useInfiniteQuery` / `useQueries` / `useService`
 - `<NetronProvider>` / `<MultiBackendProvider>`
-- `<AuthProvider>` + `<AuthGuard>` + `<GuestGuard>` + `useAuth`
+- `<AuthProvider>` + `<AuthGuard>` + `<GuestGuard>` + `useAuth` (exported from `@omnitron-dev/netron-react/auth`)
 - `<NetronDevtools>` (currently a `null`-returning placeholder exported from `@omnitron-dev/netron-react/devtools`)
-- `TestNetronProvider` for testing
+- `TestNetronProvider` for testing (exported from `@omnitron-dev/netron-react/test`)
 
 → Full reference: [netron-react](../frontend/netron/react.md).
 

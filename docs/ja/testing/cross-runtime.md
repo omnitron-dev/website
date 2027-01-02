@@ -3,15 +3,15 @@ sidebar_position: 4
 id: "ja/testing/cross-runtime"
 slug: "/ja/docs/testing/cross-runtime"
 title: "クロスランタイムテスト"
-description: "1 つのテストソースをそのまま Node、Bun、Deno で実行します。"
+description: "Node、Bun、Deno のいずれでも変更なしで動作する単一のテストソース。"
 locale: "ja"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "e9d61808011cf27d"
+canonicalSha256: "4e18ae13042bf415"
 ---
 
 # クロスランタイムテスト {#cross-runtime-testing}
 
-プラットフォームのユーティリティパッケージ（`common`、`cuid`、`eventemitter`、`msgpack`）および Titan 自体は、3 つのランタイムをターゲットとしています。
+コアユーティリティパッケージ（`common`、`eventemitter`、`msgpack`）および Titan 本体は複数のランタイムを対象としています（`common`、`eventemitter`、`titan` は Node 22+、Bun 1.2+、Deno 2.x、`msgpack` は Vitest + Bun）：
 
 | ランタイム | テストランナー |
 | ------- | ----------- |
@@ -19,17 +19,17 @@ canonicalSha256: "e9d61808011cf27d"
 | Bun 1.x | `bun test`（vitest 互換） |
 | Deno 2.x | `Deno.test` |
 
-`@omnitron-dev/testing` のランタイムアダプターを通して記述することで、同じテストソースを 3 つすべてのランタイムで実行できます。
+`@omnitron-dev/testing` のランタイムアダプターを介して記述すれば、同じテストソースを 3 つすべてのランタイムで実行できます。
 
-## なぜクロスランタイムテストを行うのか {#why-bother}
+## なぜクロスランタイムに対応するのか {#why-bother}
 
-| 理由 | 対象 |
+| 理由 | 適用場面 |
 | --- | ---- |
-| TS 機能（デコレーター、トップレベル await、ESM 解決）における**ランタイム間の差異を検出する** | ライブラリの開発者 |
-| Node 固有の前提に依存せずに **Bun 固有のパフォーマンス経路を検証する** | パフォーマンスが重要なコード |
-| **Deno のパーミッションモデル上で実行し**、暗黙的なファイルやネットワークへのアクセスを表面化させる | セキュリティが重要なコード |
+| TS 機能（デコレーター、トップレベル await、ESM 解決）における**ランタイム間の差異を検出する** | ライブラリ作成者 |
+| Node 専用の前提に依存せずに **Bun 固有のパフォーマンスパスを検証する** | パフォーマンスが重要なコード |
+| **Deno のパーミッションモデル上で実行**し、暗黙的なファイル・ネットワークアクセスを表面化させる | セキュリティが重要なコード |
 
-アプリケーションコード（Node 上のみで動作する Titan アプリ）であれば、1 つのランタイムで十分です。一方、3 つすべてから利用される**ライブラリ**にとっては、クロスランタイムのテスト層がセーフティネットとなります。
+アプリケーションコード（Node のみで動作する Titan アプリなど）であれば、1 つのランタイムで十分です。3 つすべてで利用される**ライブラリ**においては、クロスランタイムテスト層がセーフティネットとなります。
 
 ## アダプター {#the-adapter}
 
@@ -57,7 +57,7 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` は `'node' | 'bun' | 'deno'` のいずれかであり、まれに必要なランタイム固有のアサーションに便利です。
+`RUNTIME` は `'node' | 'bun' | 'deno'` のいずれかであり、まれに必要なランタイム固有のアサーションに役立ちます：
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -71,9 +71,9 @@ t.test('uses correct platform API', () => {
 });
 ```
 
-## スイートの実行 {#running-the-suite}
+## テストスイートの実行 {#running-the-suite}
 
-同じファイルに対して 3 つのコマンドを実行します。
+同じファイルを 3 つのコマンドで実行します：
 
 ```bash
 # Node + Vitest:
@@ -86,7 +86,7 @@ bun test test/cross.test.ts
 deno test --allow-read --allow-write --allow-env test/cross.test.ts
 ```
 
-CI では 3 つすべてを実行します。
+CI では 3 つすべてを実行します：
 
 ```yaml
 # .github/workflows/test.yml
@@ -97,45 +97,45 @@ matrix:
     - { runtime: 'deno', cmd: 'deno test --allow-all' }
 ```
 
-3 つすべてでパスするテストは移植性があります。
+3 つすべてで合格するテストはポータブルです。
 
 ## よくある落とし穴 {#common-pitfalls}
 
 ### ESM 解決 {#esm-resolution}
 
-Node、Bun、Deno はいずれも ESM をサポートしていますが、細かな違いがあります。
+Node、Bun、Deno はいずれも ESM をサポートしていますが、細かな違いがあります：
 
 | 機能 | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
 | `node:` プレフィックス | 必須 | 任意 | 必須 |
 | `npm:` プレフィックス | 該当なし | 該当なし | npm に必須 |
-| TypeScript の直接実行 | フラグ指定で対応 | 対応 | 対応 |
+| TypeScript の直接実行 | フラグが必要 | 対応 | 対応 |
 | トップレベル await | 対応 | 対応 | 対応 |
 
-組み込みモジュールには常に `node:` プレフィックス付きのインポートを使用してください。
+組み込みモジュールには `node:` プレフィックス付きのインポートを徹底してください：
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-裸の `'path'` は避けてください。Node と Bun では動作しますが、Deno では失敗します。
+プレフィックスなしの `'path'` は避けてください — Node と Bun では動作しますが、Deno では失敗します。
 
-### ファイルシステムアクセス {#file-system-access}
+### ファイルシステムへのアクセス {#file-system-access}
 
-Deno では明示的な `--allow-read` / `--allow-write` が必要です。ファイルシステムにアクセスするテストには以下が必要です。
+Deno では明示的な `--allow-read` / `--allow-write` が必要です。ファイルシステムにアクセスするテストには以下が必要です：
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-あるいはスコープを限定します。
+またはスコープを指定します：
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
 ```
 
-Node と Bun には同等の仕組みがなく、常に許可されます。
+Node と Bun にはこれに相当するものがなく、常に許可されます。
 
 ### プロセス / 環境変数 {#process--environment}
 
@@ -149,9 +149,9 @@ env.NODE_ENV ??= 'test';     // assignment works
 
 Deno で `process.env` を読み取るには `--allow-env` が必要です。
 
-### Performance API {#performance-apis}
+### パフォーマンス API {#performance-apis}
 
-`performance.now()` は 3 つすべてで動作しますが、`process.hrtime` は Node 専用です。クロスランタイムの計測には `performance` を使用してください。
+`performance.now()` は 3 つすべてで動作しますが、`process.hrtime` は Node 専用です。クロスランタイムの時間計測には `performance` を使用してください：
 
 ```typescript
 const start = performance.now();
@@ -159,18 +159,18 @@ await work();
 const elapsed = performance.now() - start;
 ```
 
-### Crypto {#crypto}
+### 暗号（Crypto） {#crypto}
 
 ```typescript
 import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto がすべてのランタイムで共通して使える手段です。
+Web Crypto がどのランタイムでも使える共通の手段です。
 
 ## 条件付きスキップ {#conditional-skips}
 
-Deno ランタイムアダプターは、`.skip` や `.skipIf` メソッドを持たないプレーンな関数として `t.test` をエクスポートします。スイートの Node、Bun、Deno 間での移植性を保つため、ランタイム固有のテストは登録前またはテスト本体内で `RUNTIME` を使ってガードしてください。
+Deno ランタイムアダプターは `t.test` を `.skip` や `.skipIf` メソッドを持たない通常の関数としてエクスポートします。テストスイートを Node、Bun、Deno 間でポータブルに保つには、テストの登録前またはテスト本体内で `RUNTIME` を使ってランタイム固有のテストをガードしてください：
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -189,7 +189,7 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-特定のランタイムを除外する**理由**をコメントに明記してください。説明のないスキップは時間とともに形骸化してしまいます。
+特定のランタイムを除外する**理由**をコメントに明記してください。説明のないスキップは時間とともに陳腐化します。
 
 ## スイートレベルの設定 {#suite-level-configuration}
 
@@ -255,31 +255,31 @@ console.log(RUNTIME, {
 });
 ```
 
-単一回の実行や平均値ではなく、パーセンタイルで比較してください。1 回のスケジューリング遅延は平均値を動かしますが中央値は動かしません。高負荷なマシン上では、それがコード自体を計測しているのかホスト環境を計測しているのかの違いになります。3 つのランタイムすべてを実行して比較してみてください。通常、純粋な JS 処理は Bun が優れており、エコシステムの成熟度は Node、起動時間は Deno が優れています。
+単一回の実行結果や平均値ではなく、パーセンタイルを比較してください。1 回のスケジューリング遅延は平均値を動かしますが中央値は動かしません。高負荷なマシン上では、それがコード自体を計測しているのかホストの負荷を計測しているのかの違いになります。3 つすべてのランタイムを実行して比較してください — 通常、純粋な JS 処理では Bun が優れ、エコシステムの成熟度では Node が優れ、起動時間では Deno が優れています。
 
 ## プラットフォーム自体での活用箇所 {#where-the-platform-itself-uses-this}
 
-ユーティリティパッケージ（`common`、`cuid`、`eventemitter`、`msgpack`）は、CI マトリックス全体で `test/*.spec.ts`（および `common` と `eventemitter` の `test/runtime/{bun,deno}-all.test.ts`）を通じてクロスランタイムテストスイートを実行しています。
+`v0.4.48` では、クロスランタイムテストランナーは `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` および `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）、および `msgpack`（Vitest + `bun test`、Deno スイートなし）に配置されています。
 
-Titan と Omnitron は Node のみをターゲットとしています（ランタイム部分では Bun と Deno でも動作しますが、デーモンが Node の `child_process` モデルを前提としています）。
+Titan は Node 22+ と Bun 1.2+ 向けに `engines` を宣言しています（Bun および Deno ランタイムスイートを含む）。一方、Omnitron デーモンは Node 専用です（Node の `child_process` とスーパービジョンモデルを前提としています）。
 
 ## ベストプラクティス {#best-practices}
 
-- ライブラリパッケージでは**クロスランタイムをデフォルトにする**。
-- アプリが明示的に Bun や Deno をターゲットにしない限り、アプリケーションコードは **Node 専用**とする。
-- 組み込みモジュールにはどこでも **`node:` プレフィックスを使用する**。
-- 両方が存在する場合は、Node 固有の API よりも **Web 標準**（Web Crypto、`fetch`、`performance`、`URL`）を優先する。
-- スキップする場合は `// skipIf bun: reason` のように**理由をドキュメント化する**。
+- ライブラリパッケージでは**デフォルトでクロスランタイム対応にする**。
+- アプリが明示的に Bun/Deno を対象としていない限り、アプリケーションコードは **Node 専用**にする。
+- 組み込みモジュールには**どこでも `node:` プレフィックスを使用する**。
+- 両方が存在する場合、Node 固有の API よりも **Web 標準**（Web Crypto、`fetch`、`performance`、`URL`）を優先する。
+- `// skipIf bun: reason` の形式で**スキップの理由を文書化する**。
 
 ## アンチパターン {#anti-patterns}
 
-- 移植性があるべきテスト内での **`process.platform === 'darwin'` チェック**。プラットフォーム固有のロジックはテスト対象のモジュール側へ押し出し、テストでは汎用的に振る舞いをアサートしてください。
-- スキップガードなしの**クロスランタイムテストにおける Bun 専用 API の使用** — Node 上での隠れた失敗につながります。
-- **`__dirname` / `__filename` の使用**。代わりに `fileURLToPath(import.meta.url)` に置き換えてください。
+- ポータブルであるべきテスト内での **`process.platform === 'darwin'`** チェック。プラットフォーム固有のロジックはテスト対象のモジュール側へ押し出し、テストでは汎用的に振る舞いをアサートしてください。
+- スキップガードなしで**クロスランタイムテストに Bun 専用 API を使用する**こと — Node 上で隠れた失敗を引き起こします。
+- **`__dirname` / `__filename`。** 代わりに `fileURLToPath(import.meta.url)` を使用してください。
 
 ## 関連項目 {#see-also}
 
 - [テストの概要](./index.md)
-- [testing パッケージ](./testing-package.md) — アダプター API
+- [Testing パッケージ](./testing-package.md) — アダプター API
 - [Bun ドキュメント](https://bun.sh/docs/cli/test)
 - [Deno テストドキュメント](https://docs.deno.com/runtime/manual/basics/testing/)

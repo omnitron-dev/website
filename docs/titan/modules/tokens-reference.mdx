@@ -149,7 +149,7 @@ tokens are generated from the repository class name. See the
 | -------------------------------- | ----------------------------- |
 | `LOCK_SERVICE_TOKEN`             | `IDistributedLockService`     |
 | `LOCK_OPTIONS_TOKEN`             | `ILockModuleOptions`          |
-| `LOCK_REDIS_TOKEN`               | `IRedisClient` (named Redis override) |
+| `LOCK_REDIS_TOKEN`               | `Token<unknown>` (named `IRedisClient` override from `@omnitron-dev/titan-redis`) |
 
 ### `titan-lumen` {#titan-lumen}
 
@@ -256,10 +256,10 @@ import { getRedisClientToken, type IRedisClient }
 | --------------------------------------- | ----------------------------- |
 | `SCHEDULER_SERVICE_TOKEN`               | `SchedulerService`            |
 | `SCHEDULER_CONFIG_TOKEN`                | `ISchedulerConfig`            |
-| `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry`           |
-| `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor`           |
+| `SCHEDULER_REGISTRY_TOKEN`              | `SchedulerRegistry` *(internal, not exported from package root)* |
+| `SCHEDULER_EXECUTOR_TOKEN`              | `SchedulerExecutor` *(internal, not exported by package or module)* |
 | `SCHEDULER_PERSISTENCE_TOKEN`           | `SchedulerPersistence` / `IPersistenceProvider` |
-| `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery`          |
+| `SCHEDULER_DISCOVERY_TOKEN`             | `SchedulerDiscovery` *(internal, not exported by package or module)* |
 | `SCHEDULER_METRICS_TOKEN`               | `SchedulerMetricsService`     |
 | `SCHEDULER_LISTENERS_TOKEN`             | `IJobListener[]`              |
 | `SCHEDULER_LOCK_TOKEN`                  | `ISchedulerLockProvider`      |
@@ -272,8 +272,11 @@ container as a `useValue` provider if you want DI-style injection.
 
 ## Importing tokens — the convention {#importing-tokens--the-convention}
 
-Every module exports both the token and its type from the package
-root so you can pull them in one line:
+For public service tokens, modules generally export both the token and its
+service type from the package root so you can pull them in one line (tokens
+whose backing type lives in a peer package or an internal class — such as
+`LOCK_REDIS_TOKEN`, `SCHEDULER_EXECUTOR_TOKEN`, or Redis/event emitter
+primitives — import their type from the owning package instead):
 
 ```typescript
 import {

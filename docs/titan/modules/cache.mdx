@@ -80,13 +80,16 @@ can be treated as misses or ignored by mutation operations.
 ### Async configuration {#async-configuration}
 
 ```typescript
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanCacheModule } from '@omnitron-dev/titan-cache';
+
 TitanCacheModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     multiTier: config.get('cache.multiTier'),
     l1: { maxSize: config.get('cache.l1.size'), ttl: config.get('cache.l1.ttl') },
     l2: { client: redisAdapter, ttl: config.get('cache.l2.ttl') },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -102,14 +105,14 @@ TitanCacheModule.forRootAsync({
 | `evictionPolicy`        | `'lru' \| 'lfu'` implemented; other declared values select LRU                             | `'lru'`       |
 | `enableStats`           | `boolean`                                                                   | `true`        |
 | `statsInterval`         | `number` (ms — declared as `NOT IMPLEMENTED` in `v0.4.48`)                  | —             |
-| `partitions`            | `ICachePartition[]`                                                         | —             |
+| `partitions`            | `ICachePartition[]` — declared option; not consumed by the module (use `cache.partition(name)` at runtime) | —             |
 | `warmingStrategies`     | `ICacheWarmingStrategy[]` — declared option; not automatically run                                                   | —             |
 | `useWeakRef`            | `boolean`                                                                   | `false`       |
 | `compressionThreshold`  | `number` (bytes)                                                            | `1_024`       |
 | `compressionAlgorithm`  | `'none' \| 'gzip' \| 'deflate' \| 'brotli'`; declared `lz4` currently uses deflate                        | `'none'`      |
 | `ttlCleanupInterval`    | `number` (ms — wheel-timer bucket size)                                     | —             |
 | `wheelTimerBuckets`     | `number`                                                                    | —             |
-| `staleWhileRevalidate`  | `number` — declared as `NOT IMPLEMENTED` (along with `ICacheGetOptions.onExpire` and `IMultiTierCacheOptions.readStrategy`) | — |
+| `staleWhileRevalidate`  | `number` — declared as `NOT IMPLEMENTED` (along with `ICacheSetOptions.onExpire` and `MultiTierCacheOptions.readStrategy`) | — |
 | `backgroundRefresh`     | `boolean` — declared but not consumed                                                                   | —             |
 | `isGlobal`              | `boolean`                                                                   | `false`       |
 
@@ -363,7 +366,7 @@ await tenantUsers.get('u_42');     // isolated from other tenants
 
 ```typescript
 const stats = users.getStats();
-// { hits, misses, hitRate, size, bytes, evictions, ... }
+// { hits, misses, hitRate, size, memoryUsage, evictions, ... }
 ```
 
 Per-cache and global. Reset with `resetStats()` after a warmup or

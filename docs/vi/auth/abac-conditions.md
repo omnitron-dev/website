@@ -3,22 +3,23 @@ sidebar_position: 3
 id: "vi/auth/abac-conditions"
 slug: "/vi/docs/auth/abac-conditions"
 title: "Điều kiện ABAC"
-description: "Đánh giá các chính sách truy cập theo ngữ cảnh (khung thời gian, quy tắc IP, giới hạn tốc độ, cờ tính năng và vị từ tùy chỉnh) với PolicyEngine và @Auth."
+description: "Đánh giá các chính sách truy cập theo ngữ cảnh (khung thời gian, quy tắc IP, giới hạn tốc độ, feature flag và các vị từ tùy chỉnh) bằng PolicyEngine và @Auth."
 locale: "vi"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "3577fdc22ccf1124"
+canonicalSha256: "43d18f5ca41e9ca1"
 ---
 
 # Điều kiện ABAC {#abac-conditions}
 
-`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` và `@Auth({ policies })`
-được triển khai và thực thi trong `@omnitron-dev/titan/netron/auth`. Khi việc
-kiểm tra vai trò + quyền là chưa đủ — tức quyền truy cập còn phụ thuộc vào
-**thời điểm**, **vị trí**, hoặc **mức độ xác thực gần đây** của bên gọi —
-hãy đăng ký một chính sách ABAC tích hợp sẵn hoặc tùy chỉnh trên `PolicyEngine`.
+`PolicyEngine`, `PolicyDefinition` và `BuiltInPolicies` được triển khai trong
+`@omnitron-dev/titan/netron/auth`, trong khi các decorator `@Auth`, `@Public` và `@Service`
+đến từ `@omnitron-dev/titan/decorators`. Khi việc kiểm tra vai trò
+và quyền hạn là chưa đủ — khi quyền truy cập còn phụ thuộc vào **thời điểm**,
+**vị trí** hoặc **mức độ xác thực gần đây** của bên gọi — hãy đăng ký một
+chính sách ABAC tích hợp sẵn hoặc tùy chỉnh trên `PolicyEngine`.
 
-`PolicyDefinition` là một hàm bất đồng bộ, có đặt tên, không gây tác dụng phụ,
-nhận vào `ExecutionContext` của yêu cầu và trả về một `PolicyDecision`.
+Một `PolicyDefinition` là một hàm bất đồng bộ, có tên, không gây tác dụng phụ,
+nhận vào `ExecutionContext` của request và trả về một `PolicyDecision`.
 
 ```ts
 interface PolicyDefinition {
@@ -40,32 +41,32 @@ interface PolicyDecision {
 
 ## Chính sách tích hợp sẵn {#built-in-policies}
 
-`BuiltInPolicies` cung cấp sẵn các mẫu phổ biến:
+`BuiltInPolicies` cung cấp sẵn các dạng chính sách phổ biến:
 
 | Factory                                          | Tên chính sách được tạo / mục đích                             |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                   | Từ chối bên gọi ẩn danh                                        |
-| `requireRole(role)`                               | Yêu cầu một vai trò đơn lẻ                                     |
+| `requireAuth()`                                   | Từ chối các bên gọi ẩn danh                                    |
+| `requireRole(role)`                               | Yêu cầu một vai trò duy nhất                                   |
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Kết hợp nhiều vai trò                                          |
-| `requirePermission(perm)`                         | Yêu cầu một quyền đơn lẻ (hỗ trợ wildcard)                     |
-| `requireAnyPermission([…])`                       | Bất kỳ quyền nào trong danh sách                               |
-| `requirePermissionPattern(pattern)`               | Khớp quyền của bên gọi theo mẫu glob/regex                     |
-| `requireResourceOwner()`                          | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`              | Khung thời gian trong ngày (`cacheable: false`)                |
+| `requirePermission(perm)`                         | Yêu cầu một quyền duy nhất (hỗ trợ wildcard)                   |
+| `requireAnyPermission([…])`                       | Khớp bất kỳ quyền nào trong danh sách                          |
+| `requirePermissionPattern(pattern)`               | Khớp quyền của bên gọi theo wildcard phân đoạn `*` phân tách bằng dấu hai chấm (`[^:]*`, tối đa 5 wildcard; các ký tự đặc biệt của regex được escape) |
+| `requireResourceOwner()`                          | `auth.userId === resource.owner` (chỉ dùng với `ExecutionContext` thủ công qua `policyEngine.evaluate()` — Netron RPC không điền `context.resource`) |
+| `requireTimeWindow(start, end, tz?)`              | Khung giờ trong ngày (`cacheable: false`)                      |
 | `requireBusinessHours(config)`                    | Khung ngày và giờ làm việc (`cacheable: false`)                |
-| `requireIP([…])` / `blockIP([…])`                 | Danh sách cho phép IP (`ip:whitelist:...`) / chặn IP (`ip:blacklist:...`) |
-| `requireIPRange(cidr)`                            | Cho phép bên gọi nằm trong một khối CIDR                       |
-| `requireAttribute(path, value)`                   | Khớp đường dẫn dạng dấu chấm tùy ý trên `ExecutionContext` (ví dụ `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`    | Phạm vi OAuth2/OIDC                                            |
+| `requireIP([…])` / `blockIP([…])`                 | Danh sách IP cho phép (`ip:whitelist:...`) / chặn (`ip:blacklist:...`) |
+| `requireIPRange(cidr)`                            | Cho phép các bên gọi nằm trong một dải CIDR                    |
+| `requireAttribute(path, value)`                   | Khớp đường dẫn dạng dấu chấm bất kỳ trên `ExecutionContext` (ví dụ: `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`    | Scope của OAuth2/OIDC                                          |
 | `rateLimit(maxRequests, windowMs)`                | Giới hạn tốc độ trong bộ nhớ theo từng bên gọi (`cacheable: false`) |
-| `requireRateLimit(logger, config)`                | Giới hạn tốc độ có thể cấu hình gắn với logger (`cacheable: false`) |
-| `requireTenantIsolation()`                        | Bất biến đa tenant: tenant của tác nhân === tenant của tài nguyên |
-| `requireEnvironment(env)`                         | Chỉ cho phép trong một môi trường triển khai cụ thể            |
-| `requireFeatureFlag(flag, enabled?)`              | Kiểm soát sau một cờ tính năng (`feature:<flag>:<enabled>`)    |
+| `requireRateLimit(logger, config)`                | Giới hạn tốc độ có thể cấu hình dựa trên logger (`cacheable: false`) |
+| `requireTenantIsolation()`                        | Bất biến đa tenant: tenant của actor === tenant của resource (chỉ dùng với `ExecutionContext` thủ công qua `policyEngine.evaluate()` — Netron RPC không điền `context.resource`) |
+| `requireEnvironment(env)`                         | Chỉ cho phép trong một môi trường triển khai cụ thể (chỉ dùng với `ExecutionContext` thủ công qua `policyEngine.evaluate()` — Netron RPC không điền `context.environment.env`) |
+| `requireFeatureFlag(flag, enabled?)`              | Kiểm soát truy cập theo feature flag (`feature:<flag>:<enabled>`) |
 
 ## Chính sách tùy chỉnh {#custom-policies}
 
-Chính sách tùy chỉnh là một đối tượng thuần — hãy đăng ký nó trên
+Chính sách tùy chỉnh là một đối tượng thuần (plain object) — hãy đăng ký nó trên
 PolicyEngine và tham chiếu theo tên từ `@Auth`:
 
 ```ts
@@ -95,7 +96,10 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
 // app bootstrap
 policyEngine.registerPolicy(requireRecentMfa(300));
 
+// Import `Auth`, `Public`, `Service` from '@omnitron-dev/titan/decorators'
+@Service('transfers@1.0.0')
 class Transfers {
+  @Public()
   @Auth({ policies: ['recent-mfa:300s'] })
   async transferLargeAmount(request: TransferRequest) {
     return ledger.submit(request);
@@ -116,8 +120,11 @@ class Transfers {
 // (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
 @Auth({ policies: ['ip:blacklist:203.0.113.10'] })
 
-// NOT — negate an allow-policy (e.g. deny in production)
-@Auth({ policies: { not: 'env:production' } })
+// NOT — negate an allow-policy built from Netron-populated fields
+// (Do NOT use `env:*`, `requireResourceOwner()`, or `requireTenantIsolation()` directly in `@Auth`:
+// Netron RPC does not populate `context.environment.env` or `context.resource`, so `{ not: 'env:production' }`
+// would evaluate to allowed everywhere, including in production.)
+@Auth({ policies: { not: 'role:guest' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -131,32 +138,32 @@ class Transfers {
 ```
 
 > **Đặt `cacheable: false` cho các chính sách tùy chỉnh nhạy cảm với thời gian và tần suất.**
-> Mặc định `PolicyEngine` lưu cache quyết định chính sách trong 60 giây trừ khi
+> `PolicyEngine` mặc định lưu cache các quyết định chính sách trong 60 giây trừ khi
 > `policy.cacheable === false`. Các factory khung thời gian và giới hạn tốc độ tích hợp sẵn
-> tự động đặt `cacheable: false`; nếu bỏ sót thuộc tính này trên chính sách MFA nâng cao hoặc
-> chính sách giới hạn thời gian tùy chỉnh, một lượt kiểm tra đã hết hạn vẫn có thể tiếp tục vượt qua tới 60 giây.
+> tự động đặt `cacheable: false`; nếu bỏ sót thuộc tính này trên chính sách step-up MFA tùy chỉnh hoặc
+> chính sách giới hạn thời gian, một kiểm tra đã hết hạn vẫn có thể tiếp tục hợp lệ trong tối đa 60 giây.
 
-`or` / `evaluateAny` thực thi tuần tự và ngắt mạch ngay khi có một nhánh cho phép;
+`or` / `evaluateAny` thực hiện short-circuit tuần tự ngay khi có một nhánh cho phép;
 `and` / `evaluateAll` chạy đồng thời tất cả các nhánh qua `Promise.all` (**không**
-ngắt mạch).
+short-circuit).
 
 ## Ngữ nghĩa khi thất bại {#failure-semantics}
 
 `enforceMethodAuthorization` khởi tạo một `TitanError` (`ErrorCode.FORBIDDEN`)
-có `message` là `PolicyDecision.reason || 'Access denied by policy'`, và lớp
-vận chuyển HTTP tuần tự hóa trực tiếp thông báo đó vào phản hồi JSON HTTP `403`.
-Hãy giữ `PolicyDecision.reason` chung chung và an toàn cho bên gọi — không bao giờ đưa
-thông tin chẩn đoán nội bộ, dấu thời gian, ngưỡng bí mật hay trạng thái tài khoản vào
-`reason`. Hãy đặt chi tiết chỉ dành cho người vận hành vào `PolicyDecision.metadata` và
+có `message` là `PolicyDecision.reason || 'Access denied by policy'`, và
+tầng truyền tải HTTP tuần tự hóa trực tiếp thông điệp đó vào phản hồi JSON HTTP `403`.
+Hãy giữ `PolicyDecision.reason` ở mức chung và an toàn cho bên gọi — không bao giờ đưa
+thông tin chẩn đoán nội bộ, dấu thời gian, ngưỡng bí mật hoặc trạng thái tài khoản vào
+`reason`. Đặt các chi tiết chỉ dành cho người vận hành vào `PolicyDecision.metadata` và
 nhật ký kiểm toán của bạn (xem [Nhật ký kiểm toán](./audit-trail.md)).
 
-## Cấu hình theo từng lời gọi {#per-call-configuration}
+## Cấu hình cho từng lệnh gọi {#per-call-configuration}
 
-Một số chính sách tích hợp sẵn nhận các tham số riêng cho điểm kiểm soát đó.
-`@Auth({ policies })` phân giải **các chuỗi tên chính sách** dựa trên bộ đăng ký
-của `PolicyEngine` — nó không chấp nhận đối tượng chính sách nội tuyến — vì vậy
-hãy đăng ký factory đã truyền tham số một lần khi khởi động, sau đó tham chiếu nó
-bằng tên mà factory tạo ra:
+Một số chính sách tích hợp sẵn nhận các tham số riêng cho từng cổng kiểm tra.
+`@Auth({ policies })` phân giải **các chuỗi tên chính sách** dựa trên
+registry của `PolicyEngine` — nó không chấp nhận các đối tượng chính sách inline —
+vì vậy hãy đăng ký factory có tham số một lần khi khởi động (bootstrap),
+sau đó tham chiếu nó bằng tên mà factory đó tạo ra:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -176,15 +183,16 @@ policyEngine.registerPolicies([
 })
 ```
 
-Mỗi factory suy ra `name` của nó một cách tất định từ các đối số
-(xem mã nguồn `BuiltInPolicies`), nhờ đó thực thể đã đăng ký và tham chiếu
-trong `@Auth` luôn đồng bộ với nhau.
+Mỗi factory suy ra `name` của nó một cách xác định từ các đối số
+truyền vào (xem mã nguồn `BuiltInPolicies`), nhờ đó instance đã đăng ký
+và tham chiếu trong `@Auth` luôn đồng bộ với nhau.
 
 ## Xem thêm {#see-also}
 
-- [Quyền hạn](./permissions.md) — cơ chế kiểm soát chỉ dựa trên quyền đơn giản hơn,
-  đáp ứng khoảng ~80% các trường hợp.
-- [Ghi đè theo từng người dùng](./overrides.md) — các quyền cấp bổ sung bên trên
-  những quyền được suy ra từ vai trò.
-- [Nhật ký kiểm toán](./audit-trail.md) — mọi quyết định chính sách đều được
-  ghi nhật ký kiểm toán kèm lý do từ chối.
+- [Quyền hạn](./permissions.md) — cơ chế kiểm tra chỉ dựa trên quyền đơn giản hơn,
+  đáp ứng khoảng 80% trường hợp.
+- [Ghi đè theo người dùng](./overrides.md) — cấp bổ sung quyền trên nền
+  các quyền suy ra từ vai trò.
+- [Nhật ký kiểm toán](./audit-trail.md) — các quyết định chính sách được
+  ghi nhật ký kiểm toán qua `auditLogger.logAuth(...)` (bao gồm lý do từ chối)
+  khi một instance `AuditLogger` được cung cấp cho `PolicyEngine`.

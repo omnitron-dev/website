@@ -2,31 +2,32 @@
 id: "zh/titan/modules/lock"
 slug: "/zh/docs/titan/modules/lock"
 title: "titan-lock 分布式锁"
-description: "获取、续期并释放基于 Redis 的分布式锁，并处理所有权丢失问题。"
+description: "获取、续期和释放基于 Redis 的分布式锁，并处理所有权丢失。"
 locale: "zh"
 canonicalId: "titan/modules/lock"
-canonicalSha256: "87bb0c75e7752b1e"
+canonicalSha256: "57de86c405847f8c"
 ---
 
-# titan-lock 分布式锁 {#titan-lock}
+# titan-lock {#titan-lock}
 
-<span class="module-badge">官方模块 · @omnitron-dev/titan-lock</span>
+<span class="module-badge">官方 · @omnitron-dev/titan-lock</span>
 
-基于 Redis 实现的分布式锁，支持 UUIDv7 持有者标识、基于 Lua 脚本的原子性比较并删除（compare-and-delete）释放机制、带自动续期的 TTL 租约、支持线性退避的可配置重试，以及按操作维度追踪失败以在持续竞争时抑制日志刷屏。（`LockModule` 作为 `TitanLockModule` 的别名导出。）
+基于 Redis 的分布式锁，支持 UUIDv7 所有权标识、基于 Lua 脚本的原子比较并删除释放、带自动续期的 TTL 租约、可配置的线性退避重试，以及按操作粒度的失败追踪（用于在持续锁竞争期间抑制日志刷屏）。
+（`LockModule` 作为 `TitanLockModule` 的别名导出。）
 
-需要依赖 [`titan-redis`](./redis.mdx)（对等依赖，peer dependency）。
+依赖 [`titan-redis`](./redis.mdx)（对等依赖）。
 
 ```bash
 pnpm add @omnitron-dev/titan-lock @omnitron-dev/titan-redis
 ```
 
-在进程暂停或网络分区期间，Redis 租约仍可能过期。续期和 UUID 所有权校验可以避免部分竞态条件，但无法隔离外部写入或保证精确一次（exactly-once）的副作用。若存在此类需求，请使用事务幂等性或存储层 fencing token 机制。此外，模块未提供在关闭时释放所有未完成锁的关闭钩子（shutdown hook）。
+Redis 租约可能在进程暂停或网络分区期间过期。续期和 UUID 所有权可以防止部分竞态条件，但无法隔离（fence）外部写入，也不能保证精确一次（exactly-once）语义。对于此类需求，请使用事务幂等性或存储栅栏（fencing）。该模块没有在关闭时自动释放所有未释放锁的钩子。
 
 ## 适用场景 {#when-you-need-it}
 
-- **跨集群的租约协调任务** — 多个 Pod 运行相同的调度器时，确保同一次调度仅由其中一个实例执行。
-- **跨进程临界区保护** — 写入支付记录、排空队列或分配唯一资源。
-- **协调数据库迁移** — 确保同一时刻只有一个 Pod 执行架构升级。
+- **跨集群的租约协调任务** — 多个 Pod 运行相同的调度器；同一轮调度只应由其中一个执行。
+- **跨进程临界区** — 写入支付记录、排空队列、分配唯一资源。
+- **协调迁移** — 仅由一个 Pod 执行数据库结构（schema）升级。
 
 ## 快速开始 {#quickstart}
 
@@ -51,28 +52,31 @@ class AppModule {}
 异步配置：
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+
 TitanLockModule.forRootAsync({
   imports:    [ConfigModule],
   useFactory: (config: ConfigService) => ({
     defaultTtl:        config.get('locks.ttl'),
     redisClientName:   config.get('locks.redisNamespace'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
 ## `ILockModuleOptions` {#ilockmoduleoptions}
 
-| 选项                | 类型            | 默认值   |
-| ------------------- | --------------- | -------- |
-| `defaultTtl`        | `number`（毫秒） | `30_000` |
-| `keyPrefix`         | `string`        | `'lock'` |
-| `defaultRetries`    | `number`        | `3`      |
-| `defaultRetryDelay` | `number`（毫秒） | `100`    |
-| `redisClientName`   | `string`        | —        |
-| `isGlobal`          | `boolean`       | `false`  |
+| 选项 | 类型 | 默认值 |
+| --- | --- | --- |
+| `defaultTtl` | `number`（毫秒） | `30_000` |
+| `keyPrefix` | `string` | `'lock'` |
+| `defaultRetries` | `number` | `3` |
+| `defaultRetryDelay` | `number`（毫秒） | `100` |
+| `redisClientName` | `string` | — |
+| `isGlobal` | `boolean` | `false` |
 
-## `DistributedLockService` — 核心 API {#distributedlockservice--the-api}
+## `DistributedLockService` — API 参考 {#distributedlockservice--the-api}
 
 ```typescript
 import { DistributedLockService, LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -90,17 +94,17 @@ class BillingService {
 }
 ```
 
-### 底层方法 — 显式获取与释放 {#low-level--explicit-acquire--release}
+### 底层接口 — 显式获取与释放 {#low-level--explicit-acquire--release}
 
-| 方法                                                | 返回值                | 用途                                                      |
-| --------------------------------------------------- | --------------------- | --------------------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | 成功时返回锁 ID（UUIDv7）；若锁已被持有则返回 `null`      |
-| `releaseLock(key, lockId)`                          | `boolean`             | 释放成功返回 `true`；非当前持有者返回 `false`             |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | 续期成功返回 `true`；非当前持有者返回 `false`             |
-| `isLocked(key)`                                     | `boolean`             | 建议性检查 — 当发生 Redis 错误时返回 `false`              |
-| `getLockTtl(key)`                                   | `number`（毫秒）      | 建议性剩余 TTL；`-1` 表示永不过期，`-2` 表示不存在或发生 Redis 错误 |
+| 方法 | 返回值 | 用途 |
+| --- | --- | --- |
+| `acquireLock(key, ttlMs)` | `Promise<string \| null>` | 成功时返回锁 ID（UUIDv7）；若锁已被持有则返回 `null` |
+| `releaseLock(key, lockId)` | `Promise<boolean>` | 成功释放返回 `true`；若非当前持有者则返回 `false` |
+| `extendLock(key, lockId, ttlMs)` | `Promise<boolean>` | 成功续期返回 `true`；若非当前持有者则返回 `false` |
+| `isLocked(key)` | `Promise<boolean>` | 建议性检查 — 发生 Redis 错误时返回 `false` |
+| `getLockTtl(key)` | `Promise<number>`（毫秒） | 建议性剩余 TTL；`-1` 表示永不过期，`-2` 表示键不存在或发生 Redis 错误 |
 
-当发生 Redis 错误时，`acquireLock()` 和 `withLock()` 会采用故障关闭（fail-closed）策略，而 `isLocked()`（返回 `false`）和 `getLockTtl()`（返回 `-2`）出于建议性检查的目的采用故障开放（fail-open）策略——切勿将 `if (!(await isLocked(k)))` 用作互斥检查条件。
+`acquireLock()` 和 `withLock()` 在发生 Redis 错误时采用失效关闭（fail closed）策略，而 `isLocked()`（返回 `false`）和 `getLockTtl()`（返回 `-2`）作为建议性检查则采用失效开放（fail open）策略——切勿将 `if (!(await isLocked(k)))` 用作互斥检查。
 
 ```typescript
 const lockId = await this.locks.acquireLock('jobs:cleanup', 60_000);
@@ -118,7 +122,7 @@ try {
 }
 ```
 
-### 高层封装 — `withLock` {#high-level--withlock}
+### 高层接口 — `withLock` {#high-level--withlock}
 
 ```typescript
 // Concrete DistributedLockService overloads:
@@ -142,7 +146,7 @@ async withLock<T>(
 ): Promise<T>;
 ```
 
-请注意，尽管选项名为 `exponentialBackoff`，`v0.4.48` 在各次重试之间计算的是线性延迟 `retryDelay * (attempt + 1)`；同时 `IDistributedLockService.withLock` 仅声明了单一的 `Promise<T>` 签名（如需依赖 `Promise<T | undefined>` 重载，请使用 `DistributedLockService`）。
+请注意，尽管选项名为 `exponentialBackoff`，但 `v0.4.48` 在重试之间实际计算的是线性延迟 `retryDelay * (attempt + 1)`，并且 `IDistributedLockService.withLock` 仅声明了单一的 `Promise<T>` 签名（如需依赖 `Promise<T | undefined>` 重载，请直接使用 `DistributedLockService`）。
 
 ```typescript
 // Skip if someone else has the lock (idempotent scheduled task)
@@ -157,11 +161,11 @@ if (result === undefined) {
 }
 ```
 
-默认情况下（`autoRenew: true`），在 `fn` 执行期间，`withLock` 会每隔 `ttl / 3` 尝试延长一次租约。但如果事件循环阻塞或发生 Redis/网络故障，租约仍可能过期。失去租约后会停止续期，但不会取消正在执行的 `fn`，也无法拦截其外部写入。在重叠执行会带来风险的场景下，请配合使用幂等性或 fencing 机制。
+默认情况下（`autoRenew: true`），`withLock` 会在 `fn` 运行期间每隔 `ttl / 3` 尝试延长一次租约。如果事件循环阻塞或发生 Redis/网络故障，租约仍可能过期。丢失租约会停止后续续期，但不会取消 `fn` 的执行，也不会隔离（fence）其外部写入。在重叠执行不安全的场景中，请使用幂等性或栅栏机制。
 
 ## `@WithDistributedLock` 装饰器 {#withdistributedlock-decorator}
 
-使用获取/释放锁的逻辑包装方法。当加锁失败时（包括发生锁竞争和 Redis 错误）返回 `undefined`。与 `withLock` 不同，该装饰器不会自动续期租约。它仅在租约保持有效期间防止重叠进入；在同一个调度周期内，后续调用方仍可能在锁释放后执行。
+使用获取/释放锁的逻辑包装方法。当获取锁失败（包括锁竞争和 Redis 错误）时返回 `undefined`。与 `withLock` 不同，该装饰器不会自动续期租约。它仅在租约有效期间阻止重叠进入；在同一调度周期内释放锁之后，后续调用者仍可运行。
 
 ```typescript
 import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -182,7 +186,7 @@ class ScheduledTasksService {
 }
 ```
 
-> **装配要求。** 该装饰器会在实例上查找名为 `__lockService__` 的属性以获取锁服务，若该属性缺失则会抛出异常。其 `ttlMs` 参数默认值为 `60_000` 毫秒（而非模块默认的 `30_000` 毫秒）。你还可以选择性地注入 `loggerModule` 或 `logger` 以输出调试日志——若两者均未提供，调试日志会被静默跳过（不会回退到 `console`）。
+> **装配要求：** 该装饰器会通过属性名 `__lockService__` 在实例上查找锁服务，若缺失则抛出异常。其 `ttlMs` 参数默认值为 `60_000` 毫秒（而非模块的默认 `30_000` 毫秒）。可选择注入 `loggerModule` 或 `logger` 以输出调试日志——如果两者均未提供，则会静默跳过调试日志（不会回退到 `console`）。
 
 `Lock` 作为 `WithDistributedLock` 的别名导出。
 
@@ -207,7 +211,7 @@ sequenceDiagram
 
 ### 内置 Lua 脚本 {#embedded-lua-scripts}
 
-`releaseLock` 和 `extendLock` 使用 Lua 脚本使“先校验再删除”（check-then-delete）与“先校验再续期”（check-then-extend）操作具备原子性：
+`releaseLock` 和 `extendLock` 使用 Lua 脚本使“先检查再删除”和“先检查再续期”操作具有原子性：
 
 ```lua
 -- release: only delete if I own the lock
@@ -227,31 +231,31 @@ else
 end
 ```
 
-每次加锁都会生成一个新的 UUIDv7 作为锁 ID，因此所有权无法被伪造。如果持有者在释放锁之前宕机，TTL 到期后键会自动失效，随后其他请求方即可接管该锁。
+每次获取锁时都会生成一个 UUIDv7 作为锁 ID，所有权无法伪造。如果持有者在释放锁之前崩溃，TTL 到期后 Redis 会自动清理该键，随后其他请求方即可接管该锁。
 
 ## 失败追踪 {#failure-tracking}
 
-每个操作都拥有独立的 `FailureTracker`（分别对应 `acquireLock`、`releaseLock`、`extendLock`，以及由状态查询 `isLocked` / `getLockTtl` 共用的一个追踪器），并按锁名称建立索引（`acquire:<key>`、`release:<key>` 等）。追踪器会对连续的失败事件流进行分级（首次 first / 持续 continuing / 长期 persistent / 抑制 suppress / 恢复 recovery），并仅按对应级别输出日志。这样可以避免处于竞争状态的单个高频锁在日志中产生数千条重复告警。
+每个操作都有独立的 `FailureTracker`（`acquireLock`、`releaseLock`、`extendLock` 各有一个，状态读取 `isLocked` / `getLockTtl` 共用一个），并按锁名称建立键索引（`acquire:<key>`、`release:<key>` 等）。追踪器会对连续失败流进行分类（first / continuing / persistent / suppress / recovery），并仅在对应级别记录日志。这样一来，处于高竞争下的单个高频锁不会用成千上万条重复警告淹没你的日志。
 
 ## 注入令牌 {#tokens}
 
 | 令牌 |
-| ---- |
+| --- |
 | `LOCK_SERVICE_TOKEN` |
 | `LOCK_OPTIONS_TOKEN` |
-| `LOCK_REDIS_TOKEN`（通过 `redisClientName` 装配具名 Redis 客户端时使用） |
-| `DEFAULT_LOCK_PREFIX`（= `'lock'`） |
+| `LOCK_REDIS_TOKEN`（通过 `redisClientName` 绑定命名 Redis 客户端时使用） |
+| `DEFAULT_LOCK_PREFIX`（值为 `'lock'`） |
 
 ## 反模式 {#anti-patterns}
 
-- **在幂等性即可解决的场景下使用锁。** 锁本质上是一种协调状态。如果你的操作本身具备幂等性（如带唯一约束的写入、upsert 等），应优先选择幂等方案而非加锁。
-- **在慢速 I/O 操作期间长期持有锁。** 包裹网络调用的 60 秒长锁意味着长达 60 秒的陈旧状态窗口。应定期续期（`extendLock`），或将任务拆分为更小的事务单元。
-- **手动加锁时遗漏 `try/finally`。** 若在 `acquireLock` 与 `releaseLock` 之间发生崩溃，锁将一直保持锁定状态直至 TTL 到期。请尽可能优先使用 `withLock`。
-- **锁的 TTL 设置过短。** 锁在任务执行中途过期会导致另一进程获取该锁并同时运行，从而破坏互斥性。建议将 TTL 设为“最大预期耗时 × 2”，并在必要时进行续期。
-- **锁的 TTL 设置过长。** 当持有者崩溃时，相关任务将被阻塞直至 TTL 到期。应保持较小的 TTL，并通过心跳机制进行续期。
+- **在幂等性即可解决的场景中使用锁。** 锁是一种协调状态。如果你的操作本身具备幂等性（如带唯一约束的写入、upsert 等），应优先使用幂等性而非锁。
+- **在慢速 I/O 期间长时间持有锁。** 围绕网络调用持有 60 秒的锁意味着存在 60 秒的状态陈旧窗口。应定期续期（`extendLock`）或将工作拆分为更小的事务。
+- **手动获取锁时遗漏 `try/finally`。** 若在 `acquireLock` 和 `releaseLock` 之间发生崩溃或异常，锁将一直被占用直到 TTL 过期。请尽量使用 `withLock`。
+- **TTL 相对于任务耗时过短。** 锁在任务中途过期后，另一个进程会获取该锁并开始运行，从而导致两个进程同时执行，破坏互斥性。建议设置 TTL =（最大预期耗时 × 2），并在需要时进行续期。
+- **TTL 过长。** 持有者崩溃会导致任务一直被阻塞，直到 TTL 过期。应尽量保持较小的 TTL，并通过心跳机制进行续期。
 
 ## 另请参阅 {#see-also}
 
 - [`titan-scheduler`](./scheduler.mdx) — 与 `@WithDistributedLock` 搭配使用
 - [`titan-redis`](./redis.mdx) — 底层 Redis 客户端
-- [弹性容错 / 熔断器](../resilience/circuit-breaker.md) — 当加锁保护的操作涉及不稳定后端时，建议与锁搭配使用
+- [弹性容错 / 熔断器](../resilience/circuit-breaker.md) — 当加锁保护的任务涉及不稳定的后端服务时，可与锁搭配使用

@@ -188,7 +188,7 @@ sequenceDiagram
   end
   Note over N: Process crashes
   R-->>R: heartbeat:{id} TTL expires after 15s
-  Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
+  Note over C: detected/cleaned up on next getActiveNodes()<br/>or findNodesByService() (TTL expiry emits no pub/sub event)
 ```
 
 The Lua script makes registration atomic:
@@ -199,20 +199,22 @@ registry.**
 ## Heartbeat retry behaviour {#heartbeat-retry-behaviour}
 
 When a heartbeat fails (Redis hiccup, network blip), the service
-retries with exponential backoff:
+retries with exponential backoff between attempts (`attempt < maxRetries`, so
+with default `maxRetries: 3`, delays run after attempt 1 and attempt 2 before
+the 3rd and final attempt; `4 s` applies when `maxRetries >= 4`):
 
-| Attempt | Delay before retry                          |
-| ------- | ------------------------------------------- |
-| 1       | `retryDelay × 1` (1 s by default)          |
-| 2       | `retryDelay × 2` (2 s)                      |
-| 3       | `retryDelay × 4` (4 s)                      |
-| ...     | `retryDelay × 2^(attempt-1)`               |
+| Failed attempt | Delay before next attempt (`attempt < maxRetries`) |
+| -------------- | -------------------------------------------------- |
+| 1              | `retryDelay × 1` (1 s by default)                  |
+| 2              | `retryDelay × 2` (2 s)                             |
+| 3              | `retryDelay × 4` (4 s, if `maxRetries >= 4`)       |
+| ...            | `retryDelay × 2^(attempt-1)`                       |
 
-After `maxRetries` exhaustions, the heartbeat is dropped and a
-warning is logged. Periodic heartbeats are serialized via `PeriodicProbe`
+After `maxRetries` attempts are exhausted, the heartbeat is dropped and an
+`error` is logged. Periodic heartbeats are serialized via `PeriodicProbe`
 (unref'd, dropping overlapping ticks); explicit registration changes
-(`registerNode`, `registerService`, `unregisterService`, `setServices`,
-`setAddress`) advance `heartbeatRevision` and wake retry backoff so stale
+(`registerNode`, `registerService`, `unregisterService`, `updateServices`,
+`updateAddress`) advance `heartbeatRevision` and wake retry backoff so stale
 in-flight replies after shutdown or newer registration changes cannot register
 a node or emit stale events. Shutdown also cleans up any pending initial
 registration before its first reply settles. The next periodic tick (5 s later by default)
@@ -317,8 +319,9 @@ class UsersService {
   @Public() async findById(id: string) { /* … */ }
 }
 
-// In your app:
-await app.expose(usersService);
+// Registered @Service providers are auto-exposed during app.start(),
+// or expose one manually via the Netron local peer:
+await app.netron?.peer.exposeService(usersService);
 // → Netron emits NETRON_EVENT_SERVICE_EXPOSE
 // → titan-discovery registers `users@1.0.0` on this node
 // → other peers' findNodesByService('users','1.0.0') sees this node

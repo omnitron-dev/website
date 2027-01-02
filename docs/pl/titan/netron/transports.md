@@ -6,30 +6,31 @@ title: "Transporty"
 description: "HTTP, WebSocket, TCP, Unix — jak wybierać i jak konfigurować."
 locale: "pl"
 canonicalId: "titan/netron/transports"
-canonicalSha256: "20c1e87cf940b905"
+canonicalSha256: "fda5b2ac3cad52a5"
 ---
 
 # Transporty {#transports}
 
-Transport to protokół sieciowy, którym komunikuje się Netron. Wbudowane są cztery;
-każdy jest opcjonalny. Ta sama klasa `@Service` jest dostępna przez dowolny
-powiązany transport, z tą samą konwencją wywołań i tym samym stosem
-middleware.
+Transport to protokół sieciowy (wire protocol), którym komunikuje się Netron. Wbudowane są cztery transporty;
+każdy jest opcjonalny (opt-in). Ta sama klasa `@Service` jest osiągalna przez dowolny
+powiązany transport, z tą samą konwencją wywołań, autoryzacją
+wywołań oraz mapowaniem błędów (HTTP dodatkowo uruchamia
+`MiddlewarePipeline`).
 
 ## Cztery transporty {#the-four-transports}
 
-| Transport  | Najlepsze zastosowanie                              | Opóźnienie | Przepustowość | Strumieniowanie |
-| ---------- | --------------------------------------------------- | ---------- | ------------- | --------------- |
-| HTTP       | Przeglądarki, integracje REST, środowiska z reverse proxy | Średnie | Niska–średnia | Nie         |
-| WebSocket  | Subskrypcje w przeglądarce, trwałe sesje klientów   | Niskie     | Wysoka        | Tak             |
-| TCP        | Komunikacja między usługami wewnątrz klastra        | Najniższe  | Najwyższa     | Tak             |
-| Unix       | Sidecary, CLI ↔ daemon, lokalne IPC o niskim narzucie | Najniższe | Najwyższa    | Tak             |
+| Transport  | Najlepszy dla                                                | Opóźnienie | Przepustowość | Strumieniowanie |
+| ---------- | ------------------------------------------------------------ | ---------- | ------------- | --------------- |
+| HTTP       | Przeglądarki, integracje REST, środowiska z reverse proxy    | Średnie    | Niska–średnia | Nie             |
+| WebSocket  | Subskrypcje w przeglądarce, trwałe sesje klientów            | Niskie     | Wysoka        | Tak             |
+| TCP        | Komunikacja usługa-usługa wewnątrz klastra                   | Najniższe  | Najwyższa     | Tak             |
+| Unix       | Sidecary, CLI ↔ demon, lokalne IPC o niskim narzucie         | Najniższe  | Najwyższa     | Tak             |
 
 ## Konfiguracja transportów {#configuring-transports}
 
 Zarejestruj transporty w instancji `Netron` aplikacji **przed
 uruchomieniem**. `registerTransportServer` zapisuje konfigurację serwera;
-`app.start()` uruchamia zarejestrowane nasłuchy:
+`app.start()` uruchamia zarejestrowane nasłuchiwacze (listeners):
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -50,9 +51,9 @@ await app.start();
 
 `registerTransportServer(name, { name, options })` przyjmuje klucz
 transportu, etykietę serwera oraz obiekt `options` (`{ host?, port?, path?, … }`).
-Powiązane zostają wyłącznie uruchomione transporty. Opublikowana usługa bez ograniczeń
-jest dostępna przez każdy powiązany transport. Jej zdalną powierzchnię API można
-ograniczyć w deklaracji usługi lub jej składowej:
+Powiązane zostaną wyłącznie te transporty, które uruchomisz. Opublikowana usługa bez ograniczeń
+jest osiągalna przez każdy powiązany transport. Jej zdalną powierzchnię (remote surface) możesz ograniczyć na poziomie
+deklaracji usługi lub jej składowej:
 
 ```typescript
 @Service({ name: 'orders', transports: [new HttpTransport()] })
@@ -62,121 +63,120 @@ class OrdersService {
 }
 ```
 
-Efektywna powierzchnia API jest częścią wspólną ograniczeń usługi i składowej.
-Pominięcie `transports` nie dodaje żadnych ograniczeń; `[]` odrzuca wszystkie zdalne transporty.
-`ws` jest normalizowane do `websocket`. Niestandardowe transporty używają wartości
-`name` ze swojej implementacji, a nie etykiety nasłuchu. Nieprawidłowe deklaracje kończą się błędem podczas publikacji.
-Ograniczenia nie uruchamiają nasłuchów ani nie zastępują uwierzytelniania i uprawnień.
+Efektywna powierzchnia to część wspólna ograniczeń usługi i składowej.
+Pominięcie `transports` nie dodaje żadnego ograniczenia; `[]` odrzuca wszystkie zdalne transporty.
+`ws` normalizuje się do `websocket`. Własne transporty używają pola `name` swojej implementacji,
+a nie etykiety nasłuchiwacza. Nieprawidłowe deklaracje powodują błąd podczas publikacji.
+Ograniczenia nie uruchamiają nasłuchiwaczy ani nie zastępują uwierzytelniania i uprawnień.
 
-To serwer określa transport przychodzący. Nagłówek żądania ani argument RPC
-nie mogą wybrać innej tożsamości transportu. Wywołania i wsady (batche) HTTP, trwałe
-wywołania metod oraz operacje na właściwościach egzekwują tę samą granicę. Mechanizm
-odkrywania (discovery), OpenAPI oraz zwracane zagnieżdżone interfejsy usług odzwierciedlają odpowiednią powierzchnię API;
+To serwer określa transport przychodzący (ingress). Nagłówek żądania ani argument RPC
+nie mogą wybrać innej tożsamości transportu. Wywołania i wsady (batches) HTTP, trwałe
+wywołania metod oraz operacje na właściwościach egzekwują tę samą granicę. Odkrywanie usług (discovery),
+OpenAPI oraz zwracane zagnieżdżone interfejsy usług prezentują odpowiednią powierzchnię;
 wywołanie znanej nazwy usługi lub identyfikatora definicji nie pozwala jej obejść. Zaufane
-wywołania w ramach tego samego procesu pozostają operacjami lokalnymi.
+wywołania wewnątrzprocesowe pozostają operacjami lokalnymi.
 
 Jeśli odkrywanie interfejsu zostanie odrzucone przez ograniczenie transportu, klient otrzymuje
-taką samą odpowiedź o nieznalezieniu usługi jak w przypadku nieznanej usługi. Serwer zapisuje
-w logach ostrzeżenie zawierające żądaną usługę, ID peera oraz rzeczywisty transport przychodzący,
-dzięki czemu operatorzy mogą odróżnić odrzuconą trasę od brakującej publikacji bez
-ujawniania prywatnej usługi wywołującemu.
+taką samą odpowiedź o nieznalezieniu usługi jak dla nieznanej usługi. Serwer loguje
+ostrzeżenie z żądaną usługą, identyfikatorem peera oraz rzeczywistym transportem przychodzącym, dzięki czemu
+operatorzy mogą odróżnić odrzuconą trasę od brakującej publikacji bez
+ujawniania wywołującemu prywatnej usługi.
 
-Przekazywane definicje zawierają opcjonalne ograniczenia transportu. Brama nie może
-ich rozszerzyć; definicje od starszych publikujących bez tych pól pozostają
-nieograniczone pod względem transportu. Zdalne przekazywanie wymaga również jawnej konfiguracji
-[ACL bramy](./authentication.md#forwarding-through-a-gateway).
+Przekazywane definicje (forwarded definitions) przenoszą opcjonalne ograniczenia transportowe. Brama (gateway) nie może
+ich rozszerzyć; definicje od starszych wydawców bez tych pól pozostają
+nieograniczone pod względem transportu. Zdalne przekazywanie wymaga również jawnej
+[listy ACL bramy](./authentication.md#forwarding-through-a-gateway).
 
-## Kiedy co wybrać {#when-to-choose-what}
+## Kiedy który wybrać {#when-to-choose-what}
 
 ### HTTP {#http}
 
 Wybierz HTTP, gdy:
 
 - Przeglądarki wywołują Twoją usługę bezpośrednio. (Użyj WebSocket tylko wtedy, gdy
-  potrzebujesz strumieniowania lub długotrwałych sesji.)
-- Między klientem a serwerem znajduje się reverse proxy (NGINX, Cloud Load
+  potrzebujesz strumieniowania lub długotrwałych sesji).
+- Między klientem a serwerem stoi reverse proxy (NGINX, Cloud Load
   Balancer, K8s Ingress). HTTP/1.1 przechodzi przez nie bez specjalnej
   konfiguracji.
-- Zależy Ci na endpointach, które można debugować za pomocą curl.
+- Zależy Ci na endpointach łatwych do debugowania za pomocą `curl`.
 
-Koszt: narzut ramkowania HTTP na każde wywołanie (~50–200 µs). Pomijalny przy
-ruchu generowanym przez użytkowników; istotny na gorących ścieżkach komunikacji między usługami. W środowisku Node.js
+Koszt: narzut ramkowania HTTP na każde wywołanie (~50–200 µs). Pomijalny dla
+ruchu generowanego przez ludzi; istotny na gorących ścieżkach usługa-usługa. W Node.js
 `HttpNativeServer` wiąże `AbortController` z `res.once('close', ...)`
 (rozliczając limiter żądań ze statusem `499`, jeśli klient rozłączy się podczas
-odczytywania ciała żądania), ponownie wykorzystuje bezciałowe instancje `Request` bez klonowania oraz
-zapisuje małe odpowiedzi HTTP `200` `application/json` z `/netron/invoke`
+odczytu ciała żądania), ponownie wykorzystuje instancje `Request` bez ciała bez ich klonowania oraz
+zapisuje małe odpowiedzi HTTP `200` `application/json` dla `/netron/invoke`
 (`<= 4096` znaków, bez `content-encoding`) bezpośrednio do
-`ServerResponse` z obsługą opróżniania bufora przy przeciwciśnieniu (backpressure) zamiast owijać je w obiekt Web
+`ServerResponse` z obsługą backpressure zamiast zawijać je w Web
 `ReadableStream`.
 
 ### WebSocket {#websocket}
 
 Wybierz WebSocket, gdy:
 
-- Potrzebujesz mechanizmu server-push (subskrypcje, długotrwałe strumienie zdarzeń).
-- Potrzebujesz trwałych sesji (uwierzytelnienie konfigurowane raz na połączenie
-  i wykorzystywane ponownie w wielu wywołaniach).
+- Potrzebujesz wypychania danych z serwera (server-push: subskrypcje, długotrwałe zdarzenia).
+- Potrzebujesz trwałych sesji (uwierzytelnienie wykonywane raz na połączenie,
+  wielokrotnie używane w wielu wywołaniach).
 - Zależy Ci na niskim narzucie na wywołanie z poziomu przeglądarki.
 
-Koszt: utrzymywanie stanu połączenia po stronie serwera. WebSocket jest stanowy; obowiązuje
-limit połączeń przypadających na poda.
+Koszt: stan połączenia po stronie serwera. WebSocket jest stanowy; obowiązuje
+limit połączeń na poda.
 
 ### TCP {#tcp}
 
 Wybierz TCP, gdy:
 
-- Komunikacja odbywa się między serwerami wewnątrz klastra, w sieci prywatnej.
-- Potrzebujesz możliwie najniższych opóźnień.
-- Nie potrzebujesz reverse proxy (TCP nie przechodzi przez większość serwerów proxy
-  obsługujących wyłącznie HTTP).
+- Komunikacja odbywa się serwer-serwer wewnątrz klastra, w sieci prywatnej.
+- Potrzebujesz najniższego możliwego opóźnienia.
+- Nie potrzebujesz reverse proxy (TCP nie przechodzi przez większość serwerów proxy obsługujących wyłącznie HTTP).
 
-Koszt: jedno trwałe połączenie TCP na parę peerów. Wywołania RPC są multipleksowane w ramach
-tego połączenia; dodatkowa pula połączeń nie jest wymagana.
+Koszt: jedno trwałe połączenie TCP na parę peerów. Wywołania RPC są multipleksowane na
+tym połączeniu; dodatkowa pula połączeń nie jest wymagana.
 
 ### Gniazda Unix {#unix-sockets}
 
-Wybierz gniazda Unix, gdy:
+Wybierz Unix, gdy:
 
 - Dwa procesy na tym samym hoście muszą się komunikować (wzorzec sidecar,
-  CLI ↔ daemon).
-- Chcesz kontrolować dostęp na poziomie systemu operacyjnego za pomocą uprawnień systemu plików.
+  CLI ↔ demon).
+- Chcesz kontroli dostępu na poziomie systemu operacyjnego poprzez uprawnienia systemu plików.
 - Chcesz zerowego narzutu TCP/TLS.
 
 Ograniczenie: wyłącznie w obrębie tego samego hosta. CLI Omnitron używa gniazd Unix do
-komunikacji z lokalnymi supervisorami.
+komunikacji z lokalnymi nadzorcami (supervisors).
 
 ## Opcje transportów — wspólne {#transport-options--common}
 
-Wszystkie transporty rozszerzają wspólny typ bazowy `TransportOptions`
+Wszystkie transporty rozszerzają wspólną bazę `TransportOptions`
 (`netron/transport/types.ts`). Najczęściej używane pola:
 
-| Opcja               | Domyślnie              | Działanie                                       |
+| Opcja               | Domyślnie              | Efekt                                           |
 | ------------------- | ---------------------- | ----------------------------------------------- |
-| `port` / `path`     | —                      | Gdzie nasłuchiwać (ustawiane przez `options` serwera) |
-| `host`              | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Interfejs do powiązania     |
-| `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Twardy limit rozmiaru pakietu przychodzącego, sprawdzany przed dekodowaniem |
-| `connectTimeout`    | `10_000`               | Limit czasu na nawiązanie transportu i powitanie peera, po stronie klienta i serwera |
-| `requestTimeout`    | `5_000` (baza); `30_000` w `HttpNativeServer` (`0` wyłącza) | Limit czasu na żądanie |
-| `streamTimeout`     | `30_000`               | Limit czasu bezczynności strumienia             |
-| `keepAlive`         | `{ enabled?, interval?, timeout? }` | Obiekt konfiguracji keepalive      |
-| `compression`       | `false`                | Włącza kompresję wiadomości                     |
+| `port` / `path`     | —                      | Miejsce nasłuchiwania (ustawiane przez `options` serwera) |
+| `host`              | `'0.0.0.0'` (TCP/WS), `'localhost'` (HTTP) | Interfejs do powiązania                         |
+| `maxPacketSize`     | `16 * 1024 * 1024` (16 MiB) | Twardy limit rozmiaru przychodzącego pakietu, sprawdzany przed dekodowaniem |
+| `connectTimeout`    | `10_000`               | Limit czasu nawiązania transportu i powitania peerów, po stronie klienta i serwera |
+| `requestTimeout`    | `5_000` (bazowy); `30_000` w `HttpNativeServer` (`0` wyłącza) | Limit czasu na pojedyncze żądanie |
+| `streamTimeout`     | `60_000` (w `NetronOptions`) | Limit czasu bezczynnego strumienia (`NetronReadableStream` odczytuje `NetronOptions.streamTimeout`, a nie opcje konkretnego transportu `TransportOptions`) |
+| `keepAlive`         | `{ enabled?, interval?, timeout? }` | Obiekt konfiguracji keepalive                  |
+| `compression`       | `false`                | Włącza kompresję komunikatów                    |
 
-Na wierzch nakładane są opcje specyficzne dla danego transportu:
+Opcje specyficzne dla transportu nakładają się na powyższe:
 
 - **WebSocket** — `maxPayload`, `perMessageDeflate`, `handshakeTimeout`,
   `protocols`, `pathPrefix`.
-- **TCP** — `noDelay` (wyłączenie algorytmu Nagle'a), `keepAliveDelay`, `allowHalfOpen`.
+- **TCP** — `noDelay` (wyłącza algorytm Nagle'a), `keepAliveDelay`, `allowHalfOpen`.
 - **HTTP** — `cors`, `maxRequestSize` (np. `'10mb'`),
   `keepAliveTimeout`, `customRoutes`, `maxAsyncGeneratorItems`,
   `pathPrefix`.
 
 **Nie ma** ujednoliconej opcji `maxPayloadBytes` / `keepAliveMs` /
-`connectionTimeoutMs` — takie nazwy nie istnieją; używaj rzeczywistych
-nazw podanych powyżej.
+`connectionTimeoutMs` — takie nazwy nie istnieją; używaj właściwych
+nazw podanych wyżej.
 
 ## Współdzielenie budżetu żądań między HTTP i WebSocket {#share-a-request-budget-across-http-and-websocket}
 
-Utwórz jeden limiter na proces i przekaż ten sam obiekt do nasłuchów obsługujących tych samych klientów. Klucz klienta ma jedno stałe okno czasowe współdzielone między oboma transportami. Limiter posiada również stałe okno globalne dla wszystkich klientów. Każde okno rozpoczyna się wraz z pierwszym zaakceptowanym żądaniem i resetuje się po upływie `windowMs`.
+Utwórz jeden limiter na proces i przekaż ten sam obiekt do nasłuchiwaczy obsługujących tych samych klientów. Klucz klienta ma jedno stałe okno czasowe wspólne dla obu transportów. Limiter ma również jedno stałe okno globalne dla wszystkich klientów. Każde okno rozpoczyna się od pierwszego zaakceptowanego żądania i resetuje po upływie `windowMs`.
 
 ```typescript
 import { TransportRequestLimiter } from '@omnitron-dev/titan/netron';
@@ -192,20 +192,15 @@ netron.registerTransportServer('websocket', {
 });
 ```
 
-HTTP rezerwuje jedną jednostkę przed odczytaniem ciała żądania. Wsad (batch) złożony z N wywołań wymaga kolejnych N−1 jednostek przed uruchomieniem pierwszego handlera. Jeśli wsad przekroczy pozostały limit, żądanie przychodzące i tak zostaje zliczone, a żaden handler nie zostaje uruchomiony. Otwarcie połączenia WebSocket oraz zainicjowanie wywołania lub zadania zużywają po jednej jednostce. Odpowiedzi na żądania będące już w toku mogą zostać dokończone, gdy okno jest pełne.
+HTTP rezerwuje jedną jednostkę przed odczytaniem ciała żądania. Wsad (batch) N wywołań wymaga kolejnych N−1 jednostek przed uruchomieniem pierwszego handlera. Jeśli wsad przekracza pozostały limit, samo żądanie przychodzące i tak się liczy, a żaden handler nie zostaje uruchomiony. Otwarcie WebSocket oraz zainicjowanie wywołania lub zadania zużywają po jednej jednostce. Odpowiedzi na żądania będące już w trakcie realizacji mogą zostać ukończone, gdy okno jest pełne.
 
-Domyślnym kluczem jest adres zdalnego gniazda. Włączaj `trustProxy` wyłącznie na nasłuchu dostępnym jedynie przez zaufane proxy, które nadpisuje nagłówki przekierowania przy zwykłych żądaniach oraz żądaniach upgrade. Wyczerpane żądanie HTTP lub upgrade otrzymuje kod `429` oraz nagłówek `Retry-After` w sekundach (który `HttpClient` parsuje do `retryAfterMs` bez wysyłania drugiego żądania; domyślna polityka współdzielonego `RetryManager` wymaga `idempotent: true` przed automatycznym ponowieniem HTTP `429`, ponieważ handler może zwrócić `429` po zatwierdzeniu zapisu). Gdy zarówno okno per klient, jak i okno globalne wyczerpią się jednocześnie, limiter zlicza odrzucenie jednokrotnie w ramach `clientRefusals` bez zużywania żadnego z budżetów, zwraca `limit: maxRequests` i wylicza `resetAt = Math.max(client.resetAt, global.resetAt)`, tak aby `retryAfter` obejmowało oba okna.
+Domyślnym kluczem jest zdalny adres gniazda. Włącz `trustProxy` tylko na nasłuchiwaczu osiągalnym wyłącznie przez zaufane proxy, które nadpisuje nagłówki przekazywania przy zwykłych żądaniach i uaktualnieniach (upgrades). Żądanie HTTP lub upgrade po wyczerpaniu limitu otrzymuje status `429` oraz nagłówek `Retry-After` w sekundach (który `HttpClient` parsuje do `retryAfterMs` bez ponownego wysyłania żądania; domyślna polityka współdzielonego `RetryManager` wymaga `idempotent: true`, zanim automatycznie ponowi żądanie po HTTP `429`, ponieważ handler może zwrócić `429` już po zatwierdzeniu zapisu). Gdy zarówno okno per klient, jak i okno globalne wyczerpią się jednocześnie, limiter zlicza odrzucenie raz w `clientRefusals` bez zużywania żadnego budżetu, raportuje `limit: maxRequests` i oblicza `resetAt = Math.max(client.resetAt, global.resetAt)`, tak aby `retryAfter` obejmował oba okna.
 
-Wywołaj `requestLimiter.getStats()`, aby sprawdzić bieżące sumy przyjęć w polu `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (zliczające przyjęte/zwrócone jednostki kosztu oraz odrzucenia od utworzenia obiektu lub ostatniego wywołania `destroy()`, które zeruje wszystkie cztery liczniki do `0`). W nawiązanym połączeniu WebSocket wywołujący otrzymuje błąd limitu szybkości Netron. Strumień, który nie może dostarczyć kolejnej ramki, lub peer wysyłający kolejne dane w trakcie oczekiwania na obsługę odrzucenia zamykają połączenie z kodem WebSocket 1013. Takie zamknięcie należy obsłużyć przy użyciu ograniczonego opóźnienia ponownego łączenia (backoff). Klucz znajdujący się na opcjonalnej liście `whitelist` omija oba limity. Osobne procesy daemona utrzymują niezależne okna. Autoryzacja metod nadal obowiązuje po przyjęciu żądania przez warstwę transportu.
+Wywołaj `requestLimiter.getStats()`, aby sprawdzić bieżące sumy przyjęć w polu `totals`: `{ admitted, refunded, clientRefusals, globalRefusals }` (zliczające jednostki kosztu przyjęte/zwrócone oraz odrzucenia od momentu utworzenia lub ostatniego `destroy()`, które zeruje wszystkie cztery liczniki do `0`). Na nawiązanym połączeniu WebSocket wywołujący otrzymuje błąd limitu szybkości (rate-limit) Netron. Strumień, który nie może dostarczyć kolejnej ramki, albo peer, który kontynuuje wysyłanie mimo wciąż oczekującego odrzucenia, zamyka połączenie kodem WebSocket 1013. Obsłuż takie zamknięcie za pomocą ograniczonego backoffu przy ponownym łączeniu. Klucz znajdujący się na opcjonalnej liście `whitelist` omija oba limity. Oddzielne procesy demonów utrzymują niezależne okna. Autoryzacja metod nadal obowiązuje po przejściu kontroli transportu.
 
-## Limity i cykl życia połączeń {#connection-limits-and-lifecycle}
+## Limity połączeń i cykl życia {#connection-limits-and-lifecycle}
 
-`Netron` egzekwuje `maxTotalConnections` (domyślnie **100**) oraz
-`maxConnectionsPerPeer` (domyślnie **10**) za pośrednictwem jednego menedżera połączeń. Oczekujące
-przychodzące powitania zajmują dostępną pulę. Wychodzące uchwyty peerów HTTP również są wliczane;
-przychodzące żądania HTTP korzystają z limitów swojego middleware transportowego. Przed aktualizacją
-ze starszej kompilacji, w której te ustawienia powodowały jedynie emisję ostrzeżenia, skonfiguruj limity
-na podstawie zmierzonej szczytowej współbieżności.
+`Netron` egzekwuje `maxTotalConnections` (domyślnie **100**) oraz `maxConnectionsPerPeer` (domyślnie **10**) za pośrednictwem jednego menedżera połączeń. Oczekujące powitania przychodzące również zajmują dostępne zasoby. Wychodzące uchwyty peerów HTTP także wliczają się do limitu; przychodzące żądania HTTP korzystają z limitów swojego middleware transportowego. Przed aktualizacją ze starszej wersji, w której ustawienia te jedynie emitowały ostrzeżenie, skonfiguruj limity na podstawie zmierzonej szczytowej współbieżności.
 
 ```typescript
 const netron = new Netron(logger, {
@@ -214,67 +209,38 @@ const netron = new Netron(logger, {
 });
 ```
 
-`netron.connectionManager.getStats()` raportuje rzeczywistą liczbę połączeń, liczniki na peera
-oraz sumy bajtów transportu. Sloty są zwalniane przy rozłączeniu, odrzuconym uzgodnieniu połączenia (handshake)
-oraz zamknięciu, w tym dla klientów, którzy nigdy nie uruchamiają serwera nasłuchującego.
+`netron.connectionManager.getStats()` raportuje rzeczywistą liczbę połączeń, liczby połączeń przypadające na peera oraz łączne sumy bajtów transportu. Sloty są zwalniane przy rozłączeniu, odrzuceniu uzgadniania (handshake) oraz zamknięciu, w tym również dla klientów, którzy nigdy nie uruchamiają serwera nasłuchującego.
 
-ID peera jest tożsamością routingu, **a nie uwierzytelnieniem**. Przychodzące powitania nie mogą
-zastąpić już połączonej tożsamości. Użyj osobnej instancji `Netron` dla każdego
-równocześnie uwierzytelnionego podmiotu; rozłącz stare połączenie przed ponownym użyciem
-jego tożsamości na tym samym serwerze. Identyfikatory są ograniczone do 256 znaków bez
-białych znaków i znaków sterujących. Powitanie musi zmieścić się w 4096 bajtach i zakończyć w ramach
-`connectTimeout`.
+Identyfikator peera to tożsamość routingowa, **a nie uwierzytelnianie**. Przychodzące powitania nie mogą zastąpić już połączonej tożsamości. Użyj osobnej instancji `Netron` dla każdego współbieżnie uwierzytelnionego podmiotu; przed ponownym użyciem tej samej tożsamości na tym samym serwerze rozłącz stare połączenie. Identyfikatory są ograniczone do 256 znaków bez białych znaków ani znaków sterujących. Powitanie musi zmieścić się w 4096 bajtach i zakończyć w czasie `connectTimeout`.
 
-Netron zarządza ponownym łączeniem wraz z uzgadnianiem połączenia peera (handshake). Ponowne łączenie na poziomie surowego transportu
-jest wyłączone dla gniazd należących do Netron, co zapobiega powstawaniu konkurujących pętli odzyskiwania połączenia. Zatrzymanie
-Netron anuluje oczekujące handshake'i i próby ponownego połączenia; spóźnione wyniki są zamykane.
+Netron zarządza ponownym łączeniem wraz z uzgadnianiem połączenia peera (handshake). Ponowne łączenie na poziomie surowego transportu jest wyłączone dla gniazd należących do Netron, co zapobiega powstawaniu konkurujących pętli odzyskiwania. Zatrzymanie Netron anuluje oczekujące uzgadniania oraz próby ponownego połączenia; spóźnione wyniki są zamykane.
 
-Uruchomienie kończy się powodzeniem tylko wtedy, gdy każdy skonfigurowany transport serwerowy jest dostępny i został
-uruchomiony. Jeśli którykolwiek nasłuch zawiedzie, Netron czeka na zakończenie pracy pozostałych fabryk,
-a następnie zamyka wszystkie utworzone nasłuchy i połączenia tą samą ścieżką czyszczenia
-co `stop()`. Spóźniona fabryka nie może pozostawić otwartego gniazda po nieudanym uruchomieniu.
-Gotowość WebSocket oczekuje na natywny nasłuch, w tym na rozwiązanie nazwy hosta i
-zewnętrzny serwer HTTP. Błędy bindowania odrzucają uruchomienie zamiast zwracać gotowy
-adapter. Port `0`, w opcjach lub w adresie `ws://host:0`, prosi system operacyjny o przydzielenie wolnego
-portu; nigdy nie wybiera domyślnego portu protokołu.
-Równoległe wywołanie `stop()` dołącza do tego cyklu życia; nowe wywołanie `start()` lub `connect()` zostaje odrzucone,
-dopóki trwa czyszczenie. Konfiguracja pozostaje dostępna na potrzeby ponownej próby.
+Uruchomienie kończy się powodzeniem tylko wtedy, gdy każdy skonfigurowany transport serwerowy jest dostępny i został uruchomiony. Jeśli którykolwiek listener zawiedzie, Netron czeka na zakończenie pozostałych fabryk, a następnie zamyka wszystkie utworzone listenery i połączenia tą samą ścieżką czyszczenia co `stop()`. Spóźniona fabryka nie może pozostawić otwartego gniazda po nieudanym uruchomieniu. Gotowość WebSocket oczekuje na natywny listener, w tym na rozwiązanie nazwy hosta i zewnętrzny serwer HTTP. Błędy powiązania (bind) odrzucają uruchomienie zamiast zwracać gotowy adapter. Port `0`, w opcjach lub w adresie `ws://host:0`, prosi system operacyjny o przydzielenie wolnego portu; nigdy nie wybiera domyślnego portu protokołu.
+Równoległe wywołanie `stop()` dołącza do tego cyklu życia; nowe `start()` lub `connect()` jest odrzucane podczas trwania czyszczenia. Konfiguracja pozostaje dostępna do ponownej próby.
 
-Błąd zamknięcia jest raportowany, a nie traktowany jako czyste zatrzymanie. Pozostałe zasoby
-nadal są zwalniane; wadliwe nasłuchy pozostają zarejestrowane, aby `stop()` mógł ponowić próbę.
-`start()` nie może zgłosić gotowości przy nasłuchu pozostałym po niepełnym czyszczeniu.
-Przed ponowną próbą sprawdź pierwotny błąd uruchomienia oraz ewentualne błędy czyszczenia.
+Błąd zamykania jest raportowany, a nie traktowany jako czyste zatrzymanie. Pozostałe zasoby nadal są zwalniane; listenery, których zamknięcie się nie powiodło, pozostają zarejestrowane, aby `stop()` mogło ponowić próbę. `start()` nie może zgłosić gotowości, jeśli pozostał listener po niekompletnym czyszczeniu. Przed ponowną próbą sprawdź pierwotny błąd uruchomienia oraz wszelkie błędy czyszczenia.
 
-Trwałe połączenia RPC pozostają wydzierżawione aż do rozłączenia. Opcje rozmiaru puli, czyszczenia bezczynnych połączeń
-oraz heartbeat puli dotyczą niewydzierżawionych połączeń zapasowych zarządzanych bezpośrednio
-przez `connectionManager`; nie tworzą dodatkowych gniazd RPC ani nie usuwają
-bezczynnego w danym momencie trwałego peera. `ConnectionManager` anuluje nieaktualne sondy
-stanu podczas pobierania/pozyskiwania/błędu/zamknięcia, serializuje operacje zamykania transportów (czekając na
-już zamykane połączenia w `stop()`), ponownie sprawdza kandydatów bezczynności po zdarzeniu
-`connection:idle` oraz izoluje wyjątki listenerów. `BaseConnection` przekazuje
-zdekodowany pakiet binarny bezpośrednio do jedynego listenera `BinaryTransportAdapter` → `RemotePeer`
-bez ponownego kodowania, jednocześnie dostarczając uporządkowane zdarzenia `'packet'` /
-`'message'`, gdy zarejestrowane są dodatkowe listenery. Za utrzymanie żywotności połączenia odpowiada keepalive transportu.
+Trwałe połączenia RPC pozostają wydzierżawione aż do rozłączenia. Rozmiar puli, czyszczenie bezczynnych połączeń oraz opcje heartbeat puli dotyczą niewydzierżawionych połączeń zapasowych zarządzanych bezpośrednio przez `connectionManager`; nie tworzą one dodatkowych gniazd RPC ani nie usuwają bezczynnego w inny sposób trwałego peera. `ConnectionManager` anuluje nieaktualne sondy kondycji przy pobraniu/pozyskaniu/błędzie/zamknięciu, serializuje zamykanie transportu (czekając w `stop()` na połączenia będące już w trakcie zamykania), ponownie weryfikuje kandydatów bezczynności po zdarzeniu `connection:idle` oraz izoluje wyjątki listenerów. `BaseConnection` przekazuje zdekodowany pakiet binarny bezpośrednio do jedynego listenera `BinaryTransportAdapter` → `RemotePeer` bez ponownego kodowania, jednocześnie dostarczając uporządkowane zdarzenia `'packet'` / `'message'`, gdy zarejestrowane są dodatkowe listenery. Za utrzymanie żywotności odpowiada keepalive transportu.
 
 ## TLS {#tls}
 
-Transporty Netron nie udostępniają obecnie wbudowanej opcji TLS/`tls`. Terminację TLS należy realizować na load balancerze, ingressie lub reverse proxy przed procesem — HTTP i WebSocket przechodzą przez nie bezproblemowo. W przypadku TCP między hostami ruch należy kierować przez sieć prywatną lub tunel.
+Transporty Netron nie udostępniają obecnie wbudowanej opcji TLS/`tls`. Zakończ TLS na load balancerze, ingressie lub reverse proxy przed procesem — HTTP i WebSocket przechodzą przez nie bez problemu. W przypadku TCP między hostami uruchom ruch w sieci prywatnej lub przez tunel.
 
-Gniazda Unix nie wymagają szyfrowania transportu; kontrolę dostępu zapewniają tu uprawnienia systemu plików.
+Gniazda Unix nie wymagają szyfrowania transportu; kontrolę dostępu zapewniają uprawnienia systemu plików.
 
-## Ten sam serwis, wiele transportów — co się zmienia? {#same-service-multiple-transports--what-changes}
+## Ta sama usługa, wiele transportów — co się zmienia? {#same-service-multiple-transports--what-changes}
 
-W kodzie serwisu — nic. Ta sama logika dystrybucji wywołań, ten sam stos middleware, to samo mapowanie błędów. Transport jest niewidoczny dla ciała metody.
+Nic w kodzie usługi. Ta sama logika dyspozycji, ta sama autoryzacja wywołań i to samo mapowanie błędów (HTTP dodatkowo wykonuje `MiddlewarePipeline`). Transport jest niewidoczny dla ciała metody.
 
 Kilka różnic po stronie klienta:
 
 - **Przeglądarka** może używać wyłącznie HTTP i WebSocket.
-- **Metody strumieniowe** (zwracające `AsyncIterable<T>`) wymagają WS, TCP lub Unix — HTTP nie obsługuje strumieniowania.
-- **Stan połączenia WS** utrzymuje się pomiędzy wywołaniami. Początkowe poświadczenia są ponownie walidowane przed każdym wywołaniem; cofnięcie uprawnień i zmiany ról nie są zamrażane w momencie nawiązania połączenia. HTTP uwierzytelnia każde żądanie osobno.
+- **Metody strumieniujące** (zwracające `AsyncIterable<T>`) wymagają WS, TCP lub Unix — HTTP nie obsługuje strumieniowania.
+- **Stan połączenia WS** utrzymuje się między wywołaniami. Początkowe poświadczenie jest ponownie weryfikowane przed każdym wywołaniem; unieważnienie oraz zmiany ról nie są zamrażane w momencie nawiązania połączenia. HTTP uwierzytelnia każde żądanie osobno.
 
 ## Rejestr transportów {#the-transport-registry}
 
-Transporty są rozszerzalne. **Każda instancja `Netron` posiada własny rejestr** (`new TransportRegistry()` w konstruktorze), który automatycznie rejestruje `tcp`, `ws`/`websocket` oraz `unix`. Własny transport można dodać, implementując interfejs transportu i rejestrując go **na instancji**:
+Transporty są rozszerzalne za pomocą wtyczek. **Każda instancja `Netron` posiada własny rejestr** (`new TransportRegistry()` w konstruktorze), który automatycznie rejestruje `tcp`, `ws`/`websocket` oraz `unix`. Możesz dodać własny, implementując interfejs transportu i rejestrując go **na instancji**:
 
 ```typescript
 import { Netron } from '@omnitron-dev/titan/netron';
@@ -309,11 +275,11 @@ netron.registerTransport('quic', () => new QuicTransport());
 netron.registerTransportServer('quic', { name: 'quic', options: { port: 4433 } });
 ```
 
-`registerTransportServer` zgłasza błąd `NotFound`, jeśli nazwa nie została wcześniej zarejestrowana, więc kolejność obu wywołań ma znaczenie.
+`registerTransportServer` rzuca `NotFound`, jeśli nazwa nie została wcześniej zarejestrowana, więc kolejność tych dwóch wywołań ma znaczenie.
 
-Niestandardowe transporty należy rejestrować na każdej instancji Netron, która je obsługuje. To instancja jest właścicielem swojego rejestru transportów.
+Rejestruj niestandardowe transporty na każdej instancji Netron, która je obsługuje. Instancja jest właścicielem swojego rejestru transportów.
 
-## Dostępność transportów w poszczególnych środowiskach uruchomieniowych {#cross-runtime-transport-availability}
+## Dostępność transportów w różnych środowiskach uruchomieniowych {#cross-runtime-transport-availability}
 
 | Środowisko   | HTTP | WebSocket | TCP | Unix |
 | ------------ | ---- | --------- | --- | ---- |
@@ -322,7 +288,7 @@ Niestandardowe transporty należy rejestrować na każdej instancji Netron, któ
 | Deno         | ✓    | ✓         | ✓   | ✓    |
 | Przeglądarka | ✓    | ✓         | —   | —    |
 
-Nowa instancja `Netron` ma już zarejestrowane `tcp`, `ws`/`websocket` oraz `unix`. **HTTP nigdy nie jest rejestrowane automatycznie** — należy je zarejestrować na instancji przed uruchomieniem serwera HTTP:
+Świeża instancja `Netron` ma już zarejestrowane `tcp`, `ws`/`websocket` oraz `unix`. **HTTP nigdy nie jest rejestrowane automatycznie** — zarejestruj je na instancji przed uruchomieniem serwera HTTP:
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -331,17 +297,17 @@ netron.registerTransport('http', () => new HttpTransport());
 netron.registerTransportServer('http', { name: 'http', options: { port: 8081 } });
 ```
 
-W przypadku przeglądarek użyj [klienta Netron dla przeglądarki](../../frontend/netron/browser.md).
+Dla przeglądarek użyj [klienta przeglądarkowego Netron](../../frontend/netron/browser.md).
 
-## Błędy HTTP i limity czasu {#http-failures-and-deadlines}
+## Błędy HTTP i terminy wykonania (deadlines) {#http-failures-and-deadlines}
 
-Titan oraz klient przeglądarkowy dekodują błędy HTTP za pomocą tego samego kontraktu `netron-protocol`. Kody numeryczne, ciągi dziesiętne oraz współdzielone kody symboliczne zachowują swoją kategorię na ścieżkach peera, bezpośredniego połączenia oraz wskazówek dla pojedynczego żądania. Nieznane symbole aplikacji pozostają w `details.errorCode`, a jako kategoria przyjmowany jest status błędu HTTP. Nagłówki żądania, korelacji i śledzenia zostają zachowane podczas dekodowania. Odmowa 401/403 nie może zostać zamieniona w błąd wewnętrzny ani w awarię kwalifikującą się do ponowienia.
+Titan oraz klient przeglądarkowy dekodują błędy HTTP zgodnie z tym samym kontraktem `netron-protocol`. Kody numeryczne, zapisane jako ciągi dziesiętne oraz współdzielone kody symboliczne zachowują swoją kategorię na ścieżkach peera, połączenia bezpośredniego oraz wskazówek per żądanie (per-request-hint). Nieznane symbole aplikacji pozostają w `details.errorCode`, przy czym kategorią staje się status błędu HTTP. Nagłówki żądania, korelacji i śledzenia (trace) zostają zachowane po dekodowaniu. Odmowa 401/403 nie może zostać zamieniona w błąd wewnętrzny ani w awarię podlegającą ponowieniu.
 
-Limit czasu żądania obejmuje zarówno nagłówki odpowiedzi, jak i odczyt ciała odpowiedzi. Po stronie serwera HTTP efektywny limit czasu wywołania stanowi krótsza z dodatnich wartości `requestTimeout` oraz `hints.timeout` przekazanej przez wywołującego (ograniczona do `2_147_483_647` ms; `requestTimeout: 0` wyłącza limit po stronie serwera, przy czym dodatnie wskazówki wywołującego nadal obowiązują). Kolejne elementy wsadu mierzą swój limit czasu od początku wsadu i zachowują kolejność podczas wycofywania poprzednika, który przekroczył limit czasu. Zarówno wywołania na szybkiej ścieżce, jak i przez middleware udostępniają `signal` (`AbortSignal`) oraz `deadline` (lokalny zegar `performance.now()`) w `getCurrentInvocationContext()` i `NetronMiddlewareContext`, sprawdzając anulowanie wokół middleware, handlerów oraz kolejnych operacji yield generatorów asynchronicznych; przerwane handlery pozostają śledzone w `finishing`, dzięki czemu `HttpServer.drain()` czeka na ich zakończenie (do limitu czasu opróżniania). Klienci HTTP Netron dla Node (`HttpTransportClient`, `HttpConnection`, `HttpRemotePeer`) automatycznie dziedziczą `signal`/`deadline` nadrzędnego wywołania, przesyłają przez sieć wyłącznie pozostały względny `hints.timeout` i wymuszają `redirect: 'error'` dla żądań POST na `/netron/invoke`. Każde współbieżne żądanie ma własny kontroler anulowania; zamknięcie połączenia anuluje wszystkie oczekujące żądania. Poprawne żądanie wysłane przez `connection.send()` propaguje błędy transportu i zdalne odmowy do wywołującego. Przekroczenie limitu czasu oznacza brak potwierdzenia, a nie cofnięcie zdalnej mutacji.
+Termin wykonania żądania obejmuje zarówno nagłówki odpowiedzi, jak i odczyt jej treści. Na serwerze HTTP efektywny termin wywołania to mniejsza dodatnia wartość spośród `requestTimeout` oraz `hints.timeout` wywołującego (ograniczona do `2_147_483_647` ms; `requestTimeout: 0` wyłącza limit po stronie serwera, przy czym dodatnie wskazówki wywołującego nadal obowiązują). Elementy sekwencyjnego wsadu (batch) mierzą swój termin od początku wsadu i zachowują kolejność podczas wycofywania poprzednika, który przekroczył czas. Zarówno wywołania szybkiej ścieżki (fast-path), jak i middleware udostępniają `signal` (`AbortSignal`) oraz `deadline` (lokalny zegar `performance.now()`) w `getCurrentInvocationContext()` oraz `NetronMiddlewareContext`, sprawdzając anulowanie wokół middleware, handlerów oraz operacji `yield` generatorów asynchronicznych; przerwane handlery pozostają śledzone w `finishing`, dzięki czemu `HttpServer.drain()` czeka na ich zakończenie (aż do upływu limitu czasu opróżniania). Klienci HTTP Netron dla Node (`HttpTransportClient`, `HttpConnection`, `HttpRemotePeer`) automatycznie dziedziczą `signal`/`deadline` wywołania nadrzędnego, przesyłają w sieci jedynie pozostały względny czas `hints.timeout` oraz wymuszają `redirect: 'error'` dla żądań POST kierowanych na `/netron/invoke`. Każde współbieżne żądanie ma własny kontroler anulowania; zamknięcie połączenia anuluje wszystkie oczekujące żądania. Prawidłowe żądanie wysłane przez `connection.send()` propaguje błędy transportu i zdalne odmowy do wywołującego. Przekroczenie limitu czasu oznacza, że potwierdzenie nie zostało odebrane, a nie że zdalna mutacja została cofnięta.
 
 ## Antywzorce {#anti-patterns}
 
-- **Domyślne bindowanie wszystkich czterech transportów.** Każdy otwarty transport to dodatkowy port i powierzchnia ataku. Binduj wyłącznie te, które są potrzebne.
-- **HTTP na gorących ścieżkach komunikacji między serwisami.** Dominuje tu narzut ramkowania na każde wywołanie. Wewnątrz klastra używaj TCP lub WS.
-- **WebSocket dla krótkotrwałych klientów.** Krótkotrwały klient, który łączy się, wykonuje jedno wywołanie i rozłącza, za każdym razem płaci kosztem nawiązania połączenia. HTTP jest prostsze.
-- **Pozostawianie limitu rozmiaru pakietu na domyślnej wartości 16 MiB.** Dostosuj `maxPacketSize` (oraz `maxRequestSize` w HTTP) w dół do rzeczywistych wymagań swojego kontraktu — chroni to przed przypadkową amplifikacją pamięci na transportach z niezaufanymi peerami.
+- **Domyślne wiązanie wszystkich czterech transportów.** Każdy otwarty transport to osobny port i powierzchnia ataku. Wiąż tylko to, co jest potrzebne.
+- **HTTP dla gorących ścieżek komunikacji między usługami.** Dominuje tu narzut ramkowania na każde wywołanie. Wewnątrz klastra używaj TCP lub WS.
+- **WebSocket dla krótkotrwałych klientów.** Krótkotrwały klient, który łączy się, wykonuje jedno wywołanie i rozłącza się, za każdym razem ponosi koszt nawiązania połączenia. HTTP jest prostsze.
+- **Pozostawianie domyślnego limitu pakietu na poziomie 16 MiB.** Zmniejsz `maxPacketSize` (oraz `maxRequestSize` w HTTP) do rozmiaru, którego faktycznie wymaga Twój kontrakt — chroni to przed przypadkowym zwielokrotnieniem zużycia pamięci na transportach z niezaufanymi peerami.

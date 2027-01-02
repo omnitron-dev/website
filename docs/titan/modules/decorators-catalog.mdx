@@ -49,8 +49,7 @@ above.
 | Instrument a method with RPC counters + latency | `@Metrics(metricName?)` *(titan-metrics)*               |
 | Define a worker process class                 | `@Process()` *(titan-pm)*                                |
 | Define a supervised hierarchy                 | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Bind a class to a config subtree              | `@Configuration('cache')` *(config built-in)*            |
-| Read one config value                         | `@Config('cache.ttlMs', 60_000)` *(config built-in)*     |
+| Inject `ConfigService` to read config values  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config built-in; `@Configuration`/`@Config` are metadata-only / not auto-wired in `v0.4.48`)* |
 | Apply RLS to a repository                     | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
 | Soft-delete a repository's rows               | `@SoftDelete()` *(titan-database)*                       |
 | Auto-add `created_at`/`updated_at`            | `@Timestamps()` *(titan-database)*                       |
@@ -75,7 +74,7 @@ Use that subpath consistently in application code.
 | `@Injectable(opts?)`       | class                 | Marks a class as a DI provider                               |
 | `@Service(name)`           | class                 | Marks a class as a Netron RPC service                        |
 | `@Inject(token)`           | parameter / property  | Resolves a token from the container                          |
-| `@Optional()`              | parameter / property  | Allow undefined if the token isn't registered                |
+| `@Optional()`              | parameter (constructor) | Allow undefined if the token isn't registered              |
 | `@Global()`                | class (on Module)     | Makes the module's exports visible everywhere                |
 
 ### RPC surface {#rpc-surface}
@@ -83,7 +82,7 @@ Use that subpath consistently in application code.
 | Decorator                  | Targets               | Effect                                                       |
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
 | `@Public(opts?)`           | method / property     | Exposes the method on the wire                               |
-| `@Contract(class)`         | class                 | Binds a Zod-based input/output contract                      |
+| `@Contract(contractInstance)` | class              | Binds a Zod-based input/output `Contract` instance           |
 | `@Validate({input, output})` | method              | Runs Zod schemas around the call                             |
 | `@NoValidation()`          | method                | Opts out of class-level validation                           |
 | `@WithValidationOptions(opts)` | class             | Sets default validation behaviour for the class              |
@@ -101,9 +100,9 @@ modules read, rather than implementing the behaviour themselves:
 
 | Decorator        | Targets | Effect                                              |
 | ---------------- | ------- | --------------------------------------------------- |
-| `@Auth(opts?)`   | method  | Marks the method as requiring authentication        |
-| `@RateLimit(opts?)` | method | Attaches rate-limit metadata to the method         |
-| `@Cache(opts?)`  | method  | Attaches cache metadata to the method               |
+| `@Auth(opts)`      | method  | Marks the method as requiring authentication        |
+| `@RateLimit(opts)` | method  | Attaches rate-limit metadata to the method          |
+| `@Cache(opts)`     | method  | Attaches cache metadata to the method               |
 
 > These share names with the satellite-package decorators
 > (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, etc.). The core
@@ -127,12 +126,12 @@ freely with other decorators.
 
 | Decorator                                  | Effect                                                       |
 | ------------------------------------------ | ------------------------------------------------------------ |
-| `@Memoize`                                 | Cache the result of a function in-memory by arg fingerprint  |
+| `@Memoize()`                               | Cache the result of a function in-memory by arg fingerprint  |
 | `@Retry({ attempts, delay })`              | Retry on throw with linear delay                             |
 | `@Retryable({...})`                        | More configurable retry (backoff curve, predicate)           |
 | `@Timeout({ ms })`                         | Reject if the method doesn't resolve within `ms`             |
 | `@Log({...})`                              | Log entry / exit / error                                     |
-| `@Monitor({...})`                          | Emit metric samples around the call                          |
+| `@Monitor(opts?)`                          | Log execution duration (`debug`) and failures (`error`) via the instance logger (no-op if no instance logger) |
 | `@Deprecated({ message, version })`        | Warn callers; metadata for tooling                           |
 
 > The core `@Timeout` clashes with `titan-scheduler.@Timeout` —
@@ -169,7 +168,7 @@ and `config.onChange(...)`.
 | -------------------- | -------- | ---------------------------------------------------------------------------- |
 | `@Logger(name?)`     | property | Lazily resolves a class-scoped `ILogger` (`name \|\| this.constructor.name`) |
 | `@Log(opts?)`        | method   | Logs method entry, exit and errors                                           |
-| `@Monitor(opts?)`    | method   | Logs slow execution and performance warnings                                 |
+| `@Monitor(opts?)`    | method   | Logs execution duration (`debug`) and errors (`error`) via the instance logger (re-export of core `@Monitor`; no slow-threshold warning or metrics emission) |
 
 For constructor injection, inject `LOGGER_TOKEN` (`ILogger`) or
 `LOGGER_SERVICE_TOKEN` (`LoggerService`). See [`logger`](./logger.mdx).
@@ -183,10 +182,10 @@ For constructor injection, inject `LOGGER_TOKEN` (`ILogger`) or
 | `@RequireRlsContext(opts?)`   | method  | Requires an active RLS context (checks **ANY-of** `permissions` via `.some()`) |
 | `@RequireUser()`              | method  | Requires an authenticated user ID in RLS context                          |
 | `@RequireTenant()`            | method  | Requires a tenant ID in RLS context                                       |
-| `@RequireRole(roles)`         | method  | Requires one of the listed roles in RLS context                           |
-| `@RequirePermission(perms)`   | method  | Requires one of the listed permissions in RLS context                     |
-| `@RequireAdmin()`             | method  | Requires admin role in RLS context                                        |
-| `@RlsProtected(opts?)`        | class   | Marks a class as requiring RLS context                                    |
+| `@RequireRole(role)`          | method  | Requires the specified single role string in RLS context                  |
+| `@RequirePermission(permission)` | method | Requires the specified single permission string in RLS context          |
+| `@RequireAdmin()`             | method  | Requires a system/admin RLS context (`ctx.auth.isSystem === true`)        |
+| `@RlsProtected(message?)`     | method  | Marks a method as requiring RLS context (optional error message string)   |
 
 ## Official module decorators {#official-module-decorators}
 
@@ -217,8 +216,8 @@ For constructor injection, inject `LOGGER_TOKEN` (`ILogger`) or
 | `@CachePut(opts?)`                 | method              | Always run the method, but update cache with result          |
 | `@CacheInvalidate(opts?)`          | method              | Remove cache entry / key pattern after method runs           |
 | `@CacheKey()`                      | parameter           | Mark one parameter as the cache key seed                     |
-| `@InjectCacheService()`            | property            | Inject the `ICacheService` directly                          |
-| `@InjectCacheLogger()`             | property            | Inject the cache-scoped logger                               |
+| `@InjectCacheService()`            | property            | Metadata marker telling cache decorators which already-injected property holds `ICacheService` (does not inject from DI) |
+| `@InjectCacheLogger()`             | property            | Metadata marker telling cache decorators which already-assigned property holds the logger (does not inject from DI) |
 
 ### `titan-database` {#titan-database}
 
@@ -229,8 +228,8 @@ For constructor injection, inject `LOGGER_TOKEN` (`ILogger`) or
 | `@InjectConnection(name?)`                      | parameter       | Inject a named database connection                           |
 | `@InjectDatabaseManager()`                      | parameter       | Inject the global `DatabaseManager`                          |
 | `@InjectRepository(entity)`                     | parameter       | Inject a registered repository by entity/class               |
-| `@Repository(entity?)`                          | class           | Mark a class as a repository                                 |
-| `@Migration(opts?)`                             | class           | Attach migration metadata (explicit execution required)      |
+| `@Repository(tableOrConfig)`                    | class           | Mark a class as a repository (table name string or `RepositoryConfig`, required) |
+| `@Migration(config)`                            | class           | Attach required migration metadata (`{ version, ... }`; explicit execution required) |
 | `@SoftDelete(config?)`                          | class           | Apply Kysera soft-delete plugin                              |
 | `@Timestamps(config?)`                          | class           | Apply Kysera timestamps plugin                               |
 | `@Audit(config?)`                               | class           | Apply Kysera audit plugin                                    |
@@ -328,7 +327,7 @@ lifecycle topics and does not start a notification worker.
 | `@CircuitBreaker(opts)`                  | method          | Circuit-breaker around external calls                        |
 | `@Idempotent({ key, ttl? })`             | method          | Idempotency key-based deduplication                          |
 | `@HealthCheck(opts?)`                    | method          | Marks a method as the process's health check                 |
-| `@OnShutdown(opts?)`                     | method          | Runs the method during graceful worker shutdown              |
+| `@OnShutdown()`                          | method          | Runs the method during graceful worker shutdown (takes no options) |
 
 > `titan-pm` re-exports several decorator names (`@Public`,
 > `@RateLimit`, `@Cache`, `@Validate`) for its **worker runtime**.

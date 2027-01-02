@@ -280,8 +280,8 @@ owns a reviewed transition of local supervision, Console and the recorded stacks
 | `omnitron runtime update reconcile <digest>` | Accept a fully observed serving candidate without stopping, starting or replaying an operation |
 | `omnitron runtime update recover <digest>` | Release interrupted admission before shutdown, or restore and inspect the previous installation after a process transition |
 | `omnitron runtime update resume-apps <digest> <project> <stack> [--review <sha256>]` | Preview or resume applications deferred after a runtime update against its recorded plan digest |
-| `omnitron runtime update reserve` | Preallocate the candidate Console container without stopping running services |
-| `omnitron runtime update discard` | Release an unused Console container reservation recorded by this instance |
+| `omnitron runtime update reserve <directory>` | Preallocate the candidate Console container without stopping running services |
+| `omnitron runtime update discard <directory>` | Release an unused Console container reservation recorded by this instance |
 
 Set `OMNITRON_UPDATE_PROGRESS=1` to emit newline-delimited progress events on
 stderr during `omnitron --json runtime update`. For an unchanged development
@@ -535,8 +535,10 @@ Foreground startup returns control to the daemon lifecycle, not to the CLI exit 
 ### `omnitron down` {#omnitron-down}
 
 Stop the daemon — gracefully stops every managed project, stack and
-infrastructure container owned by this standalone installation. Supports global
-`--json` and exits nonzero if shutdown fails or the daemon cannot be reached.
+infrastructure container owned by this standalone installation. Emits text
+output only (rejects `--json` and `OMNITRON_OUTPUT=json` with exit code `2`
+before starting) and exits nonzero if shutdown fails or the daemon cannot be
+reached.
 
 ### `omnitron release preflight`
 
@@ -581,7 +583,10 @@ exits nonzero on refusal.
 ### `omnitron ping` {#omnitron-ping}
 
 Probe whether the daemon answers on its socket. Exit code `0` means reachable;
-nonzero means the daemon is down or unreachable. Supports `--json`.
+nonzero means the daemon is down or unreachable. Emits text output only
+(rejects `--json` and `OMNITRON_OUTPUT=json` with exit code `2`; use
+`omnitron --json status` or `omnitron --json health` for structured liveness
+checks).
 
 ### `omnitron kill` {#omnitron-kill}
 
@@ -1684,7 +1689,7 @@ outcome is not a rollback. Inspect `omnitron --json webapp status` before retryi
 | Command | Effect |
 | ------- | ------ |
 | `omnitron kb mcp` | Start MCP stdio server for AI assistants |
-| `omnitron kb index [--full] [--watch]` | Reindex the knowledge base |
+| `omnitron kb index [--full]` | Reindex the knowledge base (`--watch` is accepted by the parser in `v0.4.48` but performs a one-shot reindex and exits) |
 | `omnitron kb status` | KB index health and statistics |
 | `omnitron kb query <question>` | Test a query against the KB |
 

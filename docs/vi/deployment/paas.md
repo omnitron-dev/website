@@ -2,21 +2,21 @@
 sidebar_position: 4
 id: "vi/deployment/paas"
 slug: "/vi/docs/deployment/paas"
-title: "Nền tảng PaaS (Fly.io / Railway / Render)"
-description: "Các cấu hình triển khai PaaS định hướng sẵn để đưa ứng dụng lên production nhanh chóng."
+title: "Triển khai trên PaaS (Fly.io / Railway / Render)"
+description: "Triển khai trên PaaS theo cấu hình chuẩn giúp đưa ứng dụng lên production nhanh chóng."
 locale: "vi"
 canonicalId: "deployment/paas"
-canonicalSha256: "2fcde1f43b020586"
+canonicalSha256: "b33c6d03c1609d54"
 ---
 
 # Nền tảng PaaS {#paas}
 
 Dành cho trường hợp bạn ưu tiên tốc độ phát hành hơn là quyền kiểm soát vận hành.
-Ba lựa chọn phổ biến được trình bày bên dưới. Tất cả đều có cùng quy trình chung:
+Ba lựa chọn phổ biến được đề cập dưới đây. Tất cả đều có cùng quy trình chung:
 
 1. Đẩy Dockerfile của bạn lên.
 2. Cấu hình biến môi trường / secrets.
-3. Khởi tạo dịch vụ Postgres + Redis được quản lý từ cùng nhà cung cấp.
+3. Khởi tạo Postgres + Redis được quản lý từ cùng nhà cung cấp.
 4. Hoàn tất.
 
 ## Fly.io {#flyio}
@@ -46,7 +46,7 @@ primary_region = "fra"
   min_machines_running = 1
   # The app transport serves /health (JSON {status:"online"}); use that for the
   # HTTP check below. There is no /healthz on this port — the daemon's /healthz
-  # lives on port 9803, bound to loopback by default.
+  # lives on port 9803, which is loopback-only (127.0.0.1) in v0.4.48.
   [[http_service.checks]]
     method   = "GET"
     path     = "/health"
@@ -68,28 +68,27 @@ fly postgres attach platform-pg
 fly redis create --name platform-redis --region fra
 fly redis attach platform-redis
 
-# Secrets:
-fly secrets set JWT_SECRET=$(openssl rand -hex 48)
+# Secrets (also set OMNITRON_DATABASE_URL to the attached Postgres URL for master boot):
+fly secrets set JWT_SECRET=$(openssl rand -hex 48) OMNITRON_DATABASE_URL="<postgres-url>"
 
 # Deploy:
 fly deploy
 ```
 
-Fly tự động chèn các biến môi trường `DATABASE_URL` và `REDIS_URL` từ
-các tài nguyên được gắn kèm. Persistent volume giúp lưu giữ
+Fly tự động nạp các biến môi trường `DATABASE_URL` và `REDIS_URL` từ
+các tài nguyên được gắn kèm. Persistent volume giúp bảo toàn
 `~/.omnitron/` qua các lần triển khai.
 
-Đối với mô hình đa vùng (multi-region):
+Đối với multi-region:
 
 ```bash
 fly scale count 3 --region fra,ams,lhr     # 3 machines, one per region
 ```
 
-Máy ảo ở mỗi vùng sẽ thấy Postgres/Redis cục bộ (do Fly
-tự động sao chép). Đối với chế độ cluster của Omnitron, hãy cấu hình cơ chế điều phối
-lấy PostgreSQL làm nguồn chân lý (`cluster.discovery: 'postgres'`, `clusterId`, `recipientId` và
-`OMNITRON_CLUSTER_DATABASE_URL` trỏ tới primary có quyền ghi — cơ chế bỏ phiếu
-`cluster.peers` cũ không được hỗ trợ; xem [Cluster](../omnitron/cluster.md)).
+Máy ở mỗi region sẽ truy cập vào Postgres/Redis cục bộ (Fly
+tự động sao chép dữ liệu giữa chúng). Đối với chế độ cluster của Omnitron, hãy cấu hình cơ chế điều phối lấy PostgreSQL làm nguồn chân lý (`cluster.discovery: 'postgres'`, `clusterId`, `recipientId` và
+`OMNITRON_CLUSTER_DATABASE_URL` trỏ tới primary có quyền ghi — cơ chế
+bầu chọn `cluster.peers` cũ không được hỗ trợ; xem [Cluster](../omnitron/cluster.md)).
 
 ## Railway {#railway}
 
@@ -100,7 +99,7 @@ lấy PostgreSQL làm nguồn chân lý (`cluster.discovery: 'postgres'`, `clust
   "$schema": "https://railway.app/railway.schema.json",
   "build":   { "builder": "DOCKERFILE" },
   "deploy": {
-    "startCommand":         "pnpm omnitron up --foreground",
+    "startCommand":         "pnpm omnitron up --foreground --master --no-infra",
     "healthcheckPath":      "/health",
     "healthcheckTimeout":   30,
     "restartPolicyType":    "ON_FAILURE",
@@ -109,30 +108,30 @@ lấy PostgreSQL làm nguồn chân lý (`cluster.discovery: 'postgres'`, `clust
 }
 ```
 
-Railway kiểm tra (probe) cổng được public, vì vậy `healthcheckPath` phải trỏ tới
+Railway kiểm tra cổng được công bố (published port), vì vậy `healthcheckPath` phải trỏ tới
 một route trên HTTP transport của ứng dụng — đó là **`/health`** (JSON
-`{"status":"online"}`), không phải `/healthz`. Route `/healthz` chỉ
+`{"status":"online"}`), chứ không phải `/healthz`. Route `/healthz` chỉ
 tồn tại trên cổng metrics riêng của daemon (`9803`).
 
-Quy trình thực hiện:
+Quy trình làm việc:
 
-1. Đẩy repository lên GitHub.
+1. Đẩy repo lên GitHub.
 2. Chạy `railway up` hoặc kết nối qua dashboard.
-3. Thêm Postgres + Redis từ các template của Railway (chỉ một cú nhấp chuột cho mỗi dịch vụ).
-4. Thiết lập `JWT_SECRET` qua dashboard.
-5. Railway tự động phát hiện Dockerfile và tiến hành triển khai.
+3. Thêm Postgres + Redis từ các template của Railway (mỗi dịch vụ chỉ một cú nhấp chuột).
+4. Thiết lập `JWT_SECRET` và `OMNITRON_DATABASE_URL` (sử dụng chuỗi kết nối của Postgres đã liên kết) thông qua dashboard.
+5. Railway tự động phát hiện Dockerfile và triển khai.
 
-Biến môi trường (được tự động chèn):
+Các biến môi trường (được tự động nạp):
 
-- `DATABASE_URL` — từ dịch vụ Postgres được liên kết
-- `REDIS_URL` — từ dịch vụ Redis được liên kết
-- `PORT` — do Railway cấp phát. Omnitron không đọc `PORT`; mỗi
-  tiến trình khai báo một cổng tường minh trong `transports.http.port` của nó
-  (ví dụ: `3001`). Hãy ghim cổng được public vào cổng đó, hoặc truyền giá trị
-  cổng vào cấu hình tiến trình từ một biến môi trường do bạn tự thiết lập.
+- `DATABASE_URL` — từ Postgres đã liên kết
+- `REDIS_URL` — từ Redis đã liên kết
+- `PORT` — do Railway cấp. Omnitron không đọc `PORT`; mỗi
+  tiến trình khai báo một cổng tường minh trong `transports.http.port`
+  (ví dụ `3001`). Hãy cố định cổng được công bố theo giá trị đó, hoặc truyền cổng
+  vào cấu hình tiến trình bằng template từ một biến môi trường do bạn tự thiết lập.
 
-Đối với persistent volume (lưu trạng thái Omnitron), hãy thêm một Volume trên
-dashboard, gắn nó tại `/var/lib/omnitron` và đặt `OMNITRON_HOME` trỏ tới
+Đối với persistent volumes (trạng thái của Omnitron), hãy thêm một Volume trong
+dashboard, gắn nó vào `/var/lib/omnitron`, và đặt `OMNITRON_HOME` theo
 cùng đường dẫn đó để daemon ghi trạng thái trực tiếp vào volume này.
 
 ## Render {#render}
@@ -154,6 +153,7 @@ services:
       - { key: OMNITRON_HOME, value: /var/lib/omnitron }   # persistent controller state directory
       - { key: JWT_SECRET, generateValue: true }
       - { fromDatabase: { name: platform-pg, property: connectionString }, key: DATABASE_URL }
+      - { fromDatabase: { name: platform-pg, property: connectionString }, key: OMNITRON_DATABASE_URL }
       - { fromService:  { name: platform-redis, type: redis, property: connectionString }, key: REDIS_URL }
     disk:
       name: omnitron-state
@@ -175,44 +175,48 @@ databases:
 # Or just connect the repo via the dashboard — render.yaml is auto-detected.
 ```
 
-Render sẽ xử lý phần còn lại. `generateValue: true` tự động tạo một JWT
-secret ở lần triển khai đầu tiên.
+Render sẽ xử lý phần còn lại. `generateValue: true` sẽ tạo một JWT
+secret ngay trong lần triển khai đầu tiên.
 
-## Các mô hình chung trên PaaS {#common-patterns-across-paas}
+## Các mô hình phổ biến trên PaaS {#common-patterns-across-paas}
 
-### Lệnh khởi chạy {#boot-command}
+### Lệnh khởi động {#boot-command}
 
 Luôn sử dụng:
 
 ```bash
-pnpm omnitron up --foreground
+pnpm omnitron up --foreground --master --no-infra
 ```
 
-`--foreground` giữ cho tiến trình Node gắn liền để supervisor của PaaS nhận biết được
-tiến trình đang chạy; daemon sẽ đảm nhận việc xử lý tín hiệu (signal handling).
+`--foreground` giữ Node gắn ở tiền cảnh để supervisor của PaaS thấy được
+tiến trình đang chạy và daemon nắm quyền xử lý tín hiệu (signal); `--master`
+ngăn việc thoát khi chạy lần đầu trong môi trường non-TTY trên một volume `OMNITRON_HOME` mới;
+`--no-infra` bỏ qua việc khởi tạo Docker cục bộ khi đã gắn Postgres được quản lý
+(cung cấp qua `OMNITRON_DATABASE_URL`) và Redis.
 
-### Đường dẫn kiểm tra sức khỏe (Health check) {#health-check-path}
+### Đường dẫn kiểm tra sức khỏe (health check) {#health-check-path}
 
-Để kiểm tra trên **cổng ứng dụng được public**, hãy dùng `/health` —
-HTTP transport của Titan sẽ trả về `200` `{"status":"online"}`
-tại đây. Endpoint `/healthz` theo chuẩn Prometheus (trả về văn bản thuần `200 ok`) chỉ tồn tại
-trên **cổng metrics của daemon** (`9803`); hãy trỏ tới nó bằng
-cơ chế kiểm tra nhận biết cổng (như `[checks]` của Fly) nếu PaaS của bạn hỗ trợ.
-Cả `/readyz` lẫn route HTTP readiness đều không có sẵn mặc định
-— xem [ghi chú về k8s](./kubernetes.md#per-app-deployment) để biết cách
-thêm một route như vậy qua `customRoutes`.
+Đối với kiểm tra nhắm vào **cổng ứng dụng được công bố (published app port)**, hãy sử dụng `/health` —
+Titan HTTP transport trả về `200` `{"status":"online"}`
+tại đó. Route `/healthz` kiểu Prometheus (văn bản thuần `200 ok`) chỉ
+tồn tại trên **cổng metrics của daemon** (`9803`), vốn được gán cứng
+vào địa chỉ loopback (`127.0.0.1`) trong `v0.4.48` và do đó các bước kiểm tra cổng từ bên ngoài của PaaS
+không thể truy cập tới — luôn nhắm tới route `/health` của ứng dụng.
+Mặc định không có sẵn `/readyz` hay route kiểm tra sẵn sàng HTTP nào —
+hãy xem [ghi chú về k8s](./kubernetes.md#per-app-deployment) để
+thêm một route như vậy thông qua `customRoutes`.
 
-### Persistent volume {#persistent-volume}
+### Volume lưu trữ bền vững {#persistent-volume}
 
-Gắn một volume tại, chẳng hạn `/var/lib/omnitron` và đặt `OMNITRON_HOME` về
-cùng đường dẫn để trạng thái của daemon (PID, trạng thái SQLite,
-kho lưu trữ secrets) được giữ lại mà không cần tận dụng lại `HOME` đăng nhập. Nếu không có cấu hình này, mỗi
-lần triển khai sẽ khởi tạo một daemon hoàn toàn mới — điều này ổn với các workload phi trạng thái (stateless), nhưng sẽ làm mất lịch sử uptime và
+Gắn một volume tại đường dẫn, chẳng hạn `/var/lib/omnitron`, và đặt `OMNITRON_HOME` theo
+cùng đường dẫn đó để trạng thái của daemon (PID, trạng thái SQLite,
+kho lưu trữ secrets) được bảo toàn mà không làm thay đổi mục đích của biến `HOME` đăng nhập. Nếu không có nó, mỗi
+lần triển khai sẽ tạo ra một daemon hoàn toàn mới — phù hợp cho các tác vụ phi trạng thái (stateless), nhưng sẽ mất lịch sử uptime và
 secrets khi khởi động lại.
 
-### Secrets {#secrets}
+### Quản lý secrets {#secrets}
 
-Luôn quản lý thông qua trình quản lý secret của PaaS. Không bao giờ lưu trong `omnitron.config.ts`
+Luôn quản lý qua trình quản lý secret của PaaS. Tuyệt đối không đặt trong `omnitron.config.ts`
 hoặc `config/default.json`.
 
 ### Migration cơ sở dữ liệu {#database-migrations}
@@ -228,8 +232,8 @@ Hầu hết các PaaS đều hỗ trợ lệnh "pre-deploy" hoặc "release":
 # Render — pre-deploy script in render.yaml
 ```
 
-Sử dụng lệnh độc lập `omnitron migrate up --config <file>` cho các lệnh release
-chạy trong container mà không cần daemon. Lệnh này chạy một lần cho mỗi đợt triển khai, trước khi image mới bắt đầu nhận
+Sử dụng lệnh độc lập `omnitron migrate up --config <file>` cho các lệnh release trong container
+mà không cần daemon. Lệnh chạy một lần cho mỗi lần triển khai, trước khi image mới tiếp nhận
 lưu lượng truy cập.
 
 ### Mở rộng quy mô (Scaling) {#scaling}
@@ -238,29 +242,29 @@ lưu lượng truy cập.
 | ---- | --- |
 | Fly | `fly scale count N --region X` |
 | Railway | Thanh trượt trên Dashboard (replicas) |
-| Render | Theo gói dịch vụ; tự động mở rộng (auto-scaling) ở các gói trả phí |
+| Render | Theo gói dịch vụ; tự động mở rộng trên các gói trả phí |
 
-Việc mở rộng ở cấp PaaS là **theo chiều ngang** (tăng số lượng pod). Việc mở rộng ở cấp Omnitron
-(các worker pool bên trong một pod) được cấu hình **cho từng tiến trình**
-trong `defineSystem` — thiết lập `instances` trên tiến trình và cung cấp
+Việc mở rộng trên PaaS là **theo chiều ngang (horizontal)** (nhiều pod hơn). Việc mở rộng ở cấp độ Omnitron
+(worker pool bên trong một pod) được cấu hình **cho từng tiến trình**
+trong `defineSystem` — thiết lập `instances` trên một tiến trình và cung cấp cho nó một
 khối `scaling` (`{ strategy, maxInstances, targetCPU, ... }`).
-Không có khối `scaling` ở cấp ứng dụng.
+Không có khối `scaling` ở cấp độ ứng dụng.
 
 ### Nhật ký (Logs) {#logs}
 
 Mỗi PaaS đều thu thập stdout của container. Đối với môi trường production:
 
-- **Fly** — dùng `fly logs` để theo dõi trực tiếp; đẩy log sang Datadog/Logtail.
-- **Railway** — theo dõi trực tiếp trên Dashboard; gửi webhook tới hệ thống tổng hợp log
+- **Fly** — `fly logs` để xem log trực tiếp; đẩy log sang Datadog/Logtail.
+- **Railway** — Xem log trực tiếp trên Dashboard; dùng webhook gửi tới trình tổng hợp log
   bên ngoài.
-- **Render** — theo dõi trực tiếp trên Dashboard; truyền luồng log tới S3/SIEM.
+- **Render** — Xem log trực tiếp trên Dashboard; truyền luồng log sang S3/SIEM.
 
-Đặt `logging.level` thành `'info'` trong môi trường production; chỉ dùng `'debug'`
-cho các đợt điều tra sự cố có giới hạn thời gian.
+Đặt `logging.level` thành `'info'` ở môi trường production; chỉ dùng `'debug'`
+cho các cuộc điều tra có giới hạn thời gian.
 
 ## Chạy nhiều ứng dụng trên một dịch vụ PaaS {#multi-app-on-one-paas-service}
 
-Một Omnitron daemon duy nhất có thể giám sát nhiều ứng dụng Titan trong
+Một daemon Omnitron duy nhất có thể giám sát nhiều ứng dụng Titan trong
 cùng một container. Cấu hình trong `omnitron.config.ts`:
 
 ```typescript
@@ -274,33 +278,33 @@ export default defineEcosystem({
 });
 ```
 
-Sau đó mở (expose) cổng cho từng ứng dụng thông qua cấu hình đa cổng của PaaS (Fly) hoặc
+Sau đó mở cổng cho từng ứng dụng thông qua cấu hình đa cổng của PaaS (Fly) hoặc
 nhiều dịch vụ (Railway).
 
-Triển khai trên một container duy nhất có chi phí rẻ hơn nhưng làm mất tính cô lập —
+Triển khai trên một container duy nhất sẽ tiết kiệm chi phí hơn nhưng mất đi tính cô lập —
 tất cả ứng dụng đều dùng chung tài nguyên của container.
 
-## Các giới hạn của PaaS {#paas-limitations}
+## Giới hạn của PaaS {#paas-limitations}
 
 - **Tính tạm thời của hệ thống tệp** — nếu không gắn volume tường minh,
   `~/.omnitron/` sẽ bị đặt lại sau mỗi lần triển khai. Volume là bắt buộc
   đối với môi trường production.
-- **Lưu trữ PostgreSQL** — Postgres được quản lý trên mỗi PaaS đáp ứng tốt
-  cho mức hàng trăm req/s. Với dữ liệu ở quy mô TB, hãy chuyển sang AWS RDS
+- **Lưu trữ PostgreSQL** — Postgres được quản lý trên mỗi PaaS đáp ứng
+  tốt cho hàng trăm req/s. Với dữ liệu ở quy mô TB, hãy chuyển sang AWS RDS
   / GCP Cloud SQL.
-- **Giới hạn tài nguyên tính toán** — các gói cước PaaS đều giới hạn trần CPU / RAM. Các workload
-  nặng sẽ nhanh chóng vượt quá ngưỡng này.
-- **Chế độ Cluster** — các mô hình cluster và fleet của Omnitron giả định
-  các daemon tồn tại lâu dài với địa chỉ xác định trước. PaaS thường xuyên
-  điều phối lại container sang các host khác nhau. Thay vào đó, hãy sử dụng daemon
-  đơn nút (single-node) cho mỗi vùng kết hợp với Postgres / Redis được quản lý.
+- **Giới hạn tài nguyên tính toán** — các gói cước PaaS giới hạn CPU / RAM. Các tác vụ
+  nặng sẽ nhanh chóng vượt quá các mức giới hạn này.
+- **Chế độ cluster** — các mô hình cluster + fleet của Omnitron giả định rằng
+  các daemon hoạt động lâu dài với địa chỉ xác định. PaaS thường
+  lên lịch lại container trên các máy chủ khác nhau. Thay vào đó, hãy sử dụng daemon
+  đơn nút cho mỗi region cùng với Postgres / Redis được quản lý.
 
-Để có nhiều quyền kiểm soát hơn, hãy xem [Kubernetes](./kubernetes.md) hoặc
+Để có quyền kiểm soát cao hơn, hãy xem [Kubernetes](./kubernetes.md) hoặc
 [Docker Compose trên VM](./docker.md).
 
-## Ước tính chi phí sơ bộ {#cost-rough-order}
+## Ước tính chi phí tham khảo {#cost-rough-order}
 
-Chi phí ước tính hàng tháng cho một cấu hình production quy mô nhỏ:
+Ước tính khoảng mỗi tháng cho một hệ thống production quy mô nhỏ:
 
 | PaaS | Tài nguyên tính toán + DB + Redis | Tổng cộng |
 | ---- | ---------------------- | ----- |
@@ -308,12 +312,12 @@ Chi phí ước tính hàng tháng cho một cấu hình production quy mô nh�
 | Railway | gói starter + DB + Redis | $20–50 |
 | Render | gói standard + DB + Redis | $50–100 |
 
-Các con số này thay đổi rất lớn tùy theo lưu lượng truy cập. PaaS phát huy ưu thế tốt nhất trong khoảng $0–$300/tháng;
-vượt quá mức đó, Kubernetes bắt đầu tối ưu hơn về mặt chi phí.
+Con số thực tế biến động lớn tùy theo lưu lượng truy cập. PaaS phát huy ưu thế ở khoảng $0–$300/tháng;
+vượt qua mức đó, Kubernetes bắt đầu tối ưu hơn về mặt chi phí.
 
 ## Xem thêm {#see-also}
 
-- [Docker Compose](./docker.md) — giải pháp thay thế trên một host duy nhất
+- [Docker Compose](./docker.md) — giải pháp thay thế trên một máy chủ đơn lẻ
 - [Kubernetes](./kubernetes.md) — khi quy mô của bạn vượt quá khả năng của PaaS
-- [Bare-metal](./bare-metal.md) — tùy chọn vận hành trên máy chủ riêng
+- [Bare-metal](./bare-metal.md) — lựa chọn tự vận hành máy chủ riêng
 - [Cấu hình](./../omnitron/configuration.md)

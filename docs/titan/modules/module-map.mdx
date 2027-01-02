@@ -68,8 +68,9 @@ RLS decorators use Kysera RLS. `titan-auth` uses `jose` and its own token cache;
 
 Peers are separate: most packages require Titan. Database drivers (`pg`, `mysql2`,
 `better-sqlite3`) and Kysely for metrics SQL storage depend on the selected backend.
-The notifications package declares optional email/SMS/push library peers, but its
-root entry supplies abstract bases, not ready-made Twilio/FCM/SMTP integrations.
+The notifications package declares optional email/push/AMQP library peers
+(`nodemailer`, `firebase-admin`, `amqplib`), and its root entry supplies
+abstract bases rather than ready-made Twilio/FCM/SMTP integrations.
 Use `titan-mailer/notifications` for the concrete Nodemailer channel.
 
 ## Common stacks {#common-stacks}

@@ -2,11 +2,11 @@
 sidebar_position: 6
 id: "zh-tw/utilities/kb"
 slug: "/zh-tw/docs/utilities/kb"
-title: "知識庫 (kb)"
+title: "知識庫"
 description: "知識庫框架 — 程式碼智慧分析與語意搜尋。"
 locale: "zh-tw"
 canonicalId: "utilities/kb"
-canonicalSha256: "380f5816a1e01d3f"
+canonicalSha256: "7d5d37fce2df8cbd"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -15,17 +15,17 @@ canonicalSha256: "380f5816a1e01d3f"
 pnpm add @omnitron-dev/kb
 ```
 
-一套用於從 TypeScript 程式碼庫擷取、建立索引並查詢結構化資訊的知識庫框架。它為 Omnitron 的 MCP 伺服器（`omnitron kb mcp`）提供底層支援，讓代理（Agent）能夠使用與堆疊其餘部分相同的基礎元件來推理程式碼庫。
+一個用於從 TypeScript 程式碼庫擷取、建立索引並查詢結構化智慧資訊的知識庫框架。它驅動 Omnitron 的 MCP 伺服器（`omnitron kb mcp`），讓代理能夠使用與技術堆疊其餘部分相同的原語來推理程式碼庫。
 
-已依據 `packages/kb/src/` 驗證。
+已針對 `packages/kb/src/` 進行驗證。
 
-## 功能介紹 {#what-it-does}
+## 核心功能 {#what-it-does}
 
-- **擷取**：從 TypeScript 套件中擷取結構化知識（符號、模組、設計模式、常見陷阱、文件）。
-- **索引**：將擷取結果建立索引至全文檢索與語意混合儲存區。
-- **查詢**：支援自然語言提問以及精確的符號或模式查找。
+- **擷取**來自 TypeScript 套件的結構化知識（符號、模組、模式、陷阱、文件）。
+- **建立索引**，將擷取內容寫入混合式全文與語意儲存區。
+- **查詢**，支援自然語言問題與精確的符號／模式查找。
 
-端到端完整流程：從磁碟上的 `.ts` 檔案出發，在數毫秒內回答「找出執行 X 的標準作法」等問題。
+端對端流程：從磁碟上的 `.ts` 檔案，到在毫秒內回答「如何以標準方式執行 X」。
 
 ## 架構 {#architecture}
 
@@ -53,19 +53,19 @@ flowchart LR
 ## 項目類型 {#entry-types}
 
 | 類型 | 說明 | 範例 |
-| ---- | ---- | ---- |
+| ---- | ---- | ------- |
 | **Symbol**（符號） | 類別、介面、型別、函式、列舉 | `TitanError`, `IUserService`, `cuid()` |
 | **Module**（模組） | 套件或功能模組 | `titan-auth`, `omnitron/orchestrator` |
-| **Pattern**（模式） | 標準開發範式 | "service-rpc-module"、"preset-infrastructure" |
-| **Gotcha**（陷阱） | 已知問題與關鍵警告 | "Don't await inside @PostConstruct" |
-| **Spec**（規格） | 規格文件 | "Payments engine spec v0.2" |
-| **Doc**（文件） | 長篇 Markdown 文件 | README、CONTRIBUTING、設計文件 |
+| **Pattern**（模式） | 標準開發實作方案 | 「service-rpc-module」、「preset-infrastructure」 |
+| **Gotcha**（陷阱） | 已知問題與重要警告 | 「不要在 @PostConstruct 內使用 await」 |
+| **Spec**（規格） | 規格文件 | 「Payments engine spec v0.2」 |
+| **CodeChunk** (`chunk`) | 用於搜尋／嵌入的程式碼片段 | 擷取的檔案／區段程式碼片段 |
 
-每個項目皆包含：id、type、name、summary、body、related（交叉參照）與 source-location（檔案與行號）。
+可查詢的 `IKnowledgeEntry` 記錄包含：`id`、`kind`（`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`）、`module`、`title`、`content`、`tags` 與 `tokens`（`filePath` 與 `line` 則儲存在 `ISymbolDoc` 上）。
 
-## 單一套件設定 — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
+## 個別套件設定 — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
-每個套件透過 `kb/kb.config.ts` 檔案提供各自的擷取規則：
+每個套件都會透過 `kb/kb.config.ts` 檔案提供各自的擷取規則：
 
 ```typescript
 // packages/titan/kb/kb.config.ts
@@ -84,9 +84,9 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` 會填入合理的預設值（`symbols: true`、標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 雖存在於設定型別中，但在 `v0.4.48` 中不會被探索或索引流程讀取。）探索機制會掃描工作區中的每一個 `kb/kb.config.ts`，並由索引器將結果合併至中央儲存區。
+`defineKnowledge` 會填入合理的預設值（`symbols: true`、標準裝飾器集合、`entryPoints: ['src/index.ts']`、`specs: './specs'`）。（`relationships` 存在於設定型別上，但在 `v0.4.48` 中探索與索引器尚未讀取該欄位。）探索流程會遍歷工作區中的所有 `kb/kb.config.ts`，並由索引器將結果合併至中央儲存區。
 
-## 命令列介面 (CLI) {#cli}
+## CLI {#cli}
 
 ```bash
 # Build / rebuild the index:
@@ -103,9 +103,9 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*（注意：CLI 選項解析可接受 `--watch`，且型別上亦存在 `IKbModuleConfig.watchMode`，但在 `v0.4.48` 中尚未實作監看模式 — `omnitron kb index` 會執行單次重新索引後即結束。）*
+*(註：CLI 選項解析支援 `--watch` 且型別上也定義了 `IKbModuleConfig.watchMode`，但監看模式在 `v0.4.48` 中尚未實作 — `omnitron kb index` 只會執行單次重建索引後結束。)*
 
-→ [Omnitron MCP 頁面](../omnitron/mcp.md) 完整涵蓋代理整合的相關說明。
+→ [Omnitron MCP 頁面](../omnitron/mcp.md) 完整涵蓋代理整合的詳細說明。
 
 ## 程式化 API {#programmatic-api}
 
@@ -129,8 +129,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -139,19 +139,19 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` 亦接受 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.48` 中標記為 `NOT IMPLEMENTED`（尚未實作）。套件根目錄匯出亦包含 `SpecsManager` 與 `SpecsParser`。
+`KnowledgeBaseConfig` 亦接受 `builtinSpecs` 與 `usePrebuilt`。請注意，`IQueryOptions.includeScores`、`IQueryResult.scores`、`IKbModuleConfig.watchMode` 與 `IKbModuleConfig.additionalSpecs` 雖已宣告於型別上，但在 `v0.4.48` 中標記為 `NOT IMPLEMENTED`。套件根目錄匯出也包含 `SpecsManager` 與 `SpecsParser`。
 
-回傳格式與 MCP 工具的回應結構相對應 — 請參閱 [Omnitron MCP](../omnitron/mcp.md#kb-tools)。
+回傳結構與 MCP 工具回應一致 — 請參閱 [Omnitron MCP](../omnitron/mcp.md#kb-tools)。
 
-## 儲存後端 {#store-backends}
+## 儲存區後端 {#store-backends}
 
-| 後端 | 適用情境 | 備註 |
-| ---- | ---- | ---- |
-| **SurrealKV**（預設） | 本機單一使用者 | 檔案式儲存；重啟後資料仍保留 |
-| **SurrealDB**（遠端） | 團隊共用索引 | 需要正在執行的 SurrealDB 執行個體 |
-| **In-memory**（記憶體內） | CI / 測試 | 暫時性（非持久） |
+| 後端 | 適用時機 | 備註 |
+| ------- | ---- | ----- |
+| **SurrealKV**（預設） | 本機單一使用者 | 檔案式儲存；重新啟動後仍會保留 |
+| **SurrealDB**（遠端） | 團隊共用索引 | 需要運行中的 SurrealDB 執行個體 |
+| **In-memory**（記憶體內） | CI／測試 | 非持久化 |
 
-儲存介面（`IKbStore`）支援可抽換實作 — 包含依類型區分的 upsert 方法以及混合式 `query`：
+儲存區介面（`IKbStore`）採用可插拔設計 — 提供依類型區分的 upsert 方法以及混合式 `query`：
 
 ```typescript
 interface IKbStore {
@@ -176,11 +176,11 @@ interface IKbStore {
 }
 ```
 
-`SurrealKbStore`（來自 `@omnitron-dev/kb/surreal`）是目前唯一隨附的實作（`surrealdb` 為選用的 peer dependency — 使用 `SurrealKbStore` 時請安裝它）；您也可以實作 `IKbStore`，將 kb 指向任何偏好的儲存後端。當需要直接初始化或檢查 SurrealDB 結構描述（Schema）時，`@omnitron-dev/kb/surreal` 亦匯出 `KB_SCHEMA` 與 `getVectorIndexSchema(dimensions)`。
+`SurrealKbStore`（來自 `@omnitron-dev/kb/surreal`）是目前唯一內建的實作（`surrealdb` 為選用的 peer dependency — 使用 `SurrealKbStore` 時請安裝它）；您也可以實作 `IKbStore`，將 kb 指向任何偏好的後端儲存區。當需要直接初始化或檢查 SurrealDB 結構描述時，`@omnitron-dev/kb/surreal` 亦匯出 `KB_SCHEMA` 與 `getVectorIndexSchema(dimensions)`。
 
 ## Titan DI 整合與子路徑匯出 {#titan-di-and-subpaths}
 
-執行於 Titan 上的應用程式可透過 `@omnitron-dev/kb/titan` 的 Token（`KB_CONFIG`、`KB_STORE`、`KB_SERVICE`）註冊 `KnowledgeBase` 或 `KnowledgeBaseService` 執行個體：
+在 Titan 上執行的應用程式可透過 `@omnitron-dev/kb/titan` 權杖（`KB_CONFIG`、`KB_STORE`、`KB_SERVICE`）註冊 `KnowledgeBase` 或 `KnowledgeBaseService` 執行個體：
 
 ```typescript
 import os from 'node:os';
@@ -203,13 +203,13 @@ const kb = new KnowledgeBase({ store, root: process.cwd() });
 export class KbAppModule {}
 ```
 
-:::note{title="`v0.4.48` 中 `KnowledgeBaseModule.forRoot` 的相容性"}
-`@omnitron-dev/kb/titan` 亦匯出 `KnowledgeBaseModule.forRoot(...)`，但其將 `module` 設定為 `'KnowledgeBaseModule'`（字串）而非類別建構函式。Titan 的 `ModuleRegistry` 要求 `DynamicModule.module` 必須為類別建構函式（不過 Nexus 支援 `{ provide, useValue }` 提供者物件），因此請如上方所示直接使用 `[TOKEN, { useValue }]` 註冊 `KnowledgeBase` / `SurrealKbStore`。
+:::note{title="`v0.4.48` 中的 `KnowledgeBaseModule.forRoot` 相容性"}
+`@omnitron-dev/kb/titan` 亦匯出 `KnowledgeBaseModule.forRoot(...)`，該方法會將 `module` 設為 `'KnowledgeBaseModule'`（字串）而非類別建構子。由於 Titan 的 `ModuleRegistry` 要求 `DynamicModule.module` 必須為類別建構子（不過 Nexus 支援 `{ provide, useValue }` 提供者物件），因此請如上方所示，直接使用 `[TOKEN, { useValue }]` 註冊 `KnowledgeBase` / `SurrealKbStore`。
 :::
 
-此套件亦隨附 `kb-extract` CLI 執行檔，並從套件根目錄與 `KnowledgeBase` 一同匯出 `Indexer`、`SpecsManager` 及 `SpecsParser`。
+此套件亦隨附 `kb-extract` CLI 執行檔，並在套件根目錄中與 `KnowledgeBase` 一同匯出 `Indexer`、`SpecsManager` 與 `SpecsParser`。
 
-較底層的擷取與規格工具則透過專屬子路徑提供：
+較底層的擷取與規格工具則透過專屬子路徑匯出：
 
 | 進入點 | 主要匯出 |
 | --- | --- |
@@ -220,23 +220,24 @@ export class KbAppModule {}
 | `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
 | `@omnitron-dev/kb/embeddings` | `Chunker`, `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
-## 混合搜尋 {#hybrid-search}
+## 混合式搜尋 {#hybrid-search}
 
-每個項目皆建立兩種索引：
+`SurrealKbStore.query()` 中的兩條搜尋路徑：
 
-| 索引 | 驅動程式 | 使用情境 |
-| ---- | -------- | -------- |
-| **BM25 全文檢索** | SurrealKV 原生 | 精確／部分名稱比對；關鍵字查詢 |
-| **語意嵌入向量** | 選用（取決於設定的模型） | 開放式提問、換句話說的查詢 |
+| 搜尋路徑 | 驅動方式 | 使用情境 |
+| ----------- | ------ | -------- |
+| **子字串篩選** | 對 `spec`、`symbol`、`gotcha`、`pattern` 執行 `string::contains` | 不區分大小寫的關鍵字與精確／部分符號比對 |
+| **語意嵌入** | 對 `spec` 執行選用的 HNSW 餘弦 KNN（需在 `SurrealKbStore` 上設定 `embeddingDimension`） | 開放式問題、同義改寫查詢 |
 
-預設查詢會同時執行兩者並進行綜合排序。純關鍵字查詢不需嵌入向量即可運作；具備語意理解的查詢則需接上嵌入模型。
+預設情況下，`query()` 會跨 `spec`、`symbol`、`gotcha` 與 `pattern`（不含 `chunk`）執行不區分大小寫的子字串比對，然後視需要附加來自 `spec` 且經去重的 HNSW 餘弦相似度比對結果，而不進行合併分數重新排序（`v0.4.48` 中尚無 BM25 全文索引）。純關鍵字查詢無須嵌入即可運作；語意比對則需同時提供嵌入提供者並在 `SurrealKbStore` 上設定相符的 `embeddingDimension`。
 
 ### 嵌入模型設定 {#embedding-model-setup}
 
-`KnowledgeBase` 預設使用 `NullEmbeddingProvider`（不產生語意向量）。若要啟用語意搜尋，請傳入真實的提供者 — 嵌入模型提供者位於 `@omnitron-dev/kb/embeddings` 子路徑：
+`KnowledgeBase` 預設使用 `NullEmbeddingProvider`（不產生語意向量）。若要啟用語意搜尋，請從 `@omnitron-dev/kb/embeddings` 傳入真實的提供者**並**在 `SurrealKbStore` 上設定 `embeddingDimension`，讓 `store.initialize()` 建立 HNSW 向量索引：
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -244,10 +245,15 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
-隨附的提供者包含：`NullEmbeddingProvider`（預設值，亦從套件根目錄匯出）、`OllamaEmbeddingProvider`、`OpenAIEmbeddingProvider` 與 `VoyageEmbeddingProvider`。若未設定真實的提供者，語意搜尋將不執行任何動作，但全文檢索仍可正常運作。
+內建提供者包含：`NullEmbeddingProvider`（預設值，亦從套件根目錄匯出）、`OllamaEmbeddingProvider`、`OpenAIEmbeddingProvider` 與 `VoyageEmbeddingProvider`。若沒有真實的提供者，語意搜尋將不執行任何動作 — 全文搜尋仍可正常運作。
 
 ## 探索機制 {#discovery}
 
@@ -259,31 +265,31 @@ const sources   = await discovery.discover(process.cwd());
 // → IKbSource[] — every package with a kb/kb.config.ts, plus built-in specs
 ```
 
-`KnowledgeBase` 會在執行 `reindex()` 時於內部執行此流程。建構函式接收內建跨切面（cross-cutting）規格的路徑；`discover(workspaceRoot)` 方法則會自動找出工作區中的每一個 `kb/kb.config.ts`，無須手動列舉。
+`KnowledgeBase` 會在 `reindex()` 期間於內部執行此流程。建構子接收內建跨領域規格的路徑；`discover(workspaceRoot)` 方法則會自動找出工作區中的每一個 `kb/kb.config.ts`，無須手動列舉。
 
-## 直接使用的時機 {#when-youd-use-this-directly}
+## 直接使用的適用情境 {#when-youd-use-this-directly}
 
-- **建置自訂 MCP 伺服器**：在標準 kb 基礎上加入專案專屬工具。
-- **以程式化方式產生文件**：從 KB 項目自動產出文件。
-- **內部搜尋介面**：將 kb 查詢串接至搜尋框中。
-- **架構分析報告**：查詢「what depends on titan-auth」以產生相依性圖表。
+- **建立自訂 MCP 伺服器**：在標準 kb 基礎上加入專案專屬工具。
+- **以程式化方式產生文件**：從 KB 項目自動生成文件。
+- **內部搜尋介面**：將 kb 查詢串接至搜尋框。
+- **架構報告**：查詢「what depends on titan-auth」以產生相依性圖表。
 
-對大多數使用者而言，`omnitron kb mcp` CLI 已足夠應付需求。
+對多數使用者而言，`omnitron kb mcp` CLI 已足夠應付需求。
 
 ## 效能表現 {#performance}
 
-| 操作 | 耗時 |
-| ---- | ---- |
-| 索引 1,000 個原始碼檔案（完整） | 約 10–30 秒 |
-| 1 個變更檔案的增量重新索引 | 約 50–200 毫秒 |
+| 操作 | 時間 |
+| -- | ---- |
+| 為 1,000 個原始碼檔案建立完整索引 | 約 10–30 秒 |
+| 對 1 個變更檔案執行增量重建索引 | 約 50–200 毫秒 |
 | 全文查詢 | 低於 10 毫秒 |
-| 語意查詢（含嵌入向量） | 冷啟動約 50–200 毫秒；暖快取低於 50 毫秒 |
+| 語意查詢（含嵌入） | 冷啟動約 50–200 毫秒；暖啟動低於 50 毫秒 |
 | MCP 伺服器啟動（冷啟動） | 約 1–3 秒 |
-| MCP 工具呼叫（暖狀態） | 約 10–50 毫秒 |
+| MCP 工具呼叫（暖啟動） | 約 10–50 毫秒 |
 
-嵌入模型是主要耗時來源；其餘操作幾乎不耗費成本。
+嵌入模型佔據主要成本；其餘操作的開銷幾乎可忽略不計。
 
-## 在技術堆疊中的定位 {#where-it-sits-in-the-stack}
+## 在技術堆疊中的位置 {#where-it-sits-in-the-stack}
 
 ```mermaid
 flowchart LR
@@ -296,10 +302,10 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-此儲存區是同時服務人類查詢與代理查詢的同一份產物 — 不存在額外分離的「代理 API」。
+此儲存區是同時服務人類與代理查詢的同一個產物 — 沒有額外的「代理專用 API」。
 
 ## 延伸閱讀 {#see-also}
 
-- [Omnitron / MCP](../omnitron/mcp.md) — 建構於此套件之上的代理整合
-- [Omnitron / CLI 知識庫](../omnitron/cli.md#knowledge-base-mcp) — `omnitron kb ...` 命令說明
-- [common](./common.md) — kb 內部使用的公用基礎元件
+- [Omnitron / MCP](../omnitron/mcp.md) — 建立於此套件之上的代理整合
+- [Omnitron / CLI 知識庫](../omnitron/cli.md#knowledge-base-mcp) — `omnitron kb ...` 指令
+- [common](./common.md) — kb 內部使用的公用程式原語

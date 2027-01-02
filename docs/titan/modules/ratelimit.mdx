@@ -232,8 +232,8 @@ Two different decorators are called `RateLimit` in this repository. This one —
 from `@omnitron-dev/titan-ratelimit` — wraps the method and enforces, and takes
 `windowMs` (plus `keyGenerator`, `includeMethodName`, and `skipOnError`; inspect
 decorator metadata with `getRateLimitMetadata`, `hasRateLimit`, and
-`getAllRateLimits`). The one exported from `@omnitron-dev/titan` records
-metadata only, and takes `window`. The import path is the whole difference, and
+`getAllRateLimits`). The one exported from `@omnitron-dev/titan/decorators`
+records metadata only, and takes `window`. The import path is the whole difference, and
 the field names are the tell.
 
 ### Caller identity wiring — `setRateLimitIdentityResolver` {#caller-identity-wiring}
@@ -278,8 +278,10 @@ const algo = createAlgorithm('sliding-window');
 
 `createRateLimitMiddleware` supports `globalLimit`, `whitelist` (CIDR/glob),
 `onRateLimited`, and `getTier`. Note that in `v0.4.48`,
-`skipSuccessfulRequests`, `skipFailedRequests`, and `globalMaxRequests` on the
-HTTP middleware options are declared but not implemented (no-ops).
+`skipSuccessfulRequests` and `skipFailedRequests` on `RateLimitMiddlewareOptions`
+(as well as `globalMaxRequests` on the separate `IRateLimitHttpOptions`
+interface — `RateLimitMiddlewareOptions` uses `globalLimit`) are declared but
+not implemented (no-ops).
 
 ### `@Throttle(rps, options?)` — convenience {#throttlerps--convenience}
 

@@ -1,30 +1,30 @@
 ---
 id: "tr/titan/modules/config"
 slug: "/tr/docs/titan/modules/config"
-title: "ConfigModule (Yapılandırma Modülü)"
+title: "Yapılandırma Modülü (ConfigModule)"
 description: "Yerleşik ConfigModule ile yapılandırma kaynaklarını yükleyin, değerlerini doğrulayın ve değişiklikleri yönetin."
 locale: "tr"
 canonicalId: "titan/modules/config"
-canonicalSha256: "c06bd11845a33552"
+canonicalSha256: "b166fad2ba5b3061"
 ---
 
 # ConfigModule {#configmodule}
 
 <span class="module-badge">yerleşik · @omnitron-dev/titan · /module/config</span>
 
-Katmanlı, doğrulanmış ve sıcak yeniden yüklenebilir (hot-reload) yapılandırma. Her Titan uygulaması tarafından çekirdek modül olarak **otomatik yüklenir** (`disableCoreModules: true` ayarlanmadığı sürece). Ek kurulum gerektirmez — `@omnitron-dev/titan` paketinin içinde gelir.
+Katmanlı, doğrulanan ve çalışırken yeniden yüklenebilir yapılandırma. Her Titan uygulaması tarafından çekirdek modül olarak **otomatik yüklenir** (`disableCoreModules: true` olmadığı sürece). Ek bir kurulum gerektirmez — `@omnitron-dev/titan` içinde gelir.
 
 ## Ne zaman ihtiyacınız olur {#when-you-need-it}
 
-Basit olmayan her arka uç (backend) uygulamasında ortama, gizli anahtarlara ve dağıtım hedefine göre değişen yapılandırmalar bulunur. ConfigModule şunları sağlar:
+Önemsiz olmayan her arka uç uygulaması; ortama, gizli anahtarlara ve dağıtım hedefine göre değişen yapılandırmalara sahiptir. ConfigModule şunları sağlar:
 
-- **Katmanlı kaynaklar** — dosya varsayılanlarının üzerinde ortam geçersiz kılmaları, onların üzerinde ortam değişkeni geçersiz kılmaları ve en üstte komut satırı geçersiz kılmaları.
-- **Başlangıçta şema doğrulaması** — hatalı yapılandırma, bağımlı ilk servis çağrısında değil, uygulama başlatılırken anında hata verir.
-- **Sıcak yeniden yükleme (Hot reload)** — dosya tabanlı yapılandırmayı yeniden başlatma olmadan değiştirin (log düzeyleri, özellik bayrakları ve canlı değiştirilmesi güvenli tüm ayarlar için kullanın).
-- **Tipli okumalar** — `config.get<T>('database.url')` ve `config.getTyped(schema, path)` çağrıları, tipsiz `string | undefined` yerine doğrulanmış değerler döndürür.
-- **Atomik yeniden yükleme** — yeniden yükleme sırasındaki doğrulama başarısız olursa eski yapılandırma korunur; yarı güncellenmiş bir durum oluşmaz.
+- **Katmanlı kaynaklar** — dosya varsayılanlarının üzerine ortam geçersiz kılmaları, onların üzerine ortam değişkeni geçersiz kılmaları ve en üste komut satırı geçersiz kılmaları uygulanır.
+- **Başlangıçta şema doğrulaması** — hatalı yapılandırma, bağımlı ilk servis çağrısında değil başlangıçta hemen hata verir.
+- **Çalışırken yeniden yükleme** — dosya tabanlı yapılandırmayı yeniden başlatmadan değiştirin (günlük seviyeleri, özellik bayrakları ve canlı olarak değiştirilmesi güvenli diğer ayarlar için kullanın).
+- **Tipli okumalar** — `config.get<T>('database.url')` ve `config.getTyped(schema, path)`, tipsiz `string | undefined` yerine doğrulanmış değerler döndürür.
+- **Atomik yeniden yükleme** — yeniden yükleme sırasındaki doğrulama başarısız olursa eski yapılandırma yerinde kalır; yarı güncellenmiş bir durum oluşmaz.
 
-## Hızlı Başlangıç {#quickstart}
+## Hızlı başlangıç {#quickstart}
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -55,27 +55,26 @@ class AppModule {}
 
 ## `IConfigModuleOptions` {#iconfigmoduleoptions}
 
-| Seçenek             | Tür                                                 |
+| Seçenek             | Tip                                                 |
 | ------------------- | --------------------------------------------------- |
-| `sources`           | `ConfigSource[]` (öncelik — en son gelen kazanır)   |
+| `sources`           | `ConfigSource[]` (öncelik — son gelen kazanır)      |
 | `schema`            | `AnyZodSchema`                                      |
 | `environment`       | `string` (varsayılan: `process.env.NODE_ENV`)       |
 | `validateOnStartup` | `boolean`                                           |
 | `watchForChanges`   | `boolean`                                           |
 | `cache`             | `{ enabled, ttl? }` — ms cinsinden TTL              |
-| `strict`            | `boolean` — eksik zorunlu değerlerde hata fırlat    |
+| `strict`            | `boolean` — eksik zorunlu değerlerde hata fırlatır  |
 | `logger`            | `any`                                               |
 | `global`            | `boolean`                                           |
 
-> **Öncelik sırası önemlidir.** Kaynaklar baştan sona işlenir; derin
-> birleştirme (deep merge) sırasında sonraki kaynaklar öncekilerin
-> üzerine yazar. Depoya dahil edilen varsayılanları ilk sıraya,
-> geliştirme ortamı geçersiz kılmalarını ikinci sıraya, ortamdan
-> alınan gizli anahtarları ise en sona koyun.
+> **Öncelik sırası önemlidir.** Kaynaklar baştan sona doğru işlenir;
+> derin birleştirme (deep merge) sırasında sonraki kaynaklar öncekileri geçersiz kılar.
+> Depoya işlenmiş (committed) varsayılanları ilk sıraya, geliştirme geçersiz kılmalarını ikinci sıraya,
+> ortamdan alınan gizli anahtarları ise son sıraya koyun.
 
 ## `ConfigSource` birleşimi {#configsource-union}
 
-Beş kaynak türünün her biri açık bir yapıya sahiptir:
+Beş kaynak türünün her birinin açık bir biçimi vardır:
 
 ```typescript
 type ConfigSource =
@@ -86,11 +85,12 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-Dosyalar uzantıya göre formatı otomatik algılar (`json`, `yaml`, `toml`,
-`ini`, `env`). Ortam değişkenleri `separator` (varsayılan `'__'`)
-üzerinden iç içe yollara dönüştürülür.
+Dosyalar uzantıya göre formatı otomatik algılar (`json`, `yaml` / `yml`, `env`,
+`properties` — `toml` ve `ini` desteklenmez). Ortam değişkenleri `separator`
+(varsayılan `'__'`) üzerinden iç içe yollara dönüştürülür.
 
-→ Her kaynak için eksiksiz başvuru kılavuzu amacıyla [Yapılandırma / Kaynaklar](../configuration/sources.md) sayfasına bakın.
+→ Tüm kaynak türlerinin ayrıntılı başvurusu için
+[Yapılandırma / Kaynaklar](../configuration/sources.md) sayfasına bakın.
 
 ## Servisler {#services}
 
@@ -99,7 +99,7 @@ Dosyalar uzantıya göre formatı otomatik algılar (`json`, `yaml`, `toml`,
 | `ConfigService`             | Ana API — `get`, `set`, `has`, `getAll`, `getTyped`, `onChange`, `reload`, `validate`, … |
 | `ConfigLoaderService`       | Başlangıçta kaynaklardan yükleme yapar                 |
 | `ConfigValidatorService`    | Şemaları çalıştırır                                    |
-| `ConfigWatcherService`      | Sıcak yeniden yükleme izleyicisi (`watchForChanges: true` olduğunda) |
+| `ConfigWatcherService`      | Canlı yeniden yükleme izleyicisi (`watchForChanges: true` olduğunda) |
 
 ### `ConfigService` API {#configservice-api}
 
@@ -120,31 +120,29 @@ class UsersService {
 }
 ```
 
-| Yöntem                          | Amaç                                                     |
+| Metot                           | Amaç                                                     |
 | ------------------------------- | -------------------------------------------------------- |
-| `get<T>(path, defaultValue?)`   | Noktalı yoldaki tipli değeri oku                         |
-| `set(path, value)`              | Çalışma zamanında yaz (kalıcı değildir)                  |
-| `has(path)`                     | Varlık kontrolü                                          |
-| `getAll()`                      | Tüm yapılandırma nesnesinin anlık görüntüsü              |
-| `getTyped<T>(schema, path?)`    | Doğrulanmış okuma — şemayı `path` alt ağacı üzerinde çalıştırır |
-| `validate(schema?)`             | Bir şemaya göre doğrula (`IConfigValidationResult` döndürür) |
-| `reload()`                      | Tüm kaynakları yeniden yüklemeye zorla; doğrulama başarısız olursa geri alır |
-| `onChange(listener)`            | Değişikliklere abone ol; `unsubscribe` fonksiyonunu döndürür |
-| `getMetadata()`                 | Kaynak ilişkilendirmesi, yüklenme zaman damgaları        |
+| `get<T>(path, defaultValue?)`   | Noktalı yoldan tipli bir değer okur                      |
+| `set(path, value)`              | Çalışma zamanında değer yazar (kalıcı değildir)          |
+| `has(path)`                     | Varlık kontrolü yapar                                    |
+| `getAll()`                      | Tüm yapılandırma nesnesinin anlık görüntüsünü alır       |
+| `getTyped<T>(schema, path?)`    | Doğrulanmış okuma — şemayı `path` alt ağacına karşı çalıştırır |
+| `validate(schema?)`             | Bir şemaya karşı doğrulama yapar (`IConfigValidationResult` döndürür) |
+| `reload()`                      | Tüm kaynakları zorla yeniden yükler; doğrulama başarısız olursa geri alır |
+| `onChange(listener)`            | Değişikliklere abone olur; `unsubscribe` fonksiyonu döndürür |
+| `getMetadata()`                 | Kaynak atıfları, yüklenme zaman damgaları                |
 | `environment` (getter)          | Yapılandırılmış ortam dizesi                             |
 
 ## Dekoratörler {#decorators}
 
-:::warning{title="`v0.4.48` sürümünde yalnızca meta veri dekoratörleri"}
-Canlı okumalar ve sıcak yeniden yükleme abonelikleri için
-`@Inject(CONFIG_SERVICE_TOKEN)` veya `@InjectConfig()` (`ConfigService`
-parametre/özellik enjeksiyonu) ile birlikte `config.onChange(...)` kullanın.
-`@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir
-**yöntem** dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.48`
-sürümünde çalışma zamanı DI/izleyici tüketicisine sahip değildir; benzer
-şekilde `@Config(path)` dekoratörü, `ConfigModule.forRoot` tarafından
-otomatik olarak bağlanmayan `this.__configService` / `Config:<path>`
-belirteçlerini okur (bkz. [Yapılandırma / Genel Bakış](../configuration/overview.md)).
+:::warning{title="`v0.4.48` sürümünde yalnızca meta veri (metadata-only) dekoratörleri"}
+Canlı okumalar ve çalışırken yeniden yükleme abonelikleri için `@Inject(CONFIG_SERVICE_TOKEN)` veya
+`@InjectConfig()` (`ConfigService` parametre/özellik enjeksiyonu) ile birlikte `config.onChange(...)`
+kullanın. `@Configuration`, `@ConfigWatch`, `@ConfigDefaults` ve `@ConfigProvider` (bir **metot**
+dekoratörü) yalnızca Reflect meta verisi kaydeder ve `v0.4.48` sürümünde çalışma zamanı DI/izleyici
+tüketicisine sahip değildir; benzer şekilde `@Config(path)`, `ConfigModule.forRoot` tarafından
+otomatik olarak bağlanmayan `this.__configService` / `Config:<path>` belirteçlerini okur (bkz.
+[Yapılandırma / Genel Bakış](../configuration/overview.md)).
 :::
 
 ```typescript
@@ -154,15 +152,15 @@ import {
 } from '@omnitron-dev/titan/module/config';
 ```
 
-| Dekoratör                  | Hedef        | `v0.4.48` içindeki etkisi                               |
-| -------------------------- | ------------ | ------------------------------------------------------- |
-| `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) enjekte eder   |
+| Dekoratör                  | Hedef    | `v0.4.48` sürümündeki etki                              |
+| -------------------------- | -------- | ------------------------------------------------------- |
+| `@InjectConfig()`          | param / prop | `ConfigService` (`CONFIG_SERVICE_TOKEN`) enjekte eder |
 | `@Config(path, default?)`  | prop / param | `this.__configService` okuyan meta veri / getter (otomatik bağlanmaz) |
-| `@ConfigSchema(schema)`    | class        | Sınıf düzeyinde şema meta verisini kaydeder (yalnızca meta veri) |
-| `@Configuration(prefix?)`  | class        | Önek meta verisini kaydeder (yalnızca meta veri; otomatik bağlanmaz) |
-| `@ConfigWatch(path)`       | method       | İzleme meta verisini kaydeder (yalnızca meta veri; `config.onChange(...)` kullanın) |
-| `@ConfigDefaults({...})`   | class        | Varsayılanlar meta verisini kaydeder (yalnızca meta veri) |
-| `@ConfigProvider(name)`    | method       | Özel sağlayıcı meta verisini kaydeder (yalnızca meta veri) |
+| `@ConfigSchema(schema)`    | sınıf    | Sınıf düzeyinde şema meta verisini kaydeder (yalnızca meta veri) |
+| `@Configuration(prefix?)`  | sınıf    | Ön ek meta verisini kaydeder (yalnızca meta veri; otomatik bağlanmaz) |
+| `@ConfigWatch(path)`       | metot    | İzleme meta verisini kaydeder (yalnızca meta veri; `config.onChange(...)` kullanın) |
+| `@ConfigDefaults({...})`   | sınıf    | Varsayılanlar meta verisini kaydeder (yalnızca meta veri) |
+| `@ConfigProvider(name)`    | metot    | Özel sağlayıcı meta verisini kaydeder (yalnızca meta veri) |
 
 ```typescript
 import { Inject, Service, type OnInit, type OnDestroy } from '@omnitron-dev/titan';
@@ -176,8 +174,11 @@ class UsersService implements OnInit, OnDestroy {
 
   onInit() {
     this.unsubscribe = this.config.onChange((event) => {
-      if (event.path === 'cache.ttlMs') {
-        // apply updated setting
+      // File reloads emit event.source === 'reload' with event.path === '';
+      // imperative config.set(path, value) emits the specific path.
+      if (event.source === 'reload' || event.path === 'cache.ttlMs') {
+        const ttlMs = this.config.get<number>('cache.ttlMs');
+        // apply updated setting (ttlMs)
       }
     });
   }
@@ -190,20 +191,19 @@ class UsersService implements OnInit, OnDestroy {
 
 ### Bağlı yapılandırma sınıfı {#bound-configuration-class}
 
-Doğrulanmış bir alt ağacı DI sınıfı olarak dışa açmak için `@Configuration`
-otomatik bağlamasına güvenmek yerine, `config.getTyped(schema, 'cache')` okuyan
-bir fabrika sağlayıcısı kaydedin (veya `ConfigModule.forFeature('cache', CacheSchema)`
-kullanıp `createToken('Config:cache')` enjekte edin).
+Doğrulanmış bir alt ağacı DI sınıfı olarak dışa açmak için `@Configuration` otomatik bağlamasına
+güvenmek yerine `config.getTyped(schema, 'cache')` okuyan bir fabrika sağlayıcısı kaydedin (veya
+`ConfigModule.forFeature('cache', CacheSchema)` kullanıp `createToken('Config:cache')` enjekte edin).
 
-## Belirteçler (Tokens) {#tokens}
+## Belirteçler {#tokens}
 
 | Belirteç                           | Amaç                                 |
 | ---------------------------------- | ------------------------------------ |
-| `CONFIG_SERVICE_TOKEN`             | `ConfigService` enjekte et           |
-| `CONFIG_LOADER_SERVICE_TOKEN`      | `ConfigLoaderService` enjekte et     |
-| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | `ConfigValidatorService` enjekte et  |
-| `CONFIG_WATCHER_SERVICE_TOKEN`     | `ConfigWatcherService` enjekte et    |
-| `CONFIG_OPTIONS_TOKEN`             | Çözümlenmiş seçenekler paketi        |
+| `CONFIG_SERVICE_TOKEN`             | `ConfigService` enjekte eder         |
+| `CONFIG_LOADER_SERVICE_TOKEN`      | `ConfigLoaderService` enjekte eder   |
+| `CONFIG_VALIDATOR_SERVICE_TOKEN`   | `ConfigValidatorService` enjekte eder |
+| `CONFIG_WATCHER_SERVICE_TOKEN`     | `ConfigWatcherService` enjekte eder  |
+| `CONFIG_OPTIONS_TOKEN`             | Çözümlenmiş seçenek paketi           |
 | `CONFIG_SCHEMA_TOKEN`              | Genel şema                           |
 
 ## Kaynak birleştirme + doğrulama hattı {#source-merge--validation-pipeline}
@@ -226,10 +226,10 @@ flowchart LR
 
 ### Atomik yeniden yükleme semantiği {#atomic-reload-semantics}
 
-`reload()` işlemi **atomiktir**: yeniden yükleme sonrasında doğrulama
-başarısız olursa servis önceki yapılandırma anlık görüntüsüne geri döner
-ve hata fırlatır. Bir çağrının ortasında `ConfigService.get` içinde yarı
-güncellenmiş bir yapılandırmayla asla karşılaşmazsınız.
+`reload()` **atomiktir**: yeniden yükleme sonrasında doğrulama başarısız
+olursa servis bir önceki yapılandırma anlık görüntüsüne geri döner ve
+hata fırlatır. Çağrı ortasında `ConfigService.get` içinde yarı güncellenmiş
+bir yapılandırma ile asla karşılaşmazsınız.
 
 ```typescript
 try {
@@ -241,19 +241,19 @@ try {
 }
 ```
 
-## Çoklu ortam iskeleti {#multi-environment-scaffold}
+## Çoklu ortam yapısı {#multi-environment-scaffold}
 
 Katmanlı yapılandırma için yaygın bir üretim dizin düzeni:
 
 :::filetree{title="config/"}
-- `default.yaml` — depoya dahil, paylaşılan varsayılanlar
-- `development.yaml` — depoya dahil, geliştirme ortamı geçersiz kılmaları
-- `staging.yaml` — depoya dahil, hazırlık (staging) ortamı geçersiz kılmaları
-- `production.yaml` — depoya dahil, üretim için güvenli ve gizli olmayan değerler
+- `default.yaml` — depoya işlenen, paylaşılan varsayılanlar
+- `development.yaml` — depoya işlenen, geliştirme geçersiz kılmaları
+- `staging.yaml` — depoya işlenen, hazırlık (staging) geçersiz kılmaları
+- `production.yaml` — depoya işlenen, üretim için güvenli ve gizli bilgi içermeyen ayarlar
 - `local.yaml` — git tarafından yoksayılan, geliştiriciye özel ayarlar
 :::
 
-Bağlantıyı kurun:
+Bunu bağlayın:
 
 ```typescript
 const env = process.env.NODE_ENV ?? 'development';
@@ -266,7 +266,7 @@ ConfigModule.forRoot({
     { type: 'file', path: `config/${env}.yaml`,  optional: false },
     { type: 'file', path: 'config/local.yaml',    optional: true },
     { type: 'env',  prefix: 'APP_' },
-    { type: 'argv', prefix: 'app-' },
+    { type: 'argv', prefix: '--app-' },
   ],
   validateOnStartup: true,
   watchForChanges:   env !== 'production',
@@ -274,8 +274,8 @@ ConfigModule.forRoot({
 ```
 
 Öncelik (düşük → yüksek): varsayılanlar → ortama özel → yerel geliştirme →
-süreç ortam değişkenleri → CLI argv. Gizli anahtarlar her zaman `env` veya
-`argv` kaynağından gelir, asla depoya gönderilen dosyalardan değil.
+süreç ortam değişkenleri → CLI argümanları. Gizli anahtarlar her zaman `env`
+veya `argv` üzerinden gelmelidir; asla depoya işlenmiş herhangi bir dosyadan değil.
 
 ## Uzak yapılandırma kaynağı {#remote-config-source}
 
@@ -293,41 +293,40 @@ sources: [
 ],
 ```
 
-Yükleyici, geçici hatalarda otomatik olarak yeniden dener:
-- Uzak kaynak başına toplamda en fazla **3 deneme**.
-- ±%30 sapmalı (jitter) üstel geri çekilme (200 ms taban, en fazla 2 sn).
+Yükleyici geçici hatalarda otomatik olarak yeniden dener:
+- Uzak kaynak başına en fazla `source.retry` deneme (pozitif tam sayı, varsayılan **3**).
+- ±%30 titreşimli (jitter) üstel geri çekilme (200 ms taban, en fazla 2 sn).
 - Yalnızca **yeniden denenebilir** hatalar tekrarlanır (5xx, 408/429, ağ
-  hata kodları, istek zaman aşımı `AbortError`); 4xx veya hatalı gövdeye
-  sahip 2xx yanıtları yeniden denenmeden anında başarısız olur.
-- Deneme hakkı tükendiğinde hata fırlatır — başlangıç iptal edilir.
+  errno hataları, istek zaman aşımı `AbortError`); bir 4xx veya hatalı gövdeli
+  2xx yanıtı yeniden denenmeden hızla başarısız olur.
+- Denemeler tükendikten sonra hata fırlatır — başlangıç durdurulur.
 
-> Yeniden deneme politikası (deneme sayısı ve geri çekilme süresi)
-> **yükleyici içinde sabittir**, kaynak bazında yapılandırılamaz.
-> `IRemoteConfigSource` isteğe bağlı `retry?: number` alanı taşır ancak
-> mevcut yükleyici bunu okumaz.
+> `source.retry` deneme sayısını (pozitif tam sayı, varsayılan `3`) yapılandırırken,
+> geri çekilme süreleri (`200 ms` taban, `2 sn` üst sınır, ±%30 titreşim) yükleyici
+> içinde sabittir.
 
-Yapılandırma sunucusuyla bağlantısı kesilebilecek tüketiciler için uzak bir
-kaynağı yedek bir dosya kaynağıyla birleştirin:
+Yapılandırma sunucusuna erişimi kesilebilecek tüketiciler için uzak kaynağı
+bir dosya yedeğiyle birleştirin:
 
 ```typescript
 sources: [
   { type: 'file',   path: 'config/default.yaml' },
-  { type: 'remote', url, optional: true },     // skipped on failure
+  { type: 'remote', url, optional: true },     // skipped on connectivity/HTTP failure
 ],
 ```
 
-`optional: true` olduğunda, uzak kaynak hatası günlüğe kaydedilir ve
-başlangıç yalnızca dosya varsayılanlarıyla devam eder.
+`optional: true` olduğunda, uzak bağlantı veya HTTP hataları günlük kaydı
+düşülmeden sessizce atlanır ve başlangıç dosya varsayılanlarıyla devam eder;
+bozuk uzak yanıtlar (ayrıştırmada başarısız olan bir `2xx` gövdesi gibi) yine de hata fırlatır.
 
-`optional` seçeneği **dosya** kaynağı için daha dar bir anlama sahiptir:
-dosya mevcut olmayabilir, ancak var olup da ayrıştırılamayan veya
-okunamayan bir dosya yine hata fırlatır. Bkz.
-[`optional` seçeneğinin neleri tolere ettiği](../configuration/sources.md#what-optional-forgives).
+`optional`, bir **dosya** kaynağı için daha dar bir anlama sahiptir: dosya
+bulunmayabilir, ancak mevcut olup ayrıştırılamayan veya okunamayan bir dosya
+yine de hata fırlatır. Bkz. [`optional` neleri tolere eder](../configuration/sources.md#what-optional-forgives).
 
-## Doğrulama hatası kullanıcı deneyimi (UX) {#validation-error-ux}
+## Doğrulama hatası deneyimi (UX) {#validation-error-ux}
 
 Başlangıçtaki şema hatası `Errors.badRequest('Configuration validation failed', { errors: [...] })`
-hatasını fırlatır; buradaki her bir hata şu şekildedir:
+hatasını yükseltir; buradaki her hata şu şekildedir:
 
 ```typescript
 interface ConfigValidationError {
@@ -338,42 +337,47 @@ interface ConfigValidationError {
 }
 ```
 
-Operatör dostu başlangıç tanılaması için hatayı yakalayıp biçimlendirin:
+Operatör dostu, hızlı hata veren (fail-fast) başlangıç tanılaması için
+`Application.create(AppModule)` sonrasında açıkça doğrulama yapın (`v0.4.48`
+sürümünde `initializeCoreModules()`, başlangıcı durdurmak yerine çekirdek
+`ConfigService.onInit()` hatalarını yakalayıp uyarı verir; `eagerlyInitialize()`
+sırasındaki eşzamansız sağlayıcı başlatma hataları ise `ErrorCode.INTERNAL_ERROR`
+olarak sarmalanır; `config.validate()` çağırmak veya `config.reload()` üzerinden
+`Errors.badRequest` yakalamak yapılandırılmış hata listesini ortaya çıkarır):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { Application } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 
-try {
-  await Application.create({ modules: [AppModule] });
-} catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
-    console.error('Configuration is invalid:');
-    for (const err of e.details.errors as ConfigValidationError[]) {
-      console.error(`  ${err.path}: ${err.message}`
-        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
-    }
-    process.exit(1);
+const app = await Application.create(AppModule);
+const config = app.resolve(CONFIG_SERVICE_TOKEN) as ConfigService;
+const check = config.validate();
+if (!check.success) {
+  console.error('Configuration is invalid:');
+  for (const err of check.errors ?? []) {
+    console.error(`  ${err.path}: ${err.message}`
+      + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
   }
-  throw e;
+  process.exit(1);
 }
 ```
 
-## Derin birleştirme (deep-merge) uç durumları {#deep-merge-edge-cases}
+## Derin birleştirme uç durumları {#deep-merge-edge-cases}
 
-Birleştirici özyinelemeli ama öngörülebilirdir:
+Birleştirici özyinelemelidir ancak öngörülebilir çalışır:
 
 | Durum                               | Davranış                                                 |
 | ----------------------------------- | -------------------------------------------------------- |
-| Object × Object                     | Özyinelemeli birleştirme, anahtar başına son yazan kazanır |
-| Array × Array                       | Birleştirmek (concat) yerine **değiştir** (varsayılanların birikmesini önler) |
-| Primitive × undefined               | İlkel değeri koru                                        |
-| Primitive × null                    | `null` kazanır — açıkça "kaldır" semantiği               |
-| Object × Primitive                  | İlkel değer nesnenin yerini alır (tür değişikliğine izin verilir) |
-| Yasaklı anahtarlar (`__proto__` vb.) | Sessizce atlanır — prototip kirliliği koruması           |
+| Nesne × Nesne                       | Özyinelemeli birleştirme, anahtar başına son yazan kazanır |
+| Dizi × Dizi                         | Birleştirme değil **değiştirme** (varsayılanların birikmesini önler) |
+| İlkel değer × undefined             | Açık `undefined` öz özelliği ilkel değerin üzerine yazar |
+| İlkel değer × null                  | `null` kazanır — açık "kaldırma" semantiği              |
+| Nesne × İlkel değer                 | İlkel değer nesnenin yerini alır (tip değişimine izin verilir) |
+| Yasaklı anahtarlar (`__proto__` vb.) | Sessizce atlanır — prototip kirlenmesi (prototype-pollution) koruması |
 
-Yasaklı anahtar koruması yapılandırılamaz; korunan anahtarlar
-`__proto__`, `constructor` ve `prototype` şeklindedir. Bunları ayarlamaya
-çalışan her kaynak yoksayılır.
+Yasaklı anahtar koruması yapılandırılamaz; yasaklı anahtarlar
+`__proto__`, `constructor`, `prototype` şeklindedir. Bunları ayarlamaya
+çalışan herhangi bir kaynak yoksayılır.
 
 ## Önbellek semantiği {#cache-semantics}
 
@@ -385,24 +389,19 @@ ConfigModule.forRoot({
 ```
 
 Etkinleştirildiğinde, `get(path)` sonuçları `ttl` ms boyunca önbelleğe
-alınır — bu durum birçok bileşenin her istekte aynı değeri okuduğu
-senaryolarda yararlıdır. Önbellek, başarılı her `reload()` işleminde ve
-etkilenen yola yapılan `set()` çağrısında temizlenir.
-
-`set()` ile sık değişen yollar için önbelleği kullanmayın — yazma
-sırasındaki temizleme yalnızca değişen yolu değil tüm önbelleği etkiler;
-dolayısıyla her yazmada oluşan bu silinme döngüsü optimizasyonu boşa çıkarabilir.
+alınır — birçok bileşenin her istekte aynı değeri okuduğu durumlarda
+kullanışlıdır. Önbellek her başarılı `reload()` işleminde tamamen
+temizlenir; `set(path, value)` ise yalnızca o tam `path` girdisini siler
+(önbelleğe alınmış ata veya alt anahtarlar, TTL süresi dolana veya
+`reload()` çağrılana kadar `set()` tarafından geçersiz kılınmaz).
 
 ## Katı mod (Strict mode) {#strict-mode}
 
-```typescript
-ConfigModule.forRoot({ strict: true });
-```
-
-`strict: true` olduğunda, `defaultValue` olmadan yapılan `get(path)`
-çağrısı eksik bir yolda `undefined` döndürmek yerine hata fırlatır. Her
-eksik zorunlu değerin ilk kullanımda sessiz kalmak yerine başlangıçta
-açıkça hata vermesi için `validateOnStartup: true` ile iyi bir uyum sağlar.
+`strict?: boolean`, `IConfigModuleOptions` üzerinde bildirilmiştir ancak
+`v0.4.48` sürümünde **`UYGULANMAMIŞTIR`** — `get(path)`, `strict` değerinden
+bağımsız olarak eksik bir yolda her zaman `undefined` (veya `defaultValue`)
+döndürür. Zorunlu anahtarları açıkça zorunlu kılmak için `schema` +
+`config.validate()` (veya `config.getTyped(schema)`) kullanın.
 
 ## Geleneksel dizin düzeni {#conventional-layout}
 
@@ -419,9 +418,9 @@ ConfigModule.forRoot({
 })
 ```
 
-## İzleyici basamağı (Watcher cascade) {#watcher-cascade}
+## İzleyici zinciri {#watcher-cascade}
 
-`watchForChanges: true` olduğunda `ConfigWatcherService` her dosya
+`watchForChanges: true` olduğunda `ConfigWatcherService`, her dosya
 kaynağı üzerinde bir `fs-watch` açar. Değişiklik olduğunda:
 
 ```mermaid
@@ -444,57 +443,64 @@ sequenceDiagram
   end
 ```
 
-İzleme dahili olarak geciktirmeli (debounced) çalışır — art arda gelen
-değişiklikler (örneğin birden fazla yazma olayı üreten düzenleyici kaydı)
-tek bir yeniden yüklemede birleştirilir.
+`ConfigWatcherService`, dahili bir geri sekme (debounce) zamanlayıcısı
+olmadan her `fs.watch` `'change'` olayında doğrudan `reload()` çağırır
+(düzenleyicilerin çoklu yazma kayıtları birden fazla yeniden yüklemeyi tetikleyebilir).
 
-## Yaşam döngüsü {#lifecycle}
+## Yaşam Döngüsü {#lifecycle}
 
-| Kanca (Hook) | Ne yapar                                                   |
-| ------------ | ---------------------------------------------------------- |
-| `onInit`     | Tüm kaynakları sırayla yükle; derin birleştirme yap; doğrula; `watchForChanges` etkinse dosya izleyicilerini başlat |
-| `onStart`    | İşlem yapmaz (izleyiciler `onInit` aşamasından beri etkindir) |
-| `onStop`     | `watcher.unwatch()`                                        |
-| `onDestroy`  | Yeniden `watcher.unwatch()` (idempotent)                   |
+| Kanca       | İşlevi                                                      |
+| ----------- | ----------------------------------------------------------- |
+| `onInit`    | Tüm kaynakları sırayla yükler; derin birleştirme (deep-merge) ve doğrulama yapar; `watchForChanges` etkinse dosya izleyicilerini başlatır |
+| `onStart`   | İşlem yapmaz (izleyiciler `onInit` aşamasından beri zaten aktiftir) |
+| `onStop`    | `watcher.unwatch()`                                         |
+| `onDestroy` | `watcher.unwatch()` yeniden çağrılır (idempotent)            |
 
-Doğrulama `onInit` içinde başarısız olursa uygulama, altta yatan
-hatayı sarmalayarak başlatmayı iptal eder — kısmi başlatma gerçekleşmez.
+`v0.4.48` sürümünde, çekirdek `ConfigService.onInit()` hata fırlattığında
+`initializeCoreModules()` bu hatayı yakalar ve bir uyarı olarak günlüğe yazar
+(başlatma sürecini durdurmaz); geçersiz yapılandırmada uygulamanın başlangıçta
+hızlı başarısız olması (fail-fast) gerekiyorsa `Application.create()` sonrasında
+`config.validate()` metodunu açıkça çağırın.
 
-## Anti-pattern'ler {#anti-patterns}
+## Kaçınılması Gereken Kalıplar {#anti-patterns}
 
-- **Depoya gönderilen dosyalarda gizli bilgiler tutmak.** `default.yaml`
-  dosyası üretim ortamı gizli bilgilerini içermemelidir. Ortam değişkenlerini
-  veya bir gizli bilgi yöneticisini (secret manager) kullanın.
-- **Şema tanımlamamak.** Bir şema olmadan hatalı yapılandırma, bağımlı
-  ilk servis çağrısında — genellikle üretim ortamında ve nadir çalışan bir
-  kod yolunda — ortaya çıkar. Başlangıçta (boot) şema doğrulaması yapın.
-- **Bağlantı dizelerini çalışma anında yeniden yüklemek (hot-reload).** Canlı
-  bir veritabanı URL değişimi, açık bir bağlantı havuzunu yeniden bağlayamaz.
-  Çalışma anında yeniden yüklemeyi günlük düzeyleri, özellik bayrakları ve
-  benzeri değiştirilmesi güvenli değerler için kullanın.
+- **Depoya işlenen (commit) dosyalarda gizli bilgiler bulundurmak.**
+  `default.yaml` dosyası üretim ortamı gizli bilgilerini (secret)
+  içermemelidir. Ortam değişkenlerini veya bir gizli bilgi yöneticisini
+  (secret manager) kullanın.
+- **Şema tanımlamamak.** Şema olmadığında yanlış yapılandırma ilk
+  bağımlı servis çağrısında — genellikle üretim ortamında, nadiren
+  çalışan bir kod yolunda — ortaya çıkar. Başlangıç aşamasında şema
+  doğrulaması yapın.
+- **Bağlantı dizelerini (connection string) çalışırken yeniden yüklemek.**
+  Canlı bir veritabanı URL değişimi, açık bir bağlantı havuzunu yeniden
+  bağlayamaz. Çalışırken yeniden yüklemeyi (hot-reload) günlük düzeyleri,
+  özellik bayrakları ve benzeri güvenli şekilde değiştirilebilen değerlerle
+  sınırlı tutun.
 - **Servislerde `process.env` okumak.** Katmanlı kaynak birleştirme
-  mekanizmasını etkisiz hale getirir ve testlerin çalışmasını engeller.
-  Değerleri `ConfigService` / `@Config` aracılığıyla okuyun.
-- **`getAll()` çıktısını değiştirmek.** Bu bir anlık görüntüdür —
-  yapılan değişiklikler yayılmaz ve bir sonraki okuyucuyu şaşırtır. Çalışma
-  zamanı yazma işlemleri için `set(path, value)` kullanın.
+  yapısını işlevsiz kılar ve testlerin başarısız olmasına yol açar.
+  Değerleri `ConfigService` / `@Config` üzerinden alın.
+- **`getAll()` çıktısını değiştirmek.** Bu çıktı bir anlık görüntüdür
+  (snapshot) — yapılan değişiklikler yayılmaz ve bir sonraki okuyucuda
+  beklenmedik sonuçlara yol açar. Çalışma zamanı yazma işlemleri için
+  `set(path, value)` metodunu kullanın.
 - **Dosyaların değişmediği konteynerlerde `watchForChanges: true` kullanmak.**
-  Dosya sistemi izleyicisi hiçbir şey yapmadan sonsuza kadar boşta çalışır.
+  Dosya sistemi izleyicisi hiçbir iş yapmadan sonsuza dek boşta çalışır.
   Yapılandırmayı gerçekten pod'un dosya sistemine dağıtmıyorsanız üretim
-  ortamında bunu devre dışı bırakın.
-- **`set()` çağrısını kalıcı sanmak.** Yalnızca bellek içi yapılandırmayı
-  değiştirir. Bir sonraki `reload()` çağrısı değişikliği geri alır. Kalıcı
-  değişiklikler için kaynak dosyayı düzenleyin.
+  ortamında devre dışı bırakın.
+- **`set()` çağrısını kalıcı sanmak.** Bu yöntem yalnızca bellek içi
+  yapılandırmayı değiştirir. Bir sonraki `reload()` çağrısı değişikliği
+  geri alır. Kalıcı değişiklikler için kaynak dosyayı düzenleyin.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca Bakınız {#see-also}
 
 - [Yapılandırma / Genel Bakış](../configuration/overview.md) —
-  kavramsal rehber
-- [Yapılandırma / Kaynaklar](../configuration/sources.md) — kaynak
-  bazında yapı ve birleştirme sırası
+  kavramsal kılavuz
+- [Yapılandırma / Kaynaklar](../configuration/sources.md) —
+  kaynak bazında yapı ve birleştirme sırası
 - [Yapılandırma / Doğrulama](../configuration/validation.md) —
   şema kalıpları ve hata yönetimi
-- [Yapılandırma / Çalışma Anında Yeniden Yükleme](../configuration/hot-reload.md) —
+- [Yapılandırma / Çalışırken Yeniden Yükleme](../configuration/hot-reload.md) —
   `config:changed` olay akışı
 - [Seçenek kalıpları](./options-patterns.mdx) — diğer modülleri
   `forRootAsync` aracılığıyla `ConfigService` üzerinden bağlama

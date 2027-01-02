@@ -1,11 +1,11 @@
 ---
 id: "id/titan/modules/ratelimit"
 slug: "/id/docs/titan/modules/ratelimit"
-title: "Pembatasan Laju (titan-ratelimit)"
-description: "Pilih kebijakan dan penyimpanan pembatasan laju, periksa keputusan, serta tangani batas yang telah habis."
+title: "titan-ratelimit — Pembatasan Laju"
+description: "Pilih kebijakan dan penyimpanan pembatasan laju, periksa keputusan, dan tangani batas yang habis."
 locale: "id"
 canonicalId: "titan/modules/ratelimit"
-canonicalSha256: "b0634a912b3fbcc5"
+canonicalSha256: "0fc35114d8f8a387"
 ---
 
 # titan-ratelimit {#titan-ratelimit}
@@ -13,9 +13,9 @@ canonicalSha256: "b0634a912b3fbcc5"
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
 Pembatasan laju terpadu dengan tiga algoritma (sliding-window,
-fixed-window, token-bucket), penyimpanan yang dapat ditukar-pasang (in-memory atau Redis),
-paket bertingkat (*tiered plans*), antrean opsional untuk pemrosesan yang adil atas permintaan
-berlebih, dekorator `@RateLimit` / `@Throttle` per metode, dan
+fixed-window, token-bucket), penyimpanan yang dapat dipasang-lepas (in-memory
+atau Redis), paket berjenjang, antrean opsional untuk pemrosesan permintaan
+berlebih secara adil, dekorator `@RateLimit` / `@Throttle` per metode, dan
 pelacakan statistik dengan rincian per tingkat.
 
 ```bash
@@ -24,11 +24,11 @@ pnpm add @omnitron-dev/titan-ratelimit
 
 ## Algoritma {#algorithms}
 
-| Strategi            | Perilaku                                                                   | Paling cocok untuk                           |
-| ------------------- | -------------------------------------------------------------------------- | -------------------------------------------- |
-| `'sliding-window'`  | Jendela bergulir terus-menerus; pembatasan yang halus                      | Pembatasan API per pengguna / IP             |
-| `'fixed-window'`    | Reset penuh pada batas jendela; lebih sederhana / lebih hemat              | Kuota per jam, akuntansi                     |
-| `'token-bucket'`    | Token diisi ulang pada laju tertentu; dapat melakukan burst hingga ukuran bucket | Beban kerja bursty dengan pengisian ulang halus |
+| Strategi            | Perilaku                                                                   | Paling cocok untuk                                |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
+| `'sliding-window'`  | Jendela bergulir terus-menerus; pembatasan mulus                           | Throttling API per pengguna / IP                  |
+| `'fixed-window'`    | Reset keras di batas jendela; lebih sederhana / hemat                      | Kuota per jam, akuntansi                          |
+| `'token-bucket'`    | Token diisi ulang pada laju tertentu; dapat burst hingga ukuran bucket     | Beban kerja dengan lonjakan sesekali dengan pengisian ulang mulus |
 
 ### Perbandingan keadilan {#fairness-comparison}
 
@@ -45,18 +45,19 @@ flowchart LR
   end
 ```
 
-- **Fixed window** paling murah untuk diimplementasikan (satu penghitung, satu
-  TTL) tetapi memungkinkan lonjakan 2× di sekitar batas jendela — 100 permintaan pada
-  detik terakhir satu jendela dan 100 pada detik pertama
-  jendela berikutnya tampak seperti 200 permintaan dalam 2 detik.
-- **Sliding window** paling adil dengan biaya satu operasi *sorted set*
+- **Fixed window** paling murah untuk diimplementasikan (satu penghitung,
+  satu TTL) tetapi memungkinkan lonjakan 2× di sekitar batas — 100 permintaan
+  pada detik terakhir satu jendela dan 100 pada detik pertama jendela
+  berikutnya tampak seperti 200 dalam 2 detik.
+- **Sliding window** paling adil dengan biaya satu operasi sorted set
   per pemeriksaan.
-- **Token bucket** memungkinkan klien melakukan *burst* di atas laju stabil hingga
-  ukuran bucket — paling cocok untuk beban kerja yang "biasanya sepi, sesekali melonjak".
+- **Token bucket** memungkinkan klien melakukan burst di atas laju stabil
+  hingga ukuran bucket — paling cocok untuk beban kerja "biasanya tenang,
+  sesekali melonjak".
 
-## Mulai Cepat {#quickstart}
+## Mulai cepat {#quickstart}
 
-### In-memory (single-pod) {#in-memory-single-pod}
+### Dalam memori (single-pod) {#in-memory-single-pod}
 
 ```typescript
 import { TitanRateLimitModule } from '@omnitron-dev/titan-ratelimit';
@@ -155,10 +156,10 @@ class ChargesService {
 }
 ```
 
-| Metode                                                            | Nilai kembali                                    |
+| Metode                                                            | Mengembalikan                                    |
 | ----------------------------------------------------------------- | ------------------------------------------------ |
 | `check(options)`                                                  | `Promise<IRateLimitResult>` — opsi lengkap       |
-| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — pintasan praktis: consume = true |
+| `consume(key, options?)`                                          | `Promise<IRateLimitResult>` — praktis: consume = true |
 | `enforce(key, options?)`                                          | `Promise<void>` — melempar `RateLimitExceededError` saat ditolak |
 | `getStatus(key, options?)`                                        | `Promise<IRateLimitResult>` — pemeriksaan baca-saja (consume = false) |
 | `reset(key, tier?)`                                               | `Promise<void>`                                  |
@@ -167,15 +168,15 @@ class ChargesService {
 Perbedaannya:
 - `check()` / `consume()` mengembalikan `IRateLimitResult`; Anda memeriksa
   `result.allowed`. `IRateLimitCheckOptions` juga menerima `scope?: 'global'`
-  dan `signal?: AbortSignal` (membatalkan waktu tunggu dalam antrean).
-- `enforce()` melempar `RateLimitExceededError` (turunan `TitanError` dengan
+  dan `signal?: AbortSignal` (membatalkan penantian dalam antrean).
+- `enforce()` melempar `RateLimitExceededError` (mewarisi `TitanError` dengan
   `ErrorCode.TOO_MANY_REQUESTS`, membawa `.result`, `.details`, dan
   `.key` sisi server) jika ditolak — periksa `error.result` untuk `retryAfter`,
   `remaining`, `limit`, dll.
 
-Pilih `consume()` jika Anda ingin menangani kasus pembatasan laju
-dengan bentuk respons kustom; pilih `enforce()` jika Anda menginginkan
-satu baris kode yang "langsung memblokir".
+Pilih `consume()` ketika Anda ingin menangani kasus batas laju dengan
+bentuk respons kustom; pilih `enforce()` ketika Anda menginginkan satu baris
+yang "langsung memblokir".
 
 ## `IRateLimitResult` {#iratelimitresult}
 
@@ -191,7 +192,7 @@ interface IRateLimitResult {
 }
 ```
 
-Tampilkan ke klien HTTP sebagai header pembatasan laju standar:
+Tampilkan ke klien HTTP sebagai header batas laju standar:
 
 ```typescript
 const result = await rate.consume(key);
@@ -216,34 +217,37 @@ import { RateLimit } from '@omnitron-dev/titan-ratelimit';
 async createUser(input: CreateInput) { /* … */ }
 ```
 
-**Apa yang harus terpenuhi agar ini benar-benar menegakkan pembatasan.** Dekorator me-resolve
-layanannya sebagai `this.__rateLimitService__ ?? <instans milik modul sendiri>`, sehingga
-mengimpor `TitanRateLimitModule` sudah cukup — modul tersebut mempublikasikan dirinya untuk
-para dekorator saat inisialisasi dan menariknya kembali saat dihancurkan. Menginjeksi layanan dengan
-nama field persis tersebut tetap diutamakan, yang merupakan cara untuk memasang override per kelas atau
-*test double*.
+**Apa yang harus terpenuhi agar ini benar-benar menegakkan pembatasan.** Dekorator
+me-resolve layanannya sebagai `this.__rateLimitService__ ?? <instance milik modul>`,
+sehingga mengimpor `TitanRateLimitModule` sudah cukup — modul mempublikasikan
+dirinya untuk para dekorator saat inisialisasi dan menarik diri saat dihancurkan.
+Menginjeksi layanan dengan nama field tersebut tetap diutamakan, yang merupakan
+cara memasang override per kelas atau test double.
 
-Tanpa keduanya — modul tidak ada, atau telah dihancurkan — dekorator **mengizinkan
-permintaan tersebut**. Ia menulis peringatan terlebih dahulu, tetapi hanya jika instans kebetulan memiliki
-`logger` atau `loggerModule`, sehingga pada kelas tanpa salah satunya pembatasan diam-diam
-tidak diterapkan. Batas yang dideklarasikan tetapi tidak melakukan apa-apa adalah kegagalan yang ingin dicegah oleh catatan ini:
-pastikan modul sudah diimpor sebelum memercayai sebuah `@RateLimit`.
+Tanpa keduanya — modul tidak ada, atau sudah dihancurkan — dekorator **mengizinkan
+permintaan**. Dekorator menulis peringatan terlebih dahulu, tetapi hanya jika
+instance kebetulan memiliki `logger` atau `loggerModule`, sehingga pada kelas tanpa
+logger, pembatasan tidak diterapkan secara diam-diam. Batas yang dideklarasikan
+tetapi tidak melakukan apa-apa adalah kegagalan yang ingin dicegah oleh catatan
+ini: pastikan modul telah diimpor sebelum memercayai `@RateLimit`.
 
-Ada dua dekorator berbeda yang bernama `RateLimit` di repositori ini. Yang satu ini —
-dari `@omnitron-dev/titan-ratelimit` — membungkus metode dan menegakkan pembatasan, serta menerima
-`windowMs` (ditambah `keyGenerator`, `includeMethodName`, dan `skipOnError`; periksa
-metadata dekorator dengan `getRateLimitMetadata`, `hasRateLimit`, dan
-`getAllRateLimits`). Yang diekspor dari `@omnitron-dev/titan` hanya mencatat
-metadata saja, dan menerima `window`. Jalur impor adalah pembeda utamanya, dan
-nama field-nya menjadi penanda.
+Ada dua dekorator berbeda bernama `RateLimit` di repositori ini. Yang ini —
+dari `@omnitron-dev/titan-ratelimit` — membungkus metode dan menegakkan
+pembatasan, serta menerima `windowMs` (ditambah `keyGenerator`,
+`includeMethodName`, dan `skipOnError`; periksa metadata dekorator dengan
+`getRateLimitMetadata`, `hasRateLimit`, dan `getAllRateLimits`). Yang diekspor
+dari `@omnitron-dev/titan/decorators` hanya mencatat metadata, dan menerima
+`window`. Jalur impor adalah pembeda utamanya, dan nama field-nya adalah
+penandanya.
 
 ### Pengkabelan identitas pemanggil — `setRateLimitIdentityResolver` {#caller-identity-wiring}
 
-Secara default, `@RateLimit` tanpa `keyGenerator` kustom menurunkan kunci bucket-nya
-dari `String(args[0])`. Jika `args[0]` adalah objek (`"[object Object]"`),
-`undefined`, atau ID berputar yang dikendalikan klien, setiap pemanggil akan berbagi satu
-bucket atau melewati pembatasan sepenuhnya. Daftarkan *ambient identity resolver* saat
-bootstrap menggunakan `getCurrentInvocationContext()` dari `@omnitron-dev/titan/netron`:
+Secara default, `@RateLimit` tanpa `keyGenerator` kustom menurunkan kunci
+bucket-nya dari `String(args[0])`. Jika `args[0]` berupa objek
+(`"[object Object]"`), `undefined`, atau ID yang berotasi dan dikendalikan
+klien, setiap pemanggil akan berbagi satu bucket yang sama atau melewati
+pembatasan sepenuhnya. Daftarkan resolver identitas ambien saat bootstrap
+menggunakan `getCurrentInvocationContext()` dari `@omnitron-dev/titan/netron`:
 
 ```typescript
 import { setRateLimitIdentityResolver } from '@omnitron-dev/titan-ratelimit';
@@ -261,10 +265,10 @@ Periksa atau timpa layanan/resolver ambien dengan
 
 ### Middleware HTTP Netron & algoritma {#netron-http-middleware}
 
-Untuk menerapkan pembatasan laju di batas transport (dan secara otomatis mengisi
-header `X-RateLimit-*` / `Retry-After` serta metadata konteks yang dapat dibaca melalui
-`getRateLimitFromContext(ctx)`), sambungkan `createRateLimitMiddleware` (dikonfigurasi
-dengan `RATE_LIMIT_MIDDLEWARE_CONFIG`):
+Untuk menerapkan pembatasan laju di batas transport (dan secara otomatis
+mengisi header `X-RateLimit-*` / `Retry-After` serta metadata konteks yang dapat
+dibaca melalui `getRateLimitFromContext(ctx)`), hubungkan
+`createRateLimitMiddleware` (dikonfigurasi dengan `RATE_LIMIT_MIDDLEWARE_CONFIG`):
 
 ```typescript
 import {
@@ -279,8 +283,10 @@ const algo = createAlgorithm('sliding-window');
 
 `createRateLimitMiddleware` mendukung `globalLimit`, `whitelist` (CIDR/glob),
 `onRateLimited`, dan `getTier`. Perhatikan bahwa pada `v0.4.48`,
-`skipSuccessfulRequests`, `skipFailedRequests`, dan `globalMaxRequests` pada
-opsi middleware HTTP sudah dideklarasikan tetapi belum diimplementasikan (*no-op*).
+`skipSuccessfulRequests` dan `skipFailedRequests` pada `RateLimitMiddlewareOptions`
+(serta `globalMaxRequests` pada antarmuka `IRateLimitHttpOptions` yang terpisah —
+`RateLimitMiddlewareOptions` menggunakan `globalLimit`) telah dideklarasikan
+tetapi belum diimplementasikan (no-op).
 
 ### `@Throttle(rps, options?)` — pintasan praktis {#throttlerps--convenience}
 
@@ -297,10 +303,10 @@ windowMs: 1_000, ...options })`.
 
 ## Backend penyimpanan {#storage-backends}
 
-| Backend       | Kelas                          | Kapan digunakan                                               |
-| ------------- | ------------------------------ | ------------------------------------------------------------- |
+| Backend       | Kelas                          | Kapan digunakan                                         |
+| ------------- | ------------------------------ | ------------------------------------------------------- |
 | `'memory'`    | `MemoryRateLimitStorage`       | Single-pod; latensi lebih rendah; hitungan hilang saat restart |
-| `'redis'`     | `RedisRateLimitStorage`        | Multi-pod; persisten di antara restart; sadar kluster         |
+| `'redis'`     | `RedisRateLimitStorage`        | Multi-pod; bertahan lintas restart; sadar-klaster       |
 
 ### Antarmuka `IRateLimitStorage` {#iratelimitstorage-interface}
 
@@ -349,16 +355,17 @@ interface IRateLimitStorage {
 ```
 
 Backend Redis menggunakan skrip Lua `EVAL` atomik untuk ketiga algoritma —
-*sorted set* untuk sliding window (mengembalikan `{ allowed, count, oldest }` dalam satu
-snapshot atomik dan mengimplementasikan `peekSlidingWindow` yang tidak mengonsumsi kuota sehingga pembacaan status
-tidak pernah mengurangi percobaan atau memperpanjang TTL, mencegah reset konkuren
-menggeser `Retry-After`/`resetAt`), penghitung (*counter*) untuk fixed window, dan Redis HASH
-(`HMGET` / `HSET` / `PEXPIRE`) yang menyimpan saldo token pecahan untuk token
-bucket — satu *roundtrip* per pemeriksaan. Baik `MemoryRateLimitStorage` maupun
+sorted set untuk sliding window (mengembalikan `{ allowed, count, oldest }` dalam
+satu snapshot atomik dan mengimplementasikan `peekSlidingWindow` yang tidak
+mengonsumsi kuota sehingga pembacaan status tidak pernah mengurangi jatah atau
+memperpanjang TTL, mencegah reset bersamaan mengacaukan `Retry-After`/`resetAt`),
+penghitung untuk fixed window, dan Redis HASH (`HMGET` / `HSET` / `PEXPIRE`)
+yang menyimpan saldo token pecahan untuk token bucket — satu perjalanan
+pulang-pergi per pemeriksaan. Baik `MemoryRateLimitStorage` maupun
 `RedisRateLimitStorage` mengisolasi state token-bucket di bawah `key`, sehingga
 `TokenBucketAlgorithm.reset()` hanya menghapus subjek yang diminta.
 
-## Paket bertingkat {#tiered-plans}
+## Paket berjenjang {#tiered-plans}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -371,7 +378,7 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-Tingkat dipilih per pemanggilan melalui opsi `tier` ke `consume()` /
+Tingkat dipilih per pemanggilan melalui opsi `tier` pada `consume()` /
 `enforce()`:
 
 ```typescript
@@ -379,8 +386,8 @@ const tier = user.plan ?? 'free';
 await rate.enforce(`api:${user.id}`, { tier });
 ```
 
-Saat tingkat ditentukan, hasilnya menyertakan nama tingkat dan
-`getStats()` mengekspos jumlah pemeriksaan / diizinkan / ditolak per tingkat:
+Ketika tingkat ditentukan, hasilnya menyertakan nama tingkat dan `getStats()`
+mengekspos jumlah pemeriksaan / diizinkan / ditolak per tingkat:
 
 ```typescript
 const stats = rate.getStats();
@@ -389,9 +396,9 @@ const stats = rate.getStats();
 
 ## Antrean {#queueing}
 
-Saat `queueEnabled: true`, permintaan berlebih **menunggu** dalam antrean
-alih-alih langsung ditolak — berguna ketika variasi latensi
-lebih diinginkan daripada penolakan.
+Ketika `queueEnabled: true`, permintaan berlebih **menunggu** di dalam antrean
+alih-alih langsung ditolak — berguna ketika varians latensi lebih disukai
+daripada penolakan.
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -404,33 +411,33 @@ TitanRateLimitModule.forRoot({
 Semantik antrean:
 
 - **`maxQueueSize` terlampaui** → `check()` / `consume()` langsung mengembalikan
-  `{ allowed: false, ... }` (sementara `enforce()` dan `@RateLimit` melempar
+  `{ allowed: false, ... }` (sedangkan `enforce()` dan `@RateLimit` melempar
   `RateLimitExceededError`).
-- **`queueTimeoutMs` habis** → permintaan yang menunggu selesai dengan
+- **`queueTimeoutMs` habis** → permintaan yang menunggu berakhir dengan
   `{ allowed: false, retryAfter, ... }` dari `check()` / `consume()`, atau
   `RateLimitExceededError` dari `enforce()` / `@RateLimit`.
-- **Prioritas tingkat** — saat tingkat menentukan `priority`, tingkat dengan
-  prioritas lebih tinggi diproses terlebih dahulu di dalam antrean.
+- **Prioritas tingkat** — ketika tingkat menentukan `priority`, tingkat
+  berprioritas lebih tinggi diproses lebih dulu di dalam antrean.
 
-> **Jangan aktifkan antrean pada endpoint yang tidak terautentikasi.** Hal ini mengubah
-> penolakan menjadi beban kerja — penyerang dapat memenuhi antrean dan
-> membuat permintaan yang sah kelaparan sumber daya. Gunakan antrean hanya di dalam batas
-> kepercayaan (setelah autentikasi).
+> **Jangan aktifkan antrean pada endpoint tanpa autentikasi.** Hal ini
+> mengubah penolakan menjadi beban kerja — penyerang dapat memenuhi antrean
+> dan membuat permintaan yang sah kehabisan sumber daya. Gunakan antrean hanya
+> di dalam batas kepercayaan (setelah autentikasi).
 
 ## Koordinasi terdistribusi per algoritma {#per-algorithm-distributed-coordination}
 
-Saat `storageType: 'redis'` dan multi-pod, setiap algoritma menggunakan
+Ketika `storageType: 'redis'` dan multi-pod, setiap algoritma menggunakan
 kumpulan primitif Redis yang sedikit berbeda:
 
 | Strategi            | Primitif Redis                          | Atomisitas                           |
 | ------------------- | --------------------------------------- | ------------------------------------ |
-| `'fixed-window'`    | `INCR` + `EXPIRE` (atau satu skrip Lua) | Atomik per kunci                     |
+| `'fixed-window'`    | `INCR` + `EXPIRE` (atau satu Lua)       | Atomik per kunci                     |
 | `'sliding-window'`  | `ZADD` + `ZREMRANGEBYSCORE` + `ZCARD`   | Atomik melalui skrip Lua             |
 | `'token-bucket'`    | Redis HASH (`HMGET` + `HSET` + `PEXPIRE`) | Atomik melalui skrip Lua `EVAL`    |
 
-Semua skrip Lua hanya menyentuh satu kunci, sehingga slot hash mode kluster bukan
-masalah untuk satu pemeriksaan. Di lintas kunci (pengguna yang berbeda) tidak ada
-koordinasi lintas kunci — hal yang memang diinginkan untuk pembatasan laju.
+Semua skrip Lua menyentuh satu kunci, sehingga hash slot mode klaster tidak
+menjadi masalah untuk satu pemeriksaan. Lintas kunci (pengguna berbeda) tidak
+ada koordinasi lintas kunci — hal ini memang diinginkan untuk pembatasan laju.
 
 ## Resep {#recipes}
 
@@ -450,7 +457,7 @@ async search(q: string) {
 > Jika tidak, penyerang dapat memalsukan `X-Forwarded-For` dan melewati
 > batas per IP.
 
-### Per pengguna, berbasis tingkatan (tier) {#per-user-tier-aware}
+### Per pengguna, sadar tingkat layanan {#per-user-tier-aware}
 
 ```typescript
 @Public({ auth: true })
@@ -469,7 +476,7 @@ async getReport() {
 }
 ```
 
-### Per kunci API, toleran terhadap lonjakan (burst) {#per-api-key-burst-tolerant}
+### Per kunci API, toleran lonjakan {#per-api-key-burst-tolerant}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -483,8 +490,8 @@ TitanRateLimitModule.forRoot({
 await this.rate.enforce(`api-key:${apiKey}`);
 ```
 
-Lonjakan hingga 150 akan berhasil; laju berkelanjutan di atas 100/menit mengisi ulang
-lebih lambat daripada konsumsi dan mulai melakukan penolakan.
+Lonjakan (*burst*) hingga 150 berhasil; laju berkelanjutan di atas 100/menit mengisi ulang
+lebih lambat daripada konsumsi dan mulai menolak permintaan.
 
 ### Kunci gabungan per endpoint {#per-endpoint-compound-key}
 
@@ -505,13 +512,13 @@ async resetPassword(input: { currentPassword: string; newPassword: string }) {
 | Operasi Redis per pemeriksaan        | 0                  | 1 skrip Lua (atomik)                |
 | Memori per kunci aktif               | O(window-buckets)  | O(window-buckets) di Redis          |
 | Biaya penyimpanan sliding-window     | O(N) stempel waktu | O(N) entri sorted-set               |
-| Biaya penyimpanan fixed-window       | O(1)               | O(1) — satu penghitung              |
+| Biaya penyimpanan fixed-window       | O(1)               | O(1) — penghitung tunggal           |
 | Biaya penyimpanan token-bucket       | O(1)               | O(1) — penghitung + stempel waktu   |
 
 Untuk sebagian besar beban kerja:
-- **RPS tinggi per pod, keadilan longgar:** dalam memori + fixed-window.
+- **RPS tinggi per pod, keadilan longgar:** in-memory + fixed-window.
 - **Multi-pod, keadilan merata:** Redis + sliding-window.
-- **Multi-pod, lalu lintas berlonjakan (bursty):** Redis + token-bucket.
+- **Multi-pod, lalu lintas penuh lonjakan:** Redis + token-bucket.
 
 ## Token {#tokens}
 
@@ -521,26 +528,26 @@ Untuk sebagian besar beban kerja:
 | `RATE_LIMIT_OPTIONS_TOKEN`     | `IRateLimitModuleOptions`     |
 | `RATE_LIMIT_STORAGE_TOKEN`     | `IRateLimitStorage`           |
 | `DEFAULT_RATE_LIMIT_PREFIX`    | `'ratelimit'`                 |
-| `DEFAULT_RATE_LIMIT_OPTIONS`   | Objek opsi modul default      |
+| `DEFAULT_RATE_LIMIT_OPTIONS`   | Objek opsi modul bawaan       |
 
 ## Siklus hidup {#lifecycle}
 
-Penyimpanan dalam memori memiliki timer pembersihan sendiri. `RateLimitService.destroy()` memanggil
-`destroy()` milik penyimpanannya; panggil metode tersebut secara eksplisit saat host dimatikan. Hook
-`onDestroy()` Titan milik layanan ini memanggil `stopWaiting()` (menolak waiter yang sedang mengantre dan menandai
-layanan sebagai dihentikan sehingga pemanggilan `check()` berikutnya ditolak dengan
+Penyimpanan in-memory memiliki timer pembersihan sendiri. `RateLimitService.destroy()` memanggil
+`destroy()` milik penyimpanannya; panggil secara eksplisit saat host dimatikan. `onDestroy()`
+Titan milik layanan tersebut memanggil `stopWaiting()` (menolak penunggu yang mengantre dan menandai
+layanan telah berhenti sehingga panggilan `check()` berikutnya ditolak dengan
 `'Rate limiter destroyed'`), menghancurkan antrean, dan membersihkan referensi
 dekorator ambien, tetapi tetap tidak memanggil `storage.destroy()`. Penyimpanan Redis
 meminjam kliennya dan tidak menutupnya.
 
-`forRootAsync` menyuntikkan token klien Redis default sebagai **opsional**
+`forRootAsync` menyuntikkan token klien Redis bawaan sebagai **opsional**
 (`{ token: getRedisClientToken(), optional: true }`), sehingga konfigurasi khusus memori
-tetap berfungsi tanpa mendaftarkan `TitanRedisModule`. Memilih
-`storageType: 'redis'` tanpa klien Redis yang terdaftar akan langsung gagal saat inisialisasi
-modul (`Error('Redis rate limiting requires a registered Titan Redis client')`)
-alih-alih diam-diam beralih ke memori.
+dapat bekerja tanpa mendaftarkan `TitanRedisModule`. Memilih
+`storageType: 'redis'` tanpa klien Redis terdaftar akan gagal cepat (*fail fast*) saat inisialisasi modul
+(`Error('Redis rate limiting requires a registered Titan Redis client')`)
+alih-alih jatuh kembali ke memori secara diam-diam.
 
-## Pemilihan algoritma — mana yang harus dipilih {#algorithm-selection--what-to-pick}
+## Pemilihan algoritma — mana yang dipilih {#algorithm-selection--what-to-pick}
 
 ```mermaid
 flowchart LR
@@ -551,20 +558,20 @@ flowchart LR
   Smooth -- hard --> Fw[fixed-window]
 ```
 
-- **Token bucket** — untuk lalu lintas berlonjakan (bursty) di mana Anda mengizinkan lonjakan `burstLimit`
+- **Token bucket** — untuk lalu lintas penuh lonjakan di mana Anda mengizinkan lonjakan `burstLimit`
   yang terisi ulang pada laju `tokenRefillRate`.
 - **Sliding window** — untuk pembatasan laju yang halus dan adil di mana Anda
-  tidak ingin pengguna "menabung" kuota.
+  tidak ingin pengguna "menabung" jatah.
 - **Fixed window** — untuk kuota bergaya akuntansi ("100 permintaan per
-  jam" dengan reset penuh tepat pada pergantian jam).
+  jam" dengan reset keras tepat pada pergantian jam).
 
 ## Integrasi dengan `titan-notifications` {#integration-with-titan-notifications}
 
-`titan-notifications` menyertakan pembatas laju per salurannya sendiri
+`titan-notifications` menyertakan pembatas laju per saluran miliknya sendiri
 (`NOTIFICATIONS_RATE_LIMITER` / `NOTIFICATIONS_REDIS_RATE_LIMITER`)
 yang dibangun di atas primitif yang sama. Jika Anda sudah mengonfigurasi
-`titan-ratelimit` dan ingin notifikasi menggunakan pembatas yang
-sama, timpa token notifikasi:
+`titan-ratelimit` dan ingin notifikasi menggunakan pembatas yang sama,
+timpa token notifikasi tersebut:
 
 ```typescript
 NotificationsModule.forRoot({
@@ -572,37 +579,37 @@ NotificationsModule.forRoot({
 })
 ```
 
-Perilaku defaultnya adalah batas per saluran yang independen dengan penghitung
-masing-masing — sudah memadai untuk sebagian besar pengaturan.
+Bawaannya adalah batas per saluran yang independen dengan penghitungnya
+masing-masing — memadai untuk sebagian besar pengaturan.
 
 ## Anti-pola {#anti-patterns}
 
 - **`@RateLimit` per metode tanpa konteks autentikasi.** Tanpa kunci per
-  pengguna, semua pemanggil berbagi satu bucket yang sama. Gunakan templat kunci yang
+  pengguna, semua pemanggil berbagi satu bucket. Gunakan templat kunci yang
   menyertakan pengguna / IP.
-- **Jendela waktu kecil + batas tinggi.** Jendela 1 detik dengan batas 1_000
-  pada dasarnya berarti "tanpa batas". Pilih jendela waktu yang sesuai dengan beban kerja
-  (per menit atau per jam untuk lalu lintas yang digerakkan oleh manusia).
-- **Penyimpanan Redis untuk pembatasan sepele di dalam satu pod.** Setiap `consume` adalah
-  satu panggilan Redis. Untuk batas per pod, `'memory'` sudah memadai.
-- **Mempercayai `req.ip` tanpa rantai proxy tepercaya.** Header yang dipalsukan
+- **Jendela kecil + batas tinggi.** Jendela 1 detik dengan batas 1_000
+  pada dasarnya berarti "tanpa batas". Pilih jendela yang sesuai dengan beban kerja
+  (per menit atau per jam untuk lalu lintas yang digerakkan manusia).
+- **Penyimpanan Redis untuk pembatasan in-pod yang sepele.** Setiap `consume` adalah
+  satu panggilan Redis. Untuk batas per pod, `'memory'` sudah cukup.
+- **Memercayai `req.ip` tanpa rantai proxy tepercaya.** Header yang dipalsukan
   akan melewati batas per IP. Konfigurasikan daftar proxy tepercaya di
-  gateway dan teruskan IP yang telah terverifikasi.
+  gateway dan teruskan IP yang sudah diverifikasi.
 - **`queueEnabled: true` pada jalur tanpa autentikasi.** Saturasi antrean
-  merupakan penguat DoS — penolakan tidak memakan biaya apa pun, sedangkan slot antrean memakan
-  memori dan menyebabkan timeout.
-- **Mengabaikan `retryAfter` di sisi klien.** Klien yang langsung mencoba ulang
-  akan langsung ditolak kembali. Selalu patuhi nilai
-  `retryAfter` (atau header HTTP `Retry-After`).
-- **Menyimpan PII / nilai tak terbatas di `keyPrefix`.** Prefiks kunci
+  merupakan penguat DoS — penolakan tidak memakan biaya apa pun, slot antrean memakan
+  memori dan batas waktu (*timeout*).
+- **Mengabaikan `retryAfter` di sisi klien.** Klien yang mencoba ulang
+  segera akan langsung ditolak lagi. Selalu patuhi
+  nilai `retryAfter` (atau header HTTP `Retry-After`).
+- **Menyimpan PII / nilai tak terbatas di `keyPrefix`.** Awalan kunci
   bersifat konstan per proses. Jangan menjadikannya templat dengan data per pengguna.
 
 ## Lihat juga {#see-also}
 
-- [Ketahanan / ringkasan](../resilience/overview.md) — pasangkan dengan
+- [Resilience / ringkasan](../resilience/overview.md) — pasangkan dengan
   retry/backoff di sisi pemanggil
 - [`titan-redis`](./redis.mdx) — menopang penyimpanan Redis
-- [`titan-notifications`](./notifications.mdx) — memiliki
-  pembatas laju tingkat salurannya sendiri yang dibangun di atas primitif modul ini
-- [Referensi Token & RPC](./tokens-reference.mdx#titan-ratelimit) — daftar inventaris token
+- [`titan-notifications`](./notifications.mdx) — memiliki pembatas laju
+  tingkat saluran sendiri yang dibangun di atas primitif modul ini
+- [Referensi token & RPC](./tokens-reference.mdx#titan-ratelimit) — inventaris token
 - [Peta modul](./module-map.mdx#where-redis-sits) — pemisahan DB Redis yang direkomendasikan

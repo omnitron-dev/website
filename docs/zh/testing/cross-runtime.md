@@ -3,15 +3,15 @@ sidebar_position: 4
 id: "zh/testing/cross-runtime"
 slug: "/zh/docs/testing/cross-runtime"
 title: "跨运行时测试"
-description: "同一份测试源码，无需修改即可在 Node、Bun 和 Deno 上运行。"
+description: "同一份测试源码无需修改即可在 Node、Bun 和 Deno 上运行。"
 locale: "zh"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "e9d61808011cf27d"
+canonicalSha256: "4e18ae13042bf415"
 ---
 
 # 跨运行时测试 {#cross-runtime-testing}
 
-平台的工具包（`common`、`cuid`、`eventemitter`、`msgpack`）以及 Titan 本身均面向三个运行时：
+核心工具包（`common`、`eventemitter`、`msgpack`）以及 Titan 本身支持多种运行时（`common`、`eventemitter` 和 `titan` 支持 Node 22+、Bun 1.2+ 和 Deno 2.x；`msgpack` 支持 Vitest + Bun）：
 
 | 运行时 | 测试运行器 |
 | ------- | ----------- |
@@ -19,17 +19,17 @@ canonicalSha256: "e9d61808011cf27d"
 | Bun 1.x | `bun test`（兼容 Vitest） |
 | Deno 2.x | `Deno.test` |
 
-当通过 `@omnitron-dev/testing` 的运行时适配器编写时，同一份测试源码即可在这三个运行时中直接运行。
+通过 `@omnitron-dev/testing` 的运行时适配器编写的同一份测试源码，可以在这三种运行时中运行。
 
-## 为何要这样做 {#why-bother}
+## 为何需要跨运行时测试 {#why-bother}
 
 | 原因 | 适用场景 |
 | --- | ---- |
-| **捕获 TS 特性中的运行时差异**（装饰器、顶层 await、ESM 解析） | 库作者 |
-| **验证 Bun 特有的性能路径**，避免仅适用于 Node 的假设 | 性能敏感型代码 |
-| **在 Deno 的权限模型下运行**，暴露隐式的文件或网络访问 | 安全敏感型代码 |
+| **捕获运行时差异**，例如 TS 特性（装饰器、顶层 await、ESM 解析）上的不一致 | 库作者 |
+| **验证 Bun 特定的性能路径**，避免仅针对 Node 的假设 | 性能关键代码 |
+| **在 Deno 的权限模型下运行**，暴露隐式的文件/网络访问 | 安全关键代码 |
 
-对于应用代码（例如仅在 Node 上运行的 Titan 应用），单一运行时就足够了。而对于被这三个运行时共同消费的**库**来说，跨运行时测试层就是一道安全网。
+对于应用代码（例如仅在 Node 上运行的 Titan 应用），单一运行时就足够了。而对于同时被这三种运行时使用的**库**而言，跨运行时测试层则是关键的安全保障。
 
 ## 适配器 {#the-adapter}
 
@@ -57,7 +57,7 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` 的取值为 `'node' | 'bun' | 'deno'` 之一 —— 适用于少数与运行时相关的断言：
+`RUNTIME` 的取值为 `'node' | 'bun' | 'deno'` 之一 —— 适用于极少数针对特定运行时的断言：
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -73,7 +73,7 @@ t.test('uses correct platform API', () => {
 
 ## 运行测试套件 {#running-the-suite}
 
-同一个文件，三条命令：
+同一份文件，三条命令：
 
 ```bash
 # Node + Vitest:
@@ -86,7 +86,7 @@ bun test test/cross.test.ts
 deno test --allow-read --allow-write --allow-env test/cross.test.ts
 ```
 
-在 CI 中同时运行这三者：
+在 CI 中运行全部三项：
 
 ```yaml
 # .github/workflows/test.yml
@@ -97,47 +97,47 @@ matrix:
     - { runtime: 'deno', cmd: 'deno test --allow-all' }
 ```
 
-在这三个运行时上都能通过的测试才是可移植的。
+在三种运行时中均能通过的测试即具有良好的可移植性。
 
 ## 常见陷阱 {#common-pitfalls}
 
 ### ESM 解析 {#esm-resolution}
 
-Node、Bun 和 Deno 都支持 ESM，但存在细微差异：
+Node、Bun 和 Deno 均支持 ESM，但在细节上存在差异：
 
 | 特性 | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
 | `node:` 前缀 | 必需 | 可选 | 必需 |
-| `npm:` 前缀 | 不适用 | 不适用 | npm 包必需 |
+| `npm:` 前缀 | 不适用 | 不适用 | 引入 npm 包时必需 |
 | 直接运行 TypeScript | 需启用标志 | 支持 | 支持 |
 | 顶层 await | 支持 | 支持 | 支持 |
 
-对于内置模块，请始终使用带 `node:` 前缀的导入：
+导入内置模块时，请统一使用带有 `node:` 前缀的写法：
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-避免使用裸 `'path'` 导入 —— 它在 Node 和 Bun 上能工作，但在 Deno 上会失败。
+避免使用裸 `'path'` —— 它在 Node 和 Bun 上有效，但在 Deno 上会失败。
 
 ### 文件系统访问 {#file-system-access}
 
-Deno 需要显式指定 `--allow-read` / `--allow-write`。涉及文件系统的测试需要：
+Deno 需要显式指定 `--allow-read` / `--allow-write`。涉及文件系统操作的测试需要：
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-或者限定作用域：
+或限制作用域：
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
 ```
 
-Node 和 Bun 没有对应的权限限制 —— 它们默认始终允许访问。
+Node 和 Bun 没有等效选项 —— 它们默认始终允许访问。
 
-### 进程与环境 {#process--environment}
+### 进程 / 环境变量 {#process--environment}
 
 ```typescript
 // Works on all three (when env access is allowed):
@@ -149,9 +149,9 @@ env.NODE_ENV ??= 'test';     // assignment works
 
 Deno 读取 `process.env` 时需要 `--allow-env`。
 
-### Performance API {#performance-apis}
+### 性能 API {#performance-apis}
 
-`performance.now()` 在三个运行时中均可用；而 `process.hrtime` 仅限 Node。请使用 `performance` 进行跨运行时计时：
+`performance.now()` 在三种运行时中均可使用；而 `process.hrtime` 仅限于 Node。跨运行时计时请使用 `performance`：
 
 ```typescript
 const start = performance.now();
@@ -159,18 +159,18 @@ await work();
 const elapsed = performance.now() - start;
 ```
 
-### 加密 {#crypto}
+### 加密 API {#crypto}
 
 ```typescript
 import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto 是通用的标准方案。
+Web Crypto 是跨运行时的通用方案。
 
 ## 条件跳过 {#conditional-skips}
 
-Deno 运行时适配器导出的 `t.test` 是一个不带 `.skip` 或 `.skipIf` 方法的普通函数。为了使测试套件在 Node、Bun 和 Deno 之间保持可移植性，请在注册测试之前或在测试体内部使用 `RUNTIME` 来守卫特定于运行时的测试：
+Deno 运行时适配器导出的 `t.test` 是一个普通函数，不具备 `.skip` 或 `.skipIf` 方法。为了保证测试套件在 Node、Bun 和 Deno 之间的可移植性，请在注册测试前或测试体内部使用 `RUNTIME` 来保护特定于运行时的测试：
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -189,7 +189,7 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-在注释中说明排除某个运行时的**原因**。没有解释的跳过测试会逐渐失修腐化。
+请在注释中说明排除某运行时的**原因**。缺少解释的跳过逻辑久而久之会失去意义。
 
 ## 套件级配置 {#suite-level-configuration}
 
@@ -255,31 +255,31 @@ console.log(RUNTIME, {
 });
 ```
 
-请对比百分位数，而不是单次运行结果或平均值：一次调度延迟就会拉偏平均值，却不会影响中位数；在有负载的机器上，这决定了你是在测量代码性能还是在测量宿主机负载。在三个运行时上都运行一次并做对比 —— Bun 通常在纯 JS 计算上胜出；Node 在生态成熟度上胜出；Deno 在启动时间上胜出。
+请对比百分位数，而不是单次运行结果或平均值：一次调度延迟就会拉高平均值，却不会影响中位数；在有负载的机器上，这就是衡量代码本身与衡量宿主机之间的区别。运行全部三种运行时并进行对比 —— 通常 Bun 在纯 JS 运算上占优；Node 在生态成熟度上占优；Deno 在启动时间上占优。
 
-## 平台自身的应用场景 {#where-the-platform-itself-uses-this}
+## 平台自身的应用位置 {#where-the-platform-itself-uses-this}
 
-工具包（`common`、`cuid`、`eventemitter`、`msgpack`）会在 CI 矩阵中通过 `test/*.spec.ts`（以及 `common` 和 `eventemitter` 中的 `test/runtime/{bun,deno}-all.test.ts`）运行跨运行时测试套件。
+在 `v0.4.48` 中，跨运行时测试运行器位于 `common`（`test/runtime/{bun,deno}-all.test.ts`）、`eventemitter`（`test/runtime/bun-all.test.ts` 和 `test/runtime/deno.test.ts`）、`titan`（`test/runtime/{bun,deno}-all.test.ts`）以及 `msgpack`（Vitest + `bun test`，无 Deno 测试套件）。
 
-Titan 和 Omnitron 仅面向 Node（Bun 和 Deno 可用于其运行时环境；但守护进程假定使用 Node 的 `child_process` 模型）。
+Titan 声明了支持 Node 22+ 和 Bun 1.2+ 的 `engines`（并配有 Bun 和 Deno 运行时测试套件），而 Omnitron 守护进程则仅限 Node 运行（它依赖 Node 的 `child_process` 和进程监管模型）。
 
 ## 最佳实践 {#best-practices}
 
 - 对于库包，**默认采用跨运行时测试**。
-- 对于应用代码，**仅面向 Node**，除非应用明确需要支持 Bun/Deno。
-- 在任何地方都为内置模块**使用 `node:` 前缀**。
-- 当同时存在 Web 标准与 Node 专有 API 时，**优先选择 Web 标准**（Web Crypto、`fetch`、`performance`、`URL`）。
+- 对于应用代码，**仅使用 Node**，除非该应用明确以 Bun/Deno 为目标运行时。
+- 在所有地方导入内置模块时**统一使用 `node:` 前缀**。
+- 当同时存在 Web 标准与 Node 专用 API 时，**优先选用 Web 标准**（Web Crypto、`fetch`、`performance`、`URL`）。
 - 使用 `// skipIf bun: reason` **记录跳过原因**。
 
 ## 反模式 {#anti-patterns}
 
-- 在本应可移植的测试中使用 **`process.platform === 'darwin'`** 检查。应将平台特定逻辑下沉到被测模块中，然后以通用方式断言行为。
-- 在跨运行时测试中**使用仅限 Bun 的 API** 却不加跳过守卫 —— 这会导致在 Node 上出现隐蔽失败。
+- 在本应具备可移植性的测试中检查 **`process.platform === 'darwin'`**。应将平台特定逻辑下沉到被测模块中，然后在测试中对行为做通用断言。
+- 在跨运行时测试中使用**仅限 Bun 的 API** 却未加跳过保护 —— 这会导致在 Node 上出现隐蔽的失败。
 - **使用 `__dirname` / `__filename`。** 请替换为 `fileURLToPath(import.meta.url)`。
 
 ## 另请参阅 {#see-also}
 
-- [测试概述](./index.md)
-- [测试包](./testing-package.md) —— 适配器 API
+- [测试概览](./index.md)
+- [Testing 包](./testing-package.md) —— 适配器 API
 - [Bun 文档](https://bun.sh/docs/cli/test)
 - [Deno 测试文档](https://docs.deno.com/runtime/manual/basics/testing/)

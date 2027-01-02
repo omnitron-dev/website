@@ -1,28 +1,28 @@
 ---
 id: "ja/titan/modules/discovery"
 slug: "/ja/docs/titan/modules/discovery"
-title: "titan-discovery — サービスディスカバリー"
-description: "Redis ベースのレジストリを通じてサービスインスタンスを登録し、利用可能なエンドポイントを検出します。"
+title: "titan-discovery モジュール"
+description: "Redis をバックエンドとしたレジストリを通じて、サービスインスタンスの登録と利用可能なエンドポイントの検出を行います。"
 locale: "ja"
 canonicalId: "titan/modules/discovery"
-canonicalSha256: "88763336b5a02983"
+canonicalSha256: "f8cab4865e6fe8ed"
 ---
 
 # titan-discovery {#titan-discovery}
 
 <span class="module-badge">official · @omnitron-dev/titan-discovery</span>
 
-TTL ベースのハートビート、pub/sub イベントブロードキャスト、クライアントがハードコードされた URL なしでサービスを解決できるようにする Netron との自動連携、競合を防ぐ Lua スクリプトによるアトミックな登録、およびハートビート失敗時の指数バックオフ再試行を備えた、Redis ベースのサービスディスカバリーです。
+TTL ベースのハートビート、pub/sub イベントブロードキャスト、クライアントが URL をハードコードせずにサービスを解決できる Netron との自動統合、競合を防ぐ Lua スクリプトによるアトミックな登録、およびハートビート失敗時の指数バックオフによるリトライを備えた、Redis バックエンドのサービスディスカバリーです。
 
 ```bash
 pnpm add @omnitron-dev/titan-discovery @omnitron-dev/titan-redis
 ```
 
-## 導入を検討すべき場面 {#when-you-need-it}
+## 必要となるケース {#when-you-need-it}
 
-- **動的なサービストポロジ。** Pod は頻繁に作成・削除されます（オートスケーリング、ローリングデプロイなど）。ディスカバリーによりルーティングテーブルを最新の状態に保ちます。
-- **サービス間の名前解決。** 呼び出し元は、どの Pod がサービスをホストしているかを把握することなく、`users@1.0.0` をクエリできます。
-- **ヘルス状態を考慮したルーティング。** ハートビートが停止して TTL が期限切れになると、異常なノードはレジストリから自動的に除外されます。
+- **動的なサービストポロジー:** Pod はオートスケーリングやローリングデプロイによって増減します。ディスカバリーはルーティングテーブルを常に最新に保ちます。
+- **サービス間の名前解決:** 呼び出し元は、どの Pod がホストしているかを知らなくても `users@1.0.0` をクエリできます。
+- **ヘルス状態を考慮したルーティング:** ハートビートが停止して TTL が切れると、異常なノードはレジストリから自動的に除外されます。
 
 ## クイックスタート {#quickstart}
 
@@ -51,30 +51,28 @@ class AppModule {}
 
 ## `DiscoveryModuleOptions` {#discoverymoduleoptions}
 
-`forRoot()` は `DiscoveryModuleOptions` を受け取ります。これは `DiscoveryOptions`（ハートビートおよび pub/sub のフィールド）を 3 つのモジュール配線用フィールド（`redisUrl`、`redisOptions`、`enableNetronIntegration`）で拡張したものです。
+`forRoot()` は `DiscoveryModuleOptions` を受け取ります。これは `DiscoveryOptions`（ハートビート / pub-sub の各フィールド）に、3 つのモジュール配線用フィールド（`redisUrl`、`redisOptions`、`enableNetronIntegration`）を追加したものです。
 
-| オプション                   | 型                                    | デフォルト                         |
+| オプション | 型 | デフォルト |
 | ---------------------------- | ------------------------------------- | ---------------------------------- |
-| `heartbeatInterval`          | `number` (ms)                         | `5_000`                            |
-| `heartbeatTTL`               | `number` (ms)                         | `15_000`                           |
-| `pubSubEnabled`              | `boolean`                             | `false`                            |
-| `pubSubChannel`              | `string`                              | `'titan:discovery:events'`         |
-| `clientMode`                 | `boolean`（登録を行わず、参照のみ）   | `false`                            |
-| `redisPrefix`                | `string`                              | `'titan:discovery'`                |
-| `maxRetries`                 | `number`                              | `3`                                |
-| `retryDelay`                 | `number` (ms)                         | `1_000`                            |
-| `redisUrl`                   | `string`                              | —                                  |
-| `redisOptions`               | `any`                                 | —                                  |
-| `enableNetronIntegration`    | `boolean`                             | `true`                             |
-| `registerExisting`           | `boolean` — 起動時に Netron 上ですでに公開されているサービスを登録します | `true` |
+| `heartbeatInterval` | `number` (ms) | `5_000` |
+| `heartbeatTTL` | `number` (ms) | `15_000` |
+| `pubSubEnabled` | `boolean` | `false` |
+| `pubSubChannel` | `string` | `'titan:discovery:events'` |
+| `clientMode` | `boolean`（登録せず利用のみ） | `false` |
+| `redisPrefix` | `string` | `'titan:discovery'` |
+| `maxRetries` | `number` | `3` |
+| `retryDelay` | `number` (ms) | `1_000` |
+| `redisUrl` | `string` | — |
+| `redisOptions` | `any` | — |
+| `enableNetronIntegration` | `boolean` | `true` |
+| `registerExisting` | `boolean` — 起動時に Netron 上で既に公開されているサービスを登録 | `true` |
 
-動的モジュールをプログラムから構成または注入する場合は、`createDiscoveryModule(options)` または `DiscoveryModuleToken` を使用してください。なお、`DiscoveryModule.forRoot` には `forRootAsync` や `isGlobal` オプションは用意されておらず、`pubSubChannel` は `redisPrefix` とは独立して設定されます。また、`redisUrl` / `redisOptions` から作成されたスタンドアロンの Redis クライアントは `onDestroy()` でラップされるため、シャットダウン時（起動ロールバック時を含む）に Nexus が自動的に切断しますが、呼び出し元が所有する `TitanRedisModule` クライアントは開いたまま維持されます。
+動的モジュールをプログラムから構成または注入する場合は、`createDiscoveryModule(options)` または `DiscoveryModuleToken` を使用します。なお、`DiscoveryModule.forRoot` には `forRootAsync` や `isGlobal` オプションは用意されておらず、`pubSubChannel` は `redisPrefix` とは独立して設定されます。また、`redisUrl` / `redisOptions` から作成されたスタンドアロンの Redis クライアントは `onDestroy()` でラップされるため、シャットダウン時（起動時のロールバックを含む）に Nexus が自動的に切断します。一方、呼び出し元が所有する `TitanRedisModule` のクライアントは開いたまま維持されます。
 
-> `heartbeatTTL` は `3 × heartbeatInterval` 以上である必要があります。
-> 許容ミス回数を 3 回とすることで、早期の誤除外（`TTL < 2×`）と
-> 復旧の遅延（`TTL > 5×`）のバランスを取ることができます。
+> `heartbeatTTL` は `3 × heartbeatInterval` 以上にする必要があります。ハートビート欠損の許容比率を 3 倍とすることで、早すぎる除外（`TTL < 2×`）と遅い復旧（`TTL > 5×`）のバランスを取ることができます。
 
-## `DiscoveryService` — API {#discoveryservice--the-api}
+## `DiscoveryService` — API リファレンス {#discoveryservice--the-api}
 
 ```typescript
 import { DISCOVERY_SERVICE_TOKEN, DiscoveryService }
@@ -93,30 +91,30 @@ class AdminService {
 
 ### 登録 {#registration}
 
-| メソッド                                                                          | 用途                                             |
+| メソッド | 用途 |
 | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `registerNode(nodeId, address, services)`                                         | このノードを手動で登録します（`IDiscoveryService`） |
-| `deregisterNode(nodeId)`                                                          | 手動で登録解除します（`IDiscoveryService`）       |
-| `registerService(service)`                                                        | このノードがホストする新しいサービスを通知します（`IDiscoveryService`） |
-| `unregisterService(serviceName)`                                                  | このノードからサービスを削除します（`IDiscoveryService`） |
-| `updateNodeAddress(nodeId, address)`                                              | 到達可能な URL を変更します（`IDiscoveryService`） |
-| `updateNodeServices(nodeId, services)`                                            | サービスリストを置き換えます（`IDiscoveryService`） |
-| `updateAddress(address)`                                                          | `this.nodeId` を使用して自身を更新します（`DiscoveryService` のみ） |
-| `updateServices(services)`                                                        | サービスを自己更新します（`DiscoveryService` のみ） |
+| `registerNode(nodeId, address, services)` | このノードを手動で登録します（`IDiscoveryService`） |
+| `deregisterNode(nodeId)` | 手動で登録を解除します（`IDiscoveryService`） |
+| `registerService(service)` | このノードがホストする新しいサービスを通知します（`IDiscoveryService`） |
+| `unregisterService(serviceName)` | このノードからサービスを削除します（`IDiscoveryService`） |
+| `updateNodeAddress(nodeId, address)` | 到達可能な URL を変更します（`IDiscoveryService`） |
+| `updateNodeServices(nodeId, services)` | サービス一覧を置き換えます（`IDiscoveryService`） |
+| `updateAddress(address)` | `this.nodeId` を使用して自己更新します（`DiscoveryService` のみ） |
+| `updateServices(services)` | サービスを自己更新します（`DiscoveryService` のみ） |
 
 ### ディスカバリー {#discovery}
 
-| メソッド                                     | 戻り値                           |
+| メソッド | 戻り値 |
 | -------------------------------------------- | -------------------------------- |
-| `getActiveNodes()`                           | `Promise<NodeInfo[]>`（`IDiscoveryService`。期限切れノードをクリーンアップします） |
-| `findNodesByService(serviceName, version?)`  | `Promise<NodeInfo[]>`（`IDiscoveryService`） |
-| `findNodes()`                                | `Promise<NodeInfo[]>`（`DiscoveryService` のみ — 引数なし、`cleanupInactiveNodes` をスキップし、Redis エラー時は `[]` を返します） |
-| `getAllNodes()`                              | `Promise<NodeInfo[]>`（`DiscoveryService` のみ — 期限切れを含む） |
-| `isNodeActive(nodeId)`                       | `Promise<boolean>`（`IDiscoveryService`） |
-| `nodeExists(nodeId)`                         | `Promise<boolean>`（`DiscoveryService` のみ） |
-| `getNodeInfo(nodeId)`                        | `Promise<NodeInfo \| null>`（`DiscoveryService` のみ） |
+| `getActiveNodes()` | `Promise<NodeInfo[]>`（`IDiscoveryService`。期限切れノードをクリーンアップします） |
+| `findNodesByService(serviceName, version?)` | `Promise<NodeInfo[]>`（`IDiscoveryService`） |
+| `findNodes()` | `Promise<NodeInfo[]>`（`DiscoveryService` のみ — 引数なし、`cleanupInactiveNodes` をスキップし、Redis エラー時は `[]` を返します） |
+| `getAllNodes()` | `Promise<NodeInfo[]>`（`DiscoveryService` のみ — 期限切れを含みます） |
+| `isNodeActive(nodeId)` | `Promise<boolean>`（`IDiscoveryService`） |
+| `nodeExists(nodeId)` | `Promise<boolean>`（`DiscoveryService` のみ） |
+| `getNodeInfo(nodeId)` | `Promise<NodeInfo \| null>`（`DiscoveryService` のみ） |
 
-具象クラスである `DiscoveryService` は、同期的な状態ゲッターである `getNodeId()`、`getAddress()`、`getServices()`、および `isRegistered()` も公開しています。
+具象クラスの `DiscoveryService` は、同期的な状態ゲッターである `getNodeId()`、`getAddress()`、`getServices()`、`isRegistered()` も公開しています。
 
 ### イベント {#events}
 
@@ -128,22 +126,22 @@ this.disco.onEvent((event) => {
 this.disco.offEvent(handler);
 ```
 
-`pubSubEnabled: true` の場合、登録および更新イベントは Redis pub/sub を経由して**即座に**伝播します。pub/sub が無効な場合、ピアは次回の `getActiveNodes` / `findNodesByService` 呼び出し時まで変更を認識しません。これは定期的な同期には十分ですが、高速なフェイルオーバーには遅すぎます。
+`pubSubEnabled: true` の場合、登録や更新のイベントは Redis pub/sub を通じて**即座に**伝播します。pub/sub が無効な場合、ピアは次回の `getActiveNodes` / `findNodesByService` 呼び出し時にのみ変更を認識します。定期的な同期には十分ですが、高速なフェイルオーバーには遅すぎます。
 
 ## Redis キーレイアウト {#redis-key-layout}
 
-このモジュールは、`redisPrefix`（デフォルトは `titan:discovery`）配下に 4 つの名前空間を管理します。
+このモジュールは `redisPrefix`（デフォルトは `titan:discovery`）配下に 4 つの名前空間を管理します。
 
-| キー                                     | 型     | 用途                                                       |
+| キー | 型 | 用途 |
 | ---------------------------------------- | ------ | ---------------------------------------------------------- |
-| `titan:discovery:nodes:{nodeId}`         | Hash   | ノードのメタデータ（アドレス、サービス、タイムスタンプ）   |
-| `titan:discovery:heartbeat:{nodeId}`     | String | TTL 付きマーカー — キーの存在が「ノードが生存中」であることを示します |
-| `titan:discovery:index:nodes`            | Set    | 既知のすべての nodeId のインデックス（期限切れ時にクリーンアップ） |
-| `titan:discovery:events` (pub/sub)       | —      | `pubSubEnabled: true` 用の通知チャネル                     |
+| `titan:discovery:nodes:{nodeId}` | `Hash` | ノードのメタデータ：アドレス、サービス、タイムスタンプ |
+| `titan:discovery:heartbeat:{nodeId}` | `String` | TTL 付きマーカー — 存在することが「ノード生存」を意味します |
+| `titan:discovery:index:nodes` | `Set` | 既知のすべての nodeId のインデックス（期限切れ時にクリーンアップ） |
+| `titan:discovery:events`（pub/sub） | `—` | `pubSubEnabled: true` 用の通知チャンネル |
 
-ノードは、`heartbeat:{nodeId}` キーがまだ存在している場合にのみアクティブとみなされます。ハートビートを発行する Lua スクリプトは、ノードハッシュとハートビートマーカーの両方を同じ TTL でアトミックに更新するため、中途半端な状態は発生しません。
+ノードは、その `heartbeat:{nodeId}` キーがまだ存在する場合にのみアクティブとみなされます。ハートビートを発行する Lua スクリプトは、ノードハッシュとハートビートマーカーの両方を同じ TTL でアトミックに更新するため、不整合な中間状態は発生しません。
 
-## 動作の仕組み {#how-it-works}
+## 仕組み {#how-it-works}
 
 ```mermaid
 sequenceDiagram
@@ -167,43 +165,41 @@ sequenceDiagram
   end
   Note over N: Process crashes
   R-->>R: heartbeat:{id} TTL expires after 15s
-  Note over C: detected on next findNodes()<br/>or via pub/sub eviction event
+  Note over C: detected/cleaned up on next getActiveNodes()<br/>or findNodesByService() (TTL expiry emits no pub/sub event)
 ```
 
-Lua スクリプトにより、登録処理はアトミックになります。
-`HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes`
-はすべて同時に成功するか、まったく実行されないかのどちらかです。**レジストリに部分的な状態が残ることはありません。**
+Lua スクリプトにより登録がアトミックになります。`HSET nodes:{id}` + `SETEX heartbeat:{id}` + `SADD index:nodes` はすべて成功するか、すべて失敗するかのどちらかです。**レジストリに部分的な状態が残ることはありません。**
 
-## ハートビートの再試行動作 {#heartbeat-retry-behaviour}
+## ハートビートのリトライ動作 {#heartbeat-retry-behaviour}
 
-ハートビートが失敗した場合（Redis の一時的な不調、ネットワークの瞬断など）、サービスは指数バックオフで再試行します。
+ハートビートが失敗した場合（Redis の一時的な不調やネットワークの瞬断など）、サービスは試行間に指数バックオフを用いてリトライを行います（`attempt < maxRetries` が条件となるため、デフォルトの `maxRetries: 3` では 1 回目と 2 回目の試行後に遅延が挟まり、3 回目が最後の試行となります。`4 s` の遅延は `maxRetries >= 4` の場合に適用されます）。
 
-| 試行回数 | 再試行までの遅延                            |
-| -------- | ------------------------------------------- |
-| 1        | `retryDelay × 1`（デフォルトで 1 秒）       |
-| 2        | `retryDelay × 2`（2 秒）                    |
-| 3        | `retryDelay × 4`（4 秒）                    |
-| ...      | `retryDelay × 2^(attempt-1)`                |
+| 失敗した試行 | 次の試行までの遅延（`attempt < maxRetries`） |
+| -------------- | -------------------------------------------------- |
+| 1 | `retryDelay × 1`（デフォルトでは 1 秒） |
+| 2 | `retryDelay × 2`（2 秒） |
+| 3 | `retryDelay × 4`（`maxRetries >= 4` の場合は 4 秒） |
+| ... | `retryDelay × 2^(attempt-1)` |
 
-`maxRetries` 回すべて失敗すると、そのハートビートは破棄され、警告がログに記録されます。定期的なハートビートは `PeriodicProbe` を介して直列化されます（`unref` され、重複するティックは破棄されます）。明示的な登録変更（`registerNode`、`registerService`、`unregisterService`、`setServices`、`setAddress`）は `heartbeatRevision` を進め、再試行のバックオフを解除するため、シャットダウン後やより新しい登録変更の後に到着した古いインフライト応答がノードを登録したり古いイベントを発行したりすることはありません。シャットダウン時には、最初の応答が確定する前に保留中の初期登録もすべてクリーンアップされます。次の定期ティック（デフォルトでは 5 秒後）で再び試行されるため、持続的な Redis 障害が発生すると、更新が成功しないまま TTL が経過した時点でノードが除外されます。
+`maxRetries` 回の試行を使い切ると、そのハートビートは破棄され、`error` がログに記録されます。定期的なハートビートは `PeriodicProbe` を介して直列化されます（`unref` されており、重複したティックは破棄されます）。また、明示的な登録変更（`registerNode`、`registerService`、`unregisterService`、`updateServices`、`updateAddress`）は `heartbeatRevision` を進め、リトライバックオフを起床させるため、シャットダウン後や新しい登録変更の後に古い処理中の応答が返っても、ノードが登録されたり古いイベントが発行されたりすることはありません。シャットダウン時には、最初の応答が確定する前に保留中の初期登録もクリーンアップされます。次の定期ティック（デフォルトでは 5 秒後）で再び試行されるため、Redis の障害が継続すると、更新が成功しないまま TTL が経過した時点でノードが除外されます。
 
 ## TTL チューニングガイド {#ttl-tuning-guide}
 
-| シナリオ                                  | `heartbeatInterval` | `heartbeatTTL` | 理由                                               |
-| ----------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
-| デフォルト（一般的な用途）                | 5 s                 | 15 s           | 停止した Pod を 15 秒以内に検出します              |
-| 高速フェイルオーバー（例：トレーディング） | 1 s                 | 3 s            | 3 秒で除外。Pod あたりの Redis 操作数は約 3 倍     |
-| 静的な IoT フリート                       | 30 s                | 120 s          | 低速なネットワークを許容。ノード喪失の検出に 2 分  |
-| アグレッシブなオートスケーリング          | 2 s                 | 6 s            | スケールダウンの判断が 6 秒でトポロジに反映        |
-| 応答が遅いマネージド Redis（高 p99）      | 10 s                | 60 s           | Redis のレイテンシスパイクでも除外されずに耐えます |
+| シナリオ | `heartbeatInterval` | `heartbeatTTL` | 理由 |
+| ------------------------------------- | :-----------------: | :------------: | -------------------------------------------------- |
+| デフォルト（一般的な用途） | 5 秒 | 15 秒 | 15 秒以内に停止した Pod を検出 |
+| 高速フェイルオーバー（例：トレーディング） | 1 秒 | 3 秒 | 3 秒で除外。Pod あたりの Redis 操作数は約 3 倍 |
+| 通信の少ない IoT フリート | 30 秒 | 120 秒 | 低速なネットワークを許容。ノード喪失の検出は 2 分 |
+| 積極的なオートスケーリング | 2 秒 | 6 秒 | スケールダウンの判断が 6 秒でトポロジーに反映 |
+| 遅延の大きいマネージド Redis（高 p99） | 10 秒 | 60 秒 | Redis のレイテンシスパイクで除外されずに耐える |
 
 経験則：
 
-- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — これより短いと、Redis のわずかな瞬断でも正常なノードが除外されてしまいます。
-- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — これより長いと、ハートビートがないのとほとんど変わりません。
-- **Pod 数 × `1 / heartbeatInterval` = ベースラインの Redis ops/s。** 100 台の Pod を 5 秒間隔で運用する場合、20 ops/s となり負荷はごくわずかです。100 台の Pod を 1 秒間隔にしても 100 ops/s であり、依然として低コストですが、Redis のサイジングは計画しておく必要があります。
+- **`heartbeatTTL ≥ 3 × heartbeatInterval`** — これより厳しくすると、1 回の Redis の一時的な不調で正常なノードまで除外されてしまいます。
+- **`heartbeatTTL ≤ 10 × heartbeatInterval`** — これより緩くすると、ハートビートがない状態とほとんど変わらなくなります。
+- **Pod 数 × `1 / heartbeatInterval` = ベースラインの Redis 操作数/秒。** 5 秒間隔で 100 Pod の場合は 20 ops/s となり、ごくわずかです。1 秒間隔で 100 Pod の場合は 100 ops/s となり、まだ安価ですが Redis のサイジングを計画しておく必要があります。
 
-## マルチリージョントポロジ {#multi-region-topology}
+## マルチリージョントポロジー {#multi-region-topology}
 
 ```mermaid
 flowchart LR
@@ -226,16 +222,16 @@ flowchart LR
 
 マルチリージョン構成では、次の 2 つのパターンが有効です。
 
-1. **リージョンごとに 1 つの Redis を配置し、リージョン間レプリケーションを行わない。** 各リージョンが独自のディスカバリーレジストリを持ちます。リージョン内のクライアントはローカルのサービスのみを参照し、リージョン間の呼び出しはディスカバリーではなく明示的な Ingress を経由します。構成がシンプルでレイテンシも低く、障害の影響範囲（ブラストラディウス）を小さく抑えられます。
-2. **リージョン間レプリケーションされた Redis（またはマネージドの Redis Global）。** すべてのリージョンからすべてのノードを参照できます。ただし、クロックスキューに注意してください — `NodeInfo` の `timestamp` はリージョンを跨ぐと正確性を失うため、「最新順」のソートではなく `findNodesByService` を使用してください。
+1. **リージョンごとに 1 つの Redis を配置し、リージョン間レプリケーションを行わない。** 各リージョンが独自のディスカバリーレジストリを持ちます。リージョン内のクライアントはローカルのサービスのみを参照します。リージョン間の呼び出しはディスカバリーではなく明示的な Ingress を経由します。シンプルで低レイテンシであり、障害の影響範囲（ブラストラディウス）も小さく抑えられます。
+2. **リージョン間でレプリケーションされた Redis（またはマネージド Redis Global）。** すべてのリージョンがすべてのノードを参照できます。ただしクロックのずれに注意してください。`NodeInfo` の `timestamp` はリージョン間で精度が損なわれるため、「最新優先」のソートではなく `findNodesByService` を使用してください。
 
-単一のグローバルビューを必要とする強い理由がない限り、ほとんどの場合においてパターン（1）が最適な選択です。
+単一のグローバルビューを必要とする強い理由がない限り、ほとんどの場合、パターン (1) が適切な選択です。
 
 ## Sentinel / クラスターモード {#sentinel--cluster-mode}
 
-`titan-discovery` は `titan-redis` が提供するあらゆる `Redis` クライアントを利用するため、Sentinel モードとクラスターモードの両方が透過的に動作します。ハッシュタグを使用すると 4 つのキーとチャネルがすべて同じプレフィックス（`titan:discovery:*`）、すなわち同じハッシュスロットを共有するため、Lua スクリプトおよび pub/sub チャネルはクラスターモードでも正しくルーティングされます。
+`titan-discovery` は `titan-redis` が提供する任意の `Redis` クライアントを利用するため、Sentinel モードおよびクラスターモードが透過的に動作します。クラスターモードでも、4 つのキーとチャンネルがすべて同じプレフィックス（`titan:discovery:*`）を共有し、ハッシュタグを使用することで同じハッシュスロットに配置されるため、Lua スクリプトと pub/sub チャンネルは正しくルーティングされます。
 
-クラスターモードで運用する場合は、ハッシュタグのラッパーを指定して `redisPrefix` を設定してください。
+クラスターモードで運用する場合は、次のようにハッシュタグラッパーを指定して `redisPrefix` を設定してください。
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -243,18 +239,18 @@ DiscoveryModule.forRoot({
 });
 ```
 
-これにより、クラスターモードでも Lua スクリプトのマルチキーアトミック性が保証されます。
+これにより、クラスターモードでも Lua スクリプトによるマルチキーのアトミック性が保証されます。
 
-## Netron 連携 {#netron-integration}
+## Netron 統合 {#netron-integration}
 
-`enableNetronIntegration: true`（デフォルト）の場合、モジュールは 2 つの Netron イベントを購読する `NetronDiscoveryIntegration` サービスを登録します。
+`enableNetronIntegration: true`（デフォルト）の場合、モジュールは 2 つの Netron イベントを購読する `NetronDiscoveryIntegration` サービスを登録します：
 
-| Netron イベント | Discovery の動作 |
+| Netron イベント                  | ディスカバリの動作                              |
 | ----------------------------- | --------------------------------------------- |
 | `NETRON_EVENT_SERVICE_EXPOSE` | `discovery.registerService({ name, version })` |
-| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)` |
+| `NETRON_EVENT_SERVICE_UNEXPOSE` | `discovery.unregisterService(name)`           |
 
-つまり、通常のアプリケーションでは**手動で `registerService` を呼び出す必要はありません**。Netron 経由で `@Service` を公開すると、自動的にアナウンスされます。
+つまり、通常のアプリケーションでは **`registerService` を手動で呼び出す必要はありません**。Netron 経由で `@Service` を公開すると自動的にアナウンスされます。
 
 ```typescript
 @Service('users@1.0.0')
@@ -262,18 +258,19 @@ class UsersService {
   @Public() async findById(id: string) { /* … */ }
 }
 
-// In your app:
-await app.expose(usersService);
+// Registered @Service providers are auto-exposed during app.start(),
+// or expose one manually via the Netron local peer:
+await app.netron?.peer.exposeService(usersService);
 // → Netron emits NETRON_EVENT_SERVICE_EXPOSE
 // → titan-discovery registers `users@1.0.0` on this node
 // → other peers' findNodesByService('users','1.0.0') sees this node
 ```
 
-この連携機能は自身の起動時に既存のサービスも再登録します（`registerExisting: true`、デフォルト）。また、`setEnabled()`、`isEnabled()`、`isActive()`、`resyncServices()` を公開しています（`NetronDiscoveryIntegrationOptions.includeMetadata` は宣言されていますが、`v0.4.48` 時点では `NOT IMPLEMENTED` とマークされています）。
+また、この統合は自身の起動時に既存のサービスを再登録し（`registerExisting: true`、デフォルト）、`setEnabled()`、`isEnabled()`、`isActive()`、および `resyncServices()` を公開します。（`NetronDiscoveryIntegrationOptions.includeMetadata` は宣言されていますが、`v0.4.48` では `NOT IMPLEMENTED` とマークされています。）
 
 ## クライアントモード {#client-mode}
 
-レジストリを参照するだけ（サービスをホストしないゲートウェイ、管理 UI、スケジューラーなど）の Pod 向けの設定です。
+レジストリの参照のみを行う Pod（サービスをホストしないゲートウェイ、管理 UI、スケジューラなど）向けの設定です：
 
 ```typescript
 DiscoveryModule.forRoot({
@@ -282,70 +279,70 @@ DiscoveryModule.forRoot({
 })
 ```
 
-クライアントモードでは次の動作になります。
-- ハートビートは公開されず、Pod がレジストリに現れることはありません。
-- pub/sub サブスクライバーは引き続き動作し、イベントは通常どおり受信されます。
-- ルックアップ（`findNodesByService`、`getActiveNodes`）は通常どおり動作します。
+クライアントモードでは：
+- ハートビートは送信されず、その Pod はレジストリに表示されません。
+- pub/sub サブスクライバーは引き続き動作するため、イベントは通常どおり受信されます。
+- ルックアップ（`findNodesByService`、`getActiveNodes`）は通常どおり機能します。
 - `registerNode` / `registerService` はエラーを発生させませんが、ピアから観測可能な処理は何も行いません。
 
-## 障害シナリオ — 何が起き、何をアラート対象とすべきか {#failure-scenarios--what-happens-what-to-alert-on}
+## 障害シナリオ — 何が起き、何に対してアラートを出すべきか {#failure-scenarios--what-happens-what-to-alert-on}
 
-| シナリオ | Discovery の挙動 | アラート対象 |
+| シナリオ                              | ディスカバリの挙動                                   | アラート対象                       |
 | ------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
-| Pod のクラッシュ | ハートビートが停止し、`heartbeatTTL` 経過後に TTL が失効して最終的に排除されます | `cleanupInactiveNodes` ログでの排除（eviction） |
-| Pod のハング（ハートビート処理ループ停止） | クラッシュ時と同じ挙動です | プロセスレベルの liveness プローブ |
-| Redis の一時的な利用不可 | ハートビートがバックオフ付きでリトライし、通常は復旧します | 継続的な `heartbeat failed` 警告 |
-| TTL を超える Redis の継続的な停止 | すべての Pod が互いのビューから排除されます | 重大（Critical）なページャー通知イベント |
-| クラスター分断（ネットワークパーティション） | 各側が相手側を排除し、パーティション復旧時に回復します | レジストリサイズの急激な減少 |
-| pub/sub チャネルの設定ミス | イベントが伝播しませんが、ポーリングによってディスカバリーは引き続き動作します | 設定における `pubSubEnabled` の不一致 |
-| Pod 数が多く、`heartbeatInterval` が長い | レジストリが古くなり、新しい Pod が認識されるまでに時間がかかります | `heartbeatInterval` を `5_000` 未満に設定してください |
+| Pod のクラッシュ                           | ハートビートが停止し、`heartbeatTTL` 経過後に TTL が期限切れとなり、最終的にエビクションされます | `cleanupInactiveNodes` ログでのエビクション |
+| Pod のハング（ハートビート処理ループが停止）    | クラッシュと同じ                                         | プロセスレベルの Liveness Probe           |
+| Redis の一時的な利用不可             | ハートビートはバックオフ付きでリトライされ、通常は復旧します      | 継続的な `heartbeat failed` 警告  |
+| TTL を超える Redis の継続的な障害          | すべての Pod が互いのビューからエビクションされます          | クリティカルなページャーイベント（緊急通知）                   |
+| クラスターの分断（ネットワークパーティション）     | 双方が互いを排除し、パーティションが復旧すると回復します | レジストリサイズの急激な減少          |
+| pub/sub チャネルの設定ミス        | イベントが伝播しませんが、ディスカバリはポーリングにより引き続き機能します | 設定内の `pubSubEnabled` の不一致 |
+| 多数の Pod に対して遅い `heartbeatInterval`   | レジストリが古い状態になり、新しい Pod が認識されるまでに時間がかかります         | `heartbeatInterval` を `5_000` 未満に設定してください      |
 
 ## トークン {#tokens}
 
-| トークン |
+| トークン                                  |
 | -------------------------------------- |
-| `DISCOVERY_SERVICE_TOKEN` |
-| `DISCOVERY_OPTIONS_TOKEN` |
-| `REDIS_TOKEN`（discovery 固有のトークン `TitanDiscovery:Redis` であり、`titan-redis` からの再エクスポートではありません） |
-| `NETRON_DISCOVERY_INTEGRATION_TOKEN` |
+| `DISCOVERY_SERVICE_TOKEN`              |
+| `DISCOVERY_OPTIONS_TOKEN`              |
+| `REDIS_TOKEN`（`titan-redis` から再エクスポートされないディスカバリ固有のトークン `TitanDiscovery:Redis`） |
+| `NETRON_DISCOVERY_INTEGRATION_TOKEN`   |
 
-> `discovery/types.ts` からの `LOGGER_TOKEN` 再エクスポートは循環依存を避けるための**内部専用**です。`LOGGER_TOKEN` は必ず `@omnitron-dev/titan/module/logger` からインポートしてください。
+> `discovery/types.ts` からの `LOGGER_TOKEN` の再エクスポートは、循環依存を避けるための**内部専用**です。`LOGGER_TOKEN` は必ず `@omnitron-dev/titan/module/logger` からインポートしてください。
 
 ## ライフサイクル {#lifecycle}
 
-`DiscoveryModule` は以下を実装します。
+`DiscoveryModule` は以下を実装しています：
 
-- `async onStart(app)` — `DiscoveryService.onStart()` は有効な場合に pub/sub を開き、このノードを登録してハートビートを開始します。`NetronDiscoveryIntegration` は Netron イベントにバインドします。
-- `async onStop(app)` — `DiscoveryService.onStop()` はハートビートを停止し、このノードの登録を解除（ベストエフォート）して pub/sub を閉じます。
+- `async onStart(app)` — `DiscoveryService.onStart()` が（有効な場合）pub/sub を開き、このノードを登録してハートビートを開始します。`NetronDiscoveryIntegration` は Netron イベントにバインドします。
+- `async onStop(app)` — `DiscoveryService.onStop()` がハートビートを停止し、このノードの登録を解除し（ベストエフォート）、pub/sub を閉じます。
 
-サービスレベルのフック（モジュールフックから依存関係順に実行されます）：
+サービスレベルのフック（モジュールフックから依存関係の順序で実行されます）：
 
 - `onInit()` — デバッグ用の初期化ログを出力します（実質的なセットアップ処理はありません）。
-- `onStart()` — pub/sub を開き、ノードを登録し、ハートビートタイマーを開始します（再起動不可：`onStop()` 後に `onStart()` を呼び出すと `Errors.conflict` がスローされます）。
-- `onStop()` — グレースフルシャットダウン：タイマーを停止し、登録解除を試行してサブスクリプションを解除します。
-- `onDestroy()` — 最終クリーンアップ。`DiscoveryModule.forRoot` が `redisUrl` または `redisOptions` からスタンドアロンの Redis クライアントを作成した場合、Nexus は呼び出し元所有の `TitanRedisModule` クライアントを閉じることなく、そのモジュール所有のクライアントのみを切断します（起動ロールバック時も含みます）。
+- `onStart()` — pub/sub を開き、ノードを登録し、ハートビートタイマーを開始します（再起動不可：`onStop()` の後に `onStart()` を呼び出すと `Errors.conflict` がスローされます）。
+- `onStop()` — グレースフルシャットダウン：タイマーを停止し、登録解除を試行して、購読を解除します。
+- `onDestroy()` — 最終クリーンアップ。`DiscoveryModule.forRoot` が `redisUrl` または `redisOptions` からスタンドアロンの Redis クライアントを作成した場合、Nexus は呼び出し元が所有する `TitanRedisModule` クライアントを閉じることなく、そのモジュール所有のクライアントのみを切断します（起動時のロールバック時を含みます）。
 
-`clientMode: true` の場合でも、`onStart` は（イベントを受信できるように）pub/sub を開きますが、登録とハートビートはスキップします。
+`clientMode: true` の場合でも、`onStart` は pub/sub を開きますが（そのためイベントは届きます）、登録とハートビートはスキップします。
 
-## パフォーマンスに関する注意点 {#performance-notes}
+## パフォーマンスに関する注意 {#performance-notes}
 
-- **ハートビートのコスト。** Pod ごとに `heartbeatInterval` ごと 1 回の Lua スクリプト EVAL が実行されます。デフォルトの 5 秒間隔・100 Pod の場合、クラスター全体で 20 EVAL/秒になります。各スクリプトは 3 つのキーにアクセスします。
-- **ルックアップのコスト。** `findNodesByService` は `index:nodes`（SMEMBERS）を読み取り、その後それぞれの `getNodeInfo`（HGETALL）を実行します。レジストリはリクエストごとに変化するわけではないため、ホットパスで呼び出す場合はクライアント側で結果をキャッシュしてください。
-- **pub/sub のコスト。** 各登録・更新イベントにつき 1 回の PUBLISH と N 回の SUBSCRIBE コールバックが発生します（N は購読中の Pod 数）。数百 Pod 規模では無視できる程度です。
+- **ハートビートのコスト。** `heartbeatInterval` ごとに Pod あたり 1 回の Lua スクリプト EVAL が実行されます。デフォルトの 5 秒間隔で 100 Pod の場合、クラスター全体で 20 EVAL/s になります。各スクリプトは 3 つのキーにアクセスします。
+- **ルックアップのコスト。** `findNodesByService` は `index:nodes`（SMEMBERS）を読み取り、続いて各ノードの `getNodeInfo`（HGETALL）を読み取ります。ホットパス上で呼び出す場合は結果をクライアント側でキャッシュしてください。レジストリはリクエストごとに変化するわけではありません。
+- **Pub/sub のコスト。** 各登録／更新イベントは 1 回の PUBLISH + N 回の SUBSCRIBE コールバック（N は購読中の Pod 数）になります。数百 Pod 規模では無視できる負荷です。
 
 ## アンチパターン {#anti-patterns}
 
-- **長い `heartbeatInterval`。** ノード喪失の検知が遅れます。`heartbeatTTL = 3 × heartbeatInterval` となるように間隔を選んでください。
-- **`services` にビジネス状態を含めること。** `ServiceInfo` リストはアイデンティティ／バージョンのメタデータです。リクエスト数やフィーチャーフラグ、リクエスト単位のメタデータを詰め込まないでください。
-- **ルーティングの唯一の基準としてディスカバリーを扱うこと。** ディスカバリーは*どのノードが存在するか*を伝えるものであり、*どのノードを呼び出すか*を決めるのはロードバランサー／マルチバックエンドクライアントです。[Netron マルチバックエンド](../netron/multi-backend.md)と組み合わせてください。
-- **アプリケーションコードからの手動 `registerNode`。** 登録は Netron 連携が処理します。手動登録は特殊なトポロジー（サイドカー登録クライアント、ゲートウェイ仲介ノードなど）向けです。
-- **カーディナリティの高い無関係なキースペースと Redis を共有すること。** ディスカバリーが触れるキーはごく少数の固定セットです。アプリケーションのメイン Redis の負荷が高い場合は、キースペースをクリーンに保つためディスカバリー専用の別 DB インデックスを割り当ててください。
-- **`heartbeatTTL` を間隔の 2 倍未満に設定すること。** Redis の一時的な瞬断だけで健全なノードが排除されてしまいます。まさにアプリケーションがレジストリを最も必要としているタイミングで発生します。
+- **長い `heartbeatInterval`。** ノード喪失の検知が遅くなります。`heartbeatTTL = 3 × heartbeatInterval` となるように間隔を設定してください。
+- **`services` にビジネス状態を含めること。** `ServiceInfo` リストは識別情報およびバージョンメタデータ用です。リクエスト数、フィーチャーフラグ、またはリクエスト単位のメタデータを詰め込まないでください。
+- **ディスカバリをルーティングの絶対的な情報源として扱うこと。** ディスカバリが伝えるのは「*誰が存在するか*」であり、「*どれを呼び出すか*」を決めるのはロードバランサー／マルチバックエンドクライアントです。[Netron マルチバックエンド](../netron/multi-backend.md)と組み合わせて使用してください。
+- **アプリケーションコードからの手動 `registerNode`。** 通常の処理は Netron 統合が行います。手動登録は特殊なトポロジ（サイドカーによる登録やゲートウェイを介したノードなど）向けです。
+- **高カーディナリティの無関係なキースペースと Redis を共有すること。** ディスカバリがアクセスするのは少数の固定キーセットのみです。アプリケーションのメイン Redis の負荷が高い場合は、キースペースをクリーンに保つためにディスカバリ専用の別の DB インデックスを割り当ててください。
+- **`heartbeatTTL` を間隔の 2 倍未満に設定すること。** Redis で一度でも一時的な遅延が起きると、アプリケーションがレジストリを最も必要としているまさにその時に正常なノードが排除されてしまいます。
 
 ## 関連項目 {#see-also}
 
-- [Netron / マルチバックエンド](../netron/multi-backend.md) — ディスカバリーと組み合わせて使用します
+- [Netron / マルチバックエンド](../netron/multi-backend.md) — ディスカバリと連携
 - [`titan-redis`](./redis.mdx) — バッキングストア
-- [`titan-health`](./health.mdx) — ヘルス状態がハートビートを駆動します
-- [モジュールマップ](./module-map.mdx#where-redis-sits) — Redis DB 分割の推奨構成
-- [オブザーバビリティマトリクス](./observability-matrix.mdx#titan-discovery) — ディスカバリーが出力するイベントとログ
+- [`titan-health`](./health.mdx) — ヘルス状態がハートビートを制御
+- [モジュールマップ](./module-map.mdx#where-redis-sits) — Redis DB 分割の推奨事項
+- [オブザーバビリティマトリクス](./observability-matrix.mdx#titan-discovery) — ディスカバリが出力するメトリクスとログ

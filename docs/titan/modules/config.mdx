@@ -90,9 +90,9 @@ type ConfigSource =
   | { type: 'remote'; url, headers?, timeout?, retry? };   // `retry` is a number (attempt count)
 ```
 
-Files auto-detect format by extension (`json`, `yaml`, `toml`,
-`ini`, `env`). Env vars become nested paths via `separator`
-(default `'__'`).
+Files auto-detect format by extension (`json`, `yaml` / `yml`, `env`,
+`properties` — `toml` and `ini` are not supported). Env vars become nested
+paths via `separator` (default `'__'`).
 
 → See [Configuration / Sources](../configuration/sources.md) for
 the full per-source reference.
@@ -180,8 +180,11 @@ class UsersService implements OnInit, OnDestroy {
 
   onInit() {
     this.unsubscribe = this.config.onChange((event) => {
-      if (event.path === 'cache.ttlMs') {
-        // apply updated setting
+      // File reloads emit event.source === 'reload' with event.path === '';
+      // imperative config.set(path, value) emits the specific path.
+      if (event.source === 'reload' || event.path === 'cache.ttlMs') {
+        const ttlMs = this.config.get<number>('cache.ttlMs');
+        // apply updated setting (ttlMs)
       }
     });
   }
@@ -267,7 +270,7 @@ ConfigModule.forRoot({
     { type: 'file', path: `config/${env}.yaml`,  optional: false },
     { type: 'file', path: 'config/local.yaml',    optional: true },
     { type: 'env',  prefix: 'APP_' },
-    { type: 'argv', prefix: 'app-' },
+    { type: 'argv', prefix: '--app-' },
   ],
   validateOnStartup: true,
   watchForChanges:   env !== 'production',
@@ -295,17 +298,16 @@ sources: [
 ```
 
 The loader retries automatically on transient failures:
-- Up to **3 attempts** total per remote source.
+- Up to `source.retry` attempts (positive integer, default **3**) per remote source.
 - Exponential backoff with ±30% jitter (200 ms base, capped at 2 s).
 - Only **retryable** failures are retried (5xx, 408/429, network
   errnos, request-timeout `AbortError`); a 4xx or a 2xx-with-bad-body
   fast-fails without retrying.
 - After exhaustion, throws — boot aborts.
 
-> The retry policy (attempt count and backoff) is **fixed in the
-> loader**, not configurable per-source. `IRemoteConfigSource` carries
-> an optional `retry?: number` field, but the current loader does not
-> read it.
+> `source.retry` configures the attempt count (positive integer, default `3`),
+> while the backoff timings (`200 ms` base, `2 s` cap, ±30% jitter) are fixed
+> in the loader.
 
 For consumers that may be partitioned from the config server,
 combine a remote source with a file fallback:
@@ -313,12 +315,13 @@ combine a remote source with a file fallback:
 ```typescript
 sources: [
   { type: 'file',   path: 'config/default.yaml' },
-  { type: 'remote', url, optional: true },     // skipped on failure
+  { type: 'remote', url, optional: true },     // skipped on connectivity/HTTP failure
 ],
 ```
 
-When `optional: true`, a remote-source failure is logged and the
-boot continues with file defaults only.
+When `optional: true`, remote connectivity or HTTP failures are silently
+skipped without logging and boot continues with file defaults; malformed remote
+responses (such as a `2xx` body that fails parsing) still throw.
 
 `optional` means something narrower for a **file** source: the file may be
 absent, but a file that exists and cannot be parsed or read still throws. See
@@ -338,23 +341,27 @@ interface ConfigValidationError {
 }
 ```
 
-For operator-friendly boot diagnostics, catch and format:
+For operator-friendly fail-fast boot diagnostics, validate explicitly after
+`Application.create(AppModule)` (in `v0.4.48`, `initializeCoreModules()`
+catches and warns on core `ConfigService.onInit()` errors rather than aborting
+boot, and async provider init errors during `eagerlyInitialize()` are wrapped
+as `ErrorCode.INTERNAL_ERROR`; calling `config.validate()` or catching
+`Errors.badRequest` from `config.reload()` exposes the structured error list):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { Application } from '@omnitron-dev/titan';
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 
-try {
-  await Application.create({ modules: [AppModule] });
-} catch (e) {
-  if (e instanceof TitanError && e.code === ErrorCode.BAD_REQUEST && Array.isArray(e.details?.errors)) {
-    console.error('Configuration is invalid:');
-    for (const err of e.details.errors as ConfigValidationError[]) {
-      console.error(`  ${err.path}: ${err.message}`
-        + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
-    }
-    process.exit(1);
+const app = await Application.create(AppModule);
+const config = app.resolve(CONFIG_SERVICE_TOKEN) as ConfigService;
+const check = config.validate();
+if (!check.success) {
+  console.error('Configuration is invalid:');
+  for (const err of check.errors ?? []) {
+    console.error(`  ${err.path}: ${err.message}`
+      + (err.expected ? ` (expected ${err.expected}, got ${err.received})` : ''));
   }
-  throw e;
+  process.exit(1);
 }
 ```
 
@@ -366,7 +373,7 @@ The merger is recursive but predictable:
 | ----------------------------------- | -------------------------------------------------------- |
 | Object × Object                     | Recursive merge, last-write-wins per key                 |
 | Array × Array                       | **Replace**, not concat (avoids accumulating defaults)   |
-| Primitive × undefined               | Keep the primitive                                       |
+| Primitive × undefined               | Explicit `undefined` own-property overwrites the primitive |
 | Primitive × null                    | `null` wins — explicit "remove" semantics                |
 | Object × Primitive                  | Primitive replaces the object (type change is allowed)   |
 | Forbidden keys (`__proto__` etc.)   | Silently skipped — prototype-pollution guard             |
@@ -386,23 +393,17 @@ ConfigModule.forRoot({
 
 When enabled, `get(path)` results are cached for `ttl` ms — useful
 when many components read the same value on every request. The
-cache is cleared on every successful `reload()` and on `set()`
-to the affected path.
-
-Skip the cache for paths that change often via `set()` — the
-clear-on-write hits the entire cache, not just the changed path,
-so per-write thrashing can defeat the optimisation.
+cache is cleared in full on every successful `reload()`, whereas
+`set(path, value)` deletes only that exact `path` entry (cached
+ancestor or descendant keys are not evicted by `set()` until TTL
+expiry or `reload()`).
 
 ## Strict mode {#strict-mode}
 
-```typescript
-ConfigModule.forRoot({ strict: true });
-```
-
-When `strict: true`, `get(path)` without a `defaultValue` throws
-on a missing path instead of returning `undefined`. Combines well
-with `validateOnStartup: true` to make every missing required value
-loud at boot rather than silent at first-use.
+`strict?: boolean` is declared on `IConfigModuleOptions` but is **`NOT IMPLEMENTED`**
+in `v0.4.48` — `get(path)` always returns `undefined` (or `defaultValue`) on a
+missing path regardless of `strict`. Use `schema` + `config.validate()` (or
+`config.getTyped(schema)`) to enforce required keys explicitly.
 
 ## Conventional layout {#conventional-layout}
 
@@ -444,8 +445,9 @@ sequenceDiagram
   end
 ```
 
-Watch is debounced internally — a burst of changes (e.g., editor
-save with multiple write events) coalesces to one reload.
+`ConfigWatcherService` invokes `reload()` directly on each `fs.watch`
+`'change'` event with no internal debounce timer (editor multi-write saves can
+trigger multiple reloads).
 
 ## Lifecycle {#lifecycle}
 
@@ -456,8 +458,10 @@ save with multiple write events) coalesces to one reload.
 | `onStop`    | `watcher.unwatch()`                                         |
 | `onDestroy` | `watcher.unwatch()` again (idempotent)                      |
 
-If validation fails in `onInit`, the app aborts boot with the
-underlying error wrapped — no partial start.
+In `v0.4.48`, `initializeCoreModules()` catches and logs a warning if core
+`ConfigService.onInit()` throws (without aborting boot); call `config.validate()`
+explicitly after `Application.create()` if startup must fail fast on invalid
+configuration.
 
 ## Anti-patterns {#anti-patterns}
 

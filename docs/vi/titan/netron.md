@@ -2,32 +2,32 @@
 sidebar_position: 1
 id: "vi/titan/netron"
 slug: "/vi/docs/titan/netron"
-title: "Tầng RPC Netron"
+title: "Giao thức RPC Netron"
 description: "Tầng RPC độc lập với giao thức truyền tải — cùng một bề mặt dịch vụ trên HTTP, WebSocket, TCP và Unix."
 locale: "vi"
 canonicalId: "titan/netron"
-canonicalSha256: "2c1ba40b81d4213b"
+canonicalSha256: "e7f0a9b5c103a74f"
 ---
 
-# Tầng RPC Netron {#netron-rpc}
+# Giao thức RPC Netron {#netron-rpc}
 
-Netron là tầng RPC được tích hợp sẵn trong Titan. Nó làm một việc duy nhất: nhận vào một class TypeScript, cung cấp các phương thức của class đó qua mạng, và điều phối các lời gọi đến về lại đúng các phương thức tương ứng. Định dạng truyền tải qua mạng là msgpack nhị phân; giao ước (contract) chính là interface TypeScript.
+Netron là tầng RPC được tích hợp sẵn trong Titan. Nó thực hiện một nhiệm vụ duy nhất: lấy một lớp TypeScript, phơi bày các phương thức của lớp đó qua mạng và điều phối các lời gọi đến về đúng các phương thức tương ứng. Các giao thức truyền tải gói tin liên tục (WebSocket, TCP, Unix) sử dụng msgpack nhị phân trong khi HTTP sử dụng JSON; giao ước (contract) chính là interface TypeScript.
 
-Trang này là điểm khởi đầu về Netron. Phần cơ chế chi tiết nằm ở các trang sau:
+Trang này là điểm khởi đầu để tìm hiểu về Netron. Cơ chế chi tiết được trình bày tại:
 
-| Trang                                             | Chủ đề                                                    |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| [Dịch vụ](./netron/services.md)                   | Định nghĩa các class `@Service`, descriptor và peer       |
-| [Tầng truyền tải](./netron/transports.md)         | HTTP / WebSocket / TCP / Unix — khi nào chọn loại nào     |
-| [Middleware](./netron/middleware.md)              | Bao bọc từng lời gọi (xác thực, giới hạn tốc độ, tracing) |
-| [Xác thực](./netron/authentication.md)            | Danh tính, claim và chính sách (policy)                   |
-| [Streaming](./netron/streaming.md)                | Các phương thức AsyncIterable và cơ chế backpressure      |
-| [Đa backend](./netron/multi-backend.md)           | Client → nhiều server, chuyển đổi dự phòng, cân bằng tải  |
-| [Tuần tự hóa](./netron/serialization.md)          | Định dạng truyền tải, msgpack, codec tùy chỉnh            |
+| Trang                                             | Chủ đề                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Dịch vụ](./netron/services.md)                   | Định nghĩa các lớp `@Service`, bộ mô tả (descriptor) và peer                  |
+| [Giao thức truyền tải](./netron/transports.md)    | HTTP / WebSocket / TCP / Unix — khi nào nên chọn giao thức nào                |
+| [Middleware](./netron/middleware.md)              | Bọc xử lý theo từng lời gọi (xác thực, giới hạn tốc độ, truy vết)             |
+| [Xác thực](./netron/authentication.md)            | Danh tính, claim và chính sách (policy)                                       |
+| [Truyền luồng (Streaming)](./netron/streaming.md) | Phương thức AsyncIterable và điều tiết áp lực ngược (backpressure)            |
+| [Đa backend](./netron/multi-backend.md)           | Client → nhiều server, chuyển đổi dự phòng (failover) và cân bằng tải         |
+| [Tuần tự hóa (Serialization)](./netron/serialization.md) | Định dạng truyền tải, msgpack và codec tùy chỉnh                        |
 
-## Dạo nhanh một vòng {#the-short-tour}
+## Tham quan nhanh {#the-short-tour}
 
-Phía server — định nghĩa dịch vụ, sau đó gắn một transport server vào instance `Netron` đang chạy:
+Phía server — định nghĩa dịch vụ, sau đó gắn một transport server lên thực thể `Netron` đang chạy:
 
 ```typescript
 import { Service, Public } from '@omnitron-dev/titan/decorators';
@@ -44,7 +44,7 @@ app.netron!.registerTransportServer('http', { name: 'api', options: { host: '127
 await app.start();
 ```
 
-Phía client — kết nối để lấy một `RemotePeer`, sau đó phân giải một proxy định kiểu chặt (typed proxy):
+Phía client — kết nối để nhận một `RemotePeer`, sau đó phân giải thành một proxy định kiểu chặt chẽ:
 
 ```typescript
 const peer  = await app.netron!.connect('http://127.0.0.1:3000');
@@ -52,40 +52,61 @@ const users = await peer.queryInterface<UsersService>('users@1.0.0');
 const user  = await users.findById('u_42');
 ```
 
-Đó là toàn bộ bề mặt API cốt lõi. Việc đánh phiên bản (versioning), định tuyến, tuần tự hóa và ánh xạ lỗi đều diễn ra phía sau lớp API này (để lan truyền trace phân tán, hãy đấu nối tường minh `@omnitron-dev/titan/tracing` trong middleware và các caller gọi ra ngoài).
+Đó là toàn bộ bề mặt API cốt lõi. Việc quản lý phiên bản, định tuyến, tuần tự hóa và ánh xạ lỗi đều diễn ra phía sau (để lan truyền ngữ cảnh truy vết phân tán, hãy kết nối tường minh `@omnitron-dev/titan/tracing` trong middleware và các bên gọi đi).
 
-> Client chạy trên trình duyệt là một gói riêng
+> Client chạy trên trình duyệt là một gói riêng biệt
 > (`@omnitron-dev/netron-browser`) với API kết nối riêng; trang này
-> đề cập đến runtime `@omnitron-dev/titan/netron` ở phía server.
+> tập trung vào runtime phía server `@omnitron-dev/titan/netron`.
 
 ## Netron là gì {#what-netron-is}
 
-Netron bao gồm một số thành phần cụ thể, mỗi thành phần có phạm vi được xác định rõ ràng:
+Một số thành phần cụ thể, mỗi thành phần có phạm vi được thiết kế rõ ràng:
 
-- **Hệ thống service descriptor.** `@Service` đăng ký một giao ước định kiểu chặt (typed contract); client phân giải dịch vụ theo tên và phiên bản.
-- **Lớp trừu tượng hóa truyền tải (transport abstraction).** Tích hợp sẵn bốn tầng truyền tải dùng chung một bề mặt dịch vụ; hỗ trợ cắm thêm (pluggable) cho các tầng truyền tải tùy chỉnh.
-- **Pipeline middleware (tầng truyền tải HTTP).** Bao bọc từng lời gọi cho các tác vụ xuyên suốt (cross-cutting) — xác thực, giới hạn tốc độ (rate limiting), tracing, ghi log. Các tầng truyền tải bền vững (WS/TCP/Unix) thực thi xác thực trực tiếp ngay tại bước điều phối thay vì đi qua pipeline.
-- **Framework chính sách xác thực và phân quyền.** Xác thực (authentication) và phân quyền (authorisation) là hai mối quan tâm tách biệt với các chính sách có thể kết hợp thông qua `BuiltInPolicies` (`requireRole`, `requireAnyRole`, `requirePermission`, …).
-- **Client đa backend.** Một client có thể định tuyến tới nhiều server với cơ chế chuyển đổi dự phòng theo trạng thái sức khỏe (health-aware failover), ngắt mạch (circuit breaking) và các quy tắc định tuyến theo từng dịch vụ.
-- **Thành phần cơ sở cho streaming.** `NetronReadableStream` / `NetronWritableStream` (stream của Node ở chế độ object thông qua `readable-stream`) truyền dữ liệu dài hạn qua WebSocket / TCP / Unix. Một phương thức generator `async *` được tự động bọc thành một stream cho các caller từ xa.
+- **Hệ thống bộ mô tả dịch vụ.** `@Service` đăng ký một giao ước có kiểu dữ liệu rõ ràng;
+  client phân giải dịch vụ theo tên và phiên bản.
+- **Lớp trừu tượng hóa giao thức truyền tải.** Tích hợp sẵn bốn giao thức truyền tải
+  dùng chung một bề mặt dịch vụ; hỗ trợ cắm thêm các giao thức tùy chỉnh.
+- **Pipeline middleware (giao thức truyền tải HTTP).** Bọc xử lý theo từng lời gọi cho
+  các tác vụ xuyên suốt — xác thực, giới hạn tốc độ, truy vết, ghi log. Các giao thức
+  truyền tải liên tục (WS/TCP/Unix) thực thi xác thực trực tiếp tại bước điều phối
+  thay vì đi qua pipeline.
+- **Khung chính sách xác thực và phân quyền.** Xác thực và phân quyền được
+  tách biệt thành hai mối quan tâm riêng, với các chính sách có thể kết hợp thông qua `BuiltInPolicies`
+  (`requireRole`, `requireAnyRole`, `requirePermission`, …).
+- **Client đa backend.** Một client có thể định tuyến tới nhiều server
+  với cơ chế chuyển đổi dự phòng nhận biết trạng thái (health-aware failover), ngắt mạch (circuit breaking)
+  và các quy tắc định tuyến theo từng dịch vụ.
+- **Thành phần truyền luồng cơ bản.** `NetronReadableStream` /
+  `NetronWritableStream` (Node stream ở chế độ object thông qua `readable-stream`) truyền tải
+  dữ liệu dài hạn qua WebSocket / TCP / Unix. Một phương thức generator `async *` sẽ
+  tự động được bọc thành luồng cho các bên gọi từ xa.
 
 ## Netron không phải là gì {#what-netron-is-not}
 
-- **Không phải service mesh.** Khám phá dịch vụ (discovery), mTLS và điều chỉnh lưu lượng (traffic shaping) ở phạm vi cụm nằm ngoài phạm vi của Netron. Hãy dùng một service mesh thực thụ (Linkerd, Istio, Consul Connect) cho nhu cầu đó.
-- **Không phải hàng đợi (queue).** Các lời gọi Netron hoạt động theo mô hình yêu cầu/phản hồi (request/response); phản hồi có thể là một stream. Với các tác vụ xử lý tách rời, hãy dùng [`titan-events`](./modules/events) hoặc [`titan-notifications`](./modules/notifications).
-- **Không phải ngôn ngữ định nghĩa schema.** Interface TypeScript chính là schema. Không cần tệp `.proto`, không cần OpenAPI YAML.
+- **Không phải là service mesh.** Khám phá dịch vụ, mTLS và điều phối lưu lượng ở
+  phạm vi cụm nằm ngoài phạm vi của Netron. Hãy sử dụng một service mesh chuyên dụng
+  (Linkerd, Istio, Consul Connect) cho các nhu cầu đó.
+- **Không phải là hàng đợi (queue).** Các lời gọi Netron hoạt động theo mô hình yêu cầu/phản hồi;
+  phần phản hồi có thể là một luồng dữ liệu. Đối với các tác vụ tách rời bất đồng bộ, hãy dùng
+  [`titan-events`](./modules/events) hoặc
+  [`titan-notifications`](./modules/notifications).
+- **Không phải là ngôn ngữ định nghĩa lược đồ (schema).** Chính interface TypeScript là lược đồ.
+  Không cần tệp `.proto`, không cần OpenAPI YAML.
 
 ## Đặc tính hiệu năng {#performance-characteristics}
 
-Chi phí cho mỗi lời gọi trên một kết nối đã được làm nóng (HTTP/1.1, localhost, không có middleware):
+Chi phí cho mỗi lời gọi trên một kết nối đã làm nóng (HTTP/1.1 với JSON, localhost,
+không có middleware — quá trình mã hóa/giải mã msgpack nhị phân trên WebSocket/TCP/Unix mất khoảng 5–10 µs):
 
-| Thao tác                              | Chi phí xấp xỉ  |
-| ------------------------------------- | --------------- |
-| Mã hóa msgpack (payload nhỏ)          | 5–10 µs         |
-| Tra cứu service descriptor            | <1 µs           |
-| Kiểm tra hợp lệ (schema thông thường) | 1–5 µs          |
-| Thực thi phương thức (mã của bạn)     | thay đổi tùy mã |
-| Giải mã msgpack                       | 5–10 µs         |
-| Đóng khung HTTP (HTTP framing)        | 50–200 µs       |
+| Thao tác                              | Chi phí ước tính  |
+| ------------------------------------- | ----------------- |
+| Mã hóa JSON (payload nhỏ)             | 5–15 µs           |
+| Tra cứu bộ mô tả dịch vụ              | <1 µs             |
+| Kiểm tra hợp lệ (lược đồ thông thường) | 1–5 µs           |
+| Thực thi phương thức (mã của bạn)     | tùy biến          |
+| Giải mã JSON                          | 5–15 µs           |
+| Đóng khung HTTP (framing)             | 50–200 µs         |
 
-Để đạt thông lượng duy trì cao, hãy dùng WebSocket (không tốn chi phí đóng khung HTTP trên từng lời gọi) hoặc TCP. Với các client ngắn hạn gửi lưu lượng đột biến theo đợt, HTTP hoàn toàn phù hợp và hoạt động trơn tru qua mọi reverse proxy.
+Để đạt thông lượng ổn định lâu dài, hãy sử dụng WebSocket (không tốn chi phí đóng khung HTTP
+cho mỗi lời gọi) hoặc TCP. Đối với các client ngắn hạn gửi yêu cầu theo đợt, HTTP hoàn toàn phù hợp
+và hoạt động trơn tru qua mọi reverse proxy.

@@ -6,7 +6,7 @@ title: "База знань (kb)"
 description: "Фреймворк бази знань — аналіз коду та семантичний пошук."
 locale: "uk"
 canonicalId: "utilities/kb"
-canonicalSha256: "380f5816a1e01d3f"
+canonicalSha256: "7d5d37fce2df8cbd"
 ---
 
 # @omnitron-dev/kb {#omnitron-dev-kb}
@@ -15,25 +15,25 @@ canonicalSha256: "380f5816a1e01d3f"
 pnpm add @omnitron-dev/kb
 ```
 
-Фреймворк бази знань для витягування, індексування та
-виконання запитів до структурованих знань із кодових баз TypeScript.
-Забезпечує роботу MCP-сервера Omnitron (`omnitron kb mcp`), щоб агенти могли
-аналізувати кодову базу, використовуючи ті самі примітиви, що й решта
-стеку.
+Фреймворк бази знань для витягування, індексування та пошуку
+структурованої інформації про кодові бази TypeScript. Забезпечує
+роботу MCP-сервера Omnitron (`omnitron kb mcp`), завдяки чому агенти
+можуть аналізувати кодову базу, використовуючи ті самі примітиви,
+що й решта стеку.
 
-Перевірено відповідно до `packages/kb/src/`.
+Перевірено на відповідність до `packages/kb/src/`.
 
 ## Що він робить {#what-it-does}
 
 - **Витягує** структуровані знання (символи, модулі, патерни,
   підводні камені, документацію) з пакетів TypeScript.
-- **Індексує** витягнуті дані в гібридне повнотекстове + семантичне
-  сховище.
-- **Виконує запити** з питаннями природною мовою та точним
-  пошуком символів і патернів.
+- **Індексує** витягнуті дані в гібридне повнотекстове та
+  семантичне сховище.
+- **Виконує запити** природною мовою, а також точний пошук
+  за символами та патернами.
 
-Наскрізно: від файлів `.ts` на диску до відповідей «знайди канонічний спосіб
-зробити X» за мілісекунди.
+Повний цикл: від файлів `.ts` на диску до відповідей рівня
+«знайди канонічний спосіб зробити X» за мілісекунди.
 
 ## Архітектура {#architecture}
 
@@ -65,16 +65,15 @@ flowchart LR
 | **Symbol** | Клас, інтерфейс, тип, функція, enum | `TitanError`, `IUserService`, `cuid()` |
 | **Module** | Пакет або функціональний модуль | `titan-auth`, `omnitron/orchestrator` |
 | **Pattern** | Канонічний рецепт розробки | "service-rpc-module", "preset-infrastructure" |
-| **Gotcha** | Відома пастка + критичне попередження | "Don't await inside @PostConstruct" |
-| **Spec** | Документ специфікації | "Payments engine spec v0.2" |
-| **Doc** | Розгорнутий markdown | README, CONTRIBUTING, проєктна документація |
+| **Gotcha** | Відома пастка та критичне попередження | «Не використовуйте await усередині @PostConstruct» |
+| **Spec** | Документ специфікації | «Специфікація платіжного рушія v0.2» |
+| **CodeChunk** (`chunk`) | Фрагмент вихідного коду для пошуку/векторизації | Витягнутий фрагмент файлу/секції |
 
-Кожен запис має: id, type, name, summary, body, related (перехресні
-посилання), source-location (файл + рядок).
+Записи `IKnowledgeEntry`, доступні для запитів, містять: `id`, `kind` (`'api' | 'spec' | 'chunk' | 'gotcha' | 'pattern'`), `module`, `title`, `content`, `tags` та `tokens` (`filePath` і `line` зберігаються в `ISymbolDoc`).
 
 ## Конфігурація на рівні пакета — `kb/kb.config.ts` {#per-package-configuration--kbkbconfigts}
 
-Кожен пакет надає власні правила витягування з файлу
+Кожен пакет додає власні правила витягування з файлу
 `kb/kb.config.ts`:
 
 ```typescript
@@ -94,12 +93,12 @@ export default defineKnowledge({
 });
 ```
 
-`defineKnowledge` заповнює розумні значення за замовчуванням (`symbols: true`,
+`defineKnowledge` заповнює розумні типові значення (`symbols: true`,
 стандартний набір декораторів, `entryPoints: ['src/index.ts']`,
-`specs: './specs'`). (Властивість `relationships` присутня в типі конфігурації,
-але не зчитується під час виявлення чи індексування у `v0.4.48`.) Виявлення обходить робочу область у пошуках
-кожного `kb/kb.config.ts`, а індексатор об'єднує результати в центральне
-сховище.
+`specs: './specs'`). (`relationships` присутнє в типі конфігурації,
+але не зчитується під час виявлення чи індексування у `v0.4.48`.)
+Виявлення обходить робочий простір у пошуках кожного `kb/kb.config.ts`,
+а індексатор об'єднує результати в центральному сховищі.
 
 ## CLI {#cli}
 
@@ -118,12 +117,12 @@ omnitron kb query "how do I expose a service over Netron with auth"
 omnitron kb mcp                 # stdio MCP for AI agents
 ```
 
-*(Примітка: `--watch` приймається парсером параметрів CLI, а `IKbModuleConfig.watchMode`
-існує в типі, але режим спостереження не реалізований у `v0.4.48` — `omnitron kb index`
-виконує одноразову переіндексацію та завершує роботу.)*
+*(Примітка: `--watch` приймається парсером опцій CLI, а `IKbModuleConfig.watchMode`
+існує в типі, проте режим спостереження не реалізовано у `v0.4.48` — `omnitron kb index`
+виконує одне переіндексування та завершує роботу.)*
 
-→ [Сторінка Omnitron MCP](../omnitron/mcp.md) детально описує інтеграцію
-з агентами.
+→ [Сторінка Omnitron MCP](../omnitron/mcp.md) детально описує
+інтеграцію з агентами.
 
 ## Програмний API {#programmatic-api}
 
@@ -147,8 +146,8 @@ const results = await kb.query(
 // Direct lookups:
 const api        = await kb.getApi('TitanAuthModule');     // ISymbolDoc | null
 const matches    = await kb.searchSymbols('Auth', 'class');
-const moduleInfo = await kb.getModule('packages/titan-auth');
-const deps       = await kb.getDependencies('packages/titan-auth');
+const moduleInfo = await kb.getModule('titan-auth');       // config.module from kb/kb.config.ts
+const deps       = await kb.getDependencies('titan-auth');
 const gotchas    = await kb.getGotchas('titan-events');    // module is a positional arg
 const pattern    = await kb.getPattern('service-rpc-module');
 const patterns   = await kb.listPatterns();
@@ -157,25 +156,25 @@ const stats      = await kb.status();
 await kb.close();
 ```
 
-`KnowledgeBaseConfig` також приймає `builtinSpecs` та `usePrebuilt`. Зверніть увагу, що
-`IQueryOptions.includeScores`, `IQueryResult.scores`,
+`KnowledgeBaseConfig` також приймає `builtinSpecs` та `usePrebuilt`. Зверніть увагу,
+що `IQueryOptions.includeScores`, `IQueryResult.scores`,
 `IKbModuleConfig.watchMode` та `IKbModuleConfig.additionalSpecs` оголошені
-в типах, але позначені як `NOT IMPLEMENTED` у `v0.4.48`. Кореневі експорти також
-включають `SpecsManager` та `SpecsParser`.
+в типах, але позначені як `NOT IMPLEMENTED` у `v0.4.48`. Кореневі експорти
+також включають `SpecsManager` і `SpecsParser`.
 
-Формати відповідей дзеркально відображають відповіді інструментів MCP — див.
+Формати відповідей збігаються з відповідями інструментів MCP — див.
 [Omnitron MCP](../omnitron/mcp.md#kb-tools).
 
 ## Бекенди сховища {#store-backends}
 
 | Бекенд | Коли використовувати | Примітки |
-| ------- | ---- | ----- |
-| **SurrealKV** (за замовчуванням) | Локально для одного користувача | На основі файлів; зберігається між перезапусками |
+| ------- | -------------------- | -------- |
+| **SurrealKV** (типово) | Локально для одного користувача | Файлове сховище; зберігає дані після перезапусків |
 | **SurrealDB** (віддалений) | Спільний командний індекс | Потребує запущеного екземпляра SurrealDB |
-| **In-memory** | CI / тести | Тимчасовий (у пам'яті) |
+| **In-memory** | CI / тести | Енергозалежне |
 
-Інтерфейс сховища (`IKbStore`) є підключним — містить методи upsert для конкретних типів
-та гібридний метод `query`:
+Інтерфейс сховища (`IKbStore`) є змінним — методи `upsert` для
+конкретних типів плюс гібридний `query`:
 
 ```typescript
 interface IKbStore {
@@ -200,16 +199,16 @@ interface IKbStore {
 }
 ```
 
-`SurrealKbStore` (з `@omnitron-dev/kb/surreal`) є єдиною
-постачуваною реалізацією (`surrealdb` є необов'язковою peer-залежністю — встановіть її
-під час використання `SurrealKbStore`); реалізуйте `IKbStore`, щоб спрямувати kb до будь-якого
-бажаного сховища. `@omnitron-dev/kb/surreal` також експортує `KB_SCHEMA`
-та `getVectorIndexSchema(dimensions)` для безпосередньої ініціалізації або інспектування
-схеми SurrealDB.
+`SurrealKbStore` (з `@omnitron-dev/kb/surreal`) — єдина реалізація,
+що постачається з пакетом (`surrealdb` є необов'язковою peer-залежністю —
+установіть її, якщо використовуєте `SurrealKbStore`); реалізуйте `IKbStore`,
+щоб підключити kb до будь-якого бажаного сховища. `@omnitron-dev/kb/surreal`
+також експортує `KB_SCHEMA` та `getVectorIndexSchema(dimensions)` для
+безпосередньої ініціалізації або інспектування схеми SurrealDB.
 
 ## Інтеграція з Titan DI та експорти підшляхів {#titan-di-and-subpaths}
 
-Застосунки, що працюють на Titan, можуть реєструвати екземпляр `KnowledgeBase` або
+Застосунки на базі Titan можуть зареєструвати екземпляр `KnowledgeBase` або
 `KnowledgeBaseService` через токени `@omnitron-dev/kb/titan` (`KB_CONFIG`,
 `KB_STORE`, `KB_SERVICE`):
 
@@ -235,51 +234,57 @@ export class KbAppModule {}
 ```
 
 :::note{title="Сумісність `KnowledgeBaseModule.forRoot` у `v0.4.48`"}
-`@omnitron-dev/kb/titan` також експортує `KnowledgeBaseModule.forRoot(...)`, який
-встановлює `module: 'KnowledgeBaseModule'` (рядок) замість конструктора класу.
+`@omnitron-dev/kb/titan` також експортує `KnowledgeBaseModule.forRoot(...)`,
+який встановлює `module: 'KnowledgeBaseModule'` (рядок) замість конструктора класу.
 `ModuleRegistry` у Titan вимагає конструктор класу в `DynamicModule.module`
-(хоча Nexus підтримує об'єкти провайдерів `{ provide, useValue }`), тому реєструйте
-`KnowledgeBase` / `SurrealKbStore` безпосередньо за допомогою `[TOKEN, { useValue }]`, як
-показано вище.
+(хоча Nexus підтримує об'єкти провайдерів `{ provide, useValue }`), тому
+реєструйте `KnowledgeBase` / `SurrealKbStore` безпосередньо за допомогою
+`[TOKEN, { useValue }]`, як показано вище.
 :::
 
-Пакет також постачає виконуваний файл CLI `kb-extract` і експортує `Indexer`,
-`SpecsManager` та `SpecsParser` із кореня пакета поряд із
+Пакет також постачає CLI-бінарник `kb-extract` та експортує `Indexer`,
+`SpecsManager` і `SpecsParser` з кореня пакета поряд із
 `KnowledgeBase`.
 
-Нижчорівневі інструменти витягування та роботи зі специфікаціями доступні на окремих
-підшляхах:
+Нижньорівневі інструменти витягування та роботи зі специфікаціями
+доступні через окремі підшляхи:
 
-| Точка входу | Ключові експорти |
+| Точка входу | Основні експорти |
 | --- | --- |
 | `@omnitron-dev/kb/titan` | `KnowledgeBaseModule`, `KnowledgeBaseService`, `KB_CONFIG`, `KB_SERVICE`, `KB_STORE` |
 | `@omnitron-dev/kb/surreal` | `SurrealKbStore`, `SurrealKbStoreConfig`, `KB_SCHEMA`, `getVectorIndexSchema` |
-| `@omnitron-dev/kb/discovery` | `KnowledgeDiscovery` та допоміжні засоби виявлення маніфестів пакетів |
+| `@omnitron-dev/kb/discovery` | `KnowledgeDiscovery` та допоміжні функції виявлення маніфестів пакетів |
 | `@omnitron-dev/kb/extractors` | `TsMorphExtractor`, `SymbolExtractor`, `DecoratorExtractor`, `DependencyExtractor`, `RepoMapGenerator` |
 | `@omnitron-dev/kb/specs` | `SpecsManager`, `SpecsParser`, `ISpecsCollection` |
 | `@omnitron-dev/kb/embeddings` | `Chunker`, `OllamaEmbeddingProvider`, `OpenAIEmbeddingProvider`, `VoyageEmbeddingProvider` |
 
 ## Гібридний пошук {#hybrid-search}
 
-Два індекси на кожен запис:
+Два шляхи пошуку в `SurrealKbStore.query()`:
 
-| Індекс | Драйвер | Сценарій використання |
-| ----- | ------ | -------- |
-| **Повнотекстовий BM25** | Вбудований у SurrealKV | Точні / часткові збіги імен; запити за ключовими словами |
-| **Семантичні ембединги** | Необов'язковий (залежить від налаштованої моделі) | Довільні запитання, перефразування |
+| Шлях пошуку | Рушій | Сценарій використання |
+| ----------- | ----- | --------------------- |
+| **Фільтр підрядків** | `string::contains` у `spec`, `symbol`, `gotcha`, `pattern` | Нечутливий до регістру пошук за ключовими словами та точний/частковий пошук символів |
+| **Семантичні ембединги** | Опційний HNSW косинусний KNN у `spec` (потребує `embeddingDimension` у `SurrealKbStore`) | Відкриті запитання, перефразування |
 
-Запит за замовчуванням запускає обидва індекси та комбінує ранжування. Запити виключно за ключовими
-словами працюють без ембедингів; семантичні запити потребують підключеної
-моделі ембедингів.
+Типово `query()` виконує нечутливий до регістру пошук підрядків у `spec`,
+`symbol`, `gotcha` та `pattern` (не в `chunk`), а потім опційно додає
+дедупліковані збіги за косинусною подібністю HNSW зі `spec` без
+комбінованого переранжування оцінок (у `v0.4.48` немає повнотекстового
+індексу BM25). Чисто ключові запити працюють без ембедингів; для
+семантичних збігів потрібні як провайдер ембедингів, так і відповідне
+значення `embeddingDimension` у `SurrealKbStore`.
 
 ### Налаштування моделі ембедингів {#embedding-model-setup}
 
-`KnowledgeBase` за замовчуванням використовує `NullEmbeddingProvider` (без семантичних
-векторів). Щоб увімкнути семантичний пошук, передайте реальний провайдер — провайдери
-ембедингів розташовані на підшляху `@omnitron-dev/kb/embeddings`:
+Типово `KnowledgeBase` використовує `NullEmbeddingProvider` (без семантичних
+векторів). Щоб увімкнути семантичний пошук, передайте реального провайдера з
+`@omnitron-dev/kb/embeddings` **та** задайте `embeddingDimension` у
+`SurrealKbStore`, щоб `store.initialize()` створив векторний індекс HNSW:
 
 ```typescript
 import { KnowledgeBase } from '@omnitron-dev/kb';
+import { SurrealKbStore } from '@omnitron-dev/kb/surreal';
 import { OllamaEmbeddingProvider } from '@omnitron-dev/kb/embeddings';
 
 const embeddings = new OllamaEmbeddingProvider({
@@ -287,13 +292,18 @@ const embeddings = new OllamaEmbeddingProvider({
   url:   'http://localhost:11434',
 });
 
-const kb = new KnowledgeBase({ store, root, embeddings });
+const store = new SurrealKbStore({
+  url:                'surrealkv://./.omnitron/kb.db',
+  embeddingDimension: embeddings.dimension,
+});
+
+const kb = new KnowledgeBase({ store, root: process.cwd(), embeddings });
 ```
 
-Постачувані провайдери: `NullEmbeddingProvider` (за замовчуванням, також експортується
+Вбудовані провайдери: `NullEmbeddingProvider` (типовий, також експортується
 з кореня пакета), `OllamaEmbeddingProvider`,
-`OpenAIEmbeddingProvider` та `VoyageEmbeddingProvider`. Без
-реального провайдера семантичний пошук не виконує жодних дій — повнотекстовий пошук продовжує працювати.
+`OpenAIEmbeddingProvider` та `VoyageEmbeddingProvider`. Без реального
+провайдера семантичний пошук не виконується (no-op) — повнотекстовий пошук продовжує працювати.
 
 ## Виявлення {#discovery}
 
@@ -305,34 +315,34 @@ const sources   = await discovery.discover(process.cwd());
 // → IKbSource[] — every package with a kb/kb.config.ts, plus built-in specs
 ```
 
-`KnowledgeBase` запускає це внутрішньо під час `reindex()`.
-Конструктор приймає шлях до вбудованих наскрізних специфікацій; метод
-`discover(workspaceRoot)` знаходить кожен файл `kb/kb.config.ts` у
-робочій області без необхідності перелічувати їх вручну.
+`KnowledgeBase` запускає це внутрішньо під час `reindex()`. Конструктор
+приймає шлях до вбудованих наскрізних специфікацій; метод
+`discover(workspaceRoot)` знаходить усі файли `kb/kb.config.ts` у
+робочому просторі без необхідності перелічувати їх вручну.
 
-## Коли це варто використовувати напряму {#when-youd-use-this-directly}
+## Коли варто використовувати це напряму {#when-youd-use-this-directly}
 
-- **Створення власного MCP-сервера** зі специфічними для проєкту інструментами
-  поверх стандартної бази kb.
-- **Програмна генерація документації** із записів бази знань (KB).
-- **Внутрішній інтерфейс пошуку** — спрямовуйте запити kb у рядок пошуку.
-- **Архітектурні звіти** — виконуйте запит «що залежить від titan-auth»
+- **Створення власного MCP-сервера** зі специфічними для проєкту
+  інструментами поверх стандартної бази kb.
+- **Програмна генерація документації** із записів бази знань.
+- **Внутрішній UI пошуку** — підключення запитів kb до поля пошуку.
+- **Архітектурні звіти** — запити на кшталт «що залежить від titan-auth»
   для побудови графів залежностей.
 
-Для більшості користувачів достатньо CLI `omnitron kb mcp`.
+Для більшості користувачів достатньо CLI-команди `omnitron kb mcp`.
 
 ## Продуктивність {#performance}
 
 | Операція | Час |
-| -- | ---- |
-| Індексація 1 000 вихідних файлів (повна) | ~10–30 с |
-| Інкрементальна переіндексація 1 зміненого файлу | ~50–200 мс |
+| -- | --- |
+| Індексування 1 000 вихідних файлів (повне) | ~10–30 с |
+| Інкрементальне переіндексування 1 зміненого файлу | ~50–200 мс |
 | Повнотекстовий запит | менше 10 мс |
-| Семантичний запит (з ембедингами) | ~50–200 мс на холодному старті; менше 50 мс на прогрітому |
+| Семантичний запит (з ембедингами) | ~50–200 мс холодний; менше 50 мс теплий |
 | Запуск MCP-сервера (холодний) | ~1–3 с |
-| Виклик інструмента MCP (прогрітий) | ~10–50 мс |
+| Виклик інструмента MCP (теплий) | ~10–50 мс |
 
-Основні витрати припадають на модель ембедингів; решта операцій майже миттєві.
+Модель ембедингів є основною статтею витрат часу; усе інше виконується майже миттєво.
 
 ## Місце у стеку {#where-it-sits-in-the-stack}
 
@@ -347,13 +357,13 @@ flowchart LR
   CLI --> Operator[Operator at the terminal]
 ```
 
-Одне й те саме сховище обслуговує як запити людей, так і запити
-агентів — окремого «API для агентів» немає.
+Те саме сховище є єдиним артефактом, що обслуговує запити як людей,
+так і агентів — без окремого «API для агентів».
 
-## Див. також {#see-also}
+## Дивіться також {#see-also}
 
 - [Omnitron / MCP](../omnitron/mcp.md) — інтеграція з агентами,
-  побудована на основі цього пакета
-- [Omnitron / CLI бази знань](../omnitron/cli.md#knowledge-base-mcp) —
+  побудована поверх цього пакета
+- [Omnitron / CLI knowledge base](../omnitron/cli.md#knowledge-base-mcp) —
   команди `omnitron kb ...`
-- [common](./common.md) — утилітарні примітиви, які kb використовує внутрішньо
+- [common](./common.md) — допоміжні примітиви, які kb використовує внутрішньо

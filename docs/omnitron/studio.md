@@ -45,7 +45,8 @@ omnitron studio connect [project] \
 ```
 
 - **Concurrency and payload bounds:** `--jobs` accepts `1–8` concurrent turns
-  (default `1` active, `16` queued). Individual messages and attached text
+  (default `1` active; `16` pending turns total per connector, counting both
+  running and queued). Individual messages and attached text
   snippets are bounded to `32 KiB`. Interrupted turns expose explicit controls:
   **Stop turn**, **Retry same request** and **Withdraw request**.
 - **Responsibilities and model-selection policy:** every Studio assignment
@@ -60,7 +61,8 @@ omnitron studio connect [project] \
   selection, break ties by model ID in code-point order, preserve missing token
   or charge counters as `null` (never `0`), and refuse silent fallback on retry.
 - **Custom provider adapters:** a local administrator process connects over
-  `UnixSocketTransport`, advertises up to `32` catalogs per account under a
+  `UnixSocketTransport`, registers up to `32` connected providers per Studio
+  workspace (scoped by account, project and directory) under a
   namespaced provider ID (such as `example.org/research`), and runs the
   `connectAdapter` → `nextTurn` → `heartbeat` → `finishTurn` →
   `disconnectAdapter` loop on `OmnitronStudio`, serving turn-scoped tools via

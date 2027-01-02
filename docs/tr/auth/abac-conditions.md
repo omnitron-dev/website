@@ -6,20 +6,22 @@ title: "ABAC Koşulları"
 description: "PolicyEngine ve @Auth ile bağlamsal erişim politikalarını (zaman pencereleri, IP kuralları, hız sınırları, özellik bayrakları ve özel koşullar) değerlendirin."
 locale: "tr"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "3577fdc22ccf1124"
+canonicalSha256: "43d18f5ca41e9ca1"
 ---
 
 # ABAC Koşulları {#abac-conditions}
 
-`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` ve `@Auth({ policies })`
-`@omnitron-dev/titan/netron/auth` içinde uygulanır ve zorunlu kılınır. Rol +
-izin denetimi yeterli olmadığında — erişim aynı zamanda çağıranın **ne zaman**,
-**nereden** veya **ne kadar yakın zamanda kimlik doğrulaması yaptığına** da bağlı
-olduğunda — `PolicyEngine` üzerine yerleşik veya özel bir ABAC politikası
-kaydedin.
+`PolicyEngine`, `PolicyDefinition` ve `BuiltInPolicies`
+`@omnitron-dev/titan/netron/auth` içinde yer alırken; `@Auth`, `@Public` ve `@Service`
+dekoratörleri `@omnitron-dev/titan/decorators` paketinden gelir. Rol + izin
+kontrolünün yeterli olmadığı durumlarda — erişimin çağıranın **ne zaman**,
+**nerede** veya **ne kadar yakın zamanda kimlik doğrulaması yaptığına** da bağlı
+olduğu senaryolarda — `PolicyEngine` üzerine yerleşik veya özel bir ABAC
+politikası kaydedin.
 
-Bir `PolicyDefinition`, isteğin `ExecutionContext` nesnesini alan ve bir
-`PolicyDecision` döndüren, adlandırılmış, asenkron ve yan etkisiz bir işlevdir.
+Bir `PolicyDefinition`, isteğin `ExecutionContext` nesnesini alıp bir
+`PolicyDecision` döndüren adlandırılmış, asenkron ve yan etkisiz (side-effect-free)
+bir fonksiyondur.
 
 ```ts
 interface PolicyDefinition {
@@ -41,33 +43,33 @@ interface PolicyDecision {
 
 ## Yerleşik politikalar {#built-in-policies}
 
-`BuiltInPolicies` yaygın kalıpları hazır olarak sunar:
+`BuiltInPolicies` yaygın kullanım kalıplarını hazır olarak sunar:
 
 | Fabrika                                          | Üretilen politika adı / amacı                                  |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                  | Anonim çağıranları reddet                                      |
-| `requireRole(role)`                              | Tek bir rol gerekli                                            |
-| `requireAnyRole([…])` / `requireAllRoles([…])`   | Birden fazla rolü birleştir                                    |
-| `requirePermission(perm)`                        | Tek bir izin gerekli (joker karakter destekli)                 |
+| `requireAuth()`                                  | Anonim çağıranları reddeder                                    |
+| `requireRole(role)`                              | Tek bir rol gerektirir                                         |
+| `requireAnyRole([…])` / `requireAllRoles([…])`   | Birden fazla rolü birleştirir                                  |
+| `requirePermission(perm)`                        | Tek bir izin gerektirir (joker karakter destekli)              |
 | `requireAnyPermission([…])`                      | Herhangi biri                                                  |
-| `requirePermissionPattern(pattern)`              | Çağıran izinlerini bir glob/regex deseniyle eşleştir           |
-| `requireResourceOwner()`                         | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`             | Günün saat aralığı penceresi (`cacheable: false`)              |
-| `requireBusinessHours(config)`                   | İş günü ve mesai saati penceresi (`cacheable: false`)          |
+| `requirePermissionPattern(pattern)`              | Çağıranın izinlerini iki nokta üst üste ile ayrılmış `*` segment joker karakterleriyle eşleştirir (`[^:]*`, en fazla 5 joker karakter; regex meta karakterleri kaçışlıdır) |
+| `requireResourceOwner()`                         | `auth.userId === resource.owner` (yalnızca `policyEngine.evaluate()` üzerinden manuel `ExecutionContext` ile — Netron RPC `context.resource` alanını doldurmaz) |
+| `requireTimeWindow(start, end, tz?)`             | Günün belirli saat aralığı (`cacheable: false`)                |
+| `requireBusinessHours(config)`                   | İş günü ve çalışma saati penceresi (`cacheable: false`)        |
 | `requireIP([…])` / `blockIP([…])`                | IP izin (`ip:whitelist:...`) / engelleme (`ip:blacklist:...`) listeleri |
-| `requireIPRange(cidr)`                           | Bir CIDR bloğu içindeki çağıranlara izin ver                   |
-| `requireAttribute(path, value)`                  | `ExecutionContext` üzerinde isteğe bağlı noktalı yol eşleşmesi (ör. `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`   | OAuth2/OIDC kapsamı                                            |
+| `requireIPRange(cidr)`                           | Bir CIDR bloğu içindeki çağıranlara izin verir                 |
+| `requireAttribute(path, value)`                  | `ExecutionContext` üzerinde nokta ile ayrılmış rastgele yol eşleşmesi (ör. `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`   | OAuth2/OIDC kapsamı (scope)                                    |
 | `rateLimit(maxRequests, windowMs)`               | Çağıran başına bellek içi hız sınırı (`cacheable: false`)      |
-| `requireRateLimit(logger, config)`               | Günlükleyici destekli yapılandırılabilir hız sınırı (`cacheable: false`) |
-| `requireTenantIsolation()`                       | Çok kiracılı değişmez: aktörün kiracısı === kaynağın kiracısı  |
-| `requireEnvironment(env)`                        | Yalnızca belirli bir dağıtım ortamında izin ver                |
-| `requireFeatureFlag(flag, enabled?)`             | Bir özellik bayrağının arkasına kilitle (`feature:<flag>:<enabled>`) |
+| `requireRateLimit(logger, config)`               | Logger destekli yapılandırılabilir hız sınırı (`cacheable: false`) |
+| `requireTenantIsolation()`                       | Çok kiracılı (multi-tenant) değişmez kural: aktörün kiracısı === kaynağın kiracısı (yalnızca `policyEngine.evaluate()` üzerinden manuel `ExecutionContext` ile — Netron RPC `context.resource` alanını doldurmaz) |
+| `requireEnvironment(env)`                        | Yalnızca belirli bir dağıtım ortamında izin verir (yalnızca `policyEngine.evaluate()` üzerinden manuel `ExecutionContext` ile — Netron RPC `context.environment.env` alanını doldurmaz) |
+| `requireFeatureFlag(flag, enabled?)`             | Bir özellik bayrağı arkasına geçit koyar (`feature:<flag>:<enabled>`) |
 
 ## Özel politikalar {#custom-policies}
 
-Özel bir politika düz bir nesnedir — onu PolicyEngine üzerine kaydedin ve
-`@Auth` içinden adıyla referans verin:
+Özel bir politika sade bir nesnedir — bunu `PolicyEngine` üzerine
+kaydedin ve `@Auth` içinden adıyla referans verin:
 
 ```ts
 // my-policies.ts
@@ -96,7 +98,10 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
 // app bootstrap
 policyEngine.registerPolicy(requireRecentMfa(300));
 
+// Import `Auth`, `Public`, `Service` from '@omnitron-dev/titan/decorators'
+@Service('transfers@1.0.0')
 class Transfers {
+  @Public()
   @Auth({ policies: ['recent-mfa:300s'] })
   async transferLargeAmount(request: TransferRequest) {
     return ledger.submit(request);
@@ -117,8 +122,11 @@ class Transfers {
 // (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
 @Auth({ policies: ['ip:blacklist:203.0.113.10'] })
 
-// NOT — negate an allow-policy (e.g. deny in production)
-@Auth({ policies: { not: 'env:production' } })
+// NOT — negate an allow-policy built from Netron-populated fields
+// (Do NOT use `env:*`, `requireResourceOwner()`, or `requireTenantIsolation()` directly in `@Auth`:
+// Netron RPC does not populate `context.environment.env` or `context.resource`, so `{ not: 'env:production' }`
+// would evaluate to allowed everywhere, including in production.)
+@Auth({ policies: { not: 'role:guest' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -131,35 +139,35 @@ class Transfers {
 })
 ```
 
-> **Zamana ve hıza duyarlı özel politikalarda `cacheable: false` ayarlayın.**
-> `PolicyEngine`, `policy.cacheable === false` olmadığı sürece politika kararlarını
-> varsayılan olarak 60 saniye boyunca önbelleğe alır. Yerleşik zaman penceresi ve
-> hız sınırı fabrikaları `cacheable: false` değerini otomatik olarak ayarlar;
-> özel bir kademeli MFA veya zamana bağlı politikada bunun atlanması, süresi
-> dolmuş bir denetimin 60 saniyeye kadar geçmeye devam etmesine yol açabilir.
+> **Zaman ve hız duyarlı özel politikalarda `cacheable: false` ayarlayın.**
+> `PolicyEngine`, `policy.cacheable === false` olarak belirtilmedikçe politika
+> kararlarını varsayılan olarak 60 saniye boyunca önbelleğe alır. Yerleşik
+> zaman penceresi ve hız sınırı fabrikaları `cacheable: false` değerini otomatik
+> olarak ayarlar; özel bir kademeli MFA veya süre sınırlı politikada bunu
+> belirtmemek, süresi dolmuş bir kontrolün 60 saniyeye kadar geçerli sayılmaya
+> devam etmesine yol açabilir.
 
-`or` / `evaluateAny`, bir dal izin verdiği anda sırayla kısa devre yapar;
-`and` / `evaluateAll` tüm dalları `Promise.all` aracılığıyla eşzamanlı olarak
+`or` / `evaluateAny`, dallardan biri izin verdiği anda sıralı olarak kısa devre
+yapar; `and` / `evaluateAll` ise tüm dalları `Promise.all` ile eşzamanlı olarak
 çalıştırır (kısa devre **yapmaz**).
 
 ## Hata semantiği {#failure-semantics}
 
-`enforceMethodAuthorization`, `message` alanı
-`PolicyDecision.reason || 'Access denied by policy'` olan bir `TitanError`
-(`ErrorCode.FORBIDDEN`) oluşturur ve HTTP aktarımı bu mesajı doğrudan HTTP
-`403` JSON yanıtına serileştirir. `PolicyDecision.reason` alanını çağıranlar
-için genel ve güvenli tutun — `reason` içine asla dahili tanılama bilgileri,
-zaman damgaları, gizli eşikler veya hesap durumu koymayın. Yalnızca operatöre
-yönelik ayrıntıları `PolicyDecision.metadata` içine ve denetim günlüğünüze
-koyun (bkz. [Denetim izi](./audit-trail.md)).
+`enforceMethodAuthorization`, `message` alanı `PolicyDecision.reason || 'Access denied by policy'`
+olan bir `TitanError` (`ErrorCode.FORBIDDEN`) oluşturur ve HTTP aktarımı bu
+mesajı doğrudan HTTP `403` JSON yanıtına serileştirir. `PolicyDecision.reason`
+değerini çağıranlar için genel ve güvenli tutun — `reason` içine hiçbir zaman
+iç tanılama bilgileri, zaman damgaları, gizli eşikler veya hesap durumu koymayın.
+Yalnızca operatörlere yönelik ayrıntıları `PolicyDecision.metadata` içine ve
+denetim günlüğünüze yazın (bkz. [Denetim izi](./audit-trail.md)).
 
-## Çağrı başına yapılandırma {#per-call-configuration}
+## Çağrı bazlı yapılandırma {#per-call-configuration}
 
-Yerleşik politikalardan birkaçı kapıya özgü parametreler alır.
-`@Auth({ policies })`, **politika adı dizelerini** `PolicyEngine` kayıt
-defterine karşı çözümler — satır içi politika nesnelerini kabul etmez — bu
+Yerleşik politikalardan bazıları ilgili geçide özgü parametreler alır.
+`@Auth({ policies })`, **politika adı dizgelerini** `PolicyEngine` kayıt
+defterine karşı çözümler — satır içi politika nesneleri kabul etmez — bu
 nedenle parametreli fabrikayı önyükleme sırasında bir kez kaydedin, ardından
-fabrikanın ürettiği adla ona referans verin:
+fabrikanın ürettiği adla referans verin:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -179,15 +187,16 @@ policyEngine.registerPolicies([
 })
 ```
 
-Her fabrika `name` değerini argümanlarından deterministik olarak türetir
+Her fabrika kendi `name` değerini argümanlarından deterministik olarak türetir
 (bkz. `BuiltInPolicies` kaynak kodu), böylece kayıtlı örnek ile `@Auth`
 referansı senkronize kalır.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
-- [İzinler](./permissions.md) — durumların yaklaşık %80'ini kapsayan daha
-  basit, yalnızca izin tabanlı kapı.
+- [İzinler](./permissions.md) — vakaların yaklaşık %80'ini kapsayan,
+  yalnızca izne dayalı daha basit geçit.
 - [Kullanıcı bazlı geçersiz kılmalar](./overrides.md) — rolden türetilen
-  izinlerin üzerine eklenen ek yetkiler.
-- [Denetim izi](./audit-trail.md) — her politika kararı reddetme nedeni ile
-  denetim günlüğüne kaydedilir.
+  izinlerin üzerine eklenen ilave yetkiler.
+- [Denetim izi](./audit-trail.md) — `PolicyEngine` örneğine bir `AuditLogger`
+  sağlandığında politika kararları (reddetme nedeni dahil)
+  `auditLogger.logAuth(...)` aracılığıyla denetim günlüğüne kaydedilir.

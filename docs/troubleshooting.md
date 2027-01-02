@@ -216,8 +216,12 @@ another operator advanced the host ingress generation before your apply ran.
   `omnitron backend recover --current-state --check`), then apply only the
   matching review digest (`--review <digest>`). See
   [Backend handoff](./omnitron/backend-handoff.md).
-- If a local Docker restart broke gateway upstream wiring, verify and reload
-  with `omnitron stack reload-gateway <project> <stack> --from <A> --to <B> --revalidate`.
+- If a local Docker restart broke gateway upstream wiring on an unchanged
+  checkout, preview recovery with `omnitron stack revalidate <project> <stack> --checkout-restart`
+  and apply the matching review digest (`--review <sha256>`). When also
+  applying a `lua/*.lua` change between two distinct full Git SHAs, preview
+  with `omnitron stack reload-gateway <project> <stack> --from <A> --to <B> --revalidate`
+  and apply with `--review <sha256>`.
 
 ### Redis "ECONNREFUSED" on dev boot {#redis-econnrefused-on-dev-boot}
 

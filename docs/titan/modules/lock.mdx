@@ -58,13 +58,16 @@ class AppModule {}
 Async config:
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanLockModule } from '@omnitron-dev/titan-lock';
+
 TitanLockModule.forRootAsync({
   imports:    [ConfigModule],
   useFactory: (config: ConfigService) => ({
     defaultTtl:        config.get('locks.ttl'),
     redisClientName:   config.get('locks.redisNamespace'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -101,11 +104,11 @@ class BillingService {
 
 | Method                                              | Returns               | Purpose                                         |
 | --------------------------------------------------- | --------------------- | ----------------------------------------------- |
-| `acquireLock(key, ttlMs)`                           | `string \| null`      | Lock ID (UUIDv7) on success; `null` if held    |
-| `releaseLock(key, lockId)`                          | `boolean`             | `true` if released; `false` if not owner        |
-| `extendLock(key, lockId, ttlMs)`                    | `boolean`             | `true` if extended; `false` if not owner        |
-| `isLocked(key)`                                     | `boolean`             | Advisory check — returns `false` on Redis errors |
-| `getLockTtl(key)`                                   | `number` (ms)         | Advisory remaining TTL; `-1` no expiry, `-2` not exists or Redis error |
+| `acquireLock(key, ttlMs)`                           | `Promise<string \| null>` | Lock ID (UUIDv7) on success; `null` if held    |
+| `releaseLock(key, lockId)`                          | `Promise<boolean>`        | `true` if released; `false` if not owner       |
+| `extendLock(key, lockId, ttlMs)`                    | `Promise<boolean>`        | `true` if extended; `false` if not owner       |
+| `isLocked(key)`                                     | `Promise<boolean>`        | Advisory check — returns `false` on Redis errors |
+| `getLockTtl(key)`                                   | `Promise<number>` (ms)    | Advisory remaining TTL; `-1` no expiry, `-2` not exists or Redis error |
 
 `acquireLock()` and `withLock()` fail closed on Redis errors, whereas
 `isLocked()` (`false`) and `getLockTtl()` (`-2`) fail open for advisory checks —

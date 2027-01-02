@@ -105,7 +105,7 @@ Caller side:
   imports: [
     CacheModule.forRootAsync({
       imports: [ConfigModule],
-      inject:  [ConfigService],
+      inject:  [CONFIG_SERVICE_TOKEN],
       useFactory: (config: ConfigService) => ({
         tier: config.get('cache.tier'),
         max:  config.get('cache.max'),

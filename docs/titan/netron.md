@@ -10,8 +10,9 @@ description: A transport-agnostic RPC plane — same service surface across HTTP
 
 Netron is the RPC plane Titan ships. It does one thing: take a
 TypeScript class, expose its methods over the wire, dispatch incoming
-calls back to the methods. The wire format is binary msgpack; the
-contract is the TypeScript interface.
+calls back to the methods. Persistent packet transports (WebSocket, TCP, Unix)
+use binary msgpack while HTTP uses JSON; the contract is the TypeScript
+interface.
 
 This page is the Netron entry point. The mechanics live in:
 
@@ -98,16 +99,16 @@ A few specific things, each with a deliberate scope:
 
 ## Performance characteristics {#performance-characteristics}
 
-Per-call cost on a warmed-up connection (HTTP/1.1, localhost,
-no middleware):
+Per-call cost on a warmed-up connection (HTTP/1.1 with JSON, localhost,
+no middleware — binary msgpack encode/decode on WebSocket/TCP/Unix is ~5–10 µs):
 
 | Op                              | Approx cost       |
 | ------------------------------- | ----------------- |
-| msgpack encode (small payload)  | 5–10 µs           |
+| JSON encode (small payload)     | 5–15 µs           |
 | Service descriptor lookup       | <1 µs             |
 | Validation (typical schema)     | 1–5 µs            |
 | Method invocation (your code)   | varies            |
-| msgpack decode                  | 5–10 µs           |
+| JSON decode                     | 5–15 µs           |
 | HTTP framing                    | 50–200 µs         |
 
 For sustained throughput, use WebSocket (no per-call HTTP framing

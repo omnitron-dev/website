@@ -3,86 +3,87 @@ sidebar_position: 8
 id: "it/titan/modules/errors-catalog"
 slug: "/it/docs/titan/modules/errors-catalog"
 title: "Catalogo degli errori"
-description: "Gli errori sollevati da ogni modulo, i codici di errore e i pattern di gestione."
+description: "Cosa solleva ogni modulo, codici di errore e pattern di gestione."
 locale: "it"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "3c144890d6d15b09"
+canonicalSha256: "9ee82b94d31d488f"
 ---
 
 # Catalogo degli errori {#errors-catalog}
 
-Catalogo per modulo degli errori che un servizio Titan può emettere, dei
-codici trasportati via rete e del pattern di gestione
-consigliato. Utile per progettare middleware di gestione degli errori o
-scrivere logiche di retry / fallback.
+Catalogo per singolo modulo degli errori che un servizio Titan può emettere,
+i codici che trasportano sul protocollo e i pattern di gestione
+consigliati. Utile quando si progetta un middleware di gestione degli errori o
+si scrive logica di retry / fallback.
 
-Tutte le informazioni qui riportate sono verificate sul codice sorgente dei moduli (tramite grep in
+Tutte le informazioni qui riportate sono verificate rispetto ai sorgenti dei moduli (ricerche con grep in
 `packages/titan-*/src` per `Errors.X(`, `throw new XError` e
 dichiarazioni di classe).
 
 ## Due tipologie di errore {#two-flavours-of-error}
 
-| Origine                             | Struttura                                                 | Adatto alla rete |
-| ----------------------------------- | --------------------------------------------------------- | :--------------: |
-| `Errors.X(...)` da `@omnitron-dev/titan/errors` | `TitanError` con enum `code: ErrorCode`     |        ✓         |
-| Sottoclasse dedicata per modulo     | `class FooError extends Error` (a volte `TitanError`)     |    variabile     |
+| Origine                                         | Struttura                                                  | Compatibile con il trasporto |
+| ----------------------------------------------- | ---------------------------------------------------------- | :--------------------------: |
+| `Errors.X(...)` da `@omnitron-dev/titan/errors` | `TitanError` con enum `code: ErrorCode`                    |              ✓               |
+| Sottoclasse dedicata per modulo                 | `class FooError extends Error` (talvolta `TitanError`)     |          variabile           |
 
-Il framework preferisce il namespace `Errors`: questi errori
-vengono serializzati attraverso i trasporti Netron mantenendo inalterati il nome della classe e il codice.
-Le sottoclassi dedicate sono riservate ai casi in cui i
-campi aggiuntivi (ad es., `retryAfter` su `RateLimitExceededError`) rendono
+Il framework predilige il namespace `Errors`: questi errori
+vengono serializzati attraverso i trasporti Netron preservando nome della classe e
+codice. Le sottoclassi personalizzate sono riservate ai casi in cui
+campi aggiuntivi (ad es. `retryAfter` su `RateLimitExceededError`) rendono
 l'API più chiara.
 
-## Riferimento rapido per `ErrorCode` {#errorcode-cheat-sheet}
+## Guida rapida a `ErrorCode` {#errorcode-cheat-sheet}
 
-I codici sollevati più frequentemente tra tutti i moduli:
+I codici sollevati più frequentemente in tutti i moduli:
 
-| Codice                        | Numerico | Quando viene usato                         |
-| ----------------------------- | :------: | ------------------------------------------ |
-| `BAD_REQUEST`                 |   400    | Input fornito dal chiamante non valido     |
-| `UNAUTHORIZED`                |   401    | Credenziali mancanti o non valide          |
-| `FORBIDDEN`                   |   403    | Autenticato ma non autorizzato             |
-| `NOT_FOUND`                   |   404    | L'identificativo di destinazione non esiste |
-| `CONFLICT`                    |   409    | Lo stato della risorsa contraddice la richiesta |
-| `TOO_MANY_REQUESTS`           |   429    | Limite di frequenza / quota superato       |
-| `INTERNAL_ERROR`              |   500    | Errore imprevisto; da investigare          |
-| `NOT_IMPLEMENTED`             |   501    | Feature flag disattivo / variante mancante |
-| `SERVICE_UNAVAILABLE`         |   503    | Transitorio — dipendenza downstream fallita |
-| `REQUEST_TIMEOUT`             |   408    | L'operazione ha superato il timeout configurato |
-| `VALIDATION_ERROR`            |   422    | Validazione dello schema fallita           |
+| Codice                        | Numerico | Quando viene usato                                      |
+| ----------------------------- | :------: | ------------------------------------------------------- |
+| `BAD_REQUEST`                 |   400    | Input fornito dal chiamante non valido                  |
+| `UNAUTHORIZED`                |   401    | Credenziali mancanti o non valide                       |
+| `FORBIDDEN`                   |   403    | Autenticato ma non autorizzato                          |
+| `NOT_FOUND`                   |   404    | L'identificatore di destinazione non esiste             |
+| `CONFLICT`                    |   409    | Lo stato della risorsa è in conflitto con la richiesta  |
+| `TOO_MANY_REQUESTS`           |   429    | Limite di frequenza / quota superato                    |
+| `INTERNAL_ERROR`              |   500    | Errore imprevisto; da investigare                       |
+| `NOT_IMPLEMENTED`             |   501    | Feature flag disattivato / variante mancante            |
+| `SERVICE_UNAVAILABLE`         |   503    | Transitorio — dipendenza downstream non riuscita        |
+| `REQUEST_TIMEOUT`             |   408    | L'operazione ha superato il timeout configurato         |
+| `VALIDATION_ERROR`            |   422    | Validazione dello schema non riuscita                   |
 
-Questi si comportano come codici di stato HTTP sulla rete, ma sono
+Questi si comportano come codici di stato HTTP sul protocollo, ma sono
 indipendenti dal trasporto: gli stessi codici viaggiano su TCP / Unix / WS / HTTP.
 
 ## Conteggio aggregato per modulo {#aggregate-count-per-module}
 
-Ciò che ogni modulo solleva più spesso:
+Ciò che ciascun modulo solleva più spesso:
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-| Modulo                | Errori principali sollevati                             | Conteggio* |
-| --------------------- | ------------------------------------------------------- | :--------: |
-| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |     50     |
-| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |     19     |
-| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |     14     |
-| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |     11     |
-| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |     11     |
-| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                |     9      |
-| `titan-discovery`     | conflict (1), badRequest (1)                                                            |     2      |
-| `titan-notifications` | notFound (1)                                                                            |     1      |
-| `titan-auth`          | — (usa le sottoclassi dedicate descritte sotto)                                         |     0      |
-| `titan-cache`         | — (usa le sottoclassi dedicate descritte sotto)                                         |     0      |
-| `titan-lock`          | — (`withLock` solleva `Error` quando `skipOnLockFailure: false`; traccia tramite `FailureTracker`) |     0      |
-| `titan-mailer`        | — (`MailDeliveryError` dedicato)                                                        |     0      |
-| `titan-metrics`       | — (registra e continua, non solleva errori)                                             |     0      |
-| `titan-ratelimit`     | — (`RateLimitExceededError` dedicato)                                                   |     0      |
-| `titan-storage`       | — (`S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError` dedicati) |     0      |
-| `titan-telemetry-relay` | — (inoltra la telemetria di osservabilità; non solleva errori visibili all'utente)      |     0      |
+| Modulo                  | Principali errori sollevati                                                                                                                  | Conteggio* |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | :--------: |
+| `titan-lumen`           | badRequest / forbidden / notFound / conflict / internal tra RPC di documentazione e live-edit                                                |    157     |
+| `titan-pm`              | conflict, timeout, notFound, internal, badRequest, unavailable                                                                               |     49     |
+| `titan-database`        | badRequest, notFound, unavailable, timeout, conflict                                                                                         |     27     |
+| `titan-scheduler`       | notFound, badRequest, timeout, conflict                                                                                                      |     18     |
+| `titan-redis`           | notFound, tooManyRequests, timeout, conflict, badRequest                                                                                     |     14     |
+| `titan-health`          | internal, notFound, conflict, badRequest                                                                                                     |     10     |
+| `titan-events`          | timeout, badRequest, notFound, internal, tooManyRequests                                                                                     |     9      |
+| `titan-discovery`       | conflict (1), badRequest (1)                                                                                                                 |     2      |
+| `titan-notifications`   | notFound (1)                                                                                                                                 |     1      |
+| `titan-auth`            | internal (autorità di sessione, 1), più le sottoclassi personalizzate riportate sotto                                                        |     1      |
+| `titan-cache`           | — (solleva istanze standard di `Error` / `RangeError`)                                                                                       |     0      |
+| `titan-lock`            | — (`withLock` solleva `Error` quando `skipOnLockFailure: false`; traccia tramite `FailureTracker`)                                         |     0      |
+| `titan-mailer`          | — (`MailDeliveryError` personalizzato)                                                                                                       |     0      |
+| `titan-metrics`         | — (solleva `TypeError` / `RangeError` / `Error` per campioni non validi, conflitti di tipo metrica o errori di scrittura)                   |     0      |
+| `titan-ratelimit`       | — (`RateLimitExceededError` personalizzato)                                                                                                  |     0      |
+| `titan-storage`         | — (`S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError` personalizzati)                             |     0      |
+| `titan-telemetry-relay` | — (solleva `Error` in caso di mancata corrispondenza dell'identità in `receive()`, `start()` dopo `stop()`, limiti buffer/WAL non validi o record WAL corrotti) |     0      |
 
-*I conteggi rappresentano i callsite statici `throw Errors.X(...)` nel sorgente; il tasso
-di errore per singola richiesta dipende interamente dall'input.
+*I conteggi rappresentano i callsite statici `throw Errors.X(...)` nei sorgenti; il tasso
+di errori per richiesta dipende interamente dall'input.
 
-## Classi di errore dedicate per modulo {#bespoke-error-classes-per-module}
+## Classi di errore personalizzate per modulo {#bespoke-error-classes-per-module}
 
 Alcuni moduli esportano sottoclassi di `Error` dedicate per i casi in cui
 campi aggiuntivi agevolano la gestione programmatica.
@@ -91,17 +92,17 @@ campi aggiuntivi agevolano la gestione programmatica.
 
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
-| Classe                         | Genitore            | Quando viene sollevata                                   |
-| ------------------------------ | ------------------- | -------------------------------------------------------- |
-| `InvalidTokenError`            | `Error`             | Verifica JWT fallita (firma non valida, malformato)      |
-| `TokenExpiredError`            | `InvalidTokenError` | Il campo `exp` del token è nel passato                   |
-| `UnauthorizedError`            | `Error`             | Il middleware è stato eseguito ma senza credenziali      |
-| `SessionRevokedAuthError`†     | `Error`             | Il preset di sessione condivisa ha rilevato una revoca   |
-| `InvalidTokenClaimError`†      | `Error`             | Token decodificato ma i claim non corrispondono alla struttura attesa |
+| Classe                     | Genitore            | Quando viene sollevato                                                     |
+| -------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| `InvalidTokenError`        | `Error`             | La verifica JWT fallisce (firma non valida, malformato)                    |
+| `TokenExpiredError`        | `InvalidTokenError` | Il campo `exp` del token è nel passato                                     |
+| `UnauthorizedError`        | `Error`             | Il middleware è stato eseguito ma non sono state presentate credenziali    |
+| `SessionRevokedAuthError`† | `Error`             | Il preset shared-session ha rilevato la revoca                             |
+| `InvalidTokenClaimError`†  | `Error`             | Token decodificato ma i claim non corrispondono alla struttura attesa      |
 
 † `SessionRevokedAuthError` e `InvalidTokenClaimError` sono esportati
 dal subpath `@omnitron-dev/titan-auth/preset/shared-session`, non
-dalla root del pacchetto. Gli altri tre sono export alla root.
+dalla root del pacchetto. Gli altri tre sono esportati dalla root.
 
 ```typescript
 import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
@@ -120,29 +121,29 @@ try {
 
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-| Classe                         | Quando viene sollevata                                            |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `MigrationLockError`           | Le migrazioni non riescono ad acquisire l'advisory lock (un altro pod è in esecuzione) |
-| `MigrationChecksumError`       | Il checksum di un file di migrazione non corrisponde a quello applicato |
-| `MigrationHookError`           | Un hook online `afterMigration` / `afterMigrationPrefix` è fallito (`@omnitron-dev/titan-database/migration`) |
-| `SchemaReadinessError`         | `requirePostgresSchema` ha rilevato tabelle/colonne/FK mancanti (`@omnitron-dev/titan-database/readiness`) |
-| `LeaseLostError`               | `PostgresLeaseStore` ha osservato la scadenza o la prelazione del lease (`@omnitron-dev/titan-database/coordination`) |
-| `PluginValidationError`        | Configurazione o esecuzione del plugin Kysera rifiutata (`@omnitron-dev/titan-database/plugins`) |
+| Classe                   | Quando viene sollevato                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `MigrationLockError`     | Le migrazioni non riescono ad acquisire l'advisory lock (un altro pod in esecuzione)                           |
+| `MigrationChecksumError` | Il checksum di un file di migrazione non corrisponde a quello applicato                                        |
+| `MigrationHookError`     | Un hook online `afterMigration` / `afterMigrationPrefix` è fallito (`@omnitron-dev/titan-database/migration`)  |
+| `SchemaReadinessError`   | `requirePostgresSchema` ha rilevato tabelle/colonne/FK mancanti (`@omnitron-dev/titan-database/readiness`)     |
+| `LeaseLostError`         | `PostgresLeaseStore` ha osservato la scadenza o la prelazione del lease (`@omnitron-dev/titan-database/coordination`) |
+| `PluginValidationError`  | Configurazione o esecuzione del plugin Kysera rifiutata (`@omnitron-dev/titan-database/plugins`)               |
 
 Gli errori di migrazione segnalano di «non procedere con il deploy»: l'operatore deve
-indagare prima di riprovare.
+investigare prima di riprovare.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| Classe                         | Quando viene sollevata                                            |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `PoolBackpressureError`        | La coda del pool è piena; il chiamante deve applicare back-off    |
-| `ControllerFencedError`        | L'owner residente ha rifiutato un'epoca controller obsoleta        |
-| `HandoffBusyError`             | Un altro passaggio di consegne dell'execution-owner è già in corso |
-| `LifecyclePreempted`           | Una transizione del ciclo di vita di un processo in coda è stata interrotta per prelazione |
-| `WorkflowStageUncertainError`  | Uno stage del workflow è fallito con un effetto esterno incerto   |
+| Classe                        | Quando viene sollevato                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `PoolBackpressureError`       | La coda del pool è piena; il chiamante deve applicare backoff                        |
+| `ControllerFencedError`       | Il resident owner ha rifiutato un'epoca del controller obsoleta                      |
+| `HandoffBusyError`            | Un altro handoff dell'execution-owner è già in corso                                 |
+| `LifecyclePreempted`          | Una transizione del ciclo di vita del processo in coda è stata interrotta per prelazione |
+| `WorkflowStageUncertainError` | Uno stage del workflow è fallito con un effetto esterno incerto                      |
 
 > `PoolBackpressureError` **non è riesportato** dal
 > barrel `@omnitron-dev/titan-pm`, quindi non puoi usare `instanceof` dalla
@@ -160,36 +161,36 @@ try {
 }
 ```
 
-### Altre classi di errore dedicate {#additional-bespoke-error-classes}
+### Classi di errore personalizzate aggiuntive {#additional-bespoke-error-classes}
 
 | Pacchetto / subpath | Classe di errore | Significato |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | La fase di shutdown o di ciclo di vita ha superato la sua scadenza |
-| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Store autorevole di sessione o identità non raggiungibile (`503`) |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Lo shutdown o una fase del ciclo di vita ha superato la scadenza |
+| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Sessione autorevole o identity store irraggiungibile (`503`) |
 | `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Contesto tenant row-level-security mancante o non valido |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Grafo delle dipendenze DI circolare o insoddisfacibile |
+| `@omnitron-dev/titan/utils` | `DependencyGraphError` | Errore di validazione del grafo di `dependencyBatches()` (`duplicate-node` / `missing-dependency` / `cycle`); Nexus DI usa `CircularDependencyError` / `DependencyNotFoundError` |
 | `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Errore SMTP/outbox classificato (booleano `retryable`; dettagli oscurati) |
-| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Invio dell'avviso diagnostico fallito su tutti i canali configurati |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Esito ambiguo o privo di conferma per un singolo tentativo S3 PUT o DELETE con versione; riconciliare lo stato dell'oggetto/versione prima di riprovare o rilasciare la quota |
-| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Il browser non supporta Web Locks / BroadcastChannel per l'elezione multi-tab |
+| `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Recapito dell'avviso diagnostico fallito sui canali configurati |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Esito ambiguo o non confermato di una S3 PUT o DELETE versionata a singolo tentativo; riconcilia lo stato dell'oggetto/versione prima di riprovare o rilasciare la quota |
+| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Il browser non dispone di Web Locks / BroadcastChannel per l'elezione multi-tab |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| Classe                         | Quando viene sollevata                                            |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `RateLimitExceededError`       | `enforce(key)` rifiutato — il chiamante ha superato il limite     |
+| Classe                   | Quando viene sollevato                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| `RateLimitExceededError` | `enforce(key)` ha rifiutato — il chiamante ha superato il limite |
 
-Trasporta un `IRateLimitResult` sulla propria proprietà `.result` (i campi
+Trasporta un `IRateLimitResult` nella proprietà `.result` (i campi
 sono annidati sotto `error.result`, non direttamente sull'errore):
 
-| Campo `error.result` | Tipo    | Significato                                 |
-| -------------------- | ------- | ------------------------------------------- |
-| `retryAfter`         | `number` (secondi) | Back-off suggerito prima del prossimo tentativo |
-| `remaining`          | `number`     | Capacità residua al momento dell'errore  |
-| `limit`              | `number`     | Numero massimo di richieste consentite nella finestra |
-| `resetAt`            | `number`     | Timestamp Unix in ms di azzeramento della finestra |
+| Campo `error.result` | Tipo               | Significato                                             |
+| -------------------- | ------------------ | ------------------------------------------------------- |
+| `retryAfter`         | `number` (secondi) | Back-off suggerito prima del tentativo successivo       |
+| `remaining`          | `number`           | Capacità residua al momento dell'errore                 |
+| `limit`              | `number`           | Numero massimo di richieste consentite nella finestra   |
+| `resetAt`            | `number`           | Timestamp Unix in ms al reset della finestra            |
 
 Esponi questo errore ai client come 429 con un header `Retry-After`
 (`error.result.retryAfter`).
@@ -198,7 +199,7 @@ Esponi questo errore ai client come 429 con un header `Retry-After`
 
 ### `notFound` (404 / `NOT_FOUND`) {#notfound-404--not_found}
 
-La famiglia sollevata più frequentemente. Gestori tipici:
+La famiglia di errori più sollevata. Handler tipici:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -213,67 +214,47 @@ try {
 }
 ```
 
-Moduli che lo sollevano: `titan-pm` (processo non trovato), `titan-
-scheduler` (job non trovato), `titan-redis` (namespace delle chiavi non
-configurato), `titan-database` (nome connessione mancante), `titan-
-health` (nome indicatore mancante), `titan-discovery` (ID nodo),
-`titan-events` (voce della cronologia), `titan-notifications`
-(template / canale).
+Moduli che lo sollevano: `titan-pm` (processo non trovato), `titan-scheduler` (job non trovato), `titan-redis` (namespace delle chiavi non configurato), `titan-database` (nome della connessione mancante), `titan-health` (nome dell'indicatore mancante), `titan-events` (voce della cronologia), `titan-notifications` (template / canale), `titan-lumen` (documento / bozza / revisione).
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-Cambio di stato rifiutato perché l'elemento esiste già o si trova in uno
-stato incompatibile. Non ritentabile senza aver prima risolto il conflitto.
+Cambio di stato rifiutato perché qualcosa esiste già o si trova in uno stato incompatibile. Non ritentabile senza aver prima risolto il conflitto.
 
-Sorgenti tipiche: `titan-pm` (processo già in esecuzione), `titan-
-discovery` (violazione del ciclo di vita — `Cannot start a stopped
-DiscoveryService`), `titan-health` (collisione sul nome dell'indicatore),
-`titan-scheduler` (job già registrato), `titan-redis` (client con questo nome
-già esistente).
+Sorgenti tipiche: `titan-pm` (processo già in esecuzione), `titan-discovery` (violazione del ciclo di vita — `Cannot start a stopped DiscoveryService`), `titan-health` (collisione sul nome dell'indicatore), `titan-scheduler` (job già registrato), `titan-redis` (client con quel nome già esistente).
 
 ### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-L'operazione ha superato il timeout configurato. **A volte ritentabile**
-(se l'operazione è idempotente) — di solito da propagare al chiamante.
+L'operazione ha superato il timeout configurato. **A volte ritentabile** (se il lavoro è idempotente) — di solito viene propagato al chiamante.
 
-Sorgenti: `titan-pm` (timeout di `exec()`, timeout dell'health-check),
-`titan-events` (timeout dell'handler), `titan-scheduler` (timeout del job),
-`titan-redis` (timeout dello script).
+Sorgenti: `titan-pm` (timeout di `exec()`, timeout dell'health-check), `titan-events` (timeout dell'handler), `titan-scheduler` (timeout del job), `titan-redis` (timeout dello script).
 
 ### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
 
-Errore transitorio di una dipendenza. Ritenta con backoff esponenziale.
+Guasto transitorio di una dipendenza. Ritentare con backoff esponenziale.
 
-Sorgenti: `titan-database` (pool esaurito / connessione persa),
-`titan-pm` (pool di worker vuoto per la classe).
+Sorgenti: `titan-database` (pool esaurito / connessione persa), `titan-pm` (pool di worker vuoto per la classe).
 
 ### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
-Limite di frequenza o quota superati. Rispetta sempre `retryAfter` se fornito.
+Limite di frequenza / quota superata. Rispettare sempre `retryAfter` se presente.
 
-Sorgenti: `titan-events` (quota di sottoscrizione), `titan-redis`
-(backoff di connessione).
+Sorgenti: `titan-events` (quota di sottoscrizione), `titan-redis` (`@RedisRateLimit`).
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-Inatteso — in genere un bug o un'anomalia dell'ambiente. Registra un log evidente,
-propaga come 500.
+Errore imprevisto — di solito un bug o un'anomalia ambientale. Eseguire il logging in modo evidente e restituire come 500.
 
-Sorgenti: `titan-health` (parsing dell'output dell'indicatore — es. output di `df` /
-`wmic`), `titan-pm` (stato interno del supervisore),
-`titan-events` (errore interno nel dispatch dell'handler).
+Sorgenti: `titan-health` (parsing dell'output dell'indicatore — es. output di `df` / `wmic`), `titan-pm` (stato interno del supervisor), `titan-events` (errore interno nel dispatch dell'handler).
 
 ### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
-Errore lato chiamante. Non ritentare mai; correggi il chiamante.
+Errore lato chiamante. Non ritentare mai; correggere il chiamante.
 
-Sorgenti: ogni modulo — più comunemente `titan-database` (dialetto non
-valido, nome dello schema errato), `titan-pm` (opzioni di spawn errate), `titan-
-scheduler` (espressione cron non valida).
+Sorgenti: ogni modulo — più comunemente `titan-database` (dialetto non valido, nome dello schema errato), `titan-pm` (opzioni di spawn errate), `titan-scheduler` (espressione cron non valida).
 
 ## Gestione generica degli errori {#handling-errors-generically}
 
-La classe `TitanError` rappresenta la struttura unificante:
+La classe `TitanError` costituisce il formato unificante:
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -295,7 +276,7 @@ try {
 }
 ```
 
-I metadati dell'errore specifici per chiamata viaggiano in `e.details`:
+I metadati dell'errore specifici della chiamata viaggiano in `e.details`:
 
 ```typescript
 catch (e) {
@@ -305,10 +286,9 @@ catch (e) {
 }
 ```
 
-## Sollevare errori personalizzati {#throwing-your-own}
+## Sollevare i propri errori {#throwing-your-own}
 
-Nei tuoi servizi, preferisci il namespace `Errors` rispetto a sottoclassi
-ad hoc, a meno che tu non abbia bisogno di campi aggiuntivi:
+Nei propri servizi, preferire il namespace `Errors` alle sottoclassi personalizzate, a meno che non servano campi aggiuntivi:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -318,12 +298,11 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-La serializzazione in rete, l'identità della classe e il routing basato sui codici
-funzionano tutti out of the box.
+Sulla rete, Netron preserva l'identità di `TitanError`, `error.name`, `error.code`, `details` e le proprietà enumerabili proprie (i prototipi `instanceof` delle sottoclassi non vengono ripristinati durante la deserializzazione binaria/browser — smistare in base a `e.code` o `e.name`).
 
 ## Matrice di ritentabilità {#retryability-matrix}
 
-Una guida pratica per il tuo middleware di retry:
+Una guida pratica per il middleware di retry:
 
 | Codice                        | Ritentabile? | Backoff                  |
 | ----------------------------- | :----------: | ------------------------ |
@@ -331,39 +310,29 @@ Una guida pratica per il tuo middleware di retry:
 | `UNAUTHORIZED`                |      ✗       | —                        |
 | `FORBIDDEN`                   |      ✗       | —                        |
 | `NOT_FOUND`                   |      ✗       | —                        |
-| `CONFLICT`                    |      ✗       | risolvi prima lo stato   |
+| `CONFLICT`                    |      ✗       | risolvere prima lo stato |
 | `VALIDATION_ERROR`            |      ✗       | —                        |
-| `TOO_MANY_REQUESTS`           |      ✓       | rispetta `retryAfter`    |
+| `TOO_MANY_REQUESTS`           |      ✓       | rispettare `retryAfter`  |
 | `REQUEST_TIMEOUT`             |      ⚠       | solo se idempotente      |
 | `SERVICE_UNAVAILABLE`         |      ✓       | esponenziale             |
 | `INTERNAL_ERROR`              |      ⚠       | con budget               |
 | `NOT_IMPLEMENTED`             |      ✗       | —                        |
 
-`@omnitron-dev/titan/utils` fornisce primitive predefinite per
-[retry](../resilience/retry.md) e
-[circuit-breaker](../resilience/circuit-breaker.md)
-(`retry()`, `CircuitBreaker`, `withTimeout()`) che codificano già
-questa matrice — collegale invece di implementarle manualmente.
+`@omnitron-dev/titan/utils` fornisce primitive predefinite per [retry](../resilience/retry.md) e [circuit-breaker](../resilience/circuit-breaker.md) (`retry()`, `CircuitBreaker`, `withTimeout()`) che codificano già questa matrice — collegare una di queste invece di implementarne una da zero.
 
 ## Anti-pattern {#anti-patterns}
 
-- **Catturare `Error` e ignorarlo.** Fa perdere l'identità tipizzata
-  dell'errore. Restringi sempre a `TitanError` e ispeziona `code`.
-- **Mappare ogni errore su 500.** L'intero scopo dei codici tipizzati
-  è fornire al client uno stato azionabile. Inoltra `code`.
-- **Sollevare `Errors.internal` per errori dell'utente.** Un input errato
-  è `badRequest` o `validation`, non `internal`. `internal`
-  dovrebbe significare *che lo sviluppatore è sorpreso*.
-- **Registrare nei log il token completo in `InvalidTokenError`.** Registra solo `kid` /
-  `code`; il token potrebbe essere riutilizzabile altrove.
-- **Trattare `MigrationLockError` come transitorio.** Di solito indica che
-  un altro deploy è in corso; risolvi manualmente, non ritentare.
+- **Catturare `Error` e ignorarlo silenziosamente.** Fa perdere l'identità dell'errore tipizzato. Restringere sempre il tipo a `TitanError` e ispezionare `code`.
+- **Mappare ogni errore a 500.** Lo scopo principale dei codici tipizzati è fornire al client uno stato azionabile. Inoltrare `code`.
+- **Sollevare `Errors.internal` per errori dell'utente.** Un input errato è `badRequest` o `validation`, non `internal`. `internal` dovrebbe significare *lo sviluppatore è sorpreso*.
+- **Registrare nei log il token completo in `InvalidTokenError`.** Registrare solo `kid` / `code`; il token potrebbe essere riutilizzabile altrove.
+- **Trattare `MigrationLockError` come transitorio.** Di solito significa che un altro deploy è in corso; risolvere manualmente, non ritentare.
 
 ## Vedi anche {#see-also}
 
 - [Errori / Panoramica](../errors/overview.md) — guida a livello di framework
 - [Errori / Gerarchia](../errors/hierarchy.md) — il grafo delle classi
-- [Errori / Factory](../errors/factories.md) — riferimento completo di `Errors.*`
+- [Errori / Factory](../errors/factories.md) — riferimento completo a `Errors.*`
 - [Errori / Classificazione](../errors/classification.md) — ritentabili vs non ritentabili
 - [Resilienza / Retry](../resilience/retry.md) — gestione automatica
 - [Matrice di osservabilità](./observability-matrix.mdx) — come gli errori emergono come eventi

@@ -90,12 +90,12 @@ class WelcomeMailer {
 | `verboseMemoryLeak` | `boolean` (`NOT IMPLEMENTED` in `v0.4.48`)                                                                | —     |
 | `history`           | `{ enabled, maxSize?, ttl?, metadataOnly? }`                      | `maxSize: 1_000` |
 | `metrics`           | `{ enabled, slowThreshold?, sampleRate? }`                        | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError`           | `(error, event, data) => void`                                    | —             |
+| `onError`           | `(error: Error) => void` (not wired by `forRoot`/`forRootAsync` in `v0.4.48`; use per-handler `@OnEvent({ onError })` or register on the service directly) | —             |
 | `schemas`           | `Record<string, ZodSchema>` — event payload schemas               | —             |
 | `concurrency`       | `number` — max concurrent async handlers                          | `10`          |
-| `isGlobal`          | `boolean`                                                         | `true`        |
+| `isGlobal`          | `boolean` (`forRoot` only; `forRootAsync` is non-global)          | `true`        |
 
-Also exported: `forRootAsync({ useFactory, inject? })`.
+Also exported: `forRootAsync({ useFactory, inject? })` (registers a non-global module; does not accept `isGlobal`).
 
 ## `EventsService` — the API {#eventsservice--the-api}
 
@@ -260,7 +260,7 @@ before adopting the new behavior.
   filter:        (data) => data.tenantId === 'enterprise',
   transform:     (data) => normalizeUser(data),
   errorBoundary: true,
-  onError:       (err, data) => log.warn('handler failed', { err, data }),
+  onError:       (err, data) => log.warn({ err, data }, 'handler failed'),
 })
 async onUserChange(data: UserEvent) { /* … */ }
 ```
@@ -305,16 +305,15 @@ property name is part of the contract.
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-```typescript
-@ScheduleEvent({ event: 'user.welcome-followup', delay: 24 * 60 * 60 * 1000 })   // 24h delay
-async welcomeFollowup() { /* … */ }
+> **Metadata-only in `v0.4.48`:** `@ScheduleEvent`, `@OnModuleEvent`, and
+> `@EventEmitter` only record Reflect metadata and have no runtime consumer in
+> `EventDiscoveryService` or `EventSchedulerService` — decorated methods will
+> not schedule or subscribe automatically. Use `EventSchedulerService`
+> (`EVENT_SCHEDULER_SERVICE_TOKEN`) for delayed/cron scheduling and `@OnEvent`
+> for event subscriptions.
 
-@ScheduleEvent({ event: 'reports.daily', cron: '0 9 * * *' })
-async dailyReport() { /* … */ }
-```
-
-Options: `event` (required), plus one of `delay` (ms), `cron`, or
-`at` (a `Date`).
+Options declared on `@ScheduleEvent`: `event` (required), plus one of `delay`
+(ms), `cron`, or `at` (a `Date`).
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
@@ -322,9 +321,9 @@ Coalesce many emits into one delivery — useful when a tight loop
 would otherwise fire thousands of identical events. Options: `event`,
 `maxSize`, and `maxWait` (ms) are all required.
 
-### `@OnModuleEvent({ event, filter? })` — listen to framework module events {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — metadata-only in `v0.4.48` {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — class-level emitter binding {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — metadata-only in `v0.4.48` {#eventemitternamespace--class-level-emitter-binding}
 
 ## Wildcard semantics {#wildcard-semantics}
 
@@ -350,7 +349,7 @@ end-to-end emit guarantee.
 | `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | Delayed / cron scheduling (`cancelJob` and `dispose` cancel all pending retry timers and call `destroy()` on retired/stopped cron tasks so `node-cron`'s global registry does not leak; `schedule()` after `dispose()` and `executeJobNow()` on `cancelled`/`running` jobs throw `BadRequest`; cancelling from inside a listener stops further retries) |
 | `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema validation                      |
 | `EVENT_EMITTER_TOKEN`         | —                                    | Raw underlying emitter                 |
-| `EVENT_OPTIONS_TOKEN`         | —                                    | Resolved module options                |
+| `EVENT_OPTIONS_TOKEN`         | —                                    | Internal resolved options token (not exported by `forRoot`/`forRootAsync`) |
 | `EventsHealthIndicator`       | —                                    | Health indicator (`maxErrorRate`, `maxAvgProcessingTimeMs`, `maxListenersPerEvent`) |
 
 (The 7 tokens above are the public root DI exports from `@omnitron-dev/titan-events`; `EVENT_METADATA_SERVICE_TOKEN` and `EVENT_DISCOVERY_SERVICE_TOKEN` are internal and not re-exported from the package root.)

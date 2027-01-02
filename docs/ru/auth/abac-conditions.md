@@ -3,23 +3,24 @@ sidebar_position: 3
 id: "ru/auth/abac-conditions"
 slug: "/ru/docs/auth/abac-conditions"
 title: "Условия ABAC"
-description: "Вычисляйте контекстные политики доступа (временные окна, правила IP, ограничения частоты запросов, флаги функций и пользовательские предикаты) с помощью PolicyEngine и @Auth."
+description: "Оценка контекстных политик доступа (временных окон, правил IP, ограничений частоты запросов, фича-флагов и пользовательских предикатов) с помощью PolicyEngine и @Auth."
 locale: "ru"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "3577fdc22ccf1124"
+canonicalSha256: "43d18f5ca41e9ca1"
 ---
 
 # Условия ABAC {#abac-conditions}
 
-`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies` и `@Auth({ policies })`
-реализованы и применяются в `@omnitron-dev/titan/netron/auth`. Когда проверки ролей
-и прав недостаточно — когда доступ также зависит от того, **когда**,
-**откуда** или **как давно прошёл аутентификацию** вызывающий абонент, — зарегистрируйте
-встроенную или пользовательскую ABAC-политику в `PolicyEngine`.
+`PolicyEngine`, `PolicyDefinition` и `BuiltInPolicies` реализованы в
+`@omnitron-dev/titan/netron/auth`, а декораторы `@Auth`, `@Public` и `@Service`
+предоставляются модулем `@omnitron-dev/titan/decorators`. Когда проверки роли
+и разрешений недостаточно — например, если доступ также зависит от того,
+**когда**, **откуда** или **как давно прошёл аутентификацию** вызывающий
+клиент, — зарегистрируйте встроенную или пользовательскую политику ABAC в
+`PolicyEngine`.
 
 `PolicyDefinition` — это именованная асинхронная функция без побочных эффектов,
-которая принимает `ExecutionContext` запроса и возвращает
-`PolicyDecision`.
+которая принимает `ExecutionContext` запроса и возвращает `PolicyDecision`.
 
 ```ts
 interface PolicyDefinition {
@@ -41,33 +42,33 @@ interface PolicyDecision {
 
 ## Встроенные политики {#built-in-policies}
 
-`BuiltInPolicies` предоставляет типовые варианты:
+`BuiltInPolicies` содержит распространённые готовые шаблоны:
 
-| Фабрика                                          | Генерируемое имя политики / назначение                         |
+| Фабрика                                          | Формируемое имя политики / назначение                          |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                  | Отклонение анонимных вызовов                                   |
-| `requireRole(role)`                              | Требуется одна роль                                            |
+| `requireAuth()`                                  | Отклонять анонимных вызывающих клиентов                        |
+| `requireRole(role)`                              | Требуется одна указанная роль                                  |
 | `requireAnyRole([…])` / `requireAllRoles([…])`   | Комбинирование нескольких ролей                                |
-| `requirePermission(perm)`                        | Требуется одно право (с поддержкой подстановочных знаков)      |
-| `requireAnyPermission([…])`                      | Любое из указанных прав                                        |
-| `requirePermissionPattern(pattern)`              | Сопоставление прав вызывающего с glob- или regex-шаблоном      |
-| `requireResourceOwner()`                         | `auth.userId === resource.owner`                               |
-| `requireTimeWindow(start, end, tz?)`             | Окно времени суток (`cacheable: false`)                        |
-| `requireBusinessHours(config)`                   | Окно рабочих дней и часов (`cacheable: false`)                 |
-| `requireIP([…])` / `blockIP([…])`                | Списки разрешённых (`ip:whitelist:...`) / заблокированных (`ip:blacklist:...`) IP-адресов |
-| `requireIPRange(cidr)`                           | Разрешение вызовов из блока CIDR                               |
-| `requireAttribute(path, value)`                  | Проверка произвольного пути с точками в `ExecutionContext` (например, `auth.metadata.tier`) `=== value` |
+| `requirePermission(perm)`                        | Требуется одно разрешение (с поддержкой масок)                 |
+| `requireAnyPermission([…])`                      | Хотя бы одно из разрешений                                     |
+| `requirePermissionPattern(pattern)`              | Сопоставление разрешений вызывающего клиента с шаблонами сегментов с маской `*`, разделёнными двоеточием (`[^:]*`, максимум 5 масок; спецсимволы регулярных выражений экранируются) |
+| `requireResourceOwner()`                         | `auth.userId === resource.owner` (только при ручной передаче `ExecutionContext` через `policyEngine.evaluate()` — Netron RPC не заполняет `context.resource`) |
+| `requireTimeWindow(start, end, tz?)`             | Временное окно в течение суток (`cacheable: false`)            |
+| `requireBusinessHours(config)`                   | Рабочие дни и часы (`cacheable: false`)                        |
+| `requireIP([…])` / `blockIP([…])`                | Списки разрешённых (`ip:whitelist:...`) и заблокированных (`ip:blacklist:...`) IP-адресов |
+| `requireIPRange(cidr)`                           | Разрешать запросы из указанного диапазона CIDR                 |
+| `requireAttribute(path, value)`                  | Проверка произвольного пути с разделителями-точками в `ExecutionContext` (например, `auth.metadata.tier`) на равенство `=== value` |
 | `requireScope(scope)` / `requireAnyScope([…])`   | Область действия (scope) OAuth2/OIDC                           |
-| `rateLimit(maxRequests, windowMs)`               | Ограничение частоты запросов в памяти на вызывающего (`cacheable: false`) |
-| `requireRateLimit(logger, config)`               | Настраиваемое ограничение частоты запросов с логгером (`cacheable: false`) |
-| `requireTenantIsolation()`                       | Инвариант мультитенантности: тенант субъекта === тенант ресурса |
-| `requireEnvironment(env)`                        | Разрешение только в определённой среде развёртывания           |
-| `requireFeatureFlag(flag, enabled?)`             | Ограничение за флагом функции (`feature:<flag>:<enabled>`)     |
+| `rateLimit(maxRequests, windowMs)`               | Ограничение частоты запросов в памяти на каждого вызывающего клиента (`cacheable: false`) |
+| `requireRateLimit(logger, config)`               | Настраиваемое ограничение частоты запросов с поддержкой логгера (`cacheable: false`) |
+| `requireTenantIsolation()`                       | Инвариант мультитенантности: тенант субъекта === тенанту ресурса (только при ручной передаче `ExecutionContext` через `policyEngine.evaluate()` — Netron RPC не заполняет `context.resource`) |
+| `requireEnvironment(env)`                        | Разрешать доступ только в определённой среде развёртывания (только при ручной передаче `ExecutionContext` через `policyEngine.evaluate()` — Netron RPC не заполняет `context.environment.env`) |
+| `requireFeatureFlag(flag, enabled?)`             | Ограничение доступа с помощью фича-флага (`feature:<flag>:<enabled>`) |
 
 ## Пользовательские политики {#custom-policies}
 
-Пользовательская политика — это обычный объект: зарегистрируйте её в
-PolicyEngine и сошлитесь на неё по имени из `@Auth`:
+Пользовательская политика представляет собой обычный объект — зарегистрируйте
+её в PolicyEngine и укажите по имени в `@Auth`:
 
 ```ts
 // my-policies.ts
@@ -96,7 +97,10 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
 // app bootstrap
 policyEngine.registerPolicy(requireRecentMfa(300));
 
+// Import `Auth`, `Public`, `Service` from '@omnitron-dev/titan/decorators'
+@Service('transfers@1.0.0')
 class Transfers {
+  @Public()
   @Auth({ policies: ['recent-mfa:300s'] })
   async transferLargeAmount(request: TransferRequest) {
     return ledger.submit(request);
@@ -117,8 +121,11 @@ class Transfers {
 // (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
 @Auth({ policies: ['ip:blacklist:203.0.113.10'] })
 
-// NOT — negate an allow-policy (e.g. deny in production)
-@Auth({ policies: { not: 'env:production' } })
+// NOT — negate an allow-policy built from Netron-populated fields
+// (Do NOT use `env:*`, `requireResourceOwner()`, or `requireTenantIsolation()` directly in `@Auth`:
+// Netron RPC does not populate `context.environment.env` or `context.resource`, so `{ not: 'env:production' }`
+// would evaluate to allowed everywhere, including in production.)
+@Auth({ policies: { not: 'role:guest' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -131,33 +138,36 @@ class Transfers {
 })
 ```
 
-> **Задавайте `cacheable: false` для пользовательских политик, чувствительных ко времени и частоте запросов.**
+> **Устанавливайте `cacheable: false` для пользовательских политик, чувствительных ко времени и частоте запросов.**
 > По умолчанию `PolicyEngine` кэширует решения политик на 60 секунд, если
-> не указано `policy.cacheable === false`. Встроенные фабрики временных окон и ограничений частоты запросов
-> устанавливают `cacheable: false` автоматически; если пропустить этот параметр в пользовательской политике для пошаговой MFA или
-> политике с ограничением по времени, истёкшая проверка сможет продолжать проходить до 60 секунд.
+> только не задано `policy.cacheable === false`. Встроенные фабрики временных
+> окон и ограничений частоты запросов устанавливают `cacheable: false`
+> автоматически; если опустить этот параметр в пользовательской политике
+> пошаговой MFA или политике с ограничением по времени, истёкшая проверка
+> сможет продолжать проходить в течение до 60 секунд.
 
-`or` / `evaluateAny` выполняются последовательно с коротким замыканием, как только одна из ветвей разрешает доступ;
-`and` / `evaluateAll` запускают все ветви параллельно через `Promise.all` (короткое замыкание **не**
-применяется).
+`or` / `evaluateAny` выполняются последовательно с коротким замыканием, как
+только одна из ветвей разрешает доступ; `and` / `evaluateAll` запускают все
+ветви параллельно через `Promise.all` (короткое замыкание **не** применяется).
 
-## Семантика отказа {#failure-semantics}
+## Семантика отказов {#failure-semantics}
 
 `enforceMethodAuthorization` создаёт ошибку `TitanError` (`ErrorCode.FORBIDDEN`),
-чьё свойство `message` равно `PolicyDecision.reason || 'Access denied by policy'`, и
-HTTP-транспорт сериализует это сообщение напрямую в JSON-ответ HTTP `403`.
-Делайте `PolicyDecision.reason` обобщённым и безопасным для вызывающих клиентов — никогда не помещайте в
-`reason` внутреннюю диагностику, временные метки, секретные пороговые значения или состояние учётной записи.
-Подробности для операторов размещайте в `PolicyDecision.metadata` и в вашем
-журнале аудита (см. [Журнал аудита](./audit-trail.md)).
+в которой `message` равно `PolicyDecision.reason || 'Access denied by policy'`, а
+HTTP-транспорт сериализует это сообщение непосредственно в JSON-ответ HTTP `403`.
+Оставляйте `PolicyDecision.reason` общим и безопасным для вызывающих клиентов —
+никогда не помещайте в `reason` внутреннюю диагностику, временные метки,
+секретные пороговые значения или состояние учётной записи. Подробности,
+предназначенные только для операторов, записывайте в `PolicyDecision.metadata`
+и в журнал аудита (см. [Журнал аудита](./audit-trail.md)).
 
-## Настройка для отдельных вызовов {#per-call-configuration}
+## Настройка на уровне отдельного вызова {#per-call-configuration}
 
-Некоторые встроенные политики принимают параметры, специфичные для конкретной точки проверки.
-`@Auth({ policies })` разрешает **строковые имена политик** по реестру
-`PolicyEngine` — он не принимает встроенные объекты политик, —
-поэтому зарегистрируйте параметризованную фабрику один раз при запуске,
-а затем ссылайтесь на неё по имени, которое генерирует фабрика:
+Некоторые встроенные фабрики принимают параметры, специфичные для конкретной
+проверки доступа. `@Auth({ policies })` разрешает **строки с именами политик**
+по реестру `PolicyEngine` — встроенные объекты политик напрямую не
+принимаются — поэтому зарегистрируйте параметризованную фабрику один раз при
+запуске приложения, а затем используйте имя, которое формирует эта фабрика:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -177,15 +187,17 @@ policyEngine.registerPolicies([
 })
 ```
 
-Каждая фабрика детерминированно формирует свойство `name` на основе переданных
-аргументов (см. исходный код `BuiltInPolicies`), благодаря чему зарегистрированный
-экземпляр и имя, передаваемое в `@Auth`, совпадают.
+Каждая фабрика детерминированно вычисляет своё `name` из переданных
+аргументов (подробнее см. исходный код `BuiltInPolicies`), поэтому
+зарегистрированный экземпляр политики и её имя в декораторе `@Auth`
+всегда согласованы.
 
 ## См. также {#see-also}
 
-- [Права доступа](./permissions.md) — более простая проверка только по правам,
-  покрывающая около 80% сценариев.
-- [Переопределения для пользователей](./overrides.md) — дополнительные разрешения
-  поверх прав, полученных из ролей.
-- [Журнал аудита](./audit-trail.md) — каждое решение политики
-  записывается в журнал аудита вместе с причиной отказа.
+- [Разрешения](./permissions.md) — более простая проверка только по
+  разрешениям, покрывающая ~80% сценариев.
+- [Индивидуальные переопределения для пользователей](./overrides.md) —
+  дополнительные права поверх разрешений, унаследованных от ролей.
+- [Журнал аудита](./audit-trail.md) — решения политик фиксируются в журнале
+  аудита через `auditLogger.logAuth(...)` (включая причину отказа), когда в
+  `PolicyEngine` передан экземпляр `AuditLogger`.

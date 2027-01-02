@@ -2,24 +2,24 @@
 sidebar_position: 9
 id: "vi/titan/modules/decorators-catalog"
 slug: "/vi/docs/titan/modules/decorators-catalog"
-title: "Danh mục các decorator"
-description: "Mọi decorator được xuất từ mọi mô-đun — chức năng và nguồn gốc của chúng."
+title: "Danh mục decorator"
+description: "Mọi decorator được xuất từ từng module — chức năng của nó và nơi cung cấp."
 locale: "vi"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "f1ce1941e0ad36ce"
+canonicalSha256: "039441369846982a"
 ---
 
-# Danh mục các decorator {#decorators-catalog}
+# Danh mục decorator {#decorators-catalog}
 
 Titan và hệ sinh thái của nó cung cấp rất nhiều decorator. Trang này là
-tài liệu tra cứu chuẩn duy nhất (single-source-of-truth): mỗi decorator làm gì,
-cần import từ gói nào, và những decorator nào trùng tên
-giữa các gói (để bạn không vô tình import nhầm).
+tài liệu tra cứu nguồn sự thật duy nhất: mỗi decorator làm gì,
+cần import từ package nào, và những decorator nào trùng tên
+giữa các package (để bạn không vô tình import nhầm).
 
-Mọi mục dưới đây đều được kiểm tra đối chiếu với các export thực tế của từng gói bằng một
-script, không làm thủ công — vì việc kiểm tra thủ công chỉ đúng tại thời điểm thực hiện và
-sẽ âm thầm lỗi thời sau đó. Hãy chạy lệnh sau từ thư mục gốc của repository trang web, thay
-đường dẫn mẫu bằng bản checkout mã nguồn Omni bạn đã tải riêng:
+Mọi mục bên dưới đều được kiểm tra đối chiếu với các export thực tế của package bằng một
+script, không phải kiểm tra thủ công — việc kiểm tra thủ công chỉ đúng vào ngày thực hiện và
+sẽ âm thầm lỗi thời sau đó. Hãy chạy lệnh sau từ thư mục gốc của repository website, thay thế
+đường dẫn mẫu bằng bản checkout mã nguồn Omni bạn đã lấy riêng:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
@@ -27,48 +27,47 @@ node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 
 Xem [hướng dẫn checkout mã nguồn](../../community/contributing.md#work-on-the-documentation).
 
-Lệnh sẽ thoát với mã khác 0 nếu trang này nhắc đến một decorator mà không có gói nào export, hoặc
-nếu tập hợp được re-export từ root không còn khớp chính xác chín decorator đã liệt kê
+Lệnh sẽ thoát với mã khác 0 nếu trang này nhắc đến một decorator không được package nào xuất ra, hoặc
+nếu tập hợp mà root re-export không còn đúng chín decorator được liệt kê
 ở trên.
 
 ## Tra cứu nhanh theo mục đích {#quick-lookup-by-purpose}
 
-| Bạn muốn…                                     | Sử dụng                                                  |
+| Bạn muốn…                                     | Hãy dùng                                                 |
 | --------------------------------------------- | -------------------------------------------------------- |
-| Đánh dấu một class là có thể inject qua DI    | `@Injectable()` *(core)*                                 |
-| Mở một class thành RPC service                | `@Service('name@version')` *(core)*                      |
-| Mở một method ra ngoài mạng (wire)            | `@Public()` *(core)*                                     |
-| Xác thực tham số / giá trị trả về của method  | `@Validate({ input: schema })` *(core)*                  |
-| Yêu cầu caller phải được xác thực             | `@RequireAuth()` *(titan-auth)*                          |
-| Bỏ qua xác thực cho một method                | `@Public()` *(titan-auth — bỏ qua xác thực)*             |
-| Memoize một method bất biến (idempotent)      | `@Cacheable()` *(titan-cache)*                           |
-| Giới hạn tần suất gọi theo khóa (key)         | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
+| Đánh dấu một class là có thể tiêm DI          | `@Injectable()` *(core)*                                 |
+| Công khai một class thành RPC service         | `@Service('name@version')` *(core)*                      |
+| Công khai một phương thức qua mạng (wire)     | `@Public()` *(core)*                                     |
+| Kiểm tra hợp lệ tham số / giá trị trả về của phương thức | `@Validate({ input: schema })` *(core)*                             |
+| Yêu cầu bên gọi đã xác thực                   | `@RequireAuth()` *(titan-auth)*                          |
+| Bỏ qua xác thực cho một phương thức           | `@Public()` *(titan-auth — bỏ qua xác thực)*            |
+| Lưu kết quả (memoise) cho phương thức bất biến | `@Cacheable()` *(titan-cache)*                           |
+| Giới hạn tần suất gọi theo khóa               | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
 | Chạy theo lịch cron                           | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
 | Chạy theo chu kỳ thời gian                    | `@Interval(60_000)` *(titan-scheduler)*                  |
-| Đăng ký lắng nghe một sự kiện định kiểu       | `@OnEvent({ event: 'user.created' })` *(titan-events)*   |
-| Tự động phát sự kiện từ một method            | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
-| Bọc một method trong khóa phân tán (distributed lock) | `@WithDistributedLock(key, ttl)` *(titan-lock)*  |
-| Gắn đo lường bộ đếm RPC + độ trễ cho method   | `@Metrics(metricName?)` *(titan-metrics)*                |
+| Đăng ký nhận một sự kiện định kiểu            | `@OnEvent({ event: 'user.created' })` *(titan-events)*   |
+| Tự động phát sự kiện từ một phương thức       | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
+| Bọc phương thức trong khóa phân tán           | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
+| Đo lường phương thức với bộ đếm RPC + độ trễ  | `@Metrics(metricName?)` *(titan-metrics)*               |
 | Định nghĩa một class worker process           | `@Process()` *(titan-pm)*                                |
-| Định nghĩa một hệ phân cấp được giám sát      | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Liên kết một class với nhánh con cấu hình     | `@Configuration('cache')` *(cấu hình tích hợp sẵn)*      |
-| Đọc một giá trị cấu hình                      | `@Config('cache.ttlMs', 60_000)` *(cấu hình tích hợp sẵn)* |
+| Định nghĩa một cây phân cấp có giám sát       | `@Supervisor()` + `@Child()` *(titan-pm)*                |
+| Tiêm `ConfigService` để đọc giá trị cấu hình  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(config tích hợp sẵn; `@Configuration`/`@Config` chỉ là metadata / không tự động kết nối trong `v0.4.48`)* |
 | Áp dụng RLS cho một repository                | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
-| Xóa mềm các bản ghi của repository            | `@SoftDelete()` *(titan-database)*                       |
+| Xóa mềm các dòng của repository               | `@SoftDelete()` *(titan-database)*                       |
 | Tự động thêm `created_at`/`updated_at`        | `@Timestamps()` *(titan-database)*                       |
-| Ghi nhận lịch sử thay đổi bản ghi (audit)     | `@Audit()` *(titan-database)*                            |
+| Kiểm toán thay đổi trên dòng                  | `@Audit()` *(titan-database)*                            |
 
-## Các decorator lõi {#core-decorators}
+## Decorator lõi {#core-decorators}
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan</span>
 
-Được import từ `@omnitron-dev/titan/decorators`, nơi export toàn bộ
-chúng. **Root** của gói chỉ re-export đúng chín decorator — `Service`,
+Được import từ `@omnitron-dev/titan/decorators`, nơi xuất ra toàn bộ
+chúng. Phần **root** của package chỉ re-export đúng chín cái — `Service`,
 `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`,
-`Module`, `PostConstruct`, `PreDestroy` — và không có gì khác, vì vậy
+`Module`, `PostConstruct`, `PreDestroy` — và không thêm gì khác, vì vậy
 `@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache` cùng các
-decorator còn lại bên dưới đều phải được import từ `@omnitron-dev/titan/decorators`.
-Hãy sử dụng subpath đó một cách nhất quán trong mã ứng dụng.
+decorator còn lại bên dưới phải được import từ `@omnitron-dev/titan/decorators`.
+Hãy sử dụng subpath đó một cách nhất quán trong mã nguồn ứng dụng.
 
 ### DI {#di}
 
@@ -77,67 +76,67 @@ Hãy sử dụng subpath đó một cách nhất quán trong mã ứng dụng.
 | `@Injectable(opts?)`       | class                 | Đánh dấu một class là DI provider                            |
 | `@Service(name)`           | class                 | Đánh dấu một class là Netron RPC service                     |
 | `@Inject(token)`           | tham số / thuộc tính  | Phân giải một token từ container                             |
-| `@Optional()`              | tham số / thuộc tính  | Cho phép giá trị undefined nếu token chưa được đăng ký       |
-| `@Global()`                | class (trên Module)   | Làm cho các export của module khả dụng ở mọi nơi             |
+| `@Optional()`              | tham số (constructor) | Cho phép giá trị undefined nếu token chưa được đăng ký       |
+| `@Global()`                | class (trên Module)   | Làm cho các export của module hiển thị ở mọi nơi             |
 
 ### Bề mặt RPC {#rpc-surface}
 
 | Decorator                  | Đối tượng áp dụng     | Tác dụng                                                     |
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Public(opts?)`           | method / thuộc tính   | Mở method ra ngoài mạng (wire)                               |
-| `@Contract(class)`         | class                 | Gắn contract đầu vào/đầu ra dựa trên Zod                     |
-| `@Validate({input, output})` | method              | Chạy các Zod schema bao quanh lời gọi                        |
-| `@NoValidation()`          | method                | Tắt xác thực ở cấp class cho method này                      |
-| `@WithValidationOptions(opts)` | class             | Thiết lập hành vi xác thực mặc định cho class                |
-| `@ValidateInput(schema)`   | method                | Chỉ xác thực đầu vào                                         |
-| `@ValidateOutput(schema)`  | method                | Chỉ xác thực đầu ra                                          |
+| `@Public(opts?)`           | phương thức / thuộc tính | Công khai phương thức qua mạng (wire)                     |
+| `@Contract(contractInstance)` | class              | Gắn một instance `Contract` đầu vào/đầu ra dựa trên Zod      |
+| `@Validate({input, output})` | phương thức         | Chạy các Zod schema bao quanh lời gọi                        |
+| `@NoValidation()`          | phương thức           | Bỏ qua kiểm tra hợp lệ ở cấp class                           |
+| `@WithValidationOptions(opts)` | class             | Thiết lập hành vi kiểm tra hợp lệ mặc định cho class         |
+| `@ValidateInput(schema)`   | phương thức           | Chỉ kiểm tra hợp lệ đầu vào                                  |
+| `@ValidateOutput(schema)`  | phương thức           | Chỉ kiểm tra hợp lệ đầu ra                                   |
 
-> `@Public()` của lõi mở kết nối; `@Public()` của *titan-auth*
-> tiếp tục đánh dấu chính method đó là bỏ qua xác thực. Chúng kết hợp với nhau:
-> `@Public() @RequireAuth()` cho một method được mở công khai nhưng có bảo vệ
-> là mẫu phổ biến.
+> `@Public()` của core có tác dụng công khai phương thức; `@Public()` của *titan-auth*
+> còn đánh dấu thêm chính phương thức đó là bỏ qua xác thực. Chúng kết hợp được với nhau:
+> `@Public() @RequireAuth()` cho một phương thức được công khai nhưng có bảo vệ
+> là mẫu sử dụng phổ biến.
 
-Lõi cũng cung cấp ba **annotation có thể kết hợp** (composable annotations) gọn nhẹ dùng để
+Core cũng cung cấp ba **annotation có thể kết hợp** gọn nhẹ dùng để
 đặt cạnh `@Public()` — chúng ghi lại metadata để các transport /
-module đọc, thay vì tự triển khai hành vi:
+module đọc, chứ không tự triển khai hành vi:
 
-| Decorator        | Đối tượng áp dụng | Tác dụng                                              |
-| ---------------- | ----------------- | ----------------------------------------------------- |
-| `@Auth(opts?)`   | method            | Đánh dấu method là yêu cầu xác thực                   |
-| `@RateLimit(opts?)` | method         | Gắn metadata giới hạn tần suất (rate-limit) vào method |
-| `@Cache(opts?)`  | method            | Gắn metadata bộ nhớ đệm (cache) vào method            |
+| Decorator        | Đối tượng áp dụng | Tác dụng                                            |
+| ---------------- | ----------------- | --------------------------------------------------- |
+| `@Auth(opts)`      | phương thức       | Đánh dấu phương thức yêu cầu xác thực               |
+| `@RateLimit(opts)` | phương thức       | Gắn metadata giới hạn tần suất vào phương thức      |
+| `@Cache(opts)`     | phương thức       | Gắn metadata bộ nhớ đệm vào phương thức             |
 
-> Các decorator này trùng tên với các decorator thuộc gói vệ tinh
-> (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, v.v.). Các decorator ở lõi
-> chỉ là annotation metadata thuần túy; xem bảng xung đột tên bên dưới.
+> Những decorator này trùng tên với các decorator của các package vệ tinh
+> (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, v.v.). Các decorator của core
+> chỉ là metadata annotation thuần túy; xem bảng xung đột bên dưới.
 
 ### Vòng đời {#lifecycle}
 
-| Decorator             | Đối tượng áp dụng | Tác dụng                                        |
-| --------------------- | ----------------- | ----------------------------------------------- |
-| `@PostConstruct()`    | method            | Chạy sau khi khởi tạo instance, trước `onInit`  |
-| `@PreDestroy()`       | method            | Chạy trong quá trình `onDestroy`                |
+| Decorator             | Đối tượng áp dụng | Tác dụng                                       |
+| --------------------- | ----------------- | ---------------------------------------------- |
+| `@PostConstruct()`    | phương thức       | Chạy sau khi khởi tạo, trước `onInit`          |
+| `@PreDestroy()`       | phương thức       | Chạy trong lúc `onDestroy`                     |
 
-Đối với các hook đầy đủ (`onInit`, `onStart`, `onStop`, `onDestroy`),
-hãy implement các interface thay thế — chúng dễ khám phá và tra cứu hơn
+Với các hook đầy đủ (`onInit`, `onStart`, `onStop`, `onDestroy`),
+hãy implement các interface thay thế — chúng dễ khám phá hơn so với
 decorator. Xem [Tham chiếu vòng đời](./lifecycle-reference.mdx).
 
-### Tiện ích method {#method-utilities}
+### Tiện ích phương thức {#method-utilities}
 
-Hầu hết các decorator tiện ích là các method interceptor có thể kết hợp
-tự do với những decorator khác.
+Phần lớn các decorator tiện ích là method interceptor có thể kết hợp
+tự do với các decorator khác.
 
 | Decorator                                  | Tác dụng                                                     |
 | ------------------------------------------ | ------------------------------------------------------------ |
-| `@Memoize`                                 | Lưu đệm kết quả hàm trong bộ nhớ theo dấu vân tay đối số     |
+| `@Memoize()`                               | Lưu kết quả của hàm vào bộ nhớ theo dấu vân tay (fingerprint) của tham số |
 | `@Retry({ attempts, delay })`              | Thử lại khi ném lỗi với độ trễ tuyến tính                    |
-| `@Retryable({...})`                        | Cơ chế thử lại cấu hình linh hoạt hơn (đường cong backoff, predicate) |
-| `@Timeout({ ms })`                         | Từ chối (reject) nếu method không hoàn tất trong `ms` mili-giây |
-| `@Log({...})`                              | Ghi log khi vào / thoát / gặp lỗi                            |
-| `@Monitor({...})`                          | Phát các mẫu số liệu (metric sample) xung quanh lời gọi      |
-| `@Deprecated({ message, version })`        | Cảnh báo caller; lưu metadata cho công cụ phát triển         |
+| `@Retryable({...})`                        | Thử lại cấu hình linh hoạt hơn (đường cong backoff, predicate) |
+| `@Timeout({ ms })`                         | Từ chối nếu phương thức không hoàn tất trong `ms`            |
+| `@Log({...})`                              | Ghi log lúc vào / ra / lỗi                                   |
+| `@Monitor(opts?)`                          | Ghi log thời gian thực thi (`debug`) và lỗi (`error`) qua instance logger (không làm gì nếu không có instance logger) |
+| `@Deprecated({ message, version })`        | Cảnh báo bên gọi; metadata dành cho công cụ hỗ trợ           |
 
-> `@Timeout` của lõi bị trùng tên với `titan-scheduler.@Timeout` —
+> `@Timeout` của core trùng tên với `titan-scheduler.@Timeout` —
 > hãy phân biệt qua đường dẫn import (`@omnitron-dev/titan/decorators` so với
 > `@omnitron-dev/titan-scheduler`).
 
@@ -147,48 +146,48 @@ tự do với những decorator khác.
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/config</span>
 
-Trong `v0.4.48`, `@InjectConfig()` inject `ConfigService`, trong khi
+Trong `v0.4.48`, `@InjectConfig()` thực hiện inject `ConfigService`, trong khi
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults` và
 `@ConfigProvider` chỉ ghi nhận metadata (và `@Config` không được
-`ConfigModule.forRoot` tự động kết nối); nên ưu tiên `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
+`ConfigModule.forRoot` tự động kết nối); hãy ưu tiên `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 và `config.onChange(...)`.
 
 | Decorator                  | Đối tượng áp dụng    | Tác dụng trong `v0.4.48`                                     |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
 | `@InjectConfig()`          | tham số / thuộc tính | Inject toàn bộ `ConfigService`                               |
 | `@Config(path, default?)`  | thuộc tính / tham số | Metadata / getter đọc `this.__configService` (không tự động kết nối) |
-| `@Configuration(prefix?)`  | lớp                  | Chỉ metadata (tự động gắn kết `NOT IMPLEMENTED`)             |
-| `@ConfigSchema(schema)`    | lớp                  | Chú thích schema ở cấp lớp chỉ dành cho metadata             |
-| `@ConfigWatch(path)`       | phương thức          | Chỉ metadata (`NOT IMPLEMENTED`; hãy dùng `config.onChange`) |
-| `@ConfigDefaults({...})`   | lớp                  | Chú thích giá trị mặc định chỉ dành cho metadata             |
-| `@ConfigProvider(name)`    | phương thức          | Chú thích provider tùy chỉnh chỉ dành cho metadata           |
+| `@Configuration(prefix?)`  | lớp                  | Chỉ có metadata (`NOT IMPLEMENTED` tự động binding)          |
+| `@ConfigSchema(schema)`    | lớp                  | Chú thích schema lớp chỉ có metadata                         |
+| `@ConfigWatch(path)`       | phương thức          | Chỉ có metadata (`NOT IMPLEMENTED`; sử dụng `config.onChange`) |
+| `@ConfigDefaults({...})`   | lớp                  | Chú thích giá trị mặc định chỉ có metadata                   |
+| `@ConfigProvider(name)`    | phương thức          | Chú thích provider tùy chỉnh chỉ có metadata                 |
 
 ### `logger` {#logger}
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/logger</span>
 
-| Decorator            | Đối tượng áp dụng | Tác dụng                                                                         |
-| -------------------- | ----------------- | -------------------------------------------------------------------------------- |
-| `@Logger(name?)`     | thuộc tính        | Phân giải lười một `ILogger` theo phạm vi lớp (`name \|\| this.constructor.name`) |
-| `@Log(opts?)`        | phương thức       | Ghi log khi bắt đầu, kết thúc phương thức và khi xảy ra lỗi                      |
-| `@Monitor(opts?)`    | phương thức       | Ghi log khi thực thi chậm và cảnh báo hiệu năng                                  |
+| Decorator            | Đối tượng áp dụng | Tác dụng                                                                     |
+| -------------------- | ----------------- | ---------------------------------------------------------------------------- |
+| `@Logger(name?)`     | thuộc tính        | Khởi tạo trễ một `ILogger` theo phạm vi lớp (`name \|\| this.constructor.name`) |
+| `@Log(opts?)`        | phương thức       | Ghi log khi bắt đầu, kết thúc và khi có lỗi của phương thức                  |
+| `@Monitor(opts?)`    | phương thức       | Ghi log thời gian thực thi (`debug`) và lỗi (`error`) qua logger của instance (re-export của `@Monitor` lõi; không có cảnh báo ngưỡng chậm hoặc phát metrics) |
 
-Đối với constructor injection, hãy inject `LOGGER_TOKEN` (`ILogger`) hoặc
+Để inject qua constructor, hãy inject `LOGGER_TOKEN` (`ILogger`) hoặc
 `LOGGER_SERVICE_TOKEN` (`LoggerService`). Xem [`logger`](./logger.mdx).
 
 ### `rls` {#rls}
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/rls</span>
 
-| Decorator                     | Đối tượng áp dụng | Tác dụng                                                                      |
-| ----------------------------- | ----------------- | ----------------------------------------------------------------------------- |
-| `@RequireRlsContext(opts?)`   | phương thức       | Yêu cầu ngữ cảnh RLS đang hoạt động (kiểm tra **bất kỳ** quyền nào trong `permissions` bằng `.some()`) |
-| `@RequireUser()`              | phương thức       | Yêu cầu phải có user ID đã xác thực trong ngữ cảnh RLS                        |
-| `@RequireTenant()`            | phương thức       | Yêu cầu phải có tenant ID trong ngữ cảnh RLS                                  |
-| `@RequireRole(roles)`         | phương thức       | Yêu cầu phải có một trong các vai trò được liệt kê trong ngữ cảnh RLS         |
-| `@RequirePermission(perms)`   | phương thức       | Yêu cầu phải có một trong các quyền được liệt kê trong ngữ cảnh RLS           |
-| `@RequireAdmin()`             | phương thức       | Yêu cầu vai trò admin trong ngữ cảnh RLS                                      |
-| `@RlsProtected(opts?)`        | lớp               | Đánh dấu lớp là bắt buộc phải có ngữ cảnh RLS                                 |
+| Decorator                     | Đối tượng áp dụng | Tác dụng                                                                  |
+| ----------------------------- | ----------------- | ------------------------------------------------------------------------- |
+| `@RequireRlsContext(opts?)`   | phương thức       | Yêu cầu ngữ cảnh RLS đang hoạt động (kiểm tra **BẤT KỲ** quyền nào trong `permissions` thông qua `.some()`) |
+| `@RequireUser()`              | phương thức       | Yêu cầu ID người dùng đã xác thực trong ngữ cảnh RLS                      |
+| `@RequireTenant()`            | phương thức       | Yêu cầu ID tenant trong ngữ cảnh RLS                                      |
+| `@RequireRole(role)`          | phương thức       | Yêu cầu chuỗi vai trò đơn lẻ được chỉ định trong ngữ cảnh RLS             |
+| `@RequirePermission(permission)` | phương thức    | Yêu cầu chuỗi quyền đơn lẻ được chỉ định trong ngữ cảnh RLS               |
+| `@RequireAdmin()`             | phương thức       | Yêu cầu ngữ cảnh RLS hệ thống/quản trị (`ctx.auth.isSystem === true`)     |
+| `@RlsProtected(message?)`     | phương thức       | Đánh dấu phương thức yêu cầu ngữ cảnh RLS (chuỗi thông báo lỗi tùy chọn)  |
 
 ## Các decorator của module chính thức {#official-module-decorators}
 
@@ -196,143 +195,147 @@ và `config.onChange(...)`.
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-auth</span>
 
-| Decorator                          | Đối tượng áp dụng | Tác dụng                                                       |
-| ---------------------------------- | ----------------- | -------------------------------------------------------------- |
-| `@RequireAuth(opts?)`              | phương thức       | Bên gọi phải cung cấp một JWT hợp lệ                           |
-| `@RequireServiceAuth()`            | phương thức       | Bên gọi phải nắm giữ vai trò `service_role`                    |
-| `@RequireAdminAuth()`              | phương thức       | Bên gọi phải nắm giữ vai trò `admin` hoặc `service_role`       |
-| `@RequireRole(roles[], message?)`  | phương thức       | Bên gọi phải nắm giữ ít nhất một trong các vai trò được liệt kê |
+| Decorator                          | Đối tượng áp dụng | Tác dụng                                                     |
+| ---------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `@RequireAuth(opts?)`              | phương thức       | Bên gọi phải xuất trình một JWT hợp lệ                       |
+| `@RequireServiceAuth()`            | phương thức       | Bên gọi phải giữ vai trò `service_role`                      |
+| `@RequireAdminAuth()`              | phương thức       | Bên gọi phải giữ vai trò `admin` hoặc `service_role`         |
+| `@RequireRole(roles[], message?)`  | phương thức       | Bên gọi phải giữ ít nhất một trong các vai trò được liệt kê  |
 | `@Public()`                        | lớp / phương thức | Bỏ qua xác thực — đánh dấu rõ ràng là cho phép truy cập ẩn danh |
 
-> **Tồn tại hai decorator `@Public()` khác nhau.** Decorator lõi mở
-> phương thức trên Netron. Decorator của titan-auth bỏ qua xác thực cho phương thức đó.
-> Đường dẫn import quyết định decorator nào được dùng: `@omnitron-dev/titan/decorators`
+> **Tồn tại hai decorator `@Public()`.** Decorator ở phần lõi dùng để mở
+> phương thức ra trên Netron. Decorator của titan-auth dùng để loại trừ phương thức khỏi xác thực.
+> Đường dẫn import sẽ quyết định loại nào được dùng: `@omnitron-dev/titan/decorators`
 > (mở công khai) so với `@omnitron-dev/titan-auth` (bỏ qua xác thực).
 
 ### `titan-cache` {#titan-cache}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-cache</span>
 
-| Decorator                          | Đối tượng áp dụng | Tác dụng                                                       |
-| ---------------------------------- | ----------------- | -------------------------------------------------------------- |
-| `@Cacheable(opts?)`                | phương thức       | Lưu ghi nhớ giá trị trả về; khóa được tạo từ các đối số        |
-| `@CachePut(opts?)`                 | phương thức       | Luôn chạy phương thức, nhưng cập nhật cache bằng kết quả       |
-| `@CacheInvalidate(opts?)`          | phương thức       | Xóa mục cache / mẫu khóa sau khi phương thức chạy              |
-| `@CacheKey()`                      | tham số           | Đánh dấu một tham số làm thành phần gốc tạo khóa cache         |
-| `@InjectCacheService()`            | thuộc tính        | Inject trực tiếp `ICacheService`                               |
-| `@InjectCacheLogger()`             | thuộc tính        | Inject logger theo phạm vi cache                               |
+| Decorator                          | Đối tượng áp dụng   | Tác dụng                                                     |
+| ---------------------------------- | ------------------- | ------------------------------------------------------------ |
+| `@Cacheable(opts?)`                | phương thức         | Lưu cache giá trị trả về; key được suy xuất từ các đối số    |
+| `@CachePut(opts?)`                 | phương thức         | Luôn chạy phương thức, nhưng cập nhật cache bằng kết quả     |
+| `@CacheInvalidate(opts?)`          | phương thức         | Xóa mục cache / mẫu key sau khi phương thức chạy             |
+| `@CacheKey()`                      | tham số             | Đánh dấu một tham số làm hạt giống tạo cache key             |
+| `@InjectCacheService()`            | thuộc tính          | Đánh dấu metadata cho các decorator cache biết thuộc tính đã được inject nào đang giữ `ICacheService` (không inject từ DI) |
+| `@InjectCacheLogger()`             | thuộc tính          | Đánh dấu metadata cho các decorator cache biết thuộc tính đã được gán nào đang giữ logger (không inject từ DI) |
 
 ### `titan-database` {#titan-database}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-database</span>
 
-| Decorator                                       | Đối tượng áp dụng | Tác dụng                                                       |
-| ----------------------------------------------- | ----------------- | -------------------------------------------------------------- |
-| `@InjectConnection(name?)`                      | tham số           | Inject một kết nối cơ sở dữ liệu theo tên                      |
-| `@InjectDatabaseManager()`                      | tham số           | Inject `DatabaseManager` toàn cục                              |
-| `@InjectRepository(entity)`                     | tham số           | Inject một repository đã đăng ký theo entity/lớp               |
-| `@Repository(entity?)`                          | lớp               | Đánh dấu một lớp là repository                                 |
-| `@Migration(opts?)`                             | lớp               | Đính kèm metadata migration (cần thực thi tường minh)          |
-| `@SoftDelete(config?)`                          | lớp               | Áp dụng plugin xóa mềm của Kysera                              |
-| `@Timestamps(config?)`                          | lớp               | Áp dụng plugin timestamps của Kysera                           |
-| `@Audit(config?)`                               | lớp               | Áp dụng plugin audit của Kysera                                |
-| `@Policy(config?)`                              | lớp               | Khai báo chính sách RLS cho repository                         |
-| `@Allow(rule)`                                  | phương thức       | Quy tắc RLS CHO PHÉP truy cập                                  |
+| Decorator                                       | Đối tượng áp dụng | Tác dụng                                                     |
+| ----------------------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `@InjectConnection(name?)`                      | tham số           | Inject một kết nối cơ sở dữ liệu theo tên                    |
+| `@InjectDatabaseManager()`                      | tham số           | Inject `DatabaseManager` toàn cục                            |
+| `@InjectRepository(entity)`                     | tham số           | Inject một repository đã đăng ký theo entity/lớp             |
+| `@Repository(tableOrConfig)`                    | lớp               | Đánh dấu một lớp là repository (bắt buộc chuỗi tên bảng hoặc `RepositoryConfig`) |
+| `@Migration(config)`                            | lớp               | Đính kèm metadata migration bắt buộc (`{ version, ... }`; yêu cầu thực thi tường minh) |
+| `@SoftDelete(config?)`                          | lớp               | Áp dụng plugin xóa mềm của Kysera                            |
+| `@Timestamps(config?)`                          | lớp               | Áp dụng plugin timestamps của Kysera                         |
+| `@Audit(config?)`                               | lớp               | Áp dụng plugin audit của Kysera                              |
+| `@Policy(config?)`                              | lớp               | Khai báo chính sách RLS cho repository                       |
+| `@Allow(rule)`                                  | phương thức       | Quy tắc RLS CHO PHÉP truy cập                                |
 | `@Deny(rule)`                                   | phương thức       | Quy tắc RLS TỪ CHỐI truy cập                                 |
-| `@Filter(filter?)`                              | phương thức       | Bộ lọc cấp hàng của RLS                                        |
-| `@BypassRLS()`                                  | phương thức       | Bỏ qua RLS đối với thao tác chỉ dành cho admin                 |
-| `@AutoTransactional(opts?)`                     | phương thức       | Chạy phương thức trong một transaction; commit khi thành công  |
+| `@Filter(filter?)`                              | phương thức       | Bộ lọc RLS cấp độ hàng (row-level)                           |
+| `@BypassRLS()`                                  | phương thức       | Bỏ qua RLS cho một thao tác chỉ dành cho quản trị viên       |
+| `@AutoTransactional(opts?)`                     | phương thức       | Chạy phương thức trong một transaction; commit khi thành công |
 
 ### `titan-discovery` {#titan-discovery}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-discovery</span>
 
-`titan-discovery` không export decorator — module này tích hợp
-xuyên suốt với Netron thông qua tùy chọn `enableNetronIntegration`
-của module. Việc thông báo / tra cứu dịch vụ diễn ra tự động.
+`titan-discovery` không export decorator nào — module này tích hợp
+một cách minh bạch với Netron thông qua tùy chọn `enableNetronIntegration`
+của module. Việc công bố / tra cứu dịch vụ diễn ra tự động.
 
 ### `titan-events` {#titan-events}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-events</span>
 
-| Decorator                                  | Đối tượng áp dụng | Tác dụng                                                       |
-| ------------------------------------------ | ----------------- | -------------------------------------------------------------- |
-| `@OnEvent({ event, ... })`                 | phương thức       | Đăng ký lắng nghe một sự kiện theo tên (một đối tượng tùy chọn duy nhất) |
+| Decorator                                  | Đối tượng áp dụng | Tác dụng                                                     |
+| ------------------------------------------ | ----------------- | ------------------------------------------------------------ |
+| `@OnEvent({ event, ... })`                 | phương thức       | Đăng ký lắng nghe một sự kiện có tên (một đối tượng tùy chọn duy nhất) |
 | `@OnceEvent({ event, ... })`               | phương thức       | Đăng ký lắng nghe một lần, sau đó hủy đăng ký (một đối tượng tùy chọn duy nhất) |
-| `@OnAnyEvent(opts?)`                       | phương thức       | Đăng ký lắng nghe mọi sự kiện (luồng tổng — hãy dùng cẩn thận) |
+| `@OnAnyEvent(opts?)`                       | phương thức       | Đăng ký lắng nghe mọi sự kiện (luồng liên tục — hãy dùng cẩn trọng) |
 | `@OnModuleEvent({ event, filter? })`       | phương thức       | Đăng ký lắng nghe xuyên ranh giới module (một đối tượng tùy chọn duy nhất) |
 | `@EmitEvent({ event, mapResult?, mapError? })` | phương thức   | Phát `<event>.success` sau khi trả về, `<event>.error` khi ném lỗi |
-| `@ScheduleEvent({ event, ... })`           | phương thức       | Phát sự kiện theo lịch trình (một đối tượng tùy chọn duy nhất) |
+| `@ScheduleEvent({ event, ... })`           | phương thức       | Phát theo lịch trình (một đối tượng tùy chọn duy nhất)       |
 | `@BatchEvents({ event, maxSize, maxWait })`| phương thức       | Trình xử lý theo lô — được gọi một lần cho mỗi lô (một đối tượng tùy chọn duy nhất) |
-| `@EventEmitter({ namespace?, ... }?)`      | lớp               | Đánh dấu lớp là một nguồn phát sự kiện định kiểu               |
+| `@EventEmitter({ namespace?, ... }?)`      | lớp               | Đánh dấu lớp là một nguồn phát sự kiện có định kiểu          |
 
 ### `titan-health` {#titan-health}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-health</span>
 
-`titan-health` không export decorator — các chỉ báo được
-đăng ký dưới dạng lớp thông qua `forFeature([...])`.
+`titan-health` không export decorator — các indicator được
+đăng ký dưới dạng các lớp thông qua `forFeature([...])`.
 
 ### `titan-lock` {#titan-lock}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-lock</span>
 
-| Decorator                                       | Đối tượng áp dụng | Tác dụng                                                       |
-| ----------------------------------------------- | ----------------- | -------------------------------------------------------------- |
-| `@WithDistributedLock(key, ttlMs?)`             | phương thức       | Chiếm giữ một khóa phân tán trên Redis bao quanh lời gọi       |
-| `@Lock(key, ttlMs?)`                            | phương thức       | Bí danh của `@WithDistributedLock`                             |
+| Decorator                                       | Đối tượng áp dụng | Tác dụng                                                     |
+| ----------------------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `@WithDistributedLock(key, ttlMs?)`             | phương thức       | Lấy khóa Redis phân tán bao quanh lời gọi                    |
+| `@Lock(key, ttlMs?)`                            | phương thức       | Bí danh của `@WithDistributedLock`                           |
 
-Decorator sẽ giải phóng khóa trong `finally` — kể cả khi ném lỗi.
+Decorator sẽ giải phóng khóa trong `finally` — ngay cả khi có lỗi được ném ra.
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
-| Decorator | Đối tượng áp dụng | Tác dụng |
-| --------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| `@Metrics(metricName?)` | method | Cập nhật bộ đếm request/lỗi và độ trễ trong registry; tham số ghi đè nhãn `method` |
+| Decorator                                                       | Đối tượng   | Tác dụng                                                |
+| --------------------------------------------------------------- | ----------- | ------------------------------------------------------- |
+| `@Metrics(metricName?)`                                         | phương thức | Cập nhật các bộ đếm yêu cầu/lỗi và độ trễ của registry; đối số sẽ ghi đè nhãn `method` |
 
-`@Metrics` yêu cầu gọi `attachMetricsService(instance, service)`. Không có quá trình khởi tạo module nào tự động gắn nó; các quan sát sẽ cập nhật registry chứ không cập nhật hàng đợi lịch sử. Hãy dùng `recordTyped` khi cần lưu lịch sử.
+`@Metrics` yêu cầu gọi `attachMetricsService(instance, service)`. Không có quá trình
+khởi động module nào tự động gắn dịch vụ này; các giá trị đo lường sẽ cập nhật registry,
+chứ không cập nhật hàng đợi lịch sử. Hãy sử dụng `recordTyped` khi cần lưu lịch sử.
 
 ### `titan-notifications` {#titan-notifications}
 
 <span class="module-badge">official · @omnitron-dev/titan-notifications</span>
 
-| Decorator | Đối tượng áp dụng | Tác dụng |
-| ---------------------------------------- | ----------------- | -------------------------------------------------------- |
-| `@OnNotification(pattern, opts?)` | method | Gắn metadata trình xử lý thông báo để đăng ký tường minh |
+| Decorator                                | Đối tượng   | Tác dụng                                                     |
+| ---------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `@OnNotification(pattern, opts?)`        | phương thức | Gắn metadata trình xử lý thông báo để đăng ký tường minh     |
 
-Đăng ký các instance thông báo được gắn decorator bằng `NotificationsModule.registerHandlers` và hủy đăng ký chúng khi tắt ứng dụng. Metadata này tách biệt với các topic vòng đời của EventService và không khởi chạy notification worker.
+Đăng ký các thực thể thông báo đã gắn decorator bằng `NotificationsModule.registerHandlers`
+và hủy đăng ký khi tắt ứng dụng. Metadata này tách biệt với các topic vòng đời của
+EventService và không khởi chạy notification worker.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| Decorator | Đối tượng áp dụng | Tác dụng |
-| ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------- |
-| `@Process(opts?)` | class | Đánh dấu lớp là một worker process có thể khởi chạy |
-| `@Public(opts?)` | method/property | Công khai phương thức cho process supervisor / IPC |
-| `@RateLimit(opts)` | method | Chỉ gắn metadata (`NOT IMPLEMENTED` trong worker runtime; hãy dùng `titan-ratelimit`) |
-| `@Cache(opts?)` | method | Chỉ gắn metadata (`NOT IMPLEMENTED` trong worker runtime) |
-| `@Validate(opts)` | method | Chỉ gắn metadata (`NOT IMPLEMENTED` trong worker runtime) |
-| `@Trace()` | method | Chỉ gắn metadata (`NOT IMPLEMENTED` trong worker runtime) |
-| `@Metric(name?)` | method | Chỉ gắn metadata (`NOT IMPLEMENTED`; bỏ qua `name`) |
-| `@Supervisor(opts?)` | class | Lớp mô tả một cấu trúc phân cấp được giám sát |
-| `@Child(opts?)` | property | Khai báo một tiến trình con bên trong supervisor |
-| `@Workflow()` | class | Lớp điều phối workflow |
-| `@Stage(opts?)` | method | Một giai đoạn (stage) bên trong workflow |
-| `@Compensate(stageName)` | method | Hành động bù trừ nếu một stage thất bại |
-| `@Actor(opts?)` | class | Chỉ là metadata tương thích (`NOT IMPLEMENTED`) |
-| `@CircuitBreaker(opts)` | method | Circuit-breaker bọc quanh các lời gọi bên ngoài |
-| `@Idempotent({ key, ttl? })` | method | Chống trùng lặp dựa trên khóa idempotency |
-| `@HealthCheck(opts?)` | method | Đánh dấu một phương thức làm health check của tiến trình |
-| `@OnShutdown(opts?)` | method | Chạy phương thức trong quá trình tắt worker một cách êm đẹp |
+| Decorator                                | Đối tượng            | Tác dụng                                                     |
+| ---------------------------------------- | -------------------- | ------------------------------------------------------------ |
+| `@Process(opts?)`                        | lớp                  | Đánh dấu lớp là một worker process có thể khởi tạo           |
+| `@Public(opts?)`                         | phương thức/thuộc tính | Mở phương thức ra supervisor của tiến trình / IPC            |
+| `@RateLimit(opts)`                       | phương thức          | Chỉ là metadata (`NOT IMPLEMENTED` trong worker runtime; hãy dùng `titan-ratelimit`) |
+| `@Cache(opts?)`                          | phương thức          | Chỉ là metadata (`NOT IMPLEMENTED` trong worker runtime)     |
+| `@Validate(opts)`                        | phương thức          | Chỉ là metadata (`NOT IMPLEMENTED` trong worker runtime)     |
+| `@Trace()`                               | phương thức          | Chỉ là metadata (`NOT IMPLEMENTED` trong worker runtime)     |
+| `@Metric(name?)`                         | phương thức          | Chỉ là metadata (`NOT IMPLEMENTED`; bỏ qua `name`)           |
+| `@Supervisor(opts?)`                     | lớp                  | Lớp mô tả một hệ thống phân cấp được giám sát                |
+| `@Child(opts?)`                          | thuộc tính           | Khai báo một tiến trình con bên trong supervisor             |
+| `@Workflow()`                            | lớp                  | Lớp điều phối quy trình (workflow)                           |
+| `@Stage(opts?)`                          | phương thức          | Một giai đoạn trong workflow                                 |
+| `@Compensate(stageName)`                 | phương thức          | Hành động bù trừ nếu một giai đoạn thất bại                  |
+| `@Actor(opts?)`                          | lớp                  | Chỉ là metadata tương thích (`NOT IMPLEMENTED`)              |
+| `@CircuitBreaker(opts)`                  | phương thức          | Bộ ngắt mạch (circuit-breaker) bọc quanh các lời gọi bên ngoài |
+| `@Idempotent({ key, ttl? })`             | phương thức          | Chống trùng lặp dựa trên khóa lũy đẳng (idempotency key)     |
+| `@HealthCheck(opts?)`                    | phương thức          | Đánh dấu một phương thức là kiểm tra sức khỏe của tiến trình |
+| `@OnShutdown()`                          | phương thức          | Chạy phương thức trong quá trình tắt worker nhẹ nhàng (không nhận tùy chọn) |
 
-> `titan-pm` re-export một số tên decorator (`@Public`,
+> `titan-pm` xuất lại (re-export) một số tên decorator (`@Public`,
 > `@RateLimit`, `@Cache`, `@Validate`) cho **worker runtime** của nó.
 > Chúng hoạt động bên trong worker process, không phải trên bề mặt
-> Netron của supervisor. Đừng nhầm lẫn chúng với các decorator
-> cùng tên trong `@omnitron-dev/titan` / `titan-ratelimit` /
+> Netron của supervisor. Đừng nhầm lẫn chúng với các decorator cùng
+> tên trong `@omnitron-dev/titan` / `titan-ratelimit` /
 > `titan-cache`.
 
 > Cấu hình tự phục hồi (self-healing) hiện chưa được triển khai. Hãy sử dụng
@@ -342,35 +345,35 @@ Decorator sẽ giải phóng khóa trong `finally` — kể cả khi ném lỗi.
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| Decorator | Đối tượng áp dụng | Tác dụng |
-| ---------------------------------------- | ----------------- | --------------------------------------------------------------------- |
-| `@RateLimit(opts?)` | method | Áp dụng giới hạn tốc độ cho phương thức (dùng khóa suy ra từ opts) |
-| `@Throttle(rps)` | method | Cách viết rút gọn cho "N request mỗi giây" |
+| Decorator                                | Đối tượng   | Tác dụng                                                     |
+| ---------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `@RateLimit(opts?)`                      | phương thức | Áp dụng giới hạn tần suất cho phương thức (sử dụng khóa được tạo từ opts) |
+| `@Throttle(rps)`                         | phương thức | Tiện ích rút gọn cho "N yêu cầu mỗi giây"                    |
 
 ### `titan-redis` {#titan-redis}
 
 <span class="module-badge">official · @omnitron-dev/titan-redis</span>
 
-`titan-redis` chỉ cung cấp các decorator dùng để inject — `@InjectRedis()`
+`titan-redis` chỉ cung cấp các decorator tiêm phụ thuộc — `@InjectRedis()`
 cho client mặc định và `@InjectRedisManager()` cho manager
-(cùng các helper `@RedisCache` / `@RedisLock` / `@RedisRateLimit`). Để
-inject theo token, hãy dùng `REDIS_MANAGER` hoặc
+(cùng với các helper `@RedisCache` / `@RedisLock` / `@RedisRateLimit`). Để
+tiêm dựa trên token, hãy dùng `REDIS_MANAGER` hoặc
 `getRedisClientToken(name)`. Xem [`titan-redis`](./redis.mdx).
 
 ### `titan-scheduler` {#titan-scheduler}
 
 <span class="module-badge">official · @omnitron-dev/titan-scheduler</span>
 
-| Decorator | Đối tượng áp dụng | Tác dụng |
-| ---------------------------------------- | ----------------- | --------------------------------------------------------------------- |
-| `@Cron(expression, opts?)` | method | Chạy theo lịch cron |
-| `@Interval(ms, opts?)` | method | Chạy định kỳ mỗi `ms` mili-giây |
-| `@Timeout(ms, opts?)` | method | Chạy một lần sau `ms` mili-giây |
-| `@Schedulable()` | class | Đánh dấu lớp để scheduler phát hiện (khi không được tự động tìm thấy) |
+| Decorator                                | Đối tượng   | Tác dụng                                                     |
+| ---------------------------------------- | ----------- | ------------------------------------------------------------ |
+| `@Cron(expression, opts?)`               | phương thức | Chạy theo lịch biểu cron                                     |
+| `@Interval(ms, opts?)`                   | phương thức | Chạy lặp lại sau mỗi `ms` mili-giây                          |
+| `@Timeout(ms, opts?)`                    | phương thức | Chạy một lần sau `ms` mili-giây                              |
+| `@Schedulable()`                         | lớp         | Đánh dấu lớp để scheduler phát hiện (khi không được tự động tìm thấy) |
 
 > `titan-scheduler.@Timeout` lập lịch cho một **lời gọi trì hoãn chạy một lần**.
-> `@Timeout` của core sẽ *hủy ngang* một phương thức nếu nó không trả về kịp thời gian.
-> Đây là các decorator khác nhau nhưng trùng tên — hãy phân biệt bằng đường dẫn import.
+> Trong khi đó, `@Timeout` lõi sẽ *hủy bỏ* một phương thức nếu nó không trả về kịp thời gian.
+> Đây là các decorator khác nhau có cùng tên — hãy phân biệt bằng đường dẫn import.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
@@ -381,54 +384,54 @@ trực tiếp.
 
 ## Xung đột tên — nên import từ đâu {#name-collisions--which-one-to-import}
 
-Khi cùng một tên decorator tồn tại ở nhiều package, đường dẫn import
-sẽ giải quyết sự nhập nhằng. Bảng tra cứu nhanh:
+Khi cùng một tên decorator tồn tại trong nhiều gói, đường dẫn import sẽ
+giải quyết sự nhập nhằng. Bảng tra cứu nhanh:
 
-| Tên | Có trong | Kỳ vọng mặc định |
-| ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `@Public` | `@omnitron-dev/titan/decorators` (công khai) + `titan-auth` (bỏ qua xác thực) + `titan-pm` (worker IPC) | Chọn theo mục đích; kết hợp nếu cần |
-| `@Validate` | `@omnitron-dev/titan/decorators` + `titan-pm` | Core cho các phương thức Netron; pm cho worker |
-| `@Timeout` | `@omnitron-dev/titan/decorators` (hủy ngang) + `titan-scheduler` (chạy một lần) | Đọc kỹ động từ — hủy ngang so với trì hoãn |
-| `@RateLimit` | `@omnitron-dev/titan/decorators` (có thể kết hợp) + `titan-ratelimit` + `titan-pm` | Dùng titan-ratelimit cho các phương thức service |
-| `@Cache` | `@omnitron-dev/titan/decorators` (có thể kết hợp) + `titan-pm` (chỉ metadata) | So sánh với `@Cacheable` từ titan-cache |
-| `@RequireRole` | `@omnitron-dev/titan-auth` (xác thực request) + `@omnitron-dev/titan/module/rls` (ngữ cảnh RLS) | Chọn theo ranh giới — auth guard so với ngữ cảnh RLS |
+| Tên              | Có trong                                                                    | Kỳ vọng mặc định                               |
+| ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
+| `@Public`        | `@omnitron-dev/titan/decorators` (mở công khai) + `titan-auth` (bỏ qua xác thực) + `titan-pm` (worker IPC) | Chọn theo mục đích; kết hợp nếu cần |
+| `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                               | Bản lõi cho phương thức Netron; bản pm cho worker |
+| `@Timeout`       | `@omnitron-dev/titan/decorators` (hủy bỏ) + `titan-scheduler` (chạy một lần) | Đọc kỹ hành động — hủy bỏ hay trì hoãn        |
+| `@RateLimit`     | `@omnitron-dev/titan/decorators` (có thể kết hợp) + `titan-ratelimit` + `titan-pm` | Dùng titan-ratelimit cho các phương thức dịch vụ |
+| `@Cache`         | `@omnitron-dev/titan/decorators` (có thể kết hợp) + `titan-pm` (chỉ metadata) | So sánh với `@Cacheable` từ titan-cache        |
+| `@RequireRole`   | `@omnitron-dev/titan-auth` (xác thực yêu cầu) + `@omnitron-dev/titan/module/rls` (ngữ cảnh RLS) | Chọn theo ranh giới — auth guard hay ngữ cảnh RLS |
 
-Khi còn phân vân, đường dẫn import là căn cứ chính xác nhất.
+Khi còn nghi ngờ, đường dẫn import là căn cứ chính xác nhất.
 
-## Quy tắc kết hợp decorator {#composability-rules}
+## Quy tắc kết hợp {#composability-rules}
 
-Việc kết hợp decorator phụ thuộc vào từng cách triển khai. Các method decorator
-kiểu TypeScript cũ được áp dụng theo thứ tự từ dưới lên trên; các wrapper sau đó sẽ gọi hàm
-mà chúng nhận được. Một decorator chỉ gắn metadata sẽ không thêm call frame lúc runtime.
-Không có một thứ tự chung toàn framework nào tự động kết hợp mọi package.
+Việc kết hợp decorator phụ thuộc vào từng cách triển khai. Các decorator phương thức
+TypeScript kiểu cũ được áp dụng từ dưới lên trên; sau đó các lớp bọc (wrapper) sẽ gọi
+hàm mà chúng nhận được. Decorator chỉ chứa metadata không thêm khung gọi tại runtime.
+Không có thứ tự chung toàn framework nào tự động kết hợp mọi gói.
 
-Trước khi kết hợp các wrapper, hãy đáp ứng đầy đủ các hợp đồng kết nối của chúng: ngữ cảnh xác thực,
-dịch vụ rate-limit, provider cache, gắn kết metric và dịch vụ khóa. Chọn thứ tự
-dựa theo nghiệp vụ: liệu các request bị từ chối có được đo lường không, liệu
-kết quả từ cache có yêu cầu phân quyền không, và một lease bảo vệ phần công việc nào. Hãy kiểm thử
-đúng luồng thực thi thực tế của phương thức đó, bao gồm cả trường hợp bị từ chối và dọn dẹp.
+Trước khi kết hợp các lớp bọc, hãy đáp ứng hợp đồng kết nối của chúng: ngữ cảnh xác thực,
+dịch vụ giới hạn tần suất, nhà cung cấp cache, gắn kết metric và dịch vụ khóa. Chọn
+thứ tự dựa theo tác vụ: liệu các yêu cầu bị từ chối có được đo đạc hay không, kết quả
+được cache có cần phân quyền hay không, và phần công việc nào được bảo vệ bởi lease. Hãy
+kiểm thử luồng phương thức thực tế đó, bao gồm cả trường hợp bị từ chối và dọn dẹp.
 
-## Các anti-pattern cần tránh {#anti-patterns}
+## Các mẫu cần tránh {#anti-patterns}
 
-- **`@Cacheable` trên một phương thức có tác dụng phụ.** Khi trúng cache, phương thức sẽ bị bỏ qua; khi hụt cache,
-  hết hạn và bị loại bỏ, phương thức sẽ chạy lại. Hãy dùng logic ghi và vô hiệu hóa cache tường minh.
-- **`@RateLimit` không có khóa theo từng người gọi.** Tất cả người gọi dùng chung một
-  bucket. Hãy đưa user / IP / api-key vào trong mẫu khóa.
-- **Cho rằng một khóa (lock) bảo vệ được công việc chạy vô thời hạn.** Decorator mặc định có
+- **`@Cacheable` trên phương thức có tác dụng phụ (side-effect).** Khi trúng cache, phương thức sẽ bị bỏ qua;
+  khi trượt cache, hết hạn hoặc bị đẩy khỏi cache, phương thức mới chạy lại. Hãy dùng logic ghi và vô hiệu hóa cache tường minh.
+- **`@RateLimit` không có khóa theo từng caller.** Tất cả caller sẽ dùng chung một
+  bucket. Hãy đưa user / IP / api-key vào mẫu khóa.
+- **Giả định rằng một lock bao phủ công việc không giới hạn.** Decorator mặc định có
   TTL 60 giây và không tự gia hạn. Hãy chọn ngân sách thời gian cho lease và bảo vệ các thao tác ghi bên ngoài
-  khỏi công việc vẫn tiếp tục chạy sau khi mất lease.
-- **Trình xử lý `@OnEvent` ném ra ngoại lệ.** Mặc định, ngoại lệ không lan truyền
-  qua bus; bus có thể ghi log rồi tiếp tục. Hãy bọc
-  trong try/catch nếu bạn cần đảm bảo khả năng khôi phục.
+  khỏi công việc vẫn tiếp diễn sau khi mất lease.
+- **Trình xử lý `@OnEvent` ném ra ngoại lệ.** Ngoại lệ không lan truyền
+  qua bus theo mặc định; bus có thể ghi log và tiếp tục chạy. Hãy bọc
+  trong try/catch nếu bạn cần đảm bảo việc phục hồi.
 - **Hai decorator `@Public()` trên cùng một phương thức.** Mỗi decorator đến từ một
-  package khác nhau — chúng không xung đột, nhưng sự trùng lặp này
-  gây nhiễu. Hãy chọn một (cái mà bạn import tường minh) hoặc import bằng
-  bí danh re-export.
+  gói khác nhau — chúng không xung đột, nhưng sự trùng lặp gây
+  nhiễu. Hãy chọn một (cái bạn import tường minh) hoặc import bằng
+  tên bí danh (alias) khi re-export.
 
 ## Xem thêm {#see-also}
 
-- [Decorators / Chỉ mục](../decorators/index.md) — hướng dẫn ở cấp framework
+- [Decorators / Chỉ mục](../decorators/index.md) — hướng dẫn cấp framework
 - [Decorators / Vòng đời](../decorators/lifecycle.md)
 - [Decorators / Đặc tính phương thức](../decorators/method-traits.md)
-- [Tham chiếu Token & RPC](./tokens-reference.mdx) — tài liệu tra cứu đi kèm cho các DI token
-- [Các mẫu cấu hình Options](./options-patterns.mdx) — các công thức cấu hình module
+- [Tham chiếu Token & RPC](./tokens-reference.mdx) — tài liệu tra cứu đi kèm cho DI token
+- [Các mẫu tùy chọn](./options-patterns.mdx) — công thức cấu hình module

@@ -3,18 +3,18 @@ sidebar_position: 3
 id: "id/testing/integration"
 slug: "/id/docs/testing/integration"
 title: "Pola integrasi"
-description: "Application nyata, batas palsu — resep yang mudah diskalakan."
+description: "Application nyata dengan batasan tiruan — resep pengujian yang dapat diskalakan."
 locale: "id"
 canonicalId: "testing/integration"
-canonicalSha256: "b628d40c5a78e59e"
+canonicalSha256: "b2a564f1cbd886b0"
 ---
 
 # Pola integrasi {#integration-patterns}
 
-Lapisan integrasi adalah tempat ~70% bug bersembunyi. Modul-modul terhubung
-bersama menggunakan DI nyata, tetapi layanan eksternal (DB, mailer,
-penyedia pembayaran, S3) dipalsukan. Ini adalah lapisan dengan
-rasio signal-to-noise tertinggi.
+Lapisan integrasi adalah tempat sekitar ~70% bug bersembunyi. Modul-modul saling
+terhubung menggunakan DI nyata, tetapi layanan eksternal (DB, mailer,
+penyedia pembayaran, S3) diganti dengan tiruan. Ini adalah lapisan dengan rasio
+sinyal-terhadap-derau tertinggi.
 
 ## Pola dasar {#the-base-pattern}
 
@@ -52,33 +52,33 @@ describe('user invite flow', () => {
 });
 ```
 
-Bagian-bagiannya:
+Komponennya:
 
 - **`Application` dengan `registerModule` + `app.register(..., { override: true })`**
-  menghubungkan kelas yang didekorasi `@Module` dan factory `DynamicModule` (`forRoot`,
-  `forTest`) dengan DI penuh serta hook siklus hidup. Gunakan `createTestModule` dari
-  `@omnitron-dev/testing/titan` hanya untuk objek Nexus `IModule` biasa (misalnya
+  menghubungkan kelas berdekorator `@Module` dan factory `DynamicModule` (`forRoot`,
+  `forTest`) dengan DI lengkap serta hook siklus hidup. Gunakan `createTestModule` dari
+  `@omnitron-dev/testing/titan` hanya untuk objek `IModule` Nexus biasa (misalnya
   `createModule({ name, providers, imports })`) dan penggantian provider
   khusus container — `createTestModule` memanggil `Container.loadModule` secara langsung
   dan tidak membaca metadata dekorator `@Module` atau deskriptor `DynamicModule`
   tanpa properti `.name` (lihat
   [catatan `createTestModule`](./testing-package.md#createtestmoduleoptions--testmodule)).
 - **`app.register(token, definition, { override: true })`** mengganti
-  layanan batas eksternal sebelum `app.start()`. (Mengoper `providers` ke
+  layanan pada batasan eksternal sebelum `app.start()`. (Mengoper `providers` ke
   `Application.create({ modules, providers })` akan mendaftarkan provider root
   tambahan tanpa `{ override: true }` dan melempar `DuplicateRegistrationError`
   jika sebuah modul sudah mendaftarkan token tersebut.)
-- **`app.resolve(...)`** mengambil provider mana pun, termasuk yang palsu, sehingga pengujian dapat
-  memeriksa apa saja yang dipanggil.
-- **`app.stop()`** membuang container dan menjalankan hook teardown dengan bersih.
+- **`app.resolve(...)`** mengambil provider mana pun, termasuk tiruan, sehingga pengujian dapat
+  memeriksa apa saja yang telah dipanggil.
+- **`app.stop()`** membersihkan container dan menjalankan hook teardown dengan rapi.
 
 Isolasi transaksi bukan bagian dari API ini — atur sendiri di dalam
 `beforeEach`/`afterEach` Anda di sekitar koneksi yang di-resolve oleh modul Anda, atau
-berikan database tersendiri untuk setiap worker (lihat di bawah).
+berikan setiap worker basis datanya sendiri (lihat di bawah).
 
-## Pola fake {#fake-patterns}
+## Pola tiruan {#fake-patterns}
 
-### Mailer palsu {#fake-mailer}
+### Mailer tiruan {#fake-mailer}
 
 ```typescript
 class FakeMailer implements IMailer {
@@ -92,7 +92,7 @@ class FakeMailer implements IMailer {
 
 Hanya mencatat pemanggilan. Lakukan asersi pada `sent` setelah aksi dijalankan.
 
-### Jam palsu {#fake-clock}
+### Jam tiruan {#fake-clock}
 
 ```typescript
 import { vi } from 'vitest';
@@ -108,10 +108,10 @@ it('respects backoff', async () => {
 });
 ```
 
-Gunakan fake timer untuk **apa pun yang bergantung pada waktu** — backoff,
-TTL, cron, debounce. Jam nyata membuat pengujian menjadi lambat dan tidak stabil.
+Gunakan timer tiruan untuk **apa pun yang bergantung pada waktu** — backoff,
+TTL, cron, debounce. Jam nyata membuat pengujian lambat dan tidak stabil.
 
-### HTTP eksternal yang di-stub {#stubbed-external-http}
+### Stub HTTP eksternal {#stubbed-external-http}
 
 ```typescript
 import { setupServer } from 'msw/node';
@@ -127,10 +127,10 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/) mencegat di lapisan jaringan
+[`msw`](https://mswjs.io/) mencegat permintaan di lapisan jaringan
 tanpa mengubah kode aplikasi.
 
-## Isolasi dan pembersihan database {#transaction-rollback-in-detail}
+## Isolasi dan pembersihan basis data {#transaction-rollback-in-detail}
 
 Gunakan `DatabaseTestingModule.forTest(...)` dan `DatabaseTestingService` dari
 `@omnitron-dev/testing/titan` ketika sebuah suite membutuhkan pembersihan skema yang dapat diulang,
@@ -167,16 +167,19 @@ await dbTesting.initialize();
 ```
 
 Panggil `await dbTesting.beforeEach()` dan `await dbTesting.afterEach()` di dalam
-hook pengujian Anda untuk membersihkan dan secara opsional melakukan seeding ulang tabel di antara pengujian, lalu panggil
-`await dbTesting.afterAll()` saat teardown. Ketika sebuah pengujian membungkus kueri PostgreSQL-nya sendiri
-di dalam transaksi, `dbTesting.createSavepoint('sp1')` dan
-`dbTesting.rollbackToSavepoint('sp1')` melakukan rollback perubahan bersarang tanpa
-mengosongkan seluruh database. `assertDatabaseHas`, `assertDatabaseMissing`,
-dan `assertDatabaseCount` mengembalikan `Promise<boolean>` dan tidak pernah melempar error sendiri — selalu bungkus di dalam `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
+hook pengujian Anda untuk membersihkan dan secara opsional melakukan re-seed tabel di antara pengujian, lalu panggil
+`await dbTesting.afterAll()` saat teardown. Untuk isolasi transaksional tanpa
+melakukan truncate pada seluruh basis data, bungkus isi pengujian Anda dengan
+`dbTesting.runInTransaction(async (trx) => ...)` atau
+`dbTesting.runWithSavepoints(async (trx) => ...)` (perhatikan bahwa `createSavepoint`
+dan `rollbackToSavepoint` selalu melempar galat di `v0.4.48` karena `currentTransaction`
+belum disetel). `assertDatabaseHas`, `assertDatabaseMissing`,
+dan `assertDatabaseCount` mengembalikan `Promise<boolean>` dan tidak pernah melempar galat secara
+otomatis — selalu bungkus pemanggilannya dalam `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
-**Catatan**: isolasi dalam cakupan transaksi hanya mencakup kueri pada koneksi yang sama
-tersebut; pengujian yang menjangkau beberapa koneksi tidak akan melihat penulisan yang belum di-commit
-lintas transaksi. Pindahkan pengujian tersebut ke E2E atau gunakan `await` pada
+**Peringatan**: isolasi dalam lingkup transaksi hanya mencakup kueri pada koneksi
+yang sama; pengujian yang melintasi beberapa koneksi tidak akan melihat penulisan yang belum di-commit
+antar transaksi. Pindahkan kasus tersebut ke E2E atau gunakan `await` pada
 `DatabaseTestingModule.createIsolatedModule()`, yang mengembalikan
 `Promise<{ module, service?, cleanup }>`.
 
@@ -217,14 +220,14 @@ it('runs lifecycle hooks in module order', async () => {
 });
 ```
 
-Memastikan urutan siklus hidup, pemanggilan hook, serta pembersihan resource.
+Memastikan urutan siklus hidup, pemanggilan hook, dan pembersihan saat disposal.
 
-## Integrasi database {#database-integration}
+## Integrasi basis data {#database-integration}
 
-### SQLite in-memory {#in-memory-sqlite}
+### SQLite dalam memori {#in-memory-sqlite}
 
 Gunakan `createTestDatabase` atau `withTestDatabase` dari `@omnitron-dev/testing/titan`
-dengan `forceSqlite: true` ketika Anda menginginkan SQLite in-memory yang cepat dan bebas dependensi:
+dengan `forceSqlite: true` saat Anda menginginkan SQLite dalam memori yang cepat dan bebas dependensi:
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -250,20 +253,20 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
 ```
 
 Gunakan ketika:
-- Pengujian banyak melakukan pembacaan dan fitur khusus Postgres tidak
+- Pengujian didominasi operasi baca dan fitur khusus Postgres tidak
   digunakan.
-- Kecepatan lebih diutamakan daripada realisme.
+- Kecepatan > realisme.
 
 Tanpa `forceSqlite: true`, `createTestDatabase({ dialect: 'postgres' })`
-secara otomatis menjalankan kontainer Docker saat Docker tersedia dan beralih
-ke SQLite in-memory jika tidak tersedia (berikan `requireDocker: true` agar gagal alih-alih
+secara otomatis menjalankan container Docker saat Docker tersedia, dan beralih ke
+SQLite dalam memori jika tidak tersedia (berikan `requireDocker: true` agar gagal alih-alih
 beralih ke SQLite).
 
 ### Postgres nyata {#real-postgres}
 
-Gunakan Postgres nyata ketika RLS, trigger, advisory lock, atau kueri
-jsonb berpengaruh, atau ketika skemanya khusus Postgres. Stack
-pengujian bersama dapat diakses melalui helper env:
+Gunakan Postgres nyata ketika RLS, trigger, advisory lock, atau kueri jsonb
+berperan penting, atau ketika skemanya khusus Postgres. Stack pengujian
+bersama dapat diakses melalui helper env berikut:
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -314,9 +317,9 @@ beforeEach(async () => {
 });
 ```
 
-`port: 'auto'` meminta sistem operasi mengalokasikan port yang tersedia sehingga beberapa
-suite dapat berjalan secara paralel — port yang tetap membuat suite saling berbenturan, dan
-pesan kegagalannya menyebut port yang tidak pernah dipilih oleh pengujian.
+`port: 'auto'` meminta sistem operasi memilihkan port yang belum terpakai sehingga beberapa
+suite dapat berjalan secara paralel — port tetap akan menyebabkan tabrakan, dan
+pesan kegagalannya akan menyebutkan port yang tidak pernah dipilih oleh pengujian.
 
 ## Pengujian integrasi Netron {#netron-integration-tests}
 
@@ -339,7 +342,7 @@ describe('end-to-end users service', () => {
     // Register the transport server with `port: 0` and read back the port
     // the OS assigned — the server reports the port it bound, not the one
     // it was asked for.
-    const port = app.netron.transportServers.get('http')!.port!;
+    const port = app.netron!.transportServers.get('http')!.port!;
     client = new NetronClient({ url: `http://localhost:${port}` });
     await client.connect();
   });
@@ -357,9 +360,9 @@ describe('end-to-end users service', () => {
 });
 ```
 
-Ini adalah pengujian integrasi bernilai tertinggi — format wire sesungguhnya,
-serialisasi sesungguhnya, autentikasi sesungguhnya, middleware sesungguhnya. Menangkap
-banyak jenis bug yang terlewat oleh pengujian RPC yang di-mock.
+Ini adalah pengujian integrasi bernilai tertinggi — format wire nyata,
+serialisasi nyata, autentikasi nyata, middleware nyata. Menangkap berbagai
+kategori bug besar yang terlewat oleh pengujian RPC tiruan.
 
 ## Asersi berbasis event {#event-driven-assertions}
 
@@ -378,10 +381,10 @@ it('fires user.created after invite', async () => {
 });
 ```
 
-`waitForEvents` menyelesaikan promise dengan satu payload per nama event, sesuai urutan
-yang diminta. Siapkan penungguan **sebelum** memicu aksi — bebas race condition.
-`createEventSpy(bus, 'user.created')` adalah alternatifnya ketika Anda ingin
-memeriksa semua yang dipancarkan alih-alih menunggu yang pertama.
+`waitForEvents` me-resolve satu payload per nama event, sesuai urutan yang
+diminta. Siapkan penungguan **sebelum** memicu aksi — bebas kondisi balapan (race-free).
+`createEventSpy(bus, 'user.created')` adalah alternatif ketika Anda ingin
+memeriksa seluruh event yang dipancarkan alih-alih hanya menunggu yang pertama.
 
 ## Rute kustom {#custom-routes}
 
@@ -390,7 +393,7 @@ Rute kustom di samping RPC memerlukan pengujiannya sendiri:
 ```typescript
 it('serves images via /render/image/*', async () => {
   await app.start();
-  const port = app.netron.transportServers.get('http')!.port!;
+  const port = app.netron!.transportServers.get('http')!.port!;
 
   const r = await fetch(`http://localhost:${port}/render/image/bucket-1/photo.jpg?width=200`);
   expect(r.status).toBe(200);
@@ -398,7 +401,7 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-Panggil rute tersebut dengan `fetch` biasa; lakukan asersi pada status, header,
+Panggil rute tersebut menggunakan `fetch` biasa; lakukan asersi pada status, header,
 dan body.
 
 ## Anggaran kecepatan {#speed-budget}
@@ -406,9 +409,9 @@ dan body.
 Agar suite integrasi tetap cepat:
 
 | Tingkat | Anggaran per pengujian |
-| ---- | --------------- |
-| Modul polos | <50 ms |
-| Dengan DB in-memory | <100 ms |
+| ------- | ---------------------- |
+| Modul dasar | <50 ms |
+| Dengan DB dalam memori | <100 ms |
 | Dengan rollback Postgres | <200 ms |
 | Dengan roundtrip HTTP nyata | <500 ms |
 | Dengan bootstrap Docker | dikecualikan dari suite umum |
@@ -419,41 +422,41 @@ sekaligus — pecah pengujiannya atau pindahkan ke E2E.
 ## Pertimbangan CI {#ci-considerations}
 
 - **Paralelisme**: Vitest melakukan fork per file. Pengujian di dalam satu file
-  berbagi proses yang sama; pengujian antarfile tidak. Jaga agar state
-  tingkat file tetap minimal.
-- **Koneksi DB**: batasi ukuran pool dalam konfigurasi pengujian; banyak
+  berbagi proses yang sama; pengujian antar file tidak. Jaga agar state tingkat file
+  tetap minimal.
+- **Koneksi DB**: batasi ukuran pool pada konfigurasi pengujian; banyak
   worker paralel + pool besar = kehabisan koneksi.
-- **Penggunaan ulang kontainer**: di CI, prioritaskan penggunaan ulang kontainer Docker
-  lintas proses (tandai dengan nama yang dikenal + jangan hentikan secara otomatis).
-- **Pembaruan snapshot**: batasi di balik perintah eksplisit `pnpm test --update`
-  — jangan pernah memperbarui secara otomatis di CI.
+- **Penggunaan ulang container**: di CI, prioritaskan penggunaan ulang container Docker
+  antar proses (tandai dengan nama yang dikenal + jangan auto-stop).
+- **Pembaruan snapshot**: batasi hanya melalui perintah eksplisit `pnpm test --update`
+  — jangan pernah melakukan pembaruan otomatis di CI.
 
 ## Praktik terbaik {#best-practices}
 
-- **Satu pengujian, satu perilaku.** Pengujian yang gagal harus merujuk pada
-  satu perubahan saja.
-- **DI nyata dalam integrasi**, bukan stub. Stub pada DI menyembunyikan bug
-  penyambungan.
-- **Siklus hidup Application nyata**, bukan hook yang di-mock.
-- **Override pada batas eksternal**: mailer, penyedia pembayaran, API pihak
-  ketiga. Jangan menimpa layanan internal.
-- **Gunakan jam palsu**, jangan pernah sleep.
+- **Satu pengujian, satu perilaku.** Pengujian yang gagal harus merujuk pada satu
+  perubahan saja.
+- **DI nyata dalam integrasi**, bukan stub. Stub pada DI menutupi bug
+  penyambungan (wiring).
+- **Siklus hidup Application nyata**, bukan hook tiruan.
+- **Ganti di bagian batasan**: mailer, penyedia pembayaran, API pihak
+  ketiga. Jangan mengganti layanan internal.
+- **Gunakan jam tiruan**, jangan pernah sleep.
 
 ## Anti-pola {#anti-patterns}
 
 - **Melakukan asersi pada output log.** Log dapat berubah; lakukan asersi pada state
   yang dapat diamati.
-- **Melakukan asersi pada state privat.** Gunakan API publik untuk introspeksi.
-- **Menggabungkan urutan pengujian.** Setiap pengujian harus dapat berjalan secara mandiri.
-- **Berbagi app antar-pengujian** tanpa reset yang tepat. Kebocoran state
-  antar-pengujian sangat sulit dilacak.
-- **Pengujian snapshot untuk output non-deterministik.** Timestamp,
-  ID, hash — kecualikan atau sanitasi.
+- **Melakukan asersi pada state privat.** Gunakan API publik untuk melakukan introspeksi.
+- **Mengaitkan urutan pengujian.** Setiap pengujian harus dapat berjalan mandiri.
+- **Berbagi aplikasi antar pengujian** tanpa reset yang tepat. Kebocoran state
+  antar pengujian sangat sulit dideteksi.
+- **Pengujian snapshot untuk output non-deterministik.** Stempel waktu,
+  ID, hash — kecualikan atau bersihkan terlebih dahulu.
 
 ## Lihat juga {#see-also}
 
 - [Ikhtisar pengujian](./index.md)
-- [Paket pengujian](./testing-package.md) — `createTestModule` dan API pengujian database
+- [Paket pengujian](./testing-package.md) — `createTestModule` dan API pengujian basis data
 - [Pengujian komponen React](./react.md)
-- [Pengujian lintas-runtime](./cross-runtime.md)
-- [Titan / Testing / Penggantian DI](../titan/testing/di-overrides.md)
+- [Pengujian lintas runtime](./cross-runtime.md)
+- [Titan / Pengujian / Penggantian DI](../titan/testing/di-overrides.md)

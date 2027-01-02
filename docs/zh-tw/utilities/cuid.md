@@ -2,11 +2,11 @@
 sidebar_position: 3
 id: "zh-tw/utilities/cuid"
 slug: "/zh-tw/docs/utilities/cuid"
-title: "cuid 唯一識別碼"
+title: "cuid 識別碼產生器"
 description: "適用於分散式系統的抗碰撞、URL 安全唯一識別碼。"
 locale: "zh-tw"
 canonicalId: "utilities/cuid"
-canonicalSha256: "0e7fd10cf9773a35"
+canonicalSha256: "1c5d9eff80b031da"
 ---
 
 # @omnitron-dev/cuid {#omnitron-dev-cuid}
@@ -15,9 +15,9 @@ canonicalSha256: "0e7fd10cf9773a35"
 pnpm add @omnitron-dev/cuid
 ```
 
-快速、抗碰撞的唯一識別碼產生器。具備 URL 安全性、不透明性且無排序特性，適合需要無協調產生識別碼的分散式系統。
+快速、抗碰撞的唯一識別碼產生器。具備 URL 安全性、不透明性且無序，適用於需要無協調機制產生 ID 的分散式系統。
 
-已依據 `packages/cuid/src/` 驗證。
+已針對 `packages/cuid/src/` 進行驗證。
 
 ## API {#api}
 
@@ -32,20 +32,20 @@ const makeId = createOptimizedCuid({ length: 24 });
 const longId = makeId();
 ```
 
-- `cuid()` — 產生一個識別碼（預設為 16 個字元）。
+- `cuid()` — 產生一個 ID（預設為 16 個字元）。
 - `isCuid(id)` — 低成本的有效性檢查（第一個字元為 `a-z`，其餘為 `[a-z0-9]`，長度為 2–32）。
-- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — 回傳一個閉包，用於產生自訂長度 / 指紋 / 計數器種子的識別碼。若產生的識別碼會透過 `isCuid()` 進行驗證，請將 `length` 保持在 `2..32` 之間（超過 `32` 的值會超出 `isCuid()` 的最大長度限制）。
+- `createOptimizedCuid({ length?, fingerprint?, initialCount? })` — 回傳一個閉包函式，用於產生自訂長度 / 指紋 / 計數器種子的 ID。若產生的 ID 需要透過 `isCuid()` 驗證，請將 `length` 維持在 `2..32` 之間（超過 `32` 的值會超出 `isCuid()` 的最大長度限制）。
 
-## 特性 {#properties}
+## 屬性 {#properties}
 
-| 特性 | 值 |
-| -------- | ----- |
+| 屬性 | 值 |
+| ---- | -- |
 | 長度 | 16 個字元（預設；可透過 `createOptimizedCuid` 設定） |
-| 字元集 | `[a-z0-9]`（URL 安全、不區分大小寫） |
-| 時間種子 | 是 — `Date.now()` 與每個處理程序的計數器會輸入雜湊函式，但輸出為 SHA3-512 摘要，**並非**字面上的時間前綴 |
-| 抗碰撞性 | 時間 + 每次呼叫的鹽值（salt）+ 單調遞增計數器 + 每個處理程序指紋的雜湊值 |
-| 可預測性 | 否 — 加鹽後的雜湊輸出 |
-| 速度 | 在現代 CPU 上約每秒 300 萬個識別碼 |
+| 字元集 | `[a-z0-9]`（URL 安全、不分大小寫） |
+| 時間種子 | 是 — 以 `Date.now()` 加上每個處理程序的計數器輸入雜湊，但輸出為 SHA3-512 摘要，**並非**字面上的時間前綴 |
+| 抗碰撞性 | 由時間 + 每次呼叫鹽值（salt）+ 單調遞增計數器 + 每個處理程序指紋產生的雜湊 |
+| 可預測性 | 否 — 經過加鹽處理的雜湊輸出 |
+| 速度 | 在現代 CPU 上每秒約 3M 個 ID |
 
 ## 格式 {#format}
 
@@ -56,23 +56,23 @@ k    3j7v0a8z4m1qp9x
 random first letter (a–z)
 ```
 
-第一個字元為隨機的 `a–z` 字母；其餘部分則是時間戳記、每次呼叫的鹽值、單調遞增計數器以及每個處理程序指紋之 SHA3-512 摘要的 base36 編碼。其中**沒有**任何可供反向解析的字面時間或計數器子字串——識別碼完全不具排序性。
+第一個字元為隨機的 `a–z` 字母；其餘部分則是將時間戳記、每次呼叫的鹽值、單調遞增計數器與每個處理程序的指紋進行 SHA3-512 雜湊後，以 base36 編碼的摘要。其中**沒有**任何可反向解析出的字面時間或計數器子字串 — ID 完全是無序的。
 
 ## 何時使用 cuid {#when-to-use-cuid}
 
-- **分散式主鍵** — 在用戶端產生後傳送至伺服器，無需往返協調。
-- **公開識別碼** — 足夠簡短以用於 URL，且足夠不透明而不會洩漏順序或規模資訊。
-- **不透明、無協調的識別碼** — 可在任何地方產生而無需中央分配器，也不會洩漏資料列數量或插入順序。
+- **分散式主鍵** — 在用戶端產生後直接傳送至伺服器，無需跨節點協調來回通訊。
+- **公開顯示的 ID** — 長度足以適合用於 URL，且足夠不透明，不會洩漏排序或資料規模資訊。
+- **不透明且無需協調的識別碼** — 可在任何地方產生，無需集中式分配器，也不會洩漏資料列數量或插入順序。
 
 ## 何時不應使用 cuid {#when-not-to-use-cuid}
 
-- **密碼學等級隨機性** — cuid 具備抗碰撞性，但並非密碼學隨機。對於工作階段權杖（session token）或 API 金鑰，請使用 `crypto.randomBytes`。
-- **依字典序按時間排序的金鑰** — 輸出為加鹽雜湊值，而非可排序的時間前綴。依 cuid 排序**不會**得到時間順序。若您需要此特性，請使用 snowflake 或 ULID 方案。
-- **數值型識別碼** — cuid 是字串。如果您需要整數主鍵，請使用類似 snowflake 的方案。
+- **密碼學隨機性** — cuid 具備抗碰撞性，但並非密碼學安全隨機數。針對工作階段權杖（session token）或 API 金鑰，請使用 `crypto.randomBytes`。
+- **依字典序按時間排序的金鑰** — 其輸出為加鹽雜湊值，而非可排序的時間前綴。依 cuid 排序並**不會**得到時間先後順序。若有此需求，請改用 snowflake 或 ULID 方案。
+- **數值型 ID** — cuid 為字串型別。若需要整數主鍵，請使用類似 snowflake 的方案。
 
 ## 範例 {#examples}
 
-### 為實體產生識別碼 {#generate-ids-for-entities}
+### 為實體產生 ID {#generate-ids-for-entities}
 
 ```typescript
 import { cuid } from '@omnitron-dev/cuid';
@@ -89,7 +89,7 @@ const user: User = {
 };
 ```
 
-### 請求識別碼 {#request-ids}
+### 請求 ID {#request-ids}
 
 ```typescript
 const requestId = cuid();
@@ -105,38 +105,37 @@ async function chargeOnce(amount: number) {
 }
 ```
 
-用戶端產生一個金鑰，並在發生網路錯誤時使用相同的金鑰重試——伺服器會進行去重複處理。
+用戶端產生金鑰後，若遇到網路錯誤可使用相同金鑰重試 — 伺服器端會進行重複請求消除。
 
 ### 資料庫預設值 {#database-default}
 
 ```typescript
-// titan-database / Kysera repository
-class UsersTable {
-  id:        Generated<string>;   // defaults via cuid()
-  email:     string;
-  createdAt: Generated<Date>;
-}
+// Application-generated URL-safe string primary key (not built into titan-database)
+await db.insertInto('share_links').values({
+  id:    cuid(),
+  email: 'ada@example.com',
+}).execute();
 ```
 
-大多數儲存庫（repository）會將識別碼欄位預設為 cuid；在進行插入操作時，您幾乎不需要手動產生它們。
+`@omnitron-dev/titan-database` 並不相依於 `@omnitron-dev/cuid` — 其內建的資料庫 ID 輔助工具為 PostgreSQL 的 `UUID_V7_DEFAULT`（`uuid_v7()`），並搭配來自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()`。當您需要簡短且 URL 安全的字串識別碼時，請在應用程式程式碼中明確產生 `cuid()` 值。
 
 ## 效能 {#performance}
 
 | 情境 | 吞吐量 |
-| -------- | ---------- |
-| 單執行緒現代 CPU | 約每秒 300 萬個識別碼 |
-| 熱迴圈內（無 I/O） | 約每秒 500 萬個以上識別碼 |
-| 跨處理程序（每個處理程序計數器各自重設） | 線性擴展，無競爭 |
+| ---- | ------ |
+| 單執行緒現代 CPU | 每秒約 3M 個 ID |
+| 熱迴圈內（無 I/O） | 每秒約 5M+ 個 ID |
+| 跨處理程序（每個處理程序計數器各自重設） | 線性擴展，無鎖定競爭 |
 
-從呼叫端的角度來看，此產生器是無狀態的——跨呼叫之間沒有鎖定競爭。
+從呼叫端看來，此產生器是無狀態的 — 多次呼叫之間不會產生鎖定競爭。
 
-## 在技術堆疊中的使用位置 {#where-its-used-in-the-stack}
+## 堆疊中的使用位置 {#where-its-used-in-the-stack}
 
-- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.48` 中的內部使用端）。
-- **應用程式程式碼** — URL 安全且易於人工分享的識別碼（比 36 字元的 UUID 更短）。伺服器端的 Titan / Omnitron 套件會使用來自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()` 或 `node:crypto` 的 UUID 來作為儲存的資料列與內部識別碼，而非依賴 `@omnitron-dev/cuid`。
+- **`@omnitron-dev/netron-browser`** — 用戶端關聯與請求識別碼（該套件於 `v0.4.48` 中的內部使用者）。
+- **應用程式程式碼** — URL 安全、便於人類分享的 ID（比 36 字元的 UUID 更短）。伺服器端的 Titan / Omnitron 套件在儲存資料列與內部 ID 時，會使用來自 `@omnitron-dev/titan/utils` 的 `generateUuidV7()` 或 `node:crypto` 的 UUID，而不相依於 `@omnitron-dev/cuid`。
 
 ## 延伸閱讀 {#see-also}
 
-- [common](./common.md) — 姊妹公用程式套件（謂詞函式、Promise 等）
-- [titan-database](../titan/modules/database.mdx) — cuid 的主要使用案例
-- [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) — 當僅有抗碰撞性不足以滿足需求時的密碼學替代方案
+- [common](./common.md) — 同系列通用工具（述詞、Promise 等）
+- [titan-database](../titan/modules/database.mdx) — 資料庫主鍵（使用 `UUID_V7_DEFAULT` / `generateUuidV7()`）
+- [`crypto.randomUUID`](https://nodejs.org/api/crypto.html#cryptorandomuuidoptions) — 當僅有抗碰撞性不足時採用的密碼學替代方案

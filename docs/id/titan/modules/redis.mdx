@@ -5,24 +5,24 @@ title: "Modul titan-redis"
 description: "Konfigurasikan koneksi Redis dan kelola siklus hidupnya di dalam aplikasi Titan."
 locale: "id"
 canonicalId: "titan/modules/redis"
-canonicalSha256: "ff3124c46b55b64a"
+canonicalSha256: "3f1c09fa04f8c512"
 ---
 
 # titan-redis {#titan-redis}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-redis</span>
 
-Manajemen koneksi Redis dengan clustering, Sentinel, TLS, beberapa
+Manajemen koneksi Redis dengan klastering, Sentinel, TLS, beberapa
 instans bernama, dan skrip Lua yang dapat dipasang secara modular. `titan-lock` dan `titan-discovery`
-mengonsumsi modul ini; `titan-ratelimit` dapat menggunakan klien bawaannya. Cache L2 membutuhkan
+menggunakan modul ini; `titan-ratelimit` dapat menggunakan klien default-nya. Cache L2 memerlukan
 `IL2CacheAdapter`; transport/worker notifikasi menerima klien Redis
-secara eksplisit. Integrasi tersebut tidak ikut terpasang hanya dengan mengimpor modul ini.
+secara eksplisit. Integrasi tersebut tidak terpasang dengan hanya mengimpor modul ini.
 
 ```bash
 pnpm add @omnitron-dev/titan-redis
 ```
 
-## Mulai cepat {#quickstart}
+## Memulai Cepat {#quickstart}
 
 ### Klien tunggal {#single-client}
 
@@ -52,7 +52,7 @@ RedisModule.forRoot({
 })
 ```
 
-### Cluster {#cluster}
+### Klaster {#cluster}
 
 ```typescript
 RedisModule.forRoot({
@@ -95,9 +95,12 @@ RedisModule.forRoot({
 })
 ```
 
-### Konfigurasi asinkron dan pendaftaran fitur {#async-configuration}
+### Konfigurasi asinkron dan registrasi fitur {#async-configuration}
 
 ```typescript
+import { CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { RedisModule } from '@omnitron-dev/titan-redis';
+
 RedisModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     config: {
@@ -105,13 +108,13 @@ RedisModule.forRootAsync({
       port: config.get('redis.port'),
     },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
 `forRootAsync` juga mendukung `useClass` dan `useExisting` yang mengimplementasikan
 `RedisOptionsFactory` (`createRedisOptions()`). Modul fitur dapat mengekspos
-token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', 'queue'])`.
+token klien bernama tertentu dengan `TitanRedisModule.forFeature(['cache', 'queue'])`.
 
 ## `RedisModuleOptions` {#redismoduleoptions}
 
@@ -120,22 +123,22 @@ token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', '
 | `config`          | `IRedisClientOptions` — konfigurasi klien tunggal                 |
 | `clients`         | `IRedisClientOptions[]` — beberapa klien bernama                  |
 | `commonOptions`   | `Partial<IRedisClientOptions>` — diterapkan ke setiap klien       |
-| `closeClient`     | `boolean` — tutup saat shutdown modul (bawaan: `true`)            |
-| `shutdownTimeout` | `number` — batas waktu pengakuan QUIT dalam milidetik (bawaan: `5000`; `0` langsung memutus koneksi) |
-| `readyLog`        | `boolean` — catat log saat setiap klien memancarkan 'ready'       |
-| `errorLog`        | `boolean` — catat log saat terjadi galat koneksi                  |
-| `logger`          | `ILogger` — timpa logger bawaan                                   |
-| `onError`         | `(error, client) => void` — callback galat global                 |
+| `closeClient`     | `boolean` — tutup saat shutdown modul (default: `true`)           |
+| `shutdownTimeout` | `number` — batas waktu pengakuan QUIT dalam milidetik (default: `5000`; `0` langsung memutus koneksi) |
+| `readyLog`        | `boolean` — catat log saat setiap klien memancarkan `'ready'`     |
+| `errorLog`        | `boolean` — catat log saat terjadi error koneksi                  |
+| `logger`          | `ILogger` — timpa logger default                                  |
+| `onError`         | `(error, client) => void` — callback error global                 |
 | `onClientCreated` | `(client) => void`                                                |
 | `onClientDestroyed` | `(namespace) => void`                                           |
 | `healthCheck`     | `{ enabled?, timeout?, interval? }`                               |
-| `scripts`         | `Array<{ name, path?, content? }>` — skrip Lua untuk dimuat sebelumnya |
-| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dideklarasikan/dicadangkan; tidak digunakan di `v0.4.48`) |
+| `scripts`         | `Array<{ name, path?, content? }>` — skrip Lua untuk dimuat di awal |
+| `pool`            | `{ min?, max?, acquireTimeoutMillis?, idleTimeoutMillis? }` (dideklarasikan/dicadangkan; belum digunakan di `v0.4.48`) |
 | `isGlobal`        | `boolean`                                                         |
 
 ## `IRedisClientOptions` {#iredisclientoptions}
 
-| Opsi                    | Tipe                                                              | Bawaan        |
+| Opsi                    | Tipe                                                              | Default       |
 | ----------------------- | ----------------------------------------------------------------- | ------------- |
 | `namespace`             | `string`                                                          | `'default'`   |
 | `url`                   | `string` — URI koneksi (`redis://` / `rediss://`)                 | —             |
@@ -147,10 +150,10 @@ token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', '
 | `username`              | `string` — nama pengguna ACL Redis 6+                             | —             |
 | `name`                  | `string` — nama koneksi yang terlihat di `CLIENT LIST`            | —             |
 | `lazyConnect`           | `boolean` — tunda koneksi hingga perintah pertama                 | `true`        |
-| `enableReadyCheck`      | `boolean` — tunggu 'ready' sebelum mengembalikan hasil            | `true`        |
-| `enableOfflineQueue`    | `boolean` — tampung perintah selama koneksi terputus              | `true`        |
+| `enableReadyCheck`      | `boolean` — tunggu `'ready'` sebelum kembali                      | `true`        |
+| `enableOfflineQueue`    | `boolean` — buffer perintah saat koneksi terputus                 | `true`        |
 | `autoResendUnfulfilledCommands` / `autoResubscribe` / `showFriendlyErrorStack` | `boolean` — opsi ioredis yang diteruskan | — |
-| `connectTimeout`        | `number` (ms; penungguan kesiapan saat startup kembali menggunakan `healthCheck.timeout`, lalu `15_000` di luar pengujian / `10_000` di dalam pengujian) | `10_000` |
+| `connectTimeout`        | `number` (ms; penantian kesiapan saat startup menggunakan fallback ke `healthCheck.timeout`, lalu `15_000` di luar pengujian / `10_000` dalam pengujian) | `10_000` |
 | `commandTimeout`        | `number` (ms)                                                     | —             |
 | `keepAlive`             | `number` (ms)                                                     | —             |
 | `maxRetriesPerRequest`  | `number \| null`                                                  | `3`           |
@@ -161,16 +164,16 @@ token klien bernama yang dipilih dengan `TitanRedisModule.forFeature(['cache', '
 | `sentinelName`          | `string`                                                          | —             |
 | `tls`                   | `IRedisTlsOptions`                                                | —             |
 
-(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions` tetapi ditandai `NOT IMPLEMENTED` di `v0.4.48`.)
+(`protocol?: 2 | 3` dideklarasikan pada `IRedisClientOptions`, tetapi ditandai `NOT IMPLEMENTED` di `v0.4.48`.)
 
 Penerusan opsi menghilangkan field yang tidak diisi (kompatibel dengan `exactOptionalPropertyTypes`)
-sehingga opsi yang tidak diisi tidak pernah menimpa `commonOptions` atau bawaan driver, sementara
+sehingga opsi yang diabaikan tidak pernah menimpa `commonOptions` atau nilai default driver, sementara
 pengaturan eksplisit `false`, `0`, atau `null` (misalnya `maxRetriesPerRequest: null`)
-dipertahankan apa adanya dan nilai bawaan node Cluster dirutekan di bawah `redisOptions`.
+dipertahankan apa adanya dan default node Cluster dirutekan di bawah `redisOptions`.
 
 ## `RedisService` — API tingkat tinggi {#redisservice--the-high-level-api}
 
-Layanan bawaan yang diinjeksi untuk operasi satu baris tanpa mengelola klien.
+Layanan default yang diinjeksi untuk operasi satu baris tanpa mengelola klien secara manual.
 
 ```typescript
 import { RedisService, REDIS_MANAGER } from '@omnitron-dev/titan-redis';
@@ -188,18 +191,18 @@ class CartService {
 
 ### Helper koneksi {#connection-helpers}
 
-| Metode                                              | Tujuan                                           |
-| --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | Ambil klien berdasarkan namespace                |
-| `getOrThrow(namespace?)`                            | Ambil klien atau lempar `TitanError` (`ErrorCode.NOT_FOUND`) |
-| `getOrNil(namespace?)`                              | Ambil klien atau kembalikan `null`               |
-| `ping(namespace?)`                                  | Pemeriksaan kesehatan; mengembalikan `boolean`   |
-| `isReady(namespace?)`                               | Pemeriksaan kesiapan sinkron                     |
-| `pipeline(namespace?)` / `multi(namespace?)`        | Pipeline batch / transaksi                       |
-| `createSubscriber(namespace?)`                      | Duplikasi klien untuk pub/sub                    |
-| `publish(channel, message, namespace?)`             | Terbitkan pesan ke channel                       |
+| Metode                                              | Tujuan                                                   |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| `getClient(namespace?)`                             | Ambil klien berdasarkan namespace                        |
+| `getOrThrow(namespace?)`                            | Ambil klien atau lemparkan `TitanError` (`ErrorCode.NOT_FOUND`) |
+| `getOrNil(namespace?)`                              | Ambil klien atau kembalikan `null`                       |
+| `ping(namespace?)`                                  | Pemeriksaan kesehatan; mengembalikan `boolean`           |
+| `isReady(namespace?)`                               | Pemeriksaan kesiapan sinkron                             |
+| `pipeline(namespace?)` / `multi(namespace?)`        | Batch pipeline / transaksi                               |
+| `createSubscriber(namespace?)`                      | Duplikasi klien untuk pub/sub                            |
+| `publish(channel, message, namespace?)`             | Publikasikan ke channel                                  |
 
-### String, penghitung, kedaluwarsa {#strings-counters-expiry}
+### String, counter, dan kedaluwarsa {#strings-counters-expiry}
 
 ```typescript
 await this.redis.set('user:42:tier', 'premium', 3600);   // 3600s TTL
@@ -211,7 +214,7 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 
 ### Hash / set / list / sorted set / stream {#hashes--sets--lists--sorted-sets--streams}
 
-`RedisService` memproksikan setiap metode ioredis yang umum secara langsung: `hget`,
+`RedisService` meneruskan setiap metode umum ioredis secara langsung: `hget`,
 `hset`, `hgetall`, `hdel`, `hexists`, `hincrby`, `hincrbyfloat`, `hlen`,
 `hkeys`, `hvals`, `hmset`, `hmget`; `sadd`, `srem`, `smembers`, `sismember`;
 `lpush`, `rpush`, `lpop`, `rpop`, `lrange`, `llen`, `ltrim`; `zadd`,
@@ -219,16 +222,16 @@ const ttl = await this.redis.ttl('cart:42');             // -1 no expiry, -2 not
 `zrangebyscore`, `zrevrangebyscore`, `zremrangebyscore`, `zcount`,
 `zremrangebyrank`, `zrank`, `zrevrank`; `xadd` (dengan opsional `trim?: XAddTrim`),
 `xgroup`, `xreadgroup`, `xack`, `xlen`, `xrange`, `xread`, `xtrim`; ditambah
-`scan`, `eval`, `evalsha`, `flushdb`, `flushall`, serta helper pub/sub
-`subscribeClient`, `unsubscribeClient`, `psubscribeClient`, dan
-`punsubscribeClient`. Masing-masing menerima argumen opsional `namespace?` di bagian akhir
-untuk menargetkan klien non-bawaan.
+`scan`, `eval`, `evalsha`, `flushdb`, `flushall`, dan helper pub/sub
+`subscribeClient`, `unsubscribeClient`, `psubscribeClient`, serta
+`punsubscribeClient`. Masing-masing menerima argumen `namespace?` opsional di bagian akhir
+untuk menargetkan klien non-default.
 
 ### Skrip Lua {#lua-scripts}
 
 Untuk skrip yang dimuat secara dinamis, `loadScript(name, content, namespace?)` memuat
-skrip ke Redis dan mengembalikan SHA-nya tanpa mendaftarkan `name` ke dalam
-peta skrip bernama `RedisManager` — panggil dengan `evalsha(sha, keys, args)`:
+skrip ke Redis dan mengembalikan SHA-nya tanpa mendaftarkan `name` di
+peta skrip bernama milik `RedisManager` — jalankan dengan `evalsha(sha, keys, args)`:
 
 ```typescript
 const sha = await this.redis.loadScript(
@@ -238,31 +241,31 @@ const sha = await this.redis.loadScript(
 const allowed = await this.redis.evalsha<number>(sha, ['rate:42'], [100]);
 ```
 
-Skrip yang sudah dideklarasikan sebelumnya di `RedisModule.forRoot({ scripts: [...] })`
-didaftarkan berdasarkan nama dan dimuat sebelumnya saat startup; panggil `runScript(name, keys, args)`
+Skrip yang dideklarasikan sebelumnya di `RedisModule.forRoot({ scripts: [...] })`
+didaftarkan berdasarkan nama dan dimuat di awal saat startup; panggil `runScript(name, keys, args)`
 untuk skrip yang dideklarasikan sebelumnya tersebut (`runScript()` memuat ulang secara otomatis jika Redis
-mengeluarkan SHA dengan `NOSCRIPT`).
+mengeluarkan SHA dengan error `NOSCRIPT`).
 
 ### Utilitas operasional {#operational-utilities}
 
-`@omnitron-dev/titan-redis` juga mengekspor fungsi pembantu untuk iterasi kunci yang aman,
-validasi pipeline, strategi coba ulang, dan pemeriksaan koneksi:
+`@omnitron-dev/titan-redis` juga mengekspor fungsi helper untuk iterasi key yang aman,
+validasi pipeline, strategi percobaan ulang, dan pemeriksaan koneksi:
 
 | Ekspor | Tujuan |
 | --- | --- |
-| `scanRedisKeys(client, pattern, count?)` | Generator asinkron `SCAN` berbasis kursor non-pemblokiran yang menghasilkan halaman `string[]` (klien standalone/Sentinel; melempar galat pada Cluster) |
-| `escapeRedisGlob(literal)` | Escape metakarakter glob (`*`, `?`, `[`, `]`, `\`) sebelum menyusun pola `SCAN` |
+| `scanRedisKeys(client, pattern, count?)` | Generator asinkron `SCAN` berbasis kursor non-blocking yang menghasilkan halaman `string[]` (klien standalone/Sentinel; melempar error pada Cluster) |
+| `escapeRedisGlob(literal)` | Meng-escape metakarakter glob (`*`, `?`, `[`, `]`, `\`) sebelum menyusun pola `SCAN` |
 | `assertRedisPipelineResults(results, expectedCount)` | Asersi TypeScript yang memverifikasi setiap perintah dalam batch `pipeline.exec()` / `multi.exec()` berhasil (mengembalikan `void`, memerlukan `expectedCount`) |
-| `createRetryStrategy(options?, maxDelay?)` | Bangun strategi coba ulang exponential backoff (bawaan `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` menggunakan bawaan `retries: Infinity`) |
-| `getClientNamespace(options)` | Tentukan namespace klien yang efektif |
-| `waitForConnection(client, timeoutMs?)` | Tunggu status `'ready'` dengan tenggat waktu eksplisit |
-| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` / `getClientStatus` / `isCluster` | Guard koneksi dan topologi sinkron publik |
+| `createRetryStrategy(options?, maxDelay?)` | Membuat strategi retry backoff eksponensial (default `retries: 10`, `minDelay: 100`, `maxDelay: 10_000`, `factor: 2`; `RedisManager` menggunakan default `retries: Infinity`) |
+| `getClientNamespace(options)` | Menentukan namespace klien yang efektif |
+| `isRedisClientReady` / `isRedisClientAlive` / `isRedisClientConnecting` | Penjaga koneksi sinkron publik untuk `IRedisClient` |
+| `waitForConnection(client, timeoutMs?)` / `getClientStatus` / `isCluster` | Helper internal yang menerima `InternalRedisClient` (dari `manager.getInternalClient(...)`, bukan `IRedisClient` publik) |
 
 ## `RedisManager` — API tingkat rendah {#redismanager--low-level-api}
 
-Diinjeksi melalui `@Inject(REDIS_MANAGER)` untuk kasus yang membutuhkan klien
+Diinjeksi melalui `@Inject(REDIS_MANAGER)` untuk kasus yang memerlukan klien
 ioredis mentah (perintah lanjutan yang tidak ada di permukaan bertipe `RedisService`,
-manajemen koneksi kustom, pembuatan klien dinamis).
+manajemen koneksi kustom, pembuatan klien secara dinamis).
 
 ```typescript
 @Service({ name: 'analytics' })
@@ -277,19 +280,19 @@ class AnalyticsService {
 }
 ```
 
-| Metode                                              | Tujuan                                           |
-| --------------------------------------------------- | ------------------------------------------------ |
-| `getClient(namespace?)`                             | `IRedisClient` publik                            |
-| `getInternalClient(namespace?)`                     | Internal — permukaan ioredis penuh (termasuk `.call()`) |
-| `getClients()`                                      | Semua klien terdaftar                            |
-| `hasClient(namespace?)`                             | Pemeriksaan keberadaan                           |
-| `createClient(options)`                             | Buat klien bernama baru secara dinamis           |
-| `destroyClient(namespace)`                          | Hancurkan klien                                  |
-| `ping(namespace?)`                                  | Ping klien tertentu                              |
-| `isHealthy(namespace?)`                             | Pemeriksaan kesehatan                            |
-| `healthCheck()`                                     | Kesehatan + latensi semua klien                  |
-| `getScriptSha(scriptName, namespace?)`              | Baca SHA yang dimuat dari skrip yang dideklarasikan sebelumnya |
-| `runScript<T>(scriptName, keys, args, namespace?)`  | Jalankan skrip Lua bernama yang dideklarasikan sebelumnya |
+| Metode                                              | Tujuan                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| `getClient(namespace?)`                             | `IRedisClient` publik                                         |
+| `getInternalClient(namespace?)`                     | Internal — permukaan ioredis lengkap (termasuk `.call()`)     |
+| `getClients()`                                      | Semua klien yang terdaftar                                    |
+| `hasClient(namespace?)`                             | Pemeriksaan keberadaan klien                                  |
+| `createClient(options)`                             | Membuat klien bernama baru secara dinamis                     |
+| `destroyClient(namespace)`                          | Membongkar klien                                              |
+| `ping(namespace?)`                                  | Melakukan ping ke klien tertentu                              |
+| `isHealthy(namespace?)`                             | Pemeriksaan kesehatan                                         |
+| `healthCheck()`                                     | Kesehatan + latensi semua klien                               |
+| `getScriptSha(scriptName, namespace?)`              | Membaca SHA yang dimuat dari skrip yang dideklarasikan sebelumnya |
+| `runScript<T>(scriptName, keys, args, namespace?)`  | Menjalankan skrip Lua bernama yang dideklarasikan sebelumnya  |
 
 ## Dekorator {#decorators}
 
@@ -309,15 +312,15 @@ class SessionsService {
 
 ### `@InjectRedisManager()` — parameter {#injectredismanager--parameter}
 
-Menginjeksi `RedisManager` secara langsung.
+Menginjeksikan `RedisManager` secara langsung.
 
 ### `@RedisCache(options?)` — metode {#rediscacheoptions--method}
 
-> **Persyaratan wiring (ketiga dekorator metode):** `@RedisCache`,
+> **Persyaratan pengkabelan (ketiga dekorator metode):** `@RedisCache`,
 > `@RedisLock`, dan `@RedisRateLimit` membaca `this.redisManager ?? this.redisService ?? this.redis`
-> pada instance kelas. Jika tidak ada satu pun dari properti tersebut pada `this`,
-> dekorator secara diam-diam melewati caching, locking, atau rate limiting dan langsung memanggil
-> metode tersebut.
+> pada instans kelas. Jika tidak ada satu pun properti tersebut pada `this`,
+> dekorator akan melewati caching, penguncian, atau pembatasan laju secara diam-diam dan memanggil
+> metode secara langsung.
 
 ```typescript
 @Public()
@@ -331,9 +334,9 @@ hitung ulang, lewati pembacaan).
 
 ### `@RedisLock(options?)` — metode {#redislockoptions--method}
 
-Lock inline yang ringan untuk kasus sederhana (default: `ttl: 10` detik,
-`retries: 10`, `retryDelay: 100` ms). Perhatikan bahwa `@RedisLock` melepaskan lock dengan
-pasangan `GET` + `DEL` yang non-atomik — untuk kepemilikan compare-and-delete yang atomik dengan Lua
+Kunci inline ringan untuk kasus sederhana (default: `ttl: 10` detik,
+`retries: 10`, `retryDelay: 100` ms). Perlu diperhatikan bahwa `@RedisLock` melepas kunci dengan
+pasangan `GET` + `DEL` non-atomik — untuk kepemilikan compare-and-delete yang atomik dengan Lua
 dan perpanjangan lease, gunakan [`titan-lock`](./lock.mdx).
 
 ```typescript
@@ -350,46 +353,46 @@ async charge(id: string) { /* … */ }
 async search(q: string) { /* … */ }
 ```
 
-Untuk strategi berbasis tier / sliding-window gunakan
+Untuk strategi berbasis tier / sliding-window, gunakan
 [`titan-ratelimit`](./ratelimit.mdx).
 
 ## Token {#tokens}
 
-| Token                                  | Tujuan                                        |
+| Token                                  | Tujuan                                       |
 | -------------------------------------- | --------------------------------------------- |
-| `REDIS_MANAGER`                        | Instance `RedisManager`                       |
-| `REDIS_MODULE_OPTIONS`                 | Bundel opsi yang telah di-resolve             |
+| `REDIS_MANAGER`                        | Instans `RedisManager`                        |
+| `REDIS_MODULE_OPTIONS`                 | Token opsi async-factory internal (tidak didaftarkan oleh `forRoot()` dan tidak diekspor ke modul konsumen) |
 | `REDIS_DEFAULT_NAMESPACE`              | Konstanta namespace default (`'default'`)     |
 | `getRedisClientToken(namespace?)`      | Token untuk klien bernama                     |
 
 ## Siklus Hidup {#lifecycle}
 
-Factory provider modul memanggil `RedisManager.init()` sebelum konsumen
-menerima manager. Proses ini menginisialisasi klien non-lazy dan memuat terlebih dahulu skrip Lua
+Factory penyedia modul memanggil `RedisManager.init()` sebelum konsumen
+menerima manajer tersebut. Langkah ini menginisialisasi klien non-lazy dan melakukan preload skrip Lua
 yang dideklarasikan. `TitanRedisModule.onStop()` memanggil `destroy()` setelah modul-modul dependen
 berhenti. Aplikasi yang menggunakan modul ini tidak memerlukan hook shutdown kedua.
-Manager juga mengekspos `onModuleInit()` dan `onModuleDestroy()` untuk host yang
+Manajer juga menyediakan `onModuleInit()` dan `onModuleDestroy()` untuk host yang
 secara eksplisit memanggil metode kompatibilitas tersebut.
 
-Shutdown mengirimkan `QUIT` hanya ke klien yang siap (ready) dan menunggu hingga `shutdownTimeout`
-untuk konfirmasinya. Klien yang bersifat lazy, sedang menghubungkan, atau sedang menghubungkan ulang akan
-segera diputus koneksinya, sehingga penghentian aplikasi tidak dapat memulai koneksi Redis
+Shutdown mengirimkan `QUIT` hanya ke klien yang sudah siap dan menunggu hingga `shutdownTimeout`
+untuk pengakuannya. Klien yang bersifat lazy, sedang menghubungkan, atau sedang menghubungkan ulang
+langsung diputus, sehingga menghentikan aplikasi tidak dapat memulai koneksi Redis
 baru. Batas waktu berlaku secara independen untuk setiap klien yang ditutup secara paralel.
-Timeout atau kegagalan konfirmasi dicatat bersama namespace-nya, lalu soket dan loop koneksi ulang ditutup. Hal ini membatasi waktu shutdown; hal ini tidak membuktikan
-bahwa perintah yang belum dikonfirmasi telah sampai ke server.
+Timeout atau pengakuan yang gagal dicatat beserta namespace-nya, lalu soket dan loop penyambungan ulang ditutup. Hal ini membatasi waktu shutdown; namun tidak membuktikan
+bahwa perintah yang belum diakui telah sampai ke server.
 
-`destroyClient(namespace)` menggunakan jalur penutupan yang sama dan menghapus pendaftaran
-bahkan ketika penutupan gagal; pemanggil menerima kegagalan tersebut. `destroy()` berupaya
-menutup setiap klien yang dimiliki dan mencatat setiap kegagalan secara terpisah. Dengan
+`destroyClient(namespace)` menggunakan jalur penutupan yang sama dan menghapus registrasi
+meskipun penutupan gagal; pemanggil menerima kegagalan tersebut. `destroy()` berupaya
+menutup setiap klien yang dimiliki dan mencatat kegagalan masing-masing. Dengan
 `closeClient: false`, pemanggil tetap bertanggung jawab atas koneksi dan harus
-menutupnya secara eksplisit. Atur `shutdownTimeout: 0` hanya jika pemutusan koneksi langsung
+menutupnya secara eksplisit. Tetapkan `shutdownTimeout: 0` hanya jika pemutusan langsung
 memang diinginkan; jika tidak, gunakan bilangan bulat non-negatif hingga `2147483647`.
 
-## Pola Isolasi Indeks DB {#db-index-isolation-pattern}
+## Pola isolasi indeks DB {#db-index-isolation-pattern}
 
-Saat Anda menempatkan beberapa subsistem secara bersamaan pada instance Redis yang sama,
-isolasikan masing-masing berdasarkan indeks DB per klien bernama, alih-alih berbagi satu
-indeks. Tata letak umum:
+Saat Anda menempatkan beberapa subsistem pada instans Redis yang sama,
+isolasikan subsistem tersebut berdasarkan indeks DB per klien bernama alih-alih berbagi satu
+indeks. Tata letak yang umum:
 
 | DB | Contoh penggunaan                            |
 | -- | -------------------------------------------- |
@@ -397,21 +400,21 @@ indeks. Tata letak umum:
 | 1  | Cache (L2 untuk `titan-cache`)               |
 | 2  | Antrean / perpesanan                         |
 | 3  | Sesi                                         |
-| 4  | Bucket rate-limit                            |
+| 4  | Bucket pembatasan laju                       |
 
-Gunakan klien bernama dengan `db` eksplisit per namespace alih-alih
-menukar `SELECT` saat runtime — `SELECT` saat runtime bersifat per-koneksi
-dan sulit diprediksi di tengah pergantian connection pool.
+Gunakan klien bernama dengan `db` eksplisit per namespace daripada
+menukar `SELECT` saat runtime — `SELECT` saat runtime bersifat per koneksi
+dan sulit diprediksi saat terjadi pergantian connection-pool.
 
-## Anti-pattern {#anti-patterns}
+## Anti-pola {#anti-patterns}
 
-- **Operasi lintas-slot pada `multi()` klaster.** Mode klaster melarang
+- **Operasi lintas-slot di `multi()` klaster.** Mode klaster melarang
   transaksi multi-slot. Sematkan kunci ke satu slot melalui `{hashtag}` atau
-  gunakan skrip Lua yang hanya menyentuh satu kunci.
+  gunakan skrip Lua yang menyentuh satu kunci.
 - **Satu klien untuk segalanya.** Pub/sub memblokir pipeline perintah pada
   klien yang berlangganan. Gunakan `createSubscriber()` untuk pub/sub dan
-  pertahankan klien default untuk perintah.
-- **Melupakan `password` pada Sentinel/klaster.** Sentinel biasanya
+  simpan klien default untuk perintah.
+- **Melupakan `password` di Sentinel/klaster.** Sentinel biasanya
   memerlukan kata sandinya sendiri selain kata sandi data-plane.
 - **Hot-loop tanpa pipeline.** N round-trip untuk N penulisan kecil
   memakan biaya N×RTT. Gunakan `pipeline()` atau `multi()` untuk batch.
@@ -422,6 +425,6 @@ dan sulit diprediksi di tengah pergantian connection pool.
 ## Lihat juga {#see-also}
 
 - [`titan-cache`](./cache.mdx) — dukungan L2 melalui modul ini
-- [`titan-lock`](./lock.mdx) — distributed lock yang tangguh
+- [`titan-lock`](./lock.mdx) — kunci terdistribusi yang tangguh
 - [`titan-discovery`](./discovery.mdx), [`titan-ratelimit`](./ratelimit.mdx),
   [`titan-notifications`](./notifications.mdx) — semuanya dibangun di atas modul ini

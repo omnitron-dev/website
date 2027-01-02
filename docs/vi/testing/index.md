@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "vi/testing/index"
 slug: "/vi/docs/testing"
 title: "Tổng quan"
-description: "Cách kiểm thử ứng dụng xây dựng trên stack này — unit, integration, đa runtime, E2E."
+description: "Cách kiểm thử các ứng dụng xây dựng trên stack này — đơn vị (unit), tích hợp (integration), đa runtime và E2E."
 locale: "vi"
 canonicalId: "testing/index"
-canonicalSha256: "24df374c2aa24f33"
+canonicalSha256: "2c441cd0d97d1988"
 ---
 
 # Kiểm thử {#testing}
 
-Hướng dẫn thực tế về kiểm thử trên stack này. Bao gồm bốn
-cấp độ — từ unit test của một class đơn lẻ đến E2E test
-điều khiển một ứng dụng React thực thông qua Netron client thực.
+Hướng dẫn thực tế về kiểm thử trên stack này. Bao gồm bốn cấp độ — từ
+unit test cho một class đơn lẻ đến kiểm thử E2E điều khiển một ứng dụng
+React thật thông qua client Netron thật.
 
-## Kim tự tháp kiểm thử {#the-pyramid}
+## Kim tự tháp {#the-pyramid}
 
 ```mermaid
 flowchart TB
@@ -36,43 +36,44 @@ flowchart TB
 | ------ | --------- | ------- | ------ | ------- |
 | **Unit** | Class / hàm đơn lẻ | Vitest | μs–ms | Logic thuần túy |
 | **Module** | Đồ thị DI + mock | Vitest + `Container` / `createTestModule` | ms | Tương tác giữa các service |
-| **Integration** | Ứng dụng thực, hạ tầng in-memory | Vitest + các tiện ích kiểm thử Titan | Hàng chục ms | Luồng liên module |
-| **E2E** | Daemon thực, client thực | Vitest / Playwright | Giây | Toàn bộ hệ thống |
+| **Integration** | Ứng dụng thật, hạ tầng in-memory | Vitest + tiện ích kiểm thử Titan | Hàng chục ms | Luồng xuyên module |
+| **E2E** | Daemon thật, client thật | Vitest / Playwright | Vài giây | Toàn bộ hệ thống |
 
 ## Công cụ {#tooling}
 
-| Package | Vai trò |
-| ------- | ------- |
-| [`vitest`](https://vitest.dev/) | Test runner. Hỗ trợ ESM nguyên bản, TypeScript, nhanh. |
-| [`@omnitron-dev/testing`](./testing-package.md) | Trình trợ giúp đa runtime + các primitive bất đồng bộ + phần kết nối kiểm thử riêng cho Titan |
-| [`@playwright/test`](https://playwright.dev/) | Tự động hóa trình duyệt cho E2E. Được sử dụng bởi ứng dụng web. |
-| [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | `TestNetronProvider` cho các component React gọi Netron |
-| Cơ sở dữ liệu fixture kiểm thử | Cơ sở dữ liệu PostgreSQL chuyên dụng với các migration thực của ứng dụng; không bao giờ dùng cơ sở dữ liệu của daemon đang chạy |
+| Gói | Vai trò |
+| --- | ------- |
+| [`vitest`](https://vitest.dev/) | Trình chạy test. Hỗ trợ ESM nguyên bản, TypeScript, tốc độ cao. |
+| [`@omnitron-dev/testing`](./testing-package.md) | Helper đa runtime + các thành phần bất đồng bộ cơ bản + lớp kết nối kiểm thử riêng cho Titan |
+| [`@playwright/test`](https://playwright.dev/) | Tự động hóa trình duyệt cho E2E. Được dùng bởi webapp. |
+| [`@omnitron-dev/netron-react/test`](../frontend/netron/testing.md) | `TestNetronProvider` cho các React component gọi Netron |
+| Cơ sở dữ liệu test-fixture | Các cơ sở dữ liệu PostgreSQL riêng biệt với migration thật của ứng dụng; tuyệt đối không dùng cơ sở dữ liệu của daemon đang chạy |
 
-Các bộ kiểm thử tích hợp SQL của Omnitron tạo một cơ sở dữ liệu cho mỗi suite trên máy chủ
-PostgreSQL kiểm thử và xóa nó sau khi hoàn tất. `pnpm test:ci` quản lý các dịch vụ
-kiểm thử cho toàn bộ lượt chạy workspace. Máy chủ kiểm thử bị thiếu sẽ được báo cáo là
-skip kèm lý do; đó không phải bằng chứng cho thấy hành vi SQL đã đạt.
+Các bộ kiểm thử tích hợp SQL của Omnitron tạo một cơ sở dữ liệu cho mỗi bộ trên
+máy chủ PostgreSQL dùng để kiểm thử và xóa nó sau khi hoàn tất. `pnpm test:ci`
+quản lý các dịch vụ kiểm thử cho toàn bộ lần chạy workspace. Nếu thiếu máy chủ
+kiểm thử, hệ thống sẽ báo bỏ qua (skip) kèm lý do; điều này không đồng nghĩa
+hành vi SQL đã đạt.
 
-## Vị trí lưu trữ từng loại {#what-lives-where}
+## Vị trí các tệp kiểm thử {#what-lives-where}
 
-- **Unit + module test** nằm cạnh mã nguồn: `src/foo.ts` +
+- **Unit + module test** nằm ngay cạnh mã nguồn: `src/foo.ts` +
   `src/__tests__/foo.test.ts`.
 - **Integration test** nằm trong `<package>/test/` hoặc `<app>/test/`.
-- **E2E test** nằm trong `<app>/e2e/` (theo quy ước Playwright).
-- **Kiểm thử hiệu năng + chịu tải** nằm trong `<package>/benchmark/`.
+- **E2E test** nằm trong `<app>/e2e/` (mặc định dùng Playwright).
+- Kiểm thử **hiệu năng + tải** nằm trong `<package>/benchmark/`.
 
-## Bốn trang hướng dẫn {#the-four-pages}
+## Bốn trang tài liệu chính {#the-four-pages}
 
-| Trang | Nội dung chính |
-| ----- | -------------- |
-| [Tài liệu tham khảo package testing](./testing-package.md) | API của `@omnitron-dev/testing` — trình trợ giúp bất đồng bộ, adapter runtime, các primitive mock |
-| [Các mẫu kiểm thử tích hợp](./integration.md) | `createTestModule`, `Application.create()`, DB in-memory, fake clock, dọn dẹp cơ sở dữ liệu |
-| [Kiểm thử đa runtime](./cross-runtime.md) | Cùng một mã nguồn kiểm thử chạy trên Node + Bun + Deno |
+| Trang | Nội dung bao phủ |
+| ----- | ---------------- |
+| [Tham chiếu gói testing](./testing-package.md) | API của `@omnitron-dev/testing` — các helper bất đồng bộ, adapter runtime, công cụ mock cơ bản |
+| [Các mẫu kiểm thử tích hợp](./integration.md) | `createTestModule`, `Application.create()`, DB in-memory, đồng hồ giả (fake clock), dọn dẹp cơ sở dữ liệu |
+| [Kiểm thử đa runtime](./cross-runtime.md) | Chạy cùng một mã nguồn kiểm thử trên Node + Bun + Deno |
 | [Kiểm thử React component](./react.md) | `TestNetronProvider`, `createMockService`, Suspense, error boundary |
 
-Cùng với tài liệu tham khảo kiểm thử theo từng module:
-[Titan / Testing / Modules](../titan/testing/modules.md) —
+Cùng với tài liệu tham chiếu kiểm thử theo từng module:
+[Titan / Kiểm thử / Các module](../titan/testing/modules.md) —
 các công thức mock cho những module được đề cập trên trang đó.
 
 ## Tham khảo nhanh — một test cho mỗi cấp độ {#quick-reference--one-test-per-level}
@@ -93,8 +94,8 @@ describe('calculateInvoiceTotal', () => {
 });
 ```
 
-Không DI, không async, không mock — chỉ có các hàm và các
-kỳ vọng của chúng.
+Không DI, không async, không mock — chỉ có hàm thuần túy và các kỳ vọng
+đầu ra.
 
 ### Module {#module}
 
@@ -125,7 +126,7 @@ describe('UsersService', () => {
 DI container là thật; các dependency được mock thông qua cơ chế
 ghi đè (override).
 
-### Integration {#integration}
+### Tích hợp (Integration) {#integration}
 
 ```typescript
 import { describe, it, expect } from 'vitest';
@@ -136,16 +137,16 @@ import { MAILER_TOKEN } from './tokens.js';
 
 describe('user invite flow', () => {
   it('creates a user and queues a welcome email', async () => {
-    const app = await Application.create({
-      modules:                 [AppModule],
-      providers:               [[MAILER_TOKEN, { useClass: FakeMailer }]],
+    const app = new Application({
       disableGracefulShutdown: true,
       processHandlers:         false,
     });
+    await app.registerModule(AppModule);
+    app.register(MAILER_TOKEN, { useClass: FakeMailer }, { override: true });
     await app.start();
 
     try {
-      const users  = app.resolve(UsersService);
+      const users  = app.container.resolve(UsersService);
       const mailer = app.resolve(MAILER_TOKEN) as FakeMailer;
 
       await users.invite({ email: 'a@b.c', tier: 'pro' });
@@ -160,8 +161,8 @@ describe('user invite flow', () => {
 });
 ```
 
-`Application` thật, DI thật, luồng liên module thật — chỉ phần
-tích hợp ngoài cùng (mailer) được giả lập. (`app.resolve()` là đồng bộ; dùng
+`Application` thật, DI thật, luồng xuyên module thật — chỉ phần tích hợp
+ngoài cùng (mailer) được giả lập. (`app.resolve()` chạy đồng bộ; hãy dùng
 `await app.resolveAsync()` cho các async factory provider.)
 
 ### E2E {#e2e}
@@ -180,61 +181,62 @@ test('user signs in', async ({ page }) => {
 });
 ```
 
-Daemon thật, ứng dụng React thật, trình duyệt thật. Lớp chậm nhất; chỉ chạy
-khi cần thiết.
+Daemon thật, ứng dụng React thật, trình duyệt thật. Tầng chậm nhất; chỉ chạy
+khi thực sự cần.
 
 ## Mock theo từng module {#per-module-mocking}
 
-Đối với mỗi trong số 17 module Titan độc lập, cách tiết kiệm nhất để tạo mock
-nằm ở [Titan / Testing / Modules](../titan/testing/modules.md).
-Một số liên kết nhanh:
+Đối với mỗi module trong số 17 module Titan độc lập, cách nhanh nhất để tạo mock
+nằm trong [Titan / Kiểm thử / Các module](../titan/testing/modules.md).
+Một vài liên kết nhanh:
 
-| Module | Mẫu |
-| ------ | --- |
+| Module | Mẫu thiết kế |
+| ------ | ------------ |
 | `ConfigModule` | `useValue` ConfigService với `get: () => ...` |
 | `LoggerModule` | `createNullLogger()` từ `@omnitron-dev/titan/module/logger` |
-| `TitanDatabaseModule` | SQLite in-memory hoặc Postgres với transaction-rollback |
-| `TitanCacheModule` | In-memory chỉ dùng L1 |
+| `TitanDatabaseModule` | SQLite in-memory hoặc Postgres dùng rollback transaction |
+| `TitanCacheModule` | Chỉ dùng bộ nhớ đệm L1 in-memory |
 | `TitanRedisModule` | `ioredis-mock` |
 | `TitanAuthModule` | `useValue` JWT service trả về các claim định sẵn |
 | `TitanMetricsModule` | Lưu trữ `'memory'`; kiểm chứng qua spy `recordTyped` |
 | `TitanHealthModule` | Một indicator trả về `'healthy'` |
 
-Mỗi module đều cung cấp một đoạn mã "Smallest mock" trên trang của mình.
+Mỗi module đều cung cấp đoạn mã "Smallest mock" ngay trên trang tài liệu của nó.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Kiểm thử ở cấp độ thấp nhất chứng minh được hành vi.** Một unit
-  test tốt hơn module test, và module test tốt hơn integration test cho cùng
-  một assertion — với tốc độ nhanh gấp 1000×.
-- **Một assertion cho mỗi ý định hành vi.** Dùng nhiều `expect`
-  thì ổn; nhưng nhiều ý định trong một test khiến lỗi khó đọc.
-- **Dùng DI thật cho module test.** Mock container sẽ che giấu
-  các lỗi kết nối (wiring) mà môi trường production sẽ gặp phải.
-- **Dùng Application thật cho integration test.** Mock
-  vòng đời (lifecycle) sẽ che giấu các lỗi về thứ tự thực thi.
-- **Dùng transaction-rollback cho DB test.** Nhanh hơn và cô lập hơn. Không cần
-  mã dọn dẹp rườm rà.
-- **`processHandlers: false`** (tùy chọn kèm theo `disableGracefulShutdown: true`) trên `Application.create` của test
-  để bỏ qua việc cài đặt signal handler `SIGINT`/`SIGTERM`.
-- **Chạy test song song.** Vitest mặc định làm điều này — hãy giữ cho
-  các test độc lập (không dùng chung trạng thái module, không dùng chung dòng DB).
+- **Kiểm thử ở cấp độ thấp nhất có thể chứng minh được hành vi.** Với cùng một
+  phép kiểm chứng, unit test tốt hơn module test, và module test tốt hơn
+  integration test — với tốc độ nhanh hơn gấp 1000 lần.
+- **Một mục tiêu kiểm chứng cho mỗi ý định hành vi.** Có thể dùng nhiều `expect`,
+  nhưng gộp nhiều ý định vào một bài test sẽ khiến thông báo lỗi khó đọc.
+- **Dùng DI thật cho module test.** Việc mock container sẽ che khuất các lỗi
+  đấu nối (wiring) mà môi trường production chắc chắn sẽ gặp.
+- **Dùng Application thật cho integration test.** Việc mock vòng đời
+  (lifecycle) sẽ che khuất các lỗi thứ tự khởi tạo.
+- **Dùng rollback transaction cho DB test.** Nhanh hơn, cô lập tốt hơn và không
+  cần mã nguồn dọn dẹp rườm rà.
+- **`processHandlers: false`** (có thể kết hợp với `disableGracefulShutdown: true`) khi gọi `Application.create` trong test
+  để bỏ qua việc cài đặt trình xử lý tín hiệu `SIGINT`/`SIGTERM`.
+- **Chạy test song song.** Vitest bật tính năng này mặc định — hãy giữ các bài
+  test độc lập với nhau (không dùng chung trạng thái module, không dùng chung
+  dòng dữ liệu DB).
 
-## Các phản mẫu (Anti-patterns) {#anti-patterns}
+## Các phản mẫu cần tránh {#anti-patterns}
 
-- **Mock chính framework.** Mock `Application` hoặc
-  `Container` đồng nghĩa bạn không kiểm thử mã của mình — bạn đang
-  kiểm thử bản mock.
-- **Dùng sleep để chờ async.** Dùng fake timer của Vitest hoặc
-  `await someEvent` — `await delay(100)` là nguồn gốc của test chập chờn (flaky).
-- **Chỉ viết E2E.** E2E bắt được lỗi tích hợp nhưng làm chậm
-  vòng lặp phát triển. Hãy đẩy các assertion xuống thấp hơn trong kim tự tháp.
-- **Đặt file test cạnh `dist/`.** Test nên chạy từ
-  mã nguồn; test đã biên dịch dễ bị lệch pha.
+- **Mock framework.** Mock `Application` hoặc `Container` đồng nghĩa với việc
+  bạn không kiểm thử mã nguồn của mình — mà đang kiểm thử bản mock.
+- **Dùng sleep để chờ bất đồng bộ.** Hãy dùng fake timer của Vitest hoặc
+  `await someEvent` — `await delay(100)` là nguyên nhân hàng đầu gây test
+  chập chờn (flaky).
+- **Chỉ viết test E2E.** E2E bắt được lỗi tích hợp nhưng làm chậm vòng lặp
+  phát triển. Hãy đẩy các phép kiểm chứng xuống các tầng thấp hơn của kim tự tháp.
+- **Chạy tệp test trong `dist/`.** Test nên được chạy trực tiếp từ mã nguồn;
+  các bản test đã biên dịch dễ bị lệch pha với mã nguồn gốc.
 
 ## Xem thêm {#see-also}
 
-- [Tài liệu tham khảo package testing](./testing-package.md) — API của `@omnitron-dev/testing`
-- [Titan / Testing](../titan/testing/overview.md) — hướng dẫn ở cấp độ framework
-- [Titan / Testing / Modules](../titan/testing/modules.md) — công thức mock theo từng module
+- [Tham chiếu gói testing](./testing-package.md) — API của `@omnitron-dev/testing`
+- [Titan / Kiểm thử](../titan/testing/overview.md) — hướng dẫn ở cấp độ framework
+- [Titan / Kiểm thử / Các module](../titan/testing/modules.md) — công thức mock theo từng module
 - [Kiểm thử Netron React](../frontend/netron/testing.md) — `TestNetronProvider`

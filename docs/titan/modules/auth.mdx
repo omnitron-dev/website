@@ -163,6 +163,9 @@ Async config via `forRootAsync(...)`; `AuthModule` is exported as an alias for
 ### Async configuration {#async-configuration}
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
 TitanAuthModule.forRootAsync({
   imports:    [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -170,7 +173,7 @@ TitanAuthModule.forRootAsync({
     jwtSecret: config.get('auth.jwtSecret'),
     issuer:    config.get('auth.issuer'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -187,7 +190,7 @@ TitanAuthModule.forRootAsync({
 | `serviceKey`        | `string` — service-level API key      | —             |
 | `anonKey`           | `string` — anonymous API key          | —             |
 | `verificationKeys`  | `Record<string, string>` — kid → secret registry for HS256 rotation | — |
-| `requireKid`        | `boolean` — reject HS256 tokens without `kid` header | `false` |
+| `requireKid`        | `boolean` — reject HS256 tokens without `kid` header (applies only when `verificationKeys` is non-empty) | `false` |
 | `defaultTenantId`   | `string`                              | `'default'`   |
 | `cacheEnabled`      | `boolean`                             | `true`        |
 | `cacheMaxSize`      | `number`                              | `1_000`       |
@@ -225,13 +228,22 @@ class AdminService {
 
 ### Signed URLs {#signed-urls}
 
+`createSignedToken` and `verifySignedToken` are declared on `ISignedUrlService`
+(injected via `SIGNED_URL_SERVICE_TOKEN`; also implemented on the concrete
+`JWTService` class, though not on `IJWTService`):
+
 | Method                                            | Returns               |
 | ------------------------------------------------- | --------------------- |
 | `createSignedToken(payload, expiresInSeconds)`    | `Promise<string>`     |
 | `verifySignedToken(token)`                        | `Promise<ISignedTokenPayload>` |
 
 ```typescript
-const token = await this.jwt.createSignedToken(
+import { Inject } from '@omnitron-dev/titan';
+import { SIGNED_URL_SERVICE_TOKEN, type ISignedUrlService } from '@omnitron-dev/titan-auth';
+
+// Inject SIGNED_URL_SERVICE_TOKEN (or concrete JWTService):
+// constructor(@Inject(SIGNED_URL_SERVICE_TOKEN) private readonly signedUrls: ISignedUrlService) {}
+const token = await this.signedUrls.createSignedToken(
   {
     resourceId: bucketId,
     resourcePath: fileId,
@@ -357,7 +369,7 @@ async deleteUser(request: IRequestLike, userId: string) {
 | ---------------- | ---------- | --------------- |
 | `roles`          | `string[]` | —               |
 | `allowAnonymous` | `boolean`  | `false`         |
-| `message`        | `string`   | (default 401)   |
+| `message`        | `string`   | `'Insufficient permissions'` (403 role-mismatch only; does not customize 401 unauthenticated responses) |
 
 The decorator looks up the middleware on the instance under
 `__authMiddleware__`; inject it there. It requires a request-like `{ headers }`
@@ -400,7 +412,8 @@ Resolution order on verify:
 2. HS256 with `kid` header → look up `verificationKeys`. Unknown
    `kid` rejects.
 3. HS256 without `kid` → legacy single-secret path, unless
-   `requireKid: true`.
+   `verificationKeys` is non-empty **and** `requireKid: true` (when
+   `verificationKeys` is omitted or empty, `requireKid` is not evaluated).
 
 After every active token has expired, drop the retired key from
 `verificationKeys` to complete the rotation.

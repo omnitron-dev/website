@@ -212,9 +212,14 @@ group exports a factory:
 
 ```typescript
 // apps/omnitron/src/mcp/tool-groups/my-tools.ts
+import type { DaemonClient } from '../../daemon/daemon-client.js';
 import type { IMcpToolDef } from '../types.js';
 
-export function createMyTools(daemonClient: any): IMcpToolDef[] {
+interface IMyService {
+  someMethod(input: { target: string }): Promise<unknown>;
+}
+
+export function createMyTools(client: DaemonClient): IMcpToolDef[] {
   return [{
     name: 'mything.do',
     description: 'Do the thing. Use when X.',
@@ -228,7 +233,8 @@ export function createMyTools(daemonClient: any): IMcpToolDef[] {
     // Return a raw value — the bridge wraps it into the
     // MCP { content: [{ type: 'text', text }] } envelope for you.
     handler: async ({ target }) => {
-      return daemonClient.someService.someMethod({ target });
+      const svc = await client.service<IMyService>('OmnitronMyService');
+      return svc.someMethod({ target: String(target) });
     },
   }];
 }
@@ -241,9 +247,11 @@ bridge.registerTools(createMyTools(daemonClient));
 ```
 
 The tool definition interface is `IMcpToolDef` (in
-`apps/omnitron/src/mcp/types.ts`); the existing group factories
-(`createKbTools`, `createAppsTools`, …) all take the relevant
-client/service as a loosely-typed `any`. Handlers return a raw
+`apps/omnitron/src/mcp/types.ts`). The daemon tool-group factories
+(`createAppsTools`, `createInfraTools`, `createMonitoringTools`,
+`createManagementTools`) take a typed `DaemonClient` and resolve target RPC
+services via `await client.service<T>(serviceName)` (only `createKbTools` takes
+a loosely-typed `kbService: any`). Handlers return a raw
 object or string — `McpBridge` `JSON.stringify`s it and wraps it
 in the `{ content: [...] }` envelope; don't build that envelope
 yourself or you'll double-encode.

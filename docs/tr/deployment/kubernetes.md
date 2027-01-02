@@ -3,17 +3,15 @@ sidebar_position: 3
 id: "tr/deployment/kubernetes"
 slug: "/tr/docs/deployment/kubernetes"
 title: "Kubernetes Dağıtımı"
-description: "Üretim düzeyinde Kubernetes dağıtım kalıpları."
+description: "Üretim ortamı düzeyinde Kubernetes dağıtım kalıpları."
 locale: "tr"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "ffee7765b56b37b4"
+canonicalSha256: "fa9aae4b9f3dd4b7"
 ---
 
-# Kubernetes {#kubernetes}
+# Kubernetes Dağıtımı {#kubernetes}
 
-Ölçeklenebilir üretim ortamları için. Temel kalıp: her Titan uygulaması
-için bir Deployment, daemon için (kalıcı durumuyla birlikte) bir
-StatefulSet ve ayrı kümeler olarak yönetilen Postgres + Redis.
+Ölçekli üretim ortamları için. Temel kalıp: her Titan uygulaması için bir Deployment, daemon için (kalıcı durumuyla birlikte) bir StatefulSet ve ayrı kümeler olarak yönetilen Postgres + Redis.
 
 ## Topoloji {#topology}
 
@@ -45,16 +43,16 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-Kubernetes'te geçerli iki kalıp vardır:
+Kubernetes'te iki geçerli kalıp vardır:
 
-| Kalıp | Ne zaman |
+| Kalıp | Ne Zaman |
 | ------- | ---- |
-| **Pod başına daemon** (Omnitron, pod içindeki uygulamaları denetler) | Küçük kümeler; pod başına bir veya iki servis |
-| **Uygulamaları K8s denetler** (Omnitron yalnızca kontrol düzlemidir) | Büyük kümeler; her Titan uygulaması için bir Deployment; kontrol/inceleme için ayrı bir StatefulSet olarak Omnitron daemon |
+| **Pod başına daemon** (Omnitron pod içindeki uygulamaları denetler) | Küçük kümeler; pod başına bir veya iki servis |
+| **Uygulamaları K8s denetler** (Omnitron yalnızca kontrol düzlemidir) | Büyük kümeler; her Titan uygulaması için bir Deployment; kontrol/inceleme için ayrı bir StatefulSet olarak Omnitron daemon'ı |
 
-Bu sayfa, üretim ortamı varsayılanı olan 2. kalıbı ele alır.
+Bu sayfa üretim varsayılanı olan 2. kalıbı ele alır.
 
-## Uygulama başına Deployment {#per-app-deployment}
+## Uygulama Başına Deployment {#per-app-deployment}
 
 ```yaml
 # k8s/api/deployment.yaml
@@ -122,30 +120,21 @@ spec:
     - { name: http, port: 80, targetPort: http }
 ```
 
-### Probları anlama {#understand-the-probes}
+### Probe'ları Anlama {#understand-the-probes}
 
-Örnek, her üç prob için de Netron HTTP `GET /health` uç noktasını kullanır. Bu
-uç nokta, aktarım katmanının çevrimiçi olup olmadığını kontrol eder. Trafiğe
-hizmet vermek için bir veritabanı veya Redis zorunluysa, `customRoutes`
-üzerinden bir uygulama hazırlık (readiness) işleyicisi sunun ve `readinessProbe`
-ayarını bu işleyiciye yönlendirin. İşleyicinin gerekli bağımlılıkları kontrol
-etmesini ve bunlar erişilemez durumdayken başarısız bir HTTP durum kodu
-döndürmesini sağlayın.
+Bu örnekte her üç probe için de Netron HTTP `GET /health` uç noktası kullanılır. Bu uç nokta aktarım katmanının çevrimiçi olup olmadığını kontrol eder. Trafiğe hizmet verebilmek için bir veritabanı veya Redis gerekiyorsa, `customRoutes` aracılığıyla bir uygulama hazırlık (readiness) işleyicisi sunun ve `readinessProbe` ayarını bu işleyiciye yönlendirin. İşleyicinin gerekli bağımlılıkları kontrol etmesini ve bunlar kullanılamadığında başarısız bir HTTP durum kodu döndürmesini sağlayın.
 
-| Prob | Ne kontrol edileceğine karar verin |
+| Probe | Ne kontrol edileceğine karar verin |
 | --- | --- |
-| Startup | Diğer problar devralmadan önce soğuk başlatma (cold start) için yeterli süre tanıyın |
-| Liveness | Sürecin kendisinin hâlâ isteklere yanıt verip veremediğini kontrol edin |
+| Startup | Diğer probe'lar devralmadan önce soğuk başlangıç (cold start) için yeterli süre tanıyın |
+| Liveness | Sürecin kendisinin hâlâ isteklere yanıt verebildiğini kontrol edin |
 | Readiness | Bu replikanın şu anda normal trafiği kabul edip edemeyeceğini kontrol edin |
 
-Sonlandırma ek süresini (termination grace period) hem `preStop` kancası hem
-de uygulama kapatma süresi için uygun şekilde boyutlandırın. İşlemdeki
-isteklerle (in-flight requests) gerçek bir dağıtımı (rollout) ölçümleyin.
+Sonlandırma ek süresini hem `preStop` kancası hem de uygulamanın kapanışı için uygun şekilde boyutlandırın. Devam eden isteklerle gerçek bir güncelleme dağıtımını (rollout) ölçün.
 
-## StatefulSet olarak Omnitron daemon {#omnitron-daemon-as-statefulset}
+## StatefulSet Olarak Omnitron Daemon'ı {#omnitron-daemon-as-statefulset}
 
-Daemon'ın kalıcı duruma (`~/.omnitron/`) ve kararlı bir kimliğe ihtiyacı
-vardır:
+Daemon kalıcı bir duruma (`~/.omnitron/`) ve kararlı bir kimliğe ihtiyaç duyar:
 
 ```yaml
 # k8s/daemon/statefulset.yaml
@@ -166,15 +155,19 @@ spec:
       containers:
         - name: omnitron
           image: registry.example.com/platform-omnitron:v1.4.2
+          args: ['omnitron', 'up', '--foreground', '--master', '--no-infra']
           ports:
-            - { name: tcp,     containerPort: 9700 }   # fleet RPC
-            - { name: http,    containerPort: 9801 }   # Netron HTTP RPC
-            - { name: ws,      containerPort: 9802 }   # Netron WebSocket
-            - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
+            - { name: tcp,  containerPort: 9700 }      # fleet RPC
+            - { name: http, containerPort: 9801 }      # Netron HTTP RPC
+            - { name: ws,   containerPort: 9802 }      # Netron WebSocket
           env:
             # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
             - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
+            # Master control-plane PostgreSQL (required when not provisioning local Docker pg).
+            - name: OMNITRON_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: omnitron-secrets, key: database-url }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
           resources:
@@ -195,18 +188,12 @@ metadata:
 spec:
   selector: { app: omnitron }
   ports:
-    - { name: tcp,     port: 9700, targetPort: tcp }
-    - { name: http,    port: 9801, targetPort: http }
-    - { name: ws,      port: 9802, targetPort: ws }
-    - { name: metrics, port: 9803, targetPort: metrics }
+    - { name: tcp,  port: 9700, targetPort: tcp }
+    - { name: http, port: 9801, targetPort: http }
+    - { name: ws,   port: 9802, targetPort: ws }
 ```
 
-Daemon, Console arayüzünü doğrudan **sunmaz** — bunu ayrı
-[`webapp` Deployment](#webapp-deployment) bileşeni üstlenir (`9801`/`9802`
-portları üzerinden daemon'a proxy yapan bir nginx konteyneri). Operatörler
-daemon'ın RPC uç noktasına doğrudan ulaşmak için
-`kubectl port-forward svc/omnitron 9801` komutunu kullanabilir; Console'u
-açmak için ise bunun yerine `webapp` servisine port yönlendirmesi yapmalıdır.
+`--master --no-infra --foreground` bayraklarını `OMNITRON_DATABASE_URL` ile birlikte geçirmek, yeni bir PVC üzerinde etkileşimli ilk çalıştırma çıkışını ve yerel Docker sağlamasını önler. Varsayılan olarak daemon `9700`, `9801` ve `9802` portlarını `127.0.0.1` adresine bağlar; podlar arası trafiğin (örneğin `webapp` veya filo worker'ları) `svc/omnitron` servisine erişebilmesinden önce, önceden oluşturulmuş yönetici parolasını değiştirin ve `$OMNITRON_HOME/config.json` dosyasında `"host": "0.0.0.0"` ayarını yapın. Daemon, Console arayüzünü doğrudan **sunmaz** — bu görev ayrı [`webapp` Deployment](#webapp-deployment) bileşenine (daemon'ın `9801`/`9802` portlarına vekalet eden bir nginx konteyneri) aittir. Daemon'ın RPC'sine doğrudan erişmek için operatörler `kubectl port-forward svc/omnitron 9801` komutunu kullanabilir; Console'u açmak içinse bunun yerine `webapp` servisini yönlendirin.
 
 ## Ingress {#ingress}
 
@@ -236,9 +223,7 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-İki alan adı (host) — biri API (Titan uygulamaları), diğeri ise Console
-web uygulaması için (daemon'a **değil**, nginx tarafından sunulan
-[`webapp` Deployment](#webapp-deployment) bileşenine).
+İki ana bilgisayar adı — biri API (Titan uygulamaları) için, diğeri Console web uygulaması (daemon **değil**, nginx tarafından sunulan [`webapp` Deployment](#webapp-deployment)) için.
 
 ## Gizli Bilgiler (Secrets) {#secrets}
 
@@ -259,9 +244,10 @@ stringData:
 Üretim seçenekleri:
 
 - **Sealed Secrets** (Bitnami): şifrelenmiş gizli bilgileri git'e işleyin.
-- **External Secrets Operator**: AWS Secrets Manager / GCP Secret Manager /
-  Vault üzerinden senkronize edin.
-- **Pod düzeyinde secret manager bağlama** (ör. AWS Secrets Store CSI Driver).
+- **External Secrets Operator**: AWS Secrets Manager /
+  GCP Secret Manager / Vault üzerinden eşitleyin.
+- **Pod düzeyinde gizli bilgi yöneticisi bağlaması** (ör. AWS Secrets Store CSI
+  Driver).
 
 ## HorizontalPodAutoscaler {#horizontalpodautoscaler}
 
@@ -285,9 +271,7 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-`titan-pm`'in kendi otomatik ölçekleyicisi bir süreç içindeki worker havuzu
-düzeyinde çalışır; HPA ise pod düzeyinde çalışır. İkisini birden kullanın —
-podlar arası ölçekleme için HPA, workerlar arası ölçekleme için `titan-pm`.
+`titan-pm`'nin kendi otomatik ölçekleyicisi bir süreç içinde worker havuzu düzeyinde çalışır; HPA ise pod düzeyinde çalışır. Her ikisini de kullanın — podlar arası ölçekleme için HPA, worker'lar arası ölçekleme için `titan-pm`.
 
 ## PodDisruptionBudget {#poddisruptionbudget}
 
@@ -303,8 +287,7 @@ spec:
     matchLabels: { app: api }
 ```
 
-Planlı kesintiler (düğüm boşaltma, küme yükseltmeleri) sırasında en az 2 podun
-ayakta kalmasını sağlar.
+İsteğe bağlı kesintiler (düğüm boşaltmaları, küme yükseltmeleri) sırasında en az 2 podun ayakta kalmasını sağlar.
 
 ## NetworkPolicy {#networkpolicy}
 
@@ -332,10 +315,9 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Yalnızca nginx ingress denetleyicisinden gelen trafiğe (ingress) izin verin;
-giden trafiği (egress) ad alanı içi (in-namespace) + DNS ile sınırlandırın.
+Yalnızca nginx ingress denetleyicisinden gelen trafiğe izin verin; giden trafiği ad alanı (namespace) içi ve DNS ile sınırlandırın.
 
-## Sıralı güncellemeler (Rolling updates) {#rolling-updates}
+## Sıralı Güncellemeler {#rolling-updates}
 
 ```yaml
 spec:
@@ -346,16 +328,13 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` değeri, dağıtım (rollout) boyunca kapasiteyi %100'de
-tutar. `maxSurge: 1` yeni bir pod ekler, hazır olmasını bekler ve ardından
-eski podlardan birini sonlandırır.
+`maxUnavailable: 0` güncelleme dağıtımı boyunca kapasiteyi %100'de tutar. `maxSurge: 1` bir yeni pod ekler, hazır duruma gelmesini bekler ve ardından eski bir podu sonlandırır.
 
-Yüksek iş hacmine sahip uygulamalar için daha hızlı dağıtımlar adına
-`maxSurge: 25%` değerini ayarlayın.
+Yüksek aktarım hızlı uygulamalar için daha hızlı dağıtımlar amacıyla `maxSurge: 25%` değerini ayarlayın.
 
-## Veritabanı geçişleri (migrations) {#database-migrations}
+## Veritabanı Migrasyonları {#database-migrations}
 
-Bir initContainer veya dağıtım öncesi (pre-deploy) Job olarak çalıştırın:
+Bir initContainer veya dağıtım öncesi Job olarak çalıştırın:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -377,12 +356,9 @@ spec:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Daemon olmadan konteynerleştirilmiş dağıtım öncesi Job'lar için tek başına
-çalışan `omnitron migrate up --config <file>` komutunu kullanın
-(`omnitron infra migrate`, `--stack` ve `--review` ile canlı bir daemon
-yığınını hedefler). Helm pre-install / pre-upgrade kancası olarak bağlayın.
+Daemon olmayan konteyner tabanlı dağıtım öncesi Job'lar için bağımsız `omnitron migrate up --config <file>` komutunu kullanın (`omnitron infra migrate` ise `--stack` ve `--review` ile çalışan bir daemon yığınını hedefler). Bunu bir Helm pre-install / pre-upgrade kancası olarak bağlayın.
 
-## Webapp dağıtımı {#webapp-deployment}
+## Webapp Dağıtımı {#webapp-deployment}
 
 Bir nginx konteyneri arkasında statik varlıklar:
 
@@ -402,67 +378,36 @@ spec:
           # Built static; nginx serves it
 ```
 
-Bu yapı, `omnitron webapp` komutunun tek bir ana makinede yaptığı işi
-yansıtır: derlenmiş Console SPA'sını `/usr/share/nginx/html` dizininden sunan
-ve `/netron/`, `/ws`, `/api/health`, `/api/metrics` yollarını daemon'a proxy
-eden bir `nginx:alpine` konteyneri. Kubernetes'te upstream adresini
-`host.docker.internal` yerine `omnitron` Servisine (`9801` HTTP, `9802` WS)
-yönlendirin.
+Bu yapı `omnitron webapp` komutunun tek bir ana makinede yaptığını yansıtır: derlenmiş Console SPA'sını `/usr/share/nginx/html` dizininden sunan ve `/netron/`, `/ws`, `/api/health`, `/api/metrics` yollarını daemon'a vekalet eden bir `nginx:alpine` konteyneri. Kubernetes'te upstream hedefini `host.docker.internal` yerine `omnitron` Service'ine (`9801` HTTP, `9802` WS) yönlendirin (önceden oluşturulmuş yönetici parolasını değiştirdikten sonra `$OMNITRON_HOME/config.json` içinde `"host": "0.0.0.0"` yapılandırıldığında).
 
 ## Gözlemlenebilirlik {#observability}
 
-- **Günlükler (Logs)** → stdout → küme günlük toplayıcısı (Loki / Datadog /
+- **Günlükler** → stdout → küme günlük toplayıcısı (Loki / Datadog /
   ELK).
-- **Metrikler (Metrics)** → uygulama başına göstergeleri (gauges) toplayan
-  **daemon'ın** `9803` portundaki Prometheus uç noktasını (`/metrics`)
-  kazıyın (scrape):
-  ```yaml
-  # On the omnitron StatefulSet pod template:
-  annotations:
-    prometheus.io/scrape: 'true'
-    prometheus.io/port:   '9803'
-    prometheus.io/path:   '/metrics'
-  ```
-  Uygulama başına HTTP aktarım portunda da (ör. `3001`) bir `/metrics` rotası
-  vardır, ancak bu rota **JSON aktarım istatistikleri döndürür ve bearer-token
-  ile korunur** — Prometheus exposition metni değildir, bu nedenle kazıma
-  yapılandırmasını buraya yönlendirmeyin. Prometheus farklı bir makinede
-  çalışıyorsa daemon metrik portunu `0.0.0.0` adresine bağlayın ve bir bearer
-  token belirleyin.
-- **İzler (Traces)** → DaemonSet olarak OTel collector; uygulamalar izleri
-  (`titan-telemetry-relay` aracılığıyla) buraya dışa aktarır.
-- **Uyarılar (Alerts)** → `OmnitronAlerts` + PrometheusRules.
+- **Metrikler** → **daemon'ın** `9803` portundaki Prometheus uç noktası (`/metrics`) uygulama bazlı göstergeleri toplar, ancak `v0.4.48` sürümünde bind-host veya bearer-token seçeneği olmaksızın geri döngü adresine (`127.0.0.1`) sabit kodlanmıştır. Bunu küme Prometheus'undan toplamak için aynı pod içinde bir scrape/proxy yan konteyneri çalıştırın (veya kimliği doğrulanmış Netron RPC üzerinden `OmnitronMetrics` sorgulayın). Uygulama başına HTTP aktarım portunda (ör. `3001`) da bir `/metrics` rotası vardır, ancak bu rota **JSON aktarım istatistikleri döndürür ve bearer-token ile korunur** — Prometheus exposition metni değildir, bu nedenle scrape yapılandırmanızı buraya yönlendirmeyin.
+- **İzler** → DaemonSet olarak OTel toplayıcısı; uygulamalar bir OpenTelemetry SDK/dışa aktarıcısı aracılığıyla span'leri dışa aktarır (günlükler, metrikler, olaylar, sağlık durumu ve uyarılar için `titan-telemetry-relay` kullanın).
+- **Uyarılar** → `OmnitronAlerts` + PrometheusRules.
 
-## Felaket kurtarma {#disaster-recovery}
+## Felaket Kurtarma {#disaster-recovery}
 
 Yedekleme öncelikleri:
 
-1. **Postgres** — yönetilen anlık görüntüler (snapshots) + WAL arşivleme.
-2. **Omnitron daemon durumu** (`omnitron-data` PVC) — düzenli olarak anlık
-   görüntü alın; çalışma süresi çubuğu (uptime-bar) geçmişi için daemon'ın
-   ayakta kalması önemlidir.
-3. **Gizli Bilgiler (Secrets)** — secret manager'ın kendisi üzerinden
-   yedeklenir.
+1. **Postgres** — yönetilen anlık görüntüler + WAL arşivleme.
+2. **Omnitron daemon durumu** (`omnitron-data` PVC) — düzenli olarak anlık görüntü alın; çalışma süresi çubuğu (uptime-bar) geçmişi için daemon'ın korunması önemlidir.
+3. **Secrets** — gizli bilgi yöneticisinin kendisi aracılığıyla yedeklenir.
 
-**Yıkıcı (felaket düzeyinde)** kayba yol açacak tek veri Postgres verisidir.
-Diğer her şey yeniden oluşturulabilir.
+Yalnızca Postgres verisi **felaket düzeyinde** bir kayıptır. Diğer her şey yeniden oluşturulabilir.
 
-## Maliyet tasarrufu ipuçları {#cost-savings-tips}
+## Maliyet Tasarrufu İpuçları {#cost-savings-tips}
 
-- Worker havuzları için **Spot / preemptible** örnekler; daemon için
-  on-demand örnekler kullanın.
-- **Bellek isteklerini (requests) limitlere eşit tutun (asla limitlerden
-  büyük olmasın), CPU limitlerini ise isteklerin üzerinde belirleyin**: bu,
-  bin-packing sırasında CPU patlamalarına (burst) izin verirken OOM-kill
-  sürprizlerini önler (Kubernetes, `requests.memory` değeri `limits.memory`
-  değerini aşan Podları reddeder).
-- Uygulama başına değil, **küme başına bir daemon** çalıştırın.
-- Redis atlamalarından (hops) kaçınmak için okuma ağırlıklı uygulamalarda
-  **yalnızca `titan-cache` L1** kullanın.
+- Worker havuzları için **Spot / preemptible**; daemon için isteğe bağlı (on-demand) düğümler.
+- **Bellek istekleri sınırlara eşit (asla sınırlardan büyük olmamalı), CPU sınırları isteklerin üzerinde**: OOM-kill sürprizlerini önlerken bin-packing sırasında CPU'nun ani artış yapmasına olanak tanır (Kubernetes, `requests.memory` değeri `limits.memory` değerini aşan Pod'ları reddeder).
+- Uygulama başına değil, **küme başına bir daemon**.
+- Okuma ağırlıklı uygulamalar için Redis atlamalarından kaçınmak amacıyla **yalnızca `titan-cache` L1**.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca Bakınız {#see-also}
 
 - [Dağıtıma genel bakış](./index.md)
 - [PaaS](./paas.md) — daha küçük kurulumlar için
-- [Cluster + Fleet](./../omnitron/cluster.md) — çoklu küme kalıpları
+- [Küme + Filo](./../omnitron/cluster.md) — çoklu küme kalıpları
 - [Gözlemlenebilirlik](./../omnitron/observability.md)

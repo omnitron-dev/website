@@ -106,6 +106,9 @@ container under per-repo tokens, and ensures decorator-driven plugins
 ### Async configuration {#async-configuration}
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
+import { TitanDatabaseModule } from '@omnitron-dev/titan-database';
+
 TitanDatabaseModule.forRootAsync({
   imports:    [ConfigModule],
   useFactory: (config: ConfigService) => ({
@@ -115,7 +118,7 @@ TitanDatabaseModule.forRootAsync({
       pool:       config.get('database.pool'),
     },
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -283,7 +286,7 @@ repairs the schema automatically.
 | ----------------------- | -------------------------------------------------------------------- |
 | `connection`            | `DatabaseConnection` — single connection                             |
 | `connections`           | `Record<string, DatabaseConnection>` — multiple named                |
-| `kysera`                | `{ core?, repository?, plugins? }` — Kysera integration config       |
+| `kysera`                | `{ core?, repository?, plugins? }` — Kysera integration config (`kysera.repository` is `NOT IMPLEMENTED` in `v0.4.48`) |
 | `plugins`               | `PluginsConfiguration` — global soft-delete / timestamps / audit     |
 | `isGlobal`              | `boolean` — register module globally                                 |
 | `rls`                   | `{ enabled, activation?, maxBulkRowChecks? }` — Row-Level Security integration |
@@ -370,7 +373,12 @@ export class UsersRepository extends TransactionAwareRepository<Database, 'users
 ## `DatabaseManager` {#databasemanager}
 
 ```typescript
-import { DATABASE_MANAGER, type IDatabaseManager, runInTransaction } from '@omnitron-dev/titan-database';
+import {
+  DATABASE_MANAGER,
+  type IDatabaseManager,
+  runInTransaction,
+  getExecutor,
+} from '@omnitron-dev/titan-database';
 
 interface AppDB {
   users: { id: number; email: string };
@@ -386,7 +394,9 @@ class ReportsService {
     // Without one it is Kysely<unknown>, which accepts no table name.
     const conn = await this.db.getConnection<AppDB>();
     return runInTransaction(conn, async () => {
-      const users = await conn.selectFrom('users').selectAll().execute();
+      // Resolve the active ALS transaction via getExecutor(conn) — querying `conn`
+      // directly runs against the base pool outside the transaction.
+      const users = await getExecutor(conn).selectFrom('users').selectAll().execute();
       return users;
     });
   }
@@ -396,8 +406,8 @@ class ReportsService {
 | Method                                          | Purpose                                              |
 | ----------------------------------------------- | ---------------------------------------------------- |
 | `getConnection(name?)`                          | `async` — named or default plugin-aware `Kysely<unknown>` |
-| `getExecutor(name?, plugins?)`                  | `async` — plugin-aware Kysera executor               |
-| `getPool(name?)` / `getPoolMetrics(name?)`      | Raw driver pool / pool stats                         |
+| `getExecutor(name?, plugins?)`                  | `async` — plugin-aware Kysera executor (concrete `DatabaseManager` only; not on `IDatabaseManager`) |
+| `getPool(name?)` / `getPoolMetrics(name?)`      | Raw driver pool / pool stats (`getPoolMetrics` is on concrete `DatabaseManager` only) |
 | `isConnected(name?)` / `getConnectionNames()`   | Connection state / registered names                  |
 | `close(name?)` / `closeAll()`                   | Async cleanup of one / every connection (on shutdown) |
 
@@ -447,7 +457,7 @@ import { Repository, SoftDelete, Timestamps, Audit, Migration }
 
 | Decorator                              | Effect                                                     |
 | -------------------------------------- | ---------------------------------------------------------- |
-| `@Repository(table \| config)`         | Mark a class as a repository; config: `{ table, connection?, softDelete?, timestamps?, audit?, schema?, validate?, plugins? }` (RLS is configured separately via `@Policy`) |
+| `@Repository(table \| config)`         | Mark a class as a repository; config: `{ table, connection?, softDelete?, timestamps?, audit? }` (`schema?`, `createSchema?`, `updateSchema?`, `validate?`, `plugins?`, and `mapRow?` are declared as `NOT IMPLEMENTED` in `v0.4.48`; RLS is configured separately via `@Policy`) |
 | `@SoftDelete({ column?, includeDeleted?, tables? })` | Soft-delete behaviour — column defaults to `'deletedAt'` |
 | `@Timestamps({ createdAt?, updatedAt? })` | Auto-managed timestamp columns                          |
 | `@Audit({ table?, captureOldValues?, captureNewValues? })` | Row-level audit logging                  |
@@ -474,12 +484,12 @@ Example:
 @Policy({ skipFor: ['admin'] })
 class OrdersRepository extends TransactionAwareRepository<Database, 'orders'> {
   @Filter({ operations: ['select'] })
-  tenantFilter(ctx: ExecutionContext) {
-    return { tenant_id: ctx.tenantId };
+  tenantFilter(ctx: RLSContext) {
+    return { tenant_id: ctx.auth.tenantId };
   }
 
   @Allow({ operations: ['insert', 'update'] })
-  ownerWrite(ctx: ExecutionContext, row: Row) {
+  ownerWrite(ctx: RLSContext, row: Row) {
     return row.user_id === ctx.auth.userId;
   }
 }
@@ -756,8 +766,9 @@ the module options as above.
 - **Manual transaction threading.** Don't pass `tx` as a parameter
   through every layer. Use `runInTransaction`; repository calls
   pick up the transaction from the async context.
-- **Naked DELETE on soft-delete tables.** Use the repo's `delete()`
-  — the plugin transforms it into an UPDATE setting `deleted_at`.
+- **Naked DELETE or `repo.delete()` on soft-delete tables.** `repo.delete(id)`
+  explicitly bypasses the soft-delete plugin and executes a permanent SQL
+  `DELETE` — always call `repo.softDelete(id)` on soft-delete repositories.
 - **Relying on `migrationsPath` or `autoMigrate` to run migrations at boot.**
   Both fields are unimplemented on `DatabaseConnection` / `DatabaseModuleOptions` —
   register migrations explicitly and run them via `@omnitron-dev/omnitron/migration`

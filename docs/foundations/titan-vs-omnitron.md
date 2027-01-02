@@ -157,7 +157,7 @@ Adds, **on top of** what Titan already gives you:
 | **Supervision** | In resident mode, the owner manages applications and the guardian supervises the backend. [Role boundaries](../omnitron/architecture.md#component-map) |
 | **Multi-app lifecycle** | `omnitron up` starts a fleet of Titan apps with declarative ordering (`dependsOn`) |
 | **75+ CLI subcommands** | `omnitron start/stop/restart/reload/logs/metrics/inspect/exec/scale/...` for any app |
-| **Web console (Omnitron Console)** | React + Vite + Prism UI: dashboards, logs, metrics, traces, fleet view, MCP — at `http://localhost:9800` |
+| **Web console (Omnitron Console)** | React + Vite + Prism UI: dashboards, logs, metrics, traces, fleet view, Agent Studio, flows, deployments, backups — at `http://localhost:9800` |
 | **20+ management RPC services** | `OmnitronDaemon`, `OmnitronAuth`, `OmnitronDeploy`, `OmnitronFleet`, `OmnitronSecrets`, `OmnitronBackups`, `OmnitronPipelines`, `OmnitronKubernetes`, `OmnitronLogs`, `OmnitronTraces`, `OmnitronHealth`, `OmnitronAlerts`, `OmnitronNodes`, ... |
 | **Declarative infrastructure** | `omnitronConfig` per app declares Postgres/Redis/S3/custom-daemons; reconciler provisions via Docker (dev) or bare-metal hooks (prod) |
 | **Project + Stack model** | Many projects × many environments (dev/staging/prod) supervised side-by-side |
@@ -172,7 +172,7 @@ Adds, **on top of** what Titan already gives you:
 | **CI/CD pipelines** | First-class pipeline definition + execution |
 | **Kubernetes integration** | `omnitron k8s pods/deploy scale` from the same CLI |
 | **Node inventory + health monitor** | SSH-based health checks, 90-day uptime bars |
-| **MCP server for AI agents** | `omnitron kb mcp` exposes 60 typed tools (49 daemon tools + 11 KB tools) to agents |
+| **MCP server for AI agents** | `omnitron kb mcp` exposes 62 typed tools (51 daemon tools + 11 KB tools) to agents |
 | **Knowledge base** | Hybrid full-text + semantic search of the codebase |
 | **API gateway** | Optional OpenResty gateway with Lua maintenance mode |
 | **Tor hidden services** | Optional `.onion` exposure for operator surfaces |

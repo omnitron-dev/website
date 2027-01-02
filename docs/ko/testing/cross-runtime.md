@@ -3,15 +3,15 @@ sidebar_position: 4
 id: "ko/testing/cross-runtime"
 slug: "/ko/docs/testing/cross-runtime"
 title: "크로스 런타임 테스트"
-description: "하나의 테스트 소스를 수정 없이 Node, Bun, Deno에서 실행합니다."
+description: "수정 없이 Node, Bun, Deno에서 동일하게 실행되는 단일 테스트 소스."
 locale: "ko"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "e9d61808011cf27d"
+canonicalSha256: "4e18ae13042bf415"
 ---
 
 # 크로스 런타임 테스트 {#cross-runtime-testing}
 
-플랫폼의 유틸리티 패키지(`common`, `cuid`, `eventemitter`, `msgpack`)와 Titan 자체는 세 가지 런타임을 대상으로 합니다:
+핵심 유틸리티 패키지(`common`, `eventemitter`, `msgpack`)와 Titan 자체는 여러 런타임을 대상으로 합니다(`common`, `eventemitter`, `titan`은 Node 22+, Bun 1.2+, Deno 2.x 지원, `msgpack`는 Vitest + Bun 지원):
 
 | 런타임 | 테스트 러너 |
 | ------- | ----------- |
@@ -19,17 +19,17 @@ canonicalSha256: "e9d61808011cf27d"
 | Bun 1.x | `bun test` (vitest 호환) |
 | Deno 2.x | `Deno.test` |
 
-`@omnitron-dev/testing`의 런타임 어댑터를 통해 작성하면 동일한 테스트 소스가 세 런타임 모두에서 실행됩니다.
+`@omnitron-dev/testing`의 런타임 어댑터를 통해 작성하면 세 런타임 모두에서 동일한 테스트 소스를 실행할 수 있습니다.
 
-## 필요한 이유 {#why-bother}
+## 크로스 런타임 테스트가 필요한 이유 {#why-bother}
 
 | 이유 | 적용 대상 |
 | --- | ---- |
-| TS 기능(데코레이터, 최상위 await, ESM 해석)의 **런타임 간 차이 포착** | 라이브러리 작성자 |
-| Node 전용 가정 없이 **Bun 전용 성능 경로 검증** | 성능이 중요한 코드 |
-| 암묵적인 파일/네트워크 접근을 드러내기 위해 **Deno의 권한 모델에서 실행** | 보안이 중요한 코드 |
+| **런타임 간 차이 포착** (데코레이터, top-level await, ESM 해석 등 TS 기능) | 라이브러리 작성자 |
+| **Node 전용 가정 없이 Bun 특화 성능 경로 검증** | 성능이 중요한 코드 |
+| **Deno의 권한 모델에서 실행하여** 암묵적인 파일/네트워크 접근 노출 | 보안이 중요한 코드 |
 
-애플리케이션 코드(Node에서만 실행되는 Titan 앱)의 경우 단일 런타임으로 충분합니다. 세 런타임 모두에서 소비되는 **라이브러리**의 경우 크로스 런타임 테스트 계층이 안전망 역할을 합니다.
+애플리케이션 코드(예: Node에서만 실행되는 Titan 앱)는 단일 런타임으로 충분합니다. 반면 세 런타임 모두에서 소비되는 **라이브러리**의 경우, 크로스 런타임 테스트 계층이 안전망 역할을 합니다.
 
 ## 어댑터 {#the-adapter}
 
@@ -71,7 +71,7 @@ t.test('uses correct platform API', () => {
 });
 ```
 
-## 스위트 실행하기 {#running-the-suite}
+## 테스트 스위트 실행하기 {#running-the-suite}
 
 동일한 파일, 세 가지 명령어:
 
@@ -97,47 +97,47 @@ matrix:
     - { runtime: 'deno', cmd: 'deno test --allow-all' }
 ```
 
-세 런타임 모두에서 통과하는 테스트는 이식성이 확보된 테스트입니다.
+세 런타임 모두에서 통과하는 테스트는 이식성이 보장됩니다.
 
-## 흔한 함정 {#common-pitfalls}
+## 자주 발생하는 함정 {#common-pitfalls}
 
 ### ESM 해석 {#esm-resolution}
 
-Node + Bun + Deno 모두 ESM을 지원하지만 미묘한 차이가 있습니다:
+Node, Bun, Deno 모두 ESM을 지원하지만 미묘한 차이가 있습니다:
 
 | 기능 | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
 | `node:` 접두사 | 필수 | 선택 | 필수 |
-| `npm:` 접두사 | 해당 없음 | 해당 없음 | npm 사용 시 필수 |
+| `npm:` 접두사 | 해당 없음 | 해당 없음 | npm에 필수 |
 | TypeScript 직접 실행 | 플래그 필요 | 지원 | 지원 |
-| 최상위 await | 지원 | 지원 | 지원 |
+| Top-level await | 지원 | 지원 | 지원 |
 
-내장 모듈을 임포트할 때는 `node:` 접두사를 일관되게 사용합니다:
+내장 모듈을 임포트할 때는 `node:` 접두사를 사용하세요:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-접두사 없는 `'path'`는 피해야 합니다. Node + Bun에서는 동작하지만 Deno에서는 실패합니다.
+접두사 없는 `'path'`는 피하세요. Node와 Bun에서는 동작하지만 Deno에서는 실패합니다.
 
 ### 파일 시스템 접근 {#file-system-access}
 
-Deno는 명시적인 `--allow-read` / `--allow-write` 플래그를 요구합니다. 파일 시스템(FS)을 다루는 테스트에는 다음이 필요합니다:
+Deno는 명시적인 `--allow-read` / `--allow-write` 플래그를 요구합니다. 파일 시스템에 접근하는 테스트에는 다음이 필요합니다:
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-또는 범위를 제한합니다:
+또는 범위를 지정합니다:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
 ```
 
-Node + Bun에는 이에 상응하는 설정이 없으며 항상 허용됩니다.
+Node와 Bun에는 이에 해당하는 옵션이 없으며 항상 허용됩니다.
 
-### 프로세스 / 환경 {#process--environment}
+### 프로세스 / 환경 변수 {#process--environment}
 
 ```typescript
 // Works on all three (when env access is allowed):
@@ -147,11 +147,11 @@ env.NODE_ENV;                // string | undefined
 env.NODE_ENV ??= 'test';     // assignment works
 ```
 
-Deno에서 `process.env`를 읽으려면 `--allow-env`가 필요합니다.
+Deno에서는 `process.env` 읽기를 위해 `--allow-env`가 필요합니다.
 
-### 성능 API {#performance-apis}
+### Performance API {#performance-apis}
 
-`performance.now()`는 세 런타임 모두에서 동작하며, `process.hrtime`은 Node 전용입니다. 크로스 런타임 시간 측정에는 `performance`를 사용합니다:
+`performance.now()`는 세 런타임 모두에서 동작하며, `process.hrtime`은 Node 전용입니다. 크로스 런타임 시간 측정에는 `performance`를 사용하세요:
 
 ```typescript
 const start = performance.now();
@@ -159,18 +159,18 @@ await work();
 const elapsed = performance.now() - start;
 ```
 
-### 암호화 {#crypto}
+### Crypto {#crypto}
 
 ```typescript
 import { randomUUID } from 'node:crypto';     // ✓ all three
 crypto.randomUUID();                            // also ✓ — global Web Crypto
 ```
 
-Web Crypto가 범용적인 경로입니다.
+Web Crypto가 범용적인 표준 경로입니다.
 
 ## 조건부 건너뛰기 {#conditional-skips}
 
-Deno 런타임 어댑터는 `.skip`이나 `.skipIf` 메서드가 없는 일반 함수로 `t.test`를 내보냅니다. Node, Bun, Deno 전반에서 스위트의 이식성을 유지하려면 테스트를 등록하기 전이나 테스트 본문 내부에서 `RUNTIME`으로 런타임별 테스트를 가드합니다:
+Deno 런타임 어댑터는 `.skip`이나 `.skipIf` 메서드가 없는 일반 함수로 `t.test`를 내보냅니다. Node, Bun, Deno 간에 테스트 스위트의 이식성을 유지하려면 테스트를 등록하기 전이나 테스트 본문 내부에서 `RUNTIME`으로 런타임별 테스트를 가드하세요:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -189,7 +189,7 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-특정 런타임을 제외한 **이유**를 주석으로 문서화합니다. 설명 없는 건너뛰기는 시간이 지나면 방치되어 부실해집니다.
+특정 런타임을 제외하는 **이유**를 주석으로 문서화하세요. 설명 없는 건너뛰기는 시간이 지나면 방치되어 문제를 일으킵니다.
 
 ## 스위트 수준 설정 {#suite-level-configuration}
 
@@ -255,29 +255,29 @@ console.log(RUNTIME, {
 });
 ```
 
-단일 실행이나 평균값보다는 백분위수(percentile)를 비교합니다. 한 번의 스케줄링 지연은 평균값을 움직이지만 중앙값(median)은 움직이지 않으며, 부하가 걸린 머신에서는 이것이 코드를 측정하는 것과 호스트를 측정하는 것의 차이를 만듭니다. 세 런타임을 모두 실행하여 비교해 봅니다. 일반적으로 순수 JS 작업은 Bun이, 생태계 성숙도는 Node가, 시작 시간은 Deno가 우수합니다.
+단일 실행 결과나 평균(mean) 대신 백분위수(percentile)를 비교하세요. 한 번의 스케줄링 지연만으로도 평균은 변하지만 중앙값(median)은 변하지 않으며, 부하가 걸린 머신에서는 이것이 코드 자체를 측정하는 것과 호스트 상태를 측정하는 것의 차이를 만듭니다. 세 런타임을 모두 실행해 비교해 보세요. 일반적으로 순수 JS 연산은 Bun이, 생태계 성숙도는 Node가, 시작 시간은 Deno가 가장 뛰어납니다.
 
 ## 플랫폼 자체에서의 활용 {#where-the-platform-itself-uses-this}
 
-유틸리티 패키지(`common`, `cuid`, `eventemitter`, `msgpack`)는 CI 매트릭스 전반에서 `test/*.spec.ts`(및 `common`과 `eventemitter`의 `test/runtime/{bun,deno}-all.test.ts`)를 통해 크로스 런타임 테스트 스위트를 실행합니다.
+`v0.4.48` 기준으로 크로스 런타임 테스트 러너는 `common`(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`(`test/runtime/bun-all.test.ts` 및 `test/runtime/deno.test.ts`), `titan`(`test/runtime/{bun,deno}-all.test.ts`), 그리고 `msgpack`(Vitest + `bun test`, Deno 스위트 없음)에 위치해 있습니다.
 
-Titan + Omnitron은 Node만을 대상으로 합니다(런타임 자체는 Bun + Deno에서도 동작하지만, 데몬은 Node의 child_process 모델을 전제로 합니다).
+Titan은 `engines`에 Node 22+ 및 Bun 1.2+를 선언하고 있으며(Bun 및 Deno 런타임 스위트 포함), Omnitron 데몬은 Node 전용입니다(Node의 `child_process`와 슈퍼비전 모델을 전제로 함).
 
 ## 모범 사례 {#best-practices}
 
-- 라이브러리 패키지는 **크로스 런타임을 기본값으로** 설정합니다.
-- 애플리케이션 코드는 앱이 명시적으로 Bun/Deno를 대상으로 하지 않는 한 **Node 전용으로** 작성합니다.
-- 어디서나 내장 모듈에 **`node:` 접두사를 사용합니다**.
-- 두 가지 모두 존재하는 경우 Node 전용 API보다 **웹 표준**(Web Crypto, `fetch`, `performance`, `URL`)을 우선합니다.
-- **`// skipIf bun: reason`** 형식으로 건너뛰기 사유를 문서화합니다.
+- 라이브러리 패키지에서는 **크로스 런타임을 기본값**으로 삼으세요.
+- 앱이 명시적으로 Bun/Deno를 대상으로 하지 않는 한 애플리케이션 코드는 **Node 전용**으로 유지하세요.
+- 모든 곳에서 내장 모듈에 **`node:` 접두사**를 사용하세요.
+- 두 가지가 모두 존재하는 경우 Node 전용 API보다 **웹 표준**(Web Crypto, `fetch`, `performance`, `URL`)을 우선 사용하세요.
+- **건너뛰기(skip)를 문서화**할 때는 `// skipIf bun: reason` 형식을 사용하세요.
 
 ## 안티패턴 {#anti-patterns}
 
-- 이식성이 있어야 하는 테스트에서 **`process.platform === 'darwin'`** 을 확인하는 것. 플랫폼별 로직은 테스트 대상 모듈로 내려보내고, 테스트에서는 동작을 일반적으로 단언합니다.
+- 이식성이 있어야 하는 테스트에서의 **`process.platform === 'darwin'` 검사.** 플랫폼별 로직은 테스트 대상 모듈로 내려보내고, 테스트에서는 동작을 범용적으로 단언하세요.
 - 건너뛰기 가드 없이 **크로스 런타임 테스트에서 Bun 전용 API 사용** — Node에서 숨겨진 실패를 유발합니다.
-- **`__dirname` / `__filename`.** 대신 `fileURLToPath(import.meta.url)`로 대체합니다.
+- **`__dirname` / `__filename`.** 대신 `fileURLToPath(import.meta.url)`를 사용하세요.
 
-## 참고 항목 {#see-also}
+## 함께 보기 {#see-also}
 
 - [테스트 개요](./index.md)
 - [Testing 패키지](./testing-package.md) — 어댑터 API

@@ -225,10 +225,10 @@ Every step above keys off `id`: the rate-limit bucket
 (`checkLimit(recipient.id, …)`), the preference lookup, the realtime
 channel the delivery is published to
 (`notifications.{type}.{recipient.id}`), and the in-app channel's own
-`canDeliver` check, which is literally `!!recipient.id`.
+`validateRecipient` check, which is literally `!!recipient.id`.
 
 That makes a misspelt key — `userId`, say — quiet rather than loud: the
-send resolves, in-app delivery is skipped for failing `canDeliver`, and
+send resolves, in-app delivery is skipped for failing `validateRecipient`, and
 everything else is published to `notifications.welcome.undefined`,
 where no subscriber is listening. Nothing throws. TypeScript is the
 only thing that catches it, so do not widen this argument to `any`.

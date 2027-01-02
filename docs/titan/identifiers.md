@@ -70,9 +70,11 @@ For URL-safe IDs shorter than a UUID — a share link, a public handle — see
 [`@omnitron-dev/cuid`](../utilities/cuid.md): 16 base36 characters against a
 UUID's 36, with no dashes to escape or lose in a double-click.
 
-What you give up is the ordering, and it is worth being exact about why. A cuid
-DOES embed a base36 timestamp — but behind a random leading letter, so
-consecutive IDs do not sort chronologically. Measured: 5 000 in a row come out
+What you give up is the ordering, and it is worth being exact about why. `cuid()`
+feeds `Date.now()` (together with a salt, counter, and host fingerprint) into
+SHA3-512 and emits a random leading letter followed by a base36 slice of that
+hash digest — no timestamp substring is embedded in the ID, so consecutive IDs
+do not sort chronologically. Measured: 5 000 in a row come out
 unsorted, while 20 000 UUIDv7s come out already sorted.
 
 You also give up the *format*: a `uuid` column in Postgres, and every tool that

@@ -84,7 +84,9 @@ value sent to the client.
 ```typescript
 const orders = await client.queryInterface<OrdersService>('orders@1.0.0');
 
-for await (const order of orders.watchAll()) {
+// Proxied service methods return a Promise<NetronReadableStream>; await it first:
+const stream = await orders.watchAll();
+for await (const order of stream) {
   console.log(order);
 }
 ```
@@ -110,8 +112,10 @@ without resetting deadlines, and invalid indexes, null non-final payloads or
 inconsistent termination are rejected. `streamTimeout` is enforced on
 missing-frame gaps even for `isLive: true` streams (contiguous live streams can
 still idle indefinitely, and later packets cannot extend an earlier missing-frame
-deadline). `close()` and `forceClose()` destroy the stream with a `streamClosed`
-error if frames are still missing or undelivered, and `StreamReference.to` reuses
+deadline). `closeStream()` drains contiguous buffered packets and destroys the
+stream with `streamClosed` if frames are missing in a gap, while `forceClose()`
+destroys with `streamClosed` if any buffered frames remain undelivered; and
+`StreamReference.to` reuses
 an existing eager receiver when chunks arrive before the RPC result. There are
 also per-peer stream-count caps, so overflow is a handled failure mode, not an
 impossibility.
@@ -212,7 +216,8 @@ The client passes the last-seen ID to resume:
 let lastSeen: string | undefined;
 while (true) {
   try {
-    for await (const order of orders.watchAll(lastSeen)) {
+    const stream = await orders.watchAll(lastSeen);
+    for await (const order of stream) {
       lastSeen = order.id;
       handle(order);
     }

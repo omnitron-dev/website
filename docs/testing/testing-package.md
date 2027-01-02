@@ -52,14 +52,16 @@ The same test code path runs unchanged on Node (via Vitest), Bun (via
 surface test across all three runtimes. (Advanced Vitest-only APIs such as
 module mocking remain Node/Vitest-specific.)
 
-**Fake timers caveat:** `fakeTimers` works on Node/Vitest and Deno
-(`FakeTime`), but on **Bun** `fakeTimers` delegates to `timerUtils` and acts as
-a silent no-op in `v0.4.48` (check `supportsFakeTimers()` /
-`skipIfNoFakeTimers()`). Root runtime exports also include `isNode`, `isBun`,
-`isDeno`, `isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`,
-`timerUtils`, `setupFakeTimers`, `teardownFakeTimers`, `advanceTimersByTime`,
-`clearAllTimers`, and direct adapter subpaths `./runtime/vitest`,
-`./runtime/node`, `./runtime/bun`, and `./runtime/deno`.
+**Fake timers caveat:** `adapter.fakeTimers` / `adapter.vi` works on
+Node/Vitest and Deno (`FakeTime`), but on **Bun** it delegates to `timerUtils`
+and acts as a silent no-op in `v0.4.48`. Note also that `supportsFakeTimers()`
+/ `skipIfNoFakeTimers()` and the root helpers `timerUtils`, `setupFakeTimers`,
+`teardownFakeTimers`, `advanceTimersByTime`, and `clearAllTimers` only
+detect/operate on Node/Vitest (returning `false`/`true`/no-op on both Bun and
+Deno). Root runtime exports also include `isNode`, `isBun`, `isDeno`,
+`isVitest`, `normalizeGlobalChecks`, `expectAsync`, `sleep`, and direct adapter
+subpaths `./runtime/vitest`, `./runtime/node`, `./runtime/bun`, and
+`./runtime/deno`.
 
 ## Typed mock function {#typed-mock-function}
 
@@ -239,12 +241,15 @@ For asserting that a call rejects, use `assertRejects` from
 import { assertRejects } from '@omnitron-dev/testing/helpers';
 
 await assertRejects(service.load('missing'), /not found/);
-await assertRejects(service.load('missing'), NotFoundError);
+await assertRejects(service.load('missing'), Error);
 ```
 
-Always pass an expected string, RegExp, or error constructor as the second
-argument (omitting `expectedError` has a `v0.4.48` bug where a resolved promise's
-assertion error is caught and swallowed).
+Always pass an expected string, RegExp, or standard `ErrorConstructor`
+(`typeof Error`, e.g. `Error`, `TypeError`) as the second argument (omitting
+`expectedError` has a `v0.4.48` bug where a resolved promise's assertion error
+is caught and swallowed; for custom `Error` subclasses with non-standard
+constructor parameters such as `NotFoundError`, use
+`await expect(...).rejects.toBeInstanceOf(NotFoundError)`).
 
 ## Generic helpers — `@omnitron-dev/testing/helpers` {#generic-helpers--omnitron-devtestinghelpers}
 

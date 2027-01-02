@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "pl/titan/tracing"
 slug: "/pl/docs/titan/tracing"
 title: "Śledzenie"
-description: "Propagacja kontekstu śledzenia zgodna z W3C, bez zewnętrznych zależności."
+description: "Propagacja kontekstu śledzenia zgodna z W3C, bez żadnych zależności."
 locale: "pl"
 canonicalId: "titan/tracing"
-canonicalSha256: "ac8177a7643971ff"
+canonicalSha256: "9e1756775f37fbb6"
 ---
 
 # Śledzenie {#tracing}
 
-Titan dostarcza minimalną warstwę śledzenia, która przenosi kontekst zgodny z nagłówkiem W3C `traceparent` pomiędzy zakresami asynchronicznymi za pomocą `AsyncLocalStorage`. Nie jest wymagany żaden pakiet OpenTelemetry SDK.
+Titan dostarcza minimalną warstwę śledzenia, która przenosi kontekst zgodny z nagłówkiem W3C `traceparent` pomiędzy zakresami asynchronicznymi za pomocą `AsyncLocalStorage`. Nie wymaga ona pakietu OpenTelemetry SDK.
 
-Jest to warstwa bazowa. Aby uzyskać pełną obserwowalność (eksport spanów do kolektora, egzemplarze, próbkowanie), nałóż na nią moduł [`titan-telemetry-relay`](./modules/telemetry-relay) lub własną integrację z OTel.
+Stanowi to warstwę bazową. Aby uzyskać pełne śledzenie rozproszone (eksport spanów do kolektora, atrybuty spanów, egzemplarze, próbkowanie), nałóż na wierzch OpenTelemetry SDK wraz z eksporterem (zwróć uwagę, że [`titan-telemetry-relay`](./modules/telemetry-relay) przekazuje logi, metryki, zdarzenia, stan zdrowia i alerty, a nie spany śledzenia).
 
-## Interfejs publiczny {#public-surface}
+## Publiczny interfejs {#public-surface}
 
 ```typescript
 import {
@@ -51,7 +51,7 @@ interface TraceContext {
 }
 ```
 
-Pole nosi nazwę `flags` (a nie `traceFlags`) i **nie ma** pola `traceState` — typ przechowuje wyłącznie część identyfikatorową kontekstu śledzenia W3C. Jest niemutowalny; twórz konteksty potomne za pomocą `startSpan()` zamiast go modyfikować.
+Pole nazywa się `flags` (nie `traceFlags`) i **nie ma** tu pola `traceState` — ten typ udostępnia wyłącznie część identyfikacyjną kontekstu śledzenia W3C. Jest niemutowalny; zamiast go modyfikować, twórz obiekty potomne za pomocą `startSpan()`.
 
 Stałe:
 
@@ -62,13 +62,13 @@ TRACE_FLAGS.SAMPLED  // 0x01
 TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 ```
 
-## Odczytywanie aktywnego kontekstu {#reading-the-active-context}
+## Odczyt aktywnego kontekstu {#reading-the-active-context}
 
 ```typescript
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-Zwraca `undefined`, jeśli w bieżącym zakresie asynchronicznym nie jest aktywny żaden ślad.
+Zwraca `undefined`, jeśli w bieżącym zakresie asynchronicznym nie ma aktywnego śledzenia.
 
 ## Ustanawianie kontekstu {#establishing-a-context}
 
@@ -83,7 +83,7 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` instaluje `ctx` na czas wykonania `fn` (synchronicznego lub asynchronicznego) poprzez `AsyncLocalStorage`, a następnie przywraca poprzedni kontekst. `makeTraceContext` to funkcja pomocnicza do budowania literału kontekstu z wartością `flags` ustawioną domyślnie na `SAMPLED`.
+`withTrace(ctx, fn)` ustawia `ctx` na czas wykonywania `fn` (synchronicznego lub asynchronicznego) za pomocą `AsyncLocalStorage`, a następnie przywraca poprzedni kontekst. `makeTraceContext` to funkcja pomocnicza do budowania literału kontekstu z wartością `flags` ustawioną domyślnie na `SAMPLED`.
 
 ## Rozpoczynanie spana {#starting-a-span}
 
@@ -100,7 +100,7 @@ await withTrace(span, async () => {
 });
 ```
 
-`startSpan(parent?)` zwraca nowy obiekt `TraceContext`: ten sam `traceId`, nowy `spanId` oraz `parentSpanId` ustawiony na dziedziczony span. Jeśli nie istnieje żaden rodzic (ani bieżący ślad), tworzy nowy ślad główny (root trace). Nie ma tu cyklu życia spana, atrybutów ani metody `end()` — ten moduł odpowiada wyłącznie za propagację. Pomiar czasu, atrybuty i eksport spanów należą do warstwy telemetrii (modułu relay lub eksportera OTel) działającej wyżej.
+`startSpan(parent?)` zwraca nowy obiekt `TraceContext`: z tym samym `traceId`, nowym `spanId` oraz polem `parentSpanId` ustawionym na odziedziczony span. Jeśli nie ma obiektu nadrzędnego (ani bieżącego śledzenia), tworzony jest nowy główny ślad (root trace). Nie ma tu **żadnego** cyklu życia spana, atrybutów ani metody `end()` — ten moduł odpowiada wyłącznie za propagację. Pomiar czasu trwania spanów, atrybuty, próbkowanie oraz eksport do kolektora należą do nałożonego wyżej pakietu OpenTelemetry SDK i eksportera (`titan-telemetry-relay` obsługuje logi, metryki, zdarzenia, stan zdrowia i alerty, a nie spany śledzenia).
 
 ## Nagłówek W3C `traceparent` {#w3c-traceparent-header}
 
@@ -115,11 +115,11 @@ const trace = parseTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba9
 const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
-W wersji `v0.4.48` pakiet `@omnitron-dev/titan/tracing` jest samodzielnym prymitywem propagacji — Netron **nie** wyodrębnia ani nie wstrzykuje automatycznie nagłówków `traceparent` w wywołaniach RPC. Podepnij `extractTraceparent(req.headers)` + `withTrace` w swoim middleware HTTP i dołączaj `formatTraceparent(currentTrace())` w wywołaniach wychodzących, gdy propagujesz ślady między granicami procesów.
+W wersji `v0.4.48` moduł `@omnitron-dev/titan/tracing` jest samodzielnym prymitywem propagacji — Netron **nie** wyodrębnia ani nie wstrzykuje automatycznie nagłówków `traceparent` w wywołaniach RPC. Podłącz `extractTraceparent(req.headers)` oraz `withTrace` w swoim middleware HTTP i dołączaj `formatTraceparent(currentTrace())` do wywołań wychodzących, gdy propagujesz śledzenie między granicami procesów.
 
 ## Ręczna propagacja {#manual-propagation}
 
-`AsyncLocalStorage` nie propaguje się przez wątki robocze (worker threads), granice kolejek ani niektóre implementacje pul Promise. Przechwytuj i przywracaj kontekst ręcznie:
+`AsyncLocalStorage` nie propaguje się przez wątki robocze (worker threads), granice kolejek ani niektóre implementacje puli Promise. Przechwytuj i przywracaj kontekst ręcznie:
 
 ```typescript
 const captured = currentTrace();
@@ -136,8 +136,8 @@ worker.on('message', async ({ work, trace }) => {
 ## Antywzorce {#anti-patterns}
 
 - **Ręczne odczytywanie kontekstu śledzenia wewnątrz logiki biznesowej.**
-  Zaprzecza to idei rozwiązania. Podepnij `extractTraceparent` / `withTrace` raz na granicy wejściowej oraz `formatTraceparent(currentTrace())` w wrapperze transportu wychodzącego, aby metody biznesowe pozostały niezależne od śledzenia.
-- **Identyfikatory śledzenia w strukturze błędów.** Błędy mają własną strukturę. Korelacja śladów odbywa się w agregatorze logów po polu `traceId`, a nie przez przekazywanie identyfikatora w obiekcie błędu.
-- **Pomijanie `withTrace` na granicach asynchronicznych.** Kontekst śledzenia, który nie propaguje się przez wątek roboczy, pozostawia dalszą pracę nieskorelowaną. Przechwytuj i przywracaj kontekst.
+  Mija się to z celem. Podłącz `extractTraceparent` / `withTrace` raz na granicy wejściowej oraz `formatTraceparent(currentTrace())` w warstwie transportu wychodzącego, aby metody biznesowe pozostały niezależne od mechanizmu śledzenia.
+- **Identyfikatory śledzenia w ładunkach błędów.** Błędy mają własną strukturę. Korelacja śledzenia odbywa się w agregatorze logów na podstawie `traceId`, a nie poprzez przekazywanie identyfikatora w obiekcie błędu.
+- **Pomijanie `withTrace` na granicach asynchronicznych.** Kontekst śledzenia, który nie propaguje się przez wątek roboczy, pozostawia dalszą pracę nieskorelowaną. Przechwytuj go i przywracaj.
 
-→ Powrót do [Przegląd Titan](./overview.md).
+→ Powrót do [Przeglądu Titan](./overview.md).

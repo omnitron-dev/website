@@ -1,38 +1,39 @@
 ---
 id: "tr/titan/modules/scheduler"
 slug: "/tr/docs/titan/modules/scheduler"
-title: "titan-scheduler Modülü"
-description: "Cron, aralık ve tek seferlik işleri zamanlayın; nasıl çalıştıklarını ve durduklarını inceleyin."
+title: "titan-scheduler Zamanlayıcısı"
+description: "Cron, aralık (interval) ve tek seferlik işleri zamanlayın; nasıl çalıştıklarını ve durduklarını inceleyin."
 locale: "tr"
 canonicalId: "titan/modules/scheduler"
-canonicalSha256: "6017778073d1b14e"
+canonicalSha256: "e33ea8b2c441a229"
 ---
 
 # titan-scheduler {#titan-scheduler}
 
-<span class="module-badge">resmi · @omnitron-dev/titan-scheduler</span>
+<span class="module-badge">resmî · @omnitron-dev/titan-scheduler</span>
 
-Dekore edilmiş metotların otomatik keşfi, takılabilir kalıcılık (bellek /
-Redis / veritabanı), isteğe bağlı dağıtık koordinasyon, iş bazlı yeniden
-deneme/bekleme süresi artışı (retry/backoff), eşzamanlılık sınırları, dinleyici
-deseni ve yaşam döngüsüne duyarlı zarif kapatma (graceful shutdown)
-özellikleriyle cron, aralık (interval) ve zaman aşımı (timeout) iş zamanlaması.
+Dekoratörle işaretlenmiş metotların otomatik keşfi, takılabilir kalıcılık
+katmanı (bellek / Redis / veritabanı), isteğe bağlı dağıtık koordinasyon,
+iş bazlı yeniden deneme/geri çekilme (retry/backoff), eşzamanlılık sınırları,
+dinleyici (listener) deseni ve yaşam döngüsüne duyarlı düzgün kapatma
+özellikleriyle cron, aralık (interval) ve zaman aşımı (timeout) tabanlı iş
+zamanlama.
 
 ```bash
 pnpm add @omnitron-dev/titan-scheduler
 ```
 
-## Ne zaman ihtiyacınız olur {#when-you-need-it}
+## Ne zaman gerekir {#when-you-need-it}
 
 - **Periyodik arka plan işleri.** Cron tarzı temizlik, saatlik raporlar,
-  gecelik toplulaştırmalar (aggregations).
-- **Aralıklı yoklama (interval polling).** Harici bir sistemi her N saniyede bir
-  yoklayın.
-- **Gecikmeli eylemler.** Kayıttan N ms sonra çalışacak tek seferlik bir
-  zamanlayıcı planlayın.
-- **Dağıtık işler.** Tam olarak bir kez (exactly-once) yürütmenin gerektiği
-  çoklu pod filosu ([`titan-lock`](./lock.mdx) veya yerleşik dağıtık
-  koordinasyon ile eşleştirin).
+  gecelik toplama/birleştirme işlemleri.
+- **Aralıklı yoklama (polling).** Harici bir sistemi her N saniyede bir
+  yoklama.
+- **Gecikmeli eylemler.** Kayıttan N ms sonra tek seferlik bir zamanlayıcı
+  planlama.
+- **Dağıtık işler.** Tam olarak tek bir yürütmenin gerektiği çoklu pod
+  filoları ([`titan-lock`](./lock.mdx) ile veya yerleşik dağıtık
+  koordinasyonla birlikte kullanın).
 
 ## Hızlı başlangıç {#quickstart}
 
@@ -55,7 +56,7 @@ import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
 class AppModule {}
 ```
 
-### Metotları dekore edin {#decorate-methods}
+### Metotları dekoratörlerle işaretleyin {#decorate-methods}
 
 ```typescript
 import {
@@ -79,12 +80,13 @@ class TasksService {
 }
 ```
 
-Keşif (discovery) servisi `onInit` aşamasında dekore edilmiş metotları bulur ve
-bunları zamanlayıcıya kaydeder.
+Keşif servisi (discovery service), dekoratörle işaretlenmiş metotları
+`onInit` aşamasında bulur ve bunları zamanlayıcıya kaydeder.
 
 ### Asenkron yapılandırma {#async-configuration}
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
 import { RedisPersistenceProvider } from '@omnitron-dev/titan-scheduler/persistence';
 
@@ -95,16 +97,16 @@ SchedulerModule.forRootAsync({
     persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
     maxConcurrent: config.get('scheduler.concurrency'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
-Kalıcılık sağlayıcıları `@omnitron-dev/titan-scheduler/persistence` altında yer
-alır. Paket kökü ayrıca zamanlayıcı telemetrisini ve olay dinleyicilerini
+Kalıcılık sağlayıcıları `@omnitron-dev/titan-scheduler/persistence` altında
+yer alır. Paket kökü ayrıca zamanlayıcı telemetrisi ve olay dinleyicilerini
 entegre etmek için `SchedulerMetricsService`, `SCHEDULER_EVENTS` ve
 `DEFAULT_SCHEDULER_CONFIG` öğelerini dışa aktarır.
 
-Dağıtık (çok düğümlü) zamanlama için ayrıca bir `lockProvider` sağlayın —
+Dağıtık (çok düğümlü) zamanlama için bir `lockProvider` da sağlayın —
 aşağıdaki [Dağıtık koordinasyon](#distributed-coordination) bölümüne bakın.
 
 ## `ISchedulerModuleOptions` {#ischedulermoduleoptions}
@@ -115,32 +117,34 @@ aşağıdaki [Dağıtık koordinasyon](#distributed-coordination) bölümüne ba
 | `timezone`          | `string`                                                                      | `'UTC'`       |
 | `persistence`       | `{ enabled, provider?, options? }`                                            | `{ enabled: false, provider: 'memory' }` |
 | `metrics`           | `{ enabled, interval?, includeDetails? }`                                     | `{ enabled: true, interval: 60_000, includeDetails: false }` |
-| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` (`nodeId`, `NOT IMPLEMENTED` durumundadır) | `{ enabled: false, lockProvider: 'redis', lockTTL: 30_000 }` |
+| `distributed`       | `{ enabled, lockProvider?: 'redis' \| 'database', lockTTL?, nodeId? }` (`nodeId` `NOT IMPLEMENTED` durumundadır) | `{ enabled: false, lockProvider: 'redis', lockTTL: 30_000 }` |
 | `retry`             | `IRetryOptions` — genel yeniden deneme politikası                             | `{ maxAttempts: 3, delay: 1_000, backoff: 2, maxDelay: 30_000 }` |
 | `maxConcurrent`     | `number`                                                                      | `10`          |
 | `queueSize`         | `number`                                                                      | `100`         |
-| `queueTimeout`      | `number` (ms)                                                                 | —             |
-| `observerTimeout`   | `number` (ms) — iş dinleyicileri ile `onSuccess`/`onError` için ortak aşama bazlı süre sınırı (`1..2_147_483_647`, aksi halde `BadRequest` fırlatır) | `5_000` |
-| `maxPendingObservers` | `number` — yürütücü başına çözümlenmemiş maksimum asenkron gözlemci geri çağrısı sayısı (pozitif güvenli tam sayı, aksi halde `BadRequest` fırlatır; `SchedulerExecutor.getPendingObserverCount()` ile inceleyin) | `100` |
-| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.48` sürümünde bunu okuyan hiçbir şey yoktur) | `false`    |
-| `shutdownTimeout`   | `number` (ms) — zarif kapanma süresi                                          | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
+| `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
+| `observerTimeout`   | `number` (ms) — iş dinleyicileri ile `onSuccess`/`onError` için faz başına ortak süre sınırı (`1..2_147_483_647`; aksi hâlde `BadRequest` fırlatır) | `5_000` |
+| `maxPendingObservers` | `number` — yürütücü başına çözülmemiş en fazla asenkron gözlemci geri çağrısı sayısı (pozitif güvenli tam sayı; aksi hâlde `BadRequest` fırlatır; dahili `SchedulerExecutor` bu sayıyı `getPendingObserverCount()` örnek metoduyla izler) | `100` |
+| `debug`             | `boolean` (`NOT IMPLEMENTED` — `v0.4.48` sürümünde hiçbir yerden okunmaz)     | `false`       |
+| `shutdownTimeout`   | `number` (ms) — düzgün kapatma bekleme penceresi                              | `30_000`      |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — `v0.4.48` sürümünde tanımlı ancak kullanılmamaktadır; `SchedulerHealthIndicator` bileşenini açıkça kaydedin) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — genel dinleyiciler                                         | —             |
-| `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` etkin olduğunda gereklidir (SC-1) | —        |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — yerleşik sağlayıcıları geçersiz kılar | —             |
+| `lockProvider`      | `ISchedulerLockProvider` — `distributed.enabled` etkin olduğunda zorunludur (SC-1) | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` `v0.4.48` sürümünde `NOT IMPLEMENTED` durumundadır) | `InjectionToken` — yerleşik kalıcılık veya metrik sağlayıcılarını geçersiz kılar | —             |
 
-Kapatma sırasında zamanlayıcı yeni tetiklemeler (tick) göndermeyi durdurur ve
-çalışmakta olan işlere sinyal gönderir. Kuyruktaki işler ve bekleyen yeniden
-denemeler yeni bir işleyici başlatmadan sonlanır. İşlemini toparlaması (unwind)
-gereken işleyiciler, `shutdownTimeout` süresinin kalan kısmını alır. Hemen
-dönmek için sıfır seçin. İptali yok sayan bir işleyici, bu süre dolduğunda hâlâ
-çalışıyor olabilir. Hem `maxConcurrent` hem de `queueSize` kabulü sınırlar; dolu
-bir kuyruk yeni işi reddeder. Bir işleyici zaman aşımına uğradığında veya iptal
-edildiğinde, `signal` nesnesi iptal edilir (zaman aşımında `signal.reason`
-olarak zaman aşımı hatasını taşır), bir yan etki zaten kalıcı hale gelmiş
-olabileceğinden otomatik yeniden denemeler atlanır ve işleyici fiilen sonlanana
-kadar `maxConcurrent` (ve `preventOverlap`) yuvasını elinde tutar. Sıradan
-işleyici hataları ise `retry` politikasını izlemeye devam eder.
+Kapatma (shutdown) sırasında zamanlayıcı yeni tetikleme (tick) üretmeyi
+durdurur ve o anda çalışmakta olan işlere sinyal gönderir. Kuyruktaki işler
+ve bekleyen yeniden denemeler yeni bir işleyici (handler) başlatılmadan
+sonuçlanır. Geri sarma (unwind) işlemi yapması gereken işleyiciler
+`shutdownTimeout` süresinin kalan kısmını alır. Hemen dönüş için sıfır seçin.
+İptal sinyalini yok sayan bir işleyici, bu süre dolduğunda hâlâ çalışıyor
+olabilir. Hem `maxConcurrent` hem de `queueSize` kabul sınırlarını belirler;
+dolu bir kuyruk yeni işi reddeder. Bir işleyici zaman aşımına uğradığında
+veya iptal edildiğinde `signal` sinyali iptal durumuna geçer (zaman aşımında
+`signal.reason` olarak zaman aşımı hatasını taşır), bir yan etki çoktan
+gerçekleşmiş olabileceğinden otomatik yeniden denemeler atlanır ve işleyici
+gerçekten sonlanana kadar `maxConcurrent` (ve `preventOverlap`) yuvasını
+tutmayı sürdürür. Sıradan işleyici hataları ise `retry` politikasını
+izlemeye devam eder.
 
 ## Dekoratörler {#decorators}
 
@@ -181,11 +185,11 @@ async runOnceAfterBoot() { /* fires 10s after registration */ }
 
 ### `@Schedulable()` {#schedulable}
 
-Sınıf düzeyinde işaretleyici; isteğe bağlıdır ancak netlik açısından önerilir.
-Keşif servisi, herhangi bir `@Injectable()` sınıfı üzerindeki
-`@Cron`/`@Interval`/`@Timeout` metotlarını bulur.
+Sınıf düzeyinde bir işaretçidir; isteğe bağlıdır ancak netlik açısından
+önerilir. Keşif servisi `@Cron`/`@Interval`/`@Timeout` metotlarını herhangi
+bir `@Injectable()` sınıfı üzerinde bulur.
 
-### `IBaseJobOptions` — tüm iş türlerinde ortaktır {#ibasejoboptions--shared-across-all-job-types}
+### `IBaseJobOptions` — tüm iş türlerinde ortak {#ibasejoboptions--shared-across-all-job-types}
 
 | Alan              | Tür                                                                   |
 | ----------------- | --------------------------------------------------------------------- |
@@ -195,40 +199,40 @@ Keşif servisi, herhangi bir `@Injectable()` sınıfı üzerindeki
 | `onError?`        | `(error: Error) => void \| Promise<void>`                             |
 | `onSuccess?`      | `(result: any) => void \| Promise<void>`                              |
 | `disabled?`       | `boolean` — otomatik başlatma                                         |
-| `timeout?`        | `number` (ms) — maksimum yürütme süresi                               |
+| `timeout?`        | `number` (ms) — azami yürütme süresi                                  |
 | `persist?`        | `boolean` — kalıcılık sağlayıcısına kaydet                            |
 | `metadata?`       | `Record<string, any>`                                                 |
 | `preventOverlap?` | `boolean` — aynı işin eşzamanlı yürütmelerini reddet                  |
 
-Bir iş işleyicisinin içinde, geri döndürülemez bir yan etki başladığında
-`context.preventRetry?.()` çağrısı yaparak mevcut yürütme için otomatik yeniden
-denemeleri eşzamanlı (senkron) ve geri döndürülemez şekilde devre dışı
-bırakabilirsiniz (`retryIf` yeniden değerlendirilmez; bir sonraki tetikleme
-temiz bir politikayla başlar). `preventRetry`, yalnızca işleyicinin deneme
-bağlamı üzerinde numaralandırılamaz (non-enumerable) olarak tanımlanır; bu
-nedenle nesne yayma (`spread`), `structuredClone` ve gözlemci anlık görüntüleri
-bunu dışarıda bırakır.
+Bir iş işleyicisi içinde, geri döndürülemez bir yan etki başladığı anda
+mevcut yürütme için otomatik yeniden denemeleri eşzamanlı ve geri
+döndürülemez biçimde devre dışı bırakmak amacıyla `context.preventRetry?.()`
+çağrısı yapın (`retryIf` yeniden değerlendirilmez; bir sonraki tetikleme
+yeni bir politikayla başlar). `preventRetry` yalnızca işleyicinin deneme
+bağlamında numaralandırılamaz (non-enumerable) şekilde tanımlanır; bu nedenle
+nesne yayma (object spread), `structuredClone` ve gözlemci anlık
+görüntüleri onu dışarıda bırakır.
 
-### Kaydı başarısız olan bir iş başlatmayı durdurur {#a-job-that-fails-to-register-stops-the-boot}
+### Kayıt başarısız olursa başlatma durur {#a-job-that-fails-to-register-stops-the-boot}
 
-`disabled: true`, bir işin sessizce yok sayılmasının tek yoludur ve bunu siz
-istediğiniz için sessizdir.
+Bir işin sessizce yok sayılmasının tek yolu `disabled: true` ayarıdır ve bu
+da siz özellikle istediğiniz için sessizdir.
 
 Diğer tüm kayıt hataları artık işi düşürmek yerine başlangıçta hata fırlatır.
-En olası durum ad çakışmasıdır: aynı adı talep eden iki tanım `registerJob`
-çağrısının çakışma hatası fırlatmasına neden olur — `Job with this name already
-exists: <name>` — ve eskiden kaybeden tanım hiçbir günlük (log) yazılmadan
-atılırdı; uygulama başarılı bir başlangıç bildirir ve ilk belirti gece
-çalışması gereken bir görevin hiç çalışmamış olması olurdu. İşlere farklı
-`name` değerleri verin veya `name` alanını boş bırakarak otomatik türetilmesini
-sağlayın.
+En olası durum ad çakışmasıdır: aynı adı talep eden iki tanım,
+`registerJob` metodunun bir çakışma hatası — `Job with this name already
+exists: <name>` — fırlatmasına neden olur; eskiden kaybeden tanım hiçbir
+günlük kaydı düşülmeden atılır, uygulama başarılı bir başlangıç bildirir ve
+ilk kanıt çalışmamış bir gece görevi olurdu. İşlere birbirinden farklı
+`name` değerleri verin veya `name` alanını boş bırakıp otomatik
+türetilmesine izin verin.
 
-Bu davranış, modülün aksi halde sessizce yanlış çalışacak yapılandırmalarla
-başka yerlerde yaptıklarıyla tutarlıdır: `onStart`, her örneğin her işi
+Bu davranış, modülün başka yerlerinde aksi durumda sessizce yanlış çalışacak
+yapılandırmalara yaklaşımıyla örtüşür: `onStart`, her örneğin her işi
 tetiklemesine izin vermek yerine kilit sağlayıcısı olmadan dağıtık modu
 reddeder.
 
-## `CronExpression` enum'ı {#cronexpression-enum}
+## `CronExpression` enum'u {#cronexpression-enum}
 
 ```typescript
 import { CronExpression } from '@omnitron-dev/titan-scheduler';
@@ -247,8 +251,9 @@ CronExpression.EVERY_DAY_AT_1AM      // '0 1 * * *'
 
 Çoğu iş yukarıdaki dekoratörlerle bildirimli (declarative) olarak kaydedilir.
 Çalışma zamanında **dinamik** olarak bir iş kaydetmek için servisi enjekte
-edin ve `addCronJob` / `addInterval` / `addTimeout` metotlarını kullanın — her
-biri bir `name`, desen (pattern), işleyici ve isteğe bağlı iş seçenekleri alır:
+edin ve `addCronJob` / `addInterval` / `addTimeout` metotlarını kullanın —
+her biri bir `name`, desen (pattern), işleyici ve isteğe bağlı iş
+seçenekleri alır:
 
 ```typescript
 import { SchedulerService, SCHEDULER_SERVICE_TOKEN } from '@omnitron-dev/titan-scheduler';
@@ -274,25 +279,26 @@ class JobsService {
 | `addCronJob(name, expression, handler, options?)`            | Dinamik olarak bir cron işi kaydeder ve zamanlar |
 | `addInterval(name, ms, handler, options?)`                   | Bir aralık (interval) işi kaydeder ve zamanlar   |
 | `addTimeout(name, ms, handler, options?)`                    | Tek seferlik bir zaman aşımı (timeout) işi kaydeder ve zamanlar |
-| `triggerJob(name)`                                           | Bir işi hemen çalıştırır (dağıtık kilidi atlar)  |
-| `stopJob(name)` / `startJob(name)`                           | Bir işi adına göre durdurur (duraklatır) / yeniden zamanlar (`stopJob` ve `deleteJob`, halihazırda çalışan işleyicileri sonlandırmadan veya devre dışı bırakılan girdilerin yerine geçen işin istatistiklerinin üzerine yazmasına izin vermeden kuyruktaki tetiklemeleri ve bekleyen yeniden denemeleri sonlandırır; duraklatılan cron zamanlamaları `startJob()` ile devam ettirilebilir) |
-| `deleteJob(name)`                                            | Bir işi (ve kalıcı kaydını) durdurur ve kaldırır; `node-cron`'un genel görev kayıt defterini serbest bırakmak için sonlandırılan/değiştirilen/kaldırılan cron görevlerinde `destroy()` çağırır |
-| `getJob(name)`                                               | Adına göre tek bir işi getirir                   |
-| `getAllJobs()`                                               | Kayıtlı tüm işleri getirir                       |
+| `triggerJob(name)`                                           | Bir işi hemen çalıştırır (dağıtık kilidi atlar) |
+| `stopJob(name)` / `startJob(name)`                           | Ada göre bir işi durdurur (duraklatır) / yeniden zamanlar (`stopJob` ve `deleteJob`, hâlihazırda çalışan işleyicileri sonlandırmadan veya devre dışı bırakılan girdilerin yeni iş istatistiklerinin üzerine yazmasına izin vermeden kuyruktaki tetiklemeleri ve bekleyen yeniden denemeleri emekliye ayırır; duraklatılan cron zamanlamaları `startJob()` ile sürdürülebilir kalır) |
+| `deleteJob(name)`                                            | Bir işi (ve kalıcı kaydını) durdurup kaldırır; `node-cron`'un genel görev kayıt defterini serbest bırakmak için emekliye ayrılan/değiştirilen/kaldırılan cron görevlerinde `destroy()` çağırır |
+| `getJob(name)`                                               | Ada göre tek bir işi getirir                     |
+| `getAllJobs()`                                               | Kayıtlı tüm işler                                |
 | `findJobs(filter)`                                           | İşleri filtreler (`IJobFilterOptions`)           |
-| `getMetrics()`                                               | Zamanlayıcı metriklerini getirir (`ISchedulerMetrics \| null`) |
-| `isRunning()`                                                | Zamanlayıcının başlatılıp başlatılmadığını döner |
+| `getMetrics()`                                               | Zamanlayıcı metrikleri (`ISchedulerMetrics \| null`) |
+| `isRunning()`                                                | Zamanlayıcının başlatılıp başlatılmadığı         |
 
-> İşler opak bir kimlik (id) yerine **ad** (`name`) ile anahtarlanır. Yaşam
-> döngüsü (`onInit` / `onStart` / `onStop`) framework tarafından yönetilir —
-> dekoratörle tanımlanan işler için bu metotları nadiren kendiniz çağırırsınız.
+> İşler opak bir kimlikle (id) değil, **ad (`name`)** ile anahtarlanır.
+> Yaşam döngüsü (`onInit` / `onStart` / `onStop`) framework tarafından
+> yönetilir — dekoratörle tanımlanan işler için bu metotları nadiren
+> kendiniz çağırırsınız.
 
 ## Kalıcılık sağlayıcıları {#persistence-providers}
 
 | Sağlayıcı sınıfı                | Kalıcılık                                    |
 | ------------------------------- | -------------------------------------------- |
-| `InMemoryPersistenceProvider`   | Varsayılan — bellek içinde iş başına son 100 yürütmeyi tutar |
-| `RedisPersistenceProvider`      | Redis destekli iş + yürütme depolaması; yeniden başlatmalarda korunur |
+| `InMemoryPersistenceProvider`   | Varsayılan — iş başına son 100 yürütmeyi bellekte tutar |
+| `RedisPersistenceProvider`      | Redis destekli iş + yürütme depolaması; yeniden başlatmada korunur |
 | `DatabasePersistenceProvider`   | SQL destekli; kalıcı, işlemsel (transactional) geçmiş |
 
 `IPersistenceProvider` arayüzünü uygulayın:
@@ -315,9 +321,9 @@ interface IPersistenceProvider {
 
 ### A) Modül düzeyinde dağıtık yapılandırma (SC-1) {#a-module-level-distributed-config-sc-1}
 
-`distributed.enabled` değeri `true` olduğunda, zamanlayıcı her planlanmış tetiklemeden önce tetikleme penceresi başına bir kilit alır; böylece belirli bir tetikleme **yalnızca tek** bir düğümde çalışır, diğer düğümler bunu atlar. Bu işlem bir **kilit sağlayıcı (lock provider)** gerektirir; yani `ISchedulerLockProvider` arayüzünü (`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`) uygulayan bir nesne. Bunu `lockProvider` modül seçeneği olarak geçin (veya `SCHEDULER_LOCK_TOKEN` altında kaydedin). titan-lock'un `DistributedLockService` bileşeni yapısal olarak uyumludur ve doğrudan kullanılabilir.
+`distributed.enabled` değeri `true` olduğunda, zamanlayıcı her planlanan tetiklemeden önce tetikleme penceresi başına bir kilit (lock) alır; böylece ilgili tetikleme **yalnızca tek bir** düğümde çalışır ve diğer düğümler bunu atlar. Bu işlem, `ISchedulerLockProvider` arayüzünü (`acquireLock(key, ttlMs)` / `releaseLock(key, lockId)`) uygulayan bir **kilit sağlayıcı** gerektirir. Bunu `lockProvider` modül seçeneği olarak iletin (veya `SCHEDULER_LOCK_TOKEN` altında kaydedin). titan-lock paketindeki `DistributedLockService` yapısal olarak uyumludur ve doğrudan kullanılabilir.
 
-> **Hızlı hata verme (Fail-fast).** `distributed.enabled` true ise ancak hiçbir kilit sağlayıcı bağlanmamışsa, zamanlayıcı her işi sessizce her düğümde çalıştırmak yerine başlatma sırasında hata fırlatır.
+> **Hızlı hata verme (Fail-fast).** `distributed.enabled` değeri true olarak ayarlanmış ancak herhangi bir kilit sağlayıcı bağlanmamışsa, zamanlayıcı her işi her düğümde sessizce çalıştırmak yerine başlangıçta hata fırlatır.
 
 ```typescript
 import { LOCK_SERVICE_TOKEN } from '@omnitron-dev/titan-lock';
@@ -335,7 +341,7 @@ SchedulerModule.forRootAsync({
 })
 ```
 
-`distributed.lockProvider?: 'redis' | 'database'` alanı yalnızca arka uç deposunun türünü açıklayan bilgilendirici bir etikettir; gerçek koordinasyon sizin sağladığınız `lockProvider` örneği tarafından yapılır. Zamanlayıcı, tetikleme başına alınan her kilidi `lockTTL` süresinin tamamı boyunca elinde tutar ve erken serbest bırakmaz (böylece saat sapması nedeniyle geç kalan bir düğüm aynı tetiklemeyi yeniden çalıştıramaz). `acquireLock` sonrasında zamanlayıcı, çalıştırmadan önce zamanlamanın hâlâ kendisine ait olduğunu yeniden doğrular (geç bir kazanımda başka bir düğümün tetiklemeyi hemen tekrar oynatamaması için kilit TTL'sini korur). `preventOverlap: true` ile her zamanlayıcı en fazla bir bekleyen kilit alma işlemi tutar ve bekleme veya yürütme sırasında eşzamanlı tikleri atlar; atlanan bir tek seferlik zaman aşımı `COMPLETED` yerine `CANCELLED` durumuna geçer ve başarısız olan bir `persistence.saveExecutionResult` çağrısı, tek bir yürütmeyi ikinci bir hataya dönüştürmeden bir uyarı günlüğü kaydeder.
+`distributed.lockProvider?: 'redis' | 'database'` alanı yalnızca arka uç depolama türünü tanımlayan bilgilendirici bir etikettir; asıl koordinasyon sağladığınız `lockProvider` örneği tarafından gerçekleştirilir. Zamanlayıcı, her tetikleme kilidini tam `lockTTL` süresi boyunca tutar ve erken serbest bırakmaz (böylece saat kayması nedeniyle geç kalan bir düğüm aynı tetiklemeyi yeniden çalıştıramaz). `acquireLock` sonrasında zamanlayıcı, çalıştırmadan önce zamanlamanın hâlâ kendisine ait olduğunu yeniden doğrular (geç kazanılan bir kilitte başka bir düğümün tetiklemeyi hemen tekrar oynatamaması için kilit TTL süresini korur). `preventOverlap: true` etkinleştirildiğinde, her zamanlayıcı en fazla bir bekleyen kilit edinme işlemi tutar ve bekleme ya da yürütme sırasında eşzamanlı tikleri atlar; atlanan tek seferlik bir zaman aşımı (one-shot timeout) `COMPLETED` yerine `CANCELLED` durumuna geçer ve başarısız olan bir `persistence.saveExecutionResult` çağrısı tek bir yürütmeyi ikinci bir hataya dönüştürmeden uyarı günlüğü (warning) kaydeder.
 
 ### B) İş başına `@WithDistributedLock` {#b-per-job-withdistributedlock}
 
@@ -347,7 +353,7 @@ import { WithDistributedLock } from '@omnitron-dev/titan-lock';
 async hourlyReport() { /* exactly one pod runs this per hour */ }
 ```
 
-İş başına kilitleme daha ince taneli kontrol sağlar (yalnızca dekore edilmiş işler koordine edilir ve metot döner dönmez kilit serbest bırakılır); modül düzeyinde koordinasyon (A) ise **her** işi tek seferde kapsar ve her tetiklemenin kilidini `lockTTL` süresinin tamamı boyunca tutar.
+İş başına kilitleme size daha ince taneli bir kontrol sunar (yalnızca dekore edilmiş işler koordine edilir ve metot döner dönmez kilit serbest bırakılır); modül düzeyindeki koordinasyon (A) ise **tüm** işleri tek seferde kapsar ve her tetiklemenin kilidini tam `lockTTL` süresi boyunca tutar.
 
 ## Dinleyiciler {#listeners}
 
@@ -363,28 +369,31 @@ const auditListener: IJobListener = {
 SchedulerModule.forRoot({ listeners: [auditListener] });
 ```
 
-Her işin gövdesini telemetri kaygılarına bağlamadan birleşik gözlemlenebilirlik (metrikler, uyarılar, denetim izleri) için kullanın.
+Her işin gövdesini telemetri kaygılarına bağlamadan birleşik gözlemlenebilirlik (metrikler, uyarılar, denetim izleri) sağlamak için kullanın.
 
-Gözlemci (observer) yürütmesi iş sonuçlarından izole edilir ve yaşam döngüsü aşaması başına sınırlandırılır:
+Gözlemci yürütmesi iş sonuçlarından izole edilmiştir ve her yaşam döngüsü aşaması için sınırlandırılmıştır:
 
 - Her aşama (`onJobStart`, `onJobComplete` + `onSuccess`, `onJobError` +
   `onError`, `onJobRetry`, `onJobCancelled`), yapılandırılmış `IJobListener`
-  örnekleri ve iş geri çağrıları (callback'ler) arasında tek bir
-  `observerTimeout` son süresini (varsayılan `5_000` ms) paylaşır;
-  işleyicinin kendi `timeout` süresi `onJobStart` **sonrasında** başlar.
-- Çözümlenmemiş asenkron gözlemci geri çağrıları (zaman aşımına uğrayanlar veya
-  iptal edilenler dahil) `maxPendingObservers` sınırına (varsayılan `100`,
-  `SchedulerExecutor.getPendingObserverCount()` üzerinden okunabilir) dahil
-  edilir. Zaman aşımına veya kapasite sınırına ulaşılması, o aşamadaki kalan
-  geri çağrıları atlar ve `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`
-  yüküyle `scheduler:error` yayar (`onError` geri çağrısının fırlattığı hatalar
+  örnekleri ve iş geri çağrıları (callbacks) arasında tek bir `observerTimeout`
+  süre sınırını (varsayılan `5_000` ms) paylaşır; işleyicinin kendi `timeout`
+  süresi `onJobStart` aşamasından **sonra** başlar.
+- Sonuçlanmamış asenkron gözlemci geri çağrıları (zaman aşımına uğrayanlar
+  veya iptal edilenler dahil) `maxPendingObservers` sınırına dahil edilir
+  (varsayılan `100`; `SchedulerExecutor#getPendingObserverCount()` tarafından
+  dahili olarak izlenir, ancak `SchedulerExecutor` ve
+  `SCHEDULER_EXECUTOR_TOKEN` `v0.4.48` sürümünde dahili olup dışa
+  aktarılmamıştır). Zaman aşımına veya kapasite sınırına ulaşılması, o
+  aşamadaki kalan geri çağrıları atlar ve
+  `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` yüküyle
+  `scheduler:error` olayını yayar (`onError` geri çağrısının fırlattığı hatalar
   `{ scope: 'onError-handler', ... }` yaymaya devam eder).
-- Doğrudan `executor.on()` aboneleri eşzamanlı olarak çalışır; reddedilen
+- Dahili yürütücü olay aboneleri senkron olarak çalışır; reddedilen
   promise'ler yakalanır ve iş durumunu veya yeniden denemeleri etkilemeden
-  (ve `scheduler:error` dinleyici hatalarında özyinelemeye girmeden)
+  (`scheduler:error` dinleyici hatalarında sonsuz özyinelemeye girmeden)
   `scheduler:error` (`scope: 'job-observer'`) üzerinden raporlanır.
 
-## Durum / öncelik enum'ları {#status--priority-enums}
+## Durum / öncelik numaralandırmaları {#status--priority-enums}
 
 ```typescript
 // JobStatus is a const-object string union:
@@ -409,11 +418,11 @@ enum JobPriority {
 
 - `async onInit()` — kalıcı olarak saklanan işleri yükler, dekore edilmiş
   metotlar üzerinde keşif çalıştırır, `enabled: true` ise otomatik başlatır.
-- `async onStart()` — kayıtlı tüm işleri etkinleştirir, `SCHEDULER_STARTED`
-  yayar.
-- `async onStop()` — interval / cron zamanlayıcılarını durdurur, çalışan
-  işlerin tamamlanması için `shutdownTimeout` kadar bekler, durumu kalıcı hale
-  getirir.
+- `async onStart()` — kayıtlı tüm işleri etkinleştirir,
+  `SCHEDULER_STARTED` olayını yayar.
+- `async onStop()` — aralıkları / cron'u durdurur, çalışan işlerin
+  tamamlanması için `shutdownTimeout` süresine kadar bekler, durumu kalıcı
+  hale getirir.
 
 ```mermaid
 stateDiagram-v2
@@ -444,23 +453,23 @@ stateDiagram-v2
 | `SCHEDULER_LISTENERS_TOKEN`           |
 | `SCHEDULER_LOCK_TOKEN`                |
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Kısa aralıklara sahip uzun süren işler.** 5 saniyelik bir gövdeye sahip
-  `@Interval(1_000)` kuyruklanmaya yol açar. `preventOverlap: true` ayarlayın
-  veya iş gövdesini kısaltın.
-- **Düşük gecikmeli tetiklemeler için cron tarzı yoklama.** Cron ≥1s
-  çözünürlüğe sahiptir. Saniye altı tepkiler için `titan-events` veya bir
-  mesaj kuyruğu kullanın.
+- **Kısa aralıklarla uzun süren işler.** 5 saniyelik gövdeye sahip
+  `@Interval(1_000)` işleri kuyrukta biriktirir. `preventOverlap: true`
+  ayarlayın veya iş gövdesini kısaltın.
+- **Düşük gecikmeli tetikleyiciler için cron tarzı yoklama (polling).**
+  Cron çözünürlüğü ≥1 saniyedir. Saniye altı tepkiler için `titan-events`
+  veya bir mesaj kuyruğu kullanın.
 - **Üretim ortamında kalıcılığı unutmak.** Kalıcılık olmadan işler yeniden
   başlatmada kaybolur. `RedisPersistenceProvider` veya
   `DatabasePersistenceProvider` kullanın.
-- **Kilit TTL ayarı yapmadan dağıtık koordinasyon kullanmak.** Kilit TTL
-  süresi işin en kötü durum süresini aşmalıdır; aksi halde yürütme ortasında
-  başka bir pod işi devralır.
+- **Kilit TTL ayarı yapılmadan dağıtık koordinasyon.** Kilit TTL süresi
+  işin en kötü durum süresini aşmalıdır; aksi takdirde başka bir pod işi
+  yürütme ortasında devralır.
 
 ## Ayrıca bakınız {#see-also}
 
 - [`titan-lock`](./lock.mdx) — iş başına `@WithDistributedLock` ile eşleştirin
-- [`titan-metrics`](./metrics.mdx) — her iki modül de yüklüyse zamanlayıcı metriklerini toplar
-- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` bileşenini dışa aktarır
+- [`titan-metrics`](./metrics.mdx) — her iki modül de yüklendiğinde zamanlayıcı metriklerini otomatik alır
+- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` bileşenini (`@omnitron-dev/titan-scheduler` tarafından dışa aktarılır) `TitanHealthModule.forFeature([SchedulerHealthIndicator])` aracılığıyla kaydedin

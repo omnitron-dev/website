@@ -1,33 +1,33 @@
 ---
 id: "zh/titan/modules/notifications"
 slug: "/zh/docs/titan/modules/notifications"
-title: "titan-notifications（通知模块）"
+title: "titan-notifications 通知模块"
 description: "选择通知渠道、分发消息并检查投递结果。"
 locale: "zh"
 canonicalId: "titan/modules/notifications"
-canonicalSha256: "7c8ded8a92b3fda5"
+canonicalSha256: "143551fdb705afc4"
 ---
 
-# titan-notifications（通知模块） {#titan-notifications}
+# titan-notifications {#titan-notifications}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-notifications</span>
 
-多渠道通知投递模块（支持站内信、Webhook 以及可扩展的邮件 / 短信 / 推送抽象层），内置模板引擎、基于 Redis 的限流、每用户偏好设置、渠道路由、定时发送与广播发送，并提供独立的**工作进程模式（worker mode）**，用于消费来自 Rotif 的 `NotificationEvent` 记录。`NotificationsService.send` 会发布消息，并可通过调用方进程内的本地渠道直接投递；它不会自动延迟转交给该工作进程处理。
+多渠道通知投递模块（支持站内消息、Webhook，以及可扩展的电子邮件 / 短信 / 推送通知抽象），内置模板引擎、基于 Redis 的限流、每用户偏好设置、渠道路由、定时发送与广播发送，并提供独立的 **Worker 模式** 以从 Rotif 消费 `NotificationEvent` 记录。`NotificationsService.send` 会发布消息并可在调用方通过本地渠道直接投递；它不会自动延迟转交给该 Worker 处理。
 
 ```bash
 pnpm add @omnitron-dev/titan-notifications @omnitron-dev/titan-events @omnitron-dev/titan-redis
 ```
 
-对于 SMTP 邮件发送，请使用 [titan-mailer](./mailer.mdx)：它提供了一个具体的 Nodemailer 渠道实现，支持严格 TLS、强类型模板、有界连接池，以及基于本模块 Redis 传输层的持久化发件箱（outbox）工作进程。业务状态变更与待发邮件会在同一事务中提交，仅通过 Redis 传递不透明的投递 ID。需注意，SMTP 服务器接收请求并不等同于“恰好一次”或“必定送达收件箱”的保证。
+对于 SMTP 电子邮件，请使用 [titan-mailer](./mailer.mdx)：它提供了具体的 Nodemailer 渠道实现、严格的 TLS、强类型模板、有界连接池，以及基于本模块 Redis 传输层之上的持久化发件箱（outbox）Worker。业务状态变更与待发送邮件会一起提交；只有不透明的投递 ID 会经由 Redis 传输。SMTP 接收响应并不等同于精确一次投递或送达收件箱的保证。
 
 ## 适用场景 {#when-you-need-it}
 
-- **多渠道投递。** 同一份消息载荷，针对不同用户走不同渠道（例如部分用户发送邮件 + 推送，另一部分用户仅发送站内信）。
+- **多渠道投递。** 同一份负载（payload），针对不同用户路由到不同渠道（部分用户走邮件 + 推送，其余用户仅接收站内消息）。
 - **模板化消息。** 一次渲染，即可通过任意渠道发送。
-- **遵循偏好的工作流。** 用户可自主退订特定渠道；限流机制可防止消息过度推送。
-- **生产者 / 工作进程分离。** API Pod 负责发布，工作进程 Pod 负责消费与投递——`forRoot` 和 `forWorker` 分别覆盖两端。
+- **尊重偏好的工作流。** 用户可选择退订特定渠道；限流机制可防止消息轰炸。
+- **生产者/消费者拆分。** API Pod 负责发布，Worker Pod 负责消费与投递——`forRoot` 与 `forWorker` 覆盖两端。
 
-## 快速开始 —— 生产者（发送通知的应用） {#quickstart--producer-the-app-that-emits-notifications}
+## 快速开始 —— 生产者（发出通知的应用） {#quickstart--producer-the-app-that-emits-notifications}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -51,7 +51,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class AppModule {}
 ```
 
-## 快速开始 —— 工作进程（消费并投递的 Pod） {#quickstart--worker-the-pod-that-consumes-and-delivers}
+## 快速开始 —— Worker（消费并投递通知的 Pod） {#quickstart--worker-the-pod-that-consumes-and-delivers}
 
 ```typescript
 import { NotificationsModule } from '@omnitron-dev/titan-notifications';
@@ -74,9 +74,9 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 class WorkerModule {}
 ```
 
-`forWorker` 仅注册提供者（provider）。宿主应用必须解析 `NotificationWorkerService` 并调用 `await worker.start(rawRedis, options?)`；`NotificationWorkerService` 实现了 Titan 的 `onDestroy()` 生命周期钩子（内部委托给 `stop()`），而直接关闭调用方自有 Redis 客户端的宿主应用，也应当在关闭该连接前 `await worker.stop()`。调用 `stop()` 会立即拦截后续的 `start()` 调用，排空启动阶段、串行化的 `PeriodicProbe` 自动认领（autoclaim）/ 清理（janitor）巡检以及消费循环；如果排空耗时超过 10 秒则会**拒绝（reject）**，同时在挂起的 Redis 调用完成之前保持对 `start()` 的拦截（`stop()` 之后才返回的 `XREADGROUP` / `XAUTOCLAIM` 延迟结果仍将保留在 Stream 的待处理列表中以便后续恢复）。请为其阻塞读取使用独立的 Redis 客户端。该工作进程消费的是 `NotificationPublisher` 所使用的 `NotificationEvent` 模式（默认 Stream 模式为 `notify.*`），负责解析接收人、持久化记录并调用应用的实时信令器（realtime signaler）。它并不会将 `NotificationsService.send` 信封当作通用的邮件 / 短信 / 推送分发器来消费。
+`forWorker` 仅注册提供者（provider）。宿主应用必须解析 `NotificationWorkerService` 并调用 `await worker.start(rawRedis, options?)`；`NotificationWorkerService` 实现了 Titan 的 `onDestroy()` 生命周期钩子（委托给 `stop()`），而直接关闭由调用方持有的 Redis 客户端的宿主应用，也应当在关闭该连接之前 `await worker.stop()`。`stop()` 会立即阻断后续 `start()` 调用，排空启动流程、串行化的 `PeriodicProbe` 自动认领/清理巡检以及消费循环，并且若排空耗时超过 10 秒则会**拒绝（reject）**，同时在未决 Redis 调用结束前持续保持对 `start()` 的阻断（在停止后才返回的 `XREADGROUP` / `XAUTOCLAIM` 结果将留在 Stream 中处于待处理状态以备恢复）。请为其阻塞读取使用独立的 Redis 客户端。该 Worker 消费 `NotificationPublisher` 所使用的 `NotificationEvent` 模式（默认 Stream 匹配模式为 `notify.*`），解析接收者、持久化记录并调用应用的实时信号通知器。它不会将 `NotificationsService.send` 的消息信封当作通用的邮件/短信/推送分发器来消费。
 
-该工作进程会创建 Redis 消费者组，但不会将其模式注册到 Rotif 的活跃模式注册表中。`NotificationPublisher.publish` 会忽略底层“无匹配模式”的结果。因此，在全新的 Redis 实例上，仅凭这一组合尚不足以构成完整的生产者到工作进程投递链路。请显式校验路由配置与持久化输出；仅导入两套 API 并不足够。
+该 Worker 会创建一个 Redis 消费者组，但不会在 Rotif 的活跃模式注册表中注册其模式。`NotificationPublisher.publish` 会忽略底层无匹配模式的结果。因此，在空白的 Redis 实例上，仅凭这一组合尚不足以构成完整的生产者到 Worker 投递链路。请显式验证路由配置与持久化输出；仅导入这两个 API 是不够的。
 
 ## `NotificationsModuleOptions` {#notificationsmoduleoptions}
 
@@ -87,11 +87,11 @@ class WorkerModule {}
 | `rateLimiter` | `IRateLimiter` |
 | `preferenceStore` | `IPreferenceStore` |
 | `channelRouter` | `IChannelRouter` |
-| `defaultChannels` | `string[]` —— 当 `send()` 未传入 `options.channels` 时使用的兜底渠道列表 |
-| `deliveryScope` | `string`（默认值 `'default'`）—— 为定时投递队列与取消查询提供命名空间隔离 |
+| `defaultChannels` | `string[]` —— 在 `send()` 中省略 `options.channels` 时使用的后备渠道列表 |
+| `deliveryScope` | `string`（默认 `'default'`）—— 为定时投递队列和取消查找划分命名空间 |
 | `channels` | `NotificationChannel[]` |
-| `enableInApp` | `boolean`（默认值 `true`；需要 Redis） |
-| `enableWebhook` | `boolean`（默认值 `true`） |
+| `enableInApp` | `boolean`（默认 `true`；需要 Redis） |
+| `enableWebhook` | `boolean`（默认 `true`） |
 | `inAppConfig` | `{ keyPrefix?, defaultTTL?, maxNotificationsPerUser?, enableRealtime? }` |
 | `webhookConfig` | `{ timeout?, retries?, signatureSecret?, signatureHeader? }` |
 | `templates` | `{ enabled?, cacheEnabled?, cacheTTL? }` |
@@ -99,7 +99,7 @@ class WorkerModule {}
 | `preferenceStoreConfig` | `{ keyPrefix?, defaultPreferences? }` |
 | `isGlobal` | `boolean` |
 
-同时还支持：`forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`。
+另外还支持：`forRootAsync({ useFactory, inject?, useExisting?, useClass?, imports?, isGlobal? })`。
 
 ## `NotificationsService` —— 生产者 API {#notificationsservice--the-producer-api}
 
@@ -129,21 +129,21 @@ class NotifyService {
 | `schedule(recipient, payload, scheduledAt, options?)` | `Promise<ScheduleResult>` |
 | `cancel(notificationId)` | `Promise<boolean>` |
 | `getStatus(notificationId)` | `Promise<SendResult \| null>` |
-| `use(middleware)` / `healthCheck()` / `waitUntilReady()` | 传输层中间件与就绪辅助方法（`getTransport()`、`getChannelRegistry()`、`getChannelsHealth()`） |
-| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | 站内信收件箱辅助方法（以及死信队列 DLQ 检查 / 重放辅助方法） |
+| `use(middleware)` / `healthCheck()` / `waitUntilReady()` | 传输层中间件与就绪状态辅助方法（`getTransport()`、`getChannelRegistry()`、`getChannelsHealth()`） |
+| `getUnreadNotifications` / `markNotificationAsRead` / `markAllNotificationsAsRead` / `getUnreadCount` | 站内收件箱辅助方法（以及死信队列 DLQ 检查/重放辅助方法） |
 
-`NotificationPayload` 要求必须包含 `type`、`title` 和 `message`，其上并没有 `template` 字段——原因见下文。`SendOptions` 还支持 `fallbackChannels`；`SendResult` 会报告每次投递的 `status` 以及可能出现的 `accountingErrors`。
+`NotificationPayload` 必须包含 `type`、`title` 和 `message`。其中没有 `template` 字段——详见下文。`SendOptions` 还支持 `fallbackChannels`；`SendResult` 会报告每次投递的 `status` 以及所有 `accountingErrors`。
 
-服务 `dispatch()` 的执行流程如下：
+服务的 `dispatch()` 流程如下：
 1. 检查用户偏好设置与 `globalMute`。
-2. 从 `options.channels ?? moduleOptions.defaultChannels` 中选择渠道（若已注册 `IChannelRouter`，则通过其进行路由；该依赖注入标记为 `@Optional()`）。
-3. 过滤掉接收人通过 `IPreferenceStore` 退订的渠道。
-4. 按渠道、按接收人检查限流配额，并记录本次发送。
-5. 交由已注册的渠道实现与传输层执行投递。
+2. 从 `options.channels ?? moduleOptions.defaultChannels` 中选择渠道（若注册了 `IChannelRouter`，则通过其进行路由；该注入标记为 `@Optional()`）。
+3. 过滤掉接收者通过 `IPreferenceStore` 退订的渠道。
+4. 按渠道及接收者维度检查速率限制，并记录本次发送。
+5. 移交给已注册的渠道实现与传输层执行投递。
 
-### 模板为可选启用且由调用方驱动 {#templates-are-opt-in-and-caller-driven}
+### 模板是可选且由调用方驱动的 {#templates-are-opt-in-and-caller-driven}
 
-`send()` 本身不渲染模板。`TemplateEngine` 是通过 `NOTIFICATIONS_TEMPLATE_ENGINE` 导出的独立服务，包内没有任何代码会自动调用它。你需要自行调用引擎渲染后再将结果传入：
+`send()` 不会渲染模板。`TemplateEngine` 是一个通过 `NOTIFICATIONS_TEMPLATE_ENGINE` 导出的独立服务；包内部没有任何地方会调用它。你需要自行应用模板并将渲染结果传递下去：
 
 ```typescript
 import {
@@ -171,9 +171,9 @@ class NotifyService {
 }
 ```
 
-`applyToPayload` 会将渲染后的 `title`/`message` 覆盖到载荷上，并将完整渲染结果暂存到 `data._rendered` 中。模块选项中的 `templates` 配置块仅用于配置该引擎（如缓存、TTL），并不会在 `send()` 内部开启模板渲染。
+`applyToPayload` 会将渲染后的 `title`/`message` 覆盖到负载上，并将完整的渲染结果存放在 `data._rendered` 下。模块选项中的 `templates` 配置块用于配置该引擎（缓存、TTL），而不会在 `send()` 内部开启自动渲染。
 
-### `NotificationRecipient.id` 是唯一必填字段，且承担核心索引作用 {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
+### `NotificationRecipient.id` 是唯一的必填字段，且至关重要 {#notificationrecipientid-is-the-only-required-field-and-it-is-load-bearing}
 
 ```typescript
 interface NotificationRecipient {
@@ -183,34 +183,34 @@ interface NotificationRecipient {
 }
 ```
 
-上述每一步都以 `id` 作为键：限流桶（`checkLimit(recipient.id, …)`）、偏好查询、投递所发布到的实时频道（`notifications.{type}.{recipient.id}`），以及站内信渠道自身的 `canDeliver` 校验（其实现本质上就是 `!!recipient.id`）。
+上述每一步都以 `id` 为键：限流桶（`checkLimit(recipient.id, …)`）、偏好查询、投递所发布到的实时通道（`notifications.{type}.{recipient.id}`），以及站内渠道自身的 `validateRecipient` 校验（其实现就是简单的 `!!recipient.id`）。
 
-这使得拼写错误的字段名（例如误写为 `userId`）会表现为静默异常而非直接报错：`send` 调用会正常返回成功，站内信投递因未通过 `canDeliver` 而被跳过，其余内容则被发布到 `notifications.welcome.undefined`——一个没有任何订阅者监听的频道。整个过程不会抛出任何异常。只有 TypeScript 能在编译期捕获这个问题，因此切勿将该参数的类型放宽为 `any`。
+这使得拼写错误的键（例如 `userId`）会静默失败而非抛出异常：发送操作会正常 resolve，站内投递因未通过 `validateRecipient` 而被跳过，其余消息则被发布到 `notifications.welcome.undefined`——没有任何订阅者监听该通道。整个过程不会抛出任何错误。只有 TypeScript 能在编译期捕获此问题，因此切勿将该参数的类型放宽为 `any`。
 
 ## 渠道 {#channels}
 
-开箱即用的渠道实现与可扩展基类：
+开箱即用的实现与可扩展基类：
 
 | 渠道类 | 用途 |
 | ---------------------------- | -------------------------------------------------- |
-| `InAppChannel` | 站内信收件箱；基于 Redis 的每用户消息列表 |
-| `WebhookChannel` | 带 HMAC 签名的 HTTP POST（`validateSSL: false` 会抛出异常；仅在 HTTP `425`/`429` 时重试；5xx/408/网络错误会设置 `unconfirmed: true`；可使用 `verifyWebhookSignature(body, sig, secret, alg?)` 验证签名） |
+| `InAppChannel` | 站内收件箱；基于 Redis 的每用户列表 |
+| `WebhookChannel` | 带 HMAC 签名的 HTTP POST（`validateSSL: false` 会抛出异常；仅在 HTTP `425`/`429` 时重试；5xx/408/网络错误会设置 `unconfirmed: true`；使用 `verifyWebhookSignature(body, sig, secret, alg?)` 验证签名） |
 | `AbstractEmailChannel` | 基类 —— 继承并实现 `sendEmail()` |
 | `AbstractSMSChannel` | 基类 —— 继承并实现 `sendSMS()` |
 | `AbstractPushChannel` | 基类 —— 继承并实现 `sendPush()` |
-| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | 测试替身（Test doubles） |
+| `MockEmailChannel` / `MockSMSChannel` / `MockPushChannel` | 测试替身 |
 
 直接实现 `NotificationChannel` 的自定义渠道需实现 `isAvailable()`、`healthCheck()`、`validateRecipient(recipient)`、`formatContent(notification)` 和 `send(recipient, content)`（以及可选的 `initialize()` 和 `shutdown()`）。包根导出还包含 `RotifTransport`（`getManager()`）、`DEFAULT_TEMPLATES`、`ChannelType`、`ChannelRegistry`、`NotificationsEventEmitter`、`NOTIFICATIONS_EVENTS`、`NotificationPublisher`、`getNotificationHandlers`、`hasNotificationHandlers`、`NOTIFICATIONS_REDIS_RATE_LIMITER`、`NOTIFICATIONS_REDIS_PREFERENCE_STORE`、`RetryStrategies`、`createRetryDelayFn` 以及 `generateUuid`。
 
 ## 模板 {#templates}
 
-`TemplateEngine` 是一个独立服务。通过 `templates` 选项启用后，在调用 `send` 之前先注册或渲染模板并构造所需的 `{ type, title, message }` 载荷。参见[显式模板使用示例](#templates-are-opt-in-and-caller-driven)。`NotificationPayload` 上没有 `template` 字段，`send` 内部也不会进行隐式渲染。接收人对象必须提供 `id`，而不是 `userId`。
+`TemplateEngine` 是一个独立的服务。通过 `templates` 启用它，然后注册或渲染模板，并在调用 `send` 之前构造所需的 `{ type, title, message }` 负载。请参阅[显式模板示例](#templates-are-opt-in-and-caller-driven)。`NotificationPayload` 上没有 `template` 字段，且 `send` 内部也不存在隐式渲染。接收者对象需要的是 `id`，而不是 `userId`。
 
-当配置的传输层支持定时投递时，`schedule(recipient, payload, scheduledAt, options?)` 会委托给 `transport.scheduledDelivery.schedule(deliveryScope, ...)`；如果本地渠道配置在不支持定时投递的传输层上，该方法会返回 `status: 'failed'`（`'Transport does not support scheduling registered channels'`），而不会立即触发本地渠道发送。`cancel(notificationId)` 则委托给 `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`。
+当配置的传输层支持定时投递时，`schedule(recipient, payload, scheduledAt, options?)` 会委托给 `transport.scheduledDelivery.schedule(deliveryScope, ...)`；如果在不支持定时投递的传输层上配置了本地渠道，它会返回 `status: 'failed'`（`'Transport does not support scheduling registered channels'`），而不会立即触发本地渠道发送。`cancel(notificationId)` 则委托给 `transport.scheduledDelivery?.cancel(deliveryScope, notificationId) ?? false`。
 
 ## 限流与偏好设置 {#rate-limiting-and-preferences}
 
-`RedisRateLimiter` 在全局或单渠道维度强制执行每分钟 / 每小时 / 每天的发送配额限制；`RedisPreferenceStore` 负责追踪每个用户在各个渠道上的订阅/退订状态。当设置了 `redis:` 时会自动完成装配；如果省略 `options.redis` 且应用注册了 `TitanRedisModule`，则 `RotifTransport`、`InAppChannel`、`RedisRateLimiter` 和 `RedisPreferenceStore` 会自动复用受管的 `titan-redis` 客户端。
+`RedisRateLimiter` 在全局或每渠道级别强制执行每分钟 / 每小时 / 每天的速率限制；`RedisPreferenceStore` 跟踪每个用户对各渠道的订阅与退订状态。当设置了 `redis:` 时——或者当省略 `options.redis` 且应用注册了 `TitanRedisModule` 时——会自动完成装配；在后一种情况下，`RotifTransport`、`InAppChannel`、`RedisRateLimiter` 和 `RedisPreferenceStore` 会自动复用受管的 `titan-redis` 客户端。
 
 ```typescript
 rateLimiterConfig: {
@@ -224,7 +224,7 @@ preferenceStoreConfig: {
 }
 ```
 
-## 工作进程模型 {#worker-model}
+## Worker 模型 {#worker-model}
 
 ```mermaid
 flowchart LR
@@ -238,7 +238,7 @@ flowchart LR
   Persister --> Signaler[Application realtime signaler]
 ```
 
-这两者是彼此独立的消息契约。事件工作进程不会渲染模板、不会执行渠道投递，也不会自动继承 `NotificationsService` 的偏好设置与限流规则。如前所述，其启动过程也将模式注册交由宿主负责。当外部投递必须在请求处理流程之外执行时，请使用经过验证的应用级消费者或 [titan-mailer 的发件箱工作进程](./mailer.mdx)。
+这两者属于不同的消息契约。事件 Worker 不会渲染模板、执行渠道投递，也不会自动继承 `NotificationsService` 的偏好设置和限流策略。如上所述，其启动过程也将模式注册留给宿主应用处理。当外部投递必须在请求处理之外运行时，请使用经过验证的应用消费者，或者使用 [mailer 的发件箱 Worker](./mailer.mdx)。
 
 ## `@OnNotification` 装饰器 {#onnotification-decorator}
 
@@ -260,30 +260,30 @@ export async function attach(transport: MessagingTransport) {
 }
 ```
 
-该装饰器仅存储元数据；宿主必须负责注册和注销处理器。其模式对应传输通道。`NOTIFICATIONS_EVENTS` 中的名称属于 `titan-events` 上的生命周期主题，不会自动重新发布到 Rotif。如需观测生命周期事件，请订阅该事件总线。诸如 `exactlyOnce` 之类的选项指的是传输层的去重策略，而非外部副作用的精确一次（exactly-once）执行。请注意，`SubscribeOptions.autoAck` 和 `prefetchCount` 目前为 `NOT IMPLEMENTED`（会被 `RotifTransport.subscribe` 忽略），且 `DigestConfig` / `digest` 用户偏好在 `v0.4.48` 中仅支持存储（由 `RedisPreferenceStore` 持久化，没有内置的摘要调度器）。
+该装饰器用于存储元数据；宿主必须负责注册和注销处理程序。其模式（patterns）对应传输通道。`NOTIFICATIONS_EVENTS` 名称是 `titan-events` 上的生命周期主题，不会自动重新发布到 Rotif。如需观测生命周期事件，请订阅该事件总线。`exactlyOnce` 等选项指的是传输层面的去重策略，而非外部副作用的精确一次执行（exactly-once）。请注意，`SubscribeOptions.autoAck` 和 `prefetchCount` 为 `NOT IMPLEMENTED`（会被 `RotifTransport.subscribe` 忽略），且 `DigestConfig` / `digest` 用户偏好在 `v0.4.48` 中仅支持存储（由 `RedisPreferenceStore` 持久化，尚无内置摘要调度器）。
 
 ## 健康指示器 {#health-indicator}
 
-该模块在 `NOTIFICATIONS_HEALTH` 下提供 `NotificationsHealthIndicator`。请解析该实例并通过 `HealthService.registerIndicator` 显式注册。同时加载这两个模块并不会自动关联它们的健康注册表。
+该模块在 `NOTIFICATIONS_HEALTH` 下提供 `NotificationsHealthIndicator`。请解析该实例并使用 `HealthService.registerIndicator` 显式注册。仅加载这两个模块并不会自动连接它们的健康注册表。
 
-观察者（observer）故障也会体现在健康报告中。异步生命周期监听器会被等待执行；发生故障时会被记录并保留，直到同一事件再次成功为止。观察者故障不会重发已经到达传输层的通知。如果没有引入 Events 模块，生命周期事件发射将被禁用，并在健康详情中如实报告。
+观察者（Observer）失败也会出现在健康报告中。异步生命周期监听器会被等待执行；失败会被记录并保留，直到同一事件成功为止。观察者失败不会重发已到达其传输层的通知。如果没有 Events 模块，生命周期事件发送将被禁用，并在健康详情中如实报告。
 
 ## 运维诊断 {#operational-diagnostics}
 
-`@omnitron-dev/titan-notifications/diagnostics` 提供了 `DiagnosticNotificationSink` 和 `DiagnosticNotificationsModule`。它们使用所配置传输层的队列、去重、重试和死信队列（DLQ）机制。缺少消费者时将拒绝投递；代理（broker）接收并不等同于接收方确认。请参阅[契约、模块装配与发件箱桥接](../../omnitron/diagnostics.md)。
+`@omnitron-dev/titan-notifications/diagnostics` 提供了 `DiagnosticNotificationSink` 和 `DiagnosticNotificationsModule`。它们使用已配置传输层的队列、去重、重试和死信队列（DLQ）机制。缺少消费者会导致投递被拒绝；代理（broker）接收并不等同于接收方确认。请参阅[契约、模块装配与发件箱桥接](../../omnitron/diagnostics.md)。
 
 ## 直接 Rotif 流 API — `@omnitron-dev/titan-notifications/rotif` {#rotif-subpath}
 
-如果服务需要直接使用 Redis Streams 扇出、死信队列管理或自定义重试中间件，而无需完整的 `NotificationsModule` DI 封装，可以从 `@omnitron-dev/titan-notifications/rotif` 导入 Rotif 传输原语：
+需要在不引入完整 `NotificationsModule` DI 包装器的情况下直接使用 Redis Streams 扇出（fan-out）、死信队列管理或自定义重试中间件的服务，可以从 `@omnitron-dev/titan-notifications/rotif` 导入 Rotif 传输原语：
 
-| 导出项 | 职责 |
+| 导出 | 职责 |
 | --- | --- |
 | `NotificationManager` | 核心 Redis Streams 发布/订阅管理器（`RotifConfig`、`PublishOptions`、`PublishResult`、`SubscribeOptions`、`Subscription`、`SubscriptionStats`、`RotifMessage`） |
 | `DLQManager` | 死信队列检查、重放与清理（`DLQCleanupConfig`、`DLQMessageInfo`、`DLQStats`） |
 | `MiddlewareManager` | 有序消息中间件管道（`Middleware`、`MiddlewareContext`） |
 | `createRetryDelayFn` / `RetryStrategies` | 可配置的退避延迟函数（`RetryStrategyConfig`、`RetryStrategyType`、`RetryDelayFn`） |
-| `parseFieldsFast`, `acquireFields`, `releaseFields` | 低内存分配的 Redis Stream 字段数组解析与对象池化（`ParsedFields`） |
-| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | 缓存的 glob 模式匹配与有界批量并发辅助工具 |
+| `parseFieldsFast`, `acquireFields`, `releaseFields` | 低分配 Redis Stream 字段数组解析与对象池（`ParsedFields`） |
+| `getCachedMatcher`, `clearPatternCache`, `chunkArray`, `processWithConcurrency` | 缓存的 glob 模式匹配与有界批处理并发辅助函数 |
 
 ```typescript
 import {
@@ -326,19 +326,19 @@ await processWithConcurrency(
 
 ## 生命周期 {#lifecycle}
 
-传输工厂和通道工厂负责初始化依赖项。`NotificationsService.onStart()` 会等待传输层就绪，并在支持的情况下启动定时投递消费者；`onStop()` 会取消订阅该定时消费者（`unsubscribe(true)`）。`onDestroy()` 会关闭所有通道并销毁传输层。在此之前，应用程序必须停止发起新的发送操作，并等待正在进行中的操作完成。
+传输层和通道工厂负责初始化依赖项。`NotificationsService.onStart()` 会等待传输层就绪，并在支持的情况下启动定时投递消费者；`onStop()` 会取消订阅该定时消费者（`unsubscribe(true)`）。`onDestroy()` 会关闭通道并销毁传输层。在此之前，应用程序必须停止新的发送操作并等待在途（in-flight）操作完成。
 
-`NotificationWorkerService` 提供了显式的 `start(rawRedis, options?)` 和 `stop()` 方法（`forWorker` 不会调用 `start()`；Titan 容器销毁时会调用 `onDestroy()`，后者会委托给 `stop()`）。其重试策略会在达到 `maxDeliveries` 后最终确认（acknowledge）毒消息；该工作进程路径不同于传输层可配置的 DLQ 路径。
+`NotificationWorkerService` 提供显式的 `start(rawRedis, options?)` 和 `stop()` 方法（`forWorker` 不会调用 `start()`；Titan 容器销毁时会调用 `onDestroy()`，后者会委托给 `stop()`）。其重试策略最终会在达到 `maxDeliveries` 后确认毒丸消息（poison messages）；此工作器路径与传输层可配置的 DLQ 路径不同。
 
 ## 反模式 {#anti-patterns}
 
-- **假定 `send` 仅执行入队操作。** 已注册的通道可能会在调用方上下文中直接运行。对于耗时较长的投递，请使用显式的消费者/发件箱（outbox）；如需 SMTP 支持，请参阅 `titan-mailer`。
-- **跳过偏好设置。** 向已选择退订的用户发送通知在许多司法管辖区都存在合规风险。务必接入 `preferenceStore`。
-- **为每个用户单独创建模板。** 模板定义的是内容结构；每用户的个性化数据应放在 `data` 载荷中。请使用模板引擎进行预渲染，而不要在代码中硬编码拼接。
-- **不设置速率限制。** 如果没有速率限制，一个失控的循环可能在几分钟内向数据库中的每位用户发送大量垃圾通知。
+- **假设 `send` 只进行入队操作。** 已注册的通道可能会在调用方中直接运行。对于耗时较长的投递，请使用显式的消费者/发件箱（outbox）；对于 SMTP，请参见 `titan-mailer`。
+- **跳过偏好设置。** 向已选择退订的用户发送通知在许多司法管辖区属于合规风险。请务必配置 `preferenceStore`。
+- **按用户编写模板。** 模板代表通知内容；每用户的个性化数据应放在 `data` 载荷中。请通过引擎预渲染，而不是在代码中硬编码。
+- **不设置速率限制。** 没有限制的情况下，失控的循环可能在几分钟内向数据库中的每位用户发送大量垃圾消息。
 
 ## 另请参阅 {#see-also}
 
-- [`titan-events`](./events.mdx) — 进程内事件；本模块将其桥接至多通道投递
+- [`titan-events`](./events.mdx) — 进程内事件；本模块将其桥接到多通道投递
 - [`titan-redis`](./redis.mdx) — 为速率限制器、偏好存储和 Rotif 提供底层支持
-- [`titan-ratelimit`](./ratelimit.mdx) — 用于生产端的可插拔速率限制器
+- [`titan-ratelimit`](./ratelimit.mdx) — 用于生产者侧的可插拔速率限制器

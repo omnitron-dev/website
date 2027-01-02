@@ -2,11 +2,11 @@
 sidebar_position: 4
 id: "zh-tw/utilities/eventemitter"
 slug: "/zh-tw/docs/utilities/eventemitter"
-title: "eventemitter 事件發射器"
-description: "支援平行、循序與歸約模式的非同步事件發射器。"
+title: "事件發射器（eventemitter）"
+description: "支援平行、序列與歸約模式的非同步事件發射器。"
 locale: "zh-tw"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "b266b752a53089e0"
+canonicalSha256: "5ff4f0de66354d58"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,18 +15,18 @@ canonicalSha256: "b266b752a53089e0"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-一個非同步優先的事件發射器（自訂實作——不依賴 `eventemitter3`），可在 Node、Bun 與瀏覽器中運作。在標準同步發射器的基礎上加入了平行、循序與歸約發射模式，並提供支援萬用字元、歷史紀錄、指標與排程的 `EnhancedEventEmitter` 子類別。
+一款以非同步為優先的事件發射器（自行實作，不依賴 `eventemitter3`），適用於 Node、Bun 與瀏覽器環境。在標準同步發射器的基礎上增加了平行、序列與歸約發射模式，並提供支援萬用字元、歷史紀錄、指標與排程的 `EnhancedEventEmitter` 子類別。
 
 已依據 `packages/eventemitter/src/` 驗證。
 
-## 為什麼不只使用一般的同步發射器？ {#why-not-just-a-plain-sync-emitter}
+## 為何不直接使用一般的同步發射器？ {#why-not-just-a-plain-sync-emitter}
 
-Node 內建的 `EventEmitter` 會依照註冊順序**同步**呼叫處理常式。這在兩種常見情境下並不適用：
+Node 內建的 `EventEmitter` 會依註冊順序**同步**呼叫處理函式。這在兩種常見情境下並不適用：
 
-1. **需要平行執行的非同步處理常式**——同步發射不會進行等待；Promise 會在呼叫 `.emit()` 後被直接略過。
-2. **會產生衍生結果的非同步處理常式**——內建機制並沒有提供歸約（reduce）的方法。
+1. **需要平行執行的非同步處理函式**——同步發射不會進行 await，Promise 會直接穿過 `.emit()` 而未被等待。
+2. **會產生衍生結果的非同步處理函式**——內建機制並沒有提供歸約（reduce）的方式。
 
-本套件同時解決了這兩個問題。標準的 `on` / `once` / `emit` / `off` 介面皆予以保留；非同步的 `emit*` 方法則為額外擴充。
+本套件同時解決了這兩個問題。標準的 `on` / `once` / `emit` / `off` 介面皆完整保留，並額外提供非同步的 `emit*` 方法。
 
 ## 快速開始 {#quick-start}
 
@@ -42,17 +42,17 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> 基礎的 `EventEmitter` **並未**針對事件對映表使用泛型，而是採用寬鬆的 `(event, ...args)` 型別定義。若需要型別安全的對映事件（`emitTyped`）、萬用字元、歷史紀錄與指標功能，請使用下方的 `EnhancedEventEmitter<TEventMap>`。
+> 基礎的 `EventEmitter` **並非**針對事件映射（event map）設計的泛型類別，而是採用寬鬆的 `(event, ...args)` 型別定義。若需要型別安全的映射事件（`emitTyped`）、萬用字元、歷史紀錄與指標功能，請使用下方的 `EnhancedEventEmitter<TEventMap>`。
 
 ## 四種發射模式 {#four-emission-patterns}
 
 | 方法 | 行為 | 使用情境 |
-| ------ | --------- | -------- |
-| `emit(event, ...args)` | 同步執行，回傳 `boolean` | 即發即棄（Fire-and-forget）、同步處理常式 |
-| `emitParallel(event, ...args)` | 並行等待所有處理常式；解析為結果陣列 | 彼此獨立的副作用（電子郵件 + 日誌 + 分析） |
-| `emitSerial(event, ...args)` | 依註冊順序逐一等待處理常式；解析為結果陣列 | 具順序相依性的管線 |
-| `emitReduce(event, ...args)` | 串聯處理常式；每個處理常式接收前一個的回傳值 | 透過中介軟體逐步建構結果 |
-| `emitReduceRight(event, ...args)` | 與 `emitReduce` 類似，但以相反順序執行 | 右結合管線 |
+| ---- | ---- | -------- |
+| `emit(event, ...args)` | 同步執行，回傳 `boolean` | 射後不理（fire-and-forget）、同步處理函式 |
+| `emitParallel(event, ...args)` | 並行 await 所有處理函式；解析為結果陣列 | 彼此獨立的副作用（電子郵件 + 日誌 + 分析） |
+| `emitSerial(event, ...args)` | 依註冊順序逐一 await 處理函式；解析為結果陣列 | 對順序敏感的處理管線 |
+| `emitReduce(event, ...args)` | 串聯處理函式；每個函式接收前一個的回傳值 | 透過中介軟體逐步建構結果 |
+| `emitReduceRight(event, ...args)` | 與 `emitReduce` 相同，但以相反順序執行 | 右結合處理管線 |
 
 ### `emitParallel` {#emitparallel}
 
@@ -89,7 +89,7 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-初始值（seed）為您在事件名稱之後傳入的引數；每個處理常式都會將前一個處理常式的**回傳值**作為其引數接收，採用中介軟體風格的運作方式。
+初始值（seed）即為您在事件名稱之後傳入的參數；每個處理函式都會接收前一個處理函式的**回傳值**作為其參數，採用類似中介軟體的風格。
 
 ## 並行控制 {#concurrency-control}
 
@@ -105,7 +105,7 @@ for (const img of images) {
 }
 ```
 
-這有助於避免大量處理常式同時湧入而耗盡有限資源（例如資料庫連線、第三方 API 或 CPU 密集型作業）。
+適用於避免大量處理函式同時湧入而耗盡有限資源（例如資料庫連線、第三方 API、CPU 密集型工作）。
 
 ## 訂閱管理 {#subscription-management}
 
@@ -118,7 +118,7 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` 會回傳一個 `() => void` 函式——在 React 的 `useEffect` 清理函式中比 `.off()` 更加簡潔。
+`subscribe()` 會回傳一個 `() => void` 函式——在 React `useEffect` 的清除函式中使用比 `.off()` 更簡潔。
 
 ## 萬用字元訂閱 {#wildcard-subscriptions}
 
@@ -142,13 +142,13 @@ bus.emitEnhanced('user.deleted', user);    // matches
 bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter<TEventMap>`（`EventEmitter` 的子類別）加入了萬用字元與命名空間處理、具型別的事件對映（`onTyped`、`emitTyped`）、增強型處理常式（`onEnhanced`、`subscribeEnhanced`）、確認傳遞（`emitAcknowledged`，可接受靜態 `DeliverySubscriptions` 或延遲求值的 `() => DeliverySubscriptions` 提供函式——該函式會在 `before` 攔截器完成後執行一次，並透過 `Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')` 將其傳遞協定繫結至所屬類別）、批次處理（`subscribeBatch`）、攔截器（`addInterceptor`）、`throttle`/`debounce`、`dispose()`，以及歷史紀錄、指標與排程功能。其建構函式接受 `{ wildcard?, delimiter?, concurrency? }`——除非設定 `wildcard: false`，否則預設啟用萬用字元。使用 `**` 可跨越多層分隔符進行比對。
+`EnhancedEventEmitter<TEventMap>`（`EventEmitter` 的子類別）新增了萬用字元與命名空間處理、強型別事件映射（`onTyped`、`emitTyped`）、增強型處理函式（`onEnhanced`、`subscribeEnhanced`）、確認傳遞（`emitAcknowledged`，可接受靜態 `DeliverySubscriptions` 或惰性 `() => DeliverySubscriptions` 提供者，後者會在 `before` 攔截器完成後評估一次，並透過 `Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')` 將其傳遞協定繫結至所屬類別）、批次處理（`subscribeBatch`）、攔截器（`addInterceptor`）、`throttle`/`debounce`、`dispose()`，以及歷史紀錄、指標與排程功能。其建構子接受 `{ wildcard?, delimiter?, concurrency? }`——除非指定 `wildcard: false`，否則預設啟用萬用字元。使用 `**` 可跨分隔符層級進行比對。
 
-> **重要提醒：** 在 `EnhancedEventEmitter` 上直接呼叫一般的 `.emit(event, ...args)` 僅會檢查 throttle/debounce 並直接委派給 `super.emit()`——它**絕對不會**派送萬用字元監聽器、附加 `metadata`，也不會記錄歷史紀錄或指標。若要使用這些功能，請改用 `emitEnhanced()`、`emitTyped()` 或 `emitAcknowledged()`。此外請注意，`EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` 的引數簽章與基礎 `EventEmitter.emitReduce(event, ...args)` 不同。
+> **重要：** 在 `EnhancedEventEmitter` 上直接呼叫一般的 `.emit(event, ...args)` 僅會檢查節流／防抖（throttle/debounce）並直接委派給 `super.emit()`——它**絕不會**分派萬用字元監聽器、附加 `metadata`，也不會記錄歷史紀錄或指標。若要使用這些功能，請改用 `emitEnhanced()`、`emitTyped()` 或 `emitAcknowledged()`。另請注意，`EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` 的參數簽章與基礎類別 `EventEmitter.emitReduce(event, ...args)` 不同。
 
 ## 歷史紀錄 {#history}
 
-`EnhancedEventEmitter` 內建了歷史紀錄功能——只需啟用即可進行查詢或重播：
+歷史紀錄功能內建於 `EnhancedEventEmitter` 中——啟用後即可查詢或重播：
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -158,16 +158,16 @@ bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, tt
 
 bus.emitEnhanced('user.created', user);
 
-await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
+await bus.getHistory({ event: /^user\./ });   // EventFilter: { event?: string (substring) | RegExp, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-預設由 `MemoryEventStorage`（有限容量的緩衝區）提供支援；您也可以傳入實作 `EventStorage` 介面的自訂 `storage`。若想手動串接歷史紀錄功能，本套件亦匯出了 `EventHistory` 與 `MemoryEventStorage` 類別。在 `enableHistory` 中設定 `metadataOnly: true` 後即會鎖定生效，儲存的項目將省略事件酬載（此時呼叫 `replay()` 會擲出 `'Cannot replay metadata-only history'` 錯誤）。另請注意，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuitBreaker` 與 `ErrorHandlingOptions` 在 `v0.4.48` 的型別定義中皆標記為 `NOT IMPLEMENTED`（尚未實作）。
+預設底層使用 `MemoryEventStorage`（有限緩衝區）；您也可以傳入實作 `EventStorage` 介面的自訂 `storage`。若想手動接線整合歷史紀錄，套件亦匯出了 `EventHistory` 與 `MemoryEventStorage` 類別。在 `enableHistory` 中設定 `metadataOnly: true` 一旦啟用便具有黏著性，且儲存的項目將省略事件酬載（payload）（此時呼叫 `replay()` 會拋出 `'Cannot replay metadata-only history'`）。另請注意，在 `v0.4.48` 中，`EmitOptions.propagate`、`WildcardOptions.maxListeners`、`ListenerOptions.priority`、`ListenerOptions.circuit` 與 `ErrorHandlingOptions` 在型別定義上皆標註為 `NOT IMPLEMENTED`。
 
 ## 指標 {#metrics}
 
-`EnhancedEventEmitter` 同樣內建了指標收集功能：
+指標功能同樣內建於 `EnhancedEventEmitter` 中：
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -188,11 +188,11 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-提供各事件的觸發次數、錯誤次數與延遲統計。底層的收集器類別亦以 `MetricsCollector` 匯出。
+包含各事件的觸發次數、錯誤次數與延遲時間。底層的收集器類別亦以 `MetricsCollector` 匯出。
 
 ## 排程發射 {#scheduled-emissions}
 
-`EnhancedEventEmitter` 透過 `schedule()` 內建了排程發射功能：
+排程功能透過 `schedule()` 內建於 `EnhancedEventEmitter` 中：
 
 ```typescript
 const bus = new EnhancedEventEmitter();
@@ -207,39 +207,39 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` 支援 `{ delay?, at?, cron?, retry? }`。所有排程發射皆嚴格存放於記憶體中，行程重新啟動後便會遺失（TypeScript 介面中僅存在一個選用的 `persistent` 欄位，該功能**尚未實作**）。請注意，`EventScheduler` 的 `cron` 解析器只是一個極簡存根（stub），僅能辨識四個字面運算式（`'* * * * *'`、`'*/5 * * * *'`、`'0 * * * *'`、`'0 0 * * *'`），其餘任何 cron 字串都會靜默退回為 1 小時間隔——正式環境的 cron 排程作業請改用 [`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx)。獨立的 `EventScheduler` 類別——包含 `schedule(event, data, options, emitFn)`、`cancel(id)`、`cancelAll()`——亦一併匯出。
+`ScheduleOptions` 支援 `{ delay?, at?, cron?, retry? }`。所有排程發射皆完全保存在記憶體中，處理程序重新啟動後即會遺失（TypeScript 介面中雖有選用的 `persistent` 欄位，但僅存在於型別定義中且**尚未實作**）。請注意，`EventScheduler` 的 `cron` 解析器僅是一個極簡的 stub，只辨識四種固定字面運算式（`'* * * * *'`、`'*/5 * * * *'`、`'0 * * * *'`、`'0 0 * * *'`），遇到其他任何 cron 字串時會靜默退回為 1 小時間隔——正式環境的排程工作請使用 [`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx)。獨立的 `EventScheduler` 類別——包含 `schedule(event, data, options, emitFn)`、`cancel(id)`、`cancelAll()`——亦一併匯出。
 
-## 在堆疊中的應用位置 {#where-its-used-in-the-stack}
+## 在技術堆疊中的應用位置 {#where-its-used-in-the-stack}
 
 | 模組 | 用途 |
-| ------ | -------- |
+| ---- | ---- |
 | `titan-events` | `EventsService` / `EventBusService` 的基礎 |
 | `titan-telemetry-relay` | 遙測項目的內部匯流排（EventEmitter 的子類別） |
-| Omnitron daemon | 子系統之間的訊號傳遞 |
-| `titan-pm` | 行程生命週期事件（`process:crash`、`pool:scaled` 等） |
+| Omnitron 常駐程式 | 子系統間的訊號傳遞 |
+| `titan-pm` | 處理程序生命週期事件（`process:crash`、`pool:scaled` 等） |
 | `titan-discovery` | 節點登錄事件 |
 
-## 何時使用此套件與 `titan-events` {#when-to-use-this-vs-titan-events}
+## 本套件與 `titan-events` 的使用時機 {#when-to-use-this-vs-titan-events}
 
 | 若您需要… | 請使用 |
-| ------- | --- |
-| 在單一類別或模組中使用行程內發射器 | 直接使用本套件 |
-| 需要具備 DI、結構描述驗證與持久化的 Titan 整合模組 | [`titan-events`](../titan/modules/events.mdx) |
-| 需要具備至少一次傳遞保證的跨行程事件 | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| --------- | ------ |
+| 在單一類別或模組中使用同處理程序內的發射器 | 直接使用本套件 |
+| 具備依賴注入（DI）、結構描述驗證與持久化能力的 Titan 整合模組 | [`titan-events`](../titan/modules/events.mdx) |
+| 具備「至少一次」傳遞保證的跨處理程序事件 | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-本套件是底層的**基礎元件（primitive）**；`titan-events` 則是圍繞其建構的框架整合層。
+本套件是底層的**基礎原語**；`titan-events` 則是建立在其上的框架整合層。
 
 ## 效能 {#performance}
 
 | 操作 | 時間 |
-| -- | ---- |
-| 單次同步 `emit()` | < 1 μs（以 Map 為基礎的監聽器查詢） |
-| 包含 N 個非同步處理常式的 `emitParallel` | 取決於最慢的處理常式 |
-| 包含 N 個非同步處理常式的 `emitSerial` | 所有處理常式時間總和 + Promise 額外負荷 |
+| ---- | ---- |
+| 單次同步 `emit()` | < 1 μs（以 Map 為底層的監聽器查詢） |
+| 含 N 個非同步處理函式的 `emitParallel` | 取決於執行最慢的處理函式 |
+| 含 N 個非同步處理函式的 `emitSerial` | 所有處理函式耗時總和 + Promise 額外開銷 |
 | 萬用字元比對 | 每次發射為 O(handlers)（線性掃描） |
 | 訂閱 / 取消訂閱 | O(1) |
 
 ## 延伸閱讀 {#see-also}
 
-- [titan-events](../titan/modules/events.mdx) — 建構於此套件之上的 Titan 模組
-- [common](./common.md) — 同級公用程式庫（其中的 `pLimit` 為並行限制器提供支援）
+- [titan-events](../titan/modules/events.mdx) — 建立於本套件之上的 Titan 模組
+- [common](./common.md) — 姊妹工具套件（`pLimit` 為並行限制器的底層實作）

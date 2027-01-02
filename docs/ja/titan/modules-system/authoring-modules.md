@@ -3,27 +3,27 @@ sidebar_position: 4
 id: "ja/titan/modules-system/authoring-modules"
 slug: "/ja/docs/titan/modules-system/authoring-modules"
 title: "モジュールの作成"
-description: "コミュニティで共有するための Titan モジュールの構築、パッケージ化、および公開方法について説明します。"
+description: "コミュニティと共有するために Titan モジュールを構築、パッケージ化、および公開する方法を解説します。"
 locale: "ja"
 canonicalId: "titan/modules-system/authoring-modules"
-canonicalSha256: "48270133ead9aeb2"
+canonicalSha256: "3680136bef8e7c38"
 ---
 
 # モジュールの作成 {#authoring-a-module}
 
-これは、Titan モジュールを構築するための標準的なレシピです。すべての公式 `titan-*` パッケージはこのテンプレートから構築されており、採用する価値のあるコミュニティモジュールも同じ形式に従っています。
+これは、Titan モジュールを構築するための標準的なレシピです。すべての公式 `titan-*` パッケージはこのテンプレートから構築されており、採用する価値のあるコミュニティモジュールもすべて同じ構成に従います。
 
-目標は、**公式モジュールと変わらない外観と動作を持つモジュール**を作成することです。型付きの `forRoot` オプション、ライフサイクルに対応したサービス、エクスポートされたトークン、そして統一された形式のドキュメントを備え、既存のアプリケーションへ違和感なく組み込める状態を目指します。
+目標は、**公式モジュールと同じように見え、同じように振る舞うモジュール**を作成することです。型付きの `forRoot` オプション、ライフサイクルに対応したサービス、エクスポートされたトークンを備え、同じ形式でドキュメント化されており、既存のアプリケーションへ違和感なく組み込める状態を目指します。
 
 ## Titan における「モジュール」とは {#what-a-module-means-in-titan}
 
 モジュールとは、`@Module` デコレーターが付与されたクラスであり、次の役割を持ちます。
 
-1. **プロバイダーの宣言** — コンテナに提供するサービスを定義します。
+1. **プロバイダーの宣言** — コンテナーに提供するサービスを定義します。
 2. **エクスポートの宣言** — インポート元のモジュールから参照できるプロバイダーを定義します。
-3. **（任意）`forRoot`（および `forRootAsync`）静的ファクトリの提供** — 呼び出し元が指定したオプションからプロバイダーを構成し、`DynamicModule` を返します。
+3. **オプションで `forRoot`（および `forRootAsync`）の提供** — 呼び出し元から渡されたオプションに基づいてプロバイダーを構成し、`DynamicModule` を返す静的ファクトリを提供します。
 
-このパターンにより、各 Titan アプリケーションは同じコードベースのまま異なるバインディングを用いて、必要な構成でモジュール群を組み立てることができます。
+このパターンにより、各 Titan アプリケーションは同じコードを使いながら異なるバインディングで必要なモジュール群を構成できます。
 
 ## パッケージのスケルトン {#package-skeleton}
 
@@ -34,15 +34,15 @@ canonicalSha256: "48270133ead9aeb2"
   - `foo.module.ts` — @Module クラスと forRoot
   - `foo.service.ts` — 利用者に公開されるメインサービス
   - `foo.types.ts` — パブリック型（オプション、インターフェース）
-  - `foo.tokens.ts` — すべてのエクスポート用 DI トークン
-  - `foo.decorators.ts` — 任意: 必要に応じたデコレーター
+  - `foo.tokens.ts` — すべてのエクスポート用の DI トークン
+  - `foo.decorators.ts` — 任意: 必要に応じてデコレーターを配置
   - `index.ts` — パブリックバレル
 - `package.json`
 - `tsconfig.json`
 - `README.md`
 :::
 
-### `package.json` の必須項目 {#packagejson-essentials}
+### `package.json` の基本事項 {#packagejson-essentials}
 
 ```json
 {
@@ -63,11 +63,11 @@ canonicalSha256: "48270133ead9aeb2"
 }
 ```
 
-`@omnitron-dev/titan` は**必ず** `peerDependency` として宣言してください。通常の dependency として宣言してはいけません。そうしないと、利用者の環境でフレームワークのコピーが 2 つ存在することになり、DI が静かに破損します。
+**必ず** `@omnitron-dev/titan` を `peerDependency` として宣言してください。通常の依存関係（`dependencies`）には絶対に指定しないでください。そうしないと、利用者の環境でフレームワークのコピーが 2 つ存在することになり、DI が静かに破損してしまいます。
 
 ## ステップ 1 — オプションインターフェースの定義 {#step-1--define-the-options-interface}
 
-すべてのモジュールの `forRoot` は、単一のオプションオブジェクトを受け取ります。このインターフェースは `*.types.ts` に配置します。
+すべてのモジュールの `forRoot` は、単一のオプションオブジェクトを受け取ります。このインターフェースは `*.types.ts` に記述します。
 
 ```typescript
 // src/foo.types.ts
@@ -95,12 +95,12 @@ export interface IFooOptionsFactory extends AsyncOptionsFactory<IFooModuleOption
 export interface IFooModuleAsyncOptions extends ModuleAsyncOptions<IFooModuleOptions, IFooOptionsFactory> {}
 ```
 
-命名規則：
+命名規則は次のとおりです。
 
 - インターフェース名 = `I` + モジュール名 + `ModuleOptions`
-- 非同期バリアント = 上記と同じ + `Async`
-- すべてのフィールドを JSDoc でドキュメント化する
-- オプションフィールドは末尾に `?` を付け、必須フィールドには付けない
+- 非同期バリアント = 上記と同じ名前に `Async` を付与
+- すべてのフィールドに JSDoc でドキュメントを記述
+- 任意項目には `?` を付け、必須フィールドには付けない
 
 ## ステップ 2 — DI トークンの定義 {#step-2--define-the-di-tokens}
 
@@ -115,7 +115,7 @@ export const FOO_SERVICE_TOKEN = createToken<FooService>('FooService');
 export const FOO_OPTIONS_TOKEN = createToken<IFooModuleOptions>('FooOptions');
 ```
 
-利用者が実装本体を読み込まずにトークンをインポートできるよう、トークンは専用ファイルに定義します。
+利用者が実装本体を読み込まずにトークンだけをインポートできるよう、トークンは専用のファイルに配置します。
 
 ## ステップ 3 — サービスの実装 {#step-3--write-the-service}
 
@@ -160,10 +160,10 @@ export class FooService {
 
 **主な規約：**
 
-- コンテナが解決できるように `@Injectable()` を付与します。
-- オプションバンドルは専用のトークン経由で注入します。`IFooModuleOptions` を直接注入しては**いけません**。
-- 利用者がモジュールの動作を確認できるよう、ロガーを注入します。
-- サービスがリソースを保持する場合はプロバイダーのライフサイクルフック（`OnInit`、`OnDestroy` / `dispose`）を実装し、モジュールが外部ライフサイクルを管理する場合は `@Module` クラス（`IModule`）にモジュールフック（`onStart`、`onStop`）を実装します。
+- コンテナーが解決できるように `@Injectable()` を付与します。
+- オプション一式は専用のトークン経由で注入します。`IFooModuleOptions` を直接注入することは**絶対にしないでください**。
+- モジュールの動作状況を利用者が把握できるよう、ロガーを注入します。
+- リソースを保持するサービスにはプロバイダーのライフサイクルフック（`OnInit`、`OnDestroy` / `dispose`）を実装し、モジュールが外部ライフサイクルを管理する場合は `@Module` クラス（`IModule`）にモジュールフック（`onStart`、`onStop`）を実装します。
 
 ## ステップ 4 — モジュールクラスの実装 {#step-4--write-the-module-class}
 
@@ -212,7 +212,7 @@ export class TitanFooModule {
 }
 ```
 
-クラス上の **`@Module({})` は意図的に空にしています**。実際のプロバイダーリストを含む `DynamicModule` は、`forRoot` / `forRootAsync` メソッドの呼び出し時に生成されます。
+クラス上の **`@Module({})` は意図的に空にしています**。`forRoot`/`forRootAsync` メソッドが呼び出し時に実際のプロバイダー一覧を含む `DynamicModule` を生成するためです。
 
 ## ステップ 5 — パブリックバレルの作成 {#step-5--write-the-public-barrel}
 
@@ -234,11 +234,11 @@ export {
 // export { Foo } from './foo.decorators.js';
 ```
 
-真にパブリックなものだけをエクスポートします。内部ヘルパーはエクスポートしないままにします。
+真にパブリックなものだけをエクスポートしてください。内部ヘルパーはエクスポートしないままにします。
 
 ## ステップ 6 — 利用者向け README の作成 {#step-6--write-the-consumer-facing-readme}
 
-README はパブリックな契約です。次のスケルトン（すべての公式モジュールで使用しているものと同じ形式）を使用してください。
+README はパブリックな契約です。次のスケルトン（すべての公式モジュールで使用されているものと同じ形式）を使用してください。
 
 ```markdown
 # @your-scope/titan-foo
@@ -284,9 +284,9 @@ class AppModule {}
 …
 ```
 
-## 任意 — 非同期オプションのパターン {#optional--async-options-patterns}
+## オプション — 非同期オプションのパターン {#optional--async-options-patterns}
 
-`ConfigModule` やその他の非同期ソースからオプションを読み込む必要があるモジュールでは、`forRootAsync` が複数のファクトリ形式をサポートしています。
+`ConfigModule` やその他の非同期ソースからオプションを読み込む必要があるモジュールでは、`forRootAsync` が複数のファクトリをサポートしています。
 
 ### `useFactory`（最も一般的） {#usefactory-most-common}
 
@@ -296,7 +296,7 @@ TitanFooModule.forRootAsync({
   useFactory: (config: ConfigService) => ({
     apiKey: config.get('foo.apiKey'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -305,7 +305,7 @@ TitanFooModule.forRootAsync({
 ```typescript
 @Injectable()
 export class FooOptionsFactory implements IFooOptionsFactory {
-  constructor(private readonly config: ConfigService) {}
+  constructor(@Inject(CONFIG_SERVICE_TOKEN) private readonly config: ConfigService) {}
 
   createOptions(): IFooModuleOptions {
     return { apiKey: this.config.get('foo.apiKey') };
@@ -326,9 +326,9 @@ TitanFooModule.forRootAsync({
 })
 ```
 
-## 任意 — デコレーター {#optional--decorators}
+## オプション — デコレーター {#optional--decorators}
 
-モジュールでデコレーター（例：`@FooCache`、`@FooLog`）を活用できる場合は、`src/foo.decorators.ts` に配置します。
+モジュールでデコレーター（例：`@FooCache`、`@FooLog`）があると便利な場合は、`src/foo.decorators.ts` に配置します。
 
 ```typescript
 // src/foo.decorators.ts
@@ -341,9 +341,9 @@ export const InjectFoo = () => Inject(FOO_SERVICE_TOKEN);
 
 また、メソッドレベルのデコレーターについては、`@omnitron-dev/titan/decorators` の `createMethodInterceptor` パターンに従ってください。
 
-## 任意 — ヘルスインジケーター {#optional--health-indicator}
+## オプション — ヘルスインジケーター {#optional--health-indicator}
 
-モジュールが外部の依存先と通信する場合は、利用者が [`titan-health`](../modules/health.mdx) に登録できるようにヘルスインジケーターを提供してください。
+モジュールが外部の依存先と通信する場合は、利用者が [`titan-health`](../modules/health.mdx) に登録できるよう、ヘルスインジケーターも同梱してください。
 
 ```typescript
 // src/foo.health.ts
@@ -369,28 +369,28 @@ export class FooHealthIndicator implements IHealthIndicator {
 }
 ```
 
-これは `FooHealthIndicator` + `FOO_HEALTH_INDICATOR_TOKEN` としてエクスポートします。
+`FooHealthIndicator` および `FOO_HEALTH_INDICATOR_TOKEN` としてエクスポートします。
 
 ## モジュール規約チェックリスト {#module-conventions-checklist}
 
-モジュールを公開できる状態になったら、次の項目を確認してください。
+モジュールを公開する準備ができたら、次の項目を確認してください。
 
-- [ ] `@omnitron-dev/titan` が（`dependency` ではなく）`peerDependency` になっている
-- [ ] モジュールクラス名が `TitanFooModule` である（公式の命名規則に一致）
-- [ ] `forRoot(options)` が明示的な `providers` / `exports` を持つ `DynamicModule` を返す
-- [ ] 別モジュールからオプションを取得できる場合は `forRootAsync(options)` が存在する
-- [ ] すべてのパブリックエクスポートが `index.ts` にあり、深いインポートによる漏れがない
+- [ ] `@omnitron-dev/titan` が `dependency` ではなく `peerDependency` になっている
+- [ ] モジュールクラス名が `TitanFooModule`（公式の命名規則に準拠）になっている
+- [ ] `forRoot(options)` が明示的な `providers` / `exports` を持つ `DynamicModule` を返している
+- [ ] 別のモジュールからオプションを取得できる場合は `forRootAsync(options)` が実装されている
+- [ ] すべてのパブリックエクスポートが `index.ts` にまとまっており、深いインポート経由で内部実装が漏れていない
 - [ ] すべての DI トークンが型付けされている（`createToken<T>(name)`）
-- [ ] メインサービスに `@Injectable()` が付いている
-- [ ] 状態管理で必要な箇所にライフサイクルフック（プロバイダーでは `onInit` / `onDestroy`、`@Module` クラスでは `onStart` / `onStop`）が実装されている
+- [ ] メインサービスに `@Injectable()` が付与されている
+- [ ] 状態管理が必要な箇所にライフサイクルフック（プロバイダーには `onInit` / `onDestroy`、`@Module` クラスには `onStart` / `onStop`）が実装されている
 - [ ] オプションインターフェースが JSDoc で完全にドキュメント化されている
-- [ ] README が公式モジュールの形式に従っている
-- [ ] モジュールが外部依存を所有している場合、ヘルスインジケーターがエクスポートされている
-- [ ] テストスイートが正常系、ライフサイクル、エラーケースをカバーしている
+- [ ] README が公式モジュールと同じ形式に従っている
+- [ ] 外部依存先を所有するモジュールの場合、ヘルスインジケーターがエクスポートされている
+- [ ] テストスイートが正常系・ライフサイクル・エラーケースを網羅している
 
 ## 公開 {#publishing}
 
-独自のモジュールを公開する前に、パッケージの内容を確認してください。スコープを管理できるレジストリを選択してください。[Omnitron readers](../../getting-started/package-registry.md#access) にはダウンロード権限のみが付与されています。
+独自のモジュールを公開する前に、パッケージの内容を確認してください。スコープを管理できるレジストリを選択してください。[Omnitron の閲覧者](../../getting-started/package-registry.md#access)にはダウンロード権限のみが付与されています。
 
 ```bash
 pnpm build
@@ -399,10 +399,10 @@ npm pack --dry-run
 
 Titan ドキュメントへの掲載手順：
 
-1. [コミュニティモジュール](../modules/community.mdx)に、パッケージ URL と 1 行の目的説明を記載したエントリを追加します。
-2. リポジトリの参照、メンテナンスのコミットメント、ドキュメント / テストへのリンクを添えて `omnitron-dev/omni` に対する PR を作成します。
+1. [コミュニティモジュール](../modules/community.mdx) に、パッケージの URL と 1 行の目的説明を記載したエントリを追加します。
+2. リポジトリへの参照、メンテナンスへのコミットメント、およびドキュメント / テストへのリンクを添えて、`omnitron-dev/omni` に対して PR を作成します。
 
-## 実践例 — 完全な `titan-foo` {#worked-example--complete-titan-foo}
+## 実践例 — 完全な `titan-foo` モジュール {#worked-example--complete-titan-foo}
 
 すべてを組み合わせると次のようになります。
 
@@ -448,11 +448,11 @@ class MyService {
 }
 ```
 
-モジュールを使用する利用者が、それが公式のものかコミュニティのものか見分けがつかないレベルであることが理想的な基準です。
+モジュールを使う利用者が、公式モジュールかコミュニティモジュールかを意識せずに済むこと。それが目指すべき水準です。
 
 ## 関連項目 {#see-also}
 
 - [モジュールシステム / モジュールの定義](./defining-modules.md) — モジュールの基礎
-- [モジュールシステム / 動的モジュール](./dynamic-modules.md) — forRoot / forRootAsync パターン
-- [コミュニティモジュール](../modules/community.mdx) — カタログにモジュールを登録する方法
-- [テスト / モジュール](../testing/modules.md) — 利用者が信頼できるモジュールのテストの書き方
+- [モジュールシステム / 動的モジュール](./dynamic-modules.md) — `forRoot` / `forRootAsync` パターン
+- [コミュニティモジュール](../modules/community.mdx) — カタログへのモジュール登録方法
+- [テスト / モジュール](../testing/modules.md) — 利用者が信頼できるモジュール向けテストの作成方法

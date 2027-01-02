@@ -6,12 +6,14 @@ title: "Pengujian lintas runtime"
 description: "Satu sumber pengujian yang berjalan tanpa perubahan di Node, Bun, dan Deno."
 locale: "id"
 canonicalId: "testing/cross-runtime"
-canonicalSha256: "e9d61808011cf27d"
+canonicalSha256: "4e18ae13042bf415"
 ---
 
 # Pengujian lintas runtime {#cross-runtime-testing}
 
-Paket utilitas platform (`common`, `cuid`, `eventemitter`, `msgpack`) dan Titan sendiri menargetkan tiga runtime:
+Paket utilitas inti (`common`, `eventemitter`, `msgpack`) dan Titan sendiri
+menargetkan beberapa runtime (Node 22+, Bun 1.2+, dan Deno 2.x untuk `common`,
+`eventemitter`, dan `titan`; Vitest + Bun untuk `msgpack`):
 
 | Runtime | Test runner |
 | ------- | ----------- |
@@ -19,19 +21,22 @@ Paket utilitas platform (`common`, `cuid`, `eventemitter`, `msgpack`) dan Titan 
 | Bun 1.x | `bun test` (kompatibel dengan vitest) |
 | Deno 2.x | `Deno.test` |
 
-Sumber pengujian yang sama berjalan di ketiganya ketika ditulis melalui adaptor runtime milik `@omnitron-dev/testing`.
+Sumber pengujian yang sama berjalan di ketiganya ketika ditulis melalui
+adapter runtime milik `@omnitron-dev/testing`.
 
-## Mengapa perlu dilakukan {#why-bother}
+## Mengapa perlu {#why-bother}
 
 | Mengapa | Kapan |
 | --- | ---- |
-| **Menangkap perbedaan runtime** pada fitur TS (decorator, top-level await, resolusi ESM) | Pembuat pustaka |
-| **Memvalidasi jalur performa khusus Bun** tanpa asumsi khusus Node | Kode kritis performa |
-| **Berjalan pada model izin Deno** untuk mengungkap akses berkas/jaringan implisit | Kode kritis keamanan |
+| **Menangkap divergensi runtime** pada fitur TS (decorator, top-level await, resolusi ESM) | Penulis pustaka |
+| **Memvalidasi jalur performa khusus Bun** tanpa asumsi khusus Node | Kode yang kritis terhadap performa |
+| **Menjalankan pada model izin Deno** untuk mengungkap akses file/jaringan implisit | Kode yang kritis terhadap keamanan |
 
-Untuk kode aplikasi (aplikasi Titan yang hanya berjalan di Node), satu runtime sudah cukup. Untuk **pustaka** yang digunakan oleh ketiganya, lapisan pengujian lintas runtime adalah jaring pengaman.
+Untuk kode aplikasi (aplikasi Titan yang hanya berjalan di Node), satu
+runtime sudah cukup. Untuk **pustaka** yang digunakan oleh ketiganya, lapisan
+pengujian lintas runtime adalah jaring pengaman.
 
-## Adaptor {#the-adapter}
+## Adapter {#the-adapter}
 
 ```typescript
 import { loadRuntimeAdapter, RUNTIME } from '@omnitron-dev/testing';
@@ -57,7 +62,8 @@ t.describe('grouped', () => {
 });
 ```
 
-`RUNTIME` adalah salah satu dari `'node' | 'bun' | 'deno'` — berguna untuk asersi khusus runtime yang jarang diperlukan:
+`RUNTIME` adalah salah satu dari `'node' | 'bun' | 'deno'` — berguna untuk
+assertion khusus runtime yang jarang diperlukan:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -71,9 +77,9 @@ t.test('uses correct platform API', () => {
 });
 ```
 
-## Menjalankan rangkaian pengujian {#running-the-suite}
+## Menjalankan suite pengujian {#running-the-suite}
 
-Berkas yang sama, tiga perintah:
+File yang sama, tiga perintah:
 
 ```bash
 # Node + Vitest:
@@ -103,33 +109,34 @@ Pengujian yang lolos di ketiganya bersifat portabel.
 
 ### Resolusi ESM {#esm-resolution}
 
-Node + Bun + Deno semuanya mendukung ESM, tetapi dengan perbedaan halus:
+Node + Bun + Deno semuanya mendukung ESM, tetapi dengan sedikit perbedaan:
 
 | Fitur | Node | Bun | Deno |
 | ------- | :--: | :-: | :--: |
 | Prefiks `node:` | wajib | opsional | wajib |
-| Prefiks `npm:` | t/a | t/a | wajib untuk npm |
-| TypeScript secara langsung | dengan flag | ya | ya |
+| Prefiks `npm:` | n/a | n/a | wajib untuk npm |
+| TypeScript secara langsung | menggunakan flag | ya | ya |
 | Top-level await | ya | ya | ya |
 
-Gunakan impor berprefiks `node:` untuk modul bawaan:
+Tetap gunakan impor berprefiks `node:` untuk modul bawaan:
 
 ```typescript
 import path from 'node:path';        // ✓ all three
 import { readFile } from 'node:fs/promises';
 ```
 
-Hindari `'path'` polos — berjalan di Node + Bun, gagal di Deno.
+Hindari `'path'` tanpa prefiks — berjalan di Node + Bun, gagal di Deno.
 
-### Akses sistem berkas {#file-system-access}
+### Akses sistem file {#file-system-access}
 
-Deno memerlukan `--allow-read` / `--allow-write` secara eksplisit. Pengujian yang menyentuh FS membutuhkan:
+Deno memerlukan `--allow-read` / `--allow-write` secara eksplisit. Pengujian
+yang menyentuh sistem file memerlukan:
 
 ```bash
 deno test --allow-read --allow-write test/...
 ```
 
-Atau batasi cakupannya:
+Atau tentukan cakupannya:
 
 ```bash
 deno test --allow-read=./fixtures --allow-write=./tmp
@@ -147,11 +154,12 @@ env.NODE_ENV;                // string | undefined
 env.NODE_ENV ??= 'test';     // assignment works
 ```
 
-Deno membutuhkan `--allow-env` untuk pembacaan `process.env`.
+Deno memerlukan `--allow-env` untuk pembacaan `process.env`.
 
 ### API Performa {#performance-apis}
 
-`performance.now()` berfungsi di ketiganya; `process.hrtime` hanya ada di Node. Gunakan `performance` untuk pengukuran waktu lintas runtime:
+`performance.now()` berfungsi di ketiganya; `process.hrtime` hanya ada di
+Node. Gunakan `performance` untuk pengukuran waktu lintas runtime:
 
 ```typescript
 const start = performance.now();
@@ -159,7 +167,7 @@ await work();
 const elapsed = performance.now() - start;
 ```
 
-### Kriptografi {#crypto}
+### Kripto {#crypto}
 
 ```typescript
 import { randomUUID } from 'node:crypto';     // ✓ all three
@@ -168,9 +176,12 @@ crypto.randomUUID();                            // also ✓ — global Web Crypt
 
 Web Crypto adalah jalur universal.
 
-## Pelompatan kondisional {#conditional-skips}
+## Melewati pengujian secara kondisional {#conditional-skips}
 
-Adaptor runtime Deno mengekspor `t.test` sebagai fungsi biasa tanpa metode `.skip` atau `.skipIf`. Agar rangkaian pengujian tetap portabel di Node, Bun, dan Deno, lindungi pengujian khusus runtime dengan `RUNTIME` sebelum mendaftarkan atau di dalam badan pengujian:
+Adapter runtime Deno mengekspor `t.test` sebagai fungsi biasa tanpa metode `.skip`
+atau `.skipIf`. Agar suite tetap portabel di seluruh Node, Bun, dan Deno,
+lindungi pengujian khusus runtime dengan `RUNTIME` sebelum mendaftarkannya atau di dalam
+badan pengujian:
 
 ```typescript
 import { RUNTIME } from '@omnitron-dev/testing';
@@ -189,9 +200,9 @@ if (RUNTIME === 'bun') {
 }
 ```
 
-Dokumentasikan **mengapa** suatu runtime dikecualikan dalam komentar. Pelompatan tanpa penjelasan akan cepat usang.
+Dokumentasikan **mengapa** suatu runtime dikecualikan dalam komentar. Pengujian yang dilewati tanpa penjelasan akan menjadi usang.
 
-## Konfigurasi tingkat rangkaian {#suite-level-configuration}
+## Konfigurasi tingkat suite {#suite-level-configuration}
 
 ### Vitest {#vitest}
 
@@ -229,7 +240,7 @@ timeout = 10000
 }
 ```
 
-## Tolok ukur lintas runtime {#benchmarks-across-runtimes}
+## Benchmark lintas runtime {#benchmarks-across-runtimes}
 
 ```typescript
 import { PerfTimer } from '@omnitron-dev/testing/performance';
@@ -255,31 +266,47 @@ console.log(RUNTIME, {
 });
 ```
 
-Bandingkan persentil alih-alih satu kali eksekusi atau rata-rata: satu penundaan penjadwalan menggeser rata-rata tetapi tidak menggeser median, dan pada mesin yang berbeban tinggi, itulah perbedaan antara mengukur kode dan mengukur host. Jalankan ketiga runtime dan bandingkan — Bun biasanya unggul pada pekerjaan JS mentah; Node unggul pada kematangan ekosistem; Deno unggul pada waktu startup.
+Bandingkan persentil alih-alih satu kali eksekusi atau nilai rata-rata (mean): satu penundaan
+penjadwalan menggeser nilai rata-rata tetapi tidak menggeser median, dan pada mesin yang sibuk
+hal tersebut membedakan antara mengukur kode dan mengukur
+host. Jalankan ketiga runtime dan bandingkan — Bun biasanya unggul dalam pekerjaan
+JS mentah; Node unggul dalam kematangan ekosistem; Deno unggul dalam waktu startup.
 
 ## Di mana platform ini sendiri menggunakannya {#where-the-platform-itself-uses-this}
 
-Paket utilitas (`common`, `cuid`, `eventemitter`, `msgpack`) menjalankan rangkaian pengujian lintas runtime melalui `test/*.spec.ts` (dan `test/runtime/{bun,deno}-all.test.ts` di `common` dan `eventemitter`) di seluruh matriks CI.
+Di `v0.4.48`, test runner lintas runtime berada di `common`
+(`test/runtime/{bun,deno}-all.test.ts`), `eventemitter`
+(`test/runtime/bun-all.test.ts` dan `test/runtime/deno.test.ts`), `titan`
+(`test/runtime/{bun,deno}-all.test.ts`), dan `msgpack` (Vitest + `bun test`, tanpa
+suite Deno).
 
-Titan + Omnitron hanya menargetkan Node (Bun + Deno bekerja untuk runtime; daemon mengasumsikan model child_process Node).
+Titan mendeklarasikan `engines` untuk Node 22+ dan Bun 1.2+ (dengan suite runtime Bun dan
+Deno), sedangkan daemon Omnitron hanya mendukung Node (daemon tersebut mengasumsikan
+`child_process` dan model supervisi Node).
 
 ## Praktik terbaik {#best-practices}
 
-- **Default ke lintas runtime** untuk paket pustaka.
-- **Khusus Node** untuk kode aplikasi kecuali aplikasi secara eksplisit menargetkan Bun/Deno.
+- **Jadikan lintas runtime sebagai standar** untuk paket pustaka.
+- **Khusus Node** untuk kode aplikasi kecuali aplikasi secara eksplisit
+  menargetkan Bun/Deno.
 - **Gunakan prefiks `node:`** untuk modul bawaan di mana saja.
-- **Utamakan standar Web** (Web Crypto, `fetch`, `performance`, `URL`) dibanding API khusus Node ketika keduanya tersedia.
-- **Dokumentasikan pelompatan** dengan `// skipIf bun: reason`.
+- **Utamakan standar Web** (Web Crypto, `fetch`, `performance`,
+  `URL`) dibandingkan API khusus Node jika keduanya tersedia.
+- **Dokumentasikan pengujian yang dilewati** dengan `// skipIf bun: reason`.
 
 ## Anti-pola {#anti-patterns}
 
-- Pemeriksaan **`process.platform === 'darwin'`** dalam pengujian yang seharusnya portabel. Dorong logika khusus platform ke modul yang diuji, lalu lakukan asersi perilaku secara generik.
-- **API khusus Bun dalam pengujian lintas runtime** tanpa penjaga pelompatan — kegagalan tersembunyi di Node.
-- **`__dirname` / `__filename`.** Ganti dengan `fileURLToPath(import.meta.url)`.
+- Pemeriksaan **`process.platform === 'darwin'`** dalam pengujian yang
+  seharusnya portabel. Pindahkan logika khusus platform ke
+  modul yang diuji, lalu lakukan assertion perilaku secara generik.
+- **API khusus Bun dalam pengujian lintas runtime** tanpa penjaga skip —
+  kegagalan tersembunyi di Node.
+- **`__dirname` / `__filename`.** Ganti dengan
+  `fileURLToPath(import.meta.url)`.
 
 ## Lihat juga {#see-also}
 
-- [Ringkasan pengujian](./index.md)
-- [Paket pengujian](./testing-package.md) — API adaptor
+- [Ikhtisar pengujian](./index.md)
+- [Paket pengujian](./testing-package.md) — API adapter
 - [Dokumentasi Bun](https://bun.sh/docs/cli/test)
 - [Dokumentasi pengujian Deno](https://docs.deno.com/runtime/manual/basics/testing/)

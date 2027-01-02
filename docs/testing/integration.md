@@ -165,10 +165,12 @@ await dbTesting.initialize();
 
 Call `await dbTesting.beforeEach()` and `await dbTesting.afterEach()` in your
 test hooks to clean and optionally re-seed tables between tests, and call
-`await dbTesting.afterAll()` in teardown. When a test wraps its own PostgreSQL
-queries inside a transaction, `dbTesting.createSavepoint('sp1')` and
-`dbTesting.rollbackToSavepoint('sp1')` roll back nested changes without
-truncating the whole database. `assertDatabaseHas`, `assertDatabaseMissing`,
+`await dbTesting.afterAll()` in teardown. For transactional isolation without
+truncating the whole database, wrap your test body with
+`dbTesting.runInTransaction(async (trx) => ...)` or
+`dbTesting.runWithSavepoints(async (trx) => ...)` (note that `createSavepoint`
+and `rollbackToSavepoint` always throw in `v0.4.48` because `currentTransaction`
+is unset). `assertDatabaseHas`, `assertDatabaseMissing`,
 and `assertDatabaseCount` return `Promise<boolean>` and never throw on their
 own — always wrap them in `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
@@ -337,7 +339,7 @@ describe('end-to-end users service', () => {
     // Register the transport server with `port: 0` and read back the port
     // the OS assigned — the server reports the port it bound, not the one
     // it was asked for.
-    const port = app.netron.transportServers.get('http')!.port!;
+    const port = app.netron!.transportServers.get('http')!.port!;
     client = new NetronClient({ url: `http://localhost:${port}` });
     await client.connect();
   });
@@ -388,7 +390,7 @@ Custom routes alongside RPC need their own tests:
 ```typescript
 it('serves images via /render/image/*', async () => {
   await app.start();
-  const port = app.netron.transportServers.get('http')!.port!;
+  const port = app.netron!.transportServers.get('http')!.port!;
 
   const r = await fetch(`http://localhost:${port}/render/image/bucket-1/photo.jpg?width=200`);
   expect(r.status).toBe(200);

@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "de/deployment/kubernetes"
 slug: "/de/docs/deployment/kubernetes"
 title: "Kubernetes-Deployment"
-description: "Produktionsreife Deployment-Muster für Kubernetes."
+description: "Produktionsreife Deployment-Patterns für Kubernetes."
 locale: "de"
 canonicalId: "deployment/kubernetes"
-canonicalSha256: "ffee7765b56b37b4"
+canonicalSha256: "fa9aae4b9f3dd4b7"
 ---
 
 # Kubernetes {#kubernetes}
 
-Für skalierte Produktionsumgebungen. Das Muster: ein Deployment pro Titan-App, ein StatefulSet für den Daemon (mit seinem persistenten Zustand) sowie verwaltetes Postgres + Redis als separate Cluster.
+Für den skalierbaren Produktivbetrieb. Das Pattern: ein Deployment pro Titan-App, ein StatefulSet für den Daemon (mit seinem persistenten Zustand) sowie verwaltetes Postgres und Redis als separate Cluster.
 
 ## Topologie {#topology}
 
@@ -43,14 +43,14 @@ flowchart TB
   WebappDeploy --> DaemonSts
 ```
 
-In Kubernetes stehen Ihnen zwei valide Muster zur Verfügung:
+In Kubernetes stehen Ihnen zwei gültige Patterns zur Verfügung:
 
-| Muster | Wann einsetzen |
+| Pattern | Wann |
 | ------- | ---- |
-| **Daemon pro Pod** (Omnitron überwacht die Apps im Pod) | Kleine Cluster; ein oder zwei Services pro Pod |
-| **K8s überwacht Apps** (Omnitron dient nur als Control Plane) | Große Cluster; ein Deployment pro Titan-App; Omnitron-Daemon als separates StatefulSet für Steuerung/Inspektion |
+| **Daemon-per-Pod** (Omnitron überwacht die Apps im Pod) | Kleine Cluster; ein oder zwei Services pro Pod |
+| **K8s-supervises-apps** (Omnitron dient ausschließlich als Control Plane) | Große Cluster; ein Deployment pro Titan-App; Omnitron-Daemon als separates StatefulSet für Steuerung und Inspektion |
 
-Diese Seite behandelt Muster 2 — den Standard für die Produktion.
+Auf dieser Seite wird Pattern 2 beschrieben – der Standard für den Produktivbetrieb.
 
 ## Deployment pro App {#per-app-deployment}
 
@@ -122,19 +122,19 @@ spec:
 
 ### Die Probes verstehen {#understand-the-probes}
 
-Das Beispiel verwendet Netron HTTP `GET /health` für alle drei Probes. Damit wird geprüft, ob der Transport online ist. Wenn eine Datenbank oder Redis für die Verarbeitung von Traffic unerlässlich ist, stellen Sie einen Readiness-Handler der Anwendung über `customRoutes` bereit und verweisen Sie `readinessProbe` auf diesen Handler. Lassen Sie ihn die erforderlichen Abhängigkeiten prüfen und einen fehlerhaften HTTP-Status zurückgeben, solange diese nicht verfügbar sind.
+Das Beispiel verwendet Netron-HTTP `GET /health` für alle drei Probes. Damit wird geprüft, ob der Transport online ist. Wenn eine Datenbank oder Redis zwingend erforderlich ist, um Traffic zu verarbeiten, stellen Sie über `customRoutes` einen Readiness-Handler der Anwendung bereit und richten `readinessProbe` auf diesen Handler aus. Lassen Sie ihn die erforderlichen Abhängigkeiten prüfen und einen fehlerhaften HTTP-Status zurückgeben, solange diese nicht verfügbar sind.
 
-| Probe | Was geprüft werden sollte |
+| Probe | Zu prüfender Aspekt |
 | --- | --- |
-| Startup | Genügend Zeit für einen Kaltstart einräumen, bevor die anderen Probes übernehmen |
-| Liveness | Prüfen, ob der Prozess selbst weiterhin Anfragen bedienen kann |
-| Readiness | Prüfen, ob dieses Replica jetzt regulären Traffic annehmen kann |
+| Startup | Ausreichend Zeit für einen Kaltstart einräumen, bevor die anderen Probes übernehmen |
+| Liveness | Prüfen, ob der Prozess selbst noch Requests verarbeiten kann |
+| Readiness | Prüfen, ob dieses Replica aktuell regulären Traffic annehmen kann |
 
-Dimensionieren Sie die Termination Grace Period sowohl für den `preStop`-Hook als auch für das Herunterfahren der Anwendung. Messen Sie ein reales Rollout mit laufenden Anfragen (In-Flight-Requests).
+Dimensionieren Sie die Termination Grace Period sowohl für den `preStop`-Hook als auch für das Herunterfahren der Anwendung. Messen Sie ein reales Rollout mit laufenden Requests.
 
 ## Omnitron-Daemon als StatefulSet {#omnitron-daemon-as-statefulset}
 
-Der Daemon benötigt einen persistenten Zustand (`~/.omnitron/`) sowie eine stabile Identität:
+Der Daemon benötigt persistenten Zustand (`~/.omnitron/`) und eine stabile Identität:
 
 ```yaml
 # k8s/daemon/statefulset.yaml
@@ -155,15 +155,19 @@ spec:
       containers:
         - name: omnitron
           image: registry.example.com/platform-omnitron:v1.4.2
+          args: ['omnitron', 'up', '--foreground', '--master', '--no-infra']
           ports:
-            - { name: tcp,     containerPort: 9700 }   # fleet RPC
-            - { name: http,    containerPort: 9801 }   # Netron HTTP RPC
-            - { name: ws,      containerPort: 9802 }   # Netron WebSocket
-            - { name: metrics, containerPort: 9803 }   # /metrics + /healthz
+            - { name: tcp,  containerPort: 9700 }      # fleet RPC
+            - { name: http, containerPort: 9801 }      # Netron HTTP RPC
+            - { name: ws,   containerPort: 9802 }      # Netron WebSocket
           env:
             # Point OMNITRON_HOME at the PVC rather than repurposing login HOME.
             - { name: OMNITRON_HOME, value: /var/lib/omnitron }
             - { name: NODE_ENV, value: production }
+            # Master control-plane PostgreSQL (required when not provisioning local Docker pg).
+            - name: OMNITRON_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: omnitron-secrets, key: database-url }
           volumeMounts:
             - { name: state, mountPath: /var/lib/omnitron }
           resources:
@@ -184,13 +188,12 @@ metadata:
 spec:
   selector: { app: omnitron }
   ports:
-    - { name: tcp,     port: 9700, targetPort: tcp }
-    - { name: http,    port: 9801, targetPort: http }
-    - { name: ws,      port: 9802, targetPort: ws }
-    - { name: metrics, port: 9803, targetPort: metrics }
+    - { name: tcp,  port: 9700, targetPort: tcp }
+    - { name: http, port: 9801, targetPort: http }
+    - { name: ws,   port: 9802, targetPort: ws }
 ```
 
-Der Daemon stellt die Console-UI **nicht** selbst bereit — dafür ist das separate [`webapp`-Deployment](#webapp-deployment) zuständig (ein nginx-Container, der Anfragen an Port `9801`/`9802` des Daemons weiterleitet). Um das RPC des Daemons direkt zu erreichen, können Sie `kubectl port-forward svc/omnitron 9801` ausführen; um die Console zu öffnen, leiten Sie stattdessen den Port des `webapp`-Service weiter.
+Die Übergabe von `--master --no-infra --foreground` zusammen mit `OMNITRON_DATABASE_URL` verhindert einen interaktiven Abbruch beim ersten Start sowie die lokale Docker-Provisionierung auf einem neuen PVC. Standardmäßig bindet der Daemon `9700`, `9801` und `9802` an `127.0.0.1`; bevor Pod-übergreifender Traffic (etwa von `webapp` oder Fleet-Slaves) `svc/omnitron` erreichen kann, rotieren Sie das initial angelegte Administratorpasswort und setzen Sie `"host": "0.0.0.0"` in `$OMNITRON_HOME/config.json`. Der Daemon stellt die Console-UI **nicht** selbst bereit – dafür ist das separate [`webapp`-Deployment](#webapp-deployment) zuständig (ein nginx-Container, der Anfragen an `9801`/`9802` des Daemons weiterleitet). Um das RPC des Daemons direkt zu erreichen, können Sie `kubectl port-forward svc/omnitron 9801` ausführen; um die Console zu öffnen, leiten Sie stattdessen den Port des `webapp`-Service weiter.
 
 ## Ingress {#ingress}
 
@@ -220,7 +223,7 @@ spec:
           - { path: /, pathType: Prefix, backend: { service: { name: webapp, port: { number: 80 } } } }
 ```
 
-Zwei Hosts — einer für die API (Titan-Apps), einer für die Console-Webapp (das über nginx bereitgestellte [`webapp`-Deployment](#webapp-deployment), **nicht** der Daemon).
+Zwei Hosts – einer für die API (Titan-Apps) und einer für die Console-Webapp (das von nginx bereitgestellte [`webapp`-Deployment](#webapp-deployment), **nicht** der Daemon).
 
 ## Secrets {#secrets}
 
@@ -238,10 +241,10 @@ stringData:
   jwt-secret:   '<set via secret manager>'
 ```
 
-Optionen für die Produktion:
+Optionen für den Produktivbetrieb:
 
 - **Sealed Secrets** (Bitnami): Verschlüsselte Secrets in Git einchecken.
-- **External Secrets Operator**: Synchronisierung aus AWS Secrets Manager / GCP Secret Manager / Vault.
+- **External Secrets Operator**: Synchronisation aus AWS Secrets Manager / GCP Secret Manager / Vault.
 - **Secret-Manager-Mount auf Pod-Ebene** (z. B. AWS Secrets Store CSI Driver).
 
 ## HorizontalPodAutoscaler {#horizontalpodautoscaler}
@@ -266,7 +269,7 @@ spec:
       resource: { name: memory, target: { type: Utilization, averageUtilization: 80 } }
 ```
 
-Der eigene Autoscaler von `titan-pm` arbeitet auf Worker-Pool-Ebene innerhalb eines Prozesses; HPA arbeitet auf Pod-Ebene. Verwenden Sie beide — HPA für die Skalierung über Pods hinweg und `titan-pm` für die Skalierung über Worker hinweg.
+Der eigene Autoscaler von `titan-pm` arbeitet auf Ebene des Worker-Pools innerhalb eines Prozesses; der HPA arbeitet auf Pod-Ebene. Nutzen Sie beides – den HPA für die Skalierung über Pods hinweg, `titan-pm` für die Skalierung über Worker hinweg.
 
 ## PodDisruptionBudget {#poddisruptionbudget}
 
@@ -282,7 +285,7 @@ spec:
     matchLabels: { app: api }
 ```
 
-Hält bei geplanten Unterbrechungen (Node-Drains, Cluster-Upgrades) mindestens 2 Pods aktiv.
+Hält bei geplanten Unterbrechungen (Node-Drains, Cluster-Upgrades) mindestens 2 Pods verfügbar.
 
 ## NetworkPolicy {#networkpolicy}
 
@@ -310,7 +313,7 @@ spec:
         - { protocol: UDP, port: 53 }
 ```
 
-Erlauben Sie Ingress nur vom nginx-Ingress-Controller; beschränken Sie Egress auf denselben Namespace sowie DNS.
+Erlauben Sie Ingress ausschließlich vom nginx-Ingress-Controller; beschränken Sie Egress auf denselben Namespace sowie DNS.
 
 ## Rolling Updates {#rolling-updates}
 
@@ -323,13 +326,13 @@ spec:
       maxUnavailable: 0
 ```
 
-`maxUnavailable: 0` hält die Kapazität während des gesamten Rollouts bei 100 %. `maxSurge: 1` fügt einen neuen Pod hinzu, wartet, bis dieser bereit ist, und beendet dann einen alten Pod.
+`maxUnavailable: 0` hält die Kapazität während des gesamten Rollouts bei 100 %. `maxSurge: 1` fügt einen neuen Pod hinzu, wartet, bis dieser bereit ist, und beendet anschließend einen alten Pod.
 
 Setzen Sie bei Apps mit hohem Durchsatz `maxSurge: 25%` für schnellere Rollouts.
 
 ## Datenbankmigrationen {#database-migrations}
 
-Als initContainer oder Pre-Deploy-Job ausführen:
+Ausführung als initContainer oder Pre-Deploy-Job:
 
 ```yaml
 # Pre-deploy Job, runs to completion before pods rotate
@@ -351,7 +354,7 @@ spec:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: api-secrets, key: database-url } } }
 ```
 
-Verwenden Sie das eigenständige `omnitron migrate up --config <file>` für containerisierte Pre-Deploy-Jobs ohne Daemon (`omnitron infra migrate` richtet sich mit `--stack` und `--review` an einen laufenden Daemon-Stack). Binden Sie dies als Helm-Pre-Install- bzw. Pre-Upgrade-Hook ein.
+Verwenden Sie eigenständiges `omnitron migrate up --config <file>` für containerisierte Pre-Deploy-Jobs ohne Daemon (`omnitron infra migrate` richtet sich mit `--stack` und `--review` an einen laufenden Daemon-Stack). Binden Sie dies als Helm-Pre-Install- bzw. Pre-Upgrade-Hook ein.
 
 ## Webapp-Deployment {#webapp-deployment}
 
@@ -373,43 +376,35 @@ spec:
           # Built static; nginx serves it
 ```
 
-Dies spiegelt das Verhalten von `omnitron webapp` auf einem einzelnen Host wider: Ein `nginx:alpine`-Container stellt die gebaute Console-SPA aus `/usr/share/nginx/html` bereit und leitet `/netron/`, `/ws`, `/api/health` sowie `/api/metrics` an den Daemon weiter. Verweisen Sie in Kubernetes mit seinem Upstream auf den `omnitron`-Service (`9801` HTTP, `9802` WS) statt auf `host.docker.internal`.
+Dies entspricht dem Verhalten von `omnitron webapp` auf einem einzelnen Host: Ein `nginx:alpine`-Container liefert die gebaute Console-SPA aus `/usr/share/nginx/html` aus und leitet `/netron/`, `/ws`, `/api/health` sowie `/api/metrics` als Proxy an den Daemon weiter. Verweisen Sie in Kubernetes mit dem Upstream auf den `omnitron`-Service (`9801` HTTP, `9802` WS) statt auf `host.docker.internal` (sobald `"host": "0.0.0.0"` in `$OMNITRON_HOME/config.json` konfiguriert wurde, nachdem das initial angelegte Admin-Passwort rotiert ist).
 
 ## Observability {#observability}
 
 - **Logs** → stdout → Cluster-Log-Aggregator (Loki / Datadog / ELK).
-- **Metriken** → Scrapen Sie den Prometheus-Endpunkt des **Daemons** auf Port `9803` (`/metrics`), der die Gauges pro App aggregiert:
-  ```yaml
-  # On the omnitron StatefulSet pod template:
-  annotations:
-    prometheus.io/scrape: 'true'
-    prometheus.io/port:   '9803'
-    prometheus.io/path:   '/metrics'
-  ```
-  Der HTTP-Transport-Port pro App (z. B. `3001`) besitzt ebenfalls eine `/metrics`-Route, liefert jedoch **JSON-Transportstatistiken und ist durch ein Bearer-Token geschützt** — es handelt sich dabei nicht um Prometheus-Exposition-Text, richten Sie also keine Scrape-Konfiguration darauf. Binden Sie den Metrik-Port des Daemons an `0.0.0.0` und setzen Sie ein Bearer-Token, falls Prometheus außerhalb des Hosts läuft.
-- **Traces** → OTel Collector als DaemonSet; Apps exportieren dorthin (über `titan-telemetry-relay`).
+- **Metriken** → Der Prometheus-Endpunkt des **Daemons** auf Port `9803` (`/metrics`) aggregiert Gauges pro App, ist jedoch in `v0.4.48` fest auf Loopback (`127.0.0.1`) verdrahtet und bietet keine Option für Bind-Host oder Bearer-Token. Um ihn vom Cluster-Prometheus zu scrapen, betreiben Sie einen Scrape-/Proxy-Sidecar im selben Pod (oder fragen Sie `OmnitronMetrics` über authentifiziertes Netron-RPC ab). Der HTTP-Transport-Port pro App (z. B. `3001`) verfügt ebenfalls über eine `/metrics`-Route, liefert jedoch **JSON-Transportstatistiken und ist durch ein Bearer-Token geschützt** – es handelt sich nicht um Prometheus-Exposition-Text, richten Sie also keine Scrape-Konfiguration darauf aus.
+- **Traces** → OTel-Collector als DaemonSet; Apps exportieren Spans über ein OpenTelemetry-SDK bzw. einen OpenTelemetry-Exporter (verwenden Sie für Logs, Metriken, Events, Health und Alerts `titan-telemetry-relay`).
 - **Alerts** → `OmnitronAlerts` + PrometheusRules.
 
 ## Disaster Recovery {#disaster-recovery}
 
 Backup-Prioritäten:
 
-1. **Postgres** — Verwaltete Snapshots + WAL-Archivierung.
-2. **Omnitron-Daemon-Zustand** (`omnitron-data`-PVC) — Regelmäßig Snapshots erstellen; der Erhalt des Daemons ist wichtig für die Historie der Uptime-Leiste.
-3. **Secrets** — Werden über den Secret Manager selbst gesichert.
+1. **Postgres** – verwaltete Snapshots + WAL-Archivierung.
+2. **Zustand des Omnitron-Daemons** (`omnitron-data` PVC) – regelmäßig Snapshots erstellen; der Erhalt des Daemons ist wichtig für die Historie der Uptime-Leiste.
+3. **Secrets** – gesichert über den Secret-Manager selbst.
 
 Die Postgres-Daten sind der einzige **katastrophale** Verlust. Alles andere lässt sich rekonstruieren.
 
-## Tipps zur Kosteneinsparung {#cost-savings-tips}
+## Tipps zur Kostenersparnis {#cost-savings-tips}
 
 - **Spot- / Preemptible-Instanzen** für Worker-Pools; On-Demand für den Daemon.
-- **Memory-Requests gleich Limits (niemals größer als Limits), CPU-Limits über Requests**: Vermeidet unerwartete OOM-Kills und erlaubt dennoch CPU-Bursts beim Bin-Packing (Kubernetes lehnt Pods ab, deren `requests.memory` größer als `limits.memory` ist).
+- **Memory-Requests gleich Limits (niemals größer als Limits), CPU-Limits über Requests**: Vermeidet unerwartete OOM-Kills und ermöglicht gleichzeitig CPU-Bursts beim Bin-Packing (Kubernetes lehnt Pods ab, deren `requests.memory` größer als `limits.memory` ist).
 - **Ein Daemon pro Cluster**, nicht pro App.
-- **Nur `titan-cache` L1** für leselastige Apps, um Redis-Hops zu vermeiden.
+- **Nur `titan-cache` L1** für leseintensive Apps, um Redis-Hops zu vermeiden.
 
 ## Siehe auch {#see-also}
 
 - [Deployment-Übersicht](./index.md)
-- [PaaS](./paas.md) — für kleinere Setups
-- [Cluster + Fleet](./../omnitron/cluster.md) — Multi-Cluster-Muster
+- [PaaS](./paas.md) – für kleinere Setups
+- [Cluster + Fleet](./../omnitron/cluster.md) – Multi-Cluster-Patterns
 - [Observability](./../omnitron/observability.md)

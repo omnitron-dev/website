@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "fr/testing/integration"
 slug: "/fr/docs/testing/integration"
 title: "Modèles d'intégration"
-description: "Une véritable Application, des frontières simulées : les recettes qui passent à l'échelle."
+description: "Application réelle, frontières simulées — les recettes qui passent à l'échelle."
 locale: "fr"
 canonicalId: "testing/integration"
-canonicalSha256: "b628d40c5a78e59e"
+canonicalSha256: "b2a564f1cbd886b0"
 ---
 
 # Modèles d'intégration {#integration-patterns}
 
-La couche d'intégration est l'endroit où se cachent environ 70 % des bogues. Les modules s'assemblent avec une véritable injection de dépendances, mais les services externes (base de données, service d'e-mail, fournisseur de paiement, S3) sont simulés. C'est la couche offrant le meilleur rapport signal/bruit.
+La couche d'intégration est l'endroit où se cachent environ 70 % des bogues. Les modules s'assemblent avec une véritable injection de dépendances, mais les services externes (base de données, serveur d'e-mails, prestataire de paiement, S3) sont simulés. C'est la couche offrant le meilleur rapport signal sur bruit.
 
 ## Le modèle de base {#the-base-pattern}
 
@@ -52,30 +52,28 @@ describe('user invite flow', () => {
 Éléments :
 
 - **`Application` avec `registerModule` + `app.register(..., { override: true })`**
-  assemble les classes décorées par `@Module` et les fabriques `DynamicModule` (`forRoot`,
-  `forTest`) avec une injection de dépendances et des hooks de cycle de vie complets. Utilisez `createTestModule` de
+  assemble des classes décorées avec `@Module` et des fabriques `DynamicModule` (`forRoot`,
+  `forTest`) avec l'injection de dépendances complète et les hooks de cycle de vie. Utilisez `createTestModule` de
   `@omnitron-dev/testing/titan` uniquement pour les objets Nexus `IModule` simples (par
-  exemple `createModule({ name, providers, imports })`) et les surcharges de fournisseurs
-  limitées au conteneur — `createTestModule` appelle `Container.loadModule` directement
+  exemple `createModule({ name, providers, imports })`) et les surcharges de fournisseurs au niveau du conteneur uniquement — `createTestModule` appelle `Container.loadModule` directement
   et ne lit pas les métadonnées du décorateur `@Module` ni les descripteurs `DynamicModule`
-  sans propriété `.name` (voir la
-  [mise en garde concernant `createTestModule`](./testing-package.md#createtestmoduleoptions--testmodule)).
-- **`app.register(token, definition, { override: true })`** remplace les
-  services aux frontières externes avant `app.start()`. (Passer `providers` à
-  `Application.create({ modules, providers })` enregistre des fournisseurs racine
-  supplémentaires sans `{ override: true }` et lève `DuplicateRegistrationError`
+  dépourvus de propriété `.name` (voir l'[avertissement sur `createTestModule`](./testing-package.md#createtestmoduleoptions--testmodule)).
+- **`app.register(token, definition, { override: true })`** remplace les services
+  aux frontières externes avant `app.start()`. (Passer `providers` à
+  `Application.create({ modules, providers })` enregistre des fournisseurs racine supplémentaires
+  sans `{ override: true }` et lève `DuplicateRegistrationError`
   si un module a déjà enregistré ce jeton.)
 - **`app.resolve(...)`** extrait n'importe quel fournisseur, y compris les simulations, afin qu'un test puisse
   inspecter ce qui a été appelé.
 - **`app.stop()`** libère le conteneur et exécute proprement les hooks de nettoyage.
 
 L'isolation transactionnelle ne fait pas partie de cette API — mettez-la en place dans vos propres
-`beforeEach`/`afterEach` autour de la connexion résolue par votre module, ou
+`beforeEach`/`afterEach` autour de la connexion que votre module résout, ou
 attribuez à chaque worker sa propre base de données (voir ci-dessous).
 
 ## Modèles de simulation {#fake-patterns}
 
-### Service d'e-mail simulé {#fake-mailer}
+### Serveur d'e-mails simulé {#fake-mailer}
 
 ```typescript
 class FakeMailer implements IMailer {
@@ -105,10 +103,10 @@ it('respects backoff', async () => {
 });
 ```
 
-Utilisez des minuteurs simulés pour **tout ce qui dépend du temps** — backoff,
-TTL, cron, debounce. Les horloges réelles rendent les tests lents et instables.
+Utilisez des temporisateurs simulés pour **tout ce qui dépend du temps** — backoff,
+TTL, cron, anti-rebond. Les horloges réelles rendent les tests lents et instables.
 
-### HTTP externe bouchonné {#stubbed-external-http}
+### Requêtes HTTP externes simulées {#stubbed-external-http}
 
 ```typescript
 import { setupServer } from 'msw/node';
@@ -124,14 +122,14 @@ afterEach(() => server.resetHandlers());
 afterAll(()  => server.close());
 ```
 
-[`msw`](https://mswjs.io/) intercepte les requêtes au niveau de la couche réseau
+[`msw`](https://mswjs.io/) intercepte au niveau de la couche réseau
 sans modifier le code de l'application.
 
 ## Isolation et nettoyage de la base de données {#transaction-rollback-in-detail}
 
 Utilisez `DatabaseTestingModule.forTest(...)` et `DatabaseTestingService` de
-`@omnitron-dev/testing/titan` lorsqu'une suite a besoin d'un nettoyage répétable du schéma,
-d'un amorçage de données ou de schémas isolés par suite :
+`@omnitron-dev/testing/titan` lorsqu'une suite nécessite un nettoyage de schéma reproductible,
+un amorçage de données ou des schémas isolés par suite :
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -165,19 +163,22 @@ await dbTesting.initialize();
 
 Appelez `await dbTesting.beforeEach()` et `await dbTesting.afterEach()` dans vos
 hooks de test pour nettoyer et éventuellement réamorcer les tables entre les tests, et appelez
-`await dbTesting.afterAll()` lors du nettoyage final. Lorsqu'un test encapsule ses propres requêtes
-PostgreSQL dans une transaction, `dbTesting.createSavepoint('sp1')` et
-`dbTesting.rollbackToSavepoint('sp1')` annulent les modifications imbriquées sans
-tronquer toute la base de données. `assertDatabaseHas`, `assertDatabaseMissing`
-et `assertDatabaseCount` retournent `Promise<boolean>` et ne lèvent jamais d'exception d'eux-mêmes — encapsulez-les toujours dans `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
+`await dbTesting.afterAll()` lors du démontage. Pour une isolation transactionnelle sans
+tronquer toute la base de données, enveloppez le corps de votre test avec
+`dbTesting.runInTransaction(async (trx) => ...)` ou
+`dbTesting.runWithSavepoints(async (trx) => ...)` (notez que `createSavepoint`
+et `rollbackToSavepoint` lèvent toujours une erreur dans `v0.4.48` car `currentTransaction`
+n'est pas défini). `assertDatabaseHas`, `assertDatabaseMissing`
+et `assertDatabaseCount` renvoient `Promise<boolean>` et ne lèvent jamais d'exception par
+eux-mêmes — enveloppez-les toujours dans `expect(await dbTesting.assertDatabaseHas(...)).toBe(true)`.
 
-**Mise en garde** : l'isolation à l'échelle de la transaction ne couvre que les requêtes sur cette même
+**Mise en garde** : l'isolation à portée transactionnelle ne couvre que les requêtes sur cette même
 connexion ; les tests qui s'étendent sur plusieurs connexions ne verront pas les écritures non validées
-d'une transaction à l'autre. Déplacez ces tests vers les tests E2E ou attendez
-`DatabaseTestingModule.createIsolatedModule()`, qui retourne
+entre transactions. Déplacez ces tests vers E2E ou attendez
+`DatabaseTestingModule.createIsolatedModule()`, qui renvoie
 `Promise<{ module, service?, cleanup }>`.
 
-## Test du cycle de vie {#lifecycle-test}
+## Test de cycle de vie {#lifecycle-test}
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -216,12 +217,12 @@ it('runs lifecycle hooks in module order', async () => {
 
 Vérifie l'ordre du cycle de vie, le déclenchement des hooks et la libération lors du nettoyage.
 
-## Intégration avec la base de données {#database-integration}
+## Intégration de base de données {#database-integration}
 
 ### SQLite en mémoire {#in-memory-sqlite}
 
 Utilisez `createTestDatabase` ou `withTestDatabase` de `@omnitron-dev/testing/titan`
-avec `forceSqlite: true` lorsque vous souhaitez un SQLite en mémoire rapide et sans dépendance :
+avec `forceSqlite: true` lorsque vous voulez une base SQLite en mémoire rapide et sans dépendances :
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -247,20 +248,20 @@ await withTestDatabase({ dialect: 'sqlite', forceSqlite: true }, async (ctx) => 
 ```
 
 À utiliser lorsque :
-- Les tests effectuent surtout des lectures et les fonctionnalités spécifiques à Postgres ne sont pas
+- Les tests sont principalement en lecture et les fonctionnalités spécifiques à Postgres ne sont pas
   sollicitées.
 - La vitesse prime sur le réalisme.
 
 Sans `forceSqlite: true`, `createTestDatabase({ dialect: 'postgres' })`
-démarre automatiquement un conteneur Docker lorsque Docker est disponible et se replie
-sur SQLite en mémoire dans le cas contraire (passez `requireDocker: true` pour échouer plutôt que de
-vous replier).
+démarre automatiquement un conteneur Docker lorsque Docker est disponible et se rabat
+sur SQLite en mémoire dans le cas contraire (passez `requireDocker: true` pour échouer au lieu de
+basculer).
 
-### Véritable Postgres {#real-postgres}
+### Postgres réel {#real-postgres}
 
-Utilisez un véritable Postgres lorsque le RLS, les déclencheurs, les verrous consultatifs ou les requêtes jsonb
-sont importants, ou lorsque le schéma est spécifique à Postgres. La pile de test partagée
-est accessible via les utilitaires d'environnement :
+Utilisez un véritable Postgres lorsque les politiques RLS, les déclencheurs, les verrous consultatifs ou les requêtes jsonb
+comptent, ou lorsque le schéma est spécifique à Postgres. La pile
+de test partagée est accessible via les utilitaires d'environnement :
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -312,7 +313,7 @@ beforeEach(async () => {
 ```
 
 `port: 'auto'` demande un port libre au système d'exploitation et c'est ce qui permet à plusieurs
-suites de s'exécuter en parallèle — un port fixe provoque des collisions entre elles, et
+suites de s'exécuter en parallèle — un port fixe les fait entrer en collision, et
 l'échec mentionne un port que le test n'a jamais choisi.
 
 ## Tests d'intégration Netron {#netron-integration-tests}
@@ -336,7 +337,7 @@ describe('end-to-end users service', () => {
     // Register the transport server with `port: 0` and read back the port
     // the OS assigned — the server reports the port it bound, not the one
     // it was asked for.
-    const port = app.netron.transportServers.get('http')!.port!;
+    const port = app.netron!.transportServers.get('http')!.port!;
     client = new NetronClient({ url: `http://localhost:${port}` });
     await client.connect();
   });
@@ -354,9 +355,9 @@ describe('end-to-end users service', () => {
 });
 ```
 
-C'est le test d'intégration à la plus forte valeur ajoutée — format de transmission réel,
-sérialisation réelle, authentification réelle, middleware réel. Il détecte une
-vaste catégorie de bogues que les tests avec RPC simulé manquent.
+C'est le test d'intégration à plus forte valeur ajoutée — format filaire réel,
+sérialisation réelle, authentification réelle, middleware réel. Il détecte toute une
+catégorie de bogues que les tests RPC simulés manquent.
 
 ## Assertions pilotées par les événements {#event-driven-assertions}
 
@@ -376,7 +377,7 @@ it('fires user.created after invite', async () => {
 ```
 
 `waitForEvents` se résout avec une charge utile par nom d'événement, dans l'ordre
-demandé. Mettez en place l'attente **avant** de déclencher l'action — sans situation de compétition.
+demandé. Configurez l'attente **avant** de déclencher l'action — sans condition de concurrence.
 `createEventSpy(bus, 'user.created')` est l'alternative lorsque vous souhaitez
 inspecter tout ce qui a été émis plutôt que d'attendre le premier événement.
 
@@ -387,7 +388,7 @@ Les routes personnalisées aux côtés du RPC nécessitent leurs propres tests :
 ```typescript
 it('serves images via /render/image/*', async () => {
   await app.start();
-  const port = app.netron.transportServers.get('http')!.port!;
+  const port = app.netron!.transportServers.get('http')!.port!;
 
   const r = await fetch(`http://localhost:${port}/render/image/bucket-1/photo.jpg?width=200`);
   expect(r.status).toBe(200);
@@ -395,10 +396,10 @@ it('serves images via /render/image/*', async () => {
 });
 ```
 
-Appelez la route avec un simple `fetch` ; vérifiez le statut, les en-têtes et
-le corps de la réponse.
+Sollicitez la route avec un simple `fetch` ; vérifiez le statut, les en-têtes
+et le corps.
 
-## Budget de rapidité {#speed-budget}
+## Budget de vitesse {#speed-budget}
 
 Pour qu'une suite d'intégration reste rapide :
 
@@ -406,51 +407,51 @@ Pour qu'une suite d'intégration reste rapide :
 | ------ | --------------- |
 | Module nu | <50 ms |
 | Avec base de données en mémoire | <100 ms |
-| Avec annulation Postgres | <200 ms |
+| Avec rollback Postgres | <200 ms |
 | Avec aller-retour HTTP réel | <500 ms |
-| Avec démarrage Docker | exclu de la suite commune |
+| Avec amorçage Docker | exclu de la suite commune |
 
-Si vous dépassez ces seuils, vous testez probablement trop de choses en
-une seule fois — divisez le test ou déplacez-le vers les tests E2E.
+Si vous dépassez ces seuils, vous testez probablement trop de choses à
+la fois — découpez le test ou déplacez-le vers les tests E2E.
 
-## Considérations pour l'intégration continue {#ci-considerations}
+## Considérations CI {#ci-considerations}
 
-- **Parallélisme** : Vitest lance un processus par fichier. Les tests au sein d'un même fichier
-  partagent un processus ; les tests entre fichiers distincts n'en partagent pas. Gardez l'état
-  au niveau du fichier minimal.
+- **Parallélisme** : Vitest fork par fichier. Les tests au sein d'un fichier
+  partagent un processus ; les tests entre fichiers différents ne le font pas. Gardez l'état au niveau du fichier
+  minimal.
 - **Connexions à la base de données** : limitez la taille du pool dans la configuration de test ; de nombreux
-  workers en parallèle + un grand pool = épuisement des connexions.
-- **Réutilisation des conteneurs** : en CI, préférez réutiliser les conteneurs Docker
-  d'une exécution à l'autre (attribuez un nom connu + désactivez l'arrêt automatique).
-- **Mises à jour des instantanés** : protégez-les derrière un `pnpm test --update` explicite
+  workers parallèles + un grand pool = épuisement des connexions.
+- **Réutilisation des conteneurs** : en CI, privilégiez la réutilisation des conteneurs Docker
+  entre les exécutions (marquez-les avec un nom connu + n'activez pas l'arrêt automatique).
+- **Mises à jour des snapshots** : réservez-les explicitement derrière `pnpm test --update`
   — ne mettez jamais à jour automatiquement en CI.
 
 ## Bonnes pratiques {#best-practices}
 
-- **Un test, un comportement.** Un test en échec doit pointer vers un
+- **Un test, un comportement.** Un test qui échoue doit pointer vers un
   seul changement.
-- **Une véritable injection de dépendances en intégration**, pas de bouchons. Les bouchons d'injection de dépendances masquent les
+- **De la vraie injection de dépendances en intégration**, pas de bouchons. Les bouchons d'injection de dépendances masquent les
   bogues de câblage.
-- **Un véritable cycle de vie `Application`**, pas de hooks simulés.
-- **Surchargez aux frontières** : service d'e-mail, fournisseur de paiement, API
+- **Un vrai cycle de vie Application**, pas de hooks simulés.
+- **Surchargez aux frontières** : serveur d'e-mails, prestataire de paiement, API
   tierces. Ne surchargez pas les services internes.
-- **Simulez l'horloge**, n'utilisez jamais de pause (`sleep`).
+- **Simulez l'horloge**, n'utilisez jamais sleep.
 
 ## Anti-modèles {#anti-patterns}
 
-- **Faire des assertions sur les journaux de sortie.** Les journaux changent ; vérifiez l'état
+- **Faire des assertions sur la sortie des journaux.** Les journaux changent ; faites vos assertions sur l'état
   observable.
 - **Faire des assertions sur l'état privé.** Utilisez les API publiques pour l'introspection.
 - **Coupler l'ordre des tests.** Chaque test doit fonctionner de manière autonome.
 - **Partager l'application entre les tests** sans réinitialisation appropriée. Les fuites d'état
-  entre les tests sont insidieuses.
-- **Tests d'instantanés pour des sorties non déterministes.** Horodatages,
-  identifiants, hachages — excluez-les ou assainissez-les.
+  entre tests sont insidieuses.
+- **Tests de snapshot pour des sorties non déterministes.** Horodatages,
+  identifiants, empreintes — excluez-les ou assainissez-les.
 
 ## Voir aussi {#see-also}
 
-- [Présentation des tests](./index.md)
+- [Vue d'ensemble des tests](./index.md)
 - [Package de test](./testing-package.md) — `createTestModule` et API de test de base de données
 - [Tests de composants React](./react.md)
-- [Tests inter-environnements d'exécution](./cross-runtime.md)
-- [Titan / Tests / Surcharges d'injection de dépendances](../titan/testing/di-overrides.md)
+- [Tests multi-environnements d'exécution](./cross-runtime.md)
+- [Titan / Tests / Surcharges DI](../titan/testing/di-overrides.md)

@@ -3,104 +3,104 @@ sidebar_position: 8
 id: "vi/titan/modules/errors-catalog"
 slug: "/vi/docs/titan/modules/errors-catalog"
 title: "Danh mục lỗi"
-description: "Những lỗi mà từng module ném ra, các mã lỗi và mô hình xử lý."
+description: "Các lỗi mà từng module ném ra, mã lỗi và các mẫu xử lý."
 locale: "vi"
 canonicalId: "titan/modules/errors-catalog"
-canonicalSha256: "3c144890d6d15b09"
+canonicalSha256: "9ee82b94d31d488f"
 ---
 
 # Danh mục lỗi {#errors-catalog}
 
-Danh mục theo từng module về các lỗi mà một dịch vụ Titan có thể phát ra,
-các mã lỗi đi kèm trên đường truyền và mô hình xử lý được khuyến nghị.
-Hữu ích khi thiết kế middleware xử lý lỗi hoặc viết logic retry / fallback.
+Danh mục theo từng module các lỗi mà một dịch vụ Titan có thể phát ra,
+mã lỗi mang theo trên đường truyền và mẫu xử lý được khuyến nghị.
+Hữu ích khi thiết kế middleware xử lý lỗi hoặc viết logic thử lại / dự phòng.
 
-Mọi khẳng định tại đây đều được xác minh dựa trên mã nguồn của module (tìm kiếm bằng grep trong
-`packages/titan-*/src` cho `Errors.X(`, `throw new XError`, và
-các khai báo class).
+Mọi thông tin ở đây đều được xác minh đối chiếu với mã nguồn module
+(tìm kiếm trong `packages/titan-*/src` cho `Errors.X(`, `throw new XError`,
+và các khai báo class).
 
 ## Hai dạng lỗi {#two-flavours-of-error}
 
-| Nguồn                               | Cấu trúc                                                  | Thân thiện đường truyền |
-| ----------------------------------- | --------------------------------------------------------- | :---------------------: |
-| `Errors.X(...)` từ `@omnitron-dev/titan/errors` | `TitanError` với enum `code: ErrorCode`     |            ✓            |
-| Subclass chuyên biệt theo từng module | `class FooError extends Error` (đôi khi là `TitanError`) |        tùy loại         |
+| Nguồn | Dạng cấu trúc | Thân thiện đường truyền |
+| ----------------------------------- | --------------------------------------------------------- | :-----------: |
+| `Errors.X(...)` từ `@omnitron-dev/titan/errors` | `TitanError` với enum `code: ErrorCode` | ✓ |
+| Lớp con chuyên biệt theo từng module | `class FooError extends Error` (đôi khi là `TitanError`) | tùy trường hợp |
 
-Framework ưu tiên namespace `Errors` — các lỗi này được
-tuần tự hóa qua các transport của Netron mà vẫn giữ nguyên tên class và mã lỗi.
-Các subclass tùy chỉnh chỉ được dành cho những trường hợp mà
-các trường bổ sung (ví dụ `retryAfter` trên `RateLimitExceededError`) giúp
-API rõ ràng hơn.
+Framework ưu tiên dùng namespace `Errors` — các lỗi này được tuần tự hóa
+qua các transport của Netron mà vẫn giữ nguyên tên class và mã lỗi. Các lớp con
+tùy chỉnh được dành riêng cho những trường hợp mà các trường bổ sung (ví dụ:
+`retryAfter` trên `RateLimitExceededError`) giúp API rõ ràng hơn.
 
 ## Bảng tra cứu nhanh `ErrorCode` {#errorcode-cheat-sheet}
 
-Các mã được ném ra phổ biến nhất trên tất cả các module:
+Các mã lỗi thường được ném ra nhiều nhất trên tất cả các module:
 
-| Mã                            | Giá trị số | Khi nào sử dụng                            |
-| ----------------------------- | :--------: | ------------------------------------------ |
-| `BAD_REQUEST`                 |    400     | Đầu vào do bên gọi cung cấp không hợp lệ   |
-| `UNAUTHORIZED`                |    401     | Thiếu hoặc sai thông tin xác thực          |
-| `FORBIDDEN`                   |    403     | Đã xác thực nhưng không được phép truy cập |
-| `NOT_FOUND`                   |    404     | Mã định danh đích không tồn tại            |
-| `CONFLICT`                    |    409     | Trạng thái tài nguyên mâu thuẫn với yêu cầu |
-| `TOO_MANY_REQUESTS`           |    429     | Vượt quá giới hạn tần suất / hạn mức       |
-| `INTERNAL_ERROR`              |    500     | Lỗi ngoài dự kiến; cần điều tra            |
-| `NOT_IMPLEMENTED`             |    501     | Feature flag đang tắt / thiếu biến thể     |
-| `SERVICE_UNAVAILABLE`         |    503     | Tạm thời — dependency phía sau gặp sự cố   |
-| `REQUEST_TIMEOUT`             |    408     | Thao tác vượt quá thời gian chờ đã cấu hình |
-| `VALIDATION_ERROR`            |    422     | Kiểm tra schema thất bại                   |
+| Mã lỗi | Mã số | Khi nào sử dụng |
+| ----------------------------- | :-----: | ------------------------------------------ |
+| `BAD_REQUEST` | 400 | Đầu vào do bên gọi cung cấp không hợp lệ |
+| `UNAUTHORIZED` | 401 | Thiếu hoặc thông tin xác thực không hợp lệ |
+| `FORBIDDEN` | 403 | Đã xác thực nhưng không được phép |
+| `NOT_FOUND` | 404 | Định danh đích không tồn tại |
+| `CONFLICT` | 409 | Trạng thái tài nguyên mâu thuẫn với yêu cầu |
+| `TOO_MANY_REQUESTS` | 429 | Vượt quá giới hạn tần suất / hạn mức |
+| `INTERNAL_ERROR` | 500 | Lỗi ngoài ý muốn; cần điều tra |
+| `NOT_IMPLEMENTED` | 501 | Cờ tính năng đang tắt / thiếu biến thể |
+| `SERVICE_UNAVAILABLE` | 503 | Lỗi tạm thời — phụ thuộc hạ nguồn gặp sự cố |
+| `REQUEST_TIMEOUT` | 408 | Thao tác vượt quá thời gian chờ đã cấu hình |
+| `VALIDATION_ERROR` | 422 | Xác thực lược đồ (schema) thất bại |
 
-Các mã này hoạt động giống như mã trạng thái HTTP trên đường truyền nhưng
-không phụ thuộc vào giao thức truyền tải — cùng các mã này đi qua TCP / Unix / WS / HTTP.
+Các mã này hoạt động tương tự mã trạng thái HTTP trên đường truyền
+nhưng không phụ thuộc vào tầng truyền tải — cùng các mã này có thể đi qua TCP / Unix / WS / HTTP.
 
-## Thống kê tổng hợp theo module {#aggregate-count-per-module}
+## Số lượng tổng hợp theo từng module {#aggregate-count-per-module}
 
-Những lỗi mà từng module thường phát sinh nhất:
+Những lỗi mà mỗi module phát sinh thường xuyên nhất:
 
 <span class="module-badge">official · @omnitron-dev/titan-*</span>
 
-| Module                | Các lỗi được phát sinh nhiều nhất                       | Số lượng* |
-| --------------------- | ------------------------------------------------------- | :-------: |
-| `titan-pm`            | conflict (19), timeout (9), notFound (9), internal (5), badRequest (5), unavailable (3) |    50     |
-| `titan-database`      | badRequest (8), notFound (6), unavailable (4), timeout (1)                              |    19     |
-| `titan-scheduler`     | notFound (7), badRequest (3), timeout (2), conflict (2)                                 |    14     |
-| `titan-events`        | timeout (3), badRequest (3), notFound (2), internal (2), tooManyRequests (1)            |    11     |
-| `titan-redis`         | notFound (5), tooManyRequests (2), timeout (2), conflict (1), badRequest (1)            |    11     |
-| `titan-health`        | internal (6), notFound (1), conflict (1), badRequest (1)                                |     9     |
-| `titan-discovery`     | conflict (1), badRequest (1)                                                            |     2     |
-| `titan-notifications` | notFound (1)                                                                            |     1     |
-| `titan-auth`          | — (dùng các subclass tùy chỉnh bên dưới)                                                |     0     |
-| `titan-cache`         | — (dùng các subclass tùy chỉnh bên dưới)                                                |     0     |
-| `titan-lock`          | — (`withLock` ném `Error` khi `skipOnLockFailure: false`; theo dõi qua `FailureTracker`) |     0     |
-| `titan-mailer`        | — (`MailDeliveryError` tùy chỉnh)                                                       |     0     |
-| `titan-metrics`       | — (chỉ ghi nhận và tiếp tục, không ném lỗi)                                             |     0     |
-| `titan-ratelimit`     | — (`RateLimitExceededError` tùy chỉnh)                                                  |     0     |
-| `titan-storage`       | — (`S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError` tùy chỉnh) |     0     |
-| `titan-telemetry-relay` | — (chuyển tiếp dữ liệu quan sát; không ném lỗi hiển thị tới người dùng)                |     0     |
+| Module | Các lỗi được ném nhiều nhất | Số lượng* |
+| --------------------- | ------------------------------------------------------- | :----: |
+| `titan-lumen` | badRequest / forbidden / notFound / conflict / internal trên các RPC tài liệu và chỉnh sửa trực tiếp | 157 |
+| `titan-pm` | conflict, timeout, notFound, internal, badRequest, unavailable | 49 |
+| `titan-database` | badRequest, notFound, unavailable, timeout, conflict | 27 |
+| `titan-scheduler` | notFound, badRequest, timeout, conflict | 18 |
+| `titan-redis` | notFound, tooManyRequests, timeout, conflict, badRequest | 14 |
+| `titan-health` | internal, notFound, conflict, badRequest | 10 |
+| `titan-events` | timeout, badRequest, notFound, internal, tooManyRequests | 9 |
+| `titan-discovery` | conflict (1), badRequest (1) | 2 |
+| `titan-notifications` | notFound (1) | 1 |
+| `titan-auth` | internal (thẩm quyền phiên, 1), cộng thêm các lớp con tùy chỉnh bên dưới | 1 |
+| `titan-cache` | — (ném các thực thể `Error` / `RangeError` tiêu chuẩn) | 0 |
+| `titan-lock` | — (`withLock` ném `Error` khi `skipOnLockFailure: false`; theo dõi qua `FailureTracker`) | 0 |
+| `titan-mailer` | — (lớp tùy chỉnh `MailDeliveryError`) | 0 |
+| `titan-metrics` | — (ném `TypeError` / `RangeError` / `Error` khi mẫu dữ liệu không hợp lệ, xung đột loại metric hoặc lỗi ghi) | 0 |
+| `titan-ratelimit` | — (lớp tùy chỉnh `RateLimitExceededError`) | 0 |
+| `titan-storage` | — (lớp tùy chỉnh `S3PutOutcomeUnknownError`, `S3PutAcknowledgementError`, `S3DeleteVersionOutcomeUnknownError`) | 0 |
+| `titan-telemetry-relay` | — (ném `Error` khi không khớp danh tính trong `receive()`, gọi `start()` sau `stop()`, giới hạn buffer/WAL không hợp lệ, hoặc bản ghi WAL bị hỏng) | 0 |
 
-*Số lượng là số điểm gọi tĩnh `throw Errors.X(...)` trong mã nguồn; tỷ lệ lỗi
-trên từng yêu cầu phụ thuộc hoàn toàn vào đầu vào.
+*Số lượng là các điểm gọi tĩnh `throw Errors.X(...)` trong mã nguồn; tỷ lệ lỗi thực tế
+theo từng yêu cầu phụ thuộc hoàn toàn vào dữ liệu đầu vào.
 
 ## Các lớp lỗi tùy chỉnh theo từng module {#bespoke-error-classes-per-module}
 
-Một số module export các subclass `Error` chuyên biệt cho những trường hợp mà
+Một số module export các lớp con `Error` chuyên biệt cho những trường hợp mà
 các trường bổ sung giúp việc xử lý bằng mã nguồn thuận tiện hơn.
 
 ### `titan-auth` {#titan-auth}
 
 <span class="module-badge">official · @omnitron-dev/titan-auth</span>
 
-| Lớp                            | Lớp cha           | Khi nào được ném ra                                      |
+| Lớp | Lớp cha | Khi nào được ném |
 | ------------------------------ | ----------------- | -------------------------------------------------------- |
-| `InvalidTokenError`            | `Error`           | Xác thực JWT thất bại (sai chữ ký, sai định dạng)        |
-| `TokenExpiredError`            | `InvalidTokenError` | Trường `exp` của token nằm trong quá khứ                |
-| `UnauthorizedError`            | `Error`           | Middleware đã chạy nhưng không có thông tin xác thực     |
-| `SessionRevokedAuthError`†     | `Error`           | Preset shared-session phát hiện phiên đã bị thu hồi      |
-| `InvalidTokenClaimError`†      | `Error`           | Đã giải mã được token nhưng các claim không khớp cấu trúc kỳ vọng |
+| `InvalidTokenError` | `Error` | Xác thực JWT thất bại (chữ ký sai, sai định dạng) |
+| `TokenExpiredError` | `InvalidTokenError` | Trường `exp` của token đã nằm trong quá khứ |
+| `UnauthorizedError` | `Error` | Middleware đã chạy nhưng không có thông tin xác thực nào được gửi kèm |
+| `SessionRevokedAuthError`† | `Error` | Preset phiên dùng chung (shared-session) phát hiện phiên đã bị thu hồi |
+| `InvalidTokenClaimError`† | `Error` | Token đã được giải mã nhưng các claim không khớp với cấu trúc kỳ vọng |
 
 † `SessionRevokedAuthError` và `InvalidTokenClaimError` được export
-từ subpath `@omnitron-dev/titan-auth/preset/shared-session`, không phải
-từ root của package. Ba lớp còn lại là root export.
+từ subpath `@omnitron-dev/titan-auth/preset/shared-session`, không phải từ
+root của package. Ba lớp còn lại là các export ở root.
 
 ```typescript
 import { InvalidTokenError, TokenExpiredError, UnauthorizedError }
@@ -119,33 +119,33 @@ try {
 
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-| Lớp                            | Khi nào được ném ra                                               |
+| Lớp | Khi nào được ném |
 | ------------------------------ | ----------------------------------------------------------------- |
-| `MigrationLockError`           | Migration không thể lấy được advisory lock (pod khác đang chạy)   |
-| `MigrationChecksumError`       | Checksum của tệp migration không khớp với bản đã áp dụng          |
-| `MigrationHookError`           | Hook trực tuyến `afterMigration` / `afterMigrationPrefix` thất bại (`@omnitron-dev/titan-database/migration`) |
-| `SchemaReadinessError`         | `requirePostgresSchema` phát hiện thiếu bảng/cột/FK (`@omnitron-dev/titan-database/readiness`) |
-| `LeaseLostError`               | `PostgresLeaseStore` ghi nhận lease hết hạn hoặc bị chiếm quyền (`@omnitron-dev/titan-database/coordination`) |
-| `PluginValidationError`        | Cấu hình hoặc thực thi plugin Kysera bị từ chối (`@omnitron-dev/titan-database/plugins`) |
+| `MigrationLockError` | Các migration không thể giành được advisory lock (có pod khác đang chạy) |
+| `MigrationChecksumError` | Checksum của tệp migration không khớp với bản đã áp dụng |
+| `MigrationHookError` | Một hook trực tuyến `afterMigration` / `afterMigrationPrefix` thất bại (`@omnitron-dev/titan-database/migration`) |
+| `SchemaReadinessError` | `requirePostgresSchema` phát hiện thiếu bảng/cột/khóa ngoại (`@omnitron-dev/titan-database/readiness`) |
+| `LeaseLostError` | `PostgresLeaseStore` ghi nhận lease hết hạn hoặc bị chiếm quyền (`@omnitron-dev/titan-database/coordination`) |
+| `PluginValidationError` | Cấu hình hoặc thực thi plugin Kysera bị từ chối (`@omnitron-dev/titan-database/plugins`) |
 
-Các lỗi migration báo hiệu "không tiếp tục triển khai" — người vận hành phải
+Các lỗi migration báo hiệu "không được tiếp tục triển khai" — người vận hành phải
 điều tra trước khi thử lại.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">official · @omnitron-dev/titan-pm</span>
 
-| Lớp                            | Khi nào được ném ra                                               |
+| Lớp | Khi nào được ném |
 | ------------------------------ | ----------------------------------------------------------------- |
-| `PoolBackpressureError`        | Hàng đợi của pool đã đầy; bên gọi phải giảm tải (back off)        |
-| `ControllerFencedError`        | Resident owner đã từ chối một controller epoch đã cũ              |
-| `HandoffBusyError`             | Một quá trình bàn giao execution-owner khác đang diễn ra          |
-| `LifecyclePreempted`           | Một chuyển đổi vòng đời tiến trình đang chờ đã bị chiếm quyền     |
-| `WorkflowStageUncertainError`  | Một giai đoạn workflow thất bại với tác động bên ngoài không chắc chắn |
+| `PoolBackpressureError` | Hàng đợi của pool đã đầy; bên gọi phải giảm tải và chờ (back off) |
+| `ControllerFencedError` | Resident owner đã từ chối một epoch controller cũ |
+| `HandoffBusyError` | Một quá trình bàn giao execution-owner khác đang diễn ra |
+| `LifecyclePreempted` | Một quá trình chuyển đổi vòng đời tiến trình đang xếp hàng đã bị chiếm quyền (preempted) |
+| `WorkflowStageUncertainError` | Một giai đoạn workflow thất bại với tác động bên ngoài chưa xác định |
 
 > `PoolBackpressureError` **không được re-export** từ barrel
-> `@omnitron-dev/titan-pm`, nên bạn không thể dùng `instanceof` đối với nó từ
-> root của package — thay vào đó hãy thu hẹp kiểu dựa trên `error.name === 'PoolBackpressureError'`.
+> `@omnitron-dev/titan-pm`, vì vậy bạn không thể dùng `instanceof` với nó từ
+> root của package — thay vào đó hãy thu hẹp kiểu bằng `error.name === 'PoolBackpressureError'`.
 
 ```typescript
 try {
@@ -163,34 +163,34 @@ try {
 
 | Package / subpath | Lớp lỗi | Ý nghĩa |
 | --- | --- | --- |
-| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Quá trình tắt hoặc giai đoạn vòng đời vượt quá thời hạn |
-| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Kho lưu trữ phiên hoặc danh tính có thẩm quyền không thể kết nối (`503`) |
-| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Thiếu hoặc không hợp lệ ngữ cảnh tenant cho row-level-security |
-| `@omnitron-dev/titan/nexus` | `DependencyGraphError` | Đồ thị phụ thuộc DI bị vòng lặp hoặc không thể thỏa mãn |
-| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Lỗi SMTP/outbox đã phân loại (boolean `retryable`; chi tiết đã được ẩn bớt) |
+| `@omnitron-dev/titan/lifecycle` | `LifecycleTimeoutError` | Quá trình tắt hoặc một pha vòng đời đã vượt quá thời hạn |
+| `@omnitron-dev/titan/netron/auth` | `AuthenticationUnavailableError` | Không thể kết nối tới kho lưu trữ phiên hoặc danh tính có thẩm quyền (`503`) |
+| `@omnitron-dev/titan/module/rls` | `RlsGuardError` | Thiếu hoặc ngữ cảnh tenant bảo mật cấp dòng (row-level-security) không hợp lệ |
+| `@omnitron-dev/titan/utils` | `DependencyGraphError` | Lỗi xác thực đồ thị của `dependencyBatches()` (`duplicate-node` / `missing-dependency` / `cycle`); Nexus DI sử dụng `CircularDependencyError` / `DependencyNotFoundError` |
+| `@omnitron-dev/titan-mailer` | `MailDeliveryError` | Lỗi SMTP/outbox đã được phân loại (boolean `retryable`; chi tiết đã được che bớt thông tin nhạy cảm) |
 | `@omnitron-dev/titan-notifications` | `DiagnosticDeliveryError` | Gửi cảnh báo chẩn đoán thất bại trên các kênh đã cấu hình |
-| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Kết quả S3 PUT hoặc DELETE theo phiên bản đơn lẻ không rõ ràng hoặc chưa được xác nhận; hãy đối soát trạng thái object/phiên bản trước khi thử lại hoặc giải phóng hạn mức |
-| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Trình duyệt thiếu Web Locks / BroadcastChannel để bầu chọn giữa nhiều tab |
+| `@omnitron-dev/titan-storage` | `S3PutOutcomeUnknownError` / `S3PutAcknowledgementError` / `S3DeleteVersionOutcomeUnknownError` | Kết quả S3 PUT đơn lần hoặc DELETE theo phiên bản bị mơ hồ hoặc chưa được xác nhận; cần đối chiếu trạng thái đối tượng/phiên bản trước khi thử lại hoặc giải phóng hạn mức |
+| `@omnitron-dev/netron-browser` | `LeaderElectionUnavailableError` | Trình duyệt thiếu Web Locks / BroadcastChannel cho việc bầu chọn đa tab |
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">official · @omnitron-dev/titan-ratelimit</span>
 
-| Lớp                            | Khi nào được ném ra                                               |
+| Lớp | Khi nào được ném |
 | ------------------------------ | ----------------------------------------------------------------- |
-| `RateLimitExceededError`       | `enforce(key)` đã từ chối — bên gọi vượt quá giới hạn             |
+| `RateLimitExceededError` | `enforce(key)` bị từ chối — bên gọi đã vượt quá giới hạn |
 
-Mang một `IRateLimitResult` trên thuộc tính `.result` của nó (các trường
+Mang theo một đối tượng `IRateLimitResult` trên thuộc tính `.result` của nó (các trường
 được lồng bên dưới `error.result`, không nằm trực tiếp trên đối tượng lỗi):
 
-| Trường `error.result` | Kiểu    | Ý nghĩa                                      |
-| --------------------- | ------- | -------------------------------------------- |
-| `retryAfter`          | `number` (giây) | Thời gian chờ đề xuất trước lần thử tiếp theo |
-| `remaining`           | `number`     | Dung lượng còn lại tại thời điểm lỗi         |
-| `limit`               | `number`     | Số yêu cầu tối đa được phép trong cửa sổ     |
-| `resetAt`             | `number`     | Dấu thời gian Unix (ms) khi cửa sổ đặt lại   |
+| Trường `error.result` | Kiểu dữ liệu | Ý nghĩa |
+| -------------------- | ------- | ------------------------------------------- |
+| `retryAfter` | `number` (giây) | Thời gian chờ đề xuất trước lần thử tiếp theo |
+| `remaining` | `number` | Hạn mức còn lại tại thời điểm lỗi |
+| `limit` | `number` | Số yêu cầu tối đa được phép trong cửa sổ thời gian |
+| `resetAt` | `number` | Thời điểm cửa sổ thời gian đặt lại tính theo Unix ms |
 
-Trả lỗi này về cho client dưới dạng mã 429 kèm header `Retry-After`
+Trả lỗi này ra phía client dưới dạng mã 429 kèm theo header `Retry-After`
 (`error.result.retryAfter`).
 
 ## Các mẫu phổ biến theo từng loại lỗi {#common-patterns-per-error-kind}
@@ -212,37 +212,37 @@ try {
 }
 ```
 
-Các module ném ra lỗi này: `titan-pm` (không tìm thấy tiến trình), `titan-scheduler` (không tìm thấy job), `titan-redis` (chưa cấu hình namespace khóa), `titan-database` (thiếu tên kết nối), `titan-health` (thiếu tên chỉ báo), `titan-discovery` (id node), `titan-events` (mục lịch sử), `titan-notifications` (template / kênh).
+Các module ném lỗi này: `titan-pm` (không tìm thấy tiến trình), `titan-scheduler` (không tìm thấy job), `titan-redis` (chưa cấu hình namespace cho key), `titan-database` (thiếu tên kết nối), `titan-health` (thiếu tên chỉ báo), `titan-events` (mục lịch sử), `titan-notifications` (mẫu / kênh), `titan-lumen` (tài liệu / bản nháp / đánh giá).
 
 ### `conflict` (409 / `CONFLICT`) {#conflict-409--conflict}
 
-Thay đổi trạng thái bị từ chối vì đối tượng đã tồn tại hoặc đang ở trạng thái không tương thích. Không thể thử lại nếu chưa giải quyết xung đột.
+Thay đổi trạng thái bị từ chối vì tài nguyên đã tồn tại hoặc đang ở trạng thái không tương thích. Không thể thử lại nếu chưa giải quyết xung đột.
 
-Các nguồn điển hình: `titan-pm` (tiến trình đã đang chạy), `titan-discovery` (vi phạm vòng đời — `Cannot start a stopped DiscoveryService`), `titan-health` (trùng tên chỉ báo), `titan-scheduler` (job đã được đăng ký), `titan-redis` (client theo tên đã tồn tại).
+Các nguồn điển hình: `titan-pm` (tiến trình đang chạy), `titan-discovery` (vi phạm vòng đời — `Cannot start a stopped DiscoveryService`), `titan-health` (trùng tên chỉ báo), `titan-scheduler` (job đã được đăng ký), `titan-redis` (client có tên tương ứng đã tồn tại).
 
 ### `timeout` (408 / `REQUEST_TIMEOUT`) {#timeout-408--request_timeout}
 
-Thao tác đã vượt quá thời gian chờ được cấu hình. **Đôi khi có thể thử lại** (nếu tác vụ có tính lũy đẳng) — thường được trả về cho bên gọi.
+Thao tác đã vượt quá thời gian chờ được cấu hình. **Đôi khi có thể thử lại** (nếu tác vụ có tính lũy đẳng) — thông thường nên trả lỗi ra cho bên gọi.
 
-Các nguồn: `titan-pm` (hết thời gian `exec()`, hết thời gian kiểm tra sức khỏe), `titan-events` (hết thời gian trình xử lý), `titan-scheduler` (hết thời gian job), `titan-redis` (hết thời gian script).
+Các nguồn: `titan-pm` (hết thời gian chờ `exec()`, hết thời gian chờ kiểm tra sức khỏe), `titan-events` (hết thời gian chờ trình xử lý), `titan-scheduler` (hết thời gian chờ job), `titan-redis` (hết thời gian chờ script).
 
 ### `unavailable` (503 / `SERVICE_UNAVAILABLE`) {#unavailable-503--service_unavailable}
 
-Lỗi phụ thuộc tạm thời. Hãy thử lại với chiến lược exponential backoff.
+Lỗi tạm thời từ dịch vụ phụ thuộc. Hãy thử lại với cơ chế lùi lũy thừa (exponential backoff).
 
-Các nguồn: `titan-database` (cạn kiệt pool / mất kết nối), `titan-pm` (worker pool trống cho class).
+Các nguồn: `titan-database` (cạn kiệt pool / mất kết nối), `titan-pm` (worker pool cho class bị rỗng).
 
 ### `tooManyRequests` (429 / `TOO_MANY_REQUESTS`) {#toomanyrequests-429--too_many_requests}
 
 Vượt quá giới hạn tần suất / hạn mức. Luôn tuân thủ `retryAfter` nếu được cung cấp.
 
-Các nguồn: `titan-events` (hạn mức đăng ký), `titan-redis` (backoff kết nối).
+Các nguồn: `titan-events` (hạn mức đăng ký), `titan-redis` (`@RedisRateLimit`).
 
 ### `internal` (500 / `INTERNAL_ERROR`) {#internal-500--internal_error}
 
-Lỗi ngoài dự kiến — thường là bug hoặc bất thường về môi trường. Hãy ghi log rõ ràng và trả về mã 500.
+Lỗi ngoài dự kiến — thường là bug hoặc bất thường về môi trường. Hãy ghi log ở mức cảnh báo cao và trả về mã 500.
 
-Các nguồn: `titan-health` (phân tích đầu ra của chỉ báo — ví dụ: đầu ra `df` / `wmic`), `titan-pm` (trạng thái nội bộ của supervisor), `titan-events` (lỗi nội bộ khi điều phối trình xử lý).
+Các nguồn: `titan-health` (phân tích đầu ra của chỉ báo — ví dụ: đầu ra của `df` / `wmic`), `titan-pm` (trạng thái nội bộ của supervisor), `titan-events` (lỗi nội bộ khi điều phối trình xử lý).
 
 ### `badRequest` (400 / `BAD_REQUEST`) {#badrequest-400--bad_request}
 
@@ -252,7 +252,7 @@ Các nguồn: mọi module — phổ biến nhất là `titan-database` (dialect
 
 ## Xử lý lỗi một cách tổng quát {#handling-errors-generically}
 
-Lớp `TitanError` là khuôn mẫu thống nhất:
+Lớp `TitanError` là cấu trúc thống nhất:
 
 ```typescript
 import { TitanError, ErrorCode, Errors } from '@omnitron-dev/titan/errors';
@@ -274,7 +274,7 @@ try {
 }
 ```
 
-Metadata lỗi cho từng lần gọi được truyền trong `e.details`:
+Metadata lỗi theo từng lần gọi được truyền trong `e.details`:
 
 ```typescript
 catch (e) {
@@ -284,9 +284,9 @@ catch (e) {
 }
 ```
 
-## Tự ném lỗi của riêng bạn {#throwing-your-own}
+## Tự ném lỗi của bạn {#throwing-your-own}
 
-Trong các service của riêng bạn, hãy ưu tiên sử dụng namespace `Errors` thay vì tự tạo các lớp con riêng, trừ khi bạn cần thêm các trường bổ sung:
+Trong các service của riêng bạn, hãy ưu tiên dùng namespace `Errors` thay vì tạo lớp con tùy chỉnh trừ khi bạn cần thêm các trường dữ liệu riêng:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -296,51 +296,41 @@ if (user.locked) throw Errors.conflict('user account is locked');
 if (input.amount <= 0) throw Errors.badRequest('amount must be > 0');
 ```
 
-Quá trình tuần tự hóa qua mạng, danh tính lớp và định tuyến dựa trên mã lỗi đều hoạt động sẵn ngay từ đầu.
+Khi truyền qua mạng, Netron bảo toàn danh tính `TitanError`, `error.name`, `error.code`, `details` và các thuộc tính có thể liệt kê riêng (prototype `instanceof` của lớp con không được khôi phục khi giải tuần tự hóa dạng nhị phân hoặc trên trình duyệt — hãy điều hướng dựa trên `e.code` hoặc `e.name`).
 
 ## Ma trận khả năng thử lại {#retryability-matrix}
 
-Hướng dẫn thực tế cho middleware thử lại của bạn:
+Hướng dẫn thực hành cho middleware thử lại của bạn:
 
-| Mã lỗi                        | Có thể thử lại? | Backoff                     |
-| ----------------------------- | :-------------: | --------------------------- |
-| `BAD_REQUEST`                 |        ✗        | —                           |
-| `UNAUTHORIZED`                |        ✗        | —                           |
-| `FORBIDDEN`                   |        ✗        | —                           |
-| `NOT_FOUND`                   |        ✗        | —                           |
-| `CONFLICT`                    |        ✗        | giải quyết trạng thái trước |
-| `VALIDATION_ERROR`            |        ✗        | —                           |
-| `TOO_MANY_REQUESTS`           |        ✓        | tuân thủ `retryAfter`       |
-| `REQUEST_TIMEOUT`             |        ⚠        | chỉ khi có tính lũy đẳng    |
-| `SERVICE_UNAVAILABLE`         |        ✓        | lũy thừa (exponential)      |
-| `INTERNAL_ERROR`              |        ⚠        | theo ngân sách thử lại      |
-| `NOT_IMPLEMENTED`             |        ✗        | —                           |
+| Mã                            | Có thể thử lại? | Chiến lược lùi (Backoff)       |
+| ----------------------------- | :-------------: | ------------------------------ |
+| `BAD_REQUEST`                 |        ✗        | —                              |
+| `UNAUTHORIZED`                |        ✗        | —                              |
+| `FORBIDDEN`                   |        ✗        | —                              |
+| `NOT_FOUND`                   |        ✗        | —                              |
+| `CONFLICT`                    |        ✗        | giải quyết trạng thái trước    |
+| `VALIDATION_ERROR`            |        ✗        | —                              |
+| `TOO_MANY_REQUESTS`           |        ✓        | tuân thủ `retryAfter`          |
+| `REQUEST_TIMEOUT`             |        ⚠        | chỉ khi có tính lũy đẳng       |
+| `SERVICE_UNAVAILABLE`         |        ✓        | lùi lũy thừa (exponential)     |
+| `INTERNAL_ERROR`              |        ⚠        | có giới hạn ngân sách (budget) |
+| `NOT_IMPLEMENTED`             |        ✗        | —                              |
 
-`@omnitron-dev/titan/utils` cung cấp sẵn các thành phần cơ bản
-[retry](../resilience/retry.md) và
-[circuit-breaker](../resilience/circuit-breaker.md)
-(`retry()`, `CircuitBreaker`, `withTimeout()`) đã mã hóa sẵn
-ma trận này — hãy tích hợp một trong số đó thay vì tự viết lại từ đầu.
+`@omnitron-dev/titan/utils` cung cấp sẵn các thành phần cơ bản [retry](../resilience/retry.md) và [circuit-breaker](../resilience/circuit-breaker.md) (`retry()`, `CircuitBreaker`, `withTimeout()`) đã tích hợp sẵn ma trận này — hãy kết nối và sử dụng chúng thay vì tự triển khai thủ công.
 
-## Các mẫu thiết kế sai (Anti-patterns) {#anti-patterns}
+## Các phản mẫu cần tránh {#anti-patterns}
 
-- **Bắt `Error` và nuốt mất lỗi.** Làm mất danh tính lỗi đã
-  định kiểu. Luôn thu hẹp kiểu về `TitanError` và kiểm tra `code`.
-- **Ánh xạ mọi lỗi thành 500.** Mục đích cốt lõi của các mã lỗi định kiểu
-  là giúp client nhận được trạng thái có thể hành động được. Hãy chuyển tiếp `code`.
-- **Ném `Errors.internal` cho lỗi từ phía người dùng.** Đầu vào sai
-  là `badRequest` hoặc `validation`, không phải `internal`. `internal`
-  phải mang nghĩa *lập trình viên bị bất ngờ*.
-- **Ghi log toàn bộ token trong `InvalidTokenError`.** Chỉ ghi log `kid` /
-  `code`; token có thể vẫn dùng lại được ở nơi khác.
-- **Xem `MigrationLockError` là lỗi tạm thời.** Lỗi này thường có nghĩa là
-  một đợt triển khai khác đang diễn ra; hãy xử lý thủ công, đừng thử lại.
+- **Bắt `Error` rồi bỏ qua.** Làm mất danh tính lỗi đã được định kiểu. Luôn thu hẹp kiểu về `TitanError` và kiểm tra `code`.
+- **Ánh xạ mọi lỗi thành 500.** Mục đích cốt lõi của các mã lỗi định kiểu là giúp client nhận được trạng thái có thể xử lý được. Hãy chuyển tiếp `code`.
+- **Ném `Errors.internal` cho lỗi của người dùng.** Đầu vào không hợp lệ phải là `badRequest` hoặc `validation`, chứ không phải `internal`. `internal` chỉ nên dùng khi *chính lập trình viên cũng bất ngờ*.
+- **Ghi log toàn bộ token trong `InvalidTokenError`.** Chỉ ghi log `kid` / `code`; token đó có thể vẫn còn tái sử dụng được ở nơi khác.
+- **Coi `MigrationLockError` là lỗi tạm thời.** Lỗi này thường có nghĩa là một quá trình triển khai khác đang diễn ra; hãy xử lý thủ công, đừng thử lại.
 
 ## Xem thêm {#see-also}
 
-- [Lỗi / Tổng quan](../errors/overview.md) — hướng dẫn ở cấp framework
-- [Lỗi / Phân cấp](../errors/hierarchy.md) — sơ đồ phân cấp lớp
-- [Lỗi / Factories](../errors/factories.md) — tài liệu tham chiếu đầy đủ `Errors.*`
-- [Lỗi / Phân loại](../errors/classification.md) — phân biệt có thể thử lại và không
+- [Lỗi / Tổng quan](../errors/overview.md) — hướng dẫn ở cấp độ framework
+- [Lỗi / Hệ thống phân cấp](../errors/hierarchy.md) — biểu đồ các lớp
+- [Lỗi / Các hàm tạo lỗi](../errors/factories.md) — tài liệu tham chiếu đầy đủ cho `Errors.*`
+- [Lỗi / Phân loại](../errors/classification.md) — có thể thử lại hay không
 - [Khả năng phục hồi / Thử lại](../resilience/retry.md) — xử lý tự động
-- [Ma trận khả năng quan sát](./observability-matrix.mdx) — cách lỗi hiển thị dưới dạng sự kiện
+- [Ma trận khả năng quan sát](./observability-matrix.mdx) — cách các lỗi được thể hiện dưới dạng sự kiện

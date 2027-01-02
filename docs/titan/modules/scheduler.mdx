@@ -81,6 +81,7 @@ registers them with the scheduler.
 ### Async configuration {#async-configuration}
 
 ```typescript
+import { ConfigModule, CONFIG_SERVICE_TOKEN, type ConfigService } from '@omnitron-dev/titan/module/config';
 import { SchedulerModule } from '@omnitron-dev/titan-scheduler';
 import { RedisPersistenceProvider } from '@omnitron-dev/titan-scheduler/persistence';
 
@@ -91,7 +92,7 @@ SchedulerModule.forRootAsync({
     persistence:   { enabled: true, provider: new RedisPersistenceProvider(redis) },
     maxConcurrent: config.get('scheduler.concurrency'),
   }),
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
 })
 ```
 
@@ -115,15 +116,15 @@ see [Distributed coordination](#distributed-coordination) below.
 | `retry`             | `IRetryOptions` — global retry policy                                         | `{ maxAttempts: 3, delay: 1_000, backoff: 2, maxDelay: 30_000 }` |
 | `maxConcurrent`     | `number`                                                                      | `10`          |
 | `queueSize`         | `number`                                                                      | `100`         |
-| `queueTimeout`      | `number` (ms)                                                                 | —             |
+| `queueTimeout`      | `number` (ms)                                                                 | `60_000`      |
 | `observerTimeout`   | `number` (ms) — shared per-phase deadline for job listeners and `onSuccess`/`onError` (`1..2_147_483_647`, throws `BadRequest` otherwise) | `5_000` |
-| `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; inspect via `SchedulerExecutor.getPendingObserverCount()`) | `100` |
+| `maxPendingObservers` | `number` — max unresolved async observer callbacks per executor (positive safe integer, throws `BadRequest` otherwise; internal `SchedulerExecutor` tracks count via instance method `getPendingObserverCount()`) | `100` |
 | `debug`             | `boolean` (`NOT IMPLEMENTED` — nothing reads this in `v0.4.48`)               | `false`       |
 | `shutdownTimeout`   | `number` (ms) — grace window                                                  | `30_000`      |
-| `healthCheck`       | `{ enabled, path? }`                                                          | `{ enabled: true, path: '/health/scheduler' }` |
+| `healthCheck`       | `{ enabled, path? }` (`NOT IMPLEMENTED` — declared/unused in `v0.4.48`; register `SchedulerHealthIndicator` explicitly) | `{ enabled: true, path: '/health/scheduler' }` |
 | `listeners`         | `IJobListener[]` — global listeners                                           | —             |
 | `lockProvider`      | `ISchedulerLockProvider` — required when `distributed.enabled` (SC-1)         | —             |
-| `executor` / `persistenceProvider` / `metricsProvider` | `InjectionToken` — override the built-in providers      | —             |
+| `persistenceProvider` / `metricsProvider` (`executor` is `NOT IMPLEMENTED` in `v0.4.48`) | `InjectionToken` — override the built-in persistence or metrics providers | —             |
 
 During shutdown the scheduler stops issuing ticks and signals in-flight jobs.
 Queued jobs and pending retries settle without starting a new handler.
@@ -387,12 +388,13 @@ Observer execution is isolated from job outcomes and bounded per lifecycle phase
   deadline (default `5_000` ms) across configured `IJobListener`s and job
   callbacks; the handler's own `timeout` begins **after** `onJobStart`.
 - Unresolved async observer callbacks (including timed-out or cancelled ones)
-  count against `maxPendingObservers` (default `100`, readable via
-  `SchedulerExecutor.getPendingObserverCount()`). Reaching the timeout or
-  capacity skips remaining callbacks in that phase and emits `scheduler:error`
-  with `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }` (`onError`
-  callback throws continue to emit `{ scope: 'onError-handler', ... }`).
-- Direct `executor.on()` subscribers run synchronously; rejected promises are
+  count against `maxPendingObservers` (default `100`; tracked internally by
+  `SchedulerExecutor#getPendingObserverCount()`, though `SchedulerExecutor` and
+  `SCHEDULER_EXECUTOR_TOKEN` are internal and unexported in `v0.4.48`). Reaching the
+  timeout or capacity skips remaining callbacks in that phase and emits
+  `scheduler:error` with `{ scope: 'job-observer', reason: 'timeout' | 'capacity' }`
+  (`onError` callback throws continue to emit `{ scope: 'onError-handler', ... }`).
+- Internal executor event subscribers run synchronously; rejected promises are
   caught and reported on `scheduler:error` (`scope: 'job-observer'`) without
   affecting job status or retries (and without recursing on `scheduler:error`
   listener errors).
@@ -475,4 +477,4 @@ stateDiagram-v2
 
 - [`titan-lock`](./lock.mdx) — pair with `@WithDistributedLock` per job
 - [`titan-metrics`](./metrics.mdx) — picks up scheduler metrics if both modules loaded
-- [`titan-health`](./health.mdx) — `SchedulerHealthIndicator` exposed
+- [`titan-health`](./health.mdx) — register `SchedulerHealthIndicator` (exported by `@omnitron-dev/titan-scheduler`) via `TitanHealthModule.forFeature([SchedulerHealthIndicator])`

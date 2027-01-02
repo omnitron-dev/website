@@ -2,11 +2,11 @@
 sidebar_position: 4
 id: "uk/utilities/eventemitter"
 slug: "/uk/docs/utilities/eventemitter"
-title: "Емітер подій"
-description: "Асинхронний емітер подій із патернами паралельного, послідовного виконання та згортання."
+title: "Емітер подій (eventemitter)"
+description: "Асинхронний емітер подій із підтримкою патернів parallel, serial та reduce."
 locale: "uk"
 canonicalId: "utilities/eventemitter"
-canonicalSha256: "b266b752a53089e0"
+canonicalSha256: "5ff4f0de66354d58"
 ---
 
 # @omnitron-dev/eventemitter {#omnitron-dev-eventemitter}
@@ -15,26 +15,18 @@ canonicalSha256: "b266b752a53089e0"
 pnpm add @omnitron-dev/eventemitter
 ```
 
-Асинхронний (async-first) емітер подій (власна реалізація — без залежності
-`eventemitter3`), який працює в Node, Bun та браузері. Додає патерни
-паралельної, послідовної емісії та емісії зі згортанням поверх стандартного
-синхронного емітера, а також підклас `EnhancedEventEmitter` із підтримкою
-wildcard-шаблонів, історії, метрик і планування.
+Асинхронно-орієнтований емітер подій (власна реалізація — без залежності від `eventemitter3`), який працює в Node, Bun та браузері. Додає патерни паралельної, послідовної та редукційної (reduce) емісії поверх стандартного синхронного емітера, а також підклас `EnhancedEventEmitter` із шаблонами (wildcards), історією, метриками та плануванням.
 
-Перевірено за `packages/eventemitter/src/`.
+Перевірено відповідно до `packages/eventemitter/src/`.
 
-## Чому не звичайний синхронний емітер? {#why-not-just-a-plain-sync-emitter}
+## Чому б не використати звичайний синхронний емітер? {#why-not-just-a-plain-sync-emitter}
 
-Вбудований у Node `EventEmitter` викликає обробники **синхронно** у порядку
-реєстрації. Це не підходить для двох поширених сценаріїв:
+Вбудований у Node `EventEmitter` викликає обробники **синхронно** у порядку їхньої реєстрації. Це не підходить для двох поширених сценаріїв:
 
-1. **Асинхронні обробники, які мають виконуватися паралельно** — синхронний
-   виклик не очікує завершення; проміси (promises) прослизають крізь `.emit()`.
-2. **Асинхронні обробники, які формують похідний результат** — немає
-   вбудованого способу для згортання (reduce).
+1. **Асинхронні обробники, які мають виконуватися паралельно** — синхронна емісія не очікує завершення; проміси просто прослизають крізь `.emit()`.
+2. **Асинхронні обробники, що формують похідний результат** — немає вбудованого способу виконати згортку (reduce).
 
-Цей пакет вирішує обидві проблеми. Стандартний інтерфейс `on` / `once` / `emit` /
-`off` збережено; асинхронні методи `emit*` є доповненням.
+Цей пакет вирішує обидві проблеми. Стандартний інтерфейс `on` / `once` / `emit` / `off` збережено, а асинхронні методи `emit*` доповнюють його.
 
 ## Швидкий старт {#quick-start}
 
@@ -50,19 +42,16 @@ bus.on('user.created', async (user) => {
 await bus.emitParallel('user.created', newUser);
 ```
 
-> Базовий `EventEmitter` **не є** узагальненим (generic) відносно карти подій і
-> використовує вільну типізацію `(event, ...args)`. Для типобезпечних подій із
-> картою типів (`emitTyped`), wildcard-шаблонів, історії та метрик використовуйте
-> `EnhancedEventEmitter<TEventMap>` (нижче).
+> Базовий `EventEmitter` **не** є узагальненим (generic) відносно карти подій і використовує нестрогу типізацію `(event, ...args)`. Для типобезпечних типізованих подій (`emitTyped`), шаблонів (wildcards), історії та метрик використовуйте `EnhancedEventEmitter<TEventMap>` (нижче).
 
 ## Чотири патерни емісії {#four-emission-patterns}
 
 | Метод | Поведінка | Сценарій використання |
 | ------ | --------- | -------- |
-| `emit(event, ...args)` | Синхронний, повертає `boolean` | Запуск без очікування (fire-and-forget), синхронні обробники |
-| `emitParallel(event, ...args)` | Очікує всі обробники одночасно; повертає масив результатів | Незалежні побічні ефекти (email + журнал + аналітика) |
-| `emitSerial(event, ...args)` | Очікує обробники по черзі в порядку реєстрації; повертає масив результатів | Конвеєри, чутливі до порядку виконання |
-| `emitReduce(event, ...args)` | Пов'язує обробники в ланцюжок; кожен отримує попереднє повернене значення | Поступове формування результату через middleware |
+| `emit(event, ...args)` | Синхронний, повертає `boolean` | «Викликати й забути» (fire-and-forget), синхронні обробники |
+| `emitParallel(event, ...args)` | Очікує всі обробники одночасно; повертає проміс із масивом результатів | Незалежні побічні ефекти (email + лог + аналітика) |
+| `emitSerial(event, ...args)` | Очікує обробники по черзі в порядку реєстрації; повертає проміс із масивом результатів | Конвеєри, чутливі до порядку виконання |
+| `emitReduce(event, ...args)` | Послідовно поєднує обробники в ланцюжок; кожен отримує результат попереднього | Формування результату через middleware |
 | `emitReduceRight(event, ...args)` | Як `emitReduce`, але у зворотному порядку | Правоасоціативні конвеєри |
 
 ### `emitParallel` {#emitparallel}
@@ -100,11 +89,9 @@ const final = await bus.emitReduce('request.transform', initialReq);
 // final = { ...initialReq, signed: true, compressed: true, retries: 3 }
 ```
 
-Початкове значення (seed) — це аргумент(и), які ви передаєте після назви події;
-кожен обробник отримує **повернене значення** попереднього як свій аргумент. У
-стилі middleware.
+Початковим значенням (seed) є аргумент(и), які ви передаєте після назви події; кожен обробник отримує **повернуте значення** попереднього обробника як свій аргумент. У стилі middleware.
 
-## Керування конкурентністю {#concurrency-control}
+## Керування паралелізмом {#concurrency-control}
 
 ```typescript
 const bus = new EventEmitter(3);     // or: bus.setConcurrency(3)
@@ -118,9 +105,7 @@ for (const img of images) {
 }
 ```
 
-Корисно, щоб уникнути лавиноподібного запуску обробників, які звертаються до
-обмежених ресурсів (з'єднання з базою даних, сторонні API, CPU-інтенсивні
-завдання).
+Корисно, щоб уникнути лавиноподібного запуску обробників, які звертаються до обмежених ресурсів (з’єднань із базою даних, сторонніх API, ресурсомістких для CPU обчислень).
 
 ## Керування підписками {#subscription-management}
 
@@ -133,10 +118,9 @@ unsubscribe();
 bus.once('user.created', handleFirstOnly);
 ```
 
-`subscribe()` повертає `() => void` — зручніше, ніж `.off()` під час очищення в
-`useEffect` у React.
+`subscribe()` повертає функцію `() => void` — це зручніше, ніж `.off()`, під час очищення в React `useEffect`.
 
-## Підписки за шаблонами (wildcard) {#wildcard-subscriptions}
+## Підписки з шаблонами (wildcard) {#wildcard-subscriptions}
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -158,33 +142,13 @@ bus.emitEnhanced('user.deleted', user);    // matches
 bus.emitEnhanced('order.placed', order);   // doesn't match
 ```
 
-`EnhancedEventEmitter<TEventMap>` (підклас `EventEmitter`) додає обробку
-wildcard-шаблонів і просторів імен, типізовані карти подій (`onTyped`,
-`emitTyped`), розширені обробники (`onEnhanced`, `subscribeEnhanced`),
-підтверджену доставку (`emitAcknowledged`, що приймає статичний
-`DeliverySubscriptions` або лінивий постачальник `() => DeliverySubscriptions`,
-який обчислюється один раз після завершення інтерсепторів `before`, і прив'язує
-свій протокол доставки до класу-власника через
-`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), пакетну обробку
-(`subscribeBatch`), інтерсептори (`addInterceptor`), `throttle`/`debounce`,
-`dispose()`, а також історію, метрики та планування. Його конструктор приймає
-`{ wildcard?, delimiter?, concurrency? }` — wildcard-шаблони увімкнені, якщо не
-вказано `wildcard: false`. Використовуйте `**` для зіставлення через кілька
-рівнів роздільників.
+`EnhancedEventEmitter<TEventMap>` (підклас `EventEmitter`) додає обробку шаблонів (wildcards) + просторів імен, типізовані карти подій (`onTyped`, `emitTyped`), розширені обробники (`onEnhanced`, `subscribeEnhanced`), підтверджену доставку (`emitAcknowledged`, що приймає або статичний `DeliverySubscriptions`, або лінивого постачальника `() => DeliverySubscriptions`, який обчислюється один раз після завершення перехоплювачів `before` і прив’язує свій протокол доставки до класу-власника через `Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`), пакетну обробку (`subscribeBatch`), перехоплювачі (`addInterceptor`), `throttle`/`debounce`, `dispose()`, а також історію, метрики та планування. Його конструктор приймає `{ wildcard?, delimiter?, concurrency? }` — шаблони ввімкнені за замовчуванням, якщо не задано `wildcard: false`. Використовуйте `**` для зіставлення через кілька рівнів розділювачів.
 
-> **Важливо:** Виклик звичайного `.emit(event, ...args)` на
-> `EnhancedEventEmitter` лише перевіряє `throttle`/`debounce` і напряму
-> делегує виконання `super.emit()` — він **ніколи** не викликає
-> wildcard-слухачів, не додає `metadata` і не записує історію чи метрики. Для
-> цих можливостей використовуйте `emitEnhanced()`, `emitTyped()` або
-> `emitAcknowledged()`. Також зауважте, що
-> `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` має
-> іншу сигнатуру аргументів, ніж базовий `EventEmitter.emitReduce(event, ...args)`.
+> **Важливо:** Виклик звичайного `.emit(event, ...args)` на `EnhancedEventEmitter` лише перевіряє throttle/debounce і напряму делегує виконання до `super.emit()` — він **ніколи** не викликає слухачів за шаблонами (wildcards), не додає `metadata` і не записує історію чи метрики. Використовуйте `emitEnhanced()`, `emitTyped()` або `emitAcknowledged()` для цих можливостей. Також зверніть увагу, що `EnhancedEventEmitter.emitReduce(event, data, initialValue, metadata?)` має іншу сигнатуру аргументів, ніж базовий `EventEmitter.emitReduce(event, ...args)`.
 
 ## Історія {#history}
 
-Історія вбудована в `EnhancedEventEmitter` — увімкніть її, щоб виконувати
-запити або повторне відтворення:
+Історія вбудована в `EnhancedEventEmitter` — увімкніть її, а потім виконуйте запити або повторне відтворення:
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -194,22 +158,12 @@ bus.enableHistory({ maxSize: 1_000, ttl: 60_000 });   // options: { maxSize?, tt
 
 bus.emitEnhanced('user.created', user);
 
-await bus.getHistory({ event: 'user.*' });   // EventFilter: { event?, from?, to?, tags?, correlationId? }
+await bus.getHistory({ event: /^user\./ });   // EventFilter: { event?: string (substring) | RegExp, from?, to?, tags?, correlationId? }
 await bus.replay({ event: 'user.created' });
 // Re-fires matching events through the bus (useful for debugging / disaster recovery)
 ```
 
-За замовчуванням використовується `MemoryEventStorage` (обмежений буфер); ви
-можете передати власний `storage`, що реалізує інтерфейс `EventStorage`. Класи
-`EventHistory` / `MemoryEventStorage` також експортуються, якщо ви хочете
-налаштувати історію вручну. Встановлення `metadataOnly: true` в `enableHistory`
-фіксується після увімкнення та виключає корисне навантаження подій зі збережених
-записів (виклик `replay()` у цьому разі викине помилку
-`'Cannot replay metadata-only history'`). Також зверніть увагу, що
-`EmitOptions.propagate`, `WildcardOptions.maxListeners`,
-`ListenerOptions.priority`, `ListenerOptions.circuitBreaker` та
-`ErrorHandlingOptions` оголошені в типах із позначкою `NOT IMPLEMENTED` у версії
-`v0.4.48`.
+За замовчуванням використовується `MemoryEventStorage` (обмежений буфер); за потреби передайте власне сховище `storage`, що реалізує інтерфейс `EventStorage`. Класи `EventHistory` та `MemoryEventStorage` також експортуються, якщо ви хочете налаштувати історію вручну. Параметр `metadataOnly: true` у `enableHistory` фіксується після ввімкнення та пропускає корисне навантаження подій зі збережених записів (виклик `replay()` у такому разі викидає `'Cannot replay metadata-only history'`). Також зверніть увагу, що `EmitOptions.propagate`, `WildcardOptions.maxListeners`, `ListenerOptions.priority`, `ListenerOptions.circuit` та `ErrorHandlingOptions` оголошені в типах як `NOT IMPLEMENTED` у версії `v0.4.48`.
 
 ## Метрики {#metrics}
 
@@ -234,10 +188,9 @@ const m = bus.getMetrics();
 bus.getMetricsSummary();   // human-readable string
 ```
 
-Кількість викликів за кожною подією, кількість помилок, затримка. Базовий клас
-збирача експортується як `MetricsCollector`.
+Лічильники за подіями, лічильники помилок, затримки. Базовий клас збирача експортується як `MetricsCollector`.
 
-## Запланована емісія подій {#scheduled-emissions}
+## Заплановані події {#scheduled-emissions}
 
 Планування вбудоване в `EnhancedEventEmitter` через метод `schedule()`:
 
@@ -254,21 +207,11 @@ const id = bus.schedule('report.run', {}, { at: new Date('2026-01-01T00:00:00Z')
 bus.cancelSchedule(id);
 ```
 
-`ScheduleOptions` підтримує `{ delay?, at?, cron?, retry? }`. Усі заплановані
-емісії зберігаються виключно в пам'яті та втрачаються при перезапуску процесу
-(необов'язкове поле `persistent` існує лише в TypeScript-інтерфейсі та **не
-реалізоване**). Зауважте, що парсер `cron` в `EventScheduler` є мінімальною
-заглушкою, яка розпізнає лише чотири літеральні вирази (`'* * * * *'`,
-`'*/5 * * * *'`, `'0 * * * *'`, `'0 0 * * *'`) і мовчки переходить на
-1-годинний інтервал для будь-якого іншого cron-рядка — для продакшн-завдань за
-розкладом використовуйте
-[`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx). Окремий клас
-`EventScheduler` — `schedule(event, data, options, emitFn)`, `cancel(id)`,
-`cancelAll()` — також експортується.
+`ScheduleOptions` підтримує `{ delay?, at?, cron?, retry? }`. Усі заплановані події зберігаються виключно в пам’яті та втрачаються при перезапуску процесу (необов’язкове поле `persistent` існує лише в TypeScript-інтерфейсі й **не реалізоване**). Зверніть увагу, що парсер `cron` у `EventScheduler` є мінімальною заглушкою, яка розпізнає лише чотири літеральні вирази (`'* * * * *'`, `'*/5 * * * *'`, `'0 * * * *'`, `'0 0 * * *'`) і мовчки повертається до 1-годинного інтервалу для будь-якого іншого cron-рядка — для продакшн cron-завдань використовуйте [`@omnitron-dev/titan-scheduler`](../titan/modules/scheduler.mdx). Окремий клас `EventScheduler` — `schedule(event, data, options, emitFn)`, `cancel(id)`, `cancelAll()` — також експортується.
 
-## Де використовується у стеку {#where-its-used-in-the-stack}
+## Де використовується в стеку {#where-its-used-in-the-stack}
 
-| Модуль | Призначення |
+| Модуль | Для чого |
 | ------ | -------- |
 | `titan-events` | Основа для `EventsService` / `EventBusService` |
 | `titan-telemetry-relay` | Внутрішня шина для записів телеметрії (підклас EventEmitter) |
@@ -280,24 +223,23 @@ bus.cancelSchedule(id);
 
 | Якщо вам… | Використовуйте |
 | ------- | --- |
-| Потрібен внутрішньопроцесний емітер в окремому класі або модулі | Цей пакет напряму |
-| Потрібен інтегрований із Titan модуль із DI, валідацією схем, персистентністю | [`titan-events`](../titan/modules/events.mdx) |
-| Потрібні міжпроцесні події з доставкою щонайменше один раз (at-least-once) | [`titan-notifications`](../titan/modules/notifications.mdx) |
+| Потрібен внутрішньопроцесний емітер в одному класі чи модулі | Безпосередньо цей пакет |
+| Потрібен інтегрований у Titan модуль із DI, валідацією схем, персистентністю | [`titan-events`](../titan/modules/events.mdx) |
+| Потрібні міжпроцесні події з гарантією доставки щонайменше один раз (at-least-once) | [`titan-notifications`](../titan/modules/notifications.mdx) |
 
-Цей пакет — це **примітив**; `titan-events` — фреймворкова інтеграція навколо
-нього.
+Цей пакет є **примітивом**; `titan-events` — це фреймворкова інтеграція навколо нього.
 
 ## Продуктивність {#performance}
 
 | Операція | Час |
 | -- | ---- |
-| Одиночний синхронний `emit()` | < 1 мкс (пошук слухачів на основі Map) |
+| Одиночний синхронний `emit()` | < 1 мкс (пошук слухачів на основі `Map`) |
 | `emitParallel` з N асинхронними обробниками | визначається найповільнішим обробником |
-| `emitSerial` з N асинхронними обробниками | сума всіх обробників + накладні витрати Promise |
-| Зіставлення wildcard | O(handlers) на одну емісію (лінійний прохід) |
+| `emitSerial` з N асинхронними обробниками | сума всіх обробників + накладні витрати на Promise |
+| Зіставлення шаблонів (wildcard) | O(handlers) на кожну подію (лінійний перебір) |
 | Підписка / відписка | O(1) |
 
 ## Дивіться також {#see-also}
 
 - [titan-events](../titan/modules/events.mdx) — модуль Titan, побудований на цьому пакеті
-- [common](./common.md) — споріднена утиліта (`pLimit` забезпечує обмежувач конкурентності)
+- [common](./common.md) — споріднена утиліта (`pLimit` забезпечує обмежувач паралелізму)

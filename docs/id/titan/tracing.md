@@ -3,24 +3,25 @@ sidebar_position: 1
 id: "id/titan/tracing"
 slug: "/id/docs/titan/tracing"
 title: "Pelacakan"
-description: "Propagasi konteks trace yang kompatibel dengan W3C, tanpa dependensi."
+description: "Propagasi konteks pelacakan yang kompatibel dengan W3C, tanpa dependensi."
 locale: "id"
 canonicalId: "titan/tracing"
-canonicalSha256: "ac8177a7643971ff"
+canonicalSha256: "9e1756775f37fbb6"
 ---
 
 # Pelacakan {#tracing}
 
 Titan menyediakan lapisan pelacakan minimal yang membawa konteks
-yang kompatibel dengan W3C `traceparent` lintas cakupan asinkron melalui `AsyncLocalStorage`.
-OpenTelemetry SDK tidak diperlukan.
+kompatibel W3C `traceparent` lintas cakupan asinkron melalui `AsyncLocalStorage`.
+Tidak diperlukan SDK OpenTelemetry.
 
-Ini adalah fondasinya. Untuk observabilitas penuh (span yang diekspor ke
-kolektor, exemplar, sampling), tambahkan
-[`titan-telemetry-relay`](./modules/telemetry-relay) atau integrasi
-OTel Anda sendiri di atasnya.
+Ini adalah fondasinya. Untuk pelacakan terdistribusi penuh (span yang diekspor ke
+collector, atribut span, exemplar, sampling), tambahkan lapisan SDK dan
+exporter OpenTelemetry di atasnya (perhatikan bahwa
+[`titan-telemetry-relay`](./modules/telemetry-relay) meneruskan log, metrik,
+event, kesehatan, dan alert, bukan span pelacakan).
 
-## Antarmuka publik {#public-surface}
+## Permukaan publik {#public-surface}
 
 ```typescript
 import {
@@ -58,7 +59,7 @@ interface TraceContext {
 
 Field-nya adalah `flags` (bukan `traceFlags`), dan **tidak ada**
 field `traceState` — tipe ini hanya menyediakan bagian pengidentifikasi dari
-konteks trace W3C. Tipe ini bersifat immutable; hasilkan child dengan
+konteks pelacakan W3C. Tipe ini bersifat immutable; buat turunan dengan
 `startSpan()` alih-alih memutasinya.
 
 Konstanta:
@@ -76,7 +77,7 @@ TRACE_FLAGS.NONE     // 0x00   (there is no TRACE_FLAGS.NOT_SAMPLED)
 const trace = currentTrace();   // TraceContext | undefined
 ```
 
-Mengembalikan `undefined` jika tidak ada trace yang aktif dalam cakupan
+Mengembalikan `undefined` jika tidak ada pelacakan yang aktif pada cakupan
 asinkron saat ini.
 
 ## Menetapkan konteks {#establishing-a-context}
@@ -92,10 +93,10 @@ await withTrace(
 );
 ```
 
-`withTrace(ctx, fn)` memasang `ctx` selama durasi `fn` (sinkron atau
+`withTrace(ctx, fn)` memasang `ctx` selama eksekusi `fn` (sinkron atau
 asinkron) melalui `AsyncLocalStorage`, lalu memulihkan konteks sebelumnya.
 `makeTraceContext` adalah utilitas praktis untuk membangun literal konteks
-dengan `flags` bernilai default `SAMPLED`.
+dengan `flags` yang secara bawaan disetel ke `SAMPLED`.
 
 ## Memulai span {#starting-a-span}
 
@@ -113,13 +114,15 @@ await withTrace(span, async () => {
 ```
 
 `startSpan(parent?)` mengembalikan `TraceContext` baru: `traceId` yang sama,
-`spanId` baru, dan `parentSpanId` yang diatur ke span yang diwarisi. Jika tidak ada
-parent (dan tidak ada trace saat ini), fungsi ini membuat root trace baru.
-**Tidak ada** siklus hidup span, atribut, atau `end()` di sini — modul
-ini hanya untuk propagasi. Pengaturan waktu/atribut/ekspor span merupakan bagian dari
-lapisan telemetri (modul relay atau OTel sink) di atasnya.
+`spanId` baru, dan `parentSpanId` yang disetel ke span yang diwarisi. Jika tidak
+ada parent (dan tidak ada pelacakan saat ini), fungsi ini akan membuat root trace baru.
+**Tidak ada** siklus hidup span, atribut, atau `end()` di sini — modul ini
+hanya untuk propagasi. Pengaturan waktu span, atribut, sampling, dan ekspor collector
+menjadi tanggung jawab SDK/exporter OpenTelemetry yang dipasang di atasnya
+(`titan-telemetry-relay` menangani log, metrik, event, kesehatan, dan alert,
+bukan span pelacakan).
 
-## Header `traceparent` W3C {#w3c-traceparent-header}
+## Header W3C `traceparent` {#w3c-traceparent-header}
 
 ```typescript
 // Extract from an incoming headers object / Headers instance:
@@ -133,14 +136,14 @@ const header = trace ? formatTraceparent(trace) : undefined;
 ```
 
 Pada `v0.4.48`, `@omnitron-dev/titan/tracing` adalah primitif propagasi
-mandiri — Netron **tidak** mengekstrak atau menyisipkan header `traceparent`
-secara otomatis di seluruh panggilan RPC. Hubungkan `extractTraceparent(req.headers)` + `withTrace`
+mandiri — Netron **tidak** mengekstrak atau menyuntikkan header `traceparent`
+secara otomatis pada panggilan RPC. Hubungkan `extractTraceparent(req.headers)` + `withTrace`
 di middleware HTTP Anda dan lampirkan `formatTraceparent(currentTrace())` pada
-panggilan keluar saat mempropagasi trace lintas batas proses.
+panggilan keluar saat mempropagasi pelacakan melintasi batas proses.
 
 ## Propagasi manual {#manual-propagation}
 
-`AsyncLocalStorage` tidak mempropagasi lintas worker thread,
+`AsyncLocalStorage` tidak berpropagasi melintasi worker thread,
 batas antrean, atau beberapa implementasi Promise pool. Tangkap
 dan pulihkan secara manual:
 
@@ -156,17 +159,17 @@ worker.on('message', async ({ work, trace }) => {
 });
 ```
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **Membaca konteks trace secara manual di dalam logika bisnis.**
-  Hal ini menghilangkan tujuannya. Hubungkan `extractTraceparent` / `withTrace` sekali pada
-  batas masuk dan `formatTraceparent(currentTrace())` di pembungkus transport
-  keluar Anda agar metode bisnis tetap agnostik terhadap trace.
-- **ID trace dalam payload error.** Error membawa strukturnya
-  sendiri. Korelasi trace terjadi di agregator log berdasarkan
-  `traceId`, bukan dengan meneruskan ID di dalam error.
-- **Melewatkan `withTrace` lintas batas asinkron.** Konteks trace
-  yang tidak terpropagasi lintas worker thread membuat pekerjaan
-  hilir tidak terkorelasi. Tangkap dan pulihkan konteks tersebut.
+- **Membaca konteks pelacakan secara manual di dalam logika bisnis.**
+  Hal ini menghilangkan tujuannya. Hubungkan `extractTraceparent` / `withTrace` sekali di
+  batas ingress dan `formatTraceparent(currentTrace())` di pembungkus transport
+  keluar Anda agar metode bisnis tetap tidak bergantung pada pelacakan.
+- **ID pelacakan di dalam payload error.** Error membawa strukturnya
+  sendiri. Korelasi pelacakan terjadi di agregator log berdasarkan
+  `traceId`, bukan dengan meneruskan ID tersebut di dalam error.
+- **Melewatkan `withTrace` melintasi batas asinkron.** Konteks pelacakan
+  yang tidak berpropagasi melintasi worker thread membuat pekerjaan
+  downstream tidak berkorelasi. Tangkap dan pulihkan.
 
 → Kembali ke [Ikhtisar Titan](./overview.md).

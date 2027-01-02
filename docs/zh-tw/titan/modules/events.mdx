@@ -2,32 +2,32 @@
 id: "zh-tw/titan/modules/events"
 slug: "/zh-tw/docs/titan/modules/events"
 title: "titan-events 事件匯流排"
-description: "使用 Titan 事件匯流排發佈並處理具備型別的應用程式事件。"
+description: "使用 Titan 事件匯流排發布及處理具備型別的應用程式事件。"
 locale: "zh-tw"
 canonicalId: "titan/modules/events"
-canonicalSha256: "3b85e7a5359ea45a"
+canonicalSha256: "b264e2a59a87db26"
 ---
 
-# titan-events {#titan-events}
+# titan-events 事件匯流排 {#titan-events}
 
 <span class="module-badge">官方 · @omnitron-dev/titan-events</span>
 
-具備型別的事件匯流排，支援萬用字元／命名空間模式、基於裝飾器的監聽器、非同步／循序／歸約（reduce）發送模式、附帶重播功能的事件歷史紀錄、交易、結構描述（schema）驗證、延遲與排程（cron）事件，以及處理程序內統計資訊。事件歷史紀錄與排程事件狀態皆為揮發性（volatile）；不提供資料庫備份的重播或外部指標匯出器。
+具備型別的事件匯流排，支援萬用字元／命名空間模式、以裝飾器為基礎的監聽器、非同步／循序／歸約（reduce）發送模式、可重播的事件歷史紀錄、交易、結構驗證（schema validation）、延遲與 Cron 排程事件，以及行程內統計資料。歷史紀錄與排程事件狀態皆為揮發性（volatile），不提供資料庫支援的重播功能或外部指標匯出器。
 
 ```bash
 pnpm add @omnitron-dev/titan-events
 ```
 
-## 使用時機 {#when-you-need-it}
+## 適用時機 {#when-you-need-it}
 
-- **處理程序內網域事件。** 讓需要彼此回應的服務解耦（例如：`user.created` → 發送歡迎信件 → 更新分析資料），而無需直接呼叫。
-- **萬用字元扇出（fan-out）。** 訂閱 `order.*`，透過單一處理函式擷取每一個訂單生命週期事件。
-- **跨模組編排。** 工作流程可監聽多個模組的事件，而不會成為其中任何一個模組的強相依項目。
-- **發布／訂閱（Pub/sub）風格重播。** 較晚加入的消費者可拉取近期的事件歷史紀錄並追上進度。
+- **行程內網域事件。** 解耦需要彼此回應的服務（例如：`user.created` → 寄送歡迎電子郵件 → 更新分析資料），無需直接呼叫。
+- **萬用字元扇出（fan-out）。** 訂閱 `order.*`，透過單一處理常式擷取每一個訂單生命週期事件。
+- **跨模組協作。** 工作流程可監聽多個模組的事件，而不會成為其中任何模組的強相依項目。
+- **發布／訂閱（Pub/sub）式重播。** 較晚加入的消費者可拉取近期的事件歷史紀錄並追上進度。
 
-> 若需跨處理程序傳遞，請搭配 Rotif 或真正的訊息代理程式使用 [`titan-notifications`](./notifications.mdx)。`titan-events` 僅限於單一處理程序內使用。
+> 若需跨行程傳遞，請透過 Rotif 或真正的訊息代理程式使用 [`titan-notifications`](./notifications.mdx)。`titan-events` 僅適用於行程內。
 
-## 快速開始 {#quickstart}
+## 快速入門 {#quickstart}
 
 ```typescript
 import { EventsModule } from '@omnitron-dev/titan-events';
@@ -75,21 +75,21 @@ class WelcomeMailer {
 ## `IEventsModuleOptions` {#ieventsmoduleoptions}
 
 | 選項 | 型別 | 預設值 |
-| --- | --- | --- |
+| ------------------- | ----------------------------------------------------------------- | ------------- |
 | `wildcard` | `boolean` — 啟用 `*` / `**` 模式 | `true` |
-| `delimiter` | `string` — 命名空間分隔符號 | `'.'` |
-| `maxListeners` | `number`（已於選項中宣告；在 `v0.4.48` 中 `EnhancedEventEmitter` 不會轉發至 `setMaxListeners`） | `100` |
-| `verboseMemoryLeak` | `boolean`（在 `v0.4.48` 中標記為 `NOT IMPLEMENTED`） | — |
+| `delimiter` | `string` — 命名空間分隔字元 | `'.'` |
+| `maxListeners` | `number`（已宣告於選項上；在 `v0.4.48` 中 `EnhancedEventEmitter` 不會轉傳至 `setMaxListeners`） | `100` |
+| `verboseMemoryLeak` | `boolean`（在 `v0.4.48` 中為 `NOT IMPLEMENTED`） | — |
 | `history` | `{ enabled, maxSize?, ttl?, metadataOnly? }` | `maxSize: 1_000` |
 | `metrics` | `{ enabled, slowThreshold?, sampleRate? }` | `slowThreshold: 100ms`, `sampleRate: 1.0` |
-| `onError` | `(error, event, data) => void` | — |
-| `schemas` | `Record<string, ZodSchema>` — 事件酬載結構描述 | — |
-| `concurrency` | `number` — 最大並行非同步處理函式數量 | `10` |
-| `isGlobal` | `boolean` | `true` |
+| `onError` | `(error: Error) => void`（在 `v0.4.48` 中未由 `forRoot`/`forRootAsync` 接線；請改用個別處理常式的 `@OnEvent({ onError })` 或直接註冊於服務上） | — |
+| `schemas` | `Record<string, ZodSchema>` — 事件酬載結構（schema） | — |
+| `concurrency` | `number` — 非同步處理常式的最大並行數量 | `10` |
+| `isGlobal` | `boolean`（僅限 `forRoot`；`forRootAsync` 為非全域） | `true` |
 
-同時匯出：`forRootAsync({ useFactory, inject? })`。
+同時匯出：`forRootAsync({ useFactory, inject? })`（註冊非全域模組；不接受 `isGlobal`）。
 
-## `EventsService` — API 介面 {#eventsservice--the-api}
+## `EventsService` — API 參考 {#eventsservice--the-api}
 
 ### 發送模式 {#emit-modes}
 
@@ -108,20 +108,20 @@ const final = await this.events.emitReduce('user.transform', input, initialValue
 ```
 
 | 方法 | 回傳值 |
-| --- | --- |
+| ------------------------------------------------------- | ------------------------------------------------ |
 | `emit<T>(event, data?, options?)` | `boolean` |
-| `emitAsync<T>(event, data?, options?)` | `Promise<any[]>` — 處理函式回傳值 |
-| `emitAcknowledged<T>(event, data, { metadata }?)` | 本地端接受傳遞後回傳 `Promise<void>`（0.4.38+） |
+| `emitAsync<T>(event, data?, options?)` | `Promise<any[]>` — 處理常式回傳值 |
+| `emitAcknowledged<T>(event, data, { metadata }?)` | 本地端接受傳遞後的 `Promise<void>`（0.4.38+） |
 | `emitSerial<T>(event, data?, options?)` | `Promise<any[]>` |
 | `emitReduce<T, R>(event, data, initialValue, options?)` | `Promise<R>` |
 
-`emitAsync` 會向上傳遞來自一般與萬用字元處理函式的失敗，包含同步擲出的例外。多個失敗群組會產生 `AggregateError`。處理函式的錯誤原則仍然適用。請在操作邊界 `await` 並處理此 Promise；事件傳遞並不會回復（roll back）已認可（commit）的網域副作用。
+`emitAsync` 會傳播一般與萬用字元處理常式所發生的失敗，包含同步擲出的例外。多個失敗群組會產生 `AggregateError`。處理常式的錯誤原則依然適用。請在操作邊界等待（await）並處理此 Promise；事件傳遞不會回滾已提交的網域副作用。
 
 ### 生產者何時可以確認事件？ {#acknowledged-delivery}
 
-自 0.4.38 起，當處理 Outbox 資料列需要本地消費者完成處理時，請使用 `emitAcknowledged`。它會在非同步 `before` 攔截器完成**之後**對相符的即時處理函式建立快照（因此在 `before` 掛鉤內替換的監聽器會套用至本次傳遞，而監聽器執行期間的變更則會在下次生效），並依照優先順序由高至低逐一等待其完成。相符的萬用字元訂閱與探索到的裝飾器都會參與其中。
+從 0.4.38 起，當處理發件箱（outbox）資料列需要等待本地消費者完成時，請使用 `emitAcknowledged`。它會在非同步 `before` 攔截器完成**之後**對相符的即時處理常式建立快照（因此 `before` 勾點內的監聽器替換會套用至該次傳遞，而在監聽器執行期間所做的變更則會於下次套用），並依優先權由高到低逐一等待它們完成。相符的萬用字元訂閱與探索到的裝飾器皆會參與其中。
 
-以下範例完全在單一處理程序內執行。請同時安裝相符版本的 `@omnitron-dev/titan-events` 與 `@omnitron-dev/eventemitter`：`EventsService` 與 `EventDiscoveryService` 會驗證所屬發送器的確認通訊協定（`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`），若版本不符或包裝器破壞了該通訊協定，將會擲出 `TypeError`。在 Titan 應用程式中，請使用快速開始範例中注入的 `EventsService`。
+以下範例完全在單一行程中執行。請一併安裝相符版本的 `@omnitron-dev/titan-events` 與 `@omnitron-dev/eventemitter`：`EventsService` 與 `EventDiscoveryService` 會驗證所屬發射器的確認協定（`Symbol.for('@omnitron-dev/eventemitter/ack-owner/v2')`），若版本不符或遭到會破壞該協定的包裝器包覆，將會擲出 `TypeError`。在 Titan 應用程式中，請使用快速入門中所注入的 `EventsService`。
 
 ```typescript
 import { EnhancedEventEmitter } from '@omnitron-dev/eventemitter';
@@ -143,19 +143,19 @@ await events.onDestroy();
 
 | 發生情況 | 生產者觀察到的結果 |
 | --- | --- |
-| 至少有一個監聽器接受該事件且全部執行完成 | Promise 解析（resolve）。生產者可以有條件地確認該資料列。 |
-| 沒有任何監聽器相符，或所有篩選器皆跳過該事件 | Promise 拒絕（reject）。保留該資料列以供復原。 |
-| 某個相符的處理函式失敗 | 其餘監聽器仍會執行。待所有監聽器結算後 Promise 會拒絕。多個失敗會產生 `AggregateError`。 |
-| 傳遞依賴批次處理（batching）、節流（throttling）、防抖（debouncing）、計時監聽器或事件冒泡（bubbling） | 確認會拒絕。請在此路徑改用即時處理函式。 |
+| 至少有一個監聽器接受該事件且全部執行完成 | Promise 解析（resolve）。生產者可依條件確認該筆資料列。 |
+| 沒有任何監聽器符合，或所有篩選器皆略過該事件 | Promise 拒絕（reject）。請保留該筆資料列以便進行復原。 |
+| 其中一個相符的處理常式失敗 | 其餘監聽器仍會繼續執行。待它們全數底定（settle）後，Promise 會拒絕。多次失敗會產生 `AggregateError`。 |
+| 傳遞相依於批次處理、節流（throttling）、防抖（debouncing）、定時監聽器或事件冒泡 | 確認會拒絕。請在此路徑改用即時處理常式。 |
 
-在持久性 Outbox 中，請將資料列鎖定、資料庫副作用與條件式確認置於同一個資料庫交易中。請檢查是否確實只有一筆資料列遭到變更。讓 Outbox 負責重試機制，並重複使用相同的 `metadata.id`。外部呼叫之後若發生當機可能會導致再次嘗試，因此接收端系統必須依據該 ID 進行去重複處理。
+在持久性發件箱（durable outbox）中，請將資料列鎖定、資料庫副作用以及條件式確認保留在同一個資料庫交易內，並確認剛好只有一筆資料列發生變更。讓發件箱負責管理重試，並重複使用相同的 `metadata.id`。外部呼叫之後若發生當機可能會導致再次嘗試，因此接收系統必須依據該 ID 進行重複資料刪除（deduplicate）。
 
-針對敏感酬載，請設定 `history: { enabled: true, metadataOnly: true }`。此設定僅會保留主題、事件 ID、時間與失敗狀態，並省略酬載、額外中繼資料與錯誤訊息文字。這些紀錄無法進行重播。
+針對敏感酬載，請設定 `history: { enabled: true, metadataOnly: true }`。此設定只會保留主題（topic）、事件 ID、時間與失敗狀態；酬載、額外中繼資料與錯誤文字都會被省略。這些紀錄無法進行重播。
 
-### 訂閱 / 取消訂閱 {#subscribe--unsubscribe}
+### 訂閱／取消訂閱 {#subscribe--unsubscribe}
 
 | 方法 | 回傳值 |
-| --- | --- |
+| ------------------------------------------------------------------- | -------------------------------- |
 | `subscribe(event, handler, options?)` | `IEventSubscription` |
 | `once(event, handler, options?)` | `IEventSubscription` |
 | `subscribeMany(events[], handler, options?)` | `IEventSubscription[]` |
@@ -164,23 +164,23 @@ await events.onDestroy();
 | `unsubscribeAll()` | `void` |
 | `waitFor<T>(event, timeout?, filter?)` | `Promise<T>` |
 
-### 內省 / 模式匹配 {#introspection--patterns}
+### 內省／模式比對 {#introspection--patterns}
 
 | 方法 | 用途 |
-| --- | --- |
+| --------------------------------------- | ------------------------------------------------------- |
 | `getListenerCount(event)` | 特定事件上的監聽器數量 |
 | `getEventNames()` | 所有已知的事件名稱 |
-| `hasListeners(event)` | 檢查是否存在監聽器 |
-| `getStatistics(event?)` | 單一事件或整個匯流排的統計資訊 |
-| `getEventsInNamespace(namespace)` | 位於 `namespace.*` 下的事件 |
-| `filterEventsByPattern(pattern)` | 以 glob 模式比對事件 |
+| `hasListeners(event)` | 存在性檢查 |
+| `getStatistics(event?)` | 個別事件或整個匯流排的統計資料 |
+| `getEventsInNamespace(namespace)` | 位於 `namespace.*` 底下的事件 |
+| `filterEventsByPattern(pattern)` | 依據 glob 比對事件 |
 | `getListenersByPattern(pattern)` | 符合特定模式的監聽器 |
-| `emitToPattern<T>(pattern, data?, options?)` | 向符合模式的每一個事件發送通知 |
+| `emitToPattern<T>(pattern, data?, options?)` | 向所有符合模式的事件發送資料 |
 | `removeListenersByPattern(pattern)` | 依模式批次取消訂閱 |
 
 ### 交易 {#transactions}
 
-在 **0.4.39** 中，`beginTransaction()` 會建立一個單次使用的記憶體內批次。當後續事件依賴前一個事件的[已確認傳遞](#acknowledged-delivery)時，請使用此方法。請在認可（commit）批次前先註冊監聽器。
+在 **0.4.39** 中，`beginTransaction()` 會建立一個單次使用的記憶體內批次。當後續事件相依於前一事件的[確認傳遞](#acknowledged-delivery)時，請使用此方法。請在提交批次之前先註冊監聽器。
 
 ```typescript
 import type { EventsService } from '@omnitron-dev/titan-events';
@@ -196,17 +196,17 @@ export async function announceReport(events: EventsService, approved: boolean) {
 }
 ```
 
-`emit` 會以傳址方式（by reference）暫存每個酬載及其選項。在傳遞完成前，請保持兩者內容不變。選項中僅接受 `metadata`。`emit` 解析完成僅代表項目已進入佇列，此時尚未執行任何處理函式。
+`emit` 會以傳參考（by reference）方式暫存每個酬載及其選項。在傳遞完成前，請保持兩者不變。選項中僅接受 `metadata`。已解析的 `emit` 表示該項目已進入佇列，此時尚未執行任何處理常式。
 
-| 決策或結果 | 執行動作 | 呼叫端可執行的動作 |
+| 決定或結果 | 會執行什麼 | 呼叫端可以做什麼 |
 | --- | --- | --- |
-| 核准遭拒 | `rollback()` 捨棄全部三個事件 | 稍後可啟動新的批次。 |
-| 每個事件皆已確認 | `commit()` 依序傳遞這三個事件 | 待 Promise 解析完成後繼續執行。 |
-| 第二個事件沒有消費者或處理函式失敗 | 第一個事件已完成；第二個可能有部分副作用；第三個絕不會啟動。 | 處理拒絕結果並協調已完成的工作。 |
+| 核准遭拒 | `rollback()` 會捨棄全部三個事件 | 稍後再啟動新的批次。 |
+| 每個事件皆已確認 | `commit()` 會依序傳遞這三個事件 | 待 Promise 解析後繼續執行。 |
+| 第二個事件沒有消費者，或某個處理常式失敗 | 第一個事件已完成。第二個事件可能已產生部分副作用。第三個事件永遠不會開始。 | 處理拒絕結果並協調（reconcile）已完成的工作。 |
 
-無論是 `commit` 還是 `rollback` 都會立即關閉該批次，甚至在監聽器能夠回呼該批次之前就會關閉。認可失敗後，再次呼叫 `commit`、`rollback` 或 `emit` 都會遭到拒絕。先前的副作用無法復原。若需在重新啟動後進行復原，請將事件儲存於交易式 Outbox 中，並在每個消費者端依事件 ID 進行去重複。
+`commit` 與 `rollback` 皆會立即關閉該批次，甚至在監聽器能夠回呼該批次之前即已關閉。在提交失敗之後，任何再次呼叫的 `commit`、`rollback` 或 `emit` 都會拒絕。先前產生的副作用並無復原（undo）機制。若要在重新啟動後進行復原，請將事件儲存於交易式發件箱（transactional outbox）中，並在每個消費者端依事件 ID 進行重複資料刪除。
 
-**從 0.4.38 升級。** 舊版的緩衝區可能會在將帶有真值（truthy）`fail` 欄位的酬載加入佇列後才予以拒絕。其 `commit` 使用一般的 `emit`，會保留緩衝區且不等待非同步傳遞。採用新行為前，請移除重複的認可呼叫，並確認每個暫存事件都有即時消費者。
+**從 0.4.38 升級。** 較早版本的緩衝區在將含有真值（truthy）`fail` 欄位的酬載加入佇列後，仍有可能將其拒絕。當時的 `commit` 使用一般的 `emit`，會保留緩衝區完整而不清除，也不會等待非同步傳遞完成。採用新行為前，請先移除重複的提交呼叫，並確認每個暫存事件都有一個即時消費者。
 
 ## 裝飾器 {#decorators}
 
@@ -221,19 +221,19 @@ export async function announceReport(events: EventsService, approved: boolean) {
   filter:        (data) => data.tenantId === 'enterprise',
   transform:     (data) => normalizeUser(data),
   errorBoundary: true,
-  onError:       (err, data) => log.warn('handler failed', { err, data }),
+  onError:       (err, data) => log.warn({ err, data }, 'handler failed'),
 })
 async onUserChange(data: UserEvent) { /* … */ }
 ```
 
-### `@OnceEvent(options)` — 觸發一次後取消訂閱 {#onceeventoptions--fire-once-then-unsubscribe}
+### `@OnceEvent(options)` — 觸發一次後即取消訂閱 {#onceeventoptions--fire-once-then-unsubscribe}
 
 ```typescript
 @OnceEvent({ event: 'app.ready' })
 async warmCaches() { /* … */ }
 ```
 
-### `@OnAnyEvent()` — 萬用字元全匹配 {#onanyevent--wildcard-catch-all}
+### `@OnAnyEvent()` — 萬用字元全域監聽 {#onanyevent--wildcard-catch-all}
 
 ### `@EmitEvent(options)` — 方法執行時發送事件 {#emiteventoptions--emit-when-a-method-runs}
 
@@ -246,37 +246,31 @@ async warmCaches() { /* … */ }
 async create(input: CreateInput) { /* … */ }
 ```
 
-此攔截器會在方法執行**之後**運作：若成功則發送 `<event>.success`（若有提供 `mapResult(result)` 則酬載為其結果，否則為原始回傳值）；若擲出例外則發送 `<event>.error`（若有提供 `mapError(error)` 則酬載為其結果，否則為錯誤物件）並重新擲出例外。選項僅包含 `event`、`mapResult?` 與 `mapError?`。
+攔截器會在方法執行**之後**運行：若執行成功，會發送 `<event>.success`（若有提供 `mapResult(result)` 則其回傳值作為 payload，否則為原始回傳結果）；若擲出例外，則會發送 `<event>.error`（若有提供 `mapError(error)` 則其回傳值作為 payload，否則為該錯誤物件）並重新擲出例外。選項僅包含 `event`、`mapResult?` 與 `mapError?`。
 
-此裝飾器有兩個令人意外的特性，且兩者都是無聲（silent）行為。
+這個裝飾器有兩個容易讓人意外的地方，而且兩者都不會發出任何提示。
 
-**訂閱者必須使用帶有後綴的名稱。** `event: 'user.created'` 永遠不會發送 `user.created`；訂閱該裸名稱將不會收到任何事件。
+**訂閱者必須使用帶有後綴的事件名稱。** `event: 'user.created'` 永遠不會發送 `user.created`；訂閱該原始名稱將不會收到任何事件。
 
-**發送器是透過慣例查找，而非注入。** 裝飾器會依序讀取 `this.__eventEmitter__`，然後是 `this.eventEmitter`。若執行個體上兩者皆無，它只會執行方法而不發送任何事件——沒有警告也沒有錯誤。舉例來說，若某個服務將發送器儲存為 `events`，便無法透過此裝飾器發送事件。請將其公開為 `eventEmitter` 或 `__eventEmitter__`；該屬性名稱是合約的一部分。
+**發射器是透過慣例尋找，而非依賴注入。** 裝飾器會先讀取 `this.__eventEmitter__`，其次讀取 `this.eventEmitter`。若實例兩者皆無，它仍會執行方法但不發送任何事件——沒有警告，也沒有錯誤。舉例來說，若服務將發射器儲存在 `events` 屬性中，透過此裝飾器將無法發送事件。請務必將其公開為 `eventEmitter` 或 `__eventEmitter__`；屬性名稱本身就是契約的一部分。
 
 ### `@ScheduleEvent(options)` {#scheduleeventoptions}
 
-```typescript
-@ScheduleEvent({ event: 'user.welcome-followup', delay: 24 * 60 * 60 * 1000 })   // 24h delay
-async welcomeFollowup() { /* … */ }
+> **在 `v0.4.48` 中僅記錄中繼資料：** `@ScheduleEvent`、`@OnModuleEvent` 與 `@EventEmitter` 僅會記錄 Reflect 中繼資料，在 `EventDiscoveryService` 或 `EventSchedulerService` 中並沒有執行時期的取用者——被裝飾的方法不會自動進行排程或訂閱。請使用 `EventSchedulerService`（`EVENT_SCHEDULER_SERVICE_TOKEN`）進行延遲或 cron 排程，並使用 `@OnEvent` 進行事件訂閱。
 
-@ScheduleEvent({ event: 'reports.daily', cron: '0 9 * * *' })
-async dailyReport() { /* … */ }
-```
-
-選項：`event`（必填），外加 `delay`（毫秒）、`cron` 或 `at`（`Date` 物件）其中之一。
+`@ScheduleEvent` 上宣告的選項包含：`event`（必填），以及 `delay`（毫秒）、`cron` 或 `at`（`Date` 物件）三者之一。
 
 ### `@BatchEvents(options)` {#batcheventsoptions}
 
-將多次發送合併為單一次傳遞——當緊密迴圈否則會觸發數千個相同事件時相當實用。選項：`event`、`maxSize` 與 `maxWait`（毫秒）皆為必填。
+將多次發送合併為單一次傳遞——當緊密迴圈（tight loop）原本會觸發數千個相同事件時特別實用。選項：`event`、`maxSize` 與 `maxWait`（毫秒）皆為必填。
 
-### `@OnModuleEvent({ event, filter? })` — 監聽框架模組事件 {#onmoduleevent-event-filter---listen-to-framework-module-events}
+### `@OnModuleEvent({ event, filter? })` — 在 `v0.4.48` 中僅記錄中繼資料 {#onmoduleevent-event-filter---listen-to-framework-module-events}
 
-### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 類別層級發送器綁定 {#eventemitternamespace--class-level-emitter-binding}
+### `@EventEmitter({ namespace?, wildcard?, delimiter? })` — 在 `v0.4.48` 中僅記錄中繼資料 {#eventemitternamespace--class-level-emitter-binding}
 
 ## 萬用字元語意 {#wildcard-semantics}
 
-當 `wildcard: true` 時：
+當設定 `wildcard: true` 時：
 
 ```typescript
 @OnEvent({ event: 'user.*' })       // user.created, user.deleted (one segment)
@@ -284,28 +278,28 @@ async dailyReport() { /* … */ }
 @OnEvent({ event: 'order.*.shipped' })  // order.{id}.shipped
 ```
 
-在支援的情況下，模式查詢會被快取，但傳遞效能仍取決於相符訂閱的數量以及處理函式的工作量。端對端發送不保證為常數時間。
+在支援的情況下，樣式查找會經過快取，但事件傳遞的耗時仍取決於符合的訂閱數量與處理函式的工作量，並不保證端對端發送為常數時間。
 
-## 公開的其他服務 {#other-services-exposed}
+## 其他公開服務 {#other-services-exposed}
 
 | 服務 | Token | 用途 |
 | ----------------------------- | ------------------------------------ | -------------------------------------- |
-| `EventsService` | `EVENTS_SERVICE_TOKEN` | 主要 API（如上） |
-| `EventBusService` | `EVENT_BUS_SERVICE_TOKEN` | 模組間匯流排 |
-| `EventHistoryService` | `EVENT_HISTORY_SERVICE_TOKEN` | 查詢與重播歷史紀錄 |
-| `EventSchedulerService` | `EVENT_SCHEDULER_SERVICE_TOKEN` | 延遲／Cron 排程（`cancelJob` 和 `dispose` 會取消所有待處理的重試計時器，並對已淘汰／已停止的 Cron 任務呼叫 `destroy()`，使 `node-cron` 的全域登錄表不會洩漏；在 `dispose()` 之後呼叫 `schedule()`，以及對 `cancelled`/`running` 狀態的任務呼叫 `executeJobNow()` 皆會拋出 `BadRequest`；從監聽器內部取消會停止後續重試） |
-| `EventValidationService` | `EVENT_VALIDATION_SERVICE_TOKEN` | Schema 驗證 |
-| `EVENT_EMITTER_TOKEN` | — | 底層原始發射器 |
-| `EVENT_OPTIONS_TOKEN` | — | 解析後的模組選項 |
-| `EventsHealthIndicator` | — | 健康度指標（`maxErrorRate`、`maxAvgProcessingTimeMs`、`maxListenersPerEvent`） |
+| `EventsService`               | `EVENTS_SERVICE_TOKEN`               | 主要 API（如上所述） |
+| `EventBusService`             | `EVENT_BUS_SERVICE_TOKEN`            | 跨模組匯流排 |
+| `EventHistoryService`         | `EVENT_HISTORY_SERVICE_TOKEN`        | 查詢與重播歷史紀錄 |
+| `EventSchedulerService`       | `EVENT_SCHEDULER_SERVICE_TOKEN`      | 延遲 / cron 排程（`cancelJob` 與 `dispose` 會取消所有待處理的重試計時器，並對已淘汰或停止的 cron 任務呼叫 `destroy()`，以避免 `node-cron` 全域註冊表發生洩漏；在 `dispose()` 之後呼叫 `schedule()`，或對 `cancelled` / `running` 狀態的工作呼叫 `executeJobNow()` 時會擲出 `BadRequest`；從監聽器內部取消排程會停止後續重試） |
+| `EventValidationService`      | `EVENT_VALIDATION_SERVICE_TOKEN`     | Schema 驗證 |
+| `EVENT_EMITTER_TOKEN`         | —                                    | 底層原始發射器 |
+| `EVENT_OPTIONS_TOKEN`         | —                                    | 內部解析選項 Token（未由 `forRoot`/`forRootAsync` 匯出） |
+| `EventsHealthIndicator`       | —                                    | 健康狀態指標（`maxErrorRate`、`maxAvgProcessingTimeMs`、`maxListenersPerEvent`） |
 
-（上述 7 個 Token 是來自 `@omnitron-dev/titan-events` 的公開根目錄 DI 匯出；`EVENT_METADATA_SERVICE_TOKEN` 與 `EVENT_DISCOVERY_SERVICE_TOKEN` 為內部使用，不會從套件根目錄重新匯出。）
+（上述 7 個 Token 為 `@omnitron-dev/titan-events` 根目錄公開匯出的 DI Token；`EVENT_METADATA_SERVICE_TOKEN` 與 `EVENT_DISCOVERY_SERVICE_TOKEN` 屬於內部使用，未從套件根目錄重新匯出。）
 
-`EventValidationService.registerSchema(name, schema)` 支援 Zod Schema、JSON Schema 與自訂的 `ISchemaValidator` 實作。動態的 `forRoot` / `forRootAsync` 發射器工廠目前不會套用宣告的 `schemas` 選項；請明確註冊 Schema 並在您選擇的路徑上呼叫驗證。`forFeature({ events, schemas })` 所註冊的值目前不會被探索／驗證服務使用。請直接傳入 Zod 物件；該服務會將其解析結果適配為其驗證契約。`validateData(name, payload)` 會回傳布林值；`validate(name, payload)` 則會回傳包含欄位錯誤在內的驗證結果。
+`EventValidationService.registerSchema(name, schema)` 接受 Zod schema、JSON Schema 以及自訂的 `ISchemaValidator` 實作。動態的 `forRoot` / `forRootAsync` 發射器工廠目前不會套用宣告的 `schemas` 選項；請明確註冊 schema 並在您選擇的路徑上主動呼叫驗證。`forFeature({ events, schemas })` 所註冊的值目前也不會被探索或驗證服務取用。請直接傳入 Zod 物件，服務會將其解析結果適配為對應的驗證契約。`validateData(name, payload)` 會回傳布林值；`validate(name, payload)` 則會回傳包含欄位錯誤在內的驗證結果。
 
 ## 生命週期 {#lifecycle}
 
-`EventsService` 實作了 `onInit`、`onStart`、`onStop` 與 `onDestroy`。`onStart` 和 `onStop` 僅記錄日誌，不會排空執行中的處理常式（in-flight handlers）。`onDestroy` 會清除訂閱與記憶體中的狀態。請在容器銷毀（container teardown）前停止生產者，並等待您啟動的工作完成。
+`EventsService` 實作了 `onInit`、`onStart`、`onStop` 與 `onDestroy`。`onStart` 與 `onStop` 僅會記錄日誌，並不會排空（drain）執行中的處理函式。`onDestroy` 會清除所有訂閱與記憶體中的狀態。請在容器拆解（teardown）前停止生產者並等待已啟動的工作完成。
 
 ```mermaid
 flowchart LR
@@ -321,12 +315,12 @@ flowchart LR
 
 ## 反模式 {#anti-patterns}
 
-- **將行程內事件視為具備持久性。** 事實並非如此。重啟 → 執行中的處理常式就會消失。若需要至少一次傳遞（at-least-once delivery），請透過 Rotif 使用 `titan-notifications`。
-- **在同步 `emit` 中執行繁重工作。** 同步發射會阻塞發布者。對於 I/O 密集型處理常式請使用 `emitAsync`；將同步呼叫保留給指標或稽核類型的副作用。
-- **在大規模環境中使用無 Schema 的事件。** 事件名稱的拼寫錯誤會導致監聽器被靜默忽略。請透過 `EventValidationService.registerSchema(name, schema)` 註冊正式環境關鍵事件的 Schema，並在發布前進行驗證。
-- **使用 `subscribeAll` 進行分析。** 這會擷取行程中的每一個事件——很容易因忘記關閉而耗盡監聽器配額。建議優先使用限定範圍的模式（scoped patterns）。
+- **將同程序（in-process）事件視為具持久性。** 它們並不具備持久性。只要重新啟動，執行中的處理函式就會遺失。若需要至少一次（at-least-once）的傳遞保證，請透過 Rotif 使用 `titan-notifications`。
+- **在同步的 `emit` 中執行繁重工作。** 同步發送會阻塞發布端。對於 I/O 密集型的處理函式請改用 `emitAsync`；同步發送應保留給指標紀錄或稽核類的副作用操作。
+- **大規模使用無 Schema 的事件。** 事件名稱的拼字錯誤會導致監聽器無聲無息地漏接事件。請透過 `EventValidationService.registerSchema(name, schema)` 註冊生產環境關鍵事件的 schema，並在發布前進行驗證。
+- **使用 `subscribeAll` 進行數據分析。** 這會攔截程序中的所有事件——很容易忘記關閉並耗盡監聽器上限。請優先使用有範圍限制的樣式。
 
-## 另請參閱 {#see-also}
+## 延伸閱讀 {#see-also}
 
-- [`titan-notifications`](./notifications.mdx) — 用於跨行程持久傳遞
-- [`titan-scheduler`](./scheduler.mdx) — 用於完整的 Cron／間隔語意（events 模組提供較輕量的排程發射功能）
+- [`titan-notifications`](./notifications.mdx) — 用於跨程序的持久性事件傳遞
+- [`titan-scheduler`](./scheduler.mdx) — 提供完整的 cron 與週期排程語意（events 模組僅提供較輕量的排程發送功能）

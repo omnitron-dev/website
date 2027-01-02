@@ -6,20 +6,21 @@ title: "Kondisi ABAC"
 description: "Evaluasi kebijakan akses kontekstual (jendela waktu, aturan IP, batas laju, feature flag, dan predikat kustom) dengan PolicyEngine dan @Auth."
 locale: "id"
 canonicalId: "auth/abac-conditions"
-canonicalSha256: "3577fdc22ccf1124"
+canonicalSha256: "43d18f5ca41e9ca1"
 ---
 
 # Kondisi ABAC {#abac-conditions}
 
-`PolicyEngine`, `PolicyDefinition`, `BuiltInPolicies`, dan `@Auth({ policies })`
-diimplementasikan dan diberlakukan di `@omnitron-dev/titan/netron/auth`. Ketika pemeriksaan peran
-+ izin saja tidak cukup — saat akses juga bergantung pada **kapan**,
-**di mana**, atau **seberapa baru pemanggil terautentikasi** — daftarkan
+`PolicyEngine`, `PolicyDefinition`, dan `BuiltInPolicies` diimplementasikan di
+`@omnitron-dev/titan/netron/auth`, sedangkan dekorator `@Auth`, `@Public`, dan `@Service`
+berasal dari `@omnitron-dev/titan/decorators`. Ketika pemeriksaan peran
++ izin saja tidak cukup — ketika akses juga bergantung pada **kapan**,
+**di mana**, atau **seberapa baru terautentikasi** pemanggilnya — daftarkan
 kebijakan ABAC bawaan atau kustom pada `PolicyEngine`.
 
-`PolicyDefinition` adalah fungsi asinkron bernama dan bebas efek samping
+`PolicyDefinition` adalah fungsi bernama, asinkron, dan bebas efek samping
 yang menerima `ExecutionContext` permintaan dan mengembalikan
-sebuah `PolicyDecision`.
+`PolicyDecision`.
 
 ```ts
 interface PolicyDefinition {
@@ -45,29 +46,29 @@ interface PolicyDecision {
 
 | Factory                                          | Nama kebijakan yang dihasilkan / tujuan                        |
 |--------------------------------------------------|----------------------------------------------------------------|
-| `requireAuth()`                                   | Menolak pemanggil anonim                                       |
-| `requireRole(role)`                               | Memerlukan satu peran tertentu                                  |
-| `requireAnyRole([…])` / `requireAllRoles([…])`   | Menggabungkan beberapa peran                                    |
-| `requirePermission(perm)`                         | Memerlukan satu izin tertentu (mendukung wildcard)              |
-| `requireAnyPermission([…])`                       | Salah satu dari izin yang diberikan                             |
-| `requirePermissionPattern(pattern)`               | Mencocokkan izin pemanggil dengan pola glob/regex               |
-| `requireResourceOwner()`                          | `auth.userId === resource.owner`                                |
-| `requireTimeWindow(start, end, tz?)`              | Jendela waktu harian (`cacheable: false`)                       |
-| `requireBusinessHours(config)`                    | Jendela hari dan jam kerja (`cacheable: false`)                 |
-| `requireIP([…])` / `blockIP([…])`                 | Daftar izin (`ip:whitelist:...`) / blokir (`ip:blacklist:...`) IP |
-| `requireIPRange(cidr)`                            | Mengizinkan pemanggil dalam blok CIDR                           |
-| `requireAttribute(path, value)`                   | Pencocokan jalur bertitik arbitrer pada `ExecutionContext` (mis. `auth.metadata.tier`) `=== value` |
-| `requireScope(scope)` / `requireAnyScope([…])`    | Cakupan OAuth2/OIDC                                             |
-| `rateLimit(maxRequests, windowMs)`                | Batas laju di memori per pemanggil (`cacheable: false`)         |
+| `requireAuth()`                                   | Tolak pemanggil anonim                                         |
+| `requireRole(role)`                               | Memerlukan satu peran                                          |
+| `requireAnyRole([…])` / `requireAllRoles([…])`   | Menggabungkan beberapa peran                                   |
+| `requirePermission(perm)`                         | Memerlukan satu izin (mendukung wildcard)                      |
+| `requireAnyPermission([…])`                       | Salah satu dari izin                                           |
+| `requirePermissionPattern(pattern)`               | Cocokkan izin pemanggil dengan wildcard segmen `*` berpemisah titik dua (`[^:]*`, maks. 5 wildcard; metakarakter regex di-escape) |
+| `requireResourceOwner()`                          | `auth.userId === resource.owner` (hanya `ExecutionContext` manual melalui `policyEngine.evaluate()` — Netron RPC tidak mengisi `context.resource`) |
+| `requireTimeWindow(start, end, tz?)`              | Jendela waktu dalam sehari (`cacheable: false`)                |
+| `requireBusinessHours(config)`                    | Jendela hari dan jam kerja (`cacheable: false`)                |
+| `requireIP([…])` / `blockIP([…])`                 | Daftar izinkan IP (`ip:whitelist:...`) / blokir IP (`ip:blacklist:...`) |
+| `requireIPRange(cidr)`                            | Izinkan pemanggil dalam blok CIDR                              |
+| `requireAttribute(path, value)`                   | Pencocokan jalur bertitik arbitrer terhadap `ExecutionContext` (misalnya `auth.metadata.tier`) `=== value` |
+| `requireScope(scope)` / `requireAnyScope([…])`    | Cakupan OAuth2/OIDC                                            |
+| `rateLimit(maxRequests, windowMs)`                | Batas laju dalam memori per pemanggil (`cacheable: false`)     |
 | `requireRateLimit(logger, config)`                | Batas laju yang dapat dikonfigurasi dengan dukungan logger (`cacheable: false`) |
-| `requireTenantIsolation()`                        | Invarian multi-tenant: tenant aktor === tenant sumber daya      |
-| `requireEnvironment(env)`                         | Hanya mengizinkan di lingkungan deploy tertentu                 |
-| `requireFeatureFlag(flag, enabled?)`              | Membatasi akses di balik feature flag (`feature:<flag>:<enabled>`) |
+| `requireTenantIsolation()`                        | Invarian multi-tenant: tenant aktor === tenant sumber daya (hanya `ExecutionContext` manual melalui `policyEngine.evaluate()` — Netron RPC tidak mengisi `context.resource`) |
+| `requireEnvironment(env)`                         | Hanya izinkan di lingkungan deploy tertentu (hanya `ExecutionContext` manual melalui `policyEngine.evaluate()` — Netron RPC tidak mengisi `context.environment.env`) |
+| `requireFeatureFlag(flag, enabled?)`              | Batasi akses di balik feature flag (`feature:<flag>:<enabled>`) |
 
 ## Kebijakan kustom {#custom-policies}
 
 Kebijakan kustom adalah objek biasa — daftarkan pada
-PolicyEngine dan referensikan berdasarkan namanya dari `@Auth`:
+PolicyEngine dan rujuk berdasarkan namanya dari `@Auth`:
 
 ```ts
 // my-policies.ts
@@ -96,7 +97,10 @@ export const requireRecentMfa = (maxAgeSeconds: number): PolicyDefinition => ({
 // app bootstrap
 policyEngine.registerPolicy(requireRecentMfa(300));
 
+// Import `Auth`, `Public`, `Service` from '@omnitron-dev/titan/decorators'
+@Service('transfers@1.0.0')
 class Transfers {
+  @Public()
   @Auth({ policies: ['recent-mfa:300s'] })
   async transferLargeAmount(request: TransferRequest) {
     return ledger.submit(request);
@@ -117,8 +121,11 @@ class Transfers {
 // (already returns { allowed: !blocked }; do NOT wrap it in `not`, which would allow ONLY the blocked IP!)
 @Auth({ policies: ['ip:blacklist:203.0.113.10'] })
 
-// NOT — negate an allow-policy (e.g. deny in production)
-@Auth({ policies: { not: 'env:production' } })
+// NOT — negate an allow-policy built from Netron-populated fields
+// (Do NOT use `env:*`, `requireResourceOwner()`, or `requireTenantIsolation()` directly in `@Auth`:
+// Netron RPC does not populate `context.environment.env` or `context.resource`, so `{ not: 'env:production' }`
+// would evaluate to allowed everywhere, including in production.)
+@Auth({ policies: { not: 'role:guest' } })
 
 // Nested — BuiltInPolicies.requireFeatureFlag('mfa-bypass') generates 'feature:mfa-bypass:true'
 @Auth({
@@ -131,33 +138,33 @@ class Transfers {
 })
 ```
 
-> **Tetapkan `cacheable: false` pada kebijakan kustom yang sensitif terhadap waktu dan laju.**
-> `PolicyEngine` melakukan cache pada keputusan kebijakan selama 60 detik secara default kecuali
+> **Setel `cacheable: false` pada kebijakan kustom yang sensitif terhadap waktu dan laju.**
+> `PolicyEngine` melakukan cache terhadap keputusan kebijakan selama 60 detik secara default kecuali
 > `policy.cacheable === false`. Factory jendela waktu dan batas laju bawaan
-> menetapkan `cacheable: false` secara otomatis; mengabaikannya pada kebijakan MFA step-up kustom atau
+> menyetel `cacheable: false` secara otomatis; melewatkannya pada MFA step-up kustom atau
 > kebijakan terikat waktu akan membuat pemeriksaan yang sudah kedaluwarsa tetap lolos hingga 60 detik.
 
 `or` / `evaluateAny` melakukan short-circuit secara berurutan segera setelah satu cabang mengizinkan;
-`and` / `evaluateAll` menjalankan semua cabang secara konkuren melalui `Promise.all` (ini
-**tidak** melakukan short-circuit).
+`and` / `evaluateAll` menjalankan semua cabang secara bersamaan melalui `Promise.all` (**tidak**
+melakukan short-circuit).
 
 ## Semantik kegagalan {#failure-semantics}
 
-`enforceMethodAuthorization` membangun sebuah `TitanError` (`ErrorCode.FORBIDDEN`)
-yang `message`-nya adalah `PolicyDecision.reason || 'Access denied by policy'`, dan
-transpor HTTP menserialisasikan pesan tersebut secara langsung ke dalam respons JSON HTTP `403`.
-Jaga agar `PolicyDecision.reason` tetap umum dan aman bagi pemanggil — jangan pernah menempatkan
+`enforceMethodAuthorization` membentuk `TitanError` (`ErrorCode.FORBIDDEN`)
+dengan `message` berupa `PolicyDecision.reason || 'Access denied by policy'`, dan
+transportasi HTTP melakukan serialisasi pesan tersebut secara langsung ke respons JSON
+HTTP `403`. Jaga agar `PolicyDecision.reason` tetap umum dan aman bagi pemanggil — jangan pernah menaruh
 diagnostik internal, stempel waktu, ambang batas rahasia, atau status akun di dalam
 `reason`. Tempatkan detail khusus operator di `PolicyDecision.metadata` dan log
 audit Anda (lihat [Jejak audit](./audit-trail.md)).
 
 ## Konfigurasi per panggilan {#per-call-configuration}
 
-Beberapa kebijakan bawaan menerima parameter yang spesifik untuk gerbang akses tersebut.
-`@Auth({ policies })` me-resolve **string nama kebijakan** terhadap
-registri `PolicyEngine` — ia tidak menerima objek kebijakan
-inline — sehingga daftarkan factory berparameter satu kali saat bootstrap,
-lalu referensikan dengan nama yang dihasilkan oleh factory tersebut:
+Beberapa kebijakan bawaan menerima parameter yang spesifik terhadap gerbang akses tersebut.
+`@Auth({ policies })` me-resolve **string nama kebijakan** terhadap registri
+`PolicyEngine` — ia tidak menerima objek kebijakan
+inline — jadi daftarkan factory berparameter satu kali saat bootstrap,
+lalu rujuk menggunakan nama yang dihasilkan oleh factory tersebut:
 
 ```ts
 // bootstrap — register the parametrised instances
@@ -178,14 +185,16 @@ policyEngine.registerPolicies([
 ```
 
 Setiap factory menurunkan `name`-nya secara deterministik dari
-argumennya (lihat kode sumber `BuiltInPolicies`), sehingga instance yang terdaftar
-dan referensi `@Auth` tetap sinkron.
+argumennya (lihat kode sumber `BuiltInPolicies`), sehingga instance
+yang terdaftar dan referensi `@Auth` tetap sinkron.
 
 ## Lihat juga {#see-also}
 
 - [Izin](./permissions.md) — gerbang khusus izin yang lebih sederhana
   yang mencakup ~80% kasus.
 - [Penimpaan per pengguna](./overrides.md) — pemberian izin tambahan di
-  atas izin yang diturunkan dari peran.
-- [Jejak audit](./audit-trail.md) — setiap keputusan kebijakan dicatat
-  dalam log audit beserta alasan penolakannya.
+  atas izin yang berasal dari peran.
+- [Jejak audit](./audit-trail.md) — keputusan kebijakan dicatat ke log
+  audit melalui `auditLogger.logAuth(...)` (termasuk alasan
+  penolakan) ketika instance `AuditLogger` diberikan ke
+  `PolicyEngine`.

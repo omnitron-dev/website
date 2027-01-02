@@ -2,141 +2,188 @@
 sidebar_position: 2
 id: "zh-tw/reference/glossary"
 slug: "/zh-tw/docs/reference/glossary"
-title: "詞彙表"
-description: "涵蓋整個技術堆疊的所有術語，並附有交叉參照。"
+title: "術語表"
+description: "整個技術堆疊使用的所有術語，附帶交叉參照。"
 locale: "zh-tw"
 canonicalId: "reference/glossary"
-canonicalSha256: "a5fc44c09cb1c7a7"
+canonicalSha256: "ede9d3828a67cfd5"
 ---
 
-# 詞彙表 {#glossary}
+# 術語表 {#glossary}
 
-整個技術堆疊中所使用的術語。提供交叉參照；點擊即可前往更深入的說明頁面。
+整個技術堆疊中使用的術語。附帶交叉參照；點擊即可前往更深入的頁面。
 
 ## A {#a}
 
-**Application** — 由 `Application.create(module, options)` 建立的根 Titan 物件。擁有 DI 容器、Netron 傳輸層以及生命週期鉤子。
+**Application** — 由 `Application.create(module, options)` 建立的根 Titan 物件。
+擁有 DI 容器、Netron 傳輸層與生命週期掛勾。
 → [Application](../titan/application)
 
-**`@Auth(opts)`** — 來自 `@omnitron-dev/titan/decorators` 的方法裝飾器，依據角色／權限／原則來管控 Netron RPC 呼叫。例如 `@Auth({ roles: ['admin'] })`。（`@omnitron-dev/titan-auth` 另外提供了 `@RequireAuth` / `@RequireRole` 裝飾器。）
+**`@Auth(opts)`** — 來自 `@omnitron-dev/titan/decorators` 的方法裝飾器，
+依角色／權限／原則為 Netron RPC 呼叫把關。
+`@Auth({ roles: ['admin'] })`。（`@omnitron-dev/titan-auth` 另外提供
+`@RequireAuth` / `@RequireRole` 裝飾器。）
 → [Netron 驗證](../titan/netron/authentication.md)
 
-**`AuthenticationClient`** — 瀏覽器端驗證狀態管理員（來自 `@omnitron-dev/netron-browser`）：儲存權杖、自動重新整理，並跨分頁同步。
+**`AuthenticationClient`** — 瀏覽器端驗證狀態管理器
+（來自 `@omnitron-dev/netron-browser`）：儲存權杖、
+自動重新整理、跨分頁同步。
 → [netron-browser 驗證](../frontend/netron/auth.md)
 
-**Autoscaler** — `titan-pm` 內建的工作程序池自動擴展器。根據 CPU／佇列深度／記憶體來調整 `instances`。
+**Autoscaler** — `titan-pm` 內建的 Worker 集區自動擴縮器。
+根據 CPU／佇列深度／記憶體調整 `instances`。
 → [titan-pm](../titan/modules/pm.mdx)
 
 ## B {#b}
 
-**Backoff** — 重試嘗試之間的指數退避延遲。`computeBackoff()` 是共用的基本函式。
+**Backoff** — 重試嘗試之間的指數退避延遲。
+`computeBackoff()` 是共用的基本函式。
 
-**`BackendPool`** — 由 `MultiBackendClient`（`createMultiBackendClient`）使用的底層連線池管理員，負責延遲初始化後端、健康狀態／耗盡狀態與生命週期（`MultiBackendClient` 會透過 `ServiceRouter` 依服務名稱模式將呼叫路由至各個 Netron 伺服器）。
-→ [多後端架構](../frontend/netron/multi-backend.md)
+**`BackendPool`** — `MultiBackendClient`（`createMultiBackendClient`）所使用的底層連線集區管理器，
+負責延遲初始化後端、管理健康／排空狀態與生命週期（`MultiBackendClient`
+會透過 `ServiceRouter` 依服務名稱模式將呼叫路由至 Netron 伺服器）。
+→ [多後端](../frontend/netron/multi-backend.md)
 
-**Block** — 高階 Prism 複合元件——`AuthBlock`（`AuthBlock.Login`、`AuthBlock.Register` 等）、`<DashboardBlock>`、`<DataGridBlock>`。
+**Block** — 高階 Prism 複合元件 — `AuthBlock`（`AuthBlock.Login`、
+`AuthBlock.Register` 等）、`<DashboardBlock>`、`<DataGridBlock>`。
 → [Prism 區塊](../frontend/prism/blocks.md)
 
-**Bootstrap** — 匯出 `defineSystem({...})` 的個別應用程式進入點。編排器會匯入它以了解應用程式的程序拓撲。
-→ [設定](../omnitron/configuration.md)
+**Bootstrap** — 匯出 `defineSystem({...})` 的個別應用程式進入點。
+協調器會匯入它以了解應用程式的行程拓撲。
+→ [組態設定](../omnitron/configuration.md)
 
 ## C {#c}
 
-**Cache key** — `useQuery` 使用的 `[service, method, args]` 快取鍵。參數會進行深度相等比較。
+**Cache key** — `useQuery` 的 `[service, method, args]`。
+引數會進行深度相等比較。
 
-**`@Cacheable`** — 在 `titan-cache` 中記憶化方法的回傳值。
+**`@Cacheable`** — 在 `titan-cache` 中記憶（memoise）方法的回傳值。
 
-**`cuid`** — 抗碰撞且 URL 安全的 ID 產生器。
+**`cuid`** — 具抗碰撞能力且網址安全的 ID 產生器。
 → [cuid](../utilities/cuid.md)
 
-**Circuit breaker** — 在連續失敗 N 次後跳脫；於冷卻期間快速失敗。之後透過單次探測進入半開啟狀態。
-→ [瀏覽器用戶端 / 流暢 HTTP 介面](../frontend/netron/browser.md#fluent-http-interface--caching-retry-circuit-breaking)
+**Circuit breaker** — 在連續失敗 N 次後跳脫；
+在冷卻期間快速失敗。之後會先以一次探測進入半開狀態。
+→ [瀏覽器用戶端／流暢 HTTP 介面](../frontend/netron/browser.md#fluent-http-interface--caching-retry-circuit-breaking)
 
-**Classic mode** — 舊版的個別應用程式啟動模式（`mode: 'classic'`、`entry.script`），會在沒有 `bootstrap` / `defineSystem()` 的情況下分岔單一獨立指令碼。請與 **bootstrap mode**（`mode: 'bootstrap'`、`entry.bootstrap`）比較，後者會載入 `defineSystem()` 並監管個別程序與池化工作程序。
+**Classic mode** — 舊版的個別應用程式啟動模式（`mode: 'classic'`、`entry.script`），
+會在沒有 `bootstrap` / `defineSystem()` 的情況下 fork 單一獨立指令碼。
+相較於 **bootstrap mode**（`mode: 'bootstrap'`、`entry.bootstrap`），後者會載入
+`defineSystem()` 並監督個別行程與集區化的 Worker。
 
-**Cluster** — 一組具備領導者選舉與狀態複寫的 Omnitron 常駐程式。不同於 **fleet**（無選舉機制）。
-→ [Cluster 與 Fleet](../omnitron/cluster.md)
+**Cluster** — 具備領導者選舉與狀態複製的一組 Omnitron 守護程序。
+與 **fleet**（無選舉機制）不同。
+→ [叢集 + 機群](../omnitron/cluster.md)
 
-**`cnf.fp`** — JWT 宣告，透過 HMAC 將短效存取權杖繫結至長效重新整理權杖 ID。當重新整理權杖鏈輪替時，會立即使該存取權杖失效。
+**`cnf.fp`** — 透過 HMAC 將短期存取權杖繫結至長期重新整理權杖 ID 的 JWT 宣告。
+當重新整理鏈輪替時，會立即使該存取權杖失效。
 
-**Codegen** — 伺服器與用戶端之間的程式碼產生／轉換步驟（例如 OpenAPI → TS、protobuf → TS）。本技術堆疊採用**零** codegen。
+**Codegen** — 伺服器與用戶端之間的程式碼產生轉換步驟（例如
+OpenAPI → TS、protobuf → TS）。此技術堆疊採用**零**程式碼產生。
 
-**Container** — DI 註冊表；負責解析並快取提供者。建構於 Nexus 基本元件之上。
+**Container** — DI 登錄庫；負責解析並快取提供者。
+建構於 Nexus 基本元件之上。
 
-**Container identity check** — 啟動時期檢查機制，確保應用程式模組所匯入的 `Container` 類別在實體上與常駐程式使用的是同一個類別。版本不同時會引發明確的錯誤，而非難以追查的異常失敗。
+**Container identity check** — 啟動時期防護機制，確保應用程式模組匯入的
+`Container` 類別在實體上與守護程序的是同一個類別。不同版本會觸發明確錯誤，
+而非難以排查的神秘失敗。
 
-**Contextual injection** — 相同的 DI 權杖，依據每個請求脈絡選擇不同的提供者（適用於多租戶、多環境）。
+**Contextual injection** — 相同的 DI 權杖，依據每個請求內容（多租戶、多環境）
+選取不同的提供者。
 
 **Contract** — TypeScript 服務介面。伺服器與用戶端之間的契約。
 
 ## D {#d}
 
-**Daemon** — 長時間執行的 Omnitron 監管程序。永遠保持運作；其餘一切（CLI、Web 應用程式）皆為暫時性的。
-→ [Daemon](../omnitron/daemon.md)
+**Daemon** — 長時間執行的 Omnitron 監督程序。
+永遠保持啟動；其餘一切（CLI、Web 應用程式）皆為暫時性的。
+→ [守護程序](../omnitron/daemon.md)
 
-**Decorator** — TypeScript 中繼資料語法。`@Service`、`@Public`、`@Inject` 等。驅動 DI 與 Netron 語法結構。
+**Decorator** — TypeScript 中繼資料語法。`@Service`、
+`@Public`、`@Inject` 等。驅動 DI + Netron 語法結構。
 → [裝飾器目錄](../titan/modules/decorators-catalog.mdx)
 
-**`defineEcosystem(config)`** — 在 `omnitron.config.ts` 中宣告生態系統（應用程式、堆疊、基礎設施、監管設定）的函式。
+**`defineEcosystem(config)`** — `omnitron.config.ts` 中用於宣告生態系統
+（應用程式、堆疊、基礎設施、監督設定）的函式。
 
-**`defineSystem(definition)`** — 在個別應用程式 `bootstrap.ts` 中宣告程序拓撲（`IProcessEntry[]`）的函式。
+**`defineSystem(definition)`** — 個別應用程式 `bootstrap.ts` 中用於宣告行程拓撲
+（`IProcessEntry[]`）的函式。
 
-**DI** — 相依性注入。容器會解析透過建構函式或 `@Inject(token)` 宣告的相依性。
+**DI** — 相依性注入。容器會解析透過建構函式或
+`@Inject(token)` 宣告的相依性。
 
-**Discovery** — 服務探索基本元件（`titan-discovery`）。基於 Redis 的註冊表，支援心跳檢測與多 Pod 感知。
+**Discovery** — 服務探索基本元件（`titan-discovery`）。
+以 Redis 為基礎、具備心跳機制的登錄庫；支援多 Pod 感知。
 
-**DLQ** — 死信佇列。失敗的通知會落入此處以供人工檢視。
+**DLQ** — 死信佇列。失敗的通知會落入此處以供人工檢查。
 
-**DTO** — 資料傳輸物件。由 RPC 方法回傳的具型別資料結構。
+**DTO** — 資料傳輸物件。由 RPC 方法回傳的具型別結構。
 
 ## E {#e}
 
-**Ecosystem** — 頂層專案設定（`omnitron.config.ts`）。列出應用程式、堆疊、監管與基礎設施。
+**Ecosystem** — 頂層專案組態（`omnitron.config.ts`）。
+列出應用程式、堆疊、監督設定與基礎設施。
 
-**Edge** — 專為靠近使用者的短生命週期請求而設計的執行時期（Cloudflare Workers、Deno Deploy）。Omnitron 常駐程式不支援（僅限 Node）。
+**Edge** — 專為靠近使用者的短生命週期請求所設計的執行時期
+（Cloudflare Workers、Deno Deploy）。Omnitron 守護程序不支援
+（僅限 Node）。
 
-**Event-bus** — 跨服務事件分發機制。`titan-events` 提供程序內匯流排；`titan-notifications` 則新增跨程序持久性傳遞。
+**Event-bus** — 跨服務事件發佈。`titan-events` 提供行程內匯流排；
+`titan-notifications` 則新增跨行程的持久傳遞能力。
 
 ## F {#f}
 
-**Fan-out architecture** — 正式環境架構模式：一個身分驗證應用程式加上 N 個共用 JWT 與 Redis 工作階段註冊表的專業應用程式。
+**Fan-out architecture** — 正式環境架構形態：一個身分驗證應用程式
++ N 個專業應用程式，共同分享 JWT + Redis 工作階段登錄庫。
 
-**`<Field>`** — Prism 繫結至 RHF 的表單欄位命名空間（`Field.Text`、`Field.Select` 等），搭配 `zodResolver` 及選用的 `<SchemaProvider>` 在地化驗證建構器使用。
+**`<Field>`** — Prism 繫結 RHF 的表單欄位命名空間（`Field.Text`、
+`Field.Select` 等），搭配 `zodResolver` 與選用的 `<SchemaProvider>`
+在地化驗證建構器使用。
 
-**Fleet** — 依別名定址的遠端常駐程式清單。與 **cluster**（增加了領導者選舉）有所區別。
+**Fleet** — 依別名定址的遠端守護程序清冊。
+有別於 **cluster**（會加上領導者選舉機制）。
 
-**`forFeature(...)`** — 模組工廠函式，用於在 `forRoot` 之後新增額外的個別功能設定（如儲存庫、指標、具名用戶端）。
+**`forFeature(...)`** — 模組工廠函式，用於在 `forRoot` 之後新增額外的個別功能組態
+（儲存庫、指標、具名用戶端）。
 
-**`forRoot(opts)`** / **`forRootAsync({useFactory, inject})`** — 頂層模組工廠函式。分別對應同步與非同步設定。
+**`forRoot(opts)`** / **`forRootAsync({useFactory, inject})`** —
+頂層模組工廠函式。分別對應同步與非同步組態設定。
 
-**`forWorker(...)`** — `titan-notifications` 專用的工廠函式，用於工作程序 Pod（相對於生產者 Pod）。
+**`forWorker(...)`** — `titan-notifications` 專用的工廠函式，
+用於 Worker Pod（相對於 Producer Pod）。
 
 ## G {#g}
 
-**Gateway** — 隨 Omnitron 隨附的 OpenResty/Lua 反向代理伺服器。依堆疊佈建；支援 Lua 維護模式。
+**Gateway** — 隨 Omnitron 搭售的 OpenResty/Lua 反向代理伺服器。
+依每個堆疊佈建；支援 Lua 維護模式。
 
 **Glossary** — 本頁面。
 
 ## H {#h}
 
-**Health probe** — 回傳服務狀態的存活／就緒檢查。由 `titan-health` 指標提供支援。
+**Health probe** — 回傳服務狀態的存活／就緒檢查。
+由 `titan-health` 指標提供支援。
 
-**Hook** — 宣告於 `IAppDefinition` / `IProcessEntry` 上的生命週期回呼函式（`beforeStart`、`afterStart`、`onHealthCheck` 等）。
+**Hook** — 宣告於 `IAppDefinition` / `IProcessEntry` 上的生命週期回呼
+（`beforeStart`、`afterStart`、`onHealthCheck` 等）。
 
 ## I {#i}
 
-**Infrastructure subsystem** — Omnitron 用於 Postgres / Redis / S3 / 自訂容器的宣告式佈建器。
+**Infrastructure subsystem** — Omnitron 的宣告式佈建器，
+用於佈建 Postgres / Redis / S3 / 自訂容器。
 → [基礎設施](../omnitron/infrastructure.md)
 
 **`@Inject(token)`** — DI 裝飾器，標記參數或屬性以進行基於權杖的解析。
 
-**`@Injectable()`** — 類別裝飾器，標記類別為可由 DI 實例化。
+**`@Injectable()`** — 類別裝飾器，標記某個類別可由 DI 具現化。
 
-**`IProcessEntry`** — `defineSystem` 中的個別程序規格。會成為恰好一個分岔程序（若 `instances > 1` 則為 N 個）。
+**`IProcessEntry`** — `defineSystem` 中的個別行程規格。
+會對應成為恰好一個 fork 行程（若 `instances > 1` 則為 N 個）。
 
 ## J {#j}
 
-**JWKS** — JSON Web Key Set。用於驗證 RS256 JWT 的公開金鑰；透過 URL 進行輪替。
+**JWKS** — JSON Web Key Set。用於驗證 RS256 JWT 的公開金鑰；
+可透過 URL 輪替。
 
 **JWT** — JSON Web Token。預設的驗證憑證。
 
@@ -145,143 +192,178 @@ canonicalSha256: "a5fc44c09cb1c7a7"
 **Kb** — 驅動 `omnitron kb mcp` 的知識庫框架。
 → [kb](../utilities/kb.md)
 
-**Kysera** — 隨附於 `titan-database` 的 Kysely 外掛組合——包含 RLS、軟刪除、時間戳記與稽核功能。
+**Kysera** — 隨 `titan-database` 提供的 Kysely + 外掛程式 —
+包含 RLS、軟刪除、時間戳記與稽核功能。
 
 ## L {#l}
 
-**L1 / L2 cache** — 雙層快取：L1 為程序內快取（LRU/LFU），L2 為 Redis 持久性快取。
+**L1 / L2 cache** — 兩層式快取：L1 為行程內快取（LRU/LFU），
+L2 為 Redis 快取（具持久性）。
 
-**Leader election** — 叢集模式下基於 PostgreSQL 租約的協調機制（`discovery: 'postgres'`，`leaseTtlMs` 預設為 15 秒，`heartbeatInterval` 預設為 2 秒）。
+**Leader election** — 叢集模式下基於 PostgreSQL 租約的協調機制
+（`discovery: 'postgres'`、`leaseTtlMs` 預設為 15 秒、`heartbeatInterval`
+預設為 2 秒）。
 
-**Lifecycle** — `onInit` → `onStart` → `onStop` → `onDestroy`（`onInit`/`onDestroy` 用於提供者；`onStart`/`onStop` 用於 `@Module` 類別與 `Application` 鉤子）。
+**Lifecycle** — `onInit` → `onStart` → `onStop` → `onDestroy`（提供者上為 `onInit`/`onDestroy`；`@Module` 類別與 `Application` 掛勾上為 `onStart`/`onStop`）。
 
-**Logger** — 基於 pino 的結構化日誌記錄器；為內建模組。
+**Logger** — 基於 pino 的結構化記錄器；為內建模組。
 
-**Lua maintenance flag** — Redis 中的閘道層級切換開關；切換後無須重啟即可回傳 503 狀態與維護頁面。
+**Lua maintenance flag** — Redis 中的閘道層級切換旗標；
+切換後無須重新啟動即可回傳 503 與維護頁面。
 
-**Lumen** — 文件編譯器與發佈系統（`@omnitron-dev/lumen`、`lumen-ast`、`lumen-ui`、`lumen-migrate`、`titan-lumen`）。
+**Lumen** — 文件編譯與發佈系統（`@omnitron-dev/lumen`、
+`lumen-ast`、`lumen-ui`、`lumen-migrate`、`titan-lumen`）。
 → [Lumen 概觀](../lumen/overview.md)
 
 ## M {#m}
 
-**MCP** — 模型上下文協定（Model Context Protocol）。供 AI 代理探索與呼叫工具的標準。Omnitron 的 MCP 伺服器公開了 62 個具型別工具（51 個常駐程式工具 + 11 個知識庫工具）。
+**MCP** — 模型上下文協定（Model Context Protocol）。供 AI 代理程式探索並呼叫工具的標準。
+Omnitron 的 MCP 伺服器公開了 62 個具型別工具（51 個守護程序工具 + 11 個 KB 工具）。
 → [MCP](../omnitron/mcp.md)
 
-**MessagePack** — 二進位序列化格式。Netron 的預設線路格式；可保留 Date / Map / Set / BigInt / Error。
+**MessagePack** — 二進位序列化格式。Netron 的預設線路傳輸格式；
+可保留 Date / Map / Set / BigInt / Error。
 → [msgpack](../utilities/msgpack.md)
 
-**Middleware** — 可插拔的個別呼叫鉤子。包含三個階段：請求前／回應後／錯誤。
-→ [Middleware](../frontend/netron/middleware.md)
+**Middleware** — 可插拔的每次呼叫掛勾。包含三個階段：
+pre-request / post-response / error。
+→ [仲介軟體](../frontend/netron/middleware.md)
 
-**Module** — 組合的基本單位。帶有 `@Module({...})` 的類別。宣告 providers + imports + exports。
+**Module** — 組合的基本單位。帶有 `@Module({...})` 的類別。
+負責宣告提供者 + 匯入 + 匯出。
 
-**Module-worker mode** — 個別應用程式啟動模式，其中每個 `IProcessEntry` 都是獨立的分岔程序，僅匯入該程序的模組檔案。請與 **classic mode** 比較。
+**Module-worker mode** — 個別應用程式啟動模式，其中每個 `IProcessEntry`
+都是獨立的 fork 行程，且僅匯入該行程的模組檔案。可與 **classic mode** 比較。
 
 ## N {#n}
 
-**Nexus** — Titan 使用的自訂 DI 容器。基於類別權杖；支援脈絡注入。
+**Nexus** — Titan 使用的自訂 DI 容器。以類別權杖為基礎；
+支援情境式注入。
 
-**Netron** — Titan 的 RPC 平面。同一個 `@Service` 可透過四種傳輸層運作。→ [Netron](../titan/netron)
+**Netron** — Titan 的 RPC 平面。讓同一個 `@Service` 跨四種傳輸層運作。
+→ [Netron](../titan/netron)
 
-**Node** — 指 Node.js 程序或 Fleet 節點（機器）。依上下文區分。
+**Node** — 指 Node.js 行程或機群節點（主機）。
+依上下文語境區分。
 
-**`NodeInfo`** — Discovery 的個別節點中繼資料：ID、位址、服務、時間戳記。
+**`NodeInfo`** — 服務探索的個別節點中繼資料：ID、位址、服務、時間戳記。
 
 ## O {#o}
 
-**`OmnitronDaemon`** — 常駐程式的主要 RPC 服務。包含 32 個方法：start/stop/restart/scale/inspect/watch 等。
+**`OmnitronDaemon`** — 守護程序的主要 RPC 服務。
+包含 32 個方法：start/stop/restart/scale/inspect/watch 等。
 → [服務參考](../omnitron/services-reference.md)
 
-**Operator** — 透過 CLI / Console / MCP 操作平台的人員或代理。同時也是中階 RBAC 角色（`viewer < operator < admin`）。
+**Operator** — 透過 CLI / 主控台 / MCP 操作平台的人類或代理程式。
+同時也是中間層級的 RBAC 角色（`viewer < operator < admin`）。
 
-**Orchestrator** — 常駐程式內部的子系統，負責處理個別應用程式啟動（bootstrap 載入器、ts 編譯器、檔案監看器、相依性解析器等）。
-→ [Orchestrator](../omnitron/orchestrator.md)
+**Orchestrator** — 守護程序內負責處理個別應用程式啟動的子系統
+（bootstrap 載入器、ts 編譯器、檔案監看器、相依性解析器等）。
+→ [協調器](../omnitron/orchestrator.md)
 
 ## P {#p}
 
-**P2C** — 雙重隨機選擇負載平衡。隨機挑選 2 個工作程序，將任務分派給負載較低者，可達到接近最佳的負載平衡。
+**P2C** — 二選一最佳化（Power-of-two-choices）負載平衡。隨機挑選 2 個 Worker，
+並分派給負載較低者。可達成接近最佳化的負載平衡。
 
-**PaaS** — 平台即服務（Platform-as-a-Service）。如 Fly.io / Railway / Render。
+**PaaS** — 平台即服務（Platform-as-a-Service）。例如 Fly.io / Railway / Render。
 
-**`@PostConstruct`** / **`@PreDestroy`** — 方法上的生命週期裝飾器。
+**`@PostConstruct`** / **`@PreDestroy`** — 作用於方法上的生命週期裝飾器。
 
-**`@Process()`** — 將類別標記為 `titan-pm` 工作程序。
+**`@Process()`** — 將類別標記為 `titan-pm` Worker 行程。
 
-**`@Public()`** — 在 Netron（core）上公開方法；在 titan-auth 中作為驗證略過標記；在 titan-pm 中作為工作程序 IPC 標記。三個裝飾器有不同效果——透過匯入來源區分。
+**`@Public()`** — 在 Netron（core）中公開方法；在 titan-auth 中作為驗證略過標記；
+在 titan-pm 中作為 Worker IPC 標記。
+三個裝飾器各自有不同的效果 — 透過匯入來源來區分。
 
-**Pillar** — 技術堆疊的頂層支柱：Titan、Netron、Prism、Lumen、Omnitron。
+**Pillar** — 技術堆疊的頂層架構支柱：Titan、Netron、
+Prism、Lumen、Omnitron。
 
-**`<PrismProvider>`** — Prism 元件的根提供者；負責設定 MUI 主題、snackbar 等。
+**`<PrismProvider>`** — Prism 元件的根提供者；負責設定 MUI 主題、
+Snackbar 等。
 
 ## Q {#q}
 
-**Query cache** — netron-react 基於 QueryCache 建構的 React 感知快取。驅動 `useQuery` / `useMutation`。
+**Query cache** — netron-react 建構於 QueryCache 之上的 React 感知快取。
+驅動 `useQuery` / `useMutation`。
 
 ## R {#r}
 
-**RBAC** — 基於角色的存取控制（Role-Based Access Control）。內建三種角色：viewer、operator、admin。
+**RBAC** — 角色型存取控制（Role-Based Access Control）。三種內建角色：
+viewer、operator、admin。
 
-**Reconciler** — 基礎設施子系統的協調迴圈：比對宣告的服務與實際容器；執行建立／重新建立／重啟／移除。
+**Reconciler** — 基礎設施子系統的協調迴圈：比對宣告的服務與實際容器；
+執行建立 / 重新建立 / 重新啟動 / 移除。
 
-**RLS** — 資料列層級安全性（Row-Level Security）。Postgres 功能；`titan-database` 的 Kysera 外掛會在 SQL 層強制執行租戶隔離。
+**RLS** — 資料列層級安全性（Row-Level Security）。Postgres 功能；
+`titan-database` 的 Kysera 外掛程式會在 SQL 層強制執行租戶隔離。
 
-**Route** — 在 RPC 中：無此概念（服務擁有的是方法，而非 URL）。在 Web 應用程式中：react-router-dom 路徑。
+**Route** — 在 RPC 中：無此概念（服務擁有方法，而非 URL）。
+在 Web 應用程式中：react-router-dom 路徑。
 
 ## S {#s}
 
-**Sandbox** — 個別脈絡的隔離 DI 作用域。用於多租戶請求處理。
+**Sandbox** — 個別情境的隔離 DI 作用域。用於多租戶請求處理。
 
-**Schema-aware form** — Prism 的 `<SchemaProvider>` + `<Field>` 模式。由 Schema 驅動輸入類型、必填與限制條件。
+**Schema-aware form** — Prism 的 `<SchemaProvider>` + `<Field>` 模式。
+結構描述會驅動輸入類型、必填狀態與限制條件。
 
-**Service** — 帶有 `@Service('name@version')` 的類別。透過 Netron 公開 `@Public()` 方法。
+**Service** — 帶有 `@Service('name@version')` 的類別。透過 Netron 公開
+`@Public()` 方法。
 
-**Service descriptor** — 關於服務的執行時期中繼資料：名稱、版本、方法、Schema。由 `getServiceDescriptor` 回傳。
+**Service descriptor** — 關於服務的執行時期中繼資料：名稱、版本、方法、
+結構描述。由 `getServiceDescriptor` 回傳。
 
-**Session** — 使用者驗證工作階段。在使用 `@omnitron-dev/titan-auth/preset/shared-session` 的 Titan 應用程式中，工作階段 ID 會儲存於 Redis 的 `omni:session:{sid}` 鍵下，並可透過刪除即時撤銷；Omnitron Console／常駐程式的人員工作階段則儲存於 PostgreSQL（`omnitron_sessions`）。
+**Session** — 使用者驗證工作階段。在使用 `@omnitron-dev/titan-auth/preset/shared-session`
+的 Titan 應用程式中，工作階段 ID 儲存在 Redis 的 `omni:session:{sid}` 下，
+可透過刪除立即撤銷；Omnitron 主控台／守護程序的人員工作階段則儲存在
+PostgreSQL（`omnitron_sessions`）中。
 
-**Stack** — 專案中的具名環境（dev / staging / prod）。每個環境皆可擁有自己的基礎設施覆寫設定。
+**Stack** — 專案中的具名環境（dev / staging / prod）。
+每個環境皆可擁有各自的基礎設施覆寫設定。
 
-**Stale-while-revalidate** — 快取策略：先提供過期資料並在背景重新整理。`titan-cache` 中宣告了同名選項，但目前的實作並未取用這些選項。
+**Stale-while-revalidate** — 快取策略：先提供過期資料並在背景重新整理。
+此名稱的 `titan-cache` 選項雖已宣告，但目前實作尚未使用。
 
 ## T {#t}
 
-**TTL** — 存留時間（Time-to-live）。用於快取項目、工作階段記錄、服務探索心跳。
+**TTL** — 存留時間（Time-to-live）。用於快取項目、工作階段記錄與探索心跳。
 
 **`titan-X`** — 可獨立安裝的官方工作區套件（例如 `titan-auth`、`titan-cache`）。
 
-**Topology** — 每個程序的 `expose` / `access` 宣告，用於控制跨程序服務網格。
+**Topology** — 控制跨行程服務網格的個別行程 `expose` / `access` 宣告。
 
-**Transport** — 傳輸通訊協定／格式。Netron 支援四種傳輸層：HTTP、WS、TCP、Unix。
+**Transport** — 線路傳輸格式。Netron 支援四種：HTTP、WS、TCP、Unix。
 
-**Tutorial** — 6 步驟實作教學。
+**Tutorial** — 6 步驟的逐步教學。
 → [教學](../tutorial)
 
 ## U {#u}
 
-**Unix socket** — 本機 IPC 機制。Omnitron 常駐程式的預設管理平面（`~/.omnitron/daemon.sock`）。
+**Unix socket** — 本地 IPC 機制。Omnitron 背景服務的預設管理平面（`~/.omnitron/daemon.sock`）。
 
-**Uptime bar（運行時間長條圖）** — 網頁應用程式中每個節點的 90 天綠／黃／紅狀態視覺化長條圖。
+**Uptime bar（運行時間長條圖）** — 網頁應用程式中每個節點的 90 天綠／黃／紅視覺化長條圖。
 
 ## V {#v}
 
-**`@Validate({ input: schema })`** — 在方法主體執行前執行 zod 結構描述驗證的裝飾器。無效的輸入會拋出 `Errors.validation`。
+**`@Validate({ input: schema })`** — 方法裝飾器，用於附加由 `ValidationMiddleware`（會從 `@omnitron-dev/titan/validation` 拋出 `ValidationError`）取用的 Zod 驗證中繼資料。自動的 Netron 傳輸層驗證則使用類別層級的 `@Contract(...)`，並會拋出 `TitanError`（`ErrorCode.INVALID_ARGUMENT`）。
 
-**Viewer（檢視者）** — 權限最低的 RBAC 角色。僅具備唯讀權限：列出（list）／檢視（inspect）／狀態（status）／指標（metrics）／健康狀態（health）／日誌（logs）。
+**Viewer** — 最低權限的 RBAC 角色。僅限唯讀權限：list / inspect / status / metrics / health / logs。
 
 ## W {#w}
 
-**WAL** — 預寫式日誌（Write-Ahead Log）。由 `titan-telemetry-relay` 用於持久性緩衝。
+**WAL** — Write-Ahead Log（預寫式日誌）。由 `titan-telemetry-relay` 用於持久化緩衝。
 
-**Worker pool（工作行程池）** — 採用 P2C 負載平衡的多執行個體行程群組；由 `titan-pm` 管理。
+**Worker pool（Worker 集區）** — 採用 P2C 負載平衡的多執行個體程序群組；由 `titan-pm` 管理。
 
 ## Z {#z}
 
-**Zod** — 結構描述（Schema）函式庫。全面用於驗證、組態設定與契約型別，並從 `@omnitron-dev/titan/validation` 重新匯出。
+**Zod** — Schema 函式庫。全面用於驗證、組態設定與契約型別。由 `@omnitron-dev/titan/validation` 重新匯出。
 
-**Zero codegen（零程式碼生成）** — 此技術堆疊的核心特色：伺服器與用戶端之間不需產生任何程式碼；TypeScript 編譯器是唯一的真實來源。
+**Zero codegen（零程式碼產生）** — 本技術堆疊的標誌性特性：伺服器與用戶端之間沒有自動產生的程式碼；TypeScript 編譯器是唯一的真實來源。
 
 ## 延伸閱讀 {#see-also}
 
-- [套件參考](./packages.md) — 所有 npm 套件
+- [套件參考](./packages.md) — 每個 npm 套件
 - [架構](../foundations/architecture.md) — 各元件的定位與職責
-- [比較](../comparison.md) — 與其他替代方案對照下的術語說明
+- [比較](../comparison.md) — 與其他替代方案對照的相關術語

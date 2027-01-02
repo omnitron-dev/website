@@ -3,143 +3,141 @@ sidebar_position: 9
 id: "id/titan/modules/decorators-catalog"
 slug: "/id/docs/titan/modules/decorators-catalog"
 title: "Katalog dekorator"
-description: "Setiap dekorator yang diekspor oleh setiap modul — apa fungsinya, dan dari mana asalnya."
+description: "Setiap dekorator yang diekspor oleh setiap modul — fungsi dan asalnya."
 locale: "id"
 canonicalId: "titan/modules/decorators-catalog"
-canonicalSha256: "f1ce1941e0ad36ce"
+canonicalSha256: "039441369846982a"
 ---
 
 # Katalog dekorator {#decorators-catalog}
 
-Titan dan ekosistemnya menyediakan banyak dekorator. Halaman ini adalah
-referensi satu sumber kebenaran: fungsi setiap dekorator, paket mana
-yang mengekspornya untuk diimpor, serta dekorator mana yang memiliki
-nama sama di berbagai paket (agar Anda tidak salah mengimpor).
+Titan dan ekosistemnya menyertakan banyak dekorator. Halaman ini adalah
+rujukan sumber tunggal kebenaran: apa fungsi setiap dekorator, dari
+paket mana dekorator tersebut harus diimpor, serta dekorator mana yang berbagi nama
+antar-paket (agar Anda tidak salah mengimpor).
 
-Setiap entri di bawah ini diperiksa terhadap ekspor paket yang sebenarnya
-oleh sebuah skrip, bukan secara manual — pemeriksaan manual hanya benar
-pada hari pemeriksaan dilakukan dan usang secara diam-diam setelahnya.
-Jalankan perintah ini dari root repositori situs web, dengan mengganti
+Setiap entri di bawah ini diperiksa terhadap ekspor asli paket-paket tersebut oleh sebuah
+skrip, bukan secara manual — pemeriksaan manual hanya benar pada hari pembuatannya dan
+diam-diam menjadi usang setelahnya. Jalankan perintah ini dari root repositori situs web, dengan mengganti
 jalur contoh dengan checkout sumber Omni yang Anda peroleh secara terpisah:
 
 ```bash
 node scripts/check-titan-inventories.mjs "/absolute/path/to/omni-source"
 ```
 
-Lihat [instruksi checkout sumber](../../community/contributing.md#work-on-the-documentation).
+Lihat [petunjuk checkout sumber](../../community/contributing.md#work-on-the-documentation).
 
-Skrip ini akan keluar dengan kode non-nol jika halaman ini menyebutkan
-dekorator yang tidak diekspor oleh paket mana pun, atau jika set yang
-diekspor ulang oleh root tidak lagi tepat sembilan item yang tercantum di atas.
+Skrip akan keluar dengan status non-nol jika halaman ini menyebutkan dekorator yang tidak diekspor oleh paket mana pun, atau
+jika himpunan yang diekspor ulang oleh root berhenti menjadi tepat sembilan dekorator yang tercantum
+di atas.
 
 ## Pencarian cepat berdasarkan tujuan {#quick-lookup-by-purpose}
 
-| Anda ingin…                                   | Gunakan                                                  |
+| Anda ingin…                                  | Gunakan                                                |
 | --------------------------------------------- | -------------------------------------------------------- |
-| Menandai kelas agar dapat diinjeksi DI        | `@Injectable()` *(inti)*                                 |
-| Mengekspos kelas sebagai layanan RPC          | `@Service('name@version')` *(inti)*                      |
-| Mengekspos metode melalui jaringan            | `@Public()` *(inti)*                                     |
-| Memvalidasi argumen / nilai kembali metode    | `@Validate({ input: schema })` *(inti)*                  |
-| Mewajibkan pemanggil yang terautentikasi      | `@RequireAuth()` *(titan-auth)*                          |
-| Melewati autentikasi untuk satu metode        | `@Public()` *(titan-auth — mengecualikan dari auth)*     |
-| Melakukan memoisasi pada metode idempoten     | `@Cacheable()` *(titan-cache)*                           |
-| Membatasi laju panggilan per kunci            | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
-| Menjalankan sesuai jadwal cron                | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
-| Menjalankan secara berkala (interval)         | `@Interval(60_000)` *(titan-scheduler)*                  |
-| Berlangganan ke event bertipe                 | `@OnEvent({ event: 'user.created' })` *(titan-events)*   |
-| Memancarkan event otomatis dari sebuah metode | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
-| Membungkus metode dengan kunci terdistribusi  | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
-| Menginstrumentasi metode dengan penghitung RPC + latensi | `@Metrics(metricName?)` *(titan-metrics)*     |
-| Mendefinisikan kelas proses worker            | `@Process()` *(titan-pm)*                                |
-| Mendefinisikan hierarki tersupervisi          | `@Supervisor()` + `@Child()` *(titan-pm)*                |
-| Mengikat kelas ke sub-pohon konfigurasi       | `@Configuration('cache')` *(konfigurasi bawaan)*         |
-| Membaca satu nilai konfigurasi                | `@Config('cache.ttlMs', 60_000)` *(konfigurasi bawaan)*  |
-| Menerapkan RLS ke sebuah repositori           | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
-| Menghapus lunak (soft-delete) baris repositori | `@SoftDelete()` *(titan-database)*                      |
-| Menambahkan `created_at`/`updated_at` otomatis | `@Timestamps()` *(titan-database)*                      |
-| Mengaudit perubahan baris                     | `@Audit()` *(titan-database)*                            |
+| Menandai kelas agar dapat diinjeksi DI                 | `@Injectable()` *(inti)*                                 |
+| Mengekspos kelas sebagai layanan RPC                 | `@Service('name@version')` *(inti)*                      |
+| Mengekspos metode ke jaringan                   | `@Public()` *(inti)*                                     |
+| Memvalidasi argumen / nilai kembali metode             | `@Validate({ input: schema })` *(inti)*                             |
+| Mewajibkan pemanggil terautentikasi                  | `@RequireAuth()` *(titan-auth)*                          |
+| Melewati autentikasi untuk satu metode                      | `@Public()` *(titan-auth — mengecualikan dari autentikasi)*            |
+| Melakukan memoisasi pada metode idempoten                  | `@Cacheable()` *(titan-cache)*                           |
+| Membatasi laju panggilan per kunci                        | `@RateLimit({ keyGenerator, limit })` *(titan-ratelimit)* |
+| Menjalankan sesuai jadwal cron                        | `@Cron('0 * * * *')` *(titan-scheduler)*                 |
+| Menjalankan pada interval tertentu                            | `@Interval(60_000)` *(titan-scheduler)*                  |
+| Berlangganan ke event bertipe                    | `@OnEvent({ event: 'user.created' })` *(titan-events)*   |
+| Memancarkan event secara otomatis dari metode              | `@EmitEvent({ event: 'user.created' })` *(titan-events)* |
+| Membungkus metode dalam kunci terdistribusi           | `@WithDistributedLock(key, ttl)` *(titan-lock)*          |
+| Menginstrumentasikan metode dengan penghitung RPC + latensi | `@Metrics(metricName?)` *(titan-metrics)*               |
+| Mendefinisikan kelas proses worker                 | `@Process()` *(titan-pm)*                                |
+| Mendefinisikan hierarki tersupervisi                 | `@Supervisor()` + `@Child()` *(titan-pm)*                |
+| Menginjeksi `ConfigService` untuk membaca nilai konfigurasi  | `@InjectConfig()` / `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get(...)` *(konfigurasi bawaan; `@Configuration`/`@Config` hanya berupa metadata / tidak terhubung otomatis di `v0.4.48`)* |
+| Menerapkan RLS pada repositori                     | `@Policy(...)` + `@Allow`/`@Deny`/`@Filter` *(titan-database)* |
+| Melakukan penghapusan lunak pada baris repositori               | `@SoftDelete()` *(titan-database)*                       |
+| Menambahkan `created_at`/`updated_at` secara otomatis            | `@Timestamps()` *(titan-database)*                       |
+| Mengaudit perubahan baris                             | `@Audit()` *(titan-database)*                            |
 
 ## Dekorator inti {#core-decorators}
 
 <span class="module-badge">bawaan · @omnitron-dev/titan</span>
 
-Diimpor dari `@omnitron-dev/titan/decorators`, yang mengekspor semuanya.
-**Root** paket hanya mengekspor ulang tepat sembilan item — `Service`,
+Diimpor dari `@omnitron-dev/titan/decorators`, yang mengekspor semua
+dekorator tersebut. **Root** paket hanya mengekspor ulang tepat sembilan dekorator — `Service`,
 `Injectable`, `Inject`, `Optional`, `Singleton`, `Transient`,
 `Module`, `PostConstruct`, `PreDestroy` — dan tidak ada yang lain, sehingga
 `@Public`, `@Validate`, `@Timeout`, `@RateLimit`, `@Cache`, dan
 sisanya di bawah ini harus diimpor dari `@omnitron-dev/titan/decorators`.
-Gunakan subpath tersebut secara konsisten dalam kode aplikasi.
+Gunakan subjalur tersebut secara konsisten dalam kode aplikasi.
 
 ### DI {#di}
 
-| Dekorator                  | Target                | Efek                                                         |
+| Dekorator                  | Target               | Efek                                                       |
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Injectable(opts?)`       | kelas                 | Menandai kelas sebagai penyedia DI                           |
-| `@Service(name)`           | kelas                 | Menandai kelas sebagai layanan RPC Netron                    |
-| `@Inject(token)`           | parameter / properti  | Me-resolve sebuah token dari kontainer                       |
-| `@Optional()`              | parameter / properti  | Mengizinkan undefined jika token belum terdaftar             |
-| `@Global()`                | kelas (pada Module)   | Membuat ekspor modul terlihat di mana saja                   |
+| `@Injectable(opts?)`       | kelas                 | Menandai kelas sebagai penyedia DI                               |
+| `@Service(name)`           | kelas                 | Menandai kelas sebagai layanan RPC Netron                        |
+| `@Inject(token)`           | parameter / properti  | Mengatasi token dari kontainer                          |
+| `@Optional()`              | parameter (konstruktor) | Mengizinkan undefined jika token belum terdaftar              |
+| `@Global()`                | kelas (pada Module)     | Membuat ekspor modul terlihat di mana saja                |
 
 ### Permukaan RPC {#rpc-surface}
 
-| Dekorator                  | Target                | Efek                                                         |
+| Dekorator                  | Target               | Efek                                                       |
 | -------------------------- | --------------------- | ------------------------------------------------------------ |
-| `@Public(opts?)`           | metode / properti     | Mengekspos metode melalui jaringan                           |
-| `@Contract(class)`         | kelas                 | Mengikat kontrak input/output berbasis Zod                   |
-| `@Validate({input, output})` | metode              | Menjalankan skema Zod di sekitar pemanggilan                 |
-| `@NoValidation()`          | metode                | Mengecualikan dari validasi tingkat kelas                    |
-| `@WithValidationOptions(opts)` | kelas             | Menetapkan perilaku validasi default untuk kelas             |
-| `@ValidateInput(schema)`   | metode                | Validasi khusus input                                        |
-| `@ValidateOutput(schema)`  | metode                | Validasi khusus output                                       |
+| `@Public(opts?)`           | metode / properti     | Mengekspos metode ke jaringan                               |
+| `@Contract(contractInstance)` | kelas              | Mengikat instans `Contract` input/output berbasis Zod           |
+| `@Validate({input, output})` | metode              | Menjalankan skema Zod di sekitar pemanggilan                             |
+| `@NoValidation()`          | metode                | Mengecualikan dari validasi tingkat kelas                           |
+| `@WithValidationOptions(opts)` | kelas             | Menetapkan perilaku validasi default untuk kelas              |
+| `@ValidateInput(schema)`   | metode                | Validasi hanya untuk input                                        |
+| `@ValidateOutput(schema)`  | metode                | Validasi hanya untuk output                                       |
 
-> `@Public()` inti mengekspos metode; `@Public()` milik *titan-auth*
-> menandai lebih lanjut metode yang sama untuk melewati autentikasi. Keduanya dapat dikombinasikan:
-> `@Public() @RequireAuth()` untuk metode yang diekspos tetapi dilindungi
+> `@Public()` inti berfungsi untuk mengekspos; `@Public()` milik *titan-auth*
+> lebih lanjut menandai metode yang sama sebagai melewati autentikasi. Keduanya dapat digabungkan:
+> `@Public() @RequireAuth()` untuk metode yang diekspos namun terlindungi
 > merupakan pola yang umum digunakan.
 
-Inti juga menyediakan tiga **anotasi komposabel** ringan yang dimaksudkan
-untuk dipasang bersama `@Public()` — anotasi ini menulis metadata yang dibaca
-oleh transport / modul, alih-alih mengimplementasikan perilakunya sendiri:
+Inti juga menyediakan tiga **anotasi ringan yang dapat dikomposisikan** yang dirancang
+untuk bersanding dengan `@Public()` — anotasi ini menuliskan metadata yang dibaca oleh transport /
+modul, alih-alih mengimplementasikan perilakunya sendiri:
 
-| Dekorator        | Target | Efek                                                 |
-| ---------------- | ------ | ---------------------------------------------------- |
-| `@Auth(opts?)`   | metode | Menandai metode sebagai memerlukan autentikasi       |
-| `@RateLimit(opts?)` | metode | Melampirkan metadata pembatasan laju pada metode  |
-| `@Cache(opts?)`  | metode | Melampirkan metadata cache pada metode               |
+| Dekorator        | Target | Efek                                              |
+| ---------------- | ------- | --------------------------------------------------- |
+| `@Auth(opts)`      | metode  | Menandai metode sebagai memerlukan autentikasi        |
+| `@RateLimit(opts)` | metode  | Melampirkan metadata pembatasan laju ke metode          |
+| `@Cache(opts)`     | metode  | Melampirkan metadata cache ke metode               |
 
 > Dekorator ini berbagi nama dengan dekorator paket satelit
-> (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, dll.). Yang berada di inti
-> hanyalah anotasi metadata polos; lihat tabel tabrakan nama di bawah.
+> (`titan-ratelimit.@RateLimit`, `titan-pm.@Cache`, dll.). Versi inti
+> hanyalah anotasi metadata semata; lihat tabel tabrakan nama di bawah.
 
 ### Siklus hidup {#lifecycle}
 
-| Dekorator             | Target     | Efek                                            |
+| Dekorator             | Target    | Efek                                          |
 | --------------------- | ---------- | ----------------------------------------------- |
-| `@PostConstruct()`    | metode     | Dijalankan setelah konstruksi, sebelum `onInit` |
-| `@PreDestroy()`       | metode     | Dijalankan selama `onDestroy`                   |
+| `@PostConstruct()`    | metode     | Dijalankan setelah konstruksi, sebelum `onInit`         |
+| `@PreDestroy()`       | metode     | Dijalankan selama `onDestroy`                          |
 
-Untuk hook lengkap (`onInit`, `onStart`, `onStop`, `onDestroy`)
-implementasikan antarmukanya sebagai gantinya — antarmuka lebih mudah ditemukan daripada
+Untuk hook lengkap (`onInit`, `onStart`, `onStop`, `onDestroy`),
+implementasikan antarmukanya saja — antarmuka lebih mudah ditemukan daripada
 dekorator. Lihat [Referensi siklus hidup](./lifecycle-reference.mdx).
 
 ### Utilitas metode {#method-utilities}
 
-Sebagian besar dekorator utilitas adalah interceptor metode yang dapat
-dikombinasikan secara bebas dengan dekorator lain.
+Sebagian besar dekorator utilitas adalah interceptor metode yang dapat dikomposisikan
+secara bebas dengan dekorator lain.
 
-| Dekorator                                  | Efek                                                         |
+| Dekorator                                  | Efek                                                       |
 | ------------------------------------------ | ------------------------------------------------------------ |
-| `@Memoize`                                 | Menyimpan hasil fungsi di memori berdasarkan sidik jari argumen |
-| `@Retry({ attempts, delay })`              | Mencoba ulang saat terjadi lemparan galat dengan jeda linear |
-| `@Retryable({...})`                        | Percobaan ulang yang lebih dapat dikonfigurasi (kurva backoff, predikat) |
-| `@Timeout({ ms })`                         | Menolak (reject) jika metode tidak selesai dalam `ms`        |
-| `@Log({...})`                              | Mencatat masuk / keluar / galat                              |
-| `@Monitor({...})`                          | Memancarkan sampel metrik di sekitar pemanggilan             |
-| `@Deprecated({ message, version })`        | Memperingatkan pemanggil; metadata untuk perkakas            |
+| `@Memoize()`                               | Menyimpan hasil fungsi di memori berdasarkan sidik jari argumen  |
+| `@Retry({ attempts, delay })`              | Mencoba ulang saat terjadi lemparan galat dengan jeda linear                             |
+| `@Retryable({...})`                        | Pengulangan yang lebih dapat dikonfigurasi (kurva backoff, predikat)           |
+| `@Timeout({ ms })`                         | Menolak jika metode tidak selesai dalam `ms`             |
+| `@Log({...})`                              | Mencatat log masuk / keluar / galat                                     |
+| `@Monitor(opts?)`                          | Mencatat durasi eksekusi (`debug`) dan kegagalan (`error`) melalui logger instans (no-op jika tidak ada logger instans) |
+| `@Deprecated({ message, version })`        | Memperingatkan pemanggil; metadata untuk perkakas                           |
 
-> `@Timeout` inti bentrok dengan `titan-scheduler.@Timeout` —
-> bedakan berdasarkan jalur impor (`@omnitron-dev/titan/decorators` vs
+> `@Timeout` inti bertabrakan dengan `titan-scheduler.@Timeout` —
+> bedakan berdasarkan jalur impornya (`@omnitron-dev/titan/decorators` vs
 > `@omnitron-dev/titan-scheduler`).
 
 ## Dekorator modul bawaan {#built-in-module-decorators}
@@ -148,31 +146,31 @@ dikombinasikan secara bebas dengan dekorator lain.
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/config</span>
 
-Di `v0.4.48`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
+Pada `v0.4.48`, `@InjectConfig()` menyuntikkan `ConfigService`, sedangkan
 `@Configuration`, `@ConfigSchema`, `@ConfigWatch`, `@ConfigDefaults`, dan
 `@ConfigProvider` hanya mencatat metadata (dan `@Config` tidak dihubungkan secara otomatis oleh
 `ConfigModule.forRoot`); sebaiknya gunakan `@Inject(CONFIG_SERVICE_TOKEN)` + `config.get()`
 dan `config.onChange(...)`.
 
-| Dekorator                  | Target               | Efek di `v0.4.48`                                            |
+| Dekorator                  | Target               | Efek pada `v0.4.48`                                          |
 | -------------------------- | -------------------- | ------------------------------------------------------------ |
-| `@InjectConfig()`          | param / properti     | Menyuntikkan seluruh `ConfigService`                         |
-| `@Config(path, default?)`  | properti / param     | Metadata / getter yang membaca `this.__configService` (tidak dihubungkan otomatis) |
-| `@Configuration(prefix?)`  | kelas                | Khusus metadata (`NOT IMPLEMENTED` auto-binding)             |
-| `@ConfigSchema(schema)`    | kelas                | Anotasi skema kelas khusus metadata                          |
-| `@ConfigWatch(path)`       | metode               | Khusus metadata (`NOT IMPLEMENTED`; gunakan `config.onChange`) |
-| `@ConfigDefaults({...})`   | kelas                | Anotasi nilai default khusus metadata                        |
-| `@ConfigProvider(name)`    | metode               | Anotasi provider kustom khusus metadata                      |
+| `@InjectConfig()`          | parameter / properti | Menyuntikkan keseluruhan `ConfigService`                     |
+| `@Config(path, default?)`  | properti / parameter | Metadata / getter yang membaca `this.__configService` (tidak dihubungkan otomatis) |
+| `@Configuration(prefix?)`  | kelas                | Hanya metadata (pengikatan otomatis `NOT IMPLEMENTED`)       |
+| `@ConfigSchema(schema)`    | kelas                | Anotasi skema kelas hanya metadata                           |
+| `@ConfigWatch(path)`       | metode               | Hanya metadata (`NOT IMPLEMENTED`; gunakan `config.onChange`) |
+| `@ConfigDefaults({...})`   | kelas                | Anotasi nilai default hanya metadata                         |
+| `@ConfigProvider(name)`    | metode               | Anotasi penyedia kustom hanya metadata                       |
 
 ### `logger` {#logger}
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/logger</span>
 
-| Dekorator            | Target   | Efek                                                                       |
-| -------------------- | -------- | -------------------------------------------------------------------------- |
-| `@Logger(name?)`     | properti | Menyelesaikan `ILogger` bercakupan kelas secara lazy (`name \|\| this.constructor.name`) |
-| `@Log(opts?)`        | metode   | Mencatat log masuk, keluar, dan error metode                               |
-| `@Monitor(opts?)`    | metode   | Mencatat eksekusi lambat dan peringatan performa                           |
+| Dekorator            | Target   | Efek                                                                         |
+| -------------------- | -------- | ---------------------------------------------------------------------------- |
+| `@Logger(name?)`     | properti | Menyelesaikan `ILogger` lingkup kelas secara lazy (`name \|\| this.constructor.name`) |
+| `@Log(opts?)`        | metode   | Mencatat log saat metode masuk, keluar, dan saat terjadi error               |
+| `@Monitor(opts?)`    | metode   | Mencatat durasi eksekusi (`debug`) dan error (`error`) melalui logger instans (ekspor ulang dari `@Monitor` inti; tanpa peringatan ambang batas lambat atau pengiriman metrik) |
 
 Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 `LOGGER_SERVICE_TOKEN` (`LoggerService`). Lihat [`logger`](./logger.mdx).
@@ -183,13 +181,13 @@ Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 
 | Dekorator                     | Target  | Efek                                                                      |
 | ----------------------------- | ------- | ------------------------------------------------------------------------- |
-| `@RequireRlsContext(opts?)`   | metode  | Memerlukan konteks RLS yang aktif (memeriksa **ANY-of** `permissions` melalui `.some()`) |
-| `@RequireUser()`              | metode  | Memerlukan ID pengguna yang terautentikasi dalam konteks RLS              |
-| `@RequireTenant()`            | metode  | Memerlukan ID tenant dalam konteks RLS                                    |
-| `@RequireRole(roles)`         | metode  | Memerlukan salah satu peran yang tercantum dalam konteks RLS              |
-| `@RequirePermission(perms)`   | metode  | Memerlukan salah satu izin yang tercantum dalam konteks RLS               |
-| `@RequireAdmin()`             | metode  | Memerlukan peran admin dalam konteks RLS                                  |
-| `@RlsProtected(opts?)`        | kelas   | Menandai kelas sebagai kelas yang memerlukan konteks RLS                  |
+| `@RequireRlsContext(opts?)`   | metode  | Mewajibkan konteks RLS yang aktif (memeriksa **SALAH SATU** dari `permissions` melalui `.some()`) |
+| `@RequireUser()`              | metode  | Mewajibkan ID pengguna yang terautentikasi dalam konteks RLS              |
+| `@RequireTenant()`            | metode  | Mewajibkan ID tenant dalam konteks RLS                                    |
+| `@RequireRole(role)`          | metode  | Mewajibkan string peran tunggal yang ditentukan dalam konteks RLS         |
+| `@RequirePermission(permission)` | metode | Mewajibkan string izin tunggal yang ditentukan dalam konteks RLS        |
+| `@RequireAdmin()`             | metode  | Mewajibkan konteks RLS sistem/admin (`ctx.auth.isSystem === true`)        |
+| `@RlsProtected(message?)`     | metode  | Menandai metode sebagai metode yang memerlukan konteks RLS (string pesan error opsional) |
 
 ## Dekorator modul resmi {#official-module-decorators}
 
@@ -201,14 +199,14 @@ Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 | ---------------------------------- | --------------- | ------------------------------------------------------------ |
 | `@RequireAuth(opts?)`              | metode          | Pemanggil harus menyertakan JWT yang valid                   |
 | `@RequireServiceAuth()`            | metode          | Pemanggil harus memiliki peran `service_role`                |
-| `@RequireAdminAuth()`              | metode          | Pemanggil harus memiliki `admin` atau `service_role`         |
-| `@RequireRole(roles[], message?)`  | metode          | Pemanggil harus memiliki setidaknya salah satu peran yang tercantum |
-| `@Public()`                        | kelas / metode  | Bypass autentikasi — menandai secara eksplisit agar diizinkan secara anonim |
+| `@RequireAdminAuth()`              | metode          | Pemanggil harus memiliki peran `admin` atau `service_role`   |
+| `@RequireRole(roles[], message?)`  | metode          | Pemanggil harus memiliki setidaknya satu dari peran yang tercantum |
+| `@Public()`                        | kelas / metode  | Melewati autentikasi — menandai secara eksplisit agar diizinkan secara anonim |
 
-> **Terdapat dua dekorator `@Public()`.** Dekorator inti mengekspos
-> metode di Netron. Dekorator dari titan-auth mengecualikannya dari autentikasi.
-> Jalur impor menentukan dekorator mana yang digunakan: `@omnitron-dev/titan/decorators`
-> (ekspos) vs `@omnitron-dev/titan-auth` (bypass autentikasi).
+> **Terdapat dua dekorator `@Public()`.** Yang berasal dari inti mengekspos
+> metode di Netron. Yang berasal dari titan-auth mengecualikannya dari autentikasi.
+> Jalur impor menentukan mana yang digunakan: `@omnitron-dev/titan/decorators`
+> (mengekspos) vs `@omnitron-dev/titan-auth` (melewati autentikasi).
 
 ### `titan-cache` {#titan-cache}
 
@@ -216,12 +214,12 @@ Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 
 | Dekorator                          | Target              | Efek                                                         |
 | ---------------------------------- | ------------------- | ------------------------------------------------------------ |
-| `@Cacheable(opts?)`                | metode              | Melakukan memoize nilai kembalian; kunci diturunkan dari argumen |
+| `@Cacheable(opts?)`                | metode              | Melakukan memoisasi nilai kembalian; kunci diturunkan dari argumen |
 | `@CachePut(opts?)`                 | metode              | Selalu menjalankan metode, tetapi memperbarui cache dengan hasilnya |
 | `@CacheInvalidate(opts?)`          | metode              | Menghapus entri cache / pola kunci setelah metode dijalankan |
 | `@CacheKey()`                      | parameter           | Menandai satu parameter sebagai benih kunci cache            |
-| `@InjectCacheService()`            | properti            | Menyuntikkan `ICacheService` secara langsung                 |
-| `@InjectCacheLogger()`             | properti            | Menyuntikkan logger bercakupan cache                         |
+| `@InjectCacheService()`            | properti            | Penanda metadata yang memberi tahu dekorator cache properti mana yang sudah disuntikkan yang menyimpan `ICacheService` (tidak menyuntikkan dari DI) |
+| `@InjectCacheLogger()`             | properti            | Penanda metadata yang memberi tahu dekorator cache properti mana yang sudah ditetapkan yang menyimpan logger (tidak menyuntikkan dari DI) |
 
 ### `titan-database` {#titan-database}
 
@@ -229,11 +227,11 @@ Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 
 | Dekorator                                       | Target          | Efek                                                         |
 | ----------------------------------------------- | --------------- | ------------------------------------------------------------ |
-| `@InjectConnection(name?)`                      | parameter       | Menyuntikkan koneksi database bernama                        |
+| `@InjectConnection(name?)`                      | parameter       | Menyuntikkan koneksi basis data bernama                      |
 | `@InjectDatabaseManager()`                      | parameter       | Menyuntikkan `DatabaseManager` global                        |
-| `@InjectRepository(entity)`                     | parameter       | Menyuntikkan repositori terdaftar berdasarkan entitas/kelas   |
-| `@Repository(entity?)`                          | kelas           | Menandai kelas sebagai repositori                            |
-| `@Migration(opts?)`                             | kelas           | Melampirkan metadata migrasi (diperlukan eksekusi eksplisit) |
+| `@InjectRepository(entity)`                     | parameter       | Menyuntikkan repositori terdaftar berdasarkan entitas/kelas  |
+| `@Repository(tableOrConfig)`                    | kelas           | Menandai kelas sebagai repositori (string nama tabel atau `RepositoryConfig`, wajib) |
+| `@Migration(config)`                            | kelas           | Melampirkan metadata migrasi yang diperlukan (`{ version, ... }`; eksekusi eksplisit diperlukan) |
 | `@SoftDelete(config?)`                          | kelas           | Menerapkan plugin soft-delete Kysera                         |
 | `@Timestamps(config?)`                          | kelas           | Menerapkan plugin timestamps Kysera                          |
 | `@Audit(config?)`                               | kelas           | Menerapkan plugin audit Kysera                               |
@@ -250,7 +248,7 @@ Untuk injeksi konstruktor, suntikkan `LOGGER_TOKEN` (`ILogger`) atau
 
 `titan-discovery` tidak mengekspor dekorator — modul ini terintegrasi
 secara transparan dengan Netron melalui opsi `enableNetronIntegration`
-pada modul. Pengumuman / pencarian layanan dilakukan secara otomatis.
+milik modul. Pengumuman / pencarian layanan bersifat otomatis.
 
 ### `titan-events` {#titan-events}
 
@@ -258,13 +256,13 @@ pada modul. Pengumuman / pencarian layanan dilakukan secara otomatis.
 
 | Dekorator                                  | Target    | Efek                                                         |
 | ------------------------------------------ | --------- | ------------------------------------------------------------ |
-| `@OnEvent({ event, ... })`                 | metode    | Berlangganan event bernama (objek opsi tunggal)              |
+| `@OnEvent({ event, ... })`                 | metode    | Berlangganan ke event bernama (objek opsi tunggal)           |
 | `@OnceEvent({ event, ... })`               | metode    | Berlangganan sekali, lalu berhenti berlangganan (objek opsi tunggal) |
-| `@OnAnyEvent(opts?)`                       | metode    | Berlangganan setiap event (firehose — gunakan dengan hati-hati) |
+| `@OnAnyEvent(opts?)`                       | metode    | Berlangganan ke setiap event (arus penuh — gunakan dengan hati-hati) |
 | `@OnModuleEvent({ event, filter? })`       | metode    | Berlangganan lintas batas modul (objek opsi tunggal)         |
-| `@EmitEvent({ event, mapResult?, mapError? })` | metode | Memancarkan `<event>.success` setelah nilai dikembalikan, dan `<event>.error` saat terjadi throw |
+| `@EmitEvent({ event, mapResult?, mapError? })` | metode | Memancarkan `<event>.success` setelah nilai dikembalikan, `<event>.error` saat terjadi throw |
 | `@ScheduleEvent({ event, ... })`           | metode    | Memancarkan event sesuai jadwal (objek opsi tunggal)         |
-| `@BatchEvents({ event, maxSize, maxWait })`| metode    | Penangan batch — dipanggil sekali per batch (objek opsi tunggal) |
+| `@BatchEvents({ event, maxSize, maxWait })`| metode    | Handler batch — dipanggil sekali per batch (objek opsi tunggal) |
 | `@EventEmitter({ namespace?, ... }?)`      | kelas     | Menandai kelas sebagai sumber event bertipe                  |
 
 ### `titan-health` {#titan-health}
@@ -280,18 +278,18 @@ didaftarkan sebagai kelas melalui `forFeature([...])`.
 
 | Dekorator                                       | Target    | Efek                                                         |
 | ----------------------------------------------- | --------- | ------------------------------------------------------------ |
-| `@WithDistributedLock(key, ttlMs?)`             | metode    | Memperoleh distributed Redis lock di sekitar pemanggilan     |
+| `@WithDistributedLock(key, ttlMs?)`             | metode    | Memperoleh kunci Redis terdistribusi di sekitar pemanggilan  |
 | `@Lock(key, ttlMs?)`                            | metode    | Alias dari `@WithDistributedLock`                            |
 
-Dekorator melepaskan lock di blok `finally` — bahkan saat terjadi throw.
+Dekorator melepaskan kunci di blok `finally` — bahkan saat terjadi throw.
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
 
-| Dekorator                                                       | Target | Efek                                                    |
-| --------------------------------------------------------------- | ------ | ------------------------------------------------------- |
-| `@Metrics(metricName?)`                                         | metode | Memperbarui penghitung permintaan/kesalahan registri dan latensi; argumen menimpa label `method` |
+| Dekorator                                                       | Target | Efek                                                  |
+| --------------------------------------------------------------- | ------- | ------------------------------------------------------- |
+| `@Metrics(metricName?)`                                         | metode  | Memperbarui penghitung request/error dan latensi registri; argumen menimpa label `method` |
 
 `@Metrics` memerlukan `attachMetricsService(instance, service)`. Tidak ada bootstrap modul
 yang melampirkannya secara otomatis; observasi memperbarui registri, bukan antrean riwayat.
@@ -301,22 +299,22 @@ Gunakan `recordTyped` saat riwayat diperlukan.
 
 <span class="module-badge">resmi · @omnitron-dev/titan-notifications</span>
 
-| Dekorator                                | Target | Efek                                                         |
-| ---------------------------------------- | ------ | ------------------------------------------------------------ |
-| `@OnNotification(pattern, opts?)`        | metode | Melampirkan metadata handler notifikasi untuk pendaftaran eksplisit |
+| Dekorator                                | Target | Efek                                                       |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@OnNotification(pattern, opts?)`        | metode  | Melampirkan metadata handler notifikasi untuk pendaftaran eksplisit |
 
-Daftarkan instans notifikasi yang didekorasi menggunakan `NotificationsModule.registerHandlers`
+Daftarkan instance notifikasi yang didekorasi dengan `NotificationsModule.registerHandlers`
 dan batalkan pendaftarannya saat shutdown. Metadata ini terpisah dari topik siklus hidup
-`EventService` dan tidak menjalankan worker notifikasi.
+EventService dan tidak memulai worker notifikasi.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-pm</span>
 
-| Dekorator                                | Target          | Efek                                                         |
+| Dekorator                                | Target          | Efek                                                       |
 | ---------------------------------------- | --------------- | ------------------------------------------------------------ |
-| `@Process(opts?)`                        | kelas           | Menandai kelas sebagai proses worker yang dapat di-spawn     |
-| `@Public(opts?)`                         | metode/properti | Mengekspos metode ke supervisor proses / IPC                 |
+| `@Process(opts?)`                        | kelas           | Menandai kelas sebagai worker process yang dapat di-spawn    |
+| `@Public(opts?)`                         | metode/properti | Mengekspos metode ke process supervisor / IPC                |
 | `@RateLimit(opts)`                       | metode          | Hanya metadata (`NOT IMPLEMENTED` di runtime worker; gunakan `titan-ratelimit`) |
 | `@Cache(opts?)`                          | metode          | Hanya metadata (`NOT IMPLEMENTED` di runtime worker)         |
 | `@Validate(opts)`                        | metode          | Hanya metadata (`NOT IMPLEMENTED` di runtime worker)         |
@@ -326,114 +324,114 @@ dan batalkan pendaftarannya saat shutdown. Metadata ini terpisah dari topik sikl
 | `@Child(opts?)`                          | properti        | Mendeklarasikan child di dalam supervisor                    |
 | `@Workflow()`                            | kelas           | Kelas orkestrasi workflow                                    |
 | `@Stage(opts?)`                          | metode          | Sebuah tahap di dalam workflow                               |
-| `@Compensate(stageName)`                 | metode          | Aksi kompensasi jika suatu tahap gagal                       |
+| `@Compensate(stageName)`                 | metode          | Tindakan kompensasi jika suatu tahap gagal                   |
 | `@Actor(opts?)`                          | kelas           | Hanya metadata kompatibilitas (`NOT IMPLEMENTED`)            |
-| `@CircuitBreaker(opts)`                  | metode          | Circuit breaker di sekitar panggilan eksternal               |
-| `@Idempotent({ key, ttl? })`             | metode          | Deduplikasi berbasis kunci idempotensi                       |
+| `@CircuitBreaker(opts)`                  | metode          | Circuit-breaker di sekitar panggilan eksternal               |
+| `@Idempotent({ key, ttl? })`             | metode          | Deduplikasi berbasis idempotency key                         |
 | `@HealthCheck(opts?)`                    | metode          | Menandai metode sebagai pemeriksaan kesehatan proses         |
-| `@OnShutdown(opts?)`                     | metode          | Menjalankan metode saat shutdown worker secara graceful      |
+| `@OnShutdown()`                          | metode          | Menjalankan metode saat graceful worker shutdown (tidak menerima opsi) |
 
 > `titan-pm` mengekspor ulang beberapa nama dekorator (`@Public`,
 > `@RateLimit`, `@Cache`, `@Validate`) untuk **runtime worker**-nya.
 > Dekorator tersebut beroperasi di dalam proses worker, bukan pada permukaan
-> Netron milik supervisor. Jangan tertukar dengan dekorator bernama sama
+> Netron supervisor. Jangan tertukar dengan dekorator bernama sama
 > di `@omnitron-dev/titan` / `titan-ratelimit` /
 > `titan-cache`.
 
-> Konfigurasi self-healing saat ini belum diimplementasikan. Gunakan
-> kebijakan restart yang didokumentasikan untuk pemulihan proses otomatis.
+> Konfigurasi self-healing saat ini belum diimplementasikan. Gunakan kebijakan
+> restart yang terdokumentasi untuk pemulihan proses otomatis.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-ratelimit</span>
 
-| Dekorator                                | Target | Efek                                                         |
-| ---------------------------------------- | ------ | ------------------------------------------------------------ |
-| `@RateLimit(opts?)`                      | metode | Menerapkan batas laju ke metode (menggunakan kunci yang diturunkan dari opts) |
-| `@Throttle(rps)`                         | metode | Pintasan untuk "N permintaan per detik"                      |
+| Dekorator                                | Target | Efek                                                       |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@RateLimit(opts?)`                      | metode  | Menerapkan batas laju (rate limit) ke metode (menggunakan key yang diturunkan dari opts) |
+| `@Throttle(rps)`                         | metode  | Pintasan praktis untuk "N permintaan per detik"              |
 
 ### `titan-redis` {#titan-redis}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-redis</span>
 
-`titan-redis` hanya menyertakan dekorator injeksi — `@InjectRedis()`
-untuk klien default dan `@InjectRedisManager()` untuk manajer
+`titan-redis` hanya menyediakan dekorator injeksi — `@InjectRedis()`
+untuk klien default dan `@InjectRedisManager()` untuk manager
 (ditambah helper `@RedisCache` / `@RedisLock` / `@RedisRateLimit`). Untuk
-injeksi berbasis token, gunakan `REDIS_MANAGER` atau
+injeksi berbasis token gunakan `REDIS_MANAGER` atau
 `getRedisClientToken(name)`. Lihat [`titan-redis`](./redis.mdx).
 
 ### `titan-scheduler` {#titan-scheduler}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-scheduler</span>
 
-| Dekorator                                | Target | Efek                                                         |
-| ---------------------------------------- | ------ | ------------------------------------------------------------ |
-| `@Cron(expression, opts?)`               | metode | Berjalan sesuai jadwal cron                                  |
-| `@Interval(ms, opts?)`                   | metode | Berjalan setiap `ms` milidetik                               |
-| `@Timeout(ms, opts?)`                    | metode | Berjalan satu kali setelah `ms` milidetik                    |
-| `@Schedulable()`                         | kelas  | Menandai kelas untuk penemuan scheduler (saat tidak ditemukan otomatis) |
+| Dekorator                                | Target | Efek                                                       |
+| ---------------------------------------- | ------- | ------------------------------------------------------------ |
+| `@Cron(expression, opts?)`               | metode  | Berjalan sesuai jadwal cron                                  |
+| `@Interval(ms, opts?)`                   | metode  | Berjalan setiap `ms` milidetik                               |
+| `@Timeout(ms, opts?)`                    | metode  | Berjalan sekali setelah `ms` milidetik                       |
+| `@Schedulable()`                         | kelas   | Menandai kelas untuk penemuan scheduler (saat tidak ditemukan otomatis) |
 
 > `titan-scheduler.@Timeout` menjadwalkan **panggilan tertunda satu kali**.
 > `@Timeout` inti *membatalkan* metode jika tidak selesai tepat waktu.
-> Dekorator yang berbeda dengan nama yang sama — bedakan melalui impornya.
+> Dekorator berbeda dengan nama yang sama — bedakan berdasarkan impor.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-telemetry-relay</span>
 
-Tidak ada dekorator — buat instans `TelemetryRelayService` dan hubungkan
+Tidak ada dekorator — buat instance `TelemetryRelayService` dan hubungkan
 secara langsung.
 
-## Konflik nama — mana yang harus diimpor {#name-collisions--which-one-to-import}
+## Tabrakan nama — mana yang harus diimpor {#name-collisions--which-one-to-import}
 
-Saat nama dekorator yang sama terdapat di beberapa paket, jalur impor
-menyelesaikan ambiguitasnya. Tabel ringkas:
+Ketika nama dekorator yang sama ada di beberapa paket, jalur impor
+menyelesaikan ambiguitas tersebut. Tabel ringkas:
 
-| Nama             | Tersedia di                                                                 | Ekspektasi default                             |
+| Nama             | Tersedia di                                                                | Ekspektasi default                            |
 | ---------------- | --------------------------------------------------------------------------- | ---------------------------------------------- |
-| `@Public`        | `@omnitron-dev/titan/decorators` (ekspos) + `titan-auth` (lewati autentikasi) + `titan-pm` (IPC worker) | Pilih berdasarkan tujuan; gabungkan jika perlu |
+| `@Public`        | `@omnitron-dev/titan/decorators` (ekspos) + `titan-auth` (bypass auth) + `titan-pm` (IPC worker) | Pilih sesuai tujuan; gabungkan jika perlu |
 | `@Validate`      | `@omnitron-dev/titan/decorators` + `titan-pm`                                          | Inti untuk metode Netron; pm untuk worker      |
-| `@Timeout`       | `@omnitron-dev/titan/decorators` (batalkan) + `titan-scheduler` (satu kali)           | Perhatikan kata kerjanya — batalkan vs tunda   |
-| `@RateLimit`     | `@omnitron-dev/titan/decorators` (dapat dikomposisikan) + `titan-ratelimit` + `titan-pm` | Gunakan titan-ratelimit untuk metode layanan   |
-| `@Cache`         | `@omnitron-dev/titan/decorators` (dapat dikomposisikan) + `titan-pm` (hanya metadata)  | Bandingkan dengan `@Cacheable` dari titan-cache |
-| `@RequireRole`   | `@omnitron-dev/titan-auth` (autentikasi permintaan) + `@omnitron-dev/titan/module/rls` (konteks RLS) | Pilih berdasarkan batasannya — guard autentikasi vs konteks RLS |
+| `@Timeout`       | `@omnitron-dev/titan/decorators` (batalkan) + `titan-scheduler` (satu kali)            | Baca kata kerjanya — batalkan vs tunda         |
+| `@RateLimit`     | `@omnitron-dev/titan/decorators` (dapat dikomposisi) + `titan-ratelimit` + `titan-pm`  | Gunakan titan-ratelimit untuk metode layanan   |
+| `@Cache`         | `@omnitron-dev/titan/decorators` (dapat dikomposisi) + `titan-pm` (hanya metadata)     | Bandingkan dengan `@Cacheable` dari titan-cache |
+| `@RequireRole`   | `@omnitron-dev/titan-auth` (auth permintaan) + `@omnitron-dev/titan/module/rls` (konteks RLS) | Pilih berdasarkan batas — auth guard vs konteks RLS |
 
-Jika ragu, jalur impor adalah acuan utamanya.
+Jika ragu, jalur impor adalah acuan utama.
 
 ## Aturan komposabilitas {#composability-rules}
 
-Komposisi dekorator bergantung pada masing-masing implementasi. Dekorator metode TypeScript
-legacy diterapkan dari bawah ke atas; pembungkus kemudian memanggil fungsi
-yang diterimanya. Dekorator yang hanya berupa metadata tidak menambahkan frame panggilan runtime.
-Tidak ada urutan tingkat kerangka kerja yang secara otomatis menggabungkan setiap paket.
+Komposisi dekorator bergantung pada masing-masing implementasi. Dekorator metode
+TypeScript lama diterapkan dari bawah ke atas; wrapper kemudian memanggil fungsi
+yang diterimanya. Dekorator yang hanya berupa metadata tidak menambahkan call frame saat runtime.
+Tidak ada urutan di seluruh framework yang secara otomatis menggabungkan setiap paket.
 
-Sebelum mengomposisikan pembungkus, penuhi kontrak penghubungannya: konteks autentikasi,
+Sebelum mengomposisikan wrapper, penuhi kontrak penghubungannya: konteks autentikasi,
 layanan rate-limit, penyedia cache, pelampiran metrik, dan layanan lock. Pilih
-urutannya sesuai operasi: apakah permintaan yang ditolak ikut diukur, apakah
-hasil yang di-cache memerlukan otorisasi, dan pekerjaan mana yang dilindungi oleh sebuah lease. Uji
-jalur metode yang sebenarnya tersebut, termasuk penolakan dan pembersihan.
+urutan sesuai operasinya: apakah permintaan yang ditolak diukur, apakah
+hasil yang di-cache memerlukan otorisasi, dan pekerjaan mana yang dilindungi oleh lease. Uji
+jalur metode tersebut secara aktual, termasuk penolakan dan pembersihan.
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
 - **`@Cacheable` pada metode yang memiliki efek samping.** Cache hit melewati metode; cache miss,
-  kedaluwarsa, dan eviction menjalankannya kembali. Gunakan logika penulisan dan invalidasi eksplisit.
-- **`@RateLimit` tanpa kunci per pemanggil.** Semua pemanggil berbagi satu
-  bucket. Sertakan pengguna / IP / api-key di dalam template kunci.
-- **Mengasumsikan sebuah lock mencakup pekerjaan tanpa batas.** Dekorator memiliki TTL default
-  60 detik dan tidak memperpanjangnya. Pilih anggaran lease dan lindungi penulisan eksternal
-  terhadap pekerjaan yang berlanjut setelah kehilangan lease.
-- **Handler `@OnEvent` yang melempar galat.** Galat yang dilempar tidak merambat
-  melalui bus secara default; bus dapat mencatatnya ke log lalu melanjutkan. Bungkus
+  kedaluwarsa, dan eviksi menjalankannya kembali. Gunakan logika penulisan dan invalidasi eksplisit.
+- **`@RateLimit` tanpa key per pemanggil.** Semua pemanggil berbagi satu
+  bucket. Sertakan user / IP / api-key di dalam template key.
+- **Mengasumsikan lock mencakup pekerjaan tanpa batas.** Dekorator menggunakan default
+  TTL 60 detik dan tidak memperpanjangnya. Pilih anggaran lease dan lindungi penulisan eksternal
+  dari pekerjaan yang berlanjut setelah kehilangan lease.
+- **Handler `@OnEvent` yang melempar error.** Error yang dilempar tidak merambat
+  melalui bus secara default; bus dapat mencatat log dan melanjutkan. Bungkus
   dalam try/catch jika Anda perlu memastikan pemulihan.
-- **Dua dekorator `@Public()` pada metode yang sama.** Masing-masing berasal dari
-  paket berbeda — keduanya tidak berkonflik, tetapi duplikasi tersebut menimbulkan
-  kebisingan. Pilih satu (yang Anda impor secara eksplisit) atau impor
+- **Dua dekorator `@Public()` pada metode yang sama.** Masing-masing dari
+  paket yang berbeda — keduanya tidak bentrok, tetapi duplikasi tersebut menimbulkan
+  gangguan. Pilih salah satu (yang Anda impor secara eksplisit) atau impor
   alias ekspor ulang.
 
 ## Lihat juga {#see-also}
 
-- [Dekorator / Indeks](../decorators/index.md) — panduan tingkat kerangka kerja
+- [Dekorator / Indeks](../decorators/index.md) — panduan tingkat framework
 - [Dekorator / Siklus Hidup](../decorators/lifecycle.md)
 - [Dekorator / Trait Metode](../decorators/method-traits.md)
-- [Referensi token & RPC](./tokens-reference.mdx) — referensi pendamping untuk token DI
+- [Referensi Token & RPC](./tokens-reference.mdx) — referensi pendamping untuk token DI
 - [Pola opsi](./options-patterns.mdx) — resep konfigurasi modul

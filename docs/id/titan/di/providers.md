@@ -2,18 +2,16 @@
 sidebar_position: 2
 id: "id/titan/di/providers"
 slug: "/id/docs/titan/di/providers"
-title: "Provider"
-description: "Jenis-jenis provider yang dipahami Nexus dan helper untuk membuatnya."
+title: "Penyedia"
+description: "Jenis-jenis provider yang dipahami Nexus serta helper yang membangunnya."
 locale: "id"
 canonicalId: "titan/di/providers"
-canonicalSha256: "8ef7881ccbbc1411"
+canonicalSha256: "278e75e9c7cb7760"
 ---
 
-# Provider {#providers}
+# Penyedia {#providers}
 
-Sebuah provider memberi tahu container *cara* menghasilkan nilai untuk sebuah token.
-Nexus menyediakan empat bentuk inti beserta varian async / kondisional / multi
-— serta fungsi helper yang menghasilkannya.
+Sebuah provider memberi tahu container *cara* menghasilkan nilai untuk suatu token. Nexus menyediakan empat bentuk inti ditambah varian async / kondisional / multi — serta fungsi helper yang menghasilkannya.
 
 ```typescript
 import {
@@ -32,8 +30,7 @@ import {
 
 ## 1. ClassProvider — `useClass` {#1-classprovider--useclass}
 
-Bawaan (default). Container memanggil `new` pada class tersebut, dengan menyelesaikan
-dependensi konstruktornya terlebih dahulu.
+Bentuk bawaan. Container memanggil `new` pada kelas tersebut, dengan me-resolve dependensi konstruktornya terlebih dahulu.
 
 ```typescript
 container.register(LOGGER, {
@@ -44,31 +41,26 @@ container.register(LOGGER, {
 });
 ```
 
-Sebuah `ClassProvider` juga menerima `condition` (predikat konteks) dan
-`fallback` (provider yang digunakan saat kondisi gagal). `async` dan
-`timeout`/`retry` dimiliki oleh `FactoryProvider`, bukan `ClassProvider`.
+Sebuah `ClassProvider` juga menerima `condition` (predikat konteks) dan `fallback` (provider yang digunakan saat kondisi gagal). `async` dan `timeout`/`retry` merupakan milik `FactoryProvider`, bukan `ClassProvider`.
 
-Di Titan, inilah hasil konversi dari `@Module({ providers: [ConsoleLogger] })`.
-Bentuk class polos merupakan bentuk ringkas (shorthand):
+Di Titan, bentuk inilah yang dihasilkan oleh `@Module({ providers: [ConsoleLogger] })`. Bentuk kelas polos merupakan penulisan singkat:
 
 ```typescript
 @Module({ providers: [ConsoleLogger] })   // same as { useClass: ConsoleLogger }
 ```
 
-Gunakan saat: nilainya berupa class yang Anda kendalikan dan container
-dapat mengonstruksinya.
+Gunakan saat: nilainya berupa kelas yang Anda kendalikan dan dapat dikonstruksi oleh container.
 
 ## 2. ValueProvider — `useValue` {#2-valueprovider--usevalue}
 
-Nilai yang sudah dibuat sebelumnya. Container mengembalikan nilai yang sama setiap saat.
+Nilai yang sudah dibuat sebelumnya. Container memberikan nilai yang sama setiap kali.
 
 ```typescript
 container.register(API_KEY, { useValue: 'sk_live_…' });
 container.register(CONFIG,  { useValue: { tier: 'redis-lru', max: 10_000 } });
 ```
 
-Atau melalui helper — perhatikan bahwa helper menerima token dan mengembalikan
-tuple `[token, provider]` yang siap di-spread ke dalam `register`:
+Atau melalui helper — perhatikan bahwa helper ini menerima token dan mengembalikan tuple `[token, provider]` yang siap di-spread ke `register`:
 
 ```typescript
 const [token, provider] = createValueProvider(API_KEY, 'sk_live_…');
@@ -79,8 +71,7 @@ Gunakan saat: nilainya berupa data, objek eksternal, atau konstanta.
 
 ## 3. FactoryProvider — `useFactory` {#3-factoryprovider--usefactory}
 
-Sebuah fungsi yang dipanggil sekali (per scope) untuk menghasilkan nilai. Factory
-dapat mendeklarasikan dependensinya sendiri melalui `inject`.
+Sebuah fungsi yang dipanggil sekali (per scope) untuk menghasilkan nilai. Factory dapat mendeklarasikan dependensinya sendiri melalui `inject`.
 
 ```typescript
 container.register(DB_POOL, {
@@ -90,13 +81,12 @@ container.register(DB_POOL, {
       max: config.get('database.pool.max'),
     });
   },
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
   scope:  Scope.Singleton,
 });
 ```
 
-Factory dapat mengembalikan Promise; deklarasikan dengan `async: true` atau gunakan
-`resolveAsync` di sisi pemanggil:
+Factory dapat mengembalikan Promise; deklarasikan dengan `async: true` atau gunakan `resolveAsync` di sisi pemanggil:
 
 ```typescript
 container.register(REDIS_CLIENT, {
@@ -105,7 +95,7 @@ container.register(REDIS_CLIENT, {
     await client.connect();
     return client;
   },
-  inject: [ConfigService],
+  inject: [CONFIG_SERVICE_TOKEN],
   async:  true,
   scope:  Scope.Singleton,
 });
@@ -113,31 +103,18 @@ container.register(REDIS_CLIENT, {
 const redis = await container.resolveAsync(REDIS_CLIENT);
 ```
 
-Saat menggunakan `resolveAsync` (atau `resolveManyAsync`), sebuah `FactoryProvider` juga dapat
-mendeklarasikan `timeout` (ms) dan `retry`:
+Saat menggunakan `resolveAsync` (atau `resolveManyAsync`), sebuah `FactoryProvider` juga dapat mendeklarasikan `timeout` (ms) dan `retry`:
 
-- Nilai `timeout` positif membatasi setiap percobaan factory — termasuk fungsi biasa
-  yang mengembalikan Promise meskipun tanpa `async: true` (atur `async: true` pada
-  async factory yang dibungkus untuk mencegah pemanggilan `resolve()` sinkron secara tidak sengaja).
-- Dependensi yang di-inject diselesaikan sebelum timer batas waktu dimulai: percobaan ke-1
-  menggunakan kembali dependensi yang telah diselesaikan tersebut tanpa menyelesaikan ulang dependensi transient secara ganda, sedangkan
-  percobaan ulang berikutnya menyelesaikan dependensi transient baru. Inisialisasi hanya berjalan
-  setelah factory berhasil, dan timer batas waktu langsung dibersihkan
-  saat selesai (settlement).
-- Terjadinya timeout **tidak** membatalkan body factory yang sudah berjalan — aktifkan
-  `retry` hanya pada factory yang aman untuk berjalan tumpang tindih.
-- `clearCache()` membatasi (fence) resolusi async yang usang agar factory yang sedang berjalan tidak dapat
-  mengisi kembali cache yang sudah dibersihkan sambil tetap menjaga pelacakan disposal;
-  `destroyInstances()` dan `dispose()` menolak pembuatan yang terlambat diselesaikan saat masih berjalan dengan
-  `ContainerDisposedError` dan membuang (dispose) resource yang terlambat dan tidak diklaim.
+- Nilai `timeout` positif membatasi setiap percobaan factory — termasuk fungsi biasa yang mengembalikan Promise meskipun tanpa `async: true` (tetapkan `async: true` pada async factory yang dibungkus untuk mencegah pemanggilan `resolve()` sinkron secara tidak sengaja).
+- Dependensi yang di-inject di-resolve sebelum timer batas waktu dimulai: percobaan ke-1 menggunakan kembali dependensi yang sudah di-resolve tersebut tanpa me-resolve ulang dependensi transient secara ganda, sedangkan percobaan ulang berikutnya me-resolve dependensi transient baru. Inisialisasi hanya berjalan setelah factory berhasil, dan timer batas waktu segera dibersihkan saat settlement.
+- Terjadinya timeout **tidak** membatalkan isi factory yang sedang berjalan — aktifkan `retry` hanya pada factory yang aman untuk tumpang tindih.
+- `clearCache()` membatasi resolusi async yang sudah kedaluwarsa agar factory yang sedang berjalan (in-flight) tidak dapat mengisi ulang cache yang telah dibersihkan sembari tetap menjaga pelacakan disposal; `destroyInstances()` dan `dispose()` menolak pembuatan in-flight yang terlambat dengan `ContainerDisposedError` serta melakukan dispose terhadap resource terlambat yang tidak diklaim.
 
-Gunakan saat: nilai memerlukan penyiapan async, logika konstruksi
-yang kompleks, atau keputusan saat runtime.
+Gunakan saat: nilai membutuhkan penyiapan async, logika konstruksi yang kompleks, atau keputusan pada waktu runtime.
 
 ## 4. TokenProvider — `useToken` {#4-tokenprovider--usetoken}
 
-Membuat alias dari satu token ke token lainnya. Menyelesaikan alias akan mengembalikan apa pun
-yang dihasilkan oleh token tujuan.
+Membuat alias dari satu token ke token lainnya. Me-resolve alias tersebut akan mengembalikan apa pun yang dihasilkan oleh token lainnya.
 
 ```typescript
 container.register(LOGGER, {
@@ -150,17 +127,11 @@ container.register(AUDIT_LOGGER, {
 });
 ```
 
-Gunakan saat: Anda ingin dua token merujuk pada objek yang sama —
-feature flag yang mengatur implementasi mana yang dipakai, pembungkus abstraksi,
-atau migrasi bertahap antara dua interface.
+Gunakan saat: Anda ingin dua token merujuk pada objek yang sama — feature flag yang menentukan implementasi mana yang dipakai, pembungkus abstraksi, atau migrasi bertahap di antara dua antarmuka.
 
 ## 5. MultiProvider — `multi: true` (atau `createMultiProvider`) {#5-multiprovider--multi-true-or-createmultiprovider}
 
-Beberapa provider didaftarkan pada multi-token yang sama. Gunakan `resolveAll`
-(atau `@InjectAll` dari `@omnitron-dev/titan/decorators` di dalam konstruktor) untuk
-menyelesaikan semuanya sebagai array (`container.resolve(VALIDATORS)` hanya mengembalikan
-provider **pertama** yang terdaftar dan melemparkan `DependencyNotFoundError` jika tidak ada
-yang terdaftar):
+Beberapa provider didaftarkan pada multi-token yang sama. Gunakan `resolveAll` (atau `@InjectAll` from `@omnitron-dev/titan/decorators` di dalam konstruktor) untuk me-resolve semuanya sebagai array (`container.resolve(VALIDATORS)` hanya mengembalikan provider **pertama** yang terdaftar dan melemparkan `DependencyNotFoundError` jika tidak ada yang terdaftar):
 
 ```typescript
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
@@ -173,7 +144,7 @@ container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true })
 const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Lihat [Multi-injection](./multi-injection.md) untuk pola selengkapnya.
+Lihat [Multi-injection](./multi-injection.md) untuk pola lengkapnya.
 
 ## Provider kondisional — `createConditionalProvider` {#conditional-providers--createconditionalprovider}
 
@@ -192,63 +163,49 @@ const [token, provider] = createConditionalProvider(
 container.register(token, provider);
 ```
 
-Predikat `condition` dijalankan saat waktu resolusi terhadap
-`ResolutionContext`; jika mengembalikan false, provider `fallback` akan
-digunakan. (`condition` dan `fallback` adalah field tingkat pertama pada setiap
-bentuk provider — lihat `types.ts`.)
+Predikat `condition` dijalankan pada waktu resolusi terhadap `ResolutionContext`; jika mengembalikan nilai false, provider `fallback` yang akan digunakan. (`condition` dan `fallback` adalah field tingkat pertama pada setiap bentuk provider — lihat `types.ts`.)
 
 ## Ringkasan opsi provider {#provider-options-summary}
 
-| Opsi         | Default              | Efek                                                                      |
-| ------------ | -------------------- | ------------------------------------------------------------------------- |
-| `scope`      | `Scope.Singleton`    | Masa hidup (lifetime) — lihat [Scope](./scopes.md)                        |
-| `inject`     | `[]`                 | Token untuk argumen `useFactory` atau parameter konstruktor               |
-| `multi`      | `false`              | Multi-injection — beberapa provider per token                             |
+| Opsi         | Default              | Efek                                                        |
+| ------------ | -------------------- | ----------------------------------------------------------- |
+| `scope`      | `Scope.Singleton`    | Masa hidup (lifetime) — lihat [Scopes](./scopes.md)         |
+| `inject`     | `[]`                 | Token untuk argumen `useFactory` atau parameter konstruktor |
+| `multi`      | `false`              | Multi-injection — beberapa provider per token               |
 | `async`      | `false`              | Khusus `FactoryProvider` — provider menghasilkan Promise (memblokir `resolve()` sinkron) |
 | `timeout`    | —                    | Khusus `FactoryProvider` — batas waktu per percobaan dalam ms di bawah `resolveAsync` (juga membatasi factory Promise non-`async`) |
 | `retry`      | —                    | Khusus `FactoryProvider` — kebijakan percobaan ulang untuk async factory yang aman terhadap tumpang tindih di bawah `resolveAsync` |
-| `condition`  | —                    | Predikat konteks; beralih ke `fallback` saat bernilai false               |
-| `fallback`   | —                    | Provider yang digunakan saat `condition` mengembalikan false              |
+| `condition`  | —                    | Predikat konteks; beralih ke `fallback` saat bernilai false |
+| `fallback`   | —                    | Provider yang digunakan saat `condition` mengembalikan nilai false |
 
 ## Predikat provider {#provider-predicates}
 
 Predikat helper untuk introspeksi:
 
-| Fungsi                         | Apa yang diperiksa                                                          |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `isConstructor(value)`         | Apakah nilai merupakan konstruktor class?                                   |
-| `isAsyncProvider(provider)`    | Apakah provider menghasilkan Promise?                                       |
-| `isMultiProvider(provider)`    | Apakah terdaftar sebagai `multi: true`?                                     |
+| Fungsi                         | Yang diperiksa                              |
+| ------------------------------ | ------------------------------------------- |
+| `isConstructor(value)`         | Apakah nilai tersebut merupakan konstruktor kelas? |
+| `isAsyncProvider(provider)`    | Apakah provider menghasilkan Promise?       |
+| `isMultiProvider(provider)`    | Apakah terdaftar sebagai `multi: true`?     |
 | `hasScope(provider, scope)`    | Apakah `provider` mendeklarasikan `Scope` yang ditentukan (`provider.scope === scope`)? |
 
-## Memilih jenis provider {#choosing-between-provider-types}
+## Memilih di antara jenis provider {#choosing-between-provider-types}
 
 | Jika Anda memiliki …                                         | Gunakan                          |
 | ------------------------------------------------------------ | -------------------------------- |
-| Class yang dapat langsung di-`new`                           | `useClass`                       |
-| Objek yang sudah dibuat, literal, atau konstanta             | `useValue`                       |
+| Kelas yang dapat Anda `new` secara langsung                  | `useClass`                       |
+| Objek yang sudah dibuat sebelumnya, literal, atau konstanta  | `useValue`                       |
 | Fungsi yang menghasilkan nilai (sinkron atau async)          | `useFactory`                     |
 | Satu token yang harus mencerminkan token lain                | `useToken`                       |
-| Beberapa kontribusi independen ke satu konsumen              | `multi: true`                    |
+| Beberapa kontribusi independen untuk satu konsumen           | `multi: true`                    |
 | Kondisional berdasarkan konteks / konfigurasi                | `createConditionalProvider`      |
 
-## Anti-pola {#anti-patterns}
+## Anti-pattern {#anti-patterns}
 
-- **`useFactory` untuk konstruksi sepele.** Jika factory hanya berupa
-  `() => new MyClass()`, gunakan `useClass`.
-- **`useValue` untuk state bersama yang dapat diubah (mutable).** Provider `useValue`
-  memberikan *referensi yang sama* setiap saat. Jika konsumen mengubahnya,
-  state tersebut menjadi global. Bungkus state yang dapat diubah ke dalam sebuah class.
-- **Async provider di hot path.** Resolusi async menunggu
-  Promise pada setiap pemanggilan (per scope). Sebaiknya gunakan penyiapan async secara eager di dalam
-  lifecycle hook `onStart`.
+- **`useFactory` untuk konstruksi sepele.** Jika factory hanya berupa `() => new MyClass()`, gunakan `useClass`.
+- **`useValue` untuk state bersama yang dapat diubah.** Provider `useValue` memberikan *referensi yang sama* setiap kali. Jika konsumen memutasinya, state tersebut menjadi global. Bungkus state yang dapat diubah di dalam sebuah kelas.
+- **Provider async di jalur kritis (hot path).** Resolusi async melakukan await terhadap Promise pada setiap pemanggilan (per scope). Lebih baik gunakan penyiapan async secara eager di dalam lifecycle hook `onStart`.
 
 ## Disposal dan pembersihan cache {#disposal-and-cache-clearing}
 
-`container.clearCache()` membersihkan baik instance yang di-cache container maupun
-entri `resolutionState.resolved` yang sedang berjalan tanpa mengubah `scopedInstances`
-induk. Pemanggilan `container.dispose()` secara konkuren melacak graf
-disposal aktif melalui `AsyncLocalStorage`: pemanggil independen menunggu pembongkaran (teardown) penuh
-sebelum `LifecycleEvent.ContainerDisposed` dipicu (dapat diperiksa melalui
-`LifecycleManager.hasListeners(event)`), sedangkan pemanggilan `dispose()` bersarang yang siklik
-langsung kembali alih-alih mengalami deadlock.
+`container.clearCache()` membersihkan baik instance yang di-cache oleh container maupun entri `resolutionState.resolved` yang sedang berjalan (in-flight) saat ini tanpa memutasi `scopedInstances` milik induk. Pemanggilan `container.dispose()` secara konkuren melacak graf disposal yang aktif melalui `AsyncLocalStorage`: pemanggil independen menunggu teardown selesai sepenuhnya sebelum `LifecycleEvent.ContainerDisposed` dipicu (dapat diperiksa melalui `LifecycleManager.hasListeners(event)`), sementara pemanggilan `dispose()` bersarang yang siklik langsung kembali alih-alih mengalami deadlock.

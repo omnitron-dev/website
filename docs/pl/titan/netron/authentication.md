@@ -3,28 +3,28 @@ sidebar_position: 4
 id: "pl/titan/netron/authentication"
 slug: "/pl/docs/titan/netron/authentication"
 title: "Uwierzytelnianie"
-description: "Menedżery AuthenticationManager i AuthorizationManager, polityki BuiltInPolicies oraz konfiguracja AuthConfig."
+description: "Zarządzanie uwierzytelnianiem i autoryzacją w Netron: AuthenticationManager, AuthorizationManager, BuiltInPolicies oraz AuthConfig."
 locale: "pl"
 canonicalId: "titan/netron/authentication"
-canonicalSha256: "8db9496d94a979fd"
+canonicalSha256: "43135a27f71c842e"
 ---
 
 # Uwierzytelnianie {#authentication}
 
 :::info
 Ta strona stanowi dokumentację referencyjną warstwy Netron dla `AuthConfig`,
-silnika PolicyEngine oraz biblioteki `BuiltInPolicies`. Aby poznać
-kompleksową warstwę autoryzacji (gramatykę uprawnień, nadpisania dla
-poszczególnych użytkowników, mostek RLS, audyt), zacznij od strony
-[Uwierzytelnianie i autoryzacja](../../auth/index.md). Wyższopoziomowe
-dekoratory fasadowe, które kompilują się do poniższej postaci
-`@Auth({policies})`, opisano w sekcji [Uprawnienia →
-Zakresy](../../auth/permissions.md#scopes).
+PolicyEngine oraz biblioteki `BuiltInPolicies`. Aby zapoznać się z pełnym
+systemem autoryzacji (gramatyką uprawnień, nadpisaniami per użytkownik,
+mostkiem RLS i audytem), zacznij od
+[Uwierzytelniania i autoryzacji](../../auth/index.md). Opis dekoratorów
+fasady wyższego poziomu, które kompilują się do przedstawionej poniżej
+postaci `@Auth({policies})`, znajdziesz w sekcji
+[Uprawnienia → Zakresy](../../auth/permissions.md#scopes).
 :::
 
 Netron oddziela **uwierzytelnianie** (kim jest wywołujący?) od
-**autoryzacji** (czy ten wywołujący ma prawo wykonać tę operację?). Dwa
-menedżery, jeden współdzielony silnik polityk, komponowalne polityki.
+**autoryzacji** (czy ten wywołujący ma prawo wykonać daną operację?). Dwa
+menedżery, jeden współdzielony silnik polityk oraz komponowalne polityki.
 
 Ścieżka importu:
 
@@ -55,49 +55,51 @@ flowchart LR
   Authz -->|denied| F2[TitanError<br/>FORBIDDEN / 403]
 ```
 
-Podczas uruchamiania aplikacji przekaż menedżery uwierzytelniania i autoryzacji do `netron.configureAuth`. [Samouczek dotyczący sesji](../../tutorial/03-auth.md#wire-the-module) łączy gotową konfigurację współdzielonych sesji z bazą PostgreSQL i podpina oba menedżery przed uruchomieniem nasłuchiwania HTTP.
+Podczas uruchamiania aplikacji przekaż menedżery uwierzytelniania i autoryzacji do `netron.configureAuth`. [Samouczek dotyczący sesji](../../tutorial/03-auth.md#wire-the-module) łączy preset współdzielonych sesji z bazą PostgreSQL i podpina oba menedżery przed uruchomieniem nasłuchiwania HTTP.
 
-## Jednolita decyzja wywołania między transportami {#one-invocation-decision-across-transports}
+## Jedna decyzja wywołania dla wszystkich transportów {#one-invocation-decision-across-transports}
 
-HTTP oraz trwałe transporty Netron stosują tę samą decyzję autoryzacyjną:
-zarejestrowane listy ACL usług, następnie zadeklarowane wymagania metod, a na końcu
-opcjonalne ustawienie `authDefaultDeny`. Brak menedżera uwierzytelniania lub
-autoryzacji nigdy nie wyłącza ochrony jawnie zabezpieczonej metody. Skonfiguruj
-wymaganych dostawców tożsamości i polityk; żądania bez wystarczających uprawnień
-są odrzucane przed wykonaniem metody.
+Transport HTTP oraz trwałe transporty Netron korzystają z tej samej decyzji
+autoryzacyjnej: najpierw zarejestrowane listy ACL usługi, następnie
+zadeklarowane wymagania metody, a na końcu opcjonalne `authDefaultDeny`. Brak
+menedżera uwierzytelniania lub autoryzacji nigdy nie wyłącza jawnie chronionej
+metody. Skonfiguruj wymaganych dostawców tożsamości i polityk; żądania bez
+wystarczających uprawnień są odrzucane przed wykonaniem metody.
 
-Gdy ustawiono `authDefaultDeny: true`, opublikowana metoda wymaga listy ACL lub
-jawnej deklaracji autoryzacji. Sam dekorator `@Public()` oznacza udostępnienie,
-a nie nadanie uprawnień. Celowy dostęp anonimowy należy zadeklarować jawnie.
-Niedostępna instancja usługi lub brak metadanych autoryzacji skutkują błędem
-niedostępności usługi zamiast pominięcia weryfikacji. Potok HTTP wymaga podczas
-konfiguracji loggera węzła (peer logger), aby nieudane sprawdzenia trafiały do
-standardowej ścieżki diagnostycznej.
+Przy ustawieniu `authDefaultDeny: true` opublikowana metoda wymaga listy ACL
+lub jawnej deklaracji autoryzacji. Samo `@Public()` oznacza jedynie
+udostępnienie, a nie nadanie uprawnień. Celowy dostęp anonimowy należy
+zadeklarować jawnie. Niedostępna instancja usługi lub brakujące metadane
+autoryzacji skutkują błędem niedostępności usługi zamiast pominięcia
+weryfikacji. Potok HTTP wymaga podczas konfiguracji loggera peera, aby
+nieudane sprawdzenia trafiały na standardową ścieżkę diagnostyczną.
 
-Wybór usługi następuje przed autoryzacją. Do ewaluacji list ACL i polityk używana
-jest dokładna tożsamość opublikowanej usługi, w tym w wsadowych wywołaniach HTTP.
-Wybór jednej wersji nigdy nie powoduje ewaluacji uprawnień innej wersji.
+Wybór usługi następuje przed autoryzacją. Do ewaluacji list ACL i polityk
+używana jest dokładna tożsamość opublikowanej usługi, w tym przy wywołaniach
+wsadowych HTTP. Wybór konkretnej wersji nigdy nie powoduje sprawdzenia
+uprawnień innej wersji.
 
-## Przekazywanie przez bramę {#forwarding-through-a-gateway}
+## Przekazywanie wywołań przez bramę {#forwarding-through-a-gateway}
 
-Opublikowanie zdalnego obiektu `Interface` w innym punkcie końcowym Netron tworzy
-granicę delegowania. Zarejestruj listę ACL w `AuthorizationManager` dla
+Publikacja zdalnego `Interface` w innym punkcie końcowym Netron tworzy
+granicę delegacji. Zarejestruj listę ACL w `AuthorizationManager` dla
 przekazywanej usługi lub metody w tej bramie. Netron sprawdza rzeczywistego
-przychodzącego wywołującego względem tej listy ACL przed przekazaniem żądania;
-nadrzędne poświadczenia bramy nie przyznają dostępu jej klientom. Brak list ACL
-powoduje odrzucenie żądania, w tym żądań anonimowych oraz wyjątków
-uwierzytelniania HTTP. Cofnięcie listy ACL obowiązuje dla kolejnych wywołań oraz
-operacji na właściwościach w ramach istniejących połączeń.
+przychodzącego wywołującego względem tej listy ACL przed przekazaniem
+wywołania; poświadczenia bramy wobec usługi nadrzędnej (upstream) nie
+przyznają dostępu jej klientom. Brak listy ACL skutkuje odrzuceniem żądania,
+włącznie z żądaniami anonimowymi oraz wyjątkami uwierzytelniania HTTP.
+Cofnięcie listy ACL ma zastosowanie do kolejnych wywołań oraz operacji na
+właściwościach w ramach istniejących połączeń.
 
 Usługa nadrzędna nadal stosuje własne mechanizmy ochronne. Definicje przenoszą
-ograniczenia transportowe, a nie wykonywalne polityki autoryzacji, dlatego brama
-musi zadeklarować własną politykę delegowania. Zaufane wywołania lokalne przez
-interfejs zachowują swój kontrakt wewnątrzprocesowy. Zaleca się stosowanie wąskich
-uprawnień na poziomie metod oraz jawnych wersji usług.
+ograniczenia transportowe, a nie wykonywalne polityki autoryzacji, dlatego
+brama musi zadeklarować własną politykę delegacji. Zaufane wywołania lokalne
+przez interfejs zachowują swój kontrakt wewnątrzprocesowy. Zaleca się
+stosowanie wąskich uprawnień na poziomie metod oraz jawnych wersji usług.
 
 ## Kontekst uwierzytelniania {#auth-context}
 
-Każde uwierzytelnione wywołanie niesie kontekst uwierzytelniania zawierający:
+Każde uwierzytelnione wywołanie niesie ze sobą kontekst uwierzytelniania zawierający:
 
 ```typescript
 {
@@ -111,9 +113,9 @@ Każde uwierzytelnione wywołanie niesie kontekst uwierzytelniania zawierający:
 }
 ```
 
-Jest to struktura, do której dopasowywane są polityki `AuthConfig`. Pola
-(`userId`, `roles` oraz `permissions` są wymagane; `scopes`, `claims`, `token`
-i `metadata` są opcjonalne).
+To właśnie do tego kontekstu dopasowywane są polityki `AuthConfig` (`userId`,
+`roles` oraz `permissions` są wymagane; `scopes`, `claims`, `token` i
+`metadata` są opcjonalne).
 
 ## `@Auth(config)` — konfiguracja metody {#authconfig--configuring-a-method}
 
@@ -156,14 +158,14 @@ class OrdersService {
 }
 ```
 
-Ta sama konfiguracja jest również akceptowana bezpośrednio wewnątrz `@Public`:
+Ta sama konfiguracja jest również akceptowana bezpośrednio w dekoratorze `@Public`:
 
 ```typescript
 @Public({ auth: { scopes: ['orders:read'] } })
 async list() { /* … */ }
 ```
 
-Wybierz jeden styl dla całego projektu.
+Wybierz jeden spójny styl dla całego projektu.
 
 ## `BuiltInPolicies` — definicje polityk wielokrotnego użytku {#builtinpolicies--reusable-policy-definitions}
 
@@ -189,18 +191,18 @@ const policies = [
 policyEngine.registerPolicies(policies);   // array form; single: registerPolicy(p)
 ```
 
-Odwołanie po nazwie w `AuthConfig`:
+Odwołuj się do nich po nazwie w `AuthConfig`:
 
 ```typescript
 @Auth({ policies: ['role:admin'] })
 async deleteAll() { /* … */ }
 ```
 
-Nazwa polityki jest zgodna z konwencją pokazaną w funkcji pomocniczej
-(`role:admin`, `role:any:admin,support` itd.) — rejestracja
-ustawia nazwę na podstawie logiki funkcji pomocniczej.
+Nazwa polityki wynika z konwencji pokazanej w funkcji pomocniczej
+(`role:admin`, `role:any:admin,support` itd.) — rejestracja ustawia nazwę
+na podstawie logiki danego helpera.
 
-## Polityki niestandardowe {#custom-policies}
+## Własne polityki {#custom-policies}
 
 Polityka to obiekt typu `PolicyDefinition`:
 
@@ -234,48 +236,49 @@ class Orders {
 
 Kontekst przekazywany do `evaluate` to `ExecutionContext`
 (`{ auth?, service?, method?: { name, args }, resource?, environment?, request? }`).
-Zwróć uwagę, że **nie ma** pola `context.args` (użyj `context.method?.args`) oraz
-**nie ma** zaczepu DI w kontekście — potrzebne zależności zamknij w domknięciu
-polityki. Wewnątrz dowolnej metody usługi oznaczonej `@Public()` możesz odczytać
-zweryfikowane uwierzytelnianie bieżącego wywołania oraz metadane żądania za
-pomocą `getCurrentInvocationContext()` z `@omnitron-dev/titan/netron`.
+Zwróć uwagę, że kontekst **nie** zawiera `context.args` (użyj
+`context.method?.args`) ani **żadnego** mechanizmu wstrzykiwania zależności (DI) —
+domknij w funkcji polityki potrzebne zależności. Wewnątrz dowolnej metody usługi
+oznaczonej `@Public()` możesz odczytać zweryfikowane dane uwierzytelniania i
+metadane żądania bieżącego wywołania za pomocą `getCurrentInvocationContext()`
+z `@omnitron-dev/titan/netron`.
 
-## Logowanie audytowe, sesje, weryfikacja źródła i uwierzytelnianie WebSocket {#audit-sessions-origin-and-ws-auth}
+## Logowanie audytu, sesje, weryfikacja Origin oraz uwierzytelnianie WebSocket {#audit-sessions-origin-and-ws-auth}
 
-Poza silnikiem polityk moduły `@omnitron-dev/titan/netron/auth` oraz
-`@omnitron-dev/titan/netron/transport/websocket` eksportują towarzyszące elementy
-konstrukcyjne bezpieczeństwa:
+Poza samym silnikiem polityk pakiety `@omnitron-dev/titan/netron/auth` oraz
+`@omnitron-dev/titan/netron/transport/websocket` eksportują uzupełniające
+komponenty bezpieczeństwa:
 
 | Eksport | Punkt wejścia | Rola |
 | --- | --- | --- |
-| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Strukturalne logowanie audytowe uwierzytelniania/RPC z ujściami plikowymi lub w pamięci |
-| `SessionManager` | `@omnitron-dev/titan/netron/auth` | Śledzenie sesji po stronie serwera i weryfikacja unieważnień |
-| `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Dokładna weryfikacja nagłówka `Origin` dla żądań z przeglądarki uwierzytelnianych ciasteczkami |
-| `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Akceptowanie ciasteczek HTTP-only lub tokenów `Authorization: Bearer` |
-| `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Uwierzytelnianie uzgodnień upgrade i ponowna weryfikacja poświadczeń WS dla każdego wywołania |
+| `AuditLogger` / `FileAuditAdapter` / `MemoryAuditAdapter` | `@omnitron-dev/titan/netron/auth` | Strukturalne logowanie audytowe uwierzytelniania/RPC do pliku lub pamięci |
+| `SessionManager` | `@omnitron-dev/titan/netron/auth` | Śledzenie sesji po stronie serwera oraz weryfikacja unieważnień |
+| `createOriginMiddleware` / `readRequestOrigin` | `@omnitron-dev/titan/netron/auth` | Ścisła weryfikacja `Origin` dla żądań z przeglądarki uwierzytelnianych ciasteczkami |
+| `createCompositeCookieBearer` / `CompositeTokenTransport` | `@omnitron-dev/titan/netron/auth` | Akceptacja zarówno ciasteczek HTTP-only, jak i tokenów `Authorization: Bearer` |
+| `WebSocketAuthHandler` / `createWebSocketAuthHandler` | `@omnitron-dev/titan/netron/transport/websocket` | Uwierzytelnianie uzgodnień (handshake) uaktualnienia połączenia oraz ponowna walidacja poświadczeń WS przy każdym wywołaniu |
 | `Netron.setTransportAuthContext(transportName, context)` | `@omnitron-dev/titan/netron` | Powiązanie stałego kontekstu `AuthContext` z zaufanym transportem lokalnym (na przykład gniazdem Unix `0600`) |
-| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | Dekoratory strażników RLS i mapery kontekstu uwierzytelniania na kontekst RLS |
+| `@RequireRlsContext`, `@RequireUser`, `@RequireTenant`, `@RequireRole`, `@RequirePermission`, `@RequireAdmin`, `@RlsProtected`, `RlsGuardError`, `withSystemRLSContext`, `mapAuthToRLSContext`, `mapAuthToRLSAuthContext` | `@omnitron-dev/titan/netron/auth` & `@omnitron-dev/titan/module/rls` | Dekoratory strażników RLS oraz mapery kontekstu uwierzytelniania na kontekst RLS |
 
 ## Listy ACL na poziomie usługi a `@Auth` na poziomie metody {#class-level-vs-method-level}
 
-:::warning{title="`@Auth` działa tylko na poziomie metod w `v0.4.48`"}
-**Nie** umieszczaj `@Auth(...)` na deklaracji klasy `@Service`: dekorator `@Auth`
-jest typowany jako dekorator metody, a mechanizm autoryzacji Netron odczytuje
-wyłącznie metadane `METHOD_AUTH` na poziomie metody (nigdy nie czyta `@Auth` na
-poziomie klasy ani `AuthConfig.inherit` / `override`).
+:::warning{title="`@Auth` działa wyłącznie na poziomie metody w `v0.4.48`"}
+**Nie** umieszczaj `@Auth(...)` na deklaracji klasy `@Service`: `@Auth` jest
+otypowany jako dekorator metody, a mechanizm autoryzacji Netron sprawdza
+wyłącznie metadane `METHOD_AUTH` na poziomie metody (nigdy nie odczytuje
+`@Auth` na poziomie klasy ani `AuthConfig.inherit` / `override`).
 :::
 
 Aby wymusić domyślną politykę dla każdej metody usługi przy jednoczesnym
-nadpisywaniu poszczególnych metod, zarejestruj listę ACL usługi w
-`AuthorizationManager` (używając `__override: true` na liście ACL metody w celu
-zastąpienia wartości domyślnej usługi) i włącz `authDefaultDeny: true` w
-`NetronOptions` — przez `new Netron(logger, { authDefaultDeny: true })` lub
+nadpisywaniu wybranych metod, zarejestruj listę ACL usługi w
+`AuthorizationManager` (używając `__override: true` na liście ACL metody, aby
+zastąpić wartość domyślną usługi) oraz włącz `authDefaultDeny: true` w
+`NetronOptions` — poprzez `new Netron(logger, { authDefaultDeny: true })` lub
 `Application.create({ config: { netron: { authDefaultDeny: true } } })`
-(uwaga: `netron.configureAuth(...)` przyjmuje jedynie
+(uwaga: `netron.configureAuth(...)` przyjmuje wyłącznie
 `{ tokenTransport?, allowedOrigins?, httpSecurity? }` i nie akceptuje
-`authDefaultDeny`). W przypadku samodzielnych sprawdzeń ACL poza `Netron`
-przekaż `{ authDefaultDeny: true }` bezpośrednio do
-`new AuthorizationManager(logger, { authDefaultDeny: true })` (co wymaga
+`authDefaultDeny`). W przypadku samodzielnego sprawdzania list ACL poza
+`Netron`, przekaż `{ authDefaultDeny: true }` bezpośrednio do
+`new AuthorizationManager(logger, { authDefaultDeny: true })` (wymaga to
 pasującej listy ACL przed obejściem dla superadministratora; samodzielny
 `AuthorizationManager` nie analizuje dekoratorów metod):
 
@@ -303,12 +306,12 @@ class OrdersService {
 }
 ```
 
-## Konfiguracja uwierzytelniania HTTP przed uruchomieniem nasłuchiwania {#install-http-authority-before-listening}
+## Instalacja mechanizmów autoryzacji HTTP przed rozpoczęciem nasłuchiwania {#install-http-authority-before-listening}
 
 Skonfiguruj natywne uwierzytelnianie oraz zabezpieczenia ciasteczek przed
-uruchomieniem transportu HTTP. Nie ingeruj w prywatny potok oprogramowania
-pośredniczącego transportu z poziomu zaczepu `afterStart`: na tym etapie gniazdo
-może już przyjmować żądania.
+uruchomieniem transportu HTTP. Nie ingeruj w prywatny potok middleware
+transportu z poziomu hooka `afterStart`: na tym etapie gniazdo może już
+przyjmować żądania.
 
 ```typescript
 import { CookieTokenTransport, CsrfManager } from '@omnitron-dev/titan/netron/auth';
@@ -330,58 +333,62 @@ netron.configureAuth(authenticationManager, authorizationManager, {
 });
 ```
 
-Serwer HTTP instaluje te bramki podczas wiązania węzła, przed wywołaniem
-`listen`, zarówno dla wywołań pojedynczych, jak i wsadowych. Konfigurowanie
-zabezpieczeń HTTP po starcie transportu jest odrzucane. Wyłączenie początkowego
-logowania z podwójnie przesyłanej ochrony CSRF nie zwalnia go z bramki Origin.
+Serwer HTTP instaluje te bramki podczas wiązania peera, przed wywołaniem
+`listen`, zarówno dla pojedynczych wywołań, jak i wywołań wsadowych.
+Konfigurowanie zabezpieczeń HTTP po uruchomieniu transportu jest odrzucane.
+Wyłączenie początkowego logowania z ochrony CSRF opartej na double-submit nie
+zwalnia go z bramki weryfikującej Origin.
 
-Opcja `httpSecurity.authenticateEndpoint` steruje wbudowanym punktem końcowym
-`/netron/authenticate`. Domyślnie ma wartość `'enabled'` dla istniejących
-klientów. Aplikacje posiadające własną natywną usługę logowania powinny ustawić
-ją na `'disabled'`: wbudowana trasa zwraca wtedy 404 bez wykonywania dostawcy
-poświadczeń ani zwracania kontekstu uwierzytelniania. Gdy jest włączona, wymusza
-skonfigurowaną politykę Origin nawet wtedy, gdy nie wysłano ciasteczka. Lista
-wyłączeń CSRF dla RPC nie zwalnia tego punktu końcowego z walidacji Origin.
+`httpSecurity.authenticateEndpoint` steruje wbudowanym punktem końcowym
+`/netron/authenticate`. Domyślnie ma wartość `'enabled'` z myślą o
+istniejących klientach. Aplikacje posiadające własną natywną usługę logowania
+powinny ustawić tę opcję na `'disabled'`: wbudowana trasa zwraca wtedy kod
+404 bez uruchamiania dostawcy poświadczeń ani zwracania kontekstu
+uwierzytelniania. Gdy opcja jest włączona, egzekwuje skonfigurowaną politykę
+Origin nawet wtedy, gdy nie wysłano żadnego ciasteczka. Lista wyjątków CSRF
+dla RPC nie zwalnia tego punktu końcowego z walidacji Origin.
 
-Transport HTTP w Node odrzuca zadeklarowane lub strumieniowane ciała żądań
-przekraczające `maxRequestSize` kodem HTTP 413 przed wywołaniem usługi. Odrzucenie
-nie może wydostać się poza wywołanie zwrotne żądania Node ani zakończyć działania
-serwera. Rozłączenie klienta anuluje również oczekujący strumień odpowiedzi,
-w tym w sytuacji, gdy odpowiedź staje się gotowa już po zamknięciu połączenia.
+Transport Node HTTP odrzuca zadeklarowane lub strumieniowane ciała żądań
+przekraczające `maxRequestSize` kodem HTTP 413 przed wywołaniem usługi.
+Odrzucenie nie może wydostać się poza callback żądania Node ani zakończyć
+działania serwera. Rozłączenie klienta anuluje również oczekujący strumień
+odpowiedzi, także wtedy, gdy odpowiedź stanie się gotowa już po zamknięciu
+połączenia.
 
-Weryfikator poświadczeń może rozwiązywać nieprzezroczystą sesję względem bazy
-danych; token JWT nie jest wymagany. `AuthenticationManager` domyślnie buforuje
-zweryfikowane tokeny (TTL `60_000` ms, `10_000` wpisów), wykonuje płytką kopię
-`AuthContext` przy każdym dopuszczeniu (`bindToken`), dzięki czemu dwa tokeny
-lub urządzenia współdzielące jeden podmiot pozostają niezależne w
-`contextTokens`, przekazuje rozwiązane po stronie serwera
-`{ transport, serviceName, methodName }` do `validateToken(token, target)` dla
-tokenów usługowych o zakresie ograniczonym do metody oraz zwraca
-`AuthenticationUnavailableError` (HTTP `503`), jeśli unieważnienie pamięci
-podręcznej ściga się z trwającą weryfikacją. Po unieważnieniu sesji u jej źródła
-unieważnij lokalną pamięć podręczną w **każdej** obsługującej instancji
-(`netron.revokeToken` / `netron.revokeUserSessions`, zatwierdzając zmianę
-źródłową przed unieważnieniem) — lub wyłącz pamięć podręczną tokenów
-uwierzytelniania, jeśli unieważnienie musi zadziałać przy kolejnym wywołaniu HTTP
-lub na aktywnym połączeniu WebSocket bez międzyinstancyjnego unieważniania.
-Wrażliwe przejścia stanów powinny ponownie sprawdzać własność sesji w ramach
-tej samej transakcji, która zmienia poświadczenia.
+Weryfikator poświadczeń może rozpoznawać nieprzejrzystą (opaque) sesję w bazie
+danych; JWT nie jest wymagany. `AuthenticationManager` domyślnie buforuje
+zweryfikowane tokeny (`60_000` ms TTL, `10_000` wpisów), wykonuje płytkie
+klonowanie `AuthContext` przy każdym przyjęciu (`bindToken`), dzięki czemu dwa
+tokeny lub urządzenia współdzielące jednego użytkownika pozostają niezależne w
+`contextTokens`, wywołuje `validateToken(token)` z surowym ciągiem znaków
+tokenu oraz zwraca `AuthenticationUnavailableError` (HTTP `503`), jeśli
+unieważnienie pamięci podręcznej wejdzie w wyścig z trwającym sprawdzaniem.
+Po unieważnieniu sesji w jej źródle unieważnij lokalną pamięć podręczną na
+**każdej** obsługującej instancji (`netron.revokeToken` /
+`netron.revokeUserSessions`, zatwierdzając zmianę w źródle przed
+unieważnieniem) — lub wyłącz pamięć podręczną tokenów uwierzytelniania, jeśli
+unieważnienie musi zadziałać przy najbliższym wywołaniu HTTP lub aktywnego
+połączenia WebSocket bez unieważniania między instancjami. Wrażliwe zmiany
+stanu powinny ponownie sprawdzać własność sesji w tej samej transakcji, która
+modyfikuje poświadczenie.
 
-Funkcje `issueTokens` i `clearTokens` publikują ciasteczka przez natywny zakres
-żądania. Nigdy nie akceptuj metadanych wystawiania tokenów ani `authContext` od
-klienta. Transport HTTP odtwarza uprawnienia na podstawie zweryfikowanego
-poświadczenia. Usługa korzystająca z `withAuthRLSContext` może odczytać bieżący
-zakres serwera poprzez `getCurrentRLSAuthContext()`; wywołania anonimowe muszą
-otrzymywać własny pusty zakres, a nie dziedziczyć podmiotu nadrzędnego.
+`issueTokens` oraz `clearTokens` publikują ciasteczka za pośrednictwem
+natywnego zakresu żądania. Nigdy nie przyjmuj od klienta metadanych wydawania
+tokenów ani `authContext`. Transport HTTP odtwarza uprawnienia ze
+zweryfikowanego poświadczenia. Usługa korzystająca z `withAuthRLSContext` może
+odczytać bieżący zakres serwera przez `getCurrentRLSAuthContext()`; wywołania
+anonimowe muszą otrzymywać własny pusty zakres zamiast dziedziczyć otaczającego
+aktora.
 
 ## Błąd weryfikacji a awaria usługi {#verification-failure-versus-service-failure}
 
 Odrzucone poświadczenie oraz niedostępny weryfikator poświadczeń mają różne
 znaczenie. Zwróć standardowy wynik nieprawidłowego poświadczenia dla tokenu,
-który weryfikator sprawdził pomyślnie i odrzucił. Rzuć
+który weryfikator poprawnie sprawdził i odrzucił. Rzuć
 `AuthenticationUnavailableError` w przypadku awarii bazy danych, dostawcy
-tożsamości lub równoważnej infrastruktury weryfikacyjnej. Limit czasu natywnego
-uwierzytelniania używa tego samego wyniku niedostępności.
+tożsamości lub równoważnej infrastruktury weryfikacyjnej. Ten sam wynik
+niedostępności jest używany przy przekroczeniu limitu czasu natywnego
+uwierzytelniania.
 
 ```typescript
 import { AuthenticationUnavailableError } from '@omnitron-dev/titan/netron/auth';
@@ -398,26 +405,27 @@ async function validateToken(token: string) {
 ```
 
 Niedostępny weryfikator zwraca kod HTTP 503 ze stabilnym kodem błędu
-`authentication_unavailable`; nie wykonuje procedury obsługi dla użytkowników
-anonimowych ani nie czyści ciasteczek. Rozróżnienie to jest zachowywane w
-pojedynczych żądaniach oraz w sekwencyjnych i równoległych wywołaniach
-wsadowych. Pozwala ono edytorowi zachować wersję roboczą podczas awarii bez
-przyznawania uprawnień na podstawie buforowanej tożsamości z przeglądarki.
-Publiczna odpowiedź pomija szczegółowy błąd bazy danych lub dostawcy.
+`authentication_unavailable`; nie uruchamia przy tym procedury obsługi dla
+użytkowników anonimowych ani nie czyści ciasteczek. Rozróżnienie to jest
+zachowane w pojedynczych żądaniach oraz w wywołaniach wsadowych — zarówno
+sekwencyjnych, jak i równoległych. Pozwala to edytorowi zachować wersję
+roboczą podczas awarii bez przyznawania uprawnień na podstawie buforowanej
+tożsamości w przeglądarce. Publiczna odpowiedź pomija źródłowy błąd bazy
+danych lub dostawcy.
 
 ## Semantyka błędów {#failure-semantics}
 
-Ścieżka egzekwowania uprawnień w Netron rzuca zwykły wyjątek `TitanError`
-zawierający **kod** błędu (a nie podklasy `AuthError`/`PermissionError`):
+Ścieżka egzekwowania uprawnień w Netron rzuca zwykły wyjątek `TitanError` niosący
+**kod** błędu (a nie podklasy `AuthError`/`PermissionError`):
 
-| Błąd                                               | Rzucany wyjątek                              | Kod / Status                 |
-| -------------------------------------------------- | -------------------------------------------- | ---------------------------- |
-| Brak poświadczeń                                   | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Nieprawidłowy token                                | `TitanError`                                 | `UNAUTHORIZED` / 401         |
-| Uwierzytelniono, lecz polityka odmówiła dostępu    | `TitanError`                                 | `FORBIDDEN` / 403            |
+| Błąd                                     | Rzucony wyjątek                              | Kod / Status                 |
+| ---------------------------------------- | -------------------------------------------- | ---------------------------- |
+| Brak poświadczeń                         | `TitanError`                                 | `UNAUTHORIZED` / 401         |
+| Nieprawidłowy token                      | `TitanError`                                 | `UNAUTHORIZED` / 401         |
+| Uwierzytelniono, ale polityka odmówiła   | `TitanError`                                 | `FORBIDDEN` / 403            |
 
 Rozróżniaj błędy po **kodzie**, a nie po klasie — np.
-`err.code === ErrorCode.UNAUTHORIZED` vs `ErrorCode.FORBIDDEN` (lub po
+`err.code === ErrorCode.UNAUTHORIZED` vs `ErrorCode.FORBIDDEN` (albo po
 statusie HTTP 401/403). Klasy `AuthError` / `PermissionError` rzeczywiście
 istnieją w module błędów (obie rozszerzają `HttpError`, który rozszerza
 `TitanError`), ale warstwa uwierzytelniania nie tworzy ich instancji, więc
@@ -425,12 +433,12 @@ istnieją w module błędów (obie rozszerzają `HttpError`, który rozszerza
 
 ## Antywzorce {#anti-patterns}
 
-- **Sprawdzanie uprawnień w ciele metod.** Niweczy sens mechanizmu polityk.
-  Używaj `@Auth(...)`. Ręczne sprawdzenia w kodzie duplikują politykę i z
-  czasem rozjeżdżają się z resztą bazy kodu.
-- **Pojedynczy super-zakres (`'admin'`).** Płaski model zakresów załamuje
-  się wraz ze wzrostem projektu. Preferuj hierarchiczne zakresy (`orders:*`,
-  `orders:read`, `orders:write`), aby móc nadawać minimalne wymagane uprawnienia.
-- **Warstwa auth jako jedyna weryfikacja.** Auth określa *kto* może wywołać
-  metodę. Nie mówi jednak *czy dane wejściowe są poprawne* ani *czy zasób
-  znajduje się w odpowiednim stanie*. Łącz ją z `@Validate` oraz kontrolami domenowymi.
+- **Sprawdzanie uprawnień w ciele metod.** Niweczy sens frameworka polityk.
+  Używaj `@Auth(...)`. Sprawdzenia bezpośrednio w metodach duplikują politykę i rozjeżdżają się
+  z resztą bazy kodu.
+- **Pojedynczy super-zakres (`'admin'`).** Płaski model zakresów załamuje się
+  wraz ze wzrostem systemu. Preferuj zakresy hierarchiczne (`orders:*`,
+  `orders:read`, `orders:write`), aby przyznawać minimalne wymagane uprawnienia.
+- **Auth jako jedyna weryfikacja.** Auth określa, *kto* może wywołać metodę. Nie
+  mówi jednak, *czy dane wejściowe są prawidłowe* ani *czy zasób jest
+  w odpowiednim stanie*. Łącz je z `@Validate` oraz sprawdzeniami domenowymi.
