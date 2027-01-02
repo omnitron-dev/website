@@ -2,24 +2,23 @@
 sidebar_position: 5
 id: "vi/frontend/netron/middleware"
 slug: "/vi/docs/frontend/netron/middleware"
-title: "Hệ thống Middleware"
+title: "Middleware (Lớp trung gian)"
 description: "Pipeline middleware ba giai đoạn, các middleware tích hợp sẵn và middleware tùy chỉnh."
 locale: "vi"
 canonicalId: "frontend/netron/middleware"
-canonicalSha256: "01f93642297bb9e7"
+canonicalSha256: "763816b799882ae3"
 ---
 
-# Hệ thống Middleware {#middleware}
+# Middleware (Lớp trung gian) {#middleware}
 
 Pipeline middleware chạy bao quanh mọi lời gọi RPC —
-xác thực, ghi log, đo thời gian, biến đổi lỗi, CSRF, và các hook tùy chỉnh.
-Có ba giai đoạn, được sắp xếp theo độ ưu tiên bên trong mỗi giai đoạn.
+xác thực, ghi log, đo thời gian, chuyển đổi lỗi, CSRF và các hook tùy chỉnh.
+Pipeline gồm ba giai đoạn, được sắp xếp theo độ ưu tiên trong từng giai đoạn.
 
-Middleware trong `@omnitron-dev/netron-browser` là **các hàm
-factory trả về một `MiddlewareFunction`** — không có
-lớp middleware nào. Bạn đăng ký chúng trên `HttpClient` hoặc
-`WebSocketClient` (không đăng ký trên `NetronClient` — xem
-[Đăng ký middleware](#registering-middleware)).
+Middleware trong `@omnitron-dev/netron-browser` là **các hàm factory
+trả về một `MiddlewareFunction`** — không có class middleware nào.
+Bạn đăng ký chúng trên `HttpClient` hoặc `WebSocketClient` (không phải
+trên `NetronClient` — xem [Đăng ký middleware](#registering-middleware)).
 
 ## Pipeline ba giai đoạn {#three-stage-pipeline}
 
@@ -33,28 +32,28 @@ flowchart LR
   Err --> Out
 ```
 
-| Giai đoạn | Hằng số | Thời điểm chạy | Công dụng điển hình |
-| ----- | -------- | ---- | ------------ |
-| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Trước khi gọi transport | Đính kèm header xác thực, đính kèm token CSRF, bắt đầu đo thời gian |
-| `post-response` | `MiddlewareStage.POST_RESPONSE` | Sau khi gọi transport thành công | Ghi log/đo lường phản hồi, đọc các response header |
-| `error` | `MiddlewareStage.ERROR` | Sau khi transport ném lỗi | Làm mới token và thử lại (xác thực), biến đổi lỗi |
+| Giai đoạn | Hằng số | Thời điểm chạy | Mục đích phổ biến |
+| --------- | ------- | -------------- | ----------------- |
+| `pre-request` | `MiddlewareStage.PRE_REQUEST` | Trước lời gọi transport | Gắn header xác thực, gắn CSRF token, bắt đầu đo thời gian |
+| `post-response` | `MiddlewareStage.POST_RESPONSE` | Sau lời gọi transport thành công | Ghi log/đo lường phản hồi, đọc header phản hồi |
+| `error` | `MiddlewareStage.ERROR` | Sau khi transport ném lỗi | Làm mới token và thử lại (xác thực), chuyển đổi lỗi |
 
-Trong cùng một giai đoạn, `priority` thấp hơn sẽ chạy trước (mặc định `100`). `HttpClient` và
-`WebSocketClient` thực thi `PRE_REQUEST`, lời gọi transport, `POST_RESPONSE`,
-và `ERROR` như **các lượt pipeline tách biệt** — một middleware `PRE_REQUEST` không
+Trong cùng một giai đoạn, `priority` thấp hơn sẽ chạy trước (mặc định là `100`). `HttpClient` và
+`WebSocketClient` thực thi `PRE_REQUEST`, lời gọi transport, `POST_RESPONSE`
+và `ERROR` như các lượt pipeline **tách biệt** — một middleware `PRE_REQUEST` không
 bọc yêu cầu mạng trong `try { await next(); } catch`, và ở giai đoạn
-`ERROR`, `ctx.error` đã được điền sẵn trong khi `next()` không ném lỗi
-(các ngoại lệ ném ra bên trong middleware `ERROR` được `HttpClient` bắt lại để
-bảo toàn lỗi transport gốc). Trên HTTP transport, một middleware ở giai đoạn `ERROR` phát tín hiệu thử lại xác thực
-chỉ kích hoạt gửi lại yêu cầu tối đa **một** lần khi phiên `auth:revision`
-không thay đổi **và** server trả về một envelope Titan 401 tiền-RPC tường minh
+`ERROR`, `ctx.error` đã được gán sẵn trong khi `next()` không ném lỗi
+(các ngoại lệ bị ném bên trong middleware `ERROR` được `HttpClient` bắt lại để
+bảo toàn lỗi transport gốc). Trên transport HTTP, một middleware ở giai đoạn `ERROR` phát tín hiệu thử lại xác thực sẽ
+kích hoạt tối đa **một** lần gửi lại yêu cầu khi phiên `auth:revision`
+không thay đổi **và** máy chủ đã trả về một envelope Titan 401 trước RPC rõ ràng
 (không có `id`, `success` hoặc `data`) hoặc lời gọi được đánh dấu
-`idempotent: true`. Một phản hồi HTTP 401 trống hoặc một lỗi RPC đòi hỏi phải có
-`idempotent: true`, và một lỗi bị ném trong middleware `POST_RESPONSE` không bao giờ
+`idempotent: true`. Một phản hồi HTTP 401 rỗng hoặc lỗi RPC yêu cầu
+`idempotent: true`, và lỗi bị ném trong middleware `POST_RESPONSE` không bao giờ
 phát lại một RPC đã thành công (xem
 [`createAuthErrorMiddleware`](#createautherrormiddleware)).
 
-> Thử lại (retry), bộ nhớ đệm (caching) và ngắt mạch (circuit-breaking) **không** phải là middleware trong
+> Thử lại (retry), bộ nhớ đệm (caching) và ngắt mạch (circuit-breaking) **không phải** là middleware trong
 > gói này — xem [Không phải middleware](#not-middleware).
 
 ## Cấu trúc middleware {#middleware-shape}
@@ -79,7 +78,7 @@ const myMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-Ngữ cảnh (`ClientMiddlewareContext`):
+Đối tượng ngữ cảnh (`ClientMiddlewareContext`):
 
 ```typescript
 interface ClientMiddlewareContext {
@@ -114,7 +113,7 @@ interface ClientMiddlewareContext {
 }
 ```
 
-Cấu hình cho từng middleware truyền vào `client.use(mw, config?, stage?)` là
+Cấu hình riêng cho từng middleware truyền vào `client.use(mw, config?, stage?)` là
 `Partial<MiddlewareConfig>` (mọi trường bao gồm cả `name` đều là tùy chọn):
 
 ```typescript
@@ -131,7 +130,7 @@ interface MiddlewareConfig {
 ## Đăng ký middleware {#registering-middleware}
 
 `client.use(middleware, config?, stage?)` đăng ký một middleware
-và trả về `this` (có thể gọi nối chuỗi). Khả dụng trên `HttpClient` và
+và trả về `this` (có thể gọi nối tiếp). Khả dụng trên `HttpClient` và
 `WebSocketClient`. `stage` mặc định là
 `MiddlewareStage.PRE_REQUEST`.
 
@@ -153,9 +152,9 @@ client
   .use(createLoggingMiddleware({ logRequestPayload: true }));
 ```
 
-Hoặc xây dựng sẵn một pipeline từ trước rồi truyền vào. Tùy chọn `middleware`
-là một **đối tượng duy nhất** kiểu `IMiddlewareManager` (một thể hiện
-`MiddlewarePipeline`) — **không phải một mảng**:
+Hoặc xây dựng sẵn một pipeline và truyền vào. Tùy chọn `middleware`
+là một **`IMiddlewareManager` duy nhất** (một thực thể `MiddlewarePipeline`)
+— **không phải là một mảng**:
 
 ```typescript
 import {
@@ -174,25 +173,25 @@ const client = new HttpClient({
 });
 ```
 
-**`createClient()` / `NetronClient` không có tùy chọn middleware.** API cấp cao
-`createClient()` / `NetronClient` **không** để lộ tùy chọn
-middleware nào. Để đăng ký middleware, hãy khởi tạo trực tiếp một
-`HttpClient` hoặc `WebSocketClient` và dùng `.use(...)` (hoặc
+**`createClient()` / `NetronClient` không có tùy chọn middleware.** API
+cấp cao `createClient()` / `NetronClient` **không** cung cấp
+tùy chọn middleware. Để đăng ký middleware, hãy khởi tạo trực tiếp
+`HttpClient` hoặc `WebSocketClient` và sử dụng `.use(...)` (hoặc
 tùy chọn pipeline `middleware` ở trên).
 
 ## Middleware tích hợp sẵn {#built-in-middleware}
 
-Hầu hết các hàm factory có thể được import từ gốc gói
-(`@omnitron-dev/netron-browser`). Hai hàm trợ giúp **lỗi** xác thực
-chỉ nằm ở đường dẫn con `/middleware` — chúng được ghi chú trực tiếp bên dưới.
+Hầu hết các factory có thể được import từ thư mục gốc của gói
+(`@omnitron-dev/netron-browser`). Hai helper **lỗi** xác thực chỉ
+nằm trên subpath `/middleware` — chúng được ghi chú trực tiếp bên dưới.
 
 ### `createAuthMiddleware` {#createauthmiddleware}
 
-Đính kèm token xác thực vào các yêu cầu đi ra trong giai đoạn **pre-request**.
+Gắn token xác thực vào các yêu cầu gửi đi trong giai đoạn **pre-request**.
 `tokenProvider` là bắt buộc; mọi thứ khác đều là tùy chọn.
-Có thể cung cấp một chiến lược `transport` (bearer / cookie / hybrid)
-cho chế độ cookie T#176; nếu bỏ qua, một bearer transport sẽ được
-tổng hợp từ các tùy chọn `headerName` / `tokenPrefix` cũ.
+Có thể cung cấp chiến lược `transport` (bearer / cookie / hybrid)
+cho chế độ cookie T#176; nếu bỏ qua, một transport bearer sẽ được
+tổng hợp từ các tùy chọn kế thừa `headerName` / `tokenPrefix`.
 
 ```typescript
 import {
@@ -211,15 +210,15 @@ client.use(createAuthMiddleware({
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
+| -------- | -------- | ------- |
 | `tokenProvider` | — | **Bắt buộc.** `{ getToken(): string \| null \| Promise<string \| null>; getTokenType?(): string }` |
-| `transport` | bearer (được tổng hợp) | Chiến lược `IClientTokenTransport`; cookie/hybrid thiết lập `credentials: 'include'` |
-| `headerName` | `'Authorization'` | Chỉ dành cho bearer kiểu cũ; bị bỏ qua khi đã truyền `transport` |
-| `tokenPrefix` | `'Bearer '` | Chỉ dành cho bearer kiểu cũ; bị bỏ qua khi đã truyền `transport` |
-| `skipServices` | `[]` | Tên các service cần bỏ qua |
+| `transport` | bearer (được tổng hợp) | Chiến lược `IClientTokenTransport`; cookie/hybrid đặt `credentials: 'include'` |
+| `headerName` | `'Authorization'` | Chỉ dành cho bearer cũ; bị bỏ qua khi có `transport` |
+| `tokenPrefix` | `'Bearer '` | Chỉ dành cho bearer cũ; bị bỏ qua khi có `transport` |
+| `skipServices` | `[]` | Danh sách tên service cần bỏ qua |
 | `skipMethods` | `[]` | Các cặp `service.method` cần bỏ qua |
 
-Các hàm trợ giúp cho token-provider:
+Các helper cung cấp token:
 
 - `SimpleTokenProvider(token | () => string | null)` — bọc một
   chuỗi tĩnh hoặc hàm getter.
@@ -228,21 +227,21 @@ Các hàm trợ giúp cho token-provider:
 
 ### `createAuthErrorMiddleware` {#createautherrormiddleware}
 
-> Import từ **đường dẫn con `/middleware`** —
-> `@omnitron-dev/netron-browser/middleware`. Hai hàm trợ giúp này
-> không được tái xuất từ gốc gói.
+> Import từ **subpath `/middleware`** —
+> `@omnitron-dev/netron-browser/middleware`. Hai helper này
+> không được re-export từ thư mục gốc của gói.
 
 Một middleware ở giai đoạn **error** xử lý các lỗi xác thực: khi gặp 401,
-nó xác minh rằng `auth:revision` vẫn khớp với `authClient.getSessionRevision()`
-cả trước và sau `refreshToken()` (nhờ vậy một mã 401 cũ từ phiên trước
-không bao giờ xóa hoặc thử lại vào phiên mới hơn) rồi phát tín hiệu thử lại. HTTP
-transport chỉ gửi lại một lần khi lỗi là một envelope Titan 401 tiền-RPC tường minh
-hoặc lời gọi có gắn `idempotent: true` (các phản hồi HTTP 401 trống
-và lỗi RPC yêu cầu `idempotent: true`, còn lỗi `POST_RESPONSE` không bao giờ
-phát lại lời gọi đã commit). 403 gọi `onAccessDenied`, và 429 gọi
+nó kiểm tra rằng `auth:revision` vẫn khớp với `authClient.getSessionRevision()`
+cả trước và sau `refreshToken()` (để một mã 401 cũ từ phiên trước đó
+không bao giờ xóa hoặc thử lại vào một phiên mới hơn) và phát tín hiệu thử lại. Transport HTTP
+chỉ gửi lại một lần khi lỗi là một envelope Titan 401 trước RPC rõ ràng
+hoặc lời gọi mang `idempotent: true` (các phản hồi HTTP 401 rỗng
+và lỗi RPC yêu cầu `idempotent: true`, và lỗi `POST_RESPONSE` không bao giờ
+phát lại một lời gọi đã được thực thi). Mã 403 gọi `onAccessDenied`, và mã 429 gọi
 `onRateLimited` (đọc `error.details?.retryAfter` tính bằng giây hoặc
-`ctx.response?.headers?.['retry-after']`, mặc định là `60` giây; không kích hoạt
-với `503` hay đọc `error.retryAfterMs`). Đăng ký nó ở giai đoạn `ERROR`.
+`ctx.response?.headers?.['retry-after']`, mặc định là `60` giây; nó không kích hoạt
+trên `503` hoặc đọc `error.retryAfterMs`). Đăng ký middleware này ở giai đoạn `ERROR`.
 
 ```typescript
 import { AuthenticationClient } from '@omnitron-dev/netron-browser';
@@ -267,16 +266,16 @@ client.use(
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
-| `authClient` | — | **Bắt buộc.** `AuthenticationClient` được dùng để làm mới token |
-| `onSessionExpired` | — | Được gọi khi gặp 401 và làm mới token thất bại |
+| -------- | -------- | ------- |
+| `authClient` | — | **Bắt buộc.** `AuthenticationClient` dùng để làm mới |
+| `onSessionExpired` | — | Được gọi khi gặp 401 và làm mới thất bại |
 | `onAccessDenied` | — | Được gọi khi gặp 403 với `{ service, method, userId?, requiredPermissions?, details? }` |
 | `onRateLimited` | — | Được gọi khi gặp 429 với `retryAfter` tính bằng giây |
-| `maxRetries` | `1` | Số lần thử làm mới và gọi lại tối đa |
-| `retryStatusCodes` | `[401]` | Các mã trạng thái kích hoạt làm mới và thử lại |
+| `maxRetries` | `1` | Số lần làm mới và thử lại tối đa |
+| `retryStatusCodes` | `[401]` | Các mã kích hoạt làm mới + thử lại |
 | `emitEvents` | `true` | Phát sự kiện trên auth client |
 
-Ngoài ra còn có cách viết rút gọn:
+Ngoài ra còn có dạng viết tắt:
 
 ```typescript
 import { createSimpleAuthErrorMiddleware } from '@omnitron-dev/netron-browser/middleware';
@@ -290,20 +289,23 @@ client.use(
 );
 ```
 
-Đường dẫn con `/middleware` cũng xuất các hàm trợ giúp phân loại lỗi
-`errorStatus(error)` (kiểm tra `TitanError.responseStatus` trước
-`httpStatus` đã ánh xạ), `isAuthError(error)` và `isRateLimitError(error)`
-(`errorStatus` và `isAuthError` cũng được tái xuất từ
-`@omnitron-dev/prism/netron`), cùng các hằng số tên sự kiện `AuthErrorEvents`
+Subpath `/middleware` cũng export các helper phân loại
+`errorStatus(error)` (kiểm tra `TitanError.responseStatus` trước `httpStatus`
+đã ánh xạ), `isAuthError(error)` và `isRateLimitError(error)`
+(`errorStatus` và `isAuthError` cũng được re-export từ
+`@omnitron-dev/prism/netron`), cùng với các hằng số tên sự kiện `AuthErrorEvents`
 được phát ra khi `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Ghi log siêu dữ liệu yêu cầu, phản hồi hoặc lỗi tùy thuộc vào giai đoạn mà nó được
-đăng ký. Do `PRE_REQUEST`, điều phối transport, `POST_RESPONSE`, và
-`ERROR` chạy như các lượt pipeline tách biệt, việc đăng ký ở `PRE_REQUEST` sẽ ghi log
-trước khi truyền (và không bao trùm độ trễ transport); hãy đăng ký các handler riêng biệt
-hoặc truyền vào `POST_RESPONSE` / `ERROR` khi cần.
+Ghi log siêu dữ liệu yêu cầu và phản hồi thông qua lớp bọc quanh `next()` (`try { await
+next(); } catch ...`). Vì `PRE_REQUEST`, gửi transport,
+`POST_RESPONSE` và `ERROR` chạy như các lượt pipeline tách biệt, việc đăng ký nó trong
+`PRE_REQUEST` sẽ ghi log trước khi truyền (và không bao trùm độ trễ transport)
+và chỉ bắt được các lỗi bị ném bởi các middleware phía sau trong cùng lượt đó
+— nó không bao giờ đọc `ctx.error`. Để ghi log các lỗi transport hoặc RPC trong
+`MiddlewareStage.ERROR`, hãy đăng ký một middleware lỗi tùy chỉnh kiểm tra trực tiếp
+`ctx.error`.
 
 ```typescript
 import {
@@ -319,22 +321,22 @@ client.use(createLoggingMiddleware({
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
+| -------- | -------- | ------- |
 | `logger` | `new ConsoleLogger()` | Bất kỳ `Logger` nào (`debug`/`info`/`warn`/`error`) |
 | `requestLogLevel` | `'info'` | `LogLevel` |
 | `responseLogLevel` | `'info'` | `LogLevel` |
 | `errorLogLevel` | `'error'` | `LogLevel` |
-| `logRequestPayload` | `false` | Bao gồm `ctx.args` — tránh bật trên môi trường prod |
+| `logRequestPayload` | `false` | Bao gồm `ctx.args` — tránh dùng trong prod |
 | `logResponsePayload` | `false` | Bao gồm `ctx.response.data` |
 | `skipServices` / `skipMethods` | `[]` | Danh sách bỏ qua |
 
-Các thành phần cũng được xuất: giao diện `Logger`, lớp `ConsoleLogger`, và
+Cũng được export: interface `Logger`, class `ConsoleLogger` và
 kiểu `LogLevel`.
 
 ### `createTimingMiddleware` {#createtimingmiddleware}
 
-Đo thời gian thực thi của giai đoạn middleware thông qua API `performance`, ghi lại vào một
-collector, và có thể đánh dấu các khoảng thời gian chậm. Do quá trình thực thi transport diễn ra giữa
+Đo lường quá trình thực thi giai đoạn middleware thông qua API `performance`, ghi lại vào một
+collector và có thể gắn cờ cho các khoảng thời gian chậm. Vì quá trình thực thi transport chạy giữa
 hai lượt `PRE_REQUEST` và `POST_RESPONSE` thay vì bên trong `next()` của `PRE_REQUEST`,
 hãy sử dụng `ctx.timing.start` trong một handler `POST_RESPONSE` khi đo
 độ trễ transport đầu-cuối.
@@ -359,25 +361,25 @@ collector.getSlowestCalls(10);
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
-| `collector` | — | `MetricsCollector`; đã cung cấp sẵn `InMemoryMetricsCollector` |
-| `onMeasure` | — | `(metrics: PerformanceMetrics) => void` cho mỗi lần gọi |
-| `slowThreshold` | — | Ngưỡng ms cho callback yêu cầu chậm |
+| -------- | -------- | ------- |
+| `collector` | — | `MetricsCollector`; cung cấp sẵn `InMemoryMetricsCollector` |
+| `onMeasure` | — | `(metrics: PerformanceMetrics) => void` cho mỗi lời gọi |
+| `slowThreshold` | — | Ngưỡng ms cho callback lời gọi chậm |
 | `onSlowRequest` | console.warn | Được gọi khi `duration > slowThreshold` |
 | `skipServices` / `skipMethods` | `[]` | Danh sách bỏ qua |
 
-Các thành phần cũng được xuất: các kiểu `MetricsCollector` / `PerformanceMetrics` và
-`InMemoryMetricsCollector` (từ gốc gói). Để quan sát các mục
+Cũng được export: các kiểu `MetricsCollector` / `PerformanceMetrics` và
+`InMemoryMetricsCollector` (tại thư mục gốc gói). Để quan sát các mục
 `performance.measure` được phát ra, còn có `createPerformanceObserver(cb)`,
-hàm này chỉ được xuất từ đường dẫn con `/middleware`
-(`@omnitron-dev/netron-browser/middleware`), không xuất từ gốc gói.
+chỉ được export từ subpath `/middleware`
+(`@omnitron-dev/netron-browser/middleware`), không có ở thư mục gốc của gói.
 
 ### `createErrorTransformMiddleware` {#createerrortransformmiddleware}
 
-Một hàm trợ giúp kiểu wrapper dùng để chuẩn hóa các lỗi bị ném bên trong `try { return await next(); } catch (error)` thành một dạng `NormalizedError` nhất quán và (tùy chọn) ánh xạ mã lỗi sang các thông báo thân thiện với người dùng.
+Một helper dạng lớp bọc giúp chuẩn hóa các lỗi bị ném bên trong `try { return await next(); } catch (error)` thành cấu trúc `NormalizedError` nhất quán và (tùy chọn) ánh xạ các mã lỗi sang thông báo hướng người dùng.
 
-:::warning{title="Chỉ dành cho pipeline kiểu wrapper"}
-`createErrorTransformMiddleware` bắt các lỗi bị ném bởi `next()` và **không** đọc `ctx.error`. Do `HttpClient` và `WebSocketClient` thực thi `MiddlewareStage.ERROR` như một lượt tách biệt với `ctx.error` đã được điền sẵn (loại bỏ các lỗi bị ném bởi handler `ERROR` và ném lại lỗi transport ban đầu), việc đăng ký `createErrorTransformMiddleware` trên `HttpClient` hoặc `WebSocketClient` sẽ không có tác dụng gì. Trên các client đó, hãy viết một handler `MiddlewareStage.ERROR` đọc trực tiếp `ctx.error` (ví dụ để báo cáo lên Sentry) và gọi `defaultErrorTransformer(ctx.error, { service: ctx.service, method: ctx.method, transport: ctx.transport })`.
+:::warning{title="Chỉ dành cho các pipeline dạng lớp bọc"}
+`createErrorTransformMiddleware` bắt các lỗi bị ném bởi `next()` và **không** đọc `ctx.error`. Vì `HttpClient` và `WebSocketClient` thực thi `MiddlewareStage.ERROR` như một lượt riêng biệt với `ctx.error` đã được gán sẵn (loại bỏ các lỗi bị ném bởi các handler `ERROR` và ném lại lỗi transport gốc), việc đăng ký `createErrorTransformMiddleware` trên `HttpClient` hoặc `WebSocketClient` sẽ không có tác dụng (no-op). Trên các client đó, hãy viết một handler `MiddlewareStage.ERROR` đọc trực tiếp `ctx.error` (ví dụ, để báo cáo lên Sentry) và gọi `defaultErrorTransformer(ctx.error, { service: ctx.service, method: ctx.method, transport: ctx.transport })`.
 :::
 
 ```typescript
@@ -404,23 +406,23 @@ client.use(reportNormalizedError, { name: 'error-report', priority: 100 }, Middl
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
+| -------- | -------- | ------- |
 | `transformer` | `defaultErrorTransformer` | `(error, { service, method, transport }) => NormalizedError \| Error` |
-| `onError` | — | Được gọi với lỗi đã được chuẩn hóa |
+| `onError` | — | Được gọi với lỗi đã chuẩn hóa |
 | `includeStack` | `true` | Bao gồm `error.stack` |
 | `includeContext` | `true` | Bao gồm `service` / `method` |
-| `errorMessages` | `{}` | Ánh xạ từ mã lỗi → thông báo |
+| `errorMessages` | `{}` | Bản đồ mã lỗi → thông báo |
 | `skipServices` / `skipMethods` | `[]` | Danh sách bỏ qua |
 
-Các thành phần cũng được xuất: `defaultErrorTransformer`, `CommonErrorMessages`,
-và các hàm kiểm tra `isRetryableError`, `isClientError`,
+Cũng được export: `defaultErrorTransformer`, `CommonErrorMessages`,
+và các hàm kiểm tra kiểu `isRetryableError`, `isClientError`,
 `isServerError`.
 
 ### `createCsrfMiddleware` {#createcsrfmiddleware}
 
-Middleware tiền-yêu cầu (pre-request) cho xác thực chế độ cookie (T#176). Đọc
-cookie CSRF và gửi lặp lại giá trị đó trong header `X-CSRF-Token`
-(double-submit). Không thực hiện gì khi ở ngoài trình duyệt hoặc trước khi cookie
+Middleware tiền yêu cầu cho xác thực chế độ cookie (T#176). Đọc
+cookie CSRF và gửi lặp lại nó trong header `X-CSRF-Token`
+(double-submit). Không thực hiện gì (no-op) bên ngoài trình duyệt hoặc trước khi cookie
 được thiết lập.
 
 ```typescript
@@ -434,13 +436,13 @@ client.use(createCsrfMiddleware({
 ```
 
 | Tùy chọn | Mặc định | Ghi chú |
-| ------ | ------- | ----- |
+| -------- | -------- | ------- |
 | `cookieName` | `'omni_csrf'` | Cookie CSRF cần đọc |
-| `headerName` | `'X-CSRF-Token'` | Header dùng để gửi kèm giá trị đó |
-| `skipMethods` | `[]` | Các cặp `service.method` đã được server miễn trừ |
+| `headerName` | `'X-CSRF-Token'` | Header để gửi lặp lại cookie |
+| `skipMethods` | `[]` | Các cặp `service.method` đã được máy chủ miễn trừ |
 
 Đăng ký middleware này cùng với `createAuthMiddleware` khi sử dụng
-cookie token transport; chế độ bearer không cần tới nó.
+transport token dạng cookie; chế độ bearer không cần đến nó.
 
 ## Middleware tùy chỉnh {#custom-middleware}
 
@@ -462,8 +464,8 @@ client.use(tenantMiddleware, { name: 'tenant', priority: 50 });
 
 ### Các mẫu hữu ích {#useful-patterns}
 
-**Bỏ qua transport khi trúng cache** (đặt `skipRemaining` và
-điền `ctx.response`):
+**Bỏ qua transport khi trúng bộ nhớ đệm (cache hit)** (đặt `skipRemaining` và
+gán `ctx.response`):
 
 ```typescript
 const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
@@ -478,9 +480,9 @@ const cacheReadMiddleware: MiddlewareFunction = async (ctx, next) => {
 };
 ```
 
-**Gắn thẻ lỗi cho Sentry** (đăng ký ở giai đoạn `ERROR` và kiểm tra
-trực tiếp `ctx.error` — lỗi transport được truyền qua `ctx.error`, không
-bị ném bởi `next()`):
+**Gắn thẻ lỗi cho Sentry** (đăng ký ở giai đoạn `ERROR` và kiểm tra trực tiếp
+`ctx.error` — lỗi transport được chuyển qua `ctx.error`, không bị
+ném bởi `next()`):
 
 ```typescript
 import { MiddlewareStage } from '@omnitron-dev/netron-browser';
@@ -500,8 +502,8 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-**Giới hạn cho các service/method cụ thể** thông qua cấu hình (`methods` khớp với
-tên method thuần túy `ctx.method`, không phải `service.method`):
+**Giới hạn cho các service/method cụ thể** qua cấu hình (`methods` khớp với
+tên method trần `ctx.method`, không phải `service.method`):
 
 ```typescript
 client.use(myMiddleware, {
@@ -510,39 +512,40 @@ client.use(myMiddleware, {
 });
 ```
 
-## Quy tắc thứ tự thực thi {#ordering-rules}
+## Quy tắc thứ tự {#ordering-rules}
 
 Trong một giai đoạn, middleware có `priority` thấp hơn sẽ chạy trước (mặc định là `100`).
-Các middleware ở phạm vi service và method được gộp chung với middleware toàn cục
-và toàn bộ tập hợp sẽ được sắp xếp lại theo mức độ ưu tiên (`priority`). Thứ tự điển hình:
+Các middleware ở phạm vi service và method được gộp chung với middleware
+toàn cục và toàn bộ tập hợp được sắp xếp lại theo độ ưu tiên. Một thứ tự
+điển hình:
 
 | Giai đoạn | Độ ưu tiên | Middleware | Lý do |
-| ----- | -------- | ---------- | --- |
-| pre-request | 10 | Auth | Đính kèm token trước khi truyền tải |
+| --------- | ---------- | ---------- | ----- |
+| pre-request | 10 | Auth | Đính kèm token trước tầng truyền tải |
 | pre-request | 20 | CSRF | Đính kèm header CSRF (chế độ cookie) |
-| pre-request | 30 | Timing (start) | Đánh dấu thời điểm bắt đầu cuộc gọi |
-| pre-request | 50 | Tenant / context | Các thuộc tính yêu cầu khác |
-| post-response | 30 | Logging | Ghi log cuối cùng |
-| post-response | 50 | Timing (record) | Ghi nhận độ trễ |
-| error | 10 | Auth error handler | Làm mới + thử lại khi gặp lỗi 401 |
-| error | 100 | Error transform | Chuẩn hóa lỗi được ném ra |
+| pre-request | 30 | Timing (bắt đầu) | Bao bọc lời gọi |
+| pre-request | 50 | Tenant / ngữ cảnh | Các thuộc tính yêu cầu khác |
+| post-response | 30 | Ghi log | Ghi log cuối cùng |
+| post-response | 50 | Timing (ghi nhận) | Ghi nhận độ trễ |
+| error | 10 | Bộ xử lý lỗi Auth | Làm mới + thử lại khi gặp 401 |
+| error | 100 | Biến đổi lỗi | Chuẩn hóa lỗi được ném ra |
 | error | 200 | Sentry | Báo cáo lỗi, sau đó ném lại |
 
 ## Những tính năng không phải middleware {#not-middleware}
 
-Một số tính năng *trông giống* middleware lại được cấu hình
-ở nơi khác trong package này — đừng tìm các factory middleware
+Một số tính năng *trông có vẻ* giống middleware thực chất được cấu hình
+ở nơi khác trong package này — đừng tìm các middleware factory
 cho chúng.
 
 ### Thử lại (Retry) — một tùy chọn của `HttpClient` {#retry--an-httpclient-option}
 
-Cơ chế thử lại yêu cầu (request retry) **không phải** là middleware. Đây là một tùy chọn
-tích hợp sẵn của `HttpClient`: thiết lập `retry: true` và `maxRetries`, đồng thời đánh dấu mỗi
-lời gọi có thể thử lại bằng `{ idempotent: true }` (`HttpClient` không bao giờ tự động thử lại một
-lời gọi không có tính idempotent). `HttpClient` **chỉ thử lại các lỗi `fetch()` ở tầng mạng**
-với chiến lược exponential backoff (`Math.min(2 ** attempt * 1000, 30_000)` ms);
+Cơ chế thử lại yêu cầu **không phải** là middleware. Đây là một tùy chọn
+tích hợp sẵn của `HttpClient`: đặt `retry: true` và `maxRetries`, đồng thời đánh dấu
+mỗi lời gọi có thể thử lại bằng `{ idempotent: true }` (`HttpClient` không bao giờ tự động
+thử lại một lời gọi không mang tính lũy đẳng). `HttpClient` chỉ thử lại **các lỗi
+`fetch()` ở tầng mạng** theo cơ chế exponential backoff (`Math.min(2 ** attempt * 1000, 30_000)` ms);
 nó không thử lại các phản hồi HTTP `429`/`503` hay đọc `retryAfterMs`. Để
-thử lại theo mã trạng thái `429`/`503` và áp dụng ngưỡng tối thiểu `Retry-After` (`retryAfterMs`), hãy sử dụng
+thử lại dựa trên mã trạng thái `429`/`503` và áp dụng ngưỡng tối thiểu từ `Retry-After` (`retryAfterMs`), hãy sử dụng
 giao diện HTTP dạng fluent (`RetryManager` / `.retry({ ... })`) bên dưới.
 
 ```typescript
@@ -556,46 +559,46 @@ const client = new HttpClient({
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Xem [Trình khách trình duyệt (Browser client)](./browser.md) để biết đầy đủ các tùy chọn của client.
+Xem [Client trình duyệt](./browser.md) để biết đầy đủ các tùy chọn của client.
 
-### Ngắt mạch (Circuit-breaking) & bộ nhớ đệm (Caching) — giao diện HTTP dạng fluent {#circuit-breaking--caching--the-fluent-http-interface}
+### Ngắt mạch (Circuit-breaking) & bộ nhớ đệm (caching) — giao diện HTTP dạng fluent {#circuit-breaking--caching--the-fluent-http-interface}
 
-Cơ chế ngắt mạch và lưu bộ nhớ đệm phản hồi nằm trong **giao diện
-HTTP dạng fluent nâng cao** (`HttpRemotePeer` / `FluentInterface`,
-cùng bề mặt API với `@omnitron-dev/netron-http-core`), chứ không nằm trong
-pipeline middleware:
+Cơ chế ngắt mạch và lưu bộ nhớ đệm phản hồi nằm trong **giao diện HTTP dạng
+fluent nâng cao** (`HttpRemotePeer` / `FluentInterface`,
+cùng bề mặt API với `@omnitron-dev/netron-http-core`), không nằm trong
+pipeline của middleware:
 
-- **Lưu bộ nhớ đệm (Caching)** — `HttpCacheManager`, `CacheOptions` (và
+- **Bộ nhớ đệm (Caching)** — `HttpCacheManager`, `CacheOptions` (và
   fluent builder `.cache({ ... })` cho từng lời gọi).
 - **Ngắt mạch (Circuit breaking)** — `CircuitBreakerOptions`.
 - **Thử lại dạng fluent (Fluent retry)** — `RetryOptions` với trường `attempts`
-  (ví dụ `.retry({ attempts: 3 })`). Lưu ý rằng trường `attempts` này là
+  (ví dụ: `.retry({ attempts: 3 })`). Lưu ý trường `attempts` này là
   tùy chọn thử lại của giao diện *fluent* — nó không liên quan đến các tùy chọn
-  `retry`/`maxRetries` của `HttpClient` ở trên, và cũng không có
-  retry middleware nào.
+  `retry`/`maxRetries` của `HttpClient` ở trên, và cũng
+  không có retry middleware nào.
 
-Các thành phần này được export từ thư mục gốc của package để phục vụ mục đích sử dụng nâng cao
+Các thành phần này được export từ thư mục gốc của package cho mục đích sử dụng nâng cao
 (`HttpCacheManager`, `RetryManager`, `FluentInterface`,
-`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Chúng được
-tài liệu hóa cùng với giao diện fluent, không phải ở đây.
+`CircuitBreakerOptions`, `CacheOptions`, `RetryOptions`). Tài liệu về chúng
+nằm cùng với phần giao diện fluent, không trình bày tại đây.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Luôn luôn `await next()`.** Gọi kiểu fire-and-forget sẽ phá vỡ thứ tự thực thi và
+- **Luôn `await next()`.** Gọi kiểu fire-and-forget sẽ phá vỡ thứ tự thực thi và
   làm mất phản hồi/lỗi.
 - **Khởi tạo `ctx.request.headers` trước khi ghi.** Cả hai đều có thể là
   `undefined` (`ctx.request ??= {}; ctx.request.headers ??= {}`).
 - **Quan sát `ctx.error` trong `MiddlewareStage.ERROR` mà không kỳ vọng thay thế lỗi.**
-  `HttpClient` và `WebSocketClient` sẽ loại bỏ các lỗi bị ném ra bởi middleware `ERROR`
-  và ném lại lỗi truyền tải gốc sau khi giai đoạn này hoàn tất.
-- **Đặt tên cho middleware của bạn.** `config.name` sẽ hiển thị trong
+  `HttpClient` và `WebSocketClient` sẽ bỏ qua các lỗi được ném ra bởi middleware `ERROR`
+  và ném lại lỗi truyền tải ban đầu sau khi giai đoạn này hoàn tất.
+- **Đặt tên cho middleware của bạn.** `config.name` sẽ xuất hiện trong các
   chỉ số theo từng middleware của pipeline (`getMetrics()`).
 - **Không ghi log payload trong môi trường production.** Hãy tắt `logRequestPayload`,
   hoặc sử dụng `skipServices` / `skipMethods` cho các lời gọi nhạy cảm.
 
 ## Xem thêm {#see-also}
 
-- [Trình khách trình duyệt (Browser client)](./browser.md) — các tùy chọn của `HttpClient` bao gồm `retry` / `maxRetries`
-- [Xác thực (Auth)](./auth.md) — `AuthenticationClient`, phương thức truyền tải token, chế độ cookie
-- [Xử lý lỗi (Error handling)](./errors.md) — các loại lỗi và mã lỗi
-- [Lớp truyền tải (Transports)](./transports.md) — những gì middleware bao bọc
+- [Client trình duyệt](./browser.md) — các tùy chọn `HttpClient` bao gồm `retry` / `maxRetries`
+- [Xác thực](./auth.md) — `AuthenticationClient`, các phương thức truyền tải token, chế độ cookie
+- [Xử lý lỗi](./errors.md) — các loại lỗi và mã lỗi
+- [Tầng truyền tải](./transports.md) — những gì middleware bao bọc

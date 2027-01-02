@@ -3,65 +3,65 @@ sidebar_position: 4
 id: "id/titan/best-practices/performance"
 slug: "/id/docs/titan/best-practices/performance"
 title: "Performa"
-description: "Di mana aplikasi Titan mendapatkan atau kehilangan latensi dan throughput."
+description: "Di mana aplikasi Titan memperoleh atau kehilangan latensi dan throughput."
 locale: "id"
 canonicalId: "titan/best-practices/performance"
-canonicalSha256: "9e8bf9f14f02c829"
+canonicalSha256: "aa17cdc578ce6dee"
 ---
 
 # Performa {#performance}
 
-Biaya framework Titan sangat kecil. Sebagian besar masalah performa berada di kode atau dependensi Anda. Halaman ini membahas kontribusi framework — dan apa yang menjadi tanggung jawab Anda.
+Biaya framework Titan tergolong kecil. Sebagian besar masalah performa berasal dari kode Anda atau dependensi Anda. Halaman ini membahas apa yang menjadi kontribusi framework — dan apa yang menjadi tanggung jawab Anda.
 
 ## Di mana framework menghabiskan waktu {#where-the-framework-spends-time}
 
-Per panggilan Netron, framework menambahkan:
+Untuk setiap panggilan Netron, framework menambahkan:
 
-| Tahap                               | Biaya umum        |
-| ----------------------------------- | ----------------- |
-| Penerimaan transport + decode       | 5–15 µs           |
-| Lookup deskriptor layanan           | <1 µs             |
-| Validasi (skema umum)               | 1–5 µs            |
-| Dispatch metode                     | <1 µs             |
-| Encode hasil + pengiriman transport | 5–15 µs           |
+| Langkah                        | Biaya tipikal     |
+| ------------------------------ | ----------------- |
+| Penerimaan transport + dekode  | 5–15 µs           |
+| Pencarian deskriptor layanan   | <1 µs             |
+| Validasi (skema tipikal)       | 1–5 µs            |
+| Pengiriman metode (dispatch)   | <1 µs             |
+| Enkode hasil + kirim transport | 5–15 µs           |
 
-Total overhead framework per panggilan: sekitar 15–40 µs.
+Total overhead framework per panggilan: kira-kira 15–40 µs.
 
-Untuk metode yang melakukan satu kueri basis data, basis data adalah bottleneck-nya — overhead framework tidak terlihat. Untuk metode yang tidak melakukan apa pun (pemeriksaan kesehatan), overhead framework mendominasi. Jangan mengoptimalkan lapisan yang salah.
+Untuk metode yang menjalankan satu kueri basis data, basis datalah yang menjadi bottleneck — overhead framework tidak akan terasa. Untuk metode yang tidak melakukan apa pun (misalnya pemeriksaan kesehatan), overhead framework yang mendominasi. Jangan mengoptimalkan lapisan yang salah.
 
-## Apa yang menjadi tanggung jawab Anda {#whats-on-you}
+## Yang menjadi tanggung jawab Anda {#whats-on-you}
 
 ### Kueri basis data {#database-queries}
 
-Masalah performa yang paling umum. Pola-polanya:
+Masalah performa yang paling sering ditemui. Polanya antara lain:
 
-- **N+1.** Memuat daftar lalu satu kueri per item. Gunakan join atau pemuatan batch.
-- **Indeks yang hilang.** Kueri lambat pada tabel besar. Lakukan profiling dan tambahkan indeks untuk hot path.
-- **Over-fetching.** SELECT * pada tabel lebar ketika Anda hanya membutuhkan tiga kolom. Lakukan proyeksi kolom secara eksplisit.
+- **N+1.** Memuat sebuah daftar lalu menjalankan satu kueri untuk setiap item. Gunakan join atau batch load.
+- **Indeks yang hilang.** Kueri lambat pada tabel besar. Lakukan profiling dan tambahkan indeks untuk jalur panas (hot path).
+- **Over-fetching.** Melakukan SELECT * pada tabel lebar padahal Anda hanya memerlukan tiga kolom. Lakukan proyeksi kolom secara eksplisit.
 
-Framework tidak membantu di sini. `titan-database` mengekspos Kysely; tulislah kueri yang efisien.
+Framework tidak membantu di bagian ini. `titan-database` mengekspos Kysely; tulislah kueri yang efisien.
 
 ### Overhead validasi {#validation-overhead}
 
-Validator yang telah dikompilasi sebelumnya memang cepat (1–5 µs), tetapi tidak gratis. Untuk hot path yang sangat padat:
+Validator yang dikompilasi sebelumnya memang cepat (1–5 µs), tetapi tidak gratis. Untuk jalur yang sangat padat:
 
 - Jaga agar skema tetap kecil.
 - Hindari refinement yang mahal (`z.string().refine(asyncCheck)`).
-- Untuk panggilan internal yang tepercaya, lewati `@Validate` (TypeScript sudah menegakkan tipenya).
+- Untuk panggilan internal yang tepercaya, lewati `@Validate` (TypeScript sudah menegakkan tipe data).
 
-### Logging {#logging}
+### Pencatatan log {#logging}
 
-Setiap baris log memerlukan biaya:
+Setiap baris log membutuhkan biaya:
 
-- ~1 µs untuk memformat (dengan pino).
-- ~5–10 µs untuk menulis ke transport.
-- Lebih banyak lagi jika ada processor yang berjalan.
+- ~1 µs untuk pemformatan (dengan pino).
+- ~5–10 µs untuk penulisan ke transport.
+- Lebih lama lagi jika ada prosesor yang berjalan.
 
-Dalam loop yang rapat, 1000 baris log/detik masih baik-baik saja; 1 juta tidak. Naikkan level logging di dalam loop ke `trace` (nonaktif di produksi) atau lakukan sampling.
+Dalam loop yang ketat, 1.000 baris log per detik masih wajar; 1 juta tidak. Naikkan level logging loop ke `trace` (nonaktif di produksi) atau gunakan sampling.
 
-### Cache {#cache}
+### Penggunaan cache {#cache}
 
-Keuntungan terbesar bagi layanan yang banyak membaca data (read-heavy). `titan-cache` dengan tier LRU:
+Keuntungan tunggal terbesar untuk layanan yang dominan pembacaan (read-heavy). `titan-cache` dengan tingkat LRU:
 
 ```typescript
 @Public()
@@ -69,19 +69,19 @@ Keuntungan terbesar bagi layanan yang banyak membaca data (read-heavy). `titan-c
 async findById(id: string) { /* … */ }
 ```
 
-`@Cacheable` menerima `ttl` dalam **detik** (bukan milidetik) dan `keyGenerator` untuk kunci cache. Tingkat cache hit 95% memangkas beban basis data Anda sebesar 20×. Sangat sepadan dengan pengaturannya.
+`@Cacheable` menerima `ttl` dalam **detik** (bukan milidetik) dan `keyGenerator` untuk kunci cache. Tingkat cache hit 95% memangkas beban basis data Anda hingga 20×. Sebanding dengan usaha penyiapannya.
 
 ## Pengukuran {#measuring}
 
-Anda tidak bisa mengoptimalkan apa yang tidak Anda ukur.
+Anda tidak dapat mengoptimalkan apa yang tidak Anda ukur.
 
 ### Latensi per metode {#per-method-latency}
 
-`titan-metrics` memancarkan histogram `rpc_request_duration_seconds` per metode secara default (diberi label `method`). Perhatikan p99 / p99.9 — nilai rata-rata menyembunyikan perilaku ekor (tail behaviour).
+Ketika sebuah metode layanan diberi anotasi `@TrackMetrics` dari `@omnitron-dev/titan-metrics`, `titan-metrics` memancarkan histogram `rpc_request_duration_seconds` (berlabel `method`) bersama `rpc_requests_total`. Perhatikan p99 / p99.9 — nilai rata-rata menyembunyikan perilaku ekor (tail behaviour).
 
 ### Profiling per panggilan {#per-call-profiling}
 
-Untuk metode spesifik yang lambat, bungkus sub-operasi ke dalam child span sehingga konteks trace tersebar ke masing-masing sub-operasi:
+Untuk metode spesifik yang lambat, bungkus sub-operasi ke dalam child span agar konteks trace diteruskan ke masing-masing sub-operasi:
 
 ```typescript
 import { startSpan, withTrace } from '@omnitron-dev/titan/tracing';
@@ -94,7 +94,7 @@ async findById(id: string) {
 }
 ```
 
-`startSpan(parent?)` mengembalikan `TraceContext` anak; `withTrace` memasangnya untuk pekerjaan yang dibungkus. Lapisan tracing Titan hanya bersifat propagasi — pencatatan waktu dan ekspor span berasal dari lapisan telemetri (modul relay atau sink OTel) yang dilapisi di atasnya, yang menunjukkan ke mana waktu dihabiskan.
+`startSpan(parent?)` mengembalikan child `TraceContext`; `withTrace` memasangnya untuk pekerjaan yang dibungkus. Lapisan tracing Titan hanya bersifat propagasi — pengukuran waktu span dan ekspor berasal dari lapisan telemetri (modul relay atau OTel sink) yang berada di atasnya, yang akan menunjukkan ke mana waktu dihabiskan.
 
 ### Profiling tingkat proses {#process-level-profiling}
 
@@ -104,30 +104,30 @@ Node.js memiliki profiling CPU bawaan:
 node --prof src/main.js
 ```
 
-Gunakan untuk menemukan fungsi yang paling sibuk di seluruh aplikasi. Kombinasikan dengan `--prof-process` untuk output yang mudah dibaca manusia.
+Gunakan untuk menemukan fungsi panas (hot function) di seluruh aplikasi. Kombinasikan dengan `--prof-process` untuk keluaran yang mudah dibaca manusia.
 
 Untuk profiling yang aman di produksi, gunakan `clinic.js` atau `0x`.
 
 ## Penskalaan vertikal vs horizontal {#scaling-vertically-vs-horizontally}
 
-Satu aplikasi Titan dapat dengan nyaman menangani beberapa ribu panggilan/detik pada mesin spesifikasi standar. Ketika Anda membutuhkan lebih banyak:
+Satu aplikasi Titan dapat menangani beberapa ribu panggilan per detik dengan nyaman pada mesin berspesifikasi sedang. Saat Anda membutuhkan lebih banyak kapasitas:
 
-- **Vertikal.** Mesin yang lebih besar, lebih banyak worker melalui `titan-pm`.
-- **Horizontal.** Lebih banyak instans di belakang load balancer.
+- **Secara vertikal.** Mesin yang lebih besar, lebih banyak worker melalui `titan-pm`.
+- **Secara horizontal.** Lebih banyak instans di belakang load balancer.
 
-Keduanya baik-baik saja. Framework ini bersifat stateless secara default (singleton menyimpan infrastruktur, bukan state permintaan); penskalaan horizontal adalah jalur yang mudah.
+Keduanya tidak masalah. Framework bersifat stateless secara bawaan (singleton menyimpan infrastruktur, bukan state permintaan); penskalaan horizontal adalah jalur yang paling mudah.
 
 ## Anti-pola {#anti-patterns}
 
 - **Optimasi prematur.** Jangan menyetel apa yang belum Anda ukur.
-- **Meng-cache segalanya.** Menambah kompleksitas dan bug invalidasi cache. Cache hot path saja.
-- **Threading di dalam Node.** Gunakan worker thread melalui `titan-pm` untuk pekerjaan yang benar-benar CPU-bound. Jangan gunakan `Worker` mentah di dalam kode layanan.
-- **Satu state Singleton raksasa.** Cache 1 GB di dalam singleton berarti heap 1 GB. Gunakan cache eksternal (tier Redis) atau LRU yang dibatasi.
+- **Meng-cache segalanya.** Menambah kompleksitas dan bug invalidasi cache. Cache hanya pada jalur panas.
+- **Threading di dalam Node.** Gunakan worker thread melalui `titan-pm` untuk pekerjaan yang benar-benar terikat CPU (CPU-bound). Jangan gunakan `Worker` mentah di kode layanan.
+- **Satu state Singleton raksasa.** Cache 1 GB di dalam singleton berarti heap sebesar 1 GB. Gunakan cache eksternal (tingkat Redis) atau LRU yang dibatasi ukurannya.
 
 ## Baca juga {#read-also}
 
 - [titan-cache](../modules/cache) — strategi caching.
-- [titan-pm](../modules/pm) — pool worker untuk pekerjaan CPU.
+- [titan-pm](../modules/pm) — worker pool untuk pekerjaan CPU.
 - [Ketahanan / Timeout](../resilience/timeout.md) — panggilan eksternal yang dibatasi.
 
-[Praktik terbaik](/id/docs/titan/best-practices) mengelompokkan panduan mengenai struktur layanan, error, observabilitas, dan performa.
+[Praktik terbaik](/id/docs/titan/best-practices) mengelompokkan panduan mengenai struktur layanan, kesalahan, observabilitas, dan performa.

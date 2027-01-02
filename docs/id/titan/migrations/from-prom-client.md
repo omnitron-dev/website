@@ -6,12 +6,12 @@ title: "Dari prom-client"
 description: "Mengganti prom-client dengan titan-metrics."
 locale: "id"
 canonicalId: "titan/migrations/from-prom-client"
-canonicalSha256: "2badd730beea2436"
+canonicalSha256: "db60f09de1f44c62"
 ---
 
 # Dari prom-client {#from-prom-client}
 
-Panduan ini ditujukan bagi aplikasi yang sudah menggunakan `prom-client` dan menginginkan instrumentasi dalam proses Titan serta penyimpanan deret waktu (*time-series*). `titan-metrics` memiliki registri sendiri; ia bukan pembungkus di sekitar `prom-client` maupun implementasi pengganti langsung (*drop-in*) dari API-nya. Eksposisi teks bersifat opsional. Periksa nama metrik, satuan, batas *bucket*, label, dan semantik *counter* sebelum mengubah dasbor yang ada.
+Panduan ini ditujukan untuk aplikasi yang sudah menggunakan `prom-client` dan menginginkan instrumentasi dalam proses serta penyimpanan *time-series* dari Titan. `titan-metrics` memiliki registri sendiri; modul ini bukan pembungkus (*wrapper*) di sekitar `prom-client` ataupun implementasi pengganti langsung (*drop-in*) dari API-nya. Eksposisi teks bersifat opsional. Periksa nama metrik, satuan, batas *bucket*, label, dan semantik *counter* sebelum mengubah dasbor yang sudah ada.
 
 ## Sekilas {#at-a-glance}
 
@@ -22,8 +22,8 @@ Panduan ini ditujukan bagi aplikasi yang sudah menggunakan `prom-client` dan men
 | `new Gauge(...)`                          | `metrics.recordTyped('gauge', name, labels, v)` |
 | `new Histogram({ buckets })`              | `metrics.recordTyped('histogram', name, labels, v)` |
 | `register.metrics()`                      | `metrics.getPrometheusText()`                  |
-| `collectDefaultMetrics()`                 | `collection: { process: true }` (kumpulan metrik berbeda) |
-| Registri kustom per aplikasi              | `appName` kolektor; label `app` eksplisit pada sampel kustom |
+| `collectDefaultMetrics()`                 | `collection: { process: true }` (set metrik berbeda) |
+| Registri kustom per aplikasi              | Collector `appName`; label `app` eksplisit pada sampel kustom |
 | (tanpa penyimpanan bawaan)                | Memori secara default; adaptor SQL + koneksi + skema untuk persistensi |
 | (pembersihan manual)                      | `retention: { maxAge: '7d' }` (otomatis)       |
 | (rute eksposisi manual)                   | Rute HTTP aplikasi; Netron RPC adalah protokol yang berbeda |
@@ -69,8 +69,8 @@ app.get('/metrics', async (_req, res) => {
 });
 ```
 
-Contoh Titan mencatat *counter* secara eksplisit. Untuk pengukuran waktu metode, gunakan
-`recordTyped('histogram', ...)` di sekitar operasi yang durasinya Anda perlukan:
+Contoh Titan mencatat *counter* secara eksplisit. Untuk pengukuran waktu metode,
+gunakan `recordTyped('histogram', ...)` di sekitar operasi yang durasinya Anda butuhkan:
 
 ```typescript
 // titan-metrics
@@ -111,11 +111,11 @@ class AppModule {}
 :::note
 `@Metrics()` hanya mencatat setelah instans ditautkan ke
 `MetricsService` melalui `attachMetricsService(instance, service)` —
-`forRoot()` tidak melakukan ini untuk Anda. Jalur imperatif `recordTyped`
-(menggunakan layanan yang diinjeksi) bekerja tanpa penautan tambahan.
+`forRoot()` tidak melakukannya untuk Anda. Jalur imperatif `recordTyped`
+(menggunakan layanan yang diinjeksikan) bekerja tanpa konfigurasi tambahan.
 :::
 
-Jika Anda memerlukan teks Prometheus mentah:
+Jika Anda membutuhkan teks Prometheus mentah:
 
 ```typescript
 const text = await metrics.getPrometheusText();
@@ -124,13 +124,13 @@ const text = await metrics.getPrometheusText();
 
 ## Migrasi langkah demi langkah {#step-by-step-migration}
 
-### 1. Pasang modul, pertahankan `prom-client` untuk saat ini {#1-install-the-module-keep-prom-client-for-now}
+### 1. Pasang modul, pertahankan `prom-client` untuk sementara {#1-install-the-module-keep-prom-client-for-now}
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
 ```
 
-Jangan hapus instalasi `prom-client` dulu — Anda akan memutusnya di bagian paling akhir.
+Jangan hapus pemasangan `prom-client` dulu — Anda akan menghapusnya paling akhir.
 
 ### 2. Jalankan modul {#2-boot-the-module}
 
@@ -143,13 +143,13 @@ TitanMetricsModule.forRoot({
 ```
 
 `collection.process: true` menggantikan `collectDefaultMetrics()` —
-RSS, heap, CPU, uptime. (*Event-loop lag* tidak tersedia secara bawaan; daftarkan
-*gauge* Anda sendiri jika Anda memerlukannya.)
+RSS, heap, CPU, dan uptime. (*Event-loop lag* tidak tersedia secara bawaan; daftarkan
+*gauge* sendiri jika Anda membutuhkannya.)
 
-### 3. Migrasikan satu metrik dalam satu waktu {#3-migrate-one-metric-at-a-time}
+### 3. Migrasikan satu metrik pada satu waktu {#3-migrate-one-metric-at-a-time}
 
-Untuk setiap *counter* / *gauge* / *histogram* yang ada, tulis padanan
-Titan-nya:
+Untuk setiap *counter* / *gauge* / *histogram* yang ada, tulis padanannya
+di Titan:
 
 ```typescript
 // Before
@@ -164,10 +164,10 @@ userCreated.inc({ source: 'web' });
 metrics.recordTyped('counter', 'users_created_total', { app: 'my-service', source: 'web' }, 1);
 ```
 
-`recordTyped` adalah API kanonik — ia menjaga registri Prometheus
-dan antrean riwayat dalam satu pemanggilan. Riwayat dapat dikueri setelah *flush*;
-label `app` kustom harus eksplisit. Riwayat *counter* berisi observasi yang
-diberikan, bukan nilai kumulatif dari registri.
+`recordTyped` adalah API kanonis — API ini menjaga registri Prometheus
+dan antrean riwayat dalam satu pemanggilan. Riwayat dapat di-query setelah *flush*;
+label `app` kustom harus bersifat eksplisit. Riwayat *counter* berisi observasi yang dikirimkan,
+bukan nilai kumulatif dari registri.
 
 ### 4. Migrasikan rute eksposisi {#4-migrate-the-exposition-route}
 
@@ -190,7 +190,7 @@ app.get('/metrics', async (_req, res) => {
 
 ### 5. Hapus `prom-client` {#5-drop-prom-client}
 
-Setelah semua `Counter` / `Gauge` / `Histogram` tidak ada lagi:
+Setelah semua `Counter` / `Gauge` / `Histogram` dihapus:
 
 ```bash
 pnpm remove prom-client
@@ -204,7 +204,7 @@ persis seperti yang Anda daftarkan. Nama metrik Prometheus hanya boleh
 berisi `[a-zA-Z0-9_:]`, sehingga nama bertitik seperti `users.created.total`
 akan dikeluarkan apa adanya dan menghasilkan eksposisi yang **tidak valid**.
 
-Gunakan `snake_case` di tempat pemanggilan (*call site*):
+Gunakan `snake_case` di lokasi pemanggilan:
 
 | Apa yang Anda catat      | Eksposisi Prometheus        |
 | ------------------------ | --------------------------- |
@@ -213,42 +213,44 @@ Gunakan `snake_case` di tempat pemanggilan (*call site*):
 | `orders_processed_total` | `orders_processed_total`    |
 
 Kolektor bawaan sudah mengikuti aturan ini (`rpc_requests_total`,
-`heap_used_bytes`, …); samakan agar metrik kustom Anda ter-*scrape* dengan bersih.
+`heap_used_bytes`, …); ikuti pola tersebut agar metrik kustom Anda dapat di-scrape dengan bersih.
 
 ## Label {#labels}
 
 Saran yang sama seperti `prom-client`: jaga kardinalitas label tetap kecil.
 
 - **Baik:** `tier`, `region`, `status`, `route`, `version`.
-- **Buruk:** `userId`, `requestId`, `email` — setiap nilai menciptakan
-  deret waktu baru.
+- **Buruk:** `userId`, `requestId`, `email` — setiap nilai akan membuat
+  *time series* baru.
 
-`titan-metrics` akan menerima label berkardinalitas tinggi tanpa masalah dan
-backend penyimpanan Anda akan penuh. Kedisiplinan berada di tempat pemanggilan.
+`titan-metrics` akan menerima label dengan kardinalitas tinggi tanpa menolak dan
+backend penyimpanan Anda akan penuh. Kedisiplinan ada di lokasi
+pemanggilan.
 
 ## Histogram {#histograms}
 
-`prom-client` memungkinkan Anda mengatur *bucket* per *histogram*. Sebaliknya, `titan-metrics`
+`prom-client` memungkinkan Anda mengatur *bucket* per histogram. Sebaliknya, `titan-metrics`
 menerapkan satu set *bucket* **di seluruh registri**: `recordTyped('histogram',
-…)` mencatat terhadap *bucket* yang dikonfigurasi pada registri (set default
-kecuali registri dibuat dengan larik `buckets` kustom) —
+…)` mencatat berdasarkan *bucket* yang dikonfigurasi pada registri (set default
+kecuali registri dibuat dengan array `buckets` kustom) —
 tidak ada argumen *bucket* per pemanggilan.
 
-Lima hingga sepuluh *bucket* biasanya sudah tepat. Setiap *bucket* adalah deret
-waktu terpisah, sehingga *bucket* yang terlalu banyak memiliki biaya nyata.
+Lima hingga sepuluh *bucket* biasanya sudah tepat. Setiap *bucket* merupakan
+*time-series* terpisah, jadi terlalu banyak *bucket* memiliki biaya nyata.
 
-## Metrik default {#default-metrics}
+## Metrik bawaan {#default-metrics}
 
-| `prom-client`                       | `titan-metrics`                            |
-| ----------------------------------- | ------------------------------------------ |
-| `collectDefaultMetrics()`           | `collection: { process: true }`            |
+| `prom-client`                  | `titan-metrics`                            |
+| ------------------------------ | ------------------------------------------ |
+| `collectDefaultMetrics()`      | `collection: { process: true }`            |
 | `collectDefaultMetrics({ register })` | (registri dikelola modul; tidak ada yang perlu diteruskan) |
-| heap / RSS / CPU / uptime           | Disertakan melalui `collection.process`; diambil sampelnya pada `collection.interval` (default 5s). *Event-loop lag* / GC / FD tidak tersedia secara bawaan. |
+| heap / RSS / CPU / uptime      | Disertakan melalui `collection.process`; diambil sampelnya pada `collection.interval` (default 5 detik). *Event-loop lag* / GC / FD tidak tersedia secara bawaan. |
 
-## Persistensi — hal yang tidak dilakukan `prom-client` {#persistence--the-bit-prom-client-doesnt-do}
+## Persistensi — bagian yang tidak dilakukan `prom-client` {#persistence--the-bit-prom-client-doesnt-do}
 
-`titan-metrics` melakukan *flush* sampel ke backend penyimpanan pada irama tetap
-5 detik. Ini membuka kemampuan kueri dari dalam aplikasi Anda:
+`titan-metrics` melakukan *flush* sampel ke backend penyimpanan pada irama yang
+dapat dikonfigurasi melalui `storage.flushInterval` (default `5_000` ms). Hal ini memungkinkan
+kueri dari dalam aplikasi Anda:
 
 ```typescript
 const series = await metrics.querySeries({
@@ -263,30 +265,30 @@ Kasus penggunaan:
 
 - **Konsol operator** tanpa Prometheus.
 - **Logika auto-degradasi** yang membaca metriknya sendiri.
-- **Riwayat SQL bersama** dengan menyediakan `PostgresMetricsStorage` bersama
-  koneksi Kysely dan skema milik aplikasi. `storage.type` bukan merupakan URL
+- **Riwayat SQL bersama** dengan menyediakan `PostgresMetricsStorage` menggunakan
+  koneksi Kysely dan skema milik aplikasi. `storage.type` bukan URL
   atau pengaturan replikasi armada otomatis.
 
-Backend `'memory'` bersifat terbatas dan volatil. Ia tetap mengonsumsi CPU dan memori;
-batas *ring*-nya tidak membatasi kardinalitas label dari registri independen.
+Backend `'memory'` bersifat terbatas dan volatil. Backend ini tetap mengonsumsi CPU dan memori;
+batas *ring*-nya tidak membatasi kardinalitas label pada registri independen.
 
 ## Apa yang berbeda {#whats-different}
 
 - **Registri dan riwayat terpisah.** DI menyediakan layanan untuk modul;
   pemanggil juga dapat membuat instans `MetricsRegistry` independen. `appName`
-  tidak membuat *namespace* registri atau melabeli ulang sampel kustom.
-- **`recordTyped` sebagai pengganti pembangun bertipe (*typed builders*).** Lebih ringkas,
-  lebih sedikit objek yang dideklarasikan sebelumnya, tetapi Anda kehilangan jaminan waktu kompilasi
-  bahwa set label cocok dengan deklarasi.
+  tidak membuat namespace registri atau melabeli ulang sampel kustom.
+- **`recordTyped` sebagai pengganti builder bertipe.** Lebih ringkas,
+  lebih sedikit objek yang perlu dideklarasikan sebelumnya, tetapi Anda kehilangan jaminan
+  waktu kompilasi bahwa set label sesuai dengan deklarasi.
 - **Dekorator `@Metrics()`** menginstrumentasi metode Netron secara otomatis dengan
-  kumpulan tetap `rpc_requests_total` / `rpc_request_duration_seconds` /
-  `rpc_errors_total`. Ia hanya menerima string label metode opsional
-  dan memerlukan `attachMetricsService`. Ia hanya menulis metrik registri,
-  bukan riwayat. `collection.rpc: true` tidak memasang dekorator atau *middleware* ini.
+  set tetap `rpc_requests_total` / `rpc_request_duration_seconds` /
+  `rpc_errors_total`. Dekorator ini hanya menerima string label metode opsional
+  dan memerlukan `attachMetricsService`. Dekorator ini hanya menulis metrik registri,
+  bukan riwayat. `collection.rpc: true` tidak memasang dekorator atau middleware ini.
 
 ## Lihat juga {#see-also}
 
 - [`titan-metrics`](../modules/metrics.mdx) — referensi lengkap
 - [Praktik Terbaik / Observabilitas](../best-practices/observability.md)
 - [`titan-telemetry-relay`](../modules/telemetry-relay.mdx) —
-  pengiriman *store-and-forward* untuk *deployment* luring/edge
+  pengiriman *store-and-forward* untuk deployment offline/edge

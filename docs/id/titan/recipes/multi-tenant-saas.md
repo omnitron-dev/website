@@ -3,43 +3,42 @@ sidebar_position: 6
 id: "id/titan/recipes/multi-tenant-saas"
 slug: "/id/docs/titan/recipes/multi-tenant-saas"
 title: "SaaS Multi-tenant"
-description: "Basis data terisolasi per tenant (RLS), injeksi kontekstual per tenant, pembatasan laju cakupan tenant."
+description: "Database terisolasi per tenant (RLS), injeksi kontekstual per tenant, dan pembatasan laju (rate limit) berbasis tenant."
 locale: "id"
 canonicalId: "titan/recipes/multi-tenant-saas"
-canonicalSha256: "6045c30932867097"
+canonicalSha256: "e1566a15fcddf516"
 ---
 
 # SaaS Multi-tenant {#multi-tenant-saas}
 
 Backend SaaS di mana satu proses melayani banyak tenant dan **tidak
-boleh** membocorkan data di antara mereka. Tiga primitif inti membuat
+boleh** membocorkan data di antara mereka. Tiga primitif penopang utama membuat
 hal ini aman dan ergonomis:
 
-1. **Row-level security pada basis data.** Setiap kueri secara
-   otomatis dibatasi pada tenant saat ini.
-2. **Injeksi kontekstual di dalam kontainer DI.** Token layanan yang
-   sama dapat me-resolve provider per tenant yang berbeda tanpa
-   diketahui oleh kode Anda.
-3. **Pembatasan laju (rate limit) cakupan tenant.** Paket free / pro /
-   enterprise berlaku per tenant, bukan per proses.
+1. **Row-level security pada database.** Setiap kueri
+   secara otomatis dibatasi hanya untuk tenant saat ini.
+2. **Injeksi kontekstual di dalam container DI.** Token
+   layanan yang sama dapat me-resolve provider per tenant yang berbeda
+   tanpa kode Anda perlu mengetahuinya.
+3. **Pembatasan laju (rate limit) berbasis tenant.** Paket free / pro / enterprise
+   berlaku per tenant, bukan per proses.
 
 Resep ini memperluas [tumpukan layanan API](./api-service.md) —
-baca panduan tersebut terlebih dahulu; perbedaan di sini adalah
-pola isolasi tenant yang dilapiskan di atasnya.
+baca panduan tersebut terlebih dahulu; perbedaannya di sini adalah pola
+isolasi tenant yang ditambahkan di atasnya.
 
-## Bentuk arsitektur {#shape}
+## Gambaran Umum {#shape}
 
 - **Identitas → tenant.** JWT membawa `tenantId`; middleware autentikasi
-  mengaturnya pada konteks permintaan.
-- **RLS di setiap kueri.** `@Policy`, `@Filter`, `@Allow`, `@Deny`
+  menetapkannya pada konteks permintaan (request context).
+- **RLS pada setiap kueri.** `@Policy`, `@Filter`, `@Allow`, `@Deny`
   pada repositori membatasi hasil berdasarkan `tenantId`.
-- **Resolusi per tenant.** Token `STORAGE` me-resolve ke S3 untuk
-  tenant enterprise, dan disk lokal untuk paket free — kode yang sama,
-  backend yang berbeda.
-- **Batas berjenjang.** Batas laju setiap tenant mencerminkan paket
-  mereka.
+- **Resolusi per tenant.** Sebuah token `STORAGE` di-resolve ke S3
+  untuk tenant enterprise, dan ke disk lokal untuk paket gratis — kode
+  yang sama, backend yang berbeda.
+- **Batas bertingkat.** Batas laju setiap tenant mencerminkan paket berlangganan mereka.
 - **Kunci cache per tenant.** Kunci cache menyertakan prefiks tenant
-  sehingga pembacaan tidak pernah melintasi batas tenant.
+  sehingga pembacaan tidak pernah melintasi batas antar-tenant.
 
 ## Arsitektur {#architecture}
 
@@ -58,14 +57,14 @@ flowchart LR
   RL --> Redis
 ```
 
-## Mengatur konteks tenant {#setting-the-tenant-context}
+## Menetapkan konteks tenant {#setting-the-tenant-context}
 
-Langkah middleware autentikasi kustom yang, setelah verifikasi JWT,
-menetapkan `tenantId` pada konteks permintaan:
+Langkah middleware autentikasi kustom yang, setelah verifikasi JWT, menyematkan
+`tenantId` ke dalam konteks permintaan:
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -75,75 +74,68 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
 
-Pasang sebagai middleware Netron (atau di adaptor transport Anda),
-sehingga berjalan sebelum setiap metode `@Service`.
+Pasang sebagai middleware Netron (atau di dalam adapter transport Anda), sehingga
+berjalan sebelum setiap metode `@Service`.
 
 ## DI per tenant — provider kontekstual {#per-tenant-di--contextual-providers}
 
-Tujuannya: satu token `STORAGE` me-resolve ke S3 untuk tenant
-enterprise dan disk lokal untuk paket free — kode layanan yang sama,
-backend berbeda, tanpa pernyataan `if` yang bocor ke logika bisnis.
+Tujuannya: satu token `STORAGE` di-resolve ke S3 untuk tenant
+enterprise dan ke disk lokal untuk paket gratis — kode layanan yang sama, backend
+berbeda, tanpa pernyataan `if` yang bocor ke dalam logika bisnis.
 
-`createContextAwareProvider` adalah helper identitas di atas
-antarmuka `ContextAwareProvider` — sebuah objek tunggal dengan
-metode `provide(context)` dan guard opsional `canProvide(context)`
-(`createContextAwareProvider` di `packages/titan/src/nexus/context.ts`).
-**Tidak ada** array `strategies` dan **tidak ada** kunci `factory`;
-percabangan berada di dalam `provide`, dan tenant dibaca dari
-`metadata` konteks resolusi:
+Daftarkan `STORAGE` di Nexus sebagai **`Scope.Request` factory provider**
+yang membaca `USER_TIER` dari konteks berlingkup yang aktif (`Scope.Singleton`
+akan meng-cache backend tenant pertama untuk semua pengguna):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-Tenant masuk ke `context.metadata` karena
-`ContextManager.createResolutionContext` menggabungkan
-`ContextProvider` yang aktif ke dalam `metadata` (sehingga `TENANT_ID`
-yang diatur middleware Anda, ditambah `ContextKeys.Tenant` bawaan,
-terlihat di sana). Kelas `ResolutionStrategy` bawaan (`TenantStrategy`,
-dll.) adalah mekanisme **terpisah** — `ContextManager.selectProvider()`
-menggunakannya untuk memilih di antara *beberapa* provider terdaftar;
-kelas-kelas tersebut tidak diteruskan ke `createContextAwareProvider`.
+> **`createContextAwareProvider` vs provider `Container` Nexus:**
+> `createContextAwareProvider` (dari `@omnitron-dev/titan/nexus`) membangun objek
+> `ContextAwareProvider` (`{ provide(context), canProvide?(context) }`)
+> untuk `ContextManager.selectProvider(...)` dan kelas `ResolutionStrategy`
+> (`TenantStrategy`, dll.), alih-alih diteruskan langsung sebagai definisi provider
+> `Container`. Saat menggunakan `createContextAwareProvider` dengan
+> `ContextManager.createResolutionContext()`, baca `USER_TIER` melalui
+> `getContextManager().getCurrentContext().get(USER_TIER)` (bukan kunci
+> `'tenant'` yang tidak bertipe) dari konteks yang aktif. Lihat
+> [DI / Injeksi Kontekstual](../di/contextual-injection.md) untuk model
+> contextual-provider selengkapnya, `@InjectContext`, dan cara menulis
+> `ResolutionStrategy` kustom.
 
-Resolve `storageProvider` dalam **`Scope.Request`** agar callback
-`provide` berjalan ulang di setiap permintaan (sebuah `Singleton`
-akan meng-cache backend tenant pertama untuk semua orang). Lihat
-[DI / Injeksi Kontekstual](../di/contextual-injection.md) untuk model
-provider kontekstual lengkap, `@InjectContext`, dan cara menulis
-`ResolutionStrategy` kustom.
-
-## RLS di setiap repositori {#rls-on-every-repository}
+## RLS pada setiap repositori {#rls-on-every-repository}
 
 ```typescript
 import { BaseRepository, Repository, Policy, Filter, BypassRLS }
@@ -171,9 +163,9 @@ class OrdersRepository extends BaseRepository<Database, 'orders'> {
 }
 ```
 
-Konteks RLS dibuat dengan `rlsContext.runAsync(...)` (dari
-`@kysera/rls`) di sekitar kueri — pasang dari middleware autentikasi
-Anda sehingga setiap permintaan berjalan di dalam konteks tenant-nya:
+Konteks RLS dibangun dengan `rlsContext.runAsync(...)` (dari
+`@kysera/rls`) di sekitar kueri — hubungkan dari middleware autentikasi Anda agar
+setiap permintaan berjalan di dalam konteks tenant-nya masing-masing:
 
 ```typescript
 import { rlsContext } from '@kysera/rls';
@@ -189,22 +181,35 @@ tenant di dalam konteks RLS yang aktif. `@BypassRLS` adalah jalur keluar
 eksplisit untuk operasi lintas tenant — setiap penggunaannya harus
 diaudit.
 
-> Penegakan RLS memerlukan plugin `rlsPlugin` Kysera untuk aktif pada
+> Penegakan RLS memerlukan plugin Kysera `rlsPlugin` agar aktif pada
 > koneksi (tambahkan ke `kysera.plugins`). Dekorator `@Policy`/`@Filter`/
-> `@Allow`/`@Deny` mendeklarasikan aturan; plugin tersebut yang menegakkannya.
+> `@Allow`/`@Deny` mendeklarasikan aturannya; plugin tersebut yang menegakkannya.
 
-## Kunci cache cakupan tenant {#tenant-scoped-cache-keys}
+## Kunci cache berbasis tenant {#tenant-scoped-cache-keys}
 
 Callback `keyGenerator`/`tags` milik `@Cacheable` menerima **argumen
-metode** (`(...args)`), bukan konteks ambien. Jadi `tenantId` yang
-menjadi prefiks kunci harus dapat dijangkau dari argumen — kontrak
-paling sederhana adalah meneruskannya secara eksplisit:
+metode** (`(...args)`), bukan konteks ambien. Jadi `tenantId` yang menjadi
+prefiks kunci harus dapat dijangkau dari argumen — kontrak paling sederhana
+adalah meneruskannya secara eksplisit:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -226,14 +231,13 @@ class UsersService {
 }
 ```
 
-Kunci cache diberi prefiks `tenantId`; cache hit untuk tenant A
-**tidak dapat** dikembalikan ke tenant B. (Jika Anda lebih suka
-menurunkan tenant dari konteks permintaan alih-alih parameter, baca
-dari `ContextManager` nexus di dalam badan metode dan bangun kunci
-dengan `keyPrefix` + handle cache per panggilan alih-alih
-`keyGenerator`.)
+Kunci cache diawali dengan prefiks `tenantId`; cache hit untuk tenant A
+**tidak dapat** dikembalikan ke tenant B. (Jika Anda lebih suka menurunkan
+tenant dari konteks permintaan alih-alih parameter, baca nilai tersebut dari
+nexus `ContextManager` di dalam isi metode dan bangun kunci dengan
+`keyPrefix` + handle cache per panggilan alih-alih `keyGenerator`.)
 
-## Pembatasan laju berjenjang tenant {#tenant-tier-rate-limits}
+## Pembatasan laju per tingkatan tenant {#tenant-tier-rate-limits}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -248,10 +252,9 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-Di dalam layanan Anda. `@RateLimit` hanya menerima satu objek opsi;
-`keyGenerator` menerima argumen metode (bukan konteks), dan `tier`
-adalah string nama paket. Teruskan tenant (dan paketnya yang sudah
-di-resolve) sebagai argumen:
+Di dalam layanan Anda. `@RateLimit` hanya menerima objek opsi; `keyGenerator`
+menerima argumen metode (bukan konteks), dan `tier` adalah string nama
+tingkatan. Teruskan tenant (beserta tingkatan yang telah di-resolve) sebagai argumen:
 
 ```typescript
 @Public()
@@ -262,48 +265,49 @@ di-resolve) sebagai argumen:
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> Dekorator ini juga membutuhkan limiter yang diinjeksi sebagai
-> `__rateLimitService__` (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) — lihat
-> tumpukan layanan API — jika tidak, ia akan mengizinkan setiap
-> permintaan secara diam-diam.
+> `@RateLimit` memeriksa `this.__rateLimitService__` terlebih dahulu lalu jatuh kembali ke
+> `RateLimitService` ambien yang dipublikasikan oleh `TitanRateLimitModule` (menginjeksi
+> `@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__`
+> membuat dependensi menjadi eksplisit dan wajib dilakukan saat berjalan di luar
+> `TitanRateLimitModule`).
 
-## Catatan penghubungan lintas modul {#cross-module-wiring-notes}
+## Catatan pengkabelan lintas modul {#cross-module-wiring-notes}
 
-| Aspek                            | Detail penghubungan                                                                                  |
+| Aspek                            | Detail pengkabelan                                                                                  |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Propagasi konteks                | Dua konteks berbeda: `ContextManager` nexus (diatur di middleware) memberi masukan ke `ResolutionStrategy` + DI per tenant; konteks autentikasi `@kysera/rls` (diatur melalui `rlsContext.runAsync`) memberi masukan ke aturan RLS `@Filter`/`@Allow`. Kunci cache/rate-limit berasal dari argumen metode |
+| Propagasi konteks                | Dua konteks yang berbeda: nexus `ContextManager` (ditetapkan di middleware) menyuplai `ResolutionStrategy` + DI per tenant; konteks autentikasi `@kysera/rls` (ditetapkan melalui `rlsContext.runAsync`) menyuplai aturan RLS `@Filter`/`@Allow`. Kunci cache/rate-limit berasal dari argumen metode |
 | Bypass RLS                       | `@BypassRLS` bersifat struktural — setiap kasus penggunaan memerlukan justifikasi tertulis; pasangkan dengan log audit |
-| Prefiks kunci cache              | Selalu sertakan tenant ke dalam `keyGenerator` (dari argumen metode) — jangan pernah membuat kunci hanya dengan id mentah |
-| Basis data per tenant (lanjutan) | Untuk isolasi fisik, daftarkan beberapa koneksi bernama (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + provider kontekstual memilih koneksi yang tepat |
-| Kunci pembatasan laju            | Kunci cakupan tenant mencegah satu tenant menghabiskan kuota tenant lain                            |
-| Klaim JWT                        | `tenantId` dan `tier` harus berupa klaim yang ditandatangani pada JWT — tidak boleh dipasok oleh klien |
-| Kemurnian strategi               | `applies`/`select` pada `ResolutionStrategy` (dan `provide` pada provider) harus berupa fungsi murni dari konteks — efek samping membuatnya tidak dapat diuji dan bergantung pada urutan |
+| Prefiks kunci cache              | Selalu sertakan tenant ke dalam `keyGenerator` (dari argumen metode) — jangan pernah menggunakan id mentah sebagai kunci |
+| Database per tenant (lanjutan)   | Untuk isolasi fisik, daftarkan beberapa koneksi bernama (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + provider kontekstual memilih koneksi yang tepat |
+| Kunci rate-limit                 | Kunci berbasis tenant mencegah satu tenant menghabiskan kuota tenant lain                           |
+| Klaim JWT                        | `tenantId` dan `tier` harus berupa klaim bertanda tangan pada JWT — keduanya tidak boleh dipasok oleh klien |
+| Kemurnian strategi               | `applies`/`select` milik `ResolutionStrategy` (serta `provide` milik provider) harus berupa fungsi murni dari konteks — efek samping membuatnya tidak dapat diuji dan bergantung pada urutan eksekusi |
 
 ## Daftar periksa produksi {#production-checklist}
 
-- [ ] **JWT membawa `tenantId` dan `tier` sebagai klaim yang ditandatangani** (bukan dipasok lewat header)
-- [ ] **Setiap repositori memiliki `@Filter` untuk cakupan tenant** ATAU `@BypassRLS` yang dijustifikasi
+- [ ] **JWT membawa `tenantId` dan `tier` sebagai klaim bertanda tangan** (bukan dipasok lewat header)
+- [ ] **Setiap repositori memiliki `@Filter` untuk lingkup tenant** ATAU penggunaan `@BypassRLS` yang terjustifikasi
 - [ ] **Setiap kunci cache menyertakan prefiks tenant** — tanpa pengecualian
-- [ ] **Kunci pembatasan laju menyertakan prefiks tenant** — sama halnya
-- [ ] **`STORAGE` (atau provider kondisional tenant lainnya) di-resolve per permintaan** (cakupan per permintaan) — `Singleton` akan meng-cache instans tenant pertama untuk semua orang
-- [ ] **Kueri lintas tenant (alur admin) diaudit** — setiap pemanggilan `@BypassRLS` dicatat dalam log
+- [ ] **Kunci rate-limit menyertakan prefiks tenant** — aturan yang sama
+- [ ] **`STORAGE` (atau provider bersyarat tenant lainnya) di-resolve per permintaan** (lingkup per permintaan) — `Singleton` akan meng-cache instance tenant pertama untuk semua pengguna
+- [ ] **Kueri lintas tenant (alur admin) diaudit** — setiap pemanggilan `@BypassRLS` dicatat ke log
 - [ ] **Kunci konteks `TENANT_ID` dan `USER_TIER` didefinisikan di satu tempat** dan diimpor di mana-mana — salah ketik pada kunci akan merusak isolasi secara diam-diam
-- [ ] **Uji integrasi mencakup upaya lintas tenant** — pastikan upaya kebocoran mendapatkan hasil kosong, bukan akses
+- [ ] **Pengujian integrasi mencakup upaya lintas tenant** — pastikan upaya kebocoran mendapat hasil kosong, bukan akses
 
 ## Anti-pola khusus multi-tenant {#anti-patterns-specific-to-multi-tenant}
 
-- **Caching tanpa prefiks tenant.** Cache hit untuk tenant A
-  dikembalikan ke tenant B. Mudah terlewat dalam tinjauan kode; tangkap
-  dengan aturan lint yang mewajibkan `keyGenerator` pada `@Cacheable`.
-- **Provider kontekstual `Singleton`.** Instans tenant pertama
+- **Caching tanpa prefiks tenant.** Cache hit untuk tenant A dikembalikan
+  ke tenant B. Mudah terlewat saat peninjauan kode; tangkap dengan aturan lint
+  yang mewajibkan `keyGenerator` pada `@Cacheable`.
+- **Provider kontekstual `Singleton`.** Instance tenant pertama
   di-cache selamanya. Selalu gunakan `Scope.Request`.
-- **Koneksi basis data per tenant tanpa batas pool.** Sebuah pod
-  dengan 100 tenant × pool maks 20 = 2.000 koneksi; Postgres
+- **Koneksi database per tenant tanpa batas pool.** Sebuah pod
+  dengan 100 tenant × pool max 20 = 2_000 koneksi; Postgres
   menolak setelah beberapa ratus koneksi.
-- **`@BypassRLS` tanpa jejak audit.** Gunakan dekorator audit per
-  metode yang mencatat setiap pemanggilan bypass.
+- **`@BypassRLS` tanpa jejak audit.** Gunakan dekorator audit per metode
+  yang mencatat setiap pemanggilan bypass.
 - **`tenantId` dari header.** Mudah dipalsukan. Selalu turunkan dari
-  klaim JWT yang ditandatangani.
+  klaim JWT yang bertanda tangan.
 
 ## Lihat juga {#see-also}
 
@@ -311,4 +315,4 @@ async create(tenantId: string, input: CreateInput) { /* … */ }
 - [DI / Injeksi Kontekstual](../di/contextual-injection.md) — pola yang mendasarinya
 - [`titan-database` RLS](../modules/database.mdx#row-level-security) — `@Policy`, `@Filter`, `@Allow`, `@Deny`, `@BypassRLS`
 - [`titan-cache`](../modules/cache.mdx) — `keyGenerator` untuk kunci per tenant
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — paket berjenjang
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — paket bertingkat

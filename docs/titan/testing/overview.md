@@ -70,8 +70,8 @@ Use the container (and a real `Application`) when:
   right providers?
 - You're testing **lifecycle** — does my `onInit` run after the
   database connects?
-- You're testing **decorators** — does `@Cache` actually short-
-  circuit on a hit?
+- You're testing **decorators** — does `@Cacheable` (from
+  `@omnitron-dev/titan-cache`) actually short-circuit on a hit?
 
 For all of these, see [DI Overrides](./di-overrides.md) and
 [Integration](./integration.md).
@@ -158,4 +158,4 @@ A typical Titan service ends up with:
 If you find yourself writing many integration tests for one service,
 the service is doing too much. Split it.
 
-[Integration tests](./integration.md) exercise a running application over a real transport.
+[Integration tests](./integration.md) boot a real `Application` with fake infrastructure and exercise services through the container.

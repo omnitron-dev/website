@@ -115,22 +115,30 @@ refusal.
 
 ## Routed `useService` {#routed-useservice}
 
-When you use the routed form, the router resolves the backend
-from the service name:
+`useService` targets single-backend `<NetronProvider>` contexts — calling it
+inside `<MultiBackendProvider>` fails because `MultiBackendQueryEngine` does
+not expose `invoke()`. Inside `<MultiBackendProvider>`, use
+`useBackendService(backend, service)` (or `useBackendQuery` /
+`useBackendMutation`) when targeting a specific backend, or obtain a
+router-resolved service proxy from `useMultiBackend().client.service<T>(name)`
+and pass its call to `useQuery` / `useMutation`:
 
 ```tsx
-import { useService } from '@omnitron-dev/netron-react';
+import { useMultiBackend, useQuery } from '@omnitron-dev/netron-react';
 
 function UserCard({ userId }: { userId: string }) {
   // Router sees 'users' → matches the 'users' prefix → 'auth' backend
-  const users = useService<UserService>('users');
-  const { data } = users.getUser.useQuery([userId]);
+  const { client } = useMultiBackend();
+  const users = client.service<UserService>('users');
+  const { data } = useQuery({
+    queryKey: ['users', 'getUser', userId],
+    queryFn: () => users.getUser(userId),
+  });
 }
 ```
 
-The router-based form is recommended — components don't need to
-know which backend a service lives on; the routing config is
-the contract.
+Routing through `client.service<T>()` keeps components decoupled from backend
+names — the routing config remains the contract.
 
 ## Per-backend hooks {#per-backend-hooks}
 
@@ -237,7 +245,7 @@ allowing in-flight calls to finish, start it with `draining: true` or call
   backend is excluded from `getHealthyBackends()` and
   `ServiceRouter.isBackendAvailable()`.
 - Named services are **never** rerouted to another backend.
-- `removeBackend` and `updateBackend` retire the previous pool entry
+- `BackendPool.removeBackend` and `BackendPool.updateBackend` retire the previous pool entry
   immediately before awaiting `destroy()` so held proxies cannot reopen on a
   replacement backend with the same name (`updateBackend` preserves `draining`
   unless `config.draining` is supplied).
@@ -435,8 +443,7 @@ separately for Prism theming and settings.
   propagate.
 - **A catch-all pattern.** There is no glob to write one with,
   and `defaultBackend` already is the fallback.
-- **Hard-coding backend names in components.** Use `useService`
-  (routed) so components stay transport-agnostic.
+- **Calling `useService` inside `MultiBackendProvider` or hard-coding backend names across components.** `useService` is for single-backend `<NetronProvider>` only; inside `<MultiBackendProvider>`, route through `useMultiBackend().client.service<T>(name)` or centralize backend names in domain hooks wrapping `useBackendService`.
 
 ## See also {#see-also}
 

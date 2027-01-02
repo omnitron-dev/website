@@ -2,30 +2,35 @@
 sidebar_position: 4
 id: "tr/frontend/netron/react"
 slug: "/tr/docs/frontend/netron/react"
-title: "netron-react — React Bağlayıcıları"
-description: "Netron RPC için üretim seviyesinde React bağlayıcıları — tip güvenli hook'lar, çoklu arka uç ve kimlik doğrulama."
+title: "netron-react — React Bağlamaları"
+description: "Netron RPC için üretim düzeyinde React bağlamaları — tür güvenli hook'lar, çoklu arka uç desteği ve kimlik doğrulama."
 locale: "tr"
 canonicalId: "frontend/netron/react"
-canonicalSha256: "155383d1bb91806d"
+canonicalSha256: "e114239e381a9887"
 ---
 
-# netron-react — React Bağlayıcıları {#netron-react}
+# netron-react {#netron-react}
 
-`@omnitron-dev/netron-react`, [netron-browser](./browser.md) üzerine kurulu **isteğe bağlı React katmanıdır**. React 18+ / 19 bağlayıcıları sunar: sorgular, mutasyonlar, abonelikler ve sonsuz sorgular için tip güvenli hook'lar; bir sorgu + mutasyon önbelleği; çoklu arka uç (multi-backend) desteği; rota korumaları içeren bir kimlik doğrulama sistemi ve devtools altyapısı.
+`@omnitron-dev/netron-react`, [netron-browser](./browser.md) üzerine kurulu **isteğe bağlı React katmanıdır**. React 18+ / 19 bağlamalarını sunar: sorgular (`query`), mutasyonlar (`mutation`), abonelikler (`subscription`) ve sonsuz sorgular (`infinite query`) için tür güvenli hook'lar; bir sorgu + mutasyon önbelleği; çoklu arka uç desteği; rota korumalı bir kimlik doğrulama sistemi ve geliştirici araçları (devtools) altyapısı içerir.
 
-> **Yalnızca önyüzünüz React kullanıyorsa kurun.** Vue / Svelte / Solid / Angular / Lit / saf JS için doğrudan [`netron-browser`](./browser.md) paketini kullanın ve çağrıları kendi framework'ünüzün reaktivite temel bileşenleriyle sarmalayın.
+> **Yalnızca ön yüzünüz React kullanıyorsa yükleyin.** Vue / Svelte
+> / Solid / Angular / Lit / vanilla JS için doğrudan
+> [`netron-browser`](./browser.md) kullanın ve çağrıları kendi
+> framework'ünüzün reaktivite ilkelleriyle sarmalayın.
 >
-> **`@omnitron-dev/titan/netron` adresindeki sunucu tarafı Netron ile karıştırmayın** — o, Titan framework'ünün bir parçasıdır. Bu paket sunucuyla `netron-browser` üzerinden haberleşir.
+> **`@omnitron-dev/titan/netron` içindeki sunucu tarafı Netron ile karıştırmayın** —
+> o, Titan framework'ünün bir parçasıdır. Bu paket sunucuyu
+> `netron-browser` üzerinden tüketir.
 
-Bir React Server Component uygulamasında Netron istemcisini, sağlayıcıyı (provider) render eden istemci bileşeninin içinde oluşturun. Kök, hook'lar, kimlik doğrulama ve React test giriş noktaları, yayınlanan pakette istemci yönergesini korur. Sunucu tarafındaki kodlar `@omnitron-dev/netron-react/cache` alt yolunu doğrudan içe aktarabilir ve CommonJS tüketicileri de ESM tüketicileriyle aynı `@omnitron-dev/netron-protocol` dışa aktarımlarını (`TitanError`, `ErrorCode`, `isRetryableError`) çözümler.
+Bir React Server Component uygulamasında, Netron istemcisini sağlayıcıyı (provider) render eden istemci bileşeni içinde oluşturun. Kök, hook'lar, kimlik doğrulama ve React test giriş noktaları yayımlanan pakette istemci yönergesini korur. Sunucu tarafı kodu doğrudan `@omnitron-dev/netron-react/cache` içe aktarabilir ve CommonJS tüketicileri ESM tüketicileriyle aynı `@omnitron-dev/netron-protocol` dışa aktarımlarını (`TitanError`, `ErrorCode`, `isRetryableError`) çözümler.
 
-`packages/netron-react/src/` kaynağından doğrulanmıştır (veri katmanı üç sorgu hook'unun tamamında eşdeğer özelliktedir; harici bir veri çekme bağımlılığı yoktur).
+`packages/netron-react/src/` üzerinde doğrulanmıştır (üç sorgu hook'unun tamamında veri katmanı eşdeğerdir; harici bir veri çekme bağımlılığı yoktur).
 
 ```bash
 pnpm add @omnitron-dev/netron-react @omnitron-dev/netron-browser
 ```
 
-`netron-browser`, `netron-react` paketinin doğrudan bağımlılığıdır (`AuthenticationClient` veya aktarım yardımcılarını doğrudan içe aktardığınızda her ikisini de açıkça kurmanız önerilir).
+`netron-browser`, `netron-react`'ın doğrudan bağımlılığıdır (`AuthenticationClient` veya aktarım yardımcılarını doğrudan içe aktardığınızda her ikisini de açıkça yüklemeniz önerilir).
 
 ## Sağlayıcı (Provider) {#provider}
 
@@ -60,37 +65,45 @@ function App() {
 }
 ```
 
-`new NetronReactClient(config)` ve `createNetronClient(config)` fabrika fonksiyonu aynı React istemcisini döndürür. Netron WebSocket dinleyicisine sahip bir uç nokta için `'websocket'` kullanın. Yalnızca React'a özgü `'auto'` varsayılanı sunucuda HTTP'yi başlatır. Tarayıcıda ise HTTP'yi başlatmadan önce WebSocket el sıkışmasını (handshake) tamamlaması gerekir. Bkz. [aktarım seçimi](./transports.md#react-transport-selection).
+`new NetronReactClient(config)` ve `createNetronClient(config)` fabrika fonksiyonu aynı React istemcisini döndürür. Netron WebSocket dinleyicisine sahip bir uç nokta için `'websocket'` kullanın. Yalnızca React'a özgü `'auto'` varsayılanı sunucuda HTTP'yi başlatır. Tarayıcıda ise HTTP'yi başlatmadan önce WebSocket el sıkışmasını (handshake) tamamlamalıdır. Bkz. [aktarım seçimi](./transports.md#react-transport-selection).
 
-> Yapılandırma alan adları birebirdir: `gcTime` değil `cacheTime` kullanılır ve `retry` düz bir sayı **veya** bir `RetryConfig` nesnesi (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`) kabul eder — `maxAttempts` alanı yoktur. `defaults` ise `{ queryOptions: … }` şeklinde değil, düz bir nesnedir.
+> Yapılandırma alan adları birebir aynıdır: `gcTime` değil `cacheTime`
+> kullanılır ve `retry` düz bir sayı **veya** bir `RetryConfig` nesnesi
+> (`{ attempts, initialDelay?, maxDelay?, backoff?, retryCondition? }`)
+> kabul eder — `maxAttempts` alanı yoktur. `defaults`, `{ queryOptions: … }`
+> şeklinde değil, düz bir nesnedir.
 
-## Bir Bakışta Hook'lar {#hooks-at-a-glance}
+## Bir bakışta hook'lar {#hooks-at-a-glance}
 
 | Hook | Biçim | Amaç |
-| ---- | ---- | ---- |
-| `useQuery` | bağımsız veya proxy | Bir servis metodundan önbellekli veri çekme |
-| `useSensitiveQuery` | bağımsız | `pagehide`/gizleme/odak kaybı anında geri çekilen, SSR ve dehidrasyondan hariç tutulan ve geri yüklemeyi tekilleştiren ziyaret kapsamlı özel okuma |
-| `useMutation` | bağımsız veya proxy | Önbellek geçersiz kılma + iyimser güncellemeler içeren mutasyon çağrısı |
-| `useInfiniteQuery` | bağımsız | Sayfalandırılmış / imleç tabanlı sorgular |
-| `useQueries` | bağımsız | Paralel sorgular — aynı anda birden fazla sorgu, isteğe bağlı `combine` |
-| `useSubscription` | bağımsız | React durumuyla senkronize canlı olay aboneliği |
-| `useService` | — | Metot başına `.call` / `.useQuery` / `.useMutation` sunan tipli servis proxy'si |
-| `createServiceHook` | — | Bir servis adıyla önceden bağlanmış `useService` |
+| ---- | ---- | ------- |
+| `useQuery` | tekil veya proxy | Bir servis metodundan önbellekli veri çekme |
+| `useSensitiveQuery` | tekil | `pagehide`/gizleme/odak kaybında geri çekilen, SSR/dehydration dışında tutulan ve geri yüklemeyi tekilleştiren ziyaret kapsamlı gizli okuma |
+| `useMutation` | tekil veya proxy | Geçersiz kılma (invalidation) + iyimser güncellemeler içeren değiştirici çağrı |
+| `useInfiniteQuery` | tekil | Sayfalanmış / imleç (cursor) tabanlı sorgular |
+| `useQueries` | tekil | Paralel sorgular — aynı anda birden fazla sorgu, isteğe bağlı `combine` |
+| `useSubscription` | tekil | React durumuyla senkronize canlı olay aboneliği |
+| `useService` | — | Metot başına `.call` / `.useQuery` / `.useMutation` sunan tür güvenli servis proxy'si |
+| `createServiceHook` | — | Bir servis adıyla önceden bağlanmış (curried) `useService` |
 
-Ayrıca bağlam (context) hook'ları:
+Ek olarak bağlam (context) hook'ları:
 
 | Hook | Amaç |
-| ---- | ---- |
+| ---- | ------- |
 | `useNetronClient` / `useNetronClientSafe` | Bağlamdan ham istemciye erişim |
 | `useNetronConnection` | Reaktif bağlantı durumu |
 | `useDefaults` | Sağlayıcı düzeyindeki varsayılanları okuma |
 | `useHydration` | SSR hidrasyon durumu |
 
-> **Proxy ve bağımsız kullanım.** `useService` proxy'si metot başına `.call`, `.useQuery` ve `.useMutation` sunar. `useInfiniteQuery`, `useQueries` ve `useSubscription` ise **bağımsız hook'lardır** — proxy üzerinde metot olarak bulunmazlar. Bunları doğrudan çağırın ve `queryKey` / `queryFn` (veya `event`) değerlerini kendiniz oluşturun.
+> **Proxy ve tekil (standalone) kullanım.** `useService` proxy'si her metot
+> için `.call`, `.useQuery` ve `.useMutation` sunar.
+> `useInfiniteQuery`, `useQueries` ve `useSubscription` **tekil hook'lardır** —
+> proxy üzerinde metot olarak bulunmazlar. Bunları doğrudan çağırın ve
+> `queryKey` / `queryFn` (veya `event`) değerlerini kendiniz oluşturun.
 
-## `useQuery` — Temel Veri Çekme Hook'u {#usequery--the-workhorse}
+## `useQuery` — temel veri çekme aracı {#usequery--the-workhorse}
 
-Tipli proxy üzerinden (önerilen — konumsal argümanlar dizisi geçin; seçeneklerde `queryKey`/`queryFn` belirtilmez çünkü bunları proxy sağlar):
+Tür güvenli proxy üzerinden (önerilen — konumsal argüman dizisi geçin; `queryKey`/`queryFn` proxy tarafından sağlandığı için seçeneklerde yer almaz):
 
 ```tsx
 import { useService } from '@omnitron-dev/netron-react';
@@ -110,7 +123,7 @@ function UserCard({ userId }: { userId: string }) {
 }
 ```
 
-Bağımsız biçim — `queryKey` + `queryFn` değerlerini kendiniz sağlayın:
+Tekil (standalone) biçim — `queryKey` + `queryFn` değerlerini kendiniz sağlayın:
 
 ```tsx
 import { useQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -122,7 +135,7 @@ const { data } = useQuery<User>({
 });
 ```
 
-Dönen sonuç (`QueryResult<T>`):
+Geri dönen değer (`QueryResult<T>`):
 
 ```typescript
 interface QueryResult<TData, TError = NetronError> {
@@ -146,15 +159,15 @@ interface QueryResult<TData, TError = NetronError> {
 }
 ```
 
-### Kabul Edilen Bir Okumayı Gözlemleme (`QueryRead`) {#observing-an-accepted-read}
+### Kabul edilen bir okumayı gözlemleme (`QueryRead`) {#observing-an-accepted-read}
 
 `useQuery`, `useQueries`, `useInfiniteQuery` ve `useSensitiveQuery`, `QueryRead` (`{ lastReadRevision, isReadConfirmed }`) arayüzünü genişletir:
 
-- `lastReadRevision`, `0` ile başlar ve tüm gözlemciler genelinde kabul edilen her önbellek okuması başına monotonik olarak bir kez artar (yükler veya zaman damgaları eşit olsa bile).
-- `isReadConfirmed` yalnızca görüntülenen değer geçerli anahtar için kabul edilmiş bir okumadan geldiğinde `true` olur: arka plan yenilemesi sırasında ilk hataya kadar `true` kalır ve yeniden deneme geri çekilmesinde (`onBackoff`), yerel önbellek yazımlarında (`set`/`update`), `invalidate` çağrısında, hatalarda, seçim hatalarında, `initialData`/`placeholderData`/`keepPreviousData` kullanımında, hidrate edilmiş SSR anlık görüntülerinde veya geçersiz kılınmış bir sonsuz sorguya sayfa eklendiğinde anında temizlenir.
-- **Pasif devre dışı gözlemciler (`QueryObserverOptions`):** `useQuery` ve `useQueries`, RPC işi göndermeden ortak bir anahtarı gözlemlemek için `queryFn` **olmadan** `{ queryKey, enabled: false }` kullanımına izin verir (`queryFn` olmadan yapılan `refetch()` çağrısı o anki işlenmiş anlık görüntüyü döndürür).
+- `lastReadRevision` `0` ile başlar ve tüm gözlemciler genelinde kabul edilen her önbellek okumasında (yük verileri veya zaman damgaları eşit olsa bile) monotonik olarak bir kez artar.
+- `isReadConfirmed`, yalnızca görüntülenen değer geçerli anahtar için kabul edilmiş bir okumadan geldiğinde `true` olur: arka plan yenilemesi sırasında ilk hataya kadar `true` kalır; yeniden deneme geri çekilmesinde (`onBackoff`), yerel önbellek yazımlarında (`set`/`update`), `invalidate` çağrısında, hatalarda, seçim hatalarında, `initialData`/`placeholderData`/`keepPreviousData` durumlarında, hidrate edilmiş SSR anlık görüntülerinde veya geçersiz kılınmış bir sonsuz sorguya sayfa eklenmesinde hemen temizlenir.
+- **Pasif devre dışı gözlemciler (`QueryObserverOptions`):** `useQuery` ve `useQueries`, RPC işi göndermeden paylaşılan bir anahtarı gözlemlemek için `queryFn` **olmadan** `{ queryKey, enabled: false }` kullanımına izin verir (`queryFn` olmadan çağrılan `refetch()` mevcut kesinleşmiş anlık görüntüyü döndürür).
 
-### Sorgu Seçenekleri {#query-options}
+### Sorgu seçenekleri {#query-options}
 
 ```tsx
 users.getUser.useQuery([userId], {
@@ -191,15 +204,15 @@ interface RetryConfig {
 }
 ```
 
-Yeniden denemeler varsayılan olarak 3 denemedir ve kesin üst sınır `MAX_RETRIES = 10` ile kısıtlanmıştır. Yeniden deneme şu durumlarda hemen durur: yeniden denenemez hatalarda (`QueryCapacityError` dahil `retryable === false`), iptal/durdurma hatalarında, kimlik doğrulama hatalarında veya yeniden denenemez HTTP durumlarında (`ErrorCode.TOO_EARLY` ve yeniden denenebilir kodlar hariç). Sunucu bir yeniden deneme penceresi (`retryAfterMs` veya `details.retryAfter`) döndürdüğünde `fetchWithRetry`, geri çekilme gecikmesi ile sunucu penceresinden büyük olanına uymak için `@omnitron-dev/netron-protocol` paketinden `retryDelayFloorMs(err)` fonksiyonunu kullanır ve gereken bekleme süresi `maxDelay` veya zamanlayıcı sınırını (`2_147_483_647` ms) aşarsa isteği hemen reddeder. Aralıklı yoklama, bağlanmış gözlemciler arasında `(cache, delay, queryKey)` başına tek bir `setInterval` paylaşır, `fetchStatus === 'fetching'` iken (kuyruğa alınmış okumalar ve yeniden deneme geri çekilme beklemeleri dahil) döngüleri atlar ve `refetchIntervalInBackground: true` ayarlanmadığı sürece gizli sekmelerde duraklatılır.
+Yeniden denemeler varsayılan olarak 3 denemedir ve üst sınırı `MAX_RETRIES = 10` ile sabitlenmiştir. Yeniden denenemeyen hatalarda (`QueryCapacityError` dahil `retryable === false`), iptal/durdurma hatalarında, kimlik doğrulama hatalarında veya yeniden denenemeyen HTTP durum kodlarında (`ErrorCode.TOO_EARLY` ve yeniden denenebilir kodlar hariç) yeniden deneme derhal durur. Bir sunucu yeniden deneme penceresi (`retryAfterMs` veya `details.retryAfter`) döndürdüğünde `fetchWithRetry`, geri çekilme (backoff) gecikmesi ile sunucu penceresinden büyük olanı uygulamak için `@omnitron-dev/netron-protocol` içindeki `retryDelayFloorMs(err)` fonksiyonunu kullanır ve gereken bekleme süresi `maxDelay` değerini veya zamanlayıcı sınırını (`2_147_483_647` ms) aşarsa derhal reddeder. Aralıklı yoklama (interval polling), bağlı gözlemciler arasında `(cache, delay, queryKey)` başına tek bir `setInterval` paylaşır, `fetchStatus === 'fetching'` iken (kuyruğa alınmış okumalar ve yeniden deneme geri çekilme beklemeleri dahil) tick'leri atlar ve `refetchIntervalInBackground: true` ayarlanmadıkça gizli sekmelerde duraklar.
 
-### Önbellek Anahtarı {#cache-key}
+### Önbellek anahtarı {#cache-key}
 
-Proxy biçiminde anahtar `[service, method, ...args]` şeklindedir. Aynı sorguyu çağıran iki bileşen veriyi paylaşır; tek bir geçersiz kılma ikisini de yeniler. Bağımsız biçimde ise `queryKey` değerini doğrudan siz sağlarsınız.
+Proxy biçiminde anahtar `[service, method, ...args]` şeklindedir. Aynı sorguyu çağıran iki bileşen veriyi paylaşır; tek bir geçersiz kılma (invalidation) her ikisini de yeniler. Tekil biçimde ise `queryKey` değerini doğrudan siz sağlarsınız.
 
 ### `keepPreviousData` {#keeppreviousdata}
 
-`queryKey` değiştiğinde (sayfalama, filtreleme, seçim değiştirme), yükleme durumuna düşüp ekranı boşaltmak yerine yenisi yüklenirken önceki anahtarın verisini göstermeye devam eder. Taşınan bu render `isPreviousData: true` ile işaretlenir:
+`queryKey` değiştiğinde (sayfalama, filtreleme, seçim değiştirme), yeni anahtar yüklenirken yükleme durumuna geçip ekranı boşaltmak yerine önceki anahtarın verisini göstermeye devam edin. Aktarılan render işlemi `isPreviousData: true` ile işaretlenir:
 
 ```tsx
 function UserPager({ id }: { id: string }) {
@@ -216,11 +229,11 @@ function UserPager({ id }: { id: string }) {
 }
 ```
 
-Yeni anahtar çözümlendiğinde `isPreviousData` tekrar `false` olur ve `previousDataRef`, `{ key, data, dataUpdatedAt }` üçlüsünü birbirine bağlayarak anahtar hatası, istemci değişikliği veya önbellekten silme durumunda bayat verinin hemen geri alınmasını sağlar. `useQuery`, `useInfiniteQuery` ve `useQueries` içinde sorgu bazında desteklenir. Hesap veya yetki sınırları geçilirken, yetkisiz bir görünüm yüklenirken önceki kimliğin anlık görüntüsünün gösterilmemesi için `keepPreviousData` seçeneğini devre dışı bırakın (bkz. [Önbellekleme — hesap ve yetki sınırları](./caching.md#account-and-permission-boundaries)).
+Yeni anahtar çözümlendiğinde `isPreviousData` tekrar `false` olur ve `previousDataRef`, `{ key, data, dataUpdatedAt }` bilgilerini birbirine bağlayarak anahtar hatasında, istemci değişikliğinde veya önbellek silinmesinde eski verinin derhal iptal edilmesini sağlar. `useQuery`, `useInfiniteQuery` ve `useQueries` içinde sorgu bazında desteklenir. Hesap veya izin sınırlarını aşarken önceki bir yetkiliye ait anlık görüntünün yetkisiz bir görünüm yüklenirken gösterilmemesi için `keepPreviousData` özelliğini devre dışı bırakın (bkz. [Önbellekleme — hesap ve izin sınırları](./caching.md#account-and-permission-boundaries)).
 
-## `useSensitiveQuery` — Ziyaret Kapsamlı Özel Okumalar {#usesensitivequery}
+## `useSensitiveQuery` — ziyaret kapsamlı gizli okumalar {#usesensitivequery}
 
-Gizli sekmeler, sayfa geçişleri veya erişim değişiklikleri boyunca bellekte kalmaması gereken kimlik bilgilerini, kurtarma kodlarını, cüzdan bakiyelerini veya diğer hassas kayıtları görüntülerken `useSensitiveQuery<TData, TError>(options: SensitiveQueryOptions<TData, TError>)` (`@omnitron-dev/netron-react` ve `@omnitron-dev/netron-react/hooks` üzerinden dışa aktarılır ve `@omnitron-dev/prism/netron` üzerinden `useNetronSensitiveQuery` olarak yeniden dışa aktarılır) kullanın:
+Gizli sekmeler, gezinme veya erişim değişiklikleri boyunca bellekte kalmaması gereken kimlik bilgilerini, kurtarma kodlarını, cüzdan bakiyelerini veya diğer hassas kayıtları görüntülerken `useSensitiveQuery<TData, TError>(options: SensitiveQueryOptions<TData, TError>)` hook'unu kullanın (`@omnitron-dev/netron-react` ve `@omnitron-dev/netron-react/hooks` içinden dışa aktarılır ve `@omnitron-dev/prism/netron` içinden `useNetronSensitiveQuery` olarak yeniden dışa aktarılır):
 
 ```tsx
 import {
@@ -245,15 +258,15 @@ function RecoveryCodes({ visitId, sessionActive }: { visitId: string; sessionAct
 }
 ```
 
-`SensitiveQueryOptions`; `'queryKey' | 'queryFn' | 'enabled' | 'staleTime' | 'select' | 'onSuccess' | 'onError' | 'onSettled'` seçeneklerinin yanı sıra `isSessionActive?: () => boolean`, `clearOnWindowBlur?: boolean` (varsayılan `false`) ve `visitKey?: string | number` alanlarını kabul eder. Otomatik yeniden denemeler (`retry: false`), yoklama, `placeholderData`, `initialData`, `keepPreviousData`, `refetchOnWindowFocus` ve `refetchOnReconnect` kasıtlı olarak kapsam dışı bırakılmıştır:
+`SensitiveQueryOptions`, `'queryKey' | 'queryFn' | 'enabled' | 'staleTime' | 'select' | 'onSuccess' | 'onError' | 'onSettled'` alanlarının yanı sıra `isSessionActive?: () => boolean`, `clearOnWindowBlur?: boolean` (varsayılan `false`) ve `visitKey?: string | number` seçeneklerini kabul eder. Otomatik yeniden denemeler (`retry: false`), yoklama (polling), `placeholderData`, `initialData`, `keepPreviousData`, `refetchOnWindowFocus` ve `refetchOnReconnect` bilinçli olarak hariç tutulmuştur:
 
-- **SSR ve görünürlük bariyerleri:** SSR sırasında, devre dışıyken veya sekme gizli/odak dışındayken boşta (idle) durumunu döndürür (`QueryCache.dehydrate()` çıktısından otomatik olarak hariç tutulur). `pagehide`, gizli `visibilitychange` veya `blur` (`clearOnWindowBlur: true` olduğunda, `document.hasFocus()` üzerinden kaçırılan blur durumlarının zorunlu denetimi dahil) olaylarında `flushSync` aracılığıyla eşzamanlı olarak geri çekilir, özel önbellek girdilerini siler ve bekleyen okumaları durdurur. Bir `pagehide` bariyeri, `pageshow` gelene kadar gözlemcinin unmount edilmesi ve yeni ziyaretler boyunca kalıcı olur.
-- **Ziyaret ve önbellek izolasyonu:** Girdileri ilke, nesil ve `visitKey` ile anahtarlanmış özel önbellek ad alanlarında saklar; aynı herkese açık `queryKey` değerine sahip sıradan `useQuery` girdilerinden izole edilir ve ayrılan bir okuyucudan bağlanma sırasında asla beslenmez. Herkese açık `remove`, `invalidate`, `cancelAll` ve 401/403 iptalleri, söz konusu herkese açık `queryKey` ile eşleşen tüm etkin hassas varyantlara yine de ulaşır.
-- **Tekilleştirilmiş geri yükleme ve `refetch()`:** `pageshow` / görünür / odak yoluyla geri dönüldüğünde `staleTime` değerinden bağımsız olarak önbellek, ilke, ziyaret ve anahtar başına tek bir paylaşımlı yeni okuma tetiklenir. `refetch()` çağrısı, paylaşan tüm gözlemcilerde mevcut özel sonucu eşzamanlı olarak geri çeker ve yeniden çekmeden önce önceki tüm okumaları durdurur (başarısız bir yenileme `data` değerini `undefined` olarak temizler). Son unmount işleminde tamamlanmış sonuçların süresi hemen dolar; devam eden okumalar ise React StrictMode yeniden bağlantısı için bir microtask boyunca tutulur.
+- **SSR ve görünürlük bariyerleri:** SSR sırasında, devre dışıyken veya gizli/odak dışı (`hidden`/`blurred`) durumdayken boşta döner (`QueryCache.dehydrate()` dışındadır). `pagehide`, gizli `visibilitychange` veya `blur` (`clearOnWindowBlur: true` olduğunda, `document.hasFocus()` üzerinden kaçırılan blur kontrolü dahil) olaylarında `flushSync` ile senkron şekilde geri çekilir, özel önbellek girdilerini siler ve bekleyen okumaları iptal eder. Bir `pagehide` bariyeri, `pageshow` gelene kadar gözlemci unmount işlemleri ve yeni ziyaretler boyunca devam eder.
+- **Ziyaret ve önbellek izolasyonu:** Girdileri ilke, nesil ve `visitKey` ile anahtarlanmış özel önbellek ad alanlarında saklar; aynı genel `queryKey` değerine sahip sıradan `useQuery` girdilerinden izole edilir ve ayrılan bir okuyucudan mount sırasında asla beslenmez. Genel `remove`, `invalidate`, `cancelAll` ve 401/403 iptalleri ise söz konusu genel `queryKey` ile eşleşen tüm etkin hassas varyantlara yine de ulaşır.
+- **Tekilleştirilmiş geri yükleme ve `refetch()`:** `pageshow` / görünür / odaklanma yoluyla geri dönüldüğünde `staleTime` değerinden bağımsız olarak önbellek, ilke, ziyaret ve anahtar başına tek bir paylaşılan taze okuma tetiklenir. `refetch()` çağrısı, mevcut özel sonucu paylaşan tüm gözlemcilerde senkron olarak geri çeker ve yeniden çekmeden önce önceki tüm okumaları iptal eder (başarısız bir yenileme `data` değerini `undefined` olarak temizler). Son unmount işleminde tamamlanan sonuçların süresi derhal dolar; devam eden okumalar ise React StrictMode yeniden bağlantısı için bir mikro görev (microtask) süresi boyunca tutulur.
 
-## `useMutation` — Yazma İşlemleri İçin {#usemutation--for-writes}
+## `useMutation` — yazma işlemleri için {#usemutation--for-writes}
 
-Proxy üzerinden (`mutationFn` otomatik olarak sağlanır; `mutate` argümanı metodun argümanıdır):
+Proxy üzerinden (`mutationFn` otomatik olarak sağlanır; `mutate` argümanı metodun `TArgs` argüman demetidir):
 
 ```tsx
 function InviteForm() {
@@ -266,7 +279,7 @@ function InviteForm() {
   return (
     <form onSubmit={(e) => {
       e.preventDefault();
-      invite.mutate(new FormData(e.currentTarget).get('email') as string);
+      invite.mutate([new FormData(e.currentTarget).get('email') as string]);
     }}>
       <input name="email" />
       <Button disabled={invite.isLoading}>Invite</Button>
@@ -278,21 +291,21 @@ function InviteForm() {
 `MutationResult` alanları:
 
 | Alan | Amaç |
-| ---- | ---- |
-| `mutate(variables)` | Ateşle-ve-unut mutasyon |
+| ----- | ------- |
+| `mutate(variables)` | Başlat ve unut (fire-and-forget) mutasyon |
 | `mutateAsync(variables)` | Sonucu içeren bir `Promise` döndürür |
-| `isLoading` | Şu anda çalışıyor (**`isPending` değil**) |
+| `isLoading` | Şu anda çalışıyor (`isPending` **değildir**) |
 | `isIdle` / `isSuccess` / `isError` | Durum bayrakları |
 | `status` | `'idle' \| 'loading' \| 'success' \| 'error'` |
 | `data` / `error` / `variables` | Sonuç, hata, son değişkenler |
 | `context` | `onMutate` tarafından döndürülen değer |
-| `reset()` | Durumu tekrar boşta (idle) haline sıfırlar |
+| `reset()` | Durumu tekrar boşa (`idle`) sıfırlar |
 
-Seçenekler: `mutationFn` (yalnızca bağımsız kullanımda), `mutationKey`, `onMutate`, `onSuccess(data, variables, context)`, `onError(error, variables, context)`, `onSettled(data, error, variables, context)`, `retry`, `retryDelay` ve `invalidateQueries: QueryKey[]` (başarı durumunda geçersiz kılınır).
+Seçenekler: `mutationFn` (yalnızca tekil kullanım), `mutationKey`, `onMutate`, `onSuccess(data, variables, context)`, `onError(error, variables, context)`, `onSettled(data, error, variables, context)`, `retry`, `retryDelay` ve `invalidateQueries: QueryKey[]` (başarı durumunda geçersiz kılınır).
 
-### İyimser Güncellemeler (Optimistic Updates) {#optimistic-updates}
+### İyimser güncellemeler {#optimistic-updates}
 
-Önbelleğe doğrudan okumalar/yazımlar (`get` / `set`) için `client.getQueryCache()` üzerinden ulaşılır ve istemcinin kendisi `*Queries` yardımcılarını (`cancelQueries`, `invalidateQueries`) sunar:
+Önbelleğe doğrudan okuma/yazma (`get` / `set`) için `client.getQueryCache()` üzerinden erişilir; istemcinin kendisi ise `*Queries` yardımcılarını (`cancelQueries`, `invalidateQueries`) sunar:
 
 ```tsx
 const client = useNetronClient();
@@ -300,7 +313,7 @@ const cache  = client.getQueryCache();
 const key    = ['users', 'getUser', userId];
 
 const updateProfile = users.updateProfile.useMutation({
-  onMutate: async (newProfile) => {
+  onMutate: async ([newProfile]) => {
     client.cancelQueries({ queryKey: key });   // QueryFilters, not a bare key
     const previous = cache.get<User>(key);
     if (previous) cache.set(key, { ...previous, ...newProfile });
@@ -317,7 +330,7 @@ const updateProfile = users.updateProfile.useMutation({
 
 ## `useSubscription` — canlı veri {#usesubscription--live-data}
 
-`useSubscription`, **bağımsız, olay tabanlı (event-based)** bir hook'tur (servis proxy'si üzerindeki bir metot değildir). İlk bağlantıda ve yeniden bağlanmada yerel Netron iletişim görevlerini (`CORE_TASK_SUBSCRIBE`, `CORE_TASK_UNSUBSCRIBE`, gelen `CORE_TASK_EMIT`) kullanır; hem `<NetronProvider>` (`backend` parametresini geçmeyin) hem de `<MultiBackendProvider>` (bir WebSocket backend adını belirten `backend` parametresini geçin) altında çalışır ve sunucu `emit` argümanlarını bir tuple olarak iletir:
+`useSubscription`, **bağımsız, olay tabanlı** bir hook'tur (servis proxy'si üzerinde bir metot değildir). İlk bağlantıda ve yeniden bağlanmada yerel Netron iletim görevlerini (`CORE_TASK_SUBSCRIBE`, `CORE_TASK_UNSUBSCRIBE`, gelen `CORE_TASK_EMIT`) kullanır, hem `<NetronProvider>` (`backend` belirtmeyin) hem de `<MultiBackendProvider>` (bir WebSocket backend'ini adlandıran `backend` geçin) altında çalışır ve sunucu `emit` argümanlarını bir tuple olarak iletir:
 
 ```tsx
 import { useSubscription } from '@omnitron-dev/netron-react';
@@ -341,13 +354,13 @@ function LiveOrders() {
 }
 ```
 
-`SubscriptionResult`: `data` (en son öğe), `history` (alınan öğeler, en fazla 100 ile sınırlı), `isConnected`, `isSubscribed`, `status` (`SubscriptionStatus`: `'idle' | 'disconnected' | 'pending' | 'accepted' | 'refused' | 'unconfirmed'`), `generation` (bağlantı başına monoton artan sayaç), `gap` (kaçırılan olay sayacı), `error`, `unsubscribe()`, `resubscribe()`, `clearHistory()`. Seçenekler: `event` (zorunlu), `backend` (`MultiBackendProvider` altında zorunlu, `NetronProvider` altında yasak), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`), `enabled`, `onData`, `onGap(reason: SubscriptionGap)`, `onError`, `onConnect`, `onDisconnect`.
+`SubscriptionResult`: `data` (son öğe), `history` (alınan öğeler, en fazla 100 ile sınırlı), `isConnected`, `isSubscribed`, `status` (`SubscriptionStatus`: `'idle' | 'disconnected' | 'pending' | 'accepted' | 'refused' | 'unconfirmed'`), `generation` (bağlantı başına monotonik sayaç), `gap` (kaçırılan olay sayacı), `error`, `unsubscribe()`, `resubscribe()`, `clearHistory()`. Seçenekler: `event` (zorunlu), `backend` (`MultiBackendProvider` altında zorunlu, `NetronProvider` altında yasaklı), `filter`, `transform`, `buffer` (`{ size, timeout, strategy }`), `enabled`, `onData`, `onGap(reason: SubscriptionGap)`, `onError`, `onConnect`, `onDisconnect`.
 
-`isSubscribed` ve `onConnect`, **yalnızca `accepted` bir sunucu yanıtından sonra** (`null`/`undefined` veya `{ success: true }`) tetiklenir: uzak taraftan gelen olumsuz bir yanıt `status: 'refused'` değerini ayarlarken, bir taşıma/zaman aşımı hatası veya geçersiz yük (payload) `'unconfirmed'` değerini ayarlar. `resubscribe()` çağrısı, reddedilmiş (`refused`) veya doğrulanmamış (`unconfirmed`) bir aboneliği isteğe bağlı olarak yeniden dener; abonelikten çıkmak ise arabelleğe alınmış hook güncellemelerini iptal eder. Yedek HTTP yoklamasını (polling) askıya almadan önce geçerli backend, olay, erişim kapsamı, `generation` ve `gap` için yetkili (authoritative) bir okuma işlemini tamamlayın.
+`isSubscribed` ve `onConnect`, **yalnızca sunucudan `accepted` yanıtı geldikten sonra** (`null`/`undefined` veya `{ success: true }`) tetiklenir: uzak sunucudan gelen olumsuz bir yanıt `status: 'refused'` değerini ayarlarken, bir aktarım/zaman aşımı hatası veya geçersiz yük (payload) `'unconfirmed'` değerini ayarlar. `resubscribe()` çağrısı reddedilmiş veya doğrulanmamış bir aboneliği isteğe bağlı olarak yeniden dener; abonelikten çıkmak ise arabelleğe alınmış hook güncellemelerini iptal eder. Yedek HTTP yoklamasını (fallback HTTP polling) askıya almadan önce geçerli backend, olay, erişim kapsamı, `generation` ve `gap` için yetkili bir okumayı tamamlayın.
 
 ## `useInfiniteQuery` — sayfalama {#useinfinitequery--pagination}
 
-Bağımsız hook. `queryKey`, tiplenmiş `pageParam` parametresini alan bir `queryFn`, `getNextPageParam` ve `initialPageParam` değerlerini sağlayın:
+Bağımsız hook'tur. `queryKey`, tipli `pageParam` parametresini alan bir `queryFn`, `getNextPageParam` ve `initialPageParam` sağlayın:
 
 ```tsx
 import { useInfiniteQuery, useNetronClient } from '@omnitron-dev/netron-react';
@@ -381,13 +394,15 @@ return (
 );
 ```
 
-`InfiniteQueryResult`: `data` (`{ pages, pageParams }`), `fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`, `isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`, `status`, `isLoading` / `isError` / `isSuccess`, `isPreviousData`, `lastReadRevision`, `isReadConfirmed`, `refetch()`. Seçenekler ayrıca `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`, `retry`, `onSuccess(data)` / `onError` ile birlikte `suspense`, `useErrorBoundary` ve `keepPreviousData` (`useQuery` ile aynı anlambilime sahip) parametrelerini de kabul eder.
+`InfiniteQueryResult`: `data` (`{ pages, pageParams }`), `fetchNextPage()` / `fetchPreviousPage()`, `hasNextPage` / `hasPreviousPage`, `isFetching` / `isFetchingNextPage` / `isFetchingPreviousPage`, `status`, `isLoading` / `isError` / `isSuccess`, `isPreviousData`, `lastReadRevision`, `isReadConfirmed`, `refetch()`. Seçenekler ayrıca `getPreviousPageParam`, `staleTime`, `cacheTime`, `enabled`, `retry`, `onSuccess(data)` / `onError` ile birlikte `suspense`, `useErrorBoundary` ve `keepPreviousData` seçeneklerini de kabul eder (`useQuery` ile aynı anlama sahiptir).
 
-> Sonsuz sorgu tipleri (`InfiniteQueryOptions`, `InfiniteQueryResult`, `InfiniteData`, `InfiniteQueryFunctionContext`) paket kökünden dışa aktarılır.
+> Sonsuz sorgu tipleri (`InfiniteQueryOptions`, `InfiniteQueryResult`,
+> `InfiniteData`, `InfiniteQueryFunctionContext`) paket kökünden dışa
+> aktarılır.
 
 ## `useQueries` — paralel okumalar {#usequeries--parallel-reads}
 
-Bağımsız hook. Her girdi bir `{ service, method, args }` biçimi değil, **tam bir sorgu yapılandırmasıdır** (`queryKey` + `queryFn` ve sorgu başına tüm seçenekler). İsteğe bağlı `combine` fonksiyonu sonuçları özel bir değere indirger:
+Bağımsız hook'tur. Her girdi **tam bir sorgu yapılandırmasıdır** (`queryKey` + `queryFn` ve sorguya özel tüm seçenekler) — `{ service, method, args }` biçiminde değildir. İsteğe bağlı `combine`, sonuçları özel bir değere indirger:
 
 ```tsx
 import { useQueries, useNetronClient } from '@omnitron-dev/netron-react';
@@ -416,11 +431,11 @@ const { users, posts } = useQueries({
 });
 ```
 
-Her girdi bir `QueryObserverResult<T>` nesnesidir (`isPreviousData`, `lastReadRevision` ve `isReadConfirmed` dahil olmak üzere `QueryResult` ile aynı yapıdadır ve `queryFn` olmadan pasif `{ queryKey, enabled: false }` girdilerini kabul eder); tüm sorgular paralel olarak tetiklenir. `suspense`, `useErrorBoundary` ve `keepPreviousData` seçenekleri **sorgu başına** uygulanır.
+Her girdi bir `QueryObserverResult<T>` nesnesidir (`isPreviousData`, `lastReadRevision` ve `isReadConfirmed` dahil olmak üzere `QueryResult` ile aynı yapıdadır ve `queryFn` olmadan pasif `{ queryKey, enabled: false }` girdilerini kabul eder); tüm sorgular paralel olarak tetiklenir. `suspense`, `useErrorBoundary` ve `keepPreviousData` **sorgu bazında** dikkate alınır.
 
 ## Suspense + hata sınırları {#suspense--error-boundaries}
 
-Ayrı bir `useSuspenseQuery` hook'u **yoktur**. Suspense, mevcut hook'lar üzerinde bir **seçenektir** — `suspense: true` ayarı, veri çözümlenene kadar en yakın `<Suspense>` sınırının yedek arayüzünü (fallback) göstermesi için devam eden getirme işlemini (fetch) fırlatır:
+`useSuspenseQuery` diye bir hook **yoktur**. Suspense, mevcut hook'larda bir **seçenektir** — `suspense: true`, hook'un devam eden getirme işlemini (in-flight fetch) fırlatmasını sağlar; böylece en yakın `<Suspense>` sınırı veri çözümlenene kadar yedek (fallback) arayüzünü gösterir:
 
 ```tsx
 function UserName({ id }: { id: string }) {
@@ -435,7 +450,7 @@ function UserName({ id }: { id: string }) {
 </Suspense>
 ```
 
-`useErrorBoundary`, bir sorgu hatasını `error` içinde döndürmek yerine en yakın React hata sınırına (error boundary) yeniden fırlatır. Seçici yükseltme için bir boolean veya `(error) => boolean` biçiminde bir doğrulama fonksiyonu (predicate) alır:
+`useErrorBoundary`, bir sorgu hatasını `error` içinde döndürmek yerine en yakın React hata sınırına (error boundary) yeniden fırlatır. Seçici yönlendirme için bir boolean veya `(error) => boolean` koşul fonksiyonu (predicate) alır:
 
 ```tsx
 import { errorStatus } from '@omnitron-dev/netron-browser/middleware';
@@ -447,11 +462,11 @@ useQuery({
 });
 ```
 
-Hem `suspense` hem de `useErrorBoundary`; `useQuery`, `useInfiniteQuery` üzerinde ve `useQueries` içinde sorgu başına desteklenir. (`suspense` açık olduğunda, sorgu hataları otomatik olarak hata sınırına yükseltilir.)
+Hem `suspense` hem de `useErrorBoundary`; `useQuery`, `useInfiniteQuery` üzerinde ve `useQueries` içinde sorgu bazında desteklenir. (`suspense` açık olduğunda sorgu hataları otomatik olarak hata sınırına iletilir.)
 
-## `useService` — tiplenmiş proxy {#useservice--typed-proxy}
+## `useService` — tipli proxy {#useservice--typed-proxy}
 
-Önerilen giriş noktasıdır. Her metodun `.call`, `.useQuery` ve `.useMutation` özelliklerini sunduğu bir proxy döndürür:
+Önerilen giriş noktasıdır. Her metodun `.call`, `.useQuery` ve `.useMutation` sunduğu bir proxy döndürür:
 
 ```tsx
 const users = useService<UserService>('users');
@@ -461,7 +476,7 @@ users.getUser.useQuery([id]);                 // cached query hook
 users.invite.useMutation({ onSuccess: ... }); // mutation hook
 ```
 
-Tipler içe aktarılan arayüzden (interface) akar — şema senkronizasyonu, kod üretimi (codegen) veya veri yapısı kayması yoktur. (`useInfiniteQuery`, `useQueries` ve `useSubscription` bağımsızdır — ilgili bölümlere bakın.)
+Tipler içe aktarılan arayüzden akar — şema senkronizasyonu yok, kod üretimi yok, yapı kayması yok. (`useInfiniteQuery`, `useQueries` ve `useSubscription` bağımsızdır — kendi bölümlerine bakın.)
 
 ### Özel servis hook'u {#custom-service-hook}
 
@@ -476,11 +491,11 @@ function Component() {
 }
 ```
 
-`createServiceHook(name, defaultOptions?)`, `useService` hook'unun bir servis adıyla körilenmiş (curried) halidir — birçok bileşen aynı servisi çağırdığında kullanışlıdır.
+`createServiceHook(name, defaultOptions?)`, bir servis adıyla köri edilmiş (curried) `useService` sürümüdür — birçok bileşen aynı servise eriştiğinde kullanışlıdır.
 
 ## Kimlik doğrulama {#authentication}
 
-`@omnitron-dev/netron-react/auth`, bir kimlik doğrulama bağlamı (auth context) ve rota koruyucuları (route guards) sağlar. Giden RPC çağrılarının oturum belirtecini (session token) taşıması ve `NetronReactClient` istemcisinin oturum açma, oturum kapatma veya hesap değişimlerinde önbelleğe alınmış sorguları temizlemesi için **tek** bir paylaşılan `AuthenticationClient` oluşturun ve bunu hem `NetronReactClient({ auth: { client: auth } })` içine hem de `<AuthProvider client={auth} ...>` bileşenine geçirin (paylaşılan bir `client` olmadan `config={...}` geçmek `AuthProvider` bileşenini `NetronReactClient` istemcisinden izole eder):
+`@omnitron-dev/netron-react/auth`, bir kimlik doğrulama bağlamı ve rota korumaları sağlar. Giden RPC çağrılarının oturum belirtecini (token) taşıması ve `NetronReactClient`'ın giriş, çıkış veya hesap değişimlerinde önbelleğe alınmış sorguları temizlemesi için **tek** bir paylaşılan `AuthenticationClient` oluşturun ve bunu hem `NetronReactClient({ auth: { client: auth } })` hem de `<AuthProvider client={auth} ...>` içine geçin (paylaşılan bir `client` olmadan `config={...}` geçmek `AuthProvider`'ı `NetronReactClient`'tan izole eder):
 
 ```tsx
 import { AuthenticationClient, LocalTokenStorage } from '@omnitron-dev/netron-browser';
@@ -531,9 +546,9 @@ function UserMenu() {
 }
 ```
 
-`useAuth()`, `{ isAuthenticated, isLoading, user, token, error, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }` nesnesini döndürür. (`useUser`, `useIsAuthenticated` ve `useAuthRequired` kolaylık seçicileridir.) `AuthProvider`, `AuthenticationClient` tarafından yayılan `cross-tab-sync` olaylarını dinler ve `user.roles` ile `user.permissions` alanlarını doğrudan `AuthContext.roles` / `permissions` üzerinden çıkarır.
+`useAuth()`, `{ isAuthenticated, isLoading, user, token, error, login, logout, refresh, getAuthHeaders, hasRole, hasPermission, hasAnyRole, hasAllRoles }` döndürür. (`useUser`, `useIsAuthenticated` ve `useAuthRequired` kolaylık sağlayan seçicilerdir.) `AuthProvider`, `AuthenticationClient`'tan gelen `cross-tab-sync` olaylarını dinler ve `user.roles` ile `user.permissions` değerlerini doğrudan `AuthContext.roles` / `permissions` içinden çıkarır.
 
-### Koruyucular {#guards}
+### Korumalar {#guards}
 
 ```tsx
 // Render children only when authenticated; otherwise show `fallback`
@@ -560,11 +575,11 @@ function UserMenu() {
 <Hide when={isAuthenticated}><SignInButton /></Hide>
 ```
 
-Dışa aktarılan koruyucular: `AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`.
+Dışa aktarılan korumalar: `AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`.
 
 ## Çoklu backend desteği {#multi-backend-support}
 
-Uygulama birden fazla Netron sunucusuyla konuştuğunda — örneğin biri kimlik, biri medya, biri analitik için — `createMultiBackendClient` (**netron-browser** paketinden) + `MultiBackendProvider` kullanın:
+Uygulama birden fazla Netron sunucusuyla (ör. biri kimlik, biri medya, biri analitik için) konuştuğunda `createMultiBackendClient` (**netron-browser**'dan) + `MultiBackendProvider` kullanın:
 
 ```tsx
 import { createMultiBackendClient }
@@ -605,25 +620,25 @@ function Component() {
 }
 ```
 
-`MultiBackendClientOptions` ayrıca `defaultBackend` ve tüm backend'lere uygulanan bir `shared` bloğu (zaman aşımı / üstbilgiler / kimlik doğrulama) kabul eder; `routing` ise `patterns` ve açık `services` eşlemelerini destekler.
+`MultiBackendClientOptions` ayrıca `defaultBackend` ve bir `shared` bloğu (tüm backend'lere uygulanan zaman aşımı / üstbilgiler / kimlik doğrulama) kabul eder; `routing` ise `patterns` ve açık `services` eşlemelerini destekler.
 
 ### Backend farkındalıklı hook'lar {#backend-aware-hooks}
 
 | Hook | Amaç |
 | ---- | ---- |
-| `useBackend(name)` | Ada göre tiplenmiş backend istemcisini alır |
-| `useBackendConnectionState(name)` | Backend başına bağlantı durumu |
-| `useBackendService(backend, service)` | Belirli bir backend'den tiplenmiş servis alır |
-| `useBackendQuery(backend, query)` | Belirli bir backend'e karşı sorgu çalıştırır |
-| `useBackendMutation(backend, mutation)` | Belirli bir backend'e karşı mutasyon çalıştırır |
-| `useAllBackendsConnected()` | Yalnızca tüm backend'ler bağlıysa `true` döner |
-| `useAnyBackendConnected()` | En az biri bağlıysa `true` döner |
+| `useBackend(name)` | Ada göre tipli backend istemcisini alır |
+| `useBackendConnectionState(name)` | Backend bazlı bağlantı durumu |
+| `useBackendService(backend, service)` | Belirli bir backend'den tipli servis |
+| `useBackendQuery(backend, query)` | Belirli bir backend'e karşı sorgu |
+| `useBackendMutation(backend, mutation)` | Belirli bir backend'e karşı mutasyon |
+| `useAllBackendsConnected()` | Yalnızca tüm backend'ler bağlıysa true |
+| `useAnyBackendConnected()` | En az biri bağlıysa true |
 
 ### Backend farkındalıklı bileşenler {#backend-aware-components}
 
-Tek bir adlandırılmış backend, zorunlu backend grubu ve yük devretme (failover) çifti içeren çalışan bir örnek için [bağlantı farkındalıklı işleme (connection-aware rendering)](./multi-backend.md#connection-aware-rendering) bölümüne bakın.
+Tek bir adlandırılmış backend, gerekli backend grubu ve bir yük devretme (failover) çifti içeren çalışan bir örnek için [bağlantı farkındalıklı render](./multi-backend.md#connection-aware-rendering) bölümüne bakın.
 
-## Bağlantı farkındalıklı işleme (tek backend) {#connection-aware-rendering-single-backend}
+## Bağlantı farkındalıklı render (tek backend) {#connection-aware-rendering-single-backend}
 
 ```tsx
 import { ConnectionAware, RequireConnection } from '@omnitron-dev/netron-react';
@@ -642,7 +657,7 @@ function Dashboard() {
 
 ## Önbellek yönetimi {#cache-management}
 
-**İstemci**, genel kapsamlı önbellek işlemlerini sunar; `QueryCache` ise (`client.getQueryCache()` üzerinden) anahtar bazlı okuma/yazma işlemlerini sunar.
+**İstemci**, genel önbellek işlemlerini sunar; `QueryCache` (`client.getQueryCache()` üzerinden) ise anahtar bazlı okuma/yazma işlemlerini sunar.
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -670,30 +685,30 @@ function AdminControls() {
 
 | Metot | Etki |
 | ----- | ---- |
-| `invalidateQueries(filters?)` | Eşleşen sorguları bayat (stale) olarak işaretler; abone olan bileşenler yeniden getirir |
-| `removeQueries(filters?)` | Eşleşen sorguları önbellekten siler |
+| `invalidateQueries(filters?)` | Eşleşen sorguları bayat (stale) olarak işaretler; abone bileşenler yeniden getirir |
+| `removeQueries(filters?)` | Eşleşen sorguları önbellekten kaldırır |
 | `cancelQueries(filters?)` | Devam eden eşleşen sorguları iptal eder |
-| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | Render etmeden önbelleği ısıtır (devam edenlerle tekilleştirir; okuma kuyruğu doluysa atlar) |
-| `resetQueryScope()` / `getQueryScopeRevision()` | Sorgu ve mutasyon önbelleklerini temizler ve kapsam revizyonunu artırır; böylece `<NetronProvider>` yeniden bağlantı kurmadan gözlemcileri yeniden bağlar |
+| `prefetchQuery(queryKey, (signal) => ..., { staleTime? })` | Render etmeden önbelleği ısıtır (devam eden isteklerle tekilleştirme yapar; okuma kuyruğu dolduğunda atlar) |
+| `resetQueryScope()` / `getQueryScopeRevision()` | Sorgu + mutasyon önbelleklerini temizler ve kapsam revizyonunu artırır; böylece `<NetronProvider>` yeniden bağlanmadan gözlemcileri (observers) yeniden bağlar (remount) |
 | `clear()` | Her şeyi temizler |
 | `getQueryCache()` / `getMutationCache()` | Altta yatan önbellekler (`getQueryCache().getReadStats()` toplu okuma kabul sayaçlarını döndürür) |
-| `getQueryData(queryKey)` / `setQueryData(queryKey, updater)` | Önbellekteki veriyi doğrudan okur veya işlevsel olarak günceller (`'queryUpdated'` yayar) |
+| `getQueryData(queryKey)` / `setQueryData(queryKey, updater)` | Önbellekteki veriyi doğrudan okur veya fonksiyonel olarak günceller (`'queryUpdated'` olayını yayar) |
 | `getQueryState(queryKey)` | Bir sorgunun tam durumunu okur |
 | `dehydrate()` / `hydrate(state)` | SSR (aşağıya bakın) |
 
-`QueryCache` metotları (`onMutate` içinde doğrudan okumalar/yazmalar için):
+`QueryCache` metotları (`onMutate` içinde doğrudan okuma/yazma için):
 
 | Metot | Etki |
 | ----- | ---- |
 | `get(queryKey)` | Abone olmadan önbellekteki veriyi okur |
 | `set(queryKey, data, staleTime?)` | Önbelleğe yazar |
-| `invalidate(queryKey)` | Tek bir anahtarı bayat olarak işaretler |
-| `remove(queryKey)` | Tek bir anahtarı siler |
+| `invalidate(queryKey)` | Tek bir anahtarı bayat (stale) olarak işaretler |
+| `remove(queryKey)` | Tek bir anahtarı kaldırır |
 | `findAll(filters?)` | Eşleşen sorguları listeler |
-| `cancelAll(filters?)` | Eşleşen devam eden sorguları iptal eder |
+| `cancelAll(filters?)` | Devam eden eşleşen sorguları iptal eder |
 | `subscribe(queryKey, observer, cacheTime?)` | Düşük seviyeli değişiklik aboneliği |
 
-Filtreler bir `QueryFilters` nesnesidir (`{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`) — yalın bir anahtar dizisi **değildir**. Kısmi anahtar eşleştirmesi varsayılandır:
+Filtreler, yalın bir anahtar dizisi **değil**, bir `QueryFilters` nesnesidir — `{ queryKey?, exact?, status?, stale?, fetching?, predicate? }`. Kısmi anahtar eşleştirme varsayılandır:
 
 ```tsx
 client.invalidateQueries({ queryKey: ['users'] });                       // every users query
@@ -713,11 +728,11 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-SSR modu için istemci yapılandırmasında `ssr: { enabled: true, dehydrateTimeout? }` ayarını yapın. `useHydration()`, ilk render sırasında hidrasyon uyuşmazlığından kaçınması gereken bileşenler için hidrasyon bayrağını sunar. `<NetronProvider>` ayrıca, bir kimlik doğrulama veya kapsam sıfırlamasından sonra bayat SSR verilerinin uygulanmaması için `dehydratedState` hidrasyonunu ilk render ile effect çalıştırılması arasında meydana gelen sorgu kapsamı değişikliklerine karşı korur.
+`client.dehydrate()` ve `client.hydrate(dehydratedState)` ek SSR bayrakları olmadan doğrudan çalışır (`ssr.enabled` şu anda kullanılmamaktadır ve `ssr.dehydrateTimeout` henüz uygulanmamıştır). İlk render'da hydration uyuşmazlığından kaçınması gereken bileşenler için `useHydration()` hook'unun hydration bayrağını sunabilmesi adına `dehydratedState` prop'unu `<NetronProvider>` bileşenine geçin. `<NetronProvider>`, kimlik doğrulama veya kapsam sıfırlaması sonrasında bayat SSR verilerinin uygulanmaması için `dehydratedState` hydration işlemini ilk render ile effect yürütmesi arasında gerçekleşen sorgu kapsamı değişikliklerine karşı da korur.
 
 ## Durum yönetimi {#state-management}
 
-`netron-react` genel amaçlı bir durum kütüphanesi **sunmaz**. (Daha önceki dışa aktarılmamış `state/` atom modülü kaldırılmıştır — artık `@omnitron-dev/netron-react/state` alt yolu yoktur.) Yerel UI durumu için React'ın kendi ilkellerini kullanın; uygulama düzeyindeki depolar (stores) için `@omnitron-dev/prism/state` altındaki Prism'in `createPrismStore` / `createPersistedStore` araçlarını tercih edin (sürüm farkındalıklı kalıcılık). Sunucu durumu ayrı bir depoya değil, sorgu önbelleğine aittir.
+`netron-react`, genel amaçlı bir durum (state) kütüphanesi **içermez**. (Önceden dışa aktarılmayan `state/` atom modülü kaldırılmıştır — `@omnitron-dev/netron-react/state` alt yolu yoktur.) Yerel arayüz durumu için React'ın kendi temel yapılarını kullanın; uygulama düzeyindeki depolar (stores) için `@omnitron-dev/prism/state` içinden Prism'in `createPrismStore` / `createPersistedStore` (sürüm farkındalıklı kalıcılık) araçlarını tercih edin. Sunucu durumu ayrı bir depoya değil, sorgu önbelleğine aittir.
 
 ## Geliştirici araçları {#devtools}
 
@@ -725,11 +740,16 @@ SSR modu için istemci yapılandırmasında `ssr: { enabled: true, dehydrateTime
 import { NetronDevtools } from '@omnitron-dev/netron-react/devtools';
 ```
 
-> **İskeleti oluşturuldu, henüz arayüz çizmiyor.** `NetronDevtools` şu anda `null` döndüren bir yer tutucudur (tam panel uygulaması beklemededir). `/devtools` alt yolu ayrıca günlükleme (logging) yardımcılarını (`setLogger`, `getLogger`, `setLogLevel`, `log`) ve `DevToolsConfig` tipini dışa aktarır. Henüz görsel bir geliştirici araçları paneline güvenmeyin.
+> **İskeleti oluşturuldu, henüz render etmiyor.** `NetronDevtools` şu anda
+> `null` döndüren bir yer tutucudur (tam panel uygulaması henüz
+> tamamlanmamıştır). `/devtools` alt yolu ayrıca günlükleme yardımcılarını
+> (`setLogger`, `getLogger`, `setLogLevel`, `log`) ve `DevToolsConfig`
+> tipini dışa aktarır. Henüz görsel bir geliştirici araçları paneline
+> güvenmeyin.
 
-## Test etme {#testing}
+## Test {#testing}
 
-`@omnitron-dev/netron-react/test` bellek içi bir test sağlayıcısı + mock yardımcıları sunar (gerçek WebSocket / fetch olmadan):
+`@omnitron-dev/netron-react/test`, bellek içi bir test sağlayıcısı + mock yardımcıları sunar (gerçek WebSocket / fetch kullanmaz):
 
 ```tsx
 import { TestNetronProvider } from '@omnitron-dev/netron-react/test';
@@ -752,73 +772,73 @@ render(
 await screen.findByText('a@b.c');
 ```
 
-`TestNetronProvider`, `testConfig` (bununla bir istemci oluşturur) veya `createTestClient` ile kendinizin oluşturduğu bir `client` alır — bir `services` prop'u yoktur. Mock'lar `service.method` çiftine göre eşleştirilir ve **statik** bir `response` ya da fırlatılan bir `error` ile yanıt verir; `delay` mock başına ayarlanır, `defaultDelay` ise varsayılan değerdir. Çağrı başına fonksiyon biçimi yoktur; dolayısıyla yanıtı argümanlara bağlı olması gereken bir mock buraya değil, elle oluşturulmuş bir istemciye aittir.
+`TestNetronProvider`, `testConfig` (bundan bir istemci oluşturur) veya `createTestClient` ile kendinizin oluşturduğu bir `client` alır — `services` prop'u yoktur. Mock'lar `service.method` çifti üzerinden eşleştirilir ve **statik** bir `response` ya da fırlatılan bir `error` ile yanıt verir; `delay` mock bazlıdır, `defaultDelay` ise yedek değerdir. Çağrı bazlı bir fonksiyon biçimi yoktur; dolayısıyla yanıtı argümanlara bağlı olması gereken bir mock, burası yerine elle oluşturulmuş bir istemciye aittir.
 
-`createMockService<T>(implementations)` ayrı bir araçtır ve **tek** bir argüman alır — dinamik olabilen metot uygulamalarını içeren nesne. Bir servis örneğinin beklendiği yere enjekte edilmek üzere düz bir stub nesnesi döndürür; sağlayıcıya herhangi bir şey kaydetmez.
+`createMockService<T>(implementations)` ayrı bir araçtır ve **tek** bir argüman alır — dinamik olabilen metot uygulamalarını içeren nesne. Bir servis örneğinin beklendiği yere enjekte edilmek üzere sade bir stub nesnesi döndürür; sağlayıcıya herhangi bir şey kaydetmez.
 
-Hook'lar için `createWrapper(client?, testConfig?)`, aynı sağlayıcıyı saran bir `renderHook` sarmalayıcısı (wrapper) döndürür.
+Hook'lar için `createWrapper(client?, testConfig?)`, aynı sağlayıcı etrafında bir `renderHook` sarmalayıcısı döndürür.
 
-Ayrıca dışa aktarılanlar: `createTestClient`, sorgu yardımcıları `waitForQuery` / `createQueryKey`, doğrulama (assertion) yardımcıları `expectLoading` / `expectSuccess` / `expectError` ve zamanlayıcı yardımcıları `advanceTimersAndFlush` / `nextTick`.
+Ayrıca dışa aktarılanlar: `createTestClient`, sorgu yardımcıları `waitForQuery` / `createQueryKey`, doğrulama yardımcıları `expectLoading` / `expectSuccess` / `expectError` ve zamanlayıcı araçları `advanceTimersAndFlush` / `nextTick`.
 
 ## Alt Yollar {#subpaths}
 
 Paket tam olarak şu giriş noktalarını dışa aktarır:
 
-| Alt yol | İçerik |
-| ------- | -------- |
-| `@omnitron-dev/netron-react` | Kök — istemci, sağlayıcı, tüm hook'lar (`useSensitiveQuery`, `SensitiveQueryOptions`), `QueryRead`, `QueryObserverOptions`, `SubscriptionStatus`, `SubscriptionGap`, `SubscriptionObserver`, `SubscriptionReading`, önbellek sınıfları (`QueryCapacityError`, `QueryLimits`), çoklu backend, bağlam (context) hook'ları |
-| `@omnitron-dev/netron-react/hooks` | Tek başına hook'lar (`useQuery`, `useSensitiveQuery`, `useMutation`, …) |
-| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, anahtar yardımcı araçları |
+| Alt Yol | İçerik |
+| ------- | ------ |
+| `@omnitron-dev/netron-react` | Kök — istemci, sağlayıcı, tüm hook'lar (`useSensitiveQuery`, `SensitiveQueryOptions`), `QueryRead`, `QueryObserverOptions`, `SubscriptionStatus`, `SubscriptionGap`, `SubscriptionObserver`, `SubscriptionReading`, önbellek sınıfları (`QueryCapacityError`, `QueryLimits`), çoklu arka uç, bağlam hook'ları |
+| `@omnitron-dev/netron-react/hooks` | İzole edilmiş hook'lar (`useQuery`, `useSensitiveQuery`, `useMutation`, …) |
+| `@omnitron-dev/netron-react/cache` | `QueryCache`, `MutationCache`, `SubscriptionManager`, `QueryCapacityError`, `QueryLimits`, anahtar yardımcıları |
 | `@omnitron-dev/netron-react/auth` | `AuthProvider`, `useAuth`, korumalar (`AuthGuard`, `GuestGuard`, `RoleGuard`, `PermissionGuard`, `Show`, `Hide`) |
 | `@omnitron-dev/netron-react/devtools` | `NetronDevtools` (yer tutucu) + günlükleme yardımcıları |
-| `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, test yardımcı araçları |
+| `@omnitron-dev/netron-react/test` | `TestNetronProvider`, `createMockService`, test yardımcıları |
 
-`NetronReactClient`, `MultiBackendProvider`, çoklu backend
-hook'ları ve `useService` tümüyle **kök** giriş noktasında yer alır —
-`/core`, `/service`, `/multi-backend` veya `/state` alt yolu yoktur.
+`NetronReactClient`, `MultiBackendProvider`, çoklu arka uç
+hook'ları ve `useService` tümü **kök** girişinde yer alır — `/core`,
+`/service`, `/multi-backend` veya `/state` alt yolu yoktur.
 
 ## En İyi Uygulamalar {#best-practices}
 
 - **Ham `useQuery` yerine `useService` tercih edin.** Tipler
-  arayüzden akar; yeniden düzenlemeler (refactor) güvenlidir.
-- **Backend başına bir istemci kullanın.** Uzun ömürlü tekil nesneler
-  (singleton) olarak ele alın — render sırasında yeniden oluşturmak
-  önbelleğin sıfırlanmasına ve bağlantının kesilmesine yol açar.
-- **Mümkün olan en geniş anlamlı filtreyle geçersiz kılın.** Birden fazla
-  görünümü etkileyen mutasyonlar, en geniş ortak önekte
+  arayüzden akar; yeniden düzenlemeler güvenlidir.
+- **Her arka uç için tek istemci.** Bunları uzun ömürlü singleton'lar
+  olarak ele alın — render sırasında yeniden oluşturmak önbelleği ve
+  bağlantıyı yok eder.
+- **Mantıklı en geniş filtreyle geçersiz kılın.** Birden fazla görünümü
+  etkileyen mutasyonlar, paylaşılan en geniş önekte
   `invalidateQueries({ queryKey })` çağırmalıdır.
-- **Alt dilimleri ayıklamak için `select` kullanın.** `data` içeriğinin
-  yalnızca bir bölümü değiştiğinde yeniden render sayısını azaltır.
-- **Sayfalama/filtreleme için `keepPreviousData`** kullanın; böylece
-  anahtarlar arasında geçiş yapılırken arayüz bir anlığına boş görünmez.
-- **Hızlı geri bildirim için iyimser güncellemeler (optimistic updates)**
-  uygulayın; `onError` içinde geri alın; `onSettled` içinde geçersiz kılın.
-- **Koşullu sorgular için `enabled: false`** kullanın — bileşenden erken
+- **Dilimleri ayıklamak için `select` kullanın.** `data`'nın yalnızca
+  bir kısmı değiştiğinde yeniden render sayısını azaltır.
+- Sayfalama/filtreleme sırasında kullanıcı arayüzünün anahtarlar arasında
+  boş görünmesini önlemek için **`keepPreviousData`** kullanın.
+- Hızlı geri bildirim için **iyimser güncellemeler (optimistic updates)**
+  kullanın; `onError` içinde geri alın; `onSettled` içinde geçersiz kılın.
+- Koşullu sorgular için **`enabled: false`** kullanın — bileşenden erken
   dönüş yapmaktan daha iyidir (önbelleği ve hook sırasını korur).
 
-## Kaçınılması Gereken Kalıplar {#anti-patterns}
+## Kaçınılması Gereken Pratikler {#anti-patterns}
 
-- **`useQuery` çağrısını döngü veya koşullu blokların içinde yapmak.**
-  React hook kurallarına aykırıdır — dinamik bir küme için `useQueries` kullanın.
+- **Döngü veya koşullu ifadelerin içinde `useQuery` çağırmak.** React
+  hook kuralları — dinamik bir küme için `useQueries` kullanın.
 - **Sorgu sonuçlarını bileşen durumunda (state) saklamak.** Önbellek
   paylaşımını boşa çıkarır; bunun yerine önbellekten okuyun.
 - **`useSuspenseQuery` hook'u aramak.** Böyle bir hook yoktur —
-  `useQuery` çağrısına `suspense: true` geçirin.
-- **`invalidateQueries` metoduna doğrudan anahtar dizisi geçirmek.** Bir
-  `QueryFilters` nesnesi bekler: `{ queryKey: [...] }`.
-- **Sağlayıcı yeniden denemesi üzerine özel yeniden deneme eklemek.**
-  Çift katmanlı yeniden denemeler hata yükünü artırır.
-- **`<MultiBackendProvider>` bileşenini her rota (route) için ayrı ayrı
-  bağlamak.** Uygulama düzeyinde bir durumdur — kök bileşende bir kez bağlayın.
-- **Sunucu olay yayınlarken `useSubscription` yerine yoklama (polling)
-  kullanmak.** Abonelikler daha az maliyetli ve daha hızlı tepki verir.
+  `useQuery`'ye `suspense: true` geçirin.
+- **`invalidateQueries`'e yalın bir anahtar dizisi geçirmek.** Bir
+  `QueryFilters` nesnesi alır: `{ queryKey: [...] }`.
+- **Sağlayıcı yeniden denemesinin üzerine özel yeniden deneme eklemek.**
+  İkiye katlanan denemeler hata yükünü artırır.
+- **Her rota için `<MultiBackendProvider>` bağlamak.** Bu uygulama
+  düzeyinde bir durumdur — kökte bir kez bağlayın.
+- Sunucu olayı yaydığında **`useSubscription` yerine yoklama (polling) kullanmak.**
+  Abonelikler daha az maliyetli ve daha hızlı tepki verir.
 
 ## Ayrıca Bakınız {#see-also}
 
 - [netron-browser](./browser.md) — altta yatan aktarım katmanı
-- [Önbellekleme](./caching.md) — önbellek iç yapısı ve geçersiz kılma
-- [SSR](./ssr.md) — sunucu tarafı render ve hydration
-- [Test](./testing.md) — test sağlayıcısı ve mock nesneleri
-- [Çoklu Backend](./multi-backend.md) — çoklu sunucu yönlendirmesi
-- [Prism](../prism/index.md) — bu hook'larla birlikte çalışan arayüz bileşenleri
-- [Frontend genel bakışı](../overview.md) — üç paketli mimari görünüm
+- [Önbellekleme](./caching.md) — önbellek iç yapısı + geçersiz kılma
+- [SSR](./ssr.md) — sunucu taraflı render + hidrasyon
+- [Test](./testing.md) — test sağlayıcısı + sahte (mock) yapılar
+- [Çoklu arka uç](./multi-backend.md) — çoklu sunucu yönlendirmesi
+- [Prism](../prism/index.md) — bu hook'larla eşleşen kullanıcı arayüzü bileşenleri
+- [Frontend genel bakışı](../overview.md) — üç paketli genel görünüm

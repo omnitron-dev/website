@@ -6,32 +6,29 @@ title: "Testowanie"
 description: "Testy jednostkowe, integracyjne i end-to-end — skalowalne wzorce."
 locale: "pl"
 canonicalId: "titan/testing/overview"
-canonicalSha256: "f0078e4972846d42"
+canonicalSha256: "d846fe60936b5a50"
 ---
 
 # Testowanie {#testing}
 
-Titan został zaprojektowany z myślą o testowaniu w trzech warstwach, z których każda ma ściśle określony
-cel:
+Titan został zaprojektowany z myślą o testowaniu na trzech warstwach, z których każda ma wyraźnie określony cel:
 
-| Warstwa            | Co testuje                                                      | Szybkość      |
-| ------------------ | --------------------------------------------------------------- | ------------- |
-| Jednostkowa (Unit) | Jedna klasa z zamockowanymi zależnościami                       | <1 ms / test  |
-| Integracyjna       | Kilka klas przez kontener, z prawdziwymi atrapami               | 10 ms / test  |
-| End-to-end         | Cała aplikacja przez prawdziwy transport i prawdziwy backend    | 100 ms / test |
+| Warstwa      | Co testuje                                                  | Szybkość      |
+| ------------ | ----------------------------------------------------------- | ------------- |
+| Jednostkowe  | Jedną klasę z zamockowanymi zależnościami                   | <1 ms / test  |
+| Integracyjne | Kilka klas przez kontener, prawdziwe atrapy                 | 10 ms / test  |
+| End-to-end   | Całą aplikację przez prawdziwy transport, prawdziwy backend | 100 ms / test |
 
-Piramida testów: dużo testów jednostkowych, mniej integracyjnych i jeszcze mniej e2e.
+Piramida testów: dużo testów jednostkowych, mniej integracyjnych, jeszcze mniej e2e.
 
 Ta strona jest punktem wyjścia. Szczegóły znajdziesz w:
 
-- [Nadpisywanie DI](./di-overrides.md) — wzorce mockowania za pośrednictwem
-  kontenera.
-- [Testy integracyjne](./integration.md) — częściowe uruchamianie aplikacji, prawdziwe moduły
-  ConfigModule i LoggerModule, reszta w formie atrap.
+- [Nadpisywanie DI](./di-overrides.md) — wzorce mockowania przez kontener.
+- [Testy integracyjne](./integration.md) — częściowe uruchamianie aplikacji, prawdziwe ConfigModule i LoggerModule, reszta zastąpiona atrapami.
 
 ## Wzorzec testu jednostkowego {#the-unit-test-pattern}
 
-`@Service` to po prostu zwykła klasa. Testuj ją jak klasę:
+Klasa oznaczona `@Service` to po prostu zwykła klasa. Testuj ją jak każdą inną:
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -59,36 +56,25 @@ describe('UsersService', () => {
 });
 ```
 
-Bez kontenera, bez aplikacji, bez Netron. Tylko klasa i jej
-zależności.
+Bez kontenera, bez aplikacji, bez Netron. Tylko sama klasa i jej zależności.
 
-To właściwy poziom dla testów **logiki biznesowej**. Wykonują się w
-mikrosekundach — możesz mieć ich tysiące.
+To właściwy poziom dla testów **logiki biznesowej**. Wykonują się w mikrosekundach. Możesz mieć ich tysiące.
 
 ## Kiedy używać kontenera {#when-to-use-the-container}
 
 Użyj kontenera (oraz prawdziwej instancji `Application`), gdy:
 
-- Testujesz **powiązania (wiring)** — czy ten moduł rzeczywiście eksportuje
-  właściwych dostawców?
-- Testujesz **cykl życia** — czy `onInit` uruchamia się po
-  nawiązaniu połączenia z bazą danych?
-- Testujesz **dekoratory** — czy `@Cache` rzeczywiście zwraca wynik od razu
-  przy trafieniu w pamięć podręczną?
+- Testujesz **okablowanie (wiring)** — czy dany moduł rzeczywiście eksportuje właściwych dostawców?
+- Testujesz **cykl życia** — czy metoda `onInit` uruchamia się po nawiązaniu połączenia z bazą danych?
+- Testujesz **dekoratory** — czy `@Cacheable` (z `@omnitron-dev/titan-cache`) rzeczywiście przerywa wykonanie przy trafieniu w pamięć podręczną?
 
-Dla wszystkich tych przypadków zobacz [Nadpisywanie DI](./di-overrides.md) oraz
-[Testy integracyjne](./integration.md).
+Więcej na temat tych przypadków znajdziesz w [Nadpisywanie DI](./di-overrides.md) oraz [Testy integracyjne](./integration.md).
 
-## Kiedy wybrać testy end-to-end {#when-to-go-end-to-end}
+## Kiedy pisać testy end-to-end {#when-to-go-end-to-end}
 
-Testy end-to-end uruchamiają prawdziwą instancję `Application`, podpinają prawdziwy transport i
-sterują nią za pomocą drugiej instancji `Netron` działającej jako klient. Stosuj je
-oszczędnie — wychwytują błędy formatu przesyłanych danych i warstwy transportu, których testy jednostkowe
-nie widzą, ale są wolne.
+Testy end-to-end uruchamiają prawdziwą instancję `Application`, podpinają rzeczywisty transport i sterują nim za pomocą drugiej instancji `Netron` działającej jako klient. Używaj ich oszczędnie — wyłapują błędy formatu przesyłanych danych i warstwy transportu, których testy jednostkowe nie wychwytują, ale są wolne.
 
-(`NetronClient` z pakietu `@omnitron-dev/netron-browser` to klient *przeglądarkowy*.
-Współpracuje z tym samym serwerem, ale test w Node go nie
-potrzebuje i wymagałby dodania zbędnej zależności.)
+(`NetronClient` z `@omnitron-dev/netron-browser` to klient *przeglądarkowy*. Działa z tym samym serwerem, ale test w Node go nie potrzebuje i musiałby dociągać dodatkową zależność.)
 
 Wzorzec:
 
@@ -139,26 +125,19 @@ it('end-to-end: create + find', async () => {
 });
 ```
 
-Dwa szczegóły, które warto znać, zanim zaczniesz je debugować:
+Dwa szczegóły, o których warto wiedzieć przed debugowaniem:
 
-- **`transportServers.get('http')!.port`** to przypisany port — przy
-  `port: 0` jest to port wybrany przez system operacyjny. Serwer ma również
-  właściwość `address`, ale jest to **ciąg znaków przechowujący hosta**, a nie
-  metoda `address()` w stylu `net.Server`; jej wywołanie rzuci wyjątek.
-- **Kolejność rejestracji ma kluczowe znaczenie.** `app.start()` uruchamia
-  Netron, więc transport zarejestrowany później nigdy nie zostanie powiązany, a
-  `netron.start()` zgłosi błąd `Netron already started`.
+- **`transportServers.get('http')!.port`** to przypisany port — przy `port: 0` jest to port wybrany przez system operacyjny. Serwer ma również właściwość `address`, ale jest to **łańcuch znaków przechowujący host**, a nie metoda `address()` w stylu `net.Server`; jej wywołanie rzuci wyjątek.
+- **Kolejność rejestracji ma kluczowe znaczenie.** `app.start()` uruchamia Netron, więc transport zarejestrowany później nigdy nie zostanie powiązany, a `netron.start()` zgłosi `Netron already started`.
 
 ## Właściwe proporcje {#the-right-ratio}
 
-Typowa usługa w Titan docelowo ma:
+Typowy serwis w Titan docelowo ma:
 
-- **80% testów jednostkowych** — szybkie, skupione wyłącznie na logice biznesowej.
-- **15% testów integracyjnych** — powiązania, cykl życia, kompozycja
-  modułów.
-- **5% testów e2e** — główne ścieżki działania przez sieć.
+- **80% testów jednostkowych** — szybkich, skupionych wyłącznie na logice biznesowej.
+- **15% testów integracyjnych** — okablowanie, cykl życia, kompozycja modułów.
+- **5% testów e2e** — główne ścieżki (happy paths) przez sieć.
 
-Jeśli zauważysz, że piszesz wiele testów integracyjnych dla jednej usługi,
-oznacza to, że usługa robi zbyt wiele. Podziel ją.
+Jeśli zauważysz, że piszesz dużo testów integracyjnych dla jednego serwisu, oznacza to, że serwis robi za dużo. Podziel go.
 
-[Testy integracyjne](./integration.md) sprawdzają działającą aplikację przez prawdziwy transport.
+[Testy integracyjne](./integration.md) uruchamiają prawdziwą instancję `Application` z atrapami infrastruktury i testują serwisy przez kontener.

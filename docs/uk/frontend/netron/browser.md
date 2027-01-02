@@ -2,35 +2,35 @@
 sidebar_position: 3
 id: "uk/frontend/netron/browser"
 slug: "/uk/docs/frontend/netron/browser"
-title: "netron-browser — браузерний клієнт"
+title: "Клієнт netron-browser"
 description: "Оптимізований для браузера RPC-клієнт Netron — HTTP / WebSocket / мультибекенд."
 locale: "uk"
 canonicalId: "frontend/netron/browser"
-canonicalSha256: "532689123ac67d99"
+canonicalSha256: "433ff43a3a30ae14"
 ---
 
-# netron-browser — браузерний клієнт {#netron-browser}
+# Клієнт netron-browser {#netron-browser}
 
 `@omnitron-dev/netron-browser` — це **незалежний від фреймворку
 браузерний RPC-клієнт** для сервісів Titan. Подвійний транспорт
-(HTTP + WebSocket), типобезпечні проксі сервісів, конвеєр
-middleware (автентифікація / журналювання / вимірювання часу / перетворення помилок / CSRF),
-опціональний плинний (fluent) HTTP-інтерфейс для кешування / повторних спроб / автоматичного вимикача,
-`AuthenticationClient` із міжвкладковою синхронізацією та
-мультибекендний пул для роботи з кількома серверами Netron.
+(HTTP + WebSocket), типізовані проксі сервісів, конвеєр
+middleware (автентифікація / логування / вимірювання часу / перетворення помилок / CSRF),
+опційний плинний HTTP-інтерфейс для кешування / повторних спроб / запобіжника (circuit breaking),
+`AuthenticationClient` із синхронізацією між вкладками та
+пул мультибекендів для взаємодії з кількома серверами Netron.
 
 > **Працює з будь-яким фронтендом.** Vanilla JS, Vue, Svelte, Solid,
 > Angular, Lit, React, Web Workers, рендерери Electron —
-> скрізь, де можна `import` ES-модуль. Не прив'язаний до React.
-> Для хуків / провайдерів / інтеграції кешу, специфічних для React, див.
-> [netron-react](./react.md) — **опціональний** рівень поверх
+> будь-де, де можна виконати `import` ES-модуля. Без прив’язки до React.
+> Специфічні для React хуки / провайдери / інтеграцію кешу дивіться в
+> [netron-react](./react.md) — **опційному** шарі поверх
 > цього пакета.
 >
 > **Серверна частина** міститься в Titan у
 > `@omnitron-dev/titan/netron` (з усіма чотирма транспортами). Використовуйте
 > цей клієнт у парі з цим сервером.
 
-Перевірено відповідно до `packages/netron-browser/src/`.
+Перевірено за кодом у `packages/netron-browser/src/`.
 
 ```bash
 pnpm add @omnitron-dev/netron-browser
@@ -67,8 +67,8 @@ flowchart TB
   WS --> Server2[(Netron server<br/>WS transport)]
 ```
 
-> Кешування, розширені повторні спроби та автоматичний вимикач **не** входять до
-> конвеєра викликів — вони містяться в опціональному [плинному HTTP-інтерфейсі](#fluent-http-interface--caching-retry-circuit-breaking),
+> Кешування, розширені повторні спроби та запобіжник **не** входять до
+> конвеєра викликів — вони містяться в опційному [плинному HTTP-інтерфейсі](#fluent-http-interface--caching-retry-circuit-breaking),
 > доступному через `peer.queryFluentInterface(...)`.
 
 ## Швидкий старт {#quick-start}
@@ -129,8 +129,8 @@ interface NetronClientOptions {
 
 ## Транспорти {#transports}
 
-`createClient` за замовчуванням вибирає HTTP. Виберіть `'websocket'` для бінарного
-слухача Netron. У будь-якому випадку передайте абсолютний базовий URL.
+`createClient` за замовчуванням обирає HTTP. Оберіть `'websocket'` для бінарного
+слухача Netron. У будь-якому разі передавайте абсолютний базовий URL.
 
 ```typescript
 const client = createClient({
@@ -143,26 +143,27 @@ await client.connect();
 const items = await client.invoke('Catalog', 'list', [], { idempotent: true });
 ```
 
-Прямий HTTP-клієнт повторює спробу в разі мережевої помилки лише тоді, коли клієнт увімкнув
-повторні спроби, а сам виклик оголошує `idempotent: true`. Скасування та закінчення дедлайну
-припиняють виклик. Коли сервер відповідає HTTP-статусом `429` або `503`, `HttpClient` приймає
+Прямий HTTP-клієнт повторює мережевий збій лише тоді, коли клієнт увімкнув
+повторні спроби, а сам виклик оголошує `idempotent: true`. Скасування та завершення
+дедлайну припиняють виконання виклику. Коли сервер відповідає HTTP-статусом `429` або `503`, `HttpClient` приймає
 некорельовані відмови шлюзу (`{ success: false, error: { code, message, details? } }`
-без `id`/`data`/`result`), розбирає числові заголовки `Retry-After` або у форматі дати RFC-UTC
+без `id`/`data`/`result`), розбирає числові або RFC-UTC-датні заголовки `Retry-After`
 і додає `retryAfterMs?: number` до викинутої помилки `HttpRefusalError`
-(не задається, якщо `Retry-After` відсутній або некоректний); змішані конверти RPC (наприклад,
-плаский `error: true` у Titan у поєднанні з `id`, `success`, `data` або
-`result`) відхиляються з `InvalidResponseError`. І `HttpClient`, і `WebSocketClient` фіксують
-поточну ревізію сесії `AuthenticationClient` перед `PRE_REQUEST` і переривають виклик із
-`DOMException('Session changed', 'AbortError')`, якщо сесія змінюється до передачі запиту.
-Перепідключення WebSocket відкриває нове з'єднання; виклики, що досі очікують на закритому сокеті, відхиляються.
+(не встановлюється, якщо `Retry-After` відсутній або некоректний); змішані RPC-конверти (наприклад,
+плоске поле Titan `error: true` у поєднанні з `id`, `success`, `data` або
+`result`) відхиляються з `InvalidResponseError`. І `HttpClient`, і
+`WebSocketClient` фіксують поточну ревізію сесії `AuthenticationClient`
+перед `PRE_REQUEST` і переривають виклик із `DOMException('Session changed', 'AbortError')`,
+якщо сесія змінюється до передачі запиту. Повторне підключення WebSocket відкриває нове
+з’єднання; виклики, які все ще очікують на закритому сокеті, відхиляються.
 
 ```typescript
 const state = client.getState();
 const { requestsSent, responsesReceived, errors, avgLatency } = client.getMetrics();
 ```
 
-Див. [Транспорти](./transports.md) щодо формату передачі даних, рукостискання, подій
-перепідключення та політик повторних спроб. Для кешування та дедуплікації окремих читань див.
+Дивіться [Транспорти](./transports.md) щодо формату передачі даних, рукостискання, подій
+повторного підключення та політик повторних спроб. Щодо кешування на рівні окремого читання та дедуплікації дивіться
 [плинний HTTP-інтерфейс](#fluent-http-interface--caching-retry-circuit-breaking).
 
 ## Проксі сервісів — типізований RPC {#service-proxies--typed-rpc}
@@ -180,16 +181,16 @@ await users.findById('u_42');           // Promise<User>
 await users.create({ email: '...' });   // Promise<User>
 ```
 
-Цей проксі є об'єктом `Proxy`, який перетворює будь-який доступ до властивості на
-RPC-виклик `invoke(...)`, що повертає `Promise` до вказаного сервісу
-(він не повертає `AsyncIterable` — для серверних підписок поверх
+Проксі — це `Proxy`, який перетворює будь-яке звернення до властивості на
+RPC-виклик `invoke(...)`, що повертає `Promise` до іменованого сервісу
+(він не повертає `AsyncIterable` — для підписок із серверним надсиланням через
 WebSocket використовуйте `WebSocketClient.runTask(CORE_TASK_SUBSCRIBE, ...)`,
-`WebSocketPeer` або `useSubscription` із `@omnitron-dev/netron-react`). Генерація коду
-не потрібна — достатньо вашого спільного файлу `.d.ts`.
+`WebSocketPeer` або `useSubscription` із `@omnitron-dev/netron-react`). Жодної
+кодогенерації не потрібно — достатньо вашого спільного файлу `.d.ts`.
 
-Щоб не дублювати рядкові назви сервісів і дженеріки на сервері та клієнті,
-передайте спільний `ServiceDescriptor.of<T>(name, version?)` із
-`@omnitron-dev/netron-protocol` безпосередньо до `client.service(desc)` або
+Щоб не повторювати рядкові імена сервісів і дженерики на сервері та клієнті,
+передавайте спільний `ServiceDescriptor.of<T>(name, version?)` із
+`@omnitron-dev/netron-protocol` безпосередньо в `client.service(desc)` або
 `client.invoke(desc, method, args)`:
 
 ```typescript
@@ -216,7 +217,7 @@ const desc = await client.getServiceDescriptor('users');
 // desc.name, desc.version, desc.methods
 ```
 
-Корисно для створення універсальних UI, які інспектують сервіс під час
+Корисно для побудови універсальних UI, які інспектують сервіс під час
 виконання.
 
 ## Конвеєр middleware {#middleware-pipeline}
@@ -243,15 +244,15 @@ flowchart LR
 | Middleware | Етап | Призначення |
 | ---------- | ---- | ----------- |
 | `createAuthMiddleware` | pre | Додає `Authorization: Bearer ...` від провайдера токенів |
-| `createLoggingMiddleware` | pre + post + error | Структуроване журналювання запитів і відповідей |
-| `createTimingMiddleware` | pre + post | Метрики тривалості окремих викликів |
+| `createLoggingMiddleware` | pre + post + error | Структуроване логування запитів/відповідей |
+| `createTimingMiddleware` | pre + post | Метрики тривалості кожного виклику |
 | `createErrorTransformMiddleware` | error | Нормалізує транспортні помилки до узгодженої форми |
 | `createCsrfMiddleware` | pre | Додає заголовок CSRF double-submit (режим cookie) |
 
-> **Немає** middleware для повторних спроб, кешування або автоматичного вимикача.
-> Повторні спроби — це параметр `HttpClient`; кешування та автоматичний вимикач
+> **Немає** middleware для повторних спроб, кешу чи запобіжника.
+> Повторні спроби — це параметр `HttpClient`; кешування та запобіжник
 > містяться в [плинному HTTP-інтерфейсі](#fluent-http-interface--caching-retry-circuit-breaking).
-> Див. [Middleware → Не є middleware](./middleware.md#not-middleware).
+> Дивіться [Middleware → Не є middleware](./middleware.md#not-middleware).
 
 > `createClient(...)` повертає `NetronClient`, який **не** надає `.use()`.
 > Реєструйте middleware безпосередньо на `HttpClient` або `WebSocketClient`.
@@ -271,7 +272,7 @@ http.use(createLoggingMiddleware({ logRequestPayload: false }));
 ### Власні middleware {#custom-middleware}
 
 Middleware — це звичайна функція `(ctx, next) => Promise<void>`;
-реєструйте її за допомогою `http.use(fn, config?, stage?)` (або `ws.use(...)`):
+реєструйте її через `http.use(fn, config?, stage?)` (або `ws.use(...)`):
 
 ```typescript
 import {
@@ -294,16 +295,16 @@ const timingMiddleware: MiddlewareFunction = async (ctx, next) => {
 http.use(timingMiddleware, { name: 'timing', priority: 100 }, MiddlewareStage.POST_RESPONSE);
 ```
 
-Див. [Middleware](./middleware.md) щодо повної структури контексту,
+Дивіться [Middleware](./middleware.md) для повної структури контексту,
 етапів і правил реєстрації.
 
-## Плинний HTTP-інтерфейс — кешування, повторні спроби, автоматичний вимикач {#fluent-http-interface--caching-retry-circuit-breaking}
+## Плинний HTTP-інтерфейс — кешування, повторні спроби, запобіжник {#fluent-http-interface--caching-retry-circuit-breaking}
 
-Для викликів поверх HTTP-транспорту ви можете скористатися **плинним інтерфейсом** (fluent interface),
-який додає кешування на рівні окремого виклику, повторні спроби, дедуплікацію, тайм-аут тощо —
-без втручання в конвеєр middleware. Він доступний
-через `queryFluentInterface<T>(...)` HTTP-піра (лише для HTTP-транспорту;
-недоступний через WebSocket):
+Для викликів через HTTP-транспорт ви можете задіяти **плинний інтерфейс**,
+який додає покрокове кешування, повторні спроби, дедуплікацію, тайм-аут тощо —
+без втручання в конвеєр middleware. Доступ до нього здійснюється
+через `queryFluentInterface<T>(...)` HTTP-піра (лише HTTP-транспорт;
+недоступно через WebSocket):
 
 ```typescript
 import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
@@ -311,19 +312,22 @@ import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
 // `peer` is the HttpRemotePeer for an HTTP connection.
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 
-// Chainable per-call configuration, then call the method:
+// Chainable per-call configuration, then invoke the method directly on the proxy:
 const user = await users
   .cache(60_000)              // cache for 60s (number → { maxAge })
   .retry({ attempts: 5 })     // fluent RetryOptions
   .timeout(3_000)
-  .api.findById('u_42');
+  .findById('u_42');
 ```
 
 Кожен ланцюжковий метод (`.cache()`, `.retry()`, `.timeout()`,
 `.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …)
-повертає конфігурований проксі; зверніться до методу через `.api`
-(або викличте його безпосередньо на проксі) для виконання. Конфігурація
-застосовується лише до цього одного виклику.
+повертає `ConfigurableProxy`; викликайте метод сервісу безпосередньо на
+поверненому проксі для виконання (не додавайте `.api` після
+ланцюжка викликів — `.api` існує лише на `FluentInterface` для
+неналаштованих викликів; у строгому TypeScript звузьте тип налаштованого
+проксі або використайте `QueryBuilder`). Конфігурація застосовується до одного
+цього виклику.
 
 > Примітиви плинного інтерфейсу (`FluentInterface`, `HttpCacheManager`,
 > `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
@@ -332,7 +336,7 @@ const user = await users
 
 ### Кешування {#caching}
 
-Кешування забезпечується `HttpCacheManager` із плинного інтерфейсу,
+Кешування забезпечується `HttpCacheManager` плинного інтерфейсу,
 а не middleware. Налаштовуйте його для кожного виклику за допомогою `.cache(...)`:
 
 ```typescript
@@ -344,7 +348,7 @@ const user = await users
     staleWhileRevalidate: 10_000,        // serve stale up to 10s while refreshing
     tags:                 ['user:u_42', 'tier:pro'],
   })
-  .api.findById('u_42');
+  .findById('u_42');
 
 // Invalidate by cache-key pattern (string = exact/prefix, or a RegExp):
 users.invalidate('user:u_42*');
@@ -352,9 +356,9 @@ users.clearCache();
 ```
 
 Спільний `HttpCacheManager` можна приєднати до піра, щоб кожен
-створюваний ним плинний інтерфейс використовував той самий кеш і статистику — а також щоб
-ви могли інвалідувати записи за **тегом** (масивна форма `invalidate()`
-зіставляє теги, а не ключі):
+створений ним плинний інтерфейс використовував той самий кеш і статистику — а також
+щоб ви могли інвалідувати кеш за **тегом** (масивна форма `invalidate()`
+звіряє теги, а не ключі):
 
 ```typescript
 import { HttpCacheManager } from '@omnitron-dev/netron-browser';
@@ -367,8 +371,8 @@ cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 ```
 
 > **Примітка:** `NetronClientOptions.http` (`createClient`) не має вбудованих
-> параметрів кешування (лише `{ redirect?, retry?, maxRetries? }`); лише мультибекендний
-> `HttpBackendOptions` зберігає неактивні застарілі поля `caching`/`cacheTTL`/`batching`.
+> параметрів кешування (лише `{ redirect?, retry?, maxRetries? }`); тільки мультибекендний
+> `HttpBackendOptions` зберігає інертні застарілі поля `caching`/`cacheTTL`/`batching`.
 > Використовуйте плинний інтерфейс (`HttpCacheManager`) або кеш запитів `netron-react`
 > (див. [Кешування](./caching.md)) для кешування відповідей.
 
@@ -376,17 +380,17 @@ cache.invalidate(['user:u_42']);     // invalidate everything tagged user:u_42
 утиліта обмеженого кешу загального призначення, а не middleware для кешування
 запитів.
 
-### Повторні спроби та автоматичний вимикач {#retry--circuit-breaking}
+### Повторні спроби та запобіжник {#retry--circuit-breaking}
 
-Плинний `.retry(...)` приймає `RetryOptions` (типовий `shouldRetry`
-вимагає `idempotent: true` для HTTP `429`, а також `408`, `5xx`, скидань з'єднання та
-тайм-аутів; лише помилки до встановлення з'єднання, як-от `ECONNREFUSED`/`ENOTFOUND`, повторюються
-без `idempotent: true`, а `TitanError.responseStatus` має пріоритет
-над декодованими кодами). `RetryManager` враховує серверні інтервали `retryAfterMs` /
-`details.retryAfter` (негайно завершуючись із помилкою, якщо потрібне очікування перевищує
+Плинний `.retry(...)` приймає `RetryOptions` (стандартний `shouldRetry`
+вимагає `idempotent: true` для HTTP `429`, а також `408`, `5xx`, скидань і
+тайм-аутів; лише збої до встановлення з’єднання, як-от `ECONNREFUSED`/`ENOTFOUND`, повторюються
+без `idempotent: true`, і `TitanError.responseStatus` має пріоритет
+над декодованими кодами). `RetryManager` дотримується серверних вікон `retryAfterMs` /
+`details.retryAfter` (завершуючись негайною помилкою, якщо потрібне очікування перевищує
 `maxDelay` або `2_147_483_647` мс), використовує ковзне часове вікно з
-однією напіввідкритою (half-open) пробою для автоматичного вимикача та ізолює винятки спостерігачів,
-щоб помилки слухачів ніколи не призводили до повторного виконання зафіксованого виклику:
+єдиним напіввідкритим зондом для запобіжника та ізолює винятки спостерігачів,
+щоб помилки слухачів ніколи не відтворювали повторно вже зафіксований виклик:
 
 ```typescript
 // RetryOptions:
@@ -401,10 +405,10 @@ const user = await users
     jitter:       0.1,
     idempotent:   true,                  // allow retrying ambiguous failures
   })
-  .api.findById('u_42');
+  .findById('u_42');
 ```
 
-Автоматичний вимикач (circuit breaker) налаштовується на `RetryManager` через
+Запобіжник налаштовується на `RetryManager` через
 `CircuitBreakerOptions` і приєднується до піра:
 
 ```typescript
@@ -423,19 +427,20 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 ```
 
-Коли вимикач розімкнуто (open), виклики негайно завершуються з помилкою `TitanError`
+Коли запобіжник відкритий, виклики швидко завершуються помилкою `TitanError`
 (`code: ErrorCode.SERVICE_UNAVAILABLE`, повідомлення
-`"Circuit breaker is open"`), доки не мине період очікування (cooldown); після
-завершення періоду очікування виконується одна проба, і успіх замикає вимикач. Класу
+`"Circuit breaker is open"`), доки не мине час відновлення (cooldown); після
+цього запобіжник переходить у стан `half-open` і закривається після
+`successThreshold` послідовних успішних зондів (за замовчуванням `3`). Класу
 `CircuitOpenError` не існує — перевіряйте `e.code ===
 ErrorCode.SERVICE_UNAVAILABLE`.
 
 ## Автентифікація {#authentication}
 
-Справжній клас — **`AuthenticationClient`** (із
-`@omnitron-dev/netron-browser`) — `AuthManager` не існує.
+Справжній клас — це **`AuthenticationClient`** (із
+`@omnitron-dev/netron-browser`) — класу `AuthManager` не існує.
 Створіть його екземпляр, приєднайте до транспортного клієнта, а потім керуйте ним
-через `setAuth()` / `clearAuth()` / `logout()`:
+за допомогою `setAuth()` / `clearAuth()` / `logout()`:
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -461,33 +466,32 @@ auth.clearAuth();      // local-only clear (no server call)
 
 Можливості `AuthenticationClient`:
 
-- **Зберігання токенів** — `LocalTokenStorage` / `SessionTokenStorage`
+- **Сховище токенів** — `LocalTokenStorage` / `SessionTokenStorage`
   / `MemoryTokenStorage` (за замовчуванням) / `NoopTokenStorage` (режим
   cookie).
 - **Автооновлення та ізоляція сесій** — планує оновлення до закінчення терміну дії через
-  `refreshConfig`; `refreshToken()` об'єднує виклики для кожного refresh-токена та перериває
-  застарілі оновлення, якщо сесія змінюється (`getSessionRevision()`).
-- **Спостереження за областю дії (scope)** — `watchAuthScope(auth, onChange)` сповіщає власників кешу,
-  коли змінюється фактична ідентичність або права доступу, ігноруючи рутинні
-  оновлення в межах тієї самої області дії.
-- **Міжвкладкова синхронізація** — вхід / вихід в одній вкладці поширюється
+  `refreshConfig`; `refreshToken()` об’єднує виклики на один токен оновлення та перериває
+  застарілі оновлення, коли сесія змінюється (`getSessionRevision()`).
+- **Спостереження за областю дії** — `watchAuthScope(auth, onChange)` сповіщає власників кешу,
+  коли змінюється ефективна ідентичність або права доступу, ігноруючи рутинні оновлення в межах тієї ж області дії.
+- **Синхронізація між вкладками** — вхід / вихід в одній вкладці поширюється
   на всі відкриті вкладки (через подію `storage`).
-- **Тайм-аут неактивності** — автоматичний виклик `clearAuth()` через N мс без
+- **Тайм-аут неактивності** — автоматичний виклик `clearAuth()` після N мс без
   активності (`inactivityConfig`).
 - **Події** — `auth.on('authenticated' | 'token-refreshed' |
   'unauthenticated' | 'error' | 'inactivity', cb)`.
 
-Зчитуйте поточний токен за допомогою `auth.getToken()` (синхронно,
+Зчитуйте поточний токен через `auth.getToken()` (синхронно,
 `string | undefined`) і перевіряйте статус через
-`auth.isAuthenticated()`. Повний довідник — сховища токенів,
-способи передачі токенів, режим cookie — див. у
+`auth.isAuthenticated()`. Повний довідник — бекенди сховищ,
+транспорти токенів, режим cookie — дивіться в
 [Автентифікація](./auth.md).
 
-## Клієнт для кількох бекендів {#multi-backend-client}
+## Мультибекенд-клієнт {#multi-backend-client}
 
-Коли застосунок взаємодіє з кількома серверами Netron — наприклад, одним для
-ідентифікації, іншим для медіа, ще одним для аналітики — обгорніть кожен у
-`BackendClient` і об'єднайте їх у пул:
+Коли застосунок взаємодіє з кількома серверами Netron — наприклад, один для
+ідентифікації, один для медіа, один для аналітики — обгорніть кожен у
+`BackendClient` і об’єднайте їх у пул:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -516,38 +520,38 @@ const users = client.service<UserService>('users');
 await users.findById('u_42');        // unrouted → defaultBackend, 'auth'
 ```
 
-Рядковий шаблон зіставляється за префіксом, а не як glob; для складніших умов
+Рядковий шаблон зіставляється за префіксом, а не як glob; для будь-чого складнішого
 використовуйте `RegExp`. Виклик, який не відповідає жодному правилу, спрямовується до
-`defaultBackend`, а не викидає виняток. `MultiBackendClient` і `BackendPool`
+`defaultBackend`, а не викидає помилку. `MultiBackendClient` і `BackendPool`
 також надають `getQueryScopeRevision()` та `onQueryScopeChange(listener)` — вони
 автоматично відстежують налаштовані екземпляри `AuthenticationClient` через
-`watchAuthScope` та збільшують ревізію, коли бекенди оновлюються або
-видаляються. Щоб призупинити нові виклики до одного іменованого бекенда, дозволивши поточним викликам
-завершитися (ніколи не перенаправляючи на інший бекенд), задайте `draining: true` у його конфігурації
+`watchAuthScope` та збільшують ревізію при оновленні або видаленні
+бекендів. Щоб призупинити нові виклики до одного іменованого бекенда, дозволивши активним викликам
+завершитися (ніколи не перенаправляючи на інший бекенд), установіть `draining: true` у його конфігурації
 або викличте `client.setBackendDraining(name, true)` і перевіряйте
 `client.getBackendStatus(name)` (`BackendAdmission`: `{ draining, inFlight }`):
 нові виклики (включно з утримуваними проксі сервісів) негайно відхиляються зі статусом `503`
-`SERVICE_UNAVAILABLE` (`details: { draining: true }`) і зупиняють HTTP-повтори автентифікації/мережі.
+`SERVICE_UNAVAILABLE` (`details: { draining: true }`) і зупиняють повторні спроби HTTP-автентифікації/мережі.
 
-### Перевірки справності {#health-checks}
+### Перевірки стану {#health-checks}
 
 `enableHealthChecks` (вимкнено за замовчуванням) і `healthCheckInterval`
-(30 с) змушують пул опитувати свої бекенди. Жодного перенаправлення
-від несправного бекенда не відбувається — карти аварійного перемикання (failover) і
-політики `onUnhealthy` немає; виклик до недоступного бекенда завершується помилкою, як і
+(30 с) змушують пул опитувати свої бекенди. Ніщо не перенаправляє запити
+від непрацездатного бекенда — немає карти відмовостійкості (failover map) і немає
+політики `onUnhealthy`; виклик до недоступного бекенда завершується помилкою, як і
 будь-який інший виклик.
 
-→ [Мультибекенд](./multi-backend.md) щодо маршрутизації, автентифікації для окремих бекендів
-і провайдера React.
+→ [Мультибекенд](./multi-backend.md) щодо маршрутизації, побекендної
+автентифікації та React-провайдера.
 
 ## Помилки {#errors}
 
-Форми помилок залежать від транспортного рівня, який ви використовуєте:
+Формат помилок залежить від транспортного рівня, який ви використовуєте:
 
-- **Стандартний `HttpClient`** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })` та HTTP-варіант `MultiBackendClient`) викидає звичайний `Error`, типізований як інтерфейс `HttpRefusalError` (`{ status?, code?, details?, retryAfterMs? }`, експортується лише як тип — не як клас часу виконання) для відмов сервера, і звичайний `Error` з `code: 'TIMEOUT'` або `code: 'NETWORK_ERROR'` для клієнтських таймаутів і мережевих збоїв. У HTTP RPC `code` є або рядковим HTTP-статусом (`'404'`, `'401'`), або бізнес-кодом `details.errorCode`.
-- **Бінарний `WebSocketClient`** та низькорівневий fluent API **`HttpRemotePeer` / `HttpConnection`** відновлюють екземпляри `TitanError` (із числовим `ErrorCode`) і викидають `NetworkError` / `TimeoutError`.
+- **Типовий `HttpClient`** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })` та HTTP `MultiBackendClient`) викидає звичайний `Error`, типізований як інтерфейс `HttpRefusalError` (`{ status?, code?, details?, retryAfterMs? }`, експортується лише як тип — не як клас часу виконання) у разі відмов сервера, і звичайний `Error` з `code: 'TIMEOUT'` або `code: 'NETWORK_ERROR'` у разі тайм-аутів клієнта та мережевих збоїв. У HTTP RPC `code` є або рядковим HTTP-статусом (`'404'`, `'401'`), або бізнес-кодом `details.errorCode`.
+- **Бінарний `WebSocketClient`** і низькорівневі fluent-класи **`HttpRemotePeer` / `HttpConnection`** відтворюють екземпляри `TitanError` (з числовим `ErrorCode`) та викидають `NetworkError` / `TimeoutError`.
 
-Використовуйте `errorStatus(e)` з `@omnitron-dev/netron-browser/middleware` (або перевіряйте `(e as HttpRefusalError).status` поряд з `e instanceof TitanError`), щоб код працював як для HTTP, так і для WebSocket-транспортів:
+Використовуйте `errorStatus(e)` з `@omnitron-dev/netron-browser/middleware` (або перевіряйте `(e as HttpRefusalError).status` поряд з `e instanceof TitanError`), щоб код працював як для HTTP-, так і для WebSocket-транспорту:
 
 ```typescript
 import { ErrorCode } from '@omnitron-dev/netron-browser/errors';
@@ -571,58 +575,58 @@ try {
 
 | Підшлях | Вміст |
 | ------- | ----- |
-| `@omnitron-dev/netron-browser` | Усе, включно з `AuthenticationClient`, сховищем токенів і транспортними хелперами, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` для керування життєвим циклом пулу WebSocket і повторним підключенням) та `calculateBackoff` |
+| `@omnitron-dev/netron-browser` | Усе, зокрема `AuthenticationClient`, сховище токенів + допоміжні утиліти транспорту, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` для керування життєвим циклом і перепідключенням пулу WebSocket), `LeaderStatus` і `calculateBackoff` |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `HttpRefusalError`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | Лише `HttpClient` |
 | `@omnitron-dev/netron-browser/client/websocket` | Лише `WebSocketClient` |
-| `@omnitron-dev/netron-browser/client/backend` | Лише `BackendClient` (динамічно завантажує тільки налаштований транспорт під час першого виклику `connect()`/`invoke()`) |
+| `@omnitron-dev/netron-browser/client/backend` | Лише `BackendClient` (динамічно завантажує лише налаштований транспорт під час першого виклику `connect()`/`invoke()`) |
 | `@omnitron-dev/netron-browser/client/multi-backend` | `MultiBackendClient`, `createMultiBackendClient`, `MultiBackendClientEvent` (завантажує лише потрібні транспорти за вимогою) |
 | `@omnitron-dev/netron-browser/middleware` | Усі вбудовані middleware |
-| `@omnitron-dev/netron-browser/packet` | Хелпери дротового формату (рідко використовуються напряму) |
+| `@omnitron-dev/netron-browser/packet` | Допоміжні утиліти дротового формату (рідко використовуються напряму) |
 | `@omnitron-dev/netron-browser/errors` | Дзеркало ієрархії `TitanError` |
-| `@omnitron-dev/netron-browser/utils` | Розбір URL, нормалізація заголовків, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
-| `@omnitron-dev/netron-browser/types` | Усі публічні типи (включно з `BackendAdmission`, `LeaderStatus`) |
+| `@omnitron-dev/netron-browser/utils` | Парсинг URL, нормалізація заголовків, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
+| `@omnitron-dev/netron-browser/types` | Усі публічні типи (включно з `BackendAdmission`) |
 
-Підшляхів `/core`, `/core-tasks`, `/transport` чи `/routing` не існує — такі рядки описували структуру, якої пакет не має, і імпорт за будь-яким із них завершиться помилкою розв'язання модуля. Усе, що в них зазначалося, міститься в корені пакета або в `/client`. `AuthenticationClient` так само розташований у корені, а не за підшляхом `/auth`.
+Підшляхів `/core`, `/core-tasks`, `/transport` чи `/routing` немає — ці рядки описували структуру, якої пакет не має, і імпорт за будь-яким із них не розв'яжеться. Усе, що вони називали, міститься в корені або в `/client`. `AuthenticationClient` так само розташований у корені, а не під підшляхом `/auth`.
 
 ## Характеристики продуктивності {#performance-characteristics}
 
 | Операція | Витрати |
 | -------- | ------- |
-| HTTP RPC у локальній мережі (LAN) | 0,5–2 мс |
-| WebSocket RPC після підключення | 0,1–0,5 мс |
-| Повторне підключення WS з холодного стану | 100 мс – 1 с (залежить від backoff) |
-| Кешований виклик (потрапляння в LRU) | ~0,01 мс (без мережі) |
-| Накладні витрати middleware на виклик | ~0,05 мс на кожне зареєстроване middleware |
-| Доступ через Proxy | ~0,01 мс на читання властивості |
+| HTTP RPC через LAN | 0.5–2 мс |
+| WebSocket RPC після підключення | 0.1–0.5 мс |
+| Холодне перепідключення WS | 100 мс – 1 с (залежить від backoff) |
+| Кешований виклик (влучання в LRU) | ~0.01 мс (без мережі) |
+| Накладні витрати middleware на виклик | ~0.05 мс на кожен зареєстрований middleware |
+| Доступ через проксі | ~0.01 мс на читання властивості |
 
-Бандл: ~20–30 кБ у gzip для кореневого імпорту. Імпорти з підшляхів дозволяють постачати лише той транспорт, який ви використовуєте (лише HTTP: ~12 кБ).
+Бандл: ~20–30 КБ у gzip для кореневого імпорту. Імпорти підшляхів дозволяють включати лише той транспорт, який ви використовуєте (лише HTTP: ~12 КБ).
 
 ## Приклади {#examples}
 
-`packages/netron-browser/examples/readable-stream-example.ts` демонструє споживання бінарного WebSocket `ReadableStream`; рецепти для HTTP, автентифікації та маршрутизації див. у розділах [Транспорти](./transports.md), [Автентифікація](./auth.md), [Мультибекенд](./multi-backend.md) та [Middleware](./middleware.md).
+`packages/netron-browser/examples/readable-stream-example.ts` демонструє споживання бінарного WebSocket `ReadableStream`; рецепти для HTTP, автентифікації та маршрутизації див. у розділах [Транспорти](./transports.md), [Автентифікація](./auth.md), [Кілька бекендів](./multi-backend.md) та [Middleware](./middleware.md).
 
 ## Найкращі практики {#best-practices}
 
-- **Використовуйте проксі сервісів, а не сирий `invoke`.** Типи зберігаються по всьому ланцюжку; рефакторинг залишається безпечним.
-- **Один клієнт на один бекенд.** Не перестворюйте його на кожному рендері — ставтеся до клієнта як до довгоживучого синглтона.
-- **Підключайте `AuthenticationClient` один раз.** Міжвкладкова синхронізація потребує єдиного екземпляра для обміну станом через подію `storage`.
-- **Кешуйте ідемпотентні читання, а не записи.** Мутації мають інвалідувати кеш за тегом, а не кешуватися.
-- **Запобіжник (circuit breaker) перед повторними спробами.** `RetryManager`, налаштований із `circuitBreaker`, перевіряє стан запобіжника перед кожною спробою, тож спрацьований запобіжник не дає циклу повторних спроб перевантажувати непрацюючий бекенд.
-- **Задавайте `timeout` явно.** Браузерний `fetch` за замовчуванням фактично не має таймауту; оформлюйте його як `TimeoutError` для охайного клієнтського UX.
-- **Обмежуйте кількість повторних підключень.** `maxReconnectAttempts` запобігає нескінченним спробам підключення вкладок після постійного збою.
+- **Використовуйте проксі сервісів, а не сирий `invoke`.** Типи проходять наскрізно, а рефакторинг залишається безпечним.
+- **Один клієнт на бекенд.** Не створюйте його заново на кожному рендері — ставтеся до клієнта як до довгоживучого синглтона.
+- **Підключайте `AuthenticationClient` один раз.** Міжвкладкова синхронізація потребує єдиного екземпляра для спільного використання стану через подію `storage`.
+- **Кешуйте ідемпотентні читання, а не записи.** Мутації мають інвалідувати за тегом, а не кешувати.
+- **Автоматичний вимикач (circuit breaker) перед повторними спробами.** `RetryManager`, налаштований із `circuitBreaker`, перевіряє вимикач перед кожною спробою, тому спрацьований вимикач не дає циклу повторів перевантажувати неробочий бекенд.
+- **Задавайте `timeout` явно.** У `HttpClient` усталене значення `timeout` дорівнює `30_000` мс; у разі перевищення часу очікування або транспортної відмови він відхиляє запит зі звичайним `Error` (`code: 'TIMEOUT'`) або `HttpRefusalError` (`WebSocketClient` та `HttpRemotePeer` відтворюють `TitanError` / `TimeoutError`). Налаштовуйте тайм-аути для кожного ендпойнта для передбачуваного клієнтського UX.
+- **Обмежуйте перепідключення.** `maxReconnectAttempts` запобігає нескінченним спробам вкладок підключитися після остаточного збою.
 
 ## Антипатерни {#anti-patterns}
 
-- **Зберігання токенів у cookies + localStorage.** Оберіть щось одне. Для міжсайтових контекстів краще підходять HttpOnly cookies; для односайтових застосунків — localStorage + `AuthenticationClient`.
-- **Новий клієнт на кожен виклик.** Нівелює кешування, ламає повторне підключення WS і марнує з'єднання.
-- **Узагальнене перехоплення `Error`.** Ви втрачаєте типізований `code`; завжди перевіряйте `instanceof TitanError`.
-- **Накладання опції `retry` у `HttpClient` на fluent-метод `.retry(...)`.** Подвійні повторні спроби підсилюють навантаження під час збою; оберіть один рівень.
-- **`maxReconnectAttempts: Infinity`.** Справді непрацюючий сервер триматиме відкриті з'єднання з кожної вкладки вічно.
+- **Зберігання токенів одночасно в cookies і localStorage.** Оберіть один варіант. Міжсайтові контексти краще працюють з HttpOnly cookies; односайтові застосунки — з localStorage + `AuthenticationClient`.
+- **Новий клієнт на кожен виклик.** Нівелює кешування, ламає перепідключення WS і марнує з'єднання.
+- **Узагальнене перехоплення `Error`.** Втрата типізованих кодів або HTTP-статусів приховує збої, на які можна реагувати; перевіряйте `instanceof TitanError` (і `errorStatus(e)` / `HttpRefusalError` під час прямих викликів `HttpClient`).
+- **Поєднання опції `retry` у `HttpClient` з fluent-методом `.retry(...)`.** Подвійні повтори підсилюють навантаження під час збою; оберіть один рівень.
+- **`maxReconnectAttempts: Infinity`.** Справді непрацюючий сервер матиме відкриті з'єднання з кожної вкладки назавжди.
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
-- [netron-react](./react.md) — React-хуки, побудовані поверх цього клієнта
+- [netron-react](./react.md) — React-хуки, побудовані на цьому клієнті
 - [Titan / Netron](../../titan/netron.md) — серверна сторона
 - [Titan / Каталог помилок](../../titan/modules/errors-catalog.mdx) — типізовані помилки
-- [Prism](../prism/index.md) — UI-компоненти, що працюють у парі з цим клієнтом
+- [Prism](../prism/index.md) — UI-компоненти, що поєднуються з цим клієнтом

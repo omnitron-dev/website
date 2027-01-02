@@ -2,25 +2,25 @@
 sidebar_position: 5
 id: "pl/testing/react"
 slug: "/pl/docs/testing/react"
-title: "Testowanie Reacta"
-description: "Testowanie komponentów Reacta wywołujących Netron — wzorce z TestNetronProvider."
+title: "Testowanie w React"
+description: "Testowanie komponentów React wywołujących Netron — wzorce TestNetronProvider."
 locale: "pl"
 canonicalId: "testing/react"
-canonicalSha256: "a4ff8bd964eb8404"
+canonicalSha256: "62635b61b63e3dfe"
 ---
 
-# Testowanie Reacta {#react-testing}
+# Testowanie w React {#react-testing}
 
-Komponenty zbudowane na `netron-react` wymagają mocków RPC, a komponenty Prism
-wymagają `<PrismProvider>`. Na tej stronie omówiono oba przypadki wraz ze
-skalowalnymi wzorcami.
+Komponenty oparte na `netron-react` wymagają mocków RPC, a komponenty
+Prism wymagają `<PrismProvider>`. Na tej stronie opisano oba te przypadki
+wraz ze skalowalnymi wzorcami.
 
-## TestNetronProvider i obsługa wielu backendów {#testnetronprovider--multi-backend}
+## TestNetronProvider i wiele backendów {#testnetronprovider--multi-backend}
 
-| Provider | Kiedy używać |
-| -------- | ------------ |
-| **`TestNetronProvider`** (z `@omnitron-dev/netron-react/test`) | Testy pojedynczego backendu |
-| **`MultiBackendProvider`** (z `@omnitron-dev/netron-react`, zasilony mockowanym klientem) | Testy wielu backendów |
+| Provider | Kiedy stosować |
+| -------- | -------------- |
+| **`TestNetronProvider`** (z `@omnitron-dev/netron-react/test`) | Testy z pojedynczym backendem |
+| **`MultiBackendProvider`** (z `@omnitron-dev/netron-react`, z przekazanym mockiem klienta) | Testy z wieloma backendami |
 
 `TestNetronProvider` tworzy zamiennik `NetronReactClient`
 (za pomocą `createTestClient`), który przechwytuje wywołania RPC i zwraca
@@ -58,18 +58,19 @@ Dwa elementy:
 - **`testConfig.mocks`** — tablica wpisów `MockResponse`
   (`{ service, method, response?, error?, delay? }`). Metoda `invoke`
   klienta testowego dopasowuje wywołanie po `service.method` i zwraca
-  przygotowane `response` (lub rzuca `error`).
-- **`<TestNetronProvider testConfig={{ mocks }}>`** — opakowuje testowany
-  komponent w `NetronProvider` oparty na kliencie testowym. (Przekaż stabilną
-  instancję `client` z `createTestClient()`, jeśli test wykonuje ponowne
-  renderowania; pominięcie `client` tworzy nowego klienta przy każdym renderowaniu
-  i resetuje stan pamięci podręcznej.)
+  zdefiniowaną wartość `response` (lub rzuca `error`).
+- **`<TestNetronProvider testConfig={{ mocks }}>`** — otacza komponent
+  za pomocą `NetronProvider` opartego na kliencie testowym. (W przypadku
+  ponownego renderowania w trakcie testu przekaż stabilną instancję `client`
+  z `createTestClient()`; pominięcie `client` tworzy nowego klienta przy
+  każdym renderowaniu i resetuje stan pamięci podręcznej.)
 
-Aby rozgałęziać logikę na podstawie argumentów wywołania, utwórz obiekt serwisu za pomocą
-**`createMockService<T>(implementations)`** (metody asynchroniczne, dowolny
-podzbiór interfejsu) i przekieruj do niego wywołania z nadpisanej metody `client.invoke`
-(`NetronReactClient` kieruje każde wywołanie `useService` przez `client.invoke` i
-nie udostępnia właściwości `.service`).
+Aby rozgałęziać logikę w zależności od argumentów wywołania, utwórz obiekt
+serwisu za pomocą **`createMockService<T>(implementations)`** (metody
+asynchroniczne, dowolny podzbiór interfejsu) i przekierowuj do niego
+wywołania z nadpisanej metody `client.invoke` (`NetronReactClient` udostępnia
+także `client.service<T>()` do bezpośrednich wywołań, natomiast `useService()`
+kieruje każde wywołanie przez `client.invoke`, a nie przez `client.service()`).
 
 ## Mock wielu backendów {#multi-backend-mock}
 
@@ -83,13 +84,13 @@ render(
 );
 ```
 
-Korzysta bezpośrednio z produkcyjnego `<MultiBackendProvider>` — dostarcz
-mockowany klient wielobackendowy spełniający ten sam kontrakt routingu.
+Wykorzystuje bezpośrednio produkcyjny komponent `<MultiBackendProvider>` —
+przekaż mock klienta wielobackendowego spełniający ten sam kontrakt routingu.
 
 ## Z komponentami Prism {#with-prism-components}
 
-Komponenty Prism wymagają `<PrismProvider>` do obsługi motywu oraz hosta
-powiadomień snackbar. Opakuj komponenty raz na granicy testu:
+Komponenty Prism wymagają `<PrismProvider>` dla motywu oraz hosta
+powiadomień snackbar. Owiń je raz na granicy testu:
 
 ```tsx
 import { PrismProvider } from '@omnitron-dev/prism/core';
@@ -120,8 +121,8 @@ render(
 );
 ```
 
-W testach używających bloków (`<DataGridBlock>`, `<AuthBlock>`, …)
-taki wrapper jest obowiązkowy.
+W testach wykorzystujących bloki (`<DataGridBlock>`, `<AuthBlock>`, …)
+ten wrapper jest obowiązkowy.
 
 ## Stany ładowania i błędów {#loading--error-states}
 
@@ -161,7 +162,7 @@ it('shows error on NOT_FOUND', async () => {
 });
 ```
 
-## Asercje dla mutacji {#mutation-assertions}
+## Asercje mutacji {#mutation-assertions}
 
 ```tsx
 import { createTestClient, createMockService } from '@omnitron-dev/netron-react/test';
@@ -193,19 +194,20 @@ it('calls invite on submit', async () => {
 });
 ```
 
-Podczas trwania żądania `useMutation` udostępnia flagę `isLoading` (a nie
-`isPending`), a także `isSuccess` / `isError` / `data`.
+`useMutation` udostępnia flagę `isLoading` w trakcie wykonywania żądania
+(a nie `isPending`), a także `isSuccess` / `isError` / `data`.
 
 ## Subskrypcje {#subscriptions}
 
-`useSubscription({ event, ... })` subskrybuje nazwane zdarzenia WebSocket za pośrednictwem
-`client.subscribe(event, handler, observer?)` (a nie asynchronicznego iteratora w
-metodzie serwisu) i rejestruje swój nasłuch dopiero wtedy, gdy `connection.isConnected`
-ma wartość `true` (`TestNetronProvider` ustawia `autoConnect: false`). Ponieważ
-`useSubscription` publikuje dane dopiero po potwierdzeniu przez serwer, mock
-`client.subscribe` musi akceptować opcjonalny 3. argument `observer` i wywołać
-`observer?.onStatus?.({ status: 'accepted', generation: 1 })` przed wyemitowaniem
-zdarzeń wewnątrz `act(...)`:
+`useSubscription({ event, ... })` subskrybuje nazwane zdarzenia WebSocket
+poprzez `client.subscribe(event, handler, observer?)` (a nie poprzez
+asynchroniczny obiekt iterowalny w metodzie serwisu) i rejestruje swój
+nasłuch dopiero wtedy, gdy `connection.isConnected` ma wartość `true`
+(`TestNetronProvider` ustawia `autoConnect: false`). Ponieważ
+`useSubscription` publikuje dane dopiero po potwierdzeniu ze strony serwera,
+mock `client.subscribe` musi przyjmować opcjonalny trzeci argument `observer`
+i wywoływać `observer?.onStatus?.({ status: 'accepted', generation: 1 })`
+przed wyemitowaniem zdarzeń wewnątrz `act(...)`:
 
 ```tsx
 import { createTestClient } from '@omnitron-dev/netron-react/test';
@@ -215,13 +217,7 @@ it('updates on subscription events', async () => {
   const handlers = new Map<string, (payload: unknown) => void>();
   const client = createTestClient();
 
-  vi.spyOn(client, 'getConnectionState').mockReturnValue({
-    state: 'connected',
-    isConnected: true,
-    isConnecting: false,
-    isDisconnected: false,
-    reconnectAttempts: 0,
-  });
+  vi.spyOn(client, 'getConnectionState').mockReturnValue('connected');
   vi.spyOn(client, 'subscribe').mockImplementation((event, handler, observer) => {
     handlers.set(event, handler);
     observer?.onStatus?.({ status: 'accepted', generation: 1 });
@@ -243,12 +239,12 @@ it('updates on subscription events', async () => {
 });
 ```
 
-## Suspense i granica błędów {#suspense--error-boundary}
+## Suspense i error boundary {#suspense--error-boundary}
 
-Obsługa Suspense to opcja `suspense: true` w `useQuery` (nie ma
-osobnego hooka `useSuspenseQuery`) — przekazuje ona trwające pobieranie danych
-do najbliższego `<Suspense>` i eskaluje błędy do
-najbliższej granicy błędów:
+Obsługa Suspense polega na przekazaniu opcji `suspense: true` do `useQuery`
+(nie ma osobnego hooka `useSuspenseQuery`) — zawiesza ona trwające pobieranie
+danych do najbliższego `<Suspense>` i przekazuje błędy do najbliższego
+error boundary:
 
 ```tsx
 it('catches render error via boundary', async () => {
@@ -271,8 +267,8 @@ it('catches render error via boundary', async () => {
 });
 ```
 
-Testy Suspense i granicy błędów weryfikują ścieżkę kontrolowanej degradacji
-(„graceful degradation”), która jest niezbędna na produkcji.
+Testy łączące Suspense i error boundary weryfikują ścieżkę łagodnej
+degradacji (graceful degradation), której wymaga środowisko produkcyjne.
 
 ## Kontrola pamięci podręcznej {#cache-control}
 
@@ -292,22 +288,23 @@ render(
 );
 ```
 
-Przy `defaults.staleTime: 0` każde zamontowanie komponentu ponownie pobiera dane — jest to
-przydatne do asercji typu „pobrano N razy” bez niespodzianek ze strony pamięci podręcznej.
+Przy `defaults.staleTime: 0` każde zamontowanie komponentu ponawia pobieranie
+— przydatne do weryfikacji asercji typu „pobrano N razy” bez niespodzianek
+ze strony pamięci podręcznej.
 
 ## Dodatkowe eksporty `@omnitron-dev/netron-react/test` {#additional-test-exports}
 
-Oprócz `TestNetronProvider`, `createTestClient` i `createMockService` podścieżka
-`/test` eksportuje również:
+Oprócz `TestNetronProvider`, `createTestClient` i `createMockService`,
+podścieżka `/test` eksportuje również:
 
-- `createWrapper(client?, testConfig?)` — zwraca wrapper dla `renderHook` oparty na `TestNetronProvider`.
-- `createQueryKey(...parts)` — zwraca `['test', ...parts]` dla izolowanych kluczy testowych (dodaje prefiks `'test'`, więc nie pokrywa się z kluczami pamięci podręcznej `useService` w formacie `[serviceName, methodName, ...args]`).
+- `createWrapper(client?, testConfig?)` — zwraca wrapper dla `renderHook` otaczający `TestNetronProvider`.
+- `createQueryKey(...parts)` — zwraca `['test', ...parts]` dla izolowanych kluczy testowych (dodaje `'test'` na początku, więc nie pasuje do kluczy pamięci podręcznej `[serviceName, methodName, ...args]` używanych przez `useService`).
 - `expectLoading(result)`, `expectSuccess(result)`, `expectError(result)` — asercje stanu wyniku zapytania.
-- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — lekkie funkcje pomocnicze do obsługi timerów (uwaga: `waitForQuery` to stałe opóźnienie, a nie pętla odpytująca, natomiast `advanceTimersAndFlush` i `nextTick` oczekują na `setTimeout(resolve, 0)`, dlatego gdy aktywne jest `vi.useFakeTimers()`, lepiej używać `waitFor` z Testing Library oraz `vi.advanceTimersByTimeAsync(ms)` z Vitest).
+- `waitForQuery(timeout?)`, `advanceTimersAndFlush(ms)`, `nextTick()` — lekkie funkcje pomocnicze do obsługi timerów (uwaga: `waitForQuery` to stałe opóźnienie, a nie pętla odpytywania, natomiast `advanceTimersAndFlush` / `nextTick` oczekują na `setTimeout(resolve, 0)`, dlatego gdy aktywne jest `vi.useFakeTimers()`, lepiej stosować `waitFor` z Testing Library oraz `vi.advanceTimersByTimeAsync(ms)` z Vitest).
 
 ## Wzorzec testowania formularzy {#form-testing-pattern}
 
-Dla formularzy zbudowanych z `<Field>` + `SchemaProvider`:
+Dla formularzy zbudowanych z `<Field>` i `SchemaProvider`:
 
 ```tsx
 import { userEvent } from '@testing-library/user-event';
@@ -337,10 +334,10 @@ it('submits on Enter', async () => {
 });
 ```
 
-`@testing-library/user-event` symuluje rzeczywiste interakcje z klawiaturą i myszą —
-jest znacznie bardziej niezawodne niż `fireEvent`.
+`@testing-library/user-event` symuluje rzeczywiste wprowadzanie danych
+z klawiatury i myszy — znacznie bardziej niezawodnie niż `fireEvent`.
 
-## Testowanie routingu {#routing-tests}
+## Testy routingu {#routing-tests}
 
 Dla komponentów korzystających z `react-router-dom`:
 
@@ -358,10 +355,10 @@ render(
 );
 ```
 
-`MemoryRouter` pozwala ustawić początkowy adres URL i sprawdzać
-historię bez prawdziwej przeglądarki.
+`MemoryRouter` pozwala ustawić początkowy adres URL i badać historię
+nawigacji bez użycia prawdziwej przeglądarki.
 
-## Testy E2E z użyciem Playwright {#e2e-with-playwright}
+## Testy E2E z Playwright {#e2e-with-playwright}
 
 Dla testów uruchamianych w przeglądarce:
 
@@ -382,38 +379,39 @@ test('signs in', async ({ page }) => {
 });
 ```
 
-Zestawy testów E2E Playwright znajdują się w `packages/prism/tests/e2e/` oraz `packages/netron-browser/tests/e2e/`.
+Zestawy testów E2E dla Playwright znajdują się w `packages/prism/tests/e2e/` oraz `packages/netron-browser/tests/e2e/`.
 
 ## Dobre praktyki {#best-practices}
 
-- **Opakuj raz na górze drzewa.** Zbuduj komponent `TestProviders`
-  zawierający wszystkie wymagane providery (Prism + mocki Netron + Router) i
-  używaj go wielokrotnie.
-- **Twórz asercje na podstawie DOM**, a nie wewnętrznego stanu mocków, wszędzie tam, gdzie to możliwe.
-  `screen.getByText(...)` jest lepsze niż `expect(mock).toHaveBeenCalled()`,
-  gdy oba podejścia są dostępne.
-- **`userEvent`, a nie `fireEvent`.** Symulacja rzeczywistych zdarzeń wejściowych
-  wykrywa więcej błędów.
-- **`findBy` dla operacji asynchronicznych**, `getBy` dla synchronicznych. Nie używaj `getBy`,
-  zanim zakończy się efekt asynchroniczny.
-- **Jeden test na jedno zachowanie.** Jeśli test ma dwa wywołania `expect`
-  sprawdzające dwie różne intencje, rozbij go.
+- **Owiń raz na samej górze.** Zbuduj komponent `TestProviders`
+  zawierający wszystkie wymagane providery (Prism + mocki Netron + Router)
+  i używaj go wielokrotnie.
+- **Twórz asercje na podstawie DOM**, a nie wewnętrznego stanu mocków,
+  wszędzie tam, gdzie to możliwe. `screen.getByText(...)` jest lepsze niż
+  `expect(mock).toHaveBeenCalled()`, gdy dostępne są obie opcje.
+- **`userEvent` zamiast `fireEvent`.** Symulacja rzeczywistych
+  interakcji użytkownika wykrywa więcej błędów.
+- **`findBy` dla operacji asynchronicznych**, `getBy` dla synchronicznych.
+  Nie używaj `getBy`, zanim zakończy się efekt asynchroniczny.
+- **Jeden test na jedno zachowanie.** Jeśli test zawiera dwa wywołania
+  `expect` weryfikujące dwie różne intencje, rozdziel go.
 
 ## Antywzorce {#anti-patterns}
 
-- **Bezpośrednie mockowanie `useService`.** Użyj `TestNetronProvider` —
+- **Bezpośrednie mockowanie `useService`.** Używaj `TestNetronProvider` —
   zachowuje on pełny kontrakt hooka (ładowanie, błędy, ponowne pobieranie
   itp.).
-- **Ignorowanie ostrzeżeń `act()`.** Oznaczają one, że grupowanie aktualizacji (batching) Reacta
-  zachowało się inaczej, niż zakładano; popraw test.
-- **Prawdziwy `fetch` w testach jednostkowych.** Użyj `TestNetronProvider`.
-- **Współdzielony stan mocków między testami.** Wywołuj `mockClear()` w `beforeEach`
-  lub twórz mocki od nowa.
+- **Ignorowanie ostrzeżeń `act()`.** Oznaczają one, że grupowanie
+  aktualizacji (batching) w React zachowało się inaczej, niż zakładano;
+  popraw test.
+- **Prawdziwy `fetch` w testach jednostkowych.** Używaj `TestNetronProvider`.
+- **Współdzielony stan mocków między testami.** Wywołuj `mockClear()`
+  w `beforeEach` lub twórz mocki od nowa.
 
-## Zobacz też {#see-also}
+## Zobacz także {#see-also}
 
 - [Przegląd testowania](./index.md)
 - [Pakiet testowy](./testing-package.md)
 - [Wzorce integracji](./integration.md)
 - [Testowanie Netron React](../frontend/netron/testing.md) — API `TestNetronProvider`
-- [Przegląd Prism](../frontend/prism/index.md) — konfiguracja `<PrismProvider>`
+- [Przegląd Prism](../frontend/prism/index.md) — podłączanie `<PrismProvider>`

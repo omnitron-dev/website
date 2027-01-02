@@ -52,9 +52,12 @@ and rejected calls.
 
 ## Bridging Netron auth to RLS context {#bridging-netron-auth-to-rls-context}
 
-`@omnitron-dev/titan/netron/auth` (and `@omnitron-dev/titan-database/rls`)
-exports the runtime helpers that map an authenticated Netron `AuthContext` into
-a `@kysera/rls` execution scope:
+`@omnitron-dev/titan/netron/auth` exports the runtime helpers that map an
+authenticated Netron `AuthContext` into a `@kysera/rls` execution scope
+(`@omnitron-dev/titan-database/rls` also re-exports `mapAuthToRLSContext`,
+`withAuthRLSContext`, `withSystemRLSContext`, and `RlsGuardError`, while
+`getCurrentRLSAuthContext` and `type AuthContext` are exported only from
+`@omnitron-dev/titan/netron/auth`):
 
 ```typescript
 import {

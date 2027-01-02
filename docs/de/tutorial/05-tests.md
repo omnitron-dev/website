@@ -3,10 +3,10 @@ sidebar_position: 6
 id: "de/tutorial/tests"
 slug: "/de/docs/tutorial/tests"
 title: "5. Testen"
-description: "Unit-, Modul-, Integrations- und E2E-Testabdeckung für den aufgebauten Stack."
+description: "Unit-, Modul-, Integrations- und E2E-Testabdeckung für Ihren erstellten Stack."
 locale: "de"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # Schritt 5 — Tests {#step-5-tests}
@@ -28,9 +28,9 @@ cd ../..
 
 ## Backend-Decorators kompilieren {#compile-backend-decorators}
 
-Die Constructor-Injection von Titan benötigt emittierte Decorator-Metadaten. Führen Sie die
-Backend-Tests gegen die kompilierte Ausgabe von TypeScript aus, anstatt sich auf
-die Standard-TypeScript-Transformation von Vitest zu verlassen.
+Die Constructor-Injection von Titan benötigt ausgegebene Decorator-Metadaten. Führen Sie die
+Backend-Tests gegen die kompilierte TypeScript-Ausgabe aus, anstatt sich auf
+die standardmäßige TypeScript-Transformation von Vitest zu verlassen.
 
 `apps/api/tsconfig.test.json`:
 
@@ -96,10 +96,10 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` hat keinen eigenen Transaktionsmodus: Die Isolation
-ist Sache des Repositories. `@omnitron-dev/titan-database`
-stellt Ihnen `withTransaction` zur Verfügung – umschließen Sie also den Testkörper damit und lassen Sie ihn zurückrollen,
-oder richten Sie den Test auf ein Schema, das Sie anschließend löschen –
+`TestApplication` besitzt keinen eigenen Transaktionsmodus: Die Isolation
+liegt in der Verantwortung des Repositorys. `@omnitron-dev/titan-database`
+stellt Ihnen `runInTransaction` (und `runWithTransaction`) zur Verfügung — umschließen Sie also den Testkörper damit und
+lassen Sie ihn zurückrollen, oder richten Sie den Test auf ein Schema aus, das Sie anschließend verwerfen —
 `app.addCleanup(fn)` führt das Teardown in `close()` aus.
 
 ## Service-Test mit Mocks {#service-test-with-mocks}
@@ -132,12 +132,12 @@ describe('UsersService', () => {
 });
 ```
 
-Reiner DI-Test – keine echte Datenbank, keine echte Application.
+Reiner DI-Test — keine echte Datenbank, keine echte Application.
 
 ## Integrationstest (echte API über das Netzwerk) {#integration-test-real-api-over-the-wire}
 
-Dieses Beispiel testet den öffentlichen Service aus Schritt 2. Nachdem Sie in Schritt 3
-die Authentifizierung hinzugefügt haben, melden Sie sich mit einem geseedeten Testkonto an und fügen
+Dieses Beispiel testet den öffentlichen Service aus Schritt 2. Nachdem Sie in
+Schritt 3 die Authentifizierung hinzugefügt haben, melden Sie sich mit einem angelegten Testkonto an und fügen
 dessen Token bei, bevor Sie geschützte Aufrufe durchführen. Verwenden Sie eine Wegwerf-Testdatenbank.
 
 `apps/api/test/users.integration.test.ts`:
@@ -193,8 +193,8 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Echtes Wire-Format, echte Serialisierung, echter Fehler-Roundtrip.
-Findet eine Klasse von Fehlern, die Unit-Tests übersehen.
+Echtes Übertragungsformat, echte Serialisierung, echter Fehler-Roundtrip.
+Erfasst eine Klasse von Fehlern, die Unit-Tests übersehen.
 
 ## Frontend-Komponententest {#frontend-component-test}
 
@@ -311,9 +311,9 @@ Ausführen:
 pnpm exec playwright test
 ```
 
-## Cross-Runtime-Test (ein Hilfsmodul) {#cross-runtime-test-a-utility}
+## Cross-Runtime-Test (ein Hilfsprogramm) {#cross-runtime-test-a-utility}
 
-Falls Sie ein Hilfsmodul veröffentlichen, das von Bun-/Deno-Nutzern verwendet wird:
+Falls Sie ein Hilfsprogramm veröffentlichen, das von Bun-/Deno-Nutzern verwendet wird:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -328,7 +328,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-Läuft über den Adapter unter Node + Bun + Deno (aktivieren Sie `globals: true` in der
+Läuft auf Node + Bun + Deno über den Adapter (aktivieren Sie `globals: true` in der
 Vitest-Konfiguration des Pakets, wenn Sie `loadRuntimeAdapter()` unter Vitest ausführen).
 
 ## CI-Workflow {#ci-workflow}
@@ -380,11 +380,11 @@ jobs:
 | ----- | --- | --------------- |
 | Unit | `UsersService.findById` mit gemocktem Repo | ms |
 | Repository | `UserRepo` mit einer Wegwerf-Datenbank | zweistellige ms |
-| Integration | Vollständige App + Netron-Client | hunderte ms |
+| Integration | Vollständige App + Netron-Client | dreistellige ms |
 | Komponente | `<UsersPage>` mit gemockten Services | zweistellige ms |
 | E2E | Echter Browser → echte API | Sekunden |
 
-Suite ausführen:
+Testsuite ausführen:
 
 ```bash
 pnpm test                  # all packages
@@ -404,6 +404,6 @@ git commit -m "step 5: tests across the pyramid"
 | Symptom | Lösung |
 | ------- | ------ |
 | `cannot find module '@my-platform/api-contracts'` in Tests | Prüfen Sie, ob `pnpm install` nach dem Hinzufügen der Workspace-Abhängigkeit ausgeführt wurde |
-| Vitest hängt | Warten Sie auf die Trennung des Clients und das Schließen der Anwendung; geben Sie alle vom Test erstellten Datenbankverbindungen frei |
-| Playwright startet Server nicht | Prüfen Sie, ob `webServer.url` mit der Realität übereinstimmt |
+| Vitest hängt | Warten Sie auf das Trennen des Clients und das Schließen der Anwendung; geben Sie alle vom Test erstellten Datenbankverbindungen frei |
+| Playwright kann Server nicht starten | Prüfen Sie, ob `webServer.url` mit der tatsächlichen URL übereinstimmt |
 | `act()`-Warnungen in React-Tests | Verwenden Sie `findBy*` (asynchron) statt `getBy*` (synchron) |

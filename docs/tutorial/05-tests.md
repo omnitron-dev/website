@@ -95,8 +95,8 @@ describe('UserRepo', () => {
 
 `TestApplication` has no transaction mode of its own: isolation
 is the repository's business. `@omnitron-dev/titan-database`
-gives you `withTransaction`, so wrap the body and let it roll
-back, or point the test at a schema you drop afterwards —
+gives you `runInTransaction` (and `runWithTransaction`), so wrap the body and
+let it roll back, or point the test at a schema you drop afterwards —
 `app.addCleanup(fn)` runs teardown in `close()`.
 
 ## Service test with mocks {#service-test-with-mocks}

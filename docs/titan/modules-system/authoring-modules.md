@@ -94,12 +94,13 @@ export interface IFooModuleOptions {
   isGlobal?: boolean;
 }
 
-export interface IFooModuleAsyncOptions {
-  imports?: any[];
-  useFactory?: (...args: any[]) => Promise<IFooModuleOptions> | IFooModuleOptions;
-  inject?: any[];
-  isGlobal?: boolean;
+import type { ModuleAsyncOptions, AsyncOptionsFactory } from '@omnitron-dev/titan/nexus';
+
+export interface IFooOptionsFactory extends AsyncOptionsFactory<IFooModuleOptions> {
+  createOptions(): Promise<IFooModuleOptions> | IFooModuleOptions;
 }
+
+export interface IFooModuleAsyncOptions extends ModuleAsyncOptions<IFooModuleOptions, IFooOptionsFactory> {}
 ```
 
 Conventional naming:
@@ -149,7 +150,7 @@ export class FooService {
 
   async fetch(path: string): Promise<unknown> {
     if (this.options.debug) {
-      this.logger.debug('fetch', { path });
+      this.logger.debug({ path }, 'fetch');
     }
     // …actual work using this.options.apiKey, this.options.timeoutMs
     return { path };
@@ -182,6 +183,7 @@ export class FooService {
 // src/foo.module.ts
 
 import { Module, type DynamicModule } from '@omnitron-dev/titan';
+import { createAsyncOptionsProvider } from '@omnitron-dev/titan/nexus';
 import { FOO_SERVICE_TOKEN, FOO_OPTIONS_TOKEN } from './foo.tokens.js';
 import { FooService } from './foo.service.js';
 import type { IFooModuleOptions, IFooModuleAsyncOptions } from './foo.types.js';
@@ -204,8 +206,8 @@ export class TitanFooModule {
   }
 
   /**
-   * Configure FooModule with async options — resolves options via
-   * a factory that can inject other providers.
+   * Configure FooModule with async options — supports `useFactory`,
+   * `useClass`, and `useExisting` via `createAsyncOptionsProvider`.
    */
   static forRootAsync(options: IFooModuleAsyncOptions): DynamicModule {
     return {
@@ -213,11 +215,7 @@ export class TitanFooModule {
       global: options.isGlobal,
       imports: options.imports,
       providers: [
-        {
-          provide:    FOO_OPTIONS_TOKEN,
-          useFactory: options.useFactory!,
-          inject:     options.inject ?? [],
-        },
+        ...createAsyncOptionsProvider(FOO_OPTIONS_TOKEN, options),
         { provide: FOO_SERVICE_TOKEN, useClass: FooService },
       ],
       exports: [FOO_SERVICE_TOKEN],

@@ -3,32 +3,33 @@ sidebar_position: 12
 id: "es/omnitron/best-practices"
 slug: "/es/docs/omnitron/best-practices"
 title: "Mejores prácticas en producción"
-description: "Patrones probados en despliegues reales de Omnitron con múltiples aplicaciones."
+description: "Patrones probados en despliegues reales multiaplicación de Omnitron."
 locale: "es"
 canonicalId: "omnitron/best-practices"
-canonicalSha256: "980d72cb0fcf4412"
+canonicalSha256: "e6aa213145d8a31e"
 ---
 
 # Mejores prácticas en producción {#production-best-practices}
 
-Un ecosistema funcional de Omnitron con múltiples aplicaciones se ve notablemente distinto
-de un `defineSystem` básico de tipo «hola mundo». Esta página recopila los
-patrones que surgen cuando ejecutas varias aplicaciones juntas: autenticación
-compartida, arranque ordenado, infraestructura personalizada, ordenación de
-apagado elegante, integración con gateways y esa media docena de decisiones
-prácticas que marcan la diferencia entre «arranca» y «se mantiene en pie».
+Un ecosistema Omnitron multiaplicación en funcionamiento tiene un aspecto muy distinto
+al de un `defineSystem` de tipo «hola mundo». Esta página recopila los
+patrones que surgen una vez que ejecutas varias aplicaciones juntas: autenticación
+compartida, arranque ordenado, infraestructura personalizada, orden de
+apagado controlado, integración con gateway y la media docena de
+decisiones prácticas que marcan la diferencia entre «arranca» y
+«se mantiene en pie».
 
-Todos los ejemplos usan nombres genéricos de marcador de posición (`auth`, `ledger`,
+Cada ejemplo utiliza nombres de marcador de posición genéricos (`auth`, `ledger`,
 `media`, `realtime`, `analytics`). Sustitúyelos por los nombres que se ajusten
 a tu dominio.
 
 ## El patrón fan-out de cinco aplicaciones {#the-five-app-fan-out}
 
-Una estructura habitual en producción: **una aplicación es la dueña de la identidad**; **N
-aplicaciones especialistas delegan en ella la autenticación** mediante un
+Una estructura habitual en producción: **una aplicación es dueña de la identidad**; **N
+aplicaciones especialistas delegan la autenticación de vuelta a ella** mediante un
 JWT compartido. Cada especialista gestiona su propio plano de datos (base de datos,
-cola, demonio de blockchain, almacén de objetos, websockets), pero confía
-en el servicio central de autenticación.
+colas, daemon de blockchain, almacenamiento de objetos, websockets), pero confía en
+la autenticación central.
 
 ```mermaid
 flowchart LR
@@ -64,15 +65,15 @@ flowchart LR
 
 Propiedades de esta estructura:
 
-- **Una sola clave de firma**, un solo formato de JWT: `auth` emite; todos
-  los demás verifican.
-- **La revocación de sesiones es instantánea**, ya que cada backend consulta
+- **Una sola clave de firma**, un solo formato JWT: `auth` emite; todos los
+  demás verifican.
+- **La revocación de sesiones es instantánea**, porque cada backend consulta
   el registro de sesiones en Redis en cada llamada.
 - **Cada especialista escala de forma independiente**: solo `media` necesita
-  más CPU cuando aumentan las cargas de archivos.
-- **La aplicación de autenticación tiene `critical: true`**; las demás normalmente no.
+  más CPU cuando aumentan los picos de subida de archivos.
+- **La aplicación `auth` tiene `critical: true`**; las demás normalmente no.
 
-Un archivo `omnitron.config.ts` mínimo para esta estructura:
+Un `omnitron.config.ts` mínimo para esta estructura:
 
 ```typescript
 export default defineEcosystem({
@@ -109,11 +110,11 @@ export default defineEcosystem({
 
 ## Autenticación compartida entre aplicaciones {#shared-authentication-across-apps}
 
-Usa el [preset shared-session](../titan/modules/shared-session.md) en lugar de
+Utiliza el [preset shared-session](../titan/modules/shared-session.md) en lugar de
 implementar la validación de tokens, sesiones y roles en cada arranque. Un adaptador
-compartido en el espacio de trabajo conecta el emisor de la aplicación, la jerarquía de roles y la autoridad
-canónica de sesiones. La autoridad posee el esquema de cuentas y lee los permisos vigentes
-en una única instantánea coherente de la base de datos. Los demás backends la invocan a través de Netron
+compartido del espacio de trabajo conecta el emisor de la aplicación, la jerarquía de roles y la autoridad
+canónica de sesiones. La autoridad es propietaria del esquema de cuentas y lee los permisos actuales
+en una única instantánea consistente de la base de datos. Otros backends la invocan a través de Netron
 con una credencial de servicio restringida a `sessions.resolve`.
 
 ```ts
@@ -138,8 +139,8 @@ const invocationWrapper = (metadata: Map<string, unknown>, fn: () => Promise<unk
 ```
 
 Configura los plazos límite y la limpieza del ciclo de vida para el cliente de la autoridad. Despliega su
-endpoint antes que los consumidores y proporciona instancias redundantes para alta disponibilidad.
-Un fallo en la consulta a la autoridad rechaza el tráfico protegido con 503; los permisos en caché
+endpoint antes que los consumidores y proporciona propietarios redundantes para garantizar alta disponibilidad.
+Una consulta fallida a la autoridad rechaza el tráfico protegido con 503; los permisos en caché
 no deben convertir una caída en una omisión de permisos. Las cachés de firmas permanecen
 independientes de las comprobaciones de sesión en vivo.
 
@@ -147,13 +148,13 @@ independientes de las comprobaciones de sesión en vivo.
 
 Con `cnfHmacSecret`, un token de acceso puede vincularse al ID del token de actualización activo.
 El adaptador canónico devuelve ese ID desde la misma instantánea que la sesión.
-Cuando desaparece o cambia, se rechaza la confirmación anterior. El modo de
+Cuando desaparece o cambia, la confirmación anterior es rechazada. El modo de
 compatibilidad del registro no puede ofrecer esta garantía para entradas heredadas sin un
 ID de token de actualización, y el preset nunca reescribe las entradas del registro por sí mismo.
 
 ## Arranque ordenado con `dependsOn` {#ordered-startup-with-dependson}
 
-Las aplicaciones especialistas que necesitan que la aplicación de autenticación esté lista antes de iniciarse:
+Las aplicaciones especialistas que necesitan que la aplicación `auth` esté lista antes de arrancar:
 
 ```typescript
 apps: [
@@ -164,30 +165,30 @@ apps: [
 ]
 ```
 
-El orquestador espera a que todas las entradas de `dependsOn[]` de una aplicación informen
+El orquestador espera a que todas las dependencias en `dependsOn[]` de una aplicación informen
 estado saludable antes de arrancarla. El apagado invierte el orden
 automáticamente.
 
 ## Ajuste de `startupTimeout` por aplicación {#tuning-startuptimeout-per-app}
 
-Los procesos hijos en modo bootstrap tienen por defecto un tiempo de espera de arranque de 60 s (`60_000` ms)
-(las aplicaciones clásicas de tipo `script` tienen por defecto 30 s / `30_000` ms). Las aplicaciones
+Los procesos hijo en modo bootstrap tienen por defecto un tiempo de espera de arranque de 60 s (`60_000` ms)
+(las aplicaciones `script` clásicas tienen por defecto 30 s / `30_000` ms). Las aplicaciones
 que inicializan recursos pesados necesitan más tiempo:
 
 | Perfil de aplicación | `startupTimeout` típico |
 | -------------------- | ----------------------- |
 | Servicio HTTP simple | 60 000 (por defecto en bootstrap; 30 000 en clásico) |
 | Calentamiento de procesador de imágenes + conexión S3 | 90 000 |
-| Verificación de conexión RPC de cartera blockchain + inicialización | 120 000 |
-| Calentamiento de proveedor criptográfico por hardware | 300 000 |
+| Comprobación de conexión RPC de billetera blockchain + arranque | 120 000 |
+| Calentamiento de proveedor criptográfico de hardware | 300 000 |
 
 Configúralo por aplicación en `IEcosystemAppEntry.startupTimeout`. Si una aplicación
-alcanza el tiempo límite sin informar que está lista, el supervisor lo cuenta
+alcanza el tiempo límite sin informar que está lista, el supervisor lo contabiliza
 como un arranque fallido y aplica la política de reinicio.
 
 ## Procesos worker dentro de una aplicación {#worker-processes-within-an-app}
 
-`defineSystem` te permite distribuir workers como procesos separados
+`defineSystem` te permite distribuir workers como procesos independientes
 dentro de la misma aplicación:
 
 ```typescript
@@ -221,25 +222,25 @@ export default defineSystem({
 ```
 
 El patrón:
-- El proceso **http** expone la API pública; nunca bloquea el bucle de
-  eventos con trabajo intensivo en CPU.
+- El proceso **http** expone la API pública; nunca bloquea el bucle de eventos
+  con trabajo intensivo de CPU.
 - El proceso **image-transform** expone `ImageTransformWorker` mediante
   `@Service`; `http` lo consume mediante `topology.access`.
-- **thumbnail-generator** se ejecuta como un worker fire-and-forget: baja
-  criticidad, sin sobrecarga de sondas de estado.
+- **thumbnail-generator** se ejecuta como un worker de tipo «disparar y olvidar» (fire-and-forget): baja
+  criticidad, sin sobrecarga de sondas de salud.
 
-Resultado: el trabajo intensivo en CPU ocurre fuera del bucle de eventos de las peticiones;
-los reinicios del grupo de workers no derriban la superficie HTTP.
+Resultado: el trabajo intensivo de CPU ocurre fuera del bucle de eventos de las peticiones;
+los reinicios del pool de workers no tumban la superficie HTTP.
 
 ## Prioridad de apagado {#shutdown-priority}
 
-Cuando el demonio apaga las aplicaciones (`stopAll()`), el orden de apagado se
+Cuando el daemon apaga aplicaciones (`stopAll()`), el orden de apagado se
 rige únicamente por el grafo inverso de `dependsOn` (`resolveShutdownOrder`): una
 aplicación que *depende de* otra se detiene **primero**. (`IAppDefinition.shutdown.priority`
-es aceptado y recibe un valor por defecto en `defineSystem()`, pero `stopAll()` no lo lee.)
-Declara `dependsOn` en `omnitron.config.ts` para controlar el orden de drenado y mantén
+es aceptado y recibe un valor por defecto en `defineSystem()`, pero `stopAll()` no lo lee).
+Declara `dependsOn` en `omnitron.config.ts` para controlar el orden de drenado, y mantén
 `shutdown.timeout` / `shutdown.drainConnections` en `defineSystem` para el drenado
-elegante por aplicación:
+controlado por aplicación:
 
 ```typescript
 // omnitron.config.ts — declare dependencies so shutdown reverses them:
@@ -257,7 +258,7 @@ arranque **después** y se detenga **antes** que su dependencia.
 ## Infraestructura personalizada con variantes de `networkMode` {#custom-infrastructure-with-networkmode-variants}
 
 Cuando una aplicación necesita un servicio que los presets no cubren (un motor de
-búsqueda, un demonio de blockchain, un broker de colas personalizado), decláralo
+búsqueda, un daemon de blockchain, un broker de colas personalizado), decláralo
 en el archivo `config/default.json` de la aplicación bajo `omnitron.infrastructure`:
 
 ```jsonc
@@ -308,11 +309,11 @@ en el archivo `config/default.json` de la aplicación bajo `omnitron.infrastruct
 }
 ```
 
-Lo que esto proporciona:
-- Los stacks de desarrollo / pruebas obtienen el contenedor Docker automáticamente.
-- Los stacks de producción apuntan al servicio bare-metal mediante el
+Lo que esto ofrece:
+- Los stacks de desarrollo y pruebas obtienen el contenedor Docker automáticamente.
+- Los stacks de producción apuntan al servicio en bare-metal mediante el
   bloque `bareMetal` + sobrescritura por stack.
-- La aplicación recibe un valor literal `SEARCH_URL=http://localhost:9200`
+- La aplicación recibe un literal `SEARCH_URL=http://localhost:9200`
   y `SEARCH_API_KEY=<decrypted>` al arrancar.
 - `networkMode: 'cluster'` intercambia la configuración de Docker cuando un stack
   lo declara.
@@ -320,7 +321,7 @@ Lo que esto proporciona:
 ## Redis: un cliente, múltiples bases de datos lógicas {#redis-one-client-many-logical-databases}
 
 Evita ejecutar múltiples contenedores de Redis. Una sola instancia con
-clientes con nombre según su responsabilidad:
+clientes con nombre por responsabilidad:
 
 ```typescript
 // In your app:
@@ -350,10 +351,10 @@ Configura las bases de datos por cliente en la configuración de la aplicación:
 
 `sessions` se comparte intencionadamente entre todos los backends en la
 arquitectura fan-out: cada aplicación lee de la DB 0 para validar
-las sesiones.
+sesiones.
 
-→ La división recomendada de DB también está documentada en el
-[mapa de módulos de titan-redis](../titan/modules/module-map.mdx#where-redis-sits).
+→ La división recomendada de bases de datos también está documentada en
+[el mapa de módulos de titan-redis](../titan/modules/module-map.mdx#where-redis-sits).
 
 ## Ajuste del transporte HTTP por aplicación {#per-app-http-transport-tuning}
 
@@ -382,14 +383,14 @@ transports: {
 }
 ```
 
-`headersTimeout` > `keepAliveTimeout` > `requestTimeout` es el orden
-habitual; definir todos explícitamente es más fiable
+`headers-timeout > keep-alive-timeout > request-timeout` es el
+orden habitual; establecerlos todos explícitamente es más fiable
 que depender de los valores por defecto de Node.
 
-## Rutas HTTP personalizadas junto con RPC {#custom-http-routes-alongside-rpc}
+## Rutas HTTP personalizadas junto a RPC {#custom-http-routes-alongside-rpc}
 
-Ubica los endpoints no RPC (servicio de objetos, streaming de archivos,
-transformaciones de imágenes, webhooks) junto a la superficie RPC:
+Co-ubica endpoints que no son RPC (servido de objetos, streaming de archivos,
+transformaciones de imágenes, webhooks) junto con la superficie RPC:
 
 ```typescript
 processes: [{
@@ -420,13 +421,13 @@ processes: [{
 
 **Trampa de seguridad**: si tu ruta personalizada omite una comprobación que
 la superficie RPC sí exige, tendrás dos niveles de acceso. La ruta
-anterior debe invocar la misma puerta `assertAccess('read')` que usa la ruta
+anterior debe invocar la misma puerta `assertAccess('read')` que utiliza la ruta
 RPC. No omitas la autenticación en rutas personalizadas solo porque la
 capa RPC «normalmente se encarga de ello».
 
-## Configuración en tiempo de ejecución recargable en caliente {#hot-reloadable-runtime-settings}
+## Ajustes de tiempo de ejecución recargables en caliente {#hot-reloadable-runtime-settings}
 
-Para ajustes que deban cambiar sin reiniciar (tasa de comisión,
+Para ajustes que deben cambiar sin reiniciar (tasa de comisión,
 feature flags, reglas de negocio), guárdalos en la
 base de datos y cárgalos al arrancar:
 
@@ -444,19 +445,19 @@ hooks: {
 }
 ```
 
-Un método RPC administrativo separado llama a `setAndReload(key, value)` para
-actualizar en tiempo de ejecución; los suscriptores dentro del proceso reciben notificaciones mediante
+Un método RPC administrativo independiente llama a `setAndReload(key, value)` para
+actualizar en tiempo de ejecución; los suscriptores dentro del proceso reciben la notificación mediante
 `titan-events`.
 
 Este patrón es para **ajustes de lógica de negocio**, no para cadenas de
-conexión: esas siguen perteneciendo a la configuración estática.
+conexión; esas siguen perteneciendo a la configuración estática.
 
 ## Carga anticipada de servicios pesados {#eager-loading-heavy-services}
 
 Algunos servicios (clientes RPC de blockchain, proveedores de cifrado,
 cargadores de modelos de aprendizaje automático) tardan segundos en inicializarse.
-La resolución perezosa implica que la primera petición tras el arranque queda bloqueada
-esperándolos. Cárgalos de forma anticipada en `afterCreate`:
+La resolución diferida (lazy) provoca que la primera petición tras el arranque quede colgada
+esperándolos. Cárgalos de forma anticipada (eager-load) en `afterCreate`:
 
 ```typescript
 hooks: {
@@ -477,13 +478,13 @@ hooks: {
 ```
 
 Sin esto, el supervisor informa que la aplicación está «lista», pero la
-primera petición de usuario sigue pagando el coste de arranque en frío en una
+primera petición del usuario sigue pagando el coste del arranque en frío en una
 ruta crítica.
 
-## Proxy inverso con indicador de modo de mantenimiento en Redis {#reverse-proxy-with-maintenance-mode-flag-in-redis}
+## Proxy inverso con indicador de modo mantenimiento en Redis {#reverse-proxy-with-maintenance-mode-flag-in-redis}
 
 Un gateway delante de cada aplicación que puede cambiarse a
-modo de mantenimiento sin reiniciar:
+modo mantenimiento sin reiniciar:
 
 ```nginx
 # infra/nginx/nginx.conf
@@ -521,9 +522,9 @@ http {
 }
 ```
 
-`maintenance_check.lua` lee un indicador desde Redis y sirve
-`maintenance.html` si está activo. Los operadores activan el indicador con un solo
-comando de Redis: sin reinicio del demonio, sin cambios de DNS, sin reconfiguración
+`maintenance_check.lua` lee un indicador de Redis y sirve
+`maintenance.html` si está activado. Los operadores activan el indicador con un solo
+comando de Redis: sin reinicio del daemon, sin cambios de DNS, sin reconfiguración
 del balanceador de carga.
 
 ```lua
@@ -551,7 +552,7 @@ if cached == "1" then
 end
 ```
 
-Configura el gateway OpenResty como un preset bajo
+Configura el gateway de OpenResty como un preset bajo
 `infrastructure.services`:
 
 ```typescript
@@ -566,10 +567,10 @@ infrastructure: {
 }
 ```
 
-## Servicio oculto Tor para la consola de operadores {#tor-hidden-service-for-operator-console}
+## Servicio oculto de Tor para la consola de operador {#tor-hidden-service-for-operator-console}
 
-Para superficies sensibles de operadores (la aplicación web, un portal de administración),
-expónlas a través de una dirección `.onion`: sin DNS, sin SNI y sin terminación
+Para superficies sensibles de operador (la aplicación web, un portal de administración),
+expónlas mediante una dirección `.onion`: sin DNS, sin SNI y sin terminación
 TLS pública que gestionar:
 
 ```typescript
@@ -589,15 +590,15 @@ infrastructure: {
 }
 ```
 
-Las direcciones `.onion` se derivan de claves almacenadas en un volumen
-persistente. Imprímelas después del arranque con `omnitron tor`.
+Las direcciones `.onion` se derivan de claves en un volumen
+persistente. Imprímelas después del bootstrap con `omnitron tor`.
 
-Es una comodidad en el plano de control para equipos distribuidos, no un
+Esta es una comodidad del plano de control para equipos distribuidos, no un
 sustituto de un RBAC adecuado. Defensa en profundidad.
 
-## Propagación del contexto de RLS {#rls-context-propagation}
+## Propagación del contexto RLS {#rls-context-propagation}
 
-Cada aplicación en el fan-out tiene el mismo envoltorio de autenticación:
+Cada aplicación en el patrón fan-out tiene el mismo wrapper de autenticación:
 
 ```typescript
 auth: {
@@ -606,16 +607,17 @@ auth: {
 }
 ```
 
-El envoltorio mapea el `authContext` de Netron a un ámbito RLS de kysera
+El wrapper mapea el `authContext` de Netron a un ámbito RLS de kysera
 antes de cada invocación; las políticas a nivel de fila en la base de datos
-ven las variables de sesión correctas `app.user_id` / `app.is_system` / `app.tenant_id`.
+ven las variables de sesión `app.user_id` / `app.is_system` / `app.tenant_id`
+correctas.
 
-Incluso la aplicación de autenticación usa este envoltorio: sus propias consultas contra
-`user_sessions` / `refresh_tokens` se benefician por igual de RLS.
+Incluso la aplicación `auth` utiliza este wrapper: sus propias consultas contra
+`user_sessions` / `refresh_tokens` se benefician igualmente de RLS.
 
 ## Configuración por aplicación con sobrescritura mediante variables de entorno {#per-app-config-with-env-override}
 
-Un patrón de dos fuentes funciona para casi cualquier aplicación:
+Un patrón de dos fuentes funciona para casi todas las aplicaciones:
 
 ```typescript
 config: {
@@ -628,18 +630,20 @@ config: {
 ```
 
 En `config/default.json`: valores por defecto, reglas de negocio y declaraciones
-de infraestructura declarativa. Las variables de entorno sobrescriben esos valores y se usan para
+declarativas de infraestructura. Las variables de entorno sobrescriben: se usan para
 secretos, interruptores por entorno y cualquier valor que no deba
 aparecer en archivos confirmados en el repositorio.
 
-El prefijo importa: `MEDIA_` para media, `LEDGER_` para ledger, etc.
+El prefijo importa: `MEDIA_` para `media`, `LEDGER_` para `ledger`, etc.
 Evita colisiones de variables de entorno entre aplicaciones.
 
 ## Políticas de reinicio: usa `critical` con moderación {#restart-policies--be-sparing-with-critical}
 
-`critical: true` significa «detén todo el demonio si esto falla
-más allá de `maxRestarts`». Resérvalo para la **única** aplicación cuya
-ausencia deja al resto inservible:
+`critical: true` significa «si esto falla superando `maxRestarts`, marca la
+aplicación como `crashed`, escala el fallo a su supervisor (retirando los hijos hermanos bajo
+`one_for_all` / `rest_for_one`) y emite `app:escalated`»; **no**
+termina el daemon de Omnitron ni las aplicaciones no relacionadas. Resérvalo para
+la aplicación o proceso central cuya ausencia invalida su stack:
 
 ```typescript
 apps: [
@@ -651,27 +655,28 @@ apps: [
 ]
 ```
 
-Si marcas todo como crítico, cualquier error aislado derriba todo el
-demonio, incluidas las aplicaciones que estaban funcionando bien.
+Si marcas todo como crítico, cualquier bucle de reinicios agotado escala
+toda la aplicación (y derriba a los hijos hermanos en el mismo supervisor)
+incluso cuando solo falló un worker no esencial.
 
-## Workers: `critical: false` + ajuste de comprobaciones de estado {#workers-critical-false--health-check-tuning}
+## Workers: `critical: false` y ajuste de comprobaciones de salud {#workers-critical-false--health-check-tuning}
 
 Los subprocesos worker (`captcha-generator`, `notification-worker`,
-`deposit-worker`) tienen diferentes necesidades de comprobación de estado:
+`deposit-worker`) tienen diferentes necesidades de comprobación de salud:
 
 | Tipo de worker | `critical` | `health.enabled` | Motivo |
 | -------------- | :--------: | :--------------: | ------ |
-| Ráfaga / fire-and-forget | `false` | `false` | Sin superficie externa que sondear; el reinicio del supervisor es suficiente |
-| Consumidor continuo (worker de colas) | `false` | `true` (60 s) | Detectar bloqueos silenciosos; reiniciar ante fallos |
-| Pipeline crítico (depósitos, liquidaciones) | `false` | `true` (30 s) | Sondas más frecuentes; recuperación más rápida |
+| Ráfaga / disparar y olvidar | `false` | `false` | Sin superficie externa que sondear; el reinicio del supervisor es suficiente |
+| Consumidor continuo (worker de colas) | `false` | `true` (60 s) | Detectar bloqueos silenciosos; reiniciar en caso de fallo |
+| Pipeline crítico (depósitos, liquidaciones) | `false` | `true` (30 s) | Sondeos más frecuentes; recuperación más rápida |
 
-Las sondas de estado por worker se ejecutan dentro del proceso del worker: establece
-`health.enabled: false` para workers sin una señal de estado fiable
-con el fin de ahorrar la sobrecarga de la sonda.
+Las sondas de salud por worker se ejecutan dentro del proceso worker: establece
+`health.enabled: false` en workers sin una señal de salud
+fiable para ahorrar la sobrecarga del sondeo.
 
 ## Línea base de monitorización y supervisión {#monitoring--supervision-baseline}
 
-El mismo bloque de supervisión encaja en ~90 % de los despliegues:
+El mismo bloque de supervisión encaja en aproximadamente el 90 % de los despliegues:
 
 ```typescript
 supervision: {
@@ -694,20 +699,20 @@ logging: {
 
 Ajusta a partir de aquí:
 - **`maxRestarts: 5 / 60s`** es adecuado para la mayoría. Auméntalo para cargas de trabajo
-  más ruidosas o redúcelo en entornos de desarrollo propensos a fallos.
-- **`backoff.max: 30_000`** limita el retardo entre reinicios a 30 s:
-  pasado ese tiempo, esperas más largas dejan de ayudar (el problema subyacente
+  más ruidosas, redúcelo en desarrollo propenso a fallos.
+- **`backoff.max: 30_000`** limita el retraso de reinicio a 30 s;
+  más allá de eso, esperas más largas dejan de ayudar (el problema subyacente
   no es transitorio).
-- **`healthCheck.interval: 15_000`** — cada 15 s. Redúcelo si
-  necesitas una conmutación por error más rápida; el coste es principalmente sobrecarga de RPC.
+- **`healthCheck.interval: 15_000`**: cada 15 s. Redúcelo si
+  necesitas una conmutación por error más rápida; el coste es principalmente sobrecarga RPC.
 - **`logging.maxSize: '50mb' × maxFiles: 10`** = 500 MB por aplicación
-  de retención de logs. Ajústalo según el presupuesto de disco.
+  de retención de registros. Ajústalo según el presupuesto de disco.
 
 ## Modo de desarrollo sin sorpresas {#dev-mode-without-surprises}
 
-Para obtener un registro detallado durante el desarrollo local, configura `stacks.dev.settings.logLevel`
+Para obtener registros detallados durante el desarrollo local, configura `stacks.dev.settings.logLevel`
 en `omnitron.config.ts` (o `observability: { logging: { level: 'debug' } }`
-dentro del `defineSystem` de una aplicación — no existe un bloque `dev: { logLevel, sourceMaps }`
+dentro del `defineSystem` de una aplicación; no existe un bloque `dev: { logLevel, sourceMaps }`
 en `IAppDefinition` ni en `IEcosystemAppEntry`):
 
 ```typescript
@@ -720,52 +725,52 @@ stacks: {
 },
 ```
 
-a nivel de la aplicación — detectado por `omnitron up` (que observa archivos en los
-stacks de desarrollo de forma predeterminada; pasa `--no-watch` para desactivarlo). Además,
-usa `watch: { directory: './apps/X' }` por aplicación a nivel del ecosistema
-para habilitar HMR.
+a nivel de aplicación, que `omnitron up` detectará automáticamente (vigila los archivos de
+los stacks de desarrollo de forma predeterminada; pasa `--no-watch` para desactivarlo). Además,
+usa `watch: { directory: './apps/X' }` por aplicación a nivel de
+ecosistema para HMR.
 
-No observes `node_modules`, `dist` ni ningún directorio de salida de pruebas
-— las exclusiones predeterminadas del observador de archivos cubren los más comunes, pero
+No vigiles `node_modules`, `dist` ni ningún directorio de salida de pruebas;
+las exclusiones predeterminadas del observador de archivos cubren los más comunes, pero
 amplía `watch.ignore` si es necesario.
 
 ## Cómo se ve esto a escala {#what-this-looks-like-at-scale}
 
-Cinco aplicaciones + un gateway + Postgres + Redis + almacenamiento compatible con
-S3 + un daemon de blockchain personalizado = aproximadamente 12 procesos
-supervisados en un solo nodo. La huella de memoria del daemon se mantiene por debajo de
-~50 MB; cada aplicación aporta entre ~50 y 150 MB propios dependiendo de lo que
-cargue. Memoria operativa:
+Cinco aplicaciones + una puerta de enlace + Postgres + Redis + almacenamiento
+compatible con S3 + un daemon de blockchain personalizado = aproximadamente 12 procesos
+supervisados en un solo nodo. La huella del daemon se mantiene por debajo de
+~50 MB; cada aplicación aporta entre ~50 y 150 MB propios según lo que
+cargue. Memoria para el operador:
 
 | Presupuesto de memoria | Qué se ejecuta |
-| ------------- | --------- |
+| ---------------------- | -------------- |
 | 1 GB | Daemon + 3-4 aplicaciones ligeras (VM de desarrollo) |
-| 4 GB | Daemon + 5 aplicaciones + Postgres + Redis (equipo de desarrollo de un solo nodo) |
-| 8 GB | Todo lo anterior + almacenamiento compatible con S3 + daemons de blockchain |
+| 4 GB | Daemon + 5 aplicaciones + Postgres + Redis (máquina de desarrollo de un solo nodo) |
+| 8 GB | Todo lo anterior + compatible con S3 + daemons de blockchain |
 | 16 GB+ | Entorno de pruebas de un solo nodo similar a producción |
 
-CPU: cada aplicación en reposo consume casi cero; los picos siguen la carga. El
-mayor consumidor de CPU suele ser el gateway (Lua + nginx) bajo
+CPU: cada aplicación en reposo consume casi cero; los picos siguen a la carga. El
+mayor consumidor de CPU suele ser la puerta de enlace (Lua + nginx) bajo
 tráfico intenso.
 
-## Cuándo este esquema de distribución es incorrecto {#when-this-fan-out-shape-is-wrong}
+## Cuándo es inadecuada esta arquitectura fan-out {#when-this-fan-out-shape-is-wrong}
 
 - **Un solo inquilino, una sola responsabilidad.** No dividas solo por
-  dividir; una aplicación con múltiples procesos `IProcessEntry` suele
+  dividir; una sola aplicación con múltiples procesos `IProcessEntry` suele
   ser más limpia.
-- **Sin dominio de identidad compartido.** Si el dominio de autenticación realmente
-  difiere entre servicios, sepáralos por completo (daemons /
+- **Sin dominio de identidad compartido.** Si el dominio de autenticación
+  difiere genuinamente entre servicios, sepáralos por completo (daemons /
   bases de datos / instancias de Redis independientes).
-- **Requisito de aislamiento estricto.** Si "los datos del inquilino A nunca pueden
-  coexistir junto a los datos del inquilino B" es un requisito de cumplimiento,
-  los despliegues por inquilino pueden ser mejores que un despliegue compartido.
-- **Necesitas despliegues en frío de < 100 ms.** Los arranques multiaplicación tardan más.
-  Un único binario puede resultar mejor.
+- **Requisito de aislamiento estricto.** Si "los datos del inquilino A no
+  pueden estar nunca junto a los datos del inquilino B" es un requisito de cumplimiento,
+  los despliegues por inquilino pueden ser mejores que un único despliegue compartido.
+- **Necesitas un despliegue en frío de < 100 ms.** Los arranques con múltiples aplicaciones tardan más.
+  Un único binario puede ser mejor opción.
 
 ## Véase también {#see-also}
 
 - [Configuración](./configuration.md) — cada campo utilizado anteriormente
 - [Infraestructura](./infrastructure.md) — análisis en profundidad de `OmnitronAppConfig` e `IServiceRequirement`
-- [Clúster + Flota](./cluster.md) — cuando un solo nodo se te queda pequeño
-- [Observabilidad](./observability.md) — la base de supervisión
+- [Clúster + Flota](./cluster.md) — cuando un solo nodo se queda pequeño
+- [Observabilidad](./observability.md) — la línea base de supervisión
 - [Arquitectura](./architecture.md) — dónde se ubica cada pieza

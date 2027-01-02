@@ -14,7 +14,7 @@ Prism supplies independently composable components for research applications:
 | --- | --- | --- |
 | `ResearchDocument`, `ResearchArticle`, `ResearchComparison`, `ResearchDiagram` | `@omnitron-dev/prism/components/research` | Render Markdown, equations, standalone Mermaid diagrams (`embeddedMedia="text"` strict text-flowchart allowlist), indexed multi-page articles, paged comparisons (with controlled/uncontrolled change navigation and `renderChangeActions`) and exact source-mapped quotes (`createResearchArticle`, `createResearchQuoteMapper`) |
 | `ResearchEditor`, `CollaborativeResearchEditor`, `MathInput` | `@omnitron-dev/prism/components/research-editor` | Edit scientific blocks, tables and visual LaTeX equations with live Netron collaboration (`ResearchCollaboration`, `createNetronResearchTransport`), durable offline drafts (`openResearchDraft`, `listResearchDrafts`), revision history, anchored discussions and suggestions |
-| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter`, `ResearchInbox` | `@omnitron-dev/prism/components/research-editor` | Design conditional multi-stage review routes (`createResearchRoute`, `researchRouteError`), inspect review analytics and trends (`exportReviewOverview`, `researchReviewMetrics`), and manage personal inbox notifications |
+| `ResearchRouteBuilder`, `ResearchReviewDashboard`, `ResearchReviewInsights`, `ResearchNotificationCenter` | `@omnitron-dev/prism/components/research-editor` | Design conditional multi-stage review routes (`createResearchRoute`, `researchRouteError`), inspect review analytics and trends (`exportReviewOverview`, `researchReviewMetrics`), and render personal inbox notifications driven by the non-UI `ResearchInbox` controller (`new ResearchInbox(transport)`) |
 | `KnowledgeGraph`, `useKnowledgeNavigation` | `@omnitron-dev/prism/components/knowledge-graph` | Inspect entities, typed relations and nested neighbourhoods with focus-preserving navigation and bounded ports |
 
 Import the corresponding `styles.css` subpath for each component. Render them
@@ -219,8 +219,9 @@ collaborative editing and publication review primitives:
   filter live review windows (bounding concurrent page loads to at most 2 per
   visit and coalescing trailing refreshes), navigate from trend bars to matching
   documents and export authorized CSV/JSON reports (`exportReviewOverview`,
-  `researchReviewMetrics`); `ResearchNotificationCenter` and `ResearchInbox`
-  display personal inbox items and synchronize read receipts over Netron.
+  `researchReviewMetrics`); `<ResearchNotificationCenter inbox={...} />` renders
+  personal inbox items driven by the non-UI `ResearchInbox` controller class
+  (`new ResearchInbox(transport)`), which synchronizes read receipts over Netron.
 
 ```tsx
 import {
@@ -232,7 +233,9 @@ import {
 import {
   openResearchDraft,
   ResearchDraftConflictError,
+  ResearchDraftRevokedError,
   createResearchRoute,
+  type ResearchDraft,
   type ResearchDraftScope,
   type ResearchRouteDesigner,
 } from '@omnitron-dev/prism/components/research-editor';
@@ -253,11 +256,29 @@ export function inspectManuscript(
 }
 
 export async function loadOfflineDraft(scope: ResearchDraftScope) {
+  const store = await openResearchDraft(scope);
   try {
-    return await openResearchDraft(scope);
+    return await store.load();
   } catch (err) {
-    if (err instanceof ResearchDraftConflictError) return null;
+    if (err instanceof ResearchDraftRevokedError) return null;
     throw err;
+  } finally {
+    store.close();
+  }
+}
+
+export async function saveOfflineDraft(scope: ResearchDraftScope, draft: ResearchDraft) {
+  const store = await openResearchDraft(scope);
+  try {
+    await store.save(draft);
+    return true;
+  } catch (err) {
+    if (err instanceof ResearchDraftConflictError || err instanceof ResearchDraftRevokedError) {
+      return false;
+    }
+    throw err;
+  } finally {
+    store.close();
   }
 }
 ```

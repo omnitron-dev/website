@@ -190,7 +190,7 @@ const candidates: MapLabelCandidate[] = [
 
 const layout = placeMapLabels(candidates, viewport);
 // layout.getPlacement('hub') and layout.hitTest(x, y) share exact placed rects.
-// Use placeMapLabelsOnMap(map, candidates, { edgePadding, controlPadding, exclusions })
+// Use placeMapLabelsOnMap(candidates, map, { edgePadding, controlPadding, exclusions })
 // to automatically exclude `.maplibregl-ctrl` and `[data-prism-map-control]` controls
 // (ignoring candidates with `opacity <= 0`).
 ```
@@ -200,7 +200,7 @@ const layout = placeMapLabels(candidates, viewport);
 `@omnitron-dev/prism/components/map` also re-exports `useMap`, `MapSource`,
 `MapLayer` and `MapPopup` for building custom GeoJSON/vector overlays inside
 `<Map>`, alongside coordinate validation helpers `isMapPoint(value)` and
-`normalizeMapPoint(point)`.
+`normalizeMapPoint(lng, lat)`.
 
 ## Related {#related}
 

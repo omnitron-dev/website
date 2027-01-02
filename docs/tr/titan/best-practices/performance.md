@@ -6,62 +6,76 @@ title: "Performans"
 description: "Titan uygulamalarının gecikme ve iş hacmi kazandığı veya kaybettiği noktalar."
 locale: "tr"
 canonicalId: "titan/best-practices/performance"
-canonicalSha256: "9e8bf9f14f02c829"
+canonicalSha256: "aa17cdc578ce6dee"
 ---
 
 # Performans {#performance}
 
-Titan'ın framework maliyeti düşüktür. Performans sorunlarının büyük çoğunluğu sizin kodunuzda veya bağımlılıklarınızda yer alır. Bu sayfa, framework'ün ne kadar yük getirdiğini ve sizin sorumluluğunuzda olan noktaları ele alır.
+Titan'ın framework maliyeti düşüktür. Performans sorunlarının çoğu
+kendi kodunuzda veya bağımlılıklarınızda yer alır. Bu sayfa, framework'ün
+katkısını ve sizin sorumluluğunuzda olan kısımları ele alır.
 
-## Framework zamanı nerede harcar {#where-the-framework-spends-time}
+## Framework'ün zaman harcadığı yerler {#where-the-framework-spends-time}
 
-Netron çağrısı başına framework şunları ekler:
+Her Netron çağrısı için framework şunları ekler:
 
-| Adım                             | Tipik maliyet |
-| -------------------------------- | ------------- |
-| Taşıma alımı + çözümleme (decode) | 5–15 µs      |
-| Servis tanımlayıcı araması       | <1 µs         |
-| Doğrulama (tipik şema)           | 1–5 µs        |
-| Metot yönlendirme                | <1 µs         |
-| Sonuç kodlama + taşıma gönderimi | 5–15 µs       |
+| Adım                                 | Tipik maliyet     |
+| ------------------------------------ | ----------------- |
+| Transport alımı + çözme              | 5–15 µs           |
+| Servis tanımlayıcı araması           | <1 µs             |
+| Doğrulama (tipik şema)               | 1–5 µs            |
+| Metot yönlendirme                    | <1 µs             |
+| Sonuç kodlama + transport gönderimi  | 5–15 µs           |
 
 Çağrı başına toplam framework ek yükü: yaklaşık 15–40 µs.
 
-Tek bir veritabanı sorgusu yapan bir metot için darboğaz veritabanıdır — framework ek yükü görünmez düzeydedir. Hiçbir şey yapmayan bir metot için (örneğin bir sağlık kontrolü) ise framework ek yükü baskın hale gelir. Yanlış katmanı optimize etmeyin.
+Tek bir veritabanı sorgusu yapan bir metot için darboğaz veritabanıdır —
+framework ek yükü görünmez. Hiçbir şey yapmayan bir metot için (bir
+health check) framework ek yükü baskındır. Yanlış katmanı optimize
+etmeyin.
 
 ## Sizin sorumluluğunuzda olanlar {#whats-on-you}
 
 ### Veritabanı sorguları {#database-queries}
 
-En yaygın performans sorunu. Kalıplar:
+En yaygın tekil performans sorunu. Örüntüler:
 
-- **N+1.** Bir listeyi yükleyip ardından her öğe için ayrı bir sorgu çalıştırmak. Join veya toplu yükleme (batch load) kullanın.
-- **Eksik indeksler.** Büyük tablolarda yavaş çalışan sorgular. Sık kullanılan yolları profilleyip indeks ekleyin.
-- **Aşırı veri çekme (Over-fetching).** Yalnızca üç sütuna ihtiyacınız varken geniş bir tabloda SELECT * kullanmak. İhtiyacınız olan alanları açıkça seçin (project).
+- **N+1.** Bir liste yükleyip ardından her öğe için bir sorgu çalıştırmak.
+  Join veya toplu yükleme (batch load) kullanın.
+- **Eksik indeksler.** Büyük tablolarda yavaş sorgular. Profilleme yapın
+  ve sıcak yollar için indeksler ekleyin.
+- **Gereğinden fazla veri çekme.** Yalnızca üç sütuna ihtiyacınız varken
+  geniş bir tabloda SELECT * çalıştırmak. İhtiyacınız olan sütunları açıkça seçin.
 
-Framework burada yardımcı olmaz. `titan-database`, Kysely'yi dışa aktarır; verimli sorgular yazın.
+Framework bu konuda yardımcı olmaz. `titan-database` Kysely'yi dışa
+aktarır; verimli sorgular yazın.
 
 ### Doğrulama ek yükü {#validation-overhead}
 
-Önceden derlenmiş doğrulayıcılar hızlıdır (1–5 µs) ancak maliyetsiz değildir. Çok sık çağrılan yollar için:
+Önceden derlenmiş doğrulayıcılar hızlıdır (1–5 µs) ancak ücretsiz
+değildir. Çok sıcak yollar için:
 
 - Şemaları küçük tutun.
-- Pahalı iyileştirmelerden (refinement) kaçının (`z.string().refine(asyncCheck)`).
-- Güvenilen dahili çağrılar için `@Validate` kullanmayın (TypeScript türü zaten zorunlu kılar).
+- Maliyetli iyileştirmelerden (`z.string().refine(asyncCheck)`) kaçının.
+- Güvenilir dahili çağrılar için `@Validate` dekoratörünü atlayın
+  (TypeScript türü zaten zorunlu kılar).
 
-### Günlükleme (Logging) {#logging}
+### Günlükleme {#logging}
 
 Her log satırının maliyeti:
 
-- Biçimlendirme için ~1 µs (pino ile).
-- Bir taşıma katmanına (transport) yazma için ~5–10 µs.
+- Biçimlendirmek için ~1 µs (pino ile).
+- Bir transport'a yazmak için ~5–10 µs.
 - Bir işlemci (processor) çalışıyorsa daha fazla.
 
-Sıkı bir döngüde saniyede 1000 log satırı sorun değildir; 1 milyon satır ise sorundur. Döngü içi günlüklemeyi `trace` seviyesine çekin (üretimde kapalıdır) veya örnekleme (sampling) kullanın.
+Sıkı bir döngüde saniyede 1000 log satırı sorun değildir; 1 milyon
+satır ise sorundur. Döngü içi loglamayı `trace` seviyesine çekin
+(production ortamında kapalıdır) veya örnekleme yapın.
 
 ### Önbellek {#cache}
 
-Okuma ağırlıklı servisler için tek başına en büyük kazanç. LRU katmanıyla `titan-cache`:
+Okuma yoğunluklu servisler için tek başına en büyük kazanç. LRU
+katmanıyla `titan-cache`:
 
 ```typescript
 @Public()
@@ -69,19 +83,25 @@ Okuma ağırlıklı servisler için tek başına en büyük kazanç. LRU katman�
 async findById(id: string) { /* … */ }
 ```
 
-`@Cacheable`, **milisaniye değil saniye** cinsinden `ttl` ve önbellek anahtarı için bir `keyGenerator` alır. %95'lik bir önbellek isabet oranı, veritabanı yükünüzü 20 kat azaltır. Bu zahmete değer.
+`@Cacheable`, **saniye** (milisaniye değil) cinsinden `ttl` ve önbellek
+anahtarı için bir `keyGenerator` alır. %95'lik bir önbellek isabet
+oranı veritabanı yükünüzü 20× azaltır. Bu zahmete değer.
 
-## Ölçüm {#measuring}
+## Ölçümleme {#measuring}
 
 Ölçmediğiniz şeyi optimize edemezsiniz.
 
 ### Metot başına gecikme {#per-method-latency}
 
-`titan-metrics`, varsayılan olarak metot başına bir `rpc_request_duration_seconds` histogramı yayar (`method` ile etiketlenir). p99 / p99.9 değerlerine bakın — ortalamalar kuyruk davranışını gizler.
+Bir servis metodu `@omnitron-dev/titan-metrics` paketinden `@TrackMetrics`
+ile işaretlendiğinde, `titan-metrics` `rpc_requests_total` ile birlikte
+`rpc_request_duration_seconds` histogramını (`method` etiketiyle) üretir.
+p99 / p99.9 değerlerine bakın — ortalamalar kuyruk davranışını gizler.
 
 ### Çağrı başına profilleme {#per-call-profiling}
 
-Belirli bir yavaş metot için, izleme bağlamının her birine yayılması amacıyla alt işlemleri alt span'ler içine alın:
+Belirli bir yavaş metot için, izleme bağlamının her birine yayılması
+amacıyla alt işlemleri alt span'lerle sarmalayın:
 
 ```typescript
 import { startSpan, withTrace } from '@omnitron-dev/titan/tracing';
@@ -94,7 +114,11 @@ async findById(id: string) {
 }
 ```
 
-`startSpan(parent?)` bir alt `TraceContext` döndürür; `withTrace` bunu sarmalanan iş için kurar. Titan'ın izleme katmanı yalnızca yayılım (propagation-only) amaçlıdır — span zamanlaması ve dışa aktarımı, üzerine yerleştirilen bir telemetri katmanından (relay modülü veya bir OTel alıcısı) gelir; zamanın nereye gittiğini gösteren de budur.
+`startSpan(parent?)` bir alt `TraceContext` döndürür; `withTrace` bunu
+sarmalanan iş için yükler. Titan'ın izleme katmanı yalnızca yayılım
+amaçlıdır — span zamanlaması ve dışa aktarım, zamanın nereye gittiğini
+gösteren ve üste eklenen bir telemetri katmanından (relay modülü veya
+bir OTel sink) gelir.
 
 ### Süreç düzeyinde profilleme {#process-level-profiling}
 
@@ -104,30 +128,41 @@ Node.js yerleşik CPU profilleme özelliğine sahiptir:
 node --prof src/main.js
 ```
 
-Uygulamanın tamamında yoğun çalışan fonksiyonları bulmak için kullanın. İnsan tarafından okunabilir çıktı için `--prof-process` ile birleştirin.
+Tüm uygulama genelinde sıcak fonksiyonları bulmak için kullanın. İnsan
+tarafından okunabilir çıktı için `--prof-process` ile birleştirin.
 
-Üretim ortamında güvenli profilleme için `clinic.js` veya `0x` kullanın.
+Production ortamı için güvenli profilleme adına `clinic.js` veya `0x`
+kullanın.
 
-## Dikey vs yatay ölçeklendirme {#scaling-vertically-vs-horizontally}
+## Dikey ve yatay ölçeklendirme {#scaling-vertically-vs-horizontally}
 
-Tek bir Titan uygulaması, mütevazı bir sunucuda saniyede birkaç bin çağrıyı rahatlıkla karşılayabilir. Daha fazlasına ihtiyaç duyduğunuzda:
+Tek bir Titan uygulaması, mütevazı bir makinede saniyede birkaç bin
+çağrıyı rahatlıkla karşılayabilir. Daha fazlasına ihtiyacınız olduğunda:
 
-- **Dikey olarak.** Daha büyük makine, `titan-pm` üzerinden daha fazla worker.
-- **Yatay olarak.** Bir yük dengeleyici (load balancer) arkasında daha fazla örnek (instance).
+- **Dikey olarak.** Daha büyük makine, `titan-pm` aracılığıyla daha fazla worker.
+- **Yatay olarak.** Bir yük dengeleyici arkasında daha fazla örnek (instance).
 
-Her ikisi de uygundur. Framework varsayılan olarak durumsuzdur (singleton'lar istek durumunu değil, altyapıyı tutar); yatay ölçeklendirme kolay yoldur.
+Her ikisi de uygundur. Framework varsayılan olarak durumsuzdur
+(singleton'lar istek durumunu değil altyapıyı tutar); yatay
+ölçeklendirme kolay yoldur.
 
-## Anti-kalıplar (Anti-patterns) {#anti-patterns}
+## Anti-pattern'ler {#anti-patterns}
 
-- **Erken optimizasyon.** Ölçmediğiniz bir şeyi iyileştirmeye çalışmayın.
-- **Her şeyi önbelleğe almak.** Karmaşıklık ve önbellek geçersiz kılma (invalidation) hataları ekler. Yalnızca sık kullanılan yolları önbelleğe alın.
-- **Node içinde iş parçacığı (threading) kullanmak.** Gerçek CPU yoğun işler için `titan-pm` üzerinden worker thread'ler kullanın. Servis kodunda ham `Worker` kullanmayın.
-- **Tek bir devasa Singleton durumu.** Bir singleton içindeki 1 GB'lık önbellek, 1 GB'lık heap anlamına gelir. Harici önbellek (Redis katmanı) veya sınırlı LRU kullanın.
+- **Erken optimizasyon.** Ölçmediğiniz şeyi ayarlamaya çalışmayın.
+- **Her şeyi önbelleğe alma.** Karmaşıklık ve önbellek geçersiz kılma
+  hataları ekler. Yalnızca sıcak yolları önbelleğe alın.
+- **Node içinde iş parçacığı kullanımı.** Gerçek CPU yoğunluklu işler
+  için `titan-pm` üzerinden worker thread'leri kullanın. Servis kodunda
+  doğrudan ham `Worker` kullanmayın.
+- **Tek bir devasa Singleton durumu.** Bir singleton içindeki 1 GB'lık
+  önbellek, 1 GB'lık heap anlamına gelir. Harici önbellek (Redis
+  katmanı) veya sınırlandırılmış LRU kullanın.
 
 ## Ayrıca okuyun {#read-also}
 
 - [titan-cache](../modules/cache) — önbellekleme stratejileri.
 - [titan-pm](../modules/pm) — CPU işleri için worker havuzları.
-- [Dayanıklılık / Zaman Aşımı](../resilience/timeout.md) — sınırlı harici çağrılar.
+- [Dayanıklılık / Zaman Aşımı](../resilience/timeout.md) — sınırlandırılmış
+  dış çağrılar.
 
 [En iyi uygulamalar](/tr/docs/titan/best-practices) servis yapısı, hatalar, gözlemlenebilirlik ve performans hakkındaki kılavuzları bir araya getirir.

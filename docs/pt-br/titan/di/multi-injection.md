@@ -6,13 +6,13 @@ title: "Multi-injeção"
 description: "Um token, vários provedores — o padrão canônico para plugins, validadores e cadeias de middleware."
 locale: "pt-br"
 canonicalId: "titan/di/multi-injection"
-canonicalSha256: "0ef9d58757f4e4ac"
+canonicalSha256: "61da007f1ccde30f"
 ---
 
 # Multi-injeção {#multi-injection}
 
-A multi-injeção consiste em um único token associado a vários provedores. Resolver o token
-retorna um array com todos eles. Esse é o alicerce para todo padrão de plugin
+Multi-injeção é um único token com vários provedores. Resolver o token
+retorna um array com todos eles. É a base para todo padrão de plugin
 ou registro no Titan.
 
 ## O padrão básico {#the-basic-pattern}
@@ -57,10 +57,11 @@ class ValidationModule {}
 enquanto `ProviderWithToken` tipa a propriedade de alias como `useToken`.)
 
 Um consumidor injeta o array com `@InjectAll` (ou `@InjectMany`) de
-`@omnitron-dev/titan/decorators` — **não** com `@Inject`, que resolve apenas o
+`@omnitron-dev/titan/decorators` — **não** `@Inject`, que resolve apenas o
 primeiro provedor:
 
 ```typescript
+// Import `Errors` from '@omnitron-dev/titan/errors'
 @Service('signup@1.0.0')
 class SignupService {
   constructor(@InjectAll(VALIDATORS) private readonly validators: IValidator[]) {}
@@ -68,7 +69,9 @@ class SignupService {
   @Public()
   async signup(input: unknown) {
     for (const v of this.validators) {
-      if (!v.validate(input)) throw Errors.validation(`${v.name} failed`);
+      if (!v.validate(input)) {
+        throw Errors.validation([{ field: v.name, message: `${v.name} failed` }]);
+      }
     }
     // …
   }
@@ -80,14 +83,14 @@ na ordem em que foram registrados. Registros de múltiplos provedores não trans
 recebem chaves de cache `Symbol` privadas para que vários provedores no mesmo token
 (ou entre contêineres ancestrais) nunca colidam em `instances` ou
 `scopedInstances`; `resolveAll` e `resolveMany` dão aos contêineres filhos
-a propriedade dos recursos com escopo ou por requisição herdados, mantendo os singletons no
-contêiner que os registrou. Novos validadores em novos módulos
-se encaixam sem que você precise alterar o consumidor.
+a propriedade dos recursos com escopo/requisição herdados, mantendo os singletons no
+contêiner onde foram registrados. Novos validadores em novos módulos
+se encaixam sem alterar o consumidor.
 
 > **Use `@InjectAll` / `resolveAll` — não `@Inject` / `resolve`:**
 > `@InjectAll(token)` e `@InjectMany(token)` são exportados de
-> `@omnitron-dev/titan/decorators` (e não da raiz `@omnitron-dev/titan`).
-> Programaticamente, chame `container.resolveAll(VALIDATORS)` — o
+> `@omnitron-dev/titan/decorators` (não da raiz `@omnitron-dev/titan`).
+> Programaticamente, chame `container.resolveAll(VALIDATORS)` —
 > `container.resolve(VALIDATORS)` simples resolve **apenas o primeiro** provedor
 > registrado. Ao registrar programaticamente em um token que não é multi, passe
 > `{ multi: true }` como terceiro argumento para `container.register(token, provider, { multi: true })`
@@ -95,28 +98,31 @@ se encaixam sem que você precise alterar o consumidor.
 
 ## Por que isso importa {#why-this-matters}
 
-A alternativa — um registro mantido pelo próprio consumidor — acopla o consumidor
-ao contribuidor. Adicionar um novo validador significa editar o consumidor.
+A alternativa — um registro mantido pelo consumidor — acopla consumidor
+e contribuidor. Adicionar um novo validador significa editar o consumidor.
 Com a multi-injeção, o consumidor depende de um token; os contribuidores
-dependem do token. Os dois nunca se encontram.
+dependem do token. Os dois nunca se encontram diretamente.
 
-Essa é a base de todo ponto de extensibilidade no Titan:
+Esse padrão se encaixa em pontos de extensibilidade da aplicação onde
+vários módulos de funcionalidade contribuem com implementações sem editar
+o serviço consumidor:
 
-- **Indicadores de saúde** — os módulos contribuem, o agregador
-  consome.
-- **Middleware de DI** — os módulos contribuem, o contêiner consome.
-- **Middleware RPC do Netron** — os módulos contribuem, o Netron consome.
-- **Tarefas de fase do ciclo de vida** — os módulos contribuem, o coordenador
-  consome.
-- **Manipuladores de eventos personalizados** — os módulos contribuem, o barramento consome.
+- **Validadores de entrada/domínio** — módulos de funcionalidade registram regras, o
+  serviço da aplicação executa todas elas.
+- **Hooks de plugin ou coletores de auditoria** — módulos contribuem com observadores,
+  um despachante distribui para cada manipulador registrado.
+- **Formatadores de relatório/exportação** — módulos contribuem com formatadores
+  indexados por formato de saída, um exportador os coleta via `@InjectAll`.
 
-Todos eles usam multi-injeção por baixo dos panos.
+(Subsistemas integrados do Titan, como `titan-health`, middleware RPC do Netron
+e manipuladores de eventos, usam opções explícitas de módulo ou APIs de
+decorador/registro em vez de tokens de multi-injeção de DI.)
 
 ## Multi-tokens entre módulos {#cross-module-multi-tokens}
 
 Multi-tokens se compõem entre módulos. Se o módulo A registra dois
 provedores e o módulo B registra um, um consumidor que importa ambos
-recebe os três:
+recebe todos os três:
 
 ```typescript
 @Module({
@@ -145,16 +151,16 @@ class AppModule {}
 // SignupService gets [EmailValidator, PasswordValidator, PhoneNumberValidator]
 ```
 
-O acúmulo é a composição em tempo de execução de `imports`. Remova
-`ExtraValidatorsModule` da raiz e `SignupService` verá apenas
-os validadores principais — sem necessidade de nenhuma outra alteração no código.
+A acumulação é a composição em tempo de execução de `imports`. Remova
+`ExtraValidatorsModule` da raiz, e `SignupService` verá apenas
+os validadores principais — nenhuma outra alteração de código necessária.
 
 ## Ordem {#order}
 
 Os provedores são registrados na ordem em que seus módulos são descobertos, o que
-segue o grafo de `imports`. Dentro de um módulo, o registro segue
-a ordem em `providers`. O resultado é determinístico, mas vinculado à
-ordem de importação; portanto, se a ordem importar (em cadeias de middleware, por exemplo),
+segue o grafo de `imports`. Dentro de um módulo, o registro segue a
+ordem em `providers`. O resultado é determinístico, mas ligado à
+ordem de importação; portanto, se a ordem importar (cadeias de middleware, por exemplo),
 torne-a explícita:
 
 ```typescript
@@ -176,7 +182,7 @@ class OrdersService {
 Quando nenhum provedor está registrado para `VALIDATORS`, `container.resolveAll(VALIDATORS)`
 retorna um array vazio `[]` (enquanto `container.resolve(VALIDATORS)` lança
 `DependencyNotFoundError`). Sempre use `resolveAll` / `@InjectAll` para que o
-caso sem contribuidores funcione perfeitamente:
+caso sem contribuidores funcione de forma limpa:
 
 ```typescript
 const validators = container.resolveAll(VALIDATORS);  // [] if nothing registered
@@ -185,45 +191,49 @@ for (const v of validators) v.validate(input);         // loop is a no-op
 
 ## Misturando multi e único {#mixing-multi-and-single}
 
-Registrar um provedor com `multi: true` em um token que já possui um registro
+Registrar um provedor `multi: true` em um token que já possui um registro
 único converte o registro desse token em uma lista de múltiplos provedores
-contendo tanto o provedor original quanto o novo (sem lançar erro).
+contendo tanto o provedor original quanto o novo (não lança erro).
 Registrar um *segundo* provedor único sem `multi: true` (e sem
 `{ override: true }`) lança `DuplicateRegistrationError`. Mantenha cada token
-consistentemente único ou multi (`createMultiToken<T>`) para evitar ambiguidades.
+consistentemente como único ou múltiplo (`createMultiToken<T>`) para evitar ambiguidade.
 
-## Um exemplo real — indicadores de saúde {#a-real-example--health-indicators}
+## Um exemplo real — plugin de aplicação / registro de auditoria {#a-real-example--health-indicators}
 
-O módulo do ecossistema `titan-health` usa multi-injeção para que qualquer
-módulo possa contribuir com um indicador sem alterar o consumidor:
+Suponha que sua aplicação permita que módulos de domínio independentes contribuam
+com plugins de coleta de auditoria ou exportação sem modificar o serviço central
+(observação: `titan-health` registra indicadores explicitamente via
+`HealthModule.forRoot({ indicators })`, `HealthModule.forFeature([...])`
+ou `healthService.registerIndicator(...)` em vez de um multi-token de DI):
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Injectable, Module } from '@omnitron-dev/titan';
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
-const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
+interface IAuditSink {
+  write(event: { action: string; actorId: string }): Promise<void>;
+}
+
+const AUDIT_SINKS = createMultiToken<IAuditSink>('AuditSink');
 
 @Injectable()
-class StripeHealth implements IHealthIndicator {
-  async check() { /* … */ }
+class BillingAuditSink implements IAuditSink {
+  async write(_event: { action: string; actorId: string }) { /* … */ }
 }
 
 @Module({
   providers: [
-    StripeHealth,
-    { provide: HEALTH_INDICATOR, useToken: StripeHealth, multi: true },
+    BillingAuditSink,
+    { provide: AUDIT_SINKS, useToken: BillingAuditSink, multi: true },
   ],
-  exports: [HEALTH_INDICATOR],
+  exports: [AUDIT_SINKS],
 })
-class PaymentsModule {}
+class BillingAuditModule {}
 ```
 
-Adicionar `PaymentsModule` ao módulo raiz adiciona o indicador ao
-agregador de saúde. Remover o módulo remove o indicador.
-Nenhuma outra alteração de código é necessária.
-
-O nome exato e o formato do token pertencem ao `titan-health`; o
-padrão mostrado acima é a receita geral de multi-injeção.
+Adicionar `BillingAuditModule` ao módulo raiz contribui com
+`BillingAuditSink` para qualquer serviço que injete `@InjectAll(AUDIT_SINKS)`.
+Remover o módulo remove o coletor sem alterações no consumidor.
 
 ## Antipadrões {#anti-patterns}
 
@@ -232,9 +242,9 @@ padrão mostrado acima é a receita geral de multi-injeção.
   registro lança `DuplicateRegistrationError`, a menos que `{ override: true }`
   seja passado.
 - **Usar `@Inject` / `container.resolve` em um multi-token.** Ambos retornam apenas
-  o primeiro provedor (e `resolve` lança um erro quando vazio); sempre use
+  o primeiro provedor (e `resolve` lança erro quando vazio); sempre use
   `@InjectAll` (de `@omnitron-dev/titan/decorators`) e `container.resolveAll`.
 - **Comportamento dependente de ordem sem ordenação explícita.** `resolveAll` retorna
-  um novo array a cada chamada, ordenado pelo registro. Se o seu consumidor pressupõe
+  um novo array a cada chamada, ordenado por registro. Se o seu consumidor assume
   uma ordem específica, codifique essa ordem nos próprios provedores (campo `priority`,
   etapa de ordenação) — não dependa da coincidência da ordem de importação.

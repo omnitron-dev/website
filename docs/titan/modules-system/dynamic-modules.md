@@ -50,7 +50,9 @@ A widely-followed convention:
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -60,7 +62,7 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
@@ -138,21 +140,28 @@ explicit imports.
 
 ## Composing options across `forRoot` calls {#composing-options-across-forroot-calls}
 
-Some modules need composition (e.g. multiple JWT secrets, multiple
-database connections). The pattern is `forRoot` once, `forFeature`
-many times:
+Some modules declare named resources together in `forRoot` and bind
+feature slices in `forFeature`. For `DatabaseModule`, multiple named
+connections are declared in `forRoot({ connections })` (supported dialects
+are `'postgres'`, `'mysql'`, and `'sqlite'`), while `forFeature([...])`
+registers `@Repository` classes against those connections:
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
 The implementation usually:
 
-- `forRoot` registers the *default* connection and the connection
-  registry.
+- `forRoot` registers the *default* connection (and any named connections)
+  in the connection registry.
 - `forFeature` registers an *additional* connection in the registry
   and exposes a feature-scoped service that uses it.
 

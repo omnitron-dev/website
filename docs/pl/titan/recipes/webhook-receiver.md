@@ -6,27 +6,19 @@ title: "Odbiornik webhooków"
 description: "Weryfikuj podpisy, wymuszaj idempotentność, kieruj do handlerów i izoluj niestabilne operacje podrzędne."
 locale: "pl"
 canonicalId: "titan/recipes/webhook-receiver"
-canonicalSha256: "db3468cde0984ad8"
+canonicalSha256: "7c87c629cddece03"
 ---
 
 # Odbiornik webhooków {#webhook-receiver}
 
-Odbieranie webhooków od podmiotów trzecich (Stripe, GitHub, operator
-płatności itd.) wydaje się trywialne — wiąże się jednak z subtelnymi wymaganiami,
-które często zawodzą na produkcji: podpisami, ochroną przed ponownym odtworzeniem (replay),
-idempotentnością oraz izolacją wolnych operacji podrzędnych od okna
-potwierdzenia odbioru.
+Odbieranie webhooków od usług zewnętrznych (Stripe, GitHub, operatorzy płatności itp.) wydaje się trywialne — wiąże się jednak z subtelnymi wymaganiami, które często zawodzą na produkcji: weryfikacją podpisów, ochroną przed atakami replay, idempotentnością oraz izolacją wolnych operacji podrzędnych od okna potwierdzenia odbioru.
 
-## Struktura rozwiązania {#shape}
+## Kształt rozwiązania {#shape}
 
-- **Weryfikacja podpisu.** Odrzucaj wszystko, co nie zostało podpisane przez
-  oczekiwanego nadawcę — zazwyczaj jest to HMAC ze wspólnym sekretem.
-- **Idempotentność.** Nadawcy webhooków ponawiają żądania przy przekroczeniu limitu czasu. Przetwarzaj każde
-  ID zdarzenia co najwyżej raz.
-- **Szybka odpowiedź 2xx.** Nadawcy traktują powolne potwierdzenie jako błąd i
-  ponawiają próbę. Potwierdzaj szybko; przetwarzaj asynchronicznie.
-- **Kolejka dead-letter w razie błędu.** Niepowodzenia są trwale zapisywane do
-  inspekcji / ręcznego ponowienia — nie przepadają.
+- **Weryfikacja podpisu.** Odrzucaj wszystko, co nie zostało podpisane przez oczekiwanego nadawcę — zazwyczaj za pomocą HMAC ze współdzielonym sekretem.
+- **Idempotentność.** Nadawcy webhooków ponawiają wysyłkę po przekroczeniu limitu czasu. Przetwarzaj każdy identyfikator zdarzenia co najwyżej raz.
+- **Szybka odpowiedź 2xx.** Nadawcy traktują powolne potwierdzenie jako błąd i ponawiają żądanie. Potwierdzaj odbiór szybko; przetwarzaj asynchronicznie.
+- **Kolejka dead-letter przy błędach.** Nieudane zdarzenia są trwale zapisywane do późniejszej analizy lub ręcznego ponowienia — nie przepadają.
 
 ## Architektura {#architecture}
 
@@ -79,7 +71,7 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-## Handler — weryfikacja, deduplikacja, kolejkowanie {#handler--verify-deduplicate-enqueue}
+## Handler — weryfikacja, deduplikacja i kolejkowanie {#handler--verify-deduplicate-enqueue}
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -136,7 +128,7 @@ class WebhooksService {
     const key = `webhook:seen:${eventId}`;
     const wasSet = await this.redis.set(key, '1', 'EX', DEDUP_TTL_S, 'NX');
     if (wasSet === null) {
-      this.logger.info('webhook duplicate', { eventId, eventType });
+      this.logger.info({ eventId, eventType }, 'webhook duplicate');
       return { status: 'duplicate' };          // 200 — already processed
     }
 
@@ -148,28 +140,27 @@ class WebhooksService {
 }
 ```
 
-> **Zawsze weryfikuj na SUROWYM ciele żądania (raw body)**, przed jakimkolwiek parsowaniem JSON. Serializacja
-> JSON nie jest stabilna co do bajtu; nawet operacja w obie strony
-> `JSON.parse → JSON.stringify` potrafi zmienić pojedynczy bajt i złamać
-> sumę HMAC.
+> **Zawsze weryfikuj podpis na SUROWYM ciele żądania (raw body)**, przed jakimkolwiek parsowaniem JSON. Serializacja JSON nie jest stabilna na poziomie bajtów; nawet przejście w obie strony `JSON.parse → JSON.stringify` może zmienić pojedynczy bajt i unieważnić podpis HMAC.
 
 ## Handler — przetwarzanie asynchroniczne {#handler--async-processing}
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
 import { OnEvent } from '@omnitron-dev/titan-events';
 import { Retry } from '@omnitron-dev/titan/decorators';
 
 @Injectable()
 class StripePaymentHandler {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
   @OnEvent({ event: 'webhook.charge.succeeded', async: true })
   @Retry({ attempts: 3, delay: 500 })
   async onChargeSucceeded(payload: { eventId: string; body: any }) {
     try {
       await this.applyPayment(payload.body);
     } catch (e) {
-      // Failure persisted to DLQ by the metrics + logger combo
-      this.logger.error('payment processing failed', { eventId: payload.eventId, error: e });
+      this.logger.error({ eventId: payload.eventId, error: e }, 'payment processing failed');
       throw e;
     }
   }
@@ -178,33 +169,33 @@ class StripePaymentHandler {
 
 ## Uwagi dotyczące łączenia modułów {#cross-module-wiring-notes}
 
-| Zagadnienie               | Szczegóły konfiguracji                                                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Podpis na surowym body    | Odczytaj surowe ciało żądania *przed* parsowaniem JSON — `@Validate({ input: schema })` uruchamia się po deserializacji       |
-| TTL klucza deduplikacji   | Dopasuj do maksymalnego okna ponowień nadawcy lub je przekrocz (np. Stripe = 3 dni, GitHub = 8 godzin)                       |
-| Limit żądań na nadawcę    | Użyj klucza zawierającego ID nadawcy — w przeciwnym razie jeden nadawca wyczerpie pulę dla wszystkich pozostałych           |
-| Idempotentność zapisów    | Handlery podrzędne również powinny być idempotentne — webhooki są dostarczane co najmniej raz (at-least-once) nawet z deduplikacją |
-| Szyna zdarzeń vs kolejka  | Wewnątrzprocesowe `EventsService` wystarcza dla pojedynczego poda; dla wielu podów użyj [`titan-notifications`](../modules/notifications.mdx) nad Rotif |
-| DLQ                       | Przy użyciu trybu workera `titan-notifications` nieudane dostarczenia automatycznie trafiają do kolejki DLQ w Rotif          |
-| Metryka per typ zdarzenia | `metrics.recordTyped('counter', 'webhook.received.total', { type: eventType, status }, 1)`                                   |
+| Aspekt                      | Szczegóły konfiguracji                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Podpis na surowym ciele     | Odczytaj surowe ciało żądania *przed* parsowaniem JSON — `@Validate({ input: schema })` uruchamia się po deserializacji |
+| TTL klucza deduplikacji     | Dopasuj lub ustaw wartość większą niż maksymalne okno ponowień nadawcy (np. Stripe = 3 dni, GitHub = 8 godzin) |
+| Limit żądań na nadawcę      | Użyj klucza zawierającego identyfikator nadawcy — w przeciwnym razie jeden nadawca wyczerpie pulę dla wszystkich pozostałych |
+| Idempotentność zapisów      | Podrzędne handlery również powinny być idempotentne — webhooki działają w modelu at-least-once nawet przy deduplikacji |
+| Szyna zdarzeń vs kolejka    | Wewnątrzprocesowy `EventsService` wystarcza dla pojedynczego poda; dla wielu podów użyj [`titan-notifications`](../modules/notifications.mdx) nad Rotif |
+| DLQ                         | W trybie workera `titan-notifications` usługa `NotificationWorkerService` wysyła ACK i porzuca wadliwe komunikaty po przekroczeniu `maxDeliveries` (brak automatycznego routingu do DLQ w Rotif) |
+| Metryka dla typu zdarzenia  | `metrics.recordTyped('counter', 'webhook_received_total', { type: eventType, status }, 1)`                   |
 
-## Lista kontrolna przed produkcją {#production-checklist}
+## Lista kontrolna przed wdrożeniem na produkcję {#production-checklist}
 
-- [ ] **Surowe ciało żądania** przechwycone przed parsowaniem JSON — wymagane dla HMAC
-- [ ] **Porównywanie podpisu w czasie stałym** (`timingSafeEqual`) — nigdy `===` na sekretach
-- [ ] **TTL deduplikacji** ≥ maksymalne okno ponowień nadawcy
+- [ ] **Surowe ciało żądania (raw body)** przechwycone przed parsowaniem JSON — wymagane dla HMAC
+- [ ] **Porównywanie podpisów w stałym czasie** (`timingSafeEqual`) — nigdy nie używaj `===` na sekretach
+- [ ] **TTL deduplikacji** ≥ maksymalnego okna ponowień nadawcy
 - [ ] **Deduplikacja używa `SET NX EX`** — atomowa operacja check-and-set
-- [ ] **Szybkie potwierdzenie (ack)** — zwracaj 2xx w ramach limitu czasu nadawcy (zazwyczaj 5–10 s)
-- [ ] **Przetwarzanie asynchroniczne** przez szynę zdarzeń lub kolejkę — nigdy nie blokuj potwierdzenia
-- [ ] **Dekorator `@Retry` na handlerze** dla przejściowych błędów
+- [ ] **Szybkie potwierdzenie (ack)** — zwracaj 2xx w ramach limitu czasu nadawcy (zwykle 5–10 s)
+- [ ] **Przetwarzanie asynchroniczne** przez szynę zdarzeń lub kolejkę — nigdy nie blokuj potwierdzenia odbioru
+- [ ] **`@Retry` w handlerze** dla błędów przejściowych
 - [ ] **DLQ dla błędów niepodlegających ponowieniu** — z możliwością inspekcji i ponownego odtworzenia
-- [ ] **Limit żądań per nadawca**, jeśli odbierasz webhooki z wielu źródeł
+- [ ] **Limit żądań na nadawcę**, jeśli odbierasz webhooki z wielu źródeł
 - [ ] **Metryki na każdym etapie**: odebrane, zdeduplikowane, zaakceptowane, przetworzone, zakończone błędem
-- [ ] **Test replay na środowisku staging** — wyślij ponownie to samo zdarzenie, upewnij się, że zostało zdeduplikowane
+- [ ] **Test ponownego odtworzenia (replay) na środowisku staging** — wyślij ponownie to samo zdarzenie i upewnij się, że zostanie zdeduplikowane
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [`titan-events`](../modules/events.mdx) — asynchroniczna dystrybucja zdarzeń
+- [`titan-events`](../modules/events.mdx) — asynchroniczne rozsyłanie zdarzeń
 - [`titan-notifications`](../modules/notifications.mdx) — kolejkowanie między podami + DLQ
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — ograniczanie przepustowości (throttling) per nadawca
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — ograniczanie przepustowości na nadawcę
 - [Odporność / Ponawianie (Retry)](../resilience/retry.md) — obsługa błędów przejściowych

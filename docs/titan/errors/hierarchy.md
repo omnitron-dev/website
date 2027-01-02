@@ -228,24 +228,32 @@ The `NetronErrors` namespace covers transport-specific failures:
 
 ## Discrimination on the client {#discrimination-on-the-client}
 
-Two ways, both supported:
+Across Netron binary transports and `@omnitron-dev/netron-browser`, remote
+errors deserialize as `TitanError` with `code`, `httpStatus`, and `details`
+intact (only Node HTTP's `parseHttpError` additionally reconstructs `AuthError`
+for `401` and `RateLimitError` for `429`; `PermissionError`, `DomainError`, and
+`AggregateError` are never reconstructed on remote clients). Discriminate on
+`e instanceof TitanError` + `e.code` (and `getDomainCode(e)` for domain codes)
+on remote clients, and reserve subclass `instanceof` checks for in-process
+catches:
 
 ```typescript
-import { TitanError, ErrorCode, AuthError, PermissionError, RateLimitError }
+import { TitanError, ErrorCode, getDomainCode }
   from '@omnitron-dev/titan/errors';
 
 catch (e) {
-  // By class (works for the four subclasses above + DomainError)
-  if (e instanceof AuthError)        return redirectToLogin();
-  if (e instanceof PermissionError)  return showForbiddenScreen();
-  if (e instanceof RateLimitError)   return backoff(e.details.retryAfter);
-
-  // By code (for everything else)
   if (e instanceof TitanError) {
     switch (e.code) {
+      case ErrorCode.UNAUTHORIZED:     return redirectToLogin();
+      case ErrorCode.FORBIDDEN:        return showForbiddenScreen();
+      case ErrorCode.TOO_MANY_REQUESTS: return backoff(e.details?.retryAfter);
       case ErrorCode.NOT_FOUND:        return show404();
       case ErrorCode.CONFLICT:         return showConflict(e.details);
       case ErrorCode.VALIDATION_ERROR: return showFormErrors(e.details);
+      default: {
+        const domainCode = getDomainCode(e);
+        if (domainCode) return handleDomainError(domainCode, e.details);
+      }
     }
   }
 
@@ -254,5 +262,5 @@ catch (e) {
 }
 ```
 
-Use class-based dispatch when you have a subclass. Use code-based
-dispatch for the long tail of `TitanError` variants.
+Checking `e instanceof TitanError` + `e.code` / `getDomainCode(e)` works
+uniformly both in-process and across every Netron transport.

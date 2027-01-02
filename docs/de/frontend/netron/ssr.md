@@ -3,18 +3,18 @@ sidebar_position: 11
 id: "de/frontend/netron/ssr"
 slug: "/de/docs/frontend/netron/ssr"
 title: "Serverseitiges Rendering (SSR)"
-description: "Serverseitiges Rendering — dehydrate / hydrate und Hydration-Sicherheit."
+description: "Serverseitiges Rendering – Dehydration / Hydration, Hydration-Sicherheit."
 locale: "de"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "3682854134d75f40"
+canonicalSha256: "f460542f8c553049"
 ---
 
 # Serverseitiges Rendering (SSR) {#ssr}
 
-netron-react unterstützt serverseitiges Rendering durch Serialisierung des
-QueryCache auf dem Server und Rehydrierung auf dem Client.
+netron-react unterstützt serverseitiges Rendering, indem der
+QueryCache auf dem Server serialisiert und auf dem Client rehydriert wird.
 
-## Muster — Next.js- / Remix-Stil {#pattern--nextjs--remix-style}
+## Muster – Next.js-/Remix-Stil {#pattern--nextjs--remix-style}
 
 ```tsx
 // server-side route loader:
@@ -42,37 +42,44 @@ export async function loader(req) {
 // client-side root:
 function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
   const [client] = useState(() => {
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? new URL('/api', window.location.origin).href
+        : process.env.API_URL!;
     const c = new NetronReactClient({
-      url: new URL('/api', window.location.origin).href,
+      url: baseUrl,
       transport: 'http',
     });
-    c.hydrate(dehydratedState);    // populate cache from server
+    c.hydrate(dehydratedState);    // populate cache immediately for first render
     return c;
   });
 
   return (
-    <NetronProvider client={client}>
+    <NetronProvider client={client} dehydratedState={dehydratedState}>
       <Outlet />
     </NetronProvider>
   );
 }
 ```
 
-Die Methode `dehydrate()` auf dem Server gibt einen Snapshot des Caches als Plain-Object zurück
-(synchron — ohne `await`). Die Methode `hydrate()` auf dem Client
-befüllt den Cache des neuen Clients aus diesem Snapshot.
+`dehydrate()` auf dem Server gibt einen Plain-Object-Snapshot des
+Cache zurück (synchron – ohne `await`). Der Aufruf von `client.hydrate(dehydratedState)`
+befüllt den Cache vor dem initialen Render, während die Übergabe von `dehydratedState` an
+`<NetronProvider>` `useHydration().isHydrating` steuert und die Hydration vor
+Query-Scope-Resets schützt (ohne dieses Prop bleibt `useHydration().isHydrating`
+`false`).
 
 ## Hydration-Semantik {#hydration-semantics}
 
 Nach der Hydration:
-- Zwischengespeicherte Queries vom Server werden beim Mount **nicht** erneut abgerufen
-  (bis sie gemäß `staleTime` veraltet sind). `DehydratedState` lässt `QueryRead` aus
+- Gecachte Queries vom Server werden beim Mount **nicht** erneut abgerufen
+  (bis sie gemäß `staleTime` veralten). `DehydratedState` lässt `QueryRead` weg
   und `hydrate()` initialisiert jeden Eintrag mit `lastReadRevision: 0` sowie
-  `isReadConfirmed: false` — hydrierte SSR-Snapshots behaupten niemals eine clientseitige
+  `isReadConfirmed: false` – hydrierte SSR-Snapshots behaupten niemals eine clientseitige
   Lesebestätigung.
-- Subscriptions werden nicht übernommen — sie werden auf der
+- Subscriptions werden nicht übernommen – sie werden auf der
   Client-Seite neu abonniert.
-- Mutationsstatus wird nicht dehydriert (er ist Request-lokal).
+- Der Mutationsstatus wird nicht dehydriert (er ist Request-lokal).
 
 ```tsx
 useQuery({
@@ -86,7 +93,7 @@ useQuery({
 ## `useHydration` {#usehydration}
 
 `useHydration()` gibt `{ isHydrating, markHydrated }` (`HydrationContextValue`) zurück,
-keinen Boolean. Wenn das clientseitige Rendering danach **verzweigen** muss, ob die
+keinen Boolean. Wenn das clientseitige Rendering abhängig davon **verzweigen** muss, ob die
 Hydration abgeschlossen ist, destrukturieren Sie `isHydrating`:
 
 ```tsx
@@ -105,7 +112,7 @@ function ColorMode() {
 ```
 
 Nützlich für jede UI, die von rein browserseitigem Zustand abhängt (localStorage,
-`window.matchMedia` usw.) — rendern Sie `null`, bis die Hydration abgeschlossen ist, um
+`window.matchMedia` usw.) – rendern Sie `null`, bis die Hydration abgeschlossen ist, um
 Abweichungen zwischen SSR und Client zu vermeiden.
 
 ## Streaming-SSR {#streaming-ssr}
@@ -119,15 +126,15 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-Bevorzugen Sie beim Streaming `<Suspense>`-Grenzen um datengebundene
-Bereiche; übergeben Sie `{ suspense: true }` an `useQuery`, sodass es sich
-sauber integriert.
+Für Streaming sollten Sie `<Suspense>`-Boundaries um datengebundene
+Bereiche bevorzugen; übergeben Sie `{ suspense: true }` an `useQuery`, und es
+integriert sich nahtlos.
 
-## Benutzerbezogene Dehydrierung {#per-user-dehydration}
+## Benutzerbezogene Dehydration {#per-user-dehydration}
 
-Verwenden Sie für authentifizierte Daten einen Request-spezifischen Cache. Für einen Upstream-Service,
-der Bearer-Credentials akzeptiert, hinterlegen Sie das Token auf dem HTTP-Client, der den
-Aufruf durchführt. Bewahren Sie die Upstream-Basis-URL in einer vertrauenswürdigen Serverkonfiguration auf.
+Verwenden Sie einen Request-gebundenen Cache für authentifizierte Daten. Bei einem Upstream-Service,
+der Bearer-Credentials akzeptiert, hinterlegen Sie das Token im HTTP-Client, der den
+Aufruf ausführt. Bewahren Sie die Upstream-Basis-URL in der vertrauenswürdigen Serverkonfiguration auf.
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -154,14 +161,14 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 
 Nehmen Sie nur Daten in die Seite auf, die der anfragende Benutzer erhalten darf.
 
-## Queries von der Dehydrierung ausschließen {#excluding-queries-from-dehydration}
+## Queries von der Dehydration ausschließen {#excluding-queries-from-dehydration}
 
-`dehydrate()` akzeptiert keine Argumente — es dehydriert automatisch
-nur **erfolgreiche** reguläre Queries. Fehlerhafte oder laufende Queries sowie alle
-[`useSensitiveQuery`](./react.md#usesensitivequery)-Einträge (die während SSR idle zurückgeben
-und in privaten Cache-Namespaces liegen) werden automatisch ausgeschlossen,
-und der Mutationsstatus ist Request-lokal. Um weitere reguläre Cache-Einträge
-aus dem Snapshot herauszuhalten, entfernen Sie sie vor dem Dehydrieren:
+`dehydrate()` akzeptiert keine Argumente – es dehydriert automatisch
+nur **erfolgreiche** reguläre Queries. Fehlerhafte / laufende Queries sowie alle
+[`useSensitiveQuery`](./react.md#usesensitivequery)-Einträge (die während SSR
+idle zurückgeben und in privaten Cache-Namespaces liegen) werden automatisch ausgeschlossen,
+und der Mutationsstatus ist Request-lokal. Um weitere gewöhnliche Cache-Einträge
+aus dem Snapshot herauszuhalten, entfernen Sie diese vor der Dehydration:
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -173,42 +180,42 @@ const dehydratedState = client.dehydrate();
 
 ## Hinweise zur Bundle-Größe {#bundle-size-considerations}
 
-Browser und SSR verwenden denselben Paket-Einstiegspunkt. Die Wahl von
-`transport: 'http'` nutzt den HTTP-Pfad und vermeidet das Öffnen eines Sockets auf dem Server.
-Die Bundle-Größe hängt von den Importen und der Ausgabe des Bundlers ab.
+Browser und SSR verwenden denselben Package-Einstiegspunkt. Die Auswahl von
+`transport: 'http'` führt den HTTP-Pfad aus und vermeidet das Öffnen eines Sockets auf dem Server.
+Die Bundle-Größe hängt von den Imports und der Ausgabe des Bundlers ab.
 
 ## Einschränkungen {#caveats}
 
 - **Subscriptions bleiben nicht bestehen.** Serverseitig werden sie nicht
-  gestartet; der Client übernimmt.
-- **Optimistische Mutationen**, die zum Zeitpunkt der Dehydrierung noch laufen, gehen
-  verloren — lassen Sie sie zuerst abschließen.
+  initiiert; der Client übernimmt.
+- **Optimistische Mutationen**, die zum Zeitpunkt der Dehydration noch laufen, gehen
+  verloren – lassen Sie sie zuerst abschließen.
 - **Zeitkritische Daten** (Uhren, „vor X Minuten“) benötigen
   `suppressHydrationWarning` auf dem Wrapper-Element oder ein durch
   `useHydration` gesteuertes Rendering.
 
 ## Best Practices {#best-practices}
 
-- **Above-the-Fold-Daten vorab abrufen (Prefetch).** Dehydrieren Sie nicht die gesamte
-  Anwendung — wählen Sie die Queries aus, die das initiale Rendering füllen.
-- **Benutzerbezogene Clients.** Verwenden Sie keinen serverseitigen Client
+- **Daten „above the fold“ vorab laden (Prefetch).** Dehydrieren Sie nicht die gesamte
+  App – wählen Sie die Queries aus, die den initialen Render befüllen.
+- **Clients pro Benutzer.** Verwenden Sie einen serverseitigen Client nicht
   über mehrere Requests hinweg wieder.
 - **`staleTime > 0` für dehydrierte Queries.** Andernfalls ruft der
-  Client sofort erneut ab, was SSR zunichtemacht.
+  Client sofort erneut ab und macht SSR zunichte.
 - **`useHydration` für rein browserseitige UI.** Theme-Umschalter, Geolocation,
-  Feature-Flags — steuern Sie diese darüber.
+  Feature-Flags – steuern Sie sie darüber.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Einen dehydrierten Cache zwischen Benutzern teilen.** Dadurch werden Daten offengelegt.
-- **WebSocket-Streaming auf dem Server.** WS funktioniert
-  vor der Hydration nicht; der Cache wird rehydriert, aber Live-Subscriptions
+- **Einen dehydrierten Cache über Benutzer hinweg teilen.** Führt zu Datenlecks.
+- **WebSocket-Streaming auf dem Server.** WS funktioniert vor der Hydration
+  nicht; der Cache wird rehydriert, aber Live-Subscriptions
   starten auf dem Client.
 - **`client.hydrate()` ohne passenden Server-Prefetch.** Der
-  Cache ist leer; Sie haben ohne Nutzen Komplexität hinzugefügt.
+  Cache ist leer; Sie haben unnötige Komplexität hinzugefügt.
 
 ## Siehe auch {#see-also}
 
-- [Caching](./caching.md) — `dehydrate` / `prefetchQuery`
-- [netron-react](./react.md) — `useQuery`-SSR-Semantik
-- [Transporte](./transports.md) — HTTP für Edge-Runtimes
+- [Caching](./caching.md) – `dehydrate` / `prefetchQuery`
+- [netron-react](./react.md) – SSR-Semantik von `useQuery`
+- [Transporte](./transports.md) – HTTP für Edge-Runtimes

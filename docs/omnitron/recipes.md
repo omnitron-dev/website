@@ -227,27 +227,30 @@ process); it dispatches work to a sibling pool via `topology`.
 
 ```typescript
 // In the http process (which holds the scheduler):
+import { Cron, CronExpression } from '@omnitron-dev/titan-scheduler';
+
 @Service('market@1.0.0')
 class MarketService {
   constructor(@Inject(OHLCV_POOL_TOKEN) private readonly pool: OhlcvWorker) {}
 
-  @Cron('0 */5 * * * *')                            // every 5 minutes
+  @Cron(CronExpression.EVERY_5_MINUTES)              // every 5 minutes
   async rebuild5MinCandles() {
     const symbols = await this.getActiveSymbols();
     await Promise.all(symbols.map(s => this.pool.rebuildCandle(s, '5m')));
   }
 
-  @Cron('0 0 * * * *')                              // hourly
+  @Cron(CronExpression.EVERY_HOUR)                   // hourly
   async rebuild1HourCandles() {
     /* ... */
   }
 }
 ```
 
-`@Cron` is imported from `@omnitron-dev/titan-scheduler` (a
-separate package from the core `@omnitron-dev/titan` decorators).
-The 6-field form shown here includes a leading seconds field;
-the standard 5-field form works too.
+`@Cron` and `CronExpression` are imported from `@omnitron-dev/titan-scheduler`
+(a separate package from the core `@omnitron-dev/titan` decorators).
+`CronExpression` is a typed union of standard 5-field and 6-field preset
+schedules (such as `CronExpression.EVERY_5_MINUTES` and
+`CronExpression.EVERY_HOUR`).
 
 Pattern: **always-on processes hold the schedule; pools execute
 the work.** Keeps the http event loop responsive (it just
@@ -378,9 +381,9 @@ processes: [
 shutdown: { timeout: 10_000, drainConnections: true },
 ```
 
-Worker is `critical: false` — its absence doesn't take down the
-daemon. Failed deposits surface via metrics and retry on next
-poll.
+Worker is `critical: false` — its absence doesn't mark the app
+crashed/unhealthy or escalate its supervisor. Failed deposits surface via
+metrics and retry on next poll.
 
 ### Why a separate worker process? {#why-a-separate-worker-process}
 

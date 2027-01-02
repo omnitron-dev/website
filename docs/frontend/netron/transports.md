@@ -131,7 +131,7 @@ server. It is opt-in. Only enable it for a trusted endpoint. Alternatively,
 supply a known `serviceDefinitions` map. Register a named server-initiated task
 with `socket.onTask(name, handler)` when the service contract requires it.
 `discoverServices()` coalesces concurrent lookups with automatic `invoke()`
-discovery, while `clearDiscoveredDefinitions()` and reconnects retire pending
+discovery, while `clearDiscoveryCache()` and reconnects retire pending
 lookups (late replies reject with `ConnectionError`). If an invocation hits a
 stale definition error, `WebSocketClient` clears the cached `defId` and
 auto-rediscovers + retries in the same call **only when `options.idempotent === true`**;

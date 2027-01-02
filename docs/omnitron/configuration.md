@@ -894,9 +894,11 @@ directory. Manual override is rarely needed.
 - **`instances > 1` without `topology.expose`.** Pool workers
   are invisible to siblings without `expose`. Either add it or
   drop the pool.
-- **`critical: true` everywhere.** Then any crash brings the
-  daemon down. Reserve `critical` for the one app whose absence
-  truly invalidates the deployment.
+- **`critical: true` everywhere.** Then any exhausted restart loop marks the
+  app `crashed` and escalates its supervisor (retiring sibling children under
+  `one_for_all` / `rest_for_one`, without killing the daemon or unrelated
+  apps). Reserve `critical` for processes or apps whose absence truly
+  invalidates the stack.
 - **Hand-editing `config/default.json` to add infrastructure**
   instead of using `OmnitronAppConfig`. The schema is
   validated — declarative is the right path.

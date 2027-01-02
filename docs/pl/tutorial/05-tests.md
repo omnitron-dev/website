@@ -6,15 +6,15 @@ title: "5. Testy"
 description: "Pokrycie testami jednostkowymi, modułowymi, integracyjnymi i E2E dla zbudowanego stosu."
 locale: "pl"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # Krok 5 — Testy {#step-5-tests}
 
-Efekt końcowy: aplikacja ma testy na każdym poziomie
+Na koniec aplikacja będzie miała testy na każdym poziomie
 [piramidy testów](../testing/index.md).
 
-## Dodanie Vitest {#add-vitest}
+## Dodaj Vitest {#add-vitest}
 
 ```bash
 # In each app:
@@ -29,8 +29,8 @@ cd ../..
 ## Kompilacja dekoratorów backendu {#compile-backend-decorators}
 
 Wstrzykiwanie przez konstruktor w Titan wymaga wyemitowanych metadanych dekoratorów. Uruchamiaj
-testy backendu na skompilowanym kodzie TypeScript, zamiast polegać na
-domyślnej transformacji TypeScript w Vitest.
+testy backendu na skompilowanym kodzie wynikowym TypeScriptu zamiast polegać na
+domyślnej transformacji TypeScriptu w Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -53,8 +53,8 @@ export default defineConfig({
 
 Ustaw skrypt testowy API na
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` i dodaj `.test-build/`
-do `.gitignore`. Przed uruchomieniem testów repozytorium lub testów integracyjnych
-ustaw `DATABASE_URL` na jednorazową bazę danych; poniższe testy nie wycofują swoich zapisów.
+do `.gitignore`. Przed uruchomieniem testów repozytorium lub testów integracyjnych ustaw `DATABASE_URL`
+na jednorazową bazę danych; poniższe testy nie wycofują swoich zapisów.
 
 ## Test integracyjny repozytorium (api) {#repository-integration-test-api}
 
@@ -96,11 +96,11 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` nie ma własnego trybu transakcyjnego: izolacja
+`TestApplication` nie ma własnego trybu transakcji: izolacja
 leży po stronie repozytorium. `@omnitron-dev/titan-database`
-udostępnia `withTransaction`, więc opakuj nim ciało testu i pozwól na wycofanie
-transakcji albo skieruj test na schemat, który potem usuniesz —
-`app.addCleanup(fn)` wykonuje czyszczenie w `close()`.
+udostępnia `runInTransaction` (oraz `runWithTransaction`), więc opakuj ciało testu i
+pozwól transakcji się wycofać albo wskaż testowi schemat, który potem usuniesz —
+`app.addCleanup(fn)` uruchamia czyszczenie w `close()`.
 
 ## Test serwisu z mockami {#service-test-with-mocks}
 
@@ -132,12 +132,12 @@ describe('UsersService', () => {
 });
 ```
 
-Czysty test DI — bez prawdziwej bazy danych i bez prawdziwego Application.
+Czysty test DI — bez prawdziwej bazy danych, bez prawdziwej instancji Application.
 
 ## Test integracyjny (prawdziwe api przez sieć) {#integration-test-real-api-over-the-wire}
 
 Ten przykład sprawdza publiczny serwis z kroku 2. Po dodaniu
-uwierzytelniania w kroku 3 zaloguj się na przygotowane konto testowe i dołącz
+uwierzytelniania w kroku 3 zaloguj się na zasilone konto testowe i dołącz
 jego token przed wykonaniem chronionych wywołań. Użyj jednorazowej testowej bazy danych.
 
 `apps/api/test/users.integration.test.ts`:
@@ -193,8 +193,8 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Prawdziwy format przesyłowy, prawdziwa serializacja, prawdziwa obsługa błędów w obie strony.
-Wyłapuje klasę błędów, których nie wykryją testy jednostkowe.
+Prawdziwy format przesyłu, prawdziwa serializacja, prawdziwa obsługa błędów w obie strony.
+Wykrywa klasę błędów, które umykają testom jednostkowym.
 
 ## Test komponentu frontendowego {#frontend-component-test}
 
@@ -305,13 +305,13 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Uruchom:
+Uruchomienie:
 
 ```bash
 pnpm exec playwright test
 ```
 
-## Test międzyśrodowiskowy (narzędzie pomocnicze) {#cross-runtime-test-a-utility}
+## Test międzyśrodowiskowy (narzędzie) {#cross-runtime-test-a-utility}
 
 Jeśli publikujesz narzędzie używane przez użytkowników Bun / Deno:
 
@@ -328,10 +328,10 @@ t.test('User type is structural', () => {
 });
 ```
 
-Działa w Node + Bun + Deno za pośrednictwem adaptera (włącz `globals: true` w konfiguracji
-Vitest pakietu, gdy uruchamiasz `loadRuntimeAdapter()` pod Vitest).
+Działa na Node + Bun + Deno przez adapter (włącz `globals: true` w
+konfiguracji Vitest pakietu, gdy uruchamiasz `loadRuntimeAdapter()` pod Vitest).
 
-## Workflow CI {#ci-workflow}
+## Przepływ CI {#ci-workflow}
 
 `.github/workflows/test.yml`:
 
@@ -376,12 +376,12 @@ jobs:
 
 ## Co omówiliśmy {#what-we-covered}
 
-| Warstwa | Zakres | Szybkość |
-| ------- | ------ | -------- |
-| Jednostkowe | `UsersService.findById` z zamockowanym repo | ms |
+| Warstwa | Co | Szybkość |
+| ----- | ---- | ----- |
+| Jednostkowa | `UsersService.findById` z mockowanym repozytorium | ms |
 | Repozytorium | `UserRepo` z jednorazową bazą danych | dziesiątki ms |
-| Integracyjne | Pełna aplikacja + klient Netron | setki ms |
-| Komponentowe | `<UsersPage>` z zamockowanymi serwisami | dziesiątki ms |
+| Integracyjna | Pełna aplikacja + klient Netron | setki ms |
+| Komponentów | `<UsersPage>` z mockowanymi serwisami | dziesiątki ms |
 | E2E | Prawdziwa przeglądarka → prawdziwe api | sekundy |
 
 Uruchom zestaw testów:
@@ -392,7 +392,7 @@ pnpm -F api test           # just api
 pnpm -F web exec playwright test    # E2E
 ```
 
-## Zatwierdzenie zmian {#commit}
+## Commit {#commit}
 
 ```bash
 git add .
@@ -402,8 +402,8 @@ git commit -m "step 5: tests across the pyramid"
 ## Rozwiązywanie problemów {#troubleshooting}
 
 | Objaw | Rozwiązanie |
-| ----- | ----------- |
+| ------- | --- |
 | `cannot find module '@my-platform/api-contracts'` w testach | Sprawdź, czy po dodaniu zależności workspace uruchomiono `pnpm install` |
-| Vitest zawiesza się | Poczekaj na rozłączenie klienta i zamknięcie aplikacji; zwolnij wszystkie połączenia z bazą danych utworzone przez test |
-| Playwright nie uruchamia serwerów | Sprawdź, czy `webServer.url` odpowiada rzeczywistości |
-| Ostrzeżenia `act()` w testach Reacta | Użyj `findBy*` (asynchronicznego) zamiast `getBy*` (synchronicznego) |
+| Vitest zawiesza się | Poczekaj (`await`) na rozłączenie klienta i zamknięcie aplikacji; zwolnij wszystkie połączenia z bazą danych utworzone przez test |
+| Playwright nie może uruchomić serwerów | Sprawdź, czy `webServer.url` odpowiada rzeczywistości |
+| Ostrzeżenia `act()` w testach Reacta | Użyj `findBy*` (asynchronicznie) zamiast `getBy*` (synchronicznie) |

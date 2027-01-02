@@ -2,16 +2,16 @@
 sidebar_position: 11
 id: "ja/frontend/netron/ssr"
 slug: "/ja/docs/frontend/netron/ssr"
-title: "SSR（サーバーサイドレンダリング）"
-description: "サーバーサイドレンダリング — dehydrate / hydrate、ハイドレーションの安全性について説明します。"
+title: "サーバーサイドレンダリング（SSR）"
+description: "サーバーサイドレンダリング — dehydrate / hydrate、ハイドレーションの安全性。"
 locale: "ja"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "3682854134d75f40"
+canonicalSha256: "f460542f8c553049"
 ---
 
-# SSR（サーバーサイドレンダリング） {#ssr}
+# サーバーサイドレンダリング（SSR） {#ssr}
 
-netron-react は、サーバー上で QueryCache をシリアライズし、クライアント上で再ハイドレートすることでサーバーサイドレンダリングをサポートします。
+netron-react は、サーバー上で QueryCache をシリアライズし、クライアント側で再ハイドレートすることで、サーバーサイドレンダリングをサポートしています。
 
 ## パターン — Next.js / Remix スタイル {#pattern--nextjs--remix-style}
 
@@ -41,30 +41,34 @@ export async function loader(req) {
 // client-side root:
 function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
   const [client] = useState(() => {
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? new URL('/api', window.location.origin).href
+        : process.env.API_URL!;
     const c = new NetronReactClient({
-      url: new URL('/api', window.location.origin).href,
+      url: baseUrl,
       transport: 'http',
     });
-    c.hydrate(dehydratedState);    // populate cache from server
+    c.hydrate(dehydratedState);    // populate cache immediately for first render
     return c;
   });
 
   return (
-    <NetronProvider client={client}>
+    <NetronProvider client={client} dehydratedState={dehydratedState}>
       <Outlet />
     </NetronProvider>
   );
 }
 ```
 
-サーバー側の `dehydrate()` は、キャッシュのプレーンオブジェクトのスナップショットを返します（同期的に実行されるため `await` は不要です）。クライアント側の `hydrate()` メソッドは、そのスナップショットから新しいクライアントのキャッシュを構築します。
+サーバー側の `dehydrate()` は、キャッシュのプレーンオブジェクトのスナップショットを返します（同期処理のため `await` は不要です）。`client.hydrate(dehydratedState)` を呼び出すと初期レンダリング前にキャッシュが投入され、`dehydratedState` を `<NetronProvider>` に渡すことで `useHydration().isHydrating` が駆動し、クエリスコープのリセットからハイドレーションが保護されます（このプロパティを渡さない場合、`useHydration().isHydrating` は `false` のままになります）。
 
 ## ハイドレーションのセマンティクス {#hydration-semantics}
 
-ハイドレーション後：
-- サーバーからのキャッシュ済みクエリは、マウント時に再フェッチ**しません**（`staleTime` に従って古くなるまで）。`DehydratedState` は `QueryRead` を省略し、`hydrate()` はすべてのエントリを `lastReadRevision: 0` および `isReadConfirmed: false` で初期化します — ハイドレートされた SSR スナップショットがクライアント側の読み取り確認を主張することはありません。
-- サブスクリプションは引き継がれません — クライアント側で再サブスクライブされます。
-- ミューテーションの状態はデハイドレートされません（リクエストローカルです）。
+ハイドレーション後の動作は次のとおりです。
+- サーバーから取得されたキャッシュ済みクエリは、マウント時に再フェッチ**されません**（`staleTime` に従ってステイルになるまで保持されます）。`DehydratedState` には `QueryRead` が含まれず、`hydrate()` はすべてのエントリを `lastReadRevision: 0` および `isReadConfirmed: false` で初期化します。つまり、ハイドレートされた SSR スナップショットがクライアント側の読み取り確認（read confirmation）を表明することはありません。
+- サブスクリプションは引き継がれず、クライアント側で再サブスクライブされます。
+- ミューテーションの状態はデハイドレートされません（リクエストローカルな状態であるためです）。
 
 ```tsx
 useQuery({
@@ -77,7 +81,7 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()` は真偽値ではなく `{ isHydrating, markHydrated }`（`HydrationContextValue`）を返します。クライアントサイドレンダリングでハイドレーションが完了したかどうかに応じて**分岐**する必要がある場合は、`isHydrating` を分割代入します：
+`useHydration()` は真偽値ではなく `{ isHydrating, markHydrated }`（`HydrationContextValue`）を返します。クライアントサイドレンダリングでハイドレーションが完了したかどうかに応じて処理を**分岐**させる必要がある場合は、`isHydrating` を分割代入して使用します。
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -94,7 +98,7 @@ function ColorMode() {
 }
 ```
 
-ブラウザー専用の状態（localStorage、`window.matchMedia` など）に依存するあらゆる UI に便利です — SSR とクライアント間の不一致を避けるため、ハイドレートされるまで `null` をレンダリングします。
+ブラウザ専用の状態（localStorage や `window.matchMedia` など）に依存する UI に便利です。ハイドレーションが完了するまで `null` をレンダリングすることで、SSR とクライアント間の不整合を防ぐことができます。
 
 ## ストリーミング SSR {#streaming-ssr}
 
@@ -107,11 +111,11 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-ストリーミングでは、データにバインドされたセクションを `<Suspense>` バウンダリで囲むことを推奨します。`useQuery` に `{ suspense: true }` を渡すことでクリーンに統合できます。
+ストリーミングでは、データにバインドされたセクションの周囲に `<Suspense>` バウンダリを配置することを推奨します。`useQuery` に `{ suspense: true }` を渡すことで、スムーズに統合できます。
 
 ## ユーザーごとのデハイドレーション {#per-user-dehydration}
 
-認証済みデータにはリクエストスコープのキャッシュを使用してください。ベアラートークンを受け付けるアップストリームサービスの場合は、呼び出しを行う HTTP クライアントにトークンを設定してください。アップストリームのベース URL は信頼できるサーバー設定に保持してください。
+認証済みデータにはリクエストスコープのキャッシュを使用してください。Bearer 認証情報を受け取るアップストリームサービスの場合は、呼び出しを行う HTTP クライアントにトークンを設定してください。アップストリームのベース URL は信頼できるサーバー設定に保持してください。
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -136,11 +140,11 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-ページには、リクエストしているユーザーが受信を許可されているデータのみを含めてください。
+リクエスト元のユーザーが受信を許可されているデータのみをページに含めてください。
 
-## デハイドレーションからクエリを除外する {#excluding-queries-from-dehydration}
+## デハイドレーションからのクエリ除外 {#excluding-queries-from-dehydration}
 
-`dehydrate()` は引数を取らず、**成功した**通常のクエリのみを自動的にデハイドレートします。エラーが発生したクエリや実行中のクエリ、およびすべての [`useSensitiveQuery`](./react.md#usesensitivequery) エントリ（SSR 中は idle を返し、プライベートキャッシュ名前空間に存在します）は自動的に除外され、ミューテーションの状態はリクエストローカルとなります。追加の通常キャッシュエントリをスナップショットから除外したい場合は、デハイドレートする前に削除してください：
+`dehydrate()` は引数を取らず、**成功した**通常のクエリのみを自動的にデハイドレートします。エラーになったクエリや実行中のクエリ、およびすべての [`useSensitiveQuery`](./react.md#usesensitivequery) エントリ（SSR 中はアイドル状態を返し、プライベートなキャッシュ名前空間に存在します）は自動的に除外され、ミューテーションの状態もリクエストローカルとなります。その他の通常のキャッシュエントリをスナップショットから除外したい場合は、デハイドレートする前に削除してください。
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -152,29 +156,29 @@ const dehydratedState = client.dehydrate();
 
 ## バンドルサイズに関する考慮事項 {#bundle-size-considerations}
 
-ブラウザーと SSR では同じパッケージエントリポイントを使用します。`transport: 'http'` を選択すると HTTP パスが実行され、サーバー上でソケットを開くのを回避できます。バンドルサイズはインポート内容とバンドラーの出力に依存します。
+ブラウザと SSR では同じパッケージエントリーポイントが使用されます。`transport: 'http'` を選択すると HTTP パスが実行され、サーバー上でソケットを開くことを回避できます。バンドルサイズはインポート内容とバンドラの出力に依存します。
 
 ## 注意点 {#caveats}
 
-- **サブスクリプションは永続化されません。** サーバー側では開始されず、クライアントが引き継ぎます。
-- デハイドレーション時点で実行中の**楽観的ミューテーション**は失われます — 先に完了させてください。
-- **時間に依存するデータ**（時計、「X 分前」など）には、ラッパー要素での `suppressHydrationWarning` または `useHydration` で制御されたレンダリングが必要です。
+- **サブスクリプションは永続化されません。** サーバー側では開始されず、クライアント側が引き継ぎます。
+- **楽観的ミューテーション（Optimistic mutations）** がデハイドレーション時に実行中の場合は失われます。先に完了させてください。
+- **時刻に依存するデータ**（時計や「X 分前」など）には、ラッパー要素への `suppressHydrationWarning` の指定、または `useHydration` でゲートされたレンダリングが必要です。
 
 ## ベストプラクティス {#best-practices}
 
-- **ファーストビュー（above-the-fold）のデータをプリフェッチする。** アプリ全体をデハイドレートしないでください — 初期レンダリングを満たすクエリのみを選択してください。
-- **ユーザーごとのクライアント。** リクエスト間でサーバーサイドクライアントを再利用しないでください。
-- **デハイドレートするクエリには `staleTime > 0` を設定する。** そうしないとクライアントが即座に再フェッチしてしまい、SSR の意味がなくなります。
-- **ブラウザー専用 UI には `useHydration` を使用する。** テーマ切り替え、位置情報、機能フラグなどはこれで制御してください。
+- **ファーストビュー（above-the-fold）のデータをプリフェッチする。** アプリ全体をデハイドレートせず、初期レンダリングを満たすクエリのみを選択してください。
+- **ユーザーごとにクライアントを用意する。** サーバーサイドのクライアントをリクエスト間で再利用しないでください。
+- **デハイドレートするクエリには `staleTime > 0` を設定する。** そうしないとクライアントが即座に再フェッチを行い、SSR の意味がなくなってしまいます。
+- **ブラウザ専用の UI には `useHydration` を使用する。** テーマ切り替え、位置情報、フィーチャーフラグなどは `useHydration` で制御してください。
 
 ## アンチパターン {#anti-patterns}
 
-- **デハイドレートされたキャッシュをユーザー間で共有する。** データ漏洩につながります。
-- **サーバー上での WebSocket ストリーミング。** ハイドレーション前は WS が動作しません。キャッシュは再ハイドレートされますが、ライブサブスクリプションはクライアント側で開始されます。
-- **対応するサーバープリフェッチなしで `client.hydrate()` を呼ぶ。** キャッシュが空になり、不要な複雑さを増やすだけになります。
+- **デハイドレートされたキャッシュをユーザー間で共有すること。** データ漏洩の原因になります。
+- **サーバー上で WebSocket をストリーミングすること。** ハイドレーション前は WebSocket が動作しません。キャッシュは再ハイドレートされますが、ライブサブスクリプションはクライアント側で開始されます。
+- **対応するサーバープリフェッチなしで `client.hydrate()` を呼び出すこと。** キャッシュが空のままとなり、無意味に複雑さが増すだけです。
 
 ## 関連項目 {#see-also}
 
-- [キャッシュ](./caching.md) — `dehydrate` / `prefetchQuery`
+- [キャッシング](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — `useQuery` の SSR セマンティクス
-- [トランスポート](./transports.md) — エッジランタイム向けの HTTP
+- [トランスポート](./transports.md) — エッジランタイム向け HTTP

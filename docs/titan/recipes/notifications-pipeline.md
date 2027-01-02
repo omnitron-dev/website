@@ -66,10 +66,10 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 export class AppModule {}
 ```
 
-Use the exact registered channel ID `inApp`. `defaultChannels` is declared in the
-options but is not consumed by `send`; pass channels on the call or supply a
-router. If transport consumers are required, register them explicitly and verify
-publication acknowledgements.
+Use the exact registered channel ID `inApp`. `NotificationsService.send` falls
+back to `defaultChannels` when `options.channels` is omitted (or pass
+`channels` explicitly on the call / supply a router). If transport consumers
+are required, register them explicitly and verify publication acknowledgements.
 
 ## Producer side — emitting a notification {#producer-side--emitting-a-notification}
 
@@ -78,7 +78,7 @@ import { Inject, Service } from '@omnitron-dev/titan';
 import { NOTIFICATIONS_SERVICE, type NotificationsService }
   from '@omnitron-dev/titan-notifications';
 
-@Service({ name: 'welcome-notifications' })
+@Service({ name: 'welcome.notifications' })
 class WelcomeNotifications {
   constructor(@Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService) {}
 
@@ -140,7 +140,7 @@ provide a durable retry transaction.
 | Health | Resolve `NOTIFICATIONS_HEALTH` and register it with HealthService explicitly |
 | Lifecycle topics | Optional `titan-events`; distinct from Rotif transport topics |
 | Retry and DLQ | Transport-specific; event worker acknowledges poison messages after `maxDeliveries` rather than sharing the Rotif DLQ policy |
-| Scheduling | Delays transport publication; local channels in `send` still run immediately |
+| Scheduling | `RotifTransport` defers full dispatch (including local channels) via `scheduledDelivery`; transports without `scheduledDelivery` reject future scheduled sends when local channels are configured |
 
 ## Production checklist {#production-checklist}
 

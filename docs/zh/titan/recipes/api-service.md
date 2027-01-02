@@ -3,26 +3,26 @@ sidebar_position: 2
 id: "zh/titan/recipes/api-service"
 slug: "/zh/docs/titan/recipes/api-service"
 title: "API 服务栈"
-description: "通过显式的认证、缓存、健康检查与监控埋点边界组合 API 基础设施。"
+description: "使用显式的身份认证、缓存、健康检查与监控埋点边界编排 API 基础设施。"
 locale: "zh"
 canonicalId: "titan/recipes/api-service"
-canonicalSha256: "c99eacfb70c5a8b5"
+canonicalSha256: "b357f04172e32e06"
 ---
 
 # API 服务栈 {#api-service-stack}
 
-本指南为 API 应用组合所需的提供者。仅仅导入模块并不会自动暴露 HTTP 服务器、对请求进行鉴权或为每个方法注入监控埋点。应用必须将这些提供者连接到自身的服务路径和传输路径中。
+本方案为 API 应用编排所需的服务提供者。仅导入这些模块并不会暴露 HTTP 服务器、对请求进行授权或为每个方法注入监控埋点。应用必须将这些提供者连接到自身的服务与传输路径中。
 
-## 结构形态 {#shape}
+## 结构概览 {#shape}
 
 | 需求 | 实现边界 |
 | --- | --- |
-| 认证 | 配置 Netron 认证与应用授权；`titan-auth` 提供校验原语 |
+| 身份认证 | 配置 Netron 认证与应用授权；`titan-auth` 提供验证原语 |
 | 数据库 | 提供连接、schema 与仓储策略 |
-| 缓存 | 从本地缓存起步；共享 L2 缓存需要提供 `IL2CacheAdapter` |
-| 限流 | 检查基于已验证调用方身份派生的键；共享存储必须实际完成连接 |
-| 健康检查 | 注册依赖项指示器，并显式暴露所需的 HTTP 探针路由 |
-| 指标 | 记录应用观测数据并选择历史存储；可选的文本输出单独处理 |
+| 缓存 | 从本地缓存起步；共享 L2 缓存需要实现 `IL2CacheAdapter` |
+| 速率限制 | 基于经过验证的调用方身份派生键值进行校验；共享存储必须实际处于连接状态 |
+| 健康检查 | 注册依赖指示器，并显式暴露所需的 HTTP 探针路由 |
+| 指标 | 记录应用观测数据并选择历史存储；可选的文本格式输出需单独配置 |
 
 ## 架构 {#architecture}
 
@@ -40,11 +40,11 @@ flowchart LR
   Probe[Application HTTP probe route] --> Health[HealthService indicators]
 ```
 
-应用负责实现从请求处理指向限流、缓存和指标的调用链路。请为就绪策略所需的依赖项配置健康检查指示器；导入模块不会自动注册所有依赖。
+应用负责实现从请求处理到速率限制、缓存与指标之间的调用链路。请为就绪策略所需的依赖配置健康检查指示器；导入模块并不会自动注册所有依赖。
 
 ## `AppModule` {#appmodule}
 
-此提供者配置假设 PostgreSQL 和 Redis 已就绪。它使用内存缓存和内存指标历史，因此其生命周期是显式的。
+此提供者配置假设 PostgreSQL 与 Redis 均已可用。配置中使用了内存缓存和内存指标历史存储，以便显式控制它们的生命周期。
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -90,13 +90,13 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-在启动前校验必需的配置。在暴露监听器之前，先注册应用的服务提供者并配置其 [Netron 认证](../netron/authentication.md)。关于校验配置，请参阅 [auth](../modules/auth.mdx)；仅导入该模块并不会对 Netron 调用进行认证。
+请在启动前校验必需的配置。在暴露监听器之前，先注册应用的服务提供者并配置其 [Netron 身份认证](../netron/authentication.md)。有关验证配置请参阅 [auth](../modules/auth.mdx)；仅导入该模块并不会对 Netron 调用进行身份认证。
 
-限流工厂使用默认的 Redis 服务。如果无法获取客户端，该工厂可能会回退到内存存储，因此请在运行中的应用中核实实际选用的存储后端。Redis 实例名称不会隐式地将客户端分配给其他模块。请使用[存储适配器契约](../modules/metrics.mdx#storage-and-commit-boundaries)添加 SQL 指标持久化。
+当配置了 `storageType: 'redis'` 时，速率限制工厂会使用默认的 Redis 服务。如果未注册默认的 Titan Redis 客户端，该工厂会直接抛出异常（它**不会**回退到内存模式），因此在使用基于 Redis 的速率限制之前，请先注册 `TitanRedisModule`。Redis 客户端名称不会隐式分配给其他模块。如需添加 SQL 指标持久化，请遵循 [存储适配器契约](../modules/metrics.mdx#storage-and-commit-boundaries)。
 
 ## 典型的 `@Service` {#a-typical-service}
 
-服务可以创建一次该读取器，并在授权和限流之后调用它。调用方负责提供缓存、指标提供者和仓储查询；该辅助函数属于应用代码，而非 Titan 导出的 API。
+服务可以一次性创建此读取器，并在完成授权和速率限制检查后调用它。调用方负责提供缓存、指标提供者和仓储查询方法；该辅助函数属于应用层代码，而非 Titan 导出的 API。
 
 ```typescript
 import { createCacheGetOrSet, type ICache } from '@omnitron-dev/titan-cache';
@@ -121,36 +121,36 @@ export function createCachedReader<T>(
 }
 ```
 
-对于与租户相关的结果，请在缓存键中包含已验证的租户标识，并在返回数据前强制执行仓储的访问策略。切勿将结果缓存在不同可见性的调用方共享的键下。写入成功后，应使受影响的键失效。该辅助函数仅在当前实例内部合并并发加载请求；它既不是分布式事务，也不是幂等性账本。
+对于依赖租户的结果，请将经过验证的租户信息包含在缓存键中，并在返回数据前强制执行仓储的访问策略。切勿将结果缓存在不同可见性权限的调用方所共享的键下。写入成功后，应使受影响的缓存键失效。该辅助函数仅在自身实例范围内合并并发加载请求；它既不是分布式事务，也不是幂等性账本。
 
-`recordTyped` 会更新注册表并将历史采样写入队列。相比之下，`@Metrics` 需要调用 `attachMetricsService(instance, service)`，且仅更新注册表。`collection.rpc` 不会自动安装这两种路径中的任何一种。
+`recordTyped` 会更新指标注册表并将历史采样加入队列。而 `@Metrics` 则需要调用 `attachMetricsService(instance, service)`，且仅更新指标注册表。`collection.rpc` 并不会自动安装上述任何一种路径。
 
-## 跨模块装配说明 {#cross-module-wiring-notes}
+## 跨模块集成注意事项 {#cross-module-wiring-notes}
 
-| 关注点 | 所需装配 |
+| 关注点 | 所需集成配置 |
 | --- | --- |
-| 共享缓存 | 实现/提供 `IL2CacheAdapter`；原生的 `ioredis` 客户端不满足缓存适配器契约 |
-| 数据库健康检查 | 通过适配器提供 `execute`、`raw` 或 `query`；不能直接传入 Kysely 对象 |
-| Redis 健康检查 | 将所选客户端显式传递给健康检查指示器 |
-| JWT 吊销 | 校验缓存过期并不等于令牌吊销；请单独实现所需的吊销/会话策略 |
-| 方法认证装饰器 | `@RequireAuth` 需要 `__authMiddleware__` 以及包含请求头的类请求参数；任意 RPC 参数无法提供该上下文 |
-| 限流装饰器 | 解析 `__rateLimitService__` 或环境中配置的服务；当服务缺失时将放行调用。请使用已验证的身份作为限流键 |
-| 健康检查端点 | `HealthService` 负责提供检查结果；应用路由负责决定 HTTP 状态码、访问权限以及存活/就绪策略 |
-| 清理收尾 | 停止生产者并等待持久化完成；显式调用[生命周期契约](../modules/lifecycle-reference.mdx)要求的清理逻辑 |
+| 共享缓存 | 实现/提供 `IL2CacheAdapter`；原生的 `ioredis` 客户端无法满足缓存适配器契约 |
+| 数据库健康检查 | 通过适配器提供 `execute`、`raw` 或 `query` 方法；不能直接传入 Kysely 对象 |
+| Redis 健康检查 | 显式将选定的客户端传入健康检查指示器 |
+| JWT 吊销 | 验证缓存过期并不等同于令牌吊销；需单独实现所需的吊销/会话策略 |
+| 方法认证装饰器 | `@RequireAuth` 需要 `__authMiddleware__` 以及带有请求头的类请求参数；任意 RPC 参数无法提供该上下文 |
+| 速率限制装饰器 | 解析 `__rateLimitService__` 或环境中配置的服务；如果服务缺失，则会直接放行调用。请使用经过验证的身份生成限流键 |
+| 健康检查端点 | `HealthService` 负责提供检查结果；具体 HTTP 状态码、访问控制以及存活/就绪策略由应用路由自行决定 |
+| 清理流程 | 停止生产者并等待持久化完成；显式调用 [生命周期契约](../modules/lifecycle-reference.mdx) 要求的清理方法 |
 
-## 生产检查清单 {#production-checklist}
+## 生产环境检查清单 {#production-checklist}
 
-- 验证已认证客户端的调用路径，以及对未授权操作的拒绝行为。
-- 通过服务层演练缓存未命中、写入、失效及租户隔离。
-- 使用实际的共享后端验证跨应用实例的限流效果。
-- 注册并测试依赖项的健康检查指示器；切勿仅凭内存检查就标记为就绪。
-- 记录、刷新并查询已知指标；内存中的历史数据会在重启后丢失。
-- 使用所选的存储与连接所有者测试停机和恢复流程。
+- 验证已认证客户端的请求路径以及对未授权操作的拒绝行为。
+- 通过服务完整验证缓存未命中、写入、失效以及租户隔离逻辑。
+- 使用真实的共享后端跨多个应用实例验证速率限制效果。
+- 注册并测试依赖项的健康检查指示器；切勿仅凭内存检查结果来判定服务就绪状态。
+- 记录、刷写并查询一个已知指标；基于内存的历史记录会在重启后丢失。
+- 使用选定的存储和连接所有者测试优雅停机与恢复流程。
 
-这些模块不包含内置的 `/metrics`、`/healthz` 或 `/readyz` HTTP 监听器。请根据部署实际需求暴露并保护相应路由。
+这些模块中没有内置的 `/metrics`、`/healthz` 或 `/readyz` HTTP 监听器。请根据部署实际需要自行暴露并保护这些路由。
 
 ## 另请参阅 {#see-also}
 
-- [工作节点集群](./worker-fleet.md) — 当工作负载是异步任务而非请求处理器时
-- [可观测性栈](./observability-stack.md) — 超越指标：结合链路追踪与 telemetry-relay 实现跨 Pod 上报
-- [多租户 SaaS](./multi-tenant-saas.md) — 通过基于 RLS 的租户隔离扩展此技术栈
+- [Worker 集群](./worker-fleet.md) — 适用于异步任务而非请求处理器的工作负载
+- [可观测性技术栈](./observability-stack.md) — 指标之外的能力：链路追踪与用于跨 Pod 传输的 telemetry-relay
+- [多租户 SaaS](./multi-tenant-saas.md) — 在此技术栈基础上扩展基于 RLS 的租户隔离

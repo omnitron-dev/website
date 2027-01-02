@@ -3,16 +3,15 @@ sidebar_position: 4
 id: "zh-tw/titan/modules/options-patterns"
 slug: "/zh-tw/docs/titan/modules/options-patterns"
 title: "選項模式"
-description: "各模組中的 forRoot / forRootAsync / forFeature / forWorker 用法。"
+description: "各個模組通用的 forRoot / forRootAsync / forFeature / forWorker 設定模式。"
 locale: "zh-tw"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "d241fc8cd55c3b73"
+canonicalSha256: "aa6d3c5e835ae45a"
 ---
 
 # 選項模式 {#options-patterns}
 
-各模組的工廠方法名稱相同，但選項結構與生命週期行為並不完全一致。
-下表記錄了各模組提供的工廠方法；如需了解必要的提供者（provider）與副作用，請參閱所屬模組的文件。Relay 則是直接建構實例。
+各個模組工廠共享相同的方法名稱，但選項結構與生命週期行為並不完全相同。以下矩陣記錄了各模組提供哪些工廠方法；至於所需的提供者（provider）與副作用，請參閱所屬模組的文件。Relay 則是直接建構使用。
 
 ## 支援矩陣 {#support-matrix}
 
@@ -38,23 +37,25 @@ canonicalSha256: "d241fc8cd55c3b73"
 | `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
 
-> `titan-telemetry-relay` **並未**提供 Module 類別。如需整合 DI，請直接使用
-> `new TelemetryRelayService(options)` 並透過 `useValue` 提供者進行接線。
+> `titan-telemetry-relay` **並未**提供 Module 類別。請直接使用
+> `new TelemetryRelayService(options)`，若需要整合相依性注入（DI），
+> 請透過 `useValue` 提供者進行接線。
 
 <span class="module-badge">內建 · @omnitron-dev/titan · config + logger</span>
 
-內建模組也遵循相同的模式：
+內建模組亦遵循相同的模式：
 
 | 模組       | `forRoot` | `forRootAsync` | `forFeature` |
 | ---------- | :-------: | :------------: | :----------: |
 | `config`   |     ✓     |       ✓        |       ✓      |
 | `logger`   |     ✓     |       ✓        |       —      |
 
-`ConfigModule.forFeature(name, schema?)` 會為指定名稱的設定子樹匯出提供者，並在提供 schema 時進行驗證。它不會載入額外的設定來源。
+`ConfigModule.forFeature(name, schema?)` 會為指定的設定子樹匯出一個提供者，
+並在提供 schema 時進行驗證。它不會載入獨立的設定來源。
 
 ## `forRoot(options)` — 同步設定 {#forrootoptions--synchronous-configuration}
 
-最簡單的形式。所有選項在啟動時即已知。
+最簡單的形式。在啟動時期即可得知所有選項。
 
 ```typescript
 @Module({
@@ -72,12 +73,12 @@ class AppModule {}
 ```
 
 適用時機：
-- 選項來自物件字面值或讀取自 `process.env`。
+- 選項來自物件常值（literal object）或直接讀取 `process.env`。
 - 不需要透過其他模組的服務來計算選項。
 
-## `forRootAsync({ useFactory, inject?, imports? })` — DI 驅動 {#forrootasync-usefactory-inject-imports---di-driven}
+## `forRootAsync({ useFactory, inject?, imports? })` — 相依性注入驅動 {#forrootasync-usefactory-inject-imports---di-driven}
 
-當選項相依於其他模組的服務（最常見的是 `ConfigService`）時，請使用非同步變體。
+當選項相依於其他模組的服務時——最常見的是 `ConfigService`——請使用非同步變體。
 
 ```typescript
 import { TitanRedisModule } from '@omnitron-dev/titan-redis';
@@ -101,20 +102,20 @@ import { CONFIG_SERVICE_TOKEN, ConfigService }
 class AppModule {}
 ```
 
-工廠函式（factory）：
-- 會依照 `inject` 中宣告的順序接收注入的相依性。
+工廠函式：
+- 會依照 `inject` 中宣告的順序接收注入的相依項目。
 - 回傳與 `forRoot()` 相同的 `options` 結構。
-- 可以是同步或非同步函式（例如 `async (config) => {...}` 皆可）。
+- 可以是同步或非同步函式（`async (config) => {...}` 亦可）。
 
-### 將額外模組匯入工廠函式作用域 {#importing-extra-modules-into-the-factory-scope}
+### 將額外模組匯入工廠作用域 {#importing-extra-modules-into-the-factory-scope}
 
-如果工廠函式相依於未全域匯出的服務，請匯入其所屬模組：
+若您的工廠函式相依於未全域匯出的服務，請匯入其所屬的模組：
 
 ```typescript
 TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    url: secrets.get('REDIS_URL'),
+    config: { url: secrets.get('REDIS_URL') },
   }),
   inject: [SecretsService],
 }),
@@ -122,7 +123,7 @@ TitanRedisModule.forRootAsync({
 
 ### `useClass` / `useExisting` 變體 {#useclass--useexisting-variants}
 
-部分模組也接受基於類別的提供者變體：
+部分模組也接受基於類別（class-based）的提供者變體：
 
 ```typescript
 NotificationsModule.forRootAsync({
@@ -135,11 +136,12 @@ NotificationsModule.forRootAsync({
 })
 ```
 
-請參閱各模組文件頁面——`titan-notifications` 支援 `useClass` 與 `useExisting`，但並非所有模組都統一支援。
+請參閱各模組的說明頁面——`titan-notifications` 支援 `useClass` 與 `useExisting`，
+但並非所有模組都一致支援。
 
 ## `forFeature(...)` — 註冊額外資源 {#forfeature--register-additional-resources}
 
-`forFeature` 用於在全域模組綁定**之後**，為特定功能*新增*專屬設定。具體參數結構依模組而異。
+`forFeature` 用於在全域模組綁定**之後**，*額外新增*個別功能的設定。各模組接受的參數結構不盡相同。
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -155,7 +157,8 @@ NotificationsModule.forRootAsync({
 class UsersModule {}
 ```
 
-每個 repository 都可以透過類別參照進行注入；底層的 `Database` 連線則是全域 `TitanDatabaseModule.forRoot(...)` 所註冊的連線。
+每個 repository 都可以透過類別參考進行注入；底層的 `Database` 連線則是由
+全域 `TitanDatabaseModule.forRoot(...)` 所註冊的連線。
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
 
@@ -171,12 +174,15 @@ class UsersModule {}
 class CacheLayerModule {}
 ```
 
-每個名稱都會解析為各自獨立的快取設定。若要共用 L2 後端，需要明確設定 adapter 選項；具名快取不會自動共用同一個儲存區。
+每個名稱都會解析出各自獨立的快取設定。若要共用 L2 後端，必須明確指定
+配接器（adapter）選項；具名快取不會自動共用同一個儲存空間。
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
-實際的方法簽章為 `EventsModule.forFeature({ events?, schemas? })`。它會註冊包含這些值的功能區域符號（feature-local symbols），但目前的探索與驗證服務並不會使用它們。這不是一個提供者探索 API。
-請將監聽器類別註冊為一般提供者，並透過 `EventValidationService` 明確註冊與驗證 schema。
+實際的函式簽名為 `EventsModule.forFeature({ events?, schemas? })`。它會註冊包含這些值的
+功能區域符號（feature-local symbols），但目前的探索（discovery）與驗證服務並不會取用它們。
+它並非提供者探索 API。請將監聽器（listener）類別註冊為一般提供者，並透過
+`EventValidationService` 明確註冊及驗證 schema。
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
@@ -196,7 +202,7 @@ class FeatureModule {}
 
 ### `titan-redis.forFeature(clients)` {#titan-redisforfeatureclients}
 
-新增具名的 Redis 用戶端：
+新增具名的 Redis 客戶端：
 
 ```typescript
 @Module({
@@ -220,29 +226,36 @@ constructor(
 
 ### `titan-scheduler.forFeature(providers)` {#titan-schedulerforfeatureproviders}
 
-註冊額外擁有 `@Cron` / `@Interval` / `@Timeout` 方法的提供者，確保排程器能夠探索到它們。
+註冊額外擁有 `@Cron` / `@Interval` / `@Timeout` 方法的提供者，
+確保排程器能夠探索到它們。
 
 ## `forWorker(...)` — 獨立執行時期 {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` 會綁定應用程式目標解析器（target resolver）、持久化器（persister）與即時訊號器（realtime signaler）的 token，並註冊 `NotificationWorkerService`。它不會建立傳輸層、啟動消費者，也不會實作 SMTP/SMS/推播傳遞功能。
+`NotificationsModule.forWorker` 會綁定應用程式的目標解析器（target resolver）、
+持久化器（persister）與即時訊號發送器（realtime signaler）token，並註冊
+`NotificationWorkerService`。它不會建立傳輸層（transport）、啟動消費者，
+也不會實作 SMTP/SMS/推播傳送。
 
-應用程式會在相依項目就緒後呼叫 `worker.start(rawRedis, options?)`，並在關閉該由呼叫端持有的連線之前等待 `worker.stop()` 完成。
-此 Worker 會消費由 `NotificationPublisher` 發布的 `NotificationEvent` schema；它並非 `NotificationsService.send` 的延遲執行版本。
-請參閱[通知 Worker 指南](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)。
+應用程式會在相依項目準備就緒後呼叫 `worker.start(rawRedis, options?)`，
+並在關閉該呼叫端擁有的連線之前等待 `worker.stop()` 完成。
+此 worker 會消費由 `NotificationPublisher` 發布的 `NotificationEvent` schema；
+它並非 `NotificationsService.send` 的延遲執行版本。
+詳情請參閱[通知 worker 指南](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers)。
 
-## 全域與區域模組 {#global-vs-scoped-modules}
+## 全域模組與作用域模組 {#global-vs-scoped-modules}
 
-大多數模組都接受 `isGlobal: true`（或在回傳的 `DynamicModule` 上設定 `global: true`）——設定後，該模組的匯出項目無需再次明確匯入，即可對所有其他模組可見。
+多數模組都接受 `isGlobal: true`（或在回傳的 `DynamicModule` 中設定 `global: true`）——
+設定後，該模組的匯出項目無需明確重新匯入，即可對其他所有模組可見。
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| 情境                                              | 建議                            |
-| ------------------------------------------------- | ------------------------------- |
-| 基礎設施（config、logger、redis、database）       | `isGlobal: true`                |
-| 功能模組（業務邏輯）                              | 保持區域（scoped）              |
-| 測試環境                                          | 區域（scoped）——較容易覆寫      |
+| 使用時機                                            | 建議                            |
+| --------------------------------------------------- | ------------------------------- |
+| 基礎架構（config、logger、redis、database）         | `isGlobal: true`                |
+| 功能模組（您的商業邏輯）                            | 保持為作用域模組（scoped）      |
+| 測試環境                                            | 作用域模組 — 較容易覆寫         |
 
 ## `forRootAsync` 的非同步生命週期 {#async-lifecycle-of-forrootasync}
 
@@ -262,23 +275,33 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-工廠函式會在宣告的 `inject:` 相依項目解析完成後，於每次應用程式啟動時呼叫**一次**。解析得到的選項接著會用來實例化模組中的各項服務。
+工廠函式會在每次應用程式啟動時，於其宣告的 `inject:` 相依項目解析完成後被呼叫**一次**。
+解析後的選項接著會用來實例化該模組的服務。
 
 ## 常見陷阱 {#common-gotchas}
 
-- **`inject:` 順序必須與工廠函式參數一致。** 陣列順序若錯誤，會在無聲無息中將錯誤的服務傳入錯誤的參數。建議搭配具名解構與 tuple 型別標註：
+- **`inject:` 的順序必須與工廠函式參數一致。** 陣列順序錯誤會悄悄地將錯誤的服務
+  傳入錯誤的參數。建議使用具名解構搭配元組（tuple）型別標註：
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
-- **在 `forRoot` 之前呼叫 `forFeature`** — 必須先綁定全域模組，否則 `forFeature` 將找不到可附掛的目標。`Application.create({ modules: [GlobalModule, FeatureModule] })` 會依據相依圖自動解析順序，但若你是手動在 `imports: []` 中載入，請務必將 `forRoot` 列在前面。
-- **誤以為註冊一個 Redis 就能接通所有模組。** Lock 與 discovery 可以使用管理員（manager），notifications 可能會建立專用連線，而 cache 則需要 adapter。請遵循各模組的連線規範。
-- **呼叫兩次 `forRoot`。** 工廠方法可能會註冊相同的 token；切勿依賴未經文件說明的「後呼叫覆寫前呼叫」規則。請使用套件支援的具名資源以及明確的測試覆寫機制。
-- **`forRootAsync` 工廠函式拋出例外。** 拋出例外會中止啟動——錯誤會從容器的非同步解析過程中向外傳遞（Nexus DI 層會針對解析失敗拋出 `ResolutionError` / `AsyncResolutionError`）。切勿只記錄日誌就吞掉錯誤；請讓程式中止執行，好讓維運人員立即發現設定錯誤。
+- **在 `forRoot` 之前呼叫 `forFeature`** — 全域模組必須先綁定，否則 `forFeature`
+  會找不到可依附的目標。`Application.create({ modules: [GlobalModule, FeatureModule] })`
+  會依據相依圖解析順序，但若您在 `imports: []` 中手動載入模組，請務必將 `forRoot` 列在最前面。
+- **誤以為單一次 Redis 註冊就能接線所有模組。** Lock 與 discovery 可以使用管理器（manager），
+  notifications 可能會建立專屬連線，而 cache 則需要配接器（adapter）。請遵循各模組的連線規範。
+- **呼叫兩次 `forRoot`。** 工廠方法可能會註冊相同的 token；請勿依賴未經記錄的
+  「後呼叫者勝出（last-call-wins）」規則。請使用套件支援的具名資源以及明確的測試覆寫機制。
+- **`forRootAsync` 工廠函式擲出例外。** 擲出例外將會中止啟動——錯誤會從容器的非同步解析中
+  向外傳遞（Nexus DI 層在解析失敗時會擲出 `ResolutionError` / `AsyncResolutionError`）。
+  請勿記錄後吞掉錯誤；應讓程式直接崩潰，好讓維運人員察覺設定錯誤。
 
 ## 遷移提示 — 從同步轉為非同步 {#migration-tip--sync-to-async}
 
-先從 `forRoot({...})` 開始。當你需要從 `ConfigService`（或任何其他服務）取得設定值時，將呼叫改為 `forRootAsync({useFactory, inject})` 即可。選項物件的結構維持完全不變——只需更改外層包裝。
+先從 `forRoot({...})` 開始。一旦您需要來自 `ConfigService`（或任何其他服務）的值，
+只需將呼叫切換為 `forRootAsync({useFactory, inject})` 即可。選項物件的結構維持完全相同——
+改變的只有外層包裝。
 
 ```typescript
 // Before
@@ -293,7 +316,7 @@ TitanRedisModule.forRootAsync({
 
 ## 延伸閱讀 {#see-also}
 
-- [模組地圖](./module-map.mdx) — 視覺化相依圖
-- [Token 與 RPC 參考](./tokens-reference.mdx) — `inject:` 該填入哪些內容
-- [模組系統 / 動態模組](../modules-system/dynamic-modules.md) — 這一切所基於的底層 `DynamicModule` 機制
-- [撰寫模組](../modules-system/authoring-modules.md) — 自訂模組時如何實作這些模式
+- [模組地圖](./module-map.mdx) — 視覺化相依關係圖
+- [Tokens 與 RPC 參考](./tokens-reference.mdx) — `inject:` 中應傳入哪些內容
+- [模組系統 / 動態模組](../modules-system/dynamic-modules.md) — 這一切背後的 `DynamicModule` 基礎機制
+- [撰寫模組](../modules-system/authoring-modules.md) — 建置自訂模組時如何實作這些模式

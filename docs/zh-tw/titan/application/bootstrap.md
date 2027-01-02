@@ -3,15 +3,15 @@ sidebar_position: 1
 id: "zh-tw/titan/application/bootstrap"
 slug: "/zh-tw/docs/titan/application/bootstrap"
 title: "啟動引導"
-description: "Application.create 與 start 實際的執行方式。"
+description: "深入解析 Application.create 與 start 的實際執行流程。"
 locale: "zh-tw"
 canonicalId: "titan/application/bootstrap"
-canonicalSha256: "03a8dc7481c1acf4"
+canonicalSha256: "e0ab2ddf1214640a"
 ---
 
 # 啟動引導 {#bootstrap}
 
-啟動引導是從「我有一個類別」到「我有一個執行中的服務」之間的橋樑。依序包含三個步驟。
+啟動引導（Bootstrap）是連結「我寫好了一個類別」與「我擁有一個正在執行的服務」之間的橋樑。依序分為三個步驟。
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 ## 步驟 1 — `Application.create(...)` {#step-1--applicationcreate}
 
-兩個多載（overload）：
+提供兩個多載（Overload）：
 
 ```typescript
 // Form 1: module-first.
@@ -59,35 +59,22 @@ createApp           // sync new Application(options) — constructor only;
 createAndStartApp   // create + start in one call (see Step 2)
 ```
 
-> **`createApp` 並非 `Application.create`。** 套件根目錄與
-> `@omnitron-dev/titan/application` 皆匯出了相同的輕量同步 `createApp`
-> 包裝函式，僅對建構函式（`new Application(options)`）進行簡單包裝。它**不會**
-> 註冊主模組、核心模組或執行自動探索——這些動作是在非同步的
-> `Application.create` 工廠函式內部（或在 `start()` 期間延遲）發生的。
+> **`createApp` 並不等同於 `Application.create`。** 套件根目錄與
+> `@omnitron-dev/titan/application` 皆匯出了這個對建構函式（`new Application(options)`）的輕量同步包裝函式 `createApp`。它**不會**
+> 註冊主模組、核心模組或執行自動探索——這些動作是在非同步的 `Application.create` 工廠函式中進行（或在 `start()` 期間延遲執行）。
 > 當您希望預先完成完整接線時，請使用 `Application.create({ modules: [...] })`。
 
-`create` 內部執行的動作：
+`create` 內部執行的流程如下：
 
-1. **應用程式執行個體** — `new Application(options)` 會建立包含其容器、
-   生命週期狀態機、模組登錄檔以及關閉協調器的執行個體。
-2. **主模組註冊** — 若您將模組類別作為第一個引數傳入，該模組會被註冊。
-3. **核心服務** — 除非設定 `disableCoreModules: true`，否則會註冊
-   `ConfigModule`、`LoggerModule`，**以及**一個單例 `Netron` 執行個體
-   （`NETRON_TOKEN`，依據 `config.netron` 進行設定）。
-4. **自動探索** — 若設定了 `autoDiscovery: true` 或 `scanPaths`，系統會從
-   檔案系統探索模組（預設為關閉）。
-5. **額外模組** — 接著會註冊 `options.modules` 中的所有模組；並依權杖
-   匯入 `options.imports` 中的所有項目。
-6. **根層級提供者** — 若設定了 `options.providers`，每個 `[token, providerDef]`
-   元組（tuple）會直接註冊至容器中（不帶 `{ override: true }`，因此若與現有
-   模組權杖衝突，將拋出 `DuplicateRegistrationError`）。
-7. **積極單例初始化** — 執行 `container.eagerlyInitialize()` 並解析積極單例
-   （在此處立即執行其 `@PostConstruct` / `onInit()` 勾點——若某個積極提供者的
-   `onInit()` 拋出錯誤，則 `Application.create()` 本身就會在到達 `app.start()`
-   之前拒絕（reject））。
+1. **應用程式執行個體** — `new Application(options)` 會建立包含容器、生命週期狀態機、模組登錄表與關閉協調器的執行個體。
+2. **主模組註冊** — 若您將模組類別作為第一個引數傳入，則會註冊該模組。
+3. **核心服務** — 除非設定 `disableCoreModules: true`，否則系統會註冊 `ConfigModule`、`LoggerModule` **以及**單例 `Netron` 執行個體（`NETRON_TOKEN`，依據 `config.netron` 進行設定）。
+4. **自動探索** — 若設定 `autoDiscovery: true` 或 `scanPaths`，則會從檔案系統探索模組（預設為關閉）。
+5. **額外模組** — 接著會註冊 `options.modules` 中的所有模組；`options.imports` 中的項目則會依 Token 匯入。
+6. **根層級提供者** — 若設定 `options.providers`，每個 `[token, providerDef]` 元組會直接註冊至容器中（未使用 `{ override: true }`，因此若與現有模組 Token 衝突，將會擲出 `DuplicateRegistrationError`）。
+7. **急切單例初始化** — 執行 `container.eagerlyInitialize()` 並解析急切單例（此時會立即執行其 `@PostConstruct` / `onInit()` 勾點——若急切提供者的 `onInit()` 擲出錯誤，`Application.create()` 本身會在進入 `app.start()` 之前直接拒絕）。
 
-在 `create` 回傳之後，容器已完成接線且積極提供者已初始化，而模組的
-`onStart` 勾點尚未觸發。此時狀態為 `Created`。
+在 `create` 返回後，容器已完成接線且急切提供者已初始化完成，而模組的 `onStart` 勾點尚未觸發。此時應用程式狀態為 `Created`。
 
 ## 步驟 2 — `app.start()` {#step-2--appstart}
 
@@ -95,44 +82,32 @@ createAndStartApp   // create + start in one call (see Step 2)
 await app.start();
 ```
 
-依序執行的動作：
+依序執行的流程如下：
 
-1. **狀態轉換** — `Created → Starting`。由生命週期狀態機接管。
-2. **`onInit` 階段（提供者）** — 每個實作 `OnInit`（或擁有 `@PostConstruct` 方法）
-   的提供者會依**相依順序**執行。
-3. **`onStart` 階段（模組與應用程式勾點）** — 每個已註冊且實作 `onStart(app)` 的
-   `@Module` 類別會依模組相依順序執行，接著執行 `app.onStart()` 回呼函式。
-   （Nexus DI **不會**在個別的 `@Injectable()` / `@Service()` 提供者上呼叫
-   `onStart()` ——請參閱[生命週期](./lifecycle.md)。）
+1. **狀態轉換** — `Created → Starting`。由生命週期狀態機接管控制。
+2. **`onInit` 階段（提供者）** — 急切單例提供者已於 `Application.create()` 的 `eagerlyInitialize()` 期間，依照**相依順序**執行快速失敗（fail-fast）的 `onInit` / `@PostConstruct`；在 `start()` 結束時，`container.initialize()` 會透過 `Promise.all` 並行掃描所有尚未初始化的勾點（擷取並記錄勾點錯誤，但不會中斷啟動流程）。
+3. **`onStart` 階段（模組與應用程式勾點）** — 每個已註冊且實作 `onStart(app)` 的 `@Module` 類別會依照模組相依順序執行，接著執行 `app.onStart()` 回呼。（Nexus DI **不會**對個別 `@Injectable()` / `@Service()` 提供者呼叫 `onStart()`——請參閱[生命週期](./lifecycle.md)。）
 4. **狀態轉換** — `Starting → Started`。
 
-在 `start` 解析（resolve）之後，提供者已執行 `onInit`，模組也已執行 `onStart`。
-應用程式現已**上線運行（live）**。
+在 `start` 解析完成後，提供者皆已執行 `onInit`，模組也已執行 `onStart`。應用程式此時已進入**執行中（live）**狀態。
 
-> **實作備註。** 上述階段是框架所保證的*契約*，並非 `_doStart` 內部呼叫順序的
-> 逐一對應。在實務上，Nexus 容器會在 `Application.create` 內部執行的積極單例
-> 初始化期間，觸發大多數提供者的 `onInit` / `@PostConstruct` 勾點（並在 `start`
-> 尾端進行最後一次 `container.initialize()` 掃描），而模組的 `onStart` 勾點則在
-> `start` 期間執行。您可以依賴的是：提供者的 `onInit` 會在它自己的 `onStart`
-> 之前完成，且兩者皆遵守相依順序。請勿依賴無關提供者之間各階段的絕對壁鐘時間交錯順序。
+> **實作備註。** 快速失敗、依相依順序執行的提供者 `onInit` / `@PostConstruct` 會在 `Application.create()` 的 `eagerlyInitialize()` 期間執行；而 `start()` 尾端的 `container.initialize()` 掃描則會透過 `Promise.all` 並行呼叫剩餘未初始化的勾點，並記錄錯誤而不中斷啟動。模組的 `onStart(app)` 勾點會在 `start()` 期間依相依順序循序執行。您可以確信的是：急切單例一定會在任何模組的 `onStart` 執行前，依相依順序完成 `onInit`。請勿依賴無關聯提供者各階段在絕對真實時間（wall-clock）上的交錯執行順序。
 
-任何階段發生失敗都會中止啟動、透過 `onStop`（依相反順序）回滾已到達 `onStart`
-的模組、釋放容器、轉換為 `Failed` 狀態，並以原始錯誤拒絕（reject）。
+任何階段發生失敗都會中斷啟動流程，透過 `onStop`（依相反順序）回溯已執行至 `onStart` 的模組、釋放容器資源、轉換至 `Failed` 狀態，並以原始錯誤拒絕（reject）。
 
 ## 步驟 3 — 執行中 {#step-3--running}
 
-在 `start` 與 `stop` 之間，應用程式本身幾乎不做任何事。核心會持續等待，監聽：
+在 `start` 與 `stop` 之間，應用程式本身幾乎不會主動執行任何額外操作。核心（kernel）會保持等待並監聽以下事件：
 
 - `stop()` 呼叫。
 - 已繫結的作業系統訊號（`SIGTERM`、`SIGINT`、`SIGHUP`）。
-- 未捕獲的例外狀況（uncaught exception）或未處理的拒絕（unhandled rejection）（可設定）。
+- 未擷取的例外狀況（uncaught exception）或未處理的拒絕（unhandled rejection）（可設定）。
 
-當上述任一事件觸發時，核心會轉換為 `Stopping` 狀態，並執行關閉協調器
-（請參閱[關閉程序](./shutdown.md)）。
+當其中任一事件觸發時，核心會轉換至 `Stopping` 狀態並執行關閉協調器（請參閱[關閉](./shutdown.md)）。
 
-## 實用的變體 {#useful-variants}
+## 實用變體 {#useful-variants}
 
-### `createAndStartApp` — 當您需要同時執行這兩個呼叫時 {#createandstartapp--when-you-want-both-calls-together}
+### `createAndStartApp` — 同時執行建立與啟動 {#createandstartapp--when-you-want-both-calls-together}
 
 ```typescript
 import { createAndStartApp } from '@omnitron-dev/titan';
@@ -140,11 +115,11 @@ import { createAndStartApp } from '@omnitron-dev/titan';
 const app = await createAndStartApp({
   name:    'my-app',
   version: '1.0.0',
-  modules: [AppModule],
+  modules: [new AppModule()], // IModule instances; for @Module classes/dynamic modules use Application.create({ modules: [AppModule] })
 });
 ```
 
-簽章（取自實際原始碼）：
+函式簽章（取自實際原始碼）：
 
 ```typescript
 createAndStartApp(options?: {
@@ -155,13 +130,11 @@ createAndStartApp(options?: {
 }): Promise<IApplication>;
 ```
 
-此函式會呼叫 `createApp(...)`，透過 `app.use()` 註冊清單中的所有模組，然後
-等待 `app.start()`。當您不需要中間的 `Created` 狀態時即可使用。
+此函式會呼叫 `createApp(...)`，透過 `app.use()` 註冊清單中的每個 `IModule` 執行個體，然後 await `app.start()`。此處請傳入已具現化的 `IModule` 物件（而非類別建構函式）；若為 `@Module` 裝飾的類別或動態模組（`forRoot()`），請使用 `Application.create({ modules: [AppModule] })`，接著呼叫 `await app.start()`。當您手邊已有 `IModule` 執行個體且不需要中間的 `Created` 狀態時，即可使用 `createAndStartApp`。
 
-### `titan()` — 最簡單的進入點 {#titan--the-simplest-entry-point}
+### `titan()` — 最簡潔的進入點 {#titan--the-simplest-entry-point}
 
-`@omnitron-dev/titan/application` 中的簡易 API（即 `@omnitron-dev/titan/application`
-的預設匯出；套件根目錄 `@omnitron-dev/titan` 沒有預設匯出）將所有內容包裝在一起：
+`@omnitron-dev/titan/application` 中的 Simple API（即 `@omnitron-dev/titan/application` 的預設匯出；套件根目錄 `@omnitron-dev/titan` 並無預設匯出）封裝了所有細節：
 
 ```typescript
 import titan from '@omnitron-dev/titan/application';
@@ -169,28 +142,19 @@ import titan from '@omnitron-dev/titan/application';
 // Either a module…
 const app = await titan(AppModule);
 
-// …or a bare config, which builds the module for you:
+// …or shortcut options (normalizes port/redis/db and starts with modules: [] and autoDiscovery: true):
 const appFromConfig = await titan({ port: 3000, redis: 'localhost:6379' });
 ```
 
-智慧預設值：開發環境使用美化日誌、正式環境使用 JSON 格式、啟用優雅關閉（graceful shutdown），
-並設定掃描路徑。適合用於原型開發與小型應用程式；對於正式環境堆疊，請明確使用
-`Application.create`，讓組態設定一目了然。
+智慧預設值：開發環境使用易讀日誌格式（pretty logging）、正式環境使用 JSON、啟用優雅關閉（graceful shutdown），並設定掃描路徑。適合用於原型開發與小型應用程式；對於正式環境堆疊，建議明確使用 `Application.create`，讓組態設定一目了然。
 
-## 啟動引導診斷 {#bootstrap-diagnostics}
+## 啟動診斷 {#bootstrap-diagnostics}
 
-設定 `debug: true` 或 `logging: { level: 'debug' }`，即可在結構化日誌中查看
-每個階段。請查看 `phase` 與 `provider` 欄位以追蹤生命週期順序。
+設定 `debug: true` 或 `logging: { level: 'debug' }`，即可在結構化日誌中查看每個階段的詳細資訊。檢視 `phase` 與 `provider` 欄位即可追蹤生命週期順序。
 
 ## 反模式 {#anti-patterns}
 
-- **呼叫 `start` 兩次。** 一旦 `app.state === 'started'`，第二次呼叫
-  `app.start()` 會拋出 `Conflict`（`409` —
-  `'Application is already started or starting'`）；只有在應用程式仍處於
-  `Starting` 狀態時的並行呼叫，才會合併至進行中的啟動 Promise。
-- **在建構函式中記錄日誌。** 建構函式是在容器解析期間執行的，此時
-  `LoggerModule` 尚未完全啟動。請改用 `onInit` 或 `onStart`。
-- **在建構函式中開啟連線。** 建構函式應該保持輕量。請在 `onStart` 中開啟
-  昂貴的資源。
-- **捕獲 `start` 錯誤並繼續執行。** 失敗的 `start` 會讓應用程式處於 `Failed`
-  狀態。請重新拋出錯誤，讓監督程式（supervisor）重新啟動處理程序。
+- **重複呼叫 `start`。** 一旦 `app.state === 'started'`，第二次呼叫 `app.start()` 會擲出 `Conflict`（`409` — `'Application is already started or starting'`）；僅有在應用程式仍處於 `Starting` 狀態時的並行呼叫，才會合併（coalesce）至進行中的啟動 Promise。
+- **在建構函式中記錄日誌。** 建構函式會在容器解析期間、`LoggerModule` 尚未完全啟動前執行。請改用 `onInit` 或 `onStart`。
+- **在建構函式中開啟連線。** 建構函式應保持輕量。請在 `onStart` 中開啟高成本資源。
+- **擷取 `start` 錯誤並繼續執行。** 失敗的 `start` 會使應用程式處於 `Failed` 狀態。請重新擲出錯誤，交由程序監控器（supervisor）重新啟動處理程序。

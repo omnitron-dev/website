@@ -6,34 +6,34 @@ title: "Outils de développement"
 description: "Inspectez le conteneur à l'exécution : graphe de dépendances, performances et instantanés d'état."
 locale: "fr"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "f883838676f1eb8f"
+canonicalSha256: "b1704f496d94d44f"
 ---
 
 # Introspection du conteneur {#container-introspection}
 
 > **Historique.** Un débogueur expérimental `DevToolsServer` / `DevToolsPlugin`
 > (doté de son propre protocole filaire) résidait autrefois dans
-> `src/nexus/devtools.ts`. N'ayant aucun consommateur, il a été **supprimé**
+> `src/nexus/devtools.ts`. Il n'avait aucun consommateur et a été **supprimé**
 > (NX-5) ; `NEXUS_FEATURES.DEVTOOLS` vaut `false`. Le sous-chemin
-> `@omnitron-dev/titan/nexus/devtools` n'existe pas. Ce qui a subsisté — et
-> ce que documente cette page — est l'exportation du graphe de dépendances ainsi que le
-> système d'observateurs de cycle de vie, tous deux fournis depuis le point d'entrée principal
-> `@omnitron-dev/titan/nexus`.
+> `@omnitron-dev/titan/nexus/devtools` n'existe plus. Ce qui a subsisté — et
+> ce que cette page documente — est l'exportation du graphe de dépendances ainsi que
+> le système d'observateurs de cycle de vie, tous deux fournis depuis le barrel
+> principal `@omnitron-dev/titan/nexus`.
 
 Vous pouvez toujours introspecter un conteneur en cours d'exécution : quels fournisseurs sont
-enregistrés, qui dépend de quoi, combien de temps prennent les résolutions et à quoi ressemble le
-graphe en mémoire.
+enregistrés, de quoi dépend chaque élément, combien de temps prennent les résolutions et
+à quoi ressemble le graphe en mémoire.
 
 ## Deux éléments à inspecter {#two-things-you-can-inspect}
 
 1. **Le graphe de dépendances** — `Container.exportGraph()` retourne le
-   graphe des fournisseurs et des dépendances, pouvant être généré aux formats DOT, Mermaid ou JSON.
-2. **Les événements de cycle de vie** — le système d'observateurs expose les temps de
-   résolution, l'utilisation mémoire et une piste d'audit.
+   graphe des fournisseurs et dépendances, exploitable au format DOT, Mermaid ou JSON.
+2. **Les événements de cycle de vie** — le système d'observateurs expose les
+   temps de résolution, l'utilisation mémoire et une piste d'audit.
 
 ## Le graphe de dépendances — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
 
-Le conteneur expose directement `exportGraph(options?)`. Cette méthode parcourt les
+Le conteneur expose directement `exportGraph(options?)`. Il parcourt les
 enregistrements du conteneur et retourne un objet `DependencyGraph` stable
 (défini dans `src/nexus/dependency-graph.ts`) :
 
@@ -62,8 +62,8 @@ console.log(exportToMermaid(focused));        // also: exportToDot, exportToJson
 
 Cette même exportation alimente la commande `omnitron inspect <app> --graph`. Les trois
 formateurs (`exportToDot` / `exportToMermaid` / `exportToJson`) sont
-exportés depuis le point d'entrée nexus, ce qui vous permet de générer le rendu du graphe avec
-Graphviz, Mermaid, ou de rediriger le JSON où vous le souhaitez.
+exportés depuis le barrel de nexus ; vous pouvez ainsi générer le graphe avec
+Graphviz, Mermaid ou rediriger le JSON où vous le souhaitez.
 
 ## Observateurs {#observers}
 
@@ -74,11 +74,10 @@ observateurs intégrés sont fournis dans `nexus/lifecycle.ts` :
 | ----------------------- | --------------------------------------------------------- |
 | `AuditObserver`         | Auditer chaque événement de cycle de vie d'un fournisseur |
 | `MemoryObserver`        | Suivre la croissance mémoire par fournisseur              |
-| `PerformanceObserver`   | Suivre les temps de résolution                            |
+| `PerformanceObserver`   | Mesurer les temps de résolution                           |
 
 Attachez des hooks de résolution directement sur un `Container` actif avec
-`container.on(event, hook)` / `container.off(event, hook)` (ou
-`container.addLifecycleHook(...)`) :
+`container.on(event, hook)` / `container.off(event, hook)` :
 
 ```typescript
 import {
@@ -95,40 +94,40 @@ container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
 container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-> **`LifecycleManager` est autonome :** Chaque `Container` possède un
+> **`LifecycleManager` est autonome :** chaque `Container` possède un
 > `LifecycleManager` privé et n'expose ni `getLifecycleManager()` ni
-> `addObserver()` dans la version `v0.4.48`. Construire un
+> `addObserver()` dans la version `v0.4.48`. Instancier un
 > `new LifecycleManager()` autonome avec `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` ne recevra **pas** automatiquement les événements d'un
-> `Container` existant, à moins de lui transférer explicitement les événements depuis `container.on(...)`.
+> `Container` existant, à moins de les transférer manuellement depuis `container.on(...)`.
 
 Les événements de résolution sont `BeforeResolve` (`'resolve:before'`),
 `AfterResolve` (`'resolve:after'`) et `ResolveFailed`
 (`'resolve:failed'`) — consultez la table complète `LifecycleEvent` dans
-`src/nexus/lifecycle.ts` pour les événements liés au conteneur, aux instances, aux modules, au cache,
-aux portées et aux middlewares.
+`src/nexus/lifecycle.ts` pour les événements liés au conteneur, aux instances, aux modules,
+au cache, aux portées (scopes) et aux middlewares.
 
 ## Recommandations pour la production {#production-guidance}
 
 N'activez les observateurs que dans les cas suivants :
 
-- Lors du diagnostic d'un problème précis (démarrage lent, suspicion de fuite mémoire,
+- Lors du diagnostic d'un problème précis (démarrage lent, fuite suspectée,
   résolution inexpliquée).
 - Dans un environnement contrôlé disposant d'une marge de ressources suffisante.
 - Pour une durée limitée, puis désactivez-les.
 
-Les observateurs ajoutent un traitement à chaque résolution et conservent les données des événements ;
-leur surcoût n'est donc pas nul. Des processus de production de longue durée avec des observateurs
-verbeux attachés accumuleront lentement de la mémoire — attachez-les pour une
+Les observateurs ajoutent un traitement à chaque résolution et conservent des données d'événements ;
+leur surcoût n'est donc pas nul. Les processus de production de longue durée avec des observateurs
+verbeux activés accumuleront lentement de la mémoire — attachez-les pour une
 fenêtre temporelle limitée, puis retirez-les.
 
 ## Anti-patrons {#anti-patterns}
 
 - **Laisser des observateurs verbeux activés par défaut en production.**
-  Il s'agit d'outils de diagnostic, pas d'une exigence d'exécution.
+  Il s'agit d'outils de diagnostic, et non d'une exigence d'exécution.
 - **Utiliser les données d'introspection pour piloter des décisions à l'exécution.** Le graphe
-  et les données des observateurs sont destinés au *diagnostic humain*, et non à être lus par du code.
-  Si votre application a besoin de connaître son propre graphe d'injection de dépendances à l'exécution,
+  et les données d'observateurs sont destinés aux *humains qui diagnostiquent*, pas à être lus par du code.
+  Si votre application a besoin de connaître son propre graphe DI à l'exécution,
   vous avez probablement réinventé la configuration sous une forme moins adaptée.
 
-→ Retour à la [Vue d'ensemble de l'injection de dépendances](./overview.md).
+→ Retour à la [Vue d'ensemble de la DI](./overview.md).

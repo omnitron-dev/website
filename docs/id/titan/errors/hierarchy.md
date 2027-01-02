@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "id/titan/errors/hierarchy"
 slug: "/id/docs/titan/errors/hierarchy"
 title: "Hierarki Error"
-description: "Kelas-kelas yang diekspor oleh framework — dan kode-kode yang mengklasifikasikan jenisnya."
+description: "Kelas-kelas yang diekspor oleh framework — serta kode yang mengklasifikasikan jenisnya."
 locale: "id"
 canonicalId: "titan/errors/hierarchy"
-canonicalSha256: "75f7118e2742da15"
+canonicalSha256: "98b1b7a4a6c1240f"
 ---
 
 # Hierarki Error {#error-hierarchy}
 
-Titan membedakan antara **kelas** (tipe JavaScript yang dapat diperiksa dengan `instanceof`) dan **kode** (nilai enum `ErrorCode` yang mengklasifikasikan error yang mendasarinya). Sebagian besar error merupakan instance dari `TitanError` dengan `ErrorCode` tertentu; beberapa di antaranya memiliki subkelas khusus.
+Titan membedakan antara **kelas** (tipe JavaScript yang dapat diperiksa dengan `instanceof`) dan **kode** (nilai enum `ErrorCode` yang mengklasifikasikan error yang mendasarinya). Sebagian besar error merupakan instance dari `TitanError` dengan `ErrorCode` tertentu; beberapa di antaranya memiliki subkelas tersendiri.
 
 ## Hierarki kelas {#class-hierarchy}
 
@@ -51,39 +51,38 @@ classDiagram
   class NetronError { 8 RPC/transport subclasses }
 ```
 
-`NetronError` dispesialisasikan lebih lanjut menjadi 8 subkelas: `ServiceNotFoundError`,
+`NetronError` terspesialisasi lebih lanjut menjadi 8 subkelas: `ServiceNotFoundError`,
 `MethodNotFoundError`, `TransportError`, `TransportLostError`, `PeerError`,
 `RpcError`, `StreamError`, dan `SerializationError`.
 
-Error seperti "not found" (404) dan "conflict" (409) **bukan** merupakan
-kelas terpisah — keduanya adalah instance dari `TitanError` dengan `code: ErrorCode.NOT_FOUND`
+Error seperti "not found" (404) dan "conflict" (409) **bukan** merupakan kelas
+terpisah — keduanya adalah instance dari `TitanError` dengan `code: ErrorCode.NOT_FOUND`
 dan `ErrorCode.CONFLICT`. `Errors.validation(...)` mengembalikan `ValidationError` milik
-`@omnitron-dev/titan/errors` (`code: ErrorCode.VALIDATION_ERROR`, 422). Gunakan namespace `Errors`
-untuk melemparkan error tersebut; gunakan `e.code === ErrorCode.X` untuk membedakannya di sisi
-klien.
+`@omnitron-dev/titan/errors` (`code: ErrorCode.VALIDATION_ERROR`, 422). Gunakan namespace
+`Errors` untuk melemparnya; gunakan `e.code === ErrorCode.X` untuk membedakannya di sisi klien.
 
 :::note{title="Dua kelas `ValidationError` / `ServiceError`"}
 `@omnitron-dev/titan/validation` mengekspor kelas `ValidationError` dan
 `ServiceError` miliknya sendiri yang **tidak** berbagi `instanceof` dengan
 `ValidationError` / `ServiceError` milik `@omnitron-dev/titan/errors`. Panggil
-`.toCanonical()` pada error dari modul validasi atau periksa `e.code` saat menangani
-error di kedua entry point tersebut.
+`.toCanonical()` pada error dari modul validasi atau periksa `e.code` saat
+menangani error di kedua titik masuk tersebut.
 :::
 
 Saat didekode dari respons HTTP, `TitanError.responseStatus` mencatat status
-transport HTTP yang sebenarnya secara independen dari `httpStatus` yang dipetakan (nilai ini
-dikecualikan dari RPC wire envelope agar kode di dalam body tidak dapat memalsukan status transport
-dan diperiksa oleh `TitanError.isRetryable()`).
+transport HTTP yang sebenarnya secara independen dari `httpStatus` yang dipetakan
+(nilai ini dikecualikan dari wire envelope RPC sehingga kode pada body tidak dapat
+memalsukan status transport, dan diperiksa oleh `TitanError.isRetryable()`).
 
-## Subkelas khusus — ketika identitas kelas penting {#the-narrow-subclasses--when-class-identity-matters}
+## Subkelas sempit — ketika identitas kelas penting {#the-narrow-subclasses--when-class-identity-matters}
 
-Tiga subkelas disediakan secara khusus karena membutuhkan field tambahan di luar
+Tiga subkelas dibuat khusus karena memerlukan field tambahan di luar
 apa yang dibawa oleh `TitanError`:
 
 ### `AuthError` (401) {#autherror-401}
 
 Kegagalan autentikasi. Membawa konteks khusus autentikasi (provider,
-alasan, serta petunjuk bagi klien tentang cara melakukan autentikasi ulang).
+alasan, dan petunjuk bagi klien tentang cara melakukan autentikasi ulang).
 
 ```typescript
 import { AuthError } from '@omnitron-dev/titan/errors';
@@ -97,14 +96,14 @@ throw AuthError.bearerTokenRequired('api');
 throw AuthError.invalidToken('signature mismatch');
 ```
 
-Tangkap dengan `instanceof AuthError` ketika Anda menginginkan penanganan khusus
-autentikasi (misalnya mengarahkan ulang ke halaman login). Argumen `options` ketiga
-membawa `{ authType, realm }` untuk header `WWW-Authenticate`.
+Tangkap dengan `instanceof AuthError` ketika Anda menginginkan penanganan
+khusus autentikasi (misalnya mengalihkan ke halaman login). Argumen ketiga
+`options` membawa `{ authType, realm }` untuk header `WWW-Authenticate`.
 
 ### `PermissionError` (403) {#permissionerror-403}
 
 Kegagalan otorisasi — pemanggil dikenali tetapi tidak memiliki scope atau
-peran yang sesuai. Membawa kapabilitas yang hilang untuk keperluan diagnostik.
+peran yang tepat. Membawa informasi kapabilitas yang kurang untuk keperluan diagnostik.
 
 ```typescript
 import { PermissionError } from '@omnitron-dev/titan/errors';
@@ -121,7 +120,7 @@ throw PermissionError.insufficientPermissions('users:write', ['users:read']);
 
 ### `RateLimitError` (429) {#ratelimiterror-429}
 
-Pembatasan laju permintaan (throttling). Membawa petunjuk retry-after:
+Pembatasan laju (throttling). Membawa petunjuk retry-after:
 
 ```typescript
 import { RateLimitError } from '@omnitron-dev/titan/errors';
@@ -137,15 +136,15 @@ throw Errors.tooManyRequests(60);
 `options` menerima `{ limit, remaining, resetTime, retryAfter }`;
 `getRateLimitHeaders()` menghasilkan header respons `X-RateLimit-*` /
 `Retry-After` yang sesuai. Pada respons HTTP `429` dan `503`,
-`parseHttpError` / `decodeHttpError` mempertahankan nilai yang lebih lama antara header `Retry-After`
-dan `details.retryAfter`, serta `TitanError.getRetryStrategy()` mematuhi
-batas bawah tersebut sambil mengembalikan `shouldRetry: false` jika jeda yang diperlukan
-tidak valid atau melebihi `2_147_483_647` ms.
+`parseHttpError` / `decodeHttpError` mempertahankan nilai yang lebih lama antara
+header `Retry-After` dan `details.retryAfter`, dan `TitanError.getRetryStrategy()`
+mematuhi batas minimum tersebut sambil mengembalikan `shouldRetry: false` jika jeda
+yang dibutuhkan tidak valid atau melebihi `2_147_483_647` ms.
 
 ### `AggregateError` {#aggregateerror}
 
-Beberapa error yang digabungkan menjadi satu. Berguna ketika operasi batch
-gagal sebagian:
+Beberapa error digabungkan menjadi satu. Berguna ketika operasi batch
+mengalami kegagalan sebagian:
 
 ```typescript
 import { AggregateError, toTitanError, type TitanError } from '@omnitron-dev/titan/errors';
@@ -166,13 +165,13 @@ if (errors.length > 0) {
 }
 ```
 
-Error-error yang digabungkan diekspos pada `.errors`, beserta `.summary`
-satu baris. `TitanError.aggregate(errors, opts?)` adalah pintasan statis
-yang setara.
+Error yang digabungkan diekspos pada `.errors`, beserta ringkasan
+satu baris `.summary`. `TitanError.aggregate(errors, opts?)` merupakan
+pintasan statis yang setara.
 
 ### `DomainError` {#domainerror}
 
-Kelas dasar untuk kelas error khusus proyek. Gunakan helper `defineDomainCodes`
+Dasar untuk kelas error khusus proyek. Gunakan helper `defineDomainCodes`
 untuk mendeklarasikan namespace kode bertipe, lalu buat error darinya:
 
 ```typescript
@@ -196,16 +195,16 @@ throw new DomainError({
 ```
 
 Framework ini menyediakan helper `createDomainErrorFactory`,
-`createSimpleDomainFactory`, `isDomainCode`, `isDomainError`,
-dan `getDomainCode` untuk pengetikan yang lebih kaya — lihat kode sumber untuk
-signature terbaru.
+`createSimpleDomainFactory`, `isDomainCode`, `isDomainError`, dan
+`getDomainCode` untuk pengetikan yang lebih kaya — lihat kode sumber
+untuk signature terbaru.
 
 ## Penggunaan luas `ErrorCode` {#the-wide-use-of-errorcode}
 
-Untuk semua hal yang *tidak* ada di pohon kelas di atas, gunakan
+Untuk segala hal yang *tidak* ada dalam pohon kelas di atas, gunakan
 `ErrorCode` yang sesuai:
 
-| Status | Kode                       | Lemparkan melalui                  |
+| Status | Kode                       | Lempar melalui                     |
 | ------ | -------------------------- | ---------------------------------- |
 | 400    | `BAD_REQUEST`              | `Errors.badRequest(...)`           |
 | 401    | `UNAUTHORIZED`             | `Errors.unauthorized(...)` atau `new AuthError(...)` |
@@ -221,30 +220,38 @@ Namespace `NetronErrors` mencakup kegagalan khusus transport:
 `serviceNotFound`, `methodNotFound`, `connectionFailed`,
 `connectionTimeout`, `connectionClosed`, `transportLost`,
 `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`,
-`serializeEncode`/`serializeDecode`. Semuanya menghasilkan subkelas
+`serializeEncode`/`serializeDecode`. Semua itu menghasilkan subkelas
 `NetronError` yang sesuai (`ServiceNotFoundError`, `TransportError`,
 `RpcError`, …) dengan kode yang tepat.
 
-## Diskriminasi di sisi klien {#discrimination-on-the-client}
+## Pembedaan error di sisi klien {#discrimination-on-the-client}
 
-Dua cara, keduanya didukung:
+Di seluruh transport biner Netron dan `@omnitron-dev/netron-browser`, error
+jarak jauh dideserialisasi sebagai `TitanError` dengan `code`, `httpStatus`,
+dan `details` yang tetap utuh (hanya `parseHttpError` milik Node HTTP yang juga
+merekonstruksi `AuthError` untuk `401` dan `RateLimitError` untuk `429`;
+`PermissionError`, `DomainError`, dan `AggregateError` tidak pernah direkonstruksi
+pada klien jarak jauh). Bedakan error menggunakan `e instanceof TitanError` +
+`e.code` (dan `getDomainCode(e)` untuk kode domain) pada klien jarak jauh, dan
+simpan pemeriksaan `instanceof` subkelas untuk penangkapan error di dalam proses yang sama:
 
 ```typescript
-import { TitanError, ErrorCode, AuthError, PermissionError, RateLimitError }
+import { TitanError, ErrorCode, getDomainCode }
   from '@omnitron-dev/titan/errors';
 
 catch (e) {
-  // By class (works for the four subclasses above + DomainError)
-  if (e instanceof AuthError)        return redirectToLogin();
-  if (e instanceof PermissionError)  return showForbiddenScreen();
-  if (e instanceof RateLimitError)   return backoff(e.details.retryAfter);
-
-  // By code (for everything else)
   if (e instanceof TitanError) {
     switch (e.code) {
+      case ErrorCode.UNAUTHORIZED:     return redirectToLogin();
+      case ErrorCode.FORBIDDEN:        return showForbiddenScreen();
+      case ErrorCode.TOO_MANY_REQUESTS: return backoff(e.details?.retryAfter);
       case ErrorCode.NOT_FOUND:        return show404();
       case ErrorCode.CONFLICT:         return showConflict(e.details);
       case ErrorCode.VALIDATION_ERROR: return showFormErrors(e.details);
+      default: {
+        const domainCode = getDomainCode(e);
+        if (domainCode) return handleDomainError(domainCode, e.details);
+      }
     }
   }
 
@@ -253,5 +260,5 @@ catch (e) {
 }
 ```
 
-Gunakan dispatch berbasis kelas ketika Anda memiliki subkelas. Gunakan dispatch berbasis
-kode untuk beragam varian `TitanError` lainnya.
+Memeriksa `e instanceof TitanError` + `e.code` / `getDomainCode(e)` bekerja
+secara seragam baik di dalam proses yang sama maupun di setiap transport Netron.

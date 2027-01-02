@@ -6,20 +6,26 @@ title: "測試模組"
 description: "如何在單元測試與整合測試中模擬各個生態系模組。"
 locale: "zh-tw"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "88745bd128c4eec4"
+canonicalSha256: "829fce8a1c9a9abf"
 ---
 
 # 測試模組 {#testing-modules}
 
-框架層級的文件涵蓋了測試金字塔（[概覽](./overview.md)）與 DI 驅動的模擬（[DI 覆寫](./di-overrides.md)）。本頁則針對個別模組說明：讓受測程式碼在沒有真實後端的情況下也能執行的最小模擬方式。
+框架層級的頁面涵蓋了測試金字塔（[概覽](./overview.md)）
+與相依性注入（DI）驅動的模擬機制（[DI 覆寫](./di-overrides.md)）。本頁
+則逐一說明各個模組：能讓受測程式碼在沒有真實後端的情況下執行的最小模擬實作。
 
-基本原則始終相同：單元測試使用模擬相依性來實例化類別；整合測試則啟動一個真實的 `Application`，並透過測試模組、`app.register(token, def, { override: true })` 或 `createTestModule` 來替換繁重的基礎設施（請參閱 [DI 覆寫](./di-overrides.md) — `Application.create({ providers })` 會在不帶 `{ override: true }` 的情況下新增根提供者，若遇到模組已註冊的 token 將會拋出 `DuplicateRegistrationError`）。
+基本原則保持不變：單元測試使用模擬相依性直接實例化類別；整合測試則啟動真實的 `Application`，
+並透過測試模組、`app.register(token, def, { override: true })` 或 `createTestModule`
+來替換繁重的基礎設施（請參閱 [DI 覆寫](./di-overrides.md) —— `Application.create({ providers })`
+會在不帶 `{ override: true }` 的情況下加入根提供者，若 token 已被模組註冊過，則會拋出
+`DuplicateRegistrationError`）。
 
 ## 內建模組 {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-大多數測試只需要組態值。直接略過真實的載入器，提供所需數值即可：
+大多數測試只需要組態值。可以略過真實的載入器，直接提供所需的值：
 
 ```typescript
 import { ConfigService } from '@omnitron-dev/titan/module/config';
@@ -47,7 +53,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-框架正是為此情境提供了 `createNullLogger()`：
+框架針對這個情境內建了 `createNullLogger()`：
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -55,7 +61,7 @@ import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 const logger = createNullLogger();   // discards everything
 ```
 
-對於需要對日誌呼叫進行斷言的測試，請使用 spy 日誌器：
+對於需要對記錄呼叫進行斷言（assert）的測試，請使用 spy logger：
 
 ```typescript
 import { vi } from 'vitest';
@@ -99,9 +105,10 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="三個不同的驗證上下文共用這些名稱"}
+:::caution{title="三個不同的驗證上下文共用了這些名稱"}
 
-上述假物件的型別來自 `@omnitron-dev/titan-auth` 的 `IAuthContext`：`{ userId, role, tenantId, isServiceRole, claims }`，所有欄位皆為必填。另外還有兩個同類型的定義，且彼此不可互換：
+上方的假物件是依據 `@omnitron-dev/titan-auth` 的 `IAuthContext` 定義型別：
+`{ userId, role, tenantId, isServiceRole, claims }`，皆為必填。另外還有兩個名稱相同但不可互換的型別：
 
 | 型別 | 來源位置 | 結構 |
 | ---- | ----- | ----- |
@@ -109,10 +116,10 @@ const fakeJwt: IJWTService = {
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`、`permissions?`、`claims?` — 皆為選填 |
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`、`permissions: string[]`、`scopes?`、`token?` |
 
-此範例的早期版本曾寫為 `{ userId, roles: ['user'] }` — 這符合 netron 的結構，但對其所匯入的型別而言則是錯誤的。若上下文物件字面值無法通過型別檢查，請在加上型別斷言之前先確認你使用的是哪一個型別；盲目強制轉型會讓型別不符的問題延後到執行時期才爆發。
+此範例的早期版本曾寫成 `{ userId, roles: ['user'] }` —— 這對 netron 的型別結構是正確的，但對它所匯入的型別卻是錯誤的。如果某個上下文物件字面值無法通過型別檢查，請在加上型別斷言（cast）之前先確認你使用的是這三個中的哪一個；加上型別斷言只會讓型別不符的問題延後到執行時期才爆發。
 :::
 
-針對 `@RequireAuth` 裝飾器測試，請提供一個模擬中介軟體：
+針對 `@RequireAuth` 裝飾器的測試，請提供一個模擬中介軟體：
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -128,7 +135,7 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-對於相依於快取的服務，以 `Map` 為基礎的假物件足以涵蓋大多數情境：
+對於相依於快取的服務，以 `Map` 為底層的假實作就能涵蓋大多數情況：
 
 ```typescript
 class FakeCache<T> {
@@ -148,18 +155,18 @@ class FakeCache<T> {
 }
 ```
 
-若要測試裝飾器驅動的快取（`@Cacheable`），使用記憶體內快取進行整合測試會比模擬更簡潔：
+若要測試裝飾器驅動的快取（`@Cacheable`），使用記憶體內快取進行整合測試會比手動模擬更簡潔：
 
 ```typescript
 const app = await Application.create({
   modules: [TitanCacheModule.forRoot({ maxSize: 100, defaultTtl: 60 })],
-  providers: [/* your service */],
+  providers: [/* [MyService, { useClass: MyService }] tuples */],
 });
 ```
 
 ### titan-redis {#titan-redis}
 
-在單元測試中，僅針對你的程式碼所使用的小範圍介面進行存根：
+在單元測試中，只需為你的程式碼所使用的少量介面建立 stub：
 
 ```typescript
 const fakeRedis = {
@@ -174,11 +181,11 @@ const fakeRedis = {
 };
 ```
 
-針對需要驗證 Redis 語意（如 Lua、叢集）的整合測試，請使用 `ioredis-mock` 或透過 `pnpm test:up` 在 Docker 中啟動 Redis。
+對於需要驗證 Redis 語意（如 Lua、叢集）的整合測試，請使用 `ioredis-mock` 或透過 `pnpm test:up` 在 Docker 中啟動 Redis。
 
 ### titan-lock {#titan-lock}
 
-最常見的模式：對 `withLock` 進行存根，使其直接執行回呼函式或將其略過。
+最常見的模式是將 `withLock` stub 為直接執行回呼函式或直接略過：
 
 ```typescript
 import type { IDistributedLockService } from '@omnitron-dev/titan-lock';
@@ -202,7 +209,7 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-針對 `@WithDistributedLock` 裝飾器測試，請將模擬物件注入至 `__lockService__` 下：
+針對 `@WithDistributedLock` 裝飾器測試，請將模擬物件注入於 `__lockService__` 名稱之下：
 
 ```typescript
 const service = new MyScheduledTasks();
@@ -213,7 +220,7 @@ await service.myJob();   // runs the body
 
 ### titan-database {#titan-database}
 
-測試應該連接**真實的**資料庫 — 即使是暫時性的 SQLite — 因為大多數的錯誤都出在 SQL 本身，而非周邊的程式碼。
+測試應該連接**真實的**資料庫 —— 即使是暫存的 SQLite —— 因為大多數錯誤都藏在 SQL 語句中，而不是周圍的程式碼裡。
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -225,9 +232,9 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-在 `beforeAll` 中執行資料庫遷移；並在測試之間透過全新的資料庫檔案或類似 `TRUNCATE` 的清理方式重置資料。
+在 `beforeAll` 中執行資料庫遷移（migration）；並在測試之間透過全新的資料庫檔案或類似 `TRUNCATE` 的清理方式重設狀態。
 
-若要針對相依於儲存庫的服務進行單元測試，請直接模擬該儲存庫：
+若要對相依於 repository 的服務進行單元測試，請直接模擬該 repository：
 
 ```typescript
 const fakeRepo = {
@@ -242,27 +249,31 @@ const service = new UsersService(fakeRepo);
 
 ### titan-events {#titan-events}
 
-`EventsService` 在測試中只需建立一個全新的行程內實例即可正常運作 — 不需要任何模擬：
+`EventsService` 在測試中使用全新的行程內（in-process）實例即可正常運作 —— 不需要模擬：
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { EventsModule } from '@omnitron-dev/titan-events';
 
 const app = await Application.create({
   modules: [EventsModule.forRoot({ wildcard: true, history: { enabled: false } })],
-  providers: [MyEmitter, MyHandler],
+  providers: [
+    [MyEmitter, { useClass: MyEmitter }],
+    [MyHandler, { useClass: MyHandler }],
+  ],
 });
 
 await app.start();
 
 // Trigger emission
-await app.resolve(MyEmitter).doSomething();
+await app.container.resolve(MyEmitter).doSomething();
 
 // Assert handler ran
 await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-使用 `events.waitFor(name, timeout)` 以進行具決定性的斷言：
+使用 `events.waitFor(name, timeout)` 來進行具確定性的斷言：
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -273,7 +284,7 @@ expect(payload.id).toBeDefined();
 
 ### titan-health {#titan-health}
 
-註冊一個可回傳可控狀態的模擬指標：
+註冊一個會回傳可控制狀態的模擬健康檢查指標：
 
 ```typescript
 class FakeHealthIndicator implements IHealthIndicator {
@@ -283,10 +294,9 @@ class FakeHealthIndicator implements IHealthIndicator {
 }
 
 const fake = new FakeHealthIndicator();
-TitanHealthModule.forRoot({
-  enableMemoryIndicator: false,
-  indicators: [class extends FakeHealthIndicator {}],   // or register at runtime
-});
+TitanHealthModule.forRoot({ enableMemoryIndicator: false });
+// Register the controllable indicator instance directly on HealthService:
+healthService.registerIndicator(fake);
 
 // In test:
 fake.status = 'unhealthy';
@@ -295,7 +305,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-在測試中，無操作的指標服務通常就已足夠：
+在測試中，使用無操作（no-op）的 metrics 服務通常就已足夠：
 
 ```typescript
 const fakeMetrics = {
@@ -312,36 +322,46 @@ const fakeMetrics = {
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
-  'counter', 'users.created.total', { source: 'web' }, 1,
+  'counter', 'users_created_total', { source: 'web' }, 1,
 );
 ```
 
 ### titan-notifications {#titan-notifications}
 
-直接使用模組已匯出的模擬通道：
+使用該模組已經匯出的模擬通道：
 
 ```typescript
-import { MockEmailChannel, MockSMSChannel, MockPushChannel }
-  from '@omnitron-dev/titan-notifications';
+import {
+  NotificationsModule,
+  MockEmailChannel,
+  MockSMSChannel,
+  MockPushChannel,
+} from '@omnitron-dev/titan-notifications';
+
+const emailMock = new MockEmailChannel();
 
 NotificationsModule.forRoot({
-  channels: [new MockEmailChannel(), new MockSMSChannel(), new MockPushChannel()],
+  channels: [emailMock, new MockSMSChannel(), new MockPushChannel()],
+  defaultChannels: ['email'],
   enableInApp: false,
-})
+});
 ```
 
-模擬通道會記錄每一次的發送，讓你在測試中進行斷言：
+將同一個模擬通道實例傳入 `NotificationsModule.forRoot`，這樣就能在測試中對已記錄的傳送結果進行斷言：
 
 ```typescript
-const emailMock = new MockEmailChannel();
-await notify.send({ userId, email }, { template: 'welcome', data: { name } });
-expect(emailMock.deliveries).toHaveLength(1);
-expect(emailMock.deliveries[0].to).toBe('ada@example.com');
+await notify.send(
+  { id: userId, email },
+  { type: 'info', title: 'Welcome', message: `Welcome, ${name}!` },
+);
+const sent = emailMock.getSentEmails();
+expect(sent).toHaveLength(1);
+expect(sent[0].to).toBe('ada@example.com');
 ```
 
 ### titan-pm {#titan-pm}
 
-設定 `testing.useMockSpawner: true`，將真實的 spawner 替換為在相同行程中執行工作類別的模擬版本：
+設定 `testing.useMockSpawner: true`，即可將真實的 spawner 替換為在同一個行程中執行 worker 類別的模擬版本：
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -350,11 +370,11 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-模擬 spawner 會在行程內執行帶有 `@Process` 裝飾器的類別，讓測試不必負擔 worker 執行緒的開銷。
+這個模擬 spawner 會在行程內執行帶有 `@Process` 裝飾器的類別，讓測試不必承擔 worker 執行緒的啟動成本。
 
 ### titan-ratelimit {#titan-ratelimit}
 
-在單元測試中對 `consume` / `enforce` 進行存根：
+在單元測試中為 `consume` / `enforce` 建立 stub：
 
 ```typescript
 const fakeRate = {
@@ -365,7 +385,7 @@ const fakeRate = {
 };
 ```
 
-若要使用真實限流進行整合測試，請使用 `storageType: 'memory'` 並搭配短時間視窗選項，以避免等待：
+針對具有真實限流行為的整合測試，請使用 `storageType: 'memory'` 並搭配極小時間視窗的選項以避免等待：
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -383,7 +403,7 @@ expect(r.allowed).toBe(false);
 
 ### titan-discovery {#titan-discovery}
 
-在單元測試中對服務進行存根：
+在單元測試中為服務建立 stub：
 
 ```typescript
 const fakeDiscovery = {
@@ -395,25 +415,24 @@ const fakeDiscovery = {
 };
 ```
 
-在整合測試中，請指向暫時性的 Redis（Docker compose 或 `ioredis-mock`）。
+在整合測試中，請指向暫存的 Redis（Docker compose 或 `ioredis-mock`）。
 
 ### titan-scheduler {#titan-scheduler}
 
-排程器接受每個任務設定 `disabled: true` 選項，以便在註冊後不自動啟動：
+請在任務類別上保持 `@Cron` 為啟用狀態（在 `@Cron` 上設定 `{ disabled: true }` 會完全略過任務註冊），並透過 `SchedulerModule.forRoot({ enabled: false })` 在模組層級停用自動計時器：
 
 ```typescript
-@Cron(CronExpression.EVERY_HOUR, { disabled: true })
+@Cron(CronExpression.EVERY_HOUR)
 async myJob() { /* … */ }
 ```
 
-在測試中，手動觸發已註冊的任務：
+在測試中，透過 `triggerJob(name)` 明確觸發已註冊的任務：
 
 ```typescript
-const job = scheduler.getJob('TaskService.myJob');
-await job!.handler();   // invoke without waiting for cron
+await scheduler.triggerJob('TaskService.myJob');   // invoke without waiting for cron
 ```
 
-或者直接呼叫底層方法 — 裝飾器並不會阻擋直接呼叫。
+或者直接呼叫底層方法 —— 該裝飾器並不會阻止直接呼叫。
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
@@ -422,7 +441,10 @@ await job!.handler();   // invoke without waiting for cron
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
   entries: TelemetryEntry[] = [];
-  async write(entries: TelemetryEntry[]) { this.entries.push(...entries); }
+  async ingest(_nodeId: string, entries: TelemetryEntry[]): Promise<number> {
+    this.entries.push(...entries);
+    return entries.length;
+  }
   async query() { return this.entries; }
 }
 
@@ -433,7 +455,14 @@ await relay.start();
 
 // Producer side:
 await relay.receive('test-node', [
-  { id: '1', timestamp: Date.now(), type: 'log', app: 'test', data: { msg: 'hello' } },
+  {
+    id: '1',
+    nodeId: 'test-node',
+    timestamp: new Date().toISOString(),
+    type: 'log',
+    app: 'test',
+    data: { msg: 'hello' },
+  },
 ]);
 
 expect(agg.entries).toHaveLength(1);
@@ -441,13 +470,13 @@ expect(agg.entries).toHaveLength(1);
 
 ## 通用模式 {#generic-patterns}
 
-### 每個測試各自使用獨立模擬，切勿共用 {#one-mock-per-test-not-shared}
+### 每個測試各自使用獨立的模擬物件，不共用 {#one-mock-per-test-not-shared}
 
-跨測試共用的 `FakeCache` 會讓測試彼此看到對方的資料。請使用 `beforeEach` 為每個測試建立全新的假物件。
+跨測試共用的 `FakeCache` 會讓彼此看到對方的資料。請使用 `beforeEach` 為每個測試提供全新的假物件。
 
 ### `processHandlers: false` 與 `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-整合測試會啟動多個 `Application` 實例。請設定 `processHandlers: false`，使測試應用程式不會綁定全行程的 `SIGTERM`/`SIGINT`/`SIGHUP` 與嚴重錯誤處理常式（否則它們會互相覆蓋衝突），並可選擇設定 `disableGracefulShutdown: true` 以略過植入 Titan 的預設關閉任務：
+整合測試會啟動許多 `Application` 實例。請設定 `processHandlers: false`，讓測試應用程式不會綁定全行程的 `SIGTERM`/`SIGINT`/`SIGHUP` 與嚴重錯誤處理常式（否則它們會彼此覆蓋衝突），並可視需要設定 `disableGracefulShutdown: true` 以略過植入 Titan 的預設關閉任務：
 
 ```typescript
 const app = await Application.create({
@@ -459,14 +488,14 @@ const app = await Application.create({
 
 ### 跨執行時期測試 {#cross-runtime-testing}
 
-`@omnitron-dev/testing` 涵蓋跨執行時期（Node / Bun / Deno）的測試需求。若你的模組需要發佈給這三種執行時期，請透過該套件的測試架構針對每種執行時期執行同一份測試檔案。
+`@omnitron-dev/testing` 涵蓋了跨執行時期（Node / Bun / Deno）的測試需求。如果你的模組需要支援這三種環境，請透過該套件的測試架構（harness）在每個執行時期上執行同一份測試檔案。
 
 ## 反模式 {#anti-patterns}
 
-- **模擬所有東西。** 若一個測試中所有的相依性都被模擬了，那它測試的是測試本身，而不是程式碼。僅模擬緩慢、外部或不可靠的相依性；其餘部分則使用真實實例。
-- **跨測試共用假物件狀態。** 請使用 `beforeEach` 來重置狀態。
-- **每個單元測試都啟動真實的 Redis / Postgres。** 每個測試套件只需啟動一次（`beforeAll`），並在測試之間重置資料即可。
-- **測試框架本身的功能。** 「`@Inject` 是否正常運作？」是框架該負責的事。請透過它來測試你自己的程式碼行為。
+- **模擬所有東西。** 當每個相依性都被模擬時，測試驗證的是測試本身，而不是你的程式碼。只模擬緩慢、外部或不可靠的元件；其餘部分請使用真實實例。
+- **在測試之間共用假狀態。** 請使用 `beforeEach` 進行重設。
+- **每個單元測試都啟動真實的 Redis / Postgres。** 每個測試套件只啟動一次（`beforeAll`），並在測試之間重設資料。
+- **測試框架本身。**「`@Inject` 是否正常運作？」是框架的責任。請透過它來測試你自己的程式碼行為。
 
 ## 延伸閱讀 {#see-also}
 

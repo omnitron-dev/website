@@ -20,9 +20,9 @@ Recap of [Application lifecycle](../application/lifecycle.md):
 | Phase           | Fires when                                                            |
 | --------------- | --------------------------------------------------------------------- |
 | `onInit`        | After construction, before any `onStart` fires                       |
-| `onStart`       | Once every `onInit` finished; in dependency order                    |
-| `onStop`        | On `app.stop()`; in **reverse** dependency order                     |
-| `onDestroy`     | Final cleanup phase after `onStop`                                    |
+| `onStart`       | Once every eager `onInit` finished; in dependency order              |
+| `onDestroy` (providers) | During `app.stop()`, **before** module `onStop()` (so draining providers can still use module-owned pools) |
+| `onStop` / `onDestroy` (modules) | On `app.stop()` after provider disposal, sequentially in **reverse** dependency order |
 
 Modules are not obliged to implement all four — most use just one
 or two. The table below shows what each official module actually
@@ -56,10 +56,11 @@ connection. A caller creating the service directly must await `dispose()`.
 ### `titan-database` {#titan-database}
 
 Factories configure `DatabaseManager`; connection initialization is handled by
-its providers. `TitanDatabaseModule.onStop(app)` resolves the manager and calls
-`closeAll()`. The module catches close errors during shutdown, so this hook alone
-is not proof that every write committed. Directly constructed connections remain
-the caller's responsibility.
+its providers. Both `DatabaseManager.onDestroy()` (provider disposal) and
+`TitanDatabaseModule.onStop(app)` close managed connections via `closeAll()`.
+The module catches close errors during shutdown, so these hooks alone are not
+proof that every write committed. Directly constructed connections remain the
+caller's responsibility.
 
 ### `titan-discovery` {#titan-discovery}
 
@@ -115,10 +116,13 @@ before its storage connection closes.
 ### `titan-notifications` {#titan-notifications}
 
 Provider factories build the transport and channel registry. `NotificationsService.onStart()`
-awaits transport readiness. `NotificationsService.onStop()` awaits
+awaits transport readiness, but Titan/Nexus does **not** call `onStart()` on
+providers automatically — call it explicitly during startup if you require
+eager transport readiness. `NotificationsService.onStop()` awaits
 `this.scheduledConsumer` and calls `consumer?.unsubscribe(true)` (it does not
-fence new sends or drain arbitrary callers). `onDestroy()` shuts down channels,
-then destroys the transport.
+fence new sends or drain arbitrary callers). `NotificationsService.onDestroy()`
+first awaits `this.onStop()`, then shuts down channels and destroys the
+transport.
 
 `forWorker()` only registers `NotificationWorkerService` and its application ports.
 The host must call `start(rawRedis, options?)`. `NotificationWorkerService`
@@ -142,11 +146,14 @@ tracked resources. Supervision and spawn admission are described in [PM](./pm.md
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage` owns an expiry-cleanup timer. `RateLimitService.destroy()`
-calls storage `destroy()` when available; call it explicitly for cleanup. The
-service's Titan `onDestroy()` calls `stopWaiting()` (rejecting queued waiters via
-`queue.destroy()` and withdrawing the ambient decorator reference), but still does
-not call `storage.destroy()`.
+`MemoryRateLimitStorage` owns an expiry-cleanup timer and implements
+`onDestroy()` directly (as does `RedisRateLimitStorage`). When registered via
+`TitanRateLimitModule` under `RATE_LIMIT_STORAGE_TOKEN`, Nexus invokes the
+storage's `onDestroy()` automatically during container teardown alongside
+`RateLimitService.onDestroy()` (which calls `stopWaiting()`, rejecting queued
+waiters via `queue.destroy()` and withdrawing the ambient decorator reference).
+When constructing `RateLimitService` standalone outside DI, call
+`service.destroy()` explicitly so `storage.destroy()` clears timers.
 
 Redis storage borrows its client and does not close it. The client's owner handles
 connection shutdown. Do not infer Redis cleanup from the memory-storage method.
@@ -194,10 +201,12 @@ it. Direct constructors require caller-owned lifecycle.
 
 ### `titan-lumen` {#titan-lumen}
 
-The module registers `LumenService`, access filtering and live editing providers.
-The service reads the configured corpus on demand; it has no module-managed
-background watcher or lifecycle hooks. Optional authoring persistence uses the
-injected database manager. See [Lumen](../../lumen/overview.md).
+The module registers `LumenService`, access filtering and live editing
+providers. Both `LumenService.onDestroy()` and `LiveEditService.onInit()` /
+`onDestroy()` participate in provider lifecycle (registering and cleaning up
+`lumen.review.*` and `lumen.balance.*` scheduler jobs when live editing is
+configured). Optional authoring persistence uses the injected database manager.
+See [Lumen](../../lumen/overview.md).
 
 ## Built-in modules {#built-in-modules}
 

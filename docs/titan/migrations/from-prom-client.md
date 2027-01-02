@@ -249,8 +249,9 @@ time-series, so over-bucketing has real cost.
 
 ## Persistence — the bit `prom-client` doesn't do {#persistence--the-bit-prom-client-doesnt-do}
 
-`titan-metrics` flushes samples to the storage backend on a fixed
-5s cadence. This unlocks queries from inside your app:
+`titan-metrics` flushes samples to the storage backend on a configurable
+cadence via `storage.flushInterval` (default `5_000` ms). This unlocks
+queries from inside your app:
 
 ```typescript
 const series = await metrics.querySeries({

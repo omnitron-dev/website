@@ -3,33 +3,32 @@ sidebar_position: 4
 id: "es/titan/application/health"
 slug: "/es/docs/titan/application/health"
 title: "Estado de salud"
-description: "Supervivencia, disponibilidad y agregación basada en indicadores."
+description: "Supervivencia, preparación y agregación basada en indicadores."
 locale: "es"
 canonicalId: "titan/application/health"
-canonicalSha256: "c5d16fd9d6df0f12"
+canonicalSha256: "9c70ad52ba92683a"
 ---
 
 # Estado de salud {#health}
 
-Una aplicación Titan informa tres señales independientes:
+Una aplicación Titan reporta tres señales independientes:
 
-| Señal                          | Pregunta que responde                                           | Qué significa un fallo                       |
-| ------------------------------ | --------------------------------------------------------------- | -------------------------------------------- |
-| **Supervivencia (Liveness)**   | ¿El proceso está vivo y responde?                               | Reiniciarme                                  |
-| **Disponibilidad (Readiness)** | ¿Debería el balanceador de carga enviarme tráfico ahora mismo?  | Sacarme de la rotación, dejarme en ejecución |
-| **Salud (Healthy)**            | ¿Funciona actualmente cada dependencia de la que dependo?       | Investigar; posible servicio degradado       |
+| Señal                         | Pregunta que responde                                                  | Qué significa un fallo                       |
+| ----------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- |
+| **Supervivencia (Liveness)**  | ¿El proceso está vivo y responde?                                      | Reiniciarme                                  |
+| **Preparación (Readiness)**   | ¿Debería el balanceador de carga enviarme tráfico en este momento?     | Sacarme de la rotación, dejarme en ejecución |
+| **Saludable (Healthy)**       | ¿Están funcionando actualmente todas las dependencias de las que dependo? | Investigar; posiblemente servicio degradado  |
 
 El kernel expone directamente un resumen agregado: `app.health()`
 devuelve un `IHealthStatus` que combina el estado de salud de cada
 módulo registrado, y `app.checkHealth(moduleName)` devuelve el estado de
-un módulo. El registro de indicadores más completo y las sondas HTTP
-provienen del módulo del ecosistema
-[`titan-health`](../modules/health).
+un solo módulo. El registro de indicadores más completo y las sondas HTTP
+provienen del módulo del ecosistema [`titan-health`](../modules/health).
 
-## Leer el estado de salud desde dentro de la aplicación {#reading-health-from-inside-the-app}
+## Lectura del estado de salud desde dentro de la aplicación {#reading-health-from-inside-the-app}
 
-`titan-health` incluye un `HealthService` y registra indicadores en la
-aplicación. Inyéctalo donde necesites leer el estado de salud agregado:
+`titan-health` incluye un `HealthService` y registra indicadores con la
+aplicación. Inyéctalo donde necesites consultar el estado de salud agregado:
 
 ```typescript
 import { Inject, Service } from '@omnitron-dev/titan';
@@ -48,15 +47,15 @@ class AdminService {
 }
 ```
 
-La estructura exacta del valor devuelto y los nombres de los tokens se
-encuentran en el paquete `titan-health`; consulta su código fuente para
+La estructura exacta del valor de retorno y los nombres de los tokens se
+encuentran en el paquete `titan-health` — consulta su código fuente para
 conocer la API canónica.
 
 ## Indicadores {#indicators}
 
-Un *indicador* responde a «¿está saludable esta dependencia?». El
-agregador recopila indicadores de las fuentes registradas y los combina
-con una regla donde prevalece el peor estado:
+Un *indicador* responde a la pregunta «¿está saludable esta dependencia?».
+El agregador recopila indicadores de las fuentes registradas y los combina
+con una regla en la que prevalece el peor estado:
 
 | Composición                            | Resultado   |
 | -------------------------------------- | ----------- |
@@ -65,15 +64,14 @@ con una regla donde prevalece el peor estado:
 | Alguno `unhealthy`                     | `unhealthy` |
 
 `degraded` informa una advertencia; `unhealthy` informa una comprobación
-fallida. La disponibilidad (readiness) decide si la aplicación puede
-atender una carga de trabajo concreta. Un fallo operativo no debe
-convertirse en una advertencia solo porque otras comprobaciones pasen, y
-una advertencia debe seguir siendo visible cuando la disponibilidad
-permite el tráfico.
+fallida. La preparación (readiness) decide si la aplicación puede atender
+una carga de trabajo en particular. Un fallo operativo no debe convertirse
+en una advertencia solo porque otras comprobaciones pasen, y una
+advertencia debe permanecer visible cuando la preparación permita el tráfico.
 
-## Añadir un indicador {#adding-an-indicator}
+## Cómo agregar un indicador {#adding-an-indicator}
 
-La interfaz del indicador y el helper de registro se encuentran en
+La interfaz del indicador y el asistente de registro viven en
 `titan-health`. Por lo general:
 
 ```typescript
@@ -102,7 +100,7 @@ export class StripeHealth implements IHealthIndicator {
 }
 ```
 
-Luego regístralo. Hay dos vías y no son equivalentes:
+Luego regístralo. Existen dos vías, y no son equivalentes:
 
 ```typescript
 // 1. Module options — the module does `new IndicatorClass()` itself.
@@ -114,66 +112,67 @@ HealthModule.forRoot({ indicators: [ClockSkewHealth] });
 this.health.registerIndicator(this.stripeHealth);
 ```
 
-El arreglo `indicators` construye instancias **sin argumentos**
-(`new IndicatorClass()`), por lo que `StripeHealth` registrado de esa
-forma recibiría `stripe === undefined` y fallaría en su primera
-comprobación en lugar de hacerlo al registrarse. Úsalo para indicadores
-que no necesiten nada; resuelve los demás desde el contenedor de DI y
-entrega la instancia.
+El arreglo `indicators` construye las instancias **sin argumentos**
+(`new IndicatorClass()`), por lo que `StripeHealth` registrado de esa manera
+obtendría `stripe === undefined` y fallaría en su primera comprobación en
+lugar de hacerlo al registrarse. Úsalo para indicadores que no necesiten
+nada; resuelve los demás desde DI y entrega la instancia.
 
-## Supervivencia frente a disponibilidad {#liveness-vs-readiness}
+## Supervivencia frente a preparación {#liveness-vs-readiness}
 
-El kernel separa estas señales de forma intencionada. Dos escenarios
-hacen que la distinción sea importante:
+El kernel separa estas señales de manera intencionada. Dos escenarios hacen
+que esta distinción sea importante:
 
-- **Arranque lento**: tu aplicación está viva (supervivencia ✓), pero
-  sigue calentando cachés y conectándose a las dependencias
-  (disponibilidad ✗). El orquestador debe mantener el proceso en
-  ejecución, pero aún no enviar tráfico.
-- **Fallo transitorio de una dependencia**: tu aplicación está viva
-  (supervivencia ✓) y podría servir respuestas en caché (disponibilidad
-  ✓), pero Stripe está caído (salud ✗). El orquestador debe mantener el
-  flujo de tráfico; el sistema de monitorización debe emitir una alerta.
+- **Inicio lento** — tu aplicación está viva (supervivencia ✓), pero aún
+  está calentando las cachés y conectándose a las dependencias
+  (preparación ✗). El orquestador debe mantener el proceso en ejecución,
+  pero sin enviarle tráfico todavía.
+- **Fallo transitorio de una dependencia** — tu aplicación está viva
+  (supervivencia ✓) y podría servir respuestas en caché (preparación ✓),
+  pero Stripe está caído (saludable ✗). El orquestador debe mantener el
+  flujo de tráfico; el sistema de monitoreo debe emitir una alerta.
 
-Si colapsas estas señales en una sola, el orquestador reiniciará tu
-aplicación (algo bueno → algo malo) cuando una dependencia tenga un
-problema temporal.
+Si fusionas estas señales en una sola, el orquestador reiniciará tu
+aplicación (algo bueno → algo malo) cada vez que una dependencia tenga una
+interrupción breve.
 
 ## Origen de los datos durante el desarrollo {#data-origin-during-development}
 
-La ejecución sobre el árbol de trabajo y una versión inmutable instalada
-proporcionan evidencia de origen diferente. Un proceso en ejecución o una
-sonda de salud exitosa no demuestra que los datos provengan de un
+La ejecución desde el árbol de trabajo y una versión inmutable instalada
+proporcionan evidencias de origen diferentes. Un proceso en ejecución o
+una sonda de salud exitosa no demuestran que los datos provengan de un
 artefacto verificado. Informa el origen por separado de la disponibilidad
 de la base de datos, el transporte y los workers.
 
-Haz explícita la política de disponibilidad de la aplicación. Una carga
-de trabajo que requiera productores verificados debe rechazar por
-defecto la ausencia de evidencia de origen. Una pila de desarrollo local
-puede permitir explícitamente la disponibilidad operativa mientras
-conserva una advertencia de origen. Esa elección no debe cambiar la
+Haz explícita la política de preparación de la aplicación. Una carga de
+trabajo que requiera productores verificados debe rechazar de forma
+predeterminada la falta de evidencia de origen. Un stack de desarrollo
+local puede permitir explícitamente la preparación operativa mientras
+conserva una advertencia de origen. Esa decisión no debe alterar la
 procedencia persistida, reetiquetar registros antiguos ni admitir
-observaciones no verificadas en consumidores que requieran datos
+observaciones no verificadas para consumidores que requieran datos
 verificados. No infieras esta excepción únicamente a partir del nombre de
-un proyecto o de la ausencia de una variable de entorno.
+un proyecto o de una variable de entorno faltante.
 
-Conserva la gravedad de las comprobaciones en cada adaptador: una
-advertencia sigue siendo una advertencia en la salud del proceso, la CLI
-y Console; cualquier dependencia realmente fallida sigue siendo un fallo.
-Documenta qué puede usar un operador ahora, qué evidencia falta y qué
-haría desaparecer la advertencia. Prueba ambas políticas mediante el
+Preserva la severidad de las comprobaciones en todos los adaptadores: una
+advertencia sigue siendo una advertencia en la salud del proceso, la CLI y
+Console; cualquier dependencia que realmente haya fallado sigue siendo un
+fallo. Documenta qué puede usar un operador en ese momento, qué evidencia
+falta y qué resolvería la advertencia. Prueba ambas políticas mediante el
 cargador de configuración real y el adaptador compartido de salud del
 proceso.
 
-## Rutas de sondas {#probe-routes}
+## Rutas de sonda {#probe-routes}
 
-Cuando `titan-health` se carga con su soporte para sondas HTTP, expone
-rutas que mapean a las tres señales (normalmente `/healthz`, `/readyz`,
-además de una variante JSON detallada). Los nombres de ruta exactos y
-los códigos de estado se configuran por proyecto; consulta
-`titan-health`.
+`@omnitron-dev/titan-health` **no** monta por sí mismo rutas HTTP
+`/healthz` o `/readyz` — expone el servicio Netron RPC `Health@1.0.0`
+(`live()`, `ready()`, `check()`, etc.). El transporte HTTP de Netron
+expone por separado un endpoint integrado `GET /health`. Para exponer
+sondas HTTP de Kubernetes en `/healthz` y `/readyz`, monta rutas HTTP
+propias del host que deleguen en `HealthService` (`healthService.live()`
+y `healthService.ready()`) y mapeen el estado a HTTP `200` / `503`.
 
-Para Kubernetes (ejemplo):
+Para Kubernetes (ejemplo una vez que tu host expone esas rutas):
 
 ```yaml
 livenessProbe:
@@ -187,7 +186,7 @@ readinessProbe:
   periodSeconds: 3
 ```
 
-## Apagado programático cuando no está saludable {#programmatic-shutdown-on-unhealthy}
+## Apagado programático en estado no saludable {#programmatic-shutdown-on-unhealthy}
 
 ```typescript
 const status = await app.health();   // aggregate IHealthStatus
@@ -200,24 +199,23 @@ if (status.status === 'unhealthy' && status.modules?.['database']?.status === 'u
 (`{ status, message?, modules?, details? }`); `app.checkHealth(name)`
 devuelve el estado de un único módulo. Ten en cuenta que `HealthCheck`
 (`'health:check'`) es un evento reservado que el kernel no emite por sí
-mismo: impulsa las comprobaciones de salud llamando a `app.health()`
-(por ejemplo, desde una sonda de disponibilidad o un intervalo), no
-suscribiéndote a él. Este patrón es poco frecuente —por lo general
-querrás que la sonda de disponibilidad gestione esto de forma
-transparente—, pero está disponible cuando lo necesitas.
+solo — ejecuta las comprobaciones de salud llamando a `app.health()`
+(por ejemplo, desde una sonda de preparación o un intervalo), y no
+suscribiéndote a él. Este patrón es poco frecuente — por lo general
+querrás que la sonda de preparación gestione esto de forma transparente —,
+pero está disponible cuando lo necesites.
 
 ## Antipatrones {#anti-patterns}
 
-- **Trabajo pesado en los indicadores.** Los indicadores se llaman con
-  frecuencia (cada pocos segundos para las sondas de disponibilidad).
-  Deben ser comprobaciones ligeras, no pruebas de integración
-  completas.
+- **Trabajo pesado en los indicadores.** Los indicadores se invocan con
+  frecuencia (cada pocos segundos para las sondas de preparación). Deben
+  ser comprobaciones ligeras, no pruebas de integración completas.
 - **Tratar cada dependencia como crítica.** La mayoría de las
-  dependencias deberían degradarse, no fallar. Que una caché esté caída
-  no significa que no puedas atender peticiones; significa que las
-  atiendes más lento.
-- **Ignorar la supervivencia.** Un proceso que ha entrado en bloqueo
-  mutuo (deadlock) pero sigue respondiendo a la sonda de supervivencia
-  no se reiniciará. La sonda de supervivencia debe ejercitar suficiente
-  parte de la ruta de petición como para detectar un bucle de eventos
-  bloqueado.
+  dependencias deben degradar el servicio, no provocar un fallo. Que una
+  caché esté caída no significa que no puedas atender solicitudes;
+  significa que las atiendes más lento.
+- **Ignorar la supervivencia (liveness).** Un proceso que ha entrado en
+  interbloqueo (deadlock) pero sigue respondiendo a la comprobación de
+  supervivencia no será reiniciado. La comprobación de supervivencia debe
+  ejercitar una parte suficiente de la ruta de solicitudes como para
+  detectar un bucle de eventos bloqueado.

@@ -25,7 +25,7 @@ distinct hook contracts:
 | Interface / Hook | Method | Owner | Fires when |
 | ---------------- | ------ | ----- | ---------- |
 | `OnInit` | `onInit()` / `initialize()` | Providers (`@Injectable` / `@Service`) | After the container resolves the provider (eager singletons run during `Application.create()`); before module `onStart` |
-| `IModule` (`OnStart`) | `onStart(app)` | `@Module` classes & `app.onStart()` | Sequentially in module dependency order during `app.start()` (`onRegister(app)` runs earlier during registration) |
+| `IModule` (`OnStart`) | `onStart(app)` | `@Module` classes & `app.onStart()` | Sequentially in module dependency order during `app.start()` (`onRegister(app)` runs during `app.start()` immediately before each module's `onStart(app)`) |
 | `OnDestroy` | `onDestroy()` / `dispose()` | Providers (`@Injectable` / `@Service`) | During `app.stop()` **before** module `onStop` / `onDestroy` (so providers drain while module-owned pools remain open) |
 | `IModule` (`OnStop`) | `onStop(app)` | `@Module` classes & `app.onStop()` | During `app.stop()` **after** provider disposal (`destroyInstances()`), sequentially in **reverse** module dependency order, followed by Netron stop and cleanup |
 
@@ -168,16 +168,20 @@ and module hooks execute sequentially (never racing sibling modules).
 
 ## Failure semantics {#failure-semantics}
 
-- **Failure in `onInit` or `onStart`** — startup is aborted. Modules
+- **Failure in `onInit` or `onStart`** — an eager singleton provider whose
+  `onInit` throws during `Application.create()`'s `eagerlyInitialize()` rejects
+  `Application.create()` immediately (whereas any remaining hooks swept by
+  `container.initialize()` at the end of `start()` catch and log errors without
+  aborting start). A failure in module or app `onStart` aborts startup: modules
   that already completed `onStart` are rolled back via their `onStop`
   in reverse order, the container is disposed, the app transitions to
   `Failed`, and `start()` rejects with the originating error (module
   failures are wrapped with the module name and the phase that failed).
-- **Failure in `onStop`** — shutdown continues. The failure is
-  logged with the failing provider's name; the next provider's
-  `onStop` runs. A failed `onStop` should not strand resources held
-  by other providers.
-- **Failure in `onDestroy`** — same as `onStop`. The phased
+- **Failure in `onStop`** — during graceful shutdown (the default), module
+  `onStop` failures are logged and shutdown continues so a failing module does
+  not strand resources held by other modules. Calling `app.stop({ graceful: false })`
+  (without `force: true`) rethrows module `onStop` errors.
+- **Failure in `onDestroy`** — same as graceful `onStop`. The phased
   shutdown has a hard timeout regardless; see
   [Shutdown](./shutdown.md).
 

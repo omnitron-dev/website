@@ -74,8 +74,7 @@ built-in observers ship in `nexus/lifecycle.ts`:
 | `PerformanceObserver`   | Track resolution timing                              |
 
 Attach resolution hooks directly on a live `Container` with
-`container.on(event, hook)` / `container.off(event, hook)` (or
-`container.addLifecycleHook(...)`):
+`container.on(event, hook)` / `container.off(event, hook)`:
 
 ```typescript
 import {

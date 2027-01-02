@@ -3,20 +3,19 @@ sidebar_position: 2
 id: "vi/titan/modules-system/dynamic-modules"
 slug: "/vi/docs/titan/modules-system/dynamic-modules"
 title: "Module động"
-description: "Các module nhận cấu hình — forRoot, forFeature, factory bất đồng bộ."
+description: "Các module nhận cấu hình — forRoot, forFeature, và các async factory."
 locale: "vi"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # Module động {#dynamic-modules}
 
-Module động là module được tạo ra bởi một hàm. Hãy dùng chúng khi
-các provider của module phụ thuộc vào cấu hình do bên gọi cung cấp.
+Module động (dynamic module) là một module được tạo ra bởi một hàm. Hãy sử dụng chúng khi các provider của module phụ thuộc vào cấu hình do bên gọi cung cấp.
 
 ## Cấu trúc {#the-shape}
 
-Một module động trả về bộ mô tả `DynamicModule`:
+Một module động trả về một descriptor `DynamicModule`:
 
 ```typescript
 import { type DynamicModule, Module } from '@omnitron-dev/titan';
@@ -37,23 +36,21 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` là một giá trị tại thời điểm chạy; decorator `@Module({})`
-tĩnh trên lớp chỉ tồn tại để lớp đó được nhận diện là một
-module.
+`DynamicModule` là một giá trị tại runtime; decorator tĩnh `@Module({})` trên class chỉ có tác dụng để class đó được nhận diện là một module.
 
 ## `forRoot` so với `forFeature` {#forroot-vs-forfeature}
 
-Một quy ước được tuân thủ rộng rãi:
+Một quy ước được áp dụng rộng rãi:
 
-- **`forRoot(options)`** — được gọi một lần cho mỗi ứng dụng, trong module gốc.
-  Cấu hình module ở phạm vi toàn cục.
-- **`forFeature(options)`** — được gọi nhiều lần. Trả về một phần cấu hình
-  dành riêng cho tính năng, giới hạn phạm vi trong module đang import.
+- **`forRoot(options)`** — được gọi một lần cho mỗi ứng dụng, trong root module. Cấu hình module ở phạm vi toàn cục.
+- **`forFeature(options)`** — được gọi nhiều lần. Trả về một phần cấu hình dành riêng cho tính năng, có phạm vi giới hạn trong module thực hiện import.
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -63,20 +60,18 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-Không phải module động nào cũng cần cả hai. Chỉ dùng `forRoot` là đủ cho hầu hết
-các trường hợp.
+Không phải module động nào cũng cần cả hai. Chỉ riêng `forRoot` là đã đủ cho hầu hết các trường hợp.
 
 ## Module động bất đồng bộ — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Sử dụng khi bản thân cấu hình đến từ các nguồn bất đồng bộ (dịch vụ
-cấu hình từ xa, trình quản lý secret, tệp cấu hình theo từng môi trường):
+Sử dụng khi bản thân cấu hình đến từ các nguồn bất đồng bộ (một dịch vụ cấu hình từ xa, trình quản lý secret, hoặc tệp cấu hình theo từng môi trường):
 
 ```typescript
 @Module({})
@@ -99,7 +94,7 @@ export class CacheModule {
 }
 ```
 
-Phía bên gọi:
+Ở phía bên gọi:
 
 ```typescript
 @Module({
@@ -117,14 +112,11 @@ Phía bên gọi:
 export class AppModule {}
 ```
 
-`useFactory` được gọi một lần trong quá trình khởi động (bootstrap) với các dependency
-`inject` đã được phân giải. Bất cứ giá trị nào nó trả về sẽ trở thành giá trị được gắn
-vào `CACHE_OPTIONS`.
+`useFactory` được gọi một lần trong quá trình khởi động (bootstrap) với các dependency trong `inject` đã được phân giải. Giá trị mà nó trả về sẽ trở thành giá trị được gắn cho `CACHE_OPTIONS`.
 
 ## Module toàn cục {#global-modules}
 
-Đặt `global: true` trên một `DynamicModule` giúp các phần được export của nó hiển thị
-với mọi module trong ứng dụng mà không cần khai báo `imports`:
+Việc thiết lập `global: true` trên một `DynamicModule` giúp các export của nó hiển thị với mọi module trong ứng dụng mà không cần `imports`:
 
 ```typescript
 return {
@@ -135,31 +127,30 @@ return {
 };
 ```
 
-Hãy sử dụng một cách tiết chế — module toàn cục dành cho hạ tầng của framework
-(`ConfigModule`, `LoggerModule`). Các module miền nghiệp vụ nên yêu cầu
-import tường minh.
+Hãy sử dụng có chừng mực — module toàn cục dành cho hạ tầng của framework (`ConfigModule`, `LoggerModule`). Các domain module nên yêu cầu import tường minh.
 
-## Kết hợp tùy chọn qua các lần gọi `forRoot` {#composing-options-across-forroot-calls}
+## Kết hợp tùy chọn giữa các lần gọi `forRoot` {#composing-options-across-forroot-calls}
 
-Một số module cần sự kết hợp (ví dụ: nhiều JWT secret, nhiều
-kết nối cơ sở dữ liệu). Mẫu thiết kế là gọi `forRoot` một lần, và `forFeature`
-nhiều lần:
+Một số module khai báo các tài nguyên có tên cùng nhau trong `forRoot` và gắn các phần dành riêng cho tính năng trong `forFeature`. Đối với `DatabaseModule`, nhiều kết nối có tên được khai báo trong `forRoot({ connections })` (các dialect được hỗ trợ gồm `'postgres'`, `'mysql'`, và `'sqlite'`), trong khi `forFeature([...])` đăng ký các class `@Repository` tương ứng với các kết nối đó:
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
-Cách triển khai thường như sau:
+Phần cài đặt thường hoạt động như sau:
 
-- `forRoot` đăng ký kết nối *mặc định* và sổ đăng ký
-  kết nối.
-- `forFeature` đăng ký một kết nối *bổ sung* vào sổ đăng ký
-  và cung cấp một service có phạm vi theo tính năng sử dụng kết nối đó.
+- `forRoot` đăng ký kết nối *mặc định* (cùng bất kỳ kết nối có tên nào) vào registry kết nối.
+- `forFeature` đăng ký một kết nối *bổ sung* vào registry và cung cấp một service có phạm vi theo tính năng sử dụng kết nối đó.
 
-## Tự xây dựng một module động {#authoring-a-dynamic-module}
+## Tự viết một module động {#authoring-a-dynamic-module}
 
 Một mẫu chuẩn mực:
 
@@ -219,24 +210,16 @@ export class MyService {
 }
 ```
 
-Mẫu này mở rộng tốt: mọi module hệ sinh thái trong `@omnitron-dev/titan-*`
-đều được xây dựng từ cùng một bộ khung này.
+Mẫu này có khả năng mở rộng tốt: mọi module hệ sinh thái trong `@omnitron-dev/titan-*` đều được xây dựng từ cùng một bộ khung này.
 
-> **Các helper cho provider và module an toàn kiểu:** `@omnitron-dev/titan/nexus` cũng
+> **Các helper an toàn kiểu dữ liệu cho provider và module:** `@omnitron-dev/titan/nexus` cũng
 > export `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
 > `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`,
 > `createAliasProvider`, và `ModuleBuilder` / `moduleBuilder` để xây dựng
-> các mảng provider và module động có kiểu chặt chẽ mà không cần viết mã lặp thủ công.
+> các mảng provider có kiểu dữ liệu chặt chẽ và các module động mà không cần viết mã lặp thủ công.
 
-## Các phản mẫu {#anti-patterns}
+## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Cấu hình trong hằng số cấp module.** Nếu module của bạn đọc
-  `process.env.X` tại thời điểm nạp tệp, bạn đã đánh mất khả năng cấu hình linh hoạt
-  mà module động mang lại. Hãy đọc cấu hình bên trong `forRoot` (để bên
-  gọi có thể ghi đè) hoặc thông qua `ConfigService`.
-- **Thay đổi options sau khi gọi `forRoot`.** Các tùy chọn trở thành một provider
-  `useValue`; chúng bị đóng băng tại thời điểm đăng ký. Để thay đổi cấu hình,
-  hãy sử dụng tính năng hot-reload của module [Cấu hình](../configuration/overview.md).
-- **Trộn lẫn ngữ nghĩa của `forRoot` và `forFeature`.** Nếu module của bạn
-  không cần cấu hình theo phạm vi tính năng, đừng tự tạo ra một
-  `forFeature` — điều đó chỉ làm tăng bề mặt API mà không mang lại lợi ích nào.
+- **Đặt cấu hình trong hằng số cấp module.** Nếu module của bạn đọc `process.env.X` tại thời điểm tải tệp, bạn sẽ đánh mất khả năng cấu hình linh hoạt mà module động mang lại. Hãy đọc cấu hình bên trong `forRoot` (để bên gọi có thể ghi đè) hoặc thông qua `ConfigService`.
+- **Thay đổi trực tiếp các tùy chọn sau khi gọi `forRoot`.** Các tùy chọn sẽ trở thành một provider `useValue`; chúng bị đóng băng tại thời điểm đăng ký. Để thay đổi cấu hình, hãy sử dụng tính năng hot-reload của module [Cấu hình](../configuration/overview.md).
+- **Trộn lẫn ngữ nghĩa giữa `forRoot` và `forFeature`.** Nếu module của bạn không cần cấu hình theo phạm vi tính năng, đừng tự tạo thêm `forFeature` — điều đó chỉ làm phình bề mặt API mà không mang lại lợi ích gì.

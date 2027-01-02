@@ -136,8 +136,9 @@ const remote = await container.resolveAsync(REMOTE);
 
 ### Config token — `createConfigToken<T>(name, { validate?, defaults? })` {#config-token--createconfigtokentname--validate-defaults-}
 
-A typed token specifically for configuration bundles. The
-`@omnitron-dev/titan/module/config` module uses these internally.
+A typed token specifically for configuration bundles, carrying optional
+`validate` and `defaults` metadata for consumers that read config token
+definitions.
 
 ### Stream token — `createStreamToken<T>(name)` {#stream-token--createstreamtokentname}
 
@@ -146,8 +147,10 @@ patterns where the provider yields data continuously.
 
 ### Scoped token — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
 
-Bake a default scope into the token; providers registered against it
-inherit the scope unless explicitly overridden.
+Attaches a `scope` metadata field to the token for documentation and
+inspection (`RegistrationService` does not enforce `token.scope`
+automatically — set `scope` on the provider definition, `@Injectable({ scope })`,
+or registration options to enforce a lifecycle scope).
 
 ## Class → token helper {#class--token-helper}
 

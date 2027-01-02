@@ -39,16 +39,20 @@ export async function loader(req) {
 // client-side root:
 function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
   const [client] = useState(() => {
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? new URL('/api', window.location.origin).href
+        : process.env.API_URL!;
     const c = new NetronReactClient({
-      url: new URL('/api', window.location.origin).href,
+      url: baseUrl,
       transport: 'http',
     });
-    c.hydrate(dehydratedState);    // populate cache from server
+    c.hydrate(dehydratedState);    // populate cache immediately for first render
     return c;
   });
 
   return (
-    <NetronProvider client={client}>
+    <NetronProvider client={client} dehydratedState={dehydratedState}>
       <Outlet />
     </NetronProvider>
   );
@@ -56,8 +60,11 @@ function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
 ```
 
 The server's `dehydrate()` returns a plain-object snapshot of
-the cache (synchronously — no `await`). The client's `hydrate()`
-method populates the fresh client's cache from that snapshot.
+the cache (synchronously — no `await`). Calling `client.hydrate(dehydratedState)`
+populates the cache before initial render, while passing `dehydratedState` to
+`<NetronProvider>` drives `useHydration().isHydrating` and guards hydration
+against query-scope resets (without the prop, `useHydration().isHydrating`
+stays `false`).
 
 ## Hydration semantics {#hydration-semantics}
 

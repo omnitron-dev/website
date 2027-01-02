@@ -3,35 +3,35 @@ sidebar_position: 3
 id: "pt-br/titan/logging/processors"
 slug: "/pt-br/docs/titan/logging/processors"
 title: "Processadores de Log"
-description: "O pipeline ILogProcessor (transformação / descarte, herdado por loggers filhos) e sua relação com o redact nativo do Pino."
+description: "O pipeline ILogProcessor (transformação / descarte, herdado por child loggers) e como ele se relaciona com o redact nativo do Pino."
 locale: "pt-br"
 canonicalId: "titan/logging/processors"
-canonicalSha256: "3786fea705daab24"
+canonicalSha256: "e57ce9fba9181bb2"
 ---
 
 # Processadores de Log {#log-processors}
 
-Leia isto primeiro: **processadores são um pipeline funcional no caminho crítico (hot path).**
-Cada `ILogProcessor` registrado é executado em todas as linhas de log — por meio do
-hook `logMethod` do Pino, que é herdado pelo logger raiz **e** por
-todos os loggers filhos. Cada processador **transforma** o registro
+Leia isto primeiro: **os processadores formam um pipeline funcional executado no hot path.**
+Todo `ILogProcessor` registrado é executado em cada linha de log — por meio
+do hook `logMethod` do Pino, que é herdado pelo logger raiz **e** por
+todos os child loggers. Cada processador **transforma** o registro
 (retorna o objeto modificado) ou **descarta** o log completamente (retorna
-`null`/`undefined`). A ocultação de dados tem dois caminhos funcionais: a opção
-nativa `redact` do Pino (recomendada para ocultação simples por caminho) e um
+`null`/`undefined`). A ocultação de dados (`redaction`) tem dois caminhos funcionais: a opção nativa
+`redact` do Pino (recomendada para ocultação simples por caminho) e um
 `RedactionProcessor` (para lógica arbitrária de transformação/descarte).
 
-## Como o pipeline funciona {#how-the-pipeline-runs}
+## Como o pipeline é executado {#how-the-pipeline-runs}
 
-`LoggerService` instala o pipeline como o hook `logMethod` do Pino quando
+O `LoggerService` instala o pipeline como o hook `logMethod` do Pino quando
 constrói o logger raiz
 (o hook `logMethod` em `LoggerService.initialize`,
 `packages/titan/src/modules/logger/logger.service.ts`). Como
-o hook reside no logger raiz, **todo logger filho o herda** — os
-processadores se aplicam em todos os lugares, não apenas na raiz.
+o hook fica no logger raiz, **todo child logger o herda** —
+os processadores se aplicam em toda parte, não apenas na raiz.
 
-Para cada chamada de log, o serviço constrói o registro que os processadores enxergam,
+Para cada chamada de log, o serviço constrói o registro que os processadores recebem,
 executa cada processador em ordem e, em seguida, descarta o log ou encaminha
-os campos (possivelmente transformados) de volta para o Pino
+os campos (possivelmente transformados) de volta ao Pino
 (`LoggerService.runProcessors`). O formato do registro é:
 
 ```typescript
@@ -47,16 +47,16 @@ os campos (possivelmente transformados) de volta para o Pino
 
 Após o pipeline, `level`/`time`/`msg` são removidos antes da chamada
 porque são **gerenciados pelo Pino** — o Pino reemite seus próprios valores
-(em `runProcessors`). Um `Error` no nível raiz é preservado como o
-objeto original para que o serializador de erros nativo do Pino continue sendo aplicado
+(em `runProcessors`). Um `Error` no nível superior é preservado como o
+objeto original para que o serializador nativo de erros do Pino continue sendo aplicado
 (também em `runProcessors`).
 
-**Caminho rápido.** Sem nenhum processador registrado, o hook é uma única
-verificação de tamanho e um repasse direto (o retorno antecipado `processors.length === 0` no hook), portanto o
-caso comum mantém a sobrecarga nativa do Pino — zero custo adicional.
+**Caminho rápido (fast path).** Sem processadores registrados, o hook faz apenas uma
+verificação de tamanho e repassa a chamada diretamente (o retorno antecipado `processors.length === 0` no hook), de modo que o
+caso comum mantém a sobrecarga nativa do Pino — custo adicional zero.
 
-**Registro dinâmico.** A lista de processadores é lida **por referência a
-cada log**, de modo que `LoggerService.addProcessor()` após a inicialização entra em vigor
+**Registro dinâmico.** A lista de processadores é lida **por referência em
+cada log**, portanto `LoggerService.addProcessor()` após a inicialização entra em vigor
 na próxima linha de log (`LoggerService.addProcessor`, com a lista consumida dentro de
 `runProcessors`). Você também pode registrar na inicialização via
 `LoggerModule.forRoot({ processors })`.
@@ -91,10 +91,10 @@ interface ILogProcessor {
 }
 ```
 
-Um processador é um único método `process(log)` que retorna um
+Um processador consiste em um único método `process(log)` que retorna um
 objeto de log transformado, ou `null`/`undefined` para descartar o registro
 (a interface `ILogProcessor` em `logger.types.ts`). Os processadores são executados na ordem de registro; o
-primeiro que retornar `null`/`undefined` interrompe o restante e
+primeiro a retornar `null`/`undefined` interrompe os demais e
 não emite nada (`runProcessors`).
 
 ## Ocultação de dados {#redaction}
@@ -103,17 +103,17 @@ A ocultação de dados tem dois caminhos funcionais — escolha conforme a neces
 
 - **Opção `redact` (recomendada para ocultação simples por caminho).** A
   própria ocultação do Pino, configurada na opção do módulo, é executada dentro da
-  serialização do Pino no caminho crítico. Ela é otimizada pelo Pino e oferece suporte a
+  serialização do Pino no hot path. Ela é otimizada para o Pino e oferece suporte a
   curingas `*` e notação de colchetes. Veja abaixo.
 - **Um processador (para lógica arbitrária de transformação/descarte).** Use o
   pipeline `ILogProcessor` quando precisar de ocultação condicional,
   lógica entre campos, valores computados ou descarte. O
-  `RedactionProcessor` integrado (abaixo) cobre o caso simples.
+  `RedactionProcessor` incluído (abaixo) cobre o caso simples.
 
 ### `redact` (nativo do Pino) {#redact-pino-native}
 
-Defina a opção de módulo `redact`. `LoggerService` a encaminha diretamente para o
-Pino ao construir o logger raiz (`redact` em `LoggerService.initialize`):
+Defina a opção de módulo `redact`. O `LoggerService` a encaminha diretamente ao
+Pino quando constrói o logger raiz (`redact` em `LoggerService.initialize`):
 
 ```typescript
 LoggerModule.forRoot({
@@ -123,33 +123,34 @@ LoggerModule.forRoot({
 
 Esta é a própria ocultação do Pino, portanto:
 
-- Ela usa a **sintaxe de caminhos do Pino**, incluindo curingas `*` e notação de
-  colchetes (`headers["x-api-key"]`).
-- Os valores correspondentes são substituídos por `[Redacted]` por padrão; o Pino também
-  oferece suporte à censura para um valor personalizado ou à remoção completa de chaves por meio
-  da forma de objeto (`{ paths, censor, remove }`).
-- Ela é executada dentro da serialização do Pino, no caminho crítico real, para
-  cada linha de log — incluindo loggers filhos.
+- Ela usa a **sintaxe de caminhos do Pino**, incluindo curingas `*` e notação
+  de colchetes (`headers["x-api-key"]`).
+- Os valores correspondentes são substituídos por `[Redacted]` por padrão. Em
+  `ILoggerModuleOptions`, `redact` é tipado como `string[]` — use um
+  `ILogProcessor` personalizado se precisar de censura personalizada ou remoção de chaves (passar o formato de objeto
+  `{ paths, censor, remove }` do Pino exige uma conversão de tipo explícita).
+- Ela é executada dentro da serialização do Pino, no próprio hot path, para
+  cada linha de log — incluindo child loggers.
 
 Você também pode fornecer a lista por meio do `ConfigService` sob a
-chave `logger.redact`, que `LoggerService` lê na inicialização
-(em `LoggerService.getConfiguration`). **Defina a lista por aplicação** — o Titan não oculta
+chave `logger.redact`, que o `LoggerService` lê na inicialização
+(em `LoggerService.getConfiguration`). **Defina a lista por aplicativo** — o Titan não oculta
 nada por padrão (`redact: config.redact || []` em
 `LoggerService.initialize`), porque o que conta como dado sensível é
 específico de cada projeto.
 
-> **A ocultação de dados é defesa em profundidade, não um controle primário.** Ela captura
+> **A ocultação é uma camada de defesa em profundidade, não um controle primário.** Ela captura
 > um campo que passe despercebido; não é uma licença para registrar segredos em logs.
-> Não coloque credenciais em uma chamada de log em primeiro lugar.
+> Antes de tudo, não coloque credenciais em uma chamada de log.
 
 ### `RedactionProcessor` {#redactionprocessor}
 
 `RedactionProcessor` é exportado e implementa `ILogProcessor`. Seu
 construtor recebe um `string[]` **posicional** de caminhos separados por ponto (não um
 objeto de opções), e `process()` percorre cada caminho e substitui a
-folha correspondente pela string literal `'[REDACTED]'`. Os caminhos são apenas segmentos
-literais separados por ponto — **sem suporte ao curinga `*`** nesta classe
-(fonte: `RedactionProcessor` em `logger.module.ts`):
+folha correspondente pela string literal `'[REDACTED]'`. Os caminhos são apenas
+segmentos literais separados por ponto — **sem suporte a curingas `*`** nesta classe
+(código-fonte: `RedactionProcessor` em `logger.module.ts`):
 
 ```typescript
 import { RedactionProcessor } from '@omnitron-dev/titan/module/logger';
@@ -161,41 +162,41 @@ p.process({ password: 'hunter2' }); // → { password: '[REDACTED]' }
 LoggerModule.forRoot({ processors: [p] });
 ```
 
-Registrado via `forRoot({ processors })`, ele **realmente** oculta os seus logs —
-é executado no caminho crítico como qualquer processador. Prefira a opção `redact`
-do Pino para ocultação simples por caminho (ela é otimizada pelo Pino e oferece suporte a
+Registrado via `forRoot({ processors })`, ele **realmente** oculta seus logs —
+ele é executado no hot path como qualquer processador. Prefira a opção `redact` do Pino
+para ocultação simples por caminho (ela é otimizada para o Pino e oferece suporte a
 curingas / censura personalizada); recorra ao processador quando precisar do
 poder extra do pipeline de processadores (lógica condicional, descarte).
 
-## Outros mecanismos de modelagem {#other-shaping-mechanisms}
+## Outros mecanismos de formatação {#other-shaping-mechanisms}
 
 - **Para enriquecer** cada linha com campos estáticos, você também pode usar `base`
   (`forRoot({ base: { region, version } })`) ou `setContext(...)`,
-  ambos fluindo para os bindings do Pino — com menos cerimônia do que um
+  ambos fluindo para os bindings do Pino — com menos cerimônia que um
   processador quando o campo é constante.
-- **Para adicionar contexto por requisição** (ID de rastreamento, ID de usuário), vincule um **logger
-  filho** — veja [Loggers Filhos](./child-loggers.md). Essa é a forma
-  idiomática de anexar campos por escopo.
+- **Para adicionar contexto por requisição** (trace ID, user ID), vincule um **child
+  logger** — veja [Child Loggers](./child-loggers.md). Esta é a
+  forma idiomática de anexar campos por escopo.
 - **Para filtrar por nível**, defina o nível (`forRoot({ level })` ou
   `setLevel`); o Pino descarta registros abaixo do limite antes de serializar —
-  mais barato do que um processador de descarte para um corte puro por nível.
+  mais barato que um processador de descarte para um corte puro por nível.
 
-## Saída formatada {#pretty-output}
+## Saída legível {#pretty-output}
 
-Uma saída legível para desenvolvimento é responsabilidade do Pino, não de um processador. Veja
-[Visão Geral de Logging](./overview.md) para saber como o módulo lida com a formatação amigável
-(via pino-pretty) e como a escolha entre JSON e saída formatada é feita.
+Uma saída legível para humanos em desenvolvimento é responsabilidade do Pino, não de um processador. Veja
+[Visão geral de Logging](./overview.md) para saber como o módulo lida com pretty-print
+(via pino-pretty) e como a escolha entre JSON e pretty é feita.
 
 ## Antipadrões {#anti-patterns}
 
 - **Um processador de descarte onde um corte por nível resolveria.** Para suprimir um
   nível inteiro, defina `level` — o Pino descarta registros abaixo do limite antes de
   serializar, o que é mais barato do que executar um processador que retorna `null`.
-- **Trabalho pesado em `process()`.** Ele é executado em toda linha de log (após o
-  filtro de nível). Mantenha-o leve; delegue o envio custoso para um
-  [transporte](./transports.md), que é executado fora do caminho crítico.
-- **Ocultação como a única barreira de privacidade.** Ela é defesa em profundidade.
-  Não registre segredos para começar.
+- **Trabalho pesado em `process()`.** Ele é executado em cada linha de log (após o
+  filtro de nível). Mantenha-o leve; delegue envios custosos para um
+  [transporte](./transports.md), que é executado fora do hot path.
+- **Ocultação como única proteção de privacidade.** Ela é uma defesa em profundidade.
+  Não registre segredos desde o início.
 - **Um processador para um campo constante.** Um valor estático pertence a
-  `base` ou `setContext`; um valor por escopo pertence a um logger filho,
+  `base` ou `setContext`; um valor por escopo pertence a um child logger,
   não a uma transformação global.

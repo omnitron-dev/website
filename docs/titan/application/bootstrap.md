@@ -103,8 +103,12 @@ What happens, in order:
 
 1. **State transition** — `Created → Starting`. The lifecycle state
    machine takes over.
-2. **`onInit` phase (providers)** — every provider that implements `OnInit`
-   (or has a `@PostConstruct` method) runs in **dependency order**.
+2. **`onInit` phase (providers)** — eager singleton providers already ran
+   fail-fast `onInit` / `@PostConstruct` in **dependency order** during
+   `Application.create()`'s `eagerlyInitialize()`; at the end of `start()`,
+   `container.initialize()` sweeps any remaining uninitialized hooks
+   concurrently via `Promise.all` (catching and logging hook errors without
+   aborting start).
 3. **`onStart` phase (modules & app hooks)** — every registered `@Module`
    class implementing `onStart(app)` runs in module dependency order, followed
    by `app.onStart()` callbacks. (Nexus DI does **not** call `onStart()` on
@@ -115,16 +119,15 @@ What happens, in order:
 After `start` resolves, providers have run `onInit` and modules have run
 `onStart`. The application is **live**.
 
-> **Implementation note.** The phases above are the *contract* the
-> framework guarantees, not a literal 1:1 of the call order inside
-> `_doStart`. In practice the Nexus container fires most provider
-> `onInit` / `@PostConstruct` hooks during the eager singleton
-> initialisation that runs inside `Application.create` (and a final
-> `container.initialize()` sweep at the tail of `start`), while module
-> `onStart` hooks run during `start`. What you can rely on: a provider's
-> `onInit` completes before its own `onStart`, and both respect
-> dependency order. Don't depend on the absolute wall-clock interleaving
-> of unrelated providers' phases.
+> **Implementation note.** Fail-fast, dependency-ordered provider `onInit` /
+> `@PostConstruct` runs during `Application.create()`'s `eagerlyInitialize()`,
+> whereas the `container.initialize()` sweep at the tail of `start()` invokes
+> any remaining uninitialized hooks concurrently via `Promise.all` and logs
+> errors without aborting start. Module `onStart(app)` hooks run sequentially
+> in dependency order during `start()`. What you can rely on: eager
+> singletons complete `onInit` in dependency order before any module `onStart`
+> runs. Don't depend on the absolute wall-clock interleaving of unrelated
+> providers' phases.
 
 A failure in any phase aborts the start, rolls back modules that
 reached `onStart` (in reverse order) via their `onStop`, disposes the
@@ -153,7 +156,7 @@ import { createAndStartApp } from '@omnitron-dev/titan';
 const app = await createAndStartApp({
   name:    'my-app',
   version: '1.0.0',
-  modules: [AppModule],
+  modules: [new AppModule()], // IModule instances; for @Module classes/dynamic modules use Application.create({ modules: [AppModule] })
 });
 ```
 
@@ -168,9 +171,12 @@ createAndStartApp(options?: {
 }): Promise<IApplication>;
 ```
 
-The function calls `createApp(...)`, registers any modules in the
-list via `app.use()`, then awaits `app.start()`. Use when you don't
-need the intermediate `Created` state.
+The function calls `createApp(...)`, registers each `IModule` instance in the
+list via `app.use()`, then awaits `app.start()`. Pass instantiated `IModule`
+objects here (not class constructors); for `@Module`-decorated classes or
+dynamic modules (`forRoot()`), use `Application.create({ modules: [AppModule] })`
+followed by `await app.start()`. Use `createAndStartApp` when you have `IModule`
+instances and don't need the intermediate `Created` state.
 
 ### `titan()` — the simplest entry point {#titan--the-simplest-entry-point}
 
@@ -184,7 +190,7 @@ import titan from '@omnitron-dev/titan/application';
 // Either a module…
 const app = await titan(AppModule);
 
-// …or a bare config, which builds the module for you:
+// …or shortcut options (normalizes port/redis/db and starts with modules: [] and autoDiscovery: true):
 const appFromConfig = await titan({ port: 3000, redis: 'localhost:6379' });
 ```
 

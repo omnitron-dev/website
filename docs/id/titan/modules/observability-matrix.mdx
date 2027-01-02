@@ -3,42 +3,42 @@ sidebar_position: 6
 id: "id/titan/modules/observability-matrix"
 slug: "/id/docs/titan/modules/observability-matrix"
 title: "Matriks observabilitas"
-description: "Apa yang dicatat oleh setiap modul, dipancarkan sebagai event, dan ditulis sebagai metrik."
+description: "Apa yang dicatat di log, dipicu sebagai event, dan ditulis sebagai metrik oleh setiap modul."
 locale: "id"
 canonicalId: "titan/modules/observability-matrix"
-canonicalSha256: "2e47804d1a381bf3"
+canonicalSha256: "e835b2cdf280b483"
 ---
 
 # Matriks observabilitas {#observability-matrix}
 
 Referensi ini membedakan nilai yang dapat dibaca oleh pemanggil, event dari
-objek tertentu, dan integrasi yang harus dipasang oleh kode aplikasi. Metode
-`getStats` bukanlah eksportir `titan-metrics` otomatis, dan indikator health
-yang diekspor tidak didaftarkan secara otomatis oleh modul lain.
+objek tertentu, dan integrasi yang harus dipasang oleh kode aplikasi. Sebuah
+metode `getStats` bukanlah pengekspor `titan-metrics` otomatis, dan indikator
+kesehatan yang diekspor tidak otomatis didaftarkan oleh modul lain.
 
 ## Sekilas {#at-a-glance}
 
 | Paket | Baca/amati | Batas integrasi |
 | --- | --- | --- |
-| `titan-auth` | Hasil/error verifikasi JWT, `getCacheStats()` | Tidak ada eksportir metrik otomatis |
-| `titan-cache` | Statistik per-cache/global dan event cache; kelas helper health | Daftarkan/hubungkan secara eksplisit |
+| `titan-auth` | Hasil/galat verifikasi JWT, `getCacheStats()` | Tidak ada pengekspor metrik otomatis |
+| `titan-cache` | Statistik per-cache/global dan event cache; kelas pembantu kesehatan | Daftarkan/jembatani secara eksplisit |
 | `titan-database` | Kegagalan koneksi/kueri dan instrumentasi yang dikonfigurasi | Mengekspor `DatabaseHealthIndicator` (`DATABASE_HEALTH_INDICATOR`) miliknya sendiri selain milik `titan-health`; daftarkan secara eksplisit ke `HealthService` |
-| `titan-discovery` | Event discovery dan log heartbeat/pendaftaran | Pub/sub harus diaktifkan; startup integrasi dapat gagal secara independen |
-| `titan-events` | `getStatistics()`, riwayat emitter yang dikonfigurasi | Observasi dalam proses (in-process) |
-| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Berbasis pull; tidak ada event perubahan health atau listener HTTP |
-| `titan-lock` | Hasil acquire/renew/release, log FailureTracker | Tidak ada eksportir metrik atau hook siklus hidup release-all |
-| `titan-lumen` | Hasil dan error layanan dokumen yang dipublikasikan | Host memiliki telemetri operasional |
-| `titan-mailer` | Hasil pengiriman, status/health outbox, observer pengiriman | Penerimaan SMTP bukanlah pengiriman ke kotak masuk (inbox) |
-| `titan-metrics` | Riwayat/snapshot, teks registry, status penyimpanan | Pencatatan bisnis/RPC dan penyambungan SQL secara eksplisit |
-| `titan-notifications` | Hasil pengiriman, diagnostik transport, indikator health yang disediakan | Kontrak producer/channel/event-worker yang berbeda |
-| `titan-pm` | Event manager, supervisor, dan pool; metrik proses | Berlangganan ke objek yang memancarkan event |
-| `titan-ratelimit` | Hasil pemeriksaan, `getStats()`, statistik tier | Tidak ada dasbor/eksportir otomatis |
-| `titan-redis` | State koneksi terkelola dan error | Indikator health memerlukan klien yang diteruskan |
-| `titan-scheduler` | Event registry dan `getMetrics()` | Aplikasi menjembatani ke penyimpanan eksternal |
-| `titan-storage` | Hasil/error per-operasi dan `getStorageInfo()` | Pembacaan penggunaan bukanlah kuota atomik |
-| `titan-telemetry-relay` | `stats()` termasuk penghitung error pengiriman dan kehilangan data | Tidak ada sink eksternal bawaan atau langganan modul otomatis |
+| `titan-discovery` | Event discovery dan log heartbeat/registrasi | Pub/sub harus diaktifkan; startup integrasi dapat gagal secara independen |
+| `titan-events` | `getStatistics()`, riwayat emitter yang dikonfigurasi | Observasi in-process |
+| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Berbasis pull; tidak ada event perubahan kesehatan atau listener HTTP |
+| `titan-lock` | Hasil acquire/renew/release, log FailureTracker | Tidak ada pengekspor metrik atau hook siklus hidup release-all |
+| `titan-lumen` | Hasil dan galat layanan dokumen yang dipublikasikan | Host memiliki telemetri operasional |
+| `titan-mailer` | Hasil pengiriman, status/kesehatan outbox, pengamat pengiriman | Penerimaan SMTP bukanlah pengiriman ke kotak masuk |
+| `titan-metrics` | Riwayat/snapshot, teks registri, status penyimpanan | Pencatatan bisnis/RPC dan penghubungan SQL secara eksplisit |
+| `titan-notifications` | Hasil pengiriman, diagnostik transport, indikator kesehatan yang disediakan | Kontrak produser/kanal/event-worker yang terpisah |
+| `titan-pm` | Event manajer, supervisor, dan pool; metrik proses | Berlangganan ke objek yang memancarkan event tersebut |
+| `titan-ratelimit` | Hasil pemeriksaan, `getStats()`, statistik tier | Tidak ada dasbor/pengekspor otomatis |
+| `titan-redis` | Status dan galat koneksi terkelola | Indikator kesehatan memerlukan klien yang diteruskan |
+| `titan-scheduler` | Event registri dan `getMetrics()` | Aplikasi menjembatani ke penyimpanan eksternal |
+| `titan-storage` | Hasil/galat per operasi dan `getStorageInfo()` | Pembacaan penggunaan bukanlah kuota atomik |
+| `titan-telemetry-relay` | `stats()` termasuk penghitung galat pengiriman dan kehilangan | Tidak ada sink eksternal bawaan atau langganan modul otomatis |
 
-Config mengekspos `onChange`; Logger mengekspos catatan terstruktur, health
+Config mengekspos `onChange`; Logger mengekspos catatan terstruktur, kesehatan
 sink, dan status flush. Sinyal-sinyal ini memiliki kepemilikan dan persistensi
 yang terpisah.
 
@@ -47,10 +47,10 @@ yang terpisah.
 ### `titan-pm` — observasi proses {#titan-pm--the-most-chatty-module}
 
 `ProcessManager` memancarkan event siklus hidup proses seperti `process:crash`.
-`ProcessSupervisor` dan pool memiliki emitter masing-masing; event child/pool
-mereka tidak semuanya diteruskan melalui manager. Berlanggananlah ke objek yang
+`ProcessSupervisor` dan pool memiliki emitter masing-masing; tidak semua event
+child/pool mereka diteruskan melalui manajer. Berlanggananlah pada objek yang
 dikembalikan oleh API yang Anda gunakan. `ProcessManager.getMetrics(processId)`
-meminta pembacaan proses ke proxy worker dan dapat mengembalikan null.
+meminta pembacaan proses dari proxy worker dan dapat mengembalikan null.
 
 ```typescript
 pm.on('process:crash', (info, error) => {
@@ -58,176 +58,178 @@ pm.on('process:crash', (info, error) => {
 });
 ```
 
-Event health, responsivitas worker, dan penyelesaian suatu request tertentu
-adalah observasi yang berbeda. Lihat [PM](./pm.mdx) untuk supervisi dan admisi
-pool.
+Event kesehatan, responsivitas worker, dan penyelesaian suatu permintaan tertentu
+merupakan observasi yang berbeda. Lihat [PM](./pm.mdx) untuk pengawasan dan
+admisi pool.
 
 ### `titan-notifications` {#titan-notifications}
 
-`NOTIFICATIONS_EVENTS` menamai topik siklus hidup pada `EventsService`
-opsional. Topik transport yang dikonsumsi oleh `@OnNotification` adalah kanal
-yang berbeda. Host harus mendaftarkan handler yang didekorasi; metadata saja
-tidak membuat langganan.
+`NOTIFICATIONS_EVENTS` menamai topik siklus hidup pada `EventsService` opsional.
+Topik transport yang dikonsumsi oleh `@OnNotification` adalah kanal yang
+berbeda. Host harus mendaftarkan handler yang didekorasi; metadata saja tidak
+membuat langganan.
 
-Resolve `NOTIFICATIONS_HEALTH` dan daftarkan indikator tersebut secara eksplisit
-ke `HealthService`. Indikator ini mencakup kegagalan transport dan observer.
-Status pengiriman, status per-kanal, persistensi database, dan pengiriman ke
-penerima adalah batas yang berbeda. Penanganan poison-message oleh event
-worker mandiri tidak sama dengan DLQ milik Rotif. Lihat
+Resolve `NOTIFICATIONS_HEALTH` dan daftarkan indikator tersebut secara
+eksplisit ke `HealthService`. Indikator ini mencakup kegagalan transport dan
+pengamat. Status pengiriman, status per kanal, persistensi basis data, dan
+pengiriman ke penerima merupakan batas yang berbeda. Penanganan poison-message
+pada event worker mandiri tidak sama dengan DLQ milik Rotif. Lihat
 [notifikasi](./notifications.mdx).
 
 ### `titan-discovery` {#titan-discovery}
 
-Layanan ini mencatat pendaftaran, kegagalan heartbeat, dan shutdown. Dengan
-pub/sub diaktifkan, layanan memancarkan `discovery:event` untuk event registry
-yang diterima. Secara default, pub/sub dinonaktifkan. Heartbeat yang berhenti dan
-TTL Redis mengatur kedaluwarsa (staleness) registry; ini bukanlah probe health
-dari handler aplikasi.
+Layanan ini mencatat registrasi, kegagalan heartbeat, dan shutdown. Dengan
+pub/sub yang diaktifkan, layanan ini memancarkan `discovery:event` untuk event
+registri yang diterima. Secara default pub/sub dinonaktifkan. Heartbeat yang
+terhenti dan Redis TTL mengatur keusangan registri; hal ini bukanlah probe
+kesehatan untuk handler aplikasi.
 
-Modul mencoba integrasi Netron secara terpisah dan tetap dapat berjalan ketika
-inisialisasi tersebut gagal. Periksa jalur discovery dan Netron secara
+Modul ini mencoba integrasi Netron secara terpisah dan tetap dapat melanjutkan
+ketika inisialisasi tersebut gagal. Periksa jalur discovery dan Netron secara
 independen.
 
 ### `titan-events` {#titan-events}
 
 `EventsService.getStatistics(event?)` melaporkan jumlah event dalam memori dan
 observasi handler. Ketika riwayat emitter diaktifkan, `getHistory` dan
-`replayEvents` beroperasi pada memori yang disimpan emitter tersebut.
-`EventHistoryService` adalah layanan tambahan yang diekspor; keberadaannya
-tidak membuat riwayat menjadi persisten (durable). Lakukan `await` pada
-pemancaran asinkron untuk mengamati penolakan handler. Efek aplikasi yang sudah
-di-commit tidak di-rollback oleh handler yang gagal.
+`replayEvents` beroperasi pada memori yang disimpan oleh emitter tersebut.
+`EventHistoryService` adalah layanan tambahan yang diekspor; keberadaannya tidak
+menjadikan riwayat bersifat persisten. Lakukan await pada pemancaran asinkron
+untuk mengamati penolakan handler. Efek aplikasi yang sudah di-commit tidak
+di-rollback oleh handler yang gagal.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.getMetrics()` membaca metrik scheduler jika tersedia.
-Registry memublikasikan event scheduler/job; startup mencatat jumlah job yang
-ditemukan. Tidak ada satu pun dari ini yang secara otomatis menulis ke
+`SchedulerService.getMetrics()` membaca metrik scheduler jika tersedia. Registri
+memublikasikan event scheduler/job; saat startup, jumlah job yang ditemukan
+dicatat di log. Tidak ada satu pun dari ini yang secara otomatis menulis ke
 `titan-metrics`.
 
-Amati bahwa job yang diharapkan telah terdaftar, bahwa eksekusi terjadwal
-berjalan, dan bahwa efek bisnisnya telah di-commit. Observasi tersebut tidak
-dapat disimpulkan hanya dari scheduler yang berjalan atau lock Redis.
+Amati bahwa job yang diharapkan telah terdaftar, eksekusi terjadwal berjalan,
+dan efek bisnisnya telah di-commit. Observasi tersebut tidak dapat disimpulkan
+hanya dari scheduler yang berjalan atau kunci Redis semata.
 
 ### `titan-cache` {#titan-cache}
 
-Baca `cache.getStats()` atau `CacheService.getGlobalStats()` dan berlangganan
+Baca `cache.getStats()` atau `CacheService.getGlobalStats()` dan berlanggananlah
 melalui `CacheService.on(...)` ke event cache yang diteruskannya. Statistik
-bersifat lokal terhadap proses. L2 miss dapat berarti data tidak ada atau
+bersifat lokal terhadap proses. Cache miss L2 dapat berarti data tidak ada atau
 kegagalan backend; beberapa operasi L2 menangkap kegagalan tersebut. Jangan
 menafsirkan hit rate sebagai ketersediaan backend.
 
 Paket ini mengekspor `CacheHealthIndicator` dan
-`MultiTierCacheHealthIndicator`. Sambungkan helper yang dipilih secara
+`MultiTierCacheHealthIndicator`. Hubungkan pembantu yang dipilih secara
 eksplisit; mengimpor modul cache dan health tidak melakukan pendaftaran
 tersebut.
 
 ### `titan-lock` {#titan-lock}
 
 Layanan ini menggunakan `FailureTracker` milik Titan untuk melaporkan kegagalan
-Redis yang berulang dan pemulihannya alih-alih mencatat setiap error yang sama.
-Acquire mengembalikan ID pemilik atau tanpa lease; pemanggil juga harus
-menangani kegagalan pembaruan (renewal)/pelepasan (release). Ini adalah
-pembacaan koordinasi, bukan bukti bahwa efek eksternal terjadi satu kali. Tidak
-ada eksportir metrik yang terpasang.
+Redis yang berulang dan pemulihannya, alih-alih mencatat setiap galat yang
+identik. Operasi acquire mengembalikan ID pemilik atau tanpa lease; pemanggil
+juga harus menangani kegagalan pembaruan (renewal) atau pelepasan (release).
+Ini adalah pembacaan koordinasi, bukan bukti bahwa efek eksternal hanya terjadi
+sekali. Tidak ada pengekspor metrik yang terpasang.
 
 ### `titan-database` {#titan-database}
 
-Kegagalan kueri merambat melalui API database. Logging dan instrumentasi
-kueri/transaksi bergantung pada konfigurasi manager dan jalur yang dipilih.
-Baik `titan-database` (melalui `DatabaseHealthIndicator` /
-`DATABASE_HEALTH_INDICATOR`, yang terdaftar sebagai provider singleton) maupun
-`titan-health` mengekspor `DatabaseHealthIndicator`, tetapi tidak ada yang
-mendaftar otomatis ke `HealthService` — sambungkan indikator secara eksplisit
-dengan koneksi Anda.
+Kegagalan kueri merambat melalui API basis data. Pencatatan log dan
+instrumentasi kueri/transaksi bergantung pada konfigurasi manajer dan jalur
+yang dipilih. Baik `titan-database` (melalui `DatabaseHealthIndicator` /
+`DATABASE_HEALTH_INDICATOR`, yang didaftarkan sebagai provider singleton)
+maupun `titan-health` sama-sama mengekspor `DatabaseHealthIndicator`, tetapi
+keduanya tidak otomatis mendaftarkan diri ke `HealthService` — hubungkan
+indikator tersebut secara eksplisit dengan koneksi Anda.
 
 Pemeriksaan konektivitas yang berhasil tidak membuktikan kesiapan skema, hasil
-migrasi, atau hasil persisten (durable) dari transaksi bisnis. Gunakan API
-kesiapan database dan transaksi untuk pemeriksaannya masing-masing.
+migrasi, atau hasil transaksi bisnis yang persisten. Gunakan API kesiapan
+basis data dan API transaksi untuk masing-masing pemeriksaan tersebut.
 
 ### `titan-redis` {#titan-redis}
 
-Manager melaporkan koneksi/rekoneksi/error melalui logger yang dikonfigurasi.
+Manajer melaporkan koneksi/rekoneksi/galat melalui logger yang dikonfigurasi.
 Gunakan `RedisHealthIndicator` dengan klien yang dipilih untuk pemeriksaan
 sesuai permintaan (on-demand). Kesiapan koneksi tidak membuktikan bahwa suatu
-notifikasi telah dirutekan, stream menyimpannya, atau lock masih dimiliki. Amati
-operasi modul yang menggunakannya.
+notifikasi telah dirutekan, stream menyimpannya, atau sebuah kunci masih
+dimiliki. Amati operasi dari modul yang menggunakannya.
 
 ### `titan-auth` {#titan-auth}
 
-`JWTService.getCacheStats()` mengekspos pembacaan cache verifikasi. Error
-verifikasi dan inisialisasi kunci/JWKS dapat dicatat melalui logger yang
-dikonfigurasi. Cache bersifat lokal dan tidak ada eksportir metrik yang
-terpasang. Eviksi/kedaluwarsa cache bukanlah pencabutan token; pemeriksaan
-otoritas sesi adalah jalur yang terpisah.
+`JWTService.getCacheStats()` mengekspos pembacaan cache verifikasi. Galat
+verifikasi dan inisialisasi key/JWKS dapat dicatat melalui logger yang
+dikonfigurasi. Cache bersifat lokal dan tidak ada pengekspor metrik yang
+terpasang. Pengeluaran/kedaluwarsa cache bukanlah pencabutan token; pemeriksaan
+otoritas sesi merupakan jalur yang terpisah.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 `RateLimitService.getStats()` dan statistik tier mengekspos pemeriksaan lokal,
-jumlah yang diizinkan, dan jumlah yang ditolak. Hasil pemeriksaan membawa
-informasi jatah (allowance) dan coba ulang/reset. Penyimpanan Redis melaporkan
-error koneksi melalui logger-nya, tetapi ini bukanlah aliran log per-penolakan
-yang dijamin atau integrasi metrik otomatis.
+serta jumlah permintaan yang diizinkan dan ditolak. Hasil pemeriksaan membawa
+informasi jatah dan coba-ulang/reset. Penyimpanan Redis melaporkan galat
+koneksi melalui logger-nya, namun ini bukanlah aliran log per penolakan yang
+dijamin atau integrasi metrik otomatis.
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-metrics</span>
 
 `MetricsService.getStorageStatus()` melaporkan ketahanan (durability), sampel/byte
-antrean, penulisan yang selesai, kegagalan coba ulang, kehilangan yang diketahui,
-serta error retensi/callback. Error latar belakang juga mencapai `onError`;
-kegagalan penulisan/flush eksplisit akan ditolak (reject). Omnitron mencatat
-kegagalan terstruktur yang dibatasi laju (rate-limited) dan mengekspos pembacaan
-yang sama melalui health daemon, CLI, dan Console. Flush normal yang berhasil
-tetap senyap.
+antrean, penulisan yang selesai, kegagalan coba-ulang, kehilangan yang diketahui,
+serta galat retensi/callback. Galat latar belakang juga mencapai `onError`;
+kegagalan tulis/flush eksplisit akan melakukan reject. Omnitron mencatat
+kegagalan terstruktur dengan pembatasan laju (rate-limited) dan mengekspos
+pembacaan yang sama melalui kesehatan daemon, CLI, dan Console. Flush normal
+yang berhasil tetap tenang (tidak mencatat log).
 
 Kolektor proses (`collection: { process: true }`) mencatat, untuk proses daemon
 itu sendiri: `heap_used_bytes`, `heap_total_bytes`, `rss_bytes`,
-`external_bytes`, `cpu_percent`, `uptime_seconds`. Kolektor child/orkestrator
+`external_bytes`, `cpu_percent`, `uptime_seconds`. Kolektor child/orchestrator
 (`system: true`) juga mencatat `memory_bytes`, `rpc_requests_total`,
-`rpc_errors_total`, dan `app_status` per aplikasi yang disupervisi. Event-loop
+`rpc_errors_total`, `app_status`, dan `app_instances` (ditambah `cpu_percent`
+dan `uptime_seconds` child jika tersedia) per aplikasi yang diawasi. Event-loop
 lag tidak dikumpulkan oleh kolektor bawaan.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Baca `stats()` untuk `totalEmitted`, `totalSent`, `totalFailed`,
-`totalReceived`, `transportConnected`, `lastError`, buffer drop, dan data
-retensi/eviksi WAL. Layanan ini tidak secara otomatis memublikasikan nilai-nilai
-tersebut ke metrik Titan. Layanan ini mewarisi event emitter, tetapi pewarisan
-tersebut bukanlah aliran event WAL yang terdokumentasi.
+Baca `stats()` untuk `totalEmitted`, `totalSent`, `totalFailed`, `totalReceived`,
+`transportConnected`, `lastError`, penurunan buffer, dan data retensi/pengeluaran
+WAL. Layanan ini tidak otomatis memublikasikan nilai-nilai tersebut ke metrik
+Titan. Layanan ini memperluas sebuah event emitter, tetapi pewarisan tersebut
+bukanlah aliran event WAL yang terdokumentasi.
 
 Baca [pengiriman dan pemulihan](./telemetry-relay.mdx#delivery-and-recovery)
-sebelum menafsirkan entri yang di-buffer, catatan WAL, atau pengakuan
-(acknowledgement) sebagai pengiriman yang tahan lama (durable).
+sebelum menafsirkan entri di buffer, catatan WAL, atau acknowledgement sebagai
+pengiriman yang tahan lama (durable).
 
 ### `titan-health` {#titan-health}
 
-`check()` mengembalikan agregasi status terburuk, hasil per-indikator,
-timestamp, latensi agregat, dan uptime. `checkOne()` mengembalikan hasil satu
-indikator. Latensi/detail masing-masing bergantung pada indikatornya.
+`check()` mengembalikan agregasi status terburuk, hasil per indikator,
+stempel waktu, latensi agregat, dan uptime. `checkOne()` mengembalikan hasil
+satu indikator. Latensi/detail masing-masing bergantung pada indikatornya.
 
 Layanan ini mengubah kegagalan/timeout indikator menjadi hasil unhealthy; layanan
-tidak memancarkan `health:changed`, mencatat setiap hasil degraded, atau
-mengekspor latensi pemeriksaan. Lakukan polling dan rutekan observasi secara
-eksplisit. Timeout tidak membatalkan pekerjaan sembarang di dalam indikator.
+ini tidak memancarkan `health:changed`, mencatat setiap hasil degraded ke log,
+atau mengekspor latensi pemeriksaan. Lakukan polling dan arahkan observasi
+secara eksplisit. Timeout tidak membatalkan pekerjaan sembarang di dalam
+indikator.
 
 ### `titan-mailer` {#titan-mailer}
 
 `PostgresMailOutbox.status`, `failed`, dan `health` menjelaskan antrean yang
-persisten (durable). `onDelivery` melaporkan hasil yang telah di-commit tanpa
-isi pesan. Aplikasi meneruskan event tersebut ke Logger; event tersebut terpisah
-dari pengiriman kotak masuk (inbox) SMTP.
+persisten. `onDelivery` melaporkan hasil yang telah di-commit tanpa konten
+pesan. Aplikasi meneruskan event tersebut ke Logger; event tersebut terpisah
+dari pengiriman ke kotak masuk SMTP.
 
 ### `titan-storage` {#titan-storage}
 
-Periksa hasil operasi dan error per-kunci dari `deleteMany`. `getStorageInfo`
+Periksa hasil operasi dan galat per kunci dari `deleteMany`. `getStorageInfo`
 mengembalikan data penggunaan backend; penggunaan S3 di-cache dan bukanlah
 pemeriksaan kuota atomik.
 
 ### `titan-lumen` {#titan-lumen}
 
 Amati hasil RPC dokumen/akses/live-edit yang sebenarnya. Modul ini tidak
-menyediakan eksportir metrik atau indikator health otomatis; host menyambungkan
+menyediakan pengekspor metrik atau indikator kesehatan otomatis; host memasang
 pemeriksaan operasionalnya di sekitar korpus dan penyimpanan authoring yang
 dikonfigurasi.
 
@@ -237,8 +239,8 @@ dikonfigurasi.
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/config</span>
 
-Notifikasi perubahan dikirimkan melalui langganan callback, bukan topik
-event-bus bernama:
+Notifikasi perubahan dikirim melalui langganan callback,
+bukan topik event-bus bernama:
 
 ```typescript
 const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
@@ -252,29 +254,25 @@ Log penting:
 
 ### `logger` {#logger}
 
-`LoggerService.getSinkHealth()` melaporkan error sink, byte yang
-dibuang/belum dikonfirmasi, dan status pengiriman; `flush()` menunggu pembatas
-(barrier) pengiriman yang dikonfigurasi dan melaporkan kegagalan. Baca tanda
-terima tersebut ketika persistensi menjadi hal penting. Output JSON saja
-bukanlah bukti bahwa file/database/eksportir hilir telah menerima catatan
-tersebut.
+`LoggerService.getSinkHealth()` melaporkan galat sink, byte yang terbuang/belum
+terkonfirmasi, dan status pengiriman; `flush()` menunggu pembatas pengiriman
+yang dikonfigurasi dan melaporkan kegagalan. Baca tanda terima tersebut ketika
+persistensi menjadi hal yang penting. Output JSON saja bukanlah bukti bahwa
+file/basis data/pengekspor di hilir telah menerima catatan tersebut.
 
-Gunakan `createNullLogger()` hanya ketika pembuangan log memang disengaja,
-seperti pada unit test yang terfokus. Konfigurasikan prosesor dan tujuan secara
-eksplisit.
+Gunakan `createNullLogger()` hanya ketika membuang log memang disengaja,
+seperti pada pengujian unit yang terfokus. Konfigurasikan prosesor dan tujuan
+secara eksplisit.
 
 ## Rekomendasi lintas aspek {#cross-cutting-recommendations}
 
-### Gunakan langganan alih-alih polling {#subscribe-instead-of-poll}
+### Berlangganan alih-alih melakukan polling {#subscribe-instead-of-poll}
 
-Gunakan langganan ketika objek pemilik memancarkan event dan gunakan polling ketika
-hanya tersedia API snapshot. Event pool dimiliki oleh pool, event child supervisor
-dimiliki oleh supervisor, dan hasil health dimiliki oleh pemeriksaan eksplisit. Jangan membuat-buat
-nama event dari metode atau status hasil yang bersangkutan.
+Gunakan langganan (subscription) saat objek pemilik memancarkan event, dan gunakan polling saat hanya tersedia API snapshot. Event pool dimiliki oleh pool, event child supervisor dimiliki oleh supervisor, dan hasil health dimiliki oleh pemeriksaan eksplisit. Jangan membuat-buat nama event dari metode atau status hasil yang bersesuaian.
 
 ### Kaitkan metrik dengan event {#tie-metrics-to-events}
 
-Aplikasi dapat menjembatani event yang diketahui ke observasi kustom:
+Aplikasi dapat menjembatani event yang sudah diketahui ke observasi kustom:
 
 ```typescript
 pm.on('process:crash', () => {
@@ -282,25 +280,15 @@ pm.on('process:crash', () => {
 });
 ```
 
-Registry mengakumulasi counter ini; riwayat mengantrekan penambahan yang diberikan.
-Lakukan flush sebelum membaca riwayat terbaru. Jembatan ini merupakan kode aplikasi, dan
-langganan yang berulang akan menghitung event dua kali.
+Registry mengakumulasikan counter ini; history mengantrekan penambahan nilai yang diberikan. Lakukan flush sebelum membaca history terbaru. Jembatan ini merupakan kode aplikasi, dan langganan berulang akan menghitung event dua kali.
 
 ### Ambang batas peringatan — titik awal umum {#alert-thresholds--common-starting-points}
 
-Tetapkan ambang batas berdasarkan pengukuran beban kerja dan anggaran kegagalan, alih-alih
-persentase CPU/RSS yang bersifat universal. Kondisi yang berguna mencakup kehilangan penyimpanan bukan nol,
-penulisan tahan lama yang gagal, usia antrean tertunda yang terus bertambah, penggantian worker yang berulang,
-penyelesaian terjadwal yang terlewat, dan kegagalan mail terminal yang tertahan. Tentukan jendela observasi
-dan kondisi pemulihan untuk setiap peringatan. Tidak ada backend peringatan yang terpasang
-oleh referensi ini.
+Tetapkan ambang batas berdasarkan pengukuran beban kerja dan anggaran kegagalan (failure budget), alih-alih persentase CPU/RSS yang bersifat universal. Kondisi yang berguna mencakup kehilangan penyimpanan bukan nol, penulisan tahan lama (durable write) yang gagal, usia antrean tertunda yang terus meningkat, penggantian worker berulang, penyelesaian terjadwal yang terlewat, serta kegagalan email terminal yang tertahan. Tentukan jendela observasi dan kondisi pemulihan untuk setiap peringatan. Tidak ada backend peringatan yang diinstal oleh referensi ini.
 
 ### Jangan mencatat log per panggilan secara default {#dont-log-per-call-by-default}
 
-Beberapa modul (`titan-ratelimit`, `titan-cache`, `titan-auth`)
-sengaja tetap tenang pada level info. Pencatatan log per panggilan pada laju
-permintaan adalah resep menuju kejenuhan disk/SIEM. Sebagai gantinya, gunakan counter dan
-pencatatan log debug tersampel.
+Beberapa modul (`titan-ratelimit`, `titan-cache`, `titan-auth`) sengaja tetap senyap pada level info. Pencatatan log per panggilan pada laju permintaan akan memicu saturasi disk/SIEM. Gunakan counter dan pencatatan log debug tersampel sebagai gantinya.
 
 ## Lihat juga {#see-also}
 
@@ -308,4 +296,4 @@ pencatatan log debug tersampel.
 - [`titan-metrics`](./metrics.mdx) — API perekaman
 - [`titan-health`](./health.mdx) — registry indikator
 - [`titan-telemetry-relay`](./telemetry-relay.mdx) — pengiriman store-and-forward
-- [Referensi siklus hidup](./lifecycle-reference.mdx) — hook mana yang digunakan setiap modul
+- [Referensi siklus hidup](./lifecycle-reference.mdx) — hook yang digunakan setiap modul

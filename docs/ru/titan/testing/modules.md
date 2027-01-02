@@ -3,22 +3,22 @@ sidebar_position: 4
 id: "ru/titan/testing/modules"
 slug: "/ru/docs/titan/testing/modules"
 title: "Тестирование модулей"
-description: "Как мокировать каждый модуль экосистемы в модульных и интеграционных тестах."
+description: "Как создавать моки для каждого модуля экосистемы в модульных и интеграционных тестах."
 locale: "ru"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "88745bd128c4eec4"
+canonicalSha256: "829fce8a1c9a9abf"
 ---
 
 # Тестирование модулей {#testing-modules}
 
-Страницы уровня фреймворка охватывают пирамиду тестирования ([Обзор](./overview.md))
-и мокирование через DI ([Переопределения DI](./di-overrides.md)). На этой странице
-рассматривается каждый модуль в отдельности: минимальный мок, позволяющий запустить
-тестируемый код без настоящего бэкенда.
+На страницах уровня фреймворка рассматриваются пирамида тестирования ([Обзор](./overview.md))
+и создание моков через DI ([Переопределения DI](./di-overrides.md)). Эта страница
+разбирает каждый модуль по отдельности: минимальный мок, позволяющий тестируемому коду
+выполняться без подключения реального сервиса.
 
-Общее правило остаётся прежним: модульные тесты создают экземпляр класса
-с мок-зависимостями; интеграционные тесты запускают настоящий `Application`
-с заменой тяжёлой инфраструктуры через тестовый модуль,
+Базовый принцип не меняется: модульные тесты создают экземпляр класса
+с мок-зависимостями; интеграционные тесты запускают настоящий `Application`,
+заменяя тяжёлую инфраструктуру через тестовый модуль,
 `app.register(token, def, { override: true })` или `createTestModule`
 (см. [Переопределения DI](./di-overrides.md) — `Application.create({ providers })`
 добавляет корневые провайдеры без `{ override: true }` и выбрасывает
@@ -28,7 +28,8 @@ canonicalSha256: "88745bd128c4eec4"
 
 ### ConfigModule {#configmodule}
 
-В большинстве тестов нужны только значения конфигурации. Пропустите реальный загрузчик и передайте значения напрямую:
+Большинству тестов нужны только значения конфигурации. Пропустите настоящий загрузчик и передайте
+значения напрямую:
 
 ```typescript
 import { ConfigService } from '@omnitron-dev/titan/module/config';
@@ -57,7 +58,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-Фреймворк предоставляет `createNullLogger()` именно для этого случая:
+Для этого случая фреймворк поставляет `createNullLogger()`:
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -86,7 +87,7 @@ expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ id: 'u_42' })
 
 ### titan-auth {#titan-auth}
 
-Мокируйте `JWTService`, чтобы обойти настоящую подпись:
+Создайте мок `JWTService`, чтобы обойти настоящую подпись:
 
 ```typescript
 import type { IJWTService, IAuthContext, IJWTPayload } from '@omnitron-dev/titan-auth';
@@ -109,25 +110,25 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="Эти имена разделяют три разных контекста аутентификации"}
+:::caution{title="Три разных контекста аутентификации носят похожие имена"}
 
-Приведённый выше фейк типизирован по `IAuthContext` из
-`@omnitron-dev/titan-auth`: `{ userId, role, tenantId, isServiceRole, claims }`, где все поля обязательны. Существуют ещё два других типа, и они не взаимозаменяемы:
+Фейк выше типизирован по `IAuthContext` из
+`@omnitron-dev/titan-auth`: `{ userId, role, tenantId, isServiceRole,
+claims }`, все поля обязательны. Существуют ещё два типа, и они не взаимозаменяемы:
 
 | Тип | Где определён | Структура |
-| ---- | ----- | ----- |
-| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, а также `tenantId`, `isServiceRole`, `claims` — все обязательные |
-| `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — все необязательные |
+| --- | ------------- | --------- |
+| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, а также `tenantId`, `isServiceRole`, `claims` — все обязательны |
+| `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — все необязательны |
 | `AuthContext` | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
-В более ранней версии этого примера использовалось `{ userId, roles: ['user'] }` —
-это верно для структур из netron, но ошибочно для импортированного типа. Если
-литерал контекста не проходит проверку типов, проверьте, какой именно из трёх типов
-у вас используется, прежде чем добавлять приведение типов; именно через него несоответствие
-попадает в рантайм.
+В более ранней версии этого примера использовалось `{ userId, roles: ['user'] }`
+— это верно для типов netron, но ошибочно для импортированного типа. Если литерал
+контекста не проходит проверку типов, проверьте, какой именно из трёх типов у вас используется,
+прежде чем добавлять приведение типов; именно из-за приведения несовпадение доходит до времени выполнения.
 :::
 
-Для тестов декоратора `@RequireAuth` передайте мок-middleware:
+Для тестов декоратора `@RequireAuth` предоставьте мок-middleware:
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -143,8 +144,8 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-Для сервисов, зависящих от кэша, в большинстве случаев достаточно
-фейка на базе `Map`:
+Для сервисов, зависящих от кеша, большинство случаев покрывает
+фейк на основе `Map`:
 
 ```typescript
 class FakeCache<T> {
@@ -164,19 +165,19 @@ class FakeCache<T> {
 }
 ```
 
-Для тестирования кэширования на основе декораторов (`@Cacheable`) интеграционный
-тест с кэшем в памяти чище, чем мокирование:
+Для тестирования кеширования через декораторы (`@Cacheable`) интеграционный
+тест с кешем в памяти чище, чем создание моков:
 
 ```typescript
 const app = await Application.create({
   modules: [TitanCacheModule.forRoot({ maxSize: 100, defaultTtl: 60 })],
-  providers: [/* your service */],
+  providers: [/* [MyService, { useClass: MyService }] tuples */],
 });
 ```
 
 ### titan-redis {#titan-redis}
 
-Для модульных тестов заглушите минимальный набор методов, который использует ваш код:
+Для модульных тестов замените заглушкой небольшой набор методов, который использует ваш код:
 
 ```typescript
 const fakeRedis = {
@@ -197,8 +198,8 @@ const fakeRedis = {
 
 ### titan-lock {#titan-lock}
 
-Самый распространённый паттерн: заглушить `withLock` так, чтобы он либо выполнял колбэк,
-либо пропускал его.
+Самый распространённый приём: сделать заглушку для `withLock`, чтобы она либо выполняла коллбэк,
+либо пропускала его.
 
 ```typescript
 import type { IDistributedLockService } from '@omnitron-dev/titan-lock';
@@ -234,8 +235,8 @@ await service.myJob();   // runs the body
 
 ### titan-database {#titan-database}
 
-Тесты должны обращаться к **настоящей** базе данных — пусть даже к временной SQLite, —
-поскольку большинство ошибок скрывается в SQL, а не в окружающем коде.
+Тесты должны обращаться к **настоящей** базе данных — пусть даже к временной SQLite —
+потому что большинство ошибок скрывается в SQL, а не в окружающем коде.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -247,11 +248,11 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-Запускайте миграции в `beforeAll`; сбрасывайте состояние между тестами с помощью нового файла БД
-или очистки в стиле `TRUNCATE`.
+Выполняйте миграции в `beforeAll`; сбрасывайте состояние между тестами через новый файл БД
+или очистку в стиле `TRUNCATE`.
 
-Для модульного тестирования сервиса, зависящего от репозитория, мокируйте
-репозиторий напрямую:
+Для модульного тестирования сервиса, зависящего от репозитория, создайте мок
+самого репозитория:
 
 ```typescript
 const fakeRepo = {
@@ -266,21 +267,25 @@ const service = new UsersService(fakeRepo);
 
 ### titan-events {#titan-events}
 
-`EventsService` отлично работает в тестах со свежим экземпляром в рамках того же процесса —
-мок не требуется:
+`EventsService` отлично работает в тестах с новым внутрипроцессным
+экземпляром — мок не требуется:
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { EventsModule } from '@omnitron-dev/titan-events';
 
 const app = await Application.create({
   modules: [EventsModule.forRoot({ wildcard: true, history: { enabled: false } })],
-  providers: [MyEmitter, MyHandler],
+  providers: [
+    [MyEmitter, { useClass: MyEmitter }],
+    [MyHandler, { useClass: MyHandler }],
+  ],
 });
 
 await app.start();
 
 // Trigger emission
-await app.resolve(MyEmitter).doSomething();
+await app.container.resolve(MyEmitter).doSomething();
 
 // Assert handler ran
 await new Promise(r => setImmediate(r));   // let async handlers flush
@@ -308,10 +313,9 @@ class FakeHealthIndicator implements IHealthIndicator {
 }
 
 const fake = new FakeHealthIndicator();
-TitanHealthModule.forRoot({
-  enableMemoryIndicator: false,
-  indicators: [class extends FakeHealthIndicator {}],   // or register at runtime
-});
+TitanHealthModule.forRoot({ enableMemoryIndicator: false });
+// Register the controllable indicator instance directly on HealthService:
+healthService.registerIndicator(fake);
 
 // In test:
 fake.status = 'unhealthy';
@@ -320,7 +324,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-Для тестов обычно достаточно сервиса метрик без операций (no-op):
+Для тестов обычно достаточно сервиса метрик без побочных эффектов (no-op):
 
 ```typescript
 const fakeMetrics = {
@@ -337,7 +341,7 @@ const fakeMetrics = {
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
-  'counter', 'users.created.total', { source: 'web' }, 1,
+  'counter', 'users_created_total', { source: 'web' }, 1,
 );
 ```
 
@@ -346,27 +350,38 @@ expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
 Используйте мок-каналы, которые модуль уже экспортирует:
 
 ```typescript
-import { MockEmailChannel, MockSMSChannel, MockPushChannel }
-  from '@omnitron-dev/titan-notifications';
+import {
+  NotificationsModule,
+  MockEmailChannel,
+  MockSMSChannel,
+  MockPushChannel,
+} from '@omnitron-dev/titan-notifications';
+
+const emailMock = new MockEmailChannel();
 
 NotificationsModule.forRoot({
-  channels: [new MockEmailChannel(), new MockSMSChannel(), new MockPushChannel()],
+  channels: [emailMock, new MockSMSChannel(), new MockPushChannel()],
+  defaultChannels: ['email'],
   enableInApp: false,
-})
+});
 ```
 
-Мок-каналы записывают каждую доставку, чтобы вы могли проверять их в тестах:
+Передайте тот же самый экземпляр мок-канала в `NotificationsModule.forRoot`, чтобы вы могли
+проверять зафиксированные доставки в тестах:
 
 ```typescript
-const emailMock = new MockEmailChannel();
-await notify.send({ userId, email }, { template: 'welcome', data: { name } });
-expect(emailMock.deliveries).toHaveLength(1);
-expect(emailMock.deliveries[0].to).toBe('ada@example.com');
+await notify.send(
+  { id: userId, email },
+  { type: 'info', title: 'Welcome', message: `Welcome, ${name}!` },
+);
+const sent = emailMock.getSentEmails();
+expect(sent).toHaveLength(1);
+expect(sent[0].to).toBe('ada@example.com');
 ```
 
 ### titan-pm {#titan-pm}
 
-Установите `testing.useMockSpawner: true`, чтобы заменить настоящий spawner на
+Установите `testing.useMockSpawner: true`, чтобы заменить настоящий спавнер на
 мок, запускающий классы воркеров в том же процессе:
 
 ```typescript
@@ -376,12 +391,12 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-Мок-spawner запускает классы с декоратором `@Process` в том же процессе, поэтому
-тесты не несут накладных расходов на потоки воркеров (worker threads).
+Мок-спавнер запускает классы с декоратором `@Process` внутри процесса, чтобы
+тесты не тратили ресурсы на потоки-воркеры.
 
 ### titan-ratelimit {#titan-ratelimit}
 
-Заглушите `consume` / `enforce` для модульных тестов:
+Для модульных тестов замените заглушкой `consume` / `enforce`:
 
 ```typescript
 const fakeRate = {
@@ -393,7 +408,7 @@ const fakeRate = {
 ```
 
 Для интеграционных тестов с настоящим ограничением скорости используйте `storageType: 'memory'`
-и опцию короткого окна, чтобы не ждать:
+и параметр небольшого временного окна, чтобы не ждать:
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -411,7 +426,7 @@ expect(r.allowed).toBe(false);
 
 ### titan-discovery {#titan-discovery}
 
-Заглушите сервис для модульных тестов:
+Замените сервис заглушкой для модульных тестов:
 
 ```typescript
 const fakeDiscovery = {
@@ -428,23 +443,23 @@ const fakeDiscovery = {
 
 ### titan-scheduler {#titan-scheduler}
 
-Планировщик принимает опцию `disabled: true` на уровне отдельной задачи для регистрации
-без автоматического запуска:
+Оставьте `@Cron` включённым на классе задачи (установка `{ disabled: true }` в
+`@Cron` полностью отключает регистрацию задачи) и отключите автоматические таймеры на уровне
+модуля с помощью `SchedulerModule.forRoot({ enabled: false })`:
 
 ```typescript
-@Cron(CronExpression.EVERY_HOUR, { disabled: true })
+@Cron(CronExpression.EVERY_HOUR)
 async myJob() { /* … */ }
 ```
 
-В тестах вызывайте зарегистрированную задачу вручную:
+В тестах запускайте зарегистрированную задачу явно через `triggerJob(name)`:
 
 ```typescript
-const job = scheduler.getJob('TaskService.myJob');
-await job!.handler();   // invoke without waiting for cron
+await scheduler.triggerJob('TaskService.myJob');   // invoke without waiting for cron
 ```
 
-Или вызывайте сам базовый метод напрямую — декоратор не
-препятствует прямым вызовам.
+Либо вызывайте базовый метод напрямую — декоратор не
+мешает прямым вызовам.
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
@@ -454,7 +469,10 @@ await job!.handler();   // invoke without waiting for cron
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
   entries: TelemetryEntry[] = [];
-  async write(entries: TelemetryEntry[]) { this.entries.push(...entries); }
+  async ingest(_nodeId: string, entries: TelemetryEntry[]): Promise<number> {
+    this.entries.push(...entries);
+    return entries.length;
+  }
   async query() { return this.entries; }
 }
 
@@ -465,7 +483,14 @@ await relay.start();
 
 // Producer side:
 await relay.receive('test-node', [
-  { id: '1', timestamp: Date.now(), type: 'log', app: 'test', data: { msg: 'hello' } },
+  {
+    id: '1',
+    nodeId: 'test-node',
+    timestamp: new Date().toISOString(),
+    type: 'log',
+    app: 'test',
+    data: { msg: 'hello' },
+  },
 ]);
 
 expect(agg.entries).toHaveLength(1);
@@ -473,18 +498,18 @@ expect(agg.entries).toHaveLength(1);
 
 ## Общие паттерны {#generic-patterns}
 
-### Отдельный мок для каждого теста без общего состояния {#one-mock-per-test-not-shared}
+### Один мок на тест, без общего состояния {#one-mock-per-test-not-shared}
 
-Общий для нескольких тестов `FakeCache` позволит им видеть данные друг друга. Используйте
+Если `FakeCache` используется несколькими тестами совместно, они будут видеть данные друг друга. Используйте
 `beforeEach`, чтобы выдавать каждому тесту свежий фейк.
 
 ### `processHandlers: false` и `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
 Интеграционные тесты запускают множество экземпляров `Application`. Задайте
-`processHandlers: false`, чтобы тестовые приложения не привязывали глобальные для процесса
-обработчики `SIGTERM`/`SIGINT`/`SIGHUP` и фатальных ошибок (которые иначе перезаписывают
-друг друга), и при необходимости установите `disableGracefulShutdown: true`, чтобы пропустить
-регистрацию стандартных задач завершения работы Titan:
+`processHandlers: false`, чтобы тестовые приложения не привязывали общепроцессные
+обработчики `SIGTERM`/`SIGINT`/`SIGHUP` и фатальных ошибок (которые иначе перезаписывают друг друга),
+и при необходимости укажите `disableGracefulShutdown: true`, чтобы пропустить
+добавление стандартных задач завершения работы Titan:
 
 ```typescript
 const app = await Application.create({
@@ -494,26 +519,26 @@ const app = await Application.create({
 });
 ```
 
-### Кросс-рантайм тестирование {#cross-runtime-testing}
+### Кросс-рантаймовое тестирование {#cross-runtime-testing}
 
-`@omnitron-dev/testing` решает задачи кросс-рантайм тестирования (Node / Bun /
-Deno). Если ваш модуль должен поставляться во все три среды, запускайте один и тот же тестовый
-файл в каждом рантайме с помощью тестовой обвязки пакета.
+`@omnitron-dev/testing` решает задачи кросс-рантаймового тестирования (Node / Bun /
+Deno). Если ваш модуль должен работать во всех трёх средах выполнения, прогоняйте один и тот же тестовый
+файл на каждом рантайме с помощью тестовой оснастки пакета.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Мокирование всего подряд.** Тест, в котором мокирована каждая зависимость, проверяет
-  сам тест, а не код. Мокируйте медленные, внешние и ненадёжные компоненты;
+- **Мокирование всего подряд.** Тест, в котором замокана каждая зависимость, проверяет
+  сам тест, а не код. Мокируйте медленные / внешние / ненадёжные зависимости;
   для остального используйте настоящие экземпляры.
 - **Общее состояние фейков между тестами.** Используйте `beforeEach` для сброса.
-- **Настоящий Redis / Postgres на каждый модульный тест.** Поднимайте их один раз на набор
+- **Настоящий Redis / Postgres на каждый модульный тест.** Поднимайте один раз на весь набор
   тестов (`beforeAll`); сбрасывайте состояние между тестами.
-- **Тестирование фреймворка.** Вопрос «работает ли `@Inject`?» — это задача
+- **Тестирование фреймворка.** Вопрос «Работает ли `@Inject`?» — это задача
   фреймворка. Тестируйте через него поведение вашего кода.
 
-## Смотрите также {#see-also}
+## См. также {#see-also}
 
 - [Тестирование / Обзор](./overview.md) — пирамида тестирования
 - [Тестирование / Переопределения DI](./di-overrides.md) — замена провайдеров
-- [Тестирование / Интеграционное тестирование](./integration.md) — настоящий `Application`
+- [Тестирование / Интеграционные тесты](./integration.md) — настоящий `Application`
   с выборочными фейками

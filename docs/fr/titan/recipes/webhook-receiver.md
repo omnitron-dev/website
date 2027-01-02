@@ -3,22 +3,22 @@ sidebar_position: 7
 id: "fr/titan/recipes/webhook-receiver"
 slug: "/fr/docs/titan/recipes/webhook-receiver"
 title: "Récepteur de webhooks"
-description: "Validez les signatures, garantissez l'idempotence, routez vers des gestionnaires et isolez les traitements en aval instables."
+description: "Valider les signatures, garantir l'idempotence, router vers les gestionnaires et isoler les traitements en aval instables."
 locale: "fr"
 canonicalId: "titan/recipes/webhook-receiver"
-canonicalSha256: "db3468cde0984ad8"
+canonicalSha256: "7c87c629cddece03"
 ---
 
 # Récepteur de webhooks {#webhook-receiver}
 
-Recevoir des webhooks d'un tiers (Stripe, GitHub, processeur de paiement, etc.) semble trivial — mais cela implique des exigences subtiles qui posent problème en production : signatures, protection contre le rejeu, idempotence et isolation des traitements lents en aval par rapport à la fenêtre d'acquittement.
+Recevoir des webhooks d'un tiers (Stripe, GitHub, prestataire de paiement, etc.) semble trivial — mais cela implique des exigences subtiles qui posent problème en production : signatures, protection contre le rejeu, idempotence et isolation des traitements en aval lents par rapport à la fenêtre d'acquittement.
 
 ## Structure {#shape}
 
-- **Vérification de signature.** Rejetez tout ce qui n'est pas signé par l'expéditeur attendu — généralement en HMAC avec un secret partagé.
-- **Idempotence.** Les émetteurs de webhooks réessaient en cas d'expiration du délai. Ne traitez chaque identifiant d'événement qu'une seule fois au maximum.
+- **Vérification de signature.** Rejetez tout message qui n'est pas signé par l'émetteur attendu — généralement via HMAC avec un secret partagé.
+- **Idempotence.** Les émetteurs de webhooks réessaient en cas d'expiration de délai. Traitez chaque identifiant d'événement au plus une fois.
 - **Réponse 2xx rapide.** Les émetteurs considèrent un acquittement lent comme un échec et réessaient. Acquittez rapidement ; traitez de manière asynchrone.
-- **File de lettres mortes en cas d'échec.** Les échecs sont persistés quelque part pour inspection ou relance manuelle — sans perte de données.
+- **File de lettres mortes en cas d'échec.** Les échecs sont conservés quelque part pour inspection / relance manuelle — ils ne sont jamais perdus.
 
 ## Architecture {#architecture}
 
@@ -71,7 +71,7 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-## Gestionnaire — vérifier, dédupliquer, mettre en file d'attente {#handler--verify-deduplicate-enqueue}
+## Gestionnaire — vérifier, dédupliquer, mettre en file {#handler--verify-deduplicate-enqueue}
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -128,7 +128,7 @@ class WebhooksService {
     const key = `webhook:seen:${eventId}`;
     const wasSet = await this.redis.set(key, '1', 'EX', DEDUP_TTL_S, 'NX');
     if (wasSet === null) {
-      this.logger.info('webhook duplicate', { eventId, eventType });
+      this.logger.info({ eventId, eventType }, 'webhook duplicate');
       return { status: 'duplicate' };          // 200 — already processed
     }
 
@@ -140,60 +140,65 @@ class WebhooksService {
 }
 ```
 
-> **Vérifiez toujours sur le corps BRUT**, avant toute analyse JSON. La sérialisation JSON n'est pas stable à l'octet près ; un simple aller-retour `JSON.parse → JSON.stringify` peut modifier un seul octet et casser le HMAC.
+> **Vérifiez toujours sur le corps BRUT**, avant toute analyse JSON. La
+> sérialisation JSON n'est pas stable au niveau des octets ; même un
+> aller-retour `JSON.parse → JSON.stringify` peut modifier un seul octet
+> et invalider le HMAC.
 
 ## Gestionnaire — traitement asynchrone {#handler--async-processing}
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
 import { OnEvent } from '@omnitron-dev/titan-events';
 import { Retry } from '@omnitron-dev/titan/decorators';
 
 @Injectable()
 class StripePaymentHandler {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
   @OnEvent({ event: 'webhook.charge.succeeded', async: true })
   @Retry({ attempts: 3, delay: 500 })
   async onChargeSucceeded(payload: { eventId: string; body: any }) {
     try {
       await this.applyPayment(payload.body);
     } catch (e) {
-      // Failure persisted to DLQ by the metrics + logger combo
-      this.logger.error('payment processing failed', { eventId: payload.eventId, error: e });
+      this.logger.error({ eventId: payload.eventId, error: e }, 'payment processing failed');
       throw e;
     }
   }
 }
 ```
 
-## Notes d'intégration inter-modules {#cross-module-wiring-notes}
+## Notes de raccordement inter-modules {#cross-module-wiring-notes}
 
-| Aspect                           | Détail d'intégration                                                                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Signature sur le corps brut      | Lisez le corps brut de la requête *avant* l'analyse JSON — `@Validate({ input: schema })` s'exécute après la désérialisation       |
-| TTL de la clé de déduplication   | Faites-le correspondre ou dépasser la fenêtre maximale de réessai de l'émetteur (par ex. Stripe = 3 jours, GitHub = 8 heures)      |
-| Limitation de débit par émetteur | Utilisez une clé incluant l'identifiant de l'émetteur — sinon un seul émetteur sature le quota pour tous les autres                |
-| Idempotence en écriture          | Les gestionnaires en aval doivent également être idempotents — les webhooks sont livrés au moins une fois même avec la déduplication |
-| Bus d'événements vs file d'attente | Le service `EventsService` en mémoire suffit pour un pod unique ; en multi-pod, utilisez [`titan-notifications`](../modules/notifications.mdx) sur Rotif |
-| DLQ                              | Si vous utilisez `titan-notifications` en mode worker, les livraisons en échec sont automatiquement routées vers la DLQ Rotif      |
-| Métrique par type d'événement    | `metrics.recordTyped('counter', 'webhook.received.total', { type: eventType, status }, 1)`                                          |
+| Aspect                       | Détail de raccordement                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Signature sur le corps brut  | Lisez le corps brut de la requête *avant* l'analyse JSON — `@Validate({ input: schema })` s'exécute après la désérialisation            |
+| TTL de la clé de déduplication | Égalez ou dépassez la fenêtre maximale de nouvelle tentative de l'émetteur (par ex. Stripe = 3 jours, GitHub = 8 heures)             |
+| Limite de débit par émetteur | Utilisez une clé incluant l'identifiant de l'émetteur — sinon un seul émetteur sature le quota pour tous les autres                    |
+| Idempotence en écriture      | Les gestionnaires en aval doivent aussi être idempotents — les webhooks restent garantis « au moins une fois » même avec déduplication |
+| Bus d'événements vs file d'attente | Le service en mémoire `EventsService` suffit pour un seul pod ; en multi-pod, utilisez [`titan-notifications`](../modules/notifications.mdx) sur Rotif |
+| DLQ                          | En mode worker de `titan-notifications`, `NotificationWorkerService` acquitte et abandonne les messages empoisonnés après `maxDeliveries` (il n'existe pas de routage DLQ automatique dans Rotif) |
+| Métrique par type d'événement | `metrics.recordTyped('counter', 'webhook_received_total', { type: eventType, status }, 1)`                                            |
 
 ## Liste de contrôle pour la production {#production-checklist}
 
 - [ ] **Corps brut** capturé avant l'analyse JSON — requis pour le HMAC
-- [ ] **Comparaison de signature en temps constant** (`timingSafeEqual`) — n'utilisez jamais `===` sur des secrets
-- [ ] **TTL de déduplication** ≥ à la fenêtre maximale de réessai de l'émetteur
-- [ ] **La déduplication utilise `SET NX EX`** — vérification et affectation atomiques
+- [ ] **Comparaison de signature en temps constant** (`timingSafeEqual`) — jamais `===` sur des secrets
+- [ ] **TTL de déduplication** ≥ à la fenêtre maximale de nouvelle tentative de l'émetteur
+- [ ] **La déduplication utilise `SET NX EX`** — vérification et écriture atomiques
 - [ ] **Acquittement rapide** — renvoyez un code 2xx dans le délai imparti par l'émetteur (généralement 5 à 10 s)
-- [ ] **Traitement asynchrone** via un bus d'événements ou une file d'attente — ne bloquez jamais l'acquittement
-- [ ] **Décorateur `@Retry` sur le gestionnaire** pour les échecs transitoires
-- [ ] **DLQ pour les échecs non réessayables** — consultable et rejouable
-- [ ] **Limitation de débit par émetteur** si vous recevez des événements de plusieurs sources
-- [ ] **Métriques à chaque étape** : reçu, dédupliqué, accepté, traité, en échec
-- [ ] **Test de rejeu en préproduction** — renvoyez le même événement et vérifiez qu'il est bien dédupliqué
+- [ ] **Traitement asynchrone** via bus d'événements ou file d'attente — ne bloquez jamais l'acquittement
+- [ ] **`@Retry` sur le gestionnaire** pour les défaillances transitoires
+- [ ] **DLQ pour les échecs non réessayables** — consultable, rejouable
+- [ ] **Limite de débit par émetteur** si vous recevez depuis de nombreuses sources
+- [ ] **Métriques à chaque étape** : reçu, dédupliqué, accepté, traité, échoué
+- [ ] **Test de rejeu en préproduction** — renvoyez le même événement et vérifiez qu'il est dédupliqué
 
 ## Voir aussi {#see-also}
 
-- [`titan-events`](../modules/events.mdx) — répartition asynchrone
-- [`titan-notifications`](../modules/notifications.mdx) — pour la mise en file multi-pod et la DLQ
+- [`titan-events`](../modules/events.mdx) — distribution asynchrone
+- [`titan-notifications`](../modules/notifications.mdx) — mise en file inter-pods et DLQ
 - [`titan-ratelimit`](../modules/ratelimit.mdx) — limitation de débit par émetteur
-- [Résilience / Retry](../resilience/retry.md) — gestion des échecs transitoires
+- [Résilience / Nouvelles tentatives](../resilience/retry.md) — gestion des défaillances transitoires

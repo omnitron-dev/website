@@ -3,37 +3,37 @@ sidebar_position: 6
 id: "vi/titan/modules/observability-matrix"
 slug: "/vi/docs/titan/modules/observability-matrix"
 title: "Ma trận khả năng quan sát"
-description: "Những gì mỗi module ghi log, phát ra dưới dạng sự kiện và ghi nhận dưới dạng chỉ số (metrics)."
+description: "Những gì mỗi module ghi log, phát dưới dạng sự kiện và ghi thành metric."
 locale: "vi"
 canonicalId: "titan/modules/observability-matrix"
-canonicalSha256: "2e47804d1a381bf3"
+canonicalSha256: "e835b2cdf280b483"
 ---
 
 # Ma trận khả năng quan sát {#observability-matrix}
 
-Tài liệu tham chiếu này phân biệt các giá trị mà caller có thể đọc, các sự kiện phát ra từ một đối tượng cụ thể, và phần tích hợp mà mã nguồn ứng dụng phải tự cài đặt. Một phương thức `getStats` không phải là bộ xuất `titan-metrics` tự động, và một chỉ báo sức khỏe (health indicator) được export cũng không tự động được đăng ký bởi module khác.
+Tài liệu tham khảo này phân biệt giữa các giá trị mà bên gọi có thể đọc, các sự kiện phát ra từ một đối tượng cụ thể, và phần tích hợp mà mã ứng dụng phải tự cài đặt. Phương thức `getStats` không phải là trình xuất (exporter) tự động cho `titan-metrics`, và một health indicator được export cũng không được module khác tự động đăng ký.
 
 ## Tổng quan nhanh {#at-a-glance}
 
-| Gói (Package) | Đọc/quan sát | Ranh giới tích hợp |
+| Gói | Đọc/quan sát | Ranh giới tích hợp |
 | --- | --- | --- |
-| `titan-auth` | Kết quả/lỗi xác minh JWT, `getCacheStats()` | Không có bộ xuất chỉ số (metric exporter) tự động |
-| `titan-cache` | Thống kê toàn cục/theo từng cache và sự kiện cache; các lớp trợ giúp kiểm tra sức khỏe | Đăng ký/kết nối cầu nối một cách tường minh |
-| `titan-database` | Lỗi kết nối/truy vấn và instrumentation đã cấu hình | Export `DatabaseHealthIndicator` (`DATABASE_HEALTH_INDICATOR`) riêng ngoài `titan-health`; đăng ký tường minh với `HealthService` |
-| `titan-discovery` | Sự kiện discovery và log heartbeat/đăng ký | Phải bật pub/sub; việc khởi động tích hợp có thể thất bại độc lập |
-| `titan-events` | `getStatistics()`, lịch sử emitter đã cấu hình | Quan sát trong cùng tiến trình (in-process) |
-| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Dạng kéo (pull-based); không có sự kiện thay đổi trạng thái sức khỏe hoặc HTTP listener |
-| `titan-lock` | Kết quả cấp/gia hạn/giải phóng khóa, log của FailureTracker | Không có bộ xuất chỉ số hoặc lifecycle hook giải phóng tất cả |
-| `titan-lumen` | Kết quả và lỗi từ dịch vụ tài liệu đã xuất bản | Host tự quản lý telemetry vận hành |
-| `titan-mailer` | Kết quả gửi, trạng thái/sức khỏe outbox, bộ quan sát phân phối | Việc SMTP chấp nhận không đồng nghĩa với đã vào hộp thư đến |
-| `titan-metrics` | Lịch sử/snapshot, văn bản registry, trạng thái lưu trữ | Ghi nhận nghiệp vụ/RPC và kết nối SQL một cách tường minh |
-| `titan-notifications` | Kết quả gửi, chẩn đoán transport, chỉ báo sức khỏe đi kèm | Các contract tách biệt cho producer/channel/event-worker |
-| `titan-pm` | Sự kiện manager, supervisor và pool; chỉ số tiến trình | Đăng ký lắng nghe trên đúng đối tượng phát ra sự kiện |
-| `titan-ratelimit` | Kết quả kiểm tra, `getStats()`, thống kê theo tier | Không có dashboard/bộ xuất tự động |
-| `titan-redis` | Trạng thái kết nối được quản lý và các lỗi | Chỉ báo sức khỏe cần được truyền vào một client |
-| `titan-scheduler` | Sự kiện registry và `getMetrics()` | Ứng dụng tự kết nối sang hệ thống lưu trữ ngoài |
-| `titan-storage` | Kết quả/lỗi theo từng thao tác và `getStorageInfo()` | Số liệu dung lượng sử dụng không phải là kiểm tra hạn mức nguyên tử (atomic quota) |
-| `titan-telemetry-relay` | `stats()` bao gồm bộ đếm lỗi phân phối và mất mát dữ liệu | Không có sink ngoài tích hợp sẵn hay đăng ký module tự động |
+| `titan-auth` | Kết quả/lỗi xác minh JWT, `getCacheStats()` | Không có trình xuất metric tự động |
+| `titan-cache` | Thống kê theo từng cache/toàn cục và sự kiện cache; các lớp hỗ trợ kiểm tra sức khỏe | Đăng ký/kết nối tường minh |
+| `titan-database` | Lỗi kết nối/truy vấn và phần đo lường (instrumentation) đã cấu hình | Export `DatabaseHealthIndicator` (`DATABASE_HEALTH_INDICATOR`) riêng bên cạnh của `titan-health`; đăng ký tường minh với `HealthService` |
+| `titan-discovery` | Sự kiện discovery và log heartbeat/đăng ký | Phải bật pub/sub; quá trình khởi động tích hợp có thể thất bại độc lập |
+| `titan-events` | `getStatistics()`, lịch sử emitter đã cấu hình | Quan sát trong cùng tiến trình |
+| `titan-health` | `check`, `checkOne`, `isReady`, `isAlive` | Theo cơ chế kéo (pull); không có sự kiện đổi trạng thái sức khỏe hay trình lắng nghe HTTP |
+| `titan-lock` | Kết quả cấp/gia hạn/giải phóng khóa, log FailureTracker | Không có trình xuất metric hay hook vòng đời release-all |
+| `titan-lumen` | Kết quả và lỗi từ dịch vụ tài liệu đã xuất bản | Host sở hữu telemetry vận hành |
+| `titan-mailer` | Kết quả gửi, trạng thái/sức khỏe outbox, observer phân phối | SMTP chấp nhận chưa đồng nghĩa với thư đã vào hộp thư đến |
+| `titan-metrics` | Lịch sử/snapshot, văn bản registry, trạng thái lưu trữ | Ghi nhận nghiệp vụ/RPC tường minh và đấu nối SQL |
+| `titan-notifications` | Kết quả gửi, chẩn đoán transport, health indicator đi kèm | Các contract producer/channel/event-worker tách biệt |
+| `titan-pm` | Sự kiện từ manager, supervisor và pool; metric tiến trình | Đăng ký lắng nghe đúng đối tượng phát sự kiện |
+| `titan-ratelimit` | Kết quả kiểm tra, `getStats()`, thống kê theo tầng (tier) | Không có dashboard/trình xuất tự động |
+| `titan-redis` | Trạng thái kết nối được quản lý và các lỗi | Health indicator cần truyền vào một client |
+| `titan-scheduler` | Sự kiện registry và `getMetrics()` | Ứng dụng tự kết nối ra lưu trữ bên ngoài |
+| `titan-storage` | Kết quả/lỗi theo từng thao tác và `getStorageInfo()` | Chỉ số dung lượng đọc được không phải là hạn mức nguyên tử (atomic quota) |
+| `titan-telemetry-relay` | `stats()` bao gồm bộ đếm lỗi phân phối và mất mát | Không có sink bên ngoài tích hợp sẵn hay đăng ký module tự động |
 
 Config cung cấp `onChange`; Logger cung cấp bản ghi có cấu trúc, trạng thái sức khỏe sink và trạng thái flush. Các tín hiệu này có quyền sở hữu và cơ chế lưu trữ bền vững tách biệt.
 
@@ -41,7 +41,11 @@ Config cung cấp `onChange`; Logger cung cấp bản ghi có cấu trúc, trạ
 
 ### `titan-pm` — quan sát tiến trình {#titan-pm--the-most-chatty-module}
 
-`ProcessManager` phát ra các sự kiện vòng đời tiến trình như `process:crash`. `ProcessSupervisor` và một pool có các emitter riêng; không phải tất cả sự kiện con/pool của chúng đều được chuyển tiếp qua manager. Hãy đăng ký lắng nghe trên đúng đối tượng do API bạn đang dùng trả về. `ProcessManager.getMetrics(processId)` truy vấn proxy của worker để lấy số liệu tiến trình và có thể trả về null.
+`ProcessManager` phát ra các sự kiện vòng đời tiến trình như `process:crash`.
+`ProcessSupervisor` và pool có emitter riêng; không phải mọi sự kiện tiến trình
+con/pool của chúng đều được chuyển tiếp qua manager. Hãy đăng ký lắng nghe đúng
+đối tượng do API bạn sử dụng trả về. `ProcessManager.getMetrics(processId)` truy
+vấn worker proxy để lấy số đo tiến trình và có thể trả về null.
 
 ```typescript
 pm.on('process:crash', (info, error) => {
@@ -49,89 +53,181 @@ pm.on('process:crash', (info, error) => {
 });
 ```
 
-Một sự kiện sức khỏe, khả năng phản hồi của worker và việc hoàn thành một yêu cầu cụ thể là những quan sát khác nhau. Xem [PM](./pm.mdx) để biết thêm về giám sát và tiếp nhận pool.
+Một sự kiện sức khỏe, mức độ phản hồi của worker và việc hoàn thành một yêu cầu
+cụ thể là những quan sát khác nhau. Xem [PM](./pm.mdx) để biết về giám sát
+(supervision) và tiếp nhận vào pool.
 
 ### `titan-notifications` {#titan-notifications}
 
-`NOTIFICATIONS_EVENTS` đặt tên cho các topic vòng đời trên một `EventsService` tùy chọn. Các topic transport được tiêu thụ bởi `@OnNotification` là một kênh khác. Host phải đăng ký các handler có decorator; chỉ riêng metadata không tự tạo ra subscription.
+`NOTIFICATIONS_EVENTS` đặt tên cho các topic vòng đời trên một `EventsService`
+tùy chọn. Các transport topic được `@OnNotification` tiêu thụ nằm trên một kênh
+khác. Host phải đăng ký các handler đã gắn decorator; chỉ riêng metadata không tự
+tạo ra một subscription.
 
-Hãy resolve `NOTIFICATIONS_HEALTH` và đăng ký chỉ báo đó một cách tường minh với `HealthService`. Nó bao gồm các lỗi transport và observer. Trạng thái gửi, trạng thái theo từng kênh, lưu trữ bền vững vào cơ sở dữ liệu và việc phân phối đến người nhận là các ranh giới tách biệt. Cơ chế xử lý poison-message của event worker độc lập không giống với DLQ của Rotif. Xem [thông báo](./notifications.mdx).
+Hãy resolve `NOTIFICATIONS_HEALTH` và đăng ký tường minh indicator đó với
+`HealthService`. Nó bao gồm cả lỗi transport và lỗi observer. Trạng thái gửi,
+trạng thái theo từng kênh, lưu trữ bền vững trong cơ sở dữ liệu và việc chuyển
+đến người nhận là các ranh giới riêng biệt. Cơ chế xử lý poison-message của
+event worker độc lập không giống với DLQ của Rotif. Xem
+[thông báo](./notifications.mdx).
 
 ### `titan-discovery` {#titan-discovery}
 
-Dịch vụ ghi log quá trình đăng ký, lỗi heartbeat và tắt hệ thống. Khi bật pub/sub, nó phát ra `discovery:event` cho các sự kiện registry nhận được. Mặc định pub/sub bị tắt. Heartbeat bị dừng và Redis TTL quyết định độ cũ (staleness) của registry; đây không phải là health probe của handler ứng dụng.
+Service ghi log việc đăng ký, lỗi heartbeat và quá trình tắt (shutdown). Khi bật
+pub/sub, nó phát ra `discovery:event` cho các sự kiện registry nhận được. Mặc
+định pub/sub bị tắt. Heartbeat ngừng chạy và Redis TTL quyết định độ cũ
+(staleness) của registry; đây không phải là health probe đối với handler của
+ứng dụng.
 
-Module này thử tích hợp Netron một cách riêng biệt và vẫn có thể tiếp tục hoạt động khi quá trình khởi tạo đó thất bại. Hãy kiểm tra độc lập cả hai luồng discovery và Netron.
+Module thực hiện tích hợp Netron riêng biệt và vẫn có thể tiếp tục chạy khi quá
+trình khởi tạo đó thất bại. Hãy kiểm tra đường dẫn discovery và Netron một cách
+độc lập.
 
 ### `titan-events` {#titan-events}
 
-`EventsService.getStatistics(event?)` báo cáo số lượng sự kiện trong bộ nhớ và các quan sát handler của nó. Khi bật lịch sử emitter, `getHistory` và `replayEvents` thao tác trên bộ nhớ được giữ lại của emitter đó. `EventHistoryService` là một dịch vụ được export bổ sung; sự tồn tại của nó không làm cho lịch sử trở nên bền vững (durable). Hãy await việc phát sự kiện bất đồng bộ để quan sát lỗi từ chối (rejection) của handler. Các tác động ứng dụng đã được commit trước đó sẽ không bị rollback bởi một handler thất bại.
+`EventsService.getStatistics(event?)` báo cáo số lượng sự kiện trong bộ nhớ và
+các quan sát về handler. Khi bật lịch sử emitter, `getHistory` và `replayEvents`
+thao tác trên bộ nhớ được giữ lại của emitter đó. `EventHistoryService` là một
+service bổ sung được export; sự tồn tại của nó không làm cho lịch sử trở nên bền
+vững (durable). Hãy chờ (await) quá trình phát sự kiện bất đồng bộ để quan sát
+lỗi reject từ handler. Các tác động của ứng dụng đã được commit sẽ không bị
+rollback khi một handler thất bại.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.getMetrics()` đọc các chỉ số của scheduler khi khả dụng. Registry xuất bản các sự kiện scheduler/job; lúc khởi động sẽ ghi log số lượng job được phát hiện. Không có thành phần nào trong số này tự động ghi vào `titan-metrics`.
+`SchedulerService.getMetrics()` đọc các metric của bộ lập lịch khi khả dụng.
+Registry xuất bản các sự kiện scheduler/job; lúc khởi động sẽ ghi log số lượng
+job được phát hiện. Không có thông tin nào trong số này tự động ghi vào
+`titan-metrics`.
 
-Hãy quan sát để xác nhận job dự kiến đã được đăng ký, một lần kích hoạt theo lịch đã chạy và tác động nghiệp vụ của nó đã được commit. Không thể suy ra các quan sát đó chỉ từ việc thấy một scheduler đang chạy hoặc một khóa Redis đang tồn tại.
+Hãy quan sát để chắc chắn rằng job kỳ vọng đã được đăng ký, lượt kích hoạt theo
+lịch đã chạy và tác động nghiệp vụ của nó đã được commit. Không thể suy ra các
+quan sát đó chỉ từ việc scheduler đang chạy hay chỉ từ một khóa Redis.
 
 ### `titan-cache` {#titan-cache}
 
-Đọc `cache.getStats()` hoặc `CacheService.getGlobalStats()` và đăng ký thông qua `CacheService.on(...)` để nhận các sự kiện cache mà nó chuyển tiếp. Các số liệu thống kê mang tính cục bộ trong tiến trình. Một lần miss ở L2 có thể do thiếu dữ liệu hoặc do lỗi backend; một số thao tác L2 tự bắt và bỏ qua lỗi. Không nên diễn giải tỷ lệ hit rate là mức độ sẵn sàng của backend.
+Đọc `cache.getStats()` hoặc `CacheService.getGlobalStats()` và đăng ký qua
+`CacheService.on(...)` để nhận các sự kiện cache mà nó chuyển tiếp. Các số liệu
+thống kê chỉ mang tính cục bộ trong tiến trình. Một lần miss ở tầng L2 có thể do
+thiếu dữ liệu hoặc do lỗi backend; một số thao tác L2 tự bắt lỗi. Đừng diễn
+giải tỷ lệ hit (hit rate) như mức độ sẵn sàng của backend.
 
-Gói này export `CacheHealthIndicator` và `MultiTierCacheHealthIndicator`. Hãy kết nối tường minh lớp trợ giúp đã chọn; việc import các module cache và health không tự động thực hiện đăng ký đó.
+Gói này export `CacheHealthIndicator` và `MultiTierCacheHealthIndicator`. Hãy đấu
+nối tường minh lớp hỗ trợ bạn chọn; việc import các module cache và health không
+tự động thực hiện việc đăng ký đó.
 
 ### `titan-lock` {#titan-lock}
 
-Dịch vụ sử dụng `FailureTracker` của Titan để báo cáo các lỗi Redis lặp đi lặp lại và quá trình phục hồi thay vì ghi log mọi lỗi giống hệt nhau. Thao tác acquire trả về một owner ID hoặc không có lease; caller cũng phải xử lý lỗi khi gia hạn/giải phóng khóa. Đây là các số liệu điều phối, không phải bằng chứng cho thấy một tác động bên ngoài chỉ xảy ra đúng một lần. Không có bộ xuất chỉ số nào được cài đặt.
+Service sử dụng `FailureTracker` của Titan để báo cáo các lỗi Redis lặp đi lặp
+lại và quá trình phục hồi thay vì ghi log mọi lỗi giống hệt nhau. Thao tác xin
+khóa (acquire) trả về một owner ID hoặc không có lease; bên gọi cũng phải xử lý
+lỗi khi gia hạn/giải phóng khóa. Đây là các chỉ số điều phối, không phải bằng
+chứng cho thấy một tác động bên ngoài chỉ xảy ra đúng một lần. Không có trình
+xuất metric nào được cài đặt.
 
 ### `titan-database` {#titan-database}
 
-Lỗi truy vấn được lan truyền qua API cơ sở dữ liệu. Việc ghi log và instrumentation cho truy vấn/giao dịch phụ thuộc vào cấu hình manager và đường dẫn được chọn. Cả `titan-database` (thông qua `DatabaseHealthIndicator` / `DATABASE_HEALTH_INDICATOR`, được đăng ký dưới dạng singleton provider) và `titan-health` đều export `DatabaseHealthIndicator`, nhưng không bên nào tự động đăng ký vào `HealthService` — hãy kết nối tường minh chỉ báo này với kết nối của bạn.
+Lỗi truy vấn được lan truyền qua API cơ sở dữ liệu. Việc ghi log và đo lường
+(instrumentation) truy vấn/giao dịch phụ thuộc vào cấu hình manager và đường dẫn
+được chọn. Cả `titan-database` (thông qua `DatabaseHealthIndicator` /
+`DATABASE_HEALTH_INDICATOR`, được đăng ký như một singleton provider) và
+`titan-health` đều export `DatabaseHealthIndicator`, nhưng không bên nào tự
+động đăng ký vào `HealthService` — hãy đấu nối tường minh indicator này với kết
+nối của bạn.
 
-Việc kiểm tra kết nối thành công không chứng minh rằng schema đã sẵn sàng, migration đã hoàn tất hay một giao dịch nghiệp vụ đã có kết quả bền vững. Hãy sử dụng các API kiểm tra độ sẵn sàng cơ sở dữ liệu và API giao dịch cho từng kiểm tra tương ứng.
+Một lần kiểm tra kết nối thành công không chứng minh rằng schema đã sẵn sàng,
+migration đã có kết quả hay giao dịch nghiệp vụ đã cho ra kết quả bền vững. Hãy
+sử dụng các API kiểm tra mức độ sẵn sàng của cơ sở dữ liệu và API giao dịch cho
+các mục đích kiểm tra tương ứng.
 
 ### `titan-redis` {#titan-redis}
 
-Manager báo cáo kết nối/kết nối lại/lỗi thông qua logger đã cấu hình. Sử dụng `RedisHealthIndicator` cùng client đã chọn để kiểm tra theo yêu cầu. Việc kết nối sẵn sàng không chứng minh rằng một thông báo đã được định tuyến, một stream đã giữ lại nó hay một khóa vẫn còn thuộc quyền sở hữu. Hãy quan sát hoạt động của module tiêu thụ trực tiếp.
+Manager báo cáo trạng thái kết nối/kết nối lại/lỗi thông qua logger đã cấu hình.
+Sử dụng `RedisHealthIndicator` cùng client đã chọn để kiểm tra theo yêu cầu.
+Trạng thái sẵn sàng kết nối không chứng minh rằng một thông báo đã được định
+tuyến, một stream đã lưu giữ nó hay một khóa vẫn đang được sở hữu. Hãy quan sát
+hoạt động của chính module tiêu thụ.
 
 ### `titan-auth` {#titan-auth}
 
-`JWTService.getCacheStats()` cung cấp các số liệu của bộ nhớ đệm xác minh. Lỗi xác minh và quá trình khởi tạo khóa/JWKS có thể được ghi log qua logger đã cấu hình. Bộ nhớ đệm này là cục bộ và không có bộ xuất chỉ số nào được cài đặt. Việc loại bỏ khỏi cache hay hết hạn cache không phải là thu hồi token; các kiểm tra quyền phiên (session authority) đi theo một luồng riêng.
+`JWTService.getCacheStats()` cung cấp các chỉ số về cache xác minh. Lỗi xác
+minh và quá trình khởi tạo khóa/JWKS có thể được ghi log qua logger đã cấu hình.
+Cache là cục bộ và không có trình xuất metric nào được cài đặt. Việc loại
+bỏ/hết hạn cache không phải là thu hồi token; kiểm tra thẩm quyền phiên
+(session authority) đi theo một luồng riêng.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`RateLimitService.getStats()` và thống kê theo tier cung cấp số lượng kiểm tra cục bộ, số lượt được phép và bị từ chối. Kết quả kiểm tra mang thông tin hạn mức còn lại và thời gian thử lại/đặt lại. Kho lưu trữ Redis báo cáo lỗi kết nối qua logger của nó, nhưng đây không phải là luồng log đảm bảo cho từng lần từ chối hay một tích hợp chỉ số tự động.
+`RateLimitService.getStats()` và thống kê theo tầng (tier) cung cấp số lần kiểm
+tra cục bộ, số lượt được phép và số lượt bị từ chối. Kết quả kiểm tra mang theo
+thông tin hạn mức còn lại và thông tin thử lại/đặt lại (retry/reset). Lớp lưu
+trữ Redis báo cáo lỗi kết nối qua logger của nó, nhưng đây không phải là luồng
+log đảm bảo cho từng lần từ chối hay một tích hợp metric tự động.
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">chính thức · @omnitron-dev/titan-metrics</span>
 
-`MetricsService.getStorageStatus()` báo cáo tính bền vững, số mẫu/byte trong hàng đợi, số lượt ghi hoàn tất, lỗi thử lại, lượng mất mát đã biết và lỗi lưu giữ/callback. Các lỗi nền cũng đi tới `onError`; các lỗi ghi/flush tường minh sẽ bị reject. Omnitron ghi nhận các lỗi có cấu trúc đã giới hạn tần suất (rate-limited) và cung cấp cùng số liệu đó qua kiểm tra sức khỏe daemon, CLI và Console. Các lần flush thành công bình thường sẽ không gây ồn ào trong log.
+`MetricsService.getStorageStatus()` báo cáo tính bền vững, số mẫu/byte trong
+hàng đợi, các lượt ghi đã hoàn tất, lỗi thử lại, các mất mát đã biết và lỗi lưu
+giữ/callback. Các lỗi chạy nền cũng đi tới `onError`; các lỗi ghi/flush tường
+minh sẽ reject. Omnitron ghi nhận các lỗi có cấu trúc đã giới hạn tần suất
+(rate-limited) và hiển thị cùng chỉ số đó qua trạng thái sức khỏe daemon, CLI
+và Console. Các lượt flush thành công bình thường sẽ không gây ồn ào.
 
-Bộ thu thập tiến trình (`collection: { process: true }`) ghi nhận cho chính tiến trình của daemon: `heap_used_bytes`, `heap_total_bytes`, `rss_bytes`, `external_bytes`, `cpu_percent`, `uptime_seconds`. Bộ thu thập tiến trình con/orchestrator (`system: true`) ghi nhận thêm `memory_bytes`, `rpc_requests_total`, `rpc_errors_total` và `app_status` cho mỗi ứng dụng được giám sát. Độ trễ event-loop không được thu thập bởi bộ thu thập tích hợp sẵn.
+Bộ thu thập tiến trình (`collection: { process: true }`) ghi nhận cho chính tiến
+trình của daemon: `heap_used_bytes`, `heap_total_bytes`, `rss_bytes`,
+`external_bytes`, `cpu_percent`, `uptime_seconds`. Bộ thu thập tiến trình
+con/điều phối (`system: true`) ghi nhận thêm `memory_bytes`,
+`rpc_requests_total`, `rpc_errors_total`, `app_status`, và `app_instances` (cùng
+`cpu_percent` và `uptime_seconds` của tiến trình con khi có) cho mỗi ứng dụng
+được giám sát. Độ trễ event-loop không được thu thập bởi bộ thu thập tích hợp
+sẵn.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Đọc `stats()` để lấy `totalEmitted`, `totalSent`, `totalFailed`, `totalReceived`, `transportConnected`, `lastError`, số lượng bị loại bỏ khỏi buffer và dữ liệu lưu giữ/loại bỏ của WAL. Dịch vụ không tự động xuất bản các số liệu này lên Titan metrics. Nó kế thừa từ một event emitter, nhưng sự kế thừa đó không phải là một luồng sự kiện WAL được tài liệu hóa.
+Đọc `stats()` để lấy `totalEmitted`, `totalSent`, `totalFailed`,
+`totalReceived`, `transportConnected`, `lastError`, số mục bị loại khỏi bộ đệm
+và dữ liệu lưu giữ/loại bỏ WAL. Service này không tự động xuất bản các số liệu
+đó lên metric của Titan. Nó kế thừa một event emitter, nhưng sự kế thừa đó không
+phải là một luồng sự kiện WAL được tài liệu hóa.
 
-Đọc [phân phối và phục hồi](./telemetry-relay.mdx#delivery-and-recovery) trước khi diễn giải một mục trong buffer, một bản ghi WAL hoặc một xác nhận (acknowledgement) là đã phân phối bền vững.
+Hãy đọc [phân phối và khôi phục](./telemetry-relay.mdx#delivery-and-recovery) trước
+khi diễn giải một mục đang nằm trong bộ đệm, một bản ghi WAL hoặc một xác nhận
+(acknowledgement) là đã phân phối bền vững.
 
 ### `titan-health` {#titan-health}
 
-`check()` trả về tổng hợp trạng thái tệ nhất, kết quả theo từng chỉ báo, dấu thời gian, độ trễ tổng hợp và uptime. `checkOne()` trả về kết quả của một chỉ báo. Độ trễ/chi tiết riêng lẻ phụ thuộc vào từng chỉ báo.
+`check()` trả về kết quả tổng hợp theo trạng thái tệ nhất, kết quả theo từng
+indicator, dấu thời gian (timestamp), độ trễ tổng hợp và uptime. `checkOne()`
+trả về kết quả của một indicator. Độ trễ/chi tiết riêng lẻ phụ thuộc vào từng
+indicator.
 
-Dịch vụ chuyển đổi các lỗi/timeout của chỉ báo thành kết quả không khỏe mạnh (unhealthy); nó không phát ra `health:changed`, không ghi log mọi kết quả suy giảm hay xuất độ trễ kiểm tra. Hãy chủ động poll nó và định tuyến các quan sát một cách tường minh. Một timeout không hủy bỏ các tác vụ tùy ý đang chạy bên trong chỉ báo.
+Service chuyển đổi các lỗi/hết thời gian chờ (timeout) của indicator thành kết
+quả không khỏe mạnh (unhealthy); nó không phát `health:changed`, không ghi log
+mọi kết quả suy giảm (degraded) hay xuất độ trễ kiểm tra. Hãy chủ động poll nó
+và định tuyến các quan sát một cách tường minh. Việc hết thời gian chờ không hủy
+bỏ công việc tùy ý đang chạy bên trong indicator.
 
 ### `titan-mailer` {#titan-mailer}
 
-`PostgresMailOutbox.status`, `failed` và `health` mô tả hàng đợi bền vững. `onDelivery` báo cáo các kết quả đã commit mà không kèm nội dung thông điệp. Ứng dụng chuyển tiếp các sự kiện đó tới Logger; chúng tách biệt với việc phân phối vào hộp thư đến SMTP.
+`PostgresMailOutbox.status`, `failed` và `health` mô tả hàng đợi bền vững.
+`onDelivery` báo cáo các kết quả đã commit mà không kèm nội dung thư. Ứng dụng
+chuyển tiếp các sự kiện đó tới Logger; chúng tách biệt với việc phân phối vào
+hộp thư đến qua SMTP.
 
 ### `titan-storage` {#titan-storage}
 
-Kiểm tra kết quả thao tác và lỗi theo từng key từ `deleteMany`. `getStorageInfo` trả về dữ liệu mức sử dụng của backend; mức sử dụng S3 được lưu đệm và không phải là một phép kiểm tra hạn mức nguyên tử.
+Kiểm tra kết quả thao tác và lỗi theo từng khóa từ `deleteMany`. `getStorageInfo`
+trả về dữ liệu mức sử dụng backend; mức sử dụng S3 được cache lại và không phải
+là một phép kiểm tra hạn mức nguyên tử.
 
 ### `titan-lumen` {#titan-lumen}
 
-Quan sát trực tiếp các kết quả RPC thực tế cho tài liệu/truy cập/chỉnh sửa trực tiếp (live-edit). Module không cung cấp bộ xuất chỉ số tự động hay chỉ báo sức khỏe nào; host tự kết nối các kiểm tra vận hành xung quanh corpus và kho biên soạn đã cấu hình.
+Quan sát kết quả RPC thực tế của thao tác tài liệu/truy cập/chỉnh sửa trực tiếp
+(live-edit). Module không cung cấp trình xuất metric tự động hay health
+indicator; host tự đấu nối các kiểm tra vận hành xung quanh corpus và kho lưu
+trữ biên soạn đã cấu hình.
 
 ## Các module tích hợp sẵn {#built-in-modules}
 
@@ -139,7 +235,8 @@ Quan sát trực tiếp các kết quả RPC thực tế cho tài liệu/truy c�
 
 <span class="module-badge">tích hợp sẵn · @omnitron-dev/titan/module/config</span>
 
-Thông báo thay đổi được gửi qua việc đăng ký callback, không phải qua một topic có tên trên event-bus:
+Thông báo thay đổi được gửi qua một callback subscription, không phải qua một
+topic có tên trên event-bus:
 
 ```typescript
 const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
@@ -148,29 +245,30 @@ const unsubscribe = config.onChange((event: IConfigChangeEvent) => {
 ```
 
 Các log đáng chú ý:
-- `info` — `Configuration reloaded due to file change` (sau khi một nguồn đang theo dõi thay đổi)
+- `info` — `Configuration reloaded due to file change` (sau khi một nguồn đang được theo dõi thay đổi)
 - `error` — `Failed to reload configuration`
 
 ### `logger` {#logger}
 
-`LoggerService.getSinkHealth()` báo cáo lỗi sink, số byte bị rơi/chưa xác nhận và trạng thái phân phối; `flush()` chờ các rào chắn phân phối đã cấu hình và báo cáo lỗi nếu thất bại. Hãy đọc các biên nhận đó khi tính bền vững là yếu tố quan trọng. Chỉ riêng đầu ra JSON không phải là bằng chứng cho thấy tệp/cơ sở dữ liệu/bộ xuất ở hạ nguồn đã chấp nhận bản ghi.
+`LoggerService.getSinkHealth()` báo cáo lỗi sink, số byte bị loại bỏ/chưa xác
+nhận và trạng thái phân phối; `flush()` chờ các rào cản phân phối (delivery
+barrier) đã cấu hình và báo cáo nếu thất bại. Hãy đọc các biên nhận đó khi tính
+bền vững là yếu tố quan trọng. Chỉ riêng đầu ra JSON không phải là bằng chứng
+cho thấy tệp/cơ sở dữ liệu/trình xuất ở tầng hạ nguồn đã chấp nhận bản ghi.
 
-Chỉ sử dụng `createNullLogger()` khi việc bỏ qua log là có chủ đích, chẳng hạn như trong một unit test tập trung. Hãy cấu hình các processor và đích xuất log một cách tường minh.
+Chỉ sử dụng `createNullLogger()` khi bạn chủ đích loại bỏ log, chẳng hạn như
+trong một unit test tập trung. Hãy cấu hình tường minh các bộ xử lý (processor)
+và đích ghi (destination).
 
 ## Khuyến nghị xuyên suốt {#cross-cutting-recommendations}
 
-### Đăng ký nhận sự kiện thay vì thăm dò định kỳ {#subscribe-instead-of-poll}
+### Đăng ký lắng nghe thay vì thăm dò {#subscribe-instead-of-poll}
 
-Hãy sử dụng cơ chế đăng ký nhận sự kiện (subscription) tại nơi đối tượng sở hữu
-phát sự kiện và chỉ thăm dò (polling) ở những nơi chỉ có API snapshot. Một sự
-kiện của pool thuộc về pool, một sự kiện tiến trình con của supervisor thuộc về
-supervisor, và một kết quả kiểm tra tình trạng (health) đến từ một lần kiểm
-tra tường minh. Không tự đặt tên sự kiện từ phương thức hoặc trạng thái kết quả
-tương ứng.
+Sử dụng cơ chế đăng ký lắng nghe ở những nơi đối tượng sở hữu phát ra sự kiện và dùng cơ chế thăm dò ở những nơi chỉ có API chụp nhanh trạng thái. Sự kiện của pool thuộc về pool, sự kiện tiến trình con của supervisor thuộc về supervisor, và kết quả kiểm tra sức khỏe thuộc về một lượt kiểm tra tường minh. Không tự đặt tên sự kiện từ phương thức hoặc trạng thái kết quả tương ứng.
 
-### Gắn kết metrics với sự kiện {#tie-metrics-to-events}
+### Gắn chỉ số với sự kiện {#tie-metrics-to-events}
 
-Ứng dụng có thể kết nối một sự kiện đã biết với một phép đo tùy chỉnh:
+Ứng dụng có thể kết nối một sự kiện đã biết với một quan sát tùy chỉnh:
 
 ```typescript
 pm.on('process:crash', () => {
@@ -178,31 +276,20 @@ pm.on('process:crash', () => {
 });
 ```
 
-Registry sẽ tích lũy bộ đếm (counter) này; history xếp hàng các mức tăng được
-cung cấp. Hãy flush trước khi đọc lịch sử gần đây. Phần cầu nối là mã nguồn của
-ứng dụng, và việc đăng ký lặp lại sẽ khiến các sự kiện bị đếm trùng hai lần.
+Registry tích lũy bộ đếm này; phần lịch sử sẽ đưa các mức tăng được cung cấp vào hàng đợi. Hãy flush trước khi đọc lịch sử gần đây. Phần cầu nối này nằm ở mã ứng dụng, và việc đăng ký lặp lại sẽ khiến sự kiện bị đếm hai lần.
 
 ### Ngưỡng cảnh báo — các điểm khởi đầu phổ biến {#alert-thresholds--common-starting-points}
 
-Hãy thiết lập ngưỡng dựa trên các phép đo khối lượng công việc và ngân sách lỗi
-(failure budget) thay vì một tỷ lệ phần trăm CPU/RSS áp dụng chung cho mọi nơi.
-Các điều kiện hữu ích bao gồm mất mát lưu trữ khác không, ghi bền vững thất
-bại, tuổi hàng chờ (pending age) tăng dần, worker bị thay thế liên tục, thiếu
-trạng thái hoàn thành theo lịch trình và các lỗi gửi thư ở trạng thái cuối bị
-giữ lại. Hãy định nghĩa cửa sổ quan sát và điều kiện phục hồi cho từng cảnh báo.
-Tài liệu tham chiếu này không cài đặt sẵn hệ thống backend cảnh báo nào.
+Hãy thiết lập ngưỡng dựa trên số đo khối lượng công việc và ngân sách lỗi thay vì dùng một tỷ lệ phần trăm CPU/RSS cố định cho mọi trường hợp. Các điều kiện hữu ích bao gồm mất mát lưu trữ khác không, ghi bền vững thất bại, thời gian chờ xử lý tăng dần, thay thế worker lặp đi lặp lại, thiếu lượt hoàn tất theo lịch và các lỗi gửi thư ở trạng thái cuối vẫn bị giữ lại. Cần định nghĩa rõ cửa sổ quan sát và điều kiện phục hồi cho từng cảnh báo. Tài liệu tham chiếu này không cài đặt sẵn hệ thống cảnh báo phía máy chủ nào.
 
-### Không ghi log theo từng lời gọi theo mặc định {#dont-log-per-call-by-default}
+### Không ghi nhật ký cho từng lời gọi theo mặc định {#dont-log-per-call-by-default}
 
-Một số module (`titan-ratelimit`, `titan-cache`, `titan-auth`) chủ ý giữ im
-lặng ở mức info. Việc ghi log theo từng lời gọi ở tốc độ của request sẽ nhanh
-chóng làm bão hòa ổ đĩa hoặc hệ thống SIEM. Thay vào đó, hãy sử dụng bộ đếm
-(counter) và ghi log debug có lấy mẫu.
+Một số mô-đun (`titan-ratelimit`, `titan-cache`, `titan-auth`) được thiết kế có chủ đích để giữ yên lặng ở mức info. Việc ghi nhật ký cho từng lời gọi theo tốc độ yêu cầu sẽ nhanh chóng làm bão hòa đĩa và hệ thống SIEM. Thay vào đó, hãy sử dụng các bộ đếm và ghi nhật ký gỡ lỗi theo mẫu.
 
 ## Xem thêm {#see-also}
 
-- [Thực hành tốt nhất / Khả năng quan sát](../best-practices/observability.md) — kết hợp logs, metrics và traces
-- [`titan-metrics`](./metrics.mdx) — API ghi nhận chỉ số
-- [`titan-health`](./health.mdx) — registry quản lý chỉ báo
-- [`titan-telemetry-relay`](./telemetry-relay.mdx) — truyền dữ liệu theo cơ chế lưu trữ và chuyển tiếp
-- [Tham chiếu vòng đời](./lifecycle-reference.mdx) — hook nào được từng module sử dụng
+- [Thực hành tốt nhất / Khả năng quan sát](../best-practices/observability.md) — kết hợp nhật ký, chỉ số và dấu vết
+- [`titan-metrics`](./metrics.mdx) — API ghi nhận
+- [`titan-health`](./health.mdx) — registry chỉ báo
+- [`titan-telemetry-relay`](./telemetry-relay.mdx) — gửi tiếp theo cơ chế lưu trữ và chuyển tiếp
+- [Tham chiếu vòng đời](./lifecycle-reference.mdx) — hook mà mỗi mô-đun sử dụng

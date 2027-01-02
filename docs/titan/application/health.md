@@ -153,12 +153,15 @@ and the shared process-health adapter.
 
 ## Probe routes {#probe-routes}
 
-When `titan-health` is loaded with its HTTP probe support, it
-exposes routes that map to the three signals (typically `/healthz`,
-`/readyz`, plus a detailed JSON variant). The exact path names and
-status codes are configured per project — consult `titan-health`.
+`@omnitron-dev/titan-health` does **not** mount HTTP `/healthz` or `/readyz`
+routes itself — it exposes the `Health@1.0.0` Netron RPC service (`live()`,
+`ready()`, `check()`, etc.). Netron's HTTP transport separately exposes a
+built-in `GET /health` endpoint. To expose Kubernetes HTTP probes at `/healthz`
+and `/readyz`, mount host-owned HTTP routes that delegate to `HealthService`
+(`healthService.live()` and `healthService.ready()`) and map the status to HTTP
+`200` / `503`.
 
-For Kubernetes (example):
+For Kubernetes (example once your host exposes those routes):
 
 ```yaml
 livenessProbe:

@@ -3,28 +3,28 @@ sidebar_position: 3
 id: "id/titan/best-practices/observability"
 slug: "/id/docs/titan/best-practices/observability"
 title: "Observabilitas"
-description: "Log, metrik, trace — tiga pilar dan cara menggunakan masing-masingnya."
+description: "Log, metrik, trace — tiga pilar dan cara menggunakan masing-masing."
 locale: "id"
 canonicalId: "titan/best-practices/observability"
-canonicalSha256: "505af4955782612e"
+canonicalSha256: "4383fb4b669e4644"
 ---
 
 # Observabilitas {#observability}
 
 Tiga pilar, tiga tujuan:
 
-| Pilar  | Menjawab                                                          | Biaya per peristiwa |
-| ------ | ----------------------------------------------------------------- | ------------------- |
-| Log    | "Apa yang terjadi?" — konteks persis untuk satu peristiwa         | Tertinggi           |
-| Metrik | "Berapa banyak, seberapa sering?" — agregat dari banyak peristiwa | Terendah            |
-| Trace  | "Bagaimana alur kerjanya?" — hubungan antar-peristiwa             | Sedang              |
+| Pilar   | Menjawab                                                      | Biaya per event |
+| ------- | ------------------------------------------------------------- | --------------- |
+| Log     | "Apa yang terjadi?" — konteks persis untuk satu event         | Tertinggi       |
+| Metrik  | "Berapa banyak, seberapa sering?" — agregat dari banyak event | Terendah        |
+| Trace   | "Bagaimana alur kerjanya?" — hubungan antar-event             | Sedang          |
 
-Setiap pilar menjawab pertanyaan yang tidak dapat dijawab oleh pilar lainnya. Anda memerlukan ketiganya.
+Setiap pilar menjawab pertanyaan yang tidak dapat dijawab oleh pilar lainnya. Anda membutuhkan ketiganya.
 
 ## Log {#logs}
 
-Untuk setiap peristiwa yang mungkin perlu Anda selidiki suatu hari nanti. Terstruktur,
-kontekstual, dan sesuai levelnya.
+Untuk setiap event yang suatu hari nanti mungkin perlu Anda investigasi. Terstruktur,
+kontekstual, dan sesuai level.
 
 ```typescript
 this.logger.info({
@@ -37,38 +37,38 @@ this.logger.info({
 
 Jangan:
 
-- Mencatat log di dalam loop yang rapat tanpa sampling.
-- Mencatat secret ke log (gunakan `RedactionProcessor`).
-- Mencatat objek tanpa batas ukuran — objek tersebut dapat membesar hingga bermegabita.
+- Mencatat log di dalam tight loop tanpa sampling.
+- Mencatat rahasia ke dalam log (gunakan `RedactionProcessor`).
+- Mencatat objek tanpa batas ukuran — ukurannya bisa membengkak hingga bermegabita-megabita.
 
-→ Lihat [Pencatatan Log](../logging/overview.md).
+→ Lihat [Logging](../logging/overview.md).
 
 ## Metrik {#metrics}
 
-Untuk setiap besaran yang ingin Anda tampilkan dalam grafik, jadikan dasar
-peringatan, atau kueri secara agregat.
+Untuk setiap besaran yang ingin Anda tampilkan dalam grafik, jadikan dasar alert, atau kueri secara
+agregat.
 
 ```typescript
-metrics.histogram('order.processing.ms', { tier: order.tier }, durationMs);
-metrics.counter('order.created.total', { source: 'web' }, 1);
-metrics.gauge('cache.size', {}, this.cache.size);
+metrics.recordTyped('histogram', 'order_processing_ms', { tier: order.tier }, durationMs);
+metrics.recordTyped('counter', 'order_created_total', { source: 'web' }, 1);
+metrics.recordTyped('gauge', 'cache_size', {}, this.cache.size);
 ```
 
-Tiga jenis metrik:
+Tiga tipe metrik:
 
-- **Counter** — meningkat secara monotonik. Total jumlah peristiwa.
-- **Gauge** — nilai pada titik waktu tertentu. Ukuran saat ini, jumlah koneksi saat ini.
+- **Counter** — meningkat secara monotonik. Jumlah total event.
+- **Gauge** — nilai pada titik waktu tertentu. Ukuran saat ini, koneksi aktif saat ini.
 - **Histogram** — distribusi nilai. Latensi, ukuran.
 
-Kardinalitas sangat penting: setiap kombinasi unik nilai label menciptakan
-time series yang terpisah. `tier=basic|pro|enterprise` tidak masalah (3 seri);
-`userId=…` bermasalah (jutaan seri).
+Kardinalitas itu penting: setiap kombinasi unik nilai label
+menciptakan time series tersendiri. `tier=basic|pro|enterprise` tidak masalah
+(3 seri); `userId=…` bermasalah (jutaan seri).
 
 → Lihat [titan-metrics](../modules/metrics).
 
 ## Trace {#traces}
 
-Untuk menemukan panggilan mana ke layanan mana yang menyebabkan kelambatan atau
+Untuk menemukan panggilan ke layanan mana yang menyebabkan kelambatan atau
 kegagalan. Satu trace per permintaan, span untuk sub-operasi.
 
 ```typescript
@@ -82,24 +82,24 @@ const span = startSpan();
 return await withTrace(span, () => this.fetch());
 ```
 
-Jangan buat span untuk setiap pemanggilan fungsi. Buat span untuk:
+Jangan membuat span untuk setiap pemanggilan fungsi. Buat span untuk:
 
 - Panggilan RPC / HTTP masuk (hubungkan `extractTraceparent(req.headers)` +
   `withTrace` di middleware ingress Anda — Netron tidak mengekstrak
-  `traceparent` secara otomatis pada `v0.4.48`).
+  `traceparent` secara otomatis di `v0.4.48`).
 - Panggilan HTTP / DB / RPC keluar (sisipkan `formatTraceparent(currentTrace())`
   secara eksplisit).
-- Unit pekerjaan berdurasi lama yang dapat gagal.
+- Unit kerja berdurasi panjang yang dapat gagal.
 
-→ Lihat [Pelacakan](../tracing.md).
+→ Lihat [Tracing](../tracing.md).
 
 ## Apa yang perlu diinstrumentasi {#what-to-instrument}
 
-Layanan kanonik mengekspos:
+Layanan kanonis mengekspos:
 
-| Sinyal                                         | Jenis     | Alasan                                 |
+| Sinyal                                         | Tipe      | Alasan                                 |
 | ---------------------------------------------- | --------- | -------------------------------------- |
-| `rpc_requests_total{method,status}`            | Counter   | Throughput, tingkat kesalahan          |
+| `rpc_requests_total{method,status}`            | Counter   | Throughput, tingkat error              |
 | `rpc_request_duration_seconds{method}`         | Histogram | Distribusi latensi                     |
 | `db.query.duration_ms{table}`                  | Histogram | Latensi ekor (tail latency) basis data |
 | `outbound.duration_ms{provider}`               | Histogram | Performa pihak ketiga                  |
@@ -107,51 +107,52 @@ Layanan kanonik mengekspos:
 | `app.active_connections{transport}`            | Gauge     | Utilisasi sumber daya                  |
 | `lifecycle.boot_ms`                            | Histogram | SLA boot                               |
 
-Pasangan `rpc_requests_total` / `rpc_request_duration_seconds` dipancarkan
-secara otomatis oleh `titan-metrics` (catatan: durasi menggunakan satuan
-**detik**, mengikuti konvensi Prometheus). Sisanya adalah contoh nama
-ilustratif untuk sinyal yang Anda hubungkan per layanan. Metrik kustom
-ditujukan untuk besaran yang spesifik terhadap domain.
+Pasangan `rpc_requests_total` / `rpc_request_duration_seconds`
+dipancarkan oleh `titan-metrics` untuk metode yang didekorasi dengan `@TrackMetrics`
+dari `@omnitron-dev/titan-metrics` (tidak otomatis untuk metode RPC
+tanpa dekorator; perhatikan bahwa durasi dinyatakan dalam **detik**, mengikuti
+konvensi Prometheus). Selebihnya adalah nama ilustratif untuk sinyal yang Anda
+pasang per layanan. Metrik kustom digunakan untuk besaran spesifik domain.
 
-## Kebijakan peringatan {#alerting-policy}
+## Kebijakan alerting {#alerting-policy}
 
-Pasang peringatan pada:
+Berikan alert pada:
 
-- **Tingkat kesalahan** — `rpc_requests_total{status=error}` dibagi
+- **Tingkat error** — `rpc_requests_total{status=error}` dibagi
   `rpc_requests_total` melebihi ambang batas.
 - **Latensi** — `rpc_request_duration_seconds` p99 > SLO.
-- **Kehabisan sumber daya** — connection pool penuh, kedalaman antrean tinggi.
-- **Kesehatan** — status readiness berubah menjadi `unhealthy`.
+- **Kehabisan sumber daya** — pool koneksi penuh, kedalaman antrean tinggi.
+- **Kesehatan** — readiness berubah menjadi `unhealthy`.
 
-Jangan pasang peringatan pada:
+Jangan berikan alert pada:
 
-- Baris log individual (gunakan log untuk investigasi, bukan untuk peringatan).
-- Perubahan laju counter yang bukan kesalahan (perubahan level info tidak
-  perlu memicu panggilan darurat kepada siapa pun).
-- Penyimpangan kosmetik (kenaikan latensi 5% adalah derau normal).
+- Baris log individual (gunakan log untuk investigasi, bukan alerting).
+- Perubahan laju counter yang bukan error (perubahan level info tidak perlu
+  membangunkan siapa pun).
+- Penyimpangan kosmetik (kenaikan latensi 5% adalah noise normal).
 
 ## Korelasi {#correlation}
 
-Ketiga pilar saling berkorelasi melalui pengidentifikasi bersama:
+Ketiga pilar berkorelasi melalui pengidentifikasi bersama:
 
-- **`traceId`** — sama di seluruh setiap baris log dan setiap span dalam satu
+- **`traceId`** — sama di setiap baris log dan setiap span dalam satu
   trace.
 - **`service` / `method`** — label pada metrik, field pada log.
 - **`userId` / `requestId`** — field pada log dan atribut span.
 
 Dalam praktiknya: permintaan yang lambat di dasbor Anda (metrik) memiliki
-`traceId`; ambil trace-nya (span) untuk melihat di mana waktu dihabiskan;
-ambil log berdasarkan `traceId` untuk melihat apa yang terjadi di setiap span.
+`traceId`; tarik trace-nya (span) untuk melihat di mana waktu dihabiskan; tarik
+log berdasarkan `traceId` untuk melihat apa yang terjadi di setiap span.
 
 ## Anti-pola {#anti-patterns}
 
-- **Satu pilar saja.** Log saja: tidak bisa diagregasi. Metrik saja:
-  tidak bisa diselidiki. Trace saja: tidak bisa dikuantifikasi. Gunakan ketiganya.
+- **Satu pilar saja.** Hanya log: tidak bisa diagregasi. Hanya metrik:
+  tidak bisa diinvestigasi. Hanya trace: tidak bisa dikuantifikasi. Gunakan ketiganya.
 - **Log sebagai metrik.** Menghitung `grep error /var/log/app.log` itu
-  lambat, rapuh, dan rentan kehilangan data. Pancarkan counter; pasang
-  peringatan pada counter tersebut.
-- **Metrik sebagai log.** Metrik dengan label `userId` adalah time series
-  berkardinalitas tinggi yang membuat backend metrik meledak. Gunakan log
-  untuk data per pengguna.
-- **Tracing tanpa sampling.** Setiap span berakhir di collector; biayanya
-  nyata. Lakukan sampling pada skala besar (relay menangani hal ini).
+  lambat, rapuh, dan rentan kehilangan data. Pancarkan counter; pasang alert pada counter tersebut.
+- **Metrik sebagai log.** Metrik dengan label `userId` merupakan
+  time series berkardinalitas tinggi yang membebani backend metrik secara ekstrem.
+  Gunakan log untuk data per pengguna.
+- **Tracing tanpa sampling.** Setiap span berakhir di
+  collector; biayanya nyata. Lakukan sampling pada skala besar (relay menangani
+  hal ini).

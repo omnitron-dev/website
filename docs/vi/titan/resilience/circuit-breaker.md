@@ -3,16 +3,16 @@ sidebar_position: 3
 id: "vi/titan/resilience/circuit-breaker"
 slug: "/vi/docs/titan/resilience/circuit-breaker"
 title: "Bộ ngắt mạch"
-description: "Ngừng gọi dependency đang lỗi. Để nó tạm nghỉ phục hồi. Khôi phục lại dần dần."
+description: "Ngừng gọi dependency đang lỗi. Chờ hệ thống phục hồi. Khôi phục lưu lượng từng bước."
 locale: "vi"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "9084f4a78415b111"
+canonicalSha256: "10a197e230f2a300"
 ---
 
 # Bộ ngắt mạch {#circuit-breaker}
 
 `CircuitBreaker` là một class từ `@omnitron-dev/titan/utils`. Không có
-decorator `@CircuitBreaker` — hãy khởi tạo class này và dùng
+decorator `@CircuitBreaker` — hãy khởi tạo class và dùng
 `.execute()` bọc quanh tác vụ bạn muốn bảo vệ.
 
 ## Các trạng thái {#states}
@@ -25,13 +25,13 @@ enum CircuitState {
 }
 ```
 
-| Trạng thái   | Hành vi                                                                 |
-| ------------ | ----------------------------------------------------------------------- |
-| **Closed**   | Các lời gọi đi qua bình thường. Lỗi được tính vào ngưỡng kích hoạt.     |
-| **Open**     | Các lời gọi thất bại ngay lập tức. Không gửi yêu cầu đến backend.       |
-| **HalfOpen** | Một lời gọi thăm dò được cho qua. Thành công → Closed. Thất bại → Open. |
+| Trạng thái   | Hành vi                                                                       |
+| ------------ | ----------------------------------------------------------------------------- |
+| **Closed**   | Các lời gọi đi qua bình thường. Lỗi được đếm vào ngưỡng kích hoạt.            |
+| **Open**     | Các lời gọi thất bại ngay lập tức. Không gửi yêu cầu xuống backend.           |
+| **HalfOpen** | Cho phép một lời gọi thăm dò đi qua. Thành công → Closed. Thất bại → Open.    |
 
-Quá trình chuyển trạng thái:
+Chuyển đổi trạng thái:
 
 ```mermaid
 stateDiagram-v2
@@ -64,29 +64,29 @@ try {
 ```
 
 Cấu trúc đầy đủ của `CircuitBreakerConfig` nằm trong
-`utils/resilience.ts`. Các tùy chọn phổ biến (hãy xem mã nguồn để có
-danh sách chuẩn):
+`utils/resilience.ts`. Các tùy chọn phổ biến (xem mã nguồn để biết
+danh sách chuẩn đầy đủ):
 
 - `name` — tên định danh tùy chọn được đưa vào thông báo lỗi.
-- `failureThreshold` — số lần lỗi liên tiếp trước khi chuyển sang mở mạch (mặc định `5`;
-  chỉ cần một lần thành công là `failureCount` được đặt lại về `0`).
-- `resetTimeout` — số ms ở trạng thái `Open` trước khi chuyển sang `HalfOpen`
+- `failureThreshold` — số lần lỗi liên tiếp trước khi ngắt mạch (mặc định `5`; bất kỳ
+  một lần thành công nào cũng đặt lại `failureCount` về `0`).
+- `resetTimeout` — thời gian (ms) ở trạng thái `Open` trước khi chuyển sang `HalfOpen`
   (mặc định `30000`).
-- `successThreshold` — số lượt thăm dò thành công ở trạng thái `HalfOpen` trước khi
-  quay lại `Closed` (mặc định `1`). Trong trạng thái `HalfOpen`, chỉ một lượt thăm dò
-  được thực thi tại một thời điểm; các lời gọi đồng thời sẽ thất bại nhanh (`'... is testing recovery'`).
+- `successThreshold` — số lần thăm dò thành công ở trạng thái `HalfOpen` trước khi
+  quay lại `Closed` (mặc định `1`). Ở trạng thái `HalfOpen`, tại một thời điểm chỉ có
+  một lời gọi thăm dò được thực thi; các lời gọi đồng thời khác sẽ thất bại nhanh (`'... is testing recovery'`).
 - `volumeThreshold` — tổng số lời gọi tối thiểu trong cửa sổ trượt (mặc định `10`),
-  được kiểm tra trước khi đánh giá số lần lỗi — nếu không đặt tùy chọn này thì cần ít nhất
+  được kiểm tra trước khi đánh giá số lượng lỗi — nếu không thiết lập, cần ít nhất
   10 lời gọi trước khi 5 lần lỗi có thể làm mở mạch.
-- `slidingWindowSize` — kích thước cửa sổ cuốn cho các lời gọi (mặc định `100`).
+- `slidingWindowSize` — kích thước cửa sổ gọi cuốn chiếu (mặc định `100`).
 - `failureRateThreshold` — mở mạch khi *tỷ lệ* lỗi (0–100)
-  trên cửa sổ trượt vượt quá ngưỡng này, thay vì dùng số đếm tuyệt đối.
+  trên cửa sổ trượt vượt quá ngưỡng này, thay vì dựa vào số lần lỗi tuyệt đối.
 - `requestTimeout` — thời gian chờ tùy chọn cho mỗi lời gọi (ms) được áp dụng bên trong
-  `execute()` (bộ đếm thời hạn của nó được xóa ngay khi resolve hoặc reject).
+  `execute()` (bộ đếm hạn chót của nó được xóa ngay lập tức khi resolve hoặc reject).
 
 ## Trạng thái theo từng instance {#per-instance-state}
 
-Mỗi instance `CircuitBreaker` có trạng thái riêng. Hãy dùng một instance
+Mỗi instance `CircuitBreaker` có trạng thái riêng. Hãy dùng một instance riêng
 cho mỗi dependency bạn muốn bảo vệ:
 
 ```typescript
@@ -107,15 +107,15 @@ class PaymentsService {
 }
 ```
 
-Lỗi trong `chargeStripe` *chỉ* mở mạch của Stripe;
+Lỗi trong `chargeStripe` *chỉ* làm mở mạch của Stripe;
 PayPal vẫn hoạt động bình thường.
 
 ## Khả năng quan sát {#observability}
 
-`CircuitBreaker` kế thừa từ `EventEmitter`. Các sự kiện được phát ra gồm
-`stateChange`, `success`, `failure`, `rejected` và `reset` — không
-có các sự kiện riêng biệt cho `open` / `close` / `halfOpen`. Hãy lắng nghe
-`stateChange` và rẽ nhánh dựa trên trạng thái mới:
+`CircuitBreaker` kế thừa `EventEmitter`. Các sự kiện được phát ra gồm
+`stateChange`, `success`, `failure`, `rejected` và `reset` — không có
+các sự kiện riêng lẻ `open` / `close` / `halfOpen`. Hãy lắng nghe
+`stateChange` và rẽ nhánh theo trạng thái mới:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -134,7 +134,7 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Để kiểm soát luồng chủ động và ghi đè thủ công bởi người vận hành, bộ ngắt mạch còn cung cấp
+Để điều tiết chủ động và can thiệp thủ công khi vận hành, bộ ngắt mạch còn cung cấp
 `isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
 `forceClosed()` và `reset()`.
 
@@ -150,20 +150,20 @@ await breaker.execute(() =>
 );
 ```
 
-Bộ ngắt mạch ở ngoài, retry ở trong. Khi mạch đang mở, các lượt retry
+Bộ ngắt mạch ở ngoài, retry ở trong. Khi mạch đang mở, cơ chế retry
 sẽ không chạy — bộ ngắt mạch từ chối ngay trước khi `retry()` được gọi.
 
-## Các anti-pattern {#anti-patterns}
+## Các lỗi thiết kế cần tránh {#anti-patterns}
 
-- **Ngưỡng quá thấp.** Một bộ ngắt mạch mở ngay ở lần lỗi đầu tiên
-  sẽ đóng/mở liên tục. Hãy kết hợp `failureThreshold` với `volumeThreshold`
-  (hoặc số đếm theo cửa sổ).
-- **`timeout` quá ngắn.** Dependency chưa kịp phục hồi; lượt
-  thăm dò thất bại; mạch lại mở tiếp. Quá trình phục hồi thực tế mất từ vài giây
-  đến vài phút.
+- **Ngưỡng quá thấp.** Một bộ ngắt mạch mở ngay ở lần lỗi đầu tiên sẽ
+  đóng/mở liên tục. Hãy kết hợp `failureThreshold` với `volumeThreshold`
+  (hoặc đếm theo cửa sổ).
+- **`resetTimeout` quá ngắn.** Dependency chưa kịp phục hồi; lời gọi
+  thăm dò thất bại; mạch lại mở tiếp. Quá trình phục hồi thực tế mất từ
+  vài giây đến vài phút.
 - **Dùng chung một bộ ngắt mạch cho các dependency không liên quan.** Lỗi ở một
-  dịch vụ lại làm mở mạch cho dịch vụ khác. Hãy dùng một bộ ngắt mạch riêng cho từng
+  service làm mở mạch của service khác. Hãy dùng một bộ ngắt mạch riêng cho mỗi
   dependency.
-- **Không có phương án dự phòng (fallback).** Mọi bộ ngắt mạch đều cần có kế hoạch
-  "làm gì khi mạch đang mở". Giá trị cache? Giá trị mặc định? Báo lỗi cho
-  người dùng? Hãy quyết định rõ ràng.
+- **Không có phương án dự phòng (fallback).** Mọi bộ ngắt mạch đều cần kế hoạch cho
+  tình huống "làm gì khi mạch mở". Dùng giá trị cache? Giá trị mặc định? Báo lỗi
+  cho người dùng? Hãy quyết định rõ ràng.

@@ -89,9 +89,10 @@ You can't optimise what you don't measure.
 
 ### Per-method latency {#per-method-latency}
 
-`titan-metrics` emits an `rpc_request_duration_seconds` histogram per
-method by default (labelled by `method`). Look at p99 / p99.9 —
-averages hide tail behaviour.
+When a service method is annotated with `@TrackMetrics` from
+`@omnitron-dev/titan-metrics`, `titan-metrics` emits an
+`rpc_request_duration_seconds` histogram (labelled by `method`) alongside
+`rpc_requests_total`. Look at p99 / p99.9 — averages hide tail behaviour.
 
 ### Per-call profiling {#per-call-profiling}
 

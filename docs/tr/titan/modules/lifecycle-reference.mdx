@@ -3,17 +3,15 @@ sidebar_position: 5
 id: "tr/titan/modules/lifecycle-reference"
 slug: "/tr/docs/titan/modules/lifecycle-reference"
 title: "Yaşam döngüsü referansı"
-description: "Her modülün onInit / onStart / onStop / onDestroy aşamalarında neler yaptığı."
+description: "Her modülün onInit / onStart / onStop / onDestroy aşamalarında ne yaptığı."
 locale: "tr"
 canonicalId: "titan/modules/lifecycle-reference"
-canonicalSha256: "eeebb5fb29a05c43"
+canonicalSha256: "148be6f559c5c5eb"
 ---
 
 # Yaşam döngüsü referansı {#lifecycle-reference}
 
-Modül kancaları, sağlayıcı imhası ve açık servis metotları farklı mekanizmalardır.
-Bu sayfa, uygulanan giriş noktasını ve sahibini belirtir. `start`, `shutdown` veya
-`onModuleDestroy` adlı bir metot otomatik olarak bir Titan kancası değildir.
+Modül kancaları (hook), sağlayıcı (provider) imhası ve açık servis metotları farklı mekanizmalardır. Bu sayfa, uygulanan giriş noktasını ve sahibini adlandırır. `start`, `shutdown` veya `onModuleDestroy` adlı bir metot otomatik olarak bir Titan kancası değildir.
 
 ## Dört aşama {#the-four-phases}
 
@@ -21,14 +19,12 @@ Bu sayfa, uygulanan giriş noktasını ve sahibini belirtir. `start`, `shutdown`
 
 | Aşama           | Ne zaman tetiklenir                                                   |
 | --------------- | --------------------------------------------------------------------- |
-| `onInit`        | Oluşturma sonrasında, herhangi bir `onStart` tetiklenmeden önce       |
-| `onStart`       | Tüm `onInit` aşamaları tamamlandıktan sonra; bağımlılık sırasıyla     |
-| `onStop`        | `app.stop()` çağrısında; **ters** bağımlılık sırasıyla                |
-| `onDestroy`     | `onStop` sonrasında son temizlik aşaması                              |
+| `onInit`        | Oluşturulma (construction) sonrasında, herhangi bir `onStart` tetiklenmeden önce |
+| `onStart`       | Her istekli (eager) `onInit` tamamlandığında; bağımlılık sırasıyla    |
+| `onDestroy` (sağlayıcılar) | `app.stop()` sırasında, modül `onStop()` çağrısından **önce** (böylece boşaltılan sağlayıcılar modülün sahip olduğu havuzları kullanmaya devam edebilir) |
+| `onStop` / `onDestroy` (modüller) | `app.stop()` üzerinde sağlayıcı imhasından sonra, sırayla **ters** bağımlılık sırasıyla |
 
-Modüllerin dördünü birden uygulaması zorunlu değildir — çoğu yalnızca bir veya
-ikisini kullanır. Aşağıdaki tablo her resmi modülün gerçekte ne yaptığını
-gösterir.
+Modüller dördünü birden uygulamak zorunda değildir — çoğu yalnızca bir veya iki tanesini kullanır. Aşağıdaki tablo her resmi modülün gerçekte ne yaptığını gösterir.
 
 ## Modüle göre yaşam döngüsü davranışı {#lifecycle-behaviour-by-module}
 
@@ -43,188 +39,85 @@ gösterir.
 | `onStop`     | —                                                           |
 | `onDestroy`  | —                                                           |
 
-`titan-auth` **yaşam döngüsü açısından pasiftir**. JWT servisi, ilk kullanımda
-tembel olarak açtığı JWKS HTTP istemcisi dışında kurulacak veya sonlandırılacak
-uzun ömürlü kaynaklara sahip değildir.
+`titan-auth` **yaşam döngüsünden bağımsızdır (lifecycle-passive)**. JWT servisi, ilk kullanımda tembel (lazy) olarak açtığı JWKS HTTP istemcisi dışında kurulacak veya kapatılacak uzun ömürlü kaynaklara sahip değildir.
 
 ### `titan-cache` {#titan-cache}
 
-`CacheService` varsayılan önbelleğini yapıcı metotta oluşturur. Bir `onStop`
-kancasına sahip değildir; Titan, konteyner sonlandırma işlemi için asenkron
-`dispose()` metodunu takip eder. İmha işlemi; önbellek temizliğini, bekleyen
-geri yazma (write-back) işlemlerini, geçersiz kılma abonelikten çıkma işlemini
-ve isteğe bağlı bir L2 bağdaştırıcı `dispose()` çağrısını bekler. Bağdaştırıcı,
-bir Redis bağlantısının sahibi olup olmadığına veya onu ödünç alıp almadığına
-kendisi karar verir. Servisi doğrudan oluşturan bir çağırıcı `dispose()`
-metodunu beklemelidir (`await`).
+`CacheService`, varsayılan önbelleğini yapıcıda (constructor) oluşturur. Bir `onStop` kancası yoktur; Titan, kapsayıcı (container) kapatılırken eşzamansız `dispose()` metodunu izler. İmha işlemi; önbellek temizliğini, bekleyen geri yazma (write-back) işlemlerini, geçersiz kılma (invalidation) abonelik iptalini ve isteğe bağlı bir L2 bağdaştırıcı (adapter) `dispose()` çağrısını bekler. Bağdaştırıcı, bir Redis bağlantısının sahibi olup olmadığına veya bağlantıyı ödünç alıp almadığına kendisi karar verir. Servisi doğrudan oluşturan bir çağıranın `dispose()` metodunu `await` ile beklemesi gerekir.
 
 ### `titan-database` {#titan-database}
 
-Fabrikalar `DatabaseManager`'ı yapılandırır; bağlantı başlatma işlemi sağlayıcıları
-tarafından yönetilir. `TitanDatabaseModule.onStop(app)`, yöneticiyi çözümler ve
-`closeAll()` çağrısı yapar. Modül, kapanış sırasındaki kapatma hatalarını yakalar;
-bu nedenle tek başına bu kanca her yazma işleminin commit edildiğinin kanıtı
-değildir. Doğrudan oluşturulan bağlantılar çağırıcının sorumluluğunda kalır.
+Fabrikalar (factories) `DatabaseManager`'ı yapılandırır; bağlantı başlatma işlemi sağlayıcıları tarafından yönetilir. Hem `DatabaseManager.onDestroy()` (sağlayıcı imhası) hem de `TitanDatabaseModule.onStop(app)`, yönetilen bağlantıları `closeAll()` aracılığıyla kapatır. Modül, kapatma sırasında oluşan kapatma hatalarını yakalar; bu nedenle bu kancalar tek başına her yazma işleminin kesinleştiğinin (commit) kanıtı değildir. Doğrudan oluşturulan bağlantılar çağıranın sorumluluğunda kalır.
 
 ### `titan-discovery` {#titan-discovery}
 
-Modülün `onStart(app)` kancası `DiscoveryService`'i başlatır ve isteğe bağlı Netron
-entegrasyonunu dener. Entegrasyon başlatma hatası hata ayıklama (debug) düzeyinde
-günlüğe kaydedilir ve başlangıcı iptal etmez. Servis, pub/sub mekanizmasını
-yalnızca `pubSubEnabled` değeri `true` olduğunda açar ve kalp atışlarını
-yalnızca `clientMode` dışında başlatır.
+Modülün `onStart(app)` kancası `DiscoveryService`'i başlatır ve isteğe bağlı Netron entegrasyonunu dener. Entegrasyon başlatma hatası hata ayıklama (debug) düzeyinde günlüğe kaydedilir ve başlatmayı durdurmaz. Servis, pub/sub mekanizmasını yalnızca `pubSubEnabled` true olduğunda açar ve kalp atışlarını (heartbeat) yalnızca `clientMode` dışında başlatır.
 
-`onStop` kalp atışlarını durdurur (`PeriodicProbe` üzerinden serileştirilir; kayıt
-değişiklikleri beklemedeki eski yanıtların yerini alır), bekleyen ilk kayıt
-işlemlerini temizler, kaydı silmeyi dener ve abonelikten çıkar; `onDestroy` da
-aynı durdurma yolunu bekler. `DiscoveryModule.forRoot`, `redisUrl` / `redisOptions`
-üzerinden bağımsız bir Redis istemcisi oluşturduğunda, Nexus'un çağırıcıya ait
-`TitanRedisModule` istemcilerini kapatmadan yalnızca modüle ait bağlantıları
-(başlangıç geri alması dahil) kesebilmesi için bu istemciyi `onDestroy()` ile
-sarmalar. `clientMode` tek başına pub/sub'ı etkinleştirmez. Durdurma sonrasında
-servis sonlanmış (terminal) durumdadır.
+`onStop`, kalp atışlarını durdurur (`PeriodicProbe` üzerinden sıralı olarak, kayıt değişikliklerinin uçuş halindeki eski yanıtları geçersiz kılmasıyla), bekleyen ilk kayıt işlemlerini temizler, kayıt silme (deregistration) dener ve abonelikten çıkar; `onDestroy` da aynı durdurma yolunu bekler. `DiscoveryModule.forRoot`, `redisUrl` / `redisOptions` üzerinden bağımsız bir Redis istemcisi oluşturduğunda, Nexus'un çağıranın sahip olduğu `TitanRedisModule` istemcilerini kapatmadan yalnızca modüle ait bağlantıları (başlatma geri alması dahil) kesebilmesi için bu istemciyi `onDestroy()` ile sarmalar. `clientMode` tek başına pub/sub'ı etkinleştirmez. Servis durdurulduktan sonra terminal durumdadır (yeniden başlatılamaz).
 
 ### `titan-events` {#titan-events}
 
-Olay servisleri başlangıç sırasında bellek içi durumlarını ve keşif yapılarını
-başlatır. `EventsService.onStart()` ve `onStop()` şu anda yalnızca günlük kaydı
-yazar; `onStop` yeni olay yayınlarını engellemez veya tüm uygulama işleyici
-çalışmalarının bitmesini beklemez. `onDestroy()` abonelikleri, dinleyici
-referanslarını ve istatistikleri kaldırır. Zamanlayıcı/geçmiş alt servislerinin
-kendi sonlandırma işlemleri vardır. Konteyneri imha etmeden önce olay
-üreticilerinizi durdurup tamamlanmasını bekleyin; kalıcı tekrar oynatma
-(durable replay) veya kapanışta boşaltma garantisi yoktur.
+Olay servisleri, bellek içi durumlarını ve keşfi başlatma sırasında hazırlar. `EventsService.onStart()` ve `onStop()` şu anda yalnızca günlük kaydı tutar; `onStop` yeni yayınları (emit) engellemez veya tüm uygulama işleyici çalışmalarının bitmesini beklemez. `onDestroy()` abonelikleri, dinleyici referanslarını ve istatistikleri kaldırır. Zamanlayıcı/geçmiş alt servislerinin kendi kapatma mekanizmaları vardır. Kapsayıcıyı imha etmeden önce olay üreticilerinizi durdurun ve bekleyin; kalıcı yeniden oynatma (durable replay) veya kapatma sırasında boşaltma (shutdown-drain) garantisi yoktur.
 
 ### `titan-health` {#titan-health}
 
-Fabrikalar göstergeleri kaydeder. `HealthService` bir yoklama döngüsüne veya
-yaşam döngüsü kancalarına sahip değildir; kontrolleri çağırıcılar tetikler.
-Önbellekleme etkinleştirildiğinde, eşzamanlı `check()` ve `checkOne()` çağrıları
-önbellek nesli başına birleştirilir (`cache.report` / `cache.reads`). HTTP
-yoklama rotaları barındırıcı (host) tarafından sahiplenilir; isteğe bağlı Netron
-RPC servisi ayrı bir arayüzdür.
+Fabrikalar göstergeleri (indicators) kaydeder. `HealthService`'in bir yoklama döngüsü veya yaşam döngüsü kancası yoktur; kontrolleri çağıranlar tetikler. Önbellekleme etkinleştirildiğinde, eşzamanlı `check()` ve `checkOne()` çağrıları önbellek nesli başına birleştirilir (`cache.report` / `cache.reads`). HTTP yoklama rotaları ana uygulama (host) tarafından yönetilir; isteğe bağlı Netron RPC servisi ayrı bir yüzeydir.
 
 ### `titan-lock` {#titan-lock}
 
-Kilit servisinin bir `onStop` kancası, tümünü serbest bırakma kancası veya
-edinilmiş tüm kiralamaların (leases) kaydı yoktur. `withLock`, kendi kiralamasını
-`finally` bloğunda serbest bırakır; alt düzey çağırıcılar `acquireLock` ile
-`releaseLock` çağrılarını eşleştirmelidir. Süreç ölümünden sonraki kurtarma yolu
-TTL süresinin dolmasıdır. Yenileme hatası, keyfi uygulama kodunu zorla iptal
-edemez.
+Kilit servisinin `onStop` kancası, tümünü serbest bırakma (release-all) kancası veya alınan tüm kiralamaların (lease) bir kayıt defteri yoktur. `withLock`, kendi kiralamasını `finally` bloğunda serbest bırakır; düşük seviyeli çağıranlar `acquireLock` ile `releaseLock` çağrılarını eşleştirmelidir. Süreç ölümünden sonraki kurtarma yolu TTL süresinin dolmasıdır. Yenileme hatası, keyfi uygulama kodunu zorla iptal edemez.
 
 ### `titan-metrics` {#titan-metrics}
 
-Modül fabrikası, sağlayıcı oluşturma sırasında `MetricsService.start()` metodunu
-çağırır. Süreç toplamasını, periyodik boşaltmayı (flush) ve saklama (retention)
-zamanlayıcılarını başlatır. Alt toplama için bir orkestratörün açıkça geçilmesi
-gerekir; RPC/özel bayraklar kanca eklemez.
+Modül fabrikası, sağlayıcı oluşturulurken `MetricsService.start()` metodunu çağırır. Bu metot süreç toplama, periyodik boşaltma (flush) ve saklama (retention) zamanlayıcılarını başlatır. Alt süreç (child) toplaması için bir orkestratörün açıkça geçirilmesi gerekir; RPC/özel bayraklar kanca eklemez.
 
-Sağlayıcı `onDestroy()` kancası `stop()` çağrısını bekler: zamanlayıcılar durur,
-toplayıcı boşaltılır, kuyruktaki yazmalar aktarılır ve etkin kalıcı yazmalar
-tamamlanır. `stop()` bir saklama temizliği çalıştırmaz. Doğrudan oluşturulan bir
-servis, depolama bağlantısı kapanmadan önce açıkça beklenmiş bir durdurma
-gerektirir.
+Sağlayıcı `onDestroy()` kancası `stop()` metodunu bekler: zamanlayıcılar durur, toplayıcı boşaltılır, kuyruktaki yazmalar diske yazılır ve etkin kalıcı yazmalar tamamlanır. `stop()` bir saklama temizliği çalıştırmaz. Doğrudan oluşturulan bir servisin, depolama bağlantısı kapanmadan önce açıkça beklenmiş bir durdurma çağrısına ihtiyacı vardır.
 
 ### `titan-notifications` {#titan-notifications}
 
-Sağlayıcı fabrikaları aktarım (transport) ve kanal kayıt defterini oluşturur.
-`NotificationsService.onStart()` aktarımın hazır olmasını bekler.
-`NotificationsService.onStop()`, `this.scheduledConsumer`'ı bekler ve
-`consumer?.unsubscribe(true)` çağrısı yapar (yeni gönderimleri engellemez veya
-keyfi çağırıcıları boşaltmaz). `onDestroy()` kanalları kapatır, ardından aktarımı
-imha eder.
+Sağlayıcı fabrikaları aktarım (transport) ve kanal kayıt defterini oluşturur. `NotificationsService.onStart()` aktarımın hazır olmasını bekler, ancak Titan/Nexus sağlayıcılar üzerinde `onStart()` çağrısını otomatik olarak **yapmaz** — başlatma sırasında aktarımın hemen hazır olmasını istiyorsanız bunu açıkça çağırın. `NotificationsService.onStop()`, `this.scheduledConsumer` öğesini bekler ve `consumer?.unsubscribe(true)` çağrısı yapar (yeni gönderimleri engellemez veya keyfi çağıranları boşaltmaz). `NotificationsService.onDestroy()` önce `this.onStop()` çağrısını bekler, ardından kanalları kapatır ve aktarımı imha eder.
 
-`forWorker()` yalnızca `NotificationWorkerService` ve uygulama portlarını
-kaydeder. Barındırıcı `start(rawRedis, options?)` metodunu çağırmalıdır.
-`NotificationWorkerService`, `stop()` metoduna delege eden
-`onDestroy(): Promise<void>` uygular (`stop()`, `start()` çağrısını engeller,
-serileştirilmiş `PeriodicProbe` taramalarını ve tüketim döngüsünü boşaltır ve
-bekleyen Redis çağrıları tamamlanana kadar `start()`'ı engelli tutarak 10 saniye
-sonra reddeder); ham Redis istemcisini DI dışında yöneten barındırıcılar, söz
-konusu bağlantıyı kapatmadan önce yine de `stop()` çağrısını beklemelidir.
+`forWorker()` yalnızca `NotificationWorkerService` servisini ve uygulama portlarını kaydeder. Ana uygulamanın `start(rawRedis, options?)` metodunu çağırması gerekir. `NotificationWorkerService`, `stop()` metoduna delege eden `onDestroy(): Promise<void>` metodunu uygular (`stop()`, `start()` çağrılarını engeller, sıralanmış `PeriodicProbe` taramalarını ve tüketim döngüsünü boşaltır ve bekleyen Redis çağrıları tamamlanana kadar `start()` engelini koruyarak 10 saniye sonra reddeder); ham Redis istemcisini DI dışında yöneten ana uygulamalar, bu bağlantıyı kapatmadan önce yine de `stop()` çağrısını beklemelidir.
 
 ### `titan-pm` {#titan-pm}
 
-`ProcessManager` yapıcı metodu bileşenleri başlatır ve canlılık taramasını
-devreye alır. İşler `spawn`, `pool` ve süpervizör işlemleri üzerinden
-başlatılır; modülün otomatik bir süreç listesi veya `onStart` kancası yoktur.
+`ProcessManager` yapıcısı bileşenleri başlatır ve canlılık taramasını (liveness sweep) devreye alır. İşler `spawn`, `pool` ve süpervizör işlemleri aracılığıyla başlar; modülün otomatik bir süreç listesi veya `onStart` kancası yoktur.
 
-Barındırıcı, kapanış sırasında `ProcessManager.shutdown()` çağrısını beklemelidir.
-Şu anda ne modül ne de yönetici bir Titan `onStop`/`onDestroy` köprüsü uygular.
-Süreç sinyali işleme `handleSignals: true` ile isteğe bağlı etkinleştirilir;
-uygulamanın sinyalleri kendisinin yönetebilmesi için varsayılan olarak kapalıdır.
-Kapanış yeni işleri engeller ve izlenen kaynakları boşaltır/sonlandırır. Denetim
-ve süreç başlatma kabulü [PM](./pm.mdx) sayfasında açıklanmıştır.
+Ana uygulama, kapatma sırasında `ProcessManager.shutdown()` metodunu beklemelidir. Şu anda ne modül ne de yönetici bir Titan `onStop`/`onDestroy` köprüsü uygular. Süreç sinyali işleme, `handleSignals: true` ile isteğe bağlı olarak etkinleştirilir; uygulamanın sinyalleri kendisinin yönetebilmesi için varsayılan olarak kapalıdır. Kapatma işlemi yeni işleri engeller ve izlenen kaynakları boşaltır/sonlandırır. Süpervizyon ve başlatma kabulü (spawn admission) [PM](./pm.mdx) sayfasında açıklanmıştır.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
-`MemoryRateLimitStorage`, bir süre dolumu temizleme zamanlayıcısına sahiptir.
-`RateLimitService.destroy()`, mevcut olduğunda depolamanın `destroy()` metodunu
-çağırır; temizlik için bunu açıkça çağırın. Servisin Titan `onDestroy()` kancası
-`stopWaiting()` çağrısı yapar (`queue.destroy()` aracılığıyla kuyruktaki
-bekleyenleri reddeder ve ortam dekoratör referansını geri çeker), ancak yine de
-`storage.destroy()` çağrısı yapmaz.
+`MemoryRateLimitStorage` bir süre sonu temizleme zamanlayıcısına sahiptir ve doğrudan `onDestroy()` uygular (`RedisRateLimitStorage` da öyle). `TitanRateLimitModule` aracılığıyla `RATE_LIMIT_STORAGE_TOKEN` altında kaydedildiğinde Nexus, `RateLimitService.onDestroy()` (`stopWaiting()` çağrısı yaparak `queue.destroy()` üzerinden kuyruktaki bekleyenleri reddeder ve ortam dekoratör referansını geri çeker) ile birlikte kapsayıcı kapatılırken depolamanın `onDestroy()` metodunu otomatik olarak çağırır. `RateLimitService` DI dışında tek başına oluşturulurken, `storage.destroy()` metodunun zamanlayıcıları temizlemesi için `service.destroy()` metodunu açıkça çağırın.
 
-Redis depolaması istemcisini ödünç alır ve kapatmaz. Bağlantı kapatma işlemini
-istemcinin sahibi yönetir. Bellek depolama metodundan yola çıkarak Redis temizliği
-yapılacağı çıkarımında bulunmayın.
+Redis depolama, istemcisini ödünç alır ve kapatmaz. Bağlantının kapatılmasını istemcinin sahibi yönetir. Bellek depolama yönteminden yola çıkarak Redis temizliği yapılacağı çıkarımında bulunmayın.
 
 ### `titan-redis` {#titan-redis}
 
-Modülün sağlayıcı fabrikası, istemcileri oluşturmak ve betikleri yüklemek için
-`RedisManager.init()` çağrısını bekler. `TitanRedisModule.onStop(app)`,
-`manager.destroy()` çağrısı yapar ve kayıtlı istemcileri yöneticinin sınırlı
-kapatma yolu üzerinden kapatır.
+Modülün sağlayıcı fabrikası, istemcileri oluşturmak ve betikleri yüklemek için `RedisManager.init()` çağrısını bekler. `TitanRedisModule.onStop(app)`, `manager.destroy()` çağrısını yapar ve kayıtlı istemcileri yöneticinin sınırlı kapatma (bounded close) yolu üzerinden kapatır.
 
-`RedisManager.onModuleInit` / `onModuleDestroy`, bu adları açıkça çağıran
-barındırıcılar için mevcuttur. Titan bunları kendi yaşam döngüsü için takma ad
-olarak ele almaz; olağan Titan yolu modül fabrikası ve `onStop`'tır.
+`RedisManager.onModuleInit` / `onModuleDestroy` metotları, bu adları açıkça çağıran ana uygulamalar için mevcuttur. Titan bunları kendi yaşam döngüsünün takma adları olarak değerlendirmez; modül fabrikası ve `onStop` olağan Titan yoludur.
 
 ### `titan-scheduler` {#titan-scheduler}
 
-`SchedulerService.onInit()` kurtarılabilir kalıcı kayıtları yükler, dekoratörlü
-işleyicileri keşfeder ve `enabled: false` olmadığı sürece `onStart()` çağrısını
-yapar. Bu nedenle zamanlayıcılar başlatma sırasında kurulabilir. Çağrılabilir bir
-işleyicisi olmayan serileştirilmiş bir kayıt atlanır; kalıcılık katmanı
-JavaScript kapanışlarını (closures) yeniden oluşturmaz.
+`SchedulerService.onInit()`, kurtarılabilir kalıcı kayıtları yükler, dekoratörlü işleyicileri keşfeder ve `enabled: false` olmadığı sürece `onStart()` çağrısını yapar. Bu nedenle başlatma (initialization) sırasında zamanlayıcılar kurulabilir. Çağrılabilir bir işleyicisi olmayan serileştirilmiş bir kayıt atlanır; kalıcılık katmanı JavaScript closure'larını yeniden oluşturmaz.
 
-`onStop()` zamanlayıcıları temizler, iptal ister, `shutdownTimeout` süresine
-kadar bekler ve kalıcılık verilerini boşaltır. `onDestroy()` durdurmayı bekler ve
-kalıcılık/metrik servislerini imha eder. İptal işbirlikçidir: iptali yok sayan
-bir iş bekleme süresinden daha uzun yaşayabilir.
+`onStop()` zamanlayıcıları temizler, iptal isteğinde bulunur, `shutdownTimeout` süresine kadar bekler ve kalıcılık katmanını diske yazar. `onDestroy()` durdurmayı bekler ve kalıcılık/metrik servislerini imha eder. İptal işbirlikçidir: iptali görmezden gelen bir iş bekleme süresinden daha uzun yaşayabilir.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
-Aktarıcı doğrudan oluşturulur. Barındırıcı, arabellekli boşaltmaları ve WAL
-tekrar oynatımını etkinleştirmek için `start()` çağrısı yapar ve telemetri
-üreticilerini durdurduktan sonra `stop()` çağrısını bekler. Durdurma işlemi
-arabelleği imha eder, teslimatı bekler, aktarım bağlantısını keser ve WAL'ı imha
-eder. Çağırıcı tarafından sağlanan bir toplayıcıyı kapatmaz veya abonelik kurmaz.
-Durdurma sonrasında aktarıcı sonlanmış durumdadır; yeniden başlatmak için yeni
-bir örnek oluşturun.
+Aktarıcı (relay) doğrudan oluşturulur. Ana uygulama, arabelleğe alınmış boşaltmaları (buffered flushes) ve WAL yeniden oynatmasını etkinleştirmek için `start()` çağrısını yapar ve telemetri üreticilerini durdurduktan sonra `stop()` çağrısını bekler. Durdurma işlemi arabelleği imha eder, teslimatı bekler, aktarımı keser ve WAL'ı imha eder. Çağıran tarafından sağlanan bir toplayıcıyı (aggregator) kapatmaz veya abonelikleri kaldırmaz. Durdurulduktan sonra aktarıcı terminal durumdadır; yeniden başlatmak için yeni bir örnek oluşturun.
 
 ### `titan-mailer` {#titan-mailer}
 
-Posta fabrikaları SMTP servisini oluşturur ve isteğe bağlı olarak doğrular.
-`MailerService.onDestroy()` kabulü durdurur, kabul edilen işlemleri boşaltır ve
-havuzunu kapatır. Açık bir posta çalışanı, kendi giden kutusu (outbox),
-postacısı ve aktarımından önce durmalıdır.
+Mailer fabrikaları SMTP servisini oluşturur ve isteğe bağlı olarak doğrular. `MailerService.onDestroy()` yeni kabulleri durdurur, kabul edilmiş işlemleri boşaltır ve havuzunu kapatır. Açık bir posta çalışanı (mail worker), kendi giden kutusundan (outbox), mailer'ından ve aktarımından önce durmalıdır.
 
 ### `titan-storage` {#titan-storage}
 
-Titan seçilen bağdaştırıcının başlatılmasını çağırır. Yerel kök dizin oluşturma
-ilk işleme ertelenir. S3 başlatması bir istemci oluşturur; `onDestroy()` bunu
-imha eder. Doğrudan yapıcı çağrıları çağırıcıya ait yaşam döngüsü yönetimi
-gerektirir.
+Titan seçilen bağdaştırıcının başlatılmasını çağırır. Yerel kök dizin oluşturma ilk işleme ertelenir. S3 başlatması bir istemci oluşturur; `onDestroy()` onu imha eder. Doğrudan yapıcılar çağıranın yönettiği yaşam döngüsü gerektirir.
 
 ### `titan-lumen` {#titan-lumen}
 
-Modül `LumenService`, erişim filtreleme ve canlı düzenleme sağlayıcılarını
-kaydeder. Servis, yapılandırılmış külliyatı talep üzerine okur; modül tarafından
-yönetilen bir arka plan izleyicisi veya yaşam döngüsü kancası yoktur. İsteğe bağlı
-yazma kalıcılığı enjekte edilen veritabanı yöneticisini kullanır. Bkz.
-[Lumen](../../lumen/overview.md).
+Modül `LumenService`, erişim filtreleme ve canlı düzenleme sağlayıcılarını kaydeder. Hem `LumenService.onDestroy()` hem de `LiveEditService.onInit()` / `onDestroy()` sağlayıcı yaşam döngüsüne katılır (canlı düzenleme yapılandırıldığında `lumen.review.*` ve `lumen.balance.*` zamanlayıcı işlerini kaydeder ve temizler). İsteğe bağlı yazma (authoring) kalıcılığı, enjekte edilen veritabanı yöneticisini kullanır. Bkz. [Lumen](../../lumen/overview.md).
 
 ## Yerleşik modüller {#built-in-modules}
 
@@ -232,25 +125,13 @@ yazma kalıcılığı enjekte edilen veritabanı yöneticisini kullanır. Bkz.
 
 ### `config` {#config}
 
-`ConfigService.onInit()` kaynakları yükler, `validateOnStartup` ayarlandığında
-doğrulama yapar ve `watchForChanges` ayarlandığında dosya izleyicileri kurar.
-`onStart()` yalnızca günlük kaydı yazar. `onStop()` izleyicileri kaldırır;
-`onDestroy()` bunları tekrar kaldırır ve önbellek/değişiklik dinleyicilerini
-temizler. Doğrulama hatası ham bir Zod istisna sözleşmesi değil, doğrulama
-ayrıntılarını içeren bir Titan hatalı istek (bad-request) hatasıdır.
+`ConfigService.onInit()` kaynakları yükler, `validateOnStartup` ayarlandığında doğrular ve `watchForChanges` ayarlandığında dosya izleyicilerini kurar. `onStart()` yalnızca günlük kaydı tutar. `onStop()` izleyicileri kaldırır; `onDestroy()` onları tekrar kaldırır ve önbelleği/değişiklik dinleyicilerini temizler. Doğrulama hatası, ham bir Zod istisna sözleşmesi değil, doğrulama ayrıntılarını içeren bir Titan hatalı istek (bad-request) hatasıdır.
 
 ### `logger` {#logger}
 
-`LoggerService`, yapıcı metodunda Pino'yu, işlemcileri ve yapılandırılmış
-aktarımları başlatır. `onInit`/`onStop`/`onDestroy` kancalarına sahip değildir.
-`Application`'ın varsayılan kapanış görevi asenkron `flush()` metodunu çağırır;
-doğrudan sahiplenilen günlükçüler açık bir boşaltma (flush) gerektirir. Bir
-hedef (sink) yine de başarısız olabilir veya onaylanmamış yazmalar içerebilir ve
-boşaltma bunu raporlar. Asenkron stdout, ayrı bir süreç çıkışı boşaltma
-mekanizmasına sahiptir. Zorla sonlandırma, arabellekteki verilerin teslimatını
-garanti edemez veya uygulamaya ait aktarım tanıtıcılarını kapatamaz.
+`LoggerService`, Pino'yu, işlemcileri ve yapılandırılmış aktarımları yapıcısında başlatır. `onInit`/`onStop`/`onDestroy` kancaları yoktur. `Application`'ın varsayılan kapatma görevi eşzamansız `flush()` metodunu çağırır; doğrudan sahip olunan günlükçüler açık bir boşaltma (`flush`) çağrısı gerektirir. Bir hedef (sink) yine de başarısız olabilir veya onaylanmamış yazmalar içerebilir; `flush` bunu raporlar. Eşzamansız stdout ayrı bir süreç çıkışı boşaltma mekanizmasına sahiptir. Zorla sonlandırma, arabelleğe alınmış teslimatı garanti edemez veya uygulamaya ait aktarım tutamaçlarını (handle) kapatamaz.
 
-## Hepsini bir araya getirme — tam başlatma/kapanış zaman çizelgesi {#putting-it-together--full-bootshutdown-timeline}
+## Hepsini bir araya getirme — tam başlatma/kapatma zaman çizelgesi {#putting-it-together--full-bootshutdown-timeline}
 
 ```mermaid
 sequenceDiagram
@@ -266,25 +147,21 @@ sequenceDiagram
   App->>Store: provider/module cleanup at declared boundary
 ```
 
-Diyagram sabit bir paket sırası değil, bir sahiplik dizisidir. Uygulama kapanış
-kancaları, bağlantıları hâlâ kullanılabilir durumdayken manuel olarak
-sahiplenilen kaynakları açıkça beklemelidir.
+Diyagram sabit bir paket sırası değil, bir sahiplik dizisidir. Uygulama kapatma kancaları, bağlantıları hâlâ kullanılabilir durumdayken manuel olarak sahip olunan kaynakları açıkça beklemelidir.
 
 ## Pratik kurallar {#practical-rules}
 
-- Bağımlılık kenarlarını açıkça kaydedin; sıralama düz yazıdan çıkarılamaz.
-- Üreticileri kendi depolarından ve aktarımlarından önce durdurun.
-- Paketin yaşam döngüsü köprüsü olmadığı yerlerde açık `stop`, `shutdown`,
-  `dispose` veya `flush` işlemlerini bekleyin.
-- İptali, bir metodun dönüş yapmasını ve kalıcı commit işlemini farklı olaylar
-  olarak ele alın.
-- Başarısız yazmalar ve bekleyen işler dahil olmak üzere kapanışı `Application`
-  üzerinden test edin; bir servis kancasını tek başına çağırmak, sahip olan
-  uygulamanın yolunu doğrulamaz.
+- Bağımlılık kenarlarını açıkça kaydedin; sıralama düz metinden çıkarılamaz.
+- Üreticileri, kullandıkları depolama ve aktarım katmanlarından önce durdurun.
+- Paketin yaşam döngüsü köprüsünün bulunmadığı yerlerde açık `stop`, `shutdown`, `dispose` veya `flush`
+  işlemlerinin tamamlanmasını bekleyin.
+- İptali, bir metodun dönüş yapmasını ve kalıcı kaydı birbirinden farklı olaylar olarak ele alın.
+- Başarısız yazma işlemleri ve bekleyen işler dahil olmak üzere kapanmayı `Application` üzerinden test edin;
+  bir servis kancasını tek başına çağırmak, sahip olan uygulamanın izlediği yolu doğrulamaz.
 
 ## Ayrıca bkz. {#see-also}
 
-- [Application / Yaşam Döngüsü](../application/lifecycle.md) — çerçeve düzeyinde açıklama
-- [Application / Kapanış](../application/shutdown.md) — sinyaller, zaman aşımları, zarif boşaltma
+- [Uygulama / Yaşam Döngüsü](../application/lifecycle.md) — framework düzeyinde açıklama
+- [Uygulama / Kapanma](../application/shutdown.md) — sinyaller, zaman aşımları, kontrollü boşaltma
 - [Modül haritası](./module-map.mdx) — bağımlılık sırası yaşam döngüsü sırasını belirler
 - [Seçenek kalıpları](./options-patterns.mdx) — `onInit` fabrikalarının ne zaman çalıştığı

@@ -6,7 +6,7 @@ title: "5. Pengujian"
 description: "Cakupan pengujian unit / modul / integrasi / E2E untuk stack yang telah Anda bangun."
 locale: "id"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # Langkah 5 — Pengujian {#step-5-tests}
@@ -28,8 +28,8 @@ cd ../..
 
 ## Kompilasi dekorator backend {#compile-backend-decorators}
 
-Injeksi konstruktor Titan memerlukan metadata dekorator yang dihasilkan saat kompilasi. Jalankan
-pengujian backend terhadap hasil kompilasi TypeScript daripada mengandalkan
+Injeksi konstruktor Titan membutuhkan metadata dekorator yang di-emit. Jalankan
+pengujian backend terhadap output hasil kompilasi TypeScript daripada mengandalkan
 transformasi TypeScript bawaan Vitest.
 
 `apps/api/tsconfig.test.json`:
@@ -51,10 +51,10 @@ export default defineConfig({
 });
 ```
 
-Atur skrip pengujian API menjadi
+Atur skrip pengujian API ke
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` dan tambahkan `.test-build/`
 ke `.gitignore`. Atur `DATABASE_URL` ke basis data sementara sebelum menjalankan
-pengujian repositori atau integrasi; pengujian di bawah ini tidak melakukan rollback atas penulisan datanya.
+pengujian repositori atau integrasi; pengujian di bawah ini tidak me-rollback penulisannya.
 
 ## Pengujian integrasi repositori (api) {#repository-integration-test-api}
 
@@ -97,10 +97,10 @@ describe('UserRepo', () => {
 ```
 
 `TestApplication` tidak memiliki mode transaksinya sendiri: isolasi
-merupakan tanggung jawab repositori. `@omnitron-dev/titan-database`
-menyediakan `withTransaction`, jadi bungkus isi pengujian dengannya agar di-rollback,
-atau arahkan pengujian ke skema yang akan Anda hapus setelahnya —
-`app.addCleanup(fn)` menjalankan teardown di dalam `close()`.
+adalah urusan repositori. `@omnitron-dev/titan-database`
+memberi Anda `runInTransaction` (dan `runWithTransaction`), jadi bungkus body pengujian dan
+biarkan transaksi melakukan rollback, atau arahkan pengujian ke skema yang Anda hapus setelahnya —
+`app.addCleanup(fn)` menjalankan teardown di `close()`.
 
 ## Pengujian layanan dengan mock {#service-test-with-mocks}
 
@@ -137,8 +137,8 @@ Pengujian DI murni — tanpa DB sungguhan, tanpa Application sungguhan.
 ## Pengujian integrasi (api sungguhan melalui jaringan) {#integration-test-real-api-over-the-wire}
 
 Contoh ini menguji layanan publik dari langkah 2. Setelah menambahkan
-autentikasi pada langkah 3, masuklah dengan akun pengujian yang sudah di-seed dan lampirkan
-tokennya sebelum memanggil endpoint yang dilindungi. Gunakan basis data pengujian sementara.
+autentikasi di langkah 3, masuk menggunakan akun uji yang telah di-seed dan lampirkan
+tokennya sebelum melakukan panggilan terproteksi. Gunakan basis data pengujian sementara.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -193,7 +193,7 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Format protokol jaringan sungguhan, serialisasi sungguhan, dan perjalanan bolak-balik error sungguhan.
+Format wire sungguhan, serialisasi sungguhan, round-trip error sungguhan.
 Menangkap kelas bug yang terlewat oleh pengujian unit.
 
 ## Pengujian komponen frontend {#frontend-component-test}
@@ -313,7 +313,7 @@ pnpm exec playwright test
 
 ## Pengujian lintas runtime (utilitas) {#cross-runtime-test-a-utility}
 
-Jika Anda menerbitkan utilitas yang digunakan oleh pengguna Bun / Deno:
+Jika Anda mempublikasikan utilitas yang dikonsumsi oleh pengguna Bun / Deno:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -328,7 +328,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-Berjalan di Node + Bun + Deno melalui adapter (aktifkan `globals: true` pada
+Berjalan di Node + Bun + Deno melalui adapter (aktifkan `globals: true` di
 konfigurasi Vitest paket saat menjalankan `loadRuntimeAdapter()` di bawah Vitest).
 
 ## Alur kerja CI {#ci-workflow}
@@ -376,15 +376,15 @@ jobs:
 
 ## Apa yang telah kita bahas {#what-we-covered}
 
-| Lapisan | Cakupan | Kecepatan |
-| ------- | ------- | --------- |
+| Lapisan | Apa | Kecepatan |
+| ------- | --- | --------- |
 | Unit | `UsersService.findById` dengan repo yang di-mock | ms |
 | Repositori | `UserRepo` dengan basis data sementara | puluhan ms |
-| Integrasi | Aplikasi penuh + klien Netron | ratusan ms |
+| Integrasi | Aplikasi lengkap + klien Netron | ratusan ms |
 | Komponen | `<UsersPage>` dengan layanan yang di-mock | puluhan ms |
 | E2E | Browser sungguhan → api sungguhan | detik |
 
-Jalankan seluruh rangkaian pengujian:
+Jalankan rangkaian pengujian:
 
 ```bash
 pnpm test                  # all packages
@@ -401,9 +401,9 @@ git commit -m "step 5: tests across the pyramid"
 
 ## Pemecahan masalah {#troubleshooting}
 
-| Gejala | Solusi |
-| ------ | ------ |
-| `cannot find module '@my-platform/api-contracts'` saat pengujian | Periksa apakah `pnpm install` sudah dijalankan setelah menambahkan dependensi workspace |
-| Vitest macet | Pastikan pemutusan koneksi klien dan penutupan aplikasi di-await; lepaskan semua koneksi basis data yang dibuat oleh pengujian |
-| Playwright gagal memulai server | Periksa apakah `webServer.url` sesuai dengan kondisi sebenarnya |
-| Peringatan `act()` pada pengujian React | Gunakan `findBy*` (asinkron) alih-alih `getBy*` (sinkron) |
+| Gejala | Perbaikan |
+| ------ | --------- |
+| `cannot find module '@my-platform/api-contracts'` dalam pengujian | Pastikan `pnpm install` dijalankan setelah menambahkan dependensi workspace |
+| Vitest macet | Tunggu pemutusan koneksi klien dan penutupan aplikasi; lepaskan semua koneksi basis data yang dibuat oleh pengujian |
+| Playwright gagal memulai server | Pastikan `webServer.url` sesuai dengan kenyataan |
+| Peringatan `act()` dalam pengujian React | Gunakan `findBy*` (asinkron) alih-alih `getBy*` (sinkron) |

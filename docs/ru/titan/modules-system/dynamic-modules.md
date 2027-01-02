@@ -3,17 +3,15 @@ sidebar_position: 2
 id: "ru/titan/modules-system/dynamic-modules"
 slug: "/ru/docs/titan/modules-system/dynamic-modules"
 title: "Динамические модули"
-description: "Модули, принимающие конфигурацию — forRoot, forFeature, асинхронные фабрики."
+description: "Модули, принимающие конфигурацию — forRoot, forFeature и асинхронные фабрики."
 locale: "ru"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # Динамические модули {#dynamic-modules}
 
-Динамический модуль — это модуль, создаваемый функцией. Используйте их,
-когда провайдеры модуля зависят от конфигурации, передаваемой вызывающим
-кодом.
+Динамический модуль — это модуль, создаваемый функцией. Используйте такие модули, когда провайдеры модуля зависят от конфигурации, передаваемой вызывающей стороной.
 
 ## Структура {#the-shape}
 
@@ -38,24 +36,21 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` — это значение времени выполнения; статический декоратор
-`@Module({})` на классе нужен лишь для того, чтобы класс распознавался как
-модуль.
+`DynamicModule` — это значение времени выполнения; статический декоратор `@Module({})` на классе нужен лишь для того, чтобы класс распознавался как модуль.
 
-## `forRoot` и `forFeature` {#forroot-vs-forfeature}
+## Сравнение `forRoot` и `forFeature` {#forroot-vs-forfeature}
 
 Широко принятое соглашение:
 
-- **`forRoot(options)`** — вызывается один раз на приложение, в корневом модуле.
-  Настраивает модуль глобально.
-- **`forFeature(options)`** — вызывается многократно. Возвращает срез,
-  относящийся к конкретной фиче и ограниченный областью видимости
-  импортирующего модуля.
+- **`forRoot(options)`** — вызывается один раз на приложение, в корневом модуле. Настраивает модуль глобально.
+- **`forFeature(options)`** — вызывается многократно. Возвращает срез для конкретной функциональной области, ограниченный областью видимости импортирующего модуля.
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -65,21 +60,18 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-Не каждому динамическому модулю нужны оба метода. В большинстве случаев
-достаточно только `forRoot`.
+Не каждому динамическому модулю нужны оба метода. В большинстве случаев достаточно одного `forRoot`.
 
 ## Асинхронные динамические модули — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Используйте этот подход, когда сама конфигурация поступает из асинхронных
-источников (удалённый сервис конфигурации, менеджер секретов, файл для
-конкретного окружения):
+Используйте этот подход, когда сама конфигурация поступает из асинхронных источников (удалённого сервиса конфигурации, менеджера секретов, файла для конкретного окружения):
 
 ```typescript
 @Module({})
@@ -120,14 +112,11 @@ export class CacheModule {
 export class AppModule {}
 ```
 
-Функция `useFactory` вызывается один раз при запуске приложения с
-разрешёнными зависимостями из `inject`. Возвращаемое ею значение становится
-значением, привязанным к `CACHE_OPTIONS`.
+Функция `useFactory` вызывается один раз при запуске с разрешёнными зависимостями из `inject`. Возвращаемое ею значение привязывается к `CACHE_OPTIONS`.
 
 ## Глобальные модули {#global-modules}
 
-Параметр `global: true` в `DynamicModule` делает его экспорты видимыми
-каждому модулю приложения без необходимости указывать их в `imports`:
+Установка `global: true` в `DynamicModule` делает его экспорты видимыми для каждого модуля в приложении без необходимости указывать `imports`:
 
 ```typescript
 return {
@@ -138,28 +127,28 @@ return {
 };
 ```
 
-Используйте с осторожностью — глобальные модули предназначены для
-инфраструктуры фреймворка (`ConfigModule`, `LoggerModule`). Доменные модули
-должны требовать явного импорта.
+Используйте с осторожностью — глобальные модули предназначены для инфраструктуры фреймворка (`ConfigModule`, `LoggerModule`). Доменные модули должны требовать явного импорта.
 
-## Композиция опций между вызовами `forRoot` {#composing-options-across-forroot-calls}
+## Компоновка параметров между вызовами `forRoot` {#composing-options-across-forroot-calls}
 
-Некоторым модулям требуется композиция (например, несколько секретов JWT или
-несколько подключений к базе данных). В этом случае применяется паттерн:
-один раз `forRoot` и многократно `forFeature`:
+Некоторые модули объявляют именованные ресурсы вместе в `forRoot` и привязывают функциональные срезы в `forFeature`. В случае `DatabaseModule` несколько именованных подключений объявляются в `forRoot({ connections })` (поддерживаются диалекты `'postgres'`, `'mysql'` и `'sqlite'`), тогда как `forFeature([...])` регистрирует классы `@Repository` для этих подключений:
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
 Обычно реализация устроена так:
 
-- `forRoot` регистрирует подключение *по умолчанию* и реестр подключений.
-- `forFeature` регистрирует *дополнительное* подключение в реестре и
-  предоставляет сервис уровня фичи, который его использует.
+- `forRoot` регистрирует *основное* подключение (и все именованные подключения) в реестре подключений.
+- `forFeature` регистрирует *дополнительное* подключение в реестре и предоставляет сервис уровня функциональной области, который его использует.
 
 ## Создание динамического модуля {#authoring-a-dynamic-module}
 
@@ -221,25 +210,12 @@ export class MyService {
 }
 ```
 
-Этот шаблон хорошо масштабируется: каждый модуль экосистемы в
-`@omnitron-dev/titan-*` построен по этому же скелету.
+Этот шаблон хорошо масштабируется: каждый модуль экосистемы в `@omnitron-dev/titan-*` строится по такому же каркасу.
 
-> **Типобезопасные хелперы для провайдеров и модулей:** `@omnitron-dev/titan/nexus`
-> также экспортирует `defineFactory`, `defineClass`, `defineValue`,
-> `defineExisting`, `defineProviders`, `createAsyncOptionsProvider`,
-> `createServiceProvider`, `createAliasProvider` и `ModuleBuilder` /
-> `moduleBuilder` для создания строго типизированных массивов провайдеров и
-> динамических модулей без ручного шаблонного кода.
+> **Типобезопасные вспомогательные средства для провайдеров и модулей:** `@omnitron-dev/titan/nexus` также экспортирует `defineFactory`, `defineClass`, `defineValue`, `defineExisting`, `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`, `createAliasProvider` и `ModuleBuilder` / `moduleBuilder` для создания строго типизированных массивов провайдеров и динамических модулей без ручного шаблонного кода.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Конфигурация в константах уровня модуля.** Если ваш модуль читает
-  `process.env.X` на этапе загрузки файла, вы теряете гибкость настройки,
-  которую дают динамические модули. Читайте конфигурацию внутри `forRoot`
-  (чтобы вызывающий код мог её переопределить) или через `ConfigService`.
-- **Мутирование опций после `forRoot`.** Опции становятся провайдером
-  `useValue` и фиксируются на этапе регистрации. Для изменения конфигурации
-  используйте горячую перезагрузку модуля [Конфигурация](../configuration/overview.md).
-- **Смешивание семантики `forRoot` и `forFeature`.** Если вашему модулю не
-  нужна конфигурация уровня фичи, не придумывайте `forFeature` — это лишь
-  раздувает поверхность API без всякой пользы.
+- **Конфигурация в константах уровня модуля.** Если ваш модуль считывает `process.env.X` во время загрузки файла, вы теряете гибкость настройки, которую дают динамические модули. Читайте конфигурацию внутри `forRoot` (чтобы вызывающая сторона могла её переопределить) или через `ConfigService`.
+- **Изменение параметров после `forRoot`.** Параметры становятся провайдером `useValue`; они замораживаются в момент регистрации. Чтобы изменить конфигурацию, используйте горячую перезагрузку модуля [Конфигурация](../configuration/overview.md).
+- **Смешивание семантики `forRoot` и `forFeature`.** Если вашему модулю не нужна конфигурация уровня функциональной области, не придумывайте `forFeature` — это лишь расширяет поверхность API без какой-либо пользы.

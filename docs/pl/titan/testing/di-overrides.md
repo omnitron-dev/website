@@ -3,21 +3,32 @@ sidebar_position: 2
 id: "pl/titan/testing/di-overrides"
 slug: "/pl/docs/titan/testing/di-overrides"
 title: "Nadpisywanie zależności DI"
-description: "Zastępowanie dostawców na potrzeby testów — atrapy (fakes), zaślepki (stubs) oraz implementacje w pamięci."
+description: "Zastępowanie dostawców na potrzeby testów — implementacje fake, stub oraz warianty w pamięci (in-memory)."
 locale: "pl"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "0ed812e86453ad11"
+canonicalSha256: "f91425284d55d6e2"
 ---
 
 # Nadpisywanie zależności DI {#di-overrides}
 
-Centralna rola kontenera ułatwia testowanie: wystarczy zastąpić dowolnego dostawcę obiektem testowym (test double), a każdy konsument rozwiąże ten obiekt bez żadnych zmian w kodzie. Ta strona stanowi dokumentację referencyjną opisującą, *jak* podmieniać dostawców w testach aplikacji Titan — na poziomie kontenera, na poziomie `Application.create` oraz przy użyciu narzędzi pomocniczych z `@omnitron-dev/testing/titan`.
+Centralna rola kontenera ułatwia testowanie: wystarczy zastąpić dowolnego
+dostawcę obiektem testowym (test double), a każdy konsument otrzyma ten obiekt
+bez żadnych zmian w kodzie. Niniejsza strona stanowi zestawienie sposobów
+podmiany dostawcy w testach Titan — na poziomie kontenera, na poziomie
+`Application.create` oraz za pomocą narzędzi pomocniczych z
+`@omnitron-dev/testing/titan`.
 
 ## Jak działa nadpisywanie {#how-overriding-works}
 
-Kontener Nexus indeksuje rejestracje według tokenów i **domyślnie odrzuca zduplikowane rejestracje** (`DuplicateRegistrationError`), chyba że przekażesz opcję `{ override: true }`. Nadpisanie wymaga zatem albo rejestracji z opcją `{ override: true }` przed rozwiązaniem zależnego singletona, albo podmiany modułu rejestrującego dany token.
+Kontener Nexus indeksuje rejestracje według tokenu i **domyślnie odrzuca
+zduplikowane rejestracje** (`DuplicateRegistrationError`), chyba że przekażesz
+`{ override: true }`. Nadpisanie wymaga więc albo rejestracji z opcją
+`{ override: true }` przed rozwiązaniem zależnego singletona, albo podmiany
+modułu, który rejestruje dany token.
 
-Definicja dostawcy ma standardową strukturę Nexus (jedna z opcji: `useClass`, `useValue`, `useFactory`, `useToken` lub sam konstruktor — zobacz `Provider` w `packages/titan/src/nexus/types.ts`):
+Definicja dostawcy ma standardowy format Nexus (jeden z `useClass`,
+`useValue`, `useFactory`, `useToken` lub sam konstruktor — zobacz
+`Provider` w `packages/titan/src/nexus/types.ts`):
 
 ```typescript
 import { Container } from '@omnitron-dev/titan/nexus';
@@ -29,7 +40,8 @@ container.register(USERS_SERVICE, { useClass: UsersService });
 // UsersService resolves with FakeDatabase as its `database` dep.
 ```
 
-Aby zastąpić istniejącą rejestrację w kontenerze lub w `Application`, przekaż `{ override: true }`:
+Aby zastąpić istniejącą rejestrację w kontenerze lub w `Application`, przekaż
+`{ override: true }`:
 
 ```typescript
 container.register(DATABASE, { useClass: RealDatabase });
@@ -37,17 +49,24 @@ container.register(DATABASE, { useClass: FakeDatabase }, { override: true });
 // resolve(DATABASE) → FakeDatabase
 ```
 
-`Application` udostępnia ten sam interfejs poprzez `app.register(token, provider, { override: true })`.
+`Application` udostępnia ten sam interfejs jako `app.register(token,
+provider, { override: true })`.
 
 ## Nadpisywanie w `Application` a `Application.create({ providers })` {#overriding-through-applicationcreate}
 
 :::caution{title="`Application.create({ providers })` dodaje dostawców — NIE nadpisuje tokenów modułów"}
-`Application.create({ modules: [AppModule], providers: [...] })` rejestruje każdą krotkę `[token, providerDefinition]` **bez `{ override: true }`** (`packages/titan/src/application/application.ts`). Jeśli `AppModule` (lub dowolny zaimportowany moduł) zarejestrował już `Database`, przekazanie `providers: [[Database, { useClass: FakeDatabase }]]` spowoduje rzucenie błędu `DuplicateRegistrationError`.
+`Application.create({ modules: [AppModule], providers: [...] })` rejestruje każdą
+krotkę `[token, providerDefinition]` **bez `{ override: true }`**
+(`packages/titan/src/application/application.ts`). Jeśli `AppModule` (lub dowolny
+zaimportowany moduł) zdążył już zarejestrować `Database`, przekazanie
+`providers: [[Database, { useClass: FakeDatabase }]]` rzuci wyjątek
+`DuplicateRegistrationError`.
 :::
 
-Aby w teście integracyjnym nadpisać dostawcę, którego moduł już rejestruje, użyj jednego z poniższych trzech wzorców:
+Aby w teście integracyjnym nadpisać dostawcę rejestrowanego już przez moduł,
+użyj jednego z poniższych trzech wzorców:
 
-1. **Wywołanie `app.register(..., { override: true })` przed uruchomieniem** na instancji `new Application(...)`:
+1. **Wywołanie `app.container.register(..., { override: true })` przed startem** na `new Application(...)` (użyj `app.container` przy bezpośredniej rejestracji tokenów klasowych, ponieważ `Application.register` / `Application.resolve` wymagają `Token<T>`):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -57,15 +76,20 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
-app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(REDIS,    { useValue: fakeRedis },     { override: true });
 await app.start();
 ```
 
-2. **Testowa podmiana na poziomie modułu** (`FakeDatabaseModule` zaimportowany przez `TestAppModule` zamiast `DatabaseModule`, przekazany do `Application.create(TestAppModule, ...)` — zobacz sekcję [Nadpisywanie na poziomie modułów](#module-level-overrides) poniżej).
-3. **`createTestModule(...)`** z pakietu `@omnitron-dev/testing/titan` (do testów na poziomie kontenera z użyciem `.override(token).useClass(...)` / `.mock(...)` — zobacz poniżej).
+2. **Podmiana testowa na poziomie modułu** (`FakeDatabaseModule` importowany przez `TestAppModule`
+   zamiast `DatabaseModule` i przekazywany do `Application.create(TestAppModule, ...)`
+   — zobacz [Nadpisywanie na poziomie modułu](#module-level-overrides) poniżej).
+3. **`createTestModule(...)`** z `@omnitron-dev/testing/titan` (do testów na poziomie
+   kontenera z użyciem `.override(token).useClass(...)` / `.mock(...)` — zobacz poniżej).
 
-Używaj `Application.create({ modules: [UsersModule], providers: [[token, def]] })`, gdy dostarczasz **niezarejestrowane** zależności na poziomie głównym (tokeny, których oczekuje `UsersModule`, ale sam ich nie rejestruje):
+Użyj `Application.create({ modules: [UsersModule], providers: [[token, def]] })`,
+gdy dostarczasz **niezarejestrowane** zależności najwyższego poziomu (tokeny, których `UsersModule`
+oczekuje, lecz sam ich nie rejestruje):
 
 ```typescript
 // CreateOptions.providers shape:
@@ -82,17 +106,23 @@ const app = await Application.create({
 });
 ```
 
-Gdy rejestracja modułów oraz dostawców dobiegnie końca, `Application.create()` wywołuje `container.eagerlyInitialize()`, więc dostawcy typu singleton — w tym także Twoje atrapy — są konstruowani jeszcze przed rozwiązaniem obietnicy z `create()`.
+Po zakończeniu rejestracji modułów i dostawców `Application.create()` wywołuje
+`container.eagerlyInitialize()`, dzięki czemu dostawcy singletonów — w tym Twoje implementacje fake
+— są tworzeni przed zakończeniem `create()`.
 
-## Fake, mock oraz stub {#fake-vs-mock-vs-stub}
+## Fake a mock a stub {#fake-vs-mock-vs-stub}
 
 Trzy podejścia, wszystkie poprawne:
 
-- **Fake (atrapa)** — działająca implementacja oparta na prostszym magazynie danych (baza danych w pamięci, pamięć podręczna w pamięci). Najlepsza do testów integracyjnych okablowania zależności.
-- **Mock** — programowalny zamiennik, który rejestruje wywołania i zwraca skonfigurowane odpowiedzi (`vi.fn()`). Najlepszy do testów jednostkowych logiki biznesowej.
-- **Stub (zaślepka)** — zakodowana na stałe odpowiedź, bez możliwości programowania.
+- **Fake** — działająca implementacja oparta na prostszym magazynie danych
+  (baza w pamięci, pamięć podręczna in-memory). Najlepsza do testów integracyjnych
+  okablowania zależności.
+- **Mock** — programowalny obiekt testowy rejestrujący wywołania i zwracający
+  skonfigurowane odpowiedzi (`vi.fn()`). Najlepszy do testów jednostkowych logiki
+  biznesowej.
+- **Stub** — odpowiedź zakodowana na stałe, bez dodatkowego programowania.
 
-## Kanoniczny przykład atrapy (fake) {#a-canonical-fake}
+## Kanoniczny fake {#a-canonical-fake}
 
 ```typescript
 import type { Database, User, NewUser } from './types.js';
@@ -121,7 +151,7 @@ export class FakeDatabase implements Database {
 }
 ```
 
-Podłącz ją za pomocą `{ override: true }` przed wywołaniem `start()`, a następnie resetuj w `beforeEach`:
+Podepnij go za pomocą `{ override: true }` przed wywołaniem `start()`, a następnie resetuj go w `beforeEach`:
 
 ```typescript
 const app = new Application({
@@ -129,19 +159,22 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 
 beforeEach(() => {
-  (app.resolve(Database) as FakeDatabase).reset();
+  (app.container.resolve(Database) as FakeDatabase).reset();
 });
 ```
 
-Ta sama atrapa sprawdza się na każdym poziomie testów — jednostkowym, integracyjnym oraz e2e.
+Ten sam fake sprawdza się na każdym poziomie testów — jednostkowym, integracyjnym oraz e2e.
 
 ## Narzędzia pomocnicze `@omnitron-dev/testing/titan` {#the-omnitron-devtestingtitan-helpers}
 
-Pakiet testowy dostarcza narzędzia pomocnicze na poziomie kontenera pod ścieżką podrzędną **`@omnitron-dev/testing/titan`** (wpis `"./titan"` w mapie `exports` pakietu). **Nie** są one eksportowane z głównego punktu wejścia pakietu — zawsze importuj je ze ścieżki podrzędnej:
+Pakiet testowy udostępnia narzędzia pomocnicze dla poziomu kontenera w
+podścieżce **`@omnitron-dev/testing/titan`** (wpis `"./titan"` w
+mapie `exports` pakietu). **Nie** są one eksportowane z
+głównego punktu wejścia pakietu — zawsze importuj je z tej podścieżki:
 
 ```typescript
 import {
@@ -151,11 +184,15 @@ import {
 } from '@omnitron-dev/testing/titan';
 ```
 
-Opakowują one `TestContainer` (podklasę `Container`), a nie uruchomioną instancję `Application`. Używaj ich, gdy potrzebujesz precyzyjnego mockowania, szpiegowania (spying) i rejestrowania interakcji bez uruchamiania pełnego cyklu życia aplikacji.
+Opakowują one `TestContainer` (podklasę `Container`), a nie uruchomioną
+`Application`. Używaj ich, gdy potrzebujesz precyzyjnego mockowania, szpiegowania
+i rejestrowania interakcji bez uruchamiania pełnego cyklu życia aplikacji.
 
 ### `createTestModule` / `TestModule` {#createtestmodule--testmodule}
 
-`createTestModule(options)` zwraca obiekt `TestModule` (`createTestModule` w `packages/testing/src/titan/test-module.ts`). Jego opcje (`TestModuleOptions`, ten sam plik, wiersze 11–21):
+`createTestModule(options)` zwraca `TestModule`
+(`createTestModule` w `packages/testing/src/titan/test-module.ts`). Dostępne opcje
+(`TestModuleOptions`, ten sam plik, linie 11–21):
 
 ```typescript
 interface TestModuleOptions {
@@ -167,7 +204,12 @@ interface TestModuleOptions {
 }
 ```
 
-`mocks` pełni tu rolę kanału nadpisywania — każdy wpis rejestruje `{ useValue: mock }` dla swojego tokena (z opcjonalnym opakowaniem w szpiegi). `TestModule` udostępnia także płynne API (fluent API):
+Tylko `.override(token).useValue/useClass/useFactory` przekazuje `{ override: true }`
+pod spodem. `options.mocks`, `.mock()` oraz `.stub()` dokonują rejestracji **bez**
+`{ override: true }` — używaj ich dla niezarejestrowanych tokenów (przekazanie
+już zarejestrowanego tokenu rzuca `DuplicateRegistrationError`; użyj `.override()`,
+aby zastąpić istniejącą rejestrację). Zauważ również, że `.stub()` opakowuje
+właściwości niebędące funkcjami w `vi.fn(() => value)`:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -177,34 +219,41 @@ const harness = createTestModule({
   mocks:     [{ token: DATABASE, mock: new FakeDatabase() }],
 });
 
-// Fluent overrides (each returns `this`):
+// Fluent overrides & mocks (each returns `this`):
 harness
   .override(CLOCK).useValue({ now: () => 0 })
   .mock(MAILER, { send: vi.fn() }, /* spy */ true)
-  .stub(FEATURE_FLAGS, { isEnabled: true });
+  .stub(FEATURE_FLAGS, { isEnabled: () => true });
 
 const users = harness.get(USERS_SERVICE);  // resolves from the test container
 ```
 
-Spis metod (`TestModuleBuilder.mock`–159):
+Spis metod (`TestModule`):
 
 | Metoda | Działanie |
-| ------ | --------- |
-| `mock(token, mock, spy?)` | Rejestruje `mock` jako wartość tokena; opcjonalnie opakowuje jego metody w szpiegi. |
-| `stub(token, partial)` | Rejestruje częściową implementację. |
-| `override(token)` | Zwraca `{ useValue, useClass, useFactory }` — wybierz jedną opcję. |
-| `spy(token, method)` | Szpieguje metodę już zarejestrowanej instancji. |
+| ------ | ------ |
+| `mock(token, mock, spy?)` | Rejestruje `mock` jako wartość niezarejestrowanego tokenu (bez `{ override: true }`); opcjonalnie opakowuje jego metody w szpiegów (spies). |
+| `stub(token, partial)` | Rejestruje częściową implementację dla niezarejestrowanego tokenu (opakowuje właściwości niebędące funkcjami w `vi.fn(() => value)`). |
+| `override(token)` | Zwraca `{ useValue, useClass, useFactory }` z `{ override: true }` — zastępuje istniejące rejestracje. |
+| `spy(token, method)` | Śledzi wywołania metody na już zarejestrowanej instancji. |
 | `get(token)` | Rozwiązuje zależność z kontenera testowego. |
-| `resetMocks()` / `clearMocks()` / `restore()` | Kontrola cyklu życia mocków. |
-| `cleanup()` | Zatrzymuje aplikację (jeśli wywołano `createApplication()`) i przywraca stan kontenera. |
+| `resetMocks()` / `clearMocks()` / `restore()` | Zarządzanie cyklem życia mocków. |
+| `cleanup()` | Czyści i przywraca stan kontenera testowego. |
 
-> `TestModule.createApplication()` tworzy instancję `Application` i podłącza do niej kontener testowy, ale **nie wywołuje `start()`** — służy do testów rozwiązywania zależności w kontenerze, a nie do testów cyklu życia. Aby przetestować rzeczywisty cykl życia (`onStart`, kolejność modułów, hooki), uruchom aplikację poprzez `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.register(..., { override: true })` (lub za pomocą modułu testowego w `Application.create`) i wywołaj `app.start()` samodzielnie (zobacz [Testy integracyjne](./integration.md)).
+> **Ostrzeżenie (`v0.4.48`):** `TestModule.createApplication()` rzuca `TypeError`,
+> ponieważ próbuje przypisać wartość do właściwości tylko do odczytu `Application.container`.
+> Do testów na poziomie kontenera używaj `harness.get(token)`, a do testów pełnego
+> cyklu życia utwórz `new Application({ processHandlers: false, disableGracefulShutdown: true })`
+> + `app.registerModule(...)` + `app.container.register(..., { override: true })`
+> + `await app.start()` (lub użyj modułu testowego w `Application.create` — zobacz [Testy integracyjne](./integration.md)).
 
-### `MockProvider` oraz `createMockProvider` {#mockprovider-and-createmockprovider}
+### `MockProvider` i `createMockProvider` {#mockprovider-and-createmockprovider}
 
 Dwa odrębne narzędzia pomocnicze (`packages/testing/src/titan/nexus/mock-provider.ts`):
 
-**`MockProvider`** (wiersze 112–126) — opakowuje zwykły obiekt tak, aby każda funkcja stała się `vi.fn()`. Przekaż instancję bezpośrednio do dostawcy `useValue`:
+**`MockProvider`** (linie 112–126) — opakowuje zwykły obiekt tak, aby każda
+funkcja stała się `vi.fn()`. Przekaż utworzoną instancję bezpośrednio do
+dostawcy `useValue`:
 
 ```typescript
 import { MockProvider } from '@omnitron-dev/testing/titan';
@@ -226,7 +275,11 @@ await app.start();
 expect(mailer.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'ada@x.com' }));
 ```
 
-**`createMockProvider(config)`** (wiersze 95–97) — buduje `MockProviderDI` na podstawie obiektu konfiguracyjnego (`MockProviderConfig`, wiersze 9–15: `{ token, value?, factory?, spy?, autoMock? }`). Wywołaj `.getProvider()`, aby uzyskać definicję dostawcy Nexus:
+**`createMockProvider(config)`** (linie 95–97) — buduje
+`MockProviderDI` na podstawie obiektu konfiguracyjnego
+(`MockProviderConfig`, linie 9–15: `{ token, value?, factory?,
+spy?, autoMock? }`). Wywołaj `.getProvider()`, aby uzyskać definicję
+dostawcy Nexus:
 
 ```typescript
 import { createMockProvider } from '@omnitron-dev/testing/titan';
@@ -245,11 +298,14 @@ app.register(DATABASE, dbMock.getProvider(), { override: true }); // → { useVa
 await app.start();
 ```
 
-Z opcją `autoMock: true` (oraz bez `value`/`factory`) dostawca jest obiektem proxy, który leniwie zwraca `vi.fn()` dla każdej odczytywanej właściwości — przydatne w przypadku zależności, którą musisz dostarczyć, ale której nigdy nie wywołujesz.
+Gdy ustawisz `autoMock: true` (bez `value`/`factory`), dostawca jest
+obiektem proxy, który leniwie zwraca `vi.fn()` przy odczycie każdej właściwości —
+przydatne dla zależności, którą trzeba dostarczyć, ale nigdy nie jest wywoływana.
 
-## Nadpisywanie na poziomie modułów {#module-level-overrides}
+## Nadpisywanie na poziomie modułu {#module-level-overrides}
 
-Czasami chcesz nadpisać cały *moduł*, a nie pojedynczego dostawcę. Zdefiniuj wariant testowy i zaimportuj go zamiast prawdziwego:
+Czasami chcesz nadpisać cały *moduł*, a nie pojedynczego
+dostawcę. Zdefiniuj wariant testowy i zaimportuj go zamiast produkcyjnego:
 
 ```typescript
 @Module({
@@ -273,11 +329,14 @@ const app = await Application.create(TestAppModule, {
 });
 ```
 
-Przydatne przy podmienianiu infrastruktury (bazy danych, Redis, magazyn plików) na implementacje przyjazne testom w wielu plikach testowych. Zauważ, że wykorzystuje to kształt dekoratora modułu `{ provide, useClass }`, różny od krotki `create({ providers: [[token, def]] })`.
+Jest to przydatne do podmieniania warstwy infrastruktury (bazy danych, Redis, magazynu plików)
+na implementacje przyjazne testom w wielu testach jednocześnie. Zwróć uwagę, że wykorzystuje to
+składnię dekoratora modułu `{ provide, useClass }`, odmienną od
+krotek w `create({ providers: [[token, def]] })`.
 
 ## Szpiegowanie bez zastępowania {#spying-without-replacing}
 
-Czasami chcesz obserwować wywołania bez zmiany zachowania:
+Czasami chcesz jedynie obserwować wywołania bez zmiany zachowania:
 
 ```typescript
 import { vi } from 'vitest';
@@ -292,11 +351,15 @@ const spy  = vi.spyOn(real, 'info');
 expect(spy).toHaveBeenCalledWith(expect.objectContaining({ port: 3000 }), 'ready');
 ```
 
-Szpieg opakowuje implementację, ale jej nie zastępuje. Narzędzie pomocnicze `TestModule.spy(token, method)` robi to samo w odniesieniu do kontenera testowego.
+Szpieg (spy) opakowuje implementację, a nie ją zastępuje. Metoda
+pomocnicza `TestModule.spy(token, method)` działa analogicznie na kontenerze
+testowym.
 
 ## Wzorzec „dwa prawdziwe, jeden fake” {#the-two-real-one-fake-pattern}
 
-Typowa konfiguracja integracyjna — prawdziwy logger, prawdziwa konfiguracja, atrapa bazy danych, prawdziwe usługi (gdy `UsersModule` sam nie rejestruje `Database`, `providers` dostarcza go bezpośrednio):
+Popularna konfiguracja integracyjna — prawdziwy logger, prawdziwa konfiguracja, baza danych fake,
+prawdziwe serwisy (gdy `UsersModule` sam nie rejestruje `Database`,
+tablica `providers` dostarcza go bezpośrednio):
 
 ```typescript
 const app = await Application.create({
@@ -307,10 +370,15 @@ const app = await Application.create({
 });
 ```
 
-Pozwala wyłapać błędy w połączeniach zależności bez ponoszenia kosztów prawdziwej bazy danych.
+Pozwala wychwycić błędy w powiązaniach zależności bez ponoszenia kosztów prawdziwej bazy danych.
 
 ## Antywzorce {#anti-patterns}
 
-- **Nadmierne nadpisywanie.** Test, w którym każdy dostawca jest zamockowany, testuje sam test, a nie kod. Nadpisuj wyłącznie to, co musisz kontrolować.
-- **Współdzielone, mutowalne atrapy między testami.** Dwa testy współdzielące jedną instancję `FakeDatabase` widzą nawzajem swoje dane. Użyj świeżej atrapy w każdym teście albo wywołuj `reset()` w `beforeEach`.
-- **Testowanie frameworka.** Weryfikacja tego, „czy kontener rozwiązuje dostawców?”, należy do zadań frameworka. Testuj swój kod; ufaj frameworkowi.
+- **Zbyt częste nadpisywanie.** Test, w którym każdy dostawca jest zamockowany,
+  testuje sam test, a nie kod. Nadpisuj wyłącznie to, co rzeczywiście musisz
+  kontrolować.
+- **Współdzielone, mutowalne obiekty fake między testami.** Dwa testy współdzielące jedną
+  instancję `FakeDatabase` widzą nawzajem swoje dane. Twórz świeży obiekt fake dla każdego testu lub wywołuj
+  `reset()` w `beforeEach`.
+- **Testowanie frameworka.** Weryfikacja tego, czy kontener poprawnie rozwiązuje dostawców,
+  należy do zadań frameworka. Testuj swój kod i zaufaj frameworkowi.

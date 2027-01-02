@@ -2,21 +2,21 @@
 sidebar_position: 9
 id: "de/titan/di/devtools"
 slug: "/de/docs/titan/di/devtools"
-title: "Entwicklertools"
-description: "Den Container zur Runtime inspizieren — Abhängigkeitsgraph, Performance, State-Snapshots."
+title: "Entwicklerwerkzeuge"
+description: "Den Container zur Laufzeit inspizieren – Abhängigkeitsgraph, Performance, Zustands-Snapshots."
 locale: "de"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "f883838676f1eb8f"
+canonicalSha256: "b1704f496d94d44f"
 ---
 
 # Container-Introspektion {#container-introspection}
 
-> **Historie.** Ein experimenteller `DevToolsServer`- / `DevToolsPlugin`-
-> Debugger (mit eigenem Wire-Protokoll) befand sich einst in
+> **Historie.** Ein experimenteller `DevToolsServer`-/`DevToolsPlugin`-Debugger
+> (mit eigenem Wire-Protokoll) befand sich früher in
 > `src/nexus/devtools.ts`. Er hatte keine Konsumenten und wurde **entfernt**
 > (NX-5); `NEXUS_FEATURES.DEVTOOLS` ist `false`. Es gibt keinen
-> Subpath `@omnitron-dev/titan/nexus/devtools`. Was erhalten blieb — und
-> was diese Seite dokumentiert — ist der Export des Abhängigkeitsgraphs sowie das
+> Subpfad `@omnitron-dev/titan/nexus/devtools`. Erhalten geblieben sind – und
+> genau das dokumentiert diese Seite – der Export des Abhängigkeitsgraphen sowie das
 > Lifecycle-Observer-System, die beide über das Haupt-Barrel
 > `@omnitron-dev/titan/nexus` ausgeliefert werden.
 
@@ -26,16 +26,16 @@ In-Memory-Graph aussieht.
 
 ## Zwei Dinge, die Sie inspizieren können {#two-things-you-can-inspect}
 
-1. **Der Abhängigkeitsgraph** — `Container.exportGraph()` gibt den
-   Provider-/Abhängigkeitsgraphen zurück, renderbar als DOT, Mermaid oder JSON.
-2. **Lifecycle-Events** — das Observer-System liefert Ausführungszeiten
-   der Auflösung, Speicherverbrauch und ein Audit-Protokoll.
+1. **Der Abhängigkeitsgraph** – `Container.exportGraph()` liefert den
+   Provider-/Abhängigkeitsgraphen, der als DOT, Mermaid oder JSON gerendert werden kann.
+2. **Lifecycle-Events** – das Observer-System stellt Auflösungszeiten,
+   Speicherverbrauch und ein Audit-Protokoll bereit.
 
-## Der Abhängigkeitsgraph — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
+## Der Abhängigkeitsgraph – `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
 
 Der Container stellt `exportGraph(options?)` direkt bereit. Die Methode durchläuft
-die Registrierungen des Containers und gibt einen stabilen `DependencyGraph`
-zurück (definiert in `src/nexus/dependency-graph.ts`):
+die Registrierungen des Containers und gibt einen stabilen `DependencyGraph` zurück
+(definiert in `src/nexus/dependency-graph.ts`):
 
 ```typescript
 import {
@@ -60,25 +60,24 @@ const focused = focusGraph(graph, 'OrdersService', 'both');
 console.log(exportToMermaid(focused));        // also: exportToDot, exportToJson
 ```
 
-Derselbe Export bildet die Grundlage für `omnitron inspect <app> --graph`. Die drei
+Derselbe Export liegt auch `omnitron inspect <app> --graph` zugrunde. Die drei
 Formatter (`exportToDot` / `exportToMermaid` / `exportToJson`) werden
-über das Nexus-Barrel exportiert, sodass Sie den Graphen mit Graphviz oder
-Mermaid rendern oder das JSON beliebig weiterleiten können.
+über das Nexus-Barrel exportiert, sodass Sie den Graphen mit
+Graphviz oder Mermaid rendern oder das JSON beliebig weiterverarbeiten können.
 
 ## Observer {#observers}
 
-Die Entwicklertools bauen auf dem Lifecycle-Beobachtungssystem von Nexus auf. Drei
-integrierte Observer werden in `nexus/lifecycle.ts` mitgeliefert:
+Die Entwicklerwerkzeuge bauen auf dem Lifecycle-Beobachtungssystem von Nexus auf. Drei
+integrierte Observer sind in `nexus/lifecycle.ts` enthalten:
 
 | Observer                | Zweck                                                |
 | ----------------------- | ---------------------------------------------------- |
 | `AuditObserver`         | Jedes Provider-Lifecycle-Event protokollieren        |
-| `MemoryObserver`        | Speicherwachstum pro Provider verfolgen              |
-| `PerformanceObserver`   | Auflösungszeiten messen                              |
+| `MemoryObserver`        | Speicherwachstum pro Provider nachverfolgen          |
+| `PerformanceObserver`   | Auflösungszeiten erfassen                            |
 
-Hängen Sie Auflösungs-Hooks direkt an einen laufenden `Container` an mit
-`container.on(event, hook)` / `container.off(event, hook)` (oder
-`container.addLifecycleHook(...)`):
+Hängen Sie Auflösungs-Hooks direkt an einen aktiven `Container` mit
+`container.on(event, hook)` / `container.off(event, hook)` an:
 
 ```typescript
 import {
@@ -97,16 +96,16 @@ container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 
 > **`LifecycleManager` ist eigenständig:** Jeder `Container` besitzt einen privaten
 > `LifecycleManager` und stellt in `v0.4.48` weder `getLifecycleManager()` noch
-> `addObserver()` bereit. Ein eigenständiger `new LifecycleManager()` mit
-> `AuditObserver` / `MemoryObserver` / `PerformanceObserver` erhält **nicht**
-> automatisch Events von einem bestehenden `Container`, es sei denn, Sie leiten
-> Events von `container.on(...)` an ihn weiter.
+> `addObserver()` bereit. Ein eigenständig erzeugtes `new LifecycleManager()` mit
+> `AuditObserver` / `MemoryObserver` / `PerformanceObserver` empfängt **nicht**
+> automatisch Events von einem bestehenden `Container`, sofern Sie keine Events aus
+> `container.on(...)` dorthin weiterleiten.
 
 Die Auflösungs-Events sind `BeforeResolve` (`'resolve:before'`),
 `AfterResolve` (`'resolve:after'`) und `ResolveFailed`
-(`'resolve:failed'`) — siehe die vollständige `LifecycleEvent`-Map in
-`src/nexus/lifecycle.ts` für Container-, Instanz-, Modul-, Cache-,
-Scope- und Middleware-Events.
+(`'resolve:failed'`) – die vollständige `LifecycleEvent`-Zuordnung für Container-,
+Instanz-, Modul-, Cache-, Scope- und Middleware-Events finden Sie in
+`src/nexus/lifecycle.ts`.
 
 ## Hinweise für die Produktion {#production-guidance}
 
@@ -114,21 +113,21 @@ Aktivieren Sie Observer nur, wenn:
 
 - Sie ein konkretes Problem diagnostizieren (langsamer Start, vermutetes Speicherleck,
   unerklärliche Auflösung).
-- Die Anwendung in einer kontrollierten Umgebung mit zusätzlicher Leistungsreserve läuft.
-- Der Einsatz zeitlich begrenzt ist und Sie die Observer anschließend wieder deaktivieren.
+- Die Ausführung in einer kontrollierten Umgebung mit ausreichenden Ressourcenreserven erfolgt.
+- Die Aktivierung zeitlich begrenzt ist und anschließend wieder deaktiviert wird.
 
-Observer erzeugen pro Auflösung zusätzlichen Aufwand und speichern Event-Daten,
-sodass der Overhead nicht null ist. Langlebige Produktionsprozesse mit aktivierten
-ausführlichen Observern sammeln langsam Speicher an — hängen Sie sie nur für ein
-begrenztes Zeitfenster an und entfernen Sie sie danach wieder.
+Observer verursachen pro Auflösung zusätzlichen Aufwand und speichern Event-Daten, sodass
+der Overhead nicht vernachlässigbar ist. Langlebige Produktionsprozesse mit aktivierten
+ausführlichen Observern sammeln mit der Zeit Speicher an – binden Sie sie für ein
+begrenztes Zeitfenster ein und entfernen Sie sie danach wieder.
 
 ## Anti-Patterns {#anti-patterns}
 
 - **Ausführliche Observer in der Produktion standardmäßig aktiviert lassen.**
-  Sie sind ein Diagnose-Werkzeug, keine Runtime-Anforderung.
-- **Introspektionsdaten für Runtime-Entscheidungen nutzen.** Der Graph
-  und die Observer-Daten sind für die *Diagnose durch Menschen* gedacht, nicht zum Auslesen durch Code.
-  Wenn Ihre Anwendung zur Runtime über ihren eigenen DI-Graphen Bescheid wissen muss,
+  Das sind Diagnosewerkzeuge, keine Runtime-Anforderung.
+- **Introspektionsdaten für Laufzeitentscheidungen verwenden.** Der Graph
+  und die Observer-Daten sind für *Menschen bei der Diagnose* gedacht, nicht zum Auslesen durch Code.
+  Wenn Ihre Anwendung zur Runtime ihren eigenen DI-Graphen kennen muss,
   haben Sie wahrscheinlich Konfiguration in einer schlechteren Form neu erfunden.
 
 → Zurück zur [DI-Übersicht](./overview.md).

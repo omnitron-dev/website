@@ -3,16 +3,15 @@ sidebar_position: 2
 id: "fr/titan/modules-system/dynamic-modules"
 slug: "/fr/docs/titan/modules-system/dynamic-modules"
 title: "Modules dynamiques"
-description: "Modules acceptant une configuration — forRoot, forFeature, fabriques asynchrones."
+description: "Des modules qui acceptent une configuration — forRoot, forFeature, fabriques asynchrones."
 locale: "fr"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # Modules dynamiques {#dynamic-modules}
 
-Un module dynamique est un module produit par une fonction. Utilisez-le lorsque
-les fournisseurs du module dépendent d'une configuration fournie par l'appelant.
+Un module dynamique est un module produit par une fonction. Utilisez-les lorsque les fournisseurs du module dépendent d'une configuration fournie par l'appelant.
 
 ## La structure {#the-shape}
 
@@ -37,23 +36,21 @@ export class CacheModule {
 }
 ```
 
-Un `DynamicModule` est une valeur d'exécution ; le décorateur statique `@Module({})`
-sur la classe sert uniquement à ce que la classe soit reconnue comme un
-module.
+Un `DynamicModule` est une valeur d'exécution ; le décorateur statique `@Module({})` sur la classe n'est là que pour que la classe soit reconnue comme un module.
 
-## `forRoot` et `forFeature` {#forroot-vs-forfeature}
+## `forRoot` vs `forFeature` {#forroot-vs-forfeature}
 
-Une convention largement répandue :
+Une convention largement suivie :
 
-- **`forRoot(options)`** — appelé une seule fois par application, dans le module racine.
-  Configure le module globalement.
-- **`forFeature(options)`** — appelé plusieurs fois. Retourne une
-  tranche spécifique à une fonctionnalité, limitée à la portée du module importateur.
+- **`forRoot(options)`** — appelé une seule fois par application, dans le module racine. Configure le module globalement.
+- **`forFeature(options)`** — appelé plusieurs fois. Retourne une portion spécifique à une fonctionnalité, dont la portée est limitée au module importateur.
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -63,20 +60,18 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-Tous les modules dynamiques n'ont pas besoin des deux. `forRoot` seul suffit dans la plupart des
-cas.
+Tous les modules dynamiques n'ont pas besoin des deux. `forRoot` seul convient dans la plupart des cas.
 
 ## Modules dynamiques asynchrones — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Utilisez-le lorsque la configuration provient elle-même de sources asynchrones (un service de
-configuration distant, un gestionnaire de secrets, un fichier spécifique à l'environnement) :
+À utiliser lorsque la configuration elle-même provient de sources asynchrones (un service de configuration distant, un gestionnaire de secrets, un fichier spécifique à l'environnement) :
 
 ```typescript
 @Module({})
@@ -117,14 +112,11 @@ Côté appelant :
 export class AppModule {}
 ```
 
-`useFactory` est appelé une fois lors du démarrage avec les dépendances
-`inject` résolues. Tout ce qu'il retourne devient la valeur liée
-à `CACHE_OPTIONS`.
+La fonction `useFactory` est appelée une seule fois lors du démarrage avec les dépendances `inject` résolues. La valeur qu'elle retourne devient celle liée à `CACHE_OPTIONS`.
 
 ## Modules globaux {#global-modules}
 
-Définir `global: true` sur un `DynamicModule` rend ses exports visibles
-pour tous les modules de l'application, sans nécessiter d'`imports` :
+Définir `global: true` sur un `DynamicModule` rend ses exports visibles pour chaque module de l'application, sans nécessiter d'`imports` :
 
 ```typescript
 return {
@@ -135,31 +127,30 @@ return {
 };
 ```
 
-À utiliser avec parcimonie — les modules globaux relèvent de l'infrastructure du framework
-(`ConfigModule`, `LoggerModule`). Les modules métier doivent exiger des
-imports explicites.
+Utilisez cette option avec parcimonie — les modules globaux relèvent de l'infrastructure du framework (`ConfigModule`, `LoggerModule`). Les modules métier doivent exiger des imports explicites.
 
-## Composer des options entre appels `forRoot` {#composing-options-across-forroot-calls}
+## Composer les options entre les appels `forRoot` {#composing-options-across-forroot-calls}
 
-Certains modules nécessitent une composition (par exemple, plusieurs secrets JWT, plusieurs
-connexions à des bases de données). Le modèle consiste à appeler `forRoot` une fois et `forFeature`
-plusieurs fois :
+Certains modules déclarent ensemble des ressources nommées dans `forRoot` et lient des portions de fonctionnalités dans `forFeature`. Pour `DatabaseModule`, plusieurs connexions nommées sont déclarées dans `forRoot({ connections })` (les dialectes pris en charge sont `'postgres'`, `'mysql'` et `'sqlite'`), tandis que `forFeature([...])` enregistre les classes `@Repository` auprès de ces connexions :
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
-En règle générale, l'implémentation procède ainsi :
+L'implémentation fonctionne généralement ainsi :
 
-- `forRoot` enregistre la connexion *par défaut* et le registre de
-  connexions.
-- `forFeature` enregistre une connexion *supplémentaire* dans le registre
-  et expose un service à portée de fonctionnalité qui l'utilise.
+- `forRoot` enregistre la connexion *par défaut* (ainsi que toute connexion nommée) dans le registre de connexions.
+- `forFeature` enregistre une connexion *supplémentaire* dans le registre et expose un service limité à la fonctionnalité qui l'utilise.
 
-## Écrire un module dynamique {#authoring-a-dynamic-module}
+## Créer un module dynamique {#authoring-a-dynamic-module}
 
 Un modèle canonique :
 
@@ -219,24 +210,24 @@ export class MyService {
 }
 ```
 
-Ce modèle passe à l'échelle : chaque module de l'écosystème dans `@omnitron-dev/titan-*`
-est construit sur le même squelette.
+Ce modèle passe à l'échelle : chaque module de l'écosystème dans `@omnitron-dev/titan-*` est construit sur le même squelette.
 
-> **Helpers de fournisseurs et de modules typés :** `@omnitron-dev/titan/nexus` exporte également
-> `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
+> **Assistants typés pour fournisseurs et modules :** `@omnitron-dev/titan/nexus`
+> exporte également `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
 > `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`,
-> `createAliasProvider` et `ModuleBuilder` / `moduleBuilder` pour construire
-> des tableaux de fournisseurs fortement typés et des modules dynamiques sans code répétitif manuel.
+> `createAliasProvider`, ainsi que `ModuleBuilder` / `moduleBuilder` pour construire
+> des tableaux de fournisseurs et des modules dynamiques fortement typés sans code répétitif manuel.
 
-## Anti-modèles {#anti-patterns}
+## Anti-patterns {#anti-patterns}
 
 - **Configuration dans des constantes au niveau du module.** Si votre module lit
-  `process.env.X` au chargement du fichier, vous perdez la configurabilité
-  qu'offrent les modules dynamiques. Lisez la configuration dans `forRoot` (afin que
-  l'appelant puisse la surcharger) ou via `ConfigService`.
+  `process.env.X` au chargement du fichier, vous perdez la configurabilité que
+  vous offrent les modules dynamiques. Lisez la configuration à l'intérieur de `forRoot`
+  (afin que l'appelant puisse la surcharger) ou via `ConfigService`.
 - **Muter les options après `forRoot`.** Les options deviennent un fournisseur
-  `useValue` ; elles sont figées au moment de l'enregistrement. Pour modifier la configuration,
-  utilisez le rechargement à chaud du module [Configuration](../configuration/overview.md).
-- **Mélanger les sémantiques de `forRoot` et `forFeature`.** Si votre module
-  n'a pas besoin d'une configuration spécifique à une fonctionnalité, n'inventez pas de
-  `forFeature` — cela ajoute de la surface d'API sans avantage.
+  `useValue` ; elles sont figées au moment de l'enregistrement. Pour modifier la
+  configuration, utilisez le rechargement à chaud du module de
+  [Configuration](../configuration/overview.md).
+- **Mélanger les sémantiques de `forRoot` et `forFeature`.** Si votre module n'a pas
+  besoin d'une configuration limitée à une fonctionnalité, n'inventez pas de méthode
+  `forFeature` — cela ajoute une surface d'API sans aucun avantage.

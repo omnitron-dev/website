@@ -14,9 +14,11 @@ composition bugs that pure unit tests cannot.
 
 Replace infrastructure providers before `app.start()` using
 `new Application(...)` + `app.registerModule(AppModule)` +
-`app.register(token, def, { override: true })` (or swap the infrastructure
-module in a `TestAppModule`). Note that `Application.create({ providers })`
-registers additional root providers **without** `{ override: true }` and throws
+`app.container.register(token, def, { override: true })` (use `app.container`
+when passing class constructors, since `Application.register` / `resolve`
+require a `Token<T>`; or swap the infrastructure module in a `TestAppModule`).
+Note that `Application.create({ providers })` registers additional root
+providers **without** `{ override: true }` and throws
 `DuplicateRegistrationError` if a module already registered that token. See
 [DI Overrides](./di-overrides.md) for the full mechanism.
 
@@ -35,10 +37,10 @@ describe('UsersModule (integration)', () => {
       disableGracefulShutdown: true,
     });
     await app.registerModule(AppModule);
-    app.register(Database, { useClass: FakeDatabase }, { override: true });
-    app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+    app.container.register(Database, { useClass: FakeDatabase }, { override: true });
+    app.container.register(REDIS,    { useValue: fakeRedis },     { override: true });
     await app.start();
-    users = app.resolve(UsersService);
+    users = app.container.resolve(UsersService);
   });
 
   afterAll(async () => {
@@ -46,7 +48,7 @@ describe('UsersModule (integration)', () => {
   });
 
   beforeEach(async () => {
-    await (app.resolve(Database) as FakeDatabase).reset();   // FakeDatabase impl
+    await (app.container.resolve(Database) as FakeDatabase).reset();   // FakeDatabase impl
   });
 
   it('creates a user and finds it', async () => {
@@ -137,7 +139,7 @@ export async function bootTestApp(
     disableGracefulShutdown: true,
   });
   await app.registerModule(AppModule);
-  app.register(Database, { useClass: FakeDatabase }, { override: true });
+  app.container.register(Database, { useClass: FakeDatabase }, { override: true });
   for (const [token, provider] of overrides) {
     app.container.register(token, provider, { override: true });
   }

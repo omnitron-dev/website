@@ -5,7 +5,7 @@ title: "Gardes de contexte RLS"
 description: "Les décorateurs de garde de contexte fournis, leur sémantique de contournement et la frontière avec les politiques de base de données."
 locale: "fr"
 canonicalId: "titan/modules/rls"
-canonicalSha256: "b14bb0622e52de14"
+canonicalSha256: "52b0a5767a2f1024"
 ---
 
 # Gardes de contexte RLS {#rls-context-guards}
@@ -26,7 +26,7 @@ class TenantReports {
 }
 ```
 
-Établissez un contexte de confiance avant d'invoquer la méthode. Un contexte fourni
+Établissez un contexte de confiance avant d'appeler la méthode. Un contexte fourni
 à partir de données de requête non vérifiées ne constitue pas une frontière d'autorisation.
 
 ## Gardes et comportement {#guards-and-behaviour}
@@ -34,30 +34,33 @@ class TenantReports {
 | Export | Vérification |
 | --- | --- |
 | `RequireRlsContext(options?)` | Le contexte existe, ainsi que les exigences sélectionnées d'utilisateur, de locataire, de rôle et de permission |
-| `RequireUser()` | Le contexte contient un utilisateur |
-| `RequireTenant()` | Le contexte contient un locataire |
-| `RequireRole(role)` | Le contexte contient un utilisateur et le rôle nommé |
-| `RequirePermission(permission)` | Le contexte contient un utilisateur et la permission nommée |
-| `RequireAdmin()` | Le contexte est explicitement marqué `auth.isSystem` ; une chaîne de rôle `admin` seule est insuffisante |
+| `RequireUser()` | Le contexte possède un utilisateur |
+| `RequireTenant()` | Le contexte possède un locataire |
+| `RequireRole(role)` | Le contexte possède un utilisateur et le rôle nommé |
+| `RequirePermission(permission)` | Le contexte possède un utilisateur et la permission nommée |
+| `RequireAdmin()` | Le contexte est explicitement marqué `auth.isSystem` ; une simple chaîne de rôle `admin` ne suffit pas |
 | `RlsProtected(message?)` | Un contexte RLS quelconque est présent |
 | `getRlsGuardRequirements(target, key)` | Lit les métadonnées de garde déclarées |
 | `RlsGuardError` | Erreur levée lorsqu'une exigence de garde n'est pas satisfaite |
 | `RLS_GUARD_METADATA_KEY` | Clé de métadonnées contenant les exigences déclarées |
 
 `RequireRlsContextOptions` accepte `requireUser`, `requireTenant`,
-`roles`, `permissions` et `message`. Au sein de `roles` et `permissions`,
-l'implémentation accepte **n'importe quelle** entrée correspondante. Fournir les deux groupes
-exige que chaque groupe soit validé. Un contexte de confiance avec `auth.isSystem`
+`roles`, `permissions` et `message`. Au sein de `roles` et de `permissions`,
+l'implémentation accepte **n'importe quelle** entrée correspondante. Si vous fournissez les deux groupes,
+chacun des deux doit réussir. Un contexte de confiance doté de `auth.isSystem`
 **contourne ces vérifications**.
 
-L'enveloppe est asynchrone. Attendez le résultat des méthodes protégées et testez aussi bien les appels acceptés
+L'enveloppe est asynchrone. Attendez les méthodes protégées par un garde et testez aussi bien les appels acceptés
 que les appels rejetés.
 
 ## Relier l'authentification Netron au contexte RLS {#bridging-netron-auth-to-rls-context}
 
-`@omnitron-dev/titan/netron/auth` (et `@omnitron-dev/titan-database/rls`)
-exporte les assistants d'exécution qui associent un `AuthContext` Netron authentifié à
-une portée d'exécution `@kysera/rls` :
+`@omnitron-dev/titan/netron/auth` exporte les assistants d'exécution qui associent un
+`AuthContext` Netron authentifié à une portée d'exécution `@kysera/rls`
+(`@omnitron-dev/titan-database/rls` réexporte également `mapAuthToRLSContext`,
+`withAuthRLSContext`, `withSystemRLSContext` et `RlsGuardError`, tandis que
+`getCurrentRLSAuthContext` et `type AuthContext` sont exportés uniquement depuis
+`@omnitron-dev/titan/netron/auth`) :
 
 ```typescript
 import {
@@ -103,10 +106,10 @@ mappé, et réservez `withSystemRLSContext` aux tâches internes auditées.
 3. [La RLS de base de données](./database.mdx) restreint les lignes lues ou écrites.
 
 Un décorateur seul n'installe pas de politiques de lignes en base de données, ne démarre pas de
-transaction et ne propage pas l'identité lors d'un appel distant. Testez l'isolation des locataires
-à la frontière du dépôt, y compris en cas de contexte manquant et de
-requête interlocataire.
+transaction et ne propage pas l'identité lors d'un appel distant. Testez l'isolation
+des locataires à la frontière du dépôt, y compris en cas de contexte manquant et de
+requête inter-locataires.
 
-Le [pont RLS](../../auth/rls-bridge.md) plus large est une proposition de conception
-pour la composition. Ses extensions de version de permission et de suivi d'activité
+La [passerelle RLS](../../auth/rls-bridge.md) plus large est une proposition de conception
+pour la composition. Ses extensions de versionnement des permissions et de suivi d'activité
 sont distinctes de ces gardes fournis.

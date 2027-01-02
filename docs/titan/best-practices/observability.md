@@ -46,9 +46,9 @@ For every quantity you want to chart, alert on, or query in
 aggregate.
 
 ```typescript
-metrics.histogram('order.processing.ms', { tier: order.tier }, durationMs);
-metrics.counter('order.created.total', { source: 'web' }, 1);
-metrics.gauge('cache.size', {}, this.cache.size);
+metrics.recordTyped('histogram', 'order_processing_ms', { tier: order.tier }, durationMs);
+metrics.recordTyped('counter', 'order_created_total', { source: 'web' }, 1);
+metrics.recordTyped('gauge', 'cache_size', {}, this.cache.size);
 ```
 
 Three metric types:
@@ -105,10 +105,11 @@ A canonical service exposes:
 | `lifecycle.boot_ms`                            | Histogram | Boot SLA                           |
 
 The `rpc_requests_total` / `rpc_request_duration_seconds` pair is
-auto-emitted by `titan-metrics` (note: durations are in **seconds**,
-following Prometheus convention). The rest are illustrative names for
-signals you wire up per service. Custom metrics are for
-domain-specific quantities.
+emitted by `titan-metrics` for methods decorated with `@TrackMetrics`
+from `@omnitron-dev/titan-metrics` (not automatically for undecorated
+RPC methods; note that durations are in **seconds**, following
+Prometheus convention). The rest are illustrative names for signals you
+wire up per service. Custom metrics are for domain-specific quantities.
 
 ## Alerting policy {#alerting-policy}
 

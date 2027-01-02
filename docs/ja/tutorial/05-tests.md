@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "ja/tutorial/tests"
 slug: "/ja/docs/tutorial/tests"
 title: "5. テスト"
-description: "構築したスタックに対するユニット / モジュール / 結合 / E2E テストカバレッジです。"
+description: "構築したスタックに対するユニット / モジュール / 統合 / E2E テストのカバレッジ。"
 locale: "ja"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # ステップ 5 — テスト {#step-5-tests}
 
-最終的に、アプリは[テストピラミッド](../testing/index.md)のあらゆるレベルでテストを備えることになります。
+完了時点では、アプリは[テストピラミッド](../testing/index.md)のあらゆるレベルでテストを備えるようになります。
 
 ## Vitest の追加 {#add-vitest}
 
@@ -25,9 +25,9 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## バックエンドのデコレーターのコンパイル {#compile-backend-decorators}
+## バックエンドのデコレーターをコンパイルする {#compile-backend-decorators}
 
-Titan のコンストラクターインジェクションには、出力されたデコレーターメタデータが必要です。Vitest のデフォルトの TypeScript 変換に頼るのではなく、TypeScript のコンパイル済み出力に対してバックエンドテストを実行してください。
+Titan のコンストラクタインジェクションには、出力されたデコレーターメタデータが必要です。Vitest のデフォルトの TypeScript 変換に頼るのではなく、TypeScript のコンパイル出力に対してバックエンドのテストを実行します。
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,9 +48,9 @@ export default defineConfig({
 });
 ```
 
-API のテストスクリプトを `"test": "tsc6 -p tsconfig.test.json && vitest run"` に設定し、`.gitignore` に `.test-build/` を追加します。リポジトリテストや結合テストを実行する前に、`DATABASE_URL` を使い捨てのデータベースに設定してください。以下のテストでは書き込みのロールバックを行いません。
+API のテストスクリプトを `"test": "tsc6 -p tsconfig.test.json && vitest run"` に設定し、`.gitignore` に `.test-build/` を追加します。リポジトリテストまたは統合テストを実行する前に、`DATABASE_URL` を使い捨てのデータベースに設定してください。以下のテストは書き込みをロールバックしません。
 
-## リポジトリ結合テスト（api） {#repository-integration-test-api}
+## リポジトリ統合テスト（api） {#repository-integration-test-api}
 
 `apps/api/src/users/user.repo.test.ts`:
 
@@ -90,9 +90,9 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` には独自のトランザクションモードがありません。分離はリポジトリ側の責務です。`@omnitron-dev/titan-database` には `withTransaction` が用意されているため、本体をラップしてロールバックさせるか、後で削除するスキーマをテストの接続先に指定してください。`app.addCleanup(fn)` は `close()` 時にティアダウンを実行します。
+`TestApplication` 自体にはトランザクションモードがないため、分離はリポジトリ側の責務になります。`@omnitron-dev/titan-database` には `runInTransaction`（および `runWithTransaction`）が用意されているため、本体をラップしてロールバックさせるか、後で削除するスキーマにテストを向けてください。`app.addCleanup(fn)` は `close()` 時にティアダウンを実行します。
 
-## モックを使用したサービステスト {#service-test-with-mocks}
+## モックを使ったサービステスト {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`:
 
@@ -122,11 +122,11 @@ describe('UsersService', () => {
 });
 ```
 
-純粋な DI テストです。実際の DB も実際の Application も使用しません。
+純粋な DI テストです。実際の DB も実際の Application も不要です。
 
-## 結合テスト（実際の API との通信） {#integration-test-real-api-over-the-wire}
+## 統合テスト（ネットワーク越しの実際の api） {#integration-test-real-api-over-the-wire}
 
-この例では、ステップ 2 で作成したパブリックサービスを実行します。ステップ 3 で認証を追加した後は、保護された呼び出しを行う前に、シード済みのテストアカウントでサインインし、そのトークンを付与してください。使い捨てのテストデータベースを使用してください。
+この例では、ステップ 2 のパブリックサービスをテストします。ステップ 3 で認証を追加した後は、シードされたテストアカウントでサインインし、保護された呼び出しを行う前にそのトークンを付与してください。使い捨てのテストデータベースを使用します。
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -181,7 +181,7 @@ describe('users service end-to-end', () => {
 });
 ```
 
-実際の通信フォーマット、実際のシリアライズ、実際のエラーラウンドトリップでテストします。ユニットテストでは見逃されがちな種類のバグを検出できます。
+実際のワイヤーフォーマット、実際のシリアライゼーション、実際のエラーラウンドトリップを使用します。ユニットテストでは見逃されがちな種類のバグを検出できます。
 
 ## フロントエンドコンポーネントテスト {#frontend-component-test}
 
@@ -221,7 +221,7 @@ describe('<UsersPage>', () => {
 });
 ```
 
-Web アプリ用の Vitest 設定です:
+Web アプリ用の Vitest 設定:
 
 `apps/web/vitest.config.ts`:
 
@@ -300,7 +300,7 @@ pnpm exec playwright test
 
 ## クロスランタイムテスト（ユーティリティ） {#cross-runtime-test-a-utility}
 
-Bun / Deno ユーザーによって利用されるユーティリティを公開する場合:
+Bun / Deno ユーザーが利用するユーティリティを公開する場合:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -315,7 +315,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-アダプター経由で Node + Bun + Deno 上で実行されます（Vitest で `loadRuntimeAdapter()` を実行する場合は、パッケージの Vitest 設定で `globals: true` を有効にしてください）。
+アダプター経由で Node + Bun + Deno 上で実行されます（Vitest 上で `loadRuntimeAdapter()` を実行する場合は、パッケージの Vitest 設定で `globals: true` を有効にしてください）。
 
 ## CI ワークフロー {#ci-workflow}
 
@@ -360,17 +360,17 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## カバーした範囲 {#what-we-covered}
+## テスト範囲のまとめ {#what-we-covered}
 
 | レイヤー | 内容 | 速度 |
-| ----- | ---- | ----- |
-| ユニット | モック化したリポジトリを使用した `UsersService.findById` | 数ミリ秒 |
-| リポジトリ | 使い捨てデータベースを使用した `UserRepo` | 数十ミリ秒 |
-| 結合 | フルアプリ + Netron クライアント | 数百ミリ秒 |
-| コンポーネント | モック化したサービスを使用した `<UsersPage>` | 数十ミリ秒 |
-| E2E | 実際のブラウザー → 実際の API | 数秒 |
+| ------- | ---- | ---- |
+| ユニット | モック化したリポジトリを使った `UsersService.findById` | 数ミリ秒 |
+| リポジトリ | 使い捨てデータベースを使った `UserRepo` | 数十ミリ秒 |
+| 統合 | フルアプリ + Netron クライアント | 数百ミリ秒 |
+| コンポーネント | モック化したサービスを使った `<UsersPage>` | 数十ミリ秒 |
+| E2E | 実際のブラウザ → 実際の api | 数秒 |
 
-スイートを実行します:
+テストスイートを実行します:
 
 ```bash
 pnpm test                  # all packages
@@ -388,8 +388,8 @@ git commit -m "step 5: tests across the pyramid"
 ## トラブルシューティング {#troubleshooting}
 
 | 症状 | 対処法 |
-| ------- | --- |
-| テストで `cannot find module '@my-platform/api-contracts'` が発生する | ワークスペース依存関係を追加した後に `pnpm install` を実行したか確認してください |
-| Vitest がハングする | クライアントの切断とアプリケーションのクローズを await し、テストで作成したデータベース接続をすべて解放してください |
-| Playwright がサーバーの起動に失敗する | `webServer.url` が実際の値と一致しているか確認してください |
-| React テストで `act()` 警告が出る | （同期の）`getBy*` の代わりに（非同期の）`findBy*` を使用してください |
+| ---- | ------ |
+| テストで `cannot find module '@my-platform/api-contracts'` が発生する | ワークスペースの依存関係を追加した後に `pnpm install` を実行したか確認してください |
+| Vitest がハングする | クライアントの切断とアプリケーションのクローズを `await` し、テストで作成したデータベース接続をすべて解放してください |
+| Playwright がサーバーの起動に失敗する | `webServer.url` が実際の URL と一致しているか確認してください |
+| React のテストで `act()` の警告が出る | `getBy*`（同期）の代わりに `findBy*`（非同期）を使用してください |

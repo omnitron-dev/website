@@ -166,8 +166,9 @@ The process collector (`collection: { process: true }`) records, for
 the daemon's own process: `heap_used_bytes`, `heap_total_bytes`,
 `rss_bytes`, `external_bytes`, `cpu_percent`, `uptime_seconds`. The
 child/orchestrator collector (`system: true`) additionally records
-`memory_bytes`, `rpc_requests_total`, `rpc_errors_total`, and
-`app_status` per supervised app. Event-loop lag is not collected by
+`memory_bytes`, `rpc_requests_total`, `rpc_errors_total`, `app_status`, and
+`app_instances` (plus child `cpu_percent` and `uptime_seconds` when present)
+per supervised app. Event-loop lag is not collected by
 the built-in collector.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}

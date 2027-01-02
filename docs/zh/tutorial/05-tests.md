@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "zh/tutorial/tests"
 slug: "/zh/docs/tutorial/tests"
 title: "5. 测试"
-description: "为你构建的技术栈提供单元 / 模块 / 集成 / E2E 测试覆盖。"
+description: "为你构建的技术栈提供单元、模块、集成和 E2E 测试覆盖。"
 locale: "zh"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # 第 5 步 — 测试 {#step-5-tests}
 
-完成本步后，应用将在[测试金字塔](../testing/index.md)的各个层级都具备完整测试。
+完成本步后，应用将在[测试金字塔](../testing/index.md)的各个层级都具备完善的测试。
 
 ## 添加 Vitest {#add-vitest}
 
@@ -27,7 +27,7 @@ cd ../..
 
 ## 编译后端装饰器 {#compile-backend-decorators}
 
-Titan 的构造函数注入需要 TypeScript 生成的装饰器元数据。运行后端测试时，应基于 TypeScript 编译输出执行，而不要依赖 Vitest 默认的 TypeScript 转译。
+Titan 的构造函数注入需要生成的装饰器元数据。因此，请针对 TypeScript 的编译输出运行后端测试，而不是依赖 Vitest 默认的 TypeScript 转换。
 
 `apps/api/tsconfig.test.json`：
 
@@ -48,7 +48,7 @@ export default defineConfig({
 });
 ```
 
-将 API 的测试脚本设为 `"test": "tsc6 -p tsconfig.test.json && vitest run"`，并将 `.test-build/` 添加到 `.gitignore`。在运行仓储测试或集成测试前，请将 `DATABASE_URL` 指向一个临时数据库；下面的测试不会自动回滚写入操作。
+将 API 的测试脚本设置为 `"test": "tsc6 -p tsconfig.test.json && vitest run"`，并将 `.test-build/` 添加到 `.gitignore`。在运行仓储或集成测试之前，请将 `DATABASE_URL` 设置为临时数据库；下面的测试不会回滚其写入操作。
 
 ## 仓储集成测试（api） {#repository-integration-test-api}
 
@@ -90,9 +90,9 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` 本身不提供事务模式：数据隔离由仓储层自行负责。`@omnitron-dev/titan-database` 提供了 `withTransaction`，你可以用它包裹测试主体以自动回滚，或者将测试指向一个独立 Schema 并在测试后删除——`app.addCleanup(fn)` 会在 `close()` 时执行清理逻辑。
+`TestApplication` 本身没有事务模式：数据隔离由仓储层负责。`@omnitron-dev/titan-database` 提供了 `runInTransaction`（以及 `runWithTransaction`），因此你可以将测试主体包裹起来并让其自动回滚，或者将测试指向一个事后删除的 schema —— `app.addCleanup(fn)` 会在 `close()` 中执行清理。
 
-## 带 Mock 的服务测试 {#service-test-with-mocks}
+## 使用 Mock 的服务测试 {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`：
 
@@ -122,11 +122,11 @@ describe('UsersService', () => {
 });
 ```
 
-纯依赖注入（DI）测试——无需真实数据库，也无需真实 Application。
+纯粹的依赖注入（DI）测试 —— 无需真实数据库，也无需启动真实的 Application。
 
-## 集成测试（通过网络调用真实 api） {#integration-test-real-api-over-the-wire}
+## 集成测试（通过网络调用真实 API） {#integration-test-real-api-over-the-wire}
 
-该示例会测试第 2 步中实现的公开服务。在第 3 步添加身份认证后，需要先使用预置测试账号登录并附加其令牌，再发起受保护的调用。请使用临时测试数据库。
+此示例测试的是第 2 步中的公共服务。在第 3 步添加身份认证后，请先使用预置的测试账号登录并附加其令牌，然后再发起受保护的调用。请使用临时测试数据库。
 
 `apps/api/test/users.integration.test.ts`：
 
@@ -181,7 +181,7 @@ describe('users service end-to-end', () => {
 });
 ```
 
-真实的传输格式、真实的序列化、真实的错误往返传递。能够捕获单元测试容易遗漏的一类缺陷。
+真实的传输格式、真实的序列化以及真实的错误往返传递。这能捕获单元测试容易遗漏的一类问题。
 
 ## 前端组件测试 {#frontend-component-test}
 
@@ -292,7 +292,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-运行测试：
+运行：
 
 ```bash
 pnpm exec playwright test
@@ -315,7 +315,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-可通过适配器在 Node + Bun + Deno 上运行（在 Vitest 下运行 `loadRuntimeAdapter()` 时，请在对应包的 Vitest 配置中启用 `globals: true`）。
+通过适配器在 Node + Bun + Deno 上运行（在 Vitest 下运行 `loadRuntimeAdapter()` 时，请在该包的 Vitest 配置中启用 `globals: true`）。
 
 ## CI 工作流 {#ci-workflow}
 
@@ -360,17 +360,17 @@ jobs:
           TUTORIAL_PASSWORD: ${{ secrets.TUTORIAL_PASSWORD }}
 ```
 
-## 覆盖范围 {#what-we-covered}
+## 内容回顾 {#what-we-covered}
 
 | 层级 | 测试内容 | 速度 |
 | ---- | -------- | ---- |
-| 单元测试 | 使用 Mock 仓储的 `UsersService.findById` | 毫秒级 |
-| 仓储测试 | 接入临时数据库的 `UserRepo` | 数十毫秒级 |
-| 集成测试 | 完整应用 + Netron 客户端 | 数百毫秒级 |
-| 组件测试 | 使用 Mock 服务的 `<UsersPage>` | 数十毫秒级 |
-| E2E 测试 | 真实浏览器 → 真实 api | 秒级 |
+| 单元测试 | 使用 mock 仓储的 `UsersService.findById` | 毫秒级 |
+| 仓储测试 | 使用临时数据库的 `UserRepo` | 数十毫秒 |
+| 集成测试 | 完整应用 + Netron 客户端 | 数百毫秒 |
+| 组件测试 | 使用 mock 服务的 `<UsersPage>` | 数十毫秒 |
+| E2E 测试 | 真实浏览器 → 真实 API | 秒级 |
 
-运行测试套件：
+运行完整测试套件：
 
 ```bash
 pnpm test                  # all packages
@@ -389,7 +389,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | 现象 | 解决方法 |
 | ---- | -------- |
-| 测试中提示 `cannot find module '@my-platform/api-contracts'` | 检查添加工作区依赖后是否执行了 `pnpm install` |
-| Vitest 挂起不退出 | 确保等待客户端断开连接并关闭应用；释放测试中创建的所有数据库连接 |
-| Playwright 启动服务器失败 | 检查 `webServer.url` 是否与实际地址匹配 |
-| React 测试中出现 `act()` 警告 | 使用 `findBy*`（异步）替代 `getBy*`（同步） |
+| 测试中出现 `cannot find module '@my-platform/api-contracts'` | 检查在添加工作区依赖后是否运行了 `pnpm install` |
+| Vitest 挂起无响应 | 等待客户端断开连接以及应用关闭；释放测试创建的所有数据库连接 |
+| Playwright 无法启动服务器 | 检查 `webServer.url` 是否与实际情况一致 |
+| React 测试中出现 `act()` 警告 | 使用 `findBy*`（异步）代替 `getBy*`（同步） |

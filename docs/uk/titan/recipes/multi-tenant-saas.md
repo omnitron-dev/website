@@ -3,29 +3,29 @@ sidebar_position: 6
 id: "uk/titan/recipes/multi-tenant-saas"
 slug: "/uk/docs/titan/recipes/multi-tenant-saas"
 title: "Мультитенантний SaaS"
-description: "База даних з ізоляцією тенантів (RLS), контекстне впровадження для кожного тенанта, обмеження частоти запитів на рівні тенанта."
+description: "Ізольована за тенантами база даних (RLS), контекстне впровадження для кожного тенанта, обмеження частоти запитів у межах тенанта."
 locale: "uk"
 canonicalId: "titan/recipes/multi-tenant-saas"
-canonicalSha256: "6045c30932867097"
+canonicalSha256: "e1566a15fcddf516"
 ---
 
 # Мультитенантний SaaS {#multi-tenant-saas}
 
-Бекенд для SaaS, де один процес обслуговує багато тенантів і **не повинен** допускати витоку даних між ними. Три базові примітиви роблять це безпечним і зручним:
+SaaS-бекенд, у якому один процес обслуговує багатьох тенантів і **не повинен** допускати витоку даних між ними. Три ключові примітиви роблять таку архітектуру безпечною та зручною:
 
-1. **Безпека на рівні рядків (RLS) у базі даних.** Кожен запит автоматично обмежується поточним тенантом.
-2. **Контекстне впровадження в DI-контейнері.** Той самий токен сервісу може розв'язуватися в різні провайдери для різних тенантів, і ваш код про це навіть не знатиме.
-3. **Обмеження частоти запитів на рівні тенанта.** Тарифні плани free / pro / enterprise діють для кожного тенанта, а не для всього процесу.
+1. **Захист на рівні рядків (Row-level security) у базі даних.** Кожен запит автоматично обмежується поточним тенантом.
+2. **Контекстне впровадження в DI-контейнері.** Той самий токен сервісу може розв'язувати різні провайдери для кожного тенанта без відома вашого коду.
+3. **Обмеження частоти запитів у межах тенанта.** Тарифи free / pro / enterprise застосовуються на рівні тенанта, а не на рівні процесу.
 
-Цей рецепт розширює [стек API-сервісу](./api-service.md) — спершу прочитайте його; тут розглянуто саме патерни ізоляції тенантів, накладені поверх нього.
+Цей рецепт розширює [стек API-сервісу](./api-service.md) — спершу ознайомтеся з ним; наведені тут відмінності описують патерни ізоляції тенантів, накладені поверх нього.
 
 ## Загальна структура {#shape}
 
-- **Ідентифікація → тенант.** JWT містить `tenantId`; middleware автентифікації встановлює його в контексті запиту.
-- **RLS у кожному запиті.** `@Policy`, `@Filter`, `@Allow`, `@Deny` у репозиторіях обмежують результати за `tenantId`.
-- **Розв'язання залежностей для кожного тенанта.** Токен `STORAGE` розв'язується в S3 для корпоративних тенантів і в локальний диск для безкоштовного тарифу — той самий код, різний бекенд.
+- **Ідентичність → тенант.** JWT містить `tenantId`; middleware автентифікації записує його в контекст запиту.
+- **RLS у кожному запиті.** `@Policy`, `@Filter`, `@Allow`, `@Deny` на репозиторіях обмежують результати за `tenantId`.
+- **Розв'язання залежностей для кожного тенанта.** Токен `STORAGE` розв'язується у S3 для корпоративних тенантів і на локальний диск для безкоштовного тарифу — той самий код, інший бекенд.
 - **Тарифні обмеження.** Ліміт частоти запитів кожного тенанта відповідає його тарифному плану.
-- **Ключі кешу для кожного тенанта.** Ключі кешу містять префікс тенанта, тому зчитування ніколи не перетинаються між тенантами.
+- **Ключі кешу в межах тенанта.** Ключі кешу містять префікс тенанта, тож читання ніколи не перетинаються між тенантами.
 
 ## Архітектура {#architecture}
 
@@ -50,7 +50,7 @@ flowchart LR
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -60,52 +60,60 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
 
-Підключіть це як middleware Netron (або у вашому транспортному адаптері), щоб воно виконувалося перед кожним методом `@Service`.
+Підключіть його як middleware у Netron (або у вашому транспортному адаптері), щоб він виконувався перед кожним методом `@Service`.
 
 ## DI для кожного тенанта — контекстні провайдери {#per-tenant-di--contextual-providers}
 
-Мета: один токен `STORAGE` розв'язується в S3 для корпоративних тенантів і в локальний диск для безкоштовного тарифу — той самий код сервісу, різний бекенд, без жодних умов `if`, що просочуються в бізнес-логіку.
+Ідея така: один токен `STORAGE` розв'язується у S3 для корпоративних тенантів і на локальний диск для безкоштовного тарифу — той самий код сервісу, інший бекенд, без жодних умов `if`, що просочуються в бізнес-логіку.
 
-`createContextAwareProvider` — це ідентифікаційний хелпер над інтерфейсом `ContextAwareProvider`: один об'єкт із методом `provide(context)` та необов'язковою перевіркою `canProvide(context)` (`createContextAwareProvider` у `packages/titan/src/nexus/context.ts`). Тут **немає** масиву `strategies` і **немає** ключа `factory`; розгалуження міститься всередині `provide`, а тенант зчитується з `metadata` контексту розв'язання:
+Зареєструйте `STORAGE` у Nexus як **фабричний провайдер із `Scope.Request`**, який зчитує `USER_TIER` з активного контексту області видимості (`Scope.Singleton` закешував би бекенд першого тенанта для всіх):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-Тенант потрапляє в `context.metadata`, оскільки `ContextManager.createResolutionContext` переносить активний `ContextProvider` у `metadata` (тому `TENANT_ID`, який встановило ваше middleware, а також вбудований `ContextKeys.Tenant`, там доступні). Вбудовані класи `ResolutionStrategy` (`TenantStrategy` тощо) — це **окремий** механізм: `ContextManager.selectProvider()` використовує їх для вибору серед *кількох* зареєстрованих провайдерів; їх не передають у `createContextAwareProvider`.
-
-Розв'язуйте `storageProvider` у **`Scope.Request`**, щоб функція зворотного виклику `provide` виконувалася повторно для кожного запиту (`Singleton` закешував би бекенд першого тенанта для всіх інших). Дивіться [DI / Контекстне впровадження](../di/contextual-injection.md), щоб дізнатися більше про повну модель контекстних провайдерів, `@InjectContext` і написання власної `ResolutionStrategy`.
+> **`createContextAwareProvider` проти провайдерів `Container` у Nexus:**
+> `createContextAwareProvider` (з `@omnitron-dev/titan/nexus`) створює об'єкт
+> `ContextAwareProvider` (`{ provide(context), canProvide?(context) }`)
+> для `ContextManager.selectProvider(...)` і класів `ResolutionStrategy`
+> (`TenantStrategy` тощо), а не передається безпосередньо як визначення
+> провайдера для `Container`. Використовуючи `createContextAwareProvider` разом із
+> `ContextManager.createResolutionContext()`, зчитуйте `USER_TIER` через
+> `getContextManager().getCurrentContext().get(USER_TIER)` (а не через
+> нетипізований ключ `'tenant'`) з активного контексту. Докладніше про повну
+> модель контекстних провайдерів, `@InjectContext` і написання власної
+> `ResolutionStrategy` див. у [DI / Контекстне впровадження](../di/contextual-injection.md).
 
 ## RLS у кожному репозиторії {#rls-on-every-repository}
 
@@ -146,19 +154,32 @@ return rlsContext.runAsync(
 );
 ```
 
-Після цього кожен звичайний запит через `OrdersRepository` обмежується тенантом з активного контексту RLS. `@BypassRLS` — це явний обхідний шлях для міжтенантних операцій; кожне його використання має проходити аудит.
+Після цього кожен звичайний запит через `OrdersRepository` обмежується тенантом в активному контексті RLS. `@BypassRLS` — це явний обхідний шлях для міжтенантних операцій; кожне його використання слід аудитувати.
 
-> Забезпечення RLS вимагає, щоб плагін Kysera `rlsPlugin` був активним на з'єднанні (додайте його до `kysera.plugins`). Декоратори `@Policy`/`@Filter`/`@Allow`/`@Deny` оголошують правила, а плагін забезпечує їх виконання.
+> Застосування RLS вимагає, щоб на з'єднанні був активний плагін Kysera `rlsPlugin` (додайте його до `kysera.plugins`). Декоратори `@Policy`/`@Filter`/`@Allow`/`@Deny` оголошують правила, а плагін забезпечує їхнє виконання.
 
-## Ключі кешу на рівні тенанта {#tenant-scoped-cache-keys}
+## Ключі кешу в межах тенанта {#tenant-scoped-cache-keys}
 
-Функції зворотного виклику `keyGenerator`/`tags` у `@Cacheable` отримують **аргументи методу** (`(...args)`), а не зовнішній контекст. Тож `tenantId`, яким доповнюється префікс ключа, має бути доступним із аргументів — найпростіший контракт полягає в тому, щоб передавати його явно:
+Функції зворотного виклику `keyGenerator`/`tags` у `@Cacheable` отримують **аргументи методу** (`(...args)`), а не зовнішній контекст. Тому `tenantId`, яким починається ключ, має бути доступним через аргументи — найпростіший контракт полягає в тому, щоб передавати його явно:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -180,9 +201,9 @@ class UsersService {
 }
 ```
 
-Ключі кешу мають префікс `tenantId`; влучання в кеш для тенанта A **не може** бути повернуте тенанту B. (Якщо ви надаєте перевагу отриманню тенанта з контексту запиту замість параметра, зчитайте його з nexus `ContextManager` усередині тіла методу та сформуйте ключ за допомогою `keyPrefix` + обробника кешу на виклик замість `keyGenerator`.)
+Ключі кешу мають префікс `tenantId`; кешоване значення тенанта A **не може** бути повернуте тенанту B. (Якщо ви волієте отримувати тенанта з контексту запиту, а не з параметра, зчитайте його з `ContextManager` у Nexus всередині тіла методу та сформуйте ключ за допомогою `keyPrefix` + обробника кешу на виклик замість `keyGenerator`.)
 
-## Обмеження частоти запитів за тарифами тенанта {#tenant-tier-rate-limits}
+## Обмеження частоти запитів за тарифами тенантів {#tenant-tier-rate-limits}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -197,7 +218,7 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-У вашому сервісі. `@RateLimit` приймає лише об'єкт параметрів; `keyGenerator` отримує аргументи методу (а не контекст), а `tier` є рядком назви тарифного плану. Передавайте тенанта (та визначений для нього тариф) як аргументи:
+У вашому сервісі. `@RateLimit` приймає лише об'єкт параметрів; `keyGenerator` отримує аргументи методу (а не контекст), а `tier` є рядком із назвою тарифу. Передайте тенанта (та його визначений тариф) як аргументи:
 
 ```typescript
 @Public()
@@ -208,43 +229,43 @@ TitanRateLimitModule.forRoot({
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> Декоратор також вимагає, щоб обмежувач частоти був впроваджений як `__rateLimitService__` (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) — дивіться стек API-сервісу — інакше він мовчки дозволятиме кожен запит.
+> `@RateLimit` спершу перевіряє `this.__rateLimitService__` і за його відсутності звертається до глобального `RateLimitService`, опублікованого модулем `TitanRateLimitModule` (впровадження `@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__` робить залежність явною та є обов'язковим під час роботи поза межами `TitanRateLimitModule`).
 
-## Примітки щодо зв'язування між модулями {#cross-module-wiring-notes}
+## Нотатки щодо міжмодульного зв'язування {#cross-module-wiring-notes}
 
 | Аспект | Деталі зв'язування |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Поширення контексту | Два окремі контексти: nexus `ContextManager` (встановлюється в middleware) живить `ResolutionStrategy` + DI для кожного тенанта; контекст автентифікації `@kysera/rls` (встановлюється через `rlsContext.runAsync`) живить правила RLS `@Filter`/`@Allow`. Ключі кешу/обмеження частоти надходять з аргументів методу |
-| Обхід RLS | `@BypassRLS` має структурний характер — кожен випадок використання потребує письмового обґрунтування; поєднуйте його з журналом аудиту |
-| Префікс ключа кешу | Завжди включайте тенанта в `keyGenerator` (з аргументу методу) — ніколи не будуйте ключ лише на сирому id |
-| Окрема база даних для тенанта (просунутий варіант) | Для фізичної ізоляції зареєструйте кілька іменованих з'єднань (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + контекстний провайдер вибиратиме потрібне |
-| Ключ обмеження частоти запитів | Ключ із прив'язкою до тенанта запобігає тому, щоб один тенант вичерпав квоту іншого |
-| Твердження JWT | `tenantId` і `tier` мають бути підписаними твердженнями в JWT — клієнт не може передавати їх довільно |
-| Чистота стратегії | `applies`/`select` у `ResolutionStrategy` (і `provide` у провайдера) мають бути чистими функціями від контексту — побічні ефекти роблять їх нетестованими та залежними від порядку виконання |
+| Поширення контексту | Два окремі контексти: `ContextManager` у Nexus (встановлюється в middleware) живить `ResolutionStrategy` + DI для кожного тенанта; контекст автентифікації `@kysera/rls` (встановлюється через `rlsContext.runAsync`) живить правила RLS `@Filter`/`@Allow`. Ключі кешу та обмеження частоти запитів беруться з аргументів методу |
+| Обхід RLS | `@BypassRLS` є структурним — кожен випадок використання потребує письмового обґрунтування; поєднуйте його з журналом аудиту |
+| Префікс ключа кешу | Завжди включайте тенанта до `keyGenerator` (з аргументу методу) — ніколи не будуйте ключ лише на сирому ідентифікаторі |
+| Окрема БД для кожного тенанта (просунутий рівень) | Для фізичної ізоляції зареєструйте кілька іменованих з'єднань (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`), а контекстний провайдер обере потрібне |
+| Ключ обмеження частоти запитів | Ключ у межах тенанта запобігає тому, щоб один тенант вичерпав квоту іншого |
+| Твердження (claims) JWT | `tenantId` і `tier` мають бути підписаними твердженнями в JWT — клієнт не може передавати їх довільно |
+| Чистота стратегії | `applies`/`select` у `ResolutionStrategy` (і `provide` у провайдера) мають бути чистими функціями контексту — побічні ефекти роблять їх нетестованими та залежними від порядку виконання |
 
 ## Контрольний список для продакшену {#production-checklist}
 
 - [ ] **JWT містить `tenantId` і `tier` як підписані твердження** (не передаються через заголовки)
-- [ ] **Кожен репозиторій має `@Filter` для області дії тенанта** АБО обґрунтований `@BypassRLS`
+- [ ] **Кожен репозиторій має `@Filter` для області видимості тенанта** АБО обґрунтований `@BypassRLS`
 - [ ] **Кожен ключ кешу містить префікс тенанта** — без винятків
 - [ ] **Ключі обмеження частоти запитів містять префікс тенанта** — так само
-- [ ] **`STORAGE` (або інші провайдери, залежні від тенанта) розв'язуються для кожного запиту** (per-request scope) — `Singleton` закешував би екземпляр першого тенанта для всіх
-- [ ] **Міжтенантні запити (адміністративні потоки) проходять аудит** — кожен виклик `@BypassRLS` журналюється
-- [ ] **Ключі контексту `TENANT_ID` і `USER_TIER` визначені в одному місці** та імпортуються всюди — одруківки в ключах непомітно порушують ізоляцію
-- [ ] **Інтеграційні тести покривають спроби міжтенантного доступу** — перевіряйте, що спроби витоку отримують порожні результати, а не доступ
+- [ ] **`STORAGE` (або інші залежні від тенанта провайдери) розв'язуються на кожен запит** (область видимості на запит) — `Singleton` закешує екземпляр першого тенанта для всіх
+- [ ] **Міжтенантні запити (адміністративні сценарії) проходять аудит** — кожен виклик `@BypassRLS` журналюється
+- [ ] **Ключі контексту `TENANT_ID` і `USER_TIER` визначені в одному місці** та імпортуються всюди — помилки в написанні ключів непомітно порушують ізоляцію
+- [ ] **Інтеграційні тести перевіряють спроби міжтенантного доступу** — переконайтеся, що спроби витоку повертають порожні результати, а не доступ до даних
 
 ## Антипатерни, специфічні для мультитенантності {#anti-patterns-specific-to-multi-tenant}
 
-- **Кешування без префікса тенанта.** Влучання в кеш для тенанта A повертається тенанту B. Це легко пропустити під час рев'ю коду; перехоплюйте за допомогою правила лінтера, яке вимагає `keyGenerator` у `@Cacheable`.
-- **Контекстні провайдери зі scope `Singleton`.** Екземпляр першого тенанта кешується назавжди. Завжди використовуйте `Scope.Request`.
-- **Окремі підключення до бази даних для кожного тенанта без обмежень пулу.** Под зі 100 тенантами × максимум пулу 20 = 2_000 з'єднань; Postgres почне відхиляти підключення вже після кількох сотень.
-- **`@BypassRLS` без журналу аудиту.** Використовуйте декоратор аудиту на рівні методу, який логує кожен виклик обходу.
+- **Кешування без префікса тенанта.** Кешоване значення тенанта A повертається тенанту B. Легко пропустити під час код-рев'ю; відстежуйте правилом лінтера, яке вимагає `keyGenerator` у `@Cacheable`.
+- **Контекстні провайдери зі скоупом `Singleton`.** Екземпляр першого тенанта кешується назавжди. Завжди використовуйте `Scope.Request`.
+- **Окремі підключення до БД для кожного тенанта без обмежень пулу.** Под зі 100 тенантами × максимум пулу 20 = 2 000 з'єднань; Postgres відхиляє підключення після кількох сотень.
+- **`@BypassRLS` без журналу аудиту.** Використовуйте декоратор аудиту на рівні методу, який журналює кожен виклик обходу.
 - **`tenantId` із заголовка.** Легко підробити. Завжди отримуйте його з підписаних тверджень JWT.
 
-## Дивіться також {#see-also}
+## Див. також {#see-also}
 
 - [Стек API-сервісу](./api-service.md) — основа, яку розширює цей рецепт
 - [DI / Контекстне впровадження](../di/contextual-injection.md) — базовий патерн
 - [RLS у `titan-database`](../modules/database.mdx#row-level-security) — `@Policy`, `@Filter`, `@Allow`, `@Deny`, `@BypassRLS`
-- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` для ключів на рівні тенанта
+- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` для ключів кожного тенанта
 - [`titan-ratelimit`](../modules/ratelimit.mdx) — тарифні плани

@@ -3,16 +3,16 @@ sidebar_position: 1
 id: "id/titan/logging/overview"
 slug: "/id/docs/titan/logging/overview"
 title: "Pencatatan Log"
-description: "Logging terstruktur berbasis pino dengan child logger, transport, dan processor."
+description: "Pencatatan log terstruktur berbasis pino dengan child logger, transport, dan processor."
 locale: "id"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "1c3df92c5ea9f048"
+canonicalSha256: "2f59ffee5f8c6920"
 ---
 
 # Pencatatan Log {#logging}
 
-`LoggerModule` adalah salah satu layanan inti yang dimuat secara otomatis pada setiap
-aplikasi Titan (bersama `ConfigModule` dan singleton `Netron` `NETRON_TOKEN`).
+`LoggerModule` adalah salah satu layanan inti yang dimuat secara otomatis bersama setiap
+aplikasi Titan (bersamaan dengan `ConfigModule` dan singleton `Netron` `NETRON_TOKEN`).
 Nonaktifkan dengan `disableCoreModules: true` jika Anda perlu menyediakan implementasi sendiri.
 
 ```typescript
@@ -64,13 +64,13 @@ interface ILogger {
 }
 ```
 
-> **Enam level.** `ILogger` mengekspos rangkaian lengkap Pino —
+> **Enam level.** `ILogger` mengekspos seluruh rangkaian level Pino —
 > `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` adalah
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
-> **Signature objek terlebih dahulu.** Mengikuti Pino v9, teruskan data terstruktur
-> **terlebih dahulu**, lalu pesannya: `logger.info({ userId }, 'login')`.
-> Pemanggilan string langsung juga berfungsi: `logger.info('login')`.
+> **Signature dengan objek terlebih dahulu.** Mengikuti Pino v9, berikan data
+> terstruktur **terlebih dahulu**, baru kemudian pesannya: `logger.info({ userId }, 'login')`.
+> Pemanggilan dengan string saja juga dapat digunakan: `logger.info('login')`.
 
 ## Penggunaan minimal {#the-minimal-usage}
 
@@ -102,14 +102,14 @@ Output (JSON, dengan pemformatan pino):
 
 Tiga alasan:
 
-1. **Kemudahan pencarian.** Satu baris log adalah objek JSON dengan field
+1. **Kemudahan pencarian.** Satu baris log merupakan objek JSON dengan field
    bernama. `level=error service=users method=findById userId=u_42`
    dapat di-query; string teks bebas tidak.
-2. **Propagasi konteks.** Child logger mewarisi konteks dari induknya.
-   Logger berskala request secara otomatis menandai setiap log
+2. **Propagasi konteks.** Child logger mewarisi konteks dari
+   induknya. Logger dengan cakupan request secara otomatis menandai setiap log
    dengan trace ID, user ID, dan call ID.
-3. **Performa.** Pino bersifat asinkron dan menghindari serialisasi JSON
-   pada hot path.
+3. **Performa.** Pino bersifat asinkron dan menghindari serialisasi
+   JSON pada jalur panas (*hot path*).
 
 ## Mengatur level {#setting-the-level}
 
@@ -119,19 +119,21 @@ LoggerModule.forRoot({
 })
 ```
 
-Penggantian level per konteks melalui child logger (`child` menerima
-kumpulan opsi yang mencakup `level` pada pino).
+Pengaturan ulang level per konteks dilakukan melalui child logger — `ILogger.child(bindings)`
+menerima satu objek bindings, lalu panggil `child.setLevel('debug')` pada
+child logger yang dikembalikan.
 
-## Format output (JSON, atau pretty di lingkungan dev) {#output-format-json-or-pretty-in-dev}
+## Format output (JSON, atau pretty di dev) {#output-format-json-or-pretty-in-dev}
 
-Secara default, logger menulis **JSON terstruktur**, satu catatan per baris —
-format yang diharapkan oleh log shipper (Loki, ELK, Datadog). Pertahankan ini di produksi.
+Secara bawaan, logger menulis **JSON terstruktur**, satu catatan per baris —
+format yang diharapkan oleh log shipper (Loki, ELK, Datadog). Pertahankan pengaturan ini di lingkungan produksi.
 
-Untuk output lokal yang ramah pembaca, atur `prettyPrint` (atau alias `pretty`,
-atau kunci ConfigService `logger.prettyPrint`). Logger kemudian akan
-menggunakan [`pino-pretty`](https://github.com/pinojs/pino-pretty) — dependensi
-yang sudah dideklarasikan — sebagai tujuan stdout-nya, menghasilkan baris berwarna
-yang mudah dibaca manusia. pino-pretty menulis ke fd 1 secara langsung:
+Untuk output lokal yang mudah dibaca manusia, atur `prettyPrint: true` di
+`LoggerModule.forRoot(...)` (atau kunci `ConfigService` `logger.prettyPrint` /
+`logger.pretty`). Logger kemudian
+menggunakan [`pino-pretty`](https://github.com/pinojs/pino-pretty) — sebuah dependensi yang telah
+dideklarasikan — sebagai tujuan stdout-nya, menghasilkan baris yang berwarna dan
+mudah dibaca manusia. pino-pretty menulis langsung ke fd 1:
 
 ```typescript
 LoggerModule.forRoot({
@@ -146,16 +148,16 @@ logger:
 ```
 
 `LoggerService` memilih output pretty (`prettyDecision()`) **hanya ketika stdout
-adalah TTY (`process.stdout.isTTY === true`)** dan salah satu dari `prettyPrint === true`,
-`pretty === true`, atau `environment === 'development'` terpenuhi (tanpa satu pun flag
-diatur ke `false`). Ketika stdout **bukan** TTY (pipe, daemon, container Docker
+merupakan TTY (`process.stdout.isTTY === true`)** dan salah satu dari `prettyPrint === true`,
+`pretty === true`, atau `environment === 'development'` terpenuhi (tanpa satu pun flag bernilai
+`false`). Ketika stdout **bukan** TTY (pipe, daemon, atau kontainer Docker
 tanpa TTY), `LoggerService` selalu menolak output pretty dan tetap menggunakan
-JSON terstruktur (sambil mencatat pemberitahuan satu kali jika output pretty diminta
-secara eksplisit). Timestamp pretty menggunakan UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
-Biarkan output pretty nonaktif di produksi agar log shipper dapat mengurai setiap baris.
+JSON terstruktur (sambil mencatat pemberitahuan satu kali jika output pretty diminta secara
+eksplisit). Stempel waktu pretty menggunakan UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Nonaktifkan output pretty di produksi agar log shipper dapat mengurai setiap baris log.
 
-Anda tetap dapat mengalirkan output JSON melalui `pino-pretty` secara eksternal jika
-diinginkan (`node dist/main.js | npx pino-pretty`), karena JSON dari logger
+Anda tetap dapat menyalurkan output JSON melalui `pino-pretty` secara eksternal jika
+diinginkan (`node dist/main.js | npx pino-pretty`), karena JSON dari logger ini
 kompatibel dengan `pino-pretty`.
 
 ## Dekorator {#decorators}
@@ -177,16 +179,16 @@ class UsersService {
 }
 ```
 
-`@Logger(name?)` me-resolve `LOGGER_SERVICE_TOKEN` secara **lazy** melalui referensi balik
-container pada akses properti pertama dan mengikat `name || this.constructor.name`.
-Jika properti dibaca di dalam constructor *sebelum* container menempel pada
-instance, dekorator ini mengembalikan null logger yang tidak di-cache (pembacaan berikutnya
-setelah konstruksi akan me-resolve dan menyimpan cache child logger yang sebenarnya).
+`@Logger(name?)` melakukan resolusi `LOGGER_SERVICE_TOKEN` secara **lazy** melalui referensi balik
+container saat properti diakses pertama kali dan mengikat `name || this.constructor.name`.
+Jika properti dibaca di dalam konstruktor *sebelum* container terpasang
+ke instance, dekorator ini mengembalikan null logger yang tidak di-cache (pembacaan berikutnya setelah
+konstruksi akan me-resolve dan menyimpan cache child logger yang sebenarnya).
 
 ## Integrasi dengan tracing {#integration-with-tracing}
 
-Jika konteks trace aktif, setiap baris log dalam cakupan asinkron yang sama
-dapat membawa `traceId` dan `spanId`. Hubungkan hal ini melalui
+Jika konteks trace sedang aktif, setiap baris log dalam cakupan asinkron
+yang sama dapat menyertakan `traceId` dan `spanId`. Hubungkan hal ini melalui
 `ILogProcessor` yang membaca `currentTrace()`:
 
 ```typescript
@@ -212,21 +214,21 @@ Korelasikan log lintas layanan berdasarkan `traceId` di agregator log Anda.
 ## Helper {#helpers}
 
 - `createNullLogger()` — mengembalikan `ILogger` yang membuang
-  semuanya. Berguna dalam pengujian.
+  semua log. Berguna dalam pengujian.
 - `isLogger(value)` — type guard.
 
 ## Token {#tokens}
 
-| Token                          | Tujuan                               |
+| Token                          | Kegunaan                             |
 | ------------------------------ | ------------------------------------ |
-| `LOGGER_TOKEN`                 | `ILogger` default                    |
+| `LOGGER_TOKEN`                 | `ILogger` bawaan                     |
 | `LOGGER_SERVICE_TOKEN`         | Wrapper `LoggerService`              |
-| `LOGGER_OPTIONS_TOKEN`         | Bundel opsi yang sudah di-resolve    |
+| `LOGGER_OPTIONS_TOKEN`         | Bundel opsi yang telah di-resolve    |
 | `LOGGER_TRANSPORTS_TOKEN`      | Transport yang terdaftar             |
 | `LOGGER_PROCESSORS_TOKEN`      | Processor yang terdaftar             |
 
-## Baca selengkapnya {#read-on}
+## Bacaan lanjutan {#read-on}
 
-- [Transports](./transports.md) — tujuan yang dapat dipasang secara modular.
-- [Processors](./processors.md) — pipeline transformasi / filter.
-- [Child Loggers](./child-loggers.md) — konteks terikat.
+- [Transports](./transports.md) — tujuan log yang dapat dipasang-lepas (*pluggable*).
+- [Processors](./processors.md) — pipeline transformasi / penyaringan.
+- [Child Loggers](./child-loggers.md) — konteks yang terikat.

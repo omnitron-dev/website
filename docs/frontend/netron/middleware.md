@@ -296,11 +296,14 @@ emitted when `emitEvents: true`.
 
 ### `createLoggingMiddleware` {#createloggingmiddleware}
 
-Logs request metadata, responses, or errors depending on the stage it is
-registered on. Because `PRE_REQUEST`, transport dispatch, `POST_RESPONSE`, and
-`ERROR` run as separate pipeline passes, registering it in `PRE_REQUEST` logs
-before transmission (and does not span transport latency); register separate
-handlers or pass it to `POST_RESPONSE` / `ERROR` as needed.
+Logs request metadata and responses via a wrapper around `next()` (`try { await
+next(); } catch ...`). Because `PRE_REQUEST`, transport dispatch,
+`POST_RESPONSE`, and `ERROR` run as separate pipeline passes, registering it in
+`PRE_REQUEST` logs before transmission (and does not span transport latency)
+and only catches errors thrown by downstream middleware within that same pass
+— it never reads `ctx.error`. To log transport or RPC failures in
+`MiddlewareStage.ERROR`, register a custom error middleware that inspects
+`ctx.error` directly.
 
 ```typescript
 import {

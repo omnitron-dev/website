@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "pt-br/tutorial/tests"
 slug: "/pt-br/docs/tutorial/tests"
 title: "5. Testes"
-description: "Cobertura unitária, de módulo, de integração e E2E para a stack que você construiu."
+description: "Cobertura unitária / de módulo / de integração / E2E para a stack que você construiu."
 locale: "pt-br"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # Passo 5 — Testes {#step-5-tests}
 
-Ao final: a aplicação terá testes em todos os níveis da
+Ao final: o app tem testes em todos os níveis da
 [pirâmide de testes](../testing/index.md).
 
 ## Adicionar o Vitest {#add-vitest}
@@ -28,9 +28,9 @@ cd ../..
 
 ## Compilar decorators do backend {#compile-backend-decorators}
 
-A injeção via construtor do Titan precisa dos metadados de decorators emitidos. Execute os
-testes do backend contra a saída compilada pelo TypeScript em vez de depender da
-transformação padrão de TypeScript do Vitest.
+A injeção por construtor do Titan precisa que os metadados de decorator sejam emitidos. Execute os
+testes do backend usando a saída compilada do TypeScript em vez de depender da
+transformação de TypeScript padrão do Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -54,7 +54,7 @@ export default defineConfig({
 Defina o script de teste da API como
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` e adicione `.test-build/`
 ao `.gitignore`. Defina `DATABASE_URL` para um banco de dados descartável antes de executar
-testes de repositório ou de integração; os testes abaixo não fazem rollback de suas escritas.
+testes de repositório ou de integração; os testes abaixo não fazem rollback de suas gravações.
 
 ## Teste de integração de repositório (api) {#repository-integration-test-api}
 
@@ -98,9 +98,9 @@ describe('UserRepo', () => {
 
 `TestApplication` não tem um modo de transação próprio: o isolamento
 é responsabilidade do repositório. `@omnitron-dev/titan-database`
-fornece `withTransaction`, então envolva o corpo do teste e deixe-o fazer
-rollback, ou aponte o teste para um schema que você remova depois —
-`app.addCleanup(fn)` executa o teardown em `close()`.
+oferece `runInTransaction` (e `runWithTransaction`), então envolva o corpo e
+deixe-o fazer rollback, ou aponte o teste para um schema que você remova depois —
+`app.addCleanup(fn)` executa a limpeza em `close()`.
 
 ## Teste de serviço com mocks {#service-test-with-mocks}
 
@@ -136,8 +136,8 @@ Teste puro de DI — sem banco de dados real, sem Application real.
 
 ## Teste de integração (api real pela rede) {#integration-test-real-api-over-the-wire}
 
-Este exemplo exercita o serviço público do passo 2. Após adicionar
-autenticação no passo 3, faça login com uma conta de teste populada e anexe
+Este exemplo exercita o serviço público do passo 2. Depois de adicionar
+autenticação no passo 3, entre com uma conta de teste previamente criada e anexe
 seu token antes de fazer chamadas protegidas. Use um banco de dados de teste descartável.
 
 `apps/api/test/users.integration.test.ts`:
@@ -193,8 +193,8 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Formato de transporte real, serialização real, ida e volta real de erros.
-Captura uma classe de bugs que testes unitários deixam passar.
+Formato de rede real, serialização real, ida e volta de erros real.
+Captura uma classe de bugs que testes unitários deixam escapar.
 
 ## Teste de componente no frontend {#frontend-component-test}
 
@@ -234,7 +234,7 @@ describe('<UsersPage>', () => {
 });
 ```
 
-Configuração do Vitest para a aplicação web:
+Configuração do Vitest para o app web:
 
 `apps/web/vitest.config.ts`:
 
@@ -377,10 +377,10 @@ jobs:
 ## O que cobrimos {#what-we-covered}
 
 | Camada | O quê | Velocidade |
-| ----- | ---- | ----- |
+| ------ | ----- | ---------- |
 | Unitário | `UsersService.findById` com repo mockado | ms |
 | Repositório | `UserRepo` com um banco de dados descartável | dezenas de ms |
-| Integração | Aplicação completa + cliente Netron | centenas de ms |
+| Integração | App completo + cliente Netron | centenas de ms |
 | Componente | `<UsersPage>` com serviços mockados | dezenas de ms |
 | E2E | Navegador real → api real | segundos |
 
@@ -402,8 +402,8 @@ git commit -m "step 5: tests across the pyramid"
 ## Solução de problemas {#troubleshooting}
 
 | Sintoma | Solução |
-| ------- | --- |
-| `cannot find module '@my-platform/api-contracts'` nos testes | Verifique se `pnpm install` foi executado após adicionar a dependência de workspace |
-| Vitest trava | Aguarde a desconexão do cliente e o encerramento da aplicação; libere quaisquer conexões de banco de dados criadas pelo teste |
-| Playwright falha ao iniciar servidores | Verifique se `webServer.url` corresponde à realidade |
-| Avisos de `act()` em testes React | Use `findBy*` (assíncrono) em vez de `getBy*` (síncrono) |
+| ------- | ------- |
+| `cannot find module '@my-platform/api-contracts'` nos testes | Verifique se `pnpm install` foi executado após adicionar a dependência do workspace |
+| O Vitest trava | Aguarde a desconexão do cliente e o fechamento da aplicação; libere quaisquer conexões de banco de dados criadas pelo teste |
+| O Playwright falha ao iniciar os servidores | Verifique se `webServer.url` corresponde à realidade |
+| Avisos de `act()` nos testes React | Use `findBy*` (assíncrono) em vez de `getBy*` (síncrono) |

@@ -6,13 +6,13 @@ title: "Ghi log"
 description: "Ghi log có cấu trúc dựa trên pino với child logger, transport và processor."
 locale: "vi"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "1c3df92c5ea9f048"
+canonicalSha256: "2f59ffee5f8c6920"
 ---
 
 # Ghi log {#logging}
 
-`LoggerModule` là một trong các dịch vụ cốt lõi được tự động tải cùng mọi ứng dụng
-Titan (bên cạnh `ConfigModule` và singleton `Netron` `NETRON_TOKEN`).
+`LoggerModule` là một trong các dịch vụ lõi được tự động nạp cùng mọi
+ứng dụng Titan (bên cạnh `ConfigModule` và singleton `Netron` `NETRON_TOKEN`).
 Hãy tắt bằng `disableCoreModules: true` nếu bạn cần tự cung cấp triển khai riêng.
 
 ```typescript
@@ -64,15 +64,15 @@ interface ILogger {
 }
 ```
 
-> **Sáu mức log.** `ILogger` cung cấp đầy đủ bộ mức của Pino —
-> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` là
+> **Sáu mức độ.** `ILogger` cung cấp đầy đủ bộ mức độ của Pino —
+> `trace`, `debug`, `info`, `warn`, `error`, `fatal`. `LogLevel` có kiểu
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
-> **Chữ ký ưu tiên đối tượng (object-first).** Theo quy ước của Pino v9, hãy truyền dữ liệu
+> **Chữ ký ưu tiên đối tượng (object-first).** Theo Pino v9, hãy truyền dữ liệu
 > có cấu trúc **trước**, sau đó mới đến thông điệp: `logger.info({ userId }, 'login')`.
-> Lời gọi chỉ với chuỗi thuần túy vẫn hoạt động: `logger.info('login')`.
+> Lời gọi chỉ truyền chuỗi đơn thuần cũng hoạt động: `logger.info('login')`.
 
-## Cách dùng tối thiểu {#the-minimal-usage}
+## Cách dùng tối giản {#the-minimal-usage}
 
 ```typescript
 import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
@@ -92,26 +92,26 @@ class UsersService {
 }
 ```
 
-Đầu ra (JSON, với định dạng pino):
+Kết quả đầu ra (JSON, định dạng theo pino):
 
 ```json
 {"level":"info","time":"2026-05-15T20:00:00.000Z","service":"users","msg":"findById","id":"u_42"}
 ```
 
-## Vì sao nên dùng logger có cấu trúc {#why-a-structured-logger}
+## Tại sao nên dùng logger có cấu trúc {#why-a-structured-logger}
 
-Có ba lý do:
+Ba lý do:
 
-1. **Khả năng tìm kiếm.** Một dòng log là một đối tượng JSON với các trường
-   được đặt tên. `level=error service=users method=findById userId=u_42`
+1. **Khả năng tìm kiếm.** Một dòng log là một đối tượng JSON với các
+   trường được đặt tên. `level=error service=users method=findById userId=u_42`
    có thể truy vấn được; còn một chuỗi văn bản tự do thì không.
-2. **Truyền ngữ cảnh.** Một child logger kế thừa ngữ cảnh từ logger cha của
-   nó. Một logger theo phạm vi yêu cầu (request-scoped) tự động gắn thẻ mọi
-   bản ghi log với trace ID, user ID và call ID.
-3. **Hiệu năng.** Pino hoạt động bất đồng bộ và tránh tuần tự hóa JSON
+2. **Lan truyền ngữ cảnh.** Một child logger kế thừa ngữ cảnh từ logger cha
+   của nó. Một logger theo phạm vi request sẽ tự động gắn thẻ mọi dòng log
+   với trace ID, user ID và call ID.
+3. **Hiệu năng.** Pino hoạt động bất đồng bộ và tránh việc tuần tự hóa (serialisation) JSON
    trên đường dẫn nóng (hot path).
 
-## Thiết lập mức log {#setting-the-level}
+## Thiết lập mức độ log {#setting-the-level}
 
 ```typescript
 LoggerModule.forRoot({
@@ -119,19 +119,18 @@ LoggerModule.forRoot({
 })
 ```
 
-Ghi đè mức log theo từng ngữ cảnh thông qua child logger (`child` chấp nhận
-một gói tùy chọn bao gồm `level` trên pino).
+Ghi đè mức độ theo từng ngữ cảnh thông qua child logger — `ILogger.child(bindings)`
+nhận một đối tượng bindings duy nhất, sau đó gọi `child.setLevel('debug')` trên
+child logger được trả về.
 
 ## Định dạng đầu ra (JSON, hoặc định dạng đẹp trong môi trường dev) {#output-format-json-or-pretty-in-dev}
 
-Mặc định, logger ghi ra **JSON có cấu trúc**, mỗi bản ghi trên một dòng —
-đúng định dạng mà các công cụ thu thập log (Loki, ELK, Datadog) mong đợi. Hãy giữ cấu hình này trong môi trường production.
+Mặc định, logger ghi **JSON có cấu trúc**, mỗi bản ghi trên một dòng —
+đúng với định dạng mà các công cụ thu thập log (Loki, ELK, Datadog) mong đợi. Hãy giữ nguyên thiết lập này trên production.
 
-Để đầu ra dễ đọc hơn cho người dùng trên máy cục bộ, hãy đặt `prettyPrint` (hoặc bí danh
-`pretty`, hoặc khóa ConfigService `logger.prettyPrint`). Khi đó, logger
-sử dụng [`pino-pretty`](https://github.com/pinojs/pino-pretty) — một dependency đã được
-khai báo sẵn — làm đích ghi stdout, tạo ra các dòng có màu sắc và
-dễ đọc. pino-pretty ghi trực tiếp vào fd 1:
+Để có đầu ra dễ đọc hơn trên máy cục bộ, hãy đặt `prettyPrint: true` trong
+`LoggerModule.forRoot(...)` (hoặc các khóa `ConfigService` là `logger.prettyPrint` / `logger.pretty`).
+Khi đó logger sẽ sử dụng [`pino-pretty`](https://github.com/pinojs/pino-pretty) — một dependency đã khai báo sẵn — làm đích stdout, tạo ra các dòng log có màu sắc và dễ đọc cho con người. pino-pretty ghi trực tiếp ra fd 1:
 
 ```typescript
 LoggerModule.forRoot({
@@ -145,16 +144,15 @@ logger:
   prettyPrint: true
 ```
 
-`LoggerService` chỉ chọn đầu ra dạng đẹp (`prettyDecision()`) **khi stdout
-là một TTY (`process.stdout.isTTY === true`)** và thỏa mãn một trong các điều kiện `prettyPrint === true`,
-`pretty === true`, hoặc `environment === 'development'` (trong đó không có cờ nào được đặt là
-`false`). Khi stdout **không** phải TTY (pipe, daemon, container Docker
-không có TTY), `LoggerService` luôn từ chối đầu ra dạng đẹp và giữ nguyên
-JSON có cấu trúc (đồng thời ghi một thông báo một lần nếu đầu ra dạng đẹp được yêu cầu
-tường minh). Dấu thời gian dạng đẹp sử dụng UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
-Hãy tắt đầu ra dạng đẹp trong môi trường production để các công cụ thu thập log có thể phân tích cú pháp từng dòng.
+`LoggerService` chỉ chọn đầu ra định dạng đẹp (`prettyDecision()`) **khi stdout
+là một TTY (`process.stdout.isTTY === true`)** và `prettyPrint === true`,
+`pretty === true`, hoặc `environment === 'development'` (với điều kiện không có cờ nào đặt thành
+`false`). Khi stdout **không** phải là TTY (pipe, daemon, container Docker
+không có TTY), `LoggerService` luôn từ chối đầu ra định dạng đẹp và giữ nguyên
+JSON có cấu trúc (đồng thời ghi một thông báo duy nhất một lần nếu đầu ra định dạng đẹp được yêu cầu tường minh). Dấu thời gian ở chế độ định dạng đẹp sử dụng UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+Hãy tắt đầu ra định dạng đẹp trên production để các công cụ thu thập log có thể phân tích từng dòng.
 
-Bạn vẫn có thể chuyển hướng đầu ra JSON qua `pino-pretty` từ bên ngoài nếu
+Bạn vẫn có thể pipe đầu ra JSON qua `pino-pretty` từ bên ngoài nếu
 muốn (`node dist/main.js | npx pino-pretty`), vì JSON của logger
 tương thích với `pino-pretty`.
 
@@ -177,16 +175,16 @@ class UsersService {
 }
 ```
 
-`@Logger(name?)` phân giải `LOGGER_SERVICE_TOKEN` **một cách lười biếng (lazily)** thông qua
-tham chiếu ngược tới container trong lần truy cập thuộc tính đầu tiên và gắn tên `name || this.constructor.name`.
-Nếu thuộc tính được đọc bên trong constructor *trước khi* container gắn
-vào thực thể (instance), nó sẽ trả về một null logger không được lưu đệm (các lần đọc tiếp theo sau khi khởi tạo xong
-sẽ phân giải và lưu đệm child logger thực sự).
+`@Logger(name?)` phân giải `LOGGER_SERVICE_TOKEN` **một cách lười (lazy)** thông qua tham chiếu ngược
+tới container trong lần truy cập thuộc tính đầu tiên và gắn tên `name || this.constructor.name`.
+Nếu thuộc tính được đọc bên trong constructor *trước khi* container gắn kết
+vào thực thể (instance), nó sẽ trả về một null logger không được lưu vào cache (các lần đọc sau khi khởi tạo xong
+sẽ phân giải và lưu cache child logger thực).
 
 ## Tích hợp với tracing {#integration-with-tracing}
 
-Nếu một ngữ cảnh trace đang hoạt động, mọi dòng log trong cùng phạm vi bất đồng bộ
-đều có thể mang `traceId` và `spanId`. Hãy kết nối cơ chế này thông qua một
+Nếu một ngữ cảnh trace đang hoạt động, mọi dòng log trong cùng phạm vi
+bất đồng bộ có thể mang theo `traceId` và `spanId`. Kết nối việc này thông qua một
 `ILogProcessor` đọc giá trị từ `currentTrace()`:
 
 ```typescript
@@ -207,12 +205,12 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Liên kết các bản ghi log giữa các dịch vụ theo `traceId` trong trình tổng hợp log của bạn.
+Đối chiếu các log giữa các dịch vụ theo `traceId` trong trình tổng hợp log của bạn.
 
-## Hàm trợ giúp {#helpers}
+## Hàm hỗ trợ {#helpers}
 
-- `createNullLogger()` — trả về một `ILogger` loại bỏ mọi thứ.
-  Hữu ích trong các bài kiểm thử.
+- `createNullLogger()` — trả về một `ILogger` loại bỏ
+  mọi thứ. Hữu ích trong các bài kiểm thử.
 - `isLogger(value)` — hàm kiểm tra kiểu (type guard).
 
 ## Token {#tokens}
@@ -227,6 +225,6 @@ Liên kết các bản ghi log giữa các dịch vụ theo `traceId` trong trì
 
 ## Đọc tiếp {#read-on}
 
-- [Transports](./transports.md) — các đích ghi có thể cắm thêm (pluggable).
-- [Processors](./processors.md) — pipeline biến đổi / lọc.
-- [Child Loggers](./child-loggers.md) — ngữ cảnh được ràng buộc.
+- [Transport](./transports.md) — các đích xuất log có thể cắm thêm (pluggable).
+- [Processor](./processors.md) — luồng xử lý biến đổi / lọc log.
+- [Child Logger](./child-loggers.md) — ngữ cảnh được ràng buộc sẵn.

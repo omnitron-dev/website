@@ -6,12 +6,16 @@ title: "Hierarquia de Erros"
 description: "As classes que o framework exporta — e os códigos que classificam o que elas são."
 locale: "pt-br"
 canonicalId: "titan/errors/hierarchy"
-canonicalSha256: "75f7118e2742da15"
+canonicalSha256: "98b1b7a4a6c1240f"
 ---
 
 # Hierarquia de Erros {#error-hierarchy}
 
-O Titan distingue entre **classes** (os tipos JavaScript que você pode verificar com `instanceof`) e **códigos** (os valores da enumeração `ErrorCode` que classificam o erro subjacente). A maioria dos erros são instâncias de `TitanError` com um `ErrorCode` específico; alguns poucos possuem subclasses dedicadas.
+O Titan faz distinção entre **classes** (os tipos JavaScript que você
+pode verificar com `instanceof`) e **códigos** (os valores do enum `ErrorCode` que
+classificam o erro subjacente). A maioria dos erros são instâncias de
+`TitanError` com um `ErrorCode` específico; alguns têm subclasses
+dedicadas.
 
 ## Hierarquia de classes {#class-hierarchy}
 
@@ -51,35 +55,34 @@ classDiagram
   class NetronError { 8 RPC/transport subclasses }
 ```
 
-`NetronError` se especializa ainda em 8 subclasses: `ServiceNotFoundError`,
+`NetronError` se especializa ainda mais em 8 subclasses: `ServiceNotFoundError`,
 `MethodNotFoundError`, `TransportError`, `TransportLostError`, `PeerError`,
 `RpcError`, `StreamError` e `SerializationError`.
 
-Erros como "não encontrado" (404) e "conflito" (409) **não** são classes
+Erros como "not found" (404) e "conflict" (409) **não** são classes
 separadas — eles são instâncias de `TitanError` com `code: ErrorCode.NOT_FOUND`
-e `ErrorCode.CONFLICT`. `Errors.validation(...)` retorna o `ValidationError` de
-`@omnitron-dev/titan/errors` (`code: ErrorCode.VALIDATION_ERROR`, 422). Use o
-namespace `Errors` para lançá-los; use `e.code === ErrorCode.X` para
-discriminá-los no cliente.
+e `ErrorCode.CONFLICT`. `Errors.validation(...)` retorna o
+`ValidationError` de `@omnitron-dev/titan/errors` (`code: ErrorCode.VALIDATION_ERROR`, 422). Use o namespace `Errors`
+para lançá-los; use `e.code === ErrorCode.X` para discriminá-los no
+cliente.
 
 :::note{title="Duas classes `ValidationError` / `ServiceError`"}
 `@omnitron-dev/titan/validation` exporta suas próprias classes `ValidationError` e
-`ServiceError`, que **não** compartilham `instanceof` com `ValidationError` /
-`ServiceError` de `@omnitron-dev/titan/errors`. Chame `.toCanonical()` nos erros
-do módulo de validação ou verifique `e.code` ao tratar erros entre ambos os
-pontos de entrada.
+`ServiceError` que **não** compartilham `instanceof` com
+`ValidationError` / `ServiceError` de `@omnitron-dev/titan/errors`. Chame
+`.toCanonical()` nos erros do módulo de validação ou verifique `e.code` ao tratar
+erros entre os dois pontos de entrada.
 :::
 
-Quando decodificado de uma resposta HTTP, `TitanError.responseStatus` registra o
-status real do transporte HTTP de forma independente do `httpStatus` mapeado
-(ele é excluído dos envelopes de transmissão RPC para que um código no corpo
-não possa forjar um status de transporte, e é verificado por
-`TitanError.isRetryable()`).
+Quando decodificado a partir de uma resposta HTTP, `TitanError.responseStatus` registra o
+status real do transporte HTTP independentemente do `httpStatus` mapeado (ele é
+excluído dos envelopes de transmissão RPC para que um código no corpo não possa falsificar um status de transporte
+e é verificado por `TitanError.isRetryable()`).
 
 ## As subclasses específicas — quando a identidade da classe importa {#the-narrow-subclasses--when-class-identity-matters}
 
-Três subclasses são dedicadas porque precisam de campos extras além do que
-`TitanError` carrega:
+Três subclasses são dedicadas porque precisam de campos extras além
+do que `TitanError` carrega:
 
 ### `AuthError` (401) {#autherror-401}
 
@@ -98,14 +101,14 @@ throw AuthError.bearerTokenRequired('api');
 throw AuthError.invalidToken('signature mismatch');
 ```
 
-Capture com `instanceof AuthError` quando quiser um tratamento específico para
-autenticação (por exemplo, redirecionar para o login). O terceiro argumento
-`options` carrega `{ authType, realm }` para o cabeçalho `WWW-Authenticate`.
+Capture com `instanceof AuthError` quando você quiser um tratamento
+específico de autenticação (por exemplo, redirecionar para o login). O terceiro argumento `options`
+carrega `{ authType, realm }` para o cabeçalho `WWW-Authenticate`.
 
 ### `PermissionError` (403) {#permissionerror-403}
 
-Falha de autorização — o chamador é conhecido, mas não possui o escopo ou o
-papel adequado. Carrega a capacidade ausente para fins de diagnóstico.
+Falha de autorização — o chamador é conhecido, mas não possui o escopo ou
+a função adequada. Carrega a capacidade ausente para fins de diagnóstico.
 
 ```typescript
 import { PermissionError } from '@omnitron-dev/titan/errors';
@@ -122,8 +125,7 @@ throw PermissionError.insufficientPermissions('users:write', ['users:read']);
 
 ### `RateLimitError` (429) {#ratelimiterror-429}
 
-Limitação de taxa (throttling). Carrega a dica de tempo para nova tentativa
-(retry-after):
+Limitação de taxa (throttling). Carrega a dica de tempo para nova tentativa (retry-after):
 
 ```typescript
 import { RateLimitError } from '@omnitron-dev/titan/errors';
@@ -137,17 +139,17 @@ throw Errors.tooManyRequests(60);
 ```
 
 `options` aceita `{ limit, remaining, resetTime, retryAfter }`;
-`getRateLimitHeaders()` renderiza os cabeçalhos de resposta correspondentes
-`X-RateLimit-*` / `Retry-After`. Em respostas HTTP `429` e `503`,
-`parseHttpError` / `decodeHttpError` preservam o maior valor entre o cabeçalho
-`Retry-After` e `details.retryAfter`, e `TitanError.getRetryStrategy()` respeita
-esse limite mínimo, retornando `shouldRetry: false` se o atraso exigido for
+`getRateLimitHeaders()` gera os cabeçalhos de resposta `X-RateLimit-*` /
+`Retry-After` correspondentes. Em respostas HTTP `429` e `503`,
+`parseHttpError` / `decodeHttpError` preservam o maior valor entre o cabeçalho `Retry-After`
+e `details.retryAfter`, e `TitanError.getRetryStrategy()` respeita
+esse piso enquanto retorna `shouldRetry: false` se o atraso exigido for
 inválido ou exceder `2_147_483_647` ms.
 
 ### `AggregateError` {#aggregateerror}
 
-Múltiplos erros agrupados em um só. Útil quando uma operação em lote falha
-parcialmente:
+Múltiplos erros agrupados em um só. Útil quando uma operação em lote
+falha parcialmente:
 
 ```typescript
 import { AggregateError, toTitanError, type TitanError } from '@omnitron-dev/titan/errors';
@@ -168,15 +170,14 @@ if (errors.length > 0) {
 }
 ```
 
-Os erros agrupados são expostos em `.errors`, além de um resumo em uma linha em
+Os erros agrupados são expostos em `.errors`, junto com um resumo em uma linha em
 `.summary`. `TitanError.aggregate(errors, opts?)` é um atalho estático
 equivalente.
 
 ### `DomainError` {#domainerror}
 
-Base para classes de erro específicas do projeto. Use o auxiliar
-`defineDomainCodes` para declarar um namespace de códigos tipado e, em seguida,
-crie erros a partir dele:
+Base para classes de erro específicas de projeto. Use o auxiliar `defineDomainCodes`
+para declarar um namespace de códigos tipado e, em seguida, crie erros a partir dele:
 
 ```typescript
 import { defineDomainCodes, DomainError } from '@omnitron-dev/titan/errors';
@@ -199,14 +200,14 @@ throw new DomainError({
 ```
 
 O framework fornece os auxiliares `createDomainErrorFactory`,
-`createSimpleDomainFactory`, `isDomainCode`, `isDomainError` e `getDomainCode`
-para uma tipagem mais rica — consulte o código-fonte para ver as assinaturas
-atuais.
+`createSimpleDomainFactory`, `isDomainCode`, `isDomainError` e
+`getDomainCode` para uma tipagem mais rica — consulte o código-fonte para ver as
+assinaturas atuais.
 
 ## O amplo uso de `ErrorCode` {#the-wide-use-of-errorcode}
 
-Para tudo o que *não* está na árvore de classes acima, use o `ErrorCode`
-apropriado:
+Para tudo o que *não* está na árvore de classes acima, use o
+`ErrorCode` apropriado:
 
 | Status | Código                     | Lançar via                         |
 | ------ | -------------------------- | ---------------------------------- |
@@ -224,30 +225,38 @@ O namespace `NetronErrors` cobre falhas específicas de transporte:
 `serviceNotFound`, `methodNotFound`, `connectionFailed`,
 `connectionTimeout`, `connectionClosed`, `transportLost`,
 `peerNotFound`, `rpcTimeout`, `invalidRequest`, `streamClosed`,
-`serializeEncode`/`serializeDecode`. Eles produzem a subclasse correspondente
-de `NetronError` (`ServiceNotFoundError`, `TransportError`,
+`serializeEncode`/`serializeDecode`. Eles produzem a subclasse de
+`NetronError` correspondente (`ServiceNotFoundError`, `TransportError`,
 `RpcError`, …) com o código apropriado.
 
 ## Discriminação no cliente {#discrimination-on-the-client}
 
-Duas formas, ambas suportadas:
+Nos transportes binários do Netron e em `@omnitron-dev/netron-browser`, erros
+remotos são desserializados como `TitanError` com `code`, `httpStatus` e `details`
+intactos (apenas o `parseHttpError` do HTTP do Node reconstrói adicionalmente `AuthError`
+para `401` e `RateLimitError` para `429`; `PermissionError`, `DomainError` e
+`AggregateError` nunca são reconstruídos em clientes remotos). Discrimine usando
+`e instanceof TitanError` + `e.code` (e `getDomainCode(e)` para códigos de domínio)
+em clientes remotos, e reserve verificações `instanceof` de subclasses para capturas
+no mesmo processo:
 
 ```typescript
-import { TitanError, ErrorCode, AuthError, PermissionError, RateLimitError }
+import { TitanError, ErrorCode, getDomainCode }
   from '@omnitron-dev/titan/errors';
 
 catch (e) {
-  // By class (works for the four subclasses above + DomainError)
-  if (e instanceof AuthError)        return redirectToLogin();
-  if (e instanceof PermissionError)  return showForbiddenScreen();
-  if (e instanceof RateLimitError)   return backoff(e.details.retryAfter);
-
-  // By code (for everything else)
   if (e instanceof TitanError) {
     switch (e.code) {
+      case ErrorCode.UNAUTHORIZED:     return redirectToLogin();
+      case ErrorCode.FORBIDDEN:        return showForbiddenScreen();
+      case ErrorCode.TOO_MANY_REQUESTS: return backoff(e.details?.retryAfter);
       case ErrorCode.NOT_FOUND:        return show404();
       case ErrorCode.CONFLICT:         return showConflict(e.details);
       case ErrorCode.VALIDATION_ERROR: return showFormErrors(e.details);
+      default: {
+        const domainCode = getDomainCode(e);
+        if (domainCode) return handleDomainError(domainCode, e.details);
+      }
     }
   }
 
@@ -256,5 +265,5 @@ catch (e) {
 }
 ```
 
-Faça a distinção por classe quando existir uma subclasse dedicada. Para a longa
-cauda de variantes de `TitanError`, faça a distinção pelo código.
+Verificar `e instanceof TitanError` + `e.code` / `getDomainCode(e)` funciona
+de maneira uniforme tanto no mesmo processo quanto em qualquer transporte do Netron.

@@ -5,14 +5,14 @@ title: "Klien HTTP"
 description: "Permintaan REST bertipe, pembatalan, interceptor, dan percobaan ulang eksplisit."
 locale: "id"
 canonicalId: "frontend/prism/http"
-canonicalSha256: "3a435ec791ebd255"
+canonicalSha256: "6dc484fe8bca384d"
 ---
 
 # Klien HTTP {#http-client}
 
 `@omnitron-dev/prism/http` menyediakan `createHttpClient` dan instans `http`
-bersama untuk API HTTP biasa. Paket ini terpisah dari klien RPC Netron.
-Gunakan paket ini untuk endpoint REST dan pengunduhan; gunakan
+bersama untuk API HTTP biasa. Modul ini terpisah dari klien RPC Netron.
+Gunakan untuk endpoint REST dan pengunduhan; gunakan
 [binding Netron milik Prism](./index.md#netron-integration--omnitron-devprismnetron)
 untuk layanan RPC bernama.
 
@@ -32,20 +32,21 @@ const response = await api.get<Profile>('/profile');
 console.log(response.data.displayName, response.status);
 ```
 
-Hasilnya adalah `HttpResponse<T>` dengan `data`, `status`, `statusText`,
-`headers` (dinormalisasi ke kunci huruf kecil), dan `config` asli. Tipe generik
-tersebut mendeskripsikan payload yang diharapkan; tipe ini tidak memvalidasi JSON saat runtime. Validasi
-payload yang tidak tepercaya pada batas aplikasi.
+Hasilnya berupa `HttpResponse<T>` dengan `data`, `status`, `statusText`,
+`headers` (dinormalisasi ke kunci huruf kecil), dan `config` asli. Generik
+tersebut mendeskripsikan payload yang diharapkan; generik tidak memvalidasi JSON
+saat runtime. Validasi payload yang tidak tepercaya di batas aplikasi.
 
-`data` permintaan selalu diserialisasi dengan `JSON.stringify` — `FormData`, `Blob`,
-`URLSearchParams`, dan body string mentah tidak diteruskan secara verbatim (gunakan
-`fetch` bawaan untuk unggahan multipart atau body permintaan biner). Pemeriksaan
-`Content-Type: application/json` otomatis menguji `headers['content-type']` berhuruf kecil.
-Ketika `responseType` bernilai `'json'`, body respons yang tidak dapat dibaca atau bukan JSON kini
-akan ditolak dengan `HttpError` yang membawa status HTTP (tidak pernah mengembalikan
-`data: null` secara diam-diam dan tidak pernah memutar ulang respons 2xx).
+`data` permintaan selalu diserialisasi dengan `JSON.stringify` — `FormData`,
+`Blob`, `URLSearchParams`, dan body string mentah tidak diteruskan secara
+verbatim (gunakan `fetch` bawaan untuk unggahan multipart atau body permintaan
+biner). Pemeriksaan otomatis `Content-Type: application/json` menguji
+`headers['content-type']` huruf kecil. Saat `responseType` bernilai `'json'`,
+body respons yang tidak dapat dibaca atau bukan JSON kini ditolak dengan
+`HttpError` yang membawa status HTTP (tidak pernah diam-diam mengembalikan
+`data: null` dan tidak pernah memutar ulang respons 2xx).
 
-## Permukaan permintaan {#request-surface}
+## Antarmuka permintaan {#request-surface}
 
 | Metode | Argumen |
 | --- | --- |
@@ -56,14 +57,15 @@ akan ditolak dengan `HttpError` yang membawa status HTTP (tidak pernah mengembal
 | `getConfig` | Membaca konfigurasi klien saat ini |
 
 `createHttpClient` menerima `baseUrl`, `headers`, `timeout` (default `30_000` ms),
-`retry`, `withCredentials` (default `false`, memetakan ke `credentials: 'same-origin'`),
+`retry`, `withCredentials` (default `false`, yang dipetakan ke `credentials: 'same-origin'`),
 serta `requestInterceptors`, `responseInterceptors`, dan `errorInterceptors` awal.
-Konfigurasi per permintaan (`HttpRequestConfig`) menambahkan `params` untuk parameter kueri,
-`headers`, `responseType` (`json`, `text`, `blob`, atau `arraybuffer`),
-`rawResponse` (melewati penguraian respons), dan `tags` (metadata pemanggil). Konfigurasikan
-kebijakan CORS dan CSRF server setiap kali `withCredentials: true` melintasi suatu
-origin. `extend()` mengambil snapshot interceptor induk saat ini dan menggabungkan secara dangkal (shallow-merge)
-`headers` (metode ini tidak menggabungkan secara mendalam opsi `retry` bersarang).
+Konfigurasi per permintaan (`HttpRequestConfig`) menambahkan `params` untuk
+parameter kueri, `headers`, `responseType` (`json`, `text`, `blob`, atau `arraybuffer`),
+`rawResponse` (melewati penguraian respons), dan `tags` (metadata pemanggil).
+Konfigurasikan kebijakan CORS dan CSRF server setiap kali `withCredentials: true`
+melintasi origin. `extend()` mengambil snapshot interceptor induk saat ini dan
+melakukan shallow-merge pada `headers` (tidak melakukan deep-merge pada opsi
+`retry` bersarang).
 
 ## Membatalkan pekerjaan saat disposal {#cancel-work-on-disposal}
 
@@ -79,20 +81,24 @@ try {
 }
 ```
 
-`HttpError` adalah antarmuka TypeScript, bukan kelas runtime (persempit nilai yang tertangkap
-dengan `err instanceof Error && err.name === 'HttpError'`), yang mengekspos
-bidang opsional `status`, `statusText`, `data`, `headers`, `cancelled`, dan `timeout`,
-ditambah `config` permintaan. Baik `signal` maupun `timeout` tetap aktif
-saat membaca body respons dan selama jeda backoff percobaan ulang. Kegagalan jaringan mungkin tidak memiliki status HTTP.
-Persempit nilai yang tertangkap sebelum membaca properti tersebut.
+`HttpError` adalah antarmuka TypeScript, bukan kelas runtime (persempit nilai
+yang tertangkap dengan `err instanceof Error && err.name === 'HttpError'`), yang
+mengekspos bidang opsional `status`, `statusText`, `data`, `headers`, `cancelled`,
+dan `timeout`, ditambah `config` permintaan. `timeout` berlaku per percobaan
+(mencakup `fetch` dan pembacaan body respons, serta dibersihkan sebelum jeda
+backoff percobaan ulang), sedangkan `signal` tetap aktif selama pembacaan body
+respons dan jeda backoff percobaan ulang. Kegagalan jaringan mungkin tidak
+memiliki status HTTP. Persempit nilai yang tertangkap sebelum membaca properti
+tersebut.
 
 ## Interceptor dan percobaan ulang {#interceptors-and-retries}
 
 `addRequestInterceptor`, `addResponseInterceptor`, dan `addErrorInterceptor`
-mengembalikan fungsi penghapusan. Pasang interceptor jangka panjang sekali saja; hapus
-interceptor sementara ketika pemiliknya di-dispose. Interceptor permintaan dijalankan ulang pada setiap
-upaya percobaan ulang; interceptor error hanya berjalan setelah semua percobaan ulang habis dan
-selalu melempar ulang error (interceptor ini tidak dapat menggantikan dengan respons pemulihan).
+mengembalikan fungsi penghapus. Pasang interceptor jangka panjang sekali saja;
+hapus interceptor sementara saat pemiliknya di-dispose. Request interceptor
+dijalankan ulang pada setiap percobaan ulang; error interceptor hanya berjalan
+setelah percobaan ulang habis dan selalu melempar ulang error (tidak dapat
+menggantikannya dengan respons pemulihan).
 
 ```typescript
 const remove = api.addRequestInterceptor((config) => ({
@@ -105,14 +111,15 @@ remove();
 
 Konfigurasi percobaan ulang menerima `maxRetries` (default `0`), `retryDelay`
 (default backoff eksponensial `Math.min(1000 * 2 ** attempt, 30_000)` ms), dan
-`retryCondition(error, attempt)`. Ketika percobaan ulang diaktifkan,
-`retryCondition` default **hanya mencoba ulang metode HTTP yang aman (`GET`, `HEAD`, `OPTIONS`)**
-pada error jaringan, `5xx`, dan `429` (tidak pernah mencoba ulang permintaan yang dibatalkan atau kehabisan waktu,
-kegagalan penguraian body 2xx, atau kegagalan interceptor respons). Operasi tulis
-(`POST`, `PUT`, `PATCH`, `DELETE`) memerlukan `retryCondition` eksplisit dari pemanggil
-dan dukungan idempotensi sisi server sebelum pemutaran ulang aman dilakukan.
-`timeout` permintaan default adalah `30_000` ms.
+`retryCondition(error, attempt)`. Saat percobaan ulang diaktifkan,
+`retryCondition` default mencoba ulang **hanya metode HTTP yang aman (`GET`, `HEAD`, `OPTIONS`)**
+pada error jaringan, `5xx`, dan `429` (tidak pernah mencoba ulang permintaan
+yang dibatalkan atau mengalami timeout, kegagalan penguraian body 2xx, atau
+kegagalan response interceptor). Operasi tulis (`POST`, `PUT`, `PATCH`, `DELETE`)
+memerlukan `retryCondition` eksplisit dari pemanggil dan dukungan idempotensi
+di sisi server sebelum pengulangan aman dilakukan. `timeout` permintaan default
+adalah `30_000` ms.
 
 Klien ini menyediakan mekanisme transport, bukan cache React. Gunakan
 [hook kueri Netron](../netron/react.md) untuk state server Netron, atau biarkan
-aplikasi yang mengonsumsinya mengelola caching dan invalidasi untuk API REST.
+aplikasi pengguna mengelola caching dan invalidasi untuk API REST.

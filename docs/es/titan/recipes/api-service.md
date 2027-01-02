@@ -2,29 +2,29 @@
 sidebar_position: 2
 id: "es/titan/recipes/api-service"
 slug: "/es/docs/titan/recipes/api-service"
-title: "Stack de servicio de API"
-description: "Compone infraestructura de API con límites explícitos de autenticación, caché, estado de salud e instrumentación."
+title: "Pila de servicios de API"
+description: "Componga la infraestructura de la API con límites explícitos de autenticación, almacenamiento en caché, estado de salud e instrumentación."
 locale: "es"
 canonicalId: "titan/recipes/api-service"
-canonicalSha256: "c99eacfb70c5a8b5"
+canonicalSha256: "b357f04172e32e06"
 ---
 
-# Stack de servicio de API {#api-service-stack}
+# Pila de servicios de API {#api-service-stack}
 
 Esta receta compone proveedores para una aplicación de API. Importar los módulos
 no expone un servidor HTTP, no autoriza solicitudes ni instrumenta cada método.
-La aplicación debe conectar esos proveedores con sus rutas de servicio y transporte.
+La aplicación debe conectar esos proveedores a sus rutas de servicio y transporte.
 
 ## Estructura {#shape}
 
 | Requisito | Límite de implementación |
 | --- | --- |
-| Autenticación | Configura la autenticación de Netron y la autorización de la aplicación; `titan-auth` proporciona primitivas de verificación |
-| Base de datos | Proporciona una conexión, un esquema y una política de repositorio |
-| Caché | Comienza con una caché local; una L2 compartida requiere un `IL2CacheAdapter` |
-| Límites de tasa | Verifica una clave derivada de la identidad verificada del llamador; el almacenamiento compartido debe estar realmente conectado |
-| Salud | Registra indicadores de dependencias y expón explícitamente cualquier ruta de sonda HTTP |
-| Métricas | Registra observaciones de la aplicación y elige el almacenamiento del historial; la salida de texto opcional va por separado |
+| Autenticación | Configure la autenticación de Netron y la autorización de la aplicación; `titan-auth` proporciona las primitivas de verificación |
+| Base de datos | Proporcione una conexión, un esquema y una política de repositorio |
+| Caché | Comience con una caché local; una L2 compartida requiere un `IL2CacheAdapter` |
+| Límites de tasa | Verifique una clave derivada de la identidad verificada del llamador; el almacenamiento compartido debe estar realmente conectado |
+| Estado de salud | Registre indicadores de dependencias y exponga explícitamente cualquier ruta de sonda HTTP |
+| Métricas | Registre las observaciones de la aplicación y elija el almacenamiento del historial; la salida de texto opcional es independiente |
 
 ## Arquitectura {#architecture}
 
@@ -42,15 +42,14 @@ flowchart LR
   Probe[Application HTTP probe route] --> Health[HealthService indicators]
 ```
 
-La aplicación implementa las flechas que van desde el manejo de solicitudes hacia la
-limitación de tasa, la caché y las métricas. Configura indicadores de salud para las
-dependencias que requiera la política de preparación; las importaciones de módulos no
-registran cada dependencia automáticamente.
+La aplicación implementa las flechas desde el manejo de solicitudes hacia la limitación de tasa,
+la caché y las métricas. Configure indicadores de estado de salud para las dependencias que la política
+de disponibilidad necesita; las importaciones de módulos no registran cada dependencia automáticamente.
 
 ## `AppModule` {#appmodule}
 
 Esta configuración de proveedores asume que PostgreSQL y Redis están disponibles. Utiliza
-una caché e historial de métricas en memoria para que su ciclo de vida sea explícito.
+una caché en memoria y un historial de métricas para que su ciclo de vida sea explícito.
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -96,22 +95,22 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Valida la configuración requerida antes del arranque. Registra los proveedores de
-servicios de la aplicación y configura su [autenticación de Netron](../netron/authentication.md)
-antes de exponer un listener. Consulta [auth](../modules/auth.mdx) para ver la configuración
+Valide la configuración requerida antes del arranque. Registre los proveedores de servicio
+de la aplicación y configure su [autenticación de Netron](../netron/authentication.md)
+antes de exponer un listener. Consulte [auth](../modules/auth.mdx) para la configuración
 de verificación; importar ese módulo por sí solo no autentica las llamadas de Netron.
 
-La fábrica de límites de tasa utiliza el servicio de Redis predeterminado. Si no puede
-obtener un cliente, su fábrica puede recurrir a memoria como respaldo, así que verifica el
-almacenamiento seleccionado en la aplicación en ejecución. Los nombres de Redis no asignan
-clientes implícitamente a otros módulos. Agrega persistencia de métricas en SQL usando el
-[contrato del adaptador de almacenamiento](../modules/metrics.mdx#storage-and-commit-boundaries).
+La fábrica de límites de tasa utiliza el servicio Redis predeterminado cuando se configura
+`storageType: 'redis'`. Si no hay ningún cliente Redis de Titan predeterminado registrado, la fábrica lanza
+una excepción (**no** recurre a la memoria), por lo que debe registrar `TitanRedisModule` antes
+de usar la limitación de tasa respaldada por Redis. Los nombres de Redis no asignan clientes
+implícitamente a otros módulos. Agregue persistencia de métricas en SQL utilizando el [contrato del adaptador de almacenamiento](../modules/metrics.mdx#storage-and-commit-boundaries).
 
 ## Un `@Service` típico {#a-typical-service}
 
-Un servicio puede crear este lector una sola vez y llamarlo después de la autorización y
-la limitación de tasa. Quien realiza la llamada proporciona la caché, el proveedor de métricas
-y la consulta al repositorio; este auxiliar es código de la aplicación, no una exportación de Titan.
+Un servicio puede crear este lector una vez y llamarlo después de la autorización y la limitación
+de tasa. El llamador proporciona la caché, el proveedor de métricas y la búsqueda en el repositorio;
+este asistente es código de la aplicación, no una exportación de Titan.
 
 ```typescript
 import { createCacheGetOrSet, type ICache } from '@omnitron-dev/titan-cache';
@@ -136,47 +135,46 @@ export function createCachedReader<T>(
 }
 ```
 
-Para resultados dependientes del tenant, incluye el tenant verificado en la clave y aplica
-la política de acceso del repositorio antes de devolver datos. No almacenes en caché un
-resultado bajo una clave compartida por llamadores con distinta visibilidad. Invalida las
-claves afectadas después de una escritura exitosa. El auxiliar fusiona cargas concurrentes
-únicamente dentro de esa instancia del auxiliar; no es una transacción distribuida ni un
-registro de idempotencia.
+Para resultados dependientes del inquilino, incluya el inquilino verificado en la clave y aplique
+la política de acceso del repositorio antes de devolver datos. No almacene en caché un resultado bajo
+una clave compartida por llamadores con distinta visibilidad. Invalide las claves afectadas después
+de una escritura exitosa. El asistente fusiona cargas concurrentes únicamente dentro de esa instancia
+del asistente; no es una transacción distribuida ni un registro de idempotencia.
 
-`recordTyped` actualiza el registro y pone en cola una muestra de historial. En cambio,
-`@Metrics` requiere `attachMetricsService(instance, service)` y actualiza únicamente el
-registro. Ninguna de las dos rutas es instalada automáticamente por `collection.rpc`.
+`recordTyped` actualiza el registro y pone en cola una muestra de historial. En cambio, `@Metrics`
+requiere `attachMetricsService(instance, service)` y actualiza únicamente el registro.
+Ninguna de las dos rutas es instalada automáticamente por `collection.rpc`.
 
 ## Notas de conexión entre módulos {#cross-module-wiring-notes}
 
 | Aspecto | Conexión requerida |
 | --- | --- |
-| Caché compartida | Implementa o proporciona `IL2CacheAdapter`; un cliente `ioredis` sin envolver no cumple el contrato del adaptador de caché |
-| Salud de la base de datos | Proporciona `execute`, `raw` o `query` mediante un adaptador; no se puede pasar un objeto Kysely directamente |
-| Salud de Redis | Pasa explícitamente el cliente seleccionado al indicador |
-| Revocación de JWT | La expiración de la caché de verificación no equivale a la revocación del token; implementa por separado la política de revocación/sesión requerida |
+| Caché compartida | Implemente o proporcione `IL2CacheAdapter`; un cliente `ioredis` sin procesar no cumple con el contrato del adaptador de caché |
+| Estado de salud de la base de datos | Proporcione `execute`, `raw` o `query` a través de un adaptador; no se puede pasar directamente un objeto de Kysely |
+| Estado de salud de Redis | Pase explícitamente el cliente seleccionado al indicador |
+| Revocación de JWT | La expiración de la caché de verificación no equivale a la revocación del token; implemente por separado la política de revocación o sesión requerida |
 | Decorador de autenticación de método | `@RequireAuth` necesita `__authMiddleware__` y un argumento similar a una solicitud con encabezados; los argumentos RPC arbitrarios no proporcionan ese contexto |
-| Decorador de límite de tasa | Resuelve `__rateLimitService__` o el servicio configurado en el entorno; un servicio ausente permite la llamada. Usa la identidad verificada para la clave |
-| Endpoints de salud | `HealthService` proporciona resultados; las rutas de la aplicación eligen el estado HTTP, el acceso y la política de liveness/readiness |
-| Limpieza | Detén los productores y espera la persistencia; invoca explícitamente la limpieza requerida por el [contrato del ciclo de vida](../modules/lifecycle-reference.mdx) |
+| Decorador de límite de tasa | Resuelve `__rateLimitService__` o el servicio configurado en el entorno; si no hay servicio, se permite la llamada. Use la identidad verificada para la clave |
+| Endpoints de estado de salud | `HealthService` proporciona los resultados; las rutas de la aplicación eligen el estado HTTP, el acceso y la política de actividad y disponibilidad |
+| Limpieza | Detenga los productores y espere la persistencia; invoque explícitamente la limpieza requerida por el [contrato del ciclo de vida](../modules/lifecycle-reference.mdx) |
 
 ## Lista de verificación para producción {#production-checklist}
 
-- Verifica la ruta del cliente autenticado y el rechazo de operaciones no autorizadas.
-- Ejercita los fallos de caché, las escrituras, la invalidación y la separación de tenants a través del servicio.
-- Verifica los límites de tasa entre instancias de la aplicación usando el backend compartido real.
-- Registra y prueba los indicadores de salud de las dependencias; no marques el estado de preparación únicamente a partir de comprobaciones en memoria.
-- Registra, vacía y consulta una métrica conocida; el historial en memoria desaparece al reiniciar.
-- Prueba el apagado y la recuperación usando el almacenamiento seleccionado y los propietarios de conexiones.
+- Verifique la ruta del cliente autenticado y el rechazo de operaciones no autorizadas.
+- Pruebe los fallos de caché, escrituras, invalidaciones y separación por inquilino a través del servicio.
+- Verifique los límites de tasa entre instancias de la aplicación utilizando el backend compartido real.
+- Registre y pruebe los indicadores de estado de salud de las dependencias; no determine la disponibilidad únicamente a partir de comprobaciones de memoria.
+- Registre, vuelque y consulte una métrica conocida; el historial en memoria desaparece al reiniciar.
+- Pruebe el apagado y la recuperación utilizando el almacenamiento y los propietarios de conexión seleccionados.
 
-No existe un listener HTTP integrado para `/metrics`, `/healthz` ni `/readyz` en estos
-módulos. Expón y protege las rutas que el despliegue realmente necesite.
+Estos módulos no incluyen un listener HTTP integrado para `/metrics`, `/healthz` ni `/readyz`.
+Exponga y proteja las rutas que el despliegue realmente necesite.
 
-## Consulta también {#see-also}
+## Véase también {#see-also}
 
-- [Flota de workers](./worker-fleet.md) — cuando la carga de trabajo son
-  tareas asíncronas, no manejadores de solicitudes
-- [Stack de observabilidad](./observability-stack.md) — más allá de las métricas:
+- [Flota de workers](./worker-fleet.md) — cuando la carga de trabajo son trabajos
+  asíncronos y no manejadores de solicitudes
+- [Pila de observabilidad](./observability-stack.md) — más allá de las métricas:
   trazas + telemetry-relay para envío entre pods
-- [SaaS multi-tenant](./multi-tenant-saas.md) — extiende este stack
-  con aislamiento de tenants basado en RLS
+- [SaaS multiinquilino](./multi-tenant-saas.md) — amplía esta pila
+  con aislamiento de inquilinos impulsado por RLS

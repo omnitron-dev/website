@@ -2,30 +2,44 @@
 sidebar_position: 6
 id: "pl/titan/recipes/multi-tenant-saas"
 slug: "/pl/docs/titan/recipes/multi-tenant-saas"
-title: "Wielodostępny SaaS"
-description: "Baza danych z izolacją najemców (RLS), kontekstowe wstrzykiwanie zależności dla najemcy oraz limity żądań na poziomie najemcy."
+title: "SaaS multi-tenant"
+description: "Baza danych izolowana per tenant (RLS), wstrzykiwanie kontekstowe per tenant, limity zapytań ograniczone do tenanta."
 locale: "pl"
 canonicalId: "titan/recipes/multi-tenant-saas"
-canonicalSha256: "6045c30932867097"
+canonicalSha256: "e1566a15fcddf516"
 ---
 
-# Wielodostępny SaaS {#multi-tenant-saas}
+# SaaS multi-tenant {#multi-tenant-saas}
 
-Backend SaaS, w którym jeden proces obsługuje wielu najemców (tenantów) i **nie może** dopuścić do wycieku danych między nimi. Trzy podstawowe prymitywy sprawiają, że jest to bezpieczne i ergonomiczne:
+Backend SaaS, w którym jeden proces obsługuje wielu tenantów i **nie
+może** dopuścić do wycieku danych między nimi. Trzy fundamentalne prymitywy
+sprawiają, że takie rozwiązanie jest bezpieczne i ergonomiczne:
 
-1. **Zabezpieczenia na poziomie wiersza w bazie danych (RLS).** Każde zapytanie jest automatycznie ograniczane do bieżącego najemcy.
-2. **Wstrzykiwanie kontekstowe w kontenerze DI.** Ten sam token usługi może rozwiązywać różne providery dla poszczególnych najemców, bez wiedzy Twojego kodu.
-3. **Limity żądań przypisane do najemcy.** Plany free / pro / enterprise na poziomie najemcy, a nie procesu.
+1. **Row-level security na poziomie bazy danych.** Każde zapytanie jest
+   automatycznie ograniczane do bieżącego tenanta.
+2. **Wstrzykiwanie kontekstowe w kontenerze DI.** Ten sam token
+   usługi może rozwiązywać różne implementacje dostawców per tenant,
+   bez wiedzy po stronie kodu biznesowego.
+3. **Limity zapytań ograniczone do tenanta.** Plany free / pro / enterprise
+   rozliczane per tenant, a nie per proces.
 
-Ten przepis rozszerza [stos usługi API](./api-service.md) — przeczytaj go w pierwszej kolejności; opisane tutaj różnice to wzorce izolacji najemców nałożone na tę bazę.
+Ten przepis rozszerza [stos usługi API](./api-service.md) —
+przeczytaj go najpierw; różnice opisane poniżej to wzorce izolacji
+tenantów nałożone jako kolejna warstwa.
 
-## Struktura rozwiązania {#shape}
+## Struktura {#shape}
 
-- **Tożsamość → najemca.** Token JWT przenosi `tenantId`; middleware uwierzytelniania ustawia go w kontekście żądania.
-- **RLS w każdym zapytaniu.** Dekoratory `@Policy`, `@Filter`, `@Allow`, `@Deny` w repozytoriach ograniczają wyniki według `tenantId`.
-- **Rozwiązywanie zależności dla najemcy.** Token `STORAGE` rozwiązuje się do S3 dla najemców enterprise oraz do dysku lokalnego dla planu darmowego — ten sam kod, inny backend.
-- **Limity warstwowe.** Limit żądań każdego najemcy odzwierciedla jego plan.
-- **Klucze pamięci podręcznej dla najemcy.** Klucze cache zawierają prefiks najemcy, dzięki czemu odczyty nigdy nie przenikają między najemcami.
+- **Tożsamość → tenant.** JWT zawiera `tenantId`; middleware
+  uwierzytelniania zapisuje go w kontekście żądania.
+- **RLS przy każdym zapytaniu.** Dekoratory `@Policy`, `@Filter`, `@Allow`,
+  `@Deny` na repozytoriach ograniczają wyniki według `tenantId`.
+- **Rozwiązywanie zależności per tenant.** Token `STORAGE` rozwiązuje
+  się do S3 dla tenantów enterprise oraz do lokalnego dysku dla planu
+  darmowego — ten sam kod, inny backend.
+- **Limity zależne od planu.** Limit zapytań każdego tenanta odzwierciedla
+  jego plan.
+- **Klucze cache per tenant.** Klucze cache zawierają prefiks tenanta,
+  dzięki czemu odczyty nigdy nie przenikają między tenantami.
 
 ## Architektura {#architecture}
 
@@ -44,13 +58,14 @@ flowchart LR
   RL --> Redis
 ```
 
-## Ustawianie kontekstu najemcy {#setting-the-tenant-context}
+## Ustawianie kontekstu tenanta {#setting-the-tenant-context}
 
-Niestandardowy krok middleware uwierzytelniania, który po weryfikacji JWT zapisuje `tenantId` w kontekście żądania:
+Niestandardowy krok middleware uwierzytelniania, który po weryfikacji
+JWT zapisuje `tenantId` w kontekście żądania:
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -60,52 +75,67 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
 
-Podepnij go jako middleware Netron (lub w swoim adapterze transportu), aby uruchamiał się przed każdą metodą `@Service`.
+Podepnij go jako middleware Netron (lub w adapterze transportu), aby
+uruchamiał się przed każdą metodą `@Service`.
 
-## DI dla każdego najemcy — providery kontekstowe {#per-tenant-di--contextual-providers}
+## DI per tenant — dostawcy kontekstowi {#per-tenant-di--contextual-providers}
 
-Założenie: pojedynczy token `STORAGE` rozwiązuje się do S3 dla najemców enterprise oraz do dysku lokalnego dla planu darmowego — ten sam kod usługi, inny backend, bez instrukcji `if` przenikających do logiki biznesowej.
+Założenie: pojedynczy token `STORAGE` rozwiązuje się do S3 dla tenantów
+enterprise oraz do lokalnego dysku dla planu darmowego — ten sam kod
+usługi, inny backend, bez instrukcji `if` przeciekających do logiki
+biznesowej.
 
-`createContextAwareProvider` to funkcja pomocnicza dla interfejsu `ContextAwareProvider` — pojedynczy obiekt z metodą `provide(context)` oraz opcjonalnym strażnikiem `canProvide(context)` (`createContextAwareProvider` w `packages/titan/src/nexus/context.ts`). Nie ma tu tablicy `strategies` ani klucza `factory`; rozgałęzienie znajduje się wewnątrz `provide`, a najemca jest odczytywany z pola `metadata` kontekstu rozwiązywania:
+Zarejestruj `STORAGE` w Nexus jako **dostawcę fabrykującego `Scope.Request`**,
+który odczytuje `USER_TIER` z aktywnego kontekstu zakresowego (`Scope.Singleton`
+zapamiętałby w cache backend pierwszego tenanta dla wszystkich):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-Najemca trafia do `context.metadata`, ponieważ `ContextManager.createResolutionContext` scala aktywny `ContextProvider` z `metadata` (dzięki czemu zarówno wartość `TENANT_ID` ustawiona przez Twój middleware, jak i wbudowany klucz `ContextKeys.Tenant` są tam widoczne). Wbudowane klasy `ResolutionStrategy` (`TenantStrategy` itd.) to **odrębny** mechanizm — `ContextManager.selectProvider()` używa ich do wyboru spośród *kilku* zarejestrowanych providerów; nie przekazuje się ich do `createContextAwareProvider`.
-
-Rozwiązuj `storageProvider` w zakresie **`Scope.Request`**, aby wywołanie zwrotne `provide` uruchamiało się ponownie dla każdego żądania (`Singleton` zapamiętałby backend pierwszego najemcy dla wszystkich). Zobacz [DI / Wstrzykiwanie kontekstowe](../di/contextual-injection.md), aby poznać pełny model providerów kontekstowych, `@InjectContext` oraz sposób pisania własnej strategii `ResolutionStrategy`.
+> **`createContextAwareProvider` a dostawcy `Container` w Nexus:**
+> `createContextAwareProvider` (z `@omnitron-dev/titan/nexus`) buduje
+> obiekt `ContextAwareProvider` (`{ provide(context), canProvide?(context) }`)
+> dla `ContextManager.selectProvider(...)` oraz klas `ResolutionStrategy`
+> (`TenantStrategy` itp.), zamiast być przekazywanym bezpośrednio jako
+> definicja dostawcy w `Container`. Gdy używasz `createContextAwareProvider`
+> z `ContextManager.createResolutionContext()`, odczytuj `USER_TIER` przez
+> `getContextManager().getCurrentContext().get(USER_TIER)` (a nie przez
+> nietypowany klucz `'tenant'`) z aktywnego kontekstu. Zobacz
+> [DI / Wstrzykiwanie kontekstowe](../di/contextual-injection.md), aby poznać
+> pełny model dostawców kontekstowych, `@InjectContext` oraz tworzenie
+> własnej strategii `ResolutionStrategy`.
 
 ## RLS w każdym repozytorium {#rls-on-every-repository}
 
@@ -135,7 +165,9 @@ class OrdersRepository extends BaseRepository<Database, 'orders'> {
 }
 ```
 
-Kontekst RLS jest ustanawiany za pomocą `rlsContext.runAsync(...)` (z `@kysera/rls`) wokół zapytania — podepnij go w middleware uwierzytelniania, aby każde żądanie wykonywało się w kontekście swojego najemcy:
+Kontekst RLS ustanawia się za pomocą `rlsContext.runAsync(...)` (z
+`@kysera/rls`) wokół zapytania — podepnij go w middleware uwierzytelniania,
+aby każde żądanie wykonywało się w kontekście swojego tenanta:
 
 ```typescript
 import { rlsContext } from '@kysera/rls';
@@ -146,19 +178,40 @@ return rlsContext.runAsync(
 );
 ```
 
-Każde zwykłe zapytanie przez `OrdersRepository` jest wtedy ograniczane do najemcy z aktywnego kontekstu RLS. `@BypassRLS` to jawna furtka awaryjna dla operacji między najemcami — każde jej użycie powinno podlegać audytowi.
+Każde zwykłe zapytanie przez `OrdersRepository` jest wtedy ograniczone
+do tenanta z aktywnego kontekstu RLS. `@BypassRLS` to jawna furtka
+dla operacji międzytenantowych — każde jej użycie powinno podlegać
+audytowi.
 
-> Wymuszanie RLS wymaga aktywnej wtyczki Kysera `rlsPlugin` na połączeniu (dodaj ją do `kysera.plugins`). Dekoratory `@Policy`/`@Filter`/`@Allow`/`@Deny` deklarują reguły; wtyczka je egzekwuje.
+> Egzekwowanie RLS wymaga, aby wtyczka Kysera `rlsPlugin` była aktywna
+> na połączeniu (dodaj ją do `kysera.plugins`). Dekoratory `@Policy`/`@Filter`/
+> `@Allow`/`@Deny` deklarują reguły; wtyczka je egzekwuje.
 
-## Klucze pamięci podręcznej przypisane do najemcy {#tenant-scoped-cache-keys}
+## Klucze cache izolowane per tenant {#tenant-scoped-cache-keys}
 
-Wywołania zwrotne `keyGenerator`/`tags` w `@Cacheable` otrzymują **argumenty metody** (`(...args)`), a nie otaczający kontekst. Dlatego `tenantId`, którym poprzedzany jest klucz, musi być dostępny z poziomu argumentów — najprostszym kontraktem jest przekazanie go jawnie:
+Wywołania zwrotne `keyGenerator`/`tags` w `@Cacheable` otrzymują
+**argumenty metody** (`(...args)`), a nie kontekst otoczenia. Dlatego
+`tenantId`, którym poprzedzany jest klucz, musi być osiągalny z argumentów
+— najprostszym kontraktem jest przekazanie go jawnie:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -180,9 +233,13 @@ class UsersService {
 }
 ```
 
-Klucze cache są poprzedzane przez `tenantId`; trafienie w pamięci podręcznej dla najemcy A **nie może** zostać zwrócone najemcy B. (Jeśli wolisz pobierać najemcę z kontekstu żądania zamiast z parametru, odczytaj go z `ContextManager` modułu nexus wewnątrz ciała metody i zbuduj klucz za pomocą `keyPrefix` + uchwytu cache na wywołanie zamiast `keyGenerator`.)
+Klucze cache są poprzedzone prefiksem `tenantId`; trafienie cache dla
+tenanta A **nie może** zostać zwrócone tenantowi B. (Jeśli wolisz
+wyprowadzić tenanta z kontekstu żądania zamiast z parametru, odczytaj go
+z `ContextManager` z nexus wewnątrz ciała metody i zbuduj klucz za pomocą
+`keyPrefix` + uchwytu cache per wywołanie zamiast `keyGenerator`.)
 
-## Limity żądań według planu najemcy {#tenant-tier-rate-limits}
+## Limity zapytań zależne od planu tenanta {#tenant-tier-rate-limits}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -197,7 +254,10 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-W Twojej usłudze. `@RateLimit` przyjmuje wyłącznie obiekt opcji; `keyGenerator` otrzymuje argumenty metody (nie kontekst), a `tier` jest łańcuchem z nazwą planu. Przekaż najemcę (oraz jego rozwiązany plan) jako argumenty:
+W swojej usłudze. `@RateLimit` przyjmuje wyłącznie obiekt opcji;
+`keyGenerator` otrzymuje argumenty metody (nie kontekst), a `tier` to
+ciąg znaków z nazwą planu. Przekaż tenanta (oraz jego rozwiązany plan)
+jako argumenty:
 
 ```typescript
 @Public()
@@ -208,43 +268,55 @@ W Twojej usłudze. `@RateLimit` przyjmuje wyłącznie obiekt opcji; `keyGenerato
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> Dekorator wymaga również wstrzyknięcia limitera jako `__rateLimitService__` (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) — zobacz stos usługi API — w przeciwnym razie po cichu przepuszcza każde żądanie.
+> `@RateLimit` sprawdza najpierw `this.__rateLimitService__`, a w razie jego
+> braku korzysta z globalnego `RateLimitService` udostępnianego przez
+> `TitanRateLimitModule` (wstrzyknięcie
+> `@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__`
+> czyni tę zależność jawną i jest wymagane przy uruchamianiu poza
+> `TitanRateLimitModule`).
 
-## Uwagi dotyczące łączenia między modułami {#cross-module-wiring-notes}
+## Uwagi dotyczące integracji między modułami {#cross-module-wiring-notes}
 
-| Zagadnienie | Szczegóły konfiguracji |
-| --- | --- |
-| Propagacja kontekstu | Dwa odrębne konteksty: `ContextManager` modułu nexus (ustawiany w middleware) zasila `ResolutionStrategy` + DI per najemca; kontekst uwierzytelniania `@kysera/rls` (ustawiany przez `rlsContext.runAsync`) zasila reguły RLS `@Filter`/`@Allow`. Klucze cache i limitów żądań pochodzą z argumentów metod |
+| Obszar | Szczegóły integracji |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Propagacja kontekstu | Dwa odrębne konteksty: `ContextManager` z nexus (ustawiany w middleware) zasila `ResolutionStrategy` + DI per tenant; kontekst uwierzytelniania `@kysera/rls` (ustawiany przez `rlsContext.runAsync`) zasila reguły RLS `@Filter`/`@Allow`. Klucze cache i limitów zapytań pochodzą z argumentów metod |
 | Omijanie RLS | `@BypassRLS` ma charakter strukturalny — każdy przypadek użycia wymaga pisemnego uzasadnienia; łącz go z dziennikiem audytu |
-| Prefiks klucza cache | Zawsze włączaj najemcę w `keyGenerator` (z argumentu metody) — nigdy nie używaj samego surowego identyfikatora jako klucza |
-| Baza danych per najemca (zaawansowane) | Dla fizycznej izolacji zarejestruj wiele nazwanych połączeń (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + provider kontekstowy wybierze właściwe |
-| Klucz limitu żądań | Klucz przypisany do najemcy zapobiega sytuacji, w której jeden najemca wyczerpuje limit innego |
-| Roszczenia JWT | `tenantId` oraz `tier` muszą być podpisanymi roszczeniami (claims) w JWT — nie mogą być dostarczane przez klienta |
-| Czystość strategii | Funkcje `applies`/`select` w `ResolutionStrategy` (oraz `provide` w providerze) muszą być czystymi funkcjami kontekstu — efekty uboczne czynią je nietestowalnymi i zależnymi od kolejności |
+| Prefiks klucza cache | Zawsze wplataj tenanta w `keyGenerator` (z argumentu metody) — nigdy nie używaj samego surowego id jako klucza |
+| Baza danych per tenant (zaawansowane) | Aby uzyskać izolację fizyczną, zarejestruj wiele nazwanych połączeń (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`), a dostawca kontekstowy wybierze właściwe |
+| Klucz limitu zapytań | Klucz ograniczony do tenanta zapobiega wyczerpaniu puli jednego tenanta przez innego |
+| Oświadczenia JWT | `tenantId` oraz `tier` muszą być podpisanymi oświadczeniami w JWT — nie mogą być dostarczane przez klienta |
+| Czystość strategii | Funkcje `applies`/`select` w `ResolutionStrategy` (oraz `provide` dostawcy) muszą być czystymi funkcjami kontekstu — efekty uboczne czynią je nietestowalnymi i zależnymi od kolejności |
 
-## Lista kontrolna przed produkcją {#production-checklist}
+## Lista kontrolna przed wdrożeniem na produkcję {#production-checklist}
 
-- [ ] **JWT przenosi `tenantId` i `tier` jako podpisane roszczenia** (nie są podawane w nagłówkach)
-- [ ] **Każde repozytorium ma `@Filter` dla zakresu najemcy** LUB uzasadnione `@BypassRLS`
-- [ ] **Każdy klucz cache zawiera prefiks najemcy** — bez wyjątków
-- [ ] **Klucze limitów żądań zawierają prefiks najemcy** — tak samo
-- [ ] **`STORAGE` (lub inne providery zależne od najemcy) są rozwiązywane dla każdego żądania** (zakres per-request) — `Singleton` zapamiętałby instancję pierwszego najemcy dla wszystkich
-- [ ] **Zapytania przekrojowe między najemcami (przepływy administracyjne) są audytowane** — każde wywołanie `@BypassRLS` jest logowane
-- [ ] **Klucze kontekstu `TENANT_ID` i `USER_TIER` są zdefiniowane w jednym miejscu** i wszędzie importowane — literówki w kluczach po cichu łamią izolację
-- [ ] **Testy integracyjne obejmują próby dostępu między najemcami** — sprawdzaj, że próby wycieku zwracają puste wyniki, a nie dostęp
+- [ ] **JWT zawiera `tenantId` i `tier` jako podpisane oświadczenia** (nie są podawane w nagłówku)
+- [ ] **Każde repozytorium ma `@Filter` dla zakresu tenanta** LUB uzasadnione użycie `@BypassRLS`
+- [ ] **Każdy klucz cache zawiera prefiks tenanta** — bez wyjątków
+- [ ] **Klucze limitów zapytań zawierają prefiks tenanta** — tak samo
+- [ ] **`STORAGE` (oraz inni dostawcy warunkowi per tenant) rozwiązywani są per żądanie** (zakres per żądanie) — `Singleton` zapamiętałby instancję pierwszego tenanta dla wszystkich
+- [ ] **Zapytania międzytenantowe (przepływy administracyjne) podlegają audytowi** — każde wywołanie `@BypassRLS` jest logowane
+- [ ] **Klucze kontekstu `TENANT_ID` i `USER_TIER` zdefiniowane są w jednym miejscu** i importowane wszędzie — literówki w kluczach po cichu łamią izolację
+- [ ] **Testy integracyjne pokrywają próby dostępu międzytenantowego** — sprawdzaj, że próby wycieku zwracają puste wyniki, a nie dostęp do danych
 
 ## Antywzorce specyficzne dla architektury multi-tenant {#anti-patterns-specific-to-multi-tenant}
 
-- **Cachowanie bez prefiksu najemcy.** Trafienie w cache dla najemcy A zwrócone najemcy B. Łatwe do przeoczenia w code review; wyłapuj to regułą lintera wymagającą `keyGenerator` w `@Cacheable`.
-- **Providery kontekstowe typu `Singleton`.** Instancja pierwszego najemcy zapamiętana na zawsze. Zawsze stosuj `Scope.Request`.
-- **Połączenia z bazą danych per najemca bez limitów puli.** Pod obsługujący 100 najemców × maksymalna pula 20 = 2_000 połączeń; Postgres odrzuca połączenia powyżej kilkuset.
-- **`@BypassRLS` bez śladu audytowego.** Użyj dekoratora audytu na poziomie metody, który loguje każde wywołanie obejścia.
-- **`tenantId` z nagłówka.** Łatwy do sfałszowania. Zawsze wyprowadzaj go z podpisanych roszczeń JWT.
+- **Buforowanie bez prefiksu tenanta.** Trafienie cache dla tenanta A
+  zwracane tenantowi B. Łatwe do przeoczenia podczas code review; wykrywaj
+  to regułą lintera wymagającą `keyGenerator` przy `@Cacheable`.
+- **Dostawcy kontekstowi jako `Singleton`.** Instancja pierwszego tenanta
+  zapamiętana w cache na zawsze. Zawsze używaj `Scope.Request`.
+- **Połączenia z bazą danych per tenant bez limitów puli.** Pod ze 100
+  tenantami × maks. pula 20 = 2_000 połączeń; Postgres odrzuca połączenia
+  po przekroczeniu kilkuset.
+- **`@BypassRLS` bez śladu audytowego.** Używaj dekoratora audytu per
+  metoda, który loguje każde wywołanie omijające RLS.
+- **`tenantId` z nagłówka.** Łatwy do sfałszowania. Zawsze wyprowadzaj
+  go z podpisanych oświadczeń JWT.
 
-## Zobacz także {#see-also}
+## Zobacz też {#see-also}
 
-- [Stos usługi API](./api-service.md) — baza, którą rozszerza ten przepis
-- [DI / Wstrzykiwanie kontekstowe](../di/contextual-injection.md) — leżący u podstaw wzorzec
+- [Stos usługi API](./api-service.md) — baza, którą ten przepis rozszerza
+- [DI / Wstrzykiwanie kontekstowe](../di/contextual-injection.md) — wzorzec leżący u podstaw
 - [`titan-database` RLS](../modules/database.mdx#row-level-security) — `@Policy`, `@Filter`, `@Allow`, `@Deny`, `@BypassRLS`
-- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` dla kluczy na poziomie najemcy
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — plany warstwowe
+- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` dla kluczy per tenant
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — plany taryfowe

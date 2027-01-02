@@ -3,30 +3,30 @@ sidebar_position: 5
 id: "tr/titan/recipes/notifications-pipeline"
 slug: "/tr/docs/titan/recipes/notifications-pipeline"
 title: "Bildirim hattı"
-description: "Yerel kanal teslimatını, bildirim olayı worker'larını ve kalıcı e-posta giden kutularını ayırt edin."
+description: "Yerel kanal teslimatını, bildirim olayı worker'larını ve kalıcı e-posta outbox'larını birbirinden ayırt edin."
 locale: "tr"
 canonicalId: "titan/recipes/notifications-pipeline"
-canonicalSha256: "2b04b38af95a3724"
+canonicalSha256: "26b65c1f0272e43c"
 ---
 
 # Bildirim hattı {#notifications-pipeline}
 
 Paket, farklı sözleşmelere sahip çeşitli bildirim yolları sunar. Bunlardan birini
-açıkça seçin: `NotificationsService.send` çağıran tarafın içinde teslimat yapabilir,
-olay worker'ı uygulama kayıtlarını kalıcı hale getirip sinyal gönderir ve `titan-mailer`
-ayrı bir kalıcı SMTP giden kutusu (outbox) worker'ı sağlar. Bunlar, otomatik olarak
-bir araya getirilen bir hattın birbirinin yerine geçebilir aşamaları değildir.
+açıkça seçin: `NotificationsService.send` çağrıyı yapan tarafta teslimat yapabilir,
+olay worker'ı uygulama kayıtlarını kalıcı olarak saklar ve sinyal gönderir,
+`titan-mailer` ise ayrı bir kalıcı SMTP outbox worker'ı sağlar. Bunlar otomatik
+olarak bir araya getirilen tek bir hattın birbirinin yerine geçebilen aşamaları değildir.
 
 ## Yapı {#shape}
 
 | Yol | Girdi | Yapılan iş |
 | --- | --- | --- |
-| `NotificationsService.send` | Alıcı `{ id }`, yük `{ type, title, message }`, gönderim seçenekleri | İsteğe bağlı hız/tercih/yönlendirici kontrolleri, aktarım (transport) yayını ve yerel kanal çağrıları |
-| `NotificationPublisher` / olay worker'ı | Hedefleme, `category`, `body`, `sourceApp` içeren `NotificationEvent` | Akış (stream) yayını; açık worker kullanıcıları çözümler, kalıcı hale getirir ve sinyal gönderir |
-| E-posta giden kutusu worker'ı | Opak kalıcı teslimat kimliği | SQL kaydını üstlenir, MailerService üzerinden gönderir, sonucu kaydeder ve yeniden dener |
+| `NotificationsService.send` | Alıcı `{ id }`, yük `{ type, title, message }`, gönderim seçenekleri | İsteğe bağlı hız/tercih/yönlendirici kontrolleri, taşıma yayını ve yerel kanal çağrıları |
+| `NotificationPublisher` / olay worker'ı | Hedefleme, `category`, `body`, `sourceApp` içeren `NotificationEvent` | Akış (stream) yayını; açıkça başlatılan worker kullanıcıları çözümler, kalıcılaştırır ve sinyal gönderir |
+| E-posta outbox worker'ı | Opak kalıcı teslimat kimliği (ID) | SQL kaydını üstlenir, MailerService üzerinden gönderir, sonucu kaydeder ve yeniden dener |
 
-Şablonlar açık bir `TemplateEngine.render` çağrısı gerektirir. Olay worker'ı SMTP,
-SMS veya anlık bildirim (push) sağlayıcılarını kurmaz.
+Şablonlar açık bir `TemplateEngine.render` çağrısı gerektirir. Olay worker'ı
+SMTP, SMS veya anlık bildirim (push) sağlayıcılarını kurmaz.
 
 ## Mimari {#architecture}
 
@@ -41,12 +41,11 @@ flowchart LR
   MailWorker -- committed result --> Outbox
 ```
 
-SMTP giden kutusu yolu, teslimatı isteklerden ayırır ve iş durumu atomikliğini
-korur. SMTP kabulü ve SQL commit işlemi yine de tek bir dağıtık işlem (transaction)
-oluşturamaz; belgelenen teslimat garantisi kurtarma altında en az bir kez (at-least-once)
-teslimattır.
+SMTP outbox yolu teslimatı isteklerden ayırır ve iş durumu atomikliğini
+korur. Yine de SMTP kabulü ile SQL commit işlemi tek bir dağıtık işlem
+oluşturamaz; belgelenen teslimat garantisi, kurtarma koşulları altında en az bir kez (at-least-once) teslimattır.
 
-## `AppModule` — üretici (API pod'u) {#appmodule--producer-api-pod}
+## `AppModule` — üretici (API pod) {#appmodule--producer-api-pod}
 
 Doğrudan uygulama içi teslimat için bir modül:
 
@@ -70,19 +69,20 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 export class AppModule {}
 ```
 
-Kayıtlı tam kanal kimliği olan `inApp` değerini kullanın. `defaultChannels` seçeneklerde
-tanımlanır ancak `send` tarafından kullanılmaz; kanalları çağrı sırasında iletin veya
-bir yönlendirici (router) sağlayın. Aktarım tüketicileri gerekiyorsa bunları açıkça
-kaydedin ve yayın onaylarını doğrulayın.
+Tam olarak kayıtlı `inApp` kanal kimliğini kullanın. `options.channels`
+belirtilmediğinde `NotificationsService.send` varsayılan olarak `defaultChannels`
+değerine geri döner (alternatif olarak çağrıda `channels` parametresini açıkça
+geçin veya bir yönlendirici sağlayın). Taşıma tüketicileri gerekiyorsa bunları
+açıkça kaydedin ve yayın onaylarını doğrulayın.
 
-## Üretici tarafı — bildirim yayma {#producer-side--emitting-a-notification}
+## Üretici tarafı — bildirim yayımlama {#producer-side--emitting-a-notification}
 
 ```typescript
 import { Inject, Service } from '@omnitron-dev/titan';
 import { NOTIFICATIONS_SERVICE, type NotificationsService }
   from '@omnitron-dev/titan-notifications';
 
-@Service({ name: 'welcome-notifications' })
+@Service({ name: 'welcome.notifications' })
 class WelcomeNotifications {
   constructor(@Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService) {}
 
@@ -96,74 +96,72 @@ class WelcomeNotifications {
 }
 ```
 
-Bu işlem, yerel kanal çağrıları dahil olmak üzere gönderim yolunu bekler (`await`).
-Dönen durumu ve kanal bazlı sonuçları inceleyin; çözümlenmiş bir promise alıcıya
-teslimat anlamına gelmez. E-posta/SMS/push kanal kimliklerini seçmeden önce ilgili
-gerçeklemeleri kaydedin.
+Bu çağrı, yerel kanal çağrıları da dahil olmak üzere gönderim yolunu bekler.
+Döndürülen durumu ve kanal bazındaki sonuçları inceleyin; çözümlenmiş (resolved)
+bir promise, alıcıya teslimat anlamına gelmez. E-posta/SMS/push kanal kimliklerini
+seçmeden önce ilgili uygulamaları kaydedin.
 
-## Worker pod'u — tüketim ve teslimat {#worker-pod--consuming-and-delivering}
+## Worker pod — tüketme ve teslim etme {#worker-pod--consuming-and-delivering}
 
 `NotificationsModule.forWorker({ targetResolver, persister, realtimeSignaler,
-workerOptions })` uygulama sağlayıcı token'larını takma adla eşler (alias) ve
-worker'ı kaydeder. Worker'ı başlatmaz ve mesajlaşma aktarımı (transport) yapılandırmaz.
-Barındırıcı (host) `start(rawRedis, options?)` yöntemini çağırır; `stop()` tüketim
-döngüsü için en fazla on saniye bekler ve çalışmaya devam eden rastgele uygulama
-işlerini iptal etmez.
+workerOptions })` uygulama sağlayıcı token'larını takma adla eşler ve worker'ı kaydeder.
+Ne worker'ı başlatır ne de bir mesajlaşma taşıma katmanını yapılandırır. Ana uygulama
+`start(rawRedis, options?)` çağrısını yapar; `stop()` tüketim döngüsü için en fazla
+on saniye bekler ve halen çalışmakta olan keyfi uygulama işlerini iptal etmez.
 
-Worker, `NotificationEvent` kayıtlarını bekler ve istemcilere sinyal göndermeden önce
-sağlanan `persister` aracılığıyla veriyi yazar. Şablonları işlemez (render etmez),
+Worker `NotificationEvent` kayıtlarını bekler ve istemcilere sinyal göndermeden önce
+sağlanan kalıcılaştırıcı (persister) üzerinden yazma işlemi yapar. Şablonları işlemez,
 e-posta/SMS/push kanallarını çağırmaz veya üretici servisin tercih/hız sınırı
-(rate-limit) politikalarını çalıştırmaz.
+politikalarını çalıştırmaz.
 
-Ayrıca bir başlangıç boşluğu da vardır: worker kendi akışını/grubunu oluşturur ancak
-akış desenini (pattern) Rotif'in aktif desen kayıt defterine kaydetmez. Yayıncı,
-eşleşmeyen desenleri atlar ve sarmalayıcısı (wrapper) bu sonucu yok sayar. Boş bir
-Redis sunucusunda `forWorker` ile `NotificationPublisher` birleşimini eksiksiz bir
-teslimat kurulumu olarak değerlendirmeyin. Yönlendirme, tüketici grubu, saklanan kayıt
-ve yeniden deneme davranışını uygulamanın olağan yolu üzerinden doğrulayın. Paket şu
-anda bu sözleşmenin tamamını kuran tek bir modül fabrikası sunmamaktadır.
+Ayrıca bir başlangıç boşluğu vardır: worker kendi akışını ve grubunu oluşturur ancak
+akış desenini Rotif'in aktif desen kayıt defterine kaydetmez. Yayıncı eşleşmeyen
+desenleri atlar ve sarmalayıcısı bu sonucu yok sayar. Boş bir Redis sunucusunda
+`forWorker` ile `NotificationPublisher` ikilisini eksiksiz bir teslimat kurulumu
+olarak değerlendirmeyin. Yönlendirmeyi, tüketici grubunu, saklanan kaydı ve yeniden
+deneme davranışını uygulamanın olağan yolu üzerinden doğrulayın. Paket şu anda tüm bu
+sözleşmeyi tek başına kuran bir modül fabrikası sunmamaktadır.
 
-## Özel bir kanal — örn. SMTP e-postası {#a-custom-channel--eg-smtp-email}
+## Özel bir kanal — örn. SMTP e-posta {#a-custom-channel--eg-smtp-email}
 
 SMTP için mevcut [titan-mailer](../modules/mailer.mdx) paketini kullanın.
 `@omnitron-dev/titan-mailer/notifications` içindeki `MailerEmailChannel`, bir
 `MailerService` örneğini kanal kayıt defterine uyarlar. Ertelenmiş kalıcı teslimat
-için `MailDeliveryWorker` bileşenini bir uygulama giden kutusu (outbox) veya
-`PostgresMailOutbox` ile kullanın.
+için paket içindeki `MailDeliveryWorker` bileşenini bir uygulama outbox'ı veya
+`PostgresMailOutbox` ile birlikte kullanın.
 
 Bildirim paketindeki `AbstractEmailChannel`, `AbstractSMSChannel` ve
-`AbstractPushChannel` sınıfları genişletme noktalarıdır. İsteğe bağlı kütüphane eş
-bağımlılıkları (peer dependencies) SendGrid, SES, Twilio, FCM veya APNS için
-sağlayıcıları kurmaz. Özel bir kanal kendi aktarım başlatmasını, hatalarını ve
-kapatma işlemlerini üstlenmelidir; yalnızca kayıt işlemi kalıcı bir yeniden deneme
-işlemi (transaction) sağlamaz.
+`AbstractPushChannel` birer genişletme noktasıdır. İsteğe bağlı kütüphane eş
+bağımlılıkları SendGrid, SES, Twilio, FCM veya APNS için sağlayıcı kurmaz. Özel
+bir kanal kendi taşıma başlatma, hata yönetimi ve kapatma süreçlerinden sorumlu
+olmalıdır; yalnızca kayıt işlemi kalıcı bir yeniden deneme işlemi sağlamaz.
 
-## Modüller arası bağlantı notları {#cross-module-wiring-notes}
+## Modüller arası bağlama notları {#cross-module-wiring-notes}
 
 | Konu | Asıl sorumlu |
 | --- | --- |
-| Tercihler ve hız kontrolleri | `NotificationsService.send` yolu; olay worker'ı uygulama portları kendi politikalarına ihtiyaç duyar |
-| Şablon işleme (Rendering) | Çağıran `TemplateEngine` çağırır; `send` işlenmiş yükü alır |
-| Kanal teslimatı | `send` içinde kayıtlı kanal çağrılır; ertelenmiş işler için ayrı tüketici/giden kutusu gerekir |
-| Worker başlatma/durdurma | Barındırıcı, çağıranın sahip olduğu bir Redis istemcisi ile açık yöntemleri çağırır |
-| Sağlık (Health) | `NOTIFICATIONS_HEALTH` token'ını çözümleyin ve HealthService'e açıkça kaydedin |
-| Yaşam döngüsü konuları | İsteğe bağlı `titan-events`; Rotif aktarım konularından ayrıdır |
-| Yeniden deneme ve DLQ | Aktarıma özgüdür; olay worker'ı, Rotif DLQ politikasını paylaşmak yerine `maxDeliveries` sonrasında bozuk (poison) mesajları onaylar |
-| Zamanlama | Aktarım yayınını geciktirir; `send` içindeki yerel kanallar yine de hemen çalışır |
+| Tercihler ve hız kontrolleri | `NotificationsService.send` yolu; olay worker'ı uygulama portlarının kendi politikalarına ihtiyacı vardır |
+| İşleme (Rendering) | Çağıran taraf `TemplateEngine` çağırır; `send` işlenmiş yükü alır |
+| Kanal teslimatı | Kayıtlı kanal `send` içinde çağrılır; ertelenmiş işler için ayrı tüketici/outbox gerekir |
+| Worker başlatma/durdurma | Ana uygulama, çağıran tarafa ait bir Redis istemcisi ile açık metotları çağırır |
+| Sağlık | `NOTIFICATIONS_HEALTH` token'ını çözümleyin ve HealthService'e açıkça kaydedin |
+| Yaşam döngüsü konuları | İsteğe bağlı `titan-events`; Rotif taşıma konularından farklıdır |
+| Yeniden deneme ve DLQ | Taşıma katmanına özgüdür; olay worker'ı Rotif DLQ politikasını paylaşmak yerine `maxDeliveries` sonrasında zehirli mesajları onaylar |
+| Zamanlama | `RotifTransport`, `scheduledDelivery` aracılığıyla tam dağıtımı (yerel kanallar dahil) erteler; `scheduledDelivery` desteği olmayan taşımalar yerel kanallar yapılandırıldığında gelecek zamanlı gönderimleri reddeder |
 
 ## Üretim kontrol listesi {#production-checklist}
 
-- Tek bir mesaj sözleşmesi seçin ve üretici, yönlendirme, tüketici ve nihai sonucu izleyin.
-- Önceden var olan desen kayıtlarının eksik kurulumu gizlememesi için boş bir Redis örneği ile test edin.
-- Tam kanal kimliklerini ve gerekli somut gerçeklemeleri kaydedin.
-- Tercih politikasını ve kalıcı yeniden denemeleri teslimatı fiilen gerçekleştiren katmanda tutun.
+- Tek bir mesaj sözleşmesi seçin ve üretici, yönlendirme, tüketici ve nihai sonucu uçtan uca izleyin.
+- Önceden var olan desen kayıtlarının eksik kurulumu gizleyememesi için boş bir Redis örneğiyle test edin.
+- Tam kanal kimliklerini ve gerekli somut uygulamaları kaydedin.
+- Tercih politikasını ve kalıcı yeniden denemeleri gerçekten teslimatı gerçekleştiren katmanda tutun.
 - Seçilen yol için saklama (retention) süresini ayarlayın: olay worker'ı varsayılanları genel Rotif/DLQ ayarlarından farklıdır.
-- Bekleyen, başarısız ve kabul edilen sonuçları ayrı ayrı gözlemleyin; aracı (broker) kabulünü gelen kutusu teslimatı olarak adlandırmayın.
-- Bağımlılıkları kapatmadan önce kabulü durdurun ve bekleyen işleri hesaba katın.
+- Bekleyen, başarısız ve kabul edilen sonuçları ayrı ayrı gözlemleyin; aracı kabulünü gelen kutusuna teslimat olarak adlandırmayın.
+- Bağımlılıkları kapatmadan önce yeni kabulü durdurun ve bekleyen işleri hesaba katın.
 
 ## Ayrıca bakınız {#see-also}
 
-- [`titan-notifications`](../modules/notifications.mdx) — tam referans
+- [`titan-notifications`](../modules/notifications.mdx) — tam başvuru kılavuzu
 - [`titan-events`](../modules/events.mdx) — üreticinin yaydığı süreç içi olaylar
 - [`titan-ratelimit`](../modules/ratelimit.mdx) — alternatif hız sınırı altyapısı
-- [`titan-redis`](../modules/redis.mdx) — Rotif aktarımı bunun üzerinde çalışır
+- [`titan-redis`](../modules/redis.mdx) — Rotif taşıma katmanı bunun üzerinde çalışır

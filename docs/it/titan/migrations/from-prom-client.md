@@ -6,12 +6,12 @@ title: "Da prom-client"
 description: "Sostituire prom-client con titan-metrics."
 locale: "it"
 canonicalId: "titan/migrations/from-prom-client"
-canonicalSha256: "2badd730beea2436"
+canonicalSha256: "db60f09de1f44c62"
 ---
 
 # Da prom-client {#from-prom-client}
 
-Questa guida è rivolta alle applicazioni che utilizzano già `prom-client` e desiderano adottare la strumentazione in-process e lo storage di serie temporali di Titan. `titan-metrics` dispone di un proprio registry; non è un wrapper attorno a `prom-client` né un'implementazione drop-in della sua API. L'esposizione testuale è opzionale. Verifica i nomi delle metriche, le unità di misura, i limiti dei bucket, le etichette e la semantica dei contatori prima di modificare una dashboard esistente.
+Questa guida è pensata per le applicazioni che utilizzano già `prom-client` e vogliono adottare la strumentazione in-process e l'archiviazione delle serie temporali di Titan. `titan-metrics` dispone di un proprio registry; non è un wrapper intorno a `prom-client` né un'implementazione drop-in della sua API. L'esposizione testuale è opzionale. Verifica i nomi delle metriche, le unità di misura, i limiti dei bucket, le etichette e la semantica dei contatori prima di modificare una dashboard esistente.
 
 ## Panoramica rapida {#at-a-glance}
 
@@ -22,15 +22,15 @@ Questa guida è rivolta alle applicazioni che utilizzano già `prom-client` e de
 | `new Gauge(...)`                          | `metrics.recordTyped('gauge', name, labels, v)` |
 | `new Histogram({ buckets })`              | `metrics.recordTyped('histogram', name, labels, v)` |
 | `register.metrics()`                      | `metrics.getPrometheusText()`                  |
-| `collectDefaultMetrics()`                 | `collection: { process: true }` (set di metriche diverso) |
-| Registry personalizzato per app           | Collector `appName`; etichette `app` esplicite sui campioni personalizzati |
+| `collectDefaultMetrics()`                 | `collection: { process: true }` (set di metriche differente) |
+| Registry personalizzato per app           | `appName` del collector; etichette `app` esplicite sui campioni personalizzati |
 | (nessuno storage integrato)               | In memoria per impostazione predefinita; adattatore SQL + connessione + schema per la persistenza |
 | (pulizia manuale)                         | `retention: { maxAge: '7d' }` (automatica)     |
 | (rotta di esposizione manuale)            | Rotta HTTP dell'applicazione; Netron RPC è un protocollo diverso |
 
-## Un esempio concreto affiancato {#a-side-by-side-concrete-example}
+## Un esempio concreto fianco a fianco {#a-side-by-side-concrete-example}
 
-Supponi di strumentare attualmente un handler HTTP in questo modo:
+Supponiamo che al momento tu stia strumentando un handler HTTP in questo modo:
 
 ```typescript
 // prom-client
@@ -69,7 +69,7 @@ app.get('/metrics', async (_req, res) => {
 });
 ```
 
-L'esempio Titan registra un contatore esplicito. Per misurare i tempi di esecuzione dei metodi, usa `recordTyped('histogram', ...)` attorno all'operazione di cui ti serve la durata:
+L'esempio Titan registra un contatore esplicito. Per misurare i tempi dei metodi, usa `recordTyped('histogram', ...)` attorno all'operazione di cui ti serve conoscere la durata:
 
 ```typescript
 // titan-metrics
@@ -108,10 +108,10 @@ class AppModule {}
 ```
 
 :::note
-`@Metrics()` registra le metriche solo dopo che l'istanza è stata collegata al `MetricsService` tramite `attachMetricsService(instance, service)` — `forRoot()` non lo fa automaticamente. Il percorso imperativo `recordTyped` (utilizzando il servizio iniettato) funziona senza alcuna configurazione aggiuntiva.
+`@Metrics()` registra solo dopo che l'istanza è stata collegata a `MetricsService` tramite `attachMetricsService(instance, service)` — `forRoot()` non lo fa automaticamente. Il percorso imperativo `recordTyped` (usando il servizio iniettato) funziona senza alcuna configurazione aggiuntiva.
 :::
 
-Se hai bisogno del testo Prometheus grezzo:
+Se ti serve il testo Prometheus grezzo:
 
 ```typescript
 const text = await metrics.getPrometheusText();
@@ -138,7 +138,7 @@ TitanMetricsModule.forRoot({
 })
 ```
 
-`collection.process: true` sostituisce `collectDefaultMetrics()` — RSS, heap, CPU, uptime. (Il lag dell'event loop non è integrato; registra un gauge autonomamente se ne hai bisogno.)
+`collection.process: true` sostituisce `collectDefaultMetrics()` — RSS, heap, CPU, uptime. (Il lag dell'event loop non è integrato; registra manualmente un gauge se ti serve.)
 
 ### 3. Migra una metrica alla volta {#3-migrate-one-metric-at-a-time}
 
@@ -180,7 +180,7 @@ app.get('/metrics', async (_req, res) => {
 
 ### 5. Rimuovi `prom-client` {#5-drop-prom-client}
 
-Una volta eliminati tutti i `Counter` / `Gauge` / `Histogram`:
+Una volta rimosso ogni `Counter` / `Gauge` / `Histogram`:
 
 ```bash
 pnpm remove prom-client
@@ -188,17 +188,17 @@ pnpm remove prom-client
 
 ## Convenzioni di denominazione {#naming-conventions}
 
-`prom-client` usa lo stile `snake_case`. **`titan-metrics` non normalizza i nomi delle metriche** — `getPrometheusText()` emette il nome esattamente come lo hai registrato. I nomi delle metriche Prometheus possono contenere solo `[a-zA-Z0-9_:]`, quindi un nome con punti come `users.created.total` verrebbe emesso così com'è e produrrebbe un'esposizione **non valida**.
+`prom-client` usa `snake_case`. **`titan-metrics` non normalizza i nomi delle metriche** — `getPrometheusText()` emette il nome esattamente come lo hai registrato. I nomi delle metriche Prometheus possono contenere solo `[a-zA-Z0-9_:]`, quindi un nome con punti come `users.created.total` verrebbe emesso così com'è e produrrebbe un'esposizione **non valida**.
 
 Usa `snake_case` nel punto di chiamata:
 
-| Cosa registri            | Esposizione Prometheus      |
+| Cosa registri             | Esposizione Prometheus      |
 | ------------------------ | --------------------------- |
 | `users_created_total`    | `users_created_total`       |
 | `http_request_duration`  | `http_request_duration`     |
 | `orders_processed_total` | `orders_processed_total`    |
 
-I collector integrati seguono già questa convenzione (`rpc_requests_total`, `heap_used_bytes`, …); rispettala affinché lo scraping delle tue metriche personalizzate funzioni correttamente.
+I collector integrati seguono già questa convenzione (`rpc_requests_total`, `heap_used_bytes`, …); seguila anche tu così le tue metriche personalizzate verranno raccolte correttamente.
 
 ## Etichette {#labels}
 
@@ -211,9 +211,9 @@ Stesso consiglio di `prom-client`: mantieni bassa la cardinalità delle etichett
 
 ## Istogrammi {#histograms}
 
-`prom-client` consente di impostare i bucket per singolo istogramma. `titan-metrics` applica invece un unico set di bucket **a livello di registry**: `recordTyped('histogram', …)` registra i dati rispetto ai bucket configurati nel registry (un set predefinito, a meno che il registry non venga costruito con un array `buckets` personalizzato) — non esiste un argomento bucket per singola chiamata.
+`prom-client` ti permette di impostare i bucket per singolo istogramma. `titan-metrics` applica invece un unico set di bucket **a livello di registry**: `recordTyped('histogram', …)` registra i valori rispetto ai bucket configurati nel registry (un set predefinito, a meno che il registry non venga costruito con un array `buckets` personalizzato) — non è previsto un argomento bucket per singola chiamata.
 
-Di solito da cinque a dieci bucket sono sufficienti. Ogni bucket è una serie temporale separata, quindi un numero eccessivo di bucket ha un costo reale.
+Da cinque a dieci bucket è di solito la scelta giusta. Ogni bucket è una serie temporale distinta, quindi usare troppi bucket ha un costo reale.
 
 ## Metriche predefinite {#default-metrics}
 
@@ -221,11 +221,11 @@ Di solito da cinque a dieci bucket sono sufficienti. Ogni bucket è una serie te
 | ------------------------------ | ------------------------------------------ |
 | `collectDefaultMetrics()`      | `collection: { process: true }`            |
 | `collectDefaultMetrics({ register })` | (il registry è gestito dal modulo; nulla da passare) |
-| heap / RSS / CPU / uptime      | Inclusi tramite `collection.process`; campionamento a `collection.interval` (predefinito 5s). Il lag dell'event loop, GC e FD non sono integrati. |
+| heap / RSS / CPU / uptime      | Inclusi tramite `collection.process`; campionamento a `collection.interval` (predefinito 5s). Lag dell'event loop / GC / FD non sono integrati. |
 
 ## Persistenza — ciò che `prom-client` non fa {#persistence--the-bit-prom-client-doesnt-do}
 
-`titan-metrics` esegue il flush dei campioni verso il backend di storage con una cadenza fissa di 5s. Questo abilita le query dall'interno della tua app:
+`titan-metrics` esegue il flush dei campioni verso il backend di storage con una cadenza configurabile tramite `storage.flushInterval` (predefinito `5_000` ms). Questo abilita le query dall'interno della tua app:
 
 ```typescript
 const series = await metrics.querySeries({
@@ -239,16 +239,16 @@ const series = await metrics.querySeries({
 Casi d'uso:
 
 - **Console operatore** senza Prometheus.
-- **Logica di auto-degradazione** che legge le proprie metriche.
-- **Cronologia SQL condivisa** fornendo un `PostgresMetricsStorage` con una connessione Kysely e uno schema di proprietà dell'applicazione. `storage.type` non è un URL né un'impostazione automatica di replica del fleet.
+- **Logica di autodegradazione** che legge le proprie metriche.
+- **Cronologia SQL condivisa** fornendo un `PostgresMetricsStorage` con una connessione Kysely e uno schema di proprietà dell'applicazione. `storage.type` non è un URL né un'impostazione automatica di replica della flotta.
 
-Il backend `'memory'` è limitato e volatile. Consuma comunque CPU e memoria; il limite del suo ring buffer non vincola la cardinalità delle etichette del registry indipendente.
+Il backend `'memory'` è limitato e volatile. Consuma comunque CPU e memoria; il limite del suo ring non vincola la cardinalità delle etichette del registry indipendente.
 
 ## Cosa cambia {#whats-different}
 
 - **Registry e cronologia separati.** La DI fornisce un servizio per il modulo; i chiamanti possono anche costruire istanze `MetricsRegistry` indipendenti. `appName` non crea un namespace del registry né rietichetta i campioni personalizzati.
-- **`recordTyped` invece di builder tipizzati.** Meno verboso, meno oggetti pre-dichiarati, ma si perde la garanzia a compile-time che il set di etichette corrisponda alla dichiarazione.
-- **Il decoratore `@Metrics()`** strumenta automaticamente un metodo Netron con il set fisso `rpc_requests_total` / `rpc_request_duration_seconds` / `rpc_errors_total`. Accetta solo una stringa opzionale per l'etichetta del metodo e richiede `attachMetricsService`. Scrive solo metriche del registry, non nella cronologia. `collection.rpc: true` non installa questo decoratore né alcun middleware.
+- **`recordTyped` invece di builder tipizzati.** Meno verboso, meno oggetti pre-dichiarati, ma si perde la garanzia a tempo di compilazione che il set di etichette corrisponda alla dichiarazione.
+- **Il decoratore `@Metrics()`** strumenta automaticamente un metodo Netron con il set fisso `rpc_requests_total` / `rpc_request_duration_seconds` / `rpc_errors_total`. Accetta solo una stringa opzionale per l'etichetta del metodo e richiede `attachMetricsService`. Scrive solo le metriche del registry, non nella cronologia. `collection.rpc: true` non installa questo decoratore né il middleware.
 
 ## Vedi anche {#see-also}
 

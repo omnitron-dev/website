@@ -3,22 +3,22 @@ sidebar_position: 7
 id: "ja/titan/recipes/webhook-receiver"
 slug: "/ja/docs/titan/recipes/webhook-receiver"
 title: "Webhook レシーバー"
-description: "署名の検証、べき等性の強制、ハンドラーへのルーティング、不安定なダウンストリーム処理の分離を行います。"
+description: "署名の検証、冪等性の適用、ハンドラーへのルーティング、および不安定なダウンストリーム処理の分離を行います。"
 locale: "ja"
 canonicalId: "titan/recipes/webhook-receiver"
-canonicalSha256: "db3468cde0984ad8"
+canonicalSha256: "7c87c629cddece03"
 ---
 
 # Webhook レシーバー {#webhook-receiver}
 
-サードパーティ（Stripe、GitHub、決済代行サービスなど）からの Webhook の受信は単純に見えますが、本番環境で問題になりやすい微妙な要件があります。署名、リプレイ攻撃の防止、べき等性、そして低速なダウンストリーム処理と応答（ACK）ウィンドウの分離です。
+サードパーティ（Stripe、GitHub、決済プロバイダーなど）からの Webhook 受信は一見単純に思えますが、署名検証、リプレイ保護、冪等性、そして時間のかかるダウンストリーム処理を確認応答（ACK）ウィンドウから分離することなど、本番環境で問題になりやすい繊細な要件が存在します。
 
-## 全体像 {#shape}
+## 基本構成 {#shape}
 
 - **署名検証。** 想定された送信元によって署名されていないリクエストはすべて拒否します（通常は共有シークレットを用いた HMAC を使用します）。
-- **べき等性。** Webhook 送信元はタイムアウト時にリトライを行います。各イベント ID は最大でも 1 回のみ処理されるようにします。
-- **高速な 2xx レスポンス。** 送信元は遅延した応答（ACK）を失敗とみなしてリトライします。迅速に応答を返し、処理は非同期で行います。
-- **失敗時のデッドレター化。** 失敗したイベントを失わないよう、調査および手動リトライのためにどこかに永続化します。
+- **冪等性。** Webhook 送信元はタイムアウト時にリトライを行います。各イベント ID は最大でも 1 回のみ処理されるようにします。
+- **高速な 2xx レスポンス。** 送信元は確認応答（ACK）の遅延を失敗とみなし、リトライを実行します。確認応答は迅速に返し、処理は非同期で行います。
+- **失敗時のデッドレター化。** 失敗したイベントを失わないよう、調査や手動リトライができる場所に永続化します。
 
 ## アーキテクチャ {#architecture}
 
@@ -71,7 +71,7 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-## ハンドラー — 検証、重複排除、エンキュー {#handler--verify-deduplicate-enqueue}
+## ハンドラー — 検証・重複排除・キュー投入 {#handler--verify-deduplicate-enqueue}
 
 ```typescript
 import { Service, Inject } from '@omnitron-dev/titan';
@@ -128,7 +128,7 @@ class WebhooksService {
     const key = `webhook:seen:${eventId}`;
     const wasSet = await this.redis.set(key, '1', 'EX', DEDUP_TTL_S, 'NX');
     if (wasSet === null) {
-      this.logger.info('webhook duplicate', { eventId, eventType });
+      this.logger.info({ eventId, eventType }, 'webhook duplicate');
       return { status: 'duplicate' };          // 200 — already processed
     }
 
@@ -140,60 +140,62 @@ class WebhooksService {
 }
 ```
 
-> **JSON パースの前に、必ず生の（RAW）ボディで検証してください。** JSON のシリアライズはバイト単位で安定しているわけではありません。`JSON.parse → JSON.stringify` の往復変換だけでも 1 バイト変化し、HMAC が破損する可能性があります。
+> JSON のパースを行う前に、**必ず生の（RAW）ボディに対して検証してください**。JSON のシリアライズはバイト単位で安定しているわけではなく、`JSON.parse → JSON.stringify` の往復処理だけでも 1 バイト変化して HMAC 検証が失敗する可能性があります。
 
 ## ハンドラー — 非同期処理 {#handler--async-processing}
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
 import { OnEvent } from '@omnitron-dev/titan-events';
 import { Retry } from '@omnitron-dev/titan/decorators';
 
 @Injectable()
 class StripePaymentHandler {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
   @OnEvent({ event: 'webhook.charge.succeeded', async: true })
   @Retry({ attempts: 3, delay: 500 })
   async onChargeSucceeded(payload: { eventId: string; body: any }) {
     try {
       await this.applyPayment(payload.body);
     } catch (e) {
-      // Failure persisted to DLQ by the metrics + logger combo
-      this.logger.error('payment processing failed', { eventId: payload.eventId, error: e });
+      this.logger.error({ eventId: payload.eventId, error: e }, 'payment processing failed');
       throw e;
     }
   }
 }
 ```
 
-## モジュール間の連携に関する注意点 {#cross-module-wiring-notes}
+## モジュール間連携の注意点 {#cross-module-wiring-notes}
 
-| 考慮事項 | 連携の詳細 |
+| 観点 | 連携の詳細 |
 | --- | --- |
-| 生のボディに対する署名 | JSON パースの*前*にリクエストの生のボディを読み取ります（`@Validate({ input: schema })` はデシリアライズ後に実行されます） |
-| 重複排除キーの TTL | 送信元の最大リトライ期間と一致させるか、それ以上に設定します（例：Stripe = 3 日、GitHub = 8 時間） |
-| 送信元ごとのレート制限 | 送信元 ID を含むキーを使用します。そうしないと、1 つの送信元がすべての送信元のバケットを飽和させてしまいます |
-| 書き込みにおけるべき等性 | ダウンストリームハンドラーもべき等である必要があります（重複排除を行っても Webhook は at-least-once になります） |
-| イベントバスとキューの使い分け | 単一 Pod の場合はインプロセスの `EventsService` で十分です。複数 Pod の場合は Rotif 上の [`titan-notifications`](../modules/notifications.mdx) を使用します |
-| DLQ | `titan-notifications` のワーカーモードを使用している場合、失敗した配信は自動的に Rotif DLQ へルーティングされます |
-| イベント種別ごとのメトリクス | `metrics.recordTyped('counter', 'webhook.received.total', { type: eventType, status }, 1)` |
+| 生ボディに対する署名検証 | JSON パースの*前*に生の（raw）リクエストボディを読み取ります — `@Validate({ input: schema })` はデシリアライズ後に実行されます |
+| 重複排除キーの TTL | 送信元の最大リトライ期間以上に設定します（例: Stripe = 3 日、GitHub = 8 時間） |
+| 送信元ごとのレート制限 | 送信元 ID を含むキーを使用します — そうしないと、1 つの送信元がすべての送信元のバケットを使い切ってしまいます |
+| 書き込みの冪等性 | ダウンストリームのハンドラーも冪等である必要があります — 重複排除を行っても Webhook は少なくとも 1 回（at-least-once）配信されます |
+| イベントバス vs キュー | 単一 Pod 構成ではインプロセスの `EventsService` で十分です。複数 Pod 構成では Rotif 上の [`titan-notifications`](../modules/notifications.mdx) を使用してください |
+| DLQ | `titan-notifications` のワーカーモードでは、`NotificationWorkerService` が `maxDeliveries` 超過後にポイズンメッセージを ACK して破棄します（自動的な Rotif DLQ ルーティングはありません） |
+| イベントタイプごとのメトリクス | `metrics.recordTyped('counter', 'webhook_received_total', { type: eventType, status }, 1)` |
 
-## 本番環境チェックリスト {#production-checklist}
+## 本番環境向けチェックリスト {#production-checklist}
 
-- [ ] JSON パース前に**生のボディ**を取得している（HMAC に必須）
-- [ ] **定数時間の署名比較**（`timingSafeEqual`）を使用している（シークレットに対して `===` を決して使わない）
-- [ ] **重複排除 TTL** ≥ 送信元の最大リトライ期間
-- [ ] **重複排除に `SET NX EX` を使用している**（アトミックな check-and-set）
-- [ ] **高速な応答（ACK）** — 送信元のタイムアウト（通常 5〜10 秒）以内に 2xx を返す
-- [ ] イベントバスまたはキューを介した**非同期処理** — ACK を決してブロックしない
+- [ ] JSON パース前に**生ボディ（raw body）**を取得する — HMAC に必須
+- [ ] **定数時間の署名比較**（`timingSafeEqual`）— シークレットの比較に `===` は絶対に使用しない
+- [ ] **重複排除の TTL** ≥ 送信元の最大リトライ期間
+- [ ] **重複排除に `SET NX EX` を使用** — アトミックな check-and-set
+- [ ] **高速な ACK** — 送信元のタイムアウト（通常 5〜10 秒）以内に 2xx を返す
+- [ ] イベントバスまたはキューによる**非同期処理** — ACK を絶対にブロックしない
 - [ ] 一時的な失敗に対する**ハンドラーの `@Retry`**
-- [ ] **リトライ不可能な失敗に対する DLQ** — 調査および再実行（リプレイ）が可能
-- [ ] 多くのソースから受信する場合は**送信元ごとのレート制限**を設定している
-- [ ] **各ステップでのメトリクス記録**：受信（received）、重複排除（deduplicated）、受理（accepted）、処理完了（processed）、失敗（failed）
+- [ ] **リトライ不可能な失敗向けの DLQ** — 調査および再実行（リプレイ）が可能な構成にする
+- [ ] 多数の送信元から受信する場合は**送信元ごとのレート制限**を設定する
+- [ ] **すべてのステップでのメトリクス計測**: 受信（received）、重複排除（deduplicated）、受理（accepted）、処理完了（processed）、失敗（failed）
 - [ ] **ステージング環境でのリプレイテスト** — 同じイベントを再送信し、重複排除されることを検証する
 
 ## 関連項目 {#see-also}
 
 - [`titan-events`](../modules/events.mdx) — 非同期ディスパッチ
-- [`titan-notifications`](../modules/notifications.mdx) — 複数 Pod 間のキューイング + DLQ
+- [`titan-notifications`](../modules/notifications.mdx) — Pod 間キューイング + DLQ 用
 - [`titan-ratelimit`](../modules/ratelimit.mdx) — 送信元ごとのスロットリング
-- [レジリエンス / リトライ](../resilience/retry.md) — 一時的な失敗のハンドリング
+- [レジリエンス / リトライ](../resilience/retry.md) — 一時的な失敗の処理

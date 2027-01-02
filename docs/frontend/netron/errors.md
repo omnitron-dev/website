@@ -245,7 +245,7 @@ await users
              (error instanceof TitanError && error.code >= 500);
     },
   })
-  .api.findById(id);
+  .findById(id);
 ```
 
 ## Circuit breaker integration {#circuit-breaker-integration}
@@ -268,15 +268,18 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
-await users.retry({ attempts: 3 }).api.findById(id);
+await users.retry({ attempts: 3 }).findById(id);
 ```
 
-The breaker is checked **before each attempt**: while it is open,
-calls fail fast — the `RetryManager` throws a `TitanError` with
+The breaker is checked **before `execute()` begins** (in-flight
+retries check `circuitRevision` to detect if another call tripped
+the breaker): while it is open, calls fail fast — the
+`RetryManager` throws a `TitanError` with
 `code: ErrorCode.SERVICE_UNAVAILABLE` (message `"Circuit breaker
-is open"`) without attempting the request. After `cooldownTime`
-one probe runs; success closes the breaker. There is no
-`CircuitOpenError` class — match on the code.
+is open"`) without attempting the request. After `cooldownTime`,
+the breaker enters `half-open` and closes after
+`successThreshold` consecutive probe successes (default `3`).
+There is no `CircuitOpenError` class — match on the code.
 
 ## Error UI patterns {#error-ui-patterns}
 

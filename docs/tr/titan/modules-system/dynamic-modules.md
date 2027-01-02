@@ -6,18 +6,18 @@ title: "Dinamik Modüller"
 description: "Yapılandırma alan modüller — forRoot, forFeature, asenkron fabrikalar."
 locale: "tr"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # Dinamik Modüller {#dynamic-modules}
 
-Dinamik modül, bir fonksiyon tarafından üretilen bir modüldür. Modülün
-sağlayıcıları (provider) çağıranın sağladığı yapılandırmaya bağlı olduğunda
-bunları kullanın.
+Dinamik modül, bir fonksiyon tarafından üretilen modüldür. Modülün
+sağlayıcıları (providers) çağıran tarafın verdiği yapılandırmaya bağlı
+olduğunda dinamik modülleri kullanın.
 
-## Yapısı {#the-shape}
+## Yapı {#the-shape}
 
-Dinamik bir modül bir `DynamicModule` tanımlayıcısı döndürür:
+Bir dinamik modül, `DynamicModule` tanımlayıcısı döndürür:
 
 ```typescript
 import { type DynamicModule, Module } from '@omnitron-dev/titan';
@@ -39,22 +39,24 @@ export class CacheModule {
 ```
 
 `DynamicModule` bir çalışma zamanı değeridir; sınıf üzerindeki statik
-`@Module({})` dekoratörü yalnızca sınıfın bir modül olarak tanınması için
-oradadır.
+`@Module({})` dekoratörü yalnızca sınıfın bir modül olarak tanınması
+için oradadır.
 
-## `forRoot` ve `forFeature` karşılaştırması {#forroot-vs-forfeature}
+## `forRoot` ve `forFeature` {#forroot-vs-forfeature}
 
-Yaygın olarak izlenen bir konvansiyon:
+Yaygın olarak izlenen bir uzlaşı:
 
-- **`forRoot(options)`** — uygulama başına bir kez, kök modülde çağrılır.
-  Modülü global olarak yapılandırır.
-- **`forFeature(options)`** — birden çok kez çağrılır. İçe aktaran modülün
-  kapsamına alınmış, özelliğe özgü bir dilim döndürür.
+- **`forRoot(options)`** — uygulama başına bir kez, kök modülde
+  çağrılır. Modülü global olarak yapılandırır.
+- **`forFeature(options)`** — birden fazla kez çağrılır. İçe aktaran
+  modül kapsamıyla sınırlandırılmış, özelliğe özgü bir dilim döndürür.
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -64,20 +66,21 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-Her dinamik modülün ikisine de ihtiyacı yoktur. Çoğu durumda tek başına
-`forRoot` yeterlidir.
+Her dinamik modülün ikisine birden ihtiyacı yoktur. Çoğu durum için
+yalnızca `forRoot` yeterlidir.
 
 ## Asenkron dinamik modüller — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Yapılandırmanın kendisi asenkron kaynaklardan (uzak bir yapılandırma servisi,
-bir gizli bilgi yöneticisi, ortama özgü bir dosya) geldiğinde kullanın:
+Yapılandırmanın kendisi asenkron kaynaklardan (uzak bir yapılandırma
+servisi, bir gizli anahtar yöneticisi, ortama özgü bir dosya)
+geldiğinde kullanın:
 
 ```typescript
 @Module({})
@@ -100,7 +103,7 @@ export class CacheModule {
 }
 ```
 
-Çağıran tarafı:
+Çağıran taraf:
 
 ```typescript
 @Module({
@@ -118,13 +121,13 @@ export class CacheModule {
 export class AppModule {}
 ```
 
-`useFactory`, önyükleme (bootstrap) sırasında çözümlenmiş `inject`
-bağımlılıklarıyla bir kez çağrılır. Döndürdüğü her neyse `CACHE_OPTIONS`
-token'ına bağlanan değer olur.
+`useFactory`, önyükleme sırasında çözümlenen `inject` bağımlılıklarıyla
+bir kez çağrılır. Döndürdüğü değer ne olursa olsun `CACHE_OPTIONS`
+token'ına bağlanan değer haline gelir.
 
 ## Global modüller {#global-modules}
 
-Bir `DynamicModule` üzerinde `global: true` ayarlamak, dışa aktarımlarını
+Bir `DynamicModule` üzerinde `global: true` ayarlamak, dışa aktardıklarını
 `imports` gerektirmeden uygulamadaki her modül için görünür kılar:
 
 ```typescript
@@ -137,32 +140,40 @@ return {
 ```
 
 Ölçülü kullanın — global modüller framework altyapısı içindir
-(`ConfigModule`, `LoggerModule`). Alan (domain) modülleri açık `imports`
-gerektirmelidir.
+(`ConfigModule`, `LoggerModule`). Alan (domain) modülleri açık
+içe aktarmalar gerektirmelidir.
 
 ## `forRoot` çağrıları arasında seçenekleri birleştirme {#composing-options-across-forroot-calls}
 
-Bazı modüller birleştirmeye (ör. birden çok JWT sırrı, birden çok veritabanı
-bağlantısı) ihtiyaç duyar. Örüntü şudur: bir kez `forRoot`, birçok kez
-`forFeature`:
+Bazı modüller adlandırılmış kaynakları `forRoot` içinde birlikte bildirir
+ve özellik dilimlerini `forFeature` içinde bağlar. `DatabaseModule` için
+birden fazla adlandırılmış bağlantı `forRoot({ connections })` içinde
+bildirilir (desteklenen diyalektler `'postgres'`, `'mysql'` ve `'sqlite'`
+şeklindedir), `forFeature([...])` ise `@Repository` sınıflarını bu
+bağlantılara kaydeder:
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
-Uygulama genellikle:
+Uygulama genellikle şu şekilde çalışır:
 
-- `forRoot`, *varsayılan* bağlantıyı ve bağlantı kayıt defterini (registry)
-  kaydeder.
-- `forFeature`, kayıt defterine *ek* bir bağlantı kaydeder ve bunu kullanan,
-  özelliğe özgü kapsamlı bir servis sunar.
+- `forRoot`, bağlantı kayıt defterine *varsayılan* bağlantıyı (ve
+  adlandırılmış tüm bağlantıları) kaydeder.
+- `forFeature`, kayıt defterine *ek* bir bağlantı kaydeder ve bunu
+  kullanan özellik kapsamlı bir servis sunar.
 
-## Dinamik bir modül yazma {#authoring-a-dynamic-module}
+## Dinamik modül yazma {#authoring-a-dynamic-module}
 
-Kurallı (canonical) bir şablon:
+Kanonik bir şablon:
 
 ```typescript
 import { Module, type DynamicModule } from '@omnitron-dev/titan';
@@ -220,26 +231,27 @@ export class MyService {
 }
 ```
 
-Bu şablon ölçeklenir: `@omnitron-dev/titan-*` içindeki her ekosistem modülü
-aynı iskeletten oluşturulur.
+Bu şablon iyi ölçeklenir: `@omnitron-dev/titan-*` içindeki her ekosistem
+modülü aynı iskelet üzerine kuruludur.
 
-> **Tür güvenli sağlayıcı ve modül yardımcıları:** `@omnitron-dev/titan/nexus`
-> ayrıca manuel basmakalıp kod olmadan güçlü tiplenmiş sağlayıcı dizileri ve
+> **Tip güvenli sağlayıcı ve modül yardımcıları:** `@omnitron-dev/titan/nexus`
+> ayrıca manuel tekrar eden kodlar olmadan güçlü tipli sağlayıcı dizileri ve
 > dinamik modüller oluşturmak için `defineFactory`, `defineClass`, `defineValue`,
 > `defineExisting`, `defineProviders`, `createAsyncOptionsProvider`,
-> `createServiceProvider`, `createAliasProvider` ve `ModuleBuilder` / `moduleBuilder`
-> yardımcılarını da dışa aktarır.
+> `createServiceProvider`, `createAliasProvider` ve `ModuleBuilder` /
+> `moduleBuilder` yardımcılarını dışa aktarır.
 
-## Anti-örüntüler {#anti-patterns}
+## Kaçınılması gereken kalıplar {#anti-patterns}
 
 - **Modül düzeyindeki sabitlerde yapılandırma.** Modülünüz dosya yükleme
-  zamanında `process.env.X` okuyorsa, dinamik modüllerin size sağladığı
-  yapılandırılabilirliği kaybetmişsiniz demektir. Yapılandırmayı `forRoot` içinde
-  (çağıranın geçersiz kılabilmesi için) veya `ConfigService` üzerinden okuyun.
+  sırasında `process.env.X` okuyorsa, dinamik modüllerin size sunduğu
+  yapılandırılabilirliği kaybetmişsiniz demektir. Yapılandırmayı
+  `forRoot` içinde (böylece çağıran taraf geçersiz kılabilir) veya
+  `ConfigService` üzerinden okuyun.
 - **`forRoot` sonrasında seçenekleri mutasyona uğratma.** Seçenekler bir
-  `useValue` sağlayıcısına dönüşür; kayıt zamanında dondurulurlar. Yapılandırmayı
-  değiştirmek için [Yapılandırma](../configuration/overview.md) modülünün sıcak
-  yeniden yükleme (hot-reload) özelliğini kullanın.
-- **`forRoot` ve `forFeature` semantiklerini karıştırma.** Modülünüzün özellik
-  kapsamlı yapılandırmaya ihtiyacı yoksa, bir `forFeature` uydurmayın — hiçbir
-  fayda sağlamadan API yüzeyini büyütür.
+  `useValue` sağlayıcısına dönüşür; kayıt anında dondurulurlar.
+  Yapılandırmayı değiştirmek için [Yapılandırma](../configuration/overview.md)
+  modülünün çalışırken yeniden yükleme (hot-reload) özelliğini kullanın.
+- **`forRoot` ve `forFeature` semantiğini karıştırma.** Modülünüzün
+  özellik kapsamlı yapılandırmaya ihtiyacı yoksa, yapay bir `forFeature`
+  icat etmeyin — hiçbir fayda sağlamadan API yüzeyini genişletir.

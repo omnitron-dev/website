@@ -3,15 +3,15 @@ sidebar_position: 3
 id: "pl/titan/configuration/validation"
 slug: "/pl/docs/titan/configuration/validation"
 title: "Walidacja konfiguracji"
-description: "Konfiguracja weryfikowana schematem — awaria przy starcie zamiast o 3 w nocy."
+description: "Konfiguracja sprawdzana schematem — błąd przy starcie, nie o 3 w nocy."
 locale: "pl"
 canonicalId: "titan/configuration/validation"
-canonicalSha256: "f3e5405c5cfb8e15"
+canonicalSha256: "fe27845eded521eb"
 ---
 
 # Walidacja konfiguracji {#configuration-validation}
 
-Typowany schemat konfiguracji to najtańszy sposób na poprawę niezawodności. Błędna konfiguracja powoduje awarię przy starcie zamiast błędu w czasie działania po wielu godzinach.
+Typowany schemat dla Twojej konfiguracji to najtańszy sposób na zwiększenie niezawodności. Błędna konfiguracja kończy się nieudanym uruchomieniem aplikacji zamiast awarią w czasie działania kilka godzin później.
 
 ## Definiowanie schematu {#defining-a-schema}
 
@@ -42,12 +42,12 @@ export type AppConfig = z.infer<typeof AppConfigSchema>;
 
 :::warning{title=".default({}) na zagnieżdżonym obiekcie pomija wewnętrzne wartości domyślne"}
 
-W Zod 4 `.default(v)` jest wartością domyślną **wyjścia**: gdy klucza brakuje, `v` jest zwracane bez zmian i bez parsowania. Zatem `z.object({ tier: …default('memory') }).default({})` zwraca `{}` — wewnętrzne wartości domyślne nigdy nie są uruchamiane, a `config.cache.tier` ma wartość `undefined`, mimo że schemat wygląda tak, jakby nie mogło do tego dojść. TypeScript odrzuca taki zapis (wartość domyślna musi spełniać typ wyjściowy) i nie warto tego omijać rzutowaniem.
+W zod 4 `.default(v)` jest wartością domyślną **wyjścia**: gdy klucz jest nieobecny, `v` jest zwracane tak jak jest, bez parsowania. Zatem `z.object({ tier: …default('memory') }).default({})` zwraca `{}` — wewnętrzne wartości domyślne nigdy się nie wykonują, a `config.cache.tier` ma wartość `undefined`, mimo że schemat sprawia wrażenie, jakby nie mogło tak być. TypeScript to odrzuca (wartość domyślna musi spełniać typ wyjściowy), czego nie warto obchodzić rzutowaniem typów.
 
-`.prefault({})` to wartość domyślna **wejścia**: wartość jest parsowana, więc wewnętrzne wartości domyślne zostają zastosowane i otrzymujesz `{ tier: 'memory', ttlMs: 60000 }`. Pełne wypisanie obiektu — `.default({ tier: 'memory', ttlMs: 60_000 })` — również działa, ale wymaga podania każdej wartości domyślnej dwukrotnie.
+`.prefault({})` jest wartością domyślną **wejścia**: wartość jest parsowana, więc wewnętrzne wartości domyślne mają zastosowanie i otrzymujesz `{ tier: 'memory', ttlMs: 60000 }`. Rozpisanie obiektu w całości — `.default({ tier: 'memory', ttlMs: 60_000 })` — również działa, kosztem dwukrotnego zapisania każdej wartości domyślnej.
 :::
 
-Podłącz go. **Opcja `validateOnStartup` jest wymagana** — nie ma wartości domyślnej, więc sam schemat nie jest przez nic parsowany, a nieprawidłowa konfiguracja załaduje się po cichu:
+Podłącz go. **`validateOnStartup` jest wymagane** — nie ma wartości domyślnej, więc sam schemat nie jest przez nic parsowany, a nieprawidłowa konfiguracja ładuje się po cichu:
 
 ```typescript
 ConfigModule.forRoot({
@@ -59,12 +59,12 @@ ConfigModule.forRoot({
 
 ## Co dzieje się przy starcie {#what-happens-at-boot}
 
-1. Źródła są ładowane i scalane w obiekt kandydującej konfiguracji.
-2. Gdy ustawione są zarówno `validateOnStartup: true`, jak i `schema`, `ConfigService.onInit()` waliduje scaloną konfigurację względem schematu (uwaga: `ConfigValidatorService` wywołuje `schema.parse(config)` w celu sprawdzenia poprawności i odrzuca sparsowaną kopię — **nie** zamraża `this.config` i **nie** zapisuje wartości z `.default()` / `.prefault({})` Zoda z powrotem do surowego magazynu `ConfigService`).
-3. W razie powodzenia: załadowana konfiguracja jest udostępniana przez `ConfigService` (użyj `config.getTyped(AppConfigSchema)` lub `ConfigModule.forFeature(name, schema)`, aby uzyskać obiekt sparsowany przez Zoda z zastosowanymi wartościami domyślnymi ze schematu).
-4. W razie niepowodzenia: `ConfigService.onInit()` rzuca `Errors.badRequest('Configuration validation failed', { errors })`, co objawia się jako `TitanError` z kodem `BAD_REQUEST`. Nie ma klasy `ConfigValidationError`.
+1. Źródła ładują się i łączą w obiekt konfiguracji kandydata.
+2. Gdy ustawione są zarówno `validateOnStartup: true`, jak i `schema`, `ConfigService.onInit()` waliduje połączoną konfigurację względem schematu (uwaga: `ConfigValidatorService` wywołuje `schema.parse(config)` w celu sprawdzenia poprawności i odrzuca sparsowaną kopię — **nie** zamraża `this.config` oraz **nie** zapisuje wartości Zod `.default()` / `.prefault({})` z powrotem do surowego magazynu `ConfigService`).
+3. W przypadku powodzenia: załadowana konfiguracja jest udostępniana przez `ConfigService` (użyj `config.getTyped(AppConfigSchema)` lub `ConfigModule.forFeature(name, schema)`, aby uzyskać obiekt sparsowany przez Zod z zastosowanymi wartościami domyślnymi schematu).
+4. W przypadku niepowodzenia: `ConfigService.onInit()` rzuca `Errors.badRequest('Configuration validation failed', { errors })`, co objawia się jako `TitanError` z kodem `BAD_REQUEST`. Nie ma klasy `ConfigValidationError`.
 
-Każde nieprawidłowe pole trafia do `details.errors` — jeden wpis na każdy problem Zoda:
+Każde nieprawidłowe pole jest zawarte w `details.errors`, po jednym wpisie na każdy problem Zod:
 
 ```typescript
 try {
@@ -85,13 +85,13 @@ try {
 ]
 ```
 
-`path` to ścieżka problemu Zoda połączona znakiem `.`, więc zagnieżdżone pole przyjmuje postać `database.url`. Wykorzystaj to do szybkiego wykrywania błędów (fail fast) w CI: konfiguracja, która nie przechodzi walidacji lokalnie, nie przejdzie jej również na produkcji.
+`path` to ścieżka problemu Zod połączona znakiem `.`, więc zagnieżdżone pole ma postać `database.url`. Wykorzystaj to do szybkiego przerywania w CI: konfiguracja, która nie przechodzi walidacji lokalnie, nie przejdzie jej również na produkcji.
 
-Działa to tylko wtedy, gdy ustawione są zarówno `validateOnStartup`, jak i `schema`, jak pokazano powyżej.
+Działa to wyłącznie wtedy, gdy ustawione są zarówno `validateOnStartup`, jak i `schema`, jak pokazano powyżej.
 
 ## Wartości domyślne {#defaults}
 
-Wartości domyślne na poziomie schematu (`z.number().default(60_000)`) mają zastosowanie przy odczycie przez `config.getTyped(schema, path?)` lub `ConfigModule.forFeature(name, schema)` (sama walidacja startowa nie zapisuje wartości domyślnych Zoda z powrotem dla surowych wywołań `config.get(...)` — przekaż argument awaryjny do `config.get(path, fallback)` lub użyj `ConfigModule.forRoot({ defaults })` dla surowych odczytów). To właściwe miejsce na „rozsądne wartości domyślne dla środowiska deweloperskiego”:
+Wartości domyślne na poziomie schematu (`z.number().default(60_000)`) działają podczas odczytu przez `config.getTyped(schema, path?)` lub `ConfigModule.forFeature(name, schema)` (sama walidacja startowa nie zapisuje wartości domyślnych Zod z powrotem do surowych odczytów `config.get(...)` — przekaż argument awaryjny do `config.get(path, fallback)`, użyj `ConfigModule.forRoot({ defaults })`, gdy `sources` jest pominięte, albo umieść `{ type: 'object', data: { ... } }` jako pierwszy wpis przy jawnym podawaniu `sources`). To właściwe miejsce na „rozsądne wartości domyślne dla środowiska deweloperskiego”:
 
 ```typescript
 cache: z.object({
@@ -99,11 +99,11 @@ cache: z.object({
 })
 ```
 
-Nie umieszczaj tu produkcyjnych wartości domyślnych — powinny pochodzić z pliku `production.yaml`, aby były jawne.
+Nie umieszczaj tutaj produkcyjnych wartości domyślnych — powinny pochodzić z `production.yaml`, aby były jawne.
 
-## Koercja typów {#coercion}
+## Konwersja typów {#coercion}
 
-`@omnitron-dev/titan/validation` re-eksportuje standardowego Zoda (`export { z } from 'zod'`) bez niestandardowej nakładki koercji. Zamiast tego `ConfigLoaderService.parseEnvValue()` wstępnie parsuje ciągi znaków ze zmiennych środowiskowych na wartości logiczne (`true` / `false`), liczby całkowite/zmiennoprzecinkowe, `null` oraz tablice/obiekty JSON — dzięki czemu pole `z.number()` lub `z.boolean()` otrzymuje ze źródła `env` już sparsowany typ prosty. Daty **nie** są automatycznie parsowane przez `parseEnvValue()` (pozostają ciągami znaków, chyba że schemat używa `z.coerce.date()`).
+`@omnitron-dev/titan/validation` reeksportuje standardowy Zod (`export { z } from 'zod'`) bez niestandardowego wrappera konwersji typów. Zamiast tego `ConfigLoaderService.parseEnvValue()` wstępnie parsuje ciągi znaków ze zmiennych środowiskowych na wartości logiczne (`true` / `false`), liczby całkowite/zmiennoprzecinkowe, `null` oraz tablice/obiekty JSON — dzięki czemu pole `z.number()` lub `z.boolean()` otrzymuje sparsowany typ prosty ze źródła `env`. Daty **nie** są automatycznie parsowane przez `parseEnvValue()` (pozostają ciągami znaków, chyba że Twój schemat używa `z.coerce.date()`).
 
 ## Walidacja poszczególnych sekcji {#per-section-validation}
 
@@ -114,13 +114,13 @@ const cacheConfig = this.config.getTyped<CacheConfig>(CacheConfigSchema, 'cache'
 //      ^? CacheConfig (z.infer<typeof CacheConfigSchema>)
 ```
 
-`getTyped<T>(schema, path?)` parsuje wartość pod ścieżką `path` (lub całą konfigurację, gdy `path` zostanie pominięte) i rzuca wyjątek, jeśli nie pasuje do schematu.
+`getTyped<T>(schema, path?)` parsuje wartość pod ścieżką `path` (lub całą konfigurację, gdy `path` jest pominięte) i rzuca wyjątek, jeśli nie pasuje.
 
-Przydatne w modułach dynamicznych, których opcje stanowią poddrzewo globalnej konfiguracji.
+Jest to przydatne w modułach dynamicznych, których opcje stanowią poddrzewo konfiguracji globalnej.
 
-## Typy brandowane dla bezpieczeństwa {#branded-types-for-safety}
+## Typy markowane dla bezpieczeństwa {#branded-types-for-safety}
 
-Dla wartości, których nigdy nie powinno się przypadkowo mieszać (np. adresów URL i zwykłych ciągów znaków), użyj metody `.brand` z Zoda:
+Dla wartości, które nigdy nie powinny przypadkowo zamieniać się miejscami (np. adresy URL i zwykłe ciągi znaków), użyj `.brand` z Zod:
 
 ```typescript
 const DatabaseUrl = z.string().url().brand<'DatabaseUrl'>();
@@ -131,10 +131,10 @@ const Schema = z.object({
 });
 ```
 
-`DatabaseUrl` i `string` są teraz rozróżnialnymi typami; nie można przekazać zwykłego ciągu znaków tam, gdzie oczekiwany jest `DatabaseUrl`. Wyłapuje to błędy typu „zapomniałem odczytać właściwy klucz konfiguracji” już na poziomie typów.
+`DatabaseUrl` i `string` są teraz rozłącznymi typami; nie możesz przekazać zwykłego ciągu znaków tam, gdzie oczekiwany jest `DatabaseUrl`. Pozwala to wyłapać błędy typu „zapomniałem odczytać właściwy klucz konfiguracji” już na poziomie typów.
 
 ## Antywzorce {#anti-patterns}
 
-- **`z.unknown()` wszędzie.** Zaprzecza całemu sensowi walidacji. Używaj konkretnych typów; jeśli wartość może mieć jedną z kilku postaci, użyj unii.
-- **Walidacja w kodzie zamiast w schemacie.** Sprawdzenie w czasie działania w `onInit` jest w porządku dla niezmienników wynikających ze stanu (np. schemat bazy danych odpowiada mojemu kodowi), ale nie dla struktury konfiguracji — od tego jest schemat.
-- **Opcjonalność lub wartość domyślna dla wartości produkcyjnych.** Wartości domyślnych używaj jako udogodnienia podczas programowania. Wartości produkcyjne powinny być wymagane, aby brak którejkolwiek z nich przerywał uruchomienie.
+- **`z.unknown()` wszędzie.** Zaprzecza to całemu sensowi. Używaj konkretnych typów; jeśli wartość może przyjmować jeden z kilku kształtów, użyj unii.
+- **Walidacja w kodzie zamiast w schemacie.** Sprawdzenie w czasie wykonania w `onInit` jest w porządku dla niezmienników zależnych od stanu (schemat bazy danych zgadza się z kodem), ale nie dla kształtu konfiguracji — od tego jest schemat.
+- **Wartości opcjonalne vs domyślne dla konfiguracji produkcyjnej.** Używaj wartości domyślnych dla wygody podczas prac deweloperskich. Wartości produkcyjne powinny być wymagane, aby brak którejkolwiek z nich powodował błąd przy starcie.

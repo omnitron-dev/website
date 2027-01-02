@@ -6,21 +6,21 @@ title: "错误处理"
 description: "跨网络传输的类型化错误、重试分类与恢复模式。"
 locale: "zh"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "7b51dcb9d11dec28"
+canonicalSha256: "7906363a7db07ca6"
 ---
 
 # 错误处理 {#error-handling}
 
-默认的浏览器 `HttpClient` 与二进制/对等（peer）传输之间的远程错误形态存在差异：
+默认的浏览器 `HttpClient` 与二进制/对等（peer）传输之间的远程错误形态有所不同：
 
-- **默认 `HttpClient`**（`createClient({ transport: 'http' })`、`NetronReactClient({ transport: 'http' })`、HTTP `MultiBackendClient`）在服务端拒绝请求时会抛出符合 `HttpRefusalError` 接口（`{ status?, code?, details?, retryAfterMs? }`，仅作为**类型**导出，而非运行时类）的普通 `Error`，并带有字符串类型的 `code`（例如 `'404'` 这样的 HTTP 状态字符串，或业务层的 `details.errorCode`）。超时和 fetch 失败则会抛出带有 `code: 'TIMEOUT'` 或 `code: 'NETWORK_ERROR'` 的普通 `Error`。
-- **二进制 `WebSocketClient`** 以及更底层的 **`HttpRemotePeer` / `HttpConnection`** 会重建 `TitanError` 实例（携带数值型 `ErrorCode`），并抛出 `NetworkError` / `TimeoutError`。
+- **默认 `HttpClient`**（`createClient({ transport: 'http' })`、`NetronReactClient({ transport: 'http' })`、HTTP `MultiBackendClient`）在服务端拒绝请求时会抛出符合 `HttpRefusalError` 接口（`{ status?, code?, details?, retryAfterMs? }`，仅作为**类型**导出，而非运行时类）的普通 `Error`，其中 `code` 为字符串（例如 HTTP 状态码字符串 `'404'` 或业务 `details.errorCode`）。超时和 fetch 失败会抛出带有 `code: 'TIMEOUT'` 或 `code: 'NETWORK_ERROR'` 的普通 `Error`。
+- **二进制 `WebSocketClient`** 以及更底层的 **`HttpRemotePeer` / `HttpConnection`** 会重建 `TitanError` 实例（携带数字型 `ErrorCode`），并抛出 `NetworkError` / `TimeoutError`。
 
-在 HTTP 客户端上，请根据 HTTP 状态码（来自 `@omnitron-dev/netron-browser/middleware` 的 `errorStatus(e)`）进行分支判断或检查 `code`，而不要假设错误一定是 `instanceof TitanError`。
+在 HTTP 客户端上，应基于 HTTP 状态码分支处理（使用 `@omnitron-dev/netron-browser/middleware` 中的 `errorStatus(e)`）或检查 `code`，而不要假设错误是 `instanceof TitanError`。
 
 ## TitanError 与 `errorStatus` {#titanerror}
 
-`TitanError` 和 `ErrorCode` 来自 `/errors` 子路径，而非包根路径。包根路径导出的是供 `WebSocketClient` 和 `HttpRemotePeer` 使用的传输层错误（`NetronError`、`ConnectionError`、`TimeoutError` 等），而 `/errors` 则包含 `TitanError`、`ErrorCode`、`Errors` 工厂以及 `toTitanError`。
+`TitanError` 和 `ErrorCode` 来自 `/errors` 子路径，而不是包根路径。包根路径导出的是 `WebSocketClient` 和 `HttpRemotePeer` 使用的传输层错误（`NetronError`、`ConnectionError`、`TimeoutError` 等），而 `/errors` 导出 `TitanError`、`ErrorCode`、`Errors` 工厂以及 `toTitanError`。
 
 使用 `errorStatus(e)` 在 `HttpClient`（`HttpRefusalError`）和 `WebSocketClient` / `HttpRemotePeer`（`TitanError`）上的行为完全一致：
 
@@ -47,13 +47,18 @@ try {
 }
 ```
 
-完整的 `ErrorCode` 枚举与 HTTP 状态码一一对应——完整参考请参阅 [Titan / 错误目录](../../titan/modules/errors-catalog.mdx)。
+完整的 `ErrorCode` 枚举与 HTTP 状态码一一对应——完整参考请参阅
+[Titan / 错误目录](../../titan/modules/errors-catalog.mdx)。
 
 ## HTTP 错误契约 {#http-error-contract}
 
-Node 和浏览器 HTTP 客户端共享 `netron-protocol` 中的解码器（`decodeHttpError`、`parseRetryAfterMs`、`retryDelayFloorMs`）。Peer、连接以及逐请求提示（per-request-hint）路径会保留数值错误码、十进制字符串错误码以及共享符号错误码（例如 `FORBIDDEN`）。特定于应用的符号错误码保留在 `details.errorCode` 中；其数值类别由 HTTP 状态码决定。`TitanError.responseStatus` 会独立于映射后的 `httpStatus` 记录实际的 HTTP 传输状态码（该字段不会出现在 RPC 线缆信封中，从而防止 HTTP 503 载荷中的限流错误码伪装成执行前的 429 拒绝）。在 HTTP `429` 和 `503` 响应中，`decodeHttpError` 会通过 `parseRetryAfterMs` 解析 `Retry-After`，并将较长的等待窗口合并到 `details.retryAfter` 中；`retryDelayFloorMs(error)` 用于计算合并后的毫秒下限（遇到格式错误或负值时返回 `Infinity`，避免重试调用方调度立即执行的定时器），而 `TitanError.getRetryStrategy()` 会拒绝超过 `2_147_483_647` ms 的延迟。`HttpClient` 还导出了 `HttpRefusalError` TypeScript 接口（来自 `@omnitron-dev/netron-browser` 和 `/client`），用于表示普通 `Error` 拒绝，包括不带关联标识的 HTTP `429`/`503` 网关拒绝（即不含 `id`/`data`/`result` 的 `{ success: false, error }`）并带有可选的 `retryAfterMs`，同时对混杂的 RPC 信封严格抛出 `InvalidResponseError`。格式错误的错误码会回退到失败类别，绝不会变为 `NaN` 或成功状态。`X-Request-Id`、`X-Correlation-Id`、`X-Trace-Id` 和 `X-Span-Id` 在错误对象上仍然可用于诊断，包括认证失败和限流失败场景。
+Node 和浏览器 HTTP 客户端共享 `netron-protocol` 中的解码器（`decodeHttpError`、`parseRetryAfterMs`、`retryDelayFloorMs`）。对等端（peer）、连接及每请求提示（per-request-hint）路径会保留数字错误码、十进制错误码字符串以及 `FORBIDDEN` 等共享符号码。应用特定的符号码保留在 `details.errorCode` 中；其数字类别来自 HTTP 状态码。`TitanError.responseStatus` 独立于映射后的 `httpStatus` 记录实际的 HTTP 传输状态码（该字段不会出现在 RPC 传输信封中，因此 HTTP 503 载荷中的限流错误码不会伪装成执行前的 429 拒绝）。在 HTTP `429` 和 `503` 响应上，`decodeHttpError` 会通过 `parseRetryAfterMs` 解析 `Retry-After` 并将较长的等待窗口合并到 `details.retryAfter`；`retryDelayFloorMs(error)` 会计算合并后的毫秒级下限（对于格式错误或负值返回 `Infinity`，从而确保重试调用方绝不会调度立即触发的定时器），且 `TitanError.getRetryStrategy()` 会拒绝超过 `2_147_483_647` 毫秒的延迟。`HttpClient` 还导出 `HttpRefusalError` TypeScript 接口（来自 `@omnitron-dev/netron-browser` 和 `/client`），用于表示普通 `Error` 拒绝，包括不带关联信息的 HTTP `429`/`503` 网关拒绝（不含 `id`/`data`/`result` 的 `{ success: false, error }`）及可选的 `retryAfterMs`，同时严格拒绝混合 RPC 信封并抛出 `InvalidResponseError`。
+格式错误的错误码会回退到失败类别，绝不会产生 `NaN` 或成功状态码。
+`X-Request-Id`、`X-Correlation-Id`、`X-Trace-Id` 和 `X-Span-Id` 仍保留在错误对象上以供诊断，包括身份认证失败和限流失败。
 
-权限拒绝保持为 403；鉴权服务不可用保持为 503。这一区分既决定了向操作员展示的消息，也决定了代理（agent）能够做出的决策。切勿重试被拒绝的变更操作，也不要将超时视为已取消的证明。请求截止时间包含读取响应体，而不仅仅是接收响应头；同一连接上的某个请求超时不会取消其他请求。
+权限拒绝仍为 403；授权中心中断仍为 503。这一区分既决定了向运维人员展示的信息，也决定了智能体（agent）可以做出的决策。
+切勿重复执行被拒绝的变更操作，也不要将超时误判为操作已取消的依据。
+请求截止时间不仅包含接收响应头，还包含读取响应体；同一个连接上的某一个超时请求不会取消该连接上的其他请求。
 
 ## 传输层错误 {#transport-level-errors}
 
@@ -62,13 +67,13 @@ Node 和浏览器 HTTP 客户端共享 `netron-protocol` 中的解码器（`deco
 | 类 | 触发时机 | 是否可恢复？ |
 | ----- | ---- | :----------: |
 | `NetworkError` | DNS 解析失败、连接被拒绝、浏览器离线 | ✓（通常可恢复） |
-| `TimeoutError` | 请求超过 `timeout` 时限 | ⚠（有时可恢复） |
+| `TimeoutError` | 请求超过 `timeout` | ⚠（有时可恢复） |
 | `ConnectionError` | WebSocket 升级失败；HTTP 证书无效 | ✗ |
 | `TransportError` | 通用传输层故障 | ⚠ |
 
-这些错误与其他 Netron 错误类（`NetronError`、`ProtocolError`、`ServiceError`、`MethodNotFoundError`、`InvalidArgumentsError`、`SerializationError`）一起从包根路径导出。
+这些错误类与其他 Netron 错误类（`NetronError`、`ProtocolError`、`ServiceError`、`MethodNotFoundError`、`InvalidArgumentsError`、`SerializationError`）一同从包根路径导出。
 
-> **不存在** `CircuitOpenError` 类。当链式 HTTP 接口的熔断器处于打开状态时，它会抛出一个带有 `code: ErrorCode.SERVICE_UNAVAILABLE`（消息为 `"Circuit breaker is open"`）的 `TitanError` —— 请检查错误码，而不是检查错误类。
+> **不存在** `CircuitOpenError` 类。当流式（fluent）HTTP 接口的熔断器处于打开状态时，它会抛出一个带有 `code: ErrorCode.SERVICE_UNAVAILABLE`（消息为 `"Circuit breaker is open"`）的 `TitanError`——请检查错误码，而非检查错误类。
 
 ```typescript
 import { NetworkError, TimeoutError } from '@omnitron-dev/netron-browser';
@@ -95,7 +100,7 @@ try {
 
 ## `useQuery` / `useMutation` 中的错误 {#errors-in-usequery--usemutation}
 
-错误会落在 `error` 上：
+错误会落在 `error` 属性上：
 
 ```tsx
 const { data, error, isError } = users.getUser.useQuery([id]);
@@ -127,9 +132,10 @@ const invite = users.invite.useMutation({
 });
 ```
 
-## 服务端校验错误 {#server-side-validation-errors}
+## 服务端验证错误 {#server-side-validation-errors}
 
-当经过 `ValidationMiddleware` 包装的服务以 `ValidationError`（`422`）拒绝请求时，错误对象会在 `details.errors` 下携带字段级详情（请注意，未使用 `ValidationMiddleware` 的内置 Netron `@Contract` 输入校验会返回 `400 INVALID_ARGUMENT` 以及精简消息——请参阅 [Titan / 校验](../../titan/validation/overview.md)）：
+当包装在 `ValidationMiddleware` 中的服务抛出 `ValidationError`（`422`）并拒绝请求时，错误会在 `details.errors` 下携带字段级详细信息（请注意，未搭配 `ValidationMiddleware` 时，Netron 内置的 `@Contract` 输入验证会返回带有精简消息的 `400 INVALID_ARGUMENT`——请参阅
+[Titan / 数据验证](../../titan/validation/overview.md)）：
 
 ```typescript
 {
@@ -161,26 +167,26 @@ catch (e) {
 }
 ```
 
-错误会像客户端错误一样直接显示在对应的 `<Field>` 下方——无需特殊的 UI 路径。
+错误会直接显示在对应的 `<Field>` 下方，与客户端验证错误完全一致——无需额外的 UI 处理路径。
 
 ## 重试分类 {#retry-classification}
 
-链式 HTTP 接口的重试机制（`RetryOptions`，通过 `.retry({ ... })` 配置）内置了默认的 `shouldRetry`，它会根据“请求可证明从未到达服务端”与“请求可能已被处理的*模糊*失败”来对故障进行分类。**只有当您将调用标记为 `idempotent: true` 时**，模糊失败才会被重试，从而确保变更操作绝不会被静默重复执行：
+流式 HTTP 接口的重试机制（`RetryOptions`，通过 `.retry({ ... })` 配置）内置了默认的 `shouldRetry` 函数，会根据请求“确定从未到达服务端”与“可能已被处理”的*歧义性*失败来对故障进行分类。歧义性失败**仅在你将调用标记为 `idempotent: true` 时才会重试**，从而确保变更操作绝不会被静默重复执行：
 
 | 故障类型 | 默认是否重试？ | 原因 |
 | ------- | :-----------------: | --- |
-| 连接被拒绝 / DNS 失败 / 不可达 | ✓ | 请求可证明从未到达服务端 |
-| `429 TOO_MANY_REQUESTS` | 仅当 `idempotent` 为真时 | 处理器或后置调用钩子可能在提交写入后返回 `429`；遵循 `Retry-After`（`retryDelayFloorMs`） |
-| 连接重置 / 超时 | 仅当 `idempotent` 为真时 | 状态模糊 —— 请求可能已被处理 |
-| `5xx`（服务端） / `408` | 仅当 `idempotent` 为真时 | 状态模糊 |
-| `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | 仅当 `idempotent` 为真时 | 状态模糊 |
-| 其他 `4xx`（`400`/`403`/`404`/`409`/`422`） | ✗ | 确定性客户端错误 —— 重试不会改变结果 |
-| `TypeError` / `ReferenceError` | ✗ | 程序代码缺陷 |
+| 连接被拒绝 / DNS 失败 / 不可达 | ✓ | 请求确定从未到达服务端 |
+| `429 TOO_MANY_REQUESTS` | 仅当 `idempotent` 为真时 | 处理器或调用后钩子可能在提交写入后才返回 `429`；遵循 `Retry-After`（`retryDelayFloorMs`） |
+| 连接重置 / 超时 | 仅当 `idempotent` 为真时 | 存在歧义——请求可能已被处理 |
+| `5xx`（服务端错误）/ `408` | 仅当 `idempotent` 为真时 | 存在歧义 |
+| `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | 仅当 `idempotent` 为真时 | 存在歧义 |
+| 其他 `4xx`（`400`/`403`/`404`/`409`/`422`） | ✗ | 确定性的客户端错误——重试不会改变结果 |
+| `TypeError` / `ReferenceError` | ✗ | 编程缺陷 |
 | `401 UNAUTHORIZED` | 特殊处理 | 认证错误中间件会刷新令牌并重新调用一次（独立于重试机制） |
 
-在进行重试分类时，传输层的 `responseStatus`（若存在）优先于解码后的错误码；任何超过 `maxDelay` 或 `2_147_483_647` ms 的 `Retry-After` 延迟都会立即拒绝，而不会无限期等待。
+当存在传输层 `responseStatus` 时，在分类重试时会优先于解码后的错误码；任何超过 `maxDelay` 或 `2_147_483_647` 毫秒的 `Retry-After` 延迟都会立即拒绝，而不会无限等待。
 
-自定义 `shouldRetry` 会完全覆盖该门控逻辑 —— 由您全权决定是否重试（签名为 `(error, attempt) => boolean | Promise<boolean>`）：
+自定义的 `shouldRetry` 会完全覆盖上述判定门控——由你自行掌控重试决策（函数签名为 `(error, attempt) => boolean | Promise<boolean>`）：
 
 ```typescript
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
@@ -196,12 +202,12 @@ await users
              (error instanceof TitanError && error.code >= 500);
     },
   })
-  .api.findById(id);
+  .findById(id);
 ```
 
 ## 熔断器集成 {#circuit-breaker-integration}
 
-熔断器**不是**中间件 —— 它位于配置了 `CircuitBreakerOptions` 的 `RetryManager`（链式 HTTP 接口）上：
+熔断器**并非**中间件——它驻留在配置了 `CircuitBreakerOptions` 的 `RetryManager`（流式 HTTP 接口）上：
 
 ```typescript
 import { RetryManager } from '@omnitron-dev/netron-browser';
@@ -217,16 +223,16 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
-await users.retry({ attempts: 3 }).api.findById(id);
+await users.retry({ attempts: 3 }).findById(id);
 ```
 
-熔断器会在**每次尝试前**进行检查：当熔断器处于打开状态时，调用会快速失败 —— `RetryManager` 会直接抛出带有 `code: ErrorCode.SERVICE_UNAVAILABLE`（消息为 `"Circuit breaker is open"`）的 `TitanError`，而不会实际发起请求。经过 `cooldownTime` 后会执行一次探测请求；若探测成功则关闭熔断器。不存在 `CircuitOpenError` 类 —— 请按错误码进行匹配。
+熔断器会在 **`execute()` 开始之前**被检查（进行中的重试会检查 `circuitRevision`，以检测是否有其他调用触发了熔断）：当熔断器处于打开（open）状态时，调用会快速失败——`RetryManager` 会直接抛出带有 `code: ErrorCode.SERVICE_UNAVAILABLE`（消息为 `"Circuit breaker is open"`）的 `TitanError`，而不会尝试发起请求。经过 `cooldownTime` 后，熔断器进入 `half-open` 状态，并在连续 `successThreshold` 次探测成功（默认为 `3`）后关闭。不存在 `CircuitOpenError` 类——请基于错误码进行匹配。
 
 ## 错误 UI 模式 {#error-ui-patterns}
 
 ### 内联表单错误（变更操作） {#inline-form-errors-mutations}
 
-`FormAlert` 通过 **children** 接收错误消息 —— 它没有 `error` prop。这一差异比表面上看起来更重要：该组件在无内容时会渲染为空 children 而不是卸载（因此条件插槽不会引起布局偏移），并且它会使用 `role="alert"`、`aria-live="assertive"` 和 `aria-atomic="true"` 向辅助技术播报状态。如果将错误对象传递给一个不存在的 prop，就会导致屏幕阅读器播报一个空警报 —— 本该提示失败的地方反而一片静默。
+`FormAlert` 将错误消息作为 **children** 传入——不存在 `error` prop。这一区别比表面上看起来更重要：该组件在空 children 时仍会渲染而不会卸载（因此条件占位不会引起布局抖动），同时通过 `role="alert"`、`aria-live="assertive"` 和 `aria-atomic="true"` 进行无障碍播报。将错误对象传给一个不存在的 prop 会导致屏幕阅读器将其播报为空——本应提示失败的地方却一片静默。
 
 ```tsx
 <form>
@@ -270,11 +276,11 @@ const save = useMutation({
 });
 ```
 
-Toast 用于**后台事件**（自动保存失败、Webhook 出错）；页面级卡片用于主内容区域；内联提示框用于表单提交。
+Toast 用于**后台事件**（自动保存失败、Webhook 报错）；页面级卡片用于主要内容；内联提示用于表单提交。
 
 ## 错误边界 {#error-boundaries}
 
-用于同步渲染错误（在规范使用数据获取的情况下较为罕见）：
+用于捕获同步渲染错误（在合理管理数据获取的情况下较少发生）：
 
 ```tsx
 import Button from '@mui/material/Button';
@@ -294,11 +300,11 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-错误边界仅捕获**渲染期**错误 —— 异步失败会走标准的 `useQuery` `error` 流程。
+错误边界仅捕获**渲染期间**的错误——异步失败会走标准的 `useQuery` `error` 流程。
 
 ## 全局错误处理 {#global-error-handling}
 
-`NetronClient` 和 `HttpClient` 不提供 `.on('error', ...)` 监听器（而 `WebSocketClient` / `NetronReactClient` 也仅针对不带 RPC 上下文的套接字连接错误触发 `'error'`）。要在全局范围内跨所有调用观测 RPC 失败，请注册一个 `MiddlewareStage.ERROR` 处理器（或使用 `createAuthErrorMiddleware` 处理 401/403/429 错误）：
+`NetronClient` 和 `HttpClient` 不提供 `.on('error', ...)` 监听器（而 `WebSocketClient` / `NetronReactClient` 仅在发生不带 RPC 上下文的套接字连接错误时触发 `'error'` 事件）。若要在所有调用中全局观测 RPC 失败，请注册一个 `MiddlewareStage.ERROR` 处理器（或针对 401/403/429 处理使用 `createAuthErrorMiddleware`）：
 
 ```typescript
 import { MiddlewareStage, type MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -318,7 +324,7 @@ const globalErrorObserver: MiddlewareFunction = async (ctx, next) => {
 client.use(globalErrorObserver, { name: 'global-errors', priority: 150 }, MiddlewareStage.ERROR);
 ```
 
-请谨慎使用 —— 大多数错误应当在上下文更丰富的调用点进行处理。
+请谨慎使用——大多数错误应在上下文更丰富的调用点进行处理。
 
 ## 上报至 Sentry {#reporting-to-sentry}
 
@@ -342,29 +348,29 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-过滤噪声 —— 不要上报 `NOT_FOUND` 或 `UNAUTHORIZED`，它们并不是程序缺陷。
+过滤噪音——不要上报 `NOT_FOUND` 或 `UNAUTHORIZED`，它们并非程序缺陷。
 
 ## 反模式 {#anti-patterns}
 
-- **笼统捕获 `Error` 而不检查状态码/错误码。** 请使用 `errorStatus(e)`（或在二进制/对等传输上检查 `e instanceof TitanError`，在 `HttpClient` 上检查 `(e as HttpRefusalError).status`），以确保准确路由 401/403/404/422/503 等错误。
-- **将所有错误都映射为“出错了”。** 这样用户无法获得可操作的信息；请检查 `code` 并相应路由处理。
-- **对 `4xx` 进行重试。** 这无济于事，只会消耗用户的耐心。
-- **在客户端记录完整的 `TitanError` 详情。** 服务端详情可能包含敏感信息；请仅记录 `code` 与 `message`。
-- **抛出未注册的自定义错误类。** 线缆格式仅会保留接收方已知的错误类；对于应用级错误，请继承 `TitanError` 并确保通信双方导入相同的定义。
-- **未为 `useQuery` 提供错误 UI。** 后端发生故障时用户会看到无限转圈的加载指示器；请务必处理 `isError`。
+- **笼统捕获 `Error` 而不检查状态码/错误码。** 应使用 `errorStatus(e)`（或在二进制/对等传输上检查 `e instanceof TitanError`，在 `HttpClient` 上检查 `(e as HttpRefusalError).status`），以便准确路由 401/403/404/422/503 错误。
+- **将所有错误一律映射为“出错了（Something went wrong）”。** 这会让用户得不到任何可操作的信息；应检查 `code` 并相应处理。
+- **对 `4xx` 错误进行重试。** 这毫无作用，只会迅速耗尽用户的耐心。
+- **在客户端记录完整的 `TitanError` 详情。** 服务端详情可能包含敏感信息；仅记录 `code` 和 `message` 即可。
+- **抛出未注册的自定义错误类。** 线缆格式仅保留接收方已知的类；对于应用特定的错误，请继承 `TitanError` 并确保两端导入相同的定义。
+- **未为 `useQuery` 提供错误 UI。** 后端失败时用户会一直看到加载旋转图标；务必处理 `isError`。
 
 ## 最佳实践 {#best-practices}
 
-- **根据 `code` 而非 `message` 进行分支判断。** 错误消息面向人类阅读，而错误码才是稳定的。
-- **将字段级错误显示在对应字段旁**；表单级错误显示在表单上方；瞬态/后台错误通过 Toast 展示。
-- **只需接入一次 `sentryMiddleware`** 即可实现全局上报；让调用点各自处理 UI。
-- **将重试与熔断器配合使用。** 为 `RetryManager` 配置 `circuitBreaker`，避免重试操作进一步放大受损后端的故障负载。
-- **为幂等调用标记 `idempotent: true`。** 默认的链式重试仅针对幂等调用重试模糊失败（`429`、`5xx`、`408`、连接重置、超时）—— 从而保证变更操作的安全。
-- **遇到 `TOO_MANY_REQUESTS` 时遵循 `Retry-After`** —— 链式 `RetryManager` 会自动读取该值；如果您自行编写重试循环，请手动处理。
+- **基于 `code` 分支判断，而不是 `message`。** 错误消息面向人类阅读；错误码才是稳定契约。
+- **在字段旁展示字段级错误**；在表单上方展示表单级错误；在 Toast 中展示瞬态/后台错误。
+- **一次性配置好 `sentryMiddleware`** 用于全局上报；让具体调用点负责 UI 呈现。
+- **将重试与熔断器搭配使用。** 为 `RetryManager` 配置 `circuitBreaker`，避免重试加剧故障后端的负载。
+- **为幂等调用标记 `idempotent: true`。** 默认的流式重试仅对幂等调用重试歧义性失败（`429`、`5xx`、`408`、连接重置、超时）——从而保障变更操作的安全。
+- **在 `TOO_MANY_REQUESTS` 时遵循 `Retry-After`**——流式 `RetryManager` 会自动读取该字段；如果你自行编写重试循环，请务必手动处理。
 
 ## 另请参阅 {#see-also}
 
 - [Titan / 错误目录](../../titan/modules/errors-catalog.mdx) — 完整的服务端错误参考
-- [浏览器客户端 / 链式 HTTP 接口](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — 链式重试与熔断
+- [浏览器客户端 / 流式 HTTP 接口](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — 流式重试与熔断机制
 - [中间件 / 非中间件机制](./middleware.md#not-middleware) — 为何重试/缓存/熔断不是中间件
-- [认证 / 401 处理](./auth.md#auto-refresh-flow)
+- [身份认证 / 401 处理](./auth.md#auto-refresh-flow)

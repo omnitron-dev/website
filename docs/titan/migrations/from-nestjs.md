@@ -89,8 +89,8 @@ contract semantics.
 | ---------------------------- | ------------------------------------------------------ | --------------------------------------- |
 | `OnModuleInit`               | `OnInit` (`onInit()` on `@Injectable` / `@Service`)    | After construction, before start        |
 | `OnApplicationBootstrap`     | `@Module` `onStart(app)` / `app.onStart()`             | Once provider `onInit` completes        |
-| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | On `app.stop()` (in reverse order)      |
-| `OnModuleDestroy`            | `OnDestroy` (`onDestroy()` / `dispose()` on providers) | Final DI container disposal phase       |
+| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | On `app.stop()` (`app.onStop()` first, then provider `onDestroy()`, then module `onStop()` in reverse order) |
+| `OnModuleDestroy`            | `OnDestroy` (`onDestroy()` / `dispose()` on providers) | On `app.stop()` after `app.onStop()` and **before** module `onStop(app)` |
 
 Note that Nexus DI only invokes `onInit()` and `onDestroy()` / `dispose()` on
 `@Injectable()` / `@Service()` providers — put `onStart(app)` and `onStop(app)`
@@ -157,8 +157,8 @@ class NotFoundFilter implements ExceptionFilter { /* … */ }
 throw new NotFoundException('user not found');
 ```
 
-Titan: errors are values; the framework serialises them across the
-wire with their class intact.
+Titan: errors are typed `TitanError` values; the framework serialises them
+across the wire with their `code`, `httpStatus`, and `details` intact.
 
 ```typescript
 // Titan
@@ -244,7 +244,7 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(UsersModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 ```
 
@@ -269,7 +269,8 @@ await app.start();
   Unix without duplicating handlers.
 - **Native time-series metrics.** No prom-client; built-in storage
   backends.
-- **End-to-end typed errors.** Errors travel as classes, not
+- **End-to-end typed errors.** Errors travel as typed `TitanError`
+  instances with `code`, `httpStatus`, and `details` intact, not raw
   status codes.
 - **Optional module packages.** Install the selected module and its declared
   dependencies. Titan core itself includes logging, validation and transports.

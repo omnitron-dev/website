@@ -6,29 +6,29 @@ title: "Tester les modules"
 description: "Comment simuler chaque module de l'écosystème dans vos tests unitaires et d'intégration."
 locale: "fr"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "88745bd128c4eec4"
+canonicalSha256: "829fce8a1c9a9abf"
 ---
 
 # Tester les modules {#testing-modules}
 
 Les pages consacrées au framework couvrent la pyramide des tests ([Vue d'ensemble](./overview.md))
-et la simulation pilotée par l'injection de dépendances ([Surcharges DI](./di-overrides.md)). Cette page
-détaille chaque module : le mock minimal permettant d'exécuter votre code sous test
-sans le véritable backend.
+et le mocking piloté par l'injection de dépendances ([Surcharges DI](./di-overrides.md)). Cette page
+procède module par module : le mock minimal qui permet à votre code testé
+de s'exécuter sans le véritable backend.
 
-La règle générale reste la même : les tests unitaires instancient la classe
+La règle générale reste identique : les tests unitaires instancient la classe
 avec des dépendances simulées ; les tests d'intégration démarrent une véritable `Application`
 dont l'infrastructure lourde est remplacée via un module de test,
 `app.register(token, def, { override: true })`, ou `createTestModule`
 (voir [Surcharges DI](./di-overrides.md) — `Application.create({ providers })`
-ajoute des fournisseurs racines sans `{ override: true }` et lève une erreur
+ajoute des fournisseurs racines sans `{ override: true }` et lève une
 `DuplicateRegistrationError` sur les jetons déjà enregistrés par un module).
 
 ## Modules intégrés {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-La plupart des tests ont simplement besoin de valeurs de configuration. Évitez le chargeur réel ; fournissez
+La plupart des tests ont simplement besoin de valeurs de configuration. Ignorez le vrai chargeur et fournissez
 les valeurs directement :
 
 ```typescript
@@ -47,7 +47,7 @@ const mockConfig = {
 } as unknown as ConfigService;
 ```
 
-Pour les tests d'intégration utilisant un véritable `ConfigModule`, utilisez la
+Pour les tests d'intégration avec un véritable `ConfigModule`, utilisez la
 source `'object'` :
 
 ```typescript
@@ -112,20 +112,20 @@ const fakeJwt: IJWTService = {
 
 :::caution{title="Trois contextes d'authentification différents partagent ces noms"}
 
-La simulation ci-dessus est typée par rapport à `IAuthContext` de
+Le faux contexte ci-dessus est typé d'après `IAuthContext` de
 `@omnitron-dev/titan-auth` : `{ userId, role, tenantId, isServiceRole,
-claims }`, tous obligatoires. Deux autres types existent et ne sont pas interchangeables :
+claims }`, tous requis. Deux autres types existent et ne sont pas interchangeables :
 
-| Type | Emplacement | Structure |
-| ---- | ----------- | --------- |
-| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, plus `tenantId`, `isServiceRole`, `claims` — tous obligatoires |
+| Type | Où | Structure |
+| ---- | ----- | ----- |
+| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string`, plus `tenantId`, `isServiceRole`, `claims` — tous requis |
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`, `permissions?`, `claims?` — tous optionnels |
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`, `permissions: string[]`, `scopes?`, `token?` |
 
-Une version précédente de cet exemple écrivait `{ userId, roles: ['user'] }`
-— correct pour les structures netron, mais erroné pour celle qu'il importait. Si un
+Une version précédente de cet exemple utilisait `{ userId, roles: ['user'] }`
+— valide pour les structures netron, mais erronée pour le type importé ici. Si un
 littéral de contexte échoue à la vérification de type, vérifiez lequel des trois vous utilisez
-avant d'ajouter un transtypage (cast) ; c'est précisément ce cast qui propage l'incompatibilité jusqu'à l'exécution.
+avant d'ajouter un transtypage (cast) ; c'est précisément par un cast que l'incompatibilité atteint l'exécution.
 :::
 
 Pour les tests du décorateur `@RequireAuth`, fournissez un middleware simulé :
@@ -144,8 +144,8 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-Pour les services qui dépendent d'un cache, une simulation basée sur `Map` couvre
-la majorité des cas :
+Pour les services qui dépendent d'un cache, un faux cache basé sur `Map` couvre
+la plupart des cas :
 
 ```typescript
 class FakeCache<T> {
@@ -165,13 +165,13 @@ class FakeCache<T> {
 }
 ```
 
-Pour tester la mise en cache pilotée par décorateur (`@Cacheable`), un test
-d'intégration avec un cache en mémoire est plus propre qu'un mock :
+Pour tester la mise en cache par décorateur (`@Cacheable`), un test
+d'intégration avec un cache en mémoire est plus propre que le mocking :
 
 ```typescript
 const app = await Application.create({
   modules: [TitanCacheModule.forRoot({ maxSize: 100, defaultTtl: 60 })],
-  providers: [/* your service */],
+  providers: [/* [MyService, { useClass: MyService }] tuples */],
 });
 ```
 
@@ -198,8 +198,8 @@ clustering), utilisez `ioredis-mock` ou démarrez Redis dans Docker via
 
 ### titan-lock {#titan-lock}
 
-Le modèle le plus courant : simuler `withLock` pour soit exécuter le callback,
-soit l'ignorer.
+Le modèle le plus courant : simuler `withLock` soit pour exécuter le callback,
+soit pour l'ignorer.
 
 ```typescript
 import type { IDistributedLockService } from '@omnitron-dev/titan-lock';
@@ -235,8 +235,8 @@ await service.myJob();   // runs the body
 
 ### titan-database {#titan-database}
 
-Les tests doivent interroger une **véritable** base de données — même une base SQLite éphémère —
-car la plupart des bogues résident dans le SQL, et non dans le code environnant.
+Les tests devraient interroger une **véritable** base de données — même une base SQLite éphémère —
+car la majorité des bogues résident dans le SQL, et non dans le code environnant.
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -251,8 +251,8 @@ TitanDatabaseModule.forRoot({
 Exécutez les migrations dans `beforeAll` ; réinitialisez entre les tests via un nouveau fichier
 de base de données ou un nettoyage de type `TRUNCATE`.
 
-Pour tester unitairement un service qui dépend d'un dépôt (repository), simulez le
-dépôt directement :
+Pour tester unitairement un service qui dépend d'un dépôt (repository), simulez
+directement le dépôt :
 
 ```typescript
 const fakeRepo = {
@@ -268,27 +268,31 @@ const service = new UsersService(fakeRepo);
 ### titan-events {#titan-events}
 
 `EventsService` fonctionne très bien dans les tests avec une nouvelle instance
-en processus — aucun mock n'est nécessaire :
+en processus — aucun mock nécessaire :
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { EventsModule } from '@omnitron-dev/titan-events';
 
 const app = await Application.create({
   modules: [EventsModule.forRoot({ wildcard: true, history: { enabled: false } })],
-  providers: [MyEmitter, MyHandler],
+  providers: [
+    [MyEmitter, { useClass: MyEmitter }],
+    [MyHandler, { useClass: MyHandler }],
+  ],
 });
 
 await app.start();
 
 // Trigger emission
-await app.resolve(MyEmitter).doSomething();
+await app.container.resolve(MyEmitter).doSomething();
 
 // Assert handler ran
 await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-Utilisez `events.waitFor(name, timeout)` pour des assertions déterministes :
+Utilisez `events.waitFor(name, timeout)` pour obtenir des assertions déterministes :
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -309,10 +313,9 @@ class FakeHealthIndicator implements IHealthIndicator {
 }
 
 const fake = new FakeHealthIndicator();
-TitanHealthModule.forRoot({
-  enableMemoryIndicator: false,
-  indicators: [class extends FakeHealthIndicator {}],   // or register at runtime
-});
+TitanHealthModule.forRoot({ enableMemoryIndicator: false });
+// Register the controllable indicator instance directly on HealthService:
+healthService.registerIndicator(fake);
 
 // In test:
 fake.status = 'unhealthy';
@@ -334,41 +337,52 @@ const fakeMetrics = {
 };
 ```
 
-Pour les tests qui vérifient les appels de métriques :
+Pour les tests qui vérifient les appels aux métriques :
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
-  'counter', 'users.created.total', { source: 'web' }, 1,
+  'counter', 'users_created_total', { source: 'web' }, 1,
 );
 ```
 
 ### titan-notifications {#titan-notifications}
 
-Utilisez les canaux simulés que le module exporte déjà :
+Utilisez les canaux simulés déjà exportés par le module :
 
 ```typescript
-import { MockEmailChannel, MockSMSChannel, MockPushChannel }
-  from '@omnitron-dev/titan-notifications';
+import {
+  NotificationsModule,
+  MockEmailChannel,
+  MockSMSChannel,
+  MockPushChannel,
+} from '@omnitron-dev/titan-notifications';
+
+const emailMock = new MockEmailChannel();
 
 NotificationsModule.forRoot({
-  channels: [new MockEmailChannel(), new MockSMSChannel(), new MockPushChannel()],
+  channels: [emailMock, new MockSMSChannel(), new MockPushChannel()],
+  defaultChannels: ['email'],
   enableInApp: false,
-})
+});
 ```
 
-Les canaux simulés enregistrent chaque envoi afin que vous puissiez le vérifier dans vos tests :
+Passez la même instance de canal simulé à `NotificationsModule.forRoot` afin de pouvoir
+vérifier les envois enregistrés dans vos tests :
 
 ```typescript
-const emailMock = new MockEmailChannel();
-await notify.send({ userId, email }, { template: 'welcome', data: { name } });
-expect(emailMock.deliveries).toHaveLength(1);
-expect(emailMock.deliveries[0].to).toBe('ada@example.com');
+await notify.send(
+  { id: userId, email },
+  { type: 'info', title: 'Welcome', message: `Welcome, ${name}!` },
+);
+const sent = emailMock.getSentEmails();
+expect(sent).toHaveLength(1);
+expect(sent[0].to).toBe('ada@example.com');
 ```
 
 ### titan-pm {#titan-pm}
 
-Définissez `testing.useMockSpawner: true` pour remplacer le spawner réel par un
-mock qui exécute les classes worker dans le même processus :
+Définissez `testing.useMockSpawner: true` pour remplacer le véritable spawner par un
+mock qui exécute les classes de workers dans le même processus :
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -378,7 +392,7 @@ ProcessManagerModule.forRoot({
 ```
 
 Le spawner simulé exécute les classes décorées par `@Process` dans le même processus afin que
-les tests n'aient pas à supporter le coût des worker threads.
+les tests ne paient pas le coût des worker threads.
 
 ### titan-ratelimit {#titan-ratelimit}
 
@@ -393,8 +407,8 @@ const fakeRate = {
 };
 ```
 
-Pour les tests d'intégration avec une véritable limitation de débit, utilisez `storageType: 'memory'`
-et l'option de fenêtre courte pour éviter d'attendre :
+Pour les tests d'intégration avec une véritable limitation, utilisez `storageType: 'memory'`
+et l'option de fenêtre courte afin d'éviter d'attendre :
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -424,24 +438,24 @@ const fakeDiscovery = {
 };
 ```
 
-Pour les tests d'intégration, ciblez un Redis éphémère (Docker Compose
+Pour les tests d'intégration, pointez vers un Redis éphémère (Docker Compose
 ou `ioredis-mock`).
 
 ### titan-scheduler {#titan-scheduler}
 
-Le planificateur accepte une option par tâche `disabled: true` pour l'enregistrer
-sans démarrage automatique :
+Laissez `@Cron` activé sur la classe de tâche (définir `{ disabled: true }` sur
+`@Cron` ignore complètement l'enregistrement de la tâche) et désactivez les minuteurs automatiques au
+niveau du module avec `SchedulerModule.forRoot({ enabled: false })` :
 
 ```typescript
-@Cron(CronExpression.EVERY_HOUR, { disabled: true })
+@Cron(CronExpression.EVERY_HOUR)
 async myJob() { /* … */ }
 ```
 
-Dans vos tests, invoquez manuellement la tâche enregistrée :
+Dans les tests, déclenchez explicitement la tâche enregistrée via `triggerJob(name)` :
 
 ```typescript
-const job = scheduler.getJob('TaskService.myJob');
-await job!.handler();   // invoke without waiting for cron
+await scheduler.triggerJob('TaskService.myJob');   // invoke without waiting for cron
 ```
 
 Ou invoquez directement la méthode sous-jacente — le décorateur n'empêche
@@ -450,12 +464,15 @@ pas les appels directs.
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
 Utilisez le mode `'aggregator'` avec un `TelemetryAggregator` en mémoire
-pour effectuer vos assertions :
+pour vos assertions :
 
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
   entries: TelemetryEntry[] = [];
-  async write(entries: TelemetryEntry[]) { this.entries.push(...entries); }
+  async ingest(_nodeId: string, entries: TelemetryEntry[]): Promise<number> {
+    this.entries.push(...entries);
+    return entries.length;
+  }
   async query() { return this.entries; }
 }
 
@@ -466,7 +483,14 @@ await relay.start();
 
 // Producer side:
 await relay.receive('test-node', [
-  { id: '1', timestamp: Date.now(), type: 'log', app: 'test', data: { msg: 'hello' } },
+  {
+    id: '1',
+    nodeId: 'test-node',
+    timestamp: new Date().toISOString(),
+    type: 'log',
+    app: 'test',
+    data: { msg: 'hello' },
+  },
 ]);
 
 expect(agg.entries).toHaveLength(1);
@@ -474,18 +498,18 @@ expect(agg.entries).toHaveLength(1);
 
 ## Modèles génériques {#generic-patterns}
 
-### Un mock par test, pas de partage {#one-mock-per-test-not-shared}
+### Un mock par test, jamais partagé {#one-mock-per-test-not-shared}
 
 Un `FakeCache` partagé entre plusieurs tests verra les données des autres tests. Utilisez
-`beforeEach` pour fournir à chaque test une simulation neuve.
+`beforeEach` pour fournir à chaque test une nouvelle instance simulée.
 
 ### `processHandlers: false` et `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
 Les tests d'intégration démarrent de nombreuses instances d'`Application`. Définissez
-`processHandlers: false` afin que les applications de test ne lient pas de gestionnaires
-`SIGTERM`/`SIGINT`/`SIGHUP` ni de gestionnaires d'erreurs fatales à l'échelle du processus (qui sinon se marcheraient
-sur les pieds), et définissez éventuellement `disableGracefulShutdown: true` pour éviter
-d'enregistrer les tâches d'arrêt par défaut de Titan :
+`processHandlers: false` pour que les applications de test n'attachent pas de gestionnaires globaux
+`SIGTERM`/`SIGINT`/`SIGHUP` ni d'erreurs fatales au niveau du processus (qui sinon se marchent
+dessus), et définissez éventuellement `disableGracefulShutdown: true` pour ignorer
+l'initialisation des tâches d'arrêt par défaut de Titan :
 
 ```typescript
 const app = await Application.create({
@@ -495,26 +519,26 @@ const app = await Application.create({
 });
 ```
 
-### Tests multi-environnements d'exécution {#cross-runtime-testing}
+### Tests multi-runtimes {#cross-runtime-testing}
 
-`@omnitron-dev/testing` couvre les aspects multi-environnements d'exécution (Node / Bun /
-Deno). Si votre module doit être distribué sur ces trois runtimes, exécutez le même fichier
-de test sur chacun d'eux via le harnais du paquet.
+`@omnitron-dev/testing` couvre les problématiques multi-runtimes (Node / Bun /
+Deno). Si votre module doit être distribué sur les trois, exécutez le même fichier de
+test sur chaque runtime via le harnais du paquet.
 
-## Anti-modèles {#anti-patterns}
+## Anti-patrons {#anti-patterns}
 
-- **Tout simuler.** Un test où chaque dépendance est simulée teste
-  le test lui-même, et non le code. Simulez ce qui est lent, externe ou peu fiable ;
+- **Tout mocker.** Un test où chaque dépendance est mockée teste
+  le test lui-même, pas le code. Mockez ce qui est lent, externe ou peu fiable ;
   utilisez de véritables instances pour le reste.
-- **État simulé partagé entre les tests.** Utilisez `beforeEach` pour réinitialiser.
-- **Un véritable Redis / Postgres par test unitaire.** Démarrez-le une seule fois par suite
+- **Partager un état simulé entre les tests.** Utilisez `beforeEach` pour réinitialiser.
+- **Un vrai Redis / Postgres par test unitaire.** Démarrez-le une seule fois par suite
   de tests (`beforeAll`) ; réinitialisez entre les tests.
-- **Tester le framework.** « `@Inject` fonctionne-t-il ? » relève de la responsabilité
-  du framework. Testez le comportement de votre code au travers de celui-ci.
+- **Tester le framework.** « Est-ce que `@Inject` fonctionne ? » est le
+  travail du framework. Testez le comportement de votre code à travers lui.
 
 ## Voir aussi {#see-also}
 
 - [Tests / Vue d'ensemble](./overview.md) — la pyramide des tests
 - [Tests / Surcharges DI](./di-overrides.md) — remplacer des fournisseurs
 - [Tests / Intégration](./integration.md) — une véritable `Application`
-  avec des simulations sélectives
+  avec des simulations ciblées

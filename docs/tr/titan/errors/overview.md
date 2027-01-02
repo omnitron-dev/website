@@ -3,23 +3,21 @@ sidebar_position: 1
 id: "tr/titan/errors/overview"
 slug: "/tr/docs/titan/errors/overview"
 title: "Hatalar"
-description: "TitanError, HTTP durum kodları ve ErrorCode tabanlı üreticiler üzerine kurulu tipli bir hata sistemi."
+description: "TitanError, HTTP durum kodları ve ErrorCode tabanlı fabrika işlevleri üzerine kurulu tipli hata sistemi."
 locale: "tr"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "4232f2fd219eb592"
+canonicalSha256: "879aeec551b16d33"
 ---
 
 # Hatalar {#errors}
 
-Titan'da hatalar birer **değerdir** — bir kod, HTTP tarzı bir durum kodu, bir mesaj ve yapılandırılmış bir `details` nesnesi taşıyan `TitanError` (veya daraltılmış alt sınıflarından birinin) örnekleridir. Netron üzerinden kimliklerini koruyarak serileştirilirler.
+Titan'da hatalar **değerlerdir** — bir kod, HTTP tarzı bir durum, bir ileti ve yapılandırılmış bir `details` nesnesi taşıyan `TitanError` (veya daraltılmış alt sınıflarından biri) örnekleridir. Netron üzerinden kimliklerini koruyarak serileştirilirler.
 
 Bu sayfa giriş noktasıdır. Ayrıntılar için:
 
-- [Hiyerarşi](./hierarchy.md) — tüm hata sınıfları.
-- [Üreticiler](./factories.md) — `Errors`, `NetronErrors`,
-  `HttpErrors`, `AuthErrors` ad alanları.
-- [Sınıflandırma](./classification.md) — telemetri ve dayanıklılık için
-  hataların bölümlendirilmesi.
+- [Hiyerarşi](./hierarchy.md) — her hata sınıfı.
+- [Fabrikalar](./factories.md) — `Errors`, `NetronErrors`, `HttpErrors`, `AuthErrors` ad alanları.
+- [Sınıflandırma](./classification.md) — telemetri ve dayanıklılık için hataların bölümlendirilmesi.
 
 ## Temel sınıf — `TitanError` {#the-base-class--titanerror}
 
@@ -40,13 +38,13 @@ class TitanError extends Error {
 }
 ```
 
-Yerleşik `Error` sınıfından miras almasının üç nedeni:
+Yerel `Error` sınıfından miras almasının üç nedeni vardır:
 
-- `instanceof Error` kontrolü üçüncü taraf araçlarla uyumluluğu korur.
+- `instanceof Error`, üçüncü taraf araçların sorunsuz çalışmasını sağlar.
 - `stack` özelliği korunur.
-- Modern Node sürümlerindeki asenkron yığın izleri (stack trace) doğal olarak eklenir.
+- Modern Node'daki asenkron yığın izleri doğal olarak eklenir.
 
-Hiçbir üretici uygun olmadığında doğrudan oluşturulur:
+Hiçbir fabrika uygun olmadığında doğrudan oluşturulur:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -60,12 +58,11 @@ throw new TitanError({
 
 ## `ErrorCode` — evrensel sözlük {#errorcode--the-universal-vocabulary}
 
-`ErrorCode`, çatının hataları sınıflandırmak için kullandığı enum'dur. Her
-kod şunlara karşılık gelir:
+`ErrorCode`, çerçevenin hataları sınıflandırmak için kullandığı numaralandırmadır (enum). Her kod şunlarla eşleşir:
 
-- Bir HTTP durum kodu (400, 401, 404, 422, 429, 500, 503, …).
+- Bir HTTP durumu (400, 401, 404, 422, 429, 500, 503, …).
 - Bir `ErrorCategory` (istemci hatası, sunucu hatası veya geçici hata).
-- Varsayılan bir mesaj.
+- Varsayılan bir ileti.
 - Bir yeniden deneme politikası ipucu.
 
 ```typescript
@@ -85,8 +82,7 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 
 ## Doğru hatayı fırlatma {#throwing-the-right-error}
 
-Hata fırlatmanın standart yolu `Errors` ad alanını kullanmaktır —
-doğru tiplenmiş bir `TitanError` üreten kısa üretici metotlar:
+Hata fırlatmanın deyimsel yolu, uygun şekilde tiplenmiş bir `TitanError` üreten kısa fabrika yöntemleri sunan `Errors` ad alanını kullanmaktır:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -107,48 +103,39 @@ async create(input: CreateInput) {
 }
 ```
 
-`Errors` ad alanında her yaygın durum için metotlar bulunur:
+`Errors` ad alanı yaygın durumların her biri için yöntemler içerir:
 
-| Üretici | Durum | Kod |
-| ---------------------------- | ------ | --------------------- |
-| `Errors.badRequest(msg, …)`  | 400    | `BAD_REQUEST`         |
-| `Errors.unauthorized(...)`   | 401    | `UNAUTHORIZED`        |
-| `Errors.forbidden(...)`      | 403    | `FORBIDDEN`           |
-| `Errors.notFound(resource, id?)` | 404 | `NOT_FOUND`          |
-| `Errors.conflict(msg, …)`    | 409    | `CONFLICT`            |
-| `Errors.alreadyExists(resource, id?)` | 409 | `CONFLICT`       |
-| `Errors.validation(fields, opts?)` | 422 | `VALIDATION_ERROR`  |
-| `Errors.tooManyRequests(retryAfter?)` | 429 | `TOO_MANY_REQUESTS` |
-| `Errors.internal(msg, ...)`  | 500    | `INTERNAL_ERROR`      |
-| `Errors.unavailable(...)`    | 503    | `SERVICE_UNAVAILABLE` |
+| Fabrika                              | Durum | Kod                   |
+| ------------------------------------ | ----- | --------------------- |
+| `Errors.badRequest(msg, …)`          | 400   | `BAD_REQUEST`         |
+| `Errors.unauthorized(...)`           | 401   | `UNAUTHORIZED`        |
+| `Errors.forbidden(...)`              | 403   | `FORBIDDEN`           |
+| `Errors.notFound(resource, id?)`     | 404   | `NOT_FOUND`           |
+| `Errors.conflict(msg, …)`            | 409   | `CONFLICT`            |
+| `Errors.alreadyExists(resource, id?)`| 409   | `CONFLICT`            |
+| `Errors.validation(fields, opts?)`   | 422   | `VALIDATION_ERROR`    |
+| `Errors.tooManyRequests(retryAfter?)`| 429   | `TOO_MANY_REQUESTS`   |
+| `Errors.internal(msg, ...)`          | 500   | `INTERNAL_ERROR`      |
+| `Errors.unavailable(...)`            | 503   | `SERVICE_UNAVAILABLE` |
 
 Diğer ad alanları:
 
-- **`NetronErrors`** — aktarım katmanına özgü (`serviceNotFound`,
-  `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
-- **`HttpErrors`** — özellikle bir `HttpError` alt sınıfı
-  istediğinizde.
-- **`AuthErrors`** — `AuthError` ve `PermissionError` alt sınıfları için
-  (`RateLimitError` için `Errors.tooManyRequests` / `HttpErrors.tooManyRequests`
-  kullanın).
+- **`NetronErrors`** — aktarım katmanına özgü (`serviceNotFound`, `methodNotFound`, `connectionFailed`, `rpcTimeout`, …).
+- **`HttpErrors`** — özellikle bir `HttpError` alt sınıfı istediğinizde.
+- **`AuthErrors`** — `AuthError` ve `PermissionError` alt sınıfları için (`RateLimitError` için `Errors.tooManyRequests` / `HttpErrors.tooManyRequests` kullanın).
 
-Tam API yüzeyi için [Üreticiler](./factories.md) sayfasına bakın.
+Tüm yüzey için bkz. [Fabrikalar](./factories.md).
 
 ## HTTP durum kodu evrenseldir {#the-http-status-code-is-universal}
 
-Durum kodları tüm aktarım katmanları ile tüm çatılar arasındaki
-köprüdür. WebSocket üzerinden hizmet verseniz bile hatanız HTTP
-tarzı bir durum kodu taşır; böylece istemci (veya herhangi bir
-ara yazılım) buna göre yönlendirme yapabilir.
+Durum kodları her aktarım katmanı ile her çerçeve arasındaki köprüdür. WebSocket üzerinden hizmet verseniz bile, istemcinin (veya herhangi bir ara yazılımın) buna göre yönlendirme yapabilmesi için hatanız HTTP tarzı bir durum kodu taşır.
 
 ## İstemci tarafında {#on-the-client}
 
-Netron, hata kodunu, durumunu ve ayrıntılarını ağ üzerinden
-koruyarak iletir. İstemci aynı yükle birlikte bir `TitanError`
-(veya eşleşen alt sınıfını) alır:
+Netron, ağ üzerinden hata `code`, `httpStatus`, `message` ve `details` bilgilerini korur. Uzak istemciler bu yükün korunduğu bir `TitanError` alır (ikili aktarım katmanları ve `@omnitron-dev/netron-browser` genelinde ağ üzerinden seri durumdan çıkarılan hatalar `TitanError` olarak gelir; yalnızca Node HTTP'nin `parseHttpError` işlevi ek olarak `401` için `AuthError` ve `429` için `RateLimitError` yeniden oluşturur — `PermissionError`, `DomainError` ve `AggregateError` uzak istemcilerde hiçbir zaman alt sınıf olarak yeniden oluşturulmaz):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { TitanError, ErrorCode, getDomainCode } from '@omnitron-dev/titan/errors';
 
 try {
   await users.findById('missing');
@@ -159,63 +146,39 @@ try {
 }
 ```
 
-Sınıf tabanlı ayrım için daha dar kapsamlı hata sınıflarına
-(`HttpError`, `AuthError`, `PermissionError`, `RateLimitError`,
-`AggregateError`, `DomainError`) karşı kontrol yapın — bkz.
-[Hiyerarşi](./hierarchy.md).
+Uzak istemcilerde her zaman `e instanceof TitanError` ile birlikte `e.code` (veya alana özgü kodlar için `getDomainCode(e)`) üzerinden ayrım yapın. Daha dar alt sınıf `instanceof` kontrollerini (`AuthError`, `PermissionError`, `RateLimitError`, `AggregateError`, `DomainError`) süreç içi yakalamalara (veya Node HTTP `401` / `429` durumlarına) saklayın — bkz. [Hiyerarşi](./hierarchy.md).
 
-## Dahili hatalar vs alan (domain) hataları {#internal-vs-domain-errors}
+## Dahili hatalar ve alan hataları {#internal-vs-domain-errors}
 
-Çatının ayırt ettiği iki kategori vardır:
+Çerçevenin ayırt ettiği iki kategori vardır:
 
-- **Alan (domain) hataları** — iş mantığınızdan fırlatılan `TitanError`
-  (veya alt sınıflarının) örnekleridir. İstemci tarafından görülebilir.
-  İstemci; bozulmamış kod, durum ve ayrıntılarla tiplenmiş hatayı alır.
-- **Yerleşik / üçüncü taraf hatalar** — `toTitanError(error)` aracılığıyla dönüştürülür:
-  - Zod doğrulama hataları yapılandırılmış `issues` alanıyla `400 BAD_REQUEST` hatasına dönüşür.
-  - PostgreSQL `SQLSTATE` `22xxx` kodları `400`'e, `23xxx` kodları ise `409`'a dönüşür
-    (istemci için güvenli şekilde maskelenmiş mesajlarla).
-  - `.status` / `.statusCode` taşıyan hatalar HTTP durumlarını ve
-    mesajlarını korur.
-  - Programlama hataları (`TypeError`, `RangeError`, `ReferenceError`,
-    `SyntaxError`), sistem hataları (`errno` / `syscall` / `ERR_*`) ve diğer
-    veritabanı arızaları genel `500 INTERNAL_ERROR` yanıtları olarak maskelenir;
-    böylece iç detaylar ve yığın izleri asla sızdırılmaz.
-  - Bu işaretçileri taşımayan düz `new Error('...')` hataları, mesajını koruyarak
-    `500 INTERNAL_ERROR` hatasına dönüşür (bu nedenle düz `Error` mesajlarının içine
-    asla gizli anahtarları veya dahili dosya yollarını yerleştirmeyin).
+- **Alan hataları (Domain errors)** — iş mantığınızdan fırlatılan `TitanError` (veya alt sınıflarının) örnekleri. İstemci tarafından görülebilir. İstemci; kodu, durumu ve ayrıntıları bozulmamış tipli hatayı alır.
+- **Yerel / üçüncü taraf hatalar** — `toTitanError(error)` aracılığıyla dönüştürülür:
+  - Zod doğrulama hataları yapılandırılmış `issues` ile `400 BAD_REQUEST` olur.
+  - PostgreSQL `SQLSTATE` `22xxx` `400` olur ve `23xxx` `409` olur (istemci için güvenli maskelenmiş iletilerle).
+  - `.status` / `.statusCode` taşıyan hatalar kendi HTTP durumlarını ve iletilerini korur.
+  - Programlama hataları (`TypeError`, `RangeError`, `ReferenceError`, `SyntaxError`), sistem hataları (`errno` / `syscall` / `ERR_*`) ve diğer veritabanı arızaları genel `500 INTERNAL_ERROR` yanıtları olarak maskelenir; böylece iç ayrıntılar ve yığın izleri asla sızdırılmaz.
+  - Bu işaretçileri taşımayan düz `new Error('...')` hataları, iletilerini koruyarak `500 INTERNAL_ERROR` olur (bu nedenle düz `Error` iletilerine asla gizli anahtarlar veya dahili dosya yolları yerleştirmeyin).
 
-**İstemcinin görmesi gereken hatalar için her zaman (bir üretici aracılığıyla)
-`TitanError` fırlatın.** Düz `throw new Error('user not found')` ifadesi çağırana
-500 olarak döner ve üzerinde işlem yapabilecekleri hiçbir yapı sunmaz.
+**İstemci tarafından görülebilir arızalar için her zaman (bir fabrika aracılığıyla) `TitanError` fırlatın.** Düz `throw new Error('user not found')`, çağırana üzerinde işlem yapabileceği hiçbir yapı sunmayan bir 500 hatasına dönüşür.
 
 ## Yaşam döngüsü kancalarındaki hatalar {#errors-in-lifecycle-hooks}
 
-Hata fırlatan bir yaşam döngüsü kancası ilgili aşamayı iptal eder. Hata,
-başarısız olan sağlayıcı veya modül adıyla günlüğe kaydedilir ve `Application.start()`
-üzerinden yeniden fırlatılır (sağlayıcı `onInit` veya modül / uygulama `onStart` için)
-ya da günlüğe kaydedilip izole edilir (modül / uygulama `onStop` veya sağlayıcı `onDestroy` için).
+Arıza yönetimi aşamaya göre değişir:
 
-Modül `onStart` (veya `app.onStart`) içinde yeniden denenebilir durumlar için
-`@omnitron-dev/titan/utils` içindeki `computeBackoff` yardımcısını kendi yeniden
-deneme döngünüzle kullanın. Geçici bir arızanın tüm başlatma sürecini çökertmesine izin vermeyin.
+- **Eager sağlayıcı `onInit()` / `@PostConstruct`** — `eagerlyInitialize()` sırasında `Application.create()` çağrısını reddeder (`start()` sonunda `container.initialize()` tarafından taranan kalan kancalar başlatmayı durdurmadan hataları günlüğe kaydeder).
+- **Modül veya uygulama `onStart`** — başarısız olan modülü/kancayı günlüğe kaydeder, başlatılan modülleri ters sırada geri alır, kapsayıcıyı elden çıkarır ve hatayı `Application.start()` içinden yeniden fırlatır.
+- **Uygulama `onStop`** — `app.stop({ force: true })` geçirilmedikçe hatayı yeniden fırlatır.
+- **Modül `onStop` ve sağlayıcı `onDestroy`** — kalan kapatma kancalarının çalışmaya devam edebilmesi için zarif kapatma (graceful shutdown) sırasında günlüğe kaydedilir ve yalıtılır (`force: true` olmadan `app.stop({ graceful: false })` modül `onStop` hatalarını yeniden fırlatır).
 
-## Yardımcı fonksiyonlar {#helper-functions}
+Modül `onStart` (veya `app.onStart`) içinde yeniden denenebilir durumlar için, kendi yeniden deneme döngünüzle `@omnitron-dev/titan/utils` içindeki `computeBackoff` yardımcısını kullanın. Geçici bir arızanın tüm önyüklemeyi çökertmesine izin vermeyin.
 
-- `createError(options)` — `{ code, message, details, ... }` nesnesinden
-  bir `TitanError` oluşturur.
-- `isErrorCode(error, code)` — `error` nesnesinin `code` taşıyıp taşımadığını
-  kontrol eden düz bir `boolean` döndürür (`error` için TypeScript tip daraltıcı
-  görevi görmez).
-- `ensureError(value)` — fırlatılan herhangi bir değeri `TitanError` türüne
-  dönüştürür. Bilinmeyen değerleri yakalayan adaptörler için kullanışlıdır.
-- `toTitanError(error)` — yerleşik bir `Error` (veya başka bir hata
-  sınıfını) `TitanError` sınıfına dönüştürür.
-- `assert(condition, errorOrMessage)` — koşul yanlış (falsy) ise bir
-  `TitanError` fırlatır. Değerin tipini daraltır.
+## Yardımcı işlevler {#helper-functions}
 
-RPC yanıtları dışında yapılandırılmış ve kimlik bilgileri gizlenmiş operasyonel
-hata raporlaması için `@omnitron-dev/titan/diagnostics`, `DiagnosticEvent` /
-`DiagnosticSink` sözleşmesinin yanı sıra `describeError`, `redactDiagnosticText` ve
-`sanitizeDiagnostic` fonksiyonlarını dışa aktarır. Bkz.
-[Operasyonel tanılama](../../omnitron/diagnostics.md#one-transport-independent-contract).
+- `createError(options)` — `{ code, message, details, ... }` üzerinden bir `TitanError` oluşturur.
+- `isErrorCode(error, code)` — `error` nesnesinin `code` taşıyıp taşımadığını kontrol eden düz bir `boolean` döndürür (`error` üzerinde TypeScript tip daraltma koruması yapmaz).
+- `ensureError(value)` — fırlatılan herhangi bir değeri bir `TitanError` içine zorlar. Bilinmeyen değerleri yakalayan bağdaştırıcılar için kullanışlıdır.
+- `toTitanError(error)` — yerel bir `Error` (veya başka bir hata sınıfı) nesnesini bir `TitanError` nesnesine dönüştürür.
+- `assert(condition, errorOrMessage)` — koşul yanlışsa (falsy) bir `TitanError` fırlatır. Değeri tip olarak daraltır.
+
+RPC yanıtları dışında yapılandırılmış, kimlik bilgileri gizlenmiş operasyonel hata raporlaması için `@omnitron-dev/titan/diagnostics`, `DiagnosticEvent` / `DiagnosticSink` sözleşmesinin yanında `describeError`, `redactDiagnosticText` ve `sanitizeDiagnostic` işlevlerini dışa aktarır. Bkz. [Operasyonel tanılama](../../omnitron/diagnostics.md#one-transport-independent-contract).

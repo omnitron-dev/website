@@ -97,10 +97,11 @@ providers and configure its [Netron authentication](../netron/authentication.md)
 before exposing a listener. See [auth](../modules/auth.mdx) for verification
 configuration; importing that module alone does not authenticate Netron calls.
 
-The rate-limit factory uses the default Redis service. If it cannot obtain a
-client, its factory can fall back to memory, so verify the selected storage in the
-running application. Redis names do not implicitly assign clients to other
-modules. Add SQL metric persistence using the [storage adapter contract](../modules/metrics.mdx#storage-and-commit-boundaries).
+The rate-limit factory uses the default Redis service when `storageType: 'redis'`
+is configured. If no default Titan Redis client is registered, the factory throws
+(it does **not** fall back to memory), so register `TitanRedisModule` before
+using Redis-backed rate limiting. Redis names do not implicitly assign clients
+to other modules. Add SQL metric persistence using the [storage adapter contract](../modules/metrics.mdx#storage-and-commit-boundaries).
 
 ## A typical `@Service` {#a-typical-service}
 

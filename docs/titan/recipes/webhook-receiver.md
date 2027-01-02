@@ -133,7 +133,7 @@ class WebhooksService {
     const key = `webhook:seen:${eventId}`;
     const wasSet = await this.redis.set(key, '1', 'EX', DEDUP_TTL_S, 'NX');
     if (wasSet === null) {
-      this.logger.info('webhook duplicate', { eventId, eventType });
+      this.logger.info({ eventId, eventType }, 'webhook duplicate');
       return { status: 'duplicate' };          // 200 — already processed
     }
 
@@ -153,20 +153,22 @@ class WebhooksService {
 ## Handler — async processing {#handler--async-processing}
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
 import { OnEvent } from '@omnitron-dev/titan-events';
 import { Retry } from '@omnitron-dev/titan/decorators';
 
 @Injectable()
 class StripePaymentHandler {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
   @OnEvent({ event: 'webhook.charge.succeeded', async: true })
   @Retry({ attempts: 3, delay: 500 })
   async onChargeSucceeded(payload: { eventId: string; body: any }) {
     try {
       await this.applyPayment(payload.body);
     } catch (e) {
-      // Failure persisted to DLQ by the metrics + logger combo
-      this.logger.error('payment processing failed', { eventId: payload.eventId, error: e });
+      this.logger.error({ eventId: payload.eventId, error: e }, 'payment processing failed');
       throw e;
     }
   }
@@ -182,8 +184,8 @@ class StripePaymentHandler {
 | Rate limit per sender    | Use a key that includes the sender ID — otherwise one sender saturates the bucket for all of them   |
 | Idempotency on writes    | Downstream handlers should also be idempotent — webhooks at-least-once even with dedup              |
 | Event bus vs queue       | In-process `EventsService` is sufficient for single-pod; for multi-pod use [`titan-notifications`](../modules/notifications.mdx) over Rotif |
-| DLQ                      | If using `titan-notifications` worker mode, failed deliveries auto-route to the Rotif DLQ           |
-| Metric per event-type    | `metrics.recordTyped('counter', 'webhook.received.total', { type: eventType, status }, 1)`         |
+| DLQ                      | In `titan-notifications` worker mode, `NotificationWorkerService` ACKs and drops poison messages after `maxDeliveries` (there is no automatic Rotif DLQ routing) |
+| Metric per event-type    | `metrics.recordTyped('counter', 'webhook_received_total', { type: eventType, status }, 1)`         |
 
 ## Production checklist {#production-checklist}
 

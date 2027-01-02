@@ -2,16 +2,16 @@
 sidebar_position: 4
 id: "tr/titan/resilience/timeout"
 slug: "/tr/docs/titan/resilience/timeout"
-title: "Zaman Aşımı"
-description: "Sınırlandırılmış çağrılar — her harici bağımlılığın bir zaman sınırı olmalıdır."
+title: "Zaman aşımı"
+description: "Sınırlı çağrılar — her harici bağımlılığın bir son süresi olmalıdır."
 locale: "tr"
 canonicalId: "titan/resilience/timeout"
-canonicalSha256: "b858bcb9484c719a"
+canonicalSha256: "ddee2a96557903d7"
 ---
 
-# Zaman Aşımı {#timeout}
+# Zaman aşımı {#timeout}
 
-Harici bir bağımlılığa yapılan her çağrının bir zaman aşımı olmalıdır. Zaman aşımı olmayan bir çağrı sonsuza kadar askıda kalabilir; bir istek yuvasını, bir bağlantıyı veya bir çalışan iş parçacığını (worker thread) meşgul tutabilir.
+Her harici bağımlılık çağrısının bir zaman aşımı olmalıdır. Zaman aşımı olmayan bir çağrı sonsuza kadar asılı kalabilir; bir istek yuvasını, bir bağlantıyı veya bir iş parçacığını (worker thread) meşgul tutabilir.
 
 ## `withTimeout()` — fonksiyon {#withtimeout--the-function}
 
@@ -29,13 +29,13 @@ const result2 = await withTimeout(
 );
 ```
 
-`TimeoutOptions`, `{ timeout: number; errorMessage?: string }` şeklindedir (bkz. `utils/resilience.ts`; uyumlu bir zaman aşımı hatasını manuel olarak oluşturmak için `createTimeoutError(message)` kullanın). Zaman aşımı durumunda `withTimeout`, `name` özelliği `'TimeoutError'` olan bir `Error` ile reddedilir (`e instanceof Error && isTimeoutError(e)` ile kontrol edin). Girdi promise'i çözüldüğü veya reddedildiği anda dahili zaman sınırı zamanlayıcısı hemen temizlenir; bu nedenle hızlı çağrılar bekleyen zamanlayıcıları açık bırakmaz.
+`TimeoutOptions`, `{ timeout: number; errorMessage?: string }` şeklindedir (bkz. `utils/resilience.ts`; eşleşen bir zaman aşımı hatasını manuel olarak oluşturmak için `createTimeoutError(operation, timeoutMs)` kullanın). Zaman aşımında `withTimeout`, `name` özelliği `'TimeoutError'` olan bir `Error` ile reddedilir (`e instanceof Error && isTimeoutError(e)` ile denetleyin). Dahili son süre zamanlayıcısı, girdi promise'i çözüldüğü veya reddedildiği anda hemen temizlenir; böylece hızlı çağrılar bekleyen zamanlayıcıları açık bırakmaz.
 
-Temel alınan işlem otomatik olarak iptal **edilmez** — aşağıdaki "İptal" bölümüne bakın.
+Altta yatan işlem **otomatik olarak iptal edilmez** — aşağıdaki "İptal" bölümüne bakın.
 
 ## `@Timeout` — dekoratör {#timeout--the-decorator}
 
-`@omnitron-dev/titan/decorators`, bir `Timeout` metot yakalayıcısı (interceptor) dışa aktarır (varsayılan `ms: 5_000`; süre dolduğunda `@omnitron-dev/titan/decorators` içindeki `TimeoutError` sınıfını fırlatır):
+`@omnitron-dev/titan/decorators`, bir `Timeout` metot kesicisi (interceptor) dışa aktarır (varsayılan `ms: 5_000`, süre dolduğunda `@omnitron-dev/titan/decorators` paketinin `TimeoutError` sınıfını fırlatır):
 
 ```typescript
 import { Timeout } from '@omnitron-dev/titan/decorators';
@@ -46,11 +46,11 @@ async fetchUpstream() {
 }
 ```
 
-Metot gövdesini bir zaman aşımı içine sarar. `withTimeout` gibi, temel alınan işlemi iptal etmez.
+Metot gövdesini bir zaman aşımıyla sarmalar. `withTimeout` gibi, altta yatan işlemi iptal etmez.
 
 ## İptal {#cancellation}
 
-Temel alınan işlemi iptal etmeyen bir zaman aşımı yalnızca sonucu *yok sayar* — işlem çalışmaya devam ederek kaynakları tutar. İşbirlikçi iptal (cooperative cancellation) için bir `AbortSignal` geçin:
+Altta yatan işlemi iptal etmeyen bir zaman aşımı yalnızca sonucu *görmezden gelir* — işlem çalışmaya devam ederek kaynakları tutar. İşbirlikçi iptal (cooperative cancellation) için bir `AbortSignal` geçirin:
 
 ```typescript
 async function fetchWithDeadline(url: string, signal: AbortSignal) {
@@ -69,29 +69,29 @@ try {
 }
 ```
 
-İptal desteği olmayan kütüphaneler için işlem arka planda tamamlanana kadar çalışır. Metodunuz yine de zaman aşımı hatasını döndürür.
+Abort desteği olmayan kütüphanelerde işlem arka planda tamamlanana kadar çalışır. Metodunuz yine de zaman aşımı hatasını döndürür.
 
 ## Zaman aşımı seçimi {#choosing-a-timeout}
 
-Zaman aşımı süresi, beklediğiniz en kötü meşru gecikmeden pay bırakılarak daha uzun olmalıdır:
+Bir zaman aşımı, beklediğiniz en kötü meşru gecikmeden artı bir pay kadar uzun olmalıdır:
 
 | İşlem                                      | Makul aralık      |
 | ------------------------------------------ | ----------------- |
 | Önbellek araması                           | 100 ms            |
 | Küme içi RPC                               | 1–5 sn            |
 | Harici HTTP API                            | 5–30 sn           |
-| Uzun süren üst akış (upstream)             | 60 sn+            |
+| Uzun süren yukarı akış (upstream)          | 60 sn+            |
 
 Çok kısa → meşru yavaş yollarda sahte zaman aşımları.
-Çok uzun → bağımlılık askıda kaldığında kaynak tükenmesi.
+Çok uzun → bağımlılık asılı kaldığında kaynak tükenmesi.
 
 Önce ölçüm yapın; p99.9 × 2 değerinde bir zaman aşımı seçin.
 
-## Kademeli zaman aşımları {#cascading-timeouts}
+## Zincirleme zaman aşımları {#cascading-timeouts}
 
-Bir zincirdeki (servisiniz → A → B → C) zaman aşımı, zincir boyunca *en küçük* olanıdır. İçteki C'nin 30 sn ve servisinizin 10 sn zaman aşımı varsa, kullanıcı 10 sn görür ve siz C'nin arka planda hâlâ çalıştığını görürsünüz.
+Bir zincirdeki zaman aşımı (sizin servisiniz → A → B → C), zincir boyunca olan *en küçük* değerdir. İçteki C'nin zaman aşımı 30 sn ve sizin servisinizin zaman aşımı 10 sn ise, kullanıcı 10 sn görür ve C arka planda çalışmaya devam eder.
 
-Örüntü: zaman sınırlarını aşağıya iletin. İçteki zaman aşımlarını dıştakilerden biraz pay bırakarak daha kısa tutun.
+Kalıp: son süreleri (deadline) aşağıya aktarın. İçteki zaman aşımlarını dıştakilerden belirli bir pay kadar daha kısa tutun.
 
 ## Zaman aşımlarını tespit etme {#detecting-timeouts}
 
@@ -106,11 +106,11 @@ catch (e) {
 }
 ```
 
-## Kaçınılması gereken örüntüler {#anti-patterns}
+## Anti-kalıplar {#anti-patterns}
 
-- **Giden çağrılarda zaman aşımı olmaması.** Dağıtık sistemlerdeki en yaygın üretim hatasıdır.
-- **Her yerde aynı zaman aşımı.** Bir önbellek aramasında 30 sn zaman aşımı anlamsızdır; uzun bir yüklemede 5 sn zaman aşımı ise hatalıdır. İşleme göre belirleyin.
-- **Zaman aşımı var ama iptal yok.** Çatı (framework) döner; işlem çalışmaya devam eder. Kaynaklar birikir. İptal sinyallerini kullanın.
-- **`TimeoutError` yakalayıp devam etmek.** Zaman aşımına uğramış bir işlem arka planda yine de tamamlanabilir. Hatayı yakalamak, her iki yol da çalıştığında yinelenen yan etkilere yol açabilir.
+- **Giden çağrılarda zaman aşımı olmaması.** Dağıtık sistemlerde en yaygın üretim hatasıdır.
+- **Her yerde aynı zaman aşımını kullanmak.** Bir önbellek aramasında 30 sn zaman aşımı anlamsızdır; uzun bir yüklemede 5 sn zaman aşımı ise hatalıdır. İşleme göre ayarlayın.
+- **Zaman aşımı var ama iptal yok.** Çatı dönüş yapar; işlem çalışmaya devam eder. Kaynaklar birikir. Abort sinyalleri kullanın.
+- **`TimeoutError` hatasını yakalayıp devam etmek.** Zaman aşımına uğramış bir işlem arka planda yine de tamamlanabilir. Hatayı yakalamak, her iki yol da çalıştığında mükerrer yan etkilere yol açabilir.
 
-→ [Dayanıklılık Genel Bakış](./overview.md) sayfasına dönün.
+→ [Dayanıklılığa Genel Bakış](./overview.md) sayfasına dönün.

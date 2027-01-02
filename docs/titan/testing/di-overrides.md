@@ -63,7 +63,7 @@ imported module) already registered `Database`, passing
 To override a provider that a module already registers in an integration test,
 use one of these three patterns:
 
-1. **Pre-start `app.register(..., { override: true })`** on `new Application(...)`:
+1. **Pre-start `app.container.register(..., { override: true })`** on `new Application(...)` (use `app.container` when registering class tokens directly, since `Application.register` / `Application.resolve` require a `Token<T>`):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -73,8 +73,8 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
-app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(REDIS,    { useValue: fakeRedis },     { override: true });
 await app.start();
 ```
 
@@ -156,11 +156,11 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 
 beforeEach(() => {
-  (app.resolve(Database) as FakeDatabase).reset();
+  (app.container.resolve(Database) as FakeDatabase).reset();
 });
 ```
 
@@ -201,9 +201,12 @@ interface TestModuleOptions {
 }
 ```
 
-`mocks` is the override channel here — each entry registers
-`{ useValue: mock }` for its token (with optional spy wrapping).
-`TestModule` also exposes a fluent API:
+Only `.override(token).useValue/useClass/useFactory` passes `{ override: true }`
+under the hood. `options.mocks`, `.mock()`, and `.stub()` register **without**
+`{ override: true }` — use them for unregistered tokens (passing an
+already-registered token throws `DuplicateRegistrationError`; use `.override()`
+to replace an existing registration). Note also that `.stub()` wraps
+non-function properties in `vi.fn(() => value)`:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -213,35 +216,34 @@ const harness = createTestModule({
   mocks:     [{ token: DATABASE, mock: new FakeDatabase() }],
 });
 
-// Fluent overrides (each returns `this`):
+// Fluent overrides & mocks (each returns `this`):
 harness
   .override(CLOCK).useValue({ now: () => 0 })
   .mock(MAILER, { send: vi.fn() }, /* spy */ true)
-  .stub(FEATURE_FLAGS, { isEnabled: true });
+  .stub(FEATURE_FLAGS, { isEnabled: () => true });
 
 const users = harness.get(USERS_SERVICE);  // resolves from the test container
 ```
 
-Method reference (`TestModuleBuilder.mock`–159):
+Method reference (`TestModule`):
 
 | Method | Effect |
 | ------ | ------ |
-| `mock(token, mock, spy?)` | Register `mock` as the token's value; optionally wrap its methods in spies. |
-| `stub(token, partial)` | Register a partial implementation. |
-| `override(token)` | Returns `{ useValue, useClass, useFactory }` — pick one. |
+| `mock(token, mock, spy?)` | Register `mock` as an unregistered token's value (no `{ override: true }`); optionally wrap its methods in spies. |
+| `stub(token, partial)` | Register a partial implementation on an unregistered token (wraps non-function properties in `vi.fn(() => value)`). |
+| `override(token)` | Returns `{ useValue, useClass, useFactory }` with `{ override: true }` — replaces existing registrations. |
 | `spy(token, method)` | Spy on a method of the already-registered instance. |
 | `get(token)` | Resolve from the test container. |
 | `resetMocks()` / `clearMocks()` / `restore()` | Mock lifecycle control. |
-| `cleanup()` | Stop the app (if `createApplication()` was called) and restore the container. |
+| `cleanup()` | Clean up and restore the test container. |
 
-> `TestModule.createApplication()` constructs an `Application` and
-> attaches the test container, but **does not call `start()`** — it
-> is for container-resolution tests, not lifecycle tests. To exercise
-> the real lifecycle (`onStart`, module ordering, hooks), boot with
+> **Warning (`v0.4.48`):** `TestModule.createApplication()` throws a `TypeError`
+> because it assigns to the getter-only `Application.container` property.
+> Use `harness.get(token)` for container-level tests, or construct
 > `new Application({ processHandlers: false, disableGracefulShutdown: true })`
-> + `app.registerModule(...)` + `app.register(..., { override: true })` (or a
-> test module in `Application.create`) and call `app.start()` yourself (see
-> [Integration](./integration.md)).
+> + `app.registerModule(...)` + `app.container.register(..., { override: true })`
+> + `await app.start()` (or a test module in `Application.create`) for full
+> lifecycle tests (see [Integration](./integration.md)).
 
 ### `MockProvider` and `createMockProvider` {#mockprovider-and-createmockprovider}
 

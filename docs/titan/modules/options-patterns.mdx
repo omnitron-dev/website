@@ -118,7 +118,7 @@ import their host module:
 TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    url: secrets.get('REDIS_URL'),
+    config: { url: secrets.get('REDIS_URL') },
   }),
   inject: [SecretsService],
 }),

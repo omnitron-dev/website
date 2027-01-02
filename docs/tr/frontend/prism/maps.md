@@ -6,67 +6,67 @@ title: "Haritalar"
 description: "Kendi barındırdığınız MapLibre haritaları, işaretçiler, nokta seçici ve kapsama katmanı."
 locale: "tr"
 canonicalId: "frontend/prism/maps"
-canonicalSha256: "b083d6f98fb58616"
+canonicalSha256: "407f88ac3acaf524"
 ---
 
 # Haritalar {#maps}
 
-Prism, `react-map-gl/maplibre` üzerine inşa edilmiş yeniden kullanılabilir harita bileşenleriyle birlikte gelir. Bu bileşenler Prism temasını devralır ve kendi döşemelerini (tile) kullanan bir platform için tasarlanmıştır; Prism herkese açık sağlayıcılara otomatik olarak hiçbir istek göndermez. Stillerin, yazı tiplerinin ve döşeme kaynaklarının referans verdiği her URL'den barındırıcı (host) uygulama sorumludur.
+Prism, `react-map-gl/maplibre` üzerine inşa edilmiş yeniden kullanılabilir harita bileşenleri sunar. Bu bileşenler Prism temasını devralır ve kendi döşemelerine (tile) sahip bir platform için yazılmıştır — Prism herkese açık sağlayıcılara otomatik istek göndermez. Stillerinin, yazı tiplerinin ve döşeme kaynaklarının başvurduğu her URL'den barındırıcı (host) sorumludur.
 
 ```tsx
 import { Map, MapMarker, MapPointPicker, MapCoverageLayer, MapPlaceSearch } from '@omnitron-dev/prism/components/map';
 import '@omnitron-dev/prism/components/map/styles.css';
 ```
 
-## Döşeme kaynağı tamamen size aittir {#the-tile-source-is-yours}
+## Döşeme kaynağı sizindir {#the-tile-source-is-yours}
 
-`<Map>`, barındırılan (hosted) bir döşeme sağlayıcısına asla geri dönüş (fallback) yapmaz. Stil, öncelik sırasına göre şu üç kaynaktan birinden gelmelidir:
+`<Map>` hiçbir zaman harici olarak barındırılan bir döşeme sağlayıcısına geri dönüş (fallback) yapmaz. Stilin, öncelik sırasıyla şu üç kaynaktan birinden gelmesi gerekir:
 
-1. `styleUrl`, bir stil JSON URL'si veya satır içi bir `StyleSpecification` kabul eder.
-2. `styles={{ light, dark }}`, her iki Prism teması için eksiksiz stiller sağlar.
-3. Barındırıcı uygulama, başlatma sırasında `window.__MAP_STYLE_URL__` değişkenini enjekte edebilir.
+1. `styleUrl`, bir stil JSON URL'si veya satır içi `StyleSpecification` kabul eder.
+2. `styles={{ light, dark }}`, her iki Prism teması için de eksiksiz stiller sağlar.
+3. Barındırıcı uygulama, açılışta `window.__MAP_STYLE_URL__` değerini enjekte edebilir.
 
-Stil eksik olduğunda yerelleştirilebilir bir uyarı görüntülenir. Bir ilerleme göstergesi yüklemeyi takip eder ve bir uyarı bileşeni kaynak hatalarını bildirir.
+Eksik bir stil yerelleştirilebilir bir uyarı gösterir. Bir ilerleme göstergesi yüklemeyi takip eder ve bir uyarı mesajı kaynak hatalarını bildirir.
 
-`@omnitron-dev/prism/components/map` modülünü içe aktarmak, içe aktarma zamanında `maplibre-gl` veya `pmtiles` paketlerini yüklemez. Yapılandırılmış bir `<Map>` bileşeni DOM'a bağlandığında (mount), `maplibre-gl` ve `pmtiles` bir kez dinamik olarak yüklenir ve stil okunmadan önce `pmtiles://` protokolü kaydedilir. Stildeki bir vektör veya raster kaynağından HTTP üzerinden sunduğunuz kendi PMTiles arşivinize referans verin. Özel bir `mapLib` prop'u sağlıyorsanız, bileşeni bağlamadan önce gereken protokolleri bu motor üzerinde kaydedin.
+`@omnitron-dev/prism/components/map` modülünü içe aktarmak, içe aktarma sırasında `maplibre-gl` veya `pmtiles` paketlerini çekmez. Yapılandırılmış bir `<Map>` bileşenini bağlamak (mount), `maplibre-gl` ve `pmtiles` kütüphanelerini dinamik olarak bir kez yükler ve stili okumadan önce `pmtiles://` protokolünü kaydeder. Stildeki bir vektör veya raster kaynağından HTTP üzerinden sunduğunuz kendi PMTiles arşivinize başvurun. Özel bir `mapLib` prop'u sağlarsanız, bileşeni bağlamadan önce gereken protokolleri o motor üzerinde kaydedin.
 
 ## `<Map>` {#map}
 
 | Prop | Tür | Varsayılan | Etki |
 | ---- | --- | ---------- | ---- |
 | `styleUrl` | `string \| StyleSpecification` | barındırıcı yapılandırması, ardından uyarı | Vektör döşeme stili |
-| `viewport` | `Partial<MapViewport>` | — | Kontrollü kamera; `onViewportChange` ile birlikte kullanın |
-| `initialViewport` | `Partial<MapViewport>` | dünya, yakınlaştırma 1 | Kontrolsüz modda varsayılan değerler |
-| `onViewportChange` | `(next: MapViewport) => void` | — | Her sürükleme, yakınlaştırma ve döndürme işlemi |
-| `onClick` | `(e: { lngLat: { lng, lat } }) => void` | — | Tuval üzerine tıklama |
+| `viewport` | `Partial<MapViewport>` | — | Kontrollü kamera; `onViewportChange` ile eşleştirin |
+| `initialViewport` | `Partial<MapViewport>` | dünya, yakınlaştırma 1 | Kontrolsüz kullanımda varsayılanlar |
+| `onViewportChange` | `(next: MapViewport) => void` | — | Her sürükleme, yakınlaştırma ve döndürme işleminde |
+| `onClick` | `(e: { lngLat: { lng, lat } }) => void` | — | Kanvas üzerine tıklandığında |
 | `showNavigation` | `boolean` | `true` | Yakınlaştırma + pusula denetimi |
 | `showScale` | `boolean` | `true` | Ölçek denetimi |
-| `showAttribution` | `boolean` | `true` | Atıf (attribution) denetimi |
+| `showAttribution` | `boolean` | `true` | Atıf denetimi |
 | `style` | `CSSProperties` | 400 px yükseklik | **`height` değerini buraya geçirin** |
 | `styles` | `{ light: MapStyle; dark: MapStyle }` | — | Temaya özgü stiller |
 | `messages` | `Partial<MapMessages>` | İngilizce | Yerelleştirilmiş etiket ve durum metinleri |
 
-Aksi belirtilmedikçe kapsayıcı 400 px yüksekliğindedir ve yükseklik ayrı bir prop yerine `style` üzerinden verilir.
+Aksi belirtilmediği sürece kapsayıcı 400 px yüksekliğindedir ve yükseklik ayrı bir prop yerine `style` içine verilir.
 
 ## `<MapMarker>` {#mapmarker}
 
-Belirli bir koordinattaki raptiye (pin); varsayılan olarak tema ile uyumludur ve tamamen değiştirilebilir.
+Bir koordinattaki raptiye işaretçisi; varsayılan olarak temalıdır ve bütünüyle değiştirilebilir.
 
 | Prop | Tür | Etki |
 | ---- | --- | ---- |
 | `longitude` / `latitude` | `number` | Konum |
-| `color` | `string` | Dolgu rengi; varsayılan olarak temanın birincil (primary) rengidir |
+| `color` | `string` | Dolgu rengi; varsayılan olarak tema birincil rengini alır |
 | `children` | `ReactNode` | Varsayılan raptiye yerine özel DOM |
 | `popup` | `ReactNode` | Tıklandığında açılan açılır pencere (popup) gövdesi |
-| `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Varsayılan `bottom` değeridir; böylece raptiye ucu doğrudan koordinatın üzerine oturur |
-| `interactive` | `boolean` | Varsayılan `true`. Dekoratif etiketler için `false` olarak ayarlayın: tıklamaların alttaki katmana geçmesi için MapLibre işaretçi barındırıcısına `pointer-events: none` ve `inert` uygular, alt ağacı sekme (tab) sırasından ve erişilebilirlik ağacından kaldırır, açık olan açılır pencereyi kapatır ve `onClick` işleyicisini devre dışı bırakır |
+| `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Varsayılan `bottom`; böylece raptiye ucu koordinatın üzerine oturur |
+| `interactive` | `boolean` | Varsayılan `true`. Dekoratif etiketler için `false` yapın: tıklamaların alttaki katmana geçmesi için MapLibre işaretçi barındırıcısına `pointer-events: none` ve `inert` uygular, alt ağacı sekme sırasından ve erişilebilirlik ağacından çıkarır, açık bir popup varsa kapatır ve `onClick` işleyicisini devre dışı bırakır |
 | `onClick` | `() => void` | Tıklama işleyicisi |
 
 <PrismExample example="map-marker" deferred="true" hydrate="visible" locale="tr" />
 
 ## `<MapPointPicker>` {#mappointpicker}
 
-Haritaya tıklama, işaretçi sürükleme veya klavyeyle erişilebilen "Select map centre" (Harita merkezini seç) eylemiyle kontrollü koordinat seçimi sağlar. `labels` seçicideki her etiketi yerelleştirir. `selectionZoom` (varsayılan 10), bir nokta seçildikten sonraki odaklanma seviyesini denetler. `readOnly`, `showDetails`, `onClear` ve tür güvenli `mapProps`, seçiciyi uygulamaya özel bir kopyaya gerek kalmadan uyarlar. Boylam antimeridyende sarılır (wrap); enlem [-90,90] aralığında doğrulanır. Merkatör kamera sınırı, saklanan coğrafi koordinatı hiçbir zaman değiştirmez. `globe` ve `vertical-perspective` projeksiyonlarında görünür kürenin dışındaki (gökyüzü) tıklamalar veya işaretçi sürüklemeleri reddedilir — geçersiz sürüklemeler tutma ofsetini (grab offset) korur ve önceki `value` değerine geri döner (mevcut olduğunda `map.isPointOnSurface` veya CSS piksel yeniden projeksiyon kontrolleri kullanılır).
+Haritaya tıklama, işaretçi sürükleme veya klavye ile erişilebilir "Harita merkezini seç" ("Select map centre") eylemiyle kontrollü koordinat seçimi sağlar. `labels`, her seçici etiketini yerelleştirir. `selectionZoom` (varsayılan 10), bir nokta seçildikten sonraki odaklanmayı denetler. `readOnly`, `showDetails`, `onClear` ve tür güvenli `mapProps` prop'ları, uygulamaya özel bir kopya oluşturmadan seçiciyi uyarlamanızı sağlar. Boylam antimeridyende sarmalanır; enlem [-90,90] aralığında doğrulanır. Mercator kamera sınırı, saklanan coğrafi koordinatı hiçbir zaman değiştirmez. `globe` ve `vertical-perspective` projeksiyonlarında görünür kürenin (gökyüzünün) dışındaki tıklamalar veya işaretçi sürüklemeleri reddedilir — geçersiz sürüklemeler tutma ofsetini korur ve önceki `value` değerine geri döner (mevcut olduğunda `map.isPointOnSurface` veya CSS piksel yeniden projeksiyon kontrolleri kullanılır).
 
 ```tsx
 const [point, setPoint] = useState<MapPointPickerValue | null>(null);
@@ -81,13 +81,13 @@ const [point, setPoint] = useState<MapPointPickerValue | null>(null);
 />
 ```
 
-**Ters coğrafi kodlama (reverse geocoding) barındırıcı uygulamanın görevidir.** Seçici, `geocodeResult` ve `geocodeLoading` değerlerini alıp işler; hangi arka uca soracağını bilmez ve bu bilinçli bir tasarım kararıdır — aksi takdirde bileşen tek bir uygulamanın RPC istemcisine bağımlılık taşımak zorunda kalırdı.
+**Ters coğrafi kodlama (reverse geocoding) barındırıcı uygulamanın görevidir.** Seçici `geocodeResult` ve `geocodeLoading` değerlerini alır ve görüntüler; hangi arka uca soracağını bilmez ve bu bilinçli bir tercihtir — aksi halde bileşen tek bir uygulamanın RPC istemcisine bağımlı hale gelirdi.
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="tr" />
 
 ## `<MapCoverageLayer>` {#mapcoveragelayer}
 
-`MapCoverageLayer`, noktalarını tek bir MapLibre daire (circle) katmanında çizer. Adlar için bir sembol katmanı eklemek üzere `showLabels` özelliğini etkinleştirin. Her iki katman da aynı GeoJSON kaynağını kullanır.
+`MapCoverageLayer`, noktalarını tek bir MapLibre daire (circle) katmanında çizer. Adlar için bir sembol katmanı eklemek üzere `showLabels` seçeneğini etkinleştirin. Her iki katman da aynı GeoJSON kaynağını kullanır.
 
 ```tsx
 <MapCoverageLayer
@@ -104,13 +104,13 @@ const [point, setPoint] = useState<MapPointPickerValue | null>(null);
 />
 ```
 
-Varsayılan palet `active`, `pending`, `expired`, `disabled` ve `retired` durumlarını kapsar. Renk eklemek veya mevcutları geçersiz kılmak için `colorByStatus` kullanın. `radius` her yakınlaştırma düzeyinde varsayılan olarak 6 pikseldir.
+Varsayılan palet `active`, `pending`, `expired`, `disabled` ve `retired` durumlarını kapsar. Renk eklemek veya varsayılanları geçersiz kılmak için `colorByStatus` kullanın. `radius`, her yakınlaştırma düzeyinde varsayılan olarak 6 pikseldir.
 
 <PrismExample example="map-coverage" deferred="true" hydrate="visible" locale="tr" />
 
 ## `<MapPlaceSearch>` {#mapplacesearch}
 
-Barındırıcı uygulama, genellikle bir Netron çağrısı olan bir sağlayıcı fonksiyonu sağlar. Bileşenin kimlik doğrulama, sağlayıcı kimlik bilgileri veya herkese açık servisler hakkında hiçbir bilgisi yoktur. Varsayılan `mode="submit"` yalnızca açık bir gönderim sonrasında istek yapar; `mode="autocomplete"` ise sağlayıcı izin verdiğinde gecikmeli (debounced) aramayı etkinleştirir. Yeni bir girdi önceki isteği iptal eder ve eski (stale) yanıtlar mevcut sonuçların yerini alamaz. Sağlayıcı sıralaması korunur; geçersiz koordinatlar reddedilir.
+Barındırıcı uygulama, genellikle bir Netron çağrısı olan bir sağlayıcı işlevi sağlar. Bileşen kimlik doğrulama, sağlayıcı kimlik bilgileri veya herkese açık servisler hakkında hiçbir bilgiye sahip değildir. Varsayılan `mode="submit"` yalnızca açıkça gönderildiğinde istek yapar; `mode="autocomplete"` ise sağlayıcı izin verdiğinde gecikmeli (debounced) aramayı etkinleştirir. Yeni bir girdi önceki isteği iptal eder ve bayat (stale) yanıtlar mevcut sonuçların yerini alamaz. Sağlayıcı sıralaması korunur; geçersiz koordinatlar reddedilir.
 
 ```tsx
 <MapPlaceSearch
@@ -120,13 +120,13 @@ Barındırıcı uygulama, genellikle bir Netron çağrısı olan bir sağlayıc�
 />
 ```
 
-Her sonuçta `id`, `label` ve `point: { lng, lat }` alanları bulunur. Jenerik sonuç türleri sağlayıcı üst verilerini korur. `labels`, `minLength`, `limit`, `debounceMs` ve `disabled` denetimi yapılandırır. Bekleyen aramaları sağlayıcı veya bağlam değişiklikleri genelinde kapsamlandırmak için `searchKey` geçirin (`searchKey` değerinin değişmesi devam eden istekleri iptal eder ve taslak metni korurken önerileri temizler; tek başına yeni bir `search` fonksiyonu referansı gecikme sayacını iptal etmez veya yeniden başlatmaz). Kontrollü bir taslak için `inputValue` ve `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) kullanın; açık temizleme işlemlerini gözlemlemek içinse `onClearSelection(place)` kullanın (liste kapalıyken Temizle düğmesi veya Escape tuşu — taslak düzenlemelerinde, liste kapanmasında veya `searchKey` değişikliklerinde asla tetiklenmez). Otomatik tamamlama, IME birleştirme (composition) sırasında duraklatılır ve odak kaybedildiğinde (blur) durdurularak bekleyen önerileri temizler; böylece aynı sağlayıcıya ve sorgu metnine geri dönüldüğünde bile eski yanıtlar yeniden görünmez. Hata, boş sonuç ve yüklenme durumları birbirinden ayrıdır. Desteklendiğinde barındırıcı uygulama iptal sinyallerini kendi aktarım (transport) katmanına iletmelidir.
+Her sonucun `id`, `label` ve `point: { lng, lat }` alanları vardır. Genel (generic) sonuç türleri sağlayıcı meta verilerini korur. `labels`, `minLength`, `limit`, `debounceMs` ve `disabled` prop'ları denetimi yapılandırır. Sağlayıcı veya bağlam değişiklikleri arasında bekleyen aramaları kapsamlandırmak için `searchKey` geçirin (`searchKey` değiştiğinde sürmekte olan istekler iptal edilir ve taslak metin korunarak öneriler temizlenir; yalnızca yeni bir `search` işlev referansı gecikme sayacını iptal etmez veya yeniden başlatmaz). Kontrollü bir taslak için `inputValue` ile `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) kullanın; açık temizleme işlemlerini gözlemlemek içinse `onClearSelection(place)` kullanın (Temizle düğmesi veya liste kapalıyken Escape tuşu — taslak düzenlemelerinde, liste kapanışında veya `searchKey` değişikliklerinde asla tetiklenmez). Otomatik tamamlama, IME birleştirme (composition) sırasında duraklatılır ve odak kaybedildiğinde (blur) durur; bekleyen önerileri temizleyerek aynı sağlayıcıya ve sorgu metnine dönüldüğünde bile bayat yanıtların yeniden görünmesini önler. Hata, boş sonuç ve yükleme durumları birbirinden ayrıdır. Desteklendiğinde, barındırıcı uygulama iptal (abort) sinyallerini aktarım katmanına iletmelidir.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" locale="tr" />
 
 ## Harita etiketi yerleştirme (`placeMapLabels` ve `placeMapLabelsOnMap`) {#map-label-placement}
 
-Öncelik sırasına göre dizilmiş harita etiketlerini birbirleriyle veya MapLibre denetimleriyle çakışmadan CSS pikselleri cinsinden konumlandırmak için `placeMapLabels` ve `placeMapLabelsOnMap` fonksiyonlarını (ayrıca `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`, `MapLabelPlacement`, `MapLabelRect` türlerini) `@omnitron-dev/prism/components/map` (veya `@omnitron-dev/prism/components`) modülünden içe aktarın:
+Öncelik sırasına göre sıralanmış harita etiketlerini birbirleriyle veya MapLibre denetimleriyle çakışmadan CSS pikselleri cinsinden konumlandırmak için `placeMapLabels` ve `placeMapLabelsOnMap` işlevlerini (ayrıca `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`, `MapLabelPlacement`, `MapLabelRect` türlerini) `@omnitron-dev/prism/components/map` (veya `@omnitron-dev/prism/components`) modülünden içe aktarın:
 
 ```typescript
 import {
@@ -148,16 +148,16 @@ const candidates: MapLabelCandidate[] = [
 
 const layout = placeMapLabels(candidates, viewport);
 // layout.getPlacement('hub') and layout.hitTest(x, y) share exact placed rects.
-// Use placeMapLabelsOnMap(map, candidates, { edgePadding, controlPadding, exclusions })
+// Use placeMapLabelsOnMap(candidates, map, { edgePadding, controlPadding, exclusions })
 // to automatically exclude `.maplibregl-ctrl` and `[data-prism-map-control]` controls
 // (ignoring candidates with `opacity <= 0`).
 ```
 
 ## Özel MapLibre katmanları ve koordinat yardımcıları {#custom-maplibre-layers}
 
-`@omnitron-dev/prism/components/map`, `<Map>` içinde özel GeoJSON/vektör katmanları oluşturmak için `useMap`, `MapSource`, `MapLayer` ve `MapPopup` bileşenlerini ve ayrıca `isMapPoint(value)` ile `normalizeMapPoint(point)` koordinat doğrulama yardımcılarını da yeniden dışa aktarır.
+`@omnitron-dev/prism/components/map`, `<Map>` içinde özel GeoJSON/vektör katmanları (overlay) oluşturmak için `useMap`, `MapSource`, `MapLayer` ve `MapPopup` bileşenlerinin yanı sıra `isMapPoint(value)` ve `normalizeMapPoint(lng, lat)` koordinat doğrulama yardımcılarını da yeniden dışa aktarır.
 
-## İlgili konular {#related}
+## İlgili {#related}
 
 - [Bileşen kataloğu](./components.md) — bileşen setinin geri kalanı.
 - [Tema](./theme.md) — bu bileşenlerin okuduğu renk paleti.

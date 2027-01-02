@@ -3,25 +3,25 @@ sidebar_position: 5
 id: "ja/titan/recipes/notifications-pipeline"
 slug: "/ja/docs/titan/recipes/notifications-pipeline"
 title: "通知パイプライン"
-description: "ローカルチャネル配信、通知イベントワーカー、および永続メールアウトボックスの違いを明確に区別します。"
+description: "ローカルチャネル配信、通知イベントワーカー、永続メールアウトボックスの違いを整理します。"
 locale: "ja"
 canonicalId: "titan/recipes/notifications-pipeline"
-canonicalSha256: "2b04b38af95a3724"
+canonicalSha256: "26b65c1f0272e43c"
 ---
 
 # 通知パイプライン {#notifications-pipeline}
 
-このパッケージは、異なるコントラクトを持つ複数の通知パスを公開しています。いずれかを明示的に選択してください。`NotificationsService.send` は呼び出し元で配信を実行でき、イベントワーカーはアプリケーションレコードを永続化してシグナルを送信し、`titan-mailer` は独立した永続 SMTP アウトボックスワーカーを提供します。これらは自動的に組み上げられるパイプラインの互換可能なステージではありません。
+このパッケージは、異なる契約を持つ複数の通知パスを公開しています。いずれかを明示的に選択してください。`NotificationsService.send` は呼び出し元で配信を実行でき、イベントワーカーはアプリケーションレコードを永続化してシグナルを送信し、`titan-mailer` は独立した永続 SMTP アウトボックスワーカーを提供します。これらは自動的に組み立てられるパイプラインの交換可能なステージではありません。
 
 ## 構成 {#shape}
 
 | パス | 入力 | 実行される処理 |
 | --- | --- | --- |
-| `NotificationsService.send` | 受信者 `{ id }`、ペイロード `{ type, title, message }`、送信オプション | 任意のレート・設定・ルーターチェック、トランスポートへのパブリッシュおよびローカルチャネル呼び出し |
-| `NotificationPublisher` / イベントワーカー | ターゲティング、`category`、`body`、`sourceApp` を含む `NotificationEvent` | ストリームへのパブリッシュ、明示的なワーカーによるユーザー解決・永続化・シグナル送信 |
-| メールアウトボックスワーカー | 不透明（opaque）な永続配信 ID | SQL レコードの取得、MailerService 経由の送信、結果の記録とリトライ |
+| `NotificationsService.send` | 受信者 `{ id }`、ペイロード `{ type, title, message }`、送信オプション | 任意のレート制限/設定/ルーターチェック、トランスポートへの発行、ローカルチャネルの呼び出し |
+| `NotificationPublisher` / イベントワーカー | ターゲティング、`category`、`body`、`sourceApp` を含む `NotificationEvent` | ストリームへの発行。明示的なワーカーがユーザーを解決し、永続化してシグナルを送信 |
+| メールアウトボックスワーカー | 不透明な永続配信 ID | SQL レコードを確保し、MailerService 経由で送信し、結果の記録とリトライを実行 |
 
-テンプレートには明示的な `TemplateEngine.render` 呼び出しが必要です。イベントワーカーは SMTP、SMS、またはプッシュプロバイダーをインストールしません。
+テンプレートには明示的な `TemplateEngine.render` の呼び出しが必要です。イベントワーカーは SMTP、SMS、またはプッシュプロバイダーをインストールしません。
 
 ## アーキテクチャ {#architecture}
 
@@ -36,11 +36,11 @@ flowchart LR
   MailWorker -- committed result --> Outbox
 ```
 
-SMTP アウトボックスパスはリクエストから配信を分離し、ビジネス状態の原子性を維持します。ただし、SMTP の受け付けと SQL のコミットを 1 つの分散トランザクションにまとめることはできないため、ドキュメント上の配信保証はリカバリ下での少なくとも 1 回（at-least-once）となります。
+SMTP アウトボックスパスは配信をリクエストから分離し、ビジネス状態のアトミシティを保ちます。それでも SMTP の受け入れと SQL コミットを 1 つの分散トランザクションとしてまとめることはできず、ドキュメント上の配信保証はリカバリ時の at-least-once（少なくとも 1 回）です。
 
 ## `AppModule` — プロデューサー（API Pod） {#appmodule--producer-api-pod}
 
-直接的なアプリ内配信用のモジュールです。
+直接的なアプリ内配信用のモジュール：
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -62,7 +62,7 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 export class AppModule {}
 ```
 
-登録済みの正確なチャネル ID `inApp` を使用してください。`defaultChannels` はオプションで宣言されていますが `send` では使用されないため、呼び出し時にチャネルを渡すか、ルーターを指定してください。トランスポートコンシューマーが必要な場合は、明示的に登録し、パブリッシュの確認応答を検証してください。
+登録済みの正確なチャネル ID `inApp` を使用してください。`options.channels` が省略された場合、`NotificationsService.send` は `defaultChannels` にフォールバックします（または呼び出し時に `channels` を明示的に渡すか、ルーターを指定します）。トランスポートコンシューマーが必要な場合は、明示的に登録し、発行の確認応答（acknowledgement）を検証してください。
 
 ## プロデューサー側 — 通知の発行 {#producer-side--emitting-a-notification}
 
@@ -71,7 +71,7 @@ import { Inject, Service } from '@omnitron-dev/titan';
 import { NOTIFICATIONS_SERVICE, type NotificationsService }
   from '@omnitron-dev/titan-notifications';
 
-@Service({ name: 'welcome-notifications' })
+@Service({ name: 'welcome.notifications' })
 class WelcomeNotifications {
   constructor(@Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService) {}
 
@@ -85,48 +85,48 @@ class WelcomeNotifications {
 }
 ```
 
-これはローカルチャネル呼び出しを含む送信パスを待機（await）します。返されたステータスとチャネルごとの結果を確認してください。Promise が解決されても、受信者への配信が完了したとは限りません。メール / SMS / プッシュのチャネル ID を選択する前に、それらの実装を登録してください。
+これにより、ローカルチャネルの呼び出しを含む送信パスが待機されます。返されたステータスとチャネルごとの結果を確認してください。Promise が解決されたことは、受信者への配信完了を意味しません。メール/SMS/プッシュのチャネル ID を選択する前に、それぞれの実装を登録してください。
 
-## ワーカー Pod — コンシュームと配信 {#worker-pod--consuming-and-delivering}
+## ワーカー Pod — 消費と配信 {#worker-pod--consuming-and-delivering}
 
-`NotificationsModule.forWorker({ targetResolver, persister, realtimeSignaler, workerOptions })` はアプリケーションプロバイダートークンをエイリアス化し、ワーカーを登録します。これはワーカーの起動も、メッセージングトランスポートの設定も行いません。ホストは `start(rawRedis, options?)` を呼び出します。`stop()` はコンシュームループの終了を最大 10 秒間待機しますが、実行中の任意のアプリケーション処理はキャンセルしません。
+`NotificationsModule.forWorker({ targetResolver, persister, realtimeSignaler, workerOptions })` はアプリケーションプロバイダートークンのエイリアスを作成し、ワーカーを登録します。ワーカーの起動やメッセージングトランスポートの設定は行いません。ホスト側で `start(rawRedis, options?)` を呼び出します。`stop()` は消費ループの終了を最大 10 秒待機しますが、実行中の任意のアプリケーション処理はキャンセルしません。
 
-ワーカーは `NotificationEvent` レコードを想定しており、クライアントにシグナルを送信する前に、指定された persister を通じて書き込みを行います。テンプレートのレンダリング、メール / SMS / プッシュチャネルの呼び出し、またはプロデューサーサービスの設定 / レート制限ポリシーの呼び出しは行いません。
+ワーカーは `NotificationEvent` レコードを想定しており、クライアントへシグナルを送信する前に、指定された persister を通じて書き込みを行います。テンプレートのレンダリング、メール/SMS/プッシュチャネルの呼び出し、プロデューサーサービスの設定やレート制限ポリシーの適用は行いません。
 
-また、起動時のギャップも存在します。ワーカーはストリームとグループを作成しますが、Rotif のアクティブパターンレジストリに自身のストリームパターンを登録しません。パブリッシャーは一致しないパターンをスキップし、そのラッパーは結果を無視します。空の Redis サーバー上で、`forWorker` と `NotificationPublisher` の組み合わせを完全な配信セットアップとして扱わないでください。アプリケーションの通常のパスを通じて、ルーティング、コンシューマーグループ、保存されたレコード、およびリトライ動作を検証してください。現在、このパッケージにはこのコントラクト全体を確立する単一のモジュールファクトリは提供されていません。
+起動時のギャップもあります。ワーカーは自身のストリームとグループを作成しますが、Rotif のアクティブパターンレジストリにストリームパターンを登録しません。パブリッシャーは一致しないパターンをスキップし、そのラッパーはその結果を無視します。空の Redis サーバー上で `forWorker` と `NotificationPublisher` の組み合わせを完全な配信セットアップとして扱わないでください。アプリケーションの通常のパスを通じて、ルーティング、コンシューマーグループ、保存されたレコード、およびリトライ動作を検証してください。現在、この契約全体を確立する単一のモジュールファクトリはパッケージに用意されていません。
 
-## カスタムチャネル — 例：SMTP メール {#a-custom-channel--eg-smtp-email}
+## カスタムチャネル（例：SMTP メール） {#a-custom-channel--eg-smtp-email}
 
-SMTP には既存の [titan-mailer](../modules/mailer.mdx) パッケージを使用してください。`@omnitron-dev/titan-mailer/notifications` の `MailerEmailChannel` は、`MailerService` をチャネルレジストリに適合させます。遅延型の永続配信には、アプリケーションのアウトボックスまたは `PostgresMailOutbox` と組み合わせて `MailDeliveryWorker` を使用してください。
+SMTP には既存の [titan-mailer](../modules/mailer.mdx) パッケージを使用してください。`@omnitron-dev/titan-mailer/notifications` の `MailerEmailChannel` は、`MailerService` をチャネルレジストリに適合させます。遅延・永続配信には、アプリケーションのアウトボックスまたは `PostgresMailOutbox` と組み合わせて `MailDeliveryWorker` を使用してください。
 
-通知パッケージの `AbstractEmailChannel`、`AbstractSMSChannel`、および `AbstractPushChannel` は拡張ポイントです。オプションのライブラリピアは、SendGrid、SES、Twilio、FCM、または APNS 用のプロバイダーをインストールしません。カスタムチャネルは、自身のトランスポートの初期化、エラー、およびシャットダウンを管理する必要があり、登録だけでは永続的なリトライトランザクションは提供されません。
+通知パッケージの `AbstractEmailChannel`、`AbstractSMSChannel`、および `AbstractPushChannel` は拡張ポイントです。オプショナルなピアライブラリは SendGrid、SES、Twilio、FCM、APNS 用のプロバイダーをインストールしません。カスタムチャネルはトランスポートの初期化、エラー処理、シャットダウンを自身で管理する必要があり、登録だけでは永続的なリトライのトランザクションは提供されません。
 
-## モジュール間のワイヤリングに関する注意事項 {#cross-module-wiring-notes}
+## モジュール間のワイヤリングに関する注意点 {#cross-module-wiring-notes}
 
 | 関心事 | 実際の所有者 |
 | --- | --- |
-| 設定とレートチェック | `NotificationsService.send` パス。イベントワーカーのアプリケーションポートには独自のポリシーが必要 |
+| 設定とレート制限チェック | `NotificationsService.send` パス。イベントワーカーのアプリケーションポートには独自のポリシーが必要 |
 | レンダリング | 呼び出し元が `TemplateEngine` を呼び出し、`send` はレンダリング済みペイロードを受け取る |
-| チャネル配信 | 登録済みチャネルが `send` 内で呼び出される。遅延処理には個別のコンシューマー / アウトボックスが必要 |
-| ワーカーの開始 / 停止 | ホストが呼び出し元所有の Redis クライアントを使用して明示的なメソッドを呼び出す |
+| チャネル配信 | `send` 内で登録済みチャネルを呼び出す。遅延処理には別のコンシューマーまたはアウトボックスが必要 |
+| ワーカーの開始/停止 | ホストが呼び出し元所有の Redis クライアントを渡して明示的なメソッドを呼び出す |
 | ヘルスチェック | `NOTIFICATIONS_HEALTH` を解決し、HealthService に明示的に登録する |
-| ライフサイクルトピック | オプションの `titan-events`。Rotif のトランスポートトピックとは別個 |
-| リトライと DLQ | トランスポート固有。イベントワーカーは Rotif の DLQ ポリシーを共有せず、`maxDeliveries` 後にポイズンメッセージを承認（acknowledge）する |
-| スケジューリング | トランスポートのパブリッシュを遅延させる。`send` 内のローカルチャネルは引き続き即座に実行される |
+| ライフサイクルトピック | 任意の `titan-events`。Rotif トランスポートトピックとは別個 |
+| リトライと DLQ | トランスポート固有。イベントワーカーは Rotif の DLQ ポリシーを共有せず、`maxDeliveries` 回後にポイズンメッセージを確認応答（ack）する |
+| スケジューリング | `RotifTransport` は `scheduledDelivery` を介してディスパッチ全体（ローカルチャネルを含む）を遅延させる。`scheduledDelivery` を持たないトランスポートは、ローカルチャネルが設定されている場合に将来のスケジュール送信を拒否する |
 
-## 本番環境向けチェックリスト {#production-checklist}
+## 本番環境チェックリスト {#production-checklist}
 
-- 1 つのメッセージコントラクトを選択し、プロデューサー、ルーティング、コンシューマー、および最終結果をトレースしてください。
-- 既存のパターン登録によってセットアップの漏れが隠れないよう、空の Redis インスタンスでテストしてください。
-- 正確なチャネル ID と必要な具象実装を登録してください。
-- 設定ポリシーと永続リトライは、実際に配信を実行するレイヤーに配置してください。
-- 選択したパスに合わせて保持期間（リテンション）を設定してください。イベントワーカーのデフォルト値は一般的な Rotif / DLQ の設定とは異なります。
-- 保留中（pending）、失敗（failed）、受け付け済み（accepted）の結果を個別に監視してください。ブローカーによる受け付けを受信トレイへの配信完了とみなさないでください。
-- 依存関係を閉じる前に受け付けを停止し、未処理の作業を完了させてください。
+- メッセージ契約を 1 つ選択し、プロデューサー、ルーティング、コンシューマー、および最終結果を追跡する。
+- 既存のパターン登録によってセットアップの欠落が隠れないよう、空の Redis インスタンスでテストする。
+- 正確なチャネル ID と必要な具象実装を登録する。
+- 設定ポリシーと永続リトライを、実際に配信を実行するレイヤーに配置する。
+- 選択したパスに応じて保持期間（リテンション）を設定する。イベントワーカーのデフォルト値は一般的な Rotif/DLQ 設定とは異なります。
+- 保留中（pending）、失敗（failed）、受け入れ済み（accepted）の結果を別々に観測し、ブローカーの受け入れを受信箱への配信完了とみなさない。
+- 依存関係をクローズする前に、新規受付を停止し、未処理の作業をすべて処理する。
 
 ## 関連項目 {#see-also}
 
-- [`titan-notifications`](../modules/notifications.mdx) — 完全なリファレンス
-- [`titan-events`](../modules/events.mdx) — プロデューサーが発行するインプロセスイベント
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — 代替のレート制限バッキング
-- [`titan-redis`](../modules/redis.mdx) — Rotif トランスポートの基盤
+- [`titan-notifications`](../modules/notifications.mdx) — 完全リファレンス
+- [`titan-events`](../modules/events.mdx) — プロデューサーが発行するプロセス内イベント
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — 代替のレート制限バックエンド
+- [`titan-redis`](../modules/redis.mdx) — Rotif トランスポートが動作する基盤

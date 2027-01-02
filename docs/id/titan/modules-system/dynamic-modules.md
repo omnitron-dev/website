@@ -6,18 +6,16 @@ title: "Modul Dinamis"
 description: "Modul yang menerima konfigurasi — forRoot, forFeature, dan factory asinkron."
 locale: "id"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # Modul Dinamis {#dynamic-modules}
 
-Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan modul
-dinamis ketika provider modul bergantung pada konfigurasi yang diberikan oleh
-pemanggil.
+Modul dinamis adalah modul yang dihasilkan oleh sebuah fungsi. Gunakan modul ini ketika provider modul bergantung pada konfigurasi yang diberikan oleh pemanggil.
 
-## Bentuknya {#the-shape}
+## Struktur {#the-shape}
 
-Modul dinamis mengembalikan deskriptor `DynamicModule`:
+Sebuah modul dinamis mengembalikan deskriptor `DynamicModule`:
 
 ```typescript
 import { type DynamicModule, Module } from '@omnitron-dev/titan';
@@ -38,22 +36,21 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` adalah nilai runtime; dekorator statis `@Module({})` pada kelas
-hanya ada agar kelas tersebut dikenali sebagai modul.
+`DynamicModule` adalah nilai runtime; dekorator statis `@Module({})` pada kelas hanya ada agar kelas tersebut dikenali sebagai sebuah modul.
 
 ## `forRoot` vs `forFeature` {#forroot-vs-forfeature}
 
-Konvensi yang diikuti secara luas:
+Konvensi yang umum diikuti:
 
-- **`forRoot(options)`** — dipanggil sekali per aplikasi, di modul root.
-  Mengonfigurasi modul secara global.
-- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan irisan
-  khusus fitur yang cakupannya terbatas pada modul pengimpor.
+- **`forRoot(options)`** — dipanggil sekali per aplikasi, di modul root. Mengonfigurasi modul secara global.
+- **`forFeature(options)`** — dipanggil beberapa kali. Mengembalikan bagian khusus fitur, yang cakupannya terbatas pada modul yang mengimpornya.
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -63,20 +60,18 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-Tidak semua modul dinamis memerlukan keduanya. `forRoot` saja sudah cukup untuk
-sebagian besar kasus.
+Tidak setiap modul dinamis membutuhkan keduanya. `forRoot` saja sudah cukup untuk sebagian besar kasus.
 
 ## Modul dinamis asinkron — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
-Gunakan ketika konfigurasi itu sendiri berasal dari sumber asinkron (layanan
-konfigurasi jarak jauh, secret manager, file khusus lingkungan):
+Gunakan saat konfigurasi itu sendiri berasal dari sumber asinkron (layanan konfigurasi jarak jauh, pengelola rahasia, atau file khusus lingkungan):
 
 ```typescript
 @Module({})
@@ -117,14 +112,11 @@ Di sisi pemanggil:
 export class AppModule {}
 ```
 
-`useFactory` dipanggil sekali saat bootstrap dengan dependensi `inject` yang
-telah diselesaikan. Apa pun yang dikembalikannya menjadi nilai yang diikat ke
-`CACHE_OPTIONS`.
+`useFactory` dipanggil sekali saat bootstrap dengan dependensi `inject` yang telah diselesaikan. Apa pun yang dikembalikannya menjadi nilai yang diikat ke `CACHE_OPTIONS`.
 
 ## Modul global {#global-modules}
 
-Mengatur `global: true` pada `DynamicModule` membuat ekspornya terlihat oleh
-setiap modul di dalam aplikasi tanpa memerlukan `imports`:
+Menetapkan `global: true` pada `DynamicModule` membuat ekspornya terlihat oleh setiap modul dalam aplikasi, tanpa perlu `imports`:
 
 ```typescript
 return {
@@ -135,27 +127,28 @@ return {
 };
 ```
 
-Gunakan secara hemat — modul global adalah infrastruktur framework
-(`ConfigModule`, `LoggerModule`). Modul domain sebaiknya tetap mewajibkan
-impor eksplisit.
+Gunakan seperlunya — modul global adalah infrastruktur kerangka kerja (`ConfigModule`, `LoggerModule`). Modul domain sebaiknya tetap memerlukan impor secara eksplisit.
 
-## Menggabungkan opsi di beberapa pemanggilan `forRoot` {#composing-options-across-forroot-calls}
+## Menyusun opsi di beberapa pemanggilan `forRoot` {#composing-options-across-forroot-calls}
 
-Sebagian modul memerlukan komposisi (misalnya beberapa secret JWT, beberapa
-koneksi basis data). Polanya adalah `forRoot` sekali, `forFeature` berkali-kali:
+Beberapa modul mendeklarasikan sumber daya bernama secara bersamaan di `forRoot` dan mengikat bagian fitur di `forFeature`. Untuk `DatabaseModule`, beberapa koneksi bernama dideklarasikan di `forRoot({ connections })` (dialek yang didukung adalah `'postgres'`, `'mysql'`, dan `'sqlite'`), sementara `forFeature([...])` mendaftarkan kelas `@Repository` ke koneksi tersebut:
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
 Implementasinya biasanya:
 
-- `forRoot` mendaftarkan koneksi *default* dan registri koneksi.
-- `forFeature` mendaftarkan koneksi *tambahan* di registri dan mengekspos
-  layanan bercakupan fitur yang menggunakannya.
+- `forRoot` mendaftarkan koneksi *default* (serta semua koneksi bernama) di registri koneksi.
+- `forFeature` mendaftarkan koneksi *tambahan* di registri dan mengekspos layanan dengan cakupan fitur yang menggunakannya.
 
 ## Membuat modul dinamis {#authoring-a-dynamic-module}
 
@@ -217,24 +210,12 @@ export class MyService {
 }
 ```
 
-Templat ini mudah diskalakan: setiap modul ekosistem di `@omnitron-dev/titan-*`
-dibangun dari kerangka yang sama.
+Templat ini dapat diskalakan: setiap modul ekosistem di `@omnitron-dev/titan-*` dibangun dari kerangka yang sama.
 
-> **Helper modul & provider aman-tipe (type-safe):** `@omnitron-dev/titan/nexus`
-> juga mengekspor `defineFactory`, `defineClass`, `defineValue`, `defineExisting`,
-> `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`,
-> `createAliasProvider`, serta `ModuleBuilder` / `moduleBuilder` untuk membangun
-> array provider dan modul dinamis bertipe kuat tanpa boilerplate manual.
+> **Helper provider & modul yang aman secara tipe:** `@omnitron-dev/titan/nexus` juga mengekspor `defineFactory`, `defineClass`, `defineValue`, `defineExisting`, `defineProviders`, `createAsyncOptionsProvider`, `createServiceProvider`, `createAliasProvider`, serta `ModuleBuilder` / `moduleBuilder` untuk membangun array provider bertipe ketat dan modul dinamis tanpa boilerplate manual.
 
 ## Anti-pola {#anti-patterns}
 
-- **Konfigurasi dalam konstanta tingkat modul.** Jika modul Anda membaca
-  `process.env.X` saat file dimuat, Anda kehilangan kemampuan konfigurasi
-  yang diberikan modul dinamis. Baca konfigurasi di dalam `forRoot` (agar
-  pemanggil dapat menimpanya) atau melalui `ConfigService`.
-- **Mengubah opsi setelah `forRoot`.** Opsi menjadi provider `useValue`;
-  nilainya dibekukan pada waktu pendaftaran. Untuk mengubah konfigurasi,
-  gunakan fitur hot-reload dari modul [Konfigurasi](../configuration/overview.md).
-- **Mencampuradukkan semantik `forRoot` dan `forFeature`.** Jika modul Anda
-  tidak memerlukan konfigurasi bercakupan fitur, jangan mengada-ada membuat
-  `forFeature` — itu hanya menambah permukaan API tanpa manfaat.
+- **Konfigurasi dalam konstanta tingkat modul.** Jika modul Anda membaca `process.env.X` saat file dimuat, Anda kehilangan kemampuan konfigurasi yang diberikan oleh modul dinamis. Baca konfigurasi di dalam `forRoot` (agar pemanggil dapat menimpanya) atau melalui `ConfigService`.
+- **Memutasi opsi setelah `forRoot`.** Opsi menjadi provider `useValue`; opsi tersebut dibekukan saat pendaftaran. Untuk mengubah konfigurasi, gunakan hot-reload dari modul [Konfigurasi](../configuration/overview.md).
+- **Mencampuradukkan semantik `forRoot` dan `forFeature`.** Jika modul Anda tidak membutuhkan konfigurasi dengan cakupan fitur, jangan membuat `forFeature` — hal itu hanya menambah permukaan API tanpa manfaat.

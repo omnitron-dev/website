@@ -2,18 +2,18 @@
 sidebar_position: 3
 id: "pl/titan/resilience/circuit-breaker"
 slug: "/pl/docs/titan/resilience/circuit-breaker"
-title: "Wyłącznik obwodu (Circuit Breaker)"
-description: "Przestań wywoływać zawodzącą zależność. Daj jej ostygnąć. Wznawiaj ruch stopniowo."
+title: "Wyłącznik obwodu"
+description: "Przestań wywoływać zawodzącą zależność. Pozwól jej ochłonąć. Wznawiaj wywołania stopniowo."
 locale: "pl"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "9084f4a78415b111"
+canonicalSha256: "10a197e230f2a300"
 ---
 
-# Wyłącznik obwodu (Circuit Breaker) {#circuit-breaker}
+# Wyłącznik obwodu {#circuit-breaker}
 
-`CircuitBreaker` to klasa z pakietu `@omnitron-dev/titan/utils`. Nie ma tu
-dekoratora `@CircuitBreaker` — utwórz instancję tej klasy i używaj
-`.execute()` wokół operacji, które chcesz chronić.
+`CircuitBreaker` to klasa z `@omnitron-dev/titan/utils`. Nie ma
+dekoratora `@CircuitBreaker` — utwórz instancję klasy i użyj
+metody `.execute()` wokół operacji, którą chcesz chronić.
 
 ## Stany {#states}
 
@@ -27,11 +27,11 @@ enum CircuitState {
 
 | Stan         | Zachowanie                                                                |
 | ------------ | ------------------------------------------------------------------------- |
-| **Closed**   | Wywołania przechodzą. Błędy są zliczane do osiągnięcia progu.             |
-| **Open**     | Wywołania natychmiast kończą się błędem. Brak zapytań do backendu.        |
-| **HalfOpen** | Przechodzi jedno wywołanie próbne. Sukces → Closed. Błąd → Open.          |
+| **Closed**   | Wywołania przechodzą normalnie. Błędy są zliczane do osiągnięcia progu.   |
+| **Open**     | Wywołania kończą się błędem natychmiast. Brak zapytań do backendu.        |
+| **HalfOpen** | Przepuszczane jest jedno wywołanie próbne. Sukces → Closed. Błąd → Open. |
 
-Przejścia między stanami:
+Przejścia:
 
 ```mermaid
 stateDiagram-v2
@@ -63,30 +63,34 @@ try {
 }
 ```
 
-Pełna definicja `CircuitBreakerConfig` znajduje się w pliku
+Pełna definicja `CircuitBreakerConfig` znajduje się w
 `utils/resilience.ts`. Najczęstsze opcje konfiguracji (kanoniczną listę
-sprawdź w kodzie źródłowym):
+znajdziesz w kodzie źródłowym):
 
-- `name` — opcjonalny identyfikator dołączany do komunikatów błędów.
-- `failureThreshold` — liczba kolejnych błędów przed otwarciem obwodu (domyślnie `5`;
-  każdy pojedynczy sukces zeruje `failureCount` do `0`).
-- `resetTimeout` — czas w ms w stanie `Open` przed przejściem do stanu `HalfOpen`
-  (domyślnie `30000`).
-- `successThreshold` — liczba udanych wywołań próbnych w stanie `HalfOpen` przed
-  powrotem do stanu `Closed` (domyślnie `1`). W stanie `HalfOpen` w danym momencie
-  wykonuje się tylko jedna próba; współbieżne wywołania kończą się szybkim błędem (`'... is testing recovery'`).
-- `volumeThreshold` — minimalna łączna liczba wywołań w oknie przesuwnym (domyślnie `10`),
-  sprawdzana przed oceną liczby błędów — pozostawienie jej nieustawionej wymaga co najmniej
-  10 wywołań, zanim 5 błędów będzie mogło otworzyć obwód.
-- `slidingWindowSize` — rozmiar kroczącego okna wywołań (domyślnie `100`).
+- `name` — opcjonalny identyfikator dołączany do komunikatów o błędach.
+- `failureThreshold` — liczba kolejnych błędów przed otwarciem obwodu
+  (domyślnie `5`; pojedynczy sukces zeruje `failureCount` do `0`).
+- `resetTimeout` — czas w ms spędzony w stanie `Open` przed przejściem
+  do `HalfOpen` (domyślnie `30000`).
+- `successThreshold` — liczba udanych wywołań próbnych w stanie `HalfOpen`
+  przed powrotem do `Closed` (domyślnie `1`). W stanie `HalfOpen` jednocześnie
+  wykonywana jest tylko jedna próba; współbieżne wywołania kończą się
+  natychmiastowym błędem (`'... is testing recovery'`).
+- `volumeThreshold` — minimalna łączna liczba wywołań w oknie przesuwnym
+  (domyślnie `10`), sprawdzana przed oceną liczby błędów — pozostawienie
+  domyślnej wartości wymaga co najmniej 10 wywołań, zanim 5 błędów będzie
+  mogło otworzyć obwód.
+- `slidingWindowSize` — rozmiar przesuwnego okna wywołań (domyślnie `100`).
 - `failureRateThreshold` — otwiera obwód, gdy *odsetek* błędów (0–100)
-  w oknie przesuwnym przekroczy tę wartość, zamiast opierać się na liczbie bezwzględnej.
-- `requestTimeout` — opcjonalny limit czasu na pojedyncze wywołanie (ms) stosowany wewnątrz
-  `execute()` (jego timer limitu czasu jest czyszczony natychmiast po spełnieniu lub odrzuceniu).
+  w oknie przesuwnym przekroczy tę wartość, zamiast opierać się na liczbie
+  bezwzględnej.
+- `requestTimeout` — opcjonalny limit czasu na pojedyncze wywołanie (w ms)
+  stosowany wewnątrz `execute()` (jego timer jest natychmiast czyszczony po
+  rozwiązaniu lub odrzuceniu obietnicy).
 
-## Stan na instancję {#per-instance-state}
+## Niezależny stan dla każdej instancji {#per-instance-state}
 
-Każda instancja `CircuitBreaker` ma własny stan. Używaj jednej instancji
+Każda instancja `CircuitBreaker` ma własny stan. Użyj jednej instancji
 dla każdej zależności, którą chcesz chronić:
 
 ```typescript
@@ -107,14 +111,14 @@ class PaymentsService {
 }
 ```
 
-Awaria w `chargeStripe` otwiera *tylko* obwód Stripe;
+Błąd w `chargeStripe` otwiera *wyłącznie* obwód Stripe;
 PayPal pozostaje dostępny.
 
 ## Obserwowalność {#observability}
 
-`CircuitBreaker` rozszerza klasę `EventEmitter`. Emitowane zdarzenia to
+`CircuitBreaker` dziedziczy po `EventEmitter`. Emitowane zdarzenia to
 `stateChange`, `success`, `failure`, `rejected` oraz `reset` — nie ma
-osobnych zdarzeń `open` / `close` / `halfOpen`. Obserwuj zdarzenie
+osobnych zdarzeń `open` / `close` / `halfOpen`. Nasłuchuj zdarzenia
 `stateChange` i rozgałęziaj logikę na podstawie nowego stanu:
 
 ```typescript
@@ -134,9 +138,9 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Do imperatywnego bramkowania i ręcznych nadpisań operatorskich wyłącznik udostępnia również metody
-`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
-`forceClosed()` oraz `reset()`.
+Na potrzeby imperatywnego blokowania i ręcznych nadpisań przez operatora
+wyłącznik udostępnia także metody `isOpen()`, `recordSuccess()`,
+`recordFailure()`, `forceOpen()`, `forceClosed()` oraz `reset()`.
 
 ## Łączenie z mechanizmem ponawiania {#composing-with-retry}
 
@@ -150,20 +154,21 @@ await breaker.execute(() =>
 );
 ```
 
-Wyłącznik na zewnątrz, ponawianie wewnątrz. Gdy obwód jest otwarty, ponowienia
-nie są uruchamiane — wyłącznik odrzuca wywołanie jeszcze przed wywołaniem `retry()`.
+Wyłącznik na zewnątrz, ponawianie w środku. Gdy obwód jest otwarty,
+ponowne próby nie są uruchamiane — wyłącznik odrzuca wywołanie jeszcze
+przed uruchomieniem `retry()`.
 
 ## Antywzorce {#anti-patterns}
 
-- **Zbyt niski próg.** Wyłącznik, który otwiera się po pierwszym błędzie,
-  nieustannie przełącza się tam i z powrotem. Łącz `failureThreshold` z `volumeThreshold`
-  (lub zliczeniami w oknie).
-- **Zbyt krótki `timeout`.** Zależność nie zdążyła się podnieść;
-  próba kończy się błędem; obwód otwiera się ponownie. Rzeczywisty powrót do sprawności
-  zajmuje od kilku sekund do kilku minut.
-- **Ten sam wyłącznik dla niepowiązanych zależności.** Awaria w jednej
-  usłudze otwiera obwód dla innej. Używaj jednego wyłącznika na
-  zależność.
-- **Brak strategii awaryjnej (fallback).** Każdy wyłącznik powinien mieć plan na to, „co robimy, gdy
-  obwód jest otwarty”. Wartość z pamięci podręcznej? Wartość domyślna? Błąd dla
-  użytkownika? Zdecyduj o tym jawnie.
+- **Zbyt niski próg.** Wyłącznik, który otwiera się przy pierwszym błędzie,
+  ciągle przełącza stan. Połącz `failureThreshold` z `volumeThreshold`
+  (lub zliczaniem w oknie).
+- **Zbyt krótki `resetTimeout`.** Zależność jeszcze się nie podniosła;
+  wywołanie próbne zawodzi; obwód ponownie się otwiera. Rzeczywisty powrót
+  do sprawności zajmuje od sekund do minut.
+- **Ten sam wyłącznik dla niepowiązanych zależności.** Awaria jednej usługi
+  otwiera obwód dla innej. Używaj osobnego wyłącznika dla każdej zależności.
+- **Brak ścieżki awaryjnej (fallback).** Każdy wyłącznik powinien mieć plan
+  na to, co zrobić, gdy obwód jest otwarty. Wartość z pamięci podręcznej?
+  Wartość domyślna? Błąd zwrócony użytkownikowi? Podejmij tę decyzję
+  świadomie.

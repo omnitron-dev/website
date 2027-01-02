@@ -3,21 +3,21 @@ sidebar_position: 12
 id: "ko/omnitron/best-practices"
 slug: "/ko/docs/omnitron/best-practices"
 title: "프로덕션 모범 사례"
-description: "실제 멀티 앱 Omnitron 배포 환경에서 검증된 패턴입니다."
+description: "실제 멀티 앱 Omnitron 배포 환경에서 검증된 패턴들을 소개합니다."
 locale: "ko"
 canonicalId: "omnitron/best-practices"
-canonicalSha256: "980d72cb0fcf4412"
+canonicalSha256: "e6aa213145d8a31e"
 ---
 
 # 프로덕션 모범 사례 {#production-best-practices}
 
-실제로 동작하는 멀티 앱 Omnitron 생태계는 "hello-world" 수준의 `defineSystem`과는 사뭇 다른 모습을 띱니다. 이 페이지에서는 여러 앱을 함께 운영할 때 나타나는 주요 패턴 — 공유 인증, 순서 기반 시작, 커스텀 인프라, 우아한 종료 순서 제어, 게이트웨이 통합, 그리고 단순히 "부팅되는 것"과 "안정적으로 계속 동작하는 것"의 차이를 만드는 여러 실무적인 결정 사항들을 정리합니다.
+실제로 동작하는 멀티 앱 Omnitron 에코시스템은 "hello-world" 수준의 `defineSystem`과는 사뭇 다른 모습을 띱니다. 이 페이지에서는 여러 앱을 함께 운영할 때 나타나는 패턴들 — 공유 인증, 순차 시작, 커스텀 인프라, 우아한 종료(graceful shutdown) 순서, 게이트웨이 통합, 그리고 단순히 "부팅되는 것"과 "안정적으로 계속 동작하는 것"의 차이를 만들어 내는 여러 실용적인 설계 결정들을 정리했습니다.
 
-모든 예제에서는 일반적인 플레이스홀더 이름(`auth`, `ledger`, `media`, `realtime`, `analytics`)을 사용합니다. 실제 도메인에 맞는 이름으로 대체하여 사용하십시오.
+모든 예제는 범용 플레이스홀더 이름(`auth`, `ledger`, `media`, `realtime`, `analytics`)을 사용합니다. 실제 도메인에 맞는 이름으로 바꾸어 사용하시기 바랍니다.
 
-## 5개 앱 팬아웃 구조 {#the-five-app-fan-out}
+## 5개 앱 팬아웃 구성 {#the-five-app-fan-out}
 
-일반적인 프로덕션 형태는 **하나의 앱이 신원(identity)을 소유**하고, **N개의 전문 앱이 공유 JWT를 통해 중앙 인증 앱에 인증을 위임**하는 구조입니다. 각 전문 앱은 자체 데이터 플레인(데이터베이스, 큐, 블록체인 데몬, 오브젝트 스토어, 웹소켓)을 소유하지만, 중앙 인증을 신뢰합니다.
+프로덕션에서 흔히 쓰이는 구성은 **하나의 앱이 신원 인증(identity)을 소유하고**, **N개의 전문 앱이 공유 JWT를 통해 인증을 중앙으로 위임**하는 형태입니다. 각 전문 앱은 자체 데이터 플레인(데이터베이스, 큐, 블록체인 데몬, 오브젝트 스토어, 웹소켓)을 소유하지만 중앙 인증 앱을 신뢰합니다.
 
 ```mermaid
 flowchart LR
@@ -51,14 +51,14 @@ flowchart LR
   Analytics --> PG
 ```
 
-이 구조의 특징은 다음과 같습니다.
+이 구성의 특징은 다음과 같습니다.
 
-- **단일 서명 키**, 단일 JWT 형식 — auth가 발급하고, 나머지 모든 앱이 검증합니다.
-- 모든 백엔드가 매 호출마다 Redis 세션 레지스트리를 확인하므로 **세션 폐기(revocation)가 즉각적으로 반영**됩니다.
-- **각 전문 앱이 독립적으로 확장**됩니다 — 업로드 트래픽이 급증할 때는 `media`에만 CPU를 더 할당하면 됩니다.
-- **auth 앱은 `critical: true`로 설정**하며, 나머지 앱은 보통 그렇지 않습니다.
+- **단일 서명 키**, 단일 JWT 형식 — `auth` 앱이 발급하고 나머지 모든 앱은 검증만 수행합니다.
+- **즉각적인 세션 폐기** — 모든 백엔드가 매 호출마다 Redis 세션 레지스트리를 확인하기 때문입니다.
+- **각 전문 앱의 독립적 확장** — 업로드 트래픽이 급증할 때는 `media` 앱에만 CPU를 더 할당하면 됩니다.
+- **`auth` 앱은 `critical: true`로 설정**하며, 나머지 앱들은 보통 그렇지 않습니다.
 
-이 구조를 위한 최소한의 `omnitron.config.ts` 구성은 다음과 같습니다.
+이 구성을 위한 최소한의 `omnitron.config.ts` 예제는 다음과 같습니다.
 
 ```typescript
 export default defineEcosystem({
@@ -95,7 +95,7 @@ export default defineEcosystem({
 
 ## 앱 간 공유 인증 {#shared-authentication-across-apps}
 
-각 부트스트랩마다 토큰, 세션, 역할 검증을 직접 구현하는 대신 [shared-session 프리셋](../titan/modules/shared-session.md)을 사용하십시오. 공유 워크스페이스 어댑터는 애플리케이션의 발급자(issuer), 역할 계층 구조 및 정본 세션 권한(canonical session authority)을 연결합니다. 이 권한 주체는 계정 스키마를 소유하며 일관된 단일 데이터베이스 스냅샷에서 현재 권한(grants)을 읽습니다. 다른 백엔드들은 `sessions.resolve`로 제한된 서비스 자격 증명을 사용하여 Netron을 통해 이를 호출합니다.
+각 부트스트랩마다 토큰, 세션, 역할 검증을 개별적으로 구현하는 대신 [shared-session 프리셋](../titan/modules/shared-session.md)을 사용하세요. 공유 워크스페이스 어댑터가 애플리케이션의 발급자(issuer), 역할 계층 구조, 그리고 표준 세션 권한(authority)을 연결해 줍니다. 권한 서비스는 계정 스키마를 소유하고 단일한 일관된 데이터베이스 스냅샷에서 현재 권한(grant)을 읽습니다. 다른 백엔드들은 `sessions.resolve`로 제한된 서비스 자격 증명을 사용해 Netron을 통해 권한 서비스를 호출합니다.
 
 ```ts
 import { createSharedSessionAuthManager }
@@ -118,15 +118,15 @@ const invocationWrapper = (metadata: Map<string, unknown>, fn: () => Promise<unk
 };
 ```
 
-권한 클라이언트(authority client)에 대해 타임아웃(deadlines)과 수명 주기 정리를 구성하십시오. 컨슈머보다 먼저 해당 엔드포인트를 배포하고 고가용성을 위해 중복 소유자(redundant owners)를 제공하십시오. 권한 조회에 실패하면 보호된 트래픽을 503으로 거부해야 하며, 캐시된 권한이 장애 상황에서 권한 우회로 이어져서는 안 됩니다. 서명 캐시는 실시간 세션 확인과 독립적으로 유지됩니다.
+권한 클라이언트에는 데드라인과 라이프사이클 정리(cleanup)를 구성하세요. 컨슈머보다 먼저 해당 엔드포인트를 배포하고 고가용성을 위해 다중 소유자(redundant owner)를 두는 것이 좋습니다. 권한 조회가 실패하면 보호된 트래픽을 503으로 거부해야 하며, 캐시된 권한이 장애 상황에서 권한 우회로 이어져서는 안 됩니다. 서명 캐시는 실시간 세션 확인과 독립적으로 유지됩니다.
 
 ### 토큰 바인딩 (`cnf.fp`) {#token-binding-cnffp}
 
-`cnfHmacSecret`을 사용하면 액세스 토큰을 활성 리프레시 토큰 ID에 바인딩할 수 있습니다. 정본 어댑터(canonical adapter)는 세션과 동일한 스냅샷에서 해당 ID를 반환합니다. 이 값이 사라지거나 변경되면 이전 확인(confirmation)은 거부됩니다. 레지스트리 호환성 모드는 리프레시 토큰 ID가 없는 레거시 항목에 대해 이러한 보장을 제공할 수 없으며, 프리셋 자체는 레지스트리 항목을 절대 다시 쓰지 않습니다.
+`cnfHmacSecret`을 사용하면 액세스 토큰을 활성 리프레시 토큰 ID에 바인딩할 수 있습니다. 표준 어댑터는 세션과 동일한 스냅샷에서 해당 ID를 반환합니다. 해당 ID가 사라지거나 변경되면 이전 확인 정보(confirmation)는 거부됩니다. 레지스트리 호환 모드에서는 리프레시 토큰 ID가 없는 레거시 항목에 대해 이 보장을 제공할 수 없으며, 프리셋 자체도 레지스트리 항목을 직접 재작성하지는 않습니다.
 
-## `dependsOn`을 사용한 순서 기반 시작 {#ordered-startup-with-dependson}
+## `dependsOn`을 사용한 순차 시작 {#ordered-startup-with-dependson}
 
-전문 앱들은 시작하기 전에 auth 앱이 준비 상태(warm)가 되어 있어야 합니다.
+전문 앱이 시작되기 전에 `auth` 앱이 먼저 준비(warm)되어야 하는 경우 다음과 같이 설정합니다.
 
 ```typescript
 apps: [
@@ -137,24 +137,24 @@ apps: [
 ]
 ```
 
-오케스트레이터는 앱을 시작하기 전에 `dependsOn[]`에 지정된 모든 앱이 정상 상태(healthy)를 보고할 때까지 대기합니다. 종료 시에는 이 순서가 자동으로 역순으로 진행됩니다.
+오케스트레이터는 앱의 `dependsOn[]`에 지정된 앱들이 모두 정상(healthy) 상태를 보고할 때까지 기다린 후 해당 앱을 시작합니다. 종료 시에는 이 순서가 자동으로 역순으로 적용됩니다.
 
-## 앱별 `startupTimeout` 튜닝 {#tuning-startuptimeout-per-app}
+## 앱별 `startupTimeout` 조정 {#tuning-startuptimeout-per-app}
 
-부트스트랩 모드 자식 프로세스의 기본 시작 타임아웃은 60초(`60_000`ms)입니다(기존 `script` 앱의 기본값은 30초 / `30_000`ms). 무거운 리소스를 초기화하는 앱에는 더 긴 시간이 필요합니다.
+부트스트랩 모드의 자식 프로세스는 기본 시작 타임아웃이 60초(`60_000`ms)입니다(기존 `script` 앱의 기본값은 30초 / `30_000`ms입니다). 무거운 리소스를 초기화하는 앱은 더 긴 시간이 필요합니다.
 
 | 앱 프로필 | 일반적인 `startupTimeout` |
 | ----------- | ----------------------- |
-| 일반 HTTP 서비스 | 60 000 (부트스트랩 기본값; 기존 방식 30 000) |
-| 이미지 프로세서 웜업 + S3 연결 | 90 000 |
+| 일반 HTTP 서비스 | 60 000 (부트스트랩 기본값; 기존 30 000) |
+| 이미지 프로세서 워밍업 + S3 연결 | 90 000 |
 | 블록체인 지갑 RPC 연결 확인 + 부트스트래핑 | 120 000 |
-| 하드웨어 암호화 프로바이더 웜업 | 300 000 |
+| 하드웨어 암호화 프로바이더 워밍업 | 300 000 |
 
-`IEcosystemAppEntry.startupTimeout`에서 앱별로 설정할 수 있습니다. 앱이 준비 상태를 보고하지 못한 채 타임아웃에 도달하면, 슈퍼바이저는 이를 시작 실패로 간주하고 재시작 정책을 적용합니다.
+`IEcosystemAppEntry.startupTimeout`에서 앱별로 설정할 수 있습니다. 앱이 준비 상태를 보고하지 못한 채 타임아웃에 도달하면 슈퍼바이저는 이를 시작 실패로 간주하고 재시작 정책을 적용합니다.
 
-## 앱 내부의 워커 프로세스 {#worker-processes-within-an-app}
+## 앱 내 워커 프로세스 구성 {#worker-processes-within-an-app}
 
-`defineSystem`을 사용하면 동일한 앱 내부에서 워커들을 별도 프로세스로 팬아웃할 수 있습니다.
+`defineSystem`을 사용하면 동일한 앱 내부에서 워커들을 별도의 프로세스로 분산 실행할 수 있습니다.
 
 ```typescript
 export default defineSystem({
@@ -187,15 +187,16 @@ export default defineSystem({
 ```
 
 패턴 구성은 다음과 같습니다.
-- **http** 프로세스는 공개 API를 노출하며, CPU 바운드 작업으로 이벤트 루프를 절대 차단하지 않습니다.
-- **image-transform** 프로세스는 `@Service`를 통해 `ImageTransformWorker`를 노출하고, http는 `topology.access`를 통해 이를 사용합니다.
-- **thumbnail-generator**는 fire-and-forget 방식의 워커로 실행됩니다 — 중요도가 낮고 헬스 프로브 오버헤드가 없습니다.
+- **http** 프로세스는 공개 API를 노출하며, CPU 바운드 작업으로 이벤트 루프를 절대 블로킹하지 않습니다.
+- **image-transform** 프로세스는 `@Service`를 통해 `ImageTransformWorker`를 노출하고, `http`는 `topology.access`를 통해 이를 소비합니다.
+- **thumbnail-generator**는 fire-and-forget 방식의 워커로 실행됩니다 — 중요도가 낮으며 헬스 프로브 오버헤드가 없습니다.
 
-그 결과 CPU 바운드 작업이 요청 이벤트 루프 밖에서 처리되므로, 워커 풀을 재시작하더라도 HTTP 서비스 영역이 중단되지 않습니다.
+그 결과 CPU 바운드 작업이 요청 이벤트 루프 밖에서 처리되며, 워커 풀이 재시작되더라도 HTTP 서비스 표면이 중단되지 않습니다.
 
 ## 종료 우선순위 {#shutdown-priority}
 
-데몬이 애플리케이션을 종료할 때(`stopAll()`), 종료 순서는 오직 역방향 `dependsOn` 그래프(`resolveShutdownOrder`)에 의해서만 결정됩니다 — 즉, 다른 앱에 *의존하는* 앱이 **먼저** 중지됩니다. (`IAppDefinition.shutdown.priority`는 `defineSystem()`에서 허용되고 기본값이 설정되지만, `stopAll()`에서는 읽지 않습니다.) 드레인(drain) 순서를 제어하려면 `omnitron.config.ts`에 `dependsOn`을 선언하고, 앱별 우아한 드레인을 위해 `defineSystem`에 `shutdown.timeout` / `shutdown.drainConnections`를 유지하십시오.
+데몬이 애플리케이션들을 종료할 때(`stopAll()`), 종료 순서는 오직 역방향 `dependsOn` 그래프(`resolveShutdownOrder`)에 의해서만 결정됩니다 — 즉, 다른 앱에 *의존하는* 앱이 **먼저** 종료됩니다. (`IAppDefinition.shutdown.priority`는 `defineSystem()`에서 허용되고 기본값이 설정되지만 `stopAll()`에서는 읽지 않습니다.)
+드레인(drain) 순서를 제어하려면 `omnitron.config.ts`에 `dependsOn`을 선언하고, 앱별 우아한 드레이닝(graceful draining)을 위해서는 `defineSystem`에 `shutdown.timeout` / `shutdown.drainConnections`를 유지하세요.
 
 ```typescript
 // omnitron.config.ts — declare dependencies so shutdown reverses them:
@@ -207,11 +208,11 @@ apps: [
 ],
 ```
 
-경험 법칙: 다른 앱에 *의존하는* 앱은 `dependsOn`에 해당 앱을 선언하여 의존 대상보다 **나중에** 시작되고 **먼저** 종료되도록 합니다.
+경험 법칙: 다른 앱에 *의존하는* 앱이 해당 앱을 `dependsOn`에 선언하면, 의존 대상보다 **나중에** 시작하고 **먼저** 종료됩니다.
 
 ## `networkMode` 변형을 활용한 커스텀 인프라 {#custom-infrastructure-with-networkmode-variants}
 
-프리셋에서 다루지 않는 서비스(검색 엔진, 블록체인 데몬, 커스텀 큐 브로커 등)가 앱에 필요한 경우, 앱의 `config/default.json` 내 `omnitron.infrastructure` 아래에 선언하십시오.
+프리셋이 다루지 않는 서비스(검색 엔진, 블록체인 데몬, 커스텀 큐 브로커)가 앱에 필요한 경우, 앱의 `config/default.json` 내 `omnitron.infrastructure` 아래에 선언하세요.
 
 ```jsonc
 {
@@ -262,14 +263,14 @@ apps: [
 ```
 
 이 설정이 제공하는 이점은 다음과 같습니다.
-- 개발 / 테스트 스택에서는 Docker 컨테이너가 자동으로 구성됩니다.
-- 프로덕션 스택에서는 `bareMetal` 블록과 스택별 재정의(override)를 통해 베어메탈 서비스를 가리킵니다.
-- 앱은 시작 시 리터럴 `SEARCH_URL=http://localhost:9200`과 `SEARCH_API_KEY=<decrypted>`를 전달받습니다.
-- 스택이 `networkMode: 'cluster'`를 선언하면 Docker 설정이 해당 모드에 맞게 전환됩니다.
+- 개발 / 테스트 스택은 Docker 컨테이너를 자동으로 실행합니다.
+- 프로덕션 스택은 `bareMetal` 블록과 스택별 오버라이드를 통해 베어메탈 서비스를 가리킵니다.
+- 앱은 시작 시점에 리터럴 값으로 `SEARCH_URL=http://localhost:9200`과 `SEARCH_API_KEY=<decrypted>`를 전달받습니다.
+- 스택에서 `networkMode: 'cluster'`를 선언하면 Docker 설정이 해당 모드로 전환됩니다.
 
-## Redis: 단일 클라이언트, 다수의 논리 데이터베이스 {#redis-one-client-many-logical-databases}
+## Redis: 하나의 클라이언트, 다수의 논리 데이터베이스 {#redis-one-client-many-logical-databases}
 
-여러 개의 Redis 컨테이너를 실행하지 마십시오. 단일 인스턴스에 관심사별로 이름이 지정된 클라이언트를 사용하십시오.
+여러 개의 Redis 컨테이너를 실행하는 것은 피하세요. 하나의 인스턴스에 관심사별로 이름 붙인 클라이언트를 두는 방식이 좋습니다.
 
 ```typescript
 // In your app:
@@ -297,13 +298,13 @@ const locksRedis   = redisManager.getClient('locks');        // DB 4
 }
 ```
 
-`sessions`는 팬아웃 아키텍처의 모든 백엔드에서 의도적으로 공유됩니다 — 모든 앱이 세션을 검증하기 위해 DB 0을 읽습니다.
+`sessions`는 팬아웃 아키텍처의 모든 백엔드에서 의도적으로 공유됩니다 — 모든 앱이 세션을 검증하기 위해 DB 0에서 데이터를 읽습니다.
 
 → 권장되는 DB 분할 방식은 [titan-redis 모듈 맵](../titan/modules/module-map.mdx#where-redis-sits)에도 문서화되어 있습니다.
 
-## 앱별 HTTP 전송 튜닝 {#per-app-http-transport-tuning}
+## 앱별 HTTP 전송 계층 튜닝 {#per-app-http-transport-tuning}
 
-사용 사례에 따라 프로세스별로 HTTP 전송 계층을 튜닝합니다.
+사용 사례에 맞춰 프로세스별로 HTTP 전송 계층을 튜닝할 수 있습니다.
 
 ```typescript
 // Auth — short connections, fast turnaround
@@ -328,11 +329,11 @@ transports: {
 }
 ```
 
-일반적인 순서는 headers-timeout > keep-alive-timeout > request-timeout입니다. Node 기본값에 의존하기보다 모든 값을 명시적으로 설정하는 것이 훨씬 안정적입니다.
+일반적인 순서 관계는 headers-timeout > keep-alive-timeout > request-timeout입니다. Node 기본값에 의존하기보다는 모든 값을 명시적으로 설정하는 편이 훨씬 안정적입니다.
 
-## RPC와 함께 사용하는 커스텀 HTTP 라우트 {#custom-http-routes-alongside-rpc}
+## RPC와 함께 커스텀 HTTP 라우트 운영하기 {#custom-http-routes-alongside-rpc}
 
-비 RPC 엔드포인트(오브젝트 서빙, 파일 스트리밍, 이미지 변환, 웹훅)를 RPC 서비스 영역과 함께 배치합니다.
+비 RPC 엔드포인트(오브젝트 서빙, 파일 스트리밍, 이미지 변환, 웹훅)를 RPC 표면과 함께 배치할 수 있습니다.
 
 ```typescript
 processes: [{
@@ -361,11 +362,11 @@ processes: [{
 }]
 ```
 
-**보안 함정**: 커스텀 라우트가 RPC 계층에서 적용하는 검사를 우회한다면, 접근 등급이 두 가지로 나뉘게 됩니다. 위 라우트는 RPC 경로가 사용하는 것과 동일한 `assertAccess('read')` 게이트를 호출해야 합니다. RPC 계층이 "보통 처리해 준다"는 이유로 커스텀 라우트에서 인증을 건너뛰지 마십시오.
+**보안 함정**: 커스텀 라우트가 RPC 표면에서 강제하는 검증을 우회하면 접근 계층이 두 개로 갈라지게 됩니다. 위 라우트는 반드시 RPC 경로가 사용하는 것과 동일한 `assertAccess('read')` 게이트를 호출해야 합니다. RPC 계층이 "보통 처리해 준다"는 이유로 커스텀 라우트에서 인증을 건너뛰지 마세요.
 
 ## 핫 리로드 가능한 런타임 설정 {#hot-reloadable-runtime-settings}
 
-재시작 없이 변경되어야 하는 설정(수수료율, 피처 플래그, 비즈니스 규칙)은 데이터베이스에 저장하고 부팅 시 로드하십시오.
+재시작 없이 변경되어야 하는 설정(수수료율, 기능 플래그, 비즈니스 규칙)은 데이터베이스에 저장하고 부팅 시 로드하세요.
 
 ```typescript
 hooks: {
@@ -381,13 +382,13 @@ hooks: {
 }
 ```
 
-별도의 관리자 RPC 메서드가 `setAndReload(key, value)`를 호출하여 런타임에 값을 업데이트하면, 프로세스 내 구독자들이 `titan-events`를 통해 알림을 받습니다.
+별도의 관리자 RPC 메서드가 런타임에 `setAndReload(key, value)`를 호출하여 값을 갱신하면, 동일 프로세스 내 구독자들이 `titan-events`를 통해 알림을 받습니다.
 
-이 패턴은 **비즈니스 로직 설정**을 위한 것이며, 연결 문자열(connection strings)에는 적합하지 않습니다 — 연결 문자열은 여전히 정적 설정에 두어야 합니다.
+이 패턴은 **비즈니스 로직 설정**을 위한 것이며, 연결 문자열(connection string)용이 아닙니다 — 연결 문자열은 여전히 정적 설정에 속합니다.
 
-## 무거운 서비스의 즉시 로딩(Eager-loading) {#eager-loading-heavy-services}
+## 무거운 서비스의 즉시 로딩 {#eager-loading-heavy-services}
 
-일부 서비스(블록체인 RPC 클라이언트, 암호화 프로바이더, 머신러닝 모델 로더 등)는 초기화에 몇 초가 걸립니다. 지연 해석(lazy resolution)을 사용하면 시작 후 첫 번째 요청이 해당 서비스를 기다리느라 멈추게 됩니다. `afterCreate`에서 이를 즉시 로드(eager-load)하십시오.
+일부 서비스(블록체인 RPC 클라이언트, 암호화 프로바이더, 머신러닝 모델 로더)는 초기화하는 데 몇 초씩 걸립니다. 지연 해석(lazy resolution)을 사용하면 시작 후 첫 번째 요청이 해당 서비스가 준비될 때까지 대기하느라 멈추게 됩니다. `afterCreate`에서 이를 즉시 로딩(eager-load)하세요.
 
 ```typescript
 hooks: {
@@ -407,11 +408,11 @@ hooks: {
 }
 ```
 
-이를 적용하지 않으면 슈퍼바이저는 앱을 "준비 완료(ready)"로 보고하지만, 첫 번째 사용자 요청은 여전히 중요 경로(critical path)에서 콜드 스타트 비용을 치르게 됩니다.
+이 과정이 없으면 슈퍼바이저는 앱을 "준비됨(ready)"으로 보고하지만, 실제 첫 번째 사용자 요청은 여전히 중요 경로(critical path)에서 콜드 스타트 비용을 치르게 됩니다.
 
 ## Redis 유지보수 모드 플래그를 활용한 리버스 프록시 {#reverse-proxy-with-maintenance-mode-flag-in-redis}
 
-재시작 없이 유지보수 모드로 전환할 수 있는 게이트웨이를 모든 앱 앞단에 배치합니다.
+모든 앱의 앞단에 위치하여 재시작 없이 유지보수 모드로 전환할 수 있는 게이트웨이 구성입니다.
 
 ```nginx
 # infra/nginx/nginx.conf
@@ -449,7 +450,7 @@ http {
 }
 ```
 
-`maintenance_check.lua`는 Redis에서 플래그를 읽어 설정되어 있으면 `maintenance.html`을 제공합니다. 운영자는 단 하나의 Redis 명령어로 플래그를 전환할 수 있습니다 — 데몬 재시작도, DNS 변경도, 로드 밸런서 재구성도 필요하지 않습니다.
+`maintenance_check.lua`는 Redis에서 플래그를 읽어 설정되어 있으면 `maintenance.html`을 제공합니다. 운영자는 Redis 명령어 한 번으로 플래그를 전환할 수 있으며 — 데몬 재시작, DNS 변경, 로드 밸런서 재구성이 전혀 필요하지 않습니다.
 
 ```lua
 -- infra/nginx/lua/maintenance_check.lua
@@ -492,7 +493,7 @@ infrastructure: {
 
 ## 운영자 콘솔용 Tor 히든 서비스 {#tor-hidden-service-for-operator-console}
 
-민감한 운영자 인터페이스(웹앱, 관리자 포털 등)는 `.onion` 주소를 통해 노출하십시오 — DNS나 SNI, 관리해야 할 공개 TLS 종단(termination)이 필요 없습니다.
+민감한 운영자 인터페이스(웹앱, 관리자 포털 등)는 `.onion` 주소를 통해 노출하면 DNS도, SNI도, 관리해야 할 공개 TLS 종단(termination)도 필요 없습니다.
 
 ```typescript
 infrastructure: {
@@ -511,13 +512,13 @@ infrastructure: {
 }
 ```
 
-`.onion` 주소는 영구 볼륨에 저장된 키로부터 파생됩니다. 부트스트랩 이후 `omnitron tor` 명령으로 해당 주소를 출력할 수 있습니다.
+`.onion` 주소는 영구 볼륨에 저장된 키로부터 파생됩니다. 부트스트랩 후 `omnitron tor` 명령으로 주소를 출력할 수 있습니다.
 
-이는 분산된 팀을 위한 컨트롤 플레인 편의 기능일 뿐, 적절한 RBAC를 대체하지는 않습니다. 심층 방어(Defense in depth)를 적용하십시오.
+이는 분산된 팀을 위한 컨트롤 플레인 편의 기능일 뿐이며, 적절한 RBAC를 대체할 수는 없습니다. 심층 방어(Defense in depth)를 유지하세요.
 
 ## RLS 컨텍스트 전파 {#rls-context-propagation}
 
-팬아웃 구조의 모든 앱은 동일한 인증 래퍼(auth wrapper)를 가집니다.
+팬아웃 구성의 모든 앱은 동일한 인증 래퍼(wrapper)를 사용합니다.
 
 ```typescript
 auth: {
@@ -526,13 +527,13 @@ auth: {
 }
 ```
 
-이 래퍼는 각 호출 전에 Netron `authContext`를 kysera RLS 스코프에 매핑합니다. 데이터베이스의 행 수준 정책(row-level policies)은 올바른 `app.user_id` / `app.is_system` / `app.tenant_id` 세션 변수를 확인하게 됩니다.
+이 래퍼는 각 호출 전에 Netron의 `authContext`를 kysera RLS 스코프로 매핑합니다. 데이터베이스의 행 수준 정책(row-level policy)은 올바른 `app.user_id` / `app.is_system` / `app.tenant_id` 세션 변수를 참조하게 됩니다.
 
-auth 앱조차도 이 래퍼를 사용합니다 — `user_sessions` / `refresh_tokens`에 대한 자체 쿼리 역시 RLS의 이점을 동일하게 누릴 수 있습니다.
+`auth` 앱조차 이 래퍼를 사용합니다 — `user_sessions` / `refresh_tokens`에 대한 자체 쿼리도 동일하게 RLS의 이점을 누릴 수 있기 때문입니다.
 
-## 환경 변수 재정의가 포함된 앱별 설정 {#per-app-config-with-env-override}
+## 환경 변수 오버라이드를 활용한 앱별 설정 {#per-app-config-with-env-override}
 
-대부분의 앱에는 두 가지 소스를 조합하는 패턴이 잘 맞습니다.
+거의 모든 앱에 두 가지 소스(two-source) 패턴이 잘 맞습니다.
 
 ```typescript
 config: {
@@ -544,13 +545,13 @@ config: {
 }
 ```
 
-`config/default.json`에는 기본값, 비즈니스 규칙, 선언적 인프라 정의를 둡니다. 환경 변수는 이를 재정의하며 — 시크릿, 환경별 토글 및 커밋된 파일에 포함되어서는 안 되는 모든 값에 사용됩니다.
+`config/default.json`에는 기본값, 비즈니스 규칙, 선언적 인프라 정의를 둡니다. 환경 변수는 이를 오버라이드하며 — 시크릿, 환경별 토글, 그리고 커밋되는 파일에 포함되어서는 안 되는 모든 값에 사용됩니다.
 
-접두사가 중요합니다: media에는 `MEDIA_`, ledger에는 `LEDGER_` 등을 사용하여 앱 간 환경 변수 충돌을 방지합니다.
+접두사(prefix)도 중요합니다: `media`에는 `MEDIA_`, `ledger`에는 `LEDGER_` 등을 사용하여 앱 간 환경 변수 충돌을 방지하세요.
 
-## 재시작 정책 — `critical`은 신중하게 사용합니다 {#restart-policies--be-sparing-with-critical}
+## 재시작 정책 — `critical`은 신중하게 사용하기 {#restart-policies--be-sparing-with-critical}
 
-`critical: true`는 "이 앱이 `maxRestarts`를 초과하여 충돌하면 전체 데몬을 종료한다"는 의미입니다. 이 설정은 해당 앱이 없으면 나머지 앱들도 무용지물이 되는 **단 하나의** 앱에만 아껴서 사용하십시오.
+`critical: true`는 "이 프로세스가 `maxRestarts`를 초과하여 충돌하면 앱을 `crashed`로 표시하고 슈퍼바이저를 에스컬레이션(`one_for_all` / `rest_for_one` 정책 하의 형제 자식 프로세스들을 퇴역시킴)하며 `app:escalated` 이벤트를 발생시킨다"는 의미입니다 — Omnitron 데몬이나 관련 없는 다른 앱들을 종료시키지는 **않습니다**. 해당 프로세스가 없으면 스택 자체가 성립하지 않는 핵심 앱이나 프로세스에만 이 옵션을 사용하세요.
 
 ```typescript
 apps: [
@@ -562,23 +563,23 @@ apps: [
 ]
 ```
 
-모든 앱을 critical로 표시하면 단 하나의 버그만으로도 정상 동작하던 다른 앱들까지 포함하여 전체 데몬이 내려가게 됩니다.
+모든 프로세스를 critical로 표시하면 중요하지 않은 워커 하나만 실패해도 재시작 루프가 소진될 때 앱 전체가 에스컬레이션되어(같은 슈퍼바이저 내 형제 자식 프로세스들까지 모두 내려감) 장애 범위가 커집니다.
 
 ## 워커: `critical: false` + 헬스 체크 튜닝 {#workers-critical-false--health-check-tuning}
 
-워커 하위 프로세스(`captcha-generator`, `notification-worker`, `deposit-worker`)는 저마다 다른 헬스 체크 요구 사항을 가집니다.
+워커 서브프로세스(`captcha-generator`, `notification-worker`, `deposit-worker`)마다 필요한 헬스 체크 설정이 다릅니다.
 
 | 워커 유형 | `critical` | `health.enabled` | 이유 |
 | ----------- | :--------: | :--------------: | ------ |
-| 버스트 / Fire-and-forget | `false` | `false` | 프로브할 외부 인터페이스가 없음; 슈퍼바이저 재시작으로 충분함 |
-| 상시 컨슈머 (큐 워커) | `false` | `true` (60초) | 조용한 멈춤(silent stalls) 감지; 실패 시 재시작 |
-| 핵심 파이프라인 (입금, 정산) | `false` | `true` (30초) | 더 촘촘한 프로브; 더 빠른 복구 |
+| 버스트 / fire-and-forget | `false` | `false` | 프로빙할 외부 인터페이스가 없음; 슈퍼바이저 재시작으로 충분 |
+| 상시 컨슈머 (큐 워커) | `false` | `true` (60 s) | 조용한 정지(silent stall) 감지; 실패 시 재시작 |
+| 중요 파이프라인 (입금, 정산) | `false` | `true` (30 s) | 더 촘촘한 프로브 간격; 더 빠른 복구 |
 
-워커별 헬스 프로브는 워커 프로세스 내부에서 실행됩니다 — 신뢰할 수 있는 헬스 신호가 없는 워커에는 `health.enabled: false`를 설정하여 프로브 오버헤드를 절약하십시오.
+워커별 헬스 프로브는 워커 프로세스 내부에서 실행됩니다 — 신뢰할 만한 헬스 신호가 없는 워커에는 `health.enabled: false`를 설정하여 프로브 오버헤드를 줄이세요.
 
-## 모니터링 + 슈퍼비전 기준선 {#monitoring--supervision-baseline}
+## 모니터링 + 슈퍼비전 기준 설정 {#monitoring--supervision-baseline}
 
-동일한 슈퍼비전 블록이 약 90%의 배포 환경에 적합합니다.
+동일한 슈퍼비전 블록이 전체 배포의 약 90%에 적합합니다.
 
 ```typescript
 supervision: {
@@ -599,15 +600,15 @@ logging: {
 },
 ```
 
-여기에서 필요에 따라 조정하십시오.
-- **`maxRestarts: 5 / 60s`**는 대부분의 환경에서 적절합니다. 일시적 오류가 잦은 워크로드에서는 높이고, 충돌이 빈번한 개발 환경에서는 낮추십시오.
-- **`backoff.max: 30_000`**은 재시작 지연 시간을 최대 30초로 제한합니다 — 그 이상 기다리는 것은 더 이상 도움이 되지 않습니다(근본 원인이 일시적인 문제가 아니기 때문입니다).
-- **`healthCheck.interval: 15_000`** — 15초마다 실행합니다. 더 빠른 장애 조치가 필요하면 낮추되, 주로 RPC 오버헤드 비용이 증가합니다.
-- **`logging.maxSize: '50mb' × maxFiles: 10`** = 앱당 500MB의 로그 보존 용량입니다. 디스크 예산에 맞게 조정하십시오.
+여기에서 상황에 맞게 조정하세요.
+- **`maxRestarts: 5 / 60s`**는 대부분의 경우에 적절합니다. 노이즈가 많은 워크로드라면 높이고, 크래시가 잦은 개발 환경에서는 낮추세요.
+- **`backoff.max: 30_000`**은 재시작 지연 시간을 최대 30초로 제한합니다 — 그 이상은 더 오래 기다려도 도움이 되지 않습니다(근본 원인이 일시적인 문제가 아니기 때문입니다).
+- **`healthCheck.interval: 15_000`** — 15초마다 실행합니다. 더 빠른 페일오버가 필요하면 낮추세요. 비용은 주로 RPC 오버헤드입니다.
+- **`logging.maxSize: '50mb' × maxFiles: 10`** = 앱당 500 MB의 로그 보존 용량입니다. 디스크 예산에 맞춰 조정하세요.
 
-## 예상치 못한 동작 없는 개발 모드 {#dev-mode-without-surprises}
+## 예기치 않은 동작 없는 개발 모드 {#dev-mode-without-surprises}
 
-로컬 개발 중 상세한 로깅이 필요하다면 `omnitron.config.ts`에서 `stacks.dev.settings.logLevel`을 설정합니다(또는 앱의 `defineSystem` 내부에 `observability: { logging: { level: 'debug' } }`를 설정할 수 있습니다. `IAppDefinition`이나 `IEcosystemAppEntry`에는 `dev: { logLevel, sourceMaps }` 블록이 없습니다):
+로컬 개발 중에 상세 로깅을 사용하려면 `omnitron.config.ts`에서 `stacks.dev.settings.logLevel`을 설정하세요(또는 앱의 `defineSystem` 내부에 `observability: { logging: { level: 'debug' } }`를 설정하세요. `IAppDefinition`이나 `IEcosystemAppEntry`에는 `dev: { logLevel, sourceMaps }` 블록이 없습니다):
 
 ```typescript
 // omnitron.config.ts
@@ -619,34 +620,34 @@ stacks: {
 },
 ```
 
-이는 앱 수준에서 적용되며 `omnitron up`이 이를 읽어 들입니다(`omnitron up`은 기본적으로 개발 스택의 파일을 감시하며, 비활성화하려면 `--no-watch`를 전달합니다). 또한 HMR을 위해 에코시스템 수준에서 앱별로 `watch: { directory: './apps/X' }`를 지정합니다.
+이를 앱 수준에서 설정하면 `omnitron up`이 자동으로 인식합니다(기본적으로 개발 스택의 파일을 감시하며, 비활성화하려면 `--no-watch`를 전달하세요). 여기에 HMR을 위해 에코시스템 수준에서 앱별로 `watch: { directory: './apps/X' }`를 추가할 수 있습니다.
 
-`node_modules`, `dist` 또는 테스트 출력 디렉터리는 감시하지 마십시오. 파일 워처의 기본 무시 목록이 일반적인 경로를 포함하고 있지만, 필요한 경우 `watch.ignore`를 확장할 수 있습니다.
+`node_modules`, `dist` 또는 테스트 출력 디렉터리는 감시하지 마세요. 파일 감시기의 기본 제외 목록이 일반적인 경로를 포함하고 있지만, 필요하면 `watch.ignore`를 확장해 주세요.
 
-## 규모 확장 시의 실제 모습 {#what-this-looks-like-at-scale}
+## 대규모 구성에서의 실제 모습 {#what-this-looks-like-at-scale}
 
-5개의 앱 + 게이트웨이 1개 + Postgres + Redis + S3 호환 스토리지 + 커스텀 블록체인 데몬 1개를 합치면 단일 노드에서 대략 12개의 관리 대상(supervised) 프로세스가 실행됩니다. 데몬의 메모리 점유율은 ~50 MB 이하로 유지되며, 각 앱은 로드하는 모듈에 따라 약 ~50–150 MB를 사용합니다. 운영 환경별 메모리 요구량은 다음과 같습니다.
+앱 5개 + 게이트웨이 1개 + Postgres + Redis + S3 호환 스토리지 + 커스텀 블록체인 데몬 1개를 구성하면 단일 노드에서 약 12개의 관리 대상(supervised) 프로세스가 실행됩니다. 데몬의 메모리 점유율은 약 50 MB 이하로 유지되며, 각 앱은 로드하는 모듈에 따라 약 50–150 MB를 추가로 사용합니다. 오퍼레이터 메모리 기준은 다음과 같습니다.
 
 | 메모리 예산 | 실행 구성 |
-| ----------- | --------- |
-| 1 GB | 데몬 + 경량 앱 3–4개(개발용 VM) |
-| 4 GB | 데몬 + 앱 5개 + Postgres + Redis(단일 노드 개발 머신) |
+| ------------- | --------- |
+| 1 GB | 데몬 + 경량 앱 3–4개 (개발용 VM) |
+| 4 GB | 데몬 + 앱 5개 + Postgres + Redis (단일 노드 개발 머신) |
 | 8 GB | 위 구성 전체 + S3 호환 스토리지 + 블록체인 데몬 |
 | 16 GB+ | 프로덕션 수준에 준하는 단일 노드 테스트베드 |
 
-CPU: 각 앱은 유휴 상태에서 거의 0에 가까운 CPU를 사용하며, 부하에 비례해 사용량이 증가합니다. 트래픽이 몰릴 때 가장 많은 CPU를 소비하는 요소는 보통 게이트웨이(Lua + nginx)입니다.
+CPU: 각 앱은 유휴 상태에서 거의 0에 가까운 CPU를 사용하며, 부하에 비례해 사용량이 증가합니다. 트래픽이 몰릴 때 가장 많은 CPU를 소비하는 구성 요소는 대개 게이트웨이(Lua + nginx)입니다.
 
 ## 이러한 팬아웃 구조가 적합하지 않은 경우 {#when-this-fan-out-shape-is-wrong}
 
-- **단일 테넌트, 단일 관심사.** 분리를 위한 분리는 피하십시오. 여러 `IProcessEntry` 프로세스를 가진 하나의 앱으로 구성하는 편이 더 깔끔한 경우가 많습니다.
-- **공유 ID 도메인이 없는 경우.** 서비스 간 인증 도메인이 본질적으로 다르다면, 완전히 분리(별도의 데몬 / 데이터베이스 / Redis 인스턴스)해야 합니다.
-- **엄격한 격리 요구사항.** "테넌트 A의 데이터가 테넌트 B의 데이터와 절대 같은 위치에 저장될 수 없다"는 컴플라이언스 요구사항이 있다면, 공유 배포 하나보다 테넌트별 독립 배포가 더 적합할 수 있습니다.
-- **100ms 미만의 콜드 배포가 필요한 경우.** 멀티 앱 부팅에는 시간이 더 오래 걸립니다. 단일 바이너리가 더 유리할 수 있습니다.
+- **단일 테넌트, 단일 관심사.** 분리를 위한 분리는 피하세요. 여러 `IProcessEntry` 프로세스를 가진 하나의 앱으로 구성하는 편이 더 깔끔한 경우가 많습니다.
+- **공유 ID 도메인이 없는 경우.** 서비스마다 인증 도메인이 실제로 다르다면(별도의 데몬 / 데이터베이스 / Redis 인스턴스로) 완전히 분리하세요.
+- **엄격한 격리 요구 사항.** "테넌트 A의 데이터는 테넌트 B의 데이터와 절대로 같은 곳에 둘 수 없다"가 규정 준수 요건이라면, 하나의 공유 배포보다 테넌트별 개별 배포가 더 나을 수 있습니다.
+- **100ms 미만의 콜드 배포가 필요한 경우.** 멀티 앱 부팅은 시간이 더 오래 걸립니다. 단일 바이너리가 더 유리할 수 있습니다.
 
-## 참고 문서 {#see-also}
+## 함께 보기 {#see-also}
 
-- [구성(Configuration)](./configuration.md) — 위에서 사용된 모든 필드 설명
-- [인프라(Infrastructure)](./infrastructure.md) — `OmnitronAppConfig` 및 `IServiceRequirement` 심층 분석
-- [클러스터 + 플릿(Cluster + Fleet)](./cluster.md) — 단일 노드의 한계를 넘어설 때
-- [관측 가능성(Observability)](./observability.md) — 프로세스 감시(supervision) 기준선
-- [아키텍처(Architecture)](./architecture.md) — 각 구성 요소의 배치 구조
+- [설정](./configuration.md) — 위에서 사용한 모든 필드 설명
+- [인프라](./infrastructure.md) — `OmnitronAppConfig` 및 `IServiceRequirement` 심층 분석
+- [클러스터 + 플릿](./cluster.md) — 단일 노드의 한계를 넘어 확장해야 할 때
+- [관측성](./observability.md) — 프로세스 관리 및 모니터링 기준선
+- [아키텍처](./architecture.md) — 각 구성 요소의 위치와 역할

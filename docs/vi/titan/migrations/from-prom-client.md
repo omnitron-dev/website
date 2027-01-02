@@ -6,31 +6,31 @@ title: "Chuyển đổi từ prom-client"
 description: "Thay thế prom-client bằng titan-metrics."
 locale: "vi"
 canonicalId: "titan/migrations/from-prom-client"
-canonicalSha256: "2badd730beea2436"
+canonicalSha256: "db60f09de1f44c62"
 ---
 
 # Chuyển đổi từ prom-client {#from-prom-client}
 
-Hướng dẫn này dành cho các ứng dụng đang sử dụng `prom-client` và muốn tích hợp khả năng thu thập chỉ số trong tiến trình cùng lưu trữ chuỗi thời gian của Titan. `titan-metrics` có registry riêng; nó không phải là lớp bọc quanh `prom-client` hay một bản triển khai thay thế trực tiếp cho API của thư viện đó. Việc xuất dạng văn bản là tùy chọn. Hãy kiểm tra tên chỉ số, đơn vị, ranh giới bucket, nhãn và ngữ nghĩa bộ đếm trước khi thay đổi một dashboard hiện có.
+Hướng dẫn này dành cho các ứng dụng đang sử dụng `prom-client` và muốn chuyển sang cơ chế đo đạc nội tiến trình (in-process instrumentation) cùng hệ thống lưu trữ chuỗi thời gian (time-series storage) của Titan. `titan-metrics` có registry riêng; nó không phải là lớp bọc (wrapper) quanh `prom-client` hay bản cài đặt thay thế tương thích trực tiếp với API của `prom-client`. Việc xuất dữ liệu dạng văn bản (text exposition) là tùy chọn. Hãy kiểm tra tên metric, đơn vị, các ngưỡng bucket, nhãn và ngữ nghĩa của counter trước khi chỉnh sửa dashboard hiện có.
 
 ## Tổng quan nhanh {#at-a-glance}
 
 | `prom-client`                             | `titan-metrics`                                |
 | ----------------------------------------- | ---------------------------------------------- |
-| `new Registry()`                          | `MetricsService` (singleton được cung cấp qua DI)       |
+| `new Registry()`                          | `MetricsService` (singleton được cung cấp qua DI) |
 | `new Counter({ name, help, labelNames })` | `metrics.recordTyped('counter', name, labels, 1)` |
 | `new Gauge(...)`                          | `metrics.recordTyped('gauge', name, labels, v)` |
-| `new Histogram({ buckets })`              | `metrics.recordTyped('histogram', name, labels, v)`           |
+| `new Histogram({ buckets })`              | `metrics.recordTyped('histogram', name, labels, v)` |
 | `register.metrics()`                      | `metrics.getPrometheusText()`                  |
-| `collectDefaultMetrics()`                 | `collection: { process: true }` (tập chỉ số khác) |
-| Registry tùy chỉnh cho từng ứng dụng      | Collector `appName`; nhãn `app` tường minh trên các mẫu tùy chỉnh           |
-| (không có bộ lưu trữ tích hợp)            | Mặc định lưu trong bộ nhớ; dùng SQL adapter + kết nối + schema để lưu bền vững |
-| (dọn dẹp thủ công)                        | `retention: { maxAge: '7d' }` (tự động)      |
-| (route xuất chỉ số thủ công)              | Route HTTP của ứng dụng; Netron RPC là một giao thức khác |
+| `collectDefaultMetrics()`                 | `collection: { process: true }` (tập metric khác nhau) |
+| Registry tùy chỉnh cho từng ứng dụng      | `appName` của collector; nhãn `app` tường minh trên các mẫu tùy chỉnh |
+| (không có lưu trữ tích hợp)               | Mặc định dùng bộ nhớ (memory); cần SQL adapter + kết nối + schema để lưu trữ bền vững |
+| (dọn dẹp thủ công)                        | `retention: { maxAge: '7d' }` (tự động)        |
+| (route xuất dữ liệu thủ công)             | Route HTTP của ứng dụng; Netron RPC là một giao thức khác |
 
-## Ví dụ cụ thể đặt cạnh nhau {#a-side-by-side-concrete-example}
+## Ví dụ đối chiếu cụ thể {#a-side-by-side-concrete-example}
 
-Giả sử hiện tại bạn đang gắn đo lường cho một HTTP handler như sau:
+Giả sử bạn hiện đang gắn đo đạc (instrument) cho một HTTP handler như sau:
 
 ```typescript
 // prom-client
@@ -69,7 +69,7 @@ app.get('/metrics', async (_req, res) => {
 });
 ```
 
-Ví dụ với Titan ghi lại một bộ đếm tường minh. Để đo thời gian thực thi phương thức, hãy dùng `recordTyped('histogram', ...)` bao quanh thao tác cần đo thời lượng:
+Ví dụ bên Titan ghi nhận một counter một cách tường minh. Để đo thời gian thực thi phương thức, hãy dùng `recordTyped('histogram', ...)` bọc quanh thao tác bạn cần đo thời lượng:
 
 ```typescript
 // titan-metrics
@@ -108,7 +108,7 @@ class AppModule {}
 ```
 
 :::note
-`@Metrics()` chỉ ghi nhận sau khi thực thể được liên kết với `MetricsService` thông qua `attachMetricsService(instance, service)` — `forRoot()` không tự thực hiện việc này cho bạn. Hướng tiếp cận mệnh lệnh `recordTyped` (sử dụng service được inject) hoạt động mà không cần cấu hình liên kết bổ sung.
+`@Metrics()` chỉ ghi nhận dữ liệu sau khi instance được liên kết với `MetricsService` thông qua `attachMetricsService(instance, service)` — `forRoot()` không tự thực hiện việc này cho bạn. Cách gọi trực tiếp `recordTyped` (sử dụng service được inject) hoạt động ngay mà không cần kết nối thêm.
 :::
 
 Nếu bạn cần chuỗi văn bản Prometheus thô:
@@ -120,7 +120,7 @@ const text = await metrics.getPrometheusText();
 
 ## Hướng dẫn chuyển đổi từng bước {#step-by-step-migration}
 
-### 1. Cài đặt module, tạm thời giữ lại `prom-client` {#1-install-the-module-keep-prom-client-for-now}
+### 1. Cài đặt module và tạm thời giữ lại `prom-client` {#1-install-the-module-keep-prom-client-for-now}
 
 ```bash
 pnpm add @omnitron-dev/titan-metrics
@@ -138,11 +138,11 @@ TitanMetricsModule.forRoot({
 })
 ```
 
-`collection.process: true` thay thế `collectDefaultMetrics()` — RSS, heap, CPU, uptime. (Độ trễ event-loop không được tích hợp sẵn; hãy tự đăng ký một gauge nếu bạn cần.)
+`collection.process: true` thay thế cho `collectDefaultMetrics()` — bao gồm RSS, heap, CPU, uptime. (Độ trễ event-loop không được tích hợp sẵn; hãy tự đăng ký một gauge nếu bạn cần.)
 
-### 3. Chuyển đổi từng chỉ số một {#3-migrate-one-metric-at-a-time}
+### 3. Chuyển đổi từng metric một {#3-migrate-one-metric-at-a-time}
 
-Với mỗi counter / gauge / histogram hiện có, hãy viết phần tương đương bằng Titan:
+Với mỗi counter / gauge / histogram hiện có, hãy viết phần tương đương trong Titan:
 
 ```typescript
 // Before
@@ -157,9 +157,9 @@ userCreated.inc({ source: 'web' });
 metrics.recordTyped('counter', 'users_created_total', { app: 'my-service', source: 'web' }, 1);
 ```
 
-`recordTyped` là API chính thức — nó cập nhật cả Prometheus registry và hàng đợi lịch sử chỉ trong một lần gọi. Lịch sử có thể truy vấn sau khi flush; các nhãn `app` tùy chỉnh phải được truyền tường minh. Lịch sử của counter chứa các giá trị quan sát được cung cấp, chứ không phải giá trị tích lũy của registry.
+`recordTyped` là API chuẩn — nó đồng thời cập nhật Prometheus registry và hàng đợi lịch sử chỉ trong một lần gọi. Dữ liệu lịch sử có thể truy vấn sau khi flush; các nhãn `app` tùy chỉnh phải được truyền tường minh. Lịch sử của counter lưu các lần ghi nhận đã truyền vào, chứ không lưu giá trị tích lũy của registry.
 
-### 4. Chuyển đổi route xuất chỉ số {#4-migrate-the-exposition-route}
+### 4. Chuyển đổi route xuất dữ liệu {#4-migrate-the-exposition-route}
 
 ```typescript
 // Before
@@ -180,7 +180,7 @@ app.get('/metrics', async (_req, res) => {
 
 ### 5. Gỡ bỏ `prom-client` {#5-drop-prom-client}
 
-Khi mọi `Counter` / `Gauge` / `Histogram` đã được gỡ bỏ hết:
+Khi toàn bộ `Counter` / `Gauge` / `Histogram` đã được thay thế hết:
 
 ```bash
 pnpm remove prom-client
@@ -188,9 +188,9 @@ pnpm remove prom-client
 
 ## Quy ước đặt tên {#naming-conventions}
 
-`prom-client` sử dụng `snake_case`. **`titan-metrics` không chuẩn hóa tên chỉ số** — `getPrometheusText()` xuất ra chính xác tên mà bạn đã đăng ký. Tên chỉ số Prometheus chỉ được chứa `[a-zA-Z0-9_:]`, vì vậy một tên có dấu chấm như `users.created.total` sẽ được xuất nguyên văn và tạo ra định dạng xuất **không hợp lệ**.
+`prom-client` sử dụng `snake_case`. **`titan-metrics` không chuẩn hóa tên metric** — `getPrometheusText()` xuất ra chính xác tên bạn đã đăng ký. Tên metric của Prometheus chỉ được chứa `[a-zA-Z0-9_:]`, vì vậy một cái tên có dấu chấm như `users.created.total` sẽ được xuất nguyên văn và tạo ra dữ liệu xuất **không hợp lệ**.
 
-Hãy sử dụng `snake_case` ngay tại điểm gọi:
+Hãy sử dụng `snake_case` ngay tại vị trí gọi:
 
 | Giá trị bạn ghi nhận     | Kết quả xuất Prometheus     |
 | ------------------------ | --------------------------- |
@@ -198,34 +198,34 @@ Hãy sử dụng `snake_case` ngay tại điểm gọi:
 | `http_request_duration`  | `http_request_duration`     |
 | `orders_processed_total` | `orders_processed_total`    |
 
-Các collector tích hợp sẵn đã tuân theo quy ước này (`rpc_requests_total`, `heap_used_bytes`, …); hãy tuân thủ tương tự để các chỉ số tùy chỉnh của bạn được thu thập gọn gàng.
+Các collector tích hợp sẵn đã tuân theo quy ước này (`rpc_requests_total`, `heap_used_bytes`, …); hãy tuân thủ tương tự để các metric tùy chỉnh của bạn được scrape trơn tru.
 
-## Nhãn {#labels}
+## Nhãn (Labels) {#labels}
 
-Lời khuyên tương tự như với `prom-client`: hãy giữ số lượng giá trị nhãn (cardinality) ở mức nhỏ.
+Lời khuyên tương tự như `prom-client`: hãy giữ số lượng giá trị nhãn (cardinality) ở mức nhỏ.
 
-- **Nên:** `tier`, `region`, `status`, `route`, `version`.
-- **Không nên:** `userId`, `requestId`, `email` — mỗi giá trị sẽ tạo ra một chuỗi thời gian mới.
+- **Nên dùng:** `tier`, `region`, `status`, `route`, `version`.
+- **Không nên dùng:** `userId`, `requestId`, `email` — mỗi giá trị sẽ tạo ra một chuỗi thời gian mới.
 
-`titan-metrics` sẽ chấp nhận các nhãn có cardinality cao mà không báo lỗi, và backend lưu trữ của bạn sẽ nhanh chóng bị đầy. Kỷ luật nằm ở các điểm gọi hàm.
+`titan-metrics` vẫn chấp nhận các nhãn có cardinality cao, và backend lưu trữ của bạn sẽ nhanh chóng bị đầy. Việc kiểm soát nằm ở các điểm gọi trong mã nguồn.
 
-## Histograms {#histograms}
+## Histogram {#histograms}
 
-`prom-client` cho phép bạn thiết lập các bucket riêng cho từng histogram. Thay vào đó, `titan-metrics` áp dụng một tập bucket **dùng chung cho toàn registry**: `recordTyped('histogram', …)` ghi nhận theo các bucket đã cấu hình của registry (một tập mặc định trừ khi registry được khởi tạo với mảng `buckets` tùy chỉnh) — không có tham số bucket cho từng lần gọi.
+`prom-client` cho phép bạn cấu hình bucket cho từng histogram riêng lẻ. Thay vào đó, `titan-metrics` áp dụng một tập bucket **chung cho toàn registry**: `recordTyped('histogram', …)` ghi nhận theo các bucket đã cấu hình của registry (một tập mặc định trừ khi registry được khởi tạo với mảng `buckets` tùy chỉnh) — không có tham số bucket cho từng lần gọi.
 
-Từ năm đến mười bucket thường là hợp lý. Mỗi bucket là một chuỗi thời gian riêng biệt, vì vậy chia quá nhiều bucket sẽ gây tốn kém thực sự.
+Từ năm đến mười bucket thường là hợp lý. Mỗi bucket là một chuỗi thời gian riêng biệt, vì vậy chia quá nhiều bucket sẽ gây tốn kém tài nguyên thực sự.
 
-## Chỉ số mặc định {#default-metrics}
+## Các metric mặc định {#default-metrics}
 
 | `prom-client`                  | `titan-metrics`                            |
 | ------------------------------ | ------------------------------------------ |
 | `collectDefaultMetrics()`      | `collection: { process: true }`            |
 | `collectDefaultMetrics({ register })` | (registry do module quản lý; không cần truyền gì) |
-| heap / RSS / CPU / uptime      | Được bao gồm qua `collection.process`; lấy mẫu theo `collection.interval` (mặc định 5s). Độ trễ event-loop / GC / FD không được tích hợp sẵn. |
+| heap / RSS / CPU / uptime      | Được thu thập qua `collection.process`; lấy mẫu theo `collection.interval` (mặc định 5s). Độ trễ event-loop / GC / FD không được tích hợp sẵn. |
 
-## Lưu trữ bền vững — phần mà `prom-client` không có {#persistence--the-bit-prom-client-doesnt-do}
+## Lưu trữ bền vững — phần mà `prom-client` không hỗ trợ {#persistence--the-bit-prom-client-doesnt-do}
 
-`titan-metrics` đẩy các mẫu dữ liệu xuống backend lưu trữ theo chu kỳ cố định 5s. Điều này cho phép thực hiện truy vấn ngay từ bên trong ứng dụng của bạn:
+`titan-metrics` đẩy (flush) các mẫu dữ liệu xuống backend lưu trữ theo chu kỳ cấu hình được thông qua `storage.flushInterval` (mặc định `5_000` ms). Điều này cho phép truy vấn ngay từ bên trong ứng dụng của bạn:
 
 ```typescript
 const series = await metrics.querySeries({
@@ -239,19 +239,19 @@ const series = await metrics.querySeries({
 Các trường hợp sử dụng:
 
 - **Console vận hành** không cần Prometheus.
-- **Logic tự giảm tải** đọc trực tiếp các chỉ số của chính nó.
-- **Lịch sử SQL dùng chung** bằng cách cung cấp `PostgresMetricsStorage` với kết nối Kysely và schema thuộc quyền quản lý của ứng dụng. `storage.type` không phải là URL hay thiết lập nhân bản tự động toàn cụm.
+- **Logic tự động giảm tải (auto-degradation)** đọc các metric của chính nó.
+- **Lịch sử SQL dùng chung** bằng cách cung cấp `PostgresMetricsStorage` với kết nối Kysely và schema do ứng dụng sở hữu. `storage.type` không phải là một URL hay thiết lập sao chép dữ liệu tự động toàn cụm.
 
-Backend `'memory'` có giới hạn dung lượng và không bền vững. Nó vẫn tiêu thụ CPU và bộ nhớ; giới hạn vòng đệm của nó không giới hạn cardinality nhãn của registry độc lập.
+Backend `'memory'` có giới hạn dung lượng và không lưu bền vững. Nó vẫn tiêu tốn CPU và bộ nhớ; giới hạn bộ đệm vòng (ring limit) của nó không giới hạn cardinality nhãn của registry độc lập.
 
 ## Những điểm khác biệt {#whats-different}
 
-- **Tách biệt registry và lịch sử.** DI cung cấp một service cho module; phía gọi cũng có thể khởi tạo các thực thể `MetricsRegistry` độc lập. `appName` không tạo namespace cho registry hay gắn lại nhãn cho các mẫu tùy chỉnh.
-- **`recordTyped` thay cho các builder định kiểu sẵn.** Ít dài dòng hơn, ít đối tượng phải khai báo trước hơn, nhưng bạn mất đi sự đảm bảo tại thời điểm biên dịch rằng tập nhãn khớp với khai báo.
-- **Decorator `@Metrics()`** tự động gắn đo lường cho một phương thức Netron với bộ chỉ số cố định `rpc_requests_total` / `rpc_request_duration_seconds` / `rpc_errors_total`. Nó chỉ nhận một chuỗi nhãn phương thức tùy chọn và yêu cầu `attachMetricsService`. Nó chỉ ghi vào các chỉ số của registry, không ghi vào lịch sử. `collection.rpc: true` không tự cài đặt decorator hay middleware này.
+- **Registry và lịch sử tách biệt.** DI cung cấp một service cho module; mã gọi cũng có thể khởi tạo các instance `MetricsRegistry` độc lập. `appName` không tạo namespace cho registry hay gắn lại nhãn cho các mẫu tùy chỉnh.
+- **Dùng `recordTyped` thay cho các builder định kiểu sẵn.** Ít dài dòng hơn, ít đối tượng khai báo trước hơn, nhưng bạn sẽ mất đi sự đảm bảo ở thời điểm biên dịch rằng tập nhãn khớp với khai báo.
+- **Decorator `@Metrics()`** tự động đo đạc một phương thức Netron với bộ cố định `rpc_requests_total` / `rpc_request_duration_seconds` / `rpc_errors_total`. Nó chỉ nhận một chuỗi nhãn phương thức tùy chọn và yêu cầu `attachMetricsService`. Nó chỉ ghi vào registry metric, không ghi vào lịch sử. `collection.rpc: true` không tự cài đặt decorator hay middleware này.
 
 ## Xem thêm {#see-also}
 
-- [`titan-metrics`](../modules/metrics.mdx) — tài liệu tham khảo đầy đủ
-- [Thực hành tốt / Khả năng quan sát](../best-practices/observability.md)
-- [`titan-telemetry-relay`](../modules/telemetry-relay.mdx) — cơ chế lưu-và-chuyển-tiếp cho các triển khai ngoại tuyến/biên
+- [`titan-metrics`](../modules/metrics.mdx) — tài liệu tham chiếu đầy đủ
+- [Các phương pháp hay nhất / Khả năng quan sát (Observability)](../best-practices/observability.md)
+- [`titan-telemetry-relay`](../modules/telemetry-relay.mdx) — cơ chế lưu trữ và chuyển tiếp (store-and-forward) cho các triển khai ngoại tuyến/biên (offline/edge)

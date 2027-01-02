@@ -3,17 +3,15 @@ sidebar_position: 1
 id: "pt-br/titan/logging/overview"
 slug: "/pt-br/docs/titan/logging/overview"
 title: "Registro de logs"
-description: "Registro de logs estruturado baseado em pino com loggers filhos, transportes e processadores."
+description: "Registro de logs estruturado baseado em pino com loggers filhos, transports e processadores."
 locale: "pt-br"
 canonicalId: "titan/logging/overview"
-canonicalSha256: "1c3df92c5ea9f048"
+canonicalSha256: "2f59ffee5f8c6920"
 ---
 
 # Registro de logs {#logging}
 
-O `LoggerModule` é um dos serviços principais carregados automaticamente com toda
-aplicação Titan (junto com o `ConfigModule` e o singleton `Netron` de `NETRON_TOKEN`).
-Desabilite com `disableCoreModules: true` se você precisar fornecer o seu próprio.
+`LoggerModule` é um dos serviços principais carregados automaticamente com cada aplicação Titan (junto com `ConfigModule` e o singleton `Netron` `NETRON_TOKEN`). Desative com `disableCoreModules: true` se você precisar fornecer o seu próprio.
 
 ```typescript
 import {
@@ -69,7 +67,7 @@ interface ILogger {
 > `'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'`.
 
 > **Assinaturas com objeto primeiro.** Seguindo o Pino v9, passe os dados
-> estruturados **primeiro** e depois a mensagem: `logger.info({ userId }, 'login')`.
+> estruturados **primeiro** e, em seguida, a mensagem: `logger.info({ userId }, 'login')`.
 > Uma chamada apenas com string também funciona: `logger.info('login')`.
 
 ## O uso mínimo {#the-minimal-usage}
@@ -104,12 +102,12 @@ Três motivos:
 
 1. **Capacidade de busca.** Uma linha de log é um objeto JSON com campos
    nomeados. `level=error service=users method=findById userId=u_42`
-   pode ser consultado; uma string de texto livre, não.
-2. **Propagação de contexto.** Um logger filho herda o contexto do seu
-   pai. Um logger com escopo de requisição marca automaticamente cada log
-   com o ID de rastreamento (trace ID), o ID do usuário e o ID da chamada.
+   é consultável; uma string de texto livre não é.
+2. **Propagação de contexto.** Um logger filho herda o contexto do seu pai.
+   Um logger com escopo de requisição marca automaticamente cada log
+   com o ID de rastreamento, o ID do usuário e o ID da chamada.
 3. **Desempenho.** O Pino é assíncrono e evita serialização JSON
-   no caminho crítico (hot path).
+   no caminho crítico.
 
 ## Definindo o nível {#setting-the-level}
 
@@ -119,18 +117,20 @@ LoggerModule.forRoot({
 })
 ```
 
-Substituições de nível por contexto por meio de loggers filhos (`child` aceita
-um objeto de opções que inclui `level` no pino).
+Sobrescritas de nível por contexto por meio de loggers filhos — `ILogger.child(bindings)`
+recebe um único objeto de bindings; em seguida, chame `child.setLevel('debug')` no
+logger filho retornado.
 
-## Formato de saída (JSON, ou formatado em desenvolvimento) {#output-format-json-or-pretty-in-dev}
+## Formato de saída (JSON, ou formatado em dev) {#output-format-json-or-pretty-in-dev}
 
 Por padrão, o logger escreve **JSON estruturado**, um registro por linha —
-o que os coletores de logs (Loki, ELK, Datadog) esperam. Mantenha isso em produção.
+o que coletores de logs (Loki, ELK, Datadog) esperam. Mantenha isso em produção.
 
-Para uma saída local legível por humanos, defina `prettyPrint` (ou o alias
-`pretty`, ou a chave ConfigService `logger.prettyPrint`). O logger então
-usa [`pino-pretty`](https://github.com/pinojs/pino-pretty) — uma dependência
-declarada — como destino de stdout, produzindo linhas coloridas e
+Para uma saída local legível por humanos, defina `prettyPrint: true` em
+`LoggerModule.forRoot(...)` (ou as chaves `logger.prettyPrint` / `logger.pretty`
+do `ConfigService`). O logger então usa o
+[`pino-pretty`](https://github.com/pinojs/pino-pretty) — uma dependência
+declarada — como seu destino stdout, produzindo linhas coloridas e
 legíveis por humanos. O pino-pretty escreve diretamente no fd 1:
 
 ```typescript
@@ -145,16 +145,16 @@ logger:
   prettyPrint: true
 ```
 
-O `LoggerService` escolhe a saída formatada (`prettyDecision()`) **apenas quando stdout
+`LoggerService` escolhe a saída formatada (`prettyDecision()`) **apenas quando stdout
 é um TTY (`process.stdout.isTTY === true`)** e `prettyPrint === true`,
 `pretty === true` ou `environment === 'development'` (sem nenhuma das flags definida como
 `false`). Quando stdout **não** é um TTY (pipes, daemons, contêineres Docker
-sem um TTY), o `LoggerService` sempre recusa a saída formatada e mantém
-JSON estruturado (registrando um aviso único caso a saída formatada tenha sido solicitada
-explicitamente). Os timestamps formatados usam UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
+sem um TTY), `LoggerService` sempre recusa a saída formatada e mantém
+o JSON estruturado (registrando um aviso único caso a saída formatada tenha sido
+explicitamente solicitada). Os timestamps formatados usam UTC (`translateTime: 'UTC:yyyy-mm-dd HH:MM:ss.l'`).
 Deixe a saída formatada desativada em produção para que os coletores de logs possam analisar cada linha.
 
-Você ainda pode redirecionar a saída JSON pelo `pino-pretty` externamente se
+Você ainda pode redirecionar a saída JSON através do `pino-pretty` externamente se
 preferir (`node dist/main.js | npx pino-pretty`), já que o JSON do logger
 é compatível com `pino-pretty`.
 
@@ -177,16 +177,16 @@ class UsersService {
 }
 ```
 
-`@Logger(name?)` resolve `LOGGER_SERVICE_TOKEN` **de forma preguiçosa (lazily)** por meio da
-referência reversa ao contêiner no primeiro acesso à propriedade e vincula `name || this.constructor.name`.
+`@Logger(name?)` resolve `LOGGER_SERVICE_TOKEN` **preguiçosamente** via referência reversa
+ao contêiner no primeiro acesso à propriedade e vincula `name || this.constructor.name`.
 Se a propriedade for lida dentro do construtor *antes* que o contêiner seja anexado
-à instância, ele retorna um null logger não armazenado em cache (leituras subsequentes pós-construção
-resolvem e armazenam em cache o logger filho real).
+à instância, ela retorna um logger nulo não armazenado em cache (leituras subsequentes
+após a construção resolvem e armazenam em cache o logger filho real).
 
 ## Integração com rastreamento {#integration-with-tracing}
 
-Se um contexto de rastreamento estiver ativo, cada linha de log no mesmo escopo
-assíncrono poderá carregar `traceId` e `spanId`. Conecte isso por meio de um
+Se um contexto de trace estiver ativo, cada linha de log no mesmo escopo
+assíncrono pode carregar `traceId` e `spanId`. Conecte isso por meio de um
 `ILogProcessor` que lê `currentTrace()`:
 
 ```typescript
@@ -207,7 +207,7 @@ const TraceContextProcessor: ILogProcessor = {
 LoggerModule.forRoot({ processors: [TraceContextProcessor] });
 ```
 
-Correlacione logs entre serviços por `traceId` no seu agregador de logs.
+Correlacione logs entre serviços pelo `traceId` no seu agregador de logs.
 
 ## Auxiliares {#helpers}
 
@@ -222,11 +222,11 @@ Correlacione logs entre serviços por `traceId` no seu agregador de logs.
 | `LOGGER_TOKEN`                 | O `ILogger` padrão                   |
 | `LOGGER_SERVICE_TOKEN`         | O wrapper `LoggerService`            |
 | `LOGGER_OPTIONS_TOKEN`         | Pacote de opções resolvidas          |
-| `LOGGER_TRANSPORTS_TOKEN`      | Transportes registrados              |
+| `LOGGER_TRANSPORTS_TOKEN`      | Transports registrados               |
 | `LOGGER_PROCESSORS_TOKEN`      | Processadores registrados            |
 
-## Leia mais {#read-on}
+## Leia também {#read-on}
 
-- [Transportes](./transports.md) — destinos conectáveis.
+- [Transports](./transports.md) — destinos conectáveis.
 - [Processadores](./processors.md) — pipeline de transformação e filtragem.
-- [Loggers filhos](./child-loggers.md) — contexto vinculado.
+- [Loggers Filhos](./child-loggers.md) — contexto vinculado.

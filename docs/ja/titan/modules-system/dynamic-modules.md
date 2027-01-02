@@ -3,15 +3,15 @@ sidebar_position: 2
 id: "ja/titan/modules-system/dynamic-modules"
 slug: "/ja/docs/titan/modules-system/dynamic-modules"
 title: "動的モジュール"
-description: "設定を受け取るモジュール — forRoot、forFeature、非同期ファクトリー。"
+description: "設定を受け取るモジュール — forRoot、forFeature、および非同期ファクトリー。"
 locale: "ja"
 canonicalId: "titan/modules-system/dynamic-modules"
-canonicalSha256: "9cd1e09fcb47e308"
+canonicalSha256: "284b7e07cbc9ec47"
 ---
 
 # 動的モジュール {#dynamic-modules}
 
-動的モジュールとは、関数によって生成されるモジュールのことです。モジュールのプロバイダーが呼び出し元から渡される設定に依存する場合に使用します。
+動的モジュールとは、関数によって生成されるモジュールのことです。モジュールのプロバイダーが呼び出し元から提供される設定に依存する場合に使用します。
 
 ## 基本構造 {#the-shape}
 
@@ -36,19 +36,21 @@ export class CacheModule {
 }
 ```
 
-`DynamicModule` はランタイムの値であり、クラス上の静的な `@Module({})` デコレーターは、そのクラスがモジュールとして認識されるためだけに存在します。
+`DynamicModule` はランタイムの値であり、クラスに付与された静的な `@Module({})` デコレーターは、そのクラスをモジュールとして認識させるためだけに存在します。
 
-## `forRoot` と `forFeature` の使い分け {#forroot-vs-forfeature}
+## `forRoot` と `forFeature` {#forroot-vs-forfeature}
 
-広く使われている規約は次のとおりです。
+広く採用されている規約は次のとおりです。
 
-- **`forRoot(options)`** — アプリケーションごとにルートモジュールで 1 回呼び出します。モジュールをグローバルに設定します。
-- **`forFeature(options)`** — 複数回呼び出します。インポート元のモジュールにスコープされた機能固有のスライスを返します。
+- **`forRoot(options)`** — アプリケーションごとに一度、ルートモジュールで呼び出します。モジュールをグローバルに設定します。
+- **`forFeature(options)`** — 複数回呼び出します。インポート元のモジュールにスコープされた、機能固有のスライスを返します。
 
 ```typescript
 @Module({
   imports: [
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),     // once, global
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),                                                     // once, global
     UsersModule,                                            // imports DatabaseModule.forFeature internally
     OrdersModule,                                           // imports DatabaseModule.forFeature internally
   ],
@@ -58,16 +60,16 @@ export class AppModule {}
 // Inside UsersModule:
 @Module({
   imports: [
-    DatabaseModule.forFeature({ entities: [User, UserSession] }),
+    DatabaseModule.forFeature([UsersRepository]),           // @Repository classes
   ],
   providers: [UsersService],
 })
 export class UsersModule {}
 ```
 
-すべての動的モジュールに両方が必要なわけではありません。ほとんどの場合は `forRoot` だけで十分です。
+すべての動的モジュールが両方を用意する必要はありません。ほとんどのケースでは `forRoot` だけで十分です。
 
-## 非同期動的モジュール — `forRootAsync` {#async-dynamic-modules--forrootasync}
+## 非同期の動的モジュール — `forRootAsync` {#async-dynamic-modules--forrootasync}
 
 設定自体が非同期ソース（リモート設定サービス、シークレットマネージャー、環境固有のファイルなど）から取得される場合に使用します。
 
@@ -92,7 +94,7 @@ export class CacheModule {
 }
 ```
 
-呼び出し側は次のようになります。
+呼び出し側のコードは次のようになります。
 
 ```typescript
 @Module({
@@ -110,11 +112,11 @@ export class CacheModule {
 export class AppModule {}
 ```
 
-`useFactory` はブートストラップ時に、解決された `inject` 依存関係とともに 1 回呼び出されます。この関数が返した値が `CACHE_OPTIONS` にバインドされます。
+`useFactory` はブートストラップ時に、解決済みの `inject` 依存関係を引数として一度だけ呼び出されます。このファクトリーが返した値が、`CACHE_OPTIONS` にバインドされる値になります。
 
 ## グローバルモジュール {#global-modules}
 
-`DynamicModule` に `global: true` を設定すると、`imports` を指定しなくても、そのエクスポートがアプリケーション内のすべてのモジュールから参照可能になります。
+`DynamicModule` に `global: true` を設定すると、そのエクスポートが `imports` を指定しなくてもアプリケーション内のすべてのモジュールから参照可能になります。
 
 ```typescript
 return {
@@ -125,23 +127,28 @@ return {
 };
 ```
 
-使用は控えめにしてください。グローバルモジュールはフレームワークのインフラストラクチャ（`ConfigModule`、`LoggerModule`）向けです。ドメインモジュールでは明示的なインポートを要求するべきです。
+使用は最小限にとどめてください。グローバルモジュールはフレームワークのインフラストラクチャ（`ConfigModule`、`LoggerModule`）向けのものであり、ドメインモジュールでは明示的なインポートを要求するべきです。
 
-## `forRoot` 呼び出しを跨ぐオプションの合成 {#composing-options-across-forroot-calls}
+## `forRoot` 呼び出しをまたいだオプションの構成 {#composing-options-across-forroot-calls}
 
-一部のモジュールではオプションの合成が必要です（例：複数の JWT シークレット、複数のデータベース接続）。このパターンでは、`forRoot` を 1 回、`forFeature` を複数回呼び出します。
+モジュールによっては、`forRoot` で名前付きリソースをまとめて宣言し、`forFeature` で機能ごとのスライスをバインドします。`DatabaseModule` の場合、`forRoot({ connections })` で複数の名前付き接続を宣言し（サポートされているダイアレクトは `'postgres'`、`'mysql'`、`'sqlite'` です）、`forFeature([...])` でそれらの接続に対して `@Repository` クラスを登録します。
 
 ```typescript
-DatabaseModule.forRoot({ default: 'postgres' })
+DatabaseModule.forRoot({
+  connections: {
+    default: { dialect: 'postgres', connection: env.DATABASE_URL },
+    reports: { dialect: 'sqlite',   connection: './reports.db' },
+  },
+})
 
-DatabaseModule.forFeature({ name: 'analytics', dialect: 'clickhouse' })
-DatabaseModule.forFeature({ name: 'reports',   dialect: 'sqlite'     })
+DatabaseModule.forFeature([UsersRepository])
+DatabaseModule.forFeature([ReportsRepository])
 ```
 
-実装は通常次のようになります。
+一般的な実装は次のようになります。
 
-- `forRoot` は*デフォルト*の接続と接続レジストリを登録します。
-- `forFeature` はレジストリに*追加の*接続を登録し、その接続を使用する機能スコープのサービスを公開します。
+- `forRoot` は、*デフォルト*の接続（および名前付き接続）を接続レジストリに登録します。
+- `forFeature` は、*追加*の接続をレジストリに登録し、その接続を使用する機能スコープのサービスを公開します。
 
 ## 動的モジュールの作成 {#authoring-a-dynamic-module}
 
@@ -203,12 +210,12 @@ export class MyService {
 }
 ```
 
-このテンプレートはスケールします。`@omnitron-dev/titan-*` 内のすべてのエコシステムモジュールが同じスケルトンから構築されています。
+このテンプレートは高い拡張性を備えており、`@omnitron-dev/titan-*` のすべてのエコシステムモジュールは同じスケルトンから構築されています。
 
-> **型安全なプロバイダーおよびモジュールヘルパー:** `@omnitron-dev/titan/nexus` では、`defineFactory`、`defineClass`、`defineValue`、`defineExisting`、`defineProviders`、`createAsyncOptionsProvider`、`createServiceProvider`、`createAliasProvider`、および `ModuleBuilder` / `moduleBuilder` もエクスポートしており、手動のボイラープレートなしで厳密に型付けされたプロバイダー配列や動的モジュールを構築できます。
+> **型安全なプロバイダー＆モジュールヘルパー：** `@omnitron-dev/titan/nexus` は、手動のボイラープレートなしで厳密に型付けされたプロバイダー配列や動的モジュールを構築するための `defineFactory`、`defineClass`、`defineValue`、`defineExisting`、`defineProviders`、`createAsyncOptionsProvider`、`createServiceProvider`、`createAliasProvider`、および `ModuleBuilder` / `moduleBuilder` もエクスポートしています。
 
 ## アンチパターン {#anti-patterns}
 
-- **モジュールレベルの定数での設定。** ファイルの読み込み時にモジュールが `process.env.X` を読み取ってしまうと、動的モジュールが提供する設定可能性が失われます。設定は（呼び出し元が上書きできるよう）`forRoot` の内部で読み取るか、`ConfigService` を介して読み取ってください。
-- **`forRoot` 後のオプション変更。** オプションは `useValue` プロバイダーとなり、登録時に凍結されます。設定を動的に変更するには、[Configuration](../configuration/overview.md) モジュールのホットリロードを使用してください。
-- **`forRoot` と `forFeature` のセマンティクスの混同。** モジュールに機能スコープの設定が不要な場合は、`forFeature` を作らないでください。メリットがないまま API サーフェスが増えるだけです。
+- **モジュールレベルの定数での設定読み込み。** ファイルの読み込み時に `process.env.X` を読み取ってしまうと、動的モジュールが提供する設定可能性が失われます。設定は（呼び出し元が上書きできるように）`forRoot` 内で読み込むか、`ConfigService` を通じて読み込んでください。
+- **`forRoot` 後でのオプションのミューテーション。** オプションは `useValue` プロバイダーとなり、登録時点で凍結されます。設定を変更したい場合は、[設定](../configuration/overview.md)モジュールのホットリロードを使用してください。
+- **`forRoot` と `forFeature` のセマンティクスの混同。** モジュールが機能スコープの設定を必要としない場合は、`forFeature` を無理に作らないでください。メリットがないまま API サーフェスを増やすだけになります。

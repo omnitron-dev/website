@@ -3,28 +3,30 @@ sidebar_position: 1
 id: "pt-br/titan/testing/overview"
 slug: "/pt-br/docs/titan/testing/overview"
 title: "Testes"
-description: "Unitários, de integração, ponta a ponta — padrões que escalam."
+description: "Testes unitários, de integração e ponta a ponta — padrões que escalam."
 locale: "pt-br"
 canonicalId: "titan/testing/overview"
-canonicalSha256: "f0078e4972846d42"
+canonicalSha256: "d846fe60936b5a50"
 ---
 
 # Testes {#testing}
 
 O Titan foi projetado para ser testado em três camadas, cada uma com um propósito distinto:
 
-| Camada        | O que ela testa                                           | Velocidade     |
-| ------------- | --------------------------------------------------------- | -------------- |
-| Unitário      | Uma classe com dependências mockadas                      | <1 ms / teste  |
-| Integração    | Várias classes através do contêiner, fakes reais          | 10 ms / teste  |
-| Ponta a ponta | Toda a aplicação sobre um transporte real, backend real   | 100 ms / teste |
+| Camada        | O que testa                                            | Velocidade     |
+| ------------- | ------------------------------------------------------ | -------------- |
+| Unitário      | Uma classe com dependências simuladas                  | <1 ms / teste  |
+| Integração    | Várias classes através do contêiner, fakes reais       | 10 ms / teste  |
+| Ponta a ponta | Toda a aplicação sobre um transporte e backend reais   | 100 ms / teste |
 
-A pirâmide: muitos testes unitários, menos de integração e menos ainda e2e.
+A pirâmide: muitos testes unitários, menos testes de integração e ainda menos testes e2e.
 
 Esta página é o ponto de entrada. Detalhes em:
 
-- [Sobrescritas de DI](./di-overrides.md) — padrões para mocking através do contêiner.
-- [Integração](./integration.md) — inicializações parciais da aplicação, ConfigModule e LoggerModule reais, todo o resto simulado.
+- [Sobrescritas de DI](./di-overrides.md) — padrões para criar mocks através
+  do contêiner.
+- [Integração](./integration.md) — inicializações parciais da aplicação,
+  ConfigModule e LoggerModule reais, e todo o resto simulado.
 
 ## O padrão de teste unitário {#the-unit-test-pattern}
 
@@ -56,25 +58,36 @@ describe('UsersService', () => {
 });
 ```
 
-Sem contêiner, sem aplicação, sem Netron. Apenas a classe e suas dependências.
+Sem contêiner, sem aplicação, sem Netron. Apenas a classe e suas
+dependências.
 
-Este é o nível certo para testes de **lógica de negócios**. Eles executam em microssegundos. Você pode ter milhares.
+Este é o nível ideal para testes de **lógica de negócios**. Eles executam em
+microssegundos. Você pode ter milhares deles.
 
 ## Quando usar o contêiner {#when-to-use-the-container}
 
 Use o contêiner (e uma `Application` real) quando:
 
-- Você estiver testando a **fiação (wiring)** — este módulo realmente exporta os provedores certos?
-- Você estiver testando o **ciclo de vida** — meu `onInit` executa após o banco de dados conectar?
-- Você estiver testando **decorators** — o `@Cache` realmente faz curto-circuito em um hit?
+- Você estiver testando a **conexão (wiring)** — este módulo realmente exporta
+  os provedores corretos?
+- Você estiver testando o **ciclo de vida** — o meu `onInit` executa depois que o
+  banco de dados conecta?
+- Você estiver testando **decoradores** — o `@Cacheable` (de
+  `@omnitron-dev/titan-cache`) realmente faz curto-circuito em um acerto de cache?
 
-Para todos esses casos, veja [Sobrescritas de DI](./di-overrides.md) e [Integração](./integration.md).
+Para todos esses casos, veja [Sobrescritas de DI](./di-overrides.md) e
+[Integração](./integration.md).
 
-## Quando usar testes ponta a ponta {#when-to-go-end-to-end}
+## Quando fazer testes ponta a ponta {#when-to-go-end-to-end}
 
-Testes ponta a ponta (end-to-end) inicializam uma `Application` real, vinculam um transporte real e a conduzem com um segundo `Netron` atuando como cliente. Use-os com moderação — eles capturam bugs de formato de transmissão (wire-format) e transporte que testes unitários deixam passar, mas são lentos.
+Testes ponta a ponta inicializam uma `Application` real, vinculam um transporte real e
+a acionam com um segundo `Netron` atuando como cliente. Use-os com
+moderação — eles capturam bugs de formato de rede e de transporte que testes unitários
+deixam passar, mas são lentos.
 
-(`NetronClient` de `@omnitron-dev/netron-browser` é o cliente de *navegador*. Ele funciona contra o mesmo servidor, mas um teste em Node não precisa dele e teria que adicionar a dependência extra.)
+(O `NetronClient` de `@omnitron-dev/netron-browser` é o cliente de *navegador*.
+Ele funciona com o mesmo servidor, mas um teste em Node não
+precisa dele e teria que adicionar essa dependência extra.)
 
 Padrão:
 
@@ -127,17 +140,24 @@ it('end-to-end: create + find', async () => {
 
 Dois detalhes que vale a pena saber antes de depurá-los:
 
-- **`transportServers.get('http')!.port`** é a porta vinculada — com `port: 0`, é a que o sistema operacional escolheu. O servidor também tem uma propriedade `address`, mas ela é uma **string contendo o host**, não um método `address()` estilo `net.Server`; chamá-la lança uma exceção.
-- **A ordem de registro é estrutural.** `app.start()` inicia o Netron, portanto um transporte registrado depois nunca é vinculado e `netron.start()` reporta `Netron already started`.
+- **`transportServers.get('http')!.port`** é a porta vinculada — com
+  `port: 0`, é a porta escolhida pelo sistema operacional. O servidor também possui uma
+  propriedade `address`, mas ela é uma **string contendo o host**, e não um
+  método `address()` no estilo de `net.Server`; chamá-la lança um erro.
+- **A ordem de registro é crítica.** `app.start()` inicia o
+  Netron, portanto um transporte registrado depois nunca é vinculado e
+  `netron.start()` reporta `Netron already started`.
 
-## A proporção ideal {#the-right-ratio}
+## A proporção certa {#the-right-ratio}
 
 Um serviço Titan típico acaba tendo:
 
-- **80% de testes unitários** — rápidos, focados, apenas lógica de negócios.
-- **15% de testes de integração** — fiação, ciclo de vida, composição de módulos.
+- **80% de testes unitários** — rápidos, focados, apenas de lógica de negócios.
+- **15% de testes de integração** — conexão, ciclo de vida, composição de
+  módulos.
 - **5% de testes e2e** — caminhos felizes pela rede.
 
-Se você perceber que está escrevendo muitos testes de integração para um único serviço, o serviço está fazendo coisas demais. Divida-o.
+Se você perceber que está escrevendo muitos testes de integração para um único serviço,
+o serviço está fazendo coisas demais. Divida-o.
 
-[Testes de integração](./integration.md) exercitam uma aplicação em execução sobre um transporte real.
+[Testes de integração](./integration.md) inicializam uma `Application` real com infraestrutura simulada e exercitam os serviços através do contêiner.

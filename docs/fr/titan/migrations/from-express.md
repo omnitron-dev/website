@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "fr/titan/migrations/from-express"
 slug: "/fr/docs/titan/migrations/from-express"
 title: "Depuis Express"
-description: "Migrer un service Express Node.js standard vers Titan."
+description: "Migrer un service Express en Node.js pur vers Titan."
 locale: "fr"
 canonicalId: "titan/migrations/from-express"
-canonicalSha256: "b773cbb24145eefe"
+canonicalSha256: "e006399364e119ff"
 ---
 
 # Depuis Express {#from-express}
 
-Les services Express partagent généralement une structure reconnaissable : un objet app, une pile de middlewares, un ou deux fichiers de routeur, une configuration ad hoc au niveau du processus via `process.env` et `console.log` pour l'observabilité. Rien de tout cela n'est mauvais — Titan échange simplement le câblage manuel contre un conteneur structurant.
+Les services Express ont tendance à partager une structure reconnaissable : un objet `app`, une pile de middlewares, un fichier de routeur ou deux, une configuration ponctuelle au niveau du processus via `process.env`, et `console.log` pour l'observabilité. Rien de tout cela n'est mauvais — Titan échange simplement le câblage manuel contre un conteneur structuré.
 
-L'objectif de cette page n'est pas de vous faire la leçon sur les raisons pour lesquelles un framework est préférable ; il s'agit de vous montrer la **correspondance concrète minimale** entre ce que vous écriviez avec Express et son équivalent avec Titan, afin que vous puissiez décider si le compromis en vaut la peine.
+L'objectif de cette page n'est pas de vous faire la leçon sur les avantages d'un framework ; il s'agit de vous montrer la **correspondance concrète minimale** entre ce que vous écriviez avec Express et son équivalent dans Titan, afin que vous puissiez décider si le compromis en vaut la peine.
 
 ## En un coup d'œil {#at-a-glance}
 
@@ -25,14 +25,14 @@ L'objectif de cette page n'est pas de vous faire la leçon sur les raisons pour 
 | `req.body` / `req.query` / `req.params` | Arguments de méthode classiques                   |
 | `req.headers`                        | `ExecutionContext` RPC (authentification, traçage)   |
 | `process.env`                        | `ConfigModule.forRoot({ schema, sources })`          |
-| `console.log` / `winston` / `pino`   | `LoggerService` intégré (basé sur pino)              |
+| `console.log` / `winston` / `pino`   | `LoggerService` intégré (basé sur pino en interne)   |
 | `helmet` / `cors` / `compression`    | Options au niveau du transport ou middleware par méthode |
 | `joi` / `ajv` / `class-validator`    | Schémas Zod + `@Contract(...)` au niveau de la classe (validation automatique des entrées RPC) ou `@Validate` avec `ValidationMiddleware` |
 | Middleware `error-handler`           | Sous-classes de `TitanError` (sérialisées automatiquement) |
 | `node-cron`                          | Décorateur `@Cron(...)` de `titan-scheduler`         |
 | `prom-client`                        | Compteurs / jauges / histogrammes de `titan-metrics` |
 | `winston-loki` / rotation de fichiers | Transports de journalisation (configurés de manière déclarative) |
-| Files `bull` / `bullmq`              | `titan-notifications` (rotif) ou `titan-scheduler`   |
+| Files d'attente `bull` / `bullmq`    | `titan-notifications` (rotif) ou `titan-scheduler`   |
 | Connexion `redis` manuelle           | `titan-redis` (clusters, sentinel, instances nommées) |
 | Gestionnaires manuels d'arrêt gracieux | Cycle de vie intégré (`OnDestroy` sur les fournisseurs, `onStop` sur `@Module` / `app.onStop`) |
 
@@ -105,10 +105,10 @@ const app = await Application.create({ modules: [UsersModule] });
 await app.start();
 ```
 
-Ce que vous cessez d'écrire vous-même :
+Ce que vous n'avez plus à écrire vous-même :
 
-- **Analyse du corps de la requête.** La couche de transport vous fournit des arguments typés.
-- **Try/catch par gestionnaire.** Levez une erreur typée ; le framework la sérialise sur le réseau.
+- **Analyse du corps de la requête.** La couche de transport vous transmet des arguments typés.
+- **Blocs try/catch par gestionnaire.** Lancez une erreur typée ; le framework la sérialise sur le réseau.
 - **Correspondance des codes d'état.** `Errors.notFound(...)` / `Errors.validation(...)` portent leurs propres codes HTTP équivalents.
 - **Gestion de l'écoute et du port.** Configurée de manière déclarative sur le transport Netron.
 
@@ -148,7 +148,7 @@ class UsersService {
 
 ### CORS / Helmet / Compression {#cors--helmet--compression}
 
-Ces fonctionnalités appartiennent au **transport** HTTP, et non au service. Configurez-les directement sur le transport HTTP Netron :
+Ces éléments appartiennent au **transport** HTTP, et non au service. Configurez-les directement sur le transport HTTP Netron :
 
 ```typescript
 import { HttpTransport } from '@omnitron-dev/titan/netron/transport/http';
@@ -172,7 +172,7 @@ Express :
 app.use(morgan('combined'));
 ```
 
-Titan : activez le journaliseur intégré, puis enregistrez une fonction middleware de journalisation des requêtes sur le `MiddlewarePipeline` du serveur HTTP :
+Titan : activez le logger intégré, puis enregistrez une fonction middleware de journalisation des requêtes sur le `MiddlewarePipeline` du serveur HTTP :
 
 ```typescript
 LoggerModule.forRoot({ level: 'info' });
@@ -191,7 +191,7 @@ pipeline.use(requestLogging);
 
 ## Configuration {#configuration}
 
-Remplacez les lectures ad hoc de `process.env` par un schéma validé. Vous obtenez la sûreté de typage et une source unique de vérité.
+Remplacez les lectures ponctuelles de `process.env` par un schéma validé. Vous obtenez une sûreté de typage et une source de vérité unique.
 
 ```typescript
 // Express — typical
@@ -247,7 +247,7 @@ class UsersService {
 
 ## Arrêt gracieux {#graceful-shutdown}
 
-Express nécessite des gestionnaires manuels pour `SIGTERM` / `SIGINT` et une orchestration de `server.close()`. Titan gère cela automatiquement :
+Express nécessite des gestionnaires manuels pour `SIGTERM` / `SIGINT` ainsi qu'une orchestration de `server.close()`. Titan gère cela automatiquement :
 
 ```typescript
 // Express
@@ -263,49 +263,49 @@ class FlushBuffersOnShutdown implements OnDestroy {
 }
 ```
 
-L'`Application` enregistre les gestionnaires de signaux, exécute `app.onStop()` ainsi que les hooks `onStop` des modules, libère les fournisseurs via `onDestroy()` et quitte proprement.
+`Application` enregistre les gestionnaires de signaux, exécute les hooks `app.onStop()`, libère les fournisseurs via `onDestroy()`, exécute les hooks `onStop` des modules dans l'ordre inverse des dépendances et quitte proprement.
 
 → [Application / Arrêt](../application/shutdown.md)
 
-## Tâches en arrière-plan (cron, files d'attente) {#background-work-cron-queues}
+## Traitements en arrière-plan (cron, files d'attente) {#background-work-cron-queues}
 
 | Configuration Express                    | Équivalent Titan                           |
 | ---------------------------------------- | ------------------------------------------ |
 | `node-cron` + gestionnaire manuel        | `@Cron('0 * * * *')` de `titan-scheduler`  |
-| File `bullmq` + processus worker         | Infrastructure rotif de `titan-notifications` |
-| setInterval manuel                       | `@Interval(60_000)`                        |
-| `setTimeout` + suivi manuel              | `@Timeout(5_000)`                          |
+| File `bullmq` + processus worker         | Infrastructure rotif `titan-notifications` |
+| `setInterval` manuel                     | `@Interval(60_000)`                        |
+| `setTimeout` + suivi d'état              | `@Timeout(5_000)`                          |
 
 → [`SchedulerModule`](../modules/scheduler.mdx)
 et [`NotificationsModule`](../modules/notifications.mdx).
 
 ## Ordre de migration recommandé {#migration-order--recommended}
 
-1. **Amorçage.** Enveloppez votre application `express()` dans une coquille Application qui s'exécute en parallèle — déplacez progressivement les points de terminaison.
-2. **Configuration + journaliseur.** Remplacez les lectures de `process.env` et les appels à `console.log`. Les gains sont immédiats (sûreté de typage + journaux structurés).
-3. **Un point de terminaison.** Choisissez un point de terminaison à faible risque, convertissez-le en `@Service` avec `@Public()`. Placez un léger proxy Express devant si nécessaire :
+1. **Amorçage.** Enveloppez votre application `express()` dans une coquille Application qui s'exécute à ses côtés, puis migrez progressivement les points de terminaison.
+2. **Configuration + journalisation.** Remplacez les lectures de `process.env` et les appels à `console.log`. Les gains sont immédiats (sûreté de typage + journaux structurés).
+3. **Un point de terminaison.** Choisissez un point de terminaison à faible risque et convertissez-le en un `@Service` avec `@Public()`. Placez un léger proxy Express devant si nécessaire :
    ```typescript
    app.post('/users', async (req, res) => {
      try { res.json(await usersService.create(req.body)); }
      catch (e) { /* map TitanError → status */ }
    });
    ```
-4. **Préoccupations transversales.** Remplacez les middlewares (authentification, limitation de débit, métriques) par des modules Titan un par un.
-5. **Tâches en arrière-plan.** Migrez les tâches cron et les files d'attente vers les modules scheduler et notifications.
+4. **Préoccupations transversales.** Remplacez les middlewares (authentification, limitation de débit, métriques) par les modules Titan un par un.
+5. **Traitements en arrière-plan.** Migrez les tâches cron / files d'attente vers les modules `scheduler` / `notifications`.
 6. **Coupez le cordon.** Une fois tous les points de terminaison convertis, supprimez le proxy Express et utilisez directement le transport HTTP Netron.
 
-## Ce que vous y gagnez {#what-you-gain}
+## Ce que vous gagnez {#what-you-gain}
 
-- **Validation, erreurs, journalisation et métriques de premier ordre** — et non ajoutées après coup.
-- **Flexibilité du transport.** Le même service fonctionne sur HTTP, WS, TCP, Unix sans réécrire les gestionnaires.
-- **Une véritable injection de dépendances.** Des tests plus simples ; une séparation des responsabilités plus nette ; des surcharges contextuelles pour les scénarios multi-locataires.
-- **Opérabilité.** Arrêt gracieux intégré, sondes de santé, point de terminaison de métriques, identifiants traçables.
+- **Validation, erreurs, journalisation et métriques de première classe** — et non ajoutés après coup.
+- **Flexibilité de transport.** Le même service fonctionne sur HTTP, WS, TCP et Unix sans réécrire les gestionnaires.
+- **Une véritable injection de dépendances.** Des tests plus faciles ; une séparation des responsabilités plus nette ; des surcharges contextuelles pour les scénarios multi-locataires.
+- **Exploitabilité.** Arrêt gracieux intégré, sondes de santé, point de terminaison de métriques, identifiants traçables.
 
-## Ce que vous abandonnez {#what-you-give-up}
+## Ce à quoi vous renoncez {#what-you-give-up}
 
 - **La sensation « un fichier, une application ».** Les applications Titan sont structurées. Si votre service fait moins de 200 lignes d'Express, le gain ergonomique reste modeste.
-- **Le contrôle direct sur le cycle requête/réponse.** Vous en aurez rarement besoin, mais le cas échéant (par exemple, diffuser en streaming un téléversement multipart octet par octet), vous devrez recourir aux échappatoires au niveau du transport.
-- **Un style de code riche en décorateurs.** Si votre équipe est réfractaire aux décorateurs, Titan paraîtra lourd.
+- **Le contrôle direct sur le cycle requête/réponse.** Vous en aurez rarement besoin, mais si c'est le cas (par exemple, diffuser un téléversement multipart octet par octet), vous devrez recourir aux mécanismes d'échappement au niveau du transport.
+- **Un style de code riche en décorateurs.** Si votre équipe est réticente aux décorateurs, Titan paraîtra lourd.
 
 ## Voir aussi {#see-also}
 

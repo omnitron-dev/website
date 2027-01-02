@@ -117,9 +117,10 @@ above.
 Schema-level defaults (`z.number().default(60_000)`) apply when reading through
 `config.getTyped(schema, path?)` or `ConfigModule.forFeature(name, schema)`
 (startup validation alone does not write Zod defaults back to raw
-`config.get(...)` lookups — pass a fallback argument to `config.get(path, fallback)`
-or use `ConfigModule.forRoot({ defaults })` for raw lookups). This is the right
-place for "sensible default for development":
+`config.get(...)` lookups — pass a fallback argument to `config.get(path, fallback)`,
+use `ConfigModule.forRoot({ defaults })` when `sources` is omitted, or put
+`{ type: 'object', data: { ... } }` as the first entry when specifying explicit
+`sources`). This is the right place for "sensible default for development":
 
 ```typescript
 cache: z.object({

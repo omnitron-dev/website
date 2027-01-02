@@ -3,22 +3,22 @@ sidebar_position: 7
 id: "pt-br/titan/recipes/webhook-receiver"
 slug: "/pt-br/docs/titan/recipes/webhook-receiver"
 title: "Receptor de webhooks"
-description: "Valide assinaturas, garanta idempotência, roteie para handlers e isole o trabalho downstream instável."
+description: "Valide assinaturas, garanta idempotência, roteie para handlers e isole o processamento downstream instável."
 locale: "pt-br"
 canonicalId: "titan/recipes/webhook-receiver"
-canonicalSha256: "db3468cde0984ad8"
+canonicalSha256: "7c87c629cddece03"
 ---
 
 # Receptor de webhooks {#webhook-receiver}
 
-Receber webhooks de terceiros (Stripe, GitHub, processadores de pagamento, etc.) parece trivial — mas envolve requisitos sutis que costumam dar errado em produção: assinaturas, proteção contra replay, idempotência e isolamento do trabalho downstream lento em relação à janela de confirmação.
+Receber webhooks de terceiros (Stripe, GitHub, processadores de pagamento, etc.) parece trivial — mas envolve requisitos sutis que costumam falhar em produção: assinaturas, proteção contra replay, idempotência e isolamento de processamentos downstream lentos em relação à janela de confirmação.
 
 ## Estrutura {#shape}
 
 - **Verificação de assinatura.** Rejeite qualquer requisição que não esteja assinada pelo remetente esperado — geralmente HMAC com um segredo compartilhado.
-- **Idempotência.** Os remetentes de webhooks fazem retentativas em caso de timeout. Processe cada ID de evento no máximo uma vez.
+- **Idempotência.** Os remetentes de webhooks fazem novas tentativas em caso de timeout. Processe cada ID de evento no máximo uma vez.
 - **Resposta 2xx rápida.** Os remetentes tratam uma confirmação lenta como falha e tentam novamente. Confirme rapidamente; processe de forma assíncrona.
-- **Dead-letter em caso de falha.** As falhas persistem em algum lugar para inspeção / retentativa manual — não são perdidas.
+- **Dead-letter em caso de falha.** As falhas ficam armazenadas em algum lugar para inspeção ou nova tentativa manual — não são perdidas.
 
 ## Arquitetura {#architecture}
 
@@ -128,7 +128,7 @@ class WebhooksService {
     const key = `webhook:seen:${eventId}`;
     const wasSet = await this.redis.set(key, '1', 'EX', DEDUP_TTL_S, 'NX');
     if (wasSet === null) {
-      this.logger.info('webhook duplicate', { eventId, eventType });
+      this.logger.info({ eventId, eventType }, 'webhook duplicate');
       return { status: 'duplicate' };          // 200 — already processed
     }
 
@@ -140,25 +140,30 @@ class WebhooksService {
 }
 ```
 
-> **Sempre faça a verificação no corpo BRUTO (RAW)**, antes de qualquer parse de JSON. A serialização JSON não é estável em nível de bytes; mesmo uma conversão de ida e volta `JSON.parse → JSON.stringify` pode alterar um único byte e quebrar o HMAC.
+> **Sempre faça a verificação no corpo BRUTO (raw)**, antes de qualquer parsing de JSON. A
+> serialização JSON não é estável byte a byte; até mesmo um ciclo
+> `JSON.parse → JSON.stringify` pode alterar um único byte e invalidar
+> o HMAC.
 
 ## Handler — processamento assíncrono {#handler--async-processing}
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Inject, Injectable } from '@omnitron-dev/titan';
+import { LOGGER_TOKEN, type ILogger } from '@omnitron-dev/titan/module/logger';
 import { OnEvent } from '@omnitron-dev/titan-events';
 import { Retry } from '@omnitron-dev/titan/decorators';
 
 @Injectable()
 class StripePaymentHandler {
+  constructor(@Inject(LOGGER_TOKEN) private readonly logger: ILogger) {}
+
   @OnEvent({ event: 'webhook.charge.succeeded', async: true })
   @Retry({ attempts: 3, delay: 500 })
   async onChargeSucceeded(payload: { eventId: string; body: any }) {
     try {
       await this.applyPayment(payload.body);
     } catch (e) {
-      // Failure persisted to DLQ by the metrics + logger combo
-      this.logger.error('payment processing failed', { eventId: payload.eventId, error: e });
+      this.logger.error({ eventId: payload.eventId, error: e }, 'payment processing failed');
       throw e;
     }
   }
@@ -167,27 +172,27 @@ class StripePaymentHandler {
 
 ## Notas de integração entre módulos {#cross-module-wiring-notes}
 
-| Preocupação                  | Detalhe de integração                                                                                       |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Assinatura no corpo bruto    | Leia o corpo bruto da requisição *antes* do parse de JSON — `@Validate({ input: schema })` executa após a desserialização |
-| TTL da chave de deduplicação | Iguale ou supere a janela máxima de retentativas do remetente (ex.: Stripe = 3 dias, GitHub = 8 horas)       |
-| Rate limit por remetente     | Use uma chave que inclua o ID do remetente — caso contrário, um remetente satura o bucket para todos os outros |
-| Idempotência nas gravações   | Os handlers downstream também devem ser idempotentes — webhooks têm garantia at-least-once mesmo com deduplicação |
-| Barramento de eventos vs. fila | O `EventsService` em processo é suficiente para um único pod; para múltiplos pods use [`titan-notifications`](../modules/notifications.mdx) sobre o Rotif |
-| DLQ                          | Se estiver usando o modo worker do `titan-notifications`, entregas com falha são roteadas automaticamente para a DLQ do Rotif |
-| Métrica por tipo de evento   | `metrics.recordTyped('counter', 'webhook.received.total', { type: eventType, status }, 1)`                  |
+| Aspecto | Detalhe de integração |
+| ------- | --------------------- |
+| Assinatura no corpo bruto | Leia o corpo bruto da requisição *antes* do parsing de JSON — `@Validate({ input: schema })` executa após a desserialização |
+| TTL da chave de deduplicação | Iguale ou supere a janela máxima de retentativas do remetente (ex.: Stripe = 3 dias, GitHub = 8 horas) |
+| Limite de taxa por remetente | Use uma chave que inclua o ID do remetente — caso contrário, um remetente satura o bucket de todos os outros |
+| Idempotência nas escritas | Os handlers downstream também devem ser idempotentes — webhooks têm garantia at-least-once mesmo com deduplicação |
+| Barramento de eventos vs. fila | O `EventsService` em processo é suficiente para pod único; para múltiplos pods, use [`titan-notifications`](../modules/notifications.mdx) sobre Rotif |
+| DLQ | No modo worker de `titan-notifications`, `NotificationWorkerService` confirma (ACK) e descarta mensagens problemáticas (poison messages) após `maxDeliveries` (não há roteamento automático de DLQ no Rotif) |
+| Métrica por tipo de evento | `metrics.recordTyped('counter', 'webhook_received_total', { type: eventType, status }, 1)` |
 
 ## Checklist de produção {#production-checklist}
 
-- [ ] **Corpo bruto** capturado antes do parse de JSON — obrigatório para HMAC
+- [ ] **Corpo bruto** capturado antes do parse de JSON — obrigatório para o HMAC
 - [ ] **Comparação de assinatura em tempo constante** (`timingSafeEqual`) — nunca use `===` em segredos
 - [ ] **TTL de deduplicação** ≥ janela máxima de retentativas do remetente
 - [ ] **Deduplicação usa `SET NX EX`** — verificação e definição atômicas (check-and-set)
 - [ ] **Confirmação rápida** — retorne 2xx dentro do timeout do remetente (normalmente 5–10 s)
 - [ ] **Processamento assíncrono** via barramento de eventos ou fila — nunca bloqueie a confirmação
 - [ ] **`@Retry` no handler** para falhas transitórias
-- [ ] **DLQ para falhas não retentáveis** — inspecionável e passível de reprocessamento
-- [ ] **Rate limit por remetente** se você recebe de muitas fontes
+- [ ] **DLQ para falhas não recuperáveis** — inspecionável e passível de reenvio
+- [ ] **Limite de taxa por remetente** se você receber de várias fontes
 - [ ] **Métricas em cada etapa**: recebido, deduplicado, aceito, processado, com falha
 - [ ] **Teste de replay em staging** — reenvie o mesmo evento e valide que ele é deduplicado
 
@@ -195,5 +200,5 @@ class StripePaymentHandler {
 
 - [`titan-events`](../modules/events.mdx) — despacho assíncrono
 - [`titan-notifications`](../modules/notifications.mdx) — para enfileiramento entre pods + DLQ
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — limitação por remetente
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — limitação de taxa por remetente
 - [Resiliência / Retry](../resilience/retry.md) — tratamento de falhas transitórias

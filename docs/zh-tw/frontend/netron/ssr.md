@@ -2,16 +2,17 @@
 sidebar_position: 11
 id: "zh-tw/frontend/netron/ssr"
 slug: "/zh-tw/docs/frontend/netron/ssr"
-title: "SSR 伺服器端渲染"
-description: "伺服器端渲染 — dehydrate / hydrate 與水合安全性。"
+title: "伺服器端渲染 (SSR)"
+description: "伺服器端渲染 — dehydrate / hydrate 與 hydration 安全性。"
 locale: "zh-tw"
 canonicalId: "frontend/netron/ssr"
-canonicalSha256: "3682854134d75f40"
+canonicalSha256: "f460542f8c553049"
 ---
 
-# SSR 伺服器端渲染 {#ssr}
+# 伺服器端渲染 (SSR) {#ssr}
 
-netron-react 透過在伺服器端序列化 QueryCache，並在用戶端進行再水合（rehydrate），來支援伺服器端渲染。
+netron-react 支援伺服器端渲染，方式是在伺服器端序列化
+QueryCache，並在用戶端重新水合（rehydrate）。
 
 ## 模式 — Next.js / Remix 風格 {#pattern--nextjs--remix-style}
 
@@ -41,30 +42,41 @@ export async function loader(req) {
 // client-side root:
 function App({ dehydratedState }: { dehydratedState: DehydratedState }) {
   const [client] = useState(() => {
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? new URL('/api', window.location.origin).href
+        : process.env.API_URL!;
     const c = new NetronReactClient({
-      url: new URL('/api', window.location.origin).href,
+      url: baseUrl,
       transport: 'http',
     });
-    c.hydrate(dehydratedState);    // populate cache from server
+    c.hydrate(dehydratedState);    // populate cache immediately for first render
     return c;
   });
 
   return (
-    <NetronProvider client={client}>
+    <NetronProvider client={client} dehydratedState={dehydratedState}>
       <Outlet />
     </NetronProvider>
   );
 }
 ```
 
-伺服器端的 `dehydrate()` 會（同步地，無需 `await`）傳回快取的純物件快照。用戶端的 `hydrate()` 方法則會從該快照填入全新用戶端的快取。
+伺服器端的 `dehydrate()` 會同步傳回快取的純物件快照（不需 `await`）。
+呼叫 `client.hydrate(dehydratedState)` 會在首次渲染前填入快取，而將
+`dehydratedState` 傳遞給 `<NetronProvider>` 則會驅動 `useHydration().isHydrating`，
+並保護 hydration 免受查詢範圍（query-scope）重設的影響（若未傳入此 prop，
+`useHydration().isHydrating` 將維持為 `false`）。
 
-## 水合語意 {#hydration-semantics}
+## Hydration 語意 {#hydration-semantics}
 
-水合之後：
-- 來自伺服器的已快取查詢**不會**在掛載時重新擷取（直到依據 `staleTime` 過期為止）。`DehydratedState` 會省略 `QueryRead`，且 `hydrate()` 會將每個項目初始化為 `lastReadRevision: 0` 與 `isReadConfirmed: false` — 經水合的 SSR 快照絕不會斷言用戶端的讀取確認狀態。
-- 訂閱不會延續 — 它們會在用戶端重新建立訂閱。
-- 變更（mutation）狀態不會被脫水（它是請求區域性的）。
+Hydration 完成後：
+- 來自伺服器的快取查詢在掛載時**不會**重新擷取（直到依據 `staleTime` 過期為止）。
+  `DehydratedState` 會省略 `QueryRead`，且 `hydrate()` 會將每個項目初始化為
+  `lastReadRevision: 0` 與 `isReadConfirmed: false`——經 hydration 的 SSR 快照
+  永遠不會斷言用戶端的讀取確認狀態。
+- 訂閱不會延續至用戶端——它們會在用戶端重新訂閱。
+- 變更（Mutation）狀態不會進行 dehydrate（它僅限於單次請求範圍內）。
 
 ```tsx
 useQuery({
@@ -77,7 +89,9 @@ useQuery({
 
 ## `useHydration` {#usehydration}
 
-`useHydration()` 會傳回 `{ isHydrating, markHydrated }`（`HydrationContextValue`），而非布林值。當用戶端渲染需要依據水合是否已完成進行**分支判斷**時，請解構 `isHydrating`：
+`useHydration()` 傳回的是 `{ isHydrating, markHydrated }`（`HydrationContextValue`），
+而非布林值。當用戶端渲染需要根據 hydration 是否已完成來進行**分支處理**時，
+請解構取得 `isHydrating`：
 
 ```tsx
 import { useHydration } from '@omnitron-dev/netron-react';
@@ -94,7 +108,8 @@ function ColorMode() {
 }
 ```
 
-這對於任何依賴瀏覽器專屬狀態（localStorage、`window.matchMedia` 等）的 UI 非常有用 — 在完成水合前先渲染 `null`，以避免 SSR 與用戶端產生差異。
+這對於任何依賴僅限瀏覽器狀態（如 localStorage、`window.matchMedia` 等）的
+UI 相當實用——在完成 hydration 之前先渲染 `null`，以避免伺服器端渲染與用戶端結果不一致。
 
 ## 串流 SSR {#streaming-ssr}
 
@@ -107,11 +122,14 @@ const stream = await renderToReadableStream(<App />, {
 });
 ```
 
-若使用串流渲染，建議在資料綁定區塊外層加上 `<Suspense>` 邊界；將 `{ suspense: true }` 傳入 `useQuery` 即可順暢整合。
+對於串流渲染，建議在資料繫結區塊周圍使用 `<Suspense>` 邊界；
+將 `{ suspense: true }` 傳遞給 `useQuery` 即可順暢整合。
 
-## 每位使用者的個別脫水處理 {#per-user-dehydration}
+## 每位使用者的 dehydration {#per-user-dehydration}
 
-針對已驗證資料請使用請求範圍的快取。對於接受 Bearer 憑證的上游服務，請將權杖放在發出呼叫的 HTTP 用戶端上，並將上游基礎 URL 保存在受信任的伺服器設定中。
+針對需驗證身分的資料，請使用請求範圍（request-scoped）的快取。對於接受
+Bearer 憑證的上游服務，請將權杖設定在發出呼叫的 HTTP 用戶端上，並將上游基礎
+URL 保存在受信任的伺服器組態中。
 
 ```typescript
 import { HttpClient } from '@omnitron-dev/netron-browser';
@@ -136,11 +154,15 @@ async function prefetchWorkspace(apiUrl: string, accessToken: string) {
 }
 ```
 
-頁面中僅納入請求使用者有權接收的資料。
+頁面中僅應包含發出請求的使用者有權接收的資料。
 
-## 從脫水快照中排除查詢 {#excluding-queries-from-dehydration}
+## 從 dehydration 中排除查詢 {#excluding-queries-from-dehydration}
 
-`dehydrate()` 不接受任何參數 — 它會自動只脫水**成功**的一般查詢。發生錯誤或進行中的查詢，以及所有 [`useSensitiveQuery`](./react.md#usesensitivequery) 項目（在 SSR 期間會傳回閒置狀態並位於私有快取命名空間中）都會自動被排除，而變更狀態則是請求區域性的。若要將其他一般快取項目排除在快照之外，請在脫水前將它們移除：
+`dehydrate()` 不接受任何參數——它會自動僅對**成功**的一般查詢進行 dehydrate。
+發生錯誤或進行中的查詢，以及所有 [`useSensitiveQuery`](./react.md#usesensitivequery)
+項目（在 SSR 期間會傳回 idle，且位於私密快取命名空間中）都會自動排除，
+而變更狀態則是請求區域性的。若要將額外的一般快取項目排除在快照之外，
+請在執行 dehydrate 前將其移除：
 
 ```typescript
 // Drop sensitive queries before serialising:
@@ -150,31 +172,33 @@ client.removeQueries({ queryKey: ['tokens'] });
 const dehydratedState = client.dehydrate();
 ```
 
-## 套件大小考量 {#bundle-size-considerations}
+## 打包大小考量 {#bundle-size-considerations}
 
-瀏覽器與 SSR 使用相同的套件進入點。選擇 `transport: 'http'` 會走 HTTP 路徑，並避免在伺服器上開啟 Socket。套件大小取決於匯入項目與打包工具的輸出結果。
+瀏覽器與 SSR 使用相同的套件進入點。選擇 `transport: 'http'` 會執行 HTTP
+路徑，並避免在伺服器上開啟 Socket。打包大小取決於匯入的內容與打包工具的輸出結果。
 
 ## 注意事項 {#caveats}
 
-- **訂閱不會持續保留。** 伺服器端不會啟動訂閱；將由用戶端接手。
-- **樂觀變更（Optimistic mutations）** 若在脫水當下仍在進行中將會遺失 — 請先讓它們完成。
-- **時間敏感資料**（時鐘、「X 分鐘前」）需要在包裝元素上加上 `suppressHydrationWarning`，或使用受 `useHydration` 閘控的渲染。
+- **訂閱不會保留。** 伺服器端不會啟動訂閱；由用戶端接手。
+- 在進行 dehydrate 時仍在執行中的**樂觀變更（Optimistic mutations）**將會遺失——請先讓它們完成。
+- **時間敏感的資料**（例如時鐘、「X 分鐘前」）需要在外層元素上加上
+  `suppressHydrationWarning`，或使用受 `useHydration` 閘控的渲染方式。
 
-## 最佳實務 {#best-practices}
+## 最佳實踐 {#best-practices}
 
-- **預先擷取首屏（above-the-fold）資料。** 不要脫水整個應用程式 — 挑選填充初始渲染所需的查詢即可。
-- **每位使用者獨立的用戶端。** 不要跨請求重複使用伺服器端用戶端。
-- **為脫水查詢設定 `staleTime > 0`。** 否則用戶端會立即重新擷取，失去 SSR 的意義。
-- **為瀏覽器專屬 UI 使用 `useHydration`。** 主題切換、地理位置、功能旗標 — 請為它們加上閘控。
+- **預先擷取首屏（above-the-fold）資料。** 不要對整個應用程式進行 dehydrate——請挑選用於填滿首次渲染的查詢。
+- **每位使用者獨立的用戶端。** 不要在不同請求之間重複使用伺服器端用戶端。
+- **為進行 dehydrate 的查詢設定 `staleTime > 0`。** 否則用戶端會立即重新擷取資料，使 SSR 失去意義。
+- **針對僅限瀏覽器的 UI 使用 `useHydration`。** 例如佈景主題切換、地理位置、功能旗標——請加以閘控。
 
 ## 反模式 {#anti-patterns}
 
-- **跨使用者共用脫水快取。** 這會洩漏資料。
-- **在伺服器上串流傳輸 WebSocket。** WS 在水合前無法運作；快取會進行再水合，但即時訂閱會在用戶端啟動。
-- **沒有對應伺服器預先擷取就呼叫 `client.hydrate()`。** 快取是空的；這只是徒增複雜度。
+- **在不同使用者之間共用經過 dehydrate 的快取。** 這會導致資料外洩。
+- **在伺服器端串流 WebSocket。** WebSocket 在 hydration 之前無法運作；快取會進行 rehydrate，但即時訂閱是在用戶端才開始的。
+- **在沒有對應伺服器預先擷取的情況下呼叫 `client.hydrate()`。** 此時快取為空，只是平白增加複雜度。
 
 ## 延伸閱讀 {#see-also}
 
-- [快取機制](./caching.md) — `dehydrate` / `prefetchQuery`
+- [快取](./caching.md) — `dehydrate` / `prefetchQuery`
 - [netron-react](./react.md) — `useQuery` SSR 語意
 - [傳輸層](./transports.md) — 適用於邊緣執行時期的 HTTP

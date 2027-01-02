@@ -61,7 +61,7 @@ Custom auth-middleware step that, after JWT verify, stamps the
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -71,22 +71,21 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
@@ -100,44 +99,38 @@ The intent: a single `STORAGE` token resolves to S3 for enterprise
 tenants and local disk for the free tier — same service code, different
 backend, no `if` statements leaking into business logic.
 
-`createContextAwareProvider` is an identity helper over the
-`ContextAwareProvider` interface — a single object with a
-`provide(context)` method and an optional `canProvide(context)` guard
-(`createContextAwareProvider` in `packages/titan/src/nexus/context.ts`). There is **no**
-`strategies` array and **no** `factory` key; the branching lives inside
-`provide`, and the tenant is read from the resolution context's
-`metadata`:
+Register `STORAGE` in Nexus as a **`Scope.Request` factory provider**
+that reads `USER_TIER` from the active scoped context (`Scope.Singleton`
+would cache the first tenant's backend for everyone):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-The tenant lands in `context.metadata` because
-`ContextManager.createResolutionContext` folds the active
-`ContextProvider` into `metadata` (so the `TENANT_ID` your middleware
-set, plus the built-in `ContextKeys.Tenant`, are visible there). The
-built-in `ResolutionStrategy` classes (`TenantStrategy`, etc.) are a
-**separate** mechanism — `ContextManager.selectProvider()` uses them to
-pick among *several* registered providers; they are not passed into
-`createContextAwareProvider`.
-
-Resolve `storageProvider` in **`Scope.Request`** so the `provide`
-callback re-runs per request (a `Singleton` would cache the first
-tenant's backend for everyone). See
-[DI / Contextual Injection](../di/contextual-injection.md) for the full
-contextual-provider model, `@InjectContext`, and writing a custom
-`ResolutionStrategy`.
+> **`createContextAwareProvider` vs Nexus `Container` providers:**
+> `createContextAwareProvider` (from `@omnitron-dev/titan/nexus`) builds a
+> `ContextAwareProvider` object (`{ provide(context), canProvide?(context) }`)
+> for `ContextManager.selectProvider(...)` and `ResolutionStrategy` classes
+> (`TenantStrategy`, etc.), rather than being passed directly as a `Container`
+> provider definition. When using `createContextAwareProvider` with
+> `ContextManager.createResolutionContext()`, read `USER_TIER` via
+> `getContextManager().getCurrentContext().get(USER_TIER)` (not an
+> untyped `'tenant'` key) from the active context. See
+> [DI / Contextual Injection](../di/contextual-injection.md) for the full
+> contextual-provider model, `@InjectContext`, and writing a custom
+> `ResolutionStrategy`.
 
 ## RLS on every repository {#rls-on-every-repository}
 
@@ -197,10 +190,23 @@ the key is prefixed with must be reachable from the args — the simplest
 contract is to pass it explicitly:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -256,9 +262,11 @@ string. Pass the tenant (and its resolved tier) as arguments:
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> The decorator also needs the limiter injected as `__rateLimitService__`
-> (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) — see the API service stack — or it
-> silently allows every request.
+> `@RateLimit` checks `this.__rateLimitService__` first and falls back to the
+> ambient `RateLimitService` published by `TitanRateLimitModule` (injecting
+> `@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__`
+> makes the dependency explicit and is required when running outside
+> `TitanRateLimitModule`).
 
 ## Cross-module wiring notes {#cross-module-wiring-notes}
 

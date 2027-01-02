@@ -70,7 +70,7 @@ await retry(
     jitterFactor:     0.1,
     backoffStrategy:  BackoffStrategy.Exponential,
     shouldRetry:      (error) => isOperationalError(error),
-    onRetry:          (error, attempt, delay) => log.warn('retry', { attempt, delay }),
+    onRetry:          (error, attempt, delay) => log.warn({ attempt, delay }, 'retry'),
   },
 );
 ```

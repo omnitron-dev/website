@@ -6,24 +6,24 @@ title: "Manejo de errores"
 description: "Errores tipados a través de la red, clasificación de reintentos y patrones de recuperación."
 locale: "es"
 canonicalId: "frontend/netron/errors"
-canonicalSha256: "7b51dcb9d11dec28"
+canonicalSha256: "7906363a7db07ca6"
 ---
 
 # Manejo de errores {#error-handling}
 
-Las formas de los errores remotos difieren entre el `HttpClient` predeterminado del navegador y los transportes binarios o entre pares:
+Las formas de los errores remotos difieren entre el `HttpClient` predeterminado del navegador y los transportes binarios/entre pares:
 
-- **El `HttpClient` predeterminado** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })`, `MultiBackendClient` HTTP) lanza un `Error` simple que coincide con la interfaz `HttpRefusalError` (`{ status?, code?, details?, retryAfterMs? }`, exportada **solo como tipo**, no como clase en tiempo de ejecución) para rechazos del servidor, con un `code` de tipo string (la cadena del estado HTTP como `'404'` o el `details.errorCode` de negocio). Los tiempos de espera agotados y los fallos de `fetch` lanzan un `Error` simple con `code: 'TIMEOUT'` o `code: 'NETWORK_ERROR'`.
-- **`WebSocketClient` binario** y los componentes de más bajo nivel **`HttpRemotePeer` / `HttpConnection`** reconstruyen instancias de `TitanError` (con `ErrorCode` numérico) y lanzan `NetworkError` / `TimeoutError`.
+- **`HttpClient` predeterminado** (`createClient({ transport: 'http' })`, `NetronReactClient({ transport: 'http' })`, `MultiBackendClient` HTTP) lanza un `Error` simple que coincide con la interfaz `HttpRefusalError` (`{ status?, code?, details?, retryAfterMs? }`, exportada **solo como tipo**, no como clase en tiempo de ejecución) para los rechazos del servidor, con un `code` de tipo cadena (la cadena de estado HTTP como `'404'` o el `details.errorCode` de negocio). Los tiempos de espera agotados y los fallos de `fetch` lanzan un `Error` simple con `code: 'TIMEOUT'` o `code: 'NETWORK_ERROR'`.
+- **`WebSocketClient` binario** y los componentes de menor nivel **`HttpRemotePeer` / `HttpConnection`** reconstruyen instancias de `TitanError` (que llevan un `ErrorCode` numérico) y lanzan `NetworkError` / `TimeoutError`.
 
-Bifurca según el estado HTTP (`errorStatus(e)` de `@omnitron-dev/netron-browser/middleware`) o comprueba `code` en lugar de asumir `instanceof TitanError` en clientes HTTP.
+Bifurque según el estado HTTP (`errorStatus(e)` de `@omnitron-dev/netron-browser/middleware`) o compruebe `code` en lugar de asumir `instanceof TitanError` en clientes HTTP.
 
 ## TitanError y `errorStatus` {#titanerror}
 
-`TitanError` y `ErrorCode` provienen del subcamino `/errors`, no
-de la raíz del paquete. La raíz exporta los errores de nivel de transporte
-(`NetronError`, `ConnectionError`, `TimeoutError`, …) usados por
-`WebSocketClient` y `HttpRemotePeer`, mientras que `/errors` contiene
+`TitanError` y `ErrorCode` provienen de la subruta `/errors`, no de la
+raíz del paquete. La raíz exporta los errores a nivel de transporte
+(`NetronError`, `ConnectionError`, `TimeoutError`, …) utilizados por
+`WebSocketClient` y `HttpRemotePeer`, mientras que `/errors` incluye
 `TitanError`, `ErrorCode`, la fábrica `Errors` y `toTitanError`.
 
 El uso de `errorStatus(e)` funciona de forma idéntica tanto en `HttpClient`
@@ -52,50 +52,50 @@ try {
 }
 ```
 
-El enum `ErrorCode` completo refleja los códigos de estado HTTP — consulta el
-[Catálogo de Titan / Errors](../../titan/modules/errors-catalog.mdx)
+La enumeración completa `ErrorCode` refleja los códigos de estado HTTP — consulte
+[Titan / Catálogo de errores](../../titan/modules/errors-catalog.mdx)
 para ver la referencia completa.
 
 ## Contrato de errores HTTP {#http-error-contract}
 
 Los clientes HTTP de Node y del navegador comparten el decodificador en `netron-protocol`
-(`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Las rutas de par,
-conexión y sugerencia por petición preservan los códigos numéricos, las cadenas de código decimales
-y los códigos simbólicos compartidos como `FORBIDDEN`. Los símbolos específicos de la aplicación permanecen
-en `details.errorCode`; su categoría numérica proviene del estado HTTP.
+(`decodeHttpError`, `parseRetryAfterMs`, `retryDelayFloorMs`). Las rutas de pares,
+conexión y sugerencias por solicitud preservan los códigos numéricos, las cadenas de código
+decimales y los códigos simbólicos compartidos como `FORBIDDEN`. Los símbolos específicos de la
+aplicación permanecen en `details.errorCode`; su categoría numérica proviene del estado HTTP.
 `TitanError.responseStatus` registra el estado real del transporte HTTP por separado
-del `httpStatus` mapeado (se omite de los sobres RPC en la red para que un
-código de límite de tasa dentro de una carga útil HTTP 503 no pueda hacerse pasar por un rechazo
-429 previo a la ejecución). En respuestas HTTP `429` y `503`, `decodeHttpError` analiza
+del `httpStatus` mapeado (se omite de los sobres RPC en la red para que un código de límite
+de tasa dentro de una carga útil HTTP 503 no pueda hacerse pasar por un rechazo 429 previo a la
+ejecución). En respuestas HTTP `429` y `503`, `decodeHttpError` analiza
 `Retry-After` mediante `parseRetryAfterMs` y combina la ventana más larga en
-`details.retryAfter`; `retryDelayFloorMs(error)` calcula el límite mínimo combinado en milisegundos
-(devolviendo `Infinity` ante valores malformados o negativos para que quienes reintentan nunca
-programen un temporizador inmediato), y `TitanError.getRetryStrategy()` rechaza retrasos
-superiores a `2_147_483_647` ms. `HttpClient` también exporta la interfaz TypeScript `HttpRefusalError` (desde
-`@omnitron-dev/netron-browser` y `/client`), que representa rechazos de `Error`
-simples, incluidos los rechazos HTTP `429`/`503` de puerta de enlace no correlacionados
-(`{ success: false, error }` sin `id`/`data`/`result`) con `retryAfterMs`
-opcional, mientras rechaza estrictamente sobres RPC mixtos con
+`details.retryAfter`; `retryDelayFloorMs(error)` calcula el límite inferior combinado en
+milisegundos (devolviendo `Infinity` ante valores mal formados o negativos para que los llamadores
+de reintento nunca programen un temporizador inmediato), y `TitanError.getRetryStrategy()` rechaza
+retrasos superiores a `2_147_483_647` ms. `HttpClient` también exporta la interfaz de TypeScript `HttpRefusalError` (desde
+`@omnitron-dev/netron-browser` y `/client`), que representa rechazos `Error` simples,
+incluidos los rechazos HTTP `429`/`503` no correlacionados de puerta de enlace
+(`{ success: false, error }` sin `id`/`data`/`result`) con un `retryAfterMs`
+opcional, al tiempo que rechaza estrictamente sobres RPC mixtos con
 `InvalidResponseError`.
-Los códigos malformados recurren a una categoría de fallo, nunca a `NaN` ni a un estado de éxito.
-`X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` y `X-Span-Id` permanecen disponibles en
-el error para diagnóstico, incluidos los fallos de autenticación y de límite de tasa.
+Los códigos mal formados recurren a una categoría de fallo, nunca a `NaN` ni a un estado de éxito.
+`X-Request-Id`, `X-Correlation-Id`, `X-Trace-Id` y `X-Span-Id` siguen disponibles en
+el error para diagnósticos, incluidos los fallos de autenticación y límite de tasa.
 
 Un rechazo de permisos sigue siendo 403; una interrupción de autoridad sigue siendo 503. Esta distinción
-controla tanto el mensaje mostrado a un operador como la decisión que puede tomar un agente.
-No repitas una mutación denegada ni interpretes un tiempo de espera agotado como prueba de cancelación.
-El plazo de la petición incluye la lectura del cuerpo, no solo la recepción de sus cabeceras;
-una petición expirada no cancela otra petición en la misma conexión.
+controla tanto el mensaje que se muestra a un operador como la decisión que puede tomar un agente.
+No repita una mutación denegada ni interprete un tiempo de espera agotado como prueba de cancelación.
+El plazo de la solicitud incluye la lectura del cuerpo, no solo la recepción de sus encabezados;
+una solicitud expirada no cancela otra solicitud en la misma conexión.
 
-## Errores de nivel de transporte {#transport-level-errors}
+## Errores a nivel de transporte {#transport-level-errors}
 
 Errores que no provienen del sistema `TitanError` del servidor:
 
 | Clase | Cuándo | ¿Recuperable? |
 | ----- | ------ | :-----------: |
 | `NetworkError` | Fallo de DNS, conexión rechazada, navegador sin conexión | ✓ (a menudo) |
-| `TimeoutError` | La petición superó `timeout` | ⚠ (a veces) |
-| `ConnectionError` | Falló la actualización a WS; certificado HTTP inválido | ✗ |
+| `TimeoutError` | La solicitud superó `timeout` | ⚠ (a veces) |
+| `ConnectionError` | Falló la actualización de WS; certificado HTTP inválido | ✗ |
 | `TransportError` | Fallo genérico de la capa de transporte | ⚠ |
 
 Estos se exportan desde la raíz del paquete junto con las demás
@@ -103,10 +103,10 @@ clases de error de Netron (`NetronError`, `ProtocolError`,
 `ServiceError`, `MethodNotFoundError`, `InvalidArgumentsError`,
 `SerializationError`).
 
-> **No** existe una clase `CircuitOpenError`. Cuando el circuit breaker de la
-> interfaz HTTP fluida está abierto, lanza un `TitanError`
+> **No existe** ninguna clase `CircuitOpenError`. Cuando el *circuit breaker*
+> de la interfaz HTTP fluida está abierto, lanza un `TitanError`
 > con `code: ErrorCode.SERVICE_UNAVAILABLE` (mensaje
-> `"Circuit breaker is open"`) — comprueba el código, no una clase.
+> `"Circuit breaker is open"`) — compruebe el código, no una clase.
 
 ```typescript
 import { NetworkError, TimeoutError } from '@omnitron-dev/netron-browser';
@@ -165,13 +165,13 @@ const invite = users.invite.useMutation({
 });
 ```
 
-## Errores de validación en el servidor {#server-side-validation-errors}
+## Errores de validación del lado del servidor {#server-side-validation-errors}
 
 Cuando un servicio envuelto en `ValidationMiddleware` rechaza con `ValidationError`
-(`422`), el error incluye detalles a nivel de campo bajo `details.errors` (ten en cuenta que
-la validación de entrada `@Contract` integrada de Netron sin `ValidationMiddleware`
-devuelve `400 INVALID_ARGUMENT` con un mensaje mínimo — consulta
-[Titan / Validation](../../titan/validation/overview.md)):
+(`422`), el error incluye detalles a nivel de campo bajo `details.errors` (tenga en cuenta que
+la validación de entrada integrada `@Contract` de Netron sin `ValidationMiddleware`
+devuelve `400 INVALID_ARGUMENT` con un mensaje mínimo — consulte
+[Titan / Validación](../../titan/validation/overview.md)):
 
 ```typescript
 {
@@ -186,7 +186,7 @@ devuelve `400 INVALID_ARGUMENT` con un mensaje mínimo — consulta
 }
 ```
 
-Asígnalos a los campos del formulario:
+Asígnelos a los campos del formulario:
 
 ```tsx
 catch (e) {
@@ -203,35 +203,35 @@ catch (e) {
 }
 ```
 
-El error aparece debajo del `<Field>` correspondiente exactamente igual que
-los errores del lado del cliente — sin una ruta de UI especial.
+El error aparece bajo el `<Field>` correspondiente exactamente igual que
+los errores del lado del cliente — sin ninguna ruta de interfaz especial.
 
 ## Clasificación de reintentos {#retry-classification}
 
 El reintento de la interfaz HTTP fluida (`RetryOptions`, mediante
-`.retry({ ... })`) incluye un `shouldRetry` predeterminado que clasifica
-los fallos según si la petición de forma demostrable nunca llegó al
-servidor frente a un fallo *ambiguo* en el que pudo haberse
-procesado. Los fallos ambiguos se reintentan **solo cuando marcas
+`.retry({ ... })`) incluye una función predeterminada `shouldRetry` que clasifica
+los fallos según si la solicitud comprobadamente nunca llegó al
+servidor frente a un fallo *ambiguo* en el que pudo haber sido
+procesada. Los fallos ambiguos se reintentan **solo cuando marca
 la llamada con `idempotent: true`**, de modo que una mutación nunca se
-vuelva a ejecutar silenciosamente:
+reintente silenciosamente:
 
 | Fallo | ¿Se reintenta por defecto? | Por qué |
-| ----- | :------------------------: | ------- |
-| Conexión rechazada / DNS / inalcanzable | ✓ | La petición de forma demostrable nunca llegó al servidor |
-| `429 TOO_MANY_REQUESTS` | solo si `idempotent` | Un manejador o hook posterior a la invocación puede devolver `429` tras confirmar una escritura; respeta `Retry-After` (`retryDelayFloorMs`) |
-| Reinicio de conexión / tiempo de espera agotado | solo si `idempotent` | Ambiguo — pudo haberse procesado |
-| `5xx` (servidor) / `408` | solo si `idempotent` | Ambiguo |
-| `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | solo si `idempotent` | Ambiguo |
+| ----- | :-------------------------: | ------- |
+| Conexión rechazada / DNS / inalcanzable | ✓ | La solicitud comprobadamente nunca llegó al servidor |
+| `429 TOO_MANY_REQUESTS` | solo si es `idempotent` | Un manejador o hook posterior a la invocación puede devolver `429` tras confirmar una escritura; respeta `Retry-After` (`retryDelayFloorMs`) |
+| Restablecimiento de conexión / tiempo de espera agotado | solo si es `idempotent` | Ambiguo — puede haberse procesado |
+| `5xx` (servidor) / `408` | solo si es `idempotent` | Ambiguo |
+| `SERVICE_UNAVAILABLE` / `REQUEST_TIMEOUT` / `INTERNAL_ERROR` | solo si es `idempotent` | Ambiguo |
 | Otros `4xx` (`400`/`403`/`404`/`409`/`422`) | ✗ | Error determinista del cliente — no cambiará |
 | `TypeError` / `ReferenceError` | ✗ | Error de programación |
 | `401 UNAUTHORIZED` | especial | Un middleware de error de autenticación actualiza el token y vuelve a invocar una vez (separado del reintento) |
 
-El `responseStatus` de transporte (cuando está presente) tiene prioridad sobre los códigos
-de error decodificados al clasificar los reintentos, y cualquier retraso `Retry-After` que supere `maxDelay`
-o `2_147_483_647` ms rechaza de inmediato en lugar de esperar indefinidamente.
+El `responseStatus` del transporte (cuando está presente) tiene prioridad sobre los códigos de error
+decodificados al clasificar los reintentos, y cualquier retraso de `Retry-After` que supere `maxDelay`
+o `2_147_483_647` ms rechaza inmediatamente en lugar de esperar indefinidamente.
 
-Un `shouldRetry` personalizado anula la puerta por completo — tú tienes el control de la
+Una función `shouldRetry` personalizada anula la puerta por completo — usted controla la
 decisión (firma `(error, attempt) => boolean | Promise<boolean>`):
 
 ```typescript
@@ -248,12 +248,12 @@ await users
              (error instanceof TitanError && error.code >= 500);
     },
   })
-  .api.findById(id);
+  .findById(id);
 ```
 
 ## Integración del circuit breaker {#circuit-breaker-integration}
 
-El circuit breaker **no** es un middleware — reside en un
+El *circuit breaker* **no** es un middleware — vive en un
 `RetryManager` (la interfaz HTTP fluida) configurado con
 `CircuitBreakerOptions`:
 
@@ -271,23 +271,26 @@ const retryManager = new RetryManager({
 peer.setRetryManager(retryManager);
 
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
-await users.retry({ attempts: 3 }).api.findById(id);
+await users.retry({ attempts: 3 }).findById(id);
 ```
 
-El circuit breaker se comprueba **antes de cada intento**: mientras está abierto,
-las llamadas fallan rápido — el `RetryManager` lanza un `TitanError` con
+El disyuntor se comprueba **antes de que comience `execute()`** (los reintentos en curso
+comprueban `circuitRevision` para detectar si otra llamada disparó
+el disyuntor): mientras está abierto, las llamadas fallan rápido — el
+`RetryManager` lanza un `TitanError` con
 `code: ErrorCode.SERVICE_UNAVAILABLE` (mensaje `"Circuit breaker
-is open"`) sin intentar la petición. Tras `cooldownTime`
-se ejecuta una sonda; si tiene éxito, cierra el circuit breaker. No existe una clase
-`CircuitOpenError` — compara usando el código.
+is open"`) sin intentar la solicitud. Después de `cooldownTime`,
+el disyuntor pasa a `half-open` y se cierra tras
+`successThreshold` sondas exitosas consecutivas (predeterminado `3`).
+No existe ninguna clase `CircuitOpenError` — compare por el código.
 
 ## Patrones de UI para errores {#error-ui-patterns}
 
-### Errores en línea de formulario (mutaciones) {#inline-form-errors-mutations}
+### Errores en línea en formularios (mutaciones) {#inline-form-errors-mutations}
 
-`FormAlert` recibe el mensaje como **children** — no existe
-una prop `error`. La distinción importa más de lo que parece: el
-componente se renderiza con children vacíos en lugar de desmontarse (de modo que
+`FormAlert` recibe el mensaje como **children** — no existe ninguna
+prop `error`. La distinción importa más de lo que parece: el
+componente se renderiza con hijos vacíos en lugar de desmontarse (de modo que
 un espacio condicional no provoca desplazamiento de diseño), y se anuncia
 con `role="alert"`, `aria-live="assertive"` y
 `aria-atomic="true"`. Por lo tanto, pasar el objeto de error a una prop que
@@ -336,11 +339,11 @@ const save = useMutation({
 });
 ```
 
-Usa toasts para **eventos en segundo plano** (falló el autoguardado, el webhook
-dio error); tarjetas a nivel de página para contenido principal; alertas en línea
+Toasts para **eventos en segundo plano** (falló el autoguardado, error en
+webhook); tarjetas a nivel de página para contenido principal; alertas en línea
 para envíos de formularios.
 
-## Límites de error (error boundaries) {#error-boundaries}
+## Límites de error (Error boundaries) {#error-boundaries}
 
 Para errores síncronos de renderizado (poco frecuentes con una obtención de datos adecuada):
 
@@ -362,16 +365,16 @@ import { EmptyContent, ErrorBoundary } from '@omnitron-dev/prism';
 </ErrorBoundary>
 ```
 
-El límite captura únicamente errores **en tiempo de renderizado** — los fallos asíncronos
-siguen el flujo estándar de `error` de `useQuery`.
+El límite captura solo errores en **tiempo de renderizado** — los fallos asíncronos
+pasan por el flujo estándar de `error` de `useQuery`.
 
 ## Manejo global de errores {#global-error-handling}
 
-`NetronClient` y `HttpClient` no exponen un escuchador `.on('error', ...)`
+`NetronClient` y `HttpClient` no exponen un listener `.on('error', ...)`
 (y `WebSocketClient` / `NetronReactClient` emiten `'error'` solo para errores de conexión
-de socket sin contexto RPC). Para observar fallos RPC globalmente en
-todas las llamadas, registra un manejador `MiddlewareStage.ERROR` (o
-`createAuthErrorMiddleware` para manejar 401/403/429):
+de socket sin contexto RPC). Para observar fallos RPC de forma global en
+todas las llamadas, registre un manejador `MiddlewareStage.ERROR` (o
+`createAuthErrorMiddleware` para el manejo de 401/403/429):
 
 ```typescript
 import { MiddlewareStage, type MiddlewareFunction } from '@omnitron-dev/netron-browser';
@@ -391,10 +394,10 @@ const globalErrorObserver: MiddlewareFunction = async (ctx, next) => {
 client.use(globalErrorObserver, { name: 'global-errors', priority: 150 }, MiddlewareStage.ERROR);
 ```
 
-Úsalo con moderación — la mayoría de los errores deben manejarse en el punto de llamada,
+Úselo con moderación — la mayoría de los errores deben manejarse en el lugar de la llamada
 donde el contexto es más rico.
 
-## Envío de reportes a Sentry {#reporting-to-sentry}
+## Reporte a Sentry {#reporting-to-sentry}
 
 ```typescript
 import {
@@ -416,46 +419,46 @@ const sentryMiddleware: MiddlewareFunction = async (ctx, next) => {
 client.use(sentryMiddleware, { name: 'sentry', priority: 200 }, MiddlewareStage.ERROR);
 ```
 
-Filtra el ruido — no reportes `NOT_FOUND` ni `UNAUTHORIZED`,
+Filtre el ruido — no reporte `NOT_FOUND` ni `UNAUTHORIZED`,
 no son errores de programación.
 
 ## Antipatrones {#anti-patterns}
 
-- **Capturar `Error` de forma genérica sin inspeccionar el estado/código.** Usa `errorStatus(e)` (o comprueba `e instanceof TitanError` en transportes binarios/entre pares y `(e as HttpRefusalError).status` en `HttpClient`) para enrutar con precisión los códigos 401/403/404/422/503.
-- **Mapear cada error a "Algo salió mal".** Los usuarios no obtienen
-  información accionable; comprueba `code` y enruta en consecuencia.
-- **Reintentar en `4xx`.** No servirá de nada; agota toda la
+- **Capturar `Error` de forma genérica sin inspeccionar estado/código.** Use `errorStatus(e)` (o compruebe `e instanceof TitanError` en transportes binarios/entre pares y `(e as HttpRefusalError).status` en `HttpClient`) para que 401/403/404/422/503 se enruten con precisión.
+- **Mapear cada error a «Algo salió mal».** Los usuarios no obtienen
+  información accionable; compruebe `code` y enrute en consecuencia.
+- **Reintentar en `4xx`.** No servirá de nada; agota por completo la
   paciencia del usuario.
-- **Registrar en el cliente todos los detalles de `TitanError`.** Los detalles del
-  servidor pueden ser sensibles; registra `code` + `message`.
+- **Registrar todos los detalles de `TitanError` en el cliente.** Los detalles del servidor
+  pueden ser sensibles; registre `code` + `message`.
 - **Lanzar clases de error personalizadas sin registrarlas.**
-  El formato de red solo conserva las clases que el receptor conoce;
-  para errores específicos de la aplicación, extiende `TitanError` y asegúrate de que ambos
+  El formato de red solo preserva clases que el receptor conoce;
+  para errores específicos de la aplicación, extienda `TitanError` y asegúrese de que ambos
   lados importen la misma definición.
-- **Sin UI de error para `useQuery`.** Los usuarios ven un indicador de carga infinito
-  cuando falla el backend; maneja siempre `isError`.
+- **No mostrar UI de error para `useQuery`.** Los usuarios ven un indicador de carga infinito
+  ante un fallo del backend; maneje siempre `isError`.
 
-## Mejores prácticas {#best-practices}
+## Buenas prácticas {#best-practices}
 
-- **Haz `switch` sobre `code`, no sobre `message`.** Los mensajes son
+- **Conmute por `code`, no por `message`.** Los mensajes son
   legibles por humanos; los códigos son estables.
-- **Muestra los errores a nivel de campo junto a los campos**; los errores a nivel de
-  formulario encima del formulario; los errores transitorios o en segundo plano en toasts.
-- **Conecta `sentryMiddleware` una sola vez** para el reporte global; deja que
-  los puntos de llamada manejen la UI.
-- **Combina el reintento con el circuit breaker.** Configura el
+- **Muestre los errores a nivel de campo junto a los campos**; los errores a nivel
+  de formulario encima del formulario; los errores transitorios o en segundo plano en toasts.
+- **Conecte `sentryMiddleware` una sola vez** para el reporte global; deje que
+  los lugares de llamada manejen la interfaz de usuario.
+- **Combine los reintentos con un circuit breaker.** Configure el
   `RetryManager` con `circuitBreaker` para que los reintentos no amplifiquen
   la carga de fallos en un backend degradado.
-- **Marca las llamadas idempotentes con `idempotent: true`.** El reintento
-  fluido predeterminado solo reintenta fallos ambiguos (`429`, `5xx`, `408`,
-  reinicio, tiempo de espera agotado) para llamadas idempotentes — las mutaciones siguen siendo seguras.
-- **Respeta `Retry-After`** en `TOO_MANY_REQUESTS` — el `RetryManager`
-  fluido lo lee automáticamente; hazlo manualmente si
-  escribes tu propio bucle de reintentos.
+- **Marque las llamadas idempotentes con `idempotent: true`.** El
+  reintento fluido predeterminado solo reintenta fallos ambiguos (`429`, `5xx`, `408`,
+  restablecimiento, tiempo de espera agotado) para llamadas idempotentes — las mutaciones permanecen seguras.
+- **Respete `Retry-After`** en `TOO_MANY_REQUESTS` — el
+  `RetryManager` fluido lo lee automáticamente; hágalo manualmente si
+  escribe su propio bucle de reintentos.
 
 ## Véase también {#see-also}
 
-- [Catálogo de Titan / Errors](../../titan/modules/errors-catalog.mdx) — referencia completa de errores del lado del servidor
-- [Cliente de navegador / Interfaz HTTP fluida](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — reintentos fluidos y circuit breaking
-- [Middleware / No es middleware](./middleware.md#not-middleware) — por qué el reintento, la caché y el circuit breaking no son middleware
-- [Auth / Manejo de 401](./auth.md#auto-refresh-flow)
+- [Titan / Catálogo de errores](../../titan/modules/errors-catalog.mdx) — referencia completa de errores del lado del servidor
+- [Cliente del navegador / Interfaz HTTP fluida](./browser.md#fluent-http-interface--caching-retry-circuit-breaking) — reintentos fluidos y *circuit breaking*
+- [Middleware / Qué no es middleware](./middleware.md#not-middleware) — por qué el reintento, la caché y el *circuit breaking* no son middleware
+- [Autenticación / Manejo de 401](./auth.md#auto-refresh-flow)

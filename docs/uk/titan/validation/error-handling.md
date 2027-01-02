@@ -6,31 +6,31 @@ title: "Обробка помилок валідації"
 description: "Що бачать клієнти в разі збою валідації — і як налаштувати формат відповіді."
 locale: "uk"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "70f48231769aff08"
+canonicalSha256: "a9fb770b00921c71"
 ---
 
 # Обробка помилок валідації {#validation-error-handling}
 
-Помилки валідації мають одну з двох структур залежно від того, який шар спрацював:
+Помилки валідації набувають однієї з двох форм залежно від того, який шар виконував перевірку:
 
-- **Автоматична валідація вхідних даних Netron RPC `@Contract` (`validateMethodInput`)**
+- **Автоматична перевірка вхідних даних Netron RPC `@Contract` (`validateMethodInput`)**
   викидає `TitanError` із `code: ErrorCode.INVALID_ARGUMENT` (`400`),
-  `message: 'Input validation failed'` та `details.fields`, заповненим **лише**
-  коли `NODE_ENV === 'development'` (мінімальні деталі у продакшені запобігають
+  `message: 'Input validation failed'` і `details.fields`, який заповнюється **лише**
+  тоді, коли `NODE_ENV === 'development'` (мінімальні деталі в продакшені запобігають
   розкриттю схеми).
-- **`ValidationEngine` / `ValidationMiddleware` (явна обгортка над `@Validate`
+- **`ValidationEngine` / `ValidationMiddleware` (явне обгортання `@Validate`
   або `@Contract`)** викидає `ValidationError` (статус `422`) зі структурованими
   помилками для кожного поля.
 
-На цій сторінці розглянуто обидві структури помилок і способи налаштування
-повідомлень валідації для клієнтів.
+На цій сторінці розглянуто обидві форми помилок і способи налаштування клієнтських
+повідомлень про валідацію.
 
 ## Типова структура помилки {#default-error-shape}
 
-### Автоматична помилка Netron RPC `@Contract` (`400 INVALID_ARGUMENT`) {#automatic-netron-rpc-contract-failure-400-invalidargument}
+### Автоматичний збій Netron RPC `@Contract` (`400 INVALID_ARGUMENT`) {#automatic-netron-rpc-contract-failure-400-invalidargument}
 
-Коли вбудований RPC-диспетчер Netron відхиляє невалідний аргумент `input`
-для `@Contract`, клієнти отримують `TitanError` (`400`), а не `ValidationError`
+Коли вбудований RPC-диспетчер Netron відхиляє невалідний аргумент `input` для `@Contract`,
+клієнти отримують `TitanError` (`400`), а не `ValidationError`
 (`422`):
 
 ```typescript
@@ -40,19 +40,19 @@ canonicalSha256: "70f48231769aff08"
   httpStatus: 400,
   message:    'Input validation failed',
   details: {
-    message: 'Invalid input',
-    // fields is included ONLY when NODE_ENV === 'development'
-    fields:  [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }],
+    message: 'Request data does not match expected format',
+    // fields is a string[] of dotted field paths, included ONLY when NODE_ENV === 'development'
+    fields:  ['email'],
   },
 }
 ```
 
 ### `ValidationError` (`422`) з `@omnitron-dev/titan/errors` та `ValidationMiddleware` {#validationerror-422-from-omnitron-dev-titan-errors-and-validationmiddleware}
 
-Канонічний клас `ValidationError` (з `@omnitron-dev/titan/errors`)
-успадковується від `TitanError`, тому містить `code` / `httpStatus` / `details`,
+Канонічний `ValidationError` (з `@omnitron-dev/titan/errors`)
+наслідує `TitanError`, тому він містить `code` / `httpStatus` / `details`,
 як і будь-яка інша помилка. Проблеми валідації зберігаються в `details.errors`, а
-розташування кожної проблеми вказано як **рядок `path` із роздільником-крапкою**:
+розташування кожної проблеми задається як **рядок `path` із розділювачем-крапкою**:
 
 ```typescript
 {
@@ -72,20 +72,20 @@ canonicalSha256: "70f48231769aff08"
 
 > Полегшений `ValidationError` з
 > `@omnitron-dev/titan/validation` (який використовує `ValidationEngine`)
-> відрізняється: у ньому `code` — це рядок `'VALIDATION_ERROR'`, а
-> `statusCode` дорівнює `422`, і його метод `toJSON()` повертає `{ code, message,
-> errors }`. Обидва класи надають перелік проблем у масиві `errors`, а не
+> відрізняється: у ньому `code` — це рядок `'VALIDATION_ERROR'`,
+> `statusCode` дорівнює `422`, а метод `toJSON()` повертає `{ code, message,
+> errors }`. Обидва варіанти надають перелік проблем у масиві `errors`, а не
 > `fields`.
 
-Код статусу `422` відповідає конвенції REST для стану «синтаксично коректно, але
-семантично неправильно». Для запитів, які взагалі не вдається розпарсити (пошкоджений
+Код статусу `422` відповідає конвенції REST для «синтаксично коректного, але
+семантично помилкового» запиту. Для запитів, які взагалі не вдається розпарсити (пошкоджений
 msgpack, невідомий сервіс), фреймворк використовує `400`.
 
-## На стороні клієнта {#on-the-client-side}
+## На боці клієнта {#on-the-client-side}
 
 Перевіряйте як `ValidationError` (`422`, коли ваш сервіс викидає канонічний
 `ValidationError` або обгорнутий за допомогою `ValidationMiddleware`), так і
-`ErrorCode.INVALID_ARGUMENT` (`400`, коли автоматична перевірка вхідних даних `@Contract`
+`ErrorCode.INVALID_ARGUMENT` (`400`, коли автоматична перевірка `@Contract`
 у Netron відхиляє виклик):
 
 ```typescript
@@ -105,36 +105,36 @@ try {
 ```
 
 Коли сервіс викидає канонічний `ValidationError` з
-`@omnitron-dev/titan/errors` (або `TitanError` від автоматичної перевірки
+`@omnitron-dev/titan/errors` (або `TitanError` під час автоматичної перевірки
 `@Contract` у Netron), Netron серіалізує `TitanError` і відновлює його на
 бінарних вузлах (а для HTTP перетворює на HTTP-статус + JSON-тіло), зберігаючи
 `code`, `httpStatus` та `details`.
 
-:::caution{title="Пастка двох класів в одному процесі"}
-Під час перехоплення помилок валідації **в межах того самого процесу** від `ValidationEngine` або
-`ValidationMiddleware` (обгортка `@Validate` / `@Contract`) викидається
-полегшений `ValidationError` з `@omnitron-dev/titan/validation` —
-**а не** підклас `TitanError` з `@omnitron-dev/titan/errors`. Перевірка
-`e instanceof ValidationError` із класом з `/errors` усередині процесу поверне `false`;
-імпортуйте відповідний `ValidationError` з
+:::caution{title="Пастка двох класів усередині процесу"}
+Під час перехоплення помилок валідації **усередині процесу** від `ValidationEngine` або
+`ValidationMiddleware` (що обгортає `@Validate` / `@Contract`) викинутий об'єкт
+є полегшеним `ValidationError` з `@omnitron-dev/titan/validation` —
+**а не** підкласом `TitanError` з `@omnitron-dev/titan/errors`. Перевірка
+`e instanceof ValidationError` щодо класу з `/errors` поверне `false`
+усередині процесу; імпортуйте відповідний `ValidationError` з
 `@omnitron-dev/titan/validation` або перевіряйте
 `e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR`.
 :::
 
 ## Структуровані помилки полів {#structured-field-errors}
 
-Кожен елемент у `validationErrors` (дублюється в `details.errors`):
+Кожен елемент у `validationErrors` (продубльований у `details.errors`):
 
 | Поле       | Тип        | Значення                                                  |
 | ---------- | ---------- | --------------------------------------------------------- |
-| `path`     | `string`   | Шлях до некоректного поля через крапку (`'address.zip'`)  |
+| `path`     | `string`   | Шлях до хибного поля через крапку (`'address.zip'`)       |
 | `message`  | `string`   | Зрозуміле людині повідомлення (від Zod або перевизначене) |
 | `code`     | `string`   | Код проблеми Zod (`invalid_format`, `too_small`)          |
 | `expected` | `unknown?` | Що очікувалося (коли застосовно)                          |
 | `received` | `unknown?` | Що було отримано (коли застосовно)                        |
 
 `path` формується шляхом об'єднання шляху проблеми Zod через `.` — тому вкладені
-поля мають вигляд на кшталт `'address.zip'`. Фронтенд-форми можуть використовувати його безпосередньо:
+поля виглядають як `'address.zip'`. Фронтенд-форми можуть використовувати його безпосередньо:
 
 ```typescript
 catch (e) {
@@ -176,7 +176,7 @@ z.setErrorMap((issue) => {
 ## Перетворення у клієнтські формати {#translating-to-client-formats}
 
 Канонічний `ValidationError` має допоміжні методи для поширених
-форматів і запитів щодо окремих полів:
+форматів і запитів за окремими полями:
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -191,12 +191,12 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-(`getSimpleFormat` / `getDetailedFormat` також доречно
-передавати в тілі відповіді API.)
+(`getSimpleFormat` / `getDetailedFormat` також доречно передавати
+в тілі відповіді API.)
 
-## Помилки валідації та доменні помилки {#validation-vs-domain-errors}
+## Помилки валідації проти доменних помилок {#validation-vs-domain-errors}
 
-Дві категорії помилок легко сплутати:
+Дві категорії помилок, які легко сплутати:
 
 - **`ValidationError`** — вхідні дані не відповідають схемі. Статус
   422. Клієнт має виправити вхідні дані.
@@ -206,8 +206,8 @@ e.getFieldErrors('email');  // [{ message, code }, …]
   `ErrorCode.CONFLICT`) або `DomainError`. Клієнт має повторити спробу з
   іншими даними або показати доменне повідомлення.
 
-Використовуйте належний тип помилки. Викидання `ValidationError` для ситуації «електронна пошта вже
-зайнята» повідомляє клієнту «ваша електронна пошта має невірний формат», що є неправильним.
+Використовуйте правильний варіант. Викидання `ValidationError` для ситуації «електронна пошта
+вже зайнята» повідомляє клієнту «ваша електронна пошта має неправильний формат», що є хибним.
 
 ```typescript
 @Public()
@@ -221,29 +221,29 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 ## Антипатерни {#anti-patterns}
 
-- **Перехоплення `ValidationError` і повторне викидання як `Error`.** Знищує
-  структуровані деталі; клієнт отримує неінформативну помилку 500.
-- **Ручна валідація в тілі методу.** Нівелює перевагу продуктивності
+- **Перехоплення `ValidationError` і повторне викидання як `Error`.** Це прибирає
+  структуровані деталі; клієнт отримує непрозорий статус 500.
+- **Ручна валідація в тілі методу.** Це нівелює виграш у продуктивності
   попередньо скомпільованого валідатора та дублює
   схему. Використовуйте `@Validate` або `@Contract`.
-- **Повернення помилок валідації як успішного результату.** Відповідь 200
-  із масивом `errors` змушує клієнт перевіряти як HTTP-статус,
-  так і тіло відповіді. Викидайте помилку; нехай фреймворк сигналізує про збій.
+- **Повернення помилок валідації як успішних значень.** Відповідь 200
+  із масивом `errors` змушує клієнта перевіряти і HTTP-статус,
+  і тіло. Викидайте помилку; дозвольте фреймворку сигналізувати про збій.
 
-→ Повернутися до [огляду валідації](./overview.md).
+→ Назад до [Огляду валідації](./overview.md).
 
 ## Відхилені HTTP-завантаження {#rejected-http-uploads}
 
-Нативний HTTP-транспорт Node повертає корельований код `413` перед викликом
-сервісу, якщо заявлена довжина або потокове тіло перевищує
-`maxRequestSize`. Він відкидає решту вхідних даних, не зберігаючи їхніх фрагментів.
-Негайне закриття сокета після надсилання відмови може скинути завантаження, яке
-ще триває, через що клієнт отримає `EPIPE` або `ECONNRESET` замість
-HTTP-результату. Тому транспорт дозволяє завершитися напрямкам відповіді й запиту
+Нативний HTTP-транспорт Node повертає скорельований статус `413` ще до виклику
+сервісу, якщо оголошена довжина або потокове тіло перевищує
+`maxRequestSize`. Він відкидає решту вхідних даних без збереження їхніх фрагментів.
+Негайне закриття сокета після надсилання відмови може скинути завантаження, яке ще
+триває, через що клієнт побачить `EPIPE` або `ECONNRESET` замість результату
+HTTP. Тому транспорт дозволяє напрямкам відповіді й запиту завершитися
 перед запитаним закриттям.
 
 Відхилені завантаження залишаються обмеженими параметром `requestTimeout`; якщо звичайне виконання
-запиту явно вимкнуло цей тайм-аут, стандартний 30-секундний ліміт
-усе одно обмежує утилізацію відхиленого тіла. Клієнт, який ніколи не завершує
-завантаження, не може утримувати такий відхилений запит активним нескінченно довго. Ліміти допуску
-та валідація сервісу залишаються незалежними.
+запиту явно вимкнуло цей таймаут, стандартні 30 секунд усе одно
+обмежують час утилізації відхиленого тіла. Клієнт, який так і не завершує
+завантаження, не зможе нескінченно утримувати цей відхилений запит активним. Ліміти допуску
+та сервісна валідація залишаються незалежними.

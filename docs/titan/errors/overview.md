@@ -143,12 +143,16 @@ on it.
 
 ## On the client {#on-the-client}
 
-Netron preserves the error code, status, and details across the
-wire. The client receives a `TitanError` (or matching subclass) with
-the same payload:
+Netron preserves the error `code`, `httpStatus`, `message`, and `details`
+across the wire. Remote clients receive a `TitanError` with that payload
+preserved (across binary transports and `@omnitron-dev/netron-browser`,
+wire-deserialized errors arrive as `TitanError`; only Node HTTP's
+`parseHttpError` additionally reconstructs `AuthError` for `401` and
+`RateLimitError` for `429` — `PermissionError`, `DomainError`, and
+`AggregateError` are never reconstructed as subclasses on remote clients):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { TitanError, ErrorCode, getDomainCode } from '@omnitron-dev/titan/errors';
 
 try {
   await users.findById('missing');
@@ -159,10 +163,11 @@ try {
 }
 ```
 
-For class-based discrimination, check against the narrower error
-classes (`HttpError`, `AuthError`, `PermissionError`,
-`RateLimitError`, `AggregateError`, `DomainError`) — see
-[Hierarchy](./hierarchy.md).
+On remote clients, always discriminate on `e instanceof TitanError` together
+with `e.code` (or `getDomainCode(e)` for domain-specific codes). Reserve
+narrower subclass `instanceof` checks (`AuthError`, `PermissionError`,
+`RateLimitError`, `AggregateError`, `DomainError`) for in-process catches
+(or Node HTTP `401` / `429`) — see [Hierarchy](./hierarchy.md).
 
 ## Internal vs domain errors {#internal-vs-domain-errors}
 
@@ -191,10 +196,19 @@ to the caller, with no structure they can act on.
 
 ## Errors in lifecycle hooks {#errors-in-lifecycle-hooks}
 
-A lifecycle hook that throws aborts the corresponding phase. The
-error is logged with the failing provider or module name and re-thrown from
-`Application.start()` (for provider `onInit` or module / app `onStart`) or
-logged and isolated (for module / app `onStop` or provider `onDestroy`).
+Failure handling depends on the phase:
+
+- **Eager provider `onInit()` / `@PostConstruct`** — rejects
+  `Application.create()` during `eagerlyInitialize()` (any remaining hooks
+  swept by `container.initialize()` at the end of `start()` log errors without
+  aborting start).
+- **Module or app `onStart`** — logs the failing module/hook, rolls back
+  started modules in reverse order, disposes the container, and re-throws
+  from `Application.start()`.
+- **App `onStop`** — re-throws unless `app.stop({ force: true })` is passed.
+- **Module `onStop` and provider `onDestroy`** — logged and isolated during
+  graceful shutdown so remaining teardown hooks still run (`app.stop({ graceful: false })`
+  without `force: true` re-throws module `onStop` errors).
 
 For retryable conditions in module `onStart` (or `app.onStart`), use the
 `computeBackoff` helper in `@omnitron-dev/titan/utils` with your own retry

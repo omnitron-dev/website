@@ -3,26 +3,26 @@ sidebar_position: 3
 id: "ja/titan/validation/error-handling"
 slug: "/ja/docs/titan/validation/error-handling"
 title: "バリデーションエラー処理"
-description: "バリデーション失敗時にクライアントへ返される内容と、その整形方法について説明します。"
+description: "バリデーションが失敗した際にクライアントが受け取る内容と、その整形方法について説明します。"
 locale: "ja"
 canonicalId: "titan/validation/error-handling"
-canonicalSha256: "70f48231769aff08"
+canonicalSha256: "a9fb770b00921c71"
 ---
 
 # バリデーションエラー処理 {#validation-error-handling}
 
-バリデーションの失敗は、どのレイヤーで実行されたかによって次のいずれかのエラー形式を取ります。
+バリデーションの失敗は、実行されたレイヤーに応じて次の 2 つのエラー形式のいずれかになります。
 
-- **Netron RPC の自動 `@Contract` 入力バリデーション（`validateMethodInput`）** は、`code: ErrorCode.INVALID_ARGUMENT`（`400`）、`message: 'Input validation failed'` を持つ `TitanError` をスローし、`NODE_ENV === 'development'` の場合**のみ** `details.fields` を設定します（本番環境ではスキーマの露出を防ぐため、最小限の詳細のみが含まれます）。
-- **`ValidationEngine` / `ValidationMiddleware`（`@Validate` または `@Contract` を明示的にラップする場合）** は、構造化されたフィールドごとのエラーを含む `ValidationError`（ステータス `422`）をスローします。
+- **Netron RPC `@Contract` の自動入力バリデーション（`validateMethodInput`）** は、`code: ErrorCode.INVALID_ARGUMENT`（`400`）、`message: 'Input validation failed'` を持つ `TitanError` をスローし、`NODE_ENV === 'development'` の場合に**のみ** `details.fields` を設定します（本番環境ではスキーマ情報の漏えいを防ぐため、最小限の詳細のみ返します）。
+- **`ValidationEngine` / `ValidationMiddleware`（`@Validate` または `@Contract` を明示的にラップする場合）** は、フィールドごとの構造化されたエラーを持つ `ValidationError`（ステータス `422`）をスローします。
 
-このページでは、これら両方のエラー形式と、クライアント向けのバリデーションメッセージをカスタマイズする方法について説明します。
+このページでは、両方のエラー形式と、クライアント向けのバリデーションメッセージをカスタマイズする方法について説明します。
 
 ## デフォルトのエラー形式 {#default-error-shape}
 
-### Netron RPC の自動 `@Contract` 失敗（`400 INVALID_ARGUMENT`） {#automatic-netron-rpc-contract-failure-400-invalidargument}
+### Netron RPC `@Contract` の自動バリデーション失敗（`400 INVALID_ARGUMENT`） {#automatic-netron-rpc-contract-failure-400-invalidargument}
 
-Netron の組み込み RPC ディスパッチャーが無効な `@Contract` の `input` 引数を拒否すると、クライアントは `ValidationError`（`422`）ではなく `TitanError`（`400`）を受け取ります。
+Netron の組み込み RPC ディスパッチャが無効な `@Contract` の `input` 引数を拒否すると、クライアントは `ValidationError`（`422`）ではなく `TitanError`（`400`）を受け取ります。
 
 ```typescript
 {
@@ -31,16 +31,16 @@ Netron の組み込み RPC ディスパッチャーが無効な `@Contract` の 
   httpStatus: 400,
   message:    'Input validation failed',
   details: {
-    message: 'Invalid input',
-    // fields is included ONLY when NODE_ENV === 'development'
-    fields:  [{ path: 'email', message: 'Invalid email address', code: 'invalid_format' }],
+    message: 'Request data does not match expected format',
+    // fields is a string[] of dotted field paths, included ONLY when NODE_ENV === 'development'
+    fields:  ['email'],
   },
 }
 ```
 
-### `@omnitron-dev/titan/errors` および `ValidationMiddleware` の `ValidationError`（`422`） {#validationerror-422-from-omnitron-dev-titan-errors-and-validationmiddleware}
+### `@omnitron-dev/titan/errors` および `ValidationMiddleware` からの `ValidationError`（`422`） {#validationerror-422-from-omnitron-dev-titan-errors-and-validationmiddleware}
 
-正規の `ValidationError`（`@omnitron-dev/titan/errors` からエクスポート）は `TitanError` を継承しているため、他のエラーと同様に `code` / `httpStatus` / `details` を保持します。バリデーションの問題点は `details.errors` に格納され、各問題の位置は**ドット区切りの文字列 `path`** として表されます。
+正規の `ValidationError`（`@omnitron-dev/titan/errors` 提供）は `TitanError` を継承しているため、他のエラーと同様に `code` / `httpStatus` / `details` を持ちます。バリデーションの問題点は `details.errors` に格納され、各問題の位置は**ドット区切り文字列の `path`** になります。
 
 ```typescript
 {
@@ -58,13 +58,13 @@ Netron の組み込み RPC ディスパッチャーが無効な `@Contract` の 
 }
 ```
 
-> `@omnitron-dev/titan/validation` の軽量な `ValidationError`（`ValidationEngine` が使用）は異なります。こちらでは、`code` は文字列 `'VALIDATION_ERROR'`、`statusCode` は `422` であり、`toJSON()` は `{ code, message, errors }` を出力します。いずれの場合も、問題点は `fields` ではなく `errors` 配列として公開されます。
+> `@omnitron-dev/titan/validation` の軽量な `ValidationError`（`ValidationEngine` で使用）は仕様が異なります。こちらでは `code` が文字列 `'VALIDATION_ERROR'`、`statusCode` が `422` となり、`toJSON()` は `{ code, message, errors }` を出力します。いずれの場合も、問題点は `fields` ではなく `errors` 配列配下で公開されます。
 
-ステータスコード `422` は、「構文的には正しいが意味的に誤っている」ことを表す REST の慣例に従っています。パース自体に失敗するリクエスト（不正な形式の msgpack、未知のサービスなど）に対しては、フレームワークは `400` を使用します。
+ステータスコード `422` は、「構文的には正しいが意味的に誤っている」ことを表す REST の慣例に従っています。パース自体に失敗するリクエスト（不正な msgpack や不明なサービスなど）に対しては、フレームワークは `400` を使用します。
 
 ## クライアント側での処理 {#on-the-client-side}
 
-サービスが正規の `ValidationError` をスローする場合や `ValidationMiddleware` でラップしている場合の `ValidationError`（`422`）と、Netron の自動 `@Contract` 入力チェックが呼び出しを拒否する場合の `ErrorCode.INVALID_ARGUMENT`（`400`）の両方を確認してください。
+`ValidationError`（サービスが正規の `ValidationError` をスローする場合や `ValidationMiddleware` でラップする場合の `422`）と、`ErrorCode.INVALID_ARGUMENT`（Netron の自動 `@Contract` 入力チェックが呼び出しを拒否する場合の `400`）の両方を確認してください。
 
 ```typescript
 import { ErrorCode, TitanError, ValidationError } from '@omnitron-dev/titan/errors';
@@ -82,25 +82,25 @@ try {
 }
 ```
 
-サービスが `@omnitron-dev/titan/errors` の正規の `ValidationError`（または Netron の自動 `@Contract` チェックによる `TitanError`）をスローすると、Netron は `TitanError` をシリアライズしてバイナリピア上で復元し（HTTP 上では HTTP ステータスと JSON ボディにマッピングし）、`code`、`httpStatus`、および `details` を保持します。
+サービスが `@omnitron-dev/titan/errors` の正規の `ValidationError`（または Netron の自動 `@Contract` チェックによる `TitanError`）をスローすると、Netron は `TitanError` をシリアライズしてバイナリピア上で復元します（HTTP の場合は HTTP ステータスと JSON ボディにマッピングします）。その際、`code`、`httpStatus`、`details` は保持されます。
 
-:::caution{title="プロセス内の二重クラスの落とし穴"}
-**プロセス内**で `ValidationEngine` や `ValidationMiddleware`（`@Validate` / `@Contract` をラップしている場合）からバリデーションエラーをキャッチすると、スローされるオブジェクトは `@omnitron-dev/titan/errors` の `TitanError` サブクラス**ではなく**、`@omnitron-dev/titan/validation` の軽量な `ValidationError` になります。プロセス内で `/errors` のクラスに対して `e instanceof ValidationError` をテストすると `false` が返ります。`@omnitron-dev/titan/validation` から対応する `ValidationError` をインポートするか、`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR` を確認してください。
+:::caution{title="インプロセスにおける二重クラスの罠"}
+`ValidationEngine` または（`@Validate` / `@Contract` をラップする）`ValidationMiddleware` からのバリデーションエラーを**インプロセスで**キャッチする場合、スローされるオブジェクトは `@omnitron-dev/titan/validation` の軽量な `ValidationError` であり、`@omnitron-dev/titan/errors` の `TitanError` サブクラスでは**ありません**。`/errors` のクラスに対して `e instanceof ValidationError` をテストすると、インプロセスでは `false` が返ります。`@omnitron-dev/titan/validation` から一致する `ValidationError` をインポートするか、`e?.code === 'VALIDATION_ERROR' || e?.code === ErrorCode.VALIDATION_ERROR` を確認してください。
 :::
 
 ## 構造化されたフィールドエラー {#structured-field-errors}
 
-`validationErrors`（`details.errors` にミラーリングされます）の各エントリは次のとおりです。
+`validationErrors`（`details.errors` にミラーリングされます）の各エントリは次の形式です。
 
 | フィールド | 型 | 意味 |
 | ---------- | ---------- | --------------------------------------------- |
 | `path` | `string` | 不正なフィールドへのドット区切りパス（`'address.zip'`） |
-| `message` | `string` | 人間が読めるメッセージ（Zod または上書き設定による） |
+| `message` | `string` | 人間が読めるメッセージ（Zod またはオーバーライドによる） |
 | `code` | `string` | Zod の issue コード（`invalid_format`、`too_small`） |
 | `expected` | `unknown?` | 期待されていた値（該当する場合） |
 | `received` | `unknown?` | 実際に受け取った値（該当する場合） |
 
-`path` は Zod の issue パスを `.` で結合して構築されるため、ネストされたフィールドは `'address.zip'` のように表記されます。フロントエンドのフォームでそのまま利用できます。
+`path` は Zod の issue パスを `.` で結合して構築されるため、ネストされたフィールドは `'address.zip'` のようになります。フロントエンドのフォームでそのまま利用できます。
 
 ```typescript
 catch (e) {
@@ -114,7 +114,7 @@ catch (e) {
 
 ## メッセージのカスタマイズ {#customising-messages}
 
-Zod を使用したフィールドごとのメッセージ指定：
+Zod を使用したフィールドごとのメッセージ設定は次のとおりです。
 
 ```typescript
 const Schema = z.object({
@@ -123,7 +123,7 @@ const Schema = z.object({
 });
 ```
 
-または、カスタムエラーマップを使用したグローバル設定：
+または、カスタムエラーマップを使用してグローバルに設定することもできます。
 
 ```typescript
 import { z } from '@omnitron-dev/titan/validation';
@@ -141,7 +141,7 @@ z.setErrorMap((issue) => {
 
 ## クライアント向け形式への変換 {#translating-to-client-formats}
 
-正規の `ValidationError` には、一般的な形式への変換やフィールドごとのクエリを行うためのヘルパーメソッドが用意されています。
+正規の `ValidationError` には、一般的な形式への変換やフィールドごとのクエリを行うためのヘルパーメソッドがあります。
 
 ```typescript
 const e = ...; // ValidationError instance
@@ -156,16 +156,16 @@ e.hasFieldError('email');   // boolean
 e.getFieldErrors('email');  // [{ message, code }, …]
 ```
 
-（`getSimpleFormat` / `getDetailedFormat` は、API レスポンスボディに含める形式としても適しています。）
+（`getSimpleFormat` / `getDetailedFormat` は、API レスポンスボディに含めるのにも適しています。）
 
-## バリデーションエラーとドメインエラー {#validation-vs-domain-errors}
+## バリデーションエラーとドメインエラーの違い {#validation-vs-domain-errors}
 
-次の 2 つのエラーカテゴリは混同しやすいため注意が必要です。
+混同しやすい 2 つのエラーカテゴリがあります。
 
-- **`ValidationError`** — 入力がスキーマに一致しません。ステータスは 422 です。クライアントは入力を修正する必要があります。
-- **競合 / ドメインエラー** — 入力はスキーマに一致していますが、適用できません（メールアドレスがすでに使用されている、注文がすでに発送済みであるなど）。ステータスは 409 で、`Errors.conflict(...)`（`ErrorCode.CONFLICT` を持つ `TitanError`）または `DomainError` によってスローされます。クライアントは別の入力で再試行するか、ドメイン固有のメッセージを表示する必要があります。
+- **`ValidationError`** — 入力がスキーマに一致しない場合です。ステータスは 422 となり、クライアントは入力を修正する必要があります。
+- **競合 / ドメインエラー** — 入力はスキーマに一致しているものの、適用できない場合です（メールアドレスがすでに使用されている、注文がすでに発送済みであるなど）。ステータスは 409 となり、`Errors.conflict(...)`（`ErrorCode.CONFLICT` を持つ `TitanError`）または `DomainError` としてスローされます。クライアントは別の入力で再試行するか、ドメインメッセージを表示する必要があります。
 
-適切なエラーを使い分けてください。「メールアドレスがすでに使用されている」場合に `ValidationError` をスローすると、クライアントに「メールアドレスの形式が不正である」と伝えてしまうことになり、適切ではありません。
+適切なエラーを使い分けてください。「メールアドレスはすでに使用されています」という状況で `ValidationError` をスローすると、クライアントに「メールアドレスの形式が不正です」と伝えてしまい、誤った案内になります。
 
 ```typescript
 @Public()
@@ -179,14 +179,14 @@ async create(input: z.infer<typeof CreateUserSchema>) {
 
 ## アンチパターン {#anti-patterns}
 
-- **`ValidationError` をキャッチして `Error` として再スローする。** 構造化された詳細情報が失われ、クライアントには内容不明の 500 エラーが返されます。
-- **メソッド本体内で手動でバリデーションを行う。** 事前コンパイル済みバリデーターのパフォーマンス上の利点が失われ、スキーマが重複します。`@Validate` または `@Contract` を使用してください。
-- **バリデーションエラーを正常系の値として返す。** `errors` 配列を含む 200 レスポンスを返すと、クライアントは HTTP ステータスとボディの両方を確認しなければならなくなります。エラーをスローし、フレームワークに失敗を通知させてください。
+- **`ValidationError` をキャッチして `Error` として再スローする。** 構造化された詳細情報が失われ、クライアントには内容不明な 500 エラーが返されます。
+- **メソッド本体内で手動でバリデーションを行う。** 事前コンパイル済みバリデータのパフォーマンス上の利点が失われ、スキーマも重複します。`@Validate` または `@Contract` を使用してください。
+- **バリデーションエラーを正常値として返す。** `errors` 配列を含む 200 レスポンスを返すと、クライアントは HTTP ステータスとボディの両方を確認しなければならなくなります。エラーをスローし、失敗の通知はフレームワークに任せてください。
 
 → [バリデーションの概要](./overview.md) に戻る。
 
 ## 拒否された HTTP アップロード {#rejected-http-uploads}
 
-ネイティブ Node HTTP トランスポートは、宣言された長さまたはストリームされたボディが `maxRequestSize` を超えた場合、サービスを呼び出す前に相関付けられた `413` を返します。その際、残りの入力はチャンクを保持せずに破棄されます。拒否応答を送信した直後にソケットを閉じると、送信中のアップロードがリセットされ、クライアントが HTTP レスポンスではなく `EPIPE` や `ECONNRESET` を受け取る可能性があります。そのため、トランスポートは要求されたクローズを実行する前に、レスポンスとリクエストの双方向の完了を待機します。
+ネイティブ Node HTTP トランスポートは、宣言された長さまたはストリーミングされたボディのいずれかが `maxRequestSize` を超えた場合、サービスを呼び出す前に相関付けられた `413` を返します。その際、チャンクを保持することなく残りの入力を破棄します。拒否レスポンスを送信した直後にソケットを閉じると、送信中のアップロードがリセットされ、クライアントが HTTP 結果の代わりに `EPIPE` または `ECONNRESET` を受け取る可能性があります。そのため、トランスポートは要求されたクローズを行う前にレスポンス方向とリクエスト方向の両方が完了するまで待機します。
 
-拒否されたアップロードも引き続き `requestTimeout` によって制限されます。通常のリクエスト実行でこのタイムアウトが明示的に無効化されている場合でも、デフォルトの 30 秒が拒否されたボディの破棄処理の上限として適用されます。アップロードを完了しないクライアントが、拒否されたリクエストを無期限に維持し続けることはできません。アドミッション制限とサービスのバリデーションはそれぞれ独立しています。
+拒否されたアップロードは引き続き `requestTimeout` によって制限されます。通常のリクエスト実行でこのタイムアウトが明示的に無効化されている場合でも、デフォルトの 30 秒が拒否されたボディの破棄処理の上限として適用されます。アップロードを完了しないクライアントが、拒否されたリクエストを無期限に維持し続けることはできません。アドミッション制限とサービスバリデーションは引き続き独立して動作します。

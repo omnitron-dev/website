@@ -3,17 +3,25 @@ sidebar_position: 8
 id: "vi/frontend/netron/multi-backend"
 slug: "/vi/docs/frontend/netron/multi-backend"
 title: "Đa backend"
-description: "Một frontend, nhiều máy chủ Netron — định tuyến, hook và component."
+description: "Một frontend, nhiều máy chủ Netron — định tuyến, hooks, components."
 locale: "vi"
 canonicalId: "frontend/netron/multi-backend"
-canonicalSha256: "bac53ce269ea8dc1"
+canonicalSha256: "c4bcf2ed3f196b59"
 ---
 
 # Đa backend {#multi-backend}
 
-Khi ứng dụng giao tiếp với nhiều backend Netron — thường gặp trong kiến trúc phân nhánh (fan-out) — hãy khởi tạo một client cho tất cả chúng và truyền vào `MultiBackendProvider`.
+Khi ứng dụng giao tiếp với nhiều Netron backend — phổ biến trong kiến trúc
+fan-out — hãy tạo một client cho tất cả chúng và truyền
+nó vào `MultiBackendProvider`.
 
-Có hai điểm quan trọng xuất phát từ cấu trúc của client đó mà bạn nên nắm rõ trước khi xem các ví dụ. Các backend nằm sau **một `baseUrl` duy nhất, được phân tách theo đường dẫn (path)** — tức là một gateway có `/auth`, `/media`, `/streams` bên dưới nó, chứ không phải mỗi hostname một client. Và provider không tự tạo client: nó nhận một client do bạn tạo sẵn, đó là lý do cùng một client đó có thể được dùng bên ngoài React (trong worker, lượt render SSR, hoặc bài kiểm thử) mà không cần cấu hình lần thứ hai.
+Có hai điểm xuất phát từ cấu trúc của client đó mà bạn nên
+biết trước khi xem các ví dụ. Các backend nằm sau **một
+`baseUrl` duy nhất, được phân tách theo đường dẫn** — chẳng hạn một gateway với `/auth`,
+`/media`, `/streams` bên dưới, chứ không phải mỗi hostname một client. Và
+provider không tự tạo client: nó nhận một client do bạn tạo,
+đó là lý do cùng một client có thể được dùng bên ngoài React (trong worker,
+lần chạy SSR, hoặc bài kiểm thử) mà không cần cấu hình thứ hai.
 
 ## Thiết lập {#setup}
 
@@ -58,11 +66,15 @@ function App({ workspaceRevision }: { workspaceRevision: string }) {
 }
 ```
 
-Một pattern dạng chuỗi sẽ khớp theo **tiền tố (prefix)**, không phải dạng glob — xem [Các mẫu định tuyến](#routing-patterns). Một lời gọi không khớp với bất kỳ quy tắc nào sẽ đi tới `defaultBackend`; nó không ném ra lỗi.
+Một chuỗi mẫu khớp theo **tiền tố**, không phải dạng glob — xem
+[Các mẫu định tuyến](#routing-patterns). Một lời gọi không khớp
+với quy tắc nào sẽ đi đến `defaultBackend`; nó không ném lỗi.
 
 ## Backend mặc định {#default-backend}
 
-`defaultBackend` là nơi tiếp nhận mọi lời gọi chưa được định tuyến, và trên thực tế nó là bắt buộc — nếu thiếu nó, backend đầu tiên trong cấu hình sẽ được sử dụng, khiến cơ chế dự phòng phụ thuộc vào thứ tự key.
+`defaultBackend` là nơi tiếp nhận mọi thứ chưa được định tuyến, và nó
+bắt buộc trên thực tế — nếu thiếu, backend đầu tiên trong
+cấu hình sẽ được sử dụng, khiến cơ chế dự phòng phụ thuộc vào thứ tự khóa.
 
 ```tsx
 const client = createMultiBackendClient({
@@ -76,9 +88,10 @@ const client = createMultiBackendClient({
 });
 ```
 
-Mọi thứ không khớp sẽ định tuyến tới `defaultBackend`. Điều này hữu ích khi hầu hết các service nằm trên một backend chính và chỉ một số ít được tách riêng ra.
+Mọi thứ không khớp quy tắc sẽ được định tuyến đến `defaultBackend`. Hữu ích khi
+phần lớn các dịch vụ nằm trên một backend và chỉ một vài dịch vụ được tách riêng.
 
-## Hook service theo từng backend {#per-backend-service-hooks}
+## Các hook dịch vụ theo từng backend {#per-backend-service-hooks}
 
 ```tsx
 import { useBackendService } from '@omnitron-dev/netron-react';
@@ -96,41 +109,59 @@ function MediaPreview({ id }: { id: string }) {
 }
 ```
 
-`useBackendService(backend, service)` trỏ tường minh tới một backend cụ thể; cơ chế khớp pattern của router sẽ được bỏ qua. Khi truyền `autoConnect: true` vào `useBackend` hoặc `useBackendService`, quá trình tự động kết nối sẽ dừng lại nếu backend đó đã ghi nhận lỗi từ chối kết nối (`backendState?.error`), giúp ngăn vòng lặp kết nối lại vô hạn; hãy gọi tường minh `connect()` để thử lại sau khi bị từ chối.
+`useBackendService(backend, service)` trỏ tường minh đến một
+backend; cơ chế khớp mẫu của router sẽ bị bỏ qua. Khi `autoConnect: true` được
+truyền vào `useBackend` hoặc `useBackendService`, quá trình tự động kết nối sẽ dừng nếu
+backend đó đã ghi nhận lỗi từ chối kết nối (`backendState?.error`),
+giúp ngăn vòng lặp kết nối lại vô hạn; hãy gọi tường minh `connect()` để thử lại sau khi bị
+từ chối.
 
-## `useService` có định tuyến {#routed-useservice}
+## `useService` được định tuyến {#routed-useservice}
 
-Khi sử dụng dạng có định tuyến, router sẽ tự phân giải backend dựa trên tên service:
+`useService` nhắm đến ngữ cảnh `<NetronProvider>` đơn backend — gọi nó
+bên trong `<MultiBackendProvider>` sẽ thất bại vì `MultiBackendQueryEngine` không
+cung cấp `invoke()`. Bên trong `<MultiBackendProvider>`, hãy dùng
+`useBackendService(backend, service)` (hoặc `useBackendQuery` /
+`useBackendMutation`) khi nhắm tới một backend cụ thể, hoặc lấy một
+service proxy được giải quyết bởi router từ `useMultiBackend().client.service<T>(name)`
+rồi truyền lời gọi của nó vào `useQuery` / `useMutation`:
 
 ```tsx
-import { useService } from '@omnitron-dev/netron-react';
+import { useMultiBackend, useQuery } from '@omnitron-dev/netron-react';
 
 function UserCard({ userId }: { userId: string }) {
   // Router sees 'users' → matches the 'users' prefix → 'auth' backend
-  const users = useService<UserService>('users');
-  const { data } = users.getUser.useQuery([userId]);
+  const { client } = useMultiBackend();
+  const users = client.service<UserService>('users');
+  const { data } = useQuery({
+    queryKey: ['users', 'getUser', userId],
+    queryFn: () => users.getUser(userId),
+  });
 }
 ```
 
-Dạng dựa trên router này được khuyến nghị sử dụng — các component không cần biết service đang nằm trên backend nào; cấu hình định tuyến chính là giao ước (contract).
+Định tuyến thông qua `client.service<T>()` giữ cho các component tách biệt khỏi tên
+backend — cấu hình định tuyến vẫn là giao ước chung.
 
-## Hook theo từng backend {#per-backend-hooks}
+## Các hook theo từng backend {#per-backend-hooks}
 
 | Hook | Mục đích |
 | ---- | ------- |
-| `useBackend(name)` | Lấy backend client đã được định kiểu theo tên |
+| `useBackend(name)` | Lấy backend client đã định kiểu theo tên |
 | `useBackendConnectionState(name)` | Trạng thái kết nối của từng backend |
-| `useBackendService(backend, service)` | Service đã được định kiểu từ một backend cụ thể |
-| `useBackendQuery(backend, query)` | Thực hiện query tới một backend cụ thể |
-| `useBackendMutation(backend, mutation)` | Thực hiện mutation tới một backend cụ thể |
-| `useAllBackendsConnected()` | Trả về true khi và chỉ khi tất cả các backend đã kết nối |
-| `useAnyBackendConnected()` | Trả về true khi và chỉ khi có ít nhất một backend đã kết nối |
-| `useMultiBackendContext()` / `useMultiBackend()` | Toàn bộ giá trị context (nâng cao; `useMultiBackend` là bí danh; các biến thể an toàn có thể trả về null là `useMultiBackendContextSafe` / `useMultiBackendConnectionStateSafe` và các context thô `MultiBackendContext` / `MultiBackendConnectionContext` cũng được export) |
+| `useBackendService(backend, service)` | Dịch vụ đã định kiểu từ một backend cụ thể |
+| `useBackendQuery(backend, query)` | Truy vấn đến một backend cụ thể |
+| `useBackendMutation(backend, mutation)` | Mutation đến một backend cụ thể |
+| `useAllBackendsConnected()` | Trả về `true` khi và chỉ khi tất cả các backend đã kết nối |
+| `useAnyBackendConnected()` | Trả về `true` khi và chỉ khi có ít nhất một backend đã kết nối |
+| `useMultiBackendContext()` / `useMultiBackend()` | Toàn bộ giá trị context (nâng cao; `useMultiBackend` là bí danh; các biến thể an toàn có thể trả về null `useMultiBackendContextSafe` / `useMultiBackendConnectionStateSafe` và các context thô `MultiBackendContext` / `MultiBackendConnectionContext` cũng được export) |
 | `useMultiBackendConnectionState()` | Trạng thái kết nối của tất cả các backend |
 
-(`@omnitron-dev/netron-react/hooks` cũng export các bí danh hook ngữ cảnh mặc định: `useQueryDefault`, `useQueriesDefault`, `useInfiniteQueryDefault`, `useMutationDefault`, `useSubscriptionDefault`, và `useServiceDefault`.)
+(`@omnitron-dev/netron-react/hooks` cũng export các bí danh hook dùng ngữ cảnh mặc định
+`useQueryDefault`, `useQueriesDefault`, `useInfiniteQueryDefault`,
+`useMutationDefault`, `useSubscriptionDefault` và `useServiceDefault`.)
 
-## Render nhận biết trạng thái kết nối {#connection-aware-rendering}
+## Kết xuất nhận biết trạng thái kết nối {#connection-aware-rendering}
 
 ```tsx
 import {
@@ -159,11 +190,12 @@ function Operations() {
 }
 ```
 
-Dùng `RequireAllBackends` hoặc `RequireAnyBackend` để kiểm tra mọi backend trong provider. Với một tập con có tên cụ thể, hãy truyền `backends` và `requireAll` vào `MultiBackendConnectionAware`. Các component con của nó sẽ render ngay khi điều kiện đã chọn được thỏa mãn nếu bạn cung cấp fallback cho trạng thái mất kết nối.
+Dùng `RequireAllBackends` hoặc `RequireAnyBackend` để kiểm tra mọi backend trong provider. Với một tập con có tên cụ thể, hãy truyền `backends` và `requireAll` vào `MultiBackendConnectionAware`. Các phần tử con của nó chỉ kết xuất khi điều kiện được chọn thỏa mãn nếu bạn cung cấp fallback cho trạng thái mất kết nối.
 
 ## Xác thực theo từng backend {#per-backend-auth}
 
-Thuộc tính `auth` của một backend nhận một `AuthenticationClient` bạn đã tạo sẵn, hoặc một `AuthOptions` để client tự khởi tạo:
+Thuộc tính `auth` của một backend nhận vào một `AuthenticationClient` bạn đã
+tạo sẵn, hoặc `AuthOptions` để client tự tạo:
 
 ```tsx
 import { AuthenticationClient, createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -180,41 +212,82 @@ const client = createMultiBackendClient({
 });
 ```
 
-Bỏ qua `auth` là cách để một backend hoạt động không cần xác thực; không có tùy chọn `auth: false`.
+Bỏ qua `auth` là cách để một backend hoạt động không cần xác thực; không
+có tùy chọn `auth: false`.
 
-Chỉ dùng chung một `AuthenticationClient` giữa các backend khi chúng chấp nhận cùng một thông tin xác thực. Hãy gán các client riêng biệt cho các danh tính khác nhau. Ví dụ trên lưu token trong bộ nhớ. Hãy dùng adapter `LocalTokenStorage` tường minh khi ứng dụng cần lưu trữ bền vững trên trình duyệt.
+Chỉ dùng chung một `AuthenticationClient` giữa các backend khi chúng chấp nhận cùng thông tin xác thực. Gán các client riêng biệt cho các danh tính riêng biệt. Ví dụ giữ token trong bộ nhớ. Hãy dùng adapter `LocalTokenStorage` tường minh khi ứng dụng cần lưu trữ bền vững trên trình duyệt.
 
-## Kiểm tra tình trạng {#health-checks}
+## Kiểm tra sức khỏe {#health-checks}
 
-`BackendPool` — tầng bên dưới client — có thể thăm dò định kỳ (poll) các backend của nó: `enableHealthChecks` (mặc định tắt) và `healthCheckInterval` (30 giây). Giá trị mà tính năng này mang lại là **khả năng quan sát (observability), chứ không phải tự động chuyển hướng**.
+`BackendPool` — lớp nằm dưới client — có thể thăm dò định kỳ các
+backend của nó: `enableHealthChecks` (mặc định tắt) và
+`healthCheckInterval` (30 giây). Giá trị mà tính năng này mang lại là **khả năng quan sát,
+chứ không phải chuyển đổi lưu lượng**.
 
-Không có thành phần nào bên trong thư viện đọc cờ kết quả đó: `invoke(backend, service, method)` nhận tên backend trực tiếp từ bên gọi, vì vậy không có quyết định định tuyến nào bị thay đổi bởi kết quả kiểm tra tình trạng. Nơi duy nhất tiêu thụ thông tin này là các hàm công khai `getHealthyBackends()` / `getUnhealthyBackends()` — hữu ích để hiển thị chỉ báo trạng thái, và là điểm để bạn tự xây dựng cơ chế chuyển đổi dự phòng (failover).
+Không có thành phần nào bên trong thư viện đọc cờ kết quả đó:
+`invoke(backend, service, method)` nhận tên backend từ
+bên gọi, nên không có quyết định định tuyến nào thay đổi theo
+kết quả kiểm tra sức khỏe. Nơi tiêu thụ duy nhất là các hàm công khai
+`getHealthyBackends()` / `getUnhealthyBackends()` — hữu ích để hiển thị
+chỉ báo trạng thái, và là nơi để bạn tự xây dựng cơ chế failover.
 
-Do đó, không có bảng ánh xạ `failover`, không có chính sách `onUnhealthy` và không có hàng đợi request. Một lời gọi tới backend đang ngừng hoạt động sẽ thất bại như mọi lời gọi thông thường khác.
+Vì vậy không có bảng ánh xạ `failover`, không có chính sách `onUnhealthy` và không có
+hàng đợi yêu cầu. Một lời gọi đến backend đang ngừng hoạt động sẽ thất bại như mọi
+lời gọi khác.
 
-### Rút tải một backend được chỉ định {#draining-a-named-backend}
+### Rút lưu lượng khỏi một backend theo tên {#draining-a-named-backend}
 
-Để tạm dừng các lời gọi RPC mới tới một backend cụ thể trong thời gian bảo trì hoặc ngừng sử dụng mà vẫn cho phép các lời gọi đang xử lý hoàn tất, hãy khởi tạo nó với `draining: true` hoặc gọi `client.setBackendDraining('core', true)` và kiểm tra `client.getBackendStatus('core')` (`BackendAdmission`: `{ draining, inFlight }`):
+Để tạm dừng các RPC mới tới một backend cụ thể trong lúc bảo trì hoặc ngừng phục vụ trong khi vẫn
+cho phép các lời gọi đang chạy hoàn tất, hãy khởi tạo nó với `draining: true` hoặc gọi
+`client.setBackendDraining('core', true)` và kiểm tra
+`client.getBackendStatus('core')` (`BackendAdmission`: `{ draining, inFlight }`):
 
-- Các lời gọi mới (kể cả thông qua các service proxy đã lấy trước đó) sẽ bị từ chối ngay lập tức với `TitanError` (`ErrorCode.SERVICE_UNAVAILABLE`, `details: { draining: true }`), các lần thử lại HTTP auth/mạng sẽ dừng lại, và backend bị loại khỏi `getHealthyBackends()` cũng như `ServiceRouter.isBackendAvailable()`.
-- Các service đã chỉ định tên **không bao giờ** bị định tuyến lại sang một backend khác.
-- `removeBackend` và `updateBackend` sẽ loại bỏ mục pool trước đó ngay lập tức trước khi chờ `destroy()` để các proxy đang được giữ không thể mở lại trên một backend thay thế có cùng tên (`updateBackend` vẫn giữ nguyên trạng thái `draining` trừ khi `config.draining` được truyền vào).
+- Các lời gọi mới (bao gồm cả thông qua các service proxy đã lấy trước đó) sẽ từ chối
+  ngay lập tức với `TitanError` (`ErrorCode.SERVICE_UNAVAILABLE`,
+  `details: { draining: true }`), việc thử lại HTTP auth/mạng sẽ dừng lại, và
+  backend bị loại khỏi `getHealthyBackends()` và
+  `ServiceRouter.isBackendAvailable()`.
+- Các dịch vụ đã định danh **không bao giờ** được định tuyến lại sang backend khác.
+- `BackendPool.removeBackend` và `BackendPool.updateBackend` rút mục pool trước đó
+  ngay lập tức trước khi chờ `destroy()` để các proxy đang được giữ không thể mở lại trên một
+  backend thay thế có cùng tên (`updateBackend` giữ nguyên `draining`
+  trừ khi `config.draining` được truyền vào).
 
-### WebSocket subscription bên trong `MultiBackendProvider` {#multi-backend-subscriptions}
+### Các WebSocket subscription dưới `MultiBackendProvider` {#multi-backend-subscriptions}
 
-Khi sử dụng [`useSubscription`](./react.md#usesubscription--live-data) bên trong `MultiBackendProvider`, hãy truyền `backend: '<ws-backend-name>'` trỏ tới một backend có bật WebSocket (bắt buộc khi dùng dưới `MultiBackendProvider`, và bị cấm dưới `NetronProvider` đơn backend). Nếu backend đó khởi tạo lười (lazy), subscription sẽ tự động gắn vào ở lần `connect` đầu tiên của nó.
+Khi sử dụng [`useSubscription`](./react.md#usesubscription--live-data) bên trong
+`MultiBackendProvider`, hãy truyền `backend: '<ws-backend-name>'` trỏ đến một
+backend có bật WebSocket (bắt buộc dưới `MultiBackendProvider`, và bị cấm
+dưới `NetronProvider` đơn backend). Nếu backend đó khởi tạo lười (lazy),
+subscription sẽ tự động gắn vào ở lần `connect` đầu tiên của nó.
 
-:::note{title="Cùng một tùy chọn nhưng mang ý nghĩa khác trên server"}
-Đa backend của `@omnitron-dev/titan` có thực hiện định tuyến dựa trên tình trạng — nó bỏ qua các backend bị đánh dấu là không khỏe mạnh (unhealthy) và có cơ chế ngắt mạch (circuit breaker). Cùng một tên tùy chọn, hai gói trong cùng monorepo, và gói phía trình duyệt là nơi tùy chọn này không đưa ra quyết định định tuyến nào cả.
+:::note{title="Cùng một tùy chọn nhưng có ý nghĩa khác trên máy chủ"}
+Multi-backend của `@omnitron-dev/titan` thực sự định tuyến dựa trên trạng thái sức khỏe — nó
+bỏ qua các backend được đánh dấu là không khỏe mạnh và có circuit breaker. Cùng một
+tên tùy chọn, hai gói trong cùng monorepo, và gói chạy trên trình duyệt
+là nơi tùy chọn đó không tự quyết định điều gì.
 :::
 
-## Cache dùng chung {#shared-cache}
+## Bộ nhớ đệm dùng chung {#shared-cache}
 
-Query engine của provider sở hữu một `QueryCache` duy nhất dùng chung cho mọi backend, bị giới hạn bởi `cacheOptions` (`MultiBackendQueryEngineConfig`, mở rộng từ `QueryLimits` với `maxConcurrent` mặc định là `16` và `maxQueued` mặc định là `256`). Các cache key dùng để phân biệt các mục dữ liệu — hãy mã hóa tên backend vào trong key (ví dụ: `['auth', 'users', 'getUser', 'u_42']`) khi cùng một tên service tồn tại trên nhiều backend.
+Query engine của provider sở hữu một `QueryCache` duy nhất dùng chung
+trên mọi backend, được giới hạn bởi `cacheOptions`
+(`MultiBackendQueryEngineConfig`, mở rộng `QueryLimits` với `maxConcurrent`
+mặc định là `16` và `maxQueued` mặc định là `256`). Khóa cache phân biệt các mục —
+hãy mã hóa tên backend vào khóa (ví dụ `['auth', 'users', 'getUser', 'u_42']`)
+khi cùng một tên dịch vụ tồn tại trên nhiều backend.
 
-`MultiBackendProvider` đăng ký lắng nghe `client.onQueryScopeChange` (theo dõi các thực thể `AuthenticationClient` đã cấu hình và các thay đổi cấu hình backend), đồng thời cũng chấp nhận một prop tường minh `cacheScope?: string | number` cho các ranh giới ở cấp ứng dụng (chẳng hạn như tenant, tổ chức hoặc phiên bản phân quyền — tuyệt đối không truyền token). Khi phạm vi xác thực (auth scope) hoặc `cacheScope` thay đổi, provider sẽ dựng một `MultiBackendQueryEngine` mới mà không ngắt hay mở lại các kết nối tầng vận chuyển (`pendingConnections` và quyền sở hữu transport vẫn gắn chặt với `client`).
+`MultiBackendProvider` đăng ký lắng nghe `client.onQueryScopeChange` (theo dõi
+các thể hiện `AuthenticationClient` đã cấu hình và các thay đổi cấu hình backend) và cũng
+chấp nhận prop `cacheScope?: string | number` tường minh cho các ranh giới cấp ứng dụng
+(như tenant, tổ chức hoặc phiên bản quyền — tuyệt đối không truyền
+token). Khi phạm vi xác thực hoặc `cacheScope` thay đổi, provider sẽ tạo
+một `MultiBackendQueryEngine` mới mà không ngắt kết nối hay mở lại các kết nối
+transport (`pendingConnections` và quyền sở hữu transport vẫn gắn chặt với
+`client`).
 
-Hủy hiệu lực (invalidation) liên backend — client được bắc cầu sẽ hủy hiệu lực trên cache dùng chung:
+Hủy hiệu lực cache liên backend — client được bắc cầu sẽ hủy hiệu lực trên
+bộ nhớ đệm dùng chung:
 
 ```tsx
 import { useNetronClient } from '@omnitron-dev/netron-react';
@@ -231,7 +304,7 @@ function CacheManager() {
 
 ## Backend pool (không dùng React) {#backend-pool-no-react}
 
-Dành cho JS thuần / web worker / SSR:
+Dành cho vanilla JS / web workers / SSR:
 
 ```typescript
 import { createMultiBackendClient } from '@omnitron-dev/netron-browser';
@@ -265,25 +338,47 @@ const users = client.service<UserService>('users');
 const user = await users.getUser('u_42');   // routed to 'auth'
 ```
 
-Để truy cập một backend theo tên thay vì qua định tuyến, `client.backend('media')` sẽ trả về `BackendClient` của nó. Việc import `createMultiBackendClient` / `MultiBackendClient` từ `@omnitron-dev/netron-browser/client/multi-backend` (hoặc `BackendClient` từ `@omnitron-dev/netron-browser/client/backend`) sẽ trì hoãn việc nạp tầng vận chuyển (transport) để chỉ module HTTP hoặc WebSocket client đã cấu hình mới được import động ở lần gọi `connect()` / `invoke()` đầu tiên, chia sẻ quá trình khởi tạo đồng thời và hủy bỏ các lượt import đang chờ (`DOMException('Backend disconnected', 'AbortError')`) nếu `disconnect()` hoặc `destroy()` chạy trước. Danh tính của constructor được bảo toàn đồng nhất giữa các điểm truy cập gốc, `/client`, `/client/backend`, và `/client/multi-backend`. `BackendPool` — tầng bên dưới — chỉ đóng vai trò là bộ đăng ký (registry): `get(name)`, `connect(name)`, `connectAll()`, và không tự thực hiện định tuyến.
+Để truy cập một backend theo tên thay vì theo định tuyến, `client.backend('media')`
+trả về `BackendClient` của nó. Việc import `createMultiBackendClient` /
+`MultiBackendClient` từ `@omnitron-dev/netron-browser/client/multi-backend`
+(hoặc `BackendClient` từ `@omnitron-dev/netron-browser/client/backend`) sẽ trì hoãn
+việc nạp transport để chỉ module HTTP hoặc WebSocket client đã cấu hình mới được
+import động ở lần `connect()` / `invoke()` đầu tiên, dùng chung quá trình khởi tạo
+đồng thời và hủy các import đang chờ (`DOMException('Backend disconnected', 'AbortError')`)
+nếu `disconnect()` hoặc `destroy()` chạy trước. Danh tính constructor được bảo toàn
+giữa root, `/client`, `/client/backend` và `/client/multi-backend`.
+`BackendPool` — lớp nằm bên dưới — chỉ đóng vai trò thanh ghi: `get(name)`,
+`connect(name)`, `connectAll()`, và không tự có cơ chế định tuyến riêng.
 
-`MultiBackendProvider` sử dụng chính client này — logic định tuyến nằm trong client, còn provider bổ sung phần kết nối subscription cho React. Sự tách biệt đó là lý do tại sao đoạn client ở trên hoạt động nguyên vẹn không cần sửa đổi trong worker hay trong lượt render SSR.
+`MultiBackendProvider` nhận chính client này — logic định tuyến
+nằm ở client, còn provider chỉ bổ sung lớp kết nối subscription cho React.
+Sự tách biệt đó là lý do client ở trên hoạt động nguyên vẹn trong
+worker hoặc lần chạy SSR.
 
 ## Các mẫu định tuyến {#routing-patterns}
 
-Không phải glob. Một pattern dạng chuỗi khớp theo **tiền tố** (hoặc khớp chính xác); bất kỳ quy tắc nào phức tạp hơn đều dùng `RegExp`. Các pattern được thử theo đúng thứ tự mảng và mẫu khớp đầu tiên sẽ thắng — độ dài chuỗi không có vai trò gì.
+Không phải glob. Một chuỗi mẫu khớp theo **tiền tố** (hoặc khớp chính xác);
+mọi thứ biểu đạt phức tạp hơn thì dùng `RegExp`. Các mẫu được thử theo
+thứ tự mảng và mẫu khớp đầu tiên sẽ thắng — độ dài không đóng vai trò gì.
 
-| Pattern | Khớp với | Không khớp với |
+| Mẫu | Khớp với | Không khớp |
 | ------- | ------- | -------------- |
 | `'users'` | `users`, `users.admin`, `usersLegacy` | `adminUsers` |
 | `/^admin\./` | `admin.settings`, `admin.audit` | `superadmin.x` |
 | `'OmnitronDaemon'` | chính xác tên đó, và bất kỳ tên nào bắt đầu bằng nó | — |
 
-`'users.*'`, `'*.public'` và `'**'` ở đây chỉ là các chuỗi thông thường: ký tự `*` không có ý nghĩa đặc biệt nào, nên `'users.*'` chỉ khớp với một service có tên thực sự là `users.*…`. Để xử lý cho "mọi trường hợp còn lại", hãy thiết lập `defaultBackend` — đó là lựa chọn dự phòng, và nó được áp dụng bất cứ khi nào không có ánh xạ tường minh và không có pattern nào khớp.
+`'users.*'`, `'*.public'` và `'**'` ở đây chỉ là các chuỗi thông thường:
+`*` không mang ý nghĩa đặc biệt, nên `'users.*'` chỉ khớp với dịch vụ
+có tên theo đúng nghĩa đen là `users.*…`. Để xử lý "mọi thứ còn lại", hãy đặt
+`defaultBackend` — đó là phương án dự phòng, và nó được áp dụng bất cứ khi nào
+không có ánh xạ tường minh hay mẫu nào khớp.
 
-Thứ tự phân giải: `routing.services` (khớp chính xác, ưu tiên cao nhất) → `routing.patterns` (theo thứ tự) → `defaultBackend`.
+Thứ tự phân giải: `routing.services` (khớp chính xác, thắng tuyệt đối) →
+`routing.patterns` (theo thứ tự) → `defaultBackend`.
 
-Không có dạng hàm (function): `routing` nhận `services` và `patterns`, và một `RegExp` pattern là lối thoát cho bất kỳ quy tắc nào mà so khớp tiền tố không thể diễn đạt được.
+Không có dạng hàm: `routing` nhận `services` và
+`patterns`, và mẫu `RegExp` là lối thoát cho bất kỳ
+trường hợp nào mà tiền tố không thể diễn đạt.
 
 ```typescript
 routing: {
@@ -297,7 +392,11 @@ defaultBackend: 'default',
 
 ## Tích hợp Prism {#prism-integration}
 
-`@omnitron-dev/prism/netron` tái xuất (re-export) `MultiBackendProvider` trực tiếp từ `@omnitron-dev/netron-react` (cùng với `createMultiBackendClient`, `useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`, `QueryLimits` và các hook Netron) thành một bề mặt import duy nhất bên cạnh các component UI và auth-guard của Prism:
+`@omnitron-dev/prism/netron` re-export trực tiếp `MultiBackendProvider` từ
+`@omnitron-dev/netron-react` (cùng với `createMultiBackendClient`,
+`useNetronSensitiveQuery`, `SensitiveQueryOptions`, `QueryCapacityError`,
+`QueryLimits` và các hook Netron) như một bề mặt import thống nhất bên cạnh
+các component UI và bảo vệ xác thực của Prism:
 
 ```tsx
 import { createMultiBackendClient, MultiBackendProvider }
@@ -317,27 +416,41 @@ const client = createMultiBackendClient({
 </MultiBackendProvider>
 ```
 
-Đây là một tái xuất chuyển tiếp (pass-through re-export) với hành vi giống hệt `MultiBackendProvider` của `@omnitron-dev/netron-react` — hãy mount `<PrismProvider>` riêng để dùng các thiết lập và giao diện (theme) của Prism.
+Đây là một re-export chuyển tiếp với hành vi giống hệt
+`MultiBackendProvider` của `@omnitron-dev/netron-react` — hãy mount riêng `<PrismProvider>`
+cho phần theme và cài đặt của Prism.
 
 ## Thực hành tốt nhất {#best-practices}
 
-- **Một `MultiBackendProvider` cho mỗi ứng dụng**, được mount ở gốc (root).
-- **Cấu hình định tuyến là giao ước.** Các component không nên biết chúng đang gọi vào backend nào.
-- **Phân chia ranh giới backend theo các mối quan tâm logic.** Đừng tách tùy tiện; chỉ tách khi khả năng mở rộng (scaling) / quyền sở hữu / vòng đời thực sự khác nhau.
-- **Dùng chung `AuthenticationClient`** giữa các backend trong kiến trúc fan-out.
-- **Dùng `RequireBackendConnection`** cho các route cần một backend cụ thể phải hoạt động — trải nghiệm thất bại sớm (fail-fast UX) tốt hơn trạng thái tải mơ hồ.
-- **Xử lý tình huống backend bị sập tại nơi bạn có thể hành động.** Client không tự định tuyến lại khỏi một backend không khỏe mạnh, vì vậy một component bắt buộc phải tiếp tục hoạt động khi backend đó mất kết nối cần có phương án dự phòng riêng.
+- **Một `MultiBackendProvider` cho mỗi ứng dụng**, mount tại gốc ứng dụng.
+- **Cấu hình định tuyến là giao ước chung.** Các component không nên
+  biết chúng đang gọi tới backend nào.
+- **Khớp ranh giới backend với các mối quan tâm logic.** Không chia tách
+  tùy tiện; chỉ tách khi nhu cầu mở rộng / quyền sở hữu / vòng đời
+  thực sự khác nhau.
+- **Dùng chung `AuthenticationClient`** giữa các backend trong kiến trúc
+  fan-out.
+- **Dùng `RequireBackendConnection`** cho các route cần một backend cụ thể
+  hoạt động — UX báo lỗi sớm tốt hơn trạng thái tải mơ hồ.
+- **Xử lý việc một backend ngừng hoạt động ở nơi bạn có thể hành động.** Client
+  không tự định tuyến lại sang nơi khác khi backend không khỏe mạnh, nên một
+  component bắt buộc phải trụ vững khi một backend mất kết nối cần có phương án
+  dự phòng riêng.
 
-## Phản mẫu cần tránh {#anti-patterns}
+## Các phản mẫu {#anti-patterns}
 
-- **Mỗi route một `MultiBackendProvider`.** Làm mất khả năng chia sẻ kết nối và cache; phải kết nối lại sau mỗi lần chuyển route.
-- **Mỗi backend một `AuthenticationClient`** trong kiến trúc fan-out. Tạo ra nhiều thực thể, token lệch nhau, và việc đăng xuất không lan truyền được.
-- **Viết một pattern bao quát tất cả (catch-all).** Không có cú pháp glob để viết mẫu đó, và `defaultBackend` vốn đã là cơ chế dự phòng rồi.
-- **Ghi cứng (hard-code) tên backend trong component.** Hãy dùng `useService` (có định tuyến) để component luôn độc lập với tầng vận chuyển.
+- **Đặt `MultiBackendProvider` theo từng route.** Làm mất khả năng dùng chung
+  kết nối và cache; gây kết nối lại ở mỗi lần chuyển route.
+- **Mỗi backend một `AuthenticationClient`** trong kiến trúc fan-out.
+  Tạo ra nhiều thể hiện, token không khớp nhau, và thao tác đăng xuất không
+  lan truyền.
+- **Dùng mẫu gom tất cả (catch-all).** Không có cú pháp glob để viết mẫu đó,
+  và `defaultBackend` vốn đã là phương án dự phòng.
+- **Gọi `useService` bên trong `MultiBackendProvider` hoặc gắn cứng tên backend khắp các component.** `useService` chỉ dành cho `<NetronProvider>` đơn backend; bên trong `<MultiBackendProvider>`, hãy định tuyến qua `useMultiBackend().client.service<T>(name)` hoặc gom tên backend vào các domain hook bọc `useBackendService`.
 
 ## Xem thêm {#see-also}
 
-- [netron-react](./react.md) — các thành phần tương đương cho đơn backend
-- [Trình quản lý xác thực](./auth.md) — chia sẻ xác thực giữa các backend
-- [Lưu trữ đệm (Caching)](./caching.md) — chia sẻ cache giữa các backend
-- [Tầng vận chuyển (Transports)](./transports.md) — cấu hình transport cho từng backend
+- [netron-react](./react.md) — các thành phần tương đương cho một backend
+- [Trình quản lý xác thực](./auth.md) — xác thực dùng chung giữa các backend
+- [Bộ nhớ đệm](./caching.md) — bộ nhớ đệm dùng chung giữa các backend
+- [Các transport](./transports.md) — transport cho từng backend

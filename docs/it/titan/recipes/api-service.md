@@ -3,17 +3,17 @@ sidebar_position: 2
 id: "it/titan/recipes/api-service"
 slug: "/it/docs/titan/recipes/api-service"
 title: "Stack di servizi API"
-description: "Componi l'infrastruttura API con confini espliciti per autenticazione, caching, health e strumentazione."
+description: "Componi un'infrastruttura API con confini espliciti per autenticazione, caching, health check e strumentazione."
 locale: "it"
 canonicalId: "titan/recipes/api-service"
-canonicalSha256: "c99eacfb70c5a8b5"
+canonicalSha256: "b357f04172e32e06"
 ---
 
 # Stack di servizi API {#api-service-stack}
 
 Questa ricetta compone i provider per un'applicazione API. L'importazione dei moduli
 non espone un server HTTP, non autorizza le richieste né strumenta ogni metodo.
-L'applicazione deve collegare questi provider ai propri percorsi di servizio e di trasporto.
+L'applicazione deve collegare questi provider ai propri servizi e percorsi di trasporto.
 
 ## Struttura {#shape}
 
@@ -21,10 +21,10 @@ L'applicazione deve collegare questi provider ai propri percorsi di servizio e d
 | --- | --- |
 | Autenticazione | Configura l'autenticazione Netron e l'autorizzazione dell'applicazione; `titan-auth` fornisce le primitive di verifica |
 | Database | Fornisci una connessione, uno schema e una policy di repository |
-| Cache | Inizia con una cache locale; la L2 condivisa richiede un `IL2CacheAdapter` |
-| Limiti di frequenza | Verifica una chiave derivata dall'identità verificata del chiamante; lo storage condiviso deve essere effettivamente connesso |
-| Health | Registra gli indicatori di dipendenza ed esponi esplicitamente eventuali route di probe HTTP |
-| Metriche | Registra le osservazioni dell'applicazione e scegli lo storage per la cronologia; l'output testuale opzionale è separato |
+| Cache | Inizia con una cache locale; una L2 condivisa richiede un `IL2CacheAdapter` |
+| Rate limit | Verifica una chiave derivata dall'identità verificata del chiamante; lo storage condiviso deve essere effettivamente connesso |
+| Health check | Registra gli indicatori delle dipendenze ed esponi esplicitamente eventuali route HTTP per i probe |
+| Metriche | Registra le osservazioni dell'applicazione e scegli lo storage per lo storico; l'eventuale output testuale è separato |
 
 ## Architettura {#architecture}
 
@@ -42,14 +42,16 @@ flowchart LR
   Probe[Application HTTP probe route] --> Health[HealthService indicators]
 ```
 
-L'applicazione implementa le frecce dalla gestione delle richieste al rate limiting,
-alla cache e alle metriche. Configura gli indicatori di health per le dipendenze richieste
-dalla policy di readiness; le importazioni dei moduli non registrano automaticamente ogni dipendenza.
+L'applicazione implementa i flussi dalla gestione delle richieste al rate limiting,
+alla cache e alle metriche. Configura gli indicatori di health check per le dipendenze
+richieste dalla policy di readiness; l'importazione dei moduli non registra automaticamente
+tutte le dipendenze.
 
 ## `AppModule` {#appmodule}
 
-Questa configurazione dei provider presuppone la disponibilità di PostgreSQL e Redis. Utilizza
-una cache e una cronologia delle metriche in memoria affinché il loro ciclo di vita sia esplicito.
+Questa configurazione dei provider presuppone la disponibilità di PostgreSQL e Redis.
+Utilizza una cache e uno storico delle metriche in memoria in modo che il loro ciclo
+di vita sia esplicito.
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -96,20 +98,22 @@ export class AppModule {}
 ```
 
 Valida la configurazione richiesta prima dell'avvio. Registra i provider di servizio
-dell'applicazione e configura l'[autenticazione Netron](../netron/authentication.md)
+dell'applicazione e configura la relativa [autenticazione Netron](../netron/authentication.md)
 prima di esporre un listener. Consulta [auth](../modules/auth.mdx) per la configurazione
-della verifica; importare questo modulo da solo non autentica le chiamate Netron.
+della verifica; la sola importazione di quel modulo non autentica le chiamate Netron.
 
-La factory di rate-limit utilizza il servizio Redis predefinito. Se non riesce a ottenere un
-client, la sua factory può ricorrere alla memoria come fallback, quindi verifica lo storage selezionato
-nell'applicazione in esecuzione. I nomi Redis non assegnano implicitamente client ad altri
-moduli. Aggiungi la persistenza delle metriche SQL utilizzando il [contratto dell'adapter di storage](../modules/metrics.mdx#storage-and-commit-boundaries).
+La factory di rate limiting utilizza il servizio Redis predefinito quando è configurato
+`storageType: 'redis'`. Se non è registrato alcun client Redis Titan predefinito, la
+factory genera un'eccezione (**non** effettua il fallback in memoria), quindi registra
+`TitanRedisModule` prima di usare il rate limiting su Redis. I nomi Redis non assegnano
+implicitamente client ad altri moduli. Aggiungi la persistenza SQL delle metriche
+utilizzando il [contratto dell'adapter di storage](../modules/metrics.mdx#storage-and-commit-boundaries).
 
 ## Un `@Service` tipico {#a-typical-service}
 
-Un servizio può creare questo reader una sola volta e invocarlo dopo l'autorizzazione e il rate
-limiting. Il chiamante fornisce la cache, il provider delle metriche e la lookup del repository;
-questo helper è codice applicativo, non un export di Titan.
+Un servizio può creare questo reader una sola volta e invocarlo dopo l'autorizzazione e
+il rate limiting. Il chiamante fornisce la cache, il provider delle metriche e la
+ricerca sul repository; questo helper è codice applicativo, non un export di Titan.
 
 ```typescript
 import { createCacheGetOrSet, type ICache } from '@omnitron-dev/titan-cache';
@@ -135,45 +139,46 @@ export function createCachedReader<T>(
 ```
 
 Per i risultati dipendenti dal tenant, includi il tenant verificato nella chiave e applica
-la policy di accesso del repository prima di restituire i dati. Non memorizzare nella cache un risultato sotto
-una chiave condivisa da chiamanti con visibilità diversa. Invalida le chiavi interessate dopo
-una scrittura riuscita. L'helper accorpa i caricamenti concorrenti solo all'interno di quella istanza
-dell'helper; non è una transazione distribuita né un registro di idempotenza.
+la policy di accesso del repository prima di restituire i dati. Non mettere in cache un
+risultato sotto una chiave condivisa da chiamanti con visibilità diversa. Invalida le
+chiavi interessate dopo una scrittura riuscita. L'helper accorpa i caricamenti concorrenti
+solo all'interno di quella specifica istanza; non è una transazione distribuita né un
+registro di idempotenza.
 
-`recordTyped` aggiorna il registry e accoda un campione nella cronologia. `@Metrics`, invece,
-richiede `attachMetricsService(instance, service)` e aggiorna solo il registry.
+`recordTyped` aggiorna il registry e accoda un campione nello storico. `@Metrics`
+richiede invece `attachMetricsService(instance, service)` e aggiorna solo il registry.
 Nessuno dei due percorsi viene installato automaticamente da `collection.rpc`.
 
-## Note sul collegamento cross-module {#cross-module-wiring-notes}
+## Note sul wiring tra moduli {#cross-module-wiring-notes}
 
-| Aspetto | Collegamento richiesto |
+| Aspetto | Wiring richiesto |
 | --- | --- |
-| Cache condivisa | Implementa/fornisci `IL2CacheAdapter`; un client `ioredis` grezzo non soddisfa il contratto dell'adapter di cache |
-| Health del database | Fornisci `execute`, `raw` o `query` tramite un adapter; un oggetto Kysely non può essere passato direttamente |
-| Health di Redis | Passa esplicitamente il client selezionato all'indicatore |
+| Cache condivisa | Implementa/fornisci `IL2CacheAdapter`; un client `ioredis` raw non soddisfa il contratto dell'adapter di cache |
+| Health check del database | Fornisci `execute`, `raw` o `query` tramite un adapter; un oggetto Kysely non può essere passato direttamente |
+| Health check di Redis | Passa esplicitamente il client selezionato all'indicatore |
 | Revoca JWT | La scadenza della cache di verifica non equivale alla revoca del token; implementa separatamente la policy di revoca/sessione richiesta |
-| Decoratore di autenticazione sul metodo | `@RequireAuth` richiede `__authMiddleware__` e un argomento simile a una request con header; argomenti RPC arbitrari non forniscono tale contesto |
-| Decoratore di rate-limit | Risolve `__rateLimitService__` o il servizio configurato nel contesto; un servizio assente consente la chiamata. Usa l'identità verificata per la chiave |
-| Endpoint di health | `HealthService` fornisce i risultati; le route dell'applicazione scelgono lo stato HTTP, l'accesso e la policy di liveness/readiness |
-| Pulizia | Ferma i producer e attendi la persistenza; invoca esplicitamente la pulizia richiesta dal [contratto del ciclo di vita](../modules/lifecycle-reference.mdx) |
+| Decoratore auth per metodo | `@RequireAuth` richiede `__authMiddleware__` e un argomento simile a una request con gli header; argomenti RPC arbitrari non forniscono tale contesto |
+| Decoratore di rate limit | Risolve `__rateLimitService__` o il servizio configurato nel contesto ambiente; in assenza del servizio la chiamata viene consentita. Usa l'identità verificata per la chiave |
+| Endpoint di health check | `HealthService` fornisce i risultati; le route applicative determinano lo status HTTP, l'accesso e la policy di liveness/readiness |
+| Pulizia | Arresta i producer e attendi la persistenza; invoca esplicitamente la pulizia richiesta dal [contratto del ciclo di vita](../modules/lifecycle-reference.mdx) |
 
 ## Checklist di produzione {#production-checklist}
 
-- Verifica il percorso autenticato del client e il rifiuto delle operazioni non autorizzate.
-- Esercita cache miss, scritture, invalidazione e separazione dei tenant attraverso il servizio.
-- Verifica i limiti di frequenza tra le istanze dell'applicazione utilizzando l'effettivo backend condiviso.
-- Registra e testa gli indicatori di health delle dipendenze; non segnalare la readiness basandoti solo sui controlli di memoria.
-- Registra, esegui il flush e interroga una metrica nota; la cronologia in memoria scompare al riavvio.
-- Testa lo spegnimento e il ripristino utilizzando lo storage e i proprietari delle connessioni selezionati.
+- Verifica il percorso del client autenticato e il rifiuto delle operazioni non autorizzate.
+- Testa cache miss, scritture, invalidazione e separazione dei tenant attraverso il servizio.
+- Verifica i rate limit tra istanze applicative usando il backend condiviso effettivo.
+- Registra e testa gli indicatori di health check delle dipendenze; non segnalare la readiness basandoti solo sui controlli in memoria.
+- Registra, esegui il flush e interroga una metrica nota; lo storico in memoria scompare al riavvio.
+- Testa lo spegnimento e il ripristino utilizzando gli owner di storage e connessione selezionati.
 
-In questi moduli non è integrato alcun listener HTTP `/metrics`, `/healthz` o `/readyz`.
-Esponi e proteggi le route di cui il deployment ha effettivamente bisogno.
+Questi moduli non includono alcun listener HTTP integrato per `/metrics`, `/healthz` o `/readyz`.
+Esponi e proteggi le route effettivamente necessarie al deployment.
 
 ## Vedi anche {#see-also}
 
-- [Flotta di worker](./worker-fleet.md) — quando il carico di lavoro è costituito da job
-  asincroni e non da handler di richieste
-- [Stack di osservabilità](./observability-stack.md) — oltre alle metriche:
-  tracce + telemetry-relay per la spedizione cross-pod
+- [Flotta di worker](./worker-fleet.md) — quando il carico di lavoro è costituito
+  da job asincroni, non da handler di richieste
+- [Stack di osservabilità](./observability-stack.md) — oltre le metriche:
+  tracce + telemetry-relay per l'invio cross-pod
 - [SaaS multi-tenant](./multi-tenant-saas.md) — estende questo stack
-  con l'isolamento dei tenant tramite RLS
+  con l'isolamento dei tenant guidato da RLS

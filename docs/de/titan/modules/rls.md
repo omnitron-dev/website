@@ -2,17 +2,17 @@
 id: "de/titan/modules/rls"
 slug: "/de/docs/titan/modules/rls"
 title: "RLS-Kontext-Guards"
-description: "Die ausgelieferten Kontext-Guard-Dekoratoren, ihre Bypass-Semantik und die Abgrenzung zu Datenbankrichtlinien."
+description: "Die mitgelieferten Kontext-Guard-Dekoratoren, ihre Bypass-Semantik und die Abgrenzung zu Datenbankrichtlinien."
 locale: "de"
 canonicalId: "titan/modules/rls"
-canonicalSha256: "b14bb0622e52de14"
+canonicalSha256: "52b0a5767a2f1024"
 ---
 
 # RLS-Kontext-Guards {#rls-context-guards}
 
 `@omnitron-dev/titan/module/rls` ist ein öffentlicher Einstiegspunkt für
-Guard-Dekoratoren. Trotz seines Pfads exportiert er kein `RlsModule` zur
-Registrierung. Die Dekoratoren lesen direkt den aktuellen `@kysera/rls`-Kontext.
+Guard-Dekoratoren. Trotz des Pfads exportiert er kein `RlsModule` zur
+Registrierung. Die Dekoratoren lesen den aktuellen `@kysera/rls`-Kontext direkt aus.
 
 ```typescript
 import { RequireRlsContext } from '@omnitron-dev/titan/module/rls';
@@ -26,39 +26,41 @@ class TenantReports {
 }
 ```
 
-Stellen Sie vor dem Aufruf der Methode einen vertrauenswürdigen Kontext her. Ein
-aus ungeprüften Anfragedaten bereitgestellter Kontext stellt keine
-Autorisierungsgrenze dar.
+Stellen Sie vor dem Aufruf der Methode einen vertrauenswürdigen Kontext her.
+Ein Kontext aus ungeprüften Anfragedaten stellt keine Autorisierungsgrenze dar.
 
 ## Guards und Verhalten {#guards-and-behaviour}
 
 | Export | Prüfung |
 | --- | --- |
-| `RequireRlsContext(options?)` | Kontext existiert, zuzüglich der ausgewählten Benutzer-, Mandanten-, Rollen- und Berechtigungsanforderungen |
+| `RequireRlsContext(options?)` | Kontext existiert sowie die ausgewählten Benutzer-, Mandanten-, Rollen- und Berechtigungsanforderungen |
 | `RequireUser()` | Kontext enthält einen Benutzer |
 | `RequireTenant()` | Kontext enthält einen Mandanten |
-| `RequireRole(role)` | Kontext enthält einen Benutzer und die angegebene Rolle |
-| `RequirePermission(permission)` | Kontext enthält einen Benutzer und die angegebene Berechtigung |
-| `RequireAdmin()` | Kontext ist explizit mit `auth.isSystem` markiert; ein `admin`-Rollenstring allein reicht nicht aus |
-| `RlsProtected(message?)` | Ein beliebiger RLS-Kontext ist vorhanden |
+| `RequireRole(role)` | Kontext enthält einen Benutzer und die genannte Rolle |
+| `RequirePermission(permission)` | Kontext enthält einen Benutzer und die genannte Berechtigung |
+| `RequireAdmin()` | Kontext ist explizit mit `auth.isSystem` markiert; ein reiner `admin`-Rollenstring reicht nicht aus |
+| `RlsProtected(message?)` | Beliebiger RLS-Kontext ist vorhanden |
 | `getRlsGuardRequirements(target, key)` | Liest deklarierte Guard-Metadaten aus |
 | `RlsGuardError` | Fehler, der ausgelöst wird, wenn eine Guard-Anforderung nicht erfüllt ist |
-| `RLS_GUARD_METADATA_KEY` | Metadatenschlüssel, der die deklarierten Anforderungen enthält |
+| `RLS_GUARD_METADATA_KEY` | Metadatenschlüssel mit den deklarierten Anforderungen |
 
 `RequireRlsContextOptions` akzeptiert `requireUser`, `requireTenant`,
 `roles`, `permissions` und `message`. Innerhalb von `roles` und `permissions`
-akzeptiert die Implementierung **jeden** passenden Eintrag. Werden beide Gruppen
-angegeben, muss jede Gruppe bestanden werden. Ein vertrauenswürdiger Kontext mit
-`auth.isSystem` **umgeht diese Prüfungen**.
+akzeptiert die Implementierung **jeden beliebigen** passenden Eintrag. Werden beide
+Gruppen angegeben, muss jede Gruppe bestanden werden. Ein vertrauenswürdiger Kontext
+mit `auth.isSystem` **umgeht diese Prüfungen**.
 
-Der Wrapper ist asynchron. Verwenden Sie await beim Aufruf geschützter Methoden
+Der Wrapper ist asynchron. Rufen Sie geschützte Methoden asynchron mit await auf
 und testen Sie sowohl akzeptierte als auch abgelehnte Aufrufe.
 
-## Netron-Auth mit dem RLS-Kontext verbinden {#bridging-netron-auth-to-rls-context}
+## Verbindung von Netron-Auth zum RLS-Kontext {#bridging-netron-auth-to-rls-context}
 
-`@omnitron-dev/titan/netron/auth` (und `@omnitron-dev/titan-database/rls`)
-exportiert die Runtime-Hilfsfunktionen, die einen authentifizierten
-Netron-`AuthContext` in einen `@kysera/rls`-Ausführungsbereich abbilden:
+`@omnitron-dev/titan/netron/auth` exportiert die Runtime-Hilfsfunktionen, die einen
+authentifizierten Netron-`AuthContext` auf einen `@kysera/rls`-Ausführungsbereich
+abbilden (`@omnitron-dev/titan-database/rls` re-exportiert zudem `mapAuthToRLSContext`,
+`withAuthRLSContext`, `withSystemRLSContext` und `RlsGuardError`, während
+`getCurrentRLSAuthContext` und `type AuthContext` ausschließlich von
+`@omnitron-dev/titan/netron/auth` exportiert werden):
 
 ```typescript
 import {
@@ -95,8 +97,8 @@ export async function runSystemMaintenance<T>(run: () => Promise<T>, tenantId?: 
 ```
 
 Verwenden Sie `mapAuthToRLSContext(auth, options?)`, wenn Sie das abgebildete
-`RLSContext`-Objekt direkt benötigen, und beschränken Sie `withSystemRLSContext`
-auf geprüfte interne Jobs.
+`RLSContext`-Objekt direkt benötigen, und beschränken Sie `withSystemRLSContext` auf
+auditierte interne Jobs.
 
 ## Drei getrennte Grenzen {#three-separate-boundaries}
 
@@ -104,11 +106,11 @@ auf geprüfte interne Jobs.
 2. Ein Kontext-Guard steuert, ob eine Methode in diesem Kontext ausgeführt werden darf.
 3. [Datenbank-RLS](./database.mdx) schränkt die gelesenen oder geschriebenen Zeilen ein.
 
-Ein Dekorator allein installiert weder Zeilenrichtlinien in der Datenbank noch
-startet er eine Transaktion oder propagiert Identität über einen Remote-Aufruf.
-Testen Sie die Mandantenisolation an der Repository-Grenze, einschließlich eines
-fehlenden Kontexts und einer mandantenübergreifenden Anfrage.
+Ein Dekorator allein installiert keine Datenbank-Zeilenrichtlinien, startet keine
+Transaktion und propagiert keine Identität über einen Remote-Aufruf hinweg. Testen Sie
+die Mandantenisolation an der Repository-Grenze, einschließlich fehlendem Kontext und
+mandantenübergreifender Anfragen.
 
 Die weiterführende [RLS-Bridge](../../auth/rls-bridge.md) ist ein Entwurfsvorschlag
 für die Komposition. Ihre Erweiterungen für Berechtigungsversionierung und
-Aktivitätsverfolgung sind von diesen ausgelieferten Guards getrennt.
+Aktivitätsverfolgung sind von diesen mitgelieferten Guards getrennt.

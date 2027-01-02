@@ -122,9 +122,10 @@ This is Pino's own redaction, so:
 
 - It uses **Pino path syntax**, including `*` wildcards and bracket
   notation (`headers["x-api-key"]`).
-- Matched values are replaced with `[Redacted]` by default; Pino also
-  supports censoring to a custom value or removing keys entirely via
-  the object form (`{ paths, censor, remove }`).
+- Matched values are replaced with `[Redacted]` by default. In
+  `ILoggerModuleOptions`, `redact` is typed as `string[]` — use a custom
+  `ILogProcessor` if you need custom censoring or key removal (passing Pino's
+  `{ paths, censor, remove }` object form requires an explicit type cast).
 - It runs inside Pino's serialisation, on the actual hot path, for
   every log line — including child loggers.
 

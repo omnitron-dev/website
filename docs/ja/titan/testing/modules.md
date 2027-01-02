@@ -3,33 +3,33 @@ sidebar_position: 4
 id: "ja/titan/testing/modules"
 slug: "/ja/docs/titan/testing/modules"
 title: "モジュールのテスト"
-description: "ユニットテストおよびインテグレーションテストで各エコシステムモジュールをモックする方法。"
+description: "ユニットテストおよび統合テストで各エコシステムモジュールをモックする方法を解説します。"
 locale: "ja"
 canonicalId: "titan/testing/modules"
-canonicalSha256: "88745bd128c4eec4"
+canonicalSha256: "829fce8a1c9a9abf"
 ---
 
 # モジュールのテスト {#testing-modules}
 
 フレームワークレベルのページでは、テストピラミッド（[概要](./overview.md)）
-および DI 駆動のモック（[DI オーバーライド](./di-overrides.md)）を扱っています。このページでは、
-モジュールごとに、テスト対象コードを実際のバックエンドなしで動作させるための
-最小限のモックを解説します。
+およびDI駆動のモック（[DIオーバーライド](./di-overrides.md)）を解説しています。このページでは
+モジュールごとに、実際のバックエンドなしでテスト対象コードを実行できる最小限のモックを
+紹介します。
 
-基本原則は同じです。ユニットテストではモックの依存関係を使ってクラスを
-インスタンス化し、インテグレーションテストでは実際の `Application` を起動したうえで、
-重いインフラストラクチャをテストモジュール、`app.register(token, def, { override: true })`、
-または `createTestModule` によって置き換えます
-（[DI オーバーライド](./di-overrides.md) を参照してください — `Application.create({ providers })` は
-`{ override: true }` なしでルートプロバイダーを追加するため、モジュールによってすでに登録されている
-トークンに対しては `DuplicateRegistrationError` をスローします）。
+基本方針は変わりません。ユニットテストではモックの依存関係を用いてクラスを
+インスタンス化し、統合テストではテストモジュール、
+`app.register(token, def, { override: true })`、または `createTestModule` を使って
+重いインフラを置き換えたうえで実際の `Application` を起動します
+（[DIオーバーライド](./di-overrides.md)を参照してください。`Application.create({ providers })` は
+`{ override: true }` なしでルートプロバイダーを追加するため、モジュールによってすでに登録されているトークンに対しては
+`DuplicateRegistrationError` をスローします）。
 
 ## 組み込みモジュール {#built-in-modules}
 
 ### ConfigModule {#configmodule}
 
-ほとんどのテストで必要なのは設定値だけです。実際のローダーはスキップし、
-値を直接渡します。
+ほとんどのテストでは設定値さえあれば十分です。実際のローダーをスキップし、
+値を直接提供します。
 
 ```typescript
 import { ConfigService } from '@omnitron-dev/titan/module/config';
@@ -47,7 +47,7 @@ const mockConfig = {
 } as unknown as ConfigService;
 ```
 
-実際の `ConfigModule` を使うインテグレーションテストでは、
+実際の `ConfigModule` を使う統合テストでは、
 `'object'` ソースを使用します。
 
 ```typescript
@@ -58,7 +58,7 @@ ConfigModule.forRoot({
 
 ### LoggerModule {#loggermodule}
 
-まさにこの用途のために、フレームワークは `createNullLogger()` を提供しています。
+フレームワークにはまさにこの用途向けの `createNullLogger()` が用意されています。
 
 ```typescript
 import { createNullLogger } from '@omnitron-dev/titan/module/logger';
@@ -66,7 +66,7 @@ import { createNullLogger } from '@omnitron-dev/titan/module/logger';
 const logger = createNullLogger();   // discards everything
 ```
 
-ログ呼び出しをアサートするテストには、スパイ機能付きのロガーを使用します。
+ログ呼び出しをアサートするテストでは、スパイロガーを使用します。
 
 ```typescript
 import { vi } from 'vitest';
@@ -87,7 +87,7 @@ expect(logger.info).toHaveBeenCalledWith(expect.objectContaining({ id: 'u_42' })
 
 ### titan-auth {#titan-auth}
 
-実際の署名をバイパスするには、`JWTService` をモックします。
+実際の署名をバイパスするには `JWTService` をモックします。
 
 ```typescript
 import type { IJWTService, IAuthContext, IJWTPayload } from '@omnitron-dev/titan-auth';
@@ -110,26 +110,25 @@ const fakeJwt: IJWTService = {
 };
 ```
 
-:::caution{title="3つの異なる認証コンテキストが同じ名前を共有しています"}
+:::caution{title="3つの異なる認証コンテキストがこれらの名前を共有しています"}
 
-上記のフェイクは `@omnitron-dev/titan-auth` の `IAuthContext` に合わせて
-型付けされています: `{ userId, role, tenantId, isServiceRole, claims }` のすべてが必須です。
-これとは別に2つの型が存在し、互いに互換性がありません。
+上記のフェイクは `@omnitron-dev/titan-auth` の `IAuthContext` に対して型付けされており、
+`{ userId, role, tenantId, isServiceRole, claims }` がすべて必須です。他にも2つ存在しますが、
+互換性はありません。
 
-| 型 | 定義場所 | 構造 |
+| 型 | 定義場所 | 形状 |
 | ---- | ----- | ----- |
-| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string` と `tenantId`、`isServiceRole`、`claims` — すべて必須 |
+| `IAuthContext` | `@omnitron-dev/titan-auth` | `role: string` に加え、`tenantId`、`isServiceRole`、`claims` — すべて必須 |
 | `IAuthContext` | titan `netron/interfaces/core-types` | `roles?: string[]`、`permissions?`、`claims?` — すべて任意 |
 | `AuthContext`  | titan `netron/auth/types` | `roles: string[]`、`permissions: string[]`、`scopes?`、`token?` |
 
-この例の以前のバージョンでは `{ userId, roles: ['user'] }` と書かれていました —
-netron の型構造としては正しいものの、インポートした型に対しては誤りです。
-コンテキストリテラルが型チェックに通らない場合は、キャストを追加する前に
-3つのうちどれを使用しているかを確認してください。キャストを入れると、型の不一致が
-そのままランタイムまで持ち込まれてしまいます。
+この例の以前のバージョンでは `{ userId, roles: ['user'] }` と記述されていましたが、
+これは netron の型形状には正しくても、インポートした型には誤りです。コンテキストのリテラルで
+型チェックが通らない場合は、キャストを追加する前に3つのうちどれを使っているか確認してください。
+安易なキャストは実行時の型の不一致につながります。
 :::
 
-`@RequireAuth` デコレーターのテストには、モックミドルウェアを提供します。
+`@RequireAuth` デコレーターのテストでは、モックミドルウェアを提供します。
 
 ```typescript
 const fakeAuthMiddleware = {
@@ -145,7 +144,7 @@ const service = new MyService();
 
 ### titan-cache {#titan-cache}
 
-キャッシュに依存するサービスでは、`Map` をベースにしたフェイクで
+キャッシュに依存するサービスの場合、`Map` ベースのフェイクで
 ほとんどのケースをカバーできます。
 
 ```typescript
@@ -167,12 +166,12 @@ class FakeCache<T> {
 ```
 
 デコレーター駆動のキャッシュ（`@Cacheable`）をテストする場合は、モックするよりも
-インメモリキャッシュを使ったインテグレーションテストの方がクリーンです。
+インメモリキャッシュを使った統合テストの方が簡潔です。
 
 ```typescript
 const app = await Application.create({
   modules: [TitanCacheModule.forRoot({ maxSize: 100, defaultTtl: 60 })],
-  providers: [/* your service */],
+  providers: [/* [MyService, { useClass: MyService }] tuples */],
 });
 ```
 
@@ -193,13 +192,13 @@ const fakeRedis = {
 };
 ```
 
-Redis のセマンティクス（Lua、クラスタリング）を検証するインテグレーションテストでは、
-`ioredis-mock` を使用するか、`pnpm test:up` で Docker 上に Redis を起動します。
+Redis のセマンティクス（Lua、クラスタリング）を検証する統合テストでは、
+`ioredis-mock` を使用するか、`pnpm test:up` で Docker 上に Redis を起動してください。
 
 ### titan-lock {#titan-lock}
 
-最も一般的なパターンは、コールバックを実行するかスキップするように
-`withLock` をスタブすることです。
+最も一般的なパターンは、`withLock` をスタブしてコールバックを実行するか、
+スキップすることです。
 
 ```typescript
 import type { IDistributedLockService } from '@omnitron-dev/titan-lock';
@@ -223,7 +222,7 @@ const fakeLockHeld: Partial<IDistributedLockService> = {
 };
 ```
 
-`@WithDistributedLock` デコレーターのテストでは、`__lockService__` のキーで
+`@WithDistributedLock` デコレーターのテストでは、`__lockService__` の下に
 モックを注入します。
 
 ```typescript
@@ -235,8 +234,8 @@ await service.myJob();   // runs the body
 
 ### titan-database {#titan-database}
 
-ほとんどのバグは周辺コードではなく SQL 自体に潜んでいるため、テストは
-（一時的な SQLite であっても）**実際の**データベースに対して実行すべきです。
+ほとんどのバグは周辺のコードではなく SQL 自体に潜んでいるため、テストは一時的な SQLite であっても
+**実際の**データベースに対して実行するべきです。
 
 ```typescript
 TitanDatabaseModule.forRoot({
@@ -248,11 +247,11 @@ TitanDatabaseModule.forRoot({
 })
 ```
 
-`beforeAll` でマイグレーションを実行し、テスト間では新しい DB ファイルまたは
-`TRUNCATE` 形式のクリーンアップでリセットします。
+`beforeAll` でマイグレーションを実行し、テスト間では新しい DB ファイルの作成または
+`TRUNCATE` スタイルのクリーンアップでリセットします。
 
-リポジトリに依存するサービスをユニットテストする場合は、
-リポジトリを直接モックします。
+リポジトリに依存するサービスをユニットテストする場合は、リポジトリを
+直接モックします。
 
 ```typescript
 const fakeRepo = {
@@ -271,24 +270,28 @@ const service = new UsersService(fakeRepo);
 モックは不要です。
 
 ```typescript
+import { Application } from '@omnitron-dev/titan';
 import { EventsModule } from '@omnitron-dev/titan-events';
 
 const app = await Application.create({
   modules: [EventsModule.forRoot({ wildcard: true, history: { enabled: false } })],
-  providers: [MyEmitter, MyHandler],
+  providers: [
+    [MyEmitter, { useClass: MyEmitter }],
+    [MyHandler, { useClass: MyHandler }],
+  ],
 });
 
 await app.start();
 
 // Trigger emission
-await app.resolve(MyEmitter).doSomething();
+await app.container.resolve(MyEmitter).doSomething();
 
 // Assert handler ran
 await new Promise(r => setImmediate(r));   // let async handlers flush
 expect(spy).toHaveBeenCalled();
 ```
 
-決定的なアサーションを行うには、`events.waitFor(name, timeout)` を使用します。
+決定論的なアサーションには `events.waitFor(name, timeout)` を使用します。
 
 ```typescript
 const promise = events.waitFor('user.created', 1000);
@@ -309,10 +312,9 @@ class FakeHealthIndicator implements IHealthIndicator {
 }
 
 const fake = new FakeHealthIndicator();
-TitanHealthModule.forRoot({
-  enableMemoryIndicator: false,
-  indicators: [class extends FakeHealthIndicator {}],   // or register at runtime
-});
+TitanHealthModule.forRoot({ enableMemoryIndicator: false });
+// Register the controllable indicator instance directly on HealthService:
+healthService.registerIndicator(fake);
 
 // In test:
 fake.status = 'unhealthy';
@@ -321,7 +323,7 @@ expect(await healthService.isReady()).toBe(false);
 
 ### titan-metrics {#titan-metrics}
 
-テストでは通常、no-op（何もしない）メトリクスサービスで十分です。
+テストでは、通常は no-op のメトリクスサービスで十分です。
 
 ```typescript
 const fakeMetrics = {
@@ -334,11 +336,11 @@ const fakeMetrics = {
 };
 ```
 
-メトリクス呼び出しをアサートするテストでは、次のようにします。
+メトリクスの呼び出しをアサートするテストでは次のようにします。
 
 ```typescript
 expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
-  'counter', 'users.created.total', { source: 'web' }, 1,
+  'counter', 'users_created_total', { source: 'web' }, 1,
 );
 ```
 
@@ -347,28 +349,39 @@ expect(fakeMetrics.recordTyped).toHaveBeenCalledWith(
 モジュールがすでにエクスポートしているモックチャネルを使用します。
 
 ```typescript
-import { MockEmailChannel, MockSMSChannel, MockPushChannel }
-  from '@omnitron-dev/titan-notifications';
+import {
+  NotificationsModule,
+  MockEmailChannel,
+  MockSMSChannel,
+  MockPushChannel,
+} from '@omnitron-dev/titan-notifications';
+
+const emailMock = new MockEmailChannel();
 
 NotificationsModule.forRoot({
-  channels: [new MockEmailChannel(), new MockSMSChannel(), new MockPushChannel()],
+  channels: [emailMock, new MockSMSChannel(), new MockPushChannel()],
+  defaultChannels: ['email'],
   enableInApp: false,
-})
+});
 ```
 
-モックチャネルはすべての配信を記録するため、テストでアサートできます。
+テストで記録された配信内容をアサートできるように、同じモックチャネルインスタンスを
+`NotificationsModule.forRoot` に渡します。
 
 ```typescript
-const emailMock = new MockEmailChannel();
-await notify.send({ userId, email }, { template: 'welcome', data: { name } });
-expect(emailMock.deliveries).toHaveLength(1);
-expect(emailMock.deliveries[0].to).toBe('ada@example.com');
+await notify.send(
+  { id: userId, email },
+  { type: 'info', title: 'Welcome', message: `Welcome, ${name}!` },
+);
+const sent = emailMock.getSentEmails();
+expect(sent).toHaveLength(1);
+expect(sent[0].to).toBe('ada@example.com');
 ```
 
 ### titan-pm {#titan-pm}
 
-`testing.useMockSpawner: true` を設定して、実際のスポーナーを同一プロセス内で
-ワーカークラスを実行するモックに置き換えます。
+`testing.useMockSpawner: true` を設定すると、実際のスポナーを同じプロセス内で
+ワーカークラスを実行するモックに置き換えられます。
 
 ```typescript
 ProcessManagerModule.forRoot({
@@ -377,7 +390,7 @@ ProcessManagerModule.forRoot({
 })
 ```
 
-モックスポーナーは `@Process` デコレーターが付いたクラスをインプロセスで実行するため、
+モックスポナーは `@Process` でデコレートされたクラスをインプロセスで実行するため、
 テストでワーカースレッドのコストを支払わずに済みます。
 
 ### titan-ratelimit {#titan-ratelimit}
@@ -393,8 +406,8 @@ const fakeRate = {
 };
 ```
 
-実際の制限を行うインテグレーションテストでは、`storageType: 'memory'` と
-待機を省くための短いウィンドウオプションを使用します。
+実際の制限を伴う統合テストでは、`storageType: 'memory'` と
+待機時間を避けるための小さなウィンドウオプションを使用します。
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -424,37 +437,41 @@ const fakeDiscovery = {
 };
 ```
 
-インテグレーションテストでは、一時的な Redis（Docker Compose または `ioredis-mock`）に
-接続します。
+統合テストでは、一時的な Redis（Docker Compose または `ioredis-mock`）を
+指定します。
 
 ### titan-scheduler {#titan-scheduler}
 
-スケジューラーは、自動開始せずに登録するためのジョブ単位オプション
-`disabled: true` を受け付けます。
+タスククラスの `@Cron` は有効なままにし（`@Cron` に `{ disabled: true }` を設定すると
+ジョブの登録自体がスキップされます）、モジュールレベルで `SchedulerModule.forRoot({ enabled: false })` を指定して
+自動タイマーを無効化します。
 
 ```typescript
-@Cron(CronExpression.EVERY_HOUR, { disabled: true })
+@Cron(CronExpression.EVERY_HOUR)
 async myJob() { /* … */ }
 ```
 
-テストでは、登録されたジョブを手動で呼び出します。
+テストでは、`triggerJob(name)` を使って登録済みジョブを明示的にトリガーします。
 
 ```typescript
-const job = scheduler.getJob('TaskService.myJob');
-await job!.handler();   // invoke without waiting for cron
+await scheduler.triggerJob('TaskService.myJob');   // invoke without waiting for cron
 ```
 
-あるいは元のメソッドを直接呼び出します — デコレーターは直接呼び出しを妨げません。
+または、基底のメソッドを直接呼び出します。デコレーターによって直接呼び出しが
+妨げられることはありません。
 
 ### titan-telemetry-relay {#titan-telemetry-relay}
 
-アサーションには、インメモリの `TelemetryAggregator` と `'aggregator'` モードを
+アサーションには、インメモリの `TelemetryAggregator` を備えた `'aggregator'` モードを
 使用します。
 
 ```typescript
 class InMemoryAggregator implements TelemetryAggregator {
   entries: TelemetryEntry[] = [];
-  async write(entries: TelemetryEntry[]) { this.entries.push(...entries); }
+  async ingest(_nodeId: string, entries: TelemetryEntry[]): Promise<number> {
+    this.entries.push(...entries);
+    return entries.length;
+  }
   async query() { return this.entries; }
 }
 
@@ -465,7 +482,14 @@ await relay.start();
 
 // Producer side:
 await relay.receive('test-node', [
-  { id: '1', timestamp: Date.now(), type: 'log', app: 'test', data: { msg: 'hello' } },
+  {
+    id: '1',
+    nodeId: 'test-node',
+    timestamp: new Date().toISOString(),
+    type: 'log',
+    app: 'test',
+    data: { msg: 'hello' },
+  },
 ]);
 
 expect(agg.entries).toHaveLength(1);
@@ -473,18 +497,17 @@ expect(agg.entries).toHaveLength(1);
 
 ## 汎用パターン {#generic-patterns}
 
-### 共有せずテストごとにモックを1つ用意する {#one-mock-per-test-not-shared}
+### テストごとに1つのモックを使用し、共有しない {#one-mock-per-test-not-shared}
 
 テスト間で共有された `FakeCache` は、互いのデータを参照してしまいます。
 `beforeEach` を使用して、各テストに新しいフェイクを提供してください。
 
 ### `processHandlers: false` と `disableGracefulShutdown: true` {#disablegracefulshutdown-true}
 
-インテグレーションテストでは多くの `Application` インスタンスを起動します。
-テストアプリがプロセス全体の `SIGTERM`/`SIGINT`/`SIGHUP` および致命的エラーハンドラーを
-バインドして（互いに上書きし合って）しまわないように `processHandlers: false` を設定し、
-必要に応じて Titan のデフォルトシャットダウンタスクの登録をスキップするために
-`disableGracefulShutdown: true` を設定してください。
+統合テストでは多くの `Application` インスタンスを起動します。テストアプリがプロセス全体の
+`SIGTERM`/`SIGINT`/`SIGHUP` や致命的エラーハンドラーをバインドして互いに上書きし合わないように
+`processHandlers: false` を設定し、必要に応じて Titan のデフォルトのシャットダウンタスクのシードを
+スキップするために `disableGracefulShutdown: true` を設定してください。
 
 ```typescript
 const app = await Application.create({
@@ -496,23 +519,23 @@ const app = await Application.create({
 
 ### クロスランタイムテスト {#cross-runtime-testing}
 
-`@omnitron-dev/testing` はクロスランタイムの要件（Node / Bun / Deno）をカバーしています。
-モジュールを 3 つすべてに配布する必要がある場合は、このパッケージのハーネスを使って
-同じテストファイルを各ランタイムに対して実行してください。
+`@omnitron-dev/testing` はクロスランタイム（Node / Bun / Deno）の要件をカバーします。
+モジュールを3つすべてに出荷する必要がある場合は、このパッケージのハーネスを使って
+各ランタイムに対して同じテストファイルを実行してください。
 
 ## アンチパターン {#anti-patterns}
 
 - **すべてをモックすること。** すべての依存関係がモックされたテストは、コードではなく
-  テスト自体をテストしています。遅い・外部依存・不安定なものだけをモックし、
+  テスト自体をテストしています。遅い・外部にある・不安定なものだけをモックし、
   それ以外は実際のインスタンスを使用してください。
 - **テスト間でフェイクの状態を共有すること。** `beforeEach` を使ってリセットしてください。
-- **ユニットテストごとに実際の Redis / Postgres を起動すること。** テストスイートごとに
-  1回だけ起動し（`beforeAll`）、テスト間でリセットしてください。
-- **フレームワーク自体をテストすること。** 「`@Inject` は動作するか?」を確認するのは
-  フレームワークの役割です。それを通じてご自身のコードの振る舞いをテストしてください。
+- **ユニットテストごとに実際の Redis / Postgres を起動すること。** テストスイートごとに1回
+  （`beforeAll`）起動し、テスト間でリセットしてください。
+- **フレームワークをテストすること。** 「`@Inject` が動作するか？」はフレームワークの
+  仕事です。フレームワークを通じて自身のコードの振る舞いをテストしてください。
 
 ## 関連項目 {#see-also}
 
 - [テスト / 概要](./overview.md) — テストピラミッド
-- [テスト / DI オーバーライド](./di-overrides.md) — プロバイダーの置き換え
-- [テスト / インテグレーション](./integration.md) — 選択的なフェイクを用いた実際の `Application`
+- [テスト / DIオーバーライド](./di-overrides.md) — プロバイダーの置き換え
+- [テスト / 統合テスト](./integration.md) — 選択的なフェイクを用いた実際の `Application`

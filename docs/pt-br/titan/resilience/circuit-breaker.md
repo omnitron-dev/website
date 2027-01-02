@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "pt-br/titan/resilience/circuit-breaker"
 slug: "/pt-br/docs/titan/resilience/circuit-breaker"
 title: "Disjuntor (Circuit Breaker)"
-description: "Pare de chamar uma dependência com falhas. Deixe-a se recuperar. Retome gradualmente."
+description: "Pare de chamar uma dependência com falha. Deixe-a se recuperar. Retome gradualmente."
 locale: "pt-br"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "9084f4a78415b111"
+canonicalSha256: "10a197e230f2a300"
 ---
 
 # Disjuntor (Circuit Breaker) {#circuit-breaker}
 
-`CircuitBreaker` é uma classe de `@omnitron-dev/titan/utils`. Não existe
-um decorator `@CircuitBreaker` — instancie a classe e use
-`.execute()` envolvendo o trabalho que você deseja proteger.
+`CircuitBreaker` é uma classe de `@omnitron-dev/titan/utils`. Não
+existe um decorator `@CircuitBreaker` — instancie a classe e envolva
+o trabalho que você quer proteger com `.execute()`.
 
 ## Estados {#states}
 
@@ -28,7 +28,7 @@ enum CircuitState {
 | Estado       | Comportamento                                                        |
 | ------------ | -------------------------------------------------------------------- |
 | **Closed**   | As chamadas passam normalmente. Falhas contam para o limite.         |
-| **Open**     | As chamadas falham imediatamente. Nenhuma requisição vai ao backend. |
+| **Open**     | As chamadas falham imediatamente. Nenhuma requisição chega ao backend. |
 | **HalfOpen** | Uma chamada de sondagem passa. Sucesso → Closed. Falha → Open.       |
 
 Transições:
@@ -63,31 +63,31 @@ try {
 }
 ```
 
-A estrutura completa de `CircuitBreakerConfig` fica em
+A definição completa de `CircuitBreakerConfig` está em
 `utils/resilience.ts`. Opções comuns (consulte o código-fonte para a
 lista canônica):
 
 - `name` — identificador opcional incluído nas mensagens de erro.
 - `failureThreshold` — falhas consecutivas antes de abrir (padrão `5`; qualquer
-  único sucesso redefine `failureCount` para `0`).
+  único sucesso zera `failureCount` para `0`).
 - `resetTimeout` — ms em `Open` antes de fazer a transição para `HalfOpen`
   (padrão `30000`).
 - `successThreshold` — sondagens bem-sucedidas em `HalfOpen` antes de
   retornar para `Closed` (padrão `1`). Em `HalfOpen`, apenas uma sondagem é executada
   por vez; chamadores concorrentes falham rapidamente (`'... is testing recovery'`).
 - `volumeThreshold` — total mínimo de chamadas na janela deslizante (padrão `10`),
-  verificado antes de avaliar as contagens de falhas — deixá-lo indefinido exige pelo menos
+  verificado antes de avaliar a contagem de falhas — deixá-lo sem definição exige pelo menos
   10 chamadas antes que 5 falhas possam abrir o circuito.
 - `slidingWindowSize` — tamanho da janela móvel de chamadas (padrão `100`).
 - `failureRateThreshold` — abre quando a *taxa* de falhas (0–100)
-  na janela deslizante excede esse valor, em vez de uma contagem absoluta.
+  na janela deslizante excede esse valor, em vez de usar uma contagem absoluta.
 - `requestTimeout` — timeout opcional por chamada (ms) aplicado dentro de
   `execute()` (seu temporizador de prazo é limpo imediatamente ao resolver ou rejeitar).
 
 ## Estado por instância {#per-instance-state}
 
 Cada instância de `CircuitBreaker` tem seu próprio estado. Use uma instância
-por dependência que você deseja proteger:
+para cada dependência que você quer proteger:
 
 ```typescript
 @Service({ name: 'Payments' })
@@ -114,8 +114,8 @@ o PayPal continua disponível.
 
 `CircuitBreaker` estende `EventEmitter`. Os eventos emitidos são
 `stateChange`, `success`, `failure`, `rejected` e `reset` — não
-existem eventos separados de `open` / `close` / `halfOpen`. Observe
-`stateChange` e trate de acordo com o novo estado:
+há eventos separados `open` / `close` / `halfOpen`. Observe
+`stateChange` e trate conforme o novo estado:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -134,7 +134,7 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Para controle imperativo e intervenções manuais de operadores, o disjuntor também expõe
+Para controle imperativo e substituições manuais pelo operador, o disjuntor também expõe
 `isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
 `forceClosed()` e `reset()`.
 
@@ -150,20 +150,20 @@ await breaker.execute(() =>
 );
 ```
 
-Disjuntor por fora, retry por dentro. Quando o circuito está aberto, as novas tentativas
-não são executadas — o disjuntor rejeita antes que `retry()` seja chamado.
+Disjuntor por fora, retry por dentro. Quando o circuito está aberto, as retentativas
+não são executadas — o disjuntor rejeita antes de `retry()` ser chamado.
 
 ## Antipadrões {#anti-patterns}
 
-- **Limite muito baixo.** Um disjuntor que abre na primeira falha
+- **Limite baixo demais.** Um disjuntor que abre na primeira falha
   oscila constantemente. Combine `failureThreshold` com `volumeThreshold`
   (ou contagens por janela).
-- **`timeout` muito curto.** A dependência ainda não se recuperou; a
-  sondagem falha; o circuito abre novamente. Uma recuperação real leva de segundos
+- **`resetTimeout` curto demais.** A dependência ainda não se recuperou; a
+  sondagem falha; o circuito reabre. A recuperação real leva de segundos
   a minutos.
 - **Mesmo disjuntor para dependências não relacionadas.** Uma falha em um
   serviço abre o circuito para outro. Use um disjuntor por
   dependência.
 - **Sem fallback.** Todo disjuntor deve ter um plano para "o que fazemos quando
-  o circuito está aberto". Valor em cache? Valor padrão? Erro para o
+  o circuito está aberto". Valor em cache? Padrão? Erro para o
   usuário? Decida explicitamente.

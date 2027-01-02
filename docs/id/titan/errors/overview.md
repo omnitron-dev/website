@@ -2,27 +2,27 @@
 sidebar_position: 1
 id: "id/titan/errors/overview"
 slug: "/id/docs/titan/errors/overview"
-title: "Kesalahan"
-description: "Sistem kesalahan bertipe yang dibangun di atas TitanError, kode status HTTP, dan factory berbasis ErrorCode."
+title: "Error"
+description: "Sistem error bertipe yang dibangun di atas TitanError, kode status HTTP, dan factory berbasis ErrorCode."
 locale: "id"
 canonicalId: "titan/errors/overview"
-canonicalSha256: "4232f2fd219eb592"
+canonicalSha256: "879aeec551b16d33"
 ---
 
-# Kesalahan {#errors}
+# Error {#errors}
 
-Kesalahan di Titan adalah **nilai** — instance dari `TitanError` (atau salah satu
+Error di Titan adalah **nilai** — instance dari `TitanError` (atau salah satu
 subkelasnya yang lebih spesifik) yang membawa kode, status bergaya HTTP,
-pesan, dan objek `details` terstruktur. Kesalahan ini diserialisasi melalui
-Netron dengan tetap mempertahankan identitasnya.
+pesan, dan objek `details` yang terstruktur. Nilai-nilai ini diserialisasi melintasi
+Netron dengan mempertahankan identitasnya.
 
-Halaman ini adalah titik masuknya. Detail selengkapnya tersedia di:
+Halaman ini adalah titik awal. Detail lengkapnya ada di:
 
-- [Hierarki](./hierarchy.md) — setiap kelas kesalahan.
+- [Hierarki](./hierarchy.md) — setiap kelas error.
 - [Factory](./factories.md) — namespace `Errors`, `NetronErrors`,
   `HttpErrors`, `AuthErrors`.
-- [Klasifikasi](./classification.md) — pengelompokan kesalahan untuk
-  telemetri dan ketahanan sistem.
+- [Klasifikasi](./classification.md) — pengelompokan error untuk
+  telemetri dan ketahanan (*resilience*).
 
 ## Kelas dasar — `TitanError` {#the-base-class--titanerror}
 
@@ -43,13 +43,13 @@ class TitanError extends Error {
 }
 ```
 
-Tiga alasan mengapa kelas ini mewarisi `Error` bawaan:
+Tiga alasan kelas ini mewarisi dari `Error` bawaan:
 
-- `instanceof Error` memastikan perkakas pihak ketiga tetap bekerja dengan baik.
+- `instanceof Error` menjaga kompatibilitas dengan perkakas pihak ketiga.
 - Properti `stack` tetap dipertahankan.
-- Stack trace asinkron di Node modern terpasang secara alami.
+- Jejak tumpukan (*stack trace*) asinkron di Node modern terlampir secara alami.
 
-Dibuat secara langsung jika tidak ada factory yang sesuai:
+Dibuat langsung ketika tidak ada factory yang sesuai:
 
 ```typescript
 import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
@@ -63,13 +63,13 @@ throw new TitanError({
 
 ## `ErrorCode` — kosakata universal {#errorcode--the-universal-vocabulary}
 
-`ErrorCode` adalah enum yang digunakan framework untuk mengklasifikasikan kesalahan. Setiap
-kode dipetakan ke:
+`ErrorCode` adalah enum yang digunakan framework untuk mengklasifikasikan error. Setiap
+kode memetakan ke:
 
 - Status HTTP (400, 401, 404, 422, 429, 500, 503, …).
-- `ErrorCategory` (kesalahan klien vs kesalahan server vs sementara).
-- Pesan bawaan.
-- Petunjuk kebijakan percobaan ulang (retry).
+- `ErrorCategory` (error klien vs error server vs transien).
+- Pesan bawaan (*default*).
+- Petunjuk kebijakan percobaan ulang (*retry policy*).
 
 ```typescript
 import { ErrorCode } from '@omnitron-dev/titan/errors';
@@ -86,10 +86,10 @@ ErrorCode.SERVICE_UNAVAILABLE  // 503
 // …more
 ```
 
-## Melempar kesalahan yang tepat {#throwing-the-right-error}
+## Melempar error yang tepat {#throwing-the-right-error}
 
-Cara idiomatis untuk melempar kesalahan adalah melalui namespace `Errors` —
-metode factory singkat yang menghasilkan `TitanError` dengan tipe yang tepat:
+Cara idiomatis untuk melempar (*throw*) error adalah melalui namespace `Errors` —
+metode factory singkat yang menghasilkan `TitanError` bertipe tepat:
 
 ```typescript
 import { Errors } from '@omnitron-dev/titan/errors';
@@ -140,18 +140,22 @@ Lihat [Factory](./factories.md) untuk daftar lengkapnya.
 ## Kode status HTTP bersifat universal {#the-http-status-code-is-universal}
 
 Kode status adalah jembatan antara setiap transport dan setiap
-framework. Bahkan jika Anda melayani permintaan melalui WebSocket, kesalahan Anda tetap membawa
+framework. Bahkan jika Anda melayani melalui WebSocket, error Anda tetap membawa
 kode status bergaya HTTP sehingga klien (atau middleware apa pun) dapat melakukan perutean
 berdasarkan kode tersebut.
 
 ## Di sisi klien {#on-the-client}
 
-Netron mempertahankan kode kesalahan, status, dan detailnya di seluruh
-jaringan. Klien menerima `TitanError` (atau subkelas yang sesuai) dengan
-payload yang sama:
+Netron mempertahankan `code`, `httpStatus`, `message`, dan `details` error
+melintasi jaringan (*wire*). Klien jarak jauh menerima `TitanError` dengan payload tersebut
+tetap utuh (di seluruh transport biner dan `@omnitron-dev/netron-browser`,
+error yang dideserialisasi dari jaringan tiba sebagai `TitanError`; hanya
+`parseHttpError` milik Node HTTP yang juga merekonstruksi `AuthError` untuk `401` dan
+`RateLimitError` untuk `429` — `PermissionError`, `DomainError`, dan
+`AggregateError` tidak pernah direkonstruksi sebagai subkelas di klien jarak jauh):
 
 ```typescript
-import { TitanError, ErrorCode } from '@omnitron-dev/titan/errors';
+import { TitanError, ErrorCode, getDomainCode } from '@omnitron-dev/titan/errors';
 
 try {
   await users.findById('missing');
@@ -162,62 +166,72 @@ try {
 }
 ```
 
-Untuk pembedaan berbasis kelas, periksa terhadap kelas kesalahan
-yang lebih spesifik (`HttpError`, `AuthError`, `PermissionError`,
-`RateLimitError`, `AggregateError`, `DomainError`) — lihat
-[Hierarki](./hierarchy.md).
+Di klien jarak jauh, selalu bedakan menggunakan `e instanceof TitanError` bersama
+dengan `e.code` (atau `getDomainCode(e)` untuk kode khusus domain). Gunakan
+pemeriksaan `instanceof` subkelas yang lebih spesifik (`AuthError`, `PermissionError`,
+`RateLimitError`, `AggregateError`, `DomainError`) hanya untuk penangkapan dalam proses (*in-process*)
+(atau Node HTTP `401` / `429`) — lihat [Hierarki](./hierarchy.md).
 
-## Kesalahan internal vs kesalahan domain {#internal-vs-domain-errors}
+## Error internal vs error domain {#internal-vs-domain-errors}
 
 Dua kategori yang dibedakan oleh framework:
 
-- **Kesalahan domain** — instance dari `TitanError` (atau subkelasnya)
+- **Error domain** — instance dari `TitanError` (atau subkelasnya)
   yang dilempar dari logika bisnis Anda. Terlihat oleh klien. Klien
-  menerima kesalahan bertipe dengan kode, status, dan detail yang utuh.
-- **Kesalahan bawaan / pihak ketiga** — dikonversi melalui `toTitanError(error)`:
-  - Kesalahan validasi Zod menjadi `400 BAD_REQUEST` dengan `issues` terstruktur.
+  menerima error bertipe dengan kode, status, dan detail yang utuh.
+- **Error bawaan / pihak ketiga** — dikonversi melalui `toTitanError(error)`:
+  - Error validasi Zod menjadi `400 BAD_REQUEST` dengan `issues` yang terstruktur.
   - PostgreSQL `SQLSTATE` `22xxx` menjadi `400` dan `23xxx` menjadi `409`
     (dengan pesan yang disamarkan agar aman bagi klien).
-  - Kesalahan yang membawa `.status` / `.statusCode` mempertahankan status HTTP dan
+  - Error yang membawa `.status` / `.statusCode` mempertahankan status HTTP dan
     pesannya.
   - Kesalahan pemrograman (`TypeError`, `RangeError`, `ReferenceError`,
-    `SyntaxError`), kesalahan sistem (`errno` / `syscall` / `ERR_*`), dan kesalahan
-    basis data lainnya disamarkan sebagai respons `500 INTERNAL_ERROR` generik sehingga
-    detail internal dan stack trace tidak pernah bocor.
+    `SyntaxError`), error sistem (`errno` / `syscall` / `ERR_*`), dan kesalahan
+    basis data lainnya disamarkan sebagai respons generik `500 INTERNAL_ERROR` sehingga
+    detail internal dan jejak tumpukan tidak pernah bocor.
   - `new Error('...')` biasa tanpa penanda tersebut menjadi `500 INTERNAL_ERROR`
-    dengan tetap mempertahankan pesannya (jadi jangan pernah menyisipkan rahasia atau path
-    internal ke dalam pesan `Error` biasa).
+    sambil mempertahankan pesannya (oleh karena itu, jangan pernah menyisipkan rahasia atau jalur internal
+    ke dalam pesan `Error` biasa).
 
 **Selalu lempar `TitanError` (melalui factory) untuk kegagalan yang terlihat oleh
-klien.** `throw new Error('user not found')` biasa menjadi 500
-bagi pemanggil, tanpa struktur yang dapat mereka tindak lanjuti.
+klien.** `throw new Error('user not found')` biasa akan menjadi 500
+bagi pemanggil, tanpa struktur apa pun yang dapat mereka tindak lanjuti.
 
-## Kesalahan dalam lifecycle hook {#errors-in-lifecycle-hooks}
+## Error dalam hook siklus hidup {#errors-in-lifecycle-hooks}
 
-Lifecycle hook yang melempar kesalahan akan membatalkan fase yang bersangkutan. Kesalahan
-tersebut dicatat bersama nama provider atau modul yang gagal lalu dilempar ulang dari
-`Application.start()` (untuk `onInit` provider atau `onStart` modul / aplikasi) atau
-dicatat dan diisolasi (untuk `onStop` modul / aplikasi atau `onDestroy` provider).
+Penanganan kegagalan bergantung pada fasenya:
 
-Untuk kondisi yang dapat dicoba ulang di `onStart` modul (atau `app.onStart`), gunakan
+- **Provider eager `onInit()` / `@PostConstruct`** — menolak
+  `Application.create()` selama `eagerlyInitialize()` (hook tersisa apa pun
+  yang disapu oleh `container.initialize()` di akhir `start()` akan mencatat error tanpa
+  membatalkan proses start).
+- **Modul atau aplikasi `onStart`** — mencatat modul/hook yang gagal, membatalkan (*roll back*)
+  modul yang telah dimulai dalam urutan terbalik, membuang (*dispose*) container, dan melempar ulang
+  dari `Application.start()`.
+- **Aplikasi `onStop`** — melempar ulang kecuali `app.stop({ force: true })` diberikan.
+- **Modul `onStop` dan provider `onDestroy`** — dicatat dan diisolasi selama
+  penghentian teratur (*graceful shutdown*) sehingga hook pembersihan (*teardown*) yang tersisa tetap berjalan (`app.stop({ graceful: false })`
+  tanpa `force: true` akan melempar ulang error `onStop` modul).
+
+Untuk kondisi yang dapat dicoba ulang pada `onStart` modul (atau `app.onStart`), gunakan
 helper `computeBackoff` di `@omnitron-dev/titan/utils` dengan loop percobaan ulang
-Anda sendiri. Jangan biarkan kegagalan sementara membuat seluruh proses boot gagal.
+Anda sendiri. Jangan biarkan kegagalan transien menghentikan seluruh proses boot.
 
 ## Fungsi helper {#helper-functions}
 
 - `createError(options)` — membangun `TitanError` dari
   `{ code, message, details, ... }`.
 - `isErrorCode(error, code)` — mengembalikan `boolean` biasa yang memeriksa apakah
-  `error` membawa `code` (tidak menyempitkan tipe `error` sebagai type guard TypeScript).
+  `error` membawa `code` (fungsi ini tidak mempersempit tipe `error` sebagai TypeScript type guard).
 - `ensureError(value)` — memaksa nilai apa pun yang dilempar menjadi
-  `TitanError`. Berguna untuk adaptor yang menangkap nilai yang tidak diketahui.
-- `toTitanError(error)` — mengonversi `Error` bawaan (atau kelas kesalahan
+  `TitanError`. Berguna untuk adaptor yang menangkap nilai bertipe unknown.
+- `toTitanError(error)` — mengonversi `Error` bawaan (atau kelas error
   lainnya) menjadi `TitanError`.
 - `assert(condition, errorOrMessage)` — melempar `TitanError` jika
-  kondisinya bernilai falsy. Menyempitkan tipe nilainya.
+  kondisi bernilai falsy. Mempersempit tipe (*type-narrow*) nilai tersebut.
 
-Untuk pelaporan kesalahan operasional yang terstruktur dan tersamarkan kredensialnya di luar respons
+Untuk pelaporan error operasional yang terstruktur dan kredensialnya disensor di luar respons
 RPC, `@omnitron-dev/titan/diagnostics` mengekspor `describeError`,
-`redactDiagnosticText` dan `sanitizeDiagnostic` bersama kontrak
+`redactDiagnosticText` dan `sanitizeDiagnostic` bersama dengan kontrak
 `DiagnosticEvent` / `DiagnosticSink`. Lihat
 [Diagnostik operasional](../../omnitron/diagnostics.md#one-transport-independent-contract).

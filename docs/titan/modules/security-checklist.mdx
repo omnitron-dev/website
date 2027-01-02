@@ -27,7 +27,7 @@ or a 50-pod fleet.
 | `titan-database`           | SQL execution path                                   | Injection, missing RLS, leaked DSN             |
 | `titan-discovery`          | Registry writes via Redis                            | Spoofed registration, registry pollution       |
 | `titan-events`             | Event payload deserialization                        | PII leakage, untrusted handlers                |
-| `titan-health`             | `/healthz/full` JSON (stack info)                    | Information disclosure                         |
+| `titan-health`             | `Health@1.0.0` Netron RPC (`detailRpcRoles`)         | Information disclosure                         |
 | `titan-lock`               | Lock keys in Redis                                   | Lock pinning, ownership spoofing               |
 | `titan-lumen`              | Published docs, live-edit RPC, MCP tools             | Unauthorized draft access, oversized patches   |
 | `titan-mailer`             | SMTP transport, transactional outbox                 | Header injection, STARTTLS downgrade, PII logs |
@@ -108,9 +108,9 @@ or a 50-pod fleet.
 - [ ] **`validateColumnNames` on dynamic queries.** When column
   names come from a request, use
   [`validateColumnNames`](./database.mdx) to block injection.
-- [ ] **DSN from secret manager.** `connectionString` should
-  resolve via `ConfigService` from a secrets source, not a literal
-  in code.
+- [ ] **DSN from secret manager.** `connection` inside
+  `DatabaseConnection` should resolve via `ConfigService` from a
+  secrets source, not a literal in code.
 - [ ] **Least-privileged DB user.** App connects as a role with
   only the privileges it needs; migrations run as a separate role.
 - [ ] **`enableDatabaseIndicator: true`** on `titan-health` so the
@@ -146,8 +146,9 @@ or a 50-pod fleet.
 - [ ] **No PII in events.** Events are often logged or persisted
   in history — assume any payload may end up in a SIEM.
 - [ ] **Bounded handler concurrency.** A slow handler shouldn't
-  back-pressure the entire bus — use the per-handler concurrency
-  option.
+  back-pressure the entire bus — configure module-wide
+  `IEventsModuleOptions.concurrency` (default `10`) and per-handler
+  `timeout` / `throttle` / `debounce` options on `@OnEvent`.
 - [ ] **History TTL bounded.** `history: { enabled: true, ttl }` with no TTL
   or `maxSize` cap is an unbounded memory growth path.
 
@@ -155,9 +156,11 @@ or a 50-pod fleet.
 
 <span class="module-badge">official · @omnitron-dev/titan-health</span>
 
-- [ ] **`/healthz` and `/readyz` exposed; full JSON gated.** The
-  detailed `check()` output reveals component names, error
-  messages, and the topology — operator-only.
+- [ ] **Gate detailed `Health@1.0.0` RPC calls with `detailRpcRoles`.**
+  `titan-health` exposes Netron RPC rather than HTTP `/healthz` or `/readyz`
+  routes. The detailed `check()` output reveals component names, error
+  messages, and topology — restrict it to operator roles (and gate any
+  host-mounted HTTP probe endpoints similarly).
 - [ ] **`enableRpcService: false`** if you serve probes via HTTP
   and don't want RPC inspection.
 - [ ] **Indicator timeout configured.** A hung indicator blocks
@@ -302,8 +305,9 @@ or a 50-pod fleet.
   options; verify the certificate.
 - [ ] **`AUTH` password set, rotated.** From secret manager, not
   hardcoded.
-- [ ] **DB-per-concern split.** Cache, queues, rate limits, locks,
-  discovery — separate `db:` indexes (see the
+- [ ] **Key-prefix isolation and Redis ACLs.** Give cache, queues,
+  rate limits, locks, and discovery distinct `keyPrefix` / `namespace`
+  prefixes and least-privilege Redis ACLs (see the
   [module map](./module-map.mdx#where-redis-sits) table).
 - [ ] **`enableReadyCheck` and `lazyConnect` aligned with
   reconnect policy.**

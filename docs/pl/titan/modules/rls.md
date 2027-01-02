@@ -2,17 +2,17 @@
 id: "pl/titan/modules/rls"
 slug: "/pl/docs/titan/modules/rls"
 title: "Strażnicy kontekstu RLS"
-description: "Dostarczane dekoratory strażników kontekstu, semantyka ich pomijania oraz granica względem polityk bazy danych."
+description: "Dostarczane dekoratory strażników kontekstu, semantyka ich pomijania oraz granica względem polityk bazodanowych."
 locale: "pl"
 canonicalId: "titan/modules/rls"
-canonicalSha256: "b14bb0622e52de14"
+canonicalSha256: "52b0a5767a2f1024"
 ---
 
 # Strażnicy kontekstu RLS {#rls-context-guards}
 
 `@omnitron-dev/titan/module/rls` to publiczny punkt wejścia dla dekoratorów
-strażników. Mimo swojej ścieżki nie eksportuje on modułu `RlsModule` do
-rejestracji. Dekoratory bezpośrednio odczytują bieżący kontekst `@kysera/rls`.
+strażników. Pomimo takiej ścieżki nie eksportuje on modułu `RlsModule` do rejestracji.
+Dekoratory odczytują bezpośrednio bieżący kontekst `@kysera/rls`.
 
 ```typescript
 import { RequireRlsContext } from '@omnitron-dev/titan/module/rls';
@@ -26,38 +26,41 @@ class TenantReports {
 }
 ```
 
-Przed wywołaniem metody należy ustanowić zaufany kontekst. Kontekst
-pochodzący z niezweryfikowanych danych żądania nie stanowi granicy autoryzacji.
+Przed wywołaniem metody należy ustanowić zaufany kontekst. Kontekst dostarczony
+z niezweryfikowanych danych żądania nie stanowi granicy autoryzacji.
 
-## Strażnicy i ich działanie {#guards-and-behaviour}
+## Strażnicy i ich zachowanie {#guards-and-behaviour}
 
-| Eksport | Sprawdzenie |
+| Eksport | Weryfikacja |
 | --- | --- |
 | `RequireRlsContext(options?)` | Kontekst istnieje oraz spełnione są wybrane wymagania dotyczące użytkownika, tenanta, ról i uprawnień |
 | `RequireUser()` | Kontekst zawiera użytkownika |
 | `RequireTenant()` | Kontekst zawiera tenanta |
 | `RequireRole(role)` | Kontekst zawiera użytkownika oraz wskazaną rolę |
 | `RequirePermission(permission)` | Kontekst zawiera użytkownika oraz wskazane uprawnienie |
-| `RequireAdmin()` | Kontekst jest jawnie oznaczony jako `auth.isSystem`; sama rola `admin` jako ciąg znaków nie wystarcza |
+| `RequireAdmin()` | Kontekst jest jawnie oznaczony flagą `auth.isSystem`; sam ciąg znaków roli `admin` jest niewystarczający |
 | `RlsProtected(message?)` | Obecny jest dowolny kontekst RLS |
 | `getRlsGuardRequirements(target, key)` | Odczytuje zadeklarowane metadane strażnika |
-| `RlsGuardError` | Błąd zgłaszany, gdy wymaganie strażnika nie jest spełnione |
+| `RlsGuardError` | Błąd zgłaszany, gdy wymaganie strażnika nie zostanie spełnione |
 | `RLS_GUARD_METADATA_KEY` | Klucz metadanych zawierający zadeklarowane wymagania |
 
 `RequireRlsContextOptions` przyjmuje pola `requireUser`, `requireTenant`,
 `roles`, `permissions` oraz `message`. W obrębie `roles` i `permissions`
 implementacja akceptuje **dowolny** pasujący wpis. Podanie obu grup
-wymaga spełnienia warunków każdej z nich. Zaufany kontekst z flagą `auth.isSystem`
-**omija te sprawdzenia**.
+wymaga pozytywnej weryfikacji każdej z nich. Zaufany kontekst z `auth.isSystem`
+**pomija te sprawdzenia**.
 
-Wrapper jest asynchroniczny. Wywołania metod chronionych strażnikami należy
+Opakowanie jest asynchroniczne. Wywołania metod chronionych przez strażników należy
 poprzedzać `await` oraz testować zarówno wywołania zaakceptowane, jak i odrzucone.
 
-## Mapowanie uwierzytelniania Netron na kontekst RLS {#bridging-netron-auth-to-rls-context}
+## Przekazywanie uwierzytelnienia Netron do kontekstu RLS {#bridging-netron-auth-to-rls-context}
 
-`@omnitron-dev/titan/netron/auth` (oraz `@omnitron-dev/titan-database/rls`)
-eksportuje funkcje pomocnicze czasu wykonania, które mapują uwierzytelniony
-kontekst `AuthContext` z Netron na zakres wykonania `@kysera/rls`:
+`@omnitron-dev/titan/netron/auth` eksportuje funkcje pomocnicze czasu wykonania, które mapują
+uwierzytelniony kontekst `AuthContext` z Netron na zakres wykonania `@kysera/rls`
+(pakiet `@omnitron-dev/titan-database/rls` reeksportuje również `mapAuthToRLSContext`,
+`withAuthRLSContext`, `withSystemRLSContext` oraz `RlsGuardError`, natomiast
+`getCurrentRLSAuthContext` i `type AuthContext` są eksportowane wyłącznie z
+`@omnitron-dev/titan/netron/auth`):
 
 ```typescript
 import {
@@ -93,21 +96,20 @@ export async function runSystemMaintenance<T>(run: () => Promise<T>, tenantId?: 
 }
 ```
 
-Użyj `mapAuthToRLSContext(auth, options?)`, gdy potrzebujesz bezpośrednio
-zmapowanego obiektu `RLSContext`, a użycie `withSystemRLSContext` ogranicz
-do audytowanych zadań wewnętrznych.
+Użyj `mapAuthToRLSContext(auth, options?)`, gdy potrzebujesz bezpośrednio zmapowanego
+obiektu `RLSContext`, a użycie `withSystemRLSContext` ogranicz do audytowanych zadań wewnętrznych.
 
 ## Trzy odrębne granice {#three-separate-boundaries}
 
-1. [Uwierzytelnianie RPC](../netron/authentication.md) ustanawia tożsamość.
-2. Strażnik kontekstu kontroluje, czy metoda może wykonać się w danym kontekście.
-3. [RLS bazy danych](./database.mdx) ogranicza odczytywane lub zapisywane wiersze.
+1. [Uwierzytelnianie RPC](../netron/authentication.md) ustala tożsamość.
+2. Strażnik kontekstu decyduje, czy metoda może zostać wykonana w tym kontekście.
+3. [Bazodanowy RLS](./database.mdx) ogranicza odczytywane lub zapisywane wiersze.
 
 Sam dekorator nie instaluje polityk wierszy w bazie danych, nie rozpoczyna
-transakcji ani nie propaguje tożsamości przez wywołanie zdalne. Izolację
-tenantów należy testować na granicy repozytorium, uwzględniając brak kontekstu
-oraz żądanie między tenantami.
+transakcji ani nie propaguje tożsamości przez zdalne wywołania. Testuj izolację
+tenantów na granicy repozytorium, uwzględniając brak kontekstu oraz żądania
+międzytenantowe.
 
-Szerszy [mostek RLS](../../auth/rls-bridge.md) to propozycja projektowa
-dotycząca kompozycji. Jego rozszerzenia dotyczące wersjonowania uprawnień
-oraz śledzenia aktywności są niezależne od tych dostarczanych strażników.
+Szerszy [mostek RLS](../../auth/rls-bridge.md) jest propozycją projektową
+dotyczącą kompozycji. Jego rozszerzenia wersjonowania uprawnień i śledzenia aktywności
+są niezależne od dostarczonych tu strażników.

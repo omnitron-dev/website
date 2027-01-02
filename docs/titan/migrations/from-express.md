@@ -276,8 +276,9 @@ class FlushBuffersOnShutdown implements OnDestroy {
 }
 ```
 
-The `Application` registers signal handlers, runs `app.onStop()` and
-module `onStop` hooks, disposes providers via `onDestroy()`, and exits
+The `Application` registers signal handlers, runs `app.onStop()` hooks,
+disposes providers via `onDestroy()`, runs module `onStop` hooks in reverse
+dependency order, and exits
 cleanly.
 
 → [Application / Shutdown](../application/shutdown.md)

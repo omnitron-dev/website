@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "vi/titan/application/index"
 slug: "/vi/docs/titan/application"
 title: "Ứng dụng"
-description: "Nhân ứng dụng Titan — những thành phần nó sở hữu, những gì nó cung cấp và cách sử dụng."
+description: "Kernel ứng dụng Titan — những gì nó sở hữu, những gì nó cung cấp ra ngoài và cách sử dụng."
 locale: "vi"
 canonicalId: "titan/application/index"
-canonicalSha256: "6248245b1035aa24"
+canonicalSha256: "0525581f3f9ee997"
 ---
 
 # Ứng dụng {#application}
 
-Đối tượng `Application` là nhân thực thi (runtime kernel). Nó sở hữu container,
-vòng đời (lifecycle), sổ đăng ký module (module registry) và event bus. Mỗi tiến trình Titan
-có duy nhất một đối tượng này.
+Đối tượng `Application` là runtime kernel. Nó sở hữu container,
+vòng đời (lifecycle), module registry và event bus. Mỗi tiến trình Titan
+có đúng một thể hiện duy nhất.
 
-## Giao diện công khai {#public-surface}
+## API công khai {#public-surface}
 
 ```typescript
 import {
@@ -31,16 +31,16 @@ import {
 
 | Ký hiệu                 | Mục đích                                                 |
 | ----------------------- | -------------------------------------------------------- |
-| `Application`           | Lớp điều phối (orchestrator class)                       |
-| `Application.create()`  | Factory **bất đồng bộ (async)** tĩnh; đăng ký các module + module lõi, trả về một ứng dụng đã cấu hình (chưa khởi chạy) |
-| `createApp`             | Hàm đồng bộ `new Application(options)` — chỉ bọc constructor; **không** đăng ký module hay module lõi (chúng sẽ chạy lười khi gọi `start()`) |
-| `createAndStartApp()`   | Khởi tạo trong một lần gọi: `createApp` + `app.use(...)` cho từng module + `app.start()` |
+| `Application`           | Lớp điều phối (orchestrator)                             |
+| `Application.create()`  | Factory **bất đồng bộ** tĩnh; đăng ký các module + các core module, trả về một ứng dụng đã được cấu hình (chưa khởi động) |
+| `createApp`             | Đồng bộ `new Application(options)` — chỉ bọc constructor; **không** đăng ký module hay core module (chúng sẽ chạy lười khi gọi `start()`) |
+| `createAndStartApp()`   | Khởi tạo trong một lần gọi: `createApp` + `app.use(...)` cho mỗi module + `app.start()` |
 | `startApp`              | Đồng bộ `createApp` + `await app.start()`                |
 | `IApplication`          | Interface công khai                                      |
 | `IApplicationOptions`   | Các tùy chọn cho constructor                             |
 | `ApplicationToken`      | DI token để inject ứng dụng vào một provider             |
 
-## Ứng dụng tối giản {#the-minimal-app}
+## Ứng dụng tối thiểu {#the-minimal-app}
 
 ```typescript
 import { Application, Module, Injectable, Service } from '@omnitron-dev/titan';
@@ -66,17 +66,17 @@ await app.start();
 
 Ba bước diễn ra theo thứ tự:
 
-1. `Application.create` khởi tạo container, đăng ký `AppModule`
-   và phân giải (resolve) `CalculatorService` (phạm vi singleton, mặc định).
+1. `Application.create` xây dựng container, đăng ký `AppModule`
+   và phân giải `CalculatorService` (phạm vi singleton, mặc định).
 2. `app.start()` chạy các pha vòng đời cho mọi provider.
 3. Ứng dụng **đang chạy**. Các lời gọi đến `CalculatorService.add` được
    điều phối thông qua container.
 
-> **Mạng (networking) không nằm trong nhân.** Lõi của Titan không tự gắn kết
-> các transport HTTP/WebSocket/TCP/Unix. Các transport của Netron được
-> kết nối thông qua các module chuyên dụng (hoặc thông qua thiết lập provider của riêng bạn
+> **Kết nối mạng không nằm trong kernel.** Phần lõi của Titan tự thân không bind
+> các transport HTTP/WebSocket/TCP/Unix. Các transport Netron được
+> kết nối thông qua những module chuyên biệt (hoặc thông qua thiết lập provider của riêng bạn
 > để khởi tạo `Netron` và đăng ký một transport). Xem
-> [Netron RPC](../netron.md) để biết các mẫu gắn kết transport.
+> [Netron RPC](../netron.md) để biết các mẫu thiết kế kết nối transport.
 
 ## `Application.create` — hai overload {#applicationcreate--two-overloads}
 
@@ -88,7 +88,7 @@ static create(module: ModuleInput, options?: IApplicationOptions): Promise<Appli
 static create(options?: CreateOptions): Promise<Application>;
 ```
 
-`CreateOptions` mở rộng `IApplicationOptions` với phần kết nối module:
+`CreateOptions` kế thừa `IApplicationOptions` và bổ sung cấu hình kết nối module:
 
 ```typescript
 const app = await Application.create({
@@ -111,34 +111,34 @@ const app = await Application.create({
 
   // Auto-discovery (off by default)
   autoDiscovery: false,
-  scanPaths:     ['./modules', './src/modules'],
+  scanPaths:     ['./src/modules', './dist/modules', './lib/modules'], // default in Application.create(); titan() uses ['./modules', './src/modules']
   excludePaths:  [],
 });
 ```
 
-Tất cả các trường đều không bắt buộc. Framework tự chọn các giá trị mặc định hợp lý —
-một lời gọi không đối số sẽ trả về một ứng dụng có thể sử dụng được (dù còn trống).
+Tất cả các trường đều là tùy chọn. Framework sẽ chọn các giá trị mặc định hợp lý —
+lời gọi không đối số vẫn trả về một ứng dụng dùng được (dù trống).
 
-## Các module lõi {#core-modules}
+## Các core module {#core-modules}
 
 Khi `disableCoreModules` là `false` (mặc định), framework
 tự động nạp ba dịch vụ lõi:
 
-- `ConfigModule` — cấu hình định kiểu (typed configuration) hỗ trợ nguồn từ file/env/object/argv.
+- `ConfigModule` — cấu hình có kiểu dữ liệu với các nguồn file/env/object/argv.
   Xem [Cấu hình](../configuration/overview.md).
 - `LoggerModule` — ghi log có cấu trúc dựa trên pino. Xem
   [Ghi log](../logging/overview.md).
-- `Netron` (`NETRON_TOKEN`) — một thực thể Netron RPC singleton được cấu hình từ
+- `Netron` (`NETRON_TOKEN`) — một thể hiện singleton Netron RPC được cấu hình từ
   `config.netron`. Xem [Netron RPC](../netron.md).
 
-Truyền `disableCoreModules: true` nếu bạn tự cung cấp các binding cấu hình,
-logger và Netron của riêng mình.
+Truyền `disableCoreModules: true` nếu bạn tự cung cấp các binding
+cấu hình, logger và Netron của riêng mình.
 
 ## Ứng dụng với vai trò thành phần tham gia DI {#the-application-as-a-di-participant}
 
 Ứng dụng tự đăng ký chính nó vào container dưới token
-`ApplicationToken`. Hãy inject nó ở những nơi bạn cần truy cập API công khai
-của ứng dụng:
+`ApplicationToken`. Hãy inject token này ở nơi bạn cần truy cập
+API công khai của ứng dụng:
 
 ```typescript
 import { ApplicationToken, type IApplication, Inject, Service } from '@omnitron-dev/titan';
@@ -158,31 +158,31 @@ export class AdminService {
 
 Hầu hết các service không nên phụ thuộc trực tiếp vào `IApplication` — hãy phụ thuộc
 vào service cụ thể mà bạn cần (`LoggerService`, `ConfigService`).
-Chỉ sử dụng `ApplicationToken` khi bạn thực sự cần tới chính nhân ứng dụng
-(điều khiển vòng đời, đăng ký lắng nghe sự kiện, chỉ số thời gian chạy).
+Chỉ sử dụng `ApplicationToken` khi bạn cần thao tác với chính kernel
+(điều khiển vòng đời, đăng ký lắng nghe sự kiện, chỉ số runtime).
 
-## Những gì nhân ứng dụng cung cấp {#what-the-kernel-exposes}
+## Những gì kernel cung cấp {#what-the-kernel-exposes}
 
-Xem tài liệu tham chiếu chi tiết cho từng tính năng:
+Đọc tài liệu tham khảo cho từng khả năng trên trang tương ứng:
 
-| Tính năng             | Trang                                                 |
-| --------------------- | ----------------------------------------------------- |
-| Khởi tạo (Bootstrap)  | [Khởi tạo](./bootstrap.md)                            |
-| Hook vòng đời         | [Vòng đời](./lifecycle.md)                            |
-| Tắt ứng dụng an toàn  | [Tắt ứng dụng](./shutdown.md)                         |
-| Tình trạng (Health)   | [Tình trạng](./health.md)                             |
-| Sự kiện (Events)      | [Sự kiện](./events.md)                                |
+| Khả năng               | Trang                                                 |
+| ---------------------- | ----------------------------------------------------- |
+| Khởi tạo (Bootstrap)   | [Bootstrap](./bootstrap.md)                           |
+| Các hook vòng đời      | [Vòng đời](./lifecycle.md)                            |
+| Tắt ứng dụng an toàn   | [Tắt ứng dụng](./shutdown.md)                         |
+| Kiểm tra sức khỏe      | [Sức khỏe](./health.md)                               |
+| Sự kiện                | [Sự kiện](./events.md)                                |
 
 ## Quy ước {#conventions}
 
-- **Một Application cho mỗi tiến trình.** Một lời gọi `Application.create()` thứ hai
-  trong cùng tiến trình vẫn được hỗ trợ nhưng hiếm khi hữu ích —
-  container, vòng đời và sổ đăng ký Netron đều có phạm vi theo tiến trình.
-- **`await` ở cấp cao nhất (top-level).** `Application.create` và `start` đều là
-  hàm bất đồng bộ. Luôn `await` chúng ở cấp cao nhất.
-- **Không bắt (catch) mọi lỗi.** Lỗi xảy ra trong `start()` nên làm sập
-  tiến trình. Trình giám sát (bộ điều phối Omnitron, systemd, K8s)
+- **Một Application cho mỗi tiến trình.** Việc gọi `Application.create()`
+  lần thứ hai trong cùng tiến trình vẫn được hỗ trợ nhưng hiếm khi hữu ích —
+  container, vòng đời và Netron registry đều có phạm vi theo tiến trình.
+- **`await` ở cấp cao nhất (top-level).** `Application.create` và `start` là
+  các hàm bất đồng bộ. Luôn await chúng ở cấp cao nhất.
+- **Đừng bắt mọi lỗi.** Một lỗi trong `start()` nên làm sập
+  tiến trình. Trình giám sát (trình điều phối Omnitron, systemd, K8s)
   sẽ khởi động lại tiến trình đó. Việc bắt lỗi rồi tiếp tục chạy sẽ để lại một tiến trình
-  khởi tạo dở dang — chính là trạng thái mà Titan được thiết kế để ngăn chặn.
+  khởi tạo dở dang — chính xác là trạng thái mà Titan được thiết kế để tránh.
 
 → Tham khảo: [Ứng dụng Omnitron](../../omnitron/overview.md)

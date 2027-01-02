@@ -2,33 +2,34 @@
 sidebar_position: 4
 id: "de/titan/application/health"
 slug: "/de/docs/titan/application/health"
-title: "Systemzustand (Health)"
+title: "Systemzustand"
 description: "Liveness, Readiness und indikatorbasierte Aggregation."
 locale: "de"
 canonicalId: "titan/application/health"
-canonicalSha256: "c5d16fd9d6df0f12"
+canonicalSha256: "9c70ad52ba92683a"
 ---
 
-# Systemzustand (Health) {#health}
+# Systemzustand {#health}
 
 Eine Titan-Anwendung meldet drei unabhängige Signale:
 
-| Signal        | Beantwortete Frage                                                  | Bedeutung bei Fehlschlag                               |
-| ------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Liveness**  | Läuft der Prozess und reagiert er noch?                             | Mich neu starten                                       |
-| **Readiness** | Soll der Load Balancer mir gerade Traffic zuweisen?                 | Mich aus der Rotation nehmen, aber weiterlaufen lassen |
-| **Healthy**   | Funktioniert derzeit jede Abhängigkeit, auf die ich angewiesen bin? | Untersuchen; möglicherweise eingeschränkter Betrieb     |
+| Signal        | Beantwortete Frage                                              | Bedeutung eines Fehlschlags                         |
+| ------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| **Liveness**  | Läuft der Prozess und reagiert er?                              | Neu starten                                         |
+| **Readiness** | Sollte mir der Load Balancer derzeit Datenverkehr senden?       | Aus der Rotation nehmen, aber weiterlaufen lassen   |
+| **Healthy**   | Funktioniert jede von mir benötigte Abhängigkeit derzeit?       | Untersuchen; möglicherweise eingeschränkter Dienst  |
 
-Der Kernel stellt direkt eine aggregierte Zusammenfassung bereit: `app.health()`
+Der Kernel stellt direkt eine aggregierte Gesamtübersicht bereit: `app.health()`
 gibt ein `IHealthStatus`-Objekt zurück, das den Zustand jedes registrierten Moduls
-kombiniert, und `app.checkHealth(moduleName)` liefert den Status eines einzelnen Moduls.
-Eine umfangreichere Indikator-Registrierung sowie HTTP-Probes stammen aus dem
+zusammenführt, und `app.checkHealth(moduleName)` liefert den Status eines einzelnen
+Moduls. Umfangreichere Indikatorregistrierungen und HTTP-Probes stammen aus dem
 Ökosystem-Modul [`titan-health`](../modules/health).
 
-## Zustand innerhalb der Anwendung auslesen {#reading-health-from-inside-the-app}
+## Den Systemzustand innerhalb der Anwendung auslesen {#reading-health-from-inside-the-app}
 
 `titan-health` liefert einen `HealthService` mit und registriert Indikatoren bei
-der Anwendung. Injizieren Sie ihn überall dort, wo Sie den aggregierten Zustand auslesen müssen:
+der Anwendung. Injizieren Sie ihn dort, wo Sie den aggregierten Systemzustand
+auslesen müssen:
 
 ```typescript
 import { Inject, Service } from '@omnitron-dev/titan';
@@ -47,14 +48,15 @@ class AdminService {
 }
 ```
 
-Die genaue Struktur des Rückgabewerts und die Token-Namen befinden sich im Paket
-`titan-health` – konsultieren Sie dessen Quellcode für die kanonische API.
+Die genaue Struktur des Rückgabewerts und die Token-Namen befinden sich im
+Paket `titan-health` — schlagen Sie im dortigen Quellcode nach, um die
+maßgebliche API zu prüfen.
 
 ## Indikatoren {#indicators}
 
-Ein *Indikator* beantwortet die Frage „Ist diese Abhängigkeit intakt?“. Der Aggregator
-sammelt Indikatoren aus registrierten Quellen ein und kombiniert sie nach der
-Regel „schlechtester Status gewinnt“ (Worst-Status-Wins):
+Ein *Indikator* beantwortet die Frage „Ist diese Abhängigkeit gesund?“. Der
+Aggregator sammelt Indikatoren aus registrierten Quellen und kombiniert sie
+nach der Regel, dass der schlechteste Status gewinnt (Worst-Status-Wins):
 
 | Zusammensetzung                             | Ergebnis    |
 | ------------------------------------------- | ----------- |
@@ -63,15 +65,15 @@ Regel „schlechtester Status gewinnt“ (Worst-Status-Wins):
 | Mindestens ein `unhealthy`                  | `unhealthy` |
 
 `degraded` meldet eine Warnung; `unhealthy` meldet eine fehlgeschlagene Prüfung.
-Readiness entscheidet darüber, ob die Anwendung eine bestimmte Workload bedienen
-kann. Ein betrieblicher Ausfall darf nicht allein deshalb zu einer Warnung
-herabgestuft werden, weil andere Prüfungen erfolgreich sind, und eine Warnung
-muss sichtbar bleiben, solange die Readiness Traffic zulässt.
+Die Readiness entscheidet darüber, ob die Anwendung eine bestimmte Arbeitslast
+bedienen kann. Ein betrieblicher Fehler darf nicht zu einer bloßen Warnung
+herabgestuft werden, nur weil andere Prüfungen erfolgreich sind, und eine Warnung
+muss sichtbar bleiben, wenn die Readiness Datenverkehr zulässt.
 
 ## Einen Indikator hinzufügen {#adding-an-indicator}
 
-Das Indikator-Interface und der Registrierungs-Helper befinden sich in
-`titan-health`. Typischerweise sieht das wie folgt aus:
+Die Indikator-Schnittstelle und die Registrierungshilfe befinden sich in
+`titan-health`. Typischerweise sieht das so aus:
 
 ```typescript
 import { Injectable } from '@omnitron-dev/titan';
@@ -99,7 +101,8 @@ export class StripeHealth implements IHealthIndicator {
 }
 ```
 
-Registrieren Sie ihn anschließend. Dafür gibt es zwei Wege, die nicht gleichwertig sind:
+Registrieren Sie ihn anschließend. Dafür gibt es zwei Wege, und diese sind
+nicht gleichwertig:
 
 ```typescript
 // 1. Module options — the module does `new IndicatorClass()` itself.
@@ -111,63 +114,69 @@ HealthModule.forRoot({ indicators: [ClockSkewHealth] });
 this.health.registerIndicator(this.stripeHealth);
 ```
 
-Das Array `indicators` instanziiert **ohne Argumente**
-(`new IndicatorClass()`), sodass ein auf diese Weise registriertes `StripeHealth`
-`stripe === undefined` erhalten und erst bei seiner ersten Prüfung statt bereits
-bei der Registrierung fehlschlagen würde. Nutzen Sie diesen Weg für Indikatoren, die
-keine Abhängigkeiten benötigen; lösen Sie alle anderen über DI auf und übergeben Sie
-die Instanz.
+Das Array `indicators` instanziiert Klassen **ohne Argumente**
+(`new IndicatorClass()`), sodass ein auf diese Weise registriertes
+`StripeHealth` den Wert `stripe === undefined` erhielte und erst bei der ersten
+Prüfung statt bereits bei der Registrierung fehlschlagen würde. Verwenden Sie es
+für Indikatoren, die keine Abhängigkeiten benötigen; lösen Sie alle anderen über
+DI auf und übergeben Sie die fertige Instanz.
 
 ## Liveness vs. Readiness {#liveness-vs-readiness}
 
-Der Kernel trennt diese Signale bewusst voneinander. Zwei Szenarien verdeutlichen,
+Der Kernel trennt diese beiden Signale bewusst. Zwei Szenarien verdeutlichen,
 warum diese Unterscheidung wichtig ist:
 
-- **Langsamer Start** – Ihre Anwendung lebt (Liveness ✓), wärmt aber noch
-  Caches auf und baut Verbindungen zu Abhängigkeiten auf (Readiness ✗). Der
+- **Langsamer Start** — Ihre Anwendung lebt (Liveness ✓), wärmt aber noch
+  Caches auf und stellt Verbindungen zu Abhängigkeiten her (Readiness ✗). Der
   Orchestrator sollte den Prozess weiterlaufen lassen, ihm aber noch keinen
-  Traffic senden.
-- **Vorübergehender Ausfall einer Abhängigkeit** – Ihre Anwendung lebt (Liveness ✓)
-  und könnte zwischengespeicherte Antworten ausliefern (Readiness ✓), aber Stripe ist
-  nicht erreichbar (Healthy ✗). Der Orchestrator sollte den Traffic weiterleiten;
-  das Monitoring-System sollte einen Alarm auslösen.
+  Datenverkehr senden.
+- **Vorübergehender Ausfall einer Abhängigkeit** — Ihre Anwendung lebt
+  (Liveness ✓) und könnte zwischengespeicherte Antworten ausliefern
+  (Readiness ✓), aber Stripe ist nicht erreichbar (Healthy ✗). Der Orchestrator
+  sollte den Datenverkehr aufrechterhalten; das Monitoring-System sollte einen
+  Alarm auslösen.
 
-Wenn Sie diese Signale zu einem einzigen Signal zusammenlegen, startet der Orchestrator
-Ihre Anwendung bei einer kurzen Störung einer Abhängigkeit neu (was aus einer
-harmlosen Situation eine gravierende macht).
+Wenn Sie diese Signale zu einem einzigen zusammenfassen, startet der
+Orchestrator Ihre Anwendung neu (eine gute Sache wird zu einer schlechten),
+sobald eine Abhängigkeit kurzzeitig aussetzt.
 
 ## Datenherkunft während der Entwicklung {#data-origin-during-development}
 
-Die Ausführung aus dem Working Tree und ein installiertes, unveränderliches Release
-liefern unterschiedliche Herkunftsnachweise (Origin Evidence). Ein laufender Prozess
-oder eine erfolgreiche Health-Probe belegt nicht, dass Daten aus einem verifizierten
-Artefakt stammen. Melden Sie die Herkunft getrennt von der Verfügbarkeit von
-Datenbank, Transport und Workern.
+Die Ausführung aus einem Arbeitsverzeichnis (Working Tree) und ein installiertes,
+unveränderliches Release liefern unterschiedliche Herkunftsnachweise. Ein laufender
+Prozess oder eine erfolgreiche Health-Probe belegt nicht, dass Daten aus einem
+verifizierten Artefakt stammen. Melden Sie die Herkunft getrennt von der
+Verfügbarkeit von Datenbank, Transport und Workern.
 
-Definieren Sie die Readiness-Policy der Anwendung explizit. Eine Workload, die
-verifizierte Produzenten voraussetzt, sollte fehlende Herkunftsnachweise standardmäßig
-ablehnen. Ein lokaler Entwicklungs-Stack kann betriebliche Readiness ausdrücklich
-zulassen und gleichzeitig eine Herkunftswarnung beibehalten. Diese Entscheidung darf
-weder persistierte Provenienzdaten verändern noch alte Datensätze neu kennzeichnen
-oder unverifizierte Beobachtungen an Konsumenten weiterleiten, die verifizierte
-Daten benötigen. Leiten Sie diese Ausnahme niemals bloß aus einem Projektnamen oder
-einer fehlenden Umgebungsvariable ab.
+Formulieren Sie die Readiness-Richtlinie der Anwendung explizit. Eine Arbeitslast,
+die verifizierte Erzeuger voraussetzt, sollte fehlende Herkunftsnachweise
+standardmäßig ablehnen. Ein lokaler Entwicklungs-Stack kann die betriebliche
+Bereitschaft ausdrücklich zulassen und dabei eine Herkunftswarnung beibehalten.
+Diese Entscheidung darf weder persistierte Herkunftsdaten (Provenance) verändern
+noch alte Datensätze neu kennzeichnen oder unverifizierte Beobachtungen an
+Konsumenten weiterleiten, die verifizierte Daten benötigen. Leiten Sie diese
+Ausnahme nicht allein aus einem Projektnamen oder einer fehlenden
+Umgebungsvariablen ab.
 
-Bewahren Sie den Schweregrad einer Prüfung über jeden Adapter hinweg: Eine Warnung
-bleibt im Prozesszustand, in der CLI und in der Console eine Warnung; jede tatsächlich
-ausgefallene Abhängigkeit bleibt ein Fehler. Dokumentieren Sie, was eine Betreiberin
-oder ein Betreiber aktuell nutzen kann, welcher Nachweis fehlt und wodurch die
-Warnung behoben wird. Testen Sie beide Policies über den tatsächlichen
-Konfigurations-Loader und den gemeinsamen Prozesszustands-Adapter.
+Erhalten Sie den Schweregrad jeder Prüfung über alle Adapter hinweg: Eine
+Warnung bleibt im Prozesszustand, in der CLI und in der Console eine Warnung;
+jede tatsächlich fehlgeschlagene Abhängigkeit bleibt ein Fehler. Dokumentieren
+Sie, was ein Operator aktuell nutzen kann, welche Nachweise fehlen und wodurch
+die Warnung behoben wird. Testen Sie beide Richtlinien über den tatsächlichen
+Konfigurations-Loader und den gemeinsamen Adapter für den Prozesszustand.
 
 ## Probe-Routen {#probe-routes}
 
-Wenn `titan-health` mit seiner Unterstützung für HTTP-Probes geladen wird, stellt
-es Routen bereit, die den drei Signalen entsprechen (typischerweise `/healthz`,
-`/readyz` sowie eine detaillierte JSON-Variante). Die genauen Pfadnamen und
-Statuscodes werden pro Projekt konfiguriert – konsultieren Sie hierzu `titan-health`.
+`@omnitron-dev/titan-health` bindet HTTP-Routen wie `/healthz` oder `/readyz`
+**nicht** selbst ein — es stellt den Netron-RPC-Dienst `Health@1.0.0` bereit
+(`live()`, `ready()`, `check()` usw.). Der HTTP-Transport von Netron stellt
+separat einen integrierten Endpunkt `GET /health` zur Verfügung. Um
+Kubernetes-HTTP-Probes unter `/healthz` und `/readyz` bereitzustellen, binden Sie
+Host-eigene HTTP-Routen ein, die an `HealthService` delegieren
+(`healthService.live()` und `healthService.ready()`) und den Status auf HTTP
+`200` bzw. `503` abbilden.
 
-Für Kubernetes (Beispiel):
+Für Kubernetes (Beispiel, sobald Ihr Host diese Routen bereitstellt):
 
 ```yaml
 livenessProbe:
@@ -181,7 +190,7 @@ readinessProbe:
   periodSeconds: 3
 ```
 
-## Programmgesteuertes Herunterfahren bei Unhealthy {#programmatic-shutdown-on-unhealthy}
+## Programmatisches Herunterfahren bei Zustand „unhealthy“ {#programmatic-shutdown-on-unhealthy}
 
 ```typescript
 const status = await app.health();   // aggregate IHealthStatus
@@ -191,24 +200,26 @@ if (status.status === 'unhealthy' && status.modules?.['database']?.status === 'u
 ```
 
 `app.health()` gibt den aggregierten `IHealthStatus` zurück
-(`{ status, message?, modules?, details? }`); `app.checkHealth(name)`
-liefert den Status eines einzelnen Moduls. Beachten Sie, dass `HealthCheck`
-(`'health:check'`) ein reserviertes Event ist, das der Kernel nicht von sich aus
-emittiert – lösen Sie Health-Checks aus, indem Sie `app.health()` aufrufen (z. B.
-aus einer Readiness-Probe oder einem Intervall), statt das Event zu abonnieren.
-Dieses Muster ist selten – üblicherweise übernimmt die Readiness-Probe dies
-transparent –, steht Ihnen bei Bedarf aber zur Verfügung.
+(`{ status, message?, modules?, details? }`); `app.checkHealth(name)` liefert den
+Status für ein einzelnes Modul. Beachten Sie, dass `HealthCheck`
+(`'health:check'`) ein reserviertes Ereignis ist, das der Kernel nicht von sich
+aus auslöst — stoßen Sie Zustandsprüfungen durch den Aufruf von `app.health()` an
+(z. B. über eine Readiness-Probe oder ein Intervall), anstatt dieses Ereignis zu
+abonnieren. Dieses Muster ist selten — üblicherweise übernimmt die
+Readiness-Probe diese Aufgabe transparent —, steht Ihnen bei Bedarf jedoch zur
+Verfügung.
 
 ## Anti-Patterns {#anti-patterns}
 
-- **Aufwendige Aufgaben in Indikatoren.** Indikatoren werden häufig aufgerufen
-  (alle paar Sekunden bei Readiness-Probes). Sie sollten schlanke Pings sein,
-  keine vollständigen Integrationstests.
+- **Aufwendige Operationen in Indikatoren.** Indikatoren werden häufig
+  aufgerufen (bei Readiness-Probes alle paar Sekunden). Sie sollten
+  leichtgewichtige Pings sein, keine vollständigen Integrationstests.
 - **Jede Abhängigkeit als kritisch behandeln.** Die meisten Abhängigkeiten
-  sollten lediglich degradieren, nicht vollständig fehlschlagen. Wenn ein Cache
-  ausfällt, bedeutet das nicht, dass Sie keine Anfragen mehr bedienen können –
-  sondern nur, dass Sie sie langsamer bedienen.
-- **Liveness ignorieren.** Ein Prozess, der in einen Deadlock geraten ist, aber
-  weiter auf Liveness-Probes antwortet, wird nicht neu gestartet. Liveness sollte
-  einen ausreichenden Teil des Request-Pfads durchlaufen, um einen blockierten
-  Event-Loop zu erkennen.
+  sollten zu einer Herabstufung (`degraded`) führen, nicht zu einem Ausfall.
+  Wenn ein Cache nicht erreichbar ist, bedeutet das nicht, dass Sie keine
+  Anfragen mehr bedienen können; es bedeutet nur, dass Sie sie langsamer
+  bedienen.
+- **Liveness ignorieren.** Ein Prozess, der in einem Deadlock feststeckt, aber
+  weiterhin auf Liveness-Abfragen antwortet, wird nicht neu gestartet. Die
+  Liveness-Prüfung sollte einen ausreichend großen Teil des Anfragepfads
+  durchlaufen, um einen blockierten Event Loop zu erkennen.

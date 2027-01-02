@@ -3,32 +3,32 @@ sidebar_position: 1
 id: "it/titan/testing/overview"
 slug: "/it/docs/titan/testing/overview"
 title: "Test"
-description: "Unit, integration ed end-to-end — pattern progettati per scalare."
+description: "Test unitari, di integrazione ed end-to-end — pattern che scalano."
 locale: "it"
 canonicalId: "titan/testing/overview"
-canonicalSha256: "f0078e4972846d42"
+canonicalSha256: "d846fe60936b5a50"
 ---
 
 # Test {#testing}
 
-Titan è progettato per essere testato su tre livelli, ciascuno con uno scopo distinto:
+Titan è progettato per essere testato su tre livelli, ciascuno con uno scopo preciso:
 
-| Livello      | Cosa testa                                                 | Velocità      |
-| ------------ | ---------------------------------------------------------- | ------------- |
-| Unit         | Una singola classe con dipendenze mockate                  | <1 ms / test  |
-| Integrazione | Più classi attraverso il container, con fake reali         | 10 ms / test  |
-| End-to-end   | L'intera app su un trasporto reale e un backend reale      | 100 ms / test |
+| Livello      | Cosa testa                                            | Velocità      |
+| ------------ | ----------------------------------------------------- | ------------- |
+| Unitari      | Una singola classe con dipendenze simulate (mock)     | <1 ms / test  |
+| Integrazione | Più classi tramite il container, con fake reali       | 10 ms / test  |
+| End-to-end   | L'intera app su un trasporto reale, con backend reale | 100 ms / test |
 
-La piramide: molti unit test, meno test di integrazione, ancora meno e2e.
+La piramide: molti test unitari, meno test di integrazione e ancora meno test e2e.
 
-Questa pagina funge da punto di ingresso. I dettagli si trovano in:
+Questa pagina è il punto di partenza. Approfondimenti in:
 
-- [Override della DI](./di-overrides.md) — pattern per il mocking tramite il container.
-- [Integrazione](./integration.md) — avvii parziali dell'app, `ConfigModule` e `LoggerModule` reali, tutto il resto simulato.
+- [Override DI](./di-overrides.md) — pattern per il mocking tramite il container.
+- [Integrazione](./integration.md) — avvii parziali dell'applicazione, con ConfigModule e LoggerModule reali e tutto il resto simulato con fake.
 
-## Il pattern degli unit test {#the-unit-test-pattern}
+## Il pattern dei test unitari {#the-unit-test-pattern}
 
-Un `@Service` è semplicemente una classe. Testalo come tale:
+Un `@Service` è una semplice classe. Testalo come tale:
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -58,23 +58,23 @@ describe('UsersService', () => {
 
 Nessun container, nessuna applicazione, nessun Netron. Solo la classe e le sue dipendenze.
 
-Questo è il livello giusto per i test sulla **logica di business**. Vengono eseguiti in microsecondi. Puoi averne a migliaia.
+Questo è il livello giusto per i test sulla **logica di business**. Vengono eseguiti in microsecondi: puoi averne migliaia.
 
 ## Quando usare il container {#when-to-use-the-container}
 
 Usa il container (e una vera `Application`) quando:
 
 - Stai testando il **wiring** — questo modulo esporta effettivamente i provider giusti?
-- Stai testando il **ciclo di vita** — il mio `onInit` viene eseguito dopo che il database si è connesso?
-- Stai testando i **decoratori** — `@Cache` fa davvero corto circuito su un cache hit?
+- Stai testando il **ciclo di vita** — il mio `onInit` viene eseguito dopo la connessione al database?
+- Stai testando i **decoratori** — `@Cacheable` (da `@omnitron-dev/titan-cache`) effettua davvero il corto circuito su un cache hit?
 
-Per tutti questi casi, consulta [Override della DI](./di-overrides.md) e [Integrazione](./integration.md).
+Per tutti questi casi, consulta [Override DI](./di-overrides.md) e [Integrazione](./integration.md).
 
 ## Quando passare all'end-to-end {#when-to-go-end-to-end}
 
-I test end-to-end avviano una vera `Application`, associano un trasporto reale e la pilotano con un secondo `Netron` che funge da client. Usali con parsimonia: individuano bug sul formato di rete e sul trasporto che sfuggono agli unit test, ma sono lenti.
+I test end-to-end avviano una vera `Application`, associano un trasporto reale e la pilotano con un secondo `Netron` che funge da client. Usali con parsimonia: intercettano bug del formato wire e del trasporto che sfuggono ai test unitari, ma sono lenti.
 
-(`NetronClient` di `@omnitron-dev/netron-browser` è il client per il *browser*. Funziona con lo stesso server, ma un test Node non ne ha bisogno e dovrebbe aggiungere una dipendenza superflua.)
+(`NetronClient` da `@omnitron-dev/netron-browser` è il client per *browser*. Funziona con lo stesso server, ma un test Node non ne ha bisogno e dovrebbe altrimenti aggiungere una dipendenza extra.)
 
 Pattern:
 
@@ -127,17 +127,17 @@ it('end-to-end: create + find', async () => {
 
 Due dettagli utili da sapere prima di fare debug:
 
-- **`transportServers.get('http')!.port`** è la porta assegnata — con `port: 0` è quella scelta dal sistema operativo. Il server ha anche una proprietà `address`, ma è una **stringa contenente l'host**, non un metodo `address()` in stile `net.Server`; invocarla solleva un'eccezione.
+- **`transportServers.get('http')!.port`** è la porta associata — con `port: 0` è quella scelta dal sistema operativo. Il server ha anche una proprietà `address`, ma è una **stringa che contiene l'host**, non un metodo `address()` in stile `net.Server`; invocarla genera un'eccezione.
 - **L'ordine di registrazione è vincolante.** `app.start()` avvia Netron, quindi un trasporto registrato successivamente non viene mai associato e `netron.start()` segnala `Netron already started`.
 
 ## Il giusto rapporto {#the-right-ratio}
 
-Un tipico servizio Titan si attesta su:
+Un tipico servizio Titan finisce per avere:
 
-- **80% unit test** — veloci, mirati, solo logica di business.
-- **15% test di integrazione** — wiring, ciclo di vita, composizione dei moduli.
-- **5% test e2e** — percorsi principali sulla rete.
+- **80% di test unitari** — veloci, mirati, focalizzati esclusivamente sulla logica di business.
+- **15% di test di integrazione** — wiring, ciclo di vita, composizione dei moduli.
+- **5% di test e2e** — percorsi principali (happy path) su rete.
 
-Se ti ritrovi a scrivere molti test di integrazione per un singolo servizio, quel servizio sta facendo troppo. Dividilo.
+Se ti ritrovi a scrivere molti test di integrazione per un singolo servizio, quel servizio sta facendo troppo. Suddividilo.
 
-I [test di integrazione](./integration.md) esercitano un'applicazione in esecuzione su un trasporto reale.
+I [test di integrazione](./integration.md) avviano una vera `Application` con un'infrastruttura fake ed esercitano i servizi tramite il container.

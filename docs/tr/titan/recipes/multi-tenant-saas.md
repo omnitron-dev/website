@@ -2,42 +2,45 @@
 sidebar_position: 6
 id: "tr/titan/recipes/multi-tenant-saas"
 slug: "/tr/docs/titan/recipes/multi-tenant-saas"
-title: "Çok Kiracılı SaaS"
-description: "Kiracı bazlı yalıtılmış veritabanı (RLS), kiracıya özel bağlamsal enjeksiyon, kiracı kapsamlı hız sınırları."
+title: "Çok kiracılı SaaS"
+description: "Kiracı yalıtımlı veritabanı (RLS), kiracı başına bağlamsal enjeksiyon, kiracı kapsamlı hız sınırları."
 locale: "tr"
 canonicalId: "titan/recipes/multi-tenant-saas"
-canonicalSha256: "6045c30932867097"
+canonicalSha256: "e1566a15fcddf516"
 ---
 
-# Çok Kiracılı SaaS {#multi-tenant-saas}
+# Çok kiracılı SaaS {#multi-tenant-saas}
 
-Tek bir sürecin birçok kiracıya hizmet verdiği ve aralarında veri
-sızıntısına **kesinlikle** yol açmaması gereken bir SaaS arka ucu. Üç
-temel yapı taşı bunu güvenli ve ergonomik kılar:
+Tek bir sürecin birden fazla kiracıya hizmet verdiği ve aralarında
+**kesinlikle** veri sızdırmaması gereken bir SaaS arka ucu. Üç temel
+yapı taşı bunu hem güvenli hem de ergonomik kılar:
 
 1. **Veritabanında satır düzeyi güvenlik (RLS).** Her sorgu otomatik
-   olarak mevcut kiracıyla sınırlandırılır.
-2. **DI kapsayıcısında bağlamsal enjeksiyon.** Aynı servis belirteci,
-   kodunuzun haberi olmadan farklı kiracı sağlayıcılarına çözümlenebilir.
-3. **Kiracı kapsamlı hız sınırları.** Süreç başına değil, kiracı başına
-   ücretsiz / pro / kurumsal katmanlar.
+   olarak etkin kiracıyla sınırlandırılır.
+2. **DI kapsayıcısında bağlamsal enjeksiyon.** Aynı servis belirteci
+   (token), kodunuzun haberi olmadan kiracıya göre farklı sağlayıcılara
+   çözümlenebilir.
+3. **Kiracı kapsamlı hız sınırları.** Süreç başına değil, kiracı
+   başına free / pro / enterprise katmanları uygulanır.
 
-Bu tarif [API servis yığını](./api-service.md) üzerine kuruludur — önce
-onu okuyun; buradaki farklar onun üzerine katmanlanan kiracı yalıtımı
+Bu tarif [API servis yığını](./api-service.md) tarifini genişletir —
+önce onu okuyun; buradaki farklar, üzerine eklenen kiracı yalıtımı
 örüntüleridir.
 
 ## Yapı {#shape}
 
-- **Kimlik → kiracı.** JWT `tenantId` taşır; kimlik doğrulama ara
-  yazılımı bunu istek bağlamına atar.
-- **Her sorguda RLS.** Depolardaki `@Policy`, `@Filter`, `@Allow`, `@Deny`
-  dekoratörleri sonuçları `tenantId` ile sınırlar.
-- **Kiracı başına çözümleme.** Bir `STORAGE` belirteci kurumsal kiracılar
-  için S3'e, ücretsiz katman için yerel diske çözümlenir — aynı kod,
-  farklı arka uç.
-- **Katmanlı sınırlar.** Her kiracının hız sınırı kendi planını yansıtır.
-- **Kiracı başına önbellek anahtarları.** Önbellek anahtarları kiracı
-  ön ekini içerir, böylece okumalar asla kiracılar arasında karışmaz.
+- **Kimlik → kiracı.** JWT, `tenantId` bilgisini taşır; kimlik
+  doğrulama middleware'i bunu istek bağlamına yazar.
+- **Her sorguda RLS.** Repository'lerdeki `@Policy`, `@Filter`,
+  `@Allow`, `@Deny` dekoratörleri sonuçları `tenantId` değerine göre
+  kısıtlar.
+- **Kiracı başına çözümleme.** Bir `STORAGE` belirteci enterprise
+  kiracılar için S3'e, ücretsiz katman için yerel diske çözümlenir —
+  aynı kod, farklı arka uç.
+- **Katmanlı sınırlar.** Her kiracının hız sınırı kendi planını
+  yansıtır.
+- **Kiracı başına önbellek anahtarları.** Okumaların kiracılar
+  arasında karışmaması için önbellek anahtarları kiracı önekini içerir.
 
 ## Mimari {#architecture}
 
@@ -59,11 +62,11 @@ flowchart LR
 ## Kiracı bağlamını ayarlama {#setting-the-tenant-context}
 
 JWT doğrulamasından sonra `tenantId` değerini istek bağlamına işleyen
-özel kimlik doğrulama ara yazılımı adımı:
+özel bir kimlik doğrulama middleware adımı:
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -73,75 +76,71 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
 
-Her `@Service` metodundan önce çalışması için bunu bir Netron ara
-yazılımı olarak (veya aktarım bağdaştırıcınızda) bağlayın.
+Her `@Service` metodundan önce çalışması için bunu bir Netron
+middleware'i olarak (ya da taşıma bağdaştırıcınızda) bağlayın.
 
 ## Kiracı başına DI — bağlamsal sağlayıcılar {#per-tenant-di--contextual-providers}
 
-Amaç: tek bir `STORAGE` belirtecinin kurumsal kiracılar için S3'e,
-ücretsiz katman için yerel diske çözümlenmesi — aynı servis kodu, farklı
-arka uç, iş mantığına sızan `if` ifadeleri olmadan.
+Amaç şudur: tek bir `STORAGE` belirteci enterprise kiracılar için
+S3'e, ücretsiz katman için yerel diske çözümlenir — aynı servis kodu,
+farklı arka uç ve iş mantığına sızan `if` blokları yok.
 
-`createContextAwareProvider`, `ContextAwareProvider` arayüzü üzerinde
-bir kimlik yardımcısıdır — `provide(context)` metoduna ve isteğe bağlı
-`canProvide(context)` korumasına sahip tek bir nesne (`packages/titan/src/nexus/context.ts`
-içindeki `createContextAwareProvider`). **Hiçbir** `strategies` dizisi ve
-**hiçbir** `factory` anahtarı yoktur; dallanma `provide` içinde yaşar ve
-kiracı bilgisi çözümleme bağlamının `metadata` alanından okunur:
+`STORAGE` belirtecini Nexus içinde, etkin kapsamlı bağlamdan
+`USER_TIER` değerini okuyan bir **`Scope.Request` fabrika sağlayıcısı**
+olarak kaydedin (`Scope.Singleton` ilk kiracının arka ucunu herkes
+için önbelleğe alır):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-Kiracı bilgisinin `context.metadata` içine düşmesinin nedeni,
-`ContextManager.createResolutionContext` metodunun etkin
-`ContextProvider` nesnesini `metadata` içine katlamasıdır (böylece ara
-yazılımınızın ayarladığı `TENANT_ID` ve yerleşik `ContextKeys.Tenant`
-orada görünür olur). Yerleşik `ResolutionStrategy` sınıfları
-(`TenantStrategy` vb.) **ayrı** bir mekanizmadır —
-`ContextManager.selectProvider()` bunları kayıtlı *birden fazla* sağlayıcı
-arasından seçim yapmak için kullanır; `createContextAwareProvider` içine
-geçirilmezler.
+> **`createContextAwareProvider` ile Nexus `Container` sağlayıcılarının farkı:**
+> `createContextAwareProvider` (`@omnitron-dev/titan/nexus` içinden),
+> doğrudan bir `Container` sağlayıcı tanımı olarak geçirilmek yerine
+> `ContextManager.selectProvider(...)` ve `ResolutionStrategy` sınıfları
+> (`TenantStrategy` vb.) için bir `ContextAwareProvider` nesnesi
+> (`{ provide(context), canProvide?(context) }`) oluşturur.
+> `createContextAwareProvider` işlevini
+> `ContextManager.createResolutionContext()` ile kullanırken `USER_TIER`
+> değerini etkin bağlamdan türsüz bir `'tenant'` anahtarıyla değil,
+> `getContextManager().getCurrentContext().get(USER_TIER)` ile okuyun.
+> Bağlamsal sağlayıcı modelinin tamamı, `@InjectContext` ve özel bir
+> `ResolutionStrategy` yazma hakkında bilgi için
+> [DI / Bağlamsal Enjeksiyon](../di/contextual-injection.md) sayfasına
+> bakın.
 
-`provide` geri çağrısının her istekte yeniden çalışması için
-`storageProvider`'ı **`Scope.Request`** kapsamında çözümleyin (`Singleton`
-ilk kiracının arka ucunu herkes için önbelleğe alırdı). Tam bağlamsal
-sağlayıcı modeli, `@InjectContext` ve özel `ResolutionStrategy` yazımı
-için [DI / Bağlamsal Enjeksiyon](../di/contextual-injection.md) sayfasına
-bakın.
-
-## Her depoda RLS {#rls-on-every-repository}
+## Her repository'de RLS {#rls-on-every-repository}
 
 ```typescript
 import { BaseRepository, Repository, Policy, Filter, BypassRLS }
@@ -169,9 +168,9 @@ class OrdersRepository extends BaseRepository<Database, 'orders'> {
 }
 ```
 
-RLS bağlamı sorgunun etrafında `rlsContext.runAsync(...)` (`@kysera/rls`
-paketinden) ile kurulur — her isteğin kendi kiracısının bağlamı içinde
-çalışması için bunu kimlik doğrulama ara yazılımınızdan bağlayın:
+RLS bağlamı, sorgu çevresinde `rlsContext.runAsync(...)` (`@kysera/rls`
+içinden) ile kurulur — her isteğin kendi kiracı bağlamında çalışması
+için bunu kimlik doğrulama middleware'inizden bağlayın:
 
 ```typescript
 import { rlsContext } from '@kysera/rls';
@@ -182,27 +181,42 @@ return rlsContext.runAsync(
 );
 ```
 
-Böylece `OrdersRepository` üzerinden yapılan her olağan sorgu, etkin RLS
-bağlamındaki kiracıyla sınırlandırılır. `@BypassRLS`, kiracılar arası
-işlemler için açık kaçış kapısıdır — her kullanımı denetlenmelidir.
+Bundan sonra `OrdersRepository` üzerinden yapılan her normal sorgu,
+etkin RLS bağlamındaki kiracıyla sınırlandırılır. `@BypassRLS`,
+kiracılar arası işlemler için açık kaçış yoludur — her kullanımı
+denetlenmelidir.
 
-> RLS zorunluluğu, bağlantı üzerinde Kysera `rlsPlugin` eklentisinin etkin
-> olmasını gerektirir (bunu `kysera.plugins` içine ekleyin). `@Policy`/
-> `@Filter`/`@Allow`/`@Deny` dekoratörleri kuralları bildirir; eklenti
-> ise bunları uygular.
+> RLS zorlaması için bağlantıda Kysera `rlsPlugin` eklentisinin etkin
+> olması gerekir (`kysera.plugins` içine ekleyin). `@Policy`/`@Filter`/
+> `@Allow`/`@Deny` dekoratörleri kuralları tanımlar; eklenti ise bunları
+> uygular.
 
 ## Kiracı kapsamlı önbellek anahtarları {#tenant-scoped-cache-keys}
 
-`@Cacheable` dekoratörünün `keyGenerator`/`tags` geri çağrıları ortam
-bağlamını değil **metot argümanlarını** (`(...args)`) alır. Dolayısıyla
-anahtarın başına eklenecek `tenantId` argümanlardan erişilebilir
-olmalıdır — en basit sözleşme bunu açıkça geçirmektir:
+`@Cacheable` dekoratörünün `keyGenerator`/`tags` geri çağırma
+fonksiyonları, ortam bağlamını değil **metot argümanlarını**
+(`(...args)`) alır. Dolayısıyla anahtarın başına eklenecek `tenantId`
+argümanlardan erişilebilir olmalıdır — en basit sözleşme onu açıkça
+geçirmektir:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -224,14 +238,14 @@ class UsersService {
 }
 ```
 
-Önbellek anahtarlarının başına `tenantId` eklenir; A kiracısı için
-bulunan bir önbellek kaydı B kiracısına **döndürülemez**. (Kiracıyı
-parametre yerine istek bağlamından türetmeyi tercih ederseniz, metot
-gövdesi içinde nexus `ContextManager`'dan okuyun ve anahtarı
-`keyGenerator` yerine `keyPrefix` + çağrı başına önbellek tutamacı ile
-oluşturun.)
+Önbellek anahtarları `tenantId` önekiyle oluşturulur; A kiracısı için
+önbellek isabeti B kiracısına **döndürülemez**. (Kiracıyı bir parametre
+yerine istek bağlamından türetmeyi tercih ederseniz, metot gövdesi
+içinde nexus `ContextManager` üzerinden okuyun ve anahtarı
+`keyGenerator` yerine `keyPrefix` + çağrı başına bir önbellek
+tanıtıcısıyla oluşturun.)
 
-## Kiracı katmanlı hız sınırları {#tenant-tier-rate-limits}
+## Kiracı katmanına göre hız sınırları {#tenant-tier-rate-limits}
 
 ```typescript
 TitanRateLimitModule.forRoot({
@@ -246,10 +260,10 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-Servisinizde `@RateLimit` yalnızca bir seçenekler nesnesi alır;
-`keyGenerator` metot argümanlarını (bağlamı değil) alır ve `tier` bir
-katman adı dizesidir. Kiracıyı (ve çözümlenen katmanını) argüman olarak
-geçirin:
+Servisinizde. `@RateLimit` yalnızca bir seçenek nesnesi alır;
+`keyGenerator` (bir bağlam değil) metot argümanlarını alır ve `tier`
+bir katman adı dizesidir. Kiracıyı (ve çözümlenmiş katmanını) argüman
+olarak geçirin:
 
 ```typescript
 @Public()
@@ -260,50 +274,53 @@ geçirin:
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> Dekoratör ayrıca sınırlayıcının `__rateLimitService__` olarak
-> enjekte edilmesini (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) gerektirir —
-> API servis yığınına bakın — aksi halde her isteğe sessizce izin verir.
+> `@RateLimit` önce `this.__rateLimitService__` özelliğini kontrol eder
+> ve bulunamazsa `TitanRateLimitModule` tarafından yayımlanan ortam
+> `RateLimitService` örneğine geri döner
+> (`@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__`
+> enjeksiyonu bağımlılığı açık hâle getirir ve `TitanRateLimitModule`
+> dışında çalışırken zorunludur).
 
 ## Modüller arası bağlantı notları {#cross-module-wiring-notes}
 
-| Konu                             | Bağlantı detayı                                                                                     |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Bağlam yayılımı                  | İki ayrı bağlam vardır: nexus `ContextManager` (ara yazılımda ayarlanır) `ResolutionStrategy` + kiracı başına DI'ı besler; `@kysera/rls` kimlik doğrulama bağlamı (`rlsContext.runAsync` ile ayarlanır) RLS `@Filter`/`@Allow` kurallarını besler. Önbellek/hız sınırı anahtarları metot argümanlarından gelir |
-| RLS atlama                       | `@BypassRLS` yapısaldır — her kullanım senaryosu yazılı bir gerekçe gerektirir; bir denetim günlüğüyle eşleştirin |
-| Önbellek anahtarı ön eki         | Kiracıyı her zaman `keyGenerator` içine katın (bir metot argümanından) — asla ham bir id üzerinden anahtar oluşturmayın |
-| Kiracı başına veritabanı (ileri) | Fiziksel yalıtım için birden fazla adlandırılmış bağlantı kaydedin (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + bağlamsal sağlayıcı doğru olanı seçer |
-| Hız sınırı anahtarı              | Kiracı kapsamlı anahtar, bir kiracının başka bir kiracının kotasını tüketmesini önler               |
-| JWT hak talepleri                | `tenantId` ve `tier`, JWT üzerinde imzalanmış hak talepleri olmalıdır — istemci tarafından sağlanamazlar |
-| Strateji saflığı                 | Bir `ResolutionStrategy`'nin `applies`/`select` metotları (ve bir sağlayıcının `provide` metodu) bağlamın saf fonksiyonları olmalıdır — yan etkiler bunları test edilemez ve sıraya bağımlı hale getirir |
+| Konu                             | Bağlantı ayrıntısı                                                                                                                                                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bağlam yayılımı                  | İki ayrı bağlam vardır: nexus `ContextManager` (middleware'de ayarlanır) `ResolutionStrategy` + kiracı başına DI akışını besler; `@kysera/rls` kimlik doğrulama bağlamı (`rlsContext.runAsync` ile ayarlanır) RLS `@Filter`/`@Allow` kurallarını besler. Önbellek/hız sınırı anahtarları metot argümanlarından gelir |
+| RLS atlatma                      | `@BypassRLS` yapısaldır — her kullanım senaryosu için yazılı bir gerekçe gerekir; bir denetim günlüğüyle eşleştirin                                                                                                                             |
+| Önbellek anahtarı öneki          | Kiracıyı her zaman `keyGenerator` içine katın (bir metot argümanından) — anahtarı asla ham bir kimlik üzerine kurmayın                                                                                                                           |
+| Kiracı başına veritabanı (ileri düzey) | Fiziksel yalıtım için birden fazla adlandırılmış bağlantı kaydedin (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + bağlamsal sağlayıcı doğru olanı seçsin                                                           |
+| Hız sınırı anahtarı              | Kiracı kapsamlı anahtar, bir kiracının başka bir kiracının kotasını tüketmesini önler                                                                                                                                                           |
+| JWT claim'leri                   | `tenantId` ve `tier`, JWT üzerinde imzalı claim'ler olmalıdır — istemci tarafından sağlanamazlar                                                                                                                                                  |
+| Strateji saflığı                 | Bir `ResolutionStrategy`'nin `applies`/`select` metotları (ve bir sağlayıcının `provide` metodu) bağlamın saf fonksiyonları olmalıdır — yan etkiler bunları test edilemez ve sıra bağımlı hâle getirir                                            |
 
 ## Üretim kontrol listesi {#production-checklist}
 
-- [ ] **JWT, `tenantId` ve `tier` değerlerini imzalanmış hak talepleri olarak taşır** (başlık üzerinden sağlanmaz)
-- [ ] **Her depoda kiracı kapsamı için `@Filter` bulunur** VEYA `@BypassRLS` gerekçelendirilmiştir
-- [ ] **Her önbellek anahtarı kiracı ön ekini içerir** — istisna yok
-- [ ] **Hız sınırı anahtarları kiracı ön ekini içerir** — aynı şekilde
-- [ ] **`STORAGE` (veya diğer kiracıya koşullu sağlayıcılar) istek başına çözümlenir** (istek başına kapsam) — bir `Singleton` ilk kiracının örneğini herkes için önbelleğe alırdı
+- [ ] **JWT, `tenantId` ve `tier` değerlerini imzalı claim'ler olarak taşır** (başlıktan alınmaz)
+- [ ] **Her repository'de kiracı kapsamı için `@Filter` bulunur** YA DA `@BypassRLS` gerekçelendirilmiştir
+- [ ] **Her önbellek anahtarı kiracı önekini içerir** — istisna yok
+- [ ] **Hız sınırı anahtarları kiracı önekini içerir** — aynı şekilde
+- [ ] **`STORAGE` (veya diğer kiracıya bağlı sağlayıcılar) istek başına çözümlenir** (istek kapsamı) — bir `Singleton` ilk kiracının örneğini herkes için önbelleğe alır
 - [ ] **Kiracılar arası sorgular (yönetici akışları) denetlenir** — her `@BypassRLS` çağrısı günlüğe kaydedilir
-- [ ] **`TENANT_ID` ve `USER_TIER` bağlam anahtarları tek bir yerde tanımlanır** ve her yere oradan içe aktarılır — anahtarlardaki yazım hataları kiracı ayrımını sessizce geçersiz kılar
-- [ ] **Entegrasyon testleri kiracılar arası erişim girişimlerini kapsar** — sızıntı girişimlerinin erişim değil boş sonuç döndürdüğünü doğrulayın
+- [ ] **`TENANT_ID` ve `USER_TIER` bağlam anahtarları tek bir yerde tanımlanır** ve her yerde oradan içe aktarılır — anahtarlardaki yazım hataları kiracı ayrımının fark edilmeden devre dışı kalmasına yol açar
+- [ ] **Entegrasyon testleri kiracılar arası erişim denemelerini kapsar** — sızıntı girişimlerinin erişim değil boş sonuç döndürdüğünü doğrulayın
 
-## Çok kiracılı mimariye özgü anti-örüntüler {#anti-patterns-specific-to-multi-tenant}
+## Çok kiracılı mimariye özgü anti-pattern'ler {#anti-patterns-specific-to-multi-tenant}
 
-- **Kiracı ön eki olmadan önbelleğe alma.** A kiracısı için bulunan
-  önbellek kaydının B kiracısına döndürülmesi. Kod incelemesinde gözden
-  kaçması kolaydır; `@Cacheable` üzerinde `keyGenerator` zorunlu kılan
-  bir lint kuralıyla yakalayın.
-- **`Singleton` bağlamsal sağlayıcılar.** İlk kiracının örneği sonsuza
-  dek önbellekte kalır. Her zaman `Scope.Request` kullanın.
-- **Havuz sınırı olmayan kiracı başına veritabanı bağlantıları.** 100
-  kiracılı bir pod × havuz azamisi 20 = 2.000 bağlantı; Postgres birkaç
-  yüz bağlantıdan sonra reddeder.
-- **Denetim izi olmadan `@BypassRLS`.** Her atlama çağrısını günlüğe
-  kaydeden metot başına bir denetim dekoratörü kullanın.
-- **Başlıktan okunan `tenantId`.** Kolayca taklit edilir. Her zaman
-  imzalanmış JWT hak taleplerinden türetin.
+- **Kiracı öneki olmadan önbellekleme.** A kiracısı için önbellek
+  isabeti B kiracısına döner. Kod incelemesinde gözden kaçırması
+  kolaydır; `@Cacheable` üzerinde `keyGenerator` zorunlu kılan bir
+  lint kuralıyla yakalayın.
+- **`Singleton` bağlamsal sağlayıcılar.** İlk kiracının örneği
+  süresiz olarak önbellekte kalır. Her zaman `Scope.Request` kullanın.
+- **Havuz sınırı olmadan kiracı başına veritabanı bağlantıları.**
+  100 kiracılı bir pod × maksimum havuz 20 = 2_000 bağlantı; Postgres
+  birkaç yüz bağlantıdan sonra yeni bağlantıları reddeder.
+- **Denetim izi olmadan `@BypassRLS`.** Her atlatma çağrısını
+  günlüğe kaydeden metot başına bir denetim dekoratörü kullanın.
+- **Başlıktan alınan `tenantId`.** Kolayca taklit edilebilir. Her
+  zaman imzalı JWT claim'lerinden türetin.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bakın {#see-also}
 
 - [API servis yığını](./api-service.md) — bu tarifin genişlettiği temel
 - [DI / Bağlamsal Enjeksiyon](../di/contextual-injection.md) — altta yatan örüntü

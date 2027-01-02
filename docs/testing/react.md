@@ -65,8 +65,9 @@ Two pieces:
 To branch on call arguments, build a service object with
 **`createMockService<T>(implementations)`** (async methods, any
 subset of the interface) and dispatch to it from a `client.invoke` override
-(`NetronReactClient` routes every `useService` call through `client.invoke` and
-does not expose a `.service` property).
+(`NetronReactClient` also exposes `client.service<T>()` for direct calls,
+while `useService()` routes every call through `client.invoke` rather than
+calling `client.service()`).
 
 ## Multi-backend mock {#multi-backend-mock}
 
@@ -213,13 +214,7 @@ it('updates on subscription events', async () => {
   const handlers = new Map<string, (payload: unknown) => void>();
   const client = createTestClient();
 
-  vi.spyOn(client, 'getConnectionState').mockReturnValue({
-    state: 'connected',
-    isConnected: true,
-    isConnecting: false,
-    isDisconnected: false,
-    reconnectAttempts: 0,
-  });
+  vi.spyOn(client, 'getConnectionState').mockReturnValue('connected');
   vi.spyOn(client, 'subscribe').mockImplementation((event, handler, observer) => {
     handlers.set(event, handler);
     observer?.onStatus?.({ status: 'accepted', generation: 1 });

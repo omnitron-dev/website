@@ -201,8 +201,12 @@ or revokes (user changed password), the JWT immediately stops
 working without waiting for `exp`.
 
 ```typescript
-createJwtAuthManager({
-  // ...
+import { createSharedSessionAuthManager } from '@omnitron-dev/titan-auth/preset/shared-session';
+
+const authManager = createSharedSessionAuthManager({
+  logger,
+  jwtService,
+  sessionAuthority,
   cnfHmacSecret: process.env.JWT_SECRET,  // typically the same JWT signing key
 });
 ```
@@ -239,7 +243,9 @@ strong signal of token theft.
 ## Multi-key JWT verification (rotation without downtime) {#multi-key-jwt-verification-rotation-without-downtime}
 
 ```typescript
-JwtModule.forRoot({
+import { TitanAuthModule } from '@omnitron-dev/titan-auth';
+
+TitanAuthModule.forRoot({
   algorithm: 'HS256',
   jwtSecret: 'current-key',                  // legacy / fallback
   verificationKeys: {

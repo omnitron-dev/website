@@ -3,19 +3,19 @@ sidebar_position: 2
 id: "tr/titan/testing/di-overrides"
 slug: "/tr/docs/titan/testing/di-overrides"
 title: "DI Geçersiz Kılmaları"
-description: "Testler için sağlayıcıların değiştirilmesi — sahte (fake), stub ve bellek içi gerçeklemeler."
+description: "Testler için sağlayıcıları değiştirme — fake, stub ve bellek içi uygulamalar."
 locale: "tr"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "0ed812e86453ad11"
+canonicalSha256: "f91425284d55d6e2"
 ---
 
 # DI Geçersiz Kılmaları {#di-overrides}
 
-Konteynerin merkezi rolü test yazmayı kolaylaştırır: herhangi bir sağlayıcıyı bir test ikiziyle değiştirdiğinizde, her tüketici kod değişikliği olmadan bu ikizi çözümler. Bu sayfa, bir Titan testinde bir sağlayıcının *nasıl* değiştirileceğine dair başvuru kılavuzudur — konteyner düzeyinde, `Application.create` düzeyinde ve `@omnitron-dev/testing/titan` yardımcılarıyla.
+Kapsayıcının (container) merkezi rolü test yazmayı kolaylaştırır: herhangi bir sağlayıcıyı (provider) bir test ikilisiyle (test double) değiştirdiğinizde, tüm tüketiciler kod değişikliği gerektirmeden bu ikiliyi çözümler. Bu sayfa; bir Titan testinde kapsayıcı düzeyinde, `Application.create` düzeyinde ve `@omnitron-dev/testing/titan` yardımcılarıyla bir sağlayıcının *nasıl* değiştirileceğine dair referans niteliğindedir.
 
 ## Geçersiz kılma nasıl çalışır {#how-overriding-works}
 
-Bir Nexus konteyneri kayıtları belirtece (token) göre anahtarlar ve `{ override: true }` geçilmediği sürece **yinelenen kayıtları varsayılan olarak reddeder** (`DuplicateRegistrationError`). Bu nedenle geçersiz kılma, ya bağımlı singleton çözümlenmeden önce `{ override: true }` ile kayıt yapmayı ya da belirteci kaydeden modülü değiştirmeyi gerektirir.
+Bir Nexus kapsayıcısı kayıtları belirtece (token) göre anahtarlar ve `{ override: true }` geçirilmediği sürece **varsayılan olarak yinelenen kayıtları reddeder** (`DuplicateRegistrationError`). Bu nedenle geçersiz kılma (overriding) işlemi, bağımlı singleton çözümlenmeden önce `{ override: true }` ile kayıt yapmayı ya da belirteci kaydeden modülü değiştirmeyi gerektirir.
 
 Bir sağlayıcı tanımı standart Nexus biçimindedir (`useClass`, `useValue`, `useFactory`, `useToken` seçeneklerinden biri veya yalın bir kurucu — bkz. `packages/titan/src/nexus/types.ts` içindeki `Provider`):
 
@@ -29,7 +29,7 @@ container.register(USERS_SERVICE, { useClass: UsersService });
 // UsersService resolves with FakeDatabase as its `database` dep.
 ```
 
-Bir konteyner veya `Application` üzerindeki mevcut bir kaydı değiştirmek için `{ override: true }` geçirin:
+Bir kapsayıcıdaki veya `Application` üzerindeki mevcut bir kaydı değiştirmek için `{ override: true }` geçirin:
 
 ```typescript
 container.register(DATABASE, { useClass: RealDatabase });
@@ -37,17 +37,17 @@ container.register(DATABASE, { useClass: FakeDatabase }, { override: true });
 // resolve(DATABASE) → FakeDatabase
 ```
 
-`Application`, aynı arayüzü `app.register(token, provider, { override: true })` olarak sunar.
+`Application`, `app.register(token, provider, { override: true })` olarak aynı arayüzü sunar.
 
-## `Application` ve `Application.create({ providers })` üzerinden geçersiz kılma {#overriding-through-applicationcreate}
+## `Application` üzerinde ve `Application.create({ providers })` aracılığıyla geçersiz kılma {#overriding-through-applicationcreate}
 
-:::caution{title="`Application.create({ providers })` sağlayıcı ekler — modül belirteçlerini GEÇERSİZ KILMAZ"}
-`Application.create({ modules: [AppModule], providers: [...] })`, her `[token, providerDefinition]` demetini **`{ override: true }` olmadan** kaydeder (`packages/titan/src/application/application.ts`). Eğer `AppModule` (veya içe aktarılan herhangi bir modül) `Database` kaydını zaten yaptıysa, `providers: [[Database, { useClass: FakeDatabase }]]` geçmek `DuplicateRegistrationError` fırlatır.
+:::caution{title="`Application.create({ providers })` sağlayıcı ekler — modül belirteçlerini (token) GEÇERSİZ KILMAZ"}
+`Application.create({ modules: [AppModule], providers: [...] })` her `[token, providerDefinition]` demetini **`{ override: true }` olmadan** kaydeder (`packages/titan/src/application/application.ts`). Eğer `AppModule` (veya içe aktarılan herhangi bir modül) `Database` sağlayıcısını zaten kaydettiyse, `providers: [[Database, { useClass: FakeDatabase }]]` geçirmek `DuplicateRegistrationError` hatası fırlatır.
 :::
 
-Bir entegrasyon testinde bir modülün zaten kaydettiği bir sağlayıcıyı geçersiz kılmak için şu üç kalıptan birini kullanın:
+Bir entegrasyon testinde bir modülün zaten kaydettiği bir sağlayıcıyı geçersiz kılmak için aşağıdaki üç desenden birini kullanın:
 
-1. `new Application(...)` üzerinde **başlatma öncesi `app.register(..., { override: true })`**:
+1. **`new Application(...)` üzerinde başlatma öncesi `app.container.register(..., { override: true })`** (`Application.register` / `Application.resolve` bir `Token<T>` gerektirdiğinden, sınıf belirteçlerini doğrudan kaydederken `app.container` kullanın):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -57,13 +57,13 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
-app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(REDIS,    { useValue: fakeRedis },     { override: true });
 await app.start();
 ```
 
-2. **Modül düzeyinde test değişimi** (`DatabaseModule` yerine `TestAppModule` tarafından içe aktarılan ve `Application.create(TestAppModule, ...)` çağrısına geçirilen `FakeDatabaseModule` — bkz. aşağıdaki [Modül düzeyinde geçersiz kılmalar](#module-level-overrides)).
-3. `@omnitron-dev/testing/titan` paketinden **`createTestModule(...)`** (`.override(token).useClass(...)` / `.mock(...)` ile konteyner düzeyindeki testler için — aşağıya bakın).
+2. **Modül düzeyinde test değişimi** (`DatabaseModule` yerine `TestAppModule` tarafından içe aktarılan ve `Application.create(TestAppModule, ...)` içine geçirilen `FakeDatabaseModule` — aşağıdaki [Modül düzeyinde geçersiz kılmalar](#module-level-overrides) bölümüne bakın).
+3. **`@omnitron-dev/testing/titan` paketinden `createTestModule(...)`** (`.override(token).useClass(...)` / `.mock(...)` ile kapsayıcı düzeyindeki testler için — aşağıya bakın).
 
 **Kayıtlı olmayan** kök düzeyindeki bağımlılıkları (`UsersModule`'ün beklediği ancak kendisinin kaydetmediği belirteçleri) sağlarken `Application.create({ modules: [UsersModule], providers: [[token, def]] })` kullanın:
 
@@ -82,17 +82,17 @@ const app = await Application.create({
 });
 ```
 
-Tüm modüller ve sağlayıcılar kaydedildikten sonra `Application.create()`, `container.eagerlyInitialize()` metodunu çağırır; böylece sahte (fake) sağlayıcılarınız dahil tüm singleton sağlayıcılar `create()` çözümlenmeden önce oluşturulur.
+Tüm modüller ve sağlayıcılar kaydedildikten sonra `Application.create()` yöntemi `container.eagerlyInitialize()` çağrısını yapar; böylece sahte (fake) uygulamalarınız da dahil olmak üzere singleton sağlayıcılar, `create()` çözümlenmeden önce oluşturulur.
 
 ## Fake, mock ve stub karşılaştırması {#fake-vs-mock-vs-stub}
 
-Üç yaklaşım, hepsi geçerlidir:
+Üç farklı yaklaşım vardır ve hepsi geçerlidir:
 
-- **Fake** — daha basit bir depolama birimiyle (bellek içi veritabanı, bellek içi önbellek) desteklenen çalışan bir gerçekleme. Bağlantıların (wiring) entegrasyon testleri için en iyisidir.
-- **Mock** — çağrıları kaydeden ve yapılandırılmış yanıtlar döndüren programlanabilir bir ikiz (`vi.fn()`). İş mantığının birim testleri için en iyisidir.
-- **Stub** — sabit kodlanmış bir yanıt, programlama gerektirmez.
+- **Fake** — daha basit bir depolama birimiyle (bellek içi veritabanı, bellek içi önbellek) desteklenen çalışan bir uygulama. Bağlantı (wiring) entegrasyon testleri için en uygunudur.
+- **Mock** — çağrıları kaydeden ve yapılandırılmış yanıtlar döndüren programlanabilir bir ikili (`vi.fn()`). İş mantığının birim testleri için en uygunudur.
+- **Stub** — programlama gerektirmeyen, sabit kodlanmış (hard-coded) yanıt.
 
-## Kurallı bir fake örneği {#a-canonical-fake}
+## Kanonik bir fake {#a-canonical-fake}
 
 ```typescript
 import type { Database, User, NewUser } from './types.js';
@@ -121,7 +121,7 @@ export class FakeDatabase implements Database {
 }
 ```
 
-Bunu `start()` öncesinde `{ override: true }` ile bağlayın, ardından `beforeEach` içinde sıfırlayın:
+`start()` öncesinde `{ override: true }` ile bağlayın, ardından `beforeEach` içinde sıfırlayın:
 
 ```typescript
 const app = new Application({
@@ -129,19 +129,19 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 
 beforeEach(() => {
-  (app.resolve(Database) as FakeDatabase).reset();
+  (app.container.resolve(Database) as FakeDatabase).reset();
 });
 ```
 
-Aynı fake her test düzeyinde çalışır — birim, entegrasyon, uçtan uca (e2e).
+Aynı fake her test düzeyinde — birim, entegrasyon, uçtan uca (e2e) — çalışır.
 
 ## `@omnitron-dev/testing/titan` yardımcıları {#the-omnitron-devtestingtitan-helpers}
 
-Test paketi, **`@omnitron-dev/testing/titan`** alt yolu altında (paketin `exports` eşlemesindeki `"./titan"` girdisi) konteyner düzeyinde test yardımcıları sunar. Bunlar paket kökünden dışa **aktarılmaz** — her zaman alt yoldan içe aktarın:
+Test paketi, kapsayıcı düzeyindeki test yardımcılarını **`@omnitron-dev/testing/titan`** alt yolu altında sunar (paketin `exports` eşlemesindeki `"./titan"` girdisi). Bunlar paket kökünden dışa aktarılmaz — her zaman alt yoldan içe aktarın:
 
 ```typescript
 import {
@@ -151,7 +151,7 @@ import {
 } from '@omnitron-dev/testing/titan';
 ```
 
-Bunlar başlatılmış bir `Application` yerine bir `TestContainer` (`Container` alt sınıfı) sarmalar. Tam yaşam döngüsünü ayağa kaldırmadan ince ayarlı mock'lama, casusluk (spying) ve etkileşim kaydı istediğinizde bunları kullanın.
+Bunlar başlatılmış bir `Application` yerine bir `TestContainer` (`Container` alt sınıfı) sarmalar. Tam yaşam döngüsünü ayağa kaldırmadan ayrıntılı mock'lama, spy'lama ve etkileşim kaydı istediğinizde bunları kullanın.
 
 ### `createTestModule` / `TestModule` {#createtestmodule--testmodule}
 
@@ -167,7 +167,7 @@ interface TestModuleOptions {
 }
 ```
 
-`mocks` buradaki geçersiz kılma kanalıdır — her girdi, kendi belirteci için `{ useValue: mock }` kaydeder (isteğe bağlı spy sarmalamasıyla). `TestModule` ayrıca akıcı (fluent) bir API sunar:
+Yalnızca `.override(token).useValue/useClass/useFactory` arka planda `{ override: true }` geçirir. `options.mocks`, `.mock()` ve `.stub()` kayıtları `{ override: true }` **olmadan** yapar — bunları kayıtlı olmayan belirteçler için kullanın (zaten kayıtlı bir belirteç geçirmek `DuplicateRegistrationError` fırlatır; mevcut bir kaydı değiştirmek için `.override()` kullanın). Ayrıca `.stub()` yönteminin fonksiyon olmayan özellikleri `vi.fn(() => value)` ile sarmaladığını unutmayın:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -177,34 +177,34 @@ const harness = createTestModule({
   mocks:     [{ token: DATABASE, mock: new FakeDatabase() }],
 });
 
-// Fluent overrides (each returns `this`):
+// Fluent overrides & mocks (each returns `this`):
 harness
   .override(CLOCK).useValue({ now: () => 0 })
   .mock(MAILER, { send: vi.fn() }, /* spy */ true)
-  .stub(FEATURE_FLAGS, { isEnabled: true });
+  .stub(FEATURE_FLAGS, { isEnabled: () => true });
 
 const users = harness.get(USERS_SERVICE);  // resolves from the test container
 ```
 
-Metot referansı (`TestModuleBuilder.mock`–159):
+Yöntem referansı (`TestModule`):
 
-| Metot | Etki |
-| ----- | ---- |
-| `mock(token, mock, spy?)` | `mock` değerini belirtecin değeri olarak kaydeder; isteğe bağlı olarak metotlarını spy'larla sarmalar. |
-| `stub(token, partial)` | Kısmi bir gerçekleme kaydeder. |
-| `override(token)` | `{ useValue, useClass, useFactory }` döndürür — birini seçin. |
-| `spy(token, method)` | Zaten kayıtlı olan bir örneğin (instance) metodunu izler (spy). |
-| `get(token)` | Test konteynerinden çözümler. |
+| Yöntem | Etki |
+| ------ | ------ |
+| `mock(token, mock, spy?)` | `mock` nesnesini kayıtlı olmayan bir belirtecin değeri olarak kaydeder (`{ override: true }` olmadan); isteğe bağlı olarak yöntemlerini spy'lar ile sarmalar. |
+| `stub(token, partial)` | Kayıtlı olmayan bir belirtece kısmi bir uygulama kaydeder (fonksiyon olmayan özellikleri `vi.fn(() => value)` ile sarmalar). |
+| `override(token)` | `{ override: true }` ile `{ useValue, useClass, useFactory }` döndürür — mevcut kayıtları değiştirir. |
+| `spy(token, method)` | Zaten kayıtlı olan örneğin bir yöntemini izler (spy). |
+| `get(token)` | Test kapsayıcısından çözümler. |
 | `resetMocks()` / `clearMocks()` / `restore()` | Mock yaşam döngüsü kontrolü. |
-| `cleanup()` | Uygulamayı durdurur (`createApplication()` çağrıldıysa) ve konteyneri geri yükler. |
+| `cleanup()` | Test kapsayıcısını temizler ve eski haline getirir. |
 
-> `TestModule.createApplication()` bir `Application` oluşturur ve test konteynerini ekler, ancak **`start()` metodunu çağırmaz** — yaşam döngüsü testleri için değil, konteyner çözümleme testleri içindir. Gerçek yaşam döngüsünü (`onStart`, modül sıralaması, kancalar) test etmek için `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.register(..., { override: true })` (veya `Application.create` içinde bir test modülü) ile başlatın ve `app.start()` çağrısını kendiniz yapın (bkz. [Entegrasyon](./integration.md)).
+> **Uyarı (`v0.4.48`):** `TestModule.createApplication()`, yalnızca getter olan `Application.container` özelliğine atama yaptığı için `TypeError` fırlatır. Kapsayıcı düzeyindeki testler için `harness.get(token)` kullanın veya tam yaşam döngüsü testleri için `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (veya `Application.create` içinde bir test modülü) oluşturun (bkz. [Entegrasyon](./integration.md)).
 
 ### `MockProvider` ve `createMockProvider` {#mockprovider-and-createmockprovider}
 
 İki ayrı yardımcı (`packages/testing/src/titan/nexus/mock-provider.ts`):
 
-**`MockProvider`** (112–126. satırlar) — her fonksiyonun bir `vi.fn()` olması için düz bir nesneyi sarmalar. Örneği doğrudan bir `useValue` sağlayıcısına verin:
+**`MockProvider`** (112–126. satırlar) — her fonksiyonun bir `vi.fn()` haline gelmesi için düz bir nesneyi sarmalar. Örneği doğrudan bir `useValue` sağlayıcısına verin:
 
 ```typescript
 import { MockProvider } from '@omnitron-dev/testing/titan';
@@ -245,11 +245,11 @@ app.register(DATABASE, dbMock.getProvider(), { override: true }); // → { useVa
 await app.start();
 ```
 
-`autoMock: true` ile (ve `value`/`factory` olmadan), sağlayıcı erişilen her özellik için tembel (lazily) olarak bir `vi.fn()` döndüren bir proxy olur — karşılamanız gereken ancak hiç çağırmadığınız bir bağımlılık için kullanışlıdır.
+`autoMock: true` ile (ve `value`/`factory` olmadan), sağlayıcı erişilen her özellik için tembel (lazy) olarak bir `vi.fn()` döndüren bir proxy olur — karşılamanız gereken ancak hiç çağırmadığınız bir bağımlılık için kullanışlıdır.
 
 ## Modül düzeyinde geçersiz kılmalar {#module-level-overrides}
 
-Bazen tek bir sağlayıcıyı değil, bütün bir *modülü* geçersiz kılmak istersiniz. Bir test varyantı tanımlayın ve gerçek olanın yerine onu içe aktarın:
+Bazen tek bir sağlayıcıyı değil, tüm bir *modülü* geçersiz kılmak istersiniz. Bir test varyantı tanımlayın ve gerçeği yerine onu içe aktarın:
 
 ```typescript
 @Module({
@@ -273,9 +273,9 @@ const app = await Application.create(TestAppModule, {
 });
 ```
 
-Birçok test genelinde altyapıyı (veritabanı, redis, dosya depolama) test dostu gerçeklemelerle değiştirmek için kullanışlıdır. Bunun, `create({ providers: [[token, def]] })` demet biçiminden farklı olarak modül dekoratörü `{ provide, useClass }` biçimini kullandığını unutmayın.
+Altyapıyı (veritabanı, redis, dosya depolama) birçok test genelinde test dostu uygulamalarla değiştirmek için kullanışlıdır. Bunun, `create({ providers: [[token, def]] })` demet biçiminden farklı olarak modül dekoratörü `{ provide, useClass }` biçimini kullandığına dikkat edin.
 
-## Değiştirmeden izleme (spying) {#spying-without-replacing}
+## Değiştirmeden casusluk (spying) yapma {#spying-without-replacing}
 
 Bazen davranışı değiştirmeden çağrıları gözlemlemek istersiniz:
 
@@ -292,11 +292,11 @@ const spy  = vi.spyOn(real, 'info');
 expect(spy).toHaveBeenCalledWith(expect.objectContaining({ port: 3000 }), 'ready');
 ```
 
-Spy, gerçeklemeyi sarmalar; onu değiştirmez. `TestModule.spy(token, method)` yardımcısı aynı işlemi test konteyneri üzerinde yapar.
+Spy uygulamayı sarmalar; onu değiştirmez. `TestModule.spy(token, method)` yardımcısı da test kapsayıcısına karşı aynı işlemi yapar.
 
-## "İki gerçek, bir sahte" kalıbı {#the-two-real-one-fake-pattern}
+## "İki gerçek, bir sahte" deseni {#the-two-real-one-fake-pattern}
 
-Yaygın bir entegrasyon kurulumu — gerçek günlükleyici (logger), gerçek yapılandırma, sahte veritabanı, gerçek servisler (`UsersModule` kendi başına `Database` kaydı yapmadığında, `providers` bunu doğrudan sağlar):
+Yaygın bir entegrasyon kurulumu — gerçek günlükleyici (logger), gerçek yapılandırma (config), sahte veritabanı, gerçek servisler (`UsersModule`'ün `Database`'i kendisinin kaydetmediği durumlarda `providers` bunu doğrudan sağlar):
 
 ```typescript
 const app = await Application.create({
@@ -309,8 +309,8 @@ const app = await Application.create({
 
 Gerçek bir veritabanının maliyetine katlanmadan bağlantı (wiring) hatalarını yakalar.
 
-## Kaçınılması gereken kalıplar {#anti-patterns}
+## Kaçınılması gereken pratikler {#anti-patterns}
 
-- **Çok fazla geçersiz kılma yapmak.** Her sağlayıcının mock'landığı bir test, kodu değil testi test eder. Yalnızca kontrol etmeniz gerekenleri geçersiz kılın.
-- **Testler arasında değiştirilebilir paylaşılan fake'ler kullanmak.** Aynı `FakeDatabase` örneğini paylaşan iki test birbirinin verilerini görür. Her test için yeni bir fake kullanın veya `beforeEach` içinde `reset()` çağırın.
-- **Çerçeveyi (framework) test etmek.** "Konteyner sağlayıcıları çözümlüyor mu?" sorusu çerçevenin işidir. Kendi kodunuzu test edin; çerçeveye güvenin.
+- **Aşırı geçersiz kılma.** Her sağlayıcının mock'landığı bir test, kodu değil testi test eder. Yalnızca kontrol etmeniz gerekenleri geçersiz kılın.
+- **Testler arasında paylaşılan değiştirilebilir (mutable) fake'ler.** Aynı `FakeDatabase` örneğini paylaşan iki test birbirinin verilerini görür. Test başına yeni bir fake kullanın veya `beforeEach` içinde `reset()` çağırın.
+- **Çerçeveyi (framework) test etmek.** "Kapsayıcı sağlayıcıları çözümlüyor mu?" sorusu çerçevenin işidir. Kendi kodunuzu test edin; çerçeveye güvenin.

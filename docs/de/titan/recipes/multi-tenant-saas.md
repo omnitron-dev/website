@@ -3,42 +3,29 @@ sidebar_position: 6
 id: "de/titan/recipes/multi-tenant-saas"
 slug: "/de/docs/titan/recipes/multi-tenant-saas"
 title: "Mandantenfähiges SaaS"
-description: "Mandantenisolierte Datenbank (RLS), kontextbezogene Injection pro Mandant, mandantenspezifische Rate-Limits."
+description: "Mandantenisolierte Datenbank (RLS), kontextbezogene Injection pro Mandant, mandantenbezogene Rate-Limits."
 locale: "de"
 canonicalId: "titan/recipes/multi-tenant-saas"
-canonicalSha256: "6045c30932867097"
+canonicalSha256: "e1566a15fcddf516"
 ---
 
 # Mandantenfähiges SaaS {#multi-tenant-saas}
 
-Ein SaaS-Backend, bei dem ein einzelner Prozess viele Mandanten (Tenants) bedient und **keinesfalls** Daten zwischen ihnen preisgeben darf. Drei tragende Grundbausteine machen dies sicher und ergonomisch:
+Ein SaaS-Backend, bei dem ein einzelner Prozess viele Mandanten bedient und **keinesfalls** Daten zwischen ihnen preisgeben darf. Drei tragende Bausteine machen dies sicher und ergonomisch:
 
-1. **Row-Level Security in der Datenbank.** Jede Abfrage wird
-   automatisch auf den aktuellen Mandanten eingeschränkt.
-2. **Kontextbezogene Injection im DI-Container.** Dasselbe
-   Service-Token kann unterschiedliche mandantenspezifische Provider
-   auflösen, ohne dass Ihr Code dies wissen muss.
-3. **Mandantenspezifische Rate-Limits.** Free-/Pro-/Enterprise-Tarife
-   pro Mandant, nicht pro Prozess.
+1. **Row-Level Security in der Datenbank.** Jede Abfrage wird automatisch auf den aktuellen Mandanten eingeschränkt.
+2. **Kontextbezogene Injection im DI-Container.** Dasselbe Service-Token kann unterschiedliche Provider pro Mandant auflösen, ohne dass Ihr Code davon weiß.
+3. **Mandantenbezogene Rate-Limits.** Free-, Pro- und Enterprise-Tarife pro Mandant, nicht pro Prozess.
 
-Dieses Rezept erweitert den [API-Service-Stack](./api-service.md) —
-lesen Sie diesen zuerst; die Unterschiede hier sind darauf aufbauende
-Muster zur Mandantenisolation.
+Dieses Rezept erweitert den [API-Service-Stack](./api-service.md) — lesen Sie diesen zuerst; die Unterschiede hier bestehen in den darüber gelegten Mustern zur Mandantenisolation.
 
-## Aufbau {#shape}
+## Struktur {#shape}
 
-- **Identität → Mandant.** Das JWT enthält `tenantId`; die
-  Auth-Middleware setzt diese im Request-Kontext.
-- **RLS bei jeder Abfrage.** `@Policy`, `@Filter`, `@Allow`, `@Deny`
-  auf Repositories schränken Ergebnisse nach `tenantId` ein.
-- **Mandantenspezifische Auflösung.** Ein `STORAGE`-Token wird für
-  Enterprise-Mandanten zu S3 aufgelöst, für den Free-Tarif zur lokalen
-  Festplatte — derselbe Code, unterschiedliches Backend.
-- **Tarifgestaffelte Limits.** Das Rate-Limit jedes Mandanten spiegelt
-  seinen Tarif wider.
-- **Mandantenspezifische Cache-Schlüssel.** Cache-Schlüssel enthalten
-  das Mandanten-Präfix, sodass Lesezugriffe niemals Mandantengrenzen
-  überschreiten.
+- **Identität → Mandant.** Das JWT enthält `tenantId`; die Auth-Middleware setzt sie im Request-Kontext.
+- **RLS bei jeder Abfrage.** `@Policy`, `@Filter`, `@Allow`, `@Deny` auf Repositories schränken Ergebnisse anhand von `tenantId` ein.
+- **Auflösung pro Mandant.** Ein `STORAGE`-Token wird für Enterprise-Mandanten zu S3 und für den Free-Tarif zu einer lokalen Festplatte aufgelöst — derselbe Code, unterschiedliches Backend.
+- **Abgestufte Limits.** Das Rate-Limit jedes Mandanten spiegelt seinen Tarif wider.
+- **Cache-Keys pro Mandant.** Cache-Keys enthalten das Mandantenpräfix, sodass Lesezugriffe niemals mandantenübergreifend erfolgen.
 
 ## Architektur {#architecture}
 
@@ -59,12 +46,11 @@ flowchart LR
 
 ## Den Mandantenkontext setzen {#setting-the-tenant-context}
 
-Ein benutzerdefinierter Schritt in der Auth-Middleware, der nach der
-JWT-Verifizierung die `tenantId` im Request-Kontext hinterlegt:
+Ein benutzerdefinierter Auth-Middleware-Schritt, der nach der JWT-Verifizierung die `tenantId` in den Request-Kontext schreibt:
 
 ```typescript
 import { Injectable, Inject } from '@omnitron-dev/titan';
-import { ContextManager, createContextKey }
+import { getContextManager, createContextKey }
   from '@omnitron-dev/titan/nexus';
 import { JWTService, JWT_SERVICE_TOKEN } from '@omnitron-dev/titan-auth';
 
@@ -74,76 +60,63 @@ export const USER_TIER = createContextKey<string>('user.tier');
 @Injectable()
 class TenantContextMiddleware {
   constructor(
-    @Inject(JWT_SERVICE_TOKEN) private readonly jwt:     JWTService,
-    private readonly context:                            ContextManager,
+    @Inject(JWT_SERVICE_TOKEN) private readonly jwt: JWTService,
   ) {}
 
   async handle(request: { headers: Record<string, string> }, next: () => Promise<unknown>) {
     const token = request.headers['authorization']?.replace(/^Bearer /, '');
+    const ctxMgr = getContextManager();
+    const scoped = ctxMgr.createScopedContext();
     if (token) {
       // IJWTPayload uses snake_case `tenant_id`; `tier` is a custom claim.
       const claims = await this.jwt.verify(token);
-      // `set` lives on the ContextProvider, not on the manager: the manager
-      // selects and scopes providers, the provider holds the values.
-      const ctx = this.context.getCurrentContext();
-      ctx.set(TENANT_ID, claims.tenant_id as string);
-      ctx.set(USER_TIER, claims.tier as string);
+      // Always populate a per-request scoped context (never mutate globalContext).
+      scoped.set(TENANT_ID, claims.tenant_id as string);
+      scoped.set(USER_TIER, claims.tier as string);
     }
-    return next();
+    return ctxMgr.runWithContext(scoped, () => next());
   }
 }
 ```
 
-Binden Sie ihn als Netron-Middleware (oder in Ihrem Transport-Adapter)
-ein, sodass er vor jeder `@Service`-Methode ausgeführt wird.
+Binden Sie ihn als Netron-Middleware (oder in Ihrem Transport-Adapter) ein, damit er vor jeder `@Service`-Methode ausgeführt wird.
 
-## Mandantenspezifische DI — kontextbezogene Provider {#per-tenant-di--contextual-providers}
+## DI pro Mandant — kontextbezogene Provider {#per-tenant-di--contextual-providers}
 
-Die Absicht: Ein einzelnes `STORAGE`-Token wird für Enterprise-Mandanten
-zu S3 aufgelöst und für den Free-Tarif zur lokalen Festplatte — derselbe
-Service-Code, unterschiedliches Backend, keine `if`-Anweisungen, die in
-die Geschäftslogik eindringen.
+Die Idee: Ein einzelnes `STORAGE`-Token wird für Enterprise-Mandanten zu S3 und für den Free-Tarif zu einer lokalen Festplatte aufgelöst — derselbe Service-Code, unterschiedliches Backend, ohne dass `if`-Anweisungen in die Geschäftslogik sickern.
 
-`createContextAwareProvider` ist ein Identity-Helper über dem Interface
-`ContextAwareProvider` — ein einzelnes Objekt mit einer
-`provide(context)`-Methode und einem optionalen `canProvide(context)`-Guard
-(`createContextAwareProvider` in `packages/titan/src/nexus/context.ts`). Es gibt **kein**
-`strategies`-Array und **keinen** `factory`-Schlüssel; die Verzweigung liegt
-innerhalb von `provide`, und der Mandant wird aus dem `metadata`-Feld des
-Auflösungskontexts gelesen:
+Registrieren Sie `STORAGE` in Nexus als **`Scope.Request`-Factory-Provider**, der `USER_TIER` aus dem aktiven Scoped-Kontext liest (`Scope.Singleton` würde das Backend des ersten Mandanten für alle cachen):
 
 ```typescript
-import { createContextAwareProvider, createToken }
+import { createToken, getContextManager, Scope }
   from '@omnitron-dev/titan/nexus';
 
 const STORAGE = createToken<IStorage>('Storage');
 
-const storageProvider = createContextAwareProvider<IStorage>({
-  // `context` is the active ResolutionContext; read tenant from its metadata.
-  provide(context) {
-    const tenant = context.metadata?.['tenant'] as { id: string; tier: string } | undefined;
-    return tenant?.tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
+const storageProvider = {
+  provide: STORAGE,
+  scope:   Scope.Request,
+  useFactory: () => {
+    const tier = getContextManager().getCurrentContext().get(USER_TIER);
+    return tier === 'enterprise' ? new S3Storage() : new LocalDiskStorage();
   },
-});
+};
 ```
 
-Der Mandant landet in `context.metadata`, weil
-`ContextManager.createResolutionContext` den aktiven
-`ContextProvider` in `metadata` einfügt (sodass die von Ihrer Middleware
-gesetzte `TENANT_ID` sowie das eingebaute `ContextKeys.Tenant` dort
-sichtbar sind). Die eingebauten `ResolutionStrategy`-Klassen (`TenantStrategy` usw.)
-sind ein **separater** Mechanismus — `ContextManager.selectProvider()` nutzt sie,
-um zwischen *mehreren* registrierten Providern auszuwählen; sie werden nicht an
-`createContextAwareProvider` übergeben.
+> **`createContextAwareProvider` vs. Nexus-`Container`-Provider:**
+> `createContextAwareProvider` (aus `@omnitron-dev/titan/nexus`) erstellt ein
+> `ContextAwareProvider`-Objekt (`{ provide(context), canProvide?(context) }`)
+> für `ContextManager.selectProvider(...)` und `ResolutionStrategy`-Klassen
+> (`TenantStrategy` usw.), anstatt direkt als `Container`-Provider-Definition
+> übergeben zu werden. Wenn Sie `createContextAwareProvider` mit
+> `ContextManager.createResolutionContext()` verwenden, lesen Sie `USER_TIER` über
+> `getContextManager().getCurrentContext().get(USER_TIER)` (und nicht über einen
+> untypisierten `'tenant'`-Key) aus dem aktiven Kontext. Unter
+> [DI / Kontextbezogene Injection](../di/contextual-injection.md) finden Sie das vollständige
+> Modell für kontextbezogene Provider, `@InjectContext` und das Schreiben einer eigenen
+> `ResolutionStrategy`.
 
-Lösen Sie `storageProvider` in **`Scope.Request`** auf, damit der
-`provide`-Callback pro Request erneut ausgeführt wird (ein `Singleton`
-würde das Backend des ersten Mandanten für alle zwischenspeichern). Siehe
-[DI / Kontextbezogene Injection](../di/contextual-injection.md) für das
-vollständige Modell kontextbezogener Provider, `@InjectContext` und das
-Schreiben einer eigenen `ResolutionStrategy`.
-
-## RLS für jedes Repository {#rls-on-every-repository}
+## RLS auf jedem Repository {#rls-on-every-repository}
 
 ```typescript
 import { BaseRepository, Repository, Policy, Filter, BypassRLS }
@@ -171,10 +144,7 @@ class OrdersRepository extends BaseRepository<Database, 'orders'> {
 }
 ```
 
-Der RLS-Kontext wird mit `rlsContext.runAsync(...)` (aus
-`@kysera/rls`) um die Abfrage herum eingerichtet — verdrahten Sie dies in
-Ihrer Auth-Middleware, sodass jeder Request innerhalb des Kontexts seines
-Mandanten ausgeführt wird:
+Der RLS-Kontext wird mit `rlsContext.runAsync(...)` (aus `@kysera/rls`) um die Abfrage herum aufgebaut — binden Sie ihn über Ihre Auth-Middleware ein, sodass jeder Request innerhalb des Kontexts seines Mandanten ausgeführt wird:
 
 ```typescript
 import { rlsContext } from '@kysera/rls';
@@ -185,28 +155,34 @@ return rlsContext.runAsync(
 );
 ```
 
-Jede reguläre Abfrage über `OrdersRepository` wird dann auf den Mandanten
-im aktiven RLS-Kontext eingeschränkt. `@BypassRLS` ist der explizite
-Notausgang für mandantenübergreifende Operationen — jede Verwendung sollte
-auditiert werden.
+Jede reguläre Abfrage über `OrdersRepository` ist dann auf den Mandanten im aktiven RLS-Kontext beschränkt. `@BypassRLS` ist die explizite Ausstiegsklausel für mandantenübergreifende Operationen — jede Verwendung sollte auditiert werden.
 
-> Die Durchsetzung von RLS erfordert, dass das Kysera-`rlsPlugin` auf der
-> Verbindung aktiv ist (fügen Sie es zu `kysera.plugins` hinzu). Die
-> Decorators `@Policy`/`@Filter`/`@Allow`/`@Deny` deklarieren die Regeln;
-> das Plugin setzt sie durch.
+> Die Durchsetzung von RLS setzt voraus, dass das Kysera-Plugin `rlsPlugin` auf der
+> Verbindung aktiv ist (fügen Sie es zu `kysera.plugins` hinzu). Die Dekoratoren `@Policy`/`@Filter`/
+> `@Allow`/`@Deny` deklarieren die Regeln; das Plugin setzt sie durch.
 
-## Mandantenspezifische Cache-Schlüssel {#tenant-scoped-cache-keys}
+## Mandantenbezogene Cache-Keys {#tenant-scoped-cache-keys}
 
-Die Callbacks `keyGenerator`/`tags` von `@Cacheable` erhalten die
-**Methodenargumente** (`(...args)`), keinen umgebenden Kontext. Daher muss
-die `tenantId`, die dem Schlüssel vorangestellt wird, über die Argumente
-erreichbar sein — der einfachste Vertrag ist, sie explizit zu übergeben:
+Die Callbacks `keyGenerator`/`tags` von `@Cacheable` erhalten die **Methodenargumente** (`(...args)`), keinen umgebenden Kontext. Daher muss die `tenantId`, die dem Key vorangestellt wird, über die Argumente erreichbar sein — der einfachste Vertrag besteht darin, sie explizit zu übergeben:
 
 ```typescript
-import { Cacheable, CacheInvalidate } from '@omnitron-dev/titan-cache';
+import { Inject, Service } from '@omnitron-dev/titan';
+import { Public } from '@omnitron-dev/titan/netron';
+import {
+  Cacheable,
+  CacheInvalidate,
+  CACHE_SERVICE_TOKEN,
+  type ICacheService,
+} from '@omnitron-dev/titan-cache';
 
 @Service('users@1.0.0')
 class UsersService {
+  constructor(
+    private readonly repo: UsersRepository,
+    // @Cacheable and @CacheInvalidate read the cache off `this.cacheService`
+    @Inject(CACHE_SERVICE_TOKEN) private readonly cacheService: ICacheService,
+  ) {}
+
   @Public()
   @Cacheable({
     cacheName:    'users',
@@ -228,12 +204,7 @@ class UsersService {
 }
 ```
 
-Cache-Schlüssel erhalten `tenantId` als Präfix; ein Cache-Treffer für
-Mandant A **kann nicht** an Mandant B zurückgegeben werden. (Wenn Sie den
-Mandanten lieber aus dem Request-Kontext statt aus einem Parameter ableiten
-möchten, lesen Sie ihn innerhalb des Methodenrumpfs aus dem
-Nexus-`ContextManager` und erstellen Sie den Schlüssel über `keyPrefix` +
-ein Per-Call-Cache-Handle anstelle von `keyGenerator`.)
+Cache-Keys erhalten `tenantId` als Präfix; ein Cache-Treffer für Mandant A **kann nicht** an Mandant B zurückgegeben werden. (Wenn Sie den Mandanten lieber aus dem Request-Kontext statt über einen Parameter ableiten möchten, lesen Sie ihn im Methodenrumpf aus dem nexus-`ContextManager` aus und erstellen Sie den Key mit `keyPrefix` + einem Per-Call-Cache-Handle anstelle von `keyGenerator`.)
 
 ## Rate-Limits nach Mandanten-Tarif {#tenant-tier-rate-limits}
 
@@ -250,10 +221,7 @@ TitanRateLimitModule.forRoot({
 })
 ```
 
-In Ihrem Service: `@RateLimit` akzeptiert ausschließlich ein Optionsobjekt;
-`keyGenerator` erhält die Methodenargumente (keinen Kontext) und `tier` ist
-ein Tarifname als String. Übergeben Sie den Mandanten (und dessen aufgelösten
-Tarif) als Argumente:
+In Ihrem Service. `@RateLimit` akzeptiert ausschließlich ein Optionsobjekt; `keyGenerator` erhält die Methodenargumente (keinen Kontext), und `tier` ist ein String mit dem Tarifnamen. Übergeben Sie den Mandanten (und seinen aufgelösten Tarif) als Argumente:
 
 ```typescript
 @Public()
@@ -264,52 +232,47 @@ Tarif) als Argumente:
 async create(tenantId: string, input: CreateInput) { /* … */ }
 ```
 
-> Der Decorator benötigt außerdem den Limiter injiziert als `__rateLimitService__`
-> (`@Inject(RATE_LIMIT_SERVICE_TOKEN)`) — siehe den API-Service-Stack —
-> andernfalls lässt er stillschweigend jeden Request passieren.
+> `@RateLimit` prüft zuerst `this.__rateLimitService__` und fällt andernfalls auf den von
+> `TitanRateLimitModule` bereitgestellten umgebenden `RateLimitService` zurück (das Injizieren von
+> `@Inject(RATE_LIMIT_SERVICE_TOKEN) private readonly __rateLimitService__`
+> macht die Abhängigkeit explizit und ist erforderlich, wenn der Code außerhalb von
+> `TitanRateLimitModule` ausgeführt wird).
 
 ## Hinweise zur modulübergreifenden Verdrahtung {#cross-module-wiring-notes}
 
-| Aspekt                                     | Detail zur Verdrahtung                                                                                                                                                                  |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kontext-Propagation                        | Zwei getrennte Kontexte: Der Nexus-`ContextManager` (in der Middleware gesetzt) speist `ResolutionStrategy` + mandantenspezifische DI; der `@kysera/rls`-Auth-Kontext (gesetzt über `rlsContext.runAsync`) speist die RLS-Regeln `@Filter`/`@Allow`. Cache-/Rate-Limit-Schlüssel stammen aus den Methodenargumenten |
-| RLS-Bypass                                 | `@BypassRLS` ist strukturell — jeder Anwendungsfall erfordert eine schriftliche Begründung; kombinieren Sie ihn mit einem Audit-Log                                                     |
-| Präfix für Cache-Schlüssel                 | Binden Sie den Mandanten im `keyGenerator` immer mit ein (aus einem Methodenargument) — verwenden Sie niemals nur eine rohe ID als Schlüssel                                             |
-| Mandantenspezifische Datenbank (erweitert) | Für physische Isolation registrieren Sie mehrere benannte Verbindungen (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`), und ein kontextbezogener Provider wählt die richtige aus |
-| Rate-Limit-Schlüssel                       | Ein mandantenspezifischer Schlüssel verhindert, dass ein Mandant das Kontingent eines anderen erschöpft                                                                                 |
-| JWT-Claims                                 | `tenantId` und `tier` müssen signierte Claims im JWT sein — sie dürfen nicht vom Client geliefert werden                                                                                |
-| Reinheit von Strategien                    | `applies`/`select` einer `ResolutionStrategy` (sowie `provide` eines Providers) müssen reine Funktionen des Kontexts sein — Seiteneffekte machen sie untestbar und reihenfolgeabhängig |
+| Aspekt | Verdrahtungsdetail |
+| ------ | ------------------ |
+| Kontextweitergabe | Zwei getrennte Kontexte: Der nexus-`ContextManager` (in der Middleware gesetzt) speist `ResolutionStrategy` + DI pro Mandant; der `@kysera/rls`-Auth-Kontext (gesetzt über `rlsContext.runAsync`) speist RLS-`@Filter`/`@Allow`-Regeln. Cache-/Rate-Limit-Keys stammen aus Methodenargumenten |
+| RLS-Umgehung | `@BypassRLS` ist strukturell — jeder Anwendungsfall benötigt eine schriftliche Begründung; kombinieren Sie ihn mit einem Audit-Log |
+| Cache-Key-Präfix | Binden Sie den Mandanten über `keyGenerator` (aus einem Methodenargument) immer in den Key ein — verwenden Sie niemals eine rohe ID als Key |
+| Datenbank pro Mandant (Fortgeschritten) | Für physische Isolation registrieren Sie mehrere benannte Verbindungen (`TitanDatabaseModule.forRoot({ connections: { tenantA, tenantB }})`) + ein kontextbezogener Provider wählt die richtige aus |
+| Rate-Limit-Key | Ein mandantenbezogener Key verhindert, dass ein Mandant das Kontingent eines anderen aufbraucht |
+| JWT-Claims | `tenantId` und `tier` müssen signierte Claims im JWT sein — sie dürfen nicht vom Client übermittelt werden |
+| Reinheit der Strategie | `applies`/`select` einer `ResolutionStrategy` (und `provide` eines Providers) müssen reine Funktionen des Kontexts sein — Seiteneffekte machen sie untestbar und reihenfolgeabhängig |
 
 ## Produktions-Checkliste {#production-checklist}
 
-- [ ] **JWT enthält `tenantId` und `tier` als signierte Claims** (nicht per Header übergeben)
-- [ ] **Jedes Repository besitzt `@Filter` für den Mandanten-Scope** ODER ein begründetes `@BypassRLS`
-- [ ] **Jeder Cache-Schlüssel enthält das Mandanten-Präfix** — ausnahmslos
-- [ ] **Rate-Limit-Schlüssel enthalten das Mandanten-Präfix** — ebenso ausnahmslos
-- [ ] **`STORAGE` (oder andere mandantenabhängige Provider) werden pro Request aufgelöst** (Per-Request-Scope) — ein `Singleton` würde die Instanz des ersten Mandanten für alle zwischenspeichern
+- [ ] **Das JWT enthält `tenantId` und `tier` als signierte Claims** (nicht per Header übermittelt)
+- [ ] **Jedes Repository hat `@Filter` für den Mandanten-Scope** ODER `@BypassRLS` ist begründet
+- [ ] **Jeder Cache-Key enthält das Mandantenpräfix** — ohne Ausnahmen
+- [ ] **Rate-Limit-Keys enthalten das Mandantenpräfix** — ebenso
+- [ ] **`STORAGE` (oder andere mandantenabhängige Provider) werden pro Request aufgelöst** (Per-Request-Scope) — ein `Singleton` würde die Instanz des ersten Mandanten für alle cachen
 - [ ] **Mandantenübergreifende Abfragen (Admin-Flows) werden auditiert** — jeder `@BypassRLS`-Aufruf wird protokolliert
-- [ ] **Kontextschlüssel `TENANT_ID` und `USER_TIER` sind an einer Stelle definiert** und werden überall importiert — Tippfehler in Schlüsseln brechen die Isolation lautlos
-- [ ] **Integrationstests decken mandantenübergreifende Zugriffsversuche ab** — stellen Sie sicher, dass Leckage-Versuche leere Ergebnisse erhalten, keinen Zugriff
+- [ ] **Die Kontext-Keys `TENANT_ID` und `USER_TIER` sind an einer einzigen Stelle definiert** und werden überall importiert — Tippfehler in Keys untergraben die Isolation stillschweigend
+- [ ] **Integrationstests decken mandantenübergreifende Zugriffsversuche ab** — prüfen Sie, dass Datenleck-Versuche leere Ergebnisse und keinen Zugriff liefern
 
-## Mandantenspezifische Anti-Patterns {#anti-patterns-specific-to-multi-tenant}
+## Spezifische Anti-Patterns für Mandantenfähigkeit {#anti-patterns-specific-to-multi-tenant}
 
-- **Caching ohne Mandanten-Präfix.** Ein Cache-Treffer für Mandant A wird
-  an Mandant B zurückgegeben. Im Code-Review leicht zu übersehen; fangen Sie
-  dies mit einer Lint-Regel ab, die `keyGenerator` bei `@Cacheable` vorschreibt.
-- **`Singleton` bei kontextbezogenen Providern.** Die Instanz des ersten
-  Mandanten wird dauerhaft zwischengespeichert. Verwenden Sie immer `Scope.Request`.
-- **Mandantenspezifische Datenbankverbindungen ohne Pool-Limits.** Ein Pod
-  mit 100 Mandanten × max. Poolgröße 20 = 2.000 Verbindungen; Postgres weist
-  Verbindungen nach einigen Hundert ab.
-- **`@BypassRLS` ohne Audit-Trail.** Verwenden Sie einen Audit-Decorator pro
-  Methode, der jeden Bypass-Aufruf protokolliert.
-- **`tenantId` aus einem Header.** Leicht zu fälschen. Leiten Sie sie immer
-  aus signierten JWT-Claims ab.
+- **Caching ohne Mandantenpräfix.** Ein Cache-Treffer für Mandant A wird an Mandant B zurückgegeben. Im Code-Review leicht zu übersehen; fangen Sie dies mit einer Lint-Regel ab, die `keyGenerator` bei `@Cacheable` vorschreibt.
+- **`Singleton`-kontextbezogene Provider.** Die Instanz des ersten Mandanten wird für immer gecacht. Verwenden Sie immer `Scope.Request`.
+- **Datenbankverbindungen pro Mandant ohne Pool-Limits.** Ein Pod mit 100 Mandanten × Pool-Maximum 20 = 2.000 Verbindungen; Postgres lehnt nach einigen Hundert ab.
+- **`@BypassRLS` ohne Audit-Trail.** Verwenden Sie einen Audit-Dekorator pro Methode, der jeden Bypass-Aufruf protokolliert.
+- **`tenantId` aus einem Header.** Leicht zu fälschen. Leiten Sie sie immer aus signierten JWT-Claims ab.
 
 ## Siehe auch {#see-also}
 
-- [API-Service-Stack](./api-service.md) — die Grundlage, die dieses Rezept erweitert
+- [API-Service-Stack](./api-service.md) — die Basis, die dieses Rezept erweitert
 - [DI / Kontextbezogene Injection](../di/contextual-injection.md) — das zugrunde liegende Muster
 - [`titan-database` RLS](../modules/database.mdx#row-level-security) — `@Policy`, `@Filter`, `@Allow`, `@Deny`, `@BypassRLS`
-- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` für mandantenspezifische Schlüssel
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — gestaffelte Tarife
+- [`titan-cache`](../modules/cache.mdx) — `keyGenerator` für mandantenbezogene Keys
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — abgestufte Tarife

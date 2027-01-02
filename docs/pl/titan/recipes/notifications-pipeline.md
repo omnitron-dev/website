@@ -3,23 +3,23 @@ sidebar_position: 5
 id: "pl/titan/recipes/notifications-pipeline"
 slug: "/pl/docs/titan/recipes/notifications-pipeline"
 title: "Potok powiadomień"
-description: "Rozróżnij lokalne dostarczanie przez kanały, workery zdarzeń powiadomień i trwałe skrzynki wychodzące poczty."
+description: "Rozróżnij lokalne dostarczanie kanałami, workery zdarzeń powiadomień oraz trwałe skrzynki wychodzące (outbox) dla poczty."
 locale: "pl"
 canonicalId: "titan/recipes/notifications-pipeline"
-canonicalSha256: "2b04b38af95a3724"
+canonicalSha256: "26b65c1f0272e43c"
 ---
 
 # Potok powiadomień {#notifications-pipeline}
 
-Pakiet udostępnia kilka ścieżek powiadomień o różnych kontraktach. Wybierz jedną świadomie: metoda `NotificationsService.send` może dostarczać powiadomienia bezpośrednio po stronie wywołującego, worker zdarzeń utrwala rekordy aplikacji i wysyła sygnały, a `titan-mailer` zapewnia oddzielnego, trwałego workera skrzynki wychodzącej SMTP (outbox). Nie są to zamienne etapy automatycznie składanego potoku.
+Pakiet udostępnia kilka ścieżek powiadomień o różnych kontraktach. Wybierz jedną z nich jawnie: `NotificationsService.send` może dostarczać powiadomienia bezpośrednio po stronie wywołującego, worker zdarzeń zapisuje rekordy aplikacji i wysyła sygnały, a `titan-mailer` zapewnia osobnego, trwałego workera skrzynki wychodzącej (outbox) SMTP. Nie są to zamienne etapy jednego, automatycznie składanego potoku.
 
 ## Struktura {#shape}
 
 | Ścieżka | Dane wejściowe | Wykonywana praca |
 | --- | --- | --- |
-| `NotificationsService.send` | Odbiorca `{ id }`, ładunek `{ type, title, message }`, opcje wysyłki | Opcjonalne sprawdzanie limitów, preferencji i routera, publikacja w transporcie oraz lokalne wywołania kanałów |
-| `NotificationPublisher` / worker zdarzeń | `NotificationEvent` z targetowaniem oraz `category`, `body`, `sourceApp` | Publikacja do strumienia; jawny worker ustala użytkowników, utrwala rekordy i wysyła sygnały |
-| Worker skrzynki wychodzącej poczty | Nieprzezroczysty, trwały identyfikator dostarczenia | Przejmuje rekord SQL, wysyła przez MailerService, zapisuje wynik i ponawia próby |
+| `NotificationsService.send` | Odbiorca `{ id }`, ładunek `{ type, title, message }`, opcje wysyłki | Opcjonalne sprawdzanie limitów, preferencji i routera, publikacja w transporcie oraz wywołania lokalnych kanałów |
+| `NotificationPublisher` / worker zdarzeń | `NotificationEvent` z targetowaniem, `category`, `body`, `sourceApp` | Publikacja w strumieniu; jawnie uruchomiony worker rozwiązuje użytkowników, zapisuje dane i wysyła sygnały |
+| Worker pocztowej skrzynki wychodzącej (outbox) | Nieprzezroczysty, trwały identyfikator dostarczenia | Rezerwuje rekord SQL, wysyła przez MailerService, zapisuje wynik i obsługuje ponowienia |
 
 Szablony wymagają jawnego wywołania `TemplateEngine.render`. Worker zdarzeń nie instaluje dostawców SMTP, SMS ani push.
 
@@ -36,7 +36,7 @@ flowchart LR
   MailWorker -- committed result --> Outbox
 ```
 
-Ścieżka skrzynki wychodzącej SMTP oddziela dostarczanie od obsługi żądań i zachowuje atomowość stanu biznesowego. Przyjęcie wiadomości przez SMTP oraz zatwierdzenie transakcji SQL nadal nie mogą tworzyć jednej transakcji rozproszonej; udokumentowana gwarancja dostarczania w przypadku odtwarzania po awarii to co najmniej raz (at-least-once).
+Ścieżka ze skrzynką wychodzącą (outbox) SMTP oddziela dostarczanie od żądań i zachowuje atomowość stanu biznesowego. Akceptacja przez serwer SMTP i zatwierdzenie transakcji SQL nadal nie mogą tworzyć jednej transakcji rozproszonej; udokumentowaną gwarancją dostarczania w warunkach odzyskiwania po awarii jest co najmniej jednokrotne dostarczenie (at-least-once).
 
 ## `AppModule` — producent (pod API) {#appmodule--producer-api-pod}
 
@@ -62,16 +62,16 @@ import { NotificationsModule } from '@omnitron-dev/titan-notifications';
 export class AppModule {}
 ```
 
-Użyj dokładnie identyfikatora kanału z rejestru: `inApp`. Deklaracja opcji obejmuje `defaultChannels`, ale `send` nie korzysta z tego ustawienia — przekaż kanały w wywołaniu albo dostarcz router. Jeśli wymagani są konsumenci transportu, dodaj ich jawnie do rejestru i zweryfikuj potwierdzenia publikacji.
+Użyj dokładnego identyfikatora zarejestrowanego kanału `inApp`. Metoda `NotificationsService.send` używa domyślnie `defaultChannels`, gdy `options.channels` zostanie pominięte (możesz też przekazać `channels` jawnie w wywołaniu lub dostarczyć router). Jeśli wymagani są konsumenci transportu, zarejestruj ich jawnie i zweryfikuj potwierdzenia publikacji.
 
-## Po stronie producenta — wysyłanie powiadomienia {#producer-side--emitting-a-notification}
+## Strona producenta — emitowanie powiadomienia {#producer-side--emitting-a-notification}
 
 ```typescript
 import { Inject, Service } from '@omnitron-dev/titan';
 import { NOTIFICATIONS_SERVICE, type NotificationsService }
   from '@omnitron-dev/titan-notifications';
 
-@Service({ name: 'welcome-notifications' })
+@Service({ name: 'welcome.notifications' })
 class WelcomeNotifications {
   constructor(@Inject(NOTIFICATIONS_SERVICE) private readonly notify: NotificationsService) {}
 
@@ -85,48 +85,49 @@ class WelcomeNotifications {
 }
 ```
 
-To wywołanie czeka na zakończenie ścieżki wysyłki, w tym wszystkich lokalnych wywołań kanałów. Sprawdzaj zwrócony status oraz wyniki dla poszczególnych kanałów — rozwiązana obietnica (Promise) nie oznacza jeszcze dostarczenia do odbiorcy. Przed wyborem identyfikatorów kanałów e-mail/SMS/push dodaj ich implementacje do rejestru.
+To wywołanie oczekuje na zakończenie ścieżki wysyłki, w tym wszystkich wywołań lokalnych kanałów. Sprawdź zwrócony status oraz wyniki dla poszczególnych kanałów; spełniona obietnica (resolved promise) nie oznacza dostarczenia do odbiorcy. Przed wybraniem identyfikatorów kanałów e-mail/SMS/push zarejestruj ich implementacje.
 
-## Pod workera — konsumpcja i dostarczanie {#worker-pod--consuming-and-delivering}
+## Pod workera — konsumowanie i dostarczanie {#worker-pod--consuming-and-delivering}
 
-`NotificationsModule.forWorker({ targetResolver, persister, realtimeSignaler, workerOptions })` tworzy aliasy tokenów dostawców aplikacji i rejestruje worker. Nie uruchamia on workera ani nie konfiguruje transportu komunikatów. Host wywołuje `start(rawRedis, options?)`; metoda `stop()` czeka co najwyżej dziesięć sekund na zakończenie pętli konsumpcji i nie anuluje dowolnych wciąż działających zadań aplikacji.
+`NotificationsModule.forWorker({ targetResolver, persister, realtimeSignaler,
+workerOptions })` tworzy aliasy dla tokenów providerów aplikacji i rejestruje workera. Nie uruchamia jednak workera ani nie konfiguruje transportu komunikatów. Host wywołuje `start(rawRedis, options?)`; metoda `stop()` czeka maksymalnie dziesięć sekund na zakończenie pętli konsumpcji i nie anuluje dowolnych zadań aplikacji, które nadal działają.
 
-Worker oczekuje rekordów `NotificationEvent` i zapisuje je przez przekazany persister przed wysłaniem sygnału do klientów. Nie renderuje szablonów, nie wywołuje kanałów e-mail/SMS/push ani nie uruchamia polityk preferencji i limitów po stronie usługi producenta.
+Worker oczekuje rekordów `NotificationEvent` i wykonuje zapis przez dostarczony persister przed wysłaniem sygnału do klientów. Nie renderuje szablonów, nie wywołuje kanałów e-mail/SMS/push ani nie uruchamia polityk preferencji czy limitów szybkości (rate-limit) z serwisu producenta.
 
-Występuje też luka startowa: worker tworzy swój strumień i grupę, ale nie zapisuje wzorca strumienia w rejestrze aktywnych wzorców Rotif. Wydawca pomija niedopasowane wzorce, a jego wrapper ignoruje ten wynik. Nie traktuj połączenia `forWorker` i `NotificationPublisher` jako kompletnej konfiguracji dostarczania na pustym serwerze Redis. Zweryfikuj routing, grupę konsumentów, zapisany rekord oraz zachowanie podczas ponawiania, przechodząc przez standardową ścieżkę aplikacji. Pakiet nie udostępnia obecnie pojedynczej fabryki modułu, która ustanawiałaby cały ten kontrakt.
+Występuje też luka przy uruchamianiu: worker tworzy swój strumień i grupę, ale nie rejestruje swojego wzorca strumienia w rejestrze aktywnych wzorców Rotif. Wydawca pomija niedopasowane wzorce, a jego wrapper ignoruje ten wynik. Nie traktuj połączenia `forWorker` i `NotificationPublisher` jako kompletnej konfiguracji dostarczania na pustym serwerze Redis. Zweryfikuj routing, grupę konsumentów, zapisany rekord oraz zachowanie ponowień na standardowej ścieżce aplikacji. Pakiet nie udostępnia obecnie jednej fabryki modułu, która ustanawiałaby cały ten kontrakt.
 
-## Własny kanał — np. e-mail SMTP {#a-custom-channel--eg-smtp-email}
+## Niestandardowy kanał — np. e-mail SMTP {#a-custom-channel--eg-smtp-email}
 
-Do obsługi SMTP użyj istniejącego pakietu [titan-mailer](../modules/mailer.mdx). Klasa `MailerEmailChannel` z `@omnitron-dev/titan-mailer/notifications` dostosowuje `MailerService` do rejestru kanałów. Aby uzyskać odroczone, trwałe dostarczanie, użyj jej workera `MailDeliveryWorker` ze skrzynką wychodzącą aplikacji lub z `PostgresMailOutbox`.
+Dla protokołu SMTP użyj istniejącego pakietu [titan-mailer](../modules/mailer.mdx). `MailerEmailChannel` z `@omnitron-dev/titan-mailer/notifications` dopasowuje `MailerService` do rejestru kanałów. Do odroczonego, trwałego dostarczania użyj jego `MailDeliveryWorker` wraz ze skrzynką wychodzącą (outbox) aplikacji lub `PostgresMailOutbox`.
 
-Klasy `AbstractEmailChannel`, `AbstractSMSChannel` oraz `AbstractPushChannel` z pakietu powiadomień to punkty rozszerzeń. Opcjonalne zależności równorzędne (peer dependencies) nie instalują dostawców dla usług SendGrid, SES, Twilio, FCM ani APNS. Własny kanał musi samodzielnie zarządzać inicjalizacją transportu, obsługą błędów i zamykaniem; sama rejestracja nie zapewnia trwałej transakcji ponawiania.
+Klasy `AbstractEmailChannel`, `AbstractSMSChannel` oraz `AbstractPushChannel` z pakietu powiadomień stanowią punkty rozszerzeń. Opcjonalne zależności równorzędne (peer dependencies) biblioteki nie instalują dostawców dla SendGrid, SES, Twilio, FCM ani APNS. Niestandardowy kanał musi samodzielnie zarządzać inicjalizacją swojego transportu, obsługą błędów i zamykaniem; sama rejestracja nie zapewnia trwałej transakcji ponowień.
 
-## Uwagi dotyczące łączenia modułów {#cross-module-wiring-notes}
+## Uwagi dotyczące połączeń między modułami {#cross-module-wiring-notes}
 
 | Obszar | Rzeczywisty właściciel |
 | --- | --- |
-| Preferencje i kontrola limitów | Ścieżka `NotificationsService.send`; porty aplikacji po stronie workera zdarzeń wymagają własnej polityki |
+| Sprawdzanie preferencji i limitów | Ścieżka `NotificationsService.send`; porty aplikacji workera zdarzeń wymagają własnej polityki |
 | Renderowanie | Wywołujący uruchamia `TemplateEngine`; `send` przyjmuje już wyrenderowany ładunek |
-| Dostarczanie przez kanały | Kanał z rejestru wywoływany w `send`; praca odroczona wymaga osobnego konsumenta lub skrzynki wychodzącej |
-| Uruchamianie i zatrzymywanie workera | Host wywołuje jawne metody z klientem Redis należącym do wywołującego |
-| Kontrola sprawności (health) | Rozwiąż `NOTIFICATIONS_HEALTH` i jawnie dodaj go do rejestru w HealthService |
-| Tematy cyklu życia | Opcjonalny `titan-events`; odrębny od tematów transportowych Rotif |
-| Ponawianie i DLQ | Zależy od transportu; worker zdarzeń potwierdza wadliwe komunikaty (poison messages) po `maxDeliveries`, zamiast współdzielić politykę DLQ Rotif |
-| Planowanie (scheduling) | Opóźnia publikację w transporcie; lokalne kanały w `send` nadal uruchamiają się natychmiast |
+| Dostarczanie kanałami | Zarejestrowany kanał wywoływany w `send`; do pracy odroczonej wymagany jest osobny konsument lub skrzynka wychodząca (outbox) |
+| Start/stop workera | Host wywołuje jawne metody, przekazując klienta Redis będącego własnością wywołującego |
+| Kontrola kondycji (Health) | Rozwiąż token `NOTIFICATIONS_HEALTH` i zarejestruj go jawnie w HealthService |
+| Tematy cyklu życia | Opcjonalny `titan-events`; odrębne od tematów transportowych Rotif |
+| Ponowienia i DLQ | Zależne od transportu; worker zdarzeń potwierdza zatrute wiadomości (poison messages) po osiągnięciu `maxDeliveries`, zamiast współdzielić politykę DLQ z Rotif |
+| Planowanie (Scheduling) | `RotifTransport` odracza pełną wysyłkę (w tym lokalne kanały) za pomocą `scheduledDelivery`; transporty bez `scheduledDelivery` odrzucają przyszłe zaplanowane wysyłki, gdy skonfigurowane są kanały lokalne |
 
-## Lista kontrolna dla produkcji {#production-checklist}
+## Lista kontrolna przed wdrożeniem na produkcję {#production-checklist}
 
-- Wybierz jeden kontrakt komunikatów i prześledź producenta, routing, konsumenta oraz wynik końcowy.
-- Testuj na pustej instancji Redis, aby wcześniejsze wpisy wzorców w rejestrze nie ukryły brakującej konfiguracji.
-- Wpisz do rejestru dokładne identyfikatory kanałów i wymagane konkretne implementacje.
-- Utrzymuj politykę preferencji oraz trwałe ponawianie w tej warstwie, która faktycznie realizuje dostarczanie.
-- Ustaw retencję dla wybranej ścieżki: domyślne wartości workera zdarzeń różnią się od ogólnych ustawień Rotif i DLQ.
-- Monitoruj osobno wyniki oczekujące, nieudane oraz zaakceptowane; nie nazywaj przyjęcia komunikatu przez broker dostarczeniem do skrzynki odbiorczej.
-- Zatrzymaj przyjmowanie nowych zadań i rozlicz niezakończone zadania przed zamknięciem zależności.
+- Wybierz jeden kontrakt wiadomości i prześledź producenta, routing, konsumenta oraz wynik końcowy.
+- Przetestuj działanie na pustej instancji Redis, aby wcześniejsze rejestracje wzorców nie maskowały braków w konfiguracji.
+- Zarejestruj dokładne identyfikatory kanałów oraz wymagane konkretne implementacje.
+- Utrzymuj politykę preferencji i trwałe ponowienia w warstwie, która faktycznie realizuje dostarczanie.
+- Skonfiguruj retencję dla wybranej ścieżki: domyślne wartości workera zdarzeń różnią się od ogólnych ustawień Rotif/DLQ.
+- Monitoruj oddzielnie wyniki oczekujące, zakończone niepowodzeniem i zaakceptowane; nie utożsamiaj akceptacji przez brokera z dostarczeniem do skrzynki odbiorczej.
+- Zatrzymaj przyjmowanie nowych zadań i rozlicz bieżące prace przed zamknięciem zależności.
 
 ## Zobacz także {#see-also}
 
 - [`titan-notifications`](../modules/notifications.mdx) — pełna dokumentacja referencyjna
 - [`titan-events`](../modules/events.mdx) — zdarzenia wewnątrzprocesowe emitowane przez producenta
-- [`titan-ratelimit`](../modules/ratelimit.mdx) — alternatywne zaplecze limitowania (rate limiting)
-- [`titan-redis`](../modules/redis.mdx) — na nim działa transport Rotif
+- [`titan-ratelimit`](../modules/ratelimit.mdx) — alternatywny backend limitowania szybkości (rate-limit)
+- [`titan-redis`](../modules/redis.mdx) — warstwa, na której działa transport Rotif

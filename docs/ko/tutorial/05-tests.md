@@ -3,17 +3,17 @@ sidebar_position: 6
 id: "ko/tutorial/tests"
 slug: "/ko/docs/tutorial/tests"
 title: "5. 테스트"
-description: "구축한 스택에 대한 단위 / 모듈 / 통합 / E2E 테스트 커버리지."
+description: "구축한 스택을 대상으로 하는 단위 / 모듈 / 통합 / E2E 테스트 커버리지입니다."
 locale: "ko"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # 5단계 — 테스트 {#step-5-tests}
 
-이 단계를 완료하면 애플리케이션은 [테스트 피라미드](../testing/index.md)의 모든 수준에서 테스트를 갖추게 됩니다.
+이 단계를 마치면 앱은 [테스트 피라미드](../testing/index.md)의 모든 계층에 걸친 테스트를 갖추게 됩니다.
 
-## Vitest 추가 {#add-vitest}
+## Vitest 추가하기 {#add-vitest}
 
 ```bash
 # In each app:
@@ -25,9 +25,9 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## 백엔드 데코레이터 컴파일 {#compile-backend-decorators}
+## 백엔드 데코레이터 컴파일하기 {#compile-backend-decorators}
 
-Titan의 생성자 주입(constructor injection)에는 방출(emit)된 데코레이터 메타데이터가 필요합니다. Vitest의 기본 TypeScript 변환에 의존하지 말고 TypeScript로 컴파일된 출력물을 대상으로 백엔드 테스트를 실행하세요.
+Titan의 생성자 주입에는 방출된(emitted) 데코레이터 메타데이터가 필요합니다. Vitest의 기본 TypeScript 변환에 의존하지 말고 TypeScript로 컴파일된 출력물을 대상으로 백엔드 테스트를 실행하세요.
 
 `apps/api/tsconfig.test.json`:
 
@@ -48,9 +48,9 @@ export default defineConfig({
 });
 ```
 
-API의 테스트 스크립트를 `"test": "tsc6 -p tsconfig.test.json && vitest run"`으로 설정하고 `.gitignore`에 `.test-build/`를 추가합니다. 리포지토리 또는 통합 테스트를 실행하기 전에 `DATABASE_URL`을 일회용(disposable) 데이터베이스로 설정하세요. 아래 테스트들은 쓰기 작업을 롤백하지 않습니다.
+API의 테스트 스크립트를 `"test": "tsc6 -p tsconfig.test.json && vitest run"`으로 설정하고 `.gitignore`에 `.test-build/`를 추가하세요. 리포지토리 또는 통합 테스트를 실행하기 전에 `DATABASE_URL`을 일회용 데이터베이스로 설정하세요. 아래 테스트들은 쓰기 작업을 롤백하지 않습니다.
 
-## 리포지토리 통합 테스트 (api) {#repository-integration-test-api}
+## 리포지토리 통합 테스트(api) {#repository-integration-test-api}
 
 `apps/api/src/users/user.repo.test.ts`:
 
@@ -90,9 +90,9 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication`에는 자체 트랜잭션 모드가 없으므로 격리는 리포지토리에서 처리해야 합니다. `@omnitron-dev/titan-database`는 `withTransaction`을 제공하므로 테스트 본문을 감싸 롤백되도록 하거나, 테스트 후 삭제할 스키마를 지정하세요. `app.addCleanup(fn)`은 `close()` 시점에 정리(teardown) 작업을 실행합니다.
+`TestApplication`에는 자체 트랜잭션 모드가 없으므로 격리는 리포지토리의 몫입니다. `@omnitron-dev/titan-database`는 `runInTransaction`(및 `runWithTransaction`)을 제공하므로 테스트 본문을 감싸서 롤백되도록 하거나, 이후에 삭제할 스키마를 테스트가 가리키도록 하세요 — `app.addCleanup(fn)`은 `close()` 시 정리(teardown) 작업을 실행합니다.
 
-## 목(Mock)을 사용한 서비스 테스트 {#service-test-with-mocks}
+## 목(Mock)을 활용한 서비스 테스트 {#service-test-with-mocks}
 
 `apps/api/src/users/users.service.test.ts`:
 
@@ -122,11 +122,11 @@ describe('UsersService', () => {
 });
 ```
 
-순수 DI 테스트로, 실제 DB나 실제 Application 없이 실행됩니다.
+순수 DI 테스트입니다 — 실제 DB도, 실제 Application도 사용하지 않습니다.
 
-## 통합 테스트 (네트워크를 통한 실제 API 호출) {#integration-test-real-api-over-the-wire}
+## 통합 테스트(실제 API 네트워크 통신) {#integration-test-real-api-over-the-wire}
 
-이 예제는 2단계에서 만든 공개 서비스를 테스트합니다. 3단계에서 인증을 추가한 후에는 보호된 호출을 수행하기 전에 시드된 테스트 계정으로 로그인하고 해당 토큰을 첨부하세요. 일회용 테스트 데이터베이스를 사용하세요.
+이 예제는 2단계에서 만든 공개 서비스를 검증합니다. 3단계에서 인증을 추가한 뒤에는 보호된 호출을 수행하기 전에 시드(seed)된 테스트 계정으로 로그인하고 토큰을 첨부하세요. 일회용 테스트 데이터베이스를 사용하세요.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -181,7 +181,7 @@ describe('users service end-to-end', () => {
 });
 ```
 
-실제 전송 포맷, 실제 직렬화, 실제 에러 왕복(round-trip)을 검증합니다. 단위 테스트에서 놓치기 쉬운 버그들을 잡아냅니다.
+실제 전송 포맷, 실제 직렬화, 실제 에러 왕복 처리를 검증합니다. 단위 테스트가 놓치는 유형의 버그들을 잡아냅니다.
 
 ## 프론트엔드 컴포넌트 테스트 {#frontend-component-test}
 
@@ -238,7 +238,7 @@ export default defineConfig({
 });
 ```
 
-## E2E 테스트 (Playwright) {#e2e-test-playwright}
+## E2E 테스트(Playwright) {#e2e-test-playwright}
 
 ```bash
 cd apps/web
@@ -298,9 +298,9 @@ test('signs in and sees users', async ({ page }) => {
 pnpm exec playwright test
 ```
 
-## 크로스 런타임 테스트 (유틸리티) {#cross-runtime-test-a-utility}
+## 크로스 런타임 테스트(유틸리티) {#cross-runtime-test-a-utility}
 
-Bun / Deno 사용자가 소비하는 유틸리티를 배포하는 경우:
+Bun / Deno 사용자가 사용하는 유틸리티를 배포하는 경우:
 
 `packages/api-contracts/test/cross.test.ts`:
 
@@ -315,7 +315,7 @@ t.test('User type is structural', () => {
 });
 ```
 
-어댑터를 통해 Node + Bun + Deno에서 실행됩니다(Vitest에서 `loadRuntimeAdapter()`를 실행할 때는 해당 패키지의 Vitest 설정에서 `globals: true`를 활성화하세요).
+어댑터를 통해 Node + Bun + Deno에서 실행됩니다(Vitest에서 `loadRuntimeAdapter()`를 실행할 때는 패키지의 Vitest 설정에서 `globals: true`를 활성화하세요).
 
 ## CI 워크플로우 {#ci-workflow}
 
@@ -364,11 +364,11 @@ jobs:
 
 | 계층 | 내용 | 속도 |
 | ----- | ---- | ----- |
-| 단위 | 목(mock) 리포지토리를 사용한 `UsersService.findById` | ms |
+| 단위 | 목 리포지토리를 사용한 `UsersService.findById` | ms |
 | 리포지토리 | 일회용 데이터베이스를 사용한 `UserRepo` | 수십 ms |
 | 통합 | 전체 앱 + Netron 클라이언트 | 수백 ms |
-| 컴포넌트 | 목(mock) 서비스를 사용한 `<UsersPage>` | 수십 ms |
-| E2E | 실제 브라우저 → 실제 api | 초 단위 |
+| 컴포넌트 | 목 서비스를 사용한 `<UsersPage>` | 수십 ms |
+| E2E | 실제 브라우저 → 실제 API | 초 단위 |
 
 테스트 스위트 실행:
 
@@ -389,7 +389,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | 증상 | 해결 방법 |
 | ------- | --- |
-| 테스트에서 `cannot find module '@my-platform/api-contracts'` 발생 | 워크스페이스 의존성을 추가한 뒤 `pnpm install`을 실행했는지 확인하세요 |
-| Vitest가 멈춤(hang) | 클라이언트 연결 해제와 애플리케이션 종료를 `await`하고, 테스트에서 생성한 모든 데이터베이스 연결을 해제하세요 |
+| 테스트에서 `cannot find module '@my-platform/api-contracts'` 오류 발생 | 워크스페이스 의존성을 추가한 후 `pnpm install`을 실행했는지 확인하세요 |
+| Vitest가 멈춤(hang) | 클라이언트 연결 종료 및 애플리케이션 종료를 `await`하고, 테스트에서 생성한 데이터베이스 연결을 모두 해제하세요 |
 | Playwright가 서버를 시작하지 못함 | `webServer.url`이 실제 주소와 일치하는지 확인하세요 |
-| React 테스트에서 `act()` 경고 발생 | `getBy*`(동기) 대신 `findBy*`(비동기)를 사용하세요 |
+| React 테스트에서 `act()` 경고 발생 | 동기식 `getBy*` 대신 비동기식 `findBy*`를 사용하세요 |

@@ -280,18 +280,20 @@ runs.
 
 ```tsx
 const updateProfile = users.updateProfile.useMutation({
-  onMutate: async (newProfile) => {
+  onMutate: async ([newProfile]) => {
     // 1. Cancel any in-flight queries that would clobber the optimistic update
     client.cancelQueries({ queryKey: ['users', 'getUser', userId] });
 
     // 2. Snapshot the previous value
-    const previous = cache.get(['users', 'getUser', userId]);
+    const previous = cache.get<User>(['users', 'getUser', userId]);
 
     // 3. Optimistically update
-    cache.set(['users', 'getUser', userId], {
-      ...previous,
-      ...newProfile,
-    });
+    if (previous) {
+      cache.set(['users', 'getUser', userId], {
+        ...previous,
+        ...newProfile,
+      });
+    }
 
     // 4. Return context for rollback
     return { previous };
@@ -336,7 +338,7 @@ await users
     staleWhileRevalidate: 10_000,
     tags:                 ['user:u_42', 'tier:pro'],
   })
-  .api.getUser('u_42');
+  .getUser('u_42');
 
 // Later, when user u_42 changes — invalidate by tag.
 // (The array form of invalidate() matches tags; a bare string

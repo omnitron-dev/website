@@ -3,19 +3,19 @@ sidebar_position: 1
 id: "pl/titan/application/index"
 slug: "/pl/docs/titan/application"
 title: "Aplikacja"
-description: "Jądro aplikacji Titan — czym zarządza, co udostępnia i jak z niego korzystać."
+description: "Jądro aplikacji Titan — za co odpowiada, co udostępnia i jak z niego korzystać."
 locale: "pl"
 canonicalId: "titan/application/index"
-canonicalSha256: "6248245b1035aa24"
+canonicalSha256: "0525581f3f9ee997"
 ---
 
 # Aplikacja {#application}
 
-Obiekt `Application` to jądro środowiska uruchomieniowego. Jest właścicielem kontenera,
-cyklu życia, rejestru modułów oraz magistrali zdarzeń. Każdy proces Titan
-ma dokładnie jeden taki obiekt.
+Obiekt `Application` to jądro uruchomieniowe (runtime kernel). Zarządza
+kontenerem, cyklem życia, rejestrem modułów oraz szyną zdarzeń. Każdy
+proces Titan posiada dokładnie jedną jego instancję.
 
-## Interfejs publiczny {#public-surface}
+## Powierzchnia publiczna {#public-surface}
 
 ```typescript
 import {
@@ -32,13 +32,13 @@ import {
 | Symbol                  | Przeznaczenie                                            |
 | ----------------------- | -------------------------------------------------------- |
 | `Application`           | Klasa orkiestratora                                      |
-| `Application.create()`  | Statyczna **asynchroniczna** fabryka; rejestruje moduły oraz moduły rdzeniowe, zwraca skonfigurowaną (nieuruchomioną) aplikację |
-| `createApp`             | Synchroniczne `new Application(options)` — opakowuje wyłącznie konstruktor; **nie** rejestruje modułów ani modułów rdzeniowych (uruchamiają się leniwie przy `start()`) |
-| `createAndStartApp()`   | Uruchomienie jednym wywołaniem: `createApp` + `app.use(...)` dla każdego modułu + `app.start()` |
+| `Application.create()`  | Statyczna **asynchroniczna** fabryka; rejestruje moduły i moduły rdzeniowe, zwraca skonfigurowaną (jeszcze nieuruchomioną) aplikację |
+| `createApp`             | Synchroniczne `new Application(options)` — opakowuje wyłącznie konstruktor; **nie** rejestruje modułów ani modułów rdzeniowych (są one ładowane leniwie podczas `start()`) |
+| `createAndStartApp()`   | Jednowywołaniowy bootstrap: `createApp` + `app.use(...)` dla każdego modułu + `app.start()` |
 | `startApp`              | Synchroniczne `createApp` + `await app.start()`          |
-| `IApplication`          | Publiczny interfejs                                      |
+| `IApplication`          | Interfejs publiczny                                      |
 | `IApplicationOptions`   | Opcje konstruktora                                       |
-| `ApplicationToken`      | Token DI do wstrzyknięcia aplikacji do providera         |
+| `ApplicationToken`      | Token DI umożliwiający wstrzyknięcie aplikacji do providera |
 
 ## Minimalna aplikacja {#the-minimal-app}
 
@@ -64,19 +64,19 @@ const app = await Application.create({ modules: [AppModule] });
 await app.start();
 ```
 
-Dzieją się kolejno trzy rzeczy:
+Kolejno dzieją się trzy rzeczy:
 
 1. `Application.create` buduje kontener, rejestruje `AppModule`
-   i rozwiązuje zależność `CalculatorService` (domyślnie w zakresie singletona).
+   oraz rozwiązuje `CalculatorService` (domyślnie w zakresie singletona).
 2. `app.start()` wykonuje fazy cyklu życia dla każdego providera.
-3. Aplikacja **działa**. Wywołania `CalculatorService.add` są
-   przekazywane przez kontener.
+3. Aplikacja jest **uruchomiona**. Wywołania `CalculatorService.add` są
+   kierowane przez kontener.
 
-> **Obsługa sieci nie znajduje się w jądrze.** Rdzeń Titan sam z siebie
-> nie wiąże transportów HTTP/WebSocket/TCP/Unix. Transporty Netron są
-> podłączane przez dedykowane moduły (lub przez własną konfigurację providera,
-> która tworzy instancję `Netron` i rejestruje transport). Wzorce wiązania
-> transportów opisano w sekcji [Netron RPC](../netron.md).
+> **Obsługa sieci nie znajduje się w jądrze.** Rdzeń Titan sam z siebie nie
+> wiąże transportów HTTP/WebSocket/TCP/Unix. Transporty Netron są
+> podłączane przez dedykowane moduły (albo poprzez własną konfigurację
+> providerów, która tworzy instancję `Netron` i rejestruje transport).
+> Zobacz [Netron RPC](../netron.md), aby poznać wzorce wiązania transportów.
 
 ## `Application.create` — dwa przeciążenia {#applicationcreate--two-overloads}
 
@@ -88,7 +88,7 @@ static create(module: ModuleInput, options?: IApplicationOptions): Promise<Appli
 static create(options?: CreateOptions): Promise<Application>;
 ```
 
-`CreateOptions` rozszerza `IApplicationOptions` o konfigurację modułów:
+`CreateOptions` rozszerza `IApplicationOptions` o podłączanie modułów:
 
 ```typescript
 const app = await Application.create({
@@ -111,7 +111,7 @@ const app = await Application.create({
 
   // Auto-discovery (off by default)
   autoDiscovery: false,
-  scanPaths:     ['./modules', './src/modules'],
+  scanPaths:     ['./src/modules', './dist/modules', './lib/modules'], // default in Application.create(); titan() uses ['./modules', './src/modules']
   excludePaths:  [],
 });
 ```
@@ -124,11 +124,11 @@ wywołanie bez argumentów zwraca działającą (choć pustą) aplikację.
 Gdy `disableCoreModules` ma wartość `false` (domyślnie), framework
 automatycznie ładuje trzy usługi rdzeniowe:
 
-- `ConfigModule` — typowana konfiguracja ze źródeł plikowych/env/obiektów/argv.
+- `ConfigModule` — typowana konfiguracja ze źródeł plikowych/env/obiektowych/argv.
   Zobacz [Konfiguracja](../configuration/overview.md).
 - `LoggerModule` — strukturalne logowanie oparte na pino. Zobacz
   [Logowanie](../logging/overview.md).
-- `Netron` (`NETRON_TOKEN`) — instancja RPC Netron typu singleton skonfigurowana
+- `Netron` (`NETRON_TOKEN`) — singletonowa instancja Netron RPC skonfigurowana
   na podstawie `config.netron`. Zobacz [Netron RPC](../netron.md).
 
 Przekaż `disableCoreModules: true`, jeśli dostarczasz własne powiązania
@@ -137,8 +137,8 @@ konfiguracji, loggera oraz Netron.
 ## Aplikacja jako uczestnik DI {#the-application-as-a-di-participant}
 
 Aplikacja rejestruje samą siebie w kontenerze pod tokenem
-`ApplicationToken`. Wstrzyknij go tam, gdzie potrzebujesz dostępu
-do jej publicznego API:
+`ApplicationToken`. Wstrzyknij go tam, gdzie potrzebujesz dostępu do jej
+publicznego API:
 
 ```typescript
 import { ApplicationToken, type IApplication, Inject, Service } from '@omnitron-dev/titan';
@@ -156,33 +156,35 @@ export class AdminService {
 }
 ```
 
-Większość usług nie powinna zależeć bezpośrednio od `IApplication` — polegaj
-na konkretnej usłudze, której potrzebujesz (`LoggerService`, `ConfigService`).
-Po `ApplicationToken` sięgaj tylko wtedy, gdy potrzebujesz samego jądra
-(sterowanie cyklem życia, subskrypcja zdarzeń, metryki środowiska uruchomieniowego).
+Większość usług nie powinna zależeć bezpośrednio od `IApplication` — zamiast
+tego deklaruj zależność od konkretnej potrzebnej usługi (`LoggerService`,
+`ConfigService`). Po `ApplicationToken` sięgaj tylko wtedy, gdy potrzebujesz
+samego jądra (sterowania cyklem życia, subskrypcji zdarzeń, metryk środowiska
+uruchomieniowego).
 
 ## Co udostępnia jądro {#what-the-kernel-exposes}
 
-Przeczytaj dokumentację referencyjną poszczególnych możliwości:
+Szczegółową dokumentację każdej funkcji znajdziesz na dedykowanych stronach:
 
 | Możliwość               | Strona                                                |
 | ----------------------- | ----------------------------------------------------- |
 | Bootstrap               | [Bootstrap](./bootstrap.md)                           |
-| Haki cyklu życia        | [Cykl życia](./lifecycle.md)                          |
-| Bezpieczne zamykanie    | [Zamykanie](./shutdown.md)                            |
-| Stan zdrowia            | [Stan zdrowia](./health.md)                           |
+| Hooki cyklu życia       | [Cykl życia](./lifecycle.md)                          |
+| Łagodne zamykanie       | [Zamykanie](./shutdown.md)                            |
+| Kontrola stanu          | [Stan zdrowia](./health.md)                           |
 | Zdarzenia               | [Zdarzenia](./events.md)                              |
 
 ## Konwencje {#conventions}
 
-- **Jedna instancja Application na proces.** Drugie wywołanie `Application.create()`
-  w tym samym procesie jest wspierane, ale rzadko użyteczne —
-  kontener, cykl życia oraz rejestr Netron mają zasięg procesu.
+- **Jedna instancja Application na proces.** Drugie wywołanie
+  `Application.create()` w tym samym procesie jest wspierane, ale rzadko
+  przydatne — kontener, cykl życia i rejestr Netron mają zasięg procesu.
 - **`await` na najwyższym poziomie.** `Application.create` i `start` są
   asynchroniczne. Zawsze używaj wobec nich `await` na najwyższym poziomie.
 - **Nie przechwytuj każdego błędu.** Błąd w `start()` powinien zakończyć
-  proces awarią. Nadzorca (orkiestrator Omnitron, systemd, K8s)
-  uruchomi go ponownie. Przechwytywanie błędu i kontynuacja pozostawia na wpół
-  zainicjalizowany proces — dokładnie taki stan, któremu Titan ma zapobiegać.
+  proces awarią. Nadzorca (orkiestrator Omnitron, systemd, K8s) uruchomi go
+  ponownie. Przechwycenie błędu i kontynuowanie działania pozostawia
+  częściowo zainicjalizowany proces — dokładnie taki stan, jakiego Titan
+  ma pomagać unikać.
 
-→ Dokumentacja: [Aplikacja Omnitron](../../omnitron/overview.md)
+→ Dokumentacja powiązana: [Omnitron App](../../omnitron/overview.md)

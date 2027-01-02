@@ -636,9 +636,11 @@ Avoids cross-app env collisions.
 
 ## Restart policies — be sparing with `critical` {#restart-policies--be-sparing-with-critical}
 
-`critical: true` means "kill the whole daemon if this crashes
-past `maxRestarts`". Reserve it for the **one** app whose
-absence makes the rest useless:
+`critical: true` means "if this crashes past `maxRestarts`, mark the
+app `crashed`, escalate its supervisor (retiring sibling children under
+`one_for_all` / `rest_for_one`), and emit `app:escalated`" — it does
+**not** terminate the Omnitron daemon or unrelated apps. Reserve it for
+the core app or process whose absence invalidates its stack:
 
 ```typescript
 apps: [
@@ -650,8 +652,9 @@ apps: [
 ]
 ```
 
-If you mark everything critical, any single bug brings the whole
-daemon down — including the apps that were working fine.
+If you mark everything critical, any exhausted restart loop escalates
+the entire app (and tears down sibling children in the same supervisor)
+even when only a non-essential worker failed.
 
 ## Workers: `critical: false` + health-check tuning {#workers-critical-false--health-check-tuning}
 

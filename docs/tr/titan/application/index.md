@@ -3,17 +3,17 @@ sidebar_position: 1
 id: "tr/titan/application/index"
 slug: "/tr/docs/titan/application"
 title: "Uygulama"
-description: "Titan uygulama çekirdeği — nelere sahip olduğu, neleri sunduğu ve nasıl kullanıldığı."
+description: "Titan uygulama çekirdeği — nelere sahip olduğu, neleri dışa açtığı ve nasıl kullanılacağı."
 locale: "tr"
 canonicalId: "titan/application/index"
-canonicalSha256: "6248245b1035aa24"
+canonicalSha256: "0525581f3f9ee997"
 ---
 
 # Uygulama {#application}
 
-`Application` nesnesi çalışma zamanı çekirdeğidir. Konteyneri, yaşam döngüsünü, modül kayıt defterini ve olay veri yolunu (event bus) yönetir. Her Titan sürecinde tam olarak bir tane bulunur.
+`Application` nesnesi çalışma zamanı çekirdeğidir. Konteynerin, yaşam döngüsünün, modül kayıt defterinin ve olay veri yolunun (event bus) sahibidir. Her Titan sürecinde tam olarak bir adet bulunur.
 
-## Genel arayüz {#public-surface}
+## Genel API yüzeyi {#public-surface}
 
 ```typescript
 import {
@@ -27,16 +27,16 @@ import {
 } from '@omnitron-dev/titan';
 ```
 
-| Sembol                  | Amaç                                                     |
-| ----------------------- | -------------------------------------------------------- |
-| `Application`           | Orkestratör sınıfı                                       |
-| `Application.create()`  | Statik **eşzamansız (async)** fabrika metodu; modülleri ve çekirdek modülleri kaydeder, yapılandırılmış (henüz başlatılmamış) bir uygulama döndürür |
-| `createApp`             | Eşzamanlı `new Application(options)` — yalnızca yapıcıyı sarar; modülleri veya çekirdek modülleri **kaydetmez** (bunlar `start()` çağrıldığında tembel olarak çalıştırılır) |
-| `createAndStartApp()`   | Tek çağrılık başlatma: `createApp` + her modül için `app.use(...)` + `app.start()` |
-| `startApp`              | Eşzamanlı `createApp` + `await app.start()`              |
-| `IApplication`          | Genel arayüz                                             |
-| `IApplicationOptions`   | Yapıcı seçenekleri                                       |
-| `ApplicationToken`      | Uygulamayı bir sağlayıcıya enjekte etmek için DI belirteci |
+| Sembol | Amaç |
+| --- | --- |
+| `Application` | Orkestratör sınıfı |
+| `Application.create()` | Statik **eşzamansız (async)** fabrika metodu; modülleri + çekirdek modülleri kaydeder, yapılandırılmış (henüz başlatılmamış) bir uygulama döndürür |
+| `createApp` | Eşzamanlı `new Application(options)` — yalnızca yapıcıyı (constructor) sarmalar; modülleri veya çekirdek modülleri **kaydetmez** (bunlar `start()` çağrısında tembel olarak çalıştırılır) |
+| `createAndStartApp()` | Tek çağrıda önyükleme: `createApp` + her modül için `app.use(...)` + `app.start()` |
+| `startApp` | Eşzamanlı `createApp` + `await app.start()` |
+| `IApplication` | Genel arayüz |
+| `IApplicationOptions` | Yapıcı (constructor) seçenekleri |
+| `ApplicationToken` | Uygulamayı bir sağlayıcıya enjekte etmek için kullanılan DI belirteci (token) |
 
 ## Minimal uygulama {#the-minimal-app}
 
@@ -64,13 +64,13 @@ await app.start();
 
 Sırasıyla üç şey gerçekleşir:
 
-1. `Application.create` konteyneri oluşturur, `AppModule` modülünü kaydeder ve `CalculatorService` sağlayıcısını (varsayılan olarak singleton kapsamı) çözümler.
+1. `Application.create` konteyneri oluşturur, `AppModule` modülünü kaydeder ve `CalculatorService` servisini (varsayılan olarak singleton kapsamıyla) çözümler.
 2. `app.start()` her sağlayıcı için yaşam döngüsü aşamalarını çalıştırır.
-3. Uygulama **çalışır** duruma geçer. `CalculatorService.add` çağrıları konteyner üzerinden yönlendirilir.
+3. Uygulama artık **çalışır durumdadır**. `CalculatorService.add` çağrıları konteyner üzerinden yönlendirilir.
 
-> **Ağ iletişimi çekirdeğin içinde değildir.** Titan'ın çekirdeği HTTP/WebSocket/TCP/Unix aktarım katmanlarını kendi başına bağlamaz. Netron aktarım katmanları özel modüller aracılığıyla (veya `Netron` örneği oluşturup bir aktarım kaydeden kendi sağlayıcı kurulumunuzla) bağlanır. Aktarım bağlama kalıpları için [Netron RPC](../netron.md) sayfasına bakın.
+> **Ağ iletişimi çekirdeğin içinde değildir.** Titan'ın çekirdeği tek başına HTTP/WebSocket/TCP/Unix aktarımlarını (transports) bağlamaz. Netron aktarımları özel modüller aracılığıyla (veya `Netron` oluşturan ve bir aktarım kaydeden kendi sağlayıcı kurulumunuzla) bağlanır. Aktarım bağlama kalıpları için bkz. [Netron RPC](../netron.md).
 
-## `Application.create` — iki aşırı yükleme {#applicationcreate--two-overloads}
+## `Application.create` — iki aşırı yükleme (overload) {#applicationcreate--two-overloads}
 
 ```typescript
 // Form 1: module-first.
@@ -80,7 +80,7 @@ static create(module: ModuleInput, options?: IApplicationOptions): Promise<Appli
 static create(options?: CreateOptions): Promise<Application>;
 ```
 
-`CreateOptions`, `IApplicationOptions` arayüzünü modül bağlantılarıyla genişletir:
+`CreateOptions`, `IApplicationOptions` arayüzünü modül bağlama seçenekleriyle genişletir:
 
 ```typescript
 const app = await Application.create({
@@ -103,26 +103,26 @@ const app = await Application.create({
 
   // Auto-discovery (off by default)
   autoDiscovery: false,
-  scanPaths:     ['./modules', './src/modules'],
+  scanPaths:     ['./src/modules', './dist/modules', './lib/modules'], // default in Application.create(); titan() uses ['./modules', './src/modules']
   excludePaths:  [],
 });
 ```
 
-Tüm alanlar isteğe bağlıdır. Çerçeve makul varsayılanları seçer — argümansız bir çağrı bile kullanılabilir (boş olsa da) bir uygulama döndürür.
+Tüm alanlar isteğe bağlıdır. Çatı mantıklı varsayılan değerler seçer — argümansız bir çağrı, boş olsa da kullanılabilir bir uygulama döndürür.
 
 ## Çekirdek modüller {#core-modules}
 
-`disableCoreModules` değeri `false` olduğunda (varsayılan), çerçeve üç çekirdek servisi otomatik olarak yükler:
+`disableCoreModules` değeri `false` olduğunda (varsayılan), çatı üç çekirdek servisi otomatik olarak yükler:
 
-- `ConfigModule` — dosya/ortam değişkeni/nesne/argv kaynaklı tip güvenli yapılandırma. Bkz. [Yapılandırma](../configuration/overview.md).
-- `LoggerModule` — pino tabanlı yapılandırılmış günlükleme. Bkz. [Günlükleme](../logging/overview.md).
-- `Netron` (`NETRON_TOKEN`) — `config.netron` üzerinden yapılandırılmış singleton bir Netron RPC örneği. Bkz. [Netron RPC](../netron.md).
+- `ConfigModule` — dosya/ortam değişkeni (env)/nesne/argv kaynaklarıyla tipli yapılandırma. Bkz. [Yapılandırma](../configuration/overview.md).
+- `LoggerModule` — pino tabanlı yapılandırılmış günlükleme (logging). Bkz. [Günlükleme](../logging/overview.md).
+- `Netron` (`NETRON_TOKEN`) — `config.netron` üzerinden yapılandırılan singleton bir Netron RPC örneği. Bkz. [Netron RPC](../netron.md).
 
-Kendi yapılandırma, günlükleyici ve Netron bağlamalarınızı sağlıyorsanız `disableCoreModules: true` geçirin.
+Kendi yapılandırma, günlükleyici ve Netron bağlamalarınızı sağlıyorsanız `disableCoreModules: true` geçin.
 
-## Bir DI bileşeni olarak uygulama {#the-application-as-a-di-participant}
+## Bir DI katılımcısı olarak uygulama {#the-application-as-a-di-participant}
 
-Uygulama, konteynere `ApplicationToken` altında kendisini kaydeder. Genel API'sine erişmeniz gereken yerlerde onu enjekte edin:
+Uygulama kendisini konteynere `ApplicationToken` altında kaydeder. Genel API'sine erişmeniz gereken yerlerde onu enjekte edin:
 
 ```typescript
 import { ApplicationToken, type IApplication, Inject, Service } from '@omnitron-dev/titan';
@@ -140,24 +140,24 @@ export class AdminService {
 }
 ```
 
-Çoğu servis doğrudan `IApplication` arayüzüne bağımlı olmamalıdır — ihtiyacınız olan spesifik servise (`LoggerService`, `ConfigService`) bağımlı olun. `ApplicationToken` belirtecini yalnızca çekirdeğin kendisine ihtiyacınız olduğunda (yaşam döngüsü denetimi, olay aboneliği, çalışma zamanı metrikleri) kullanın.
+Çoğu servis doğrudan `IApplication` arayüzüne bağımlı olmamalıdır — gereksinim duyduğunuz belirli servise (`LoggerService`, `ConfigService`) bağımlı olun. `ApplicationToken` belirtecine yalnızca çekirdeğin kendisine (yaşam döngüsü denetimi, olay aboneliği, çalışma zamanı metrikleri) ihtiyaç duyduğunuzda başvurun.
 
-## Çekirdeğin sundukları {#what-the-kernel-exposes}
+## Çekirdeğin dışa açtıkları {#what-the-kernel-exposes}
 
-Her yetenek için ilgili referans sayfasını okuyun:
+Her bir yetenek için ilgili başvuru sayfasını inceleyin:
 
-| Yetenek                 | Sayfa                                                 |
-| ----------------------- | ----------------------------------------------------- |
-| Önyükleme (Bootstrap)   | [Önyükleme](./bootstrap.md)                           |
-| Yaşam döngüsü kancaları | [Yaşam Döngüsü](./lifecycle.md)                       |
-| Zarif kapatma           | [Kapatma](./shutdown.md)                              |
-| Sağlık                  | [Sağlık](./health.md)                                 |
-| Olaylar                 | [Olaylar](./events.md)                                |
+| Yetenek | Sayfa |
+| --- | --- |
+| Önyükleme (Bootstrap) | [Önyükleme](./bootstrap.md) |
+| Yaşam döngüsü kancaları | [Yaşam Döngüsü](./lifecycle.md) |
+| Düzgün kapatma | [Kapatma](./shutdown.md) |
+| Sağlık | [Sağlık](./health.md) |
+| Olaylar | [Olaylar](./events.md) |
 
-## İlkeler {#conventions}
+## Yerleşik kurallar {#conventions}
 
-- **Süreç başına bir Application.** Aynı süreç içinde ikinci bir `Application.create()` çağrısı desteklenir ancak nadiren işe yarar — konteyner, yaşam döngüsü ve Netron kayıt defteri tümüyle süreç kapsamlıdır.
-- **Üst düzey `await`.** `Application.create` ve `start` eşzamansızdır. Bunları her zaman üst düzeyde (top-level) `await` ile bekleyin.
-- **Her hatayı yakalamayın.** `start()` içindeki bir başarısızlık süreci çökertmelidir. Bir denetleyici (Omnitron orkestratörü, systemd, K8s) süreci yeniden başlatacaktır. Hatayı yakalayıp devam etmek yarı başlatılmış bir sürecin çalışır kalmasına yol açar — tam da Titan'ın önlemek için tasarlandığı durum budur.
+- **Süreç başına bir Application.** Aynı süreç içinde ikinci bir `Application.create()` çağrısı desteklenir ancak nadiren yararlıdır — konteyner, yaşam döngüsü ve Netron kayıt defteri süreç kapsamlıdır.
+- **Üst düzey `await`.** `Application.create` ve `start` eşzamansızdır (async). Bunları her zaman üst düzeyde `await` ile bekleyin.
+- **Her hatayı yakalamayın.** `start()` içindeki bir başarısızlık süreci sonlandırmalıdır (crash). Bir gözetmen (Omnitron orkestratörü, systemd, K8s) süreci yeniden başlatır. Hatayı yakalayıp devam etmek yarı başlatılmış bir sürecin çalışır kalmasına yol açar — tam olarak Titan'ın önlemek için tasarlandığı durum budur.
 
-→ Referans: [Omnitron Uygulaması](../../omnitron/overview.md)
+→ Başvuru: [Omnitron Uygulaması](../../omnitron/overview.md)

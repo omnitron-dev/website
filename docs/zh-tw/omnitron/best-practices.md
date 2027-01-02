@@ -3,21 +3,21 @@ sidebar_position: 12
 id: "zh-tw/omnitron/best-practices"
 slug: "/zh-tw/docs/omnitron/best-practices"
 title: "正式環境最佳實務"
-description: "經實際多應用程式 Omnitron 部署驗證的模式。"
+description: "實際多應用程式 Omnitron 部署中經過驗證的模式。"
 locale: "zh-tw"
 canonicalId: "omnitron/best-practices"
-canonicalSha256: "980d72cb0fcf4412"
+canonicalSha256: "e6aa213145d8a31e"
 ---
 
 # 正式環境最佳實務 {#production-best-practices}
 
-實際運作的多應用程式 Omnitron 生態系統，與「hello-world」式的 `defineSystem` 大不相同。本頁彙整了當您同時執行多個應用程式時會浮現的模式——共用驗證、有序啟動、自訂基礎設施、優雅關機順序、閘道整合，以及決定系統是「能啟動」還是「能穩定運作」的各項實用設計決策。
+實際運作的多應用程式 Omnitron 生態系統，與「hello-world」式的 `defineSystem` 大相逕庭。本頁彙整了當您同時執行多個應用程式時會浮現的模式——共用驗證、依序啟動、自訂基礎設施、優雅關機順序、閘道整合，以及決定「能順利啟動」與「能穩定運行」差異的幾項開發體驗決策。
 
-所有範例皆使用通用的佔位名稱（`auth`、`ledger`、`media`、`realtime`、`analytics`）。請依您的領域替換為合適的名稱。
+所有範例皆使用通用的佔位名稱（`auth`、`ledger`、`media`、`realtime`、`analytics`），請依您的領域替換為合適的名稱。
 
 ## 五應用程式扇出架構 {#the-five-app-fan-out}
 
-常見的正式環境架構：**一個應用程式負責身分識別**；**N 個專職應用程式透過共用 JWT 將驗證委派回該應用程式**。每個專職應用程式擁有自己的資料平面（資料庫、佇列、區塊鏈守護程式、物件儲存、WebSocket），但信任中央驗證服務。
+常見的正式環境架構：**由一個應用程式掌握身分驗證**；**N 個專責應用程式透過共用的 JWT 將驗證委派給它**。每個專責應用程式都擁有自己的資料平面（資料庫、佇列、區塊鏈守護程序、物件儲存、WebSocket），但信任中央驗證服務。
 
 ```mermaid
 flowchart LR
@@ -53,12 +53,12 @@ flowchart LR
 
 此架構的特性：
 
-- **單一簽署金鑰**、單一 JWT 格式——由 `auth` 簽發，其餘所有服務負責驗證。
-- **工作階段撤銷即時生效**，因為每個後端在每次呼叫時都會檢查 Redis 工作階段登錄表。
-- **各專職應用程式可獨立擴展**——當上傳流量激增時，只有 `media` 需要更多 CPU。
-- **auth 應用程式設為 `critical: true`**；其他應用程式通常不需要。
+- **單一簽章金鑰**、單一 JWT 格式 —— `auth` 負責簽發；其他所有應用程式負責驗證。
+- **工作階段撤銷即時生效**，因為每個後端在每次呼叫時都會檢查 Redis 工作階段登錄檔。
+- **每個專責應用程式可獨立擴展** —— 當上傳流量暴增時，只需要為 `media` 增加 CPU 資源即可。
+- **驗證應用程式設為 `critical: true`**；其他應用程式通常不需要。
 
-此架構的精簡 `omnitron.config.ts` 設定如下：
+符合此架構的最小化 `omnitron.config.ts` 如下：
 
 ```typescript
 export default defineEcosystem({
@@ -95,7 +95,7 @@ export default defineEcosystem({
 
 ## 跨應用程式的共用驗證 {#shared-authentication-across-apps}
 
-請使用 [shared-session preset](../titan/modules/shared-session.md)，而不要在每個 bootstrap 中自行實作權杖、工作階段與角色驗證。共用的工作區配接器會串接應用程式的簽發者、角色階層與標準工作階段權威來源（canonical session authority）。該權威來源擁有帳號結構定義，並在單一一致的資料庫快照中讀取目前的授權。其他後端透過 Netron 使用僅限於 `sessions.resolve` 的服務憑證來呼叫它。
+請使用 [shared-session 預設組態](../titan/modules/shared-session.md)，而非在每個啟動程序中自行實作權杖、工作階段與角色驗證。共用的工作區配接器（adapter）會串接應用程式的簽發者（issuer）、角色階層與標準工作階段授權機構（canonical session authority）。該授權機構擁有帳號結構描述，並在單一一致的資料庫快照中讀取目前的授權。其他後端則透過 Netron，使用受限於 `sessions.resolve` 的服務憑證來呼叫它。
 
 ```ts
 import { createSharedSessionAuthManager }
@@ -118,15 +118,15 @@ const invocationWrapper = (metadata: Map<string, unknown>, fn: () => Promise<unk
 };
 ```
 
-請為權威來源用戶端設定逾時時限與生命週期清理。在取用端之前部署其端點，並提供備援擁有者以實現高可用性。權威來源查詢失敗時，會以 503 拒絕受保護的流量；快取的授權絕不能讓服務中斷演變成權限繞過。簽章快取仍獨立於即時工作階段檢查之外。
+請為授權機構用戶端設定逾時截止時間與生命週期清理。在取用端之前先行部署其端點，並提供冗餘的擁有者以確保高可用性。若授權機構查詢失敗，受保護的流量必須以 503 拒絕存取；快取的授權絕不能讓服務中斷演變成權限繞過漏洞。簽章快取仍應與即時工作階段檢查保持獨立。
 
 ### 權杖繫結（`cnf.fp`） {#token-binding-cnffp}
 
-透過 `cnfHmacSecret`，存取權杖可繫結至作用中的重新整理權杖 ID。標準配接器會從與工作階段相同的快照傳回該 ID。當該 ID 消失或變更時，先前的確認會遭到拒絕。對於沒有重新整理權杖 ID 的舊有項目，登錄表相容模式無法提供此保證，且 preset 本身絕不會覆寫登錄表項目。
+搭配 `cnfHmacSecret` 時，存取權杖可以繫結至作用中的重新整理權杖 ID。標準配接器會從與工作階段相同的快照中回傳該 ID。當該 ID 消失或變更時，先前的確認（confirmation）將遭到拒絕。登錄檔相容模式無法為缺乏重新整理權杖 ID 的舊版項目提供此項保證，且預設組態本身絕不會覆寫登錄檔項目。
 
-## 使用 `dependsOn` 進行有序啟動 {#ordered-startup-with-dependson}
+## 使用 `dependsOn` 進行依序啟動 {#ordered-startup-with-dependson}
 
-需要在啟動前等待 `auth` 應用程式預熱完成的專職應用程式：
+需要在啟動前等待驗證應用程式預熱完成的專責應用程式：
 
 ```typescript
 apps: [
@@ -137,24 +137,24 @@ apps: [
 ]
 ```
 
-協調器會等待應用程式的 `dependsOn[]` 全部回報健康狀態後，才啟動該應用程式。關機時則會自動反轉此順序。
+編排器會等待應用程式的 `dependsOn[]` 全部回報健康狀態後，才啟動該應用程式。關機時則會自動反向執行此順序。
 
-## 依應用程式微調 `startupTimeout` {#tuning-startuptimeout-per-app}
+## 針對個別應用程式微調 `startupTimeout` {#tuning-startuptimeout-per-app}
 
 Bootstrap 模式的子程序預設啟動逾時為 60 秒（`60_000` 毫秒；傳統 `script` 應用程式預設為 30 秒 / `30_000` 毫秒）。需要初始化繁重資源的應用程式則需要更長的時間：
 
-| 應用程式類型 | 典型 `startupTimeout` |
+| 應用程式類型 | 常見 `startupTimeout` |
 | ----------- | ----------------------- |
-| 一般 HTTP 服務 | 60 000（bootstrap 預設值；傳統為 30 000） |
+| 一般 HTTP 服務 | 60 000（bootstrap 預設值；傳統模式為 30 000） |
 | 影像處理器預熱 + S3 連線 | 90 000 |
-| 區塊鏈錢包 RPC 連線檢查 + 引導啟動 | 120 000 |
+| 區塊鏈錢包 RPC 連線檢查 + 啟動初始化 | 120 000 |
 | 硬體加密提供者預熱 | 300 000 |
 
-請在 `IEcosystemAppEntry.startupTimeout` 中針對每個應用程式個別設定。若應用程式在逾時前仍未回報就緒，監督程式會將其視為啟動失敗並套用重新啟動原則。
+請在 `IEcosystemAppEntry.startupTimeout` 中針對個別應用程式進行設定。若應用程式在達到逾時時間後仍未回報就緒，監管器（supervisor）會將其計為啟動失敗並套用重新啟動策略。
 
-## 應用程式內的背景工作程序 {#worker-processes-within-an-app}
+## 應用程式內部的工作程序 {#worker-processes-within-an-app}
 
-`defineSystem` 讓您在同一個應用程式內將背景工作程序扇出為獨立的程序：
+`defineSystem` 讓您可以在同一個應用程式內，將工作程序扇出為獨立的程序：
 
 ```typescript
 export default defineSystem({
@@ -186,16 +186,16 @@ export default defineSystem({
 });
 ```
 
-模式說明：
-- **http** 程序對外公開 API；絕不讓 CPU 密集型工作阻塞事件迴圈。
-- **image-transform** 程序透過 `@Service` 公開 `ImageTransformWorker`；http 透過 `topology.access` 取用它。
-- **thumbnail-generator** 以射後不理（fire-and-forget）的背景工作程序執行——低關鍵性，無健康狀態探針開銷。
+此架構模式為：
+- **http** 程序對外公開 API；絕不讓受限於 CPU 的運算阻塞事件迴圈（event loop）。
+- **image-transform** 程序透過 `@Service` 公開 `ImageTransformWorker`；http 則透過 `topology.access` 取用它。
+- **thumbnail-generator** 作為射後不理（fire-and-forget）的工作程序執行 —— 關鍵性低，且無健康探針的額外負擔。
 
-結果：CPU 密集型工作會在請求的事件迴圈之外執行；背景工作集區的重新啟動不會導致 HTTP 服務介面中斷。
+結果：受限於 CPU 的運算會在請求事件迴圈之外執行；工作程序池重新啟動時也不會拖垮 HTTP 服務介面。
 
 ## 關機優先順序 {#shutdown-priority}
 
-當守護程式關閉應用程式（`stopAll()`）時，關機順序完全由反向 `dependsOn` 圖形（`resolveShutdownOrder`）控制——*相依於*另一個應用程式的服務會**優先**停止。（`defineSystem()` 會接受並為 `IAppDefinition.shutdown.priority` 設為預設值，但 `stopAll()` 並不會讀取它。）請在 `omnitron.config.ts` 中宣告 `dependsOn` 以控制排空順序，並在 `defineSystem` 上保留 `shutdown.timeout` / `shutdown.drainConnections` 以進行個別應用程式的優雅排空：
+當守護程序關閉應用程式（`stopAll()`）時，關機順序完全由反向的 `dependsOn` 相依圖（`resolveShutdownOrder`）決定 —— **相依於**其他應用程式的服務會**優先**停止。（`IAppDefinition.shutdown.priority` 雖會由 `defineSystem()` 接受並提供預設值，但 `stopAll()` 並不會讀取它。）請在 `omnitron.config.ts` 中宣告 `dependsOn` 以控制排空（drain）順序，並在 `defineSystem` 中保留 `shutdown.timeout` / `shutdown.drainConnections` 以進行個別應用程式的優雅排空：
 
 ```typescript
 // omnitron.config.ts — declare dependencies so shutdown reverses them:
@@ -207,11 +207,11 @@ apps: [
 ],
 ```
 
-經驗法則：*相依於*另一個應用程式的服務應在 `dependsOn` 中宣告它，這樣它就會在相依項目**之後**啟動，並在相依項目**之前**停止。
+經驗法則：當應用程式**相依於**另一個應用程式時，將其宣告在 `dependsOn` 中，如此便能確保它在相依項目**之後**啟動，並在相依項目**之前**停止。
 
 ## 搭配 `networkMode` 變體的自訂基礎設施 {#custom-infrastructure-with-networkmode-variants}
 
-當應用程式需要 preset 未涵蓋的服務（搜尋引擎、區塊鏈守護程式、自訂佇列代理程式）時，請在應用程式的 `config/default.json` 中於 `omnitron.infrastructure` 下宣告：
+當應用程式需要預設組態未涵蓋的服務（例如搜尋引擎、區塊鏈守護程序、自訂佇列代理人）時，請在應用程式的 `config/default.json` 中的 `omnitron.infrastructure` 底下進行宣告：
 
 ```jsonc
 {
@@ -262,14 +262,14 @@ apps: [
 ```
 
 這會帶來以下效果：
-- 開發／測試堆疊會自動取得 Docker 容器。
-- 正式環境堆疊透過 `bareMetal` 區塊加上個別堆疊覆寫，指向裸機服務。
-- 應用程式在啟動時會直接收到字面值的 `SEARCH_URL=http://localhost:9200` 與 `SEARCH_API_KEY=<decrypted>`。
-- 當堆疊宣告 `networkMode: 'cluster'` 時，會切換為對應的 Docker 設定。
+- 開發 / 測試堆疊會自動取得對應的 Docker 容器。
+- 正式環境堆疊會透過 `bareMetal` 區塊加上個別堆疊覆寫，指向裸機服務。
+- 應用程式在啟動時會收到字面值的 `SEARCH_URL=http://localhost:9200` 與 `SEARCH_API_KEY=<decrypted>`。
+- 當堆疊宣告 `networkMode: 'cluster'` 時，系統會自動切換對應的 Docker 設定。
 
 ## Redis：單一用戶端、多個邏輯資料庫 {#redis-one-client-many-logical-databases}
 
-避免執行多個 Redis 容器。只需一個執行個體，並依用途設定具名用戶端：
+避免執行多個 Redis 容器。只需單一執行個體，並依不同職責設定具名用戶端：
 
 ```typescript
 // In your app:
@@ -281,7 +281,7 @@ const ratelimitRedis = redisManager.getClient('ratelimit');  // DB 3
 const locksRedis   = redisManager.getClient('locks');        // DB 4
 ```
 
-在應用程式設定中配置各用戶端的資料庫：
+在應用程式設定中為各個用戶端配置資料庫編號：
 
 ```jsonc
 {
@@ -297,13 +297,14 @@ const locksRedis   = redisManager.getClient('locks');        // DB 4
 }
 ```
 
-`sessions` 在扇出架構中刻意由所有後端共用——每個應用程式都會從 DB 0 讀取以驗證工作階段。
+在扇出架構中，`sessions` 是刻意在所有後端之間共用的 —— 每個應用程式都會從 DB 0 讀取資料以驗證工作階段。
 
-→ 建議的 DB 劃分方式也記載於 [titan-redis 模組對應表](../titan/modules/module-map.mdx#where-redis-sits)。
+→ 建議的資料庫拆分方式亦記錄於
+[titan-redis 模組地圖](../titan/modules/module-map.mdx#where-redis-sits)。
 
-## 個別應用程式的 HTTP 傳輸層調校 {#per-app-http-transport-tuning}
+## 個別應用程式的 HTTP 傳輸調校 {#per-app-http-transport-tuning}
 
-依使用情境針對各程序調校 HTTP 傳輸層：
+依據使用情境針對個別程序微調 HTTP 傳輸參數：
 
 ```typescript
 // Auth — short connections, fast turnaround
@@ -328,11 +329,11 @@ transports: {
 }
 ```
 
-headers-timeout > keep-alive-timeout > request-timeout 是常見的順序；明確設定所有項目比依賴 Node 預設值更為可靠。
+headers-timeout > keep-alive-timeout > request-timeout 是常見的設定順序；明確設定所有逾時參數會比依賴 Node 預設值更為可靠。
 
 ## 與 RPC 並存的自訂 HTTP 路由 {#custom-http-routes-alongside-rpc}
 
-將非 RPC 端點（物件供應、檔案串流、影像轉換、Webhook）與 RPC 介面配置在一起：
+將非 RPC 端點（物件服務、檔案串流、影像轉換、Webhook）與 RPC 介面配置在一起：
 
 ```typescript
 processes: [{
@@ -361,11 +362,11 @@ processes: [{
 }]
 ```
 
-**安全性陷阱**：若您的自訂路由繞過了 RPC 介面所執行的檢查，您就會產生兩套存取層級。上述路由必須呼叫與 RPC 路徑相同的 `assertAccess('read')` 閘門。切勿因為 RPC 層「通常會處理」而在自訂路由中略過驗證。
+**安全性陷阱**：如果您的自訂路由繞過了 RPC 介面所執行的檢查，您就會產生兩套不同的存取層級。上述路由必須呼叫與 RPC 路徑相同的 `assertAccess('read')` 閘門。切勿因為 RPC 層「通常會處理」而在自訂路由中跳過驗證。
 
 ## 可熱重載的執行時期設定 {#hot-reloadable-runtime-settings}
 
-對於應在不重新啟動的情況下變更的設定（佣金費率、功能旗標、商業規則），請將其儲存於資料庫並在啟動時載入：
+對於應在不重新啟動的情況下變更的設定（手續費率、功能旗標、商業規則），請將其儲存於資料庫並在啟動時載入：
 
 ```typescript
 hooks: {
@@ -381,13 +382,13 @@ hooks: {
 }
 ```
 
-另一個管理員 RPC 方法會呼叫 `setAndReload(key, value)` 以在執行時期更新；同程序中的訂閱者會透過 `titan-events` 收到通知。
+另一個管理員 RPC 方法可呼叫 `setAndReload(key, value)` 在執行時期進行更新；同一程序中的訂閱者會透過 `titan-events` 收到通知。
 
-此模式適用於**商業邏輯設定**，而非連線字串——連線字串仍屬於靜態設定。
+此模式適用於**商業邏輯設定**，而非連線字串 —— 連線字串仍屬於靜態設定的一部分。
 
-## 預先載入繁重服務 {#eager-loading-heavy-services}
+## 急切載入繁重服務 {#eager-loading-heavy-services}
 
-部分服務（區塊鏈 RPC 用戶端、加密提供者、機器學習模型載入器）需要數秒鐘初始化。延遲解析意味著啟動後的第一個請求會卡住等待它們。請在 `afterCreate` 中預先載入它們：
+某些服務（區塊鏈 RPC 用戶端、加密提供者、機器學習模型載入器）需要數秒鐘才能完成初始化。延遲解析（lazy resolution）會導致啟動後的第一個請求卡住並等待它們完成。請在 `afterCreate` 中急切載入（eager-load）這些服務：
 
 ```typescript
 hooks: {
@@ -407,11 +408,11 @@ hooks: {
 }
 ```
 
-若不這樣做，監督程式雖然會回報應用程式已「就緒」，但第一個使用者請求仍會在關鍵路徑上承擔冷啟動的代價。
+若不這麼做，監管器雖然會回報應用程式已「就緒」，但第一位使用者的請求仍會在關鍵路徑上承擔冷啟動的代價。
 
-## 在 Redis 中使用維護模式旗標的反向代理 {#reverse-proxy-with-maintenance-mode-flag-in-redis}
+## 在 Redis 中設定維護模式旗標的反向代理 {#reverse-proxy-with-maintenance-mode-flag-in-redis}
 
-位於每個應用程式前端的閘道，無需重新啟動即可切換至維護模式：
+在每個應用程式前方配置一個無需重新啟動即可切換至維護模式的閘道：
 
 ```nginx
 # infra/nginx/nginx.conf
@@ -449,7 +450,7 @@ http {
 }
 ```
 
-`maintenance_check.lua` 會從 Redis 讀取旗標，若已設定則傳回 `maintenance.html`。維運人員只需一個 Redis 指令即可切換旗標——無需重新啟動守護程式、無需變更 DNS、也無需重新設定負載平衡器。
+`maintenance_check.lua` 會從 Redis 讀取旗標，若已啟用則回傳 `maintenance.html`。維運人員只需一個 Redis 指令即可切換旗標 —— 無需重新啟動守護程序、無需變更 DNS，也無需重新設定負載平衡器。
 
 ```lua
 -- infra/nginx/lua/maintenance_check.lua
@@ -476,7 +477,7 @@ if cached == "1" then
 end
 ```
 
-在 `infrastructure.services` 下將 OpenResty 閘道設定為 preset：
+在 `infrastructure.services` 下將 OpenResty 閘道設定為預設組態：
 
 ```typescript
 infrastructure: {
@@ -490,9 +491,9 @@ infrastructure: {
 }
 ```
 
-## 供維運主控台使用的 Tor 隱藏服務 {#tor-hidden-service-for-operator-console}
+## 用於維運主控台的 Tor 隱藏服務 {#tor-hidden-service-for-operator-console}
 
-針對敏感的維運介面（Web 應用程式、管理員入口網站），可透過 `.onion` 位址公開——無需管理 DNS、SNI 或公開 TLS 終止：
+針對敏感的維運介面（例如 Web 應用程式、管理員入口網站），可透過 `.onion` 位址將其公開 —— 無需 DNS、無需 SNI，也無需管理公開的 TLS 終止：
 
 ```typescript
 infrastructure: {
@@ -511,13 +512,13 @@ infrastructure: {
 }
 ```
 
-`.onion` 位址衍生自永續性磁碟區中的金鑰。在引導啟動後，可使用 `omnitron tor` 印出它們。
+`.onion` 位址是從持續性磁碟區中的金鑰衍生而來。執行啟動初始化後，可使用 `omnitron tor` 列印出這些位址。
 
-這是為分散式團隊提供的控制平面便利措施——並非適當 RBAC 的替代方案。請落實縱深防禦。
+這對分散式團隊而言是控制平面的便利手段 —— 但不能取代適當的 RBAC。請落實縱深防禦。
 
-## RLS 上下文傳播 {#rls-context-propagation}
+## RLS 環境傳播 {#rls-context-propagation}
 
-扇出架構中的每個應用程式都有相同的驗證包裝函式：
+扇出架構中的每個應用程式都有相同的驗證包裝器（wrapper）：
 
 ```typescript
 auth: {
@@ -526,13 +527,13 @@ auth: {
 }
 ```
 
-該包裝函式會在每次叫用前將 Netron `authContext` 對應至 kysera RLS 範圍；資料庫中的資料列層級原則會看到正確的 `app.user_id` / `app.is_system` / `app.tenant_id` 工作階段變數。
+該包裝器會在每次呼叫前將 Netron 的 `authContext` 對應至 kysera 的 RLS 範圍中；資料庫中的資料列層級安全性原則（row-level policies）便能看到正確的 `app.user_id` / `app.is_system` / `app.tenant_id` 工作階段變數。
 
-就連 `auth` 應用程式也會使用此包裝函式——它自身針對 `user_sessions` / `refresh_tokens` 的查詢同樣能受益於 RLS。
+就連驗證應用程式本身也會使用這個包裝器 —— 它對 `user_sessions` / `refresh_tokens` 所做的查詢同樣能受惠於 RLS。
 
 ## 搭配環境變數覆寫的個別應用程式設定 {#per-app-config-with-env-override}
 
-雙來源模式幾乎適用於所有應用程式：
+雙重來源模式幾乎適用於所有應用程式：
 
 ```typescript
 config: {
@@ -544,13 +545,13 @@ config: {
 }
 ```
 
-在 `config/default.json` 中：放置預設值、商業規則與宣告式基礎設施宣告。環境變數則用於覆寫——適用於機密資料、各環境切換開關，以及任何絕不可出現在已認可檔案中的值。
+在 `config/default.json` 中放置：預設值、商業規則、宣告式基礎設施定義。環境變數則負責覆寫 —— 用於機密資料、依環境切換的開關，以及任何不得出現在已提交檔案中的值。
 
-前綴非常重要：media 使用 `MEDIA_`，ledger 使用 `LEDGER_`，依此類推。這可避免跨應用程式的環境變數衝突。
+前綴非常重要：`media` 使用 `MEDIA_`，`ledger` 使用 `LEDGER_`，依此類推。這能避免跨應用程式的環境變數衝突。
 
-## 重新啟動原則——謹慎使用 `critical` {#restart-policies--be-sparing-with-critical}
+## 重新啟動策略 —— 審慎使用 `critical` {#restart-policies--be-sparing-with-critical}
 
-`critical: true` 代表「若此服務崩潰超過 `maxRestarts` 次數，就終止整個守護程式」。請將它保留給缺少了會讓其餘服務失去作用的**單一**應用程式：
+`critical: true` 代表：「若此項目崩潰次數超過 `maxRestarts`，將該應用程式標記為 `crashed`，將問題上報給其監管器（在 `one_for_all` / `rest_for_one` 策略下會停用同層級的子程序），並發出 `app:escalated` 事件」—— 它並**不會**終止 Omnitron 守護程序或其他無關的應用程式。請將此設定保留給一旦缺失便會導致整個堆疊失效的核心應用程式或程序：
 
 ```typescript
 apps: [
@@ -562,23 +563,23 @@ apps: [
 ]
 ```
 
-若您將所有服務都標記為關鍵，任何單一臭蟲都會導致整個守護程式當機——連帶影響原本運作正常的應用程式。
+如果您將所有項目都標記為關鍵，那麼即使只是一個非必要的工作程序失敗，任何耗盡重試次數的重新啟動迴圈都會導致整個應用程式上報錯誤（並連帶拆毀同一監管器下的同層級子程序）。
 
-## 背景工作程序：`critical: false` + 健康檢查調校 {#workers-critical-false--health-check-tuning}
+## 工作程序：`critical: false` 與健康檢查調校 {#workers-critical-false--health-check-tuning}
 
-背景工作子程序（`captcha-generator`、`notification-worker`、`deposit-worker`）各有不同的健康檢查需求：
+工作子程序（`captcha-generator`、`notification-worker`、`deposit-worker`）各自有不同的健康檢查需求：
 
-| 背景工作類型 | `critical` | `health.enabled` | 原因 |
+| 工作程序類型 | `critical` | `health.enabled` | 原因 |
 | ----------- | :--------: | :--------------: | ------ |
-| 突發型／射後不理 | `false` | `false` | 無外部介面可供探測；監督程式重新啟動即足夠 |
-| 穩定消費者（佇列背景工作） | `false` | `true` (60 s) | 捕捉靜默停滯；失敗時重新啟動 |
-| 關鍵管線（入金、結算） | `false` | `true` (30 s) | 更密集的探測；更快的復原 |
+| 突發型 / 射後不理 | `false` | `false` | 沒有可探測的外部介面；僅靠監管器重新啟動即足夠 |
+| 穩定取用者（佇列工作程序） | `false` | `true`（60 秒） | 偵測無聲卡死；失敗時重新啟動 |
+| 關鍵管線（入金、結算） | `false` | `true`（30 秒） | 更緊密的探測頻率；更快速的復原 |
 
-每個背景工作程序的健康探針都在背景工作程序內部執行——對於沒有可靠健康訊號的背景工作程序，請設定 `health.enabled: false` 以節省探針開銷。
+每個工作程序的健康探針都會在該工作程序內部執行 —— 若工作程序缺乏可信的健康訊號，請設定 `health.enabled: false` 以節省探測的額外負擔。
 
-## 監控 + 監督基準設定 {#monitoring--supervision-baseline}
+## 監控與監管基準線 {#monitoring--supervision-baseline}
 
-同一套監督區塊約適用於 90% 的部署：
+同一套監管區塊大約適用於 90% 的部署情境：
 
 ```typescript
 supervision: {
@@ -599,15 +600,15 @@ logging: {
 },
 ```
 
-以此為基準進行調校：
-- **`maxRestarts: 5 / 60s`** 適用於大多數情況。雜訊較多的工作負載可調高，容易崩潰的開發環境可調低。
-- **`backoff.max: 30_000`** 將重新啟動延遲上限設為 30 秒——超過此時間後，等待更久也無濟於事（根本問題並非暫時性的）。
-- **`healthCheck.interval: 15_000`** ——每 15 秒一次。若需要更快的容錯移轉可調低；其代價主要是 RPC 開銷。
-- **`logging.maxSize: '50mb' × maxFiles: 10`** = 每個應用程式保留 500 MB 的日誌。請依磁碟空間預算進行調整。
+可從以下參數開始微調：
+- **`maxRestarts: 5 / 60s`** 適合大多數情境。雜訊較多的工作負載可調高，容易崩潰的開發階段可調低。
+- **`backoff.max: 30_000`** 將重新啟動延遲上限設為 30 秒 —— 超過這個時間，等待更久已無濟於事（底層問題並非暫時性的）。
+- **`healthCheck.interval: 15_000`** —— 每 15 秒檢查一次。若需要更快的容錯移轉可調低；其代價主要在於 RPC 額外負擔。
+- **`logging.maxSize: '50mb' × maxFiles: 10`** = 每個應用程式保留 500 MB 的日誌空間。請依磁碟空間預算調整。
 
-## 避免意外狀況的開發模式 {#dev-mode-without-surprises}
+## 毫無意外的開發模式 {#dev-mode-without-surprises}
 
-若要在本地開發期間取得詳細記錄，請在 `omnitron.config.ts` 中設定 `stacks.dev.settings.logLevel`（或在應用程式的 `defineSystem` 內設定 `observability: { logging: { level: 'debug' } }`——在 `IAppDefinition` 或 `IEcosystemAppEntry` 上並沒有 `dev: { logLevel, sourceMaps }` 區塊）：
+若要在本地開發期間啟用詳細記錄，請在 `omnitron.config.ts` 中設定 `stacks.dev.settings.logLevel`（或在應用程式的 `defineSystem` 內設定 `observability: { logging: { level: 'debug' } }`——`IAppDefinition` 或 `IEcosystemAppEntry` 上並沒有 `dev: { logLevel, sourceMaps }` 區塊）：
 
 ```typescript
 // omnitron.config.ts
@@ -619,34 +620,34 @@ stacks: {
 },
 ```
 
-在應用程式層級設定後，`omnitron up` 會自動套用（其預設會對開發堆疊進行檔案監看；傳入 `--no-watch` 即可停用）。此外，還可在生態系層級為每個應用程式設定 `watch: { directory: './apps/X' }` 以支援 HMR。
+以上設定位於應用程式層級，並會由 `omnitron up` 讀取（其預設會監控開發堆疊的檔案變更；傳入 `--no-watch` 即可停用）。此外，可在生態系統層級為每個應用程式設定 `watch: { directory: './apps/X' }` 以啟用 HMR。
 
-請勿監看 `node_modules`、`dist` 或任何測試輸出目錄——檔案監看程式的預設忽略清單已涵蓋常見目錄，若有需要，可進一步擴充 `watch.ignore`。
+請勿監控 `node_modules`、`dist` 或任何測試輸出目錄——檔案監控器的預設忽略清單已涵蓋常見目錄，若有需要可擴充 `watch.ignore`。
 
-## 擴展規模後的實際樣貌 {#what-this-looks-like-at-scale}
+## 規模化後的實際樣貌 {#what-this-looks-like-at-scale}
 
-五個應用程式 + 一個閘道器 + Postgres + Redis + S3 相容儲存服務 + 一個自訂區塊鏈守護程式 = 在單一節點上大約會有 12 個受監管的程序。守護程式的記憶體佔用維持在 ~50 MB 以下；每個應用程式則視其載入的內容而定，各自約佔 ~50–150 MB。維運記憶體預算參考如下：
+五個應用程式 + 一個閘道器 + Postgres + Redis + 相容 S3 的儲存空間 + 一個自訂區塊鏈背景服務程式 = 單一節點上大約有 12 個受監管的處理程序。背景服務程式的記憶體佔用維持在 ~50 MB 以下；每個應用程式則依載入內容額外佔用 ~50–150 MB。操作環境記憶體預算如下：
 
 | 記憶體預算 | 執行內容 |
 | ------------- | --------- |
-| 1 GB | 守護程式 + 3-4 個輕量級應用程式（開發 VM） |
-| 4 GB | 守護程式 + 5 個應用程式 + Postgres + Redis（單節點開發機） |
-| 8 GB | 以上所有項目 + S3 相容儲存服務 + 區塊鏈守護程式 |
+| 1 GB | 背景服務程式 + 3-4 個輕量應用程式（開發用 VM） |
+| 4 GB | 背景服務程式 + 5 個應用程式 + Postgres + Redis（單節點開發機） |
+| 8 GB | 以上所有項目 + 相容 S3 的服務 + 區塊鏈背景服務程式 |
 | 16 GB+ | 類正式環境的單節點測試平台 |
 
-CPU 方面：每個應用程式在閒置時幾乎不耗用 CPU，尖峰負載則會隨著流量變化。在大量流量下，最大的 CPU 消耗者通常是閘道器（Lua + nginx）。
+CPU：每個應用程式在閒置時的佔用率趨近於零，尖峰用量則隨負載變化。在高流量下，消耗最多 CPU 資源的通常是閘道器（Lua + nginx）。
 
-## 什麼時候不適合採用此扇出架構 {#when-this-fan-out-shape-is-wrong}
+## 何時不適合採用此扇出架構 {#when-this-fan-out-shape-is-wrong}
 
-- **單一租戶、單一職責。** 不要為了拆分而拆分；單一應用程式搭配多個 `IProcessEntry` 程序通常會更簡潔。
-- **沒有共用的身分識別網域。** 如果各服務之間的驗證網域確實彼此不同，請徹底分離（使用獨立的守護程式 / 資料庫 / Redis 執行個體）。
-- **嚴格的隔離需求。** 如果合規性要求「租戶 A 的資料絕對不能與租戶 B 的資料並存」，那麼為每個租戶獨立部署可能會比單一共用部署更合適。
-- **需要小於 100ms 的冷部署。** 多應用程式啟動需要較長時間，此時單一二進位執行檔可能會更有優勢。
+- **單一租戶、單一職責。** 請勿為了拆分而拆分；單一應用程式搭配多個 `IProcessEntry` 處理程序通常更為簡潔。
+- **沒有共用的身分網域。** 若各服務之間的驗證網域確實不同，請完全隔離（使用獨立的背景服務程式／資料庫／Redis 執行個體）。
+- **嚴格的隔離需求。** 若合規要求明確規定「租戶 A 的資料絕不能與租戶 B 的資料共存於同一環境」，依租戶分別部署會比單一共用部署更合適。
+- **需要小於 100ms 的冷部署時間。** 多應用程式啟動耗時較長，此時單一二進位檔可能會更有優勢。
 
 ## 延伸閱讀 {#see-also}
 
-- [設定](./configuration.md) — 上述所有使用欄位的完整說明
-- [基礎架構](./infrastructure.md) — 深入探討 `OmnitronAppConfig` 與 `IServiceRequirement`
-- [叢集與機群](./cluster.md) — 當業務規模超出單一節點時
-- [可觀測性](./observability.md) — 監管基準
-- [架構](./architecture.md) — 各個元件所處的位置
+- [設定](./configuration.md) — 上述用到的所有欄位
+- [基礎架構](./infrastructure.md) — 深入瞭解 `OmnitronAppConfig` 與 `IServiceRequirement`
+- [叢集 + 機群](./cluster.md) — 當單一節點不敷使用時的擴展方案
+- [可觀測性](./observability.md) — 監管基準線
+- [架構](./architecture.md) — 各元件的所在位置

@@ -3,17 +3,17 @@ sidebar_position: 3
 id: "es/titan/resilience/circuit-breaker"
 slug: "/es/docs/titan/resilience/circuit-breaker"
 title: "Interruptor de circuito"
-description: "Deja de llamar a una dependencia que falla. Deja que se enfríe. Reanuda gradualmente."
+description: "Deja de llamar a una dependencia que falla. Déjala enfriarse. Reanuda de forma gradual."
 locale: "es"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "9084f4a78415b111"
+canonicalSha256: "10a197e230f2a300"
 ---
 
 # Interruptor de circuito {#circuit-breaker}
 
 `CircuitBreaker` es una clase de `@omnitron-dev/titan/utils`. No existe
-ningún decorador `@CircuitBreaker`: instancia la clase y usa
-`.execute()` alrededor del trabajo que quieras proteger.
+un decorador `@CircuitBreaker` — instancia la clase y usa
+`.execute()` alrededor del trabajo que deseas proteger.
 
 ## Estados {#states}
 
@@ -25,11 +25,11 @@ enum CircuitState {
 }
 ```
 
-| Estado       | Comportamiento                                                        |
-| ------------ | --------------------------------------------------------------------- |
-| **Closed**   | Las llamadas pasan. Los fallos se contabilizan para el umbral.        |
-| **Open**     | Las llamadas fallan de inmediato. No se llega al backend.             |
-| **HalfOpen** | Pasa una llamada de prueba. Éxito → Closed. Fallo → Open.             |
+| Estado       | Comportamiento                                                       |
+| ------------ | -------------------------------------------------------------------- |
+| **Closed**   | Las llamadas pasan. Los fallos cuentan hacia el umbral.              |
+| **Open**     | Las llamadas fallan de inmediato. No se llega al backend.            |
+| **HalfOpen** | Pasa una llamada de prueba. Éxito → Closed. Fallo → Open.            |
 
 Transiciones:
 
@@ -63,26 +63,26 @@ try {
 }
 ```
 
-La estructura completa de `CircuitBreakerConfig` se encuentra en
+La forma completa de `CircuitBreakerConfig` se encuentra en
 `utils/resilience.ts`. Opciones comunes (consulta el código fuente para
-ver la lista canónica):
+la lista canónica):
 
 - `name` — identificador opcional incluido en los mensajes de error.
-- `failureThreshold` — fallos consecutivos antes de abrirse (por defecto `5`; cualquier
-  éxito único restablece `failureCount` a `0`).
-- `resetTimeout` — milisegundos en `Open` antes de pasar a `HalfOpen`
+- `failureThreshold` — fallos consecutivos antes de abrirse (por defecto `5`;
+  cualquier éxito único reinicia `failureCount` a `0`).
+- `resetTimeout` — ms en `Open` antes de pasar a `HalfOpen`
   (por defecto `30000`).
 - `successThreshold` — pruebas exitosas en `HalfOpen` antes de
-  volver a `Closed` (por defecto `1`). En `HalfOpen`, solo se ejecuta una prueba
-  a la vez; las llamadas concurrentes fallan rápido (`'... is testing recovery'`).
-- `volumeThreshold` — número mínimo total de llamadas en la ventana deslizante (por defecto `10`),
-  verificado antes de evaluar el recuento de fallos; si no se establece, se requieren al menos
-  10 llamadas antes de que 5 fallos puedan abrir el circuito.
+  volver a `Closed` (por defecto `1`). En `HalfOpen`, solo se ejecuta una
+  prueba a la vez; los llamadores concurrentes fallan rápido (`'... is testing recovery'`).
+- `volumeThreshold` — total mínimo de llamadas en la ventana deslizante (por defecto `10`),
+  verificado antes de evaluar los recuentos de fallos — si se deja sin configurar,
+  se requieren al menos 10 llamadas antes de que 5 fallos puedan abrir el circuito.
 - `slidingWindowSize` — tamaño de la ventana móvil de llamadas (por defecto `100`).
 - `failureRateThreshold` — se abre cuando la *tasa* de fallos (0–100)
-  en la ventana deslizante supera este valor, en lugar de usar un recuento absoluto.
-- `requestTimeout` — tiempo de espera opcional por llamada (ms) aplicado dentro de
-  `execute()` (su temporizador límite se cancela inmediatamente al resolverse o rechazarse).
+  sobre la ventana deslizante supera este valor, en lugar de un recuento absoluto.
+- `requestTimeout` — tiempo de espera opcional por llamada (ms) aplicado dentro
+  de `execute()` (su temporizador límite se limpia de inmediato al resolverse o rechazarse).
 
 ## Estado por instancia {#per-instance-state}
 
@@ -113,9 +113,9 @@ PayPal sigue disponible.
 ## Observabilidad {#observability}
 
 `CircuitBreaker` extiende `EventEmitter`. Los eventos emitidos son
-`stateChange`, `success`, `failure`, `rejected` y `reset` — no
-hay eventos separados de `open` / `close` / `halfOpen`. Observa
-`stateChange` y ramifica según el nuevo estado:
+`stateChange`, `success`, `failure`, `rejected` y `reset` — no existen
+eventos separados de `open` / `close` / `halfOpen`. Observa
+`stateChange` y bifurca según el nuevo estado:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -134,8 +134,8 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Para el control imperativo y las anulaciones manuales por parte del operador, el interruptor también expone
-`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
+Para control imperativo y anulaciones manuales del operador, el interruptor también
+expone `isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
 `forceClosed()` y `reset()`.
 
 ## Composición con reintentos {#composing-with-retry}
@@ -150,20 +150,19 @@ await breaker.execute(() =>
 );
 ```
 
-El interruptor por fuera, los reintentos por dentro. Cuando el circuito está abierto, los reintentos
-no se ejecutan: el interruptor rechaza la llamada antes de invocar `retry()`.
+Interruptor por fuera, reintentos por dentro. Cuando el circuito está abierto,
+los reintentos no se ejecutan — el interruptor rechaza antes de que se llame a `retry()`.
 
 ## Antipatrones {#anti-patterns}
 
 - **Umbral demasiado bajo.** Un interruptor que se abre en el primer fallo
   oscila constantemente. Combina `failureThreshold` con `volumeThreshold`
-  (o con recuentos por ventana).
-- **`timeout` demasiado corto.** La dependencia aún no se ha recuperado; la
-  prueba falla; el circuito vuelve a abrirse. La recuperación real tarda de segundos
-  a minutos.
+  (o recuentos por ventana).
+- **`resetTimeout` demasiado corto.** La dependencia aún no se ha recuperado;
+  la prueba falla; el circuito vuelve a abrirse. La recuperación real tarda
+  de segundos a minutos.
 - **Mismo interruptor para dependencias no relacionadas.** Un fallo en un
-  servicio abre el circuito para otro. Usa un interruptor por
-  dependencia.
-- **Sin respaldo (fallback).** Cada interruptor debe tener un plan para saber «qué hacemos cuando
-  el circuito está abierto». ¿Valor en caché? ¿Valor predeterminado? ¿Error para el
-  usuario? Decídelo explícitamente.
+  servicio abre el circuito para otro. Usa un interruptor por dependencia.
+- **Sin alternativa de respaldo.** Todo interruptor debe tener un plan para
+  "qué hacemos cuando el circuito está abierto". ¿Valor en caché? ¿Valor por
+  defecto? ¿Error al usuario? Decídelo explícitamente.

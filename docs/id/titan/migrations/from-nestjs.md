@@ -6,50 +6,54 @@ title: "Dari NestJS"
 description: "Pemetaan konsep demi konsep dari NestJS ke Titan."
 locale: "id"
 canonicalId: "titan/migrations/from-nestjs"
-canonicalSha256: "eea3e8ea4c526f76"
+canonicalSha256: "f83860b45298310f"
 ---
 
 # Dari NestJS {#from-nestjs}
 
-NestJS dan Titan berbagi pendekatan berbasis dekorator dan berpusat pada container — sebagian besar konsep dapat dipetakan secara langsung. Perbedaan yang sebenarnya ada di tempat Titan mengambil keputusan yang berbeda; halaman ini membahasnya secara eksplisit agar Anda tidak berbenturan dengan framework.
+NestJS dan Titan berbagi pendekatan berbasis dekorator yang berpusat
+pada container — sebagian besar konsep dapat dipetakan secara langsung.
+Perbedaan yang sebenarnya terletak pada keputusan desain yang diambil
+Titan secara berbeda; halaman ini menjelaskannya secara eksplisit agar
+Anda tidak bekerja melawan kerangka kerja.
 
 ## Sekilas {#at-a-glance}
 
-| NestJS                              | Titan                                              | Catatan                              |
-| ----------------------------------- | -------------------------------------------------- | ------------------------------------ |
-| `@Module()`                         | `@Module()`                                        | Bentuk yang sama                     |
-| `@Injectable()`                     | `@Injectable()`                                    | Sama                                 |
-| `@Controller()`                     | `@Service({ name, version })`                      | Kontrak RPC, bukan rute HTTP         |
-| `@Get()` / `@Post()` dll.           | `@Public()`                                        | Eksposur agnostik-transport          |
-| `@Inject(TOKEN)`                    | `@Inject(TOKEN)`                                   | Sama                                 |
-| `@Optional()`                       | `@Optional()`                                      | Sama                                 |
-| `@Global()`                         | `@Global()` + `global: true` pada DynamicModule    | Keduanya tersedia                    |
-| `OnModuleInit`                      | `OnInit` (`onInit()` pada provider)                | Nama sedikit berbeda                 |
-| `OnModuleDestroy`                   | `OnDestroy` (`onDestroy()` / `dispose()` pada provider) | Nama sedikit berbeda            |
-| `OnApplicationBootstrap`            | `@Module` `onStart(app)` / `app.onStart()`         | Tingkat modul / aplikasi (bukan provider) |
-| `OnApplicationShutdown`             | `@Module` `onStop(app)` / `app.onStop()`           | Tingkat modul / aplikasi (bukan provider) |
-| `ModuleRef.get()`                   | `app.resolve(Token)` atau `container.resolve(Token)` | Gagasan yang sama                  |
-| `DynamicModule`                     | `DynamicModule`                                    | Bentuk yang sama                     |
-| `forRoot / forRootAsync`            | `forRoot / forRootAsync`                           | Pola yang sama                       |
-| `HttpException` / `RpcException`    | `TitanError` dan subkelas                          | Hierarki berbeda                     |
-| `ConfigModule` (`@nestjs/config`)   | `ConfigModule` (bawaan)                            | Serupa, penggabungan multi-sumber    |
-| `Logger`                            | `LoggerService` (bawaan berbasis pino)             | 6 level (`trace`..`fatal` + `silent`) |
-| `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`)            | Pola `@Cron` / `@Interval` yang sama |
-| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`)              | Multi-tier native (L1/L2)            |
-| `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`)      | Tiga algoritme                       |
-| `BullModule` / `BullMQModule`       | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | Dekomposisi berbeda             |
-| Guards (`@UseGuards`)               | `@Auth(...)` atau middleware melalui Netron        | Permukaan khusus autentikasi         |
-| Interceptors                        | Middleware RPC (per-panggilan) + middleware DI (per-resolusi) | Dua lapisan berbeda       |
-| Pipes (`@UsePipes`)                 | `@Contract(...)` tingkat kelas (validasi input RPC otomatis) / `@Validate` dengan `ValidationMiddleware` | Skema Zod, bukan class-validator |
-| Filters (`@UseFilters`)             | Hierarki kelas error + middleware                  | Error adalah nilai, bukan event      |
+| NestJS | Titan | Catatan |
+| --- | --- | --- |
+| `@Module()` | `@Module()` | Bentuk sama |
+| `@Injectable()` | `@Injectable()` | Sama |
+| `@Controller()` | `@Service({ name, version })` | Kontrak RPC, bukan rute HTTP |
+| `@Get()` / `@Post()` dsb. | `@Public()` | Eksposur yang agnostik terhadap transport |
+| `@Inject(TOKEN)` | `@Inject(TOKEN)` | Sama |
+| `@Optional()` | `@Optional()` | Sama |
+| `@Global()` | `@Global()` + `global: true` pada `DynamicModule` | Keduanya tersedia |
+| `OnModuleInit` | `OnInit` (`onInit()` pada provider) | Nama sedikit berbeda |
+| `OnModuleDestroy` | `OnDestroy` (`onDestroy()` / `dispose()` pada provider) | Nama sedikit berbeda |
+| `OnApplicationBootstrap` | `@Module` `onStart(app)` / `app.onStart()` | Tingkat modul / aplikasi (bukan provider) |
+| `OnApplicationShutdown` | `@Module` `onStop(app)` / `app.onStop()` | Tingkat modul / aplikasi (bukan provider) |
+| `ModuleRef.get()` | `app.resolve(Token)` atau `container.resolve(Token)` | Konsep sama |
+| `DynamicModule` | `DynamicModule` | Bentuk sama |
+| `forRoot / forRootAsync` | `forRoot / forRootAsync` | Pola sama |
+| `HttpException` / `RpcException` | `TitanError` dan subkelasnya | Hierarki berbeda |
+| `ConfigModule` (`@nestjs/config`) | `ConfigModule` (bawaan) | Serupa, penggabungan multi-sumber |
+| `Logger` | `LoggerService` (bawaan berbasis pino) | 6 level (`trace`..`fatal` + `silent`) |
+| `ScheduleModule` (`@nestjs/schedule`) | `SchedulerModule` (`titan-scheduler`) | Pola `@Cron` / `@Interval` yang sama |
+| `CacheModule` (`@nestjs/cache-manager`) | `TitanCacheModule` (`titan-cache`) | Multi-tier bawaan (L1/L2) |
+| `ThrottlerModule` (`@nestjs/throttler`) | `TitanRateLimitModule` (`titan-ratelimit`) | Tiga algoritma |
+| `BullModule` / `BullMQModule` | `SchedulerModule` (cron) + `NotificationsModule` (rotif) | Dekomposisi berbeda |
+| Guards (`@UseGuards`) | `@Auth(...)` atau middleware melalui Netron | Permukaan khusus autentikasi |
+| Interceptors | Middleware RPC (per panggilan) + middleware DI (per resolusi) | Dua lapisan berbeda |
+| Pipes (`@UsePipes`) | `@Contract(...)` tingkat kelas (validasi input RPC otomatis) / `@Validate` dengan `ValidationMiddleware` | Skema Zod, bukan class-validator |
+| Filters (`@UseFilters`) | Hierarki kelas error + middleware | Error berupa nilai, bukan event |
 
 ## Perbedaan terbesar — controller vs service {#the-biggest-delta--controllers-vs-services}
 
-Perubahan pola pikir terbesar: controller NestJS menyadari HTTP (`@Get`,
-`@Post`, `@Param`, `@Body`). `@Service` di Titan bersifat **agnostik-transport**.
-Kelas service yang sama dapat diakses melalui HTTP, WebSocket,
-TCP, dan Unix — framework meneruskan panggilan ke body metode yang sama
-tanpa memandang transport-nya.
+Pergeseran pola pikir terbesar: controller NestJS menyadari HTTP (`@Get`,
+`@Post`, `@Param`, `@Body`). `@Service` pada Titan bersifat **agnostik
+terhadap transport**. Kelas service yang sama dapat diakses melalui HTTP,
+WebSocket, TCP, dan Unix — kerangka kerja tetap melakukan dispatch ke
+isi metode yang sama.
 
 ```typescript
 // NestJS
@@ -76,31 +80,31 @@ class UsersService {
 }
 ```
 
-URL dan pemetaan parameter bukan lagi bagian dari kontrak.
+URL dan pemetaan parameter tidak lagi menjadi bagian dari kontrak.
 Klien memanggil `users.findById('u_42')` secara langsung — format wire
-adalah urusan framework.
+menjadi urusan kerangka kerja.
 
-→ Lihat [Netron / Service](../netron/services.md) untuk semantik
+→ Lihat [Netron / Layanan](../netron/services.md) untuk semantik
 kontrak selengkapnya.
 
 ## Hook siklus hidup {#lifecycle-hooks}
 
-| Antarmuka NestJS             | Padanan Titan                                          | Dipicu saat                                  |
-| ---------------------------- | ------------------------------------------------------ | -------------------------------------------- |
-| `OnModuleInit`               | `OnInit` (`onInit()` pada `@Injectable` / `@Service`)  | Setelah konstruksi, sebelum start            |
-| `OnApplicationBootstrap`     | `@Module` `onStart(app)` / `app.onStart()`             | Setelah `onInit` provider selesai            |
-| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()`               | Saat `app.stop()` (dalam urutan terbalik)    |
-| `OnModuleDestroy`            | `OnDestroy` (`onDestroy()` / `dispose()` pada provider) | Fase pembuangan akhir container DI          |
+| Antarmuka NestJS | Padanan Titan | Dipicu saat |
+| --- | --- | --- |
+| `OnModuleInit` | `OnInit` (`onInit()` pada `@Injectable` / `@Service`) | Setelah konstruksi, sebelum start |
+| `OnApplicationBootstrap` | `@Module` `onStart(app)` / `app.onStart()` | Setelah `onInit` provider selesai |
+| `OnApplicationShutdown(sig)` | `@Module` `onStop(app)` / `app.onStop()` | Saat `app.stop()` (`app.onStop()` terlebih dahulu, lalu `onDestroy()` provider, lalu `onStop()` modul dalam urutan terbalik) |
+| `OnModuleDestroy` | `OnDestroy` (`onDestroy()` / `dispose()` pada provider) | Saat `app.stop()` setelah `app.onStop()` dan **sebelum** `onStop(app)` modul |
 
 Perhatikan bahwa Nexus DI hanya memanggil `onInit()` dan `onDestroy()` / `dispose()` pada
 provider `@Injectable()` / `@Service()` — letakkan `onStart(app)` dan `onStop(app)`
 pada kelas `@Module` atau daftarkan callback `app.onStart()` / `app.onStop()`.
-Baik `onStop(app)` pada modul maupun `app.onStop(() => ...)` tidak menerima
+Baik `onStop(app)` modul maupun `app.onStop(() => ...)` tidak menerima
 `ShutdownReason`; berlanggananlah ke
-`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)` ketika Anda
-membutuhkan alasan shutdown.
+`app.on(ApplicationEvent.ShutdownStart, ({ reason, details }) => …)` saat Anda
+memerlukan alasan shutdown.
 
-→ [Aplikasi / Siklus Hidup](../application/lifecycle.md)
+→ [Application / Siklus Hidup](../application/lifecycle.md)
 
 ## Validasi — class-validator → Zod {#validation--class-validator--zod}
 
@@ -140,12 +144,12 @@ class UsersService {
 // via `new ValidationMiddleware(new ValidationEngine())` (`applyToInstance` / `wrapService` / `wrapMethod`).
 ```
 
-Skema tersebut **adalah** tipenya. Tidak ada kelas DTO terpisah; tidak ada tumpukan
-dekorator; `z.infer` memberi Anda tipe waktu kompilasi yang persis.
+Skema tersebut **adalah** tipenya. Tidak ada kelas DTO terpisah; tidak ada
+tumpukan dekorator; `z.infer` memberi Anda tipe waktu kompilasi yang tepat.
 
-→ [Validasi / Kontrak](../validation/contracts.md)
+→ [Validation / Kontrak](../validation/contracts.md)
 
-## Error — exception filter → typed error {#errors--exception-filters--typed-errors}
+## Error — exception filter → error bertipe {#errors--exception-filters--typed-errors}
 
 NestJS menangkap error melalui filter:
 
@@ -157,8 +161,8 @@ class NotFoundFilter implements ExceptionFilter { /* … */ }
 throw new NotFoundException('user not found');
 ```
 
-Titan: error adalah nilai; framework melakukan serialisasi error melintasi
-wire dengan kelasnya tetap utuh.
+Titan: error adalah nilai `TitanError` bertipe; kerangka kerja menserialisasikannya
+melalui wire dengan `code`, `httpStatus`, dan `details` yang tetap utuh.
 
 ```typescript
 // Titan
@@ -179,17 +183,17 @@ Tidak perlu kelas filter. Kelas error adalah kontrak wire-nya.
 
 ## Cakupan DI {#di-scopes}
 
-| Cakupan NestJS     | Padanan Titan (Nexus)    |
-| ------------------ | ------------------------ |
-| `Scope.DEFAULT`    | `Scope.Singleton`        |
-| `Scope.REQUEST`    | `Scope.Request`          |
-| `Scope.TRANSIENT`  | `Scope.Transient`        |
-| (tidak ada padanan) | `Scope.Scoped`          |
+| Scope NestJS | Padanan Titan (Nexus) |
+| --- | --- |
+| `Scope.DEFAULT` | `Scope.Singleton` |
+| `Scope.REQUEST` | `Scope.Request` |
+| `Scope.TRANSIENT` | `Scope.Transient` |
+| (tanpa padanan) | `Scope.Scoped` |
 
 Ditambah [injeksi kontekstual](../di/contextual-injection.md) milik Titan —
-satu token, beberapa provider, dipilih per konteks permintaan. Ini adalah
-hal terdekat yang dimiliki Titan dengan provider bercakupan permintaan di NestJS, tetapi
-cakupannya lebih luas (per-tenant, per-feature-flag, per-environment).
+satu token, banyak provider, dipilih per konteks permintaan. Ini adalah
+fitur Titan yang paling mendekati provider berlingkup permintaan (request-scoped) di NestJS, namun
+mencakup lebih banyak hal (per tenant, per feature-flag, per lingkungan).
 
 ## Guard / middleware {#guards--middleware}
 
@@ -211,8 +215,8 @@ async findById(id: string) { /* … */ }
 
 Atau daftarkan middleware RPC secara global. Middleware adalah fungsi
 `(ctx, next)` biasa yang didaftarkan pada `MiddlewarePipeline` server HTTP
-(tidak ada `netron.use()`); server HTTP
-sudah menghubungkan autentikasi — bootstrap aplikasi menambahkan sisanya:
+(tidak ada `netron.use()`); server HTTP sudah menghubungkan autentikasi —
+bootstrap aplikasi menambahkan sisanya:
 
 ```typescript
 pipeline.use(authMiddlewareFn);
@@ -225,12 +229,12 @@ pipeline.use(rateLimitMiddlewareFn);
 ## Helper modul {#module-helpers}
 
 NestJS memiliki helper seperti `Test.createTestingModule()` untuk pengujian.
-Di Titan, timpa provider yang sudah didaftarkan oleh sebuah modul menggunakan
+Di Titan, timpa provider yang sudah didaftarkan oleh modul menggunakan
 `app.register(token, def, { override: true })` sebelum `app.start()`, sebuah modul
-uji, atau `createTestModule` dari `@omnitron-dev/testing/titan` (perhatikan bahwa
-`Application.create({ providers })` menambahkan root provider tanpa
+pengujian, atau `createTestModule` dari `@omnitron-dev/testing/titan` (perhatikan bahwa
+`Application.create({ providers })` menambahkan provider root tanpa
 `{ override: true }` dan melempar `DuplicateRegistrationError` pada token yang sudah
-didaaftarkan oleh `modules`):
+didaftarkan oleh `modules`):
 
 ```typescript
 // NestJS
@@ -244,47 +248,48 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(UsersModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 ```
 
-→ [Pengujian / Penimpaan DI](../testing/di-overrides.md)
+→ [Testing / Override DI](../testing/di-overrides.md)
 
-## Urutan migrasi — direkomendasikan {#migration-order--recommended}
+## Urutan migrasi — yang direkomendasikan {#migration-order--recommended}
 
 1. **Bootstrap.** Pindahkan titik masuk ke `Application.create`;
    jembatani provider lama melalui `providers: [[TOKEN, { useValue: ... }]]`.
 2. **Satu modul.** Pilih modul fitur berisiko rendah; ubah
    controller → `@Service`, DTO → Zod, guard → `@Auth`.
-3. **Siklus hidup.** Ubah nama `OnModuleInit` → `OnInit`, dan seterusnya.
+3. **Siklus hidup.** Ubah nama `OnModuleInit` → `OnInit`, dsb.
 4. **Error.** Ganti instance `HttpException` dengan namespace `Errors`.
 5. **Konfigurasi / logging.** Hapus `@nestjs/config` dan `Logger` —
    padanan bawaannya dimuat secara otomatis.
-6. **Ulangi modul demi modul.** Strangler-fig — tanpa big bang.
+6. **Ulangi modul demi modul.** Pola strangler-fig — tanpa perombakan sekaligus.
 
-## Apa yang Anda dapatkan {#what-you-gain}
+## Keuntungan yang Anda peroleh {#what-you-gain}
 
-- **RPC agnostik-transport.** Service yang sama melalui HTTP / WS / TCP /
+- **RPC yang agnostik terhadap transport.** Service yang sama melalui HTTP / WS / TCP /
   Unix tanpa menduplikasi handler.
-- **Metrik deret waktu native.** Tanpa prom-client; backend penyimpanan
+- **Metrik deret waktu bawaan.** Tanpa prom-client; backend penyimpanan
   bawaan.
-- **Typed error end-to-end.** Error dikirim sebagai kelas, bukan
-  kode status.
+- **Error bertipe end-to-end.** Error dikirim sebagai instance `TitanError`
+  bertipe dengan `code`, `httpStatus`, dan `details` yang utuh, bukan sekadar
+  kode status mentah.
 - **Paket modul opsional.** Pasang modul yang dipilih beserta dependensi
   yang dideklarasikannya. Inti Titan sendiri sudah mencakup logging, validasi, dan transport.
 
 ## Apa yang berbeda (bukan lebih baik atau lebih buruk, hanya berbeda) {#whats-different-not-better-or-worse-just-different}
 
 - **Validasi menggunakan Zod, bukan class-validator.** Jika basis kode Anda
-  banyak menggunakan DTO berdekorasi kelas, penulisan ulangnya memerlukan pekerjaan nyata.
+  banyak menggunakan DTO berdekorator kelas, penulisan ulangnya membutuhkan upaya nyata.
 - **Tidak ada semantik `@Get('/path')`.** RPC-first berarti berpikir dalam
   metode service, bukan rute URL.
 - **`OnApplicationShutdown(signal)` → `@Module` `onStop(app)` / `app.onStop(() => …)`
-  (tanpa argumen reason; berlangganan ke `ApplicationEvent.ShutdownStart` untuk
+  (tanpa argumen reason; berlanggananlah ke `ApplicationEvent.ShutdownStart` untuk
   `{ reason, details }`)** — API yang sedikit berbeda.
 
 ## Lihat juga {#see-also}
 
 - [Konsep / Prinsip Desain](../concepts/design-principles.md)
-- [Resep / Stack service API](../recipes/api-service.md) — padanan
-  Titan untuk REST API kanonis NestJS
+- [Resep / Tumpukan layanan API](../recipes/api-service.md) — padanan
+  Titan untuk REST API NestJS kanonik

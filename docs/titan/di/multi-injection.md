@@ -58,6 +58,7 @@ A consumer injects the array with `@InjectAll` (or `@InjectMany`) from
 first provider:
 
 ```typescript
+// Import `Errors` from '@omnitron-dev/titan/errors'
 @Service('signup@1.0.0')
 class SignupService {
   constructor(@InjectAll(VALIDATORS) private readonly validators: IValidator[]) {}
@@ -65,7 +66,9 @@ class SignupService {
   @Public()
   async signup(input: unknown) {
     for (const v of this.validators) {
-      if (!v.validate(input)) throw Errors.validation(`${v.name} failed`);
+      if (!v.validate(input)) {
+        throw Errors.validation([{ field: v.name, message: `${v.name} failed` }]);
+      }
     }
     // …
   }
@@ -97,17 +100,20 @@ and contributor. Adding a new validator means editing the consumer.
 With multi-injection, the consumer depends on a token; contributors
 depend on the token. The two never meet.
 
-This is the core of every extensibility seam in Titan:
+This pattern fits application-owned extensibility seams where
+multiple feature modules contribute implementations without editing
+the consuming service:
 
-- **Health indicators** — modules contribute, the aggregator
-  consumes.
-- **DI middleware** — modules contribute, the container consumes.
-- **Netron RPC middleware** — modules contribute, Netron consumes.
-- **Lifecycle phase tasks** — modules contribute, the coordinator
-  consumes.
-- **Custom event handlers** — modules contribute, the bus consumes.
+- **Input/domain validators** — feature modules register rules, the
+  application service runs all of them.
+- **Plugin hooks or audit sinks** — modules contribute observers,
+  a dispatcher fans out to every registered handler.
+- **Report/export formatters** — modules contribute formatters
+  keyed by output format, an exporter collects them via `@InjectAll`.
 
-All of them use multi-injection underneath.
+(Built-in Titan subsystems such as `titan-health`, Netron RPC
+middleware, and event handlers use explicit module options or
+decorator/registry APIs rather than DI multi-injection tokens.)
 
 ## Cross-module multi-tokens {#cross-module-multi-tokens}
 
@@ -189,38 +195,42 @@ Registering a *second* single provider without `multi: true` (and without
 `{ override: true }`) throws `DuplicateRegistrationError`. Keep each token
 consistently either single or multi (`createMultiToken<T>`) to avoid ambiguity.
 
-## A real example — health indicators {#a-real-example--health-indicators}
+## A real example — application plugin / audit registry {#a-real-example--health-indicators}
 
-The `titan-health` ecosystem module uses multi-injection so any
-module can contribute an indicator without changing the consumer:
+Suppose your application lets independent domain modules contribute
+audit-sink or export plugins without modifying the central service
+(note: `titan-health` registers indicators explicitly via
+`HealthModule.forRoot({ indicators })`, `HealthModule.forFeature([...])`,
+or `healthService.registerIndicator(...)` rather than a DI multi-token):
 
 ```typescript
-import { Injectable } from '@omnitron-dev/titan';
+import { Injectable, Module } from '@omnitron-dev/titan';
 import { createMultiToken } from '@omnitron-dev/titan/nexus';
 
-const HEALTH_INDICATOR = createMultiToken<IHealthIndicator>('HealthIndicator');
+interface IAuditSink {
+  write(event: { action: string; actorId: string }): Promise<void>;
+}
+
+const AUDIT_SINKS = createMultiToken<IAuditSink>('AuditSink');
 
 @Injectable()
-class StripeHealth implements IHealthIndicator {
-  async check() { /* … */ }
+class BillingAuditSink implements IAuditSink {
+  async write(_event: { action: string; actorId: string }) { /* … */ }
 }
 
 @Module({
   providers: [
-    StripeHealth,
-    { provide: HEALTH_INDICATOR, useToken: StripeHealth, multi: true },
+    BillingAuditSink,
+    { provide: AUDIT_SINKS, useToken: BillingAuditSink, multi: true },
   ],
-  exports: [HEALTH_INDICATOR],
+  exports: [AUDIT_SINKS],
 })
-class PaymentsModule {}
+class BillingAuditModule {}
 ```
 
-Adding `PaymentsModule` to the root module adds the indicator to
-the health aggregator. Removing the module removes the indicator.
-No other code changes.
-
-The exact token name and shape are owned by `titan-health`; the
-pattern shown above is the general multi-injection recipe.
+Adding `BillingAuditModule` to the root module contributes
+`BillingAuditSink` to any service injecting `@InjectAll(AUDIT_SINKS)`.
+Removing the module removes the sink with no changes to the consumer.
 
 ## Anti-patterns {#anti-patterns}
 

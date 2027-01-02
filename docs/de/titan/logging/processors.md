@@ -3,38 +3,37 @@ sidebar_position: 3
 id: "de/titan/logging/processors"
 slug: "/de/docs/titan/logging/processors"
 title: "Log-Prozessoren"
-description: "Die ILogProcessor-Pipeline (Transformation / Verwerfen, vererbt an Child-Logger) und ihr Zusammenspiel mit Pinos nativer Redact-Funktion."
+description: "Die ILogProcessor-Pipeline (Transformation / Verwerfen, vererbt an Child-Logger) und ihr Verhältnis zur nativen redact-Option von Pino."
 locale: "de"
 canonicalId: "titan/logging/processors"
-canonicalSha256: "3786fea705daab24"
+canonicalSha256: "e57ce9fba9181bb2"
 ---
 
 # Log-Prozessoren {#log-processors}
 
-Lesen Sie dies zuerst: **Prozessoren sind eine funktionale Hot-Path-Pipeline.**
+Lesen Sie dies zuerst: **Prozessoren bilden eine funktionale Pipeline auf dem Hot Path.**
 Jeder registrierte `ILogProcessor` läuft bei jeder Log-Zeile – über
 Pinos `logMethod`-Hook, der sowohl vom Root-Logger **als auch** von
-allen Child-Loggern geerbt wird. Jeder Prozessor **transformiert** entweder
-den Datensatz (gibt das geänderte Objekt zurück) oder **verwirft** das Log
-vollständig (gibt `null`/`undefined` zurück). Für Redaction (Schwärzung) gibt
-es zwei funktionierende Wege: Pinos native Option `redact` (empfohlen für
-einfache Pfadschwärzung) und ein `RedactionProcessor` (für beliebige
-Transformations- oder Verwerfungslogik).
+allen Child-Loggern geerbt wird. Jeder Prozessor **transformiert**
+entweder den Datensatz (gibt das geänderte Objekt zurück) oder
+**verwirft** das Log vollständig (gibt `null`/`undefined` zurück). Für
+die Schwärzung gibt es zwei funktionierende Wege: Pinos native Option
+`redact` (empfohlen für einfache Pfad-Schwärzung) und einen
+`RedactionProcessor` (für beliebige Transformations-/Verwerfungslogik).
 
-## Funktionsweise der Pipeline {#how-the-pipeline-runs}
+## Wie die Pipeline ausgeführt wird {#how-the-pipeline-runs}
 
 `LoggerService` installiert die Pipeline als Pinos `logMethod`-Hook, wenn
 er den Root-Logger erstellt
 (der `logMethod`-Hook in `LoggerService.initialize`,
-`packages/titan/src/modules/logger/logger.service.ts`). Da
-der Hook auf dem Root-Logger liegt, **erbt ihn jeder Child-Logger** –
-Prozessoren greifen überall, nicht nur auf dem Root-Logger.
+`packages/titan/src/modules/logger/logger.service.ts`). Da der Hook
+auf dem Root-Logger sitzt, **erbt ihn jeder Child-Logger** –
+Prozessoren greifen überall, nicht nur beim Root-Logger.
 
-Für jeden Log-Aufruf erstellt der Service den Datensatz, den die
-Prozessoren erhalten, führt jeden Prozessor der Reihe nach aus und
-verwirft das Log anschließend entweder oder leitet die (gegebenenfalls
-transformierten) Felder an Pino weiter
-(`LoggerService.runProcessors`). Die Struktur des Datensatzes ist:
+Für jeden Log-Aufruf erstellt der Service den Datensatz, den die Prozessoren
+sehen, führt jeden Prozessor der Reihe nach aus und verwirft dann entweder
+das Log oder leitet die (möglicherweise transformierten) Felder an Pino
+weiter (`LoggerService.runProcessors`). Die Struktur des Datensatzes ist:
 
 ```typescript
 {
@@ -49,20 +48,18 @@ transformierten) Felder an Pino weiter
 
 Nach der Pipeline werden `level`/`time`/`msg` vor dem Aufruf entfernt,
 da sie **von Pino verwaltet** werden – Pino gibt seine eigenen Werte erneut aus
-(in `runProcessors`). Ein `Error` auf oberster Ebene bleibt als
-Originalobjekt erhalten, sodass Pinos nativer Error-Serialisierer
-weiterhin greift (ebenfalls in `runProcessors`).
+(in `runProcessors`). Ein Top-Level-`Error` bleibt als Originalobjekt
+erhalten, sodass Pinos nativer Error-Serialisierer weiterhin greift
+(ebenfalls in `runProcessors`).
 
 **Fast Path.** Wenn keine Prozessoren registriert sind, besteht der Hook
-lediglich aus einer Längenprüfung und einem Passthrough (der frühe Return
-`processors.length === 0` im Hook), sodass im Normalfall nur Pinos nativer
-Overhead anfällt – ohne zusätzliche Kosten.
+lediglich aus einer Längenprüfung und einem Durchreichen (der frühe Rücksprung `processors.length === 0` im Hook), sodass der
+Regelfall den nativen Overhead von Pino beibehält – ohne zusätzliche Kosten.
 
 **Dynamische Registrierung.** Die Prozessorliste wird **bei jedem Log
-per Referenz** ausgelesen, sodass `LoggerService.addProcessor()` nach der
-Initialisierung bereits bei der nächsten Log-Zeile wirksam wird
-(`LoggerService.addProcessor`, wobei die Liste innerhalb von `runProcessors`
-ausgewertet wird). Sie können Prozessoren auch beim Start über
+per Referenz** gelesen, sodass `LoggerService.addProcessor()` nach der
+Initialisierung bei der nächsten Log-Zeile wirksam wird (`LoggerService.addProcessor`, wobei die Liste in
+`runProcessors` verarbeitet wird). Sie können Prozessoren auch beim Start über
 `LoggerModule.forRoot({ processors })` registrieren.
 
 ```typescript
@@ -87,7 +84,7 @@ const DropHealthChecks: ILogProcessor = {
 LoggerModule.forRoot({ processors: [RegionProcessor, DropHealthChecks] });
 ```
 
-## Das Interface `ILogProcessor` {#the-ilogprocessor-interface}
+## Die Schnittstelle `ILogProcessor` {#the-ilogprocessor-interface}
 
 ```typescript
 interface ILogProcessor {
@@ -95,31 +92,29 @@ interface ILogProcessor {
 }
 ```
 
-Ein Prozessor ist eine einzelne Methode `process(log)`, die ein
+Ein Prozessor ist eine einzelne `process(log)`-Methode, die ein
 transformiertes Log-Objekt zurückgibt oder `null`/`undefined`, um den
-Datensatz zu verwerfen (das Interface `ILogProcessor` in `logger.types.ts`).
-Prozessoren laufen in der Reihenfolge ihrer Registrierung; der erste, der
-`null`/`undefined` zurückgibt, bricht die weitere Verarbeitung ab und
+Datensatz zu verwerfen (die Schnittstelle `ILogProcessor` in `logger.types.ts`). Prozessoren laufen in Registrierungsreihenfolge; der
+erste, der `null`/`undefined` zurückgibt, bricht die weitere Verarbeitung ab und
 gibt nichts aus (`runProcessors`).
 
-## Redaction (Schwärzung) {#redaction}
+## Schwärzung (Redaction) {#redaction}
 
-Für Redaction gibt es zwei funktionierende Wege – wählen Sie je nach Bedarf:
+Für die Schwärzung gibt es zwei funktionierende Wege – wählen Sie je nach Bedarf:
 
-- **`redact`-Option (empfohlen für einfache Pfadschwärzung).** Pinos
-  eigene Redaction-Funktion, konfiguriert über die Moduloption, läuft
-  während Pinos Serialisierung auf dem Hot Path. Sie ist Pino-optimiert
-  und unterstützt `*`-Wildcards sowie Bracket-Notation. Siehe unten.
-- **Ein Prozessor (für beliebige Transformations-/Verwerfungslogik).**
-  Nutzen Sie die `ILogProcessor`-Pipeline, wenn Sie bedingte Schwärzung,
-  feldübergreifende Logik, berechnete Werte oder das Verwerfen von Logs
-  benötigen. Der mitgelieferte `RedactionProcessor` (unten) deckt den
-  einfachen Anwendungsfall ab.
+- **`redact`-Option (empfohlen für einfache Pfad-Schwärzung).** Pinos
+  eigene Schwärzung, konfiguriert über die Modul-Option, läuft innerhalb
+  von Pinos Serialisierung auf dem Hot Path. Sie ist für Pino optimiert und unterstützt
+  `*`-Wildcards sowie Bracket-Notation. Siehe unten.
+- **Ein Prozessor (für beliebige Transformations-/Verwerfungslogik).** Nutzen Sie die
+  `ILogProcessor`-Pipeline, wenn Sie bedingte Schwärzung,
+  feldübergreifende Logik, berechnete Werte oder das Verwerfen von Logs benötigen. Der mitgelieferte
+  `RedactionProcessor` (unten) deckt den einfachen Fall ab.
 
 ### `redact` (Pino-nativ) {#redact-pino-native}
 
-Setzen Sie die Moduloption `redact`. `LoggerService` leitet sie beim
-Erstellen des Root-Loggers direkt an Pino weiter (`redact` in `LoggerService.initialize`):
+Setzen Sie die Modul-Option `redact`. `LoggerService` reicht sie direkt an
+Pino weiter, wenn der Root-Logger erstellt wird (`redact` in `LoggerService.initialize`):
 
 ```typescript
 LoggerModule.forRoot({
@@ -127,35 +122,34 @@ LoggerModule.forRoot({
 })
 ```
 
-Dabei handelt es sich um Pinos eigene Redaction-Funktion, daher gilt:
+Dies ist Pinos eigene Schwärzung, daher gilt:
 
 - Sie verwendet die **Pino-Pfadsyntax**, einschließlich `*`-Wildcards und
   Bracket-Notation (`headers["x-api-key"]`).
-- Passende Werte werden standardmäßig durch `[Redacted]` ersetzt; Pino
-  unterstützt über die Objektform (`{ paths, censor, remove }`) auch
-  benutzerdefinierte Ersatzwerte oder das vollständige Entfernen von Keys.
-- Sie läuft innerhalb von Pinos Serialisierung direkt auf dem eigentlichen
-  Hot Path für jede Log-Zeile – einschließlich Child-Loggern.
+- Gefundene Werte werden standardmäßig durch `[Redacted]` ersetzt. In
+  `ILoggerModuleOptions` ist `redact` als `string[]` typisiert – verwenden Sie einen eigenen
+  `ILogProcessor`, wenn Sie benutzerdefinierte Zensur oder das Entfernen von Schlüsseln benötigen (die Übergabe von Pinos
+  Objektform `{ paths, censor, remove }` erfordert einen expliziten Type-Cast).
+- Sie läuft innerhalb von Pinos Serialisierung, direkt auf dem Hot Path, für
+  jede Log-Zeile – einschließlich Child-Loggern.
 
-Sie können die Liste auch über `ConfigService` unter dem Key
+Sie können die Liste auch über `ConfigService` unter dem Schlüssel
 `logger.redact` bereitstellen, den `LoggerService` beim Start ausliest
-(in `LoggerService.getConfiguration`). **Legen Sie die Liste pro App fest** –
-Titan schwärzt standardmäßig nichts (`redact: config.redact || []` in
+(in `LoggerService.getConfiguration`). **Legen Sie die Liste pro App fest** – Titan schwärzt
+standardmäßig nichts (`redact: config.redact || []` in
 `LoggerService.initialize`), da projektspezifisch ist, was als sensibel gilt.
 
-> **Redaction ist Defense-in-Depth, keine primäre Sicherheitskontrolle.**
-> Sie fängt ein Feld ab, das versehentlich durchrutscht; sie ist kein
-> Freifahrtschein zum Loggen von Secrets. Geben Sie Zugangsdaten gar nicht
-> erst in einen Log-Aufruf.
+> **Schwärzung ist Defense-in-Depth, keine primäre Schutzmaßnahme.** Sie fängt
+> ein Feld ab, das versehentlich durchrutscht; sie ist kein Freifahrtschein, Geheimnisse zu loggen.
+> Geben Sie Zugangsdaten gar nicht erst in einen Log-Aufruf.
 
 ### `RedactionProcessor` {#redactionprocessor}
 
 `RedactionProcessor` wird exportiert und implementiert `ILogProcessor`. Sein
-Konstruktor erwartet ein **positionales** `string[]` mit durch Punkte
-getrennten Pfaden (kein Optionsobjekt), und `process()` durchläuft jeden
-Pfad und ersetzt den gefundenen Endwert durch den Literal-String `'[REDACTED]'`.
-Pfade bestehen ausschließlich aus literalen Punkt-Segmenten – **keine
-`*`-Wildcard-Unterstützung** in dieser Klasse
+Konstruktor erwartet ein **positionelles** `string[]` aus punktgetrennten Pfaden (kein
+Options-Objekt), und `process()` durchläuft jeden Pfad und ersetzt den
+gefundenen Endwert durch den literalen String `'[REDACTED]'`. Pfade bestehen nur aus literalen
+punktgetrennten Segmenten – **keine `*`-Wildcard-Unterstützung** in dieser Klasse
 (Quelle: `RedactionProcessor` in `logger.module.ts`):
 
 ```typescript
@@ -168,46 +162,41 @@ p.process({ password: 'hunter2' }); // → { password: '[REDACTED]' }
 LoggerModule.forRoot({ processors: [p] });
 ```
 
-Über `forRoot({ processors })` registriert, schwärzt er Ihre Logs
-**tatsächlich** – er läuft wie jeder Prozessor auf dem Hot Path.
-Bevorzugen Sie Pinos `redact`-Option für reine Pfadschwärzung (sie ist
-Pino-optimiert und unterstützt Wildcards sowie benutzerdefiniertes `censor`);
-greifen Sie zum Prozessor, wenn Sie die erweiterten Möglichkeiten der
-Prozessor-Pipeline benötigen (bedingte Logik, Verwerfen).
+Über `forRoot({ processors })` registriert, schwärzt er Ihre Logs **tatsächlich** –
+er läuft wie jeder Prozessor auf dem Hot Path. Bevorzugen Sie Pinos
+`redact`-Option für reine Pfad-Schwärzung (sie ist für Pino optimiert und unterstützt
+Wildcards / benutzerdefiniertes Zensieren); greifen Sie zum Prozessor, wenn Sie die
+zusätzlichen Möglichkeiten der Prozessor-Pipeline benötigen (bedingte Logik, Verwerfen).
 
-## Weitere Mechanismen zur Log-Anpassung {#other-shaping-mechanisms}
+## Weitere Mechanismen zur Log-Gestaltung {#other-shaping-mechanisms}
 
-- **Zur Anreicherung** jeder Zeile mit statischen Feldern können Sie
-  auch `base` (`forRoot({ base: { region, version } })`) oder `setContext(...)`
-  verwenden; beides fließt in Pinos Bindings ein – mit weniger Aufwand als
-  ein Prozessor, wenn das Feld konstant ist.
-- **Um Context pro Request hinzuzufügen** (Trace-ID, User-ID), binden Sie
-  einen **Child-Logger** – siehe [Child-Logger](./child-loggers.md). Dies
-  ist der idiomatische Weg, um bereichsspezifische Felder anzuhängen.
-- **Um nach Level zu filtern**, setzen Sie das Level (`forRoot({ level })`
-  oder `setLevel`); Pino verwirft Einträge unterhalb des Schwellenwerts
-  noch vor der Serialisierung – günstiger als ein verwerfender Prozessor
-  bei reiner Level-Filterung.
+- **Um jede Zeile mit statischen Feldern anzureichern**, können Sie auch `base`
+  (`forRoot({ base: { region, version } })`) oder `setContext(...)` verwenden;
+  beide fließen in Pinos Bindings ein – mit weniger Aufwand als ein
+  Prozessor, wenn das Feld konstant ist.
+- **Um pro Request Kontext hinzuzufügen** (Trace-ID, User-ID), binden Sie einen **Child-Logger** –
+  siehe [Child-Logger](./child-loggers.md). Dies ist der
+  idiomatische Weg, bereichsspezifische Felder anzuhängen.
+- **Um nach Log-Level zu filtern**, setzen Sie das Level (`forRoot({ level })` oder
+  `setLevel`); Pino verwirft Einträge unterhalb des Schwellenwerts noch vor der Serialisierung –
+  günstiger als ein verwerfender Prozessor für eine reine Level-Begrenzung.
 
-## Formatierte Ausgabe (Pretty Output) {#pretty-output}
+## Formatierte Ausgabe {#pretty-output}
 
-Menschenlesbare Dev-Ausgaben sind Aufgabe von Pino, nicht eines Prozessors.
-Weitere Informationen zur Pretty-Print-Verarbeitung des Moduls (über
-pino-pretty) und zur Auswahl zwischen JSON und formatierter Ausgabe finden
-Sie in der [Logging-Übersicht](./overview.md).
+Menschenlesbare Entwicklungsausgaben sind Aufgabe von Pino, nicht eines Prozessors. Siehe
+[Logging-Übersicht](./overview.md) für das Pretty-Print-Handling des Moduls
+(über pino-pretty) und wie zwischen JSON und formatierter Ausgabe gewählt wird.
 
 ## Anti-Patterns {#anti-patterns}
 
 - **Ein verwerfender Prozessor, wo eine Level-Begrenzung ausreicht.** Um ein
-  ganzes Level zu unterdrücken, setzen Sie `level` – Pino verwirft Einträge
-  unterhalb des Schwellenwerts bereits vor der Serialisierung, was
-  günstiger ist als die Ausführung eines Prozessors, der `null` zurückgibt.
-- **Aufwendige Arbeit in `process()`.** Die Methode läuft bei jeder
-  Log-Zeile (nach dem Level-Filter). Halten Sie sie schlank; lagern Sie
-  teure Weiterleitungen in einen [Transport](./transports.md) aus, der
-  außerhalb des Hot Path läuft.
-- **Redaction als einziger Datenschutz-Schutz.** Sie dient als
-  Defense-in-Depth. Loggen Sie Secrets erst gar nicht.
+  ganzes Level zu unterdrücken, setzen Sie `level` – Pino verwirft Einträge unterhalb des Schwellenwerts vor
+  der Serialisierung, was günstiger ist, als einen Prozessor auszuführen, der `null` zurückgibt.
+- **Aufwendige Arbeit in `process()`.** Die Methode läuft bei jeder Log-Zeile (nach dem
+  Level-Filter). Halten Sie sie schlank; lagern Sie teuren Versand in einen
+  [Transport](./transports.md) aus, der außerhalb des Hot Paths läuft.
+- **Schwärzung als einziger Datenschutz-Mechanismus.** Sie dient als Defense-in-Depth.
+  Loggen Sie Geheimnisse gar nicht erst.
 - **Ein Prozessor für ein konstantes Feld.** Ein statischer Wert gehört in
-  `base` oder `setContext`; ein bereichsspezifischer Wert gehört in einen
-  Child-Logger, nicht in eine globale Transformation.
+  `base` oder `setContext`; ein bereichsspezifischer Wert gehört in einen Child-Logger,
+  nicht in eine globale Transformation.

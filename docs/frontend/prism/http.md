@@ -79,8 +79,10 @@ try {
 `HttpError` is a TypeScript interface rather than a runtime class (narrow caught
 values with `err instanceof Error && err.name === 'HttpError'`), exposing
 optional `status`, `statusText`, `data`, `headers`, `cancelled` and `timeout`
-fields, plus the request `config`. Both `signal` and `timeout` remain active
-while reading the response body and during retry backoff waits. A network failure may have no HTTP status.
+fields, plus the request `config`. `timeout` applies per attempt (covering
+`fetch` and response body reading, and cleared before retry backoff waits),
+while `signal` remains active across response body reading and retry backoff
+waits. A network failure may have no HTTP status.
 Narrow the caught value before reading those properties.
 
 ## Interceptors and retries {#interceptors-and-retries}

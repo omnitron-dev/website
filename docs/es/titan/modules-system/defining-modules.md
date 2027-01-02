@@ -6,7 +6,7 @@ title: "Definición de módulos"
 description: "La unidad de composición en Titan: qué es un módulo, cómo se compone y cómo diseñarlo bien."
 locale: "es"
 canonicalId: "titan/modules-system/defining-modules"
-canonicalSha256: "3d04a36975e5d779"
+canonicalSha256: "b2c522c391b4f57d"
 ---
 
 # Definición de módulos {#defining-modules}
@@ -15,7 +15,7 @@ Un módulo es la unidad de composición en Titan. Es una clase con un
 decorador `@Module` que declara tres conjuntos:
 
 - **`providers`** — lo que este módulo *aporta* al contenedor.
-- **`imports`** — lo que este módulo *necesita* de otros módulos.
+- **`imports`** — aquello de otros módulos de lo que este módulo *depende*.
 - **`exports`** — lo que este módulo *expone* a quienes lo importan.
 
 ```typescript
@@ -33,13 +33,13 @@ Esa es toda la superficie de la mayoría de los módulos.
 
 Un proveedor es visible para:
 
-1. **Otros proveedores del mismo módulo** — siempre.
+1. **Otros proveedores en el mismo módulo** — siempre.
 2. **Proveedores en módulos que importan este módulo** — solo si el
-   proveedor figura en `exports`.
+   proveedor aparece en `exports`.
 
 Un proveedor que está en `providers` pero no en `exports` es **privado del módulo**.
-Los servicios de este módulo pueden inyectarlo, pero otro módulo que
-importe este no puede verlo.
+Puede ser inyectado por servicios de este mismo módulo, pero otro
+módulo que importe este no podrá verlo.
 
 ```typescript
 @Module({
@@ -53,16 +53,16 @@ importe este no puede verlo.
 export class UsersModule {}
 ```
 
-Esta es la misma regla de encapsulación que ofrecen los módulos en
-cualquier sistema modular. Úsala. Un módulo que lo exporta todo es más
-difícil de refactorizar que uno que exporta únicamente su superficie pública.
+Esta es la misma regla de encapsulación que te ofrecen los módulos en cualquier
+sistema modular. Úsala. Un módulo que lo exporta todo es más difícil de refactorizar
+que uno que exporta únicamente su superficie pública.
 
 ## La regla de composición {#the-composition-rule}
 
-`imports` es transitivo en una dirección: si `A` importa `B`, entonces `A`
-puede usar las exportaciones de `B`. **No** es transitivo a través de
-niveles intermedios: si `A` importa `B` y `B` importa `C`, `A` no ve
-automáticamente las exportaciones de `C`, a menos que `B` las reexporte.
+`imports` es transitivo en una sola dirección: si `A` importa `B`, entonces `A`
+puede usar lo que `B` exporta. **No** es transitivo entre niveles: si `A`
+importa `B` y `B` importa `C`, entonces `A` no ve automáticamente
+lo que `C` exporta, a menos que `B` lo reexporte.
 
 ```typescript
 @Module({
@@ -72,9 +72,8 @@ automáticamente las exportaciones de `C`, a menos que `B` las reexporte.
 export class MyModule {}
 ```
 
-Reexporta cuando quieras *empaquetar* una dependencia dentro de tu
-contrato público. De lo contrario, quienes importan deben importar
-directamente lo que necesiten.
+Reexporta cuando quieras *empaquetar* una dependencia dentro de tu contrato
+público. De lo contrario, los importadores deben importar directamente lo que necesiten.
 
 ## Un ejemplo completo {#a-complete-example}
 
@@ -99,7 +98,7 @@ class UsersService {
 
   @Public()
   async findById(id: string) {
-    this.logger.info('findById', { id });
+    this.logger.info({ id }, 'findById');
     return this.repo.findById(id);
   }
 }
@@ -114,9 +113,9 @@ export class UsersModule {}
 
 Lee la estructura de arriba abajo:
 
-- `UsersRepository` es privado del módulo. Contiene un `ConfigService`
-  inyectado (visible porque importamos `ConfigModule`).
-- `UsersService` se exporta. Depende de `UsersRepository` (del mismo
+- `UsersRepository` es privado del módulo. Tiene inyectado un
+  `ConfigService` (visible porque importamos `ConfigModule`).
+- `UsersService` está exportado. Depende de `UsersRepository` (mismo
   módulo) y de `LoggerService` (importado).
 - `UsersModule` exporta `UsersService` para que otros módulos que importen
   `UsersModule` puedan inyectarlo.
@@ -127,14 +126,16 @@ Hay un módulo especial: el que pasas a `Application.create`. Es la
 **raíz**. Los `imports` transitivos del módulo raíz conforman todo el
 contenedor.
 
-Un módulo raíz normalmente no tiene proveedores propios; simplemente
-compone los demás:
+Un módulo raíz normalmente no tiene proveedores propios; simplemente compone
+a los demás:
 
 ```typescript
 @Module({
   imports: [
-    AuthModule.forRoot({ jwt: { secret: env.JWT_SECRET } }),
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),
+    AuthModule.forRoot({ jwtSecret: env.JWT_SECRET }),
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),
     UsersModule,
     OrdersModule,
     PaymentsModule,
@@ -146,72 +147,72 @@ const app = await Application.create(AppModule);
 ```
 
 Esta es una convención sólida. Significa que el módulo raíz es el
-«manifiesto» de tu aplicación: abre `AppModule` y verás de qué está
-hecha la aplicación.
+«manifiesto» de tu aplicación: abre `AppModule` y verás de qué
+está hecha la aplicación.
 
-## Módulos estáticos frente a dinámicos {#static-vs-dynamic-modules}
+## Módulos estáticos vs. dinámicos {#static-vs-dynamic-modules}
 
 El ejemplo anterior es un **módulo estático**: tiene una estructura fija
-declarada en el momento de definir la clase. La mayoría de los módulos
-de tu base de código serán estáticos.
+declarada al momento de definir la clase. La mayoría de los módulos en tu código base serán
+estáticos.
 
 Un **módulo dinámico** se crea mediante un método estático `forRoot()` /
 `forFeature()` que devuelve un `DynamicModule`. Los módulos dinámicos
-reciben configuración:
+aceptan configuración:
 
 ```typescript
-DatabaseModule.forRoot({ url: env.DATABASE_URL, dialect: 'postgres' })
+DatabaseModule.forRoot({
+  connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+})
 ```
 
-Consulta [Módulos dinámicos](./dynamic-modules.md) para ver más detalles.
+Consulta [Módulos dinámicos](./dynamic-modules.md) para más detalles.
 
-## Identidad de los módulos {#module-identity}
+## Identidad del módulo {#module-identity}
 
-Los módulos se identifican por **referencia de clase**, no por nombre.
-Importar la misma clase de módulo dos veces no tiene efecto; el framework
-desduplica. Importar dos clases *diferentes* que exportan la misma
-clase de proveedor genera un conflicto: el contenedor lanzará un error
-claro en tiempo de registro.
+Los módulos se identifican por **referencia de clase**, no por nombre. Importar
+la misma clase de módulo dos veces no tiene efecto; el framework elimina duplicados.
+Importar dos clases *diferentes* que exportan la misma clase de proveedor
+es un conflicto: el contenedor lanzará una excepción en tiempo de registro
+con un error claro.
 
 Esto significa que no puedes tener dos `UsersModule` en la misma
 aplicación. Si quieres componer dos servicios no relacionados que ambos
-gestionan «users», dales nombres diferentes a los módulos.
+gestionan «usuarios», dales nombres diferentes a los módulos.
 
-## Diseñar bien {#designing-well}
+## Buen diseño {#designing-well}
 
-Algunas reglas prácticas que dan buenos resultados a medida que crece la
-base de código:
+Algunas reglas prácticas que dan buenos resultados a medida que crece el código base:
 
 ### Un módulo por contexto delimitado {#one-module-per-bounded-context}
 
-Agrupa los servicios según el concepto de dominio al que sirven, no por
-capa técnica. `UsersModule` contiene `UsersService`, `UsersRepository` y
-`UsersValidator`. **No** contiene `EmailService`, aunque el módulo de
-usuarios envíe correos de bienvenida; eso va en `NotificationsModule`, que
-`UsersModule` importa.
+Agrupa los servicios según el concepto de dominio al que sirven, no por la capa
+técnica. `UsersModule` contiene `UsersService`, `UsersRepository` y
+`UsersValidator`. **No** contiene `EmailService` incluso si el
+módulo de usuarios envía correos de bienvenida; eso va en `NotificationsModule`,
+el cual importa `UsersModule`.
 
-Un módulo que supera los 5–10 proveedores suele ser dos módulos
-disfrazados de uno. Divídelo.
+Un módulo que crece más allá de 5–10 proveedores suele ser en realidad dos módulos
+haciéndose pasar por uno. Divídelo.
 
 ### Mantén `exports` al mínimo {#keep-exports-minimal}
 
-Si un proveedor no necesita ser visible fuera del módulo, no lo exportes.
-Las superficies de exportación más pequeñas son más fáciles de refactorizar.
+Si un proveedor no necesita ser visible fuera del módulo, no lo
+exportes. Las superficies de exportación más pequeñas son más fáciles de refactorizar.
 
 ### Evita las importaciones circulares {#avoid-circular-imports}
 
-Si `A` importa `B` y `B` importa `A`, es necesario reestructurar ambos
-módulos. El framework detectará esto al arrancar y lanzará una excepción
-con una ruta de ciclo clara. Soluciones habituales:
+Si `A` importa `B` y `B` importa `A`, ambos módulos necesitan ser
+reestructurados. El framework detectará esto al arrancar y lanzará un error con una
+ruta de ciclo clara. Soluciones habituales:
 
-- Extraer un tercer módulo del que dependan tanto `A` como `B`.
-- Usar una interfaz compartida en un módulo separado que ambos implementen.
+- Extrae un tercer módulo del que dependan tanto `A` como `B`.
+- Usa una interfaz compartida en un módulo separado que ambos implementen.
 
 Consulta [Dependencias circulares](../di/circular-dependencies.md).
 
 ### Agrupa módulos de infraestructura relacionados con `forRoot` {#bundle-related-infra-modules-with-forroot}
 
-`AuthModule.forRoot({ jwt: { … } })` es mejor que pedirle a cada
-consumidor que conecte `JwtSigner` y `JwtVerifier` por su cuenta.
-Proporciona un punto de entrada de alto nivel que componga los proveedores
-de bajo nivel.
+`AuthModule.forRoot({ jwtSecret: env.JWT_SECRET })` es mejor que pedirle a cada
+llamador que conecte `JwtSigner` y `JwtVerifier` por su cuenta. Proporciona un
+punto de entrada de alto nivel que componga los proveedores de bajo nivel.

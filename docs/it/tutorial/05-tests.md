@@ -3,15 +3,15 @@ sidebar_position: 6
 id: "it/tutorial/tests"
 slug: "/it/docs/tutorial/tests"
 title: "5. Test"
-description: "Copertura unit, di modulo, di integrazione ed E2E per lo stack che hai costruito."
+description: "Copertura di test unitari, di modulo, di integrazione ed E2E per lo stack che hai costruito."
 locale: "it"
 canonicalId: "tutorial/tests"
-canonicalSha256: "ae965014f1aef82b"
+canonicalSha256: "e7324634906da57d"
 ---
 
 # Passaggio 5 — Test {#step-5-tests}
 
-Alla fine: l'applicazione dispone di test a ogni livello della
+Al termine: l'app dispone di test a ogni livello della
 [piramide dei test](../testing/index.md).
 
 ## Aggiungere Vitest {#add-vitest}
@@ -26,11 +26,12 @@ pnpm add -D vitest @testing-library/react @testing-library/user-event @testing-l
 cd ../..
 ```
 
-## Compilare i decoratori del backend {#compile-backend-decorators}
+## Compilare i decorator del backend {#compile-backend-decorators}
 
-La constructor injection di Titan richiede i metadati dei decoratori emessi in compilazione. Esegui
-i test del backend sull'output compilato da TypeScript anziché affidarti alla
-trasformazione TypeScript predefinita di Vitest.
+L'iniezione tramite costruttore di Titan richiede i metadati dei decorator
+emessi in compilazione. Esegui i test del backend sull'output compilato da
+TypeScript anziché affidarti alla trasformazione TypeScript predefinita di
+Vitest.
 
 `apps/api/tsconfig.test.json`:
 
@@ -53,8 +54,9 @@ export default defineConfig({
 
 Imposta lo script di test dell'API su
 `"test": "tsc6 -p tsconfig.test.json && vitest run"` e aggiungi `.test-build/`
-a `.gitignore`. Imposta `DATABASE_URL` su un database temporaneo prima di eseguire
-i test di repository o di integrazione; i test seguenti non eseguono il rollback delle proprie scritture.
+a `.gitignore`. Imposta `DATABASE_URL` su un database temporaneo prima di
+eseguire i test del repository o di integrazione; i test seguenti non eseguono
+il rollback delle proprie scritture.
 
 ## Test di integrazione del repository (api) {#repository-integration-test-api}
 
@@ -96,11 +98,12 @@ describe('UserRepo', () => {
 });
 ```
 
-`TestApplication` non ha una modalità transazionale propria: l'isolamento
-è responsabilità del repository. `@omnitron-dev/titan-database`
-mette a disposizione `withTransaction`, quindi avvolgi il corpo del test e lascia che esegua il rollback,
-oppure punta il test a uno schema da eliminare successivamente —
-`app.addCleanup(fn)` esegue il teardown in `close()`.
+`TestApplication` non dispone di una propria modalità transazionale:
+l'isolamento è responsabilità del repository. `@omnitron-dev/titan-database`
+mette a disposizione `runInTransaction` (e `runWithTransaction`), quindi
+racchiudi il corpo del test e lascia che esegua il rollback, oppure punta il
+test a uno schema da eliminare successivamente — `app.addCleanup(fn)` esegue
+la pulizia in `close()`.
 
 ## Test del servizio con mock {#service-test-with-mocks}
 
@@ -137,8 +140,9 @@ Test di DI puro — nessun DB reale, nessuna Application reale.
 ## Test di integrazione (API reale su rete) {#integration-test-real-api-over-the-wire}
 
 Questo esempio esercita il servizio pubblico del passaggio 2. Dopo aver aggiunto
-l'autenticazione nel passaggio 3, accedi con un account di test inizializzato tramite seed e allega
-il relativo token prima di effettuare chiamate protette. Usa un database di test temporaneo.
+l'autenticazione nel passaggio 3, effettua l'accesso con un account di test
+precaricato e allega il relativo token prima di effettuare chiamate protette.
+Usa un database di test temporaneo.
 
 `apps/api/test/users.integration.test.ts`:
 
@@ -193,8 +197,8 @@ describe('users service end-to-end', () => {
 });
 ```
 
-Formato di rete reale, serializzazione reale, round-trip reale degli errori.
-Intercetta una classe di bug che i test unitari non rilevano.
+Formato di trasmissione reale, serializzazione reale, round-trip reale degli
+errori. Intercetta una classe di bug che i test unitari non rilevano.
 
 ## Test dei componenti frontend {#frontend-component-test}
 
@@ -305,7 +309,7 @@ test('signs in and sees users', async ({ page }) => {
 });
 ```
 
-Esecuzione:
+Esegui:
 
 ```bash
 pnpm exec playwright test
@@ -328,8 +332,9 @@ t.test('User type is structural', () => {
 });
 ```
 
-Viene eseguito su Node + Bun + Deno tramite l'adapter (abilita `globals: true` nella
-configurazione Vitest del pacchetto quando esegui `loadRuntimeAdapter()` con Vitest).
+Viene eseguito su Node + Bun + Deno tramite l'adapter (abilita `globals: true`
+nella configurazione Vitest del pacchetto quando esegui
+`loadRuntimeAdapter()` sotto Vitest).
 
 ## Workflow CI {#ci-workflow}
 
@@ -378,10 +383,10 @@ jobs:
 
 | Livello | Cosa | Velocità |
 | ------- | ---- | -------- |
-| Unit | `UsersService.findById` con repository mockato | ms |
+| Unit | `UsersService.findById` con repo simulato (mock) | ms |
 | Repository | `UserRepo` con un database temporaneo | decine di ms |
 | Integrazione | App completa + client Netron | centinaia di ms |
-| Componente | `<UsersPage>` con servizi mockati | decine di ms |
+| Componenti | `<UsersPage>` con servizi simulati (mock) | decine di ms |
 | E2E | Browser reale → API reale | secondi |
 
 Esegui la suite:
@@ -403,7 +408,7 @@ git commit -m "step 5: tests across the pyramid"
 
 | Sintomo | Soluzione |
 | ------- | --------- |
-| `cannot find module '@my-platform/api-contracts'` nei test | Verifica che `pnpm install` sia stato eseguito dopo l'aggiunta della dipendenza workspace |
+| `cannot find module '@my-platform/api-contracts'` nei test | Verifica che `pnpm install` sia stato eseguito dopo l'aggiunta della dipendenza del workspace |
 | Vitest si blocca | Attendi la disconnessione del client e la chiusura dell'applicazione; rilascia eventuali connessioni al database create dal test |
-| Playwright non riesce ad avviare i server | Verifica che `webServer.url` corrisponda alla configurazione effettiva |
-| Avvisi `act()` nei test React | Usa `findBy*` (asincrono) invece di `getBy*` (sincrono) |
+| Playwright non riesce ad avviare i server | Verifica che `webServer.url` corrisponda all'URL effettivo |
+| Avvisi `act()` nei test React | Usa `findBy*` (asincrono) al posto di `getBy*` (sincrono) |

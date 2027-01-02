@@ -116,16 +116,18 @@ LoggerModule.forRoot({
 })
 ```
 
-Per-context level overrides through child loggers (`child` accepts
-an options bag that includes `level` on pino).
+Per-context level overrides through child loggers — `ILogger.child(bindings)`
+takes a single bindings object, then call `child.setLevel('debug')` on the
+returned child logger.
 
 ## Output format (JSON, or pretty in dev) {#output-format-json-or-pretty-in-dev}
 
 By default the logger writes **structured JSON**, one record per line —
 what log shippers (Loki, ELK, Datadog) expect. Keep this in production.
 
-For human-friendly local output, set `prettyPrint` (or the `pretty`
-alias, or the `logger.prettyPrint` ConfigService key). The logger then
+For human-friendly local output, set `prettyPrint: true` in
+`LoggerModule.forRoot(...)` (or the `logger.prettyPrint` / `logger.pretty`
+`ConfigService` keys). The logger then
 uses [`pino-pretty`](https://github.com/pinojs/pino-pretty) — a declared
 dependency — as its stdout destination, producing colorised,
 human-readable lines. pino-pretty writes to fd 1 directly:

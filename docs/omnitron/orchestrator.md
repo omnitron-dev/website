@@ -79,16 +79,14 @@ orchestrator. It carries:
 
 ```typescript
 class AppHandle {
-  readonly entry:      IEcosystemAppEntry;
+  get entry():         IEcosystemAppEntry; // updated via redefine()
   readonly mode:       'classic' | 'bootstrap';
-  get name():          string;        // entry.name
+  get name():          string;             // entry.name
   // Classic mode only — raw ChildProcess
   childProcess:        ChildProcess | null;
   // Bootstrap mode — PM ProcessSupervisor + per-process workers
   supervisor:          ProcessSupervisor | null;
-  // Timer for classic-mode crash restart backoff (cleared on explicit stop)
-  crashRestartTimer:   ReturnType<typeof setTimeout> | null;
-  // Restart accounting
+  // Restart accounting (classic crash-restart cooldown timers live on OrchestratorService.coolDownTimers)
   restarts:            number;
   // Persisted to the daemon state store
   status: 'stopped' | 'starting' | 'online' | 'stopping' | 'errored' | 'crashed';
@@ -174,17 +172,12 @@ not only through the physical checkout. Verify an initial launch, a shared-libra
 edit that triggers a watched rebuild, and a fresh manual restart after disabling
 watch. This checks the same compilation policy used by the resident owner.
 
-> This module is `@deprecated` — superseded by `BuildService`,
-> which pre-bundles every entry point. It is retained for the
-> bootstrap-loader fallback and classic-launcher compatibility.
-
 | Behaviour                          | When                                          |
 | ---------------------------------- | --------------------------------------------- |
-| Fresh compile                      | Cold start; cache miss (by source mtime)      |
-| Cached output reused               | Source `mtime` unchanged since last compile   |
+| Fresh compile                      | Every `compileBootstrap` call (no mtime cache or reuse across launches) |
 | Compile errors                     | Thrown — surfaced to the caller               |
-| Source maps                        | Not emitted (`sourcemap: false`)              |
-| Output location                    | Next to the source as `<name>.omnitron-compiled.mjs` (gitignored), unlinked after import in the daemon path — no global cache dir |
+| Source maps                        | External (`sourcemap: 'external'`) when `onInputs` is supplied; otherwise `false` |
+| Output location                    | Next to the source as an exclusive `0o600` dotfile `.${name}.<uuid>.omnitron-compiled.mjs` (gitignored), unlinked on release / process exit — no global cache dir |
 
 ## Dependency resolver — `dependency-resolver.ts` {#dependency-resolver--dependency-resolverts}
 
@@ -265,8 +258,7 @@ esbuild with a `tsx` fallback) and waits for readiness. Manages:
 
 - stdio piping for log collection.
 - Signal forwarding (`SIGTERM` → child).
-- Crash detection via exit-code observation and cleanup of owned temporary compiled entry points on child exit (ignored by the file watcher).
-- Per-app crash-restart backoff timer.
+- Crash detection via exit-code observation and cleanup of owned temporary compiled entry points on child exit (ignored by the file watcher; classic crash-restart cooldown backoff timers are managed by `OrchestratorService.coolDownTimers`).
 
 ## Module-worker entrypoint — `module-worker-process.ts` {#module-worker-entrypoint--module-worker-processts}
 

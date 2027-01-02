@@ -6,14 +6,14 @@ title: "Devre Kesici"
 description: "Hata veren bir bağımlılığı çağırmayı durdurun. Soğumasını bekleyin. Kademeli olarak devam edin."
 locale: "tr"
 canonicalId: "titan/resilience/circuit-breaker"
-canonicalSha256: "9084f4a78415b111"
+canonicalSha256: "10a197e230f2a300"
 ---
 
 # Devre Kesici {#circuit-breaker}
 
-`CircuitBreaker`, `@omnitron-dev/titan/utils` paketinden gelen bir sınıftır.
+`CircuitBreaker`, `@omnitron-dev/titan/utils` paketinden bir sınıftır.
 `@CircuitBreaker` dekoratörü yoktur — sınıfı örnekleyin ve korumak
-istediğiniz işlemin etrafında `.execute()` kullanın.
+istediğiniz işi `.execute()` ile sarmalayın.
 
 ## Durumlar {#states}
 
@@ -25,11 +25,11 @@ enum CircuitState {
 }
 ```
 
-| Durum        | Davranış                                                             |
-| ------------ | -------------------------------------------------------------------- |
-| **Closed**   | Çağrılar geçer. Hatalar eşik değerine doğru sayılır.                 |
-| **Open**     | Çağrılar anında başarısız olur. Arka uca istek gitmez.               |
-| **HalfOpen** | Tek bir yoklama çağrısı geçer. Başarı → Closed. Başarısızlık → Open. |
+| Durum        | Davranış                                                            |
+| ------------ | ------------------------------------------------------------------- |
+| **Closed**   | Çağrılar geçer. Hatalar eşik değerine doğru sayılır.                |
+| **Open**     | Çağrılar anında başarısız olur. Arka uç çağrılmaz.                  |
+| **HalfOpen** | Tek bir yoklama çağrısı geçer. Başarı → Closed. Hata → Open.        |
 
 Geçişler:
 
@@ -64,26 +64,24 @@ try {
 ```
 
 Tam `CircuitBreakerConfig` yapısı `utils/resilience.ts` dosyasında
-yer alır. Yaygın ayarlar (kesin liste için kaynak koda başvurun):
+yer alır. Yaygın ayarlar (kesin liste için kaynak koda bakın):
 
 - `name` — hata mesajlarına dahil edilen isteğe bağlı tanımlayıcı.
-- `failureThreshold` — devre açılmadan önceki ardışık hata sayısı (varsayılan
-  `5`; tek bir başarılı sonuç bile `failureCount` değerini `0` olarak sıfırlar).
-- `resetTimeout` — `Open` durumundan `HalfOpen` durumuna geçmeden
-  önce beklenecek milisaniye (ms) süresi (varsayılan `30000`).
-- `successThreshold` — `Closed` durumuna dönmeden önce `HalfOpen`
-  durumunda gerçekleşmesi gereken başarılı yoklama sayısı (varsayılan `1`).
-  `HalfOpen` durumunda aynı anda yalnızca bir yoklama çalıştırılır;
-  eşzamanlı çağıranlar hızlıca reddedilir (`'... is testing recovery'`).
-- `volumeThreshold` — kayan penceredeki minimum toplam çağrı sayısı
-  (varsayılan `10`), hata sayıları değerlendirilmeden önce kontrol edilir —
-  ayarlanmadan bırakılırsa 5 hatanın devreyi açabilmesi için en az 10 çağrı gerekir.
-- `slidingWindowSize` — kayan çağrı penceresinin boyutu (varsayılan `100`).
-- `failureRateThreshold` — mutlak bir sayı yerine, kayan pencere üzerindeki
-  hata *oranı* (0–100) bu değeri aştığında devre açılır.
-- `requestTimeout` — `execute()` içinde uygulanan isteğe bağlı çağrı başına
-  zaman aşımı süresi (ms) (çözümlendiğinde veya reddedildiğinde zamanlayıcısı
-  anında temizlenir).
+- `failureThreshold` — devre açılmadan önceki ardışık hata sayısı (varsayılan `5`; tek
+  bir başarı bile `failureCount` değerini `0`'a sıfırlar).
+- `resetTimeout` — `HalfOpen` durumuna geçmeden önce `Open` durumunda kalınacak ms süresi
+  (varsayılan `30000`).
+- `successThreshold` — `Closed` durumuna dönmeden önce `HalfOpen` durumunda
+  gereken başarılı yoklama sayısı (varsayılan `1`). `HalfOpen` durumunda aynı anda yalnızca bir yoklama
+  çalıştırılır; eşzamanlı çağrılar hızlı şekilde başarısız olur (`'... is testing recovery'`).
+- `volumeThreshold` — kayan penceredeki minimum toplam çağrı sayısı (varsayılan `10`),
+  hata sayıları değerlendirilmeden önce kontrol edilir — ayarlanmadan bırakıldığında
+  devrenin 5 hatayla açılabilmesi için en az 10 çağrı gerekir.
+- `slidingWindowSize` — kayan çağrı penceresi boyutu (varsayılan `100`).
+- `failureRateThreshold` — mutlak bir sayı yerine, kayan penceredeki
+  hata *oranı* (0–100) bu değeri aştığında devreyi açar.
+- `requestTimeout` — `execute()` içinde uygulanan isteğe bağlı çağrı başına zaman aşımı süresi (ms)
+  (son tarih zamanlayıcısı resolve veya reject olduğunda hemen temizlenir).
 
 ## Örnek başına durum {#per-instance-state}
 
@@ -109,14 +107,14 @@ class PaymentsService {
 ```
 
 `chargeStripe` içindeki bir hata *yalnızca* Stripe devresini açar;
-PayPal erişilebilir kalmaya devam eder.
+PayPal kullanılabilir kalır.
 
 ## Gözlemlenebilirlik {#observability}
 
-`CircuitBreaker`, `EventEmitter` sınıfından türetilmiştir. Yayınlanan
-olaylar `stateChange`, `success`, `failure`, `rejected` ve `reset`
-olaylarıdır — ayrı `open` / `close` / `halfOpen` olayları yoktur.
-`stateChange` olayını dinleyin ve yeni duruma göre dallanma yapın:
+`CircuitBreaker`, `EventEmitter` sınıfından türer. Yayılan olaylar
+`stateChange`, `success`, `failure`, `rejected` ve `reset` şeklindedir — ayrı
+`open` / `close` / `halfOpen` olayları yoktur. `stateChange` olayını
+izleyin ve yeni duruma göre dallanın:
 
 ```typescript
 breaker.on('stateChange', ({ previousState, newState }) => {
@@ -135,9 +133,9 @@ breaker.getState()             // CircuitState (state is private — use the get
 breaker.getMetrics()           // CircuitBreakerMetrics — total calls, failures, etc.
 ```
 
-Zorunlu geçiş kontrolleri ve manuel operatör geçersiz kılmaları için
-devre kesici ayrıca `isOpen()`, `recordSuccess()`, `recordFailure()`,
-`forceOpen()`, `forceClosed()` ve `reset()` metotlarını da sunar.
+Zorunlu geçiş kontrolü ve manuel operatör geçersiz kılmaları için devre kesici ayrıca
+`isOpen()`, `recordSuccess()`, `recordFailure()`, `forceOpen()`,
+`forceClosed()` ve `reset()` metotlarını sunar.
 
 ## Yeniden deneme ile birleştirme {#composing-with-retry}
 
@@ -151,20 +149,20 @@ await breaker.execute(() =>
 );
 ```
 
-Devre kesici dışarıda, yeniden deneme içeride olur. Devre açıkken yeniden
-denemeler çalışmaz — devre kesici, `retry()` çağrılmadan önce isteği reddeder.
+Devre kesici dışta, yeniden deneme içte. Devre açık olduğunda yeniden
+denemeler çalışmaz — devre kesici `retry()` çağrılmadan önce isteği reddeder.
 
-## Kaçınılması gereken yaklaşımlar {#anti-patterns}
+## Anti-kalıplar {#anti-patterns}
 
-- **Eşik değerinin çok düşük olması.** İlk hatada açılan bir devre kesici
-  sürekli açılıp kapanır. `failureThreshold` değerini `volumeThreshold`
+- **Eşiğin çok düşük olması.** İlk hatada açılan bir devre kesici
+  sürekli açılıp kapanır. `failureThreshold` ayarını `volumeThreshold`
   (veya pencere başına sayımlar) ile birlikte kullanın.
-- **`timeout` süresinin çok kısa olması.** Bağımlılık henüz toparlanmamıştır;
+- **`resetTimeout` süresinin çok kısa olması.** Bağımlılık henüz toparlanmamıştır;
   yoklama başarısız olur; devre yeniden açılır. Gerçek toparlanma saniyeler
   ile dakikalar arasında sürer.
-- **İlişkisiz bağımlılıklar için aynı devre kesiciyi kullanmak.** Bir servisteki
-  hata başka bir servisin devresini açar. Her bağımlılık için ayrı bir devre
-  kesici kullanın.
-- **Yedek plan (fallback) olmaması.** Her devre kesicinin "devre açıkken
-  ne yapacağız" planı olmalıdır. Önbelleğe alınmış bir değer mi? Varsayılan
-  değer mi? Kullanıcıya hata mı? Buna açıkça karar verin.
+- **İlişkisiz bağımlılıklar için aynı devre kesiciyi kullanmak.** Bir
+  servisteki hata başka bir servisin devresini açar. Bağımlılık başına
+  bir devre kesici kullanın.
+- **Geri dönüş (fallback) planının olmaması.** Her devre kesicinin "devre açık
+  olduğunda ne yapacağız" planı olmalıdır. Önbellekten değer mi? Varsayılan değer mi?
+  Kullanıcıya hata mı? Açıkça karar verin.

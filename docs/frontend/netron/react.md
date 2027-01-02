@@ -344,7 +344,7 @@ polling, `placeholderData`, `initialData`, `keepPreviousData`,
 ## `useMutation` — for writes {#usemutation--for-writes}
 
 Through the proxy (the `mutationFn` is supplied automatically;
-`mutate`'s argument is the method's argument):
+`mutate`'s argument is the method's arguments tuple `TArgs`):
 
 ```tsx
 function InviteForm() {
@@ -357,7 +357,7 @@ function InviteForm() {
   return (
     <form onSubmit={(e) => {
       e.preventDefault();
-      invite.mutate(new FormData(e.currentTarget).get('email') as string);
+      invite.mutate([new FormData(e.currentTarget).get('email') as string]);
     }}>
       <input name="email" />
       <Button disabled={invite.isLoading}>Invite</Button>
@@ -397,7 +397,7 @@ const cache  = client.getQueryCache();
 const key    = ['users', 'getUser', userId];
 
 const updateProfile = users.updateProfile.useMutation({
-  onMutate: async (newProfile) => {
+  onMutate: async ([newProfile]) => {
     client.cancelQueries({ queryKey: key });   // QueryFilters, not a bare key
     const previous = cache.get<User>(key);
     if (previous) cache.set(key, { ...previous, ...newProfile });
@@ -882,12 +882,14 @@ const client = createNetronClient({ url });
 client.hydrate(dehydratedState);               // a method call, not a config field
 ```
 
-Set `ssr: { enabled: true, dehydrateTimeout? }` on the client
-config for SSR mode. `useHydration()` exposes the hydration flag
-for components that must avoid a hydration mismatch on first
-render. `<NetronProvider>` also guards `dehydratedState` hydration against
-query-scope changes occurring between initial render and effect execution so
-stale SSR data is not applied after an auth or scope reset.
+`client.dehydrate()` and `client.hydrate(dehydratedState)` work directly without
+extra SSR flags (`ssr.enabled` is currently unused and `ssr.dehydrateTimeout` is
+not yet implemented). Pass `dehydratedState` to `<NetronProvider>` so
+`useHydration()` exposes the hydration flag for components that must avoid a
+hydration mismatch on first render. `<NetronProvider>` also guards
+`dehydratedState` hydration against query-scope changes occurring between
+initial render and effect execution so stale SSR data is not applied after an
+auth or scope reset.
 
 ## State management {#state-management}
 

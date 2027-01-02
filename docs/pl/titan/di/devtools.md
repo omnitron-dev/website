@@ -6,34 +6,34 @@ title: "Narzędzia deweloperskie"
 description: "Inspekcja kontenera w czasie wykonywania — graf zależności, wydajność, migawki stanu."
 locale: "pl"
 canonicalId: "titan/di/devtools"
-canonicalSha256: "f883838676f1eb8f"
+canonicalSha256: "b1704f496d94d44f"
 ---
 
 # Introspekcja kontenera {#container-introspection}
 
 > **Historia.** Eksperymentalny debugger `DevToolsServer` / `DevToolsPlugin`
-> (z własnym protokołem komunikacyjnym) znajdował się kiedyś w
+> (z własnym protokołem sieciowym) znajdował się kiedyś w
 > `src/nexus/devtools.ts`. Nie miał żadnych odbiorców i został **usunięty**
-> (NX-5); `NEXUS_FEATURES.DEVTOOLS` ma wartość `false`. Podścieżka
-> `@omnitron-dev/titan/nexus/devtools` nie istnieje. To, co przetrwało — i
-> co dokumentuje ta strona — to eksport grafu zależności oraz
-> system obserwatorów cyklu życia, oba udostępniane z głównego
+> (NX-5); `NEXUS_FEATURES.DEVTOOLS` ma wartość `false`. Nie istnieje
+> podścieżka `@omnitron-dev/titan/nexus/devtools`. To, co przetrwało —
+> i co opisuje ta strona — to eksport grafu zależności oraz system
+> obserwatorów cyklu życia, oba udostępniane z głównego
 > modułu zbiorczego `@omnitron-dev/titan/nexus`.
 
-Nadal możesz przeprowadzać introspekcję działającego kontenera: sprawdzać, którzy
-dostawcy są zarejestrowani, co od czego zależy, jak długo trwa rozwiązywanie
+Nadal możesz dokonywać introspekcji działającego kontenera: sprawdzać, jacy
+dostawcy są zarejestrowani, co od czego zależy, ile czasu trwa rozwiązywanie
 zależności oraz jak wygląda graf w pamięci.
 
-## Dwie rzeczy, które możesz sprawdzić {#two-things-you-can-inspect}
+## Dwie rzeczy, które możesz zbadać {#two-things-you-can-inspect}
 
-1. **Graf zależności** — `Container.exportGraph()` zwraca
-   graf dostawców i zależności, możliwy do wyrenderowania jako DOT, Mermaid lub JSON.
+1. **Graf zależności** — `Container.exportGraph()` zwraca graf
+   dostawców i zależności, możliwy do wyrenderowania jako DOT, Mermaid lub JSON.
 2. **Zdarzenia cyklu życia** — system obserwatorów udostępnia czasy
-   rozwiązywania zależności, zużycie pamięci oraz dziennik audytu.
+   rozwiązywania zależności, zużycie pamięci oraz ślad audytowy.
 
 ## Graf zależności — `Container.exportGraph()` {#the-dependency-graph--containerexportgraph}
 
-Kontener udostępnia metodę `exportGraph(options?)` bezpośrednio. Przechodzi ona
+Kontener bezpośrednio udostępnia metodę `exportGraph(options?)`. Przechodzi ona
 przez rejestracje kontenera i zwraca stabilny obiekt `DependencyGraph`
 (zdefiniowany w `src/nexus/dependency-graph.ts`):
 
@@ -65,20 +65,19 @@ formatery (`exportToDot` / `exportToMermaid` / `exportToJson`) są
 eksportowane z modułu zbiorczego nexus, dzięki czemu możesz wyrenderować graf za pomocą
 Graphviz, Mermaid lub przekazać JSON w dowolne miejsce.
 
-## Obserwatory {#observers}
+## Obserwatorzy {#observers}
 
-Narzędzia deweloperskie opierają się na systemie obserwacji cyklu życia Nexus. Trzy
-wbudowane obserwatory znajdują się w `nexus/lifecycle.ts`:
+Narzędzia DevTools bazują na systemie obserwacji cyklu życia Nexus. Trzech
+wbudowanych obserwatorów znajduje się w `nexus/lifecycle.ts`:
 
 | Obserwator              | Przeznaczenie                                        |
 | ----------------------- | ---------------------------------------------------- |
 | `AuditObserver`         | Audyt każdego zdarzenia cyklu życia dostawcy         |
-| `MemoryObserver`        | Śledzenie przyrostu pamięci na dostawcę              |
+| `MemoryObserver`        | Śledzenie przyrostu pamięci dla każdego dostawcy     |
 | `PerformanceObserver`   | Śledzenie czasu rozwiązywania zależności             |
 
-Podpinaj haki rozwiązywania bezpośrednio do działającej instancji `Container` za pomocą
-`container.on(event, hook)` / `container.off(event, hook)` (lub
-`container.addLifecycleHook(...)`):
+Podpinaj hooki rozwiązywania bezpośrednio do działającej instancji `Container` za pomocą
+`container.on(event, hook)` / `container.off(event, hook)`:
 
 ```typescript
 import {
@@ -95,40 +94,40 @@ container.on(LifecycleEvent.BeforeResolve, onBeforeResolve);
 container.off(LifecycleEvent.BeforeResolve, onBeforeResolve);
 ```
 
-> **`LifecycleManager` jest samodzielny:** Każda instancja `Container` posiada prywatny
-> `LifecycleManager` i nie udostępnia metod `getLifecycleManager()` ani
-> `addObserver()` w wersji `v0.4.48`. Utworzenie samodzielnego
+> **`LifecycleManager` działa samodzielnie:** Każdy `Container` posiada prywatny
+> `LifecycleManager` i w wersji `v0.4.48` nie udostępnia metod `getLifecycleManager()` ani
+> `addObserver()`. Utworzenie samodzielnego obiektu
 > `new LifecycleManager()` z `AuditObserver` / `MemoryObserver` /
 > `PerformanceObserver` **nie** spowoduje automatycznego odbierania zdarzeń z
-> istniejącego `Container`, chyba że przekażesz do niego zdarzenia z `container.on(...)`.
+> istniejącego obiektu `Container`, chyba że przekażesz do niego zdarzenia z `container.on(...)`.
 
 Zdarzenia rozwiązywania to `BeforeResolve` (`'resolve:before'`),
 `AfterResolve` (`'resolve:after'`) oraz `ResolveFailed`
-(`'resolve:failed'`) — zobacz pełną mapę `LifecycleEvent` w
-`src/nexus/lifecycle.ts`, aby poznać zdarzenia kontenera, instancji, modułu, pamięci podręcznej (cache),
-zakresu (scope) oraz middleware.
+(`'resolve:failed'`) — pełną mapę `LifecycleEvent` ze zdarzeniami kontenera,
+instancji, modułu, pamięci podręcznej, zakresu i middleware znajdziesz w
+`src/nexus/lifecycle.ts`.
 
-## Zalecenia produkcyjne {#production-guidance}
+## Wytyczne produkcyjne {#production-guidance}
 
-Włączaj obserwatory tylko wtedy, gdy:
+Włączaj obserwatorów wyłącznie wtedy, gdy:
 
-- Diagnozujesz konkretny problem (powolny rozruch, podejrzenie wycieku pamięci,
+- Diagnozujesz konkretny problem (powolne uruchamianie, podejrzenie wycieku pamięci,
   nieoczekiwane rozwiązywanie zależności).
-- Działasz w kontrolowanym środowisku z dodatkowym zapasem zasobów.
-- Na ograniczony czas, a następnie je wyłącz.
+- Działasz w kontrolowanym środowisku z zapasem zasobów.
+- Robisz to przez ograniczony czas, po czym ich wyłączasz.
 
-Obserwatory dodają narzut pracy przy każdym rozwiązywaniu zależności i przechowują dane zdarzeń, więc
-narzut wydajnościowy nie jest zerowy. Długo działające procesy produkcyjne z podpiętymi szczegółowymi
-obserwatorami będą powoli gromadzić dane w pamięci — podpinaj je na
-ograniczone okno czasowe, a potem odpinaj.
+Obserwatorzy dokładają narzut przy każdym rozwiązywaniu zależności i przechowują dane zdarzeń, więc
+ich koszt nie jest zerowy. Długo działające procesy produkcyjne z podpiętymi szczegółowymi
+obserwatorami będą powoli kumulować pamięć — podpinaj je na
+ograniczone okno czasowe, a następnie odpinaj.
 
 ## Antywzorce {#anti-patterns}
 
-- **Domyślne pozostawianie włączonych szczegółowych obserwatorów na produkcji.**
-  To narzędzie diagnostyczne, a nie wymóg czasu wykonywania.
-- **Wykorzystywanie danych z introspekcji do sterowania logiką w czasie wykonywania.** Graf
+- **Domyślne pozostawianie szczegółowych obserwatorów włączonych na produkcji.**
+  To narzędzie diagnostyczne, a nie element wymagany w czasie wykonywania.
+- **Wykorzystywanie danych introspekcji do podejmowania decyzji w czasie wykonywania.** Graf
   oraz dane obserwatorów służą *ludziom do diagnozowania*, a nie kodowi do odczytu.
-  Jeśli Twoja aplikacja musi znać swój własny graf DI w czasie wykonywania,
-  prawdopodobnie wymyśliłeś na nowo konfigurację w gorszej postaci.
+  Jeśli Twoja aplikacja musi znać własny graf DI w czasie wykonywania,
+  prawdopodobnie wymyśliła konfigurację na nowo w gorszej formie.
 
 → Powrót do [Przeglądu DI](./overview.md).

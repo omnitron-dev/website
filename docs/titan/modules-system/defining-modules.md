@@ -95,7 +95,7 @@ class UsersService {
 
   @Public()
   async findById(id: string) {
-    this.logger.info('findById', { id });
+    this.logger.info({ id }, 'findById');
     return this.repo.findById(id);
   }
 }
@@ -129,8 +129,10 @@ the others:
 ```typescript
 @Module({
   imports: [
-    AuthModule.forRoot({ jwt: { secret: env.JWT_SECRET } }),
-    DatabaseModule.forRoot({ url: env.DATABASE_URL }),
+    AuthModule.forRoot({ jwtSecret: env.JWT_SECRET }),
+    DatabaseModule.forRoot({
+      connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+    }),
     UsersModule,
     OrdersModule,
     PaymentsModule,
@@ -156,7 +158,9 @@ A **dynamic module** is created by a static `forRoot()` /
 take configuration:
 
 ```typescript
-DatabaseModule.forRoot({ url: env.DATABASE_URL, dialect: 'postgres' })
+DatabaseModule.forRoot({
+  connection: { dialect: 'postgres', connection: env.DATABASE_URL },
+})
 ```
 
 See [Dynamic Modules](./dynamic-modules.md) for details.
@@ -206,6 +210,6 @@ See [Circular Dependencies](../di/circular-dependencies.md).
 
 ### Bundle related infra modules with `forRoot` {#bundle-related-infra-modules-with-forroot}
 
-`AuthModule.forRoot({ jwt: { … } })` is better than asking every
+`AuthModule.forRoot({ jwtSecret: env.JWT_SECRET })` is better than asking every
 caller to wire `JwtSigner` and `JwtVerifier` themselves. Provide a
 high-level entry point that composes the low-level providers.

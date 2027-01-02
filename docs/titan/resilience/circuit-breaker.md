@@ -155,7 +155,7 @@ don't run — the breaker rejects before `retry()` is called.
 - **Threshold too low.** A breaker that opens on the first failure
   flaps constantly. Pair `failureThreshold` with `volumeThreshold`
   (or per-window counts).
-- **`timeout` too short.** The dependency hasn't recovered; the
+- **`resetTimeout` too short.** The dependency hasn't recovered; the
   probe fails; the circuit re-opens. Real recovery takes seconds
   to minutes.
 - **Same breaker for unrelated dependencies.** A failure in one

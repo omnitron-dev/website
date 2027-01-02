@@ -2,36 +2,35 @@
 sidebar_position: 1
 id: "de/titan/testing/overview"
 slug: "/de/docs/titan/testing/overview"
-title: "Tests"
-description: "Unit-, Integrations- und End-to-End-Tests – Muster, die skalieren."
+title: "Testen"
+description: "Unit-, Integrations- und End-to-End-Tests — Muster, die skalieren."
 locale: "de"
 canonicalId: "titan/testing/overview"
-canonicalSha256: "f0078e4972846d42"
+canonicalSha256: "d846fe60936b5a50"
 ---
 
-# Tests {#testing}
+# Testen {#testing}
 
-Titan ist darauf ausgelegt, auf drei Ebenen getestet zu werden, jede mit einem klaren
-Zweck:
+Titan ist darauf ausgelegt, auf drei Ebenen getestet zu werden, von denen jede einen eigenen Zweck erfüllt:
 
-| Ebene       | Was getestet wird                                              | Geschwindigkeit |
-| ----------- | -------------------------------------------------------------- | --------------- |
-| Unit        | Eine Klasse mit gemockten Abhängigkeiten                       | <1 ms / Test    |
-| Integration | Mehrere Klassen über den Container, echte Fakes                | 10 ms / Test    |
-| End-to-End  | Die gesamte App über einen echten Transport und echtes Backend | 100 ms / Test   |
+| Ebene       | Was getestet wird                                           | Geschwindigkeit |
+| ----------- | ----------------------------------------------------------- | --------------- |
+| Unit        | Eine Klasse mit gemockten Abhängigkeiten                    | <1 ms / Test    |
+| Integration | Mehrere Klassen über den Container, echte Fakes             | 10 ms / Test    |
+| End-to-End  | Die gesamte App über einen echten Transport, echtes Backend | 100 ms / Test   |
 
 Die Pyramide: viele Unit-Tests, weniger Integrationstests, noch weniger E2E-Tests.
 
-Diese Seite ist der Einstiegspunkt. Details finden Sie unter:
+Diese Seite dient als Einstiegspunkt. Details finden Sie unter:
 
-- [DI-Überschreibungen](./di-overrides.md) – Muster für das Mocking über
+- [DI-Überschreibungen](./di-overrides.md) — Muster für das Mocking über
   den Container.
-- [Integration](./integration.md) – partielle App-Starts, echtes
-  ConfigModule und LoggerModule, alles andere durch Fakes ersetzt.
+- [Integration](./integration.md) — partielle App-Starts, echtes
+  ConfigModule und LoggerModule, alles andere gefaked.
 
 ## Das Unit-Test-Muster {#the-unit-test-pattern}
 
-Ein `@Service` ist einfach eine Klasse. Testen Sie ihn wie eine:
+Ein `@Service` ist einfach eine Klasse. Testen Sie ihn auch genau so:
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
@@ -65,29 +64,30 @@ Abhängigkeiten.
 Dies ist die richtige Ebene für Tests der **Geschäftslogik**. Sie laufen in
 Mikrosekunden. Sie können Tausende davon haben.
 
-## Wann der Container verwendet werden sollte {#when-to-use-the-container}
+## Wann Sie den Container verwenden sollten {#when-to-use-the-container}
 
 Verwenden Sie den Container (und eine echte `Application`), wenn:
 
-- Sie die **Verdrahtung** testen – exportiert dieses Modul tatsächlich die
+- Sie **Wiring** testen — exportiert dieses Modul tatsächlich die
   richtigen Provider?
-- Sie den **Lifecycle** testen – läuft mein `onInit` nach dem Verbinden
-  der Datenbank?
-- Sie **Decorators** testen – kürzt `@Cache` bei einem Treffer tatsächlich ab?
+- Sie den **Lifecycle** testen — läuft Ihr `onInit` erst, nachdem die
+  Datenbankverbindung hergestellt wurde?
+- Sie **Dekoratoren** testen — bricht `@Cacheable` (aus
+  `@omnitron-dev/titan-cache`) bei einem Cache-Treffer tatsächlich vorzeitig ab?
 
-Für all das siehe [DI-Überschreibungen](./di-overrides.md) und
+Für all diese Fälle siehe [DI-Überschreibungen](./di-overrides.md) und
 [Integration](./integration.md).
 
-## Wann End-to-End getestet werden sollte {#when-to-go-end-to-end}
+## Wann End-to-End-Tests sinnvoll sind {#when-to-go-end-to-end}
 
 End-to-End-Tests starten eine echte `Application`, binden einen echten Transport und
-steuern ihn über einen zweiten `Netron`, der als Client fungiert. Setzen Sie sie
-sparsam ein – sie fangen Wire-Format- und Transportfehler ab, die Unit-Tests
+steuern sie über eine zweite `Netron`-Instanz als Client. Setzen Sie sie
+sparsam ein — sie decken Wire-Format- und Transport-Fehler auf, die Unit-Tests
 übersehen, sind aber langsam.
 
 (`NetronClient` aus `@omnitron-dev/netron-browser` ist der *Browser*-Client.
-Er funktioniert gegen denselben Server, aber ein Node-Test benötigt ihn nicht
-und müsste dafür eine zusätzliche Abhängigkeit aufnehmen.)
+Er funktioniert gegen denselben Server, aber ein Node-Test benötigt
+ihn nicht und müsste dafür eine zusätzliche Abhängigkeit aufnehmen.)
 
 Muster:
 
@@ -140,23 +140,23 @@ it('end-to-end: create + find', async () => {
 
 Zwei Details, die Sie kennen sollten, bevor Sie danach debuggen:
 
-- **`transportServers.get('http')!.port`** ist der gebundene Port – bei
-  `port: 0` ist es der vom Betriebssystem gewählte Port. Der Server hat außerdem eine
+- **`transportServers.get('http')!.port`** ist der gebundene Port — bei
+  `port: 0` ist es der vom Betriebssystem gewählte Port. Der Server besitzt auch eine
   `address`-Eigenschaft, aber diese ist ein **String mit dem Host**, keine
-  `net.Server`-artige `address()`-Methode; sie aufzurufen wirft einen Fehler.
+  `net.Server`-ähnliche `address()`-Methode; ein Aufruf wirft einen Fehler.
 - **Die Registrierungsreihenfolge ist entscheidend.** `app.start()` startet
-  Netron, sodass ein danach registrierter Transport niemals gebunden wird und
+  Netron, sodass ein danach registrierter Transport nie gebunden wird und
   `netron.start()` `Netron already started` meldet.
 
 ## Das richtige Verhältnis {#the-right-ratio}
 
-Ein typischer Titan-Service landet bei:
+Ein typischer Titan-Service besteht am Ende aus:
 
-- **80 % Unit-Tests** – schnell, fokussiert, ausschließlich Geschäftslogik.
-- **15 % Integrationstests** – Verdrahtung, Lifecycle, Modulkomposition.
-- **5 % E2E-Tests** – Happy Paths über das Netzwerk.
+- **80 % Unit-Tests** — schnell, fokussiert, reine Geschäftslogik.
+- **15 % Integrationstests** — Wiring, Lifecycle, Modulkomposition.
+- **5 % E2E-Tests** — Happy Paths über das Netzwerk.
 
-Wenn Sie feststellen, dass Sie viele Integrationstests für einen Service schreiben,
-übernimmt der Service zu viel. Teilen Sie ihn auf.
+Wenn Sie feststellen, dass Sie für einen einzelnen Service viele Integrationstests schreiben,
+übernimmt der Service zu viele Aufgaben. Teilen Sie ihn auf.
 
-[Integrationstests](./integration.md) testen eine laufende Application über einen echten Transport.
+[Integrationstests](./integration.md) starten eine echte `Application` mit Fake-Infrastruktur und testen Services über den Container.

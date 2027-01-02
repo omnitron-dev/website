@@ -311,19 +311,22 @@ import { HttpRemotePeer } from '@omnitron-dev/netron-browser';
 // `peer` is the HttpRemotePeer for an HTTP connection.
 const users = await peer.queryFluentInterface<UserService>('users@1.0.0');
 
-// Chainable per-call configuration, then call the method:
+// Chainable per-call configuration, then invoke the method directly on the proxy:
 const user = await users
   .cache(60_000)              // cache for 60s (number → { maxAge })
   .retry({ attempts: 5 })     // fluent RetryOptions
   .timeout(3_000)
-  .api.findById('u_42');
+  .findById('u_42');
 ```
 
 Each chainable method (`.cache()`, `.retry()`, `.timeout()`,
 `.priority()`, `.dedupe()`, `.transform()`, `.fallback()`, …)
-returns a configurable proxy; access the method through `.api`
-(or call it directly on the proxy) to execute. Configuration
-applies to that one call.
+returns a `ConfigurableProxy`; call the service method directly on
+the returned proxy to execute (do **not** append `.api` after
+chaining — `.api` exists only on `FluentInterface` for
+unconfigured calls; in strict TypeScript, narrow the configured
+proxy or use `QueryBuilder`). Configuration applies to that one
+call.
 
 > The fluent primitives (`FluentInterface`, `HttpCacheManager`,
 > `RetryManager`, `QueryBuilder`, `CircuitBreakerOptions`,
@@ -344,7 +347,7 @@ const user = await users
     staleWhileRevalidate: 10_000,        // serve stale up to 10s while refreshing
     tags:                 ['user:u_42', 'tier:pro'],
   })
-  .api.findById('u_42');
+  .findById('u_42');
 
 // Invalidate by cache-key pattern (string = exact/prefix, or a RegExp):
 users.invalidate('user:u_42*');
@@ -401,7 +404,7 @@ const user = await users
     jitter:       0.1,
     idempotent:   true,                  // allow retrying ambiguous failures
   })
-  .api.findById('u_42');
+  .findById('u_42');
 ```
 
 Circuit breaking is configured on a `RetryManager` via
@@ -426,7 +429,8 @@ peer.setRetryManager(retryManager);
 When the breaker is open, calls fail fast with a `TitanError`
 (`code: ErrorCode.SERVICE_UNAVAILABLE`, message
 `"Circuit breaker is open"`) until the cooldown elapses; after
-cooldown one probe runs and success closes the breaker. There is
+cooldown the breaker enters `half-open` and closes after
+`successThreshold` consecutive probe successes (default `3`). There is
 no `CircuitOpenError` class — check `e.code ===
 ErrorCode.SERVICE_UNAVAILABLE`.
 
@@ -573,7 +577,7 @@ for the full code reference.
 
 | Subpath | Contents |
 | ------- | -------- |
-| `@omnitron-dev/netron-browser` | Everything, including `AuthenticationClient`, token storage + transport helpers, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` for pooled WebSocket lifecycle/reconnect management), and `calculateBackoff` |
+| `@omnitron-dev/netron-browser` | Everything, including `AuthenticationClient`, token storage + transport helpers, `ConnectionManager` (`ConnectionManagerState`, `ManagedConnectionState`, `DEFAULT_CONNECTION_MANAGER_CONFIG` for pooled WebSocket lifecycle/reconnect management), `LeaderStatus`, and `calculateBackoff` |
 | `@omnitron-dev/netron-browser/client` | `NetronClient`, `HttpClient`, `HttpRefusalError`, `WebSocketClient`, `BackendPool` |
 | `@omnitron-dev/netron-browser/client/http` | `HttpClient` alone |
 | `@omnitron-dev/netron-browser/client/websocket` | `WebSocketClient` alone |
@@ -583,7 +587,7 @@ for the full code reference.
 | `@omnitron-dev/netron-browser/packet` | Wire-format helpers (rarely used directly) |
 | `@omnitron-dev/netron-browser/errors` | `TitanError` hierarchy mirror |
 | `@omnitron-dev/netron-browser/utils` | URL parsing, header normalisation, `LRUCache`, `calculateBackoff(attempt, baseDelay?, maxDelay?)` |
-| `@omnitron-dev/netron-browser/types` | All public types (including `BackendAdmission`, `LeaderStatus`) |
+| `@omnitron-dev/netron-browser/types` | All public types (including `BackendAdmission`) |
 
 There is no `/core`, `/core-tasks`, `/transport` or `/routing` subpath — those
 rows described a layout the package does not have, and an import following any
@@ -625,9 +629,12 @@ binary WebSocket `ReadableStream` consumption; see [Transports](./transports.md)
   with `circuitBreaker` checks the breaker before each attempt,
   so a tripped breaker prevents the retry loop from hammering a
   dead backend.
-- **Set `timeout`** explicitly. Browser fetch defaults are
-  effectively no-timeout; surface as `TimeoutError` for clean
-  client UX.
+- **Set `timeout` explicitly.** `HttpClient` defaults `timeout`
+  to `30_000` ms and rejects with a plain `Error`
+  (`code: 'TIMEOUT'`) or `HttpRefusalError` on transport refusals
+  (`WebSocketClient` and `HttpRemotePeer` reconstruct
+  `TitanError` / `TimeoutError`); tune timeouts per endpoint for
+  predictable client UX.
 - **Reconnect bounded.** `maxReconnectAttempts` prevents tabs
   from connecting forever after a permanent outage.
 
@@ -638,8 +645,10 @@ binary WebSocket `ReadableStream` consumption; see [Transports](./transports.md)
   apps work better with localStorage + `AuthenticationClient`.
 - **Per-call new client.** Defeats caching, breaks WS reconnect,
   wastes connections.
-- **Catching `Error` generically.** Lose the typed `code`;
-  always check `instanceof TitanError`.
+- **Catching `Error` generically.** Losing typed codes or HTTP
+  statuses hides actionable failures; check `instanceof TitanError`
+  (and `errorStatus(e)` / `HttpRefusalError` when calling
+  `HttpClient` directly).
 - **Stacking the `HttpClient` `retry` option with fluent
   `.retry(...)`.** Double retries amplify failure load; pick one
   layer.

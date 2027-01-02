@@ -3,70 +3,70 @@ sidebar_position: 8
 id: "de/frontend/prism/maps"
 slug: "/de/docs/frontend/prism/maps"
 title: "Karten"
-description: "Selbst gehostete MapLibre-Karten, Marker, eine Punktauswahl und ein Abdeckungs-Layer."
+description: "Selbstgehostete MapLibre-Karten, Marker, eine Punktauswahl und eine Abdeckungsebene."
 locale: "de"
 canonicalId: "frontend/prism/maps"
-canonicalSha256: "b083d6f98fb58616"
+canonicalSha256: "407f88ac3acaf524"
 ---
 
 # Karten {#maps}
 
-Prism stellt wiederverwendbare Kartenkomponenten auf Basis von `react-map-gl/maplibre` bereit. Sie übernehmen das Prism-Theme und sind für eine Plattform ausgelegt, die ihre eigenen Tiles betreibt — Prism sendet keinerlei automatische Anfragen an öffentliche Anbieter. Der Host ist für jede URL verantwortlich, auf die seine Styles, Schriftarten und Tile-Quellen verweisen.
+Prism liefert wiederverwendbare Kartenkomponenten auf Basis von `react-map-gl/maplibre`. Sie übernehmen das Prism-Theme und sind für eine Plattform konzipiert, die ihre eigenen Kacheln bereitstellt — Prism sendet keine automatischen Anfragen an öffentliche Anbieter. Der Host ist für jede URL verantwortlich, auf die seine Styles, Schriftarten und Kachelquellen verweisen.
 
 ```tsx
 import { Map, MapMarker, MapPointPicker, MapCoverageLayer, MapPlaceSearch } from '@omnitron-dev/prism/components/map';
 import '@omnitron-dev/prism/components/map/styles.css';
 ```
 
-## Die Tile-Quelle liegt bei Ihnen {#the-tile-source-is-yours}
+## Die Kachelquelle gehört Ihnen {#the-tile-source-is-yours}
 
-`<Map>` greift niemals auf einen gehosteten Tile-Anbieter zurück. Ein Style muss in folgender Prioritätsreihenfolge aus einer von drei Quellen stammen:
+`<Map>` greift niemals auf einen gehosteten Kachelanbieter als Fallback zurück. Ein Style muss aus einer von drei Quellen stammen, in der Reihenfolge ihrer Priorität:
 
 1. `styleUrl` akzeptiert eine Style-JSON-URL oder eine Inline-`StyleSpecification`.
-2. `styles={{ light, dark }}` stellt vollständige Styles für beide Prism-Themes bereit.
+2. `styles={{ light, dark }}` liefert vollständige Styles für beide Prism-Themes.
 3. Der Host kann beim Start `window.__MAP_STYLE_URL__` injizieren.
 
-Fehlt ein Style, wird ein lokalisierbarer Hinweis angezeigt. Eine Fortschrittsanzeige verfolgt den Ladevorgang, und eine Warnung meldet Quellenfehler.
+Ein fehlender Style zeigt eine lokalisierbare Warnmeldung an. Eine Fortschrittsanzeige verfolgt den Ladevorgang, und eine Warnung meldet Quellenfehler.
 
-Der Import von `@omnitron-dev/prism/components/map` lädt `maplibre-gl` oder `pmtiles` nicht bereits zur Import-Zeit. Das Mounten einer konfigurierten `<Map>` lädt `maplibre-gl` und `pmtiles` einmalig dynamisch und registriert `pmtiles://`, bevor der Style eingelesen wird. Referenzieren Sie Ihr eigenes, über HTTP ausgeliefertes PMTiles-Archiv aus einer Vektor- oder Raster-Quelle im Style. Wenn Sie eine benutzerdefinierte `mapLib`-Prop übergeben, registrieren Sie alle benötigten Protokolle vor dem Mounten auf dieser Engine.
+Der Import von `@omnitron-dev/prism/components/map` lädt `maplibre-gl` oder `pmtiles` nicht bereits zur Importzeit. Das Mounten einer konfigurierten `<Map>`-Komponente lädt `maplibre-gl` und `pmtiles` dynamisch einmalig und registriert `pmtiles://`, bevor der Style gelesen wird. Referenzieren Sie Ihr eigenes per HTTP bereitgestelltes PMTiles-Archiv über eine Vektor- oder Rasterquelle im Style. Wenn Sie ein benutzerdefiniertes `mapLib`-Prop übergeben, registrieren Sie alle erforderlichen Protokolle auf dieser Engine vor dem Mounten.
 
 ## `<Map>` {#map}
 
 | Prop | Typ | Standard | Wirkung |
 | ---- | --- | -------- | ------- |
-| `styleUrl` | `string \| StyleSpecification` | Host-Konfiguration, dann Hinweis | Vektor-Tile-Style |
-| `viewport` | `Partial<MapViewport>` | — | Gesteuerte Kamera; zusammen mit `onViewportChange` verwenden |
-| `initialViewport` | `Partial<MapViewport>` | Welt, Zoom 1 | Standardwerte im ungesteuerten Modus |
+| `styleUrl` | `string \| StyleSpecification` | Host-Konfiguration, danach Warnmeldung | Vektorkachel-Style |
+| `viewport` | `Partial<MapViewport>` | — | Kontrollierte Kamera; mit `onViewportChange` kombinieren |
+| `initialViewport` | `Partial<MapViewport>` | Welt, Zoom 1 | Standardwerte im unkontrollierten Modus |
 | `onViewportChange` | `(next: MapViewport) => void` | — | Jedes Ziehen, Zoomen und Drehen |
-| `onClick` | `(e: { lngLat: { lng, lat } }) => void` | — | Klick auf den Canvas |
-| `showNavigation` | `boolean` | `true` | Zoom- + Kompass-Steuerelement |
+| `onClick` | `(e: { lngLat: { lng, lat } }) => void` | — | Klick auf die Zeichenfläche |
+| `showNavigation` | `boolean` | `true` | Zoom- und Kompass-Steuerelement |
 | `showScale` | `boolean` | `true` | Maßstabs-Steuerelement |
-| `showAttribution` | `boolean` | `true` | Quellenangaben-Steuerelement |
+| `showAttribution` | `boolean` | `true` | Attributions-Steuerelement |
 | `style` | `CSSProperties` | 400 px hoch | **`height` hier übergeben** |
 | `styles` | `{ light: MapStyle; dark: MapStyle }` | — | Theme-spezifische Styles |
 | `messages` | `Partial<MapMessages>` | Englisch | Lokalisierte Beschriftungs- und Statustexte |
 
-Der Container ist standardmäßig 400 px hoch, sofern Sie nichts anderes angeben; die Höhe wird in `style` und nicht über eine eigene Prop übergeben.
+Der Container ist 400 px hoch, sofern Sie nichts anderes angeben, und die Höhe wird über `style` statt über ein eigenes Prop festgelegt.
 
 ## `<MapMarker>` {#mapmarker}
 
-Ein Pin an einer Koordinate, standardmäßig im Theme gestaltet und vollständig austauschbar.
+Eine Markierung an einer Koordinate, standardmäßig im Theme gestaltet und vollständig austauschbar.
 
 | Prop | Typ | Wirkung |
 | ---- | --- | ------- |
 | `longitude` / `latitude` | `number` | Position |
-| `color` | `string` | Füllung; standardmäßig die Primärfarbe des Themes |
-| `children` | `ReactNode` | Benutzerdefiniertes DOM anstelle des Standard-Pins |
-| `popup` | `ReactNode` | Popup-Inhalt, wird beim Klick geöffnet |
-| `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Standard `bottom`, sodass die Pin-Spitze auf der Koordinate liegt |
-| `interactive` | `boolean` | Standard `true`. Setzen Sie `false` für dekorative Beschriftungen: wendet `pointer-events: none` und `inert` auf dem MapLibre-Marker-Host an, sodass Klicks durchgereicht werden, entfernt den Teilbaum aus der Tab-Reihenfolge und dem Accessibility-Tree, schließt jedes geöffnete Popup und deaktiviert `onClick` |
-| `onClick` | `() => void` | Klick-Handler |
+| `color` | `string` | Füllfarbe; standardmäßig die Primärfarbe des Themes |
+| `children` | `ReactNode` | Benutzerdefiniertes DOM anstelle der Standard-Markierung |
+| `popup` | `ReactNode` | Popup-Inhalt, der bei Klick geöffnet wird |
+| `anchor` | `'center' \| 'top' \| 'bottom' \| 'left' \| 'right'` | Standard `bottom`, sodass die Spitze der Markierung auf der Koordinate liegt |
+| `interactive` | `boolean` | Standard `true`. Setzen Sie `false` für dekorative Beschriftungen: wendet `pointer-events: none` und `inert` auf das MapLibre-Marker-Host-Element an, damit Klicks durchgereicht werden, entfernt den Teilbaum aus der Tab-Reihenfolge und dem Barrierefreiheitsbaum, schließt jedes geöffnete Popup und deaktiviert `onClick` |
+| `onClick` | `() => void` | Handler für durchgereichte Klicks |
 
 <PrismExample example="map-marker" deferred="true" hydrate="visible" locale="de" />
 
 ## `<MapPointPicker>` {#mappointpicker}
 
-Gesteuerte Koordinatenauswahl per Kartenklick, Ziehen des Markers oder über die per Tastatur bedienbare Aktion „Kartenmitte auswählen“. `labels` lokalisiert jede Beschriftung der Auswahlkomponente. `selectionZoom` (Standard 10) steuert den Fokus nach der Auswahl eines Punkts. `readOnly`, `showDetails`, `onClear` und typisierte `mapProps` passen die Auswahlkomponente an, ohne dass eine anwendungsspezifische Kopie nötig ist. Der Längengrad wird am Antimeridian umgebrochen; der Breitengrad wird in [-90,90] validiert. Das Mercator-Kameralimit verändert niemals die gespeicherte geografische Koordinate. In den Projektionen `globe` und `vertical-perspective` werden Klicks oder das Ziehen des Markers außerhalb des sichtbaren Globus (Himmel) abgewiesen — ungültiges Ziehen behält den Greif-Versatz bei und setzt auf das vorherige `value` zurück (mithilfe von `map.isPointOnSurface`, sofern verfügbar, oder über CSS-Pixel-Reprojektionsprüfungen).
+Kontrollierte Koordinatenauswahl per Kartenklick, Ziehen des Markers oder über die per Tastatur bedienbare Aktion „Select map centre“. `labels` lokalisiert jede Beschriftung der Auswahlkomponente. `selectionZoom` (Standard 10) steuert den Fokus nach der Auswahl eines Punkts. `readOnly`, `showDetails`, `onClear` und typisierte `mapProps` passen die Auswahlkomponente an, ohne dass eine anwendungsspezifische Kopie nötig ist. Der Längengrad wird am Antimeridian umgebrochen; der Breitengrad wird in [-90,90] validiert. Das Mercator-Kameralimit verändert niemals die gespeicherte geografische Koordinate. In den Projektionen `globe` und `vertical-perspective` werden Klicks oder Marker-Ziehbewegungen außerhalb des sichtbaren Globus (Himmel) abgelehnt — ungültige Ziehbewegungen behalten den Greifversatz bei und setzen auf den vorherigen `value` zurück (mithilfe von `map.isPointOnSurface`, sofern verfügbar, oder über CSS-Pixel-Reprojektionsprüfungen).
 
 ```tsx
 const [point, setPoint] = useState<MapPointPickerValue | null>(null);
@@ -81,13 +81,13 @@ const [point, setPoint] = useState<MapPointPickerValue | null>(null);
 />
 ```
 
-**Reverse Geocoding ist Aufgabe der Host-Anwendung.** Die Auswahlkomponente nimmt `geocodeResult` und `geocodeLoading` entgegen und stellt sie dar; sie weiß nicht, welches Backend abgefragt werden muss, und das ganz bewusst — andernfalls hätte die Komponente eine Abhängigkeit vom RPC-Client einer bestimmten Anwendung.
+**Reverse Geocoding ist Aufgabe der Host-Anwendung.** Die Auswahlkomponente nimmt `geocodeResult` und `geocodeLoading` entgegen und stellt sie dar; sie weiß nicht, welches Backend abgefragt werden soll, und das ganz bewusst — andernfalls würde die Komponente eine Abhängigkeit vom RPC-Client einer bestimmten Anwendung mitbringen.
 
 <PrismExample example="map" deferred="true" hydrate="visible" locale="de" />
 
 ## `<MapCoverageLayer>` {#mapcoveragelayer}
 
-`MapCoverageLayer` zeichnet seine Punkte in einem einzigen MapLibre-Circle-Layer. Aktivieren Sie `showLabels`, um einen Symbol-Layer für Namen hinzuzufügen. Beide Layer verwenden dieselbe GeoJSON-Quelle.
+`MapCoverageLayer` zeichnet seine Punkte in einer einzigen MapLibre-Kreisebene. Aktivieren Sie `showLabels`, um eine Symbolebene für Namen hinzuzufügen. Beide Ebenen verwenden dieselbe GeoJSON-Quelle.
 
 ```tsx
 <MapCoverageLayer
@@ -104,13 +104,13 @@ const [point, setPoint] = useState<MapPointPickerValue | null>(null);
 />
 ```
 
-Die Standardpalette umfasst `active`, `pending`, `expired`, `disabled` und `retired`. Verwenden Sie `colorByStatus`, um Farben hinzuzufügen oder zu überschreiben. `radius` beträgt standardmäßig 6 Pixel in jeder Zoomstufe.
+Die Standardpalette deckt `active`, `pending`, `expired`, `disabled` und `retired` ab. Verwenden Sie `colorByStatus`, um Farben hinzuzufügen oder zu überschreiben. `radius` beträgt standardmäßig 6 Pixel bei jeder Zoomstufe.
 
 <PrismExample example="map-coverage" deferred="true" hydrate="visible" locale="de" />
 
 ## `<MapPlaceSearch>` {#mapplacesearch}
 
-Der Host stellt eine Provider-Funktion bereit, typischerweise einen Netron-Aufruf. Die Komponente hat keine Kenntnis von Authentifizierung, Provider-Zugangsdaten oder öffentlichen Diensten. Im Standardmodus `mode="submit"` wird eine Anfrage erst nach explizitem Absenden ausgeführt; `mode="autocomplete"` aktiviert eine entprellte (debounced) Suche, sofern der Provider dies zulässt. Eine neue Eingabe bricht die vorherige Anfrage ab, und veraltete Antworten können die aktuellen Ergebnisse nicht überschreiben. Die Sortierung des Providers bleibt erhalten; ungültige Koordinaten werden verworfen.
+Der Host stellt eine Provider-Funktion bereit, typischerweise einen Netron-Aufruf. Die Komponente hat keine Kenntnis über Authentifizierung, Provider-Zugangsdaten oder öffentliche Dienste. Der Standardmodus `mode="submit"` führt eine Anfrage erst nach explizitem Absenden aus; `mode="autocomplete"` aktiviert eine entprellte (debounced) Suche, sofern der Provider dies zulässt. Neue Eingaben brechen die vorherige Anfrage ab, und veraltete Antworten können die aktuellen Ergebnisse nicht überschreiben. Das Ranking des Providers bleibt erhalten; ungültige Koordinaten werden abgelehnt.
 
 ```tsx
 <MapPlaceSearch
@@ -120,13 +120,13 @@ Der Host stellt eine Provider-Funktion bereit, typischerweise einen Netron-Aufru
 />
 ```
 
-Jedes Ergebnis besitzt `id`, `label` und `point: { lng, lat }`. Generische Ergebnistypen bewahren Provider-Metadaten. `labels`, `minLength`, `limit`, `debounceMs` und `disabled` konfigurieren das Steuerelement. Übergeben Sie `searchKey`, um ausstehende Suchen über Provider- oder Kontextwechsel hinweg abzugrenzen (ein Wechsel von `searchKey` bricht laufende Anfragen ab und löscht Vorschläge, während der Entwurfstext erhalten bleibt; eine neue `search`-Funktionsreferenz allein bricht das Debouncing weder ab noch startet sie es neu). Verwenden Sie `inputValue` und `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) für einen gesteuerten Eingabeentwurf sowie `onClearSelection(place)`, um explizites Leeren zu beobachten (Leeren-Schaltfläche oder Escape bei geschlossener Liste — niemals bei Bearbeitungen des Entwurfs, beim Schließen der Liste oder bei Änderungen an `searchKey`). Autocomplete pausiert während einer IME-Komposition und stoppt bei Fokusverlust (`blur`), wobei ausstehende Vorschläge verworfen werden, sodass veraltete Antworten selbst bei der Rückkehr zum selben Provider und Suchtext nicht wieder erscheinen können. Fehler, leeres Ergebnis und Ladezustand werden eindeutig unterschieden. Der Host sollte Abbrüche an seinen Transport weitergeben, sofern dies unterstützt wird.
+Jedes Ergebnis besitzt `id`, `label` und `point: { lng, lat }`. Generische Ergebnistypen bewahren Provider-Metadaten. `labels`, `minLength`, `limit`, `debounceMs` und `disabled` konfigurieren das Steuerelement. Übergeben Sie `searchKey`, um ausstehende Suchen über Provider- oder Kontextwechsel hinweg abzugrenzen (eine Änderung von `searchKey` bricht laufende Anfragen ab und leert Vorschläge, während der Entwurfstext erhalten bleibt; eine neue `search`-Funktionsreferenz allein bricht kein Debounce ab und startet es auch nicht neu). Verwenden Sie `inputValue` und `onInputChange(value, reason)` (`'input' | 'clear' | 'selectOption'`) für einen kontrollierten Eingabeentwurf sowie `onClearSelection(place)`, um explizites Leeren zu beobachten (Schaltfläche „Clear“ oder Escape bei geschlossener Liste — niemals bei Entwurfsänderungen, beim Schließen der Liste oder bei Änderungen von `searchKey`). Autocomplete pausiert während der IME-Komposition und stoppt beim Verlassen des Fokus (Blur), wobei ausstehende Vorschläge gelöscht werden, sodass veraltete Antworten selbst bei der Rückkehr zu demselben Provider und Suchtext nicht wieder erscheinen können. Fehler, leeres Ergebnis und Ladezustand werden klar unterschieden. Der Host sollte Abbrüche an seinen Transport weiterleiten, sofern dies unterstützt wird.
 
 <PrismExample example="map-place-search" deferred="true" hydrate="visible" locale="de" />
 
 ## Platzierung von Kartenbeschriftungen (`placeMapLabels` & `placeMapLabelsOnMap`) {#map-label-placement}
 
-Um nach Priorität geordnete Kartenbeschriftungen in CSS-Pixeln zu positionieren, ohne dass sie einander oder MapLibre-Steuerelemente überlappen, importieren Sie `placeMapLabels` und `placeMapLabelsOnMap` (sowie `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`, `MapLabelPlacement`, `MapLabelRect`) aus `@omnitron-dev/prism/components/map` (oder `@omnitron-dev/prism/components`):
+Um nach Priorität geordnete Kartenbeschriftungen in CSS-Pixeln zu positionieren, ohne dass sie sich gegenseitig oder MapLibre-Steuerelemente überlappen, importieren Sie `placeMapLabels` und `placeMapLabelsOnMap` (sowie `MapLabelCandidate`, `MapLabelLayout`, `MapLabelOptions`, `MapLabelPlacement`, `MapLabelRect`) aus `@omnitron-dev/prism/components/map` (oder `@omnitron-dev/prism/components`):
 
 ```typescript
 import {
@@ -148,14 +148,14 @@ const candidates: MapLabelCandidate[] = [
 
 const layout = placeMapLabels(candidates, viewport);
 // layout.getPlacement('hub') and layout.hitTest(x, y) share exact placed rects.
-// Use placeMapLabelsOnMap(map, candidates, { edgePadding, controlPadding, exclusions })
+// Use placeMapLabelsOnMap(candidates, map, { edgePadding, controlPadding, exclusions })
 // to automatically exclude `.maplibregl-ctrl` and `[data-prism-map-control]` controls
 // (ignoring candidates with `opacity <= 0`).
 ```
 
-## Benutzerdefinierte MapLibre-Layer und Koordinaten-Hilfsfunktionen {#custom-maplibre-layers}
+## Benutzerdefinierte MapLibre-Ebenen und Koordinaten-Hilfsfunktionen {#custom-maplibre-layers}
 
-`@omnitron-dev/prism/components/map` re-exportiert außerdem `useMap`, `MapSource`, `MapLayer` und `MapPopup` zum Erstellen benutzerdefinierter GeoJSON-/Vektor-Overlays innerhalb von `<Map>`, zusammen mit den Hilfsfunktionen zur Koordinatenvalidierung `isMapPoint(value)` und `normalizeMapPoint(point)`.
+`@omnitron-dev/prism/components/map` re-exportiert außerdem `useMap`, `MapSource`, `MapLayer` und `MapPopup` zum Erstellen benutzerdefinierter GeoJSON-/Vektor-Overlays innerhalb von `<Map>`, zusammen mit den Hilfsfunktionen zur Koordinatenvalidierung `isMapPoint(value)` und `normalizeMapPoint(lng, lat)`.
 
 ## Verwandte Themen {#related}
 

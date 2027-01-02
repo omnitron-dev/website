@@ -6,43 +6,43 @@ title: "Daftar periksa keamanan"
 description: "Panduan penguatan keamanan per modul untuk deployment produksi."
 locale: "id"
 canonicalId: "titan/modules/security-checklist"
-canonicalSha256: "c715ff24721bbe4e"
+canonicalSha256: "9c596eab6b5a2edb"
 ---
 
 # Daftar periksa keamanan {#security-checklist}
 
-Daftar periksa audit per modul yang berfokus pada hal-hal yang dapat
-dieksploitasi oleh penyerang atau operator yang ceroboh. Gunakan daftar ini
-sebelum mengekspos backend Titan ke publik, saat persiapan pen-test, atau
-sebagai bukti kepatuhan.
+Daftar periksa audit per modul yang berfokus pada celah yang dapat dieksploitasi oleh penyerang
+atau operator yang ceroboh. Gunakan daftar ini sebelum mengekspos backend Titan
+ke publik, saat persiapan pen-test, atau sebagai bukti
+kepatuhan.
 
-Daftar periksa di bawah ini memperlakukan setiap modul seolah-olah secara
-independen rentan terhadap serangan — setiap poin berlaku sama, baik Anda
-sedang mengamankan satu pod API tunggal maupun armada 50 pod.
+Daftar periksa di bawah ini memperlakukan setiap modul sebagai komponen yang berpotensi diserang secara independen —
+daftar ini berlaku sama baik saat Anda mengamankan satu pod API
+maupun armada berisi 50 pod.
 
-## Ringkasan area permukaan serangan {#surface-area-overview}
+## Ringkasan permukaan serangan {#surface-area-overview}
 
-| Modul                      | Permukaan serangan eksternal                                | Risiko utama                                            |
-| -------------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
-| `titan-auth`               | Endpoint verifikasi JWT, URL JWKS                           | Kebingungan algoritma, rotasi kunci                     |
-| `titan-cache`              | Tidak ada secara langsung (pembacaan L1/L2)                 | Persistensi data sensitif di L2 (Redis)                 |
-| `titan-database`           | Jalur eksekusi SQL                                          | Injeksi, RLS tidak aktif, kebocoran DSN                 |
-| `titan-discovery`          | Penulisan registri melalui Redis                            | Pendaftaran palsu (spoofing), polusi registri           |
-| `titan-events`             | Deserialisasi payload event                                 | Kebocoran PII, handler yang tidak tepercaya             |
-| `titan-health`             | JSON `/healthz/full` (info stack)                           | Pengungkapan informasi                                  |
-| `titan-lock`               | Kunci lock di Redis                                         | Lock tertahan (pinning), pemalsuan kepemilikan          |
-| `titan-lumen`              | Dokumen terbit, RPC live-edit, tool MCP                     | Akses draf tidak sah, patch berukuran terlalu besar     |
-| `titan-mailer`             | Transport SMTP, outbox transaksional                        | Injeksi header, downgrade STARTTLS, log PII             |
-| `titan-metrics`            | Eksposisi `/metrics` + penyimpanan                          | Penyalahgunaan kardinalitas, PII pada label             |
-| `titan-notifications`      | Webhook keluar, antrean kanal                               | Pemalsuan webhook, injeksi template                     |
-| `titan-pm`                 | Parameter spawn proses anak                                 | Kebocoran rahasia via argv, pewarisan deskriptor berkas |
-| `titan-ratelimit`          | State per kunci                                             | Pemalsuan IP tanpa proxy tepercaya                      |
-| `titan-redis`              | Klien Redis langsung                                        | AUTH teks biasa (plaintext), keyspace bersama           |
-| `titan-scheduler`          | Ekspresi cron tersimpan                                     | Cron tidak tepercaya → beban paksa                      |
-| `titan-storage`            | Root sistem berkas lokal, endpoint S3 & URL bertanda tangan | Path traversal, penyimpangan tujuan, kebocoran kunci    |
-| `titan-telemetry-relay`    | Berkas WAL, pesan transport                                 | Izin berkas, transport tanpa tanda tangan               |
-| `config` (bawaan)          | Sumber konfigurasi                                          | Rahasia di dalam nilai default yang di-commit           |
-| `logger` (bawaan)          | Sink log                                                    | PII di dalam log terstruktur                            |
+| Modul                      | Permukaan serangan eksternal                          | Risiko utama                                           |
+| -------------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| `titan-auth`               | Endpoint verifikasi JWT, URL JWKS                     | Kebingungan algoritma, rotasi kunci                    |
+| `titan-cache`              | Tidak ada secara langsung (pembacaan L1/L2)           | Persistensi data sensitif di L2 (Redis)                |
+| `titan-database`           | Jalur eksekusi SQL                                    | Injeksi, RLS tidak aktif, kebocoran DSN                |
+| `titan-discovery`          | Penulisan registri melalui Redis                      | Pemalsuan registrasi, polusi registri                  |
+| `titan-events`             | Deserialisasi payload event                           | Kebocoran PII, handler tidak tepercaya                 |
+| `titan-health`             | `Health@1.0.0` Netron RPC (`detailRpcRoles`)          | Pengungkapan informasi                                 |
+| `titan-lock`               | Kunci lock di Redis                                   | Penguncian permanen (lock pinning), pemalsuan kepemilikan |
+| `titan-lumen`              | Dokumen terpublikasi, RPC penyuntingan langsung, tool MCP | Akses draf tidak sah, patch berukuran terlalu besar |
+| `titan-mailer`             | Transpor SMTP, outbox transaksional                   | Injeksi header, penurunan paksa STARTTLS, log PII      |
+| `titan-metrics`            | Eksposisi `/metrics` + penyimpanan                    | Penyalahgunaan kardinalitas, PII pada label            |
+| `titan-notifications`      | Webhook keluar, antrean kanal                         | Pemalsuan webhook, injeksi templat                     |
+| `titan-pm`                 | Parameter spawn proses anak                           | Kebocoran rahasia via argv, pewarisan file-descriptor  |
+| `titan-ratelimit`          | Status per kunci                                      | Pemalsuan IP tanpa proxy tepercaya                     |
+| `titan-redis`              | Klien Redis langsung                                  | AUTH plaintext, keyspace bersama                       |
+| `titan-scheduler`          | Ekspresi cron tersimpan                               | Cron tidak tepercaya → beban paksa                     |
+| `titan-storage`            | Root sistem file lokal, endpoint S3 & URL bertanda tangan | Path traversal, pergeseran tujuan, kebocoran kunci  |
+| `titan-telemetry-relay`    | File WAL, pesan transpor                              | Izin file, transpor tanpa tanda tangan                 |
+| `config` (bawaan)          | Sumber konfigurasi                                    | Rahasia di dalam nilai default yang ter-commit         |
+| `logger` (bawaan)          | Sink log                                              | PII di dalam log terstruktur                           |
 
 ## Penguatan keamanan per modul {#per-module-hardening}
 
@@ -52,150 +52,153 @@ sedang mengamankan satu pod API tunggal maupun armada 50 pod.
 
 - [ ] **Algoritma ditetapkan secara eksplisit.** Jangan pernah menerima apa pun yang
   dideklarasikan oleh JWT yang masuk; konfigurasikan `algorithm: 'RS256'` (atau
-  `'ES256'` / `'HS256'`) dan tegakkan aturan tersebut. Sejarah spesifikasi JWT
-  dipenuhi oleh CVE kebingungan algoritma (algorithm-confusion).
+  `'ES256'` / `'HS256'`) dan wajibkan penggunaannya. Sejarah spesifikasi JWT
+  penuh dengan CVE kebingungan algoritma (*algorithm-confusion*).
 - [ ] **Panjang & sumber rahasia JWT.** Rahasia HS256 ≥ 32 byte,
-  dimuat dari secret manager — jangan pernah dari berkas yang di-commit atau
+  dimuat dari secret manager — jangan pernah dari file yang ter-commit atau
   nilai default.
 - [ ] **Rotasi JWKS didukung.** Untuk RS256/ES256, konfigurasikan
   `jwksUrl` dengan TTL cache yang singkat (≤ 1 jam) agar kunci yang dicabut
-  segera terpropagasi.
+  segera tersebar.
 - [ ] **Registri `verificationKeys` untuk rotasi HS256.** Tambahkan kunci
   baru sebelum menerbitkan token dengannya; hapus kunci lama hanya setelah
-  seluruh token yang sedang berjalan kedaluwarsa.
+  semua token yang sedang berjalan kedaluwarsa.
 - [ ] **TTL cache token ≤ masa berlaku token.** Verifikasi yang di-cache
-  melewati pengambilan JWKS; jangan pernah melakukan cache lebih lama dari `exp` token.
-- [ ] **Clock skew dibatasi.** `clockTolerance` (dalam detik, atau string jose
-  seperti `'5s'`) bernilai default **0** — tidak ada toleransi selisih waktu sama sekali, sehingga
-  token dari server yang jamnya sedikit lebih cepat akan gagal pada pemeriksaan
-  `nbf`/`iat`, dan token yang kedaluwarsa tepat pada saat itu akan gagal pada `exp`. Atur
-  hanya selebar yang dibutuhkan oleh disiplin waktu armada Anda: jendela ini
-  juga menentukan berapa lama token yang sudah kedaluwarsa tetap dapat digunakan.
-- [ ] **`audience` dan `issuer` ditegakkan.** Kedua opsi ini harus
+  melewati pengambilan JWKS; jangan pernah menyimpan di cache lebih lama dari `exp` token.
+- [ ] **Selisih waktu jam (*clock skew*) dibatasi.** `clockTolerance` (dalam detik, atau
+  string jose seperti `'5s'`) secara default bernilai **0** — tidak ada selisih waktu yang diizinkan sama sekali, sehingga
+  token dari server yang jamnya berjalan sedikit lebih cepat gagal dalam pemeriksaan
+  `nbf`/`iat`, dan token yang kedaluwarsa tepat pada detik ini gagal `exp`. Atur
+  selebar yang dibutuhkan oleh disiplin jam armada Anda: jendela ini juga
+  menentukan berapa lama token yang kedaluwarsa tetap dapat digunakan.
+- [ ] **`audience` dan `issuer` diwajibkan.** Kedua opsi harus
   diisi; jika tidak, token apa pun yang ditandatangani dengan benar dari layanan mana pun
-  dapat lolos autentikasi.
-- [ ] **`InvalidTokenError` / `TokenExpiredError` tidak dicatat ke log bersama
-  isi tokennya.** Catat `code` dan `kid` saja.
-- [ ] **Tidak ada JWT di URL.** Gunakan header `Authorization: Bearer`.
-  URL akan berakhir di log proxy, riwayat peramban, dan header referer.
+  dapat terautentikasi.
+- [ ] **`InvalidTokenError` / `TokenExpiredError` tidak dicatat beserta
+  isi token.** Catat `code` dan `kid` saja.
+- [ ] **Tidak ada JWT di dalam URL.** Gunakan header `Authorization: Bearer`.
+  URL berakhir di log proxy, riwayat browser, dan header referer.
 
 ### `titan-cache` {#titan-cache}
 
 <span class="module-badge">official · @omnitron-dev/titan-cache</span>
 
-- [ ] **Tentukan retensi data cache.** L2 adalah adaptor yang dikonfigurasi, tidak
-  selalu Redis. Periksa persistensi, cadangan, dan kontrol aksesnya sebelum
-  menempatkan data sensitif di sana. State autentikasi membutuhkan penyimpanan yang otoritatif,
-  bukan hanya cache yang rentan terhadap eviksi.
-- [ ] **Namespacing kunci per tenant.** `users:{tenantId}:{userId}` —
+- [ ] **Tentukan retensi data cache.** L2 adalah adaptor yang dikonfigurasi, bukan
+  selalu Redis. Periksa persistensi, pencadangan, dan kontrol aksesnya sebelum
+  menempatkan data sensitif di sana. Status autentikasi memerlukan penyimpanan otoritatif,
+  bukan hanya cache yang rentan terhadap eviction.
+- [ ] **Pemisahan namespace kunci per tenant.** `users:{tenantId}:{userId}` —
   jangan pernah menggunakan `users:{userId}` polos jika Anda memiliki data multi-tenant.
-- [ ] **TTL selalu ditetapkan.** Konfigurasikan `defaultTtl`; kunci tanpa batas waktu
+- [ ] **TTL selalu diatur.** Konfigurasikan `defaultTtl`; kunci tanpa batas waktu
   akan bertahan selamanya.
-- [ ] **Perlindungan cache stampede.** Gunakan kembali `createCacheGetOrSet(cache)` atau
-  metode `getOrSet` multi-tier. Single-flight bersifat lokal terhadap proses; mekanisme ini tidak
+- [ ] **Perlindungan terhadap cache stampede.** Gunakan kembali `createCacheGetOrSet(cache)` atau metode
+  `getOrSet` multi-tier. Single-flight bersifat lokal pada proses; ia tidak
   mengoordinasikan efek samping eksternal di seluruh replika.
 - [ ] **Tidak ada kunci cache dari input pengguna tanpa hashing/batas panjang.**
-  Kunci berukuran multi-MB merupakan vektor DoS terhadap cache itu sendiri.
+  Kunci berukuran multi-MB adalah vektor DOS terhadap cache itu sendiri.
 
 ### `titan-database` {#titan-database}
 
 <span class="module-badge">official · @omnitron-dev/titan-database</span>
 
-- [ ] **Hanya kueri terparameterisasi.** Query builder Kysely sudah
-  terparameterisasi secara default. Jika Anda menggunakan `sql.raw()`,
+- [ ] **Hanya kueri berparameter.** Query builder Kysely
+  berparameter secara default. Jika Anda menggunakan `sql.raw()`,
   terapkan whitelist pada input.
 - [ ] **RLS diaktifkan pada tabel multi-tenant.** Gunakan
-  `defineRLSSchema` + `rlsPlugin` — jangan mengandalkan klausa WHERE
-  di lapisan aplikasi untuk menegakkan isolasi.
-- [ ] **`validateColumnNames` pada kueri dinamis.** Saat nama kolom
-  berasal dari request, gunakan
+  `defineRLSSchema` + `rlsPlugin` — jangan mengandalkan klausa WHERE di lapisan
+  aplikasi untuk menegakkan isolasi.
+- [ ] **`validateColumnNames` pada kueri dinamis.** Saat nama
+  kolom berasal dari request, gunakan
   [`validateColumnNames`](./database.mdx) untuk memblokir injeksi.
-- [ ] **DSN dari secret manager.** `connectionString` harus
-  diselesaikan melalui `ConfigService` dari sumber rahasia, bukan literal
-  di dalam kode.
-- [ ] **Pengguna DB dengan hak akses paling minimal.** Aplikasi terhubung sebagai role yang hanya
-  memiliki hak akses yang dibutuhkannya; migrasi dijalankan menggunakan role terpisah.
+- [ ] **DSN dari secret manager.** `connection` di dalam
+  `DatabaseConnection` harus diselesaikan melalui `ConfigService` dari
+  sumber rahasia, bukan literal di dalam kode.
+- [ ] **Pengguna DB dengan hak akses paling minimal.** Aplikasi terhubung sebagai role
+  yang hanya memiliki hak akses yang dibutuhkan; migrasi dijalankan sebagai role terpisah.
 - [ ] **`enableDatabaseIndicator: true`** pada `titan-health` sehingga
-  probe mendeteksi DB yang mati sebelum load balancer terus mengarahkan trafik.
-- [ ] **Enkripsi cadangan (backup).** Di luar cakupan di sini, namun tetap penting: kunci
-  enkripsi yang dirotasi, salinan di luar lokasi (off-site), dan latihan pemulihan (restore drill).
+  probe mendeteksi DB yang mati sebelum load balancer terus merutekan lalu lintas.
+- [ ] **Enkripsi cadangan.** Di luar cakupan di sini, namun: kunci enkripsi
+  yang dirotasi, salinan off-site, dan latihan pemulihan (*restore drills*).
 
 ### `titan-discovery` {#titan-discovery}
 
 <span class="module-badge">official · @omnitron-dev/titan-discovery</span>
 
-- [ ] **Redis ACL pada prefiks discovery.** Pengguna Redis milik pod
-  hanya memiliki izin `HSET`/`EXPIRE`/`PUBLISH` pada `titan:discovery:*` — tanpa
+- [ ] **ACL Redis pada prefiks discovery.** Pengguna Redis milik pod
+  hanya memiliki `HSET`/`EXPIRE`/`PUBLISH` pada `titan:discovery:*` — tanpa
   akses ke seluruh keyspace.
 - [ ] **Segmentasi jaringan.** Redis milik discovery bersifat
-  internal klaster; tidak pernah dapat dijangkau dari jaringan publik.
-- [ ] **TTL heartbeat ≥ 3 × interval.** Pengeluaran dini dari
-  registri menyebabkan badai koneksi ulang (thundering reconnect) ketika sebuah pod lambat,
+  internal klaster; jangan pernah dapat dijangkau dari jaringan publik.
+- [ ] **Heartbeat TTL ≥ 3 × interval.** Pengeluaran prematur dari
+  registri menyebabkan *thundering reconnects* saat sebuah pod hanya melambat,
   bukan mati.
-- [ ] **`clientMode: true` untuk konsumen baca-saja (read-only).** Pod mana pun yang
+- [ ] **`clientMode: true` untuk konsumen read-only.** Pod mana pun yang
   tidak meng-host layanan tidak boleh dapat mendaftarkan node palsu.
 - [ ] **Batasi akses Redis discovery dan pembungkus RPC kustom.**
   `titan-discovery` tidak mengekspos layanan Netron RPC bawaan; jika Anda membungkus
-  `DiscoveryService` di endpoint RPC Anda sendiri, batasi aksesnya hanya untuk operator/admin
-  karena topologi internal adalah informasi yang sensitif.
+  `DiscoveryService` dalam endpoint RPC Anda sendiri, batasi aksesnya untuk operator/admin
+  karena topologi internal adalah informasi sensitif.
 
 ### `titan-events` {#titan-events}
 
 <span class="module-badge">official · @omnitron-dev/titan-events</span>
 
-- [ ] **Validasi skema pada setiap kanal event.** Payload tanpa tipe
-  dari satu layanan ke layanan lain merupakan permukaan serangan yang luas.
-- [ ] **Tidak ada PII dalam event.** Event sering dicatat ke log atau disimpan
-  dalam riwayat — anggap saja payload apa pun dapat berakhir di SIEM.
+- [ ] **Validasi skema di setiap kanal event.** Payload tanpa
+  tipe dari satu layanan ke layanan lain merupakan permukaan serangan yang luas.
+- [ ] **Tidak ada PII di dalam event.** Event sering dicatat atau disimpan
+  dalam riwayat — asumsikan setiap payload dapat berakhir di SIEM.
 - [ ] **Konkurensi handler dibatasi.** Handler yang lambat tidak boleh
-  menimbulkan back-pressure pada seluruh bus — gunakan opsi konkurensi
-  per handler.
-- [ ] **TTL riwayat dibatasi.** `history: { enabled: true, ttl }` tanpa TTL
-  atau batas `maxSize` adalah jalur pertumbuhan memori tanpa batas.
+  memicu *back-pressure* ke seluruh bus — konfigurasikan opsi tingkat modul
+  `IEventsModuleOptions.concurrency` (default `10`) serta opsi per handler
+  `timeout` / `throttle` / `debounce` pada `@OnEvent`.
+- [ ] **TTL riwayat dibatasi.** `history: { enabled: true, ttl }` tanpa batas TTL
+  atau `maxSize` adalah jalur pertumbuhan memori yang tidak terbatas.
 
 ### `titan-health` {#titan-health}
 
 <span class="module-badge">official · @omnitron-dev/titan-health</span>
 
-- [ ] **`/healthz` dan `/readyz` diekspos; JSON lengkap dibatasi.** Keluaran
-  `check()` yang terperinci mengungkap nama komponen, pesan
-  kesalahan, dan topologi — khusus operator saja.
+- [ ] **Batasi panggilan RPC `Health@1.0.0` mendetail dengan `detailRpcRoles`.**
+  `titan-health` mengekspos Netron RPC alih-alih rute HTTP `/healthz` atau `/readyz`.
+  Output `check()` mendetail mengungkapkan nama komponen, pesan kesalahan,
+  dan topologi — batasi untuk role operator (dan batasi pula
+  endpoint probe HTTP apa pun yang dipasang oleh host).
 - [ ] **`enableRpcService: false`** jika Anda menyajikan probe melalui HTTP
   dan tidak menginginkan inspeksi RPC.
-- [ ] **Timeout indikator dikonfigurasi.** Indikator yang macet akan memblokir
-  seluruh probe — atur `timeout` ≤ periode probe (default 5 dtk).
+- [ ] **Timeout indikator dikonfigurasi.** Indikator yang menggantung memblokir
+  keseluruhan probe — atur `timeout` ≤ periode probe (default 5 dtk).
 - [ ] **Tidak ada rahasia dalam pesan indikator.** Jangan kembalikan DSN
-  dalam pesan "database unhealthy".
+  di dalam pesan "database unhealthy".
 
 ### `titan-lock` {#titan-lock}
 
 <span class="module-badge">official · @omnitron-dev/titan-lock</span>
 
-- [ ] **TTL selalu ditetapkan.** Pemegang lock yang mengalami crash tidak boleh mengunci lock
-  selamanya. Atur TTL ke waktu kerja terlama yang masuk akal + margin.
-- [ ] **UUID kepemilikan ditegakkan.** `acquireLock(key, ttlMs)` mengembalikan
-  `lockId` (UUID) yang dihasilkan; kirimkan kembali ke `releaseLock(key,
-  lockId)` / `extendLock(key, lockId, ttlMs)`. Skrip Lua yang disertakan
-  memverifikasi `lockId` saat pelepasan. Jangan pernah melepaskan secara langsung dengan
-  `DEL key`. Utamakan `withLock(key, fn)` agar pelepasan berlangsung
-  otomatis.
+- [ ] **TTL selalu diatur.** Pemegang lock yang mengalami crash tidak boleh mengunci lock
+  selamanya. Atur TTL ke waktu kerja terlama yang wajar + margin.
+- [ ] **UUID kepemilikan diberlakukan.** `acquireLock(key, ttlMs)` mengembalikan
+  `lockId` (UUID) yang dihasilkan; teruskan kembali ke `releaseLock(key,
+  lockId)` / `extendLock(key, lockId, ttlMs)`. Skrip Lua
+  bawaan memverifikasi `lockId` saat pelepasan. Jangan pernah melepaskan dengan
+  `DEL key` secara langsung. Lebih baik gunakan `withLock(key, fn)` agar pelepasan
+  berlangsung otomatis.
 - [ ] **Perpanjang, jangan reset.** Gunakan `extendLock(key, lockId, ttlMs)`
-  untuk memperpanjang TTL secara berkala selagi masih memegang lock; jangan
-  melepaskan lalu mengambil ulang, karena rentan terhadap race condition.
-- [ ] **Granularitas lock.** Satu lock global per sumber daya jauh
-  lebih bersih daripada hierarki; rantai lock yang dalam mengundang deadlock.
+  untuk memperpanjang TTL secara berkala saat masih memegang lock; jangan
+  lepas-lalu-ambil-lagi karena rentan terhadap race condition.
+- [ ] **Granularitas lock.** Satu lock global per sumber daya lebih
+  bersih daripada hierarki; rantai lock yang dalam mengundang deadlock.
 
 ### `titan-metrics` {#titan-metrics}
 
 <span class="module-badge">official · @omnitron-dev/titan-metrics</span>
 
 - [ ] **Kebijakan akses untuk setiap rute metrik.** Jika aplikasi mengekspos metrik
-  teks melalui HTTP, batasi akses hanya untuk pembaca operasional. Modul ini menyediakan
-  keluaran teks tetapi tidak memasang endpoint `/metrics`.
-- [ ] **Tidak ada PII dalam nilai label.** `{ userId }` menciptakan
-  seri baru per pengguna — sekaligus menyebabkan ledakan kardinalitas dan kebocoran PII.
+  teks melalui HTTP, batasi akses untuk pembaca operasional. Modul ini menyediakan
+  output teks tetapi tidak memasang endpoint `/metrics`.
+- [ ] **Tidak ada PII di dalam nilai label.** `{ userId }` membuat seri
+  baru per pengguna — yang menyebabkan ledakan kardinalitas sekaligus kebocoran PII.
   Batasi label pada `tier`, `region`, `status`.
-- [ ] **`appName` kolektor dan `labels.app` kustom ditetapkan.** Metrik tanpa tag dari beberapa layanan
+- [ ] **`appName` kolektor dan `labels.app` kustom diatur.** Metrik tanpa tag dari beberapa layanan
   akan saling bertabrakan.
 - [ ] **Akses backend penyimpanan dikontrol.** Metrik yang didukung Postgres
   memberikan visibilitas historis penuh kepada siapa pun yang memiliki akses DB.
@@ -205,176 +208,181 @@ sedang mengamankan satu pod API tunggal maupun armada 50 pod.
 <span class="module-badge">official · @omnitron-dev/titan-notifications</span>
 
 - [ ] **Rahasia tanda tangan webhook dirotasi.** Konfigurasikan
-  `webhookConfig.signatureSecret` dan lakukan verifikasi di sisi penerima.
+  `webhookConfig.signatureSecret` dan verifikasi di sisi penerima.
 - [ ] **Timeout webhook dibatasi.** Default 5 dtk; jangan pernah menunggu
-  tanpa batas waktu pada endpoint pihak ketiga.
-- [ ] **Input mesin template di-escape.** Template menerima
+  tanpa batas pada endpoint pihak ketiga.
+- [ ] **Input mesin templat di-escape.** Templat menerima
   data yang dikendalikan penyerang melalui `payload.data`; pastikan
-  mesin template melakukan escape sesuai konteksnya (HTML untuk email,
-  teks biasa untuk SMS).
-- [ ] **Batas laju (rate limit) per penerima.** Atur
-  `rateLimiterConfig.defaultLimits` agar akun yang diretas tidak dapat
-  mengirim spam ke seluruh dunia melalui layanan Anda.
+  mesin templat melakukan escape sesuai konteksnya (HTML untuk email,
+  teks polos untuk SMS).
+- [ ] **Batas laju per penerima.** Atur
+  `rateLimiterConfig.defaultLimits` agar akun yang disusupi tidak dapat
+  mengirim spam ke mana-mana melalui layanan Anda.
 - [ ] **Preferensi dihormati sebelum pengiriman.** `IPreferenceStore`
-  harus memeriksa status berhenti berlangganan / jendela DND sebelum pengiriman, bukan
+  harus memeriksa status berhenti berlangganan (*unsubscribes*) / jendela DND sebelum pengiriman, bukan
   sesudahnya.
 - [ ] **Akses DLQ dikontrol.** `subscribeToDLQ()` /
-  `requeueFromDLQ()` mengekspos payload yang gagal terkirim — khusus operator saja.
+  `requeueFromDLQ()` mengekspos payload yang gagal terkirim — hanya untuk operator.
 
 ### `titan-pm` {#titan-pm}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-pm</span>
 
-- [ ] **Secret melalui env, bukan argv.** Argumen proses muncul di
+- [ ] **Secret melalui env, bukan argv.** Argumen proses terlihat di
   `ps`, `/proc/<pid>/cmdline`, dan crash dump. Teruskan secret melalui
   `env: { SECRET: '...' }`.
-- [ ] **`stdio` diabaikan atau di-pipe, jangan pernah `'inherit'` untuk child
-  yang menangani secret.** Inheritance membocorkan output child ke
-  stdout parent.
+- [ ] **`stdio` diabaikan atau di-pipe, jangan pernah `'inherit'` untuk
+  child process yang menangani secret.** Pewarisan membocorkan output
+  child ke stdout parent.
 - [ ] **Batas restart ditetapkan.** Tanpa `maxRestarts`, crash loop
   menjadi vektor DoS CPU terhadap supervisor.
 - [ ] **Perintah health-check dibatasi.** Tidak ada
-  `healthCheckTimeout`. Pemantauan per-proses menerima
-  `health: { interval, timeout, retries }` (default timeout 5000 ms);
-  pemeriksaan milik pool sendiri tidak memiliki field timeout tersendiri dan sebagai gantinya dibatasi
-  oleh `requestTimeout` milik service proxy (default 30000 ms),
-  yang membatasi setiap RPC. Tetapkan keduanya secara sengaja — pool menserialisasi
-  pemeriksaannya, sehingga satu worker yang lambat menunda seluruh sweep hingga sebesar
-  `requestTimeout`.
-- [ ] **Tidak ada path perintah yang tidak tepercaya.** `command` harus mengarah ke
-  biner yang diketahui — jangan pernah ke path yang disediakan pengguna.
-- [ ] **Lindungi setiap wrapper RPC di sekitar `ProcessManager`.** `titan-pm` tidak
-  mengekspos layanan RPC `pm@1.0.0` bawaan; jika aplikasi Anda mengekspos kontrol proses
-  melalui Netron, wajibkan `admin` (dan mutual TLS / transport privat) karena kontrol PM
-  setara dengan eksekusi kode.
+  `healthCheckTimeout`. Pemantauan per proses menggunakan
+  `health: { interval, timeout, retries }` (timeout bawaan 5000 ms);
+  pemeriksaan milik pool sendiri tidak memiliki field timeout tersendiri
+  dan sebagai gantinya dibatasi oleh `requestTimeout` milik proxy layanan
+  (bawaan 30000 ms), yang membatasi setiap RPC. Tetapkan keduanya secara
+  sengaja — pool menserialisasi pemeriksaannya, sehingga satu worker yang
+  lambat menunda seluruh sweep hingga `requestTimeout`.
+- [ ] **Tidak ada path perintah yang tidak tepercaya.** `command` harus
+  mengarah ke binary yang dikenal — jangan pernah ke path yang disuplai
+  pengguna.
+- [ ] **Batasi setiap pembungkus RPC di sekitar `ProcessManager`.** `titan-pm`
+  tidak mengekspos layanan RPC `pm@1.0.0` bawaan; jika aplikasi Anda
+  mengekspos kontrol proses melalui Netron, wajibkan `admin` (serta
+  mutual TLS / transport privat) karena kontrol PM setara dengan
+  eksekusi kode.
 
 ### `titan-lumen` {#titan-lumen}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-lumen</span>
 
-- [ ] **Ikat `LumenService` ke kebijakan akses eksplisit.** Jangan pernah mengekspos
-  koleksi internal atau draf secara anonim; terapkan `AccessFilterService` pada
-  permukaan RPC maupun MCP.
-- [ ] **Jaga batas byte patch dan dokumen tetap terkendali.** Pertahankan nilai default
-  `DEFAULT_MAX_PATCH_BYTES` (`256 KiB`) dan `DEFAULT_MAX_DOCUMENT_BYTES`
-  (`2 MiB`) atau turunkan agar sesuai dengan beban kerja Anda.
+- [ ] **Ikat `LumenService` ke kebijakan akses yang eksplisit.** Jangan
+  pernah mengekspos koleksi internal atau draf secara anonim; terapkan
+  `AccessFilterService` baik pada permukaan RPC maupun MCP.
+- [ ] **Jaga batas byte patch dan dokumen tetap terbatas.** Pertahankan
+  nilai bawaan `DEFAULT_MAX_PATCH_BYTES` (`256 KiB`) dan
+  `DEFAULT_MAX_DOCUMENT_BYTES` (`2 MiB`) atau turunkan agar sesuai dengan
+  beban kerja Anda.
 
 ### `titan-mailer` {#titan-mailer}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-mailer</span>
 
-- [ ] **Wajibkan TLS / STARTTLS.** Jangan menonaktifkan verifikasi sertifikat dalam
-  konfigurasi transport SMTP produksi.
-- [ ] **Jaga agar respons pemulihan autentikasi tetap seragam.** Gunakan ID pengiriman
-  yang buram (opaque) dan referensi subjek berkunci alih-alih mencatat email mentah atau membocorkan
-  keberadaan akun.
+- [ ] **Wajibkan TLS / STARTTLS.** Jangan menonaktifkan verifikasi
+  sertifikat pada konfigurasi transport SMTP produksi.
+- [ ] **Jaga respons pemulihan autentikasi tetap seragam.** Gunakan ID
+  pengiriman yang buram (opaque) dan referensi subjek berkunci alih-alih
+  mencatat email mentah atau membocorkan keberadaan akun.
 
 ### `titan-storage` {#titan-storage}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-storage</span>
 
-- [ ] **Sematkan tujuan S3 untuk pekerjaan sensitif atau otomatis.** Gunakan
-  `S3Adapter.createVerified` / `assertDestination` dengan origin HTTP/HTTPS
-  eksplisit sehingga pergeseran konfigurasi tidak dapat mengalihkan pembacaan atau penulisan.
-- [ ] **Selesaikan otorisasi sebelum memanggil adapter.** Terapkan kepemilikan,
-  aturan prefiks kunci, dan batas unggahan di kode aplikasi, serta berikan penyimpanan lokal
-  direktori root eksklusif di luar runtime yang tersegel.
+- [ ] **Sematkan tujuan S3 untuk pekerjaan sensitif atau otomatis.**
+  Gunakan `S3Adapter.createVerified` / `assertDestination` dengan origin
+  HTTP/HTTPS yang eksplisit sehingga penyimpangan konfigurasi tidak
+  dapat mengalihkan pembacaan atau penulisan.
+- [ ] **Selesaikan otorisasi sebelum memanggil adapter.** Terapkan
+  kepemilikan, aturan key prefix, dan batas unggahan dalam kode
+  aplikasi, serta berikan direktori root eksklusif untuk penyimpanan
+  lokal di luar runtime yang tersegel.
 
 ### `titan-ratelimit` {#titan-ratelimit}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-ratelimit</span>
 
-- [ ] **Kunci per-IP di belakang proxy tepercaya.** Gunakan
-  IP klien yang disediakan proxy (misalnya, `X-Forwarded-For` yang di-parse oleh
-  middleware trusted-proxies), bukan socket peer.
-- [ ] **Kunci menyertakan pengguna / kunci API saat terautentikasi.** Kunci IP
-  saja menghukum NAT bersama.
+- [ ] **Kunci per-IP di belakang proxy tepercaya.** Gunakan IP klien yang
+  disuplai proxy (misalnya, `X-Forwarded-For` yang di-parse oleh
+  middleware trusted-proxies), bukan peer soket.
+- [ ] **Kunci menyertakan pengguna / API key saat terautentikasi.** Kunci
+  IP saja akan menghukum NAT bersama.
 - [ ] **`queueEnabled: false` untuk endpoint yang tidak terautentikasi.**
-  Antrean mengubah penolakan menjadi pekerjaan — sebuah penguat DoS.
+  Antrean mengubah penolakan menjadi pekerjaan — penguat DoS.
 - [ ] **Didukung Redis untuk multi-pod.** Batas dalam memori bersifat
-  per-pod; merotasi pod memungkinkan penyerang melakukan reset.
-- [ ] **Keyspace terpisah per aplikasi.** Konfigurasikan `keyPrefix` agar
-  layanan yang berbeda tidak berbagi penghitung.
+  per-pod; merotasi pod memungkinkan penyerang mereset hitungan.
+- [ ] **Keyspace terpisah per aplikasi.** Konfigurasikan `keyPrefix`
+  sehingga layanan yang berbeda tidak berbagi counter.
 
 ### `titan-redis` {#titan-redis}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-redis</span>
 
-- [ ] **TLS ke Redis terkelola.** Konfigurasikan `tls: {}` dalam opsi
+- [ ] **TLS ke Redis terkelola.** Konfigurasikan `tls: {}` di opsi
   klien; verifikasi sertifikatnya.
-- [ ] **Kata sandi `AUTH` ditetapkan, dirotasi.** Dari secret manager, bukan
-  hardcode.
-- [ ] **Pemisahan DB-per-concern.** Cache, antrean, rate limit, kunci (lock),
-  discovery — pisahkan indeks `db:` (lihat tabel
+- [ ] **Kata sandi `AUTH` ditetapkan dan dirotasi.** Dari secret manager,
+  bukan ditulis langsung di kode.
+- [ ] **Isolasi key-prefix dan ACL Redis.** Berikan awalan `keyPrefix` /
+  `namespace` yang berbeda serta ACL Redis dengan hak istimewa minimal
+  untuk cache, antrean, rate limit, lock, dan discovery (lihat tabel
   [peta modul](./module-map.mdx#where-redis-sits)).
 - [ ] **`enableReadyCheck` dan `lazyConnect` diselaraskan dengan
-  kebijakan reconnect.**
-- [ ] **Antrean offline dibatasi.** Tidak ada
-  `commandQueueMaxLength` — tidak di modul ini maupun di ioredis.
-  Yang mencegah lonjakan memori saat Redis tidak dapat dijangkau adalah
-  `enableOfflineQueue: false` (menggagalkan perintah seketika alih-alih
-  menyangga/buffering) dan `maxRetriesPerRequest`, keduanya diteruskan ke
-  ioredis.
-- [ ] **Nonaktifkan perintah berbahaya.** `rename-command` di sisi server
-  untuk `FLUSHALL`, `FLUSHDB`, `KEYS`, `CONFIG` di lingkungan
+  kebijakan penyambungan ulang.**
+- [ ] **Antrean offline dibatasi.** Tidak ada `commandQueueMaxLength` —
+  baik di modul ini maupun di ioredis. Yang mencegah lonjakan memori
+  saat Redis tidak dapat dijangkau adalah `enableOfflineQueue: false`
+  (menggagalkan perintah seketika alih-alih menampungnya di buffer) dan
+  `maxRetriesPerRequest`, yang keduanya diteruskan ke ioredis.
+- [ ] **Nonaktifkan perintah berbahaya.** Gunakan `rename-command` di sisi
+  server untuk `FLUSHALL`, `FLUSHDB`, `KEYS`, `CONFIG` pada lingkungan
   bersama.
 
 ### `titan-scheduler` {#titan-scheduler}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-scheduler</span>
 
-- [ ] **Tidak ada ekspresi cron yang disediakan pengguna.** String `@Cron`
+- [ ] **Tidak ada ekspresi cron yang disuplai pengguna.** String `@Cron`
   ditulis oleh developer. Jika Anda menerima jadwal dari pengguna (SaaS
-  multi-tenant), validasi terhadap daftar pola yang diizinkan (allow-list).
-- [ ] **Waktu jalan pekerjaan dibatasi.** Pekerjaan berdurasi lama tanpa
-  timeout menumpuk missed-fire; konfigurasikan `timeout` per pekerjaan.
-- [ ] **Akses backend persistensi dikontrol.** Sama seperti kontrol
-  akses basis data: baris pekerjaan yang tersimpan mengungkap apa yang berjalan dan
-  kapan.
-- [ ] **Handler `@Cron` bersifat idempoten.** Semantik pemutaran ulang missed-fire
-  membuat sebagian pekerjaan berjalan dua kali; rancang untuk mengantisipasinya.
+  multi-tenant), validasi terhadap daftar pola yang diizinkan.
+- [ ] **Durasi eksekusi job dibatasi.** Job yang berjalan lama tanpa
+  timeout akan menumpuk missed-fire; konfigurasikan `timeout` per job.
+- [ ] **Akses backend persistensi dikendalikan.** Sama seperti basis
+  data: baris job yang tersimpan mengungkap apa yang berjalan dan kapan.
+- [ ] **Handler `@Cron` bersifat idempoten.** Semantik pemutaran ulang
+  missed-fire membuat beberapa job berjalan dua kali; rancang untuk itu.
 
 ### `titan-telemetry-relay` {#titan-telemetry-relay}
 
 <span class="module-badge">resmi · @omnitron-dev/titan-telemetry-relay</span>
 
-- [ ] **Izin file WAL `0600`.** WAL berisi payload metrik / log
-  yang disangga — WAL yang dapat dibaca = observabilitas yang dapat dibaca.
-- [ ] **Transport bertanda tangan antara produser dan agregator.** Jalankan
-  melalui transport Netron TLS atau saluran yang terautentikasi secara
-  timbal balik.
-- [ ] **Akses agregator dikontrol.** Siapa pun yang dapat membaca penyimpanan
-  agregator dapat membaca telemetri semua pihak.
+- [ ] **Izin file WAL `0600`.** WAL berisi payload metrik / log yang
+  di-buffer — WAL yang dapat dibaca = observabilitas yang dapat dibaca.
+- [ ] **Transport bertanda tangan antara produser dan agregator.**
+  Jalankan melalui transport TLS Netron atau saluran yang
+  diautentikasi secara mutual.
+- [ ] **Akses agregator dikendalikan.** Siapa pun yang dapat membaca
+  penyimpanan agregator dapat membaca telemetri semua orang.
 
 ### `config` (bawaan) {#config-built-in}
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/config</span>
 
-- [ ] **Tidak ada secret di file yang di-commit.** `config/default.yaml` berisi
-  nilai default; `config/local.yaml` diabaikan oleh git; secret berasal dari
-  env atau sumber secret-manager.
-- [ ] **Skema mencakup setiap kunci yang wajib.** Kesalahan konfigurasi harus
-  gagal saat boot, bukan pada pemanggilan dependen pertama.
-- [ ] **`watchForChanges: false` di produksi untuk string
-  koneksi.** Hot-reload URL DB tidak akan mengikat ulang pool yang terbuka —
-  sisihkan hot-reload untuk nilai yang aman ditukar (level log, flag).
-- [ ] **Baca melalui `ConfigService`, jangan pernah `process.env`
-  secara langsung.** Melewati sumber berlapis dan merusak pengujian.
+- [ ] **Tidak ada secret di dalam file yang di-commit.**
+  `config/default.yaml` berisi nilai bawaan; `config/local.yaml`
+  diabaikan oleh git; secret berasal dari env atau sumber secret-manager.
+- [ ] **Skema mencakup setiap kunci yang wajib ada.** Kesalahan
+  konfigurasi harus gagal saat boot, bukan pada pemanggilan dependen
+  pertama.
+- [ ] **`watchForChanges: false` di produksi untuk string koneksi.**
+  Memuat ulang URL DB secara panas (hot-reload) tidak akan mengikat
+  ulang pool yang sudah terbuka — gunakan hot-reload hanya untuk nilai
+  yang aman ditukar (level log, flag).
+- [ ] **Baca melalui `ConfigService`, jangan pernah `process.env` secara
+  langsung.** Itu melewati sumber berlapis dan merusak pengujian.
 
 ### `logger` (bawaan) {#logger-built-in}
 
 <span class="module-badge">bawaan · @omnitron-dev/titan/module/logger</span>
 
-- [ ] **Prosesor redaksi PII diaktifkan.** Konfigurasikan
-  prosesor redaksi untuk field yang mungkin membawa data email / telepon /
-  kartu.
+- [ ] **Prosesor redaksi PII diaktifkan.** Konfigurasikan prosesor
+  redaksi untuk field yang mungkin membawa data email / telepon / kartu.
 - [ ] **Level log sesuai untuk produksi.** `info` atau `warn` di
-  produksi; `debug` hanya untuk investigasi dengan batas waktu tertentu.
-- [ ] **Tidak ada secret mentah di `error.message`.** Error ditangkap
-  dan dicatat; pastikan pesan yang memuat secret disanitasi sebelum
-  dilempar.
-- [ ] **Sink dikonfigurasi untuk transport tahan-perusakan (tamper-evident).** Transport
-  append-only yang bertanda tangan untuk skenario kepatuhan.
+  produksi; `debug` hanya untuk investigasi dengan batas waktu.
+- [ ] **Tidak ada secret mentah di `error.message`.** Error akan
+  ditangkap dan dicatat; pastikan pesan yang mengandung secret
+  disanitasi sebelum di-throw.
+- [ ] **Sink dikonfigurasi untuk transport tahan-rusak (tamper-evident).**
+  Transport append-only dan bertanda tangan untuk skenario kepatuhan.
 
 ## Lintas Aspek {#cross-cutting}
 
@@ -382,35 +390,36 @@ sedang mengamankan satu pod API tunggal maupun armada 50 pod.
 
 - [ ] **Port Netron tidak diekspos ke publik** tanpa autentikasi + TLS.
 - [ ] **Layanan internal klaster disematkan ke VPC privat.**
-- [ ] **Egress dikontrol.** Webhook keluar / pengambilan JWKS
-  masuk dalam whitelist.
+- [ ] **Egress dikendalikan.** Webhook keluar / pengambilan JWKS masuk
+  ke daftar putih.
 
 ### Manajemen secret {#secrets-management}
 
 - [ ] **Semua secret melalui secret manager** (AWS Secrets Manager,
-  Vault, dll.). Tidak berada di variabel env saat diam (at rest) dalam image kontainer.
-- [ ] **Runbook rotasi secret sudah diuji.** Merotasi tanpa
-  downtime memerlukan dukungan multi-kunci dari `titan-auth`,
-  penamaan ulang ACL `titan-redis`, dan muat ulang `ConfigService`.
+  Vault, dll.). Tidak disimpan di variabel env saat diam dalam image
+  kontainer.
+- [ ] **Runbook rotasi secret telah diuji.** Rotasi tanpa waktu henti
+  memerlukan dukungan multi-kunci dari `titan-auth`, penggantian nama ACL
+  `titan-redis`, dan pemuatan ulang `ConfigService`.
 
 ### Pencatatan audit {#audit-logging}
 
-- [ ] **Tindakan admin dicatat beserta aktor + hasilnya.** Pelepasan paksa
-  kunci (lock), RPC admin PM, pengiriman notifikasi manual, pemicu
+- [ ] **Tindakan admin dicatat beserta aktor + hasilnya.** Pelepasan
+  paksa lock, RPC admin PM, pengiriman notifikasi manual, pemicu
   scheduler.
-- [ ] **Log dikirim ke sink append-only.** File lokal saja tidak
-  memadai untuk kepatuhan.
+- [ ] **Log dikirim ke sink append-only.** File lokal saja tidak cukup
+  untuk kepatuhan.
 
 ### Kebersihan dependensi {#dependency-hygiene}
 
-- [ ] **`pnpm audit` bersih.** CVE yang diketahui pada dependensi transitif
-  ditambal sesuai SLA.
-- [ ] **Modul disematkan ke versi yang diketahui.** Rentang `^` tidak masalah
-  untuk dev; bekukan pada lockfile di CI.
+- [ ] **`pnpm audit` bersih.** CVE yang diketahui pada dependensi
+  transitif ditambal sesuai SLA.
+- [ ] **Modul disematkan ke versi yang dikenal.** Rentang `^` tidak
+  masalah untuk dev; bekukan pada lockfile di CI.
 
 ## Lihat juga {#see-also}
 
 - [Praktik Terbaik / Observabilitas](../best-practices/observability.md) — berpasangan dengan daftar periksa ini
-- [Referensi Token & RPC](./tokens-reference.mdx#hardening-checklist) — detail spesifik permukaan RPC
+- [Referensi Token & RPC](./tokens-reference.mdx#hardening-checklist) — detail permukaan RPC
 - [Netron / Autentikasi](../netron/authentication.md)
-- [Referensi Siklus Hidup](./lifecycle-reference.mdx) — mengetahui apa yang berjalan dan kapan membantu proses audit
+- [Referensi Siklus Hidup](./lifecycle-reference.mdx) — mengetahui apa yang berjalan kapan membantu proses audit

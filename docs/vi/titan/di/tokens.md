@@ -2,16 +2,16 @@
 sidebar_position: 4
 id: "vi/titan/di/tokens"
 slug: "/vi/docs/titan/di/tokens"
-title: "Các token"
-description: "Class, symbol, multi-, lazy, async, optional, config, stream — họ các token."
+title: "Các Token"
+description: "Class, symbol, multi-, lazy, async, optional, config, stream — hệ thống các loại token."
 locale: "vi"
 canonicalId: "titan/di/tokens"
-canonicalSha256: "bef9f4e5b56d1a44"
+canonicalSha256: "9765d2fbebc03952"
 ---
 
-# Các token {#tokens}
+# Các Token {#tokens}
 
-Token là khóa mà container dùng để tra cứu provider. Nexus cung cấp một hệ thống phong phú các hàm khởi tạo token cho nhiều trường hợp sử dụng khác nhau.
+Token là khóa mà container sử dụng để tra cứu provider. Nexus cung cấp một hệ thống phong phú các hàm khởi tạo token cho nhiều trường hợp sử dụng khác nhau.
 
 ```typescript
 import {
@@ -33,7 +33,7 @@ import {
 
 ## Giao diện Token {#token-interface}
 
-Mỗi token đều triển khai giao diện sau:
+Mọi token đều triển khai:
 
 ```typescript
 interface Token<T = any> {
@@ -45,11 +45,11 @@ interface Token<T = any> {
 }
 ```
 
-Thuộc tính phantom `type?: T` mang thông tin kiểu giá trị để kiểm tra tại thời điểm biên dịch (compile-time); tại runtime, các token được khớp bằng phép so sánh tham chiếu (định danh = symbol `id`).
+Thuộc tính phantom `type?: T` mang kiểu giá trị để kiểm tra tại thời điểm biên dịch; tại runtime, các token được đối chiếu bằng so sánh tham chiếu (danh tính = symbol `id`).
 
 ## Các loại token {#token-kinds}
 
-### Class token — chính class đó {#class-token--the-class-itself}
+### Class token — chính là class đó {#class-token--the-class-itself}
 
 ```typescript
 @Service({ name: 'users' })
@@ -58,7 +58,7 @@ class UsersService {}
 container.resolve(UsersService);    // class is the token
 ```
 
-Khi bạn có một class cụ thể, chính class đó **là** token. Đây là dạng chuẩn mực (idiomatic) dành cho các class service.
+Khi bạn có một class cụ thể, bản thân class đó **chính là** token. Đây là cách dùng chuẩn mực cho các service class.
 
 ### Symbol token — `createToken<T>(name)` {#symbol-token--createtokentname}
 
@@ -70,9 +70,9 @@ container.register(LOGGER, { useClass: ConsoleLogger });
 const logger = container.resolve(LOGGER);  // ILogger
 ```
 
-Tham số `name` vừa là nhãn phục vụ debug **vừa** là khóa của registry: `createToken` lưu bộ nhớ đệm (cache) theo tên trong một registry toàn cục của tiến trình (process-global), vì vậy hai lần gọi `createToken('Logger')` (không kèm metadata) sẽ trả về **cùng một** thực thể token. Tại runtime, các token vẫn được khớp theo định danh `symbol` — registry chỉ đảm bảo định danh đó được dùng chung cho một tên nhất định.
+Tên đóng vai trò vừa là nhãn gỡ lỗi **vừa** là khóa đăng ký: `createToken` lưu bộ nhớ đệm theo tên trong một registry toàn cục của tiến trình, do đó hai lần gọi `createToken('Logger')` (không có metadata) sẽ trả về **cùng một** thể hiện token. Token vẫn được đối chiếu theo danh tính `symbol` tại runtime — registry chỉ đảm bảo rằng danh tính đó được dùng chung cho một tên nhất định.
 
-Dùng cho: các interface, gói cấu hình (configuration bundle), kiểu dữ liệu bên thứ ba.
+Dùng cho: các interface, các gói cấu hình, các kiểu dữ liệu của bên thứ ba.
 
 ### Multi-token — `createMultiToken<T>(name)` {#multi-token--createmultitokentname}
 
@@ -85,7 +85,7 @@ container.register(VALIDATORS, { useClass: PasswordValidator }, { multi: true })
 const validators = container.resolveAll(VALIDATORS);  // IValidator[]
 ```
 
-Hãy sử dụng `resolveAll(token)` (hoặc `@InjectAll(token)` từ `@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` chỉ trả về provider đầu tiên. Dùng cho: đăng ký plugin, chuỗi middleware, các validator. Xem [Multi-injection (Inject nhiều provider)](./multi-injection.md).
+Hãy sử dụng `resolveAll(token)` (hoặc `@InjectAll(token)` từ `@omnitron-dev/titan/decorators`) — `container.resolve(VALIDATORS)` chỉ trả về provider đầu tiên. Dùng cho: đăng ký plugin, chuỗi middleware, các validator. Xem [Multi-injection](./multi-injection.md).
 
 ### Optional token — `createOptionalToken<T>(name)` {#optional-token--createoptionaltokentname}
 
@@ -107,7 +107,7 @@ class UsersService {
 const AUTH = createLazyToken<AuthService>('Auth');
 ```
 
-Đánh dấu token ở trạng thái lazy (`isLazy: true`); kết hợp cùng `container.resolveLazy(AUTH)` để trì hoãn việc khởi tạo cho đến lần sử dụng đầu tiên. Hữu ích để phá vỡ các đồ thị import vòng. Xem [Phụ thuộc vòng (Circular Dependencies)](./circular-dependencies.md).
+Đánh dấu token là lazy (`isLazy: true`); kết hợp với `container.resolveLazy(AUTH)` để trì hoãn việc khởi tạo cho đến lần sử dụng đầu tiên. Hữu ích để phá vỡ đồ thị import vòng. Xem [Phụ thuộc vòng (Circular Dependencies)](./circular-dependencies.md).
 
 ### Async token — `createAsyncToken<T>(name)` {#async-token--createasynctokentname}
 
@@ -124,17 +124,17 @@ const remote = await container.resolveAsync(REMOTE);
 
 ### Config token — `createConfigToken<T>(name, { validate?, defaults? })` {#config-token--createconfigtokentname--validate-defaults-}
 
-Một token có định kiểu dành riêng cho các gói cấu hình. Module `@omnitron-dev/titan/module/config` sử dụng loại token này ở bên trong.
+Một token định kiểu dành riêng cho các gói cấu hình, mang theo metadata tùy chọn `validate` và `defaults` cho các consumer đọc định nghĩa config token.
 
 ### Stream token — `createStreamToken<T>(name)` {#stream-token--createstreamtokentname}
 
-Một token dành cho các giá trị dạng luồng (async iterable). Được dùng trong các mô hình nâng cao nơi provider phát ra dữ liệu liên tục.
+Một token dùng cho các giá trị truyền phát liên tục (async iterable). Được sử dụng trong các mẫu thiết kế nâng cao khi provider liên tục trả về dữ liệu.
 
 ### Scoped token — `createScopedToken<T>(name, scope)` {#scoped-token--createscopedtokentname-scope}
 
-Gắn sẵn một scope mặc định vào token; các provider đăng ký với token này sẽ kế thừa scope đó trừ khi được ghi đè một cách tường minh.
+Gắn thêm trường metadata `scope` vào token để làm tài liệu và kiểm tra (`RegistrationService` không tự động áp đặt `token.scope` — hãy thiết lập `scope` trên định nghĩa provider, `@Injectable({ scope })`, hoặc các tùy chọn đăng ký để áp đặt vòng đời scope).
 
-## Helper chuyển đổi Class → token {#class--token-helper}
+## Hàm trợ giúp Class → token {#class--token-helper}
 
 ```typescript
 const token = tokenFromClass(UsersService);
@@ -142,11 +142,11 @@ const token = tokenFromClass(UsersService);
 // but returns the canonical Token<UsersService> object.
 ```
 
-Hữu ích khi bạn cần truyền token qua lại (ghi log, thông báo lỗi) mà không cần suy xuất lại từ class.
+Hữu ích khi bạn cần truyền token qua lại (log, thông báo lỗi) mà không cần suy xuất lại nó từ class.
 
-## Inject token {#injecting-tokens}
+## Inject các token {#injecting-tokens}
 
-Bên trong một class, hãy dùng `@Inject(TOKEN)` cho các token không phải là class:
+Trong một class, sử dụng `@Inject(TOKEN)` cho các token không phải là class:
 
 ```typescript
 import { Inject } from '@omnitron-dev/titan';
@@ -162,27 +162,27 @@ class UsersService {
 }
 ```
 
-Class token không cần `@Inject` — Titan sử dụng metadata của constructor do TypeScript phát sinh. Các token dựa trên symbol luôn cần `@Inject` vì TypeScript không thể phát sinh metadata cho chúng.
+Các class token không cần `@Inject` — Titan sử dụng metadata của constructor do TypeScript phát sinh. Các token dựa trên symbol luôn cần `@Inject` vì TypeScript không thể phát sinh metadata cho chúng.
 
 ## Tính duy nhất của token {#token-uniqueness}
 
-Tại runtime, các token được khớp theo định danh `symbol`, và `createToken` hậu thuẫn định danh đó bằng một registry toàn cục của tiến trình được đánh khóa theo tên: hai lần gọi `createToken('Logger')` (không kèm metadata) sẽ trả về **cùng một** token. Việc truyền metadata sẽ bỏ qua bộ nhớ đệm và tạo ra một token mới không được lưu cache.
+Token được đối chiếu bằng danh tính `symbol` tại runtime, và `createToken` hỗ trợ danh tính đó bằng một registry toàn cục của tiến trình được lập chỉ mục theo tên: hai lần gọi `createToken('Logger')` (không có metadata) trả về **cùng một** token. Việc truyền metadata sẽ bỏ qua bộ nhớ đệm và tạo ra một token mới không được lưu cache.
 
-Để code rõ ràng, bạn vẫn nên khai báo token dùng chung một lần trong một module dùng chung và import ở mọi nơi thay vì dựa vào registry theo tên để đồng bộ các token được tạo độc lập.
+Để rõ ràng, bạn vẫn nên khai báo một token dùng chung một lần duy nhất trong một module chung và import nó ở mọi nơi thay vì dựa vào registry theo tên để hợp nhất các token được tạo độc lập.
 
 ## Quy ước đặt tên token {#token-naming-conventions}
 
-| Quy ước           | Ví dụ                                    |
-| ----------------- | ---------------------------------------- |
-| `SCREAMING_SNAKE` | `LOGGER`, `API_KEY`, `DB_POOL`           |
-| Tên mô tả         | `'Logger'`, `'DatabasePool'`             |
-| Hậu tố `_TOKEN`   | `LOGGER_TOKEN` (các module hệ sinh thái) |
-| Hậu tố `_OPTIONS` | `LOGGER_OPTIONS`, `CACHE_OPTIONS`        |
+| Quy ước             | Ví dụ                                    |
+| ------------------- | ---------------------------------------- |
+| `SCREAMING_SNAKE`   | `LOGGER`, `API_KEY`, `DB_POOL`           |
+| Tên mang tính mô tả | `'Logger'`, `'DatabasePool'`             |
+| Hậu tố `_TOKEN`     | `LOGGER_TOKEN` (các module hệ sinh thái) |
+| Hậu tố `_OPTIONS`   | `LOGGER_OPTIONS`, `CACHE_OPTIONS`        |
 
 Các module trong hệ sinh thái (`titan-cache`, `titan-redis`, v.v.) sử dụng nhất quán hậu tố `_TOKEN` cho các token được export của chúng.
 
 ## Các anti-pattern cần tránh {#anti-patterns}
 
-- **Dùng token dạng chuỗi hoặc symbol thuần túy.** Mặc dù `ServiceIdentifier<T>` chấp nhận `string` và `symbol` thô ở cả compile-time lẫn runtime, chuỗi thuần túy không mang kiểu giá trị phantom và dễ dẫn đến lỗi trùng lặp ngầm do gõ sai chính tả. Hãy ưu tiên `createToken<T>(name)` để có định danh được định kiểu rõ ràng.
-- **Khai báo token ngay trong file triển khai (implementation).** Một nơi tiêu thụ cần inject `LOGGER` không nên phải import toàn bộ phần triển khai chỉ để lấy token. Hãy đặt token trong một file riêng (hoặc một file barrel `*.tokens.ts`) mà phần triển khai cũng import từ đó.
-- **Tạo lại token tại nơi sử dụng.** Mặc dù `createToken` đồng bộ hóa các tên thuần túy thông qua registry toàn cục, việc tạo lại token tại mỗi điểm gọi rất dễ gây lỗi (chỉ một lỗi gõ nhầm, hoặc truyền thêm bất kỳ tham số metadata nào, cũng sẽ phá vỡ định danh). Luôn import cùng một thực thể token.
+- **Dùng chuỗi hoặc symbol trần làm token.** Mặc dù `ServiceIdentifier<T>` chấp nhận các token `string` và `symbol` thuần tại thời điểm biên dịch và runtime, chuỗi trần không mang kiểu giá trị phantom và dễ gây ra lỗi trùng lặp âm thầm do gõ nhầm. Hãy ưu tiên dùng `createToken<T>(name)` để có danh tính định kiểu rõ ràng.
+- **Khai báo token ngay trong tệp triển khai.** Một consumer inject `LOGGER` không nên phải import tệp triển khai chỉ để lấy token. Hãy đặt các token vào một tệp riêng (hoặc một tệp barrel `*.tokens.ts`) để tệp triển khai cũng import từ đó.
+- **Tạo lại token tại các nơi sử dụng.** Mặc dù `createToken` hợp nhất các tên trần thông qua registry toàn cục của nó, việc tạo lại token tại mỗi nơi gọi rất dễ gây lỗi (chỉ một lỗi gõ nhầm, hoặc bất kỳ tham số metadata nào, cũng sẽ làm mất tính đồng nhất danh tính). Luôn import cùng một thể hiện token.

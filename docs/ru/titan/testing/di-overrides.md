@@ -2,22 +2,22 @@
 sidebar_position: 2
 id: "ru/titan/testing/di-overrides"
 slug: "/ru/docs/titan/testing/di-overrides"
-title: "Переопределения DI"
-description: "Подмена провайдеров для тестов: фейки, стабы и реализации в памяти."
+title: "Переопределения в DI"
+description: "Замена провайдеров для тестов — фейки, стабы, реализации в памяти."
 locale: "ru"
 canonicalId: "titan/testing/di-overrides"
-canonicalSha256: "0ed812e86453ad11"
+canonicalSha256: "f91425284d55d6e2"
 ---
 
-# Переопределения DI {#di-overrides}
+# Переопределения в DI {#di-overrides}
 
-Центральная роль контейнера упрощает тестирование: достаточно заменить любой провайдер на тестовый двойник, и все потребители будут получать его без каких-либо изменений в коде. На этой странице описаны способы подмены провайдера в тестах Titan — на уровне контейнера, на уровне `Application.create` и с помощью хелперов из `@omnitron-dev/testing/titan`.
+Центральная роль контейнера упрощает тестирование: замените любой провайдер тестовым дублёром, и каждый потребитель получит этот дублёр без изменений в коде. Эта страница представляет собой справочник по тому, *как* подменять провайдер в тесте Titan — на уровне контейнера, на уровне `Application.create` и с помощью вспомогательных средств `@omnitron-dev/testing/titan`.
 
 ## Как работает переопределение {#how-overriding-works}
 
-Контейнер Nexus индексирует регистрации по токену и **по умолчанию отклоняет дублирующиеся регистрации** (`DuplicateRegistrationError`), если не передать `{ override: true }`. Таким образом, для переопределения необходимо либо выполнить регистрацию с `{ override: true }` до разрешения зависимого синглтона, либо заменить сам модуль, который регистрирует токен.
+Контейнер Nexus индексирует регистрации по токену и **отклоняет дублирующие регистрации по умолчанию** (`DuplicateRegistrationError`), если вы не передадите `{ override: true }`. Поэтому переопределение требует либо регистрации с `{ override: true }` до того, как зависимый синглтон будет разрешён, либо замены модуля, который регистрирует токен.
 
-Определение провайдера имеет стандартную форму Nexus (одно из `useClass`, `useValue`, `useFactory`, `useToken` или конструктор напрямую — см. `Provider` в `packages/titan/src/nexus/types.ts`):
+Определение провайдера имеет стандартную форму Nexus (один из вариантов: `useClass`, `useValue`, `useFactory`, `useToken` или голый конструктор — см. `Provider` в `packages/titan/src/nexus/types.ts`):
 
 ```typescript
 import { Container } from '@omnitron-dev/titan/nexus';
@@ -37,17 +37,22 @@ container.register(DATABASE, { useClass: FakeDatabase }, { override: true });
 // resolve(DATABASE) → FakeDatabase
 ```
 
-`Application` предоставляет аналогичный метод: `app.register(token, provider, { override: true })`.
+`Application` предоставляет тот же интерфейс через `app.register(token, provider, { override: true })`.
 
-## Переопределение через `Application` vs `Application.create({ providers })` {#overriding-through-applicationcreate}
+## Переопределение в `Application` и через `Application.create({ providers })` {#overriding-through-applicationcreate}
 
-:::caution{title="`Application.create({ providers })` добавляет провайдеры — он НЕ переопределяет токены модулей"}
-`Application.create({ modules: [AppModule], providers: [...] })` регистрирует каждый кортеж `[token, providerDefinition]` **без `{ override: true }`** (`packages/titan/src/application/application.ts`). Если `AppModule` (или любой импортированный модуль) уже зарегистрировал `Database`, передача `providers: [[Database, { useClass: FakeDatabase }]]` вызовет `DuplicateRegistrationError`.
+:::caution{title="`Application.create({ providers })` добавляет провайдеры — она НЕ переопределяет токены модулей"}
+`Application.create({ modules: [AppModule], providers: [...] })` регистрирует каждый
+кортеж `[token, providerDefinition]` **без `{ override: true }`**
+(`packages/titan/src/application/application.ts`). Если `AppModule` (или любой
+импортированный модуль) уже зарегистрировал `Database`, передача
+`providers: [[Database, { useClass: FakeDatabase }]]` выбросит
+`DuplicateRegistrationError`.
 :::
 
-Чтобы переопределить в интеграционном тесте провайдер, который уже зарегистрирован модулем, используйте один из трёх подходов:
+Чтобы переопределить в интеграционном тесте провайдер, который модуль уже регистрирует, используйте один из следующих трёх подходов:
 
-1. **Вызов `app.register(..., { override: true })` до запуска** на экземпляре `new Application(...)`:
+1. **Вызов `app.container.register(..., { override: true })` до запуска** на `new Application(...)` (используйте `app.container` при прямой регистрации токенов классов, так как `Application.register` / `Application.resolve` требуют `Token<T>`):
 
 ```typescript
 import { Application } from '@omnitron-dev/titan';
@@ -57,15 +62,15 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
-app.register(REDIS,    { useValue: fakeRedis },     { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(REDIS,    { useValue: fakeRedis },     { override: true });
 await app.start();
 ```
 
-2. **Подмена на уровне модуля** (`FakeDatabaseModule`, импортированный в `TestAppModule` вместо `DatabaseModule` и переданный в `Application.create(TestAppModule, ...)` — см. [Переопределения на уровне модуля](#module-level-overrides) ниже).
+2. **Тестовая замена на уровне модуля** (`FakeDatabaseModule`, импортируемый модулем `TestAppModule` вместо `DatabaseModule` и передаваемый в `Application.create(TestAppModule, ...)` — см. [Переопределения на уровне модулей](#module-level-overrides) ниже).
 3. **`createTestModule(...)`** из `@omnitron-dev/testing/titan` (для тестов на уровне контейнера с `.override(token).useClass(...)` / `.mock(...)` — см. ниже).
 
-Используйте `Application.create({ modules: [UsersModule], providers: [[token, def]] })`, когда нужно передать **незарегистрированные** зависимости корневого уровня (токены, которые `UsersModule` ожидает, но сам не регистрирует):
+Используйте `Application.create({ modules: [UsersModule], providers: [[token, def]] })`, когда предоставляете **незарегистрированные** корневые зависимости (токены, которые `UsersModule` ожидает, но сам не регистрирует):
 
 ```typescript
 // CreateOptions.providers shape:
@@ -82,15 +87,15 @@ const app = await Application.create({
 });
 ```
 
-После регистрации всех модулей и провайдеров `Application.create()` вызывает `container.eagerlyInitialize()`, поэтому синглтон-провайдеры — включая ваши фейки — создаются ещё до завершения `create()`.
+После регистрации всех модулей и провайдеров `Application.create()` вызывает `container.eagerlyInitialize()`, поэтому синглтон-провайдеры — включая ваши фейки — создаются до завершения `create()`.
 
 ## Фейк, мок и стаб {#fake-vs-mock-vs-stub}
 
-Существует три подхода, и все они применимы:
+Три подхода — и все допустимы:
 
-- **Фейк (Fake)** — рабочая реализация на базе более простого хранилища (база данных в памяти, кеш в памяти). Лучше всего подходит для интеграционного тестирования связывания компонентов.
-- **Мок (Mock)** — программируемый двойник, который записывает вызовы и возвращает настроенные ответы (`vi.fn()`). Лучше всего подходит для модульных тестов бизнес-логики.
-- **Стаб (Stub)** — жёстко заданный ответ без какой-либо настройки.
+- **Фейк (Fake)** — рабочая реализация на базе более простого хранилища (база данных в памяти, кеш в памяти). Лучше всего подходит для интеграционных тестов связывания компонентов.
+- **Мок (Mock)** — программируемый дублёр, который записывает вызовы и возвращает настроенные ответы (`vi.fn()`). Лучше всего подходит для модульных тестов бизнес-логики.
+- **Стаб (Stub)** — жёстко заданный ответ без программирования поведения.
 
 ## Канонический фейк {#a-canonical-fake}
 
@@ -121,7 +126,7 @@ export class FakeDatabase implements Database {
 }
 ```
 
-Подключите его с `{ override: true }` до вызова `start()`, а затем сбрасывайте состояние в `beforeEach`:
+Подключите его с `{ override: true }` перед `start()`, а затем сбрасывайте в `beforeEach`:
 
 ```typescript
 const app = new Application({
@@ -129,19 +134,19 @@ const app = new Application({
   disableGracefulShutdown: true,
 });
 await app.registerModule(AppModule);
-app.register(Database, { useClass: FakeDatabase }, { override: true });
+app.container.register(Database, { useClass: FakeDatabase }, { override: true });
 await app.start();
 
 beforeEach(() => {
-  (app.resolve(Database) as FakeDatabase).reset();
+  (app.container.resolve(Database) as FakeDatabase).reset();
 });
 ```
 
-Один и тот же фейк работает на всех уровнях тестирования — в модульных, интеграционных и сквозных (e2e) тестах.
+Один и тот же фейк работает на любом уровне тестирования — модульном, интеграционном и e2e.
 
-## Хелперы `@omnitron-dev/testing/titan` {#the-omnitron-devtestingtitan-helpers}
+## Вспомогательные средства `@omnitron-dev/testing/titan` {#the-omnitron-devtestingtitan-helpers}
 
-Пакет для тестирования предоставляет хелперы уровня контейнера через подпуть **`@omnitron-dev/testing/titan`** (запись `"./titan"` в секции `exports` пакета). Они **не** экспортируются из корня пакета — всегда импортируйте их из этого подпути:
+Пакет тестирования поставляет вспомогательные средства уровня контейнера в подпути **`@omnitron-dev/testing/titan`** (запись `"./titan"` в карте `exports` пакета). Они **не** экспортируются из корня пакета — всегда импортируйте их из этого подпути:
 
 ```typescript
 import {
@@ -151,11 +156,11 @@ import {
 } from '@omnitron-dev/testing/titan';
 ```
 
-Эти хелперы оборачивают `TestContainer` (подкласс `Container`), а не запущенное приложение `Application`. Используйте их, когда вам нужен точечный мокинг, шпионаж и запись взаимодействий без поднятия полного жизненного цикла.
+Они оборачивают `TestContainer` (подкласс `Container`), а не запущенный экземпляр `Application`. Используйте их, когда вам нужно точечное мокирование, шпионаж и запись взаимодействий без поднятия полного жизненного цикла.
 
 ### `createTestModule` / `TestModule` {#createtestmodule--testmodule}
 
-`createTestModule(options)` возвращает `TestModule` (`createTestModule` в `packages/testing/src/titan/test-module.ts`). Доступные опции (`TestModuleOptions`, тот же файл, строки 11–21):
+`createTestModule(options)` возвращает `TestModule` (`createTestModule` в `packages/testing/src/titan/test-module.ts`). Его параметры (`TestModuleOptions`, тот же файл, строки 11–21):
 
 ```typescript
 interface TestModuleOptions {
@@ -167,7 +172,7 @@ interface TestModuleOptions {
 }
 ```
 
-Поле `mocks` выступает здесь каналом переопределения — каждая запись регистрирует `{ useValue: mock }` для своего токена (с опциональной обёрткой в шпионы). `TestModule` также предоставляет текучий (fluent) API:
+Только `.override(token).useValue/useClass/useFactory` передаёт `{ override: true }` под капотом. `options.mocks`, `.mock()` и `.stub()` регистрируют **без** `{ override: true }` — используйте их для незарегистрированных токенов (передача уже зарегистрированного токена выбросит `DuplicateRegistrationError`; используйте `.override()` для замены существующей регистрации). Обратите также внимание, что `.stub()` оборачивает свойства, не являющиеся функциями, в `vi.fn(() => value)`:
 
 ```typescript
 import { createTestModule } from '@omnitron-dev/testing/titan';
@@ -177,41 +182,34 @@ const harness = createTestModule({
   mocks:     [{ token: DATABASE, mock: new FakeDatabase() }],
 });
 
-// Fluent overrides (each returns `this`):
+// Fluent overrides & mocks (each returns `this`):
 harness
   .override(CLOCK).useValue({ now: () => 0 })
   .mock(MAILER, { send: vi.fn() }, /* spy */ true)
-  .stub(FEATURE_FLAGS, { isEnabled: true });
+  .stub(FEATURE_FLAGS, { isEnabled: () => true });
 
 const users = harness.get(USERS_SERVICE);  // resolves from the test container
 ```
 
-Справочник методов (`TestModuleBuilder.mock`–159):
+Справочник методов (`TestModule`):
 
-| Метод | Эффект |
+| Метод | Действие |
 | ------ | ------ |
-| `mock(token, mock, spy?)` | Регистрирует `mock` как значение токена; опционально оборачивает его методы в шпионы. |
-| `stub(token, partial)` | Регистрирует частичную реализацию. |
-| `override(token)` | Возвращает `{ useValue, useClass, useFactory }` — выберите один из вариантов. |
+| `mock(token, mock, spy?)` | Регистрирует `mock` как значение незарегистрированного токена (без `{ override: true }`); при необходимости оборачивает его методы в шпионы. |
+| `stub(token, partial)` | Регистрирует частичную реализацию для незарегистрированного токена (оборачивает свойства, не являющиеся функциями, в `vi.fn(() => value)`). |
+| `override(token)` | Возвращает `{ useValue, useClass, useFactory }` с `{ override: true }` — заменяет существующие регистрации. |
 | `spy(token, method)` | Устанавливает шпион на метод уже зарегистрированного экземпляра. |
 | `get(token)` | Разрешает зависимость из тестового контейнера. |
 | `resetMocks()` / `clearMocks()` / `restore()` | Управление жизненным циклом моков. |
-| `cleanup()` | Останавливает приложение (если вызывался `createApplication()`) и восстанавливает контейнер. |
+| `cleanup()` | Очищает и восстанавливает тестовый контейнер. |
 
-> `TestModule.createApplication()` создаёт экземпляр `Application` и
-> подключает к нему тестовый контейнер, но **не вызывает `start()`** — этот метод
-> предназначен для проверки разрешения зависимостей в контейнере, а не для тестирования жизненного цикла. Чтобы проверить
-> реальный жизненный цикл (`onStart`, порядок инициализации модулей, хуки), запустите приложение через
-> `new Application({ processHandlers: false, disableGracefulShutdown: true })`
-> + `app.registerModule(...)` + `app.register(..., { override: true })` (или через
-> тестовый модуль в `Application.create`) и вызовите `app.start()` вручную (см.
-> [Интеграционное тестирование](./integration.md)).
+> **Предупреждение (`v0.4.48`):** `TestModule.createApplication()` выбрасывает `TypeError`, так как пытается присвоить значение свойству `Application.container`, у которого есть только геттер. Используйте `harness.get(token)` для тестов уровня контейнера или создавайте `new Application({ processHandlers: false, disableGracefulShutdown: true })` + `app.registerModule(...)` + `app.container.register(..., { override: true })` + `await app.start()` (или тестовый модуль в `Application.create`) для тестов полного жизненного цикла (см. [Интеграция](./integration.md)).
 
 ### `MockProvider` и `createMockProvider` {#mockprovider-and-createmockprovider}
 
-Два разных хелпера (`packages/testing/src/titan/nexus/mock-provider.ts`):
+Два отдельных вспомогательных средства (`packages/testing/src/titan/nexus/mock-provider.ts`):
 
-**`MockProvider`** (строки 112–126) — оборачивает обычный объект так, что каждая функция становится `vi.fn()`. Полученный экземпляр можно сразу передать в провайдер `useValue`:
+**`MockProvider`** (строки 112–126) — оборачивает обычный объект так, чтобы каждая функция стала `vi.fn()`. Передайте полученный экземпляр напрямую в провайдер `useValue`:
 
 ```typescript
 import { MockProvider } from '@omnitron-dev/testing/titan';
@@ -252,11 +250,11 @@ app.register(DATABASE, dbMock.getProvider(), { override: true }); // → { useVa
 await app.start();
 ```
 
-При `autoMock: true` (и без `value`/`factory`) провайдер представляет собой прокси, который лениво возвращает `vi.fn()` для каждого запрашиваемого свойства — удобно для зависимостей, которые необходимо предоставить, но методы которых никогда не вызываются.
+При `autoMock: true` (и отсутствии `value`/`factory`) провайдер представляет собой прокси, который лениво возвращает `vi.fn()` для каждого запрашиваемого свойства — удобно для зависимости, которую необходимо удовлетворить, но которая никогда не вызывается.
 
-## Переопределения на уровне модуля {#module-level-overrides}
+## Переопределения на уровне модулей {#module-level-overrides}
 
-Иногда требуется переопределить целый *модуль*, а не отдельный провайдер. Определите тестовый вариант и импортируйте его вместо настоящего:
+Иногда нужно переопределить целый *модуль*, а не один провайдер. Определите тестовый вариант и импортируйте его вместо настоящего:
 
 ```typescript
 @Module({
@@ -280,11 +278,11 @@ const app = await Application.create(TestAppModule, {
 });
 ```
 
-Это удобно для замены инфраструктурных компонентов (базы данных, Redis, файлового хранилища) на дружественные к тестам реализации сразу во множестве тестов. Обратите внимание, что здесь используется форма декоратора модуля `{ provide, useClass }`, в отличие от кортежей в `create({ providers: [[token, def]] })`.
+Это удобно для подмены инфраструктуры (базы данных, Redis, файлового хранилища) на удобные для тестов реализации сразу во множестве тестов. Обратите внимание, что здесь используется форма декоратора модуля `{ provide, useClass }`, отличная от формы кортежей `create({ providers: [[token, def]] })`.
 
 ## Шпионаж без замены {#spying-without-replacing}
 
-Иногда нужно просто наблюдать за вызовами, не меняя поведение:
+Иногда нужно наблюдать за вызовами, не меняя поведение:
 
 ```typescript
 import { vi } from 'vitest';
@@ -299,11 +297,11 @@ const spy  = vi.spyOn(real, 'info');
 expect(spy).toHaveBeenCalledWith(expect.objectContaining({ port: 3000 }), 'ready');
 ```
 
-Шпион оборачивает реализацию, а не заменяет её. Хелпер `TestModule.spy(token, method)` делает то же самое в тестовом контейнере.
+Шпион оборачивает реализацию, а не заменяет её. Вспомогательный метод `TestModule.spy(token, method)` делает то же самое для тестового контейнера.
 
 ## Паттерн «два настоящих, один фейк» {#the-two-real-one-fake-pattern}
 
-Распространённая схема интеграционной настройки — настоящий логгер, настоящая конфигурация, фейковая база данных и настоящие сервисы (когда `UsersModule` не регистрирует `Database` сам, `providers` передаёт его напрямую):
+Типичная настройка для интеграционного теста — настоящий логгер, настоящая конфигурация, фейковая база данных, настоящие сервисы (когда `UsersModule` сам не регистрирует `Database`, параметр `providers` предоставляет её напрямую):
 
 ```typescript
 const app = await Application.create({
@@ -314,10 +312,10 @@ const app = await Application.create({
 });
 ```
 
-Такой подход выявляет ошибки связывания без необходимости поднимать настоящую базу данных.
+Позволяет отлавливать ошибки связывания без затрат на настоящую базу данных.
 
 ## Антипаттерны {#anti-patterns}
 
-- **Чрезмерное переопределение.** Тест, в котором замокан каждый провайдер, проверяет сам тест, а не ваш код. Переопределяйте только то, чем действительно нужно управлять.
-- **Общие изменяемые фейки между тестами.** Два теста, использующие один и тот же экземпляр `FakeDatabase`, будут видеть данные друг друга. Создавайте свежий фейк для каждого теста или вызывайте `reset()` в `beforeEach`.
-- **Тестирование фреймворка.** Вопрос «разрешает ли контейнер провайдеры?» — зона ответственности фреймворка. Тестируйте свой код и доверяйте фреймворку.
+- **Чрезмерное переопределение.** Тест, в котором замокан каждый провайдер, тестирует сам тест, а не код. Переопределяйте только то, чем вам нужно управлять.
+- **Изменяемые общие фейки между тестами.** Два теста, разделяющие один экземпляр `FakeDatabase`, видят данные друг друга. Используйте свежий фейк для каждого теста или вызывайте `reset()` в `beforeEach`.
+- **Тестирование фреймворка.** Вопрос «разрешает ли контейнер провайдеры?» — это задача фреймворка. Тестируйте свой код и доверяйте фреймворку.

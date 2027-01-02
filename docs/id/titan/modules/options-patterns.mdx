@@ -6,12 +6,14 @@ title: "Pola opsi"
 description: "forRoot / forRootAsync / forFeature / forWorker di setiap modul."
 locale: "id"
 canonicalId: "titan/modules/options-patterns"
-canonicalSha256: "d241fc8cd55c3b73"
+canonicalSha256: "aa6d3c5e835ae45a"
 ---
 
 # Pola opsi {#options-patterns}
 
-Factory modul memiliki nama yang sama, tetapi bentuk opsi atau perilaku siklus hidupnya tidak selalu identik. Matriks ini mencatat factory mana saja yang tersedia; periksa modul pemiliknya untuk mengetahui provider yang diperlukan dan efek sampingnya. Relay dibuat secara langsung.
+Factory modul berbagi nama yang sama, tetapi tidak memiliki bentuk opsi atau perilaku
+siklus hidup yang identik. Matriks ini mencatat factory mana yang tersedia; periksa modul
+pemiliknya untuk mengetahui provider yang diperlukan dan efek sampingnya. Relay dikonstruksi secara langsung.
 
 ## Matriks dukungan {#support-matrix}
 
@@ -37,9 +39,9 @@ Factory modul memiliki nama yang sama, tetapi bentuk opsi atau perilaku siklus h
 | `titan-scheduler`             |     ✓     |       ✓        |       ✓      |       —     |
 | `titan-telemetry-relay`       |     —     |       —        |       —      |       —     |
 
-> `titan-telemetry-relay` **tidak** menyertakan kelas Module. Gunakan
+> `titan-telemetry-relay` **tidak** menyertakan class Module. Gunakan
 > `new TelemetryRelayService(options)` secara langsung dan hubungkan melalui
-> provider `useValue` jika Anda menginginkan integrasi DI.
+> provider `useValue` jika integrasi DI diperlukan.
 
 <span class="module-badge">bawaan · @omnitron-dev/titan · config + logger</span>
 
@@ -50,11 +52,13 @@ Modul bawaan mengikuti pola yang sama:
 | `config`   |     ✓     |       ✓        |       ✓      |
 | `logger`   |     ✓     |       ✓        |       —      |
 
-`ConfigModule.forFeature(name, schema?)` mengekspor provider untuk subpohon konfigurasi bernama tersebut dan memvalidasinya ketika skema diberikan. Metode ini tidak memuat sumber konfigurasi terpisah.
+`ConfigModule.forFeature(name, schema?)` mengekspor provider untuk subtree
+konfigurasi bernama dan memvalidasinya saat skema diberikan. Metode ini tidak
+memuat sumber konfigurasi terpisah.
 
 ## `forRoot(options)` — konfigurasi sinkron {#forrootoptions--synchronous-configuration}
 
-Bentuk yang paling sederhana. Opsi sudah diketahui saat waktu boot.
+Bentuk paling sederhana. Opsi sudah diketahui saat waktu boot.
 
 ```typescript
 @Module({
@@ -71,13 +75,13 @@ Bentuk yang paling sederhana. Opsi sudah diketahui saat waktu boot.
 class AppModule {}
 ```
 
-Gunakan ketika:
+Gunakan saat:
 - Opsi berasal dari objek literal atau pembacaan `process.env`.
-- Tidak ada layanan dari modul lain yang perlu menghitung opsi tersebut.
+- Tidak ada layanan modul lain yang diperlukan untuk menghitung opsi.
 
 ## `forRootAsync({ useFactory, inject?, imports? })` — berbasis DI {#forrootasync-usefactory-inject-imports---di-driven}
 
-Ketika opsi bergantung pada layanan dari modul lain — paling sering
+Saat opsi bergantung pada layanan modul lain — paling sering
 `ConfigService` — gunakan varian asinkron.
 
 ```typescript
@@ -103,11 +107,11 @@ class AppModule {}
 ```
 
 Factory tersebut:
-- Menerima dependensi yang diinjeksikan sesuai urutan yang dideklarasikan di `inject`.
-- Mengembalikan bentuk `options` yang sama seperti `forRoot()`.
+- Menerima dependensi yang diinjeksi sesuai urutan yang dideklarasikan di `inject`.
+- Mengembalikan bentuk `options` yang sama dengan `forRoot()`.
 - Dapat bersifat sinkron maupun asinkron (`async (config) => {...}` diperbolehkan).
 
-### Mengimpor modul tambahan ke cakupan factory {#importing-extra-modules-into-the-factory-scope}
+### Mengimpor modul tambahan ke dalam cakupan factory {#importing-extra-modules-into-the-factory-scope}
 
 Jika factory Anda bergantung pada layanan yang tidak diekspor secara global,
 impor modul host-nya:
@@ -116,7 +120,7 @@ impor modul host-nya:
 TitanRedisModule.forRootAsync({
   imports: [SecretsModule],                    // brings SecretsService into scope
   useFactory: (secrets: SecretsService) => ({
-    url: secrets.get('REDIS_URL'),
+    config: { url: secrets.get('REDIS_URL') },
   }),
   inject: [SecretsService],
 }),
@@ -124,7 +128,7 @@ TitanRedisModule.forRootAsync({
 
 ### Varian `useClass` / `useExisting` {#useclass--useexisting-variants}
 
-Beberapa modul juga menerima varian provider berbasis kelas:
+Beberapa modul juga menerima varian provider berbasis class:
 
 ```typescript
 NotificationsModule.forRootAsync({
@@ -138,13 +142,13 @@ NotificationsModule.forRootAsync({
 ```
 
 Lihat halaman masing-masing modul — `useClass` dan `useExisting`
-didukung oleh `titan-notifications`, tetapi tidak seragam di semua
+didukung oleh `titan-notifications` tetapi tidak seragam di seluruh
 modul.
 
-## `forFeature(...)` — mendaftarkan sumber daya tambahan {#forfeature--register-additional-resources}
+## `forFeature(...)` — mendaftarkan resource tambahan {#forfeature--register-additional-resources}
 
 `forFeature` digunakan untuk *menambahkan* konfigurasi per fitur **setelah**
-modul global terikat. Bentuknya berbeda-beda di setiap modul.
+modul global diikat. Bentuknya bervariasi pada setiap modul.
 
 ### `titan-database.forFeature(repositories)` {#titan-databaseforfeaturerepositories}
 
@@ -160,8 +164,8 @@ modul global terikat. Bentuknya berbeda-beda di setiap modul.
 class UsersModule {}
 ```
 
-Setiap repositori dapat diinjeksikan berdasarkan referensi kelas;
-koneksi `Database` yang mendasarinya adalah koneksi yang didaftarkan oleh
+Setiap repositori dapat diinjeksi melalui referensi class; koneksi
+`Database` yang mendasarinya adalah koneksi yang didaftarkan oleh
 `TitanDatabaseModule.forRoot(...)` global.
 
 ### `titan-cache.forFeature(caches)` {#titan-cacheforfeaturecaches}
@@ -179,19 +183,19 @@ class CacheLayerModule {}
 ```
 
 Setiap nama menyelesaikan konfigurasi cache-nya sendiri. Berbagi backend L2 memerlukan
-opsi adaptor eksplisit; cache bernama tidak secara otomatis berbagi satu store.
+opsi adapter secara eksplisit; cache bernama tidak otomatis berbagi satu store yang sama.
 
 ### `titan-events.forFeature({ events, schemas })` {#titan-eventsforfeatureemitters}
 
 Signature sebenarnya adalah `EventsModule.forFeature({ events?, schemas? })`. Metode ini
-mendaftarkan simbol lokal fitur yang berisi nilai-nilai tersebut, tetapi layanan discovery
-dan validasi saat ini tidak mengonsumsinya. Ini bukan API penemuan provider.
-Daftarkan kelas listener sebagai provider biasa serta daftarkan/validasi skema
+mendaftarkan simbol lokal fitur yang berisi nilai tersebut, tetapi layanan discovery
+dan validasi saat ini tidak mengonsumsinya. Ini bukan API provider-discovery.
+Daftarkan class listener sebagai provider biasa dan daftarkan/validasi skema
 secara eksplisit melalui `EventValidationService`.
 
 ### `titan-health.forFeature(indicators)` {#titan-healthforfeatureindicators}
 
-Mendaftarkan kelas `IHealthIndicator` tambahan setelah `forRoot`:
+Mendaftarkan class `IHealthIndicator` tambahan setelah `forRoot`:
 
 ```typescript
 @Module({
@@ -218,7 +222,7 @@ Menambahkan klien Redis bernama:
 class MultiClientModule {}
 ```
 
-Injeksikan melalui token factory:
+Injeksi melalui token factory:
 
 ```typescript
 import { getRedisClientToken } from '@omnitron-dev/titan-redis';
@@ -236,31 +240,31 @@ Mendaftarkan provider tambahan yang memiliki metode `@Cron` / `@Interval` /
 
 ## `forWorker(...)` — runtime terpisah {#forworker--separate-runtime}
 
-`NotificationsModule.forWorker` mengikat token application target resolver, persister, dan
-realtime signaler serta mendaftarkan `NotificationWorkerService`. Metode ini tidak
-membuat transport, memulai consumer, atau mengimplementasikan pengiriman SMTP/SMS/push.
+`NotificationsModule.forWorker` mengikat token target resolver, persister, dan
+realtime signaler aplikasi serta mendaftarkan `NotificationWorkerService`. Metode ini tidak
+membuat transport, menjalankan consumer, atau mengimplementasikan pengiriman SMTP/SMS/push.
 
 Aplikasi memanggil `worker.start(rawRedis, options?)` setelah dependensinya
 siap dan menunggu `worker.stop()` sebelum menutup koneksi milik pemanggil tersebut.
 Worker ini mengonsumsi skema `NotificationEvent` yang dipublikasikan oleh
 `NotificationPublisher`; ini bukan versi tertunda dari `NotificationsService.send`.
-Lihat [panduan worker notifikasi](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
+Lihat [panduan notification worker](./notifications.mdx#quickstart--worker-the-pod-that-consumes-and-delivers).
 
-## Modul global vs tercakup {#global-vs-scoped-modules}
+## Modul global vs modul tercakup {#global-vs-scoped-modules}
 
 Sebagian besar modul menerima `isGlobal: true` (atau `global: true` pada
-`DynamicModule` yang dikembalikan) — saat disetel, ekspor modul tersebut
+`DynamicModule` yang dikembalikan) — saat disetel, ekspor modul
 terlihat oleh setiap modul lain tanpa impor ulang secara eksplisit.
 
 ```typescript
 TitanRedisModule.forRoot({ config, isGlobal: true });
 ```
 
-| Kapan                                             | Rekomendasi                          |
-| ------------------------------------------------- | ------------------------------------ |
-| Infrastruktur (config, logger, redis, database)   | `isGlobal: true`                     |
-| Modul fitur (logika bisnis Anda)                  | biarkan tercakup                     |
-| Lingkungan pengujian                              | tercakup — lebih mudah di-override   |
+| Kapan                                             | Rekomendasi                     |
+| ------------------------------------------------- | ------------------------------- |
+| Infrastruktur (config, logger, redis, database)   | `isGlobal: true`                |
+| Modul fitur (logika bisnis Anda)                  | biarkan tercakup (scoped)       |
+| Lingkungan pengujian                              | tercakup — lebih mudah di-override |
 
 ## Siklus hidup asinkron `forRootAsync` {#async-lifecycle-of-forrootasync}
 
@@ -280,37 +284,37 @@ sequenceDiagram
   App->>Module: onInit / onStart
 ```
 
-Factory dipanggil **sekali** per boot aplikasi, setelah dependensi
-`inject:` yang dideklarasikannya selesai di-resolve. Opsi yang dihasilkan kemudian
-digunakan untuk menginstansiasi layanan modul.
+Factory dipanggil **satu kali** per boot aplikasi, setelah dependensi
+`inject:` yang dideklarasikan selesai di-resolve. Opsi yang dihasilkan kemudian
+digunakan untuk menginstansiasi layanan modul tersebut.
 
 ## Jebakan umum {#common-gotchas}
 
-- **Urutan `inject:` harus cocok dengan argumen factory.** Array yang
-  urutannya salah akan diam-diam meneruskan layanan yang keliru ke parameter yang salah.
-  Lebih baik gunakan destrukturisasi bernama + pengetikan tuple:
+- **Urutan `inject:` harus cocok dengan argumen factory.** Urutan array yang
+  salah akan secara diam-diam meneruskan layanan yang salah ke parameter yang salah.
+  Sebaiknya gunakan destructuring bernama + pengetikan tuple:
   ```typescript
   useFactory: (config: ConfigService, redis: RedisManager) => ({...}),
   inject: [CONFIG_SERVICE_TOKEN, REDIS_MANAGER],
   ```
 - **`forFeature` sebelum `forRoot`** — modul global harus
-  diikat terlebih dahulu atau `forFeature` tidak akan menemukan tempat untuk menempel.
+  diikat terlebih dahulu atau `forFeature` tidak akan menemukan target untuk ditempelkan.
   `Application.create({ modules: [GlobalModule, FeatureModule] })`
-  menyelesaikan urutan dari grafik dependensi, tetapi jika Anda memuatnya
+  menyelesaikan urutan dari graf dependensi, tetapi jika Anda memuatnya
   di `imports: []` secara manual, cantumkan `forRoot` terlebih dahulu.
 - **Mengasumsikan satu pendaftaran Redis menghubungkan semua modul.** Lock dan discovery
   dapat menggunakan manager, notifications dapat membuat koneksi khusus, dan cache
-  memerlukan adaptor. Ikuti kontrak koneksi masing-masing modul.
+  memerlukan adapter. Ikuti kontrak koneksi masing-masing modul.
 - **Memanggil `forRoot` dua kali.** Factory dapat mendaftarkan token yang sama; jangan
-  mengandalkan aturan last-call-wins yang tidak terdokumentasi. Gunakan sumber daya bernama yang didukung oleh
+  mengandalkan aturan last-call-wins yang tidak terdokumentasi. Gunakan resource bernama yang didukung oleh
   paket dan override pengujian secara eksplisit.
-- **Factory `forRootAsync` melempar galat.** Galat yang dilempar akan membatalkan boot — galat
-  tersebut merambat keluar dari resolusi asinkron kontainer (lapisan
-  DI Nexus memunculkan `ResolutionError` / `AsyncResolutionError`
-  untuk kegagalan resolusi). Jangan hanya mencatat lalu menelannya; biarkan aplikasi berhenti agar
-  operator melihat kesalahan konfigurasi tersebut.
+- **Factory `forRootAsync` melempar error.** Throw akan membatalkan boot — error
+  merambat keluar dari resolusi asinkron container (lapisan DI
+  Nexus melempar `ResolutionError` / `AsyncResolutionError`
+  untuk kegagalan resolusi). Jangan hanya mencatat dan menelannya; biarkan crash agar
+  operator melihat kesalahan konfigurasi.
 
-## Tip migrasi — sinkron ke asinkron {#migration-tip--sync-to-async}
+## Tips migrasi — sinkron ke asinkron {#migration-tip--sync-to-async}
 
 Mulailah dengan `forRoot({...})`. Begitu Anda memerlukan nilai dari
 `ConfigService` (atau layanan lainnya), ubah pemanggilan ke
@@ -330,10 +334,10 @@ TitanRedisModule.forRootAsync({
 
 ## Lihat juga {#see-also}
 
-- [Peta modul](./module-map.mdx) — grafik dependensi visual
-- [Referensi token & RPC](./tokens-reference.mdx) — apa yang perlu dimasukkan
+- [Peta modul](./module-map.mdx) — graf dependensi visual
+- [Referensi token & RPC](./tokens-reference.mdx) — apa yang harus dimasukkan
   ke `inject:`
 - [Sistem modul / Modul dinamis](../modules-system/dynamic-modules.md) —
-  mekanisme `DynamicModule` yang mendasari semua ini
+  mekanisme `DynamicModule` dasar yang menopang semua ini
 - [Membuat modul](../modules-system/authoring-modules.md) —
   cara mengimplementasikan pola-pola ini saat membangun modul Anda sendiri

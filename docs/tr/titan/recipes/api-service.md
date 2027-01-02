@@ -3,25 +3,25 @@ sidebar_position: 2
 id: "tr/titan/recipes/api-service"
 slug: "/tr/docs/titan/recipes/api-service"
 title: "API servis yığını"
-description: "API altyapısını açık kimlik doğrulama, önbellekleme, sağlık kontrolü ve enstrümantasyon sınırlarıyla oluşturun."
+description: "Açık kimlik doğrulama, önbellekleme, sağlık ve ölçümleme sınırlarıyla API altyapısı oluşturun."
 locale: "tr"
 canonicalId: "titan/recipes/api-service"
-canonicalSha256: "c99eacfb70c5a8b5"
+canonicalSha256: "b357f04172e32e06"
 ---
 
 # API servis yığını {#api-service-stack}
 
-Bu tarif, bir API uygulaması için sağlayıcıları (provider) bir araya getirir. Modülleri içe aktarmak tek başına bir HTTP sunucusu açmaz, istekleri yetkilendirmez veya her metodu enstrümante etmez. Uygulamanın bu sağlayıcıları kendi servis ve aktarım (transport) yollarına bağlaması gerekir.
+Bu tarif, bir API uygulaması için sağlayıcıları bir araya getirir. Modülleri içe aktarmak bir HTTP sunucusu açmaz, istekleri yetkilendirmez veya her metodu ölçümlemez. Uygulamanın bu sağlayıcıları kendi servis ve aktarım yollarına bağlaması gerekir.
 
-## Genel yapı {#shape}
+## Yapı {#shape}
 
 | Gereksinim | Uygulama sınırı |
 | --- | --- |
-| Kimlik doğrulama | Netron kimlik doğrulamasını ve uygulama yetkilendirmesini yapılandırın; `titan-auth` doğrulama temel bileşenlerini sağlar |
-| Veritabanı | Bir bağlantı, şema ve repository politikası sağlayın |
-| Önbellek | Yerel önbellekle başlayın; paylaşımlı L2 önbellek için bir `IL2CacheAdapter` gerekir |
-| Hız sınırları | Doğrulanmış çağıran kimliğinden türetilen bir anahtarı kontrol edin; paylaşımlı depolama gerçekten bağlı olmalıdır |
-| Sağlık | Bağımlılık göstergelerini kaydedin ve tüm HTTP probe rotalarını açıkça dışa açın |
+| Kimlik doğrulama | Netron kimlik doğrulamasını ve uygulama yetkilendirmesini yapılandırın; `titan-auth` doğrulama temel yapı taşlarını sağlar |
+| Veritabanı | Bir bağlantı, şema ve depo politikası sağlayın |
+| Önbellek | Yerel bir önbellekle başlayın; paylaşılan L2 için bir `IL2CacheAdapter` gerekir |
+| Hız sınırları | Doğrulanmış çağıran kimliğinden türetilen bir anahtarı kontrol edin; paylaşılan depolama gerçekten bağlı olmalıdır |
+| Sağlık | Bağımlılık göstergelerini kaydedin ve tüm HTTP yoklama rotalarını açıkça dışa açın |
 | Metrikler | Uygulama gözlemlerini kaydedin ve geçmiş depolamasını seçin; isteğe bağlı metin çıktısı ayrıdır |
 
 ## Mimari {#architecture}
@@ -40,11 +40,11 @@ flowchart LR
   Probe[Application HTTP probe route] --> Health[HealthService indicators]
 ```
 
-Uygulama; istek işlemeden hız sınırlamaya, önbelleğe ve metriklere giden akışları implemente eder. Hazır olma (readiness) politikasının ihtiyaç duyduğu bağımlılıklar için sağlık göstergelerini yapılandırın; modül içe aktarımları her bağımlılığı otomatik olarak kaydetmez.
+Uygulama; istek işlemeden hız sınırlamaya, önbelleğe ve metriklere giden okları uygular. Hazırlık politikasının ihtiyaç duyduğu bağımlılıklar için sağlık göstergelerini yapılandırın; modül içe aktarımları her bağımlılığı otomatik olarak kaydetmez.
 
 ## `AppModule` {#appmodule}
 
-Bu sağlayıcı yapılandırması PostgreSQL ve Redis'in kullanılabilir olduğunu varsayar. Yaşam sürelerinin açıkça belirgin olması için bellek içi önbellek ve metrik geçmişi kullanır.
+Bu sağlayıcı yapılandırması PostgreSQL ve Redis'in kullanılabilir olduğunu varsayar. Yaşam sürelerinin açık olması için bellek içi önbellek ve metrik geçmişi kullanır.
 
 ```typescript
 import { Module } from '@omnitron-dev/titan';
@@ -90,13 +90,13 @@ import { TitanMetricsModule } from '@omnitron-dev/titan-metrics';
 export class AppModule {}
 ```
 
-Başlatma öncesinde gerekli yapılandırmayı doğrulayın. Bir dinleyici (listener) açmadan önce uygulamanın servis sağlayıcılarını kaydedin ve [Netron kimlik doğrulamasını](../netron/authentication.md) yapılandırın. Doğrulama yapılandırması için [auth](../modules/auth.mdx) belgesine bakın; yalnızca bu modülü içe aktarmak Netron çağrılarının kimliğini doğrulamaz.
+Önyüklemeden önce gerekli yapılandırmayı doğrulayın. Bir dinleyici açmadan önce uygulamanın servis sağlayıcılarını kaydedin ve [Netron kimlik doğrulamasını](../netron/authentication.md) yapılandırın. Doğrulama yapılandırması için [auth](../modules/auth.mdx) bölümüne bakın; yalnızca bu modülü içe aktarmak Netron çağrılarının kimliğini doğrulamaz.
 
-Hız sınırı fabrikası (factory) varsayılan Redis servisini kullanır. Bir istemci edinemezse belleğe geri dönebilir (fallback); bu nedenle çalışan uygulamada seçilen depolamayı doğrulayın. Redis adları diğer modüllere örtük olarak istemci atamaz. [Depolama adaptörü sözleşmesini](../modules/metrics.mdx#storage-and-commit-boundaries) kullanarak SQL metrik kalıcılığı ekleyin.
+Hız sınırı fabrikası, `storageType: 'redis'` yapılandırıldığında varsayılan Redis servisini kullanır. Kayıtlı bir varsayılan Titan Redis istemcisi yoksa fabrika hata fırlatır (belleğe geri **düşmez**); bu nedenle Redis destekli hız sınırlama kullanmadan önce `TitanRedisModule` modülünü kaydedin. Redis adları istemcileri diğer modüllere örtük olarak atamaz. [Depolama bağdaştırıcı sözleşmesini](../modules/metrics.mdx#storage-and-commit-boundaries) kullanarak SQL metrik kalıcılığı ekleyin.
 
 ## Tipik bir `@Service` {#a-typical-service}
 
-Bir servis bu okuyucuyu bir kez oluşturup yetkilendirme ve hız sınırlamadan sonra çağırabilir. Çağıran taraf önbelleği, metrik sağlayıcısını ve repository aramasını sağlar; bu yardımcı uygulama kodudur, Titan tarafından dışa aktarılan bir bileşen değildir.
+Bir servis bu okuyucuyu bir kez oluşturabilir ve yetkilendirme ile hız sınırlamadan sonra çağırabilir. Çağıran taraf önbelleği, metrik sağlayıcısını ve depo aramasını sağlar; bu yardımcı uygulama kodudur, Titan tarafından dışa aktarılan bir bileşen değildir.
 
 ```typescript
 import { createCacheGetOrSet, type ICache } from '@omnitron-dev/titan-cache';
@@ -121,39 +121,36 @@ export function createCachedReader<T>(
 }
 ```
 
-Kiracıya (tenant) bağımlı sonuçlar için doğrulanmış kiracıyı anahtara dahil edin ve veriyi döndürmeden önce repository erişim politikasını uygulayın. Farklı görünürlük yetkilerine sahip çağıranların paylaştığı bir anahtar altında sonuçları önbelleğe almayın. Başarılı bir yazma işleminden sonra etkilenen anahtarları geçersiz kılın (invalidate). Bu yardımcı, eşzamanlı yüklemeleri yalnızca kendi örneği (instance) içinde birleştirir; dağıtık bir işlem (transaction) veya idempotency defteri değildir.
+Kiracıya bağlı sonuçlar için doğrulanmış kiracıyı anahtara dahil edin ve veriyi döndürmeden önce deponun erişim politikasını uygulayın. Bir sonucu farklı görünürlüğe sahip çağıranlar tarafından paylaşılan bir anahtar altında önbelleğe almayın. Başarılı bir yazma işleminden sonra etkilenen anahtarları geçersiz kılın. Yardımcı, eşzamanlı yüklemeleri yalnızca o yardımcı örneği içinde birleştirir; dağıtık bir işlem veya eşgüçlülük defteri değildir.
 
-`recordTyped` kayıt defterini (registry) günceller ve bir geçmiş örneği kuyruğa alır. Buna karşılık `@Metrics`, `attachMetricsService(instance, service)` çağrısını gerektirir ve yalnızca kayıt defterini günceller. Her iki yol da `collection.rpc` tarafından otomatik olarak kurulmaz.
+`recordTyped` kayıt defterini günceller ve bir geçmiş örneğini kuyruğa ekler. Buna karşılık `@Metrics`, `attachMetricsService(instance, service)` gerektirir ve yalnızca kayıt defterini günceller. İki yol da `collection.rpc` tarafından otomatik olarak kurulmaz.
 
 ## Modüller arası bağlantı notları {#cross-module-wiring-notes}
 
 | Konu | Gerekli bağlantı |
 | --- | --- |
-| Paylaşımlı önbellek | `IL2CacheAdapter` implemente edin veya sağlayın; ham bir `ioredis` istemcisi önbellek adaptörü sözleşmesini karşılamaz |
-| Veritabanı sağlığı | Bir adaptör üzerinden `execute`, `raw` veya `query` sağlayın; bir Kysely nesnesi doğrudan geçirilemez |
+| Paylaşılan önbellek | `IL2CacheAdapter` uygulayın/sağlayın; ham bir `ioredis` istemcisi önbellek bağdaştırıcı sözleşmesini karşılamaz |
+| Veritabanı sağlığı | Bir bağdaştırıcı aracılığıyla `execute`, `raw` veya `query` sağlayın; bir Kysely nesnesi doğrudan geçirilemez |
 | Redis sağlığı | Seçilen istemciyi göstergeye açıkça geçirin |
 | JWT iptali | Doğrulama önbelleği süresinin dolması token iptali değildir; gerekli iptal/oturum politikasını ayrı olarak uygulayın |
-| Metot kimlik doğrulama dekoratörü | `@RequireAuth` için `__authMiddleware__` ve başlıklar (headers) içeren istek benzeri bir argüman gerekir; rastgele RPC argümanları bu bağlamı sağlamaz |
-| Hız sınırı dekoratörü | `__rateLimitService__` veya ortamda yapılandırılmış servisi çözümler; servis yoksa çağrıya izin verilir. Anahtar için doğrulanmış kimliği kullanın |
-| Sağlık uç noktaları | Sonuçları `HealthService` sağlar; HTTP durum kodunu, erişimi ve liveness/readiness politikasını uygulama rotaları belirler |
-| Temizlik | Üreticileri durdurun ve kalıcılık işlemlerinin tamamlanmasını bekleyin; [yaşam döngüsü sözleşmesinin](../modules/lifecycle-reference.mdx) gerektirdiği temizliği açıkça çağırın |
+| Metot kimlik doğrulama dekoratörü | `@RequireAuth`, `__authMiddleware__` ve başlıklara sahip istek benzeri bir argüman gerektirir; rastgele RPC argümanları bu bağlamı sağlamaz |
+| Hız sınırı dekoratörü | `__rateLimitService__` veya ortamda yapılandırılmış servisi çözümler; servis yoksa çağrıya izin verir. Anahtar için doğrulanmış kimlik kullanın |
+| Sağlık uç noktaları | `HealthService` sonuçları sağlar; HTTP durumunu, erişimi ve canlılık/hazırlık politikasını uygulama rotaları seçer |
+| Temizleme | Üreticileri durdurun ve kalıcılığın tamamlanmasını bekleyin; [yaşam döngüsü sözleşmesinin](../modules/lifecycle-reference.mdx) gerektirdiği temizlemeyi açıkça çağırın |
 
 ## Üretim kontrol listesi {#production-checklist}
 
-- Kimliği doğrulanmış istemci yolunu ve yetkisiz işlemlerin reddedildiğini doğrulayın.
-- Önbellek ıskalamalarını (miss), yazmaları, geçersiz kılmaları (invalidation) ve kiracı ayrımını servis üzerinden test edin.
-- Gerçek paylaşımlı arka ucu kullanarak uygulama örnekleri genelinde hız sınırlarını doğrulayın.
-- Bağımlılık sağlık göstergelerini kaydedin ve test edin; hazır olma (readiness) durumunu yalnızca bellek kontrollerine göre işaretlemeyin.
-- Bilinen bir metriği kaydedin, diske/hedefe yazın (flush) ve sorgulayın; bellek geçmişi yeniden başlatmada kaybolur.
-- Seçilen depolama ve bağlantı sahiplerini kullanarak kapanma ve kurtarma senaryolarını test edin.
+- Kimliği doğrulanmış istemci yolunu ve yetkisiz işlemlerin reddedilmesini doğrulayın.
+- Önbellek ıskalarını, yazmaları, geçersiz kılmayı ve kiracı ayrımını servis üzerinden test edin.
+- Gerçek paylaşılan arka ucu kullanarak uygulama örnekleri genelinde hız sınırlarını doğrulayın.
+- Bağımlılık sağlık göstergelerini kaydedin ve test edin; hazırlığı yalnızca bellek kontrollerine göre işaretlemeyin.
+- Bilinen bir metriği kaydedin, boşaltın ve sorgulayın; bellek geçmişi yeniden başlatmada kaybolur.
+- Seçilen depolama ve bağlantı sahiplerini kullanarak kapatma ve kurtarma süreçlerini test edin.
 
-Bu modüllerde yerleşik bir `/metrics`, `/healthz` veya `/readyz` HTTP dinleyicisi yoktur. Dağıtımın gerçekten ihtiyaç duyduğu rotaları dışa açın ve güvenliğini sağlayın.
+Bu modüllerde yerleşik bir `/metrics`, `/healthz` veya `/readyz` HTTP dinleyicisi yoktur. Dağıtımın gerçekten ihtiyaç duyduğu rotaları dışa açın ve güvence altına alın.
 
-## Ayrıca bakınız {#see-also}
+## Ayrıca bkz. {#see-also}
 
-- [Worker filosu](./worker-fleet.md) — iş yükü istek işleyicileri değil,
-  asenkron işler olduğunda
-- [Gözlemlenebilirlik yığını](./observability-stack.md) — metriklerin ötesi:
-  podlar arası aktarım için izler (traces) + telemetry-relay
-- [Çok kiracılı SaaS](./multi-tenant-saas.md) — bu yığını RLS tabanlı
-  kiracı izolasyonu ile genişletir
+- [Worker filosu](./worker-fleet.md) — iş yükü istek işleyiciler değil, asenkron işler olduğunda
+- [Gözlemlenebilirlik yığını](./observability-stack.md) — metriklerin ötesinde: podlar arası aktarım için izler + telemetry-relay
+- [Çok kiracılı SaaS](./multi-tenant-saas.md) — bu yığını RLS tabanlı kiracı izolasyonuyla genişletir
